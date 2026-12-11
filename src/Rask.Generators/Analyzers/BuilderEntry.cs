@@ -544,7 +544,8 @@ internal static class BuilderEntry
             || (prop.Type.IsValueType
                 && prop.Type.OriginalDefinition.SpecialType == SpecialType.System_Nullable_T)
             || CallbackCarrier.IsNonNullable(prop.Type)
-            || ComponentFilledProperty.IsRouterFilled(prop))
+            || ComponentFilledProperty.IsRouterFilled(prop)
+            || ComponentFilledProperty.IsOptionalQueryParam(prop))
         {
             return false;
         }

@@ -11,7 +11,7 @@ namespace Rask.Cli.Scaffolding;
 ///         Committed fragments (<c>src/Rask.Templates/_vscode*/</c>) rather than a copy in each template, because
 ///         the files are the same for every template of a kind — the only thing that differs is the project's
 ///         name, which is the placeholder every template already uses. A later fragment replaces a file of the same path from
-///         an earlier one, so <see cref="VsCodeSetup.WasmHost" /> is the host setup with one file swapped.
+///         an earlier one.
 ///     </para>
 ///     <para>
 ///         Why F5 rather than attaching to <c>rask dev</c>: the runtime refuses to apply a hot-reload update
@@ -44,7 +44,6 @@ internal static class VsCodeAssembly
         {
             VsCodeSetup.None => [],
             VsCodeSetup.Host => ["_vscode"],
-            VsCodeSetup.WasmHost => ["_vscode", "_vscode-wasmhost"],
             VsCodeSetup.WasmBrowser => ["_vscode-wasm"],
             _ => throw new ArgumentOutOfRangeException(nameof(setup), setup, null),
         };

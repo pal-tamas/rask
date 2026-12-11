@@ -138,7 +138,7 @@ public partial class ProductionErrorPageTests
     [Fact]
     public void A_refusal_on_the_error_page_says_its_own_message_in_place_of_the_reference()
     {
-        var refused = new RefusedException("The invoice is already closed.");
+        var refused = new TestRefusal("The invoice is already closed.");
 
         var (html, logged) = Reported(refused, () => new DefaultErrorPage(refused, isDevelopment: false).ToHtml());
 
@@ -150,7 +150,7 @@ public partial class ProductionErrorPageTests
     [Fact]
     public void A_boundary_notes_a_refusal_once_at_information_with_no_reference()
     {
-        var refused = new RefusedException("The invoice is already closed.");
+        var refused = new TestRefusal("The invoice is already closed.");
         var boundary = new ErrorBoundary();
         boundary.SetProps([], fallback: null);
 

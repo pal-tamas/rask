@@ -1,8 +1,8 @@
 # Development workflow
 
 How changes are made, verified, and shipped in this repo. GitHub is the single source of truth;
-everything here is committed. AI assistants encode these as playbooks under `.claude/skills/`
-(see [`AGENTS.md`](../AGENTS.md) / `CLAUDE.md`).
+everything here is committed. AI assistants follow [`AGENTS.md`](../AGENTS.md), the one instruction
+file, and the playbooks under `.agents/skills/` (`.claude/skills` is a symlink to them).
 
 ## The inner loop
 
@@ -49,15 +49,13 @@ below are what those jobs run — none of them runs on the Mac.
    API review — read it against [api-style.md](api-style.md) before you commit.
 3. **Tests** — unit-test every feature/fix (`tests/Rask.*.Tests`); add E2E only when a unit test
    can't reach the path. **Every `src/Rask.Site` change gets an E2E** journey update
-   (`tests/Rask.Site.E2E.Tests`). Locally, test **only the project you touched** — the solution and
-   the gate scripts are CI's (`ci.yml` after the push, `full.yml` daily). Inner loop — **build once,
-   then test with `--no-build`** (test execution itself is fast; the build dominates):
+   (`tests/Rask.Site.E2E.Tests`). The tests run in CI on the `ci/<topic>` push — what a test job runs:
    ```bash
    dotnet build tests/Rask.Core.Tests -c Release
    dotnet test tests/Rask.Core.Tests -c Release --no-build
    ```
-   Narrow further to one class (`--filter FullyQualifiedName~ATests`) while iterating. The suites run
-   through VSTest, so that is the filter: xUnit's own `-- --filter-class ATests` is read as a RunSettings
+   One gate alone: `gh workflow run ci.yml --ref ci/<topic> -f only='<gate name>'`. The suites run
+   through VSTest, so a filter is `--filter FullyQualifiedName~ATests`: xUnit's own `-- --filter-class ATests` is read as a RunSettings
    argument and silently runs everything. **Read the exit code, not the summary line**: a test that kills
    its host (stack overflow, `Environment.FailFast`, `Environment.Exit`) prints `[FATAL ERROR]` and then
    `Passed!` for the tests that reported before it died, with exit code 1 — which a `| tail` loses. The
@@ -75,8 +73,9 @@ below are what those jobs run — none of them runs on the Mac.
    build. If you are working on `Rask.Wasm.Tasks` itself, note that a reused node also pins the **task**
    assembly — run `dotnet build-server shutdown` before judging any change to it, or you are measuring
    the previous build's DLL.
-4. **Benchmarks** — any render/live-runtime hot-path change runs `tests/Rask.Benchmarks`
-   before/after and quotes the `Allocated` delta in the commit body.
+4. **Benchmarks** — a render/live-runtime hot-path change is held by CI's `benchmarks` gate (wire bytes,
+   bundle size, allocation budget); move a budget on purpose in the same commit and quote the delta
+   from the job log in the commit body (the `run-benchmarks` skill).
 5. **Docs & the site** — user-facing changes update `src/Rask.Site`, the relevant `docs/*.md`,
    `README.md`, `NUGET.md`, `llms.txt`, and `docs/ai-agents.md`. Add a `CHANGELOG.md`
    `[Unreleased]` entry (Keep a Changelog).
@@ -84,7 +83,8 @@ below are what those jobs run — none of them runs on the Mac.
    APIs over hand-rolled code; refactor duplication you touch (the `rask-review` skill).
 7. **Land on `main`** — Conventional Commit `type(scope): subject` (enforced by `.githooks/commit-msg`
    and, on a pull request, `commitlint.yml` — both `scripts/lib/conventional-commit.sh`), then
-   merge `origin/main` in and `git push origin HEAD:main`. **Own work never goes through a pull
+   merge `origin/main` in, push to `ci/<topic>`, and `git push origin HEAD:main` once that run is green
+   ([Proving a change](#proving-a-change)). **Own work never goes through a pull
    request** — PRs are reserved for external contributions, which arrive from forks. `ci.yml` runs
    on the push; a red `main` is fixed forward. See the `land-on-main` skill.
 
@@ -174,9 +174,9 @@ free for a public repository and nobody waits on it.
 | `commit-msg` hook | Conventional Commits (`scripts/lib/conventional-commit.sh`) and the attribution guard. |
 | `pre-commit` hook | `scripts/tests/front-doors.test.sh`, only when `README.md` or `NUGET.md` is staged; `scripts/tests/prose-comments.test.sh` over the staged `src/*.cs` files. |
 | `pre-push` hook | The attribution guard again, over the commits being pushed. |
-| **CI, every push to `main` or a `ci/**` branch and every pull request** — `ci.yml`, SCOPED | The gates of the **push** set the change can reach: `unit 1/4` … `unit 4/4` (the unit tests, cut by test project in `scripts/lib/unit-shards.txt`, each shard building only its own test projects and what they reference (a project dealt to shard 0 is tested by the analyzer shard that builds it), and not started when the change reaches none of them — the plan job asks each) and `analyzers 1/5` … `analyzers 5/5` (THE build, warnings as errors, with the analyzers on — there is no separate `build` job since 2026-12-01 — cut by project in `scripts/lib/analyzer-shards.txt`, each shard not started when the change reaches none of its projects; each shard also runs the formatter over the `.cs` files the change touched in its projects' directories — every file there when it touched the rules — and shard 1 the gate script tests and the files in no project's directory), the browser journeys when what they draw is reached, the benchmark budgets when what they measure is reached, the CLI build and templates when the CLI, a template, the tutorial (`docs/tutorial/`) or a package's public surface (`src/*/PublicAPI/`) changed (anything else that can break a scaffold is found by `full.yml` daily and before every release), the `providers` gate (SQL Server and PostgreSQL on Testcontainers) when the data stack or its suite changed. `scripts/lib/affected_gates.py` decides, from the push's OWN change — on `main`, from the head of the newest earlier run that started its gates, green or red; on a `ci/**` branch, from its merge-base with `main`; a change to `ci.yml`, `gates.yml`, the setup action, a gate script or the package pins runs the whole set, while a file only the CI itself runs — another workflow, the scripts that decide, publish, cancel and prune (`CI_ONLY_FILES` in `affected_gates.py`), a gate script test — runs the `gate scripts` job alone, the gate script tests with nothing built. A push to `main` of the very commit a `ci/**` run already passed, over at least the same change, runs no gate again: that run is its verdict (`scripts/lib/proven_by.sh`). |
+| **CI, every push to `main` or a `ci/**` branch and every pull request** — `ci.yml`, SCOPED | The gates of the **push** set the change can reach: `unit 1/5` … `unit 5/5` (the unit tests, cut by test project in `scripts/lib/unit-shards.txt`, each shard building only its own test projects and what they reference (a project dealt to shard 0 is tested by the analyzer shard that builds it), and not started when the change reaches none of them — the plan job asks each) and `analyzers 1/6` … `analyzers 6/6` (THE build, warnings as errors, with the analyzers on — there is no separate `build` job since 2026-12-01 — cut by project in `scripts/lib/analyzer-shards.txt`, each shard not started when the change reaches none of its projects; each shard also runs the formatter over the `.cs` files the change touched in its projects' directories — every file there when it touched the rules — and shard 1 the gate script tests and the files in no project's directory), the browser journeys when what they draw is reached, the benchmark budgets when what they measure is reached, the CLI build and templates when the CLI, a template, the tutorial (`docs/tutorial/`) or a package's public surface (`src/*/PublicAPI/`) changed (anything else that can break a scaffold is found by `full.yml` daily and before every release), the `providers` gate (SQL Server and PostgreSQL on Testcontainers) when the data stack or its suite changed. `scripts/lib/affected_gates.py` decides, from the push's OWN change — on `main`, from the head of the newest earlier run that started its gates, green or red; on a `ci/**` branch, from its merge-base with `main`; a change to `ci.yml`, `gates.yml`, the setup action, a gate script or the package pins runs the whole set, while a file only the CI itself runs — another workflow, the scripts that decide, publish, cancel and prune (`CI_ONLY_FILES` in `affected_gates.py`), a gate script test — runs the `gate scripts` job alone, the gate script tests with nothing built. A push to `main` of the very commit a `ci/**` run already passed, over at least the same change, runs no gate again: that run is its verdict (`scripts/lib/proven_by.sh`; "verified by train run <id>"). On `main`, a train and a release, a suite whose exact inputs already passed is skipped ([The test-result cache](#the-test-result-cache)). |
 | **CI, once a day against `main`, and by hand** — `full.yml` | The whole **push** set, unscoped: build, the unit tests in their shards, and the analyzer build (`run-unit-local.sh`; no formatter — no change to check, restore at 1.0), browser E2E in three shards over one `site publish` job and the Rask.Server journeys (`run-e2e-local.sh`), devtools E2E, browser SQLite E2E, data demo E2E, WASM E2E (`run-wasm-e2e-local.sh`), CLI build (`run-cli-build-e2e.sh`), templates (`run-template-e2e.sh`), providers (`run-providers-local.sh`), the benchmark byte and allocation budgets (`run-benchmarks-local.sh`). |
-| **CI, before a release** — `release.yml` on a `v*` tag, and `ci.yml` on a `ci/release/**` branch | The push set plus the **release** set, which needs containers or a real host: watch hot reload (`run-watch-e2e.sh`), deploy, storage providers, installer. |
+| **CI, before a release** — `release.yml` on a `v*` tag, and `ci.yml` on a `ci/release/**` branch | The push set plus the **release** set, which needs containers or a real host: watch hot reload (`run-watch-e2e.sh`), deploy, storage providers, installer. A tag on a commit that already passed them runs only what it has not passed (`scripts/lib/verified_by.sh`). |
 | **Only when you ask** | BenchmarkDotNet timings, the SQLite load gate (`run-sqlite-load-local.sh`), the Linux dev-host gate (`run-devhost-linux-local.sh`). No hook, no workflow. |
 
 The list of gates lives once, in `.github/workflows/gates.yml`, which `ci.yml`, `full.yml`
@@ -202,6 +202,7 @@ is that command; run it in a worktree at that commit:
 ```bash
 scripts/run-unit-local.sh                    # the build and analyzers jobs (RASK_UNIT_PART=build | analyzers | analyzers-K runs one)
 scripts/run-e2e-local.sh                     # the "browser E2E" jobs (RASK_E2E_SITE=publish is the "site publish" job; prebuilt drives what it published)
+scripts/lib/reproducible_prerender.sh        # after that publish: the prerender pass again, in a new process; red on any differing file
 scripts/run-all-gates.sh --only 'E2E|CLI'    # several, by label
 scripts/run-all-gates.sh --list              # every gate, and what it needs
 ```
@@ -268,7 +269,7 @@ on main, a deleted branch — ends `cancelled` with no `RED GATE` annotation and
 forgotten (`scripts/lib/prune_ci_branches.sh`: landed or 14-day-stale `ci/**` branches, and the Actions caches
 of deleted branches). The steps of the definition-of-done gate below that name a local `dotnet` command
 describe what the CI job runs. A `ci/**` run fails fast, as `main`'s does; only the newest push to a
-branch is kept running. It is scoped by its OWN commits, measured from `git merge-base origin/main HEAD`
+car or a train branch is kept running. It is scoped by its OWN commits, measured from `git merge-base origin/main HEAD`
 (`scripts/lib/green_base.sh branch`) — what `main` did since is `main`'s runs' business, so a CI file
 changed on `main` does not send every branch to the whole set (60% of the runner minutes until
 2026-11-03). A change of the branch's own that reaches the CI itself, a gate script or the package pins
@@ -276,11 +277,143 @@ still gets the whole set. For the whole set on any branch:
 `gh workflow run ci.yml --ref <branch>`. A `ci/release/**` branch runs the whole set and the release set
 too — the way to find out before tagging rather than from a failed release.
 
+**Car runs prove the touched area fast; the train runs every gate before main** (owner, 2026-12-10). A CAR is
+a `ci/**` branch that is neither a train (`ci/train-*`) nor a release (`ci/release/**`); its run is the FAST
+LANE (`ci.yml` hands `lane: fast` to `gates.yml`, which asks `scripts/lib/affected_gates.py --lane fast`):
+the `analyzers K/N` and `unit K/N` shards its change reaches — the build warnings as errors, the tests, the
+formatter — and the gate script tests, about 3-11 jobs. The heavy gates — the browser journeys and the site
+publish, the Rask.Server, devtools, SQLite, data demo and WASM suites, the benchmark budgets, the CLI build
+and templates, `providers`, and the coverage job (with the shards' measuring for it) — run on a car only
+when it touched that gate's OWN inputs (`FAST_OWN_INPUTS`): the suite, the app or fixture it drives, the
+script that runs it (`tests/Rask.Providers.E2E.Tests/**`, `src/Rask.Postgres/**`, `src/Rask.SqlServer/**`
+and `scripts/run-providers-local.sh` start `providers`; `src/Rask.Site/**` the site's shards;
+`scripts/coverage-baseline.json` coverage; and so on). A car that changes `ci.yml`, `gates.yml` or the setup
+action still runs the whole set. **A car analyses only what it touched, and its shards build their own** (owner, 2026-12-10; Laravel
+Pint's `--dirty`): no `analyzers K/N` shard runs on a car. Its `build + changed analyzers` job compiles the
+projects the change TOUCHED (a file in the project's directory) — warnings as errors, the analyzers on
+(`-p:RaskAnalyzeOnly`, `Directory.Build.targets`) — and runs the formatter over the `.cs` files it changed. The unit
+shards start with the plan and each compiles its own test projects at once, beside the others: a car is for wall
+time, and one runner compiling every test project for all of them took 6.6 of a whole-set car's 17.5 minutes (ci run
+48540997924) where each shard compiles its own closure in 1.5 to 3. Unit shard 0's `Rask.Data.Tests` runs in unit 2, and — when the car reaches at most eight of their suites — the light shards 2-4 as
+ONE job (`unit 2+3+4/4`, `RASK_UNIT_PART=unit-2+3+4`) beside unit 1; all 24 of them in one job took 13.7 minutes,
+so a car that reaches most of the tree keeps them apart. The gate script tests the change reaches run in `gate scripts`. A car that moves the rules
+(`.editorconfig`, `Directory.*.props/targets`, `global.json`) keeps the analyzer shards: every project's findings
+can move then. The train, `main` and a release analyse every project in the shards, and test the `unit build`
+job's one compile in four shards. A green fast lane is a car's readiness to board; the train's run (the full
+lane: every gate its change reaches, as described above) is the full gate before `main`, and the only kind of
+`ci/**` run `proven_by.sh` lets a push to `main` take for its verdict — a car landed alone gets `main`'s own
+scoped run. A newer push to a car or a train cancels the run it supersedes (one concurrency group per
+branch); a `ci/release/**` run is never cancelled by one. To see the lane a car would get, from any commit:
+`gh workflow run ci.yml --ref <branch> -f base=<sha> -f lane=fast`.
+
 ```bash
 git push origin HEAD:refs/heads/ci/my-change
 gh run watch          # pick the run
 git push origin --delete ci/my-change
 ```
+
+### The test-result cache
+
+**Nothing that already passed runs again** (owner, 2026-12-10): a train, `main` and a release skip a test suite whose
+exact inputs already passed green in an earlier run, build the unit shards' test projects once, and publish without
+testing a commit already verified. It is pure bash and python over GitHub's own Actions cache and REST API — no Node,
+no service.
+
+**How it decides.** Each unit test project has a KEY (`scripts/lib/test_cache.py keys`): a SHA-256 over
+
+- every file that can reach the project, by content — the answer `scripts/lib/affected_projects.py` gives, asked
+  the other way round: its own directory, the directories of every project it references transitively (the analyzers
+  and source generators it loads are `ProjectReference`s too), every directory it links source from, every file it
+  declares reading at runtime (`<RaskTestReads/>`), its test data and lock files, and every file the graph refuses to
+  narrow — `Directory.Build.props/targets`, `Directory.Packages.props`, `global.json`, `NuGet.config`, `.editorconfig`,
+  the solution, every gate script (the cache's own among them) and any file that belongs to no project. Untracked files
+  count too. A test whose code names the repository root but declares nothing it reads is keyed on the whole tree;
+- everything under `.github/` — the workflows and the setup action;
+- the exact SDK (`dotnet --version`, which fixes the runtime it carries; the workloads and older runtimes the setup
+  action adds are pinned in `.github/`, hashed above — the plan installs none of them, so reading them off the disk
+  made the plan's keys and the gates' never agree, ci run 48531336703), the runner image (`ImageOS`, `ImageVersion` —
+  not in a `build` key —, `RUNNER_OS`, `RUNNER_ARCH`), whether coverage is
+  measured, and any environment value a caller names (`--env`, a provider's image tag).
+
+An analyzer shard is one key over every project dealt to it, recorded only by a run that analysed all of them. Every
+other gate — the browser shards, the Rask.Server, devtools, SQLite, data demo and WASM suites, the benchmark budgets,
+the CLI build and templates, `providers`, the release gates — and the coverage gate are keyed on the WHOLE tree: they
+aggregate, or drive everything, so they are skipped only when the very same tree passed them, under the same SDK and
+image.
+
+A suite that PASSES leaves a MARKER: an Actions cache entry whose key is `rask-pass-v1-<kind>-<hash>-r<run>-<sha>`,
+saved by the job after the suite passed (`.github/actions/mark-passed`, written by
+`scripts/lib/mark_passed_action.py`) and never for a red or stopped one. Beside it, the suite's own coverage goes to
+the run's `testcov-<part>` artifact (a week). The plan finds markers with one REST call per key
+(`actions/caches?key=…`), which sees every branch's entries (`actions/cache/restore` sees only its own branch's and
+`main`'s, and a train is a new branch every time); a marker written by a pull request's run — a fork can write any key —
+is never read. Any error is a miss: the suite runs.
+
+**Who skips.** `gates.yml`'s plan asks `test_cache.py policy`:
+
+| Run | Skips a suite whose key passed | Records what it passes |
+|---|---|---|
+| a train (`ci/train-*`), `main`, a release rehearsal (`ci/release/**`), a `v*` tag | yes | yes |
+| a car (any other `ci/**`) — it runs everything it is asked to | no | yes |
+| the daily full run (`full.yml`, scheduled or by hand) — it catches a wrong key | no | yes |
+| a pull request; `no_cache` on a dispatch; a commit whose message says `[no-cache]` | no | yes |
+
+Where it skips, the plan (`scripts/lib/plan_cache.sh`) drops a unit shard whose every suite passed and hands the
+others the suites they skip; each skip is a log line — `skipped: identical inputs passed in run <id> (<sha>)` — and a
+row of the plan's summary. A skipped suite still counts for the coverage gate: the plan restores its coverage from the
+run that passed it, and a suite whose coverage does not come back is run. A different tree on `main` therefore runs
+exactly the suites its change reaches, and `main` receiving the very commit a train passed runs nothing at all:
+its `base` job says "verified by train run <id>" (`scripts/lib/proven_by.sh`, as before).
+
+**Every unit shard builds its own** (owner, 2026-12-10: "it must get faster still"): each compiles its test projects'
+closure beside the others, which is never later than waiting for one runner to compile them all (train 20's unit 1
+waited 3.5 minutes for what it built itself in 140 s). **Build once per run** stays behind `RASK_UNIT_BUILD_ONCE=1`
+on the plan: the `unit
+build` job compiles every test project the run's unit shards will test, with
+exactly a unit shard's properties (`run-unit-local.sh`, `RASK_UNIT_PART=prebuild`), and packs what the build wrote
+under `src/` and `tests/` with its key (`test_cache.py union`, kind `build`) and a SHA-256 manifest
+(`scripts/lib/unit_build.py`). Each unit shard unpacks it into a staging directory and uses it only when the key is the
+one its own checkout computes, the projects are the ones it tests and every file is its manifest's; then it restores
+packages and tests `--no-build`. On any doubt it builds its own projects, as it did before. The build key leaves out
+the runner image's dated version (`ImageVersion`), which a rollout splits within one run — the build is the SDK's —
+and keeps its OS; a test's pass keeps the whole image. A run whose build inputs an
+earlier run already built takes that run's pack (a `build` marker; the pack lives three days), verified the same way.
+**The train's critical path** (owner, 2026-12-10; train 20, ci run 48544126038: 16.3 minutes). The plan asks every
+gate's cache question at once (`plan_cache.sh`; 62 s one after another). The site publish still compiles its
+prerender companion after the browser build: compiled beside it on the same four cores the publish took as long
+(375 s against 364, ci run 48562579010), and the companion generated on its own rendered different pages. The site
+publish starts with the plan rather than after it and waits for the plan's verdict on its own runner
+(`scripts/lib/await_plan.sh`): asking in the same instant as the gates the plan fans out to, it was the job left
+without a runner (four minutes, ci run 48763355794). A site
+whose inputs an earlier run published — Rask.Site's files, the SDK, the
+newest commit of `docs/` — is not published again: the browser shards drive that run's `site-wwwroot` (kept three
+days). The browser shards are dealt by measured seconds (`scripts/lib/e2e-shards.txt`). Rask.Site's analysis, one
+compile of 6.5 minutes with every analyzer on, is halved: `Rask.Site 6 SonarAnalyzer` in
+`scripts/lib/analyzer-shards.txt` gives `analyzers 6/6` its SonarAnalyzer packages and its home shard 4 the rest
+(`RaskAnalyzerHalf`, `Directory.Build.targets`; only analyzer-only packages are ever taken out, never a source
+generator), the two compiling side by side.
+
+The analyzer shards still compile what they analyse — that compile IS their gate — and the heavy gates build their
+own flavours (WASM publishes, Debug for devtools).
+
+**Releases and nightlies.** A `v*` tag asks `scripts/lib/verified_by.sh` first: a commit a train, `main`'s verdict,
+the daily full run or a rehearsal passed runs only the gates it has not passed — the release-only ones after a train,
+none after a `ci/release/**` rehearsal of that commit — and then compiles once, because MinVer writes the tag's
+version into every assembly at build time; no test runs against that build, and the log says so. A nightly whose
+commit nuget.org already serves, every package from that very commit, is not packed or pushed again
+(`publish_packages.py fetch`); the set is downloaded for the rolling release.
+
+**Forcing a full run.** Any of:
+
+```bash
+gh workflow run ci.yml --ref ci/train-42 -f no_cache=true   # this run skips nothing (it still records)
+git commit --allow-empty -m "chore: rerun the train [no-cache]"   # the commit's runs skip nothing
+gh workflow run full.yml                                     # the whole set, unscoped, no cache
+```
+
+A wrong key is the one way this can put a red test on `main` unseen; the daily full run, which never skips, is what
+finds it. A suite that reads a file at runtime from outside its own project must declare it (`<RaskTestReads/>`), as
+it must already for the scoped runs to reach it.
 
 ### What a red `main` stops
 
@@ -427,7 +560,7 @@ try three days earlier, and its nightly already existed. `pick` now writes what 
   push's own run finds runners). It gates nothing, and does not fail fast: it reports every red gate.
 - `gates.yml` — the reusable list of gate jobs the others call.
 - `ci-sweep.yml` — weekly: deletes landed or 14-day-stale `ci/**` branches and the Actions caches of deleted branches, listing each in the run summary.
-- `ci-cancel-deleted.yml` — on a deleted `ci/**` branch: cancels its ci run still queued or going (`scripts/lib/cancel_branch_runs.sh`; the branches the workflow token deletes, `prune_ci_branches.sh` cancels itself).
+- `ci-cancel-deleted.yml` — on a deleted `ci/**` branch: cancels its ci run still queued or going (`scripts/lib/cancel_branch_runs.sh`; a name pushed again before the workflow started — the merge train reuses `ci/train` — is safe: when the branch exists again, only runs on other heads are cancelled, never the one on the current head; the branches the workflow token deletes, `prune_ci_branches.sh` cancels itself).
 - `commitlint.yml` — Conventional Commits and the attribution guard on PRs: the commits and the PR
   title, which is the squash subject and passes through no local hook.
 - `nightly.yml` — prerelease publish of a commit whose push run of `ci` on `main` has green `analyzers K/N` and `unit K/N` shards: GitHub Packages, then nuget.org. A newer nightly queues behind one that is packing; it never cancels it.
@@ -444,9 +577,15 @@ try three days earlier, and its nightly already existed. `pick` now writes what 
   and not passed by a `ci` run since — the scoped `ci` skips what a push cannot reach) is not upstream's: the commit waits on
   `upstream-waits/<follower>` and is followed again when `main`'s `ci` next passes on a push. Every
   source keeps ONE issue, opened only when it needs a person — the gates refused what it shipped, or
-  Flux UI moved — and closed by its next green run. The Flux lock
+  Flux UI moved — and closed by its next green run. An upstream that did not answer (a 502, a timeout:
+the follower exits 75) is not "nothing moved": it writes nothing, keeps the branch an earlier run left,
+and leaves an open issue open with a note (`scripts/upstream/report.sh`); the next run tries again. The Flux lock
   (`tests/Rask.Ui.Tests/Flux/flux.lock.json`) is measured on its runner, so it is relocked there:
-  `gh workflow run upstream.yml -f relock=true`.
+  `gh workflow run upstream.yml -f relock=true`. The `flux` job runs after `flux-parity`, and relocks by
+  itself when every move it sees is a look (or the release) and `flux-parity` found Rask.Ui matching Flux's
+  live pages: only the lock was stale, and no issue opens. A KitBundle engine (`tiptap`, `intl-tel-input`)
+  lands a bundle that grows by at most its follower's `maxGrowthBytes` (`scripts/upstream/followers.json`,
+  the owner's number) with a `CHANGELOG.md` bullet naming the growth; a bigger one opens its issue.
 - `dependabot-merge.yml` — merges a Dependabot pull request once `ci` has passed it. What must not
   move on its own is in `.github/dependabot.yml`'s ignore lists.
 
@@ -535,7 +674,7 @@ True of the scripts wherever they run — a CI job or your terminal.
   `.githooks/` at all, **no hook runs and nothing says so**.
 - **A public rename is one command.** `scripts/tools/RaskRename` renames a symbol across `Rask.slnx`
   the way an IDE does, then rewrites `Type.Old` in the templates, docs and agent guides.
-  `.claude/skills/rename-public-member` is the playbook.
+  `.agents/skills/rename-public-member` is the playbook.
 
 ### Browser journeys
 
@@ -583,8 +722,8 @@ first red gate; `full.yml` runs every journey of every suite to the end.
   combination and the [tutorial](tutorial/00-overview.md) walk-through, and builds each with
   `-warnaserror`. The script exports `RASK_CLI_BUILD_E2E=1`; without it every case reports
   **SKIPPED** rather than passing silently.
-- **Templates — `scripts/run-template-e2e.sh`** (push set). Scaffolds `server`, `wasm` and
-  `wasm-hosted` through the dispatch `rask new` uses and builds what it wrote. Exports
+- **Templates — `scripts/run-template-e2e.sh`** (push set). Scaffolds `server` and
+  `wasm` through the dispatch `rask new` uses and builds what it wrote. Exports
   `RASK_TEMPLATE_E2E=1`, with the same SKIPPED rule.
 - **Watch hot reload — `scripts/run-watch-e2e.sh`** (release set). See [the inner loop](#the-inner-loop).
 - **Deploy — `scripts/run-deploy-e2e-local.sh`** (release set). Points the real `rask deploy` at a
@@ -642,7 +781,9 @@ left out); each shard folds its Cobertura files with `scripts/lib/coverage.py sh
 The floor is `scripts/coverage-baseline.json`, and it only goes up. The `coverage` job fails when a
 package falls more than 0.3 points (or three of its lines or branches, when that is more) under it, checked for a package whose every contributing test
 project ran (whatever changes a package reaches all of them, so a scoped run measures the packages it
-can lower; the daily full run measures everything). After a whole run, raise it:
+can lower; the daily full run measures everything). The floor's list of them is as old as its last raise,
+so a package is also checked only when every measuring test project that references it ran — a test
+project that started covering it since is not missed. After a whole run, raise it:
 
 ```bash
 gh run download <run id> -n coverage-merged -D /tmp/cov
@@ -748,3 +889,107 @@ do not: `pre-push` refuses the commit until that line is gone, so landing one st
 
 **Vulnerability scanning is manual.** `dotnet list Rask.slnx package --vulnerable --include-transitive`
 is the only scan that runs anywhere; no workflow runs it.
+
+
+## Framework map
+
+The contributor's map of the framework: what each project is, the two roots, and the invariants the
+tests hold. The rules for working in the repository are in the root `AGENTS.md`.
+
+### Projects
+- `src/Rask.Core` — **the `Rask` package** (assembly stays `Rask.Core`): rendering, live context, routing, scoped
+  CSS/TypeScript, lifecycle, AND the whole HTML/SVG element family (generated from MDN by `src/Rask.Dom.Tasks`, MDN-named types in `Rask.Core`);
+  ships the analyzers and the build hooks (`build/Rask.props|targets`, twinned into `buildTransitive/`). Both hosts
+  depend on it `PrivateAssets="none"`; a component library references it alone. The tags live HERE so their entries
+  land on `RaskMarkup` and reach every component by INHERITANCE — a referenced library's must be injected per host (~8.7k members).
+- `src/Rask.Generators` — the chain entries, ONE `Routes` class per project in its root namespace (`Routes.{Type}(...)`,
+  nested by folder only on a type-name clash: `Routes.Admin.HomePage()`), per-page `Url()`/`Go()`, `[Route]` registration.
+- `src/Rask.Server` — ASP.NET host + EVERY server battery + `RaskApp` (`App/`: `RaskApp.Create(args).Run<App>()`,
+  `RaskBatteryWiring`, `RaskAppDbContext`). `AddRask()`/`MapRask<TApp>()` stay for a hand-wired host.
+  `src/Rask.Wasm` — browser host; `Batteries/` wires the client halves (Cqrs, Query, Auth.Client, validation, Ui).
+  There is NO meta-package any more: `Rask` = shared core, `Rask.Server`/`Rask.Wasm` = host + batteries.
+- `src/Rask.Spa.Hosting` — `AddRaskSpaHost()`/`MapRaskSpa()`: serves a Rask WASM app from its ASP.NET host (WASM is a SPA, never a render mode; `docs/spa.md`). `src/Rask.Wasm.Tasks` — `BakeScopedAssetsTask`.
+- **ZERO Node/npm** for users, maintainers and CI: tsgo, esbuild and Tailwind are native binaries the build fetches and verifies; browser automation is Microsoft.Playwright (.NET).
+- `src/Rask.Validation.FluentValidation` — opt-in validator (DataAnnotations is in Core). `src/Rask.Cli` — the `rask` CLI (owns all scaffolding via `rask new`).
+- `src/Rask.Web` — every web API from MDN (generated at build from the Core snapshot by `src/Rask.Dom.Tasks`'s WebEmitter): globals in `Rask.Web`, MDN interfaces in `Rask.Web.Types`, each chain one `__raskWeb.run` round trip, kept objects as `IJSObjectReference` handles. Imported for every Server/WASM app by its own `build/Rask.Web.props` (buildTransitive): `global using Rask.Web;` + `global using Types = Rask.Web.Types;` — never the `Types` namespace itself (CS0104 with the globals); Rask's `EditContext`/`FormData`/`DataTransfer`/`EventTarget`/`Touch` keep the bare name by global alias there; a library on `Rask` alone gets none of it.
+- `src/Rask.WebPush` — opt-in server-side Web Push sender (VAPID + RFC 8291; browsers subscribe via MDN's `PushManager`). Zero external deps.
+- `src/Rask.Xlsx` — an Excel workbook from headings and rows (`Xlsx.Write(...)`, namespace `Rask.Xlsx`): zero deps, `net11.0` + `net11.0-browser`.
+- `src/Rask.Pdf` — `await Pdf.From(route | component)` (namespace `Rask.Pdf`): the page rendered as a first GET for the CALLER, printed by a
+  pinned Chrome for Testing shell over our own DevTools pipe (zero deps). The BUILD fetches the shell (`build/Rask.Pdf.targets`, SHA-256
+  checked) and the template Dockerfiles copy it; never a download at run time. Reaches the server render through Core's internal
+  `IPrintablePages` (Rask.Server implements it); a RaskApp finds it by name (`PdfLoader`). Pin moved by `scripts/upstream/chrome.py`.
+- `src/Rask.Site` — the ONE app published to rask.sh: landing page at `/`, showcase + guides at `/docs`.
+  Browser-WASM only; `samples/` is deleted. It is `IsPackable=false` + `RaskPublicApiTracked=false`:
+  an APP under `src/` would otherwise be treated as a shippable library by both repo-wide gates.
+
+### Layout — two roots, no others
+`src/` is what ships, `tests/` is what verifies or measures. There is no `site/`, `samples/` or
+`benchmarks/` any more. Adding a third root means teaching
+`scripts/lib/affected_projects.py`'s `PROJECT_ROOTS` about it, or a scoped run skips it.
+- **Every test is named as a sentence and shaped in three blocks** (setup · action · checks, blank-line separated):
+  `Remember_loads_once_then_serves_from_the_cache`. RASK116 (the analyzer a `<RaskStrict>` app's tests get) is an
+  error in every `*.Tests` project (`Directory.Build.targets` + `.editorconfig`): a name that isn't one fails the build.
+- **A test that reads a file from disk outside its project DECLARES it** (`<RaskTestReads/>` in a `Condition="false"`
+  ItemGroup of its csproj) — the gates are scoped, and an undeclared read is skipped when that file changes.
+- `tests/Rask.*.Tests` — unit/integration, mostly one per `src/` project. `tests/Rask.*.E2E.Tests` — the
+  end-to-end suites. `tests/Rask.Benchmarks*` — BenchmarkDotNet; not test projects, so `dotnet test`
+  skips them and the scoped runner filters them out by the `.Tests` suffix.
+
+### The load-bearing invariants
+- `Component` (base: `Render`, `Children`, `Key`, `TagName`, `WriteAttributes`) → `Element` (universal
+  HTML attrs). `Text` encodes; `Raw` is verbatim. `Fragment`/`Doctype` special-cased in `HtmlSerializer`.
+- **Attribute render order: id, class, style, title, the plain globals (lang, dir, hidden, inert,
+  popover, contenteditable, spellcheck, translate), data-*, role, tabindex, aria-* (typed, then the Aria bag), `Attributes`
+  (the verbatim escape hatch), then tag-specific — tests assert it; preserve it.**
+- Markup is a CHAIN: `Div.Class("panel")[Span["hi"]]` — no `new`, no factory call. Children via the
+  indexer (no `Children:` param; `..` spread breaks — pass enumerables). A component's REQUIRED props are
+  chain steps taken first (any order); `Bind` vs `Value` are mutually exclusive openings — both live on
+  the ENTRY, so taking one leaves the other unreachable; type arguments are inferred from the opening
+  step, or stated with `.Of<T>()`, which hands back the state still owing any required steps. See `docs/building-components.md`.
+- **Names:** elements + markup primitives are BARE (inherited by components; ELSEWHERE — tests, mail/job handlers,
+  helpers — `using static <Root>.Markup;` BELOW the namespace line: the generated per-project class with the tags, the
+  project's own components and referenced libraries'; `Markup.X` for a component of the file's own namespace; `: RaskMarkup`
+  / `[RaskMarkup]` hosts are retired, RASK134; `Markup.Footer` when a member hides one; `<html>` is `Html`). Families are GROUPED, never bare — `Ui.Button`/`Ui.Tone`
+  (kit, namespace `Rask`), `Trigger.*`, `Validation.*` — via `[RaskChainGroup]`.
+- **The chain's receiver IS the component** — one shape, and a step hands back exactly what it was called
+  on. `Build<T>`, the mode-carrying `Build<T, TMode>`, `FormBuild<T>` and `GridBuild<T, TKey>` are gone.
+  What makes that safe is that every event prop is a `Callback<T>` — a non-invocable STRUCT, so
+  `x.OnClick(fn)` finds no applicable member and falls through to the extension setter. A delegate-typed
+  prop would be invocable, stop lookup dead and never reach it (CS1593), so keep events on `Callback<T>`.
+  A shape-only indexer (a form's submit state, a grid's columns) is declared on the component itself.
+  Page root renders into `<body>`; Rask adds the shell (`Head`/`HtmlLang`/`BodyClass`/`Shell`) + runtime `<script>` — RASK021.
+- **A routable component carries `[Route("/x")]`** — repeat it for a page that answers several URLs (first
+  declared is canonical, the rest are alternates the router matches but nothing generates); `[ParentRoute(typeof(Layout))]`
+  for nesting, `[NotFound]` for the catch-all. Generates `Routes.X(...)` (reachable from anywhere under the root
+  namespace, no using), and `Routes.X(...).Go()` navigates. A `{Segment}` fills the property of its name, no attribute.
+- **Chain steps** (generated per public prop): nullable→optional; non-nullable no-initializer→**required**
+  (RASK001); initializer/`[SkipFactory]`/`Children`→excluded. Inject framework services via the **ctor**, not
+  settable non-nullable props (those become required steps; `required`+DI ctor→RASK002).
+- **`Key`** — reconciliation identity, a chain step that can go ANYWHERE in the chain (generic components too; #1118, RASK046 retired); enables trusted structural diff; not a reactive prop.
+- **One `Callback`/`Callback<T>` property per event**, declared NON-nullable and fired `await OnX.Invoke(v)`
+  (unset = no-op, never a required step), taking either handler shape (sync or async) at the
+  call site — a plain `Func<…>` still types a template or a selector. It is a STRUCT, which is what keeps
+  the setter reachable now the component is the receiver (above). Auto-wrapped to re-render the owning parent.
+  **Refs**: `ElementRef<HTMLDialogElement>` in a field carries MDN's members (`await _d.ShowModal()`, generated); untyped `ElementRef.New()` passes to `IJSRuntime`. **Context**: `Context.Provide<T>` /
+  `Context.Get<T>`/`Required`/`Has`. Construct components via the **chain**, never `new` outside Core (RASK014).
+
+### Subsystems and diagnostics
+Routing/lifecycle (`docs/routing.md`, `docs/lifecycle.md`), scoped CSS/TypeScript + typed browser APIs
+(`docs/js-interop.md`, `docs/browser-apis.md` — the wrapper map), forms +
+validation (`docs/forms.md`), auth (`docs/authentication.md`), context/callbacks (`docs/composition.md`),
+diagnostics RASK001–133 + RASK140–150 + RASK165–166 + RASK184–188, RASK025/027/030/032/034/042/046–050/054/056–059/061–066/075–083/086/088/091/100/102 retired (`docs/diagnostics.md` — analyzer descriptors are the source of truth), getting
+started / migration / testing / architecture (`docs/`). Trimming: `src/Rask.Site` must
+`dotnet publish -c Release` with zero IL warnings — new reflection needs a DAM annotation or justified suppression.
+
+- **HTML elements are GENERATED from MDN** (`src/Rask.Core/Dom/mdn.snapshot.json`, moved daily by the `mdn` follower in `upstream.yml`, never by the build): MDN type names
+  (`HTMLAnchorElement`), entries named after tags (`A`), IDL attribute names (`ColSpan`). Missing/behaviour → `add-html-tag` skill.
+- **New diagnostic** → `add-diagnostic` skill. Diagnostic IDs RASK001–133, RASK140–150, RASK165–167, RASK184–188 and RASK202–208 (the aggregate-write analyzers) are documented in `docs/diagnostics.md`
+  (RASK025/027/030/032/034/042/046–050/054/056–059/061–070/075–083/086/088/091/100/102/125/280–286 are retired and never recycled; the next free id is RASK287 (RASK189/190 are retired too); RASK140–149 is the domain analyzers' block, full since RASK149; RASK150–159 is the value-object/forms block, RASK152 its next; RASK165–169 is the value-object/data block, RASK168 its next (RASK169 is taken)). **Grep `src/`
+  for the id before you claim it, AND again before you merge** — THREE assemblies allocate in this space
+  (`Rask.Generators`, `Rask.Batteries.Generators`, and `Rask.Generators.Shared`'s
+  source-linked `RegistryGeneratorBase`) and
+  RS1019 only checks one compilation, so this line goes stale silently. This has now bitten five times on one
+  branch: #865 took RASK054, #871 took RASK055, and #864 took RASK056–059 out from under #880's own RASK056,
+  caught only at merge; the API client generator then wrote RASK061–064 against a checkout whose base already
+  had them. #984 then took RASK067–070 out from under #985's own RASK067, again caught
+  only at merge. Treat a merge from main as invalidating every id you hold.

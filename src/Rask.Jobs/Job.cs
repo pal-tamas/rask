@@ -53,12 +53,12 @@ public sealed class Job : Aggregate<Guid>, IHasTimestamps, IInfrastructure
     public Timestamp? ClaimedUntil { get; private set; }
 
     /// <summary>
-    /// The user the job was enqueued for — <c>Current.UserId</c> at the time — or <c>null</c> when it
+    /// The user the job was enqueued for — the user in flight at the time — or <c>null</c> when it
     /// was enqueued for nobody.
     /// </summary>
     /// <remarks>
     /// The runner re-enters it with <c>Current.UseUser</c> before invoking the handler, so a handler
-    /// reads <c>Current.UserId</c> exactly as the page that enqueued it would have. Recorded, like the tenant,
+    /// reads <c>User.Current</c> exactly as the page that enqueued it would have. Recorded, like the tenant,
     /// because the work runs later, on another thread, with nobody signed in.
     /// </remarks>
     public Guid? UserId { get; private set; }
@@ -125,7 +125,7 @@ public sealed class Job : Aggregate<Guid>, IHasTimestamps, IInfrastructure
 
     /// <summary>
     ///     What the job is, in words for the person who enqueued it — the title of <c>.Shown("Import of prices.csv")</c> — or
-    ///     null for a job its enqueuer does not watch. Set, its enqueuer sees it in <c>Ui.WorkNotices</c> and <c>Ui.WorkList</c>.
+    ///     null for a job its enqueuer does not watch. Set, it is reported to its enqueuer (<see cref="WorkReported" />).
     /// </summary>
     public string? Notice { get; private set; }
 
@@ -191,13 +191,12 @@ public sealed class Job : Aggregate<Guid>, IHasTimestamps, IInfrastructure
         var userId = CurrentUser.Id;
         return new Job
         {
-            Id = Uuid.Create(),
             Type = type,
             Payload = payload,
             RunAt = runAt,
             Lane = lane,
             UserId = userId,
-            TenantId = Tenant.Key,
+            TenantId = TenantInFlight.Key,
             UserClaims = userId is { } user ? JobPrincipal.Record(Current.Principal, user) : null,
             Notice = JobNotice.Pending,
             Shared = JobNotice.PendingShared,

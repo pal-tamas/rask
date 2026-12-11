@@ -12,9 +12,11 @@ using Rask.Generators.Shared;
 namespace Rask.Batteries.Generators;
 
 /// <summary>
-///     Maps <c>public BelongsTo&lt;Vehicle&gt;? Vehicle { get; private set; }</c>: registers the reference — its column
-///     <c>VehicleId</c>, of the vehicle's key type, and how the id is read off it and written back — and, for the aggregate it
-///     names, the typed <c>Id</c> of a reference and the conversion of its typed id: <c>Vehicle = vehicleId</c>.
+///     Maps <c>public BelongsTo&lt;Vehicle&gt;? Vehicle { get; private set; }</c> — and a computed one,
+///     <c>public BelongsTo&lt;Pistol&gt; Pistol =&gt; ModifiedPistol ?? OriginalPistol;</c>, as a stored computed column (RASK295):
+///     registers the reference — its column <c>VehicleId</c>, of the vehicle's key type, and how the id is read off it and
+///     written back — and, for the aggregate (or the child of another aggregate) it names, the typed <c>Id</c> of a reference
+///     and the conversion of its typed id: <c>Vehicle = vehicleId</c>.
 /// </summary>
 /// <remarks>
 ///     The column keeps the name and the type a hand-written <c>VehicleId</c> had, so its index and its foreign key are the
@@ -34,9 +36,23 @@ public sealed class BelongsToGenerator : IIncrementalGenerator
         description: "public BelongsTo<Vehicle>? Vehicle { get; private set; } on an entity is mapped as the column VehicleId, "
                      + "of Vehicle's key type, and as a relationship that never cascades. That needs a plain property the "
                      + "row's id is written back through — a setter, or { get; } and its backing field — on an entity Rask's generated code can name, an aggregate "
-                     + "to refer to that is neither the tenant nor the root holding this row, and a free name for the column. "
+                     + "(or a child of another aggregate) to refer to that is neither the tenant, nor the root holding this row, nor "
+                     + "a child this row holds, and a free name for the column. "
                      + "A form model carries it as that id.",
         helpLinkUri: DiagnosticHelp.Link("RASK194"));
+
+    internal static readonly DiagnosticDescriptor Rask295 = new(
+        "RASK295",
+        "A computed reference cannot be computed by the database",
+        "'{0}.{1}' cannot be a computed column: {2}",
+        DiagnosticHelp.Category,
+        DiagnosticSeverity.Error,
+        true,
+        description: "public BelongsTo<Pistol> Pistol => ModifiedPistol ?? OriginalPistol; is mapped as the stored computed column PistolId, "
+                     + "whose SQL is the getter's body. The body may read the row's own mapped members — its BelongsTo references among "
+                     + "them — constants, ??, ?:, arithmetic, comparisons, &&, ||, !, casts, HasValue, GetValueOrDefault, Math.Abs and "
+                     + "string.Concat; a method call, another entity, a navigation, a pattern or ?. is something the database cannot compute.",
+        helpLinkUri: DiagnosticHelp.Link("RASK295"));
 
     /// <inheritdoc />
     public void Initialize(IncrementalGeneratorInitializationContext context)
@@ -64,8 +80,12 @@ public sealed class BelongsToGenerator : IIncrementalGenerator
     private static Reference? Describe(GeneratorSyntaxContext ctx, CancellationToken token)
     {
         if (ctx.Node is not PropertyDeclarationSyntax declaration ||
-            ctx.SemanticModel.GetDeclaredSymbol(declaration, token) is not { } property ||
-            BelongsToShape.TargetOf(property.Type) is not { } target)
+            ctx.SemanticModel.GetDeclaredSymbol(declaration, token) is not { } property)
+        {
+            return null;
+        }
+
+        if (BelongsToShape.TargetOf(property.Type) is not { } target)
         {
             return null;
         }
@@ -79,6 +99,16 @@ public sealed class BelongsToGenerator : IIncrementalGenerator
             ? ImpliedTypedId.FqnOf(key!, ctx.SemanticModel.Compilation) ?? key!.Name
             : key?.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat) ?? "";
 
+        var problems = BelongsToShape.ProblemsOf(property, declaration);
+        var computed = BelongsToShape.IsComputed(property);
+        string? value = null;
+        if (computed && BelongsToShape.ComputedBodyOf(declaration) is { } body)
+        {
+            var read = ComputedReferenceBody.Read(body, entity, ctx.SemanticModel, token);
+            problems.AddRange(read.Problems);
+            value = read.Lambda;
+        }
+
         return new Reference(
             entity.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
             entity.Name,
@@ -88,9 +118,13 @@ public sealed class BelongsToGenerator : IIncrementalGenerator
             optional && (implied || key is { IsValueType: true }) ? keyName + "?" : keyName,
             optional,
             property.SetMethod is null,
-            new EquatableArray<string>([.. BelongsToShape.ProblemsOf(property, declaration)]),
+            new EquatableArray<string>([.. problems]),
             Target.Of(target, key, ctx.SemanticModel.Compilation),
-            SymbolLocation.From(property));
+            SymbolLocation.From(property))
+        {
+            Value = value,
+            IsComputed = computed,
+        };
     }
 
     private static void Emit(SourceProductionContext context, ImmutableArray<Reference> all)
@@ -104,7 +138,7 @@ public sealed class BelongsToGenerator : IIncrementalGenerator
                 foreach (var problem in reference.Problems)
                 {
                     context.ReportDiagnostic(Diagnostic.Create(
-                        Rask194, reference.Location?.ToLocation(), reference.EntityName, reference.Property, problem));
+                        reference.IsComputed ? Rask295 : Rask194, reference.Location?.ToLocation(), reference.EntityName, reference.Property, problem));
                 }
             }
 
@@ -118,7 +152,9 @@ public sealed class BelongsToGenerator : IIncrementalGenerator
         }
 
         // What every aggregate a reference names gets in its own compilation: the typed Id, and its id's conversion.
-        foreach (var target in all.Where(static r => r.Problems.Count == 0).Select(static r => r.Target).OfType<Target>().Distinct()
+        foreach (var target in all.Where(static r => r.Problems.Count == 0 && r.Target is not null)
+                     .Select(static r => r.Target!)
+                     .Distinct()
                      .OrderBy(static t => t.TypeName, System.StringComparer.Ordinal))
         {
             context.AddSource(
@@ -142,19 +178,28 @@ public sealed class BelongsToGenerator : IIncrementalGenerator
         s.AppendLine("    {");
         foreach (var reference in references)
         {
+            if (reference.IsComputed)
+            {
+                AppendComputed(s, reference);
+                continue;
+            }
+
             var set = "__Set" + reference.Property;
-            s.Append("        global::Rask.Data.ConventionRegistry.DeclareBelongsTo<").Append(reference.EntityTypeName).Append(", ")
+            s.Append("        global::Rask.Data.ConventionRegistry.").Append("DeclareBelongsTo<")
+                .Append(reference.EntityTypeName).Append(", ")
                 .Append(reference.TargetTypeName).Append(", ").Append(reference.ColumnTypeName).AppendLine(">(");
-            s.Append("            \"").Append(reference.Property).Append("\", ").Append(reference.Optional ? "true" : "false").AppendLine(",");
+            s.Append("            \"").Append(reference.Property).Append('"')
+                .Append(reference.Optional ? ", true" : ", false").AppendLine(",");
             s.Append("            static entity => entity.").Append(reference.Property).AppendLine(",");
             s.Append("            static (entity, reference) => ").Append(set).Append("(entity, reference")
                 .Append(reference.Optional ? "" : ".GetValueOrDefault()").AppendLine("));");
         }
 
         s.AppendLine("    }");
-        foreach (var reference in references)
+        foreach (var reference in references.Where(static r => !r.IsComputed))
         {
-            var type = "global::Rask.Data.BelongsTo<" + reference.TargetTypeName + ">" + (reference.Optional ? "?" : "");
+            var type = "global::Rask.Data." + "BelongsTo<" + reference.TargetTypeName + ">" +
+                       (reference.Optional ? "?" : "");
             s.AppendLine();
             if (reference.GetOnly)
             {
@@ -179,30 +224,65 @@ public sealed class BelongsToGenerator : IIncrementalGenerator
         return s.ToString();
     }
 
+    // A computed reference: its column, read off the getter, and the getter's body the database computes it from.
+    private static void AppendComputed(StringBuilder s, Reference reference)
+    {
+        s.Append("        global::Rask.Data.ConventionRegistry.DeclareComputed<")
+            .Append(reference.EntityTypeName).Append(", ")
+            .Append(reference.TargetTypeName).Append(", ").Append(reference.ColumnTypeName).AppendLine(">(");
+        s.Append("            \"").Append(reference.Property).Append('"')
+            .Append(reference.Optional ? ", true" : ", false").AppendLine(",");
+        s.Append("            static entity => entity.").Append(reference.Property).AppendLine(",");
+        s.Append("            static ").Append(ComputedReferenceBody.Row).Append(" => ").Append(reference.Value).AppendLine(");");
+    }
+
     private static string RenderTarget(Target target)
     {
-        var reference = "global::Rask.Data.BelongsTo<" + target.TypeName + ">";
+        var kinds = new List<string> { "global::Rask.Data.BelongsTo<" + target.TypeName + ">" };
+
         var s = new StringBuilder();
         s.AppendLine("// <auto-generated/>");
         s.AppendLine("#nullable enable");
 
-        var indent = OpenNamespace(s, target.Namespace);
-        AppendReferences(s, target, reference, indent);
+        // The typed `.Id` sits beside BelongsTo itself, so a call site needs no using for the target's namespace.
+        var referencesIndent = OpenNamespace(s, ReferencesNamespace);
+        AppendReferences(s, target, kinds, referencesIndent);
+        CloseNamespace(s, ReferencesNamespace);
+
         if (target.TypedId is { } id && string.Equals(target.KeyNamespace, target.Namespace, System.StringComparison.Ordinal))
         {
-            AppendConversion(s, target, id, reference, indent);
+            var indent = OpenNamespace(s, target.Namespace);
+            AppendConversions(s, target, id, kinds, indent);
+            CloseNamespace(s, target.Namespace);
         }
-
-        CloseNamespace(s, target.Namespace);
 
         if (target.TypedId is { } other && !string.Equals(target.KeyNamespace, target.Namespace, System.StringComparison.Ordinal))
         {
             var keyIndent = OpenNamespace(s, target.KeyNamespace);
-            AppendConversion(s, target, other, reference, keyIndent);
+            AppendConversions(s, target, other, kinds, keyIndent);
             CloseNamespace(s, target.KeyNamespace);
         }
 
         return s.ToString();
+    }
+
+    // One partial of the typed id, holding the conversion and the comparisons of each kind of reference that names it.
+    private static void AppendConversions(StringBuilder s, Target target, string id, List<string> kinds, string indent)
+    {
+        s.AppendLine();
+        s.Append(indent).Append("readonly partial record struct ").AppendLine(id);
+        s.Append(indent).AppendLine("{");
+        for (var i = 0; i < kinds.Count; i++)
+        {
+            if (i > 0)
+            {
+                s.AppendLine();
+            }
+
+            AppendConversion(s, target, id, kinds[i], indent);
+        }
+
+        s.Append(indent).AppendLine("}");
     }
 
     private static string OpenNamespace(StringBuilder s, string ns)
@@ -226,13 +306,33 @@ public sealed class BelongsToGenerator : IIncrementalGenerator
         }
     }
 
+    private const string ReferencesNamespace = "Rask.Data";
+
     // `vehicle.Owner.Id` and `fueling.Vehicle?.Id`: the id, typed, with no query.
-    private static void AppendReferences(StringBuilder s, Target target, string reference, string indent)
+    private static void AppendReferences(StringBuilder s, Target target, List<string> kinds, string indent)
+    {
+        s.Append(indent).Append("/// <summary>The id a reference to a <see cref=\"").Append(target.TypeName).AppendLine("\" /> holds, typed.</summary>");
+        // Named after the target's full name: two targets of one name in different namespaces both land in Rask.Data.
+        s.Append(indent).Append(target.Access).Append(" static class ")
+            .Append(target.Namespace.Length == 0 ? "" : target.Namespace.Replace('.', '_') + "_")
+            .Append(target.Name).AppendLine("References");
+        s.Append(indent).AppendLine("{");
+        for (var i = 0; i < kinds.Count; i++)
+        {
+            if (i > 0)
+            {
+                s.AppendLine();
+            }
+
+            AppendReferenceIds(s, target, kinds[i], indent);
+        }
+
+        s.Append(indent).AppendLine("}");
+    }
+
+    private static void AppendReferenceIds(StringBuilder s, Target target, string reference, string indent)
     {
         var key = target.KeyTypeName;
-        s.Append(indent).Append("/// <summary>The id a reference to a <see cref=\"").Append(target.TypeName).AppendLine("\" /> holds, typed.</summary>");
-        s.Append(indent).Append(target.Access).Append(" static class ").Append(target.Name).AppendLine("References");
-        s.Append(indent).AppendLine("{");
         s.Append(indent).Append("    extension(").Append(reference).AppendLine(" reference)");
         s.Append(indent).AppendLine("    {");
         s.Append(indent).Append("        /// <summary>The id of the <see cref=\"").Append(target.TypeName).AppendLine("\" /> referred to.</summary>");
@@ -241,21 +341,39 @@ public sealed class BelongsToGenerator : IIncrementalGenerator
         s.AppendLine();
         s.Append(indent).Append("    extension(").Append(reference).AppendLine("? reference)");
         s.Append(indent).AppendLine("    {");
-        s.Append(indent).Append("        /// <summary>The id of the <see cref=\"").Append(target.TypeName).AppendLine("\" /> referred to; null for none.</summary>");
-        s.Append(indent).Append("        public ").Append(key).Append("? Id => reference is { } held ? (").Append(key).AppendLine(")held.Key! : null;");
+        s.Append(indent).Append("        /// <summary>The id of the <see cref=\"").Append(target.TypeName)
+            .AppendLine("\" /> referred to, once the reference is known to be set (`Corrects!.Id`, or in an `is not null` branch); `Corrects?.Id` is null for none.</summary>");
+        s.Append(indent).Append("        public ").Append(key).Append(" Id => (").Append(key).AppendLine(")reference!.Value.Key!;");
         s.Append(indent).AppendLine("    }");
-        s.Append(indent).AppendLine("}");
+
+        // `filed.Contains(r.Corrects)`: ids hold the one referred to; in a query, the reference's column.
+        foreach (var (ids, linq) in new[] { ("global::System.Linq.IQueryable<", "global::System.Linq.Queryable"), ("global::System.Collections.Generic.IEnumerable<", "global::System.Linq.Enumerable") })
+        {
+            s.AppendLine();
+            s.Append(indent).Append("    /// <summary>Whether <paramref name=\"ids\" /> hold the id of the <see cref=\"").Append(target.TypeName)
+                .AppendLine("\" /> referred to; in a query, the reference's column.</summary>");
+            s.Append(indent).Append("    public static bool Contains(this ").Append(ids).Append(key).Append("> ids, ").Append(reference)
+                .Append(" reference) => ").Append(linq).Append(".Contains(ids, (").Append(key).AppendLine(")reference.Key!);");
+            s.AppendLine();
+            s.Append(indent).Append("    /// <summary>Whether <paramref name=\"ids\" /> hold the id of the <see cref=\"").Append(target.TypeName)
+                .AppendLine("\" /> referred to; none for none. In a query, the reference's column.</summary>");
+            s.Append(indent).Append("    public static bool Contains(this ").Append(ids).Append(key).Append("> ids, ").Append(reference)
+                .Append("? reference) => reference is { } held && ").Append(linq).Append(".Contains(ids, (").Append(key).AppendLine(")held.Key!);");
+        }
     }
 
     // `Vehicle = vehicleId`, and `Where(f => f.Vehicle == vehicleId)`, which a query reads as the column compared with the id.
     private static void AppendConversion(StringBuilder s, Target target, string id, string reference, string indent)
     {
-        s.AppendLine();
-        s.Append(indent).Append("readonly partial record struct ").AppendLine(id);
-        s.Append(indent).AppendLine("{");
+        var maker = reference.Substring(0, reference.IndexOf('<'));
         s.Append(indent).Append("    /// <summary>The reference to the <see cref=\"").Append(target.TypeName).AppendLine("\" /> this id names.</summary>");
-        s.Append(indent).Append("    public static implicit operator ").Append(reference).Append('(').Append(id).Append(" id) => global::Rask.Data.BelongsTo.Of<")
+        s.Append(indent).Append("    public static implicit operator ").Append(reference).Append('(').Append(id).Append(" id) => ").Append(maker).Append(".Of<")
             .Append(target.TypeName).Append(", ").Append(target.KeyTypeName).AppendLine(">(id);");
+        s.AppendLine();
+        // `(VehicleId?)t.Vehicle`: the id, where an expression tree cannot read the `Id` extension property — a query's
+        // projection, Contains or join key, which reads it as the column.
+        s.Append(indent).AppendLine("    /// <summary>The id <paramref name=\"reference\" /> holds: in a query, its column — <c>Select(t =&gt; (VehicleId?)t.Vehicle)</c>.</summary>");
+        s.Append(indent).Append("    public static explicit operator ").Append(id).Append('(').Append(reference).Append(" reference) => (").Append(id).AppendLine(")reference.Key!;");
         s.AppendLine();
         s.Append(indent).AppendLine("    /// <summary>Whether <paramref name=\"reference\" /> names the row <paramref name=\"id\" /> is: in a query, its column compared with the id.</summary>");
         s.Append(indent).Append("    public static bool operator ==(").Append(reference).Append("? reference, ").Append(id).AppendLine("? id) =>");
@@ -271,7 +389,20 @@ public sealed class BelongsToGenerator : IIncrementalGenerator
         s.AppendLine();
         s.Append(indent).AppendLine("    /// <summary>Whether <paramref name=\"reference\" /> names another row than <paramref name=\"id\" /> is.</summary>");
         s.Append(indent).Append("    public static bool operator !=(").Append(reference).Append(" reference, ").Append(id).AppendLine(" id) => !(reference == id);");
-        s.Append(indent).AppendLine("}");
+        s.AppendLine();
+
+        // The same with the id first — `p.Id == t.Product` — which would otherwise convert the id and compare two references.
+        s.Append(indent).AppendLine("    /// <summary>Whether <paramref name=\"reference\" /> names the row <paramref name=\"id\" /> is: in a query, its column compared with the id.</summary>");
+        s.Append(indent).Append("    public static bool operator ==(").Append(id).Append("? id, ").Append(reference).AppendLine("? reference) => reference == id;");
+        s.AppendLine();
+        s.Append(indent).AppendLine("    /// <summary>Whether <paramref name=\"reference\" /> names another row than <paramref name=\"id\" /> is.</summary>");
+        s.Append(indent).Append("    public static bool operator !=(").Append(id).Append("? id, ").Append(reference).AppendLine("? reference) => !(reference == id);");
+        s.AppendLine();
+        s.Append(indent).AppendLine("    /// <summary>Whether <paramref name=\"reference\" /> names the row <paramref name=\"id\" /> is: in a query, its column compared with the id.</summary>");
+        s.Append(indent).Append("    public static bool operator ==(").Append(id).Append(" id, ").Append(reference).AppendLine(" reference) => reference == id;");
+        s.AppendLine();
+        s.Append(indent).AppendLine("    /// <summary>Whether <paramref name=\"reference\" /> names another row than <paramref name=\"id\" /> is.</summary>");
+        s.Append(indent).Append("    public static bool operator !=(").Append(id).Append(" id, ").Append(reference).AppendLine(" reference) => !(reference == id);");
     }
 
     private sealed record Reference(
@@ -285,7 +416,14 @@ public sealed class BelongsToGenerator : IIncrementalGenerator
         bool GetOnly,
         EquatableArray<string> Problems,
         Target? Target,
-        SymbolLocation? Location);
+        SymbolLocation? Location)
+    {
+        /// <summary>A computed reference's body, as a lambda of the row; null for one the row holds.</summary>
+        public string? Value { get; init; }
+
+        /// <summary>Whether the reference is an expression-bodied getter the database computes.</summary>
+        public bool IsComputed { get; init; }
+    }
 
     /// <summary>An aggregate a reference names, declared in this compilation: what its references and its typed id get.</summary>
     private sealed record Target(

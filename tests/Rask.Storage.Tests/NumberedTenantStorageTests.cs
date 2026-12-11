@@ -16,7 +16,7 @@ public sealed class NumberedTenantStorageTests
         await using var harness = new StorageHarness<NumberedTenantContext>();
         StoredFile file;
 
-        using (Tenant.Use(42))
+        using (TenantInFlight.Use(42))
         {
             using var content = new MemoryStream(Samples.Text);
             file = await harness.Files.Save(content, "data.csv", TestContext.Current.CancellationToken);
@@ -25,9 +25,9 @@ public sealed class NumberedTenantStorageTests
         var (type, value) = await StoredTenantAsync(harness, file.Id);
         Assert.Equal("integer", type);
         Assert.Equal(42L, value);
-        using (Tenant.Use(42))
+        using (TenantInFlight.Use(42))
         {
-            Assert.Equal(Tenant.Key, file.TenantId);
+            Assert.Equal(TenantInFlight.Key, file.TenantId);
         }
     }
 
@@ -36,20 +36,20 @@ public sealed class NumberedTenantStorageTests
     {
         await using var harness = new StorageHarness<NumberedTenantContext>();
         Guid id;
-        using (Tenant.Use(42))
+        using (TenantInFlight.Use(42))
         {
             using var content = new MemoryStream(Samples.Text);
             id = (await harness.Files.Save(content, "data.csv", TestContext.Current.CancellationToken)).Id;
         }
 
-        using (Tenant.Use(43))
+        using (TenantInFlight.Use(43))
         {
             Assert.Null(await harness.Files.Get(id, TestContext.Current.CancellationToken));
             Assert.Null(await harness.Files.OpenRead(id, TestContext.Current.CancellationToken));
             Assert.False(await harness.Files.Delete(id, TestContext.Current.CancellationToken));
         }
 
-        using (Tenant.Use(42))
+        using (TenantInFlight.Use(42))
         {
             Assert.NotNull(await harness.Files.Get(id, TestContext.Current.CancellationToken));
         }
@@ -60,7 +60,7 @@ public sealed class NumberedTenantStorageTests
     {
         await using var harness = new StorageHarness<NumberedTenantContext>();
         Guid owned;
-        using (Tenant.Use(42))
+        using (TenantInFlight.Use(42))
         {
             using var content = new MemoryStream(Samples.Text);
             owned = (await harness.Files.Save(content, "owned.csv", TestContext.Current.CancellationToken)).Id;
@@ -79,13 +79,13 @@ public sealed class NumberedTenantStorageTests
     {
         await using var harness = new StorageHarness<NumberedTenantContext>();
         Guid id;
-        using (Tenant.Use(42))
+        using (TenantInFlight.Use(42))
         {
             using var content = new MemoryStream(Samples.Text);
             id = (await harness.Files.Save(content, "data.csv", TestContext.Current.CancellationToken)).Id;
         }
 
-        using (Tenant.Use(Guid.NewGuid()))
+        using (TenantInFlight.Use(Guid.NewGuid()))
         {
             var refused = await Assert.ThrowsAsync<InvalidOperationException>(
                 () => harness.Files.Get(id, TestContext.Current.CancellationToken));
@@ -101,7 +101,7 @@ public sealed class NumberedTenantStorageTests
         var tenant = Guid.NewGuid();
         StoredFile file;
 
-        using (Tenant.Use(tenant))
+        using (TenantInFlight.Use(tenant))
         {
             using var content = new MemoryStream(Samples.Text);
             file = await harness.Files.Save(content, "data.csv", TestContext.Current.CancellationToken);
@@ -110,7 +110,7 @@ public sealed class NumberedTenantStorageTests
         var (type, value) = await StoredTenantAsync(harness, file.Id);
         Assert.Equal("text", type);
         Assert.Equal(tenant.ToString().ToUpperInvariant(), value);
-        using (Tenant.Use(Guid.NewGuid()))
+        using (TenantInFlight.Use(Guid.NewGuid()))
         {
             Assert.Null(await harness.Files.Get(file.Id, TestContext.Current.CancellationToken));
         }

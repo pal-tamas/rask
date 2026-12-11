@@ -11,7 +11,7 @@ public sealed class Dispenser : Aggregate<Guid>, IDeletable
 
     public IReadOnlyCollection<Nozzle> Nozzles => _nozzles;
 
-    public static Dispenser Installed() => new() { Id = Guid.CreateVersion7() };
+    public static Dispenser Installed() => new();
 
     public Nozzle Fit(int tankId)
     {
@@ -27,7 +27,7 @@ public sealed class Nozzle : Entity<Guid>
 
     public int TankId { get; private set; }
 
-    internal static Nozzle On(int tankId) => new() { Id = Guid.CreateVersion7(), TankId = tankId };
+    internal static Nozzle On(int tankId) => new() { TankId = tankId };
 }
 
 /// <summary>Another aggregate that names a nozzle — a child of the dispenser — by its id, and nothing more.</summary>
@@ -40,7 +40,7 @@ public sealed class Refill : Aggregate<Guid>, IUpdatable, IDeletable
     public decimal Litres { get; private set; }
 
     public static Refill Through(Guid nozzle, decimal litres) =>
-        new() { Id = Guid.CreateVersion7(), NozzleId = nozzle, Litres = litres };
+        new() { NozzleId = nozzle, Litres = litres };
 }
 
 /// <summary>

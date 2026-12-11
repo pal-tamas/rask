@@ -129,6 +129,26 @@ var loads = await Jobs.Lane(Jobs.TenantLane("loads"));               // what run
   lane of your own with `.InLane(…)` there.
 - A job runs in one lane: `.InTenantLane(…)` and `.InLane(…)` replace each other, the last one written wins.
 
+### Once per tenant: `[EachTenant]`
+
+A job every tenant gets — a nightly round, a digest — is written for one tenant, and says so on its handler:
+
+```csharp
+[EachTenant]
+public sealed class SendDigests : IJobHandler<SendDigest>
+{
+    public Task Handle(SendDigest job) => Digest.SendTo(Tenant.Current!);   // one tenant's work
+}
+
+o.Run<SendDigest>().Daily.At(7, 0);   // enqueued by nobody, so it runs in every tenant
+```
+
+Enqueued with no tenant in flight (a schedule, startup, `Tenant.Across()`), the job enqueues itself once in every
+tenant of the app's `ITenant` aggregate — each its own job, retried and dead-lettered on its own, so one tenant's
+failure stops no other — and is done; enqueued in a tenant it runs there alone. See
+[work for every tenant](multi-tenancy.md#work-for-every-tenant-eachtenant). Rails: a loop of
+`ActsAsTenant.with_tenant` + `perform_later` · Laravel: `tenancy()->runForMultiple(null, …)`.
+
 ### Unless the same work already waits
 
 A round that asks every pump for its status should not pile a second question behind one that has not been
@@ -164,7 +184,7 @@ A job that carries who asked, or when, is never byte-for-byte the same as the on
 "redistribute" for one company are one piece of work. Name the work yourself:
 
 ```csharp
-var queued = await Jobs.Enqueue(new Redistribute(company, Current.UserId)).UnlessWaiting(company.ToString());
+var queued = await Jobs.Enqueue(new Redistribute(company, User.Current?.Id)).UnlessWaiting(company.ToString());
 ```
 
 - **The same work** is then the same lane, tenant, job kind and **key** — the payload no longer counts. Two kinds of
@@ -386,45 +406,31 @@ runs, the processor logs exactly that command.
 
 ### Show a job to the person who started it
 
-An import, an export, a report — work a person started and waits for — is shown to them with one step, and moved
+An import, an export, a report — work a person started and waits for — is reported to them with one step, and moved
 with one line from its handler:
 
 ```csharp
-// Where it starts: the person who enqueues it sees it, under this title.
+// Where it starts: the person who enqueues it is told of it, under this title.
 await Jobs.Enqueue(new ImportPrices(file.Id)).Shown($"Import of {file.Name}");
 
 // In the handler: how far along it is. Call it as often as the work moves.
-Jobs.Report(kept, total);                                     // a bar, filled to kept of total
-Jobs.Report(kept, total, $"{kept:N0} of {total:N0} rows");    // with words under it
-Jobs.Report("Reading the file");                              // words alone: a bar without an end
-
-// In the layout: the bell at the header's end, and a list where the page wants one.
-Ui.AppFrame.Brand("Shop").Notices(Ui.WorkNotices)[ … ]
-Ui.WorkList.Lane("imports")
+Jobs.Report(kept, total);                                     // kept of total
+Jobs.Report(kept, total, $"{kept:N0} of {total:N0} rows");    // with words
+Jobs.Report("Reading the file");                              // words alone: a count without an end
 ```
 
-Before, both apps that needed this wrote it three times over — a progress table, a board, a bell — around a job that
-could only say words nobody else saw. Now the job's row carries its title and its latest count, and the kit draws it.
+The job's row carries its title and its latest count, and each change is published as a `WorkReported` event, which the
+app draws with the kit's own parts — a `Ui.Progress` for the count, a `Ui.Badge` for how it ended.
 
 - **Only its enqueuer sees it, in the tenant they enqueued it in** — unless it is
   [shared](#share-it-with-the-tenant-say-how-it-ended-start-several-at-once). `.Shown(…)` (on `Enqueue` and on `Run`)
-  stores the title on the row beside the user and tenant every job records. The bell lists that user's rows; a job
-  enqueued by nobody signed in is shown to nobody. Why a job failed is never shown — it says *Failed*, and the reason stays on
-  the [dashboard](dashboard.md).
-- **The row is the truth.** `Ui.WorkNotices` and `Ui.WorkList` read the user's rows again every `PollInterval`, so work
-  that runs on another host, or ended while nobody looked, is on the screen within one poll. Between reads, the
-  `WorkReported` events a job publishes move its bar on the page at once — in this process; events reach
-  [one process](subscriptions.md#one-process-for-now).
-- **In the browser too.** The browser half of a `wasm-hosted` app (a client of its server, `AddRaskCqrsClient()`) shows
-  the same bell: its rows are asked of the server, which reads them for whoever is signed in on the request, and its
-  live watch opens on the server, under the same rules. Nothing to wire — Rask.Wasm's batteries do it with the kit and
-  the query cache on.
+  stores the title on the row beside the user and tenant every job records; a job enqueued by nobody signed in is shown
+  to nobody. Why a job failed is never shown — it says *Failed*, and the reason stays on the [dashboard](dashboard.md).
+- **The row is the truth.** The `WorkReported` events a job publishes reach [one process](scaling.md); the row holds the
+  latest count for work that runs on another host, or ended while nobody looked.
 - **A report flood costs nothing.** Only the latest report is kept; it is published at once unless the last one was
   under a quarter second ago, and then on the next poll; the row is written at most once a poll, and only when the job
   reported since. A job looping a million rows may call `Jobs.Report` on every one.
-- **What the bell counts** is what runs, and what ended since the person last opened it (in this page's session — no
-  storage). Lately ended means the last day, the newest ten. A job they saw running that ends is announced politely to
-  a screen reader: *Import of prices.csv is done.*
 - **`WorkReported` is an ordinary event** — `(Id, Title, Progress, Done, Of, State, At)` with `WorkState` `Running`,
   `Done`, `Failed` or `Stopped` — so a `static Task On(WorkReported e, …)` can mail "your import is done". Who it is for
   travels with it and never across the wire. A board of your own reads the count from a lane: `LaneJob.Progress`,
@@ -439,10 +445,10 @@ Upgrading adds the `Notice`, `Progress`, `Done` and `Of` columns and an index on
 
 A partner-wide load is one press that starts several files, which the whole office watches, and which can end with
 something to look at rather than plainly done. Before, an app wrote its own queue for that — a table of files, its own
-events, its own bell, green/amber/red computed by hand:
+events, green/amber/red computed by hand:
 
 ```csharp
-// Before: the app's own queue, events and bell, beside Rask.Jobs.
+// Before: the app's own queue and events, beside Rask.Jobs.
 foreach (var file in files) db.QueuedFiles.Add(new QueuedFile(partner.Id, file.Name, pressId));
 await db.SaveChangesAsync();
 await dispatcher.Publish(new LoadMoved(partner.Id, pressId));          // and LoadNotices/LoadProgress to draw it
@@ -451,7 +457,7 @@ await dispatcher.Publish(new LoadMoved(partner.Id, pressId));          // and Lo
 Now it is three steps on the enqueue and one line in the handler:
 
 ```csharp
-// One press: every file in one save (all or none), shown as one group with one bar, to the tenant.
+// One press: every file in one save (all or none), one batch, reported to the tenant.
 var queued = await Jobs.Enqueue(files.Select(f => new ImportFile(f.Id)))
     .Shown(job => $"Import of {job.Name}")
     .ByTenant();
@@ -460,27 +466,22 @@ var queued = await Jobs.Enqueue(files.Select(f => new ImportFile(f.Id)))
 Jobs.Warn("No new rows in prices.csv");          // done, amber: something to look at
 Jobs.Fail("prices.csv has no header row");      // failed for good, never retried
 Jobs.Note($"{kept:N0} rows kept");                 // a line under a job that is done
-
-// In the layout: a footer under the bell's list.
-Ui.WorkNotices.Actions(Ui.Link.Href(Routes.LoadsPage().Url())["All loads"])
 ```
 
-- **`.ByTenant()`** (on `Enqueue`, `Run` and a batch, after `.Shown(…)`) shows the job to its tenant's other users —
+- **`.ByTenant()`** (on `Enqueue`, `Run` and a batch, after `.Shown(…)`) reports the job to its tenant's other users —
   those who may run it themselves: who passes its handler's `[Authorize(Roles = …)]` / `[Authorize(Policy = …)]`, the
   same check a dispatch of it makes. Never to another tenant (the reader's tenant is always the one their session is
   in, never `Tenant.Across()`), never to nobody signed in. Unmarked, a job stays its enqueuer's alone. With no tenant in
   flight `.ByTenant()` throws at the enqueue, naming the call — there would be nobody to share it with.
-- **`Jobs.Warn(detail)`** ends the job *warned*: done, with an amber badge and the words under its title.
+- **`Jobs.Warn(detail)`** ends the job *warned*: done, with the words as its `Detail`.
   **`Jobs.Fail(detail)`** ends it *failed* for good: it is processed, so it is never tried again and is no dead
   letter; an awaited `Jobs.Run` throws `JobFailedException` with the words. **`Jobs.Note(detail)`** adds words to a job
   that is done. The worst said stands — after a refusal a warning changes nothing — and, like `Jobs.Report`, each does
   nothing outside a job. The words are the handler's to choose; the error a failure threw is still never shown.
 - **`Jobs.Enqueue(jobs)`** writes every row in one `SaveChanges` — all of them or, when the write fails, none; inside
   `Db.Transaction` it commits with the work — stamps them with one `Job.Batch`, and answers how many it wrote. It takes
-  `.Shown(job => …)`, `.ByTenant()`, `.InLane(…)`, `.In(…)` and `.At(…)`. The bell draws a batch as one group — when
-  it was started and how many it holds, the worst way one ended, one bar for all of it — counts it once among the ten
-  lately ended, and raises **one toast** for the person who started it when its last job ends, in the tone of its worst
-  end. A colleague's shared batch is shown, never toasted.
+  `.Shown(job => …)`, `.ByTenant()`, `.InLane(…)`, `.In(…)` and `.At(…)`; each of its `WorkReported` events carries
+  the batch.
 - **`WorkReported`** carries `Batch` and `Detail`, and `WorkState` gains `Warned`. A browser tab opened before the deploy
   that added it reads a warned job as done, so nothing breaks across the upgrade.
 
@@ -542,17 +543,18 @@ identity, `INTEGER` rowid). Its next migration (`rask db add RaskGuidKeys && ras
 [exclusive migration](deployment.md), so `rask deploy` stops the old version before the new one migrates. It refuses
 to run while a job is pending — waiting, running or a dead letter: let the queue drain, retry or delete the dead
 letters on the dashboard, then deploy. Processed jobs are kept, each with the deterministic id of its `CreatedAt` and
-old number, so the bell's recently ended work and the dashboard's history survive. See
+old number, so recently ended work and the dashboard's history survive. See
 [docs/data.md](data.md#rasks-own-tables-re-keyed-from-store-numbers-to-guids).
 
 ## The user and tenant a job runs for
 
 A job runs later, on another thread, with nobody signed in — but its handler usually needs to know whom the
-work is for. So the `Job` row records the user in flight when it was enqueued (`Current.UserId`, into
+work is for. So the `Job` row records the user in flight when it was enqueued (into
 `Job.UserId`) and, in an app with [multi-tenancy](multi-tenancy.md), the tenant. The processor re-enters both
-before it calls the handler, so the handler reads [`Current.UserId`](data.md#the-current-user--current) and
+before it calls the handler, so the handler reads [`User.Current`](data.md#the-current-user--current) and
 filters tenant-scoped tables exactly as the page that enqueued it would have. A job enqueued by the host
-itself — a recurring job, work at startup — records nobody, and runs for nobody.
+itself — a recurring job, work at startup — records nobody, and runs for nobody — unless its handler says
+[`[EachTenant]`](#once-per-tenant-eachtenant), which runs it once in every tenant.
 
 **Upgrading adds a column.** The `UserId` column is new; generate and apply its migration —
 `rask db add AddJobUser && rask db update`. Until then the processor logs exactly that, instead of a generic
@@ -709,12 +711,12 @@ and `rask deploy`, stopping it, repeats it: `app-blue is finishing 1 call: PumpW
 
 The claim counts an attempt before the handler runs, so a job that takes its host down every time still reaches
 `MaxAttempts` instead of looping for ever. But the host that died on the **last** attempt wrote nothing, and nobody
-claims the job again — before, it read as running for ever: in the bell, on the dashboard, and to a `Jobs.Run`
+claims the job again — before, it read as running for ever: in its `WorkReported`, on the dashboard, and to a `Jobs.Run`
 awaiting it.
 
 Now every processor sweeps, at most once a minute, for exactly those rows — claimed, out of lease, no attempt left,
 never ended — and makes each the dead letter it is: its `Error` says the host stopped while it ran, its claim is let
-go, the bell says *Failed*, an awaiting `Jobs.Run` throws `JobFailedException`, and the dashboard's Retry runs it
+go, it is reported *Failed*, an awaiting `Jobs.Run` throws `JobFailedException`, and the dashboard's Retry runs it
 again. The processor logs `Job {Id} ({Type}) is a dead letter: …` and counts it in `rask.jobs.deadlettered`.
 
 - **Nothing else is swept.** A job with an attempt left is simply claimed again when its lease runs out, and a job

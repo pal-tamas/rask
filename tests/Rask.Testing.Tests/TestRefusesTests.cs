@@ -85,10 +85,10 @@ public sealed class TestRefusesTests
     // A void method, so the lambda that calls it is an Action and never also a Func<Task>, as a throw-lambda would be.
     private static void Throw(Exception refused) => throw refused;
 
-    private static RefusedException Refused(params (string? Field, string Message)[] failures) =>
+    private static FieldsSaid Refused(params (string? Field, string Message)[] failures) =>
         new([.. failures.Select(f => new FieldFailure(f.Message, f.Field is null ? [] : [f.Field]))]);
 
-    private sealed class RefusedException(IReadOnlyList<FieldFailure> failures) : Exception("Refused."), IFieldFailures
+    private sealed class FieldsSaid(IReadOnlyList<FieldFailure> failures) : Exception("Refused."), IFieldFailures
     {
         public IReadOnlyList<FieldFailure> Failures { get; } = failures;
     }

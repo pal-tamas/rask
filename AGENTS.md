@@ -1,54 +1,102 @@
-# AGENTS.md — contributing to Rask with an AI assistant
+# AGENTS.md — working on the Rask framework
 
-Cross-tool guide for AI assistants working **on the Rask framework itself** — Rask is the full-stack .NET web
-framework, for a team of one or fifty (UI, data, auth, background work, realtime and deploy, all in C#; the
-philosophy is `docs/one-person-framework.md`). (The Claude-specific map is `CLAUDE.md`; guidance for an assistant writing an
-app ON Rask is `docs/ai-agents.md` and `llms.txt` — `rask new` scaffolds no `AGENTS.md`, deliberately.)
-GitHub is the source of truth — keep docs, examples, and these guides up to date with every change.
+The one instruction file for every AI assistant in this repository (there is no `CLAUDE.md`). It covers
+work **on Rask itself**: the full-stack .NET web framework — UI, data, auth, background work, realtime and
+deploy, all in C# (`docs/one-person-framework.md`). An assistant writing an app ON Rask reads
+`docs/ai-agents.md` and `llms.txt`; `rask new` scaffolds no `AGENTS.md`, deliberately (`ProjectGeneratorTests`).
 
-## Repo workflows (`.claude/skills/`)
-Apply the matching playbook automatically:
-- **rask-ship** — definition-of-done gate before any commit.
-- **add-html-tag** / **add-diagnostic** / **add-codefix** — elements from MDN (refresh + hand partial) / RASK0xx+docs+test /
-  IDE quick-fix+test). **run-benchmarks** — hot-path Allocated delta.
-- **run-rask** / **run-rask-cli** — build, launch and drive the real thing (the site, the `rask` CLI)
-  when a test passing isn't the same as it working.
-- **rask-review** — security/perf/memory/best-practices. **land-on-main** — Conventional-Commit, land straight on `main`.
-- **rask-seo** — search + AI-assistant discoverability, on every site/docs/package-metadata change.
-  **rename-public-member** — one-pass Roslyn rename of a public name, then baselines, templates and docs.
-- **cut-release** — tag `vX.Y.Z`. **check-dependency-updates** — NuGet + the pins outside CPM.
-- **flux-component** — a `Rask.Ui` component exactly as Flux UI draws and behaves it, proved with `flux parity`.
-  **upstream-follower** — anything generated from or pinned to an upstream release follows it from
-  `scripts/upstream/followers.json`.
+The files decide: this file, `docs/` and the code. Keep this file short — rules and pointers; the detail
+lives in `docs/`. A new coding rule goes into the repo, not into an assistant's memory.
 
-## The gate (every change)
-1. `dotnet format src/Rask.X/Rask.X.csproj --include <the files you changed>` — the project you touched,
-   never the solution, and the full pass, not `whitespace`; CI's `analyzers K/N` jobs verify the files
-   each change touched after the push.
-2. `dotnet build src/Rask.X -c Release -warnaserror` (analyzers clean) — again the project, not the solution.
-   The same build runs the **public-API gate**: a public member you added, renamed or removed is an
-   error until it is recorded in `src/<Project>/PublicAPI/<tfm>/PublicAPI.Unshipped.txt`. Names obey
-   [`docs/api-style.md`](docs/api-style.md); that file's diff is the API review.
-3. **Unit test every feature** (`dotnet test tests/Rask.X.Tests`); **E2E test every `src/Rask.Site` change**.
-4. **Benchmark every framework/render-hotpath change** (quote the Allocated delta).
-5. **User-facing change → update `src/Rask.Site` + docs/README** (keep `docs/`, `README.md`, `NUGET.md`,
-   `llms.txt`, and `docs/ai-agents.md` current). Add a `CHANGELOG.md` `[Unreleased]` entry.
-6. Review (security + performance + UX together; prefer standard .NET APIs; refactor duplication).
-7. Land it on `main` (`type(scope): subject`, Conventional Commits — enforced by `.githooks/commit-msg`): merge
-   `origin/main` in, then `git push origin HEAD:main`. **No pull request** — PRs are for external
-   contributions from forks. No hook builds or tests: `ci.yml` runs the gates the change can reach AFTER the push
-   (`full.yml` runs all of them daily), each job the same `scripts/run-*.sh` you can run by hand. A red
-   `main` is fixed forward. Until 1.0 a `ci/**` pre-run is only for a change to CI itself, a Linux-only
-   risk, or the release-only gates (`ci/release/**`).
+## Skills (`.agents/skills/`)
+Each skill is a folder with a `SKILL.md` (`.claude/skills` is a symlink to the same folder). Read the
+matching one and follow it without being asked; the index is `.agents/skills/README.md`.
+- **rask-ship** — definition of done before any commit. **land-on-main** — `ci/<topic>` run, then `main`.
+- **rask-review** — security / performance / memory / DDD review of a diff.
+- **add-html-tag** · **add-diagnostic** · **add-codefix** · **rename-public-member** — the scaffolding playbooks.
+- **flux-component** — a `Rask.Ui` component exactly as Flux UI draws and behaves it.
+- **run-benchmarks** · **run-rask** · **run-rask-cli** — measure, launch and drive the real thing.
+- **rask-seo** — on every site / docs / package-metadata change. **upstream-follower** — anything
+  generated from or pinned to an upstream release. **check-dependency-updates** · **cut-release**.
 
-## CI hygiene (`.github/workflows/`)
-Keep the annotation panel clean. Pin runners to an explicit image, never a moving `*-latest` label. Keep
-`actions/*-artifact` (and other JS actions) on the current major so they run on the supported Node
-runtime, not a deprecated one.
+## Rules
+- **DX first.** Plain call sites; the framework does the work. A call site that needs ceremony is a framework gap.
+- **Rask is the common denominator.** A gap an app hits is fixed in Rask, never worked around with a
+  pragma or a local helper in the app. A DX question goes to the owner.
+- **Ui wraps Core; behaviour lives in Core.** A `Ui.*` component adds only Flux's look: one element stays
+  a `UiElement`, several parts make a `Component` that composes Core elements. Binding, validation, refusals, a form's working copy, routing,
+  pending state live in `Rask.Core` behind a contract (`IFormControl<T>`, `EditContext`, `Form.Model`, …),
+  so a markup-only app gets the same; behaviour Core lacks goes into Core first (`docs/ui-kit.md#principles`).
+- **Transparent WASM.** No hand-written CQRS for an app to keep a page working in the browser: a page
+  moves server → WASM on the next navigation, reads are frozen at the call site, and there are no
+  server-only pages.
+- **CI builds, tests and formats — never this machine.** No `dotnet build`, `dotnet test`,
+  `dotnet format` or gate script locally. Push to `ci/<topic>`; land on `main` when that run is green
+  (`land-on-main`). Car runs prove the touched area fast (the fast lane); the train (`ci/train-*`) runs
+  every gate before `main`. A red `main` is fixed forward, first. Details: `docs/development-workflow.md#ci`.
+- **Ask when unclear.** A design point, a name or a default you are not sure of is a question to the
+  owner, never a silent guess. A rename is always the owner's decision.
+- **Proposals show code.** Every proposed change quotes the current code (`file:line`) and its replacement.
+- **Web-standard names.** Where a web standard names the thing (HTML/MDN, HTTP RFC 9110, Fetch, URL, DOM,
+  Temporal), Rask uses that name.
+- **The compiler catches what it can.** A new design moves a bug class to build time — types for units and
+  currency, exhaustive switches, RASK errors — rather than a runtime check or a doc line.
+- **Expected failures are types** (unions), not exceptions; an exception is for a bug or the impossible.
+- **App tests go through the public path** — entries, read faces, pages/HTTP, the public API, the CLI through
+  its real command line; a state the public path cannot produce is not tested. That rule is for apps (and
+  `docs/testing.md`): Rask's own tests may use `InternalsVisibleTo` and reflection.
+- **No audit trail.** `Audited`/`AuditFormat` are gone; the `rask audit` rule checks stay.
+- **`Program.cs` holds no configuration** — settings live in `appsettings.json` under `Rask`
+  (`docs/configuration.md`).
+- **Files go to `Rask.Storage`**; the database provider is the default store (`docs/file-storage.md`).
+- **No `Co-Authored-By`, no `Generated with` / AI-attribution footer** — `.githooks/commit-msg` rejects them.
+- **Conventional Commits** (`type(scope): subject`, `.githooks/commit-msg`). Own work never goes through
+  a pull request; PRs are for external contributions from forks.
+- **Deploy hosts:** `docker image prune` never with `-a` (it deletes the rollback images);
+  `docker builder prune` needs `-a` (`docs/deployment.md`).
+- **Hold UX, security and performance together.** Prefer the BCL to a hand-rolled helper; SOLID + Clean
+  Code — one responsibility per type and file, small well-named methods, no copied helper
+  (`docs/code-analysis.md#design`).
+- **Warnings are errors** (CA, Meziantou, Roslynator, Sonar, `BannedSymbols.txt`). Fix a finding; silence
+  one only when it cannot be fixed, at that site, with a `#pragma` reason (`docs/code-analysis.md`).
+- **Every public name obeys `docs/api-style.md`.** A public member you add, rename or remove is recorded
+  in `src/<Project>/PublicAPI/<tfm>/PublicAPI.Unshipped.txt` (RS0016/RS0017) — that diff is the API review.
+- **A new feature is tested in process by default** — a unit test, or a Ui/server test through
+  `Rask.Testing` (render, click, submit, the host in memory). **Playwright E2E only for what needs a real
+  browser:** the JS runtime (`rask.js`, `rask.wasm.js`), focus and keyboard, WASM boot and the server↔WASM
+  switch, socket reconnect, layout and visual parity, file upload — plus ONE critical journey per feature
+  area. **Anything that touches SQL keeps its provider tests** (SQLite, SQL Server, PostgreSQL;
+  `run-providers-local.sh`). Owner, 2026-12-10; `docs/testing.md` §7. Every `src/Rask.Site` change still
+  updates its area's journey. A framework / render-hot-path change carries benchmark evidence.
+- **User-facing change → update** `src/Rask.Site`, `docs/`, `README.md`, `NUGET.md`, `llms.txt` and
+  `docs/ai-agents.md`, plus a `CHANGELOG.md` `[Unreleased]` entry.
+- **A new RASK diagnostic id:** grep `src/` for it before you claim it and again before you land — several
+  assemblies allocate in that space (`add-diagnostic`).
+- **Zero Node/npm** for users, maintainers and CI: native binaries the build fetches and verifies;
+  browser automation is Microsoft.Playwright (.NET).
+- **Work in parallel where it is safe:** independent reads and searches together, one worktree per
+  parallel task (two builds in one tree fight over `obj/`).
 
-## Principles
-Do your best on every change. Hold UX, security, and performance together. Don't reinvent the wheel —
-use the BCL/framework. SOLID + Clean Code: one responsibility per type and file, small
-well-named methods, no copied helpers. Automate what you can. Ask only when genuinely blocked.
+## Repository map
+`src/` ships, `tests/` verifies — no third root (`scripts/lib/affected_projects.py`'s `PROJECT_ROOTS`).
+Every package targets `net11.0` (+ `net11.0-browser`); `global.json` pins SDK 11.0.x. Nullable and implicit
+usings on. Test names are sentences, each test three blank-line-separated blocks (setup · action · checks;
+RASK116). A test reading a file outside its project declares it (`<RaskTestReads/>`).
 
-See `docs/development-workflow.md` for the full details.
+The projects, the load-bearing invariants (attribute render order, the chain, names, `Callback<T>`,
+routes, chain steps, `Key`) and the diagnostic-id ranges: `docs/development-workflow.md#framework-map`.
+
+## Where the detail lives
+| Topic | Doc |
+|---|---|
+| Gate, CI, releases, gate scripts | `docs/development-workflow.md` |
+| Analyzers, design standard | `docs/code-analysis.md` |
+| Public names | `docs/api-style.md` |
+| Diagnostics (descriptors are the source of truth) | `docs/diagnostics.md` |
+| DDD: aggregates, value objects, writes | `docs/domain.md`, `docs/aggregate.md`, `docs/data-writes.md` |
+| Components, composition, forms | `docs/building-components.md`, `docs/composition.md`, `docs/forms.md` |
+| Routing, lifecycle, JS interop | `docs/routing.md`, `docs/lifecycle.md`, `docs/js-interop.md`, `docs/browser-apis.md` |
+| Live rendering internals | `docs/architecture/live-rendering.md` |
+| Testing an app | `docs/testing.md` |
+| Deploy, configuration, storage | `docs/deployment.md`, `docs/configuration.md`, `docs/file-storage.md` |
+| Repository settings | `docs/repo-administration.md` |

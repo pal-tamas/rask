@@ -18,7 +18,7 @@ dotnet_diagnostic.RASK130.severity = warning
 #   RASK143  [Key] on an aggregate or an entity, which is keyed by the Id it inherits
 #   RASK144  [Compare("X")] naming a property the model does not have
 #   RASK178  a Db.Transaction writing two different aggregates without manyAggregates: "why"
-#   RASK184  throw new InvalidOperationException / ArgumentException inside an aggregate — Refuse.When / Unless
+#   RASK184  throw new InvalidOperationException / ArgumentException inside an aggregate — a Conflict case of its own
 #   RASK185  an aggregate loaded before Db.Transaction and changed inside it — load it inside the block
 #   RASK186  X.Update(id, x => x.M(…)) where M has a generated entry — X.M(id, …), which asks its roles
 #   RASK187  ExecuteUpdate / ExecuteDelete over an aggregate's rows — X.UpdateWhere / X.DeleteWhere
@@ -45,16 +45,16 @@ dotnet_diagnostic.RASK145.severity = error
 # error, since PostgreSQL refuses a DateTime that is not UTC only when the row is saved.
 dotnet_diagnostic.RASK147.severity = error
 
-# An entity keyed by Guid.CreateVersion7() or Guid.NewGuid() (RASK148): ids made in one millisecond sort either way, so
-# the key is not the order the rows were made. A suggestion everywhere else; under <RaskStrict> an error — the quick-fix
-# writes the typed id's New() or Uuid.Create().
-dotnet_diagnostic.RASK148.severity = error
-
 # A unique index, alternate key or NoOverlap rule on a tenant's aggregate whose columns leave the tenant out (RASK197):
 # Rask adds nothing to an index, so it holds across every tenant and one tenant's value refuses another's. A warning
 # everywhere else; under <RaskStrict> an error — the quick-fix puts TenantId first, and .AcrossTenants("why") states a
 # crossing that is the rule.
 dotnet_diagnostic.RASK197.severity = error
+
+# A catch of KeyNotFoundException around a Rask read or write, or of InvalidOperationException around a Rask First or
+# Find (RASK298): Rask throws NotFound for a missing row, so the catch compiles and catches nothing. A warning
+# everywhere else; under <RaskStrict> an error — the quick-fix deletes an empty catch and catches NotFound otherwise.
+dotnet_diagnostic.RASK298.severity = error
 
 # Code written for one database (RASK177): a provider's or its driver's API, EF.Functions, SQL in the model
 # (HasColumnType, UseCollation, HasDefaultValueSql, HasComputedColumnSql, HasFilter, ToSqlQuery). The app's tests run

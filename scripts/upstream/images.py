@@ -28,7 +28,7 @@ IMAGES = {
 }
 SCANNED = re.compile(r"(\.(cs|sh|ps1|ya?ml)|/Dockerfile)$")
 # .github is Dependabot's, and the workflow token may not push a change to a workflow anyway.
-PRUNED = {".git", ".github", ".claude", "bin", "obj", "node_modules", "artifacts", "TestResults"}
+PRUNED = {".git", ".github", ".claude", ".agents", "bin", "obj", "node_modules", "artifacts", "TestResults"}
 
 
 def files():

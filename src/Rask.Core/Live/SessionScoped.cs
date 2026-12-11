@@ -32,22 +32,6 @@ internal static class SessionScoped
         services.TryAddEventScopeLink();
     }
 
-    /// <summary>Makes the scoped registration of <paramref name="serviceType" /> the session's.</summary>
-    internal static void Mark(IServiceCollection services, Type serviceType, Func<object, object>? forward = null)
-    {
-        for (var i = 0; i < services.Count; i++)
-        {
-            if (services[i] is { Lifetime: ServiceLifetime.Scoped, IsKeyedService: false } descriptor
-                && descriptor.ServiceType == serviceType
-                && !Is(descriptor))
-            {
-                services[i] = Bound(descriptor, forward);
-            }
-        }
-
-        services.TryAddEventScopeLink();
-    }
-
     /// <summary>Whether <paramref name="descriptor" /> is one of the session's.</summary>
     internal static bool Is(ServiceDescriptor descriptor) =>
         !descriptor.IsKeyedService && descriptor.ImplementationFactory?.Target is Factory;

@@ -8,7 +8,7 @@
 
     <PackageId>Rask.Wire</PackageId>
     <Title>Rask.Wire — Reflection-Free JSON Wire Primitives</Title>
-    <Description>The primitives Rask's generated wire codecs are written against: reflection-free `Utf8JsonReader`/`Utf8JsonWriter` helpers with one well-worded error per shape mismatch, plus the file carriers a message uses in each direction (`RemoteFile` up, `FileDownload` down). Shared by Rask.Cqrs and Rask.Api so a codec reads the same on either wire and neither package has to depend on the other. Also home to the unit literals every Rask app reads without an import — `3.Seconds`, `50.Megabytes`, `3.Days.Ago`. No reflection, no assembly scanning: publishes clean under the WASM/AOT trimmer.</Description>
+    <Description>The primitives Rask's generated wire codecs are written against: reflection-free `Utf8JsonReader`/`Utf8JsonWriter` helpers with one well-worded error per shape mismatch, plus the file carriers a message uses in each direction (`RemoteFile` up, `FileDownload` down). Shared by Rask.Cqrs and the accounts battery so both read the same wire without either depending on the other. Also home to the unit literals every Rask app reads without an import — `3.Seconds`, `50.Megabytes`, `3.Days.Ago`. No reflection, no assembly scanning: publishes clean under the WASM/AOT trimmer.</Description>
     <!-- Override the framework default tags (web/component/wasm) — this is a standalone,
          host-agnostic serialization primitive with no web/UI coupling. -->
     <PackageTags>json serialization wire source-generator reflection-free aot trimming dotnet net11</PackageTags>
@@ -32,15 +32,22 @@
     <InternalsVisibleTo Include="Rask.Testing"/>
     <InternalsVisibleTo Include="Rask.Core"/>
     <InternalsVisibleTo Include="Rask.Cqrs"/>
-    <!-- FieldFailureMap: the endpoint writes a refusal's failures as the wire's errors dictionary. -->
-    <InternalsVisibleTo Include="Rask.Cqrs.Server"/>
     <InternalsVisibleTo Include="Rask.Data"/>
+    <InternalsVisibleTo Include="Rask.Data.Tests"/>
+    <InternalsVisibleTo Include="Rask.Auth.SignInName.Tests"/>
+    <InternalsVisibleTo Include="Rask.Cqrs.Tests"/>
+    <InternalsVisibleTo Include="Rask.Cqrs.Codecs.Tests"/>
+    <InternalsVisibleTo Include="Rask.Testing.Database.Tests"/>
+    <InternalsVisibleTo Include="Rask.Wasm.Tests"/>
+    <InternalsVisibleTo Include="Rask.Auth"/>
+    <InternalsVisibleTo Include="Rask.Storage"/>
+    <InternalsVisibleTo Include="Rask.Jobs"/>
+    <InternalsVisibleTo Include="Rask.Outbox"/>
     <!-- MomentsInUtc, source-linked: a migration's zone is checked against the one the app names. -->
     <InternalsVisibleTo Include="Rask.SqlServer"/>
     <!-- The app's language (AppLanguage), which every text column of their models is ordered in. -->
     <InternalsVisibleTo Include="Rask.Postgres"/>
     <InternalsVisibleTo Include="Rask.SQLite.EntityFrameworkCore"/>
-    <InternalsVisibleTo Include="Rask.Query"/>
     <InternalsVisibleTo Include="Rask.Core.Tests"/>
     <InternalsVisibleTo Include="Rask.Wire.Tests"/>
     <InternalsVisibleTo Include="Rask.Pdf"/>

@@ -145,8 +145,6 @@ public sealed partial class ModelRegistryGenerator : IIncrementalGenerator
             AggregateShape.TraitsOf(symbol),
             AggregateShape.TenantKeyOf(symbol, ctx.SemanticModel.Compilation),
             AggregateShape.TenantOf(symbol)?.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
-            AggregateShape.TenantParentOf(symbol),
-            AggregateShape.SharedByOf(symbol),
             ValueCollections(symbol),
             ChildTypeNamesOf(symbol),
             ChildFieldsOf(symbol),
@@ -236,7 +234,8 @@ public sealed partial class ModelRegistryGenerator : IIncrementalGenerator
 
         void Walk(ITypeSymbol owner, ImmutableArray<string> prefix, ImmutableArray<string> types, ImmutableHashSet<string> seen)
         {
-            if (prefix.Length >= AggregateShape.MaxValueObjectDepth)
+            // A price's amounts are columns of its own, in its one currency (PricingColumns), never value objects.
+            if (prefix.Length >= AggregateShape.MaxValueObjectDepth || IsPricing(owner.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)))
             {
                 return;
             }
@@ -268,7 +267,8 @@ public sealed partial class ModelRegistryGenerator : IIncrementalGenerator
                 var path = prefix.Add(property.Name);
                 var pathTypes = types.Add(typeName);
                 paths.Add(new ValueObjectPath(
-                    new EquatableArray<string>([.. path]), new EquatableArray<string>([.. pathTypes]), singleValue, Facets: FacetsOf(type, typeName)));
+                    new EquatableArray<string>([.. path]), new EquatableArray<string>([.. pathTypes]), singleValue, Facets: FacetsOf(type, typeName),
+                    DateRange: AggregateShape.IsDateRange(type)));
 
                 if (singleValue is null && UnbuildableHolderOf(type) is { } holder)
                 {
@@ -284,6 +284,9 @@ public sealed partial class ModelRegistryGenerator : IIncrementalGenerator
             }
         }
     }
+
+    private static bool IsPricing(string typeName) =>
+        string.Equals(typeName, "global::Rask.Values.Pricing", StringComparison.Ordinal);
 
     // Looks for `public static void Configure(EntityTypeBuilder<TSelf>)`. Returns why a near-miss does
     // not match, so the build can say so rather than mapping by convention alone and looking fine.
@@ -395,6 +398,7 @@ public sealed partial class ModelRegistryGenerator : IIncrementalGenerator
         source.AppendLine("        global::Rask.Data.ModelRegistry.Replace(");
         source.AppendLine("            typeof(__RaskModelRegistry), MapEntities, ApplyConfigurations, ConfigureConventions);");
         source.AppendLine();
+        EmitNewKeys(source, entities);
 
         // A strongly-typed id another entity is keyed by is a converted column wherever it appears (a foreign key
         // to Product is a ProductId too), never a complex type.
@@ -606,7 +610,7 @@ public sealed partial class ModelRegistryGenerator : IIncrementalGenerator
 
         var declared = distinct
             .Select(c => (Entity: c, Traits: c.Traits | (partitioned.Contains(c.FullyQualifiedName) ? AggregateShape.PerTenant : 0)))
-            .Where(static d => d.Traits != 0 || d.Entity.SharedBy is not null || d.Entity.Collections.Count > 0 || d.Entity.ChildFields.Count > 0)
+            .Where(static d => d.Traits != 0 || d.Entity.Collections.Count > 0 || d.Entity.ChildFields.Count > 0)
             .OrderBy(static d => d.Entity.FullyQualifiedName, StringComparer.Ordinal)
             .ToList();
 
@@ -702,18 +706,6 @@ public sealed partial class ModelRegistryGenerator : IIncrementalGenerator
                 .Append(entity.FullyQualifiedName).Append("), typeof(").Append(tenant).AppendLine("));");
         }
 
-        if (entity.TenantParent is { } tenantParent)
-        {
-            source.Append("        global::Rask.Data.ConventionRegistry.DeclareTenantParent(typeof(")
-                .Append(entity.FullyQualifiedName).Append("), typeof(").Append(tenantParent).AppendLine("));");
-        }
-
-        if (entity.SharedBy is { } sharedBy)
-        {
-            source.Append("        global::Rask.Data.ConventionRegistry.DeclareSharedBy(typeof(")
-                .Append(entity.FullyQualifiedName).Append("), typeof(").Append(sharedBy).AppendLine("));");
-        }
-
         foreach (var collection in entity.Collections)
         {
             source.Append("        global::Rask.Data.ConventionRegistry.DeclareCollection(typeof(")
@@ -750,6 +742,9 @@ public sealed partial class ModelRegistryGenerator : IIncrementalGenerator
         source.AppendLine();
     }
 
+    // A date range's ends are named after its property and themselves, DatesFrom and DatesTo — the pair of columns a table
+    // held before the range did; any other nested column is EF Core's Outer_Inner.
+    //
     // Nested value objects are configured through the lambda overload rather than by chaining onto a
     // re-entered builder: EF Core binds a complex type's constructor from the properties declared on the
     // builder it was given, so a nested property configured on a second builder for the same complex type
@@ -786,27 +781,26 @@ public sealed partial class ModelRegistryGenerator : IIncrementalGenerator
             // complex property cannot.
             if (nested.Count == 0 && self.SingleValue is { } held)
             {
-                // Named at convention strength, so an app's ColumnNames renames it as it renames its siblings.
-                source.Append(indent);
-                if (self.ColumnPrefix is not null)
-                {
-                    source.Append("global::Rask.Data.ValueObjectColumn.Held(");
-                }
+                EmitHeldColumn(source, receiver, group.Key, self, held, indent);
+                continue;
+            }
 
-                source.Append("global::Rask.Data.ValueObjectColumn.Map(").Append(receiver)
-                    .Append(".Property(x => x.").Append(group.Key).Append("), (").Append(self.Types[0])
-                    .Append(" v) => v.").Append(held).Append(self.Facets is { } facets ? ", " + facets : "").Append(')');
-
-                if (self.ColumnPrefix is { } prefix)
-                {
-                    source.Append(", \"").Append(prefix).Append('_').Append(group.Key).Append("\")");
-                }
-
-                source.AppendLine(";");
+            // A price: six columns, its amounts in its one currency — Supplier_Gross … Supplier_Currency.
+            if (IsPricing(self.Types[0]))
+            {
+                source.Append(indent).Append("global::Rask.Data.PricingColumns.Map(").Append(receiver)
+                    .Append(".ComplexProperty(x => x.").Append(group.Key).Append("), \"")
+                    .Append(self.ColumnPrefix is { } owner ? owner + "_" : "").Append(group.Key).AppendLine("\");");
                 continue;
             }
 
             source.Append(indent).Append(receiver).Append(".ComplexProperty(x => x.").Append(group.Key);
+
+            if (self.DateRange)
+            {
+                EmitDateRangeColumns(source, self.ColumnPrefix is null ? group.Key : self.ColumnPrefix + "_" + group.Key, depth, indent);
+                continue;
+            }
 
             if (nested.Count == 0)
             {
@@ -819,6 +813,44 @@ public sealed partial class ModelRegistryGenerator : IIncrementalGenerator
             EmitComplexProperties(source, inner, nested, depth + 1, indent + "    ");
             source.Append(indent).AppendLine("});");
         }
+    }
+
+    // A one-value type's column, named at convention strength, so an app's ColumnNames renames it as it renames its siblings.
+    private static void EmitHeldColumn(StringBuilder source, string receiver, string property, ValueObjectPath self, string held, string indent)
+    {
+        source.Append(indent);
+        if (self.ColumnPrefix is not null)
+        {
+            source.Append("global::Rask.Data.ValueObjectColumn.Held(");
+        }
+
+        source.Append("global::Rask.Data.ValueObjectColumn.Map(").Append(receiver)
+            .Append(".Property(x => x.").Append(property).Append("), (").Append(self.Types[0])
+            .Append(" v) => v.").Append(held).Append(self.Facets is { } facets ? ", " + facets : "").Append(')');
+
+        if (self.ColumnPrefix is { } prefix)
+        {
+            source.Append(", \"").Append(prefix).Append('_').Append(property).Append("\")");
+        }
+
+        source.AppendLine(";");
+    }
+
+    private static readonly string[] DateRangeEnds = ["From", "To"];
+
+    // `, b0 => { Held(b0.Property(x => x.From), "DatesFrom"); Held(b0.Property(x => x.To), "DatesTo"); });` at convention
+    // strength, so an app's ColumnNames or Columns(x => x.Dates, "Start", "End") still renames them.
+    private static void EmitDateRangeColumns(StringBuilder source, string column, int depth, string indent)
+    {
+        var inner = "b" + depth;
+        source.Append(", ").Append(inner).AppendLine(" =>").Append(indent).AppendLine("{");
+        foreach (var end in DateRangeEnds)
+        {
+            source.Append(indent).Append("    global::Rask.Data.ValueObjectColumn.Held(").Append(inner).Append(".Property(x => x.").Append(end)
+                .Append("), \"").Append(column).Append(end).AppendLine("\");");
+        }
+
+        source.Append(indent).AppendLine("});");
     }
 
     private static void EmitConfigureConventions(StringBuilder source, List<Candidate> entities)
@@ -879,6 +911,35 @@ public sealed partial class ModelRegistryGenerator : IIncrementalGenerator
                 EmitTextConverter(source, id);
             }
         }
+    }
+
+    // Every typed id over a Guid an entity here is keyed by is made where the entity is constructed (Rask.Data.NewKeys), so
+    // `new Order { … }` holds its key before the save. In this assembly's own initializer: constructing the entity runs it.
+    private static void EmitNewKeys(StringBuilder source, List<Candidate> entities)
+    {
+        var ids = entities
+            .Select(static e => e.Id)
+            .Where(static id => id is { Problem: null, TypeName: not null } && IsGuid(id))
+            .Select(static id => id.TypeName!)
+            .Distinct(StringComparer.Ordinal)
+            .OrderBy(static name => name, StringComparer.Ordinal)
+            .ToList();
+        if (ids.Count == 0)
+        {
+            return;
+        }
+
+        source.AppendLine("    [global::System.Runtime.CompilerServices.ModuleInitializer]");
+        source.AppendLine("    internal static void MakeKeys()");
+        source.AppendLine("    {");
+        foreach (var id in ids)
+        {
+            source.Append("        global::Rask.Data.NewKeys.Use<").Append(id).Append(">(static () => new ").Append(id)
+                .AppendLine("(global::Rask.Uuid.Create()));");
+        }
+
+        source.AppendLine("    }");
+        source.AppendLine();
     }
 
     // Lower case, as Guid.ToString() writes it; either case is read.
@@ -973,7 +1034,8 @@ public sealed partial class ModelRegistryGenerator : IIncrementalGenerator
         EquatableArray<string> Types,
         string? SingleValue,
         string? ColumnPrefix = null,
-        string? Facets = null);
+        string? Facets = null,
+        bool DateRange = false);
 
     // A value object declared from Text or Number states its column's facets in its generated half; one compiled
     // into a referenced assembly has them only if that assembly ran this generator.
@@ -1055,8 +1117,6 @@ public sealed partial class ModelRegistryGenerator : IIncrementalGenerator
         int Traits,
         string? TenantKey,
         string? Tenant,
-        string? TenantParent,
-        string? SharedBy,
         EquatableArray<ValueCollectionSpec> Collections,
         EquatableArray<string> ChildTypeNames,
         EquatableArray<ChildFieldSpec> ChildFields,

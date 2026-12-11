@@ -7,43 +7,24 @@ using Rask.Wire;
 namespace Rask.Core;
 
 /// <summary>
-///     Register, sign in, sign out — from an event handler or a form submit, with nothing injected:
+///     Sign-in for an app that keeps no accounts of its own — it checked the credentials itself, or holds a token
+///     another system issued — from an event handler or a form submit, with nothing injected:
 /// </summary>
 /// <remarks>
 ///     <code>
-///     await Auth.SignIn(email, password);
-///     await Auth.Register(email, password, returnUrl: "/welcome");
+///     await Auth.SignIn(principal, returnUrl: "/orders");
+///     await Auth.SignInWithToken(token);
 ///     await Auth.SignOut();
 ///     </code>
 ///     <para>
-///         Each call is <see cref="IAuth" />'s, on the host the work is running on — the Server host validates against
-///         the account store, the browser posts to the app's <c>/api/auth</c> endpoints. Outside any work in progress
-///         (a constructor, a static initializer, a background thread) there is no session to act on: inject
-///         <see cref="IAuth" /> there instead.
+///         An app with Rask.Auth's accounts signs in, registers and signs out on its own user instead —
+///         <c>User.SignIn(email, password)</c>, <c>User.Register(…)</c>, <c>User.SignOut()</c> — which the build generates
+///         into the aggregate that says <c>IUser</c>. Outside any work in progress (a constructor, a static initializer, a
+///         background thread) there is no session to act on: inject <see cref="IAuthSignIn" /> there instead.
 ///     </para>
 /// </remarks>
 public static class Auth
 {
-    /// <inheritdoc cref="IAuth.Register(string, string, string?, string?)" />
-    public static Task<AuthResult> Register(
-        string email, string password, string? returnUrl = null, string? firstRunToken = null) =>
-        Resolve().Register(email, password, returnUrl, firstRunToken);
-
-    /// <inheritdoc cref="IAuth.Register{TUser}(string, string, Action{TUser}, string?, string?)" />
-    public static Task<AuthResult> Register<TUser>(
-        string email,
-        string password,
-        Action<TUser> apply,
-        string? returnUrl = null,
-        string? firstRunToken = null)
-        where TUser : class =>
-        Resolve().Register(email, password, apply, returnUrl, firstRunToken);
-
-    /// <inheritdoc cref="IAuth.SignIn(string, string, bool, string?)" />
-    public static Task<AuthResult> SignIn(
-        string email, string password, bool remember = false, string? returnUrl = null) =>
-        Resolve().SignIn(email, password, remember, returnUrl);
-
     /// <summary>
     ///     Signs <paramref name="principal" /> in once the current handler finishes — an app that checked the credentials
     ///     itself, on a host whose authentication scheme can sign a principal in (a cookie scheme).
@@ -53,81 +34,67 @@ public static class Auth
     public static Task SignIn(ClaimsPrincipal principal, string? returnUrl = null) =>
         Handover().SignIn(principal, returnUrl);
 
-    /// <inheritdoc cref="IAuth.SignInWithPasskey(bool, string?)" />
-    public static Task<AuthResult> SignInWithPasskey(bool remember = false, string? returnUrl = null) =>
-        Resolve().SignInWithPasskey(remember, returnUrl);
-
     /// <inheritdoc cref="IAuthSignIn.SignInWithToken(string, string?)" />
     public static Task SignInWithToken(string token, string? returnUrl = null) =>
         Handover().SignInWithToken(token, returnUrl);
 
-    /// <summary>Signs the current visitor out — through <see cref="IAuth" /> when the app has accounts, else the
-    /// session alone (<see cref="IAuthSignIn.SignOut(string?, string?)" />), which clears the session cookie.</summary>
+    /// <summary>Signs the current visitor out of an app that keeps no accounts: the session alone
+    /// (<see cref="IAuthSignIn.SignOut(string?, string?)" />), which clears the session cookie.</summary>
     /// <param name="returnUrl">Where to land afterwards. Sanitized to a local URL before it is used.</param>
-    public static Task SignOut(string? returnUrl = null)
+    /// <exception cref="InvalidOperationException">The app keeps accounts: <c>User.SignOut()</c> signs out of them.</exception>
+    public static Task SignOut(string? returnUrl = null) =>
+        NoAccounts("SignOut()").GetRequiredService<IAuthSignIn>().SignOut(returnUrl);
+
+    /// <summary>
+    ///     Chooses <paramref name="tenant" /> for an app that signs its users in itself: it is handed to the choice
+    ///     <c>MapRaskTenantChoice</c> mapped, which writes it into the app's own sign-in; the page then loads again at
+    ///     <paramref name="returnUrl" />.
+    /// </summary>
+    /// <param name="tenant">The tenant to act in.</param>
+    /// <param name="returnUrl">Where to land afterwards.</param>
+    /// <returns>Whether the choice was taken.</returns>
+    /// <exception cref="InvalidOperationException">The app keeps accounts: <c>User.ActInTenant(tenant)</c> chooses there.</exception>
+    public static Task<AuthResult> ActInTenant(Guid tenant, string? returnUrl = null)
     {
-        var services = Work();
-        return services.GetService<IAuth>() is { } auth
-            ? auth.SignOut(returnUrl)
-            : services.GetRequiredService<IAuthSignIn>().SignOut(returnUrl);
+        NoAccounts("ActInTenant(tenant)");
+        return OwnSignIn().ChooseTenant(tenant.ToString(), returnUrl);
     }
 
-    /// <inheritdoc cref="IAuth.SignOutOtherDevices" />
-    public static Task SignOutOtherDevices() => Resolve().SignOutOtherDevices();
-
-    /// <inheritdoc cref="IAuth.SignOutEverywhere(string?)" />
-    public static Task SignOutEverywhere(string? returnUrl = null) => Resolve().SignOutEverywhere(returnUrl);
-
-    /// <inheritdoc cref="IAuth.SendPasswordReset(string)" />
-    public static Task<AuthResult> SendPasswordReset(string email) => Resolve().SendPasswordReset(email);
-
-    /// <inheritdoc cref="IAuth.ResetPassword(string, string, string)" />
-    public static Task<AuthResult> ResetPassword(string userId, string token, string password) =>
-        Resolve().ResetPassword(userId, token, password);
-
-    /// <inheritdoc cref="IAuth.ConfirmEmail(string, string)" />
-    public static Task<AuthResult> ConfirmEmail(string userId, string token) =>
-        Resolve().ConfirmEmail(userId, token);
-
-    /// <inheritdoc cref="IAuth.AddPasskey(string?)" />
-    public static Task<AuthResult> AddPasskey(string? name = null) => Resolve().AddPasskey(name);
-
-    /// <inheritdoc cref="IAuth.RemovePasskey(Guid)" />
-    public static Task<AuthResult> RemovePasskey(Guid id) => Resolve().RemovePasskey(id);
-
-    /// <inheritdoc cref="IAuth.ActInTenant(Guid, string?)" />
-    /// <remarks>
-    /// In an app that signs its users in itself, the tenant is handed to the choice <c>MapRaskTenantChoice</c> mapped,
-    /// which writes it into the app's own sign-in; the page then loads again at <paramref name="returnUrl" />.
-    /// </remarks>
-    public static Task<AuthResult> ActInTenant(Guid tenant, string? returnUrl = null) =>
-        Work().GetService<IAuth>() is { } auth
-            ? auth.ActInTenant(tenant, returnUrl)
-            : OwnSignIn().ChooseTenant(tenant.ToString(), returnUrl);
-
-    /// <inheritdoc cref="IAuth.ActInTenant(long, string?)" />
-    /// <remarks>
-    /// In an app that signs its users in itself, the number is handed to the choice <c>MapRaskTenantChoice</c> mapped.
-    /// </remarks>
+    /// <summary>Chooses the tenant numbered <paramref name="tenant" /> for an app that signs its users in itself.</summary>
+    /// <param name="tenant">The tenant's number, from one.</param>
+    /// <param name="returnUrl">Where to land afterwards.</param>
+    /// <returns>Whether the choice was taken.</returns>
+    /// <exception cref="InvalidOperationException">The app keeps accounts: <c>User.ActInTenant(tenant)</c> chooses there.</exception>
     public static Task<AuthResult> ActInTenant(long tenant, string? returnUrl = null)
     {
-        if (Work().GetService<IAuth>() is { } auth)
-        {
-            return auth.ActInTenant(tenant, returnUrl);
-        }
-
+        NoAccounts("ActInTenant(tenant)");
         return tenant > 0
             ? OwnSignIn().ChooseTenant(tenant.ToString(CultureInfo.InvariantCulture), returnUrl)
             : Task.FromResult(AuthResult.Fail(AuthError.NotAllowed, "Tenants are numbered from one."));
     }
 
-    /// <inheritdoc cref="IAuth.LeaveTenant(string?)" />
-    public static Task<AuthResult> LeaveTenant(string? returnUrl = null) =>
-        Work().GetService<IAuth>() is { } auth ? auth.LeaveTenant(returnUrl) : OwnSignIn().ChooseTenant(null, returnUrl);
-
-    private static IAuth Resolve() => Work().GetRequiredService<IAuth>();
+    /// <summary>Leaves the chosen tenant, in an app that signs its users in itself.</summary>
+    /// <param name="returnUrl">Where to land afterwards.</param>
+    /// <returns>Whether the choice was cleared.</returns>
+    /// <exception cref="InvalidOperationException">The app keeps accounts: <c>User.LeaveTenant()</c> leaves there.</exception>
+    public static Task<AuthResult> LeaveTenant(string? returnUrl = null)
+    {
+        NoAccounts("LeaveTenant()");
+        return OwnSignIn().ChooseTenant(null, returnUrl);
+    }
 
     private static IAuthSignIn Handover() => Work().GetRequiredService<IAuthSignIn>();
+
+    // One way to each: an app with accounts reaches them through its user, so Auth's own spelling is refused there.
+    private static IServiceProvider NoAccounts(string call)
+    {
+        var services = Work();
+        return services.GetService<IAuth>() is null
+            ? services
+            : throw new InvalidOperationException(
+                $"This app keeps accounts, so it signs in and out through its user: User.{call}. Auth.{call} is for an app " +
+                "that signs its users in itself.");
+    }
 
     // The Server host's sign-in relay, for an app with no IAuth: it signs its users in itself.
     private static AuthSignIn OwnSignIn() =>
@@ -136,5 +103,5 @@ public static class Auth
             "Choosing a tenant with your own sign-in goes through the Server host's sign-in relay. In WebAssembly, POST " +
             "{ \"tenant\": \"…\" } with the X-Rask-Auth header to the path app.MapRaskTenantChoice(…) mapped.");
 
-    private static IServiceProvider Work() => Ambient.Require("Auth", "Inject IAuth there instead.");
+    private static IServiceProvider Work() => Ambient.Require("Auth", "Inject IAuthSignIn there instead.");
 }

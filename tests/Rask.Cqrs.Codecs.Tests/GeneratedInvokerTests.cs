@@ -70,7 +70,7 @@ public sealed class GeneratedInvokerTests
                 new StubProvider(null), new AddTodo("x", Priority.Low), CancellationToken.None);
         });
 
-        Assert.Contains("AddRaskCqrsClient", error.Message, StringComparison.Ordinal);
+        Assert.Contains("Register a transport (IRemoteDispatch)", error.Message, StringComparison.Ordinal);
     }
 
     private static RemoteContract Contract<TMessage>()

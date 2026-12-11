@@ -114,6 +114,7 @@ becomes `Shop.Tests/Features/Orders/ReceiptTests.cs`:
 ```csharp
 using Shop.Features.Orders;
 using Shop.Features.Products;
+using Shop.Features.Shared;
 
 namespace Shop.Tests.Features.Orders;
 
@@ -136,15 +137,13 @@ public sealed class ReceiptTests
     // An order of one anvil, placed as a shopper places one; the anvil is made by an admin, as the app's roles ask.
     private static async Task<Order> Placed()
     {
-        ProductId anvil;
-        using (Signed.As("admin"))
-        {
-            anvil = (await Product.Create(ProductName.Create("Anvil"), UnitPrice.Create(9.90m), StockLevel.Create(3))).Id;
-        }
+        User.SignIn("admin", Role.Admin);
+        var anvil = (await Product.Create(ProductName.Create("Anvil"), UnitPrice.Create(9.90m), StockLevel.Create(3))).Id;
 
+        User.SignIn("shopper");
         return await Order.Create(
             CustomerEmail.Create("ann@example.com"), ShippingAddress.Create("1 Main Street", "Springfield", "12345"), null,
-            [new OrderLineSpec(null, anvil, Quantity.Create(1))]);
+            [new OrderLineSpec(anvil, Quantity.Create(1))]);
     }
 }
 ```

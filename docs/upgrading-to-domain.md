@@ -199,9 +199,14 @@ public sealed partial class Supplier : Aggregate<SupplierId>, IHasTimestamps, IV
 
     public void Rename(SupplierName name)
     {
-        Refuse.When(Blocked, () => Name, "A blocked supplier keeps its name.");
+        if (Blocked) throw new KeepsItsName();
         Name = name;
     }
+}
+
+public sealed class KeepsItsName : Conflict   // the refusal, named: a test asserts this type
+{
+    public override string Sentence => "A blocked supplier keeps its name.";
 }
 
 await Supplier.Rename(id, version, SupplierName.Create(typed));   // generated: Find(id, version) → Rename → Save()
@@ -212,7 +217,6 @@ The service class, its interface and its DI registration are deleted. A page rea
 
 | Lightbulb | Does |
 |---|---|
-| [RASK184](diagnostics.md#rask184) | `if (c) throw new InvalidOperationException(m)` → `Refuse.When(c, m)`; an `ArgumentException(m, nameof(x))` → `Refuse.When(c, () => x, m)` |
 | [RASK186](diagnostics.md#rask186) | `Supplier.Update(id, s => s.Rename(n), version: v)` → `Supplier.Rename(id, v, n)` |
 | [RASK133](diagnostics.md#rask133) | `db.Add(Supplier.Create(n)); await db.SaveChangesAsync()` → `await Supplier.Create(n)` |
 | [RASK187](diagnostics.md#rask187) | `db.Pairings.Where(…).ExecuteDeleteAsync()` → `Pairing.DeleteWhere(…)`, `ExecuteUpdateAsync` → `UpdateWhere` |
@@ -223,7 +227,7 @@ aggregate reads its read face, inside the operation. A service that did nothing 
 that coordinated several aggregates is [step 7](#7-events-instead-of-cross-aggregate-writes). A pure calculation (a
 matcher, an allocation) stays a plain static class with its own unit tests — it decides nothing and writes nothing.
 
-Writes over many rows have their own shapes, each going through the aggregate: `X.UpdateEach(…)` for a change a rule
+Writes over many rows have their own shapes, each going through the aggregate: `X.Where(…).ForEach(…)` for a change a rule
 is about, `X.FindOrCreate(…)` for "find it, or make it" (then its operation and `Save()` for a change), `X.Import(rows, …)` for a loader, and `UpdateWhere`/`DeleteWhere`
 for a flag no rule is about ([writing many rows](data-writes.md#writes-over-many-rows)). A job or an event handler calls
 the entry without a version — the aggregate as it now stands.
@@ -248,7 +252,7 @@ Form.Model(_form).OnSubmit(async f =>
 
 // After
 Form.For(Supplier.Rename, Id)[f => [
-    Ui.Field.Bind(() => f.Name).Label("Name"),          // maxlength, required and the Refuse, from the domain
+    Ui.Field.Bind(() => f.Name).Label("Name"),          // maxlength, required and KeepsItsName, from the domain
     Ui.Button.Primary.Submit["Save"],
 ]]
 ```
@@ -258,8 +262,9 @@ Form.For(Supplier.Rename, Id)[f => [
 - A list parameter is an editable list of rows, a value object of several values a group of fields, a `Change<T>` a
   field that keeps the stored value when left empty, an `Attachment` a file picker
   ([a form over an operation](forms.md#a-form-over-an-operation)).
-- A list's create and edit pages move into a [`Ui.EditorDialog`](ui-kit.md#the-editor-over-its-list) over the list,
-  `.Delete(Supplier.Delete)` adding the delete with its `DeletionRules()` asked first.
+- A list's create and edit pages move into the aggregate's editor over the list,
+  [`Supplier.Editor(…)[f => …]`](ui-kit.md#the-editor-over-its-list) at `/suppliers/new` and `/suppliers/{id}/edit`,
+  its Delete asking `DeletionRules()` first.
 - `Test.FormShows(…)` is the one line per feature that proves the form says what the domain says
   ([`Test.FormShows`](testing.md#the-form-says-what-the-domain-says-testformshows)).
 
@@ -329,7 +334,7 @@ protected override void Up(MigrationBuilder migrationBuilder)
 {
     migrationBuilder.CreateTable(/* …what `rask db add TankPistols` wrote… */);
     migrationBuilder.Data(async () =>
-        await Tank.UpdateEach(_ => true, async t => t.Draw(await Pistol.Where(p => p.TankId == t.Id).Select(p => p.Id))));
+        await Tank.All.ForEach(async t => t.Draw(await Pistol.Where(p => p.TankId == t.Id).Select(p => p.Id))));
 }
 ```
 

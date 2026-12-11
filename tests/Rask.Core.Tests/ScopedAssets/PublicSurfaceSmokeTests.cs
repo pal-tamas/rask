@@ -6,7 +6,7 @@ namespace Rask.Core.Tests.ScopedAssets;
 /// <summary>
 ///     Smoke tests for the public surface of <see cref="ScopedAssetRegistry" /> and the
 ///     legacy bundle registries that continue to coexist during the additive migration.
-///     If a consumer expects an API by name (per CLAUDE.md), it must be present and
+///     If a consumer expects an API by name (per docs/development-workflow.md#framework-map), it must be present and
 ///     callable; if a legacy API was meant to stay through this migration window, the
 ///     test asserts it's still resolvable. A future cleanup commit will flip the
 ///     legacy-API expectations to "removed" — those edits land alongside the deletions.

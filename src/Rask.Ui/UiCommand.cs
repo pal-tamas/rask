@@ -17,8 +17,8 @@ namespace Rask;
 /// </code>
 /// Typing narrows the list, ArrowUp and ArrowDown move the lit command, Enter presses it: all in the browser
 /// (<c>data-rask-command</c>, <c>rask-command.ts</c>), so nothing is sent until a command is pressed — which is the
-/// page's own <see cref="UiCommandItem.OnClick" />. As a palette, it sits in a bare <see cref="UiModal" /> opened by
-/// a <see cref="UiModalTrigger" />, as Flux's "As a modal" example does.
+/// page's own <see cref="UiCommandItem.OnClick" />. As a palette, it sits in a bare <see cref="UiDialog" /> opened by
+/// a <see cref="UiDialogTrigger" />, as Flux's "As a modal" example does.
 /// </para>
 /// <para>
 /// Flux caps the palette at 480px only while it is handed no class (measured): <see cref="Class" /> takes the cap

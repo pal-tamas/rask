@@ -134,7 +134,6 @@ A few things to know:
 | `Rask:Cached` | `CachedOptions` | `Rask.Server` | `SizeLimit`, `MaxEntrySize`, `DefaultLifetime` for `Cached[…]` fragments. See [cached fragments](cached-fragments.md#where-it-is-kept). |
 | `Rask:DataProtection:KeyPath` | — | `Rask.Server` | Where the key ring persists. See [deployment](deployment.md#your-users-stay-signed-in-across-a-deploy). |
 | `Rask:Auth` | `AuthOptions` | `Rask.Auth` | `Bearer`, `BearerSigningKey`, `BearerLifetime`, `FirstRunToken`, `CookieName`, the page paths, password and lockout rules. Keep `BearerSigningKey` in user secrets or the environment. See [authentication](authentication.md). |
-| `Rask:Api` | `ApiOptions` | `Rask.Api` | `NotFound`, `Controllers`. |
 | `Rask:Signaling` | `SignalingOptions` | `Rask.Signaling` | `Path`, `RequireAuthorization`, `AllowedOrigins` (other origins whose pages may connect; the host's own always may) and the relay limits. `AuthorizeRoom` is code-only. |
 | `Rask:Ops` | `OpsOptions` | `Rask.Dashboard` | `AllowAnonymousAccess` is honoured in Development only — see [below](#guard-the-environment-like-code). See [dashboard](dashboard.md). |
 | `Rask:Spa` | `SpaHostingOptions` | `Rask.Spa.Hosting` | Read when `MapRaskSpa` maps the app. `ImmutablePathPrefixes` is appended to; `ExcludeFromFallback` and `OnPrepareResponse` are code-only. See [serving a WebAssembly app](deployment.md#serving-a-webassembly-app). |
@@ -154,21 +153,18 @@ A few things to know:
 | `Rask:Mail` | `MailOptions` | `Rask.Mail` | Any `Rask:Mail:Smtp` key turns SMTP delivery on; put `Rask__Mail__Smtp__Password` in the environment. See [mail](mail.md). |
 | `Rask:Outbox` | `OutboxOptions` | `Rask.Outbox` | See [outbox](outbox.md). |
 | `Rask:Push` | `PushOptions` | `Rask.WebPush` | `VapidKeys:PublicKey`, `VapidKeys:PrivateKey`, `Subject`, `DefaultLifetime`, and the bounds on the open subscribe route: `MaxAnonymousSubscribers`, `RequireUser`, `SendTimeout`. `rask new` writes a development pair to the gitignored `appsettings.Development.json`; deployed, the keys come from the environment. See [Web Push](webpush.md). |
-| `Rask:Cqrs` | `CqrsOptions` | `Rask.Cqrs` | `HandlerLifetime`, `EventPublishStrategy`, `StopOnFirstEventException`, `ValidateRequests`, and the subscription knobs `ReplayCapacity`, `SubscriptionBuffer`, `SubscriptionReconnectDelay`, `SubscriptionReconnectCeiling`. Read at registration (above); behaviors are code-only. See [CQRS](cqrs.md). |
-| `Rask:Cqrs:Server` | `CqrsServerOptions` | `Rask.Cqrs.Server` | `RequireAuthenticatedUser`, `RoutePrefix`, `IncludeExceptionDetail` (honoured in Development only — [remote errors](cqrs.md#it-fails-closed)), the request and upload limits (`MaxOpenUploads` and `MaxOpenUploadBytes` bound what one caller leaves unsent), and `EventKeepAlive` for a [subscription](subscriptions.md#in-a-webassembly-front-end) stream. |
+| `Rask:Cqrs` | `CqrsOptions` | `Rask.Cqrs` | `HandlerLifetime`, `EventPublishStrategy`, `StopOnFirstEventException`, `ValidateRequests`. Read at registration (above); behaviors are code-only. See [CQRS](cqrs.md). |
 
 ### Guard the environment like code
 
-Configuration can turn things *off* as easily as on. `Rask:Signaling:RequireAuthorization` and
-`Rask:Cqrs:Server:RequireAuthenticatedUser` are settable from an environment variable, which is the point of
-them being configuration — and it means whoever can set the deploy environment's variables can open those
-endpoints. Treat the deploy environment (`.env.production`, CI secrets, the host's Docker access) with the
+Configuration can turn things *off* as easily as on. `Rask:Signaling:RequireAuthorization` is settable from an
+environment variable, which is the point of it being configuration — and it means whoever can set the deploy
+environment's variables can open that endpoint. Treat the deploy environment (`.env.production`, CI secrets, the host's Docker access) with the
 same care as the code.
 
-Two switches are out of that reach, because what they expose is an operator's view of the app:
-`Rask:Ops:AllowAnonymousAccess` (the [dashboard](dashboard.md) to anyone) and
-`Rask:Cqrs:Server:IncludeExceptionDetail` (the exception in a remote dispatch 500) take effect **in the
-Development environment only**. Set anywhere else they are ignored, and the host says so in a warning at
+One switch is out of that reach, because what it exposes is an operator's view of the app:
+`Rask:Ops:AllowAnonymousAccess` (the [dashboard](dashboard.md) to anyone) takes effect **in the Development
+environment only**. Set anywhere else it is ignored, and the host says so in a warning at
 startup; a host that names no environment is Production.
 
 ## What stays in code
@@ -189,7 +185,7 @@ alone.
 
 **Every server battery is always on** — there is no `c.X.Off()` but `c.Data.Off()` — so `RaskAppDbContext` always maps
 every battery's tables: the job queue, the outbox, the mail queue, the cache, stored files, Web Push subscriptions,
-the accounts (when the app declares a `User : Authenticatable`; nothing otherwise) and, on PostgreSQL or SQL Server,
+the accounts (when the app declares a `User : IUser`; nothing otherwise) and, on PostgreSQL or SQL Server,
 the log. A battery whose external piece is not configured — an SMTP server, a bucket's keys, a VAPID pair — never fails
 the boot: it stays inert, and the dashboard's **System** page lists it as **not configured**, naming the setting.
 
@@ -199,19 +195,20 @@ the boot: it stays inert, and the dashboard's **System** page lists it as **not 
 | Cache | `c.Cache.Configure(o => …)` | `Rask:Cache` | needs nothing else |
 | Storage | `c.Storage.Configure(o => …)` | `Rask:Storage` | S3/Azure without keys: files kept in the database (the default) — not configured |
 | Push | `c.Push.Configure(o => …)` | `Rask:Push` | no VAPID pair: a send reaches nobody — not configured |
-| Auth | `c.Auth.Configure(o => …)` | `Rask:Auth` | no `User : Authenticatable`: quiet, no tables or endpoints |
+| Auth | `c.Auth.Configure(o => …)` | `Rask:Auth` | no `User : IUser`: quiet, no tables or endpoints |
 | Logs | `c.Logs.Configure(o => …)` | `Rask:Logs` | needs nothing else; 30 days, at most 100,000 entries |
 | Snapshots | `c.Snapshots.Configure(o => …)` | `Rask:Snapshots` | on a server database: none taken — not configured |
 | Jobs, Outbox | `c.Jobs` / `c.Outbox.Configure(o => …)` | `Rask:Jobs`, `Rask:Outbox` | needs nothing else |
-| Api, Pwa | `c.Api` / `c.Pwa.Configure(…)` | `Rask:Api` | needs nothing else |
+| Pwa | `c.Pwa.Configure(…)` | — | needs nothing else |
 | Dashboard, CQRS, validation, UI kit | — | `Rask:Ops`, `Rask:Cqrs` | always on, nothing to set |
 
 An app that said `c.X.Off()` for one of them before deletes the line and adds a migration
 (`rask db add AddBatteryTables`) for the tables it lacked.
 
-- **An app whose migrations predate a table keeps working until it adds the migration.** Rask reads the app's own
-  model snapshot, the one the next migration is diffed against, so the next `rask db add` creates exactly the tables
-  the app did not have yet.
+- **An app whose migrations predate a table stops at start until it adds the migration**, naming `rask db add`: the
+  model has the table, the app's snapshot does not. The next `rask db add` is diffed against that snapshot, so it
+  creates exactly the tables the app did not have yet. An app moving from a context of its own does the same after
+  renaming its migrations' attribute ([moving to `RaskAppDbContext`](data.md#moving-an-apps-own-context-to-raskappdbcontext)).
 - **Two apps in one process get two models.** EF Core caches a model per context type; `RaskAppDbContext` keys its
   cache on its database provider and the app's user type, so a test suite whose apps differ never shares one.
 

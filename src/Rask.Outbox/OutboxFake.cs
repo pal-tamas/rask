@@ -53,7 +53,7 @@ public sealed class OutboxFake : IDisposable
             var scope = next.Scopes.CreateAsyncScope();
             await using (scope.ConfigureAwait(false))
             {
-                using var tenant = next.Tenant is { } owner ? Tenant.Use(owner) : null;
+                using var tenant = next.Tenant is { } owner ? TenantInFlight.Use(owner) : null;
                 using var user = Current.UseUser(next.User);
 
                 // Work in progress, as the processor makes it: `Jobs.Enqueue` and `Mail.Send` reach the app from here.
@@ -87,8 +87,15 @@ public sealed class OutboxFake : IDisposable
     ///     <paramref name="e" /> as the outbox would write it now — its tenant and user taken at this moment — kept back
     ///     until <see cref="Keep" /> is told the save that raised it committed.
     /// </summary>
-    internal static Held Hold(IEvent e, IReadOnlyList<string> handlers, IServiceScopeFactory scopes) =>
-        new(e, [.. handlers.Select(handler => new Pending(e, handler, Tenant.Key, CurrentUser.Id, scopes))]);
+    /// <param name="e">The event.</param>
+    /// <param name="handlers">Its durable handlers.</param>
+    /// <param name="scopes">The app's scopes, which a handler runs in.</param>
+    /// <param name="tenant">The tenant of the aggregate that raised it, or null for the tenant in flight.</param>
+    internal static Held Hold(IEvent e, IReadOnlyList<string> handlers, IServiceScopeFactory scopes, Guid? tenant = null)
+    {
+        var owner = tenant ?? TenantInFlight.Key;
+        return new(e, [.. handlers.Select(handler => new Pending(e, handler, owner, CurrentUser.Id, scopes))]);
+    }
 
     /// <summary>Records what <see cref="Hold" /> kept back: the save that raised it committed.</summary>
     internal void Keep(Held held)

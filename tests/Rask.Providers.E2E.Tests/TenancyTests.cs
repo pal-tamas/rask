@@ -9,7 +9,7 @@ public sealed class Ledger : Aggregate<Guid>, IHasTimestamps, IVersioned, IDelet
 
     public string Reference { get; private set; } = "";
 
-    public static Ledger For(string reference) => new() { Id = Guid.NewGuid(), Reference = reference };
+    public static Ledger For(string reference) => new() { Reference = reference };
 }
 
 /// <summary>A table whose tenants are numbered: the declared property's type is the column's.</summary>
@@ -37,7 +37,7 @@ public sealed class Member : Aggregate<Guid>, IHasTimestamps, IVersioned, IDelet
     public Guid? Owner { get; private set; }
 
     public static Member For(string email, Guid? owner) =>
-        new() { Id = Guid.NewGuid(), Email = email, Owner = owner };
+        new() { Email = email, Owner = owner };
 }
 
 public sealed class TenancyDbContext(DbContextOptions<TenancyDbContext> options)
@@ -87,13 +87,13 @@ public sealed class PostgresTenancyTests
         {
             await Postgres.ResetSchemaAsync(db, Schema);
 
-            using (Tenant.Use(_acme))
+            using (TenantInFlight.Use(_acme))
             {
                 db.Add(Ledger.For("ACME-1"));
                 await db.SaveChangesAsync(TestContext.Current.CancellationToken);
             }
 
-            using (Tenant.Use(_globex))
+            using (TenantInFlight.Use(_globex))
             {
                 db.Add(Ledger.For("GLOBEX-1"));
                 await db.SaveChangesAsync(TestContext.Current.CancellationToken);
@@ -102,17 +102,17 @@ public sealed class PostgresTenancyTests
 
         await using (var db = NewContext())
         {
-            using (Tenant.Use(_acme))
+            using (TenantInFlight.Use(_acme))
             {
                 Assert.Equal(["ACME-1"], await db.Ledgers.Select(l => l.Reference).ToListAsync(cancellationToken: TestContext.Current.CancellationToken));
             }
 
-            using (Tenant.Use(_globex))
+            using (TenantInFlight.Use(_globex))
             {
                 Assert.Equal(["GLOBEX-1"], await db.Ledgers.Select(l => l.Reference).ToListAsync(cancellationToken: TestContext.Current.CancellationToken));
             }
 
-            using (Tenant.Across())
+            using (TenantInFlight.Across())
             {
                 Assert.Equal(2, await db.Ledgers.CountAsync(cancellationToken: TestContext.Current.CancellationToken));
             }
@@ -138,7 +138,7 @@ public sealed class PostgresTenancyTests
             // over a nullable tenant would let any number of administrators share one address. SQL Server
             // treats them as equal and would refuse the second. Same schema, opposite outcomes; Rask.Auth
             // indexes TenantKey, which folds the null to Guid.Empty, so neither behaviour applies.
-            using (Tenant.Across())
+            using (TenantInFlight.Across())
             {
                 db.Add(Member.For("root@example.com", owner: null));
                 await db.SaveChangesAsync(TestContext.Current.CancellationToken);

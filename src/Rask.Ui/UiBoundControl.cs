@@ -134,8 +134,8 @@ internal static class UiBoundControl
             .Live(look.Timing.Live);
 
     // A file the form holds until it is submitted: an operation's file value object or Attachment parameter.
-    private static UiFilePicker FilePicked(Expression<Func<Rask.Values.Upload?>> bind, UiBoundLook look) =>
-        Ui.FilePicker.Bind(bind)
+    private static UiFileField FilePicked(Expression<Func<Rask.Values.Upload?>> bind, UiBoundLook look) =>
+        Ui.FileField.Bind(bind)
             .Label(look.Label)
             .Description(look.Description)
             .Badge(look.Badge)
@@ -203,9 +203,6 @@ internal static class UiBoundControl
         ];
     }
 
-    // An enum no model registered a shape for: its members by name.
-    private static FieldOption[] OptionsOf(Type type) =>
-        [.. Enum.GetValuesAsUnderlyingType(type).Cast<object>()
-            .Select(value => Enum.ToObject(type, value))
-            .Select(member => new FieldOption(member, Enum.GetName(type, member) ?? member.ToString() ?? ""))];
+    // An enum no model registered a shape for: its members, as its [Display] shows them.
+    private static IReadOnlyList<FieldOption> OptionsOf(Type type) => EnumOptions.Of(type);
 }

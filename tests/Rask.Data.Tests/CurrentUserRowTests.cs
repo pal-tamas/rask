@@ -12,13 +12,18 @@ public sealed class Member : Aggregate<Guid>, IUpdatable, IDeletable
 
     public string Name { get; private set; } = "";
 
-    public static Member Join(Guid id, string name) => new() { Id = id, Name = name };
+    public static Member Join(Guid id, string name)
+    {
+        var member = new Member { Name = name };
+        typeof(Entity<Guid>).GetProperty(nameof(Id))!.SetValue(member, id);   // the test's own fixed key, put in place as EF Core puts a stored one (Rask gives a new entity its own: RASK239)
+        return member;
+    }
 
     public void Rename(string name) => Name = name;
 }
 
 /// <summary>
-/// <c>Current.User</c> is the signed-in user's own row: read by <c>Current.UserId</c>, held per user, dropped on a
+/// <c>User.Current</c> is the signed-in user's own row: read by the user id in flight, held per user, dropped on a
 /// save, and never somebody else's or a row that is gone.
 /// </summary>
 public sealed class CurrentUserRowTests : IDisposable
@@ -41,11 +46,10 @@ public sealed class CurrentUserRowTests : IDisposable
         using (Current.UseUser(_ada))
         {
             Assert.Equal("Ada", CurrentRows.User<MemberRead>()!.Name);
-            Assert.Equal(_ada, CurrentRows.RequiredUser<MemberRead>().Id);
+            Assert.Equal(_ada, CurrentRows.User<MemberRead>()!.Id);
         }
 
         Assert.Null(CurrentRows.User<MemberRead>());
-        Assert.Throws<InvalidOperationException>(() => CurrentRows.RequiredUser<MemberRead>());
     }
 
     [Fact]
@@ -56,13 +60,13 @@ public sealed class CurrentUserRowTests : IDisposable
         string outer, inner, after;
         using (Current.UseUser(_ada))
         {
-            outer = CurrentRows.RequiredUser<MemberRead>().Name;
+            outer = CurrentRows.User<MemberRead>()!.Name;
             using (Current.UseUser(_bob))
             {
-                inner = CurrentRows.RequiredUser<MemberRead>().Name;
+                inner = CurrentRows.User<MemberRead>()!.Name;
             }
 
-            after = CurrentRows.RequiredUser<MemberRead>().Name;
+            after = CurrentRows.User<MemberRead>()!.Name;
         }
 
         Assert.Equal(("Ada", "Bob", "Ada"), (outer, inner, after));
@@ -78,7 +82,7 @@ public sealed class CurrentUserRowTests : IDisposable
             var refused = Assert.Throws<InvalidOperationException>(() => CurrentRows.User<MemberRead>());
 
             Assert.IsNotType<MissingTenantException>(refused);
-            Assert.Contains("Current.User", refused.Message, StringComparison.Ordinal);
+            Assert.Contains("Member.Current", refused.Message, StringComparison.Ordinal);
         }
     }
 
@@ -90,13 +94,13 @@ public sealed class CurrentUserRowTests : IDisposable
         string before, after;
         using (Current.UseUser(_ada))
         {
-            before = CurrentRows.RequiredUser<MemberRead>().Name;
+            before = CurrentRows.User<MemberRead>()!.Name;
 
             var me = (await Member.Find(_ada, TestContext.Current.CancellationToken))!;
             me.Rename("Ada Lovelace");
             await me.Save(cancellationToken: TestContext.Current.CancellationToken);
 
-            after = CurrentRows.RequiredUser<MemberRead>().Name;
+            after = CurrentRows.User<MemberRead>()!.Name;
         }
 
         Assert.Equal(("Ada", "Ada Lovelace"), (before, after));
@@ -110,7 +114,7 @@ public sealed class CurrentUserRowTests : IDisposable
         await database.Context.SaveChangesAsync(TestContext.Current.CancellationToken);
         Use(CurrentRowKind.Tenant, typeof(NumberShop), static (int key) => (NumberShopRead row) => row.Id == key, static (NumberShopRead row) => row.Id);
 
-        using (Tenant.Use(7))
+        using (TenantInFlight.Use(7))
         using (Current.UseUser(_ada))
         {
             var primed = CurrentRows.Prime(TestContext.Current.CancellationToken);
@@ -119,7 +123,7 @@ public sealed class CurrentUserRowTests : IDisposable
 
             // Held now: the next read ahead — the one before every live event — completes on the spot.
             Assert.True(again.IsCompletedSuccessfully);
-            Assert.Equal(("Acme", "Ada"), (CurrentRows.RequiredTenant<NumberShopRead>().Name, CurrentRows.RequiredUser<MemberRead>().Name));
+            Assert.Equal(("Acme", "Ada"), (CurrentRows.Tenant<NumberShopRead>()!.Name, CurrentRows.User<MemberRead>()!.Name));
         }
     }
 
@@ -131,7 +135,7 @@ public sealed class CurrentUserRowTests : IDisposable
         await database.Context.SaveChangesAsync(TestContext.Current.CancellationToken);
         Use(CurrentRowKind.Tenant, typeof(NumberShop), static (int key) => (NumberShopRead row) => row.Id == key, static (NumberShopRead row) => row.Id);
         var session = new SignedInScope(new ClaimsPrincipal(new ClaimsIdentity(
-            [new Claim(ClaimTypes.NameIdentifier, _ada.ToString()), new Claim(Tenant.ClaimType, TenantNumber.ToGuid(7).ToString())], "Test")));
+            [new Claim(ClaimTypes.NameIdentifier, _ada.ToString()), new Claim(TenantInFlight.ClaimType, TenantNumber.ToGuid(7).ToString())], "Test")));
         await CurrentRows.Prime(session, TestContext.Current.CancellationToken);
 
         // What a live session asks before every event, with both rows held: the allocation gate's exact count

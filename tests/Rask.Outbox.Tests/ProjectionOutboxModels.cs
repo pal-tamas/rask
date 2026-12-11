@@ -11,7 +11,7 @@ public sealed class Parcel : Aggregate<Guid>
 
     public int Weight { get; private set; }
 
-    public static Parcel Weighed(int weight) => new() { Id = Guid.CreateVersion7(), Weight = weight };
+    public static Parcel Weighed(int weight) => new() { Weight = weight };
 
     public static void Configure(EntityTypeBuilder<Parcel> builder) =>
         builder.Projects(p => p.Weight, changed => new ParcelsWeighed(changed.Values(p => p.Weight)));

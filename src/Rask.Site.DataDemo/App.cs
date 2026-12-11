@@ -1,7 +1,6 @@
 using Rask.Core.Forms;
 using Rask.Core.Routing;
 using Rask.Data;
-using Rask.Query;
 using Rask.SQLite.Browser;
 
 namespace Rask.Site.DataDemo;
@@ -11,10 +10,11 @@ namespace Rask.Site.DataDemo;
 ///     search box whose matches come back ranked with the matched words marked.
 /// </summary>
 /// <remarks>
-///     Nothing here loads data by hand. Both lists are <c>Rask.Query</c> queries keyed <c>QueryKey.For&lt;Note&gt;</c>,
-///     so the save — which reports that it wrote a <see cref="Note" /> — refetches them, and the search follows the box.
+///     Nothing here loads data by hand. Both lists are queries over <see cref="Note" />, so a save of a note reads them
+///     again, and the search follows the box.
 /// </remarks>
-public sealed partial class App(NotesReady ready, BrowserSqliteOwnership ownership, RouteState route) : Component
+[Route("/")]
+public sealed partial class App(NotesReady ready, BrowserSqliteOwnership ownership) : Component
 {
     // No Tailwind build here: the kit's sheet carries the components, and these few rules lay the page out
     // in Flux's colours (white on zinc-800 in the dark: #27272a).
@@ -55,28 +55,35 @@ public sealed partial class App(NotesReady ready, BrowserSqliteOwnership ownersh
     /// <inheritdoc />
     protected override async Task OnMount() => _owner = await ownership.Resolved.ConfigureAwait(false);
 
+    // Every note, newest first: a save of a note reads it again.
+    private Query<List<NoteRead>> Notes => Query(async () =>
+    {
+        await ready.Task.ConfigureAwait(false);
+        return await Note.OrderByDescending(n => n.CreatedAt).Take(50).ConfigureAwait(false);
+    });
+
+    // The search: follows the box, and finds nothing while it is empty.
+    private Query<List<Hit>> Hits => Query(async () =>
+    {
+        if (Term.Length == 0)
+        {
+            return [];
+        }
+
+        await ready.Task.ConfigureAwait(false);
+        return await Note.Search(Term)
+            .Take(20)
+            .Select(n => new Hit(n.Id, FullText.Highlight(n.Title), FullText.Snippet(n.Body, 12)))
+            .ConfigureAwait(false);
+    });
+
+    private string Term => _search.Trim();
+
     /// <inheritdoc />
     protected override Component? Render()
     {
-        var term = _search.Trim();
-
-        // Every note, newest first. Keyed by the aggregate, so a save of a Note refetches it.
-        var notes = QueryClient.Query(QueryKey.For<Note>("recent"), async ct =>
-        {
-            await ready.Task.ConfigureAwait(false);
-            return await Note.OrderByDescending(n => n.CreatedAt).Take(50).ConfigureAwait(false);
-        });
-
-        // The search: follows the box, and pauses while it is empty (a null input fetches nothing).
-        var hits = QueryClient.Query(QueryKey.For<Note>("search"), term.Length == 0 ? null : term,
-            async (text, ct) =>
-            {
-                await ready.Task.ConfigureAwait(false);
-                return await Note.Search(text)
-                    .Take(20)
-                    .Select(n => new Hit(n.Id, FullText.Highlight(n.Title), FullText.Snippet(n.Body, 12)))
-                    .ConfigureAwait(false);
-            });
+        var term = Term;
+        var notes = Notes;
 
         return Main.Class("notes")[
             Div[
@@ -102,7 +109,7 @@ public sealed partial class App(NotesReady ready, BrowserSqliteOwnership ownersh
                 .Type(InputType.Search).Placeholder("Try “offline”, or a word from your note")
                 .OnInput(v => _search = v ?? ""),
 
-            term.Length > 0 ? Results(term, hits) : Recent(notes),
+            term.Length > 0 ? Results(term, Hits) : Recent(notes),
 
             notes.Data is [var newest, ..] ? Rename(newest.Id) : null,
             notes.Data is [var first, ..] ? Checklist(first.Id) : null,
@@ -126,7 +133,7 @@ public sealed partial class App(NotesReady ready, BrowserSqliteOwnership ownersh
                 : Ul.Id("notes").Class("notes-list")[rows.Select(n => Li.Key(n.Id).Class("note")[
                     Strong.Class("note-title")[n.Title],
                     Ui.Button.Ghost.Sm.Class("note-edit self-start")
-                        .OnClick(() => Go.With("edit", n.Id.ToString()).Pushing())["Edit"],
+                        .OnClick(() => Routes.App().Edit(n.Id).Go().Pushing())["Edit"],
                     n.Body is { Length: > 0 } body ? Span.Class("note-body")[body] : null
                 ])]
         ];
@@ -143,12 +150,13 @@ public sealed partial class App(NotesReady ready, BrowserSqliteOwnership ownersh
             ]]
         ];
 
-    // A form over an operation that takes rows: Checklist(IReadOnlyList<NoteItemSpec>) is an editable list, a row per
-    // item the note holds, each row's field told under that row what Checklist refuses (Items[1].Text) as it is left.
+    // A form over the generated Update, which takes the checklist as rows: an editable list, a row per item the note
+    // holds, a blank item refused by NoteItem's Rules() under its own row (Items[1].Text). A row names its
+    // item by Id: the Update writes it, adds a row with none, and lets go of an item no row names.
     private static Component Checklist(Guid newest) =>
         Section.Aria("label", "The newest note's checklist")[
             H2["The newest note's checklist"],
-            Form.For(Note.Checklist, newest)[f => [
+            Form.For(Note.Update, newest)[f => [
                 Ui.Table.Id("checklist")[
                     Ui.TableColumns[Ui.TableColumn["Item"], Ui.TableColumn.End[""]],
                     Ui.TableRows[f.Items.Select((row, i) => Ui.TableRow.Key(i)[
@@ -166,8 +174,8 @@ public sealed partial class App(NotesReady ready, BrowserSqliteOwnership ownersh
             ]]
         ];
 
-    // A form over Note's factory: saved through Note.Create(title, body), which refreshes the two queries above (the
-    // save reports that it wrote a Note), and read afresh after the save, so its fields start over empty.
+    // A form over Note's factory: saved through Note.Create(title, body), which reads the two queries above again (they
+    // read notes), and read afresh after the save, so its fields start over empty.
     private static OperationForm<NoteCreateInput> AddForm() =>
         Form.For(Note.Create).Class("notes-form")[f => [
             Ui.Input.Bind(() => f.Title).Id("note-title").Label("Title").MaxLength(120),
@@ -175,25 +183,19 @@ public sealed partial class App(NotesReady ready, BrowserSqliteOwnership ownersh
             Ui.Button.Primary.Id("add-note").Type(Ui.ButtonType.Submit)["Add note"]
         ]];
 
-    // A note's editor over the list, opened by ?edit=<id>: a form over Note.Rename, and Note's Delete.
-    private UiEditorDialog Editor() =>
-        Ui.EditorDialog.In("edit").Heading("Edit note")[
-            Editing() is { } id
-                ? Form.For(Note.Rename, id)[f => [
-                    Ui.Field.Bind(() => f.Title).Label("Title"),
-                    Ui.Button.Primary.Id("save-note").Type(Ui.ButtonType.Submit)["Save"]
-                ]]
-                : null
-        ].Delete(Note.Delete);
-
-    // The note ?edit= names, while it names one.
-    private Guid? Editing() =>
-        route.Query.TryGetValue("edit", out var edit) && Guid.TryParse(edit.ToString(), out var id) ? id : null;
+    // A note's editor over the list, at /<id>/edit: Note's Rename, and Note's Delete, which its DeletionRules() may refuse.
+    // Note's create takes a body its rename does not, so the editor is given the one form it draws; its heading is Note's
+    // own name, "Edit note".
+    private static UiAggregateEditor<Note, Guid, object> Editor() =>
+        Note.Editor().Edit(id => Form.For(Note.Rename, id)[f => [
+            Ui.Field.Bind(() => f.Title).Label("Title"),
+            Ui.Button.Primary.Id("save-note").Type(Ui.ButtonType.Submit)["Save"]
+        ]]);
 
     private static Component Results(string term, Query<List<Hit>> hits) =>
         Section.Aria("label", "Search results")[
-            H2.Id("results-heading")[ResultsHeading(term, hits.Data)],
-            hits.Data is { Count: 0 }
+            H2.Id("results-heading")[ResultsHeading(term, hits.IsPlaceholderData ? null : hits.Data)],
+            hits is { IsPlaceholderData: false, Data.Count: 0 }
                 ? P.Id("no-hits").Class("note-body")["Nothing matches every word. The last word also matches as a prefix."]
                 : Ul.Id("hits").Class("notes-list")[(hits.Data ?? []).Select(h => Li.Key(h.Id).Class("hit")[
                     MarkedText.Text(h.Title ?? "").Class("hit-title"),

@@ -1,0 +1,46 @@
+using System.Collections.Immutable;
+using System.Composition;
+using System.Threading;
+using System.Threading.Tasks;
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CodeFixes;
+using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
+using static Microsoft.CodeAnalysis.CSharp.SyntaxFactory;
+
+namespace Rask.Generators.CodeFixes;
+
+/// <summary>
+///     RASK240 — the app's user gains the <c>partial</c> its generated sign-in members need:
+///     <c>public sealed class User : Aggregate&lt;UserId&gt;, IUser</c> becomes <c>public sealed partial class User : …</c>.
+/// </summary>
+[ExportCodeFixProvider(LanguageNames.CSharp, Name = nameof(PartialUserCodeFixProvider))]
+[Shared]
+public sealed class PartialUserCodeFixProvider : RaskCodeFixProvider<ClassDeclarationSyntax>
+{
+    public override ImmutableArray<string> FixableDiagnosticIds { get; } = ["RASK240"];
+
+    protected override string Title => "Make it partial";
+
+    protected override string EquivalenceKey => "RASK240_Partial";
+
+    protected override Task<bool> CanFixAsync(CodeFixContext context, ClassDeclarationSyntax node) =>
+        Task.FromResult(!node.Modifiers.Any(SyntaxKind.PartialKeyword));
+
+    protected override Task<Document> FixAsync(Document document, ClassDeclarationSyntax node, CancellationToken cancellationToken) =>
+        ReplaceNodeAsync(document, node, WithPartial(node), cancellationToken);
+
+    // `partial` goes last, right before `class`, where C# requires it; a class with no modifiers keeps its leading trivia.
+    private static ClassDeclarationSyntax WithPartial(ClassDeclarationSyntax node)
+    {
+        var partial = Token(SyntaxKind.PartialKeyword).WithTrailingTrivia(Space);
+        if (node.Modifiers.Count == 0)
+        {
+            return node
+                .WithModifiers(TokenList(partial.WithLeadingTrivia(node.Keyword.LeadingTrivia)))
+                .WithKeyword(node.Keyword.WithLeadingTrivia());
+        }
+
+        return node.WithModifiers(node.Modifiers.Add(partial));
+    }
+}

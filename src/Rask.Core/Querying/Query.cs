@@ -1,0 +1,365 @@
+using System.Runtime.CompilerServices;
+using Rask.Core.Live;
+using Rask.Core.Querying;
+
+namespace Rask.Core;
+
+/// <summary>
+///     What a component reads, kept fresh by itself: <c>Query&lt;RowPage&lt;DriverRow&gt;&gt; Rows =&gt; Query(() =&gt; …);</c>.
+/// </summary>
+/// <remarks>
+///     <para>
+///         Read <see cref="Data" /> in <c>Render</c>. The first read fetches; reading it again costs nothing. A value the
+///         lambda reads — a <c>[QueryParam]</c>, a filter field — that changes reads again under the new value, and the
+///         rows before stay on screen (<see cref="IsPlaceholderData" />) until the new ones land.
+///     </para>
+///     <para>
+///         A save of an aggregate the lambda reads — by this session or any other — reads it again. A query over a
+///         service names the events that change it: <c>Query(() =&gt; board.Statuses()).On&lt;PumpBoardChanged&gt;()</c>.
+///     </para>
+/// </remarks>
+/// <typeparam name="T">What the query reads.</typeparam>
+public sealed class Query<T> : IQueryState, ILiveQuery
+{
+    private const int Attempts = 3;
+
+    private readonly Component _owner;
+    private readonly QuerySite _site;
+    private readonly Func<CancellationToken, Task<T>> _read;
+    private readonly QueryReaders _readers = new();
+    private readonly Lock _gate = new();
+    private QueryCell _cell;
+    private QueryCell? _previous;
+    private Dictionary<Type, Func<object, bool>>? _on;
+    private (SharedKey Key, SharedResult Result)? _held;
+    private long _advancedIn;
+    private bool _gone;
+
+    internal Query(Component owner, QuerySite site, Func<CancellationToken, Task<T>> read)
+    {
+        _owner = owner;
+        _site = site;
+        _read = read;
+        _cell = new QueryCell(site.KeyOf(owner));
+        LiveQueries.Add(this, site.Reads);
+    }
+
+    /// <summary>What was read, or <c>default</c> until the first read lands — the rows before while a new key loads.</summary>
+    public T? Data
+    {
+        get
+        {
+            var cell = Touch();
+            if (cell.HasData)
+            {
+                return (T?)cell.Data;
+            }
+
+            return _previous is { HasData: true } previous ? (T?)previous.Data : default;
+        }
+    }
+
+    /// <summary>What is on screen is the rows before: the read for the new values is on its way.</summary>
+    public bool IsPlaceholderData
+    {
+        get
+        {
+            var cell = Touch();
+            return !cell.HasData && _previous is { HasData: true };
+        }
+    }
+
+    /// <summary>Whatever the last read threw, or null. A failed reread keeps the rows it had beside it.</summary>
+    public Exception? Error => Touch().Error;
+
+    /// <summary>Nothing read yet, a failure, or rows.</summary>
+    public QueryStatus Status
+    {
+        get
+        {
+            var cell = Touch();
+            return cell switch
+            {
+                { Error: not null } => QueryStatus.Error,
+                { HasData: true } => QueryStatus.Success,
+                _ when _previous is { HasData: true } => QueryStatus.Success,
+                _ => QueryStatus.Pending,
+            };
+        }
+    }
+
+    /// <summary>The first read, with nothing to show yet — the one state worth a skeleton or a spinner.</summary>
+    public bool IsLoading => Status == QueryStatus.Pending;
+
+    /// <summary>A read is on its way — the first, or one refreshing rows already on screen.</summary>
+    public bool IsFetching => Touch().InFlight is not null;
+
+    /// <summary>Rows have landed and the last read did not fail.</summary>
+    public bool IsSuccess => Status == QueryStatus.Success;
+
+    /// <summary>The last read threw; any earlier rows are still on <see cref="Data" />.</summary>
+    public bool IsError => Status == QueryStatus.Error;
+
+    /// <summary>
+    ///     Reads again when <typeparamref name="TEvent" /> is published — the events that change what a service
+    ///     answers: <c>Query(() =&gt; board.Statuses()).On&lt;PumpBoardChanged&gt;()</c>. Chain one per event.
+    /// </summary>
+    /// <typeparam name="TEvent">The event that changes what this query reads.</typeparam>
+    /// <returns>This query.</returns>
+    public Query<T> On<TEvent>() => Hear(typeof(TEvent), static _ => true);
+
+    /// <summary>
+    ///     Reads again when a <typeparamref name="TEvent" /> that <paramref name="when" /> picks is published:
+    ///     <c>.On&lt;SupplyImported&gt;(e =&gt; e.Supply == Id)</c>.
+    /// </summary>
+    /// <typeparam name="TEvent">The event that changes what this query reads.</typeparam>
+    /// <param name="when">Which of them do.</param>
+    /// <returns>This query.</returns>
+    public Query<T> On<TEvent>(Func<TEvent, bool> when)
+    {
+        ArgumentNullException.ThrowIfNull(when);
+        return Hear(typeof(TEvent), e => when((TEvent)e));
+    }
+
+    /// <summary>Reads again now, whatever it holds, and shows the new rows when they land.</summary>
+    /// <returns>The read, to wait for.</returns>
+    public Task Reload()
+    {
+        var cell = Advance();
+        cell.Outdate();
+        var reading = Fetch(cell);
+        _readers.RenderAll();
+        return reading;
+    }
+
+    /// <summary>The rows as they are now — read first if they are not there or out of date: <c>var rows = await Rows;</c>.</summary>
+    /// <returns>An awaiter of the rows.</returns>
+    public TaskAwaiter<T> GetAwaiter() => Settled().GetAwaiter();
+
+    private async Task<T> Settled()
+    {
+        var cell = Advance();
+        if (cell.Stale || cell.InFlight is not null)
+        {
+            await Fetch(cell).ConfigureAwait(false);
+        }
+
+        if (cell.Error is { } error && !cell.HasData)
+        {
+            throw error;
+        }
+
+        return (T)cell.Data!;
+    }
+
+    private Query<T> Hear(Type e, Func<object, bool> when)
+    {
+        lock (_gate)
+        {
+            (_on ??= [])[e] = when;
+        }
+
+        return this;
+    }
+
+    bool ILiveQuery.Hears(object e)
+    {
+        Func<object, bool>? when;
+        lock (_gate)
+        {
+            if (_on is null || !_on.TryGetValue(e.GetType(), out when))
+            {
+                return false;
+            }
+        }
+
+        return when(e);
+    }
+
+    Component ILiveQuery.Owner => _owner;
+
+    void ILiveQuery.Outdated(long change, DateTimeOffset at)
+    {
+        if (!_gone && _cell.Outdate(change, at))
+        {
+            _readers.RenderAll();
+        }
+    }
+
+    void ILiveQuery.Forget()
+    {
+        _cell.Forget();
+        _previous = null;
+        _readers.RenderAll();
+    }
+
+    void ILiveQuery.Leave()
+    {
+        _gone = true;
+        _cell.Stop();
+        LiveQueries.Remove(this, _site.Reads);
+        _readers.Clear();
+        LetGo();
+    }
+
+    // A read in a render: the key followed, the reader noted, a fetch started when the cell owes one, and a server
+    // render waits for a cell with nothing true to show — none yet, or out of date after a save.
+    private QueryCell Touch()
+    {
+        var cell = Advance();
+        if (_gone)
+        {
+            return cell;
+        }
+
+        _readers.Observe();
+        if (cell.Stale && cell.InFlight is null)
+        {
+            _ = Fetch(cell);
+        }
+
+        if ((!cell.HasData || cell.Stale) && cell.InFlight is { } reading)
+        {
+            LiveRenderContext.AwaitBeforeFirstPaint(reading);
+        }
+
+        return cell;
+    }
+
+    // The values the lambda reads, once per render pass: other ones move the query to a cell of their own, and the
+    // rows it had stay on screen until the new ones land.
+    private QueryCell Advance()
+    {
+        LiveRenderContext.RenderOwner(out var pass);
+        if (_gone || !_site.HasKey || (pass != 0 && pass == _advancedIn))
+        {
+            return _cell;
+        }
+
+        _advancedIn = pass;
+        var key = _site.KeyOf(_owner);
+        var cell = _cell;
+        if (QuerySite.SameKey(cell.Key, key))
+        {
+            return cell;
+        }
+
+        cell.Stop();
+        _previous = cell.HasData ? cell : _previous;
+        _cell = new QueryCell(key);
+        _readers.RenderAll();
+        return _cell;
+    }
+
+    private Task Fetch(QueryCell cell) =>
+        _gone ? Task.CompletedTask : SpawnedWork.Start(static state => state.Cell.Begin(state.Query.Read, state.Query._owner.LifetimeTokenInternal), (Cell: cell, Query: this));
+
+    // Up to three attempts for a fault the next attempt may not meet; a refusal or a cancellation is the answer.
+    [System.Diagnostics.CodeAnalysis.SuppressMessage(
+        "Design",
+        "CA1031:Do not catch general exception types",
+        Justification = "Whatever the read threw belongs on the query as Error, for the component to render; escaping would "
+                        + "fault a fetch nobody awaits.")]
+    private async Task Read(QueryCell cell, int generation, CancellationToken token)
+    {
+        var again = cell.TakeAgain();
+        for (var attempt = 1; attempt <= Attempts; attempt++)
+        {
+            try
+            {
+                var (rows, readSince) = await ReadOnce(again, token).ConfigureAwait(false);
+                cell.Succeeded(rows, generation, readSince);
+                break;
+            }
+            catch (OperationCanceledException) when (token.IsCancellationRequested)
+            {
+                cell.Abandoned(generation);
+                return;
+            }
+            catch (Exception error) when (attempt >= Attempts || !QueryRetry.IsWorthIt(error))
+            {
+                cell.Failed(error, generation);
+                break;
+            }
+            catch (Exception)
+            {
+                if (!await QueryRetry.Wait(attempt, token).ConfigureAwait(false))
+                {
+                    cell.Abandoned(generation);
+                    return;
+                }
+            }
+        }
+
+        if (ReferenceEquals(cell, _cell) && cell.HasData)
+        {
+            _previous = null;
+        }
+
+        _readers.RenderAll();
+    }
+
+    // One attempt: the tenant's shared result when the site's read depends on the tenant alone and there is one to
+    // share it with, else this session's own read. With when the read that brought the rows began.
+    private async Task<(T Rows, DateTimeOffset ReadSince)> ReadOnce(bool again, CancellationToken token)
+    {
+        if (_site.Shared is { } shared && SharedQueries.KeyNow() is { } key)
+        {
+            var (value, since) = await Held(shared, key).Get(Boxed, again, token).ConfigureAwait(false);
+            return ((T)value!, since);
+        }
+
+        var readSince = Clock.Now;
+        using (Ambient.Enter(token))
+        {
+            return (await _read(token).ConfigureAwait(false), readSince);
+        }
+    }
+
+    private async Task<object?> Boxed(CancellationToken token)
+    {
+        using (Ambient.Enter(token))
+        {
+            return await _read(token).ConfigureAwait(false);
+        }
+    }
+
+    // The tenant's result this query holds — another one's let go when the session now reads in another tenant.
+    private SharedResult Held(SharedQuery shared, SharedKey key)
+    {
+        (SharedKey Key, SharedResult Result)? before;
+        SharedResult result;
+        lock (_gate)
+        {
+            if (_held is { } held && held.Key == key)
+            {
+                return held.Result;
+            }
+
+            before = _held;
+            result = shared.Hold(key, this);
+            _held = (key, result);
+        }
+
+        if (before is { } previous)
+        {
+            shared.Release(previous.Key, previous.Result, this);
+        }
+
+        return result;
+    }
+
+    private void LetGo()
+    {
+        (SharedKey Key, SharedResult Result)? held;
+        lock (_gate)
+        {
+            (held, _held) = (_held, null);
+        }
+
+        if (held is { } let && _site.Shared is { } shared)
+        {
+            shared.Release(let.Key, let.Result, this);
+        }
+    }
+}

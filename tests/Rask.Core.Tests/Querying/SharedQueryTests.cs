@@ -1,0 +1,203 @@
+#pragma warning disable RASK014 // test-defined Component subclasses have no generated factories
+using Rask.Core.Querying;
+
+namespace Rask.Core.Tests.Querying;
+
+using static Rask.Core.Tests.Markup;
+
+/// <summary>
+///     A query whose read depends on the tenant alone is read once for all of that tenant's open pages — after a save
+///     too — and never handed to another tenant; a read of the session's own, a failure and a page that leaves are not
+///     shared.
+/// </summary>
+public sealed class SharedQueryTests
+{
+    private static readonly AsyncLocal<Guid?> Tenant = new();
+    private static readonly Guid Acme = Guid.Parse("0f3c8a51-6f1e-4c55-9d0e-1b2a3c4d5e6f");
+    private static readonly Guid Globex = Guid.Parse("7a9e2b10-3c4d-4e5f-8a6b-7c8d9e0f1a2b");
+
+    public SharedQueryTests() => SharedQueries.Tenant = static () => Tenant.Value;
+
+    [Fact]
+    public void Two_pages_of_a_tenant_read_once_and_once_again_after_a_save()
+    {
+        var stocks = new Stocks();
+        var site = QuerySite.SharedBy([typeof(Fuel)]);
+        using var acme = In(Acme);
+        var first = Page.Render(new Tanks(stocks, site));
+        var second = Page.Render(new Tanks(stocks, site));
+        first.Shows($"{Acme}:1");
+        second.Shows($"{Acme}:1");
+
+        QueryChanges.Saved([typeof(Fuel)], QueryChanges.Next(), Clock.Now);
+
+        first.Shows($"{Acme}:2");
+        second.Shows($"{Acme}:2");
+        Assert.Equal(2, stocks.Reads);
+    }
+
+    [Fact]
+    public void A_save_landing_while_the_shared_read_is_on_its_way_reads_again_for_every_page()
+    {
+        var stocks = new Stocks();
+        var gate = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+        stocks.Answer(_ => gate.Task);
+        var site = QuerySite.SharedBy([typeof(Fuel)]);
+        using var acme = In(Acme);
+        var first = Page.Render(new Tanks(stocks, site));
+        var second = Page.Render(new Tanks(stocks, site));
+        first.Shows("none error:none");
+
+        QueryChanges.Saved([typeof(Fuel)], QueryChanges.Next(), Clock.Now);
+        gate.SetResult("before the save");
+
+        first.Shows($"{Acme}:2");
+        second.Shows($"{Acme}:2");
+        Assert.Equal(2, stocks.Reads);
+    }
+
+    [Fact]
+    public void Another_tenants_page_reads_its_own_and_never_sees_the_first_ones()
+    {
+        var stocks = new Stocks();
+        var site = QuerySite.SharedBy([typeof(Fuel)]);
+        using (In(Acme))
+        {
+            Page.Render(new Tanks(stocks, site)).Shows($"{Acme}:1");
+        }
+
+        Page globex;
+        using (In(Globex))
+        {
+            globex = Page.Render(new Tanks(stocks, site));
+            globex.Shows($"{Globex}:2");
+        }
+
+        Assert.DoesNotContain(Acme.ToString(), globex.Html, StringComparison.Ordinal);
+        Assert.Equal(2, stocks.Reads);
+        Assert.Equal(2, site.Shared!.Count);
+    }
+
+    [Fact]
+    public void A_read_of_the_sessions_own_is_read_by_every_page()
+    {
+        var stocks = new Stocks();
+        var site = new QuerySite([typeof(Fuel)], null);
+        using var acme = In(Acme);
+        var first = Page.Render(new Tanks(stocks, site));
+        first.Shows($"{Acme}:1");
+
+        var second = Page.Render(new Tanks(stocks, site));
+
+        second.Shows($"{Acme}:2");
+        Assert.Equal(2, stocks.Reads);
+    }
+
+    [Fact]
+    public void With_no_tenant_in_flight_every_page_reads_its_own()
+    {
+        var stocks = new Stocks();
+        var site = QuerySite.SharedBy([typeof(Fuel)]);
+        Page.Render(new Tanks(stocks, site)).Shows("none-tenant:1");
+
+        var second = Page.Render(new Tanks(stocks, site));
+
+        second.Shows("none-tenant:2");
+        Assert.Equal(0, site.Shared!.Count);
+    }
+
+    [Fact]
+    public void A_failed_read_is_not_kept_and_the_next_page_reads_again()
+    {
+        var stocks = new Stocks();
+        stocks.Answer(_ => throw new KeyNotFoundException("no tanks"));
+        var site = QuerySite.SharedBy([typeof(Fuel)]);
+        using var acme = In(Acme);
+        var first = Page.Render(new Tanks(stocks, site));
+        first.Shows("error:no tanks");
+
+        var second = Page.Render(new Tanks(stocks, site));
+
+        second.Shows($"{Acme}:2 error:none");
+        Assert.Equal(2, stocks.Reads);
+    }
+
+    [Fact]
+    public async Task Every_page_holding_it_leaving_drops_the_result_and_stops_its_read()
+    {
+        var stocks = new Stocks();
+        var stopped = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        stocks.Answer(async ct =>
+        {
+            // Signalled by the read seeing its cancellation, not by a callback registered beside the delay's own:
+            // callbacks run last-registered first, so the delay could end the read and dispose that registration
+            // before its callback ran.
+            try
+            {
+                await Task.Delay(Timeout.InfiniteTimeSpan, ct);
+            }
+            catch (OperationCanceledException)
+            {
+                stopped.TrySetResult();
+                throw;
+            }
+
+            return "never";
+        });
+        var site = QuerySite.SharedBy([typeof(Fuel)]);
+        var (one, other, shown) = (new Tanks(stocks, site), new Tanks(stocks, site), true);
+        using var acme = In(Acme);
+        var first = Page.Render(() => Div[shown ? one : null]);
+        var second = Page.Render(() => Div[shown ? other : null]);
+        first.Shows("none error:none");
+        second.Shows("none error:none");
+
+        shown = false;
+        first.Render();
+        second.Render();
+
+        await stopped.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+        Assert.Equal(0, site.Shared!.Count);
+        Assert.Equal(1, stocks.Reads);
+    }
+
+    private static Scope In(Guid tenant) => new(tenant);
+
+    private sealed record Fuel;
+
+    // The tenant a test reads in, as the data layer's would be.
+    private sealed class Scope : IDisposable
+    {
+        private readonly Guid? _before = Tenant.Value;
+
+        public Scope(Guid tenant) => Tenant.Value = tenant;
+
+        public void Dispose() => Tenant.Value = _before;
+    }
+
+    // The read, counted: what it answers names the tenant it ran in.
+    private sealed class Stocks
+    {
+        private readonly System.Collections.Concurrent.ConcurrentQueue<Func<CancellationToken, Task<string>>> _answers = new();
+        private int _reads;
+
+        public int Reads => Volatile.Read(ref _reads);
+
+        public void Answer(Func<CancellationToken, Task<string>> answer) => _answers.Enqueue(answer);
+
+        public Task<string> Read(CancellationToken cancellationToken)
+        {
+            var read = Interlocked.Increment(ref _reads);
+            return _answers.TryDequeue(out var answer)
+                ? answer(cancellationToken)
+                : Task.FromResult($"{Tenant.Value?.ToString() ?? "none-tenant"}:{read}");
+        }
+    }
+
+    private sealed partial class Tanks(Stocks stocks, QuerySite site) : Component
+    {
+        public Query<string> Level => Query(site, stocks.Read);
+
+        protected override Component? Render() => P[$"{Level.Data ?? "none"} error:{Level.Error?.Message ?? "none"}"];
+    }
+}

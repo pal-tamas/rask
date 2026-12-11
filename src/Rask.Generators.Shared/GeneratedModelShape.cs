@@ -389,12 +389,13 @@ internal static partial class GeneratedModelShape
     {
         var seen = new HashSet<string>(StringComparer.Ordinal);
 
-        // Stops at the framework's bases: Rask.Data's (Id, the timestamps, Version) and Rask.Auth's Authenticatable, whose
-        // credentials a form must never write.
-        for (var type = entity; type is not null && !IsRaskDataType(type) && !IsRaskAuthBase(type); type = type.BaseType)
+        // Stops at the framework's bases: Rask.Data's (Id, the timestamps, Version). An account's credentials are generated
+        // into it, where no generator reads them, so a form never writes them.
+        for (var type = entity; type is not null && !IsRaskDataType(type); type = type.BaseType)
         {
             foreach (var property in type.GetMembers().OfType<IPropertySymbol>().Where(p =>
-                         seen.Add(p.Name) && !string.Equals(p.Name, AggregateShape.TenantColumn, StringComparison.Ordinal)))
+                         seen.Add(p.Name) && !string.Equals(p.Name, AggregateShape.TenantColumn, StringComparison.Ordinal) &&
+                         !HasOneShape.Is(p)))
             {
                 yield return property;
             }
@@ -555,7 +556,7 @@ internal static partial class GeneratedModelShape
             }
 
             var typeName = named.ToDisplayString(TypeFormat);
-            if (seen.Contains(typeName))
+            if (seen.Contains(typeName) || IsRaskMoney(named))
             {
                 return null;
             }
@@ -592,6 +593,12 @@ internal static partial class GeneratedModelShape
             Shapes.Add(shape);
             return shape;
         }
+
+        // Rask's Money and Pricing are one field each, never a group: a Money field binds itself (its amount and its
+        // currency, Ui.Input.Bind(() => f.Price)), and a price is made only by its factories, which keep its rule.
+        private static bool IsRaskMoney(INamedTypeSymbol type) =>
+            type.Name is "Money" or "Pricing" &&
+            string.Equals(type.ContainingNamespace?.ToDisplayString(), "Rask.Values", StringComparison.Ordinal);
 
         // Stored state only. A computed property (`Display => $"{Amount} {Currency}"`) has neither a setter nor a
         // backing field, so no form can write it and no build strategy below can rebuild it — counting it would
@@ -683,9 +690,6 @@ internal static partial class GeneratedModelShape
 
     private static bool IsRaskDataType(INamedTypeSymbol? type) =>
         string.Equals(type?.ContainingNamespace?.ToDisplayString(), RaskDataNamespace, StringComparison.Ordinal);
-
-    private static bool IsRaskAuthBase(INamedTypeSymbol type) =>
-        type is { Name: "Authenticatable" } && string.Equals(type.ContainingNamespace?.ToDisplayString(), "Rask.Auth", StringComparison.Ordinal);
 
     private static bool HasBackingField(IPropertySymbol property)
     {

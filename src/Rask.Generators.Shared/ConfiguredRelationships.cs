@@ -56,7 +56,8 @@ internal static class ConfiguredRelationships
     {
         var dependent = entity.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
 
-        foreach (var reference in BelongsToShape.Of(entity))
+        // A computed reference is no relationship: a computed column is no foreign key, and the read face holds its column alone.
+        foreach (var reference in BelongsToShape.Of(entity).Where(static r => !BelongsToShape.IsComputed(r)))
         {
             yield return new ReadRelationship(
                 dependent,

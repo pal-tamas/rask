@@ -35,8 +35,7 @@ internal static class ProblemAnswers
             return;
         }
 
-        var statuses = app.Services.GetService<RaskServerOptions>()?.Errors ?? new ErrorStatuses();
-        var options = new ExceptionHandlerOptions { StatusCodeSelector = statuses.Of };
+        var options = new ExceptionHandlerOptions { StatusCodeSelector = ErrorStatuses.Of };
         if (errorPath is not null)
         {
             options.ExceptionHandlingPath = new PathString(errorPath);

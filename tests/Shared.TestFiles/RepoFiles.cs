@@ -36,7 +36,8 @@ internal static class RepoFiles
     /// <remarks>
     ///     <c>.claude</c> carries the worktrees of OTHER branches (see the repo's worktree workflow); a
     ///     convention test that walked into those would be reporting a different branch's code as though
-    ///     it were this one's, which is worse than slow.
+    ///     it were this one's, which is worse than slow. <c>.agents</c> holds the assistant playbooks and
+    ///     their file-based driver apps, which belong to no project.
     /// </remarks>
     private static readonly string[] Pruned =
     [
@@ -48,6 +49,7 @@ internal static class RepoFiles
         "Rask.Templates",
         ".git",
         ".claude",
+        ".agents",
         ".vs",
         ".idea",
         "bin",

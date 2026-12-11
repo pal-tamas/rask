@@ -2,7 +2,6 @@ using Rask.Core;
 using Rask.Core.Components;
 using Rask.Core.Forms;
 using Rask.Core.Routing;
-using Rask.Query;
 
 #pragma warning disable RASK019 // a small test app; its <head> is not what is under test
 
@@ -177,24 +176,12 @@ public sealed partial class HandlerWaitRows(HandlerWaitStore store) : Component
 
 /// <summary>A page that reads through a query whose key is its page number. A handler moves the number.</summary>
 [Route("/w/query")]
-public sealed partial class HandlerWaitQueryPage(HandlerWaitStore store, IQueryClient queries) : Component
+public sealed partial class HandlerWaitQueryPage(HandlerWaitStore store) : Component
 {
     private int _page = 1;
 
-    private Query<string[]> Rows => field ??= queries.Query<int, string[]>(
-        QueryKey.Of("w-rows"), () => _page, (page, _) => store.Rows("p" + page), Options);
-
-    private QueryOptions Options => new() { StaleTime = TimeSpan.FromHours(1), KeepPreviousData = Kept };
-
-    /// <summary>Whether the rows of the page before stay while the next one's are read.</summary>
-    [QueryParam]
-    public bool Kept { get; set; }
-
-    protected override Task OnUnmount()
-    {
-        Rows.Dispose();
-        return Task.CompletedTask;
-    }
+    // Keyed by the page it reads: the rows of the page before stay while the next one's are read.
+    private Query<string[]> Rows => Query(() => store.Rows("p" + _page));
 
     protected override Component? Render() =>
     [

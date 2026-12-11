@@ -28,15 +28,15 @@
 
   <!--
     Referencing the transport is the whole point of this project: the codec generator only runs for a
-    compilation that can actually send a message somewhere, so without Rask.Cqrs.Client here nothing
+    compilation that can actually send a message somewhere, so without Rask.Cqrs.TestTransport here nothing
     would be generated and every test would assert against an empty registry.
 
     The generator is referenced directly because analyzer references do not flow transitively — a
-    consumer that gets Rask.Cqrs.Client as a ProjectReference does not inherit its analyzers.
+    consumer that gets a transport as a ProjectReference does not inherit its analyzers.
   -->
   <ItemGroup>
     <ProjectReference Include="..\..\src\Rask.Core\Rask.Core.csproj"/>
-    <ProjectReference Include="..\..\src\Rask.Cqrs.Client\Rask.Cqrs.Client.csproj"/>
+    <ProjectReference Include="..\Rask.Cqrs.TestTransport\Rask.Cqrs.TestTransport.csproj"/>
     <!-- The value-object bases a contract may carry (ValueContracts.cs); their other half comes from the same generator. -->
     <ProjectReference Include="..\..\src\Rask.Data\Rask.Data.csproj"/>
     <ProjectReference Include="..\..\src\Rask.Batteries.Generators\Rask.Batteries.Generators.csproj"

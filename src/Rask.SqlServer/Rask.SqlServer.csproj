@@ -23,6 +23,7 @@
 
   <ItemGroup>
     <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer"/>
+    <PackageReference Include="Microsoft.Extensions.Configuration" />
     <PackageReference Include="Microsoft.Extensions.Configuration.Binder"/>
     <!-- Lifts the vulnerable transitive copy; see Directory.Packages.props. -->
     <PackageReference Include="System.Security.Cryptography.Pkcs"/>
@@ -39,8 +40,6 @@
     <!-- Rask's migrations differ, registered by RaskSqlServerOptionsExtension. Linked, since this package does not
          reference Rask.Data; internal in both, so an app holding both sees neither. -->
     <Compile Include="..\Rask.Data\RaskMigrationsModelDiffer.cs" Link="Shared\RaskMigrationsModelDiffer.cs"/>
-    <!-- The differ's fill of a sharing table it creates, from the rows that already name the shared aggregate. -->
-    <Compile Include="..\Rask.Data\SharingBackfill.cs" Link="Shared\SharingBackfill.cs"/>
     <!-- The differ's constraint renames: Rask's pk_/fk_/uq_ names over an existing database. -->
     <Compile Include="..\Rask.Data\ConstraintRenames.cs" Link="Shared\ConstraintRenames.cs"/>
     <Compile Include="..\Rask.Data\CaseOnlyRenames.cs" Link="Shared\CaseOnlyRenames.cs"/>
@@ -54,6 +53,7 @@
     <!-- The app's language's collation (SqlServerTextOrder): the one mapping every provider orders text by. -->
     <Compile Include="..\Rask.Data\TextCollation.cs" Link="Shared\TextCollation.cs"/>
     <Compile Include="..\Rask.Data\ExclusiveMigrations.cs" Link="Shared\ExclusiveMigrations.cs"/>
+    <Compile Include="..\Rask.Data\NumbersToGuids.cs" Link="Shared\NumbersToGuids.cs"/>
     <!-- The rebuild of a battery table whose key turns from a store-numbered integer into a Guid. -->
     <Compile Include="..\Rask.Data\StoreKeyRebuild.cs" Link="Shared\StoreKeyRebuild.cs"/>
     <Compile Include="..\Rask.Data\StoreKeyRebuildOperations.cs" Link="Shared\StoreKeyRebuildOperations.cs"/>
@@ -64,6 +64,7 @@
     <Compile Include="..\Rask.Data\TenantReference.cs" Link="Shared\TenantReference.cs"/>
     <!-- The keys and indexes of Rask's conventions, added only when the database lacks them. -->
     <Compile Include="..\Rask.Data\IfMissing.cs" Link="Shared\IfMissing.cs"/>
+    <Compile Include="..\Rask.Data\TenantIndexMarks.cs" Link="Shared\TenantIndexMarks.cs"/>
     <!-- The triggers b.NoOverlap(…) is held by, which the differ adds to a migration. -->
     <Compile Include="..\Rask.Data\NoOverlapRule.cs" Link="Shared\NoOverlapRule.cs"/>
     <Compile Include="..\Rask.Data\NoOverlapSql.cs" Link="Shared\NoOverlapSql.cs"/>
@@ -71,6 +72,12 @@
     <Compile Include="..\Rask.Data\MomentsInUtc.cs" Link="Shared\MomentsInUtc.cs"/>
     <Compile Include="..\Rask.Data\SqlServerZone.cs" Link="Shared\SqlServerZone.cs"/>
     <Compile Include="..\Rask.Data\SourceSchema.cs" Link="Shared\SourceSchema.cs"/>
+    <!-- The fill of a child's tenant column from its parent's, in the migration that adds the column. -->
+    <Compile Include="..\Rask.Data\ChildTenantFill.cs" Link="Shared\ChildTenantFill.cs"/>
+    <!-- The relational model built with the model, not raced for by the first saves and queries. -->
+    <Compile Include="..\Rask.Data\RelationalModelUpFront.cs" Link="Shared\RelationalModelUpFront.cs"/>
+    <!-- A numbering new or changed, numbered once by its migration: the differ adds the step, the generator writes it. -->
+    <Compile Include="..\Rask.Data\NumberedMigration.cs" Link="Shared\NumberedMigration.cs"/>
     <!-- SQLite's one-time lowering of its Guid columns, which the differ adds there and never on SQL Server. -->
     <Compile Include="..\Rask.Data\GuidsInLowerCase.cs" Link="Shared\GuidsInLowerCase.cs"/>
     <!-- The zone in every compiled query's cache key, as a moment's day writes it into the SQL. -->

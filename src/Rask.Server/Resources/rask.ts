@@ -6,6 +6,7 @@
 // The framework's own browser shims (rask-api, browser/globals) and the delegated event router
 // (rask-events) are imported for their side effects: each installs listeners or publishes a
 // `window.__rask*` namespace that .NET reaches by dotted name, so there is nothing to bind.
+import "../../Rask.Core/Resources/rask-page-proof.js";
 import { applyDiff, applyFrameInvokes, type DiffOp } from "../../Rask.Core/Resources/rask-dom.js";
 import {
     closestFrom,
@@ -55,7 +56,7 @@ import {
     type LiveConnection,
 } from "./rask-http-transport.js";
 import { ASK_TIMEOUT_MS, createAuthWatch, type WhoAnswer } from "../../Rask.Core/Resources/rask-auth-watch.js";
-import { createUnacked, newestSeq } from "./rask-resend.js";
+import { createUnacked, newestSeq } from "../../Rask.Core/Resources/rask-resend.js";
 import { hibernationRefusal, holdsEdits, mediaPlaying } from "./rask-hibernate.js";
 import { tellIfHidden } from "../../Rask.Core/Resources/rask-visibility.js";
 
@@ -1998,8 +1999,12 @@ import {
         // form's default button, which the browser reports as the submitter too.
         const submitter = loadingTarget((e as SubmitEvent).submitter ?? null);
         const ticket = beginLoading(submitter, (e as SubmitEvent).submitter ?? t);
+        // Busy from the press (rask-busy.ts): the event's own hold is taken only as its frame goes out, after any
+        // files have uploaded, and a test waiting on the page must not find it idle meanwhile.
+        const uploading = busy();
         submitForm(t as HTMLFormElement).then(
             (payload) => {
+                uploading();
                 if (typeof payload.seq !== "number") {
                     endLoading(ticket);
                     releaseForm(hold);
@@ -2010,6 +2015,7 @@ import {
                 submitBySeq.set(payload.seq, watch);
             },
             (err: unknown) => {
+                uploading();
                 endLoading(ticket);
                 releaseForm(hold);
                 console.error("Rask: submit failed", err);

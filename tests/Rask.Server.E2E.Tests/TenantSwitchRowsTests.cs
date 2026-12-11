@@ -9,8 +9,6 @@ using Microsoft.Playwright;
 using Rask.Core;
 using Rask.Core.Authentication;
 using Rask.Core.Routing;
-using Rask.Cqrs;
-using Rask.Query;
 using Rask.Server.E2E.Tests.Infrastructure;
 using Rask.Site.E2E.Tests.Infrastructure;
 using static Microsoft.Playwright.Assertions;
@@ -107,11 +105,6 @@ public sealed class TenantSwitchRowsTests(PlaywrightFixture playwright) : IClass
         HookSession.OpenAsync<TenantSwitchApp>(
             playwright, path: "/sign-in", cookieSignIn: true, beside: signsIn,
             beforeLoad: page => page.AddInitScriptAsync(Recorder),
-            services: services =>
-            {
-                services.AddRaskQuery();
-                services.AddSingleton<IDispatcher, NothingToDispatch>();
-            },
             journey: nameof(TenantSwitchRowsTests) + journey);
 
     // Presses the tenant's button and waits for the page the choice loads again, connected and in that tenant.
@@ -202,28 +195,6 @@ public sealed class TenantSwitchRowsTests(PlaywrightFixture playwright) : IClass
             (Guid id, HttpContext _) => Task.FromResult(TenantSwitchTenants.Find(id)),
             o => o.Cookie(user => user.FindFirst("sid")?.Value));
     }
-
-    // A query cache needs a dispatcher. This one's query reads through its own lambda.
-    private sealed class NothingToDispatch : IDispatcher
-    {
-        public Task<TResult> Query<TResult>(IQuery<TResult> query, CancellationToken cancellationToken = default) =>
-            throw new NotSupportedException();
-
-        public Task Send(ICommand command, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-
-        public Task<TResult> Send<TResult>(ICommand<TResult> command, CancellationToken cancellationToken = default) =>
-            throw new NotSupportedException();
-
-        public Task Publish<TEvent>(TEvent e, CancellationToken cancellationToken = default)
-            where TEvent : IEvent => throw new NotSupportedException();
-
-        public IAsyncEnumerable<TEvent> Subscribe<TEvent>(CancellationToken cancellationToken = default)
-            where TEvent : IEvent => throw new NotSupportedException();
-
-        public IAsyncEnumerable<TEvent> Subscribe<TEvent>(
-            ISubscription<TEvent> subscription, CancellationToken cancellationToken = default)
-            where TEvent : IEvent => throw new NotSupportedException();
-    }
 }
 
 /// <summary>A tenant the app knows: its id and the short name its rows begin with.</summary>
@@ -257,7 +228,7 @@ public static class TenantSwitchTenants
 
     // The tenant Rask's cookie put on the principal, or the one the app's own sign-in wrote.
     public static string? Of(ClaimsPrincipal user) =>
-        Guid.TryParse(user.FindFirst(Rask.Data.Tenant.ClaimType)?.Value, out var id)
+        Guid.TryParse(user.FindFirst(Rask.Data.TenantInFlight.ClaimType)?.Value, out var id)
             ? Find(id)?.Name
             : user.FindFirst("tenant")?.Value;
 }
@@ -302,27 +273,27 @@ public sealed partial class TenantSwitchHomePage(IUserProvider users) : Componen
 public sealed partial class TenantSwitchRowsPage : Component
 {
     private readonly IUserProvider _users;
-    private readonly Query<string[]> _rows;
 
-    public TenantSwitchRowsPage(IQueryClient queries, IUserProvider users)
-    {
-        _users = users;
-        _rows = queries.Query(QueryKey.Of("tenant-rows"), async _ =>
-        {
-            var tenant = TenantSwitchTenants.Named(TenantSwitchTenants.Of(users.Current));
-            await Task.Delay(150);
-            return tenant?.Rows ?? [];
-        });
-    }
+    public TenantSwitchRowsPage(IUserProvider users) => _users = users;
+
+    // Read for whoever the session is working for when it reads.
+    private Query<string[]> Rows => Query(() => Read(_users));
 
     protected override Component? Render() => Main[
         TenantSwitchChooser.Tenant(TenantSwitchTenants.Of(_users.Current) ?? "none").Back("/tenant-rows"),
         A.Id("to-home").Href(Routes.TenantSwitchHomePage())["Home"],
-        Ui.Table.Id("rows").Of(_rows)[
+        Ui.Table.Id("rows").Of(Rows)[
             Ui.TableColumns[Ui.TableColumn["Row"], Ui.TableColumn["Tenant"]],
-            Ui.TableRows[(_rows.Data ?? []).Select(row => Ui.TableRow.Key(row)[
+            Ui.TableRows[(Rows.Data ?? []).Select(row => Ui.TableRow.Key(row)[
                 Ui.TableCell[row], Ui.TableCell[row[..1].ToUpper(CultureInfo.InvariantCulture)]
             ])]
         ]
     ];
+
+    private static async Task<string[]> Read(IUserProvider users)
+    {
+        var tenant = TenantSwitchTenants.Named(TenantSwitchTenants.Of(users.Current));
+        await Task.Delay(150);
+        return tenant?.Rows ?? [];
+    }
 }

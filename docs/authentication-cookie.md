@@ -17,7 +17,7 @@ never reaches JavaScript.
 >
 > **Leave the accounts battery out first.** `Rask.Auth` owns the cookie scheme and configures it last, so with
 > accounts on, the `AddCookie(...)` below is overwritten by `AuthOptions` and your cookie
-> name, expiry and login path quietly do not take. Declaring no `User : Authenticatable` — or, on a hand-wired host,
+> name, expiry and login path quietly do not take. Declaring no `User : IUser` — or, on a hand-wired host,
 > dropping the `AddRaskAuth` line — is what makes this page's wiring yours.
 
 **A credential store (demo — swap for your real one):**
@@ -80,7 +80,7 @@ public sealed class LoginModel
 }
 ```
 
-**The claims are what the data layer reads.** [`Current.UserId`](data.md#the-current-user--current) comes from
+**The claims are what the data layer reads.** [`User.Current`](data.md#the-current-user--current) comes from
 the `ClaimTypes.NameIdentifier` claim, as a `Guid`, and in an app with [multi-tenancy](multi-tenancy.md) the
 tenant a read filters by comes from the `Tenant.ClaimType` (`rask:tenant`) claim. A hand-wired store that
 signs in a principal without them gets a `null` user and, on a tenant-scoped table, a read that throws.
@@ -98,7 +98,7 @@ public sealed partial class SecurePage : Component
     protected override Component? Render() =>
         Authorize().Checking[P["Signing you in…"]].NotSignedIn[P["Please sign in."]].Authorized(user => Div[      // ← receives the current principal, re-runs on sign-in/out
                 H1[$"Hello, {user.Identity!.Name}"],
-                Authorize("admin").Forbidden[P["You have standard access."]][
+                Authorize(Role.Admin).Forbidden[P["You have standard access."]][
                     Div.Class("rounded-lg px-4 py-3 text-sm bg-amber-50 text-amber-900 dark:bg-amber-950 dark:text-amber-200")["🔑 Admin tools"]]
             ]);
 }
@@ -152,17 +152,15 @@ Sign out from any event handler: `await auth.SignOut(returnUrl: "/");`
 The WASM client has no server pipeline of its own, so the **API host** owns the cookie. The client hydrates
 its principal from `/api/me`.
 
-> **By hand, and unexercised.** No template scaffolds this two-project shape — the `wasm-hosted` template
-> no longer does — so the pieces below are yours to write: the host's `/api/login` + `/api/me` +
+> **By hand, and unexercised.** No template scaffolds this two-project shape, so the pieces below are yours to write: the host's `/api/login` + `/api/me` +
 > `/auth/logout`, and the browser client's `ApiUserProvider`, login page and protected `/members` page.
 > A pair of sample projects used to hold exactly this arrangement, kept building and covered by a browser
 > E2E; they are gone, so this page is now the whole of it and nothing verifies it end to end. Read it as
 > a design, not as tested code.
 >
-> Building something new? The `wasm-hosted` template serves its browser app from the same origin, so the
-> cookie is simply the host's, as in the section above — one project, one pipeline. What it does not have
-> yet is sign-in pages of its own: Rask.Auth's are server-rendered, so the browser app's UI for them is
-> yours to write against `IAuth` from `Rask.Auth.Client`.
+> Building something new? A browser app served by its own host (`RaskApp.Create(args).Serve()`) is on the same
+> origin, so the cookie is simply the host's, as in the section above. Rask.Auth's sign-in pages are
+> server-rendered, so the browser app's UI for them is yours to write against `IAuth` from `Rask.Auth.Client`.
 
 **On the API host** (`MyApp.Server` / your ASP.NET server):
 

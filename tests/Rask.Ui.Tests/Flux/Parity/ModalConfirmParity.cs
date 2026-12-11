@@ -49,8 +49,8 @@ public sealed partial class ModalConfirmParity : FluxParity
 
     private static Component Case(string name, string? width, string question) =>
         ModalParity.Centre(
-            Ui.ModalTrigger.Name(name)[Ui.Button.Danger["Delete"]],
-            Ui.Modal.Name(name).Class(width)[Asked(question)]);
+            Ui.DialogTrigger.Name(name)[Ui.Button.Danger["Delete"]],
+            Ui.Dialog.Name(name).Class(width)[Asked(question)]);
 
     // Flux's confirmation without its text: the heading keeps the block it stood in.
     private static Component Asked(string question) =>
@@ -58,7 +58,7 @@ public sealed partial class ModalConfirmParity : FluxParity
             Div[Ui.Heading.Lg[question]],
             Div.Style("display:flex;gap:8px")[
                 Div.Data("parity-skip", "").Style("flex:1 1 0%"),
-                Ui.ModalClose[Ui.Button.Ghost["Cancel"]],
+                Ui.DialogClose[Ui.Button.Ghost["Cancel"]],
                 Ui.Button.Danger.Type(Ui.ButtonType.Submit)["Delete project"]
             ]);
 }

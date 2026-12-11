@@ -35,10 +35,10 @@ public class RoutesGeneratorTests
                   using Rask.Core;
                   using Rask.Core.Routing;
                   namespace Demo;
-                  [Route("/users/{id:int}")]
+                  [Route("/users/{id}")]
                   public sealed class UserPage : Component
                   {
-                      [RouteParam] public int Id { get; set; }
+                      public int Id { get; set; }
                       public override Component? Render() => this;
                   }
                   """;
@@ -61,7 +61,7 @@ public class RoutesGeneratorTests
                   [Route("/counter/{name?}")]
                   public sealed class CounterPage : Component
                   {
-                      [RouteParam] public string? Name { get; set; }
+                      public string? Name { get; set; }
                       public override Component? Render() => this;
                   }
                   """;
@@ -75,7 +75,7 @@ public class RoutesGeneratorTests
     }
 
     [Fact]
-    public void A_type_mismatch_raises_RASK005()
+    public void A_segment_with_a_constraint_raises_RASK241()
     {
         var src = """
                   using Rask.Core;
@@ -84,14 +84,160 @@ public class RoutesGeneratorTests
                   [Route("/users/{id:int}")]
                   public sealed class UserPage : Component
                   {
-                      [RouteParam] public string Id { get; set; } = "";
+                      public int Id { get; set; }
                       public override Component? Render() => this;
                   }
                   """;
 
         var run = GeneratorDriverFixture.RunRoutes(src);
 
-        Assert.Contains(run.Diagnostics, d => d.Id == "RASK005");
+        var diagnostic = Assert.Single(run.Diagnostics, d => d.Id == "RASK241");
+        Assert.Contains("write '{id}'", diagnostic.GetMessage());
+    }
+
+    [Fact]
+    public void A_segment_fills_the_property_of_its_name_with_no_attribute()
+    {
+        var src = """
+                  using Rask.Core;
+                  using Rask.Core.Routing;
+                  namespace Demo;
+                  public readonly record struct DriverId(System.Guid Value) : System.IParsable<DriverId>
+                  {
+                      public static DriverId Parse(string s, System.IFormatProvider? p) => new(System.Guid.Parse(s));
+                      public static bool TryParse(string? s, System.IFormatProvider? p, out DriverId r)
+                      { r = default; return false; }
+                  }
+                  [Route("/drivers/{Id}")]
+                  public sealed class DriverPage : Component
+                  {
+                      public required DriverId Id { get; init; }
+                      public override Component? Render() => this;
+                  }
+                  """;
+
+        var run = GeneratorDriverFixture.RunRoutes(src);
+        var output = run.GeneratedSource("Routes.g.cs");
+
+        Assert.Contains("DriverPage(global::Demo.DriverId Id)", output);
+        Assert.DoesNotContain(run.Diagnostics, d => d.Severity == DiagnosticSeverity.Error);
+    }
+
+    [Theory]
+    [InlineData("[RouteParam(\"Id\")] public int Id { get; set; }", "/users/{id}")]
+    [InlineData("[QueryParam(\"page\")] public int? Page { get; set; }", "/users")]
+    [InlineData("[QueryParam(\"Page\")] public int? Page { get; set; }", "/users")]
+    public void A_name_that_repeats_the_propertys_raises_RASK242(string property, string template)
+    {
+        var src = $$"""
+                  using Rask.Core;
+                  using Rask.Core.Routing;
+                  namespace Demo;
+                  [Route("{{template}}")]
+                  public sealed class UserPage : Component
+                  {
+                      {{property}}
+                      public override Component? Render() => this;
+                  }
+                  """;
+
+        var run = GeneratorDriverFixture.RunRoutes(src);
+
+        Assert.Contains(run.Diagnostics, d => d.Id == "RASK242");
+    }
+
+    [Fact]
+    public void A_query_key_is_the_property_name_in_camel_case()
+    {
+        var src = """
+                  using Rask.Core;
+                  using Rask.Core.Routing;
+                  namespace Demo;
+                  [Route("/fuelings")]
+                  public sealed class FuelingsPage : Component
+                  {
+                      [QueryParam] public string? DriverChip { get; set; }
+                      [QueryParam("by")] public bool? ByVehicle { get; set; }
+                      public override Component? Render() => this;
+                  }
+                  """;
+
+        var run = GeneratorDriverFixture.RunRoutes(src);
+        var output = run.GeneratedSource("Routes.g.cs");
+
+        Assert.Contains("\"driverChip=\"", output);
+        Assert.Contains("\"by=\"", output);
+        Assert.DoesNotContain(run.Diagnostics, d => d.Severity == DiagnosticSeverity.Error);
+    }
+
+    [Fact]
+    public void An_enum_is_a_query_parameter_and_a_path_segment()
+    {
+        var src = """
+                  using Rask.Core;
+                  using Rask.Core.Routing;
+                  namespace Demo;
+                  public enum Tab { Active, Inactive }
+                  [Route("/drivers/{Tab}")]
+                  public sealed class DriversPage : Component
+                  {
+                      public Tab Tab { get; set; }
+                      [QueryParam] public Rask.SortDirection Dir { get; set; }
+                      public override Component? Render() => this;
+                  }
+                  """;
+
+        var run = GeneratorDriverFixture.RunRoutes(src);
+        var output = run.GeneratedSource("Routes.g.cs");
+
+        Assert.Contains("DriversPage(global::Demo.Tab Tab, global::Rask.SortDirection? Dir = null)", output);
+        Assert.DoesNotContain(run.Diagnostics, d => d.Id == "RASK011");
+        Assert.DoesNotContain("RegisterParsable<global::Demo.Tab>", run.GeneratedSource("__RaskRoutesRegistry.g.cs"));
+    }
+
+    [Fact]
+    public void A_date_range_is_a_query_parameter_written_as_an_interval()
+    {
+        var src = """
+                  using Rask.Core;
+                  using Rask.Core.Routing;
+                  using Rask.Values;
+                  namespace Demo;
+                  [Route("/fuelings")]
+                  public sealed class FuelingsPage : Component
+                  {
+                      [QueryParam] public DateRange? Days { get; set; }
+                      public override Component? Render() => this;
+                  }
+                  """;
+
+        var run = GeneratorDriverFixture.RunRoutes(src);
+        var output = run.GeneratedSource("Routes.g.cs");
+
+        Assert.Contains("FuelingsPage(global::Rask.Values.DateRange? Days = null)", output);
+        Assert.Contains("\"days=\"", output);
+        Assert.DoesNotContain(run.Diagnostics, d => d.Id == "RASK011");
+    }
+
+    [Fact]
+    public void A_date_range_in_a_path_segment_raises_RASK011()
+    {
+        var src = """
+                  using Rask.Core;
+                  using Rask.Core.Routing;
+                  using Rask.Values;
+                  namespace Demo;
+                  [Route("/fuelings/{Days}")]
+                  public sealed class FuelingsPage : Component
+                  {
+                      public DateRange? Days { get; set; }
+                      public override Component? Render() => this;
+                  }
+                  """;
+
+        var run = GeneratorDriverFixture.RunRoutes(src);
+
+        Assert.Contains(run.Diagnostics, d => d.Id == "RASK011");
     }
 
     [Fact]
@@ -101,7 +247,7 @@ public class RoutesGeneratorTests
                   using Rask.Core;
                   using Rask.Core.Routing;
                   namespace Demo;
-                  [Route("/users/{id:int}")]
+                  [Route("/users/{id}")]
                   public sealed class UserPage : Component
                   {
                       public override Component? Render() => this;
@@ -120,7 +266,7 @@ public class RoutesGeneratorTests
                   using Rask.Core;
                   using Rask.Core.Routing;
                   namespace Demo;
-                  [Route("/users/{id:int}")]
+                  [Route("/users/{id}")]
                   public sealed class UserPage : Component
                   {
                       public override Component? Render() => this;
@@ -132,7 +278,7 @@ public class RoutesGeneratorTests
 
         // The message must carry the remedy, not just the problem (D6 actionable-clause audit).
         Assert.Contains(" — ", message);
-        Assert.Contains("add a public settable property", message);
+        Assert.Contains("add one named 'id'", message);
     }
 
     [Fact]
@@ -145,7 +291,7 @@ public class RoutesGeneratorTests
                   [Route("/counter/{name?}")]
                   public sealed class CounterPage : Component
                   {
-                      [RouteParam] public string? Name { get; set; }
+                      public string? Name { get; set; }
                       [QueryParam] public string? Greeting { get; set; }
                       public override Component? Render() => this;
                   }
@@ -155,7 +301,7 @@ public class RoutesGeneratorTests
         var output = run.GeneratedSource("Routes.g.cs");
 
         Assert.Contains("CounterPage(string? Name = null, string? Greeting = null)", output);
-        Assert.Contains("Greeting=", output);
+        Assert.Contains("\"greeting=\"", output);
         Assert.Contains("global::Rask.Core.Routing.RouteValueFormatter.Format(Greeting)", output);
     }
 
@@ -254,16 +400,16 @@ public class RoutesGeneratorTests
     }
 
     [Fact]
-    public void A_guid_constraint_emits_a_Guid_parameter_type()
+    public void A_Guid_property_makes_the_segment_a_Guid()
     {
         var src = """
                   using Rask.Core;
                   using Rask.Core.Routing;
                   namespace Demo;
-                  [Route("/orders/{id:guid}")]
+                  [Route("/orders/{id}")]
                   public sealed class OrderPage : Component
                   {
-                      [RouteParam] public System.Guid Id { get; set; }
+                      public System.Guid Id { get; set; }
                       public override Component? Render() => this;
                   }
                   """;
@@ -275,7 +421,7 @@ public class RoutesGeneratorTests
     }
 
     [Fact]
-    public void An_unconstrained_segment_is_treated_as_a_string()
+    public void A_string_property_makes_the_segment_a_string()
     {
         var src = """
                   using Rask.Core;
@@ -284,7 +430,7 @@ public class RoutesGeneratorTests
                   [Route("/blog/{slug}")]
                   public sealed class BlogPostPage : Component
                   {
-                      [RouteParam] public string Slug { get; set; } = "";
+                      public string Slug { get; set; } = "";
                       public override Component? Render() => this;
                   }
                   """;
@@ -344,6 +490,32 @@ public class RoutesGeneratorTests
     }
 
     [Fact]
+    public void A_page_whose_own_code_draws_an_aggregates_editor_answers_its_new_and_edit_addresses_after_its_own()
+    {
+        var src = """
+                  using Rask.Core;
+                  using Rask.Core.Routing;
+                  namespace Rask.Data { public abstract class Aggregate<TId> { } }
+                  namespace Demo
+                  {
+                      public sealed class Tag : Rask.Data.Aggregate<int> { public static Component? Editor() => null; }
+                      public sealed class Note { public static Component? Editor() => null; }
+                      [Route("/tags")] public sealed class TagsPage : Component { public override Component? Render() => Tag.Editor(); }
+                      [Route("/notes")] public sealed class NotesPage : Component { public override Component? Render() => Note.Editor(); }
+                  }
+                  """;
+
+        var run = GeneratorDriverFixture.RunRoutes(src);
+        var output = run.GeneratedSource("__RaskRoutesRegistry.g.cs");
+
+        var own = output.IndexOf("new(typeof(global::Demo.TagsPage), \"/tags\", null)", StringComparison.Ordinal);
+        var created = output.IndexOf("new(typeof(global::Demo.TagsPage), \"/tags/new\", null)", StringComparison.Ordinal);
+        var edited = output.IndexOf("new(typeof(global::Demo.TagsPage), \"/tags/{EditorId}/edit\", null)", StringComparison.Ordinal);
+        Assert.True(own >= 0 && created > own && edited > created, output);
+        Assert.DoesNotContain("/notes/new", output, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void The_registry_initializer_registers_a_custom_parsable_param_type_for_AOT()
     {
         var src = """
@@ -359,7 +531,7 @@ public class RoutesGeneratorTests
                   [Route("/products/{sku}")]
                   public sealed class ProductPage : Component
                   {
-                      [RouteParam] public Sku Sku { get; set; }
+                      public Sku Sku { get; set; }
                       [QueryParam] public int Page { get; set; }
                       public override Component? Render() => this;
                   }
@@ -390,7 +562,7 @@ public class RoutesGeneratorTests
                   [Route("/host/{ip}")]
                   public sealed class HostPage : Component
                   {
-                      [RouteParam] public IPAddress Ip { get; set; } = null!;
+                      public IPAddress Ip { get; set; } = null!;
                       public override Component? Render() => this;
                   }
                   """;
@@ -408,10 +580,10 @@ public class RoutesGeneratorTests
                   using Rask.Core;
                   using Rask.Core.Routing;
                   namespace Demo;
-                  [Route("/users/{id:int}")]
+                  [Route("/users/{id}")]
                   public sealed class UserPage : Component
                   {
-                      [RouteParam] public int Id { get; set; }
+                      public int Id { get; set; }
                       public override Component? Render() => this;
                   }
                   """;
@@ -432,7 +604,7 @@ public class RoutesGeneratorTests
                   [Route("/users")]
                   public sealed class UserPage : Component
                   {
-                      [RouteParam] public string? Stray { get; set; }
+                      [RouteParam("slug")] public string? Stray { get; set; }
                       public override Component? Render() => this;
                   }
                   """;
@@ -449,7 +621,7 @@ public class RoutesGeneratorTests
                   using Rask.Core;
                   using Rask.Core.Routing;
                   namespace Demo;
-                  [Route("/users/{id:int}")]
+                  [Route("/users/{id}")]
                   public sealed class UserPage : Component
                   {
                       [RouteParam("id")] public int UserId { get; set; }
@@ -465,16 +637,16 @@ public class RoutesGeneratorTests
     }
 
     [Fact]
-    public void A_path_segment_without_a_RouteParam_property_raises_RASK004()
+    public void A_path_segment_no_property_is_named_after_raises_RASK004()
     {
         var src = """
                   using Rask.Core;
                   using Rask.Core.Routing;
                   namespace Demo;
-                  [Route("/users/{id:int}")]
+                  [Route("/users/{id}")]
                   public sealed class UserPage : Component
                   {
-                      public int Id { get; set; }
+                      public int UserId { get; set; }
                       public override Component? Render() => this;
                   }
                   """;
@@ -493,7 +665,7 @@ public class RoutesGeneratorTests
                   namespace Demo;
                   public sealed class Stray : Component
                   {
-                      [RouteParam] public int Id { get; set; }
+                      [RouteParam("key")] public int Id { get; set; }
                       public override Component? Render() => this;
                   }
                   """;
@@ -534,7 +706,7 @@ public class RoutesGeneratorTests
                   namespace Demo;
                   public sealed class Poco
                   {
-                      [RouteParam] public int Id { get; set; }
+                      [RouteParam("key")] public int Id { get; set; }
                   }
                   """;
 
@@ -573,10 +745,10 @@ public class RoutesGeneratorTests
                   using Rask.Core;
                   using Rask.Core.Routing;
                   namespace Demo;
-                  [Route("/users/{id:int}")]
+                  [Route("/users/{id}")]
                   public sealed class UserPage : Component
                   {
-                      [RouteParam] public int Id { get; set; }
+                      public int Id { get; set; }
                       [QueryParam] public string? Q { get; set; }
                       public override Component? Render() => this;
                   }
@@ -629,7 +801,7 @@ public class RoutesGeneratorTests
                   [Route("/customers/{id}")]
                   public sealed class CustomerPage : Component
                   {
-                      [RouteParam] public CustomerId Id { get; set; }
+                      public CustomerId Id { get; set; }
                       public override Component? Render() => this;
                   }
                   """;
@@ -687,10 +859,10 @@ public class RoutesGeneratorTests
                   namespace Demo;
                   [Route("/todos")]
                   [Route("/todos/new")]
-                  [Route("/todos/{id:guid}/edit")]
+                  [Route("/todos/{id}/edit")]
                   public sealed partial class TodosPage : Component
                   {
-                      [RouteParam] public System.Guid? Id { get; set; }
+                      public System.Guid? Id { get; set; }
                       public override Component? Render() => this;
                   }
                   """;
@@ -702,7 +874,7 @@ public class RoutesGeneratorTests
         var registry = run.GeneratedSource("__RaskRoutesRegistry.g.cs");
         Assert.Contains("new(typeof(global::Demo.TodosPage), \"/todos\", null)", registry);
         Assert.Contains("new(typeof(global::Demo.TodosPage), \"/todos/new\", null)", registry);
-        Assert.Contains("new(typeof(global::Demo.TodosPage), \"/todos/{id:guid}/edit\", null)", registry);
+        Assert.Contains("new(typeof(global::Demo.TodosPage), \"/todos/{id}/edit\", null)", registry);
 
         // DynamicDependency is per-type, not per-template — exactly one entry per type.
         var dynDepCount = Regex
@@ -719,10 +891,10 @@ public class RoutesGeneratorTests
                   namespace Demo;
                   [Route("/todos")]
                   [Route("/todos/new")]
-                  [Route("/todos/{id:guid}/edit")]
+                  [Route("/todos/{id}/edit")]
                   public sealed partial class TodosPage : Component
                   {
-                      [RouteParam] public System.Guid? Id { get; set; }
+                      public System.Guid? Id { get; set; }
                       public override Component? Render() => this;
                   }
                   """;
@@ -744,10 +916,10 @@ public class RoutesGeneratorTests
                   using Rask.Core;
                   using Rask.Core.Routing;
                   namespace Demo;
-                  [Route("/users/{id:int}")]
+                  [Route("/users/{id}")]
                   public sealed class UserPage : Component
                   {
-                      [RouteParam] public int Id { get; set; }
+                      public int Id { get; set; }
                       public override Component? Render() => this;
                   }
                   """;

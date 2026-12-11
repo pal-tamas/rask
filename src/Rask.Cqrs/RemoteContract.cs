@@ -31,7 +31,7 @@ public sealed class RemoteContract
 
     /// <summary>
     ///     Decodes a received message, as the one it was sent to — a server, from a client — reads it: every value object
-    ///     in it is made through its rules, and a value they refuse is a <see cref="RaskValidationException" /> naming
+    ///     in it is made through its rules, and a value they refuse is a <see cref="UnprocessableContent" /> naming
     ///     each field, so no handler is given one.
     /// </summary>
     public required RemoteMessageReader ReadMessage { get; init; }
@@ -103,24 +103,6 @@ public sealed class RemoteContract
     ///     endpoint's authenticated-by-default rule is switched off.
     /// </summary>
     public bool RequiresAuthentication { get; init; }
-
-    /// <summary>
-    ///     True when the record itself carries <c>[Authorize]</c> or <c>[AllowAnonymous]</c>, which is what opens a
-    ///     event subscribed to <em>by type</em> to remote subscribers. An <see cref="ISubscription{TEvent}" />
-    ///     record is guarded by its <see cref="IWatchPolicy{TSubscription}" /> instead and needs no declaration; a
-    ///     event that declares nothing stays closed to bare subscribers, so no auth event is ever one browser
-    ///     request away.
-    /// </summary>
-    public bool SubscribeDeclared { get; init; }
-
-    /// <summary>Every policy the record names with <c>[Authorize(Policy = …)]</c>, for subscribers: all must pass.</summary>
-    public IReadOnlyList<string> SubscribePolicies { get; init; } = [];
-
-    /// <summary>The roles of each <c>[Authorize(Roles = …)]</c> on the record, for subscribers: one from every set.</summary>
-    public IReadOnlyList<string> SubscribeRoleSets { get; init; } = [];
-
-    /// <summary>True when the record is marked <c>[AllowAnonymous]</c>: a signed-out visitor may subscribe.</summary>
-    public bool SubscribeAnonymously { get; init; }
 
     /// <summary>
     ///     Sends this message through the ambient <see cref="IRemoteDispatch" />, returning the

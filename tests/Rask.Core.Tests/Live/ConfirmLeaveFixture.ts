@@ -22,6 +22,7 @@ interface Raised {
 
 const heard: Record<string, Heard[]> = {};
 const onWindow = new Set<string>();
+const heardOnWindow: Record<string, Heard[]> = {};
 let observed: (() => void) | null = null;
 
 // An element as the guard reads one: its attributes, and the elements it is inside.
@@ -29,6 +30,9 @@ class Stub {
     // A dialog's: whether it is showing, and how many times something closed it.
     open = false;
     closed = 0;
+    // A field's: what it was drawn with and what it holds.
+    defaultValue = "";
+    value = "";
 
     constructor(readonly tag: string, readonly attributes: Record<string, string>, readonly parent: Stub | null = null) {
     }
@@ -50,6 +54,8 @@ class Stub {
 
     getAttribute(name: string): string | null { return name in this.attributes ? this.attributes[name] : null; }
 
+    removeAttribute(name: string): void { delete this.attributes[name]; }
+
     // `form[a]` or `[a]`: the nearest element, this one included, of that tag (when one is named) that
     // carries every attribute named.
     matches(selector: string): boolean {
@@ -64,12 +70,13 @@ class Stub {
 }
 
 const forms: Stub[] = [];
+const byId: Record<string, Stub> = {};
 
 const page = globalThis as unknown as Record<string, unknown>;
 page.window = globalThis;
 page.Element = Stub;
 page.location = {href: "https://app.test/edit"};
-page.addEventListener = function (type: string) { onWindow.add(type); };
+page.addEventListener = function (type: string, listener: Heard) { onWindow.add(type); (heardOnWindow[type] ||= []).push(listener); };
 page.removeEventListener = function (type: string) { onWindow.delete(type); };
 let answer = false;
 let asked = 0;
@@ -83,13 +90,14 @@ page.document = {
     addEventListener(type: string, listener: Heard) { (heard[type] ||= []).push(listener); },
     querySelectorAll(selector: string) { return forms.filter((form) => form.matches(selector)); },
     querySelector(selector: string) { return forms.find((form) => form.matches(selector)) || null; },
+    getElementById(id: string) { return byId[id] || null; },
 };
 
 const {unsavedMessage} = await import("../../../src/Rask.Core/Resources/rask-leave.js");
 
 const doc = page.document as Document;
 
-// Raised on `target`, as every listener on the document hears it; true when one of them refused it.
+// Raised on `target`, as every listener on the window, then on the document, hears it; true when one refused it.
 function raise(type: string, target: Stub, key?: string): boolean {
     let stopped = false;
     const event: Raised = {
@@ -97,11 +105,18 @@ function raise(type: string, target: Stub, key?: string): boolean {
         preventDefault() { this.defaultPrevented = true; },
         stopImmediatePropagation() { stopped = true; },
     };
-    for (const listener of heard[type] || []) {
+    for (const listener of [...(heardOnWindow[type] || []), ...(heard[type] || [])]) {
         if (stopped) break;
         listener(event);
     }
     return event.defaultPrevented;
+}
+
+// The reader types `text` into a field (or back to what it was drawn with) and the browser raises `input`.
+function typed(field: Stub, text = "changed"): Stub {
+    field.value = text;
+    raise("input", field);
+    return field;
 }
 
 function guarded(message: string, inside: Stub | null = null): Stub {
@@ -135,7 +150,7 @@ const afterTheSave = unsavedMessage(doc);
 forms.length = 0;
 form = guarded("Leave the tank?");
 const name = new Stub("input", {}, form);
-raise("input", name);
+typed(name);
 const afterTyping = unsavedMessage(doc);
 render(form, "data-rask-edited", "");
 raise("submit", form);
@@ -144,6 +159,17 @@ render(form, "data-rask-edited", null);
 const typedAndPickedThenSaved = unsavedMessage(doc);
 render(form, "data-rask-edited", "");
 const pickedAgain = unsavedMessage(doc);
+
+// Typed and typed back to what the form opened with: nothing is lost, and the tab does not ask.
+forms.length = 0;
+form = guarded("Leave the tank?");
+const revert = new Stub("input", {}, form);
+revert.defaultValue = "Notes";
+revert.value = "Notes";
+typed(revert, "Notes and more");
+const beforeTypingBack = unsavedMessage(doc);
+typed(revert, "Notes");
+const afterTypingBack = unsavedMessage(doc);
 
 // A submit the page refused changes nothing on the form: the pick is still unsaved.
 forms.length = 0;
@@ -158,13 +184,13 @@ forms.length = 0;
 form = guarded("Leave the tank?");
 const search = new Stub("input", {"data-rask-unguarded": ""}, new Stub("div", {}, form));
 const month = new Stub("select", {}, new Stub("div", {"data-rask-unguarded": ""}, form));
-raise("input", search);
-raise("change", month);
+typed(search);
+month.value = "x"; raise("change", month);
 const afterSearching = unsavedMessage(doc);
 const {unasked} = await import("../../../src/Rask.Core/Resources/rask-owned.js");
-unasked(function () { raise("input", new Stub("input", {}, form)); });
+unasked(function () { typed(new Stub("input", {}, form)); });
 const afterTheRuntimeWroteAField = unsavedMessage(doc);
-raise("input", new Stub("input", {}, form));
+typed(new Stub("input", {}, form));
 const afterTypingBesideTheSearch = unsavedMessage(doc);
 
 // A form that does not ask is not asked about, whatever the page says of it.
@@ -180,7 +206,7 @@ form = guarded("Leave the tank?", dialog);
 const escapeUntouchedRefused = raise("keydown", new Stub("input", {}, form), "Escape");
 
 // Typed into: Escape and a press outside ask, and the reader who stays keeps the dialog and the edits.
-raise("input", new Stub("input", {}, form));
+typed(new Stub("input", {}, form));
 const inTheDialog = unsavedMessage(dialog as unknown as Element);
 const escapeRefused = raise("keydown", new Stub("input", {}, form), "Escape");
 const pressOutsideRefused = raise("cancel", dialog);
@@ -195,11 +221,45 @@ dialog.open = true;
 const afterLettingGo = unsavedMessage(doc);
 
 // Typed into again, then closed by the page (a render, not the reader): a form in a closed dialog holds nothing.
-raise("input", new Stub("input", {}, form));
+typed(new Stub("input", {}, form));
 dialog.open = false;
 const inAClosedDialog = unsavedMessage(doc);
 
+// Cancel (Mégse) is the reader's answer: pressed, the form it stands in is let go, and nothing asks.
+forms.length = 0;
+form = guarded("Leave the tank?");
+typed(new Stub("input", {}, form));
+const beforeCancel = unsavedMessage(doc);
+raise("click", new Stub("a", {"data-rask-discard": ""}, new Stub("div", {}, form)));
+const afterCancel = unsavedMessage(doc);
+
+// A value only the page heard chosen (`data-rask-edited`), even after a submit it refused: Cancel lets that go too.
+forms.length = 0;
+form = guarded("Leave the tank?");
+render(form, "data-rask-edited", "");
+raise("submit", form);
+const pickedBeforeCancel = unsavedMessage(doc);
+raise("click", new Stub("a", {"data-rask-discard": ""}, new Stub("div", {}, form)));
+const pickedAfterCancel = unsavedMessage(doc);
+
+// In a dialog, Cancel closes it without asking.
+forms.length = 0;
+const cancelDialog = new Stub("dialog", {});
+cancelDialog.open = true;
+byId.x = cancelDialog;
+form = guarded("Leave the tank?", cancelDialog);
+typed(new Stub("input", {}, form));
+const askedBeforeDialogCancel = asked;
+const dialogCancelRefused = raise("click", new Stub("button", {"data-rask-discard": "", "commandfor": "x", "command": "close"}, cancelDialog));
+const askedByDialogCancel = asked - askedBeforeDialogCancel;
+
 report({
+    beforeCancel,
+    afterCancel,
+    pickedBeforeCancel,
+    pickedAfterCancel,
+    dialogCancelRefused,
+    askedByDialogCancel,
     escapeUntouchedRefused,
     inTheDialog,
     escapeRefused,
@@ -217,6 +277,8 @@ report({
     typedAndPickedThenSaved,
     pickedAgain,
     afterARefusedSubmit,
+    beforeTypingBack,
+    afterTypingBack,
     aFormThatDoesNotAsk,
     afterSearching,
     afterTheRuntimeWroteAField,

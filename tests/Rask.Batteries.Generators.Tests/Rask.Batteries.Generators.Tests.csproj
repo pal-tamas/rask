@@ -34,6 +34,7 @@
   <!-- Shared with Rask.Generators.Tests so every generator is driven identically. -->
   <ItemGroup>
     <Compile Include="..\Shared.GeneratorTests\GeneratorHarness.cs" Link="GeneratorHarness.cs"/>
+    <Compile Include="..\Shared.GeneratorTests\ReadShorthandSources.cs" Link="ReadShorthandSources.cs"/>
   </ItemGroup>
 
   <ItemGroup>
@@ -47,7 +48,7 @@
     <ProjectReference Include="..\..\src\Rask.Cqrs\Rask.Cqrs.csproj"/>
     <!-- For its [assembly: RaskCqrsTransport]: the codec generator emits nothing for a compilation that
          references no transport, so a codec test without it passes against an empty run. -->
-    <ProjectReference Include="..\..\src\Rask.Cqrs.Client\Rask.Cqrs.Client.csproj"/>
+    <ProjectReference Include="..\Rask.Cqrs.TestTransport\Rask.Cqrs.TestTransport.csproj"/>
     <ProjectReference Include="..\..\src\Rask.Data\Rask.Data.csproj"/>
     <!-- The component and routes generators, as a plain assembly, with the Rask.Core they generate against:
          a component prop typed as a generated model can only be checked by compiling the model generator's
@@ -57,7 +58,7 @@
     <ProjectReference Include="..\..\src\Rask.Jobs\Rask.Jobs.csproj"/>
     <ProjectReference Include="..\..\src\Rask.Outbox\Rask.Outbox.csproj"/>
     <!-- Its account events must stay [LocalOnly]; a test reads them off the assembly. -->
-    <ProjectReference Include="..\..\src\Rask.Auth.Api\Rask.Auth.Api.csproj"/>
+    <ProjectReference Include="..\..\src\Rask.Auth\Rask.Auth.csproj"/>
     <!-- The three providers and their drivers, whose APIs RASK177 reports in app code (ProviderSpecificCodeAnalyzerTests). -->
     <ProjectReference Include="..\..\src\Rask.SqlServer\Rask.SqlServer.csproj"/>
     <ProjectReference Include="..\..\src\Rask.Postgres\Rask.Postgres.csproj"/>

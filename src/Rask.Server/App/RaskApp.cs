@@ -11,11 +11,9 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
-using Rask.Api;
 using Rask.Auth;
 using Rask.Core;
 using Rask.Core.Live;
-using Rask.Cqrs.Server;
 using Rask.Data;
 using Rask.Server;
 using Rask.Server.Diagnostics;
@@ -145,9 +143,9 @@ public sealed partial class RaskApp
     /// keeps the app's endpoints in one readable spot.
     /// </para>
     /// <para>
-    /// What the catch-all does swallow is a request matching <b>nothing</b>: an API path with a typo, or
-    /// one whose route was deleted, renders the app with a 200 instead of answering 404. That is a real
-    /// failure and this seam does not prevent it — see <c>docs/api-endpoints.md</c>.
+    /// What the catch-all does swallow is a request matching <b>nothing</b>: an API path with a typo, or one
+    /// whose route was deleted, renders the app. Rask claims no address of the app's — see
+    /// <c>docs/http-endpoints.md</c>.
     /// </para>
     /// </remarks>
     public RaskApp MapEndpoints(Action<IEndpointRouteBuilder> map)
@@ -188,12 +186,12 @@ public sealed partial class RaskApp
 
     /// <summary>
     /// Builds the pipeline and runs the app as the server of a browser app: every battery, the endpoints the browser
-    /// app calls, and the app itself — the bundle a WebAssembly <c>Client/</c> or a TypeScript <c>client/</c> builds
+    /// app calls, and the app itself — the bundle a TypeScript <c>client/</c> builds
     /// into — instead of a root component.
     /// </summary>
     /// <remarks>
     /// <para>
-    /// The whole <c>Program.cs</c> of a wasm-hosted app, and of a React, Vue or other TypeScript front end's host:
+    /// The whole <c>Program.cs</c> of a React, Vue or other TypeScript front end's host:
     /// </para>
     /// <example>
     /// <code>
@@ -203,10 +201,8 @@ public sealed partial class RaskApp
     /// <para>
     /// Everything <see cref="Run{TApp}"/> does except render pages. The browser app owns every path nothing else
     /// claims — <c>MapRaskSpa</c>'s fallback, mapped last — so a refresh or a deep link on a client-side route
-    /// still lands on it. The operator console keeps <c>/_rask</c>, remote dispatch its own prefix when the CQRS
-    /// battery is on, the accounts API <c>/api/auth</c> when the auth battery is, and the storage and push routes
-    /// theirs. The PWA battery is the browser app's here (<c>host.UsePwa</c> in <c>Client/Program.cs</c>, or the
-    /// front end's own manifest and worker): the server serves no manifest or worker of its own,
+    /// still lands on it. The operator console keeps <c>/_rask</c>, the accounts API <c>/api/auth</c> when the auth battery is, and the storage and push routes
+    /// theirs. The PWA battery is the browser app's here (the front end's own manifest and worker): the server serves no manifest or worker of its own,
     /// because a route for <c>rask-sw.js</c> would answer before the bundle's own file.
     /// </para>
     /// </remarks>
@@ -236,10 +232,6 @@ public sealed partial class RaskApp
             // Compression and the host defaults for the bundle. No RaskDocument: nothing here renders a page but
             // the mounted console, which brings its own.
             services.AddRaskSpaHost();
-
-            // After the batteries, which have already registered the mediator the way this app configured it —
-            // AddRaskCqrs is idempotent, so this adds only the endpoint half.
-            services.AddRaskCqrsServer();
         });
 
         MapServeEndpoints(app);
@@ -356,7 +348,7 @@ public sealed partial class RaskApp
         }
 
         // Makes the request's services ambient for the data layer, as SessionDataScope does for a live
-        // session's work: an API endpoint, a CQRS endpoint or a controller then reads Current.UserId, filters by
+        // session's work: an API endpoint, a CQRS endpoint or a controller then reads User.Current, filters by
         // the signed-in tenant and stamps an insert with it — none of which can take a parameter, because a
         // read or a factory is a static call. After authentication, so the principal it hands over is real.
         if (app.Services.GetService<IServiceProviderIsService>()?.IsService(typeof(IPrincipalSource)) == true)
@@ -378,10 +370,6 @@ public sealed partial class RaskApp
     {
         MapAppEndpoints(app);
 
-        // The messages the browser app dispatches: GET and POST on one route, the verb carrying what IQuery and
-        // ICommand already declare, so a command cannot be fired by a URL or a prefetch.
-        app.MapRaskCqrs();
-
         // Register, sign in, sign out and /me as JSON under /api/auth: the browser app has no server-rendered sign-in
         // page to post to, so these are its accounts. Only when the battery found a user type to wire.
         if (app.Services.GetService<IServiceProviderIsService>()?.IsService(typeof(AuthOptions)) == true)
@@ -399,17 +387,11 @@ public sealed partial class RaskApp
 
     private void MapAppEndpoints(WebApplication app)
     {
-        // Controllers, and the 404 that keeps a wrong URL under the API prefix from being answered with
-        // the app. Mapped for the same reason every other battery is wired here: an app that writes a
-        // controller should not also have to know the line that makes it reachable.
-        app.MapRaskApi();
-
         // Mapped into a group rather than straight onto the app, so the validation convention reaches
         // every minimal API this app writes. There is no such thing as a global endpoint filter in
         // ASP.NET — a convention only reaches what is mapped into the group carrying it — so without this
         // an AbstractValidator<T> would run on a controller and silently not on a MapPost next to it,
-        // which is precisely the failure the battery exists to remove. An empty prefix changes no route:
-        // MapRaskApi already groups the same way.
+        // which is precisely the failure the battery exists to remove. An empty prefix changes no route.
         if (_endpoints.Count > 0)
         {
             var group = app.MapGroup(string.Empty);

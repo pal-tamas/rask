@@ -84,7 +84,7 @@ public sealed class SqlServerViolationMessageTests : IAsyncLifetime
             .CreateDbContextAsync(TestContext.Current.CancellationToken);
 
         db.Add(new Subscriber { Email = "ada@example.com", Room = "A", Seat = 2, Nickname = "ada2" });
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(
+        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(
             () => db.SaveChangesAsync(TestContext.Current.CancellationToken));
 
         Assert.Equal([Subscriber.EmailTaken], refused.Errors["Email"]);
@@ -110,7 +110,7 @@ public sealed class SqlServerViolationMessageTests : IAsyncLifetime
             TestContext.Current.CancellationToken);
 
         db.Add(new Subscriber { Email = "ada@example.com", Room = "A", Seat = 2, Nickname = "ada2" });
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(
+        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(
             () => db.SaveChangesAsync(TestContext.Current.CancellationToken));
 
         Assert.Equal([Subscriber.EmailTaken], refused.Errors["Email"]);
@@ -130,14 +130,14 @@ public sealed class SqlServerViolationMessageTests : IAsyncLifetime
 
         // SQL Server appends the duplicate key value to its message, quotes and all.
         db.Add(new Subscriber { Email = Crafted, Room = "B", Seat = 2, Nickname = "c2" });
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(
+        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(
             () => db.SaveChangesAsync(TestContext.Current.CancellationToken));
 
         Assert.Equal([Subscriber.EmailTaken], refused.Errors["Email"]);
     }
 
     // The number SQL Server gave the failure Rask translated: DbUpdateException, then the provider's own.
-    private static int ProviderErrorOf(RaskValidationException refused) =>
+    private static int ProviderErrorOf(Exception refused) =>
         ((Microsoft.Data.SqlClient.SqlException)refused.InnerException!.InnerException!).Number;
 
     private static ServiceProvider App()
@@ -227,7 +227,7 @@ public sealed class PostgresReferencedDeleteTests
         db.ChangeTracker.Clear();   // a request of its own: the referencing row is in the database, not in this context
 
         db.Remove(truck);
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(
+        var refused = await Assert.ThrowsAsync<InUse>(
             () => db.SaveChangesAsync(TestContext.Current.CancellationToken));
 
         var failure = Assert.Single(refused.Failures);
@@ -255,7 +255,7 @@ public sealed class PostgresReferencedDeleteTests
             TestContext.Current.CancellationToken);
 
         db.Remove(truck);
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(
+        var refused = await Assert.ThrowsAsync<InUse>(
             () => db.SaveChangesAsync(TestContext.Current.CancellationToken));
 
         var failure = Assert.Single(refused.Failures);
@@ -289,7 +289,7 @@ public sealed class PostgresReferencedDeleteTests
         await using var db = await ResetAsync(app);
 
         db.Add(new Haul { TruckId = 404 });
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(() => db.SaveChangesAsync(TestContext.Current.CancellationToken));
+        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => db.SaveChangesAsync(TestContext.Current.CancellationToken));
 
         var (member, sentences) = Assert.Single(refused.Errors);
         Assert.Equal(nameof(Haul.TruckId), member);
@@ -369,7 +369,7 @@ public sealed class SqlServerReferencedDeleteTests : IAsyncLifetime
         db.ChangeTracker.Clear();   // a request of its own: the referencing row is in the database, not in this context
 
         db.Remove(truck);
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(
+        var refused = await Assert.ThrowsAsync<InUse>(
             () => db.SaveChangesAsync(TestContext.Current.CancellationToken));
 
         var failure = Assert.Single(refused.Failures);
@@ -398,7 +398,7 @@ public sealed class SqlServerReferencedDeleteTests : IAsyncLifetime
             TestContext.Current.CancellationToken);
 
         db.Remove(truck);
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(
+        var refused = await Assert.ThrowsAsync<InUse>(
             () => db.SaveChangesAsync(TestContext.Current.CancellationToken));
 
         var failure = Assert.Single(refused.Failures);
@@ -433,7 +433,7 @@ public sealed class SqlServerReferencedDeleteTests : IAsyncLifetime
         await using var db = await OpenAsync(app);
 
         db.Add(new Haul { TruckId = 404 });
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(() => db.SaveChangesAsync(TestContext.Current.CancellationToken));
+        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => db.SaveChangesAsync(TestContext.Current.CancellationToken));
 
         var (member, sentences) = Assert.Single(refused.Errors);
         Assert.Equal(nameof(Haul.TruckId), member);
@@ -454,7 +454,7 @@ public sealed class SqlServerReferencedDeleteTests : IAsyncLifetime
             .CreateDbContextAsync(TestContext.Current.CancellationToken);
 
     // The number SQL Server gave the failure Rask translated: DbUpdateException, then the provider's own.
-    private static int ProviderErrorOf(RaskValidationException refused) =>
+    private static int ProviderErrorOf(Exception refused) =>
         ((Microsoft.Data.SqlClient.SqlException)refused.InnerException!.InnerException!).Number;
 
     private static ServiceProvider App()

@@ -111,8 +111,9 @@ public abstract partial class DatetimePickerExamples : FluxParity
 
         yield return ("calendar-options", One().WithToday().SelectableHeader().WeekNumbers());
 
-        // Flux's page writes this one as a literal, not from now() (measured 2026-11-02: it opens on December 2026).
-        yield return ("open-to", One().OpenTo(new DateTime(2026, 12, 1, 9, 0, 0, DateTimeKind.Unspecified)));
+        // Flux's page writes the first of next month at 09:00 from now(): it opened on December 2026 on 2 November
+        // and on January 2027 on 1 and 4 December.
+        yield return ("open-to", One().OpenTo(At(new DateOnly(now.Year, now.Month, 1).AddMonths(1), 9, 0)));
 
         yield return ("localization", One(At(now.AddDays(3), 14, 0)).Locale("fr-FR"));
 

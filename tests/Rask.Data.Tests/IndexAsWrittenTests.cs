@@ -81,7 +81,7 @@ public sealed class IndexAsWrittenTests : IDisposable
         await using var database = await StartDatabaseAsync();
         await SaveAsync(Acme, Clerk.Named("ada"));
 
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(() => SaveAsync(Globex, Clerk.Named("ada")));
+        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => SaveAsync(Globex, Clerk.Named("ada")));
 
         var failure = Assert.Single(refused.Failures);
         Assert.Equal(Clerk.UsernameTaken, failure.Message);
@@ -97,7 +97,7 @@ public sealed class IndexAsWrittenTests : IDisposable
         await SaveAsync(Acme, Clerk.Named("ada", badge: "B-1"));
         await SaveAsync(Globex, Clerk.Named("bob", badge: "B-1"));
 
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(
+        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(
             () => SaveAsync(Acme, Clerk.Named("cyd", badge: "B-1")));
 
         var failure = Assert.Single(refused.Failures);
@@ -110,7 +110,7 @@ public sealed class IndexAsWrittenTests : IDisposable
 
     private static async Task SaveAsync(Guid tenant, Clerk clerk)
     {
-        using (Tenant.Use(tenant))
+        using (TenantInFlight.Use(tenant))
         {
             await clerk.Save(cancellationToken: TestContext.Current.CancellationToken);
         }

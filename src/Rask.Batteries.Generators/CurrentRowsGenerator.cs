@@ -11,10 +11,8 @@ namespace Rask.Batteries.Generators;
 
 /// <summary>
 /// Finds the aggregate that says <c>Rask.Data.ITenant</c> and the one that says <c>Rask.Data.IUser</c>, and emits
-/// <c>Current.Tenant</c> / <c>Current.RequiredTenant</c> and <c>Current.User</c> / <c>Current.RequiredUser</c>,
-/// typed as each one's read face — and, from the same key, <c>Current.TenantId</c> / <c>Current.RequiredTenantId</c>
-/// for every tenant key and <c>Current.UserId</c> / <c>Current.RequiredUserId</c> / <c>Current.UseUser</c> for an int,
-/// long or typed-id user key — and <c>Tenant.Use(tenantId)</c> for a tenant keyed by a typed id.
+/// <c>Tenant.Current</c> and <c>User.Current</c> on those types, typed as each one's read face — and, from the same
+/// key, <c>Tenant.Use(id)</c> / <c>tenant.Use()</c> for every tenant key, and <c>Current.UseUser</c> for an int, long or typed-id user key.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -40,12 +38,12 @@ public sealed class CurrentRowsGenerator : IIncrementalGenerator
     private static readonly DiagnosticDescriptor Rask113 = new(
         "RASK113",
         "More than one aggregate says ITenant or IUser",
-        "'{0}' and '{1}' both say {2}, so Rask cannot tell which one is this app's {3}, and Current.{4} is not "
-        + "generated. Say {2} on one of them.",
+        "'{0}' and '{1}' both say {2}, so Rask cannot tell which one is this app's {3}, and neither gets a "
+        + "generated {4}.Current. Say {2} on one of them.",
         DiagnosticHelp.Category,
         DiagnosticSeverity.Error,
         true,
-        description: "Current.Tenant and Current.User are found from the aggregate that says ITenant or IUser, which "
+        description: "Tenant.Current and User.Current are found from the aggregate that says ITenant or IUser, which "
                      + "needs there to be one. With two, either answer would be a guess at which row the work is for.",
         helpLinkUri: DiagnosticHelp.Link("RASK113"));
 
@@ -65,13 +63,13 @@ public sealed class CurrentRowsGenerator : IIncrementalGenerator
     private static readonly DiagnosticDescriptor Rask115 = new(
         "RASK115",
         "Tenant-scoped tables and no tenant aggregate",
-        "'{0}' says IBelongsTo<{1}>, but no aggregate in this project says ITenant, so there is no Current.Tenant. Say "
+        "'{0}' says IBelongsTo<{1}>, but no aggregate in this project says ITenant, so there is no {1}.Current. Say "
         + "it on the tenant aggregate: public sealed class {1} : Aggregate<…>, ITenant.",
         DiagnosticHelp.Category,
         DiagnosticSeverity.Warning,
         true,
-        description: "Current.Tenant is the app's own tenant row, generated once one aggregate says ITenant. It used to "
-                     + "be the tenant's Guid; the framework's own readers keep that, and an app reads the row.",
+        description: "Tenant.Current is the app's own tenant row, generated once one aggregate says ITenant; the "
+                     + "framework's own readers keep the tenant's Guid, and an app reads the row.",
         helpLinkUri: DiagnosticHelp.Link("RASK115"));
 
     /// <inheritdoc />
@@ -123,8 +121,7 @@ public sealed class CurrentRowsGenerator : IIncrementalGenerator
             SymbolLocation.From(symbol));
     }
 
-    // ITenant or IUser, by name and namespace through every interface the class has, so a user deriving from Rask.Auth's
-    // Authenticatable says IUser without writing it.
+    // ITenant or IUser, by name and namespace through every interface the class has, a base class's included.
     private static string? MarkerOf(INamedTypeSymbol symbol) =>
         symbol.AllInterfaces
             .Where(static face => face.Name is TenantMarker or UserMarker && face.ContainingNamespace?.ToDisplayString() is RaskData)
@@ -296,26 +293,13 @@ public sealed class CurrentRowsGenerator : IIncrementalGenerator
         source.AppendLine();
         source.AppendLine("namespace Rask.Data;");
         source.AppendLine();
-        source.Append("/// <summary>The app's ").Append(what).Append(" row, as <c>Current.").Append(member)
+        source.Append("/// <summary>The app's ").Append(what).Append(" row, as <c>").Append(marked.Name).Append(".Current")
             .Append("</c>: <see cref=\"").Append(marked.FullyQualifiedName.Replace("global::", string.Empty))
             .AppendLine("\" /> says it.</summary>");
         source.AppendLine("[global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]");
         source.Append(access).Append(" static class Current").Append(member).AppendLine("Row");
         source.AppendLine("{");
-        source.AppendLine("    extension(global::Rask.Current)");
-        source.AppendLine("    {");
-        source.Append("        /// <summary>The ").Append(what).Append(" the work in flight is for, as its own row, or <see langword=\"null\" /> when it is for no ")
-            .Append(what).AppendLine(".</summary>");
-        source.AppendLine("        /// <remarks>Read from a cache filled as the work starts, so it is not a query. Read-only: to change it, load the aggregate by <c>Id</c> and save that.</remarks>");
-        source.Append("        public static ").Append(read).Append("? ").Append(member)
-            .Append(" => global::Rask.Data.CurrentRows.").Append(member).Append('<').Append(read).AppendLine(">();");
-        source.AppendLine();
-        source.Append("        /// <summary>The ").Append(what).Append(" the work in flight is for, as its own row, or a thrown exception when it is for no ")
-            .Append(what).AppendLine(".</summary>");
-        source.Append("        public static ").Append(read).Append(" Required").Append(member)
-            .Append(" => global::Rask.Data.CurrentRows.Required").Append(member).Append('<').Append(read).AppendLine(">();");
-        source.AppendLine("    }");
-        source.AppendLine();
+        AppendCurrentOnType(source, marked, member);
         source.AppendLine("    [global::System.Runtime.CompilerServices.ModuleInitializer]");
         source.Append("    internal static void Register() => global::Rask.Data.CurrentRows.").Append(use).Append('<')
             .Append(marked.FullyQualifiedName).Append(", ").Append(read).Append(", ").Append(marked.Key);
@@ -340,26 +324,31 @@ public sealed class CurrentRowsGenerator : IIncrementalGenerator
         return source.ToString();
     }
 
-    // Current.UserId / RequiredUserId / UseUser as the user's own number. In the GLOBAL namespace on purpose: C# looks
-    // for an extension in the closest scope first, and the global namespace's own types are searched before the
-    // namespaces a file's usings import — so this beats Rask.Data's Guid? Current.UserId wherever `using Rask.Data;`
-    // sits at the top of the file, and a Guid passed to UseUser still finds Rask.Data's overload.
+    // Tenant.Current / User.Current: the app's own row, read off the type that says the marker.
+    private static void AppendCurrentOnType(StringBuilder source, Found marked, string member)
+    {
+        var read = marked.ReadFace;
+        var what = member.ToLowerInvariant();
+        source.Append("    extension(").Append(marked.FullyQualifiedName).AppendLine(")");
+        source.AppendLine("    {");
+        source.Append("        /// <summary>The ").Append(what).Append(" the work in flight is for, as its own row, or <see langword=\"null\" /> when it is for no ")
+            .Append(what).AppendLine(".</summary>");
+        source.Append("        public static ").Append(read).Append("? Current => global::Rask.Data.CurrentRows.").Append(member).Append('<').Append(read).AppendLine(">();");
+        source.AppendLine("    }");
+        source.AppendLine();
+    }
+
+    // Current.UseUser in the user's own key. In the GLOBAL namespace on purpose: C# looks for an extension in the
+    // closest scope first, and the global namespace's own types are searched before the namespaces a file's usings
+    // import — so the user's key finds this overload wherever `using Rask.Data;` sits at the top of the file, and a
+    // Guid passed to UseUser still finds Rask.Data's.
     private static string UserIdSource(Found user)
     {
         var key = user.Key!;
         var carried = user.KeyValue ?? key;
-        var source = Header(user, "RaskCurrentUserId", "Current.UserId");
+        var source = Header(user, "RaskCurrentUserId", "Current.UseUser");
         source.AppendLine("    extension(global::Rask.Current)");
         source.AppendLine("    {");
-        source.AppendLine("        /// <summary>The id of the user the work in flight is for, or <see langword=\"null\" /> when it is for nobody.</summary>");
-        source.AppendLine("        /// <remarks>An explicit <c>Current.UseUser</c> first — a background job runs for the user its row recorded — then the signed-in principal's <c>NameIdentifier</c> claim, which holds the number written out.</remarks>");
-        source.Append("        public static ").Append(key).Append("? UserId => global::Rask.Data.CurrentRows.UserId<").Append(carried).Append(">()")
-            .Append(Wrapped(user)).AppendLine(";");
-        source.AppendLine();
-        source.AppendLine("        /// <summary>The id of the user the work in flight is for, or a thrown exception when there is none.</summary>");
-        source.Append("        public static ").Append(key).Append(" RequiredUserId => ")
-            .Append(RequiredOf(user, "global::Rask.Data.CurrentRows.RequiredUserId<" + carried + ">()")).AppendLine(";");
-        source.AppendLine();
         source.AppendLine("        /// <summary>Makes <paramref name=\"userId\" /> the current user until the returned scope is disposed.</summary>");
         source.AppendLine("        /// <param name=\"userId\">The user to work for, or <see langword=\"null\" /> to work for nobody.</param>");
         source.AppendLine("        /// <returns>A scope that restores the previous user.</returns>");
@@ -370,48 +359,31 @@ public sealed class CurrentRowsGenerator : IIncrementalGenerator
         return source.ToString();
     }
 
-    // Current.TenantId / RequiredTenantId as the tenant aggregate's key — a number, a Guid, or a string holding one. In
-    // the global namespace like the user's, so it reads the same wherever Current does.
+    // Tenant.Use(id) in the tenant aggregate's key — a number, a Guid, or a string holding one — and tenant.Use(). In the
+    // global namespace like the user's, so it reads the same wherever the tenant does.
     private static string TenantIdSource(Found tenant)
     {
         var key = tenant.Key!;
-        var carried = tenant.KeyValue ?? (key is "string" ? GuidType : key);
-        var text = key is "string" ? "?.ToString(\"D\")" : Wrapped(tenant);
-        var required = "global::Rask.Data.CurrentRows.RequiredTenantId<" + carried + ">()" + (key is "string" ? ".ToString(\"D\")" : string.Empty);
-        var source = Header(tenant, "RaskCurrentTenantId", "Current.TenantId");
-        source.AppendLine("    extension(global::Rask.Current)");
+        var source = Header(tenant, "RaskCurrentTenantId", "Tenant.Use");
+        var value = tenant.KeyValue is not null ? ".Value" : string.Empty;
+        source.Append("    extension(").Append(tenant.FullyQualifiedName).AppendLine(")");
         source.AppendLine("    {");
-        source.AppendLine("        /// <summary>The id of the tenant the work in flight belongs to, or <see langword=\"null\" /> when it belongs to none — or to every one, inside <c>Tenant.Across()</c>.</summary>");
-        source.Append("        public static ").Append(key).Append("? TenantId => global::Rask.Data.CurrentRows.TenantId<").Append(carried).Append(">()").Append(text).AppendLine(";");
-        source.AppendLine();
-        source.AppendLine("        /// <summary>The id of the tenant the work in flight belongs to, or a thrown exception when it belongs to none, or <c>Tenant.Across()</c> is open.</summary>");
-        source.Append("        public static ").Append(key).Append(" RequiredTenantId => ").Append(RequiredOf(tenant, required)).AppendLine(";");
+        source.AppendLine("        /// <summary>Makes the tenant <paramref name=\"id\" /> the tenant until the returned scope is disposed.</summary>");
+        source.AppendLine("        /// <param name=\"id\">The tenant to work in.</param>");
+        source.AppendLine("        /// <returns>A scope that restores the previous tenant.</returns>");
+        source.Append("        public static global::System.IDisposable Use(").Append(key)
+            .Append(" id) => global::Rask.Data.CurrentRows.WorkIn(id").Append(value).AppendLine(");");
         source.AppendLine("    }");
-
-        if (tenant.KeyValue is not null)
-        {
-            source.AppendLine();
-            source.AppendLine("    extension(global::Rask.Data.Tenant)");
-            source.AppendLine("    {");
-            source.AppendLine("        /// <summary>Makes <paramref name=\"tenant\" /> the tenant until the returned scope is disposed.</summary>");
-            source.AppendLine("        /// <param name=\"tenant\">The tenant to work in.</param>");
-            source.AppendLine("        /// <returns>A scope that restores the previous tenant.</returns>");
-            source.Append("        public static global::System.IDisposable Use(").Append(key)
-                .AppendLine(" tenant) => global::Rask.Data.Tenant.Use(tenant.Value);");
-            source.AppendLine("    }");
-        }
-
+        source.AppendLine();
+        source.Append("    extension(").Append(tenant.FullyQualifiedName).AppendLine(" tenant)");
+        source.AppendLine("    {");
+        source.AppendLine("        /// <summary>Makes this tenant the tenant until the returned scope is disposed.</summary>");
+        source.AppendLine("        /// <returns>A scope that restores the previous tenant.</returns>");
+        source.Append("        public global::System.IDisposable Use() => global::Rask.Data.CurrentRows.WorkIn(tenant.Id").Append(value).AppendLine(");");
+        source.AppendLine("    }");
         source.AppendLine("}");
         return source.ToString();
     }
-
-    // A typed id read back from the value the framework carries: ` is { } v ? new TenantId(v) : null`, else nothing.
-    private static string Wrapped(Found marked) =>
-        marked.KeyValue is null ? string.Empty : " is { } v ? new " + marked.Key + "(v) : null";
-
-    // A typed id's required read, wrapped: `new(read)`.
-    private static string RequiredOf(Found marked, string read) =>
-        marked.KeyValue is null ? read : "new(" + read + ")";
 
     private static StringBuilder Header(Found marked, string className, string what)
     {

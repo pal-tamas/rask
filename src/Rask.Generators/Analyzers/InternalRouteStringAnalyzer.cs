@@ -92,8 +92,8 @@ public sealed class InternalRouteStringAnalyzer : DiagnosticAnalyzer
             return;
         }
 
-        // Go.To(string path) / Go.To(string path, query) — flag the path argument. The
-        // Go.To(RouteUrl) overload has no string param and is covered by AnalyzeConversion instead.
+        // Go.To(string path) / Go.To(string path, query) — flag the path argument. A route handed to it is
+        // RASK243's (GoToRouteAnalyzer): it goes by its own Go().
         foreach (var arg in inv.Arguments)
         {
             if (arg.Parameter?.Type.SpecialType == SpecialType.System_String)

@@ -91,14 +91,14 @@ public sealed class RecordJobHandler(Recorder recorder) : ICommandHandler<Record
     }
 }
 
-/// <summary>Records who the handler ran for, as <c>Current.UserId</c> sees it.</summary>
+/// <summary>Records who the handler ran for, as <c>CurrentUser.Id</c> sees it.</summary>
 public sealed record WhoAmIJob(string Tag) : IJob;
 
 public sealed class WhoAmIJobHandler(Recorder recorder) : ICommandHandler<WhoAmIJob>
 {
     public Task Handle(WhoAmIJob command)
     {
-        recorder.Add($"{command.Tag}:{Current.UserId?.ToString() ?? "nobody"}");
+        recorder.Add($"{command.Tag}:{CurrentUser.Id?.ToString() ?? "nobody"}");
         return Task.CompletedTask;
     }
 }

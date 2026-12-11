@@ -13,12 +13,12 @@ public sealed class DemoUserProvider : IUserProvider
 
     public event EventHandler? Changed;
 
-    public void SignIn(string name, params string[] roles)
+    public void SignIn(string name, params Role[] roles)
     {
         var claims = new List<Claim> { new(ClaimTypes.Name, name) };
         foreach (var role in roles)
         {
-            claims.Add(new Claim(ClaimTypes.Role, role));
+            claims.Add(new Claim(ClaimTypes.Role, role.Name));
         }
 
         // A ClaimsIdentity with a non-null authenticationType is treated as authenticated.

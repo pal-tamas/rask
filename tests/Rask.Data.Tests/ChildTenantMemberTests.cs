@@ -54,7 +54,7 @@ public sealed class Hopper : Aggregate<Guid>, IDeletable, IBelongsTo<GuidShop>
 
     public static Hopper Of(string name, params string[] bins)
     {
-        var hopper = new Hopper { Id = Guid.CreateVersion7(), Name = name };
+        var hopper = new Hopper { Name = name };
         hopper._bins.AddRange(bins.Select(HopperBin.Of));
         return hopper;
     }
@@ -69,7 +69,7 @@ public sealed class HopperBin : Entity<Guid>
 
     public string Label { get; private set; } = "";
 
-    internal static HopperBin Of(string label) => new() { Id = Guid.CreateVersion7(), Label = label };
+    internal static HopperBin Of(string label) => new() { Label = label };
 }
 
 /// <summary>
@@ -93,7 +93,7 @@ public sealed class ChildTenantMemberTests : IDisposable
         var supply = await SaveAsync(Acme, Supply.Of("S-1", "nails", "screws", "bolts"));
         await ForgetTenantAsync(database, "supply_lines", "goods", "screws", "bolts");
 
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             Assert.Equal(
                 ["bolts", "nails", "screws"],
@@ -111,7 +111,7 @@ public sealed class ChildTenantMemberTests : IDisposable
         var hopper = await SaveAsync(acme, Hopper.Of("H-1", "red", "green", "blue"));
         await ForgetTenantAsync(database, "hopper_bins", "label", "green", "blue");
 
-        using (Tenant.Use(acme))
+        using (TenantInFlight.Use(acme))
         {
             Assert.Equal(
                 ["blue", "green", "red"],
@@ -129,7 +129,7 @@ public sealed class ChildTenantMemberTests : IDisposable
         var theirs = await SaveAsync(Globex, Supply.Of("S-G", "rivets", "washers"));
         await ForgetTenantAsync(database, "supply_lines", "goods", "screws", "washers");
 
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             Assert.Equal(["nails", "screws"], (await SupplyLine.Select(l => l.Goods)).Order(StringComparer.Ordinal));
             Assert.Equal(2, await SupplyLine.Count(cancellationToken: TestContext.Current.CancellationToken));
@@ -140,7 +140,7 @@ public sealed class ChildTenantMemberTests : IDisposable
                 .Order(StringComparer.Ordinal));
         }
 
-        using (Tenant.Use(Globex))
+        using (TenantInFlight.Use(Globex))
         {
             Assert.Equal(["rivets", "washers"], (await SupplyLine.Select(l => l.Goods)).Order(StringComparer.Ordinal));
         }
@@ -156,7 +156,7 @@ public sealed class ChildTenantMemberTests : IDisposable
         await SaveAsync(globex, Hopper.Of("H-G", "black", "white"));
         await ForgetTenantAsync(database, "hopper_bins", "label", "white");
 
-        using (Tenant.Use(acme))
+        using (TenantInFlight.Use(acme))
         {
             Assert.Equal(["red"], await HopperBin.Select(b => b.Label));
         }
@@ -168,7 +168,7 @@ public sealed class ChildTenantMemberTests : IDisposable
         await using var database = await StartDatabaseAsync();
 
         string write;
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             write = database.Context.Set<SupplyLine>().ToQueryString();
         }
@@ -198,14 +198,14 @@ public sealed class ChildTenantMemberTests : IDisposable
         await ForgetTenantAsync(database, "supply_lines", "goods", "nails");
 
         Supply loaded;
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             loaded = await database.Context.Set<Supply>().Include(s => s.Lines)
                 .SingleAsync(TestContext.Current.CancellationToken);
         }
 
         loaded.Add("smuggled");
-        using (Tenant.Use(Globex))
+        using (TenantInFlight.Use(Globex))
         {
             await Assert.ThrowsAsync<InvalidOperationException>(
                 () => database.Context.SaveChangesAsync(TestContext.Current.CancellationToken));
@@ -222,7 +222,7 @@ public sealed class ChildTenantMemberTests : IDisposable
         await ForgetTenantAsync(database, "hoppers", "name", "H-2");
 
         string sql;
-        using (Tenant.Use(acme))
+        using (TenantInFlight.Use(acme))
         {
             sql = database.Context.Set<Hopper>().ToQueryString();
             Assert.Equal(["H-1"], await Hopper.Select(h => h.Name));
@@ -240,7 +240,7 @@ public sealed class ChildTenantMemberTests : IDisposable
         await SaveAsync(Acme, Supply.Of("S-1", "nails", "screws"));
         await ForgetTenantAsync(database, "supply_lines", "goods", "screws");
 
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             var loaded = await database.Context.Set<Supply>().Include(s => s.Lines)
                 .SingleAsync(TestContext.Current.CancellationToken);
@@ -248,6 +248,10 @@ public sealed class ChildTenantMemberTests : IDisposable
             await database.Context.SaveChangesAsync(TestContext.Current.CancellationToken);
 
             Assert.Equal(["bolts", "nails"], (await SupplyLine.Select(l => l.Goods)).Order(StringComparer.Ordinal));
+            Assert.Equal(
+                Acme,
+                await database.Context.Set<SupplyLine>().AsNoTracking().Where(l => l.Goods == "bolts").Select(l => l.TenantId)
+                    .SingleAsync(TestContext.Current.CancellationToken));
         }
     }
 
@@ -259,14 +263,14 @@ public sealed class ChildTenantMemberTests : IDisposable
         await ForgetTenantAsync(database, "supply_lines", "goods", "screws");
 
         Supply loaded;
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             loaded = await database.Context.Set<Supply>().Include(s => s.Lines)
                 .SingleAsync(TestContext.Current.CancellationToken);
         }
 
         loaded.Lines.Single().Rename("stolen");
-        using (Tenant.Use(Globex))
+        using (TenantInFlight.Use(Globex))
         {
             await Assert.ThrowsAsync<InvalidOperationException>(
                 () => database.Context.SaveChangesAsync(TestContext.Current.CancellationToken));
@@ -276,7 +280,7 @@ public sealed class ChildTenantMemberTests : IDisposable
     private static async Task<T> SaveAsync<T>(int tenant, T aggregate)
         where T : class, IAggregate
     {
-        using (Tenant.Use(tenant))
+        using (TenantInFlight.Use(tenant))
         {
             return await GeneratedModelWrites.Create(aggregate, cancellationToken: TestContext.Current.CancellationToken);
         }
@@ -285,7 +289,7 @@ public sealed class ChildTenantMemberTests : IDisposable
     private static async Task<T> SaveAsync<T>(Guid tenant, T aggregate)
         where T : class, IAggregate
     {
-        using (Tenant.Use(tenant))
+        using (TenantInFlight.Use(tenant))
         {
             return await GeneratedModelWrites.Create(aggregate, cancellationToken: TestContext.Current.CancellationToken);
         }

@@ -51,7 +51,6 @@ public sealed class ProjectGeneratorTests
         [
             ProjectGenerator.GenerateServer(Root, "App", Full(), Version),
             ProjectGenerator.GenerateWasm(Root, "App", pwa: true, docker: false, Version),
-            ProjectGenerator.GenerateWasmHosted(Root, "App", new ServerBatteries(), Version),
         ];
 
         var props = scaffolds.Select(result => Index(result)["Directory.Build.props"]).ToList();
@@ -67,7 +66,6 @@ public sealed class ProjectGeneratorTests
         {
             Index(ProjectGenerator.GenerateServer(Root, "App", Full(), Version))["Features/Shared/App.cs"],
             Index(ProjectGenerator.GenerateWasm(Root, "App", pwa: true, docker: false, Version))["Features/Shared/App.cs"],
-            Index(ProjectGenerator.GenerateWasmHosted(Root, "App", new ServerBatteries(), Version))["Client/App.cs"],
         };
 
         Assert.All(apps, app => Assert.Contains("Render() => [Router, Ui.Confirm];", app, StringComparison.Ordinal));
@@ -432,7 +430,6 @@ public sealed class ProjectGeneratorTests
         [
             ProjectGenerator.GenerateServer(Root, "App", new ServerBatteries { Docker = true }, Version),
             ProjectGenerator.GenerateWasm(Root, "App", pwa: false, docker: true, Version),
-            ProjectGenerator.GenerateWasmHosted(Root, "App", new ServerBatteries { Docker = true }, Version),
         ];
 
         var dockerfiles = scaffolds.Select(result => Index(result)["Dockerfile"]).ToList();

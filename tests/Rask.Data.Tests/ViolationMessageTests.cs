@@ -75,7 +75,7 @@ public sealed class Badge : Aggregate<int>, IHasTimestamps, IVersioned, IUpdatab
 
 /// <summary>
 /// A unique index that says what its violation means: a save that collides fails the way a validator's rule
-/// does — a <see cref="RaskValidationException" /> carrying the message, under the field the index is over —
+/// does — a <see cref="UnprocessableContent" /> carrying the message, under the field the index is over —
 /// instead of as the provider's <see cref="DbUpdateException" />.
 /// </summary>
 public sealed class ViolationMessageTests : IDisposable
@@ -93,7 +93,7 @@ public sealed class ViolationMessageTests : IDisposable
         await using var database = await StartDatabaseAsync();
         await SaveAsync(Acme, Lane.Between("Budapest", "Vienna"));
 
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(
+        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(
             () => SaveAsync(Acme, Lane.Between("Gyor", "Graz").With(name: "Budapest–Vienna")));
 
         Assert.Equal([Lane.NameTaken], refused.Errors["Name"]);
@@ -110,7 +110,7 @@ public sealed class ViolationMessageTests : IDisposable
 
         await SaveAsync(Globex, Lane.Between("Budapest", "Vienna"));
 
-        using (Tenant.Across())
+        using (TenantInFlight.Across())
         {
             Assert.Equal(2, await Lane.Count(l => l.Name == "Budapest–Vienna", TestContext.Current.CancellationToken));
         }
@@ -122,7 +122,7 @@ public sealed class ViolationMessageTests : IDisposable
         await using var database = await StartDatabaseAsync();
         await SaveAsync(Acme, Lane.Between("Budapest", "Vienna"));
 
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(
+        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(
             () => SaveAsync(Acme, Lane.Between("Gyor", "Graz").With(code: "BUDAPEST-VIENNA")));
 
         Assert.Equal([Lane.CodeTaken], refused.Errors["Code"]);
@@ -137,7 +137,7 @@ public sealed class ViolationMessageTests : IDisposable
         await using var database = await StartDatabaseAsync();
         await SaveAsync(Acme, Lane.Between("Budapest", "Vienna"));
 
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(
+        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(
             () => SaveAsync(Acme, Lane.Between("Budapest", "Vienna").With(name: "other", code: "OTHER", slug: "other")));
 
         var failure = Assert.Single(refused.Failures);
@@ -167,10 +167,10 @@ public sealed class ViolationMessageTests : IDisposable
         await SaveAsync(Acme, Lane.Between("Budapest", "Vienna"));
         var other = await SaveAsync(Acme, Lane.Between("Gyor", "Graz"));
 
-        RaskValidationException refused;
-        using (Tenant.Use(Acme))
+        UnprocessableContent refused;
+        using (TenantInFlight.Use(Acme))
         {
-            refused = await Assert.ThrowsAsync<RaskValidationException>(() => Lane.Update(
+            refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => Lane.Update(
                 other, l => l.With(name: "Budapest–Vienna"), cancellationToken: TestContext.Current.CancellationToken));
         }
 
@@ -183,11 +183,11 @@ public sealed class ViolationMessageTests : IDisposable
         await using var database = await StartDatabaseAsync();
         await SaveAsync(Acme, Lane.Between("Budapest", "Vienna"));
 
-        RaskValidationException refused;
-        using (Tenant.Use(Acme))
+        UnprocessableContent refused;
+        using (TenantInFlight.Use(Acme))
         {
             database.Context.Add(Lane.Between("Gyor", "Graz").With(name: "Budapest–Vienna"));
-            refused = await Assert.ThrowsAsync<RaskValidationException>(
+            refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(
                 () => database.Context.SaveChangesAsync(TestContext.Current.CancellationToken));
         }
 
@@ -200,7 +200,7 @@ public sealed class ViolationMessageTests : IDisposable
         await using var database = await StartDatabaseAsync();
         await SaveAsync(Acme, Lane.Between("Budapest", "Vienna").With(name: "secret-of-acme"));
 
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(
+        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(
             () => SaveAsync(Acme, Lane.Between("Gyor", "Graz").With(name: "secret-of-acme")));
 
         Assert.DoesNotContain("secret-of-acme", refused.Message, StringComparison.Ordinal);
@@ -213,10 +213,10 @@ public sealed class ViolationMessageTests : IDisposable
         await using var database = await StartDatabaseAsync();
         await SaveAsync(Acme, Lane.Between("Budapest", "Vienna"));
 
-        await Assert.ThrowsAsync<RaskValidationException>(
+        await Assert.ThrowsAnyAsync<UnprocessableContent>(
             () => SaveAsync(Acme, Lane.Between("Gyor", "Graz").With(name: "Budapest–Vienna")));
 
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             Assert.Equal(["BUDAPEST-VIENNA"], await Lane.Select(l => l.Code));
         }
@@ -228,7 +228,7 @@ public sealed class ViolationMessageTests : IDisposable
         await using var database = await StartDatabaseAsync();
         await Badge.Numbered("A-1").Save(cancellationToken: TestContext.Current.CancellationToken);
 
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(
+        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(
             () => Badge.Numbered("A-1").Save(cancellationToken: TestContext.Current.CancellationToken));
 
         Assert.Equal([Badge.SerialTaken], refused.Errors["Serial"]);
@@ -236,7 +236,7 @@ public sealed class ViolationMessageTests : IDisposable
 
     private static async Task<int> SaveAsync(int tenant, Lane lane)
     {
-        using (Tenant.Use(tenant))
+        using (TenantInFlight.Use(tenant))
         {
             await lane.Save(cancellationToken: TestContext.Current.CancellationToken);
             return lane.Id;

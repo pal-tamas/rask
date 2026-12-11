@@ -14,7 +14,7 @@ belongs to and in the CHANGELOG's *Unreleased* section until the next release sh
 
 | Removed | Use instead |
 | --- | --- |
-| `rask new --auth` | Nothing: accounts are a battery like the rest, on by default. `rask new` refuses the flag by name; auth is always registered, and quiet in an app that declares no `User : Authenticatable`. |
+| `rask new --auth` | Nothing: accounts are a battery like the rest, on by default. `rask new` refuses the flag by name; auth is always registered, and quiet in an app that declares no `User : IUser`. |
 | `--data`, `--jobs`, `--all-batteries` and the other positive battery flags | Every battery is included; drop one with `--no-<battery>`. The old flags fail with a message naming the replacement instead of being accepted and disregarded. |
 | `OptInFlags` (#854) | Languages are configured in appsettings.json (`Rask:Cultures`, the first entry the default), never on the command line. |
 
@@ -29,7 +29,7 @@ belongs to and in the CHANGELOG's *Unreleased* section until the next release sh
 | Removed | Use instead |
 | --- | --- |
 | `Notify` | Inject `IDispatcher` where one is to hand. |
-| `IBroadcast` / `Topic<T>` | An event is the message: `IDispatcher.Publish(event)` runs its `IEventHandler`s and hands it to every open subscription (`QueryClient.Subscribe<T>()`). See [Subscriptions](subscriptions.md). |
+| `IBroadcast` / `Topic<T>` | An event is the message: `IDispatcher.Publish(event)` runs its `IEventHandler`s and reads again every open query that hears it (`.On<T>()`). See [Queries and commands](query.md#a-query). |
 | `IOutboxEvent`, `RaskDataOptions.DispatchDomainEventsInProcess` | `IEventHandler<T>` runs in memory after the commit; `IDurableHandler<T>` gets its own outbox row in the same transaction. See [the outbox](outbox.md). |
 
 ## Data

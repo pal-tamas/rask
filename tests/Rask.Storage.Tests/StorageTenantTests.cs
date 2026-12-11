@@ -21,7 +21,7 @@ public sealed class StorageTenantTests
     {
         await using var harness = new StorageHarness();
 
-        using (Tenant.Use(_acme))
+        using (TenantInFlight.Use(_acme))
         {
             using var content = new MemoryStream(Samples.Text);
             var file = await harness.Files.Save(content, "data.csv", TestContext.Current.CancellationToken);
@@ -48,19 +48,19 @@ public sealed class StorageTenantTests
         await using var harness = new StorageHarness();
         Guid id;
 
-        using (Tenant.Use(_acme))
+        using (TenantInFlight.Use(_acme))
         {
             using var content = new MemoryStream(Samples.Text);
             id = (await harness.Files.Save(content, "data.csv", TestContext.Current.CancellationToken)).Id;
         }
 
-        using (Tenant.Use(_globex))
+        using (TenantInFlight.Use(_globex))
         {
             Assert.Null(await harness.Files.Get(id, TestContext.Current.CancellationToken));
             Assert.Null(await harness.Files.OpenRead(id, TestContext.Current.CancellationToken));
         }
 
-        using (Tenant.Use(_acme))
+        using (TenantInFlight.Use(_acme))
         {
             Assert.NotNull(await harness.Files.Get(id, TestContext.Current.CancellationToken));
         }
@@ -72,18 +72,18 @@ public sealed class StorageTenantTests
         await using var harness = new StorageHarness();
         Guid id;
 
-        using (Tenant.Use(_acme))
+        using (TenantInFlight.Use(_acme))
         {
             using var content = new MemoryStream(Samples.Text);
             id = (await harness.Files.Save(content, "data.csv", TestContext.Current.CancellationToken)).Id;
         }
 
-        using (Tenant.Use(_globex))
+        using (TenantInFlight.Use(_globex))
         {
             Assert.False(await harness.Files.Delete(id, TestContext.Current.CancellationToken));
         }
 
-        using (Tenant.Use(_acme))
+        using (TenantInFlight.Use(_acme))
         {
             Assert.NotNull(await harness.Files.Get(id, TestContext.Current.CancellationToken));
         }
@@ -94,13 +94,13 @@ public sealed class StorageTenantTests
     {
         await using var harness = new StorageHarness();
 
-        using (Tenant.Use(_acme))
+        using (TenantInFlight.Use(_acme))
         {
             using var a = new MemoryStream(Samples.Text);
             await harness.Files.Save(a, "a.csv", TestContext.Current.CancellationToken);
         }
 
-        using (Tenant.Use(_globex))
+        using (TenantInFlight.Use(_globex))
         {
             using var b = new MemoryStream(Samples.Text);
             await harness.Files.Save(b, "b.csv", TestContext.Current.CancellationToken);

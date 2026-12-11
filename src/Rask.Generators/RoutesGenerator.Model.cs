@@ -34,8 +34,9 @@ public sealed partial class RoutesGenerator
             return null;
         }
 
-        var (templates, firstRouteAttrLocation, hasNotFound, notFoundAttrLocation, parentTypeFqn) =
+        var (templates, templateLocations, firstRouteAttrLocation, hasNotFound, notFoundAttrLocation, parentTypeFqn) =
             ReadRouteAttributes(symbol);
+        var strays = OverList(symbol, ref templates, ref parentTypeFqn);
 
         var ns = symbol.ContainingNamespace.IsGlobalNamespace
             ? string.Empty
@@ -49,6 +50,7 @@ public sealed partial class RoutesGenerator
                 symbol.Name,
                 symbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
                 new EquatableArray<string>(new List<string> { NotFoundTemplate }),
+                new EquatableArray<LocationInfo>(new List<LocationInfo> { new(notFoundAttrLocation) }),
                 parentTypeFqn,
                 new EquatableArray<RoutePropInfo>(properties),
                 new LocationInfo(notFoundAttrLocation),
@@ -66,19 +68,87 @@ public sealed partial class RoutesGenerator
             symbol.Name,
             symbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
             new EquatableArray<string>(templates),
+            new EquatableArray<LocationInfo>(templateLocations),
             parentTypeFqn,
             new EquatableArray<RoutePropInfo>(properties),
             new LocationInfo(firstRouteAttrLocation),
             IsNotFound: false,
             HasRouteAttr: true,
-            IsPubliclyVisible: IsExternallyVisible(symbol));
+            IsPubliclyVisible: IsExternallyVisible(symbol),
+            HasEditor: CallsAnEditor(symbol, compilation),
+            OverStray: strays);
+    }
+
+    // A page that opens over a list — `[Route("/companies/create"), Over<CompaniesPage>]` — sits under the list, its
+    // templates the part after the list's (`create`), so the router's chain holds the list and then it, and its Routes.X()
+    // writes the whole address. Answers the first template that does not start with the list's, or null.
+    private static string? OverList(INamedTypeSymbol symbol, ref List<string> templates, ref string? parentTypeFqn)
+    {
+        var over = symbol.GetAttributes().FirstOrDefault(static a =>
+            a.AttributeClass is { IsGenericType: true } c
+            && string.Equals(c.OriginalDefinition.ToDisplayString(), OverAttrFullName, StringComparison.Ordinal));
+        if (over?.AttributeClass?.TypeArguments.FirstOrDefault() is not INamedTypeSymbol list)
+        {
+            return null;
+        }
+
+        parentTypeFqn = list.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+        var listTemplate = ReadRouteAttributes(list).Templates.FirstOrDefault()?.Trim('/') ?? "";
+        var relative = new List<string>(templates.Count);
+        string? stray = null;
+        foreach (var template in templates)
+        {
+            var own = template.Trim('/');
+            if (listTemplate.Length == 0)
+            {
+                relative.Add(own);
+            }
+            else if (own.StartsWith(listTemplate + "/", StringComparison.OrdinalIgnoreCase))
+            {
+                relative.Add(own.Substring(listTemplate.Length + 1));
+            }
+            else
+            {
+                stray ??= template;
+                relative.Add(own);
+            }
+        }
+
+        templates = relative;
+        return stray is null ? null : stray + "|" + "/" + listTemplate + "|" + list.Name;
+    }
+
+    // Whether the page's own code calls an aggregate's editor — `Driver.Editor(…)` — which opens at `/new` and
+    // `/{EditorId}/edit` under the page's templates. Read from the page's syntax: the editor is another generator's.
+    private static bool CallsAnEditor(INamedTypeSymbol page, Compilation compilation)
+    {
+        foreach (var reference in page.DeclaringSyntaxReferences)
+        {
+            var syntax = reference.GetSyntax();
+            SemanticModel? model = null;
+            foreach (var call in syntax.DescendantNodes().OfType<InvocationExpressionSyntax>())
+            {
+                if (call.Expression is MemberAccessExpressionSyntax { Name.Identifier.ValueText: "Editor" } access)
+                {
+                    model ??= compilation.GetSemanticModel(syntax.SyntaxTree);
+                    if (model.GetSymbolInfo(access.Expression).Symbol is INamedTypeSymbol aggregate && AggregateShape.IsAggregate(aggregate))
+                    {
+                        return true;
+                    }
+                }
+            }
+        }
+
+        return false;
     }
 
     // What a page's [Route], [NotFound] and [ParentRoute] attributes say about it.
-    private static (List<string> Templates, Location? FirstRoute, bool HasNotFound, Location? NotFound, string? ParentFqn)
+    private static (List<string> Templates, List<LocationInfo> TemplateLocations, Location? FirstRoute, bool HasNotFound,
+        Location? NotFound, string? ParentFqn)
         ReadRouteAttributes(INamedTypeSymbol symbol)
     {
         var templates = new List<string>();
+        var templateLocations = new List<LocationInfo>();
         Location? firstRouteAttrLocation = null;
         Location? notFoundAttrLocation = null;
         string? parentTypeFqn = null;
@@ -92,6 +162,7 @@ public sealed partial class RoutesGenerator
                 if (attr.ConstructorArguments.Length > 0 && attr.ConstructorArguments[0].Value is string t)
                 {
                     templates.Add(t);
+                    templateLocations.Add(new LocationInfo(attr.ApplicationSyntaxReference?.GetSyntax().GetLocation()));
                 }
 
                 firstRouteAttrLocation ??= attr.ApplicationSyntaxReference?.GetSyntax().GetLocation();
@@ -109,7 +180,7 @@ public sealed partial class RoutesGenerator
             }
         }
 
-        return (templates, firstRouteAttrLocation, hasNotFound, notFoundAttrLocation, parentTypeFqn);
+        return (templates, templateLocations, firstRouteAttrLocation, hasNotFound, notFoundAttrLocation, parentTypeFqn);
     }
 
     // Normalize a route template to the shape the runtime router matches on (mirrors
@@ -173,7 +244,7 @@ public sealed partial class RoutesGenerator
 
     private static RoutePropInfo ToRouteProp(IPropertySymbol prop, Compilation compilation)
     {
-        var (hasQueryParam, queryParamName, hasRouteParam, routeParamName) = ReadParamAttributes(prop);
+        var (hasQueryParam, queryParamName, hasRouteParam, routeParamName, redundantNameAt) = ReadParamAttributes(prop);
 
         var isNullable = prop.Type.NullableAnnotation == NullableAnnotation.Annotated
                          || (prop.Type.IsValueType && prop.Type.OriginalDefinition.SpecialType ==
@@ -208,7 +279,10 @@ public sealed partial class RoutesGenerator
         // keeps a System-namespace type like Version, which is NOT in the registry's primitive
         // seed, from silently falling through the gap. Re-registering a type the registry already
         // seeds is an idempotent no-op, and registrations are deduped by FQN at emit time.
-        var needsAotRegistration = isParsable && underlyingSymbol.SpecialType == SpecialType.None;
+        // An enum is read by its member's name (RouteValueParser), never through IParsable: nothing to register.
+        var isEnum = underlyingSymbol.TypeKind == TypeKind.Enum;
+        var isDateRange = IsDateRange(underlyingSymbol);
+        var needsAotRegistration = isParsable && !isEnum && !isDateRange && underlyingSymbol.SpecialType == SpecialType.None;
 
         var loc = prop.Locations.FirstOrDefault();
 
@@ -226,36 +300,36 @@ public sealed partial class RoutesGenerator
             needsAotRegistration,
             new LocationInfo(loc),
             isList,
-            TypedIdValueTypeNameOf(GetUnderlying(prop.Type)));
+            isEnum,
+            redundantNameAt,
+            isDateRange);
     }
 
-    // What a typed id over a Guid, an int or a long holds, as a route constraint names it — so `{id:guid}` binds a
-    // DriverId(Guid Value) — or null for any other type. One compiled into a referenced assembly counts too.
-    private static string? TypedIdValueTypeNameOf(ITypeSymbol type)
+    // Rask's DateRange, or a range an app derives from it: a query value written `2026-11-01/2026-11-30`.
+    private static bool IsDateRange(ITypeSymbol type)
     {
-        var value = TypedIdShape.Of(type);
-        if (value == TypedIdValue.None)
+        for (var at = type as INamedTypeSymbol; at is not null; at = at.BaseType)
         {
-            value = TypedIdShape.OfReferenced(type);
+            if (at is { Name: "DateRange", ContainingType: null }
+                && string.Equals(at.ContainingNamespace?.ToDisplayString(), "Rask.Values", StringComparison.Ordinal))
+            {
+                return true;
+            }
         }
 
-        return value switch
-        {
-            TypedIdValue.Guid => "global::System.Guid",
-            TypedIdValue.Int32 => "int",
-            TypedIdValue.Int64 => "long",
-            _ => null,
-        };
+        return false;
     }
 
-    // A property's [QueryParam] / [RouteParam], each with the explicit name it gives, if any.
-    private static (bool HasQuery, string? QueryName, bool HasRoute, string? RouteName) ReadParamAttributes(
-        IPropertySymbol prop)
+    // A property's [QueryParam] / [RouteParam], each with the explicit name it gives, if any — and where a name that only
+    // repeats the property's own (RASK242) is written.
+    private static (bool HasQuery, string? QueryName, bool HasRoute, string? RouteName, LocationInfo RedundantNameAt)
+        ReadParamAttributes(IPropertySymbol prop)
     {
         string? queryParamName = null;
         var hasQueryParam = false;
         string? routeParamName = null;
         var hasRouteParam = false;
+        var redundantNameAt = default(LocationInfo);
         foreach (var attr in prop.GetAttributes())
         {
             var attrName = attr.AttributeClass?.ToDisplayString();
@@ -265,6 +339,10 @@ public sealed partial class RoutesGenerator
                 if (attr.ConstructorArguments.Length > 0 && attr.ConstructorArguments[0].Value is string qn)
                 {
                     queryParamName = qn;
+                    if (string.Equals(qn, QueryKeys.Camel(prop.Name), StringComparison.OrdinalIgnoreCase))
+                    {
+                        redundantNameAt = new LocationInfo(attr.ApplicationSyntaxReference?.GetSyntax().GetLocation());
+                    }
                 }
             }
             else if (string.Equals(attrName, RouteParamAttrFullName, StringComparison.Ordinal))
@@ -273,11 +351,15 @@ public sealed partial class RoutesGenerator
                 if (attr.ConstructorArguments.Length > 0 && attr.ConstructorArguments[0].Value is string rn)
                 {
                     routeParamName = rn;
+                    if (string.Equals(rn, prop.Name, StringComparison.OrdinalIgnoreCase))
+                    {
+                        redundantNameAt = new LocationInfo(attr.ApplicationSyntaxReference?.GetSyntax().GetLocation());
+                    }
                 }
             }
         }
 
-        return (hasQueryParam, queryParamName, hasRouteParam, routeParamName);
+        return (hasQueryParam, queryParamName, hasRouteParam, routeParamName, redundantNameAt);
     }
 
     private static OrphanCandidate? GetOrphanCandidate(GeneratorSyntaxContext ctx)
@@ -405,8 +487,10 @@ public sealed partial class RoutesGenerator
     {
         var underlying = GetUnderlying(type);
 
-        // A typed id declared here gets its IParsable from TypedIdGenerator, whose output this generator cannot see.
-        if (underlying.SpecialType == SpecialType.System_String || TypedIdShape.Of(underlying) != TypedIdValue.None)
+        // A typed id declared here gets its IParsable from TypedIdGenerator, whose output this generator cannot see. An
+        // enum is read by its member's name.
+        if (underlying.SpecialType == SpecialType.System_String || underlying.TypeKind == TypeKind.Enum
+            || TypedIdShape.Of(underlying) != TypedIdValue.None || IsDateRange(underlying))
         {
             return true;
         }

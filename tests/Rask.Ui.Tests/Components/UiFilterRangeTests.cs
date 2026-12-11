@@ -11,11 +11,11 @@ using static Rask.UiTests.Markup;
 [Route("/ui-filter-range-tests/vehicles")]
 public sealed partial class RangedVehiclesPage(RouteState route) : Component
 {
-    [QueryParam("weightFrom")] public int? WeightFrom { get; set; }
+    [QueryParam] public int? WeightFrom { get; set; }
 
-    [QueryParam("weightTo")] public int? WeightTo { get; set; }
+    [QueryParam] public int? WeightTo { get; set; }
 
-    [QueryParam("sort")] public string? Sort { get; set; }
+    [QueryParam] public string? Sort { get; set; }
 
     /// <inheritdoc />
     protected override Component? Render()
@@ -35,9 +35,9 @@ public sealed partial class RangedVehiclesPage(RouteState route) : Component
 [Route("/ui-filter-range-tests/norms")]
 public sealed partial class RangedNormsPage : Component
 {
-    [QueryParam("normFrom"), System.ComponentModel.DataAnnotations.Display(Name = "Norm")] public decimal? NormFrom { get; set; }
+    [QueryParam, System.ComponentModel.DataAnnotations.Display(Name = "Norm")] public decimal? NormFrom { get; set; }
 
-    [QueryParam("normTo")] public decimal? NormTo { get; set; }
+    [QueryParam] public decimal? NormTo { get; set; }
 
     /// <inheritdoc />
     protected override Component? Render()
@@ -207,6 +207,6 @@ public partial class UiFilterRangeTests
 
         var message = failure.ToString();
 
-        Assert.Contains("[QueryParam(\"least\")] public int? Least { get; set; }", message, StringComparison.Ordinal);
+        Assert.Contains("[QueryParam] public int? Least { get; set; }", message, StringComparison.Ordinal);
     }
 }

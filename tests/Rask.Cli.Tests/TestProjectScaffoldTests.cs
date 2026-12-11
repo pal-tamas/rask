@@ -167,18 +167,6 @@ public sealed class TestProjectScaffoldTests
     }
 
     [Fact]
-    public async Task No_tests_is_refused_on_a_template_that_has_no_test_project()
-    {
-        var console = new StringConsole();
-        var command = new NewCommand(console, new FakeFileSystem(), new FakeProcessRunner(), "/proj");
-
-        var exit = await command.ExecuteAsync(["Shop", "--template", "wasm-hosted", "--no-tests"], CancellationToken.None);
-
-        Assert.NotEqual(0, exit);
-        Assert.Contains("--no-tests", console.ErrorText, StringComparison.Ordinal);
-    }
-
-    [Fact]
     public async Task Help_lists_no_tests()
     {
         var console = new StringConsole();

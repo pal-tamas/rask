@@ -3,18 +3,21 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Rask.Core.Diagnostics;
 using Rask.Core.Messaging;
-using Rask.Cqrs.Server;
+using Rask.Hosting.Shared;
 using Rask.Wire;
 
 namespace Rask.Server.Errors;
 
-// What a request that is not a page is told when it throws: a problem document (RFC 9457) with the status the
-// ErrorStatuses table gives. A fault says nothing of itself, only the reference its Rask.Errors line carries — the
+// What a request that is not a page is told when it throws: a problem document (RFC 9457) with the status
+// ErrorStatuses gives. A fault says nothing of itself, only the reference its Rask.Errors line carries — the
 // one the error page would show for it; a refusal says its own sentence, which was written for the caller.
 //
 // A page never gets here: Rask draws its own error page and answers for it. What does is everything else the host
 // serves — a minimal endpoint, a controller, a sign-in endpoint.
-internal sealed class ProblemAnswer(IProblemDetailsService problems, RaskServerOptions options) : IExceptionHandler
+//
+// The app's own problem writers are asked first (AppProblems): an IProblemDetailsWriter it registered, in its order, or
+// its own IProblemDetailsService; ASP.NET's default writer only when none of the app's says yes.
+internal sealed class ProblemAnswer : IExceptionHandler
 {
     private const string Reached = "a problem response";
 
@@ -28,9 +31,9 @@ internal sealed class ProblemAnswer(IProblemDetailsService problems, RaskServerO
             return false;
         }
 
-        var status = options.Errors.Of(exception);
+        var status = ErrorStatuses.Of(exception);
         httpContext.Response.StatusCode = status;
-        return await problems.TryWriteAsync(new ProblemDetailsContext
+        return await AppProblems.TryWrite(new ProblemDetailsContext
         {
             HttpContext = httpContext,
             ProblemDetails = Problem(exception, status),
@@ -83,13 +86,6 @@ internal sealed class ProblemAnswer(IProblemDetailsService problems, RaskServerO
         RaskDiagnostics.Report(
             RaskLogLevel.Information, ErrorReference.Category,
             $"A request was answered {status} for {exception.GetType().Name}.");
-
-        // Written for the caller where it was thrown: a rejection from a decoder.
-        if (exception is BadRequestException rejected)
-        {
-            problem.Title = rejected.Title;
-            problem.Detail = rejected.Detail;
-        }
 
         return problem;
     }

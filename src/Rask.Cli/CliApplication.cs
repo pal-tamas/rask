@@ -32,6 +32,7 @@ internal sealed class CliApplication
             new DbCommand(console, fileSystem, process, Environment.CurrentDirectory),
             new DeployCommand(console, fileSystem, process, Environment.CurrentDirectory) { ShareSshConnection = true, ReadEnvironment = Environment.GetEnvironmentVariable },
             new HostCommand(console, fileSystem, process, Environment.CurrentDirectory),
+            new CiCommand(console, fileSystem, process, Environment.CurrentDirectory),
             new InfoCommand(console, process),
             new DoctorCommand(console, fileSystem, process, Environment.CurrentDirectory),
         };

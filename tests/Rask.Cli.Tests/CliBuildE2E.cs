@@ -31,19 +31,13 @@ internal static class CliBuildE2E
         "Rask.Postgres",                    // a Postgres app adds it — the provider Rask:Database:Provider=postgres picks
         "Rask.SqlServer",                   // and sqlserver
         "Rask.Server",                      // server template: the host and every battery, RaskApp included
-        "Rask.Wasm",                        // the wasm template, and wasm-hosted's browser half
+        "Rask.Wasm",                        // the wasm template
         "Rask.Web",                         // Rask.Server and Rask.Wasm depend on it: MDN's web APIs, its WASM-only ones extending them
         "Rask.Cqrs",                        // server template --cqrs, and every generated feature
         "Rask.Wire",                        // Rask.Cqrs depends on it: the wire primitives its codecs call
-        "Rask.Api",                         // API hosting + the client generator (server half)
-        "Rask.Api.Client",                  // the runtime the generated client calls, on both halves
-        "Rask.Query",                       // wired by default wherever --cqrs is
-        "Rask.Cqrs.Client",                 // wasm-hosted: the browser half of remote dispatch
-        "Rask.Cqrs.Server",                 // wasm-hosted: the endpoint half
-        "Rask.Spa.Hosting",                 // Rask.Server depends on it: MapRaskSpa serves wasm-hosted's client
+        "Rask.Spa.Hosting",                 // Rask.Server depends on it: MapRaskSpa serves a browser half
         "Rask.Auth",                        // --data: the scaffolded context maps the account tables
         "Rask.Auth.Client",                 // Rask's browser half depends on it
-        "Rask.Auth.Api",                    // Rask.Auth depends on it
         "Rask.Data",                        // every generated feature
         "Rask.SQLite",                      // --data + every generated feature (via Rask.SQLite.EntityFrameworkCore)
         "Rask.SQLite.EntityFrameworkCore",  // server template --data and generated features that own a context (UseRaskSqlite)
@@ -61,7 +55,7 @@ internal static class CliBuildE2E
         "Rask.DevTools",                    // every template — the in-page devtools of a Debug build
         "Rask.Validation.FluentValidation", // the FluentValidation alternative
         "Rask.Testing",                     // server + wasm: the <name>.Tests project's one passing test
-        "Rask.Testing.Data",                // server: the <name>.Tests project's Test.SignIn / database.Arrange
+        "Rask.Testing.Data",                // server: the <name>.Tests project's User.SignIn / database.Arrange
     ];
 
     // Packed once and shared across every case (packing the projects is the expensive part of these gates).
@@ -319,14 +313,14 @@ internal static class CliBuildE2E
 
     internal static async Task<(int Exit, string Output)> RunDotnet(string arguments)
     {
-        // Node reuse is what makes the wasm-hosted cases fail intermittently, and only ever on a repeated
+        // Node reuse is what makes the browser-half cases fail intermittently, and only ever on a repeated
         // run (#650). A worker node kept alive from an earlier run has already loaded Rask.Wasm.Tasks.dll
         // via Assembly.LoadFrom from *that* run's temp directory; the next run's publish reuses the node,
         // the load of the same simple name from a new path throws, and the scoped-asset bake silently
         // produces nothing — surfacing as "the bake did not run during this publish" rather than as
         // anything to do with the template. The repo's Directory.Build.rsp sets this for in-repo builds,
         // but these projects are generated into a temp directory outside it, so it has to be set here.
-        // An environment variable rather than -nodeReuse:false on the command line: the wasm-hosted build
+        // An environment variable rather than -nodeReuse:false on the command line: a build with a browser half
         // shells out to a nested `dotnet publish`, and the variable is inherited where a flag is not.
         var result = await TestProcess.Run(
             "dotnet",

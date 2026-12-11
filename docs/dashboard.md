@@ -14,7 +14,7 @@ builder.Services.AddRaskDashboard<AppDbContext>();
 
 // Who may operate the app. Without this, /_rask denies everyone outside Development.
 builder.Services.AddAuthorization(o =>
-    o.AddPolicy(RaskDashboardPolicies.Access, p => p.RequireRole("Admin")));
+    o.AddPolicy(RaskDashboardPolicies.Access, p => p.RequireRole(Role.Admin.Name)));
 ```
 
 `RaskApp` wires both lines for you — the policy as the `admin` role while accounts are on — and the dashboard is always on in a scaffolded app.
@@ -38,8 +38,8 @@ app.MapRask<RaskDashboardShell>("/_rask/{**path}");   // the dashboard, server-r
 app.MapRaskSpa();                                     // the app, everywhere else
 ```
 
-`rask new` turns all of it on for a server app, including the database the panels read. A wasm-hosted
-app gets it from `RaskApp.Create(args).Serve()`, which mounts the dashboard under `/_rask` and maps the
+`rask new` turns all of it on for a server app, including the database the panels read. A browser
+app's host gets it from `RaskApp.Create(args).Serve()`, which mounts the dashboard under `/_rask` and maps the
 browser app's fallback after it; the lines above are the same thing by hand.
 
 Two details are worth knowing if you assemble this by hand. The app's fallback is the lowest precedence
@@ -113,7 +113,7 @@ about it is inferred: forget it and you get 403, never an open dashboard.
 ```csharp
 // Roles, claims, a specific user list — it is an ordinary ASP.NET policy.
 builder.Services.AddAuthorization(o =>
-    o.AddPolicy(RaskDashboardPolicies.Access, p => p.RequireRole("Admin")));
+    o.AddPolicy(RaskDashboardPolicies.Access, p => p.RequireRole(Role.Admin.Name)));
 ```
 
 > **`AllowAnonymousAccess` opens nothing outside Development.** The console is for whoever operates the app,

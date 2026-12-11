@@ -23,16 +23,13 @@ at 75.2 / 70.6.
 | Package | Line % | Branch % | Lines |
 |---|---:|---:|---:|
 | Rask.Auth | 40.6 | 36.4 | 197 |
-| Rask.Api.Generators | 47.2 | 28.5 | 2385 |
 | Rask.Testing.Playwright | 50.4 | 46.6 | 508 |
 | Rask.SqlServer | 57.9 | 44.7 | 1399 |
 | Rask.TypeScript.Tasks | 62.4 | 60.3 | 457 |
 | Rask.Postgres | 63.4 | 53.2 | 582 |
 | Rask.Validation.FluentValidation | 64.8 | 57.9 | 475 |
 | Rask.Auth.Client | 69.3 | 65.5 | 231 |
-| Rask.Api | 72.2 | 46.9 | 90 |
 | Rask.Wasm.Tasks | 74.5 | 70.6 | 141 |
-| Rask.Api.Client | 76.9 | 68.7 | 225 |
 | Rask.Spa.Hosting | 77.1 | 61.3 | 646 |
 | Rask.Wasm | 78.7 | 74.7 | 1763 |
 | Rask.Cache | 80.5 | 68.2 | 447 |
@@ -41,23 +38,19 @@ at 75.2 / 70.6.
 | Rask.Signaling | 82.7 | 67.8 | 388 |
 | Rask.Outbox | 83.5 | 67.7 | 708 |
 | Rask.Mail | 83.5 | 67.1 | 625 |
-| Rask.Cqrs.Server | 83.8 | 73.3 | 735 |
 | Rask.Tailwind.Tasks | 84.9 | 81.7 | 557 |
 | Rask.Generators | 85.0 | 67.4 | 11561 |
 | Rask.Cli | 86.3 | 81.5 | 7394 |
-| Rask.Auth.Api | 87.4 | 74.1 | 2515 |
 | Rask.Dom.Tasks | 87.8 | 79.5 | 2711 |
 | Rask.Storage | 87.8 | 79.0 | 2148 |
 | Rask.DevTools | 88.0 | 76.4 | 2367 |
 | Rask.WebPush | 88.4 | 78.9 | 696 |
-| Rask.Cqrs.Client | 88.6 | 76.3 | 431 |
 | Rask.Data | 89.0 | 76.4 | 11488 |
 | Rask.Web | 89.1 | 73.4 | 422 |
 | Rask.Pdf | 89.2 | 72.2 | 797 |
 | Rask.Cqrs | 89.2 | 75.4 | 1487 |
 | Rask.SQLite.Browser | 89.4 | 88.9 | 236 |
 | Rask.Generators.CodeFixes | 89.9 | 69.2 | 2634 |
-| Rask.Query | 90.0 | 80.1 | 1287 |
 | Rask.Testing | 90.3 | 71.9 | 1362 |
 | Rask.SQLite | 90.6 | 82.6 | 470 |
 | Rask.SQLite.Litestream | 90.9 | 81.5 | 440 |
@@ -78,12 +71,12 @@ at 75.2 / 70.6.
 |---|---|---|---|
 | Rask.Core (render, diff, routing, forms, values) | most of `Rask.Core.Tests` (render, diff codec, routing, values) | `Rask.Core.Tests` hosts, `Rask.Server.Tests` | site, server, WASM journeys |
 | Rask.Data (save, rules, tenancy, migrations) | almost none: the suite runs on in-memory SQLite | `Rask.Data.Tests`, `Rask.SQLite.EntityFrameworkCore.Tests`, `Rask.SqlServer.Tests`, `Rask.Postgres.Tests` | `Rask.Providers.E2E.Tests` (SQL Server, PostgreSQL parity, release set) |
-| Generators and analyzers | `Rask.Generators.Tests`, `Rask.Batteries.Generators.Tests`, `Rask.Api.Generators.Tests` (driver, contains-assertions, compile checks; no snapshots) | the generated code run for real in the data and server suites | none |
+| Generators and analyzers | `Rask.Generators.Tests`, `Rask.Batteries.Generators.Tests` (driver, contains-assertions, compile checks; no snapshots) | the generated code run for real in the data and server suites | none |
 | Rask.Server (live WS runtime, endpoints, auth wiring) | small | `Rask.Server.Tests` (TestServer, WebSocket frames), `Rask.Server.HotReload.Tests` | `Rask.Server.E2E.Tests` |
 | Rask.Wasm | `Rask.Wasm.Tests`, `Rask.Wasm.Invariant.Tests` | prerender runs in `Rask.Wasm.Tests` | `Rask.Wasm.E2E.Tests`, site journeys |
 | Rask.Ui | `Rask.Ui.Tests` (179 component tests) | live pages in `Rask.Ui.Tests` | site journeys, Flux parity |
-| Rask.Auth / Auth.Api / Auth.Client | `PasswordHasherTests`, `SecretTokenTests`, `Auth.Client.Tests` | `Rask.Auth.Tests` (TestServer: CSRF header, sessions, passkeys, recovery, tenants) | `Rask.Server.E2E.Tests`, `Rask.Wasm.E2E.Tests` sign-in journeys |
-| Rask.Cqrs (+ Server, Client) | `Rask.Cqrs.Tests` | `Rask.Cqrs.Server.Tests` (`EndpointSecurityTests`), `Rask.Cqrs.Transport.Tests` | WASM journeys |
+| Rask.Auth / Auth.Client | `PasswordHasherTests`, `SecretTokenTests`, `Auth.Client.Tests` | `Rask.Auth.Tests` (TestServer: CSRF header, sessions, passkeys, recovery, tenants) | `Rask.Server.E2E.Tests`, `Rask.Wasm.E2E.Tests` sign-in journeys |
+| Rask.Cqrs | `Rask.Cqrs.Tests` | — | WASM journeys |
 | Rask.Outbox / Rask.Jobs | none | `Rask.Outbox.Tests`, `Rask.Jobs.Tests` (SQLite) | `PostgresClaimTests`, `JobStopProviderTests` |
 | Rask.Cli (`rask db`, `rask deploy`) | `Rask.Cli.Tests` (fake process runner, pinned argv) | local backup/restore round trips on real SQLite | `Rask.Cli.E2E.Tests` (deploy to a container host, release set) |
 | Rask.Storage / WebPush | value checks | `Rask.Storage.Tests`, `Rask.WebPush.Tests` | none |

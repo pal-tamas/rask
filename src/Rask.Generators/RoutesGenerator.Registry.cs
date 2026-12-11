@@ -74,7 +74,12 @@ public sealed partial class RoutesGenerator
             // One RouteRegistration per [Route] attribute. RouteRegistry.BuildTree groups
             // by parent — duplicates of the same PageType under the same parent surface as
             // distinct Route nodes the router can match independently.
-            foreach (var template in c.Templates)
+            // A page that calls an aggregate's editor answers its addresses too, after its own templates (the first of
+            // which its Routes.X() writes): `/drivers/new` and `/drivers/{EditorId}/edit`.
+            var templates = c.HasEditor && !c.IsNotFound
+                ? c.Templates.Concat(c.Templates.SelectMany(static t => new[] { EditorTemplate(t, EditorNew), EditorTemplate(t, EditorEdit) }))
+                : c.Templates;
+            foreach (var template in templates)
             {
                 sb.Append("            new(typeof(")
                     .Append(c.FullyQualifiedName)
@@ -101,8 +106,8 @@ public sealed partial class RoutesGenerator
         // parser registry so a full-AOT publish (no MakeGenericMethod) can still bind it. Compiler
         // primitives are always seeded by the framework, so they are skipped; deduped by FQN.
         var aotRegisteredTypes = candidates
-            .SelectMany(c => c.Properties)
-            .Where(p => (p.HasRouteParam || p.HasQueryParam) && p.NeedsAotRegistration)
+            .SelectMany(c => c.Properties.Where(p => p.HasRouteParam || p.HasQueryParam || NamesSegment(c, p)))
+            .Where(p => p.NeedsAotRegistration)
             .Select(p => p.UnderlyingTypeFqn)
             .Distinct(StringComparer.Ordinal)
             .OrderBy(fqn => fqn, StringComparer.Ordinal)
@@ -115,4 +120,15 @@ public sealed partial class RoutesGenerator
                 .AppendLine(">();");
         }
     }
+
+    private const string EditorNew = "new";
+
+    private const string EditorEdit = "{EditorId}/edit";
+
+    private static string EditorTemplate(string template, string tail) => template.TrimEnd('/') + "/" + tail;
+
+    // Whether one of the page's templates has a `{…}` segment of the property's name: it fills it, attribute or not.
+    private static bool NamesSegment(Candidate c, RoutePropInfo p) =>
+        c.Templates.Any(t => TryParseTemplate(t, out var parts, out _)
+                             && parts.OfType<ParamPart>().Any(part => string.Equals(part.Name, p.Name, StringComparison.OrdinalIgnoreCase)));
 }

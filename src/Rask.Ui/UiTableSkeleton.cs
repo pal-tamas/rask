@@ -1,6 +1,6 @@
 using System.Globalization;
 using System.Runtime.CompilerServices;
-using Rask.Query;
+using Rask.Core.Querying;
 
 namespace Rask;
 

@@ -86,7 +86,7 @@ public sealed class OutboxMessage : Aggregate<Guid>, IHasUpdatedAt, IInfrastruct
     public Timestamp? ClaimedUntil { get; private set; }
 
     /// <summary>
-    /// The user the event was raised for — <c>Current.UserId</c> at the time — or <c>null</c> when it was
+    /// The user the event was raised for — the user in flight at the time — or <c>null</c> when it was
     /// raised for nobody.
     /// </summary>
     /// <remarks>
@@ -126,18 +126,24 @@ public sealed class OutboxMessage : Aggregate<Guid>, IHasUpdatedAt, IInfrastruct
     /// <param name="handler">The durable handler this row runs (see <see cref="Handler"/>).</param>
     /// <param name="stream">The aggregate that raised it (see <see cref="Stream"/>), or <c>null</c>.</param>
     /// <param name="occurredAt">When the event was raised.</param>
-    public static OutboxMessage For(string type, string payload, string handler, string? stream, Timestamp occurredAt)
+    public static OutboxMessage For(string type, string payload, string handler, string? stream, Timestamp occurredAt) =>
+        For(type, payload, handler, stream, occurredAt, tenant: null);
+
+    /// <summary>
+    ///     Enqueues <paramref name="payload" /> for publication in <paramref name="tenant" /> — the tenant of the aggregate
+    ///     that raised it — or, when that is null, in the tenant in flight.
+    /// </summary>
+    internal static OutboxMessage For(string type, string payload, string handler, string? stream, Timestamp occurredAt, Guid? tenant)
     {
         return new OutboxMessage
         {
-            Id = Uuid.Create(),
             Type = type,
             Payload = payload,
             Handler = handler,
             Stream = stream is { Length: > MaxStreamLength } ? stream[..MaxStreamLength] : stream,
             OccurredAt = occurredAt,
             UserId = CurrentUser.Id,
-            TenantId = Tenant.Key,
+            TenantId = tenant ?? TenantInFlight.Key,
         };
     }
 
@@ -147,6 +153,19 @@ public sealed class OutboxMessage : Aggregate<Guid>, IHasUpdatedAt, IInfrastruct
     {
         ProcessedAt = at;
         Error = null;
+        NextAttemptAt = null;
+    }
+
+    /// <summary>
+    ///     Records a handler that refused (a Conflict, NotFound, … it threw): processed — never tried again, and no dead
+    ///     letter, since a retry would meet the same reason — with the sentence as its error.
+    /// </summary>
+    /// <param name="sentence">What the refusal says.</param>
+    /// <param name="at">When it was refused.</param>
+    internal void Refused(string sentence, Timestamp at)
+    {
+        ProcessedAt = at;
+        Error = $"Refused: {sentence}";
         NextAttemptAt = null;
     }
 

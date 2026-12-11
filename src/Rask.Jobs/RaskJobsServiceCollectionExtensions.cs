@@ -43,12 +43,8 @@ public static class RaskJobsServiceCollectionExtensions
         // What `dotnet App.dll rask jobs busy` answers, for the deploy that must not cut it.
         services.TryAddSingleton<IUninterruptibleWork, UninterruptibleWork<TContext>>();
 
-        // What a user's bell reads (Ui.WorkNotices): their watched rows, per session, and who may hear their work live.
+        // A user's watched rows, per session.
         services.TryAddScoped<IWorkBoard, JobWorkBoard<TContext>>();
-        services.TryAddScoped<IWatchPolicy<WatchOwnWork>>(static scope => new OwnWorkPolicy(scope));
-
-        // And for a browser half (a wasm-hosted app's): its bell reads the same rows, and opens the same watch, here.
-        OwnWorkWire.Install();
 
         // An aggregate's On(E) its Configure declared b.Job<E>() for: the outbox's row enqueues it, and this job runs it.
         AggregateEventJob.Install();

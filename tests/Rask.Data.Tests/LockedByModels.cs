@@ -27,13 +27,15 @@ public sealed class TallyNote : Aggregate<Guid>
 
     private TallyNote() { } // EF materialization
 
+#pragma warning disable RASK269 // the hand-held typed id is what this note locks by: TallyClaim locks by a BelongsTo
     public TallyPeriodId Period { get; private set; }
+#pragma warning restore RASK269
 
     public string Text { get; private set; } = "";
 
     public IReadOnlyList<TallyLine> Lines => _lines;
 
-    public static TallyNote Into(TallyPeriodId period, string text) => new() { Id = Guid.CreateVersion7(), Period = period, Text = text };
+    public static TallyNote Into(TallyPeriodId period, string text) => new() { Period = period, Text = text };
 
     public void MoveTo(TallyPeriodId period) => Period = period;
 
@@ -60,17 +62,18 @@ public sealed class TallyLine : Entity<Guid>
 
     public void Change(int amount) => Amount = amount;
 
-    internal static TallyLine Of(int amount) => new() { Id = Guid.CreateVersion7(), Amount = amount };
+    internal static TallyLine Of(int amount) => new() { Amount = amount };
 }
 
-// A claim that may name no period yet; its refusal names the period, and the period is read under an update lock.
+// A claim that may name no period yet, held as a reference: its refusal names the period, and the period is read under an
+// update lock.
 public sealed class TallyClaim : Aggregate<Guid>
 {
     private TallyClaim() { } // EF materialization
 
-    public TallyPeriodId? Period { get; private set; }
+    public BelongsTo<TallyPeriod>? Period { get; private set; }
 
-    public static TallyClaim Unfiled() => new() { Id = Guid.CreateVersion7() };
+    public static TallyClaim Unfiled() => new();
 
     public void FileIn(TallyPeriodId? period) => Period = period;
 
@@ -89,7 +92,7 @@ public sealed class TallyRefund : Aggregate<Guid>
 
     public IReadOnlyList<TallyFiling> Filings => _filings;
 
-    public static TallyRefund Named(string name) => new() { Id = Guid.CreateVersion7(), Name = name };
+    public static TallyRefund Named(string name) => new() { Name = name };
 
     public void FileAt(string office) => _filings.Add(TallyFiling.At(office));
 }
@@ -102,7 +105,7 @@ public sealed class TallyFiling : Entity<Guid>
 
     public DateTime? UnfiledAt { get; private set; }
 
-    internal static TallyFiling At(string office) => new() { Id = Guid.CreateVersion7(), Office = office };
+    internal static TallyFiling At(string office) => new() { Office = office };
 }
 
 // A transaction a refund claims: a claim (either refund column) may take it over, nothing else may touch it while filed.
@@ -116,7 +119,7 @@ public sealed class TallyTransaction : Aggregate<Guid>
 
     public decimal Litres { get; private set; }
 
-    public static TallyTransaction Of(decimal litres) => new() { Id = Guid.CreateVersion7(), Litres = litres };
+    public static TallyTransaction Of(decimal litres) => new() { Litres = litres };
 
     public void ClaimFor(Guid? refund) => RefundId = refund;
 

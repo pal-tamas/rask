@@ -17,10 +17,9 @@ public sealed class CurrentTests
     public void Outside_any_session_or_request_there_is_nobody_and_the_required_forms_throw()
     {
         Assert.Null(Current.Principal);
-        Assert.Null(Current.UserId);
-        Assert.Null(Tenant.Key);
-        Assert.Throws<InvalidOperationException>(() => Current.RequiredUserId);
-        Assert.Throws<InvalidOperationException>(() => Tenant.RequiredKey);
+        Assert.Null(CurrentUser.Id);
+        Assert.Null(TenantInFlight.Key);
+        Assert.Throws<InvalidOperationException>(() => TenantInFlight.RequiredKey);
     }
 
     [Fact]
@@ -31,11 +30,11 @@ public sealed class CurrentTests
         using (Db.UseScope(new SessionScope(principal)))
         {
             Assert.Same(principal, Current.Principal);
-            Assert.Equal(_alice, Current.RequiredUserId);
-            Assert.Equal(_acme, Tenant.RequiredKey);
+            Assert.Equal(_alice, CurrentUser.Id);
+            Assert.Equal(_acme, TenantInFlight.RequiredKey);
         }
 
-        Assert.Null(Current.UserId);
+        Assert.Null(CurrentUser.Id);
     }
 
     [Fact]
@@ -46,13 +45,13 @@ public sealed class CurrentTests
         using (Current.UsePrincipal(principal))
         {
             Assert.Same(principal, Current.Principal);
-            Assert.Equal(_alice, Current.RequiredUserId);
-            Assert.Equal(_acme, Tenant.RequiredKey);
+            Assert.Equal(_alice, CurrentUser.Id);
+            Assert.Equal(_acme, TenantInFlight.RequiredKey);
         }
 
         Assert.Null(Current.Principal);
-        Assert.Null(Current.UserId);
-        Assert.Null(Tenant.Key);
+        Assert.Null(CurrentUser.Id);
+        Assert.Null(TenantInFlight.Key);
     }
 
     [Fact]
@@ -66,8 +65,8 @@ public sealed class CurrentTests
         Guid? tenant;
         using (Current.UsePrincipal(other))
         {
-            user = Current.UserId;
-            tenant = Tenant.Key;
+            user = CurrentUser.Id;
+            tenant = TenantInFlight.Key;
         }
 
         Assert.Equal(_bob, user);
@@ -81,17 +80,17 @@ public sealed class CurrentTests
         using (Current.UsePrincipal(SignedIn(_alice, _acme)))
         {
             await Task.Yield();
-            Assert.Equal(_alice, Current.UserId);
+            Assert.Equal(_alice, CurrentUser.Id);
 
             using (Current.UsePrincipal(SignedIn(_bob, _globex)))
             {
-                Assert.Equal(_bob, Current.UserId);
+                Assert.Equal(_bob, CurrentUser.Id);
             }
 
-            Assert.Equal(_alice, Current.UserId);
+            Assert.Equal(_alice, CurrentUser.Id);
         }
 
-        Assert.Null(Current.UserId);
+        Assert.Null(CurrentUser.Id);
     }
 
     [Fact]
@@ -101,7 +100,7 @@ public sealed class CurrentTests
         using (Current.UsePrincipal(new ClaimsPrincipal(new ClaimsIdentity())))
         {
             Assert.NotNull(Current.Principal);
-            Assert.Null(Current.UserId);
+            Assert.Null(CurrentUser.Id);
         }
     }
 
@@ -116,8 +115,8 @@ public sealed class CurrentTests
         using var scope = Current.UsePrincipal(principal);
         var department = Current.Claim("department");
         var missing = Current.Claim("nickname");
-        var admin = Current.IsInRole("Admin");
-        var clerk = Current.IsInRole("Clerk");
+        var admin = Current.IsInRole(new Role("Admin"));
+        var clerk = Current.IsInRole(new Role("Clerk"));
 
         Assert.Equal("sales", department);
         Assert.Null(missing);
@@ -133,7 +132,7 @@ public sealed class CurrentTests
 
         using var scope = Current.UsePrincipal(anonymous);
         var department = Current.Claim("department");
-        var admin = Current.IsInRole("Admin");
+        var admin = Current.IsInRole(new Role("Admin"));
 
         Assert.Equal("sales", department);
         Assert.False(admin);
@@ -143,7 +142,7 @@ public sealed class CurrentTests
     public void Outside_any_session_or_request_there_is_no_claim_and_no_role()
     {
         var department = Current.Claim("department");
-        var admin = Current.IsInRole("Admin");
+        var admin = Current.IsInRole(new Role("Admin"));
 
         Assert.Null(department);
         Assert.False(admin);
@@ -157,7 +156,7 @@ public sealed class CurrentTests
         using var scope = Current.UsePrincipal(principal);
 
         Assert.Throws<ArgumentException>(() => Current.Claim(" "));
-        Assert.Throws<ArgumentException>(() => Current.IsInRole(""));
+        Assert.Throws<ArgumentException>(() => Current.IsInRole(new Role("")));
     }
 
     [Fact]
@@ -170,7 +169,7 @@ public sealed class CurrentTests
         using (Current.UsePrincipal(principal))
         using (Current.UseUser(_bob))
         {
-            Assert.Equal(_bob, Current.UserId);
+            Assert.Equal(_bob, CurrentUser.Id);
             Assert.Same(principal, Current.Principal);
         }
     }
@@ -181,17 +180,17 @@ public sealed class CurrentTests
         using (Current.UseUser(_alice))
         {
             await Task.Yield();
-            Assert.Equal(_alice, Current.UserId);
+            Assert.Equal(_alice, CurrentUser.Id);
 
             using (Current.UseUser(null))
             {
-                Assert.Null(Current.UserId);
+                Assert.Null(CurrentUser.Id);
             }
 
-            Assert.Equal(_alice, Current.UserId);
+            Assert.Equal(_alice, CurrentUser.Id);
         }
 
-        Assert.Null(Current.UserId);
+        Assert.Null(CurrentUser.Id);
     }
 
     [Fact]
@@ -199,22 +198,22 @@ public sealed class CurrentTests
     {
         using (Current.UsePrincipal(SignedIn(_alice, _acme)))
         {
-            using (Tenant.Use(_globex))
+            using (TenantInFlight.Use(_globex))
             {
-                Assert.Equal(_globex, Tenant.Key);
+                Assert.Equal(_globex, TenantInFlight.Key);
             }
 
             // None clears the tenant, the signed-in user's included.
-            using (Tenant.None())
+            using (TenantInFlight.None())
             {
-                Assert.Null(Tenant.Key);
-                Assert.Throws<InvalidOperationException>(() => Tenant.RequiredKey);
+                Assert.Null(TenantInFlight.Key);
+                Assert.Throws<InvalidOperationException>(() => TenantInFlight.RequiredKey);
             }
 
-            using (Tenant.Across())
+            using (TenantInFlight.Across())
             {
-                Assert.Null(Tenant.Key);
-                Assert.Throws<InvalidOperationException>(() => Tenant.RequiredKey);
+                Assert.Null(TenantInFlight.Key);
+                Assert.Throws<InvalidOperationException>(() => TenantInFlight.RequiredKey);
             }
         }
     }
@@ -223,7 +222,7 @@ public sealed class CurrentTests
         new(new ClaimsIdentity(
         [
             new Claim(ClaimTypes.NameIdentifier, userId.ToString()),
-            new Claim(Tenant.ClaimType, tenant.ToString()),
+            new Claim(TenantInFlight.ClaimType, tenant.ToString()),
             .. more,
         ], "Test"));
 

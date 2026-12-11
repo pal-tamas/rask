@@ -13,7 +13,7 @@ namespace Rask;
 /// <remarks>
 ///     Non-generic because the remote transport holds the message as <see cref="object" />: resolving a
 ///     generic validator from it would mean <c>MakeGenericType</c>, and reflection is exactly what
-///     <c>Rask.Cqrs.Client</c> has none of. Both passes take an object anyway.
+///     the browser bundle has none of. Both passes take an object anyway.
 /// </remarks>
 internal sealed class RaskRemoteRequestValidator : IRemoteRequestValidator
 {
@@ -36,7 +36,7 @@ internal sealed class RaskRemoteRequestValidator : IRemoteRequestValidator
     /// <inheritdoc />
     public async ValueTask<IReadOnlyList<RequestValidationError>> Validate(object request)
     {
-        if (request is null || !RaskValidation.AutoValidate)
+        if (request is null)
         {
             return [];
         }

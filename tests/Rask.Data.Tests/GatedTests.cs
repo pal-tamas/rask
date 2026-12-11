@@ -18,7 +18,7 @@ public sealed class Trucker : Aggregate<Guid>, IVersioned
 
     public string? Card { get; private set; }
 
-    public static Trucker Named(string name, string? card) => new() { Id = Guid.NewGuid(), Name = name, Card = card };
+    public static Trucker Named(string name, string? card) => new() { Name = name, Card = card };
 
     public void Describe(string name, string? card) => (Name, Card) = (name, card);
 

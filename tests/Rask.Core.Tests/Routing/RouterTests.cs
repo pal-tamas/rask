@@ -60,7 +60,7 @@ public partial class RouterTests
     [Fact]
     public void The_query_string_binds_onto_the_page_property()
     {
-        var (view, state, sp) = BuildView(new[] { Route.To<CounterPage>("/c") });
+        var (view, state, sp) = BuildView(new[] { Route.To<LabelPage>("/c") });
         state.Path = "/c";
         state.Query = new QueryCollection(new Dictionary<string, StringValues> { ["label"] = "tag" });
 
@@ -332,15 +332,23 @@ public partial class RouterTests
     [SkipFactory]
     public sealed class UserPage : Component
     {
-        [RouteParam] public int Id { get; set; }
+        public int Id { get; set; }
         protected override Component? Render() => Span[$"user:{Id}"];
+    }
+
+    [SkipFactory]
+    public sealed class LabelPage : Component
+    {
+        [QueryParam] public new string? Label { get; set; }
+
+        protected override Component? Render() => Span[$"{Label ?? "x"}:1"];
     }
 
     [SkipFactory]
     public sealed class CounterPage : Component
     {
         public int Bumps { get; set; }
-        [RouteParam][QueryParam] public new string? Label { get; set; }
+        public new string? Label { get; set; }
 
         protected override Component? Render()
         {
@@ -383,7 +391,7 @@ public partial class RouterTests
     [SkipFactory]
     public sealed class DashSettings : Component
     {
-        [RouteParam] public string? Tab { get; set; }
+        public string? Tab { get; set; }
         protected override Component? Render() => Span[$"settings:{Tab}"];
     }
 }

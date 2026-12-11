@@ -10,11 +10,11 @@ using static Rask.UiTests.Markup;
 [Route("/ui-tabs-tests/drivers")]
 public sealed partial class TabbedDriversPage(RouteState route) : Component
 {
-    [QueryParam("active")] public string? Active { get; set; }
+    [QueryParam] public string? Active { get; set; }
 
     [QueryParam("page")] public int? Number { get; set; }
 
-    [QueryParam("dir")] public string? Dir { get; set; }
+    [QueryParam] public SortDirection Dir { get; set; }
 
     /// <inheritdoc />
     protected override Component? Render() =>
@@ -24,7 +24,7 @@ public sealed partial class TabbedDriversPage(RouteState route) : Component
                 Ui.Tab.Name("no")["Inactive"]
             ],
             P.Id("at")[string.Join('&', route.Query.OrderBy(q => q.Key, StringComparer.Ordinal).Select(q => q.Key + "=" + q.Value))],
-            Ui.Table.Of(FilteredOrders.Rows).SortIn("dir").PageIn("page", 40, perPage: 10)[
+            Ui.Table.Of(FilteredOrders.Rows).SortIn(Dir).PageIn("page", 40, perPage: 10)[
                 Ui.TableColumns[Ui.TableColumn.Sortable()["Name"]]
             ]
         ];
@@ -34,7 +34,7 @@ public sealed partial class TabbedDriversPage(RouteState route) : Component
 [Route("/ui-tabs-tests/pressed")]
 public sealed partial class PressedTabsDriversPage(RouteState route) : Component
 {
-    [QueryParam("status")] public string? Status { get; set; }
+    [QueryParam] public string? Status { get; set; }
 
     [QueryParam("page")] public int? Number { get; set; }
 
@@ -80,21 +80,21 @@ public partial class UiTabsFirstPageTests
     [Fact]
     public async Task Another_tab_starts_the_list_at_its_first_page_and_keeps_its_sort()
     {
-        var page = Page.Visit("/ui-tabs-tests/drivers?page=3&dir=desc");
+        var page = Page.Visit("/ui-tabs-tests/drivers?page=3&dir=descending");
 
         await page.On(Field).Change("no");
 
-        Assert.Equal("active=no&dir=desc", page.TextOf("#at"));
+        Assert.Equal("active=no&dir=descending", page.TextOf("#at"));
     }
 
     [Fact]
     public async Task A_tab_pressed_on_the_first_page_leaves_the_address_as_the_page_moved_it()
     {
-        var page = Page.Visit("/ui-tabs-tests/drivers?dir=desc");
+        var page = Page.Visit("/ui-tabs-tests/drivers?dir=descending");
 
         await page.On(Field).Change("no");
 
-        Assert.Equal("active=no&dir=desc", page.TextOf("#at"));
+        Assert.Equal("active=no&dir=descending", page.TextOf("#at"));
     }
 
     [Fact]

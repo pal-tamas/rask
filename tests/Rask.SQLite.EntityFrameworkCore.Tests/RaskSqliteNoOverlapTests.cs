@@ -197,6 +197,30 @@ public sealed class RaskSqliteNoOverlapTests : IDisposable
     }
 
     [Fact]
+    public async Task An_overlap_that_stood_before_the_rule_stands_through_an_update_of_another_column_but_not_of_its_range()
+    {
+        await using (var before = Create<UnruledBookingContext>())
+        {
+            CreateSchema(before);
+            before.Bookings.Add(new Booking { Id = 1, RoomId = 1, StartsAt = 100, EndsAt = 200 });
+            before.Bookings.Add(new Booking { Id = 2, RoomId = 1, StartsAt = 150, EndsAt = 250 });
+            await before.SaveChangesAsync(TestContext.Current.CancellationToken);
+        }
+
+        await using var after = Create<BookingContext>();
+        Migrate<UnruledBookingContext>(after);
+        var stood = await after.Bookings.SingleAsync(b => b.Id == 2, TestContext.Current.CancellationToken);
+
+        stood.Note = "checked";
+        await after.SaveChangesAsync(TestContext.Current.CancellationToken);
+        stood.EndsAt = 260;
+        var moved = await Record.ExceptionAsync(() => after.SaveChangesAsync(TestContext.Current.CancellationToken));
+
+        Assert.IsType<DbUpdateException>(moved);
+        Assert.Equal("checked", (await after.Bookings.AsNoTracking().SingleAsync(b => b.Id == 2, TestContext.Current.CancellationToken)).Note);
+    }
+
+    [Fact]
     public async Task Removing_the_rule_drops_its_triggers_and_index()
     {
         await using (var before = Create<BookingContext>())

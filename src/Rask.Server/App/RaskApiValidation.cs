@@ -22,16 +22,14 @@ namespace Rask;
 // synchronous and a MustAsync rule cannot ride a synchronous pass. That is the whole reason the two
 // filters below are asynchronous.
 //
-// Where this lives: here, not in Rask.Api. The two engines are Rask.Core (DataAnnotations) and
-// Rask.Validation.FluentValidation, and Rask.Api references neither — it is the HTTP hosting package,
-// and an app that wants a controller should not acquire FluentValidation to get one. This is the same
-// reasoning, and the same home, as the built-in request validators in RequestValidators.cs: the package
-// that already references every side does the wiring.
+// Where this lives: in the host, beside the built-in request validators in RequestValidators.cs, because the two
+// engines are Rask.Core (DataAnnotations) and Rask.Validation.FluentValidation, and this package already references
+// both. The endpoints are the app's own ASP.NET minimal APIs and controllers.
 //
-// Two seams, two mechanisms, ONE failure shape — the 400 documented at docs/validation.md#rejected, so a
+// Two seams, two mechanisms, ONE failure shape — the 422 documented at docs/validation.md#rejected, so a
 // client written against remote dispatch works unchanged against an endpoint.
 //
-//   controllers    ModelState (AddMvcCore().AddDataAnnotations(), the platform's own synchronous pass)
+//   controllers    ModelState (the app's AddControllers(), the platform's own synchronous pass)
 //                  + this IAsyncActionFilter for the discovered validator, merged into one document.
 //
 //   minimal APIs   this endpoint filter, running BOTH passes.
@@ -50,16 +48,13 @@ namespace Rask;
 ///     Validation for HTTP endpoints: the <c>AbstractValidator&lt;T&gt;</c> discovered for a request
 ///     type, and every asynchronous rule in it, applied to controller actions and minimal APIs alike.
 ///     <para>
-///         Wired for you by the <c>Rask</c> package, always; <c>RaskValidation.AutoValidate = false</c> stands it
-///         down with the form pass.
+///         Wired for you by the <c>Rask</c> package, always.
 ///     </para>
 /// </summary>
 public static class RaskApiValidation
 {
-    // The stable `type` a rejection carries, byte for byte the one Rask.Cqrs.Server sends
-    // (its ValidationProblemType). Duplicated rather than shared because this package does not reference
-    // Rask.Cqrs.Server — the point of the constant is that a client branches on it, so the two are pinned
-    // together by ApiValidationTests.The_problem_type_is_the_one_remote_dispatch_sends.
+    // The stable `type` a rejection carries — the point of the constant is that a client branches on it, so
+    // ApiValidationTests.The_problem_type_is_the_documented_one pins it to docs/validation.md.
     internal const string ProblemType =
         "https://github.com/pal-tamas/rask/blob/main/docs/validation.md#rejected";
 
@@ -110,7 +105,7 @@ public static class RaskApiValidation
     /// <summary>
     ///     Validates the bodies a minimal API endpoint binds, with the model's DataAnnotations attributes
     ///     and the <c>AbstractValidator&lt;T&gt;</c> discovered for its type, rejecting a failure with the
-    ///     400 documented at <c>docs/validation.md#rejected</c>.
+    ///     422 documented at <c>docs/validation.md#rejected</c>.
     /// </summary>
     /// <typeparam name="TBuilder">The endpoint, group or route builder being conventioned.</typeparam>
     /// <param name="builder">What to attach the filter to.</param>
@@ -143,13 +138,6 @@ public static class RaskApiValidation
     private static async ValueTask<object?> ValidateEndpointAsync(
         EndpointFilterInvocationContext context, EndpointFilterDelegate next)
     {
-        // One switch means one switch: RaskValidation.AutoValidate is what a form reads, and an
-        // endpoint mapped before that took effect must not keep validating.
-        if (!RaskValidation.AutoValidate)
-        {
-            return await next(context).ConfigureAwait(false);
-        }
-
         var http = context.HttpContext;
         var services = http.RequestServices;
         var parameters = http.GetEndpoint()?.Metadata.GetMetadata<MethodInfo>()?.GetParameters();
@@ -200,7 +188,7 @@ public static class RaskApiValidation
     // pass has already put its findings by the time this runs.
     private sealed class ActionFilter : IAsyncActionFilter
     {
-        // The platform's synchronous pass, already run: AddMvcCore().AddDataAnnotations() put every
+        // The platform's synchronous pass, already run: the app's AddControllers() (DataAnnotations included) put every
         // [Required]/[Range] failure here, and model binding put its own conversion failures here
         // too. Carried over rather than repeated, so a field never reports the same rule twice.
         private static void CarryOverModelState(ActionExecutingContext context, ref Dictionary<string, List<string>>? errors)
@@ -222,12 +210,6 @@ public static class RaskApiValidation
         {
             ArgumentNullException.ThrowIfNull(context);
             ArgumentNullException.ThrowIfNull(next);
-
-            if (!RaskValidation.AutoValidate)
-            {
-                await next().ConfigureAwait(false);
-                return;
-            }
 
             var http = context.HttpContext;
             var services = http.RequestServices;
@@ -265,7 +247,7 @@ public static class RaskApiValidation
             http.Response.Headers.CacheControl = "no-store";
             context.Result = new ContentResult
             {
-                StatusCode = StatusCodes.Status400BadRequest,
+                StatusCode = StatusCodes.Status422UnprocessableEntity,
                 ContentType = "application/problem+json",
                 Content = Problem(errors),
             };
@@ -363,11 +345,10 @@ public static class RaskApiValidation
     {
         http.Response.Headers.CacheControl = "no-store";
         return Results.Text(
-            Problem(errors), "application/problem+json", statusCode: StatusCodes.Status400BadRequest);
+            Problem(errors), "application/problem+json", statusCode: StatusCodes.Status422UnprocessableEntity);
     }
 
-    // RFC 9457, written by hand rather than through a serializer: it is four known fields, and it keeps
-    // the shape identical to the one Rask.Cqrs.Server writes without either package importing the other.
+    // RFC 9457, written by hand rather than through a serializer: it is four known fields.
     private static string Problem(Dictionary<string, List<string>> errors)
     {
         var buffer = new ArrayBufferWriter<byte>();
@@ -377,7 +358,7 @@ public static class RaskApiValidation
             writer.WriteStartObject();
             writer.WriteString("type", ProblemType);
             writer.WriteString("title", ProblemTitle);
-            writer.WriteNumber("status", StatusCodes.Status400BadRequest);
+            writer.WriteNumber("status", StatusCodes.Status422UnprocessableEntity);
             writer.WriteStartObject("errors");
 
             foreach (var (field, messages) in errors)

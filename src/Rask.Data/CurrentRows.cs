@@ -6,7 +6,7 @@ using System.Linq.Expressions;
 namespace Rask.Data;
 
 /// <summary>
-///     What the generated <c>Current.Tenant</c> and <c>Current.User</c> read through: the app's own tenant and user
+///     What the generated <c>Tenant.Current</c> and <c>User.Current</c> read through: the app's own tenant and user
 ///     rows, held per key.
 /// </summary>
 /// <remarks>
@@ -34,7 +34,7 @@ public static class CurrentRows
     private static readonly Counter<long> Queries = Meter.CreateCounter<long>(
         QueriesName,
         "{query}",
-        "Current.Tenant or Current.User read with nothing held for its key, and answered by a synchronous query. "
+        "Tenant.Current or User.Current read with nothing held for its key, and answered by a synchronous query. "
         + "Work the framework starts reads the row ahead, so a steady count means work it did not start.");
 
     // The rows the app registered, for the whole process — and a test's own, for its flow alone (see Use).
@@ -133,63 +133,21 @@ public static class CurrentRows
             CurrentRowKind.User, typeof(TAggregate), byKey, keyOf, new TypedCurrentRowKey<TKey, TValue>(wrap));
     }
 
-    /// <summary>The tenant's row, or <see langword="null" /> when the work belongs to no tenant. <c>Current.Tenant</c>.</summary>
+    /// <summary>The tenant's row, or <see langword="null" /> when the work belongs to no tenant. <c>Tenant.Current</c>.</summary>
     /// <typeparam name="TRead">The tenant's read face.</typeparam>
     /// <returns>The row, or <see langword="null" />.</returns>
     /// <exception cref="MissingTenantException">The tenant in flight has no row.</exception>
     public static TRead? Tenant<TRead>()
         where TRead : class =>
-        Data.Tenant.Key is { } key ? (TRead)Registered(TenantRow, CurrentRowKind.Tenant).Read(key) : null;
+        Data.TenantInFlight.Key is { } key ? (TRead)Registered(TenantRow, CurrentRowKind.Tenant).Read(key) : null;
 
-    /// <summary>The tenant's row, or a thrown exception when the work belongs to no tenant. <c>Current.RequiredTenant</c>.</summary>
-    /// <typeparam name="TRead">The tenant's read face.</typeparam>
-    /// <returns>The row.</returns>
-    /// <exception cref="InvalidOperationException">No tenant is set, or <c>Tenant.Across()</c> is open.</exception>
-    /// <exception cref="MissingTenantException">The tenant in flight has no row.</exception>
-    public static TRead RequiredTenant<TRead>()
-        where TRead : class =>
-        (TRead)Registered(TenantRow, CurrentRowKind.Tenant).Read(Data.Tenant.RequiredKey);
-
-    /// <summary>The user's row, or <see langword="null" /> when the work is for nobody. <c>Current.User</c>.</summary>
+    /// <summary>The user's row, or <see langword="null" /> when the work is for nobody. <c>User.Current</c>.</summary>
     /// <typeparam name="TRead">The user's read face.</typeparam>
     /// <returns>The row, or <see langword="null" />.</returns>
     /// <exception cref="InvalidOperationException">The user in flight has no row.</exception>
     public static TRead? User<TRead>()
         where TRead : class =>
         CurrentUser.Id is { } key ? (TRead)Registered(UserRow, CurrentRowKind.User).Read(key) : null;
-
-    /// <summary>The user's row, or a thrown exception when the work is for nobody. <c>Current.RequiredUser</c>.</summary>
-    /// <typeparam name="TRead">The user's read face.</typeparam>
-    /// <returns>The row.</returns>
-    /// <exception cref="InvalidOperationException">Nobody is signed in, or the user in flight has no row.</exception>
-    public static TRead RequiredUser<TRead>()
-        where TRead : class =>
-        (TRead)Registered(UserRow, CurrentRowKind.User).Read(CurrentUser.RequiredId);
-
-    /// <summary>
-    ///     The id of the user the work in flight is for, as the number the app's user is keyed by, or
-    ///     <see langword="null" /> when it is for nobody. <c>Current.UserId</c>, for an app whose user is keyed by an
-    ///     <see cref="int" /> or a <see cref="long" />.
-    /// </summary>
-    /// <typeparam name="TKey">The user aggregate's key.</typeparam>
-    /// <returns>The id, or <see langword="null" />.</returns>
-    /// <exception cref="InvalidOperationException">The user in flight is an identifier that carries no such number.</exception>
-    public static TKey? UserId<TKey>()
-        where TKey : struct =>
-        CurrentUser.Id is { } id ? CurrentKey.Of<TKey>(id, CurrentRowKind.User, KeyedBy(UserRow, "The user")) : null;
-
-    /// <summary>
-    ///     The id of the user the work in flight is for, as the number the app's user is keyed by, or a thrown
-    ///     exception when it is for nobody. <c>Current.RequiredUserId</c>, for a numbered user.
-    /// </summary>
-    /// <typeparam name="TKey">The user aggregate's key.</typeparam>
-    /// <returns>The id.</returns>
-    /// <exception cref="InvalidOperationException">
-    ///     No user is signed in, or the user in flight is an identifier that carries no such number.
-    /// </exception>
-    public static TKey RequiredUserId<TKey>()
-        where TKey : struct =>
-        CurrentKey.Of<TKey>(CurrentUser.RequiredId, CurrentRowKind.User, KeyedBy(UserRow, "The user"));
 
     /// <summary>
     ///     Makes the user keyed <paramref name="userId" /> the current user until the returned scope is disposed.
@@ -203,47 +161,48 @@ public static class CurrentRows
         Current.UseUser(userId is { } key ? CurrentKey.ToGuid(key) : null);
 
     /// <summary>
-    ///     The id of the tenant the work in flight belongs to, as the app's tenant is keyed, or
-    ///     <see langword="null" /> when it belongs to none — or to all, inside <c>Tenant.Across()</c>.
-    ///     <c>Current.TenantId</c>.
+    ///     Makes the tenant keyed <paramref name="tenant" /> the tenant until the returned scope is disposed — the generated
+    ///     <c>Tenant.Use(id)</c>, for a tenant keyed by a <see cref="Guid" />, an <see cref="int" /> or a <see cref="long" />
+    ///     (a typed id's value).
     /// </summary>
-    /// <typeparam name="TKey">The tenant aggregate's key: an <see cref="int" />, a <see cref="long" /> or a <see cref="Guid" />.</typeparam>
-    /// <returns>The id, or <see langword="null" />.</returns>
-    /// <exception cref="InvalidOperationException">The tenant in flight is an identifier that carries no such number.</exception>
-    public static TKey? TenantId<TKey>()
+    /// <param name="tenant">The tenant's key, as its aggregate is keyed.</param>
+    /// <typeparam name="TKey">The key: a <see cref="Guid" />, an <see cref="int" /> or a <see cref="long" />.</typeparam>
+    /// <returns>A scope that restores the previous tenant.</returns>
+    public static IDisposable WorkIn<TKey>(TKey tenant)
         where TKey : struct =>
-        Data.Tenant.Key is { } key ? CurrentKey.Of<TKey>(key, CurrentRowKind.Tenant, KeyedBy(TenantRow, "The tenant")) : null;
+        TenantInFlight.Use(CurrentKey.ToGuid(tenant));
 
     /// <summary>
-    ///     The id of the tenant the work in flight belongs to, as the app's tenant is keyed, or a thrown exception
-    ///     when it belongs to none. <c>Current.RequiredTenantId</c>.
+    ///     Makes the tenant keyed <paramref name="tenant" /> the tenant until the returned scope is disposed — the generated
+    ///     <c>Tenant.Use(id)</c>, for a tenant keyed by a <see cref="string" /> holding a <see cref="Guid" />.
     /// </summary>
-    /// <typeparam name="TKey">The tenant aggregate's key: an <see cref="int" />, a <see cref="long" /> or a <see cref="Guid" />.</typeparam>
-    /// <returns>The id.</returns>
-    /// <exception cref="InvalidOperationException">
-    ///     No tenant is set, <c>Tenant.Across()</c> is open, or the tenant in flight carries no such number.
-    /// </exception>
-    public static TKey RequiredTenantId<TKey>()
-        where TKey : struct
+    /// <param name="tenant">The tenant's key: a <see cref="Guid" /> written out.</param>
+    /// <returns>A scope that restores the previous tenant.</returns>
+    /// <exception cref="FormatException"><paramref name="tenant" /> holds no <see cref="Guid" />.</exception>
+    public static IDisposable WorkIn(string tenant)
     {
-        if (Data.Tenant.IsAcrossTenants)
-        {
-            throw new InvalidOperationException(
-                "Tenant.Across() is open, so the work in flight spans every tenant and belongs to none of them: there " +
-                "is no Current.RequiredTenantId. Read Current.TenantId and handle null, or open the one tenant the " +
-                "work is for inside it — Tenant.Use(id).");
-        }
-
-        return CurrentKey.Of<TKey>(Data.Tenant.RequiredKey, CurrentRowKind.Tenant, KeyedBy(TenantRow, "The tenant"));
+        ArgumentNullException.ThrowIfNull(tenant);
+        return TenantInFlight.Use(Guid.Parse(tenant));
     }
 
     /// <summary>
     ///     Whether the app's tenant aggregate has a row keyed <paramref name="tenant" />, or <see langword="null" /> when
-    ///     no aggregate says <see cref="ITenant" />, so there is no row to ask about. Read as <c>Current.Tenant</c> reads
+    ///     no aggregate says <see cref="ITenant" />, so there is no row to ask about. Read as <c>Tenant.Current</c> reads
     ///     it, and kept for it.
     /// </summary>
     internal static ValueTask<bool?> TenantExists(Guid tenant, CancellationToken cancellationToken) =>
         TenantRow is { } row ? Answer(row.Exists(tenant, cancellationToken)) : new((bool?)null);
+
+    /// <summary>
+    ///     Every tenant the app has — a row of the aggregate that says <see cref="ITenant" /> — as the <see cref="Guid" /> the
+    ///     framework carries, read now. What runs a job once per tenant (<c>[EachTenant]</c>) asks.
+    /// </summary>
+    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <exception cref="InvalidOperationException">No aggregate says <see cref="ITenant" />, so there are no tenants to list.</exception>
+    internal static Task<IReadOnlyList<Guid>> TenantKeys(CancellationToken cancellationToken) =>
+        (TenantRow ?? throw new InvalidOperationException(
+            "No aggregate says ITenant, so there are no tenants to run for. Say it on the app's tenant: " +
+            "public sealed class Tenant : Aggregate<int>, ITenant.")).Keys(cancellationToken);
 
     private static async ValueTask<bool?> Answer(ValueTask<bool> exists) => await exists.ConfigureAwait(false);
 
@@ -273,7 +232,7 @@ public static class CurrentRows
     ///     </para>
     ///     <para>
     ///         It never fails the work it runs ahead of. A key with no row, a database that is down, a resolver
-    ///         that refuses: whatever reads <c>Current.Tenant</c> asks again, and is the one that is told — work that
+    ///         that refuses: whatever reads <c>Tenant.Current</c> asks again, and is the one that is told — work that
     ///         never reads it is not failed for it.
     ///     </para>
     /// </remarks>
@@ -293,7 +252,7 @@ public static class CurrentRows
         {
             scope ??= Db.ScopeServices;
             var claims = PrincipalClaims.In(scope);
-            var tenantKey = tenant is not null ? Data.Tenant.KeyIn(scope, claims) : null;
+            var tenantKey = tenant is not null ? Data.TenantInFlight.KeyIn(scope, claims) : null;
             var userKey = user is not null ? CurrentUser.UserIdIn(scope, claims) : null;
             var tenantOwed = tenantKey is { } t && !tenant!.Holds(scope, t) ? tenant : null;
             var userOwed = userKey is { } u && !user!.Holds(scope, u) ? user : null;
@@ -400,13 +359,11 @@ public static class CurrentRows
         }
     }
 
-    private static string KeyedBy(CurrentRow? row, string fallback) => row?.Aggregate.Name ?? fallback;
-
     private static CurrentRow Registered(CurrentRow? row, CurrentRowKind kind) =>
         row ?? throw new InvalidOperationException(
             kind is CurrentRowKind.Tenant
                 ? "No aggregate says ITenant, so there is no tenant row to read. Say it on the app's tenant: " +
                   "public sealed class Tenant : Aggregate<int>, ITenant."
                 : "No aggregate says IUser, so there is no user row to read. Say it on the app's user — " +
-                  "public sealed class User : Aggregate<Guid>, IUser — or derive it from Rask.Auth's Authenticatable.");
+                  "public sealed partial class User : Aggregate<Guid>, IUser.");
 }

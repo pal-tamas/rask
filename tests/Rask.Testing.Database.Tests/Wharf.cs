@@ -31,7 +31,7 @@ public sealed partial class Wharf : Aggregate<Guid>, IVersioned, IBelongsTo<Ledg
         b.HasOne<WharfOperator>().WithMany().HasForeignKey(x => x.WharfOperatorId).WhenMissing(NoSuchOperator);
     }
 
-    private static Wharf Build(string name) => new() { Id = Guid.CreateVersion7(), Name = name };
+    private static Wharf Build(string name) => new() { Name = name };
 }
 
 /// <summary>A tenant's company that runs wharves.</summary>
@@ -41,5 +41,5 @@ public sealed class WharfOperator : Aggregate<Guid>, IBelongsTo<Ledger>
 
     public string Name { get; private set; } = "";
 
-    internal static WharfOperator Named(string name) => new() { Id = Guid.CreateVersion7(), Name = name };
+    internal static WharfOperator Named(string name) => new() { Name = name };
 }

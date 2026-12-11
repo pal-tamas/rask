@@ -21,8 +21,7 @@ namespace Rask.Core.Forms;
 ///         this one; for those objects this pass asks only the synchronous attributes.
 ///     </para>
 ///     <para>
-///         A <c>Form</c> registers this for you — see <see cref="RaskValidation.AutoValidate" /> to turn
-///         that off. Client-side validation is a convenience, never a control: always validate again on
+///         A <c>Form</c> registers this for you, always. Client-side validation is a convenience, never a control: always validate again on
 ///         the server.
 ///     </para>
 /// </summary>

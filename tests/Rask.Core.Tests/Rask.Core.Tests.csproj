@@ -23,10 +23,15 @@
       attached outside those tests, so every other test runs exactly as before.
     -->
     <RaskDevTools>true</RaskDevTools>
+
+    <!-- The CLDR names and signs of currencies and countries the money tests write in (Rask.Core.targets embeds them). -->
+    <RaskCldrLanguages>en;hu;de;ja</RaskCldrLanguages>
   </PropertyGroup>
 
   <ItemGroup>
     <PackageReference Include="Jint" />
+    <!-- The differential oracle of Phones/PhoneOracleTests (RASK_PHONE_ORACLE=1); a test dependency only. -->
+    <PackageReference Include="libphonenumber-csharp" />
     <PackageReference Include="Microsoft.NET.Test.Sdk"/>
     <PackageReference Include="xunit.v3"/>
     <PackageReference Include="xunit.runner.visualstudio">
@@ -85,7 +90,7 @@
     a target's Inputs does not expand wildcards.
   -->
   <ItemGroup>
-    <_RaskScriptFixtureDependency Include="..\..\src\Rask.Core\Resources\**\*.ts;..\..\src\Rask.Server\Resources\rask-http-transport.ts;..\..\src\Rask.Server\Resources\rask-resend.ts;Browser\WebRuntimeWindow.ts"
+    <_RaskScriptFixtureDependency Include="..\..\src\Rask.Core\Resources\**\*.ts;..\..\src\Rask.Server\Resources\rask-http-transport.ts;Browser\WebRuntimeWindow.ts"
                                 Exclude="..\..\src\Rask.Core\Resources\**\*.d.ts"/>
   </ItemGroup>
 

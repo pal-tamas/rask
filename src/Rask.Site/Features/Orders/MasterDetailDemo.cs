@@ -208,7 +208,7 @@ public sealed partial class MasterDetailDemo : Component
             .Class(width)
             .Sortable()
             .Sorted(string.Equals(sort.Col, columnId, StringComparison.Ordinal))
-            .Direction(sort.Asc ? Ui.TableColumnDirection.Asc : Ui.TableColumnDirection.Desc)
+            .Direction(sort.Asc ? SortDirection.Ascending : SortDirection.Descending)
             .OnSort(() => toggle(columnId))[header];
 
     // A COLOUR, not a class: the call site names the hue and Ui.Badge decides the tint, the text and dark mode.

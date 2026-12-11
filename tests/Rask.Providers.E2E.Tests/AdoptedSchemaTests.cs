@@ -111,7 +111,7 @@ internal static class AdoptedSchemaScenario
             Assert.Equal(1, await ScalarAsync(connectionString, "SELECT COUNT(*) FROM dbo.Destinations WHERE Id = @p AND Name = @q", saved.Id, renamed));
             log("rename: the row holds the new name");
 
-            var collision = await Assert.ThrowsAsync<RaskValidationException>(
+            var collision = await Assert.ThrowsAnyAsync<UnprocessableContent>(
                 () => As(app, tenant, first, () => Destination.Named(renamed).Save()));
             Assert.Equal([Destination.NameTaken], collision.Errors["Name"]);
             Assert.IsType<SqlException>(collision.InnerException!.InnerException);
@@ -124,7 +124,7 @@ internal static class AdoptedSchemaScenario
                 return destination;
             });
             Assert.Equal(second, theirs.TenantId);
-            Assert.Null(await As(app, tenant, second, () => Destination.Find(saved.Id)));
+            Assert.Null(await As(app, tenant, second, () => Destination.FindOrDefault(saved.Id)));
             log($"tenant {second} holds the same name as row {theirs.Id}, and cannot find row {saved.Id}");
 
             // Again, now that BOTH tenants hold a row the other must not see.

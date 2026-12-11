@@ -14,7 +14,7 @@ public sealed class Shift : Aggregate<Guid>
 
     public ShiftStart? Start { get; private set; }
 
-    public static Shift Starting(string code, ShiftStart start) => new() { Id = Guid.NewGuid(), Code = code, Start = start };
+    public static Shift Starting(string code, ShiftStart start) => new() { Code = code, Start = start };
 }
 
 /// <summary>

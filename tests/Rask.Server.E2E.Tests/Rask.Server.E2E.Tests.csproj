@@ -40,9 +40,6 @@
 
   <ItemGroup>
     <PackageReference Include="Microsoft.Playwright"/>
-    <!-- WorkBatchTests runs real Rask.Jobs on a SQLite file (#1368). -->
-    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite"/>
-    <PackageReference Include="SQLitePCLRaw.bundle_e_sqlite3"/>
     <PackageReference Include="Microsoft.NET.Test.Sdk"/>
     <PackageReference Include="xunit.v3"/>
     <PackageReference Include="xunit.runner.visualstudio">
@@ -90,7 +87,6 @@
     <Compile Include="..\Rask.Site.E2E.Tests\Infrastructure\TooltipWalk.cs" Link="Infrastructure\TooltipWalk.cs"/>
     <Compile Include="..\Rask.Site.E2E.Tests\Infrastructure\VirtualListJourneys.cs" Link="Infrastructure\VirtualListJourneys.cs"/>
     <Compile Include="..\Rask.Ui.Tests\Live\ReportColumnsDraft.cs" Link="ReportColumnsDraft.cs"/>
-    <Compile Include="..\Shared.Sqlite\InMemorySqlite.cs" Link="InMemorySqlite.cs"/>
   </ItemGroup>
 
   <!-- What a test reads from disk outside this project (the scoped gates run these tests when it changes):

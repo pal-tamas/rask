@@ -12,7 +12,6 @@ public class TraitShapeAnalyzerTests
     [InlineData("IDeletable")]
     [InlineData("IBroadcasts")]
     [InlineData("IBelongsTo<Shop>")]
-    [InlineData("ISharedBy<Shop>")]
     public async Task An_aggregates_trait_on_a_child_entity_is_RASK146(string trait)
     {
         var source = $$"""
@@ -45,10 +44,7 @@ public class TraitShapeAnalyzerTests
     }
 
     [Theory]
-    [InlineData("IBelongsTo<Shop>, IBelongsToTenantThrough<Port>", "IBelongsToTenantThrough as well")]
     [InlineData("IDeletable, ISoftDeletes", "drop IDeletable")]
-    [InlineData("ISharedBy<Shop>, IBelongsTo<Shop>", "says IBelongsTo as well; a row is one tenant's")]
-    [InlineData("ISharedBy<Shop>, IBelongsToTenantThrough<Port>", "says IBelongsToTenantThrough as well; a row is one tenant's")]
     public async Task Two_traits_that_contradict_each_other_are_RASK146(string traits, string fix)
     {
         var source = $$"""

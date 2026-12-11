@@ -47,7 +47,7 @@ setup. For your **own** `IParsable<T>` value types:
 
 - **Route / query params** are registered automatically. The `RoutesGenerator` emits a
   `RaskBinding.RegisterParsable<T>()` for every custom `[RouteParam]`/`[QueryParam]` type, so a page
-  like `[Route("/products/{sku}")] … [RouteParam] public Sku Sku { get; set; }` just works under AOT.
+  like `[Route("/products/{sku}")] … public Sku Sku { get; set; }` just works under AOT.
 
 - **Form-model fields** must be registered once at startup, because the generator can't see types
   reached only through `Bind`/`For` expressions:
@@ -102,8 +102,7 @@ custom type on the interpreter.
   `HTMLFormElement<TModel>`'s type parameter is `[DynamicallyAccessedMembers]`-annotated and the generated chain
   repeats that annotation — without it the trimmer removes the model's properties and the form
   validates nothing, silently. Prefer FluentValidation (source-generated registration, no scan) or
-  inline validators when chasing a maximally lean AOT bundle, or turn the form pass off with
-  `RaskValidation.AutoValidate = false`.
+  inline validators when chasing a maximally lean AOT bundle.
 
 See also: [Forms & validation](forms.md), [JS interop](js-interop.md), [Routing](routing.md), and the
 [Mobile & PWA guide](pwa.md) for the broader WASM publish story.

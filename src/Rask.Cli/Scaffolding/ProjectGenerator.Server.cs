@@ -106,12 +106,9 @@ internal static partial class ProjectGenerator
     ///     entity, and Web Push's keys.
     /// </summary>
     /// <remarks>
-    ///     Shared by every template that ships an ASP.NET host with the database batteries —
-    ///     <c>server</c> and <c>wasm-hosted</c> — because they are about the batteries, and two copies of
-    ///     the same text drift. That is not hypothetical: <c>wasm-hosted</c> was split off with a copy of
-    ///     the push paragraph just before that paragraph was fixed on <c>main</c>, and went on printing two
-    ///     <c>dotnet user-secrets set</c> lines that fail on every scaffold, because no scaffolded csproj
-    ///     carries a <c>UserSecretsId</c>.
+    ///     Kept apart from the template's own steps because they are about the batteries: no scaffolded
+    ///     csproj carries a <c>UserSecretsId</c>, so a push paragraph must never print
+    ///     <c>dotnet user-secrets set</c> lines.
     /// </remarks>
     private static void AppendBatteryNextSteps(StringBuilder steps, ServerBatteries batteries, bool push)
     {
@@ -122,11 +119,11 @@ internal static partial class ProjectGenerator
         if (batteries.Data)
         {
             // Keyed by a typed id over a Guid, the default docs/domain.md recommends: the id is the row's from the
-            // first line (ProductId.Create(), a version-7 Guid), so an event raised in a factory never carries 0 (RASK145).
+            // first line (Rask gives it where the entity is built, a version-7 Guid), so an event raised in a factory never carries 0 (RASK145).
             // Nothing declares ProductId: naming it as the key is enough, and Rask generates it.
             steps.Append("\nFor your first entity, declare a class deriving from Aggregate<TId> — no DbSet, no\n");
             steps.Append("configuration class, no registration, no id type: name one, and Rask generates it as a\n");
-            steps.Append("typed id over a Guid, which ProductId.Create() makes (time-ordered, version 7) before\n");
+            steps.Append("typed id over a Guid, which Rask gives the row where it is built (time-ordered, version 7), before\n");
             steps.Append("the row is ever saved:\n");
             steps.Append("\n  public sealed class Product : Aggregate<ProductId>, IHasTimestamps, IVersioned, IUpdatable, IDeletable\n");
             steps.Append("  {\n");

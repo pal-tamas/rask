@@ -75,18 +75,18 @@ moves on at once. `await Jobs.Lanes(pumpIds)` reads what runs and what waits in 
 columns: `rask db add AddJobStop && rask db update`.
 
 **Show a job to the person who started it.** `await Jobs.Enqueue(job).Shown($"Import of {file.Name}")` titles the
-row, `Jobs.Report(kept, total)` in the handler fills its bar, and `Ui.WorkNotices` (a bell in `Ui.AppFrame`'s
-`.Notices(…)`) or `Ui.WorkList` shows it to its enqueuer alone, in their tenant, live: running, done, failed or stopped.
+row, `Jobs.Report(kept, total)` in the handler moves its count, and it is reported to its enqueuer alone, in their
+tenant: running, done, failed or stopped.
 The `WorkReported` event carries it (latest only, at most about four a second); the row keeps the latest, written at most
 once a poll, and `LaneJob.Progress`/`.Done`/`.Of` read it. Adds four columns: `rask db add AddJobProgress && rask db update`.
 
 **Share it, say how it ended, start several at once.** `.Shown(…).ByTenant()` shows a job to its tenant's users who
 pass its handler's `[Authorize]`; `Jobs.Warn(…)`, `Jobs.Fail(…)` (failed for good, never retried) and `Jobs.Note(…)`
-say how it ended; `await Jobs.Enqueue(jobs).Shown(j => …)` writes a batch in one save, which `Ui.WorkNotices` draws
-as one group with one toast.
+say how it ended; `await Jobs.Enqueue(jobs).Shown(j => …)` writes a batch in one save, each `WorkReported` carrying
+the batch.
 
-**A job runs as whoever enqueued it.** The row records the signed-in user (`Current.UserId`) and, in a
+**A job runs as whoever enqueued it.** The row records the signed-in user and, in a
 multi-tenant app, the tenant; the processor re-enters both before the handler runs, so the handler reads
-`Current.UserId` and filters tenant-scoped tables as the page that enqueued it would have. Upgrading adds the
+`User.Current` and filters tenant-scoped tables as the page that enqueued it would have. Upgrading adds the
 `UserId` column: `rask db add AddJobUser && rask db update`. `Job.Where(…)` queries the queue with no context of your
 own.

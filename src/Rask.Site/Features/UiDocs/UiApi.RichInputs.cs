@@ -1,7 +1,6 @@
 using System.Linq.Expressions;
 using Rask.Core;
 using Rask.Core.Forms;
-using Upload = Rask.Values.Upload;
 
 namespace Rask.Site.Features.UiDocs;
 
@@ -137,24 +136,6 @@ internal static partial class UiApi
             new("Error", typeof(string), "A message under the upload, which also marks it invalid."),
             new("Name", typeof(string), "The input's name, for a form that is posted."),
             new("Disabled", typeof(bool?), "Takes no click, no key and no drop, and draws the dropzone muted."),
-        ]),
-        new("Ui.FilePicker", typeof(UiFilePicker), "flux:file-upload",
-            "One file bound to a form's member: the upload while it is empty, the file and its remove button once picked.",
-        [
-            new("Bind", typeof(System.Linq.Expressions.Expression<Func<Upload?>>), "The member it reads and writes: () => f.Scan. Or Value with OnChange.", "a lambda naming the member"),
-            new("Value", typeof(Upload), "The file it shows, for a page that holds it itself."),
-            new("OnChange", typeof(Callback<Upload?>), "Runs with the file picked, or null when it is removed.", Picked),
-            new("AfterBind", typeof(Callback<Upload?>), "Runs after Bind has written the model.", Picked),
-            new("Validate", typeof(Validator<Upload?>?), "A rule the file is checked by when it is written.", Validates),
-            new("Badge", typeof(string), "Flux's badge beside the label."),
-            new("ShowValidation", typeof(bool?), "False leaves the member's message to a Ui.Error placed elsewhere."),
-            new("MaxSize", typeof(long?), "The most bytes a picked file may hold; a larger one is refused under the field. Unset, the bound file value object's MaxSize, else 50 MB."),
-            new("Accept", typeof(string), "The input's own accept list. A filter on the picker and nothing more. Unset, the bound file value object's Types."),
-            new("Heading", typeof(string), "The dropzone's heading."),
-            new("Text", typeof(string), "The dropzone's smaller line: what may be dropped."),
-            new("Label", typeof(string), "The label over it."),
-            new("Description", typeof(string), "Help text between the label and the upload."),
-            new("Disabled", typeof(bool?), "Takes no file, and draws the upload muted."),
         ]),
         new("Ui.FileUploadDropzone", typeof(UiFileUploadDropzone), "flux:file-upload.dropzone", "The dashed area that says what to drop, and shows that an upload runs.",
         [

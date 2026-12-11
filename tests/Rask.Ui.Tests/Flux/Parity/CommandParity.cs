@@ -29,10 +29,10 @@ public sealed partial class CommandParity : FluxParity
         ("", Div.Style(Centred)[Palette(Ui.Command, Ui.CommandInput.Placeholder("Search..."))]),
         ("as-a-modal", Div.Style(Centred)[Div[
             Raw.Value(AppUtilities),
-            Ui.ModalTrigger.Name("search").Shortcut("mod+k")[
+            Ui.DialogTrigger.Name("search").Shortcut("mod+k")[
                 Ui.Input.Of<string>().As(Ui.InputAs.Button).Placeholder("Search...").Icon(Ui.IconName.MagnifyingGlass).Kbd("⌘K").Class("pc-trigger")
             ],
-            Ui.Modal.Name("search").Variant(Ui.ModalVariant.Bare).Class("pc-modal")[
+            Ui.Dialog.Name("search").Variant(Ui.DialogVariant.Bare).Class("pc-modal")[
                 Palette(Ui.Command.Class("pc-palette"), Ui.CommandInput.Placeholder("Search...").Closable())
             ]
         ]]),

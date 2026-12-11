@@ -219,12 +219,6 @@ internal static class UiDocsCatalog
         "A long form's tabs: a red badge on each tab counts its invalid fields as they are corrected, and a refused save "
         + "opens the first tab that holds one.");
 
-    public static UiDocsEntry EditorDialog { get; } = new(
-        Routes.UiEditorDialogPage(), "Editor dialog", Components,
-        "Editor dialog in C#: Ui.EditorDialog",
-        "A list's editor in a dialog over the list, opened by the query string: a link, a reload and Back open and close "
-        + "it, and closing it keeps the list's filters.");
-
     public static UiDocsEntry DayAndTime { get; } = new(
         Routes.UiDayAndTimePage(), "Day and time", Components,
         "Day and time in C#: Ui.DayAndTime",
@@ -270,8 +264,8 @@ internal static class UiDocsCatalog
         "kanban");
 
     public static UiDocsEntry Modal { get; } = new(
-        Routes.UiModalPage(), "Modal", Components,
-        "Modal dialog in C#: Ui.Modal",
+        Routes.UiDialogPage(), "Modal", Components,
+        "Modal dialog in C#: Ui.Dialog",
         "Flux UI's modal in C#: a real dialog its trigger opens with no handler, as a confirmation, a flyout from "
         + "any edge, or opened by a C# field.",
         "modal");
@@ -504,7 +498,7 @@ internal static class UiDocsCatalog
         Introduction, Theming, DarkMode,
         Header, Sidebar, AppFrame,
         Accordion, Autocomplete, Avatar, Badge, Brand, Button, Breadcrumbs, Calendar, Callout, Card, Carousel, Chart, Checkbox,
-        ColorPicker, Command, Context, Composer, Confirm, ConfirmLeave, DatePicker, DatetimePicker, DayAndTime, Dropdown, Editor, EditorDialog, Empty, Field, FileUpload, Filters, Flag, FormButtons, FormTabs,
+        ColorPicker, Command, Context, Composer, Confirm, ConfirmLeave, DatePicker, DatetimePicker, DayAndTime, Dropdown, Editor, Empty, Field, FileUpload, Filters, Flag, FormButtons, FormTabs,
         Heading, Icon, Input, Item, Kanban, Modal, Navbar, Navlist, NotFound, Otp, PageHeader, Pagination, Phone, Pillbox, Popover, Profile, Progress, Radio, RowActions, Select,
         Separator, Skeleton, Slider, Switch, Table, Tabs, Text, Textarea, Timeline, TimePicker, Toast, Toggle, Tooltip,
     ];

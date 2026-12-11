@@ -13,7 +13,7 @@ namespace Rask.Server.E2E.Tests;
 
 /// <summary>
 ///     A list's editor dialog at the list's own address (<c>?edit=</c>), drawn as the apps that reported it draw it:
-///     open while the address names a row, its close taking the key out (<c>Go.To(list).Replacing()</c>), its cancel a
+///     open while the address names a row, its close taking the key out (<c>list.Go().Replacing()</c>), its cancel a
 ///     link back to the list, its form guarded by <c>Ui.ConfirmLeave</c>. Every way the reader closes it closes it,
 ///     every time.
 /// </summary>
@@ -22,8 +22,8 @@ namespace Rask.Server.E2E.Tests;
 ///     typed or picked. The first press asks the leave guard's question; the second landed on that question's backdrop
 ///     and was taken as a press outside, which answered "stay" before the question had faded in.
 ///     <para>
-///         One journey over one host: on a still page, the double presses, every way of closing, a reader working at
-///         random and the kit's own <c>Ui.EditorDialog</c>; then, reloaded with the app rendering around the list every
+///         One journey over one host: on a still page, the double presses, every way of closing, and a reader working at
+///         random; then, reloaded with the app rendering around the list every
 ///         100 ms, the ways that race it and the random reader again.
 ///     </para>
 /// </remarks>
@@ -48,11 +48,10 @@ public sealed class EditorDialogClosesTests(PlaywrightFixture playwright) : ICla
         var page = session.Page;
         await ListedAsync(session);
 
-        foreach (var way in new[] { "x", "cancel" })
-        {
-            await session.StepAsync($"a double press on the {way} of an edited editor asks once, and leaving closes it every time",
-                () => DoublePressAnEditedEditorAsync(session, way));
-        }
+        await session.StepAsync("a double press on the x of an edited editor asks once, and leaving closes it every time",
+            () => DoublePressAnEditedEditorAsync(session, "x"));
+        await session.StepAsync("a double press on the cancel of an edited editor closes it without asking, every time",
+            () => DoublePressAnEditedEditorAsync(session, "cancel"));
 
         foreach (var way in new[] { "x", "cancel", "escape", "typed-x", "typed-cancel", "typed-escape", "double-x" })
         {
@@ -60,20 +59,6 @@ public sealed class EditorDialogClosesTests(PlaywrightFixture playwright) : ICla
         }
 
         await session.StepAsync("a reader working at random (seed 1) closes the editor dialog every time", () => WorkAtRandomAsync(session, seed: 1));
-
-        await session.StepAsync("the kit's editor dialog is found by the name its form gives it and closes by its cross", async () =>
-        {
-            await page.GotoAsync(session.BaseUrl + "/titled-drivers");
-            await session.HooksLoadedAsync();
-
-            await page.ClickAsync("#edit-r1");
-            var dialog = page.GetByRole(Microsoft.Playwright.AriaRole.Dialog, new() { Name = "Edit r1" });
-            await Expect(dialog).ToBeVisibleAsync();
-            await dialog.Locator("button[aria-label='Close modal']").ClickAsync();
-
-            await Expect(dialog).ToBeHiddenAsync();
-            await Expect(page).ToHaveURLAsync(session.BaseUrl + "/titled-drivers");
-        });
 
         await session.StepAsync("reloaded, the app around the list renders every 100 ms", async () =>
         {
@@ -110,8 +95,11 @@ public sealed class EditorDialogClosesTests(PlaywrightFixture playwright) : ICla
             await page.FillAsync("#name", "changed");
 
             await DoublePressAsync(page, way == "x" ? Cross : Cancel);
-            await Expect(page.Locator(Leave)).ToBeVisibleAsync();
-            await page.ClickAsync(Leave + " [data-rask-leave=go]");
+            if (way == "x")
+            {
+                await Expect(page.Locator(Leave)).ToBeVisibleAsync();
+                await page.ClickAsync(Leave + " [data-rask-leave=go]");
+            }
 
             await Expect(page.Locator(Editor)).ToBeHiddenAsync();
             await Expect(page).ToHaveURLAsync(session.BaseUrl + "/drivers");
@@ -152,7 +140,7 @@ public sealed class EditorDialogClosesTests(PlaywrightFixture playwright) : ICla
             await PressAsync(page, press);
             try
             {
-                if (typed || picked)
+                if ((typed || picked) && !press.EndsWith("cancel", StringComparison.Ordinal))
                 {
                     await AnswerAtRandomAsync(page, random, done, typed);
                 }
@@ -185,9 +173,11 @@ public sealed class EditorDialogClosesTests(PlaywrightFixture playwright) : ICla
             await page.FillAsync("#name", "changed");
         }
 
-        await PressAsync(page, way.Replace("typed-", "", StringComparison.Ordinal));
+        var press = way.Replace("typed-", "", StringComparison.Ordinal);
+        await PressAsync(page, press);
 
-        if (typed)
+        // Cancel is the reader's answer already (ConfirmLeave never asks after it); the cross and Escape ask.
+        if (typed && press != "cancel")
         {
             await page.ClickAsync(Leave + " [data-rask-leave=go]");
         }
@@ -354,7 +344,7 @@ public sealed partial class EditorDialogApp : Component
 [Route("/drivers")]
 public sealed partial class EditorDialogListPage : Component
 {
-    [QueryParam("edit")] public string? Edit { get; set; }
+    [QueryParam] public string? Edit { get; set; }
 
     private static RouteUrl Here => Routes.EditorDialogListPage();
 
@@ -367,31 +357,10 @@ public sealed partial class EditorDialogListPage : Component
 
     // The apps' own EditorDialog.For, as they wrote it.
     private static Component For(string? editing, Component? content, RouteUrl list) =>
-        Ui.Modal.Key("editor").Flyout(true).Open(editing is not null)
-            .OnClose(() => { if (editing is not null) Go.To(list).Replacing(); })[
+        Ui.Dialog.Key("editor").Flyout(true).Open(editing is not null)
+            .OnClose(() => { if (editing is not null) list.Go().Replacing(); })[
             editing is null ? null : content
         ];
-}
-
-/// <summary>The same list with the kit's <c>Ui.EditorDialog</c>, its form naming the record it read.</summary>
-[Route("/titled-drivers")]
-public sealed partial class EditorDialogTitledListPage : Component
-{
-    [QueryParam("edit")] public string? Edit { get; set; }
-
-    protected override Component? Render() =>
-    [
-        Ul[new[] { "r0", "r1", "r2" }.Select(row => Li.Key(row)[Ui.Button.Id("edit-" + row).Href(Routes.EditorDialogTitledListPage().With("edit", row))[row]])],
-        Ui.EditorDialog.In("edit").Flyout()[EditorDialogTitledForm.Editing(Edit ?? "new")]
-    ];
-}
-
-/// <summary>The form's own component, drawing the heading the dialog is named by.</summary>
-public sealed partial class EditorDialogTitledForm : Component
-{
-    public required string Editing { get; set; }
-
-    protected override Component? Render() => [Ui.EditorDialogHeading["Edit " + Editing], P.Id("editing")[Editing]];
 }
 
 /// <summary>Reads the record, a moment after it opens, then shows its form.</summary>
@@ -432,5 +401,5 @@ public sealed partial class EditorDialogForm : Component
             Ui.FormButtons.Back(Back)
         ];
 
-    private void Save(EditorDialogRow row) => Go.To(Back);
+    private void Save(EditorDialogRow row) => Back.Go();
 }

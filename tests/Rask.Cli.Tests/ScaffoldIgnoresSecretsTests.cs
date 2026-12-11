@@ -15,7 +15,7 @@ public sealed class ScaffoldIgnoresSecretsTests
 {
     private const string Root = "/tmp/app";
 
-    public static TheoryData<string> Apps() => ["server", "wasm", "wasm-hosted"];
+    public static TheoryData<string> Apps() => ["server", "wasm"];
 
     [Theory]
     [MemberData(nameof(Apps))]
@@ -46,8 +46,7 @@ public sealed class ScaffoldIgnoresSecretsTests
         var result = app switch
         {
             "server" => ProjectGenerator.GenerateServer(Root, "Shop", (BatterySelection.BatteriesOf([]) with { Docker = true }), "1.2.3"),
-            "wasm" => ProjectGenerator.GenerateWasm(Root, "Shop", pwa: false, docker: true, "1.2.3"),
-            _ => ProjectGenerator.GenerateWasmHosted(Root, "Shop", (BatterySelection.BatteriesOf([]) with { Docker = true }), "1.2.3"),
+            _ => ProjectGenerator.GenerateWasm(Root, "Shop", pwa: false, docker: true, "1.2.3"),
         };
 
         return result.Files.ToDictionary(

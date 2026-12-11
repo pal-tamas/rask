@@ -20,7 +20,7 @@ public sealed partial class UiKitNavigationPage : Component
     protected override Component? HeadAssets => UiDocsCatalog.Tabs.Meta();
 
     /// <inheritdoc />
-    protected override async Task OnFirstRender() => Go.To(PageMeta.LinkTo(UiDocsCatalog.Tabs.Path)).Replacing();
+    protected override async Task OnFirstRender() => PageMeta.LinkTo(UiDocsCatalog.Tabs.Path).Go().Replacing();
 
     /// <inheritdoc />
     protected override Component? Render() =>

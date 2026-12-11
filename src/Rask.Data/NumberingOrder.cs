@@ -17,6 +17,7 @@ internal static class NumberingOrder
     private static readonly MethodInfo OrderByDescendingMethod = Definition(q => q.OrderByDescending(x => x));
     private static readonly MethodInfo ThenByDescendingMethod = Definition(q => q.OrderByDescending(x => x).ThenByDescending(x => x));
     private static readonly MethodInfo StringCompare = ((Func<string?, string?, int>)string.Compare).Method;
+    private static readonly PropertyInfo MomentUtc = typeof(Moment).GetProperty(nameof(Moment.Utc))!;
 
     /// <summary>The members of <paramref name="by" />: an anonymous type's, or itself — each as a lambda of its own.</summary>
     /// <remarks>
@@ -33,7 +34,8 @@ internal static class NumberingOrder
 
     /// <summary>
     ///     The first member of the order as a row's place is compared by: a one-value value object's value where that
-    ///     value has an order (a moment, a number, text), else the member as it is mapped.
+    ///     value has an order (a number, text; a <see cref="Moment" />'s <see cref="Moment.Utc" />), else the member as it is
+    ///     mapped.
     /// </summary>
     internal static LambdaExpression Placed(LambdaExpression first)
     {
@@ -91,21 +93,26 @@ internal static class NumberingOrder
         return atOrAfter ? Expression.GreaterThanOrEqual(member, value) : Expression.LessThan(member, value);
     }
 
-    // A one-value value object is compared by its value, which C# and the database both order. One whose value has no
-    // order — a typed id's Guid — stays whole: nothing compares it, and its column may be text the Guid does not reach.
-    [UnconditionalSuppressMessage("Trimming", "IL2075",
-        Justification = "The member is one of a mapped entity's, and its type's properties are what the model maps — rooted by it.")]
+    // A one-value value object is compared by the value it is ordered by, which C# and the database both order. One whose
+    // value has no order — a typed id's Guid — stays whole: nothing compares it, and its column may be text the Guid does
+    // not reach.
     private static Expression Comparable(Expression member)
     {
         var type = Nullable.GetUnderlyingType(member.Type) ?? member.Type;
-        if (IsPlain(type) || type.GetProperty("Value", BindingFlags.Public | BindingFlags.Instance) is not { } value ||
-            !IsComparable(value.PropertyType))
+        if (IsPlain(type) || OrderedBy(type) is not { } value || !IsComparable(value.PropertyType))
         {
             return member;
         }
 
         return Expression.Property(member, value);
     }
+
+    // The member a value object is ordered by: a moment's UTC instant — its own DateTime is protected, and Utc is what two
+    // moments are ordered by, `f.At.Utc` in a query — else its public Value.
+    [UnconditionalSuppressMessage("Trimming", "IL2070",
+        Justification = "The type is a mapped entity member's, and its properties are what the model maps — rooted by it.")]
+    private static PropertyInfo? OrderedBy(Type type) =>
+        typeof(Moment).IsAssignableFrom(type) ? MomentUtc : type.GetProperty("Value", BindingFlags.Public | BindingFlags.Instance);
 
     private static bool IsPlain(Type type) =>
         type.IsPrimitive || type.IsEnum || type == typeof(string) || type == typeof(decimal) || type == typeof(Guid) ||

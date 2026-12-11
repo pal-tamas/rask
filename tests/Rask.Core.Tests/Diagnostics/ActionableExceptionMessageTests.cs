@@ -55,7 +55,7 @@ public partial class ActionableExceptionMessageTests
     [InlineData("/docs/{}", "{id}")]
     [InlineData("/files/{**}", "{**path}")]
     [InlineData("/files/{*}", "{*path}")]
-    [InlineData("/items/{:guid}", "{id:guid?}")]
+    [InlineData("/items/{:guid}", "{Id}")]
     public void A_malformed_route_names_the_template_and_shows_a_correct_segment(
         string template, string suggestion)
     {

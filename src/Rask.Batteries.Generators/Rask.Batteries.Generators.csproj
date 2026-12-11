@@ -76,6 +76,8 @@
     <Compile Include="..\Rask.Generators.Shared\ModelValueCollection.cs" Link="Shared\ModelValueCollection.cs"/>
     <Compile Include="..\Rask.Generators.Shared\ModelShape.cs" Link="Shared\ModelShape.cs"/>
     <Compile Include="..\Rask.Generators.Shared\AggregateShape.cs" Link="Shared\AggregateShape.cs"/>
+    <Compile Include="..\Rask.Generators.Shared\HasOneShape.cs" Link="Shared\HasOneShape.cs"/>
+    <Compile Include="..\Rask.Generators.Shared\AggregateShape.Traits.cs" Link="Shared\AggregateShape.Traits.cs"/>
     <Compile Include="..\Rask.Generators.Shared\ComponentFilledProperty.cs" Link="Shared\ComponentFilledProperty.cs"/>
     <Compile Include="..\Rask.Generators.Shared\ValueObjectJson.cs" Link="Shared\ValueObjectJson.cs"/>
     <Compile Include="..\Rask.Generators.Shared\NullableShape.cs" Link="Shared\NullableShape.cs"/>
@@ -98,11 +100,11 @@
     <Compile Include="..\Rask.Generators.Shared\ReadNavigation.cs" Link="Shared\ReadNavigation.cs"/>
     <Compile Include="..\Rask.Generators.Shared\ReadRelationship.cs" Link="Shared\ReadRelationship.cs"/>
     <Compile Include="..\Rask.Generators.Shared\ConfiguredRelationships.cs" Link="Shared\ConfiguredRelationships.cs"/>
-    <Compile Include="..\Rask.Generators.Shared\ConfiguredColumns.cs" Link="Shared\ConfiguredColumns.cs"/>
-    <Compile Include="..\Rask.Generators.Shared\ColumnPattern.cs" Link="Shared\ColumnPattern.cs"/>
+    <Compile Include="..\Rask.Generators.Shared\ConfiguredJson.cs" Link="Shared\ConfiguredJson.cs"/>
     <Compile Include="..\Rask.Generators.Shared\ReadChildCollection.cs" Link="Shared\ReadChildCollection.cs"/>
     <Compile Include="..\Rask.Generators.Shared\ReadValueCollection.cs" Link="Shared\ReadValueCollection.cs"/>
     <Compile Include="..\Rask.Generators.Shared\ReadShape.cs" Link="Shared\ReadShape.cs"/>
+    <Compile Include="..\Rask.Generators.Shared\ReadHasOne.cs" Link="Shared\ReadHasOne.cs"/>
   </ItemGroup>
 
 </Project>

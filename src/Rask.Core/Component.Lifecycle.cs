@@ -62,11 +62,6 @@ public abstract partial class Component
     /// </summary>
     internal long RenderGenerationInternal => _live?.HandlerState?.Generation ?? 0;
 
-    /// <summary>
-    ///     Runs <paramref name="hook" /> each time this component's <c>Render()</c> returns, inside the
-    ///     render context — for state kept per render that must drop what a render stopped asking for.
-    /// </summary>
-    internal void AddAfterRenderInternal(Action hook) => Live.AfterRender += hook;
 
     /// <summary>
     ///     Whether the last render walk rooted here mounted <paramref name="type" />. The set is

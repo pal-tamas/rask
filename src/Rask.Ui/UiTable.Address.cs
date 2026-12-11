@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Runtime.CompilerServices;
 using Rask.Core.Routing;
 
 namespace Rask;
@@ -10,68 +11,79 @@ public sealed partial class UiTable
     internal UiFilters? Filters { get; set; }
 
     /// <summary>
-    ///     Keeps the direction of the sorted column in the page's address, under <paramref name="direction" />: a
-    ///     sortable heading's press writes it there, and the heading shows what the address says.
+    ///     Sorts the list by one column the way the page's <paramref name="direction" /> says — a query parameter of the
+    ///     page, <c>[QueryParam] public SortDirection Dir { get; set; }</c>: the sortable heading's press turns it round
+    ///     in the address (<c>?dir=descending</c>), and the heading shows what it holds.
     /// </summary>
     /// <remarks>
     ///     <para>
     ///         Not Flux's: an addition the owner approved (2026-11-04) for a list page. The list sorts by one column — the
-    ///         first sortable heading, or the one the page marks <c>Sorted()</c>. A press turns it round, as Flux's does:
-    ///         <see cref="Descending" /> in the address, ascending with the key left out. The page reads the key as its
-    ///         own query parameter and sorts its rows by it; a sort takes the list back to its first page.
+    ///         first sortable heading, or the one the page marks <c>Sorted()</c>. The page orders its rows by its own
+    ///         <c>Dir</c>: <c>Supplier.OrderBy(s =&gt; s.Name, Dir)</c>. A sort takes the list back to its first page, and
+    ///         the direction the page starts with — its initializer — is named by leaving the key out.
     ///     </para>
     ///     <code>
-    ///     [QueryParam("dir")] public string? Dir { get; set; }
+    ///     [QueryParam] public SortDirection Dir { get; set; }
     ///
-    ///     Ui.Table.Of(groups).SortIn("dir")[
+    ///     Ui.Table.Of(groups).SortIn(Dir)[
     ///         Ui.TableColumns[Ui.TableColumn.Sortable()["Name"]],
     ///         …
     ///     ]
     ///     </code>
     ///     A heading the page gives its own <c>OnSort</c> keeps it: the page answers that press itself.
     /// </remarks>
-    /// <param name="direction">The query key the direction is kept under: <c>"dir"</c>.</param>
+    /// <param name="direction">The page's own direction property: <c>Dir</c>.</param>
+    /// <param name="directionMember">Filled by the compiler: the property's name, which says its query key.</param>
     /// <returns>This table.</returns>
-    public UiTable SortIn(string direction)
+    public UiTable SortIn(SortDirection direction, [CallerArgumentExpression(nameof(direction))] string directionMember = "")
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(direction);
         var address = Address();
-        address.SortKey = null;
-        address.DirectionKey = direction;
+        address.Sorting = null;
+        address.Direction = UiTableSort.Of(direction, directionMember);
         return this;
     }
 
     /// <summary>
-    ///     As <see cref="SortIn(string)" />, for a list sorted by any of several columns: the column pressed is kept in
-    ///     the address too, under <paramref name="column" />, by its heading's key.
+    ///     Sorts the list by the column the page's <paramref name="sort" /> names, the way its
+    ///     <paramref name="direction" /> says — both query parameters of the page, one enum on both sides: each sortable
+    ///     heading names the member it sorts by, and the page's query orders by the same two.
     /// </summary>
     /// <remarks>
-    ///     A press on another heading sorts by it, ascending; a press on the sorted one turns it round. The column the
-    ///     list sorts by unless asked — the heading the page marks <c>Sorted()</c>, or the first sortable — is named by
-    ///     leaving the key out, as the first page is.
+    ///     A press on another heading sorts by it, ascending; a press on the sorted one turns it round. What the page
+    ///     starts with — its initializers — is named by leaving the keys out.
     ///     <code>
-    ///     [QueryParam("sort")] public string? Sort { get; set; }
-    ///     [QueryParam("dir")] public string? Dir { get; set; }
+    ///     public enum SupplierSort { Name, Vat }
     ///
-    ///     Ui.Table.Of(suppliers).SortIn("sort", "dir")[
+    ///     [QueryParam] public SupplierSort Sort { get; set; }
+    ///     [QueryParam] public SortDirection Dir { get; set; }
+    ///
+    ///     Ui.Table.Of(suppliers).SortIn(Sort, Dir)[
     ///         Ui.TableColumns[
-    ///             Ui.TableColumn.Key("name").Sortable()["Name"],
-    ///             Ui.TableColumn.Key("vat").Sortable()["VAT number"]
+    ///             Ui.TableColumn.Sortable(SupplierSort.Name)["Name"],
+    ///             Ui.TableColumn.Sortable(SupplierSort.Vat)["VAT number"]
     ///         ],
     ///         …
     ///     ]
+    ///
+    ///     Supplier.SortBy(Sort, Dir, (SupplierSort.Name, s =&gt; s.Name), (SupplierSort.Vat, s =&gt; s.Vat))
     ///     </code>
     /// </remarks>
-    /// <param name="column">The query key the sorted column's key is kept under: <c>"sort"</c>.</param>
-    /// <param name="direction">The query key the direction is kept under: <c>"dir"</c>.</param>
+    /// <typeparam name="TSort">The page's enum of the list's sortable columns.</typeparam>
+    /// <param name="sort">The page's own column property: <c>Sort</c>.</param>
+    /// <param name="direction">The page's own direction property: <c>Dir</c>.</param>
+    /// <param name="sortMember">Filled by the compiler: the column property's name, which says its query key.</param>
+    /// <param name="directionMember">Filled by the compiler: the direction property's name, which says its query key.</param>
     /// <returns>This table.</returns>
-    public UiTable SortIn(string column, string direction)
+    public UiTable SortIn<TSort>(
+        TSort sort,
+        SortDirection direction,
+        [CallerArgumentExpression(nameof(sort))] string sortMember = "",
+        [CallerArgumentExpression(nameof(direction))] string directionMember = "")
+        where TSort : struct, Enum
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(column);
-        ArgumentException.ThrowIfNullOrWhiteSpace(direction);
         var address = Address();
-        address.SortKey = column;
-        address.DirectionKey = direction;
+        address.Sorting = UiTableSort.Of(sort, sortMember);
+        address.Direction = UiTableSort.Of(direction, directionMember);
         return this;
     }
 
@@ -85,7 +97,7 @@ public sealed partial class UiTable
     ///     key out. The page reads the key as its own query parameter and reads that page of its rows; a sort, and a
     ///     filter of a <see cref="UiFilters" /> before the table, take the list back to its first page.
     ///     <code>
-    ///     [QueryParam("page")] public int? Page { get; set; }
+    ///     [QueryParam] public int? Page { get; set; }
     ///
     ///     Ui.Table.Of(listed).PageIn("page", listed.Data?.Total)[…]
     ///     </code>
@@ -111,8 +123,7 @@ public sealed partial class UiTable
     /// </summary>
     /// <remarks>
     ///     Not Flux's: an addition the owner approved (2026-11-04) for a list page. The list is narrowed while the page's
-    ///     address holds a key that narrows it — a filter, a tab, a search; not the table's own sort or page, an open
-    ///     <see cref="UiEditorDialog" />'s key, a <c>rask-*</c> key, or a page's own order (a value naming a sortable
+    ///     address holds a key that narrows it — a filter, a tab, a search; not the table's own sort or page, a <c>rask-*</c> key, or a page's own order (a value naming a sortable
     ///     heading's key, or <c>asc</c>/<c>desc</c>) — or a
     ///     <see cref="UiFilters" /> before the table has a filter in force. The headings stay above the row, and the row
     ///     reaches across every column.

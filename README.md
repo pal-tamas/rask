@@ -15,7 +15,7 @@ UI, data, auth, background work, realtime and deploy — **all in C#, in one cod
 ASP.NET Core and EF Core. [Rask.Data](docs/data.md) and source-generated [CQRS](docs/cqrs.md) with a
 cached [query layer](docs/query.md); accounts, [jobs](docs/jobs.md), [email](docs/mail.md), an
 [outbox](docs/outbox.md), [cache](docs/cache.md) and [file storage](docs/file-storage.md) on your own
-database; [realtime subscriptions](docs/subscriptions.md), [multi-tenancy](docs/multi-tenancy.md) and
+database; [multi-tenancy](docs/multi-tenancy.md) and
 [full-text search](docs/full-text-search.md); the
 [`/_rask` operator console](docs/dashboard.md); and `rask new` → `rask db` → `rask deploy` from the
 [CLI](docs/cli.md). SQLite is the production default; PostgreSQL and SQL Server are a package away.
@@ -57,9 +57,8 @@ dotnet add package Rask.Wasm     # a browser app on .NET WebAssembly
 ## C# components
 
 Pages are C# components, server-rendered, with every state change streaming to the browser as a minimal diff
-over a WebSocket. Pick `--template wasm-hosted` and the pages run in the browser instead: a WebAssembly app in the
-project's `Client/` folder, served by the same server that answers its API — no second project to
-maintain, and message records in `Shared/` compile into both halves. Rask builds on ASP.NET Core and
+over a WebSocket. Pick `--template wasm` and the same components run in the browser as a static
+WebAssembly app. Rask builds on ASP.NET Core and
 EF Core rather than replacing them.
 
 ```bash
@@ -124,7 +123,7 @@ box to operate.
 | **[The `rask` CLI](docs/cli.md)** · **[Deployment](docs/deployment.md)** | `new` / `dev` / `db` / `deploy`; Docker over SSH, auto-HTTPS, bare-VPS setup |
 | **[DevTools](docs/devtools.md)** | A panel in the page while you develop: the wire traffic and the component tree with props. Gone from every Release build |
 | **[Data](docs/data.md)** · **[CQRS](docs/cqrs.md)** · **[Auth](docs/authentication.md)** · **[Jobs](docs/jobs.md)** · **[File storage](docs/file-storage.md)** · **[SQLite](docs/sqlite.md)** | The database-backed pillars |
-| **[HTTP APIs](docs/api-endpoints.md)** | API controllers and minimal APIs, hosted properly and called through a client generated from them |
+| **[HTTP endpoints](docs/http-endpoints.md)** | Plain ASP.NET minimal APIs and controllers, with the tenant, the data and typed refusals answered as problem documents inside them |
 | **[Migrating from Blazor](docs/migration-from-blazor.md)** · **[Diagnostics](docs/diagnostics.md)** | Day-to-day differences side by side; every RASK build error and its fix |
 
 The full index is **[`docs/`](docs/)**, and the other packages are listed in

@@ -18,7 +18,7 @@ public sealed class Roster : Aggregate<Guid>, IHasTimestamps, IVersioned, IDelet
 
     public static Roster Named(string name, string slot, string note, string badge)
     {
-        var roster = new Roster { Id = Guid.NewGuid(), Name = name };
+        var roster = new Roster { Name = name };
         roster._slots.Add(RosterSlot.Holding(slot, note));
         roster._badges.Add(RosterBadge.Called(badge));
         return roster;
@@ -44,7 +44,7 @@ public sealed class RosterSlot : Entity<Guid>
 
     internal static RosterSlot Holding(string label, string note)
     {
-        var slot = new RosterSlot { Id = Guid.NewGuid(), Label = label };
+        var slot = new RosterSlot { Label = label };
         slot._notes.Add(SlotNote.Saying(note));
         return slot;
     }
@@ -57,7 +57,7 @@ public sealed class SlotNote : Entity<Guid>
 
     public string Text { get; private set; } = "";
 
-    internal static SlotNote Saying(string text) => new() { Id = Guid.NewGuid(), Text = text };
+    internal static SlotNote Saying(string text) => new() { Text = text };
 }
 
 /// <summary>A child that opts in, which it keeps.</summary>
@@ -67,7 +67,7 @@ public sealed class RosterBadge : Entity<Guid>, IHasTimestamps
 
     public string Title { get; private set; } = "";
 
-    internal static RosterBadge Called(string title) => new() { Id = Guid.NewGuid(), Title = title };
+    internal static RosterBadge Called(string title) => new() { Title = title };
 }
 
 /// <summary>
@@ -175,7 +175,7 @@ public sealed class ChildStampsTests : IDisposable
         slot.Relabel("door");
 
         InvalidOperationException refused;
-        using (Tenant.Across())
+        using (TenantInFlight.Across())
         {
             refused = await Assert.ThrowsAsync<InvalidOperationException>(
                 () => database.Context.SaveChangesAsync(TestContext.Current.CancellationToken));

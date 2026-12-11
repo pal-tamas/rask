@@ -50,10 +50,15 @@ public sealed partial class Convoy : Aggregate<Guid>, IVersioned
     {
         for (var i = 0; i < trucks.Count; i++)
         {
-            Refuse.When(string.Equals(trucks[i].Plate, Banned, StringComparison.Ordinal), () => trucks[i].Plate, "That truck is banned.");
+            if (string.Equals(trucks[i].Plate, Banned, StringComparison.Ordinal))
+            {
+                throw new TestRefusal("That truck is banned.", $"Trucks[{i}].Plate");
+            }
         }
 
-        _ = Trucks.Sync(trucks, s => s.Id, ConvoyTruck.For, (t, s) => t.Take(s));
+        // The write the generated Update makes of a list, reached through the tests' internals: what a form over an
+        // operation that takes rows is read from and saved through (an app's operation adds and removes one at a time).
+        Trucks.Set(trucks, s => s.Id, ConvoyTruck.For, (t, s) => t.Take(s));
     }
 
     public void Open(RigOpening opening) => Opening = opening;
@@ -77,8 +82,8 @@ public sealed partial class Convoy : Aggregate<Guid>, IVersioned
     // The tests' own way to a stored convoy.
     internal static Convoy Assembled(string name, params ConvoyTruckSpec[] trucks)
     {
-        var convoy = new Convoy { Id = Guid.CreateVersion7(), Name = name, Km = RigKm.Create(0, 10), Opening = RigOpening.Create(null, null) };
-        _ = convoy.Trucks.Sync(trucks, s => s.Id, ConvoyTruck.For, (t, s) => t.Take(s));
+        var convoy = new Convoy { Name = name, Km = RigKm.Create(0, 10), Opening = RigOpening.Create(null, null) };
+        convoy.Trucks.Add(trucks.Select(ConvoyTruck.For));
         return convoy;
     }
 }
@@ -93,7 +98,7 @@ public sealed class ConvoyTruck : Entity<Guid>
 
     internal static ConvoyTruck For(ConvoyTruckSpec spec)
     {
-        var truck = new ConvoyTruck { Id = Guid.CreateVersion7() };
+        var truck = new ConvoyTruck();
         truck.Take(spec);
         return truck;
     }

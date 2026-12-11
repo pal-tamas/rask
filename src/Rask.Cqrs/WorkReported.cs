@@ -8,14 +8,14 @@ namespace Rask.Jobs;
 /// </summary>
 /// <remarks>
 ///     <para>
-///         <c>Ui.WorkNotices</c> and <c>Ui.WorkList</c> show it to the user who enqueued the job, in the tenant they enqueued it
-///         in — and, for a job enqueued <c>.ByTenant()</c>, to that tenant's other users who pass its handler's
-///         <c>[Authorize]</c>: who it is for travels with the event and never across the wire. Reports are kept to the latest and
+///         It is for the user who enqueued the job, in the tenant they enqueued it in — and, for a job enqueued
+///         <c>.ByTenant()</c>, for that tenant's other users who pass its handler's <c>[Authorize]</c>: who it is for travels
+///         with the event and never across the wire. Reports are kept to the latest and
 ///         published at most about four times a second, so an <see cref="IEventHandler{TEvent}" /> of it — the mail that says
 ///         an import is done — sees each state change without a flood.
 ///     </para>
 ///     <para>
-///         Why a job failed is not in it: the bell says <see cref="WorkState.Failed" />, and the error stays on the
+///         Why a job failed is not in it: it says <see cref="WorkState.Failed" />, and the error stays on the
 ///         operator's board. <see cref="Detail" /> is only what the handler chose to say (<c>Jobs.Warn</c>, <c>Jobs.Fail</c>,
 ///         <c>Jobs.Note</c>).
 ///     </para>

@@ -29,9 +29,9 @@ internal static class RaskRequestValidation
         services.TryAddEnumerable(ServiceDescriptor.Transient(
             typeof(IRequestValidator<>), typeof(FluentValidationRequestValidator<>)));
 
-        // The client-side pre-check. AddRaskCqrsClient asks for this optionally, so registering it is
-        // what turns "fail fast in the browser" on; without it a remote request is only validated once
-        // it reaches the server.
+        // The pre-check before a message leaves for another process (an [OffThread] worker). The transport asks
+        // for this optionally, so registering it is what turns "fail fast" on; without it a message is only
+        // validated once it arrives.
         services.TryAddSingleton<IRemoteRequestValidator, RaskRemoteRequestValidator>();
 
         return services;

@@ -145,7 +145,7 @@ public sealed class Agreement : Aggregate<int>, IHasTimestamps, IVersioned, IUpd
 
 /// <summary>
 /// A delete the database refuses because the row is still referenced fails with the sentence the model declared
-/// — a <see cref="RaskValidationException" /> about the delete as a whole, naming no field — instead of as the
+/// — an <see cref="InUse" /> about the delete as a whole, naming no field — instead of as the
 /// provider's <see cref="DbUpdateException" />. Without a sentence, or when it was not a delete, nothing changes.
 /// </summary>
 public sealed class ReferencedDeleteTests : IDisposable
@@ -162,7 +162,7 @@ public sealed class ReferencedDeleteTests : IDisposable
         await trailer.Save(cancellationToken: Cancellation);
         await Docket.For(trailer.Id).Save(cancellationToken: Cancellation);
 
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(
+        var refused = await Assert.ThrowsAsync<InUse>(
             () => Trailer.Delete(trailer.Id, cancellationToken: Cancellation));
 
         var failure = Assert.Single(refused.Failures);
@@ -170,8 +170,6 @@ public sealed class ReferencedDeleteTests : IDisposable
         Assert.Empty(failure.Fields);
         Assert.Null(failure.Marked);
         Assert.Equal("fk_dockets_trailer_id", failure.Source);
-        Assert.Equal([Trailer.OnADocket], refused.Errors[""]);
-        Assert.Single(refused.Errors);
         Assert.IsType<DbUpdateException>(refused.InnerException);
     }
 
@@ -183,7 +181,7 @@ public sealed class ReferencedDeleteTests : IDisposable
         await trailer.Save(cancellationToken: Cancellation);
         await Docket.For(trailer.Id).Save(cancellationToken: Cancellation);
 
-        await Assert.ThrowsAsync<RaskValidationException>(
+        await Assert.ThrowsAsync<InUse>(
             () => Trailer.Delete(trailer.Id, cancellationToken: Cancellation));
 
         Assert.Equal(1, await Trailer.Count(t => t.Plate == "ABC-123", Cancellation));
@@ -214,7 +212,7 @@ public sealed class ReferencedDeleteTests : IDisposable
              """,
             Cancellation);
 
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(
+        var refused = await Assert.ThrowsAsync<InUse>(
             () => Tractor.Delete(tractor.Id, cancellationToken: Cancellation));
 
         var failure = Assert.Single(refused.Failures);
@@ -232,7 +230,7 @@ public sealed class ReferencedDeleteTests : IDisposable
         await Docket.For(trailer.Id).Save(cancellationToken: Cancellation);
 
         database.Context.Remove(await database.Context.Set<Trailer>().SingleAsync(Cancellation));
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(
+        var refused = await Assert.ThrowsAsync<InUse>(
             () => database.Context.SaveChangesAsync(Cancellation));
 
         Assert.Equal(Trailer.OnADocket, Assert.Single(refused.Failures).Message);
@@ -248,7 +246,7 @@ public sealed class ReferencedDeleteTests : IDisposable
         await database.Context.Set<Docket>().LoadAsync(Cancellation);
 
         // EF Core refuses this one itself, in Remove, before the database is asked.
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(
+        var refused = await Assert.ThrowsAsync<InUse>(
             () => Trailer.Delete(trailer.Id, db: database.Context, cancellationToken: Cancellation));
 
         var failure = Assert.Single(refused.Failures);
@@ -267,7 +265,7 @@ public sealed class ReferencedDeleteTests : IDisposable
         await Fence.Of(yard.Id).Save(cancellationToken: Cancellation);
         await database.Context.Set<Fence>().LoadAsync(Cancellation);
 
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(
+        var refused = await Assert.ThrowsAsync<InUse>(
             () => Yard.Delete(yard.Id, db: database.Context, cancellationToken: Cancellation));
 
         Assert.Equal(Yard.HasAFence, Assert.Single(refused.Failures).Message);
@@ -323,7 +321,7 @@ public sealed class ReferencedDeleteTests : IDisposable
     {
         await using var database = await StartDatabaseAsync();
 
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(
+        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(
             () => Docket.For(404).Save(cancellationToken: Cancellation));
 
         Assert.Equal(["TrailerId"], refused.Errors.Keys);
@@ -338,7 +336,7 @@ public sealed class ReferencedDeleteTests : IDisposable
         await yard.Save(cancellationToken: Cancellation);
         await Fence.Of(yard.Id).Save(cancellationToken: Cancellation);
 
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(
+        var refused = await Assert.ThrowsAsync<InUse>(
             () => Yard.Delete(yard.Id, cancellationToken: Cancellation));
 
         var failure = Assert.Single(refused.Failures);
@@ -354,7 +352,7 @@ public sealed class ReferencedDeleteTests : IDisposable
         await yard.Save(cancellationToken: Cancellation);
         await Shed.Of(yard.Id).Save(cancellationToken: Cancellation);
 
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(
+        var refused = await Assert.ThrowsAsync<InUse>(
             () => Yard.Delete(yard.Id, cancellationToken: Cancellation));
 
         var failure = Assert.Single(refused.Failures);
@@ -368,13 +366,13 @@ public sealed class ReferencedDeleteTests : IDisposable
         await using var database = await StartDatabaseAsync();
         var yard = Yard.Named("East");
         await yard.Save(cancellationToken: Cancellation);
-        RaskValidationException? refused = null;
+        InUse? refused = null;
 
         await Db.Transaction(
             async () =>
             {
                 await Gate.Of(yard.Id).Save(cancellationToken: Cancellation);
-                refused = await Assert.ThrowsAsync<RaskValidationException>(
+                refused = await Assert.ThrowsAsync<InUse>(
                     () => Yard.Delete(yard.Id, cancellationToken: Cancellation));
             },
             cancellationToken: Cancellation);
@@ -390,7 +388,7 @@ public sealed class ReferencedDeleteTests : IDisposable
         await yard.Save(cancellationToken: Cancellation);
         await Gate.Of(yard.Id).Save(cancellationToken: Cancellation);
 
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(
+        var refused = await Assert.ThrowsAsync<InUse>(
             () => database.Context.Set<Yard>().Where(y => y.Name == "East").ExecuteDeleteAsync(Cancellation));
 
         var failure = Assert.Single(refused.Failures);
@@ -413,7 +411,7 @@ public sealed class ReferencedDeleteTests : IDisposable
              """,
             Cancellation);
 
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(
+        var refused = await Assert.ThrowsAsync<InUse>(
             () => database.Context.Set<Tractor>().ExecuteDeleteAsync(Cancellation));
 
         Assert.Equal(Tractor.InUse, Assert.Single(refused.Failures).Message);
@@ -450,7 +448,7 @@ public sealed class ReferencedDeleteTests : IDisposable
         await using var database = await StartDatabaseAsync();
         await Badge.Numbered("A-1").Save(cancellationToken: Cancellation);
 
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(
+        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(
             () => Badge.Numbered("A-1").Save(cancellationToken: Cancellation));
 
         Assert.Equal([Badge.SerialTaken], refused.Errors["Serial"]);

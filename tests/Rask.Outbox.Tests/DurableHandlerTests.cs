@@ -68,12 +68,12 @@ public sealed class AnnouncePacked : IDurableHandler<Packed>
     public Task Handle(Packed e) => Dispatcher.Publish(new Announced(e.Id));
 }
 
-/// <summary>Records who the handler ran for, as <c>Current.UserId</c> sees it.</summary>
+/// <summary>Records who the handler ran for, as <c>CurrentUser.Id</c> sees it.</summary>
 public sealed class WhoPacked(ShippingLog log) : IDurableHandler<Packed>
 {
     public Task Handle(Packed e)
     {
-        log.Add($"who:{Current.UserId?.ToString() ?? "nobody"}");
+        log.Add($"who:{CurrentUser.Id?.ToString() ?? "nobody"}");
         return Task.CompletedTask;
     }
 }

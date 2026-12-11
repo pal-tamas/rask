@@ -376,9 +376,16 @@ public abstract partial class Component
     // not a fault. Said in the catch's filter, so a refusal no session's toast took is left to the clauses after it.
     private static bool Refused(Component owner, Exception ex)
     {
-        if (Authorization.HandlerForbiddenException.Find(ex) is not null)
+        if (Authorization.HandlerForbiddenException.Find(ex) is not null || Refusal.Of<NotAdmitted>(ex) is not null)
         {
             ForbiddenAction.Say();
+            return true;
+        }
+
+        // What the handler was about is gone — deleted meanwhile: nothing to say, and the page renders without it.
+        if (Refusal.Of<NotFound>(ex) is { } missing)
+        {
+            ReportRefused(owner, missing.Failures);
             return true;
         }
 

@@ -3,17 +3,15 @@ using Microsoft.EntityFrameworkCore.Metadata;
 
 namespace Rask.Data.Tests;
 
-// A Guid-keyed entity with one factory that assigns its id and one that forgets to, saved the way a domain
-// operation saves — through a context.
+// A Guid-keyed entity, given its id where it is built (RASK239), saved the way a domain operation saves — through a
+// context. A Guid key left empty is a state nothing can build any more, so no test asks for its refusal.
 public sealed class Voucher : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdatable, IDeletable
 {
     private Voucher() { }
 
     public string Code { get; private set; } = "";
 
-    public static Voucher Issue(string code) => new() { Id = Uuid.Create(), Code = code };
-
-    public static Voucher WithoutId(string code) => new() { Code = code };
+    public static Voucher Issue(string code) => new() { Code = code };
 }
 
 public sealed class ModelKeyConventionTests : IDisposable
@@ -24,18 +22,6 @@ public sealed class ModelKeyConventionTests : IDisposable
 
     private Task<TestDatabase> StartDatabaseAsync() =>
         TestDatabase.Start(o => o.UseSqlite(_sqlite.ConnectionString));
-
-    [Fact]
-    public async Task An_entity_added_with_its_Guid_key_unassigned_is_refused_rather_than_inserted_empty()
-    {
-        await using var database = await StartDatabaseAsync();
-
-        database.Context.Add(Voucher.WithoutId("EMPTY"));
-
-        var error = await Assert.ThrowsAsync<InvalidOperationException>(() => database.Context.SaveChangesAsync(TestContext.Current.CancellationToken));
-        Assert.Contains("'Voucher'", error.Message, StringComparison.Ordinal);
-        Assert.Contains("Uuid.Create()", error.Message, StringComparison.Ordinal);
-    }
 
     [Fact]
     public async Task An_entity_that_assigns_its_own_key_is_inserted_with_it()

@@ -7,7 +7,8 @@ namespace Rask.Data.Tests;
 
 // Who may write an aggregate is its [Authorize]: every write asks it — the generated entries, and the writes that are no
 // entry (Save(), X.Create(x), X.Update(id, x => …), X.Delete(id), x.Delete() then Save()) — the method's own over the
-// aggregate's, refusing with a ForbiddenException; its roles before anything is read, its policy of the aggregate itself.
+// aggregate's, refusing with a Forbidden; its roles before anything is read, its policy of the aggregate itself. A step's
+// or a factory's own guards its entry: a save, and an insert the app's own code makes, ask the aggregate's.
 // Current.IsAuthorized answers by the same rule.
 public sealed class AuthorizeWritesTests : IDisposable
 {
@@ -25,10 +26,10 @@ public sealed class AuthorizeWritesTests : IDisposable
 
         using var signedIn = Current.UsePrincipal(Signed("Sailor"));
 
-        await Assert.ThrowsAsync<ForbiddenException>(() => Lantern.Create("Pier", 1, Token));
-        await Assert.ThrowsAsync<ForbiddenException>(() => Lantern.Update(lantern.Id, 0, "Pier", 1, Token));
-        await Assert.ThrowsAsync<ForbiddenException>(() => Lantern.Polish(lantern.Id, 0, Token));
-        await Assert.ThrowsAsync<ForbiddenException>(() => Lantern.Delete(lantern.Id, 0, Token));
+        await Assert.ThrowsAnyAsync<Forbidden>(() => Lantern.Create("Pier", 1, Token));
+        await Assert.ThrowsAnyAsync<Forbidden>(() => Lantern.Update(lantern.Id, 0, "Pier", 1, Token));
+        await Assert.ThrowsAnyAsync<Forbidden>(() => Lantern.Polish(lantern.Id, 0, Token));
+        await Assert.ThrowsAnyAsync<Forbidden>(() => Lantern.Delete(lantern.Id, 0, Token));
         Assert.Equal(("Harbour", 0), await StoredAsync(database, lantern.Id));
     }
 
@@ -43,13 +44,13 @@ public sealed class AuthorizeWritesTests : IDisposable
         var found = (await Lantern.Find(lantern.Id, Token))!;
         found.Polish();
 
-        await Assert.ThrowsAsync<ForbiddenException>(() => Lantern.Update(lantern.Id, _ => { applied = true; }, cancellationToken: Token));
-        await Assert.ThrowsAsync<ForbiddenException>(() => Lantern.Delete(lantern.Id, db: database.Context, cancellationToken: Token));
-        await Assert.ThrowsAsync<ForbiddenException>(() => found.Save(cancellationToken: Token));
-        await Assert.ThrowsAsync<ForbiddenException>(() => Lantern.New("Pier", 1).Save(cancellationToken: Token));
-        await Assert.ThrowsAsync<ForbiddenException>(() => Lantern.Create(Lantern.New("Pier", 1), cancellationToken: Token));
+        await Assert.ThrowsAnyAsync<Forbidden>(() => Lantern.Update(lantern.Id, _ => { applied = true; }, cancellationToken: Token));
+        await Assert.ThrowsAnyAsync<Forbidden>(() => Lantern.Delete(lantern.Id, db: database.Context, cancellationToken: Token));
+        await Assert.ThrowsAnyAsync<Forbidden>(() => found.Save(cancellationToken: Token));
+        await Assert.ThrowsAnyAsync<Forbidden>(() => Lantern.New("Pier", 1).Save(cancellationToken: Token));
+        await Assert.ThrowsAnyAsync<Forbidden>(() => Lantern.Create(Lantern.New("Pier", 1), cancellationToken: Token));
         found.Delete();
-        await Assert.ThrowsAsync<ForbiddenException>(() => found.Save(cancellationToken: Token));
+        await Assert.ThrowsAnyAsync<Forbidden>(() => found.Save(cancellationToken: Token));
         Assert.False(applied);
         Assert.Equal(("Harbour", 0), await StoredAsync(database, lantern.Id));
     }
@@ -82,7 +83,7 @@ public sealed class AuthorizeWritesTests : IDisposable
         var found = (await Lantern.Find(lantern.Id, Token))!;
         found.Light(9);
 
-        await Assert.ThrowsAsync<ForbiddenException>(() => found.Save(cancellationToken: Token));
+        await Assert.ThrowsAnyAsync<Forbidden>(() => found.Save(cancellationToken: Token));
         Assert.Equal(("Harbour", 6), await StoredAsync(database, lantern.Id));
     }
 
@@ -103,7 +104,7 @@ public sealed class AuthorizeWritesTests : IDisposable
         await using var database = await StartDatabaseAsync();
         var lantern = await KeptAsync();
 
-        var refused = await Assert.ThrowsAsync<ForbiddenException>(() => Lantern.Polish(lantern.Id, 0, Token));
+        var refused = await Assert.ThrowsAsync<NotAdmitted>(() => Lantern.Polish(lantern.Id, 0, Token));
 
         Assert.False(refused.IsAuthenticated);
         Assert.Contains("Lantern.Polish needs one of the roles 'Keeper'", refused.Message, StringComparison.Ordinal);
@@ -130,8 +131,8 @@ public sealed class AuthorizeWritesTests : IDisposable
 
         using (Current.UsePrincipal(Signed("Sailor")))
         {
-            await Assert.ThrowsAsync<ForbiddenException>(() => Buoy.Create("Red", Token));
-            await Assert.ThrowsAsync<ForbiddenException>(() => Buoy.New("Green").Save(cancellationToken: Token));
+            await Assert.ThrowsAnyAsync<Forbidden>(() => Buoy.Create("Red", Token));
+            await Assert.ThrowsAnyAsync<Forbidden>(() => Buoy.New("Green").Save(cancellationToken: Token));
         }
 
         using var signedIn = Current.UsePrincipal(Signed("Harbourmaster"));
@@ -153,10 +154,10 @@ public sealed class AuthorizeWritesTests : IDisposable
         var expedition = Expedition.Planned("North", 2);
         await expedition.Save(cancellationToken: Token);
 
-        await Assert.ThrowsAsync<ForbiddenException>(() => Galleon.Update(galleon.Id, g => g.Arm(40), cancellationToken: Token));
-        await Assert.ThrowsAsync<ForbiddenException>(() => Expedition.Delete(expedition.Id, db: database.Context, cancellationToken: Token));
+        await Assert.ThrowsAnyAsync<Forbidden>(() => Galleon.Update(galleon.Id, g => g.Arm(40), cancellationToken: Token));
+        await Assert.ThrowsAnyAsync<Forbidden>(() => Expedition.Delete(expedition.Id, db: database.Context, cancellationToken: Token));
         expedition.Delete();
-        await Assert.ThrowsAsync<ForbiddenException>(() => expedition.Save(cancellationToken: Token));
+        await Assert.ThrowsAnyAsync<Forbidden>(() => expedition.Save(cancellationToken: Token));
         Assert.Equal(12, (await database.Load<Galleon>(galleon.Id, Token))!.Guns);
         Assert.NotNull(await database.Load<Expedition>(expedition.Id, Token));
     }
@@ -189,8 +190,8 @@ public sealed class AuthorizeWritesTests : IDisposable
 
         using var signedIn = Current.UsePrincipal(Named("bob"));
 
-        await Assert.ThrowsAsync<ForbiddenException>(() => CaptainsLog.Note(log.Id, 0, Token));
-        await Assert.ThrowsAsync<ForbiddenException>(() => CaptainsLog.Create("ann", Token));
+        await Assert.ThrowsAnyAsync<Forbidden>(() => CaptainsLog.Note(log.Id, 0, Token));
+        await Assert.ThrowsAnyAsync<Forbidden>(() => CaptainsLog.Create("ann", Token));
         Assert.Equal(0, (await database.Load<CaptainsLog>(log.Id, Token))!.Lines);
     }
 
@@ -200,7 +201,7 @@ public sealed class AuthorizeWritesTests : IDisposable
         await using var database = await StartDatabaseAsync();
         using var signedIn = Current.UsePrincipal(Named("ann"));
 
-        await Assert.ThrowsAsync<ForbiddenException>(() => CaptainsLog.Create("ann", Token));
+        await Assert.ThrowsAnyAsync<Forbidden>(() => CaptainsLog.Create("ann", Token));
 
         Assert.Empty(await database.Context.Set<CaptainsLog>().ToListAsync(Token));
     }

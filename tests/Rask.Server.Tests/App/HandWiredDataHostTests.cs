@@ -13,7 +13,6 @@ using Rask.Core.Live;
 using Rask.Core.Routing;
 using Rask.Cqrs;
 using Rask.Data;
-using Rask.Query;
 using Rask.Server.Tests.Infrastructure;
 using Rask.Tests.Shared;
 
@@ -92,6 +91,9 @@ public sealed class HandlerGate
     public Guid? WroteIn { get; set; }
 
     public bool? SawOwnWrite { get; set; }
+
+    /// <summary>Whether the page shows its query of the tenant's rows: off, it reads nothing on its own.</summary>
+    public bool ShowsQuery { get; set; }
 }
 
 /// <summary>A live page: who and which tenant on its first render, and its tenant's rows when asked.</summary>
@@ -99,10 +101,14 @@ public sealed partial class TerminalsApp(HandlerGate gate, Microsoft.JSInterop.I
 {
     private List<string>? _names;
 
+    // The tenant's rows as a query: read for whoever the session is working for when it reads.
+    private Query<List<string>> Terminals => Query(() => Terminal.OrderBy(t => t.Name).Select(t => t.Name));
+
     protected override Component? Render() =>
     [
-        Markup.P[$"tenant={Tenant.Key?.ToString() ?? "none"}"],
-        Markup.P[$"user={Current.UserId?.ToString() ?? "nobody"}"],
+        gate.ShowsQuery ? Markup.P[$"queried={string.Join(',', Terminals.Data ?? [])}"] : null,
+        Markup.P[$"tenant={TenantInFlight.Key?.ToString() ?? "none"}"],
+        Markup.P[$"user={CurrentUser.Id?.ToString() ?? "nobody"}"],
         Markup.P[$"names={(_names is null ? "unread" : string.Join(',', _names))}"],
         Button.OnClick(Load)["load"],
         Button.OnClick(AddWhenLetThrough)["add"],
@@ -137,21 +143,21 @@ public sealed partial class TerminalsApp(HandlerGate gate, Microsoft.JSInterop.I
     private async Task AddWhenLetThrough()
     {
         await Load();
-        gate.ReadIn = Tenant.Key;
+        gate.ReadIn = TenantInFlight.Key;
         gate.Reached.TrySetResult();
         await gate.Open.Task;
 
-        gate.WroteIn = Tenant.Key;
+        gate.WroteIn = TenantInFlight.Key;
         await Terminal.Named("Added").Save();
     }
 
     // The same, held by a call into the page's script: only a frame from the connection lets it through.
     private async Task AddWhenThePageAnswers()
     {
-        gate.ReadIn = Tenant.Key;
+        gate.ReadIn = TenantInFlight.Key;
         await js.InvokeAsync<string>("prompt", ["name?"]);
 
-        gate.WroteIn = Tenant.Key;
+        gate.WroteIn = TenantInFlight.Key;
         await Terminal.Named("Asked").Save();
     }
 }
@@ -183,8 +189,8 @@ public sealed partial class HandWiredDataHostTests : IDisposable
     {
         using var host = await StartAsync();
 
-        var acme = await GetAsync(host, "/api/terminals", tenant: 7);
-        var globex = await GetAsync(host, "/api/terminals", tenant: 8);
+        var acme = await GetAsync(host, "/external/api/terminals", tenant: 7);
+        var globex = await GetAsync(host, "/external/api/terminals", tenant: 8);
 
         Assert.Equal("Budapest,Szeged", acme);
         Assert.Equal("Vienna", globex);
@@ -195,7 +201,7 @@ public sealed partial class HandWiredDataHostTests : IDisposable
     {
         using var host = await StartAsync();
 
-        var names = await GetAsync(host, "/api/terminals", tenant: null);
+        var names = await GetAsync(host, "/external/api/terminals", tenant: null);
 
         Assert.Equal("", names);
     }
@@ -303,21 +309,21 @@ public sealed partial class HandWiredDataHostTests : IDisposable
     }
 
     [Fact]
-    public async Task What_the_session_s_queries_read_for_one_tenant_is_dropped_when_its_user_chooses_another()
+    public async Task What_the_session_s_queries_read_for_one_tenant_are_read_again_when_its_user_chooses_another()
     {
         using var host = await StartAsync(TenantFrom.ThePrincipal);
+        host.Services.GetRequiredService<HandlerGate>().ShowsQuery = true;
         var chosen = host.Services.GetRequiredService<ChosenPartner>();
         chosen.Kind = TenantFrom.ThePrincipal;
         var opened = await GetAsync(host, "/start", tenant: null, user: Alice, partner: 7);
-        var sessionId = MarkupAssert.SessionId(opened);
-        using var ws = await AttachAsync(host, sessionId, partner: 7);
-        var queries = (SessionQueryClient)host.Store.Peek(sessionId)!.Services.GetRequiredService<IQueryClient>();
-        queries.Set(QueryKey.Of("terminals"), "Budapest,Szeged");
+        using var ws = await AttachAsync(host, MarkupAssert.SessionId(opened), partner: 7);
+        Assert.Contains("queried=Budapest,Szeged<", opened, StringComparison.Ordinal);
 
         chosen.Now = 8;
-        await LoadAsync(ws, opened, "Vienna");
+        await ws.SendJsonAsync(new { id = MarkupAssert.FirstHandlerId(opened) }, ct: TestContext.Current.CancellationToken);
 
-        Assert.False(queries.TryGetData<string>(QueryKey.Of("terminals"), out _));
+        await ws.ReceiveUntilAsync(
+            f => f.Contains("queried=Vienna<", StringComparison.Ordinal), "the query read again for the tenant chosen now");
     }
 
     // A render nobody asked for has no request to ask about, and still must not draw one user's page in another's tenant.
@@ -380,7 +386,7 @@ public sealed partial class HandWiredDataHostTests : IDisposable
     {
         using var host = await StartAsync();
 
-        var saved = await GetAsync(host, "/api/terminals/add?name=Gyor", tenant: 8);
+        var saved = await GetAsync(host, "/external/api/terminals/add?name=Gyor", tenant: 8);
 
         await using var legacy = await host.Services.GetRequiredService<IDbContextFactory<LegacyTerminalContext>>()
             .CreateDbContextAsync(TestContext.Current.CancellationToken);
@@ -405,7 +411,7 @@ public sealed partial class HandWiredDataHostTests : IDisposable
                 $"DROP INDEX \"IX_Terminals_Name_TenantId\"", TestContext.Current.CancellationToken);
         }
 
-        var sameTenant = await GetAsync(host, "/api/terminals/add?name=Budapest", tenant: 7);
+        var sameTenant = await GetAsync(host, "/external/api/terminals/add?name=Budapest", tenant: 7);
 
         // The database decides, and this one has no index to refuse with: a save never seeks the rule first.
         Assert.Equal("saved", sameTenant);
@@ -456,7 +462,6 @@ public sealed partial class HandWiredDataHostTests : IDisposable
                 services.AddSingleton<EventWitnessLog>();
                 services.AddScoped<EventWitness>();
                 services.AddSingleton<ISessionRevalidator, PartnerRevalidator>();
-                services.AddScoped<IQueryClient>(static _ => new SessionQueryClient(new NothingToAsk()));
                 if (log is not null)
                 {
                     services.AddLogging(logging => logging.AddProvider(log));
@@ -498,21 +503,21 @@ public sealed partial class HandWiredDataHostTests : IDisposable
 
                 app.UseRaskData();
 
-                app.Map("/api/terminals/add", add => add.Run(static async context =>
+                app.Map("/external/api/terminals/add", add => add.Run(static async context =>
                 {
                     try
                     {
                         await Terminal.Named(context.Request.Query["name"]!).Save();
                         await context.Response.WriteAsync("saved");
                     }
-                    catch (RaskValidationException refused)
+                    catch (UnprocessableContent refused)
                     {
                         var failure = refused.Failures.Single();
                         await context.Response.WriteAsync(
                             $"refused|{failure.Message}|{string.Join(',', failure.Fields)}|{refused.InnerException is null}");
                     }
                 }));
-                app.Map("/api/terminals/pair", pair => pair.Run(static async context =>
+                app.Map("/external/api/terminals/pair", pair => pair.Run(static async context =>
                 {
                     var name = context.Request.Query["name"].ToString();
                     try
@@ -533,7 +538,7 @@ public sealed partial class HandWiredDataHostTests : IDisposable
                         await context.Response.WriteAsync(e.Message);
                     }
                 }));
-                app.Map("/api/terminals", list => list.Run(static async context =>
+                app.Map("/external/api/terminals", list => list.Run(static async context =>
                     await context.Response.WriteAsync(string.Join(',', await Terminal.OrderBy(t => t.Name).Select(t => t.Name)))));
             },
             diffMode: LiveDiffMode.DisabledFull);
@@ -604,7 +609,7 @@ public sealed partial class HandWiredDataHostTests : IDisposable
         if (partner is { } number)
         {
             identity.AddClaim(tenantFrom == TenantFrom.TheRaskClaim
-                ? new Claim(Tenant.ClaimType, new Guid(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, (byte)number).ToString())
+                ? new Claim(TenantInFlight.ClaimType, new Guid(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, (byte)number).ToString())
                 : new Claim(PartnerClaim, number.ToString(System.Globalization.CultureInfo.InvariantCulture)));
             identity.AddClaim(new Claim(ClaimTypes.Role, $"partner-{number}"));
         }
@@ -616,7 +621,7 @@ public sealed partial class HandWiredDataHostTests : IDisposable
     private static Guid? TenantOf(LiveSession session)
     {
         using var work = new SessionDataScope().Enter(session.Services);
-        return Tenant.Key;
+        return TenantInFlight.Key;
     }
 
     private static int? PartnerOf(ClaimsPrincipal? principal) =>
@@ -672,27 +677,5 @@ public sealed partial class HandWiredDataHostTests : IDisposable
             new(chosen.Now is { } partner
                 ? Principal(Guid.Parse(principal.FindFirstValue(ClaimTypes.NameIdentifier)!), partner, chosen.Kind)
                 : principal);
-    }
-
-    // A query cache needs a dispatcher. Nothing here dispatches.
-    private sealed class NothingToAsk : IDispatcher
-    {
-        public Task<TResult> Query<TResult>(IQuery<TResult> query, CancellationToken cancellationToken = default) =>
-            throw new NotSupportedException();
-
-        public Task Send(ICommand command, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-
-        public Task<TResult> Send<TResult>(ICommand<TResult> command, CancellationToken cancellationToken = default) =>
-            throw new NotSupportedException();
-
-        public Task Publish<TEvent>(TEvent e, CancellationToken cancellationToken = default)
-            where TEvent : IEvent => throw new NotSupportedException();
-
-        public IAsyncEnumerable<TEvent> Subscribe<TEvent>(CancellationToken cancellationToken = default)
-            where TEvent : IEvent => throw new NotSupportedException();
-
-        public IAsyncEnumerable<TEvent> Subscribe<TEvent>(
-            ISubscription<TEvent> subscription, CancellationToken cancellationToken = default)
-            where TEvent : IEvent => throw new NotSupportedException();
     }
 }

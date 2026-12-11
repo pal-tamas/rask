@@ -2,7 +2,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Rask.Core.Authentication;
 using Rask.Cqrs;
-using Rask.Query;
 using Rask.Site.Features;
 
 namespace Rask.Site;
@@ -29,10 +28,6 @@ public static class ExampleServiceCollectionExtensions
         services.TryAddSingleton(TimeProvider.System);
         services.AddSingleton<IBannedWordService, BannedWordService>();
 
-        // The app frame demo's bell and list (Ui.WorkNotices, Ui.WorkList): a browser has no jobs, so a board plays an
-        // import that moves on and finishes, beside an export that failed and a report that is done.
-        services.TryAddScoped<Rask.Jobs.IWorkBoard, Rask.Site.Features.UiDocs.Demos.DemoWorkBoard>();
-
         // Toggleable demo auth for the User-gating showcase (/user). Registered as the concrete
         // type (so the demo can sign in/out) and as IUserProvider (so injected consumers resolve it).
         // Defaults to anonymous, so other pages are unaffected. Scoped — NOT singleton — so each
@@ -43,20 +38,10 @@ public static class ExampleServiceCollectionExtensions
         services.AddScoped<DemoUserProvider>();
         services.AddScoped<IUserProvider>(sp => sp.GetRequiredService<DemoUserProvider>());
 
-        // The CQRS showcase slice (docs/cqrs.md). One host-agnostic AddRaskCqrs call registers the
-        // source-generated handlers on both the Server and WASM hosts; the store is scoped so each
-        // live session counts independently, and the sample-defined DispatchLogBehavior is the
-        // decorator hook in action.
-        services.AddScoped<CqrsCounterStore>();
-        // The Rask.Query showcase's parcels (docs/query.md), scoped for the same reason: each session ships its own.
+        // The query showcase's parcels (docs/query.md), scoped so each live session ships its own; one
+        // host-agnostic AddRaskCqrs call registers the source-generated handlers on both hosts.
         services.AddScoped<ParcelStore>();
-        services.AddRaskCqrs(o => o.AddOpenBehavior(typeof(DispatchLogBehavior<,>)));
-
-        // The query cache the Rask.Query and subscriptions demos read through QueryClient. In the browser the Rask
-        // package's WASM wiring registers it too (a second call is a no-op); the publish's prerender pass renders this
-        // app as a plain net11.0 process, which gets the package's SERVER build and so none of that wiring — without
-        // this line both guides threw there and shipped to crawlers as the boot shell.
-        services.AddRaskQuery();
+        services.AddRaskCqrs();
 
         // The Todos screen's persistence seam. Transient — a fresh seeded in-memory store per page, so
         // the Server/WASM showcase keeps its original transient behaviour. A host can register a durable

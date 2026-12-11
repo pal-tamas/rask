@@ -13,8 +13,8 @@ namespace Rask.Cqrs;
 ///         constraints a codec implies (RASK053) apply to them.
 ///     </para>
 ///     <para>
-///         Applied by <c>Rask.Cqrs.Client</c> and <c>Rask.Cqrs.Server</c>. It is public so that a
-///         third-party transport can opt into the same code generation.
+///         Rask ships no transport that applies it (an <c>[OffThread]</c> message gets its codec without
+///         one). It is public so that a third-party transport can opt into the code generation.
 ///     </para>
 /// </remarks>
 [AttributeUsage(AttributeTargets.Assembly, AllowMultiple = false)]

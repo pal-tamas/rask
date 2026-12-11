@@ -9,7 +9,7 @@ using Rask.Generators.Shared;
 namespace Rask.Batteries.Generators.Analyzers;
 
 /// <summary>
-///     RASK165 — a configuration call the generators read from the source — <c>KeepEmpty(…)</c>, <c>Columns(…)</c>, <c>Json(…)</c>,
+///     RASK165 — a configuration call the generators read from the source — <c>KeepEmpty(…)</c>, <c>Json(…)</c>,
 ///     <c>IsUnique("…")</c> — written where they cannot see it; RASK172 — the same for how an operation runs
 ///     (<c>Operation(x =&gt; x.M, manyAggregates: …, forUpdate: …)</c>), which its generated entry would then not do.
 /// </summary>
@@ -32,7 +32,7 @@ public sealed class UnreadConfigurationAnalyzer : DiagnosticAnalyzer
         DiagnosticHelp.Category,
         DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
-        description: "KeepEmpty, Columns, Json and IsUnique(message) are read from the entity's own static Configure, as "
+        description: "KeepEmpty, Json and IsUnique(message) are read from the entity's own static Configure, as "
                      + "written there, because the generated model, writes and read face exist before any EF model "
                      + "is built. Anywhere else the column is still configured, but the generated code acts as if "
                      + "the call were never made.",
@@ -86,7 +86,6 @@ public sealed class UnreadConfigurationAnalyzer : DiagnosticAnalyzer
     private enum ReadCall
     {
         KeepEmpty,
-        Columns,
         Json,
         IsUnique,
         Operation,
@@ -97,7 +96,6 @@ public sealed class UnreadConfigurationAnalyzer : DiagnosticAnalyzer
         (method.ContainingType.ToDisplayString(), method.Name, method.Parameters.Length) switch
         {
             ("Rask.Data.KeepEmptyBuilderExtensions", "KeepEmpty", _) => ReadCall.KeepEmpty,
-            ("Rask.Data.ValueObjectColumnsBuilderExtensions", "Columns", _) => ReadCall.Columns,
             ("Rask.Data.JsonBuilderExtensions", "Json", _) => ReadCall.Json,
             ("Rask.Data.ViolationMessageBuilderExtensions", "IsUnique", 2) => ReadCall.IsUnique,
             ("Rask.Data.OperationBuilderExtensions", "Operation", _) => ReadCall.Operation,
@@ -143,15 +141,9 @@ public sealed class UnreadConfigurationAnalyzer : DiagnosticAnalyzer
                 : null;
         }
 
-        if (arguments.Count == 0 ||
-            arguments[0].Expression is not LambdaExpressionSyntax { Body: MemberAccessExpressionSyntax })
-        {
-            return "its member is not a lambda naming a property";
-        }
-
-        return read == ReadCall.Columns &&
-               (arguments.Count < 2 || model.GetConstantValue(arguments[1].Expression, context.CancellationToken) is not { HasValue: true, Value: string })
-            ? "its pattern is not a constant"
+        return arguments.Count == 0 ||
+               arguments[0].Expression is not LambdaExpressionSyntax { Body: MemberAccessExpressionSyntax }
+            ? "its member is not a lambda naming a property"
             : null;
     }
 

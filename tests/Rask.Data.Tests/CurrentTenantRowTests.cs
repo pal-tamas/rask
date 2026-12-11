@@ -33,7 +33,12 @@ public sealed class GuidShop : Aggregate<Guid>
 
     public string Name { get; private set; } = "";
 
-    public static GuidShop Open(Guid id, string name) => new() { Id = id, Name = name };
+    public static GuidShop Open(Guid id, string name)
+    {
+        var shop = new GuidShop { Name = name };
+        typeof(Entity<Guid>).GetProperty(nameof(Id))!.SetValue(shop, id);   // the test's own fixed key, put in place as EF Core puts a stored one (Rask gives a new entity its own: RASK239)
+        return shop;
+    }
 }
 
 public sealed class TextShop : Aggregate<string>
@@ -46,7 +51,7 @@ public sealed class TextShop : Aggregate<string>
 }
 
 /// <summary>
-/// <c>Current.Tenant</c> is the app's own tenant row: read by the key in flight, held per key, dropped on a save, and
+/// <c>Tenant.Current</c> is the app's own tenant row: read by the key in flight, held per key, dropped on a save, and
 /// never another tenant's, nobody's, or a row that is gone.
 /// </summary>
 public sealed class CurrentTenantRowTests : IDisposable
@@ -67,7 +72,7 @@ public sealed class CurrentTenantRowTests : IDisposable
         await SeedAsync(database, NumberShop.Open(7, "Acme"), NumberShop.Open(8, "Globex"));
         UseTenant<NumberShop, NumberShopRead, int>(static key => row => row.Id == key, static row => row.Id);
 
-        using (Tenant.Use(7))
+        using (TenantInFlight.Use(7))
         {
             var row = CurrentRows.Tenant<NumberShopRead>();
 
@@ -83,9 +88,9 @@ public sealed class CurrentTenantRowTests : IDisposable
         await SeedAsync(database, BigShop.Open(5_000_000_000, "Acme"), BigShop.Open(5_000_000_001, "Globex"));
         UseTenant<BigShop, BigShopRead, long>(static key => row => row.Id == key, static row => row.Id);
 
-        using (Tenant.Use(5_000_000_001))
+        using (TenantInFlight.Use(5_000_000_001))
         {
-            Assert.Equal("Globex", CurrentRows.RequiredTenant<BigShopRead>().Name);
+            Assert.Equal("Globex", CurrentRows.Tenant<BigShopRead>()!.Name);
         }
     }
 
@@ -124,7 +129,7 @@ public sealed class CurrentTenantRowTests : IDisposable
         await SeedAsync(database, GuidShop.Open(acme, "Acme"), GuidShop.Open(Guid.NewGuid(), "Globex"));
         UseTenant<GuidShop, GuidShopRead, Guid>(static key => row => row.Id == key, static row => row.Id);
 
-        using (Tenant.Use(acme))
+        using (TenantInFlight.Use(acme))
         {
             Assert.Equal(acme, CurrentRows.Tenant<GuidShopRead>()!.Id);
         }
@@ -138,7 +143,7 @@ public sealed class CurrentTenantRowTests : IDisposable
         await SeedAsync(database, TextShop.Open(acme.ToString("D"), "Acme"), TextShop.Open(Guid.NewGuid().ToString("D"), "Globex"));
         UseTenant<TextShop, TextShopRead, string>(static key => row => row.Id == key, static row => row.Id);
 
-        using (Tenant.Use(acme))
+        using (TenantInFlight.Use(acme))
         {
             Assert.Equal("Acme", CurrentRows.Tenant<TextShopRead>()!.Name);
         }
@@ -152,15 +157,14 @@ public sealed class CurrentTenantRowTests : IDisposable
         UseTenant<NumberShop, NumberShopRead, int>(static key => row => row.Id == key, static row => row.Id);
         _queries.Reset();
 
-        using (Tenant.Use(7))
+        using (TenantInFlight.Use(7))
         {
-            using (Tenant.Across())
+            using (TenantInFlight.Across())
             {
                 Assert.Null(CurrentRows.Tenant<NumberShopRead>());
-                Assert.Throws<InvalidOperationException>(() => CurrentRows.RequiredTenant<NumberShopRead>());
             }
 
-            using (Tenant.None())
+            using (TenantInFlight.None())
             {
                 Assert.Null(CurrentRows.Tenant<NumberShopRead>());
             }
@@ -177,15 +181,15 @@ public sealed class CurrentTenantRowTests : IDisposable
         UseTenant<NumberShop, NumberShopRead, int>(static key => row => row.Id == key, static row => row.Id);
 
         string outer, inner, after;
-        using (Tenant.Use(7))
+        using (TenantInFlight.Use(7))
         {
-            outer = CurrentRows.RequiredTenant<NumberShopRead>().Name;
-            using (Tenant.Use(8))
+            outer = CurrentRows.Tenant<NumberShopRead>()!.Name;
+            using (TenantInFlight.Use(8))
             {
-                inner = CurrentRows.RequiredTenant<NumberShopRead>().Name;
+                inner = CurrentRows.Tenant<NumberShopRead>()!.Name;
             }
 
-            after = CurrentRows.RequiredTenant<NumberShopRead>().Name;
+            after = CurrentRows.Tenant<NumberShopRead>()!.Name;
         }
 
         Assert.Equal(("Acme", "Globex", "Acme"), (outer, inner, after));
@@ -199,11 +203,11 @@ public sealed class CurrentTenantRowTests : IDisposable
         UseTenant<NumberShop, NumberShopRead, int>(static key => row => row.Id == key, static row => row.Id);
         _queries.Reset();
 
-        using (Tenant.Use(7))
+        using (TenantInFlight.Use(7))
         {
             _ = CurrentRows.Tenant<NumberShopRead>();
             _ = CurrentRows.Tenant<NumberShopRead>();
-            _ = CurrentRows.RequiredTenant<NumberShopRead>();
+            _ = CurrentRows.Tenant<NumberShopRead>();
         }
 
         Assert.Equal((1, 0), (_queries.Sync, _queries.Async));
@@ -219,11 +223,11 @@ public sealed class CurrentTenantRowTests : IDisposable
 
         // What a job processor does before its handler: the tenant its row recorded, then the read ahead.
         string name;
-        using (Tenant.Use(7))
+        using (TenantInFlight.Use(7))
         {
             await CurrentRows.Prime(TestContext.Current.CancellationToken);
             var async = _queries.Async;
-            name = CurrentRows.RequiredTenant<NumberShopRead>().Name;
+            name = CurrentRows.Tenant<NumberShopRead>()!.Name;
             Assert.Equal(1, async);
         }
 
@@ -238,7 +242,7 @@ public sealed class CurrentTenantRowTests : IDisposable
         UseTenant<NumberShop, NumberShopRead, int>(static key => row => row.Id == key, static row => row.Id);
         _queries.Reset();
 
-        using (Tenant.Use(9))
+        using (TenantInFlight.Use(9))
         {
             Assert.Throws<MissingTenantException>(() => CurrentRows.Tenant<NumberShopRead>());
             Assert.Throws<MissingTenantException>(() => CurrentRows.Tenant<NumberShopRead>());
@@ -257,7 +261,7 @@ public sealed class CurrentTenantRowTests : IDisposable
         UseTenant<NumberShop, NumberShopRead, int>(static key => row => row.Id == key + 1, static row => row.Id);
         _queries.Reset();
 
-        using (Tenant.Use(7))
+        using (TenantInFlight.Use(7))
         {
             Assert.Throws<InvalidOperationException>(() => CurrentRows.Tenant<NumberShopRead>());
             Assert.Throws<InvalidOperationException>(() => CurrentRows.Tenant<NumberShopRead>());
@@ -274,15 +278,15 @@ public sealed class CurrentTenantRowTests : IDisposable
         UseTenant<NumberShop, NumberShopRead, int>(static key => row => row.Id == key, static row => row.Id);
 
         string before, after;
-        using (Tenant.Use(7))
+        using (TenantInFlight.Use(7))
         {
-            before = CurrentRows.RequiredTenant<NumberShopRead>().Name;
+            before = CurrentRows.Tenant<NumberShopRead>()!.Name;
 
             var shop = (await NumberShop.Find(7, TestContext.Current.CancellationToken))!;
             shop.Rename("Acme Ltd");
             await shop.Save(cancellationToken: TestContext.Current.CancellationToken);
 
-            after = CurrentRows.RequiredTenant<NumberShopRead>().Name;
+            after = CurrentRows.Tenant<NumberShopRead>()!.Name;
         }
 
         Assert.Equal(("Acme", "Acme Ltd"), (before, after));
@@ -295,13 +299,13 @@ public sealed class CurrentTenantRowTests : IDisposable
         await SeedAsync(database, NumberShop.Open(7, "Acme"));
         UseTenant<NumberShop, NumberShopRead, int>(static key => row => row.Id == key, static row => row.Id);
 
-        using (Tenant.Use(7))
+        using (TenantInFlight.Use(7))
         {
-            _ = CurrentRows.RequiredTenant<NumberShopRead>();
+            _ = CurrentRows.Tenant<NumberShopRead>();
             database.Context.Remove((await database.Context.Set<NumberShop>().SingleAsync(s => s.Id == 7, TestContext.Current.CancellationToken))!);
             await database.Context.SaveChangesAsync(TestContext.Current.CancellationToken);
 
-            Assert.Throws<MissingTenantException>(() => CurrentRows.RequiredTenant<NumberShopRead>());
+            Assert.Throws<MissingTenantException>(() => CurrentRows.Tenant<NumberShopRead>());
         }
     }
 
@@ -320,12 +324,12 @@ public sealed class CurrentTenantRowTests : IDisposable
             await using var database = await StartAsync();
             await SeedAsync(database, NumberShop.Open(2, "A"));
             string name;
-            using (Tenant.Use(2))
+            using (TenantInFlight.Use(2))
             {
-                name = CurrentRows.RequiredTenant<NumberShopRead>().Name;
+                name = CurrentRows.Tenant<NumberShopRead>()!.Name;
                 firstHasRead.SetResult();
                 await secondHasRead.Task;
-                name += CurrentRows.RequiredTenant<NumberShopRead>().Name;
+                name += CurrentRows.Tenant<NumberShopRead>()!.Name;
             }
 
             return name;
@@ -335,11 +339,11 @@ public sealed class CurrentTenantRowTests : IDisposable
             await using var database = await TestDatabase.Start(o => o.UseSqlite(other.ConnectionString));
             await SeedAsync(database, NumberShop.Open(2, "B"));
             await firstHasRead.Task;
-            using (Tenant.Use(2))
+            using (TenantInFlight.Use(2))
             {
                 try
                 {
-                    return CurrentRows.RequiredTenant<NumberShopRead>().Name;
+                    return CurrentRows.Tenant<NumberShopRead>()!.Name;
                 }
                 finally
                 {

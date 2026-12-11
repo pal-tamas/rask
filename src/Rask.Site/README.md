@@ -16,7 +16,7 @@ dotnet run --project src/Rask.Site -c Debug --no-build -- --urls http://localhos
 
 Open <http://localhost:5050>. `curl` only ever sees the boot shell — the app exists once a real browser
 boots the runtime. To drive it headlessly and take screenshots, use the `run-rask` skill
-(`.claude/skills/run-rask/`), which ships a .NET Playwright driver.
+(`.agents/skills/run-rask/`), which ships a .NET Playwright driver.
 
 ## Publish
 

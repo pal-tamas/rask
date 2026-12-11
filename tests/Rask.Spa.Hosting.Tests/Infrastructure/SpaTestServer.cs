@@ -72,7 +72,7 @@ internal sealed class SpaTestServer : IAsyncDisposable
         if (withApi)
         {
             // Mapped before MapRaskSpa, which is the documented contract.
-            app.MapGet("/api/ping", () => Results.Text("pong"));
+            app.MapGet("/external/api/ping", () => Results.Text("pong"));
         }
 
         if (withDashboard)

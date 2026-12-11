@@ -162,7 +162,7 @@ public interface IAuth
     /// <remarks>
     /// <para>
     /// The choice is kept on the session, so it is bound to this sign-in: every request, a reconnect and the user's
-    /// other live pages carry it as the <c>rask:tenant</c> claim, and <c>Current.Tenant</c> answers it; signing out
+    /// other live pages carry it as the <c>rask:tenant</c> claim, and <c>Tenant.Current</c> answers it; signing out
     /// drops it, and another device chooses for itself. A live page of the same sign-in in another tab works in the new
     /// tenant from its next event, and renders again for it.
     /// </para>

@@ -501,7 +501,7 @@
     NOT THE SERVER HALF OF A ONE-PROJECT WEBASSEMBLY APP ($(RaskClient), Rask.Server.Client.targets). That app
     is one project built twice — this server, and a browser app generated from Client/ whose wwwroot is merged
     into this one's publish. Both reference the kit, both wrote the engine, and the publish found one relative
-    path twice: NETSDK1152, and no wasm-hosted app published. The BROWSER half owns the file: the page that
+    path twice: NETSDK1152, and no app with a Client/ browser half published. The BROWSER half owns the file: the page that
     mounts an editor runs there, and MapRaskSpa serves that half's files in a build and in a publish alike.
     Read in an item's condition, never a property's: items are evaluated after every property of every
     import, so this holds whichever of the two packages' targets NuGet happens to import first.

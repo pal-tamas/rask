@@ -26,7 +26,7 @@ public sealed class Voyage : Aggregate<Guid>, IDeletable, IBelongsTo<Agency>
 
     public Guid? TenantId { get; private set; }
 
-    public static Voyage Of(Guid agency) => new() { Id = Guid.NewGuid(), TenantId = agency };
+    public static Voyage Of(Guid agency) => new() { TenantId = agency };
 
     public static void Configure(EntityTypeBuilder<Voyage> builder) =>
         builder.Property(voyage => voyage.TenantId).HasConversion<string>().HasMaxLength(64);
@@ -67,14 +67,14 @@ public abstract class TenantReferenceParityTests(ProviderLeg leg) : ParityTests<
         var agency = Guid.NewGuid();
         db.Add(Agency.Opened(agency));
         await db.SaveChangesAsync(Ct);
-        using (Tenant.Use(agency))
+        using (TenantInFlight.Use(agency))
         {
             db.Add(Voyage.Of(agency));
             await db.SaveChangesAsync(Ct);
         }
 
         db.Remove(await db.Set<Agency>().SingleAsync(Ct));
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(() => db.SaveChangesAsync(Ct));
+        var refused = await Assert.ThrowsAsync<InUse>(() => db.SaveChangesAsync(Ct));
 
         Assert.Equal(Agency.InUse, Assert.Single(refused.Failures).Message);
     }
@@ -99,7 +99,7 @@ public abstract class TenantReferenceParityTests(ProviderLeg leg) : ParityTests<
         RequireServer();
         await using var db = Open();
         var missing = Guid.NewGuid();
-        using var inIt = Tenant.Use(missing);
+        using var inIt = TenantInFlight.Use(missing);
 
         db.Add(Voyage.Of(missing));
 

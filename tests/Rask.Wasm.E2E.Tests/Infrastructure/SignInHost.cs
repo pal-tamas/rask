@@ -54,8 +54,7 @@ internal sealed class SignInHost : IAsyncDisposable
     public ConcurrentQueue<string> Requests { get; } = new();
 
     /// <param name="mountPath">The sub-path the app is served under, such as <c>/app</c>; empty serves it at the root.</param>
-    /// <param name="work">The background work the host answers the app's bell with, as a Rask server does; none, no bell.</param>
-    public static async Task<SignInHost> StartAsync(string mountPath = "", WorkServer? work = null)
+    public static async Task<SignInHost> StartAsync(string mountPath = "")
     {
         var wwwroot = Path.Combine(Repository.Root, "tests", "Rask.Wasm.Fixture.Wasm", "bin", Configuration,
             "net11.0-browser", "publish", "wwwroot");
@@ -70,7 +69,6 @@ internal sealed class SignInHost : IAsyncDisposable
         builder.Services
             .AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
             .AddCookie(options => options.Cookie.Name = "fixture-auth");
-        work?.AddTo(builder.Services);
         var app = builder.Build();
         var files = new PhysicalFileProvider(wwwroot);
         SignInHost? host = null;
@@ -103,18 +101,13 @@ internal sealed class SignInHost : IAsyncDisposable
         app.Use(async (context, next) =>
         {
             await next(context);
-            if (context.Request.Path.StartsWithSegments("/api") || context.Request.Path.StartsWithSegments("/auth")
-                || context.Request.Path.StartsWithSegments("/_rask/cqrs"))
+            if (context.Request.Path.StartsWithSegments("/api") || context.Request.Path.StartsWithSegments("/auth"))
             {
                 host?.Calls.Enqueue($"{context.Request.Path}:{context.Response.StatusCode}");
             }
         });
         app.UseAuthentication();
         MapAccount(app);
-        if (work is not null)
-        {
-            WorkServer.MapOn(app);
-        }
 
         app.UseStaticFiles(Files(files));
         app.MapFallback(context => Shell(context, shell));

@@ -123,14 +123,15 @@ public sealed class NumberedTenantTests : IDisposable
     }
 
     [Fact]
-    public async Task The_index_that_names_the_tenant_stays_as_the_table_has_it()
+    public async Task The_index_that_names_the_tenant_stays_as_the_table_has_it_and_the_tenant_gets_its_own()
     {
         await using var database = await StartDatabaseAsync();
 
-        var index = Assert.Single(database.Context.Model.FindEntityType(typeof(Destination))!.GetIndexes());
+        var indexes = database.Context.Model.FindEntityType(typeof(Destination))!.GetIndexes().ToList();
 
-        Assert.Equal(["Name", "TenantId"], index.Properties.Select(p => p.Name));
-        Assert.True(index.IsUnique);
+        var unique = Assert.Single(indexes, static i => i.IsUnique);
+        Assert.Equal(["Name", "TenantId"], unique.Properties.Select(p => p.Name));
+        Assert.Equal(["TenantId"], Assert.Single(indexes, static i => !i.IsUnique).Properties.Select(p => p.Name));
     }
 
     [Fact]
@@ -149,7 +150,7 @@ public sealed class NumberedTenantTests : IDisposable
         await using var database = await StartDatabaseAsync();
         var destination = Destination.Named("Budapest");
 
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             await destination.Save(cancellationToken: TestContext.Current.CancellationToken);
         }
@@ -164,12 +165,12 @@ public sealed class NumberedTenantTests : IDisposable
         await SaveAsync(Acme, "Budapest");
         await SaveAsync(Globex, "Vienna");
 
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             Assert.Equal(["Budapest"], await Destination.Where(d => d.Name != "").Select(d => d.Name));
         }
 
-        using (Tenant.Use(Globex))
+        using (TenantInFlight.Use(Globex))
         {
             Assert.Equal(["Vienna"], await Destination.OrderBy(d => d.Name).Take(15).Select(d => d.Name));
         }
@@ -183,7 +184,7 @@ public sealed class NumberedTenantTests : IDisposable
         await SaveAsync(Globex, "Vienna");
 
         IReadOnlyList<DestinationOwner> owners;
-        using (Tenant.Across())
+        using (TenantInFlight.Across())
         {
             owners = await Destination.OrderBy(d => d.Name).Select(d => new DestinationOwner(d.Name, d.TenantId));
         }
@@ -199,7 +200,7 @@ public sealed class NumberedTenantTests : IDisposable
         await SaveAsync(Acme, "Szeged");
         await SaveAsync(Globex, "Vienna");
 
-        using (Tenant.Use(Globex))
+        using (TenantInFlight.Use(Globex))
         {
             Assert.Equal(1, await Destination.Count(cancellationToken: TestContext.Current.CancellationToken));
             Assert.Equal(0, await Destination.Count(d => d.Name == "Budapest", TestContext.Current.CancellationToken));
@@ -213,7 +214,7 @@ public sealed class NumberedTenantTests : IDisposable
         await using var read = database.OpenRead();
 
         string write, face;
-        using (Tenant.Use(987654))
+        using (TenantInFlight.Use(987654))
         {
             write = database.Context.Set<Destination>().ToQueryString();
             face = read.Set<DestinationRead>().ToQueryString();
@@ -232,14 +233,14 @@ public sealed class NumberedTenantTests : IDisposable
         await using var database = await StartDatabaseAsync();
         var theirs = await SaveAsync(Acme, "Budapest");
 
-        using (Tenant.Use(Globex))
+        using (TenantInFlight.Use(Globex))
         {
-            Assert.Null(await Destination.Find(theirs, cancellationToken: TestContext.Current.CancellationToken));
+            Assert.Null(await Destination.FindOrDefault(theirs, cancellationToken: TestContext.Current.CancellationToken));
         }
 
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
-            Assert.NotNull(await Destination.Find(theirs, cancellationToken: TestContext.Current.CancellationToken));
+            Assert.NotNull(await Destination.FindOrDefault(theirs, cancellationToken: TestContext.Current.CancellationToken));
         }
     }
 
@@ -249,9 +250,9 @@ public sealed class NumberedTenantTests : IDisposable
         await using var database = await StartDatabaseAsync();
         var theirs = await SaveAsync(Acme, "Budapest");
 
-        using (Tenant.Use(Globex))
+        using (TenantInFlight.Use(Globex))
         {
-            await Assert.ThrowsAsync<KeyNotFoundException>(() => Destination.Update(
+            await Assert.ThrowsAnyAsync<NotFound>(() => Destination.Update(
                 theirs, d => d.Rename("taken"), cancellationToken: TestContext.Current.CancellationToken));
         }
 
@@ -264,7 +265,7 @@ public sealed class NumberedTenantTests : IDisposable
         await using var database = await StartDatabaseAsync();
         var mine = await SaveAsync(Acme, "Budapest");
 
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             await Destination.Update(mine, d => d.Rename("Pest"), cancellationToken: TestContext.Current.CancellationToken);
         }
@@ -279,9 +280,9 @@ public sealed class NumberedTenantTests : IDisposable
         await using var database = await StartDatabaseAsync();
         var theirs = await SaveAsync(Acme, "Budapest");
 
-        using (Tenant.Use(Globex))
+        using (TenantInFlight.Use(Globex))
         {
-            await Assert.ThrowsAsync<KeyNotFoundException>(
+            await Assert.ThrowsAnyAsync<NotFound>(
                 () => Destination.Delete(theirs, cancellationToken: TestContext.Current.CancellationToken));
         }
 
@@ -295,7 +296,7 @@ public sealed class NumberedTenantTests : IDisposable
         var theirs = await SaveAsync(Acme, "Budapest");
         await SaveAsync(Globex, "Vienna");
 
-        using (Tenant.Use(Globex))
+        using (TenantInFlight.Use(Globex))
         {
             await database.Context.Set<Destination>()
                 .ExecuteUpdateAsync(s => s.SetProperty(d => d.Name, d => d.Name + "!"), TestContext.Current.CancellationToken);
@@ -313,7 +314,7 @@ public sealed class NumberedTenantTests : IDisposable
         await SaveAsync(Globex, "Vienna");
 
         List<string> names;
-        using (Tenant.Use(Globex))
+        using (TenantInFlight.Use(Globex))
         {
             names = await database.Context.Set<Destination>()
                 .FromSql($"SELECT * FROM Destinations")
@@ -330,13 +331,13 @@ public sealed class NumberedTenantTests : IDisposable
         await using var database = await StartDatabaseAsync();
         var id = await SaveAsync(Acme, "Budapest");
         Destination found;
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             found = (await Destination.Find(id, cancellationToken: TestContext.Current.CancellationToken))!;
         }
 
         found.Rename("taken");
-        using (Tenant.Use(Globex))
+        using (TenantInFlight.Use(Globex))
         {
             await Assert.ThrowsAsync<InvalidOperationException>(
                 () => found.Save(cancellationToken: TestContext.Current.CancellationToken));
@@ -355,7 +356,7 @@ public sealed class NumberedTenantTests : IDisposable
 
         loaded.Rename("taken");
         InvalidOperationException refused;
-        using (Tenant.Use(Globex))
+        using (TenantInFlight.Use(Globex))
         {
             refused = await Assert.ThrowsAsync<InvalidOperationException>(
                 () => database.Context.SaveChangesAsync(TestContext.Current.CancellationToken));
@@ -375,7 +376,7 @@ public sealed class NumberedTenantTests : IDisposable
         var loaded = await LoadTrackedAsync(database, Acme, id);
 
         database.Context.Remove(loaded);
-        using (Tenant.Use(Globex))
+        using (TenantInFlight.Use(Globex))
         {
             await Assert.ThrowsAsync<InvalidOperationException>(
                 () => database.Context.SaveChangesAsync(TestContext.Current.CancellationToken));
@@ -407,8 +408,8 @@ public sealed class NumberedTenantTests : IDisposable
         var loaded = await LoadTrackedAsync(database, Acme, id);
 
         loaded.Rename("Pest");
-        using (Tenant.Use(Globex))
-        using (Tenant.Across())
+        using (TenantInFlight.Use(Globex))
+        using (TenantInFlight.Across())
         {
             await database.Context.SaveChangesAsync(TestContext.Current.CancellationToken);
         }
@@ -425,7 +426,7 @@ public sealed class NumberedTenantTests : IDisposable
         var loaded = await LoadTrackedAsync(database, Acme, id);
 
         loaded.Rename("Pest");
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             await database.Context.SaveChangesAsync(TestContext.Current.CancellationToken);
         }
@@ -440,20 +441,20 @@ public sealed class NumberedTenantTests : IDisposable
         await using var database = await StartDatabaseAsync();
         var id = await SaveAsync(Acme, "Budapest");
         Destination found;
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             found = (await Destination.Find(id, cancellationToken: TestContext.Current.CancellationToken))!;
             await Destination.Delete(id, cancellationToken: TestContext.Current.CancellationToken);
         }
 
         found.Rename("taken");
-        using (Tenant.Use(Globex))
+        using (TenantInFlight.Use(Globex))
         {
             await Assert.ThrowsAsync<InvalidOperationException>(
                 () => found.Save(cancellationToken: TestContext.Current.CancellationToken));
         }
 
-        using (Tenant.Across())
+        using (TenantInFlight.Across())
         {
             Assert.Equal(0, await Destination.Count(cancellationToken: TestContext.Current.CancellationToken));
         }
@@ -465,20 +466,20 @@ public sealed class NumberedTenantTests : IDisposable
         await using var database = await StartDatabaseAsync();
         var orphan = await InsertOrphanAsync(database, "Nowhere");
         Destination loaded;
-        using (Tenant.Across())
+        using (TenantInFlight.Across())
         {
             loaded = await database.Context.Set<Destination>().SingleAsync(d => d.Id == orphan, TestContext.Current.CancellationToken);
         }
 
         loaded.Rename("claimed");
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             await Assert.ThrowsAsync<InvalidOperationException>(
                 () => database.Context.SaveChangesAsync(TestContext.Current.CancellationToken));
         }
 
         // The refused change is let go with its save, as a request's context would be: it is made again.
-        using (Tenant.Across())
+        using (TenantInFlight.Across())
         {
             loaded = await database.Context.Set<Destination>().SingleAsync(d => d.Id == orphan, TestContext.Current.CancellationToken);
             loaded.Rename("claimed");
@@ -494,26 +495,26 @@ public sealed class NumberedTenantTests : IDisposable
     public async Task A_child_is_not_added_to_an_aggregate_loaded_in_another_tenant()
     {
         await using var database = await StartDatabaseAsync();
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             await Waybill.For("W-ACME", "glass").Save(cancellationToken: TestContext.Current.CancellationToken);
         }
 
         Waybill loaded;
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             loaded = await database.Context.Set<Waybill>().Include(w => w.Lines).SingleAsync(TestContext.Current.CancellationToken);
         }
 
         loaded.Add("sand");
-        using (Tenant.Use(Globex))
+        using (TenantInFlight.Use(Globex))
         {
             await Assert.ThrowsAsync<InvalidOperationException>(
                 () => database.Context.SaveChangesAsync(TestContext.Current.CancellationToken));
         }
 
         database.Context.ChangeTracker.Clear();
-        using (Tenant.Across())
+        using (TenantInFlight.Across())
         {
             Assert.Equal(["glass"], await WaybillLine.Select(l => l.Goods));
         }
@@ -526,11 +527,11 @@ public sealed class NumberedTenantTests : IDisposable
         await SaveAsync(Acme, "Budapest");
         var orphan = await InsertOrphanAsync(database, "Nowhere");
 
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             Assert.Equal(["Budapest"], await Destination.Select(d => d.Name));
-            Assert.Null(await Destination.Find(orphan, cancellationToken: TestContext.Current.CancellationToken));
-            await Assert.ThrowsAsync<KeyNotFoundException>(() => Destination.Update(
+            Assert.Null(await Destination.FindOrDefault(orphan, cancellationToken: TestContext.Current.CancellationToken));
+            await Assert.ThrowsAnyAsync<NotFound>(() => Destination.Update(
                 orphan, d => d.Rename("claimed"), cancellationToken: TestContext.Current.CancellationToken));
         }
     }
@@ -541,7 +542,7 @@ public sealed class NumberedTenantTests : IDisposable
         await using var database = await StartDatabaseAsync();
         var id = await SaveAsync(Acme, "Budapest");
 
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             var tracked = await database.Context.Set<Destination>().SingleAsync(TestContext.Current.CancellationToken);
             database.Context.Entry(tracked).Property(d => d.TenantId).CurrentValue = Globex;
@@ -562,7 +563,7 @@ public sealed class NumberedTenantTests : IDisposable
         await SaveAsync(Globex, "Vienna");
         await InsertOrphanAsync(database, "Nowhere");
 
-        using (Tenant.Across())
+        using (TenantInFlight.Across())
         {
             Assert.Equal(
                 ["Budapest", "Nowhere", "Vienna"],
@@ -575,7 +576,7 @@ public sealed class NumberedTenantTests : IDisposable
     {
         await using var database = await StartDatabaseAsync();
 
-        using (Tenant.Across())
+        using (TenantInFlight.Across())
         {
             await Assert.ThrowsAsync<InvalidOperationException>(
                 () => Destination.Named("Budapest").Save(cancellationToken: TestContext.Current.CancellationToken));
@@ -600,7 +601,7 @@ public sealed class NumberedTenantTests : IDisposable
         await using var database = await StartDatabaseAsync();
         await SaveAsync(Acme, "Budapest");
 
-        using (Tenant.Use(Guid.NewGuid()))
+        using (TenantInFlight.Use(Guid.NewGuid()))
         {
             var read = await Assert.ThrowsAsync<InvalidOperationException>(async () => await Destination.All);
             var write = await Assert.ThrowsAsync<InvalidOperationException>(
@@ -618,7 +619,7 @@ public sealed class NumberedTenantTests : IDisposable
         await SaveAsync(Acme, "Budapest");
 
         // 2^32 + 7 truncates to 7 — the other customer's number.
-        using (Tenant.Use((1L << 32) + Acme))
+        using (TenantInFlight.Use((1L << 32) + Acme))
         {
             await Assert.ThrowsAsync<InvalidOperationException>(async () => await Destination.All);
         }
@@ -640,23 +641,23 @@ public sealed class NumberedTenantTests : IDisposable
     {
         await using var database = await StartDatabaseAsync();
         const long Big = 5_000_000_000;
-        using (Tenant.Use(Big))
+        using (TenantInFlight.Use(Big))
         {
             await Waybill.For("W-BIG", "steel").Save(cancellationToken: TestContext.Current.CancellationToken);
         }
 
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             await Waybill.For("W-ACME", "glass", "sand").Save(cancellationToken: TestContext.Current.CancellationToken);
         }
 
-        using (Tenant.Use(Big))
+        using (TenantInFlight.Use(Big))
         {
             Assert.Equal(["W-BIG"], await Waybill.Select(w => w.Reference));
             Assert.Equal(["steel"], await WaybillLine.Select(l => l.Goods));
         }
 
-        using (Tenant.Across())
+        using (TenantInFlight.Across())
         {
             var lines = await database.Context.Set<WaybillLine>().AsNoTracking().ToListAsync(TestContext.Current.CancellationToken);
             Assert.Equal([Acme, Acme, Big], lines.Select(l => l.TenantId!.Value).Order());
@@ -666,14 +667,14 @@ public sealed class NumberedTenantTests : IDisposable
     [Fact]
     public void A_number_travels_as_a_guid_whose_last_eight_bytes_are_the_number()
     {
-        using (Tenant.Use(42))
+        using (TenantInFlight.Use(42))
         {
-            Assert.Equal(new Guid("00000000-0000-0000-0000-00000000002a"), Tenant.Key);
+            Assert.Equal(new Guid("00000000-0000-0000-0000-00000000002a"), TenantInFlight.Key);
         }
 
-        using (Tenant.Use(long.MaxValue))
+        using (TenantInFlight.Use(long.MaxValue))
         {
-            Assert.Equal(new Guid("00000000-0000-0000-7fff-ffffffffffff"), Tenant.Key);
+            Assert.Equal(new Guid("00000000-0000-0000-7fff-ffffffffffff"), TenantInFlight.Key);
         }
     }
 
@@ -736,7 +737,7 @@ public sealed class NumberedTenantTests : IDisposable
 
     private static async Task<int> SaveAsync(int tenant, string name)
     {
-        using (Tenant.Use(tenant))
+        using (TenantInFlight.Use(tenant))
         {
             var destination = Destination.Named(name);
             await destination.Save(cancellationToken: TestContext.Current.CancellationToken);
@@ -747,7 +748,7 @@ public sealed class NumberedTenantTests : IDisposable
     // Tracked by the test's own context, as a page that keeps a row between two events keeps it.
     private static async Task<Destination> LoadTrackedAsync(TestDatabase database, int tenant, int id)
     {
-        using (Tenant.Use(tenant))
+        using (TenantInFlight.Use(tenant))
         {
             return await database.Context.Set<Destination>().SingleAsync(d => d.Id == id, TestContext.Current.CancellationToken);
         }

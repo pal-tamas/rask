@@ -35,7 +35,7 @@ namespace Rask.Data;
 ///         the database still has the last word, and that refusal is reported the same way.
 ///     </para>
 /// </remarks>
-internal static class DeclaredUniqueRules
+internal static partial class DeclaredUniqueRules
 {
     // Captured from a real expression, as the tenant filter's readers are, then opened to its definition.
     private static readonly MethodInfo ExistsMethod =

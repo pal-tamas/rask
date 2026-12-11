@@ -108,15 +108,16 @@ public sealed class FilesFake : IFiles, IStatedTypeFiles, IDisposable
         using var buffer = new MemoryStream();
         await content.CopyToAsync(buffer, cancellationToken).ConfigureAwait(false);
         var bytes = buffer.ToArray();
-        var id = Guid.NewGuid();
+        var row = Row(name, bytes.LongLength, isPublic, contentType);
+        var id = row.Id;
 
         lock (_gate)
         {
-            _held[id] = new Held(bytes, name, isPublic, contentType);
+            _held[id] = new Held(bytes, row);
             _saved.Add(new SavedFile(id, name, bytes.LongLength, isPublic));
         }
 
-        return Row(id, name, bytes.LongLength, isPublic, contentType);
+        return row;
     }
 
     /// <inheritdoc />
@@ -125,7 +126,7 @@ public sealed class FilesFake : IFiles, IStatedTypeFiles, IDisposable
         lock (_gate)
         {
             return Task.FromResult(_held.TryGetValue(id, out var held)
-                ? Row(id, held.Name, held.Content.LongLength, held.IsPublic, held.ContentType)
+                ? held.Stored
                 : null);
         }
     }
@@ -174,17 +175,11 @@ public sealed class FilesFake : IFiles, IStatedTypeFiles, IDisposable
     /// fake is not the place to reimplement either, and a test asserting on them would be testing the fake rather
     /// than the app.
     /// </summary>
-    private static StoredFile Row(Guid id, string name, long size, bool isPublic, string contentType) =>
-        StoredFile.For(
-            id,
-            name,
-            contentType,
-            size,
-            sha256: "",
-            StorageProvider.Database, // the default store
-            key: id.ToString("n"),
-            isPublic,
-            Clock.Now.UtcDateTime);
+    private static StoredFile Row(string name, long size, bool isPublic, string contentType)
+    {
+        var row = StoredFile.Named(name, isPublic);
+        return row.Holding(contentType, size, sha256: "", StorageProvider.Database, key: row.Id.ToString("n"), Clock.Now.UtcDateTime);
+    }
 
-    private sealed record Held(byte[] Content, string Name, bool IsPublic, string ContentType);
+    private sealed record Held(byte[] Content, StoredFile Stored);
 }

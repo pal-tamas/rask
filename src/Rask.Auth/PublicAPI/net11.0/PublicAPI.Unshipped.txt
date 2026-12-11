@@ -1,2 +1,627 @@
 #nullable enable
 RaskBuilderSettersRask_Auth
+Rask.Auth.AuthEmailBodies
+Rask.Auth.AuthEmailBodies.AuthEmailBodies() -> void
+Rask.Auth.AuthEmailBodies.AlreadyRegistered(string! link, string! subject) -> string!
+Rask.Auth.AuthEmailBodies.Confirm(string! link, string! subject) -> string!
+Rask.Auth.AuthEmailBodies.Reset(string! link, string! subject, System.TimeSpan lifetime) -> string!
+Rask.Auth.AuthHost
+Rask.Auth.AuthInstanceClaim
+Rask.Auth.AuthInstanceClaim.AdminUserId.get -> System.Guid
+Rask.Auth.AuthInstanceClaim.AdminUserId.set -> void
+Rask.Auth.AuthInstanceClaim.AuthInstanceClaim() -> void
+Rask.Auth.AuthInstanceClaim.ClaimedUtc.get -> Rask.Values.Timestamp!
+Rask.Auth.AuthInstanceClaim.ClaimedUtc.set -> void
+Rask.Auth.AuthInstanceClaim.Id.get -> int
+Rask.Auth.AuthInstanceClaim.Id.set -> void
+Rask.Auth.AuthInstanceClaimConfiguration
+Rask.Auth.AuthInstanceClaimConfiguration.AuthInstanceClaimConfiguration() -> void
+Rask.Auth.AuthModelBuilderExtensions
+Rask.Auth.AuthOptions
+Rask.Auth.AuthOptions.AccessDeniedPath.get -> string!
+Rask.Auth.AuthOptions.AccessDeniedPath.set -> void
+Rask.Auth.AuthOptions.ApiPrefix.get -> string!
+Rask.Auth.AuthOptions.ApiPrefix.set -> void
+Rask.Auth.AuthOptions.AuthOptions() -> void
+Rask.Auth.AuthOptions.BcryptWorkFactor.get -> int
+Rask.Auth.AuthOptions.BcryptWorkFactor.set -> void
+Rask.Auth.AuthOptions.Bearer.get -> bool
+Rask.Auth.AuthOptions.Bearer.set -> void
+Rask.Auth.AuthOptions.BearerAudience.get -> string!
+Rask.Auth.AuthOptions.BearerAudience.set -> void
+Rask.Auth.AuthOptions.BearerIssuer.get -> string!
+Rask.Auth.AuthOptions.BearerIssuer.set -> void
+Rask.Auth.AuthOptions.BearerLifetime.get -> System.TimeSpan
+Rask.Auth.AuthOptions.BearerLifetime.set -> void
+Rask.Auth.AuthOptions.BearerSigningKey.get -> string?
+Rask.Auth.AuthOptions.BearerSigningKey.set -> void
+Rask.Auth.AuthOptions.AlreadyRegisteredSubject.get -> string!
+Rask.Auth.AuthOptions.AlreadyRegisteredSubject.set -> void
+Rask.Auth.AuthOptions.ConfirmEmailPath.get -> string!
+Rask.Auth.AuthOptions.ConfirmEmailPath.set -> void
+Rask.Auth.AuthOptions.ConfirmEmailSubject.get -> string!
+Rask.Auth.AuthOptions.ConfirmEmailSubject.set -> void
+Rask.Auth.AuthOptions.CookieName.get -> string!
+Rask.Auth.AuthOptions.CookieName.set -> void
+Rask.Auth.AuthOptions.ExpireTimeSpan.get -> System.TimeSpan
+Rask.Auth.AuthOptions.ExpireTimeSpan.set -> void
+Rask.Auth.AuthOptions.ExpireDailyAt.get -> System.TimeOnly?
+Rask.Auth.AuthOptions.ExpireDailyAt.set -> void
+Rask.Auth.AuthOptions.FirstRunToken.get -> string?
+Rask.Auth.AuthOptions.FirstRunToken.set -> void
+Rask.Auth.AuthOptions.FirstUserIsAdmin.get -> bool
+Rask.Auth.AuthOptions.FirstUserIsAdmin.set -> void
+Rask.Auth.AuthOptions.LoginPath.get -> string!
+Rask.Auth.AuthOptions.LoginPath.set -> void
+Rask.Auth.AuthOptions.LogoutPath.get -> string!
+Rask.Auth.AuthOptions.LogoutPath.set -> void
+Rask.Auth.AuthOptions.MinimumPasswordLength.get -> int
+Rask.Auth.AuthOptions.MinimumPasswordLength.set -> void
+Rask.Auth.AuthOptions.PasskeyOrigins.get -> System.Collections.Generic.IList<string!>!
+Rask.Auth.AuthOptions.PasskeyRelyingPartyId.get -> string?
+Rask.Auth.AuthOptions.PasskeyRelyingPartyId.set -> void
+Rask.Auth.AuthOptions.PasskeyRelyingPartyName.get -> string?
+Rask.Auth.AuthOptions.PasskeyRelyingPartyName.set -> void
+Rask.Auth.AuthOptions.Passkeys.get -> bool
+Rask.Auth.AuthOptions.Passkeys.set -> void
+Rask.Auth.AuthOptions.PasswordHashing.get -> Rask.Auth.PasswordHashing
+Rask.Auth.AuthOptions.PasswordHashing.set -> void
+Rask.Auth.AuthOptions.PublicOrigin.get -> string?
+Rask.Auth.AuthOptions.PublicOrigin.set -> void
+Rask.Auth.AuthOptions.RegisterPath.get -> string!
+Rask.Auth.AuthOptions.RegisterPath.set -> void
+Rask.Auth.AuthOptions.RequireConfirmedEmail.get -> bool
+Rask.Auth.AuthOptions.RequireConfirmedEmail.set -> void
+Rask.Auth.AuthOptions.RequireFirstRunToken.get -> bool
+Rask.Auth.AuthOptions.RequireFirstRunToken.set -> void
+Rask.Auth.AuthOptions.ResetPasswordPath.get -> string!
+Rask.Auth.AuthOptions.ResetPasswordPath.set -> void
+Rask.Auth.AuthOptions.ResetPasswordSubject.get -> string!
+Rask.Auth.AuthOptions.ResetPasswordSubject.set -> void
+Rask.Auth.AuthOptions.SignInAttemptsPerMinute.get -> int
+Rask.Auth.AuthOptions.SignInAttemptsPerMinute.set -> void
+Rask.Auth.AuthOptions.SlidingExpiration.get -> bool
+Rask.Auth.AuthOptions.SlidingExpiration.set -> void
+Rask.Auth.AuthOptions.TokenLifetime.get -> System.TimeSpan
+Rask.Auth.AuthOptions.TokenLifetime.set -> void
+Rask.Auth.AuthUser
+Rask.Auth.EmailConfirmed
+Rask.Auth.EmailConfirmed.<Clone>$() -> Rask.Auth.EmailConfirmed!
+Rask.Auth.EmailConfirmed.Deconstruct(out System.Guid UserId, out string! Email) -> void
+Rask.Auth.EmailConfirmed.Email.get -> string!
+Rask.Auth.EmailConfirmed.Email.init -> void
+Rask.Auth.EmailConfirmed.EmailConfirmed(System.Guid UserId, string! Email) -> void
+Rask.Auth.EmailConfirmed.Equals(Rask.Auth.EmailConfirmed? other) -> bool
+Rask.Auth.EmailConfirmed.UserId.get -> System.Guid
+Rask.Auth.EmailConfirmed.UserId.init -> void
+Rask.Auth.FirstRunToken
+Rask.Auth.FirstRunToken.FirstRunToken() -> void
+Rask.Auth.FirstRunToken.IsPending.get -> bool
+Rask.Auth.FirstRunToken.Matches(string? candidate) -> bool
+Rask.Auth.FirstRunToken.Value.get -> string?
+Rask.Auth.IAuthEmailBodies
+Rask.Auth.IAuthEmailBodies.AlreadyRegistered(string! link, string! subject) -> string!
+Rask.Auth.IAuthEmailBodies.Confirm(string! link, string! subject) -> string!
+Rask.Auth.IAuthEmailBodies.Reset(string! link, string! subject, System.TimeSpan lifetime) -> string!
+Rask.Auth.IAuthHostServices
+Rask.Auth.IAuthHostServices.Register<TUser, TKey>(Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> void
+Rask.Auth.Passkey
+Rask.Auth.Passkey.BackedUp.get -> bool
+Rask.Auth.Passkey.CredentialId.get -> byte[]!
+Rask.Auth.Passkey.LastUsedAt.get -> Rask.Values.Timestamp?
+Rask.Auth.Passkey.Name.get -> string!
+Rask.Auth.Passkey.Passkey() -> void
+Rask.Auth.Passkey.Transports.get -> string?
+Rask.Auth.Passkey.UserId.get -> System.Guid
+Rask.Auth.PasskeyAdded
+Rask.Auth.PasskeyAdded.<Clone>$() -> Rask.Auth.PasskeyAdded!
+Rask.Auth.PasskeyAdded.Deconstruct(out System.Guid UserId, out System.Guid PasskeyId, out string! Name) -> void
+Rask.Auth.PasskeyAdded.Equals(Rask.Auth.PasskeyAdded? other) -> bool
+Rask.Auth.PasskeyAdded.Name.get -> string!
+Rask.Auth.PasskeyAdded.Name.init -> void
+Rask.Auth.PasskeyAdded.PasskeyAdded(System.Guid UserId, System.Guid PasskeyId, string! Name) -> void
+Rask.Auth.PasskeyAdded.PasskeyId.get -> System.Guid
+Rask.Auth.PasskeyAdded.PasskeyId.init -> void
+Rask.Auth.PasskeyAdded.UserId.get -> System.Guid
+Rask.Auth.PasskeyAdded.UserId.init -> void
+Rask.Auth.PasskeyRead
+Rask.Auth.PasskeyRead.BackedUp.get -> bool
+Rask.Auth.PasskeyRead.BackedUp.init -> void
+Rask.Auth.PasskeyRead.CreatedAt.init -> void
+Rask.Auth.PasskeyRead.CredentialId.get -> byte[]!
+Rask.Auth.PasskeyRead.CredentialId.init -> void
+Rask.Auth.PasskeyRead.Id.get -> System.Guid
+Rask.Auth.PasskeyRead.Id.init -> void
+Rask.Auth.PasskeyRead.LastUsedAt.init -> void
+Rask.Auth.PasskeyRead.Name.get -> string!
+Rask.Auth.PasskeyRead.Name.init -> void
+Rask.Auth.PasskeyRead.PasskeyRead() -> void
+Rask.Auth.PasskeyRead.Transports.get -> string?
+Rask.Auth.PasskeyRead.Transports.init -> void
+Rask.Auth.PasskeyRead.UpdatedAt.init -> void
+Rask.Auth.PasskeyRead.UserId.get -> System.Guid
+Rask.Auth.PasskeyRead.UserId.init -> void
+Rask.Auth.PasskeyRead.Version.get -> int
+Rask.Auth.PasskeyRead.Version.init -> void
+Rask.Auth.PasskeyReadAccess
+Rask.Auth.PasskeyReadAccess.extension(Rask.Auth.Passkey!)
+Rask.Auth.PasskeyRemoved
+Rask.Auth.PasskeyRemoved.<Clone>$() -> Rask.Auth.PasskeyRemoved!
+Rask.Auth.PasskeyRemoved.Deconstruct(out System.Guid UserId, out System.Guid PasskeyId, out string! Name) -> void
+Rask.Auth.PasskeyRemoved.Equals(Rask.Auth.PasskeyRemoved? other) -> bool
+Rask.Auth.PasskeyRemoved.Name.get -> string!
+Rask.Auth.PasskeyRemoved.Name.init -> void
+Rask.Auth.PasskeyRemoved.PasskeyId.get -> System.Guid
+Rask.Auth.PasskeyRemoved.PasskeyId.init -> void
+Rask.Auth.PasskeyRemoved.PasskeyRemoved(System.Guid UserId, System.Guid PasskeyId, string! Name) -> void
+Rask.Auth.PasskeyRemoved.UserId.get -> System.Guid
+Rask.Auth.PasskeyRemoved.UserId.init -> void
+Rask.Auth.PasswordHashing
+Rask.Auth.PasswordHashing.Bcrypt = 1 -> Rask.Auth.PasswordHashing
+Rask.Auth.PasswordHashing.Pbkdf2 = 0 -> Rask.Auth.PasswordHashing
+Rask.Auth.PasswordReset
+Rask.Auth.PasswordReset.<Clone>$() -> Rask.Auth.PasswordReset!
+Rask.Auth.PasswordReset.Deconstruct(out System.Guid UserId) -> void
+Rask.Auth.PasswordReset.Equals(Rask.Auth.PasswordReset? other) -> bool
+Rask.Auth.PasswordReset.PasswordReset(System.Guid UserId) -> void
+Rask.Auth.PasswordReset.UserId.get -> System.Guid
+Rask.Auth.PasswordReset.UserId.init -> void
+Rask.Auth.RaskAuthDefaults
+Rask.Auth.RaskAuthEndpointExtensions
+Rask.Auth.RaskAuthServiceCollectionExtensions
+Rask.Auth.Session
+Rask.Auth.Session.ExpiresAt.get -> Rask.Values.Timestamp!
+Rask.Auth.Session.IpAddress.get -> string?
+Rask.Auth.Session.LastSeenAt.get -> Rask.Values.Timestamp!
+Rask.Auth.Session.Persistent.get -> bool
+Rask.Auth.Session.Session() -> void
+Rask.Auth.Session.UserAgent.get -> string?
+Rask.Auth.Session.UserId.get -> System.Guid
+Rask.Auth.SessionRead
+Rask.Auth.SessionRead.CreatedAt.init -> void
+Rask.Auth.SessionRead.DeletedAt.init -> void
+Rask.Auth.SessionRead.ExpiresAt.init -> void
+Rask.Auth.SessionRead.Id.get -> System.Guid
+Rask.Auth.SessionRead.Id.init -> void
+Rask.Auth.SessionRead.IpAddress.get -> string?
+Rask.Auth.SessionRead.IpAddress.init -> void
+Rask.Auth.SessionRead.LastSeenAt.init -> void
+Rask.Auth.SessionRead.Persistent.get -> bool
+Rask.Auth.SessionRead.Persistent.init -> void
+Rask.Auth.SessionRead.SessionRead() -> void
+Rask.Auth.SessionRead.UpdatedAt.init -> void
+Rask.Auth.SessionRead.UserAgent.get -> string?
+Rask.Auth.SessionRead.UserAgent.init -> void
+Rask.Auth.SessionRead.UserId.get -> System.Guid
+Rask.Auth.SessionRead.UserId.init -> void
+Rask.Auth.SessionRead.Version.get -> int
+Rask.Auth.SessionRead.Version.init -> void
+Rask.Auth.SessionReadAccess
+Rask.Auth.SessionReadAccess.extension(Rask.Auth.Session!)
+Rask.Auth.SignedIn
+Rask.Auth.SignedIn.<Clone>$() -> Rask.Auth.SignedIn!
+Rask.Auth.SignedIn.Deconstruct(out System.Guid UserId, out System.Guid SessionId) -> void
+Rask.Auth.SignedIn.Equals(Rask.Auth.SignedIn? other) -> bool
+Rask.Auth.SignedIn.SessionId.get -> System.Guid
+Rask.Auth.SignedIn.SessionId.init -> void
+Rask.Auth.SignedIn.SignedIn(System.Guid UserId, System.Guid SessionId) -> void
+Rask.Auth.SignedIn.UserId.get -> System.Guid
+Rask.Auth.SignedIn.UserId.init -> void
+Rask.Auth.SignedOut
+Rask.Auth.SignedOut.<Clone>$() -> Rask.Auth.SignedOut!
+Rask.Auth.SignedOut.Deconstruct(out System.Guid UserId, out System.Guid SessionId) -> void
+Rask.Auth.SignedOut.Equals(Rask.Auth.SignedOut? other) -> bool
+Rask.Auth.SignedOut.SessionId.get -> System.Guid
+Rask.Auth.SignedOut.SessionId.init -> void
+Rask.Auth.SignedOut.SignedOut(System.Guid UserId, System.Guid SessionId) -> void
+Rask.Auth.SignedOut.UserId.get -> System.Guid
+Rask.Auth.SignedOut.UserId.init -> void
+Rask.Auth.UserRegistered
+Rask.Auth.UserRegistered.<Clone>$() -> Rask.Auth.UserRegistered!
+Rask.Auth.UserRegistered.Deconstruct(out System.Guid UserId, out string! Email) -> void
+Rask.Auth.UserRegistered.Email.get -> string!
+Rask.Auth.UserRegistered.Email.init -> void
+Rask.Auth.UserRegistered.Equals(Rask.Auth.UserRegistered? other) -> bool
+Rask.Auth.UserRegistered.UserId.get -> System.Guid
+Rask.Auth.UserRegistered.UserId.init -> void
+Rask.Auth.UserRegistered.UserRegistered(System.Guid UserId, string! Email) -> void
+const Rask.Auth.AuthInstanceClaim.SingletonId = 1 -> int
+const Rask.Auth.AuthOptions.DefaultBcryptWorkFactor = 12 -> int
+const Rask.Auth.RaskAuthDefaults.RequestHeader = "X-Rask-Auth" -> string!
+override Rask.Auth.EmailConfirmed.Equals(object? obj) -> bool
+override Rask.Auth.EmailConfirmed.GetHashCode() -> int
+override Rask.Auth.EmailConfirmed.ToString() -> string!
+override Rask.Auth.PasskeyAdded.Equals(object? obj) -> bool
+override Rask.Auth.PasskeyAdded.GetHashCode() -> int
+override Rask.Auth.PasskeyAdded.ToString() -> string!
+override Rask.Auth.PasskeyRemoved.Equals(object? obj) -> bool
+override Rask.Auth.PasskeyRemoved.GetHashCode() -> int
+override Rask.Auth.PasskeyRemoved.ToString() -> string!
+override Rask.Auth.PasswordReset.Equals(object? obj) -> bool
+override Rask.Auth.PasswordReset.GetHashCode() -> int
+override Rask.Auth.PasswordReset.ToString() -> string!
+override Rask.Auth.SignedIn.Equals(object? obj) -> bool
+override Rask.Auth.SignedIn.GetHashCode() -> int
+override Rask.Auth.SignedIn.ToString() -> string!
+override Rask.Auth.SignedOut.Equals(object? obj) -> bool
+override Rask.Auth.SignedOut.GetHashCode() -> int
+override Rask.Auth.SignedOut.ToString() -> string!
+override Rask.Auth.UserRegistered.Equals(object? obj) -> bool
+override Rask.Auth.UserRegistered.GetHashCode() -> int
+override Rask.Auth.UserRegistered.ToString() -> string!
+static Rask.Auth.AuthHost.Services.get -> Rask.Auth.IAuthHostServices?
+static Rask.Auth.AuthHost.Services.set -> void
+static Rask.Auth.AuthModelBuilderExtensions.AddRaskAuth(this Microsoft.EntityFrameworkCore.ModelBuilder! modelBuilder) -> Microsoft.EntityFrameworkCore.ModelBuilder!
+static Rask.Auth.AuthModelBuilderExtensions.AddRaskAuth<TUser>(this Microsoft.EntityFrameworkCore.ModelBuilder! modelBuilder) -> Microsoft.EntityFrameworkCore.ModelBuilder!
+static Rask.Auth.AuthUser.Exists.get -> bool
+static Rask.Auth.AuthUser.Reset() -> void
+static Rask.Auth.AuthUser.Type.get -> System.Type?
+static Rask.Auth.EmailConfirmed.operator !=(Rask.Auth.EmailConfirmed? left, Rask.Auth.EmailConfirmed? right) -> bool
+static Rask.Auth.EmailConfirmed.operator ==(Rask.Auth.EmailConfirmed? left, Rask.Auth.EmailConfirmed? right) -> bool
+static Rask.Auth.PasskeyAdded.operator !=(Rask.Auth.PasskeyAdded? left, Rask.Auth.PasskeyAdded? right) -> bool
+static Rask.Auth.PasskeyAdded.operator ==(Rask.Auth.PasskeyAdded? left, Rask.Auth.PasskeyAdded? right) -> bool
+static Rask.Auth.PasskeyRemoved.operator !=(Rask.Auth.PasskeyRemoved? left, Rask.Auth.PasskeyRemoved? right) -> bool
+static Rask.Auth.PasskeyRemoved.operator ==(Rask.Auth.PasskeyRemoved? left, Rask.Auth.PasskeyRemoved? right) -> bool
+static Rask.Auth.PasswordReset.operator !=(Rask.Auth.PasswordReset? left, Rask.Auth.PasswordReset? right) -> bool
+static Rask.Auth.PasswordReset.operator ==(Rask.Auth.PasswordReset? left, Rask.Auth.PasswordReset? right) -> bool
+static Rask.Auth.RaskAuthEndpointExtensions.MapRaskAuth(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder! endpoints) -> Microsoft.AspNetCore.Routing.IEndpointRouteBuilder!
+static Rask.Auth.RaskAuthServiceCollectionExtensions.AddRaskAuth<TContext, TUser>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, System.Action<Rask.Auth.AuthOptions!>? configure = null) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static Rask.Auth.RaskAuthServiceCollectionExtensions.AddRaskAuth<TContext>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, System.Action<Rask.Auth.AuthOptions!>? configure = null) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static Rask.Auth.SignedIn.operator !=(Rask.Auth.SignedIn? left, Rask.Auth.SignedIn? right) -> bool
+static Rask.Auth.SignedIn.operator ==(Rask.Auth.SignedIn? left, Rask.Auth.SignedIn? right) -> bool
+static Rask.Auth.SignedOut.operator !=(Rask.Auth.SignedOut? left, Rask.Auth.SignedOut? right) -> bool
+static Rask.Auth.SignedOut.operator ==(Rask.Auth.SignedOut? left, Rask.Auth.SignedOut? right) -> bool
+static Rask.Auth.UserRegistered.operator !=(Rask.Auth.UserRegistered? left, Rask.Auth.UserRegistered? right) -> bool
+static Rask.Auth.UserRegistered.operator ==(Rask.Auth.UserRegistered? left, Rask.Auth.UserRegistered? right) -> bool
+static Rask.Auth.PasskeyReadAccess.AsAsyncEnumerable(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IAsyncEnumerable<Rask.Auth.PasskeyRead!>!
+static Rask.Auth.PasskeyReadAccess.AsQueryable() -> System.Linq.IQueryable<Rask.Auth.PasskeyRead!>!
+static Rask.Auth.PasskeyReadAccess.AsSplitQuery() -> Rask.Data.ModelQuery<Rask.Auth.PasskeyRead!>!
+static Rask.Auth.PasskeyReadAccess.Include(string! navigationPropertyPath) -> Rask.Data.ModelQuery<Rask.Auth.PasskeyRead!>!
+static Rask.Auth.PasskeyReadAccess.Include<TProperty>(System.Linq.Expressions.Expression<System.Func<Rask.Auth.PasskeyRead!, TProperty>!>! navigation) -> Rask.Data.ModelQuery<Rask.Auth.PasskeyRead!, TProperty>!
+static Rask.Auth.PasskeyReadAccess.OrderBy<TKey>(System.Linq.Expressions.Expression<System.Func<Rask.Auth.PasskeyRead!, TKey>!>! keySelector) -> Rask.Data.ModelQuery<Rask.Auth.PasskeyRead!>!
+static Rask.Auth.PasskeyReadAccess.OrderByDescending<TKey>(System.Linq.Expressions.Expression<System.Func<Rask.Auth.PasskeyRead!, TKey>!>! keySelector) -> Rask.Data.ModelQuery<Rask.Auth.PasskeyRead!>!
+static Rask.Auth.PasskeyReadAccess.Search(string? text) -> Rask.Data.ModelQuery<Rask.Auth.PasskeyRead!>!
+static Rask.Auth.PasskeyReadAccess.Select<TResult>(System.Linq.Expressions.Expression<System.Func<Rask.Auth.PasskeyRead!, TResult>!>! selector) -> Rask.Data.Projection<Rask.Auth.PasskeyRead!, TResult>!
+static Rask.Auth.PasskeyReadAccess.Skip(int count) -> Rask.Data.ModelQuery<Rask.Auth.PasskeyRead!>!
+static Rask.Auth.PasskeyReadAccess.Take(int count) -> Rask.Data.ModelQuery<Rask.Auth.PasskeyRead!>!
+static Rask.Auth.PasskeyReadAccess.Where(System.Linq.Expressions.Expression<System.Func<Rask.Auth.PasskeyRead!, bool>!>! predicate) -> Rask.Data.ModelQuery<Rask.Auth.PasskeyRead!>!
+static Rask.Auth.PasskeyReadAccess.extension(Rask.Auth.Passkey!).AsAsyncEnumerable(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IAsyncEnumerable<Rask.Auth.PasskeyRead!>!
+static Rask.Auth.PasskeyReadAccess.extension(Rask.Auth.Passkey!).AsQueryable() -> System.Linq.IQueryable<Rask.Auth.PasskeyRead!>!
+static Rask.Auth.PasskeyReadAccess.extension(Rask.Auth.Passkey!).AsSplitQuery() -> Rask.Data.ModelQuery<Rask.Auth.PasskeyRead!>!
+static Rask.Auth.PasskeyReadAccess.extension(Rask.Auth.Passkey!).Include(string! navigationPropertyPath) -> Rask.Data.ModelQuery<Rask.Auth.PasskeyRead!>!
+static Rask.Auth.PasskeyReadAccess.extension(Rask.Auth.Passkey!).Include<TProperty>(System.Linq.Expressions.Expression<System.Func<Rask.Auth.PasskeyRead!, TProperty>!>! navigation) -> Rask.Data.ModelQuery<Rask.Auth.PasskeyRead!, TProperty>!
+static Rask.Auth.PasskeyReadAccess.extension(Rask.Auth.Passkey!).OrderBy<TKey>(System.Linq.Expressions.Expression<System.Func<Rask.Auth.PasskeyRead!, TKey>!>! keySelector) -> Rask.Data.ModelQuery<Rask.Auth.PasskeyRead!>!
+static Rask.Auth.PasskeyReadAccess.extension(Rask.Auth.Passkey!).OrderByDescending<TKey>(System.Linq.Expressions.Expression<System.Func<Rask.Auth.PasskeyRead!, TKey>!>! keySelector) -> Rask.Data.ModelQuery<Rask.Auth.PasskeyRead!>!
+static Rask.Auth.PasskeyReadAccess.extension(Rask.Auth.Passkey!).Search(string? text) -> Rask.Data.ModelQuery<Rask.Auth.PasskeyRead!>!
+static Rask.Auth.PasskeyReadAccess.extension(Rask.Auth.Passkey!).Select<TResult>(System.Linq.Expressions.Expression<System.Func<Rask.Auth.PasskeyRead!, TResult>!>! selector) -> Rask.Data.Projection<Rask.Auth.PasskeyRead!, TResult>!
+static Rask.Auth.PasskeyReadAccess.extension(Rask.Auth.Passkey!).Skip(int count) -> Rask.Data.ModelQuery<Rask.Auth.PasskeyRead!>!
+static Rask.Auth.PasskeyReadAccess.extension(Rask.Auth.Passkey!).Take(int count) -> Rask.Data.ModelQuery<Rask.Auth.PasskeyRead!>!
+static Rask.Auth.PasskeyReadAccess.extension(Rask.Auth.Passkey!).Where(System.Linq.Expressions.Expression<System.Func<Rask.Auth.PasskeyRead!, bool>!>! predicate) -> Rask.Data.ModelQuery<Rask.Auth.PasskeyRead!>!
+static Rask.Auth.SessionReadAccess.AsAsyncEnumerable(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IAsyncEnumerable<Rask.Auth.SessionRead!>!
+static Rask.Auth.SessionReadAccess.AsQueryable() -> System.Linq.IQueryable<Rask.Auth.SessionRead!>!
+static Rask.Auth.SessionReadAccess.AsSplitQuery() -> Rask.Data.ModelQuery<Rask.Auth.SessionRead!>!
+static Rask.Auth.SessionReadAccess.Include(string! navigationPropertyPath) -> Rask.Data.ModelQuery<Rask.Auth.SessionRead!>!
+static Rask.Auth.SessionReadAccess.Include<TProperty>(System.Linq.Expressions.Expression<System.Func<Rask.Auth.SessionRead!, TProperty>!>! navigation) -> Rask.Data.ModelQuery<Rask.Auth.SessionRead!, TProperty>!
+static Rask.Auth.SessionReadAccess.OrderBy<TKey>(System.Linq.Expressions.Expression<System.Func<Rask.Auth.SessionRead!, TKey>!>! keySelector) -> Rask.Data.ModelQuery<Rask.Auth.SessionRead!>!
+static Rask.Auth.SessionReadAccess.OrderByDescending<TKey>(System.Linq.Expressions.Expression<System.Func<Rask.Auth.SessionRead!, TKey>!>! keySelector) -> Rask.Data.ModelQuery<Rask.Auth.SessionRead!>!
+static Rask.Auth.SessionReadAccess.Search(string? text) -> Rask.Data.ModelQuery<Rask.Auth.SessionRead!>!
+static Rask.Auth.SessionReadAccess.Select<TResult>(System.Linq.Expressions.Expression<System.Func<Rask.Auth.SessionRead!, TResult>!>! selector) -> Rask.Data.Projection<Rask.Auth.SessionRead!, TResult>!
+static Rask.Auth.SessionReadAccess.Skip(int count) -> Rask.Data.ModelQuery<Rask.Auth.SessionRead!>!
+static Rask.Auth.SessionReadAccess.Take(int count) -> Rask.Data.ModelQuery<Rask.Auth.SessionRead!>!
+static Rask.Auth.SessionReadAccess.Where(System.Linq.Expressions.Expression<System.Func<Rask.Auth.SessionRead!, bool>!>! predicate) -> Rask.Data.ModelQuery<Rask.Auth.SessionRead!>!
+static Rask.Auth.SessionReadAccess.extension(Rask.Auth.Session!).AsAsyncEnumerable(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IAsyncEnumerable<Rask.Auth.SessionRead!>!
+static Rask.Auth.SessionReadAccess.extension(Rask.Auth.Session!).AsQueryable() -> System.Linq.IQueryable<Rask.Auth.SessionRead!>!
+static Rask.Auth.SessionReadAccess.extension(Rask.Auth.Session!).AsSplitQuery() -> Rask.Data.ModelQuery<Rask.Auth.SessionRead!>!
+static Rask.Auth.SessionReadAccess.extension(Rask.Auth.Session!).Include(string! navigationPropertyPath) -> Rask.Data.ModelQuery<Rask.Auth.SessionRead!>!
+static Rask.Auth.SessionReadAccess.extension(Rask.Auth.Session!).Include<TProperty>(System.Linq.Expressions.Expression<System.Func<Rask.Auth.SessionRead!, TProperty>!>! navigation) -> Rask.Data.ModelQuery<Rask.Auth.SessionRead!, TProperty>!
+static Rask.Auth.SessionReadAccess.extension(Rask.Auth.Session!).OrderBy<TKey>(System.Linq.Expressions.Expression<System.Func<Rask.Auth.SessionRead!, TKey>!>! keySelector) -> Rask.Data.ModelQuery<Rask.Auth.SessionRead!>!
+static Rask.Auth.SessionReadAccess.extension(Rask.Auth.Session!).OrderByDescending<TKey>(System.Linq.Expressions.Expression<System.Func<Rask.Auth.SessionRead!, TKey>!>! keySelector) -> Rask.Data.ModelQuery<Rask.Auth.SessionRead!>!
+static Rask.Auth.SessionReadAccess.extension(Rask.Auth.Session!).Search(string? text) -> Rask.Data.ModelQuery<Rask.Auth.SessionRead!>!
+static Rask.Auth.SessionReadAccess.extension(Rask.Auth.Session!).Select<TResult>(System.Linq.Expressions.Expression<System.Func<Rask.Auth.SessionRead!, TResult>!>! selector) -> Rask.Data.Projection<Rask.Auth.SessionRead!, TResult>!
+static Rask.Auth.SessionReadAccess.extension(Rask.Auth.Session!).Skip(int count) -> Rask.Data.ModelQuery<Rask.Auth.SessionRead!>!
+static Rask.Auth.SessionReadAccess.extension(Rask.Auth.Session!).Take(int count) -> Rask.Data.ModelQuery<Rask.Auth.SessionRead!>!
+static Rask.Auth.SessionReadAccess.extension(Rask.Auth.Session!).Where(System.Linq.Expressions.Expression<System.Func<Rask.Auth.SessionRead!, bool>!>! predicate) -> Rask.Data.ModelQuery<Rask.Auth.SessionRead!>!
+Rask.Auth.AuthInstanceClaimConfiguration.Configure(Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<Rask.Auth.AuthInstanceClaim!>! builder) -> void
+static Rask.Auth.PasskeyReadAccess.Any(System.Linq.Expressions.Expression<System.Func<Rask.Auth.PasskeyRead!, bool>!>! predicate, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+static Rask.Auth.PasskeyReadAccess.Any(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+static Rask.Auth.PasskeyReadAccess.Count(System.Linq.Expressions.Expression<System.Func<Rask.Auth.PasskeyRead!, bool>!>! predicate, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
+static Rask.Auth.PasskeyReadAccess.Count(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
+static Rask.Auth.PasskeyReadAccess.First(System.Linq.Expressions.Expression<System.Func<Rask.Auth.PasskeyRead!, bool>!>! predicate, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Auth.PasskeyRead!>!
+static Rask.Auth.PasskeyReadAccess.FirstOrDefault(System.Linq.Expressions.Expression<System.Func<Rask.Auth.PasskeyRead!, bool>!>! predicate, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Auth.PasskeyRead?>!
+static Rask.Auth.PasskeyReadAccess.First(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Auth.PasskeyRead!>!
+static Rask.Auth.PasskeyReadAccess.FirstOrDefault(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Auth.PasskeyRead?>!
+static Rask.Auth.PasskeyReadAccess.LongCount(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<long>!
+static Rask.Auth.PasskeyReadAccess.Query<TResult>(System.Func<System.Linq.IQueryable<Rask.Auth.PasskeyRead!>!, System.Threading.CancellationToken, System.Threading.Tasks.Task<TResult>!>! query, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TResult>!
+static Rask.Auth.PasskeyReadAccess.Single(System.Linq.Expressions.Expression<System.Func<Rask.Auth.PasskeyRead!, bool>!>! predicate, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Auth.PasskeyRead!>!
+static Rask.Auth.PasskeyReadAccess.SingleOrDefault(System.Linq.Expressions.Expression<System.Func<Rask.Auth.PasskeyRead!, bool>!>! predicate, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Auth.PasskeyRead?>!
+static Rask.Auth.PasskeyReadAccess.Single(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Auth.PasskeyRead!>!
+static Rask.Auth.PasskeyReadAccess.SingleOrDefault(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Auth.PasskeyRead?>!
+static Rask.Auth.PasskeyReadAccess.extension(Rask.Auth.Passkey!).All.get -> Rask.Data.ModelQuery<Rask.Auth.PasskeyRead!>!
+static Rask.Auth.PasskeyReadAccess.extension(Rask.Auth.Passkey!).Any(System.Linq.Expressions.Expression<System.Func<Rask.Auth.PasskeyRead!, bool>!>! predicate, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+static Rask.Auth.PasskeyReadAccess.extension(Rask.Auth.Passkey!).Any(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+static Rask.Auth.PasskeyReadAccess.extension(Rask.Auth.Passkey!).Count(System.Linq.Expressions.Expression<System.Func<Rask.Auth.PasskeyRead!, bool>!>! predicate, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
+static Rask.Auth.PasskeyReadAccess.extension(Rask.Auth.Passkey!).Count(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
+static Rask.Auth.PasskeyReadAccess.extension(Rask.Auth.Passkey!).First(System.Linq.Expressions.Expression<System.Func<Rask.Auth.PasskeyRead!, bool>!>! predicate, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Auth.PasskeyRead!>!
+static Rask.Auth.PasskeyReadAccess.extension(Rask.Auth.Passkey!).FirstOrDefault(System.Linq.Expressions.Expression<System.Func<Rask.Auth.PasskeyRead!, bool>!>! predicate, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Auth.PasskeyRead?>!
+static Rask.Auth.PasskeyReadAccess.extension(Rask.Auth.Passkey!).First(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Auth.PasskeyRead!>!
+static Rask.Auth.PasskeyReadAccess.extension(Rask.Auth.Passkey!).FirstOrDefault(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Auth.PasskeyRead?>!
+static Rask.Auth.PasskeyReadAccess.extension(Rask.Auth.Passkey!).LongCount(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<long>!
+static Rask.Auth.PasskeyReadAccess.extension(Rask.Auth.Passkey!).Query<TResult>(System.Func<System.Linq.IQueryable<Rask.Auth.PasskeyRead!>!, System.Threading.CancellationToken, System.Threading.Tasks.Task<TResult>!>! query, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TResult>!
+static Rask.Auth.PasskeyReadAccess.extension(Rask.Auth.Passkey!).Single(System.Linq.Expressions.Expression<System.Func<Rask.Auth.PasskeyRead!, bool>!>! predicate, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Auth.PasskeyRead!>!
+static Rask.Auth.PasskeyReadAccess.extension(Rask.Auth.Passkey!).SingleOrDefault(System.Linq.Expressions.Expression<System.Func<Rask.Auth.PasskeyRead!, bool>!>! predicate, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Auth.PasskeyRead?>!
+static Rask.Auth.PasskeyReadAccess.extension(Rask.Auth.Passkey!).Single(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Auth.PasskeyRead!>!
+static Rask.Auth.PasskeyReadAccess.extension(Rask.Auth.Passkey!).SingleOrDefault(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Auth.PasskeyRead?>!
+static Rask.Auth.PasskeyReadAccess.get_All() -> Rask.Data.ModelQuery<Rask.Auth.PasskeyRead!>!
+static Rask.Auth.SessionReadAccess.Any(System.Linq.Expressions.Expression<System.Func<Rask.Auth.SessionRead!, bool>!>! predicate, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+static Rask.Auth.SessionReadAccess.Any(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+static Rask.Auth.SessionReadAccess.Count(System.Linq.Expressions.Expression<System.Func<Rask.Auth.SessionRead!, bool>!>! predicate, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
+static Rask.Auth.SessionReadAccess.Count(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
+static Rask.Auth.SessionReadAccess.First(System.Linq.Expressions.Expression<System.Func<Rask.Auth.SessionRead!, bool>!>! predicate, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Auth.SessionRead!>!
+static Rask.Auth.SessionReadAccess.FirstOrDefault(System.Linq.Expressions.Expression<System.Func<Rask.Auth.SessionRead!, bool>!>! predicate, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Auth.SessionRead?>!
+static Rask.Auth.SessionReadAccess.First(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Auth.SessionRead!>!
+static Rask.Auth.SessionReadAccess.FirstOrDefault(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Auth.SessionRead?>!
+static Rask.Auth.SessionReadAccess.LongCount(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<long>!
+static Rask.Auth.SessionReadAccess.Query<TResult>(System.Func<System.Linq.IQueryable<Rask.Auth.SessionRead!>!, System.Threading.CancellationToken, System.Threading.Tasks.Task<TResult>!>! query, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TResult>!
+static Rask.Auth.SessionReadAccess.Single(System.Linq.Expressions.Expression<System.Func<Rask.Auth.SessionRead!, bool>!>! predicate, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Auth.SessionRead!>!
+static Rask.Auth.SessionReadAccess.SingleOrDefault(System.Linq.Expressions.Expression<System.Func<Rask.Auth.SessionRead!, bool>!>! predicate, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Auth.SessionRead?>!
+static Rask.Auth.SessionReadAccess.Single(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Auth.SessionRead!>!
+static Rask.Auth.SessionReadAccess.SingleOrDefault(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Auth.SessionRead?>!
+static Rask.Auth.SessionReadAccess.extension(Rask.Auth.Session!).All.get -> Rask.Data.ModelQuery<Rask.Auth.SessionRead!>!
+static Rask.Auth.SessionReadAccess.extension(Rask.Auth.Session!).Any(System.Linq.Expressions.Expression<System.Func<Rask.Auth.SessionRead!, bool>!>! predicate, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+static Rask.Auth.SessionReadAccess.extension(Rask.Auth.Session!).Any(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+static Rask.Auth.SessionReadAccess.extension(Rask.Auth.Session!).Count(System.Linq.Expressions.Expression<System.Func<Rask.Auth.SessionRead!, bool>!>! predicate, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
+static Rask.Auth.SessionReadAccess.extension(Rask.Auth.Session!).Count(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
+static Rask.Auth.SessionReadAccess.extension(Rask.Auth.Session!).First(System.Linq.Expressions.Expression<System.Func<Rask.Auth.SessionRead!, bool>!>! predicate, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Auth.SessionRead!>!
+static Rask.Auth.SessionReadAccess.extension(Rask.Auth.Session!).FirstOrDefault(System.Linq.Expressions.Expression<System.Func<Rask.Auth.SessionRead!, bool>!>! predicate, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Auth.SessionRead?>!
+static Rask.Auth.SessionReadAccess.extension(Rask.Auth.Session!).First(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Auth.SessionRead!>!
+static Rask.Auth.SessionReadAccess.extension(Rask.Auth.Session!).FirstOrDefault(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Auth.SessionRead?>!
+static Rask.Auth.SessionReadAccess.extension(Rask.Auth.Session!).LongCount(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<long>!
+static Rask.Auth.SessionReadAccess.extension(Rask.Auth.Session!).Query<TResult>(System.Func<System.Linq.IQueryable<Rask.Auth.SessionRead!>!, System.Threading.CancellationToken, System.Threading.Tasks.Task<TResult>!>! query, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TResult>!
+static Rask.Auth.SessionReadAccess.extension(Rask.Auth.Session!).Single(System.Linq.Expressions.Expression<System.Func<Rask.Auth.SessionRead!, bool>!>! predicate, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Auth.SessionRead!>!
+static Rask.Auth.SessionReadAccess.extension(Rask.Auth.Session!).SingleOrDefault(System.Linq.Expressions.Expression<System.Func<Rask.Auth.SessionRead!, bool>!>! predicate, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Auth.SessionRead?>!
+static Rask.Auth.SessionReadAccess.extension(Rask.Auth.Session!).Single(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Auth.SessionRead!>!
+static Rask.Auth.SessionReadAccess.extension(Rask.Auth.Session!).SingleOrDefault(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Auth.SessionRead?>!
+static Rask.Auth.SessionReadAccess.get_All() -> Rask.Data.ModelQuery<Rask.Auth.SessionRead!>!
+Rask.Auth.AuthOptions.ActInTenantRole.get -> Rask.Role?
+Rask.Auth.AuthOptions.ActInTenantRole.set -> void
+Rask.Auth.Session.ActingInTenant.get -> System.Guid?
+Rask.Auth.SessionRead.ActingInTenant.get -> System.Guid?
+Rask.Auth.SessionRead.ActingInTenant.init -> void
+Rask.Auth.SignInNameAttribute
+Rask.Auth.SignInNameAttribute.SignInNameAttribute() -> void
+static Rask.Auth.AuthModelBuilderExtensions.AddRaskAuth<TUser, TKey>(this Microsoft.EntityFrameworkCore.ModelBuilder! modelBuilder) -> Microsoft.EntityFrameworkCore.ModelBuilder!
+static Rask.Auth.AuthUser.Use<TUser, TKey>() -> void
+static Rask.Auth.RaskAuthServiceCollectionExtensions.AddRaskAuth<TContext, TUser, TKey>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, System.Action<Rask.Auth.AuthOptions!>? configure = null) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+Rask.Auth.Accounts
+Rask.Auth.IAccounts
+Rask.Auth.IAccounts.Create(string! name, string! password, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Wire.AuthResult!>!
+Rask.Auth.IAccounts.Create<TUser>(string! name, string! password, System.Action<TUser!>! apply, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Wire.AuthResult!>!
+Rask.Auth.IAccounts.Remove(string! id, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+Rask.Auth.IAccounts.Remove(System.Guid id, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+Rask.Auth.IAccounts.Rename(string! id, string! name, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Wire.AuthResult!>!
+Rask.Auth.IAccounts.Rename(System.Guid id, string! name, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Wire.AuthResult!>!
+Rask.Auth.IAccounts.SetPassword(string! id, string? password, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Wire.AuthResult!>!
+Rask.Auth.IAccounts.SetPassword(System.Guid id, string? password, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Wire.AuthResult!>!
+static Rask.Auth.Accounts.IsOn.get -> bool
+static Rask.Auth.Accounts.Create(string! name, string! password, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Wire.AuthResult!>!
+static Rask.Auth.Accounts.Create<TUser>(string! name, string! password, System.Action<TUser!>! apply, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Wire.AuthResult!>!
+static Rask.Auth.Accounts.Remove(string! id, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+static Rask.Auth.Accounts.Remove(System.Guid id, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+static Rask.Auth.Accounts.Rename(string! id, string! name, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Wire.AuthResult!>!
+static Rask.Auth.Accounts.Rename(System.Guid id, string! name, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Wire.AuthResult!>!
+static Rask.Auth.Accounts.SetPassword(string! id, string? password, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Wire.AuthResult!>!
+static Rask.Auth.Accounts.SetPassword(System.Guid id, string? password, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Wire.AuthResult!>!
+static Rask.Auth.PasskeyReadAccess.Across(string! reason) -> Rask.Data.ModelQuery<Rask.Auth.PasskeyRead!>!
+static Rask.Auth.PasskeyReadAccess.ForUpdate() -> Rask.Data.ModelQuery<Rask.Auth.PasskeyRead!>!
+static Rask.Auth.PasskeyReadAccess.extension(Rask.Auth.Passkey!).Across(string! reason) -> Rask.Data.ModelQuery<Rask.Auth.PasskeyRead!>!
+static Rask.Auth.PasskeyReadAccess.extension(Rask.Auth.Passkey!).ForUpdate() -> Rask.Data.ModelQuery<Rask.Auth.PasskeyRead!>!
+static Rask.Auth.SessionReadAccess.Across(string! reason) -> Rask.Data.ModelQuery<Rask.Auth.SessionRead!>!
+static Rask.Auth.SessionReadAccess.ForUpdate() -> Rask.Data.ModelQuery<Rask.Auth.SessionRead!>!
+static Rask.Auth.SessionReadAccess.extension(Rask.Auth.Session!).Across(string! reason) -> Rask.Data.ModelQuery<Rask.Auth.SessionRead!>!
+static Rask.Auth.SessionReadAccess.extension(Rask.Auth.Session!).ForUpdate() -> Rask.Data.ModelQuery<Rask.Auth.SessionRead!>!
+Rask.Auth.AuthOptions.Registration.get -> Rask.Auth.Registration
+Rask.Auth.AuthOptions.Registration.set -> void
+Rask.Auth.Registration
+Rask.Auth.Registration.Closed = 1 -> Rask.Auth.Registration
+Rask.Auth.Registration.Open = 0 -> Rask.Auth.Registration
+Rask.Auth.AuthClient
+Rask.Auth.BearerIssue
+Rask.Auth.BearerIssue.BearerIssue(Rask.Wire.AuthResult! Result, string? Token, System.DateTimeOffset? ExpiresAt) -> void
+Rask.Auth.BearerIssue.ExpiresAt.get -> System.DateTimeOffset?
+Rask.Auth.BearerIssue.ExpiresAt.init -> void
+Rask.Auth.BearerIssue.Result.get -> Rask.Wire.AuthResult!
+Rask.Auth.BearerIssue.Result.init -> void
+Rask.Auth.BearerIssue.Token.get -> string?
+Rask.Auth.BearerIssue.Token.init -> void
+Rask.Auth.IBearerSignIn
+Rask.Auth.IBearerSignIn.SignIn(string! name, string! password, string? client, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Auth.BearerIssue!>!
+static Rask.Auth.AuthClient.Of(Microsoft.AspNetCore.Http.HttpContext! context) -> string?
+Rask.Auth.BearerIssue.Deconstruct(out Rask.Wire.AuthResult! Result, out string? Token, out System.DateTimeOffset? ExpiresAt) -> void
+Rask.Auth.BearerIssue.Equals(Rask.Auth.BearerIssue? other) -> bool
+override Rask.Auth.BearerIssue.Equals(object? obj) -> bool
+override Rask.Auth.BearerIssue.GetHashCode() -> int
+override Rask.Auth.BearerIssue.ToString() -> string!
+static Rask.Auth.BearerIssue.operator !=(Rask.Auth.BearerIssue? left, Rask.Auth.BearerIssue? right) -> bool
+static Rask.Auth.BearerIssue.operator ==(Rask.Auth.BearerIssue? left, Rask.Auth.BearerIssue? right) -> bool
+Rask.Auth.BearerIssue.<Clone>$() -> Rask.Auth.BearerIssue!
+static Rask.Auth.AuthUser.Use<TUser, TKey>(System.Func<System.Guid, TKey>! wrap, System.Func<TKey, System.Guid>! unwrap) -> void
+static Rask.Auth.AuthUser.Use<TUser, TKey>(System.Func<int, TKey>! wrap, System.Func<TKey, int>! unwrap) -> void
+static Rask.Auth.AuthUser.Use<TUser, TKey>(System.Func<long, TKey>! wrap, System.Func<TKey, long>! unwrap) -> void
+Rask.Auth.PasskeyRead.CreatedAt.get -> Rask.Values.Timestamp!
+Rask.Auth.PasskeyRead.LastUsedAt.get -> Rask.Values.Timestamp?
+Rask.Auth.PasskeyRead.UpdatedAt.get -> Rask.Values.Timestamp!
+Rask.Auth.SessionRead.CreatedAt.get -> Rask.Values.Timestamp!
+Rask.Auth.SessionRead.DeletedAt.get -> Rask.Values.Timestamp?
+Rask.Auth.SessionRead.ExpiresAt.get -> Rask.Values.Timestamp!
+Rask.Auth.SessionRead.LastSeenAt.get -> Rask.Values.Timestamp!
+Rask.Auth.SessionRead.UpdatedAt.get -> Rask.Values.Timestamp!
+override Rask.Auth.PasswordHash.Equals(object? obj) -> bool
+override Rask.Auth.PasswordHash.GetHashCode() -> int
+override Rask.Auth.PasswordHash.ToString() -> string!
+override Rask.Auth.SecretToken.Equals(object? obj) -> bool
+override Rask.Auth.SecretToken.GetHashCode() -> int
+override Rask.Auth.SecretToken.ToString() -> string!
+Rask.Auth.PasswordHash
+Rask.Auth.PasswordHash.Equals(Rask.Auth.PasswordHash? other) -> bool
+Rask.Auth.PasswordHashConverter
+Rask.Auth.PasswordHashConverter.PasswordHashConverter() -> void
+Rask.Auth.SecretToken
+Rask.Auth.SecretToken.Equals(Rask.Auth.SecretToken? other) -> bool
+Rask.Auth.SecretTokenConverter
+Rask.Auth.SecretTokenConverter.SecretTokenConverter() -> void
+static Rask.Auth.PasswordHash.operator !=(Rask.Auth.PasswordHash? left, Rask.Auth.PasswordHash? right) -> bool
+static Rask.Auth.PasswordHash.operator ==(Rask.Auth.PasswordHash? left, Rask.Auth.PasswordHash? right) -> bool
+static Rask.Auth.SecretToken.Create(int bytes = 32) -> (string! Token, Rask.Auth.SecretToken! Stored)
+static Rask.Auth.SecretToken.Of(string! presented) -> Rask.Auth.SecretToken!
+static Rask.Auth.SecretToken.operator !=(Rask.Auth.SecretToken? left, Rask.Auth.SecretToken? right) -> bool
+static Rask.Auth.SecretToken.operator ==(Rask.Auth.SecretToken? left, Rask.Auth.SecretToken? right) -> bool
+static Rask.Auth.PasskeyReadAccess.Average(System.Linq.Expressions.Expression<System.Func<Rask.Auth.PasskeyRead!, decimal?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<decimal?>!
+static Rask.Auth.PasskeyReadAccess.Average(System.Linq.Expressions.Expression<System.Func<Rask.Auth.PasskeyRead!, double?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<double?>!
+static Rask.Auth.PasskeyReadAccess.Average(System.Linq.Expressions.Expression<System.Func<Rask.Auth.PasskeyRead!, int?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<double?>!
+static Rask.Auth.PasskeyReadAccess.Average(System.Linq.Expressions.Expression<System.Func<Rask.Auth.PasskeyRead!, long?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<double?>!
+static Rask.Auth.PasskeyReadAccess.Max<TValue>(System.Linq.Expressions.Expression<System.Func<Rask.Auth.PasskeyRead!, TValue>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TValue?>!
+static Rask.Auth.PasskeyReadAccess.Max<TValue>(System.Linq.Expressions.Expression<System.Func<Rask.Auth.PasskeyRead!, TValue?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TValue?>!
+static Rask.Auth.PasskeyReadAccess.Min<TValue>(System.Linq.Expressions.Expression<System.Func<Rask.Auth.PasskeyRead!, TValue>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TValue?>!
+static Rask.Auth.PasskeyReadAccess.Min<TValue>(System.Linq.Expressions.Expression<System.Func<Rask.Auth.PasskeyRead!, TValue?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TValue?>!
+static Rask.Auth.PasskeyReadAccess.OrderBy<TKey>(System.Linq.Expressions.Expression<System.Func<Rask.Auth.PasskeyRead!, TKey>!>! keySelector, Rask.SortDirection direction) -> Rask.Data.ModelQuery<Rask.Auth.PasskeyRead!>!
+static Rask.Auth.PasskeyReadAccess.Paginate(int number, int size, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.RowPage<Rask.Auth.PasskeyRead!>!>!
+static Rask.Auth.PasskeyReadAccess.FilterBetween<TWhen>(System.Linq.Expressions.Expression<System.Func<Rask.Auth.PasskeyRead!, TWhen>!>! when, System.DateOnly? from, System.DateOnly? to) -> Rask.Data.ModelQuery<Rask.Auth.PasskeyRead!>!
+static Rask.Auth.PasskeyReadAccess.FilterBetween<TWhen>(System.Linq.Expressions.Expression<System.Func<Rask.Auth.PasskeyRead!, TWhen>!>! when, System.DateOnly? from, System.TimeOnly? fromTime, System.DateOnly? to, System.TimeOnly? toTime) -> Rask.Data.ModelQuery<Rask.Auth.PasskeyRead!>!
+static Rask.Auth.PasskeyReadAccess.FilterIn<TKey>(System.Linq.Expressions.Expression<System.Func<Rask.Auth.PasskeyRead!, TKey>!>! key, System.Collections.Generic.IEnumerable<TKey>? values) -> Rask.Data.ModelQuery<Rask.Auth.PasskeyRead!>!
+static Rask.Auth.PasskeyReadAccess.FilterIn<TKey>(System.Linq.Expressions.Expression<System.Func<Rask.Auth.PasskeyRead!, TKey?>!>! key, System.Collections.Generic.IEnumerable<TKey>? values) -> Rask.Data.ModelQuery<Rask.Auth.PasskeyRead!>!
+static Rask.Auth.PasskeyReadAccess.SortBy<TSort>(TSort sort, Rask.SortDirection direction, params (TSort Column, System.Linq.Expressions.Expression<System.Func<Rask.Auth.PasskeyRead!, object?>!>! Key)[]! columns) -> Rask.Data.ModelQuery<Rask.Auth.PasskeyRead!>!
+static Rask.Auth.PasskeyReadAccess.Paginate(int number, int size, System.Linq.Expressions.Expression<System.Func<Rask.Auth.PasskeyRead!, decimal?>!>! sum, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.RowPage<Rask.Auth.PasskeyRead!, decimal>!>!
+static Rask.Auth.PasskeyReadAccess.Paginate(int number, int size, System.Linq.Expressions.Expression<System.Func<Rask.Auth.PasskeyRead!, int?>!>! sum, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.RowPage<Rask.Auth.PasskeyRead!, int>!>!
+static Rask.Auth.PasskeyReadAccess.Paginate(int number, int size, System.Linq.Expressions.Expression<System.Func<Rask.Auth.PasskeyRead!, long?>!>! sum, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.RowPage<Rask.Auth.PasskeyRead!, long>!>!
+static Rask.Auth.PasskeyReadAccess.Paginate(int number, int size, System.Linq.Expressions.Expression<System.Func<Rask.Auth.PasskeyRead!, double?>!>! sum, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.RowPage<Rask.Auth.PasskeyRead!, double>!>!
+static Rask.Auth.PasskeyReadAccess.Distinct<TKey>(System.Linq.Expressions.Expression<System.Func<Rask.Auth.PasskeyRead!, TKey?>!>! key, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlySet<TKey>!>!
+static Rask.Auth.PasskeyReadAccess.Distinct<TKey>(System.Linq.Expressions.Expression<System.Func<Rask.Auth.PasskeyRead!, TKey>!>! key, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlySet<TKey>!>!
+static Rask.Auth.PasskeyReadAccess.Sum(System.Linq.Expressions.Expression<System.Func<Rask.Auth.PasskeyRead!, decimal?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<decimal>!
+static Rask.Auth.PasskeyReadAccess.Sum(System.Linq.Expressions.Expression<System.Func<Rask.Auth.PasskeyRead!, double?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<double>!
+static Rask.Auth.PasskeyReadAccess.Sum(System.Linq.Expressions.Expression<System.Func<Rask.Auth.PasskeyRead!, int?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
+static Rask.Auth.PasskeyReadAccess.Sum(System.Linq.Expressions.Expression<System.Func<Rask.Auth.PasskeyRead!, long?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<long>!
+static Rask.Auth.PasskeyReadAccess.ToDictionary<TKey, TValue>(System.Linq.Expressions.Expression<System.Func<Rask.Auth.PasskeyRead!, TKey>!>! key, System.Linq.Expressions.Expression<System.Func<Rask.Auth.PasskeyRead!, TValue>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyDictionary<TKey, TValue>!>!
+static Rask.Auth.PasskeyReadAccess.When(string? value, System.Func<Rask.Data.ModelQuery<Rask.Auth.PasskeyRead!>!, string!, Rask.Data.ModelQuery<Rask.Auth.PasskeyRead!>!>! apply) -> Rask.Data.ModelQuery<Rask.Auth.PasskeyRead!>!
+static Rask.Auth.PasskeyReadAccess.When<TValue>(TValue? value, System.Func<Rask.Data.ModelQuery<Rask.Auth.PasskeyRead!>!, TValue!, Rask.Data.ModelQuery<Rask.Auth.PasskeyRead!>!>! apply) -> Rask.Data.ModelQuery<Rask.Auth.PasskeyRead!>!
+static Rask.Auth.PasskeyReadAccess.When<TValue>(TValue? value, System.Func<Rask.Data.ModelQuery<Rask.Auth.PasskeyRead!>!, TValue, Rask.Data.ModelQuery<Rask.Auth.PasskeyRead!>!>! apply) -> Rask.Data.ModelQuery<Rask.Auth.PasskeyRead!>!
+static Rask.Auth.PasskeyReadAccess.extension(Rask.Auth.Passkey!).Average(System.Linq.Expressions.Expression<System.Func<Rask.Auth.PasskeyRead!, decimal?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<decimal?>!
+static Rask.Auth.PasskeyReadAccess.extension(Rask.Auth.Passkey!).Average(System.Linq.Expressions.Expression<System.Func<Rask.Auth.PasskeyRead!, double?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<double?>!
+static Rask.Auth.PasskeyReadAccess.extension(Rask.Auth.Passkey!).Average(System.Linq.Expressions.Expression<System.Func<Rask.Auth.PasskeyRead!, int?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<double?>!
+static Rask.Auth.PasskeyReadAccess.extension(Rask.Auth.Passkey!).Average(System.Linq.Expressions.Expression<System.Func<Rask.Auth.PasskeyRead!, long?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<double?>!
+static Rask.Auth.PasskeyReadAccess.extension(Rask.Auth.Passkey!).Max<TValue>(System.Linq.Expressions.Expression<System.Func<Rask.Auth.PasskeyRead!, TValue>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TValue?>!
+static Rask.Auth.PasskeyReadAccess.extension(Rask.Auth.Passkey!).Max<TValue>(System.Linq.Expressions.Expression<System.Func<Rask.Auth.PasskeyRead!, TValue?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TValue?>!
+static Rask.Auth.PasskeyReadAccess.extension(Rask.Auth.Passkey!).Min<TValue>(System.Linq.Expressions.Expression<System.Func<Rask.Auth.PasskeyRead!, TValue>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TValue?>!
+static Rask.Auth.PasskeyReadAccess.extension(Rask.Auth.Passkey!).Min<TValue>(System.Linq.Expressions.Expression<System.Func<Rask.Auth.PasskeyRead!, TValue?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TValue?>!
+static Rask.Auth.PasskeyReadAccess.extension(Rask.Auth.Passkey!).OrderBy<TKey>(System.Linq.Expressions.Expression<System.Func<Rask.Auth.PasskeyRead!, TKey>!>! keySelector, Rask.SortDirection direction) -> Rask.Data.ModelQuery<Rask.Auth.PasskeyRead!>!
+static Rask.Auth.PasskeyReadAccess.extension(Rask.Auth.Passkey!).Paginate(int number, int size, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.RowPage<Rask.Auth.PasskeyRead!>!>!
+static Rask.Auth.PasskeyReadAccess.extension(Rask.Auth.Passkey!).FilterBetween<TWhen>(System.Linq.Expressions.Expression<System.Func<Rask.Auth.PasskeyRead!, TWhen>!>! when, System.DateOnly? from, System.DateOnly? to) -> Rask.Data.ModelQuery<Rask.Auth.PasskeyRead!>!
+static Rask.Auth.PasskeyReadAccess.extension(Rask.Auth.Passkey!).FilterBetween<TWhen>(System.Linq.Expressions.Expression<System.Func<Rask.Auth.PasskeyRead!, TWhen>!>! when, System.DateOnly? from, System.TimeOnly? fromTime, System.DateOnly? to, System.TimeOnly? toTime) -> Rask.Data.ModelQuery<Rask.Auth.PasskeyRead!>!
+static Rask.Auth.PasskeyReadAccess.extension(Rask.Auth.Passkey!).FilterIn<TKey>(System.Linq.Expressions.Expression<System.Func<Rask.Auth.PasskeyRead!, TKey>!>! key, System.Collections.Generic.IEnumerable<TKey>? values) -> Rask.Data.ModelQuery<Rask.Auth.PasskeyRead!>!
+static Rask.Auth.PasskeyReadAccess.extension(Rask.Auth.Passkey!).FilterIn<TKey>(System.Linq.Expressions.Expression<System.Func<Rask.Auth.PasskeyRead!, TKey?>!>! key, System.Collections.Generic.IEnumerable<TKey>? values) -> Rask.Data.ModelQuery<Rask.Auth.PasskeyRead!>!
+static Rask.Auth.PasskeyReadAccess.extension(Rask.Auth.Passkey!).SortBy<TSort>(TSort sort, Rask.SortDirection direction, params (TSort Column, System.Linq.Expressions.Expression<System.Func<Rask.Auth.PasskeyRead!, object?>!>! Key)[]! columns) -> Rask.Data.ModelQuery<Rask.Auth.PasskeyRead!>!
+static Rask.Auth.PasskeyReadAccess.extension(Rask.Auth.Passkey!).Paginate(int number, int size, System.Linq.Expressions.Expression<System.Func<Rask.Auth.PasskeyRead!, decimal?>!>! sum, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.RowPage<Rask.Auth.PasskeyRead!, decimal>!>!
+static Rask.Auth.PasskeyReadAccess.extension(Rask.Auth.Passkey!).Paginate(int number, int size, System.Linq.Expressions.Expression<System.Func<Rask.Auth.PasskeyRead!, int?>!>! sum, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.RowPage<Rask.Auth.PasskeyRead!, int>!>!
+static Rask.Auth.PasskeyReadAccess.extension(Rask.Auth.Passkey!).Paginate(int number, int size, System.Linq.Expressions.Expression<System.Func<Rask.Auth.PasskeyRead!, long?>!>! sum, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.RowPage<Rask.Auth.PasskeyRead!, long>!>!
+static Rask.Auth.PasskeyReadAccess.extension(Rask.Auth.Passkey!).Paginate(int number, int size, System.Linq.Expressions.Expression<System.Func<Rask.Auth.PasskeyRead!, double?>!>! sum, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.RowPage<Rask.Auth.PasskeyRead!, double>!>!
+static Rask.Auth.PasskeyReadAccess.extension(Rask.Auth.Passkey!).Distinct<TKey>(System.Linq.Expressions.Expression<System.Func<Rask.Auth.PasskeyRead!, TKey?>!>! key, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlySet<TKey>!>!
+static Rask.Auth.PasskeyReadAccess.extension(Rask.Auth.Passkey!).Distinct<TKey>(System.Linq.Expressions.Expression<System.Func<Rask.Auth.PasskeyRead!, TKey>!>! key, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlySet<TKey>!>!
+static Rask.Auth.PasskeyReadAccess.extension(Rask.Auth.Passkey!).Sum(System.Linq.Expressions.Expression<System.Func<Rask.Auth.PasskeyRead!, decimal?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<decimal>!
+static Rask.Auth.PasskeyReadAccess.extension(Rask.Auth.Passkey!).Sum(System.Linq.Expressions.Expression<System.Func<Rask.Auth.PasskeyRead!, double?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<double>!
+static Rask.Auth.PasskeyReadAccess.extension(Rask.Auth.Passkey!).Sum(System.Linq.Expressions.Expression<System.Func<Rask.Auth.PasskeyRead!, int?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
+static Rask.Auth.PasskeyReadAccess.extension(Rask.Auth.Passkey!).Sum(System.Linq.Expressions.Expression<System.Func<Rask.Auth.PasskeyRead!, long?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<long>!
+static Rask.Auth.PasskeyReadAccess.extension(Rask.Auth.Passkey!).ToDictionary<TKey, TValue>(System.Linq.Expressions.Expression<System.Func<Rask.Auth.PasskeyRead!, TKey>!>! key, System.Linq.Expressions.Expression<System.Func<Rask.Auth.PasskeyRead!, TValue>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyDictionary<TKey, TValue>!>!
+static Rask.Auth.PasskeyReadAccess.extension(Rask.Auth.Passkey!).When(string? value, System.Func<Rask.Data.ModelQuery<Rask.Auth.PasskeyRead!>!, string!, Rask.Data.ModelQuery<Rask.Auth.PasskeyRead!>!>! apply) -> Rask.Data.ModelQuery<Rask.Auth.PasskeyRead!>!
+static Rask.Auth.PasskeyReadAccess.extension(Rask.Auth.Passkey!).When<TValue>(TValue? value, System.Func<Rask.Data.ModelQuery<Rask.Auth.PasskeyRead!>!, TValue!, Rask.Data.ModelQuery<Rask.Auth.PasskeyRead!>!>! apply) -> Rask.Data.ModelQuery<Rask.Auth.PasskeyRead!>!
+static Rask.Auth.PasskeyReadAccess.extension(Rask.Auth.Passkey!).When<TValue>(TValue? value, System.Func<Rask.Data.ModelQuery<Rask.Auth.PasskeyRead!>!, TValue, Rask.Data.ModelQuery<Rask.Auth.PasskeyRead!>!>! apply) -> Rask.Data.ModelQuery<Rask.Auth.PasskeyRead!>!
+static Rask.Auth.SessionReadAccess.Average(System.Linq.Expressions.Expression<System.Func<Rask.Auth.SessionRead!, decimal?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<decimal?>!
+static Rask.Auth.SessionReadAccess.Average(System.Linq.Expressions.Expression<System.Func<Rask.Auth.SessionRead!, double?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<double?>!
+static Rask.Auth.SessionReadAccess.Average(System.Linq.Expressions.Expression<System.Func<Rask.Auth.SessionRead!, int?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<double?>!
+static Rask.Auth.SessionReadAccess.Average(System.Linq.Expressions.Expression<System.Func<Rask.Auth.SessionRead!, long?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<double?>!
+static Rask.Auth.SessionReadAccess.Max<TValue>(System.Linq.Expressions.Expression<System.Func<Rask.Auth.SessionRead!, TValue>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TValue?>!
+static Rask.Auth.SessionReadAccess.Max<TValue>(System.Linq.Expressions.Expression<System.Func<Rask.Auth.SessionRead!, TValue?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TValue?>!
+static Rask.Auth.SessionReadAccess.Min<TValue>(System.Linq.Expressions.Expression<System.Func<Rask.Auth.SessionRead!, TValue>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TValue?>!
+static Rask.Auth.SessionReadAccess.Min<TValue>(System.Linq.Expressions.Expression<System.Func<Rask.Auth.SessionRead!, TValue?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TValue?>!
+static Rask.Auth.SessionReadAccess.OrderBy<TKey>(System.Linq.Expressions.Expression<System.Func<Rask.Auth.SessionRead!, TKey>!>! keySelector, Rask.SortDirection direction) -> Rask.Data.ModelQuery<Rask.Auth.SessionRead!>!
+static Rask.Auth.SessionReadAccess.Paginate(int number, int size, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.RowPage<Rask.Auth.SessionRead!>!>!
+static Rask.Auth.SessionReadAccess.FilterBetween<TWhen>(System.Linq.Expressions.Expression<System.Func<Rask.Auth.SessionRead!, TWhen>!>! when, System.DateOnly? from, System.DateOnly? to) -> Rask.Data.ModelQuery<Rask.Auth.SessionRead!>!
+static Rask.Auth.SessionReadAccess.FilterBetween<TWhen>(System.Linq.Expressions.Expression<System.Func<Rask.Auth.SessionRead!, TWhen>!>! when, System.DateOnly? from, System.TimeOnly? fromTime, System.DateOnly? to, System.TimeOnly? toTime) -> Rask.Data.ModelQuery<Rask.Auth.SessionRead!>!
+static Rask.Auth.SessionReadAccess.FilterIn<TKey>(System.Linq.Expressions.Expression<System.Func<Rask.Auth.SessionRead!, TKey>!>! key, System.Collections.Generic.IEnumerable<TKey>? values) -> Rask.Data.ModelQuery<Rask.Auth.SessionRead!>!
+static Rask.Auth.SessionReadAccess.FilterIn<TKey>(System.Linq.Expressions.Expression<System.Func<Rask.Auth.SessionRead!, TKey?>!>! key, System.Collections.Generic.IEnumerable<TKey>? values) -> Rask.Data.ModelQuery<Rask.Auth.SessionRead!>!
+static Rask.Auth.SessionReadAccess.SortBy<TSort>(TSort sort, Rask.SortDirection direction, params (TSort Column, System.Linq.Expressions.Expression<System.Func<Rask.Auth.SessionRead!, object?>!>! Key)[]! columns) -> Rask.Data.ModelQuery<Rask.Auth.SessionRead!>!
+static Rask.Auth.SessionReadAccess.Paginate(int number, int size, System.Linq.Expressions.Expression<System.Func<Rask.Auth.SessionRead!, decimal?>!>! sum, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.RowPage<Rask.Auth.SessionRead!, decimal>!>!
+static Rask.Auth.SessionReadAccess.Paginate(int number, int size, System.Linq.Expressions.Expression<System.Func<Rask.Auth.SessionRead!, int?>!>! sum, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.RowPage<Rask.Auth.SessionRead!, int>!>!
+static Rask.Auth.SessionReadAccess.Paginate(int number, int size, System.Linq.Expressions.Expression<System.Func<Rask.Auth.SessionRead!, long?>!>! sum, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.RowPage<Rask.Auth.SessionRead!, long>!>!
+static Rask.Auth.SessionReadAccess.Paginate(int number, int size, System.Linq.Expressions.Expression<System.Func<Rask.Auth.SessionRead!, double?>!>! sum, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.RowPage<Rask.Auth.SessionRead!, double>!>!
+static Rask.Auth.SessionReadAccess.Distinct<TKey>(System.Linq.Expressions.Expression<System.Func<Rask.Auth.SessionRead!, TKey?>!>! key, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlySet<TKey>!>!
+static Rask.Auth.SessionReadAccess.Distinct<TKey>(System.Linq.Expressions.Expression<System.Func<Rask.Auth.SessionRead!, TKey>!>! key, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlySet<TKey>!>!
+static Rask.Auth.SessionReadAccess.Sum(System.Linq.Expressions.Expression<System.Func<Rask.Auth.SessionRead!, decimal?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<decimal>!
+static Rask.Auth.SessionReadAccess.Sum(System.Linq.Expressions.Expression<System.Func<Rask.Auth.SessionRead!, double?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<double>!
+static Rask.Auth.SessionReadAccess.Sum(System.Linq.Expressions.Expression<System.Func<Rask.Auth.SessionRead!, int?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
+static Rask.Auth.SessionReadAccess.Sum(System.Linq.Expressions.Expression<System.Func<Rask.Auth.SessionRead!, long?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<long>!
+static Rask.Auth.SessionReadAccess.ToDictionary<TKey, TValue>(System.Linq.Expressions.Expression<System.Func<Rask.Auth.SessionRead!, TKey>!>! key, System.Linq.Expressions.Expression<System.Func<Rask.Auth.SessionRead!, TValue>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyDictionary<TKey, TValue>!>!
+static Rask.Auth.SessionReadAccess.When(string? value, System.Func<Rask.Data.ModelQuery<Rask.Auth.SessionRead!>!, string!, Rask.Data.ModelQuery<Rask.Auth.SessionRead!>!>! apply) -> Rask.Data.ModelQuery<Rask.Auth.SessionRead!>!
+static Rask.Auth.SessionReadAccess.When<TValue>(TValue? value, System.Func<Rask.Data.ModelQuery<Rask.Auth.SessionRead!>!, TValue!, Rask.Data.ModelQuery<Rask.Auth.SessionRead!>!>! apply) -> Rask.Data.ModelQuery<Rask.Auth.SessionRead!>!
+static Rask.Auth.SessionReadAccess.When<TValue>(TValue? value, System.Func<Rask.Data.ModelQuery<Rask.Auth.SessionRead!>!, TValue, Rask.Data.ModelQuery<Rask.Auth.SessionRead!>!>! apply) -> Rask.Data.ModelQuery<Rask.Auth.SessionRead!>!
+static Rask.Auth.SessionReadAccess.extension(Rask.Auth.Session!).Average(System.Linq.Expressions.Expression<System.Func<Rask.Auth.SessionRead!, decimal?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<decimal?>!
+static Rask.Auth.SessionReadAccess.extension(Rask.Auth.Session!).Average(System.Linq.Expressions.Expression<System.Func<Rask.Auth.SessionRead!, double?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<double?>!
+static Rask.Auth.SessionReadAccess.extension(Rask.Auth.Session!).Average(System.Linq.Expressions.Expression<System.Func<Rask.Auth.SessionRead!, int?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<double?>!
+static Rask.Auth.SessionReadAccess.extension(Rask.Auth.Session!).Average(System.Linq.Expressions.Expression<System.Func<Rask.Auth.SessionRead!, long?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<double?>!
+static Rask.Auth.SessionReadAccess.extension(Rask.Auth.Session!).Max<TValue>(System.Linq.Expressions.Expression<System.Func<Rask.Auth.SessionRead!, TValue>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TValue?>!
+static Rask.Auth.SessionReadAccess.extension(Rask.Auth.Session!).Max<TValue>(System.Linq.Expressions.Expression<System.Func<Rask.Auth.SessionRead!, TValue?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TValue?>!
+static Rask.Auth.SessionReadAccess.extension(Rask.Auth.Session!).Min<TValue>(System.Linq.Expressions.Expression<System.Func<Rask.Auth.SessionRead!, TValue>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TValue?>!
+static Rask.Auth.SessionReadAccess.extension(Rask.Auth.Session!).Min<TValue>(System.Linq.Expressions.Expression<System.Func<Rask.Auth.SessionRead!, TValue?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TValue?>!
+static Rask.Auth.SessionReadAccess.extension(Rask.Auth.Session!).OrderBy<TKey>(System.Linq.Expressions.Expression<System.Func<Rask.Auth.SessionRead!, TKey>!>! keySelector, Rask.SortDirection direction) -> Rask.Data.ModelQuery<Rask.Auth.SessionRead!>!
+static Rask.Auth.SessionReadAccess.extension(Rask.Auth.Session!).Paginate(int number, int size, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.RowPage<Rask.Auth.SessionRead!>!>!
+static Rask.Auth.SessionReadAccess.extension(Rask.Auth.Session!).FilterBetween<TWhen>(System.Linq.Expressions.Expression<System.Func<Rask.Auth.SessionRead!, TWhen>!>! when, System.DateOnly? from, System.DateOnly? to) -> Rask.Data.ModelQuery<Rask.Auth.SessionRead!>!
+static Rask.Auth.SessionReadAccess.extension(Rask.Auth.Session!).FilterBetween<TWhen>(System.Linq.Expressions.Expression<System.Func<Rask.Auth.SessionRead!, TWhen>!>! when, System.DateOnly? from, System.TimeOnly? fromTime, System.DateOnly? to, System.TimeOnly? toTime) -> Rask.Data.ModelQuery<Rask.Auth.SessionRead!>!
+static Rask.Auth.SessionReadAccess.extension(Rask.Auth.Session!).FilterIn<TKey>(System.Linq.Expressions.Expression<System.Func<Rask.Auth.SessionRead!, TKey>!>! key, System.Collections.Generic.IEnumerable<TKey>? values) -> Rask.Data.ModelQuery<Rask.Auth.SessionRead!>!
+static Rask.Auth.SessionReadAccess.extension(Rask.Auth.Session!).FilterIn<TKey>(System.Linq.Expressions.Expression<System.Func<Rask.Auth.SessionRead!, TKey?>!>! key, System.Collections.Generic.IEnumerable<TKey>? values) -> Rask.Data.ModelQuery<Rask.Auth.SessionRead!>!
+static Rask.Auth.SessionReadAccess.extension(Rask.Auth.Session!).SortBy<TSort>(TSort sort, Rask.SortDirection direction, params (TSort Column, System.Linq.Expressions.Expression<System.Func<Rask.Auth.SessionRead!, object?>!>! Key)[]! columns) -> Rask.Data.ModelQuery<Rask.Auth.SessionRead!>!
+static Rask.Auth.SessionReadAccess.extension(Rask.Auth.Session!).Paginate(int number, int size, System.Linq.Expressions.Expression<System.Func<Rask.Auth.SessionRead!, decimal?>!>! sum, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.RowPage<Rask.Auth.SessionRead!, decimal>!>!
+static Rask.Auth.SessionReadAccess.extension(Rask.Auth.Session!).Paginate(int number, int size, System.Linq.Expressions.Expression<System.Func<Rask.Auth.SessionRead!, int?>!>! sum, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.RowPage<Rask.Auth.SessionRead!, int>!>!
+static Rask.Auth.SessionReadAccess.extension(Rask.Auth.Session!).Paginate(int number, int size, System.Linq.Expressions.Expression<System.Func<Rask.Auth.SessionRead!, long?>!>! sum, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.RowPage<Rask.Auth.SessionRead!, long>!>!
+static Rask.Auth.SessionReadAccess.extension(Rask.Auth.Session!).Paginate(int number, int size, System.Linq.Expressions.Expression<System.Func<Rask.Auth.SessionRead!, double?>!>! sum, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.RowPage<Rask.Auth.SessionRead!, double>!>!
+static Rask.Auth.SessionReadAccess.extension(Rask.Auth.Session!).Distinct<TKey>(System.Linq.Expressions.Expression<System.Func<Rask.Auth.SessionRead!, TKey?>!>! key, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlySet<TKey>!>!
+static Rask.Auth.SessionReadAccess.extension(Rask.Auth.Session!).Distinct<TKey>(System.Linq.Expressions.Expression<System.Func<Rask.Auth.SessionRead!, TKey>!>! key, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlySet<TKey>!>!
+static Rask.Auth.SessionReadAccess.extension(Rask.Auth.Session!).Sum(System.Linq.Expressions.Expression<System.Func<Rask.Auth.SessionRead!, decimal?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<decimal>!
+static Rask.Auth.SessionReadAccess.extension(Rask.Auth.Session!).Sum(System.Linq.Expressions.Expression<System.Func<Rask.Auth.SessionRead!, double?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<double>!
+static Rask.Auth.SessionReadAccess.extension(Rask.Auth.Session!).Sum(System.Linq.Expressions.Expression<System.Func<Rask.Auth.SessionRead!, int?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
+static Rask.Auth.SessionReadAccess.extension(Rask.Auth.Session!).Sum(System.Linq.Expressions.Expression<System.Func<Rask.Auth.SessionRead!, long?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<long>!
+static Rask.Auth.SessionReadAccess.extension(Rask.Auth.Session!).ToDictionary<TKey, TValue>(System.Linq.Expressions.Expression<System.Func<Rask.Auth.SessionRead!, TKey>!>! key, System.Linq.Expressions.Expression<System.Func<Rask.Auth.SessionRead!, TValue>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyDictionary<TKey, TValue>!>!
+static Rask.Auth.SessionReadAccess.extension(Rask.Auth.Session!).When(string? value, System.Func<Rask.Data.ModelQuery<Rask.Auth.SessionRead!>!, string!, Rask.Data.ModelQuery<Rask.Auth.SessionRead!>!>! apply) -> Rask.Data.ModelQuery<Rask.Auth.SessionRead!>!
+static Rask.Auth.SessionReadAccess.extension(Rask.Auth.Session!).When<TValue>(TValue? value, System.Func<Rask.Data.ModelQuery<Rask.Auth.SessionRead!>!, TValue!, Rask.Data.ModelQuery<Rask.Auth.SessionRead!>!>! apply) -> Rask.Data.ModelQuery<Rask.Auth.SessionRead!>!
+static Rask.Auth.SessionReadAccess.extension(Rask.Auth.Session!).When<TValue>(TValue? value, System.Func<Rask.Data.ModelQuery<Rask.Auth.SessionRead!>!, TValue, Rask.Data.ModelQuery<Rask.Auth.SessionRead!>!>! apply) -> Rask.Data.ModelQuery<Rask.Auth.SessionRead!>!
+Rask.Auth.AccountColumns
+abstract Rask.Auth.AccountColumns.Email.get -> string!
+abstract Rask.Auth.AccountColumns.EmailConfirmedAt.get -> Rask.Values.Timestamp?
+abstract Rask.Auth.AccountColumns.PasswordChangedAt.get -> Rask.Values.Timestamp?
+abstract Rask.Auth.AccountColumns.Roles.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Rask.Auth.AccountKeys
+static Rask.Auth.AccountKeys.New<TKey>() -> TKey
+static Rask.Auth.AccountKeys.Of<TKey>(TKey key) -> System.Guid
+Rask.Auth.AccountWrite
+Rask.Auth.AccountWrite.Email.get -> string?
+Rask.Auth.AccountWrite.EmailConfirmedAt.get -> Rask.Values.Timestamp?
+Rask.Auth.AccountWrite.Event.get -> Rask.Cqrs.IEvent?
+Rask.Auth.AccountWrite.NewKey.get -> bool
+Rask.Auth.AccountWrite.Password.get -> Rask.Auth.PasswordHash?
+Rask.Auth.AccountWrite.PasswordChangedAt.get -> Rask.Values.Timestamp?
+Rask.Auth.AccountWrite.Unconfirms.get -> bool
+Rask.Auth.IAccount
+Rask.Auth.IAccount.AccountId.get -> System.Guid
+Rask.Auth.IAccount.Claims() -> System.Collections.Generic.IEnumerable<System.Security.Claims.Claim!>!
+Rask.Auth.IAccount.Email.get -> string!
+Rask.Auth.IAccount.EmailConfirmedAt.get -> Rask.Values.Timestamp?
+Rask.Auth.IAccount.GrantRole(Rask.Role role) -> void
+Rask.Auth.IAccount.IsEmailConfirmed.get -> bool
+Rask.Auth.IAccount.IsInRole(Rask.Role role) -> bool
+Rask.Auth.IAccount.Password.get -> Rask.Auth.PasswordHash!
+Rask.Auth.IAccount.PasswordChangedAt.get -> Rask.Values.Timestamp?
+Rask.Auth.IAccount.Roles.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Rask.Auth.IAccount.TenantKey.get -> System.Guid
+Rask.Auth.IAccount.Write(Rask.Auth.AccountWrite! write) -> void
+static Rask.Auth.PasswordHash.None.get -> Rask.Auth.PasswordHash!
+Rask.Auth.AccountEntries
+static Rask.Auth.AccountEntries.Create<TUser, TKey>(Microsoft.AspNetCore.Authorization.IAuthorizeData![]? rule, string! name, string! password, System.Action<TUser!>? apply, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TUser!>!
+static Rask.Auth.AccountEntries.Delete<TUser, TKey>(Microsoft.AspNetCore.Authorization.IAuthorizeData![]? rule, TKey id, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+static Rask.Auth.AccountEntries.Update<TUser, TKey>(Microsoft.AspNetCore.Authorization.IAuthorizeData![]? rule, TKey id, int? version, string! name, string? password, System.Action<TUser!>? apply, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TUser!>!

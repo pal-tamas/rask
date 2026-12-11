@@ -11,8 +11,8 @@ namespace Rask.Core.Components;
 ///     The built-in error page, rendered when a request fails. In Development it shows the exception: type,
 ///     message, causes, stack and source. Anywhere else it shows a heading, the actions and a reference that
 ///     is also in the Error log line beside the exception — and nothing of the exception itself, unless it is a
-///     <see cref="RefusedException" />, whose message is written for the visitor and is shown in place of the
-///     reference.
+///     refusal (<see cref="Conflict" />, <see cref="UnprocessableContent" />, <see cref="NotFound" />,
+///     <see cref="Forbidden" />), whose sentence is written for the visitor and is shown in place of the reference.
 /// </summary>
 [SkipFactory]
 public sealed class DefaultErrorPage : Component
@@ -144,7 +144,7 @@ public sealed class DefaultErrorPage : Component
             .Data(new Dictionary<string, string?>(StringComparer.Ordinal) { ["rask-reload"] = "" })[
                 RaskStrings.Get(RaskString.ErrorReload, "Reload this page")]);
 
-        // A refusal is the app saying no to the visitor, in its own words (RefusedException); anything else is a
+        // A refusal is the app saying no to the visitor, in its own words (a Conflict, say); anything else is a
         // fault, said only as the reference its log line carries.
         children.Add(P.Style(ReferenceStyle)[
             Messaging.Refusal.Find(_error) is { } refusal

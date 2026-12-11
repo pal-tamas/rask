@@ -80,6 +80,11 @@
     </EmbeddedResource>
   </ItemGroup>
 
+  <!-- The box side of `rask db rehearse` and `rask ci sweep`: bash the CLI sends over ssh, settings prepended. -->
+  <ItemGroup>
+    <EmbeddedResource Include="Rehearsal\*.sh" LogicalName="RaskBox/%(Filename)%(Extension)" WithCulture="false" />
+  </ItemGroup>
+
   <!-- The dev-session conventions, source-linked from the one place the hosts that act on them also read:
        what marks a dev-session build and the line an editor-launched app logs (both carried by the scaffolded
        .vscode/ files), and the https://<name>.test layout — the hostname, where its certificate lives, the

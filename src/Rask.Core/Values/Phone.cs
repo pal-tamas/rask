@@ -24,7 +24,7 @@ public abstract record Phone : Text
     /// <param name="Lower">Whether it is kept in small letters; never with <paramref name="Upper" />.</param>
     /// <param name="Required">Whether it must be filled; with <c>false</c> an empty number is kept as <c>""</c>.</param>
     /// <exception cref="ArgumentOutOfRangeException">A length is negative, the fewest exceed the most, or it is declared both <c>Upper</c> and <c>Lower</c>.</exception>
-    /// <exception cref="Rask.Cqrs.RaskValidationException">A rule refuses the number.</exception>
+    /// <exception cref="UnprocessableContent">A rule refuses the number.</exception>
 #pragma warning disable IDE1006 // PascalCase on purpose: the declaration reads `Phone(Value, MaxLength: 20)`, like an attribute's named argument
     protected Phone(
         string Value, int MaxLength = 32, int MinLength = 0, string? Message = null, bool Trim = true, bool Upper = false,

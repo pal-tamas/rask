@@ -23,9 +23,8 @@ internal interface INumbering
     Task Renumber(DbContext context, NumberingTouch touched, CancellationToken cancellationToken);
 
     /// <summary>
-    ///     Numbers <paramref name="groups" /> anew from their first row — every group, and the rows in none, when null — under
-    ///     their locks in <paramref name="context" />'s transaction.
+    ///     The SQL that numbers every row of the table anew by this numbering's rules, as a migration runs it
+    ///     (<see cref="NumberedMigration" />): one set-based <c>UPDATE</c> in <paramref name="context" />'s dialect.
     /// </summary>
-    /// <returns>How many rows' numbers changed.</returns>
-    Task<int> Mend(DbContext context, IReadOnlyCollection<object>? groups, CancellationToken cancellationToken);
+    string Migration(DbContext context);
 }

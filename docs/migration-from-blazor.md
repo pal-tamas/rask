@@ -136,7 +136,7 @@ var theme = Context.Required<Theme>();   // or Context.Get<T>() (null if absent)
 [Route("/users/{id}")]
 public sealed partial class UserPage : Component                   // nothing injected to navigate
 {
-    [RouteParam] public int Id { get; set; }
+    public int Id { get; set; }
     [QueryParam] public string? Tab { get; set; }
     // navigate from a handler: Routes.HomePage().Go(), Go.With("tab", "x")
 }

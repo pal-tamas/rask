@@ -18,7 +18,7 @@ public sealed class Widget : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdat
 
     public static Widget Create(string name)
     {
-        var widget = new Widget { Id = Guid.NewGuid(), Name = name };
+        var widget = new Widget { Name = name };
         widget.Raise(new WidgetCreated(widget.Id));
         return widget;
     }

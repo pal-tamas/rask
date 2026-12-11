@@ -38,19 +38,19 @@ public sealed class AdminTenantSwitchTests : IDisposable
 
         // Across() is the one place an admin reads every tenant at once — in a real app, to show the list of
         // tenants to choose from. That list comes from the app's OWN Tenant aggregate; Rask ships only the id.
-        using (Tenant.Across())
+        using (TenantInFlight.Across())
         {
             Assert.Equal(2, await Ledger.Count(TestContext.Current.CancellationToken));
         }
 
         // Then they work inside one, and see exactly what a user of that tenant sees — no more.
-        using (Tenant.Use(_acme))
+        using (TenantInFlight.Use(_acme))
         {
             Assert.Equal(["ACME-1"], await Ledger.Select(l => l.Reference));
         }
 
         // Switching is just choosing again.
-        using (Tenant.Use(_globex))
+        using (TenantInFlight.Use(_globex))
         {
             Assert.Equal(["GLOBEX-1"], await Ledger.Select(l => l.Reference));
         }
@@ -62,7 +62,7 @@ public sealed class AdminTenantSwitchTests : IDisposable
         await using var database = await StartDatabaseAsync();
         await SaveAsync(database, _acme, "ACME-1");
 
-        using (Tenant.Use(_acme))
+        using (TenantInFlight.Use(_acme))
         {
             Assert.Single(await Ledger.All);
         }
@@ -73,7 +73,7 @@ public sealed class AdminTenantSwitchTests : IDisposable
 
     private async Task SaveAsync(TestDatabase database, Guid tenant, string reference)
     {
-        using (Tenant.Use(tenant))
+        using (TenantInFlight.Use(tenant))
         {
             database.Context.Add(Ledger.For(reference));
             await database.Context.SaveChangesAsync();

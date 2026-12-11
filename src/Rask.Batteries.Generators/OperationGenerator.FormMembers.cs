@@ -84,7 +84,9 @@ public sealed partial class OperationGenerator
         // extension lives in the referenced aggregate's namespace, which this form's file does not import.
         if (BelongsToShape.Is(held))
         {
-            return BelongsToShape.KeyTypeOf(held) is { } key && inner is null && Same(Bare(type), key) ? KeyOf(held, key, path) : null;
+            return BelongsToShape.KeyTypeOf(held) is { } key && inner is null && Same(Bare(type), key)
+                ? KeyOf(held, key, path)
+                : null;
         }
 
         var optional = held.NullableAnnotation == NullableAnnotation.Annotated ||
@@ -101,8 +103,9 @@ public sealed partial class OperationGenerator
         }
 
         var bare = Bare(inner ?? type);
-        // A value object's field is held nullable, so it takes a plain value that may be null as well (`decimal? Paid`).
-        if (Same(held.Type, inner ?? type) || Same(held.Type, bare) || (inner is not null && Same(Bare(held.Type), bare)))
+        // A value object's field is held nullable, so it takes a plain value that may be null as well (`decimal? Paid`); so
+        // does a lifted one (`DriverId? DriverId` read off `DriverId? DriverId` for an operation taking `DriverId`).
+        if (Same(held.Type, inner ?? type) || Same(held.Type, bare) || ((inner is not null || nullable) && Same(Bare(held.Type), bare)))
         {
             // A field that may not be empty, read off a member that may be: a text starts empty, anything else unread.
             if (optional && !nullable && !TypedIdShape.IsValueType(type))
@@ -212,7 +215,7 @@ public sealed partial class OperationGenerator
 
     // A refusal for a field left empty that may not be.
     private static string Missing(string name) =>
-        "new global::Rask.Cqrs.RaskValidationException(new " + FailureFqn + "[] { new " + FailureFqn + "(global::Rask.Rules.Required, new[] { " + name + " }) })";
+        "global::Rask.Data.GeneratedOperations.Refused(new " + FailureFqn + "[] { new " + FailureFqn + "(global::Rask.Rules.Required, new[] { " + name + " }) })";
 
     // Whether a field holds nothing: blank text, or null.
     private static string Empty(FormField field, string given)

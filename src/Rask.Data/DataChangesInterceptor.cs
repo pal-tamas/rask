@@ -5,13 +5,12 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.EntityFrameworkCore.Metadata;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace Rask.Data;
 
 /// <summary>
-///     Tells the current session's <see cref="IDataChanges" /> which aggregate types a save wrote, once the
-///     save is durable.
+///     Tells the queries of every open page which aggregate types a save wrote, once the save is durable — and the
+///     tenant and user rows, and the host's watchers.
 /// </summary>
 /// <remarks>
 ///     <para>
@@ -112,11 +111,9 @@ internal sealed class DataChangesInterceptor : SaveChangesInterceptor, IDbTransa
 
     private void Collect(DbContext? context)
     {
-        // Nobody to tell outside a session, so nothing is worth walking the tracker for — except for the app's tenant
-        // and user rows, which a background job's save drops from what Current.Tenant holds as surely as a page's —
-        // and for what a host watcher watches, which is told whoever saved.
-        var inSession = Db.ScopeServices is not null;
-        if (context is null || (!inSession && !CurrentRows.IsOn && _watchers.Length == 0))
+        // Nothing is worth walking the tracker for unless an open page reads something, the app's tenant and user rows are
+        // held (a background job's save drops them as surely as a page's), or a host watcher watches.
+        if (context is null || (!Core.Querying.LiveQueries.Any && !CurrentRows.IsOn && _watchers.Length == 0))
         {
             return;
         }
@@ -125,7 +122,7 @@ internal sealed class DataChangesInterceptor : SaveChangesInterceptor, IDbTransa
         foreach (var entry in context.ChangeTracker.Entries()
                      .Where(static e => e.State is EntityState.Added or EntityState.Modified or EntityState.Deleted))
         {
-            foreach (var root in Touched(entry).Where(root => inSession || CurrentRows.Watches(root) || IsWatched(root)))
+            foreach (var root in Touched(entry).Where(root => Core.Querying.LiveQueries.IsRead(root) || CurrentRows.Watches(root) || IsWatched(root)))
             {
                 (types ??= []).Add(root);
             }
@@ -137,11 +134,8 @@ internal sealed class DataChangesInterceptor : SaveChangesInterceptor, IDbTransa
         }
     }
 
-    // The aggregates a written row touches: its own root, and — when it is deleted — the dependents its delete cascades to.
-    private static IEnumerable<Type> Touched(EntityEntry entry) =>
-        entry.State == EntityState.Deleted && DeclaredDependents.Any
-            ? RootsOf(entry).Concat(DeclaredDependents.Cascaded(entry.Metadata.ClrType))
-            : RootsOf(entry);
+    // The aggregates a written row touches: its own root.
+    private static IEnumerable<Type> Touched(EntityEntry entry) => RootsOf(entry);
 
     private void Saved(DbContext? context)
     {
@@ -196,113 +190,16 @@ internal sealed class DataChangesInterceptor : SaveChangesInterceptor, IDbTransa
         Notify(types);
     }
 
-    [SuppressMessage(
-        "Design",
-        "CA1031:Do not catch general exception types",
-        Justification = "The save has committed. An observer that throws must not surface as a failed save, "
-                        + "or the caller retries a write that already happened.")]
     private void Notify(HashSet<Type> types)
     {
-        // What Current.Tenant and Current.User hold, before anybody can read it again as it was.
+        // What Tenant.Current and User.Current hold, before anybody can read it again as it was.
         CurrentRows.Saved(types);
 
         // What the host keeps across sessions, as surely.
         TellWatchers(types);
 
-        // One number for this save, carried both ways its own session hears of it — the announcement below and the
-        // session's observers after it — so a query refetched by whichever arrives first is not refetched by the other.
-        var change = Cqrs.SavedChange.Next(Clock.Now);
-
-        // Process-wide next, and deliberately outside the scope check below: an entity that announces itself is
-        // telling every open page, and a background job's save has no session of its own to tell.
-        Announce(types, change);
-
-        if (Db.ScopeServices is not { } scope)
-        {
-            return;
-        }
-
-        // Asked for, not required: the ambient scope is whatever the work opened with Db.UseScope — a test's hand-rolled
-        // provider that knows one service answers null for the list, and has nobody to tell.
-        if (scope.GetService(typeof(IEnumerable<IDataChanges>)) is not IEnumerable<IDataChanges> observers)
-        {
-            return;
-        }
-
-        using var telling = change.Tell();
-        foreach (var observer in observers)
-        {
-            try
-            {
-                observer.Saved(types);
-            }
-#pragma warning disable RCS1075 // deliberate swallow: a stale screen is recoverable, a duplicated write is not
-            catch (Exception)
-            {
-                // See the justification: a stale screen is recoverable, a duplicated write is not.
-            }
-#pragma warning restore RCS1075
-        }
-    }
-
-    // In a scope of its own, whatever work the save ran in: nobody awaits this publish, so it must not ride a
-    // request's scope, which is disposed the moment the response is written.
-    private static Task Announced(Cqrs.DataChanged changed)
-    {
-        // Only the call itself needs to see no work in progress: that is when the dispatcher picks its scope.
-        var alone = Ambient.Enter((IServiceProvider?)null);
-        try
-        {
-            return Cqrs.Dispatcher.Publish(changed);
-        }
-        finally
-        {
-            alone.Dispose();
-        }
-    }
-
-    /// <summary>
-    ///     Publishes a <c>DataChanged</c> for each written entity a live page's query reads, which is what that query
-    ///     listens for to refetch.
-    /// </summary>
-    [SuppressMessage(
-        "Design",
-        "CA1031:Do not catch general exception types",
-        Justification = "Same reason as Notify above: the save has committed, and a feed that refused the announcement "
-                        + "must not surface as a failed save.")]
-    private static void Announce(HashSet<Type> types, Cqrs.SavedChange change)
-    {
-        if (!Cqrs.Dispatcher.IsOn)
-        {
-            return;
-        }
-
-        foreach (var type in types)
-        {
-            // Announced while a live page reads it: nothing is published for a table no page is watching.
-            if (!Cqrs.LiveQueries.IsWatched(type.FullName ?? type.Name))
-            {
-                continue;
-            }
-
-            try
-            {
-                // Not awaited: the save is done and its caller is not waiting on anyone's screen. Subscribers are
-                // told inside the publish itself, before any handler runs, so nothing is lost by letting go here.
-                _ = Announced(new Cqrs.DataChanged(type.FullName ?? type.Name, change.At) { Change = change.Id })
-                    .ContinueWith(
-                        static completed => _ = completed.Exception,
-                        CancellationToken.None,
-                        TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously,
-                        TaskScheduler.Default);
-            }
-#pragma warning disable RCS1075 // deliberate swallow: a committed save must not surface as a failed one
-            catch (Exception)
-            {
-                // See the justification above.
-            }
-#pragma warning restore RCS1075
-        }
+        // Every open page reading what it wrote reads again, in its own session: the one that saved, and every other.
+        Core.Querying.QueryChanges.Saved(types, Core.Querying.QueryChanges.Next(), Clock.Now);
     }
 
     // Asked per changed row, so no closure: an app with no watcher pays one length check.
@@ -322,8 +219,8 @@ internal sealed class DataChangesInterceptor : SaveChangesInterceptor, IDbTransa
     [SuppressMessage(
         "Design",
         "CA1031:Do not catch general exception types",
-        Justification = "Same reason as Notify: the save has committed, and a watcher that throws must not surface as "
-                        + "a failed save.")]
+        Justification = "The save has committed: a watcher that throws must not surface as a failed save, or the caller "
+                        + "retries a write that already happened.")]
     private void TellWatchers(HashSet<Type> types)
     {
         foreach (var watcher in _watchers.Where(watcher => types.Any(watcher.Watches)))

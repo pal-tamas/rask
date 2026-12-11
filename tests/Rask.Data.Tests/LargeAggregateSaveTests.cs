@@ -27,13 +27,13 @@ public sealed class LargeAggregateSaveTests(ITestOutputHelper output) : IDisposa
         var supply = Supply.Of("S-big", [.. Enumerable.Range(1, Lines).Select(static i => "goods " + i)]);
 
         var clock = Stopwatch.StartNew();
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             await GeneratedModelWrites.Create(supply, cancellationToken: TestContext.Current.CancellationToken);
         }
 
         output.WriteLine($"{Lines} new children saved in {clock.ElapsedMilliseconds} ms");
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             var tenants = await database.Context.Set<SupplyLine>().Select(static l => l.TenantId)
                 .ToListAsync(TestContext.Current.CancellationToken);
@@ -46,7 +46,7 @@ public sealed class LargeAggregateSaveTests(ITestOutputHelper output) : IDisposa
     public async Task Thousands_of_children_changed_in_one_aggregate_are_saved_through_their_root()
     {
         await using var database = await TestDatabase.Start(o => o.UseSqlite(_sqlite.ConnectionString), cancellationToken: TestContext.Current.CancellationToken);
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             await GeneratedModelWrites.Create(
                 Supply.Of("S-big", [.. Enumerable.Range(1, Lines).Select(static i => "goods " + i)]),
@@ -54,7 +54,7 @@ public sealed class LargeAggregateSaveTests(ITestOutputHelper output) : IDisposa
         }
 
         Supply loaded;
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             loaded = await database.Context.Set<Supply>().Include(static s => s.Lines).SingleAsync(TestContext.Current.CancellationToken);
         }
@@ -65,13 +65,13 @@ public sealed class LargeAggregateSaveTests(ITestOutputHelper output) : IDisposa
         }
 
         var clock = Stopwatch.StartNew();
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             await database.Context.SaveChangesAsync(TestContext.Current.CancellationToken);
         }
 
         output.WriteLine($"{Lines} changed children saved in {clock.ElapsedMilliseconds} ms");
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             var goods = await SupplyLine.Select(static l => l.Goods);
             Assert.Equal(Lines, goods.Count);

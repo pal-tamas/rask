@@ -140,7 +140,7 @@ doesn't fix that — a file is read by people other than the one who uploaded it
 land on. Keep `Rask__Storage__Provider` on `Database` (the default), S3 or Azure before adding a second host; temporary links the app signs
 itself also need the shared key ring above.
 
-**And a published event reaches only its own process's subscriptions.** A [subscription](subscriptions.md) hears the
+**And a published event reaches only its own process's pages.** A [query](query.md) reloads on the
 events its own process publishes, so behind a load balancer a page hears its own host's events and catches up on
 the rest when its queries refetch. Carrying events between hosts is [on the roadmap](roadmap.md).
 

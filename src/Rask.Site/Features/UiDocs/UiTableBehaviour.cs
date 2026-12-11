@@ -25,12 +25,12 @@ internal sealed partial class UiTableBehaviour : Component
             + "heading is clicked or its button is pressed from the keyboard; `Sorted` and `Direction` are what the "
             + "page sets in answer.",
             "`Strong` and `Desc` are also HTML tags, and a tag's entry hides a step of the same name: those two values "
-            + "are passed as `Variant(Ui.TableCellVariant.Strong)` and `Direction(Ui.TableColumnDirection.Desc)`.",
+            + "are passed as `Variant(Ui.TableCellVariant.Strong)` and `Direction(SortDirection.Descending)`.",
         ]);
 
     private static UiDocsTopic Skeleton() =>
         UiDocsTopic.Key("skeleton").Heading("A table drawn from a query shows skeleton rows").Paragraphs([
-            "`Ui.Table.Of(orders)` draws the table from a `Rask.Query` query, and the rows stay yours, built from "
+            "`Ui.Table.Of(orders)` draws the table from a component's `Query(…)`, and the rows stay yours, built from "
             + "`orders.Data`. While it first loads, the headings are there and a skeleton row stands for every row the "
             + "pager says the page holds, each a real row's height. When it found nothing, one row says so in Flux's empty state, `Ui.Empty` "
             + "(`TableEmpty` in the catalog: \"No results.\").",
@@ -73,7 +73,7 @@ internal sealed partial class UiTableBehaviour : Component
                 "Keep the rows: the dim is for rows that are still there. A handler that awaits the read keeps them by "
                 + "itself (`_orders = await …` replaces them only when it is back); a page that empties them first "
                 + "(`_orders = null`) has nothing to dim, and shows its placeholder when the read is slow. A "
-                + "`Rask.Query` page keeps them with `KeepPreviousData`.")]
+                + "`Query(…)` keeps them by itself: the previous page's data stays until the next lands.")]
         ];
 
     private static UiDocsTopic Steady() =>

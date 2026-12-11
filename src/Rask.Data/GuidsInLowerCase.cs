@@ -65,7 +65,8 @@ internal static class GuidsInLowerCase
             }
 
             foreach (var column in table.Columns.Where(c => c.ComputedColumnSql is null && Marks(c)
-                         && SourceSchema.Column(before, table, c, operations) is { } was && !Marks(was)))
+                         && SourceSchema.Column(before, table, c, operations) is { } was && !Marks(was)
+                         && !HeldNumbers(was)))
             {
                 var name = sql.DelimitIdentifier(column.Name);
                 updates.Append("UPDATE ").Append(sql.DelimitIdentifier(table.Name, table.Schema))
@@ -81,6 +82,10 @@ internal static class GuidsInLowerCase
                 Sql = new StringBuilder().AppendLine(Marker).AppendLine("PRAGMA defer_foreign_keys = ON;").Append(updates).ToString(),
             };
     }
+
+    // A column that held an app's numbers is written as lower-case Guids by its move (NumbersToGuids), not lowered here.
+    private static bool HeldNumbers(IColumn column) =>
+        column.ProviderClrType == typeof(int) || column.ProviderClrType == typeof(long) || column.ProviderClrType == typeof(short);
 
     /// <summary>Whether <paramref name="column" /> keeps its <see cref="Guid" /> as lower-case text.</summary>
     internal static bool Marks(IColumn column) =>

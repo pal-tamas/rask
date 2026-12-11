@@ -111,6 +111,8 @@ To tell *the customer*, the order has to say who placed it — and chapter 3's `
 account when it is placed, and says when it ships. Here is `Features/Orders/Order.cs` with both:
 
 ```csharp
+using Shop.Features.Shared;   // User
+
 namespace Shop.Features.Orders;
 
 public sealed partial record CustomerEmail(string Value) : Email(Value);
@@ -148,36 +150,44 @@ public sealed partial class Order : Aggregate<OrderId>, IHasTimestamps, IVersion
 
     public TrackingNumber? Tracking { get; private set; }
 
-    public UserId? Account { get; private set; }
+    public BelongsTo<User>? Account { get; private set; }
 
     public HasMany<OrderLine> Lines { get; } = [];
 
     private static Order Create(CustomerEmail customer, ShippingAddress shipTo, GiftNote? gift, IReadOnlyList<OrderLineSpec> lines)
     {
-        var order = new Order { Id = OrderId.Create(), Customer = customer, ShipTo = shipTo, Gift = gift, Account = Current.UserId };
+        var order = new Order { Customer = customer, ShipTo = shipTo, Gift = gift, Account = User.Current?.Id };
         order.Take(lines);
         order.Raise(new OrderPlaced(order.Id, [.. lines.Select(l => new OrderedItem(l.Product, l.Quantity.Value))]));
         return order;
     }
 
-    public void Update(ShippingAddress shipTo, Change<GiftNote?> gift, IReadOnlyList<OrderLineSpec> lines)
+    public void Update(ShippingAddress shipTo, Change<GiftNote?> gift)
     {
-        Refuse.Unless(Status == OrderStatus.Placed, "A shipped order cannot change.");
+        if (Status != OrderStatus.Placed)
+        {
+            throw new AlreadyShipped();
+        }
         (ShipTo, Gift) = (shipTo, gift.Applied(Gift));
-        Take(lines);
     }
 
     public void Ship(TrackingNumber tracking)
     {
-        Refuse.Unless(Status == OrderStatus.Placed, "This order has already shipped.");
+        if (Status != OrderStatus.Placed)
+        {
+            throw new AlreadyShipped();
+        }
         (Status, Tracking) = (OrderStatus.Shipped, tracking);
         Raise(new OrderShipped(Id));
     }
 
     private void Take(IReadOnlyList<OrderLineSpec> lines)
     {
-        Refuse.When(lines.Count == 0, () => lines, "An order has at least one line.");
-        _ = Lines.Sync(lines, l => l.Id, OrderLine.For, static (line, spec) => line.Take(spec));
+        if (lines.Count == 0)
+        {
+            throw new NoLines();
+        }
+        Lines.Add(lines.Select(OrderLine.For));
     }
 
 #pragma warning disable S1144 // found by convention: every delete asks it
@@ -194,12 +204,23 @@ public sealed partial class Order : Aggregate<OrderId>, IHasTimestamps, IVersion
 
     public void MarkReceiptSent() => ReceiptSent = true;
 }
+
+public sealed class AlreadyShipped : Conflict
+{
+    public override string Sentence => "This order has already shipped.";
+}
+
+public sealed class NoLines : Conflict
+{
+    public override string Sentence => "An order has at least one line.";
+}
 ```
 
-- **`UserId`** is the scaffold's own id for a user (`Features/Shared/User.cs`), so the order names the account that
-  placed it by that id, never a bare `Guid` ([RASK130](../diagnostics.md#rask130)), and it can never be handed where an
-  `OrderId` belongs. `Current.UserId` is the signed-in user, or `null` for nobody, and the factory reads it the way it
-  reads its parameters.
+- **`BelongsTo<User>`** is how the order names the account that placed it: the scaffold's own `User`
+  (`Features/Shared/User.cs`) by its id — never a bare `Guid` ([RASK130](../diagnostics.md#rask130)) and never a stored
+  `UserId` ([RASK269](../diagnostics.md#rask269)) — so it can never be handed where an `OrderId` belongs. The column is
+  `AccountId`, which is what the handler reads off the order. `User.Current?.Id` is the signed-in user, or `null` for
+  nobody, and the factory reads it the way it reads its parameters.
 - **`Ship` raises `OrderShipped`.** What happened is said once, by the aggregate, in the operation that made it happen.
 
 Add the event beside `OrderPlaced`, in `Features/Orders/OrderEvents.cs`:
@@ -236,7 +257,7 @@ public static class OrderShippedHandler
     private static async Task On(OrderShipped e)
     {
         var order = await Order.Where(o => o.Id == e.Order).FirstOrDefault();
-        if (order?.Account is not { } account)
+        if (order?.AccountId is not { } account)
         {
             return;   // placed by someone not signed in: nobody to tell
         }
@@ -264,6 +285,7 @@ have been sent. `Shop.Tests/Features/Orders/OrderShippedTests.cs`:
 using Rask.WebPush;
 using Shop.Features.Orders;
 using Shop.Features.Products;
+using Shop.Features.Shared;
 
 namespace Shop.Tests.Features.Orders;
 
@@ -275,26 +297,24 @@ public sealed class OrderShippedTests
         await using var database = await TestDatabase.Start();
         using var batteries = new FakeBatteries();
         using var push = Push.Fake();
-        using var customer = Signed.As("shopper");
+        var customer = User.SignIn("shopper");
         var order = await Placed();
 
         await Order.Ship(order.Id, order.Version, TrackingNumber.Create("1Z999"));
 
-        push.Sent().To(Current.RequiredUserId.Value).WithTitle("Order shipped").Once();
+        push.Sent().To(customer.Id.Value).WithTitle("Order shipped").Once();
     }
 
     // An order of one anvil, placed as a shopper places one; the anvil is made by an admin, as the app's roles ask.
     private static async Task<Order> Placed()
     {
-        ProductId anvil;
-        using (Signed.As("admin"))
-        {
-            anvil = (await Product.Create(ProductName.Create("Anvil"), UnitPrice.Create(9.90m), StockLevel.Create(3))).Id;
-        }
+        User.SignIn("admin", Role.Admin);
+        var anvil = (await Product.Create(ProductName.Create("Anvil"), UnitPrice.Create(9.90m), StockLevel.Create(3))).Id;
 
+        User.SignIn("shopper");
         return await Order.Create(
             CustomerEmail.Create("ann@example.com"), ShippingAddress.Create("1 Main Street", "Springfield", "12345"), null,
-            [new OrderLineSpec(null, anvil, Quantity.Create(1))]);
+            [new OrderLineSpec(anvil, Quantity.Create(1))]);
     }
 }
 ```

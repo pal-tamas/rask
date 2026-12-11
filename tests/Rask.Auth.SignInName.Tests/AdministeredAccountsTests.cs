@@ -30,7 +30,7 @@ public sealed class AdministeredAccountsTests
         AuthResult created;
         using (Db.UseScope(scope.ServiceProvider))
         using (Current.UseUser(await IdOfAsync(harness, "admin")))
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             created = await Accounts.Create(" kovacs ", Password, Cancel);
         }
@@ -38,7 +38,7 @@ public sealed class AdministeredAccountsTests
         Assert.True(created.Succeeded, $"{created.Error} {created.Message}");
         var stored = await harness.UserAsync("kovacs");
         Assert.Equal(Acme, stored.TenantId);
-        Assert.Equal(new[] { RaskRoles.User }, stored.Roles);
+        Assert.Equal(new[] { Role.User.Name }, stored.Roles);
         Assert.Equal(0, await SessionCountAsync(harness));
         Assert.True((await harness.Accounts.ValidateAsync("kovacs", Password, client: null, Cancel)).Result.Succeeded);
     }
@@ -164,7 +164,7 @@ public sealed class AdministeredAccountsTests
 
         using (Db.UseScope(scope.ServiceProvider))
         using (Current.UseUser(await IdOfAsync(harness, "admin")))
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             await Assert.ThrowsAsync<InvalidOperationException>(() => Db.Transaction(async () =>
             {
@@ -222,16 +222,16 @@ public sealed class AdministeredAccountsTests
         await using var scope = harness.Services.CreateAsyncScope();
         var accounts = scope.ServiceProvider.GetRequiredService<IAccounts>();
 
-        ForbiddenException member;
-        ForbiddenException nobody;
-        using (Tenant.Use(Acme))
+        NotAdmitted member;
+        NotAdmitted nobody;
+        using (TenantInFlight.Use(Acme))
         {
             using (Current.UseUser(kovacs))
             {
-                member = await Assert.ThrowsAsync<ForbiddenException>(() => accounts.Create("nagy", Password, Cancel));
+                member = await Assert.ThrowsAsync<NotAdmitted>(() => accounts.Create("nagy", Password, Cancel));
             }
 
-            nobody = await Assert.ThrowsAsync<ForbiddenException>(() => accounts.Remove(kovacs, Cancel));
+            nobody = await Assert.ThrowsAsync<NotAdmitted>(() => accounts.Remove(kovacs, Cancel));
         }
 
         Assert.True(member.IsAuthenticated);
@@ -256,7 +256,7 @@ public sealed class AdministeredAccountsTests
         var admin = await IdOfAsync(harness, "admin");
         await using var scope = harness.Services.CreateAsyncScope();
         using var asAdmin = Current.UseUser(admin);
-        using var inTenant = tenant is { } chosen ? Tenant.Use(chosen) : null;
+        using var inTenant = tenant is { } chosen ? TenantInFlight.Use(chosen) : null;
 
         return await work(scope.ServiceProvider.GetRequiredService<IAccounts>());
     }

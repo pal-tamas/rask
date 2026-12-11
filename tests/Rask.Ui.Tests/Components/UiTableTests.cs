@@ -347,7 +347,7 @@ public partial class UiTableTests
     {
         var ascending = Ui.TableColumn.Sortable().Sorted()["Date"].ToHtml();
 
-        var descending = Ui.TableColumn.Sortable().Sorted().Direction(Ui.TableColumnDirection.Desc)["Date"].ToHtml();
+        var descending = Ui.TableColumn.Sortable().Sorted().Direction(SortDirection.Descending)["Date"].ToHtml();
 
         Assert.Contains("d=\"M11.78 9.78", ascending, StringComparison.Ordinal);
         Assert.Contains("d=\"M4.22 6.22", descending, StringComparison.Ordinal);
@@ -359,8 +359,8 @@ public partial class UiTableTests
     {
         var ascending = Ui.TableColumn.Sortable().Sorted()["Date"].ToHtml();
 
-        var descending = Ui.TableColumn.Sortable().Sorted().Direction(Ui.TableColumnDirection.Desc)["Date"].ToHtml();
-        var stated = Ui.TableColumn.Sortable().Sorted().Direction(Ui.TableColumnDirection.Asc)["Date"].ToHtml();
+        var descending = Ui.TableColumn.Sortable().Sorted().Direction(SortDirection.Descending)["Date"].ToHtml();
+        var stated = Ui.TableColumn.Sortable().Sorted().Direction(SortDirection.Ascending)["Date"].ToHtml();
 
         Assert.Matches("^<th [^>]*aria-sort=\"ascending\"", ascending);
         Assert.Matches("^<th [^>]*aria-sort=\"descending\"", descending);
@@ -371,9 +371,9 @@ public partial class UiTableTests
     public void A_heading_the_rows_are_not_sorted_by_says_nothing_of_the_sort()
     {
         var sortable = Ui.TableColumn.Sortable()["Date"].ToHtml();
-        var unsorted = Ui.TableColumn.Sortable().Sorted(false).Direction(Ui.TableColumnDirection.Desc)["Date"].ToHtml();
+        var unsorted = Ui.TableColumn.Sortable().Sorted(false).Direction(SortDirection.Descending)["Date"].ToHtml();
 
-        var plain = Ui.TableColumn.Sorted().Direction(Ui.TableColumnDirection.Desc)["Date"].ToHtml();
+        var plain = Ui.TableColumn.Sorted().Direction(SortDirection.Descending)["Date"].ToHtml();
 
         Assert.DoesNotContain("aria-sort", sortable, StringComparison.Ordinal);
         Assert.DoesNotContain("aria-sort", unsorted, StringComparison.Ordinal);
@@ -397,7 +397,7 @@ public partial class UiTableTests
     public void A_sorted_heading_with_a_sort_handler_says_its_direction_and_keeps_its_click()
     {
         var page = Page.Render(Ui.Table[Ui.TableColumns[
-            Ui.TableColumn.Sortable().Sorted().Direction(Ui.TableColumnDirection.Desc).OnSort(() => { })["Date"]
+            Ui.TableColumn.Sortable().Sorted().Direction(SortDirection.Descending).OnSort(() => { })["Date"]
         ]]);
 
         var heading = System.Text.RegularExpressions.Regex.Match(page.Html, "<th [^>]*>").Value;
@@ -417,7 +417,7 @@ public partial class UiTableTests
     [Fact]
     public void A_heading_that_is_not_sortable_draws_no_button_even_when_told_it_is_sorted()
     {
-        var html = Ui.TableColumn.Sorted().Direction(Ui.TableColumnDirection.Desc).OnSort(() => { })["Date"].ToHtml();
+        var html = Ui.TableColumn.Sorted().Direction(SortDirection.Descending).OnSort(() => { })["Date"].ToHtml();
 
         Assert.DoesNotContain("<button", html, StringComparison.Ordinal);
         Assert.DoesNotContain("<svg", html, StringComparison.Ordinal);

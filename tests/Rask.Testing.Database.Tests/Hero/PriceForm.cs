@@ -6,7 +6,7 @@ using Rask.Core.Forms;
 namespace Rask.Testing.Database.Tests.Hero;
 
 // A form over the operation: its field is Reprice's price,
-// checked by UnitPrice and the Refuse as it is typed, then
+// checked by UnitPrice as it is typed and by Reprice, then
 // saved through Product.Reprice(id, version, price).
 public sealed partial class PriceForm : Component
 {

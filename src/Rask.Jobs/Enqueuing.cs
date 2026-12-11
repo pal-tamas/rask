@@ -91,7 +91,7 @@ public readonly struct Enqueuing
 
     /// <summary>
     ///     Writes nothing when work of the same <paramref name="key" /> already waits in this lane, unclaimed:
-    ///     <c>await Jobs.Enqueue(new Redistribute(company, Current.UserId)).UnlessWaiting(company.ToString());</c> — what
+    ///     <c>await Jobs.Enqueue(new Redistribute(company, User.Current?.Id)).UnlessWaiting(company.ToString());</c> — what
     ///     <see cref="UnlessWaiting()" /> does, with the key naming the work in place of the whole payload.
     /// </summary>
     /// <remarks>
@@ -114,9 +114,9 @@ public readonly struct Enqueuing
 
     /// <summary>
     ///     Shows the job to whoever enqueues it, under <paramref name="title" />:
-    ///     <c>await Jobs.Enqueue(new ImportPrices(file.Id)).Shown($"Import of {file.Name}");</c>. Their <c>Ui.WorkNotices</c>
-    ///     bell and <c>Ui.WorkList</c> show it while it waits and runs — with the bar its <c>Jobs.Report(done, of)</c> moves —
-    ///     and say when it is done, warned, failed or stopped. Nobody else sees it — unless <see cref="ByTenant" /> shares it
+    ///     <c>await Jobs.Enqueue(new ImportPrices(file.Id)).Shown($"Import of {file.Name}");</c>. A
+    ///     <see cref="WorkReported" /> says it waits and runs — with the count its <c>Jobs.Report(done, of)</c> moves — and when
+    ///     it is done, warned, failed or stopped. Nobody else sees it — unless <see cref="ByTenant" /> shares it
     ///     — in no other tenant; a job enqueued by nobody signed in is shown to nobody.
     /// </summary>
     /// <param name="title">What the work is, in words for the person who started it — at most 256 characters.</param>

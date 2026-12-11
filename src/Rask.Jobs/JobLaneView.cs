@@ -5,7 +5,7 @@ using Rask.Values;
 namespace Rask.Jobs;
 
 /// <summary>
-///     Reads lanes as <see cref="JobLane" />s: every lane asked for in one query, on the <c>(Lane, ProcessedAt)</c> index. A
+///     Reads lanes as <see cref="JobLane" />s: every lane asked for in one query, on the <c>(Lane)</c> index of the open jobs. A
 ///     claimed row runs — unless its work has already ended on this host and only its outcome is still being saved; the lane's
 ///     other rows that will still run wait, in the order the claim takes them (<c>RunAt</c>, then <c>Id</c>).
 /// </summary>

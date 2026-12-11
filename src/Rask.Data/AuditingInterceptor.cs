@@ -116,6 +116,7 @@ public sealed class AuditingInterceptor(TimeProvider timeProvider) : SaveChanges
             {
                 Stamp(entry, Columns.UpdatedAt, now);
                 RefuseTenantChange(entry);
+                StampUnstampedChild(context, entry);
                 RefuseChildApartFromItsRoot(context, entry);
                 SyncTenantKey(entry);
                 TrackedPrincipals.Moved(context, entry);
@@ -140,7 +141,7 @@ public sealed class AuditingInterceptor(TimeProvider timeProvider) : SaveChanges
     // refused, whether or not the row already carries a TenantId — the work has no tenant to act for.
     private static void RefuseTenantWritesForNobody(DbContext context)
     {
-        if (!Tenant.IsUnresolved)
+        if (!TenantInFlight.IsUnresolved)
         {
             return;
         }
@@ -162,7 +163,7 @@ public sealed class AuditingInterceptor(TimeProvider timeProvider) : SaveChanges
     // is the one deliberate way round, as it is for a read.
     private static void RefuseRowsOfAnotherTenant(DbContext context)
     {
-        if (Tenant.IsAcrossTenants)
+        if (TenantInFlight.IsAcrossTenants)
         {
             return;
         }
@@ -204,11 +205,11 @@ public sealed class AuditingInterceptor(TimeProvider timeProvider) : SaveChanges
         var table = entry.Metadata.ClrType.Name;
 
         // In the column's own type, as the stamp is: a numbered tenant is compared as the number.
-        if (Tenant.Key is not { } tenant)
+        if (TenantInFlight.Key is not { } tenant)
         {
             throw new InvalidOperationException(
                 $"'{table}' belongs to tenant {rows ?? "none"} and is being saved with no tenant in flight. A row " +
-                "belongs to the tenant it was loaded in; save it inside Tenant.Use(id), or inside Tenant.Across() " +
+                $"belongs to the tenant it was loaded in; save it inside {TenantInFlight.Named}.Use(id), or inside {TenantInFlight.Named}.Across() " +
                 "when crossing tenants is the point.");
         }
 
@@ -218,7 +219,7 @@ public sealed class AuditingInterceptor(TimeProvider timeProvider) : SaveChanges
         {
             throw new InvalidOperationException(
                 $"'{table}' belongs to tenant {rows ?? "none"} and is being saved in tenant {inFlight}. A row " +
-                "belongs to the tenant it was loaded in; save it there, or inside Tenant.Across() when crossing " +
+                $"belongs to the tenant it was loaded in; save it there, or inside {TenantInFlight.Named}.Across() when crossing " +
                 "tenants is the point.");
         }
     }
@@ -283,8 +284,29 @@ public sealed class AuditingInterceptor(TimeProvider timeProvider) : SaveChanges
             return;
         }
 
-        // In the column's own type: a table whose tenants are numbered is stamped with the number.
-        property.CurrentValue = TenantColumn.InFlight(property.Metadata.ClrType, entry.Metadata.ClrType.Name);
+        // In the column's own type: a table whose tenants are numbered is stamped with the number; inside Tenant.None(),
+        // nothing, as the row belongs to no tenant.
+        property.CurrentValue = TenantColumn.InFlight(property.Metadata, entry.Metadata.ClrType.Name);
+    }
+
+    // A child row with no tenant in its column — written before Rask stamped children, or by an older release beside
+    // this one during a deploy — takes its root's the next time its aggregate saves it. The filter through its parent
+    // already held it to that tenant, so this only writes down what was true; the root's own tenant was checked
+    // against the one in flight before (RefuseRowsOfAnotherTenant).
+    private static void StampUnstampedChild(DbContext context, EntityEntry entry)
+    {
+        if (entry.Entity is IAggregate || !IsPartitioned(entry) || RootTenant(context, entry) is not { } rootTenant)
+        {
+            return;
+        }
+
+        var property = entry.Property(Columns.TenantId);
+        if (property.CurrentValue is not null || property.OriginalValue is not null)
+        {
+            return;
+        }
+
+        property.CurrentValue = TenantColumn.ValueFor(rootTenant, property.Metadata.ClrType, entry.Metadata.ClrType.Name);
     }
 
     // A child that keeps a column of its own agrees with its root: a part of one tenant's aggregate is that
@@ -447,7 +469,8 @@ public sealed class AuditingInterceptor(TimeProvider timeProvider) : SaveChanges
         // The parent the row is held by NOW: a child two parents may list holds NULL in the other's key, and one moved
         // between them names the new one. A deleted row's keys as read: it has had them cleared.
         foreach (var (foreignKey, values) in HeldBy.Of(entry, KeysToEntities.GetValue(entry.Metadata, static type =>
-                     [.. type.GetForeignKeys().Where(static key => typeof(IEntity).IsAssignableFrom(key.PrincipalEntityType.ClrType))])))
+                     [.. type.GetForeignKeys().Where(static key =>
+                         typeof(IEntity).IsAssignableFrom(key.PrincipalEntityType.ClrType) && !BelongsToKeys.IsReference(key))])))
         {
             // By key values rather than through a navigation: a child mapped with a shadow foreign key and no inverse
             // navigation — which is the shape Rask recommends — has no reference to read.
@@ -483,7 +506,8 @@ public sealed class AuditingInterceptor(TimeProvider timeProvider) : SaveChanges
                     $"Entity<{idType.Name}> assigns its own id — nothing generates one. " +
                     (ModelBuilderExtensions.IsInteger(idType)
                         ? "Its key is configured ValueGeneratedNever(), so give it one: Create(id, …), or set it where the entity is built."
-                        : "Set it where the entity is created — for a Guid key, Uuid.Create() (a typed id: its New()) in the entity's constructor or factory."));
+                        : "Rask gives a Guid key, and a typed id over one, where the entity is constructed; a typed id it was not told of "
+                          + "is one whose entity's project does not run Rask's generators."));
             }
         }
     }

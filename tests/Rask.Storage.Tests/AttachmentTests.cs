@@ -219,7 +219,7 @@ public sealed class AttachmentTests
 
         await using var db = harness.NewContext();
         db.Add(new Vehicle { Plate = "ABC-123", Document = Scan() });
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(() => db.SaveChangesAsync(Cancel));
+        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => db.SaveChangesAsync(Cancel));
 
         Assert.Equal(["Document"], Assert.Single(refused.Failures).Fields);
         Assert.Equal(0, await harness.CountRowsAsync());
@@ -319,7 +319,7 @@ public sealed class AttachmentTests
 
         await using var db = harness.NewContext();
         db.Add(new Vehicle { Plate = "ABC-123", Extras = [Scan()] });
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(() => db.SaveChangesAsync(Cancel));
+        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => db.SaveChangesAsync(Cancel));
 
         Assert.Equal(["Extras[0]"], Assert.Single(refused.Failures).Fields);
     }
@@ -332,7 +332,7 @@ public sealed class AttachmentTests
 
         await using var db = harness.NewContext();
         db.Add(new Vehicle { Plate = "ABC-123", Document = Attachment.Of(Files.Save(new MemoryStream(Samples.Png()), "scan.png", Cancel), "File") });
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(() => db.SaveChangesAsync(Cancel));
+        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => db.SaveChangesAsync(Cancel));
 
         Assert.Equal(["File"], Assert.Single(refused.Failures).Fields);
     }

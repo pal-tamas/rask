@@ -25,8 +25,8 @@ public sealed class TenantChoiceFollowTests
         await ChooseAsync(choice, Admin("session-1"), Globex);
         var followed = choice.Follow(open, open);
 
-        Assert.Equal(Globex.ToString(), Assert.IsType<ClaimsPrincipal>(followed).FindFirst(Tenant.ClaimType)?.Value);
-        Assert.Single(followed.FindAll(Tenant.ClaimType));
+        Assert.Equal(Globex.ToString(), Assert.IsType<ClaimsPrincipal>(followed).FindFirst(TenantInFlight.ClaimType)?.Value);
+        Assert.Single(followed.FindAll(TenantInFlight.ClaimType));
     }
 
     [Fact]
@@ -50,7 +50,7 @@ public sealed class TenantChoiceFollowTests
         await ChooseAsync(choice, Admin("session-1"), tenant: null);
         var followed = choice.Follow(open, open);
 
-        Assert.Null(Assert.IsType<ClaimsPrincipal>(followed).FindFirst(Tenant.ClaimType));
+        Assert.Null(Assert.IsType<ClaimsPrincipal>(followed).FindFirst(TenantInFlight.ClaimType));
     }
 
     [Fact]
@@ -61,7 +61,7 @@ public sealed class TenantChoiceFollowTests
 
         var followed = choice.Follow(held, Admin("session-1"));
 
-        Assert.Equal(Acme.ToString(), followed?.FindFirst(Tenant.ClaimType)?.Value);
+        Assert.Equal(Acme.ToString(), followed?.FindFirst(TenantInFlight.ClaimType)?.Value);
     }
 
     [Fact]
@@ -72,7 +72,7 @@ public sealed class TenantChoiceFollowTests
 
         var followed = choice.Follow(held, Member("session-1"));
 
-        Assert.Null(followed?.FindFirst(Tenant.ClaimType));
+        Assert.Null(followed?.FindFirst(TenantInFlight.ClaimType));
     }
 
     [Fact]
@@ -80,7 +80,7 @@ public sealed class TenantChoiceFollowTests
     {
         var choice = Choice();
         var own = Admin("session-1");
-        ((ClaimsIdentity)own.Identity!).AddClaim(new Claim(Tenant.ClaimType, Acme.ToString()));
+        ((ClaimsIdentity)own.Identity!).AddClaim(new Claim(TenantInFlight.ClaimType, Acme.ToString()));
 
         var followed = choice.Follow(own, own);
 

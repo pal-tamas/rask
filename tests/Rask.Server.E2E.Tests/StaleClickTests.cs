@@ -129,7 +129,7 @@ public sealed partial class LedgerJourneyPage : Component
                 ])
             ]
         ],
-        Ui.Modal.Key("confirm-removal").Open(_removing is not null)[
+        Ui.Dialog.Key("confirm-removal").Open(_removing is not null)[
             P[$"Remove {_removing?.Name}?"],
             Ui.Button.Id("no").OnClick(() => { _removing = null; _closed++; })["Nem"],
             Ui.Button.Danger.Id("yes").OnClick(Remove)["Igen"]

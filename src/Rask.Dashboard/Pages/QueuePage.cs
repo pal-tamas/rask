@@ -25,11 +25,10 @@ public sealed partial class QueuePage(
     private (string Prompt, Func<CancellationToken, Task<string>> Action)? _pending;
 
     /// <summary>Which queue, from the route.</summary>
-    [RouteParam]
     public string Queue { get; set; } = "";
 
     /// <summary>Which slice, from the query string, so a filtered view is a shareable link.</summary>
-    [QueryParam("show")]
+    [QueryParam]
     public string? Show { get; set; }
 
     /// <inheritdoc />
@@ -269,9 +268,9 @@ public sealed partial class QueuePage(
         Component actions = [.. RowActionButtons(row, isDead), Ui.Button.Sm.Key("close").OnClick(Close)["Close"]];
 
         // Rendered only while a row is selected, and Close flips that back — which is the whole of the
-        // dialog's open state. Ui.Modal.Open is for a sheet kept mounted while hidden; this one has
+        // dialog's open state. Ui.Dialog.Open is for a sheet kept mounted while hidden; this one has
         // nothing to preserve between openings, so not rendering it at all is cheaper and simpler.
-        return Ui.Modal.OnClose(Close)[
+        return Ui.Dialog.OnClose(Close)[
             Div.Class("space-y-6")[
                 Ui.Heading.Level(2).Lg[row.Type],
                 DashboardFacts[

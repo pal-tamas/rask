@@ -91,12 +91,12 @@ public partial class KitStringsTests
         // That a switch of language repaints a drawn one is the mark RaskStrings leaves on its reader,
         // which RaskStringsTests in Rask.Core.Tests holds.
         var first = KitCulture.In("en-US", () => Ui.ConfirmLeave.ToHtml());
-        var switched = KitCulture.In("hu-HU", () => Ui.ConfirmLeave.ToHtml());
+        var switched = KitCulture.In("hu-HU", () => Ui.ConfirmLeave.ToHtml()).AsText();
 
         Assert.Contains(">Stay<", first, StringComparison.Ordinal);
         Assert.Contains(">Leave<", first, StringComparison.Ordinal);
-        Assert.Contains(">Maradok<", switched, StringComparison.Ordinal);
-        Assert.Contains(">Elhagyom<", switched, StringComparison.Ordinal);
+        Assert.Contains(">Mégse<", switched, StringComparison.Ordinal);
+        Assert.Contains(">Elvetés<", switched, StringComparison.Ordinal);
         Assert.DoesNotContain(">Stay<", switched, StringComparison.Ordinal);
     }
 
@@ -109,7 +109,7 @@ public partial class KitStringsTests
         var hungarian = KitCulture.In("hu-HU", () => Form.Model(model).ConfirmLeave().ToHtml()).AsText();
 
         Assert.Contains("data-rask-confirm-leave=\"Leave without saving?\"", english, StringComparison.Ordinal);
-        Assert.Contains("data-rask-confirm-leave=\"Biztos elhagyja mentés nélkül az oldalt?\"", hungarian, StringComparison.Ordinal);
+        Assert.Contains("data-rask-confirm-leave=\"Elveti a módosításokat?\"", hungarian, StringComparison.Ordinal);
     }
 
     private sealed class LeaveModel
@@ -328,20 +328,11 @@ public partial class KitStringsTests
         string.Concat(parity.Examples().Select(example => example.Example.ToHtml())).AsText();
 
     // Keys no kit source reads, whose Hungarian the kit carries all the same: a generated model asks for
-    // them, in the app's own assembly.
+    // them, in the app's own assembly. A refusal's and a field rule's sentences are not among them: Core carries
+    // those (CoreHungarian), so an app with no kit refuses in Hungarian too.
     private static readonly string[] ReadOutsideTheKit =
     [
-        nameof(RaskString.ValidationRequired), nameof(RaskString.ValidationWholeNumber), nameof(RaskString.ValidationNumber),
-        nameof(RaskString.ValidationNumberRange), nameof(RaskString.ValidationDate), nameof(RaskString.ValidationTime),
-        nameof(RaskString.ValidationColor),
-        // A form's list of ids or of rows: the generated model and Rask.Data's refused id.
-        nameof(RaskString.ValidationNotFound), nameof(RaskString.ValidationDuplicateRow),
-        // A reference, or an id an operation is handed, that names no row: Rask.Data's "No such vehicle.".
-        nameof(RaskString.ValidationNoSuch),
-        // A save over an aggregate somebody else saved since it was read: Rask.Data's whole-form refusal.
-        nameof(RaskString.ValidationChangedSince), nameof(RaskString.ValidationDeletedSince),
-        // A unique rule or a refused delete that names a row, when none is the reader's to name: Rask.Data's neutral sentences.
-        nameof(RaskString.ValidationTaken), nameof(RaskString.ValidationInUse),
+        nameof(RaskString.ValidationDate), nameof(RaskString.ValidationTime), nameof(RaskString.ValidationColor),
         nameof(RaskString.FormSaveFailed),
         nameof(RaskString.ErrorHeading), nameof(RaskString.ErrorTryAgain), nameof(RaskString.ErrorReload), nameof(RaskString.ErrorReference),
         nameof(RaskString.HandlerFailed),
@@ -356,26 +347,6 @@ public partial class KitStringsTests
         nameof(RaskString.ConnectionAuthenticating), nameof(RaskString.ConnectionSessionTimedOut),
         // A printed PDF's page numbers: Rask.Pdf writes them into the foot it hands Chromium.
         nameof(RaskString.PdfPageNumber),
-        // A DataAnnotations attribute with no message of its own, and Rules: Core's validation words them.
-        nameof(RaskString.ValidationTooLong), nameof(RaskString.ValidationTooShort), nameof(RaskString.ValidationLength),
-        nameof(RaskString.ValidationTooMany), nameof(RaskString.ValidationTooFew), nameof(RaskString.ValidationCount),
-        nameof(RaskString.ValidationBetween), nameof(RaskString.ValidationAboveAndAtMost), nameof(RaskString.ValidationAtLeastAndBelow),
-        nameof(RaskString.ValidationAboveAndBelow), nameof(RaskString.ValidationEmail), nameof(RaskString.ValidationPhone),
-        nameof(RaskString.ValidationUrl), nameof(RaskString.ValidationCreditCard), nameof(RaskString.ValidationPattern),
-        nameof(RaskString.ValidationMatch), nameof(RaskString.ValidationFileType), nameof(RaskString.ValidationNotAllowed),
-        nameof(RaskString.ValidationBase64), nameof(RaskString.ValidationInvalid),
-        // A value object declared from Number, Integer or Range: the app's generated module initializer words its rules.
-        nameof(RaskString.ValidationNumberMin), nameof(RaskString.ValidationNumberMax), nameof(RaskString.ValidationDecimals),
-        nameof(RaskString.ValidationRangeNotBefore), nameof(RaskString.ValidationRangeAfter),
-        // A value object declared from Url: Core's value words say it.
-        nameof(RaskString.ValidationWebAddress),
-        // A value object declared from FileValue: Core's value words say what it refuses.
-        nameof(RaskString.ValidationFileEmpty), nameof(RaskString.ValidationFileTooLarge), nameof(RaskString.ValidationFileContent),
-        // FluentValidation's GreaterThan, LessThan, Length(n) and PrecisionScale: Rask.Validation.FluentValidation words them.
-        nameof(RaskString.ValidationAbove), nameof(RaskString.ValidationBelow), nameof(RaskString.ValidationExactLength),
-        nameof(RaskString.ValidationDigits),
-        // A form's .ConfirmLeave() with no question of its own: Core's chain step asks it.
-        nameof(RaskString.ConfirmLeaveQuestion),
     ];
 
     // Key → English, from every RaskStrings.Get in the kit's sources.

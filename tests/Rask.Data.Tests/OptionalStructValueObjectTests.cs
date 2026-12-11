@@ -145,9 +145,9 @@ public sealed class OptionalStructValueObjectTests : IDisposable
         await SaveAsync(Offer.Titled("Bob"));
         await SaveAsync(Offer.Titled("Cy", code: "C-1"));
 
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(() => SaveAsync(Offer.Titled("Di", code: "C-1")));
+        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => SaveAsync(Offer.Titled("Di", code: "C-1")));
         var ada = (await Offer.First(o => o.Title == "Ada", TestContext.Current.CancellationToken)).Id;
-        var fromAForm = await Assert.ThrowsAsync<RaskValidationException>(
+        var fromAForm = await Assert.ThrowsAnyAsync<UnprocessableContent>(
             () => Offer.Update(ada, "Ada", code: new OfferCode("C-1"), cancellationToken: TestContext.Current.CancellationToken));
 
         var failure = Assert.Single(refused.Failures);

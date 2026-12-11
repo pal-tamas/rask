@@ -106,7 +106,7 @@ public sealed class PasswordExposureAnalyzer : DiagnosticAnalyzer
 
             switch (@interface.MetadataName)
             {
-                case "IQuery`1" or "ICommand`1" or "ISubscription`1":
+                case "IQuery`1" or "ICommand`1":
                     yield return (@interface.TypeArguments[0], @interface.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat));
                     break;
                 case "IEvent":

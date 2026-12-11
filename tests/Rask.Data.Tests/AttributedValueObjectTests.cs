@@ -34,9 +34,9 @@ public sealed class AttributedValueObjectTests : IDisposable
         await using var database = await StartDatabaseAsync();
         var token = TestContext.Current.CancellationToken;
 
-        var tighterAttribute = await Assert.ThrowsAsync<RaskValidationException>(
+        var tighterAttribute = await Assert.ThrowsAnyAsync<UnprocessableContent>(
             () => Create(deputy: new string('x', 11), token: token));
-        var missing = await Assert.ThrowsAsync<RaskValidationException>(() => Create(badge: null, token: token));
+        var missing = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => Create(badge: null, token: token));
         var created = await Create(token: token);
 
         Assert.Contains("10", Assert.Single(Failures(tighterAttribute), f => f.Field == "Deputy").Message, StringComparison.Ordinal);
@@ -49,7 +49,7 @@ public sealed class AttributedValueObjectTests : IDisposable
             keeper: RigDriver.Create("Ada"), deputy: RigDriver.Create(deputy), stock: RigLitres.Create(5m),
             badge: badge is null ? null : RigChip.Create(badge), cancellationToken: token);
 
-    private static IEnumerable<(string Field, string Message)> Failures(RaskValidationException refused) =>
+    private static IEnumerable<(string Field, string Message)> Failures(UnprocessableContent refused) =>
         refused.Failures.Select(f => (f.Fields.Single(), f.Message));
 
     private Task<TestDatabase> StartDatabaseAsync() =>

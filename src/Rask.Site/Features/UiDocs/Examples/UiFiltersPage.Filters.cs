@@ -1,6 +1,5 @@
 using System.Globalization;
 using Rask.Core.Routing;
-using Rask.Query;
 
 namespace Rask.Site.Features.UiDocs;
 
@@ -17,20 +16,19 @@ public sealed partial class UiFiltersPage
         new("#3090", "Grace Hopper", Today.AddDays(-20), "Returned"),
     ];
 
-    [QueryParam("driver")] public string? Driver { get; set; }
+    [QueryParam] public string? Driver { get; set; }
 
-    [QueryParam("period")] public UiDateRange? Period { get; set; }
+    [QueryParam] public UiDateRange? Period { get; set; }
 
-    [QueryParam("status")] public string? Status { get; set; }
+    [QueryParam] public string? Status { get; set; }
 
     // The list's own order, kept in the address beside the filters: no filter, so Clear all leaves it.
-    [QueryParam("sort")] public string? Sort { get; set; }
+    [QueryParam] public string? Sort { get; set; }
 
     private bool ByDay => string.Equals(Sort, "day", StringComparison.Ordinal);
 
     // The rows, read again whenever the address changes what they are filtered or sorted by.
-    private Query<Order[]> Filtered => field ??= QueryClient.Query(
-        QueryKey.Of("ui-filters"), () => (Driver, Period, Status, ByDay), (asked, ct) => Read(asked, ct));
+    private Query<Order[]> Filtered => Query(ct => Read((Driver, Period, Status, ByDay), ct));
 
     private Component FiltersExample()
     {

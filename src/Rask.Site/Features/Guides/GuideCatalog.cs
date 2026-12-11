@@ -145,7 +145,7 @@ public static class GuideCatalog
             SearchTitle = "Data access with EF Core and SQLite",
             Description = "How EF Core and SQLite sit under a C# domain: a context per read and write in a long-lived session, your own DbContext, lifecycle loading and SQLite decimals.",
         },
-        new("query", "Rask.Query", "The dispatcher wrapped in a cache: dedup, staleness, invalidation.", "Data")
+        new("query", "Queries and commands", "A component's reads and writes as members: keyed, cached, read again when the data moves.", "Data")
         {
             SearchTitle = "TanStack Query-style data caching for C#",
             Description = "Wrap the CQRS dispatcher in a TanStack Query-style cache for C# components: request dedup, staleness, background refetch, keys, invalidation and commands.",
@@ -235,10 +235,10 @@ public static class GuideCatalog
             SearchTitle = "HTML to PDF in ASP.NET Core with headless Chrome",
             Description = "Print a page of your .NET app to PDF as its signed-in user sees it: rendered on the server, drawn by a pinned headless Chrome, headings on every page.",
         },
-        new("api-endpoints", "HTTP APIs", "Controllers and minimal APIs, called through a generated typed client.", "Backend services")
+        new("http-endpoints", "HTTP endpoints", "Plain minimal APIs and controllers, with the tenant, the data and typed refusals inside them.", "Backend services")
         {
-            SearchTitle = "ASP.NET Core APIs with a generated typed client",
-            Description = "Host ASP.NET Core controllers and minimal APIs, and get a typed HTTP client generated from them, with validation from [Required] and AbstractValidator rules.",
+            SearchTitle = "Minimal APIs and controllers in ASP.NET Core",
+            Description = "Write ASP.NET Core minimal APIs and controllers in a Rask app: the signed-in user's tenant, data reads and writes, and refusals answered as ProblemDetails.",
         },
         new("http-and-files", "HTTP & files", "Fetch JSON with a DI'd HttpClient; upload and download files.", "Backend services")
         {
@@ -247,11 +247,6 @@ public static class GuideCatalog
         },
 
         // ---- Realtime ----
-        new("subscriptions", "Subscriptions", "Keep a page current: a live query, or an event published to every page subscribed to it.", "Realtime")
-        {
-            SearchTitle = "Live queries and real-time subscriptions in C#",
-            Description = "Keep C# pages current: Live() refetches a query when anyone writes, and QueryClient.Subscribe pushes real events to every subscribed component.",
-        },
         new("webpush", "Web Push (server)", "Subscribe with MDN's PushManager, send Web Push from your backend — VAPID keys, delivery results.", "Realtime")
         {
             SearchTitle = "Send Web Push notifications from .NET",
@@ -547,15 +542,19 @@ public static class GuideCatalog
     /// </summary>
     public static IReadOnlyDictionary<string, string> Moved { get; } = new Dictionary<string, string>(StringComparer.Ordinal)
     {
+        // Subscriptions were deleted with the old browser wire: a page stays current through a query's reload events.
+        ["broadcast"] = "query",
+        ["subscriptions"] = "query",
         // IBackgroundSync left Rask.Wasm: a sync is registered through MDN's SyncManager in Rask.Web, which the PWA guide shows.
         ["background-sync"] = "pwa",
-        ["broadcast"] = "subscriptions",
         // The sharing model folded into the overview, and the capability matrix became the reference's first table.
         ["browser-apis-sharing"] = "browser-apis",
         ["browser-capabilities"] = "browser-apis-reference",
         // The data grid and the tree left the kit; a list of rows is the kit guide's table and pager now.
         ["data-grid"] = "ui-kit",
         ["tree"] = "ui-kit",
+        // Rask's own HTTP API layer (Api classes, the generated client) is gone: endpoints are plain ASP.NET.
+        ["api-endpoints"] = "http-endpoints",
     };
 
     /// <summary>The slug a guide answers at now: <paramref name="slug" /> itself, or where it moved to.</summary>

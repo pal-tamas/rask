@@ -1,6 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
 using Microsoft.EntityFrameworkCore;
-using Rask.Cqrs;
 
 namespace Rask.Data;
 
@@ -98,8 +97,8 @@ public static class ModelSet
         /// </param>
         /// <param name="cancellationToken">Cancels the load and the save.</param>
         /// <returns>A task that completes once the save has.</returns>
-        /// <exception cref="KeyNotFoundException">Its row has been soft-deleted since it was read.</exception>
-        /// <exception cref="RaskValidationException">
+        /// <exception cref="NotFound">Its row has been soft-deleted since it was read.</exception>
+        /// <exception cref="UnprocessableContent">
         ///     Its row was saved by someone else since it was read (a versioned aggregate): a failure about the whole form.
         /// </exception>
         /// <exception cref="InvalidOperationException">Its assembly is given read faces only, so it has no generated writes.</exception>

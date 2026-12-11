@@ -24,28 +24,16 @@ public sealed partial class RoutesGenerator
     private static readonly DiagnosticDescriptor Rask004 = new(
         "RASK004",
         "Route segment has no matching property",
-        "Route segment '{{{0}}}' on '{1}' has no matching public settable property — add a public "
-        + "settable property named '{0}' to '{1}', or remove '{{{0}}}' from the route template",
+        "Route segment '{{{0}}}' on '{1}' has no matching public settable property — add one named '{0}' to "
+        + "'{1}' (public required … {0} {{ get; init; }}), or remove '{{{0}}}' from the route template",
         DiagnosticHelp.Category,
         DiagnosticSeverity.Error,
         true,
-        description: "Route parameters bind by name onto public settable properties. A segment with nothing to bind to "
+        description: "A segment fills the public settable property of its name, with no attribute ({Id} fills Id; "
+                     + "[RouteParam(\"x\")] only where the two names differ). A segment with nothing to bind to "
                      + "would silently discard part of the URL, so it is a build error rather than a value that quietly "
                      + "never arrives.",
         helpLinkUri: DiagnosticHelp.Link("RASK004"));
-
-    private static readonly DiagnosticDescriptor Rask005 = new(
-        "RASK005",
-        "Property type does not match route constraint",
-        "Property '{0}.{1}' has type '{2}', incompatible with route constraint '{3}' — change the property "
-        + "type to one the '{3}' constraint accepts, or adjust the constraint in the route template",
-        DiagnosticHelp.Category,
-        DiagnosticSeverity.Error,
-        true,
-        description: "The constraint in the template and the property's CLR type are two statements of the same thing, "
-                     + "and the router trusts the constraint. If they disagree, a URL the router accepted would fail to "
-                     + "bind at request time.",
-        helpLinkUri: DiagnosticHelp.Link("RASK005"));
 
     private static readonly DiagnosticDescriptor Rask006 = new(
         "RASK006",
@@ -75,12 +63,12 @@ public sealed partial class RoutesGenerator
     private static readonly DiagnosticDescriptor Rask008 = new(
         "RASK008",
         "[RouteParam] without matching path segment",
-        "Property '{0}.{1}' has [RouteParam] but no path segment matches '{2}' — add a '{{{2}}}' segment "
+        "Property '{0}.{1}' has [RouteParam(\"{2}\")] but no path segment is named '{2}' — add a '{{{2}}}' segment "
         + "to the route template, or remove [RouteParam] from the property",
         DiagnosticHelp.Category,
         DiagnosticSeverity.Error,
         true,
-        description: "[RouteParam] says 'bind me from the path', so a property carrying it with no matching segment — "
+        description: "[RouteParam(\"x\")] says 'bind me from the segment x', so a property carrying it with no such segment — "
                      + "in this template or an ancestor's, via [ParentRoute] — would never be set. Names are matched "
                      + "exactly.",
         helpLinkUri: DiagnosticHelp.Link("RASK008"));
@@ -113,18 +101,45 @@ public sealed partial class RoutesGenerator
     private static readonly DiagnosticDescriptor Rask011 = new(
         "RASK011",
         "Route/query param type must implement IParsable<T>",
-        "Property '{0}.{1}' of type '{2}' must be 'string' or implement 'System.IParsable<{2}>' to be bound "
-        + "by [RouteParam]/[QueryParam] — use a parsable type (int, Guid, DateOnly, your own "
-        + "IParsable<T>), or accept it as 'string' and convert inside the page",
+        "Property '{0}.{1}' of type '{2}' must be 'string', an enum or implement 'System.IParsable<{2}>' to be "
+        + "bound from the address — use a parsable type (int, Guid, DateOnly, an enum, a typed id, your own "
+        + "IParsable<T>; a DateRange as a query parameter), or accept it as 'string' and convert inside the page",
         DiagnosticHelp.Category,
         DiagnosticSeverity.Error,
         true,
-        description: "A URL segment is text, so binding it needs a way to parse it. 'string' is taken verbatim; "
-                     + "anything else must implement System.IParsable<T> — which every built-in numeric, Guid, "
-                     + "DateOnly/DateTime and bool already does. An enum does not: bind it as 'string'. A "
-                     + "[QueryParam] may also be T[], IReadOnlyList<T>, IReadOnlyCollection<T> or IEnumerable<T> "
-                     + "of such a non-nullable T, read from its key repeated with brackets (drivers[]=a&drivers[]=b).",
+        description: "A URL segment is text, so binding it needs a way to parse it. 'string' is taken verbatim; an "
+                     + "enum is read by its member's name in camelCase (?dir=descending); anything else must implement "
+                     + "System.IParsable<T> — which every built-in numeric, Guid, DateOnly/DateTime, bool and typed id "
+                     + "already does. A [QueryParam] may also be T[], IReadOnlyList<T>, IReadOnlyCollection<T> or "
+                     + "IEnumerable<T> of such a non-nullable T, read from its key repeated with brackets "
+                     + "(drivers[]=a&drivers[]=b); a path segment is never a list.",
         helpLinkUri: DiagnosticHelp.Link("RASK011"));
+
+    private static readonly DiagnosticDescriptor Rask241 = new(
+        "RASK241",
+        "Route segment carries a constraint",
+        "Route template '{0}' on '{1}' constrains '{{{2}:{3}}}' — write '{{{2}}}': the property '{2}' is filled from it, "
+        + "and its type is what the segment must be",
+        DiagnosticHelp.Category,
+        DiagnosticSeverity.Error,
+        true,
+        description: "A segment's type is its property's: '{Id}' over a 'DriverId Id' takes a driver id and nothing else, "
+                     + "and an address whose segment is not one falls to the next route or to the not-found page. A "
+                     + "':guid' or ':int' beside it is a second statement of the same thing that could only disagree.",
+        helpLinkUri: DiagnosticHelp.Link("RASK241"));
+
+    private static readonly DiagnosticDescriptor Rask242 = new(
+        "RASK242",
+        "Route or query name repeats the property's",
+        "Property '{0}.{1}' names its {2} '{3}', the name it is read under anyway — write {2} without it, or "
+        + "nothing at all for a [RouteParam]",
+        DiagnosticHelp.Category,
+        DiagnosticSeverity.Error,
+        true,
+        description: "A segment fills the property of its own name ({Id} → Id) and a [QueryParam] is read under its "
+                     + "property's name in camelCase (Dir → ?dir=), whatever their case. A name is written only where "
+                     + "it differs, so the one that is written says something.",
+        helpLinkUri: DiagnosticHelp.Link("RASK242"));
 
     private static readonly DiagnosticDescriptor Rask012 = new(
         "RASK012",
@@ -149,8 +164,8 @@ public sealed partial class RoutesGenerator
         DiagnosticSeverity.Warning,
         true,
         description: "Templates are compared the way the runtime router matches them, not as strings: literals match "
-                     + "case-insensitively, surrounding slashes are trimmed, and parameter names and ':constraints' are "
-                     + "ignored. So '/Products' collides with '/products', and '/item/{id:int}' with '/item/{slug}'. "
+                     + "case-insensitively, surrounding slashes are trimmed, and parameter names are ignored. "
+                     + "So '/Products' collides with '/products', and '/item/{Id}' with '/item/{Slug}'. "
                      + "Only pages without a [ParentRoute] are compared — the check under-reports rather than risk a "
                      + "false positive on a composed path.",
         helpLinkUri: DiagnosticHelp.Link("RASK031"));
@@ -165,6 +180,18 @@ public sealed partial class RoutesGenerator
         description: "[NotFound] IS the fallback — it answers whatever no other route matched. Giving it a [Route] as "
                      + "well asks it to be both a specific path and the catch-all for every other one.",
         helpLinkUri: DiagnosticHelp.Link("RASK013"));
+
+    private static readonly DiagnosticDescriptor Rask268 = new(
+        "RASK268",
+        "A page over a list has an address outside the list's",
+        "'{0}' opens over {2}, but its address '{1}' does not start with the list's '{3}' — write it under the list's: '{3}/…'",
+        DiagnosticHelp.Category,
+        DiagnosticSeverity.Error,
+        true,
+        description: "A page that opens over a list ([Over<CompaniesPage>]) is drawn with the list under it, and closing it "
+                     + "goes back to the list's address: its own address is the list's with the entry's part after it "
+                     + "(/companies/create, /companies/{Id}/update over /companies).",
+        helpLinkUri: DiagnosticHelp.Link("RASK268"));
 
     private static readonly DiagnosticDescriptor Rask097 = new(
         "RASK097",

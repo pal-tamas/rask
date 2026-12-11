@@ -62,7 +62,7 @@ Div.Class("panel")[
 > `"a"` in a component that page renders are two rows.
 >
 > **Children of the same type without a key keep their instance too**, by their order among the
-> unkeyed ones: `Ui.Modal.Open(_confirming)` beside any number of keyed `Ui.Modal`s is the same modal
+> unkeyed ones: `Ui.Dialog.Open(_confirming)` beside any number of keyed `Ui.Dialog`s is the same modal
 > on every render, however the keyed ones come, go or reorder around it. Key the ones that are items
 > of a list; leave the fixed ones alone.
 >

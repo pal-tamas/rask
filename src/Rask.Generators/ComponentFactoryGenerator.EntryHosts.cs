@@ -706,7 +706,10 @@ public sealed partial class ComponentFactoryGenerator
             }
 
             var p = m.Parameters[i];
-            parameters.Append(DisplayTypeName(p.Type, FullyQualifiedNullable, compilation)).Append(' ')
+
+            // `Authorize(params Role[] roles)` stays `Authorize(Role.Admin)` through the forwarder too.
+            parameters.Append(p.IsParams ? "params " : string.Empty)
+                .Append(DisplayTypeName(p.Type, FullyQualifiedNullable, compilation)).Append(' ')
                 .Append(CSharpNames.Escape(p.Name));
             arguments.Append(CSharpNames.Escape(p.Name));
         }

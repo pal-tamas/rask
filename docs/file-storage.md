@@ -72,7 +72,7 @@ app.MapRaskStorage();
 
 Add a migration for the new table before running — `rask db add AddStorage && rask db update`.
 
-`rask new MyApp` scaffolds all of it — on the `server` and `wasm-hosted` templates alike, always on while the
+`rask new MyApp` scaffolds all of it — on the `server` template, always on while the
 app has a database. The wiring mistakes are loud rather than
 silent: a missing `modelBuilder.AddRaskStorage()` stops the boot and names the line to add, a configuration
 value that can't work (a negative size, a storage directory inside `wwwroot`) stops the boot and names what
@@ -212,7 +212,7 @@ public sealed partial class Vehicle : Aggregate<VehicleId>, IBelongsTo<Tenant>, 
   that fails or rolls back leaves no file; outside a `Db.Transaction`, a failed save deletes what it stored itself.
   Save with `SaveChangesAsync` (every generated operation does); `SaveChanges` refuses a pending attachment.
 - **Refused like a rule.** A file larger than `MaxFileSize`, or of a type `AllowedTypes` does not name, is a
-  `RaskValidationException` on the property (`Registration`), shown under the field.
+  `UnprocessableContent` on the property (`Registration`), shown under the field.
 - **Let go after the commit.** A file the save replaces or clears, and the file of a row deleted for good, is deleted
   once the save has gone through — the row now, the bytes after the commit. A soft-deleted row keeps its file.
 - **Four columns, no join.** `Registration_Id`, `Registration_Name`, `Registration_ContentType`, `Registration_Size`:
@@ -225,11 +225,11 @@ one it finds, and lets go of each one the row held when it was read and holds no
 place — `Pistols[1].Photo`, `Filed[2]`.
 
 **In a form.** An operation that takes a file value object or an `Attachment` gets a form field for it:
-`Form.For(Vehicle.Attach, id)` holds an `Upload` there, and `Ui.Field.Bind(() => f.Scan)` draws a
-[`Ui.FilePicker`](ui-kit.md) — Flux's upload while it is empty, the file and its remove button once one is picked. Over a
-file value object the picker is told its rules: `accept` is its `Types`, and a file over its `MaxSize` or of another type
+`Form.For(Vehicle.Attach, id)` holds an `Upload` there, and `Ui.Field.Bind(() => f.Scan)` draws
+[Flux's file upload](ui-kit.md) — the dropzone while it is empty, the file and its remove button once one is picked. Over a
+file value object the field is told its rules: `accept` is its `Types`, and a file over its `MaxSize` or of another type
 is refused before it is read, in the value object's words. The file is read into memory as it is picked (up to the value
-object's `MaxSize`, else the picker's, 50 MB by default), so the form still has it on submit; the submit makes the value
+object's `MaxSize`, else 50 MB), so the form still has it on submit; the submit makes the value
 object (`RegistrationScan.Create(upload, "Scan")`), whose refusal is told under the field. An `Attachment` parameter is
 handed on as `Attachment.Of(Files.Save(picked.OpenRead(), picked.Name), "Registration")`, and a file the store then
 refuses (too large, a type `AllowedTypes` does not name) is told under that field. `Change<Attachment>` gives an empty
@@ -241,8 +241,7 @@ field that keeps the stored file.
 again while copying — so a client that under-reports its size is still stopped at the limit. The transport
 has limits of its own that apply first, and raising one without the other just moves the refusal:
 
-- the server's upload limit, [`RaskUploadOptions.MaxFileSize`](configuration.md#file-uploads--raskuploads) — 50 MB;
-- a remote CQRS upload's [`MaxUploadBytes`](cqrs.md#files-both-directions) — 32 MB.
+- the server's upload limit, [`RaskUploadOptions.MaxFileSize`](configuration.md#file-uploads--raskuploads) — 50 MB.
 
 ## Handing a file back
 
@@ -696,8 +695,8 @@ files are on disk it says so, because that is the one state in which no backup c
 ## Limits
 
 - **Server-only.** `Rask.Storage` runs in the ASP.NET host, not in the browser: a WebAssembly page uploads to
-  the server, which saves the file. That host can be the `server` template's or the
-  `wasm-hosted` one's.
+  the server, which saves the file. That host is the `server` template's, or
+  any `RaskApp`.
 - **One object per file, no multipart upload.** A single object is at most 5 GiB on S3, 5000 MiB on Azure and
   1 GB in the database, so a `MaxFileSize` above the chosen provider's ceiling stops the boot.
 - **No image processing.** No resizing, no thumbnails, no format conversion.

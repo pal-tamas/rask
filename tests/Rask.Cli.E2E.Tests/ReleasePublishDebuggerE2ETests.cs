@@ -9,14 +9,13 @@ namespace Rask.Cli.E2E.Tests;
 ///     The Debug build of a Rask WebAssembly client records where the SDK's debug proxy is, so a host serving it can
 ///     answer <c>/_framework/debug</c> in Development (<c>Rask.Wasm.targets</c>, <c>_RaskWriteDebugProxyPath</c>). A
 ///     publish must not: not the proxy, not the SDK's dev server it lives beside, and not the path file that would let
-///     the host start one. Asserted on a real publish of both templates that have a browser half, because the condition
+///     the host start one. Asserted on a real publish of the wasm template, because the condition
 ///     that keeps it out is an MSBuild property only a publish sets.
 /// </remarks>
 public sealed class ReleasePublishDebuggerE2ETests
 {
     [Theory]
     [InlineData("wasm")]
-    [InlineData("wasm-hosted")]
     public async Task A_release_publish_carries_no_webassembly_debugger(string template)
     {
         Assert.SkipUnless(CliBuildE2E.Enabled, CliBuildE2E.SkipReason);
@@ -28,9 +27,7 @@ public sealed class ReleasePublishDebuggerE2ETests
 
         try
         {
-            var result = template == "wasm"
-                ? ProjectGenerator.GenerateWasm(projectDir, name, pwa: false, docker: false, version, new ServerBatteries())
-                : ProjectGenerator.GenerateWasmHosted(projectDir, name, new ServerBatteries(), version);
+            var result = ProjectGenerator.GenerateWasm(projectDir, name, pwa: false, docker: false, version, new ServerBatteries());
             var fs = new SystemFileSystem();
             foreach (var file in result.Files)
             {

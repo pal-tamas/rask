@@ -10,7 +10,7 @@ namespace Rask;
 ///     Ui.ConfirmLeave.Stay("Nem").Leave("Igen")      // your own words
 ///     </code>
 ///     <para>
-///     Not a Flux component: a <see cref="UiModal" /> composed as a confirmation, so it is drawn and behaves
+///     Not a Flux component: a <see cref="UiDialog" /> composed as a confirmation, so it is drawn and behaves
 ///     as every other modal does. Its text is the asking form's own message. <see cref="Stay" />, the close
 ///     button, Escape and a press outside all keep the reader on the page, exactly as it was;
 ///     <see cref="Leave" /> carries on with the navigation that was asked for.

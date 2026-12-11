@@ -8,8 +8,8 @@ using Rask.Generators.Shared;
 namespace Rask.Batteries.Generators.Analyzers;
 
 /// <summary>
-///     RASK180 — a <c>HasMany&lt;TChild&gt;</c> is changed (<c>Add</c>, <c>Remove</c>, <c>RemoveAll</c>, <c>Clear</c>,
-///     <c>Sync</c>), cast to <c>ICollection&lt;T&gt;</c> or started from a collection expression with children in it
+///     RASK180 — a <c>HasMany&lt;TChild&gt;</c> is changed (<c>Add</c>, <c>Remove</c>, <c>RemoveAll</c>, <c>Clear</c>),
+///     cast to <c>ICollection&lt;T&gt;</c> or started from a collection expression with children in it
 ///     outside the type that declares the property holding it.
 /// </summary>
 /// <remarks>
@@ -38,7 +38,7 @@ public sealed class ChildrenMutationAnalyzer : DiagnosticAnalyzer
         DiagnosticHelp.Category,
         DiagnosticSeverity.Error,
         isEnabledByDefault: true,
-        description: "HasMany<TChild>.Add, Remove, RemoveAll, Clear and Sync are the aggregate's own, and so is the "
+        description: "HasMany<TChild>.Add, Remove, RemoveAll and Clear are the aggregate's own, and so is the "
                      + "ICollection<T> it is: call them, or cast to it, only from the type that declares the HasMany "
                      + "property (or a type nested in it). Everywhere else, call the aggregate's method that changes them.",
         helpLinkUri: DiagnosticHelp.Link("RASK180"));
@@ -145,7 +145,7 @@ public sealed class ChildrenMutationAnalyzer : DiagnosticAnalyzer
         };
 
     private static bool IsMutator(IMethodSymbol method) =>
-        method.Name is "Add" or "Remove" or "RemoveAll" or "Clear" or "Sync" && IsHasMany(method.ContainingType);
+        method.Name is "Add" or "Remove" or "RemoveAll" or "Clear" && IsHasMany(method.ContainingType);
 
     private static bool IsHasMany(INamedTypeSymbol? type) =>
         type is { Name: "HasMany", Arity: 1 } &&

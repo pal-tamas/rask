@@ -1,4 +1,3 @@
-using System.Linq.Expressions;
 using System.Runtime.CompilerServices;
 using Rask.Cqrs;
 
@@ -34,7 +33,7 @@ namespace Rask.Data;
 /// </example>
 /// </remarks>
 /// <typeparam name="TId">The key type (e.g. <see cref="Guid"/>, <see cref="int"/>, a strongly-typed id).</typeparam>
-public abstract class Aggregate<TId> : Entity<TId>, IAggregate, IHasDomainEvents, IStoredAggregate, IAttemptState, IProjectionCarrier, IDeletionRuled, IRuledAggregate
+public abstract class Aggregate<TId> : Entity<TId>, IAggregate, IHasDomainEvents, IStoredAggregate, IAttemptState, IProjectionCarrier
 {
     // Made on the first Raise: a row that is only read never raises one, and a queue or a list page reads thousands.
     private List<IEvent>? _domainEvents;
@@ -44,10 +43,6 @@ public abstract class Aggregate<TId> : Entity<TId>, IAggregate, IHasDomainEvents
 
     // Set by x.Delete(): the next Save() deletes it rather than writing it.
     private bool _deleteMarked;
-
-    /// <summary>Initializes the base, and points each <c>HasMany</c> of another aggregate's rows at the rows that name this one.</summary>
-    /// <remarks>The aggregate's own initializers have run by now: a <c>HasMany</c> declared <c>{ get; } = [];</c> is there to bind.</remarks>
-    protected Aggregate() => DeclaredDependents.Bind(this);
 
     /// <summary>
     /// The optimistic-concurrency token: bumped on every save of the aggregate, and compared on the next one, so
@@ -59,7 +54,7 @@ public abstract class Aggregate<TId> : Entity<TId>, IAggregate, IHasDomainEvents
 
     /// <summary>
     /// When the aggregate was deleted — a <see cref="Rask.Values.Timestamp" />, stored as the UTC instant — or <c>null</c>. A delete stamps this instead of removing the row,
-    /// and a global query filter hides it from every read; <c>IgnoreQueryFilters()</c> lists it again.
+    /// and a global query filter hides it from every read; a test's <c>X.IgnoreQueryFilters()</c> lists it again.
     /// </summary>
 #pragma warning disable S1144 // EF materializes the column through the setter; SoftDeleteInterceptor stamps it
     [System.ComponentModel.DataAnnotations.Schema.NotMapped]
@@ -78,67 +73,6 @@ public abstract class Aggregate<TId> : Entity<TId>, IAggregate, IHasDomainEvents
 
     /// <inheritdoc/>
     public void ClearDomainEvents() => _domainEvents?.Clear();
-
-    /// <summary>
-    ///     Whether the aggregate may go, asked by every delete — <c>X.Delete(id, version)</c>, <c>x.Delete()</c> and the
-    ///     <c>Save()</c> after it, and an editor's Delete before it asks: every problem at once, as <c>Rules()</c> tells
-    ///     them, and async as they are. A row that still points at it is the store's to refuse
-    ///     (<c>WhenReferenced("…")</c> in <c>Configure</c>).
-    /// </summary>
-    /// <returns>Why it may not go; nothing by default.</returns>
-#pragma warning disable CS1998 // the default asks nothing
-    protected virtual async IAsyncEnumerable<Problem> DeletionRules()
-#pragma warning restore CS1998
-    {
-        yield break;
-    }
-
-    IAsyncEnumerable<Problem> IDeletionRuled.DeletionRules() => DeletionRules();
-
-    /// <summary>
-    ///     Inside its rules (<c>Rules()</c>, <c>DeletionRules()</c>): whether the save asking them inserts the aggregate.
-    /// </summary>
-    /// <exception cref="InvalidOperationException">Read outside the rules a save asks.</exception>
-    protected bool IsNew => Asked.IsNew;
-
-    /// <summary>
-    ///     Inside its rules: whether the save asking them changes the aggregate at all — or, given members, a member other
-    ///     than those: <c>IsChanged(except: () =&gt; HeldBy)</c>. A new aggregate changes everything, a deleted one nothing.
-    /// </summary>
-    /// <param name="except">Members whose change does not count, each as <c>() =&gt; Member</c>.</param>
-    /// <returns><see langword="true" /> when the save changes a member not among <paramref name="except" />.</returns>
-    /// <remarks>
-    ///     A member is the aggregate's own: a column, a <c>BelongsTo</c>, a value object (<c>() =&gt; Total.Amount</c> names
-    ///     <c>Total</c>), or a collection of children, changed when a row of it is added, changed or removed. The key, the
-    ///     version, the stamps and the tenant are the save's bookkeeping, never a change.
-    /// </remarks>
-    /// <exception cref="InvalidOperationException">Asked outside the rules a save asks.</exception>
-    /// <exception cref="ArgumentException">A member is no member of the aggregate.</exception>
-    protected bool IsChanged(params Expression<Func<object?>>[] except) =>
-        Asked.ChangedExcept(RuledMember.All(except, GetType(), nameof(except)));
-
-    /// <summary>
-    ///     Inside its rules: whether the save asking them changes <paramref name="member" />, or any of
-    ///     <paramref name="more" />: <c>IsChanged(() =&gt; Quantity)</c>.
-    /// </summary>
-    /// <param name="member">The member, as <c>() =&gt; Member</c>.</param>
-    /// <param name="more">Further members, any of which counts.</param>
-    /// <returns><see langword="true" /> when the save changes one of them.</returns>
-    /// <exception cref="InvalidOperationException">Asked outside the rules a save asks.</exception>
-    /// <exception cref="ArgumentException">A member is no member of the aggregate.</exception>
-    protected bool IsChanged(Expression<Func<object?>> member, params Expression<Func<object?>>[] more)
-    {
-        var asked = Asked;
-        return asked.Changed(RuledMember.Of(member, GetType(), nameof(member))) ||
-               RuledMember.All(more, GetType(), nameof(more)).Any(asked.Changed);
-    }
-
-    private RulesAsked Asked => ((IRuledAggregate)this).Asked ?? throw new InvalidOperationException(
-        $"{GetType().Name}.IsNew and IsChanged(…) tell what a save writes, so they are read inside the rules it asks — " +
-        "Rules() and DeletionRules() — and nowhere else.");
-
-    // What the save asking its rules writes of it: set only while its Rules() or DeletionRules() runs.
-    RulesAsked? IRuledAggregate.Asked { get; set; }
 
     bool IStoredAggregate.IsStored => _stored;
 

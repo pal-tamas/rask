@@ -15,7 +15,7 @@ public sealed class Tour : Aggregate<Guid>, IHasTimestamps, IVersioned, IDeletab
 
     public static Tour Named(string name, string stop, params string[] packets)
     {
-        var round = new Tour { Id = Guid.NewGuid(), Name = name };
+        var round = new Tour { Name = name };
         round._drops.Add(Drop.At(stop, packets));
         return round;
     }
@@ -36,7 +36,7 @@ public sealed class Drop : Entity<Guid>
 
     internal static Drop At(string town, string[] packets)
     {
-        var stop = new Drop { Id = Guid.NewGuid(), Town = town };
+        var stop = new Drop { Town = town };
         stop._packets.AddRange(packets.Select(Packet.Labelled));
         return stop;
     }
@@ -49,7 +49,7 @@ public sealed class Packet : Entity<Guid>
 
     public string Label { get; private set; } = "";
 
-    internal static Packet Labelled(string label) => new() { Id = Guid.NewGuid(), Label = label };
+    internal static Packet Labelled(string label) => new() { Label = label };
 }
 
 /// <summary>
@@ -66,19 +66,19 @@ public sealed class TenancyBelowTheRootTests : IDisposable
     public void Dispose() => _sqlite.Dispose();
 
     [Fact]
-    public async Task A_grandchild_has_no_tenant_column_and_its_filter_walks_up_to_the_root()
+    public async Task A_grandchild_keeps_the_roots_tenant_and_its_filter_still_walks_up_to_the_root()
     {
         await using var database = await StartDatabaseAsync();
 
         string sql;
-        using (Tenant.Use(Guid.NewGuid()))
+        using (TenantInFlight.Use(Guid.NewGuid()))
         {
             sql = database.Context.Set<Packet>().ToQueryString();
         }
 
         var parcel = database.Context.Model.FindEntityType(typeof(Packet))!;
-        Assert.Null(parcel.FindProperty(Columns.TenantId));
-        Assert.Null(database.Context.Model.FindEntityType(typeof(Drop))!.FindProperty(Columns.TenantId));
+        Assert.True(parcel.FindProperty(Columns.TenantId) is { IsNullable: true });
+        Assert.True(database.Context.Model.FindEntityType(typeof(Drop))!.FindProperty(Columns.TenantId) is { IsNullable: true });
         Assert.Equal(2, sql.Split("EXISTS").Length - 1);
         Assert.Contains("FROM \"drops\"", sql, StringComparison.Ordinal);
         Assert.Contains("FROM \"tours\"", sql, StringComparison.Ordinal);
@@ -91,18 +91,18 @@ public sealed class TenancyBelowTheRootTests : IDisposable
         await SaveAsync(Acme, Tour.Named("Morning", "Győr", "A-1", "A-2"));
         await SaveAsync(Globex, Tour.Named("Evening", "Graz", "G-1"));
 
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             Assert.Equal(["A-1", "A-2"], (await Packet.Select(p => p.Label)).Order(StringComparer.Ordinal));
             Assert.Equal(["Győr"], await Drop.Select(s => s.Town));
         }
 
-        using (Tenant.Use(Globex))
+        using (TenantInFlight.Use(Globex))
         {
             Assert.Equal(["G-1"], await Packet.Select(p => p.Label));
         }
 
-        using (Tenant.Across())
+        using (TenantInFlight.Across())
         {
             Assert.Equal(3, await Packet.Count(cancellationToken: TestContext.Current.CancellationToken));
         }
@@ -115,14 +115,14 @@ public sealed class TenancyBelowTheRootTests : IDisposable
         await SaveAsync(Acme, Tour.Named("Morning", "Győr", "A-1"));
 
         Tour loaded;
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             loaded = await database.Context.Set<Tour>().Include(r => r.Drops).ThenInclude(s => s.Packets)
                 .SingleAsync(TestContext.Current.CancellationToken);
         }
 
         loaded.Drops[0].Add("SMUGGLED");
-        using (Tenant.Use(Globex))
+        using (TenantInFlight.Use(Globex))
         {
             await Assert.ThrowsAsync<InvalidOperationException>(
                 () => database.Context.SaveChangesAsync(TestContext.Current.CancellationToken));
@@ -145,7 +145,7 @@ public sealed class TenancyBelowTheRootTests : IDisposable
     {
         await using var database = await StartDatabaseAsync();
         Waybill waybill;
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             waybill = Waybill.For("W-1", "glass");
             database.Context.Add(waybill);
@@ -153,7 +153,7 @@ public sealed class TenancyBelowTheRootTests : IDisposable
         }
 
         waybill.Add("steel");
-        using (Tenant.Across())
+        using (TenantInFlight.Across())
         {
             await database.Context.SaveChangesAsync(TestContext.Current.CancellationToken);
         }
@@ -166,7 +166,7 @@ public sealed class TenancyBelowTheRootTests : IDisposable
     public async Task A_child_whose_column_disagrees_with_its_root_is_refused()
     {
         await using var database = await StartDatabaseAsync();
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             var waybill = Waybill.For("W-1", "glass");
             database.Context.Add(waybill);
@@ -175,7 +175,7 @@ public sealed class TenancyBelowTheRootTests : IDisposable
             database.Context.Entry(waybill.Lines.Single()).Property(Columns.TenantId).CurrentValue = (long)Globex;
         }
 
-        using (Tenant.Across())
+        using (TenantInFlight.Across())
         {
             await Assert.ThrowsAsync<InvalidOperationException>(
                 () => database.Context.SaveChangesAsync(TestContext.Current.CancellationToken));
@@ -184,7 +184,7 @@ public sealed class TenancyBelowTheRootTests : IDisposable
 
     private static async Task SaveAsync(int tenant, Tour round)
     {
-        using (Tenant.Use(tenant))
+        using (TenantInFlight.Use(tenant))
         {
             await round.Save(cancellationToken: TestContext.Current.CancellationToken);
         }

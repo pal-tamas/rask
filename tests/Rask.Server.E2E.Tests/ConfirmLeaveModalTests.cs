@@ -10,7 +10,7 @@ using static Microsoft.Playwright.Assertions;
 namespace Rask.Server.E2E.Tests;
 
 /// <summary>
-///     A guarded form inside a <c>Ui.Modal</c> in a real browser: closing the modal is leaving the form, so every
+///     A guarded form inside a <c>Ui.Dialog</c> in a real browser: closing the modal is leaving the form, so every
 ///     way the reader closes it asks first in <c>Ui.ConfirmLeave</c>, staying keeps the modal and what was typed,
 ///     and letting it go closes it once — the page hears the close — and asks nothing more. One journey: every way
 ///     of staying in the one modal; then every way of letting it go and an Escape unasked, each from a fresh load; and
@@ -178,12 +178,12 @@ public sealed partial class LeaveModalPage(RouteState route) : Component
         P.Id("closed")[$"closed={_closed}"],
         Button.Id("open").OnClick(Open)["open"],
         NavLink.Href("/other").Id("to-other")["other"],
-        Ui.Modal.Name("edit").Open(_open).OnClose(Closed)[
+        Ui.Dialog.Name("edit").Open(_open).OnClose(Closed)[
             _open
                 ? Form.Model(_minutes).OnSubmit(Save).NoValidate(true).ConfirmLeave("Discard the minutes?")[
                     Input.Bind(() => _minutes.Title).Id("title"),
                     Button.Type(ButtonType.Submit).Id("save")["save"],
-                    Ui.ModalClose[Button.Type(ButtonType.Button).Id("cancel")["cancel"]]
+                    Ui.DialogClose[Button.Type(ButtonType.Button).Id("cancel")["cancel"]]
                 ]
                 : null
         ],

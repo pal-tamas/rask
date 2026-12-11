@@ -80,7 +80,7 @@ public sealed class GeneratedInputModelTests : IDisposable
     {
         await using var database = await StartDatabaseAsync();
 
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(() => Invoice.Create(
+        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => Invoice.Create(
             title: new string('x', 41), balance: 1m, total: new InvoiceTotal(1m, "EUR"), views: 0, cancellationToken: Ct));
 
         Assert.Equal(["Title"], Assert.Single(refused.Failures).Fields);
@@ -139,7 +139,7 @@ public sealed class GeneratedInputModelTests : IDisposable
 
         var stale = Invoice.Update(created.Id, 0, title: "Second", balance: 120.5m, total: new InvoiceTotal(99m, "HUF"), views: 0, cancellationToken: Ct);
 
-        await Assert.ThrowsAsync<RaskValidationException>(() => stale);
+        await Assert.ThrowsAsync<Stale>(() => stale);
         Assert.Equal("First", (await database.Load<Invoice>(created.Id, Ct))!.Title);
     }
 
@@ -153,7 +153,7 @@ public sealed class GeneratedInputModelTests : IDisposable
         Assert.Equal(1, updated.Views);
         Assert.Equal(1, updated.Version);
 
-        await Assert.ThrowsAsync<RaskValidationException>(() =>
+        await Assert.ThrowsAsync<Stale>(() =>
             Invoice.Update(created.Id, invoice => invoice.Viewed(), version: 0, cancellationToken: Ct));
         Assert.Equal(1, (await database.Load<Invoice>(created.Id, Ct))!.Views);
     }
@@ -163,9 +163,9 @@ public sealed class GeneratedInputModelTests : IDisposable
     {
         await using var database = await StartDatabaseAsync();
 
-        await Assert.ThrowsAsync<RaskValidationException>(() => Invoice.Update(
+        await Assert.ThrowsAnyAsync<NotFound>(() => Invoice.Update(
             Guid.NewGuid(), 0, title: "March", balance: 1m, total: new InvoiceTotal(1m, "EUR"), views: 0, cancellationToken: Ct));
-        await Assert.ThrowsAsync<KeyNotFoundException>(() => Invoice.Update(Guid.NewGuid(), i => i.Viewed(), cancellationToken: Ct));
+        await Assert.ThrowsAnyAsync<NotFound>(() => Invoice.Update(Guid.NewGuid(), i => i.Viewed(), cancellationToken: Ct));
     }
 
     // ---- delete -------------------------------------------------------------------------------------
@@ -178,7 +178,7 @@ public sealed class GeneratedInputModelTests : IDisposable
         // A real edit: an update that changes nothing writes nothing, and would leave the version at 0.
         await Invoice.Update(created.Id, invoice => invoice.Viewed(), cancellationToken: Ct);         // version 0 -> 1
 
-        await Assert.ThrowsAsync<RaskValidationException>(() => Invoice.Delete(created.Id, version: 0, cancellationToken: Ct));
+        await Assert.ThrowsAsync<Stale>(() => Invoice.Delete(created.Id, version: 0, cancellationToken: Ct));
         Assert.NotNull(await database.Load<Invoice>(created.Id, Ct));
 
         await Invoice.Delete(created.Id, cancellationToken: Ct);

@@ -20,7 +20,7 @@ public partial class UiFieldFailureTests
         var (ruled, thrown) = (new Trip(), new Trip());
         var byRule = Page.Render(() => Booking(ruled, rules: true, thrown: null));
         var byHandler = Page.Render(() => Booking(thrown, rules: false,
-            new RefusedException(new FieldFailure(Said, ["Name", "Country", "Leaves", "Notes"]))));
+            new FieldsSaid(new FieldFailure(Said, ["Name", "Country", "Leaves", "Notes"]))));
 
         await byRule.On("form").Submit();
         await byHandler.On("form").Submit();
@@ -34,7 +34,7 @@ public partial class UiFieldFailureTests
     {
         var trip = new Trip();
         var page = Page.Render(() => Booking(trip, rules: false,
-            new RefusedException(new FieldFailure(Said, ["Country"], ["Leaves"]))));
+            new FieldsSaid(new FieldFailure(Said, ["Country"], ["Leaves"]))));
 
         await page.On("form").Submit();
 
@@ -67,7 +67,7 @@ public partial class UiFieldFailureTests
         ];
     }
 
-    private sealed class RefusedException(params FieldFailure[] failures) : Exception("refused"), IFieldFailures
+    private sealed class FieldsSaid(params FieldFailure[] failures) : Exception("refused"), IFieldFailures
     {
         public IReadOnlyList<FieldFailure> Failures => failures;
     }

@@ -45,9 +45,7 @@ That line is the whole host: every battery, the middleware in the order that wor
 database, sign-in, the dashboard. Nothing you add in this tutorial goes here — each chapter's pillar is
 already on, and its settings live in `appsettings.json` under `"Rask"`.
 
-> **Other hosts.** `--template wasm` builds the same components as a browser-WebAssembly SPA instead,
-> and `rask new Shop --template wasm-hosted` keeps the server for the API and data while the pages run in WebAssembly from
-> a `Client/` folder in this one project. This tutorial uses `server`, whose pages the server renders
+> **Other hosts.** `--template wasm` builds the same components as a browser-WebAssembly SPA instead. This tutorial uses `server`, whose pages the server renders
 > live, because it runs with no extra tooling. See [the CLI guide](../cli.md) for the full template matrix.
 
 ## Run it

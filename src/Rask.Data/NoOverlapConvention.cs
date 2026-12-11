@@ -44,6 +44,11 @@ internal sealed class NoOverlapConvention(ModelSql? sql) : IModelFinalizingConve
                     NoOverlapRows.Remember(entityType.ClrType, rule.Name, rows.Lambda);
                 }
 
+                if (declaration.Namer is { } namer)
+                {
+                    NoOverlapNaming.Remember(entityType.ClrType, rule.Name, namer);
+                }
+
                 entityType.Builder.HasTrigger(NoOverlapSql.Trigger(rule.Name, limit));
             }
 
@@ -54,7 +59,7 @@ internal sealed class NoOverlapConvention(ModelSql? sql) : IModelFinalizingConve
     private NoOverlapRule Resolve(
         IConventionEntityType entityType, string table, NoOverlapDeclaration declaration, int limit, List<NoOverlapRule> earlier)
     {
-        var keys = declaration.Keys.Select(name => Scalar(entityType, name, "key")).ToArray();
+        var keys = declaration.Keys.Select(name => Key(entityType, name)).ToArray();
         var (from, fromPath, to, toPath) = declaration.Range is { } range
             ? Ends(entityType, range)
             : (Scalar(entityType, declaration.From!, "start"), declaration.From!, Scalar(entityType, declaration.To!, "end"), declaration.To!);
@@ -106,6 +111,15 @@ internal sealed class NoOverlapConvention(ModelSql? sql) : IModelFinalizingConve
 
         return string.Join(" AND ", terms);
     }
+
+    // A key part; the tenant a rule is held within (WithinRootTenant) is the column the aggregate's tenancy gives the
+    // row — the root's own, or the copy every child of a tenant's aggregate keeps.
+    private static IConventionProperty Key(IConventionEntityType entityType, string name) =>
+        string.Equals(name, Columns.TenantId, StringComparison.Ordinal) && entityType.FindProperty(name) is null
+            ? throw new InvalidOperationException(
+                $"'{entityType.DisplayName()}' declares NoOverlap(…).WithinRootTenant(), but belongs to no tenant: neither it nor "
+                + "the aggregate it is part of says IBelongsTo<TTenant>. Leave WithinRootTenant() out, or make the aggregate a tenant's.")
+            : Scalar(entityType, name, "key");
 
     private static IConventionProperty Scalar(IConventionEntityType entityType, string name, string role) =>
         entityType.FindProperty(name)

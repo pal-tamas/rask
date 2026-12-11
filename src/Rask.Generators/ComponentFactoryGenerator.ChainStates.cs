@@ -116,7 +116,9 @@ public sealed partial class ComponentFactoryGenerator
         sb.Append(pad).Append("/// <summary>Where a ").Append(c.TypeName)
             .AppendLine(" chain starts. Take one of its steps to begin.</summary>");
         sb.Append(pad).AppendLine(hidden);
-        sb.Append(pad).Append(visibility).Append(" readonly struct ").Append(SeedName(c)).AppendLine();
+        // Partial, so the library that owns the component can add an opening the generator cannot infer — Core's
+        // `Form.Model(Query<T>)` beside the generated `Form.Model(T)`, which it beats as the more specific overload.
+        sb.Append(pad).Append(visibility).Append(" readonly partial struct ").Append(SeedName(c)).AppendLine();
         sb.Append(pad).AppendLine("{");
 
         // Key can come FIRST — before the required steps, not merely before the optional ones (#685). It

@@ -2,7 +2,9 @@ using Rask.Testing;
 
 namespace Rask.UiTests.Components;
 
-// A read face holds the value objects its aggregate holds; a table, a fact and any markup write one for the reader as
+using static Rask.UiTests.Markup;
+
+// A read face holds the value objects its aggregate holds; a table and any markup write one for the reader as
 // Format writes what it holds.
 public partial class UiTableForTests
 {
@@ -19,16 +21,14 @@ public partial class UiTableForTests
     }
 
     [Fact]
-    public void A_value_object_is_markup_written_for_the_reader_in_a_fact_and_a_cell()
+    public void A_value_object_is_markup_written_for_the_reader()
     {
         var size = TankCapacity.Create(24000);
         var name = TankName.Create("Main");
 
-        var html = InHungary(() => Page.Render(() => Ui.Facts[
-            Ui.Fact("Size", size), Ui.Fact("Name", name), Ui.Fact("Filled", (FilledOn?)null)
-        ]).FindAll("dd").Select(dd => dd.TextContent).ToList());
+        var html = InHungary(() => Page.Render(() => Dl[Dd[size], Dd[name]]).FindAll("dd").Select(dd => dd.TextContent).ToList());
 
-        Assert.Equal(["24\u00A0000", "Main", "–"], html);
+        Assert.Equal(["24\u00A0000", "Main"], html);
     }
 
     [Fact]

@@ -23,7 +23,7 @@ public sealed class HeldByTests : IDisposable
         var stored = (await HeldFill.Find(fill.Id, Token))!;
 
         stored.Correct(45m);
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(() => stored.Save(cancellationToken: Token));
+        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => stored.Save(cancellationToken: Token));
 
         Assert.Equal(HeldFill.Kept, Assert.Single(refused.Failures).Message);
         Assert.Equal(30m, (await database.Load<HeldFill>(fill.Id, Token))!.Litres);
@@ -37,7 +37,7 @@ public sealed class HeldByTests : IDisposable
         var stored = (await HeldFill.Find(fill.Id, Token))!;
 
         stored.Split(10m);
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(() => stored.Save(cancellationToken: Token));
+        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => stored.Save(cancellationToken: Token));
 
         Assert.Equal(HeldFill.Kept, Assert.Single(refused.Failures).Message);
     }
@@ -48,7 +48,7 @@ public sealed class HeldByTests : IDisposable
         await using var database = await StartDatabaseAsync();
         var fill = await HeldAsync(30m);
 
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(() => HeldFill.Delete(fill.Id, cancellationToken: Token));
+        var refused = await Assert.ThrowsAsync<InUse>(() => HeldFill.Delete(fill.Id, cancellationToken: Token));
 
         Assert.Equal(HeldFill.Stays, Assert.Single(refused.Failures).Message);
         Assert.NotNull(await database.Load<HeldFill>(fill.Id, Token));
@@ -104,7 +104,7 @@ public sealed class HeldByTests : IDisposable
         var filed = LedgerReturn.Named("Q3");
         await filed.Save(cancellationToken: Token);
 
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(
+        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(
             () => HeldFill.HeldFrom(30m, filed).Save(cancellationToken: Token));
 
         Assert.Equal(HeldFill.NewHeld, Assert.Single(refused.Failures).Message);
@@ -132,7 +132,7 @@ public sealed class HeldByTests : IDisposable
         var refused = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             HeldFill.UpdateWhere(f => f.Id == fill.Id, s => s.SetProperty(f => f.Litres, 45m), Token));
 
-        Assert.Contains("HeldFill.UpdateEach", refused.Message, StringComparison.Ordinal);
+        Assert.Contains("HeldFill.Where(where).ForEach", refused.Message, StringComparison.Ordinal);
         Assert.Equal(30m, (await database.Load<HeldFill>(fill.Id, Token))!.Litres);
     }
 

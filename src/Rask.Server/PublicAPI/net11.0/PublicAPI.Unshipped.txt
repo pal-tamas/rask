@@ -38,7 +38,6 @@ Rask.Server.RaskDataHostExtensions
 Rask.Server.RaskEndpointExtensions
 Rask.Server.RaskPwaExtensions
 Rask.Server.RaskServerOptions
-Rask.Server.RaskServerOptions.Answer<TException>(int status) -> Rask.Server.RaskServerOptions!
 Rask.Server.RaskServerOptions.CompressPageHtml.get -> bool
 Rask.Server.RaskServerOptions.CompressPageHtml.set -> void
 Rask.Server.RaskServerOptions.HandlerQuiescenceTimeout.get -> System.TimeSpan
@@ -96,7 +95,6 @@ Rask.RaskApp.Services.get -> Microsoft.Extensions.DependencyInjection.IServiceCo
 Rask.RaskAppDbContext
 Rask.RaskAppDbContext.RaskAppDbContext(Microsoft.EntityFrameworkCore.DbContextOptions<Rask.RaskAppDbContext!>! options) -> void
 Rask.RaskAppOptions
-Rask.RaskAppOptions.Api.get -> Rask.Settings<Rask.Api.ApiOptions!>!
 Rask.RaskAppOptions.Auth.get -> Rask.Settings<Rask.Auth.AuthOptions!>!
 Rask.RaskAppOptions.BehindProxy.get -> bool
 Rask.RaskAppOptions.BehindProxy.set -> void
@@ -134,16 +132,6 @@ static Rask.RaskApp.Create(string![]! args, System.Action<Microsoft.AspNetCore.B
 static Rask.RaskDatabaseDbContextOptionsExtensions.UseRaskDatabase(this Microsoft.EntityFrameworkCore.DbContextOptionsBuilder! optionsBuilder, System.IServiceProvider! services) -> Microsoft.EntityFrameworkCore.DbContextOptionsBuilder!
 static Rask.RaskDatabaseDbContextOptionsExtensions.UseRaskDatabase<TContext>(this Microsoft.EntityFrameworkCore.DbContextOptionsBuilder<TContext!>! optionsBuilder, System.IServiceProvider! services) -> Microsoft.EntityFrameworkCore.DbContextOptionsBuilder<TContext!>!
 Rask.Server.Authentication.SessionUserProvider.Changed -> System.EventHandler?
-Rask.Data.QueryClientReads
-Rask.Data.QueryClientReads.extension(Rask.Query.QueryClient!)
-static Rask.Data.QueryClientReads.Query<TEntity, TResult>(Rask.Query.QueryKey key, Rask.Data.Projection<TEntity!, TResult>! rows, Rask.Query.QueryOptions? options = null, string! callerFile = "", int callerLine = 0) -> Rask.Query.Query<System.Collections.Generic.List<TResult>!>!
-static Rask.Data.QueryClientReads.Query<TEntity>(Rask.Query.QueryKey key, Rask.Data.ModelQuery<TEntity!>! rows, Rask.Query.QueryOptions? options = null, string! callerFile = "", int callerLine = 0) -> Rask.Query.Query<System.Collections.Generic.List<TEntity!>!>!
-static Rask.Data.QueryClientReads.Query<TInput, TEntity>(Rask.Query.QueryKey prefix, System.Func<TInput>! input, System.Func<TInput, Rask.Data.ModelQuery<TEntity!>!>! rows, Rask.Query.QueryOptions? options = null) -> Rask.Query.Query<System.Collections.Generic.List<TEntity!>!>!
-static Rask.Data.QueryClientReads.Query<TInput, TEntity>(Rask.Query.QueryKey prefix, TInput input, System.Func<TInput, Rask.Data.ModelQuery<TEntity!>!>! rows, Rask.Query.QueryOptions? options = null, string! callerFile = "", int callerLine = 0) -> Rask.Query.Query<System.Collections.Generic.List<TEntity!>!>!
-static Rask.Data.QueryClientReads.extension(Rask.Query.QueryClient!).Query<TEntity, TResult>(Rask.Query.QueryKey key, Rask.Data.Projection<TEntity!, TResult>! rows, Rask.Query.QueryOptions? options = null, string! callerFile = "", int callerLine = 0) -> Rask.Query.Query<System.Collections.Generic.List<TResult>!>!
-static Rask.Data.QueryClientReads.extension(Rask.Query.QueryClient!).Query<TEntity>(Rask.Query.QueryKey key, Rask.Data.ModelQuery<TEntity!>! rows, Rask.Query.QueryOptions? options = null, string! callerFile = "", int callerLine = 0) -> Rask.Query.Query<System.Collections.Generic.List<TEntity!>!>!
-static Rask.Data.QueryClientReads.extension(Rask.Query.QueryClient!).Query<TInput, TEntity>(Rask.Query.QueryKey prefix, System.Func<TInput>! input, System.Func<TInput, Rask.Data.ModelQuery<TEntity!>!>! rows, Rask.Query.QueryOptions? options = null) -> Rask.Query.Query<System.Collections.Generic.List<TEntity!>!>!
-static Rask.Data.QueryClientReads.extension(Rask.Query.QueryClient!).Query<TInput, TEntity>(Rask.Query.QueryKey prefix, TInput input, System.Func<TInput, Rask.Data.ModelQuery<TEntity!>!>! rows, Rask.Query.QueryOptions? options = null, string! callerFile = "", int callerLine = 0) -> Rask.Query.Query<System.Collections.Generic.List<TEntity!>!>!
 Rask.RaskAppOptions.Toasts.get -> Rask.ToastOptions!
 Rask.Configurable<TOptions>
 Rask.Configurable<TOptions>.Configurable() -> void
@@ -188,7 +176,7 @@ Rask.Server.TenantChoiceOptions.BelongsToTenant.get -> System.Func<System.Securi
 Rask.Server.TenantChoiceOptions.BelongsToTenant.set -> void
 Rask.Server.TenantChoiceOptions.Path.get -> string!
 Rask.Server.TenantChoiceOptions.Path.set -> void
-Rask.Server.TenantChoiceOptions.Role.get -> string?
+Rask.Server.TenantChoiceOptions.Role.get -> Rask.Role?
 Rask.Server.TenantChoiceOptions.Role.set -> void
 Rask.Server.TenantChoiceOptions.TenantChoiceOptions() -> void
 static Rask.Server.TenantChoiceExtensions.MapRaskTenantChoice<TTenant>(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder! endpoints, System.Func<long, Microsoft.AspNetCore.Http.HttpContext!, System.Threading.Tasks.Task<TTenant?>!>! find, System.Func<Microsoft.AspNetCore.Http.HttpContext!, TTenant?, System.Threading.Tasks.Task!>! onChosen, System.Action<Rask.Server.TenantChoiceOptions!>? configure = null) -> Microsoft.AspNetCore.Builder.IEndpointConventionBuilder!
@@ -200,3 +188,7 @@ Rask.Server.TenantChoiceOptions.SignIn.set -> void
 Rask.Server.TenantChoiceOptions.Cookie(System.Func<System.Security.Claims.ClaimsPrincipal!, string?>! signIn) -> Rask.Server.TenantChoiceOptions!
 static Rask.Server.TenantChoiceExtensions.MapRaskTenantChoice<TTenant>(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder! endpoints, System.Func<System.Guid, Microsoft.AspNetCore.Http.HttpContext!, System.Threading.Tasks.Task<TTenant?>!>! find, System.Action<Rask.Server.TenantChoiceOptions!>! configure) -> Microsoft.AspNetCore.Builder.IEndpointConventionBuilder!
 static Rask.Server.TenantChoiceExtensions.MapRaskTenantChoice<TTenant>(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder! endpoints, System.Func<long, Microsoft.AspNetCore.Http.HttpContext!, System.Threading.Tasks.Task<TTenant?>!>! find, System.Action<Rask.Server.TenantChoiceOptions!>! configure) -> Microsoft.AspNetCore.Builder.IEndpointConventionBuilder!
+Rask.Server.Response
+static Rask.Server.Response.SeeOther(string! url) -> Microsoft.AspNetCore.Http.IResult!
+Rask.Server.DataMode.DataCallSites
+static Rask.Server.DataMode.DataCallSites.Register(Microsoft.Extensions.DependencyInjection.IServiceCollection! services, string! op, bool writes, System.Func<System.Text.Json.JsonElement, System.Security.Claims.ClaimsPrincipal!, System.IServiceProvider!, System.Threading.CancellationToken, System.Threading.Tasks.ValueTask<System.ReadOnlyMemory<byte>>>! run) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!

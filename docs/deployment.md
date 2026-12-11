@@ -71,7 +71,9 @@ only to TCP — so leave it (and `AllowStreamLocalForwarding`) at the default `y
   the app's start alone, never a migration: an app that migrates on start finds nothing left to apply.
 - **A migration that rewrites the rows is stop-then-start, and the old version is kept.** One marked *exclusive* —
   Rask's one-time rewrite of a SQL Server app's Guid columns into
-  [time order](data.md#guid-keys-sort-by-time-on-every-database) is one — would make the old version misread every
+  [time order](data.md#guid-keys-sort-by-time-on-every-database) is one, an app's
+  [int keys moved to Guid](data.md#moving-an-apps-int-keys-to-guid) another, and a migration of your own says so with
+  `b.Exclusive("…")` — would make the old version misread every
   row it touched once it ran, so the deploy says so (`! Stopping app-blue: 20261130082536_RaskMomentsInUtc must run
   alone …`), **stops the old version and keeps it** as `<app>-held`, runs the migration step, then starts the new one;
   the app is down until the new version is healthy. When the step fails, the deploy asks the new image again: still
@@ -917,9 +919,8 @@ fallback the stream and every `POST` beside it.
 
 ## A client-plus-host solution
 
-**No template scaffolds this shape: the `wasm-hosted` template writes one project instead.** What
-`rask dev` and `rask deploy` still do is *recognise* it, so a solution built on that template — or by
-hand — keeps working. Three projects in one solution: `MyApp.Client` (the browser-WASM SPA),
+**No template scaffolds this shape.** What `rask dev` and `rask deploy` still do is *recognise* it, so a
+solution built by hand keeps working. Three projects in one solution: `MyApp.Client` (the browser-WASM SPA),
 `MyApp.Server` (the ASP.NET host that serves it), and `MyApp.Shared` (a class library both reference).
 
 There is **no scaffolded Dockerfile for it**, because there is no scaffold. If you maintain such a
@@ -927,22 +928,17 @@ solution you own its Dockerfile; it needs the `wasm-tools` workload installed be
 Server host bakes in the browser client), and it runs `MyApp.Server` on the aspnet runtime image —
 same port and TLS story as the server app above.
 
-**If you are starting today, you want the `wasm-hosted` template instead**
-([below](#serving-a-webassembly-app)): one project whose browser app lives in `Client/`, and
-`dotnet publish` emits its bundle into the server's `wwwroot`, where `RaskApp.Create(args).Serve()` serves it. That path
-*is* scaffolded, Dockerfile included.
-
 ## Serving a WebAssembly app
 
-`rask new --template wasm-hosted` writes the browser app into `Client/`, inside the server's own project,
-and the server's whole `Program.cs` is:
+A browser app whose `Program.cs` sits in `Client/`, inside the server's own project, is built into the server's
+bundle, and the server's whole `Program.cs` is:
 
 ```csharp
 RaskApp.Create(args).Serve();
 ```
 
-`Serve()` is `Run<App>()` without a server-rendered root: every battery, the endpoints the browser app
-dispatches to (`MapRaskCqrs`), the operator console at `/_rask`, and `MapRaskSpa()` last, answering every
+`Serve()` is `Run<App>()` without a server-rendered root: every battery, the app's API endpoints,
+the operator console at `/_rask`, and `MapRaskSpa()` last, answering every
 other path. Every battery is always on, and configured as on any `RaskApp` —
 `var app = RaskApp.Create(args); app.Configure(c => c.Mail.Configure(o => o.FromName = "Shop")); app.Serve();`. The PWA belongs to the
 browser app (`host.UsePwa` in `Client/Program.cs`), so the server maps no manifest or service worker of its
@@ -975,7 +971,7 @@ project and map the API **before** the fallback, or the fallback answers the API
 builder.Services.AddRaskSpaHost();
 
 var app = builder.Build();
-app.MapRaskCqrs();   // your API first
+app.MapControllers();   // your API first
 app.MapRaskSpa();
 ```
 

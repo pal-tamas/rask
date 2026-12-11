@@ -6,6 +6,11 @@ using Rask.Data;
 namespace Rask.Server.Tests.App;
 
 /// <summary>A server host encrypts a <c>Secret&lt;T&gt;</c> column with its Data Protection key ring, and hands it to what runs at start.</summary>
+/// <remarks>
+///     Runs alone: what a host hands over at start is the process's <c>SecretKeeping.Default</c>, which any host another
+///     test starts side by side sets first (<c>??=</c>), so the hand-over read back would be that host's.
+/// </remarks>
+[Collection(DataProtectionSecretsCollection.Name)]
 public sealed class DataProtectionSecretsTests
 {
     private static ServiceProvider Host()

@@ -234,16 +234,12 @@ public class ModelRegistryGeneratorTests
         var run = Run("""
             using System;
             using Rask.Data;
-            namespace Rask.Auth
-            {
-                public abstract class Authenticatable<TKey> : Aggregate<TKey>, IHasTimestamps where TKey : notnull { }
-            }
             namespace Shop
             {
                 public readonly partial record struct TenantId(Guid Value);
                 public readonly partial record struct UserId(Guid Value);
                 public sealed class Tenant : Aggregate<TenantId>, ITenant { }
-                public sealed class User : Rask.Auth.Authenticatable<UserId>, IBelongsTo<Tenant>
+                public sealed partial class User : Aggregate<UserId>, IUser, IBelongsTo<Tenant>
                 {
                     public TenantId? TenantId { get; private set; }
                 }
@@ -253,7 +249,8 @@ public class ModelRegistryGeneratorTests
         var conventions = run.GeneratedSource("__RaskConventions");
 
         Assert.Empty(run.GeneratedCompileErrors());
-        Assert.Contains("Declare(typeof(global::Shop.User), (global::Rask.Data.TraitSet)3);", conventions, StringComparison.Ordinal);
+        // The account's generated IHasTimestamps, IVersioned and IDeletable (1 | 2 | 4 | 32), and no tenant partition.
+        Assert.Contains("Declare(typeof(global::Shop.User), (global::Rask.Data.TraitSet)39);", conventions, StringComparison.Ordinal);
         Assert.Contains("DeclareTenant(typeof(global::Shop.User), typeof(global::Shop.Tenant));", conventions, StringComparison.Ordinal);
         Assert.Contains("DeclareTenantKey(typeof(global::Shop.User), typeof(global::Shop.TenantId));", conventions, StringComparison.Ordinal);
     }

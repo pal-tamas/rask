@@ -8,8 +8,8 @@ public sealed partial class VisitNewProduct : Component
     protected override Component? Render() =>
     [
         H1["New product"],
-        Button.OnClick(() => VisitProductList.Go())["Save"],
-        A.Href(VisitProductList.Url())["Back to the list"]
+        Button.OnClick(() => Routes.VisitProductList().Go())["Save"],
+        A.Href(Routes.VisitProductList())["Back to the list"]
     ];
 }
 
@@ -26,7 +26,7 @@ public sealed partial class VisitMovedPage : Component
     protected override async Task OnMount()
     {
         await Task.Yield();
-        VisitProductList.Go();
+        Routes.VisitProductList().Go();
     }
 
     protected override Component? Render() => H1["Moved"];

@@ -89,7 +89,7 @@ public sealed class MomentUtcTests
         using var zone = AmbientClock.UseZone(Budapest);
 
         var now = LoggedMoment.Create(new DateTime(2026, 7, 8, 8, 0, 0, DateTimeKind.Utc));
-        var refusal = Assert.Throws<Rask.Cqrs.RaskValidationException>(
+        var refusal = Assert.ThrowsAny<UnprocessableContent>(
             () => LoggedMoment.Create(new DateTime(2026, 7, 8, 8, 1, 0, DateTimeKind.Utc)));
 
         Assert.Equal(new DateTimeOffset(2026, 7, 8, 8, 0, 0, TimeSpan.Zero), now.Utc);

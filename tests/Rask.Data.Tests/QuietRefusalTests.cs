@@ -31,7 +31,7 @@ public sealed class QuietRefusalTests : IDisposable
         await trailer.Save(cancellationToken: Cancellation);
         await Docket.For(trailer.Id).Save(cancellationToken: Cancellation);
 
-        await Assert.ThrowsAsync<RaskValidationException>(() => Trailer.Delete(trailer.Id, cancellationToken: Cancellation));
+        await Assert.ThrowsAsync<InUse>(() => Trailer.Delete(trailer.Id, cancellationToken: Cancellation));
 
         Assert.Empty(_logs.Errors);
         Assert.Contains(_logs.Entries, static e => e is { Category: "Rask.Data", Level: LogLevel.Debug });
@@ -50,7 +50,7 @@ public sealed class QuietRefusalTests : IDisposable
              """,
             Cancellation);
 
-        await Assert.ThrowsAsync<RaskValidationException>(() => Tractor.Delete(tractor.Id, cancellationToken: Cancellation));
+        await Assert.ThrowsAsync<InUse>(() => Tractor.Delete(tractor.Id, cancellationToken: Cancellation));
 
         Assert.Empty(_logs.Errors);
     }
@@ -64,7 +64,7 @@ public sealed class QuietRefusalTests : IDisposable
         await Docket.For(trailer.Id).Save(cancellationToken: Cancellation);
         await database.Context.Set<Docket>().LoadAsync(Cancellation);
 
-        await Assert.ThrowsAsync<RaskValidationException>(
+        await Assert.ThrowsAsync<InUse>(
             () => Trailer.Delete(trailer.Id, db: database.Context, cancellationToken: Cancellation));
 
         Assert.Empty(_logs.Errors);
@@ -76,7 +76,7 @@ public sealed class QuietRefusalTests : IDisposable
         await using var database = await StartDatabaseAsync();
         await Badge.Numbered("SN-1").Save(cancellationToken: Cancellation);
 
-        await Assert.ThrowsAsync<RaskValidationException>(() => Badge.Numbered("SN-1").Save(cancellationToken: Cancellation));
+        await Assert.ThrowsAnyAsync<UnprocessableContent>(() => Badge.Numbered("SN-1").Save(cancellationToken: Cancellation));
 
         Assert.Empty(_logs.Errors);
     }
@@ -109,7 +109,7 @@ public sealed class QuietRefusalTests : IDisposable
         var garage = Garage.Named("North");
         await garage.Save(cancellationToken: Cancellation);
         await Bay.In(garage.Id).Save(cancellationToken: Cancellation);
-        await Assert.ThrowsAsync<RaskValidationException>(() => Trailer.Delete(trailer.Id, cancellationToken: Cancellation));
+        await Assert.ThrowsAsync<InUse>(() => Trailer.Delete(trailer.Id, cancellationToken: Cancellation));
 
         await Assert.ThrowsAsync<DbUpdateException>(() => Garage.Delete(garage.Id, cancellationToken: Cancellation));
 
@@ -148,7 +148,7 @@ public sealed class QuietRefusalTests : IDisposable
 
         using (app.BeginScope("request-43"))
         {
-            await Assert.ThrowsAsync<RaskValidationException>(
+            await Assert.ThrowsAsync<InUse>(
                 () => Trailer.Delete(trailer.Id, cancellationToken: Cancellation));
         }
 
@@ -177,7 +177,7 @@ public sealed class QuietRefusalTests : IDisposable
         var trailer = Trailer.Plated("ABC-123");
         await trailer.Save(cancellationToken: Cancellation);
         await Docket.For(trailer.Id).Save(cancellationToken: Cancellation);
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(
+        var refused = await Assert.ThrowsAsync<InUse>(
             () => Trailer.Delete(trailer.Id, cancellationToken: Cancellation));
 
         var update = _loggerFactory.CreateLogger("Microsoft.EntityFrameworkCore.Update");

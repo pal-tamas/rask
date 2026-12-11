@@ -76,6 +76,8 @@ public sealed class MailDbContext(DbContextOptions<MailDbContext> options) : DbC
 /// <summary>Builds a real-SQLite service provider, its database in memory and its own unless a test brings one, wired for mail, with a controllable clock and a fake sender.</summary>
 public sealed class MailHarness : IAsyncDisposable
 {
+    private static readonly Lock FirstUse = new();
+
     private readonly ServiceProvider _provider;
     private readonly InMemorySqlite? _owned;
 
@@ -106,8 +108,17 @@ public sealed class MailHarness : IAsyncDisposable
         services.AddDbContextFactory<MailDbContext>(o => o.UseSqlite(connectionString));
 
         _provider = services.BuildServiceProvider();
-        using var db = NewContext();
-        db.Database.EnsureCreated();
+
+        // A plain EF Core context on plain UseSqlite, which no Rask extension reaches: every harness of the run shares
+        // its model, and EF Core 11.0.0 builds the model's tables on the first GetRelationalModel, racing between
+        // threads (dotnet/efcore#39216; a Rask-configured context builds them with the model, RelationalModelUpFront).
+        // Built here, one harness at a time, before any test of the run touches the model.
+        lock (FirstUse)
+        {
+            using var db = NewContext();
+            db.Database.EnsureCreated();
+            _ = db.Model.GetRelationalModel();
+        }
     }
 
     public ManualClock Clock { get; }

@@ -15,8 +15,7 @@ namespace Rask.Batteries.Generators;
 /// <remarks>
 ///     <para>
 ///         It runs only for a compilation that references a <b>transport</b> — an assembly carrying
-///         <c>[RaskCqrsTransport]</c>, which today means <c>Rask.Cqrs.Client</c> or
-///         <c>Rask.Cqrs.Server</c>. That gate is the whole reason existing code is unaffected: an app
+///         <c>[RaskCqrsTransport]</c>. Rask ships none; a third-party transport carries it. That gate is the whole reason existing code is unaffected: an app
 ///         using Rask.Cqrs purely in-process generates nothing, so the shape rules this generator
 ///         enforces (RASK053) never apply to its messages. The one exception is an <c>[OffThread]</c> query or
 ///         command, which crosses to the app's own Web Worker: it gets a codec either way, and what would keep it
@@ -61,7 +60,7 @@ public sealed class CqrsCodecGenerator : IIncrementalGenerator
         DiagnosticSeverity.Error,
         true,
         description: "Who may send a message is read off its handler at compile time, by name: [Authorize] and "
-                     + "[AllowAnonymous] on the handler class or a base class, and on an event or subscription record. "
+                     + "[AllowAnonymous] on the handler class or a base class, and on an event record. "
                      + "An attribute that derives from AuthorizeAttribute or implements IAuthorizeData sets its roles "
                      + "and policy in code no generator can run, and one on the Handle method is never looked at — "
                      + "either would leave the handler open while reading as protected.",
@@ -146,7 +145,7 @@ public sealed class CqrsCodecGenerator : IIncrementalGenerator
                 continue;
             }
 
-            if (message.Kind is RemoteKind.Event or RemoteKind.Subscription)
+            if (message.Kind is RemoteKind.Event)
             {
                 ReportUnreadAuthorization(spc, message.Type, compilation);
             }
@@ -203,20 +202,6 @@ public sealed class CqrsCodecGenerator : IIncrementalGenerator
         model.RoleSets = authorization.RoleSets;
         model.AllowAnonymous = authorization.AllowAnonymous;
         model.RequiresAuthentication = authorization.Authorize;
-
-        // Who may SUBSCRIBE is the record's own business, so it is read off the record rather than a
-        // handler — neither an event nor a subscription has one. An event that declares nothing
-        // stays closed to bare subscribers: every auth event would otherwise be one browser request away. A
-        // subscription record needs no declaration, since its IWatchPolicy already fails closed, but honours
-        // one when it carries it.
-        if (kind is RemoteKind.Event or RemoteKind.Subscription && HasAuthorization(type))
-        {
-            var subscribe = Authorization(type);
-            model.SubscribeDeclared = true;
-            model.SubscribePolicies = subscribe.Policies;
-            model.SubscribeRoleSets = subscribe.RoleSets;
-            model.SubscribeAnonymously = subscribe.AllowAnonymous;
-        }
     }
 
     // An event has as many handlers as want it, and a publish runs them all — so the publisher is held to every one's
@@ -540,9 +525,6 @@ public sealed class CqrsCodecGenerator : IIncrementalGenerator
         return attribute.AllInterfaces.Any(static i => i.Name is "IAuthorizeData");
     }
 
-    private static bool HasAuthorization(INamedTypeSymbol type) =>
-        DeclaredAndInherited(type).Any(a => IsReadAuthorization(a.AttributeClass));
-
     // A policy or role name is whatever the author typed, so it is written as a literal rather than
     // between two quotes: a name holding a quote or a backslash would otherwise end the string early.
     private static string Literals(List<string> values) =>
@@ -607,11 +589,6 @@ public sealed class CqrsCodecGenerator : IIncrementalGenerator
                 case "IEvent":
                     kind ??= RemoteKind.Event;
                     break;
-
-                // A subscription is never anything else, so it wins outright: what it carries is its result.
-                case "ISubscription`1":
-                    resultType = @interface.TypeArguments[0];
-                    return RemoteKind.Subscription;
             }
         }
 
@@ -662,9 +639,8 @@ public sealed class CqrsCodecGenerator : IIncrementalGenerator
         };
     }
 
-    // FileDownload lives in Rask.Wire, not Rask.Cqrs: it is a wire carrier, and Rask.Api's codecs need
-    // the same one. Matched by name and namespace rather than by symbol identity so this generator keeps
-    // no reference to either package.
+    // FileDownload lives in Rask.Wire, not Rask.Cqrs: it is a wire carrier. Matched by name and namespace
+    // rather than by symbol identity so this generator keeps no reference to either package.
     private static bool IsFileDownload(ITypeSymbol type) =>
         type.Name is "FileDownload" && type.ContainingNamespace?.ToDisplayString() is WireNamespace;
 
@@ -717,9 +693,9 @@ public sealed class CqrsCodecGenerator : IIncrementalGenerator
         sb.AppendLine();
         sb.Append(emitter.Methods);
 
-        sb.AppendLine("    // Every field a client sent that its value object refused, in one answer the server endpoint turns into a 400.");
+        sb.AppendLine("    // Every field a client sent that its value object refused, in one answer the server endpoint turns into a 422.");
         sb.AppendLine($"    private static global::System.Exception Refused({Refusals} refusals) =>");
-        sb.AppendLine("        new global::Rask.Cqrs.RaskValidationException(refusals.Failures);");
+        sb.AppendLine("        refusals.Refusal();");
         sb.AppendLine();
         AppendServiceLookups(sb);
 
@@ -817,25 +793,6 @@ public sealed class CqrsCodecGenerator : IIncrementalGenerator
         {
             entry.AppendLine("            RequiresAuthentication = true,");
         }
-
-        if (contract.SubscribeDeclared)
-        {
-            entry.AppendLine("            SubscribeDeclared = true,");
-            if (contract.SubscribePolicies.Count > 0)
-            {
-                entry.AppendLine($"            SubscribePolicies = {Literals(contract.SubscribePolicies)},");
-            }
-
-            if (contract.SubscribeRoleSets.Count > 0)
-            {
-                entry.AppendLine($"            SubscribeRoleSets = {Literals(contract.SubscribeRoleSets)},");
-            }
-
-            if (contract.SubscribeAnonymously)
-            {
-                entry.AppendLine("            SubscribeAnonymously = true,");
-            }
-        }
     }
 
     private static void AppendInvokers(StringBuilder entry, ContractModel contract, string field)
@@ -859,7 +816,7 @@ public sealed class CqrsCodecGenerator : IIncrementalGenerator
         // Emitted only where a handler actually exists, so the endpoint can tell "I cannot serve this"
         // from "I can" without asking the registry - and answer 404 rather than letting the dispatcher
         // throw its no-handler exception into a 500.
-        if (contract.HasLocalHandler && contract.Kind != RemoteKind.Subscription)
+        if (contract.HasLocalHandler)
         {
             entry.AppendLine(
                 "            LocalInvoker = static async (provider, message, cancellationToken) => "
@@ -869,7 +826,7 @@ public sealed class CqrsCodecGenerator : IIncrementalGenerator
         // A request's invoker is emitted closed over the concrete result type, which is what lets a
         // client hand back a real Task<TResult> without MakeGenericType. Events need none:
         // IRemoteDispatch.PublishAsync is not generic, so a transport calls it directly.
-        if (contract.Kind is not (RemoteKind.Event or RemoteKind.Subscription))
+        if (contract.Kind is not RemoteKind.Event)
         {
             var send = contract.Kind == RemoteKind.VoidCommand
                 ? $"Remote(provider).Send({field}, message, cancellationToken)"
@@ -930,7 +887,7 @@ public sealed class CqrsCodecGenerator : IIncrementalGenerator
         sb.AppendLine("    private static global::Rask.Cqrs.IDispatcher Dispatcher(global::System.IServiceProvider provider) =>");
         sb.AppendLine("        provider.GetService(typeof(global::Rask.Cqrs.IDispatcher)) as global::Rask.Cqrs.IDispatcher");
         sb.AppendLine("        ?? throw new global::System.InvalidOperationException(");
-        sb.AppendLine("            \"Rask.Cqrs is not registered in this scope. Call AddRaskCqrsServer() during startup.\");");
+        sb.AppendLine("            \"Rask.Cqrs is not registered in this scope. Call AddRaskCqrs() during startup.\");");
         sb.AppendLine();
         sb.AppendLine("    // Resolved per dispatch rather than captured: a transport can be a scoped service,");
         sb.AppendLine("    // and a contract is a static that outlives every scope.");
@@ -938,7 +895,7 @@ public sealed class CqrsCodecGenerator : IIncrementalGenerator
         sb.AppendLine("        provider.GetService(typeof(global::Rask.Cqrs.IRemoteDispatch)) as global::Rask.Cqrs.IRemoteDispatch");
         sb.AppendLine("        ?? throw new global::System.InvalidOperationException(");
         sb.AppendLine("            \"This message has no handler in this process and no transport to send it through. \"");
-        sb.AppendLine("            + \"Call AddRaskCqrsClient() during startup, or give the message a handler here.\");");
+        sb.AppendLine("            + \"Register a transport (IRemoteDispatch), or give the message a handler here.\");");
         sb.AppendLine();
     }
 
@@ -952,7 +909,6 @@ public sealed class CqrsCodecGenerator : IIncrementalGenerator
         VoidCommand,
         ResultCommand,
         Event,
-        Subscription,
     }
 
     private sealed class ContractModel
@@ -982,14 +938,6 @@ public sealed class CqrsCodecGenerator : IIncrementalGenerator
         public bool RequiresAuthentication { get; set; }
 
         public bool HasLocalHandler { get; set; }
-
-        public bool SubscribeDeclared { get; set; }
-
-        public List<string> SubscribePolicies { get; set; } = new();
-
-        public List<string> SubscribeRoleSets { get; set; } = new();
-
-        public bool SubscribeAnonymously { get; set; }
 
         public string? Problem { get; set; }
 

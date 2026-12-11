@@ -57,16 +57,6 @@ public class TenantlessUniqueCodeFixTests
     }
 
     [Fact]
-    public async Task The_RASK197_fix_puts_the_key_first_on_an_aggregate_that_belongs_to_its_tenant_through_another()
-    {
-        var source = Source("b.HasIndex(x => x.Name).IsUnique();", traits: "IBelongsToTenantThrough<Supply>", tenantId: "");
-
-        var fixed_ = await Fix(source);
-
-        Assert.Contains("b.HasIndex(x => new { x.Supply, x.Name }).IsUnique();", fixed_, StringComparison.Ordinal);
-    }
-
-    [Fact]
     public async Task The_RASK197_fix_is_not_offered_for_a_lambda_over_a_shadow_TenantId()
     {
         var source = Source("b.HasIndex(x => x.Name).IsUnique();", tenantId: "");

@@ -24,10 +24,10 @@ internal static class TenantLanes
             ArgumentException.ThrowIfNullOrWhiteSpace(lane);
         }
 
-        var tenant = Tenant.Key
+        var tenant = TenantInFlight.Key
             ?? throw new InvalidOperationException(
                 $"{call} names the lane of the tenant in flight, and no tenant is in flight here: word it where a tenant is (a "
-                + "signed-in request of a tenant, Tenant.Use(id)), or name a lane of your own with .InLane(…).");
+                + $"signed-in request of a tenant, {TenantInFlight.Named}.Use(id)), or name a lane of your own with .InLane(…).");
         return string.Create(CultureInfo.InvariantCulture, $"{lane ?? Default}/{tenant:N}");
     }
 }

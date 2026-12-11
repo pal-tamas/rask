@@ -18,8 +18,8 @@ namespace Rask.Batteries.Generators.Analyzers;
 ///     <c>HasName("pk_fuelings")</c>, <c>HasConstraintName("fk_fuelings_pistol_id")</c>, <c>[Table("fuelings")]</c> or
 ///     <c>[Column("pistol_id")]</c> that names it exactly as Rask would — and an <c>OnDelete</c>, <c>HasMaxLength</c>,
 ///     <c>HasPrecision</c>, <c>IsRequired()</c>, <c>HasKey(x =&gt; x.Id)</c>, <c>ValueGeneratedNever()</c>,
-///     <c>IsConcurrencyToken()</c> or <c>HasConversion</c> equal to the default (<c>ConventionRestatedAnalyzer.Defaults.cs</c>).
-///     Deleting it changes nothing.
+///     <c>IsConcurrencyToken()</c> or <c>HasConversion</c> equal to the default, and a <c>HasIndex(x =&gt; x.TenantId)</c> on a
+///     tenant's aggregate, which Rask indexes itself (<c>ConventionRestatedAnalyzer.Defaults.cs</c>). Deleting it changes nothing.
 /// </summary>
 /// <remarks>
 ///     <para>
@@ -74,6 +74,7 @@ public sealed partial class ConventionRestatedAnalyzer : DiagnosticAnalyzer
         KeyGeneration,
         ConcurrencyToken,
         Conversion,
+        TenantIndex,
     }
 
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } = ImmutableArray.Create(Rule);

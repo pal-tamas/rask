@@ -35,13 +35,11 @@ reference; the toast and the frame that carries it hold nothing of the exception
 
 ## Switches that work in Development only
 
-Two settings would hand an operator's view to a caller, and both are configuration — reachable from an
-environment variable. Neither takes effect outside the Development environment, whatever it is set to; a
-host that sets one elsewhere logs a warning at startup saying it was ignored, and a host that names no
+One setting would hand an operator's view to a caller, and it is configuration — reachable from an
+environment variable. It does not take effect outside the Development environment, whatever it is set to; a
+host that sets it elsewhere logs a warning at startup saying it was ignored, and a host that names no
 environment is Production.
 
-- `Rask:Cqrs:Server:IncludeExceptionDetail` — the exception in a remote dispatch 500. Outside Development the
-  body is the generic problem with a reference, and the exception is logged at Error on `Rask.Errors`.
 - `Rask:Ops:AllowAnonymousAccess` — the operator dashboard at `/_rask` with no authorization. Outside
   Development the dashboard always requires the `RaskDashboard` policy and denies everyone when the app
   defines none. The dashboard is an administrator's tool; nothing in configuration opens it.

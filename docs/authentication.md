@@ -8,80 +8,85 @@ row you can list and end, and the first account to register becomes the administ
 Core Identity underneath: Rask.Auth hashes passwords, issues links, throttles guessing and tracks sessions
 itself, on standard .NET pieces (PBKDF2 or bcrypt, Data Protection, cookie authentication).
 
-**The sign-in card is Rask's; the page it sits on is yours.** `Ui.SignIn` is the whole sign-in form — the
-app's name and mark, the address (or the `[SignInName]` name) and the password, the refusal under the form, and the
-way back to `?returnUrl=` — so an app's `/login` is one line, and `rask new` writes exactly that:
+**The sign-in page is yours.** `/login` is a plain form in the app that calls the user's own `User.SignIn` — the
+name (or address) and the password, the refusal under the form, and the way back to `?returnUrl=` — and `rask new`
+writes it into `Features/Auth/LoginPage.cs`:
 
 ```csharp
+public sealed class SignInModel
+{
+    public string Name { get; set; } = "";
+
+    public string Password { get; set; } = "";
+}
+
 [AllowAnonymous, Guest, Route("/login")]
 public sealed partial class LoginPage : Component
 {
-    protected override Component? Render() => Ui.SignIn.Title("PPTA");
+    private readonly SignInModel _model = new();
+    private AuthError _error;
+
+    // Appended by the route guard and the cookie challenge; only an address of this site is followed.
+    [QueryParam]
+    public string? ReturnUrl { get; set; }
+
+    protected override Component? Render() =>
+        Ui.Card.Class("mx-auto mt-24 w-full max-w-sm")[
+            Ui.Heading.Level(1).Xl["PPTA"],
+            _error is AuthError.None ? null : Ui.Callout.Danger.Role("alert").Id("login-error")[
+                Ui.CalloutHeading["Wrong name or password."]],
+            Form.Model(_model).OnSubmit(Submit).Class("flex flex-col gap-6")[
+                Ui.Input.Bind(() => _model.Name).Id("email").Label("Name").Attributes(("autocomplete", "username")),
+                Ui.Input.Bind(() => _model.Password).Id("password").Type(InputType.Password).Label("Password")
+                    .Attributes(("autocomplete", "current-password")),
+                Ui.Button.Primary.Type(Ui.ButtonType.Submit).Id("login-submit").Class("w-full")["Sign in"]
+            ]
+        ];
+
+    private async Task Submit(SignInModel model)
+    {
+        var result = await User.SignIn(model.Name.Trim(), model.Password, returnUrl: ReturnUrl);
+        _error = result.Error;
+    }
 }
 ```
 
-Your own page at `/login` is what is shown — Rask serves none — so a page that wants another look draws its own
-form on `IAuth` in place of the card. The other pages — `/register`, `/logout`, `/forgot-password`,
-`/reset-password`, `/confirm-email` and `/devices` — are written into `Features/Auth` by `rask new`, drawn with the
-[UI kit](ui-kit.md)'s components and compiled by the app's own Tailwind like every other page, so restyling them is
-editing them. They are ordinary components written against `IAuth`, so the flows themselves keep coming from
-`Rask.Auth`.
+Your own page at `/login` is what is shown — Rask serves none. The other pages — `/register`, `/logout`,
+`/forgot-password`, `/reset-password`, `/confirm-email` and `/devices` — are written into `Features/Auth` by `rask new`
+beside it, drawn with the [UI kit](ui-kit.md)'s components and compiled by the app's own Tailwind like every other page,
+so restyling them is editing them. They are ordinary components written against the user's generated calls (`IAuth`'s
+flows), so the flows themselves keep coming from `Rask.Auth`.
 
-### `Ui.SignIn`
-
-| Step | What it does |
-|---|---|
-| `.Title("PPTA")` | The heading: the app's name. "Sign in" (`SignInHeading`) unless set. |
-| `.Logo("/logo.svg")` | The mark above it: a string is an image's address, a component (`Ui.Icon…`) is drawn as it is — as `Ui.Brand.Logo` takes one. |
-| `.NameLabel("Felhasználónév")` | For accounts that sign in by name (`[SignInName]`): the first field is plain text with that label, and a refusal says "Wrong name or password." Unset, it is the email address. |
-| `.Remember()` | Offers "Remember me": a session that outlives the browser session. |
-| `.Passkey()` | Offers "Sign in with a passkey" beside the password, where `IWebAuthn.IsSupported()` says the browser can. |
-| `[…]` | What goes under the form: `Ui.SignIn[Ui.Text[Ui.Link.Href(Routes.RegisterPage())["Create an account"]]]`. |
-
-- **Signs in through `IAuth`**, so it is the same card on the Server host and in WebAssembly, and the throttle and the
-  slowdown are the account store's own: once they stop further tries the card says "Too many attempts. Wait a minute
-  and try again." A wrong address and a wrong password read alike, so the card never tells anyone which accounts exist.
+- **`User.SignIn(name, password, remember, returnUrl)`** is `IAuth.SignIn` with nothing injected, the same on the Server
+  host and in WebAssembly. The throttle and the slowdown are the account store's own: once they stop further tries the
+  result's `Error` is `AuthError.TooManyAttempts`. A wrong name and a wrong password are one `AuthError.InvalidCredentials`,
+  so the page never tells anyone which accounts exist. `remember: true` keeps the session past the browser session;
+  `User.SignInWithPasskey(remember, returnUrl)` signs in with a passkey (see [Passkeys](#passkeys)).
 - **The way back is local only.** `?returnUrl=` — what the route guard and the cookie challenge append — is followed
   when it is an address of this site (`LocalUrl.Sanitize`); another site, `//host` or `/\host` lands on `/`.
-- **Every word is the string catalog's** (`SignIn*` in [localization](localization.md)), Hungarian included; the
-  card is centred on a plain page, light and dark, and fits a phone.
-- **The ids are fixed** — `email`, `password`, `login-submit`, `login-error` — and are what
-  `Rask.Testing.Playwright`'s sign-in drives.
+- **The ids** `email`, `password`, `login-submit` and `login-error` are what `Rask.Testing.Playwright`'s sign-in drives.
 - Claiming an unclaimed app with its first-run token stays on `/register`, the page that creates the first account.
 
 The API is the same on every host. A component injects `IAuth` to move somebody between signed-out and
 signed-in, and `IUserProvider` to read who that is — identical on the Server host and in WebAssembly.
 Any other client reaches the same flows through `/api/auth`.
 
-## Two packages, one battery
+## One package
 
-| Package | Use it when | What it adds |
-| --- | --- | --- |
-| `Rask.Auth.Api` | The host renders **no** Rask components — a plain ASP.NET app or API | Accounts and sessions, the `/api/auth` endpoints, the cookie, bearer tokens, the account lifecycle |
-| `Rask.Auth` | The app **is** a Rask app — the `server` and `wasm` templates | All of the above, plus `IAuth` for components and email bodies written as components; `rask new` adds the pages, `/login` on `Ui.SignIn` |
+`Rask.Auth` is the whole battery: accounts and sessions, the `/api/auth` endpoints that Rask's own client and
+the browser-side `Rask.Auth.Client` call, the cookie, bearer tokens, the account lifecycle, `IAuth` for
+components and email bodies written as components. It takes the renderer (`Rask.Core`), so it runs on the
+hosts that carry one — `Rask.Server` and `Rask.Wasm`. The wire contract (`/api/auth` paths, request and
+response shapes, `AuthResult`) lives in `Rask.Wire`, which `Rask.Auth.Client` also takes.
 
-Reference one or the other, never both: `Rask.Auth` already contains `Rask.Auth.Api`. Both put their
-types in the `Rask.Auth` namespace and both call the battery `AddRaskAuth` / `MapRaskAuth`, so moving an
-app from one lane to the other changes a `PackageReference` and nothing else.
-
-The split exists because `Rask` — the core, with the renderer — is a dependency of the hosts that render
-components (`Rask.Server`, `Rask.Wasm`) and of nothing else, so a plain ASP.NET host
-ships no copy of it. Until #1069 the accounts battery reached for Core on every host, which meant a host
-without it could not start at all: the assembly was simply absent and the process aborted before `Main`,
-after a build that succeeded. `Rask.Auth.Api` is the battery with that
-dependency removed; it speaks the wire contract in `Rask.Wire` — the `/api/auth` paths, the request and
-response shapes, `AuthResult` — which the browser-side `Rask.Auth.Client` also takes, so both halves
-agree without either one carrying the renderer.
-
-What you give up on `Rask.Auth.Api` is exactly what needs a renderer: no `IAuth` (there are no components to
-inject it into) — the front end owns the sign-in UI, which it does on every lane anyway. The
-endpoints, the options, the roles and the emails are the same code.
+A host that renders no Rask components and needs its own accounts API writes it as ordinary
+[HTTP endpoints](http-endpoints.md) — the `Rask.Auth.Api` package was removed with Rask's own HTTP API layer.
 
 ```csharp
-public sealed partial class SignIn(IAuth auth) : Component
+public sealed partial class SignIn : Component
 {
     private async Task Submit(Credentials c) =>
-        await auth.SignIn(c.Email, c.Password, returnUrl: "/");
+        await User.SignIn(c.Email, c.Password, returnUrl: "/");
 }
 
 public sealed partial class Header(IUserProvider users) : Component
@@ -93,11 +98,14 @@ public sealed partial class Header(IUserProvider users) : Component
 }
 ```
 
-With nothing injected, the static `Auth` does the same from any handler, render or request:
-`await Auth.SignIn(c.Email, c.Password)`, `await Auth.SignOut()`. Outside any work in progress (a constructor, a
-background thread) it throws and says to inject `IAuth` there instead.
+With nothing injected, your user does the same from any handler, render or request — the build generates the calls into
+it: `await User.SignIn(c.Email, c.Password)`, `await User.Register(email, password)`, `await User.SignOut()`, and
+`SignInWithPasskey`, `SendPasswordReset`, `ActInTenant` and the rest of `IAuth`'s flows. Outside any work in progress (a
+constructor, a background thread) they throw and say to inject `IAuth` there instead. The static `Auth` keeps only what
+an app *without* accounts calls — `Auth.SignIn(principal)`, `Auth.SignInWithToken(token)`, and its session-only
+`Auth.SignOut()` — and refuses its sign-out and tenant calls in an app that has a `User`, pointing at `User.SignOut()`.
 
-It is always registered, and quiet in an app that declares no `User : Authenticatable`: no tables, no sign-in
+It is always registered, and quiet in an app that declares no `User : IUser`: no tables, no sign-in
 endpoints or pages, and nothing said at start — declaring the user type is what turns accounts on, so there is no
 `c.Auth.Off()` (a hand-wired host drops its `AddRaskAuth` line instead). Bringing your own store or an external provider
 (Keycloak/OIDC, an existing users table) is still supported: the pages, the guards and the
@@ -198,7 +206,8 @@ It needs `AuthOptions.Bearer` on and a `BearerSigningKey` — the old key's valu
   `AuthResult`; `Token` and `ExpiresAt` are set only on a success.
 - **A session row, which the token names.** Signing the user out everywhere, a password reset or removing the account
   ends the token on its next request, as it does a cookie.
-- **The session lasts `BearerLifetime`, not `ExpireTimeSpan`,** and using the token does not extend it. A partner that
+- **The session lasts `BearerLifetime`, not `ExpireTimeSpan`** — or until `ExpireDailyAt`, when that comes first —
+  and using the token does not extend it. A partner that
   signs in every few minutes leaves rows that expire with their tokens and are swept a day later, not one per sign-in
   living a fortnight.
 - **Bearer off is a thrown `InvalidOperationException`** naming the two settings, not a token nothing could check.
@@ -236,7 +245,7 @@ Rask ships no user class. Your app declares one — `rask new` writes it into `F
 that is the account:
 
 ```csharp
-public sealed class User : Authenticatable<UserId>
+public sealed partial class User : Aggregate<UserId>, IUser
 {
     // None until the person gives one: an account an administrator invites is made without it.
     public UserDisplayName? DisplayName { get; private set; }
@@ -251,62 +260,66 @@ public sealed partial record UserDisplayName(string Value) : Text(Value, MaxLeng
 }
 ```
 
-`Authenticatable` carries what a sign-in needs: `Email` (stored trimmed and lower-cased, unique — within a tenant,
-when the app [has tenants](#accounts-and-tenants)),
-`EmailConfirmedAt`, `PasswordChangedAt`, `Roles`, and the password hash — which is `internal`, so nothing that
-serializes a `User`'s public properties can ever carry it. Add the columns your app needs, then
+**It says `IUser`, so the build generates what a sign-in needs into it** — that is why it is `partial`
+([RASK240](diagnostics.md#rask240) and its quick-fix say so otherwise): `Email` (stored trimmed and lower-cased,
+unique — within a tenant, when the app [has tenants](#accounts-and-tenants)), `EmailConfirmedAt`, `PasswordChangedAt`,
+`Roles` with `IsInRole` / `GrantRole` / `RevokeRole`, and `Password` — a `PasswordHash` your code can neither make nor
+read: it has no public constructor or factory, its hash text is internal, and `ToString()`, the debugger and JSON say
+`"••••"`. The credentials have private setters and change only through Rask.Auth (`IAuth.Register`, `ResetPassword`,
+`ConfirmEmail`, `Accounts`). The columns are the ones the former `Authenticatable` base class had — the hash still in
+`PasswordHash` — so a users table made under it needs no migration. Add the columns your app needs, then
 `rask db add AddUserColumns` — the app applies it when it starts.
 
 **It is keyed by a [typed id](domain.md#strongly-typed-ids) over a `Guid`**, as every other aggregate is by default —
 generated, since nothing declares `UserId`:
-`User.Id` is a `UserId`, and so are `Current.UserId` and `Current.UseUser(id)`. Rask carries the signed-in user as the
+`User.Id` is a `UserId`, and so are `User.Current?.Id` and `Current.UseUser(id)`. Rask carries the signed-in user as the
 `Guid` the id holds — the `NameIdentifier` claim (its text, as `UserId.ToString()` writes it), a session's and a
 passkey's `UserId`, the events, `Accounts.Remove(user.Id.Value)` — and stores the id as that `Guid`, so moving a users
-table from `Authenticatable` (a bare `Guid`) to `Authenticatable<UserId>` changes no column. On SQLite, where a `Guid`
+table from `Aggregate<Guid>` to `Aggregate<UserId>` changes no column. On SQLite, where a `Guid`
 is text, a typed id is [written lower-case](domain.md#choosing-the-key-a-typed-id-over-a-guid) and EF Core's own `Guid`
 upper-case: lower-case the users' `Id` once (`UPDATE users SET id = lower(id)`) unless the column compares without
-regard to case. `Authenticatable` and `Authenticatable<string>` still work; any other key stops the host starting.
+regard to case. `Aggregate<Guid>` and `Aggregate<string>` work too, and so does a number — see
+[A users table numbered by the store](#a-users-table-numbered-by-the-store).
 
-**It is an [aggregate](data.md) like any other.** `Authenticatable<TKey>` derives from
-`Aggregate<TKey>, IHasTimestamps, IVersioned, IDeletable`, so a `User` has the reads, the writes, a `Version` and domain
-events. It holds a password hash, so nothing [is generated](domain.md#a-generated-create-and-update) for it to be
-made or edited by: a profile form is a step of your own on `User` — `Rename(…)` — and `Form.For(User.Rename, id)`,
-never with the credentials on it. It does **not**
+**It is an [aggregate](data.md) like any other.** The generated part says `IHasTimestamps, IVersioned, IDeletable`,
+so a `User` has the reads, the writes, a `Version` and domain events. In place of the [default Create and
+Update](domain.md#a-generated-create-and-update) it gets [account entries](#an-administrator-manages-accounts) —
+`User.Create(name, password, …)`, `User.Update(id, version, name, password, …)`, `User.Delete(id)` — that Rask.Auth
+runs, its own columns as further parameters; a profile form a person fills in for themselves is a step of your own on
+`User` — `Rename(…)` — never with the credentials on it. It does **not**
 soft-delete: soft delete is [a trait it does not name](domain.md#choosing-what-a-table-carries),
 and a deleted account has to free its address for the person to sign up again, so deleting a user removes the row.
 `Session` is the one Rask.Auth table that opts in (below):
 
 ```csharp
-var me = Current.UserId is { } id
-    ? await User.Where(u => u.Id == id).FirstOrDefault(CancellationToken)
-    : null;
+var id = User.Current!.Id;   // a UserId; User.Current (UserRead?) is null when nobody is signed in
 await User.Update(id, u => u.Rename(name));
-await User.Update(id, u => u.GrantRole("editor"));
+await User.Update(id, u => u.GrantRole(new Role("editor")));   // or Role.Admin / Role.User
 ```
 
 Other aggregates refer to a user by that id rather than holding one, so it is never mistaken for another id
 (a bare `Guid` there is [RASK130](diagnostics.md#rask130)):
 
 ```csharp
-public UserId? Owner { get; private set; }   // Current.RequiredUserId
+public BelongsTo<User>? Owner { get; private set; }   // User.Current!.Id
 ```
 
-**Set your own columns while registering.** `IAuth.Register` takes a lambda that runs on the new user
+**Set your own columns while registering.** `User.Register` takes a lambda that runs on the new user
 before it is saved, in the same insert; the scaffolded register page uses it for the display name:
 
 ```csharp
-await auth.Register(model.Email, model.Password, (User user) => user.Rename(model.DisplayName), ReturnUrl);
+await User.Register(model.Email, model.Password, user => user.Rename(model.DisplayName), ReturnUrl);
 ```
 
 **Give it claims of its own.** The principal carries the id, the name, the address, the roles, the session and
 the tenant. Anything else your pages or policies read off the signed-in user, the user says itself:
 
 ```csharp
-public sealed class User : Authenticatable<UserId>
+public sealed partial class User : Aggregate<UserId>, IUser
 {
     public int LegacyId { get; private set; }
 
-    protected override IEnumerable<Claim> Claims() =>
+    private IEnumerable<Claim> Claims() =>
         [new("legacy_id", LegacyId.ToString(CultureInfo.InvariantCulture))];
 }
 ```
@@ -316,15 +329,41 @@ so a live page still has them after a reconnect, and a change to the row reaches
 a minute. A claim the account issues itself is not yours to give: returning a role, the id or the tenant
 throws, naming it. Roles go through `GrantRole`.
 
-**Nothing has to name it.** A source generator finds the one `Authenticatable` in your project, so
+**Nothing has to name it.** A source generator finds the one aggregate saying `IUser` in your project, so
 `AddRaskAuth<AppDbContext>()` and `modelBuilder.AddRaskAuth()` take no user type argument. Two user types is
 [RASK074](diagnostics.md#rask074). Declare none and you have no accounts, and auth is not wired. An app that
-would rather be explicit can be: `AddRaskAuth<AppDbContext, User>()` and `modelBuilder.AddRaskAuth<User>()`.
+would rather be explicit can be: `AddRaskAuth<AppDbContext, User, UserId>()` and `modelBuilder.AddRaskAuth<User, UserId>()`.
+
+### A users table numbered by the store
+
+A users table older than Rask is often keyed by an `int` or a `long` the database numbers. Keep it: an account may be
+`Aggregate<int>`, `Aggregate<long>`, or a typed id over either (`UserId(int Value)`, `UserId(long Value)`).
+
+```csharp
+public sealed partial class User : Aggregate<int>, IUser, IBelongsTo<Tenant>
+{
+    public int? TenantId { get; private set; }   // null for an administrator of no tenant
+}
+```
+
+- **The store numbers a new account.** Registering, `Accounts.Create` and `User.Create` leave the key at zero and the
+  identity column gives it; `UserRegistered` is raised once the row is saved, so it carries the number.
+- **The claim is the number.** `NameIdentifier` is `"42"`, as the users table has it; `User.Current?.Id` is the `int`,
+  and a reset or confirmation link names the account by its number. Inside the framework the user is carried as the
+  `Guid` that holds the number, the way a [numbered tenant](multi-tenancy.md) is (`42` is
+  `00000000-0000-0000-0000-00000000002a`).
+- **`auth_sessions.UserId` and `auth_passkeys.UserId` are the key's own type** — an `int` (or `bigint`) column holding
+  the number — so a hand-run query joins them to the users table. A `Guid`-keyed app keeps its `Guid` columns; nothing
+  in its schema changes.
+- **Hashes carry over.** A `PasswordHash` column of bcrypt (`$2a$`/`$2b$`/`$2y$`) or Identity V3 hashes signs in as it
+  stands and is renewed to the configured hasher on the first sign-in that proves the password.
+- **`Session.Where(s => s.UserId == …)`** still compares with the carried `Guid` (`AccountKeys.Of(id)`); a device page
+  that reads the user from `ClaimsPrincipal.UserId()` sees `null` for a numbered account — read `User.Current?.Id`.
 
 ### Signing in by user name, on a table keyed by text
 
 An app moving onto Rask often has a users table already: keyed by a Guid kept as text, people signing in with a user
-name, passwords hashed with bcrypt. Derive from `Authenticatable<string>` and mark the name `[SignInName]`:
+name, passwords hashed with bcrypt. Key the user by `string` and mark the name `[SignInName]`:
 
 ```csharp
 // Before: the app's own User, and its own sign-in, sessions, cookie and throttle beside it.
@@ -337,30 +376,29 @@ public sealed class User : Aggregate<string>, IDeletable
 // After: Rask.Auth's accounts, keyed by the same text, signing in by the same name.
 public sealed record Username(string Value);
 
-public sealed class User : Authenticatable<string>
+public sealed partial class User : Aggregate<string>, IUser
 {
     [SignInName] public Username Username { get; private set; }
 }
 
-await auth.SignIn(username, password);
+await User.SignIn(username, password);
 ```
 
 - **The key** is a `string` holding a `Guid`, written as `Guid.ToString()` writes it (lower-case, with hyphens) — or,
-  as for a new app, a typed id over a `Guid`. Rask carries the signed-in user as that Guid — a session's `UserId`, the
-  claims, the events — so `Session`, `Passkey` and the instance claim are the same tables whichever key the app has.
-  Any other key (a typed id over a number among them) stops the host starting; a row whose text is not a Guid cannot
-  sign in.
+  as for a new app, a typed id over a `Guid`, or a [number](#a-users-table-numbered-by-the-store). Rask carries the
+  signed-in user as that Guid — a session's `UserId`, the claims, the events. Any other key (a typed id over text)
+  stops the host starting; a row whose text is not a Guid cannot sign in.
 - **`[SignInName]`** goes on a `string` or on a value object holding one string (read and written through its
   column's own mapping). It is unique within a tenant, as an address is, and compared as stored after trimming, so the
   column's collation decides whether `Admin` and `admin` are one name. Without it the account signs in with `Email`;
-  `Authenticatable` is `Authenticatable<Guid>` with nothing marked, so an existing app changes nothing.
+  a user with nothing marked signs in by address, so an existing app changes nothing.
 - **No address, so no mail.** A name account's `Email` is empty. A reset link, a confirmation link and passkeys need
   an address to tie to, so they answer `NotAllowed` with the reason, for every name alike; `RequireConfirmedEmail`
   stops the host starting. A wrong password and an unknown name are the same `InvalidCredentials`, at the same cost,
   and the [throttle](#passwords-and-throttling) counts per name and client just as it counts per address.
 - **The hashes keep working.** Every format is read — bcrypt `$2a$`/`$2b$`/`$2y$` included — and moved to the
   configured one at the user's next sign-in. Map the old column onto the hash in the user's own `Configure`:
-  `builder.Property<string>("PasswordHash").HasColumnName("password");`.
+  `builder.Property<PasswordHash>("Password").HasColumnName("password");`.
 - **The schema changes**: the user gains Rask.Auth's columns (`Email`, `EmailConfirmedAt`, `PasswordChangedAt`,
   `Roles`, `TenantId`, `TenantKey`, the stamps) and the `auth_sessions` / `auth_passkeys` tables. Make the step
   with `rask db add AddRaskAuth` and look it over before it runs.
@@ -381,8 +419,8 @@ once an hour (`Prune:Session`; `Rask:Jobs:Prune:Session:Keep` moves the day), a 
 var devices = await Session.Where(s => s.UserId == me)
                                 .OrderByDescending(s => s.LastSeenAt);
 
-await auth.SignOutOtherDevices();   // every session but this one
-await auth.SignOutEverywhere();     // this one too
+await User.SignOutOtherDevices();   // every session but this one
+await User.SignOutEverywhere();     // this one too
 ```
 
 The scaffolded `/devices` page lists them and has the button. An ended session stops working on that device's
@@ -395,6 +433,24 @@ nothing is cached between two reads, on any replica — see
 **Remember me** makes the cookie outlive the browser; without it the cookie is a session cookie. The session lasts
 `ExpireTimeSpan` (14 days) from its last use either way, sliding while it is in use. Bearer tokens carry the session
 too, so ending it ends the token.
+
+### Everybody signed out at a time of day
+
+`ExpireDailyAt` ends every session at a wall-clock time in `Clock.Zone` — the app's zone (`"TimeZone"` under `Rask`):
+
+```json
+"Rask": { "TimeZone": "Europe/Budapest", "Auth": { "ExpireDailyAt": "00:00" } }
+```
+
+A session then ends after `ExpireTimeSpan`, or at the next such moment, whichever is first, and activity never slides
+it past that moment: signed in at 23:50, it is over at 00:00. The cookie's own expiry says the same, and so does every
+bearer token Rask.Auth issues — `IBearerSignIn`'s `ExpiresAt`, and the login endpoint's `exp` and `expires_in` — whose
+session row ends with it. A live page past it is sent to the sign-in page at its next event or reconnect, as any
+expired session is; nothing pushes it out on the stroke of midnight. Rows from before the setting was turned on are
+brought under it on their next use.
+
+On the days the clock changes, a time the clock skips (spring forward) takes effect when the clock jumps past it, and a
+time it shows twice (fall back) takes effect the first time. Midnight is neither in Europe.
 
 ## What ties a live page to its user
 
@@ -704,7 +760,7 @@ Before, each app wrote this hand-over itself: a ticket table, an endpoint that s
 address was local, and its own idea of how long a ticket lives. Now the handler's call is the whole of it. Rask hands
 the browser a ticket, the page redeems it with its own `fetch`, the answer writes the token into the cookie, and the
 browser loads `ReturnUrl` under it — the page the guard sent the reader from, since a guard's redirect to `/login`
-carries it as `?returnUrl=`. `Auth.SignOut()` clears the cookie the same way; an app with no `IAuth` signs out through
+carries it as `?returnUrl=`. `Auth.SignOut()` clears the cookie the same way: an app with no `IAuth` signs out through
 the session alone, and its scheme is asked to sign out too only when it can.
 
 `Rask:CookieSession` holds the knobs: `Name` (`rask.session` by default), `Domain` (unset: this host only) and
@@ -781,42 +837,19 @@ registration at all.
 
 ## Passwords and tokens outside sign-in
 
-An app that keeps a password or a token on an aggregate of its own — its own users table and sign-in, a PIN, an API
-key, an invitation link — holds one of two value objects from Rask.Auth (in every Rask.Server app), the way Rails holds
-`has_secure_password` and `has_secure_token`. Neither is ever shown: `ToString()`, the debugger and JSON say `"••••"`,
-a log line `logger.LogInformation("{Hash}", hash)` writes the mask, and no generated form has a field for one.
+An app that keeps a token on an aggregate of its own — a PIN, an API key, an invitation link — holds `SecretToken` from
+Rask.Auth (in every Rask.Server app), the way Rails holds `has_secure_token`. It is never shown: `ToString()`, the
+debugger and JSON say `"••••"`, a log line `logger.LogInformation("{Hash}", token)` writes the mask, and no generated
+form has a field for one.
 
-**`PasswordHash` — a password kept as its hash.** It hashes and checks with the sign-in's own hasher, so it reads every
-format the sign-in reads (Rask's PBKDF2, bcrypt `$2a$`/`$2b$`/`$2y$`, Identity V3) and makes new hashes under
-`o.PasswordHashing` at its configured cost — PBKDF2 at 600,000 iterations where nothing configures it.
-`Accepts` compares in constant time; `NeedsRehash` says the hash is in another format or under weaker parameters, so
-the aggregate renews it on the sign-in that proves the password:
-
-```csharp
-public sealed class User : Aggregate<Guid>
-{
-    public Username Username { get; private set; }
-    public PasswordHash Password { get; private set; }
-
-    public static User Register(Username name, SignInPassword password) =>
-        new() { Id = Guid.NewGuid(), Username = name, Password = PasswordHash.Of(password.Value) };
-
-    public void ChangePassword(SignInPassword password) => Password = PasswordHash.Of(password.Value);
-
-    public bool SignsInWith(string typed)
-    {
-        if (!Password.Accepts(typed)) return false;
-        if (Password.NeedsRehash) Password = PasswordHash.Of(typed);   // bcrypt → PBKDF2, a raised cost
-        return true;
-    }
-}
-```
-
-It is a text column of the hash (at most 256 characters), so a column that already holds bcrypt hashes keeps them: map
-the property onto it and every user signs in with the password they have, moving to PBKDF2 as they do. The read face
-(`UserRead`) leaves it out — a hash of a password a person chose can still be guessed offline — so check it on the
-aggregate (`db.Set<User>()`, or the generated `User.Update`), never through `User.Where`. With bcrypt configured, a
-password over 72 bytes is refused (`ArgumentException`) rather than cut short.
+**A password belongs to the account.** `PasswordHash` is the `Password` the build generates into your `User`, and it is
+sealed: no public constructor or factory, the hash text internal, `ToString()`, the debugger and JSON `"••••"`. Your code
+cannot make one, check one or read its hash — Rask.Auth hashes with its own hasher (Rask's PBKDF2, bcrypt
+`$2a$`/`$2b$`/`$2y$` and Identity V3 read; new hashes under `o.PasswordHashing`), checks on sign-in in constant time and
+renews an outdated hash on the sign-in that proves the password. An app with a users table of its own moves it onto
+Rask.Auth: key it as it is keyed, say `IUser`, and mark the name people sign in with
+[`[SignInName]`](#signing-in-by-user-name-on-a-table-keyed-by-text); a column of bcrypt hashes named `PasswordHash` is
+read as it stands.
 
 **`SecretToken` — a token handed out once, kept as its hash.** `Create` draws it from `RandomNumberGenerator` (32 bytes
 by default, at least 16) and returns it as base64url text — 43 characters, safe in a URL or a header — beside the value
@@ -833,7 +866,7 @@ public sealed class ApiKey : Aggregate<Guid>
     public static (ApiKey Key, string Token) Issue(string label)
     {
         var (token, stored) = SecretToken.Create();
-        return (new ApiKey { Id = Guid.NewGuid(), Label = label, Token = stored }, token);   // hand `token` out once
+        return (new ApiKey { Label = label, Token = stored }, token);   // hand `token` out once
     }
 }
 
@@ -845,20 +878,19 @@ log of the SQL parameters holds only hashes; the token itself exists in the one 
 SHA-256 is right for a token and wrong for a password: 128 bits or more of randomness leave nothing to guess, and the
 same token must hash the same way to be found. Equality is constant-time; the read face keeps it, so it can be looked up.
 
-Both are mapped by `RaskDbContext` with nothing to write. A context of your own registers the converters in
-`ConfigureConventions`: `configurationBuilder.Properties<PasswordHash>().HaveConversion<PasswordHashConverter>()`, and
-the same for `SecretToken` with `SecretTokenConverter`.
+It is mapped by `RaskDbContext` with nothing to write. A context of your own registers the converter in
+`ConfigureConventions`: `configurationBuilder.Properties<SecretToken>().HaveConversion<SecretTokenConverter>()`.
 
 ## Passkeys
 
 **A passkey is another way in, not a replacement for the password.** A signed-in person adds one on `/devices`;
-`/login` then offers "Sign in with a passkey" (`Ui.SignIn.Passkey()`), with no email and no password typed. Everything else is unchanged:
+`/login` then offers "Sign in with a passkey" (`User.SignInWithPasskey(remember, returnUrl)`), with no email and no password typed. Everything else is unchanged:
 the sign-in starts the same `Session` row, shows up on the same device list, and the account keeps its password.
 
 ```csharp
-await auth.AddPasskey("MacBook");                          // signed in; runs the browser ceremony
-await auth.SignInWithPasskey(remember: true, returnUrl);   // discoverable — nothing is typed
-await auth.RemovePasskey(passkeyId);
+await User.AddPasskey("MacBook");                          // signed in; runs the browser ceremony
+await User.SignInWithPasskey(remember: true, returnUrl);   // discoverable — nothing is typed
+await User.RemovePasskey(passkeyId);
 
 var keys = await Passkey.Where(p => p.UserId == me);   // list them like sessions
 ```
@@ -911,7 +943,7 @@ app.Configure(c => c.Auth.Configure(o => o.Passkeys = false));
 | `IAuth` | The flows: `Register` / `SignIn` / `SignOut`, `SignOutOtherDevices` / `SignOutEverywhere`, `AddPasskey` / `SignInWithPasskey` / `RemovePasskey`, `ActInTenant` / `LeaveTenant`, plus `SendPasswordReset` / `ResetPassword` / `ConfirmEmail`. The same injected type on every host, or the static `Auth` facade with nothing injected (`await Auth.SignIn(email, password)`) — the server implementation validates against the account store and drives the handshake below; the browser one posts to `/api/auth`. |
 | `IUserProvider` | Scoped source of the current `ClaimsPrincipal` (`Current`), a `Changed` event, `EnsureLoaded`/`Refresh`, and `IsLoading`. Server: `SessionUserProvider` (seeded from `HttpContext.User`). WASM: `HttpUserProvider`, from `AddRaskAuthClient()`. |
 | Injecting `IUserProvider` | Inject it via the constructor and read `.Current` — the never-null `ClaimsPrincipal` for the active render scope. Gate in `Render()` on `provider.Current.Identity?.IsAuthenticated` / `provider.Current.IsInRole(...)`. |
-| `Current` (Rask.Data) | The signed-in user with nothing injected — `Current.UserId` / `RequiredUserId` / `Principal` (your user's own number in an app whose users are [numbered](data.md#an-app-whose-users-are-numbered)), `Current.Claim("department")` (the first such claim's value, or `null`) and `Current.IsInRole("Admin")` (`false` when nobody is signed in) — answered the same on the first GET and inside a live event, from the principal the session revalidated for it — and `Current.User` / `RequiredUser`, the user's own row (its read face, `UserRead`), which `Authenticatable` gives your `User` with no line of its own — for code with no constructor to inject into, like a `Product.Create(…)` factory. Set for a live session, every HTTP request and a background job (which runs for the user who enqueued it). See [data.md](data.md#the-current-user--current). |
+| `Current` (Rask.Data) | The signed-in user with nothing injected — `User.Current`, the user's own row (its read face, `UserRead`), which `IUser` gives your `User` with no line of its own, and its `Id` (your user's own number in an app whose users are [numbered](data.md#an-app-whose-users-are-numbered)); `Current.Principal`, `Current.Claim("department")` (the first such claim's value, or `null`) and `Current.IsInRole(Role.Admin)` (`false` when nobody is signed in) — answered the same on the first GET and inside a live event, from the principal the session revalidated for it — for code with no constructor to inject into, like a `Product.Create(…)` factory. Set for a live session, every HTTP request and a background job (which runs for the user who enqueued it). See [data.md](data.md#the-current-user--current). |
 | `Authorize(…)` gate | Headless declarative gate — `Authorize()`, `Authorize(Roles.Admin)`, `Authorize(product, nameof(Product.Mark))` — with `Authorized` / `NotSignedIn` / `Forbidden` / `Checking` slots (see below). |
 | `user.IsAuthorized(…)` | The same question in code: `await user.IsAuthorized(Roles.Admin)`, `await user.IsAuthorized(product, nameof(Product.Mark))`, `await user.IsAuthorized<Supplier>(nameof(Supplier.Create))` — `Task<bool>`, the rule the gate and the write ask. |
 | `ClaimsPrincipal.UserId()` / `SessionId()` | The signed-in user's id (to load the row: `User.Where(u => u.Id == id)`) and the session's id (to mark "this device"). |
@@ -936,6 +968,11 @@ warn: Rask.Auth[1]
       This Rask app has no accounts yet. The first registration claims it and becomes the
       administrator, and needs this one-time token: 8f2c…  Claim it at /register.
 ```
+
+**An app that already has accounts is claimed**, with or without the claim's row — one whose users came before
+Rask.Auth (moved over with their rows, never registered) issues no token, and nobody who registers there becomes the
+administrator; with registration closed nobody registers at all. The administrator is whoever holds the `admin` role
+already.
 
 Every registration after that is an ordinary open one. Both behaviours are options:
 `c.Auth.Configure(o => o.FirstUserIsAdmin = false)` and `o.RequireFirstRunToken = false` — or
@@ -981,23 +1018,26 @@ aggregate — and declares the column to read and set it, in the tenant's own ke
 ```csharp
 public sealed partial class Tenant : Aggregate<TenantId>, ITenant { … }
 
-public sealed partial class User : Authenticatable<UserId>, IBelongsTo<Tenant>
+public sealed partial class User : Aggregate<UserId>, IUser, IBelongsTo<Tenant>
 {
     public TenantId? TenantId { get; private set; }           // none for an administrator
 
     public void JoinTenant(TenantId tenant) => TenantId = tenant;
 }
 
-await auth.Register(model.Email, model.Password, (User user) => user.JoinTenant(invite.Tenant), ReturnUrl);
+await User.Register(model.Email, model.Password, user => user.JoinTenant(invite.Tenant), ReturnUrl);
 ```
 
 That is the one place the tenant lives: `TenantId` is a foreign key to the tenant's table (a migration adds it), it
 is optional, and the principal carries the `Guid` it holds. Without `IBelongsTo<…>` the column is a `Guid?` — the
 one an app with no tenant aggregate declares as `public Guid? TenantId { get; private set; }` to set it.
 
-The accounts table carries a tenant without being partitioned by one — `IBelongsTo<Tenant>` on an account neither
-filters its reads nor stamps its inserts — because an administrator belongs to no tenant and a partitioned table
-refuses a row without one. That shapes three rules:
+The accounts table carries a tenant without being partitioned by one: an administrator belongs to no tenant, and
+sign-in finds an account before it knows its tenant, so Rask.Auth's own reads and writes span tenants. The user's
+**read face** follows the tenant in flight like every table of the tenant: `User.OrderBy(…)` / `User.Where(…)` inside
+a partner lists that partner's users, `Tenant.Across()` lists everyone (the administrators of no tenant included),
+and `Tenant.None()` lists the users of no tenant — where a table of the tenant refuses. `UserRead.TenantId` reads the
+column when `User` declares it. A new account joins the tenant in flight. That shapes three rules:
 
 - **An address is unique within a tenant**, not across all of them, so the same person can hold an account at
   two companies. With no tenants in play every account has none and the address is simply unique. The index
@@ -1007,7 +1047,7 @@ refuses a row without one. That shapes three rules:
   It is refused, logged as an error for the operator to resolve, and answered as ordinary invalid credentials,
   so the response says nothing about which addresses exist.
 - **An administrator carries no tenant claim**, so a tenant-scoped read throws until they say which tenant
-  they are acting in. `await auth.ActInTenant(partnerId)` says it for the whole sign-in: the choice is kept on
+  they are acting in. `await User.ActInTenant(partnerId)` says it for the whole sign-in: the choice is kept on
   the session row, so the next request, a reconnect and the user's other live pages carry it as the claim, and
   signing out drops it — see [acting in a tenant](multi-tenancy.md#acting-in-a-tenant). Only a user of no
   tenant who holds `AuthOptions.ActInTenantRole` (`admin`) may; `null` turns it off. A tenant the app's `ITenant`
@@ -1017,39 +1057,69 @@ refuses a row without one. That shapes three rules:
 ## An administrator manages accounts
 
 `IAuth.Register` signs the new account in, which is right for somebody signing up and wrong for an administrator
-adding a colleague. An admin page creates, renames, re-passwords and removes accounts with `Accounts` — the static —
-or the injectable `IAccounts`, which reads the same:
+adding a colleague. An admin page creates, changes and removes accounts with the user's own **account entries** — the
+build generates them onto the `User` that says `IUser`, as it generates every aggregate's entries, with the app's own
+columns as further parameters:
 
 ```csharp
-// Before: the app kept its own user management beside Rask.Auth — its own hash, its own uniqueness check, and a
-// delete that had to remember the sessions table.
-await User.Create(User.Register(form.Username, form.Password));
-await Db.Transaction(async () =>
+// Before: the app called Rask.Auth by hand — three calls, three results to check, and no field to show them under.
+var result = UserId is { } id
+    ? await Accounts.Rename(id.Value, Name)
+    : await Accounts.Create<User>(Name, Password, u => u.Rename(FullName));   // AuthError.DuplicateAccount, WeakPassword
+if (result.Succeeded && UserId is { } changed)
 {
-    await User.Delete(id, db: db);
-    await db.Set<LoginSession>().Where(s => s.UserId == id).ExecuteDeleteAsync();
-});
-
-// After: Rask.Auth does it, with the policy, the hashing and the sign-ins registering has.
-[Authorize(Roles = RaskRoles.Admin)]
-private async Task Save()
-{
-    var result = UserId is { } id
-        ? await Accounts.Rename(id, form.Username)
-        : await Accounts.Create(form.Username, form.Password);   // AuthError.DuplicateAccount, WeakPassword, InvalidEmail
-
-    if (result.Succeeded && UserId is { } changed)
-    {
-        await Accounts.SetPassword(changed, form.Password);       // blank leaves it; otherwise their sign-ins end
-    }
+    await Accounts.SetPassword(changed.Value, Password);
 }
 
-[Authorize(Roles = RaskRoles.Admin)]
-private Task Remove() => Accounts.Remove(UserId!);                // with their sessions and passkeys
+// After: an entry like any other — its [Authorize] asked, refusals typed and under the parameter they are about.
+private Task Save() => UserId is { } id
+    ? User.Update(id, Version, Name, Password, FullName)   // blank Password keeps it; a save since Version is refused
+    : User.Create(Name, Password, FullName);
+
+private Task Remove() => User.Delete(UserId!.Value);       // with their sessions and passkeys
 ```
 
+| Entry | What it does |
+|---|---|
+| `User.Create(name, password, …own)` | an account in the tenant in flight, holding `Role.User`, its own columns set before the one save; hands back the saved `User` |
+| `User.Update(id, version, name, password, …own)` | one transaction: the own columns at the version read (refused as `Stale` when it moved), then the name when it changed, then the password unless it is `null` or blank. Without `version` it changes the user as it now stands |
+| `User.Delete(id)` | the account, its sessions and its passkeys, in one transaction |
+
+- **Refusals are typed, under the parameter they are about**, as every entry's are — so a form shows each under its
+  field: a name another account holds or that is no name (or no address) an `UnprocessableContent` under `Name`, a
+  password too short (`MinimumPasswordLength`) or too long for bcrypt one under `Password`, an account it may not reach
+  a `NotFound`, a write the rules refuse a `Forbidden`. The sentences are the strings catalog's
+  (`RaskString.AccountNameTaken`, `AccountPasswordTooShort`, … — Hungarian built in).
+- **Who may is the user's `[Authorize]`** — on the class, or on `Creating()` / `Updating()` / `Deleting()` — asked
+  first, as for any aggregate; on top of it the account must be managed by an administrator (below).
+- **The sign-in name and the tenant are no parameters of their own.** `name` is the address, or the property marked
+  `[SignInName]`; the tenant is the one in flight. Every other stored member of `User` is a parameter, in the order and
+  with the defaults the [default writes](domain.md#a-generated-create-and-update) give them. A user that writes its own
+  `Create` or `Update` keeps it and gets no account entry of that name; one with a member named `name`, `password`,
+  `id` or `version` gets no Create or Update (rename the member).
+- **The users page gets the editor every aggregate gets.** `User.Editor(saved: …, deleted: …)[f => …]` over the list
+  opens at `/users/new` and `/users/{id}/edit` (routing.md), its fields one shared model, `UserInput`: `Name` (what it
+  signs in with, labelled as the `[SignInName]` member's `[Display]`, started from it on an edit), `Password` (empty on
+  an edit; left empty, the password stays) and each own member. It saves through `User.Create` / `User.Update` and
+  deletes through `User.Delete`, so each refusal shows under its field. `Form.For(User.Create)` and
+  `Form.For(User.Update, id)` are there too.
+
+  ```csharp
+  User.Editor(saved: _ => Toast.Success("Saved."))[f => Div[
+      Ui.Input.Bind(() => f.Name).Label("Username"),
+      Ui.Input.Bind(() => f.Password).Type(InputType.Password).Label("Password")
+  ]]
+  ```
+- **Inside `Tenant.None()`** `User.Create` makes an account of no tenant — an administrator; grant it the role with
+  `GrantRole`.
+- **Roles are not a parameter.** `User.Update(id, u => u.GrantRole(Role.Admin))` and `RevokeRole` change them, as
+  before.
+
+`Accounts` — the static — and the injectable `IAccounts` remain for code outside an entry (a hosted service injects
+`IAccounts`); the entries run through them, so the rules below hold for both:
+
 - **Nobody is signed in or out but the account it is about.** `Create` makes an account holding
-  `RaskRoles.User` and signs nobody in. `SetPassword` needs no old password, and ends **every** session of that
+  `Role.User` and signs nobody in. `SetPassword` needs no old password, and ends **every** session of that
   account in the same save, so whoever held it signs in again with the new one; the acting administrator stays
   signed in. A blank or `null` password changes nothing, so an edit form's empty field means "keep it".
 - **The same rules as registering.** A name is trimmed (an address lower-cased too) and refused while any account
@@ -1058,15 +1128,15 @@ private Task Remove() => Accounts.Remove(UserId!);                // with their 
   An address is sent the link that confirms it, on `Create` and on a `Rename` that changes it — and a renamed address
   is unconfirmed until that link is used.
 - **The tenant in flight, and never an administrator.** A new account belongs to the tenant the administrator
-  [acts in](multi-tenancy.md#acting-in-a-tenant) (`Current.Tenant`), or to none in an app without tenants. `Rename`,
+  [acts in](multi-tenancy.md#acting-in-a-tenant) (`Tenant.Current`), or to none in an app without tenants. `Rename`,
   `SetPassword` and `Remove` reach only that tenant's accounts: another tenant's, an administrator's and an id
   nobody has are all a `KeyNotFoundException`, and nothing changes. An id is the `Guid` the account's key holds:
-  `user.Id.Value` for a `UserId`, the key itself for `Authenticatable`, the `Guid` its text spells for
-  `Authenticatable<string>`.
+  `user.Id.Value` for a `UserId`, the key itself for a `Guid`, the `Guid` its text spells for a `string` — or, for a
+  numbered account, its number as text (`Accounts.Remove("42")`).
 - **`Remove` is one transaction.** The account, its sessions and its passkeys go in one save. Inside a
   `Db.Transaction` it joins it, and is rolled back with the rest of the work.
 - **The API checks too.** Every call reads the signed-in user's row and refuses one without the `admin` role with a
-  `Rask.Cqrs.ForbiddenException` — on top of the page's `[Authorize]`, so a page that lost its attribute still hands
+  `Forbidden` (namespace `Rask`) — on top of the page's `[Authorize]`, so a page that lost its attribute still hands
   the accounts to nobody. Outside any work (a hosted service, a timer) the static has no user to ask; a job enqueued
   by an administrator runs as them, and may.
 
@@ -1149,6 +1219,7 @@ app.Configure(c => c.Auth.Configure(o =>
     o.SignInAttemptsPerMinute = 5;
     o.PasswordHashing = PasswordHashing.Bcrypt;
     o.ExpireTimeSpan = 14.Days;
+    o.ExpireDailyAt = new TimeOnly(0, 0); // everybody signed out at midnight in Clock.Zone
 }));
 ```
 

@@ -33,8 +33,18 @@ internal sealed class ComputedColumnConvention(ModelSql? sql) : IModelFinalizing
                 }
 
                 sql.Supported(computed.Declaration);
-                property.SetComputedColumnSql(
-                    ModelExpressionSql.Value(sql, entityType, computed.Lambda, computed.Declaration), fromDataAnnotation: true);
+                var value = ModelExpressionSql.Value(sql, entityType, computed.Lambda, computed.Declaration);
+                if (computed.NotNullAsDeclared && sql.IsSqlServer && !property.IsNullable &&
+                    value.StartsWith("COALESCE(", StringComparison.Ordinal))
+                {
+                    // SQL Server takes a computed column's nullability from its SQL, and reports any COALESCE as nullable.
+                    throw new InvalidOperationException(
+                        $"{computed.Declaration} on {entityType.DisplayName()} is required, but its columns are stored as different types, so SQL Server "
+                        + $"would compute it as {value}, a column it reports as nullable: store both sides alike (the same type and length), "
+                        + "so Rask writes ISNULL, or make the getter's type optional with '?'.");
+                }
+
+                property.SetComputedColumnSql(value, fromDataAnnotation: true);
                 property.SetIsStored(true, fromDataAnnotation: true);
             }
         }

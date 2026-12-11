@@ -21,7 +21,7 @@ public sealed partial class TableSteadyColumnsExample : Component
     ];
 
     private string _sortBy = "date";
-    private Ui.TableColumnDirection _direction = Ui.TableColumnDirection.Asc;
+    private SortDirection _direction = SortDirection.Ascending;
     private int _page = 1;
     private bool _hidden;
 
@@ -78,9 +78,9 @@ public sealed partial class TableSteadyColumnsExample : Component
 
     private void SortBy(string column)
     {
-        _direction = IsSortedBy(column) && _direction == Ui.TableColumnDirection.Asc
-            ? Ui.TableColumnDirection.Desc
-            : Ui.TableColumnDirection.Asc;
+        _direction = IsSortedBy(column) && _direction == SortDirection.Ascending
+            ? SortDirection.Descending
+            : SortDirection.Ascending;
         _sortBy = column;
         _page = 1;
     }
@@ -94,7 +94,7 @@ public sealed partial class TableSteadyColumnsExample : Component
             _ => job => job.Booked,
         };
 
-        return [.. _direction == Ui.TableColumnDirection.Asc ? Jobs.OrderBy(key) : Jobs.OrderByDescending(key)];
+        return [.. _direction == SortDirection.Ascending ? Jobs.OrderBy(key) : Jobs.OrderByDescending(key)];
     }
 
     private sealed record Job(string Plate, string Name, DateOnly Booked);

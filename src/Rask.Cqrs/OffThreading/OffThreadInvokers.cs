@@ -43,7 +43,7 @@ internal static class OffThreadInvokers
 
     // The worker runs a message with a handler here; one handled elsewhere is a remote transport's to carry.
     internal static CqrsRegistry.RequestInvoker? Handled(RemoteContract contract) =>
-        contract is { Invoker: { } invoker, LocalInvoker: not null, Kind: not (RemoteMessageKind.Event or RemoteMessageKind.Subscription) }
+        contract is { Invoker: { } invoker, LocalInvoker: not null, Kind: not RemoteMessageKind.Event }
         && OffThread.IsMarked(contract.MessageType)
             ? invoker
             : null;

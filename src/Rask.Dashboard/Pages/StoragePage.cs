@@ -128,7 +128,7 @@ public sealed partial class StoragePage(
         // Navigate rather than reload, so the address bar carries the search (#936).
         Search = string.IsNullOrWhiteSpace(value) ? null : value;
         _page = 0;
-        Go.To(Routes.StoragePage(Search: Search));
+        Routes.StoragePage(Search: Search).Go();
         return Task.CompletedTask;
     }
 

@@ -24,7 +24,7 @@ public sealed class AuthorizeDemoTests
     public void A_signed_in_user_sees_standard_access()
     {
         var provider = new DemoUserProvider();
-        provider.SignIn("alice", "user");
+        provider.SignIn("alice", Role.User);
 
         var html = Render(provider);
 
@@ -38,7 +38,7 @@ public sealed class AuthorizeDemoTests
     public void An_admin_sees_the_admin_content()
     {
         var provider = new DemoUserProvider();
-        provider.SignIn("rootadmin", "admin");
+        provider.SignIn("rootadmin", Role.Admin);
 
         var html = Render(provider);
 

@@ -49,7 +49,8 @@ public class OperationGeneratorTests
         Assert.Empty(run.GeneratedCompileErrors());
         Assert.Contains("public static global::System.Threading.Tasks.Task Change(global::System.Guid id, int version, string note, global::System.Collections.Generic.IReadOnlyList<int> parts, global::System.Threading.CancellationToken cancellationToken = default) =>", generated, StringComparison.Ordinal);
         Assert.Contains("Run<global::Shop.Supply>(\"Change\", null, id!, version, __aggregate => { __aggregate.Change(note, parts); return global::System.Threading.Tasks.Task.CompletedTask; }, cancellationToken);", generated, StringComparison.Ordinal);
-        Assert.Contains("__aggregate => { __aggregate.Rename(note); return", generated, StringComparison.Ordinal);
+        Assert.Contains("public static global::System.Threading.Tasks.Task<global::Shop.Supply> Rename(global::System.Guid id, int version, string note,", generated, StringComparison.Ordinal);
+        Assert.Contains("__aggregate => global::System.Threading.Tasks.Task.FromResult(__aggregate.Rename(note)), cancellationToken);", generated, StringComparison.Ordinal);
         Assert.Contains("Distribute(global::System.Guid id, int version, int count = (int)3, global::System.Threading.CancellationToken", generated, StringComparison.Ordinal);
         Assert.Contains("__aggregate => __aggregate.Distribute(count), cancellationToken);", generated, StringComparison.Ordinal);
     }
@@ -956,25 +957,105 @@ public class OperationGeneratorTests
         Assert.Contains("GeneratedOperations.TryRemove<global::Shop.Tag>(id!, version, cancellationToken);", generated, StringComparison.Ordinal);
     }
 
-    [Fact]
-    public void The_editor_dialogs_delete_tries_the_record_as_stored_now_and_deletes_at_its_version()
-    {
-        var run = RunWithForms("""
-            using Microsoft.EntityFrameworkCore.Metadata.Builders;
-            using Rask.Data;
-            namespace Rask
+    // What Rask.Ui gives an aggregate's generated Editor(…), as its signatures are: the generator writes against these.
+    internal const string EditorKit = """
+        namespace Rask
+        {
+            public sealed class UiAggregateEditor<TAggregate, TId, TInput> where TAggregate : class where TId : notnull where TInput : class { }
+
+            public sealed class UiAggregateEditorWiring<TAggregate, TId, TInput>(
+                string name,
+                System.Func<string, TId> id,
+                System.Func<TId, System.Exception> missing,
+                System.Func<TId, System.Threading.CancellationToken, System.Threading.Tasks.Task<TAggregate>> stored,
+                System.Func<Rask.Core.Forms.OperationForm<TInput>>? create,
+                System.Func<TId, Rask.Core.Forms.OperationForm<TInput>>? update,
+                System.Func<TId, System.Threading.CancellationToken, System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Rask.Wire.FieldFailure>>>? check,
+                System.Func<TId, System.Threading.CancellationToken, System.Threading.Tasks.Task>? delete,
+                System.Func<bool> mayDelete,
+                System.Action<TAggregate>? saved,
+                System.Action? deleted)
+                where TAggregate : class where TId : notnull where TInput : class
             {
-                public sealed class UiEditorDialog
-                {
-                    public void Deleting(
-                        System.Func<string, System.Threading.CancellationToken, System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Rask.Wire.FieldFailure>>> check,
-                        System.Func<string, System.Threading.CancellationToken, System.Threading.Tasks.Task> delete,
-                        System.Func<bool> may) { }
-                }
+                public string Name { get; } = name;
             }
+
+            public static class UiAggregateEditors
+            {
+                public static UiAggregateEditor<A, I, T> Of<A, I, T>(UiAggregateEditorWiring<A, I, T> wiring)
+                    where A : class where I : notnull where T : class => new();
+            }
+        }
+        """;
+
+    [Fact]
+    public void An_aggregate_whose_create_and_update_take_the_same_fields_gets_an_editor_over_one_shared_model()
+    {
+        var run = RunWithForms(EditorKit + """
             namespace Shop
             {
-                public sealed partial class Tag : Aggregate<System.Guid>, IVersioned, IDeletable
+                [System.ComponentModel.DisplayName("Címke")]
+                public sealed partial class Tag : Rask.Data.Aggregate<System.Guid>, Rask.Data.IVersioned, Rask.Data.IUpdatable, Rask.Data.IDeletable
+                {
+                    public string Name { get; private set; } = "";
+                    public int Level { get; private set; }
+                }
+            }
+            """);
+
+        var forms = run.GeneratedSource("Shop.Tag.OperationForms");
+
+        Assert.Empty(run.GeneratedCompileErrors());
+        Assert.Contains("public sealed class TagInput", forms, StringComparison.Ordinal);
+        Assert.DoesNotContain("TagCreateInput", forms, StringComparison.Ordinal);
+        Assert.DoesNotContain("TagUpdateInput", forms, StringComparison.Ordinal);
+        Assert.Contains("public TagInput() => (Id, IsNew) = (default!, true);", forms, StringComparison.Ordinal);
+        Assert.Contains("RegisterStoreRules(typeof(TagInput), static _ => new InputRules());", forms, StringComparison.Ordinal);
+        Assert.Contains("public static global::Rask.UiAggregateEditor<global::Shop.Tag, global::System.Guid, TagInput> Editor(global::System.Action<global::Shop.Tag>? saved = null, global::System.Action? deleted = null) =>", forms, StringComparison.Ordinal);
+        Assert.Contains("\"Címke\",", forms, StringComparison.Ordinal);
+        Assert.Contains("TagOperationForms.For(default(global::Rask.Core.RaskSeed_Form), global::Shop.Tag.Create)", forms, StringComparison.Ordinal);
+        Assert.Contains("TagOperationForms.For(default(global::Rask.Core.RaskSeed_Form), global::Shop.Tag.Update, id)", forms, StringComparison.Ordinal);
+        Assert.Contains("global::System.Guid.TryParse(text, out var id) ? id : throw global::Rask.Data.GeneratedOperations.Missing<global::Shop.Tag>(text)", forms, StringComparison.Ordinal);
+        Assert.Contains("GeneratedOperations.TryRemoveAsStored<global::Shop.Tag>(id!, cancellationToken)", forms, StringComparison.Ordinal);
+        Assert.Contains("var aggregate = await global::Rask.Data.GeneratedOperations.Stored<global::Shop.Tag>(id!, cancellationToken)", forms, StringComparison.Ordinal);
+        Assert.Contains("await global::Shop.Tag.Delete(id, aggregate.Version, cancellationToken)", forms, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void An_aggregate_whose_create_and_update_take_other_fields_gets_an_editor_with_no_model_of_its_own()
+    {
+        var run = RunWithForms(EditorKit + """
+            namespace Shop
+            {
+                public sealed partial class Tag : Rask.Data.Aggregate<System.Guid>, Rask.Data.IVersioned, Rask.Data.IUpdatable
+                {
+                    public string Name { get; private set; } = "";
+                    public int Level { get; private set; }
+
+                    private static Tag Open(string name) => new() { Name = name };
+
+                    public void Update(string name, int level) => (Name, Level) = (name, level);
+                }
+            }
+            """);
+
+        var forms = run.GeneratedSource("Shop.Tag.OperationForms");
+
+        Assert.Empty(run.GeneratedCompileErrors());
+        Assert.Contains("TagOpenInput", forms, StringComparison.Ordinal);
+        Assert.Contains("TagUpdateInput", forms, StringComparison.Ordinal);
+        Assert.Contains("global::Rask.UiAggregateEditor<global::Shop.Tag, global::System.Guid, object> Editor(", forms, StringComparison.Ordinal);
+        Assert.DoesNotContain("InputRules", forms, StringComparison.Ordinal);
+        Assert.Contains("static () => false,", forms, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void An_aggregate_with_no_kit_to_edit_it_in_gets_no_editor()
+    {
+        var run = RunWithForms("""
+            namespace Shop
+            {
+                public sealed partial class Tag : Rask.Data.Aggregate<System.Guid>, Rask.Data.IVersioned, Rask.Data.IUpdatable
                 {
                     public string Name { get; private set; } = "";
                 }
@@ -984,9 +1065,7 @@ public class OperationGeneratorTests
         var forms = run.GeneratedSource("Shop.Tag.OperationForms");
 
         Assert.Empty(run.GeneratedCompileErrors());
-        Assert.Contains("GeneratedOperations.TryRemoveAsStored<global::Shop.Tag>(id!, cancellationToken)", forms, StringComparison.Ordinal);
-        Assert.Contains("var aggregate = await global::Rask.Data.GeneratedOperations.Stored<global::Shop.Tag>(id!, cancellationToken)", forms, StringComparison.Ordinal);
-        Assert.Contains("await delete(id, aggregate.Version, cancellationToken)", forms, StringComparison.Ordinal);
+        Assert.DoesNotContain(" Editor(", forms, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -1120,6 +1199,7 @@ public class OperationGeneratorTests
     private const string Cargo = """
         using System;
         using System.Collections.Generic;
+        using System.Linq;
         using Rask.Data;
         using Rask.Values;
 
@@ -1132,7 +1212,7 @@ public class OperationGeneratorTests
             public sealed partial class Cargo : Aggregate<Guid>, IVersioned
             {
                 public HasMany<CargoPart> Parts { get; } = [];
-                public void Load(IReadOnlyList<CargoPartSpec> parts) => Parts.Sync(parts, s => s.Id, CargoPart.For, (p, s) => p.Take(s));
+                public void Load(IReadOnlyList<CargoPartSpec> parts) => Parts.Add(parts.Select(CargoPart.For));
             }
 
             public sealed class CargoPart : Entity<Guid>

@@ -51,7 +51,8 @@ public sealed class EventShapeAnalyzer : DiagnosticAnalyzer
         true,
         description: "An On(E) changes at most its own aggregate. Another aggregate is changed by its own operation's entry, "
                      + "which loads it, asks its rules and saves it alone; calling its method on an instance the handler "
-                     + "loaded skips the entry and writes two aggregates as one.",
+                     + "loaded skips the entry and writes two aggregates as one. The step X.Where(where).ForEach(x => x.Step(…)) "
+                     + "runs on the instance it loaded is let through: ForEach is the entry, saving each one alone.",
         helpLinkUri: DiagnosticHelp.Link("RASK205"));
 
     internal static readonly DiagnosticDescriptor Rask208 = new(
@@ -126,11 +127,79 @@ public sealed class EventShapeAnalyzer : DiagnosticAnalyzer
             !AggregateShape.IsAggregate(held) ||
             SymbolEqualityComparer.Default.Equals(held, handler.ContainingType) ||
             !SymbolEqualityComparer.Default.Equals(target.ContainingType, held) ||
-            target.DeclaredAccessibility != Accessibility.Public)
+            target.DeclaredAccessibility != Accessibility.Public ||
+            IsForEachStep(invocation))
         {
             return;
         }
 
         context.ReportDiagnostic(Diagnostic.Create(Rask205, invocation.Syntax.GetLocation(), handler.ContainingType.Name, held.Name, target.Name));
     }
+
+    /// <summary>
+    ///     Whether <paramref name="invocation" /> is the step <c>X.Where(where).ForEach(x =&gt; x.Step(…))</c> runs on the
+    ///     aggregate it loaded: its instance is the parameter of the lambda handed to <c>ForEach</c>, which loads each one,
+    ///     asks its rules and saves it on its own — the entry, not an instance the handler holds.
+    /// </summary>
+    private static bool IsForEachStep(IInvocationOperation invocation)
+    {
+        var instance = invocation.Instance;
+        while (instance is IConversionOperation conversion)
+        {
+            instance = conversion.Operand;
+        }
+
+        if (instance is not IParameterReferenceOperation { Parameter.ContainingSymbol: IMethodSymbol { MethodKind: MethodKind.AnonymousFunction } lambda })
+        {
+            return false;
+        }
+
+        for (var operation = invocation.Parent; operation is not null; operation = operation.Parent)
+        {
+            if (operation is not IAnonymousFunctionOperation function || !SymbolEqualityComparer.Default.Equals(function.Symbol, lambda))
+            {
+                continue;
+            }
+
+            var argument = function.Parent;
+            while (argument is IDelegateCreationOperation or IConversionOperation)
+            {
+                argument = argument.Parent;
+            }
+
+            return argument is IArgumentOperation { Parent: IInvocationOperation { TargetMethod.Name: "ForEach" } forEach } &&
+                   IsAggregateWalk(forEach);
+        }
+
+        return false;
+    }
+
+    // ForEach of Rask.Data.AggregatePages, or the one generated on the query of a read face (X.Where(…)): called on the
+    // walk or the query itself, as an extension method over the query, or declared in a read face's ReadAccess class.
+    private static bool IsAggregateWalk(IInvocationOperation forEach)
+    {
+        var receiver = forEach.Instance?.Type ??
+                       (forEach.TargetMethod.IsExtensionMethod && forEach.Arguments.Length > 0 ? forEach.Arguments[0].Value.Type : null);
+        for (var type = receiver; type is not null; type = type.BaseType)
+        {
+            if (IsRaskData(type, "ModelQuery") || IsRaskData(type, "AggregatePages"))
+            {
+                return true;
+            }
+        }
+
+        for (var type = forEach.TargetMethod.ContainingType; type is not null; type = type.ContainingType)
+        {
+            if (IsRaskData(type, "AggregatePages") || type.Name.EndsWith("ReadAccess", StringComparison.Ordinal))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static bool IsRaskData(ITypeSymbol type, string name) =>
+        string.Equals(type.Name, name, StringComparison.Ordinal) &&
+        string.Equals(type.ContainingNamespace?.ToDisplayString(), "Rask.Data", StringComparison.Ordinal);
 }

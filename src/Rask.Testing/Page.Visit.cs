@@ -37,7 +37,9 @@ public partial class Page
     ///     </code>
     ///     A page behind <c>[Authorize]</c> sends a visitor to <c>/login</c>, as the app does; <see cref="As{TUser}" />
     ///     visits it signed in. The test's own reads — <c>await Product.Count()</c> — see the same database.
-    ///     With no app referenced (a component library's tests), the router runs over <paramref name="services" />.
+    ///     With no app referenced (a component library's tests), the router runs over <paramref name="services" />;
+    ///     the route guard's <c>[Authorize]</c> check uses ASP.NET's default policies there unless those services
+    ///     register their own, so a test hands in only its user (<c>IUserProvider</c>) and its fakes.
     /// </remarks>
     public static Page Visit(string url, IServiceProvider? services = null)
     {
@@ -63,7 +65,7 @@ public partial class Page
 
     /// <summary>
     ///     This page again, visited by <paramref name="user" /> — signed in the way the app signs people in, so
-    ///     <c>[Authorize]</c>, <c>Authorize(roles)</c> and <c>Current.UserId</c> all see them.
+    ///     <c>[Authorize]</c>, <c>Authorize(roles)</c> and <c>User.Current</c> all see them.
     /// </summary>
     /// <typeparam name="TUser">The app's user type, or a <see cref="ClaimsPrincipal" />.</typeparam>
     /// <param name="user">Who is visiting — a row of the app's user table, created by the test.</param>
@@ -93,6 +95,8 @@ public partial class Page
 
     private static Page Open(string url, IServiceProvider? services, bool visited)
     {
+        // A test's own services need not register authorization for the route guard: the defaults stand in.
+        services = AuthorizingServices.Over(services);
         var (at, forbidden) = Guarded(url, services);
         var route = TestRoute.At(at);
         route.Forbidden = forbidden;

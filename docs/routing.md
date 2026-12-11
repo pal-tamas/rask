@@ -3,7 +3,7 @@
 Rask routing is declaration-driven and source-generated. A routable component carries a `[Route]` attribute
 naming the URL it answers; a module initializer (emitted by the `RoutesGenerator`) registers it at startup, and the `Router` in your `App` tree matches
 the current URL against the registry and renders the matching page. The same generator also emits a **type-safe URL
-builder** for every route, so links and navigation never carry stringly-typed paths that rot.
+builder** for every route — `Routes.OrdersPage(…)` — so links and navigation never carry stringly-typed paths that rot.
 
 These APIs live in `Rask.Core.Routing`, which a `rask new` app already has in `GlobalUsings.cs`. A hand-wired
 project or a component library adds it itself:
@@ -18,7 +18,7 @@ puts it in the page files rather than in a global using when it also has MVC con
 `Microsoft.AspNetCore.Mvc.RouteAttribute`, and both in scope is CS0104 (see [moving an existing app onto Rask](#moving-an-existing-app-onto-rask-a-page-at-a-time)).
 
 See also: [lifecycle.md](lifecycle.md) for hook timing on routed pages, [authentication.md](authentication.md) for
-auth gating, and [diagnostics.md](diagnostics.md) for the routing analyzers (RASK003–RASK013).
+auth gating, and [diagnostics.md](diagnostics.md) for the routing analyzers (RASK003–RASK013, RASK241–RASK243).
 
 ## Registering routes
 
@@ -35,7 +35,7 @@ public sealed partial class AboutPage : Component
 The template is read **at compile time** — it builds the route table and the typed URL helpers below. Being an
 attribute argument, it is constant by construction: a literal, a `const`, or constant concatenation all work, and
 nothing computed can be written there at all. Carrying `[Route]` is also what makes a class a valid target for
-`[RouteParam]`/`[QueryParam]` ([RASK009](diagnostics.md#rask009)/[RASK010](diagnostics.md#rask010)).
+`[RouteParam("x")]`/`[QueryParam]` ([RASK009](diagnostics.md#rask009)/[RASK010](diagnostics.md#rask010)).
 
 ### One page, several URLs
 
@@ -45,29 +45,31 @@ one screen whose sub-states are their own links:
 ```csharp
 [Route("/todos")]
 [Route("/todos/new")]
-[Route("/todos/{id:guid}/edit")]
+[Route("/todos/{Id}/edit")]
 public sealed partial class TodosPage : Component
 {
+    public TodoId? Id { get; set; }
 }
 ```
 
 Every template is matched by the router and renders the same page. The **first one declared is canonical**: it is
-what `TodosPage.Url(...)` and `Routes.TodosPage(...)` format, so a generated link can never drift onto a path you
+what `Routes.TodosPage(...)` formats, so a generated link can never drift onto a path you
 meant to keep only for old bookmarks. Read the current URL from `RouteState` to tell the states apart. Under a
 `[ParentRoute]`, each template composes onto the parent's first template rather than every combination of the
 two.
 
-Routes use Blazor-style `{param}` placeholders, support optional segments (`{name?}`), and accept type constraints
-(`{id:int}`, `{id:long}`, `{flag:bool}`, `{id:guid}`). **A segment that is not what its route says does not
-match**: `/users/abc` and `/users/99999999999999999999` are not `/users/{id:int}`, so the next route is tried
-and the [not-found page](#not-found-and-auth-gating) answers — with a 404 on a first request — when none takes it. The same
-holds without a constraint, for the type of the property the segment binds to: `/on/2026-13-45` is not a
-`DateOnly`. A number is read as .NET reads it, culture-invariant: `007` and `+5` are numbers, `1,000` and
+Routes use Blazor-style `{Param}` placeholders and optional segments (`{Name?}`). **A segment fills the property of its
+own name, and that property's type is what the segment must be** — there is no attribute and no `{id:int}` constraint
+to write (a constraint is [RASK241](diagnostics.md#rask241)). **A segment that is not its property's type does not
+match**: `/users/abc` and `/users/99999999999999999999` are not `/users/{Id}` over an `int Id`, so the next route is
+tried and the [not-found page](#not-found-and-auth-gating) answers — with a 404 on a first request — when none takes it:
+`/on/2026-13-45` is not a `DateOnly`, and `/drivers/new` is not a `DriverId`, so `[Route("/drivers/new")]` and
+`[Route("/drivers/{Id}")]` live side by side. A number is read as .NET reads it, culture-invariant: `007` and `+5` are numbers, `1,000` and
 `1.5` are not an `int`. A `bool` reads `true`/`false` in any case and `1`/`0` (as Laravel's `boolean` rule
 does) — never `on`/`off` or `yes`/`no` — and a generated URL always writes `true`/`false`. The generator validates the template at compile time:
 
 - A malformed template raises [RASK003](diagnostics.md#rask003).
-- A segment with no matching property raises [RASK004](diagnostics.md#rask004).
+- A segment with no property of its name raises [RASK004](diagnostics.md#rask004).
 
 A route only matters once a `Router` is somewhere in the tree to match against it. The standard place is the page
 root (`App`):
@@ -84,64 +86,62 @@ public sealed partial class App : Component
 `Router` matches `RouteState.Path`, builds the route chain, instantiates each page via DI, binds URL pieces to
 properties, and fires the page lifecycle.
 
-### Type-safe URLs — `SomePage.Url(...)` and `SomePage.Go(...)`
+### Type-safe URLs — `Routes.SomePage(...)` and its `.Go()`
 
-Each page gets two generated helpers, on the page type itself. `Url(...)` builds the `RouteUrl`; `Go(...)`
-navigates to it. Their parameters mirror the route's bound properties:
+Each page gets one generated method on the project's [`Routes` class](#one-routes-class-per-project), building the
+page's `RouteUrl`. Its parameters mirror the route's bound properties; `.Go()` on the result navigates there:
 
 ```csharp
 [Route("/")]
 public sealed partial class HomePage : Component
 {
 }
-// → HomePage.Url()   returns a RouteUrl for "/"
-// → HomePage.Go()    navigates there
+// → Routes.HomePage()        a RouteUrl for "/"
+// → Routes.HomePage().Go()   navigates there
 
-[Route("/users/{id:int}")]
+[Route("/users/{Id}")]
 public sealed partial class UserPage : Component
 {
-    [RouteParam] public int Id { get; set; }
+    public required UserId Id { get; init; }
 }
-// → UserPage.Url(int Id) / UserPage.Go(int Id)  — the path param is a required argument
+// → Routes.UserPage(UserId Id)  — the path param is a required argument, of the property's type
 ```
 
 A `[QueryParam]` property is an optional argument after the path's, whatever its type, and **a query argument
-that is not given is not written**:
+that is not given is not written**. Its key is the property's name in camelCase:
 
 ```csharp
 [Route("/orders")]
 public sealed partial class OrdersPage : Component
 {
     [QueryParam] public int Page { get; set; } = 1;
-    [QueryParam] public string? Sort { get; set; }
+    [QueryParam] public OrderSort Sort { get; set; }
 }
-// OrdersPage.Url()                       → /orders                 (the page shows Page = 1)
-// OrdersPage.Url(Page: 3)                → /orders?Page=3
-// OrdersPage.Url(Page: 1)                → /orders?Page=1          (given, so written — nothing is compared)
-// OrdersPage.Url(Page: 3, Sort: "date")  → /orders?Page=3&Sort=date
-// OrdersPage.Url(Sort: "")               → /orders?Sort=           (an empty string is a value)
+// Routes.OrdersPage()                              → /orders                 (the page shows Page = 1)
+// Routes.OrdersPage(Page: 3)                       → /orders?page=3
+// Routes.OrdersPage(Page: 1)                       → /orders?page=1          (given, so written — nothing is compared)
+// Routes.OrdersPage(Page: 3, Sort: OrderSort.Due)  → /orders?page=3&sort=due
 ```
 
 A [list](#a-list-is-the-key-repeated-with-) is its key repeated with brackets, one pair per element, and an
-empty one is left out like an ungiven argument: `FleetPage.Url(Drivers: ["ada", "theo"])` →
-`/fleet?Drivers%5B%5D=ada&Drivers%5B%5D=theo` (`Drivers[]=ada&Drivers[]=theo`), `FleetPage.Url(Drivers: [])` →
+empty one is left out like an ungiven argument: `Routes.FleetPage(Drivers: ["ada", "theo"])` →
+`/fleet?drivers%5B%5D=ada&drivers%5B%5D=theo` (`drivers[]=ada&drivers[]=theo`), `Routes.FleetPage(Drivers: [])` →
 `/fleet`.
 
 A key left out lands on [the property's initializer](#route-and-query-parameters), so the link to a list is
-its clean address and only a link that says a page carries one. `Routes.OrdersPage(…)`, `Url(…)` and `Go(…)`
-are one formatter and agree.
+its clean address and only a link that says a page carries one.
 
-Use `Url` where a link's target belongs and `Go` where a handler navigates:
+Use the route where a link's target belongs and `.Go()` where a handler navigates:
 
 ```csharp
-NavLink.Href(UserPage.Url(Id: 42))["View user"];
-Button.OnClick(() => UserPage.Go(42))["View user"];
+NavLink.Href(Routes.UserPage(Id: id))["View user"];
+Button.OnClick(() => Routes.UserPage(id).Go())["View user"];
 ```
 
-`Go` hands back a step that overwrites the current history entry instead of pushing a new one
-(`UserPage.Go(42).Replacing()`). Like [`Go.To`](#programmatic-navigation--go), it is called from an
-event handler, or from a page's lifecycle hook to
-[send the reader on](#redirecting-from-a-lifecycle-hook).
+`.Go()` hands back a step that overwrites the current history entry instead of pushing a new one
+(`Routes.UserPage(id).Go().Replacing()`). It is called from an event handler, or from a page's lifecycle hook to
+[send the reader on](#redirecting-from-a-lifecycle-hook). A route handed to `Go.To` — which takes a raw path — is
+[RASK243](diagnostics.md#rask243); its quick-fix writes the `.Go()`.
 
 > **`NavLink`, not `A`, for anywhere in your own app — and never a `target` on one.** The runtime intercepts
 > clicks on `a[data-rask-nav]`, which `NavLink` writes — as do the kit's `Ui.Button.Href` and `Ui.Link.Href`
@@ -155,38 +155,12 @@ event handler, or from a page's lifecycle hook to
 > front door, and the symptom — a boot screen and a re-render on a link that "works" — reads as a
 > performance problem rather than a markup one.
 
-> **Inside a component — or below a `using static <Root>.Markup;` — the bare page name is the chain's builder entry, not the type.** Every component —
-> a page included — has a builder entry of the same name, and within a component class that entry wins name
-> resolution and *constructs* the component. So `HomePage.Go()` written inside another page's `Render()` or
-> handler does not compile: the entry hands back a `HomePage` *instance*, and `Go()` is a static extension
-> on the *type*, so the compiler finds no `Go` for that receiver. This is the
-> same "a component's static members need qualifying inside a markup host" rule the chain surface has
-> everywhere. Two ways through it, both fine:
->
-> ```csharp
-> My.Features.Home.HomePage.Go();          // qualify the receiver (the namespace must still be imported)
-> Routes.HomePage().Go();                  // or go through Routes, which never collides
-> ```
->
-> `HomePage.Go()` unqualified is at its best from code that does not import the entries — a service, a handler
-> class, `Program.cs`.
-
-> **These need the page's namespace imported.** They are C# 14 static extension members, which resolve only
-> when their containing namespace is in scope — a fully-qualified `My.Features.HomePage.Go()` with no `using`
-> does not compile. The `using` that lets you name the page type is the same one that brings `Url`/`Go` along,
-> so this only bites when you fully qualify. Rask requires C# 15 (the .NET 11 default), so they are always
-> emitted; a project that pins an older `LangVersion` stops at build with `RASKLANG001`.
-
 `RouteUrl` is a small `readonly record struct` carrying `Path` and an optional `QueryString`. It converts implicitly
-to and from `string`, so you can pass it straight to `NavLink`, `Go.To`, or anywhere a path string is
-expected.
+to and from `string`, so you can pass it straight to `NavLink`, `Ui.Button.Href`, or anywhere a path string is
+expected; when you do want the string, the implicit conversion (or `.ToString()`) gives it to you.
 
-`Url` returns that `RouteUrl` rather than a plain string on purpose: `Go.To` has a path-only overload
-that **clears the query string**, so handing it a string would silently drop `?sort=asc`. When you do want the
-string, the implicit conversion (or `.ToString()`) gives it to you.
-
-Path values are formatted through `RouteValueFormatter.Format`, so an `int`, `Guid`, `DateOnly`, etc. round-trips
-correctly without a manual `.ToString()`.
+Path and query values are formatted invariantly, so an `int`, `Guid`, `DateOnly`, typed id, etc. round-trips
+correctly without a manual `.ToString()`; an enum is written as its member's name in camelCase (`descending`).
 
 ### One `Routes` class per project
 
@@ -209,7 +183,7 @@ become `Routes.Admin.HomePage()` and `Routes.Shop.HomePage()`, and one whose nam
 stays flat. A page named like one of those folders (a page called `Admin` beside `Routes.Admin`) cannot be
 emitted and raises [RASK097](diagnostics.md#rask097).
 
-> The generated navigation helpers and component chain symbols do not exist until the generator runs. If the
+> The generated `Routes` class and component chain symbols do not exist until the generator runs. If the
 > IDE flags them as undefined, run `dotnet build` once and reload the solution.
 
 For one page that has to answer more than one URL, repeat `[Route]` (see above): the first is the canonical URL
@@ -217,32 +191,34 @@ the helpers build, the rest are alternates the router matches.
 
 ## Route and query parameters
 
-Two attributes bind URL pieces to properties on the page:
-
-- `[RouteParam]` — binds a **path segment** (`{id}` in the template) to a property.
-- `[QueryParam]` — binds a **query-string** value to a property.
+A **path segment** fills the property of its own name, with no attribute; `[QueryParam]` binds a **query-string**
+value, under the property's name in camelCase:
 
 ```csharp
-[Route("/users/{id}")]
+[Route("/users/{Id}")]
 public sealed partial class UserPage : Component
 {
-    [RouteParam] public int Id { get; set; }       // /users/42  → Id = 42
-    [QueryParam] public string? Tab { get; set; }   // ?tab=profile → Tab = "profile"
+    public required UserId Id { get; init; }          // /users/42     → Id = 42
+    [QueryParam] public UserTab Tab { get; set; }     // ?tab=profile  → Tab = UserTab.Profile
 
-    protected override Component? Render() => Span[$"User #{Id} — {Tab ?? "overview"}"];
+    protected override Component? Render() => Span[$"User #{Id} — {Tab}"];
 }
 ```
 
-Both attributes take an optional name to bind a segment/key whose name differs from the property:
-`[RouteParam("id")]`, `[QueryParam("page")]`.
+A name is written only where it differs from the property's: `[RouteParam("id")] public UserId UserId`,
+`[QueryParam("q")] public string? Search`. A name that is the property's anyway — in any case — is
+[RASK242](diagnostics.md#rask242), and its quick-fix drops it.
 
-**Supported types.** A bound property must be `string` or implement `IParsable<T>` (covers `int`, `long`, `double`,
-`bool`, `Guid`, `DateOnly`, `DateTime`, your own `IParsable<T>` types, and a
-[typed id](domain.md#strongly-typed-ids) — `public readonly partial record struct VehicleId(int Value);` — which Rask makes one). An enum is not `IParsable<T>`: bind
-it as a `string` and convert inside the page. A `[QueryParam]` may also be a
-[list](#a-list-is-the-key-repeated-with-) of such a type. A non-parsable type raises
-[RASK011](diagnostics.md#rask011). When a route template constrains a segment (`{id:int}`), the bound property's CLR
-type must match the constraint, or you get [RASK005](diagnostics.md#rask005).
+**Supported types.** A bound property must be `string`, an enum, or implement `IParsable<T>` (covers `int`, `long`,
+`double`, `bool`, `Guid`, `DateOnly`, `DateTime`, your own `IParsable<T>` types, and a
+[typed id](domain.md#strongly-typed-ids) — `public readonly partial record struct VehicleId(int Value);` — which Rask
+makes one). An enum is written and read as its member's name in camelCase — `[QueryParam] SortDirection Dir` is
+`?dir=descending` — in any case, and a word it does not know is read as absent. A
+[`DateRange`](domain.md#ranges-of-days-daterange) — or a range derived from it — is a query parameter written as ISO
+8601's interval, `[QueryParam] public DateRange? Days { get; set; }` ↔ `?days=2026-11-01/2026-11-30`; a backwards range,
+one its own rules refuse, or text that is no interval is read as absent (never a path segment: its `/` would split the
+path, [RASK011](diagnostics.md#rask011)). A `[QueryParam]` may also be a
+[list](#a-list-is-the-key-repeated-with-) of such a type. A non-parsable type raises [RASK011](diagnostics.md#rask011).
 
 **An absent query parameter keeps the property's initializer.** Write the default where the property is
 declared:
@@ -256,11 +232,12 @@ A page instance is reused from one address to the next, and each bind starts ove
 from `?page=3` to no `page` puts `Page` back to `1` — not the `3` of the address before, and not `0`. What
 comes back is the value the property held when the page was built (an initializer, or what the constructor
 gave it), so a value your own code assigned to the property since is not kept either. A property with no
-initializer gets its type's default — `null`, `0`, `false`. An initializer that is an object (a type of your
+initializer gets its type's default — `null`, `0`, `false` — and so a `[QueryParam]` is never a required step of
+the page's chain, whatever its type: `OrdersPage` alone builds the page, `OrdersPage.Sort(OrderSort.Due)` sets one. An initializer that is an object (a type of your
 own implementing `IParsable<T>`) comes back as that same object, not a copy: keep such a type immutable.
 The generated `Routes.OrdersPage(…)` knows nothing of the initializer — it writes the parameters it is
 given and leaves out the ones it is not, so `Routes.OrdersPage()` is `/orders` and
-`Routes.OrdersPage(Page: 1)` is `/orders?Page=1`.
+`Routes.OrdersPage(Page: 1)` is `/orders?page=1`.
 
 **An optional segment left out keeps the initializer too** — it is one rule: what is not in the URL gets the
 value the page was built with.
@@ -269,17 +246,17 @@ value the page was built with.
 [Route("/items/{count?}")]
 public sealed partial class ItemsPage : Component
 {
-    [RouteParam] public int Count { get; set; } = 5;     // /items → 5 · /items/7 → 7 · back to /items → 5
+    public int Count { get; set; } = 5;     // /items → 5 · /items/7 → 7 · back to /items → 5
 }
 ```
 
 The same holds for a segment that only some of a page's routes have: on `[Route("/todos")]` +
-`[Route("/todos/{id:guid}/edit")]`, going from `/todos/…/edit` to `/todos` puts `Guid? Id` back to `null` —
+`[Route("/todos/{Id}/edit")]`, going from `/todos/…/edit` to `/todos` puts `TodoId? Id` back to `null` —
 it has no initializer — which is what closes the edit dialog. A segment that is *there* and cannot be read is
 not absent: it [does not match](#registering-routes).
 
 **A query value the page cannot read is read as absent.** `?weightFrom=abc`, `?weightFrom=1.5`, `?weightFrom=`
-or digits past what an `int` holds bind `[QueryParam("weightFrom")] public int? WeightFrom` exactly as a URL
+or digits past what an `int` holds bind `[QueryParam] public int? WeightFrom` exactly as a URL
 with no `weightFrom` does, and the page renders — a link with filters in it is mailed around, kept for a year
 and edited by hand, so its values are a visitor's input and never an error. That holds for every bindable
 type, nullable or not, on a first request and on a live navigation alike, and absent means what it means
@@ -301,8 +278,8 @@ public sealed partial class FleetPage : Component
     [QueryParam] public IReadOnlyList<string> Drivers { get; set; } = [];  // ?drivers[]=ada&drivers[]=theo → ["ada", "theo"]
     [QueryParam("tank")] public int[] Tanks { get; set; } = [];            // ?tank[]=3&tank[]=abc&tank[]=2 → [3, 2]
 }
-// FleetPage.Url(Drivers: ["ada", "theo"])  → /fleet?Drivers%5B%5D=ada&Drivers%5B%5D=theo
-// FleetPage.Url(Drivers: [])               → /fleet        (nothing to write: the key is left out)
+// Routes.FleetPage(Drivers: ["ada", "theo"])  → /fleet?drivers%5B%5D=ada&drivers%5B%5D=theo
+// Routes.FleetPage(Drivers: [])               → /fleet        (nothing to write: the key is left out)
 ```
 
 - **Read:** `drivers[]=ada&drivers[]=theo` (Rails' `to_query`, PHP's form arrays), Laravel's indexed
@@ -315,8 +292,7 @@ public sealed partial class FleetPage : Component
   their value.
 - **A key with no element left keeps the initializer**, as an absent one does, and going back to an address
   without the key puts the initializer back.
-- **Write:** `Routes.FleetPage(…)` and `FleetPage.Url(…)`/`.Go(…)` write the same bytes: the elements in order, invariant
-  culture, each under `Drivers%5B%5D`. A `null` or empty list, or one whose every element writes as nothing,
+- **Write:** `Routes.FleetPage(…)` writes the elements in order, invariant culture, each under `drivers%5B%5D`. A `null` or empty list, or one whose every element writes as nothing,
   leaves the key out. From a handler, `Go.With("drivers", drivers)` sets the list — like Laravel's
   `route(…, ['drivers' => [...]])` or Rails' `url_for(drivers: [...])` — replacing the key in every form it had
   (`drivers`, `drivers[]`, `drivers[0]`); an empty list removes it, as `Go.Without("drivers[]")` would.
@@ -326,7 +302,7 @@ public sealed partial class FleetPage : Component
 Other binding-related analyzers worth knowing:
 
 - [RASK006](diagnostics.md#rask006) — `[QueryParam]` placed on a property that's actually a path segment.
-- [RASK008](diagnostics.md#rask008) — `[RouteParam]` with no matching path segment in the template.
+- [RASK008](diagnostics.md#rask008) — `[RouteParam("x")]` with no matching path segment in the template.
 - [RASK009](diagnostics.md#rask009) / [RASK010](diagnostics.md#rask010) — `[RouteParam]` / `[QueryParam]` on a class
   that isn't a routed page (carries no `[Route]`).
 
@@ -372,6 +348,27 @@ way: every page declares `[ParentRoute(typeof(ShowcaseLayout))]` and the layout 
 `Outlet` must be called inside a `Router` render tree (it throws otherwise). A `[ParentRoute]` cycle raises
 [RASK007](diagnostics.md#rask007).
 
+### A page over a list — `Over`
+
+An entry's form opens in a flyout over its list at an address of its own — a plain page that draws
+`Ui.Dialog.Flyout()` ([forms](forms.md#an-entrys-form-in-a-flyout)). `[Over<CompaniesPage>]` says which list it opens over:
+
+```csharp
+[Route("/companies"), ParentRoute(typeof(Layout))]
+public sealed partial class CompaniesPage : Component { … }
+
+[Route("/companies/{Id}/update"), Over<CompaniesPage>]
+public sealed partial class CompanyUpdate : Component { public CompanyId Id { get; set; } … }
+```
+
+- Its template is written as the list's is — under the same `[ParentRoute]`, starting with the list's address — and the
+  generator registers it under the list by the part after it (`{Id}/update`), so `/companies/7/update` matches
+  `Layout → CompaniesPage → CompanyUpdate`. The list needs no `Outlet`: the router draws the page after it.
+- `Routes.CompanyUpdate(id)` writes the whole address and, written where the reader stands at the list or over it, keeps
+  the list's query. The kit's dialog it draws opens by itself; closing it, or a submit the entry took, goes to the
+  list's address with that query, replacing the flyout's history entry.
+- An address that does not start with the list's is [RASK268](diagnostics.md#rask268).
+
 ### A page's title — `PageTitle` and `route.Title`
 
 A layout usually shows what the page inside it is called: the last breadcrumb, the heading of a header bar, the
@@ -384,7 +381,7 @@ public sealed partial class RelationEditPage : Component
 {
     private Relation? _relation;
 
-    [RouteParam] public int Id { get; set; }
+    public int Id { get; set; }
 
     protected override async Task OnUpdated() => _relation = await Relation.Find(Id);
 
@@ -486,10 +483,9 @@ private async Task Save()
   that stays mounted (a pager or a sort that only changes the query string) and assigns the new rows when they
   are back keeps the old ones on screen, dimmed by the pager's mark
   ([a slow page change keeps the rows and dims them](ui-kit.md#tables), the `data-rask-loading`
-  hook). A `Rask.Query` page keeps them with `KeepPreviousData`
-  ([queries](query.md#a-key-that-a-handler-moves)), and a query already in the session's cache — a list
-  visited before — is shown at once with its rows and no fetch; one that is merely old is shown as it is and
-  refreshed behind it.
+  hook). A component's `Query(…)` keeps them by itself
+  ([queries](query.md#a-query)): the previous key's rows stay on screen, `IsPlaceholderData` true, until the
+  new ones land.
 - **A second link before the first has begun** is the only page sent: a navigation that a newer one is
   already queued behind is skipped.
 - **A page that sends the reader on before its first `await` is never shown**: its destination is sent in its
@@ -519,7 +515,7 @@ together, however the page loads them:
 .OnPage(page => _page = page)          // … OrderRows.Page(_page)
 
 // or a query's key moves
-Query<Page<Order>> Orders => field ??= QueryClient.Query(() => new GetOrders(_page));
+Query<RowPage<OrderRead>> Orders => Query(async () => await Order.OrderBy(o => o.CreatedAt).Page(_page, 20));
 
 // or the address does: sort and filter that live in the query string
 .OnSort(() => Go.With("sort", "date"))
@@ -529,7 +525,7 @@ Query<Page<Order>> Orders => field ??= QueryClient.Query(() => new GetOrders(_pa
   before a read that is back in time is never seen: the reader keeps the rows they have, and gets the new
   ones. A handler that finishes within the budget is one frame, its last.
 - **The render after the handler waits for the reads its change started** — a child's `OnUpdated`, a
-  `Rask.Query` fetch whose key moved or that a save invalidated — as the first request waits for its page.
+  query whose key moved or that a save outdated — as the first request waits for its page.
 - **The budget is 150 ms**: for the handler, counted from when it starts, and then again for the reads the
   render after it started. Spending it cancels nothing: the page is sent as it stands at that moment, and the
   rest follows when it arrives. So a slow page change shows the
@@ -537,7 +533,7 @@ Query<Page<Order>> Orders => field ??= QueryClient.Query(() => new GetOrders(_pa
   once. Past the budget every later `await` repaints as it lands, as before.
 - **Every frame is drawn as the page, never inside the handler's scopes.** A repaint between two awaits is
   made in the flow the handler was dispatched in, so a handler that reads inside `using (Tenant.Across())` or a
-  `Db.Transaction` keeps them for its own code, while `Render()` still sees the session's `Current.Tenant`,
+  `Db.Transaction` keeps them for its own code, while `Render()` still sees the session's `Tenant.Current`,
   user and services — the same as the render after the handler.
 - **The reader is told the event is done only when the rows are there.** The pressed control's busy mark
   (200 ms) and the bar across the top (150 ms) end with the server's acknowledgement, and that is sent after
@@ -560,8 +556,8 @@ its rows while a page change is slow — see [tables](ui-kit.md#tables).
 
 ## Programmatic navigation — `Go`
 
-`Go` moves the user from code, with nothing injected — a typed route goes on its own (`Routes.UserPage(42).Go()`),
-and a path you only have as text goes through `Go.To`:
+`Go` moves the user from code, with nothing injected — a page of the app goes by its route (`Routes.UserPage(id).Go()`),
+and a path you only have as text — one that is no page of the app — goes through `Go.To`:
 
 ```csharp
 public sealed partial class ProductsPage : Component
@@ -588,8 +584,8 @@ the readout update over the live diff:
 
 ```csharp
 // Somewhere else — CLEARS any existing query string:
-Go.To("/users/42");
-Routes.UserPage(Id: 42).Go();               // type-safe, the same as Go.To(Routes.UserPage(Id: 42))
+Routes.UserPage(id).Go();                   // a page of the app: by its route, type-safe
+Go.To("/legacy/users/42");                  // a raw path (Go.To(Routes.X()) is RASK243)
 
 // A path with a complete new query in one step (REPLACES the whole query):
 Go.To("/users/ada", [KeyValuePair.Create<string, string?>("tab", "profile")]);
@@ -605,13 +601,17 @@ Go.Without();                               // drop the whole query, keep the pa
 
 Key behaviours:
 
-- `Go.To(path)` and `Go.To(RouteUrl)` **clear the query** unless the `RouteUrl` itself carries one. To go
+- `Go.To(path)` and a route's `.Go()` **clear the query** unless the route itself carries one. To go
   to a path and keep params, use the `Go.To(path, query)` overload or follow up with `Go.With`.
 - `Go.To(path, query)` **replaces** the entire query string with the supplied pairs. Pairs with a `null` value are
   dropped; repeated keys concatenate into a multi-value param.
-- A LINK to a page with one key changed is `route.With("edit", "new")` on the injected `RouteState` (this page,
-  every other key kept — the filters a reader set) or `Routes.DriversPage().With("edit", "7")` on any `RouteUrl`; a
+- A LINK to a page with one key changed is `route.With("tab", "archived")` on the injected `RouteState` (this page,
+  every other key kept — the filters a reader set) or `Routes.DriversPage().With("tab", "archived")` on any `RouteUrl`; a
   `null` value takes the key out. A component that writes `route.With(...)` renders again when the address moves.
+- AN EDITOR'S ADDRESSES: a page whose own code draws an aggregate's editor (`Driver.Editor(…)`) also answers
+  `/drivers/new` and `/drivers/{id}/edit` — the routes generator registers both beside the page's route, after it, so
+  `Routes.DriversPage()` is still the list. `Routes.DriversPage().New()` and `.Edit(driver.Id)` write them, the URL's
+  query kept; on a page with no editor they throw. See [the editor over its list](ui-kit.md#the-editor-over-its-list).
 - `Go.With` / `Go.Without` operate on the **current** path and leave it unchanged — they're for
   partial query updates (`?page=2&sort=asc`). A move that changes only the query **replaces** the current history
   entry, as Livewire's `#[Url]` does, so a live search adds no Back stop at every pause; follow it with `.Pushing()`
@@ -681,7 +681,7 @@ Generated URLs keep the language of the page they are rendered on, and `.In` ask
 ```csharp
 A.Href(Routes.About())                // on /en/contact: /en/rolunk
 A.Href(Routes.About().In("de"))       // /de/rolunk
-A.Href(AboutPage.Url().In("hu"))      // the default language: /rolunk
+A.Href(Routes.About().In("hu"))       // the default language: /rolunk
 Ui.Link.Href(route.In("de"))["DE"]    // the page being shown, query included, in German
 Routes.About().In("de").Go();         // navigate, and switch the session's language with it
 ```
@@ -747,9 +747,20 @@ told every cache, crawler and uptime check that a missing page was fine. The bod
 page still renders and the live session still attaches — so navigating away from it still works.
 
 An app that declares its **own** catch-all `[Route("/{**rest}")]` is deliberately serving those
-paths, so it stays `200`. And a page that matches a real route but finds no data — `/products/9999` —
-is not a routing fact at all: say so with `IPageResponse.SetStatus(404)`, described in
-[Live pages](render-modes.md#status-codes).
+paths, so it stays `200`.
+
+**A page that finds nothing.** A page that matches a real route but finds no data — `/products/9999` — needs no code
+for it: the `await Product.Find(Id)` it loads with throws `NotFound` (so does `First()` over nothing), and
+Rask draws the same not-found page in the page's place, inside its layouts, and answers the first request **404** — a
+live navigation shows it too. Once per address: if the not-found page itself finds nothing, or the app has no
+not-found page (its own catch-all), the error page says the exception's sentence ("No such product: 9999."), still
+with a 404. A page that wants to show "maybe" reads `FindOrDefault(Id)` / `FirstOrDefault()` and draws its own empty
+state. An `ErrorBoundary` the app wrote around the content takes it as any exception, as asked. See
+[not there](lifecycle.md#not-there-notfound).
+
+```csharp
+protected override async Task OnMount() => _product = await Product.Find(Id);   // 9999 → the not-found page, 404
+```
 
 ### Redirecting from a lifecycle hook
 
@@ -764,7 +775,7 @@ protected override async Task OnMount()
         return;
     }
 
-    _record = await Record.Find(Id);
+    _record = await Record.FindOrDefault(Id);
     if (_record is null)
     {
         Routes.RecordListPage().Go();          // after it: record not found, back to the list

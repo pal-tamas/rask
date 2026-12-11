@@ -1,0 +1,38 @@
+using System.ComponentModel;
+using System.ComponentModel.DataAnnotations;
+using Rask.Data;
+using Rask.Values;
+
+namespace Rask.UiTests.Components;
+
+/// <summary>
+///     A crew member: the aggregate the editor tests edit. Its generated <c>Create</c> and <c>Update</c> take the same
+///     field, so <c>Crew.Editor()</c> draws one form over <c>CrewInput</c>; its name in a heading is its
+///     <c>[DisplayName]</c>.
+/// </summary>
+[DisplayName("Crew member")]
+public sealed partial class Crew : Aggregate<int>, IVersioned, IUpdatable, IDeletable
+{
+    /// <summary>The one whose delete <see cref="DeletionRules" /> refuses.</summary>
+    public const string Captain = "Captain";
+
+    /// <summary>What a refused delete says.</summary>
+    public const string CaptainStays = "The captain stays.";
+
+    private Crew() { }
+
+    /// <summary>The crew member's name.</summary>
+    [MaxLength(40)]
+    public string Name { get; private set; } = "";
+
+    /// <summary>The captain stays: what the editor's Delete tries first and shows.</summary>
+#pragma warning disable S1144 // found by convention: the generated domain rules reach it, as every delete asks it
+    protected override async IAsyncEnumerable<Problem> DeletionRules()
+    {
+        if (string.Equals(Name, Captain, StringComparison.Ordinal))
+        {
+            yield return Problem.Whole(CaptainStays);
+        }
+    }
+#pragma warning restore S1144
+}

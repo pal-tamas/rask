@@ -1,7 +1,7 @@
 using System.Data.Common;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Metadata;
-using Rask.Cqrs;
 using Rask.Wire;
 
 namespace Rask.Data;
@@ -24,7 +24,7 @@ internal static class NoOverlapViolation
     private const string SqliteMarker = "rask no overlap: ";
 
     /// <summary>The validation failure a failed save stands for, when a rule refused it; otherwise null.</summary>
-    internal static RaskValidationException? Translate(DbContext? context, Exception? failure)
+    internal static UnprocessableContent? Translate(DbContext? context, Exception? failure)
     {
         if (context is null || failure is not DbUpdateException { InnerException: DbException provider } update ||
             Violated(context, provider) is not { } violated)
@@ -32,24 +32,77 @@ internal static class NoOverlapViolation
             return null;
         }
 
-        var rows = update.Entries
+        var entries = update.Entries
             .Where(entry => entry.State is EntityState.Added or EntityState.Modified && violated.Entity.IsAssignableFrom(entry.Metadata))
-            .Select(entry => RowPath.Of(context, entry))
-            .Distinct(StringComparer.Ordinal)
             .ToList();
 
-        return new RaskValidationException([FailureOf(violated.Rule, rows.Count == 0 ? [""] : rows)], failure);
+        if (FailuresNaming(context, violated.Entity, violated.Rule, entries) is { Count: > 0 } named)
+        {
+            return new FieldsRefused([.. named], failure);
+        }
+
+        var rows = entries.Select(entry => RowPath.Of(context, entry)).Distinct(StringComparer.Ordinal).ToList();
+        return new FieldsRefused(
+            [FailureOf(violated.Rule, rows.Count == 0 ? [""] : rows, NoOverlapNaming.Unnamed(violated.Entity, violated.Rule))], failure);
     }
 
+    // For a rule that names the row it overlaps: each written row that overlaps a stored one, under its own place, with
+    // the row it overlaps named — one failure per sentence. Empty when the rule names none, or no stored row is found.
+    private static List<FieldFailure> FailuresNaming(DbContext context, IEntityType entity, NoOverlapRule rule, List<EntityEntry> entries)
+    {
+        if (NoOverlapNaming.Of(entity, rule.Name) is null)
+        {
+            return [];
+        }
+
+        var named = new List<(string Row, string Said)>();
+        foreach (var entry in entries)
+        {
+            if (NoOverlapRulesOfSave.Held(entry, rule, static (row, name) => row.Property(name).CurrentValue) is { } held &&
+                NoOverlapNaming.Named(entry.Metadata, rule, held, Self(entry)) is { } said)
+            {
+                named.Add((RowPath.Of(context, entry), said));
+            }
+        }
+
+        return
+        [
+            .. named.GroupBy(static n => n.Said, StringComparer.Ordinal)
+                .Select(said => FailureOf(rule, [.. said.Select(static n => n.Row).Distinct(StringComparer.Ordinal)], said.Key)),
+        ];
+    }
+
+    private static List<IReadOnlyList<(IReadOnlyProperty Property, object? Value)>> Self(EntityEntry entry) =>
+        entry.Metadata.FindPrimaryKey() is { } key
+            ? [[.. key.Properties.Select(p => ((IReadOnlyProperty)p, entry.Property(p.Name).CurrentValue))]]
+            : [];
+
     /// <summary>The same for an <c>ExecuteUpdate</c> the database refused: no entries, so under the root's field.</summary>
-    internal static RaskValidationException? TranslateCommand(DbContext? context, Exception? failure) =>
+    internal static UnprocessableContent? TranslateCommand(DbContext? context, Exception? failure) =>
         context is not null && failure is DbException provider && Violated(context, provider) is { } violated
-            ? new RaskValidationException([FailureOf(violated.Rule, [""])], failure)
+            ? new FieldsRefused([FailureOf(violated.Rule, [""], NoOverlapNaming.Unnamed(violated.Entity, violated.Rule))], failure)
             : null;
 
-    /// <summary>The failure <paramref name="rule" /> answers with, under each of <paramref name="rows" />.</summary>
-    internal static FieldFailure FailureOf(NoOverlapRule rule, IReadOnlyList<string> rows) =>
-        new(rule.Message, [.. rows.Select(row => row + rule.Field)], Source: rule.Name);
+    /// <summary>
+    ///     The failure <paramref name="rule" /> answers with, saying <paramref name="message" />, for each of
+    ///     <paramref name="rows" /> — what leads to the row on its aggregate's form, or <c>""</c>.
+    /// </summary>
+    /// <remarks>
+    ///     A root's row is told under the range's field (<c>Period</c>). A child's row is told under the collection that
+    ///     holds it (<c>Chips</c>), where a form lists the rows — a hold is a conflict between rows, not a slip of one
+    ///     field — with its range marked (<c>Chips[2].Period</c>).
+    /// </remarks>
+    internal static FieldFailure FailureOf(NoOverlapRule rule, IReadOnlyList<string> rows, string message)
+    {
+        var under = rows.Select(row => Collection(row) ?? row + rule.Field).Distinct(StringComparer.Ordinal).ToList();
+        var marked = rows.Where(row => Collection(row) is not null).Select(row => row + rule.Field).ToList();
+        return new(message, under, marked.Count > 0 ? marked : null, Source: rule.Name);
+    }
+
+    // The collection a child's row sits in: `Chips` of `Chips[2].`, `Pistols[1].Parts` of `Pistols[1].Parts[0].`; null
+    // for a root.
+    private static string? Collection(string row) =>
+        row.EndsWith("].", StringComparison.Ordinal) && row.LastIndexOf('[') is > 0 and var at ? row[..at] : null;
 
     private static (IEntityType Entity, NoOverlapRule Rule)? Violated(DbContext context, DbException provider)
     {

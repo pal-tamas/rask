@@ -61,7 +61,9 @@ public sealed class Contact : Aggregate<int>, IUpdatable, IDeletable, IBelongsTo
     public static void Configure(EntityTypeBuilder<Contact> builder)
     {
         builder.ToTable("Contacts");
+#pragma warning disable RASK169 // compared column for column with the hand-mapped complex shape below, which says 255 in Configure too
         builder.Property(c => c.Name).IsRequired().HasMaxLength(255);
+#pragma warning restore RASK169
         builder.HasIndex(c => new { c.Name, c.TenantId }).IsUnique(NameTaken);
         builder.HasIndex(c => c.Code).IsUnique(CodeTaken).AcrossTenants("a contact code is unique across every tenant");
     }
@@ -141,7 +143,7 @@ public sealed class ValueObjectColumnTests : IDisposable
         var bare = await SaveAsync(Acme, Contact.Named("Bob"));
 
         Contact ada, bob;
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             ada = (await Contact.Find(id, cancellationToken: TestContext.Current.CancellationToken))!;
             bob = (await Contact.Find(bare, cancellationToken: TestContext.Current.CancellationToken))!;
@@ -164,7 +166,7 @@ public sealed class ValueObjectColumnTests : IDisposable
         await SaveAsync(Globex, Contact.Named("Ada"));
 
         Assert.True(index.IsUnique);
-        using (Tenant.Across())
+        using (TenantInFlight.Across())
         {
             Assert.Equal(2, await Contact.Count(cancellationToken: TestContext.Current.CancellationToken));
         }
@@ -176,7 +178,7 @@ public sealed class ValueObjectColumnTests : IDisposable
         await using var database = await StartDatabaseAsync();
         await SaveAsync(Acme, Contact.Named("Ada"));
 
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(() => SaveAsync(Acme, Contact.Named("Ada")));
+        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => SaveAsync(Acme, Contact.Named("Ada")));
 
         var failure = Assert.Single(refused.Failures);
         Assert.Equal(Contact.NameTaken, failure.Message);
@@ -192,7 +194,7 @@ public sealed class ValueObjectColumnTests : IDisposable
         await SaveAsync(Acme, Contact.Named("Bob"));
         await SaveAsync(Acme, Contact.Named("Cy", code: "C-1"));
 
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(() => SaveAsync(Acme, Contact.Named("Di", code: "C-1")));
+        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => SaveAsync(Acme, Contact.Named("Di", code: "C-1")));
 
         Assert.Equal(["Code"], Assert.Single(refused.Failures).Fields);
     }
@@ -206,7 +208,7 @@ public sealed class ValueObjectColumnTests : IDisposable
         await SaveAsync(Acme, Contact.Named("Bob", rank: 5));
 
         List<ContactName> names;
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             names = await Contact.Where(c => c.Name.Value.StartsWith("Ada") && c.Rank.Value > 1).OrderBy(c => c.Name).Select(c => c.Name);
         }
@@ -221,7 +223,7 @@ public sealed class ValueObjectColumnTests : IDisposable
         await SaveAsync(Acme, Contact.Named("Ada"));
         var wanted = ContactName.Create("Ada");
 
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             var whole = await database.Context.Set<Contact>().AsNoTracking()
                 .Where(c => c.Name == wanted).ToListAsync(TestContext.Current.CancellationToken);
@@ -239,7 +241,7 @@ public sealed class ValueObjectColumnTests : IDisposable
         await using var database = await StartDatabaseAsync();
         var id = await SaveAsync(Acme, Contact.Named("Ada"));
 
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             await Contact.Update(id, name: ContactName.Create("Adele"), rank: new ContactRank(0), cancellationToken: TestContext.Current.CancellationToken);
             var updated = await Contact.Select(c => c.Name);
@@ -258,7 +260,7 @@ public sealed class ValueObjectColumnTests : IDisposable
 
     private static async Task<int> SaveAsync(int tenant, Contact contact)
     {
-        using (Tenant.Use(tenant))
+        using (TenantInFlight.Use(tenant))
         {
             await contact.Save(cancellationToken: TestContext.Current.CancellationToken);
             return contact.Id;

@@ -38,7 +38,7 @@ public sealed partial class UiCommandInput : Component
     /// <summary>A button that empties the box, shown while it holds something. Flux draws it unless told not to.</summary>
     public bool? Clearable { get; set; }
 
-    /// <summary>A button that closes the <see cref="UiModal" /> the palette is in.</summary>
+    /// <summary>A button that closes the <see cref="UiDialog" /> the palette is in.</summary>
     public bool? Closable { get; set; }
 
     /// <summary>The icon at the start of the box. <see cref="Ui.IconName.MagnifyingGlass" /> unless this says otherwise.</summary>
@@ -90,7 +90,7 @@ public sealed partial class UiCommandInput : Component
             Ui.Icon.Name(Ui.IconName.XMark).Micro
         ];
 
-    // A close, as Ui.ModalClose's: the browser closes the dialog the palette is in.
+    // A close, as Ui.DialogClose's: the browser closes the dialog the palette is in.
     private static Component CloseButton()
     {
         var button = Button
@@ -99,8 +99,8 @@ public sealed partial class UiCommandInput : Component
             .Aria("label", RaskStrings.Get(RaskString.CommandClose, "Close command modal"))
             .Data(new Dictionary<string, string?>(StringComparer.Ordinal) { ["ui-button"] = string.Empty });
 
-        return Context.Get<UiModalScope>() is { } modal
-            ? button.Attributes(UiModalInvoker.Closes(modal.Id))[Ui.Icon.Name(Ui.IconName.XMark).Micro]
+        return Context.Get<UiDialogScope>() is { } modal
+            ? button.Attributes(UiDialogInvoker.Closes(modal.Id))[Ui.Icon.Name(Ui.IconName.XMark).Micro]
             : button[Ui.Icon.Name(Ui.IconName.XMark).Micro];
     }
 }

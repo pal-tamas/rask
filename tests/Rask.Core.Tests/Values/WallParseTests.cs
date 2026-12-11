@@ -56,7 +56,7 @@ public sealed class WallParseTests
         using var zone = AmbientClock.UseZone(Budapest);
 
         var unreadable = Assert.Throws<FormatException>(() => ReadAt.Parse("tegnap"));
-        var early = Assert.Throws<RaskValidationException>(() => ReadSince.Parse("2025-12-31T23:00:00", field: "At"));
+        var early = Assert.ThrowsAny<UnprocessableContent>(() => ReadSince.Parse("2025-12-31T23:00:00", field: "At"));
         var tried = (ReadAt.TryParse("tegnap", out var none), ReadSince.TryParse("2025-12-31T23:00:00", out var refused), ReadAt.TryParse(null, out var empty));
 
         Assert.Contains("'tegnap' is not a moment", unreadable.Message, StringComparison.Ordinal);

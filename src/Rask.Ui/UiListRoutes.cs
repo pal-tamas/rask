@@ -16,12 +16,12 @@ namespace Rask;
 ///     <code>
 ///     Routes.SuppliersPage().AsLeft().Go().Replacing();                        // after a save
 ///     Ui.Button.Ghost.Href(Routes.LandParcelsPage().AsLeft())["Cancel"]        // back to the list
-///     Go.To(Routes.DriversPage().AsLeft().With("edit", id)).Replacing();        // an old form address, on to the dialog
+///     Routes.DriversPage().AsLeft().Edit(id).Go().Replacing();                 // an old form address, on to the editor
 ///     </code>
 ///     <para>
-///     <see cref="UiFormButtons" />' Cancel, the <see cref="UiAppFrame" />'s breadcrumbs and a <see cref="UiEditorDialog" />
-///     closing already go there by themselves. The key of an editor dialog (<c>?edit=</c>) is no part of where a list
-///     stands, and is left out. A list the session has not shown is the route as given. Asked as a page renders, the
+///     <see cref="UiFormButtons" />' Cancel, the <see cref="UiAppFrame" />'s breadcrumbs and an aggregate's editor
+///     (<c>Driver.Editor(…)</c>) closing already go there by themselves; an editor's address (<c>/drivers/7/edit</c>)
+///     keeps its list's query. A list the session has not shown is the route as given. Asked as a page renders, the
 ///     page is drawn again whenever the address moves, so a link written from it stays the way back.
 ///     </para>
 /// </remarks>

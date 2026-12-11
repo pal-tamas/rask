@@ -1,7 +1,7 @@
 namespace Rask.Flux;
 
 /// <summary>
-///     The owner-approved departures from Flux in LOOK (flux-component SKILL.md "Owner-approved departures"), let go by
+///     The owner-approved departures from Flux in LOOK (flux-component reference.md "Owner-approved departures"), let go by
 ///     every check that compares the kit's computed styles with Flux's (parity, parity-modal, the open-list checks):
 ///     each names the node by where it sits, and only the named properties are let go there. A match is a predicate on
 ///     the kit's node and the tree above it; nothing of Flux's is asked.

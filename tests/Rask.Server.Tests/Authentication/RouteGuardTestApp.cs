@@ -94,7 +94,7 @@ public sealed partial class E2EVaultKeysPage : Component
 public sealed partial class E2EGatedLayout : Component
 {
     protected override Component? Render() =>
-        Div.Id("gated")[Authorize("admin").NotAuthorized(P["admins only"])[Outlet]];
+        Div.Id("gated")[Authorize(Role.Admin).NotAuthorized(P["admins only"])[Outlet]];
 }
 
 [Route("secret")]

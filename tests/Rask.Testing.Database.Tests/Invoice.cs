@@ -9,5 +9,5 @@ public sealed class Invoice : Aggregate<Guid>
 
     public decimal Total { get; private set; }
 
-    public static Invoice For(string customer, decimal total) => new() { Id = Guid.NewGuid(), Customer = customer, Total = total };
+    public static Invoice For(string customer, decimal total) => new() { Customer = customer, Total = total };
 }

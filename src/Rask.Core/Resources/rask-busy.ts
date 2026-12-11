@@ -6,6 +6,7 @@
 //   - an event the reader raised that is not answered yet: a handler event until the render answering it is on the
 //     page (the Server's ack, then its render out of the queue; the browser host's dispatch and its reads), and a
 //     navigation until its page is on screen (rask-owned.ts's `awaiting`, both hosts);
+//   - a form's submit from the press, its files uploading included, until its event goes out (Server host);
 //   - a frame received and not applied yet (the render queue, including a body held for its stylesheet);
 //   - what was typed and not sent yet: a live field's next animation frame, a debounce counting (rask-input.ts);
 //   - a confirmed press waiting for the page to catch up before it is made again (rask-confirm.ts);

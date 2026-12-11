@@ -14,10 +14,4 @@ public enum RemoteMessageKind
 
     /// <summary>An <see cref="IEvent" /> — travels as a POST and is accepted, not answered.</summary>
     Event,
-
-    /// <summary>
-    ///     An <see cref="ISubscription{TEvent}" /> — travels as a GET to the event stream and is answered with
-    ///     every event it matches, for as long as it stays open.
-    /// </summary>
-    Subscription,
 }

@@ -63,13 +63,6 @@
     <ProjectReference Include="..\Rask.Core\Rask.Core.csproj"/>
   </ItemGroup>
 
-  <!--
-    THE BROWSER FACE: AddRaskData in a WebAssembly app also wires what a Rask server host would — a save
-    refreshes the page's Rask.Query queries about what it wrote (Browser/).
-  -->
-  <ItemGroup Condition=" '$(TargetFramework)' != '' AND '$([MSBuild]::GetTargetPlatformIdentifier($(TargetFramework)))' == 'browser' ">
-    <ProjectReference Include="..\Rask.Query\Rask.Query.csproj"/>
-  </ItemGroup>
 
   <ItemGroup Condition=" '$(TargetFramework)' != '' AND '$([MSBuild]::GetTargetPlatformIdentifier($(TargetFramework)))' == '' ">
     <Compile Remove="Browser\**\*.cs"/>
@@ -95,11 +88,13 @@
     <InternalsVisibleTo Include="Rask.Mail"/>
     <!-- IAccountPrincipals: the auth battery rebuilds a user's principal from their account for a job that runs
          as them (Rask.Jobs), so the job never holds a right the user has lost since. -->
-    <InternalsVisibleTo Include="Rask.Auth.Api"/>
+    <InternalsVisibleTo Include="Rask.Auth"/>
     <InternalsVisibleTo Include="Rask.Jobs.Tests"/>
     <!-- A list's page (ModelQuery.Window) is written as SQL on each server database offline: its order made total by the key. -->
     <InternalsVisibleTo Include="Rask.Providers.E2E.Tests"/>
     <InternalsVisibleTo Include="Rask.Auth.Tests"/>
+    <!-- A test's Arrange sets a BelongsTo as its column, as UpdateWhere does (BelongsToSetters). -->
+    <InternalsVisibleTo Include="Rask.Testing.Data"/>
     <!-- A stored file records its tenant in the column type the app's tenant-scoped tables use
          (TenantColumnFollowers), which is model plumbing no app should have to name. -->
     <InternalsVisibleTo Include="Rask.Storage"/>
@@ -109,13 +104,27 @@
          in Rask.Data.Tests, as Rask.SqlServer.Tests sees Rask.SqlServer's internals, which share names with these. -->
     <InternalsVisibleTo Include="Rask.Postgres.Tests"/>
     <!-- The tenant in flight as the Guid the framework carries it in (Tenant.Key): a cache key, a push subscription's
-         owner. An app reads its tenant as its own row, Current.Tenant, so the Guid is no public name. -->
+         owner. An app reads its tenant as its own row, Tenant.Current, so the Guid is no public name. -->
     <InternalsVisibleTo Include="Rask.Cache"/>
     <InternalsVisibleTo Include="Rask.WebPush"/>
     <InternalsVisibleTo Include="Rask.Server.Tests"/>
     <InternalsVisibleTo Include="Rask.Storage.Tests"/>
     <!-- The app's tenant named for one test's flow (CurrentRows.Use), as the generated registration of ITenant names it. -->
     <InternalsVisibleTo Include="Rask.SQLite.EntityFrameworkCore.Tests"/>
+    <!-- The tenant scopes themselves (TenantInFlight): an app opens them on its own tenant (Tenant.Use(id),
+         Tenant.Across()), the batteries and Rask's own tests that keep no tenant aggregate open them here. -->
+    <InternalsVisibleTo Include="Rask.Testing.Data"/>
+    <InternalsVisibleTo Include="Rask.Auth.SignInName.Tests"/>
+    <InternalsVisibleTo Include="Rask.Auth.TypedId.Tests"/>
+    <InternalsVisibleTo Include="Rask.Auth.IntKey.Tests"/>
+    <InternalsVisibleTo Include="Rask.Auth.LongKey.Tests"/>
+    <InternalsVisibleTo Include="Rask.Cache.Tests"/>
+    <InternalsVisibleTo Include="Rask.Outbox.Tests"/>
+    <InternalsVisibleTo Include="Rask.Server.E2E.Tests"/>
+    <InternalsVisibleTo Include="Rask.Testing.Database.Tests"/>
+    <!-- The user in flight as the Guid the framework carries it in (CurrentUser.Id): what the batteries test reads to see
+         each step run for the user who started it. An app reads its user as its own row, User.Current. -->
+    <InternalsVisibleTo Include="Rask.Batteries.Tests"/>
   </ItemGroup>
 
   <!-- Ship the global `using Rask.Data;` to downstream consumers (mirrors Rask.Cqrs). -->

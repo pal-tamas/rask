@@ -27,7 +27,7 @@ internal sealed class FluentValidationRequestValidator<TRequest> : IRequestValid
     /// <inheritdoc />
     public async ValueTask<IReadOnlyList<RequestValidationError>> Validate(TRequest request)
     {
-        if (request is null || !RequestValidationSwitch.Validates)
+        if (request is null)
         {
             return [];
         }

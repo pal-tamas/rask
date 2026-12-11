@@ -22,14 +22,6 @@ public sealed class ServerBatteryScaffoldTests
                 f => f.Content,
                 StringComparer.Ordinal);
 
-    /// <summary>The same, on the wasm-hosted template — the host that serves a browser app.</summary>
-    private static Dictionary<string, string> GenerateHosted(params string[] flags) =>
-        ProjectGenerator.GenerateWasmHosted(Root, "App", BatterySelection.BatteriesOf(flags), Version).Files
-            .ToDictionary(
-                f => Path.GetRelativePath(Root, f.Path).Replace('\\', '/'),
-                f => f.Content,
-                StringComparer.Ordinal);
-
     public static TheoryData<string> AuthPages =>
     [
         "LoginPage.cs", "RegisterPage.cs", "LogoutPage.cs", "ForgotPasswordPage.cs",
@@ -61,10 +53,10 @@ public sealed class ServerBatteryScaffoldTests
     {
         var files = Generate("data");
 
-        // A passkey is another way in, so the sign-in card offers it beside the password, and the device list is
+        // A passkey is another way in, so the sign-in page offers it beside the password, and the device list is
         // where one is added and taken away. Both go through IAuth, so the ceremony stays in Rask.Auth.
         var login = files["Features/Auth/LoginPage.cs"];
-        Assert.Contains(".Passkey()", login, StringComparison.Ordinal);
+        Assert.Contains("User.SignInWithPasskey(", login, StringComparison.Ordinal);
 
         var devices = files["Features/Auth/DevicesPage.cs"];
         Assert.Contains("AddPasskey", devices, StringComparison.Ordinal);
@@ -75,15 +67,15 @@ public sealed class ServerBatteryScaffoldTests
     }
 
     [Fact]
-    public void The_sign_in_page_places_the_kits_sign_in_card_instead_of_writing_the_form()
+    public void The_sign_in_page_is_a_plain_form_calling_the_users_sign_in()
     {
         var files = Generate("data");
 
         var login = files["Features/Auth/LoginPage.cs"];
 
-        Assert.Contains("Ui.SignIn.Title(\"App\")", login, StringComparison.Ordinal);
-        Assert.DoesNotContain("Form.Model", login, StringComparison.Ordinal);
-        Assert.DoesNotContain("IAuth", login, StringComparison.Ordinal);
+        Assert.Contains("Form.Model(_model).OnSubmit(Submit)", login, StringComparison.Ordinal);
+        Assert.Contains("await User.SignIn(", login, StringComparison.Ordinal);
+        Assert.DoesNotContain("Ui.SignIn", login, StringComparison.Ordinal);
     }
 
     public static TheoryData<string> GuestPages =>
@@ -118,7 +110,8 @@ public sealed class ServerBatteryScaffoldTests
     {
         var register = Generate("data")["Features/Auth/RegisterPage.cs"];
 
-        Assert.Contains("(User user) => user.Rename(model.DisplayName)", register, StringComparison.Ordinal);
+        Assert.Contains("User.Register(", register, StringComparison.Ordinal);
+        Assert.Contains("user => user.Rename(model.DisplayName)", register, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -151,14 +144,14 @@ public sealed class ServerBatteryScaffoldTests
     [Fact]
     public void Every_app_with_a_database_gets_a_User_of_its_own()
     {
-        // Rask ships no user type. A generator wires the accounts to whichever Authenticatable the app
+        // Rask ships no user type. A generator wires the accounts to whichever aggregate says IUser in the app
         // declares, so the app has to declare one — and retrofitting it later is a migration, which is why it
         // is here from the first commit.
         var files = Generate("data");
 
         var user = files["Features/Shared/User.cs"];
 
-        Assert.Contains("public sealed class User : Authenticatable<UserId>", user, StringComparison.Ordinal);
+        Assert.Contains("public sealed partial class User : Aggregate<UserId>, IUser", user, StringComparison.Ordinal);
         Assert.DoesNotContain("record struct UserId", user, StringComparison.Ordinal);
         Assert.DoesNotContain("Microsoft.AspNetCore.Identity", user, StringComparison.Ordinal);
     }
@@ -227,7 +220,7 @@ public sealed class ServerBatteryScaffoldTests
     [Fact]
     public void Every_battery_setting_lands_in_appsettings_and_the_file_still_loads()
     {
-        var files = GenerateHosted("data", "pwa");
+        var files = Generate("data");
         var settings = files["appsettings.json"];
 
         var options = new System.Text.Json.JsonDocumentOptions
@@ -246,15 +239,12 @@ public sealed class ServerBatteryScaffoldTests
         Assert.Equal(7, rask.GetProperty("Snapshots").GetProperty("Retain").GetInt32());
         Assert.Equal("mailto:admin@example.com", rask.GetProperty("Push").GetProperty("Subject").GetString());
 
-        // A wasm-hosted host renders no pages of its own, so it tunes no live runtime: that section would be a
-        // setting nothing reads. Its culture list IS read — by the browser half's build — so it is there.
-        Assert.False(rask.TryGetProperty("Server", out _));
         Assert.Equal(["en"], rask.GetProperty("Cultures").EnumerateArray().Select(c => c.GetString()));
 
         // …and none of the old spellings survive in the code that used to read them.
         var program = files["Program.cs"];
 
-        // Nor does either file's settings note name AddRask, which a wasm-hosted host never calls.
+        // Nor does either file's settings note name AddRask: RaskApp reads the settings itself.
         Assert.DoesNotContain("AddRask reads", settings, StringComparison.Ordinal);
         Assert.DoesNotContain("AddRask reads", program, StringComparison.Ordinal);
         Assert.DoesNotContain("GetConnectionString(", program, StringComparison.Ordinal);

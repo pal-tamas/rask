@@ -23,7 +23,7 @@ public sealed class StaleRefusalTests : IDisposable
         var period = await OpenedAsync();
         await Fiscal.Close(period.Id, 0, Token);
 
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(() => Fiscal.Close(period.Id, 0, Token));
+        var refused = await Assert.ThrowsAsync<Stale>(() => Fiscal.Close(period.Id, 0, Token));
 
         var failure = Assert.Single(refused.Failures);
         Assert.Equal("This period is already closed.", failure.Message);
@@ -38,7 +38,7 @@ public sealed class StaleRefusalTests : IDisposable
         var period = await OpenedAsync();
         await Fiscal.Rename(period.Id, 0, "November", Token);
 
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(() => Fiscal.Close(period.Id, 0, Token));
+        var refused = await Assert.ThrowsAsync<Stale>(() => Fiscal.Close(period.Id, 0, Token));
 
         Assert.Equal(ChangedMeanwhile, Assert.Single(refused.Failures).Message);
         var stored = await database.Load<Fiscal>(period.Id, Token);
@@ -52,7 +52,7 @@ public sealed class StaleRefusalTests : IDisposable
         var period = await OpenedAsync();
         await Fiscal.Close(period.Id, 0, Token);
 
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(() => Fiscal.Plan(period.Id, 0, 500, Token));
+        var refused = await Assert.ThrowsAsync<Stale>(() => Fiscal.Plan(period.Id, 0, 500, Token));
 
         var failure = Assert.Single(refused.Failures);
         Assert.Equal("A closed period takes at most 100.", failure.Message);
@@ -68,7 +68,7 @@ public sealed class StaleRefusalTests : IDisposable
         var screen = (await Fiscal.Find(period.Id, Token))!;
         await Fiscal.Close(period.Id, 0, Token);
 
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(() => Fiscal.Close(screen, Token));
+        var refused = await Assert.ThrowsAsync<Stale>(() => Fiscal.Close(screen, Token));
 
         Assert.Equal("This period is already closed.", Assert.Single(refused.Failures).Message);
     }
@@ -80,7 +80,7 @@ public sealed class StaleRefusalTests : IDisposable
         var period = await OpenedAsync();
         await Fiscal.Delete(period.Id, 0, Token);
 
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(() => Fiscal.Delete(period.Id, 0, Token));
+        var refused = await Assert.ThrowsAnyAsync<NotFound>(() => Fiscal.Delete(period.Id, 0, Token));
 
         Assert.Equal("Someone else deleted this in the meantime.", Assert.Single(refused.Failures).Message);
     }
@@ -92,7 +92,7 @@ public sealed class StaleRefusalTests : IDisposable
         var period = await OpenedAsync();
         await Fiscal.Delete(period.Id, 0, Token);
 
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(() => Fiscal.Close(period.Id, 0, Token));
+        var refused = await Assert.ThrowsAnyAsync<NotFound>(() => Fiscal.Close(period.Id, 0, Token));
 
         Assert.Equal("Someone else deleted this in the meantime.", Assert.Single(refused.Failures).Message);
     }
@@ -104,7 +104,7 @@ public sealed class StaleRefusalTests : IDisposable
         var period = await OpenedAsync();
         await Fiscal.Close(period.Id, 0, Token);
 
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(() => Fiscal.Delete(period.Id, 0, Token));
+        var refused = await Assert.ThrowsAsync<Stale>(() => Fiscal.Delete(period.Id, 0, Token));
 
         Assert.Equal("A closed period is kept.", Assert.Single(refused.Failures).Message);
         Assert.NotNull(await database.Load<Fiscal>(period.Id, Token));
@@ -117,7 +117,7 @@ public sealed class StaleRefusalTests : IDisposable
         var period = await OpenedAsync();
         await Fiscal.Rename(period.Id, 0, "November", Token);
 
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(() => Fiscal.Delete(period.Id, 0, Token));
+        var refused = await Assert.ThrowsAsync<Stale>(() => Fiscal.Delete(period.Id, 0, Token));
 
         Assert.Equal(ChangedMeanwhile, Assert.Single(refused.Failures).Message);
         Assert.NotNull(await database.Load<Fiscal>(period.Id, Token));
@@ -131,7 +131,7 @@ public sealed class StaleRefusalTests : IDisposable
         await Fiscal.Delete(period.Id, 0, Token);
 
         var failures = await GeneratedOperations.TryRemoveAsStored<Fiscal>(period.Id, Token);
-        var deleting = await Assert.ThrowsAsync<RaskValidationException>(() => GeneratedOperations.Stored<Fiscal>(period.Id, Token));
+        var deleting = await Assert.ThrowsAnyAsync<NotFound>(() => GeneratedOperations.Stored<Fiscal>(period.Id, Token));
 
         Assert.Equal("Someone else deleted this in the meantime.", Assert.Single(failures).Message);
         Assert.Equal("Someone else deleted this in the meantime.", Assert.Single(deleting.Failures).Message);
@@ -145,11 +145,11 @@ public sealed class StaleRefusalTests : IDisposable
         await tally.Save(cancellationToken: Token);
         await Tally.Close(tally.Id, Token);
 
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(() => Tally.Close(tally.Id, Token));
-        var missing = await Assert.ThrowsAsync<KeyNotFoundException>(() => Tally.Close(Guid.NewGuid(), Token));
+        var refused = await Assert.ThrowsAsync<AlreadyClosed>(() => Tally.Close(tally.Id, Token));
+        var missing = await Assert.ThrowsAnyAsync<NotFound>(() => Tally.Close(Guid.NewGuid(), Token));
 
         Assert.Equal("This tally is already closed.", Assert.Single(refused.Failures).Message);
-        Assert.Contains("There is no Tally", missing.Message, StringComparison.Ordinal);
+        Assert.StartsWith("No such tally: ", missing.Message, StringComparison.Ordinal);
     }
 
     [Fact]

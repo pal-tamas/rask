@@ -140,7 +140,7 @@ internal sealed class StoreNameConvention(ProviderConventionSetBuilderDependenci
 
         foreach (var property in entityType.GetDeclaredProperties().Where(p => !shared.Contains(p)))
         {
-            NameColumn(property, [.. prefix, property.Name], table, store, name);
+            NameColumn(property, [.. prefix, DeclaredColumn.NameOf(property)], table, store, name);
         }
 
         foreach (var complex in entityType.GetDeclaredComplexProperties())

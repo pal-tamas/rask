@@ -16,6 +16,7 @@ public sealed partial class RoutesGenerator : IIncrementalGenerator
     private const string RouteAttrFullName = "Rask.Core.Routing.RouteAttribute";
     private const string NotFoundAttrFullName = "Rask.Core.Routing.NotFoundAttribute";
     private const string ParentRouteAttrFullName = "Rask.Core.Routing.ParentRouteAttribute";
+    private const string OverAttrFullName = "Rask.Core.Routing.OverAttribute<TList>";
     private const string QueryParamAttrFullName = "Rask.Core.Routing.QueryParamAttribute";
     private const string RouteParamAttrFullName = "Rask.Core.Routing.RouteParamAttribute";
     private const string SkipFactoryAttrFullName = "Rask.Core.SkipFactoryAttribute";
@@ -45,10 +46,6 @@ public sealed partial class RoutesGenerator : IIncrementalGenerator
                 static (ctx, _) => GetCandidate(ctx))
             .Where(static c => c is not null)
             .Select(static (c, _) => c!);
-
-        // The per-page `SomePage.Url(...)` / `SomePage.Go(...)` helpers are C# 14 static extension members,
-        // emitted unconditionally: Rask requires C# 15, and build/Rask.Core.targets stops a project that
-        // pins an older LangVersion (RASKLANG001) before the generated source could fail to parse.
 
         // The ONE Routes class lives in the project's root namespace, so code anywhere under it reaches
         // every page with no using. The assembly name stands in when RootNamespace is not set.
@@ -134,12 +131,15 @@ public sealed partial class RoutesGenerator : IIncrementalGenerator
         string TypeName,
         string FullyQualifiedName,
         EquatableArray<string> Templates,
+        EquatableArray<LocationInfo> TemplateLocations,
         string? ParentTypeFqn,
         EquatableArray<RoutePropInfo> Properties,
         LocationInfo RouteAttrLocation,
         bool IsNotFound,
         bool HasRouteAttr,
-        bool IsPubliclyVisible = true);
+        bool IsPubliclyVisible = true,
+        bool HasEditor = false,
+        string? OverStray = null);
 
     private readonly record struct RoutePropInfo(
         string Name,
@@ -155,7 +155,9 @@ public sealed partial class RoutesGenerator : IIncrementalGenerator
         bool NeedsAotRegistration,
         LocationInfo Location,
         bool IsList = false,
-        string? TypedIdValueTypeName = null);
+        bool IsEnum = false,
+        LocationInfo RedundantNameAt = default,
+        bool IsRangeOfDays = false);
 
     private sealed record OrphanCandidate(
         string ClassFqn,

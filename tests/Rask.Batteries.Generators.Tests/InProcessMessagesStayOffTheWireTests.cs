@@ -2,8 +2,8 @@ using Rask.Cqrs;
 
 namespace Rask.Batteries.Generators.Tests;
 
-// A job payload and a domain event are only ever sent by the server to itself. With a codec, anyone could
-// POST one to /_rask/cqrs and run its handler at once — a welcome-mail job becomes an open mail relay.
+// A job payload and a domain event are only ever sent by the server to itself. With a codec, any transport could
+// carry one in and run its handler at once — a welcome-mail job becomes an open mail relay.
 public sealed class InProcessMessagesStayOffTheWireTests
 {
     [Fact]
@@ -34,7 +34,7 @@ public sealed class InProcessMessagesStayOffTheWireTests
             }
             """;
 
-        var run = GeneratorHarness.Run(source, new CqrsCodecGenerator(), "Rask.Cqrs", "Rask.Cqrs.Client", "Rask.Wire");
+        var run = GeneratorHarness.Run(source, new CqrsCodecGenerator(), "Rask.Cqrs", "Rask.Cqrs.TestTransport", "Rask.Wire");
 
         Assert.Empty(run.GeneratedCompileErrors());
         var codecs = run.GeneratedSource("__RaskCqrsCodecs");

@@ -79,6 +79,13 @@ public sealed partial class OperationGenerator
         /// <summary>Whether the aggregate gates the member it writes (<c>b.Gated</c>): hidden, and unread, while shut.</summary>
         public bool Gated { get; init; }
 
+        /// <summary>
+        ///     The rule of the generated <c>Update</c>'s member it writes, one that carries <c>[Authorize]</c> — the name of
+        ///     the operations class's field (<c>__Truck_PriceRule</c>): shown read-only to anyone the rule does not admit,
+        ///     whose save keeps the stored value. Null for a field anyone writes.
+        /// </summary>
+        public string? Locked { get; init; }
+
         /// <summary>Whether it holds a list of plain values — the ids of links — handed on as it is.</summary>
         public bool Values { get; init; }
 
@@ -87,11 +94,18 @@ public sealed partial class OperationGenerator
         ///     property's it writes — so its label, its help and every message about it say what the domain named it.
         /// </summary>
         public string? Naming { get; init; }
+
+        /// <summary>
+        ///     What the operation's request (<c>Supply.UpdateRequest</c>) is filled with, read off <c>aggregate</c>: a group's or a
+        ///     list's rows built as the request's own nested types; null for a field filled as <see cref="Fill" /> says.
+        /// </summary>
+        public string? RequestFill { get; init; }
     }
 
     private static FormField? FieldOf(EntryValue value, INamedTypeSymbol aggregate)
     {
         var input = InputName(aggregate.Name, value.Operation);
+        var request = RequestName(aggregate.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat), value.Operation);
         FormField? field;
         if (value.Ids is { } ids)
         {
@@ -99,11 +113,11 @@ public sealed partial class OperationGenerator
         }
         else if (value.Rows is not null)
         {
-            field = RowsFieldOf(value, aggregate, input);
+            field = RowsFieldOf(value, aggregate, input, request);
         }
         else
         {
-            field = ParameterFieldOf(value, aggregate) ?? GroupFieldOf(value, aggregate, input) ?? RowsFieldOf(value, aggregate, input);
+            field = ParameterFieldOf(value, aggregate) ?? GroupFieldOf(value, aggregate, input, request) ?? RowsFieldOf(value, aggregate, input, request);
         }
 
         if (field is not null && DisplayedBy(value, aggregate) is { } display)
@@ -111,8 +125,23 @@ public sealed partial class OperationGenerator
             field = field with { Naming = ValidationAttributeSource.Written(display) };
         }
 
+        if (field is { Rows: null, Values: false } && LockedRule(value, aggregate) is { } locked)
+        {
+            field = field with { Locked = locked };
+        }
+
         return field is { Rows: null } && GatedNames(aggregate).Contains(field.Property) ? field with { Gated = true } : field;
     }
+
+    // A value of the generated Update made from a member that carries [Authorize]: the field its rule is kept in, which the
+    // Update's write of it asks (DefaultBuilder.Guarded). A written operation's parameter is the author's to check.
+    private static string? LockedRule(EntryValue value, INamedTypeSymbol aggregate) =>
+        string.Equals(value.Operation, UpdateName, StringComparison.Ordinal) &&
+        value.Annotated is IPropertySymbol property &&
+        AggregateShape.IsAggregate(property.ContainingType) &&
+        RuleOn(property) is { Grants.Count: > 0 }
+            ? "__" + aggregate.Name + "_" + property.Name + "Rule"
+            : null;
 
     // The [Display] a value is named by: its own — the parameter's, or the property a default entry is made from — else
     // that of the aggregate's property of its name, which the entry writes (`VehicleId vehicle` → `Vehicle`).
@@ -283,7 +312,7 @@ public sealed partial class OperationGenerator
     }
 
     private static string EntryResult(OperatedAggregate aggregate, Operation operation) =>
-        operation.Factory ? TaskFqn + "<" + aggregate.FullyQualifiedName + ">" : TaskFqn;
+        operation.Factory || operation.ReturnsSelf ? TaskFqn + "<" + aggregate.FullyQualifiedName + ">" : TaskFqn;
 
     // Whether the form takes its entry as `{Operation}Entry`, a delegate it declares: one past a Func's sixteen, or one
     // whose signature another operation shares, told apart by the mark its hidden overload takes first.
@@ -344,8 +373,8 @@ public sealed partial class OperationGenerator
     private static string? RenderForms(OperatedAggregate aggregate, Dictionary<string, int> signatures, List<Unformed> unformed)
     {
         var formed = Formed(aggregate, signatures, unformed);
-        var deleting = aggregate.Dialog && aggregate.Delete is not null;
-        if (formed.Count == 0 && !deleting)
+        var edited = Edited(aggregate);
+        if (formed.Count == 0 && !edited)
         {
             return null;
         }
@@ -359,9 +388,15 @@ public sealed partial class OperationGenerator
         }
 
         s.AppendLine();
+        var requested = Requested(aggregate, formed);
+        AppendRequests(s, aggregate, requested);
         foreach (var (operation, _) in formed)
         {
-            AppendInput(s, aggregate, operation);
+            // The shared model is written once, with the update's fields.
+            if (!(operation.Factory && SharesInput(aggregate, operation)))
+            {
+                AppendInput(s, aggregate, operation);
+            }
         }
 
         var forms = aggregate.Name + "OperationForms";
@@ -371,14 +406,23 @@ public sealed partial class OperationGenerator
         s.AppendLine("{");
         if (formed.Count > 0)
         {
-            AppendRegistrations(s, aggregate, formed);
+            AppendRegistrations(s, aggregate, formed, requested);
         }
 
-        if (deleting)
+        AppendFormMembers(s, aggregate, formed);
+        AppendRequestMembers(s, aggregate, requested);
+        if (edited)
         {
-            AppendDialogDelete(s, aggregate);
+            AppendEditor(s, aggregate);
         }
 
+        s.AppendLine("}");
+        return s.ToString();
+    }
+
+    // Each formed operation's opening, loader, reader, shapes and rules, then what they share.
+    private static void AppendFormMembers(StringBuilder s, OperatedAggregate aggregate, List<(Operation Operation, bool Marked)> formed)
+    {
         // A classic extension of the seed, which the chain analyzer knows as an opening that takes the owed steps itself.
         foreach (var (operation, marked) in formed)
         {
@@ -393,10 +437,13 @@ public sealed partial class OperationGenerator
             AppendRules(s, aggregate, operation);
         }
 
+        if (aggregate.Editor.Shared)
+        {
+            AppendSharedRules(s, aggregate);
+        }
+
         AppendShapeHelpers(s, formed);
         AppendMarkedEntries(s, aggregate, formed);
-        s.AppendLine("}");
-        return s.ToString();
     }
 
     // The operations a form is made for: every parameter one a field holds. One whose entry takes what another's takes is
@@ -512,10 +559,13 @@ public sealed partial class OperationGenerator
         }
     }
 
-    private static void AppendRegistrations(StringBuilder s, OperatedAggregate aggregate, List<(Operation Operation, bool Marked)> formed)
+    private static void AppendRegistrations(
+        StringBuilder s, OperatedAggregate aggregate, List<(Operation Operation, bool Marked)> formed, List<Operation> requested)
     {
         s.AppendLine("    [global::System.Runtime.CompilerServices.ModuleInitializer]");
-        foreach (var (_, type) in formed.SelectMany(f => NestedModels(aggregate, f.Operation)))
+        // A request's members are bound and its refusals placed by reflection over its public properties, as a model's are.
+        var requests = requested.SelectMany(o => NestedModelNames(o).Select(n => RequestName(aggregate, o) + "." + n.Model).Prepend(RequestName(aggregate, o)));
+        foreach (var type in formed.SelectMany(f => NestedModels(aggregate, f.Operation)).Select(static n => n.Type).Concat(requests))
         {
             s.Append("    [global::System.Diagnostics.CodeAnalysis.DynamicDependency(global::System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicProperties, typeof(")
                 .Append(type).AppendLine("))]");
@@ -534,25 +584,7 @@ public sealed partial class OperationGenerator
                 s.Append("        ").Append(ValidationFqn).Append(".RegisterRequiredFields(typeof(").Append(type).Append("), ").Append(key).AppendLine("Required);");
             }
 
-            // A value object of several values that may be absent: nothing in its group is required until one is filled.
-            var optional = operation.Parameters.Select(static p => p.Field!).Where(static f => f is { Group: not null, Optional: true }).ToList();
-            if (optional.Count > 0)
-            {
-                s.Append("        ").Append(ValidationFqn).Append(".RegisterOptionalFields(typeof(").Append(input).Append("), static property => property is ")
-                    .Append(string.Join(" or ", optional.Select(static f => SymbolDisplay.FormatLiteral(f.Property, quote: true)))).AppendLine(");");
-            }
-
-            foreach (var rows in operation.Parameters.Select(static p => p.Field!.Rows).OfType<FormRows>())
-            {
-                var optionalGroups = rows.Members.Where(static m => m is { Group: not null, Optional: true }).ToList();
-                if (optionalGroups.Count > 0)
-                {
-                    s.Append("        ").Append(ValidationFqn).Append(".RegisterOptionalFields(typeof(").Append(input).Append('.').Append(rows.Model)
-                        .Append("), static property => property is ")
-                        .Append(string.Join(" or ", optionalGroups.Select(static f => SymbolDisplay.FormatLiteral(f.Property, quote: true)))).AppendLine(");");
-                }
-            }
-
+            AppendOptionalRegistrations(s, input, operation);
             var gated = operation.Parameters.Select(static p => p.Field!).Where(static f => f.Gated).ToList();
             if (gated.Count > 0)
             {
@@ -561,7 +593,17 @@ public sealed partial class OperationGenerator
                     .AppendLine(", _ => false });");
             }
 
-            s.Append("        ").Append(ValidationFqn).Append(".RegisterStoreRules(typeof(").Append(input).Append("), static _ => new ").Append(operation.Name).AppendLine("Rules());");
+            var locked = operation.Parameters.Select(static p => p.Field!).Where(static f => f.Locked is not null).ToList();
+            if (locked.Count > 0)
+            {
+                s.Append("        ").Append(ValidationFqn).Append(".RegisterReadOnlyFields(typeof(").Append(input).Append("), static property => property switch { ")
+                    .Append(string.Join(", ", locked.Select(f => SymbolDisplay.FormatLiteral(f.Property, quote: true) + " => !global::Rask.Data.GeneratedOperations.Admits(" +
+                                                                 OperationsClass(aggregate) + "." + f.Locked + ")")))
+                    .AppendLine(", _ => false });");
+            }
+
+            s.Append("        ").Append(ValidationFqn).Append(".RegisterStoreRules(typeof(").Append(input).Append("), static _ => new ")
+                .Append(SharesInput(aggregate, operation) ? "Input" : operation.Name).AppendLine("Rules());");
             var clearable = operation.Parameters.Select(static p => p.Field!).Where(static f => f.Clearable).ToList();
             if (clearable.Count > 0)
             {
@@ -571,62 +613,56 @@ public sealed partial class OperationGenerator
             }
         }
 
-        s.AppendLine("    }");
-        s.AppendLine();
-    }
-
-    // `Ui.EditorDialog.In("edit")[…].Delete(Driver.Delete)`: the dialog's Delete button, over the record its key names —
-    // tried as it is stored now (a record deleted meanwhile says it is gone), then deleted at the version stored now.
-    private static void AppendDialogDelete(StringBuilder s, OperatedAggregate aggregate)
-    {
-        var entry = "global::System.Func<" + aggregate.IdType + ", " + (aggregate.Versioned ? "int, " : "") + TokenFqn + ", " + TaskFqn + ">";
-        var parse = string.Equals(aggregate.IdType, "string", StringComparison.Ordinal)
-            ? "editing is { } id"
-            : aggregate.IdType.TrimEnd('?') + ".TryParse(editing, out var id)";
-        var version = aggregate.Versioned ? "aggregate.Version, " : "";
-
-        s.Append("    /// <summary>A Delete button in the dialog for the <c>").Append(aggregate.Name)
-            .AppendLine("</c> its key names: tried first, asked, then deleted through the entry.</summary>");
-        s.AppendLine("    /// <param name=\"dialog\">The editor dialog.</param>");
-        s.Append("    /// <param name=\"delete\">The delete: <c>").Append(aggregate.Name).AppendLine(".Delete</c>.</param>");
-        s.AppendLine("    /// <returns>The same dialog.</returns>");
-        s.Append("    public static global::Rask.UiEditorDialog Delete(this global::Rask.UiEditorDialog dialog, ").Append(entry).AppendLine(" delete)");
-        s.AppendLine("    {");
-        s.AppendLine("        dialog.Deleting(");
-        s.Append("            async (editing, cancellationToken) => ").Append(parse)
-            .Append(" ? await global::Rask.Data.GeneratedOperations.TryRemoveAsStored<").Append(aggregate.FullyQualifiedName)
-            .AppendLine(">(id!, cancellationToken).ConfigureAwait(false) : global::System.Array.Empty<" + FailureFqn + ">(),");
-        s.AppendLine("            async (editing, cancellationToken) =>");
-        s.AppendLine("            {");
-        s.Append("                if (").Append(parse).AppendLine(")");
-        s.AppendLine("                {");
-        if (aggregate.Versioned)
+        foreach (var operation in requested)
         {
-            s.Append("                    var aggregate = await global::Rask.Data.GeneratedOperations.Stored<").Append(aggregate.FullyQualifiedName)
-                .AppendLine(">(id!, cancellationToken).ConfigureAwait(false);");
+            AppendRequestRegistrations(s, aggregate, operation);
         }
 
-        s.Append("                    await delete(id, ").Append(version).AppendLine("cancellationToken).ConfigureAwait(false);");
-        s.AppendLine("                }");
-        s.AppendLine("            },");
-        s.Append("            static () => global::Rask.Data.GeneratedOperations.Admits(").Append(RuleReference(aggregate, aggregate.Delete?.Rule)).AppendLine("));");
-        s.AppendLine("        return dialog;");
         s.AppendLine("    }");
         s.AppendLine();
     }
 
-    private static string InputName(OperatedAggregate aggregate, Operation operation) => InputName(aggregate.Name, operation.Name);
+    // A value object of several values that may be absent: nothing in its group is required until one is filled.
+    private static void AppendOptionalRegistrations(StringBuilder s, string input, Operation operation)
+    {
+        var optional = operation.Parameters.Select(static p => p.Field!).Where(static f => f is { Group: not null, Optional: true }).ToList();
+        if (optional.Count > 0)
+        {
+            s.Append("        ").Append(ValidationFqn).Append(".RegisterOptionalFields(typeof(").Append(input).Append("), static property => property is ")
+                .Append(string.Join(" or ", optional.Select(static f => SymbolDisplay.FormatLiteral(f.Property, quote: true)))).AppendLine(");");
+        }
+
+        foreach (var rows in operation.Parameters.Select(static p => p.Field!.Rows).OfType<FormRows>())
+        {
+            var optionalGroups = rows.Members.Where(static m => m is { Group: not null, Optional: true }).ToList();
+            if (optionalGroups.Count > 0)
+            {
+                s.Append("        ").Append(ValidationFqn).Append(".RegisterOptionalFields(typeof(").Append(input).Append('.').Append(rows.Model)
+                    .Append("), static property => property is ")
+                    .Append(string.Join(" or ", optionalGroups.Select(static f => SymbolDisplay.FormatLiteral(f.Property, quote: true)))).AppendLine(");");
+            }
+        }
+    }
+
+    // `DriverUpdateInput`, or `DriverInput` for the create and update an editor shares one model between.
+    private static string InputName(OperatedAggregate aggregate, Operation operation) =>
+        SharesInput(aggregate, operation) ? aggregate.Name + "Input" : InputName(aggregate.Name, operation.Name);
 
     private static string InputName(string aggregate, string operation) => aggregate + operation + "Input";
 
-    private static void AppendInput(StringBuilder s, OperatedAggregate aggregate, Operation operation)
+    // How the fields start: a new aggregate's (the shared model) and a stored one's, read at its version.
+    private static void AppendInputStarts(StringBuilder s, OperatedAggregate aggregate, Operation operation, string input)
     {
-        var input = InputName(aggregate, operation);
-        s.Append("/// <summary>The fields of a form over <c>").Append(aggregate.Name).Append('.').Append(operation.Name)
-            .AppendLine("(…)</c>: one per parameter.</summary>");
-        s.AppendLine(HiddenFqn);
-        s.Append(aggregate.Accessibility).Append(" sealed class ").AppendLine(input);
-        s.AppendLine("{");
+        if (SharesInput(aggregate, operation))
+        {
+            s.AppendLine("    /// <summary>Starts the fields of a new aggregate: what its create's form fills.</summary>");
+            s.Append("    public ").Append(input).AppendLine("() => (Id, IsNew) = (default!, true);");
+            s.AppendLine();
+            s.AppendLine("    /// <summary>Whether the fields make a new aggregate rather than change a stored one.</summary>");
+            s.AppendLine("    internal bool IsNew { get; }");
+            s.AppendLine();
+        }
+
         if (!operation.Factory)
         {
             s.AppendLine("    /// <summary>Starts the fields of the aggregate with <paramref name=\"id\" />, read at <paramref name=\"version\" />.</summary>");
@@ -642,7 +678,18 @@ public sealed partial class OperationGenerator
             s.AppendLine();
             AppendOf(s, aggregate, operation);
         }
+    }
 
+    private static void AppendInput(StringBuilder s, OperatedAggregate aggregate, Operation operation)
+    {
+        var input = InputName(aggregate, operation);
+        s.Append("/// <summary>The fields of a form over <c>").Append(aggregate.Name).Append('.').Append(operation.Name)
+            .AppendLine("(…)</c>: one per parameter.</summary>");
+        s.AppendLine(HiddenFqn);
+        s.Append("[global::Rask.Core.Forms.FormOver(typeof(").Append(aggregate.FullyQualifiedName).AppendLine("))]");
+        s.Append(aggregate.Accessibility).Append(" sealed class ").AppendLine(input);
+        s.AppendLine("{");
+        AppendInputStarts(s, aggregate, operation, input);
         foreach (var parameter in operation.Parameters)
         {
             var field = parameter.Field!;
@@ -785,7 +832,7 @@ public sealed partial class OperationGenerator
         s.AppendLine();
         s.Append("    internal static async ").Append(TaskFqn).Append('<').Append(input).Append("?> ").Append(operation.Name).Append("Load(")
             .Append(aggregate.IdType).Append(" id, ").Append(TokenFqn).AppendLine(" cancellationToken) =>");
-        s.Append("        await global::Rask.Data.GeneratedModelWrites.Find<").Append(aggregate.FullyQualifiedName)
+        s.Append("        await global::Rask.Data.GeneratedModelWrites.FindOrDefault<").Append(aggregate.FullyQualifiedName)
             .Append(">(id!, cancellationToken) is { } aggregate ? new ")
             .Append(input).Append("(id, ").Append(aggregate.Versioned ? "aggregate.Version" : "0").Append(')');
         var fills = operation.Parameters.Where(static p => p.Field!.Fill is not null)
@@ -832,10 +879,13 @@ public sealed partial class OperationGenerator
         s.Append("                    var failures = new ").Append(FailureListFqn).AppendLine("();");
         s.Append("                    if (!").Append(operation.Name).Append("Read(input, failures").Append(Outs(operation)).AppendLine("))");
         s.AppendLine("                    {");
-        s.AppendLine("                        throw new global::Rask.Cqrs.RaskValidationException(failures);");
+        s.AppendLine("                        throw global::Rask.Data.GeneratedOperations.Refused(failures);");
         s.AppendLine("                    }");
         s.AppendLine();
-        s.Append("                    await operation(").Append(marked ? "default, " : "");
+        // What the form saved goes to its host (an aggregate's editor hands it to `saved:`): the aggregate an entry hands
+        // back, else the id it changed, which the host reads the aggregate by only when it wants it.
+        var returns = operation.Factory || operation.ReturnsSelf;
+        s.Append(returns ? "                    return await operation(" : "                    await operation(").Append(marked ? "default, " : "");
         if (!operation.Factory)
         {
             s.Append("input.Id, ");
@@ -846,6 +896,11 @@ public sealed partial class OperationGenerator
         }
 
         s.Append(arguments.Length > 0 ? arguments + ", " : "").AppendLine("cancellationToken);");
+        if (!returns)
+        {
+            s.AppendLine("                    return input.Id;");
+        }
+
         s.AppendLine("                },");
     }
 
@@ -857,9 +912,12 @@ public sealed partial class OperationGenerator
     private static string Argument(OperationParameter parameter) => "__p_" + parameter.Name.TrimStart('@');
 
     // The fields made into the operation's arguments: each value object through its rules, every refusal collected.
-    private static void AppendReader(StringBuilder s, OperatedAggregate aggregate, Operation operation)
+    private static void AppendReader(StringBuilder s, OperatedAggregate aggregate, Operation operation) =>
+        AppendReader(s, aggregate, operation, InputName(aggregate, operation), request: false);
+
+    // The same over the operation's request (`Supply.UpdateRequest`), whose number or id is held empty behind its plain member.
+    private static void AppendReader(StringBuilder s, OperatedAggregate aggregate, Operation operation, string input, bool request)
     {
-        var input = InputName(aggregate, operation);
         s.AppendLine();
         s.Append("    private static bool ").Append(operation.Name).Append("Read(").Append(input).Append(" input, ").Append(FailureListFqn).Append(" failures");
         foreach (var parameter in operation.Parameters)
@@ -873,7 +931,7 @@ public sealed partial class OperationGenerator
         {
             var field = parameter.Field!;
             // A gated field is not shown while its gate is shut, so what it holds is not read: kept, or nothing.
-            var made = Made(operation, field);
+            var made = Made(operation, field, request);
             if (field.Gated)
             {
                 var kept = field.Change is { } change ? change + ".Keep" : "default!";
@@ -890,19 +948,19 @@ public sealed partial class OperationGenerator
         {
             if (field.Group is not null)
             {
-                AppendGroupMade(s, input, operation, field);
+                AppendGroupMade(s, input, operation, field, request);
             }
             else if (field.Rows is not null)
             {
-                AppendRowsMade(s, input, operation, field);
+                AppendRowsMade(s, input, operation, field, request);
             }
         }
     }
 
-    private static string Made(Operation operation, FormField field)
+    private static string Made(Operation operation, FormField field, bool request)
     {
         var name = SymbolDisplay.FormatLiteral(field.Property, quote: true);
-        var given = "input." + field.Property;
+        var given = Held("input", field, request);
         if (field.Group is not null)
         {
             return operation.Name + field.Property + "Made(" + given + ", " + name + ", failures)" + (field.Optional ? "" : "!");

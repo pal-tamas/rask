@@ -36,13 +36,13 @@ public sealed class AccountPrincipalsTests
     {
         await using var db = harness.NewContext();
         var user = TestUser.Blank();
-        user.GrantRole(role);
+        user.GrantRole(new Role(role));
         db.Add(user);
         var id = Guid.CreateVersion7();
         var entry = db.Entry(user);
-        entry.Property(nameof(Authenticatable.Id)).CurrentValue = id;
-        entry.Property(nameof(Authenticatable.Email)).CurrentValue = Authenticatable.NormalizeEmail(email);
-        entry.Property("PasswordHash").CurrentValue = "x";
+        entry.Property(nameof(TestUser.Id)).CurrentValue = id;
+        entry.Property(nameof(TestUser.Email)).CurrentValue = AccountCredentials.NormalizeEmail(email);
+        entry.Property(nameof(TestUser.Password)).CurrentValue = PasswordHash.Stored("x");
         await db.SaveChangesAsync(TestContext.Current.CancellationToken);
         return id;
     }

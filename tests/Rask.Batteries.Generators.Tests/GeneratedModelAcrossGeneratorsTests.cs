@@ -25,13 +25,13 @@ public class GeneratedModelAcrossGeneratorsTests
 
         """;
 
-    // Rask.Cqrs.Client is here for its [assembly: RaskCqrsTransport]: without a transport the codec
+    // Rask.Cqrs.TestTransport is here for its [assembly: RaskCqrsTransport]: without a transport the codec
     // generator emits nothing at all, and every assertion below would pass against an empty run.
     private static GeneratorRun RunCodec(string source) =>
         GeneratorHarness.Run(
             Entities + source,
             [new ModelInputGenerator(), new CqrsCodecGenerator()],
-            "Rask.Data", "Rask.Cqrs", "Rask.Cqrs.Client", "Rask.Wire", "Microsoft.EntityFrameworkCore");
+            "Rask.Data", "Rask.Cqrs", "Rask.Cqrs.TestTransport", "Rask.Wire", "Microsoft.EntityFrameworkCore");
 
     [Fact]
     public void An_unresolved_Model_type_beside_an_aggregate_is_RASK053_since_no_model_is_generated()

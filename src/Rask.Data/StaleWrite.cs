@@ -1,8 +1,5 @@
 using System.Data.Common;
-using System.Runtime.CompilerServices;
 using Microsoft.EntityFrameworkCore;
-using Rask.Cqrs;
-using Rask.Wire;
 
 namespace Rask.Data;
 
@@ -37,22 +34,9 @@ internal static class StaleWrite
     /// </summary>
     internal static Func<string> GoneSentence { get; set; } = static () => GoneMessage;
 
-    // The refusals said for a version that moved on, told apart from a rule's whole-form refusal by identity, not text.
-    private static readonly ConditionalWeakTable<RaskValidationException, object> Stale = new();
+    internal static Stale Refusal(Exception? cause = null) => new(Sentence(), innerException: cause);
 
-    /// <summary>The refusal, carrying what actually failed for the log.</summary>
-    internal static RaskValidationException Refusal(Exception? cause = null)
-    {
-        var refusal = new RaskValidationException([new FieldFailure(Sentence(), [])], cause);
-        Stale.AddOrUpdate(refusal, refusal);
-        return refusal;
-    }
-
-    /// <summary>The refusal of a write over a row that was read and is gone now — deleted, or soft-deleted, since.</summary>
-    internal static RaskValidationException Gone(Exception? cause = null) => new([new FieldFailure(GoneSentence(), [])], cause);
-
-    /// <summary>Whether <paramref name="refusal" /> is this one — a version that moved on — rather than a rule's.</summary>
-    internal static bool IsStale(RaskValidationException refusal) => Stale.TryGetValue(refusal, out _);
+    internal static NotFound Gone(Exception? cause = null) => new RowMissing(GoneSentence(), cause);
 
     /// <summary>
     ///     Saves <paramref name="context" /> as one unit (<see cref="SaveUnit" />), refusing a stale save with the sentence

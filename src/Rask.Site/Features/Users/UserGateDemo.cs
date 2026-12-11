@@ -14,7 +14,7 @@ public sealed partial class UserGateDemo : Component
     protected override async Task OnUnmount() => _auth.Changed -= StateHasChanged;
 
     private UiCallout? AdminPanel() =>
-        _auth.Current.IsInRole("admin")
+        _auth.Current.IsInRole(Role.Admin.Name)
             ? Ui.Callout.Warning.Heading("🔑 Admin-only panel")
             : null;
 
@@ -29,9 +29,9 @@ public sealed partial class UserGateDemo : Component
                 : [
                     P.Class("text-zinc-500 dark:text-white/70")["You are signed out."],
                     Div.Class("flex gap-2 flex-wrap items-center")[
-                        Ui.Button.Primary.OnClick(() => _auth.SignIn("alice", "user"))["Sign in as user"],
+                        Ui.Button.Primary.OnClick(() => _auth.SignIn("alice", Role.User))["Sign in as user"],
                         Ui.Button.Filled.Amber
-                            .OnClick(() => _auth.SignIn("rootadmin", "admin"))["Sign in as admin"]
+                            .OnClick(() => _auth.SignIn("rootadmin", Role.Admin))["Sign in as admin"]
                     ]]
         ];
 }

@@ -102,7 +102,7 @@ public partial class AuthorizeTests
     [Fact]
     public void A_slots_indexer_hands_the_gate_back_so_its_own_content_follows()
     {
-        Func<Component> gate = () => Authorize("admin").Forbidden[Span["FORBIDDEN"]][Span["ADMIN PANEL"]];
+        Func<Component> gate = () => Authorize(Role.Admin).Forbidden[Span["FORBIDDEN"]][Span["ADMIN PANEL"]];
 
         var admin = Render(User("root", "admin"), gate);
         var user = Render(User("ann", "user"), gate);
@@ -116,7 +116,7 @@ public partial class AuthorizeTests
     [Fact]
     public void A_user_in_the_role_is_admitted()
     {
-        var gate = () => Authorize("admin").Authorized(_ => Span["AUTHED"]).Forbidden[Span["FORBIDDEN"]];
+        var gate = () => Authorize(Role.Admin).Authorized(_ => Span["AUTHED"]).Forbidden[Span["FORBIDDEN"]];
 
         var html = Render(User("root", "admin"), gate);
 
@@ -126,7 +126,7 @@ public partial class AuthorizeTests
     [Fact]
     public void A_signed_in_user_outside_the_role_sees_the_Forbidden_slot()
     {
-        var gate = () => Authorize("admin").Authorized(_ => Span["AUTHED"]).NotSignedIn[Span["SIGN IN"]].Forbidden[Span["FORBIDDEN"]];
+        var gate = () => Authorize(Role.Admin).Authorized(_ => Span["AUTHED"]).NotSignedIn[Span["SIGN IN"]].Forbidden[Span["FORBIDDEN"]];
 
         var html = Render(User("alice", "user"), gate);
 
@@ -138,7 +138,7 @@ public partial class AuthorizeTests
     [Fact]
     public void An_anonymous_visitor_of_a_role_gate_sees_the_NotSignedIn_slot()
     {
-        var gate = () => Authorize("admin").NotSignedIn[Span["SIGN IN"]].Forbidden[Span["FORBIDDEN"]];
+        var gate = () => Authorize(Role.Admin).NotSignedIn[Span["SIGN IN"]].Forbidden[Span["FORBIDDEN"]];
 
         var html = Render(Anonymous(), gate);
 
@@ -149,7 +149,7 @@ public partial class AuthorizeTests
     [Fact]
     public void NotAuthorized_stands_in_for_either_refusal_whose_slot_is_not_given()
     {
-        var gate = () => Authorize("admin").NotAuthorized(Span["DENIED"]);
+        var gate = () => Authorize(Role.Admin).NotAuthorized(Span["DENIED"]);
 
         var anonymous = Render(Anonymous(), gate);
         var outsider = Render(User("alice", "user"), gate);
@@ -161,7 +161,7 @@ public partial class AuthorizeTests
     [Fact]
     public void Any_one_of_comma_separated_roles_admits()
     {
-        var gate = () => Authorize("admin, editor").Authorized(_ => Span["AUTHED"]).Forbidden[Span["FORBIDDEN"]];
+        var gate = () => Authorize(Role.Admin, new Role("editor")).Authorized(_ => Span["AUTHED"]).Forbidden[Span["FORBIDDEN"]];
 
         var html = Render(User("alice", "editor"), gate);
 
@@ -388,9 +388,9 @@ public partial class AuthorizeTests
         protected override Component? Render() =>
             Div[
                 AdminOnly
-                    ? Authorize("admin").Authorized(_ => Span["AUTHED"]).NotAuthorized(Span["DENIED"])
+                    ? Authorize(Role.Admin).Authorized(_ => Span["AUTHED"]).NotAuthorized(Span["DENIED"])
                     : Editors
-                        ? Authorize("admin,editor").Authorized(_ => Span["AUTHED"]).NotAuthorized(Span["DENIED"])
+                        ? Authorize(Role.Admin, new Role("editor")).Authorized(_ => Span["AUTHED"]).NotAuthorized(Span["DENIED"])
                         : Authorize().Authorized(_ => Span["AUTHED"]).NotAuthorized(Span["DENIED"])
             ];
     }

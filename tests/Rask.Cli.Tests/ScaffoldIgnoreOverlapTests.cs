@@ -38,12 +38,6 @@ public sealed class ScaffoldIgnoreOverlapTests
     }
 
     [Fact]
-    public void No_wasm_hosted_scaffold_file_lands_where_the_scaffold_ignores_it()
-    {
-        AssertNoOverlap(ProjectGenerator.GenerateWasmHosted(Root, "Shop", new ServerBatteries { Pwa = true }, Version));
-    }
-
-    [Fact]
     public void The_matcher_reads_the_ignore_files_a_scaffold_writes()
     {
         // The vacuous pass this class used to have, pinned shut: a scaffold whose root .gitignore ignores
@@ -117,19 +111,6 @@ public sealed class ScaffoldIgnoreOverlapTests
         ]);
 
         Assert.Empty(Offenders(contents));
-    }
-
-    [Fact]
-    public void A_hosted_app_without_the_browser_pwa_gets_no_key_file()
-    {
-        // On wasm-hosted the push section is conditional on the browser app's PWA, so keys written without it
-        // would be a secret on disk that nothing reads — and a reader's first evidence that the two had
-        // drifted apart.
-        var result = ProjectGenerator.GenerateWasmHosted(Root, "Shop", new ServerBatteries(), Version);
-
-        Assert.DoesNotContain(
-            result.Files,
-            f => Normalize(f.Path).EndsWith(WebPushAssembly.DevelopmentSettingsFile, StringComparison.Ordinal));
     }
 
     [Fact]

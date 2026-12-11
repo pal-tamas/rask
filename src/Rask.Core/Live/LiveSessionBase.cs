@@ -168,7 +168,7 @@ internal abstract class LiveSessionBase : IRenderHandle, ILiveJsHost, IDisposabl
     private readonly Globalization.IRaskCulture? _culture;
 
     // Entered around this session's work so ambient state follows its flow — the tenant of the signed-in
-    // user, and the session's IDataChanges. Optional and held per session: the render path resolves nothing,
+    // user, and the session's data scope. Optional and held per session: the render path resolves nothing,
     // and a host that registers none pays one null check.
     private readonly ISessionWorkScope? _workScope;
 

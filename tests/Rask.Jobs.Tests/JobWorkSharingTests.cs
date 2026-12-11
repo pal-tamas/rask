@@ -72,29 +72,29 @@ public sealed class JobWorkSharingTests
     }
 
     [Fact]
-    public async Task The_watch_hears_a_shared_job_only_for_a_colleague_its_kind_admits_in_its_tenant()
+    public async Task A_shared_jobs_report_is_seen_only_by_a_colleague_its_kind_admits_in_its_tenant()
     {
         await using var h = Readers.Harness(o => o.MaxAttempts = 1);
-        var bob = await Readers.Watch(h, Bob, Acme);
-        var carol = await Readers.Watch(h, Carol, Acme, "loader");
-        var elsewhere = await Readers.Watch(h, Carol, Globex, "loader");
+        var bob = await Readers.Viewer(h, Bob, Acme);
+        var carol = await Readers.Viewer(h, Carol, Acme, "loader");
+        var elsewhere = await Readers.Viewer(h, Carol, Globex, "loader");
         await using var heard = await HeardWork.Everything(h);
         await Enqueue(h, Alice, Acme, new LoaderImport("a"), "Loader's load", shared: true);
         await Enqueue(h, Alice, Acme, new OpenImport("b"), "Alice's own load", shared: false);
 
         await h.RunUntilAsync(() => heard.Heard.Count(w => w.HasEnded) == 2);
 
-        Assert.Equal(["Loader's load"], heard.Heard.Where(carol!.Matches).Select(w => w.Title).Distinct());
-        Assert.DoesNotContain(heard.Heard, bob!.Matches);
-        Assert.DoesNotContain(heard.Heard, elsewhere!.Matches);
+        Assert.Equal(["Loader's load"], heard.Heard.Where(carol!.May).Select(w => w.Title).Distinct());
+        Assert.DoesNotContain(heard.Heard, bob!.May);
+        Assert.DoesNotContain(heard.Heard, elsewhere!.May);
     }
 
     [Fact]
-    public async Task Nobody_signed_in_may_open_the_watch()
+    public async Task Nobody_signed_in_sees_any_work()
     {
         await using var h = Readers.Harness();
 
-        var nobody = await Readers.Watch(h, user: null, Acme);
+        var nobody = await Readers.Viewer(h, user: null, Acme);
 
         Assert.Null(nobody);
     }
@@ -122,7 +122,7 @@ public sealed class JobWorkSharingTests
 
         InvalidOperationException refused;
         using (Current.UseUser(Alice))
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             refused = await Assert.ThrowsAsync<InvalidOperationException>(
                 async () => await h.Queue.Run(new OpenImport("a"), Ct).ByTenant());
@@ -149,7 +149,7 @@ public sealed class JobWorkSharingTests
     private static async Task Enqueue(JobsHarness h, Guid user, Guid tenant, IJob job, string title, bool shared)
     {
         using var who = Current.UseUser(user);
-        using var where = Tenant.Use(tenant);
+        using var where = TenantInFlight.Use(tenant);
         var enqueuing = h.Queue.Enqueue(job, Ct).Shown(title);
         await (shared ? enqueuing.ByTenant() : enqueuing);
     }

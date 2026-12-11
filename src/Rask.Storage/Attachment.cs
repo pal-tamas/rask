@@ -14,7 +14,7 @@ namespace Rask.Storage;
 ///         <c>vehicle.Attach(Attachment.Of(Files.Save(upload.OpenReadStream, upload.Name, upload.Size)))</c> — and nothing is
 ///         stored yet: the bytes are written when the aggregate is saved, inside the operation's transaction. A save that
 ///         fails or rolls back leaves no file behind; a file the store refuses (too large, a type not allowed) is a
-///         <c>RaskValidationException</c> on the property, as any other rule is.
+///         <c>UnprocessableContent</c> on the property, as any other rule is.
 ///     </para>
 ///     <para>
 ///         <b>A file replaced or cleared is deleted once the save commits</b>, and so is the file of a row deleted for

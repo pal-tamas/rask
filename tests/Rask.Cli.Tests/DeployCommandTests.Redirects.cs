@@ -197,7 +197,7 @@ public sealed partial class DeployCommandTests
 
         Assert.Equal(0, exit);
         var runs = runner.Invocations.Where(i => !i.Captured).ToList();
-        var probe = runs.FindIndex(i => i.Arguments.Contains("curlimages/curl:8.23.0"));
+        var probe = runs.FindIndex(i => i.Arguments.Contains("curlimages/curl:8.24.0"));
         var build = runs.FindIndex(i => i.Arguments.Contains("build") && i.Arguments.Contains("rask-caddy:dns-azure"));
         var remove = runs.FindIndex(i => i.Arguments is [.., "rm", "-f", "rask-caddy"]);
         var start = runs.FindIndex(i => i.Arguments.Contains("rask.dns=azure"));

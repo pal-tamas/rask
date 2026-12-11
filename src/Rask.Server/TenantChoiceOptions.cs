@@ -11,13 +11,13 @@ public sealed class TenantChoiceOptions
 
     /// <summary>
     /// The role that may choose a tenant to act in, asked of the signed-in user with <c>IsInRole</c>.
-    /// <see cref="RaskRoles.Admin" /> by default; <see langword="null" /> turns choosing off.
+    /// <see cref="Rask.Role.Admin" /> by default; <see langword="null" /> turns choosing off.
     /// </summary>
     /// <remarks>
     /// Read from the principal your sign-in builds, at every choice. A token that names its administrator another way
     /// (an <c>isAdmin</c> claim) adds a role claim for this, as ASP.NET's <c>[Authorize(Roles = …)]</c> would need.
     /// </remarks>
-    public string? Role { get; set; } = RaskRoles.Admin;
+    public Role? Role { get; set; } = Rask.Role.Admin;
 
     /// <summary>
     /// Whether the signed-in user belongs to a tenant of their own, and so is refused whatever role they hold:

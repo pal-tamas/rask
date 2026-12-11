@@ -74,6 +74,35 @@ public class IncompleteChainAnalyzerTests
     }
 
     [Fact]
+    public async Task A_query_parameter_with_no_initializer_is_no_required_step_whatever_its_type()
+    {
+        const string source = """
+            using Rask.Core;
+            using Rask.Core.Routing;
+            namespace Demo;
+            public enum OrderDir { Ascending, Descending }
+            [Route("/orders")]
+            public sealed partial class OrdersPage : Component
+            {
+                [QueryParam] public OrderDir Dir { get; set; }
+                [QueryParam] public int Number { get; set; }
+                [QueryParam] public System.DateOnly Day { get; set; }
+                protected override Component? Render() => Div;
+            }
+            public sealed partial class Shell : Component
+            {
+                protected override Component? Render() => Div[OrdersPage, OrdersPage.Dir(OrderDir.Descending)];
+            }
+            """;
+
+        var diagnostics = await Diagnostics(source);
+        var errors = BuilderGeneratorHarness.Compile(source).GetDiagnostics(TestContext.Current.CancellationToken).Where(d => d.Severity == DiagnosticSeverity.Error);
+
+        Assert.Empty(diagnostics);
+        Assert.Empty(errors);
+    }
+
+    [Fact]
     public async Task A_half_built_chain_held_in_a_local_is_reported_where_it_is_used_as_a_child()
     {
         var source = Source("protected override Component? Render() { var c = One; return Div[c]; }");

@@ -21,7 +21,7 @@ public sealed class FluentDomainValidationTests : IDisposable
         await using var database = await StartDatabaseAsync();
         var harbour = Harbour.Open("", "nowhere");
 
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(() => harbour.Save(cancellationToken: Token));
+        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => harbour.Save(cancellationToken: Token));
 
         Assert.Equal(["Email", "Name"], refused.Errors.Keys.Order(StringComparer.Ordinal));
         Assert.Equal("A harbour has a name.", Assert.Single(refused.Errors["Name"]));
@@ -41,7 +41,7 @@ public sealed class FluentDomainValidationTests : IDisposable
         stored.Write("port@bergen.no");
         await stored.Save(cancellationToken: Token);
         stored.Write("not an address");
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(() => stored.Save(cancellationToken: Token));
+        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => stored.Save(cancellationToken: Token));
 
         Assert.Equal(["Email"], refused.Errors.Keys);
         Assert.Equal("port@bergen.no", (await database.Load<Harbour>(harbour.Id, Token))!.Email);
@@ -55,7 +55,7 @@ public sealed class FluentDomainValidationTests : IDisposable
         harbour.Add(120);
         harbour.Add(0);
 
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(() => harbour.Save(cancellationToken: Token));
+        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => harbour.Save(cancellationToken: Token));
 
         Assert.Equal("A quay has a length.", Assert.Single(refused.Errors["Quays[1].Length"]));
     }
@@ -67,7 +67,7 @@ public sealed class FluentDomainValidationTests : IDisposable
         var harbour = Harbour.Open("Bergen");
 
         harbour.Recode("TAKEN");
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(() => harbour.Save(cancellationToken: Token));
+        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => harbour.Save(cancellationToken: Token));
 
         Assert.Equal("That code is taken.", Assert.Single(refused.Errors["Code"]));
     }
@@ -112,7 +112,7 @@ public sealed class FluentDomainValidationTests : IDisposable
         var loaded = await database.Load<Harbour>(harbour.Id, Token);
 
         Assert.Equal("lower", loaded!.Sign!.Value);
-        Assert.Contains("A sign is in capitals.", Assert.Throws<RaskValidationException>(() => HarbourCode.Create("lower")).Errors.Values.SelectMany(static m => m));
+        Assert.Contains("A sign is in capitals.", Assert.ThrowsAny<UnprocessableContent>(() => HarbourCode.Create("lower")).Errors.Values.SelectMany(static m => m));
     }
 
     private static async Task Overwrite(TestDatabase database, Guid id, string sign)

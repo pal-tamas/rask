@@ -49,6 +49,7 @@ internal sealed class RaskSqlServerOptionsExtension(SqlServerOptions options, Sq
     [DynamicDependency(DynamicallyAccessedMemberTypes.PublicConstructors, typeof(ZonedQueryCacheKeys<SqlServerCompiledQueryCacheKeyGenerator>))]
     [DynamicDependency(DynamicallyAccessedMemberTypes.PublicConstructors, typeof(SqlServerInTextOrderTranslator))]
     [DynamicDependency(DynamicallyAccessedMemberTypes.PublicConstructors, typeof(RaskSqlServerQuerySqlGeneratorFactory))]
+    [DynamicDependency(DynamicallyAccessedMemberTypes.PublicConstructors, typeof(RelationalModelUpFront))]
     public void ApplyServices(IServiceCollection services)
     {
         // The app's language: what InTextOrder() writes, what a new database is created in, and — where the database's
@@ -72,6 +73,9 @@ internal sealed class RaskSqlServerOptionsExtension(SqlServerOptions options, Sq
 
         // Carried by every UseRaskSqlServer context: a collection of value objects turned NOT NULL is filled with [].
         RaskMigrationsModelDiffer.Register(services);
+
+        // The relational model is built with the model, not raced for by the first saves and queries (RelationalModelUpFront).
+        RelationalModelUpFront.Register(services);
 
         // A column of moments kept as the wall clock is rewritten to UTC as its migration applies (MomentsInUtc).
         // Added, not tried, as the differ is: the provider registers its own generator, and the last registration wins.

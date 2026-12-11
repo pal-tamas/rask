@@ -113,7 +113,8 @@ public sealed class TenantChoiceCookieTests
 
         var response = await ChooseAsync(host, Acme.ToString(), HeaderUser.Admin, fetchSite: "cross-site");
 
-        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+        // Another site is not the app's own page, and an inside API answers it as it answers anyone outside: 404.
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
         Assert.False(response.Headers.Contains("Set-Cookie"));
     }
 
@@ -171,7 +172,7 @@ public sealed class TenantChoiceCookieTests
             Authentication,
             app => Endpoints(app).MapRaskTenantChoice(
                 (Guid _, HttpContext _) => Task.FromResult<object?>(null),
-                o => o.Role = "admin")));
+                o => o.Role = Role.Admin)));
 
         Assert.Contains("o.Cookie(", Unwrap(refused).Message, StringComparison.Ordinal);
     }
@@ -229,7 +230,7 @@ public sealed class TenantChoiceCookieTests
     private static IEndpointRouteBuilder Who(IEndpointRouteBuilder endpoints)
     {
         endpoints.MapGet("/who", context => context.Response.WriteAsync(
-            context.User.FindFirst(Tenant.ClaimType)?.Value ?? "none"));
+            context.User.FindFirst(TenantInFlight.ClaimType)?.Value ?? "none"));
         return endpoints;
     }
 
@@ -242,6 +243,7 @@ public sealed class TenantChoiceCookieTests
         };
         request.Headers.Add(AuthApi.RequestHeader, "1");
         request.Headers.Add("Sec-Fetch-Site", fetchSite);
+        request.FromOwnPage();
         request.Headers.Add(HeaderUser.Header, user);
         request.Headers.Add(HeaderUser.SignInHeader, "session-1");
         return await host.Http.SendAsync(request, TestContext.Current.CancellationToken);

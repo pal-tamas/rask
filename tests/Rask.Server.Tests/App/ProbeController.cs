@@ -9,7 +9,7 @@ namespace Rask.Server.Tests.App;
 ///     controller declared in the test assembly is found the same way an app's own would be.
 /// </remarks>
 [ApiController]
-[Route("api/probe")]
+[Route("external/api/probe")]
 public sealed class ProbeController : ControllerBase
 {
     /// <summary>Answers with the id it was given.</summary>

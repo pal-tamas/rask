@@ -36,7 +36,7 @@ internal static class FragmentKeys
     /// <summary>What every key and tag of a cached fragment starts with, so none collides with the app's own cache entries.</summary>
     internal const string Prefix = "rask:cached:";
 
-    /// <summary>The claim a tenant rides on — the one Rask.Auth stamps and <c>Current.Tenant</c> reads.</summary>
+    /// <summary>The claim a tenant rides on — the one Rask.Auth stamps and <c>Tenant.Current</c> reads.</summary>
     internal const string TenantClaim = "rask:tenant";
 
     /// <summary>The tag every entry of the fragment named <paramref name="nameOrTag" /> carries, and what forgetting a tag removes.</summary>

@@ -46,6 +46,14 @@ internal static class RouteFlattener
             return;
         }
 
+        // A list with pages over it ([Over<CompaniesPage>]) is still a page of its own: its address opens it alone, unless
+        // a child of its own stands at that address.
+        if (node.SubRoutes.Any(static sub => OverRoutes.ListOf(sub.PageType) is not null)
+            && !node.SubRoutes.Any(static sub => sub.Template.Trim('/').Length == 0))
+        {
+            leaves.Add(BuildLeaf(fullTemplate, chain));
+        }
+
         foreach (var sub in node.SubRoutes)
         {
             Walk(sub, fullTemplate, chain, leaves);

@@ -91,12 +91,12 @@ public sealed class TenantFilterPlanTests : IDisposable
         await using var database = await SeedAsync();
 
         string acme, globex;
-        using (Tenant.Use(987654))
+        using (TenantInFlight.Use(987654))
         {
             acme = database.Context.Set<Destination>().ToQueryString();
         }
 
-        using (Tenant.Use(123456))
+        using (TenantInFlight.Use(123456))
         {
             globex = database.Context.Set<Destination>().ToQueryString();
         }
@@ -128,7 +128,7 @@ public sealed class TenantFilterPlanTests : IDisposable
         using (Db.UseScope(request.ServiceProvider))
         {
             Assert.Empty(await Destination.Select(d => d.Name));
-            using (Tenant.Across())
+            using (TenantInFlight.Across())
             {
                 Assert.Equal(4, (await Destination.Select(d => d.Name)).Count);
             }
@@ -141,14 +141,14 @@ public sealed class TenantFilterPlanTests : IDisposable
     public async Task An_included_child_collection_is_filtered_and_has_no_catch_all()
     {
         await using var database = await StartAsync();
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             var ledger = Ledger.For("ACME");
             ledger.Add("rent");
             await ledger.Save(cancellationToken: TestContext.Current.CancellationToken);
         }
 
-        using (Tenant.Use(Globex))
+        using (TenantInFlight.Use(Globex))
         {
             var ledger = Ledger.For("GLOBEX");
             ledger.Add("fuel");
@@ -158,14 +158,14 @@ public sealed class TenantFilterPlanTests : IDisposable
 
         string sql;
         List<Ledger> acme, across;
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             var query = database.Context.Set<Ledger>().Include(l => l.Entries).AsNoTracking();
             sql = query.ToQueryString();
             acme = await query.ToListAsync(TestContext.Current.CancellationToken);
         }
 
-        using (Tenant.Across())
+        using (TenantInFlight.Across())
         {
             across = await database.Context.Set<Ledger>().Include(l => l.Entries).AsNoTracking()
                 .OrderBy(l => l.Reference).ToListAsync(TestContext.Current.CancellationToken);
@@ -181,23 +181,23 @@ public sealed class TenantFilterPlanTests : IDisposable
     public async Task A_complex_type_is_read_with_its_owner_and_only_for_the_tenant()
     {
         await using var database = await StartAsync();
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             await Skiff.Of(3, 4).Save(cancellationToken: TestContext.Current.CancellationToken);
         }
 
-        using (Tenant.Use(Globex))
+        using (TenantInFlight.Use(Globex))
         {
             await Skiff.Of(9, 9).Save(cancellationToken: TestContext.Current.CancellationToken);
         }
 
         List<Skiff> acme, across;
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             acme = await database.Context.Set<Skiff>().AsNoTracking().ToListAsync(TestContext.Current.CancellationToken);
         }
 
-        using (Tenant.Across())
+        using (TenantInFlight.Across())
         {
             across = await database.Context.Set<Skiff>().AsNoTracking().ToListAsync(TestContext.Current.CancellationToken);
         }
@@ -215,12 +215,12 @@ public sealed class TenantFilterPlanTests : IDisposable
         var counts = new List<int>();
         foreach (var tenant in new int?[] { Acme, null, Globex, null, Acme })
         {
-            using var scope = tenant is { } number ? Tenant.Use(number) : Tenant.Across();
+            using var scope = tenant is { } number ? TenantInFlight.Use(number) : TenantInFlight.Across();
             counts.Add(await read.Set<DestinationRead>().CountAsync(TestContext.Current.CancellationToken));
         }
 
         string sql;
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             sql = read.Set<DestinationRead>().ToQueryString();
         }
@@ -231,7 +231,7 @@ public sealed class TenantFilterPlanTests : IDisposable
 
     private static async Task<List<string>> InAsync(int tenant)
     {
-        using (Tenant.Use(tenant))
+        using (TenantInFlight.Use(tenant))
         {
             return (await Destination.Select(d => d.Name)).Order().ToList();
         }
@@ -239,7 +239,7 @@ public sealed class TenantFilterPlanTests : IDisposable
 
     private static async Task<List<string>> AcrossAsync()
     {
-        using (Tenant.Across())
+        using (TenantInFlight.Across())
         {
             return (await Destination.Select(d => d.Name)).Order().ToList();
         }
@@ -253,13 +253,13 @@ public sealed class TenantFilterPlanTests : IDisposable
     private static async Task<TestDatabase> Seeded(Task<TestDatabase> starting)
     {
         var database = await starting;
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             await Destination.Named("Budapest").Save(cancellationToken: TestContext.Current.CancellationToken);
             await Destination.Named("Szeged").Save(cancellationToken: TestContext.Current.CancellationToken);
         }
 
-        using (Tenant.Use(Globex))
+        using (TenantInFlight.Use(Globex))
         {
             await Destination.Named("Vienna").Save(cancellationToken: TestContext.Current.CancellationToken);
         }

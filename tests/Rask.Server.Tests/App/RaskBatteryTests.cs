@@ -19,11 +19,11 @@ using Rask.WebPush;
 namespace Rask.Server.Tests.App;
 
 /// <summary>
-///     The user type this app declares. Rask ships none — a generator finds the one
-///     <see cref="Authenticatable" /> in the project and wires the accounts to it — so a test app that asserts
+///     The user type this app declares. Rask ships none — a generator finds the one aggregate saying
+///     <see cref="IUser" /> in the project, gives it the account and wires the accounts to it — so a test app that asserts
 ///     "auth is on by default" has to be an app that has one, the same way a scaffolded app does.
 /// </summary>
-public sealed class TestUser : Authenticatable;
+public sealed partial class TestUser : Aggregate<Guid>, IUser;
 
 /// <summary>Collects log messages so a test can assert on what the host said at startup.</summary>
 internal sealed class CapturingLoggerProvider : Microsoft.Extensions.Logging.ILoggerProvider
@@ -165,7 +165,7 @@ public sealed class RaskBatteryTests
     [Fact]
     public void An_app_with_no_account_type_has_auth_registered_but_quiet()
     {
-        // Always registered, never a switch: an app that declares no User : Authenticatable gets no account services,
+        // Always registered, never a switch: an app that declares no User : IUser gets no account services,
         // no tables and no endpoints — and nothing said at start, because that is an app without accounts, not a mistake.
         //
         // AuthUser is process-wide and this assembly declares TestUser, so the "no account type" state
@@ -198,8 +198,8 @@ public sealed class RaskBatteryTests
             if (declared is not null)
             {
                 // Put it back for whatever runs next in this process.
-                typeof(AuthUser).GetMethod(nameof(AuthUser.Use), genericParameterCount: 1, Type.EmptyTypes)!
-                    .MakeGenericMethod(declared)
+                typeof(AuthUser).GetMethod(nameof(AuthUser.Use), genericParameterCount: 2, Type.EmptyTypes)!
+                    .MakeGenericMethod(declared, typeof(Guid))
                     .Invoke(null, null);
             }
         }
@@ -215,7 +215,6 @@ public sealed class RaskBatteryTests
     [InlineData(nameof(RaskAppOptions.Auth))]
     [InlineData(nameof(RaskAppOptions.Logs))]
     [InlineData(nameof(RaskAppOptions.Snapshots))]
-    [InlineData(nameof(RaskAppOptions.Api))]
     [InlineData(nameof(RaskAppOptions.Pwa))]
     public void An_always_on_battery_has_settings_but_no_switch(string battery)
     {
@@ -374,7 +373,7 @@ public sealed class RaskBatteryTests
             .GetPolicy(RaskDashboardPolicies.Access);
 
         var roles = Assert.Single(policy!.Requirements.OfType<RolesAuthorizationRequirement>());
-        Assert.Contains(RaskRoles.Admin, roles.AllowedRoles);
+        Assert.Contains(Role.Admin.Name, roles.AllowedRoles);
     }
 
     [Fact]

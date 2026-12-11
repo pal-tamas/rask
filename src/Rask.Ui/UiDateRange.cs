@@ -19,7 +19,7 @@ namespace Rask;
 /// </para>
 /// <para>
 /// One value in an address: <c>2026-10-01..2026-10-09</c>, and <c>~last7Days</c> after it when a preset made it. So
-/// <c>[QueryParam("period")] public UiDateRange? Period { get; set; }</c> binds it as it binds a number, and text that
+/// <c>[QueryParam] public UiDateRange? Period { get; set; }</c> binds it as it binds a number, and text that
 /// is no range leaves the property unset.
 /// </para>
 /// </remarks>

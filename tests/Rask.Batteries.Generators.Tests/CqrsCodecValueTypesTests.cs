@@ -49,7 +49,7 @@ public class CqrsCodecValueTypesTests
             source,
             [new ValueObjectFactoryGenerator(), new CqrsCodecGenerator()],
             Options,
-            "Rask.Cqrs", "Rask.Cqrs.Client", "Rask.Data", "Rask.Wire", "Microsoft.Extensions.DependencyInjection.Abstractions");
+            "Rask.Cqrs", "Rask.Cqrs.TestTransport", "Rask.Data", "Rask.Wire", "Microsoft.Extensions.DependencyInjection.Abstractions");
 
     [Fact]
     public void A_contract_carrying_record_structs_value_objects_and_typed_ids_has_a_codec_that_compiles()
@@ -89,7 +89,7 @@ public class CqrsCodecValueTypesTests
 
         Assert.Contains("var __refusals = new global::Rask.Wire.WireRefusals();", codec, StringComparison.Ordinal);
         Assert.Contains("return __refusals.Count == 0 ? __message : throw Refused(__refusals);", codec, StringComparison.Ordinal);
-        Assert.Contains("catch (global::Rask.Cqrs.RaskValidationException __refusal)", codec, StringComparison.Ordinal);
+        Assert.Contains("catch (global::Rask.UnprocessableContent __refusal)", codec, StringComparison.Ordinal);
         Assert.Contains("refusals?.Enter(\"Driver\");", codec, StringComparison.Ordinal);
         Assert.Contains("(ref reader, NoFiles, \"result\", null)", codec, StringComparison.Ordinal);
     }

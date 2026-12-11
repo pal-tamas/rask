@@ -38,7 +38,7 @@ public sealed class FileValueTests
     [Fact]
     public void An_empty_file_is_refused()
     {
-        var refused = Assert.Throws<RaskValidationException>(() => ScanFile.Create(Upload.Of("invoice.pdf", []), "Scan"));
+        var refused = Assert.ThrowsAny<UnprocessableContent>(() => ScanFile.Create(Upload.Of("invoice.pdf", []), "Scan"));
 
         Assert.Equal("The file is empty.", Assert.Single(refused.Failures).Message);
         Assert.Equal("Scan", Assert.Single(refused.Failures[0].Fields));
@@ -49,7 +49,7 @@ public sealed class FileValueTests
     {
         var big = Upload.Of("invoice.pdf", [.. "%PDF-"u8, .. new byte[2048]]);
 
-        var refused = Assert.Throws<RaskValidationException>(() => ScanFile.Create(big));
+        var refused = Assert.ThrowsAny<UnprocessableContent>(() => ScanFile.Create(big));
 
         Assert.Equal("The file may be at most 1 KB.", Assert.Single(refused.Failures).Message);
     }
@@ -57,7 +57,7 @@ public sealed class FileValueTests
     [Fact]
     public void A_file_of_another_extension_is_refused_naming_the_types_it_takes()
     {
-        var refused = Assert.Throws<RaskValidationException>(() => ScanFile.Create(Upload.Of("invoice.exe", Pdf)));
+        var refused = Assert.ThrowsAny<UnprocessableContent>(() => ScanFile.Create(Upload.Of("invoice.exe", Pdf)));
 
         Assert.Equal("Choose a file of type .pdf, .jpg.", Assert.Single(refused.Failures).Message);
     }
@@ -97,7 +97,7 @@ public sealed class FileValueTests
     [Fact]
     public void Its_own_message_is_said_once_however_many_rules_the_file_breaks()
     {
-        var refused = Assert.Throws<RaskValidationException>(() => WordedScan.Create(Upload.Of("huge.exe", new byte[100])));
+        var refused = Assert.ThrowsAny<UnprocessableContent>(() => WordedScan.Create(Upload.Of("huge.exe", new byte[100])));
 
         Assert.Equal("Not a good file.", Assert.Single(refused.Failures).Message);
     }
@@ -127,7 +127,7 @@ public sealed class FileValueTests
 
             Assert.Equal("photo.png", scan.File.Name);
             Assert.Equal(".png", ConfiguredScan.__Field.Accept);
-            Assert.Throws<RaskValidationException>(() => ConfiguredScan.Create(Upload.Of("invoice.pdf", Pdf)));
+            Assert.ThrowsAny<UnprocessableContent>(() => ConfiguredScan.Create(Upload.Of("invoice.pdf", Pdf)));
         }
         finally
         {

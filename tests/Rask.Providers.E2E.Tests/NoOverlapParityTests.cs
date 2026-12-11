@@ -79,7 +79,7 @@ public abstract class NoOverlapParityTests(ProviderLeg leg) : ParityTests<NoOver
         RequireServer();
         await Hold(1, "C-1", 1, 0, 5);
 
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(() => Hold(2, "C-1", 2, 3, 7));
+        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => Hold(2, "C-1", 2, 3, 7));
 
         Assert.Equal([NoOverlapDbContext.ChipHeld], refused.Errors["Period"]);
         Assert.Single(refused.Errors);
@@ -103,8 +103,8 @@ public abstract class NoOverlapParityTests(ProviderLeg leg) : ParityTests<NoOver
         RequireServer();
         await Hold(1, "C-1", 1, 10, null);
 
-        var later = await Assert.ThrowsAsync<RaskValidationException>(() => Hold(2, "C-1", 2, 400, 401));
-        var alsoOpen = await Assert.ThrowsAsync<RaskValidationException>(() => Hold(3, "C-1", 3, 0, null));
+        var later = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => Hold(2, "C-1", 2, 400, 401));
+        var alsoOpen = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => Hold(3, "C-1", 3, 0, null));
         await Hold(4, "C-1", 4, 0, 10);
 
         Assert.Equal([NoOverlapDbContext.ChipHeld], later.Errors["Period"]);
@@ -117,7 +117,7 @@ public abstract class NoOverlapParityTests(ProviderLeg leg) : ParityTests<NoOver
         RequireServer();
         await Hold(1, "árvíz-1", 1, 0, 5);
 
-        await Assert.ThrowsAsync<RaskValidationException>(() => Hold(2, "ÁRVÍZ-1", 2, 1, 2));
+        await Assert.ThrowsAnyAsync<UnprocessableContent>(() => Hold(2, "ÁRVÍZ-1", 2, 1, 2));
         await Hold(3, "arviz-1", 3, 1, 2);
         await Hold(4, "árvíz-2", 4, 1, 2);
         await Hold(5, "árvíz-1", 5, 1, 2, tenant: "other");
@@ -146,7 +146,7 @@ public abstract class NoOverlapParityTests(ProviderLeg leg) : ParityTests<NoOver
         await Book(3, room: 7, 0, 10);
 
         await Book(4, room: 7, 5, 5);
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(() => Book(5, room: 7, 9, 12));
+        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => Book(5, room: 7, 9, 12));
 
         Assert.Equal([NoOverlapDbContext.RoomTaken], refused.Errors["StartsAt"]);
         Assert.Equal(4, await Count<RoomBooking>());
@@ -164,7 +164,7 @@ public abstract class NoOverlapParityTests(ProviderLeg leg) : ParityTests<NoOver
         booking.EndsAt = 9;
         await db.SaveChangesAsync(Ct);
         booking.EndsAt = 11;
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(() => db.SaveChangesAsync(Ct));
+        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => db.SaveChangesAsync(Ct));
 
         Assert.Equal([NoOverlapDbContext.RoomTaken], refused.Errors["StartsAt"]);
     }
@@ -177,7 +177,7 @@ public abstract class NoOverlapParityTests(ProviderLeg leg) : ParityTests<NoOver
         await Book(2, room: 7, 10, 20);
         await using var db = Open();
 
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(() =>
+        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() =>
             db.Set<RoomBooking>().Where(b => b.Id == 2).ExecuteUpdateAsync(s => s.SetProperty(b => b.StartsAt, 5), Ct));
 
         Assert.Equal([NoOverlapDbContext.RoomTaken], refused.Errors["StartsAt"]);
@@ -210,7 +210,7 @@ public abstract class NoOverlapParityTests(ProviderLeg leg) : ParityTests<NoOver
             await save;
             return true;
         }
-        catch (Exception refused) when (refused is RaskValidationException or DbUpdateException or InvalidOperationException)
+        catch (Exception refused) when (refused is UnprocessableContent or DbUpdateException or InvalidOperationException)
         {
             // Refused by the rule — or, on SQL Server, chosen as the deadlock's victim: either way not written.
             return false;

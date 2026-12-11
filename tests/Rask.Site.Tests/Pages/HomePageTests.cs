@@ -59,7 +59,7 @@ public sealed partial class HomePageTests
         Assert.Contains(">ProductTests.cs</button>", html, StringComparison.Ordinal);
         Assert.Contains(">Aggregate</span>&lt;<span class=\"text-green-700 dark:text-green-400\">ProductId</span>", html, StringComparison.Ordinal);
         Assert.Contains(">Text</span>(Value, MaxLength: 200)", html, StringComparison.Ordinal);
-        Assert.Contains(">Refuse</span>.When(", html, StringComparison.Ordinal);
+        Assert.Contains(">KeepsItsPrice</span>();", html, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -80,7 +80,7 @@ public sealed partial class HomePageTests
         Assert.Contains(">Form</span>.For(<span class=\"text-green-700 dark:text-green-400\">Product</span>.Reprice, Id)", form, StringComparison.Ordinal);
         Assert.DoesNotContain(">Aggregate</span>", form, StringComparison.Ordinal);
         Assert.Contains(">TestDatabase</span>.Start()", test, StringComparison.Ordinal);
-        Assert.Contains("refused.Only(", test, StringComparison.Ordinal);
+        Assert.Contains(">KeepsItsPrice</span>&gt;(", test, StringComparison.Ordinal);
     }
 
     /// <summary>Every shipped piece of the back end has a card, and the card opens its guide.</summary>
@@ -95,7 +95,6 @@ public sealed partial class HomePageTests
     [InlineData("outbox")]
     [InlineData("cache")]
     [InlineData("file-storage")]
-    [InlineData("subscriptions")]
     [InlineData("multi-tenancy")]
     [InlineData("full-text-search")]
     [InlineData("dashboard")]

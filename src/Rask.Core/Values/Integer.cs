@@ -9,7 +9,7 @@ namespace Rask.Values;
 /// </summary>
 /// <remarks>
 ///     The derived record keeps its own typed <c>Value</c>, the <see cref="int" /> or <see cref="long" /> it declares;
-///     the constructor checks the bounds and throws a <see cref="Rask.Cqrs.RaskValidationException" /> when one refuses
+///     the constructor checks the bounds and throws a <see cref="UnprocessableContent" /> when one refuses
 ///     the number. The generated half is <see cref="Text" />'s, for the number's type. Two values are equal when they
 ///     are of the same type and hold the same number.
 /// </remarks>
@@ -28,7 +28,7 @@ public abstract record Integer : Value
     ///     framework's words for each.
     /// </param>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="Min" /> exceeds <paramref name="Max" />.</exception>
-    /// <exception cref="Rask.Cqrs.RaskValidationException">A bound refuses the number.</exception>
+    /// <exception cref="UnprocessableContent">A bound refuses the number.</exception>
 #pragma warning disable IDE1006 // PascalCase on purpose: the declaration reads `Integer(Value, Min: 0, Max: 1000)`
     protected Integer(long Value, long? Min = null, long? Max = null, string? Message = null)
 #pragma warning restore IDE1006

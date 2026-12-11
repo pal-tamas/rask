@@ -92,7 +92,6 @@ public abstract partial class SharedSmokeTests
         await TestSidebarNavAsync();
         await WalkUserComponentsGuideAsync();
         await TestCompositionGuideAsync();
-        await WalkSubscriptionsGuideAsync();
         await WalkLifecycleGuideAsync();
         await WalkRoutingGuideAsync();
         await WalkJsInteropGuideAsync();
@@ -321,24 +320,19 @@ public abstract partial class SharedSmokeTests
         await Page.SetViewportSizeAsync(1280, 720);
     }
 
-    // The CQRS guide (docs/cqrs.md) embeds the counter slice. Driving it end-to-end proves the
-    // source-generated dispatch works on this host: Mount runs a query, the button sends a command
-    // that returns a value and publishes a notification, and a pipeline behaviour logs every dispatch.
-    // If AddRaskCqrs / the generated ModuleInitializer hadn't wired up on this transport, the demo
-    // would throw "No handler is registered" and trip the root error boundary instead.
-    // #1128: Rask.Query on the site — a Render query on ?page=, a dependent query that stays paused, a function query,
-    // and a per-row command whose success refetches what it invalidates.
+    // #1128: queries and commands on the site — a query on ?page=, a query with nothing picked to read, a search query,
+    // and a per-row command that reads the page and the pick again once it ships.
     protected async Task WalkQueryGuideAsync()
     {
         var text = new LocatorAssertionsToHaveTextOptions { Timeout = 15_000 };
         var contains = new LocatorAssertionsToContainTextOptions { Timeout = 15_000 };
-        await SideAsync("Rask.Query", "the dispatcher, cached", "main .markdown-body h1");
+        await SideAsync("Queries and commands", "Queries and commands", "main .markdown-body h1");
         await AssertGuideDemosAsync(1, "query");
 
         var demo = Page.Locator("#query-demo");
         await Expect(demo.Locator("#query-page")).ToHaveTextAsync("Page 1 of 3", text);
         await Expect(demo.Locator(".query-row:not([data-loading])")).ToHaveCountAsync(4, new LocatorAssertionsToHaveCountOptions { Timeout = 15_000 });
-        await Expect(demo.Locator("#query-picked")).ToContainTextAsync("Paused", contains);
+        await Expect(demo.Locator("#query-picked")).ToContainTextAsync("Nothing picked", contains);
         await Expect(demo.Locator("#query-search")).ToHaveTextAsync("book: #6, #12", text);
 
         // The page follows the URL: Next writes ?page=2, and the query re-points at the second page.
@@ -379,15 +373,6 @@ public abstract partial class SharedSmokeTests
             new LocatorAssertionsToBeFocusedOptions { Timeout = 5_000 });
         await Expect(Page.Locator(".rask-route-announcer")).Not.ToBeEmptyAsync(
             new LocatorAssertionsToBeEmptyOptions { Timeout = 3_000 });
-
-        var count = Page.Locator("#cqrs-count");
-        await Expect(count).ToHaveTextAsync("0", new LocatorAssertionsToHaveTextOptions { Timeout = 15_000 });
-
-        // Command → notification → query round-trip: the count increments and the dispatch log renders.
-        await Page.Locator("#cqrs-increment").ClickAsync();
-        await Expect(count).ToHaveTextAsync("1", new LocatorAssertionsToHaveTextOptions { Timeout = 15_000 });
-        await Expect(Page.Locator("#cqrs-log")).ToBeVisibleAsync(
-            new LocatorAssertionsToBeVisibleOptions { Timeout = 15_000 });
 
         await AssertNoGlobalCrashAsync();
     }
@@ -580,7 +565,7 @@ public abstract partial class SharedSmokeTests
         await stuck.Locator("[data-rask-dismiss]").ClickAsync();
         await Expect(stuck).ToHaveCountAsync(0, new LocatorAssertionsToHaveCountOptions { Timeout = 10_000 });
 
-        // A refusal: the second press throws RefusedException, and its own sentence is the error toast —
+        // A refusal: the second press throws Conflict, and its own sentence is the error toast —
         // not "That did not work" — while the page keeps the first press's "Closed".
         await Page.Locator("#refused-close").ClickAsync();
         await Expect(Page.Locator("#refused-state")).ToHaveTextAsync("Closed",
@@ -709,35 +694,6 @@ public abstract partial class SharedSmokeTests
         await Expect(demo).ToContainTextAsync("welcome, rootadmin",
             new LocatorAssertionsToContainTextOptions { Timeout = 10_000 });
         await demo.Locator("button:has-text('Sign out')").ClickAsync();
-    }
-
-    // Subscriptions guide: one publish through IDispatcher reaches both boards, which share nothing with the button but
-    // the notification type, and the tracker — a WatchOrder record its policy admits — hears that ONE order ship. Each
-    // change proves delivery into the page and the re-render after it, in the real browser.
-    protected async Task WalkSubscriptionsGuideAsync()
-    {
-        var contains = new LocatorAssertionsToContainTextOptions { Timeout = 10_000 };
-        await SideAsync("Subscriptions", "push events to every open page", "main .markdown-body h1");
-        await AssertGuideDemosAsync(1, "subscriptions");
-
-        var demo = Page.Locator("#subscription-demo");
-        var boards = demo.Locator(".subscription-board");
-        var tracked = demo.Locator("#subscription-tracked");
-        await Expect(boards).ToHaveCountAsync(2);
-        await Expect(boards.Nth(0)).ToContainTextAsync("No orders yet.", contains);
-        await Expect(tracked).ToContainTextAsync("Place an order to track it.", contains);
-
-        await demo.Locator("#subscription-place").ClickAsync();
-        await demo.Locator("#subscription-place").ClickAsync();
-
-        await Expect(boards.Nth(0)).ToContainTextAsync("#2 rocket skates", contains);
-        await Expect(boards.Nth(1)).ToContainTextAsync("#2 rocket skates", contains);
-        await Expect(boards.Nth(1)).ToContainTextAsync("#1 anvil", contains);
-        await Expect(tracked).ToContainTextAsync("Order #2 is waiting to ship.", contains);
-
-        await demo.Locator("#subscription-ship").ClickAsync();
-
-        await Expect(tracked).ToContainTextAsync("Order #2 has shipped.", contains);
     }
 
     // Lifecycle guide: the Lifecycle / Disposal / Cancellation / Background-service example pages were
@@ -1376,7 +1332,7 @@ public abstract partial class SharedSmokeTests
         // controls themselves; docs/building-form-controls.md is the path for building one back.
         // ---- validation subpage (docs/forms-validation.md) ----
         await SideAsync("Forms — validation", "Forms — validation", "main .markdown-body h1");
-        await AssertGuideDemosAsync(15, "forms-validation");
+        await AssertGuideDemosAsync(16, "forms-validation");
 
         // The rule the page leads with: a value object's Validate, named from the field. A plain bound field
         // says nothing until Save: the message is the value object's own, it goes at the first key of the
@@ -1397,6 +1353,41 @@ public abstract partial class SharedSmokeTests
         await destination.Locator("button[type=submit]").ClickAsync();
         await Expect(Page.GetByText("Saved: Lisbon"))
             .ToBeVisibleAsync(new LocatorAssertionsToBeVisibleOptions { Timeout = 10_000 });
+
+        // A DateRange property is two day pickers under one label. A last day before the first, and the derived
+        // range's two-week rule, are both said under the second picker; a holiday the rules take is booked, and the
+        // page reads its days and whether it lies in this month and this quarter. Every day is picked in the month
+        // the calendar opens on, so the journey holds on any day it runs.
+        var holiday = Page.Locator("form:has(#f-holiday-start)");
+        var holidayEnd = Page.Locator("#f-holiday-end-error");
+        async Task PickAsync(int end, int day)
+        {
+            var picker = holiday.Locator("[data-ui-field-range] > [data-ui-field]").Nth(end).Locator("[data-ui-date-picker]");
+            var calendar = picker.Locator("dialog");
+            await picker.Locator("[data-ui-date-picker-button]").ClickAsync();
+            await Expect(calendar).ToBeVisibleAsync(new LocatorAssertionsToBeVisibleOptions { Timeout = 15_000 });
+            await calendar.Locator("[data-month]").First.Locator("td[data-date]:not([data-outside]) button").Nth(day - 1).ClickAsync();
+            await Expect(calendar).ToBeHiddenAsync(new LocatorAssertionsToBeHiddenOptions { Timeout = 15_000 });
+        }
+
+        await holiday.ScrollIntoViewIfNeededAsync();
+        await PickAsync(0, 10);
+        await PickAsync(1, 5);
+        await holiday.Locator("button[type=submit]").ClickAsync();
+        await Expect(holidayEnd).ToContainTextAsync("before the start",
+            new LocatorAssertionsToContainTextOptions { Timeout = 10_000 });
+        await Expect(Page.Locator("#f-holiday-start-error")).ToBeEmptyAsync();
+        await PickAsync(1, 28);
+        await holiday.Locator("button[type=submit]").ClickAsync();
+        await Expect(holidayEnd).ToContainTextAsync("14 days at most",
+            new LocatorAssertionsToContainTextOptions { Timeout = 10_000 });
+        await PickAsync(1, 20);
+        await holiday.Locator("button[type=submit]").ClickAsync();
+        var booked = Page.Locator("[data-testid='v-holiday-booked']");
+        await Expect(booked).ToContainTextAsync(": 11 days.", new LocatorAssertionsToContainTextOptions { Timeout = 10_000 });
+        await Expect(booked).ToContainTextAsync("Inside this month: yes.");
+        await Expect(booked).ToContainTextAsync("Inside this quarter: yes.");
+        await Expect(holidayEnd).ToBeEmptyAsync();
 
         // A [RegularExpression] is the input's pattern too, marked as the framework's: the browser does not refuse
         // the mismatch in its own words, the page does in the attribute's.

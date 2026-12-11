@@ -6,7 +6,7 @@ namespace Rask.Values;
 ///     A file in hand, read into memory as it was picked — so it is still there when the form is submitted, long after
 ///     the browser's own handle has gone. What a file value object holds
 ///     (<c>record InvoiceScan(Upload File) : FileValue(File, …)</c>), what a form holds in a file field, and what
-///     <c>Ui.FilePicker</c> draws.
+///     <c>Ui.Field.Bind</c> draws.
 /// </summary>
 /// <remarks>
 ///     Its name, size and media type are the browser's word. A <see cref="FileValue" /> checks the size, the extension

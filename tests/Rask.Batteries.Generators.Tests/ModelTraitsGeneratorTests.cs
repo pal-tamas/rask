@@ -1,8 +1,7 @@
 namespace Rask.Batteries.Generators.Tests;
 
 /// <summary>
-/// The traits that carry a type or reach a child — a child's <c>ISoftDeletes</c>, <c>IBelongsToTenantThrough&lt;T&gt;</c>
-/// — as the registry records them and the read faces show them, and <c>Across(reason)</c> on every face.
+/// The traits that carry a type or reach a child — a child's <c>ISoftDeletes</c> — as the registry records them and the read faces show them, and <c>Across(reason)</c> on every face.
 /// </summary>
 public class ModelTraitsGeneratorTests
 {
@@ -18,19 +17,6 @@ public class ModelTraitsGeneratorTests
         Assert.Empty(run.GeneratedCompileErrors());
         Assert.Contains(" DeletedAt {", stall, StringComparison.Ordinal);
         Assert.Contains(Registry + "Declare(typeof(global::Yard.Stall), (global::Rask.Data.TraitSet)640);", Conventions(run), StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void An_aggregate_through_another_is_partitioned_names_its_parent_and_reads_no_tenant_column()
-    {
-        var run = Run();
-
-        var ticket = run.GeneratedSource("Yard_TicketRead");
-
-        Assert.Empty(run.GeneratedCompileErrors());
-        Assert.DoesNotContain("TenantId", ticket, StringComparison.Ordinal);
-        Assert.Contains(Registry + "Declare(typeof(global::Yard.Ticket), (global::Rask.Data.TraitSet)128);", Conventions(run), StringComparison.Ordinal);
-        Assert.Contains(Registry + "DeclareTenantParent(typeof(global::Yard.Ticket), typeof(global::Yard.Port));", Conventions(run), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -85,12 +71,6 @@ public class ModelTraitsGeneratorTests
                 public DateTime? UnfiledAt { get; private set; }
             }
 
-            public sealed class Ticket : Aggregate<Guid>, IBelongsToTenantThrough<Port>
-            {
-                private Ticket() { }
-                public Guid PortId { get; private set; }
-                public string Note { get; private set; } = "";
-            }
             public sealed class GuidTenant : Rask.Data.Aggregate<System.Guid> { }
             """,
             [new ModelInputGenerator(), new ModelRegistryGenerator(), new ReadModelGenerator()],

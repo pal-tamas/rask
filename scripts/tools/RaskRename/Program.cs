@@ -103,7 +103,7 @@ static void SweepUncompiledText(string root, string type, string oldName, string
     var qualified = new Regex($@"\b{Regex.Escape(type)}\.{Regex.Escape(oldName)}\b");
     // As a call or a member access, not as a word: "Run it" in a heading is not a reference.
     var bare = new Regex($@"\.{Regex.Escape(oldName)}\b|\b{Regex.Escape(oldName)}\s*[(<]");
-    var files = new[] { "src/Rask.Templates", "docs", ".claude/skills" }
+    var files = new[] { "src/Rask.Templates", "docs", ".agents/skills" }
         .SelectMany(d => Directory.EnumerateFiles(Path.Combine(root, d), "*", SearchOption.AllDirectories))
         .Concat(Directory.EnumerateFiles(root, "*.md").Where(f => Path.GetFileName(f) != "CHANGELOG.md"))   // history keeps the old name
         .Append(Path.Combine(root, "llms.txt"))

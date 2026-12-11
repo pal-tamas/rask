@@ -4,7 +4,7 @@ namespace Rask;
 /// <remarks>
 /// <para>
 /// As Flux draws it, it is a button that looks like a field — the way into a search dialog or a command
-/// palette, which a <c>Ui.ModalTrigger</c> around it opens. Narrowed to the rail it is its lens, and the
+/// palette, which a <c>Ui.DialogTrigger</c> around it opens. Narrowed to the rail it is its lens, and the
 /// placeholder is the <see cref="UiTooltip" /> beside it.
 /// </para>
 /// <para>

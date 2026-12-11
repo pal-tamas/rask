@@ -1,8 +1,7 @@
+#pragma warning disable RASK014 // test-defined Component subclasses have no generated factories
 using System.Globalization;
 using Rask.Core;
 using Rask.Core.Routing;
-using Rask.Cqrs;
-using Rask.Query;
 using Page = Rask.Testing.Page;
 
 namespace Rask.UiTests.Components;
@@ -13,19 +12,19 @@ using static Rask.UiTests.Markup;
 [Route("/ui-filters-tests/orders")]
 public sealed partial class FilteredOrdersPage(RouteState route) : Component
 {
-    [QueryParam("driver")] public string? Driver { get; set; }
+    [QueryParam] public string? Driver { get; set; }
 
-    [QueryParam("period")] public UiDateRange? Period { get; set; }
+    [QueryParam] public UiDateRange? Period { get; set; }
 
     [QueryParam("q")] public string? Search { get; set; }
 
-    [QueryParam("paid")] public bool Paid { get; set; }
+    [QueryParam] public bool Paid { get; set; }
 
-    [QueryParam("express")] public bool Express { get; set; }
+    [QueryParam] public bool Express { get; set; }
 
-    [QueryParam("status")] public string? Status { get; set; }
+    [QueryParam] public string? Status { get; set; }
 
-    [QueryParam("sort")] public string? Sort { get; set; }
+    [QueryParam] public string? Sort { get; set; }
 
     /// <inheritdoc />
     protected override Component? Render()
@@ -116,7 +115,7 @@ public sealed partial class LongBadgePage : Component
 [Route("/ui-filters-tests/nullable-box")]
 public sealed partial class NullableBoxPage : Component
 {
-    [QueryParam("ibc")] public bool? Ibc { get; set; }
+    [QueryParam] public bool? Ibc { get; set; }
 
     /// <inheritdoc />
     protected override Component? Render() =>
@@ -127,7 +126,7 @@ public sealed partial class NullableBoxPage : Component
 [Route("/ui-filters-tests/unnamed")]
 public sealed partial class UnnamedTablePage : Component
 {
-    [QueryParam("driver")] public string? Driver { get; set; }
+    [QueryParam] public string? Driver { get; set; }
 
     /// <inheritdoc />
     protected override Component? Render()
@@ -151,8 +150,7 @@ internal static class FilteredOrders
     internal static int Renders { get; set; }
 
     /// <summary>The rows every filtered list here is drawn from.</summary>
-    internal static readonly Query<string[]> Rows =
-        new SessionQueryClient(new NothingToAsk()).Query(QueryKey.Of("filtered-orders"), _ => Task.FromResult<string[]>(["#3102"]));
+    internal static readonly Query<string[]> Rows = new OrdersSource().Rows;
 
     /// <summary>The list the filters drive: a table drawn from a query.</summary>
     internal static Component Table(string? id = null) =>
@@ -161,26 +159,12 @@ internal static class FilteredOrders
             Ui.TableRows[(Rows.Data ?? []).Select(order => Ui.TableRow.Key(order)[Ui.TableCell[order]])]
         ];
 
-    // A query cache needs a dispatcher. This query reads through its own lambda.
-    private sealed class NothingToAsk : IDispatcher
+    // The component the rows are the query of.
+    private sealed class OrdersSource : Component
     {
-        public Task<TResult> Query<TResult>(IQuery<TResult> query, CancellationToken cancellationToken = default) =>
-            throw new NotSupportedException();
+        public Query<string[]> Rows => Query(() => new[] { "#3102" });
 
-        public Task Send(ICommand command, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-
-        public Task<TResult> Send<TResult>(ICommand<TResult> command, CancellationToken cancellationToken = default) =>
-            throw new NotSupportedException();
-
-        public Task Publish<TEvent>(TEvent e, CancellationToken cancellationToken = default)
-            where TEvent : IEvent => throw new NotSupportedException();
-
-        public IAsyncEnumerable<TEvent> Subscribe<TEvent>(CancellationToken cancellationToken = default)
-            where TEvent : IEvent => throw new NotSupportedException();
-
-        public IAsyncEnumerable<TEvent> Subscribe<TEvent>(
-            ISubscription<TEvent> subscription, CancellationToken cancellationToken = default)
-            where TEvent : IEvent => throw new NotSupportedException();
+        protected override Component? Render() => null;
     }
 }
 
@@ -198,7 +182,7 @@ public sealed partial class UnkeptFilterPage : Component
 [Route("/ui-filters-tests/display-named")]
 public sealed partial class DisplayNamedFilterPage : Component
 {
-    [QueryParam("who"), System.ComponentModel.DataAnnotations.Display(Name = "Customer")] public string? Who { get; set; }
+    [QueryParam, System.ComponentModel.DataAnnotations.Display(Name = "Customer")] public string? Who { get; set; }
 
     /// <inheritdoc />
     protected override Component? Render()
@@ -409,7 +393,7 @@ public partial class UiFiltersTests
 
         var message = failure.ToString();
 
-        Assert.Contains("[QueryParam(\"plain\")] public string? Plain { get; set; }", message, StringComparison.Ordinal);
+        Assert.Contains("[QueryParam] public string? Plain { get; set; }", message, StringComparison.Ordinal);
     }
 
     [Fact]

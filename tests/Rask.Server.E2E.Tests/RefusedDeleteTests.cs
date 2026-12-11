@@ -79,7 +79,7 @@ public sealed partial class TrailerListPage : Component
             Span[plate],
             Button.Id($"bin-{plate}").OnClick(() => _asking = plate)["Törlés"]
         ])],
-        Ui.Modal.Open(_asking is not null).OnClose(() => _asking = null)[
+        Ui.Dialog.Open(_asking is not null).OnClose(() => _asking = null)[
             Ui.Heading["Biztosan törli?"],
             Ui.Button.Id("cancel").OnClick(() => _asking = null)["Mégse"],
             Ui.Button.Danger.Id("confirm").OnClick(Delete)["Törlés"]
@@ -93,7 +93,7 @@ public sealed partial class TrailerListPage : Component
         await Task.Delay(1);
         if (_asking == "ABC-123")
         {
-            throw new RaskValidationException([new FieldFailure(Sentence, [], Source: "FK_Waybill_Trailer")]);
+            throw new TestRefusal(new FieldFailure(Sentence, [], Source: "FK_Waybill_Trailer"));
         }
 
         _plates.Remove(_asking!);

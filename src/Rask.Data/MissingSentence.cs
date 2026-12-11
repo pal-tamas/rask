@@ -31,8 +31,35 @@ internal static class MissingSentence
 
     private static readonly CompositeFormat English = CompositeFormat.Parse(Message);
 
+    /// <summary>The strings catalog's English for a key no row has, its <c>{0}</c> the name and <c>{1}</c> the key.</summary>
+    internal const string KeyMessage = "No such {0}: {1}.";
+
+    private const string ReadSuffix = "Read";
+
+    private static readonly CompositeFormat EnglishKey = CompositeFormat.Parse(KeyMessage);
+
     /// <summary>The sentence for a name, in the reader's language: set by the host, the English without one.</summary>
     internal static Func<string, string> Say { get; set; } = static name => string.Format(CultureInfo.InvariantCulture, English, name);
+
+    /// <summary>The sentence for a name and a key no row has, in the reader's language: set by the host, the English without one.</summary>
+    internal static Func<string, object, string> SayKey { get; set; } =
+        static (name, key) => string.Format(CultureInfo.InvariantCulture, EnglishKey, name, key);
+
+    /// <summary>
+    ///     What <c>Find(id)</c> throws for an id no row of <paramref name="aggregate" /> has, and <c>First()</c> for a
+    ///     query that matched none (<paramref name="key" /> null): "No such order: 42.", "No such order." An id the
+    ///     aggregate words itself (<c>entity.WhenMissing(id =&gt; …)</c>) is said in its own sentence.
+    /// </summary>
+    internal static NotFound NotFound(Type aggregate, object? key)
+    {
+        // A query over the read face (WidgetRead) is about the aggregate it reads (Widget).
+        var subject = aggregate.Name is { } read && read.Length > ReadSuffix.Length && read.EndsWith(ReadSuffix, StringComparison.Ordinal)
+            ? read[..^ReadSuffix.Length]
+            : aggregate.Name;
+        var name = Lowered(Words(subject));
+        var sentence = key is null ? Say(name) : MissingNaming.OfType(aggregate, key) ?? SayKey(name, key);
+        return new RowMissing(sentence) { Subject = subject, Key = key };
+    }
 
     /// <summary>What a reference over <paramref name="key" /> says when its row is not there.</summary>
     internal static string Of(IReadOnlyForeignKey key) =>

@@ -62,7 +62,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
     private const string DeleteName = "Delete";
     private const string UpdateName = "Update";
     private const string CreateName = "Create";
-    private const string EditorDialogType = "Rask.UiEditorDialog";
+    private const string EditorType = "Rask.UiAggregateEditors";
     private const string ManyAggregatesParameter = "manyAggregates";
     private const string ForUpdateParameter = "forUpdate";
     private const string TaskFqn = "global::System.Threading.Tasks.Task";
@@ -74,12 +74,12 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
     // instance method is no Create (the factory is) and a factory no Update; Delete is the IDeletable entry's.
     private static readonly HashSet<string> ReservedOperations = new(StringComparer.Ordinal)
     {
-        "Create", "Find", "Delete", "Save", "Model", "Validate", "ValidateDelete", "On", "Configure",
+        "Create", "Find", "FindOrDefault", "Delete", "Save", "Model", "Validate", "ValidateDelete", "On", "Configure",
     };
 
     private static readonly HashSet<string> ReservedFactories = new(StringComparer.Ordinal)
     {
-        "Update", "Find", "Delete", "Save", "Model", "Validate", "ValidateDelete", "On", "Configure",
+        "Update", "Find", "FindOrDefault", "Delete", "Save", "Model", "Validate", "ValidateDelete", "On", "Configure",
     };
 
     // The entry's own parameters, which an operation's may not shadow; a factory's entry adds only the token.
@@ -147,24 +147,20 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         var problems = new List<OperationProblem>();
         var operations = WrittenOperations(symbol, roles, problems, ctx.SemanticModel.Compilation);
 
-        // An aggregate that writes no Create, or says IUpdatable and writes no Update, gets one of each from what it stores.
-        var defaults = DefaultsOf(symbol, roles, ctx.SemanticModel.Compilation, cancellationToken);
-        if (defaults?.Create is { } create)
-        {
-            operations.Insert(0, create);
-        }
+        // An aggregate that writes no Create, or says IUpdatable and writes no Update, gets one of each; the user, its account's.
+        var account = AccountWritesOf(symbol, roles, operations, ctx.SemanticModel.Compilation, cancellationToken);
+        var defaults = AggregateShape.IsAccount(symbol) ? null : DefaultsOf(symbol, roles, ctx.SemanticModel.Compilation, cancellationToken);
+        AddDefaults(operations, defaults);
+        operations.AddRange(account?.Forms ?? new EquatableArray<Operation>([]));
 
-        if (defaults?.Update is { } update)
-        {
-            operations.Add(update);
-        }
-
-        var delete = DeleteOf(symbol, roles, operations);
+        var editor = SharedEditorOf(symbol, operations);
+        var delete = AggregateShape.IsAccount(symbol) ? null : DeleteOf(symbol, roles, operations);
         problems.AddRange(UnaskedRoles(symbol, roles, operations, problems).ToList());
-        // An aggregate with no entry still tells its writes' rules — an ISharedBy row's, a base class's — to the saves
+        // An aggregate with no entry still tells its writes' rules — a base class's — to the saves
         // that are no entry and to Authorize(…); one whose writes are all open has nothing to tell.
         var rules = RulesTable(symbol, roles, operations);
-        if (operations.Count == 0 && problems.Count == 0 && delete is null && rules.All(static r => r.Rule is not { Grants.Count: > 0 }))
+        if (operations.Count == 0 && problems.Count == 0 && delete is null && account is null &&
+            rules.All(static r => r.Rule is not { Grants.Count: > 0 }))
         {
             return null;
         }
@@ -179,11 +175,50 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
             new EquatableArray<OperationProblem>(problems),
             ctx.SemanticModel.Compilation.GetTypeByMetadataName(OperationFormType) is not null,
             delete,
-            ctx.SemanticModel.Compilation.GetTypeByMetadataName(EditorDialogType) is not null,
+            ctx.SemanticModel.Compilation.GetTypeByMetadataName(EditorType) is not null,
             symbol.DeclaredAccessibility == Accessibility.Public ? "public" : "internal",
-            defaults?.Members,
-            defaults?.Rows ?? new EquatableArray<RowType>([]),
-            rules);
+            defaults?.Members ?? account?.Members,
+            defaults?.Rows ?? account?.Rows ?? new EquatableArray<RowType>([]),
+            rules)
+        {
+            Editor = editor,
+            Account = account?.Entry,
+            Partial = IsPartial(symbol),
+            TakenNames = new EquatableArray<string>(symbol.MemberNames.Where(static n => n.EndsWith("Request", StringComparison.Ordinal)).ToList()),
+        };
+    }
+
+    // The Create a default write adds goes first, its Update last.
+    private static void AddDefaults(List<Operation> operations, DefaultWrites? defaults)
+    {
+        if (defaults?.Create is { } create)
+        {
+            operations.Insert(0, create);
+        }
+
+        if (defaults?.Update is { } update)
+        {
+            operations.Add(update);
+        }
+    }
+
+    // Declared `partial` and not generic: a type can be nested in it by another part.
+    private static bool IsPartial(INamedTypeSymbol symbol) =>
+        symbol.TypeParameters.Length == 0 &&
+        symbol.DeclaringSyntaxReferences.Any(static r => r.GetSyntax() is ClassDeclarationSyntax c && c.Modifiers.Any(SyntaxKind.PartialKeyword));
+
+    // The editor's shape; when Create and Update share their fields, the update is renamed to fill the shared model.
+    private static EditorShape SharedEditorOf(INamedTypeSymbol symbol, List<Operation> operations)
+    {
+        var editor = EditorShapeOf(symbol, operations);
+        if (editor is { Shared: true, Update: { } shared })
+        {
+            // The update's fields name the model they fill (`new DriverUpdateInput.PartsRow { … }`): it is the shared one.
+            var index = operations.FindIndex(o => !o.Factory && string.Equals(o.Name, shared, StringComparison.Ordinal));
+            operations[index] = Renamed(operations[index], InputName(symbol.Name, shared), symbol.Name + "Input");
+        }
+
+        return editor;
     }
 
     // The operations and factories the aggregate writes, each with its entry; what keeps one from it recorded in problems.
@@ -250,7 +285,8 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
             factory ? null : named?.ForUpdate,
             !factory && AggregateShape.HasVersion(symbol) && ReadsOneWay(method, compilation),
             location,
-            factory ? method.ReturnType.ToDisplayString(TypeFormat) : null);
+            factory ? method.ReturnType.ToDisplayString(TypeFormat) : null,
+            ReturnsSelf: !factory && HandsBackSelf(method, symbol));
     }
 
     // Whether the entry without a version reads one way: `X.Book(id, 3)` would be the versioned entry given version 3
@@ -313,12 +349,29 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         };
     }
 
+    // Whether the method hands back its own aggregate — `Supply`, `Task<Supply>` — so its entry hands back the saved one.
+    private static bool HandsBackSelf(IMethodSymbol method, INamedTypeSymbol aggregate)
+    {
+        if (SymbolEqualityComparer.Default.Equals(method.ReturnType, aggregate))
+        {
+            return true;
+        }
+
+        return method.ReturnType is INamedTypeSymbol { TypeArguments.Length: 1 } generic
+               && SymbolEqualityComparer.Default.Equals(generic.TypeArguments[0], aggregate);
+    }
+
     // How the entry hands the method to the run, by what it returns; null for a method that returns an answer.
     private static string? CallOf(IMethodSymbol method, INamedTypeSymbol aggregate)
     {
-        if (method.ReturnsVoid || SymbolEqualityComparer.Default.Equals(method.ReturnType, aggregate))
+        if (method.ReturnsVoid)
         {
             return "{ " + Self + ".{0}; return " + TaskFqn + ".CompletedTask; }";
+        }
+
+        if (SymbolEqualityComparer.Default.Equals(method.ReturnType, aggregate))
+        {
+            return TaskFqn + ".FromResult(" + Self + ".{0})";
         }
 
         var returned = method.ReturnType.OriginalDefinition.ToDisplayString();
@@ -499,7 +552,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         s.AppendLine("[global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]");
         s.Append(aggregate.Accessibility).Append(" static class ").AppendLine(OperationsClass(aggregate));
         s.AppendLine("{");
-        if (aggregate.Operations.Count > 0 || aggregate.Delete is not null)
+        if (aggregate.Operations.Count > 0 || aggregate.Delete is not null || aggregate.Account is not null)
         {
             s.Append("    extension(").Append(aggregate.FullyQualifiedName).AppendLine(")");
             s.AppendLine("    {");
@@ -528,6 +581,13 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         var factories = 0;
         foreach (var operation in aggregate.Operations)
         {
+            // The account's Create and Update are written by AppendAccountEntries; here only what their forms ask.
+            if (operation.Account)
+            {
+                AppendAccountDryRun(s, aggregate, operation);
+                continue;
+            }
+
             if (operation.Factory)
             {
                 var accessor = AccessorName(operation, factories++);
@@ -555,6 +615,11 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         {
             AppendDelete(s, aggregate, delete);
             AppendAggregateDelete(s, aggregate);
+        }
+
+        if (aggregate.Account is { } account)
+        {
+            AppendAccountEntries(s, aggregate, account);
         }
 
         return s.ToString().TrimEnd();
@@ -701,9 +766,9 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         s.Append("    /// <param name=\"").Append(self.TrimStart('@')).AppendLine("\">The aggregate as it was read; it is not changed — the stored one is.</param>");
         AppendParameterDocs(s, operation);
         s.AppendLine("    /// <param name=\"cancellationToken\">Cancels the operation.</param>");
-        s.AppendLine("    /// <returns>A task that completes once the operation has committed.</returns>");
+        AppendEntryReturns(s, operation);
         s.Append("    [global::System.CodeDom.Compiler.GeneratedCode(\"").Append(Tool).AppendLine("\", \"1\")]");
-        s.Append("    public static ").Append(TaskFqn).Append(' ').Append(operation.Name).Append('(').Append(aggregate.FullyQualifiedName)
+        s.Append("    public static ").Append(EntryTask(aggregate, operation)).Append(' ').Append(operation.Name).Append('(').Append(aggregate.FullyQualifiedName)
             .Append(' ').Append(self).Append(", ");
         AppendParameters(s, operation);
         s.AppendLine("global::System.Threading.CancellationToken cancellationToken = default) =>");
@@ -737,9 +802,6 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
 
     private static void AppendEntry(StringBuilder s, OperatedAggregate aggregate, Operation operation)
     {
-        var arguments = string.Join(", ", operation.Parameters.Select(static p => p.Name));
-        var call = operation.Call.Replace("{0}", operation.Name + "(" + arguments + ")");
-
         s.Append("    /// <summary>Runs <c>").Append(operation.Name)
             .AppendLine("(…)</c> as one write: the aggregate loaded, the method called on it, and saved — its rules asked — in one transaction.</summary>");
         s.AppendLine("    /// <param name=\"id\">The id of the aggregate.</param>");
@@ -750,9 +812,9 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
 
         AppendParameterDocs(s, operation);
         s.AppendLine("    /// <param name=\"cancellationToken\">Cancels the operation.</param>");
-        s.AppendLine("    /// <returns>A task that completes once the operation has committed.</returns>");
+        AppendEntryReturns(s, operation);
         s.Append("    [global::System.CodeDom.Compiler.GeneratedCode(\"").Append(Tool).AppendLine("\", \"1\")]");
-        s.Append("    public static ").Append(TaskFqn).Append(' ').Append(operation.Name).Append('(')
+        s.Append("    public static ").Append(EntryTask(aggregate, operation)).Append(' ').Append(operation.Name).Append('(')
             .Append(aggregate.IdType).Append(" id, ");
         if (aggregate.Versioned)
         {
@@ -761,13 +823,24 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
 
         AppendParameters(s, operation);
         s.AppendLine("global::System.Threading.CancellationToken cancellationToken = default) =>");
-        s.Append("        global::Rask.Data.GeneratedOperations.Run<").Append(aggregate.FullyQualifiedName).Append(">(\"")
+        s.Append("        ").Append(RunCall(aggregate, operation, aggregate.Versioned ? "version" : "null")).AppendLine(";");
+        s.AppendLine();
+    }
+
+    // `GeneratedOperations.Run<Supply>("Distribute", rule, id!, version, __aggregate => …, cancellationToken)`: the entry's
+    // one write, its arguments named as the operation's parameters and its version given as `version`.
+    private static string RunCall(OperatedAggregate aggregate, Operation operation, string version)
+    {
+        var arguments = string.Join(", ", operation.Parameters.Select(static p => p.Name));
+        var call = operation.Call.Replace("{0}", operation.Name + "(" + arguments + ")");
+        var s = new StringBuilder();
+        s.Append("global::Rask.Data.GeneratedOperations.Run<").Append(RunArguments(aggregate, operation)).Append(">(\"")
             .Append(operation.Name).Append("\", ")
             .Append(RuleReference(aggregate, operation.Rule));
         var longRun = AppendRunOptions(s, aggregate, operation);
-        s.Append(", id!, ").Append(aggregate.Versioned ? "version" : "null").Append(", ").Append(Self).Append(" => ").Append(call)
-            .Append(longRun ? GivenArgument(operation) : "").AppendLine(", cancellationToken);");
-        s.AppendLine();
+        s.Append(", id!, ").Append(version).Append(", ").Append(Self).Append(" => ").Append(call)
+            .Append(longRun ? GivenArgument(operation) : "").Append(", cancellationToken)");
+        return s.ToString();
     }
 
     // F-72: `await Fueling.Match(id, plan)` — what a job or an event handler, which read no version, calls: the
@@ -782,13 +855,13 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         s.AppendLine("    /// <param name=\"id\">The id of the aggregate.</param>");
         AppendParameterDocs(s, operation);
         s.AppendLine("    /// <param name=\"cancellationToken\">Cancels the operation.</param>");
-        s.AppendLine("    /// <returns>A task that completes once the operation has committed.</returns>");
+        AppendEntryReturns(s, operation);
         s.Append("    [global::System.CodeDom.Compiler.GeneratedCode(\"").Append(Tool).AppendLine("\", \"1\")]");
-        s.Append("    public static ").Append(TaskFqn).Append(' ').Append(operation.Name).Append('(')
+        s.Append("    public static ").Append(EntryTask(aggregate, operation)).Append(' ').Append(operation.Name).Append('(')
             .Append(aggregate.IdType).Append(" id, ");
         AppendParameters(s, operation);
         s.AppendLine("global::System.Threading.CancellationToken cancellationToken = default) =>");
-        s.Append("        global::Rask.Data.GeneratedOperations.Run<").Append(aggregate.FullyQualifiedName).Append(">(\"")
+        s.Append("        global::Rask.Data.GeneratedOperations.Run<").Append(RunArguments(aggregate, operation)).Append(">(\"")
             .Append(operation.Name).Append("\", ")
             .Append(RuleReference(aggregate, operation.Rule));
         var longRun = AppendRunOptions(s, aggregate, operation);
@@ -796,6 +869,18 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
             .Append(longRun ? GivenArgument(operation) : "").AppendLine(", cancellationToken);");
         s.AppendLine();
     }
+
+    // `Task` for a step that returns nothing, `Task<Supply>` for one that hands back its aggregate — the saved one.
+    private static string EntryTask(OperatedAggregate aggregate, Operation operation) =>
+        operation.ReturnsSelf ? TaskFqn + "<" + aggregate.FullyQualifiedName + ">" : TaskFqn;
+
+    private static string RunArguments(OperatedAggregate aggregate, Operation operation) =>
+        operation.ReturnsSelf ? aggregate.FullyQualifiedName + ", " + aggregate.FullyQualifiedName : aggregate.FullyQualifiedName;
+
+    private static void AppendEntryReturns(StringBuilder s, Operation operation) =>
+        s.AppendLine(operation.ReturnsSelf
+            ? "    /// <returns>The saved aggregate, once committed: its new version set and its state remembered.</returns>"
+            : "    /// <returns>A task that completes once the operation has committed.</returns>");
 
     // `, manyAggregates, forUpdate`: the long Run overload, for an operation that says either — or is handed ids, which only it takes.
     // True when it wrote them, so the ids (or null) follow the method.
@@ -941,7 +1026,20 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         string Accessibility,
         string? Defaults,
         EquatableArray<RowType> Rows,
-        EquatableArray<NamedRule> Rules);
+        EquatableArray<NamedRule> Rules)
+    {
+        /// <summary>The create and update its editor (<c>Driver.Editor(…)</c>) draws, and whether they share one model.</summary>
+        public EditorShape Editor { get; init; } = new("", null, null, false);
+
+        /// <summary>The app's user's own entries — <c>User.Create(name, password, …)</c> and the rest — or null for any other aggregate.</summary>
+        public AccountEntry? Account { get; init; }
+
+        /// <summary>Whether it is declared <c>partial</c>, so its entries' requests (<c>Supply.DistributeRequest</c>) nest in it.</summary>
+        public bool Partial { get; init; }
+
+        /// <summary>The names its own members take that end in <c>Request</c>: no request is nested under one of them.</summary>
+        public EquatableArray<string> TakenNames { get; init; } = new([]);
+    }
 
     /// <summary>The delete entry an aggregate that can be deleted gets, with the rule its delete asks.</summary>
     private sealed record DeleteEntry(WriteRule? Rule);
@@ -957,7 +1055,9 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         bool Unversioned = false,
         SymbolLocation? Location = null,
         string? ReturnType = null,
-        bool Synthesized = false);
+        bool Synthesized = false,
+        bool ReturnsSelf = false,
+        bool Account = false);
 
     /// <summary>The rows <c>forUpdate:</c> locks: the aggregate's own (no navigation), or one child collection's.</summary>
     private sealed record RowLock(string? Navigation, string? Child);

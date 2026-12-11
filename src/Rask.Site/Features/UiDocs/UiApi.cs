@@ -132,7 +132,6 @@ internal static partial class UiApi
             new("Size", typeof(Ui.CardSize?), "Outside a card, the size of the card it sits beside."),
         ]),
         new("Ui.CardBleed", typeof(UiCardBleed), "flux:card.bleed", "Content that runs to the card's edges: an image.", []),
-        new("Ui.Facts", typeof(UiFacts), NotFlux, "A summary card's description list, the <dl>: each Ui.Fact(\"Label\", value) a label over its value, in columns of 12rem at least.", []),
     ];
 
     public static IReadOnlyList<UiApiPart> Command { get; } =
@@ -280,13 +279,14 @@ internal static partial class UiApi
 
     public static IReadOnlyList<UiApiPart> Modal { get; } =
     [
-        new("Ui.Modal", typeof(UiModal), "flux:modal", "A real modal <dialog>: the top layer, an inert page behind it, Escape, and focus handed back.",
+        new("Ui.Dialog", typeof(UiDialog), "flux:modal", "A real modal <dialog>: the top layer, an inert page behind it, Escape, and focus handed back.",
         [
-            new("Name", typeof(string), "What a Ui.ModalTrigger opens it by. Unique on the page: it is the dialog's id."),
+            new("Name", typeof(string), "What a Ui.DialogTrigger opens it by. Unique on the page: it is the dialog's id."),
             new("Flyout", typeof(bool?), "Anchors it to an edge of the viewport at full height, for longer forms."),
-            new("Position", typeof(Ui.ModalPosition?), "The edge a flyout opens from. Right when unset."),
-            new("Variant", typeof(Ui.ModalVariant?), "How it is drawn: the panel, a floating flyout, or nothing around the content."),
-            new("Scroll", typeof(Ui.ModalScroll?), "What scrolls when it is taller than the viewport: the dialog, or the whole layer."),
+            new("Position", typeof(Ui.DialogPosition?), "The edge a flyout opens from. Right when unset."),
+            new("Wide", typeof(bool?), "Makes a side flyout wide, up to 84rem from md and the whole width on a phone, for a form with rows of fields. Not Flux's."),
+            new("Variant", typeof(Ui.DialogVariant?), "How it is drawn: the panel, a floating flyout, or nothing around the content."),
+            new("Scroll", typeof(Ui.DialogScroll?), "What scrolls when it is taller than the viewport: the dialog, or the whole layer."),
             new("Dismissible", typeof(bool?), "Whether a click outside closes it. On unless false."),
             new("Escapable", typeof(bool?), "Whether Escape closes it. On unless false."),
             new("Closable", typeof(bool?), "Whether it shows the close button in its corner. On unless false."),
@@ -297,12 +297,12 @@ internal static partial class UiApi
             new("OnClose", typeof(Callback), "Runs when it closes, by any means: where a page that set Open hears it.", Handler),
             new("OnCancel", typeof(Callback), "Runs when it is dismissed, by Escape or a click outside, before OnClose.", Handler),
         ]),
-        new("Ui.ModalTrigger", typeof(UiModalTrigger), "flux:modal.trigger", "Makes the button inside it open the modal of that name, with no handler.",
+        new("Ui.DialogTrigger", typeof(UiDialogTrigger), "flux:modal.trigger", "Makes the button inside it open the modal of that name, with no handler.",
         [
             new("Name", typeof(string), "The Name of the modal it opens. Required, and taken first."),
             new("Shortcut", typeof(string), "Keys that open it from anywhere on the page: \"mod+k\" is ⌘K on a Mac and Ctrl K elsewhere."),
         ]),
-        new("Ui.ModalClose", typeof(UiModalClose), "flux:modal.close", "Makes the button inside it close the modal it is in: a close, not a dismissal.", []),
+        new("Ui.DialogClose", typeof(UiDialogClose), "flux:modal.close", "Makes the button inside it close the modal it is in: a close, not a dismissal.", []),
         new("Ui.DialogButtons", typeof(UiDialogButtons), NotFlux, "A dialog's footer as Flux draws one: Cancel, which closes the modal, then the primary action.",
         [
             new("OnSave", typeof(Callback), "Runs when the action is pressed: a click, not a submit. The button is busy while it runs.", Handler),
@@ -391,16 +391,6 @@ internal static partial class UiApi
             new("Label", typeof(string), "The words on the tab. Required, and taken first."),
             new("Holds", typeof(string), "The fields whose messages the tab counts, as the member expressions a control binds; an object or a collection holds every field it reaches.",
                 "fields: () => m.Name, () => m.Address"),
-        ]),
-    ];
-
-    public static IReadOnlyList<UiApiPart> EditorDialog { get; } =
-    [
-        new("Ui.EditorDialog", typeof(UiEditorDialog), NotFlux, "A list's editor over the list, open while its query key is in the address; its children are the form, held only while it is open.",
-        [
-            new("In", typeof(string), "The query key that says which record is open: UiEditorDialog.New for one not yet saved. Required, and taken first.", "a key: Ui.EditorDialog.In(\"edit\")"),
-            new("Flyout", typeof(bool?), "A sheet from the right, as wide as the screen allows (84rem at most), for a form with rows of its own."),
-            new("Heading", typeof(string), "The dialog's heading, clear of its cross."),
         ]),
     ];
 
@@ -621,11 +611,11 @@ internal static partial class UiApi
             new("Bleed", typeof(bool?), "Runs the row dividers through the padding of the box it sits in, by --ui-bleed (1.5rem unless the box says)."),
             new("Paginate", typeof(Component), "The pager under the rows, outside the scroll area: a Ui.Pagination.", "a Ui.Pagination"),
             new("ContainerClass", typeof(string), "Classes for the box around the table: a height to scroll within, max-h-80, or min-w-0 in a grid."),
-            new("Of", typeof(Rask.Query.Query<>), "Skeleton rows while a Rask.Query query loads, and a row saying there is nothing when it holds none.",
+            new("Of", typeof(Rask.Core.Query<>), "Skeleton rows while a component's query loads, and a row saying there is nothing when it holds none.",
                 "a Query, and up to two more it waits for"),
             new("Loading", typeof(bool), "Skeleton rows while the page's own rows are on their way.", "a bool: _rows is null"),
-            new("SortIn", typeof(string), "Keeps the sorted column and its direction in the address: a heading's press writes them, and the list starts at its first page.",
-                "the direction's query key, or the column's and the direction's: \"sort\", \"dir\""),
+            new("SortIn", typeof(SortDirection), "Sorts the list by the page's own query parameters: a heading's press writes them into the address, and the list starts at its first page.",
+                "the page's Dir, or its Sort and Dir: SortIn(Sort, Dir)"),
             new("PageIn", typeof(string), "Keeps the page in the address: a pager of links (always, as Flux), and a step back once the last row of the last page is deleted.",
                 "the page's query key, the total, and rows a page (UiPaginator.DefaultPerPage, 15)"),
             new("Empty", typeof(Component), "What the one row of an empty list says: nothing yet, or — while the address or the filters narrow it — nothing matches.",
@@ -641,9 +631,10 @@ internal static partial class UiApi
             new("Width", typeof(Ui.ColumnWidth?), "How wide the column is, by what it holds: Day, Moment, Number, Short, Code, Flag, Reference, Name, Actions (two icon buttons), Buttons, RowMenu (the row's ⋯, sticky), or the Rest. "
                                                   + "The table fills its box and is never narrower than its columns together (40rem at least). Not Flux's.",
                 "Ui.ColumnWidth, each a step too (.Day)"),
-            new("Sortable", typeof(bool?), "Makes the heading a button with a chevron that asks for this column to be sorted."),
+            new("Sortable", typeof(bool?), "Makes the heading a button with a chevron that asks for this column to be sorted; under SortIn(Sort, Dir) it names the column.",
+                "nothing, or the member of the page's sort enum: Sortable(SupplierSort.City)"),
             new("Sorted", typeof(bool?), "Whether the rows are sorted by this column now: its chevron stays visible."),
-            new("Direction", typeof(Ui.TableColumnDirection?), "Which way the sorted column runs. Ascending when unset."),
+            new("Direction", typeof(SortDirection?), "Which way the sorted column runs. Ascending when unset."),
             new("Sticky", typeof(bool?), "Keeps the column in view while the others scroll sideways. Its cells say Sticky too, and all of it a background."),
             new("OnSort", typeof(Callback), "Runs when a sortable heading is clicked, or its button pressed from the keyboard.", Handler),
             new("For", typeof(Expression<Func<object, object>>), "The row's member the heading names: its [Display(Name)] for the label, the end for a number, nothing at all for [ScaffoldColumn(false)]. Not Flux's.",
@@ -1027,7 +1018,7 @@ internal static partial class UiApi
         new[]
         {
             Header, Sidebar, AppFrame, Accordion, Autocomplete, Avatar, Badge, Brand, Button, Breadcrumbs, Calendar, Callout, Card, Carousel, Chart,
-            Checkbox, ColorPicker, Command, Context, Composer, Confirm, ConfirmLeave, DatePicker, DatetimePicker, DayAndTime, Dropdown, Editor, EditorDialog, Empty, Field, FileUpload, Filters, Flag,
+            Checkbox, ColorPicker, Command, Context, Composer, Confirm, ConfirmLeave, DatePicker, DatetimePicker, DayAndTime, Dropdown, Editor, Empty, Field, FileUpload, Filters, Flag,
             FormButtons, FormTabs, Heading, Icon, Input, Item, Kanban, Modal, Navbar, Navlist, NotFound, Otp, PageHeader, Pagination, Phone, Pillbox, Popover, Profile, Progress,
             Radio, RowActions, Select, Separator, Skeleton, Slider, Switch, Table, Tabs, Text, Textarea, Timeline, TimePicker, Toast, Toggle,
             Tooltip,

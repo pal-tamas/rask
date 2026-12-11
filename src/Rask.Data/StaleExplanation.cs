@@ -1,5 +1,4 @@
 using System.Diagnostics.CodeAnalysis;
-using Rask.Cqrs;
 using Rask.Wire;
 
 namespace Rask.Data;
@@ -42,7 +41,7 @@ internal static class StaleExplanation
         {
             return await write().ConfigureAwait(false);
         }
-        catch (RaskValidationException stale) when (StaleWrite.IsStale(stale))
+        catch (Stale stale)
         {
             var failures = await tryFresh().ConfigureAwait(false);
             if (failures.Count == 0)
@@ -50,7 +49,7 @@ internal static class StaleExplanation
                 throw;
             }
 
-            throw new RaskValidationException(failures, stale);
+            throw new Stale(RefusalSentences.Said(failures, StaleWrite.Sentence()), failures, stale);
         }
     }
 

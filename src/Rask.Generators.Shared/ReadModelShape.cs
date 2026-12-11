@@ -55,12 +55,12 @@ internal static class ReadModelShape
     /// </remarks>
     /// <param name="entity">The write model to read.</param>
     /// <param name="relationships">What its <c>Configure</c> declares — see <see cref="ConfiguredRelationships" />.</param>
-    /// <param name="columns">The column patterns its <c>Configure</c> gives value objects — see <see cref="ConfiguredColumns" />.</param>
+    /// <param name="json">The value objects its <c>Configure</c> keeps as JSON — see <see cref="ConfiguredJson" />.</param>
     /// <param name="cancellationToken">Cancels the walk.</param>
     public static ReadShape? Describe(
         INamedTypeSymbol entity,
         IReadOnlyList<ReadRelationship> relationships,
-        IReadOnlyList<ColumnPattern> columns,
+        IReadOnlyList<string> json,
         CancellationToken cancellationToken = default)
     {
         var members = new List<ReadMember>();
@@ -94,11 +94,9 @@ internal static class ReadModelShape
 
             if (!IsIgnored(property) && !IsCollectionOfEntities(property.Type))
             {
-                var configured = columns.FirstOrDefault(c => string.Equals(c.Property, property.Name, StringComparison.Ordinal));
-
                 // A value object kept whole as JSON (b.Json(…)) is the JSON column the write model maps it to, as itself —
                 // unless it holds a secret, which no column of the face may carry.
-                if (configured is { Json: true })
+                if (json.Contains(property.Name, StringComparer.Ordinal))
                 {
                     if (!AggregateShape.HoldsSecret(property.Type))
                     {
@@ -108,7 +106,7 @@ internal static class ReadModelShape
                     continue;
                 }
 
-                AddMember(entity, property, configured?.Pattern, members, references, valueCollections, cancellationToken);
+                AddMember(entity, property, members, references, valueCollections, cancellationToken);
             }
         }
 
@@ -124,12 +122,10 @@ internal static class ReadModelShape
         return Shape(entity, idType, members, references, children, valueCollections, relationships);
     }
 
-    // A collection of values, a value object kept as itself (or the columns of one holding a secret, named after its
-    // pattern when Configure gives one), or one plain column.
+    // A collection of values, a value object kept as itself (or the columns of one holding a secret), or one plain column.
     private static void AddMember(
         INamedTypeSymbol entity,
         IPropertySymbol property,
-        string? pattern,
         List<ReadMember> members,
         List<ReadReference> references,
         List<ReadValueCollection> valueCollections,
@@ -163,7 +159,7 @@ internal static class ReadModelShape
         {
             if (AggregateShape.HoldsSecret(property.Type))
             {
-                Flatten(property.Type, new Prefixes(property.Name, property.Name, property.Name, pattern), members, 0, cancellationToken);
+                Flatten(property.Type, new Prefixes(property.Name, property.Name, property.Name), members, 0, cancellationToken);
                 return;
             }
 
@@ -534,9 +530,7 @@ internal static class ReadModelShape
         idTypeName.StartsWith("global::", StringComparison.Ordinal) &&
         !idTypeName.StartsWith("global::System.", StringComparison.Ordinal);
 
-    // Price_Amount, ShipTo_Country_Code — EF's own complex-property naming, which the write model uses — or, under a
-    // pattern its Configure gives (`b.Columns(n => n.Km, "{Member}Km")`), StartKm and EndKm for the member and the column
-    // alike; below the first level EF's naming again, as Rask.Data's Columns names them.
+    // Price_Amount, ShipTo_Country_Code — EF's own complex-property naming, which the write model uses.
     private static void Flatten(
         ITypeSymbol valueObject,
         Prefixes prefixes,
@@ -578,14 +572,12 @@ internal static class ReadModelShape
                 continue;
             }
 
-            var (member, column) = prefixes.Pattern is { } pattern
-                ? Patterned(prefixes.Member, pattern, property.Name)
-                : (prefixes.Member + property.Name, prefixes.Column + "_" + property.Name);
+            var (member, column) = (prefixes.Member + property.Name, prefixes.Column + "_" + property.Name);
             var path = prefixes.Path + "." + property.Name;
 
             if (AggregateShape.ValueObjectTypeOf(property.Type) is not null)
             {
-                Flatten(property.Type, new Prefixes(member, column, path, null, optional), members, depth + 1, cancellationToken);
+                Flatten(property.Type, new Prefixes(member, column, path, optional), members, depth + 1, cancellationToken);
                 continue;
             }
 
@@ -599,24 +591,11 @@ internal static class ReadModelShape
         }
     }
 
-    // StartKm for both, where the pattern makes a name C# can declare; otherwise the column only, beside KmStart.
-    private static (string Member, string Column) Patterned(string memberPrefix, string pattern, string name)
-    {
-        var column = ConfiguredColumns.Apply(pattern, name);
-        return (IsDeclarable(column) ? column : memberPrefix + name, column);
-    }
-
-    // A name C# takes as a member as it is: a valid identifier that is no reserved keyword (`class`, `in`), which only an
-    // @ could declare. A contextual one (`value`, `record`) is an ordinary name there.
-    private static bool IsDeclarable(string name) =>
-        Microsoft.CodeAnalysis.CSharp.SyntaxFacts.IsValidIdentifier(name)
-        && Microsoft.CodeAnalysis.CSharp.SyntaxFacts.GetKeywordKind(name) == Microsoft.CodeAnalysis.CSharp.SyntaxKind.None;
-
     /// <summary>
-    ///     What a value object's members are named under — the read face's, the column's, the write model's path, and the
-    ///     pattern — and whether a value object holding them is optional.
+    ///     What a value object's members are named under — the read face's, the column's and the write model's path — and
+    ///     whether a value object holding them is optional.
     /// </summary>
-    private readonly record struct Prefixes(string Member, string Column, string Path, string? Pattern, bool Optional = false);
+    private readonly record struct Prefixes(string Member, string Column, string Path, bool Optional = false);
 
     // The framework columns the class says: CreatedAt / UpdatedAt, Version, DeletedAt — each time a Timestamp, as the
     // entity holds it.
@@ -648,10 +627,11 @@ internal static class ReadModelShape
     // A per-tenant ROOT's face reads its tenant, so a read under Tenant.Across() can tell whose row it is — in the
     // column's own type: the one the root declares, else its tenant's key, else Guid. A column only, never a
     // navigation, and never on a child, which belongs to its root's tenant. The face is init-only, so nothing writes it.
+    // The app's user reads the TenantId it declares as well: its face follows the tenant in flight like the tenant's tables.
     private static void AddTenantColumn(INamedTypeSymbol entity, List<ReadMember> members)
     {
-        if (!AggregateShape.IsAggregate(entity) || !AggregateShape.Has(entity, AggregateShape.PerTenant) ||
-            AggregateShape.TenantParentOf(entity) is not null ||
+        var account = AggregateShape.IsAccount(entity) && DeclaredTenantType(entity) is not null;
+        if (!AggregateShape.IsAggregate(entity) || (!account && !AggregateShape.Has(entity, AggregateShape.PerTenant)) ||
             members.Exists(static m => string.Equals(m.Name, AggregateShape.TenantColumn, StringComparison.Ordinal)))
         {
             return;
@@ -689,7 +669,7 @@ internal static class ReadModelShape
                 if (property.IsStatic || property.IsIndexer ||
                     property.DeclaredAccessibility != Accessibility.Public ||
                     property.GetMethod is not { DeclaredAccessibility: Accessibility.Public } ||
-                    !seen.Add(property.Name) ||
+                    !seen.Add(property.Name) || HasOneShape.Is(property) ||
                     string.Equals(property.Name, AggregateShape.TenantColumn, StringComparison.Ordinal))
                 {
                     continue;
@@ -706,6 +686,16 @@ internal static class ReadModelShape
                     continue;
                 }
 
+                yield return property;
+            }
+        }
+
+        // The app's user: its credentials are generated into it, where this generator cannot read them, so their shape is
+        // read off Rask.Auth's AccountColumns — the address, its confirmation, the password's change and the roles.
+        if (AggregateShape.AccountColumnsOf(entity) is { } account)
+        {
+            foreach (var property in account.GetMembers().OfType<IPropertySymbol>().Where(p => seen.Add(p.Name)))
+            {
                 yield return property;
             }
         }

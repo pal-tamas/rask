@@ -98,7 +98,7 @@ public sealed class UniqueViolationFieldTests : IDisposable
         await using var database = await StartDatabaseAsync();
         await PlateLocker.Plated("abc-1").Save(cancellationToken: Cancellation);
 
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(
+        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(
             () => PlateLocker.Plated("ABC-1").Save(cancellationToken: Cancellation));
 
         Assert.Equal(["Plate"], Assert.Single(refused.Failures).Fields);
@@ -111,7 +111,7 @@ public sealed class UniqueViolationFieldTests : IDisposable
         await using var database = await StartDatabaseAsync();
         await Armory.Named("North").Holding("P-1").Save(cancellationToken: Cancellation);
 
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(
+        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(
             () => Armory.Named("South").Holding("P-2").Holding("P-1").Save(cancellationToken: Cancellation));
 
         var failure = Assert.Single(refused.Failures);
@@ -132,7 +132,7 @@ public sealed class UniqueViolationFieldTests : IDisposable
         await db.SaveChangesAsync(Cancellation);
 
         db.Add(new Logsheet { Km = new OdometerSpan { Start = 100, End = 300 } });
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(() => db.SaveChangesAsync(Cancellation));
+        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => db.SaveChangesAsync(Cancellation));
 
         Assert.Equal(["Km.Start"], Assert.Single(refused.Failures).Fields);
     }
@@ -148,7 +148,7 @@ public sealed class UniqueViolationFieldTests : IDisposable
         db.AddRange(new Logsheet { Km = new OdometerSpan { Start = 100, End = 200 } }, new Logsheet { Km = new OdometerSpan { Start = 300, End = 400 } });
         await db.SaveChangesAsync(Cancellation);
 
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(() => db.Set<Logsheet>()
+        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => db.Set<Logsheet>()
             .Where(w => w.Km.Start == 300)
             .ExecuteUpdateAsync(s => s.SetProperty(w => w.Km.Start, 100), Cancellation));
 

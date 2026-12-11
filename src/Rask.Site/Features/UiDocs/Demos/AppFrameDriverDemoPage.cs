@@ -8,7 +8,6 @@ namespace Rask.Site.Features.UiDocs;
 public sealed partial class AppFrameDriverDemoPage : Component
 {
     /// <summary>Which driver.</summary>
-    [RouteParam]
     public string Id { get; set; } = "";
 
     private AppFrameDemoDriver? Driver => AppFrameDemoDrivers.All.FirstOrDefault(driver => string.Equals(driver.Id, Id, StringComparison.Ordinal));

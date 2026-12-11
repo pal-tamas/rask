@@ -326,7 +326,7 @@ the test alone, through `UseRaskSqlite` (it comes with `Rask.SQLite.EntityFramew
 - a decimal orders as a number, and text compares in the app's language — case aside, accents apart — as on every
   database: `"csaba"` finds `Csaba`, `Contains("árv")` finds `Árvíztűrő`, a unique index refuses `CSABA` beside it,
   and a bare `OrderBy` is the language's alphabet ([data](data.md#app-wide-model-rules-one-iraskmodel)). A test that
-  starts no host is English unless the culture options it registers name another;
+  starts no host is in the app's language, English where the app names none;
 - a second context type of the app's — one that reads the tables as the database has them, a host's context with
   interceptors of its own — opens on the same database with **`database.Options<TOther>()`**: the provider exactly as
   the fixture's contexts have it (`UseRaskSqlite` on the same in-memory database), none of the fixture's interceptors,
@@ -357,29 +357,81 @@ it matters.
 The app's model is there even when the test touched none of the app's types first: `Start<CrmContext>` runs the
 app assembly's module initializer, which is what registers its aggregates, before it makes the schema.
 
-### A signed-in user: `Test.SignIn`
+### A signed-in user: `User.SignIn`
 
-Code that reads who is signed in — `Current.UserId`, `Current.IsInRole`, the tenant filter, the audit stamps — runs as
-a user inside `Test.SignIn` (from `Rask.Testing.Data`), until the scope is disposed:
+Code that reads who is signed in — `User.Current`, `Current.IsInRole`, the tenant filter, the audit stamps — runs as
+a user after `User.SignIn(name, roles)` (from `Rask.Testing.Data`), for the rest of the test's flow:
 
 ```csharp
 [Fact]
 public async Task An_administrator_sees_every_tenant_s_orders()
 {
     await using var database = await TestDatabase.Start<AppDbContext>();
-    using var admin = Test.SignIn("admin@x.io", roles: ["Administrator"]);
+    var admin = User.SignIn("admin@x.io", Role.Admin);
 
     var orders = await Order.Where(o => o.Open).ToList();
     …
 }
 ```
 
-The principal carries what a Rask sign-in issues: the id as `ClaimTypes.NameIdentifier`, `ClaimTypes.Name`,
-`ClaimTypes.Email` when the name is an address, one `ClaimTypes.Role` per role, `tenant:` as `Tenant.ClaimType`, then
-`claims:` of the app's own (`claims: [new Claim("dept", "ops")]`). With no `id:` the id is made from the name, so the
-same name is the same user every time; pass a user row's id when the test reads that row as theirs. `admin.Id` and
-`admin.Principal` hand them back — `Page.Visit(url).As(admin.Principal)` signs the same user in to a visited page. It
-is scoped to the test's flow, so parallel tests never see each other's user.
+It is your own `User` row, written when the name has none — no password, so no sign-in form opens it — holding every
+role given, and signed in with the principal Rask.Auth issues for that row: its id, name, email, roles and tenant, and
+the claims the `User` gives for itself. So `User.Current` is that row, and the same name is the same row every time;
+sign in inside `acme.Use()` to make a user of Acme. A later `User.SignIn` in the same flow signs in someone else — the
+admin who arranges the data, then the shopper the test is about:
+
+```csharp
+User.SignIn("admin@x.io", Role.Admin);
+var anvil = await Product.Create(ProductName.Create("Anvil"), UnitPrice.Create(9.90m), StockLevel.Create(3));
+
+User.SignIn("ann@x.io");
+await Assert.ThrowsAnyAsync<Forbidden>(() => Product.Discontinue(anvil.Id, anvil.Version));
+```
+
+It is not async, so it signs in the flow that calls it: the test, or an `async` helper of its own — what a helper signs
+in ends when it returns. `Page.Visit(url).As(admin)` signs the same row in to a visited page. Only the test package
+has this overload; the app signs in with `User.SignIn(email, password)`, which never writes a row. An app whose user is
+no Rask.Auth account signs its own principal in with `Current.UsePrincipal(principal)`.
+
+### Accounts and the app's own sign-in: `Accounts.Create`, `await User.SignIn(name, password)`
+
+When the model maps the account tables — a RaskApp's context does — Rask.Auth runs inside the `TestDatabase` as it does
+in the app: `Accounts.Create`/`SetPassword`/`Remove`, and the app's own `await User.SignIn(name, password)`,
+`User.ActInTenant(id)`, `User.SignOut()` and `User.SignOutEverywhere()`. The sign-in makes the same checks as the
+sign-in page — a wrong password reads like a name nobody has, too many attempts are held back — and starts the
+`Session` row the cookie would, and the test is then signed in as it: `User.Current`, `Tenant.Current` and the tenant
+filter read it.
+
+```csharp
+[Fact]
+public async Task A_password_an_administrator_sets_ends_the_user_s_sessions()
+{
+    await using var database = await TestDatabase.Start<AppDbContext>();
+    await AsAdministrator(() => Accounts.Create("ann@x.io", "Password1"));
+    await User.SignIn("ann@x.io", "Password1");
+    var ann = User.Current!;
+
+    await AsAdministrator(() => Accounts.SetPassword(ann.Id, "NewPassword1"));
+
+    Assert.Empty(await Session.Where(s => s.UserId == ann.Id));
+    Assert.False((await User.SignIn("ann@x.io", "Password1")).Succeeded);
+}
+
+// An administrator for the call it makes: signed in inside an async helper, gone again when it returns.
+static async Task<T> AsAdministrator<T>(Func<Task<T>> work)
+{
+    User.SignIn("root@x.io", Role.Admin);
+    return await work();
+}
+```
+
+The settings are the app's: `Rask:Auth` from the `appsettings.json` (and `appsettings.Test.json`) beside the tests and
+`Rask__Auth__…` in the environment — `ExpireDailyAt`, `SignInAttemptsPerMinute`, `Registration` and the rest — and its
+clock is the database's, so `Clock.Fake` or `TestDatabase.Start(timeProvider: clock)` moves the throttle and the
+session expiry. A test with settings of its own registers them:
+`services: s => s.AddSingleton<IConfiguration>(settings)`. A principal the test opened itself (`User.SignIn(name, roles)`,
+`Current.UsePrincipal`) comes first while it is open, which is why the administrator above signs in inside a helper.
+Passkeys need a browser and stay out of a `TestDatabase`.
 
 ### Test data: written out, through the app's own entries
 
@@ -397,6 +449,45 @@ There is no second, test-only way in — no factory, no sampled defaults — so 
 page runs into, and a value the test cares about is on the line that makes it. A value object has no `with` outside
 its type ([RASK127](diagnostics.md#rask127)): a test that wants another one writes `Vin.Create("…")`. Data many tests
 share belongs in a helper of the test project's own (`Seed.Company()`), which calls the same entries.
+
+### The test's tenant, and every row: `tenant:` / `database.InTenant` / `X.IgnoreQueryFilters()`
+
+A test of a multi-tenant app says its tenant once, where it starts its database — Rails'
+`setup { ActsAsTenant.current_tenant = acme }`, Laravel's `setUp()` — and every read and write after it runs there,
+with no `using var … = Tenant.Use(acme)` before each step:
+
+```csharp
+await using var database = await TestDatabase.Start<AppDbContext>(tenant: acme);   // the tenant's own key
+await Company.Create(CompanyName.Create("Fuvar Kft."));                            // Acme's
+
+database.InTenant(globex);                                                          // the rest of the test is Globex's
+Assert.Equal(0, await Company.Count());                                             // Acme's row is not Globex's
+```
+
+- The tenant is the key its aggregate is keyed by — a number, a `Guid` or a string holding one, a typed id as its
+  `.Value` — exactly what `Tenant.Use(id)` takes. `InTenant` is no scope: nothing to dispose, it holds until the next
+  one, and goes with the database.
+- An explicit `using var scope = Tenant.Use(other)`, `Tenant.Across()` or `Tenant.None()` still wins while it is open,
+  and the test's tenant is back when it closes — so `using var none = Tenant.None();` is still how a test proves that a
+  read with no tenant throws.
+- A database a class fixture started in a tenant stands each test in it: the test hook's `Bind()` (or
+  `using var bound = fixture.Database.Bind();`) sets the tenant with the binding. `FromEnvironment` takes none — it is
+  reached after an await, so the test says `database.InTenant(acme)` on its next line.
+
+What the table holds — the check after a write that a row is there, is gone, is marked deleted or is in the tenant it
+belongs to — is **`X.IgnoreQueryFilters()`**, a test's alone (Rails' `X.unscoped`, Laravel's
+`X::withoutGlobalScopes()`). It lifts every filter — the tenant's, the soft delete's, the app's own — and reads
+untracked, as the same `ModelQuery` `X.Where(…)` returns, so it chains both ways:
+
+```csharp
+var rows = await TransferRecord.IgnoreQueryFilters().OrderBy(r => r.AppliedAt);    // was db.Set<T>().IgnoreQueryFilters().AsNoTracking()
+Assert.Equal(globex, (await Company.Where(c => c.Name == name).IgnoreQueryFilters().Single()).TenantId);
+Assert.Equal(1, await Company.Count());                                             // X.Where(…) stays in the test's tenant
+```
+
+It comes from `Rask.Testing.Data`: the static `X.IgnoreQueryFilters()` is generated into the test project that
+references the package — for the app's aggregates and a battery's (`QueuedMail`, `StoredFile`) alike — and the chained
+form is the package's own, so the app's code has neither. An app crosses tenants with `X.Across("why")`.
 
 ### A state the aggregate would not make: `database.Arrange` / `database.ArrangeGone`
 
@@ -435,7 +526,7 @@ public Task The_km_end_comes_after_its_start_on_the_form() =>
 
 - **A real form.** The model is put in a `Form.Model(model)`, so the rules asked are the ones the page asks: the
   attributes, the validators found for the model, and the store's rules — on an operation's form
-  ([`Form.For`](forms.md#a-form-over-an-operation)) that is the operation's dry run, `Refuse` and `Rules()` among
+  ([`Form.For`](forms.md#a-form-over-an-operation)) that is the operation's dry run, its `Rules()` among
   it, so it needs the test's database (`TestDatabase.Start`).
 - **The value is put in, then the field is left** — its rules asked as a control's commit asks them — and, when that
   showed nothing of the kind, the form is **submitted**, so a rule over several fields counts too.
@@ -469,11 +560,12 @@ public Task The_km_end_comes_after_its_start_on_the_form() =>
 Test.Refuses(() => KmRange.Create(10, 5, "Km")).At("Km.End");
 (await Test.Refuses(() => Dispatcher.Send(new AddSupply(form)))).At("Parts[2].Quantity");
 (await Test.Refuses(() => Dispatcher.Send(new Register("")))).Only("Number");
-Test.Refuses(() => order.Ship("1Z")).Whole();
+await Assert.ThrowsAsync<NotPaidYet>(() => Order.Ship(order, tracking));   // a step's own refusal: by its type
 ```
 
-A refusal is any exception that names its fields — a failed rule, `Refuse.When(…)`, a value object's `Create`, a
-unique index. `.At(field)` asserts a failure under that field among any others, `.Only(field)` that every failure
+A refusal is any exception that names its fields — a failed rule, a value object's `Create`, a unique index (each an
+`UnprocessableContent`), or a `Conflict`/`NotFound` a step throws, which is about the form as a whole. A step's own
+refusal is asserted by its type with `Assert.ThrowsAsync<T>`; Rask's are `Stale`, `InUse` and `NotFound`. `.At(field)` asserts a failure under that field among any others, `.Only(field)` that every failure
 is under that field alone, `.Whole()` that one is about the form as a whole; each hands back the same refusal, so
 they chain, and `.Failures` holds them all. An operation that goes through, or throws anything else, fails with a
 `RefusalAssertionException` saying what happened instead. A lambda that returns a `Task` is awaited; any other runs
@@ -606,7 +698,7 @@ database of its own for this test, then opens the URL through the real router, r
 [Fact]
 public async Task An_admin_adds_a_product()
 {
-    await Accounts.Create<User>("ann@example.com", "a long passphrase", u => u.GrantRole(RaskRoles.Admin));
+    await Accounts.Create<User>("ann@example.com", "a long passphrase", u => u.GrantRole(Role.Admin));
     var admin = await User.Where(u => u.Email == "ann@example.com").First();
     var page = Page.Visit("/products/new").As(admin);
 
@@ -636,12 +728,24 @@ public void A_visitor_is_sent_to_sign_in()
   side by side. The test's own reads and writes — `Accounts.Create(…)`, `await Product.Count()` — reach the same
   database the page does.
 - **`.As(user)`** — visit signed in, as a row of your app's user table (or any `ClaimsPrincipal`), exactly
-  as that user would be after signing in: `[Authorize]`, `Authorize(roles)` and `Current.UserId` all see them.
+  as that user would be after signing in: `[Authorize]`, `Authorize(roles)` and `User.Current` all see them.
   Without it the visitor is signed out, and a guarded page sends them to `/login`; signed in without the role,
   they stay on the page and see *You do not have permission to view this page.* inside its layout, as the
   running app does.
 
 A component library has no app to run; there `Page.Visit(url, services)` routes over the services you pass.
+The route guard checks `[Authorize]` there too, with ASP.NET's default policies (what `AddAuthorizationCore()`
+registers) unless your services bring their own — so you hand in who is signed in and your fakes, nothing more.
+It is also how a page whose path parameter is `required … { get; init; }` is tested: the router fills it from the
+address, which markup cannot.
+
+```csharp
+var services = TestServiceProvider.With<IUserProvider>(signedIn);
+
+var page = Page.Visit("/orders/42", services);   // [Route("/orders/{Id}"), Authorize] … required OrderId Id { get; init; }
+
+page.Shows("Order 42");
+```
 
 Nothing here names a handler id, a selector or a `data-testid`. A field is found by the text beside it —
 its label, then its placeholder, then its `aria-label` — which is the same thing a person looks for, and
@@ -689,7 +793,8 @@ clock.Advance(2.Hours);             // lanes and Clock.Now both read monday 11:0
 
 **The tests keep time and text as the app does.** An app's language, its zone and how its database keeps moments
 ([UTC or the wall clock](data.md#how-moments-are-stored-utc-or-the-wall-clock)) are the tests' too, though its
-`Program.cs` never runs for them: `TestDatabase.Start()` and Rask.Testing's test hook read them as the app does —
+`Program.cs` never runs for them: Rask.Testing reads them as the test assembly loads — before theory data, a static
+field or a fixture runs, on any test framework — and `TestDatabase.Start()` and the per-test hook again, as the app does —
 `Rask:Cultures`, `Rask:TimeZone` and `Rask:StoredTimes` from the environment (`Rask__StoredTimes`, `Rask__Cultures__0`),
 `appsettings.Test.json` and `appsettings.json` beside the tests (a test project that references the app gets its
 appsettings.json copied there), under any constant the app's code overrides them with (`AddRask(culture: "hu",
@@ -698,7 +803,9 @@ assembly). So a `Local` app's test database holds a moment as the wall clock of 
 does, and `Clock.Zone` is the app's zone, as on its pages; and a Hungarian app's test database orders and compares its
 text in Hungarian, and a bare `OrderBy(x => x.Name)` over a list in the test does too — each test begins in the app's
 culture (`RaskCulture.App`, the process's default as well), so a test never writes `TextOrder.In("hu")`. A host a test
-boots (`Page.Visit`) says the same.
+boots (`Page.Visit`) says the same. **No test project repeats the app's settings** — no `[ModuleInitializer]` calling
+`AddRask(culture: …, timeZone: …)` again; delete one that does (`<RaskTestingAppSettings>false</RaskTestingAppSettings>`
+turns the adoption off).
 
 A test of the other mode says so for itself, until disposed — over a context type of its own, since EF Core builds one
 model per context type for the whole run:
@@ -709,7 +816,7 @@ await using var database = await TestDatabase.Start<UtcShifts>();
 ```
 
 **Signed in, with no session around the test.** `Current.UsePrincipal(principal)` is the signed-in principal until
-it is disposed: `Current.Principal`, `Current.Claim`, `Current.IsInRole`, `Current.UserId` (its `NameIdentifier`) and
+it is disposed: `Current.Principal`, `Current.Claim`, `Current.IsInRole`, `User.Current` (found by its `NameIdentifier`) and
 the tenant (its `rask:tenant` claim) all read it, the way they read a request's — no `IPrincipalSource` stub and no
 `Db.UseScope` to hand-roll. `Current.UseUser(id)` and `Tenant.Use(id)` still win over it, as they do over a request's.
 
@@ -978,14 +1085,28 @@ dotnet test --filter FullyQualifiedName~InputTests            # one class
 
 ## 7. When to reach for E2E
 
-Prefer a unit test. The Playwright E2E suite (`tests/Rask.Site.E2E.Tests/`) is heavy — it spins
-up a real host and a browser — so reserve it for paths a unit test genuinely can't reach:
+**The rule** (owner, 2026-12-10), for Rask and for apps:
 
-- the actual JS transports (WebSocket dispatch on Server; JSImport/JSExport on WASM),
-- `rask.js` / `rask.wasm.js` client behaviour (DOM diff application, focus/IDL preservation on keyed
-  reorders, scoped-asset delivery),
-- real auth handshakes (cookie redeem, WS reconnect after sign-in),
-- anything depending on real browser layout (e.g. `VirtualizeModel` scroll windowing).
+1. **A new feature gets unit or in-process Ui/server tests by default** — the component rendered and driven
+   in memory (§3–§5), the domain through its entries (`Testing the domain`), the host and its pages in process
+   (§1). They run in seconds, in every shard, and the test-result cache skips them when nothing they read changed.
+2. **Playwright E2E only for what needs a real browser:**
+   - the JS runtime — the actual transports (WebSocket dispatch on Server; JSImport/JSExport on WASM) and
+     `rask.js` / `rask.wasm.js` client behaviour (DOM diff application, scoped-asset delivery);
+   - focus and keyboard (focus/IDL preservation on keyed reorders, focus traps, shortcuts);
+   - WASM boot and the server↔WASM switch;
+   - socket reconnect (after a drop, after sign-in; real auth handshakes such as the cookie redeem);
+   - layout and visual parity (anything depending on real browser layout, e.g. `VirtualizeModel` scroll
+     windowing; the Flux parity checks);
+   - file upload;
+   - plus **one critical journey per feature area** — the flow a person cannot do without, end to end
+     (§8, "Journeys"); not one journey per feature.
+3. **Anything that touches SQL keeps its provider tests** — SQLite in process, and SQL Server and PostgreSQL
+   in the `providers` gate (`scripts/run-providers-local.sh`, "A real database server, in CI").
+
+The Playwright suites (`tests/Rask.Site.E2E.Tests/` and the others) are heavy — each spins up a real host
+and a browser, and they are the slowest gates of a train — so a browser test for something on neither list
+is moved to an in-process test.
 
 Everything else — rendering, attribute order, binding, validation, lifecycle ordering, event-handler
 dispatch — is faster and more reliable as a unit test.
@@ -1204,3 +1325,104 @@ public Task Every_page_opens_whole(string path) => site.Walk(path).As("smoke-use
 
 `new RaskSite("path/to/App.dll")` runs an app the test project does not reference — a publish folder, a scaffold a
 test just built — from that folder, or from `ContentRoot` when it is set.
+
+### Journeys: one flow, named steps
+
+A walk opens a page; a **journey** is a flow a person takes — sign the guestbook, find your row, leave — written as
+named steps over one page. A page booting and a live connection opening cost seconds, so a flow pays them once: each
+journey is a test class named `…JourneyTests`, of one `[Fact]`, which xUnit runs beside the others.
+
+```csharp
+using Rask.Testing;
+
+public sealed class GuestbookJourneyTests(Site site) : IClassFixture<Site>
+{
+    [Fact]
+    public async Task A_guest_signs_the_guestbook_and_leaves_it()
+    {
+        await using var journey = await site.Journey(nameof(GuestbookJourneyTests), site.Admin);
+        var page = journey.Page;
+
+        await journey.Step("signs it", async () =>
+        {
+            await page.GotoAsync(Routes.GuestsPage());           // the app's typed Routes, never a hand-written URL
+            await page.Fill(("Name", "Ann"));
+            await Listbox.Choose(page, "Colour", "Green");
+            await Controls.Tick(page.GetByLabel("Agreed"));
+            await page.Submit();
+            await Controls.Said(page, "Ann signed in Green");
+        });
+        await journey.Step("leaves it", async () =>
+        {
+            await RowMenu.Choose(await page.RowOf("Ann"), "remove");
+            await Controls.Answer(page);
+        });
+
+        Assert.DoesNotContain("Ann", await page.Rows(1));
+    }
+}
+```
+
+- **Navigate with the app's `Routes`, never hand URLs.** `page.GotoAsync(Routes.FuelingsPage(vehicle))` — a `RouteUrl`
+  converts to the string Playwright takes, so a renamed or re-parameterised page fails to compile instead of 404ing
+  in a run. (Rails: `visit fuelings_path`; Laravel Dusk: `visit(route('fuelings'))`.)
+- **Read rows with `page.Rows`, never by waiting.** `await page.Rows(4)` waits until the page has settled and the
+  table's skeleton rows are gone, then returns each data row's first four cells (`"Ann | Red | …"`); inside an open
+  dialog or flyout it reads that dialog's table. `page.RowOf("Ann")` is the row holding the text. Never type Rask's
+  skeleton markup (`data-rask-key^=ui-skeleton`) in an app's test: it is the kit's own business. (Capybara and Dusk
+  work the same way: `have_selector`/`waitFor` retry until the page has it.)
+- **One patience setting.** `site.Patience` (a `TimeSpan`, one minute by default) is the default timeout of every
+  context the site opens, so every helper's wait and every Playwright call share it; no call carries
+  `new() { Timeout = 60000 }`. (Capybara: `Capybara.default_max_wait_time`.) Set it once in the site class:
+  `Patience = TimeSpan.FromSeconds(90);`.
+- **A step stops the journey.** A step that throws, or in which one of the journey's pages meets a page error or an
+  answer of 400 or worse, fails with a `JourneyException` naming the step; no later step runs. A step that expects
+  a failed answer says so: `journey.Step("opens a gone order", …, problem => problem.StartsWith("404"))`.
+- **Only a failure leaves anything.** A trace of every page is recorded throughout; a failed journey keeps it, with
+  each page's screenshot and HTML and the console, under `TestResults/E2E/<journey>` at the repository's root — the
+  folder a CI job uploads from a red run. A green one writes nothing.
+- **More pages.** `await journey.Tab()` is a second tab of the same person; `await journey.Watch(await site.SignedIn("bob"))`
+  joins another person's page. `Journey.Start(await site.Context(state), name)` starts one from a context of your own
+  — signed in and with a tenant already chosen, say.
+
+**Data through the app's own entries.** A journey's data is a state the app makes, written the way the app writes it
+— no seed of raw rows. What every journey of a site needs goes in its `Arrange`, which `Start` runs once the app
+answers and before any page opens; `Database<TContext>()` is the app's database as the app opens it (its appsettings
+and environment: the SQLite file in `site.Folder` unless the site names another), its schema made from the model when
+it has none, bound to the calling flow like `TestDatabase.Start`:
+
+```csharp
+public sealed class Site : RaskSite<Program>
+{
+    protected override async Task Arrange()
+    {
+        await using var database = await Database<ShopContext>();
+        await Customer.Register("Ann", "ann@example.com");          // the app's own entries
+        await Order.Place("A-1");
+    }
+}
+```
+
+A test that needs data of its own arranges it the same way inside the test (`await using var database = await site.Database<ShopContext>();`),
+or through the page itself.
+
+**The kit, driven as a person drives it** — each one waits for what it caused, so a step needs no sleeps:
+
+| Call | Does |
+|---|---|
+| `await page.Settled()` | `WaitForRask`, then until no `[data-loading]`, `[aria-busy=true]` or loading skeleton is left (a list's pushed read), then for what that drew |
+| `await page.Fill(("Name", "Ann"), ("City", "Leeds"))` | types into the form's fields by name — the open dialog's form when one is open |
+| `await page.Submit()` | presses submit, waits until the server's answer to it is on the page (`WaitForRask`: a save that only redraws a line returns as soon as it is drawn) or, sooner, the form gave way (the address read off the page, so a move made before any wait listened counts; or its dialog closed), a field complained or a toast or alert spoke, then `Settled` |
+| `await page.FormErrors()` | what the form's fields say is wrong |
+| `await Listbox.Choose(scope, "Company", "Acme")` | a `Ui.Select` listbox by its exact label, else by the member it is bound to (`"CompanyId"` — a select in a form's row, a label with a badge): opened, searched when the option is not shown yet, chosen — again, when a render undid it. `ChooseExactly` for "Diesel", never "Diesel premium" |
+| `await RowMenu.Choose(row, "edit")` | the row's menu that holds the item — its ⋯ (`Ui.RowActions`) or a `Ui.Dropdown` of the page's own, grouped or not — opened, and the item by key: `view`, `edit`, `remove`, or the page's own (`choose` finds `choose-17`) |
+| `await Controls.Answer(page)` / `Answer(page, "No")` | the open `Ui.Confirm` (a row's delete, a `.Confirm(…)`) answered |
+| `await Controls.Tick(box)` | a kit checkbox or radio ticked |
+| `await Controls.Said(page, "Saved")` | waits until the text is shown — a toast, a callout |
+| `await Controls.Download(page, press)` | the file the press hands the browser: `(Name, Bytes)` |
+| `await page.Rows(2)`, `page.RowOf("Ann")`, `page.NextPage()` | waits for the table's skeleton rows to be gone, then reads the list (the open dialog's table when one is open), page after page: each row's first cells, or the row holding a text |
+| `await page.AsPhone()`, `AsWide()`, `Resize(size)` | the page at 390 × 844, 1600 × 1000 or a size of your own, settled and its animations over |
+| `await page.ScrollingSideways()`, `ScrollingSidewaysInDialog()`, `ScrollingNeedlessly()` | what scrolls though it need not — assert it empty |
+
+What an app adds on top — its sign-in, choosing a tenant, a form only it has — stays in its own site class, built on
+these.

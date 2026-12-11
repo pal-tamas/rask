@@ -46,7 +46,7 @@ public sealed partial class AppFrameDriversPage : Component
             Ui.PageHeader.Heading("Drivers"),
             P.Id("page")["Drivers list"],
             Button.Id("open-7").OnClick(() => Go.To("/ui-app-frame/drivers/7"))["Ada"],
-            Ui.EditorDialog.In("edit").Heading("New driver")[P["Editor"]]
+            Crew.Editor().Heading("New driver")[f => [P["Editor"]]]
         ];
 }
 
@@ -55,7 +55,7 @@ public sealed partial class AppFrameDriversPage : Component
 [ParentRoute(typeof(AppFrameLayout))]
 public sealed partial class AppFrameDriverPage : Component
 {
-    [RouteParam] public string? Id { get; set; }
+    public string? Id { get; set; }
 
     /// <inheritdoc />
     protected override string? PageTitle => "Ada Lovelace";
@@ -257,7 +257,7 @@ public sealed partial class UiAppFrameTests
     [Fact]
     public void An_editor_open_over_a_list_leaves_the_trail_and_the_h1_the_lists_and_heads_the_dialog_with_the_forms_h2()
     {
-        var page = Page.Visit("/ui-app-frame/drivers?edit=new");
+        var page = Page.Visit("/ui-app-frame/drivers/new");
 
         var steps = page.FindAll("[data-ui-header] [data-ui-breadcrumbs-item]");
         var h1 = page.FindAll("h1");
@@ -271,7 +271,7 @@ public sealed partial class UiAppFrameTests
     [Fact]
     public async Task The_way_back_to_a_list_keeps_its_filters_and_leaves_its_dialog_closed()
     {
-        var page = Page.Visit("/ui-app-frame/drivers?q=ada&page=2&edit=new");
+        var page = Page.Visit("/ui-app-frame/drivers/new?q=ada&page=2");
 
         await page.On("#open-7").Click();
         var back = page.FindAll("[data-ui-header] [data-ui-breadcrumbs-item]")[1].DescendantsAndSelf().FirstOrDefault(node => node.Tag == "a");
@@ -379,7 +379,7 @@ public sealed partial class UiAppFrameTests
 
     [Theory]
     [InlineData("en-US", "Stay", "Leave")]
-    [InlineData("hu-HU", "Maradok", "Elhagyom")]
+    [InlineData("hu-HU", "Mégse", "Elvetés")]
     public void Without_leave_words_the_dialogs_buttons_read_the_catalog(string culture, string stay, string leave)
     {
         var frame = Ui.AppFrame.Brand("PPTA");

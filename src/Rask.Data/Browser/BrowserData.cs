@@ -17,13 +17,14 @@ internal static class BrowserData
     internal static void Add(IServiceCollection services)
     {
         services.TryAddSingleton<ISessionWorkScope, BrowserDataScope>();
-        services.TryAddEnumerable(ServiceDescriptor.Scoped<IDataChanges, QueryDataChanges>());
 
         // A refused id says it in the reader's language, through the strings catalog the browser build references.
         HeldRowReference.Sentence = static () =>
             Rask.Core.Globalization.RaskStrings.Get(Rask.Core.Globalization.RaskString.ValidationNotFound, HeldRowReference.Message);
         MissingSentence.Say = static name =>
             Rask.Core.Globalization.RaskStrings.Get(Rask.Core.Globalization.RaskString.ValidationNoSuch, MissingSentence.Message, name);
+        MissingSentence.SayKey = static (name, key) =>
+            Rask.Core.Globalization.RaskStrings.Get(Rask.Core.Globalization.RaskString.NoSuchKey, MissingSentence.KeyMessage, name, key);
         StaleWrite.Sentence = static () =>
             Rask.Core.Globalization.RaskStrings.Get(Rask.Core.Globalization.RaskString.ValidationChangedSince, StaleWrite.Message);
         StaleWrite.GoneSentence = static () =>

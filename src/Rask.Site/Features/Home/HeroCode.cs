@@ -74,14 +74,14 @@ public sealed partial class HeroCode : Component
     {
         "public", "private", "protected", "sealed", "partial", "class", "record", "struct", "override",
         "readonly", "get", "set", "return", "var", "string", "decimal", "bool", "void", "true", "false",
-        "new", "null", "async", "await", "using",
+        "new", "null", "async", "await", "using", "if", "throw",
     };
 
     private static readonly HashSet<string> Types = new(StringComparer.Ordinal)
     {
         "Product", "ProductId", "ProductName", "UnitPrice", "Text", "Number", "Aggregate", "Guid",
-        "IHasTimestamps", "IVersioned", "IDeletable", "Refuse", "PriceForm", "Component", "Form", "Ui",
-        "ProductTests", "Fact", "Task", "TestDatabase", "Test",
+        "IHasTimestamps", "IVersioned", "IDeletable", "KeepsItsPrice", "Conflict", "PriceForm", "Component", "Form", "Ui",
+        "ProductTests", "Fact", "Task", "TestDatabase", "Assert",
     };
 
     /// <summary>
@@ -109,21 +109,27 @@ public sealed partial class HeroCode : Component
 
             // The factory: Product.Create(…) saves what it makes.
             private static Product Create(ProductName n, UnitPrice p) =>
-                new() { Id = ProductId.Create(), Name = n, Price = p };
+                new() { Name = n, Price = p };
 
             public void Reprice(UnitPrice price)
             {
-                Refuse.When(Discontinued, () => Price,
-                    "A discontinued product keeps its price.");
+                if (Discontinued) throw new KeepsItsPrice();
                 Price = price;
             }
 
             public void Discontinue() => Discontinued = true;
         }
+
+        // A refusal is a type: its sentence, and its HTTP kind (409).
+        public sealed class KeepsItsPrice : Conflict
+        {
+            public override string Sentence =>
+                "A discontinued product keeps its price.";
+        }
         """,
         """
         // A form over the operation: its field is Reprice's price,
-        // checked by UnitPrice and the Refuse as it is typed, then
+        // checked by UnitPrice as it is typed and by Reprice, then
         // saved through Product.Reprice(id, version, price).
         public sealed partial class PriceForm : Component
         {
@@ -150,10 +156,8 @@ public sealed partial class HeroCode : Component
                 await product.Save();
 
                 var cheaper = UnitPrice.Create(5m);
-                var refused = await Test.Refuses(() =>
+                await Assert.ThrowsAsync<KeepsItsPrice>(() =>
                     Product.Reprice(product, cheaper));
-
-                refused.Only("Price");
             }
         }
         """,

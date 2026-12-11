@@ -10,9 +10,9 @@ using static Rask.UiTests.Markup;
 [Route("/ui-table-address/suppliers")]
 public sealed partial class AddressedSuppliersPage(RouteState route) : Component
 {
-    [QueryParam("sort")] public string? Sort { get; set; }
+    [QueryParam] public SupplierSort Sort { get; set; }
 
-    [QueryParam("dir")] public string? Dir { get; set; }
+    [QueryParam] public SortDirection Dir { get; set; }
 
     [QueryParam("page")] public int? Number { get; set; }
 
@@ -22,15 +22,15 @@ public sealed partial class AddressedSuppliersPage(RouteState route) : Component
     protected override Component? Render()
     {
         var found = AddressedSuppliers.Names.Where(name => Search is null || name.Contains(Search, StringComparison.OrdinalIgnoreCase)).ToList();
-        var sorted = Sort == "vat" ? found.OrderBy(AddressedSuppliers.Vat) : found.OrderBy(name => name, StringComparer.Ordinal);
-        var page = (Dir == UiTable.Descending ? sorted.Reverse() : sorted).Skip(((Number ?? 1) - 1) * 2).Take(2);
+        var sorted = Sort == SupplierSort.Vat ? found.OrderBy(AddressedSuppliers.Vat) : found.OrderBy(name => name, StringComparer.Ordinal);
+        var page = (Dir == SortDirection.Descending ? sorted.Reverse() : sorted).Skip(((Number ?? 1) - 1) * 2).Take(2);
 
         return Main[
             P.Id("at")[string.Join('&', route.Query.OrderBy(q => q.Key, StringComparer.Ordinal).Select(q => q.Key + "=" + q.Value))],
-            Ui.Table.SortIn("sort", "dir").PageIn("page", found.Count, perPage: 2).Empty("No suppliers yet.", "No supplier matches.")[
+            Ui.Table.SortIn(Sort, Dir).PageIn("page", found.Count, perPage: 2).Empty("No suppliers yet.", "No supplier matches.")[
                 Ui.TableColumns[
-                    Ui.TableColumn.Key("name").Id("name-heading").Sortable()["Name"],
-                    Ui.TableColumn.Key("vat").Id("vat-heading").Sortable()["VAT"]
+                    Ui.TableColumn.Id("name-heading").Sortable(SupplierSort.Name)["Name"],
+                    Ui.TableColumn.Id("vat-heading").Sortable(SupplierSort.Vat)["VAT"]
                 ],
                 Ui.TableRows[
                     page.Select(name => Ui.TableRow.Key(name)[
@@ -58,31 +58,45 @@ public sealed partial class AddressedHostPage : Component
     protected override Component? Render() => Main[AddressedList];
 }
 
-/// <summary>A list that reads its sort from the address itself, as a component that is not the routed page must.</summary>
+/// <summary>
+///     A list that reads its sort from the address itself, as a component that is not the routed page must: a key left
+///     out is the enum's first member.
+/// </summary>
 public sealed partial class AddressedList(RouteState route) : Component
 {
     /// <inheritdoc />
-    protected override Component? Render() =>
-        Ui.Table.SortIn("sort", "dir").PageIn("page", 5, perPage: 2)[
+    protected override Component? Render()
+    {
+        var sort = Enum.TryParse<SupplierSort>(route.Query["sort"].ToString(), ignoreCase: true, out var by) ? by : SupplierSort.Name;
+        var dir = Enum.TryParse<SortDirection>(route.Query["dir"].ToString(), ignoreCase: true, out var way) ? way : SortDirection.Ascending;
+        return Ui.Table.SortIn(sort, dir).PageIn("page", 5, perPage: 2)[
             Ui.TableColumns[
-                Ui.TableColumn.Key("name").Id("hosted-name").Sortable()["Name"],
-                Ui.TableColumn.Key("vat").Id("hosted-vat").Sortable()["VAT"]
+                Ui.TableColumn.Id("hosted-name").Sortable(SupplierSort.Name)["Name"],
+                Ui.TableColumn.Id("hosted-vat").Sortable(SupplierSort.Vat)["VAT"]
             ],
             Ui.TableRows[Ui.TableRow.Key(route.Query.Count)[Ui.TableCell["Ada"]]]
         ];
+    }
+}
+
+/// <summary>The suppliers list's sortable columns.</summary>
+public enum SupplierSort
+{
+    Name,
+    Vat,
 }
 
 /// <summary>A list of vehicle groups sorted by their name alone, its direction kept in the address.</summary>
 [Route("/ui-table-address/groups")]
 public sealed partial class AddressedGroupsPage : Component
 {
-    [QueryParam("dir")] public string? Dir { get; set; }
+    [QueryParam] public SortDirection Dir { get; set; }
 
     /// <inheritdoc />
     protected override Component? Render() =>
         Main[
-            P.Id("at")[Dir is null ? "" : "dir=" + Dir],
-            Ui.Table.SortIn("dir")[
+            P.Id("at")[Dir is SortDirection.Ascending ? "" : "dir=" + Dir],
+            Ui.Table.SortIn(Dir)[
                 Ui.TableColumns[Ui.TableColumn.Id("group-heading").Sortable()["Group"]],
                 Ui.TableRows[Ui.TableRow[Ui.TableCell["Vans"]]]
             ]
@@ -96,9 +110,9 @@ public sealed partial class AddressedGroupsPage : Component
 [Route("/ui-table-address/countries")]
 public sealed partial class AddressedCountriesPage : Component
 {
-    [QueryParam("sort")] public string? Sort { get; set; }
+    [QueryParam("sort")] public string? Order { get; set; }
 
-    [QueryParam("status")] public string? Status { get; set; }
+    [QueryParam] public string? Status { get; set; }
 
     /// <inheritdoc />
     protected override Component? Render() =>
@@ -110,7 +124,7 @@ public sealed partial class AddressedCountriesPage : Component
                 ],
                 Ui.TableRows[AddressedSuppliers.Names.Where(name => Status is null).Select(name => Ui.TableRow.Key(name)[Ui.TableCell[name], Ui.TableCell[name]])]
             ],
-            Ui.EditorDialog.In("new")[P["Editor"]]
+            Crew.Editor()[f => [P["Editor"]]]
         ];
 }
 
@@ -138,7 +152,7 @@ public sealed partial class UiTableAddressTests
     [Fact]
     public void A_sortable_heading_shows_the_column_and_the_direction_the_address_holds()
     {
-        var page = Page.Visit("/ui-table-address/suppliers?sort=vat&dir=desc");
+        var page = Page.Visit("/ui-table-address/suppliers?sort=vat&dir=descending");
 
         var vat = Heading(page.Html, "vat-heading");
         var name = Heading(page.Html, "name-heading");
@@ -151,7 +165,7 @@ public sealed partial class UiTableAddressTests
     [Fact]
     public void Only_the_heading_the_address_sorts_by_tells_a_screen_reader_which_way()
     {
-        var descending = Page.Visit("/ui-table-address/suppliers?sort=vat&dir=desc");
+        var descending = Page.Visit("/ui-table-address/suppliers?sort=vat&dir=descending");
 
         var ascending = Page.Visit("/ui-table-address/suppliers?sort=vat");
         var unasked = Page.Visit("/ui-table-address/suppliers");
@@ -204,7 +218,7 @@ public sealed partial class UiTableAddressTests
     [Fact]
     public async Task A_press_on_another_heading_sorts_by_it_ascending_from_the_first_page()
     {
-        var page = Page.Visit("/ui-table-address/suppliers?dir=desc&page=2&tab=all");
+        var page = Page.Visit("/ui-table-address/suppliers?dir=descending&page=2&tab=all");
 
         await page.On("#vat-heading").Click();
 
@@ -220,14 +234,14 @@ public sealed partial class UiTableAddressTests
         var turned = page.TextOf("#at");
         await page.On("#vat-heading").Click();
 
-        Assert.Equal("dir=desc&sort=vat", turned);
+        Assert.Equal("dir=descending&sort=vat", turned);
         Assert.Equal("sort=vat", page.TextOf("#at"));
     }
 
     [Fact]
     public async Task The_column_sorted_unless_asked_is_named_by_leaving_the_key_out()
     {
-        var page = Page.Visit("/ui-table-address/suppliers?sort=vat&dir=desc");
+        var page = Page.Visit("/ui-table-address/suppliers?sort=vat&dir=descending");
 
         await page.On("#name-heading").Click();
 
@@ -243,7 +257,7 @@ public sealed partial class UiTableAddressTests
         var turned = page.TextOf("#at");
         await page.On("#group-heading").Click();
 
-        Assert.Equal("dir=desc", turned);
+        Assert.Equal("dir=Descending", turned);
         Assert.Equal("", page.TextOf("#at"));
     }
 
@@ -267,7 +281,7 @@ public sealed partial class UiTableAddressTests
         await page.On("#vat-heading").Click();
         await page.On("#vat-heading").Click();
 
-        Assert.Contains("href=\"/ui-table-address/suppliers?sort=vat&amp;dir=desc&amp;page=2\"", page.Html, StringComparison.Ordinal);
+        Assert.Contains("href=\"/ui-table-address/suppliers?sort=vat&amp;dir=descending&amp;page=2\"", page.Html, StringComparison.Ordinal);
         Assert.DoesNotContain("href=\"/ui-table-address/suppliers?page=2\"", page.Html, StringComparison.Ordinal);
     }
 
@@ -279,19 +293,19 @@ public sealed partial class UiTableAddressTests
         await page.On("#hosted-vat").Click();
         await page.On("#hosted-vat").Click();
 
-        Assert.Contains("href=\"/ui-table-address/hosted?sort=vat&amp;dir=desc&amp;page=2\"", page.Html, StringComparison.Ordinal);
+        Assert.Contains("href=\"/ui-table-address/hosted?sort=vat&amp;dir=descending&amp;page=2\"", page.Html, StringComparison.Ordinal);
         Assert.DoesNotContain("href=\"/ui-table-address/hosted?page=2\"", page.Html, StringComparison.Ordinal);
     }
 
     [Fact]
     public void A_sort_makes_a_new_pager_and_a_page_turn_keeps_it()
     {
-        var address = new UiTableAddress { SortKey = "sort", DirectionKey = "dir", PageKey = "page", Total = 40 };
+        var address = new UiTableAddress { PageKey = "page", Total = 40 };
         RouteState At(string query) => new() { Path = "/orders", Query = QueryString.Parse(query) };
 
         var first = address.Pager(At("?page=2"))!.Key;
         var turned = address.Pager(At("?page=3"))!.Key;
-        var sorted = address.Pager(At("?sort=vat&dir=desc&page=2"))!.Key;
+        var sorted = address.Pager(At("?sort=vat&dir=descending&page=2"))!.Key;
 
         // A pager's links are no prop it compares: a session that kept the old pager kept its links, without the sort.
         Assert.NotNull(first);
@@ -347,7 +361,7 @@ public sealed partial class UiTableAddressTests
     {
         AddressedSuppliers.Names.Clear();
 
-        var page = Page.Visit("/ui-table-address/suppliers?sort=vat&dir=desc");
+        var page = Page.Visit("/ui-table-address/suppliers?sort=vat&dir=descending");
 
         Assert.Matches("<td [^>]*colspan=\"2\"[^>]*><div [^>]*role=\"status\"[^>]*>No suppliers yet.</div></td>", page.Html);
     }
@@ -368,7 +382,7 @@ public sealed partial class UiTableAddressTests
     {
         AddressedSuppliers.Names.Clear();
 
-        var page = Page.Visit("/ui-table-address/countries?new=new");
+        var page = Page.Visit("/ui-table-address/countries/new");
 
         Assert.Contains("role=\"status\">No countries yet.</div></td>", page.Html, StringComparison.Ordinal);
         Assert.DoesNotContain("No country matches.", page.Html, StringComparison.Ordinal);
@@ -379,7 +393,7 @@ public sealed partial class UiTableAddressTests
     {
         AddressedSuppliers.Names.Clear();
 
-        var page = Page.Visit("/ui-table-address/countries?new=new&status=closed");
+        var page = Page.Visit("/ui-table-address/countries/new?status=closed");
 
         Assert.Contains("role=\"status\">No country matches.</div></td>", page.Html, StringComparison.Ordinal);
         Assert.DoesNotContain("No countries yet.", page.Html, StringComparison.Ordinal);
@@ -418,13 +432,14 @@ public sealed partial class UiTableAddressTests
     }
 
     [Fact]
-    public void A_list_sorted_by_any_column_needs_a_key_on_each_sortable_heading()
+    public void A_list_sorted_by_any_column_needs_its_column_on_each_sortable_heading()
     {
-        var table = Ui.Table.SortIn("sort", "dir")[Ui.TableColumns[Ui.TableColumn.Sortable()["Order"]], Ui.TableRows];
+        var (sort, dir) = (SupplierSort.Name, SortDirection.Ascending);
+        var table = Ui.Table.SortIn(sort, dir)[Ui.TableColumns[Ui.TableColumn.Sortable()["Order"]], Ui.TableRows];
 
         var thrown = Assert.ThrowsAny<Exception>(() => table.ToHtml());
 
-        Assert.Contains("Ui.TableColumn.Key(\"amount\").Sortable()", thrown.ToString(), StringComparison.Ordinal);
+        Assert.Contains("Ui.TableColumn.Sortable(SupplierSort.Name)", thrown.ToString(), StringComparison.Ordinal);
     }
 
     [Fact]

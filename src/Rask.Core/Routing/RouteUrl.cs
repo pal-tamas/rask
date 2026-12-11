@@ -5,6 +5,12 @@ namespace Rask.Core.Routing;
 
 public readonly record struct RouteUrl(string Path, string? QueryString = null, Type? PageType = null)
 {
+    /// <summary>
+    ///     The query, starting with <c>?</c>, or null for none. A page that opens over a list (<c>[Over&lt;CompaniesPage&gt;]</c>),
+    ///     written with no query of its own where the reader stands at that list or over it, carries the list's.
+    /// </summary>
+    public string? QueryString { get; init; } = QueryString ?? OverRoutes.Carried(Path, PageType);
+
     // The language this URL was asked for in (In), or null for the language of the page it is used on.
     internal string? Language { get; init; }
 
@@ -28,21 +34,74 @@ public readonly record struct RouteUrl(string Path, string? QueryString = null, 
     }
 
     /// <summary>
-    ///     This URL with <paramref name="key" /> set in its query, every other key kept — the link that opens a list's
-    ///     editor over it: <c>Routes.DriversPage().With("edit", "new")</c> is <c>/drivers?edit=new</c>.
+    ///     This URL with <paramref name="key" /> set in its query, every other key kept:
+    ///     <c>Routes.DriversPage().With("tab", "archived")</c> is <c>/drivers?tab=archived</c>.
     /// </summary>
     /// <remarks>
     ///     A <c>null</c> value takes the key out. A key already there is replaced, matched without regard to case; a
     ///     new one goes last. The page being shown with a key changed is <c>route.With(…)</c> on the injected
     ///     <see cref="RouteState" />.
     /// </remarks>
-    /// <param name="key">The query parameter: <c>"edit"</c>.</param>
+    /// <param name="key">The query parameter: <c>"tab"</c>.</param>
     /// <param name="value">Its value, escaped as it is written; <c>null</c> removes it.</param>
     /// <returns>The same page, language and path, with the query changed.</returns>
     public RouteUrl With(string key, string? value)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(key);
         return this with { QueryString = Changed(Routing.QueryString.Parse(QueryString), [new(key, value)]) };
+    }
+
+    /// <summary>
+    ///     Where the list's editor opens a new record — <c>Routes.DriversPage().New()</c> is <c>/drivers/new</c> — the
+    ///     list's query kept, so closing the editor finds the list as the reader left it.
+    /// </summary>
+    /// <remarks>
+    ///     The page has the address once it calls its aggregate's editor (<c>Driver.Editor(…)</c>) in its own code: the
+    ///     routes generator registers <c>/drivers/new</c> and <c>/drivers/{id}/edit</c> beside its own templates.
+    /// </remarks>
+    /// <returns>The editor's address for a new record.</returns>
+    /// <exception cref="InvalidOperationException">The page draws no editor of its own.</exception>
+    public RouteUrl New() => Below(EditorRoutes.New);
+
+    /// <summary>
+    ///     Where the list's editor opens the record <paramref name="id" /> — <c>Routes.DriversPage().Edit(driver.Id)</c> is
+    ///     <c>/drivers/7/edit</c> — the list's query kept, so closing the editor finds the list as the reader left it.
+    /// </summary>
+    /// <remarks>An id no row has, or one the aggregate cannot read, answers 404 with the app's not-found page.</remarks>
+    /// <typeparam name="TId">The aggregate's id type.</typeparam>
+    /// <param name="id">The record's id.</param>
+    /// <returns>The editor's address for the record.</returns>
+    /// <exception cref="InvalidOperationException">The page draws no editor of its own.</exception>
+    public RouteUrl Edit<TId>(TId id)
+        where TId : notnull =>
+        Below(RouteValueFormatter.Format(id), EditorRoutes.Edit);
+
+    // The path with segments added under it, the query and the page kept: an editor's address under its list.
+    private RouteUrl Below(params ReadOnlySpan<string> segments)
+    {
+        if (PageType is { } page && !EditorRoutes.Has(page))
+        {
+            throw new InvalidOperationException(
+                $"{page.Name} has no editor to open: call the aggregate's editor in its own code — " +
+                "Driver.Editor(saved: d => …)[f => …] — and Rask registers its /new and /{id}/edit addresses.");
+        }
+
+        return this with { Path = string.Join('/', [Path.TrimEnd('/'), .. segments]), QueryString = QueryString ?? StandingQuery() };
+    }
+
+    // Written on the list itself with no query of its own, the editor's address keeps the query the list stands at: it opens
+    // over the list as the reader sees it, and closing finds the list so again.
+    private string? StandingQuery()
+    {
+        if ((LiveRenderContext.Current?.Services?.GetService(typeof(RouteState)) as RouteState ?? Navigator.Current?.Route) is not { } route
+            || !string.Equals(route.Path.TrimEnd('/'), Path.TrimEnd('/'), StringComparison.OrdinalIgnoreCase))
+        {
+            return null;
+        }
+
+        // The query moves with the address, so what is drawn from it is drawn again whenever it moves.
+        LiveRenderContext.CurrentSync?.MarkCurrentReadsAmbientState();
+        return Changed(route.Query, []);
     }
 
     /// <summary>
@@ -117,7 +176,12 @@ public readonly record struct RouteUrl(string Path, string? QueryString = null, 
     /// </summary>
     /// <returns>The step that replaces the current history entry instead: <c>.Go().Replacing()</c>.</returns>
     /// <exception cref="InvalidOperationException">Called outside an event handler.</exception>
-    public GoTo Go() => global::Rask.Core.Go.To(this);
+    public GoTo Go()
+    {
+        var navigator = Navigator.RequireCurrent();
+        navigator.NavigateTo(this);
+        return new GoTo(navigator);
+    }
 
     public static implicit operator RouteUrl(string url) => new(url);
     public static implicit operator string(RouteUrl url) => url.ToString();

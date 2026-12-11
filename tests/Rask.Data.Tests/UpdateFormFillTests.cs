@@ -1,0 +1,58 @@
+using Microsoft.EntityFrameworkCore;
+
+namespace Rask.Data.Tests;
+
+// A dinghy holds the terminal it is moored at and its oars only once a crew says so: both are nullable on the aggregate,
+// while its Update takes them as values it must be given — a lifted field each, held nullable so a new form starts empty.
+public sealed class Dinghy : Aggregate<Guid>, IVersioned, IUpdatable
+{
+    private Dinghy() { } // EF materialization
+
+    public string Name { get; private set; } = "";
+
+#pragma warning disable RASK269 // a lifted field over a hand-held typed id is what this shape tests
+    public TerminalId? TerminalId { get; private set; }
+#pragma warning restore RASK269
+
+    public int? Oars { get; private set; }
+
+    public void Update(string name, TerminalId terminalId, int oars) => (Name, TerminalId, Oars) = (name, terminalId, oars);
+
+    private static Dinghy Create(string name) => new() { Name = name };
+}
+
+// The generated Update form starts from the stored aggregate, a nullable property under a lifted field included.
+public sealed class UpdateFormFillTests : IDisposable
+{
+    private readonly InMemorySqlite _sqlite = new();
+
+    public void Dispose() => _sqlite.Dispose();
+
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
+
+    [Fact]
+    public async Task The_Update_form_starts_with_the_nullable_id_and_number_the_aggregate_holds()
+    {
+        await using var database = await StartDatabaseAsync();
+        var terminal = await Terminal.Create("East", Token);
+        var dinghy = await Dinghy.Create("Tern", Token);
+        await Dinghy.Update(dinghy.Id, dinghy.Version, "Tern", terminal.Id, 2, Token);
+
+        var input = await DinghyUpdateInput.Of(dinghy.Id, Token);
+
+        Assert.Equal(("Tern", (TerminalId?)terminal.Id, (int?)2), (input.Name, input.TerminalId, input.Oars));
+    }
+
+    [Fact]
+    public async Task The_Update_form_starts_them_empty_where_the_aggregate_holds_none()
+    {
+        await using var database = await StartDatabaseAsync();
+        var dinghy = await Dinghy.Create("Tern", Token);
+
+        var input = await DinghyUpdateInput.Of(dinghy.Id, Token);
+
+        Assert.Equal(("Tern", (TerminalId?)null, (int?)null), (input.Name, input.TerminalId, input.Oars));
+    }
+
+    private Task<TestDatabase> StartDatabaseAsync() => TestDatabase.Start(o => o.UseSqlite(_sqlite.ConnectionString));
+}

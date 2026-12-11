@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Text.RegularExpressions;
 using Microsoft.Playwright;
 using Rask.Site.E2E.Tests.Infrastructure;
@@ -40,15 +39,6 @@ public sealed partial class UiKitAppFrameTests(WasmExampleAppFixture app, Playwr
         await Page.SetViewportSizeAsync(1280, 800);
         await Page.GotoAsync($"{BaseUrl}/demo/app-frame/");
         await WaitForInteractiveAsync();
-
-        await StepAsync("the bell counts the running import and opens on its bar beside a failed and a done job", async () =>
-        {
-            await BellOpensOnTheRunningImportAsync();
-
-            // Put away, so its flyout covers nothing the next steps press.
-            await Page.Keyboard.PressAsync("Escape");
-            await Expect(Page.Locator("[data-ui-work-flyout]")).ToBeHiddenAsync();
-        });
 
         await StepAsync("a record keeps its list lit and the trail goes back to the list as it was left", async () =>
         {
@@ -117,33 +107,7 @@ public sealed partial class UiKitAppFrameTests(WasmExampleAppFixture app, Playwr
             await Expect(trail.Nth(1)).ToBeVisibleAsync();
             await Expect(trail.Nth(2)).ToBeVisibleAsync();
         });
-
-        await StepAsync("the bell counts the running import and opens on its bar beside a failed and a done job, inside the phone's width", async () =>
-        {
-            // The home page, loaded as the desktop journey loads it: the bell's count is of the work the demo has running there.
-            await Page.GotoAsync($"{BaseUrl}/demo/app-frame/");
-            await WaitForInteractiveAsync();
-
-            await BellOpensOnTheRunningImportAsync();
-        });
     });
-
-    private async Task BellOpensOnTheRunningImportAsync()
-    {
-        var bell = Page.Locator("[data-ui-work-bell]");
-        await Expect(Page.Locator("[data-ui-work-count]")).ToHaveTextAsync("1", new() { Timeout = 15_000 });
-        var listed = Page.Locator("[data-testid='af-work'] [role=progressbar]");
-        var first = int.Parse(await listed.GetAttributeAsync("aria-valuenow") ?? "0", CultureInfo.InvariantCulture);
-
-        await bell.ClickAsync();
-
-        var flyout = Page.Locator("[data-ui-work-flyout]");
-        await Expect(flyout.Locator("[data-ui-work]")).ToHaveCountAsync(3);
-        await Expect(flyout.Locator("[data-ui-work=failed]")).ToContainTextAsync("Failed");
-        await Expect(flyout.Locator("[data-ui-work=done]")).ToContainTextAsync("Done");
-        await Expect(listed).Not.ToHaveAttributeAsync("aria-valuenow", first.ToString(CultureInfo.InvariantCulture), new() { Timeout = 15_000 });
-        Assert.False(await Page.EvaluateAsync<bool>("() => document.documentElement.scrollWidth > innerWidth"));
-    }
 
     [GeneratedRegex("/demo/app-frame/drivers/?\\?status=active$")]
     private static partial Regex ActiveDrivers();

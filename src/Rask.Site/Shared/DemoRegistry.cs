@@ -68,6 +68,12 @@ public static class DemoRegistry
                 .Notes("The rules live in a value object and the field's Validate names them — required, length "
                 + "and format in one place, shared with the domain.")
                 .Result(ValueObjectValidateDemo),
+            ["validation-date-range"] = () => Markup.CodeSample
+                .Files(["DateRangeDemo.cs", "HolidayDates.cs"])
+                .Notes("One DateRange property, two date pickers under one label. A last day before the first and the "
+                + "holiday's own two-week rule are both said under the second picker; what is booked reads its days, "
+                + "whether it lies in this month and this quarter, and whether it takes in today.")
+                .Result(DateRangeDemo),
             ["validation-bind-timing"] = () => Markup.CodeSample
                 .Files(["BindTimingDemo.cs", "DestinationName.cs", "ItineraryModel.cs"])
                 .Notes("A bound field waits for the next action. Live sends it as you type, Blur when you leave "
@@ -212,14 +218,6 @@ public static class DemoRegistry
             ["boom-nested"] = () => Markup.CodeSample.Files(["BoomNestedDemo.cs"]).Result(BoomNestedDemo),
             ["refused-handler"] = () => Markup.CodeSample.Files(["RefusedHandlerDemo.cs"]).Result(RefusedHandlerDemo),
 
-            // --- Subscriptions guide: a publisher, two boards subscribed to every order, and a tracker watching one. ---
-            ["subscription-orders"] = () => Markup.CodeSample
-                .Files(["SubscriptionDemo.cs", "OrderBoard.cs", "OrderPlaced.cs", "OrderShipped.cs", "WatchOrder.cs", "WatchingOrders.cs"])
-                .Notes("The boards know nothing about the buttons: each subscribes to OrderPlaced in Render, and a publish "
-                + "through IDispatcher reaches them — as it would from a command handler or a background job. The tracker "
-                + "above them watches ONE order, through a WatchOrder record its policy admits.")
-                .Result(SubscriptionDemo),
-
             // --- Lifecycle guide: hooks, mount/unmount cycle, disposal, cancellation (their standalone
             //     example pages folded into docs/lifecycle.md). The demos embed the probe source — the
             //     teaching artifact — while Result mounts the live widget. ---
@@ -247,22 +245,12 @@ public static class DemoRegistry
                 .Result(Div.Class("flex gap-2 flex-col")[ScopedRed, ScopedBlue]),
             ["js-interop-jsruntime"] = () => Markup.CodeSample.Files(["JsRuntimeDemo.cs"]).Result(JsRuntimeDemo),
 
-            // --- CQRS guide: one vertical slice (query + result-command + event + a pipeline
-            //     behaviour), dispatched reflection-free by the Rask.Cqrs source generator. ---
-            ["cqrs-counter"] = () => Markup.CodeSample
-                .Files(["CqrsCounterDemo.cs", "CqrsCounterStore.cs", "CounterState.cs", "GetCounterState.cs", "GetCounterStateHandler.cs", "IncrementCounter.cs", "IncrementCounterHandler.cs", "CounterIncremented.cs", "CounterIncrementedHandler.cs", "DispatchLogBehavior.cs"])
-                .Notes("One slice: a query (GetCounterState), a command that returns "
-                + "a value (IncrementCounter), an event the command publishes (CounterIncremented), "
-                + "and a pipeline behaviour (DispatchLogBehavior) that wraps every dispatch — the "
-                + "generator wires them with no runtime reflection.")
-                .Result(CqrsCounterDemo),
-
-            // --- Rask.Query guide: a Render query on ?page=, a dependent query, a function query and a
-            //     per-row command, over the in-process parcel slice. ---
+            // --- Query guide: a query on ?page=, a query waiting for a pick, a search query and a per-row
+            //     command, over the in-process parcel slice. ---
             ["query-parcels"] = () => Markup.CodeSample
-                .Files(["QueryParcelsDemo.cs", "ParcelStore.cs", "Parcel.cs", "ParcelPage.cs", "GetParcelPage.cs", "GetParcelPageHandler.cs", "GetParcel.cs", "GetParcelHandler.cs", "ShipParcel.cs", "ShipParcelHandler.cs"])
-                .Notes("Nothing here loads data by hand: each query follows its input, keeps its cache, and refetches "
-                + "when a Ship command it is named by succeeds.")
+                .Files(["QueryParcelsDemo.cs", "ParcelStore.cs", "Parcel.cs", "ParcelPage.cs"])
+                .Notes("Nothing here loads data by hand: each query is a member, keyed by what it reads, and the "
+                + "Ship command reads the page again when a parcel ships.")
                 .Result(QueryParcelsDemo),
 
             // --- Data, full-text search and query guides: the full stack in the browser. A separate app

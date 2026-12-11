@@ -40,7 +40,7 @@ internal sealed class TypeRoots
             var roots = new List<Type>();
             foreach (var key in type.GetForeignKeys())
             {
-                if (typeof(IEntity).IsAssignableFrom(key.PrincipalEntityType.ClrType) &&
+                if (typeof(IEntity).IsAssignableFrom(key.PrincipalEntityType.ClrType) && !BelongsToKeys.IsReference(key) &&
                     FindRoot(key.PrincipalEntityType, 1) is { } root)
                 {
                     keys.Add(key);
@@ -79,7 +79,9 @@ internal sealed class TypeRoots
             return null;
         }
 
-        foreach (var principal in type.GetForeignKeys().Select(static foreignKey => foreignKey.PrincipalEntityType))
+        // A BelongsTo names a row across the border — another aggregate, or a child of one — never the parent.
+        foreach (var principal in type.GetForeignKeys().Where(static key => !BelongsToKeys.IsReference(key))
+                     .Select(static foreignKey => foreignKey.PrincipalEntityType))
         {
             if (typeof(IEntity).IsAssignableFrom(principal.ClrType)
                 && FindRoot(principal, depth + 1) is { } root)

@@ -155,6 +155,17 @@ public sealed class UseRaskPostgresTests
         Assert.StartsWith("-c statement_timeout=30000", new NpgsqlConnectionStringBuilder(db.Database.GetConnectionString()).Options);
     }
 
+    [Fact]
+    public void A_list_in_a_query_is_one_array_parameter_whatever_its_length()
+    {
+        // Npgsql's own default (= ANY(@ids)), which Rask keeps: one cached plan for lists of every length.
+        var options = new DbContextOptionsBuilder().UseRaskPostgres(Services).Options;
+
+        var mode = RelationalOptionsExtension.Extract(options).ParameterizedCollectionMode;
+
+        Assert.Equal(ParameterTranslationMode.Parameter, mode);
+    }
+
     private static TestContext Context(Action<DbContextOptionsBuilder<TestContext>> configure)
     {
         var builder = new DbContextOptionsBuilder<TestContext>();

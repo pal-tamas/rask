@@ -93,9 +93,10 @@ public sealed class WasmHostBuilder
         //
         // A 401 from the page's own origin makes a tab that had a user ask who the browser carries now
         // (SignInRefusals, WasmUserWatch): Rask's own API refusing the tab is how a sign-in that ended elsewhere shows.
+        // Each request to that origin carries the page proof an inside API asks for (OwnPageProof).
         Services.TryAddSingleton(sp =>
             Uri.TryCreate(BaseAddress, UriKind.Absolute, out var origin)
-                ? new HttpClient(new SignInRefusals(sp, origin) { InnerHandler = new HttpClientHandler() })
+                ? new HttpClient(new SignInRefusals(sp, origin) { InnerHandler = new OwnPageProof(origin) { InnerHandler = new HttpClientHandler() } })
                 {
                     BaseAddress = origin
                 }

@@ -14,7 +14,7 @@ namespace Rask.Data;
 /// </remarks>
 /// <typeparam name="TEntity">The entity being read.</typeparam>
 /// <typeparam name="TResult">What each row is projected to.</typeparam>
-public sealed class Projection<[DynamicallyAccessedMembers(DataTrimming.Entity)] TEntity, TResult>
+public sealed class Projection<[DynamicallyAccessedMembers(DataTrimming.Entity)] TEntity, TResult> : Core.IRead<List<TResult>>
     where TEntity : class
 {
     private readonly Func<IQueryable<TEntity>, IQueryable<TEntity>> _source;
@@ -37,17 +37,21 @@ public sealed class Projection<[DynamicallyAccessedMembers(DataTrimming.Entity)]
     public System.Runtime.CompilerServices.TaskAwaiter<List<TResult>> GetAwaiter() =>
         RunAsync(static (q, ct) => q.ToListAsync(ct), default).GetAwaiter();
 
+    /// <summary>Every projected row, for a component's <c>Query(() =&gt; Product.All.Select(…))</c>.</summary>
+    Task<List<TResult>> Core.IRead<List<TResult>>.Run(CancellationToken cancellationToken) =>
+        RunAsync(static (q, ct) => q.ToListAsync(ct), cancellationToken);
+
     /// <summary>Runs the query as <see cref="GetAwaiter" /> does, resuming on the captured context or not.</summary>
     /// <param name="continueOnCapturedContext">Whether to resume on the context the await started on.</param>
     public System.Runtime.CompilerServices.ConfiguredTaskAwaitable<List<TResult>> ConfigureAwait(bool continueOnCapturedContext) =>
         RunAsync(static (q, ct) => q.ToListAsync(ct), default).ConfigureAwait(continueOnCapturedContext);
 
     /// <summary>The first projected row, as LINQ's <c>First</c>.</summary>
-    /// <exception cref="InvalidOperationException">
+    /// <exception cref="NotFound">
     ///     The query matched nothing — call <see cref="FirstOrDefault" /> when that is expected.
     /// </exception>
     public Task<TResult> First(CancellationToken cancellationToken = default) =>
-        RunAsync(static (q, ct) => QueryTerminals.First(q, typeof(TEntity).Name, ct), cancellationToken);
+        RunAsync(static (q, ct) => QueryTerminals.First(q, typeof(TEntity), ct), cancellationToken);
 
     /// <summary>The first projected row, or the default (<c>null</c> for a reference) when the query matched nothing.</summary>
     public Task<TResult?> FirstOrDefault(CancellationToken cancellationToken = default) =>
@@ -69,21 +73,21 @@ public sealed class Projection<[DynamicallyAccessedMembers(DataTrimming.Entity)]
 
     /// <summary>
     ///     Page <paramref name="number" /> of the projected rows, <paramref name="size" /> to a page, and how many rows
-    ///     there are in all: <c>await Supplier.OrderBy(s =&gt; s.Name).Select(s =&gt; new SupplierRow(s.Id, s.Name)).Page(Page ?? 1, 15)</c>.
+    ///     there are in all: <c>await Supplier.OrderBy(s =&gt; s.Name).Select(s =&gt; new SupplierRow(s.Id, s.Name)).Paginate(Page ?? 1, 15)</c>.
     /// </summary>
     /// <param name="number">Which page, counted from one; below one is the first.</param>
     /// <param name="size">How many rows a page holds.</param>
     /// <param name="cancellationToken">Cancels the read; the work in progress's when left out.</param>
     /// <returns>The page: its rows, the total, its number and its size.</returns>
     /// <remarks>
-    ///     As <see cref="ModelQuery{TEntity}.Page" />: in the query's order, then by the row's key, so no row is on two
+    ///     As <see cref="ModelQuery{TEntity}.Paginate(int, int, CancellationToken)" />: in the query's order, then by the row's key, so no row is on two
     ///     pages; the page and the count are two short reads, and the count is left out when the page can say it.
     /// </remarks>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="size" /> is below one.</exception>
     /// <exception cref="InvalidOperationException">The query is read <c>ForUpdate()</c>, whose count would lock nothing.</exception>
-    public Task<RowPage<TResult>> Page(int number, int size, CancellationToken cancellationToken = default)
+    public Task<RowPage<TResult>> Paginate(int number, int size, CancellationToken cancellationToken = default)
     {
-        RefuseAggregate(nameof(Page));
+        RefuseAggregate(nameof(Paginate));
         return RowPaging.Read(
             number,
             size,

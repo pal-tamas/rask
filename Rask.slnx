@@ -1,18 +1,12 @@
 <Solution>
     <Folder Name="/src/">
-        <Project Path="src/Rask.Auth.Api/Rask.Auth.Api.csproj" />
         <Project Path="src/Rask.Auth.Client/Rask.Auth.Client.csproj" />
         <Project Path="src/Rask.Auth/Rask.Auth.csproj" />
         <Project Path="src/Rask.Cache/Rask.Cache.csproj" />
         <Project Path="src/Rask.Cli/Rask.Cli.csproj" />
         <Project Path="src/Rask.Core/Rask.Core.csproj" />
-        <Project Path="src/Rask.Api.Client/Rask.Api.Client.csproj" />
-        <Project Path="src/Rask.Api.Generators/Rask.Api.Generators.csproj" />
-        <Project Path="src/Rask.Api/Rask.Api.csproj" />
         <Project Path="src/Rask.Cqrs/Rask.Cqrs.csproj" />
         <Project Path="src/Rask.Batteries.Generators/Rask.Batteries.Generators.csproj" />
-        <Project Path="src/Rask.Cqrs.Client/Rask.Cqrs.Client.csproj" />
-        <Project Path="src/Rask.Cqrs.Server/Rask.Cqrs.Server.csproj" />
         <Project Path="src/Rask.Dashboard/Rask.Dashboard.csproj" />
         <Project Path="src/Rask.DevTools/Rask.DevTools.csproj" />
         <Project Path="src/Rask.Ui/Rask.Ui.csproj" />
@@ -31,7 +25,6 @@
         <Project Path="src/Rask.Site.DataDemo/Rask.Site.DataDemo.csproj" />
         <Project Path="src/Rask.Signaling/Rask.Signaling.csproj" />
         <Project Path="src/Rask.Storage/Rask.Storage.csproj" />
-        <Project Path="src/Rask.Query/Rask.Query.csproj" />
         <Project Path="src/Rask.Spa.Hosting/Rask.Spa.Hosting.csproj" />
         <Project Path="src/Rask.Tailwind/Rask.Tailwind.csproj" />
         <Project Path="src/Rask.Tailwind.Tasks/Rask.Tailwind.Tasks.csproj" />
@@ -60,10 +53,9 @@
         <Project Path="tests/Rask.Auth.Client.Tests/Rask.Auth.Client.Tests.csproj" />
         <Project Path="tests/Rask.Auth.Tests/Rask.Auth.Tests.csproj" />
         <Project Path="tests/Rask.Auth.SignInName.Tests/Rask.Auth.SignInName.Tests.csproj" />
+        <Project Path="tests/Rask.Auth.IntKey.Tests/Rask.Auth.IntKey.Tests.csproj" />
+        <Project Path="tests/Rask.Auth.LongKey.Tests/Rask.Auth.LongKey.Tests.csproj" />
         <Project Path="tests/Rask.Auth.TypedId.Tests/Rask.Auth.TypedId.Tests.csproj" />
-        <Project Path="tests/Rask.Api.Client.Tests/Rask.Api.Client.Tests.csproj" />
-        <Project Path="tests/Rask.Api.Generators.Tests/Rask.Api.Generators.Tests.csproj" />
-        <Project Path="tests/Rask.Api.Tests/Rask.Api.Tests.csproj" />
         <Project Path="tests/Rask.Cache.Tests/Rask.Cache.Tests.csproj" />
         <Project Path="tests/Rask.Cli.E2E.Tests/Rask.Cli.E2E.Tests.csproj" />
         <Project Path="tests/Rask.Cli.Tests/Rask.Cli.Tests.csproj" />
@@ -71,9 +63,6 @@
         <Project Path="tests/Rask.Cqrs.Tests/Rask.Cqrs.Tests.csproj" />
         <Project Path="tests/Rask.Batteries.Generators.Tests/Rask.Batteries.Generators.Tests.csproj" />
         <Project Path="tests/Rask.Cqrs.Codecs.Tests/Rask.Cqrs.Codecs.Tests.csproj" />
-        <Project Path="tests/Rask.Cqrs.Client.Tests/Rask.Cqrs.Client.Tests.csproj" />
-        <Project Path="tests/Rask.Cqrs.Server.Tests/Rask.Cqrs.Server.Tests.csproj" />
-        <Project Path="tests/Rask.Cqrs.Transport.Tests/Rask.Cqrs.Transport.Tests.csproj" />
         <Project Path="tests/Rask.Dashboard.Tests/Rask.Dashboard.Tests.csproj" />
         <Project Path="tests/Rask.DevTools.Tests/Rask.DevTools.Tests.csproj" />
         <Project Path="tests/Rask.DevTools.E2E.Tests/Rask.DevTools.E2E.Tests.csproj" />
@@ -95,13 +84,13 @@
         <Project Path="tests/Rask.Site.E2E.Tests/Rask.Site.E2E.Tests.csproj" />
         <Project Path="tests/Rask.Site.DataDemo.E2E.Tests/Rask.Site.DataDemo.E2E.Tests.csproj" />
     <Project Path="tests/Rask.ScopedAssets.Fixture/Rask.ScopedAssets.Fixture.csproj" />
+    <Project Path="tests/Rask.Cqrs.TestTransport/Rask.Cqrs.TestTransport.csproj" />
         <Project Path="tests/Rask.Generators.Tests/Rask.Generators.Tests.csproj" />
         <Project Path="tests/Rask.Server.HotReload.Tests/Rask.Server.HotReload.Tests.csproj" />
         <Project Path="tests/Rask.Server.Tests/Rask.Server.Tests.csproj" />
         <Project Path="tests/Rask.Site.Tests/Rask.Site.Tests.csproj" />
         <Project Path="tests/Rask.Signaling.Tests/Rask.Signaling.Tests.csproj" />
         <Project Path="tests/Rask.Storage.Tests/Rask.Storage.Tests.csproj" />
-        <Project Path="tests/Rask.Query.Tests/Rask.Query.Tests.csproj" />
         <Project Path="tests/Rask.Templates.E2E.Tests/Rask.Templates.E2E.Tests.csproj" />
         <Project Path="tests/Rask.Spa.Hosting.Tests/Rask.Spa.Hosting.Tests.csproj" />
         <Project Path="tests/Rask.Tailwind.Tasks.Tests/Rask.Tailwind.Tasks.Tests.csproj" />
@@ -127,6 +116,8 @@
         <Project Path="tests/Rask.Testing.Fixture.Pumps/Rask.Testing.Fixture.Pumps.csproj" />
         <Project Path="tests/Rask.Testing.LocalTime.Tests/Rask.Testing.LocalTime.Tests.csproj" />
         <Project Path="tests/Rask.Testing.Fixture.LocalApp/Rask.Testing.Fixture.LocalApp.csproj" />
+        <Project Path="tests/Rask.Testing.CodedApp.Tests/Rask.Testing.CodedApp.Tests.csproj" />
+        <Project Path="tests/Rask.Testing.Fixture.CodedApp/Rask.Testing.Fixture.CodedApp.csproj" />
         <Project Path="tests/Rask.Web.Tests/Rask.Web.Tests.csproj" />
         <Project Path="tests/Rask.WebPush.Tests/Rask.WebPush.Tests.csproj" />
         <Project Path="tests/Rask.Xlsx.Tests/Rask.Xlsx.Tests.csproj" />

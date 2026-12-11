@@ -208,10 +208,6 @@ public abstract partial class Component
 
         devTools?.ComponentRendered(this, devToolsStart);
 
-        // Still inside the render context, so whatever keeps per-render state for this component — a
-        // query declared in Render — can drop what this render no longer asked for.
-        _live?.AfterRender?.Invoke();
-
         // The Head override is part of THIS component's render, not of the walk that serializes it.
         // Evaluating it here rather than at the serializer's collection point — which runs in the
         // ENCLOSING component's parent scope, after that component's own render has finished and

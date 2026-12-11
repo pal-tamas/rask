@@ -17,11 +17,11 @@ namespace Rask;
 /// </remarks>
 internal sealed class UiTableAddress
 {
-    /// <summary>The key of the sorted column's name, or <c>null</c> when the list sorts by one column alone.</summary>
-    internal string? SortKey { get; set; }
+    /// <summary>The page's column parameter, or <c>null</c> when the list sorts by one column alone.</summary>
+    internal UiTableSort? Sorting { get; set; }
 
-    /// <summary>The key of the direction: <see cref="UiTable.Descending" />, or left out for ascending.</summary>
-    internal string? DirectionKey { get; set; }
+    /// <summary>The page's direction parameter, or <c>null</c> when the table keeps no sort.</summary>
+    internal UiTableSort? Direction { get; set; }
 
     /// <summary>The key of the page, counted from one and left out for the first.</summary>
     internal string? PageKey { get; set; }
@@ -77,11 +77,10 @@ internal sealed class UiTableAddress
     ///     <see cref="NothingYet" />.
     /// </summary>
     /// <remarks>
-    ///     A key narrows the list unless it is the table's own (its sort, direction and page), the key of a
-    ///     <see cref="UiEditorDialog" /> (an open <c>?new=new</c> or <c>?edit=7</c> sits over the list and filters
-    ///     nothing), one of Rask's own <c>rask-*</c> keys, or the order a page keeps there by its own
-    ///     <see cref="UiTableColumn.OnSort" />: a key whose value names a sortable heading's key (<c>?sort=code</c>) or a
-    ///     direction (<c>asc</c>, <c>desc</c>).
+    ///     A key narrows the list unless it is the table's own (its sort, direction and page), one of Rask's own
+    ///     <c>rask-*</c> keys, or the order a page keeps there by its own
+    ///     <see cref="UiTableColumn.OnSort" />: a key whose value names a sortable heading's column or key (<c>?sort=code</c>)
+    ///     or a direction (<c>ascending</c>, <c>descending</c>).
     /// </remarks>
     internal Component? Says(RouteState? route, UiFilters? filters, IEnumerable<Component?>? parts) =>
         NoMatch is not null && (filters is { Active: > 0 } || Narrowed(route, parts)) ? NoMatch : NothingYet;
@@ -92,10 +91,10 @@ internal sealed class UiTableAddress
     /// </summary>
     /// <param name="parts">The table's parts, its headings among them.</param>
     /// <param name="route">The address.</param>
-    /// <exception cref="InvalidOperationException">The address names the column, and a sortable heading has no key to name it by.</exception>
+    /// <exception cref="InvalidOperationException">The page sorts by several columns, and a sortable heading names none.</exception>
     internal void Sort(IEnumerable<Component?>? parts, RouteState? route)
     {
-        if (DirectionKey is null)
+        if (Direction is null)
         {
             return;
         }
@@ -107,17 +106,16 @@ internal sealed class UiTableAddress
         }
 
         var first = columns.Find(column => column.Sorted is true) ?? columns[0];
-        var firstName = SortKey is null ? null : Name(first);
-        var sorted = Read(route, SortKey) is { } by ? columns.Find(column => string.Equals(Name(column), by, StringComparison.Ordinal)) ?? first : first;
-        var descending = Descending(route);
+        var sorted = Sorting is { Now: var named } ? columns.Find(column => Equals(Column(column), named)) ?? first : first;
+        var descending = Direction.Now is SortDirection.Descending;
         foreach (var column in columns)
         {
             column.Sorted = ReferenceEquals(column, sorted);
-            column.Direction = column.Sorted is true && descending ? Ui.TableColumnDirection.Desc : Ui.TableColumnDirection.Asc;
+            column.Direction = column.Sorted is true && descending ? SortDirection.Descending : SortDirection.Ascending;
             if (!column.OnSort.HasValue)
             {
-                var name = SortKey is null ? null : Name(column);
-                column.OnSort = new Callback(() => Turn(name, firstName));
+                var by = Sorting is null ? null : Column(column);
+                column.OnSort = new Callback(() => Turn(by));
                 BuilderRuntime.MarkCallbacks(column);
             }
 
@@ -126,29 +124,24 @@ internal sealed class UiTableAddress
     }
 
     // A press on a heading: the sorted column turns round, another starts ascending — and the list starts at its first
-    // page. The column the list sorts by unless asked is named by leaving it out, as the first page is.
-    private void Turn(string? column, string? firstName)
+    // page. What the page starts with is named by leaving its key out, as the first page is.
+    private void Turn(Enum? column)
     {
         var route = Navigator.RequireCurrent().Route;
-        var sorted = SortKey is null || string.Equals(Read(route, SortKey) ?? firstName, column, StringComparison.Ordinal);
-        var move = new List<KeyValuePair<string, string?>>(3)
+        var sorted = Sorting is null || Equals(Sorting.Read(route), column);
+        var turned = sorted && Direction!.Read(route) is SortDirection.Ascending ? SortDirection.Descending : SortDirection.Ascending;
+        var move = new List<KeyValuePair<string, string?>>(3) { new(Direction!.Key, Direction.Write(turned)) };
+        if (Sorting is not null && column is not null)
         {
-            new(DirectionKey!, sorted && !Descending(route) ? UiTable.Descending : null),
-        };
-        if (SortKey is { } sortKey)
-        {
-            move.Add(new(sortKey, string.Equals(column, firstName, StringComparison.Ordinal) ? null : column));
+            move.Add(new(Sorting.Key, Sorting.Write(column)));
         }
 
         move.AddRange(FirstPage());
         Go.With([.. move]);
     }
 
-    private bool Descending(RouteState? route) =>
-        string.Equals(Read(route, DirectionKey), UiTable.Descending, StringComparison.OrdinalIgnoreCase);
-
-    // Whether the address holds a key that narrows the list — a filter, a tab, a search: not the table's own, not a
-    // dialog's over it, not Rask's, and not the order a page keeps there by its own OnSort.
+    // Whether the address holds a key that narrows the list — a filter, a tab, a search: not the table's own, not Rask's,
+    // and not the order a page keeps there by its own OnSort.
     private bool Narrowed(RouteState? route, IEnumerable<Component?>? parts)
     {
         if (route is null)
@@ -156,11 +149,10 @@ internal sealed class UiTableAddress
             return false;
         }
 
-        var addresses = UiListAddresses.Of(route);
         HashSet<string>? orders = null;
         foreach (var (key, value) in route.Query)
         {
-            if (StringValues.IsNullOrEmpty(value) || Own(key) || addresses.IsDialog(key) || IsRasks(key))
+            if (StringValues.IsNullOrEmpty(value) || Own(key) || IsRasks(key))
             {
                 continue;
             }
@@ -175,17 +167,25 @@ internal sealed class UiTableAddress
         return false;
     }
 
-    private bool Own(string key) => Is(key, PageKey) || Is(key, SortKey) || Is(key, DirectionKey);
+    private bool Own(string key) => Is(key, PageKey) || Is(key, Sorting?.Key) || Is(key, Direction?.Key);
 
     private static bool IsRasks(string key) => key.StartsWith("rask-", StringComparison.OrdinalIgnoreCase);
 
-    // The values that say how the list is ordered, not what is in it: each sortable heading's key, and either direction.
+    // The values that say how the list is ordered, not what is in it: each sortable heading's column or key, and either
+    // direction.
     private static HashSet<string> Orders(IEnumerable<Component?>? parts)
     {
-        var orders = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "asc", UiTable.Descending };
+        var orders = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            UiTableSort.Word(SortDirection.Ascending), UiTableSort.Word(SortDirection.Descending),
+        };
         foreach (var column in Sortable(parts))
         {
-            if (Convert.ToString(column.Key, CultureInfo.InvariantCulture) is { Length: > 0 } name)
+            if (column.SortsBy is { } by)
+            {
+                orders.Add(UiTableSort.Word(by));
+            }
+            else if (Convert.ToString(column.Key, CultureInfo.InvariantCulture) is { Length: > 0 } name)
             {
                 orders.Add(name);
             }
@@ -221,10 +221,8 @@ internal sealed class UiTableAddress
             ? value.ToString()
             : null;
 
-    private static string Name(UiTableColumn column) =>
-        Convert.ToString(column.Key, CultureInfo.InvariantCulture) is { Length: > 0 } name
-            ? name
-            : throw new InvalidOperationException(
-                "Ui.Table.SortIn(column, direction) keeps the sorted column in the address by its heading's key, and a "
-                + "sortable heading has none. Give each one a key: Ui.TableColumn.Key(\"amount\").Sortable()[\"Amount\"].");
+    private static Enum Column(UiTableColumn column) =>
+        column.SortsBy ?? throw new InvalidOperationException(
+            "Ui.Table.SortIn(Sort, Dir) sorts by the column the page's Sort names, and a sortable heading names none. Give "
+            + "each one its member of the sort enum: Ui.TableColumn.Sortable(SupplierSort.Name)[\"Name\"].");
 }

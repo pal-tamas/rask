@@ -77,31 +77,9 @@ public static class ModelBuilderExtensions
         return Apply(modelBuilder, context);
     }
 
-    // A HasMany of another aggregate's rows is no navigation: they are its dependents, queried and never loaded, and the
-    // relationship is theirs — their BelongsTo maps it. Left to EF Core, the collection would map a second one.
-    private static void IgnoreDependents(ModelBuilder modelBuilder)
-    {
-        if (!DeclaredDependents.Any)
-        {
-            return;
-        }
-
-#pragma warning disable S3267 // ClrType's trimmer annotation survives a local, not a Select projection
-        foreach (var entityType in modelBuilder.Model.GetEntityTypes().ToList())
-        {
-            var clrType = entityType.ClrType;
-            foreach (var dependents in DeclaredDependents.Of(clrType).Where(d => d.Parent == clrType))
-            {
-                modelBuilder.Entity(clrType).Ignore(dependents.Property);
-            }
-        }
-#pragma warning restore S3267
-    }
-
     private static ModelBuilder Apply(ModelBuilder modelBuilder, DbContext? context)
     {
         ArgumentNullException.ThrowIfNull(modelBuilder);
-        IgnoreDependents(modelBuilder);
 
         // Materialised first: the calls below add properties, and mutating the model while enumerating
         // its entity types is what makes a complex type get promoted to one. The entity types, not their CLR types:
@@ -121,7 +99,6 @@ public static class ModelBuilderExtensions
         MapValueCollections(modelBuilder, entityTypes);
         StatedColumns.Apply(entityTypes);
         ApplyTenancy(modelBuilder, entityTypes, context);
-        TenantSharing.Map(modelBuilder, entityTypes, context);
         TenantColumnFollowers.Settle(modelBuilder);
         BindChildrenToTheirParents(modelBuilder);
         BelongsToRelationships.Apply(modelBuilder, entityTypes);
@@ -129,7 +106,7 @@ public static class ModelBuilderExtensions
         return modelBuilder;
     }
 
-    // A Timestamp an entity declares — Rask's own tables' times, an Authenticatable's EmailConfirmedAt — is a column of the
+    // A Timestamp an entity declares — Rask's own tables' times, an account's EmailConfirmedAt — is a column of the
     // instant it holds, whichever context maps the class: EF Core's convention would take the record for an entity of its
     // own. The stamps (CreatedAt, UpdatedAt, DeletedAt) are [NotMapped] and the traits map them; a property the entity's
     // own configuration already gave a converter keeps it.
@@ -299,7 +276,7 @@ public static class ModelBuilderExtensions
         {
             TimestampColumn.Map(builder, Columns.DeletedAt);
 
-            // NAMED, so IgnoreQueryFilters() can lift this one and leave the tenant filter standing.
+            // NAMED, so Across("why") can lift the tenant's and leave this one standing.
             builder.HasQueryFilter(SoftDeleteFilter, BuildNotDeletedFilter(builder, clrType));
         }
         else
@@ -321,15 +298,16 @@ public static class ModelBuilderExtensions
         builder.HasQueryFilter(SoftDeleteFilter, BuildNotDeletedFilter(builder, clrType));
     }
 
-    /// <summary>The name of the soft-delete query filter, which <c>IgnoreQueryFilters()</c> lifts.</summary>
+    /// <summary>The name of the soft-delete query filter.</summary>
     internal const string SoftDeleteFilter = "SoftDelete";
 
-    /// <summary>The name of the tenant query filter, which nothing lifts except <see cref="Tenant.Across" />.</summary>
+    /// <summary>The name of the tenant query filter, which nothing lifts except <c>Tenant.Across()</c>.</summary>
     internal const string TenantFilter = "Tenant";
 
     /// <summary>
     /// Gives every <see cref="IBelongsTo{TTenant}" /> table its <c>TenantId</c> column and its query filter. Its
-    /// indexes are what the app wrote: one that holds within a tenant names <c>TenantId</c> itself.
+    /// indexes are what the app wrote — one that holds within a tenant names <c>TenantId</c> itself — and an aggregate
+    /// with none led by the tenant gets one over <c>TenantId</c> alone (<see cref="TenantIndexConvention" />).
     /// </summary>
     /// <remarks>
     /// <para>
@@ -337,8 +315,9 @@ public static class ModelBuilderExtensions
     /// or <c>int?</c> or <c>long?</c>, for a table whose tenants are numbered: the declared type is the
     /// column's, the filter's and the stamp's (<see cref="TenantColumn" />) — and a shadow <c>Guid?</c> when an
     /// aggregate does not. A CHILD belongs to its tenant through its parent, and its filter asks the parent
-    /// (<see cref="TenantParents" />): one that declares no <c>TenantId</c> has no column at all, and one that does
-    /// keeps it, stamped and checked, with no filter of its own — a member's name never turns one on. A table that did not ask is left
+    /// (<see cref="TenantParents" />). It keeps a column all the same, stamped with its root's tenant and checked:
+    /// the one it declares, or a shadow mapped as its root's (<see cref="ChildTenantColumn" />) — with no filter of
+    /// its own, as a member's name never turns one on. A table that did not ask is left
     /// alone: a <c>TenantId</c> it declares is an ordinary column of its own, mapped by EF Core's convention.
     /// </para>
     /// </remarks>
@@ -378,49 +357,39 @@ public static class ModelBuilderExtensions
 
         foreach (var entityType in modelBuilder.Model.GetEntityTypes().Where(TenantParents.IsThroughParent).ToList())
         {
-            PartitionByTenant(modelBuilder, entityType, context, settling: true);
+            PartitionByTenant(modelBuilder, entityType, context);
         }
     }
 
-    // Only the root carries the tenant (#1251): a child — at any depth — has a filter that asks its parent, along the
-    // path the aggregate's collections make. A root keeps the column it declared (Guid?, int? or long?) or a shadow
-    // Guid?, and is filtered on it. A child that keeps a TenantId column keeps it as data — stamped with its root's
-    // tenant and checked against it — and is STILL filtered through its parent: what partitions a table is the
-    // IBelongsTo its root says, never a member's name, so a legacy child row whose column is NULL stays its parent's.
+    // The root says the tenant: a child — at any depth — has a filter that asks its parent, along the path the
+    // aggregate's collections make (#1251). A root keeps the column it declared (Guid?, int? or long?) or a shadow
+    // Guid?, and is filtered on it. Every child keeps a TenantId column too (ChildTenantColumn) — its own, or a shadow
+    // mapped as its root's — stamped with its root's tenant and checked against it, and is STILL filtered through its
+    // parent: what partitions a table is the IBelongsTo its root says, never a member's name, so a child row whose
+    // column is NULL (one an older release wrote) stays its parent's.
     private static void PartitionByTenant(
-        ModelBuilder modelBuilder, IMutableEntityType entityType, DbContext context, bool settling = false)
+        ModelBuilder modelBuilder, IMutableEntityType entityType, DbContext context)
     {
         var clrType = entityType.ClrType;
         var builder = modelBuilder.Entity(clrType);
-        var tenantParent = ConventionRegistry.TenantParentOf(clrType);
 
-        if (!typeof(IAggregate).IsAssignableFrom(clrType) || tenantParent is not null)
+        if (!typeof(IAggregate).IsAssignableFrom(clrType))
         {
             var parents = TenantParents.KeysOf(entityType, TenantParents.IsPartitioned);
-
-            // IBelongsToTenantThrough<TParent>'s key may be one the aggregate's own Configure maps, which runs after this:
-            // marked now, and settled once it has run.
-            if (parents.Count == 0 && tenantParent is not null && !settling)
-            {
-                builder.HasAnnotation(TenantParents.Annotation, true);
-                return;
-            }
 
             // Never left unfiltered: a child with no column and no way up to its root would read every tenant.
             if (parents.Count == 0)
             {
-                throw new InvalidOperationException(tenantParent is null
-                    ? $"'{clrType.Name}' is part of a tenant-scoped aggregate, but the model has no relationship from " +
-                      "it up to a tenant-scoped parent, so its rows cannot be told apart by tenant. Hold it in a " +
-                      "collection of its aggregate (or of a child of it) — IReadOnlyList<" + clrType.Name + "> on the " +
-                      "parent — and map that relationship in the same context."
-                    : $"'{clrType.Name}' says IBelongsToTenantThrough<{tenantParent.Name}>, but the model has no relationship " +
-                      $"from it to '{tenantParent.Name}', so its rows cannot be told apart by tenant. Hold the " +
-                      $"{tenantParent.Name}'s strongly-typed id, or map the foreign key in its Configure.");
+                throw new InvalidOperationException(
+                    $"'{clrType.Name}' is part of a tenant-scoped aggregate, but the model has no relationship from " +
+                    "it up to a tenant-scoped parent, so its rows cannot be told apart by tenant. Hold it in a " +
+                    "collection of its aggregate (or of a child of it) — IReadOnlyList<" + clrType.Name + "> on the " +
+                    "parent — and map that relationship in the same context.");
             }
 
             builder.HasAnnotation(TenantParents.Annotation, true);
             builder.HasQueryFilter(TenantFilter, TenantParents.BuildFilter(clrType, parents, context));
+            ChildTenantColumn.Map(modelBuilder, entityType);
             return;
         }
 

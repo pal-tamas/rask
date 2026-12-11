@@ -45,8 +45,21 @@ namespace Rask.Data;
 ///         (<see cref="GuidsInLowerCase" />), before the seed data.
 ///     </para>
 ///     <para>
+///         A child's tenant column the target has and the source did not is filled from its parent's
+///         (<see cref="ChildTenantFill" />), parents first, before the seed data.
+///     </para>
+///     <para>
 ///         A table a battery marks with <see cref="StoreKeyRebuild" /> whose key turns from a store-numbered integer into
 ///         a Guid is rebuilt rather than altered (<see cref="StoreKeyRebuildOperations" />).
+///     </para>
+///     <para>
+///         An <c>AlterColumn</c> that turns an app's integer column — a key, or a column holding one of its numbers — into a
+///         Guid is marked to be moved in place, each number <c>n</c> carried as <c>TenantNumber.ToGuid(n)</c>
+///         (<see cref="NumbersToGuids" />).
+///     </para>
+///     <para>
+///         A <c>b.Numbered(…)</c> numbering new to a table already there, or whose rules changed, numbers the table's rows
+///         once (<see cref="NumberedMigration" />), after every other operation.
 ///     </para>
 ///     <para>
 ///         A foreign key or an index Rask's own conventions add to a table already there is marked to be added only when
@@ -118,13 +131,22 @@ internal sealed class RaskMigrationsModelDiffer(
             databaseProvider.Name,
             sqlGenerationHelper,
             (IsStoredByTime(source), IsStoredByTime(target)));
+
+        // An app's integer key and the columns that hold its numbers, turned into Guids in place: what EF Core writes as an
+        // AlterColumn no provider can run is marked, and each provider's generator moves the column (NumbersToGuids).
+        if (source is not null)
+        {
+            NumbersToGuids.Mark(operations, target);
+        }
+
         operations = WithGuidOrder(operations, source, target);
         operations = WithLowerCaseGuids(operations, source, target);
+        operations = WithChildTenantFills(operations, source, target);
         operations = WithNoOverlapRules(operations, source, target);
         operations = [.. operations, .. MomentsInUtc.Between(source, target, operations, AmbientClock.NamedZone)];
 
-        // A sharing table made now holds the uses the rows already naming its aggregate stand for.
-        operations = [.. operations, .. SharingBackfill.For(operations, target, sqlGenerationHelper)];
+        // A numbering new to a table with rows, or whose rules changed, numbers the whole table once (NumberedMigration).
+        operations = [.. operations, .. NumberedMigration.Between(source, target, operations)];
 
         // A constraint only renamed — Rask's pk_/fk_/uq_ names over an existing database — is renamed, not dropped and added.
         if (source is not null)
@@ -150,6 +172,7 @@ internal sealed class RaskMigrationsModelDiffer(
 
         // A key or an index Rask's conventions own, on a table already there, is added only when the database lacks it.
         IfMissing.Mark(operations, target);
+        TenantIndexMarks.MarkIfMissing(operations, target);
         return operations;
     }
 
@@ -196,6 +219,7 @@ internal sealed class RaskMigrationsModelDiffer(
         (source is not null && target is not null && IsOrderedByTime(source) != IsOrderedByTime(target) &&
          string.Equals(databaseProvider.Name, ProviderNames.SqlServer, StringComparison.Ordinal)) ||
         (target is not null && MomentsInUtc.Owed(source, target)) ||
+        (target is not null && NumberedMigration.Owed(source, target)) ||
         (target is not null && IsSqlite && GuidsInLowerCase.Between(source, target, [], sqlGenerationHelper) is not null);
 
     // The tenant references the target declares and the source did not, added; the ones it no longer declares, dropped.
@@ -207,11 +231,19 @@ internal sealed class RaskMigrationsModelDiffer(
         var sqlite = IsSqlite;
         var created = operations.OfType<CreateTableOperation>().ToDictionary(static c => (c.Name, c.Schema));
         var dropped = operations.OfType<DropTableOperation>().Select(static d => (d.Name, d.Schema)).ToHashSet();
+        var renamed = operations.OfType<RenameTableOperation>()
+            .ToDictionary(static r => (r.Name, r.Schema), static r => (r.NewName ?? r.Name, r.NewSchema));
         var drops = new List<MigrationOperation>();
         var adds = new List<MigrationOperation>();
 
         foreach (var (table, was) in before)
         {
+            // SQLite renames a table with the key its CREATE TABLE holds, and checks none by name: nothing to drop.
+            if (sqlite && renamed.TryGetValue(table, out var to) && after.ContainsKey(to))
+            {
+                continue;
+            }
+
             if (!dropped.Contains(table) && !created.ContainsKey(table)
                 && (!after.TryGetValue(table, out var now) || now != was))
             {
@@ -276,10 +308,21 @@ internal sealed class RaskMigrationsModelDiffer(
             ? BeforeSeeds(operations, rewrite)
             : operations;
 
-    private static List<MigrationOperation> BeforeSeeds(IReadOnlyList<MigrationOperation> operations, MigrationOperation rewrite)
+    // The fill of each child's tenant column a migration adds (ChildTenantFill): after the schema has changed, so the
+    // column is there, under its table's new name when the same migration renames it, and before the seed data.
+    private IReadOnlyList<MigrationOperation> WithChildTenantFills(
+        IReadOnlyList<MigrationOperation> operations, IRelationalModel? source, IRelationalModel target) =>
+        ChildTenantFill.Between(source, target, operations, databaseProvider.Name, sqlGenerationHelper) is { Count: > 0 } fills
+            ? BeforeSeeds(operations, [.. fills])
+            : operations;
+
+    private static List<MigrationOperation> BeforeSeeds(IReadOnlyList<MigrationOperation> operations, MigrationOperation rewrite) =>
+        BeforeSeeds(operations, [rewrite]);
+
+    private static List<MigrationOperation> BeforeSeeds(IReadOnlyList<MigrationOperation> operations, IReadOnlyList<MigrationOperation> rewrites)
     {
         var seeds = operations.ToList().FindIndex(static o => o is InsertDataOperation or UpdateDataOperation or DeleteDataOperation);
-        return seeds < 0 ? [.. operations, rewrite] : [.. operations.Take(seeds), rewrite, .. operations.Skip(seeds)];
+        return seeds < 0 ? [.. operations, .. rewrites] : [.. operations.Take(seeds), .. rewrites, .. operations.Skip(seeds)];
     }
 
     private bool IsSqlite => string.Equals(databaseProvider.Name, ProviderNames.Sqlite, StringComparison.Ordinal);

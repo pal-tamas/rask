@@ -49,6 +49,23 @@ public sealed class JobOutcomeTests
     }
 
     [Fact]
+    public async Task A_job_a_write_refused_ends_refused_with_its_sentence_and_is_never_retried()
+    {
+        await using var h = new JobsHarness(o => o.MaxAttempts = 5);
+        await Enqueue(h, new OutcomeJob("c", "conflict"));
+        var id = await h.IdOf("c");
+
+        await h.RunUntilAsync(() => h.Recorder.Values.Contains("c"));
+        var row = await h.Processed(id);
+
+        Assert.Equal(1, row.Attempts);
+        Assert.Equal(WorkState.Failed, row.Outcome);
+        Assert.Equal("The price list is closed.", row.Detail);
+        Assert.Equal("Refused: The price list is closed.", row.Error);
+        Assert.Equal(WorkState.Failed, JobWork.StateOf(row, maxAttempts: 5, DateTime.UtcNow));
+    }
+
+    [Fact]
     public async Task A_refused_job_that_then_throws_is_still_refused_and_never_retried_and_its_error_is_not_shown()
     {
         await using var h = new JobsHarness(o => o.MaxAttempts = 5);

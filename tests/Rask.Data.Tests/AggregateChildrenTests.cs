@@ -15,7 +15,7 @@ public sealed class Basket : Aggregate<Guid>, IHasTimestamps, IVersioned, IDelet
     public IReadOnlyCollection<BasketLine> Lines => _lines;
 
     public static Basket Open(string customer) =>
-        new() { Id = Guid.CreateVersion7(), Customer = customer };
+        new() { Customer = customer };
 
     public BasketLine Add(string product, int quantity)
     {
@@ -38,7 +38,7 @@ public sealed class BasketLine : Entity<Guid>
     public void SetQuantity(int quantity) => Quantity = quantity;
 
     internal static BasketLine For(string product, int quantity) =>
-        new() { Id = Guid.CreateVersion7(), Product = product, Quantity = quantity };
+        new() { Product = product, Quantity = quantity };
 }
 
 /// <summary>
@@ -170,7 +170,7 @@ public sealed class AggregateChildrenTests : IDisposable
 
         await Basket.Update(id, o => o.Lines.First().SetQuantity(4), cancellationToken: TestContext.Current.CancellationToken);
 
-        await Assert.ThrowsAsync<RaskValidationException>(
+        await Assert.ThrowsAsync<Stale>(
             () => GeneratedModelWrites.Update<Basket>(
                 id, stale, o => o.Lines.First().SetQuantity(5), cancellationToken: TestContext.Current.CancellationToken));
     }

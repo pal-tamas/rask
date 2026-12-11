@@ -14,7 +14,7 @@ public sealed class Ledger : Aggregate<Guid>, IHasTimestamps, IVersioned, IDelet
 
     public IReadOnlyCollection<LedgerEntry> Entries => _entries;
 
-    public static Ledger For(string reference) => new() { Id = Guid.NewGuid(), Reference = reference };
+    public static Ledger For(string reference) => new() { Reference = reference };
 
     public LedgerEntry Add(string description)
     {
@@ -32,7 +32,7 @@ public sealed class LedgerEntry : Entity<Guid>
     public string Description { get; private set; } = "";
 
     internal static LedgerEntry For(string description) =>
-        new() { Id = Guid.NewGuid(), Description = description };
+        new() { Description = description };
 }
 
 /// <summary>A tenant-scoped aggregate that READS its tenant, so it declares the column itself.</summary>
@@ -44,7 +44,7 @@ public sealed class Vault : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdata
 
     public string Code { get; private set; } = "";
 
-    public static Vault For(string code) => new() { Id = Guid.NewGuid(), Code = code };
+    public static Vault For(string code) => new() { Code = code };
 }
 
 /// <summary>Not partitioned, but it keeps a tenant as data of its own — the shape a queue's rows have.</summary>
@@ -56,7 +56,7 @@ public sealed class Haulier : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpda
 
     public string Name { get; private set; } = "";
 
-    public static Haulier For(string name, Guid? tenant) => new() { Id = Guid.NewGuid(), Name = name, TenantId = tenant };
+    public static Haulier For(string name, Guid? tenant) => new() { Name = name, TenantId = tenant };
 }
 
 /// <summary>A ledger's reference and the tenant it belongs to, read across tenants.</summary>
@@ -69,7 +69,7 @@ public sealed class RateCard : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpd
 
     public string Country { get; private set; } = "";
 
-    public static RateCard For(string country) => new() { Id = Guid.NewGuid(), Country = country };
+    public static RateCard For(string country) => new() { Country = country };
 }
 
 /// <summary>
@@ -98,10 +98,10 @@ public sealed class TenancyTests : IDisposable
 
         Assert.NotNull(model.FindEntityType(typeof(Ledger))!.FindProperty(Columns.TenantId));
 
-        // The child never says anything: it is part of the aggregate, so it belongs to the root's tenant —
-        // through the root, with no column of its own, and LedgerEntry.Where(…) asks the root (#1251).
+        // The child never says anything: it is part of the aggregate, so it belongs to the root's tenant — it keeps
+        // the root's tenant in a nullable column of its own, and LedgerEntry.Where(…) still asks the root (#1251).
         var entry = model.FindEntityType(typeof(LedgerEntry))!;
-        Assert.Null(entry.FindProperty(Columns.TenantId));
+        Assert.True(entry.FindProperty(Columns.TenantId) is { IsNullable: true });
         Assert.Contains(entry.GetDeclaredQueryFilters(), f => f.Key == "Tenant");
 
         // A table that said nothing has no such column at all.
@@ -116,12 +116,12 @@ public sealed class TenancyTests : IDisposable
         await SaveAsync(database, _acme, "ACME-1");
         await SaveAsync(database, _globex, "GLOBEX-1");
 
-        using (Tenant.Use(_acme))
+        using (TenantInFlight.Use(_acme))
         {
             Assert.Equal(["ACME-1"], await Ledger.Select(l => l.Reference));
         }
 
-        using (Tenant.Use(_globex))
+        using (TenantInFlight.Use(_globex))
         {
             Assert.Equal(["GLOBEX-1"], await Ledger.Select(l => l.Reference));
         }
@@ -132,7 +132,7 @@ public sealed class TenancyTests : IDisposable
     {
         await using var database = await StartDatabaseAsync();
 
-        using (Tenant.Use(_acme))
+        using (TenantInFlight.Use(_acme))
         {
             var ledger = Ledger.For("ACME-1");
             ledger.Add("widgets");
@@ -143,7 +143,7 @@ public sealed class TenancyTests : IDisposable
             Assert.Equal(["widgets"], await LedgerEntry.Select(e => e.Description));
         }
 
-        using (Tenant.Use(_globex))
+        using (TenantInFlight.Use(_globex))
         {
             Assert.Empty(await LedgerEntry.Select(e => e.Description));
         }
@@ -157,7 +157,7 @@ public sealed class TenancyTests : IDisposable
 
         // Returning nothing would be safe and indistinguishable from an empty database, which is the failure
         // that keeps costing this codebase; returning everything would be the leak.
-        using (Tenant.None())
+        using (TenantInFlight.None())
         {
             await Assert.ThrowsAsync<InvalidOperationException>(async () => await Ledger.All);
         }
@@ -171,7 +171,7 @@ public sealed class TenancyTests : IDisposable
         await SaveAsync(database, _acme, "ACME-1");
         await SaveAsync(database, _globex, "GLOBEX-1");
 
-        using (Tenant.Across())
+        using (TenantInFlight.Across())
         {
             Assert.Equal(
                 ["ACME-1", "GLOBEX-1"],
@@ -187,7 +187,7 @@ public sealed class TenancyTests : IDisposable
         await SaveAsync(database, _globex, "GLOBEX-1");
 
         IReadOnlyList<LedgerOwner> owners;
-        using (Tenant.Across())
+        using (TenantInFlight.Across())
         {
             owners = await Ledger.OrderBy(l => l.Reference).Select(l => new LedgerOwner(l.Reference, l.TenantId));
         }
@@ -196,21 +196,18 @@ public sealed class TenancyTests : IDisposable
     }
 
     [Fact]
-    public async Task IgnoreQueryFilters_includes_soft_deleted_rows_but_never_crosses_tenants()
+    public async Task IgnoreQueryFilters_in_a_test_reads_every_tenants_rows()
     {
         await using var database = await StartDatabaseAsync();
-
         await SaveAsync(database, _acme, "ACME-1");
         await SaveAsync(database, _globex, "GLOBEX-1");
 
-        // The named filters are what makes this possible: lifting "SoftDelete" leaves "Tenant" standing, so
-        // an existing IgnoreQueryFilters() call never quietly becomes a cross-tenant read.
-        using (Tenant.Use(_acme))
-        {
-            Assert.Equal(
-                ["ACME-1"],
-                await Ledger.IgnoreQueryFilters().Select(l => l.Reference));
-        }
+        using var acme = TenantInFlight.Use(_acme);
+        var every = await Ledger.IgnoreQueryFilters().Select(l => l.Reference);
+
+        // Test-only (Rask.Testing.Data): the app's own code has no IgnoreQueryFilters, and crosses with Across("why").
+        Assert.Equal(["ACME-1", "GLOBEX-1"], every.Order(StringComparer.Ordinal));
+        Assert.Equal(["ACME-1"], await Ledger.Where(l => l.Reference != "").Select(l => l.Reference));
     }
 
     [Fact]
@@ -219,7 +216,7 @@ public sealed class TenancyTests : IDisposable
         await using var database = await StartDatabaseAsync();
         var id = await SaveAsync(database, _acme, "ACME-1");
 
-        using (Tenant.Use(_acme))
+        using (TenantInFlight.Use(_acme))
         {
             var ledger = await database.Context.Set<Ledger>().SingleAsync(l => l.Id == id, cancellationToken: TestContext.Current.CancellationToken);
             database.Context.Entry(ledger).Property(Columns.TenantId).CurrentValue = _globex;
@@ -297,7 +294,7 @@ public sealed class TenancyTests : IDisposable
 
         // A background job runs for the tenant its own row recorded, not for whoever enqueued it.
         using (Db.UseScope(ScopeFor(_acme)))
-        using (Tenant.Use(_globex))
+        using (TenantInFlight.Use(_globex))
         {
             Assert.Equal(["GLOBEX-1"], await Ledger.Select(l => l.Reference));
         }
@@ -352,7 +349,7 @@ public sealed class TenancyTests : IDisposable
         await using var database = await StartDatabaseAsync();
         var vault = Vault.For("V-1");
 
-        using (Tenant.Use(_acme))
+        using (TenantInFlight.Use(_acme))
         {
             database.Context.Add(vault);
             await database.Context.SaveChangesAsync(TestContext.Current.CancellationToken);
@@ -370,12 +367,12 @@ public sealed class TenancyTests : IDisposable
         await using var database = await StartDatabaseAsync();
         var vaults = new[] { Vault.For("V-1"), Vault.For("V-2") };
 
-        using (Tenant.Use(_acme))
+        using (TenantInFlight.Use(_acme))
         {
             await database.Context.BulkInsert(vaults, o => o.SkipChangeTracking = true, TestContext.Current.CancellationToken);
         }
 
-        using (Tenant.Use(_acme))
+        using (TenantInFlight.Use(_acme))
         {
             Assert.Equal(["V-1", "V-2"], (await Vault.Select(v => v.Code)).Order(StringComparer.Ordinal));
         }
@@ -392,7 +389,7 @@ public sealed class TenancyTests : IDisposable
             database.Context.BulkInsert([Vault.For("V-1")], o => o.SkipChangeTracking = true, TestContext.Current.CancellationToken));
 
         Assert.IsNotType<DbUpdateException>(refused);
-        using (Tenant.Across())
+        using (TenantInFlight.Across())
         {
             Assert.Empty(await Vault.Select(v => v.Code));
         }
@@ -405,14 +402,14 @@ public sealed class TenancyTests : IDisposable
 
         foreach (var (tenant, code) in new[] { (_acme, "V-ACME"), (_globex, "V-GLOBEX") })
         {
-            using (Tenant.Use(tenant))
+            using (TenantInFlight.Use(tenant))
             {
                 database.Context.Add(Vault.For(code));
                 await database.Context.SaveChangesAsync(TestContext.Current.CancellationToken);
             }
         }
 
-        using (Tenant.Use(_globex))
+        using (TenantInFlight.Use(_globex))
         {
             Assert.Equal(["V-GLOBEX"], await Vault.Select(v => v.Code));
         }
@@ -424,7 +421,7 @@ public sealed class TenancyTests : IDisposable
         await using var database = await StartDatabaseAsync();
         var vault = Vault.For("V-1");
 
-        using (Tenant.Use(_acme))
+        using (TenantInFlight.Use(_acme))
         {
             database.Context.Add(vault);
             await database.Context.SaveChangesAsync(TestContext.Current.CancellationToken);
@@ -438,21 +435,21 @@ public sealed class TenancyTests : IDisposable
     public async Task A_set_write_cannot_move_rows_to_another_tenant()
     {
         await using var database = await StartDatabaseAsync();
-        using (Tenant.Use(_acme))
+        using (TenantInFlight.Use(_acme))
         {
             database.Context.Add(Vault.For("V-1"));
             await database.Context.SaveChangesAsync(TestContext.Current.CancellationToken);
         }
 
         InvalidOperationException refused;
-        using (Tenant.Use(_acme))
+        using (TenantInFlight.Use(_acme))
         {
             refused = await Assert.ThrowsAsync<InvalidOperationException>(() =>
                 Vault.UpdateWhere(v => v.Code == "V-1", s => s.SetProperty(v => v.TenantId, _globex), TestContext.Current.CancellationToken));
         }
 
         Assert.Contains("would move rows to another tenant", refused.Message, StringComparison.Ordinal);
-        using (Tenant.Use(_acme))
+        using (TenantInFlight.Use(_acme))
         {
             Assert.Equal(["V-1"], await Vault.Select(v => v.Code));
         }
@@ -464,20 +461,20 @@ public sealed class TenancyTests : IDisposable
         await using var database = await StartDatabaseAsync();
         var id = await SaveAsync(database, _acme, "ACME-1");
         Ledger loaded;
-        using (Tenant.Use(_acme))
+        using (TenantInFlight.Use(_acme))
         {
             loaded = await database.Context.Set<Ledger>().SingleAsync(l => l.Id == id, TestContext.Current.CancellationToken);
         }
 
         loaded.Add("carriage");
-        using (Tenant.Use(_globex))
+        using (TenantInFlight.Use(_globex))
         {
             await Assert.ThrowsAsync<InvalidOperationException>(
                 () => database.Context.SaveChangesAsync(TestContext.Current.CancellationToken));
         }
 
         database.Context.ChangeTracker.Clear();
-        using (Tenant.Across())
+        using (TenantInFlight.Across())
         {
             Assert.Equal(0, await LedgerEntry.Count(cancellationToken: TestContext.Current.CancellationToken));
         }
@@ -489,7 +486,7 @@ public sealed class TenancyTests : IDisposable
         await using var database = await StartDatabaseAsync();
         AddNamingAcme(database, "V-1");
 
-        using (Tenant.Use(_globex))
+        using (TenantInFlight.Use(_globex))
         {
             await Assert.ThrowsAsync<InvalidOperationException>(
                 () => database.Context.SaveChangesAsync(TestContext.Current.CancellationToken));
@@ -497,12 +494,12 @@ public sealed class TenancyTests : IDisposable
 
         // The refused row is let go with its save, as a request's context would be: it is added again.
         AddNamingAcme(database, "V-1");
-        using (Tenant.Across())
+        using (TenantInFlight.Across())
         {
             await database.Context.SaveChangesAsync(TestContext.Current.CancellationToken);
         }
 
-        using (Tenant.Use(_acme))
+        using (TenantInFlight.Use(_acme))
         {
             Assert.Equal(["V-1"], await Vault.Select(v => v.Code));
         }
@@ -525,7 +522,7 @@ public sealed class TenancyTests : IDisposable
         await database.Context.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         database.Context.Remove(haulier);
-        using (Tenant.Use(_globex))
+        using (TenantInFlight.Use(_globex))
         {
             await database.Context.SaveChangesAsync(TestContext.Current.CancellationToken);
         }
@@ -558,7 +555,7 @@ public sealed class TenancyTests : IDisposable
     private sealed class StubTenantSource(Guid tenant) : IPrincipalSource
     {
         public ClaimsPrincipal? Current { get; } =
-            new(new ClaimsIdentity([new Claim(Tenant.ClaimType, tenant.ToString())], "Test"));
+            new(new ClaimsIdentity([new Claim(TenantInFlight.ClaimType, tenant.ToString())], "Test"));
     }
 
     private sealed class StubScope(IPrincipalSource source) : IServiceProvider
@@ -568,7 +565,7 @@ public sealed class TenancyTests : IDisposable
 
     private async Task<Guid> SaveAsync(TestDatabase database, Guid tenant, string reference)
     {
-        using (Tenant.Use(tenant))
+        using (TenantInFlight.Use(tenant))
         {
             var ledger = Ledger.For(reference);
             database.Context.Add(ledger);

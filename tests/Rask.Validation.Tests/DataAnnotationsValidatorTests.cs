@@ -205,68 +205,26 @@ public partial class DataAnnotationsValidatorTests
         Assert.Single(ctx.GetValidationMessages(new FieldIdentifier(p, "Name")));
     }
 
+    // A property's own rule and a store's were written — on the type, on the index — and a form asks both.
     [Fact]
-    public async Task AutoValidate_false_takes_the_form_out_of_validation()
-    {
-        // Nothing declared means nothing to delete when you want out, so the opt-out is the only thing
-        // an author writes — and it has to actually stop the pass, not just stop reporting it.
-        var p = new Person { Name = "" };
-        var ctx = WithoutAutoValidation(p);
-
-        await ctx.Validate(TestContext.Current.CancellationToken);
-
-        Assert.Empty(ctx.GetValidationMessages(new FieldIdentifier(p, "Name")));
-    }
-
-    [Fact]
-    public async Task The_global_RaskValidation_AutoValidate_false_takes_every_form_out_of_validation()
-    {
-        var p = new Person { Name = "" };
-
-        RaskValidation.AutoValidate = false;
-        try
-        {
-            var ctx = RegisterValidator(p);
-
-            await ctx.Validate(TestContext.Current.CancellationToken);
-
-            Assert.Empty(ctx.GetValidationMessages(new FieldIdentifier(p, "Name")));
-        }
-        finally
-        {
-            RaskValidation.AutoValidate = true;
-        }
-    }
-
-    // The switch stops the rules nobody wrote in the app. A property's own rule and a store's were written —
-    // on the type, on the index — and stay on.
-    [Fact]
-    public async Task The_global_AutoValidate_false_leaves_a_propertys_own_rule_and_the_stores_rules_on()
+    public async Task A_form_asks_a_propertys_own_rule_and_the_stores_rules()
     {
         RaskValidation.RegisterFieldRules(typeof(Registered), Registered.RuleOf);
         RaskValidation.RegisterStoreRules(typeof(Registered), _ => new RegisteredStore());
         var m = new Registered();
         EditContext? ctx = null;
 
-        RaskValidation.AutoValidate = false;
-        try
-        {
-            var page = Page.Render(() => Form.Model(m)[
-                Input.Bind(() => m.Name).Id("name").Blur(),
-                Input.Bind(() => m.Code).Id("code").Blur(),
-                Test.EditContextProbe(c => ctx = c)
-            ]);
+        var page = Page.Render(() => Form.Model(m)[
+            Input.Bind(() => m.Name).Id("name").Blur(),
+            Input.Bind(() => m.Code).Id("code").Blur(),
+            Test.EditContextProbe(c => ctx = c)
+        ]);
 
-            await page.On("#name").Change("");
-            await page.On("#code").Change("X1");
+        await page.On("#name").Change("");
+        await page.On("#code").Change("X1");
 
-            Assert.Equal(["Name is required."], ctx!.GetValidationMessages(new FieldIdentifier(m, "Name")));
-            Assert.Equal(["That code is taken."], ctx.GetValidationMessages(new FieldIdentifier(m, "Code")));
-        }
-        finally
-        {
-            RaskValidation.AutoValidate = true;
-        }
+        Assert.Equal(["Name is required."], ctx!.GetValidationMessages(new FieldIdentifier(m, "Name")));
+        Assert.Equal(["That code is taken."], ctx.GetValidationMessages(new FieldIdentifier(m, "Code")));
     }
 
     private sealed class Registered

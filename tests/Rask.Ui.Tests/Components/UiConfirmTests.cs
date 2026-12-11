@@ -10,7 +10,7 @@ using static Rask.UiTests.Markup;
 /// </summary>
 /// <remarks>
 ///     What it does once an action asks — opening, No, Yes, the typed answer — is <c>ConfirmDialogTests</c> in
-///     <c>Rask.Server.E2E.Tests</c>. These hold what that needs from the render: a closed <c>Ui.Modal</c> drawn as
+///     <c>Rask.Server.E2E.Tests</c>. These hold what that needs from the render: a closed <c>Ui.Dialog</c> drawn as
 ///     <c>Ui.ConfirmLeave</c> is, the parts the runtime looks for, and the labels.
 /// </remarks>
 public partial class UiConfirmTests

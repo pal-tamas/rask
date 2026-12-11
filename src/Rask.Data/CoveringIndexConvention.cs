@@ -101,6 +101,13 @@ internal sealed class CoveringIndexConvention(string? providerName) : IModelFina
             return [name];
         }
 
+        // A BelongsTo of the row — one it holds or one its getter computes — is the column it is mapped to: Pistol is PistolId.
+        if (steps.Length == 1 && BelongsToKeys.Any && BelongsToKeys.Find(entityType.ClrType, name) is { } reference &&
+            type.FindProperty(reference.KeyName) is not null)
+        {
+            return [reference.KeyName];
+        }
+
         return type.FindComplexProperty(steps[^1]) is { IsCollection: false } complex && !complex.ComplexType.IsMappedToJson()
             ? [.. Leaves(complex.ComplexType, name)]
             : null;

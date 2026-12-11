@@ -127,9 +127,10 @@ internal sealed class TextOrderTranslationConvention : IModelInitializedConventi
         || identifiers.Contains(Nullable.GetUnderlyingType(property.ClrType) ?? property.ClrType)
         || IsTenantColumn(property);
 
+    // A root's, and the copy every child of a tenant-scoped aggregate keeps of it (ChildTenantColumn), compared alike.
     private static bool IsTenantColumn(IConventionProperty property) =>
         property.DeclaringType is IConventionEntityType entityType
-        && ConventionRegistry.TenantOf(entityType.ClrType) is not null
+        && (ConventionRegistry.TenantOf(entityType.ClrType) is not null || TenantParents.IsThroughParent(entityType))
         && string.Equals(property.Name, Columns.TenantId, StringComparison.Ordinal);
 
     // The typed ids: the types an entity of the model is keyed by that are none of the store's own (a string, a Guid, a

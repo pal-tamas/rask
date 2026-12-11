@@ -8,7 +8,7 @@ public sealed partial class ModalOpenExample : Component
     protected override Component? Render() =>
         Div.Class("flex flex-wrap items-center gap-4")[
             Ui.Button.Danger.OnClick(() => { _confirming = true; })["Delete order"],
-            Ui.Modal
+            Ui.Dialog
                 .Open(_confirming)
                 .OnCancel(() => { _last = "dismissed the dialog"; })
                 .OnClose(() => { _confirming = false; })[
@@ -19,7 +19,7 @@ public sealed partial class ModalOpenExample : Component
                     ],
                     Div.Class("flex gap-2")[
                         Ui.Spacer,
-                        Ui.ModalClose[Ui.Button.Ghost["Cancel"]],
+                        Ui.DialogClose[Ui.Button.Ghost["Cancel"]],
                         Ui.Button.Danger.OnClick(() =>
                         {
                             _confirming = false;

@@ -30,7 +30,7 @@ public static partial class RaskDataServiceCollectionExtensions
     ///     <para>
     ///         <b>Once registered, it decides.</b> The claim is no longer the source: a signed-in user with no
     ///         tenant claim works in the resolved tenant, and one whose claim names a DIFFERENT tenant is
-    ///         refused with a <see cref="Rask.Cqrs.ForbiddenException" /> the moment the tenant is read.
+    ///         refused with a <see cref="Forbidden" /> the moment the tenant is read.
     ///     </para>
     ///     <para>
     ///         <b>When it names no tenant</b> a tenant-scoped table reads as EMPTY and a write to one is
@@ -73,7 +73,7 @@ public static partial class RaskDataServiceCollectionExtensions
     /// <returns>The same service collection.</returns>
     /// <remarks>
     ///     Exactly <see cref="AddRaskTenant(IServiceCollection, Func{IServiceProvider, Guid?})" />, with the
-    ///     number carried the way <see cref="Tenant.Use(long)" /> carries it.
+    ///     number carried the way <c>Tenant.Use(id)</c> carries it.
     /// </remarks>
     /// <exception cref="InvalidOperationException">A resolver is already registered.</exception>
     public static IServiceCollection AddRaskTenant(this IServiceCollection services, Func<IServiceProvider, long?> resolve)

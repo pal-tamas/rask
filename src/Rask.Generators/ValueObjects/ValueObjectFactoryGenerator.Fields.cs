@@ -54,7 +54,7 @@ public sealed partial class ValueObjectFactoryGenerator
 
     // What AppendField writes a `__Field` for.
     private static bool HasField(ValueObject value) =>
-        value.HasFieldSeam && value.ValueBase is "Text" or "Number" or "Integer" or "Day" or "Moment" or "Range" or "FileValue";
+        value.HasFieldSeam && value.ValueBase is "Text" or "Number" or "Integer" or "Day" or "Moment" or "Range" or "DateRange" or "FileValue";
 
     private static string Identifier(string assembly) =>
         new([.. assembly.Select(static c => char.IsLetterOrDigit(c) ? c : '_')]);

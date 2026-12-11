@@ -162,7 +162,7 @@ public sealed class CompositeKeyReadTests : IAsyncLifetime
         int[] noteIds = [1, 2];
 
         List<(int, int, decimal, int)> rows;
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             rows = [.. (await DeliveryNoteTransaction.Where(t => noteIds.Contains(t.DeliveryNoteId))
                     .Select(t => new { t.DeliveryNoteId, t.TransactionId, t.Quantity, t.Transaction.ProductId }))
@@ -177,7 +177,7 @@ public sealed class CompositeKeyReadTests : IAsyncLifetime
     public async Task A_filter_on_one_key_part_reads_only_the_rows_holding_that_value()
     {
         List<int> notes;
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             notes = await DeliveryNoteTransaction.Where(t => t.TransactionId == 11).OrderBy(t => t.DeliveryNoteId)
                 .Select(t => t.DeliveryNoteId);
@@ -190,7 +190,7 @@ public sealed class CompositeKeyReadTests : IAsyncLifetime
     public async Task The_navigation_back_to_the_note_reads_its_number()
     {
         List<string> numbers;
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             numbers = await DeliveryNoteTransaction.Where(t => t.TransactionId == 10).Select(t => t.DeliveryNote.Number);
         }
@@ -203,7 +203,7 @@ public sealed class CompositeKeyReadTests : IAsyncLifetime
     {
         int count;
         int theirs;
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             count = await DeliveryNoteTransaction.Count(TestContext.Current.CancellationToken);
             theirs = await DeliveryNoteTransaction.Count(t => t.DeliveryNoteId == 3, TestContext.Current.CancellationToken);
@@ -217,7 +217,7 @@ public sealed class CompositeKeyReadTests : IAsyncLifetime
     public async Task Including_the_fuellings_from_the_note_loads_them_with_their_key_parts()
     {
         DeliveryNoteRead? note;
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             note = await DeliveryNote.Include(n => n.Fuellings).First(n => n.Id == 1, TestContext.Current.CancellationToken);
         }

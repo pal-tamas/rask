@@ -90,16 +90,6 @@ public sealed class ServerBatteriesTests
     }
 
     [Fact]
-    public void Wasm_hosted_keeps_the_browser_apps_pwa_and_the_database_as_choices()
-    {
-        _ = TemplateCatalog.TryGet("wasm-hosted", out var hosted);
-
-        var flags = hosted.SupportedFlags;
-
-        Assert.Equal(new[] { "data", "docker", "pwa" }, flags.Order(StringComparer.Ordinal));
-    }
-
-    [Fact]
     public void Turning_data_off_leaves_the_other_choices_standing()
     {
         var server = TemplateCatalog.Default;

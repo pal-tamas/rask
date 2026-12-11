@@ -41,6 +41,13 @@ public static class Ambient
     /// </summary>
     internal static Func<IServiceProvider?>? RequestServices { get; set; }
 
+    /// <summary>
+    ///     Where a facade's call looks last (<see cref="Require" />): the <c>TestDatabase</c> a test started in this
+    ///     flow, which Rask.Data registers — so a test's own <c>Accounts.Create(…)</c> or <c>await User.SignIn(…)</c>
+    ///     reaches the batteries its database wired, as a save handler's call does.
+    /// </summary>
+    internal static Func<IServiceProvider?>? DatabaseServices { get; set; }
+
     /// <summary>The services of the work in progress, or null outside any.</summary>
     /// <remarks>
     ///     What was pushed — an event's own scope, a job's, a request's — then the render in progress, then the
@@ -59,8 +66,14 @@ public static class Ambient
     /// <param name="call">What the app called: <c>Toast</c>, <c>Current.Service&lt;ShopDb&gt;()</c>.</param>
     /// <param name="instead">What to do there instead: <c>Inject IAuth there instead.</c></param>
     /// <exception cref="InvalidOperationException">No work is in progress.</exception>
+    /// <remarks>
+    ///     A test that started a database of its own, and has no app of its own to boot, is handed that database's
+    ///     services: a call it makes itself — <c>Accounts.Create(…)</c>, <c>await User.SignIn(…)</c> — reaches the
+    ///     batteries the database wired. The data layer's own lookups (<see cref="Needed" />) are not, so a context the
+    ///     test bound to its flow stays the one they open.
+    /// </remarks>
     internal static IServiceProvider Require(string call, string instead) =>
-        Needed ?? throw new InvalidOperationException(
+        Needed ?? DatabaseServices?.Invoke() ?? throw new InvalidOperationException(
             $"{call} was called outside any work in progress — an event handler, a render, a request or a job — so "
             + $"there is no app to reach. {instead}");
 

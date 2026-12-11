@@ -33,7 +33,12 @@ internal sealed class RaskSqlServerMigrationsSqlGenerator(
         IReadOnlyList<MigrationOperation> operations,
         IModel? model = null,
         MigrationsSqlGenerationOptions options = MigrationsSqlGenerationOptions.Default) =>
-        base.Generate(MomentsInUtc.Written(operations, Rewrite), model, options);
+        base.Generate(
+            NumberedMigration.Written(
+                MomentsInUtc.Written(NumbersToGuids.Moved(operations, model, ProviderNames.SqlServer, Dependencies.SqlGenerationHelper), Rewrite),
+                Dependencies.CurrentContext.Context),
+            model,
+            options);
 
     protected override void Generate(SqlServerCreateDatabaseOperation operation, IModel? model, MigrationCommandListBuilder builder)
     {

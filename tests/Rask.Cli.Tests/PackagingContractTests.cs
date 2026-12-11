@@ -982,7 +982,7 @@ public sealed class PackagingContractTests
 
     private static IEnumerable<string> EnumerateBuildFiles()
     {
-        string[] skip = ["obj", "bin", "node_modules", ".git", ".claude", "artifacts"];
+        string[] skip = ["obj", "bin", "node_modules", ".git", ".claude", ".agents", "artifacts"];
 
         // Pruned as it descends rather than filtered afterwards — see RepoFiles. `skip` below is kept
         // as the authority on what counts; the two lists agree, and this one merely stops the walk from

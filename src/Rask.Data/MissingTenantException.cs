@@ -41,5 +41,5 @@ public sealed class MissingTenantException : InvalidOperationException
     internal static MissingTenantException ForWrite(string table) =>
         new($"'{table}' is tenant-scoped, and the tenant resolver registered with AddRaskTenant named no " +
             "tenant for this work, so the write is refused — a row saved for nobody is a row nobody can read. " +
-            "Return the tenant from the resolver, or open Tenant.Use(id) around the write.");
+            $"Return the tenant from the resolver, or open {TenantInFlight.Named}.Use(id) around the write.");
 }

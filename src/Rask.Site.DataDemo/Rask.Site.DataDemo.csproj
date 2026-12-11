@@ -2,7 +2,7 @@
 
   <!--
     The full-stack demo on rask.sh: a Rask.Data aggregate in a real SQLite database INSIDE the browser tab, written
-    through Note.Create, listed and searched through Rask.Query and Note.Search, kept across reloads by
+    through Note.Create, listed and searched through component queries and Note.Search, kept across reloads by
     Rask.SQLite.Browser. Served at https://rask.sh/demos/data/ and embedded as an iframe on the data, full-text-search
     and query guides (src/Rask.Site, demo key `data-notes`).
 
@@ -72,7 +72,6 @@
     <ProjectReference Include="..\Rask.Core\Rask.Core.csproj"/>
     <ProjectReference Include="..\Rask.Ui\Rask.Ui.csproj"/>
     <ProjectReference Include="..\Rask.Cqrs\Rask.Cqrs.csproj"/>
-    <ProjectReference Include="..\Rask.Query\Rask.Query.csproj"/>
     <ProjectReference Include="..\Rask.Data\Rask.Data.csproj"/>
     <ProjectReference Include="..\Rask.SQLite.Browser\Rask.SQLite.Browser.csproj"/>
     <ProjectReference Include="..\Rask.SQLite.EntityFrameworkCore\Rask.SQLite.EntityFrameworkCore.csproj"/>

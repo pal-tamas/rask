@@ -34,13 +34,13 @@ internal static class ChosenTenantClaim
 
         if (tenant is not null && identities.Find(static identity => identity.IsAuthenticated) is { } signedIn)
         {
-            signedIn.AddClaim(new Claim(Tenant.ClaimType, tenant, ClaimValueTypes.String, Issuer));
+            signedIn.AddClaim(new Claim(TenantInFlight.ClaimType, tenant, ClaimValueTypes.String, Issuer));
         }
 
         return new ClaimsPrincipal(identities);
     }
 
-    private static bool IsTenant(Claim claim) => string.Equals(claim.Type, Tenant.ClaimType, StringComparison.Ordinal);
+    private static bool IsTenant(Claim claim) => string.Equals(claim.Type, TenantInFlight.ClaimType, StringComparison.Ordinal);
 
     private static bool IsChosen(Claim claim) =>
         IsTenant(claim) && string.Equals(claim.Issuer, Issuer, StringComparison.Ordinal);

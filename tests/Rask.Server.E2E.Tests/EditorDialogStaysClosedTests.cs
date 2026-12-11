@@ -12,7 +12,7 @@ namespace Rask.Server.E2E.Tests;
 
 /// <summary>
 ///     The kit's list as a list page writes it — <c>Ui.Table</c> sorted in the address, each row's ⋯ menu with an edit
-///     link and a <c>MenuItem.Confirm</c>, <c>Ui.EditorDialog.In("edit")</c> over it, <c>Ui.Confirm</c> beside it — on a
+///     link and a <c>MenuItem.Confirm</c>, a <c>Ui.Dialog</c> editor over it at <c>?edit=</c>, <c>Ui.Confirm</c> beside it — on a
 ///     desk and on a phone. A dialog the reader closed stays closed: through a while left alone, through a press the
 ///     host answers, through the tab hidden and shown again; and closing the editor takes out of the address only its
 ///     own key. One journey over one host: at each width, a step per way of closing and one for the sorted address,
@@ -85,7 +85,7 @@ public sealed class EditorDialogStaysClosedTests(PlaywrightFixture playwright) :
 
             await session.StepAsync($"at {width} px, Escape on an editor opened at a sorted address takes out the edit key and keeps the sort", async () =>
             {
-                await LoadAsync(session, width, "/suppliers?sort=city&dir=desc&edit=2");
+                await LoadAsync(session, width, "/suppliers?sort=city&dir=descending&edit=2");
                 await Expect(page.Locator(Editor)).ToBeVisibleAsync();
                 await Expect(page.Locator("#name")).ToHaveValueAsync("Bothman & Sons");
 
@@ -93,7 +93,7 @@ public sealed class EditorDialogStaysClosedTests(PlaywrightFixture playwright) :
                 await page.Keyboard.PressAsync("Escape");
 
                 await Expect(page.Locator(Editor)).ToBeHiddenAsync();
-                await Expect(page).ToHaveURLAsync(session.BaseUrl + "/suppliers?sort=city&dir=desc");
+                await Expect(page).ToHaveURLAsync(session.BaseUrl + "/suppliers?sort=city&dir=descending");
                 await Expect(page.Locator("#suppliers tbody tr td:first-child")).ToHaveTextAsync(["Levin Oil", "Geidt Logistics", "Aminoff Freight", "Bothman & Sons"]);
             });
         }
@@ -186,19 +186,19 @@ public sealed partial class SupplierListPage(RouteState route) : Component
     private string? _drafted;
     private int _archived;
 
-    [QueryParam("sort")] public string? Sort { get; set; }
+    [QueryParam] public SupplierListSort Sort { get; set; }
 
-    [QueryParam("dir")] public string? Dir { get; set; }
+    [QueryParam] public SortDirection Dir { get; set; }
 
-    [QueryParam("edit")] public string? Edit { get; set; }
+    [QueryParam] public string? Edit { get; set; }
 
     protected override Component? Render() =>
         Main.Class("space-y-4 p-4")[
             P.Id("archived")["archived=" + _archived.ToString(CultureInfo.InvariantCulture)],
-            Ui.Table.Id("suppliers").SortIn("sort", "dir")[
+            Ui.Table.Id("suppliers").SortIn(Sort, Dir)[
                 Ui.TableColumns[
-                    Ui.TableColumn.Key("name").Sortable()["Supplier"],
-                    Ui.TableColumn.Key("city").Width(Ui.ColumnWidth.Reference).Sortable()["City"],
+                    Ui.TableColumn.Sortable(SupplierListSort.Name)["Supplier"],
+                    Ui.TableColumn.Width(Ui.ColumnWidth.Reference).Sortable(SupplierListSort.City)["City"],
                     Ui.TableColumn.RowMenu
                 ],
                 Ui.TableRows[
@@ -211,18 +211,20 @@ public sealed partial class SupplierListPage(RouteState route) : Component
                     ])
                 ]
             ],
-            Ui.EditorDialog.In("edit").Heading("Edit supplier")[
-                Form.Model(Drafted()).OnSubmit(_ => Go.Without("edit")).Class("space-y-6")[
-                    Ui.Input.Bind(() => _draft.Name).Id("name").Label("Name"),
-                    Ui.FormButtons.Back(route.With("edit", null))
-                ]
+            Ui.Dialog.Key("editor").Heading("Edit supplier").Open(Edit is not null).OnClose(() => Go.Without("edit").Replacing())[
+                Edit is null
+                    ? null
+                    : Form.Model(Drafted()).OnSubmit(_ => Go.Without("edit").Replacing()).Class("space-y-6")[
+                        Ui.Input.Bind(() => _draft.Name).Id("name").Label("Name"),
+                        Ui.FormButtons.Back(route.With("edit", null))
+                    ]
             ]
         ];
 
     private IEnumerable<SupplierListRow> Sorted()
     {
-        Func<SupplierListRow, string> by = string.Equals(Sort, "city", StringComparison.Ordinal) ? static s => s.City : static s => s.Name;
-        return string.Equals(Dir, UiTable.Descending, StringComparison.OrdinalIgnoreCase)
+        Func<SupplierListRow, string> by = Sort == SupplierListSort.City ? static s => s.City : static s => s.Name;
+        return Dir == SortDirection.Descending
             ? Suppliers.OrderByDescending(by, StringComparer.Ordinal)
             : Suppliers.OrderBy(by, StringComparer.Ordinal);
     }
@@ -246,4 +248,11 @@ public sealed partial class SupplierListPage(RouteState route) : Component
 public sealed record SupplierListRow(int Id, string Name, string City)
 {
     public string Name { get; set; } = Name;
+}
+
+/// <summary>The suppliers list's sortable columns.</summary>
+public enum SupplierListSort
+{
+    Name,
+    City,
 }

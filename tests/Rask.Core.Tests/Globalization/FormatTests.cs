@@ -1,4 +1,5 @@
 using System.Globalization;
+using Rask.Values;
 
 namespace Rask.Core.Tests.Globalization;
 
@@ -106,33 +107,32 @@ public sealed class FormatTests : IDisposable
         var whole = Format.Money(1200m);
         var half = Format.Money(1200.5m);
         var rounded = Format.Money(1764.604m);
-        var huf = Format.Money(1200m, "HUF");
         var owed = Format.Money(-1200.5m);
 
         Assert.Equal($"1{space}200 Ft", whole);
         Assert.Equal($"1{space}200,5 Ft", half);
         Assert.Equal($"1{space}764,6 Ft", rounded);
-        Assert.Equal($"1{space}200 Ft", huf);
         Assert.Equal($"-1{space}200,5 Ft", owed);
-        Assert.DoesNotContain("HUF", huf, StringComparison.Ordinal);
     }
 
     [Fact]
-    public void Money_of_another_currency_is_written_in_its_code_where_the_culture_puts_its_sign()
+    public void Money_is_written_in_its_currency_s_sign_to_the_places_CLDR_writes_it_in()
     {
         CultureInfo.CurrentCulture = Hungarian;
         var space = Hungarian.NumberFormat.CurrencyGroupSeparator;
 
-        var hungarian = Format.Money(1764.6m, "eur");
+        var euros = Format.Money(new Money(1764.6m, Currency.EUR));
+        var forints = Format.Money(new Money(44514.4m, Currency.HUF));
         CultureInfo.CurrentCulture = English;
-        var english = Format.Money(1764.6m, "EUR");
-        var dollars = Format.Money(1764.6m, "USD");
-        var owed = Format.Money(-5m, "EUR");
+        var english = Format.Money(new Money(1764.6m, Currency.EUR));
+        var englishForints = Format.Money(new Money(44514m, Currency.HUF));
+        var owed = Format.Money(new Money(-5m, Currency.EUR));
 
-        Assert.Equal($"1{space}764,6 EUR", hungarian);
-        Assert.Equal("EUR 1,764.6", english);
-        Assert.Equal("$1,764.6", dollars);
-        Assert.Equal("-EUR 5", owed);
+        Assert.Equal($"1{space}764,60 €", euros);
+        Assert.Equal($"44{space}514 Ft", forints);
+        Assert.Equal("€1,764.60", english);
+        Assert.Equal("Ft 44,514", englishForints);
+        Assert.Equal("-€5.00", owed);
     }
 
     [Fact]
@@ -155,24 +155,9 @@ public sealed class FormatTests : IDisposable
         CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo(language);
 
         var money = Format.Money(19.99m);
-        var own = Format.Money(19.99m, language == "hu" ? "HUF" : "USD");
 
         Assert.Contains(sign, money, StringComparison.Ordinal);
-        Assert.Equal(money, own);
         Assert.DoesNotContain("¤", money, StringComparison.Ordinal);
-    }
-
-    [Theory]
-    [InlineData("")]
-    [InlineData("EU")]
-    [InlineData("€UR")]
-    public void A_currency_that_is_no_ISO_code_is_refused_with_the_call_that_works(string currency)
-    {
-        CultureInfo.CurrentCulture = English;
-
-        var refused = Assert.Throws<ArgumentException>(() => Format.Money(1m, currency));
-
-        Assert.Contains("Format.Money(amount, \"EUR\")", refused.Message, StringComparison.Ordinal);
     }
 
     [Fact]

@@ -16,7 +16,7 @@ public static partial class ViolationMessageBuilderExtensions
     /// builder.HasOne&lt;Company&gt;().WithMany().HasForeignKey(v =&gt; v.CompanyId).WhenMissing("No such company.");
     ///     </code>
     ///     Every reference is checked by default — by the save's foreign key, and for a <see cref="IBelongsTo{TTenant}" />
-    ///     row's reference to a tenant's table before the save too — so a method needs no <c>Refuse.When(…)</c> of its own
+    ///     row's reference to a tenant's table before the save too — so a method needs no check of its own
     ///     for it. Without a sentence here the referenced entity's <c>WhenMissing("…")</c> answers, and without that "No
     ///     such company.", named after the referenced aggregate (the strings catalog's <c>ValidationNoSuch</c>).
     /// </remarks>

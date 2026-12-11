@@ -7,7 +7,7 @@ using Rask.Wire;
 namespace Rask.Auth.TypedId.Tests;
 
 /// <summary>
-///     The owner-approved account: <c>User : Authenticatable&lt;UserId&gt;, IBelongsTo&lt;Tenant&gt;</c>, both ids typed
+///     The owner-approved account: <c>User : Aggregate&lt;UserId&gt;, IUser, IBelongsTo&lt;Tenant&gt;</c>, both ids typed
 ///     over a Guid — its key, its sessions, its claims and its tenant.
 /// </summary>
 public sealed class TypedAccountTests
@@ -27,7 +27,7 @@ public sealed class TypedAccountTests
         var stored = await harness.UserAsync("admin@rask.test");
         Assert.NotEqual(Guid.Empty, stored.Id.Value);
         Assert.Equal(stored.Id.Value.ToString(), outcome.Principal!.FindFirstValue(ClaimTypes.NameIdentifier));
-        Assert.Null(outcome.Principal!.FindFirstValue(Rask.Data.Tenant.ClaimType));
+        Assert.Null(outcome.Principal!.FindFirstValue(Rask.Data.TenantInFlight.ClaimType));
     }
 
     [Fact]
@@ -52,11 +52,75 @@ public sealed class TypedAccountTests
         await using var harness = await OwnedAsync("admin@rask.test");
         var acme = await harness.AddTenantAsync("Acme");
 
-        var created = await AsAdminAsync(harness, acme, () => Accounts.Create("kovacs@rask.test", Password, Cancel));
+        var created = await AsAdminAsync(harness, () => Tenant.Use(acme), () => Accounts.Create("kovacs@rask.test", Password, Cancel));
 
         Assert.True(created.Succeeded, $"{created.Error} {created.Message}");
         Assert.Equal(acme, (await harness.UserAsync("kovacs@rask.test")).TenantId);
         Assert.Null((await harness.UserAsync("admin@rask.test")).TenantId);
+    }
+
+    [Fact]
+    public async Task An_account_created_inside_None_belongs_to_no_tenant_and_signs_in_with_none()
+    {
+        await using var harness = await OwnedAsync("admin@rask.test");
+        await harness.AddTenantAsync("Acme");
+
+        var created = await AsAdminAsync(harness, () => Tenant.None(), () => Accounts.Create("second@rask.test", Password, Cancel));
+        var outcome = await harness.Accounts.ValidateAsync("second@rask.test", Password, client: null, Cancel);
+
+        Assert.True(created.Succeeded, $"{created.Error} {created.Message}");
+        Assert.Null((await harness.UserAsync("second@rask.test")).TenantId);
+        Assert.True(outcome.Result.Succeeded, $"{outcome.Result.Error} {outcome.Result.Message}");
+        Assert.Null(outcome.Principal!.FindFirstValue(Rask.Data.TenantInFlight.ClaimType));
+    }
+
+    [Fact]
+    public async Task An_account_the_user_s_own_entry_creates_inside_None_belongs_to_no_tenant()
+    {
+        await using var harness = await OwnedAsync("admin@rask.test");
+        await harness.AddTenantAsync("Acme");
+
+        var made = await AsAdminAsync(harness, () => Tenant.None(), () => User.Create("second@rask.test", Password, Cancel));
+
+        var stored = await harness.UserAsync("second@rask.test");
+        Assert.Equal(made.Id, stored.Id);
+        Assert.Null(stored.TenantId);
+        Assert.True((await harness.Accounts.ValidateAsync("second@rask.test", Password, client: null, Cancel)).Result.Succeeded);
+    }
+
+    [Fact]
+    public async Task The_users_read_face_lists_the_tenant_in_flight_every_tenant_across_and_the_tenantless_inside_None()
+    {
+        await using var harness = await OwnedAsync("admin@rask.test");
+        var acme = await harness.AddTenantAsync("Acme");
+        var globex = await harness.AddTenantAsync("Globex");
+        await AsAdminAsync(harness, () => Tenant.Use(acme), () => User.Create("kovacs@rask.test", Password, Cancel));
+        await AsAdminAsync(harness, () => Tenant.Use(globex), () => User.Create("nagy@rask.test", Password, Cancel));
+        var admin = (await harness.UserAsync("admin@rask.test")).Id;
+        using var read = harness.BindReadFaces();
+
+        using (Tenant.Use(acme))
+        using (Current.UseUser(admin))
+        {
+            Assert.Equal(["kovacs@rask.test"], await User.OrderBy(u => u.Email).Select(u => u.Email));
+            Assert.Equal(new TenantId?[] { acme }, await User.Where(u => u.Email != "").Select(u => u.TenantId));
+            Assert.Equal(admin, User.Current?.Id);
+        }
+
+        using (Tenant.Across())
+        {
+            Assert.Equal(
+                ["admin@rask.test", "kovacs@rask.test", "nagy@rask.test"],
+                await User.OrderBy(u => u.Email).Select(u => u.Email));
+        }
+
+        using (Tenant.None())
+        {
+            Assert.Equal(["admin@rask.test"], await User.OrderBy(u => u.Email).Select(u => u.Email));
+        }
+
+        var signedIn = await harness.Accounts.ValidateAsync("nagy@rask.test", Password, client: null, Cancel);
+        Assert.True(signedIn.Result.Succeeded, $"{signedIn.Result.Error} {signedIn.Result.Message}");
     }
 
     [Fact]
@@ -65,14 +129,14 @@ public sealed class TypedAccountTests
         await using var harness = await OwnedAsync("admin@rask.test");
         var acme = await harness.AddTenantAsync("Acme");
         var globex = await harness.AddTenantAsync("Globex");
-        await AsAdminAsync(harness, acme, () => Accounts.Create("kovacs@rask.test", Password, Cancel));
+        await AsAdminAsync(harness, () => Tenant.Use(acme), () => Accounts.Create("kovacs@rask.test", Password, Cancel));
         var held = await SignedInAsync(harness, "kovacs@rask.test");
 
         await harness.ChangeAsync("kovacs@rask.test", user => user.JoinTenant(globex));
         var moved = await harness.Sessions.RevalidateAsync(SessionOf(held), held, used: true, Cancel);
 
-        Assert.Equal(acme.Value.ToString(), held.FindFirstValue(Rask.Data.Tenant.ClaimType));
-        Assert.Equal(globex.Value.ToString(), moved!.FindFirstValue(Rask.Data.Tenant.ClaimType));
+        Assert.Equal(acme.Value.ToString(), held.FindFirstValue(Rask.Data.TenantInFlight.ClaimType));
+        Assert.Equal(globex.Value.ToString(), moved!.FindFirstValue(Rask.Data.TenantInFlight.ClaimType));
     }
 
     [Fact]
@@ -89,7 +153,7 @@ public sealed class TypedAccountTests
 
         Assert.True(chosen.Succeeded, $"{chosen.Error} {chosen.Message}");
         Assert.Equal(AuthError.NotAllowed, unknown.Error);
-        Assert.Equal(acme.Value.ToString(), acting!.FindFirstValue(Rask.Data.Tenant.ClaimType));
+        Assert.Equal(acme.Value.ToString(), acting!.FindFirstValue(Rask.Data.TenantInFlight.ClaimType));
     }
 
     [Fact]
@@ -98,13 +162,13 @@ public sealed class TypedAccountTests
         await using var harness = await OwnedAsync("admin@rask.test");
         var stored = await harness.UserAsync("admin@rask.test");
 
-        UserId? current;
+        Guid? current;
         using (Current.UseUser(stored.Id))
         {
-            current = Current.UserId;
+            current = Rask.Data.CurrentUser.Id;
         }
 
-        Assert.Equal(stored.Id, current);
+        Assert.Equal(stored.Id.Value, current);
     }
 
     // The first account registered, with the first-run token: the administrator, of no tenant.
@@ -118,14 +182,14 @@ public sealed class TypedAccountTests
         return harness;
     }
 
-    // The administrator at work in a tenant, as a page of theirs is.
-    private static async Task<AuthResult> AsAdminAsync(TypedHarness harness, TenantId tenant, Func<Task<AuthResult>> act)
+    // The administrator at work in a tenant — or in none — as a page of theirs is.
+    private static async Task<T> AsAdminAsync<T>(TypedHarness harness, Func<IDisposable> tenant, Func<Task<T>> act)
     {
         var admin = (await harness.UserAsync("admin@rask.test")).Id;
         await using var scope = harness.Services.CreateAsyncScope();
         using (Db.UseScope(scope.ServiceProvider))
         using (Current.UseUser(admin))
-        using (Rask.Data.Tenant.Use(tenant))
+        using (tenant())
         {
             return await act();
         }

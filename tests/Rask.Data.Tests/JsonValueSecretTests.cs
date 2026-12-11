@@ -37,7 +37,7 @@ public sealed class WellPartner : Aggregate<Guid>
 
     public WellSettings? Settings { get; private set; }
 
-    public static WellPartner Called(string name) => new() { Id = Guid.NewGuid(), Name = name };
+    public static WellPartner Called(string name) => new() { Name = name };
 
     public void Code(params string[] codes) => Codes = [.. codes];
 

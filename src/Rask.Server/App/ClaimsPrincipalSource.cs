@@ -7,7 +7,7 @@ using Rask.Server.JSInterop;
 namespace Rask;
 
 /// <summary>
-///     The signed-in principal of the session or request in flight, which is where <c>Current.UserId</c> and
+///     The signed-in principal of the session or request in flight, which is where <c>User.Current</c> and
 ///     the tenant a read filters by come from.
 /// </summary>
 /// <remarks>
@@ -15,7 +15,7 @@ namespace Rask;
 ///         The tenant is an outcome of authentication, not an input to routing: sign-in finds the user, and
 ///         the user says which tenant they belong to. So both travel on the <c>ClaimsPrincipal</c>, and
 ///         Rask.Data reads them back from here — which is what lets <c>Invoice.Where(…)</c> filter
-///         correctly and <c>Product.Create(…)</c> read <c>Current.UserId</c> with nothing passed to either.
+///         correctly and <c>Product.Create(…)</c> read <c>User.Current</c> with nothing passed to either.
 ///     </para>
 ///     <para>
 ///         <b>Two scopes, two sources.</b> A live session's scope holds its own <c>IUserProvider</c>, which

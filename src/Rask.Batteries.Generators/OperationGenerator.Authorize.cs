@@ -11,8 +11,7 @@ namespace Rask.Batteries.Generators;
 // Who may write an aggregate is its [Authorize] — ASP.NET's own attribute, read here where the entries are generated: on
 // a step or a factory for that write, on Creating()/Updating()/Deleting() (or DeletionRules()) for Create/Update/Delete,
 // and on the aggregate — or a class it derives from, or an interface carrying an attribute of the app's own that is one —
-// for every write that names none. [AllowAnonymous] opens a write. An ISharedBy<T> row's writes ask `admin` unless the
-// aggregate says otherwise. Every entry is generated asking its rule; the writes that are no entry (Save(), X.Create(x),
+// for every write that names none. [AllowAnonymous] opens a write. Every entry is generated asking its rule; the writes that are no entry (Save(), X.Create(x),
 // X.Update(id, x => …), X.Delete(id)) and Authorize(…)/IsAuthorized(…) read the table told at start-up
 // (GeneratedOperations.Authorized). A name given a rule that no write takes is RASK214.
 public sealed partial class OperationGenerator
@@ -22,10 +21,6 @@ public sealed partial class OperationGenerator
     private const string AuthorizeDataFqn = "global::Microsoft.AspNetCore.Authorization.IAuthorizeData";
     private const string AuthorizeAttributeFqn = "global::Microsoft.AspNetCore.Authorization.AuthorizeAttribute";
     private const string SaveName = "Save";
-
-    // The role every ISharedBy<T> row's writes ask unless the aggregate's own [Authorize] says otherwise: an interface
-    // cannot carry [Authorize], so it is said here.
-    private const string SharedRowsRole = "admin";
 
     // The hooks whose [Authorize] is the rule of the write they belong to, where there is no method of the write's own.
     private static readonly Dictionary<string, string> HookWrites = new(StringComparer.Ordinal)
@@ -44,7 +39,7 @@ public sealed partial class OperationGenerator
         DiagnosticSeverity.Error,
         isEnabledByDefault: true,
         description: "[Authorize] on a method of an aggregate is asked by the write of that name: a step's entry, a "
-                     + "factory's, Create (every insert, [Authorize] on Creating()), Update (X.Update(id, …), on Updating()) or "
+                     + "factory's, Create (its generated entry, [Authorize] on Creating()), Update (X.Update(id, …), on Updating()) or "
                      + "Delete (an IDeletable or ISoftDeletes aggregate's, on Deleting()). On anything else — a question, a "
                      + "convention such as Save, a Delete the aggregate cannot have — the rule is asked by nothing, and what it "
                      + "meant to close stays open. [Authorize] on the aggregate is the rule of every write.",
@@ -57,9 +52,6 @@ public sealed partial class OperationGenerator
     private sealed record WriteRule(EquatableArray<Grant> Grants)
     {
         public static readonly WriteRule Open = new(new EquatableArray<Grant>([]));
-
-        public static WriteRule OfRoles(string? roles) =>
-            string.IsNullOrWhiteSpace(roles) ? Open : new WriteRule(new EquatableArray<Grant>([new Grant(roles, null)]));
     }
 
     /// <summary>One write's rule under its name, for the table told at start-up.</summary>
@@ -134,10 +126,9 @@ public sealed partial class OperationGenerator
     }
 
     // What the aggregate inherits from an interface: an attribute of the app's own that is an [Authorize] (one that allows
-    // interfaces), or ISharedBy<T>'s `admin`.
+    // interfaces).
     private static WriteRule? InheritedRule(INamedTypeSymbol symbol) =>
-        symbol.AllInterfaces.Select(static i => RuleOn(i.OriginalDefinition)).FirstOrDefault(static rule => rule is not null)
-        ?? (AggregateShape.SharedByTypeOf(symbol) is not null ? WriteRule.OfRoles(SharedRowsRole) : null);
+        symbol.AllInterfaces.Select(static i => RuleOn(i.OriginalDefinition)).FirstOrDefault(static rule => rule is not null);
 
     // The [Authorize] attributes on one symbol, every one met, or [AllowAnonymous]'s open rule; null when it carries none.
     private static WriteRule? RuleOn(ISymbol symbol)

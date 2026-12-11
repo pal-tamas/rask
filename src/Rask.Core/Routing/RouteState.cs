@@ -115,6 +115,21 @@ public sealed class RouteState
         }
     }
 
+    // The address whose page found nothing of what it was asked for (a NotFound that reached the root
+    // boundary as it loaded), or null. Kept with the query instance it was at, as the root boundary keeps where it faulted.
+    private (string Path, IQueryCollection Query)? _missingAt;
+
+    /// <summary>
+    ///     Whether the page at this address found nothing of what it was asked for — <c>await Order.Find(id)</c> threw
+    ///     <see cref="NotFound" /> as it loaded — so the router draws the app's not-found page in its place.
+    /// </summary>
+    /// <remarks>Any other address is another page: moving away ends it, and nothing raises <see cref="Changed" />.</remarks>
+    internal bool IsMissing =>
+        _missingAt is { } at && string.Equals(at.Path, _path, StringComparison.Ordinal) && ReferenceEquals(at.Query, _query);
+
+    /// <summary>Says that the page at this address found nothing (<see cref="IsMissing" />).</summary>
+    internal void MarkMissing() => _missingAt = (_path, _query);
+
     /// <summary>
     ///     The page being shown, in <paramref name="language" /> — the link a language switcher writes:
     ///     <c>Ui.Link.Href(route.In("de"))["Deutsch"]</c>, in an app that puts languages in its URLs
@@ -137,11 +152,11 @@ public sealed class RouteState
 
     /// <summary>
     ///     The page being shown with <paramref name="key" /> set in its query, every other key kept — a filter, a sort, a
-    ///     page: <c>Ui.Button.Href(route.With("edit", UiEditorDialog.New))["New driver"]</c>.
+    ///     page: <c>Ui.Button.Href(route.With("tab", "archived"))["Archived"]</c>.
     /// </summary>
     /// <remarks>
     ///     A <c>null</c> value takes the key out. A component that writes one renders again when the address moves, so the
-    ///     link always carries the filters the reader set. Another page's is <c>Routes.DriversPage().With("edit", "7")</c>.
+    ///     link always carries the filters the reader set. Another page's is <c>Routes.DriversPage().With("tab", "archived")</c>.
     /// </remarks>
     /// <param name="key">The query parameter, matched without regard to case.</param>
     /// <param name="value">Its value; <c>null</c> removes it.</param>

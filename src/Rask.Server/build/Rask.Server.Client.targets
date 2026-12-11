@@ -81,8 +81,8 @@
     no dotnet.dll — which is the behaviour that was there before.
 
     Defined identically, and first-definition-wins, in each package that shells out: Rask.Server,
-    Rask.Wasm and Rask.Spa.Hosting. One app can import two of them (a wasm-hosted app references both
-    Rask.Server and Rask.Spa.Hosting). NestedDotnetContractTests fails if the definitions drift apart or
+    Rask.Wasm and Rask.Spa.Hosting. One app can import two of them (Rask.Server references
+    Rask.Spa.Hosting). NestedDotnetContractTests fails if the definitions drift apart or
     if a packed .targets file runs a bare `dotnet build` or `dotnet publish` again.
   -->
   <PropertyGroup>
@@ -92,13 +92,10 @@
 
   <!--
     The server half leaves Client/ alone. The scoped CSS/TypeScript globs in Rask.Core.targets read
-    RaskScopedSourceExclude; Compile and Content are removed here. EmitCompilerGeneratedFiles is what puts
-    the typed API client the server's generator writes on disk, for the companion to compile (below).
+    RaskScopedSourceExclude; Compile and Content are removed here.
   -->
   <PropertyGroup Condition=" '$(RaskClient)' == 'true' ">
     <RaskScopedSourceExclude>$(RaskScopedSourceExclude);Client\**</RaskScopedSourceExclude>
-    <EmitCompilerGeneratedFiles>true</EmitCompilerGeneratedFiles>
-    <CompilerGeneratedFilesOutputPath Condition=" '$(CompilerGeneratedFilesOutputPath)' == '' ">$(IntermediateOutputPath)rask-generated</CompilerGeneratedFilesOutputPath>
   </PropertyGroup>
 
   <ItemGroup Condition=" '$(RaskClient)' == 'true' ">
@@ -110,44 +107,6 @@
          so an edit there would reach nothing without these. -->
     <Watch Include="Client\**\*.cs;Client\**\*.css;Client\**\*.ts;Client\wwwroot\**\*;Shared\**\*.cs"/>
   </ItemGroup>
-
-  <!--
-    The typed API client crosses into the bundle as a FILE, not as a second generator run.
-
-    An API controller lives outside Client/ and Shared/, so the generator cannot see it from the companion —
-    but the companion can compile the client the SERVER's generator already produced, once
-    EmitCompilerGeneratedFiles has put that on disk. Deliberately not the shape Rask.Cqrs uses for its
-    TypeScript: C# needs no task assembly to lift generated text out of an assembly, because the compiler
-    writes the file itself.
-
-    Rewritten by every CoreCompile but NOT deleted by one: when the last controller goes, the generator
-    emits nothing and the previous file would stay behind, baking a client for endpoints that no longer
-    exist. So a file the compile did not rewrite is removed after it.
-
-    AFTER the compile, and only when it actually ran. Deleting before CoreCompile looks equivalent and is
-    not: a BeforeTargets hook runs even when CoreCompile is then skipped as up to date, and a skipped compile
-    writes nothing — so a build with no server edit deleted the client and never put it back.
-    _TimeStampBeforeCompile / _TimeStampAfterCompile are the SDK's own record of whether the compile ran.
-  -->
-  <Target Name="_RaskMarkCompileStart"
-          Condition=" '$(RaskClient)' == 'true' "
-          BeforeTargets="CoreCompile">
-    <PropertyGroup>
-      <_RaskCompileStartTicks>$([System.DateTime]::UtcNow.Ticks)</_RaskCompileStartTicks>
-    </PropertyGroup>
-  </Target>
-
-  <Target Name="RaskCleanApiClient"
-          Condition=" '$(RaskClient)' == 'true' AND '$(_RaskCompileStartTicks)' != '' AND '$(_AssemblyTimestampBeforeCompile)' != '$(_AssemblyTimestampAfterCompile)' "
-          AfterTargets="_TimeStampAfterCompile">
-    <ItemGroup>
-      <_RaskApiClientOutput Include="$(CompilerGeneratedFilesOutputPath)\**\__RaskApiClients.g.cs"/>
-      <_RaskStaleApiClient Include="@(_RaskApiClientOutput)"
-                           Condition=" $([System.IO.File]::GetLastWriteTimeUtc('%(_RaskApiClientOutput.FullPath)').Ticks) &lt; $(_RaskCompileStartTicks) "/>
-    </ItemGroup>
-
-    <Delete Files="@(_RaskStaleApiClient)"/>
-  </Target>
 
   <!--
     After GetAssemblyAttributes, because the kit's Rask.Ui.Stylesheet metadata is carried below and the target that
@@ -168,13 +127,6 @@
 
     <ItemGroup>
       <_RaskServerPackage Include="@(PackageReference)" Condition=" '%(Identity)' == 'Rask.Server' "/>
-
-      <!--
-        Globbed rather than named: the compiler nests its output under the generator's assembly and full
-        type name, and pinning that path would make renaming the generator a silent loss of the client.
-        Absent is the ordinary state of an app with no API.
-      -->
-      <_RaskApiClientFile Include="$(CompilerGeneratedFilesOutputPath)\**\__RaskApiClients.g.cs"/>
 
       <_RaskClientWebRoot Include="$(_RaskClientApp)\Client\wwwroot\**\*"/>
 
@@ -246,12 +198,6 @@
       <_RaskClientLine Include="    &lt;RaskScopedTsGlob&gt;false&lt;/RaskScopedTsGlob&gt;"/>
       <_RaskClientLine Include="    &lt;RaskScopedTsRootDir&gt;$(_RaskClientApp)\Client&lt;/RaskScopedTsRootDir&gt;"/>
       <!--
-        Belt and braces against CS0101. The companion compiles the client the server generated, so a
-        generator running HERE too would declare every client type a second time. This makes that a
-        property rather than a coincidence, for the app that adds Rask.Api to RaskClientPackageReference.
-      -->
-      <_RaskClientLine Include="    &lt;RaskApiClientBaked&gt;true&lt;/RaskApiClientBaked&gt;"/>
-      <!--
         The languages are the HOST's: Rask:Cultures in this app's appsettings.json, the one place a hosted app names
         them. The browser half's build reads them from there (Rask.Wasm.targets) to bake them into the bundle and to
         decide whether it ships ICU, so the two halves cannot list different languages.
@@ -280,7 +226,6 @@
                        Include="    &lt;RaskUiWriteFonts&gt;false&lt;/RaskUiWriteFonts&gt;"/>
       <_RaskClientLine Include="  &lt;/PropertyGroup&gt;"/>
       <_RaskClientLine Include="  &lt;ItemGroup&gt;"/>
-      <_RaskClientLine Include="    &lt;CompilerVisibleProperty Include=&quot;RaskApiClientBaked&quot; /&gt;"/>
       <_RaskClientLine Include="@(_RaskClientMetadata->'    &lt;AssemblyMetadata Include=&quot;%(Identity)&quot; Value=&quot;%(EscapedValue)&quot; /&gt;')"/>
       <_RaskClientLine Include="  &lt;/ItemGroup&gt;"/>
 
@@ -292,8 +237,6 @@
       <_RaskClientLine Include="    &lt;Compile Include=&quot;$(_RaskClientApp)\Client\%2A%2A\%2A.cs&quot; /&gt;"/>
       <_RaskClientLine Include="    &lt;Compile Remove=&quot;$(_RaskClientApp)\Client\wwwroot\%2A%2A&quot; /&gt;"/>
       <_RaskClientLine Include="    &lt;Compile Include=&quot;$(_RaskClientApp)\Shared\%2A%2A\%2A.cs&quot; /&gt;"/>
-      <_RaskClientLine Condition=" '@(_RaskApiClientFile)' != '' "
-                       Include="@(_RaskApiClientFile->'    &lt;Compile Include=&quot;%(FullPath)&quot; /&gt;')"/>
       <_RaskClientLine Include="    &lt;AdditionalFiles Include=&quot;$(_RaskClientApp)\Client\%2A%2A\%2A.css&quot; /&gt;"/>
       <_RaskClientLine Include="    &lt;AdditionalFiles Remove=&quot;$(_RaskClientApp)\Client\wwwroot\%2A%2A&quot; /&gt;"/>
       <!-- The browser app's translation catalogs, Client/Resources/Strings.{culture}.json, as additional files. -->
@@ -320,9 +263,8 @@
 
       <!--
         References the BROWSER half needs and the server half must not have.
-        <RaskClientPackageReference Include="Rask.Cqrs.Client" Version="..." /> is how an app says "this
-        belongs to the bundle only": a plain PackageReference would ship endpoint-CALLING code into the very
-        process that answers those endpoints.
+        <RaskClientPackageReference Include="..." Version="..." /> is how an app says "this belongs to the
+        bundle only": a plain PackageReference would ship browser-only code into the server process.
       -->
       <_RaskClientLine Include="  &lt;ItemGroup&gt;"/>
       <_RaskClientLine Include="@(RaskClientPackageReference->'    &lt;PackageReference Include=&quot;%(Identity)&quot; Version=&quot;%(Version)&quot; /&gt;')"
@@ -330,11 +272,6 @@
       <_RaskClientLine Include="@(RaskClientPackageReference->'    &lt;PackageReference Include=&quot;%(Identity)&quot; /&gt;')"
                        Condition=" '%(RaskClientPackageReference.Version)' == '' "/>
       <_RaskClientLine Include="@(RaskClientProjectReference->'    &lt;ProjectReference Include=&quot;%(FullPath)&quot; /&gt;')"/>
-      <!-- The runtime the baked API client calls, added because the file is there. -->
-      <_RaskClientLine Condition=" '@(_RaskApiClientFile)' != '' And '$(_RaskClientBySource)' != 'true' "
-                       Include="    &lt;PackageReference Include=&quot;Rask.Api.Client&quot; Version=&quot;$(_RaskClientVersion)&quot; /&gt;"/>
-      <_RaskClientLine Condition=" '@(_RaskApiClientFile)' != '' And '$(_RaskClientBySource)' == 'true' "
-                       Include="    &lt;ProjectReference Include=&quot;$(RaskClientCompanionSrc)\Rask.Api.Client\Rask.Api.Client.csproj&quot; /&gt;"/>
 
       <_RaskClientLine Condition=" '$(_RaskClientBySource)' != 'true' "
                        Include="    &lt;PackageReference Include=&quot;Rask.Wasm&quot; Version=&quot;$(_RaskClientVersion)&quot; /&gt;"/>

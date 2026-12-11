@@ -13,7 +13,7 @@ namespace Rask.Generators.Shared;
 /// <remarks>
 ///     Symbol-based and stateless: safe to call from any output callback over any compilation.
 /// </remarks>
-internal static class AggregateShape
+internal static partial class AggregateShape
 {
     /// <summary>How deep value objects nest inside an entity before the walk stops.</summary>
     public const int MaxValueObjectDepth = 4;
@@ -28,9 +28,10 @@ internal static class AggregateShape
     private const string RaskValuesNamespace = "Rask.Values";
     private const string EntityBase = "Entity";
     private const string AggregateBase = "Aggregate";
-    private const string BelongsTo = "IBelongsTo";
-    private const string BelongsToTenantThrough = "IBelongsToTenantThrough";
-    private const string SharedBy = "ISharedBy";
+
+    // Rask.Values' Pricing: its currency and its five amounts. Read from Rask.Core's reference assembly, which keeps
+    // neither their fields nor their private setters, so they are named rather than found.
+    private static readonly string[] PricingMembers = ["Currency", "Gross", "Net", "Vat", "GrossUnit", "NetUnit"];
 
     /// <summary>
     ///     Walks the base chain to <c>Rask.Data.Entity&lt;TId&gt;</c>, handing back <c>TId</c>. Returns false for a type
@@ -69,185 +70,6 @@ internal static class AggregateShape
         }
 
         return false;
-    }
-
-    // Mirrors Rask.Data.TraitSet. A generator targets netstandard2.0 and never loads the runtime assembly, so the
-    // values are restated here and pinned against the enum by a test.
-    public const int Created = 1;
-    public const int Updated = 2;
-    public const int Versioned = 4;
-    public const int CreateModel = 8;
-    public const int UpdateModel = 16;
-    public const int Deletable = 32;
-    public const int SoftDelete = 64;
-    public const int PerTenant = 128;
-    public const int Broadcast = 256;
-    public const int SoftRemoved = 512;
-
-    /// <summary>
-    ///     The traits <paramref name="symbol" /> says — <c>Aggregate&lt;Guid&gt;, IHasTimestamps, ISoftDeletes</c> — as
-    ///     <c>Rask.Data.TraitSet</c> bits. None when it says none: a table carries only what it asks for.
-    /// </summary>
-    /// <remarks>
-    ///     Read off every interface the class has, its bases' included, so a user deriving from Rask.Auth's
-    ///     <c>Authenticatable</c> carries what that says. Read at compile time and carried out as an int, since an
-    ///     ISymbol must not cross an incremental-generator step.
-    /// </remarks>
-    public static int TraitsOf(INamedTypeSymbol symbol)
-    {
-        var traits = 0;
-        var aggregate = IsAggregate(symbol);
-
-        foreach (var trait in Traits(symbol))
-        {
-            traits |= TraitOf(trait, aggregate);
-        }
-
-        // An account's IBelongsTo<Tenant> types its optional TenantId and refers to the tenant, and partitions nothing:
-        // sign-in finds an account before it knows its tenant, and an administrator belongs to none. Rask.Auth maps it.
-        return IsAccount(symbol) ? traits & ~PerTenant : traits;
-    }
-
-    /// <summary>Whether <paramref name="symbol" /> derives from Rask.Auth's <c>Authenticatable</c>: the app's user.</summary>
-    public static bool IsAccount(INamedTypeSymbol symbol)
-    {
-        for (var current = symbol.BaseType; current is not null; current = current.BaseType)
-        {
-            if (current.Name is "Authenticatable" &&
-                string.Equals(current.ContainingNamespace?.ToDisplayString(), "Rask.Auth", StringComparison.Ordinal))
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    /// <summary>Whether <paramref name="symbol" /> says <paramref name="trait" />.</summary>
-    public static bool Has(INamedTypeSymbol symbol, int trait) => (TraitsOf(symbol) & trait) == trait;
-
-    /// <summary>
-    ///     The key type of the tenant <c>IBelongsTo&lt;TTenant&gt;</c> names, fully qualified — <c>global::System.Int32</c>
-    ///     — or null for a tenant kept as a <c>Guid</c> (a <c>Guid</c> or a <c>string</c> key), or none.
-    /// </summary>
-    /// <remarks>
-    ///     With <paramref name="compilation" />, an implied id (<see cref="TypedIdShape.IsImplied" />) is named by the full
-    ///     name TypedIdGenerator gives it rather than as written, so it binds from generated code in any namespace.
-    /// </remarks>
-    public static string? TenantKeyOf(INamedTypeSymbol symbol, Compilation? compilation = null)
-    {
-        if (TenantKeyTypeOf(symbol) is not { } key)
-        {
-            return null;
-        }
-
-        var implied = compilation is null ? null : ImpliedTypedId.FqnOf(key, compilation);
-        return implied ?? key.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
-    }
-
-    /// <summary>
-    ///     The key type of the tenant <c>IBelongsTo&lt;TTenant&gt;</c> names, or null for a tenant kept as a <c>Guid</c>
-    ///     (a <c>Guid</c> or a <c>string</c> key), or none.
-    /// </summary>
-    public static ITypeSymbol? TenantKeyTypeOf(INamedTypeSymbol symbol)
-    {
-        if (TenantOf(symbol) is not { } tenant || !TryGetIdType(tenant, out var key) || key is null)
-        {
-            return null;
-        }
-
-        return key.SpecialType == SpecialType.System_String ||
-               string.Equals(key.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat), "global::System.Guid", StringComparison.Ordinal)
-            ? null
-            : key;
-    }
-
-    /// <summary>The tenant aggregate <c>IBelongsTo&lt;TTenant&gt;</c> names, or null when the class names none.</summary>
-    public static INamedTypeSymbol? TenantOf(INamedTypeSymbol symbol) => TypeArgumentOf(symbol, BelongsTo).FirstOrDefault();
-
-    /// <summary>
-    ///     The aggregate <c>IBelongsToTenantThrough&lt;TParent&gt;</c> names, fully qualified, or null when the class names
-    ///     none.
-    /// </summary>
-    public static string? TenantParentOf(INamedTypeSymbol symbol) =>
-        TenantParentTypeOf(symbol)?.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
-
-    /// <summary>The aggregate <c>IBelongsToTenantThrough&lt;TParent&gt;</c> names, or null when the class names none.</summary>
-    public static INamedTypeSymbol? TenantParentTypeOf(INamedTypeSymbol symbol) =>
-        TypeArgumentOf(symbol, BelongsToTenantThrough).FirstOrDefault();
-
-    /// <summary>
-    ///     The tenant aggregate <c>ISharedBy&lt;TTenant&gt;</c> names, fully qualified, or null when the class names none or
-    ///     is no aggregate: only a root is shared.
-    /// </summary>
-    public static string? SharedByOf(INamedTypeSymbol symbol) =>
-        IsAggregate(symbol)
-            ? SharedByTypeOf(symbol)?.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)
-            : null;
-
-    /// <summary>The tenant aggregate <c>ISharedBy&lt;TTenant&gt;</c> names, or null when the class names none.</summary>
-    public static INamedTypeSymbol? SharedByTypeOf(INamedTypeSymbol symbol) =>
-        TypeArgumentOf(symbol, SharedBy).FirstOrDefault();
-
-    /// <summary>Whether a removed child keeps its row, stamped: it says <c>ISoftDeletes</c>.</summary>
-    public static bool SoftRemoves(INamedTypeSymbol entity) => !IsAggregate(entity) && Has(entity, SoftRemoved);
-
-    private static IEnumerable<INamedTypeSymbol> TypeArgumentOf(INamedTypeSymbol symbol, string trait) =>
-        Traits(symbol)
-            .Where(t => string.Equals(t.Name, trait, StringComparison.Ordinal) && t.TypeArguments.Length == 1)
-            .Select(static t => t.TypeArguments[0])
-            .OfType<INamedTypeSymbol>();
-
-    /// <summary>Whether the table has <c>CreatedAt</c>: only when it says <c>IHasCreatedAt</c> or <c>IHasTimestamps</c>.</summary>
-    public static bool StampsCreated(INamedTypeSymbol entity) => Has(entity, Created);
-
-    /// <summary>Whether the table has <c>UpdatedAt</c>: only when it says <c>IHasUpdatedAt</c> or <c>IHasTimestamps</c>.</summary>
-    public static bool StampsUpdated(INamedTypeSymbol entity) => Has(entity, Updated);
-
-    /// <summary>Whether the aggregate has a <c>Version</c>: only when it says <c>IVersioned</c>.</summary>
-    public static bool HasVersion(INamedTypeSymbol entity) => IsAggregate(entity) && Has(entity, Versioned);
-
-    /// <summary>Whether the aggregate has a <c>DeletedAt</c>: only when it says <c>ISoftDeletes</c>.</summary>
-    public static bool SoftDeletes(INamedTypeSymbol entity) => IsAggregate(entity) && Has(entity, SoftDelete);
-
-    /// <summary>Whether the aggregate gets a generated <c>Delete</c>: <c>IDeletable</c> or <c>ISoftDeletes</c>.</summary>
-    public static bool IsDeletable(INamedTypeSymbol entity) =>
-        IsAggregate(entity) && (TraitsOf(entity) & (Deletable | SoftDelete)) != 0;
-
-    /// <summary>Whether the aggregate gets a generated <c>Update</c> entry for its own <c>Update</c>: it says <c>IUpdatable</c>.</summary>
-    public static bool IsUpdatable(INamedTypeSymbol entity) => IsAggregate(entity) && Says(entity, "IUpdatable");
-
-    /// <summary>Whether the table is plumbing beside the domain — it says <c>IInfrastructure</c> — and so gets no operation entries.</summary>
-    public static bool IsInfrastructure(INamedTypeSymbol entity) => Says(entity, "IInfrastructure");
-
-    private static bool Says(INamedTypeSymbol entity, string marker) =>
-        Traits(entity).Any(t => t.Arity == 0 && string.Equals(t.Name, marker, StringComparison.Ordinal));
-
-    // Every Rask.Data interface the class has, its bases' and the groups' halves included.
-    private static IEnumerable<INamedTypeSymbol> Traits(INamedTypeSymbol symbol) =>
-        symbol.AllInterfaces.Where(IsRaskDataType);
-
-    // ISoftDeletes means what its place makes it: a root's delete is a stamp, a child's removal keeps the row.
-    private static int TraitOf(INamedTypeSymbol trait, bool aggregate)
-    {
-        if (!IsRaskDataType(trait))
-        {
-            return 0;
-        }
-
-        return trait.Name switch
-        {
-            "IHasCreatedAt" => Created,
-            "IHasUpdatedAt" => Updated,
-            "IVersioned" => Versioned,
-            "IHasCreateForm" => CreateModel,
-            "IHasUpdateForm" => UpdateModel,
-            "IDeletable" => Deletable,
-            "ISoftDeletes" => aggregate ? SoftDelete : SoftRemoved,
-            BelongsTo or BelongsToTenantThrough => PerTenant,
-            "IBroadcasts" => Broadcast,
-            _ => 0,
-        };
     }
 
     /// <summary>A type that becomes a table: concrete, non-static, non-generic, and an entity.</summary>
@@ -327,9 +149,43 @@ internal static class AggregateShape
     ///     <c>Integer</c> (an <c>int</c> or a <c>long</c>) or <c>Value</c> stores its own positional members.
     /// </remarks>
     public static IEnumerable<IPropertySymbol> StoredProperties(INamedTypeSymbol type) =>
-        DeclaredValueBaseOf(type) is "Text" or "Number" or "Day" or "Moment"
-            ? HeldValue(type)
-            : OwnStoredProperties(type);
+        DeclaredValueBaseOf(type) switch
+        {
+            "Text" or "Number" or "Day" or "Moment" => HeldValue(type),
+            "DateRange" => DateRangeEnds(type),
+            _ when IsRaskPricing(type) => PricingParts(type),
+            _ => OwnStoredProperties(type),
+        };
+
+    private static bool IsRaskPricing(INamedTypeSymbol type) => string.Equals(type.Name, "Pricing", StringComparison.Ordinal) && IsRaskValuesType(type);
+
+    private static IEnumerable<IPropertySymbol> PricingParts(INamedTypeSymbol type) =>
+        PricingMembers.SelectMany(name => type.GetMembers(name).OfType<IPropertySymbol>());
+
+    /// <summary>
+    ///     Whether <paramref name="type" /> is Rask.Values' <c>DateRange</c> or a range an app derives from it
+    ///     (<c>sealed partial record RefundPeriod : DateRange</c>): two days, <c>From</c> and <c>To</c>, stored as
+    ///     <c>&lt;Property&gt;From</c> and <c>&lt;Property&gt;To</c>.
+    /// </summary>
+    public static bool IsDateRange(INamedTypeSymbol type) =>
+        string.Equals(DeclaredValueBaseOf(type), "DateRange", StringComparison.Ordinal);
+
+    private static readonly string[] DateRangeEndNames = ["From", "To"];
+
+    // A date range's two ends, `From` then `To`, declared on Rask's DateRange.
+    private static List<IPropertySymbol> DateRangeEnds(INamedTypeSymbol type)
+    {
+        var range = type;
+        while (range.BaseType is { } next && !IsRaskDateRange(range))
+        {
+            range = next;
+        }
+
+        return [.. DateRangeEndNames.SelectMany(name => range.GetMembers(name).OfType<IPropertySymbol>())];
+    }
+
+    private static bool IsRaskDateRange(INamedTypeSymbol type) =>
+        type is { Name: "DateRange", Arity: 0, ContainingType: null } && IsRaskValuesType(type);
 
     // The base's `Value`: Text's for a kind of text (Email, Password, …), the base's own for the others.
     private static List<IPropertySymbol> HeldValue(INamedTypeSymbol type)
@@ -371,10 +227,18 @@ internal static class AggregateShape
 
     private static IEnumerable<IPropertySymbol> OwnStoredProperties(INamedTypeSymbol type) =>
         type.GetMembers().OfType<IPropertySymbol>()
-            .Where(static p => !p.IsStatic && !p.IsIndexer &&
-                               p.DeclaredAccessibility == Accessibility.Public &&
-                               p.GetMethod is { DeclaredAccessibility: Accessibility.Public } &&
-                               (p.SetMethod is not null || HasBackingField(p)));
+            .Where(p => !p.IsStatic && !p.IsIndexer && !HasOneShape.Is(p) &&
+                        p.DeclaredAccessibility == Accessibility.Public &&
+                        p.GetMethod is { DeclaredAccessibility: Accessibility.Public } &&
+                        (p.SetMethod is not null || HasBackingField(p) || IsReferencedPositional(type, p)));
+
+    // A type from a referenced assembly is read from its reference assembly, which holds no backing fields: there a
+    // get-only property the public constructor takes (`record Money(decimal Amount, Currency Currency)`) is its state.
+    private static bool IsReferencedPositional(INamedTypeSymbol type, IPropertySymbol property) =>
+        type.DeclaringSyntaxReferences.IsEmpty &&
+        type.InstanceConstructors.Any(c => c.DeclaredAccessibility == Accessibility.Public && c.Parameters.Any(a =>
+            string.Equals(a.Name, property.Name, StringComparison.OrdinalIgnoreCase) &&
+            SymbolEqualityComparer.Default.Equals(a.Type, property.Type)));
 
     /// <summary>
     ///     The Rask.Values base record a value object checked as it is made derives from directly — <c>Value</c>,
@@ -391,6 +255,11 @@ internal static class AggregateShape
         if (TextKindOf(type) is not null)
         {
             return "Text";
+        }
+
+        if (IsRaskDateRange(type) || (type.BaseType is { } range && IsRaskDateRange(range)))
+        {
+            return "DateRange";
         }
 
         return type.BaseType is { Name: "Value" or "Text" or "Number" or "Integer" or "Day" or "Moment" or "Range" or "FileValue", Arity: 0, ContainingType: null } valueBase &&

@@ -7,7 +7,7 @@ namespace Rask.Values;
 ///     <c>public sealed partial record Litres(decimal Value) : Number(Value, Min: 1, Scale: 2);</c>
 /// </summary>
 /// <remarks>
-///     The constructor checks the bounds and the digits and throws a <see cref="Rask.Cqrs.RaskValidationException" />
+///     The constructor checks the bounds and the digits and throws a <see cref="UnprocessableContent" />
 ///     when one refuses the number — or, declared <c>Round: true</c>, first rounds it to its scale, so
 ///     <c>Number(Value, Scale: 2, Round: true)</c> keeps <c>1.005m</c> as <c>1.01m</c>; the generated half is <see cref="Text" />'s, for a <see cref="decimal" />. The
 ///     column is given the declared <c>Precision</c> and <c>Scale</c>. Two values are equal when they are of the same
@@ -34,7 +34,7 @@ public abstract record Number : Value
     ///     <paramref name="Min" /> exceeds <paramref name="Max" />, the precision and scale cannot describe a number, or
     ///     <paramref name="Round" /> is asked with no <paramref name="Scale" /> to round to.
     /// </exception>
-    /// <exception cref="Rask.Cqrs.RaskValidationException">A rule refuses the number.</exception>
+    /// <exception cref="UnprocessableContent">A rule refuses the number.</exception>
 #pragma warning disable IDE1006 // PascalCase on purpose: the declaration reads `Number(Value, Min: 1, Scale: 2)`
     protected Number(decimal Value, decimal? Min = null, decimal? Max = null, int? Scale = null, int? Precision = null, bool Round = false, string? Message = null)
 #pragma warning restore IDE1006

@@ -15,7 +15,7 @@ public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdata
     public DateTime? CancelledAt { get; private set; }
 
     public static Order Place(string reference) =>
-        new() { Id = Guid.NewGuid(), Reference = reference, Status = OrderStatus.Open };
+        new() { Reference = reference, Status = OrderStatus.Open };
 
     public void Ship() => Status = OrderStatus.Shipped;
 
@@ -77,7 +77,7 @@ public sealed class Shipment : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpd
     public bool Dispatched { get; private set; }
 
     public static Shipment For(Guid orderId, bool dispatched) =>
-        new() { Id = Guid.NewGuid(), OrderId = orderId, Dispatched = dispatched };
+        new() { OrderId = orderId, Dispatched = dispatched };
 }
 
 public sealed record OrderCancelled(Guid Id) : IEvent;

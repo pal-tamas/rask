@@ -76,41 +76,24 @@ public sealed class CqrsDispatchGenerator : IIncrementalGenerator
 
         var compilation = ctx.SemanticModel.Compilation;
 
-        // An ISubscription<T> record — a record struct as readily as a record class, so this comes before the
-        // handler-only filter below.
-        var subscription = GetSubscription(symbol, compilation);
-
         // Handlers must be concrete classes (record classes included). Interfaces, structs and
         // record structs can't be DI-constructed handlers, and a component never is one (ComponentCandidate).
         if (symbol.IsAbstract || symbol.TypeKind != TypeKind.Class || IsComponent(symbol))
         {
-            return ComponentCandidate(symbol, compilation, subscription);
+            return ComponentCandidate(symbol, compilation);
         }
 
-        var policies = new List<PolicyModel>();
         var handlers = new List<HandlerModel>();
         foreach (var iface in symbol.AllInterfaces.Where(static iface =>
                      iface.ContainingNamespace?.ToDisplayString() is Namespace && iface.IsGenericType))
         {
-            if (iface.MetadataName is "IWatchPolicy`1")
-            {
-                // Registered like a handler, and skipped for the same reasons one would be — silently, since a
-                // missing policy already fails closed and says which policy it looked for.
-                if (DescribeRegisterability(symbol, iface.TypeArguments) is null)
-                {
-                    policies.Add(new PolicyModel(Fqn(iface, compilation), Fqn(symbol, compilation)));
-                }
-
-                continue;
-            }
-
             if (Handler(symbol, iface, compilation) is { } handler)
             {
                 handlers.Add(handler);
             }
         }
 
-        if (handlers.Count == 0 && policies.Count == 0 && subscription is null)
+        if (handlers.Count == 0)
         {
             return null;
         }
@@ -118,23 +101,20 @@ public sealed class CqrsDispatchGenerator : IIncrementalGenerator
         return new Candidate(
             new EquatableArray<HandlerModel>(handlers),
             LocationInfo.From(symbol),
-            subscription,
-            new EquatableArray<PolicyModel>(policies),
             handlers.Count == 0 ? NoIgnored : new EquatableArray<IgnoredAuthorization>(Ignored(symbol, ct)),
             NoListeners);
     }
 
     // A component that implements IEventHandler<T> handles it once per open page that has it mounted, in that page's
-    // session — never as a DI service, and never as one of the handlers a publish runs. Anything else that is no
-    // handler is a candidate only for the subscription it declares.
-    private static Candidate? ComponentCandidate(INamedTypeSymbol symbol, Compilation compilation, SubscriptionModel? subscription)
+    // session — never as a DI service, and never as one of the handlers a publish runs.
+    private static Candidate? ComponentCandidate(INamedTypeSymbol symbol, Compilation compilation)
     {
         var listeners = !symbol.IsAbstract && symbol.TypeKind == TypeKind.Class && IsComponent(symbol)
             ? Listeners(symbol, compilation)
             : [];
-        return listeners.Count == 0 && subscription is null
+        return listeners.Count == 0
             ? null
-            : new Candidate(NoHandlers, null, subscription, NoPolicies, NoIgnored, new EquatableArray<ListenerModel>(listeners));
+            : new Candidate(NoHandlers, null, NoIgnored, new EquatableArray<ListenerModel>(listeners));
     }
 
     internal static bool IsComponent(INamedTypeSymbol symbol)
@@ -254,34 +234,9 @@ public sealed class CqrsDispatchGenerator : IIncrementalGenerator
 
     private static readonly EquatableArray<HandlerModel> NoHandlers = new(Array.Empty<HandlerModel>());
 
-    private static readonly EquatableArray<PolicyModel> NoPolicies = new(Array.Empty<PolicyModel>());
-
     private static readonly EquatableArray<IgnoredAuthorization> NoIgnored = new(Array.Empty<IgnoredAuthorization>());
 
     private static readonly EquatableArray<ListenerModel> NoListeners = new(Array.Empty<ListenerModel>());
-
-    // The record's ISubscription<T>, when it declares one. A subscription is a message like any other, so it is
-    // looked for on records and structs as well as classes — and skipped when the generated file could not name it.
-    private static SubscriptionModel? GetSubscription(INamedTypeSymbol symbol, Compilation compilation)
-    {
-        if (symbol.IsAbstract || symbol.IsGenericType || SymbolRegistration.DescribeUnnameable(symbol) is not null)
-        {
-            return null;
-        }
-
-        // Rask.Cqrs registers its own subscriptions (CqrsRegistry seeds them, #1293): a registry generated into it would
-        // collide, through InternalsVisibleTo, with the registry each of its friends generates (CS0436).
-        if (compilation.AssemblyName is Namespace)
-        {
-            return null;
-        }
-
-        var subscription = symbol.AllInterfaces.FirstOrDefault(static iface =>
-            iface.MetadataName is "ISubscription`1" && iface.ContainingNamespace?.ToDisplayString() is Namespace);
-        return subscription is null
-            ? null
-            : new SubscriptionModel(Fqn(symbol, compilation), Fqn(subscription.TypeArguments[0], compilation));
-    }
 
     // Returns the reason a handler cannot be registered, or null when it is fine. Open generic
     // handlers can't be closed at registration time; a handler with no public constructor can't be
@@ -339,8 +294,6 @@ public sealed class CqrsDispatchGenerator : IIncrementalGenerator
         // (b) emit duplicate registrations. A genuine second handler has a different type FQN.
         var models = new List<(HandlerModel Model, LocationInfo? Location)>();
         var seen = new HashSet<(string, string)>();
-        var subscriptions = new Dictionary<string, SubscriptionModel>(StringComparer.Ordinal);
-        var policies = new SortedSet<(string ServiceFqn, string ImplementationFqn)>();
         var listeners = new SortedSet<(string ComponentFqn, string EventFqn)>();
         foreach (var candidate in candidates)
         {
@@ -352,21 +305,11 @@ public sealed class CqrsDispatchGenerator : IIncrementalGenerator
             models.AddRange(candidate.Handlers
                 .Where(handler => seen.Add((handler.HandlerTypeFqn, handler.ServiceInterfaceFqn)))
                 .Select(handler => (handler, candidate.Location)));
-
-            if (candidate.Subscription is { } subscription)
-            {
-                subscriptions[subscription.SubscriptionFqn] = subscription;
-            }
-
-            foreach (var policy in candidate.Policies)
-            {
-                policies.Add((policy.ServiceFqn, policy.ImplementationFqn));
-            }
         }
 
         ReportIgnoredAuthorization(spc, candidates);
 
-        if (models.Count == 0 && subscriptions.Count == 0 && policies.Count == 0 && listeners.Count == 0)
+        if (models.Count == 0 && listeners.Count == 0)
         {
             return;
         }
@@ -383,9 +326,7 @@ public sealed class CqrsDispatchGenerator : IIncrementalGenerator
                 EventTypes(registerable),
                 DurableHandlers(registerable),
                 HandlerImplementations(registerable),
-                ImplementationTypes(registerable, policies),
-                subscriptions.Values.OrderBy(s => s.SubscriptionFqn, StringComparer.Ordinal).ToList(),
-                policies.ToList(),
+                ImplementationTypes(registerable),
                 listeners.ToList()),
             Encoding.UTF8));
     }
@@ -430,11 +371,9 @@ public sealed class CqrsDispatchGenerator : IIncrementalGenerator
             .ToList();
 
     private static List<string> ImplementationTypes(
-        List<(HandlerModel Model, LocationInfo? Location)> registerable,
-        SortedSet<(string ServiceFqn, string ImplementationFqn)> policies) =>
+        List<(HandlerModel Model, LocationInfo? Location)> registerable) =>
         registerable
             .Select(e => e.Model.HandlerTypeFqn)
-            .Concat(policies.Select(p => p.ImplementationFqn))
             .Distinct(StringComparer.Ordinal)
             .OrderBy(t => t, StringComparer.Ordinal)
             .ToList();
@@ -497,8 +436,6 @@ public sealed class CqrsDispatchGenerator : IIncrementalGenerator
         List<(string EventFqn, string HandlerFqn)> durables,
         List<(string ServiceInterfaceFqn, string HandlerTypeFqn, bool IsEvent)> handlerImpls,
         List<string> distinctImplTypes,
-        List<SubscriptionModel> subscriptions,
-        List<(string ServiceFqn, string ImplementationFqn)> policies,
         List<(string ComponentFqn, string EventFqn)> listeners)
     {
         var sb = new StringBuilder();
@@ -517,8 +454,8 @@ public sealed class CqrsDispatchGenerator : IIncrementalGenerator
                 .Append(", typeof(").Append(impl).AppendLine("))]");
         }
 
-        AppendInit(sb, handlerImpls, policies);
-        AppendRefreshAll(sb, requests, eventTypes, durables, subscriptions, listeners);
+        AppendInit(sb, handlerImpls);
+        AppendRefreshAll(sb, requests, eventTypes, durables, listeners);
 
         sb.AppendLine("}");
         return sb.ToString();
@@ -534,8 +471,7 @@ public sealed class CqrsDispatchGenerator : IIncrementalGenerator
     // that queue without bound for the life of the watch session.
     private static void AppendInit(
         StringBuilder sb,
-        List<(string ServiceInterfaceFqn, string HandlerTypeFqn, bool IsEvent)> handlerImpls,
-        List<(string ServiceFqn, string ImplementationFqn)> policies)
+        List<(string ServiceInterfaceFqn, string HandlerTypeFqn, bool IsEvent)> handlerImpls)
     {
         sb.AppendLine("    [global::System.Runtime.CompilerServices.ModuleInitializer]");
         sb.AppendLine("    internal static void Init()");
@@ -554,24 +490,12 @@ public sealed class CqrsDispatchGenerator : IIncrementalGenerator
                 .AppendLine("), lifetime)));");
         }
 
-        // A watch policy runs in the subscriber's scope with the handlers' lifetime, so it can read the signed-in user
-        // and a scoped DbContext exactly as a handler does. TryAdd: an app that registers its own keeps it.
-        foreach (var (service, implementation) in policies)
-        {
-            sb.Append("        global::Rask.Cqrs.CqrsRegistry.RegisterServices(static (services, lifetime) => ")
-                .Append("global::Microsoft.Extensions.DependencyInjection.Extensions.ServiceCollectionDescriptorExtensions.")
-                .AppendLine("TryAdd(services,")
-                .Append("            new global::Microsoft.Extensions.DependencyInjection.ServiceDescriptor(typeof(")
-                .Append(service).Append("), typeof(").Append(implementation)
-                .AppendLine("), lifetime)));");
-        }
-
         sb.AppendLine("    }");
         sb.AppendLine();
     }
 
     private static void AppendRefreshAll(
-        StringBuilder sb, List<HandlerModel> requests, List<string> eventTypes, List<(string EventFqn, string HandlerFqn)> durables, List<SubscriptionModel> subscriptions, List<(string ComponentFqn, string EventFqn)> listeners)
+        StringBuilder sb, List<HandlerModel> requests, List<string> eventTypes, List<(string EventFqn, string HandlerFqn)> durables, List<(string ComponentFqn, string EventFqn)> listeners)
     {
         sb.AppendLine("    internal static void RefreshAll()");
         sb.AppendLine("    {");
@@ -579,7 +503,7 @@ public sealed class CqrsDispatchGenerator : IIncrementalGenerator
         AppendListeners(sb, listeners);
 
         // Before the invokers, so a request is never dispatchable ahead of what its handler asks of the caller.
-        // Only when there is something to install, as with subscriptions below.
+        // Only when there is something to install.
         if (requests.Any(static r => r.Authorization is not null))
         {
             AppendAuthorization(sb, requests);
@@ -614,17 +538,10 @@ public sealed class CqrsDispatchGenerator : IIncrementalGenerator
 
         sb.AppendLine("        });");
 
-        // Only when there is something to install, as with subscriptions below.
+        // Only when there is something to install.
         if (durables.Count > 0)
         {
             AppendDurableHandlers(sb, durables);
-        }
-
-        // Only when there is something to install, so an assembly that declares no subscription makes no call that an
-        // older Rask.Cqrs would not have.
-        if (subscriptions.Count > 0)
-        {
-            AppendSubscriptions(sb, subscriptions);
         }
 
         sb.AppendLine("    }");
@@ -674,31 +591,6 @@ public sealed class CqrsDispatchGenerator : IIncrementalGenerator
 
     private static string Literals(EquatableArray<string> values) =>
         "new string[] { " + string.Join(", ", values.Select(static v => Microsoft.CodeAnalysis.CSharp.SymbolDisplay.FormatLiteral(v, quote: true))) + " }";
-
-    private static void AppendSubscriptions(StringBuilder sb, List<SubscriptionModel> subscriptions)
-    {
-        sb.AppendLine();
-        sb.AppendLine(
-            "        global::Rask.Cqrs.CqrsRegistry.ReplaceSubscriptions(typeof(__RaskCqrsRegistry), " +
-            "new (global::System.Type, global::Rask.Cqrs.SubscriptionRegistration)[]");
-        sb.AppendLine("        {");
-        foreach (var subscription in subscriptions)
-        {
-            // Matches goes through the interface rather than the record: an explicit implementation is still a
-            // legitimate way to write one, and casting to the concrete type would not find it.
-            sb.Append("            (typeof(").Append(subscription.SubscriptionFqn)
-                .AppendLine("), new global::Rask.Cqrs.SubscriptionRegistration(");
-            sb.Append("                typeof(").Append(subscription.EventFqn).AppendLine("),");
-            sb.Append("                static (s, n) => ((global::Rask.Cqrs.ISubscription<")
-                .Append(subscription.EventFqn).Append(">)s).Matches((")
-                .Append(subscription.EventFqn).AppendLine(")n),");
-            sb.Append("                static (sp, s, ct) => global::Rask.Cqrs.CqrsRegistry.CanWatch<")
-                .Append(subscription.SubscriptionFqn).Append(">(sp, (")
-                .Append(subscription.SubscriptionFqn).AppendLine(")s, ct))),");
-        }
-
-        sb.AppendLine("        });");
-    }
 
     // The invokers are the library's (Rask.Cqrs.GeneratedDispatch), closed over the message's types: the table names a
     // method group, so nothing per handler is written here but the one line that registers it.
@@ -769,18 +661,12 @@ public sealed class CqrsDispatchGenerator : IIncrementalGenerator
     private sealed record Candidate(
         EquatableArray<HandlerModel> Handlers,
         LocationInfo? Location,
-        SubscriptionModel? Subscription,
-        EquatableArray<PolicyModel> Policies,
         EquatableArray<IgnoredAuthorization> IgnoredAuthorization,
         EquatableArray<ListenerModel> PageListeners);
 
     private sealed record ListenerModel(string ComponentFqn, string EventFqn);
 
     private sealed record IgnoredAuthorization(string Attribute, string On, string Why, LocationInfo? Location);
-
-    private sealed record SubscriptionModel(string SubscriptionFqn, string EventFqn);
-
-    private sealed record PolicyModel(string ServiceFqn, string ImplementationFqn);
 
     private sealed record LocationInfo(
         string FilePath, int Start, int Length, int StartLine, int StartChar, int EndLine, int EndChar)

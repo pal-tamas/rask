@@ -10,7 +10,7 @@ internal static class RequestAccess
     ///     Why <paramref name="user" /> may not send <paramref name="name" />, or null when they may.
     /// </summary>
     /// <exception cref="InvalidOperationException">A policy is declared and nothing is registered to decide it.</exception>
-    internal static async ValueTask<ForbiddenException?> Refusal(
+    internal static async ValueTask<NotAdmitted?> Refusal(
         ClaimsPrincipal user,
         string name,
         bool requiresAuthentication,
@@ -23,20 +23,20 @@ internal static class RequestAccess
         // A bare [Authorize] names nothing to check below.
         if (requiresAuthentication && !authenticated)
         {
-            return new ForbiddenException($"{name} requires a signed-in user, and nobody is signed in.", isAuthenticated: false);
+            return new NotAdmitted($"{name} requires a signed-in user, and nobody is signed in.", isAuthenticated: false);
         }
 
         // One set per [Authorize(Roles = …)]: any role within a set, and every set.
         if (roleSets.FirstOrDefault(roles => !InRole(user, roles)) is { } missing)
         {
-            return new ForbiddenException($"{name} requires the role {missing}, which the signed-in user does not hold.", authenticated);
+            return new NotAdmitted($"{name} requires the role {missing}, which the signed-in user does not hold.", authenticated);
         }
 
         foreach (var policy in policies)
         {
             if (!await Meets(user, name, policy, services).ConfigureAwait(false))
             {
-                return new ForbiddenException($"{name} requires the policy '{policy}', which the caller does not meet.", authenticated);
+                return new NotAdmitted($"{name} requires the policy '{policy}', which the caller does not meet.", authenticated);
             }
         }
 
@@ -48,7 +48,7 @@ internal static class RequestAccess
         var evaluator = services.GetService<IPolicyEvaluator>()
                         ?? throw new InvalidOperationException(
                             $"'{name}' declares the policy '{policy}', but nothing is registered to decide it. "
-                            + "A Rask.Server app and AddRaskCqrsServer() both register it — the alternative would "
+                            + "A Rask.Server app registers it — the alternative would "
                             + "be to ignore the policy, which is not a choice a dispatch gets to make.");
 
         return evaluator.Permits(user, policy);

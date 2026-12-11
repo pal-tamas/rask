@@ -10,7 +10,6 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Configuration.Memory;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using Rask.Api;
 using Rask.Auth;
 using Rask.Backups;
 using Rask.Caching;
@@ -18,14 +17,12 @@ using Rask.Core.Browser;
 using Rask.Core.Forms;
 using Rask.Core.Live;
 using Rask.Cqrs;
-using Rask.Cqrs.Server;
 using Rask.Dashboard;
 using Rask.Data;
 using Rask.Jobs;
 using Rask.Logging;
 using Rask.Mailing;
 using Rask.Outbox;
-using Rask.Query;
 using Rask.Server;
 using Rask.SQLite.Litestream;
 using Rask.SQLite.Snapshots;
@@ -179,12 +176,10 @@ internal static class RaskBatteryWiring
 
     private static void WireMediator(IServiceCollection services)
     {
-        // The mediator, and the query cache that rides with it. A dispatcher without a cache means every
-        // render refetches, which is the first thing anyone building over IDispatcher needs solved.
+        // The mediator.
         // Validation is always on: the behavior's default is on and Rask:Cqrs:ValidateRequests still decides, and a
         // single form opts out with Form.Model(m).AutoValidate(false).
         services.AddRaskCqrs();
-        services.AddRaskQuery();
         services.AddRaskRequestValidation();
     }
 
@@ -227,11 +222,6 @@ internal static class RaskBatteryWiring
             options.Pwa.Apply(manifest);
             services.AddRaskPwa(manifest);
         }
-
-        // Above the early return, because HTTP endpoints have nothing to do with the database — an app
-        // with no DbContext still has an API, and wiring this alongside the pillars would silently give
-        // it none.
-        services.AddRaskApi(o => options.Api.Apply(o));
 
         // The ASYNC half for HTTP endpoints, which the platform cannot supply: MVC's ModelState and
         // Validator.TryValidateObject are both synchronous, so the discovered AbstractValidator<T> — and
@@ -533,7 +523,7 @@ internal static class RaskBatteryWiring
         // scheme provider is present, so an app never has to order that middleware itself. That is the
         // mistake RASK024 exists to catch, and "auth is on by default" would otherwise reintroduce it.
         //
-        // Always called, and a no-op without a user type: an app that declares no User : Authenticatable gets no account
+        // Always called, and a no-op without a user type: an app that declares no User : IUser gets no account
         // services, no endpoints and no tables, and nothing is said about it.
         services.AddRaskAuth<TContext>(o => options.Auth.Apply(o));
 
@@ -593,7 +583,7 @@ internal static class RaskBatteryWiring
             {
                 if (authz.GetPolicy(RaskDashboardPolicies.Access) is null)
                 {
-                    authz.AddPolicy(RaskDashboardPolicies.Access, policy => policy.RequireRole(RaskRoles.Admin));
+                    authz.AddPolicy(RaskDashboardPolicies.Access, policy => policy.RequireRole(Role.Admin.Name));
                 }
             });
         }

@@ -7,7 +7,7 @@ public sealed class LedgerReturn : Aggregate<Guid>, IVersioned, IDeletable
 
     public string Name { get; private set; } = "";
 
-    public static LedgerReturn Named(string name) => new() { Id = Guid.CreateVersion7(), Name = name };
+    public static LedgerReturn Named(string name) => new() { Name = name };
 }
 
 // A fill a filed return may hold: while held it neither changes (but for its HeldBy) nor goes — the Eszaf shape.
@@ -30,10 +30,10 @@ public sealed class HeldFill : Aggregate<Guid>, IVersioned, IDeletable
     // What a rule over its members saw last, for the tests to read: IsChanged(() => Litres), IsChanged(() => Parts).
     internal static (bool Litres, bool Parts, bool Anything)? Seen { get; set; }
 
-    public static HeldFill Of(decimal litres) => new() { Id = Guid.CreateVersion7(), Litres = litres };
+    public static HeldFill Of(decimal litres) => new() { Litres = litres };
 
     public static HeldFill HeldFrom(decimal litres, LedgerReturn filed) =>
-        new() { Id = Guid.CreateVersion7(), Litres = litres, HeldBy = filed };
+        new() { Litres = litres, HeldBy = filed };
 
     public void Correct(decimal litres) => Litres = litres;
 
@@ -74,5 +74,5 @@ public sealed class HeldFillPart : Entity<Guid>
 
     public decimal Litres { get; private set; }
 
-    internal static HeldFillPart Of(decimal litres) => new() { Id = Guid.CreateVersion7(), Litres = litres };
+    internal static HeldFillPart Of(decimal litres) => new() { Litres = litres };
 }

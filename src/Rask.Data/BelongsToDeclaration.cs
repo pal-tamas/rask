@@ -1,11 +1,13 @@
+using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace Rask.Data;
 
 /// <summary>
-///     One <see cref="BelongsTo{TAggregate}" /> property, as generated code declared it: the entity holding it, its name, the
+///     One <see cref="BelongsTo{TTarget}" /> property, as generated code declared it: the entity holding it, its name, the
 ///     column it is mapped to (<c>VehicleId</c>, of the referenced aggregate's key type) and how that column's value is read
-///     off the reference and written back into it.
+///     off the reference and written back into it — or one computed reference, an expression-bodied getter whose column the
+///     database computes from <see cref="Value" /> and nothing writes.
 /// </summary>
 internal sealed class BelongsToDeclaration(
     Type entity,
@@ -15,7 +17,8 @@ internal sealed class BelongsToDeclaration(
     bool optional,
     Func<object, object?> read,
     Action<object, object?> write,
-    Func<EntityTypeBuilder, bool, ReferenceCollectionBuilder?> map)
+    Func<EntityTypeBuilder, bool, ReferenceCollectionBuilder?> map,
+    LambdaExpression? value = null)
 {
     /// <summary>The suffix of the column's name: <c>Vehicle</c> → <c>VehicleId</c>.</summary>
     public const string KeySuffix = "Id";
@@ -23,7 +26,7 @@ internal sealed class BelongsToDeclaration(
     /// <summary>The entity that declares the reference.</summary>
     public Type Entity { get; } = entity;
 
-    /// <summary>The aggregate referred to.</summary>
+    /// <summary>The aggregate, or the child of another aggregate, referred to.</summary>
     public Type Aggregate { get; } = aggregate;
 
     /// <summary>The column's CLR type: the aggregate's key type, nullable when the reference is optional.</summary>
@@ -49,4 +52,13 @@ internal sealed class BelongsToDeclaration(
     ///     maps the aggregate yet or not. Answers the relationship, when there is one.
     /// </summary>
     public Func<EntityTypeBuilder, bool, ReferenceCollectionBuilder?> Map { get; } = map;
+
+    /// <summary>
+    ///     What a computed reference's getter computes — <c>f =&gt; f.ModifiedPistol ?? f.OriginalPistol</c> — or null for one
+    ///     the row holds.
+    /// </summary>
+    public LambdaExpression? Value { get; } = value;
+
+    /// <summary>Whether the column is one the database computes from the getter's body, never written.</summary>
+    public bool IsComputed => Value is not null;
 }

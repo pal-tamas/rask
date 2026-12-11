@@ -108,8 +108,8 @@ internal sealed partial class KitCallbackPage(KitCallbackLifetimeTests.Case show
 
         return shown.Kit switch
         {
-            KitCallbackLifetimeTests.Kit.ModalClose => Ui.Modal.Open(true).OnClose(Reload)[P["Details"]],
-            KitCallbackLifetimeTests.Kit.ModalEditor => Ui.Modal.Open(true)[KitCallbackEditor.OnSaved(Reload)],
+            KitCallbackLifetimeTests.Kit.ModalClose => Ui.Dialog.Open(true).OnClose(Reload)[P["Details"]],
+            KitCallbackLifetimeTests.Kit.ModalEditor => Ui.Dialog.Open(true)[KitCallbackEditor.OnSaved(Reload)],
             KitCallbackLifetimeTests.Kit.Select => Ui.Select.Value("a").OnChange(Picked)[
                 Ui.SelectOption.Key("a").Value("a")["Alpha"], Ui.SelectOption.Key("b").Value("b")["Beta"]
             ],

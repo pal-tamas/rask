@@ -18,8 +18,8 @@ service to operate.
 | **CRUD pattern** | ✅ | A CQRS + EF Core vertical slice — encapsulated entity, validation, pages — documented as code in [tutorial chapter 2](tutorial/02-first-feature.md), with jobs, email and cache following the same shape. |
 | **CQRS / mediator** | ✅ | [`Rask.Cqrs`](cqrs.md) — source-generated, reflection-free. |
 | **Data layer** | ✅ | [`Rask.Data`](data.md) — `Aggregate<TId>` and `Entity<TId>` + interceptors (audit, opt-in soft delete, concurrency, domain events), generated read faces, a generated `Create`/`Update` and the forms over them (`Form.For`), and `Current` for the signed-in user with nothing injected. |
-| **Query cache** | ✅ | [`Rask.Query`](query.md) — TanStack Query's model over the CQRS dispatcher: dedup, staleness, background refetch, commands through `Command<T>`, and a write through `Rask.Data` refreshing the queries about what it wrote. |
-| **Realtime subscriptions** | ◐ | [`subscriptions.md`](subscriptions.md) — a published CQRS event re-renders every subscribed page, narrowed by a record and admitted by a watch policy, from WebAssembly over server-sent events. **One process**: events do not yet cross between processes or hosts ([below](#subscriptions--beyond-one-process)). |
+| **Queries and commands** | ✅ | [`query.md`](query.md) — a component's `Query(() => …)` members keyed by what they read and read again after any save of it, `.On<E>()`, and `Command(…)` with per-row pending state. |
+| **Realtime** | ◐ | [`query.md`](query.md) — a query reloads on the events it names, so a published event refreshes every open page that reads it. **One process**: events do not yet cross between processes or hosts ([below](#events--beyond-one-process)). |
 | **Multi-tenancy** | ✅ | [`multi-tenancy.md`](multi-tenancy.md) — one trait, `IBelongsTo<Tenant>`, partitions a table by tenant: a `TenantId` on the root, a query filter nothing composes away, children read through their root, the tenant from the signed-in user; jobs, mail, outbox, cache, storage and accounts honour it. |
 | **Full-text search** | ✅ | [`full-text-search.md`](full-text-search.md) — `HasFullTextSearch` + `Search(text)`, ranked and diacritic-insensitive, on SQLite (FTS5), in the browser and on PostgreSQL (`tsvector` + GIN). |
 | **Transactional outbox** | ✅ | [`Rask.Outbox`](outbox.md) — durable, crash-safe domain-event delivery on the app's own database. |
@@ -48,10 +48,8 @@ broker, no Redis, no separate infrastructure for a hello-world. Ordered by lever
 The developer-facing cache has [shipped](cache.md). Still planned: a render/fragment cache reusing the
 framework's existing subtree-cache machinery, to memoize a component subtree across sessions by an explicit key.
 
-### Subscriptions — beyond one process
-[Subscriptions](subscriptions.md) have shipped: a published event reaches every subscribed component, scoped by
-key and admitted by a watch policy, and from WebAssembly over server-sent events. They reach the process that published
-them. Still planned: carrying events between processes and hosts — the blue and green containers of a deploy, and the
+### Events — beyond one process
+A published event reaches the queries that reload on it in the process that published it. Still planned: carrying events between processes and hosts — the blue and green containers of a deploy, and the
 instances behind a load balancer — and resuming a dropped stream from the last event it saw rather than from the latest
 value.
 

@@ -112,9 +112,6 @@ public static class ReadModelRegistry
         // And a child partitioned through its parent asks the parent's FACE, so its filter needs the relationships.
         FilterThroughParents(modelBuilder, all, context);
 
-        // A shared aggregate's face reads the rows its tenant uses, through the sharing table the write model made.
-        TenantSharing.MapFaces(modelBuilder, all, writeModel, context);
-
         return modelBuilder;
     }
 
@@ -133,11 +130,8 @@ public static class ReadModelRegistry
                 continue;
             }
 
-            // IBelongsToTenantThrough<TParent> asks the face of the aggregate it points at; a child, the face that holds it.
-            var keys = ConventionRegistry.TenantParentOf(mapping.WriteType) is { } parent &&
-                       all.Find(m => m.WriteType == parent) is { } parentFace
-                ? TenantParents.KeysTo(face, parentFace.ReadType)
-                : TenantParents.HeldKeysOf(face, partitioned.Contains);
+            // A child asks the face that holds it.
+            var keys = TenantParents.HeldKeysOf(face, partitioned.Contains);
             if (keys.Count == 0)
             {
                 // Never left unfiltered: a child face with no column and no parent to ask would read every tenant.
@@ -167,7 +161,9 @@ public static class ReadModelRegistry
 
         foreach (var column in mapping.Columns)
         {
-            if (column.Whole)
+            // A value object of several values the write side stores in one column of its own — a Money of one
+            // currency (`builder.Money(s => s.TotalSumEur, Currency.EUR)`) — is read through that column's converter.
+            if (column.Whole && (write?.FindComplexProperty(column.Path) is not null || write?.FindProperty(column.Path) is null))
             {
                 ReadComplexProperties.Map(builder, column, write, store);
                 continue;
@@ -322,10 +318,8 @@ public static class ReadModelRegistry
     private static void MapAnnotationsAndFilters(
         EntityTypeBuilder builder, ReadEntityMapping mapping, IEntityType? write, DbContext? context)
     {
-        // Rask's own annotations travel with the face. The full-text index is declared on the ENTITY —
-        // builder.HasFullTextSearch(x => new { x.Title, x.Body }) — and Search is now a read-side operator,
-        // so without this Post.Search would refuse with "no full-text index" while the table plainly
-        // has one. Copied rather than re-derived, like every other part of the mapping.
+        // Rask's own annotations travel with the face: the full-text index is declared on the ENTITY, and Post.Search
+        // would refuse with "no full-text index" while the table plainly has one.
         if (write?.FindAnnotation(FullTextSearchSpec.AnnotationName)?.Value is { } fullText)
         {
             builder.HasAnnotation(FullTextSearchSpec.AnnotationName, fullText);
@@ -341,6 +335,11 @@ public static class ReadModelRegistry
             builder.HasQueryFilter(
                 ModelBuilderExtensions.SoftDeleteFilter,
                 ModelBuilderExtensions.BuildNotDeletedFilter(builder, mapping.ReadType));
+        }
+
+        if (FilteredAsAccount(builder, mapping, write, context))
+        {
+            return;
         }
 
         // The write side's answer, mirrored like everything else here rather than re-derived: if the entity
@@ -376,6 +375,34 @@ public static class ReadModelRegistry
                 ModelBuilderExtensions.TenantFilter,
                 TenantColumn.BuildFilter(mapping.ReadType, column, context));
         }
+    }
+
+    // The app's user signing in through Rask.Auth, in an app of tenants: its write side is never filtered — sign-in finds
+    // an account before it knows its tenant — but its read face is, like every table of the tenant, so a page lists the
+    // users of the tenant in flight. Rask.Auth maps the column; a user that is the app's own (keyed by a number) is
+    // per tenant already.
+    private static bool IsAccountOfATenant(Type entity, IEntityType? write) =>
+        write?.FindProperty(Columns.TenantId) is not null
+        && typeof(IUser).IsAssignableFrom(entity)
+        && !ConventionRegistry.IsPerTenant(entity)
+        && ConventionRegistry.TenantOf(entity) is not null;
+
+    // Inside Tenant.None() the face reads the users of no tenant — the administrators — where a table of the tenant
+    // refuses, since that is exactly who None() works for.
+    private static bool FilteredAsAccount(EntityTypeBuilder builder, ReadEntityMapping mapping, IEntityType? write, DbContext? context)
+    {
+        if (write is null || context is not ITenantScoped || !IsAccountOfATenant(mapping.WriteType, write))
+        {
+            return false;
+        }
+
+        var column = TenantColumn.TypeFor(write);
+        MirrorDeclaredTenantColumn(
+            builder.Property(column, Columns.TenantId),
+            write.FindProperty(Columns.TenantId),
+            StoreObjectIdentifier.Create(write, StoreObjectType.Table));
+        builder.HasQueryFilter(ModelBuilderExtensions.TenantFilter, TenantColumn.BuildAccountFilter(mapping.ReadType, column, context));
+        return true;
     }
 
     // The write model's answer; with none to mirror, every child — the write side's own rule, which a TenantId

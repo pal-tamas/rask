@@ -153,7 +153,7 @@ public partial class OutletTests
     [SkipFactory]
     public sealed class Leaf : Component
     {
-        [RouteParam] public string? Tag { get; set; }
+        public string? Tag { get; set; }
         protected override Component? Render() => Span[$"leaf:{Tag}"];
     }
 

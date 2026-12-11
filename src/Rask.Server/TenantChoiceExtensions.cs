@@ -34,7 +34,7 @@ public static class TenantChoiceExtensions
     /// set, open pages of the same sign-in follow the choice at their next event.
     /// </para>
     /// <para>
-    /// A live page chooses from a click handler with <c>Auth.ActInTenant(id, returnUrl)</c> / <c>Auth.LeaveTenant()</c>:
+    /// A live page chooses from a click handler with <c>Auth.ActInTenant(id, returnUrl)</c> / <c>Auth.LeaveTenant()</c> — <c>User.ActInTenant</c> in an app with accounts:
     /// the choice reaches <paramref name="onChosen" /> on the browser's own request, and the page loads again at
     /// <c>returnUrl</c> in the chosen tenant. Map this before <c>MapRask</c>, whose fallback answers every path after it.
     /// </para>
@@ -172,8 +172,13 @@ public static class TenantChoiceExtensions
         var choice = new TenantChoice<TTenant>(find, onChosen, options, cookie, choices ?? new TenantChoices());
         choices?.Map(choice);
 
+        // Rask's own inside endpoint: it answers only the app's own page where the host hands the page cookie out (an
+        // endpoint filter does not reach a RequestDelegate, so the check is here).
+        var ownPageOnly = OwnPage.IsHandedOut(services);
         return endpoints
-            .MapPost(options.Path, (RequestDelegate)(context => AnswerAsync(context, choice)))
+            .MapPost(options.Path, (RequestDelegate)(context => !ownPageOnly || OwnPage.Allows(context.Request)
+                ? AnswerAsync(context, choice)
+                : Results.NotFound().ExecuteAsync(context)))
             // Antiforgery would be ASP.NET's token pair, which a front end would have to fetch and echo; the required
             // header is the same defence without the round trip, as on Rask.Auth's endpoints.
             .DisableAntiforgery();

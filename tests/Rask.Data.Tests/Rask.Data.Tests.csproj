@@ -14,7 +14,6 @@
     <Compile Include="..\Shared.Sqlite\InMemorySqlite.cs" Link="InMemorySqlite.cs"/>
     <Compile Include="..\..\src\Rask.Data\Browser\BrowserData.cs" Link="Browser\BrowserData.cs"/>
     <Compile Include="..\..\src\Rask.Data\Browser\BrowserDataScope.cs" Link="Browser\BrowserDataScope.cs"/>
-    <Compile Include="..\..\src\Rask.Data\Browser\QueryDataChanges.cs" Link="Browser\QueryDataChanges.cs"/>
   </ItemGroup>
 
   <ItemGroup>
@@ -47,12 +46,13 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Rask.Data\Rask.Data.csproj"/>
+    <!-- X.IgnoreQueryFilters() in a test: every tenant's rows and the soft-deleted ones (generated when this is referenced). -->
+    <ProjectReference Include="..\..\src\Rask.Testing.Data\Rask.Testing.Data.csproj"/>
     <ProjectReference Include="..\..\src\Rask.Cqrs\Rask.Cqrs.csproj"/>
     <!-- The FluentValidation rules an aggregate states (FluentDomainValidationTests) reach the save through it. -->
     <ProjectReference Include="..\..\src\Rask.Validation.FluentValidation\Rask.Validation.FluentValidation.csproj"/>
     <!-- Rask.Data's browser wiring (src/Rask.Data/Browser) compiles only into its browser build, and this project
          builds for the server one, so BrowserDataTests links those files in and supplies what they reference. -->
-    <ProjectReference Include="..\..\src\Rask.Query\Rask.Query.csproj"/>
     <ProjectReference Include="..\..\src\Rask.Core\Rask.Core.csproj"/>
     <ProjectReference Include="..\..\src\Rask.Batteries.Generators\Rask.Batteries.Generators.csproj"
                       OutputItemType="Analyzer"

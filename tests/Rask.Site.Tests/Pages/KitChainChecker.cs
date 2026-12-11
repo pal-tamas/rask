@@ -46,7 +46,7 @@ internal static class KitChainChecker
             return StepProblems(entry, JoinedOpenedBy(entry, component) ?? component);
         }
 
-        // A method of the kit's own — `Ui.Fact("Company", company)` — hands back an element, whose steps are Core's.
+        // A method of the kit's own hands back an element, whose steps are Core's.
         return KitMethod(name) ? [] : [$"Ui.{name} is not in the kit"];
     }
 
@@ -83,8 +83,31 @@ internal static class KitChainChecker
                 yield return problem;
             }
 
+            // A start's step moves the chain onto what it makes: `Ui.Form.Model(…)` is a UiForm<T>.
+            if (MovedTo(component, step.Name.Identifier.ValueText) is { } moved)
+            {
+                component = moved;
+                props = component.GetProperties(BindingFlags.Instance | BindingFlags.Public | BindingFlags.FlattenHierarchy);
+            }
+
             receiver = call is not null && call.Expression == step ? call : step;
         }
+    }
+
+    // Only a start moves: a component's own written steps (`Ui.Select.Bind(…)`) hand back the same component, typed anew.
+    private static Type? MovedTo(Type component, string step)
+    {
+        if (!component.IsValueType)
+        {
+            return null;
+        }
+
+        var returned = component.GetMethods(BindingFlags.Instance | BindingFlags.Public)
+            .Where(m => m.Name == step && m.DeclaringType == component)
+            .Select(m => m.ReturnType.IsGenericType ? m.ReturnType.GetGenericTypeDefinition() : m.ReturnType)
+            .Distinct()
+            .ToList();
+        return returned is [var type] && type != component && type.Assembly == Kit ? type : null;
     }
 
     private static string? StepProblem(
@@ -133,8 +156,13 @@ internal static class KitChainChecker
         typeof(Ui).GetNestedType(name, BindingFlags.Public) is { IsEnum: true } values ? values : null;
 
     // `Ui.Input` is UiInput<T>: a generic component keeps its entry's name, so the arity is not part of the match.
+    // An entry the kit writes as a start, not a component — `Ui.Form` is a UiFormStart whose `.Model(…)` makes the form —
+    // is its own type. A generated seed (RaskSeed_UiSelect) is not: its chain is checked on the component it makes.
     private static Type? KitComponent(string name) =>
-        Array.Find(Kit.GetExportedTypes(), t => t.Name == "Ui" + name || t.Name.StartsWith("Ui" + name + "`", StringComparison.Ordinal));
+        typeof(Ui).GetProperty(name, BindingFlags.Public | BindingFlags.Static)?.PropertyType is { IsValueType: true } start
+        && start.Assembly == Kit && start.Name == "Ui" + name + "Start"
+            ? start
+            : Array.Find(Kit.GetExportedTypes(), t => t.Name == "Ui" + name || t.Name.StartsWith("Ui" + name + "`", StringComparison.Ordinal));
 
     private static string Display(Type values) => values.DeclaringType == typeof(Ui) ? "Ui." + values.Name : values.Name;
 

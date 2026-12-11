@@ -4,8 +4,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Playwright;
 using Rask.Core;
 using Rask.Core.Routing;
-using Rask.Cqrs;
-using Rask.Query;
 using Rask.Server.E2E.Tests.Infrastructure;
 using Rask.Site.E2E.Tests.Infrastructure;
 using static Microsoft.Playwright.Assertions;
@@ -57,8 +55,6 @@ public sealed partial class FiltersJourneyTests(PlaywrightFixture playwright) : 
     {
         await using var session = await HookSession.OpenAsync<FiltersJourneyApp>(playwright, path: "/filters-journey?sort=name", services: services =>
         {
-            services.AddRaskQuery();
-            services.AddSingleton<IDispatcher, FiltersJourneyPage.NothingToAsk>();
             services.AddSingleton(FiltersJourneyRows.AfterAWhile);
         }, journey: nameof(FiltersJourneyTests));
         var page = session.Page;
@@ -139,8 +135,6 @@ public sealed partial class FiltersJourneyTests(PlaywrightFixture playwright) : 
         SocketHello? hello = null;
         await using var session = await HookSession.OpenAsync<FiltersJourneyApp>(playwright, path: "/filters-journey?sort=name", services: services =>
         {
-            services.AddRaskQuery();
-            services.AddSingleton<IDispatcher, FiltersJourneyPage.NothingToAsk>();
             services.AddSingleton(rows);
         }, beforeLoad: page =>
         {
@@ -190,17 +184,17 @@ public sealed partial class FiltersJourneyApp : Component
 
 /// <summary>An orders list filtered by its address: a driver, a period and a search, and a sort that is no filter.</summary>
 [Route("/filters-journey")]
-public sealed partial class FiltersJourneyPage(IQueryClient queries, FiltersJourneyRows rows) : Component
+public sealed partial class FiltersJourneyPage(FiltersJourneyRows rows) : Component
 {
-    [QueryParam("driver")] public string? Driver { get; set; }
+    [QueryParam] public string? Driver { get; set; }
 
-    [QueryParam("period")] public UiDateRange? Period { get; set; }
+    [QueryParam] public UiDateRange? Period { get; set; }
 
     [QueryParam("q")] public string? Search { get; set; }
 
-    [QueryParam("sort")] public string? Sort { get; set; }
+    [QueryParam] public string? Sort { get; set; }
 
-    [QueryParam("page")] public int? Page { get; set; }
+    [QueryParam] public int? Page { get; set; }
 
     protected override Component? Render()
     {
@@ -241,34 +235,13 @@ public sealed partial class FiltersJourneyPage(IQueryClient queries, FiltersJour
     }
 
     // The rows, read again — slowly enough to be seen — whenever the address changes what they are filtered by.
-    private Query<string[]> Orders => field ??= queries.Query(
-        QueryKey.Of("filters-journey"), () => (Driver, Search), async (asked, ct) =>
-        {
-            await rows.Arrive(ct);
-            return Enumerable.Range(1, 3).Select(n => $"order for {asked.Driver ?? "anyone"} {n}").ToArray();
-        });
-
-    /// <summary>A query cache needs a dispatcher; these rows are read by their own lambda.</summary>
-    internal sealed class NothingToAsk : IDispatcher
+    private Query<string[]> Orders => Query(async ct =>
     {
-        public Task<TResult> Query<TResult>(IQuery<TResult> query, CancellationToken cancellationToken = default) =>
-            throw new NotSupportedException();
-
-        public Task Send(ICommand command, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-
-        public Task<TResult> Send<TResult>(ICommand<TResult> command, CancellationToken cancellationToken = default) =>
-            throw new NotSupportedException();
-
-        public Task Publish<TEvent>(TEvent e, CancellationToken cancellationToken = default)
-            where TEvent : IEvent => throw new NotSupportedException();
-
-        public IAsyncEnumerable<TEvent> Subscribe<TEvent>(CancellationToken cancellationToken = default)
-            where TEvent : IEvent => throw new NotSupportedException();
-
-        public IAsyncEnumerable<TEvent> Subscribe<TEvent>(
-            ISubscription<TEvent> subscription, CancellationToken cancellationToken = default)
-            where TEvent : IEvent => throw new NotSupportedException();
-    }
+        // Keyed by the driver and the search, as the app's read is, though these rows only say the driver.
+        var (driver, _) = (Driver, Search);
+        await rows.Arrive(ct);
+        return Enumerable.Range(1, 3).Select(n => $"order for {driver ?? "anyone"} {n}").ToArray();
+    });
 }
 
 /// <summary>When the orders page's rows arrive: a little after they are asked for, or when a test lets them.</summary>

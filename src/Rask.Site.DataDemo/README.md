@@ -3,10 +3,10 @@
 A small browser-WASM app that shows the whole Rask data stack running **inside the browser tab**:
 
 - a `Note : Aggregate<Guid>` (Rask.Data) in a real SQLite database, through EF Core;
-- `Form.For(Note.Create)`, a kit form over the note's factory, and a list that refreshes itself because the save tells
-  `Rask.Query` it wrote a `Note`;
-- `Form.For(Note.Checklist, id)` over the newest note's checklist (`HasMany<NoteItem> Items { get; } = []`, kept `InOrder`): a row per
-  item, added and taken away with the kit's buttons, a blank row refused under itself (`Items[1].Text`) as it is left;
+- `Form.For(Note.Create)`, a kit form over the note's factory, and a list that refreshes itself because it is a
+  component `Query` over `Note`, read again by every save of a note;
+- `Form.For(Note.Update, id)` over the newest note's checklist — the generated `Update` takes the
+  `HasMany<NoteItem> Items { get; } = []` (kept `InOrder`) as rows, each naming its item by `Id`: a row per item, added and taken away with the kit's buttons, a blank row refused under itself (`Items[1].Text`) as it is left;
 - `Note.Search(text)` with `FullText.Highlight` / `FullText.Snippet`, rendered by its `MarkedText` component, which wraps each match in `<mark>`;
 - `Rask.SQLite.Browser` keeping the database across reloads (IndexedDB snapshots every two seconds).
 
@@ -38,7 +38,7 @@ scripts/run-data-demo-e2e-local.sh                            # publish + Playwr
 
 ## Wiring
 
-`Program.cs` registers `AddRaskData<NotesDb>()` plus the two context factories, and `AddRaskQuery()`. Rask.Data's
-browser build does the rest, as a Rask server host does: it points `Db` at `NotesDb` before the first render, and a
-save inside the page's work refreshes the `QueryKey.For<Note>` queries — `App.cs` draws `Form.For(Note.Create)`
+`Program.cs` registers `AddRaskData<NotesDb>()` plus the two context factories. Rask.Data's browser build does the
+rest, as a Rask server host does: it points `Db` at `NotesDb` before the first render, and a save of a note reads the
+page's `Query(() => Note…)` members again — `App.cs` draws `Form.For(Note.Create)`
 and nothing else ([#1137](https://github.com/pal-tamas/rask/issues/1137)).

@@ -54,8 +54,33 @@ public sealed partial class ReadModelGenerator : IIncrementalGenerator
         ("Applies <paramref name=\"apply\" /> only when <paramref name=\"value\" /> has a value.",
             "{Q} When<TValue>(TValue? value, global::System.Func<{Q}, TValue, {Q}> apply) where TValue : struct", "When(value, apply)"),
         ("Page <paramref name=\"number\" /> of the rows, <paramref name=\"size\" /> to a page, and how many there are in all.",
-            "global::System.Threading.Tasks.Task<global::Rask.RowPage<{R}>> Page(int number, int size, " + Token + ")",
-            "Page(number, size, cancellationToken)"),
+            "global::System.Threading.Tasks.Task<global::Rask.RowPage<{R}>> Paginate(int number, int size, " + Token + ")",
+            "Paginate(number, size, cancellationToken)"),
+        ("The rows whose <paramref name=\"when\" /> falls on the days from <paramref name=\"from\" /> to <paramref name=\"to\" />, both included, on the app's wall clock.",
+            "{Q} FilterBetween<TWhen>(global::System.Linq.Expressions.Expression<global::System.Func<{R}, TWhen>> when, global::System.DateOnly? from, global::System.DateOnly? to)",
+            "FilterBetween(when, from, to)"),
+        ("The rows whose <paramref name=\"when\" /> falls from <paramref name=\"fromTime\" /> on <paramref name=\"from\" /> to the end of the minute <paramref name=\"toTime\" /> on <paramref name=\"to\" />, on the app's wall clock.",
+            "{Q} FilterBetween<TWhen>(global::System.Linq.Expressions.Expression<global::System.Func<{R}, TWhen>> when, global::System.DateOnly? from, global::System.TimeOnly? fromTime, global::System.DateOnly? to, global::System.TimeOnly? toTime)",
+            "FilterBetween(when, from, fromTime, to, toTime)"),
+        ("The rows whose <paramref name=\"key\" /> is one of <paramref name=\"values\" />; no values filter nothing.",
+            "{Q} FilterIn<TKey>(global::System.Linq.Expressions.Expression<global::System.Func<{R}, TKey>> key, global::System.Collections.Generic.IEnumerable<TKey>? values)",
+            "FilterIn(key, values)"),
+        ("The rows whose nullable <paramref name=\"key\" /> holds one of <paramref name=\"values\" />; no values filter nothing.",
+            "{Q} FilterIn<TKey>(global::System.Linq.Expressions.Expression<global::System.Func<{R}, TKey?>> key, global::System.Collections.Generic.IEnumerable<TKey>? values) where TKey : struct",
+            "FilterIn(key, values)"),
+        ("Orders the rows by the column <paramref name=\"sort\" /> names, the way <paramref name=\"direction\" /> says; every member of <typeparamref name=\"TSort\" /> is given one.",
+            "{Q} SortBy<TSort>(TSort sort, global::Rask.SortDirection direction, params (TSort Column, global::System.Linq.Expressions.Expression<global::System.Func<{R}, object?>> Key)[] columns) where TSort : struct, global::System.Enum",
+            "SortBy(sort, direction, columns)"),
+        SummedPage("decimal"),
+        SummedPage("int"),
+        SummedPage("long"),
+        SummedPage("double"),
+        ("The values <paramref name=\"key\" /> holds over the rows, each once; none is left out.",
+            "global::System.Threading.Tasks.Task<global::System.Collections.Generic.IReadOnlySet<TKey>> Distinct<TKey>(global::System.Linq.Expressions.Expression<global::System.Func<{R}, TKey?>> key, " + Token + ") where TKey : struct",
+            "Distinct(key, cancellationToken)"),
+        ("The values <paramref name=\"key\" /> holds over the rows, each once; none is left out.",
+            "global::System.Threading.Tasks.Task<global::System.Collections.Generic.IReadOnlySet<TKey>> Distinct<TKey>(global::System.Linq.Expressions.Expression<global::System.Func<{R}, TKey>> key, " + Token + ")",
+            "Distinct(key, cancellationToken)"),
         ("The rows as a lookup of <paramref name=\"key\" /> to <paramref name=\"value\" />, reading those two columns alone.",
             "global::System.Threading.Tasks.Task<global::System.Collections.Generic.IReadOnlyDictionary<TKey, TValue>> ToDictionary<TKey, TValue>("
             + "global::System.Linq.Expressions.Expression<global::System.Func<{R}, TKey>> key, "
@@ -101,7 +126,6 @@ public sealed partial class ReadModelGenerator : IIncrementalGenerator
             "Include(navigation)"),
         ("Loads the navigation at <paramref name=\"navigationPropertyPath\" /> with each row.",
             "{Q} Include(string navigationPropertyPath)", "Include(navigationPropertyPath)"),
-        ("Includes soft-deleted rows.", "{Q} IgnoreQueryFilters()", "IgnoreQueryFilters()"),
         ("Reads every tenant's rows; <paramref name=\"reason\" /> says why.", "{Q} Across(string reason)", "Across(reason)"),
         ("Reads the rows under an update lock, held to the end of the <c>Db.Transaction</c> the read runs in.",
             "{Q} ForUpdate()", "ForUpdate()"),
@@ -143,6 +167,13 @@ public sealed partial class ReadModelGenerator : IIncrementalGenerator
             "global::System.Threading.Tasks.Task<TResult> Query<TResult>(global::System.Func<global::System.Linq.IQueryable<{R}>, global::System.Threading.CancellationToken, global::System.Threading.Tasks.Task<TResult>> query, " + Token + ")",
             "Query(query, cancellationToken)"),
     ];
+
+    // `Task<RowPage<ProductRead, decimal>> Paginate(int number, int size, Expression<Func<ProductRead, decimal?>> sum, …)`.
+    private static (string Summary, string Signature, string Call) SummedPage(string number) =>
+        ("Page <paramref name=\"number\" /> of the rows, how many there are in all, and what <paramref name=\"sum\" /> adds up to over every page.",
+            "global::System.Threading.Tasks.Task<global::Rask.RowPage<{R}, " + number + ">> Paginate(int number, int size, "
+            + "global::System.Linq.Expressions.Expression<global::System.Func<{R}, " + number + "?>> sum, " + Token + ")",
+            "Paginate(number, size, sum, cancellationToken)");
 
     // `Task<int> Sum(Expression<Func<ProductRead, int?>> value, CancellationToken cancellationToken = default) => ….Sum(value, cancellationToken)`.
     private static (string Summary, string Signature, string Call) Total(
@@ -197,18 +228,28 @@ public sealed partial class ReadModelGenerator : IIncrementalGenerator
         context.RegisterSourceOutput(
             shapes.Collect().Combine(ReadFacesOnly.Of(context)),
             static (spc, pair) => Emit(spc, pair.Left, choices: !pair.Right));
+
+        RegisterTestQueryFilters(context, shapes);
     }
 
-    private static ReadShape? Describe(GeneratorSyntaxContext ctx, CancellationToken token) =>
-        ctx.Node is ClassDeclarationSyntax declaration &&
-        ctx.SemanticModel.GetDeclaredSymbol(declaration, token) is INamedTypeSymbol symbol &&
-        ReadModelShape.IsCandidate(symbol)
-            ? ReadModelShape.Describe(
+    private static ReadShape? Describe(GeneratorSyntaxContext ctx, CancellationToken token)
+    {
+        if (ctx.Node is not ClassDeclarationSyntax declaration ||
+            ctx.SemanticModel.GetDeclaredSymbol(declaration, token) is not INamedTypeSymbol symbol ||
+            !ReadModelShape.IsCandidate(symbol))
+        {
+            return null;
+        }
+
+        var compilation = ctx.SemanticModel.Compilation;
+        return ReadModelShape.Describe(
                 symbol,
-                ConfiguredRelationships.Of(symbol, ctx.SemanticModel.Compilation, token),
-                ConfiguredColumns.Of(symbol, ctx.SemanticModel.Compilation, token),
-                token)
+                ConfiguredRelationships.Of(symbol, compilation, token),
+                ConfiguredJson.Of(symbol, compilation, token),
+                token) is { } shape
+            ? shape with { HasOne = ConfiguredHasOne.Of(symbol), UniqueKeys = ConfiguredHasOne.UniqueKeysOf(symbol, compilation, token) }
             : null;
+    }
 
     private static void Emit(SourceProductionContext context, ImmutableArray<ReadShape> candidates, bool choices)
     {
@@ -260,12 +301,13 @@ public sealed partial class ReadModelGenerator : IIncrementalGenerator
         }
 
         var reverses = Reverses(context, mappings, inverses);
+        var hasOne = HasOneNavigations(context, mappings, inverses, reverses);
 
         foreach (var (shape, navigations) in mappings)
         {
             context.AddSource(
                 HintName(shape),
-                SourceText.From(EmitFace(shape, navigations, inverses, reverses, choices), Encoding.UTF8));
+                SourceText.From(EmitFace(shape, navigations, inverses, reverses, hasOne, choices), Encoding.UTF8));
         }
 
         context.AddSource("__RaskReadModelRegistry.g.cs", SourceText.From(EmitRegistry(mappings), Encoding.UTF8));
@@ -536,6 +578,7 @@ public sealed partial class ReadModelGenerator : IIncrementalGenerator
         List<ReadNavigation> navigations,
         Dictionary<string, List<(string RootReadType, string Name)>> inverses,
         Dictionary<string, List<(string Name, string SourceReadType, string ForeignKey)>> reverses,
+        Dictionary<string, List<HasOneNavigation>> hasOne,
         bool choices)
     {
         var s = new StringBuilder();
@@ -555,22 +598,69 @@ public sealed partial class ReadModelGenerator : IIncrementalGenerator
         s.AppendLine("/// Generated, and read-only by construction — no behaviour, and not in the write context, so");
         s.AppendLine("/// there is nothing here to change or save. Query it with <c>" + shape.SourceName + ".Where(…)</c>.");
         s.AppendLine("/// </remarks>");
+        var named = choices && NamedById(shape);
+        if (named)
+        {
+            // == with an id is no equality of two rows: the face keeps reference equality, and Equals with it.
+            s.AppendLine("#pragma warning disable CS0660, CS0661");
+        }
+
         s.Append(shape.Accessibility).Append(" sealed class ").Append(shape.Name)
             .AppendLine(" : global::Rask.Data.IReadModel");
         s.AppendLine("{");
         AppendFaceMembers(s, shape, navigations, inverses);
+        if (named)
+        {
+            AppendIdComparison(s, shape);
+        }
 
         if (reverses.TryGetValue(shape.FullyQualifiedName, out var pointing))
         {
             AppendReverses(s, pointing);
         }
 
+        hasOne.TryGetValue(shape.FullyQualifiedName, out var ones);
+        AppendHasOne(s, ones);
+
         s.AppendLine("}");
+        if (named)
+        {
+            s.AppendLine("#pragma warning restore CS0660, CS0661");
+        }
+
         s.AppendLine();
         AppendReadAccess(s, shape, choices);
         AppendFieldShapes(s, shape);
+        AppendHasOnePaths(s, shape, ones);
 
         return s.ToString();
+    }
+
+    // Whether a navigation to this face compares with its id — `t.Provider == providerId` — which a query reads as the
+    // reference's column: a face keyed by an Id of a value type. A key of a reference type is left out, as `== null`
+    // would then name two operators.
+    private static bool NamedById(ReadShape shape) =>
+        shape.Members.Any(static m => string.Equals(m.Name, "Id", StringComparison.Ordinal) && !m.IsReferenceType);
+
+    // `t.Provider == id`, the same words as the aggregate's `BelongsTo`: true for the row the id names. In a query it is
+    // the reference's column compared with the id (ReadReferenceQueryRewrite); in memory, the loaded row's id.
+    private static void AppendIdComparison(StringBuilder s, ReadShape shape)
+    {
+        var row = shape.Name + "? row";
+        var id = shape.IdTypeName + " id";
+        s.Append("    /// <summary>Whether <paramref name=\"row\" /> is the row <paramref name=\"id\" /> names: <c>t.")
+            .Append(shape.SourceName).AppendLine(" == id</c> in a query compares the reference's own column.</summary>");
+        s.Append("    public static bool operator ==(").Append(row).Append(", ").Append(id).AppendLine(") => row is not null && row.Id == id;");
+        s.AppendLine();
+        s.AppendLine("    /// <summary>Whether <paramref name=\"row\" /> is not the row <paramref name=\"id\" /> names.</summary>");
+        s.Append("    public static bool operator !=(").Append(row).Append(", ").Append(id).AppendLine(") => !(row == id);");
+        s.AppendLine();
+        s.AppendLine("    /// <summary>Whether <paramref name=\"row\" /> is the row <paramref name=\"id\" /> names.</summary>");
+        s.Append("    public static bool operator ==(").Append(id).Append(", ").Append(row).AppendLine(") => row == id;");
+        s.AppendLine();
+        s.AppendLine("    /// <summary>Whether <paramref name=\"row\" /> is not the row <paramref name=\"id\" /> names.</summary>");
+        s.Append("    public static bool operator !=(").Append(id).Append(", ").Append(row).AppendLine(") => !(row == id);");
+        s.AppendLine();
     }
 
     // The field shape of each member a list shows by more than its type — a value object's kind and scale, what its
@@ -719,10 +809,16 @@ public sealed partial class ReadModelGenerator : IIncrementalGenerator
 
         if (choices)
         {
+            AppendById(s, shape, read, open);
             AppendChoices(s, shape, read, open);
         }
 
         s.AppendLine("    }");
+
+        if (choices && shape.IsAggregate && HasId(shape))
+        {
+            AppendAggregateWalk(s, shape, query);
+        }
 
         if (choices)
         {
@@ -730,6 +826,47 @@ public sealed partial class ReadModelGenerator : IIncrementalGenerator
         }
 
         s.AppendLine("}");
+    }
+
+    // `await foreach (var x in X.Where(…))`: the aggregates the query of the read face matches, loaded whole a page at a
+    // time, each to change and save on its own. A battery's read faces alone (RaskReadFacesOnly) get none: no write of
+    // theirs is generated.
+    private static void AppendAggregateWalk(StringBuilder s, ReadShape shape, string query)
+    {
+        var aggregate = shape.SourceTypeName;
+        var pages = "global::Rask.Data.AggregatePages<" + aggregate + ">";
+        var open = "global::Rask.Data.GeneratedAggregatePages.Of<" + aggregate + ", " + shape.FullyQualifiedName + ", " +
+                   shape.IdTypeName + ">(query)";
+        const string TokenType = "global::System.Threading.CancellationToken";
+
+        s.AppendLine();
+        s.Append("    extension(").Append(query).AppendLine(" query)");
+        s.AppendLine("    {");
+        s.Append("        /// <summary>Walks every <see cref=\"").Append(aggregate)
+            .AppendLine("\" /> the query matches, loaded whole 500 to a page, each to change and save on its own: <c>await foreach (var x in X.Where(…))</c>.</summary>");
+        s.Append("        public global::System.Collections.Generic.IAsyncEnumerator<").Append(aggregate).Append("> GetAsyncEnumerator(")
+            .Append(TokenType).AppendLine(" cancellationToken = default) =>");
+        s.Append("            ").Append(open).AppendLine(".GetAsyncEnumerator(cancellationToken);");
+        s.AppendLine();
+        s.AppendLine("        /// <summary>The same walk, stopped between two aggregates by <paramref name=\"cancellationToken\" />.</summary>");
+        s.Append("        public global::System.Runtime.CompilerServices.ConfiguredCancelableAsyncEnumerable<").Append(aggregate)
+            .Append("> WithCancellation(").Append(TokenType).AppendLine(" cancellationToken) =>");
+        s.Append("            global::System.Threading.Tasks.TaskAsyncEnumerableExtensions.WithCancellation(").Append(open)
+            .AppendLine(", cancellationToken);");
+        s.AppendLine();
+        s.AppendLine("        /// <summary>Runs <paramref name=\"each\" /> on every aggregate the query matches, one after the other, and saves each one after it.</summary>");
+        s.Append("        public global::System.Threading.Tasks.Task ForEach(global::System.Action<").Append(aggregate).AppendLine("> each) =>");
+        s.Append("            ").Append(open).AppendLine(".ForEach(each);");
+        s.AppendLine();
+        s.AppendLine("        /// <summary>Awaits <paramref name=\"each\" /> on every aggregate the query matches, one after the other, and saves each one after it.</summary>");
+        s.Append("        public global::System.Threading.Tasks.Task ForEach(global::System.Func<").Append(aggregate)
+            .AppendLine(", global::System.Threading.Tasks.Task> each) =>");
+        s.Append("            ").Append(open).AppendLine(".ForEach(each);");
+        s.AppendLine();
+        s.AppendLine("        /// <summary>The same walk, <paramref name=\"size\" /> aggregates to a page instead of 500.</summary>");
+        s.Append("        public ").Append(pages).AppendLine(" InPagesOf(int size) =>");
+        s.Append("            ").Append(open).AppendLine(".InPagesOf(size);");
+        s.AppendLine("    }");
     }
 
     // The store rules' sentences that name a row, typed by this face: IsUnique(taken => …) on an index of the entity,
@@ -755,6 +892,7 @@ public sealed partial class ReadModelGenerator : IIncrementalGenerator
         s.AppendLine("        /// <summary>The first of the rows that still point at the deleted one, as its read face.</summary>");
         s.Append("        public ").Append(read).Append(" First => (").Append(read).AppendLine(")rows.FirstRow;");
         s.AppendLine("    }");
+        AppendNoOverlap(s, source, read);
 
         if (!shape.IsAggregate || !HasId(shape))
         {
@@ -781,6 +919,51 @@ public sealed partial class ReadModelGenerator : IIncrementalGenerator
         s.Append("        public ").Append(entity).Append(" WhenMissing(").Append(sentence).AppendLine(") =>");
         s.Append("            ").Append(Messages).Append("WhenMissing<").Append(source).Append(", ").Append(id).AppendLine(">(entity, message);");
         s.AppendLine("    }");
+    }
+
+    // NoOverlap(key, range, held => …) and NoOverlap(key, from, to, held => …) on the entity, `held` typed by this face.
+    private static void AppendNoOverlap(StringBuilder s, string source, string read)
+    {
+        const string Rule = "global::Rask.Data.NoOverlapBuilder<";
+        var entity = "global::Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<" + source + ">";
+        var member = "global::System.Linq.Expressions.Expression<global::System.Func<" + source + ", object?>> ";
+        var sentence = "global::System.Func<" + read + ", string> message";
+        var call = "global::Rask.Data.NoOverlapBuilderExtensions.NoOverlap<" + source + ", " + read + ">(entity, ";
+
+        s.AppendLine();
+        s.Append("    extension(").Append(entity).AppendLine(" entity)");
+        s.AppendLine("    {");
+        s.AppendLine("        /// <summary>No two rows with the same key may overlap in the range; a refused row is told which row it overlaps.</summary>");
+        s.Append("        public ").Append(Rule).Append(source).Append("> NoOverlap(").Append(member).Append("key, ").Append(member)
+            .Append("range, ").Append(sentence).AppendLine(") =>");
+        s.Append("            ").Append(call).AppendLine("key, range, message);");
+        s.AppendLine();
+        s.AppendLine("        /// <summary>No two rows with the same key may overlap between the two ends; a refused row is told which row it overlaps.</summary>");
+        s.Append("        public ").Append(Rule).Append(source).Append("> NoOverlap(").Append(member).Append("key, ").Append(member)
+            .Append("from, ").Append(member).Append("to, ").Append(sentence).AppendLine(") =>");
+        s.Append("            ").Append(call).AppendLine("key, from, to, message);");
+        s.AppendLine("    }");
+    }
+
+    // One row by the read face's own Id: `await Driver.Single(id)` throws NotFound naming the id, `SingleOrDefault(id)`
+    // answers null — through the tenant in flight and the soft delete, as every read is.
+    private static void AppendById(StringBuilder s, ReadShape shape, string read, string open)
+    {
+        if (!HasId(shape))
+        {
+            return;
+        }
+
+        var id = shape.IdTypeName;
+        var task = "global::System.Threading.Tasks.Task<" + read;
+        s.AppendLine("        /// <summary>The row <paramref name=\"id\" /> names; throws <see cref=\"global::Rask.NotFound\" /> when there is none, or it is another tenant's.</summary>");
+        s.Append("        public static ").Append(task).Append("> Single(").Append(id).Append(" id, ").Append(Token).AppendLine(") =>");
+        s.Append("            global::Rask.Data.GeneratedReadQuery.Single<").Append(read).AppendLine(">(row => row.Id == id, id, cancellationToken);");
+        s.AppendLine();
+        s.AppendLine("        /// <summary>The row <paramref name=\"id\" /> names, or <c>null</c> when there is none, or it is another tenant's.</summary>");
+        s.Append("        public static ").Append(task).Append("?> SingleOrDefault(").Append(id).Append(" id, ").Append(Token).AppendLine(") =>");
+        s.Append("            ").Append(open).AppendLine(".SingleOrDefault(row => row.Id == id, cancellationToken);");
+        s.AppendLine();
     }
 
     // A picker's rows (IChoiceSource), by the read face's own Id: an aggregate's, and a child's — read, as every read of

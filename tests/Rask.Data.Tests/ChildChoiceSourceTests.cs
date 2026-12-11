@@ -23,7 +23,7 @@ public sealed class ChildChoiceSourceTests : IDisposable
         await using var database = await Start();
         await Seed();
 
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             var page = await Cell.ChoicePage(c => c.Id, "", 0, 10, cancellationToken: Token);
 
@@ -38,7 +38,7 @@ public sealed class ChildChoiceSourceTests : IDisposable
         await using var database = await Start();
         await Seed();
 
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             var mine = await Cell.Choice("a1", c => c.Id, c => c.OutfitId, Token);
             var theirs = await Cell.Choice("g1", c => c.Id, cancellationToken: Token);
@@ -54,7 +54,7 @@ public sealed class ChildChoiceSourceTests : IDisposable
         await using var database = await Start();
         await Seed();
 
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             var page = await Cell.Choices(c => c.Id).Page("2", 0, 10, picked: ["a1", "g1"], cancellationToken: Token);
 
@@ -66,12 +66,12 @@ public sealed class ChildChoiceSourceTests : IDisposable
     // Acme's cistern holds cells a1 and a2, Globex's holds g1.
     private static async Task Seed()
     {
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             await Cistern.Built("ca", ("a1", "oa"), ("a2", "oa")).Save(cancellationToken: Token);
         }
 
-        using (Tenant.Use(Globex))
+        using (TenantInFlight.Use(Globex))
         {
             await Cistern.Built("cg", ("g1", "ob")).Save(cancellationToken: Token);
         }

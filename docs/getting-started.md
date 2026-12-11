@@ -30,7 +30,7 @@ dotnet --version      # must be ≥ 11.0
 If that prints an older version (or errors), install the .NET 11 SDK from
 [dotnet.microsoft.com](https://dotnet.microsoft.com/download) first.
 
-> **WASM only:** the `wasm` and `wasm-hosted` templates also need the browser
+> **WASM only:** the `wasm` template also needs the browser
 > WebAssembly tooling — install it once with `dotnet workload install wasm-tools`. If you're starting
 > with the server template (recommended below), you can skip this.
 
@@ -57,9 +57,8 @@ workload — all under `$HOME`, no `sudo`. With the SDK already in place,
 |---------------------|-----------------------------------------------------------------------------------------------|
 | `server` (default)  | One ASP.NET project. Components render on the server; live updates ship over a WebSocket. **Best default.** |
 | `wasm`              | One browser-WASM project that publishes to a static `wwwroot/` you can host anywhere (GitHub Pages, S3, nginx). Bring your own API. |
-| `wasm-hosted`       | A WebAssembly app in `Client/`, served by its own ASP.NET host — the browser runs the UI, the server keeps the database, the handlers and every battery. |
 
-All three emit the same starter pages in C#, so the rest of this guide applies whichever of them you chose.
+Both emit the same starter pages in C#, so the rest of this guide applies whichever of them you chose.
 
 **Each arrives with every battery it can carry.** On `server` that is a SQLite database, the
 [Rask.Cqrs](cqrs.md) mediator, background jobs, transactional email, a cache, a transactional outbox,
@@ -391,7 +390,7 @@ route gets a generated, type-safe URL builder:
 [Route("/users/{id}")]
 public sealed partial class UserPage : Component
 {
-    [RouteParam] public int Id { get; set; }
+    public int Id { get; set; }
     [QueryParam] public string? Tab { get; set; }
 
     protected override Component? Render() =>

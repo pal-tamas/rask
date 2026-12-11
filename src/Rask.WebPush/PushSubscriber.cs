@@ -49,7 +49,7 @@ public sealed class PushSubscriber : Aggregate<Guid>, IHasTimestamps, IInfrastru
 
     internal static PushSubscriber For(PushSubscription subscription, Guid? userId, DateTime now)
     {
-        var subscriber = new PushSubscriber { Id = Uuid.Create() };
+        var subscriber = new PushSubscriber();
         subscriber.Renew(subscription, userId, now);
         return subscriber;
     }
@@ -68,6 +68,6 @@ public sealed class PushSubscriber : Aggregate<Guid>, IHasTimestamps, IInfrastru
         // This battery can be pointed at any DbContext, Rask interceptors or not, so the row records its own
         // time and tenant rather than hoping something else will.
         Stamp(Timestamp.Create(now));
-        TenantId = Tenant.Key;
+        TenantId = TenantInFlight.Key;
     }
 }

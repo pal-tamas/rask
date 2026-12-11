@@ -22,7 +22,7 @@ public sealed class Trip : Aggregate<Guid>, IHasTimestamps, IVersioned, IDeletab
 
     public IReadOnlyList<TripStop> Stops => _stops;
 
-    public static Trip Called(string name) => new() { Id = Guid.NewGuid(), Name = name };
+    public static Trip Called(string name) => new() { Name = name };
 
     public void Tag(string tag) => _tags.Add(tag);
 

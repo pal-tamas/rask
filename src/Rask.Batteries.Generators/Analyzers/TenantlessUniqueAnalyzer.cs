@@ -19,9 +19,9 @@ namespace Rask.Batteries.Generators.Analyzers;
 /// </summary>
 /// <remarks>
 ///     <para>
-///         The tenant column is <c>TenantId</c> on an <c>IBelongsTo&lt;TTenant&gt;</c> aggregate, and the key the tenant
-///         is read through on an <c>IBelongsToTenantThrough&lt;TParent&gt;</c> one — its property typed as the parent's id.
-///         A uniqueness meant across every tenant says so on the index, <c>.AcrossTenants("why")</c>, and is left alone.
+///         The tenant column is <c>TenantId</c> on an <c>IBelongsTo&lt;TTenant&gt;</c> aggregate.
+///         A uniqueness meant across every tenant says so on the index, <c>.AcrossTenants("why")</c>, and is left alone;
+///         a NoOverlap rule held within the tenant by <c>.WithinRootTenant()</c> names it by that call.
 ///     </para>
 ///     <para>
 ///         A warning, an error under <c>&lt;RaskStrict&gt;</c>. The quick-fix puts the tenant column first in the index,
@@ -38,6 +38,7 @@ public sealed class TenantlessUniqueAnalyzer : DiagnosticAnalyzer
     public const string ColumnProperty = "TenantColumn";
 
     private const string AcrossTenants = "AcrossTenants";
+    private const string WithinRootTenant = "WithinRootTenant";
     private const string UniqueIndex = "unique index";
 
     private static readonly DiagnosticDescriptor Rule = new(
@@ -82,7 +83,8 @@ public sealed class TenantlessUniqueAnalyzer : DiagnosticAnalyzer
         }
 
         var chain = Chain(call);
-        if (chain.Exists(static s => Is(s.TargetMethod.Name, AcrossTenants)) || (Is(what, UniqueIndex) && !IsUnique(chain)))
+        if (chain.Exists(static s => Is(s.TargetMethod.Name, AcrossTenants) || Is(s.TargetMethod.Name, WithinRootTenant)) ||
+            (Is(what, UniqueIndex) && !IsUnique(chain)))
         {
             return;
         }
@@ -101,27 +103,15 @@ public sealed class TenantlessUniqueAnalyzer : DiagnosticAnalyzer
     {
         "HasIndex" => UniqueIndex,
         "HasAlternateKey" => "alternate key",
-        "NoOverlap" when Is(call.TargetMethod.ContainingNamespace?.ToDisplayString(), "Rask.Data") => "NoOverlap rule",
+        "NoOverlap" when Is(call.TargetMethod.ReturnType.ContainingNamespace?.ToDisplayString(), "Rask.Data") => "NoOverlap rule",
         _ => null,
     };
 
-    // The column a tenant's row is told apart by: TenantId, or the key its tenant is read through. Null for an entity that
-    // belongs to no tenant, or to one through a key this cannot find (a foreign key only its Configure maps).
-    private static Tenant? TenantColumns(INamedTypeSymbol entity)
-    {
-        if (AggregateShape.TenantOf(entity) is not null)
-        {
-            return new Tenant([AggregateShape.TenantColumn], PropertiesOf(entity).Any(static p => Is(p.Name, AggregateShape.TenantColumn)));
-        }
-
-        if (AggregateShape.TenantParentTypeOf(entity) is not { } parent || !AggregateShape.TryGetIdType(parent, out var id) || id is null)
-        {
-            return null;
-        }
-
-        var keys = PropertiesOf(entity).Where(p => SymbolEqualityComparer.Default.Equals(Underlying(p.Type), id)).Select(static p => p.Name).ToList();
-        return keys.Count == 0 ? null : new Tenant(keys, Declared: true);
-    }
+    // The column a tenant's row is told apart by: TenantId. Null for an entity that belongs to no tenant.
+    private static Tenant? TenantColumns(INamedTypeSymbol entity) =>
+        AggregateShape.TenantOf(entity) is not null
+            ? new Tenant([AggregateShape.TenantColumn], PropertiesOf(entity).Any(static p => Is(p.Name, AggregateShape.TenantColumn)))
+            : null;
 
     private static IEnumerable<IPropertySymbol> PropertiesOf(INamedTypeSymbol entity)
     {
@@ -133,9 +123,6 @@ public sealed class TenantlessUniqueAnalyzer : DiagnosticAnalyzer
             }
         }
     }
-
-    private static ITypeSymbol Underlying(ITypeSymbol type) =>
-        type is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T } nullable ? nullable.TypeArguments[0] : type;
 
     // The members an index names, by the first segment of each: `x => x.A`, `x => new { x.A, x.B }`, `x => x.Km.Start`,
     // "A", "Km.Start". Null when it names them any other way.

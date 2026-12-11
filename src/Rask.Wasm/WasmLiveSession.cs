@@ -233,7 +233,7 @@ internal sealed class WasmLiveSession : LiveSessionBase
         }
 
         // The app's services made ambient for exactly this work, as the server session does — how a Rask.Data
-        // save inside it finds the IDataChanges that refreshes this page's queries.
+        // read or save inside it finds the app's context.
         using var work = EnterWorkScope();
         if (!await EnterAsync().ConfigureAwait(false))
         {

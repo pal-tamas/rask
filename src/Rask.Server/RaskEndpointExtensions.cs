@@ -151,8 +151,7 @@ public static partial class RaskEndpointExtensions
     ///     becomes the <see cref="RaskCultureOptions.DefaultCulture" />, so every request renders in it, whatever the
     ///     browser asks for. The framework's own text follows — the kit's pager and pickers, and the validation
     ///     messages a form writes, from the <c>Resources/RaskStrings.{culture}.json</c> catalogs (<c>Rask.Ui</c> ships
-    ///     Hungarian). Forms keep validating themselves: <see cref="Core.Forms.RaskValidation.AutoValidate" /> is left
-    ///     as it is. Applied before <paramref name="configureCulture" />, which can still add other languages.
+    ///     Hungarian). Applied before <paramref name="configureCulture" />, which can still add other languages.
     /// </param>
     /// <param name="timeZone">
     ///     The zone of the clock on the app's wall, as an IANA id — the one line an app needs for its times to be its
@@ -213,6 +212,7 @@ public static partial class RaskEndpointExtensions
         // Behind a proxy (Rask:BehindProxy, which `rask deploy` sets), its X-Forwarded-Proto/-For rewrite the request
         // FIRST — registered before every other startup filter, so a hand-wired host gets it as RaskApp does.
         Http.ProxyHeaders.Register(services);
+        Rask.Hosting.Shared.OwnPage.Register(services); // then the page cookie Rask's own endpoints ask back
 
         // The app's compiled stylesheet, compressed and cacheable, ahead of the app's own static files — so a
         // hand-wired host that calls UseStaticFiles() and writes its own <link> gets it too.
@@ -348,6 +348,9 @@ public static partial class RaskEndpointExtensions
 
     private static void AddSessionHosting(IServiceCollection services)
     {
+        // The data channel: a page's calls over the same connection, in data mode (architecture/live-rendering.md).
+        DataMode.DataChannelServices.AddDataChannel(services);
+
         // Rask's clock is the host's TimeProvider unless the app registered its own: one source of now (Clock.Now), so a
         // ticket's and a cookie's expiry, a session's stamps and a hibernation's age follow Clock.Fake as the batteries do.
         services.TryAddSingleton(Clock.TimeProvider);
@@ -584,6 +587,7 @@ public static partial class RaskEndpointExtensions
         where TApp : Component
     {
         AdoptHost(endpoints.ServiceProvider);
+
         var pathBaseNormalized = ApplyLiveOptions(endpoints, pathBase);
         FileValueConfiguration.Bind(endpoints.ServiceProvider);
 
@@ -719,7 +723,7 @@ public static partial class RaskEndpointExtensions
         // A mounted application needs its own endpoint when the host's pattern does not reach it. The
         // default catch-all does, and ASP.NET prefers the more specific route either way, so this is
         // what makes the console work on a host whose own pattern is narrow — or that has none, like a
-        // wasm-hosted app, where the SPA fallback would otherwise swallow /_rask.
+        // browser app's host (RaskApp.Serve), where the SPA fallback would otherwise swallow /_rask.
         foreach (var mountPattern in selector.Mounts.Select(mount => UnderPathBase(pathBaseNormalized, mount.Pattern)))
         {
             endpoints.MapGet(mountPattern, pageHandler);
@@ -1247,7 +1251,7 @@ public static partial class RaskEndpointExtensions
         ServerCultureNegotiation.TryNegotiate(ctx.Request, ctx.RequestServices, out var wsCulture);
 
         await RunSocketLoop(ws, store, limits, wsUser, resume, selector, linked.Token,
-            drain.HardStopping, wsCulture, Http.ReaderSeen.Of(ctx)).ConfigureAwait(false);
+            drain.HardStopping, wsCulture, Http.ReaderSeen.Of(ctx), ctx.Request).ConfigureAwait(false);
     }
 
     private static void MapPwa(IEndpointRouteBuilder endpoints, string pathBase)
@@ -1455,7 +1459,11 @@ public static partial class RaskEndpointExtensions
             : 0;
 
     /// <summary>Holds the response open and writes the session's frames to it as events.</summary>
-    private static async Task StreamAsync(HttpContext ctx, RaskRootSelector selector)
+    private static Task StreamAsync(HttpContext ctx, RaskRootSelector selector) =>
+        DataMode.DataChannel.Asks(ctx.Request) ? StreamDataAsync(ctx) : StreamLiveAsync(ctx, selector);
+
+    // A render session's stream.
+    private static async Task StreamLiveAsync(HttpContext ctx, RaskRootSelector selector)
     {
         if (StreamSessionId(ctx) is not { } sessionId)
         {
@@ -1638,6 +1646,12 @@ public static partial class RaskEndpointExtensions
     /// <summary>Takes the client's frames for a session whose stream is open.</summary>
     private static async Task SendAsync(HttpContext ctx)
     {
+        if (DataMode.DataChannel.Asks(ctx.Request))
+        {
+            await SendDataAsync(ctx).ConfigureAwait(false);
+            return;
+        }
+
         if (!IsSameOrigin(ctx.Request) || IsCrossSiteFetch(ctx.Request))
         {
             ctx.Response.StatusCode = StatusCodes.Status403Forbidden;
@@ -1701,32 +1715,10 @@ public static partial class RaskEndpointExtensions
         StreamRegistry registry,
         RaskMetrics? metrics)
     {
-        if (RefusesBody(ctx, limits, metrics))
+        using var body = await ReadBodyAsync(ctx, limits, metrics).ConfigureAwait(false);
+        if (body is null)
         {
             return;
-        }
-
-        // Read through the cap rather than trusting Content-Length alone, which a chunked request does not carry: the
-        // same bound the socket enforces while it reassembles a message.
-        using var body = new MemoryStream();
-        var chunk = ArrayPool<byte>.Shared.Rent(16 * 1024);
-        try
-        {
-            int read;
-            while ((read = await ctx.Request.Body.ReadAsync(chunk, ctx.RequestAborted).ConfigureAwait(false)) > 0)
-            {
-                if (body.Length + read > limits.MaxInboundFrameBytes)
-                {
-                    RejectTooLarge(ctx, metrics);
-                    return;
-                }
-
-                await body.WriteAsync(chunk.AsMemory(0, read), ctx.RequestAborted).ConfigureAwait(false);
-            }
-        }
-        finally
-        {
-            ArrayPool<byte>.Shared.Return(chunk);
         }
 
         using var doc = ParseBatch(ctx, body);
@@ -1743,6 +1735,46 @@ public static partial class RaskEndpointExtensions
 
         await DispatchFramesAsync(ctx, session, stream, doc.RootElement, perFrame, store, limits, registry, metrics)
             .ConfigureAwait(false);
+    }
+
+    // A POST's body, or null — having answered the request — when it is not JSON or is past the frame cap.
+    private static async Task<MemoryStream?> ReadBodyAsync(HttpContext ctx, RaskServerLimits limits, RaskMetrics? metrics)
+    {
+        if (RefusesBody(ctx, limits, metrics))
+        {
+            return null;
+        }
+
+        // Read through the cap rather than trusting Content-Length alone, which a chunked request does not carry: the
+        // same bound the socket enforces while it reassembles a message.
+        var body = new MemoryStream();
+        var chunk = ArrayPool<byte>.Shared.Rent(16 * 1024);
+        try
+        {
+            int read;
+            while ((read = await ctx.Request.Body.ReadAsync(chunk, ctx.RequestAborted).ConfigureAwait(false)) > 0)
+            {
+                if (body.Length + read > limits.MaxInboundFrameBytes)
+                {
+                    RejectTooLarge(ctx, metrics);
+                    await body.DisposeAsync().ConfigureAwait(false);
+                    return null;
+                }
+
+                await body.WriteAsync(chunk.AsMemory(0, read), ctx.RequestAborted).ConfigureAwait(false);
+            }
+        }
+        catch
+        {
+            await body.DisposeAsync().ConfigureAwait(false);
+            throw;
+        }
+        finally
+        {
+            ArrayPool<byte>.Shared.Return(chunk);
+        }
+
+        return body;
     }
 
     // A POST's frames, in the order the tab sent them.
@@ -1937,15 +1969,31 @@ public static partial class RaskEndpointExtensions
         return Task.CompletedTask;
     }
 
+    // A breaker tripped. Close politely: the client reconnects (hello) against the intact session and resumes from
+    // current state.
+    private static async Task<bool> BreakerTrippedAsync(WebSocket ws, LiveSession? session, WebSocketTransport transport,
+        JsonElement root, bool hasType, JsonElement t, int length, LiveSessionStore store, RaskServerLimits limits, CancellationToken ct)
+    {
+        if (Heard(session, transport, root)
+            && await ProcessFrameAsync(session, root, hasType, t, length, store, limits, store.Metrics, ct)
+                .ConfigureAwait(false) is { Status: FrameStatus.Refused } refused)
+        {
+            await ClosePolicyViolationAsync(ws, transport.Record, refused.Reason!).ConfigureAwait(false);
+            return true;
+        }
+
+        return false;
+    }
+
     private static async Task RunSocketLoop(WebSocket ws, LiveSessionStore store, RaskServerLimits limits,
         ClaimsPrincipal wsUser, SessionResumeSupport resume, RaskRootSelector selector,
-        CancellationToken ct, CancellationToken stopping, CultureNegotiation resumeCulture = default, Http.ReaderSeen seen = default)
+        CancellationToken ct, CancellationToken stopping, CultureNegotiation resumeCulture = default, Http.ReaderSeen seen = default,
+        HttpRequest? upgrade = null)
     {
         using var abortReg = AbortWhen(ws, stopping);
         var metrics = store.Metrics;
 
-        // One transport for this connection: what the session sends through, and the identity the detach
-        // below compares against.
+        // One transport for this connection: what the session sends through, and what the detach compares against.
         var transport = new WebSocketTransport(ws, store.OpenConnection("WebSocket"));
         LiveSession? session = null;
         using var reader = new SocketReader(ws, transport.Record, limits, metrics, ct);
@@ -1966,6 +2014,12 @@ public static partial class RaskEndpointExtensions
                 }
 
                 var root = doc.RootElement;
+                if (session is null && upgrade is not null && hasType && t.ValueEquals("hello"u8) && DataMode.DataHello.Asks(root))
+                {
+                    await RunDataSocketAsync(ws, reader, root, upgrade, wsUser, transport, limits, ct).ConfigureAwait(false);
+                    return;
+                }
+
                 if (hasType && t.ValueEquals("hello"u8))
                 {
                     (var stop, session) = await HelloAsync(
@@ -1979,13 +2033,8 @@ public static partial class RaskEndpointExtensions
                     continue;
                 }
 
-                // A breaker tripped. Close politely: the client reconnects (hello) against the intact
-                // session and resumes from current state.
-                if (Heard(session, transport, root)
-                    && await ProcessFrameAsync(session, root, hasType, t, payload.Length, store, limits, metrics, ct)
-                        .ConfigureAwait(false) is { Status: FrameStatus.Refused } refused)
+                if (await BreakerTrippedAsync(ws, session, transport, root, hasType, t, payload.Length, store, limits, ct).ConfigureAwait(false))
                 {
-                    await ClosePolicyViolationAsync(ws, transport.Record, refused.Reason!).ConfigureAwait(false);
                     break;
                 }
             }

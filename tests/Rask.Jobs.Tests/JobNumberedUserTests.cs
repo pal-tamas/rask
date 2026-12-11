@@ -6,7 +6,7 @@ namespace Rask.Jobs.Tests;
 
 /// <summary>
 /// A job enqueued by a user an app numbers — <c>User : Aggregate&lt;int&gt;, IUser</c> — records that user as the Guid
-/// that carries the number, and runs as the same number: the handler's <c>Current.RequiredUserId</c> is 12 again.
+/// that carries the number, and runs as the same number: the user the handler runs for is 12 again.
 /// </summary>
 public sealed class JobNumberedUserTests : IDisposable
 {
@@ -75,7 +75,7 @@ public sealed class NumberedUserJobHandler(Recorder recorder) : ICommandHandler<
         var principal = Current.Principal;
         var claimed = principal?.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "none";
         var roles = string.Join(',', (principal?.FindAll(ClaimTypes.Role) ?? []).Select(role => role.Value));
-        recorder.Add($"{command.Tag}:{CurrentRows.RequiredUserId<int>()}:{claimed}:{roles}");
+        recorder.Add($"{command.Tag}:{CurrentKey.Of<int>(CurrentUser.Id!.Value, CurrentRowKind.User, "User")}:{claimed}:{roles}");
         return Task.CompletedTask;
     }
 }

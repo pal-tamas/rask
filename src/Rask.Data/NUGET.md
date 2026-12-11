@@ -30,7 +30,7 @@ richer than a create, an update or a delete is EF Core exactly as you know it.
   id is never a form's field; a stale `Version` is refused (`IVersioned`). Each takes an optional `DbContext` to join a
   caller's transaction.
 - **Find, change, Save**: `var order = await Order.Find(id);` loads the aggregate whole (a filtered query by key,
-  so a soft-deleted row is `null`), `order.Ship(…)` runs its rule, `await order.Save()` writes only what changed,
+  so a soft-deleted row is not found: `NotFound` (404), or `null` from `FindOrDefault(id)`), `order.Ship(…)` runs its rule, `await order.Save()` writes only what changed,
   syncs its children by id and refuses a stale `Version`. `Save()` on a new aggregate inserts it.
 - **State stays inside**: a public setter or mutable field on an aggregate, entity or value object is a build
   error with a lightbulb fix (RASK084), and an entity exposing a mutable collection of entities is a warning
@@ -47,8 +47,8 @@ richer than a create, an update or a delete is EF Core exactly as you know it.
 - **Three `ISaveChangesInterceptor`s**: auditing timestamps and versions, **opt-in soft delete** (for an aggregate
   that says `ISoftDeletes`, a delete becomes a `DeletedAt` stamp behind a global query filter), and **after-commit domain-event publication**
   through [Rask.Cqrs](https://www.nuget.org/packages/Rask.Cqrs).
-- **`Current` and multi-tenancy**: `Current.UserId`, `Current.Principal`, `Current.Claim(type)` and `Current.IsInRole(role)` answer from a static factory or anywhere
-  else with no constructor to inject into, and `Current.Tenant` / `Current.User` are your own tenant and user rows
+- **`Current` and multi-tenancy**: `Current.Principal`, `Current.Claim(type)` and `Current.IsInRole(role)` answer from a static factory or anywhere
+  else with no constructor to inject into, and `Tenant.Current` / `User.Current` are your own tenant and user rows
   once those aggregates say `ITenant` / `IUser` — read ahead, held, never a query. `IBelongsTo<Tenant>` on the class gives a table a `TenantId` and a query filter no read can compose away, and an entity under
   it is read through its root; the tenant comes from the signed-in user.
 - **`BulkInsert`**: the bulk insert EF Core leaves out (`ExecuteUpdate`/`ExecuteDelete` exist; inserts
@@ -71,7 +71,7 @@ var products = await Product.OrderBy(p => p.Name);
 
 // a list page: the filter only when typed, the order the address names, one page and the total, a total under it
 var page = await Product.When(search, (q, s) => q.Where(p => p.Name.Contains(s)))
-    .OrderBy(p => p.Name, SortDirection.Of(dir)).Page(number, 15);      // RowPage: Rows, Total, Number, Size
+    .OrderBy(p => p.Name, Dir).Paginate(number, 15);  // Dir: the page's [QueryParam] SortDirection; RowPage: Rows, Total, Number, Size
 var stock = await Product.Sum(p => p.Stock);
 
 // write: off the type too — or Form.For(Product.Create) / Form.For(Product.Update, id) on a page
@@ -106,16 +106,16 @@ Db.Configure(app.Services);
 ```
 
 In a WebAssembly app `AddRaskData<AppDbContext>()` is the whole of it: the package's browser build points the model
-surface at the context itself, and — with `AddRaskQuery()` — a save refreshes the page's Rask.Query queries about
-what it wrote, as it does in a Rask server session.
+surface at the context itself, and a save reads the page's queries about what it wrote again, as it does in a Rask
+server session.
 
 A class that does **not** derive from `Entity<TId>` stays an ordinary EF Core entity: write your own context
 and configurations and use them exactly as before. Registering an `IDbContextFactory<YourContext>` is
 the whole of opting out at the app level.
 
 A delete, `db.Remove(product)`, removes the row — or, for an aggregate that names
-`ISoftDeletes`, stamps `DeletedAt` so the row drops out of queries (`IgnoreQueryFilters()` brings it
-back); a save of an `IVersioned` aggregate against a stale `Version` throws
+`ISoftDeletes`, stamps `DeletedAt` so the row drops out of queries (a test sees it with `X.IgnoreQueryFilters()`,
+Rask.Testing.Data); a save of an `IVersioned` aggregate against a stale `Version` throws
 `DbUpdateConcurrencyException`; and any `IEvent` raised on the aggregate is published after the change
 commits.
 

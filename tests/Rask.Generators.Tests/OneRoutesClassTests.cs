@@ -120,26 +120,12 @@ public class OneRoutesClassTests
     }
 
     [Fact]
-    public void The_per_page_Url_and_Go_forward_to_the_one_Routes_class()
+    public void A_page_is_reached_through_the_one_Routes_class_alone()
     {
-        var admin = """
-                    using Rask.Core;
-                    using Rask.Core.Routing;
-                    namespace Company.App.Features.Admin;
-                    [Route("/admin")]
-                    public sealed partial class HomePage : Component
-                    {
-                        public static RouteUrl Self => HomePage.Url();
-                        public static void Open() => HomePage.Go();
-                        protected override Component? Render() => this;
-                    }
-                    """;
-
-        var run = GeneratorDriverFixture.RunRoutes("Company.App", ("Home.cs", Home), ("Admin.cs", admin));
+        var run = GeneratorDriverFixture.RunRoutes("Company.App", ("Home.cs", Home));
         var routes = run.GeneratedSource("Routes.g.cs");
 
-        Assert.Contains("=> global::Company.App.Routes.Admin.HomePage();", routes);
-        Assert.Contains("=> global::Company.App.Routes.Home.HomePage();", routes);
+        Assert.DoesNotContain("extension(", routes);
         Assert.Empty(run.GeneratedCompileErrors());
     }
 
@@ -151,7 +137,7 @@ public class OneRoutesClassTests
         var routes = run.GeneratedSource("Routes.g.cs");
 
         Assert.Contains("namespace TestAssembly\n{", routes.Replace("\r\n", "\n"));
-        Assert.Contains("=> global::TestAssembly.Routes.HomePage();", routes);
+        Assert.Contains("public static global::Rask.Core.Routing.RouteUrl HomePage()", routes);
         Assert.Empty(run.GeneratedCompileErrors());
     }
 

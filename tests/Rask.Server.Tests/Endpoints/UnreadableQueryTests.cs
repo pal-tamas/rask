@@ -58,10 +58,10 @@ public class UnreadableQueryTests
 [Route("/query-probe/parcels")]
 public sealed partial class QueryProbeParcelsPage : Component
 {
-    [QueryParam("weightFrom")]
+    [QueryParam]
     public int? WeightFrom { get; set; }
 
-    [QueryParam("page")]
+    [QueryParam]
     public int Page { get; set; }
 
     protected override Component? Render() =>

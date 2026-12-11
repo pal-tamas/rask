@@ -1,4 +1,3 @@
-using Rask.Api;
 using Rask.Auth;
 using Rask.Caching;
 using Rask.Core.Browser;
@@ -57,7 +56,7 @@ public sealed class RaskAppOptions
     /// for why a freshly scaffolded app must not start with that gate closed.
     /// </para>
     /// <para>
-    /// Always registered, and quiet when the app declares no <c>User : Authenticatable</c>: no tables, no sign-in
+    /// Always registered, and quiet when the app declares no <c>User : IUser</c>: no tables, no sign-in
     /// endpoints or pages, nothing said at start. Declaring the user type is what turns accounts on, so there is no
     /// switch; an app with one that wants none of it deletes the type.
     /// </para>
@@ -106,17 +105,6 @@ public sealed class RaskAppOptions
     /// handler chooses durability, so there is nothing to turn off — and configured here.
     /// </summary>
     public Settings<OutboxOptions> Outbox { get; } = new();
-
-    /// <summary>
-    /// HTTP endpoints: API controllers and minimal APIs, with a typed client generated from them.
-    /// </summary>
-    /// <remarks>
-    /// Always on, and it costs an app with no endpoints nothing but MVC's registration.
-    /// What it buys the app that does have one is the part that is easy to get wrong by hand: an
-    /// unmatched request under the API prefix answers 404 with a problem document, rather than reaching
-    /// the catch-all and rendering the app with a 200 where the caller expected JSON.
-    /// </remarks>
-    public Settings<ApiOptions> Api { get; } = new();
 
     /// <summary>
     /// Web Push: the browsers that subscribed, kept on the app's database, and <c>Push.Send(message)</c> to reach them.

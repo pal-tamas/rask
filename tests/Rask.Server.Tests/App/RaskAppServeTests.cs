@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.Hosting.Server.Features;
 using Microsoft.Extensions.DependencyInjection;
+using Rask.Server.Tests.Infrastructure;
 
 namespace Rask.Server.Tests.App;
 
@@ -42,7 +43,8 @@ public sealed class RaskAppServeTests
         {
             BaseAddress = new Uri(address),
         };
-        using var response = await client.GetAsync(path);
+        using var request = new HttpRequestMessage(HttpMethod.Get, path).FromOwnPage();
+        using var response = await client.SendAsync(request);
         return (response.StatusCode, await response.Content.ReadAsStringAsync());
     }
 
@@ -86,19 +88,6 @@ public sealed class RaskAppServeTests
     }
 
     [Fact]
-    public async Task The_browser_apps_messages_reach_the_dispatch_endpoint()
-    {
-        var app = NewServedApp();
-
-        var (status, body) = await AskAsync(app, "/_rask/cqrs/request/NoSuchMessage");
-
-        // Remote dispatch answers an unknown name itself — refusing it rather than rendering anything.
-        Assert.NotEqual(HttpStatusCode.ServiceUnavailable, status);
-        Assert.NotEqual(HttpStatusCode.OK, status);
-        Assert.DoesNotContain(SpaUnavailable, body, StringComparison.Ordinal);
-    }
-
-    [Fact]
     public async Task The_browser_apps_sign_in_reaches_the_accounts_api()
     {
         var app = NewServedApp();
@@ -121,7 +110,8 @@ public sealed class RaskAppServeTests
 
         var (status, _) = await AskAsync(app, "/api/auth/me");
 
-        Assert.Equal(HttpStatusCode.NotFound, status);
+        // Unmapped, the address is the browser app's like any other Rask does not claim (no bundle here: 503).
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, status);
     }
 
     [Fact]

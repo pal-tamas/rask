@@ -10,12 +10,14 @@ using static Rask.UiTests.Markup;
 [Route("/ui-list-routes/parcels")]
 public sealed partial class ListRoutesParcelsPage(RouteState route) : Component
 {
+    [QueryParam] public SortDirection Dir { get; set; }
+
     /// <inheritdoc />
     protected override Component? Render() =>
         Div.Key("parcels")[
             P.Id("at")[string.Join('&', route.Query.Select(q => q.Key + "=" + q.Value))],
             Button.Id("open-7").OnClick(() => Go.To("/ui-list-routes/parcels/7"))["Parcel 7"],
-            Ui.Table.SortIn("dir").PageIn("page", 30, perPage: 10)[
+            Ui.Table.SortIn(Dir).PageIn("page", 30, perPage: 10)[
                 Ui.TableColumns[Ui.TableColumn.Sortable()["Name"]],
                 Ui.TableRows[Ui.TableRow.Key("seven")[Ui.TableCell["Parcel 7"]]]
             ]
@@ -26,7 +28,7 @@ public sealed partial class ListRoutesParcelsPage(RouteState route) : Component
 [Route("/ui-list-routes/parcels/{Id}")]
 public sealed partial class ListRoutesParcelPage : Component
 {
-    [RouteParam] public string? Id { get; set; }
+    public string? Id { get; set; }
 
     /// <inheritdoc />
     protected override Component? Render() =>
@@ -42,23 +44,23 @@ public partial class UiListRoutesTests
     [Fact]
     public async Task A_link_back_to_the_list_keeps_its_filters_sort_and_page()
     {
-        var page = Page.Visit("/ui-list-routes/parcels?q=north&dir=desc&page=2");
+        var page = Page.Visit("/ui-list-routes/parcels?q=north&dir=descending&page=2");
 
         await page.On("#open-7").Click();
         var cancel = page.Find("a[data-rask-key=\"cancel\"]");
 
-        Assert.Equal("/ui-list-routes/parcels?q=north&dir=desc&page=2", cancel.Attribute("href"));
+        Assert.Equal("/ui-list-routes/parcels?q=north&dir=descending&page=2", cancel.Attribute("href"));
     }
 
     [Fact]
     public async Task A_save_goes_back_to_the_list_as_it_was_left()
     {
-        var page = Page.Visit("/ui-list-routes/parcels?q=north&dir=desc&page=2");
+        var page = Page.Visit("/ui-list-routes/parcels?q=north&dir=descending&page=2");
         await page.On("#open-7").Click();
 
         await page.On("#save").Click();
 
-        Assert.Equal("q=north&dir=desc&page=2", page.TextOf("#at"));
+        Assert.Equal("q=north&dir=descending&page=2", page.TextOf("#at"));
     }
 
     [Fact]

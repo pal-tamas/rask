@@ -146,16 +146,6 @@ public sealed class JobWorkNoticeTests
     }
 
     [Fact]
-    public async Task Nobody_signed_in_may_watch_anyones_work()
-    {
-        await using var h = new JobsHarness();
-
-        await using var nobody = await HeardWork.Own(h, user: null);
-
-        Assert.IsType<UnauthorizedAccessException>(nobody.Refused);
-    }
-
-    [Fact]
     public async Task A_job_nobody_watches_says_nothing()
     {
         await using var h = new JobsHarness();
@@ -229,27 +219,6 @@ public sealed class JobWorkNoticeTests
         Assert.Empty(await Board(h, user: null));
     }
 
-    [Fact]
-    public async Task A_browser_s_read_is_answered_with_the_signed_in_users_rows_and_the_processor_s_poll()
-    {
-        await using var h = new JobsHarness(o => o.PollInterval = TimeSpan.FromSeconds(3));
-        await Enqueue(h, Alice, new RecordJob("alice"), "Alice's import", lane: "imports");
-        await Enqueue(h, Bob, new RecordJob("bob"), "Bob's import", lane: "imports");
-        Assert.True(RemoteContractRegistry.TryGet(typeof(ReadOwnWork), out var rows));
-        using var scope = h.Get<IServiceScopeFactory>().CreateScope();
-
-        OwnWorkRead read;
-        using (Current.UseUser(Alice))
-        {
-            read = (OwnWorkRead)(await rows!.LocalInvoker!(scope.ServiceProvider, new ReadOwnWork("imports"), Ct))!;
-        }
-
-        Assert.Equal(TimeSpan.FromSeconds(3), read.Every);
-        var row = Assert.Single(read.Work);
-        Assert.Equal("Alice's import", row.Title);
-        Assert.Equal(WorkState.Running, row.State);
-    }
-
     [Theory]
     [InlineData("Notice")]
     [InlineData("Progress")]
@@ -295,50 +264,24 @@ public sealed class JobWorkNoticeTests
         await using var services = new ServiceCollection().AddRaskCqrs().AddSingleton(new LaneGate()).BuildServiceProvider();
         using var ambient = Ambient.Enter(services);
         using var jobs = Jobs.Fake();
-        var heard = new List<WorkReported>();
-        using var stop = new CancellationTokenSource();
-        var listening = Listen(services.GetRequiredService<IDispatcher>(), heard, stop.Token);
-        await Rask.TestSupport.WaitFor.True(() => services.GetRequiredService<EventFeed>().ListenerCount(typeof(WorkReported)) > 0);
+        await using var listening = HeardWork.Everything(services);
         using (Current.UseUser(Alice))
         {
             await Jobs.Enqueue(new BurstFailJob("f"), Ct).Shown("Export");
         }
 
         await Assert.ThrowsAsync<InvalidOperationException>(() => jobs.Run(Ct));
-        await stop.CancelAsync();
-        await listening;
+        var heard = listening.Heard;
 
         Assert.Equal([WorkState.Running, WorkState.Running, WorkState.Failed], heard.Select(w => w.State));
         Assert.Equal(1, heard[1].Done);
         Assert.All(heard, w => Assert.Equal(Alice, w.Owner));
     }
 
-    private static async Task Listen(IDispatcher dispatcher, List<WorkReported> heard, CancellationToken stop)
-    {
-        var reading = dispatcher.Subscribe<WorkReported>(stop).GetAsyncEnumerator(stop);
-        var next = reading.MoveNextAsync();
-        try
-        {
-            while (await next)
-            {
-                heard.Add(reading.Current);
-                next = reading.MoveNextAsync();
-            }
-        }
-        catch (OperationCanceledException)
-        {
-            // Closed by the test.
-        }
-        finally
-        {
-            await reading.DisposeAsync();
-        }
-    }
-
     private static async Task Enqueue(JobsHarness h, Guid? user, IJob job, string? title, Guid? tenant = null, string? lane = null)
     {
         using var who = Current.UseUser(user);
-        using var where = tenant is { } t ? Tenant.Use(t) : null;
+        using var where = tenant is { } t ? TenantInFlight.Use(t) : null;
         var enqueuing = lane is null ? h.Queue.Enqueue(job, Ct) : h.Queue.Enqueue(job, Ct).InLane(lane);
         await (title is null ? enqueuing : enqueuing.Shown(title));
     }

@@ -13,8 +13,8 @@ namespace Rask;
 ///         deadlocked. The work the block runs itself stays in the transaction; only what Rask starts leaves it.
 ///     </para>
 ///     <para>
-///         Here because every side reaches it and none reaches the others: Rask.Data sets the hook, Rask.Core and
-///         Rask.Query start their work through it. Unset (no transaction ever opened) it is one null check, and outside
+///         Here because every side reaches it and none reaches the others: Rask.Data sets the hook, Rask.Core starts its
+///         work through it. Unset (no transaction ever opened) it is one null check, and outside
 ///         a transaction the hook hands back <see langword="null" />, so the render path allocates nothing.
 ///     </para>
 /// </remarks>

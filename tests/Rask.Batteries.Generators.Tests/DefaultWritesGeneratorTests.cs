@@ -55,7 +55,7 @@ public class DefaultWritesGeneratorTests
     }
 
     [Fact]
-    public void An_IUpdatable_aggregate_that_writes_no_Update_gets_one_that_syncs_its_children_by_id()
+    public void An_IUpdatable_aggregate_that_writes_no_Update_gets_one_that_writes_its_children_by_id()
     {
         var run = Run(Fleet);
 
@@ -63,10 +63,78 @@ public class DefaultWritesGeneratorTests
 
         Assert.Empty(run.GeneratedCompileErrors());
         Assert.Contains(
-            "public static global::System.Threading.Tasks.Task Update(global::System.Guid id, int version, string plate, int axles, string? note = default,",
+            "public static global::System.Threading.Tasks.Task<global::Fleet.Truck> Update(global::System.Guid id, int version, string plate, int axles, string? note = default,",
             generated, StringComparison.Ordinal);
-        Assert.Contains(".Wheels.Sync(wheels, static __row => __row.Id,", generated, StringComparison.Ordinal);
-        Assert.DoesNotContain("Task Update(", run.GeneratedSource("Fleet.Depot.Operations"), StringComparison.Ordinal);
+        Assert.Contains("global::Rask.Data.GeneratedModelWrites.Children(__made.Wheels, wheels, static __row => __row.Id,", generated, StringComparison.Ordinal);
+        Assert.DoesNotContain("Task<global::Fleet.Depot> Update(", run.GeneratedSource("Fleet.Depot.Operations"), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_generated_Update_takes_no_TenantId_and_no_getter_and_a_new_child_is_made_of_its_row_alone()
+    {
+        var run = Run("""
+            using System;
+            using Rask.Data;
+            namespace Fleet
+            {
+                public sealed class Van : Aggregate<Guid>, IUpdatable
+                {
+                    private Van() { }
+                    public Guid TenantId { get; private set; }
+                    public string Plate { get; private set; } = "";
+                    public string Shown => Plate + "!";
+                    public int Seats => Benches.Count * 2;
+                    public HasMany<Bench> Benches { get; } = [];
+                }
+
+                public sealed class Bench : Entity<Guid>
+                {
+                    private Bench() { }
+                    public int Seats { get; private set; }
+                    public bool Wide => Seats > 2;
+                }
+            }
+            """);
+
+        var generated = run.GeneratedSource("Fleet.Van.Operations");
+
+        Assert.Empty(run.GeneratedCompileErrors());
+        Assert.Contains(
+            "public static global::System.Threading.Tasks.Task<global::Fleet.Van> Update(global::System.Guid id, string plate, global::System.Collections.Generic.IEnumerable<global::Fleet.BenchRow>? benches = default, global::System.Threading.CancellationToken cancellationToken = default)",
+            generated, StringComparison.Ordinal);
+        Assert.Contains("private static global::Fleet.Bench __Van_Benches_New(global::Fleet.BenchRow __row)", generated, StringComparison.Ordinal);
+        Assert.Contains("public sealed record BenchRow(int Seats, global::System.Guid? Id = default);", run.GeneratedSource("Fleet.BenchRow"), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_member_under_its_own_Authorize_is_written_by_the_generated_Update_only_for_whom_its_rule_admits()
+    {
+        var run = RunAuthorized("""
+            using System;
+            using Microsoft.AspNetCore.Authorization;
+            using Rask.Data;
+            namespace Fleet
+            {
+                [AttributeUsage(AttributeTargets.Property)]
+                public sealed class PursersOnlyAttribute : AuthorizeAttribute;
+
+                public sealed class Brig : Aggregate<Guid>, IVersioned, IUpdatable
+                {
+                    private Brig() { }
+                    public string Name { get; private set; } = "";
+                    [PursersOnly(Roles = "Purser")]
+                    public decimal Pay { get; private set; }
+                }
+            }
+            """);
+
+        var generated = run.GeneratedSource("Fleet.Brig.Operations");
+        var forms = run.GeneratedSource("Fleet.Brig.OperationForms");
+
+        Assert.Empty(run.GeneratedCompileErrors());
+        Assert.Contains("internal static readonly global::Microsoft.AspNetCore.Authorization.IAuthorizeData[] __Brig_PayRule = [new global::Microsoft.AspNetCore.Authorization.AuthorizeAttribute { Roles = \"Purser\" }];", generated, StringComparison.Ordinal);
+        Assert.Contains("if (global::Rask.Data.GeneratedOperations.Admits(__Brig_PayRule)) {", generated, StringComparison.Ordinal);
+        Assert.Contains("RegisterReadOnlyFields(typeof(BrigInput), static property => property switch { \"Pay\" => !global::Rask.Data.GeneratedOperations.Admits(BrigOperations.__Brig_PayRule), _ => false });", forms, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -115,7 +183,7 @@ public class DefaultWritesGeneratorTests
         var forms = run.GeneratedSource("Fleet.Truck.OperationForms");
 
         Assert.Empty(run.GeneratedCompileErrors());
-        Assert.Contains("public sealed class TruckCreateInput", forms, StringComparison.Ordinal);
+        Assert.Contains("public sealed class TruckInput", forms, StringComparison.Ordinal);
         Assert.Contains("public global::System.Collections.Generic.List<WheelsRow> Wheels { get; set; } = [];", forms, StringComparison.Ordinal);
         Assert.Contains("Depot = (global::System.Guid?)aggregate.Depot?.Key", forms, StringComparison.Ordinal);
     }
@@ -151,6 +219,13 @@ public class DefaultWritesGeneratorTests
             source,
             [new OperationGenerator(), new BelongsToGenerator()],
             "Rask.Data", "Rask.Wire", "Rask.Cqrs", "Microsoft.EntityFrameworkCore", "Microsoft.EntityFrameworkCore.Relational");
+
+    private static GeneratorRun RunAuthorized(string source) =>
+        GeneratorHarness.Run(
+            source,
+            [new OperationGenerator(), new BelongsToGenerator(), new ValueObjectFactoryGenerator()],
+            "Rask.Data", "Rask.Wire", "Rask.Cqrs", "Rask.Core", "Microsoft.EntityFrameworkCore", "Microsoft.EntityFrameworkCore.Relational",
+            "Microsoft.AspNetCore.Authorization");
 
     private static GeneratorRun RunWithForms(string source) =>
         GeneratorHarness.Run(

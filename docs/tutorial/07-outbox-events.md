@@ -73,29 +73,37 @@ public sealed partial class Order : Aggregate<OrderId>, IHasTimestamps, IVersion
 
     private static Order Create(CustomerEmail customer, ShippingAddress shipTo, GiftNote? gift, IReadOnlyList<OrderLineSpec> lines)
     {
-        var order = new Order { Id = OrderId.Create(), Customer = customer, ShipTo = shipTo, Gift = gift };
+        var order = new Order { Customer = customer, ShipTo = shipTo, Gift = gift };
         order.Take(lines);
         order.Raise(new OrderPlaced(order.Id, [.. lines.Select(l => new OrderedItem(l.Product, l.Quantity.Value))]));
         return order;
     }
 
-    public void Update(ShippingAddress shipTo, Change<GiftNote?> gift, IReadOnlyList<OrderLineSpec> lines)
+    public void Update(ShippingAddress shipTo, Change<GiftNote?> gift)
     {
-        Refuse.Unless(Status == OrderStatus.Placed, "A shipped order cannot change.");
+        if (Status != OrderStatus.Placed)
+        {
+            throw new AlreadyShipped();
+        }
         (ShipTo, Gift) = (shipTo, gift.Applied(Gift));
-        Take(lines);
     }
 
     public void Ship(TrackingNumber tracking)
     {
-        Refuse.Unless(Status == OrderStatus.Placed, "This order has already shipped.");
+        if (Status != OrderStatus.Placed)
+        {
+            throw new AlreadyShipped();
+        }
         (Status, Tracking) = (OrderStatus.Shipped, tracking);
     }
 
     private void Take(IReadOnlyList<OrderLineSpec> lines)
     {
-        Refuse.When(lines.Count == 0, () => lines, "An order has at least one line.");
-        _ = Lines.Sync(lines, l => l.Id, OrderLine.For, static (line, spec) => line.Take(spec));
+        if (lines.Count == 0)
+        {
+            throw new NoLines();
+        }
+        Lines.Add(lines.Select(OrderLine.For));
     }
 
 #pragma warning disable S1144 // found by convention: every delete asks it
@@ -111,6 +119,16 @@ public sealed partial class Order : Aggregate<OrderId>, IHasTimestamps, IVersion
     public bool ReceiptSent { get; private set; }
 
     public void MarkReceiptSent() => ReceiptSent = true;
+}
+
+public sealed class AlreadyShipped : Conflict
+{
+    public override string Sentence => "This order has already shipped.";
+}
+
+public sealed class NoLines : Conflict
+{
+    public override string Sentence => "An order has at least one line.";
 }
 ```
 
@@ -147,7 +165,7 @@ public sealed partial class Product
     private static async Task On(OrderPlaced e)
     {
         var sold = e.Items.Select(i => i.Product).ToList();
-        await Product.UpdateEach(p => sold.Contains(p.Id), p => p.Sell(e.Items.Where(i => i.Product == p.Id).Sum(i => i.Quantity)));
+        await Product.Where(p => sold.Contains(p.Id)).ForEach(p => p.Sell(e.Items.Where(i => i.Product == p.Id).Sum(i => i.Quantity)));
     }
 }
 ```
@@ -158,9 +176,9 @@ public sealed partial class Product
   ([RASK179](../diagnostics.md#rask179)).
 - **It runs in a transaction of its own**, never the order's: one aggregate per transaction, and the event is how a
   change reaches the next one ([the transaction boundary](../domain.md#the-transaction-boundary)).
-- **`Product.UpdateEach(where, apply)`** loads every product the order names, runs `Sell` on each and saves it — its
+- **`Product.Where(…).ForEach(apply)`** loads every product the order names, runs `Sell` on each and saves it — its
   rules, its version and its events (the `CatalogChanged` that forgets the cache) as for one
-  ([writes over many rows](../data-writes.md#writes-over-many-rows)).
+  ([changing many aggregates](../data-writes.md#changing-many-aggregates-foreach)).
 - **It decides nothing it cannot decide alone.** A product that has sold out is the shop's to restock: the sale stands,
   and the stock stops at zero. A handler that refused would be retried forever.
 
@@ -238,6 +256,7 @@ have done. `Shop.Tests/Features/Orders/OrderPlacedTests.cs`:
 ```csharp
 using Shop.Features.Orders;
 using Shop.Features.Products;
+using Shop.Features.Shared;
 
 namespace Shop.Tests.Features.Orders;
 
@@ -248,15 +267,13 @@ public sealed class OrderPlacedTests
     {
         await using var database = await TestDatabase.Start();
         using var batteries = new FakeBatteries();
-        ProductId anvil;
-        using (Signed.As("admin"))
-        {
-            anvil = (await Product.Create(ProductName.Create("Anvil"), UnitPrice.Create(9.90m), StockLevel.Create(5))).Id;
-        }
+        User.SignIn("admin", Role.Admin);
+        var anvil = (await Product.Create(ProductName.Create("Anvil"), UnitPrice.Create(9.90m), StockLevel.Create(5))).Id;
 
+        User.SignIn("shopper");
         var order = await Order.Create(
             CustomerEmail.Create("ann@example.com"), ShippingAddress.Create("1 Main Street", "Springfield", "12345"), null,
-            [new OrderLineSpec(null, anvil, Quantity.Create(2))]);
+            [new OrderLineSpec(anvil, Quantity.Create(2))]);
 
         var stored = await Product.Where(p => p.Id == anvil).First();
         Assert.Equal(3, stored.Stock.Value);
@@ -266,7 +283,7 @@ public sealed class OrderPlacedTests
 ```
 
 The anvil starts with five in stock, written out where the test cares about it; it is made as an admin, since the
-product's entry asks that role.
+product's entry asks that role, and the order is placed as a shopper.
 
 ## Verify
 

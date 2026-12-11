@@ -70,8 +70,16 @@ public sealed class JobsFake : IJobs, IJobBatches, IDisposable
     {
         while (Next() is { } next)
         {
-            using var tenant = next.Tenant is { } owner ? Tenant.Use(owner) : null;
+            using var tenant = next.Tenant is { } owner ? TenantInFlight.Use(owner) : null;
             using var user = Current.UseUser(next.User);
+
+            // [EachTenant], with no tenant: handed to every tenant, as the processor hands it — the copies run in this call.
+            if (next.Tenant is null && EachTenantJobs.Marks(next.Job.GetType()))
+            {
+                await InTheApp(() => EachTenantJobs.HandOut(next.Job, next.Lane, uninterruptible: false, cancellationToken)).ConfigureAwait(false);
+                continue;
+            }
+
             await InTheApp(() => Noticed(next, () => Dispatcher.Send(next.Job, cancellationToken), cancellationToken)).ConfigureAwait(false);
         }
     }
@@ -105,7 +113,7 @@ public sealed class JobsFake : IJobs, IJobBatches, IDisposable
         ArgumentNullException.ThrowIfNull(job);
         lock (_gate)
         {
-            _enqueued.Add(Recorded(job, after, at, Tenant.Key, lane));
+            _enqueued.Add(Recorded(job, after, at, TenantInFlight.Key, lane));
         }
 
         return Task.CompletedTask;
@@ -118,7 +126,7 @@ public sealed class JobsFake : IJobs, IJobBatches, IDisposable
     {
         ArgumentNullException.ThrowIfNull(jobs);
         var batch = Uuid.Create();
-        var tenant = Tenant.Key;
+        var tenant = TenantInFlight.Key;
         var user = CurrentUser.Id;
         lock (_gate)
         {
@@ -133,7 +141,7 @@ public sealed class JobsFake : IJobs, IJobBatches, IDisposable
     Task<bool> IJobs.EnqueueUnlessWaiting(IJob job, DateTimeOffset? at, TimeSpan? after, string? lane, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(job);
-        var tenant = Tenant.Key;
+        var tenant = TenantInFlight.Key;
         var key = JobSameWork.Pending;
         lock (_gate)
         {
@@ -200,7 +208,7 @@ public sealed class JobsFake : IJobs, IJobBatches, IDisposable
     private EnqueuedJob RecordRun(IJob job, string? lane)
     {
         ArgumentNullException.ThrowIfNull(job);
-        var run = Recorded(job, null, null, Tenant.Key, lane) with { Awaited = true, Ran = true };
+        var run = Recorded(job, null, null, TenantInFlight.Key, lane) with { Awaited = true, Ran = true };
         lock (_gate)
         {
             _enqueued.Add(run);
@@ -235,9 +243,9 @@ public sealed class JobsFake : IJobs, IJobBatches, IDisposable
             await handle().ConfigureAwait(false);
             ended = run.Ending(WorkState.Done);
         }
-        catch when (run.IsRefused)
+        catch (Exception thrown) when (run.IsRefused || JobRefusal.Ends(run, thrown))
         {
-            // Refused, then threw: still the refusal, which ends it failed without a throw.
+            // Refused, then threw — or a write it ran refused: still the refusal, which ends it failed without a throw.
         }
         finally
         {

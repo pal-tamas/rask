@@ -21,7 +21,7 @@ namespace Rask.Data;
 ///         aggregate is built and never again, and the compiler keeps it in a field EF Core reads and writes directly. So the
 ///         one an <see cref="IEntity" /> declares is mapped as EF Core maps a settable one: a value its provider stores (a
 ///         string, a number, an enum, a <see cref="DateOnly" />, nullable or not) or one a conversion was configured for (a
-///         typed id). A value object, a <see cref="BelongsTo{TAggregate}" />, a <see cref="Timestamp" /> and children are
+///         typed id). A value object, a <see cref="BelongsTo{TTarget}" />, a <see cref="HasOne{TTarget}" /> or <see cref="BelongsToThrough{TTarget, TVia}" /> (never a column), a <see cref="Timestamp" /> and children are
 ///         mapped where they always were, and an expression-bodied property (<c>Display =&gt; …</c>) stays unmapped.
 ///     </para>
 ///     <para>
@@ -96,7 +96,9 @@ internal sealed class GetOnlyPropertyConvention(ITypeMappingSource? typeMappings
             return;
         }
 
-        var mappedByType = typeMappings?.FindMapping(property.PropertyType) is not null;
+        // A currency or a country is a class stored as its code (MoneyColumnsConvention's converters), as a money's is.
+        var mappedByType = typeMappings?.FindMapping(property.PropertyType) is not null ||
+                           MoneyColumnsConvention.IsCode(property.PropertyType);
         if ((!mappedByType && !property.PropertyType.IsValueType) || builder.Property(property) is not { Metadata: var added })
         {
             return;
@@ -128,7 +130,7 @@ internal sealed class GetOnlyPropertyConvention(ITypeMappingSource? typeMappings
         type = Nullable.GetUnderlyingType(type) ?? type;
         return type == typeof(string) || type == typeof(byte[]) ||
                (!typeof(IEnumerable).IsAssignableFrom(type) && !typeof(IEntity).IsAssignableFrom(type) &&
-                !(type.IsGenericType && type.GetGenericTypeDefinition() == typeof(BelongsTo<>)) && !type.IsInterface && !type.IsAbstract);
+                !(type.IsGenericType && (type.GetGenericTypeDefinition() == typeof(BelongsTo<>) || type.GetGenericTypeDefinition() == typeof(HasOne<>) || type.GetGenericTypeDefinition() == typeof(BelongsToThrough<,>))) && !type.IsInterface && !type.IsAbstract);
     }
 
     // A value object stored inside an entity's row, at any depth.

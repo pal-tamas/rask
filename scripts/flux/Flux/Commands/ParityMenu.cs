@@ -1144,7 +1144,7 @@ public sealed partial class ParityMenu : IFluxCommand
         }
     }
 
-    // The owner-approved NATIVE FEEL departure (2026-11-02, flux-component SKILL.md, ui.css), as parity lets it go, in a
+    // The owner-approved NATIVE FEEL departure (2026-11-02, flux-component reference.md, ui.css), as parity lets it go, in a
     // menu: a row — an item, or a navigation menu's link — selects no text, waits for no second tap and opens no
     // long-press callout, and so does what is inside it (`user-select` inherits in Blink); a menu, the popup or a flyout,
     // keeps its own scroll. Asked of the kit's node and the tree above it; nothing of Flux's is.

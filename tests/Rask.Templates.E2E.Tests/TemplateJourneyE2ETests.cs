@@ -1,6 +1,5 @@
 using System.Text.RegularExpressions;
 using Microsoft.Playwright;
-using Rask.Cli.Commands;
 using Rask.Testing;
 
 namespace Rask.Templates.E2E.Tests;
@@ -112,11 +111,11 @@ public sealed class TemplateJourneyE2ETests(PlaywrightFixture browser) : IClassF
     }
 
     /// <summary>
-    ///     A scaffolded app signs its administrator in through its <c>/login</c> page — <c>Ui.SignIn</c> and nothing of its
-    ///     own: a wrong password is refused under the form, the right one lands where the challenge was sent from.
+    ///     A scaffolded app signs its administrator in through its <c>/login</c> page — a plain form calling
+    ///     <c>User.SignIn</c>: a wrong password is refused under the form, the right one lands where the challenge was sent from.
     /// </summary>
     [Fact]
-    public async Task A_scaffolded_app_signs_in_through_the_kits_sign_in_card_and_goes_back_where_it_was_sent_from()
+    public async Task A_scaffolded_app_signs_in_through_its_login_page_and_goes_back_where_it_was_sent_from()
     {
         Assert.SkipUnless(TemplateBuildE2ETests.Enabled, TemplateBuildE2ETests.SkipReason);
         var (projectDirectory, name) = await ScaffoldAndBuildAsync("server", "Card");
@@ -131,7 +130,7 @@ public sealed class TemplateJourneyE2ETests(PlaywrightFixture browser) : IClassF
             var page = await site.SignedOut();
 
             await page.GotoAsync("/devices");
-            // The cookie handler's challenge writes ?ReturnUrl=, Rask's ?returnUrl=: the sign-in card reads either.
+            // The cookie handler's challenge writes ?ReturnUrl=, Rask's ?returnUrl=: the page reads either.
             await page.WaitForURLAsync(new Regex("/login\\?returnurl=%2Fdevices$", RegexOptions.IgnoreCase));
             await page.WaitForRask();
             await page.Locator("#email").FillAsync(site.Admin);
@@ -163,7 +162,6 @@ public sealed class TemplateJourneyE2ETests(PlaywrightFixture browser) : IClassF
     /// </remarks>
     [Theory]
     [InlineData("server")]
-    [InlineData(NewCommand.WasmHostedKey)]
     public async Task A_scaffolded_app_applies_its_first_migration_when_it_first_starts(string key)
     {
         Assert.SkipUnless(TemplateBuildE2ETests.Enabled, TemplateBuildE2ETests.SkipReason);

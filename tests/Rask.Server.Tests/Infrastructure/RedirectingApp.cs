@@ -134,7 +134,7 @@ public sealed partial class RedirectItemPage : Component
 {
     private int _mounts;
 
-    [RouteParam] public int Id { get; set; }
+    public int Id { get; set; }
 
     protected override Task OnMount()
     {

@@ -3,7 +3,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Rask.Core.Live;
 using Rask.Cqrs;
-using Rask.Cqrs.Server;
 using Rask.Data;
 
 namespace Rask;
@@ -40,6 +39,8 @@ internal static class DataHostSeams
             Rask.Core.Globalization.RaskStrings.Get(Rask.Core.Globalization.RaskString.ValidationNotFound, HeldRowReference.Message);
         MissingSentence.Say = static name =>
             Rask.Core.Globalization.RaskStrings.Get(Rask.Core.Globalization.RaskString.ValidationNoSuch, MissingSentence.Message, name);
+        MissingSentence.SayKey = static (name, key) =>
+            Rask.Core.Globalization.RaskStrings.Get(Rask.Core.Globalization.RaskString.NoSuchKey, MissingSentence.KeyMessage, name, key);
         StaleWrite.Sentence = static () =>
             Rask.Core.Globalization.RaskStrings.Get(Rask.Core.Globalization.RaskString.ValidationChangedSince, StaleWrite.Message);
         StaleWrite.GoneSentence = static () =>
@@ -56,7 +57,7 @@ internal static class DataHostSeams
 
         // Scoped, because the principal it reads is: this instance belongs to one session or request, and
         // SessionDataScope above (and the request middleware below) is what makes it reachable from a
-        // read, a write's tenant stamp and Current.UserId.
+        // read, a write's tenant stamp and User.Current.
         services.AddScoped<ClaimsPrincipalSource>();
         services.AddScoped<IPrincipalSource>(static sp => sp.GetRequiredService<ClaimsPrincipalSource>());
 
@@ -68,12 +69,6 @@ internal static class DataHostSeams
         services.AddSingleton<IDispatchPrincipal, DispatchPrincipal>();
         services.TryAddTransient<IPolicyEvaluator, AuthorizationPolicyEvaluator>();
 
-        // A write refreshes the queries about what it wrote, on the screen of the session that made it:
-        // Person.Create(…) refetches QueryKey.For<Person> queries with no invalidation to write.
-        // Rask.Query is always here with data — both need the mediator — and the scope is the same one
-        // SessionDataScope makes ambient.
-        services.AddScoped<IDataChanges, QueryDataChanges>();
-
         // The tenant the resolver named is the session's answer, asked again as each event starts (LiveSession):
         // an event's scope reads that answer rather than asking a resolver that may want the page's own request.
         EventScopeCatalog.KeepForSession(services, typeof(ResolvedTenant));
@@ -84,7 +79,7 @@ internal static class DataHostSeams
     ///     a live session's work.
     /// </summary>
     /// <remarks>
-    ///     An API endpoint, a CQRS endpoint or a controller then reads <c>Current.UserId</c>, filters by the
+    ///     An API endpoint, a CQRS endpoint or a controller then reads <c>User.Current</c>, filters by the
     ///     tenant in flight and stamps an insert with it — none of which can take a parameter, because a read or
     ///     a factory is a static call. Placed after authentication, so the principal it hands over is real.
     /// </remarks>
@@ -100,7 +95,7 @@ internal static class DataHostSeams
             using (Db.OpenScope(context.RequestServices))
             using (Ambient.Enter(context.RequestAborted))
             {
-                // The request's tenant and user rows, read before the endpoint can ask: Current.Tenant is then a lookup.
+                // The request's tenant and user rows, read before the endpoint can ask: Tenant.Current is then a lookup.
                 await CurrentRows.Prime(context.RequestAborted).ConfigureAwait(false);
                 await next(context).ConfigureAwait(false);
             }

@@ -5,7 +5,6 @@ using Rask.Core;
 using Rask.Core.Live;
 using Rask.Core.Routing;
 using Rask.Cqrs;
-using Rask.Query;
 using Rask.Server.Tests.Infrastructure;
 
 #pragma warning disable RASK019 // test-infra app predates framework-managed <head>
@@ -60,7 +59,6 @@ public class CommandRunsToCompletionTests
             services =>
             {
                 services.AddRaskCqrs();
-                services.AddRaskQuery();
                 services.AddSingleton<NoteLedger>();
                 services.AddScoped<NoteDb>();
             },
@@ -118,7 +116,6 @@ public class CommandRunsToCompletionTests
     }
 }
 
-[Invalidates("notes")]
 public sealed record SaveNote(string Text) : ICommand;
 
 /// <summary>What the save writes, held at one point the test opens.</summary>
@@ -184,20 +181,20 @@ public sealed partial class NotesApp : Component
 }
 
 [Route("/notes")]
-public sealed partial class NotesHome(IQueryClient queries) : Component
+public sealed partial class NotesHome(IDispatcher dispatcher) : Component
 {
-    private readonly Command<SaveNote> _save = queries.Command<SaveNote>();
+    private Command Save => Command(() => dispatcher.Send(new SaveNote("clicked")));
 
-    protected override Component? Render() =>
-        Button.OnClick(async () => await _save.Send(new SaveNote("clicked"), CancellationToken))["save"];
+    protected override Component? Render() => Button.OnClick(Save)["save"];
 }
 
 // Saves a draft as it opens, and is left while the save is still on its way.
 [Route("/notes/draft")]
-public sealed partial class NotesDraft(IQueryClient queries, NoteLedger ledger) : Component
+public sealed partial class NotesDraft(IDispatcher dispatcher, NoteLedger ledger) : Component
 {
-    private readonly Command<SaveNote> _save = queries.Command<SaveNote>();
     private bool _sent;
+
+    private Command Save => Command(() => dispatcher.Send(new SaveNote("draft")));
 
     protected override async Task OnUpdated()
     {
@@ -207,7 +204,7 @@ public sealed partial class NotesDraft(IQueryClient queries, NoteLedger ledger) 
         }
 
         _sent = true;
-        await _save.Send(new SaveNote("draft"), CancellationToken);
+        await Save.Send();
     }
 
     protected override Task OnUnmount()

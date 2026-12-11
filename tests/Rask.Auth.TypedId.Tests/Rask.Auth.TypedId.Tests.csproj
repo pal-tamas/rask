@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- An app whose user and tenant are keyed by typed ids over a Guid: User : Authenticatable<UserId>, IBelongsTo<Tenant>. Its own project, because an app
+  <!-- An app whose user and tenant are keyed by typed ids over a Guid: User : Aggregate<UserId>, IUser, IBelongsTo<Tenant>. Its own project, because an app
        declares ONE user type: beside Rask.Auth.Tests' TestUser a second one is RASK074 and leaves both unwired. -->
   <PropertyGroup>
     <TargetFramework>$(RaskTestTarget)</TargetFramework>
@@ -38,14 +38,14 @@
   <ItemGroup>
     <!-- Prune:Passkey's question, translated on the server providers with no server there (PasskeyOrphansTests). -->
     <ProjectReference Include="..\..\src\Rask.Postgres\Rask.Postgres.csproj"/>
-    <ProjectReference Include="..\..\src\Rask.Auth.Api\Rask.Auth.Api.csproj"/>
+    <ProjectReference Include="..\..\src\Rask.Auth\Rask.Auth.csproj"/>
     <!-- The migration a move to typed ids writes, compared on the store type that tells a Guid apart from text. -->
     <ProjectReference Include="..\..\src\Rask.SqlServer\Rask.SqlServer.csproj"/>
     <!-- The Rask package's generator, which completes UserId and TenantId into typed ids (New, Parse, ToString). -->
     <ProjectReference Include="..\..\src\Rask.Generators\Rask.Generators.csproj"
                       OutputItemType="Analyzer"
                       ReferenceOutputAssembly="false"/>
-    <!-- What an app runs: finds the user type, maps its value objects, emits its read face and Current.User. -->
+    <!-- What an app runs: finds the user type, maps its value objects, emits its read face and User.Current. -->
     <ProjectReference Include="..\..\src\Rask.Batteries.Generators\Rask.Batteries.Generators.csproj"
                       OutputItemType="Analyzer"
                       ReferenceOutputAssembly="false"/>

@@ -137,7 +137,7 @@ public sealed class CompositeFormTests : IAsyncLifetime
     {
         var company = await CreateAsync(Acme, "Acme", [_teaors[0]]);
 
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(
+        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(
             () => UpdateAsync(Acme, company.Id, [_teaors[0], 99_999]));
 
         var failure = Assert.Single(refused.Failures);
@@ -152,10 +152,10 @@ public sealed class CompositeFormTests : IAsyncLifetime
         var company = await CreateAsync(Acme, "Acme", [_teaors[0]]);
         HeldRowReference.SayInFlow(static () => "Az itt kiválasztott elem nem létezik.");
 
-        RaskValidationException refused;
+        UnprocessableContent refused;
         try
         {
-            refused = await Assert.ThrowsAsync<RaskValidationException>(
+            refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(
                 () => UpdateAsync(Acme, company.Id, [99_999]));
         }
         finally
@@ -171,11 +171,11 @@ public sealed class CompositeFormTests : IAsyncLifetime
     {
         var theirs = await CreateAsync(Globex, "Globex", [_teaors[0]]);
 
-        await Assert.ThrowsAsync<KeyNotFoundException>(
+        await Assert.ThrowsAnyAsync<NotFound>(
             () => UpdateAsync(Acme, theirs.Id, [_teaors[1]]));
 
         await using var context = await OpenAsync();
-        Assert.Null(context.Model.FindEntityType(typeof(CompanyActivity))!.FindProperty(Columns.TenantId));
+        Assert.True(context.Model.FindEntityType(typeof(CompanyActivity))!.FindProperty(Columns.TenantId) is { IsNullable: true });
         Assert.Equal([_teaors[0]], await ActivitiesAsync(Globex, theirs.Id));
         Assert.Empty(await ActivitiesAsync(Acme, theirs.Id));
     }
@@ -186,10 +186,10 @@ public sealed class CompositeFormTests : IAsyncLifetime
         var first = await CreateAsync(Acme, "First", [_teaors[0]]);
         var second = await CreateAsync(Acme, "Second", [_teaors[1]]);
 
-        RaskValidationException refused;
-        using (Tenant.Use(Acme))
+        UnprocessableContent refused;
+        using (TenantInFlight.Use(Acme))
         {
-            refused = await Assert.ThrowsAsync<RaskValidationException>(() => Db.Transaction(async () =>
+            refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => Db.Transaction(async () =>
             {
                 await Company.Update(first.Id, "First", activityIds: [_teaors[3]], cancellationToken: TestContext.Current.CancellationToken);
                 await Company.Update(second.Id, "Second", activityIds: [99_999], cancellationToken: TestContext.Current.CancellationToken);
@@ -203,7 +203,7 @@ public sealed class CompositeFormTests : IAsyncLifetime
 
     private static async Task<Company> CreateAsync(int tenant, string name, int[] activityIds)
     {
-        using (Tenant.Use(tenant))
+        using (TenantInFlight.Use(tenant))
         {
             return await Company.Create(name, activityIds: activityIds, cancellationToken: TestContext.Current.CancellationToken);
         }
@@ -212,7 +212,7 @@ public sealed class CompositeFormTests : IAsyncLifetime
     // The stored company saved back with these activities, as its edit form posts it.
     private static async Task UpdateAsync(int tenant, int id, int[] activityIds)
     {
-        using (Tenant.Use(tenant))
+        using (TenantInFlight.Use(tenant))
         {
             await Company.Update(id, "Acme", activityIds: activityIds, cancellationToken: TestContext.Current.CancellationToken);
         }
@@ -221,7 +221,7 @@ public sealed class CompositeFormTests : IAsyncLifetime
     private async Task<List<int>> ActivitiesAsync(int tenant, int companyId)
     {
         await using var context = await OpenAsync();
-        using (Tenant.Use(tenant))
+        using (TenantInFlight.Use(tenant))
         {
             var rows = await context.Set<CompanyActivity>().AsNoTracking()
                 .Where(a => a.CompanyId == companyId)

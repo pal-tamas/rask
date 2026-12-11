@@ -2,7 +2,6 @@ using System.ComponentModel.DataAnnotations;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Rask.Core.Forms;
-using Rask.Cqrs;
 using Rask.Wire;
 
 namespace Rask.Data;
@@ -10,7 +9,7 @@ namespace Rask.Data;
 /// <summary>
 ///     The save's one domain step: before anything is written, every rule the aggregates and entities of the save
 ///     declare (<see cref="GeneratedDomainRules" />) is asked, and the save is refused with one
-///     <see cref="RaskValidationException" /> naming each failure under its field.
+///     <see cref="UnprocessableContent" /> naming each failure under its field.
 /// </summary>
 /// <remarks>
 ///     <para>
@@ -18,9 +17,10 @@ namespace Rask.Data;
 ///         every property on a new row, but of an existing row only the properties this save changes, so an old row
 ///         that a rule tightened since can still be opened and saved for another field — then its type's attributes
 ///         and its <see cref="IValidatableObject" /> (or <see cref="IAsyncValidatableObject" />), then its
-///         <c>Validate()</c>. The root of an aggregate is asked whenever anything in it changes, a child removed
-///         included, because a rule over the rows is the root's. An aggregate the save deletes is asked its
-///         <c>DeletionRules()</c> instead. Last, each declared lock (<see cref="LockedByBuilderExtensions" />) of a row
+///         <c>Rules()</c>, and — a stored one the save changes — its <c>ChangeRules()</c>. The root of an aggregate is
+///         asked whenever anything in it changes, a child removed included, because a rule over the rows is the root's.
+///         An aggregate the save deletes is asked its <c>DeletionRules()</c> instead, and so is a child the save lets go
+///         of — refused under the collection it went from. Last, each declared lock (<see cref="LockedByBuilderExtensions" />) of a row
 ///         the save writes, or of an aggregate whose child it writes, asks the store for the row's old and new parent.
 ///     </para>
 ///     <para>
@@ -37,7 +37,7 @@ internal static class DomainValidation
     /// <summary>Asks every rule of the save <paramref name="context" /> is about to run.</summary>
     /// <param name="context">The context being saved.</param>
     /// <param name="cancellationToken">Cancels the rules in flight.</param>
-    /// <exception cref="RaskValidationException">A rule refused what the save would write.</exception>
+    /// <exception cref="UnprocessableContent">A rule refused what the save would write.</exception>
     internal static async Task CheckAsync(DbContext context, CancellationToken cancellationToken)
     {
         if (!GeneratedDomainRules.Any && !ParentLocks.Any && StatedRules.Source is null)
@@ -46,7 +46,8 @@ internal static class DomainValidation
         }
 
         var changed = context.ChangeTracker.Entries()
-            .Where(static e => e.Entity is IEntity && e.State is EntityState.Added or EntityState.Modified or EntityState.Deleted)
+            .Where(static e => e.Entity is IEntity &&
+                               e.State is EntityState.Added or EntityState.Modified or EntityState.Deleted)
             .ToList();
         if (changed.Count == 0)
         {
@@ -63,9 +64,16 @@ internal static class DomainValidation
         await save.Roots().ConfigureAwait(false);
         await save.Locks(changed).ConfigureAwait(false);
 
+        // What a delete's DeletionRules() say is why the row may not go — in use, a Conflict; anything else the save
+        // breaks is its content, refused at the fields.
         if (save.Failures.Count > 0)
         {
-            throw new RaskValidationException(save.Failures);
+            throw new FieldsRefused([.. save.DeletionFailures, .. save.Failures]);
+        }
+
+        if (save.DeletionFailures.Count > 0)
+        {
+            throw new InUse(save.DeletionFailures);
         }
     }
 
@@ -81,6 +89,9 @@ internal static class DomainValidation
 
         internal List<FieldFailure> Failures { get; } = [];
 
+        // What the DeletionRules() of the roots it deletes said.
+        internal List<FieldFailure> DeletionFailures { get; } = [];
+
         internal async Task Row(EntityEntry entry)
         {
             var root = entry.Entity is IAggregate ? entry : RootOf(entry);
@@ -91,17 +102,23 @@ internal static class DomainValidation
 
             if (root is not null && !ReferenceEquals(root.Entity, entry.Entity))
             {
-                if (!_rows.TryGetValue(root.Entity, out var rows))
-                {
-                    _rows[root.Entity] = rows = [];
-                }
-
-                rows.Add(entry);
+                RowOf(root, entry);
             }
 
             var rules = GeneratedDomainRules.Of(entry.Entity.GetType());
             var stated = StatedRules.States(entry.Entity.GetType());
-            if (entry.State == EntityState.Deleted || (rules is null && !stated))
+            if (entry.State == EntityState.Deleted)
+            {
+                // A root's DeletionRules() are asked with its other rules, below; a child's here, as it is let go.
+                if (rules?.ValidateDelete is { } letGo && (root is null || !ReferenceEquals(root.Entity, entry.Entity)))
+                {
+                    await LetGo(entry, root, letGo).ConfigureAwait(false);
+                }
+
+                return;
+            }
+
+            if (rules is null && !stated)
             {
                 return;
             }
@@ -119,11 +136,31 @@ internal static class DomainValidation
 
             await Properties(entry, rules, path).ConfigureAwait(false);
 
-            // A root's own rules are asked once, below, however many of its rows changed; a child's are its own.
+            // A root's own rules are asked once, below, however many of its rows changed; a child's are its own — and a
+            // stored child the save changes is asked its ChangeRules() too.
             if (root is null || !ReferenceEquals(root.Entity, entry.Entity))
             {
-                await Whole(entry.Entity, rules, path).ConfigureAwait(false);
+                var changed = entry.State == EntityState.Modified && GeneratedDomainRules.HasChangeRules(entry.Entity.GetType());
+                await Asking(entry, [], async () =>
+                {
+                    await Whole(entry.Entity, rules, path).ConfigureAwait(false);
+                    if (changed)
+                    {
+                        await Told(((IRuled)entry.Entity).ChangeRules(), path).ConfigureAwait(false);
+                    }
+                }).ConfigureAwait(false);
             }
+        }
+
+        // A child row the save writes, kept beside its root for the root's IsChanged(…).
+        private void RowOf(EntityEntry root, EntityEntry entry)
+        {
+            if (!_rows.TryGetValue(root.Entity, out var rows))
+            {
+                _rows[root.Entity] = rows = [];
+            }
+
+            rows.Add(entry);
         }
 
         internal async Task Roots()
@@ -136,26 +173,71 @@ internal static class DomainValidation
                 }
 
                 // What the save writes of it, for its IsNew and IsChanged(…), told only while its own rules run.
-                var ruled = root.Entity as IRuledAggregate;
-                ruled?.Asked = new RulesAsked(root, _rows.TryGetValue(root.Entity, out var rows) ? rows : []);
-                try
+                await Asking(root, _rows.TryGetValue(root.Entity, out var rows) ? rows : [], async () =>
                 {
                     if (root.State == EntityState.Deleted)
                     {
                         if (rules.ValidateDelete is { } validateDelete)
                         {
-                            await Told(validateDelete(root.Entity), "").ConfigureAwait(false);
+                            DeletionFailures.AddRange(await Taken(() => Told(validateDelete(root.Entity), "")).ConfigureAwait(false));
                         }
                     }
                     else
                     {
                         await Whole(root.Entity, rules, "").ConfigureAwait(false);
+
+                        // Something in a stored aggregate changes, or it would not be among the roots.
+                        if (root.State != EntityState.Added && GeneratedDomainRules.HasChangeRules(root.Entity.GetType()))
+                        {
+                            await Told(((IRuled)root.Entity).ChangeRules(), "").ConfigureAwait(false);
+                        }
                     }
-                }
-                finally
-                {
-                    ruled?.Asked = null;
-                }
+                }).ConfigureAwait(false);
+            }
+        }
+
+        // A child the save lets go of: what its DeletionRules() say is refused under the collection it went from — a
+        // change the form made to its rows — or, as the delete of its aggregate is, when that goes too.
+        private async Task LetGo(EntityEntry child, EntityEntry? root, Func<object, IAsyncEnumerable<Problem>> rules)
+        {
+            var told = await Taken(() => Asking(child, [], () => Told(rules(child.Entity), ""))).ConfigureAwait(false);
+            if (told.Count == 0)
+            {
+                return;
+            }
+
+            if (root is null || root.State == EntityState.Deleted)
+            {
+                DeletionFailures.AddRange(told);
+                return;
+            }
+
+            string[] under = MemberDiff.NavigationTo(root.Metadata, child.Metadata.ClrType) is { } held ? [held] : [];
+            Failures.AddRange(told.Select(failure => failure with { Fields = under }));
+        }
+
+        // The failures `ask` adds, taken back out of Failures for the caller to place.
+        private async Task<List<FieldFailure>> Taken(Func<Task> ask)
+        {
+            var before = Failures.Count;
+            await ask().ConfigureAwait(false);
+            var told = Failures.GetRange(before, Failures.Count - before);
+            Failures.RemoveRange(before, told.Count);
+            return told;
+        }
+
+        // Runs an entity's rules with what the save writes of it at hand, for its IsNew and IsChanged(…).
+        private static async Task Asking(EntityEntry entry, IReadOnlyCollection<EntityEntry> rows, Func<Task> rules)
+        {
+            var ruled = entry.Entity as IRuledEntity;
+            ruled?.Asked = new RulesAsked(entry, rows);
+            try
+            {
+                await rules().ConfigureAwait(false);
+            }
+            finally
+            {
+                ruled?.Asked = null;
             }
         }
 

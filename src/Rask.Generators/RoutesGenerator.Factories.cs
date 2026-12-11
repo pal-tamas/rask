@@ -9,8 +9,8 @@ namespace Rask.Generators;
 
 public sealed partial class RoutesGenerator
 {
-    private static void EmitRouteFactory(SourceProductionContext spc, StringBuilder sb, StringBuilder extSb,
-        Candidate c, Dictionary<string, Candidate> byFqn, string helperFqn)
+    private static void EmitRouteFactory(SourceProductionContext spc, StringBuilder sb,
+        Candidate c, Dictionary<string, Candidate> byFqn)
     {
         if (ResolveRoute(spc.ReportDiagnostic, c, byFqn) is not { } route)
         {
@@ -18,7 +18,7 @@ public sealed partial class RoutesGenerator
             return;
         }
 
-        EmitFactoryBody(sb, extSb, c, route.Parts, route.PathParams, route.QueryProps, helperFqn);
+        EmitFactoryBody(sb, c, route.Parts, route.PathParams, route.QueryProps);
     }
 
     // What a page's URL is built from, or null — with the reason reported — when it cannot be built. Read by
@@ -26,7 +26,11 @@ public sealed partial class RoutesGenerator
     private static ResolvedRoute? ResolveRoute(Action<Diagnostic> report, Candidate c,
         Dictionary<string, Candidate> byFqn)
     {
-        if (ReportUnbindable(report, c))
+        var refused = ReportStrayOver(report, c);
+        refused |= ReportUnbindable(report, c);
+        refused |= ReportConstraints(report, c);
+        refused |= ReportRedundantNames(report, c);
+        if (refused)
         {
             return null;
         }
@@ -65,7 +69,7 @@ public sealed partial class RoutesGenerator
             }
         }
 
-        // RASK008: orphan [RouteParam] = a property no template segment binds.
+        // RASK008: orphan [RouteParam("x")] = a name no template segment has.
         var orphan = c.Properties.FirstOrDefault(p => p.HasRouteParam && !matchedAcrossTemplates.Contains(p.Name));
         if (orphan.Name is not null)
         {
@@ -79,17 +83,34 @@ public sealed partial class RoutesGenerator
         return new ResolvedRoute(firstParts!, firstResolved!, c.Properties.Where(p => p.HasQueryParam).ToList());
     }
 
-    // Binds each path parameter of one template to its [RouteParam] property, or reports why one
-    // cannot be bound (RASK004/005/006) and returns null.
+    // RASK268: a page over a list whose address does not start with the list's.
+    private static bool ReportStrayOver(Action<Diagnostic> report, Candidate c)
+    {
+        if (c.OverStray?.Split('|') is not { Length: 3 } stray)
+        {
+            return false;
+        }
+
+        report(Diagnostic.Create(Rask268, c.RouteAttrLocation.ToLocation(), c.TypeName, stray[0], stray[2], stray[1]));
+        return true;
+    }
+
+    // Binds each path parameter of one template to the property of its name (or the [RouteParam("x")] that names it),
+    // or reports why one cannot be bound (RASK004/006/011) and returns null. The property's type is the segment's.
     private static List<ResolvedPathParam>? ResolvePathParams(
         Action<Diagnostic> report, Candidate c, List<ITemplatePart> parts, HashSet<string> matchedAcrossTemplates)
     {
         var resolved = new List<ResolvedPathParam>();
         foreach (var p in parts.OfType<ParamPart>())
         {
-            var prop = c.Properties.FirstOrDefault(x =>
-                x.HasRouteParam &&
-                string.Equals(x.RouteParamName ?? x.Name, p.Name, StringComparison.OrdinalIgnoreCase));
+            var prop = c.Properties.FirstOrDefault(x => x.HasRouteParam &&
+                string.Equals(x.RouteParamName, p.Name, StringComparison.OrdinalIgnoreCase));
+            if (prop.Name is null)
+            {
+                prop = c.Properties.FirstOrDefault(x => !x.HasRouteParam &&
+                    string.Equals(x.Name, p.Name, StringComparison.OrdinalIgnoreCase));
+            }
+
             if (prop.Name is null)
             {
                 report(Diagnostic.Create(Rask004, c.RouteAttrLocation.ToLocation(), p.Name,
@@ -104,11 +125,11 @@ public sealed partial class RoutesGenerator
                 return null;
             }
 
-            if (!IsTypeCompatible(prop.UnderlyingTypeName, p.Constraint) &&
-                !IsTypeCompatible(prop.TypedIdValueTypeName, p.Constraint))
+            // A date range is a query value only: its `/` would split a path.
+            if (!prop.IsParsable || prop.IsList || prop.IsRangeOfDays)
             {
-                report(Diagnostic.Create(Rask005, prop.Location.ToLocation(), c.FullyQualifiedName,
-                    prop.Name, prop.TypeFqn, p.Constraint ?? "(none)"));
+                report(Diagnostic.Create(Rask011, prop.Location.ToLocation(), c.FullyQualifiedName,
+                    prop.Name, prop.TypeFqn));
                 return null;
             }
 
@@ -117,6 +138,44 @@ public sealed partial class RoutesGenerator
         }
 
         return resolved;
+    }
+
+    // RASK241 for every `{id:guid}` of the page's own templates: the property's type says what the segment is.
+    private static bool ReportConstraints(Action<Diagnostic> report, Candidate c)
+    {
+        var any = false;
+        for (var i = 0; i < c.Templates.Count; i++)
+        {
+            if (!TryParseTemplate(c.Templates[i], out var parts, out _))
+            {
+                continue;
+            }
+
+            foreach (var constrained in parts.OfType<ParamPart>().Where(static p => p.Constraint is not null))
+            {
+                var at = i < c.TemplateLocations.Count ? c.TemplateLocations[i] : c.RouteAttrLocation;
+                report(Diagnostic.Create(Rask241, at.ToLocation(), c.Templates[i], c.FullyQualifiedName,
+                    constrained.Name, constrained.Constraint));
+                any = true;
+            }
+        }
+
+        return any;
+    }
+
+    // RASK242 for every [RouteParam("Id")] on Id and [QueryParam("dir")] on Dir: the name is the one it would have anyway.
+    private static bool ReportRedundantNames(Action<Diagnostic> report, Candidate c)
+    {
+        var any = false;
+        foreach (var prop in c.Properties.Where(static p => p.RedundantNameAt.At is not null))
+        {
+            report(Diagnostic.Create(Rask242, prop.RedundantNameAt.ToLocation(), c.FullyQualifiedName, prop.Name,
+                prop.HasRouteParam ? "[RouteParam]" : "[QueryParam]",
+                prop.HasRouteParam ? prop.RouteParamName : prop.QueryParamName));
+            any = true;
+        }
+
+        return any;
     }
 
     // The doc on a generated route helper. `Routes.UserPage(42)` is what a link is SUPPOSED to be written
@@ -154,9 +213,8 @@ public sealed partial class RoutesGenerator
             "        => throw new global::System.InvalidOperationException(\"Route source generation failed; see diagnostics.\");");
     }
 
-    private static void EmitFactoryBody(StringBuilder sb, StringBuilder extSb, Candidate c,
-        List<ITemplatePart> parts, List<ResolvedPathParam> pathParams, List<RoutePropInfo> queryProps,
-        string helperFqn)
+    private static void EmitFactoryBody(StringBuilder sb, Candidate c,
+        List<ITemplatePart> parts, List<ResolvedPathParam> pathParams, List<RoutePropInfo> queryProps)
     {
         // Signature: required path params first (in declaration order), then optional, then query
         var orderedPath = pathParams.OrderBy(p => p.Part.Optional ? 1 : 0).ToList();
@@ -190,8 +248,6 @@ public sealed partial class RoutesGenerator
         }
 
         sb.AppendLine("    }");
-
-        EmitNavigationExtension(extSb, c, orderedPath, queryProps, helperFqn);
     }
 
     private static void AppendFactoryParameters(
@@ -206,7 +262,7 @@ public sealed partial class RoutesGenerator
             }
 
             first = false;
-            var paramType = PathParamTypeFqn(rp.Prop, rp.Part.Constraint, rp.Part.Optional);
+            var paramType = PathParamTypeFqn(rp.Prop, rp.Part.Optional);
             sb.Append(paramType).Append(' ').Append(CSharpNames.Escape(rp.Prop.Name));
             if (rp.Part.Optional)
             {
@@ -281,7 +337,7 @@ public sealed partial class RoutesGenerator
         foreach (var qp in queryProps)
         {
             var ident = CSharpNames.Escape(qp.Name);
-            var qpName = qp.QueryParamName ?? qp.Name;
+            var qpName = qp.QueryParamName ?? QueryKeys.Camel(qp.Name);
             // URL-encode the query KEY at generation time (the value is encoded at runtime via
             // EncodeExpr). The key is a compile-time constant, so baking the encoded form costs
             // nothing and keeps an explicit [QueryParam("a b")] / a name with '&'/'=' from
@@ -337,166 +393,20 @@ public sealed partial class RoutesGenerator
         sb.Append(indent).Append("__qs.Append(").Append(value).AppendLine(");");
     }
 
-    /// <summary>
-    ///     Emits the per-page <c>SomePage.Url(...)</c> / <c>SomePage.Go(...)</c> pair as a C# 14 static
-    ///     extension block. Both mirror the <c>Routes.SomePage(...)</c> signature exactly — the same
-    ///     path params (required before optional) then the query params — and <c>Url</c> forwards to it, so
-    ///     the URL-building logic has exactly one implementation.
-    ///     <para>
-    ///         The block is emitted into the page's OWN namespace. Extension members resolve only when their
-    ///         containing namespace is imported (a fully-qualified <c>My.Ns.SomePage.Go()</c> with no
-    ///         <c>using</c> does not compile), so co-locating them means the import that brings the page type
-    ///         into scope also brings its navigation helpers.
-    ///     </para>
-    ///     <para>
-    ///         Each page gets its OWN container class. A static extension member lowers to a plain static
-    ///         method on the containing class with no receiver parameter, so two pages that both take no
-    ///         route parameters would lower to two identical <c>Url()</c> signatures and collide with CS0111
-    ///         if they shared one container.
-    ///     </para>
-    /// </summary>
-    private static void EmitNavigationExtension(StringBuilder sb, Candidate c,
-        List<ResolvedPathParam> orderedPath, List<RoutePropInfo> queryProps, string helperFqn)
-    {
-        // Must not be more visible than the page itself: the receiver type is part of a static extension
-        // member's signature, so a public container over an internal page is CS0051.
-        sb.Append(c.IsPubliclyVisible ? "public" : "internal").Append(" static class __RaskNav_")
-            .AppendLine(c.TypeName);
-        sb.AppendLine("{");
-        sb.Append("    extension(").Append(c.FullyQualifiedName).AppendLine(")");
-        sb.AppendLine("    {");
-
-        sb.Append("        public static ").Append(RouteUrlFullName).Append(" Url(");
-        AppendSignature(sb, orderedPath, queryProps);
-        sb.Append(')').AppendLine();
-        sb.Append("            => ").Append(helperFqn).Append('(');
-        AppendArguments(sb, orderedPath, queryProps);
-        sb.AppendLine(");");
-        sb.AppendLine();
-
-        // Go returns the facade's step, so a page replaces the history entry the way a path does:
-        // ProductPage.Go(42).Replacing(). Through the public Go facade: this lands in the app's assembly.
-        sb.Append("        public static global::Rask.Core.GoTo Go(");
-        AppendSignature(sb, orderedPath, queryProps);
-        sb.Append(')').AppendLine();
-        sb.Append("            => global::Rask.Core.Go.To(").Append(helperFqn).Append('(');
-        AppendArguments(sb, orderedPath, queryProps);
-        sb.AppendLine("));");
-
-        sb.AppendLine("    }");
-        sb.AppendLine("}");
-    }
-
-    private static void AppendSignature(StringBuilder sb, List<ResolvedPathParam> orderedPath,
-        List<RoutePropInfo> queryProps)
-    {
-        var first = true;
-        foreach (var rp in orderedPath)
-        {
-            if (!first)
-            {
-                sb.Append(", ");
-            }
-
-            first = false;
-            sb.Append(PathParamTypeFqn(rp.Prop, rp.Part.Constraint, rp.Part.Optional)).Append(' ')
-                .Append(CSharpNames.Escape(rp.Prop.Name));
-            if (rp.Part.Optional)
-            {
-                sb.Append(" = null");
-            }
-        }
-
-        foreach (var qp in queryProps)
-        {
-            if (!first)
-            {
-                sb.Append(", ");
-            }
-
-            first = false;
-            sb.Append(qp.IsNullable ? qp.TypeFqn : qp.TypeFqn + "?").Append(' ').Append(CSharpNames.Escape(qp.Name)).Append(" = null");
-        }
-    }
-
-    private static void AppendArguments(StringBuilder sb, List<ResolvedPathParam> orderedPath,
-        List<RoutePropInfo> queryProps)
-    {
-        var first = true;
-        foreach (var rp in orderedPath)
-        {
-            if (!first)
-            {
-                sb.Append(", ");
-            }
-
-            first = false;
-            sb.Append(CSharpNames.Escape(rp.Prop.Name));
-        }
-
-        foreach (var qp in queryProps)
-        {
-            if (!first)
-            {
-                sb.Append(", ");
-            }
-
-            first = false;
-            sb.Append(CSharpNames.Escape(qp.Name));
-        }
-    }
-
     private static string FormatExpr(string ident)
         => FormatterFullName + ".Format(" + ident + ")";
 
     private static string EncodeExpr(string ident)
         => FormatterFullName + ".Format(" + ident + ")";
 
-    private static string PathParamTypeFqn(RoutePropInfo prop, string? constraint, bool optional)
+    // The property's own type — a typed id, an enum, a number — so the helper takes exactly what the page holds.
+    private static string PathParamTypeFqn(RoutePropInfo prop, bool optional)
     {
-        // No constraint, or one the property met through the typed id it is (`{id:guid}` for a DriverId): the
-        // property's own type, so the factory and Url() take the typed id.
-        if (constraint is null ||
-            (!IsTypeCompatible(prop.UnderlyingTypeName, constraint) && IsTypeCompatible(prop.TypedIdValueTypeName, constraint)))
+        if (!optional)
         {
-            if (!optional)
-            {
-                return prop.TypeFqn;
-            }
-
-            return prop.IsNullable ? prop.TypeFqn : prop.TypeFqn + "?";
+            return prop.TypeFqn;
         }
 
-        switch (constraint)
-        {
-            case "int": return optional ? "int?" : "int";
-            case "long": return optional ? "long?" : "long";
-            case "bool": return optional ? "bool?" : "bool";
-            case "guid": return optional ? "global::System.Guid?" : "global::System.Guid";
-            default: return optional ? "string?" : "string";
-        }
-    }
-
-    // Null for the type is no type at all — a property that is not a typed id — and never compatible.
-    private static bool IsTypeCompatible(string? underlyingTypeName, string? constraint)
-    {
-        if (constraint is null)
-        {
-            return true;
-        }
-
-        if (underlyingTypeName is null)
-        {
-            return false;
-        }
-
-        switch (constraint)
-        {
-            case "int": return string.Equals(underlyingTypeName, "int", StringComparison.Ordinal);
-            case "long": return string.Equals(underlyingTypeName, "long", StringComparison.Ordinal);
-            case "bool": return string.Equals(underlyingTypeName, "bool", StringComparison.Ordinal);
-            case "guid": return string.Equals(underlyingTypeName, "global::System.Guid", StringComparison.Ordinal);
-            default: return string.Equals(underlyingTypeName, "string", StringComparison.Ordinal);
-        }
+        return prop.IsNullable ? prop.TypeFqn : prop.TypeFqn + "?";
     }
 }

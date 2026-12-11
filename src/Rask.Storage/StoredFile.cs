@@ -45,47 +45,35 @@ public sealed class StoredFile : Aggregate<Guid>, IHasTimestamps, IInfrastructur
     /// </remarks>
     public Guid? TenantId { get; private set; }
 
-    /// <summary>Records a file whose bytes are already stored.</summary>
-    /// <param name="id">The id the object key was built from, so the row and the bytes agree.</param>
+    /// <summary>A new file's row, keyed where it is built, before its bytes are stored: its key names their object.</summary>
     /// <param name="name">The safe display name.</param>
+    /// <param name="isPublic">Whether the link serves it to anyone.</param>
+    internal static StoredFile Named(string name, bool isPublic) => new() { Name = name, Public = isPublic };
+
+    /// <summary>Records what the stored bytes are and where they went.</summary>
     /// <param name="contentType">The sniffed media type.</param>
     /// <param name="size">Size in bytes.</param>
     /// <param name="sha256">The SHA-256 of the bytes, lowercase hex.</param>
     /// <param name="provider">The store the bytes went to.</param>
-    /// <param name="key">The object key within that store.</param>
-    /// <param name="isPublic">Whether the link serves it to anyone.</param>
+    /// <param name="key">The object key within that store, built from <c>Id</c>.</param>
     /// <param name="savedAt">When the bytes landed (UTC).</param>
-    internal static StoredFile For(
-        Guid id,
-        string name,
-        string contentType,
-        long size,
-        string sha256,
-        StorageProvider provider,
-        string key,
-        bool isPublic,
-        DateTime savedAt)
+    /// <returns>This row.</returns>
+    internal StoredFile Holding(string contentType, long size, string sha256, StorageProvider provider, string key, DateTime savedAt)
     {
-        var file = new StoredFile
-        {
-            Id = id,
-            Name = name,
-            ContentType = contentType,
-            Size = size,
-            Sha256 = sha256,
-            Provider = provider,
-            Key = key,
-            Public = isPublic,
-        };
+        ContentType = contentType;
+        Size = size;
+        Sha256 = sha256;
+        Provider = provider;
+        Key = key;
 
         // This package can be pointed at any DbContext, Rask interceptors or not, and CreatedAt is load
         // bearing here: it is the orphan sweep's cutoff and the Last-Modified of every file response. So the
         // row records its own time rather than hoping something else will.
-        file.Stamp(Timestamp.Create(savedAt));
+        Stamp(Timestamp.Create(savedAt));
 
         // And which tenant it belongs to, for the same reason: the interceptors may not be there. Null when
         // there is none, which is an ordinary answer — a file saved by the host itself belongs to nobody.
-        file.TenantId = Tenant.Key;
-        return file;
+        TenantId = TenantInFlight.Key;
+        return this;
     }
 }

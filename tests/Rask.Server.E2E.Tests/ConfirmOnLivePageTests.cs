@@ -243,7 +243,7 @@ public sealed partial class ConfirmLiveSheet : Component
             P.Id("archived")[$"archived={_archived}"],
             P.Id("ticks")[$"ticks={_ticks}"],
             Button.Id("open").OnClick(() => _open = true)["open"],
-            Ui.Modal.Name("well").Flyout().Open(_open).OnClose(() => _open = false)[
+            Ui.Dialog.Name("well").Flyout().Open(_open).OnClose(() => _open = false)[
                 _open
                     ? Div[
                         // A control that comes and goes before the delete: the delete's handler id moves with it.

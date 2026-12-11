@@ -141,7 +141,7 @@ public sealed class ConfiguredRelationshipReadTests : IAsyncLifetime
     public async Task A_configured_navigation_reads_the_configured_table_not_the_one_its_name_ends_in()
     {
         List<(string, string?, string?)> rows;
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             rows = [.. (await TaxedGood
                     .Select(g => new { g.Name, Tax = g.ForeignTaxProductCategory!.Name, Category = g.ProductCategory!.Name }))
@@ -155,7 +155,7 @@ public sealed class ConfiguredRelationshipReadTests : IAsyncLifetime
     public async Task The_configured_target_reads_back_the_rows_that_point_at_it()
     {
         List<string> names;
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             names = await ForeignTaxCategory.Where(c => c.TaxedGoods.Any()).OrderBy(c => c.Id).Select(c => c.Name);
         }
@@ -167,7 +167,7 @@ public sealed class ConfiguredRelationshipReadTests : IAsyncLifetime
     public async Task A_legacy_named_key_part_reaches_its_provider()
     {
         List<string> providers;
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             providers = await ProviderCountry.Where(c => c.CountryId == 19).OrderBy(c => c.TransactionTypeId)
                 .Select(c => c.Provider.Name);
@@ -180,7 +180,7 @@ public sealed class ConfiguredRelationshipReadTests : IAsyncLifetime
     public async Task A_provider_reads_its_vat_numbers_through_the_composite_keyed_rows()
     {
         List<string> numbers;
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             numbers = await Provider.Where(p => p.Id == 1)
                 .Select(p => p.ProviderCountries.Where(c => c.Country.Id == 23).Select(c => c.VatNumber).First());
@@ -193,7 +193,7 @@ public sealed class ConfiguredRelationshipReadTests : IAsyncLifetime
     public async Task Only_the_tenants_own_providers_are_counted_with_their_vat_numbers()
     {
         List<int> counts;
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             counts = await Provider.OrderBy(p => p.Id).Select(p => p.ProviderCountries.Count);
         }

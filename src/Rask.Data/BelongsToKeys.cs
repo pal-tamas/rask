@@ -1,9 +1,10 @@
 using System.Collections.Concurrent;
+using Microsoft.EntityFrameworkCore.Metadata;
 
 namespace Rask.Data;
 
 /// <summary>
-///     The <see cref="BelongsTo{TAggregate}" /> declarations generated code made, by the entity holding them — and the
+///     The <see cref="BelongsTo{TTarget}" /> declarations generated code made, by the entity holding them — and the
 ///     column values EF Core reads and writes through an entity's indexer, by the column's name.
 /// </summary>
 internal static class BelongsToKeys
@@ -40,6 +41,21 @@ internal static class BelongsToKeys
 
         return null;
     }
+
+    /// <summary>
+    ///     Whether <paramref name="key" /> is the relationship a <c>BelongsTo</c> stands for: a reference across the border,
+    ///     never the key a child is held to its parent by, whatever row it names.
+    /// </summary>
+    public static bool IsReference(IReadOnlyForeignKey key) =>
+        Any && key.Properties is [var only] &&
+        ByKey.GetOrAdd(key.DeclaringEntityType.ClrType, static type => Columns(type)).ContainsKey(only.Name);
+
+    /// <summary>Whether <paramref name="key" /> is the column of a reference <paramref name="entity" /> or a base declares.</summary>
+    public static bool IsColumn(Type entity, string key) =>
+        Any && ByKey.GetOrAdd(entity, static type => Columns(type)).ContainsKey(key);
+
+    /// <summary><paramref name="value" /> as its column holds it: a reference's id, anything else as it is.</summary>
+    public static object? AsStored(object? value) => value is IHeldReference reference ? reference.Key : value;
 
     /// <summary>The value of the column <paramref name="key" />: the id the entity's reference holds.</summary>
     public static object? Read(object entity, string key) => Column(entity, key).Read(entity);

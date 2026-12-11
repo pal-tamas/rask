@@ -41,7 +41,7 @@ public class CqrsCodecNestedTypesTests
             message,
             new CqrsCodecGenerator(),
             options,
-            "Rask.Cqrs", "Rask.Cqrs.Client", "Rask.Wire", "Microsoft.Extensions.DependencyInjection.Abstractions");
+            "Rask.Cqrs", "Rask.Cqrs.TestTransport", "Rask.Wire", "Microsoft.Extensions.DependencyInjection.Abstractions");
 
         Assert.Empty(run.GeneratedCompileErrors());
     }
@@ -55,7 +55,7 @@ public class CqrsCodecNestedTypesTests
             Messages,
             new CqrsCodecGenerator(),
             options,
-            "Rask.Cqrs", "Rask.Cqrs.Client", "Rask.Wire", "Microsoft.Extensions.DependencyInjection.Abstractions");
+            "Rask.Cqrs", "Rask.Cqrs.TestTransport", "Rask.Wire", "Microsoft.Extensions.DependencyInjection.Abstractions");
         var generated = string.Concat(run.RunResult.Results.SelectMany(r => r.GeneratedSources).Select(s => s.SourceText));
 
         Assert.Contains("Orders.Ship", generated, StringComparison.Ordinal);

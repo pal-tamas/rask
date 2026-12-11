@@ -41,8 +41,7 @@ Program.cs says nothing (`RaskApp.Create(args).Run<App>()`, or `builder.Services
 Code can override it — `builder.Services.AddRask(culture: "hu")` joins the list and becomes the default, and on
 `RaskApp` `app.Configure(c => c.Cultures.Add("hu"))` does the same — but needs not.
 
-It leaves automatic validation as it is: on by default, and off only where the app set
-`RaskValidation.AutoValidate = false` itself — and there is no longer a language reason to: a bare `[Required]`,
+It leaves automatic validation as it is — always on — and a bare `[Required]`,
 `[StringLength(100)]` or `[Range(1, 10)]` speaks Hungarian too ([below](#a-models-validation-attributes)).
 
 A browser (WebAssembly) app lists them in the same section, read by its **build** — see
@@ -335,16 +334,21 @@ Td[Format.Number(litres)]           // 1 764,6              1,764.6   — no col
 Td[Format.Number(amount, 2)]        // 1 764,60             1,764.60
 Td[Format.Number(litres, atMost: 2)] // 1 764,6 (1764.604)  1,764.6   — rounded, at most two places
 Td[Format.Money(total)]             // 1 200 Ft · 1 764,6 Ft  $1,200 · $1,764.6
-Td[Format.Money(total, "EUR")]      // 1 764,6 EUR          EUR 1,764.6
+Td[supply.Price]                    // 1 764,60 € · 44 514 Ft  €1,764.60 · Ft 44,514   (a Money)
 ```
 
-`Format.Money` writes at most two places, rounded half away from zero, with no padding zeros — `1 200 Ft`, not
-`1 200,00 Ft` — where and how the culture writes an amount. Without a currency it is the culture's country's: a
-language alone is read as its main country's (`hu` as Hungary, `en` as the United States), so a culture configured
-as `"hu"` writes `Ft` and `"en"` writes `$`, as `{x:C}` does. With an ISO 4217 code, the culture's own currency is
-written in its sign (`"HUF"` is `Ft` in Hungarian) and any other in its code (`EUR`), as .NET knows no other currency's
-sign in a culture. A browser app that ships no culture data — one whose `Rask:Cultures` is English alone — writes US
-English's (`$1,764.6`), which Rask carries built in.
+`Format.Money(amount)` writes a bare `decimal` in the culture's own currency, at most two places, rounded half away
+from zero, with no padding zeros — `1 200 Ft`, not `1 200,00 Ft`. A language alone is read as its main country's
+(`hu` as Hungary, `en` as the United States), so `"hu"` writes `Ft` and `"en"` writes `$`.
+
+Money of a named currency is a [`Money`](domain.md#money-prices-and-vat): `money.ToString()`, `$"{money}"` and
+`Format.Money(money)` write it with Unicode CLDR's sign for the visitor's language (the narrow one where the language
+has it: `€`, `Ft`, `$`) and the places CLDR writes the currency in (its cash digits where it has them: HUF and CZK
+whole, EUR two), where and how the culture writes an amount. The names and signs are CLDR's for the app's own
+languages only — the languages of `Rask:Cultures`, or `<RaskCldrLanguages>en;hu</RaskCldrLanguages>` in the project —
+embedded into the app at build, so a server and its browser half write the same text and a browser downloads only its
+own languages. A language with no data writes the code (`EUR 5.00`). CLDR follows its upstream by itself
+(`scripts/upstream/cldr-money.py`).
 
 A UTC moment — a `DateTimeOffset`, or a `DateTime` of kind `Utc` — is written as the wall clock showed it; an
 unspecified `DateTime` is a wall-clock time already and is written as it is.
@@ -467,7 +471,6 @@ A browser app has no configuration at run time, so its **build** reads `Rask:Cul
 | App | File |
 | --- | --- |
 | `wasm` (standalone) | `wwwroot/appsettings.json` |
-| `wasm-hosted` | the host's `appsettings.json` — the ONE list both halves use |
 
 ```jsonc
 // wwwroot/appsettings.json — published with the app, so anyone can read it: no secrets here
@@ -845,7 +848,7 @@ they say when you set nothing.
 | `SidebarSearch` | Sidebar | `Search` |
 | `CommandEmpty` | Command | `No results found` |
 | `FileItemRemove` | File upload | `Remove file` |
-| `FileTooLarge` | File picker: a picked file larger than its `MaxSize` (`Ui.FilePicker`) | `The file is too large.` |
+| `FileTooLarge` | File field: a picked file larger than its `MaxSize` (`Ui.Field.Bind` over an `Upload`) | `The file is too large.` |
 | `ValidationRequired` | Validation | `This field is required.` |
 | `ValidationWholeNumber` | Validation | `Enter a whole number.` |
 | `ValidationNumber` | Validation | `Enter a number.` |
@@ -855,6 +858,17 @@ they say when you set nothing.
 | `ValidationNotFound` | Validation — a form's list of ids or rows (Rask.Data) | `Something chosen here does not exist.` |
 | `ValidationNoSuch` | Validation — a reference, or an id an operation is handed, that names no row; `{0}` the referencing member's `[Display(Name)]`, else the aggregate's type name in words (Rask.Data) | `No such {0}.` |
 | `ValidationDuplicateRow` | Validation — a form's list of rows | `The same row is in this list twice.` |
+| `MoneyCurrencyUnknown` | Money — a currency code ISO 4217 does not have (`Currency.Of`, `InvalidCurrency`); `{0}` the code | `"{0}" is no ISO 4217 currency code.` |
+| `MoneyCountryUnknown` | Money — a country code ISO 3166-1 does not have (`Country.Of`, `InvalidCountry`); `{0}` the code | `"{0}" is no ISO 3166-1 country code.` |
+| `MoneyPricingRate` | Money — a net and a gross the VAT rate does not join within one minor unit (`Pricing.FromBoth`, `InvalidPricing`); `{0}` the net, `{1}` the gross, `{2}` the rate | `The net {0} and the gross {1} do not agree at {2}% VAT.` |
+| `MoneyPricingNet` | Money — a net above the gross or of the other sign (`Pricing.FromBoth`, `InvalidPricing`); `{0}` the net, `{1}` the gross | `The net {0} does not fit the gross {1}.` |
+| `MoneyCurrencyMismatch` | Money — two currencies counted together (`CurrencyMismatch`); `{0}` and `{1}` the codes | `{0} and {1} cannot be counted together.` |
+| `AccountNameTaken` | Accounts — a sign-in name another account holds, under `Name` (`User.Create` / `User.Update` of an `IUser`) | `Another account already signs in with this name.` |
+| `AccountEmailTaken` | Accounts — an address another account holds, under `Name` (`User.Create` / `User.Update`) | `Another account already signs in with this email address.` |
+| `AccountEmailInvalid` | Accounts — a sign-in that is no email address, under `Name` | `Enter a valid email address.` |
+| `AccountNameLength` | Accounts — a blank or too long `[SignInName]`; `{0}` the longest | `A name is 1 to {0} characters.` |
+| `AccountPasswordTooShort` | Accounts — a password under `MinimumPasswordLength`, under `Password`; `{0}` the fewest characters | `Passwords must be at least {0} characters.` |
+| `AccountPasswordTooLong` | Accounts — a password longer than bcrypt takes, under `Password`; `{0}` the most bytes | `Passwords must be at most {0} bytes.` |
 | `ValidationDateMin` | Validation — a date typed into a picker before its `Min` | `Choose a date on or after {0}.` |
 | `ValidationDateMax` | Validation — a date typed into a picker after its `Max` | `Choose a date on or before {0}.` |
 | `ValidationUnavailable` | Validation — a date or time typed into a picker that is `Unavailable` | `{0} is not available.` |
@@ -889,6 +903,9 @@ they say when you set nothing.
 | `ValidationBase64` | Validation — `[Base64String]` | `Enter valid Base64 text.` |
 | `ValidationInvalid` | Validation — `[EnumDataType]` | `Enter a valid value.` |
 | `FormSaveFailed` | Form | `The save failed. Please try again.` |
+| `FormChangedMeanwhile` | A form over a query (`Form.Model(query)`), when the record was saved meanwhile and the reader changed the copy | `Someone changed this meanwhile.` |
+| `FormReload` | Beside `FormChangedMeanwhile`: takes the record as stored now | `Reload` |
+| `PhoneNationalPrefixAfterCountryCode` | Phone — the national prefix typed after the calling code (`+36 06 30…`); `{0}` the calling code, `{1}` the prefix, `{2}` the number meant | `Leave out the national prefix {1} after +{0}: {2}.` |
 | `ErrorReference` | Error page | `The problem has been recorded. If it keeps happening, quote this reference: {0}` |
 | `HandlerFailed` | Toast | `That did not work. Please try again.` |
 | `ErrorTitle` | Error page | `Application error` |
@@ -939,45 +956,15 @@ they say when you set nothing.
 | `ValidationRangeAfter` | Validation — a strict range's end not after its start (`Range(Start, End, Strict: true)`) | `It must be after the start, {0}.` |
 | `ValidationTaken` | Validation — a unique rule declared `IsUnique(taken => …)` when the row it collided with is not the reader's to name (another tenant's) or cannot be read (Rask.Data) | `This is already taken.` |
 | `ValidationInUse` | Validation — a delete refused by `WhenReferenced<T>(refs => …)` when no row still pointing at it is the reader's to name, and nothing else says a sentence (Rask.Data) | `This is still in use, so it cannot be deleted.` |
+| `NoSuchKey` | Not found — what `Find(id)` throws (`NotFound`; the sentence lives in Rask's core, Hungarian included) for a key no row has, `{0}` the aggregate's name, `{1}` the key (Rask.Data) | `No such {0}: {1}.` |
 | `ValidationChangedSince` | Validation — a save over an aggregate somebody else saved since it was read, about the whole form (`Find(id, version)`, `Update`, `Save()`; Rask.Data) | `Someone else changed this in the meantime. Reload it and try again.` |
-| `ValidationDeletedSince` | Validation — a write over a row somebody else deleted since it was read, about the whole form (a versioned entry, the editor dialog's Delete; Rask.Data) | `Someone else deleted this in the meantime.` |
-| `EditorSaved` | Editor: What the toast says once an editor dialog's form has saved (`Ui.EditorDialog`). | `Saved` |
-| `EditorDeleted` | Editor: What the toast says once an editor dialog's record has been deleted (`Ui.EditorDialog`). | `Deleted` |
-| `EditorNotFound` | Editor: What an editor dialog shows for an id no row has any more (`Ui.EditorDialog`). | `It is not there any more.` |
-| `EditorDelete` | Editor: The label of an editor dialog's delete button (`Ui.EditorDialog.Delete`). | `Delete` |
-| `EditorDeleteQuestion` | Editor: What an editor dialog asks before it deletes its record (`Ui.EditorDialog.Delete`). | `Delete it? This cannot be undone.` |
+| `ValidationDeletedSince` | Validation — a write over a row somebody else deleted since it was read, about the whole form (a versioned entry, an editor's Delete; Rask.Data) | `Someone else deleted this in the meantime.` |
+| `EditorNew` | Editor: the heading of an aggregate's editor over a record not yet saved (`Driver.Editor(…)`), `{0}` the aggregate's name, lowered | `New {0}` |
+| `EditorEdit` | Editor: the heading of an aggregate's editor over a stored record (`Driver.Editor(…)`), `{0}` the aggregate's name, lowered | `Edit {0}` |
+| `EditorNotFound` | Editor: what an aggregate's editor shows for a record deleted since it was opened (`Driver.Editor(…)`) | `It is not there any more.` |
+| `EditorDelete` | Editor: the label of an aggregate's editor's delete button (`Driver.Editor(…)`) | `Delete` |
+| `EditorDeleteQuestion` | Editor: what an aggregate's editor asks before it deletes its record (`Driver.Editor(…)`) | `Delete it? This cannot be undone.` |
 | `ChangeClear` | Change: the Clear beside a field whose value may be taken away rather than kept (`Change<T>`, `Ui.Field.Bind`) | `Clear` |
-| `SignInHeading` | Sign in: the card's heading when no `Title` is given | `Sign in` |
-| `SignInEmail` | Sign in: the address field's label | `Email` |
-| `SignInPassword` | Sign in: the password field's label | `Password` |
-| `SignInRemember` | Sign in: the remember-me checkbox (`Remember()`) | `Remember me` |
-| `SignInSubmit` | Sign in: the submit button | `Sign in` |
-| `SignInOr` | Sign in: between the form and the passkey button | `or` |
-| `SignInPasskey` | Sign in: the passkey button (`Passkey()`) | `Sign in with a passkey` |
-| `SignInWrongEmail` | Sign in: a wrong address or password | `Wrong email or password.` |
-| `SignInWrongName` | Sign in: a wrong name or password (`NameLabel`) | `Wrong name or password.` |
-| `SignInTooManyAttempts` | Sign in: the throttle has stopped further tries | `Too many attempts. Wait a minute and try again.` |
-| `SignInNotAllowed` | Sign in: an account that may not sign in | `This account is not allowed to sign in.` |
-| `SignInEmailNotConfirmed` | Sign in: an address not confirmed yet | `Confirm your email address before signing in. The link was sent when you registered.` |
-| `SignInPasskeyRejected` | Sign in: a passkey that could not be used | `That passkey could not be used. Try again, or use your password.` |
-| `WorkNotices` | Work notices: the bell's name and the flyout's heading | `Background work` |
-| `WorkNoticesUnread` | Work notices: the bell's name with a count | `Background work, {0} new` |
-| `WorkNone` | Work notices: nothing to show | `No background work.` |
-| `WorkRunning` | Work notices: a job that runs and said nothing | `Running…` |
-| `WorkProgress` | Work notices: a count | `{0} of {1}` |
-| `WorkDone` | Work notices: done | `Done` |
-| `WorkFailed` | Work notices: failed | `Failed` |
-| `WorkStopped` | Work notices: stopped | `Stopped` |
-| `WorkEndedDone` | Work notices: announced when one is done | `{0} is done.` |
-| `WorkEndedFailed` | Work notices: announced when one fails | `{0} failed.` |
-| `WorkEndedStopped` | Work notices: announced when one is stopped | `{0} was stopped.` |
-| `WorkWarned` | Work notices: a job done with a warning | `Warning` |
-| `WorkEndedWarned` | Work notices: announced when one ends with a warning | `{0} is done, with a warning.` |
-| `WorkBatch` | Work notices: the heading of a batch | `{0} · {1} items` |
-| `WorkBatchDone` | Work notices: toast when a batch is done | `All {0} items are done.` |
-| `WorkBatchWarned` | Work notices: toast when a batch ends with a warning | `{0} items are done, some with a warning.` |
-| `WorkBatchFailed` | Work notices: toast when a batch ends with a failure | `{0} items ended, some failed.` |
-| `WorkBatchStopped` | Work notices: toast when a batch ends with a stop | `{0} items ended, some were stopped.` |
 | `ColorPickerOpen` | Color picker | `Open color picker` |
 | `ColorPickerOpenWith` | Color picker | `Open color picker, {0}` |
 | `ColorPickerInput` | Color picker | `Color` |

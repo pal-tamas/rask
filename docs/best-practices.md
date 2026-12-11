@@ -171,7 +171,7 @@ mistake, the rule notes the ID.
   types must be `string` or `IParsable<T>` (**RASK011** otherwise), and must match a route constraint
   (`{id:int}`) when present. What the URL does not carry keeps the property's initializer —
   `[QueryParam] public int Page { get; set; } = 1;`, and an optional segment left out
-  (`{count?}` with `[RouteParam] public int Count { get; set; } = 5;`) alike — and a query value the property
+  (`{count?}` with `public int Count { get; set; } = 5;`) alike — and a query value the property
   cannot hold (`?page=two`) is read as absent, never an error. Link with the generated, refactor-proof
   `Routes.Page(...)` builder, not hand-written paths: it writes only the query arguments it is given, so
   `Routes.OrdersPage()` is the clean `/orders` and `Routes.OrdersPage(Page: 3)` is `/orders?Page=3` — do not
@@ -197,7 +197,7 @@ mistake, the rule notes the ID.
   (`Product.Where(…)`) and changes through the operation's entry (`await Product.Reprice(id, version, price)`): one
   aggregate, one transaction, its rules asked by the save. Nothing injects a `DbContext` — a Server session is
   long-lived and a context is not, so Rask opens one per read and per write. A rule is a value object's or the
-  aggregate's (`Refuse`, `Rules()`), never re-checked on the page; another aggregate changes from a domain event.
+  aggregate's (a `Conflict` it throws, `Rules()`), never re-checked on the page; another aggregate changes from a domain event.
   See [domain modelling](domain.md).
 - **Load in a lifecycle hook, store in a field, render the field** — never query in `Render()`
   (which runs on every event the page hears). For an event-handler mutation, do the work and reload; the awaited
@@ -304,7 +304,7 @@ mistake, the rule notes the ID.
 | Subscribing to an event without unsubscribing | Pair `+=` in `OnMount` with `-=` in `OnUnmount` |
 | A context injected into a page or a handler to save | The aggregate's operation entry: `await Supply.Update(id, version, …)` |
 | A service class that loads two aggregates and saves both | One aggregate per operation; the other follows from a domain event |
-| `throw new InvalidOperationException(…)` in a rule | `Refuse.When(…, () => Field, "…")` — shown under the field |
+| `throw new InvalidOperationException(…)` in a rule | `throw new MonthClosed()` — a sealed `Conflict` of its own with its `Sentence`; a value under a field is a `Problem.At(…)` in `Rules()` |
 | SQL or a provider API in app code (**RASK177**, raw SQL **RASK209**, a new migration's `Sql(…)` **RASK213**) | a bare `OrderBy` (the app's language), `Db.Lock`, `.Covering(…)`, a value object's `Scale`, LINQ, a data step `b.Data(…)` |
 | Async HTTP calls without the token | Thread `Component.CancellationToken` through |
 | Any auth token in `localStorage` | The `HttpOnly` session cookie the battery already sets |
@@ -315,4 +315,4 @@ mistake, the rule notes the ID.
 ---
 
 See also the [diagnostics reference](diagnostics.md) for every RASK0xx ID and its fix, and
-[CLAUDE.md](../CLAUDE.md) for the contributor-facing map of the framework internals.
+the [framework map](development-workflow.md#framework-map) for the contributor-facing map of the framework internals.

@@ -182,10 +182,6 @@ public sealed class UiKitDataDisplayTests(WasmExampleAppFixture app, PlaywrightF
             await Expect(body).ToHaveCSSAsync("border-radius", "12px");
             await Expect(profile.Locator("> [data-ui-card-header] [data-ui-card-heading]")).ToHaveTextAsync("Profile");
         });
-
-        await StepAsync("on a wide screen a card's facts lie side by side", () => CardFactsLieAsync(1280, 720));
-
-        await StepAsync("on a phone a card's facts lie one under another", () => CardFactsLieAsync(390, 844));
     });
 
     [Fact]
@@ -459,16 +455,16 @@ public sealed class UiKitDataDisplayTests(WasmExampleAppFixture app, PlaywrightF
             await scope.Locator("th", new() { HasText = "City" }).Locator("button").ClickAsync();
             await Expect(Page).ToHaveURLAsync(new Regex(@"\?sort=city$"), new() { Timeout = 15_000 });
             await scope.Locator("th", new() { HasText = "City" }).Locator("button").ClickAsync();
-            await Expect(Page).ToHaveURLAsync(new Regex(@"^(?=.*[?&]sort=city)(?=.*[?&]dir=desc)(?!.*page=)"), new() { Timeout = 15_000 });
+            await Expect(Page).ToHaveURLAsync(new Regex(@"^(?=.*[?&]sort=city)(?=.*[?&]dir=descending)(?!.*page=)"), new() { Timeout = 15_000 });
             await Expect(rows.First).ToContainTextAsync("Tirana");
             await scope.Locator("[data-ui-pagination] a[aria-label^='Next']:visible").ClickAsync();
             await scope.Locator("[data-ui-pagination] a[aria-label^='Next']:visible").ClickAsync();
-            await Expect(Page).ToHaveURLAsync(new Regex(@"^(?=.*[?&]sort=city)(?=.*[?&]dir=desc).*[?&]page=3$"), new() { Timeout = 15_000 });
+            await Expect(Page).ToHaveURLAsync(new Regex(@"^(?=.*[?&]sort=city)(?=.*[?&]dir=descending).*[?&]page=3$"), new() { Timeout = 15_000 });
             await Expect(rows).ToHaveCountAsync(2);
             await deletes.First.ClickAsync();
             await Expect(rows).ToHaveCountAsync(1);
             await deletes.First.ClickAsync();
-            await Expect(Page).ToHaveURLAsync(new Regex(@"^(?=.*[?&]sort=city)(?=.*[?&]dir=desc).*[?&]page=2$"), new() { Timeout = 15_000 });
+            await Expect(Page).ToHaveURLAsync(new Regex(@"^(?=.*[?&]sort=city)(?=.*[?&]dir=descending).*[?&]page=2$"), new() { Timeout = 15_000 });
             await Expect(rows).ToHaveCountAsync(5);
 
             await scope.Locator("input[placeholder='Search suppliers']").FillAsync("zzz");
@@ -764,30 +760,6 @@ public sealed class UiKitDataDisplayTests(WasmExampleAppFixture app, PlaywrightF
         // 100ms is 40% of the run, which Tailwind's default curve has 61% of the way open.
         Assert.True(open > closed + 10, $"the item opened from {closed}px to only {open}px");
         Assert.True(Math.Abs(midway - (closed + ((open - closed) * 0.614))) < 1, $"100ms in, the item was {midway}px between {closed}px and {open}px");
-    }
-
-    private async Task CardFactsLieAsync(int width, int height)
-    {
-        await Page.SetViewportSizeAsync(width, height);
-        var facts = Page.Locator("#ui-driver-facts");
-        await facts.ScrollIntoViewIfNeededAsync();
-        await Expect(facts.Locator("> div > dt")).ToHaveCountAsync(4);
-        var tops = await facts.EvaluateAsync<double[]>("dl => [...dl.children].map(d => Math.round(d.getBoundingClientRect().top))");
-        var drawn = await facts.Locator("> div").First.EvaluateAsync<string[]>(
-            "d => { const [t, v] = d.children; return [t.tagName, getComputedStyle(t).fontSize, v.tagName, getComputedStyle(v).fontSize, getComputedStyle(v).marginLeft]; }");
-
-        // A term of Flux's small text over a value of its body text, the value not indented as a bare <dd> is.
-        Assert.Equal(["DT", "12px", "DD", "14px", "0px"], drawn);
-        await Expect(facts.Locator("> div").Last.Locator("dd")).ToHaveTextAsync("–");
-        if (width < 640)
-        {
-            Assert.Equal(tops.Order(), tops);
-            Assert.Equal(4, tops.Distinct().Count());
-        }
-        else
-        {
-            Assert.Equal(tops[0], tops[1]);
-        }
     }
 
     // Holds the fleet table's columns to their widths from its first page on, at the viewport's width.

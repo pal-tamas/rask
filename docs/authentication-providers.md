@@ -15,7 +15,7 @@ For an external IdP, let ASP.NET's OIDC handler own the login redirect; Rask rea
 > `Rask.Auth` owns the cookie and configures it last, so a `.AddCookie()` of your own is redundant
 > here and its settings would be overwritten by `AuthOptions`. The IdP performs the *challenge*; the
 > session it produces is still the battery's cookie. In an app with no accounts of
-> Rask's (no `User : Authenticatable`) the cookie is yours again — add `.AddCookie()` back and set
+> Rask's (no `User : IUser`) the cookie is yours again — add `.AddCookie()` back and set
 > `DefaultScheme` yourself.
 
 ```csharp

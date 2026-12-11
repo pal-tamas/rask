@@ -10,7 +10,7 @@ public sealed class Login : Aggregate<Guid>
 
     public DateTime ExpiresAt { get; private set; }
 
-    public static Login Until(DateTime expiresAt) => new() { Id = Guid.CreateVersion7(), ExpiresAt = expiresAt };
+    public static Login Until(DateTime expiresAt) => new() { ExpiresAt = expiresAt };
 }
 
 /// <summary>A receipt kept for a while after it was issued: what a prune with a <c>keep</c> clears.</summary>
@@ -20,7 +20,7 @@ public sealed class Receipt : Aggregate<Guid>
 
     public DateTime IssuedAt { get; private set; }
 
-    public static Receipt Issued(DateTime at) => new() { Id = Guid.CreateVersion7(), IssuedAt = at };
+    public static Receipt Issued(DateTime at) => new() { IssuedAt = at };
 }
 
 /// <summary>The tenant a <see cref="Visit" /> belongs to.</summary>
@@ -28,7 +28,7 @@ public sealed class PruneShop : Aggregate<Guid>
 {
     private PruneShop() { }
 
-    public static PruneShop Open() => new() { Id = Guid.CreateVersion7() };
+    public static PruneShop Open() => new();
 }
 
 /// <summary>A tenant's row, pruned across every tenant.</summary>
@@ -38,7 +38,7 @@ public sealed class Visit : Aggregate<Guid>, IBelongsTo<PruneShop>
 
     public bool Old { get; private set; }
 
-    public static Visit Of(bool old) => new() { Id = Guid.CreateVersion7(), Old = old };
+    public static Visit Of(bool old) => new() { Old = old };
 }
 
 /// <summary>A soft-deleted aggregate: its prune removes the stamped rows for good.</summary>
@@ -48,7 +48,7 @@ public sealed class Draft : Aggregate<Guid>, ISoftDeletes
 
     public string Name { get; private set; } = "";
 
-    public static Draft Named(string name) => new() { Id = Guid.CreateVersion7(), Name = name };
+    public static Draft Named(string name) => new() { Name = name };
 }
 
 /// <summary>An aggregate whose delete a handler hears: a statement would skip it, so its prune is refused.</summary>

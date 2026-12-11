@@ -3,7 +3,7 @@
 Accounts for a [Rask](https://rask.sh) app: **register, sign in, sign out**, plus **email confirmation
 and password reset**.
 
-The account is the app's own `User : Authenticatable` aggregate — PBKDF2 or bcrypt password hashing, a session
+The account is the app's own `User : IUser` aggregate — PBKDF2 or bcrypt password hashing, a session
 row per signed-in device you can list and end, throttling rather than lockout, and **passkeys** beside the
 password — behind Rask's own host-neutral surface. The code you write to read
 the current user or gate a page does not change between hosts.
@@ -30,7 +30,7 @@ public sealed class Header(IUserProvider users) : Component
 
 Registering emails a confirmation link; `/forgot-password` emails a reset link. Both go out through
 the app's own mail queue, and `/reset-password` and `/confirm-email` are where those links land —
-pages `rask new` writes into the app, like `/register`; the sign-in form itself is the kit's `Ui.SignIn`, placed by the app's own `/login` page.
+pages `rask new` writes into the app, like `/register` and `/login` — a plain form calling `User.SignIn`.
 
 **Confirmation does not block sign-in by default.** A freshly scaffolded app has no SMTP configured,
 so requiring it out of the box would let the first registration succeed and then be unable to sign in,
@@ -76,6 +76,6 @@ protected override void OnModelCreating(ModelBuilder modelBuilder) => modelBuild
 Then `rask db add AddAuth && rask db update`.
 
 In an app on `Rask.Server` this is already wired — auth is always registered, and quiet in an app that declares
-no `User : Authenticatable`.
+no `User : IUser`.
 
 Full documentation: [rask.sh](https://rask.sh) · `docs/authentication.md`

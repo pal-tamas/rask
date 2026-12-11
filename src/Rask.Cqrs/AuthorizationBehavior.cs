@@ -7,7 +7,7 @@ namespace Rask.Cqrs;
 // The endpoint has always checked a handler's [Authorize] for a request that arrives over HTTP; this is the same
 // check for one dispatched in-process, where a page calling Dispatcher.Send would otherwise walk straight past it.
 /// <summary>
-///     Refuses a dispatched request with a <see cref="ForbiddenException" /> when its handler's
+///     Refuses a dispatched request with a <see cref="Forbidden" /> when its handler's
 ///     <c>[Authorize]</c> does not admit the user the work in flight is for.
 /// </summary>
 internal sealed class AuthorizationBehavior<TRequest, TResult>(IServiceProvider services) : IPipelineBehavior<TRequest, TResult>

@@ -12,7 +12,7 @@ public sealed class RefCompany : Aggregate<Guid>, IBelongsTo<GuidShop>
 
     public string Name { get; private set; } = "";
 
-    public static RefCompany Named(string name) => new() { Id = Guid.NewGuid(), Name = name };
+    public static RefCompany Named(string name) => new() { Name = name };
 
     public static void Configure(EntityTypeBuilder<RefCompany> builder) => builder.WhenMissing("No such company.");
 }
@@ -24,7 +24,7 @@ public sealed class RefDepot : Aggregate<Guid>, IBelongsTo<GuidShop>
 
     public string Name { get; private set; } = "";
 
-    public static RefDepot Named(string name) => new() { Id = Guid.NewGuid(), Name = name };
+    public static RefDepot Named(string name) => new() { Name = name };
 }
 
 /// <summary>A tenant's truck: of a company, parked at a depot, its axles each serviced at a depot.</summary>
@@ -41,7 +41,7 @@ public sealed class RefTruck : Aggregate<Guid>, IBelongsTo<GuidShop>
     public IReadOnlyList<RefAxle> Axles { get; private set; } = [];
 
     public static RefTruck Of(string plate, Guid? company = null, Guid? depot = null) =>
-        new() { Id = Guid.NewGuid(), Plate = plate, RefCompanyId = company, RefDepotId = depot };
+        new() { Plate = plate, RefCompanyId = company, RefDepotId = depot };
 
     public void Renamed(string plate) => Plate = plate;
 
@@ -62,23 +62,51 @@ public sealed class RefAxle : Entity<Guid>
 
     public Guid ServicedAtId { get; private set; }
 
-    internal static RefAxle At(Guid depot) => new() { Id = Guid.NewGuid(), ServicedAtId = depot };
+    internal static RefAxle At(Guid depot) => new() { ServicedAtId = depot };
 
     public static void Configure(EntityTypeBuilder<RefAxle> builder) =>
         builder.HasOne<RefDepot>().WithMany().HasForeignKey(a => a.ServicedAtId);
 }
 
-/// <summary>A load with no tenant of its own: the tenant's whose truck carries it.</summary>
-public sealed class RefLoad : Aggregate<Guid>, IBelongsToTenantThrough<RefTruck>
+/// <summary>A tenant's load, on one of the tenant's trucks.</summary>
+public sealed class RefLoad : Aggregate<Guid>, IBelongsTo<GuidShop>
 {
     private RefLoad() { }
 
     public Guid RefTruckId { get; private set; }
 
-    public static RefLoad On(Guid truck) => new() { Id = Guid.NewGuid(), RefTruckId = truck };
+    public static RefLoad On(Guid truck) => new() { RefTruckId = truck };
 
     public static void Configure(EntityTypeBuilder<RefLoad> builder) =>
         builder.HasOne<RefTruck>().WithMany().HasForeignKey(l => l.RefTruckId);
+}
+
+/// <summary>A clerk's id: typed over a Guid, as an app's user id is once its numbers moved to Guids.</summary>
+public readonly partial record struct RefClerkId(Guid Value);
+
+/// <summary>A tenant's clerk — or, with no tenant, the administrator's own account.</summary>
+public sealed class RefClerk : Aggregate<RefClerkId>, IBelongsTo<GuidShop>
+{
+    private RefClerk() { }
+
+    public string Name { get; private set; } = "";
+
+    public static RefClerk Named(string name) => new() { Name = name };
+}
+
+/// <summary>A tenant's slip, signed under the typed id of the clerk who wrote it.</summary>
+public sealed class RefSlip : Aggregate<Guid>, IBelongsTo<GuidShop>
+{
+    private RefSlip() { }
+
+#pragma warning disable RASK269 // a hand-held typed id under a configured relationship is the tenant check this shape tests
+    public RefClerkId Author { get; private set; }
+#pragma warning restore RASK269
+
+    public static RefSlip By(RefClerkId author) => new() { Author = author };
+
+    public static void Configure(EntityTypeBuilder<RefSlip> builder) =>
+        builder.HasOne<RefClerk>().WithMany().HasForeignKey(s => s.Author);
 }
 
 /// <summary>
@@ -102,7 +130,7 @@ public sealed class ReferencedTenantTests : IDisposable
         await using var database = await Start();
         var (acmeCompany, _) = await Companies();
 
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             await RefTruck.Of("ABC-1", acmeCompany).Save(cancellationToken: Token);
 
@@ -116,9 +144,9 @@ public sealed class ReferencedTenantTests : IDisposable
         await using var database = await Start();
         var (_, globexCompany) = await Companies();
 
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
-            var refused = await Assert.ThrowsAsync<RaskValidationException>(
+            var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(
                 () => RefTruck.Of("ABC-1", globexCompany).Save(cancellationToken: Token));
 
             Assert.Equal(["No such company."], refused.Errors["RefCompanyId"]);
@@ -131,9 +159,9 @@ public sealed class ReferencedTenantTests : IDisposable
     {
         await using var database = await Start();
 
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
-            var refused = await Assert.ThrowsAsync<RaskValidationException>(
+            var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(
                 () => RefTruck.Of("ABC-1", Guid.NewGuid()).Save(cancellationToken: Token));
 
             Assert.Equal(["No such company."], refused.Errors["RefCompanyId"]);
@@ -146,9 +174,9 @@ public sealed class ReferencedTenantTests : IDisposable
         await using var database = await Start();
         var globexDepot = await Depot(Globex, "north");
 
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
-            var refused = await Assert.ThrowsAsync<RaskValidationException>(
+            var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(
                 () => RefTruck.Of("ABC-1", depot: globexDepot).Save(cancellationToken: Token));
 
             Assert.Equal(["No such depot."], refused.Errors["RefDepotId"]);
@@ -162,13 +190,13 @@ public sealed class ReferencedTenantTests : IDisposable
         var acmeDepot = await Depot(Acme, "south");
         var globexDepot = await Depot(Globex, "north");
 
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             var truck = RefTruck.Of("ABC-1");
             truck.ServicedAt(acmeDepot);
             truck.ServicedAt(globexDepot);
 
-            var refused = await Assert.ThrowsAsync<RaskValidationException>(() => truck.Save(cancellationToken: Token));
+            var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => truck.Save(cancellationToken: Token));
 
             Assert.Equal(["No such ref depot."], refused.Errors["Axles[1].ServicedAtId"]);
             Assert.False(refused.Errors.ContainsKey("Axles[0].ServicedAtId"));
@@ -182,9 +210,9 @@ public sealed class ReferencedTenantTests : IDisposable
         var (_, globexCompany) = await Companies();
         var globexDepot = await Depot(Globex, "north");
 
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
-            var refused = await Assert.ThrowsAsync<RaskValidationException>(
+            var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(
                 () => RefTruck.Of("ABC-1", globexCompany, globexDepot).Save(cancellationToken: Token));
 
             Assert.Equal(["RefCompanyId", "RefDepotId"], refused.Errors.Keys.Order(StringComparer.Ordinal));
@@ -198,7 +226,7 @@ public sealed class ReferencedTenantTests : IDisposable
         var (_, globexCompany) = await Companies();
         var id = await Lent(database, globexCompany);
 
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             var truck = (await RefTruck.Find(id, cancellationToken: Token))!;
             truck.Renamed("ABC-2");
@@ -214,14 +242,14 @@ public sealed class ReferencedTenantTests : IDisposable
         await using var database = await Start();
         var (acmeCompany, globexCompany) = await Companies();
 
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             var truck = RefTruck.Of("ABC-1", acmeCompany);
             await truck.Save(cancellationToken: Token);
             var found = (await RefTruck.Find(truck.Id, cancellationToken: Token))!;
             found.MovedTo(globexCompany);
 
-            var refused = await Assert.ThrowsAsync<RaskValidationException>(() => found.Save(cancellationToken: Token));
+            var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => found.Save(cancellationToken: Token));
 
             Assert.True(refused.Errors.ContainsKey("RefCompanyId"));
             Assert.Equal(acmeCompany, (await RefTruck.First(t => t.Id == truck.Id, Token)).RefCompanyId);
@@ -233,7 +261,7 @@ public sealed class ReferencedTenantTests : IDisposable
     {
         await using var database = await Start();
 
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             var company = RefCompany.Named("acme");
             database.Context.Add(company);
@@ -246,20 +274,20 @@ public sealed class ReferencedTenantTests : IDisposable
     }
 
     [Fact]
-    public async Task A_tenant_through_aggregate_under_another_tenants_parent_is_refused_under_its_field()
+    public async Task A_load_on_another_tenants_truck_is_refused_under_its_field()
     {
         await using var database = await Start();
         Guid globexTruck;
-        using (Tenant.Use(Globex))
+        using (TenantInFlight.Use(Globex))
         {
             var truck = RefTruck.Of("XYZ-9");
             await truck.Save(cancellationToken: Token);
             globexTruck = truck.Id;
         }
 
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
-            var refused = await Assert.ThrowsAsync<RaskValidationException>(
+            var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(
                 () => RefLoad.On(globexTruck).Save(cancellationToken: Token));
 
             Assert.True(refused.Errors.ContainsKey("RefTruckId"));
@@ -274,7 +302,7 @@ public sealed class ReferencedTenantTests : IDisposable
 
         var id = await Lent(database, globexCompany);
 
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             Assert.Equal(globexCompany, (await RefTruck.First(t => t.Id == id, Token)).RefCompanyId);
         }
@@ -288,7 +316,7 @@ public sealed class ReferencedTenantTests : IDisposable
         Guid id;
 
         using (Current.UsePrincipal(Administrator()))
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             var truck = RefTruck.Of("ADM-1", shared);
             await truck.Save(cancellationToken: Token);
@@ -297,9 +325,32 @@ public sealed class ReferencedTenantTests : IDisposable
             Assert.Equal(1, await RefTruck.Count(cancellationToken: Token));
         }
 
-        using (Tenant.Across())
+        using (TenantInFlight.Across())
         {
             Assert.Equal(Acme, (await RefTruck.First(t => t.Id == id, Token)).TenantId);
+        }
+    }
+
+    [Fact]
+    public async Task A_tenants_row_names_the_administrator_of_no_tenant_under_a_typed_user_id_and_not_another_tenants_clerk()
+    {
+        await using var database = await Start();
+        var administrator = await OwnerlessClerk(database);
+        var globexClerk = await Clerk(Globex, "globex");
+
+        Exception? refused;
+        using (Current.UsePrincipal(Administrator()))
+        using (TenantInFlight.Use(Acme))
+        {
+            await RefSlip.By(administrator).Save(cancellationToken: Token);
+            refused = await Record.ExceptionAsync(() => RefSlip.By(globexClerk).Save(cancellationToken: Token));
+        }
+
+        using (TenantInFlight.Use(Acme))
+        {
+            Assert.Contains(nameof(RefSlip.Author), Assert.IsAssignableFrom<UnprocessableContent>(refused).Errors.Keys);
+            Assert.Equal(administrator, await database.Context.Set<RefSlip>().AsNoTracking().Select(s => s.Author).SingleAsync(Token));
+            Assert.Equal(1, await RefSlip.Count(cancellationToken: Token));
         }
     }
 
@@ -310,9 +361,9 @@ public sealed class ReferencedTenantTests : IDisposable
         var (_, globexCompany) = await Companies();
 
         using (Current.UsePrincipal(Administrator()))
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
-            var refused = await Assert.ThrowsAsync<RaskValidationException>(
+            var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(
                 () => RefTruck.Of("ADM-1", globexCompany).Save(cancellationToken: Token));
 
             Assert.Equal(["No such company."], refused.Errors["RefCompanyId"]);
@@ -324,13 +375,37 @@ public sealed class ReferencedTenantTests : IDisposable
     {
         var id = await Company(Globex, "shared");
 
-        using (Tenant.Across())
+        using (TenantInFlight.Across())
         {
             await database.Context.Set<RefCompany>().Where(c => c.Id == id)
                 .ExecuteUpdateAsync(set => set.SetProperty(c => EF.Property<Guid?>(c, Columns.TenantId), (Guid?)null), Token);
         }
 
         return id;
+    }
+
+    // The administrator's account as an app keeps it: a clerk whose tenant is NULL, under a typed id.
+    private static async Task<RefClerkId> OwnerlessClerk(TestDatabase database)
+    {
+        var id = await Clerk(Globex, "administrator");
+
+        using (TenantInFlight.Across())
+        {
+            await database.Context.Set<RefClerk>().Where(c => c.Id == id)
+                .ExecuteUpdateAsync(set => set.SetProperty(c => EF.Property<Guid?>(c, Columns.TenantId), (Guid?)null), Token);
+        }
+
+        return id;
+    }
+
+    private static async Task<RefClerkId> Clerk(Guid tenant, string name)
+    {
+        using (TenantInFlight.Use(tenant))
+        {
+            var clerk = RefClerk.Named(name);
+            await clerk.Save(cancellationToken: Token);
+            return clerk.Id;
+        }
     }
 
     // Signed in with no tenant claim: an administrator, who belongs to no customer.
@@ -340,7 +415,7 @@ public sealed class ReferencedTenantTests : IDisposable
     // An Acme truck of another tenant's company, written inside Tenant.Across(): the deliberate way round.
     private static async Task<Guid> Lent(TestDatabase database, Guid company)
     {
-        using (Tenant.Across())
+        using (TenantInFlight.Across())
         {
             var truck = RefTruck.Of("ABC-1", company);
             database.Context.Add(truck);
@@ -356,7 +431,7 @@ public sealed class ReferencedTenantTests : IDisposable
 
     private static async Task<Guid> Company(Guid tenant, string name)
     {
-        using (Tenant.Use(tenant))
+        using (TenantInFlight.Use(tenant))
         {
             var company = RefCompany.Named(name);
             await company.Save(cancellationToken: Token);
@@ -366,7 +441,7 @@ public sealed class ReferencedTenantTests : IDisposable
 
     private static async Task<Guid> Depot(Guid tenant, string name)
     {
-        using (Tenant.Use(tenant))
+        using (TenantInFlight.Use(tenant))
         {
             var depot = RefDepot.Named(name);
             await depot.Save(cancellationToken: Token);

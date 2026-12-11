@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The rask.sh data demo in a real Chromium, by hand: src/Rask.Site.DataDemo — a Rask.Data aggregate in SQLite inside
-# the tab, listed through Rask.Query, searched with FTS5 and kept across reloads — published exactly as pages.yml
+# the tab, listed through component queries, searched with FTS5 and kept across reloads — published exactly as pages.yml
 # publishes it (Release, native-linked, <base href="/demos/data/">) and served under /demos/data/.
 #
 #   scripts/run-data-demo-e2e-local.sh

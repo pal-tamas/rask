@@ -1,0 +1,130 @@
+#pragma warning disable RASK014 // the test owns the roots it renders; there is no parent to build them
+
+namespace Rask.Core.Tests.Forms;
+
+using static Rask.Core.Tests.Markup;
+
+/// <summary>
+///     <c>Form.Model(query)</c>: a working copy of what the query reads — what the page gives while it loads, a re-read
+///     taken in silently while nothing is changed, and kept, with "changed meanwhile" and a reload, once something is.
+/// </summary>
+public sealed class QueryFormTests
+{
+    [Fact]
+    public void While_the_query_reads_it_draws_what_the_page_gave_and_no_fields()
+    {
+        var page = Page.Render(new QueryNoteForm(new TaskCompletionSource<QueryNote>().Task) { Waiting = P.Id("waiting")["…"] });
+
+        var (waiting, fields) = (page.Exists("#waiting"), page.Exists("#text"));
+
+        Assert.True(waiting);
+        Assert.False(fields);
+    }
+
+    [Fact]
+    public void A_failed_read_draws_what_the_page_gave_for_it()
+    {
+        // A refusal is the answer at once; a passing fault would be tried again for seconds first.
+        var page = Page.Render(new QueryNoteForm(Task.FromException<QueryNote>(new KeyNotFoundException("gone"))));
+
+        Assert.Equal("gone", page.TextOf("#failed"));
+        Assert.False(page.Exists("#text"));
+    }
+
+    [Fact]
+    public async Task A_re_read_is_taken_in_silently_while_the_reader_has_changed_nothing()
+    {
+        var form = new QueryNoteForm(null) { Stored = "First" };
+        var page = Page.Render(form);
+
+        form.Stored = "Second";
+        await page.On("#reread").Click();
+
+        Assert.Equal("Second", page.Find("#text").Attribute("value"));
+        Assert.DoesNotContain("Someone changed this meanwhile.", page.Render(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_re_read_keeps_what_the_reader_typed_and_says_so_until_they_reload()
+    {
+        var form = new QueryNoteForm(null) { Stored = "First" };
+        var page = Page.Render(form);
+        await page.On("#text").Change("Mine");
+
+        form.Stored = "Theirs";
+        await page.On("#reread").Click();
+        var (kept, said) = (page.Find("#text").Attribute("value"), page.Render());
+        await page.Click("Reload");
+
+        Assert.Equal("Mine", kept);
+        Assert.Contains("Someone changed this meanwhile.", said, StringComparison.Ordinal);
+        Assert.Equal("Theirs", page.Find("#text").Attribute("value"));
+        Assert.DoesNotContain("Someone changed this meanwhile.", page.Render(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task The_page_can_say_the_change_made_meanwhile_its_own_way()
+    {
+        var form = new QueryNoteForm(null) { Stored = "First", Own = true };
+        var page = Page.Render(form);
+        await page.On("#text").Change("Mine");
+
+        form.Stored = "Theirs";
+        await page.On("#reread").Click();
+        var said = page.TextOf("#meanwhile");
+        await page.On("#take").Click();
+
+        Assert.Equal("Changed. Take theirs", said);
+        Assert.Equal("Theirs", page.Find("#text").Attribute("value"));
+    }
+
+    [Fact]
+    public async Task A_submit_is_handed_the_working_copy()
+    {
+        var form = new QueryNoteForm(null) { Stored = "First" };
+        var page = Page.Render(form);
+
+        await page.On("#text").Change("Mine");
+        await page.On("form").Submit();
+
+        Assert.Equal("Mine", form.Submitted?.Text);
+    }
+}
+
+internal sealed class QueryNote
+{
+    public string? Text { get; set; }
+}
+
+internal sealed partial class QueryNoteForm(Task<QueryNote>? pending) : Component
+{
+    internal string Stored { get; set; } = "";
+
+    internal Component? Waiting { get; init; }
+
+    internal bool Own { get; init; }
+
+    internal QueryNote? Submitted { get; private set; }
+
+    private Query<QueryNote> Read => Query(() => pending ?? Task.FromResult(new QueryNote { Text = Stored }));
+
+    protected override Component? Render()
+    {
+        var form = Form.Model(Read)
+            .Loading(Waiting)
+            .Failed(e => P.Id("failed")[e.Message])
+            .OnSubmit(n =>
+            {
+                Submitted = n;
+                return Task.CompletedTask;
+            });
+        return
+        [
+            Button.Id("reread").OnClick(() => Read.Reload())["Re-read"],
+            (Own ? form.ChangedMeanwhile(reload => P.Id("meanwhile")["Changed. ", Button.Id("take").Type(ButtonType.Button).OnClick(() => reload())["Take theirs"]]) : form)[n => [
+                Input.Bind(() => n.Text).Id("text"),
+                Button.Type(ButtonType.Submit)["Save"]
+            ]],
+        ];
+    }
+}

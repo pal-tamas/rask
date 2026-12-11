@@ -21,6 +21,11 @@ namespace Rask.Data;
 ///         are no conflict.
 ///     </para>
 ///     <para>
+///         What stood may stand: only a new row is asked, and a changed one whose change is to the rule — its key, its
+///         range, or whether the rule holds it at all. A stored row that already overlaps another is left as it is while
+///         nothing of the rule's changes on it, as the database's own check leaves it (<see cref="NoOverlapSql" />).
+///     </para>
+///     <para>
 ///         A check, not a lock: two saves at the same moment can both pass it, and the database's rule then has the last
 ///         word, answered with the same failure (<see cref="NoOverlapViolation" />).
 ///     </para>
@@ -65,15 +70,23 @@ internal static class NoOverlapRulesOfSave
         {
             foreach (var rule in rules)
             {
-                if (Held(row, rule, valueOf) is not { } held)
+                if (!Asks(row, rule) || Held(row, rule, valueOf) is not { } held)
                 {
                     continue;
                 }
 
-                if (rows.Exists(other => !ReferenceEquals(other.Row, row) && other.Rules.Contains(rule) && Held(other.Row, rule, valueOf) is { } theirs && held.Overlaps(theirs)) ||
-                    await TakenAsync(context, row, rule, held, cancellationToken).ConfigureAwait(false))
+                if (rows.Exists(other => !ReferenceEquals(other.Row, row) && other.Rules.Contains(rule) && Held(other.Row, rule, valueOf) is { } theirs && held.Overlaps(theirs)))
                 {
-                    failures.Add(NoOverlapViolation.FailureOf(rule, [placeOf(row)]));
+                    // The row it overlaps is not stored yet, so there is none to name.
+                    failures.Add(NoOverlapViolation.FailureOf(rule, [placeOf(row)], NoOverlapNaming.Unnamed(row.Metadata, rule)));
+                }
+                else if (await TakenAsync(context, row, rule, held, cancellationToken).ConfigureAwait(false))
+                {
+                    var said = NoOverlapNaming.Of(row.Metadata, rule.Name) is null
+                        ? rule.Message
+                        : await NoOverlapNaming.NamedAsync(row.Metadata, rule, held, Apart(context, row), cancellationToken).ConfigureAwait(false)
+                          ?? NoOverlapNaming.Unnamed(row.Metadata, rule);
+                    failures.Add(NoOverlapViolation.FailureOf(rule, [placeOf(row)], said));
                 }
             }
         }
@@ -81,13 +94,72 @@ internal static class NoOverlapRulesOfSave
         return failures;
     }
 
-    // What the row holds for the rule, or null when the rule does not hold it: a key part that is null, a row its
-    // Where(…) leaves out, a soft-deleted row, or an empty range.
-    private static Span? Held(EntityEntry row, NoOverlapRule rule, Func<EntityEntry, string, object?> valueOf)
+    /// <summary>
+    ///     What <paramref name="row" /> holds for <paramref name="rule" />, its values read through <paramref name="valueOf" />
+    ///     — or null when the rule does not hold it: a key part that is null, a row its <c>Where(…)</c> leaves out, a
+    ///     soft-deleted row, or an empty range.
+    /// </summary>
+    internal static Span? Held(EntityEntry row, NoOverlapRule rule, Func<EntityEntry, string, object?> valueOf) =>
+        Held(row, rule, valueOf, original: false);
+
+    /// <summary>
+    ///     The condition, over a row's <paramref name="from" /> and <paramref name="to" />, that its range is not empty and
+    ///     overlaps <paramref name="held" />'s: half-open, and a null end open.
+    /// </summary>
+    internal static Expression Overlapping(Expression from, Expression to, Span held)
     {
-        var keys = rule.KeyPaths.Select(path => Value(row, path, valueOf)).ToArray();
-        var from = Value(row, rule.FromPath, valueOf);
-        var to = Value(row, rule.ToPath, valueOf);
+        Expression open = Nullable(to.Type) == to.Type ? Expression.Equal(to, Expression.Constant(null, to.Type)) : Expression.Constant(false);
+
+        // Not empty, and not after the held row's end nor ending before its start.
+        Expression overlapping = Expression.OrElse(open, Less(from, to));
+        if (held.To is not null)
+        {
+            overlapping = Expression.AndAlso(overlapping, Less(from, QueryParameter.Of(held.To, to.Type)));
+        }
+
+        return Expression.AndAlso(overlapping, Expression.OrElse(open, Less(QueryParameter.Of(held.From, from.Type), to)));
+    }
+
+    // A new row is asked; a changed one only when the change is the rule's — its key or its range changed, or the rule
+    // did not hold the row before (a filter it entered, a key that was null, a soft delete undone). What stood may stand.
+    private static bool Asks(EntityEntry row, NoOverlapRule rule) =>
+        row.State == EntityState.Added ||
+        rule.KeyPaths.Append(rule.FromPath).Append(rule.ToPath).Any(path => Changed(row, path)) ||
+        Held(row, rule, static (entry, name) => entry.Property(name).OriginalValue, original: true) is null;
+
+    private static bool Changed(EntityEntry row, string path)
+    {
+        var dot = path.IndexOf('.', StringComparison.Ordinal);
+        var property = dot < 0 ? row.Property(path) : row.ComplexProperty(path[..dot]).Property(path[(dot + 1)..]);
+        return property.IsModified && !Equals(property.OriginalValue, property.CurrentValue);
+    }
+
+    // The rows a named row may not be: the refused row itself, and every row of its type this save changes or deletes,
+    // which the database still holds as they were — by the keys they are stored under.
+    private static List<IReadOnlyList<(IReadOnlyProperty Property, object? Value)>> Apart(DbContext context, EntityEntry row)
+    {
+        var apart = new List<IReadOnlyList<(IReadOnlyProperty Property, object? Value)>>();
+        if (row.Metadata.FindPrimaryKey() is not { } key)
+        {
+            return apart;
+        }
+
+        foreach (var entry in context.ChangeTracker.Entries())
+        {
+            if (ReferenceEquals(entry.Entity, row.Entity) || (entry.State is EntityState.Modified or EntityState.Deleted && row.Metadata.IsAssignableFrom(entry.Metadata)))
+            {
+                apart.Add([.. key.Properties.Select(p => ((IReadOnlyProperty)p, entry.Property(p.Name).OriginalValue))]);
+            }
+        }
+
+        return apart;
+    }
+
+    private static Span? Held(EntityEntry row, NoOverlapRule rule, Func<EntityEntry, string, object?> valueOf, bool original)
+    {
+        var keys = rule.KeyPaths.Select(path => Value(row, path, valueOf, original)).ToArray();
+        var from = Value(row, rule.FromPath, valueOf, original);
+        var to = Value(row, rule.ToPath, valueOf, original);
         if (keys.Any(static k => k is null) || from is null ||
             (ConventionRegistry.Has(row.Metadata.ClrType, TraitSet.SoftDelete) && row.Metadata.FindProperty(Columns.DeletedAt) is not null &&
              valueOf(row, Columns.DeletedAt) is not null) ||
@@ -100,7 +172,7 @@ internal static class NoOverlapRulesOfSave
         return span.Empty ? null : span;
     }
 
-    private static object? Value(EntityEntry row, string path, Func<EntityEntry, string, object?> valueOf)
+    private static object? Value(EntityEntry row, string path, Func<EntityEntry, string, object?> valueOf, bool original)
     {
         var dot = path.IndexOf('.', StringComparison.Ordinal);
         if (dot < 0)
@@ -109,7 +181,13 @@ internal static class NoOverlapRulesOfSave
         }
 
         var complex = row.ComplexProperty(path[..dot]);
-        return complex.CurrentValue is null ? null : complex.Property(path[(dot + 1)..]).CurrentValue;
+        var member = complex.Property(path[(dot + 1)..]);
+        if (original)
+        {
+            return member.OriginalValue;
+        }
+
+        return complex.CurrentValue is null ? null : member.CurrentValue;
     }
 
     [UnconditionalSuppressMessage("Trimming", "IL2060",
@@ -127,18 +205,7 @@ internal static class NoOverlapRulesOfSave
             taken = Expression.AndAlso(taken, Expression.Equal(member, QueryParameter.Of(held.Keys[i], member.Type)));
         }
 
-        var from = Member(x, type, rule.FromPath);
-        var to = Member(x, type, rule.ToPath);
-        Expression open = Nullable(to.Type) == to.Type ? Expression.Equal(to, Expression.Constant(null, to.Type)) : Expression.Constant(false);
-
-        // Not empty, and not after the new row's end nor ending before its start.
-        taken = Expression.AndAlso(taken, Expression.OrElse(open, Less(from, to)));
-        if (held.To is not null)
-        {
-            taken = Expression.AndAlso(taken, Less(from, QueryParameter.Of(held.To, to.Type)));
-        }
-
-        taken = Expression.AndAlso(taken, Expression.OrElse(open, Less(QueryParameter.Of(held.From, from.Type), to)));
+        taken = Expression.AndAlso(taken, Overlapping(Member(x, type, rule.FromPath), Member(x, type, rule.ToPath), held));
 
         if (NoOverlapRows.Of(type.ClrType, rule.Name) is { } kept)
         {
@@ -204,7 +271,7 @@ internal static class NoOverlapRulesOfSave
             .AnyAsync((Expression<Func<TEntity, bool>>)taken, cancellationToken);
 
     /// <summary>What a row holds for a rule: its key, and its range — an end of null is open.</summary>
-    private sealed record Span(object?[] Keys, IComparable From, IComparable? To)
+    internal sealed record Span(object?[] Keys, IComparable From, IComparable? To)
     {
         internal bool Empty => To is not null && From.CompareTo(To) >= 0;
 

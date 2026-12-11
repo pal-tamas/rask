@@ -193,10 +193,11 @@ internal static class MomentsInUtc
             + "the code — then add the migration again. An IDesignTimeDbContextFactory of the app's own names it by "
             + "calling services.AddRask(timeZone: …) itself.");
 
-    // [name], a ] in it doubled: a name of any characters, read back as written.
-    private static string Quoted(string name) => "[" + name.Replace("]", "]]", StringComparison.Ordinal) + "]";
+    /// <summary>[name], a ] in it doubled: a name of any characters, read back as written.</summary>
+    internal static string Quoted(string name) => "[" + name.Replace("]", "]]", StringComparison.Ordinal) + "]";
 
-    private static List<string> Unquoted(string text)
+    /// <summary>The names <see cref="Quoted" /> wrote, dot-separated, read back as written.</summary>
+    internal static List<string> Unquoted(string text)
     {
         var names = new List<string>();
         var at = 0;

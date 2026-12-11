@@ -13,7 +13,9 @@ internal static class ComponentLifecycle
             return;
         }
 
-        foreach (var child in component.PersistedChildren.Values)
+        // A snapshot: a handler still in flight (a click the page closes under) can mount a child while the tree is
+        // torn down, and enumerating the live dictionary would then throw instead of disposing.
+        foreach (var child in component.PersistedChildren.Values.ToArray())
         {
             DisposeComponentTree(child);
         }
@@ -55,7 +57,9 @@ internal static class ComponentLifecycle
             return;
         }
 
-        foreach (var child in component.PersistedChildren.Values)
+        // A snapshot: a handler still in flight (a click the page closes under) can mount a child while the tree is
+        // torn down, and enumerating the live dictionary would then throw instead of disposing.
+        foreach (var child in component.PersistedChildren.Values.ToArray())
         {
             await DisposeComponentTreeAsync(child).ConfigureAwait(false);
         }

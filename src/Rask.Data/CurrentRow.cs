@@ -9,7 +9,7 @@ namespace Rask.Data;
 /// </summary>
 /// <remarks>
 ///     <para>
-///         Filled as work starts (<see cref="Prime" />), so the synchronous read <c>Current.Tenant</c> is a
+///         Filled as work starts (<see cref="Prime" />), so the synchronous read <c>Tenant.Current</c> is a
 ///         dictionary lookup. A miss — a key nothing primed, a row a save has just dropped — is answered by ONE
 ///         synchronous query on the spot (<see cref="Read" />), counted, and kept.
 ///     </para>
@@ -110,6 +110,15 @@ internal abstract class CurrentRow(CurrentRowKind kind, Type aggregate)
         return true;
     }
 
+    /// <summary>
+    ///     The key of every row the aggregate has — every tenant, for the tenant's aggregate — as the <see cref="Guid" /> the
+    ///     framework carries, read now through the read face (a soft-deleted row is not one).
+    /// </summary>
+    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <exception cref="NotSupportedException">This row cannot list its keys.</exception>
+    internal virtual Task<IReadOnlyList<Guid>> Keys(CancellationToken cancellationToken) =>
+        throw new NotSupportedException($"The {Name} rows cannot be listed here.");
+
     /// <summary>Drops every row held: one of them was just saved.</summary>
     /// <remarks>
     ///     <para>
@@ -209,12 +218,12 @@ internal abstract class CurrentRow(CurrentRowKind kind, Type aggregate)
         kind is CurrentRowKind.Tenant
             ? new MissingTenantException(
                 $"The work in flight belongs to the tenant {key}, and its {aggregate.Name} row is gone — deleted, " +
-                "or never written — so there is no Current.Tenant to read. A tenant whose row is deleted has no data " +
+                $"or never written — so there is no {aggregate.Name}.Current to read. A tenant whose row is deleted has no data " +
                 "to work in: end its users' sign-ins, or stop resolving it.")
             : new InvalidOperationException(
                 $"The work in flight is for the user {key}, and their {aggregate.Name} row is gone — deleted, or " +
-                "never written — so there is no Current.User to read. A deleted user's sign-in should end with them: " +
-                "read Current.UserId where a missing row is an answer you handle.");
+                $"never written — so there is no {aggregate.Name}.Current to read. A deleted user's sign-in should end " +
+                "with them.");
 
     private sealed record Held(object Row, long Until, long Generation);
 }

@@ -71,10 +71,10 @@ public sealed class TestConcurrentlyTests
     private static async Task Refuse(string? field, string message)
     {
         await Task.Yield();
-        throw new RefusedException([new FieldFailure(message, field is null ? [] : [field])]);
+        throw new FieldsSaid([new FieldFailure(message, field is null ? [] : [field])]);
     }
 
-    private sealed class RefusedException(IReadOnlyList<FieldFailure> failures) : Exception("Refused."), IFieldFailures
+    private sealed class FieldsSaid(IReadOnlyList<FieldFailure> failures) : Exception("Refused."), IFieldFailures
     {
         public IReadOnlyList<FieldFailure> Failures { get; } = failures;
     }

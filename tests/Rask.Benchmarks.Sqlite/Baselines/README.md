@@ -50,7 +50,7 @@ box. Nightly runs `--ci` best-effort and uploads the CSV; the local gate is `scr
 ## No unit tests here
 
 `PayloadBytesReport` and `BundleSizeReport` have none either: the repo's precedent is that benchmark and
-report tooling is verified by running it, and CLAUDE.md's "unit-test every feature" is about `src/`. The
+report tooling is verified by running it, and AGENTS.md's "unit-test every feature" is about `src/`. The
 percentile maths and the error classifier are kept as small static classes so they are reviewable by eye.
 The gate itself is verified by deliberately breaking each invariant and checking it fails (see the PR).
 

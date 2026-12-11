@@ -16,7 +16,7 @@ public sealed class Hangar : Aggregate<Guid>, IVersioned
 
     public static Hangar Named(string name, params string[] stalls)
     {
-        var hangar = new Hangar { Id = Guid.NewGuid(), Name = name };
+        var hangar = new Hangar { Name = name };
         hangar._stalls.AddRange(stalls.Select(Stall.Called));
         return hangar;
     }
@@ -41,7 +41,7 @@ public sealed class Stall : Entity<Guid>, ISoftDeletes
 
     internal static Stall Called(string name)
     {
-        var stall = new Stall { Id = Guid.NewGuid(), Name = name };
+        var stall = new Stall { Name = name };
         stall._marks.Add(StallMark.Saying("painted"));
         return stall;
     }
@@ -56,7 +56,7 @@ public sealed class StallMark : Entity<Guid>
 
     public string Text { get; private set; } = "";
 
-    internal static StallMark Saying(string text) => new() { Id = Guid.NewGuid(), Text = text };
+    internal static StallMark Saying(string text) => new() { Text = text };
 }
 
 /// <summary>
@@ -118,7 +118,7 @@ public sealed class SoftRemovedTests : IDisposable
         var id = await SeedAsync(database);
         await ChangeAsync(id, d => d.Close("north"));
 
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(
+        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(
             () => ChangeAsync(id, d => d.Open("north")));
 
         Assert.Contains(Stall.Taken, refused.Errors.Values.SelectMany(static m => m));

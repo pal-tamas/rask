@@ -8,7 +8,7 @@
 
     <PackageId>Rask.Testing.Data</PackageId>
     <Title>Rask.Testing.Data — sign-in and data setup for testing a Rask app that stores data</Title>
-    <Description>The half of Rask.Testing that needs Rask.Data, so a component-only test project never pulls in EF Core. Test.SignIn("ann@x.io", roles: ["Admin"], tenant: acme.Id) signs a user in for the rest of the test — Current.UserId, the tenant filter and the audit stamps see them. database.Arrange&lt;Period&gt;(…) and database.ArrangeGone&lt;User&gt;(…) set up a state the aggregate itself would never make, one statement straight to the table. A test makes its data the way the app does, through the aggregate's own entries. Reference it beside Rask.Testing from the test project of an app that stores data.</Description>
+    <Description>The half of Rask.Testing that needs Rask.Data, so a component-only test project never pulls in EF Core. User.SignIn("ann@x.io", Role.Admin) signs the test in as the app's own user row, written when it is missing — User.Current, the tenant filter and the audit stamps see them. database.Arrange&lt;Period&gt;(…) and database.ArrangeGone&lt;User&gt;(…) set up a state the aggregate itself would never make, one statement straight to the table; Company.IgnoreQueryFilters() reads what the table holds — every tenant, the soft-deleted rows too. A test makes its data the way the app does, through the aggregate's own entries. Reference it beside Rask.Testing from the test project of an app that stores data.</Description>
     <PackageTags>rask testing unit-test aggregate sign-in entity-framework dotnet net11</PackageTags>
   </PropertyGroup>
 
@@ -21,7 +21,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- Test.SignIn extends Rask.Testing's Test. -->
+    <!-- Ships beside Rask.Testing: an app's test project references both. -->
     <ProjectReference Include="..\Rask.Testing\Rask.Testing.csproj"/>
     <!-- The aggregates, and the save their own writes go through. -->
     <ProjectReference Include="..\Rask.Data\Rask.Data.csproj"/>

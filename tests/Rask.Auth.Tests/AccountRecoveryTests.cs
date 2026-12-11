@@ -109,7 +109,7 @@ public sealed class AccountRecoveryTests
         var (userId, token) = Parse((await RequestResetAsync(harness, Owner))!.Link!);
         await using (var db = harness.NewContext())
         {
-            var owner = Authenticatable.NormalizeEmail(Owner);
+            var owner = AccountCredentials.NormalizeEmail(Owner);
             await db.Set<TestUser>()
                 .Where(u => u.Email == owner)
                 .ExecuteUpdateAsync(set => set.SetProperty(u => u.Email, "moved@example.com"), TestContext.Current.CancellationToken);

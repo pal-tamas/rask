@@ -99,7 +99,7 @@ over the socket. See [Live pages](render-modes.md#the-initial-get-waits-for-your
 too: a link, Back, `Go()` from a handler or a redirect shows the new page as soon as it is mounted, its
 placeholder where the data will be, and the data in the frame that follows when the fetch lands. So the
 placeholder is worth writing: it is what every navigation shows until its data are back. To keep the rows the
-reader already sees, keep them in the component (or use `KeepPreviousData` on a query) instead of emptying
+reader already sees, keep them in the component (or read them through a `Query(…)` member, which keeps them) instead of emptying
 them. See [a page reached in place is sent at once](routing.md#a-page-reached-in-place-is-sent-at-once).
 
 An edit page is the same page with a form where the table was: read the record in the page's hook, draw the
@@ -107,16 +107,15 @@ form once it is there, and let a form component of your own read its model prop 
 its `OnMount` is taken once, before the read is back. See
 [an edit page that reads its record](forms.md#an-edit-page-that-reads-its-record).
 
-Data that has to stay fresh after the first render is not a loop in a hook. Poll it with the query that reads it —
-`RefetchInterval` refetches on that interval while the component renders it, stops when it unmounts, and waits while
-the reader's tab is hidden ([Polling](query.md#polling)):
+Data that has to stay fresh after the first render is not a loop in a hook. Read it through a query: it is read
+again whenever a sale is saved, by anyone, and on the event that says the total moved — and the component stops
+listening when it unmounts ([Queries and commands](query.md#a-query)):
 
 ```csharp
-protected override Component? Render()
-{
-    var sales = QueryClient.Query(new GetSales(), new QueryOptions { RefetchInterval = TimeSpan.FromSeconds(30) });
-    return sales.Data is { } data ? P[$"{data.Total} sold"] : P["Loading..."];
-}
+private Query<int> Sold => Query(() => Sale.Count()).On<SalesClosed>();
+
+protected override Component? Render() =>
+    Sold.IsLoading ? P["Loading..."] : P[$"{Sold.Data} sold"];
 ```
 
 ## Load when in view
@@ -487,30 +486,57 @@ that never says — a hand-wired host with no `IHostEnvironment`, a component re
 A browser (WASM) app has no such variables, so it shows the Production page unless its own startup sets
 `LiveOptions.IsDevelopment = true`; the exception is in the browser console either way.
 
-### A refusal is shown: `RefusedException`
+### A refusal is shown: `Conflict`
 
 Every message above is hidden because it was written for the log. When the app says no **on purpose**, to the
-person who asked, throw a `RefusedException` (namespace `Rask`, in the core package, so a page, a handler, a
-command and an endpoint all see it) — its message is the one that is shown:
+person who asked, it throws a case of its own deriving one of Rask's four refusal bases (namespace `Rask`, so a page,
+a handler, a command and an endpoint all see them), each named by the HTTP status it answers: `Conflict` (409),
+`NotFound` (404), `UnprocessableContent` (422, failures under fields) and `Forbidden` (403). A case says its
+`Sentence`, which is the one that is shown:
 
 ```csharp
+public sealed class InvoiceClosed : Conflict
+{
+    public override string Sentence => "A számla már le van zárva.";
+}
+
 if (invoice.IsClosed)
 {
-    throw new RefusedException("A számla már le van zárva.");
+    throw new InvoiceClosed();
 }
 ```
 
 | Where it is thrown | What the person reads |
 |---|---|
-| a handler (a click, a change) | the message in the error toast, in place of `That did not work…`; the page stays |
-| a form's submit handler | the message in the form's own messages, or a toast when it draws none |
-| a `Render` or a lifecycle hook, or a handler with no toasts drawn | the error page — the root one, or an `ErrorBoundary` with no `Fallback` — with the message in place of the reference sentence; the first request answers **400** |
-| a request that is not a page | a **400** problem document whose `detail` is the message ([below](#a-request-that-is-not-a-page)) |
+| a handler (a click, a change) | the sentence in the error toast, in place of `That did not work…`; the page stays |
+| a form's submit handler | the sentence in the form's own messages (an `UnprocessableContent` under its fields), or a toast when it draws none |
+| a `Render` or a lifecycle hook, or a handler with no toasts drawn | the error page — the root one, or an `ErrorBoundary` with no `Fallback` — with the sentence in place of the reference sentence; the first request answers with the base's status (409, 422, 403) |
+| a request that is not a page | a problem document with that status whose `detail` is the sentence ([below](#a-request-that-is-not-a-page)) |
+| a background job | the job ends refused (`Refused: <sentence>` on the operator's board), never retried |
+| a durable `On(E)` handler | its writes roll back, its row is settled with `Refused: <sentence>` and a warning is logged; never retried |
+| a migration's data step | the step stops and the deploy fails with the sentence; the old container keeps running |
 
 It is no fault: there is no reference to quote, and it is logged **once at Information** on `Rask.Errors`
-(`A refusal reached … : <the message>`), never at Error. Any exception that names the failures it is about
-(`IFieldFailures`, which `RefusedException` and a validation failure both are) is treated the same way. Derive the app's
-own refusal from it to give it a status of its own and keep the message shown — `server.Answer<InvoiceClosed>(409)`.
+(`A refusal reached … : <the message>`), never at Error. Rask throws two `Conflict`s of its own: `Stale` (someone else
+changed the row since it was read — "Someone else changed this in the meantime. Reload it and try again.") and `InUse`
+(a delete its `DeletionRules()` or a referencing row refuses). A rule's or a value object's failures are an
+`UnprocessableContent`. Success says nothing: a toast after a save is one the page writes itself
+(`Toast.Success(…)` after the await).
+
+### Not there: `NotFound`
+
+`await Order.Find(id)` for an id no row has, and `First()`/`Single()` over a query that matched nothing, throw Rask's
+`NotFound` (namespace `Rask`): its sentence names the aggregate and the key, in the app's language where Rask
+has the sentence — `No such order: 42.`, `Nincs ilyen order: 42.`, or the aggregate's own
+`entity.WhenMissing(id => …)` sentence. `FindOrDefault(id)` and `FirstOrDefault()` hand back `null` instead, for "maybe".
+Like a refusal it is no fault and is logged at Information; unlike one, nothing has to catch it:
+
+| Where it is thrown | What the person reads |
+|---|---|
+| a page's `Render` or lifecycle hook (it loads what its address names) | the app's [not-found page](routing.md#not-found-and-auth-gating), inside its layout; the first request answers **404** |
+| a handler, a form's submit | nothing: the row is gone, the page stays and its lists refresh |
+| a request that is not a page, a CQRS endpoint | a **404** problem document whose `detail` is the sentence; a WASM client gets a `NotFound` back |
+| a background job | the job ends refused with the sentence, never retried |
 
 ### A request that is not a page
 
@@ -529,10 +555,10 @@ Content-Type: application/problem+json
 ```
 
 ```http
-HTTP/1.1 400 Bad Request
+HTTP/1.1 409 Conflict
 Content-Type: application/problem+json
 
-{"type":"https://tools.ietf.org/html/rfc9110#section-15.5.1","title":"Bad Request","status":400,
+{"type":"https://tools.ietf.org/html/rfc9110#section-15.5.10","title":"Conflict","status":409,
  "detail":"A számla már le van zárva.","traceId":"00-…"}
 ```
 
@@ -542,13 +568,16 @@ status:
 
 | Exception | Status |
 |---|---|
-| what the app answers — `services.AddRask(configureServer: s => s.Answer<InvoiceClosed>(409))`, or `c.Server.Configure(s => s.Answer<InvoiceClosed>(409))` on `RaskApp` | its own, matched on the type and then each type it derives from |
-| `RefusedException`, `RaskValidationException`, any `IFieldFailures` | 400, the message as `detail`; failures that name fields also in `errors` |
-| `ForbiddenException` | 403, or 401 when nobody was signed in |
+| `NotFound` | 404, the sentence as `detail` |
+| `Conflict` (`Stale`, `InUse`, the app's own cases) | 409, the sentence as `detail` |
+| `UnprocessableContent` | 422, the sentence as `detail`; failures that name fields also in `errors` |
+| `Forbidden` | 403, or 401 when nobody was signed in |
+| any other `IFieldFailures` | 400, the message as `detail` |
 | `BadRequestException`, ASP.NET's `BadHttpRequestException` | the status they carry |
 | anything else | 500, the reference and nothing of the exception |
 
-Only a refusal's message is ever shown, whatever status the app gives it. On `RaskApp` a browser's navigation (a GET
+Only a refusal's sentence is ever shown. A minimal endpoint that sends the browser on after a POST answers
+`Response.SeeOther(url)` (namespace `Rask.Server`, a 303). On `RaskApp` a browser's navigation (a GET
 that accepts `text/html`) is still re-executed onto `ErrorPath` (`/error`) as before; every other request gets the
 problem document — a POST is never re-executed, since a page that answers GET alone would answer it 405. An
 `IExceptionHandler` of the app's own, registered before `AddRask`, is asked first. In **Development** the developer

@@ -19,6 +19,9 @@ internal sealed class ConstraintNameConvention(StoreNameConvention naming, bool 
 {
     public void ProcessModelFinalizing(IConventionModelBuilder modelBuilder, IConventionContext<IConventionModelBuilder> context)
     {
+        // A tenant's index is an index too, though Rask's: there before it is named, whichever convention runs first.
+        TenantIndexConvention.Declare(modelBuilder);
+
         if (naming.Constraints is not { } name)
         {
             return;

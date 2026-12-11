@@ -275,7 +275,7 @@ public sealed partial class PumpNotices : Component, IEventHandler<PumpHeard>
                 _open = true;
                 _opened++;
             }),
-        Ui.Modal.Key("notice-centre").Flyout(true).Open(_open).OnClose(() => { _open = false; })[
+        Ui.Dialog.Key("notice-centre").Flyout(true).Open(_open).OnClose(() => { _open = false; })[
             Div.Id("notices-body").Class("min-w-[22rem] space-y-6")[
                 Ui.Heading.Level(2).Lg["Értesítés központ"],
                 Div.Key("list")[

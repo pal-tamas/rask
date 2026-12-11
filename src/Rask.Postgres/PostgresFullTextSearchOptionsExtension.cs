@@ -37,6 +37,8 @@ internal sealed class PostgresFullTextSearchOptionsExtension : IDbContextOptions
     [System.Diagnostics.CodeAnalysis.DynamicDependency(
         System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicConstructors,
         typeof(ZonedQueryCacheKeys<NpgsqlCompiledQueryCacheKeyGenerator>))]
+    [System.Diagnostics.CodeAnalysis.DynamicDependency(
+        System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicConstructors, typeof(RelationalModelUpFront))]
     public void ApplyServices(IServiceCollection services)
     {
         new EntityFrameworkRelationalServicesBuilder(services)
@@ -63,6 +65,9 @@ internal sealed class PostgresFullTextSearchOptionsExtension : IDbContextOptions
 
         // Carried by every UseRaskPostgres context: a collection of value objects turned NOT NULL is filled with [].
         RaskMigrationsModelDiffer.Register(services);
+
+        // The relational model is built with the model, not raced for by the first saves and queries (RelationalModelUpFront).
+        RelationalModelUpFront.Register(services);
 
         // An optional value object whose members are all optional is held in its row's columns (OptionalComplexValues).
         // Added, not tried: the provider registers its own validator, and the last registration wins.

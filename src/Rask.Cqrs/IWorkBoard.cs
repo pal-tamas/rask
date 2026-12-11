@@ -1,8 +1,8 @@
 namespace Rask.Jobs;
 
 /// <summary>
-///     The rows of the work the current user enqueued and watches, read again on every <see cref="Every" />: what
-///     <c>Ui.WorkNotices</c> and <c>Ui.WorkList</c> show, with <see cref="WorkReported" /> moving them between reads.
+///     The rows of the work the current user enqueued and watches, read again on every <see cref="Every" />, with
+///     <see cref="WorkReported" /> moving them between reads.
 /// </summary>
 /// <remarks>
 ///     Rask.Jobs registers it. A subscription is one process's, so the rows are the truth: work that runs on another host,

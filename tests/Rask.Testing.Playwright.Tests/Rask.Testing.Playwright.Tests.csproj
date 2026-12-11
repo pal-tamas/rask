@@ -1,11 +1,12 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!--
-    RaskSite without a browser: the pages it lists, where it finds the app's build, and the app's process — started on
-    a port of its own, waited for, ended. It runs Rask.Testing.Fixture.App the way an app's own E2E project runs its app:
-    referenced, and started by RaskSite<Program>. The walks themselves, which need Chromium, are in
-    Rask.Server.E2E.Tests (RaskSiteWalkTests). SignInProbeTests use Playwright's request API, which runs on its driver
-    alone — no Chromium — hence the package reference of its own (the driver is copied by its build targets).
+    RaskSite: the pages it lists, where it finds the app's build, the app's process — started on a port
+    of its own, waited for, ended — and the data a site arranges on the app's database (RaskSiteArrangeTests). It runs
+    Rask.Testing.Fixture.App the way an app's own E2E project runs its app: referenced, and started by RaskSite<Program>.
+    The journey helpers drive that app in Chromium (GuestbookJourneyTests), which RaskSite installs on first use; the
+    walks are in Rask.Server.E2E.Tests (RaskSiteWalkTests). SignInProbeTests use Playwright's request API, hence the
+    package reference of its own (the driver is copied by its build targets).
   -->
   <PropertyGroup>
     <TargetFramework>$(RaskTestTarget)</TargetFramework>
@@ -35,6 +36,8 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\Rask.Testing.Playwright\Rask.Testing.Playwright.csproj"/>
     <ProjectReference Include="..\Rask.Testing.Fixture.App\Rask.Testing.Fixture.App.csproj"/>
+    <!-- A context for site.Database<TContext>() to open the app's database with (RaskSiteArrangeTests). -->
+    <ProjectReference Include="..\Rask.Testing.Fixture.Pumps\Rask.Testing.Fixture.Pumps.csproj"/>
   </ItemGroup>
 
 </Project>

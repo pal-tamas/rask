@@ -1,8 +1,6 @@
 using System.Collections.Concurrent;
-using System.Diagnostics.CodeAnalysis;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata;
-using Rask.Wire;
 
 namespace Rask.Data;
 
@@ -15,8 +13,18 @@ internal static class Numberings
 {
     private static readonly ConcurrentDictionary<string, INumbering> Declared = new(StringComparer.Ordinal);
 
+    private static readonly Func<DbContext, string, string?, string, string?> MigrationSql = Migration;
+
     /// <summary>Records <paramref name="numbering" />, replacing what an earlier build of the model declared for it.</summary>
-    internal static void Declare(INumbering numbering) => Declared[numbering.Entity.FullName + "." + numbering.Name] = numbering;
+    /// <remarks>
+    ///     Hands the migrations' SQL generators — Rask.SqlServer's too, which does not reference this assembly — the SQL
+    ///     that numbers a table anew (<see cref="NumberedMigration.SqlSource" />).
+    /// </remarks>
+    internal static void Declare(INumbering numbering)
+    {
+        Declared[numbering.Entity.FullName + "." + numbering.Name] = numbering;
+        AppContext.SetData(NumberedMigration.SqlSource, MigrationSql);
+    }
 
     /// <summary>
     ///     Notes what the save about to run touches of each numbering <paramref name="context" />'s model has, takes the
@@ -50,34 +58,16 @@ internal static class Numberings
     }
 
     /// <summary>
-    ///     Numbers <paramref name="groups" /> of every numbering <paramref name="entity" /> declares anew — every group when
-    ///     null — in a <c>Db.Transaction</c> of its own or the one in progress (<see cref="Renumbering" />).
+    ///     The SQL that numbers <paramref name="column" /> of <paramref name="table" /> anew, as a migration applies it
+    ///     (<see cref="NumberedMigration" />), or null when <paramref name="context" />'s model declares no numbering of it.
     /// </summary>
-    internal static Task<int> Mend([DynamicallyAccessedMembers(DataTrimming.Entity)] Type entity, IReadOnlyCollection<object>? groups, CancellationToken cancellationToken)
-    {
-        cancellationToken = Ambient.Or(cancellationToken);
-        Tenant.DemandForWrite(entity);
-        return Db.Transaction(async () =>
-        {
-            var context = Db.CreateContext();
-            await using var contextScope = context.ConfigureAwait(false);
-            List<INumbering> declared = [.. In(context.Model).Where(n => n.Entity == entity)];
-            if (declared.Count == 0)
-            {
-                throw new InvalidOperationException(
-                    $"{entity.Name} declares no b.Numbered(…) in its Configure, so there is nothing to renumber.");
-            }
+    internal static string? Migration(DbContext context, string table, string? schema, string column) =>
+        In(context.Model).FirstOrDefault(n => Numbers(context.Model.FindEntityType(n.Entity)!, n.NumberName, table, schema, column))?.Migration(context);
 
-            var changed = 0;
-            foreach (var numbering in declared)
-            {
-                changed += await numbering.Mend(context, groups, cancellationToken).ConfigureAwait(false);
-            }
-
-            BulkSetWrite.Written(context, context.Model.FindEntityType(entity)!, changed);
-            return changed;
-        }, cancellationToken: cancellationToken);
-    }
+    private static bool Numbers(IEntityType entity, string number, string table, string? schema, string column) =>
+        entity.GetTableName() is { } name && string.Equals(name, table, StringComparison.Ordinal) &&
+        string.Equals(entity.GetSchema(), schema, StringComparison.Ordinal) &&
+        string.Equals(entity.FindProperty(number)!.GetColumnName(StoreObjectIdentifier.Table(name, entity.GetSchema())), column, StringComparison.Ordinal);
 
     private static IEnumerable<INumbering> In(IModel model) =>
         Declared.Values.Where(n => model.FindEntityType(n.Entity) is { } entity && entity.FindProperty(n.NumberName) is not null);

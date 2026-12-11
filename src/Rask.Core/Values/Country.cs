@@ -1,0 +1,104 @@
+using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
+using Rask.Core.Globalization;
+
+namespace Rask.Values;
+
+/// <summary>
+///     A country, by its ISO 3166-1 alpha-2 code: <c>Country.HU</c>, <c>Country.AT</c>, or <c>Country.Of("AT")</c> for
+///     a code read from a file.
+/// </summary>
+/// <remarks>
+///     Every country is one of the generated members, so a code is checked as it is named, and <see cref="Of" /> refuses
+///     a code it does not have with <see cref="InvalidCountry" />. Stored as its code, a <c>char(2)</c> column. Its name in
+///     the visitor's language (<see cref="DisplayName" />) and the currency it paid in on a day (<see cref="CurrencyOn" />)
+///     come from Unicode CLDR, followed daily (<c>scripts/upstream/cldr-money.py</c>).
+/// </remarks>
+public sealed partial record Country : IParsable<Country>
+{
+    // The currencies it has paid in, the newest first, each from its first day to its last (none: still).
+    private readonly (Currency Currency, DateOnly? From, DateOnly? To)[] _paid;
+
+    private Country(string code, (Currency Currency, DateOnly? From, DateOnly? To)[] paid)
+    {
+        Code = code;
+        _paid = paid;
+    }
+
+    // The country a stored column names: one of the generated members, or a refusal.
+    private Country(string code)
+        : this(Of(code))
+    {
+    }
+
+    /// <summary>The ISO 3166-1 alpha-2 code: <c>"HU"</c>.</summary>
+    public string Code { get; }
+
+    /// <summary>Every country CLDR names.</summary>
+    public static IEnumerable<Country> SupportedValues => ByCode.Values;
+
+    /// <summary>The country of <paramref name="code" />, in any letter case.</summary>
+    /// <param name="code">The ISO 3166-1 alpha-2 code: <c>"AT"</c>, <c>"hu"</c>.</param>
+    /// <returns>The country.</returns>
+    /// <exception cref="InvalidCountry">There is no such code.</exception>
+    public static Country Of(string code) =>
+        TryOf(code, out var country) ? country : throw new InvalidCountry(code);
+
+    /// <summary>The country of <paramref name="code" />, or false when there is no such code.</summary>
+    /// <param name="code">The ISO 3166-1 alpha-2 code, in any letter case, surrounding spaces ignored.</param>
+    /// <param name="country">The country, when there is one.</param>
+    /// <returns>Whether there is one.</returns>
+    public static bool TryOf([NotNullWhen(true)] string? code, [NotNullWhen(true)] out Country? country)
+    {
+        country = null;
+        return code is not null && ByCode.TryGetValue(code.Trim(), out country);
+    }
+
+    /// <inheritdoc cref="Of" />
+    public static Country Parse(string s, IFormatProvider? provider) => Of(s);
+
+    /// <inheritdoc />
+    public static bool TryParse([NotNullWhen(true)] string? s, IFormatProvider? provider, [MaybeNullWhen(false)] out Country result) =>
+        TryOf(s, out result);
+
+    /// <summary>
+    ///     Its name in <paramref name="culture" />'s language — <c>Ausztria</c> in Hungarian — as <c>Intl.DisplayNames</c>
+    ///     with <c>type: "region"</c> names it; the code where the app ships no CLDR data for that language.
+    /// </summary>
+    /// <param name="culture">The language; the visitor's (<see cref="RaskCulture.Current" />) when none is given.</param>
+    /// <returns>The name.</returns>
+    public string DisplayName(CultureInfo? culture = null) =>
+        CldrMoneyNames.For(culture ?? RaskCulture.Current).Country(Code) ?? Code;
+
+    /// <summary>
+    ///     The currency it paid in on <paramref name="day" />: Croatia's is <c>HRK</c> until 2022 and <c>EUR</c> from
+    ///     2023-01-01, Bulgaria's <c>BGN</c> until 2025 and <c>EUR</c> from 2026-01-01. On a day two were legal tender
+    ///     together, the newer one.
+    /// </summary>
+    /// <param name="day">The day.</param>
+    /// <returns>The currency, or null on a day it paid in none (before the first CLDR knows, or a region with none).</returns>
+    public Currency? CurrencyOn(DateOnly day)
+    {
+        foreach (var (currency, from, to) in _paid)
+        {
+            if ((from is null || from <= day) && (to is null || day <= to))
+            {
+                return currency;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>Two countries are one when their codes are.</summary>
+    /// <param name="other">The other country.</param>
+    /// <returns>Whether they are the same country.</returns>
+    public bool Equals(Country? other) => other is not null && string.Equals(Code, other.Code, StringComparison.Ordinal);
+
+    /// <inheritdoc />
+    public override int GetHashCode() => StringComparer.Ordinal.GetHashCode(Code);
+
+    /// <summary>The ISO 3166-1 alpha-2 code: <c>HU</c>.</summary>
+    /// <returns>The code.</returns>
+    public override string ToString() => Code;
+}

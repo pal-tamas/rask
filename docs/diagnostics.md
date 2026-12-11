@@ -1,4 +1,4 @@
-# Rask diagnostics (RASK001–RASK150, RASK165–RASK167, RASK171–RASK215, RASK222–RASK223, RASK227–RASK229, RASKVAL001–RASKVAL002)
+# Rask diagnostics (RASK001–RASK151, RASK165–RASK167, RASK169, RASK171–RASK215, RASK227–RASK229, RASK238–RASK245, RASK260–RASK269, RASK295–RASK296, RASK298–RASK302, RASK308–RASK309, RASK319–RASK322, RASK326, RASKVAL001–RASKVAL002)
 
 Every Rask diagnostic, what triggers it, and how to fix it. Errors block the build; warnings don't
 but flag a real problem; the hidden ones are informational, surfaced only as an IDE suggestion.
@@ -34,28 +34,43 @@ Some diagnostics ship an **IDE quick-fix** (the lightbulb / `Ctrl`+`.`):
 | **RASK133** | calls the factory's generated entry: `await using var db = …; db.Add(Product.Place(n)); await db.SaveChangesAsync(t);` → `await Product.Place(n, cancellationToken: t);` |
 | **RASK137** | adds `IUpdatable` to the aggregate, so its `Update(…)` gets `X.Update(id, version, …)` |
 | **RASK138** | renames a form's write to its CRUD name — a factory to `Create`, a `Change` to `Update` (adding `IUpdatable`) — with its generated entries, `DryRun…`, `May…`, the form's input and every call, `Form.For(X.Register)` → `Form.For(X.Create)` included (Fix all supported) |
+| **RASK169** | moves a column's size from `Configure` into the value object — `b.Property(x => x.Driver).HasMaxLength(100)` over `DriverName(string Value) : Text(Value)` → `Text(Value, MaxLength: 100)`, `HasPrecision(18, 4)` → `Number(Value, Precision: 18, Scale: 4)`, a constant kept as the call wrote it — and deletes the call (Fix all supported) |
 | **RASK173** | makes the factory `private` |
 | **RASK134** | drops the `: RaskMarkup` base or the `[RaskMarkup]` attribute and adds `using static <Root>.Markup;` below the `namespace` line |
 | **RASK140** | reads Rask's `Clock` instead of the machine's: `DateTime.Now` and `DateTime.UtcNow` → `Clock.Now.UtcDateTime` (time is always UTC), `DateTime.Today` → `Clock.Today.ToDateTime(TimeOnly.MinValue)`, `x.ToLocalTime()` → `TimeZoneInfo.ConvertTimeFromUtc(x, Clock.Zone)` |
 | **RASK147** | holds the member as a value object of Rask's — *Hold it as a Moment (an instant, always UTC: read .Utc, show with Format.Moment)* (`public DateTime FueledAt` → `public DeliveryFueledAt FueledAt`, with `public sealed partial record DeliveryFueledAt(DateTime Value) : Moment(Value);` written after the type) or *Hold it as a Day* (over a `DateOnly`), the `Day` offered first where the name says a day (`DueDate`, `PayDay`, `DeliveredOn`) |
-| **RASK148** | makes the key with Rask's ordered maker: `new OrderId(Guid.CreateVersion7())` → `OrderId.Create()`, `Guid.NewGuid()` → `Uuid.Create()`, `Guid.CreateVersion7(time.GetUtcNow())` → `Uuid.Create(time)` (Fix all supported) |
 | **RASK149** | deletes the aggregate's or the entity's empty `private X() { }`, with a comment on its line (Fix all supported) |
 | **RASK150** | takes the made-up value off the required value object: no initializer on a private or init setter (RASKSUP004 answers CS8618), `= null!` on a public one |
-| **RASK184** | refuses instead of throwing: `if (c) throw new InvalidOperationException(m);` → `Refuse.When(c, m);` (`if (!c)` → `Refuse.Unless(c, m)`; an `ArgumentException(m, nameof(x))` → `Refuse.When(c, () => x, m)`), any other throw → `throw new RaskValidationException(m)` |
+| **RASK184** | none: name the refusal — a sealed class deriving `Conflict` with the sentence, thrown in place of the `InvalidOperationException`/`ArgumentException` |
 | **RASK185** | moves the aggregate's load into the `Db.Transaction` block, as its first statement |
 | **RASK186** | calls the operation's generated entry: `Supply.Update(id, s => s.Change(d), version: v)` → `Supply.Change(id, v, d)` |
 | **RASK187** | calls the aggregate's own set write: `db.Pairings.Where(p => …).ExecuteDeleteAsync()` → `Pairing.DeleteWhere(p => …)`, `ExecuteUpdateAsync(s => …)` → `Pairing.UpdateWhere(p => …, s => …)` |
-| **RASK192** | deletes the line that says what Rask does anyway — `.ToTable("fuelings")`, `.HasColumnName("pistol_id")`, `.HasDatabaseName("ix_fuelings_created_at")`, `[Table("fuelings")]`, an `OnDelete`/`HasMaxLength`/`HasPrecision`/`IsRequired()`/`HasKey(x => x.Id)`/`ValueGeneratedNever()`/`IsConcurrencyToken()`/`HasConversion` equal to the default — and a statement left saying nothing with it; Fix all does a whole document, project or solution |
+| **RASK192** | deletes the line that says what Rask does anyway — `.ToTable("fuelings")`, `.HasColumnName("pistol_id")`, `.HasDatabaseName("ix_fuelings_created_at")`, `[Table("fuelings")]`, an `OnDelete`/`HasMaxLength`/`HasPrecision`/`IsRequired()`/`HasKey(x => x.Id)`/`ValueGeneratedNever()`/`IsConcurrencyToken()`/`HasConversion` equal to the default, a tenant's aggregate's `HasIndex(x => x.TenantId)` — and a statement left saying nothing with it; Fix all does a whole document, project or solution |
 | **RASK193** | declares the children as one `HasMany<X>`: `private readonly List<Pistol> _pistols = []; public IReadOnlyList<Pistol> Pistols => _pistols;` → `public HasMany<Pistol> Pistols { get; } = [];`, and `_pistols.Add(p)` / `_pistols.AddRange(ps)` in the aggregate → `Pistols.Add(p)` / `Pistols.Add(ps)` |
 | **RASK194** | declares a `partial` or setter-less `BelongsTo` as `public BelongsTo<X>? X { get; private set; }` (Fix all supported) |
-| **RASK196** | declares the reference as one `BelongsTo<X>`: `public VehicleId? VehicleId { get; private set; }` (and a hand-written `Vehicle` navigation beside it) → `public BelongsTo<Vehicle>? Vehicle { get; private set; }`, and every use follows — `Vehicle = id`, `x.Vehicle?.Id`, `Where(x => x.Vehicle == id)`, the index and column name the reference's, the `HasOne…HasForeignKey` line gone or `Reference(x => x.Vehicle).OnDelete(…)` (Fix all converts a whole app) |
+| **RASK269**, **RASK196** | declares the reference as one `BelongsTo<X>`: `public VehicleId? VehicleId { get; private set; }` (and a hand-written `Vehicle` navigation beside it) → `public BelongsTo<Vehicle>? Vehicle { get; private set; }`, and every use follows — `Vehicle = id`, `x.Vehicle?.Id`, `Where(x => x.Vehicle == id)`, the index and column name the reference's, the `HasOne…HasForeignKey` line gone or `Reference(x => x.Vehicle).OnDelete(…)` (Fix all converts a whole app) |
 | **RASK199** | replaces a `= null!` (or `= default!`) by what is true: deleted on a Rask domain member (`public ChipValidity Valid { get; private set; }`); elsewhere *Make it 'required'* (`public required string Plate { get; init; }`), *Make it nullable* (`string?`), *Make it a positional record* (`public sealed record ExportRow(string Plate, string Company);`, every `new ExportRow { … }` rewritten), or on an options class *Start it as ""* / *Start it as []* (Fix all for each but the record) |
-| **RASK197** | puts the tenant column first in the index: `HasIndex(x => x.Name)` → `HasIndex(x => new { x.TenantId, x.Name })`, an anonymous type gets `TenantId` prepended, a list of names gets `"TenantId"` before them; on an `IBelongsToTenantThrough<T>` aggregate the key its tenant is read through (Fix all supported) |
+| **RASK197** | puts the tenant column first in the index: `HasIndex(x => x.Name)` → `HasIndex(x => new { x.TenantId, x.Name })`, an anonymous type gets `TenantId` prepended, a list of names gets `"TenantId"` before them (Fix all supported) |
 | **RASK200** | takes `InTextOrder()` out: `OrderBy(d => d.Name.InTextOrder())` → `OrderBy(d => d.Name)`, `TextOrderExtensions.InTextOrder(d.Name)` → `d.Name` (Fix all supported) |
 | **RASK201** | declares the children the one way: `public HasMany<Chip> Chips { get; } = new();` (or `= new HasMany<Chip>()`, or `public partial HasMany<Chip> Chips { get; }`) → `public HasMany<Chip> Chips { get; } = [];` (Fix all supported) |
 | **RASK207** | takes a retired form trait off: `IHasForm` / `IHasUpdateForm` → `IUpdatable` (unless it says it already), `IHasCreateForm` removed (Fix all supported) |
 | **RASK203** | makes a retired rule method the override Rask asks: `private IEnumerable<Problem> Validate()` (or `async IAsyncEnumerable<Problem>`) → `protected override async IAsyncEnumerable<Problem> Rules()`, `ValidateDelete()` → `DeletionRules()`, the body kept (Fix all supported) |
 | **RASK227** | moves roles given in place to `[Authorize]` on the method; the same fix answers what the retired spellings meet now — `roles:` (CS1739), `b.Writes` (CS1061), `[WrittenBy]` (CS0246) — a step's or factory's roles onto the method, `"Delete"`'s onto `Deleting()`, `b.Writes`'s onto the aggregate (Fix all supported) |
+| **RASK238** | adds `IBelongsTo<Tenant>` after the last base type, naming the referenced aggregate's tenant: `Distribution : Aggregate<DistributionId>` → `Distribution : Aggregate<DistributionId>, IBelongsTo<Tenant>` (Fix all supported) |
+| **RASK239** | deletes a key written by hand: `new() { Id = OrderId.Create(), Reference = r }` → `new() { Reference = r }`, `new Line { Id = Uuid.Create() }` → `new Line()`, a statement `Id = …;` removed (Fix all supported) |
+| **RASK241** | drops the segment's constraint: `[Route("/drivers/{id:guid}")]` → `[Route("/drivers/{id}")]` (Fix all supported) |
+| **RASK242** | drops the name a segment or a query key is read under anyway: `[RouteParam("Id")]` (and a bare `[RouteParam]`, CS7036) goes, `[QueryParam("dir")]` → `[QueryParam]` (Fix all supported) |
+| **RASK243** | goes to the route by its own `Go()`: `Go.To(Routes.DriversPage(…))` → `Routes.DriversPage(…).Go()` (Fix all supported) |
+| **RASK260** | extracts the read into a query: `await Driver.Where(d => d.Active).Count()` in `Render` → `DriverCount.Data`, and `private Query<int> DriverCount => Query(() => Driver.Where(d => d.Active).Count());` before the member |
+| **RASK261** | writes through the entry: `driver.Rename(name);` → `await Driver.Rename(driver.Id, driver.Version, name);` (the version only when the entry takes one; in an async method or lambda) |
+| **RASK263** | deletes the `On(E)` and says it on the query: `Statuses => Query(() => board.Statuses())` → `Statuses => Query(() => board.Statuses()).On<PumpBoardChanged>()` |
+| **RASK296** | makes the property the getter and drops the line: `public BelongsTo<Pistol> CountedAt { get; private set; }` + `b.Computed(f => f.CountedAt, f => f.ModifiedPistol ?? f.Pistol);` → `public BelongsTo<Pistol> CountedAt => ModifiedPistol ?? Pistol;` — the same column, no migration |
+| **RASK298** | deletes an empty dead catch — `try { await Company.Delete(id); Toast.Success("…"); } catch (KeyNotFoundException) { }` → `await Company.Delete(id); Toast.Success("…");`, the try kept when it has another catch or a `finally` — and catches `NotFound` where the catch has a body (Fix all supported) |
+| **RASK299** | reads the row by its id off the read face: `await Driver.Where(d => d.Id == id).First()` → `await Driver.Single(id)`, `(await Driver.Where(d => d.Id == id)).SingleOrDefault()` → `await Driver.SingleOrDefault(id)` (Fix all supported) |
+| **RASK300** | compares the navigation: `t.ProviderId == id` → `t.Provider == id` (Fix all supported) |
+| **RASK301** | drops the `.Value`: `d.Name.Value.Contains(typed)` → `d.Name.Contains(typed)`, `OrderBy(d => d.Name.Value)` → `OrderBy(d => d.Name)` (Fix all supported) |
+| **RASK308** | compares with null: `t.Provider == default` → `t.Provider == null` |
+| **RASK326** | reads the id with `?.`: `f.Vehicle.Id` → `f.Vehicle?.Id` (Fix all supported: document, project, solution) |
 | **CS0117** on `X.MayY` | the generated `MayY` is gone: writes `await Current.IsAuthorized<X>(nameof(X.Y))` where an `await` can be written (Fix all supported) |
 
 These are delivered by `Rask.Generators.CodeFixes`, packed alongside the analyzers in the
@@ -80,7 +95,6 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK002](#rask002) | Warning | `required` property cannot be honored by the chain |
 | [RASK003](#rask003) | Error | Malformed route template |
 | [RASK004](#rask004) | Error | Route segment has no matching property |
-| [RASK005](#rask005) | Error | Property type does not match the route constraint |
 | [RASK006](#rask006) | Error | `[QueryParam]` applied to a path-segment property |
 | [RASK007](#rask007) | Error | `[ParentRoute]` cycle |
 | [RASK008](#rask008) | Error | `[RouteParam]` without a matching path segment |
@@ -120,10 +134,6 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK053](#rask053) | Error | Remote message has no wire encoding |
 | [RASK055](#rask055) | Error | Scoped JavaScript is no longer supported |
 | [RASK060](#rask060) | Warning | `AddRask` is called twice on the same service collection |
-| [RASK067](#rask067) | Error | Endpoint shape has no wire encoding |
-| [RASK068](#rask068) | Warning | Endpoint has no generated client method |
-| [RASK069](#rask069) | Error | Two endpoints claim one client method |
-| [RASK070](#rask070) | Warning | Endpoint's response type is not statically known |
 | [RASK071](#rask071) | Error | ASP.NET route attribute on a Rask component |
 | [RASK072](#rask072) | Warning | Entity `Configure` method will not be called |
 | [RASK073](#rask073) | Warning | Strongly-typed id has no usable value |
@@ -164,7 +174,6 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK122](#rask122) | Warning | The signed-in user is kept without following `IUserProvider.Changed` |
 | [RASK123](#rask123) | Error | An `[OffThread]` message cannot run in a Web Worker |
 | [RASK124](#rask124) | Warning | An event's handlers disagree on who may publish it remotely |
-| [RASK125](#rask125) | Warning | An action with several `[Route]`s gets a client method for the first |
 | [RASK126](#rask126) | Warning | Lazy-loading proxies on a context that does not allow lazy loading |
 | [RASK127](#rask127) | Error | A value object declared from a base record is made past its rules |
 | [RASK128](#rask128) | Warning | A column is configured differently from its value object |
@@ -187,12 +196,13 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK145](#rask145) | Warning (Error under `<RaskStrict>`) | An event reads a key the database has not produced yet |
 | [RASK146](#rask146) | Error | A trait the class cannot carry |
 | [RASK147](#rask147) | Warning (Error under `<RaskStrict>`) | The domain holds a bare `DateTime` |
-| [RASK148](#rask148) | Info (Error under `<RaskStrict>`) | An entity is keyed by a Guid that is not strictly increasing |
 | [RASK149](#rask149) | Info | A constructor Rask does not need |
 | [RASK150](#rask150) | Warning | A required value object starts from a placeholder |
+| [RASK151](#rask151) | Warning | One value object is stored at different sizes |
 | [RASK165](#rask165) | Warning | A configuration call the generators read is written where they cannot see it |
 | [RASK166](#rask166) | Info | A property only its constructors set can be `{ get; }` |
 | [RASK167](#rask167) | Warning (Error under `<RaskStrict>`) | A moment of the app's own clock is written into a column kept as UTC |
+| [RASK169](#rask169) | Warning | A column's size belongs in its value object |
 | [RASK171](#rask171) | Warning | An operation's parameter takes a name its generated entry needs |
 | [RASK172](#rask172) | Error | How an operation runs is written where its generated entry cannot read it |
 | [RASK173](#rask173) | Error | A factory is not private, so its generated entry cannot be called |
@@ -215,7 +225,7 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK193](#rask193) | Info (Error under `<RaskStrict>`) | A child list exposed by hand |
 | [RASK194](#rask194) | Error | A `BelongsTo` cannot be mapped |
 | [RASK195](#rask195) | Error | A `BelongsTo` is loaded with the aggregate that holds it |
-| [RASK196](#rask196) | Info | Another aggregate's id held by hand |
+| [RASK196](#rask196) | Info | Another aggregate's plain key held by hand |
 | [RASK197](#rask197) | Warning (Error under `<RaskStrict>`) | A unique index on a tenant's aggregate leaves the tenant out |
 | [RASK198](#rask198) | Warning (Error under `<RaskStrict>`) | A factory leaves a member unset |
 | [RASK199](#rask199) | Warning (Error under `<RaskStrict>`) | A member starts as `null!` |
@@ -235,18 +245,48 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK213](#rask213) | Info (Error under `<RaskStrict>`) | A migration sends hand-written SQL |
 | [RASK214](#rask214) | Error | A rule is given to a write the aggregate does not have, so nothing asks it |
 | [RASK215](#rask215) | Warning | A call to an `[Uninterruptible]` method is not waited for at shutdown |
-| [RASK222](#rask222) | Error | A `HasMany` of another aggregate cannot hold its dependents |
-| [RASK223](#rask223) | Info | A dependent's delete rule the parent's delete asks row by row |
 | [RASK227](#rask227) | Error · quick-fix | An operation's second argument is given in place, where the roles once were |
 | [RASK228](#rask228) | Error | An aggregate's `[Authorize]` names a policy nothing registers |
 | [RASK229](#rask229) | Error | An authorization check names no write of the aggregate |
+| [RASK238](#rask238) | Error | An aggregate names a tenant's aggregate but belongs to no tenant |
+| [RASK239](#rask239) | Error · quick-fix | An entity's key is written by hand |
+| [RASK240](#rask240) | Error · quick-fix | The user is not `partial` |
+| [RASK241](#rask241) | Error · quick-fix | Route segment carries a constraint |
+| [RASK242](#rask242) | Error · quick-fix | Route or query name repeats the property's |
+| [RASK243](#rask243) | Error · quick-fix | A route is gone to by its own `Go()` |
+| [RASK244](#rask244) | Info | Two properties are the ends of one range |
+| [RASK245](#rask245) | Error | A sortable column is given nothing to order by |
+| [RASK260](#rask260) | Error · quick-fix | Data is read in `Render` |
+| [RASK261](#rask261) | Error · quick-fix | A component runs an aggregate's method |
+| [RASK262](#rask262) | Error | A query writes |
+| [RASK263](#rask263) | Error · quick-fix | An `On` only reloads a query |
+| [RASK264](#rask264) | Error | A query or command reads a local |
+| [RASK265](#rask265) | Error | A query listens for what is not an event |
+| [RASK266](#rask266) | Error | An aggregate's editor drawn outside its list page's own code |
+| [RASK267](#rask267) | Error | A row whose `TenantId` is required is written inside `Tenant.None()` |
+| [RASK268](#rask268) | Error | A page over a list has an address outside the list's |
+| [RASK269](#rask269) | Error · quick-fix | Another aggregate's or its child's typed id stored by hand |
+| [RASK295](#rask295) | Error | A computed reference cannot be computed by the database |
+| [RASK296](#rask296) | Info · quick-fix | A computed reference declared with `Computed(…)` |
+| [RASK298](#rask298) | Warning (Error under `<RaskStrict>`) · quick-fix | A catch Rask's reads and writes never reach |
+| [RASK299](#rask299) | Info · quick-fix | A row read by its id through a filter |
+| [RASK300](#rask300) | Info · quick-fix | A read face's id column compared where its navigation says the same |
+| [RASK301](#rask301) | Info · quick-fix | A query reads `.Value` where the value object says it |
+| [RASK302](#rask302) | Error | A `HasOne` or `BelongsToThrough` cannot be read: no path, two, or a setter |
+| [RASK308](#rask308) | Error · quick-fix | A read face's navigation compared with the default id |
+| [RASK309](#rask309) | Error | A child list is written by hand |
+| [RASK319](#rask319) | Error | A `HasMany` of another aggregate |
+| [RASK320](#rask320) | Error | An entity is the part of more than one parent |
+| [RASK321](#rask321) | Error | A delete cascades across aggregates |
+| [RASK322](#rask322) | Error | A static method of one aggregate writes another |
+| [RASK326](#rask326) | Warning · quick-fix | The Id of an optional reference is read without proof it is set |
 | [RASKVAL001](#raskval001) | Error | Two validators for the same model |
 | [RASKVAL002](#raskval002) | Warning | Validator cannot be constructed automatically |
 
-**Retired, never recycled:** RASK025, RASK027, RASK030, RASK032, RASK034, RASK042, RASK046, RASK047, RASK048,
-RASK049, RASK050, RASK054, RASK056, RASK057, RASK058, RASK059, RASK061, RASK062, RASK063, RASK064, RASK065, RASK066,
-RASK075, RASK076, RASK077, RASK078, RASK079, RASK080, RASK081, RASK082, RASK083, RASK086, RASK088, RASK091, RASK100, RASK102, RASK170, RASK174, RASK189 and
-RASK190, the islands build's
+**Retired, never recycled:** RASK005, RASK025, RASK027, RASK030, RASK032, RASK034, RASK042, RASK046, RASK047, RASK048,
+RASK049, RASK050, RASK054, RASK056, RASK057, RASK058, RASK059, RASK061, RASK062, RASK063, RASK064, RASK065, RASK066, RASK067, RASK068, RASK069, RASK070,
+RASK075, RASK076, RASK077, RASK078, RASK079, RASK080, RASK081, RASK082, RASK083, RASK086, RASK088, RASK091, RASK100, RASK102, RASK125, RASK148, RASK170, RASK174, RASK189,
+RASK190, RASK222, RASK223, RASK224 and RASK280–RASK286 (Rask's own HTTP API layer, removed), the islands build's
 RASKISLAND001–019, and the npm front-end build's RASKSPA001–005 and RASKSPA007. Each guarded a mistake that can no
 longer be written; a suppression that names one is dead and can be deleted.
 
@@ -256,7 +296,9 @@ longer be written; a suppression that names one is dead and can be deleted.
 **Property is a required chain step** · Hidden
 
 A non-nullable reference-type property with no initializer becomes a **required step** — one the chain
-must take before it produces a component at all. This is informational: the generator already enforces
+must take before it produces a component at all. A property the router fills — a path segment of reference type,
+`[RouteParam]`, or a `[QueryParam]` of any type — is not: an absent query parameter is its initializer or its type's
+default ([routing](routing.md#route-and-query-parameters)). This is informational: the generator already enforces
 it through the chain's type, but the property isn't marked `required` at the language level.
 
 ```csharp
@@ -294,33 +336,23 @@ should come through the constructor, never as settable properties.
 
 A `[Route("...")]` template can't be parsed (unbalanced braces, empty segment, illegal constraint).
 
-**Fix:** correct the template, e.g. `[Route("/users/{id:int}")]`.
+**Fix:** correct the template, e.g. `[Route("/users/{id}")]`.
 
 ## RASK004
 **Route segment has no matching property** · Error
 
-A `{segment}` in the route has no public settable property to bind to.
+A `{segment}` in the route has no public settable property of its name to bind to. A segment fills the property it
+names with no attribute — `[Route("/drivers/{Id}")]` fills `Id` — and its type is what the segment must be.
 
-**Fix:** add a matching property and annotate it: `[RouteParam] public int Id { get; set; }`.
-
-## RASK005
-**Property type does not match the route constraint** · Error
-
-The route constraint (e.g. `{id:int}`) is incompatible with the bound property's CLR type.
-
-A typed id matches the constraint of the value it holds: `{id:guid}` ↔ `DriverId Id` for
-`public readonly partial record struct DriverId(Guid Value);` (declared here or in a referenced assembly), and the
-generated `Routes.DriverPage(DriverId id)` / `DriverPage.Url(DriverId id)` take the typed id. `{id:int}` on that
-`DriverId` is still RASK005.
-
-**Fix:** align the types — `{id:int}` ↔ `int Id`, `{slug}` ↔ `string Slug`, `{id:guid}` ↔ a typed id over a `Guid`.
+**Fix:** add the property: `public required DriverId Id { get; init; }`. A property named otherwise says which segment
+it reads: `[RouteParam("id")] public DriverId DriverId { get; init; }`.
 
 ## RASK006
 **`[QueryParam]` applied to a path-segment property** · Error
 
 A property is bound by a `{path}` segment **and** marked `[QueryParam]`. A value can't come from both.
 
-**Fix:** use `[RouteParam]` for path segments; reserve `[QueryParam]` for query-string values.
+**Fix:** take `[QueryParam]` off — the segment of its name fills it; reserve `[QueryParam]` for query-string values.
 
 ## RASK007
 **`[ParentRoute]` cycle** · Error
@@ -355,14 +387,16 @@ As RASK009, for `[QueryParam]`. Query binding only applies to routed pages.
 ## RASK011
 **Route/query param type must implement `IParsable<T>`** · Error
 
-A `[RouteParam]`/`[QueryParam]` property's type can't be parsed from a URL string. Bound types must
-be `string` or implement `System.IParsable<T>` (every built-in numeric, `Guid`, `DateOnly`, `DateTime` and
-`bool` qualify; an enum does not — bind it as a `string`). A `[QueryParam]` may also be a list of such a type —
+A path segment's or a `[QueryParam]` property's type can't be parsed from a URL string. Bound types must
+be `string`, an enum (read by its member's name in camelCase: `?dir=descending`; a word it does not know leaves the
+property its initializer) or implement `System.IParsable<T>` (every built-in numeric, `Guid`, `DateOnly`, `DateTime`,
+`bool` and typed id qualify), and a `[QueryParam]` may be a `DateRange` (`?days=2026-11-01/2026-11-30`, never a path
+segment). A `[QueryParam]` may also be a list of such a type —
 `T[]`, `IReadOnlyList<T>`, `IReadOnlyCollection<T>` or `IEnumerable<T>` with a non-nullable `T`, read from its
 key repeated with brackets, `drivers[]=a&drivers[]=b` ([routing](routing.md#a-list-is-the-key-repeated-with-)); any
 other collection, and a list bound to a path segment, raises it.
 
-**Fix:** use a parsable type, or accept the value as `string` and convert inside the page.
+**Fix:** use a parsable type — an enum for a closed set of words, a typed id for a record.
 
 ## RASK012
 **Multiple `[NotFound]` components** · Error
@@ -633,8 +667,8 @@ accessibility to at least `internal` and move it out of a `file`-local declarati
 Two different top-level pages resolve to the same route, so both match the same URL and which one renders
 is arbitrary. Templates are compared the way the **runtime router** matches them, not by raw string — so
 these all collide: `/Products` ↔ `/products` (literals match case-insensitively), `/products` ↔
-`products/` (surrounding slashes trimmed), and `/item/{id:int}` ↔ `/item/{id:guid}` ↔ `/item/{slug}`
-(the router ignores parameter names and `:constraints`). The check covers pages **without** a
+`products/` (surrounding slashes trimmed), and `/item/{Id}` ↔ `/item/{Slug}`
+(the router ignores parameter names). The check covers pages **without** a
 `[ParentRoute]` (whose template is the full path); parent-composed paths are not resolved here, so
 nested-route collisions are not flagged (the check under-reports rather than risk a false positive).
 
@@ -1236,8 +1270,8 @@ public sealed record RebuildIndex(IComparer<string> Order) : ICommand;
 `[LocalOnly]` on an **interface** marks every message implementing it, which is how `Rask.Jobs`'
 `IJob` keeps a whole family of in-process messages out of the wire vocabulary at once.
 
-> This diagnostic only fires in a project that references a remote transport (`Rask.Cqrs.Client` or
-> `Rask.Cqrs.Server`). An app using `Rask.Cqrs` purely in-process generates no codecs, so none of these
+> This diagnostic only fires for an `[OffThread]` message or in a project that references a remote transport (an
+> assembly marked `[assembly: RaskCqrsTransport]`). An app using `Rask.Cqrs` purely in-process generates no codecs, so none of these
 > constraints apply to its messages.
 
 ## RASK055
@@ -1301,110 +1335,6 @@ same method body on the same receiver as written**, so a test file that builds o
 per case — or a method configuring two collections side by side — is left alone. See
 [configuration](configuration.md) and [localization](localization.md).
 
-## RASK067
-
-**Endpoint shape has no wire encoding** · Error
-
-A parameter or response type of an API endpoint cannot be encoded on the wire, so no typed client
-method can call it. The message names the shape and says what is wrong with it — the same walk, and
-the same vocabulary, as [RASK053](#rask053) for a CQRS message.
-
-```csharp
-[HttpPost("")]
-public ActionResult<Post> Create([FromBody] Stream body) => ...;   // ✗ RASK067
-```
-
-**Fix:** take a record, a class or a collection of them. A type Rask can encode is one whose public
-properties are themselves encodable — the shapes a JSON body can carry. If the parameter is really a
-service rather than something the caller sends, mark it `[FromServices]`, and it leaves the client's
-signature instead of being reported.
-
----
-
-## RASK068
-
-**Endpoint has no generated client method** · Warning
-
-The endpoint works over plain HTTP; it just gets no typed caller, because something about it cannot be
-expressed as a method signature. The message says which:
-
-- its route has a **catch-all** segment (`{*rest}`), which no single parameter can fill;
-- its route names a token **no parameter supplies**, so the client would build a URL with a hole in it;
-- it would take a **second request body**, and a request has one;
-- it is mapped on a **`MapGroup`**, whose prefix this call site cannot see.
-
-```csharp
-[HttpGet("files/{*path}")]                    // ⚠ RASK068 — catch-all
-public ActionResult<string> Read(string path) => ...;
-
-[HttpGet("{id:int}")]                         // ⚠ RASK068 — nothing supplies {id}
-public ActionResult<Post> Get() => ...;
-```
-
-A warning rather than an error, because one unusual endpoint should not break a build. It is reported
-rather than skipped in silence for the opposite reason: a method simply missing from the client reads
-as a broken generator, and the author has no way to find out why.
-
-**Fix:** give the route a normal parameter segment, add the parameter it names, or accept that this
-endpoint is called by hand. An endpoint that is not part of the app's API at all is taken out with
-`.ExcludeFromDescription()` — on the endpoint, or once on its group (a group's conventions reach every
-endpoint in it, nested groups included), and neither RASK068 nor RASK070 fires for it:
-
-```csharp
-var site = app.MapGroup("").ExcludeFromDescription();
-site.MapGet("/version", () => Results.Ok(Version));   // no client method, no warning
-```
-
-The group is followed through a fluent chain, a local or field it was stored in, and calls on that local
-in the same file; a group handed in as a parameter cannot be traced, so its endpoints still report.
-
----
-
-## RASK069
-
-**Two endpoints claim one client method** · Error
-
-Two actions on the same controller generate the same client method name — an overload the generator
-cannot distinguish, and a CS0111 inside generated code if it were emitted.
-
-```csharp
-[HttpGet("{id:int}")] public ActionResult<Post> Get(int id) => ...;
-[HttpGet("by-slug/{slug}")] public ActionResult<Post> Get(string slug) => ...;   // ✗ RASK069
-```
-
-**Fix:** rename one of the actions. The client method takes the action's own name, so naming them for
-what they do — `Get` and `GetBySlug` — fixes the client and reads better on the server too.
-
----
-
-## RASK070
-
-**Endpoint's response type is not statically known** · Warning
-
-The action returns `IActionResult`, `ActionResult` or `IResult`, so what it answers with is decided at
-run time and there is no type for a client method to return.
-
-```csharp
-[HttpGet("{id:int}")]
-public IActionResult Get(int id) => Ok(new Post(id));   // ⚠ RASK070
-```
-
-**Fix:** return the type, and let ASP.NET wrap it — `ActionResult<Post>` still lets you
-`return NotFound()`. Where the return type genuinely has to stay open, declare what the success case
-sends and the client is generated from that:
-
-```csharp
-[HttpGet("{id:int}")]
-[ProducesResponseType(typeof(Post), 200)]
-public IActionResult Get(int id) => ...;               // typed client method
-```
-
-An action that answers **nothing** does not need either: return `Task` or `void` and the client method
-returns a bare `Task`. An endpoint that is not part of the app's API — plumbing its own pages call — is
-taken out of the client with `.ExcludeFromDescription()`, the same call that keeps it out of OpenAPI —
-on the endpoint or on the `MapGroup` it is mapped on — and this diagnostic does not fire for it.
-
----
 ## RASK071
 
 **ASP.NET route attribute on a Rask component** · Error
@@ -1549,23 +1479,23 @@ Ids that need no converter are not reported. Anything the provider already maps 
 
 **More than one user type** · Warning
 
-Rask ships no user class. The user type is the one class in your project deriving from `Rask.Auth.Authenticatable`,
-found at compile time and named to the accounts by a generated `[ModuleInitializer]` — which is what lets
-`AddRaskAuth()` and `modelBuilder.AddRaskAuth()` take no type argument.
+Rask ships no user class. The user type is the one aggregate in your project that says `IUser`, found at compile time:
+the build generates the account into it (RASK240) and names it to the accounts by a generated `[ModuleInitializer]` —
+which is what lets `AddRaskAuth()` and `modelBuilder.AddRaskAuth()` take no type argument.
 
 That needs there to be *one*. With two, picking either would map one users table and silently strand the other,
 and the app would look wired until the first sign-in.
 
 ```csharp
-public sealed class User : Authenticatable { }
+public sealed partial class User : Aggregate<UserId>, IUser { }
 
 // ✗ RASK074 — which of these is the user?
-public sealed class LegacyUser : Authenticatable { }
+public sealed partial class LegacyUser : Aggregate<Guid>, IUser { }
 ```
 
-**Fix:** keep one. A second user-shaped type does not need to derive from `Authenticatable` to be mapped — it is an
-aggregate like any other, and if it is genuinely a second account store it belongs behind its own
-`AddRaskAuth<TContext, TUser>()` call rather than the convention.
+**Fix:** keep one. A second user-shaped type does not need `IUser` to be mapped — it is an aggregate like any other,
+and if it is genuinely a second account store it belongs behind its own `AddRaskAuth<TContext, TUser, TKey>()` call
+rather than the convention.
 
 Auth is left unwired when this fires, rather than half-wired against a guess.
 
@@ -1731,26 +1661,26 @@ public sealed class OrderLine : Entity<Guid>   // ✓ a part: no version, no sof
 }
 ```
 
-**Fix, when it is its own aggregate** — hold the id. The id is the reference, on whichever side owns it: a
-single reference becomes a column on *this* aggregate, and a collection becomes a column on the *other* one.
+**Fix, when it is its own aggregate** — hold a reference, which stores the id and nothing else
+([`BelongsTo`](domain.md#another-aggregate-belongsto)), on whichever side owns it: a single reference becomes a column on
+*this* aggregate, and a collection becomes a column on the *other* one.
 
 ```csharp
 public sealed class Order : Aggregate<Guid>
 {
-    public Guid CustomerId { get; private set; }   // ✓ one customer: the id lives here
+    public BelongsTo<Customer> Customer { get; private set; }   // ✓ one customer: its id, CustomerId, lives here
 }
 
 public sealed class Shipment : Aggregate<Guid>
 {
-    public Guid OrderId { get; private set; }      // ✓ many shipments: the id lives there
+    public BelongsTo<Order> Order { get; private set; }         // ✓ many shipments: the id lives there
 }
 ```
 
 **Fix, when the shipments belong to the order and go with it** — keep the reference on the shipment
-(`public BelongsTo<Order>? Order { get; private set; }`) and declare them the order's dependents,
-`public HasMany<Shipment> Shipments { get; } = [];`: asked as a query, never loaded, and deleted with the order by the
-database's cascade ([dependents](domain.md#dependents-another-aggregates-rows-deleted-with-it); [RASK222](#rask222) when it
-cannot be).
+(`public BelongsTo<Order>? Order { get; private set; }`), read them as a query (`Shipment.Where(s => s.Order == id)`), and
+delete them from the order's `OrderDeleted` event — a durable handler on `Shipment`
+([aggregate boundaries](domain.md#aggregate-boundaries)).
 
 **Nothing is lost.** The join you wanted is on the read face, where there are no borders, and it is inferred
 from exactly that id — so it is still one expression:
@@ -2041,7 +1971,7 @@ public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdata
 {
     public string Reference { get; private set; } = "";
 
-    public static Order Place(string reference) => new() { Id = Uuid.Create(), Reference = reference };   // ✓
+    public static Order Place(string reference) => new() { Reference = reference };   // ✓
 }
 
 var order = new Order();                       // ✗ RASK107
@@ -2130,6 +2060,23 @@ time. A call through `base` is checked by calling the method directly. For a nul
 parameter non-nullable or pass the method group.
 
 ---
+
+## RASK326
+
+**The Id of an optional reference is read without proof it is set** · Warning · quick-fix
+
+The typed `Id` of a `BelongsTo<X>?` throws when the reference is not set. A read that nothing proves set — no `?.`, no
+`is not null` / `!= null` branch, no `!`, no pattern — is reported: it is the exception waiting for the first row with no
+reference. "Proves" is the compiler's own nullable flow analysis, so a project with nullable annotations off reports nothing.
+
+```csharp
+VehicleId id = fueling.Vehicle.Id;                                 // ⚠ RASK326 — throws for a fueling with no vehicle
+VehicleId? id = fueling.Vehicle?.Id;                               // ✓ null for none
+VehicleId? id = fueling.Vehicle is not null ? fueling.Vehicle.Id : null;   // ✓ proved set
+```
+
+**Fix:** read it with `?.` (**quick-fix available**, Fix all supported across documents, projects and the solution). The
+read becomes nullable (`VehicleId?`); where a call site needs the id, prove the reference set instead.
 
 ## RASKVAL001
 
@@ -2596,10 +2543,9 @@ The relationship configured on 'Note.Owner' gets no navigation on 'NoteRead': 'U
 
 **More than one aggregate says `ITenant` or `IUser`** · Error
 
-`Current.Tenant` and `Current.User` are generated from the one aggregate that says `ITenant` — or `IUser` — and typed as
-its read face ([your tenant row](multi-tenancy.md#your-tenant-row-currenttenant)). With two, either answer would be a guess
-at which row the work is for, so nothing is generated and the build stops. A user deriving from Rask.Auth's
-`Authenticatable` says `IUser` already.
+`Tenant.Current` and `User.Current` are found from the aggregate that says `ITenant` or `IUser`, which needs there to be
+one, and typed as its read face ([your tenant row](multi-tenancy.md#your-tenant-row-tenantcurrent)). With two, either
+answer would be a guess at which row the work is for, so nothing is generated and the build stops.
 
 ```csharp
 public sealed class Tenant : Aggregate<int>, ITenant { }    // ✗ RASK113
@@ -2607,7 +2553,7 @@ public sealed class Partner : Aggregate<int>, ITenant { }   // ✗ RASK113
 ```
 
 ```text
-'global::Shop.Partner' and 'global::Shop.Tenant' both say ITenant, so Rask cannot tell which one is this app's tenant, and Current.Tenant is not generated. Say ITenant on one of them.
+'global::Shop.Partner' and 'global::Shop.Tenant' both say ITenant, so Rask cannot tell which one is this app's tenant, and neither gets a generated Tenant.Current. Say ITenant on one of them.
 ```
 
 **Fix:** keep the interface on the aggregate that IS the tenant.
@@ -2650,8 +2596,8 @@ or leave it out, and `IBelongsTo<Tenant>` gives them the tenant's.
 **Tenant-scoped tables and no tenant aggregate** · Warning
 
 A project with tables that belong to a tenant (`IBelongsTo<Tenant>`) and no aggregate that says `ITenant` has no
-`Current.Tenant`. It used to be the tenant's `Guid`; it is now the app's own tenant row, generated once one aggregate says
-so.
+`Tenant.Current`. `Tenant.Current` is the app's own tenant row, generated once one aggregate says `ITenant`; the
+framework's own readers keep the tenant's `Guid`, and an app reads the row.
 
 ```csharp
 public sealed class Tenant : Aggregate<int> { }
@@ -2659,7 +2605,7 @@ public sealed class Invoice : Aggregate<int>, IBelongsTo<Tenant> { }   // ⚠ RA
 ```
 
 ```text
-'Invoice' says IBelongsTo<Tenant>, but no aggregate in this project says ITenant, so there is no Current.Tenant. Say it on the tenant aggregate: public sealed class Tenant : Aggregate<…>, ITenant.
+'Invoice' says IBelongsTo<Tenant>, but no aggregate in this project says ITenant, so there is no Tenant.Current. Say it on the tenant aggregate: public sealed class Tenant : Aggregate<…>, ITenant.
 ```
 
 **Fix:** say `ITenant` on the tenant aggregate. A project whose tenant lives in another assembly (a feature library)
@@ -2764,7 +2710,7 @@ public sealed class SendReceipt(Order order) : IJobHandler<ReceiptDue>
 
 **Quick-fix available** — the IDE lightbulb adds the `using static` where it reaches the name, and the `Markup.`
 where it cannot (the component is declared in the file's own namespace, or nested in a type). A static member
-reached through the type (`OrderReceipt.Url()`, a constant) and `nameof(OrderReceipt.OrderId)` are legal and never
+reached through the type (a static factory, a constant) and `nameof(OrderReceipt.OrderId)` are legal and never
 reported. Suppress with `#pragma warning disable RASK118` / `.editorconfig`
 (`dotnet_diagnostic.RASK118.severity = none`).
 
@@ -2956,24 +2902,6 @@ public sealed class ReserveStock : IEventHandler<OrderPlaced> { … }     // a r
 
 **Fix:** give the handlers the same attributes, or split the event so each publisher raises the one meant for it.
 
-## RASK125
-
-**An action with several `[Route]`s gets a client method for the first** · Warning
-
-A verb attribute with no template of its own (`[HttpGet]`) takes the action's `[Route]`, and ASP.NET serves the action
-at every `[Route]` it carries. A generated client method calls one URL, so it calls the **first** one declared, and
-says so; the others still answer over plain HTTP.
-
-```csharp
-[HttpGet]
-[Route("{id}")]                 // the client's PostsClient.Get(id) calls this one
-[Route("by-id/{id}")]           // ⚠ RASK125 — served, but not by the client
-public ActionResult<Post> Get(int id) => …;
-```
-
-**Fix:** give the verb attribute the template the client should call (`[HttpGet("{id}")]`), or keep one `[Route]` on the
-action.
-
 ## RASK126
 
 **Lazy-loading proxies on a context that does not allow lazy loading** · Warning
@@ -3031,9 +2959,9 @@ A value object declared from `Text` or `Number` gives its column the length, pre
 attribute on the property — `[MaxLength]`, `[StringLength]`, `[Precision]` — wins over that, and the entity's own
 `Configure` runs after both and still wins, so an attribute or a `HasMaxLength`, `HasPrecision` or `HasColumnType`
 that says otherwise leaves the column and the rule disagreeing: a value the rule accepts does not fit, or the column
-keeps decimals the rule refuses. Only literal arguments are compared, on both sides — the value object's base
-arguments and the call's or the attribute's — so the warning is never a guess; a length computed at run time is not
-checked.
+keeps decimals the rule refuses. Only constant arguments are compared, on both sides — the value object's base
+arguments (`MaxLength: 100` or `MaxLength: Limits.Name`) and the call's or the attribute's — so the warning is never a
+guess; a length computed at run time is not checked.
 
 ```csharp
 public sealed partial record DriverName(string Value) : Text(Value, MaxLength: 1000);
@@ -3117,7 +3045,7 @@ carries (`[EmailAddress]`, one with its own `ErrorMessage`), which on a value ob
 signed-in user's — is told to take a [strongly-typed id](domain.md#strongly-typed-ids) instead, and the quick-fix is
 not offered: `public readonly partial record struct AccountId(Guid Value);`, held as `public AccountId? Account { get;
 private set; }` and made with `new AccountId(id)`. A typed id over the key of an aggregate keyed by a bare `Guid` —
-`Authenticatable`'s `User` — is how another aggregate names it.
+a `User : Aggregate<Guid>, IUser` — is how another aggregate names it.
 
 To keep a bare value on purpose, set `dotnet_diagnostic.RASK130.severity = none` for the file or the project.
 
@@ -3219,7 +3147,7 @@ await Order.Ship(id, version, tracking);          // ✓ an operation's entry, i
 await Supply.Delete(id, version);                 // ✓ in place of db.Remove(supply)
 await Db.Transaction(async () =>                  // ✓ a check and the writes it guards, by hand
 {
-    var order = await Order.Find(id, version) ?? throw new KeyNotFoundException();
+    var order = await Order.Find(id, version);
     order.Ship(tracking);
     await order.Save();
 });
@@ -3397,15 +3325,15 @@ public sealed class Order : Aggregate<int>
 > The event raised in 'Order' reads 'order.Id', which the database produces only on insert: raised before the first
 > save, it carries 0 — give 'Order' a client-generated key (a typed id over a Guid, made with Create())
 
-**Fix:** key the entity on the client — a typed id over a `Guid`, made with its generated `Create()` (a time-ordered
-version-7 `Guid`, so the primary-key index stays append-only), [the default Rask recommends](domain.md#choosing-the-key-a-typed-id-over-a-guid):
+**Fix:** key the entity on the client — a typed id over a `Guid`, which Rask gives where the entity is constructed (a
+time-ordered version-7 `Guid`, so the primary-key index stays append-only), [the default Rask recommends](domain.md#choosing-the-key-a-typed-id-over-a-guid):
 
 ```csharp
 public sealed class Order : Aggregate<OrderId>   // OrderId(Guid Value): generated
 {
     public static Order Place(string reference)
     {
-        var order = new Order { Id = OrderId.Create(), Reference = reference };
+        var order = new Order { Reference = reference };
         order.Raise(new OrderPlaced(order.Id));      // ✓ the id is the row's from the start
         return order;
     }
@@ -3424,11 +3352,8 @@ ISoftDeletes, IUpdatable` — and the build reads it. The compiler takes any int
 type-argument traits refused (`Entity<TId, Versioned>` did not compile) are this error:
 
 - an aggregate root's trait on a child entity: `IVersioned`, `IUpdatable`,
-  `IDeletable`, `IBelongsTo<T>`, `IBelongsToTenantThrough<T>`, `ISharedBy<T>`, `IBroadcasts` (a child says `IHasTimestamps`,
+  `IDeletable`, `IBelongsTo<T>`, `IBroadcasts` (a child says `IHasTimestamps`,
   `IHasCreatedAt`, `IHasUpdatedAt` and `ISoftDeletes`, and belongs to its root's tenant);
-- `IBelongsTo<T>` beside `IBelongsToTenantThrough<TParent>`: a table keeps its own tenant or reads its parent's;
-- [`ISharedBy<T>`](multi-tenancy.md#rows-every-tenant-shares-isharedbytenant) beside either of them: a row is one
-  tenant's, or shared by every tenant that uses it;
 - `IDeletable` beside `ISoftDeletes`, which is the generated `Delete` already;
 - `IBelongsTo<T>` naming an aggregate other than the one that says `ITenant`.
 
@@ -3485,32 +3410,9 @@ entity is also refused as the model is built ([data.md](data.md#dates-and-moment
 
 ## RASK148
 
-**An entity is keyed by a Guid that is not strictly increasing** · Info (Error under `<RaskStrict>`)
-
-An entity's `Id` is set to `Guid.CreateVersion7()` or `Guid.NewGuid()` — directly, or inside a typed id
-(`new OrderId(Guid.CreateVersion7())`). `Guid.CreateVersion7()` fills the 12 bits after the millisecond at random, so
-two rows made in one millisecond sort either way; `Guid.NewGuid()` is not time-ordered at all. Either way the key's
-index stops being append-only, and ordering or paging by the key is not the order the rows were made.
-
-```csharp
-public static Order Place(string reference) =>
-    new() { Id = new OrderId(Guid.CreateVersion7()), Reference = reference };   // ℹ RASK148
-```
-
-> 'Order' keys 'Id' with 'Guid.CreateVersion7()', which two rows made in one millisecond do not sort by — use 'OrderId.Create()'
-
-**Fix:** a typed id's generated `Create()`, or `Uuid.Create()` for a plain `Guid` key (**quick-fix available**, Fix all
-included — `Guid.CreateVersion7(time.GetUtcNow())` becomes `Uuid.Create(time)`; a `CreateVersion7` of any other moment
-gets none). Both are version-7 `Guid`s whose 12 bits after the millisecond count (RFC 9562's method 1), so every id is
-later than the one before it:
-
-```csharp
-public static Order Place(string reference) => new() { Id = OrderId.Create(), Reference = reference };   // ✓
-public static Note Write(string text) => new() { Id = Uuid.Create(), Text = text };              // ✓ a Guid key
-```
-
-A service handed a `TimeProvider` stamps its ids with it: `Uuid.Create(timeProvider)` — a test's fake time then
-stamps them, counting within its millisecond on a sequence of its own.
+**Retired.** It pointed at a key set to `Guid.CreateVersion7()` or `Guid.NewGuid()` rather than Rask's ordered maker.
+Rask gives every `Guid` key itself now, where the entity is constructed, and a key written by hand is
+[RASK239](#rask239).
 
 ## RASK149
 
@@ -3528,7 +3430,7 @@ public sealed class Chip : Aggregate<Guid>
 
     public string Name { get; private set; } = "";
 
-    public static Chip For(string name) => new() { Id = Uuid.Create(), Name = name };
+    public static Chip For(string name) => new() { Name = name };
 }
 ```
 
@@ -3571,33 +3473,53 @@ A placeholder that stands for "none" — `Opening Start = Opening.None` over `Op
 — is an optional value: declare it `Opening? Start` with no initializer. A row with every one of its columns `NULL`
 loads it as `null` ([domain.md](domain.md#declared-from-a-base-record)).
 
+## RASK151
+
+**One value object is stored at different sizes** · Warning
+
+Every column of a value object takes the length, precision and scale it declares ([value objects](domain.md#declared-from-a-base-record)).
+When its columns are given different ones — a `HasMaxLength` of 100 on one property and of 200 on another, or one
+sized in `Configure` beside one left at the value object's own size — they hold different values: a name that fits one
+does not fit the other, and the one rule the value object asks cannot say both.
+
+```csharp
+public sealed partial record DriverName(string Value) : Text(Value);
+
+b.Property(d => d.Driver).HasMaxLength(100);   // ⚠ RASK151 — stored as a length of 100 here…
+t.Property(t => t.Driver).HasMaxLength(200);   // ⚠ RASK151 — …and as a length of 200 there
+```
+
+It reads every property of the value object's type that an entity or a value object of several values holds, and each
+`Property(x => x.M).HasMaxLength(n)` / `.HasPrecision(p, s)` on one, with constant sizes; a value object with a size
+that is not constant, or an attribute (`[MaxLength]`, RASK128's), is left alone. Reported at the end of the build.
+
+**Fix:** declare a value object for each size — `DriverName(string Value) : Text(Value, MaxLength: 100)` and
+`CoDriverName(string Value) : Text(Value, MaxLength: 200)` — and drop the calls. No quick-fix: which column is which
+value is the app's to say.
+
 ## RASK165
 
 **A configuration call the generators read is written where they cannot see it** · Warning
 
 The generated writes and read face exist before any EF model is built, so three calls are read from the
 source of the entity's own static `Configure`, as written there: `KeepEmpty(c => c.Member)` (an empty text kept as
-`''`), `Columns(c => c.Member, "{Member}Km")` (the columns of a value object of several members), `Json(c => c.Member)`
+`''`), `Json(c => c.Member)`
 (a value object kept whole in one JSON column, which the read face then leaves out) and
 `IsUnique("message")` on an aggregate's index (a form asks the store before it saves). Written anywhere else — a
 helper method, another class, `OnModelCreating`, an `IEntityTypeConfiguration` — or called as a static method, with
-the member in a variable rather than a lambda, or with a pattern that is not a constant, the call still configures
-the column, but the generated code acts as if it were never made: an emptied text is stored as `NULL`, the read
-face keeps the default column names, a taken name is told only by the save.
+the member in a variable rather than a lambda, the call still configures
+the column, but the generated code acts as if it were never made: an emptied text is stored as `NULL`, a taken name is told only by the save.
 
 ```csharp
 public static void Configure(EntityTypeBuilder<Company> b)
 {
     b.KeepEmpty(c => c.VatNumber);                       // ✓
     Texts.KeepAll(b);                                    // the helper's KeepEmpty: ⚠ RASK165
-    var pattern = "{Member}Km";
-    b.Columns(c => c.Km, pattern);                       // ⚠ RASK165 — not a constant
     b.HasIndex(c => c.Name).IsUnique("That name is taken.");   // ✓
 }
 ```
 
-**Fix:** write the call directly in the entity's own static `Configure`, the member as a lambda and the pattern as a
-constant.
+**Fix:** write the call directly in the entity's own static `Configure`, the member as a lambda.
 
 ## RASK166
 
@@ -3657,6 +3579,38 @@ public sealed class CardActivity : Aggregate<CardActivityId>
 The marks are gathered over the whole compilation, so the warning is reported as the build ends (an editor's live
 analysis may not show it). **Fix:** keep the app's own moment in a column that is not marked, or take the mark off a
 column the app fills itself.
+
+## RASK169
+
+**A column's size belongs in its value object** · Warning
+
+A value object declared from `Text` or `Number` states its length, precision and scale once, and everything reads them
+from there: every column of it (`nvarchar(100)`, `decimal(18,4)` — no `HasMaxLength`/`HasPrecision` anywhere), its
+`Create`/`TryCreate`/`Check` (a text too long, a number with too many decimals, refused in the reader's language), and
+the input a form binds to it (`maxlength="100"`, `step="0.0001"`). A `HasMaxLength` or `HasPrecision` in `Configure`
+says the size for one column and leaves the rule accepting what that column cannot hold.
+
+```csharp
+public sealed partial record DriverName(string Value) : Text(Value);
+public sealed partial record Quantity(decimal Value) : Number(Value, Min: 0);
+
+b.Property(d => d.Driver).HasMaxLength(100);      // ⚠ RASK169 — declare MaxLength: 100 in 'DriverName'
+b.Property(d => d.Amount).HasPrecision(18, 4);    // ⚠ RASK169 — declare Precision: 18, Scale: 4 in 'Quantity'
+
+// after the fix
+public sealed partial record DriverName(string Value) : Text(Value, MaxLength: 100);
+public sealed partial record Quantity(decimal Value) : Number(Value, Precision: 18, Scale: 4, Min: 0);
+```
+
+It is reported only where every column of the value object is given that same size — so the move changes no column
+and no migration follows — and only for a size the value object does not declare: one it declares differently is
+[RASK128](#rask128), one it declares the same is [RASK192](#rask192)'s to delete, and columns sized differently are
+[RASK151](#rask151). `HasPrecision(p)` without a scale is left where it is. Reported at the end of the build.
+
+**Fix:** declare the size in the value object and delete the call (**quick-fix available**: it writes the size into the
+base record's arguments — as the constant the call wrote, `MaxLength: Limits.Name`, where the value object can see it —
+and takes the call out of its chain, the statement with it when nothing else is left; **Fix all** does a document, a
+project or a solution).
 
 ## RASK170
 
@@ -3773,9 +3727,11 @@ db.Set<Fueling>().Where(f => f.Vehicle == other.Vehicle);     // ⚠ RASK135
 var id = other.Vehicle?.Id;
 db.Set<Fueling>().Where(f => f.Vehicle == id);                // ✓ WHERE vehicle_id = @id
 db.Set<Fueling>().Where(f => f.Vehicle == null);              // ✓ WHERE vehicle_id IS NULL
+db.Set<Fueling>().Where(f => id == f.Vehicle);                // ✓ either side first, == and !=
 ```
 
-Outside a query two references compare as their ids do, and nothing is reported.
+Two references of the query's own rows are two columns — `q.Where(f => others.Any(o => o.Vehicle == f.Vehicle))` — and
+nothing is reported; outside a query two references compare as their ids do, and nothing is reported either.
 
 **Fix:** compare with the id the other reference holds, read before the query.
 
@@ -3947,7 +3903,7 @@ the command that brings it in.
 **A password is sent back** · Error
 
 A `Password` value object is input only: a form or a command brings it to the server. A query's result
-(`IQuery<T>`), a command's result (`ICommand<T>`), a subscription's item (`ISubscription<T>`) and an event (`IEvent`)
+(`IQuery<T>`), a command's result (`ICommand<T>`) and an event (`IEvent`)
 are written outward — to the browser, a log, another service — so none of them may hold one, at any depth.
 
 ```csharp
@@ -3987,7 +3943,7 @@ db.Drivers.OrderBy(d => d.Name);                                               /
 (`record InvoiceDay(DateOnly Value) : Day(Value)`), both `date` on SQL Server and PostgreSQL, so no migration; `SetContainerColumnType` → nothing (Rask keeps a JSON column `nvarchar(max)` on SQL Server at every level); `HasDefaultValueSql` → [`b.Default(…)`](data.md#computed-columns-defaults-and-filtered-indexes-in-c) (`b.StoredDefault(…)` for a value the value object refuses, `() => Clock.Now` for `GETUTCDATE()` — a `CURRENT_TIMESTAMP` local-time default has no Rask form: time is stored as UTC);
 `HasComputedColumnSql` → `b.Computed(…)`; `HasFilter` → `HasIndex(…).Where(x => …)`; `IncludeProperties` →
 `.Covering(…)`; a driver's exception → `IsUnique("…")` on the index and the
-message on `OnDelete(…)`, which every database turns into the same `RaskValidationException`.
+message on `OnDelete(…)`, which every database turns into the same `InUse` (a delete) or `UnprocessableContent` (a duplicate).
 
 **Not reported:** a migration — a type derived from `Migration` or `ModelSnapshot`, or any file under a `Migrations`
 folder — and generated code, which are written for the database they migrate; and **the call that selects the
@@ -4051,7 +4007,7 @@ static Task On(DriverChipsChanged e, IMatcher m) => m.Rematch(e.Driver);   // �
 
 It is static because nothing is loaded when it runs: it loads — or updates — what the event names.
 
-It answers `Task` even when its body is one write that answers more — `=> Fueling.UpdateEach(…)` is a `Task<int>` —
+It answers `Task` even when its body is one write that answers more — `=> Fueling.Update(id, …)` is a `Task<Fueling>` —
 so CA1859 ("use the concrete return type") would ask for the very return type this rule refuses. Rask's analyzers
 suppress CA1859 on a handler of exactly this shape (`RASKSUP003`), and on nothing else.
 
@@ -4065,7 +4021,7 @@ nor is an `On` of anything but an event on a static class or a component.
 
 A [`HasMany<TChild>`](domain.md#children) is read by everyone and changed only by the aggregate that declares it, in its
 own methods, where its rules are. C# has no access level for "only my holder", so its mutators — `Add` (one child or
-several), `Remove`, `RemoveAll`, `Clear` and every `Sync` — are public and this error says it instead; a cast to
+several), `Remove`, `RemoveAll` and `Clear` — are public and this error says it instead; a cast to
 `ICollection<T>` (or handing it to an `ICollection<T>` parameter) is the same door by another name, and is held to the
 same rule. A call is allowed when its receiver is the property (or field) of the type the call is written in — or of a
 type it is nested in: `Parts.Add(part)`, `this.Parts.Remove(p)`, `other.Parts.Add(p)` between two of the same
@@ -4085,7 +4041,6 @@ public sealed class Supply : Aggregate<SupplyId>
 }
 
 supply.Parts.Add(part);                                      // ✗ RASK180, from a page or a handler
-supply.Parts.Sync(rows, r => r.Id, SupplyPart.For, …);       // ✗ RASK180
 ((ICollection<SupplyPart>)supply.Parts).Add(part);           // ✗ RASK180
 new Supply { Parts = [part] };                               // ✗ RASK180, through an init outside Supply
 supply.Take(part);                                           // ✓
@@ -4095,36 +4050,39 @@ supply.Take(part);                                           // ✓
 
 ## RASK184
 
-**An aggregate refuses with an exception no form can show** · Info (Warning under `<RaskStrict>`) · quick-fix
+**An aggregate refuses with an exception no form can show** · Info (Warning under `<RaskStrict>`)
 
 `throw new InvalidOperationException(…)` or `throw new ArgumentException(…)` inside an aggregate or an entity (and any
 type nested in one). A rule that says no is a sentence for the person at the screen, and a form shows a
-[`Refuse`](domain.md#refusing-an-operation-refuse) under the field it names or above the form; those two exceptions are a
+[refusal of its own](domain.md#refusing-an-operation-a-conflict-of-its-own) — a `Conflict` the aggregate declares —
+above the form; those two exceptions are a
 failed request instead — an error toast that says nothing useful, or an error page. Only those two exact types are
 reported: `ArgumentNullException`, `ArgumentOutOfRangeException` and the other subclasses guard against a caller's
 mistake, not a rule.
 
-`Refuse` is for a refusal the person at the screen can act on — change a field, pick another row, try later. A broken
+A refusal is for what the person at the screen can act on — change a field, pick another row, try later. A broken
 invariant is not one: a state the aggregate's own methods never let it reach is a programming error, and it throws
 `System.Diagnostics.UnreachableException`, which RASK184 does not report. It reaches the logs and the error page as the
-bug it is, not as a sentence under a field.
+bug it is, not as a sentence above a form.
 
 ```csharp
 public void Ship()
 {
     if (Lines.Count == 0) throw new InvalidOperationException("Nothing to ship.");   // ℹ RASK184
-    Refuse.When(Lines.Count == 0, "Nothing to ship.");                              // ✓ shown above the form
+    if (Lines.Count == 0) throw new NothingToShip();                                // ✓ shown above the form
     if (Shipped && ShippedAt is null)                                               // ✓ not reported: a bug, not a rule
         throw new UnreachableException("Ship() always stamps ShippedAt.");
 }
+
+public sealed class NothingToShip : Conflict
+{
+    public override string Sentence => "Nothing to ship.";
+}
 ```
 
-**Fix:** refuse (**quick-fix available**): `if (c) throw new InvalidOperationException(m);` — alone, or alone in a
-block, with no `else` — becomes `Refuse.When(c, m);`, `if (!c) …` becomes `Refuse.Unless(c, m);`, and
-`if (c) throw new ArgumentException(m, nameof(x));` becomes `Refuse.When(c, () => x, m);`, shown under the field `x`
-fills. Any other throw of one — a throw expression, an `if` with an `else` — becomes
-`throw new RaskValidationException(m)` (an inner exception is kept). `using Rask.Data;` / `using Rask.Wire;` is added
-where it is missing. An exception built with no message has no sentence to show and gets no fix. A suggestion by
+**Fix:** name the refusal: a sealed class deriving `Conflict` (namespace `Rask`) whose `Sentence` is the message,
+thrown in its place — the test then asserts that type. A refusal about a value under a field is a `Problem.At(…)` in
+`Rules()` or the value object's rule instead. There is no quick-fix: the name is the app's to choose. A suggestion by
 default; a warning under `<RaskStrict>`.
 
 ## RASK185
@@ -4282,12 +4240,13 @@ on, or the last step of a statement):
 | Restated | Reported when | Left alone when |
 |---|---|---|
 | `OnDelete(…)` | a child's key to its aggregate (`b.HasMany(x => x.Lines).WithOne()`, or `HasOne(…).WithMany(o => o.Lines)` from the child) says the children rule — `Cascade`, or the `children:` of the app's `c.DeleteBehavior(…)`; any other key (`HasOne<T>().WithMany().HasForeignKey(x => x.TId)`) says the `others:` rule, or with none EF Core's own: `Cascade` for a key that cannot be null, `ClientSetNull` for one that can | another behavior; a `DeleteBehavior(…)` whose arguments are not `DeleteBehavior.X` constants (or two that differ); a one-to-one; a principal that holds a collection of the dependent the line does not name; no `HasForeignKey` to read and no `others:` rule; any other step in the chain (`IsRequired`, `HasPrincipalKey`) |
-| `HasMaxLength(n)` / `HasPrecision(p[, s])` | the property holds a `Text`/`Number` value object declaring that `MaxLength` / `Precision` (and `Scale`, `0` when it declares none) | another size; a `[MaxLength]`, `[StringLength]` or `[Precision]` on the property (the column follows it, not the value object); a size that is not a literal |
+| `HasMaxLength(n)` / `HasPrecision(p[, s])` | the property holds a `Text`/`Number` value object declaring that `MaxLength` / `Precision` (and `Scale`, `0` when it declares none) | another size; a `[MaxLength]`, `[StringLength]` or `[Precision]` on the property (the column follows it, not the value object); a size that is not a constant |
 | `IsRequired()` | the property cannot be null: a value type that is not `T?`, or a reference type not annotated `?` in a nullable context | `IsRequired(false)`; a `T?` or `string?` property; a generic one |
 | `HasKey(x => x.Id)` | a whole statement, on a Rask entity's own table, whose key is not composite | any other member; a `[Key]`, `[PrimaryKey]` or `[Keyless]` in the hierarchy; a chain going on (`.HasName("…")`) |
 | `ValueGeneratedNever()` | on the `Id` of an entity keyed by a `Guid`, a `string`, or a typed id over one — Rask leaves such a key to the entity | an `int`/`long` key or a typed id over one (Rask makes those identity columns); a default, generator or identity stated in the same method |
 | `IsConcurrencyToken()` | on the `Version` of an aggregate that says `IVersioned` | any other property; an aggregate without `IVersioned` |
 | `HasConversion(v => v.Value, v => new X(v))` | the property is a typed id or a one-value value object (`Text`, `Number`, `Integer`, `Value`) | another conversion; a nullable typed id; a moment, a day or a secret, which Rask stores its own way; a comparer passed with it |
+| `HasIndex(x => x.TenantId)` / `HasIndex("TenantId")` | a whole statement, on an aggregate that says `IBelongsTo<T>` — Rask [indexes every tenant's aggregate by its tenant](multi-tenancy.md#every-tenant-table-is-indexed-by-its-tenant), under the same name | a chain going on (`.IsUnique()`, `.HasFilter(…)`, `.HasDatabaseName(…)`) or a named index (`HasIndex(x => x.TenantId, "…")`); another index or key of the same method, or an `[Index]` on the class, that starts with `TenantId` — Rask counts that one and adds nothing, so the line is the only index over the tenant alone; a child |
 
 A relationship line — `b.HasOne<Tank>().WithMany().HasForeignKey(x => x.TankId)` — is **not** reported: Rask infers the
 navigation for the [read face](data.md#what-the-read-face-is) only, so in the write model that line is the foreign key
@@ -4308,7 +4267,7 @@ An aggregate holds its children (entities that are not aggregates) by hand: a pr
 which leaves an aggregate's children to this rule so each is reported once. That is
 two members for one thing, and only the view is guarded — the field is changed by any method of the aggregate with no
 rule seeing it, and a public list by anyone. One [`HasMany<X>`](domain.md#children) is the list and the view at once:
-everyone reads it, only the aggregate changes it ([RASK180](#rask180)), and its `Sync` makes the rows of a form into
+everyone reads it, only the aggregate changes it ([RASK180](#rask180)), and its generated `Update` makes the rows of a form into
 children. EF Core maps it as it mapped the field — the navigation keeps its name, the child its foreign key — so the
 move is **no migration**. A list of another aggregate's rows is not reported (that is [RASK087](#rask087)'s), and
 neither is an entity's own list of its own children.
@@ -4345,11 +4304,12 @@ key type, nullable exactly when the reference is — and as a relationship that 
 ([another aggregate: `BelongsTo`](domain.md#another-aggregate-belongsto)). It is reported, and nothing is registered,
 when:
 
-- the property is `partial` (the retired form), has neither a setter nor a backing field of its own (an expression body, or only an `init`), or is static — a `{ get; }` auto-property its constructors set is fine, written back through its backing field;
+- the property is `partial` (the retired form), has neither a setter nor a backing field of its own (a getter with a block body, or only an `init`), or is static — a `{ get; }` auto-property its constructors set is fine, written back through its backing field, and an expression-bodied getter is a reference the database computes ([RASK295](#rask295));
 - the class is no entity, is generic, or is nested where generated code cannot see it;
-- the target is not an aggregate — a child is reached through its root, or held by its id;
+- the target is no entity — an aggregate, or a child of another aggregate ([a child of another
+  aggregate](domain.md#a-child-of-another-aggregate)), is what a reference names;
 - the target is the tenant, which `IBelongsTo<Tenant>` keeps;
-- a child refers to the root that holds it, which reaches it already;
+- a child refers to the root that holds it, or an aggregate to a child it holds itself — each reaches the other already;
 - the entity already has a member named like the column (`VehicleId`) — remove it, the `BelongsTo` is mapped to that column.
 
 An aggregate with a generated `Create` or `Update` may declare one: the entry takes it as the id it holds,
@@ -4384,24 +4344,26 @@ var rows = await Fueling.Include(f => f.Vehicle);                     // ✓ the
 
 ## RASK196
 
-**Another aggregate's id held by hand** · Info
+**Another aggregate's plain key held by hand** · Info
 
-An entity holds the id of another aggregate as a plain property — `public VehicleId? VehicleId { get; private set; }`,
-perhaps beside a hand-written `Vehicle` navigation and the `HasOne<Vehicle>().WithMany().HasForeignKey(…)` that configures
-it — where one `BelongsTo` says the same with nothing to configure. The aggregate is found as the read face finds it: a
-typed id by its type, a relationship `Configure` writes out by its `HasOne<T>()` (when the id ends in the target's last
-word, so the read face keeps its navigation's name), any other id by its name — exactly, or the longest aggregate name it
-ends in. Not reported for the row's own id, a key part, the tenant's `TenantId`, or a child's id of the root that holds it.
+An entity holds the key of another aggregate keyed by a plain `int`, `Guid` or `string` — `public int? DriverId { get;
+private set; }`, perhaps beside a hand-written `Driver` navigation and the `HasOne<Driver>().WithMany().HasForeignKey(…)`
+that configures it — where one `BelongsTo` says the same with nothing to configure. A plain key names its aggregate only
+by a convention, so this is a suggestion; the aggregate is found as the read face finds it: a relationship `Configure`
+writes out by its `HasOne<T>()` (when the id ends in the target's last word, so the read face keeps its navigation's
+name), any other id by its name — exactly, or the longest aggregate name it ends in. Not reported for the row's own id, a
+key part, the tenant's `TenantId`, or a child's id of the root that holds it. A **typed** id names its aggregate by its
+type, and storing one is the error [RASK269](#rask269); both share the quick-fix below.
 
 ```csharp
 public sealed class Fueling : Aggregate<FuelingId>
 {
-    public VehicleId? VehicleId { get; private set; }             // ℹ RASK196
+    public int? DriverId { get; private set; }                    // ℹ RASK196
 }
 
 public sealed class Fueling : Aggregate<FuelingId>
 {
-    public BelongsTo<Vehicle>? Vehicle { get; private set; }      // ✓ the same column
+    public BelongsTo<Driver>? Driver { get; private set; }        // ✓ the same column
 }
 ```
 
@@ -4429,13 +4391,12 @@ relationship that cascaded by EF Core's default becomes `NoAction` unless `Refer
 
 **A unique index on a tenant's aggregate leaves the tenant out** · Warning (Error under `<RaskStrict>`)
 
-An aggregate says `IBelongsTo<Tenant>` (or `IBelongsToTenantThrough<T>`), and its configuration declares a unique
+An aggregate says `IBelongsTo<Tenant>`, and its configuration declares a unique
 index — `HasIndex(…).IsUnique()`, `IsUnique(true)` or Rask's `IsUnique("…")` — a `HasAlternateKey(…)`, or a
 `NoOverlap(…)` rule whose columns leave the tenant out. Rask adds nothing to an index
 ([multi-tenancy.md](multi-tenancy.md#an-index-is-what-you-write)), so the uniqueness holds across **all** tenants:
 one partner's user name refuses another's, and the refusal tells the second partner the name exists elsewhere. The
-tenant column is `TenantId`; on an `IBelongsToTenantThrough<T>` aggregate it is the key the tenant is read through
-(the property typed as `T`'s id).
+tenant column is `TenantId`.
 
 ```csharp
 public sealed class User : Aggregate<UserId>, IBelongsTo<Partner>
@@ -4466,8 +4427,7 @@ b.HasIndex(u => u.Username).IsUnique("This name is taken.")
     .AcrossTenants("a sign-in name is unique across every partner");   // ✓ every tenant's rows, on purpose
 ```
 
-An index that is not unique, `IsUnique(false)`, and an index whose columns this cannot read are not reported; nor is
-an `IBelongsToTenantThrough<T>` aggregate whose key to `T` only its `Configure` maps.
+An index that is not unique, `IsUnique(false)`, and an index whose columns this cannot read are not reported.
 
 ## RASK198
 
@@ -4515,7 +4475,7 @@ prop is offered *Make it nullable* — `public string? Heading { get; set; }`, a
 which makes it a required one.
 
 ```csharp
-[RouteParam] public Loader Loader { get; set; } = null!;   // ⚠ RASK199 → [RouteParam] public Loader Loader { get; set; }
+public Loader Loader { get; set; } = null!;   // ⚠ RASK199 → public Loader Loader { get; set; }
 public string Heading { get; set; } = null!;               // ⚠ RASK199 → public string? Heading { get; set; }
 ```
 
@@ -4699,9 +4659,17 @@ static async Task On(SupplyClosed e, …)
     tank.Refill(e.Quantity);                         // ✗ RASK205
 }
 static Task On(SupplyClosed e) => Tank.Refill(e.Tank, e.Quantity);   // ✓ the entry
+static Task On(ExclusionAsked e) =>
+    Transaction.Where(t => e.Transactions.Contains(t.Id)).ForEach(t => t.Exclude(e.On));   // ✓ ForEach's own step
 ```
 
-**Fix:** call the other aggregate's entry, or move the handler onto that aggregate.
+The step `X.Where(where).ForEach(x => x.Step(…))` runs on the instance `ForEach` loaded — the lambda's parameter — is
+let through: `ForEach` is the entry, which loads each one, asks its rules and saves it on its own
+([data-writes.md](data-writes.md#changing-many-aggregates-foreach)). A step called on anything else inside that lambda — an
+aggregate the handler was handed or loaded itself — is still RASK205.
+
+**Fix:** call the other aggregate's entry or `X.Where(where).ForEach(x => x.Step(…))`, or move the handler onto that
+aggregate.
 
 ## RASK206
 
@@ -4745,7 +4713,7 @@ entry — the table in [moving off `IHasForm`](domain.md#moving-off-ihasform).
 **`IBroadcasts` is retired** · Warning
 
 A save announces itself to every page whose live query reads the aggregate it wrote, and to nothing when no page does
-([staying fresh](query.md#staying-fresh)), so there is nothing to declare.
+([staying fresh](query.md#a-query)), so there is nothing to declare.
 
 **Fix:** **quick-fix available**: it removes `IBroadcasts` from the base list.
 
@@ -4855,7 +4823,7 @@ protected override void Up(MigrationBuilder b)
     b.CreateTable(/* …what `rask db add TankPistols` wrote… */);
     b.Sql("INSERT INTO TankPistols (TankId, PistolId) SELECT TankId, Id FROM Pistols");    // ℹ RASK213
     b.Data(async () =>                                                                     // ✓ in C#, every database
-        await Tank.UpdateEach(_ => true, async t => t.Draw(await Pistol.Where(p => p.TankId == t.Id).Select(p => p.Id))));
+        await Tank.All.ForEach(async t => t.Draw(await Pistol.Where(p => p.TankId == t.Id).Select(p => p.Id))));
 }
 ```
 
@@ -4883,7 +4851,8 @@ suggestion by default; an error under `<RaskStrict>`. No quick-fix: a data step 
 **A rule is given to a write the aggregate does not have, so nothing asks it** · Error
 
 `[Authorize]` on a method of an aggregate is asked by the write of that name: a step's entry, a factory's, `Create` (its
-entry and every insert — `X.New(…)` then `Save()`, `X.Create(x)` — or `[Authorize]` on `Creating()`), `Update`
+generated entry — `X.Create(…)`, `Form.For(X.Create)` — or `[Authorize]` on `Creating()`; an insert the app's own code
+makes, `X.New(…)` then `Save()` or `X.Create(x)`, asks the aggregate's own rule instead), `Update`
 (`X.Update(id, version, …)` and `X.Update(id, x => …)`, or on `Updating()`) or `Delete` (an `IDeletable` or
 `ISoftDeletes` aggregate's — `X.Delete(id, version)`, `X.Delete(id)`, `x.Delete()` then `Save()` — on `Deleting()`). On
 anything else the rule is asked by nothing, and the write it was meant to close stays open to everyone — so the build
@@ -4945,71 +4914,12 @@ method too; make the method non-generic, or return a `Task`. Long work is better
 
 ## RASK222
 
-**A `HasMany` of another aggregate cannot hold its dependents** · Error
-
-`public HasMany<Transaction> Transactions { get; } = [];` on an aggregate, where `Transaction` is an aggregate of its own,
-holds the transactions that name it back as its **dependents**: never loaded into it, asked as a query
-(`await Transactions.Count(t => t.HeldBy != null)`), and deleted with it by the database's cascade once their rules said yes
-([dependents](domain.md#dependents-another-aggregates-rows-deleted-with-it)). That needs exactly one way back, a
-dependent the delete can delete, and a property Rask's generated code can read:
-
-```csharp
-public sealed class TransactionFile : Aggregate<TransactionFileId>, IDeletable
-{
-    public HasMany<Transaction> Transactions { get; } = [];   // ⛔ RASK222 — 'Transaction' names no TransactionFile
-}
-
-public sealed class Transaction : Aggregate<TransactionId>   // ⛔ RASK222 — never deleted, and the file's delete deletes it
-{
-    public BelongsTo<TransactionFile>? File { get; private set; }
-    public BelongsTo<TransactionFile>? Origin { get; private set; }   // ⛔ RASK222 — two references: which one is the file's?
-}
-```
-
-Each sentence of the message is one of these: the dependent names the parent **no** time, or **more than one**; it says
-neither `IDeletable` nor `ISoftDeletes` while the parent is deletable; it **soft-deletes** while the parent is deleted for
-real, so its row would still name a parent that is gone; or the property is static, private, or on a type generated code
-cannot name.
-
-**Fix:** declare `public BelongsTo<TransactionFile>? File { get; private set; }` on the dependent — the column it names
-its parent by — and keep one; say `IDeletable` on it (or `ISoftDeletes` on both). A collection of another aggregate that
-is *not* its dependents is [RASK087](#rask087)'s: hold the id on the other side instead.
+**Retired.** It said a `HasMany` of another aggregate could not hold its dependents. Another aggregate is never a part:
+a `HasMany` of one is [RASK319](#rask319), and the parent's delete does not reach into the rows that name it.
 
 ## RASK223
 
-**A dependent's delete rule the parent's delete asks row by row** · Info
-
-Deleting a parent asks the delete rule of every dependent it holds in a `HasMany` before its one cascading `DELETE`
-([dependents](domain.md#dependents-another-aggregates-rows-deleted-with-it)). A rule made of nothing but
-`Problem.When(…)` statements is asked of all of them in one `SELECT COUNT(*)`; any other rule loads each dependent to ask
-it — fine for a few, slow for a file of a hundred thousand transactions:
-
-```csharp
-public sealed class Transaction : Aggregate<TransactionId>, IDeletable
-{
-    public BelongsTo<TransactionFile>? File { get; private set; }   // TransactionFile holds HasMany<Transaction>
-    public BelongsTo<GasReturn>? HeldBy { get; private set; }
-
-    protected override async IAsyncEnumerable<Problem> DeletionRules()   // ℹ RASK223 — asked of each Transaction
-    {
-        if (HeldBy is not null) yield return Problem.Whole("A filed return holds the transaction: it stays.");
-    }
-}
-```
-
-**Fix:** state each rule as a condition of the row's own columns and references:
-
-```csharp
-protected override async IAsyncEnumerable<Problem> DeletionRules()
-{
-    yield return Problem.When(() => HeldBy != null, "A filed return holds the transaction: it stays.");
-}
-```
-
-Query-shaped means: every statement is `yield return Problem.When(() => condition, message);`, the condition translates
-to SQL, and the message reads none of the aggregate's members (it is worded once for all the rows, with the count after
-it). A rule that needs a query, a service or another aggregate stays an `if` and is asked of each row; the suggestion can
-then be left alone.
+**Retired** with RASK222: no parent's delete asks the rules of another aggregate's rows.
 
 ## RASK227
 
@@ -5078,3 +4988,718 @@ await Current.IsAuthorized(product, nameof(Product.IsMarked)); // ⛔ RASK229 �
 ```
 
 **Fix:** name the write. A private factory is named by its name: `Authorize<Supplier>("Register")`.
+
+## RASK238
+
+**An aggregate names a tenant's aggregate but belongs to no tenant** · Error
+
+Tenant ownership is `IBelongsTo<Tenant>` on the aggregate, and only there: its children belong to the same tenant at
+any depth, and an aggregate that says nothing is shared by every tenant
+([multi-tenancy.md](multi-tenancy.md#an-aggregate-that-names-a-tenants-row-belongs-to-the-tenant)). An aggregate that
+names a tenant-owned aggregate — its typed id, a `BelongsTo<T>` of it, or a key named `{T}Id` of its key type, on the
+aggregate itself or on one of its children — would be shared by every tenant while pointing at one tenant's row. A
+`HasMany` of another aggregate's rows is not a reference: those rows name this one.
+
+```csharp
+public sealed class Supply : Aggregate<SupplyId>, IBelongsTo<Tenant> { … }
+
+public sealed class Distribution : Aggregate<DistributionId>, IVersioned          // ⛔ RASK238
+{
+    public BelongsTo<Supply> Supply { get; private set; }
+}
+```
+
+> 'Distribution' names 'Supply' (Supply), which belongs to a tenant, but 'Distribution' says no IBelongsTo<Tenant>:
+> unmarked, it is shared by every tenant. Say IBelongsTo<Tenant> on 'Distribution'.
+
+**Fix:** say the tenant on the aggregate (**quick-fix available**, Fix all included) — it gets its own `TenantId`,
+stamped, filtered and checked against the reference at the save like any tenant's row:
+
+```csharp
+public sealed class Distribution : Aggregate<DistributionId>, IVersioned, IBelongsTo<Tenant>   // ✓
+{
+    public BelongsTo<Supply> Supply { get; private set; }
+}
+```
+
+## RASK239
+
+**An entity's key is written by hand** · Error
+
+Rask gives a `Guid` key, and a typed id over one, where the entity is constructed: a version-7 `Guid` from
+`Uuid.Create()`, time-ordered and strictly increasing, so `new Order { Reference = r }` already holds its `Id` — an
+event raised in the factory, a child pointing at its parent and a redirect all name the row that will be written — and
+EF Core sets the stored key over it when it loads a row. An `Id = …` in an object initializer, a constructor or a factory
+is a second maker, or an outside value made into the row's identity.
+
+```csharp
+public static Order Place(string reference) =>
+    new() { Id = OrderId.Create(), Reference = reference };   // ⛔ RASK239
+
+public static Supply Imported(Guid theirs) => new() { Id = theirs };   // ⛔ RASK239 — another system's id as ours
+```
+
+> 'Order' sets its own key 'Id = OrderId.Create()', which Rask gives every new 'Order' where it is constructed — delete the assignment; an outside system's id goes into a column of its own (ExternalId)
+
+**Fix:** delete the assignment (**quick-fix available**, Fix all included). An outside system's id goes into a column
+of its own — `Source` + `ExternalId`, unique together ([an outside system's id](domain.md#choosing-the-key-a-typed-id-over-a-guid)):
+
+```csharp
+public static Order Place(string reference) => new() { Reference = reference };                              // ✓
+public static Supply Imported(SupplySource source, string theirs) => new() { Source = source, ExternalId = theirs };   // ✓
+```
+
+An integer key (the store's identity, or one `Configure` marks `ValueGeneratedNever()`) and a text key are the
+caller's, and are not reported.
+
+## RASK240
+
+**The user is not `partial`** · Error · quick-fix
+
+In an app that signs people in with Rask.Auth, the aggregate that says `IUser` is the account, and the build generates
+what signing in needs into it: `Email`, `Password` (its `PasswordHash`, which app code can neither make nor read),
+`EmailConfirmedAt`, `PasswordChangedAt`, `Roles`, `IsInRole` / `GrantRole` / `RevokeRole`, and its timestamps, version
+and delete. They go into a `partial` declaration of the user's own, so the user has to be declared `partial`.
+
+```csharp
+public sealed class User : Aggregate<UserId>, IUser { }          // ⛔ RASK240
+public sealed partial class User : Aggregate<UserId>, IUser { }  // ✓
+```
+
+The columns are those the former `Authenticatable` base class had — `PasswordHash` included — so a users table made
+under it needs no migration. A user keyed by an `int` or a `long` (or a typed id over one) is an account too, and is
+numbered by the store.
+
+**Fix:** add `partial`. The quick-fix does.
+
+## RASK241
+
+**Route segment carries a constraint** · Error · quick-fix
+
+A segment's type is its property's. `{Id}` over a `DriverId Id` takes a driver id and nothing else; an address whose
+segment is not one (`/drivers/abc`) is not the page's — it falls to the next route or to the not-found page. A
+`:guid` or `:int` beside the segment says the same thing a second time, and could only disagree.
+
+```csharp
+[Route("/drivers/{id:guid}")]   // ⛔ RASK241
+[Route("/drivers/{Id}")]        // ✓ public required DriverId Id { get; init; }
+```
+
+**Fix:** drop the constraint. The quick-fix does, for every segment of the template.
+
+## RASK242
+
+**Route or query name repeats the property's** · Error · quick-fix
+
+A segment fills the property of its own name, and a `[QueryParam]` is read under its property's name in camelCase
+(`Dir` → `?dir=`, `DriverChip` → `?driverChip=`), whatever the case of either. A name is written only where it differs,
+so the one that is written says something.
+
+```csharp
+[RouteParam("id")] public DriverId Id { get; init; }   // ⛔ RASK242 — the segment {id} fills Id anyway
+[QueryParam("dir")] public SortDirection Dir { get; set; }   // ⛔ RASK242
+[QueryParam] public SortDirection Dir { get; set; }          // ✓ ?dir=descending
+[QueryParam("by")] public bool ByVehicle { get; set; }       // ✓ the key differs
+```
+
+A bare `[RouteParam]` no longer compiles (CS7036: it takes the segment's name); the same quick-fix removes it.
+
+**Fix:** drop the name — and a `[RouteParam]` altogether. The quick-fix does.
+
+## RASK243
+
+**A route is gone to by its own `Go()`** · Error · quick-fix
+
+A page of the app is gone to by its route, and only so: `Routes.DriversPage().Go()`. `Go.To` takes a raw path — one
+that is no page of the app — and a `RouteUrl` handed to it still compiles, through its implicit conversion to text,
+going there as a raw path.
+
+```csharp
+Go.To(Routes.DriversPage(Tab: DriverTab.Inactive)).Replacing();   // ⛔ RASK243
+Routes.DriversPage(Tab: DriverTab.Inactive).Go().Replacing();     // ✓
+```
+
+**Fix:** call `.Go()` on the route. The quick-fix does.
+
+## RASK244
+
+**Two properties are the ends of one range** · Info
+
+An aggregate or entity holds `XFrom` and `XTo` (or `From` and `To`) of `DateOnly`, or of one `Day` type: two properties
+for what is one value — the first and the last day of a range — kept in order by hand, and asked "is this day in it?" by
+hand at each query.
+
+```csharp
+public DateOnly? ValidFrom { get; private set; }   // ℹ RASK244
+public DateOnly? ValidTo { get; private set; }
+```
+
+**Fix:** hold them as one [`DateRange`](domain.md#ranges-of-days-daterange). It is stored in the same two columns,
+`ValidFrom` and `ValidTo`, so no data moves:
+
+```csharp
+public DateRange? Valid { get; private set; }
+
+Fueling.Where(f => f.Vehicle.Valid!.Contains(f.At))   // ValidFrom <= day AND day <= ValidTo
+```
+
+A pair that is not one range — when a row was made and when it was revoked — can be left alone. A pair of moments is
+not asked about.
+
+## RASK245
+
+**A sortable column is given nothing to order by** · Error
+
+A list's order is the page's own: `[QueryParam] public DriverSort Sort { get; set; } = DriverSort.Name;` beside
+`[QueryParam] public SortDirection Dir { get; set; }` (no initializer: an absent `?dir=` is `Ascending`, its type's
+default — a query parameter is never a required chain step, [RASK095](#rask095)). The table's sortable headings name its members
+(`Ui.TableColumn.Sortable(DriverSort.City)`), and `SortBy` says what each orders by. A member it leaves out is a column
+the address may name and the list cannot sort by.
+
+```csharp
+Driver.SortBy(Sort, Dir, (DriverSort.Name, d => d.Name), (DriverSort.City, d => d.City));   // ⛔ RASK245 — DriverSort.Since
+Driver.SortBy(Sort, Dir, (DriverSort.Name, d => d.Name), (DriverSort.City, d => d.City), (DriverSort.Since, d => d.Since));   // ✓
+```
+
+Columns handed over as an array are checked as the list is read instead: an `ArgumentException` names the member.
+
+**Fix:** give the member its column, or take it out of the enum.
+## RASK260
+
+**Data is read in `Render`** · Error · quick-fix
+
+`Render`, or a member of the component `Render` calls, reads data: a read face (`Driver.Where(…).Page(…)`, `Count()`,
+`First()`), an aggregate's `Find`, or a call on a service the component was constructed with (`store.PageAsync(…)`).
+`Render` runs on every change and must not wait on the database. A `Query` reads once, keeps the rows, reads again when
+an aggregate it reads is saved or a value it reads changes, and `Render` shows the rows it has.
+
+```csharp
+protected override Component Render() =>
+    Ui.Text($"{Driver.Where(d => d.Active).Count().Result} active");   // ⛔ RASK260
+
+private Query<int> DriverCount => Query(() => Driver.Where(d => d.Active).Count());
+protected override Component Render() => Ui.Text($"{DriverCount.Data} active");   // ✓
+```
+
+Handlers, `Command(…)` lambdas and lifecycle hooks may read: only what `Render` runs as it renders is asked about.
+
+**Fix:** declare the read as a query and show its `Data` (**quick-fix available** when the read takes no local or
+parameter along — the query is declared before the member, named after what it reads).
+
+## RASK261
+
+**A component runs an aggregate's method** · Error · quick-fix
+
+A component calls a method of an aggregate it holds — `driver.Rename(name)`. That changes an object in memory and saves
+nothing. Every public method of an aggregate has a generated entry that loads it, asks the roles its `Configure` names,
+runs the method and saves, in one transaction.
+
+```csharp
+driver.Rename(name);                                       // ⛔ RASK261
+await Driver.Rename(driver.Id, driver.Version, name);      // ✓
+```
+
+**Fix:** call the entry (**quick-fix available** for a statement of its own in an async method or lambda — the id, the
+version when the entry takes one, then the arguments).
+
+An aggregate handed to a lambda to set up before the code that handed it saves it is not one the component holds:
+`auth.Register(email, password, (User user) => user.Rename(name))` sets the new user's columns in the same insert, and
+is not RASK261.
+
+## RASK262
+
+**A query writes** · Error
+
+A `Query(…)` lambda calls an entry, a generated write (`Create`, `Update`, `Delete`, `Save`) or an aggregate's method. A
+query runs when it is first shown and again whenever what it reads changes, so the write would run an unknown number of
+times.
+
+```csharp
+Query<int> Seen => Query(() => Visit.Create(new VisitInput(Id)));   // ⛔ RASK262
+Command Seen => Command(() => Visit.Create(new VisitInput(Id)));    // ✓
+```
+
+**Fix:** write in a `Command(…)` or a handler.
+
+## RASK263
+
+**An `On` only reloads a query** · Error · quick-fix
+
+A component's `On(E e)` whose whole body is `X.Reload()` (awaited, returned or not) is the query `X` naming the event it
+reads again on. Say it where the query is declared:
+
+```csharp
+Query<List<PumpStatus>> Statuses => Query(() => board.Statuses());
+void On(PumpBoardChanged e) => Statuses.Reload();                                    // ⛔ RASK263
+
+Query<List<PumpStatus>> Statuses => Query(() => board.Statuses()).On<PumpBoardChanged>();   // ✓
+```
+
+`.On<E>(e => …)` takes a filter when only some of the events concern the query.
+
+**Fix:** delete the `On` and append `.On<E>()` to the query (**quick-fix available** when the query is an
+expression-bodied property of the same declaration).
+
+## RASK264
+
+**A query or command reads a local** · Error
+
+A `Query(…)` or `Command(…)` lambda reads a local or a parameter of the member it is written in. A query or command is
+made once per call site for the component's life, so what it captured keeps the value of the first call. The lambda's
+own parameters (`ct`, `id`), what it declares itself, and primary-constructor parameters (`store`, `route`) are fine.
+
+```csharp
+Element Row(int id) => Ui.Button("Ship", Command(() => store.Ship(id)));   // ⛔ RASK264: 'id' is Row's parameter
+
+Command<int> Ship => Command((int id) => store.Ship(id));                    // ✓ the id is the command's argument
+```
+
+**Fix:** declare it as a property over component state (a field, a `[QueryParam]`), or hand it to the command as its
+argument.
+
+## RASK265
+
+**A query listens for what is not an event** · Error
+
+`.On<E>()` on a query names a type that is not an `IEvent`. A query reads again when an event it names is published, and
+only `IEvent`s are published — this one would never fire.
+
+```csharp
+Query<List<PumpStatus>> Statuses => Query(() => board.Statuses()).On<PumpStatus>();   // ⛔ RASK265
+```
+
+**Fix:** name the event that says the data changed — `PumpBoardChanged : IEvent`.
+
+## RASK266
+
+**An aggregate's editor drawn outside its list page's own code** · Error
+
+`Driver.Editor(…)` opens at the list's `/drivers/new` and `/drivers/{id}/edit`. The routes generator registers those
+addresses for the `[Route]` page whose own declaration calls `X.Editor(…)` — it reads the page's code, not what the page
+draws — so a call in another component, even one the list page renders, gives no page those addresses, and the editor
+never opens.
+
+```csharp
+public sealed partial class DriverEditor : Component
+{
+    protected override Component? Render() => Driver.Editor()[f => [Ui.Field.Bind(() => f.Name)]];   // ⛔ RASK266
+}
+```
+
+**Fix:** call it in the list page's own `Render` (or a member of the page):
+
+```csharp
+[Route("/drivers")]
+public sealed partial class DriversPage : Component
+{
+    protected override Component? Render() => [/* the list */, Driver.Editor()[f => [Ui.Field.Bind(() => f.Name)]]];   // ✓
+}
+```
+
+See [the editor over its list](ui-kit.md#the-editor-over-its-list).
+
+## RASK267
+
+**A row whose `TenantId` is required is written inside `Tenant.None()`** · Error
+
+Inside `Tenant.None()` a new row of a tenant's table keeps a `NULL` `TenantId`: it belongs to no tenant, as an
+administrator does ([multi-tenancy.md](multi-tenancy.md#a-row-of-no-tenant-tenantnone)). An aggregate whose `TenantId`
+is required — `IsRequired()` in its `Configure`, `[Required]` on the property, or a `TenantId` declared not nullable —
+cannot hold that row, so its write is reported where it is made: the factory's entry (`Driver.Create(…)`),
+`Driver.Create(driver)` and `driver.Save()`, inside a `using (Tenant.None())` block or after `using var _ =
+Tenant.None();`, with no nearer `Tenant.Use(id)` or `Tenant.Across()` between them.
+
+```csharp
+public static void Configure(EntityTypeBuilder<Driver> b) => b.Property(d => d.TenantId).IsRequired();
+
+using (Tenant.None())
+{
+    await Driver.Create("Kovács");   // ⛔ RASK267
+}
+```
+
+```text
+'Driver' is written inside Tenant.None(), which gives a new row no tenant, and its TenantId is required (IsRequired() in its Configure) — open Tenant.Use(id) around the write, or leave TenantId optional when a row of no tenant is one it holds
+```
+
+What the build cannot see — a write in a method the block calls, a `Configure` in a class of its own — is refused at
+run time with an `InvalidOperationException` saying the same.
+
+**Fix:** open the tenant the row belongs to (`Tenant.Use(id)`), or — when a row of no tenant is one the table holds —
+leave `TenantId` optional.
+
+## RASK268
+
+**A page over a list has an address outside the list's** · Error
+
+A page that opens over a list — `[Over<CompaniesPage>]`, an entry's form in a [flyout](forms.md#an-entrys-form-in-a-flyout)
+— is drawn with the list under it, and closing it goes back to the list's address. So its address is the list's with
+the entry's part after it.
+
+```csharp
+[Route("/companies")] public sealed partial class CompaniesPage : Component { … }
+
+[Route("/create"), Over<CompaniesPage>]   // ⛔ RASK268
+public sealed partial class CompanyCreate : Component { … }
+```
+
+```text
+'CompanyCreate' opens over CompaniesPage, but its address '/create' does not start with the list's '/companies' — write it under the list's: '/companies/…'
+```
+
+**Fix:** write it under the list's, named after the entry: `[Route("/companies/create"), Over<CompaniesPage>]`.
+
+## RASK269
+
+**Another aggregate's or its child's typed id stored by hand** · Error
+
+Every reference an aggregate or one of its children stores to another aggregate — or to a child of another aggregate
+([a child of another aggregate](domain.md#a-child-of-another-aggregate)) — is a `BelongsTo<X>`
+([domain.md](domain.md#another-aggregate-belongsto)), never `X`'s typed id. Reported for a stored property of an entity —
+public to read, with a setter or `{ get; }`'s own field, not computed, not `[NotMapped]` — whose type is the typed id of
+an aggregate or of a child (or its nullable form), whatever the property is called. The entity is the one keyed by that
+type: a typed id that keys two entities names none.
+
+```csharp
+public sealed class Fueling : Aggregate<FuelingId>
+{
+    public VehicleId? VehicleId { get; private set; }             // ⛔ RASK269
+    public DriverId FilledBy { get; private set; }                // ⛔ RASK269
+    public PistolId PistolId { get; private set; }                // ⛔ RASK269: Pistol, a child of Pump
+}
+
+public sealed class Fueling : Aggregate<FuelingId>
+{
+    public BelongsTo<Vehicle>? Vehicle { get; private set; }      // ✓ the column VehicleId, as before
+    public BelongsTo<Driver> FilledBy { get; private set; }       // ✓ the column FilledById…
+    public BelongsTo<Pistol> Pistol { get; private set; }         // ✓ the column PistolId, to the pump's pistol
+
+    public static void Configure(EntityTypeBuilder<Fueling> b) =>
+        b.Property(f => f.FilledBy).HasColumnName("FilledBy");   // …or the column it had
+}
+```
+
+```text
+'Fueling.VehicleId' stores the id of the aggregate 'Vehicle' — store a reference to another aggregate, or to a child of one, as BelongsTo<Vehicle>: declare 'public BelongsTo<Vehicle>? Vehicle { get; private set; }'
+'Fueling.PistolId' stores the id of the child entity 'Pistol' — store a reference to another aggregate, or to a child of one, as BelongsTo<Pistol>: declare 'public BelongsTo<Pistol> Pistol { get; private set; }'
+```
+
+Not reported for the row's own `Id`, a part of a key of several columns, the tenant's (`IBelongsTo<Tenant>` keeps it), a
+child's id of the root that holds it, an aggregate's id of a child it holds itself (each reaches the other already —
+[RASK194](#rask194) refuses a `BelongsTo` there), an id inside a value object, a computed, `[NotMapped]`, static or
+non-public property, a request, a row or a read face (none is an entity), a parameter or a local.
+
+**Fix:** declare the reference (**quick-fix available**, **Fix all converts a whole app in one pass**) — the
+[RASK196](#rask196) quick-fix: the id becomes `public BelongsTo<X>? X { get; private set; }`, `XId = id` becomes `X = id`,
+a read `x.X?.Id`, a comparison, an index, a column name and the `HasOne…HasForeignKey` line follow. It is offered for an id
+named `{X}Id`, whose reference `X` keeps the very column, its index and its foreign key, so the move is no migration
+(`BelongsToMappingDiffTests` compares the two models on SQLite, SQL Server and PostgreSQL). An id of another name (`FilledBy`)
+is moved by hand: the reference keeps its column with `b.Property(x => x.FilledBy).HasColumnName("FilledBy")`. An id that
+had no relationship configured gains its foreign key and index — a migration that fails on a row naming a missing
+aggregate, so look for those first. `LockedBy(n => n.Period, …)` takes the reference as it took the id.
+
+---
+
+## RASK295
+
+**A computed reference cannot be computed by the database** · Error
+
+An expression-bodied getter of type `BelongsTo<T>` or `BelongsTo<T>?` is a reference the database computes: one stored
+computed column, `{Name}Id`, written from the getter's body
+([a reference the database computes](data.md#a-reference-the-database-computes-an-expression-bodied-belongsto-getter)).
+The body is read at compile time, and reported — naming the part — when it holds what no database computes: a method
+call, another entity or a navigation, a pattern (`is null`), `?.`, `.Value` off a nullable, a static property, a member
+C# computes with no column behind it, a private member, or another computed reference.
+
+```csharp
+public BelongsTo<Pistol> Pistol => ModifiedPistol ?? OriginalPistol;                    // ✓ column PistolId
+public BelongsTo<Pistol> Pistol => ModifiedPistol is null ? OriginalPistol : ModifiedPistol.Value; // ✗ a pattern, .Value
+public BelongsTo<Pistol> Pistol => Pick(ModifiedPistol, OriginalPistol);               // ✗ a method call
+```
+
+**Fix:** say it with `??`, `?:` and `== null`, over the row's own mapped members.
+
+## RASK296
+
+**A computed reference declared with `Computed(…)`** · Info · quick-fix
+
+`b.Computed(f => f.CountedAt, f => f.ModifiedPistol ?? f.Pistol)` over a `{ get; private set; }` reference computes it
+from the row's other references — which the getter says by itself, in the class, and with the same stored computed
+column under the same name, so moving costs no migration.
+
+```csharp
+public BelongsTo<Pistol> CountedAt { get; private set; }
+b.Computed(f => f.CountedAt, f => f.ModifiedPistol ?? f.Pistol);   // ℹ RASK296
+
+public BelongsTo<Pistol> CountedAt => ModifiedPistol ?? Pistol;     // ✓
+```
+
+**Fix:** declare the getter (**quick-fix available**: it rewrites the property and deletes the `Computed(…)` line).
+
+## RASK298
+
+**A catch Rask's reads and writes never reach** · Warning (Error under `<RaskStrict>`) · quick-fix
+
+Rask's `NotFound` derives from `Exception`, not from `KeyNotFoundException`, and Rask's `First()` and `Find(id)` throw it
+rather than `InvalidOperationException`. So a `catch (KeyNotFoundException)` around an awaited Rask read or write, or a
+`catch (InvalidOperationException)` around an awaited Rask `First` or `Find`, compiles and catches nothing: the missing
+row goes on to where Rask answers it by itself ([not there](lifecycle.md#not-there-notfound)) — a page's not-found
+page and 404, an endpoint's 404 problem, nothing for a handler, since the row is gone and the page stays.
+
+A Rask read or write is a static member of an aggregate or an entity (the generated `Find`, `Delete`, `Where`, an
+operation's entry), a member of an extension block over one, or a member of `Rask.Data` (`First()` on a query,
+`Save()`). Only a call the try awaits counts; a lambda or a local function in the try is not looked into. A
+`KeyNotFoundException` catch is left alone when the try also reads an indexer (a dictionary's throws it) or calls
+`Rask.Auth`; an `InvalidOperationException` catch when the try also calls a Rask `Single`/`SingleOrDefault` (two rows
+still throw it) or anything of `System.Linq` or EF Core.
+
+```csharp
+try { await Company.Delete(id); Toast.Success("Deleted."); }
+catch (KeyNotFoundException) { }                                  // ⚠ RASK298 — never reached
+
+await Company.Delete(id);                                         // ✓ a missing row is answered by Rask
+Toast.Success("Deleted.");
+
+try { var order = await Order.Find(id); … }
+catch (InvalidOperationException) { Toast.Error("Gone."); }       // ⚠ RASK298
+
+try { var order = await Order.Find(id); … }
+catch (NotFound) { Toast.Error("Gone."); }                        // ✓ where the catch's body is the answer
+
+var order = await Order.FindOrDefault(id);                        // ✓ or ask for null, where none is expected
+```
+
+**Fix:** delete the catch, or catch `NotFound` (**quick-fix available**: an empty catch is deleted — and the try with
+it when nothing else is left of it, its statements kept in place — and a catch with a body catches `NotFound`; Fix all
+supported). An exception your own code in the same try throws as `KeyNotFoundException` is the one case it cannot see:
+move that call out of the try.
+
+## RASK299
+
+**A row read by its id through a filter** · Info · quick-fix
+
+`Driver.Where(d => d.Id == id).First()`, `(await Driver.Where(d => d.Id == id)).SingleOrDefault()` and
+`Driver.FirstOrDefault(d => d.Id == id)` read one row by its id, which the read face says in one call. `Single(id)`
+throws `NotFound` naming the id, as `Find(id)` does; `SingleOrDefault(id)` answers null. Reported only where the id is
+of the face's own id type (a `DriverId?` is left alone) and the filter is the id alone.
+
+```csharp
+var driver = await Driver.Where(d => d.Id == id).First();                    // ℹ RASK299
+if ((await Driver.Where(d => d.Id == id)).SingleOrDefault() is not { } row)  // ℹ RASK299
+
+var driver = await Driver.Single(id);                                        // ✓
+if (await Driver.SingleOrDefault(id) is not { } row)                         // ✓
+```
+
+**Fix:** call `X.Single(id)` / `X.SingleOrDefault(id)` (**quick-fix available**, Fix all supported).
+
+## RASK300
+
+**A read face's id column compared where its navigation says the same** · Info · quick-fix
+
+In a query, a read face's navigation compares with an id as its reference's column — the same word the aggregate's
+`BelongsTo` is compared by — so `t.ProviderId == id` reads the same column under a second name. Nothing changes in
+SQL; `t.ProviderId == id` keeps working.
+
+```csharp
+await Transaction.Where(t => t.ProviderId == id);   // ℹ RASK300
+await Transaction.Where(t => t.Provider == id);     // ✓ the same SQL, no join
+```
+
+**Fix:** compare the navigation (**quick-fix available**, Fix all supported).
+
+## RASK301
+
+**A query reads `.Value` where the value object says it** · Info · quick-fix
+
+A `Text` searches as itself — `Contains`, `StartsWith`, `EndsWith`, in a query its column's `LIKE` — and a value object
+of one value orders as itself. Reported inside a query lambda only, where both forms are the same SQL.
+
+```csharp
+await Driver.Where(d => d.Name.Value.Contains(typed)).OrderBy(d => d.Name.Value);   // ℹ RASK301 twice
+await Driver.Where(d => d.Name.Contains(typed)).OrderBy(d => d.Name);               // ✓
+```
+
+**Fix:** drop the `.Value` (**quick-fix available**, Fix all supported).
+
+## RASK302
+
+**A `HasOne` or `BelongsToThrough` cannot be read** · Error
+
+A [`HasOne<X>`](data.md#the-one-row-that-belongs-here-hasone-and-belongstothrough) reads the one row of `X` whose
+reference to the entity a unique index covers alone — `HasIndex(c => c.File).IsUnique()`,
+`[Index(nameof(FileId), IsUnique = true)]` or the dependent end of a one-to-one. A `BelongsToThrough<X, Via>` reads `X`
+through `Via`, which holds a reference to the entity and one to `X` (or is a child of `X`). The build refuses one it
+cannot read:
+
+- a `HasOne` whose target holds no such uniquely indexed reference, or two;
+- a `BelongsToThrough` whose link holds no reference to the entity and to the target, or two pairs;
+- either declared with a setter — nothing writes it — or named like a member the read face already has;
+- a path whose rows the entity's read face has no collection of ([RASK108](#rask108)).
+
+```csharp
+public sealed class TransactionFile : Aggregate<TransactionFileId> { public HasOne<TransactionFileContent> Content { get; } }
+// ❌ RASK302 while TransactionFileContent's reference to the file is not unique:
+b.HasIndex(c => c.File);
+// ✓
+b.HasIndex(c => c.File).IsUnique();
+```
+
+**Fix:** index the reference unique (one row at most may name the entity), read it through a link with
+`BelongsToThrough<X, Via>`, keep one reference where there are two, or declare it `{ get; }`.
+
+## RASK308
+
+**A read face's navigation compared with the default id** · Error · quick-fix
+
+A read face's navigation compares with an id as the row that id names (`t.Provider == id`), so `t.Provider == default`
+asks for the row whose id is the default — never for "no provider". No row is `null`.
+
+```csharp
+await Transaction.Where(t => t.Provider == default);   // ⛔ RASK308
+await Transaction.Where(t => t.Provider == null);      // ✓ no provider
+```
+
+**Fix:** compare with `null` (**quick-fix available**).
+
+## RASK309
+
+**A child list is written by hand** · Error
+
+The generated `Update` of an `IUpdatable` aggregate takes its children as rows of a generated `{Child}Row` — a row whose
+`Id` is a child's writes that child, a row with none adds one, a child no row names goes — and is the one write of a
+whole list of children, the same in every app. A copy of it written by hand is a second rule that drifts, so this is
+refused: a member that holds children (`HasMany<X>`, a `List<X>` of child entities) assigned in a method, and the
+generated `Update`'s own list write (`GeneratedModelWrites.Children`, `Links`) called from hand-written code. Starting
+the children — a property's initializer, a constructor, an object initializer of a new aggregate — writes no list over,
+and the aggregate's own verbs `Add` and `Remove` change one child at a time and stay — for a member held as an array,
+the list it held with one child added or let go (`Spares = [.. Spares, part]`, `Spares = [.. Spares.Where(p => p != part)]`).
+
+```csharp
+public sealed class Supply : Aggregate<SupplyId>, IUpdatable
+{
+    public HasMany<SupplyPart> Parts { get; } = [];
+    public List<SupplyPart> Spares { get; private set; } = [];
+
+    public void Change(List<SupplyPartRow> rows) =>
+        Spares = rows.Select(SupplyPart.For).ToList();       // ✗ RASK309
+    public void Spare(SupplyPart part) => Parts.Add(part);   // ✓ one child, the aggregate's own verb
+}
+
+await Supply.Update(id, version, …, parts: [new SupplyPartRow(…, Id: kept), new SupplyPartRow(…)]);   // ✓
+```
+
+**Fix:** say `IUpdatable` and leave `Update` to Rask — its rows name each child by `Id` — or change the children one at
+a time with the aggregate's `Add` and `Remove`.
+
+## RASK319
+
+**A `HasMany` of another aggregate** · Error
+
+`HasMany<X>` lists the aggregate's own parts: loaded, saved and deleted with it. An `X` that is an
+`Aggregate<TId>` has its own version, its own rules and its own writes, so it is never a part of another
+([Aggregate boundaries](domain.md#aggregate-boundaries)).
+
+```csharp
+public sealed class TransactionFile : Aggregate<TransactionFileId>
+{
+    public HasMany<Transaction> Transactions { get; } = [];   // ✗ RASK319: Transaction is its own aggregate
+}
+
+public sealed class Transaction : Aggregate<TransactionId>
+{
+    public BelongsTo<TransactionFile>? File { get; private set; }   // ✓ the side that belongs holds the key
+}
+
+await Transaction.Where(t => t.File == fileId).Count();   // ✓ the file's transactions, read as a query
+```
+
+**Fix:** reference it with `BelongsTo<X>` on the side that belongs, and read the other way as a query. Where `X` really
+is a part, derive it from `Entity<TId>`.
+
+## RASK320
+
+**An entity is the part of more than one parent** · Error
+
+An entity has no identity outside its aggregate: its one parent loads, saves and deletes it. Two parents listing the same
+entity type make one row the part of two aggregates, each saving it on its own version. Reported at each parent, as the
+build ends (the editor's live analysis may not show it).
+
+```csharp
+public sealed class Driver : Aggregate<DriverId>  { public HasMany<Chip> Chips { get; } = []; }   // ✗ RASK320
+public sealed class Vehicle : Aggregate<VehicleId> { public HasMany<Chip> Chips { get; } = []; }   // ✗ RASK320
+```
+
+**Fix: build the aggregate around the invariant.** What the two parents shared is a thing of its own — the chip, its
+code unique in the tenant — so it becomes the aggregate, and who holds it becomes its part, naming the others by key:
+
+```csharp
+public sealed class Chip : Aggregate<ChipId, Tenant>
+{
+    public HasMany<ChipHolding> Holdings { get; } = [];   // ✓ one parent: the chip
+}
+
+public sealed class ChipHolding : Entity<ChipHoldingId>
+{
+    public BelongsTo<Driver>? Driver { get; private set; }     // ✓ across the border: the key only
+    public BelongsTo<Vehicle>? Vehicle { get; private set; }
+}
+```
+
+Where the entity really belongs to one of them, keep it in that one parent and let the other name it by `BelongsTo`.
+
+## RASK321
+
+**A delete cascades across aggregates** · Error
+
+`OnDelete(DeleteBehavior.Cascade)` or `OnDelete(DeleteBehavior.ClientCascade)` on a relationship whose two ends belong to
+two aggregates — `b.Reference(x => x.Y)`, `b.HasOne<Y>().WithMany()`, `b.HasMany(…).WithOne()` — deletes another
+aggregate's rows behind its back: none of its rules are asked, none of its events raised, its version not checked. Inside
+one aggregate the cascade stays: it is how the parts go with their root. An entity's aggregate is the one whose
+`HasMany`/`HasOne` holds it; one no part holds is left alone. Reported as the build ends.
+
+```csharp
+public sealed class GasRefundClaim : Entity<GasRefundClaimId>   // a part of GasRefund
+{
+    public BelongsTo<Transaction> Transaction { get; private set; }
+
+    public static void Configure(EntityTypeBuilder<GasRefundClaim> b) =>
+        b.Reference(c => c.Transaction).OnDelete(DeleteBehavior.Cascade);   // ✗ RASK321: GasRefund → Transaction
+}
+```
+
+**Fix:** drop the `OnDelete(…)`. Across aggregates a **non-null** reference refuses the delete (`NoAction`, Rask's
+default for every reference that is no part); a **nullable** one is cleared by the deleted aggregate's event — for now a
+durable handler on the aggregate that holds it lets go of it (`static Task On(TransactionDeleted e) => …`), and until it
+has, the `NoAction` key refuses the delete as a non-null one does.
+
+## RASK322
+
+**A static method of one aggregate writes another** · Error
+
+Bulk work lives as a static method of the aggregate it changes — `Fueling.RematchFor(code, from) => Where(…).ForEach(f =>
+f.Rematch())` — so a static method declared on an aggregate writes only that type
+([aggregate boundaries](domain.md#aggregate-boundaries)). Reported inside such a method: a call of another aggregate's
+factory or entry (`Chip.Create(…)`, `Chip.Update(…)`, `Chip.Delete(id)`, `Chip.Rematch(id)`, `Chip.Import(…)`), of an
+operation on one it holds (`chip.Rematch()`, `chip.Save()`, `chip.Delete()`), and a `ForEach` over another aggregate's
+rows. Reading it (`Where`, `Find`, `Count`, a property) and raising or publishing an event are not writes.
+
+```csharp
+public sealed class Fueling : Aggregate<FuelingId>
+{
+    public static Task RematchFor(ChipCode code, Day from) =>
+        Where(f => f.Chip == code && f.Day >= from).ForEach(f => f.Rematch());   // ✓ Fuelings only
+
+    public static async Task HandOver(ChipId chip, DriverId driver)
+    {
+        var found = await Chip.Find(chip);
+        found.HandTo(driver);                                                      // ✗ RASK322
+        await found.Save();                                                        // ✗ RASK322
+    }
+}
+```
+
+The message: *A Fueling static method writes only Fuelings; change a Chip through its own method or an event.*
+
+**Fix:** move the write to a static method of `Chip` (`Chip.HandOver(chip, driver)`), and let the fuelings follow from
+the event it raises — a handler on `Fueling` that calls `Fueling.RematchFor(…)`.

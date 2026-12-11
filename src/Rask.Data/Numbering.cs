@@ -16,6 +16,8 @@ public sealed partial class Numbering<[DynamicallyAccessedMembers(DataTrimming.E
     private readonly List<Follower> _followers = [];
     private readonly HashSet<string> _members = new(StringComparer.Ordinal);
     private readonly List<LambdaExpression> _read = [];
+    private readonly List<string> _rules = [];
+    private readonly Action<string> _mark;
     private readonly Lazy<NumberingPlace<TEntity>> _now;
     private readonly Func<IQueryable<TEntity>, object?, CancellationToken, Task<int>> _write;
     private readonly Func<TEntity, object?> _readWithin;
@@ -27,7 +29,8 @@ public sealed partial class Numbering<[DynamicallyAccessedMembers(DataTrimming.E
         LambdaExpression within,
         IReadOnlyList<LambdaExpression> order,
         LambdaExpression? skip,
-        Func<IQueryable<TEntity>, object?, CancellationToken, Task<int>> write)
+        Func<IQueryable<TEntity>, object?, CancellationToken, Task<int>> write,
+        Action<string> mark)
     {
         NumberName = number;
         NumberLambda = numberLambda;
@@ -36,12 +39,20 @@ public sealed partial class Numbering<[DynamicallyAccessedMembers(DataTrimming.E
         First = NumberingOrder.Placed(order[0]);
         Skip = skip;
         _write = write;
+        _mark = mark;
         _readWithin = NumberingPlace<TEntity>.Read(within);
         _readFirst = NumberingPlace<TEntity>.Read(First);
         _now = new Lazy<NumberingPlace<TEntity>>(Now);
         foreach (var lambda in (IEnumerable<LambdaExpression?>)[within, .. order, skip])
         {
             Notice(lambda);
+        }
+
+        Rule("within " + NumberingRules.Text(within));
+        Rule("by " + string.Join(", ", order.Select(NumberingRules.Text)));
+        if (skip is not null)
+        {
+            Rule("skip " + NumberingRules.Text(skip));
         }
     }
 
@@ -70,36 +81,37 @@ public sealed partial class Numbering<[DynamicallyAccessedMembers(DataTrimming.E
 
     /// <summary>
     ///     A row that <paramref name="row" /> names takes that row's number instead of a place of its own: an IBC tank's
-    ///     part has its fill's — <c>.Same(f =&gt; f.ParentId)</c>.
+    ///     part has its fill's — <c>.Same(f =&gt; f.Parent)</c>.
     /// </summary>
-    /// <typeparam name="TRow">The type of the reference, the key's own or its nullable.</typeparam>
-    /// <param name="row">The key of the row whose number this one takes, or null for a row of its own place.</param>
+    /// <typeparam name="TRow">The type of the reference: a <c>BelongsTo&lt;T&gt;?</c>, read as its column, or a key's nullable.</typeparam>
+    /// <param name="row">The row whose number this one takes, or null for a row of its own place.</param>
     /// <returns>The same numbering.</returns>
     public Numbering<TEntity> Same<TRow>(Expression<Func<TEntity, TRow>> row)
     {
         ArgumentNullException.ThrowIfNull(row);
-        Notice(row);
         if (row.ReturnType.IsValueType && Nullable.GetUnderlyingType(row.ReturnType) is null)
         {
             throw new ArgumentException($"Same({row}) names the row whose number this one takes, or null for none: it must be nullable.", nameof(row));
         }
 
-        SameAs = new SameRows(row, NumberingPlace<TEntity>.Read(row), (rows, keys) =>
+        // A reference is its column, as within and by are: the query asks for the ids it holds.
+        var column = BelongsToColumns.AsColumn(row);
+        Notice(column);
+        SameAs = new SameRows(column, NumberingPlace<TEntity>.Read(column), (rows, keys) =>
         {
-            var wanted = keys.Select(static key => (TRow)key).ToList();
-            Expression<Func<TRow, bool>> named = value => wanted.Contains(value);
-            var probe = NumberingOrder.Rebind.To(named, row.Body);
-            return rows.Where(Expression.Lambda<Func<TEntity, bool>>(probe, row.Parameters[0]));
+            var probe = column == row ? NumberingKeys.Among<TRow>(keys, row.Body) : NumberingKeys.Among(column.ReturnType, keys, column.Body);
+            return rows.Where(Expression.Lambda<Func<TEntity, bool>>(probe, column.Parameters[0]));
         });
+        Rule("same " + NumberingRules.Text(column));
         return this;
     }
 
     /// <summary>
     ///     Leaves out a row when another table's rows say so — a fueling distributed from is not counted:
-    ///     <c>.SkipWhen&lt;Distribution, FuelingId&gt;((f, shares) =&gt; shares.Any(s =&gt; s.FromFuelingId == f.Id), s =&gt; s.FromFuelingId)</c>.
+    ///     <c>.SkipWhen&lt;Distribution, BelongsTo&lt;Fueling&gt;&gt;((f, shares) =&gt; shares.Any(s =&gt; s.FromFueling == f.Id), s =&gt; s.FromFueling)</c>.
     /// </summary>
     /// <typeparam name="TOther">The other table's entity.</typeparam>
-    /// <typeparam name="TRow">The type of its reference to the numbered row.</typeparam>
+    /// <typeparam name="TRow">The type of its reference to the numbered row: a <c>BelongsTo</c>, read as the id it holds, or a key.</typeparam>
     /// <param name="when">Whether the row is left out, asked of the other table.</param>
     /// <param name="row">The numbered row an <typeparamref name="TOther" /> row speaks of: a save that adds, changes or deletes one numbers that row's group anew.</param>
     /// <returns>The same numbering.</returns>
@@ -111,14 +123,25 @@ public sealed partial class Numbering<[DynamicallyAccessedMembers(DataTrimming.E
         ArgumentNullException.ThrowIfNull(row);
         Notice(when);
 
-        var compiled = row.Compile();
+        // A reference to the numbered row is read as the id its column holds: the key the row is found by.
+        var column = BelongsToColumns.InMemory(BelongsToColumns.AsColumn(row));
+        var compiled = Expression.Lambda<Func<TOther, object?>>(Expression.Convert(column.Body, typeof(object)), column.Parameters[0]).Compile();
         _followers.Add(new Follower(
             typeof(TOther),
             context => Expression.Lambda(
                 new NumberingOrder.Rebind(when.Parameters[1], context.Set<TOther>().AsQueryable().Expression).Visit(when.Body),
                 when.Parameters[0]),
             entity => compiled((TOther)entity)));
+        Rule("skip when " + NumberingRules.Text(when) + " of " + NumberingRules.Text(row));
         return this;
+    }
+
+    // The rules so far, onto the numbered property, where the migration snapshot keeps them (NumberedMigration): a
+    // migration from a snapshot that holds other rules numbers the table anew.
+    private void Rule(string rule)
+    {
+        _rules.Add(rule);
+        _mark(string.Join("; ", _rules));
     }
 
     // The row's own members a lambda reads: a change to one of them can move the row.
@@ -159,9 +182,26 @@ public sealed partial class Numbering<[DynamicallyAccessedMembers(DataTrimming.E
             if (node.Expression == row)
             {
                 names.Add(node.Member.Name);
+
+                // A reference moves the row by its column: CountedAt is CountedAtId.
+                if (BelongsToColumns.ColumnOf(row.Type, node.Member.Name) is { } column)
+                {
+                    names.Add(column);
+                }
             }
 
             return base.VisitMember(node);
+        }
+
+        // A reference read as its column (BelongsToColumns.AsColumn): EF.Property<PistolId?>(row, "CountedAtId").
+        protected override Expression VisitMethodCall(MethodCallExpression node)
+        {
+            if (node.Arguments is [var on, _] && on == row && BelongsToColumns.PropertyCalled(node) is { } column)
+            {
+                names.Add(column);
+            }
+
+            return base.VisitMethodCall(node);
         }
     }
 }

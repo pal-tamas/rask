@@ -18,9 +18,9 @@ public class ActionableDiagnosticMessageTests
 {
     [Theory]
     // Each reason TryParseTemplate can produce, and the correct template it should show you.
-    [InlineData("/users//{id}", "empty segment", "/users/{id:int}")]
+    [InlineData("/users//{id}", "empty segment", "/users/{Id}")]
     [InlineData("/files/{**rest}", "catch-all", "/files/{folder}/{name}")]
-    [InlineData("/users/{}", "no name", "/users/{id}")]
+    [InlineData("/users/{}", "no name", "/users/{Id}")]
     [InlineData("/order-{id}", "mixed literal/param", "its own segment")]
     public void RASK003_shows_a_correct_template(string template, string problem, string remedy)
     {
@@ -48,10 +48,10 @@ public class ActionableDiagnosticMessageTests
                                             using Rask.Core;
                                             using Rask.Core.Routing;
                                             namespace Demo;
-                                            [Route("/drivers/{id:int}")]
+                                            [Route("/drivers/{id}")]
                                             public sealed class P : Component
                                             {
-                                                [RouteParam, QueryParam] public int Id { get; set; }
+                                                [QueryParam] public int Id { get; set; }
                                                 public override Component? Render() => this;
                                             }
                                             """);

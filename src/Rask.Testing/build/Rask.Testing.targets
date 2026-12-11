@@ -14,4 +14,16 @@
     </ItemGroup>
   </Target>
 
+  <!--
+    Runs every test as the app it tests: one module initializer (RaskAppSettings.cs) makes the app's language, zone and
+    StoredTimes — named in its AddRask(…), RaskApp or appsettings.json "Rask" section — the test process's as the test
+    assembly loads, on any test framework, so no test project repeats the app's settings.
+  -->
+  <Target Name="RaskTestingAddAppSettings" BeforeTargets="CoreCompile;XamlPreCompile"
+          Condition=" '$(RaskTestingAppSettings)' != 'false' ">
+    <ItemGroup>
+      <Compile Include="$(MSBuildThisFileDirectory)RaskAppSettings.cs" Link="Rask\RaskAppSettings.cs" Visible="false" />
+    </ItemGroup>
+  </Target>
+
 </Project>

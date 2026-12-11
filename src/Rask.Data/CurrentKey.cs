@@ -76,7 +76,7 @@ internal static class CurrentKey
     private static InvalidOperationException NotTheKey<TKey>(Guid key, CurrentRowKind kind, string keyedBy) =>
         new($"{keyedBy} is keyed by {typeof(TKey).Name}, and the current {Name(kind)} {key} is not one: it is an " +
             "identifier in its own right, not a number carried as one. Open the work with the number itself — " +
-            (kind is CurrentRowKind.Tenant ? "Tenant.Use(42)." : "Current.UseUser(42)."));
+            (kind is CurrentRowKind.Tenant ? $"{TenantInFlight.Named}.Use(42)." : "Current.UseUser(42)."));
 
     private static string Name(CurrentRowKind kind) => kind is CurrentRowKind.Tenant ? "tenant" : "user";
 }

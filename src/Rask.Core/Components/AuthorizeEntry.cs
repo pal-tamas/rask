@@ -15,10 +15,21 @@ internal static class AuthorizeEntry
 {
     public static Authorize SignedIn() => RaskMarkup.__RaskEntry_Authorize.AskRoles(null);
 
-    public static Authorize InRoles(string roles)
+    // The roles as [Authorize(Roles = …)] takes them, comma-separated: the gate asks them of the principal by name.
+    public static Authorize InRoles(params Role[] roles)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(roles);
-        return RaskMarkup.__RaskEntry_Authorize.AskRoles(roles);
+        ArgumentNullException.ThrowIfNull(roles);
+        if (roles.Length == 0)
+        {
+            throw new ArgumentException("Name at least one role: Authorize(Role.Admin). Authorize() admits anyone signed in.", nameof(roles));
+        }
+
+        if (roles.Any(static role => string.IsNullOrWhiteSpace(role.Name)))
+        {
+            throw new ArgumentException("Every role has a name: new Role(\"billing\"), Role.Admin.", nameof(roles));
+        }
+
+        return RaskMarkup.__RaskEntry_Authorize.AskRoles(string.Join(',', roles.Select(static role => role.Name)));
     }
 
     public static Authorize To<T>(T resource, string operation)

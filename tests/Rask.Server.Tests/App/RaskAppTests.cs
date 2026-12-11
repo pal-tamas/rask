@@ -209,55 +209,38 @@ public sealed class RaskAppTests
     // MVC discovers controllers from the ENTRY assembly, which under a test runner is testhost rather
     // than this one — a fact about the harness, not about the framework: a real app's entry assembly is
     // the app. Naming it is the whole adaptation; everything else about these apps is a default one.
-    private static RaskApp NewApiApp(Action<RaskApp>? arrange = null)
+    private static RaskApp NewApiApp(bool controllers = false)
     {
         // Through args rather than WebHost.UseSetting: the application name is host configuration, and
         // changing it after the builder exists throws ("Changing the host configuration using
         // WebApplicationBuilder.WebHost is not supported"). CreateBuilder(args) reads it before that.
         var app = RaskApp.Create(
             ["--applicationName", typeof(ProbeController).Assembly.GetName().Name!],
-            b => b.WebHost.UseSetting("urls", "http://127.0.0.1:0"));
+            b =>
+            {
+                b.WebHost.UseSetting("urls", "http://127.0.0.1:0");
+                if (controllers)
+                {
+                    b.Services.AddControllers();
+                }
+            });
 
-        arrange?.Invoke(app);
-        return app;
+        return controllers ? app.MapEndpoints(e => e.MapControllers()) : app;
     }
 
     [Fact]
-    public async Task An_API_controller_answers_with_no_wiring_at_all()
+    public async Task An_API_controller_answers_with_ASP_NETs_own_two_lines()
     {
-        // The batteries claim: referencing Rask is what turns a battery on. The app below configures
-        // nothing — no AddRaskApi, no MapRaskApi, no AddControllers — and the controller answers.
-        var app = NewApiApp().Build<MinimalApp>();
+        // A controller is plain ASP.NET: AddControllers() and MapControllers(), nothing of Rask's own.
+        var app = NewApiApp(controllers: true).Build<MinimalApp>();
         await app.StartAsync(TestContext.Current.CancellationToken);
 
         try
         {
-            var response = await GetAsync(app, "/api/probe/7");
+            var response = await GetAsync(app, "/external/api/probe/7");
 
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
             Assert.Equal("{\"value\":7}", await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
-        }
-        finally
-        {
-            await app.StopAsync(TestContext.Current.CancellationToken);
-        }
-    }
-
-    [Fact]
-    public async Task An_unmatched_api_path_answers_404_rather_than_the_app()
-    {
-        // The half of the battery that is easy to get wrong by hand. Without it this request reaches
-        // the catch-all and renders the app with a 200, and the caller's JSON parse fails a long way
-        // from the cause.
-        var app = NewApiApp().Build<MinimalApp>();
-        await app.StartAsync(TestContext.Current.CancellationToken);
-
-        try
-        {
-            var response = await GetAsync(app, "/api/nothing-here");
-
-            Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
-            Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
         }
         finally
         {
@@ -271,7 +254,7 @@ public sealed class RaskAppTests
         // This repo told itself for a long time that an endpoint mapped after MapRask "never runs — and
         // does not error either: the request renders the app where the author expected JSON", and said so
         // in RaskApp.MapEndpoints' own docs, in Rask.Spa.Hosting, in the scaffolded Program.cs and in the
-        // comment that used to sit on the test above. Nothing pinned it, and it is not true.
+        // comment that used to sit on a test in this file. Nothing pinned it, and it is not true.
         //
         // Rask's catch-all is a plain MapGet("/{**path}") — an ordinary endpoint, not a terminal
         // middleware and not MapFallback. Endpoint routing matches on PRECEDENCE, never on registration
@@ -282,8 +265,8 @@ public sealed class RaskAppTests
         var app = NewApp().Build<MinimalApp>();
 
         app.MapGet("/ping", () => "pong");
-        app.MapGet("/api/items/{id}", (int id) => Results.Json(new { id }));
-        app.MapPost("/api/items", () => Results.Json(new { created = true }));
+        app.MapGet("/external/api/items/{id}", (int id) => Results.Json(new { id }));
+        app.MapPost("/external/api/items", () => Results.Json(new { created = true }));
 
         await app.StartAsync(TestContext.Current.CancellationToken);
 
@@ -296,12 +279,12 @@ public sealed class RaskAppTests
             Assert.Equal(HttpStatusCode.OK, literal.StatusCode);
             Assert.Equal("pong", await literal.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
 
-            var parameterised = await client.GetAsync("/api/items/7", TestContext.Current.CancellationToken);
+            var parameterised = await client.GetAsync("/external/api/items/7", TestContext.Current.CancellationToken);
 
             Assert.Equal("{\"id\":7}", await parameterised.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
 
             // The catch-all is MapGet, so a POST proves the verb is not what saves this either.
-            var posted = await client.PostAsync("/api/items", content: null, cancellationToken: TestContext.Current.CancellationToken);
+            var posted = await client.PostAsync("/external/api/items", content: null, cancellationToken: TestContext.Current.CancellationToken);
 
             Assert.Equal("{\"created\":true}", await posted.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
         }

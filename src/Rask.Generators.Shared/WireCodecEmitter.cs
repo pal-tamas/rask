@@ -199,7 +199,7 @@ internal sealed class WireCodecEmitter
         read.AppendLine("        {");
         read.AppendLine($"            return {made};");
         read.AppendLine("        }");
-        read.AppendLine("        catch (global::Rask.Cqrs.RaskValidationException __refusal)");
+        read.AppendLine("        catch (global::Rask.UnprocessableContent __refusal)");
         read.AppendLine("        {");
         read.AppendLine("            refusals.Refuse(__refusal.Failures);");
         read.AppendLine("            return default;");

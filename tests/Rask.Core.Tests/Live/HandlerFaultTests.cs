@@ -188,7 +188,7 @@ public partial class HandlerFaultTests
     public async Task A_refusal_under_the_hosts_boundary_is_still_its_own_sentence_with_no_reference()
     {
         const string sentence = "The trailer is on the road.";
-        var page = new TrailerApp(new RefusedException(new FieldFailure(sentence, [])));
+        var page = new TrailerApp(new FieldsSaid(new FieldFailure(sentence, [])));
         using var toasts = Toast.Fake();
 
         var reported = await Reported(page.Delete);
@@ -198,10 +198,10 @@ public partial class HandlerFaultTests
     }
 
     [Fact]
-    public async Task A_RefusedException_from_a_handler_is_its_message_in_the_toast_in_place_of_the_failed_sentence()
+    public async Task A_Conflict_from_a_handler_is_its_sentence_in_the_toast_in_place_of_the_failed_sentence()
     {
         const string sentence = "The invoice is already closed.";
-        var page = new TrailerApp(new global::Rask.RefusedException(sentence));
+        var page = new TrailerApp(new TestRefusal(sentence));
         using var toasts = Toast.Fake();
 
         var reported = await Reported(page.Delete);
@@ -213,11 +213,11 @@ public partial class HandlerFaultTests
     }
 
     [Fact]
-    public async Task A_RefusedException_in_a_session_that_draws_no_toasts_is_its_message_on_the_error_page()
+    public async Task A_Conflict_in_a_session_that_draws_no_toasts_is_its_sentence_on_the_error_page()
     {
         const string sentence = "The invoice is already closed.";
         var services = new ServiceCollection().AddSingleton<IToaster>(new Toaster()).BuildServiceProvider();
-        var page = new TrailerApp(new global::Rask.RefusedException(sentence), services: services);
+        var page = new TrailerApp(new TestRefusal(sentence), services: services);
 
         var reported = await Reported(page.Delete);
 
@@ -256,7 +256,7 @@ public partial class HandlerFaultTests
         return captured;
     }
 
-    private sealed class RefusedException(params FieldFailure[] failures) : Exception("refused"), IFieldFailures
+    private sealed class FieldsSaid(params FieldFailure[] failures) : Exception("refused"), IFieldFailures
     {
         public IReadOnlyList<FieldFailure> Failures => failures;
     }

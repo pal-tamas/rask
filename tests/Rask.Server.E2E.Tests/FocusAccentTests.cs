@@ -74,7 +74,7 @@ public sealed partial class FlyoutLinesPage : Component
     protected override Component? Render() =>
     [
         Button.Id("open").OnClick(() => _open = true)["open"],
-        Ui.Modal.Name("lines").Flyout().Open(_open).OnClose(() => _open = false)[
+        Ui.Dialog.Name("lines").Flyout().Open(_open).OnClose(() => _open = false)[
             Ui.Table[
                 Ui.TableColumns[Ui.TableColumn["Mennyiség"], Ui.TableColumn["Kút"]],
                 Ui.TableRows[new[] { 1, 2, 3 }.Select(id => Ui.TableRow.Key(id)[

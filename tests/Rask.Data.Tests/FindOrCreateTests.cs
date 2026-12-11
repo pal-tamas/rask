@@ -25,11 +25,11 @@ public sealed class FindOrCreateTests : IDisposable
         var mine = await Keg.FindOrCreate(k => k.Label == "a1", async () =>
         {
             // Another caller finds none either and saves first, between this one's read and its insert.
-            rival = await Keg.FindOrCreate(k => k.Label == "a1", () => Keg.Labelled("a1", "theirs"), Token);
+            (rival, _) = await Keg.FindOrCreate(k => k.Label == "a1", () => Keg.Labelled("a1", "theirs"), Token);
             return Keg.Labelled("a1", "mine");
         }, Token);
 
-        Assert.Equal((rival!.Id, "theirs"), (mine.Id, mine.Code));
+        Assert.Equal((rival!.Id, "theirs", false), (mine.Row.Id, mine.Row.Code, mine.Created));
         Assert.Equal(1, await database.Context.Set<Keg>().CountAsync(Token));
     }
 
@@ -41,11 +41,11 @@ public sealed class FindOrCreateTests : IDisposable
 
         var mine = await Bung.FindOrCreate(b => b.Label == "a1", async () =>
         {
-            rival = await Bung.FindOrCreate(b => b.Label == "a1", () => Bung.Labelled("a1", "theirs"), Token);
+            (rival, _) = await Bung.FindOrCreate(b => b.Label == "a1", () => Bung.Labelled("a1", "theirs"), Token);
             return Bung.Labelled("a1", "mine");
         }, Token);
 
-        Assert.Equal((rival!.Id, "theirs"), (mine.Id, mine.Maker));
+        Assert.Equal((rival!.Id, "theirs", false), (mine.Row.Id, mine.Row.Maker, mine.Created));
         Assert.Equal(1, await database.Context.Set<Bung>().CountAsync(Token));
     }
 
@@ -55,7 +55,7 @@ public sealed class FindOrCreateTests : IDisposable
         await using var database = await StartAsync();
         await Keg.FindOrCreate(k => k.Label == "a1", () => Keg.Labelled("a1", "c1"), Token);
 
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(() =>
+        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() =>
             Keg.FindOrCreate(k => k.Label == "a2", () => Keg.Labelled("a2", "c1"), Token));
 
         Assert.Equal([Keg.CodeTaken], refused.Errors["Code"]);
@@ -66,7 +66,7 @@ public sealed class FindOrCreateTests : IDisposable
     {
         await using var database = await StartAsync();
 
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(() => Db.Transaction(() =>
+        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => Db.Transaction(() =>
             Keg.FindOrCreate(k => k.Label == "a1", async () =>
             {
                 await Keg.FindOrCreate(k => k.Label == "a1", () => Keg.Labelled("a1", "theirs"), Token);
@@ -84,7 +84,7 @@ public sealed class FindOrCreateTests : IDisposable
         await Keg.DeleteWhere(k => k.Label == "a1", Token);
         var built = false;
 
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(() => Keg.FindOrCreate(k => k.Label == "a1", () =>
+        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => Keg.FindOrCreate(k => k.Label == "a1", () =>
         {
             built = true;
             return Keg.Labelled("a1", "c2");
@@ -99,20 +99,22 @@ public sealed class FindOrCreateTests : IDisposable
     {
         await using var database = await StartAsync();
         Ledger acme;
-        using (Tenant.Use(_acme))
+        using (TenantInFlight.Use(_acme))
         {
-            acme = await Ledger.FindOrCreate(l => l.Reference == "R-1", () => Ledger.For("R-1"), Token);
+            (acme, _) = await Ledger.FindOrCreate(l => l.Reference == "R-1", () => Ledger.For("R-1"), Token);
         }
 
         Ledger globex, again;
-        using (Tenant.Use(_globex))
+        bool againMade;
+        using (TenantInFlight.Use(_globex))
         {
-            globex = await Ledger.FindOrCreate(l => l.Reference == "R-1", () => Ledger.For("R-1"), Token);
-            again = await Ledger.FindOrCreate(l => l.Reference == "R-1", () => Ledger.For("R-1"), Token);
+            (globex, _) = await Ledger.FindOrCreate(l => l.Reference == "R-1", () => Ledger.For("R-1"), Token);
+            (again, againMade) = await Ledger.FindOrCreate(l => l.Reference == "R-1", () => Ledger.For("R-1"), Token);
         }
 
         Assert.NotEqual(acme.Id, globex.Id);
         Assert.Equal(globex.Id, again.Id);
+        Assert.False(againMade);
         Assert.Equal(2, await database.Context.Set<Ledger>().IgnoreQueryFilters().CountAsync(Token));
     }
 

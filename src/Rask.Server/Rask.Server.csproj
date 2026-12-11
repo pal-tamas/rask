@@ -45,7 +45,6 @@
   -->
   <ItemGroup>
     <ProjectReference Include="..\Rask.Cqrs\Rask.Cqrs.csproj" PrivateAssets="none" ExcludeAssets="build"/>
-    <ProjectReference Include="..\Rask.Query\Rask.Query.csproj" PrivateAssets="none" ExcludeAssets="build"/>
     <ProjectReference Include="..\Rask.Data\Rask.Data.csproj" PrivateAssets="none" ExcludeAssets="build"/>
     <ProjectReference Include="..\Rask.SQLite.EntityFrameworkCore\Rask.SQLite.EntityFrameworkCore.csproj" PrivateAssets="none" ExcludeAssets="build"/>
     <!-- The other databases Rask:Database:Provider can name. Bundled rather than left to the app so switching is a
@@ -55,10 +54,6 @@
          PostgresPackageTests keeps this project from referencing it. -->
     <ProjectReference Include="..\Rask.SqlServer\Rask.SqlServer.csproj" PrivateAssets="none" ExcludeAssets="build"/>
     <ProjectReference Include="..\Rask.Auth\Rask.Auth.csproj" PrivateAssets="none" ExcludeAssets="build"/>
-    <!-- HTTP endpoints: Rask.Api carries the hosting and the client generator, Rask.Api.Client the runtime the
-         generated client calls — a component that calls its own API renders on the server too. -->
-    <ProjectReference Include="..\Rask.Api\Rask.Api.csproj" PrivateAssets="none" ExcludeAssets="build"/>
-    <ProjectReference Include="..\Rask.Api.Client\Rask.Api.Client.csproj" PrivateAssets="none" ExcludeAssets="build"/>
     <ProjectReference Include="..\Rask.Jobs\Rask.Jobs.csproj" PrivateAssets="none" ExcludeAssets="build"/>
     <ProjectReference Include="..\Rask.Mail\Rask.Mail.csproj" PrivateAssets="none" ExcludeAssets="build"/>
     <ProjectReference Include="..\Rask.Cache\Rask.Cache.csproj" PrivateAssets="none" ExcludeAssets="build"/>
@@ -76,9 +71,8 @@
     <ProjectReference Include="..\Rask.Validation.FluentValidation\Rask.Validation.FluentValidation.csproj" PrivateAssets="none" ExcludeAssets="build"/>
     <ProjectReference Include="..\Rask.SQLite.Snapshots\Rask.SQLite.Snapshots.csproj" PrivateAssets="none" ExcludeAssets="build"/>
     <ProjectReference Include="..\Rask.SQLite.Litestream\Rask.SQLite.Litestream.csproj" PrivateAssets="none" ExcludeAssets="build"/>
-    <!-- What RaskApp.Serve() needs to host a WebAssembly client instead of rendering pages: the endpoint half of
-         remote dispatch the browser app calls, and the host that serves the bundle Client/ builds into. -->
-    <ProjectReference Include="..\Rask.Cqrs.Server\Rask.Cqrs.Server.csproj" PrivateAssets="none" ExcludeAssets="build"/>
+    <!-- What RaskApp.Serve() needs to host a browser app instead of rendering pages: the host that serves the bundle
+         its client/ builds into. -->
     <ProjectReference Include="..\Rask.Spa.Hosting\Rask.Spa.Hosting.csproj" PrivateAssets="none" ExcludeAssets="build"/>
   </ItemGroup>
 
@@ -121,16 +115,14 @@
     <Compile Include="..\Rask.Hosting.Shared\RaskDataProtectionSetup.cs" Link="Shared\RaskDataProtectionSetup.cs"/>
     <Compile Include="..\Rask.Hosting.Shared\RaskShutdownDefaults.cs" Link="Shared\RaskShutdownDefaults.cs"/>
     <Compile Include="..\Rask.Hosting.Shared\StopElapsed.cs" Link="Shared\StopElapsed.cs"/>
-    <Compile Include="..\Rask.Hosting.Shared\RaskOptionsRegistration.cs" Link="Shared\RaskOptionsRegistration.cs"/>
-    <Compile Include="..\Rask.Hosting.Shared\Tenants\TenantChoosing.cs" Link="Shared\Tenants\TenantChoosing.cs"/>
     <Compile Include="..\Rask.Hosting.Shared\ContentEncodingNegotiation.cs" Link="Shared\ContentEncodingNegotiation.cs"/>
-    <Compile Include="..\Rask.Hosting.Shared\SameOrigin.cs" Link="Shared\SameOrigin.cs"/>
+    <!-- RaskOptionsRegistration, TenantChoosing, SameOrigin and OwnPage (the own-page proof for Rask's own
+         /api/auth and tenant-choice endpoints) come from Rask.Auth, which compiles them and lets this
+         assembly see them: a second copy here would be the same internal type twice (CS0436). -->
+    <!-- The app's own problem writers first. -->
+    <Compile Include="..\Rask.Hosting.Shared\AppProblems.cs" Link="Shared\AppProblems.cs"/>
     <Compile Include="..\Rask.Hosting.Shared\Batteries\*.cs" Link="Shared\Batteries\%(Filename)%(Extension)"/>
     <!-- The request validators the mediator runs, on both hosts: the same rules a Form applies, again at dispatch. -->
-    <!-- One file, two hosts: Rask.Data's browser build registers it from AddRaskData; the server build does not
-         reference Rask.Query, so the server host compiles the same file in and registers it itself (RaskBatteryWiring). -->
-    <Compile Include="..\Rask.Data\Browser\QueryDataChanges.cs" Link="App\QueryDataChanges.cs"/>
-    <Compile Include="..\Rask.Data\Browser\QueryClientReads.cs" Link="App\QueryClientReads.cs"/>
     <!-- Whether VS Code's F5 launched this app as a dev session; Rask.DevTools reads it through this assembly. -->
     <Compile Include="..\Rask.Hosting.Shared\Dev\EditorDevSession.cs" Link="Shared\Dev\EditorDevSession.cs"/>
   </ItemGroup>
@@ -148,7 +140,7 @@
     wildcards — it would treat the pattern as a literal filename and rebuild unconditionally.
   -->
   <ItemGroup>
-    <_RaskServerClientTs Include="Resources\rask.ts;Resources\rask-http-transport.ts;Resources\rask-resend.ts;..\Rask.Core\Resources\**\*.ts"
+    <_RaskServerClientTs Include="Resources\rask.ts;Resources\rask-http-transport.ts;..\Rask.Core\Resources\**\*.ts"
                          Exclude="..\Rask.Core\Resources\rask-sw-shared.ts;..\Rask.Core\Resources\**\*.d.ts"/>
     <_RaskServerSwTs Include="Resources\rask-sw.ts;..\Rask.Core\Resources\rask-sw-shared.ts"/>
   </ItemGroup>

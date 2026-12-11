@@ -62,7 +62,8 @@ public sealed class TenantChoiceTests
 
         var response = await ChooseAsync(host, Acme.ToString(), HeaderUser.Admin, fetchSite: "cross-site");
 
-        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+        // Another site is not the app's own page, and an inside API answers it as it answers anyone outside: 404.
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
         Assert.Empty(chosen.Tenants);
     }
 
@@ -218,6 +219,7 @@ public sealed class TenantChoiceTests
         }
 
         request.Headers.Add("Sec-Fetch-Site", fetchSite);
+        request.FromOwnPage();
         if (user is not null)
         {
             request.Headers.Add(HeaderUser.Header, user);

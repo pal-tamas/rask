@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Security.Cryptography;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Playwright;
 
 namespace Rask.Testing;
@@ -30,7 +31,7 @@ namespace Rask.Testing;
 ///         <c>RaskSite&lt;Program&gt; site</c>.
 ///     </para>
 /// </remarks>
-public class RaskSite : IAsyncDisposable
+public partial class RaskSite : IAsyncDisposable
 {
     private const int PhoneHeight = 844;
 
@@ -88,6 +89,7 @@ public class RaskSite : IAsyncDisposable
         };
         _started = new Lazy<Task>(() => Task.Run(Starting));
         _browser = new Lazy<Task<(IPlaywright, IBrowser)>>(() => Task.Run(Launching));
+        _settings = new Lazy<ServiceProvider>(HostSettings);
     }
 
     /// <summary>The app's built assembly, which <c>dotnet</c> runs.</summary>
@@ -143,6 +145,13 @@ public class RaskSite : IAsyncDisposable
     /// </summary>
     public string SignInPage { get; set; } = "/login";
 
+    /// <summary>
+    ///     How long every wait of a test may take before it fails: a page's load, a click's actionability, <c>Settled</c>,
+    ///     <c>Rows</c>, <c>Submit</c>, <c>Said</c>, a locator's <c>WaitFor</c> — one setting, so no call carries a timeout of
+    ///     its own. One minute, for a busy CI machine. Read when a browser context opens: set it before the first page.
+    /// </summary>
+    public TimeSpan Patience { get; set; } = TimeSpan.FromMinutes(1);
+
     /// <summary>The width a walk checks the page fits, in CSS pixels: 390, a phone held upright.</summary>
     public int PhoneWidth { get; set; } = 390;
 
@@ -167,7 +176,10 @@ public class RaskSite : IAsyncDisposable
     /// <returns><c>true</c> when a line holds it.</returns>
     public bool Said(string text) => _host?.Said(text) ?? false;
 
-    /// <summary>Starts the app, once, and waits until it answers <see cref="Health" />. Every page the site opens calls it.</summary>
+    /// <summary>
+    ///     Starts the app, once, waits until it answers <see cref="Health" />, and runs <see cref="Arrange" />. Every page the
+    ///     site opens calls it.
+    /// </summary>
     /// <returns>A task that completes once the app answers.</returns>
     /// <exception cref="InvalidOperationException">The app stopped as it started; the message holds what it said.</exception>
     /// <exception cref="TimeoutException">It did not answer within <see cref="StartWithin" />.</exception>
@@ -222,6 +234,8 @@ public class RaskSite : IAsyncDisposable
             BaseURL = Address.ToString(),
             StorageState = storageState,
         }).ConfigureAwait(false);
+        context.SetDefaultTimeout((float)Patience.TotalMilliseconds);
+        context.SetDefaultNavigationTimeout((float)Patience.TotalMilliseconds);
         context.Close += (_, _) => _perTest.Closed(context);
         _perTest.Opened(context, () => Closing(context));
         return context;
@@ -304,6 +318,7 @@ public class RaskSite : IAsyncDisposable
         }
 
         _signingIn.Dispose();
+        await LetGoOfTheDatabase().ConfigureAwait(false);
         try
         {
             Directory.Delete(Folder, recursive: true);
@@ -332,6 +347,7 @@ public class RaskSite : IAsyncDisposable
             {
                 _host = host;
                 _address = address;
+                await Arrange().ConfigureAwait(false);
                 return;
             }
 

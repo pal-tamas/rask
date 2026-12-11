@@ -44,8 +44,6 @@ public class ChildrenMutationAnalyzerTests
             public void TakeMany(List<SupplyPart> parts) => Parts.Add(parts);
             public int Drop() => Parts.RemoveAll(p => p.Id == Guid.Empty);
             public void Empty() => Parts.Clear();
-            public void Change(List<PartSpec> specs) => Parts.Sync(specs, x => x.Id, SupplyPart.For, (_, _) => { });
-            public void Link(List<Guid> ids) => Parts.Sync(ids, p => p.Id, _ => SupplyPart.For(new PartSpec(null)));
             public ICollection<SupplyPart> AsCollection() => Parts;
             """,
             "");
@@ -86,8 +84,6 @@ public class ChildrenMutationAnalyzerTests
     [InlineData("public static void M(Supply s, List<SupplyPart> p) => s.Parts.Add(p);", "Add")]
     [InlineData("public static int M(Supply s) => s.Parts.RemoveAll(p => true);", "RemoveAll")]
     [InlineData("public static void M(Supply s) => s.Parts.Clear();", "Clear")]
-    [InlineData("public static void M(Supply s, List<PartSpec> specs) => s.Parts.Sync(specs, x => x.Id, SupplyPart.For, (_, _) => { });", "Sync")]
-    [InlineData("public static void M(Supply s, List<Guid> ids) => s.Parts.Sync(ids, p => p.Id, _ => SupplyPart.For(new PartSpec(null)));", "Sync")]
     public async Task Each_mutator_called_from_outside_the_aggregate_is_RASK180(string elsewhere, string mutator)
     {
         var diagnostics = await Run("", elsewhere);

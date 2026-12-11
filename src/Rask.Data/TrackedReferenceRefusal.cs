@@ -1,7 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Metadata;
-using Rask.Cqrs;
 
 namespace Rask.Data;
 
@@ -18,7 +17,7 @@ namespace Rask.Data;
 internal static class TrackedReferenceRefusal
 {
     /// <summary>Marks <paramref name="entity" /> deleted in <paramref name="context" />.</summary>
-    /// <exception cref="RaskValidationException">
+    /// <exception cref="UnprocessableContent">
     ///     A tracked row still references it, and the model says what that means.
     /// </exception>
     internal static void Remove(DbContext context, object entity)
@@ -34,7 +33,7 @@ internal static class TrackedReferenceRefusal
         {
             if (Sentence(context.Entry(entity).Metadata, tracked) is { } failure)
             {
-                throw new RaskValidationException([failure], refused);
+                throw new InUse([failure], refused);
             }
 
             throw;

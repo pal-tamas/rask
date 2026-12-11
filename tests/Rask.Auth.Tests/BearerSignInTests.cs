@@ -113,7 +113,7 @@ public sealed class BearerSignInTests
 
         Assert.True(issue.Result.Succeeded, $"{issue.Result.Error} {issue.Result.Message}");
         Assert.NotNull(issue.Token);
-        Assert.StartsWith("$rask$pbkdf2-sha256$", (await harness.UserAsync(Owner))!.PasswordHash, StringComparison.Ordinal);
+        Assert.StartsWith("$rask$pbkdf2-sha256$", (await harness.UserAsync(Owner))!.Password.Encoded, StringComparison.Ordinal);
     }
 
     [Fact]

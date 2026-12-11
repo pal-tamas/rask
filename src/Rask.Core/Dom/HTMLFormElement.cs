@@ -5,6 +5,7 @@ using Rask.Core.Diagnostics;
 using Rask.Core.Forms;
 using Rask.Core.Live;
 using Rask.Core.Messaging;
+using Rask.Core.Routing;
 using Rask.Wire;
 
 namespace Rask.Core;
@@ -54,7 +55,14 @@ public sealed partial class HTMLFormElement<[DynamicallyAccessedMembers(Dynamica
     private int _readerEdits;
     private int _savedReaderEdits;
 
+    // Members the reader chose a value for through a control the page draws, with what each held when the form
+    // opened (or was last saved): the form is changed while one holds another value.
+    private readonly List<ChosenMember> _chosen = [];
+
     private TModel _model = default!;
+
+    // The page over a list this form is drawn in, if any: a submit it takes closes it (EnterChildrenScope).
+    private OverRoute? _over;
 
 
 
@@ -109,18 +117,6 @@ public sealed partial class HTMLFormElement<[DynamicallyAccessedMembers(Dynamica
     /// </summary>
     public Validator<TModel>? Validate { get; set; }
 
-
-    /// <summary>
-    ///     Whether this form validates its model with no validator declared — its
-    ///     <c>System.ComponentModel.DataAnnotations</c> attributes, plus any validator discovered for
-    ///     <c>TModel</c>. <see langword="true" /> by default.
-    ///     <para>
-    ///         Set it to <see langword="false" /> to take this one form out while leaving the rest of the
-    ///         app alone; <see cref="RaskValidation.AutoValidate" /> is the same switch for every form at
-    ///         once, and the global off wins — a form cannot opt back in.
-    ///     </para>
-    /// </summary>
-    public bool AutoValidate { get; set; } = true;
 
     /// <summary>
     ///     Asks before the reader leaves the page with this form changed and not yet saved:
@@ -226,6 +222,14 @@ public sealed partial class HTMLFormElement<[DynamicallyAccessedMembers(Dynamica
 
     protected override IDisposable? EnterChildrenScope()
     {
+        // Drawn in a page over its list ([Over<CompaniesPage>]): a submit it takes goes back to the list. Read as the
+        // form is walked, since a submit runs outside any walk. A walk of the form alone (its own re-render) may not
+        // see the page's context, and keeps what the full walk saw.
+        if (ContextStack.TryGet(typeof(OverRoute), null, out var over) && over is OverRoute route)
+        {
+            _over = route;
+        }
+
         var bound = Model is null && Context is null ? null : EditContextScope.Push(ResolveContext());
 
         // A form that asks before it is left says so to the walk: what is drawn in it tells it of the
@@ -282,19 +286,13 @@ public sealed partial class HTMLFormElement<[DynamicallyAccessedMembers(Dynamica
     // discovered validator is an IAsyncFieldValidator (the async stage), so EditContext's existing
     // pipeline order already runs attributes first, and its per-field first-error-wins gating means an
     // attribute message shadows a discovered one on the same field. Nothing here reorders anything.
-    private void RegisterBuiltInValidators(EditContext ctx)
+    private static void RegisterBuiltInValidators(EditContext ctx)
     {
-        // Above the switch, not under it: AutoValidate turns off the rules nobody wrote in the app, and a
-        // store's rule was written, on its index. Asked before anything is built, so a form over a model no
-        // store knows pays one lookup, and gains no validator to await.
+        // Asked before anything is built, so a form over a model no store knows pays one lookup, and gains no
+        // validator to await.
         if (RaskValidation.HasStoreRulesFor(typeof(TModel)) && !ctx.HasAsyncValidator(typeof(StoreRuleValidator)))
         {
             ctx.AddValidator(new StoreRuleValidator(ctx, typeof(TModel), LiveRenderContext.CurrentSync?.Services));
-        }
-
-        if (!RaskValidation.AutoValidate || !AutoValidate)
-        {
-            return;
         }
 
         var services = LiveRenderContext.CurrentSync?.Services;
@@ -372,6 +370,7 @@ public sealed partial class HTMLFormElement<[DynamicallyAccessedMembers(Dynamica
                 if (isValid)
                 {
                     Accept(carried);
+                    _over?.Close();
                 }
             }
 #pragma warning disable CA1031 // Any failure of the app's own save is the page's to render, not the framework's to choose between.
@@ -425,7 +424,7 @@ public sealed partial class HTMLFormElement<[DynamicallyAccessedMembers(Dynamica
     // app's own code refused it (Shows).
     private bool Refused(Exception ex, EditContext ctx)
     {
-        if (Authorization.HandlerForbiddenException.Find(ex) is not null)
+        if (Authorization.HandlerForbiddenException.Find(ex) is not null || Refusal.Of<NotAdmitted>(ex) is not null)
         {
             ForbiddenAction.Say();
             return true;
@@ -510,7 +509,7 @@ public sealed partial class HTMLFormElement<[DynamicallyAccessedMembers(Dynamica
                 AppendAttr(sb, "data-rask-saved", _acceptedSubmits);
             }
 
-            if (_readerEdits != _savedReaderEdits)
+            if (_readerEdits != _savedReaderEdits || _chosen.Exists(static c => c.Differs))
             {
                 AppendAttr(sb, "data-rask-edited", null);
             }
@@ -529,6 +528,7 @@ public sealed partial class HTMLFormElement<[DynamicallyAccessedMembers(Dynamica
     {
         _acceptedSubmits++;
         _savedReaderEdits = carried;
+        _chosen.Clear();
     }
 
     // Drawn again only for the first change since the form was last clean: the mark is there after it.
@@ -545,6 +545,47 @@ public sealed partial class HTMLFormElement<[DynamicallyAccessedMembers(Dynamica
         {
             StateHasChanged();
         }
+    }
+
+    void IGuardedForm.NoteReaderEdit(object target, string member, object? before, object? after)
+    {
+        if (ConfirmLeave is null)
+        {
+            return;
+        }
+
+        var wasChanged = _readerEdits != _savedReaderEdits || _chosen.Exists(static c => c.Differs);
+        var chosen = _chosen.Find(c => ReferenceEquals(c.Target, target) && string.Equals(c.Member, member, StringComparison.Ordinal));
+        if (chosen is null)
+        {
+            chosen = new ChosenMember(target, member, before);
+            _chosen.Add(chosen);
+        }
+
+        chosen.Now = after;
+        var isChanged = _readerEdits != _savedReaderEdits || _chosen.Exists(static c => c.Differs);
+        if (wasChanged != isChanged)
+        {
+            StateHasChanged();
+        }
+    }
+
+    private sealed class ChosenMember(object target, string member, object? opened)
+    {
+        private readonly object? _opened = opened;
+
+        internal object Target => target;
+
+        internal string Member => member;
+
+        internal object? Now { get; set; } = opened;
+
+        internal bool Differs => !SameValue(_opened, Now);
+
+        private static bool SameValue(object? a, object? b) =>
+            Equals(a, b)
+            || (a is System.Collections.IEnumerable x && b is System.Collections.IEnumerable y && a is not string && b is not string
+                && x.Cast<object?>().SequenceEqual(y.Cast<object?>()));
     }
 
     /// <summary>

@@ -35,7 +35,7 @@ public sealed class NotesDatabase(IDbContextFactory<NotesDb> contexts, NotesRead
                 await Run(db, model, operations, cancellationToken).ConfigureAwait(false);
                 foreach (var (title, body) in Seed)
                 {
-                    await Note.Create(title, body, cancellationToken: cancellationToken).ConfigureAwait(false);
+                    await Note.Create(NoteTitle.Create(title), body, cancellationToken: cancellationToken).ConfigureAwait(false);
                 }
             }
             else if (!await HasTable(db, items, cancellationToken).ConfigureAwait(false))

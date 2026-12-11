@@ -38,12 +38,11 @@
     <ProjectReference Include="..\..\src\Rask.Server\Rask.Server.csproj"/>
     <!-- Rask:Database:Provider=postgres: the package a Postgres app adds; Rask.Server finds it by name (PostgresLoader). -->
     <ProjectReference Include="..\..\src\Rask.Postgres\Rask.Postgres.csproj"/>
-    <ProjectReference Include="..\..\src\Rask.Query\Rask.Query.csproj"/>
     <ProjectReference Include="..\..\src\Rask.Cqrs\Rask.Cqrs.csproj"/>
     <!-- WebRootAssetFallbackTests: the operator dashboard mounted beside a WebAssembly app MapRaskSpa serves. -->
     <ProjectReference Include="..\..\src\Rask.Spa.Hosting\Rask.Spa.Hosting.csproj"/>
     <ProjectReference Include="..\Rask.TestSupport\Rask.TestSupport.csproj"/>
-    <!-- The RaskApp tests declare an Authenticatable user and a CQRS handler, so the battery generators run here. -->
+    <!-- The RaskApp tests declare an IUser user and a CQRS handler, so the battery generators run here. -->
     <ProjectReference Include="..\..\src\Rask.Batteries.Generators\Rask.Batteries.Generators.csproj"
                       OutputItemType="Analyzer"
                       ReferenceOutputAssembly="false"/>
@@ -63,7 +62,6 @@
   <ItemGroup Condition="false">
     <RaskTestReads Include="..\..\src\Rask.Wasm\Rask.Wasm.csproj" />
     <RaskTestReads Include="..\..\src\Rask.Core\Rask.Core.csproj" />
-    <RaskTestReads Include="..\..\src\Rask.Api.Client\Rask.Api.Client.csproj" />
     <RaskTestReads Include="..\..\src\Rask.Generators\Rask.Generators.csproj" />
     <RaskTestReads Include="..\..\src\Rask.Ui\build\Rask.Ui.targets" />
     <RaskTestReads Include="..\..\src\Rask.Ui\Resources\ui-editor.js" />

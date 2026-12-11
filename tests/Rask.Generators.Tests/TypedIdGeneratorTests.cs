@@ -161,7 +161,7 @@ public class TypedIdGeneratorTests
                   [Route("/vehicles/{id}")]
                   public sealed class VehiclePage : Component
                   {
-                      [RouteParam] public VehicleId Id { get; set; }
+                      public VehicleId Id { get; set; }
                       protected override Component? Render() => this;
                   }
                   """;

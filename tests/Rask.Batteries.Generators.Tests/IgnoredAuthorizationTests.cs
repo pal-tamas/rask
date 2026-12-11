@@ -135,7 +135,7 @@ public sealed class IgnoredAuthorizationTests
         GeneratorHarness.Run(
             Preamble + source,
             [new CqrsDispatchGenerator(), new CqrsCodecGenerator()],
-            "Rask.Cqrs", "Rask.Cqrs.Client", "Rask.Wire", "Microsoft.Extensions.DependencyInjection.Abstractions");
+            "Rask.Cqrs", "Rask.Cqrs.TestTransport", "Rask.Wire", "Microsoft.Extensions.DependencyInjection.Abstractions");
 
     // The source text the diagnostic points at.
     private static string Written(GeneratorRun run, Diagnostic diagnostic) =>

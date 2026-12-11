@@ -168,6 +168,7 @@ const Rask.Wire.AuthApi.AuthModeHeader = "X-Rask-Auth-Mode" -> string!
 const Rask.Wire.AuthApi.BearerMode = "bearer" -> string!
 const Rask.Wire.AuthApi.ConfirmEmail = "/confirm-email" -> string!
 const Rask.Wire.AuthApi.DefaultPrefix = "/api/auth" -> string!
+const Rask.Wire.AuthApi.External = "/external/api/auth" -> string!
 const Rask.Wire.AuthApi.ForgotPassword = "/forgot-password" -> string!
 const Rask.Wire.AuthApi.Login = "/login" -> string!
 const Rask.Wire.AuthApi.Logout = "/logout" -> string!
@@ -535,9 +536,6 @@ Rask.Wire.WireRefusals.EnterItem(string! key) -> void
 Rask.Wire.WireRefusals.Leave() -> void
 Rask.Wire.WireRefusals.Refuse(System.Collections.Generic.IReadOnlyList<Rask.Wire.FieldFailure!>! failures) -> void
 Rask.Wire.WireRefusals.Require(string! member, string! message) -> void
-Rask.Cqrs.RaskValidationException
-Rask.Cqrs.RaskValidationException.Errors.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string![]!>!
-Rask.Cqrs.RaskValidationException.RaskValidationException(System.Collections.Generic.IReadOnlyList<Rask.Cqrs.RequestValidationError>! errors) -> void
 Rask.Cqrs.RequestValidationError
 Rask.Cqrs.RequestValidationError.Deconstruct(out string! Field, out string! Message) -> void
 Rask.Cqrs.RequestValidationError.Equals(Rask.Cqrs.RequestValidationError other) -> bool
@@ -552,15 +550,53 @@ static Rask.Cqrs.RequestValidationError.operator !=(Rask.Cqrs.RequestValidationE
 static Rask.Cqrs.RequestValidationError.operator ==(Rask.Cqrs.RequestValidationError left, Rask.Cqrs.RequestValidationError right) -> bool
 ~override Rask.Cqrs.RequestValidationError.Equals(object obj) -> bool
 ~override Rask.Cqrs.RequestValidationError.ToString() -> string
-Rask.Cqrs.RaskValidationException.RaskValidationException() -> void
-Rask.Cqrs.RaskValidationException.RaskValidationException(System.Collections.Generic.IReadOnlyList<Rask.Cqrs.RequestValidationError>! errors, System.Exception! innerException) -> void
-Rask.Cqrs.RaskValidationException.Failures.get -> System.Collections.Generic.IReadOnlyList<Rask.Wire.FieldFailure!>!
-Rask.Cqrs.RaskValidationException.RaskValidationException(System.Collections.Generic.IReadOnlyList<Rask.Wire.FieldFailure!>! failures, System.Exception? innerException = null) -> void
-Rask.Cqrs.RaskValidationException.RaskValidationException(string! message) -> void
-Rask.Cqrs.RaskValidationException.RaskValidationException(string! message, System.Exception! innerException) -> void
 Rask.Uuid
 static Rask.Uuid.Create() -> System.Guid
 static Rask.Uuid.Create(System.TimeProvider! time) -> System.Guid
 Rask.StoredTimes
 Rask.StoredTimes.Local = 1 -> Rask.StoredTimes
 Rask.StoredTimes.Utc = 0 -> Rask.StoredTimes
+Rask.Conflict
+Rask.Conflict.Conflict() -> void
+Rask.Conflict.Conflict(System.Collections.Generic.IReadOnlyList<Rask.Wire.FieldFailure!>? failures, System.Exception? innerException = null) -> void
+Rask.Conflict.Failures.get -> System.Collections.Generic.IReadOnlyList<Rask.Wire.FieldFailure!>!
+abstract Rask.Conflict.Sentence.get -> string!
+override Rask.Conflict.Message.get -> string!
+Rask.NotFound
+Rask.NotFound.NotFound() -> void
+Rask.NotFound.NotFound(System.Collections.Generic.IReadOnlyList<Rask.Wire.FieldFailure!>? failures, System.Exception? innerException = null) -> void
+Rask.NotFound.Failures.get -> System.Collections.Generic.IReadOnlyList<Rask.Wire.FieldFailure!>!
+abstract Rask.NotFound.Sentence.get -> string!
+override Rask.NotFound.Message.get -> string!
+Rask.UnprocessableContent
+Rask.UnprocessableContent.UnprocessableContent() -> void
+Rask.UnprocessableContent.UnprocessableContent(System.Collections.Generic.IReadOnlyList<Rask.Wire.FieldFailure!>? failures, System.Exception? innerException = null) -> void
+Rask.UnprocessableContent.Failures.get -> System.Collections.Generic.IReadOnlyList<Rask.Wire.FieldFailure!>!
+Rask.UnprocessableContent.Errors.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string![]!>!
+abstract Rask.UnprocessableContent.Sentence.get -> string!
+override Rask.UnprocessableContent.Message.get -> string!
+Rask.Forbidden
+Rask.Forbidden.Forbidden() -> void
+Rask.Forbidden.Forbidden(System.Collections.Generic.IReadOnlyList<Rask.Wire.FieldFailure!>? failures, System.Exception? innerException = null) -> void
+Rask.Forbidden.Failures.get -> System.Collections.Generic.IReadOnlyList<Rask.Wire.FieldFailure!>!
+abstract Rask.Forbidden.Sentence.get -> string!
+override Rask.Forbidden.Message.get -> string!
+Rask.Stale
+override Rask.Stale.Sentence.get -> string!
+Rask.InUse
+override Rask.InUse.Sentence.get -> string!
+Rask.Wire.WireRefusals.Refusal() -> Rask.UnprocessableContent!
+Rask.Role
+Rask.Role.Deconstruct(out string! Name) -> void
+Rask.Role.Equals(Rask.Role other) -> bool
+Rask.Role.Name.get -> string!
+Rask.Role.Name.init -> void
+Rask.Role.Role() -> void
+Rask.Role.Role(string! Name) -> void
+override Rask.Role.GetHashCode() -> int
+override Rask.Role.ToString() -> string!
+static Rask.Role.Admin.get -> Rask.Role
+static Rask.Role.User.get -> Rask.Role
+static Rask.Role.operator !=(Rask.Role left, Rask.Role right) -> bool
+static Rask.Role.operator ==(Rask.Role left, Rask.Role right) -> bool
+~override Rask.Role.Equals(object obj) -> bool

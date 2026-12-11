@@ -7,7 +7,942 @@ them until tagged releases begin.
 
 ## [Unreleased]
 
+### Changed
+- **A static prerender writes the same bytes on every publish of a commit** (Rask.Core, Rask.Wasm, Rask.Site). An
+  `ElementRef` minted while `RaskPrerender.RenderDocument` (the WASM publish pass) renders a page takes `p{seed}-{n}` —
+  the seed a hash of the page's address, `n` its place on the page — instead of a random GUID, so `data-rask-ref` and a
+  gesture's `"el"` no longer differ between publishes (190 page files did, on every site publish). Live renders,
+  server and browser, still mint random GUIDs, and the two shapes cannot collide; the browser's first frame replaces
+  the prerendered ids. The site's seeded to-do and nested-form rows name fixed ids (`data-rask-key`), and its two datetime-picker min/max demos count from today rather than this minute. CI proves it:
+  the site-publish job runs the pass again in a new process over a copy and fails on any differing file
+  (`scripts/lib/reproducible_prerender.sh`, about a minute). Docs: `docs/prerendering.md`.
+- **BREAKING (data): the generic `X.FindOrCreate(match, create)` returns the pair `(T Row, bool Created)`** (Rask.Data;
+  owner, 2026-12-10). As the keyed `FindOrCreate` and `CreateOrUpdate` already do: `Created` is true for the row made, and
+  false for one found, or handed back after a race lost to the unique index. Every call site deconstructs it:
+  `var x = await X.FindOrCreate(...)` → `var (x, _) = await X.FindOrCreate(...)`
+  (`var (x, made) = …` where it matters). Docs, llms.txt and the public API baselines follow.
+- **Rask.Ui's editor engine follows upstream: the tree re-resolved.** `ui-editor.js` grows by 127 bytes (454081 -> 454208), within the 2048 bytes the owner lets it grow unattended (`maxGrowthBytes`, `scripts/upstream/followers.json`).
+
 ### Added
+- **Internal: the data channel — a page's calls over the live connection in data mode** (Rask.Server, Rask.Core runtime;
+  WASM plan car 2, 2026-12-10). A hello with `mode:"data"` on the live WebSocket, or a stream/POST marked
+  `Rask-Mode: data` on the SSE+POST fallback, opens a channel that carries `call`/`query`/`cancel` and answers
+  `reply` (ok/refused/fault/unknown), `part` (a reply cut to the page's limit) and `rebuild` (another contract). Own page
+  only (W7: same origin, page cookie, its echo in the hello; no IP rule); writes in order, a read after the writes sent
+  before it and otherwise in parallel, the live session's handler, frame-rate and send caps; a channel takes a
+  `MaxSessions` slot like a live session and is drained like one; a write needs its key (one without is refused at once as `malformed`) and answers once per key from
+  an in-memory LRU; a dropped connection's calls are sent
+  again from the client's pending table (`createPending`, beside `createUnacked` in `rask-resend.ts`, which moved to
+  `Rask.Core/Resources` so both hosts share it). The frozen call sites register through `DataCallSites.Register`, a
+  public type hidden from completion for generated code only. docs/architecture/live-rendering.md "Data mode".
+- **RASK326: the `Id` of an optional reference read without proof it is set** (Rask.Batteries.Generators; owner,
+  2026-12-10). The typed `.Id` of a `BelongsTo<X>?` throws when the reference is unset; `f.Vehicle.Id` with no `?.` and
+  nothing the compiler's nullable flow analysis takes as proof (`is not null` / `!= null` branch, `!`, a pattern) is a
+  warning, with a quick-fix to `f.Vehicle?.Id` (Fix all across documents, projects and the solution).
+- **`page.Rows` / `page.RowOf` wait for a loading table, and `RaskSite.Patience` is the one timeout** (Rask.Testing.Playwright;
+  owner, 2026-12-09). `Rows(columns)`, `RowOf(text)` and `NextPage()` first wait until the page has settled and the
+  table's skeleton rows are gone, then read the data rows — of the open dialog's or flyout's table when one is open. New
+  `RaskSite.Patience` (one minute by default) is the default and navigation timeout of every browser context the site
+  opens, so apps drop the per-call `new() { Timeout = … }`. docs/testing.md "Journeys" now says: navigate with the app's
+  typed `Routes`, read rows with `page.Rows`, one patience setting.
+- **A `BelongsTo` compares with its typed id either side first: `p.Id == t.Product`** (Rask.Batteries.Generators;
+  2026-12-09). The typed id now carries `==`/`!=` with the id on the left too, so the comparison no longer converts the id
+  to a reference and compares two references (RASK135); in a query it is the reference's column, as `t.Product == p.Id`
+  is. RASK135, where it still fires, names the reference first in its suggestion.
+- **One row by its id off the read face: `await Driver.Single(id)` and `await Driver.SingleOrDefault(id)`** (Rask.Data,
+  Rask.Batteries.Generators; owner, 2026-12-09). On the read face of every aggregate and every child keyed by an `Id`,
+  beside `First(p => …)`/`SingleOrDefault(p => …)`. `Single(id)` throws `NotFound` naming the id, as `Find(id)` does;
+  `SingleOrDefault(id)` answers null; both through the tenant in flight. **RASK299** (suggestion, Fix all) rewrites
+  `await X.Where(x => x.Id == id).First()` / `FirstOrDefault()` / `Single()` / `SingleOrDefault()`,
+  `(await X.Where(x => x.Id == id)).Single…()` and `X.FirstOrDefault(x => x.Id == id)` to the new call.
+- **A read face's navigation compares with an id: `Transaction.Where(t => t.Provider == id)`** (Rask.Data,
+  Rask.Batteries.Generators; owner, 2026-12-09). The same word as the aggregate's `BelongsTo`; the query reads it as the
+  reference's own column (no join), `!=` too; a navigation through another row compares that row's `Id`. Every face
+  keyed by an id of a value type gets `==`/`!=` against that id. `t.ProviderId == id` keeps working; **RASK300**
+  (suggestion, Fix all) offers `t.Provider == id`. A navigation compared with `default` would now name the row whose id
+  is the default, so it is the **RASK308** error ("compare with null for no row", quick-fix `== null`).
+- **A `Text` searches as itself: `d.Name.Contains(typed)`, `StartsWith`, `EndsWith`** (Rask.Core, Rask.Data; owner,
+  2026-12-09). Ordinal in C#, the column's `LIKE` in a query — the same SQL as `d.Name.Value.Contains(typed)`.
+  **RASK301** (suggestion, Fix all) drops the `.Value` there and in `OrderBy(d => d.Name.Value)`.
+- **Ui:** `Ui.Select.Bind(…)` and `Ui.RadioGroup.Bind(…)` over an enum, given no options and no `.Choices(…)`, offer the
+  enum's members, each shown as its `[Display(Name)]` (else its name) in `[Display(Order)]` order, with an empty option
+  first for a nullable member. `Ui.Field` and table cells show the same names. The generator writes each enum's list
+  where it is declared (`Rask.Core.Forms.EnumOptions`), so nothing is reflected and it holds in a trimmed WASM app.
+  Replaces hand-written `Ui.Choice` lists over an enum.
+- **`X.CreateOrUpdate(key…, create, update)` and `X.FindOrCreate(key…, create)` by a unique key** (Rask.Data,
+  Rask.Batteries.Generators; owner, 2026-12-09). Each `b.HasIndex(…).IsUnique(…)` in an aggregate's `Configure` generates
+  both, the parameters typed and named after the index's columns, the tenant's implicit:
+  `await Supply.CreateOrUpdate(SupplySource.Ta, ta.Id, create: () => Create(ta), update: s => s.TakeFromTa(ta))` —
+  Rails' `find_or_initialize_by` + `update!`, Laravel's `updateOrCreate`; `await Obu.FindOrCreate(number, create: …)` —
+  `find_or_create_by`, `firstOrCreate`. Found: loaded whole, the update run and saved (or handed back as stored); none:
+  the factory's saved. Both return `(T Row, bool Created)`. A race lost to the key's index re-reads the key and updates
+  (or returns) the row that won; a filtered key reads only the rows its `.Where(…)` keeps; two keys of the same parameter
+  types are `CreateOrUpdateBy{Columns}` / `FindOrCreateBy{Columns}`. One aggregate, one save — no SQL `MERGE`.
+- **Phone numbers from Google's libphonenumber metadata, followed daily** (Rask.Core, internal; owner E1/E2/E14,
+  2026-12-10). `scripts/upstream/phonenumbers.py` generates `Phones/PhoneMetadata.g.cs` (every region, one UTF-8 line
+  each, about 35 KB brotli) from the latest release; growth past 20 KB brotli in one follow waits for the owner. An
+  internal engine reads it: `+`/`00`/`06` input, shared calling codes (+1, +7), lengths, kinds, E.164, international and
+  national forms; letters and extensions refused, and a national prefix after the calling code (`+36 06 30…`) told
+  apart: "A +36 után ne írja be a 06 előhívót: +36 30 123 4567." (`RaskString.PhoneNationalPrefixAfterCountryCode`). A
+  weekly `upstream.yml` job holds it to libphonenumber-csharp and opens an issue when they disagree. The public `Phone`
+  value object moves onto it next.
+### Changed
+- **CI never runs again what already passed** (internal; owner, 2026-12-10). A TEST-RESULT CACHE keys every unit test
+  project on every input that can change its result — its files and its references' (analyzers and generators
+  included), what it declares reading, the repo-root MSBuild imports, the package pins, `global.json`, the workflows and
+  the gate scripts, the SDK actually installed and the runner image — and a passing suite leaves a marker (an Actions
+  cache entry naming the run and the commit). On `main`, a train (`ci/train-*`) and a release (`ci/release/**`, a tag) a
+  suite whose key has a marker is not run: "skipped: identical inputs passed in run <id> (<sha>)", its coverage restored
+  from that run for the coverage gate. The other gates, the coverage gate among them, are skipped only when the very same
+  tree passed them. A car records and runs everything; the daily full run (`full.yml`), a pull request, `no_cache` on a
+  dispatch and a `[no-cache]` commit skip nothing. The unit shards' test projects are BUILT ONCE per run, by a `unit
+  build` job whose pack every shard verifies against its own key before testing `--no-build` (or takes from an earlier run
+  with the same build inputs). A tag on a commit a train, `main` or a rehearsal already passed runs no test — one compile
+  for MinVer's version, then pack and publish — and a nightly never packs or pushes a commit nuget.org already serves.
+  `scripts/lib/test_cache.py`, `plan_cache.sh`, `unit_build.py`, `verified_by.sh`; docs/development-workflow.md, "The
+  test-result cache".
+- **A fifth unit shard** (internal; owner, 2026-12-11). Unit 4 was the slowest unit shard (441 s, ci run 48763355794): two
+  minutes of libraries, then Rask.Ui.Tests and Rask.Site.Tests compiling side by side for 2.4 more, and 158 s of site
+  tests. Those two move to a new `unit 5/5`; Rask.Core.Tests, Rask.Wasm.Tests and Rask.Testing.Database.Tests stay.
+- **The site publish takes its runner first** (internal; owner, 2026-12-11). It heads the run's longest chain, yet asked
+  for a runner in the same instant as the 18 gates the plan fans out to and waited four minutes for one (ci run
+  48763355794). It now starts with the plan, not after it, and waits for the plan's verdict on its runner
+  (`scripts/lib/await_plan.sh`, the plan's `plan-site` artifact).
+- **Unit 1 is no longer the slowest unit shard** (internal; owner, 2026-12-11). Rask.Testing.Playwright.Tests, unit 1's
+  slowest suite (261 s on train 23), downloaded Chromium inside its first journey (1 m 45 s); it moves to unit 3/4,
+  which builds Rask.Server anyway and now restores the browser cache the E2E gates keep — and so does a car's joined
+  unit job when any shard in it does. `scripts/lib/unit-shards.txt`.
+- **The train's critical path, shortened** (internal; owner, 2026-12-10, "it must get faster still"; train 20 took 16.3
+  minutes). The plan asks its gates at once; no unit shard waits for one build of every test project
+  (`RASK_UNIT_BUILD_ONCE=1` keeps it); a site whose inputs an earlier run published is not published again; the browser shards are re-dealt by measured
+  seconds; Rask.Site's analyzers are halved over `analyzers 4/6` and a new `analyzers 6/6`. The analyzer report names
+  the slowest analyzers, not only projects. docs/development-workflow.md.
+- **A car analyses only what it touched, and runs in fewer jobs** (internal; owner, 2026-12-10). No analyzer shard on
+  a car: one `build + changed analyzers` job compiles the touched projects with the analyzers on (`-p:RaskAnalyzeOnly`)
+  and runs the formatter over the changed `.cs` files; the unit shards start with the plan and build their own projects
+  at once — waiting for one build of every test project took 6.6 of a car's 17.5 minutes (ci run 48540997924) — shards
+  2-4 as one job when the car reaches few of their suites. A build key no longer names the runner image's dated
+  version: a rollout put one run's build and three of its four unit shards on two images, and each shard threw the
+  pack away after waiting for it. A rule change keeps the shards; the train, `main` and a
+  release analyse every project. docs/development-workflow.md, "Proving a change".
+- **The analyzer and unit shards are re-dealt by measured duration** (internal; owner, 2026-12-10): Rask.Cli and its
+  tests to `analyzers 3/5` (shard 5 took 15.6 minutes on train 18, shard 3 6.7); Rask.Batteries.Generators.Tests
+  and the Auth.*Key suites to `unit 2/4`, Rask.SqlServer.Tests to `unit 3/4` (unit 1 took 10.5 minutes on train
+  19, unit 2 3.5). **The testing rule** (AGENTS.md, docs/testing.md §7): a feature is tested in process by
+  default; Playwright only for what needs a real browser plus one critical journey per feature area; SQL keeps
+  its provider tests.
+- **A `Ui.Form` with unsaved changes asks before they are lost, with no call.** An in-app navigation, a reload or closing
+  the tab (the browser's own prompt) and closing the form's dialog or flyout (Esc, backdrop, the cross) ask "Elveti a
+  módosításokat?" in `Ui.ConfirmLeave` first, with "Elvetés" and "Mégse" (the kit's Hungarian; English "Leave without
+  saving?", Stay and Leave). Saving and the form's own Cancel never ask, nor does a form whose values are what it opened
+  with: a value typed back, or a list pick chosen back, is no change. `.ConfirmLeave(false)` turns it off per form
+  (`Ui.Form`, and an aggregate's `Editor()`, which asks too; a hand `Form.Model(m)` still asks only with `.ConfirmLeave()`).
+  `QueryForm<T>` gains `.ConfirmLeave(string?)`. The Hungarian catalog's `ConfirmLeaveQuestion`, `ConfirmLeaveStay` and
+  `ConfirmLeaveLeave` read "Elveti a módosításokat?", "Mégse" and "Elvetés" now.
+
+### Fixed
+- **`page.Submit()` returns once the save's answer is on the page** (Rask.Testing.Playwright, Rask.Server runtime). A save
+  that only redrew part of the page — no move, no dialog closed, no field message, no toast — met none of the ends
+  Submit waited for, so every such submit waited out `RaskSite.Patience` (a minute) before it returned. Submit now also
+  ends when the runtime's `data-rask-busy` mark is off (`WaitForRask`), the outcomes staying earlier exits; the call
+  site does not change. The Server runtime holds the mark from the press while a form's files upload, so a submit that
+  sends files first is not seen idle before its frame goes out. Fixture `/submit/{how}` + `SubmitTests` cover each end,
+  a throwing handler and a slow upload.
+- **The app's user has its editor again** (Rask.Batteries.Generators). Since the account entries, the aggregate that says
+  `IUser` had no generated `User.Editor(…)` and no `/new`, `/{id}/edit` routes (CS0117). It gets one over the shared
+  `UserInput` — `Name`, `Password` (blank on an edit keeps it), its own members — saved through `User.Create` /
+  `User.Update`, deleted through `User.Delete`; `Form.For(User.Create)` and `Form.For(User.Update, id)` work as for any
+  aggregate. The account's form asks no dry run: Rask.Auth checks the name and the password as it saves.
+- **`rask db rehearse` lets a migration drop a table it declares** (Rask.Cli). A table named by `// Rehearsal: rows change
+  in dbo.X` may now disappear (a dropped `RefreshToken` with rows), and a new table that comes empty passes as
+  `new, empty`; an undeclared table that loses rows, or a new one with rows, still fails.
+- **Rask.Testing.Playwright** (Rask.Testing.Playwright): `Listbox.Choose` finds a select by its bound member when no label
+  matches exactly (`Listbox.Choose(row, "CompanyId", "Acme")` — a select in a form's row, a label with a badge);
+  `page.Submit()` reads the page's address off the page instead of `WaitForURL`, which missed a move made before it
+  listened and waited out its timeout; `RowMenu.Choose` opens whichever of the row's menus holds the item — a
+  `Ui.RowActions` or a grouped `Ui.Dropdown` of the page's own.
+- **RASK285's docs say when it fires**: in every app that references `Rask.Api` (every Rask server app), whether or not
+  it declares an Api class yet — as the analyzer always did.
+- **Background work runs in its tenant by itself** (Rask.Data, Rask.Outbox, Rask.Jobs, Rask.Cqrs; owner, 2026-12-09) —
+  Rails' acts_as_tenant + Sidekiq middleware, Laravel's `QueueTenancyBootstrapper` and `runForMultiple`.
+  - A domain event's handlers — `[Immediate]`, durable from the outbox, `[Job(…)]` — run in the tenant of the row that
+    raised it, read off the row as the save commits: an event a partner's row raised under `Tenant.Across()` is now
+    handled in the partner's tenant (the outbox row records it; before, none). A shared table's event keeps the tenant
+    in flight. A handler drops its own `using var t = Tenant.Use(e.TenantId)`.
+  - `[EachTenant]` on a job's handler (or the job): enqueued with no tenant — a recurring job, startup,
+    `Tenant.Across()` — it enqueues itself once in every row of the app's `ITenant` aggregate, each in that tenant and
+    its lane (`UnlessWaiting`, so a retried hand-out adds none twice), and is done; each copy is retried, dead-lettered
+    and logged on its own, so one tenant's failure stops no other. Enqueued in a tenant it runs there alone.
+    `Jobs.Fake().Run()` hands out the same way. A job that fails in a tenant now logs `Job {Id} of tenant {Tenant}
+    failed (attempt {Attempts}).`
+  - `builder.Services.RequireTenant(chooseAt: Routes.TenantsPage())` (Rask.Core, Rask.Data, Rask.Ui): asked where
+    `[Authorize]` is, a signed-in reader with no tenant in flight is sent to the chooser before the page is built (302,
+    or a replacing navigation in a session); `[WithoutTenant]` on a page or layout, and the chooser itself, open with
+    none. A sidebar, navlist, navbar, navmenu or menu item whose page would redirect is not drawn while no tenant is in
+    flight, nor a sidebar or navlist group they empty. `RequireTenant(chooseAt: …, administration: 1)` counts a built-in
+    administration tenant as none. Rails: `before_action`; Laravel: the tenancy route middleware.
+
+### Changed
+- **BREAKING — the aggregate boundary is guarded by the build and the tests** (Rask.Batteries.Generators, Rask.Data;
+  owner, 2026-12-09). Inside an aggregate: `HasMany<X>`/`HasOne<X>`, owned and written; across: `BelongsTo<X>`.
+  - **RASK319** (error): a `HasMany<X>` whose `X` is an `Aggregate<TId>` — reference it with `BelongsTo`. A `HasOne<X>`
+    only reads the one row that names this one, so it may be of another aggregate.
+  - **RASK320** (error): one entity listed by more than one parent's `HasMany` — one parent per entity.
+  - **RASK322** (error): a static method declared on aggregate `A` writes another aggregate `B` — `B`'s factory or entry,
+    an operation on a `B`, a `ForEach` over `B`s. Bulk work lives on the aggregate it changes and writes only that type.
+  - **RASK321** (error): `OnDelete(DeleteBehavior.Cascade)`/`ClientCascade` on a key from one aggregate (or its part)
+    to another; a cascade inside one aggregate stays.
+  - **One save, one aggregate:** a `SaveChanges` outside any `Db.Transaction` that writes rows of two aggregate roots is
+    now counted as a transaction of its own and refused before it writes, naming both (`ManyAggregatesException`); a
+    child — one deleted with its root included — counts as its aggregate. `RaskDataOptions.OneAggregatePerTransaction`
+    is now `AggregatePolicy?`, unset by default: **`Throw` on a Development host** (was `Warn`), **`Off` in Production**
+    (was `Warn`), `Warn` where no host says; `TestDatabase` stays `Throw`. Off for a migration's data steps and for a
+    test's setup through `TestDatabase.Context`, and for a migration, its seed and its data steps. The escape hatch
+    stays `Db.Transaction(…, manyAggregates: "why")` for now — **going**: one save is one aggregate; move each use to a
+    domain event, a data step or a child before a later release removes `Db.Transaction` and `manyAggregates:`.
+  - **Batches count too:** a batch of `Import` no longer states a reason, so one of more than one aggregate
+    is refused as any save of two (`Throw` in tests and Development). The batch API is **going** with `Db.Transaction`
+    and `manyAggregates:`.
+  - **Dependents are gone** (`HasMany<X>` of another aggregate, its query face `Count`/`Any`/`Where`, the cascading
+    delete that asked their rules; `HasManyExtensions`, `ConventionRegistry.DeclareDependents`,
+    `GeneratedDomainRules.QueryShapedDeletionRules`; RASK222 and RASK223 retired). The rows hold
+    `BelongsTo<Parent>?`, are read as a query (`X.Where(x => x.Parent == id)`), and are deleted from the parent's
+    `Deleted` event, each through its own delete.
+  - An app with such shapes fails to build, or its tests fail, until each is split (an event handler for the other
+    aggregate) or states its reason.
+- **BREAKING: `IgnoreQueryFilters()` on a model query is a test's alone** (Rask.Data, Rask.Batteries.Generators,
+  Rask.Testing.Data; owner, 2026-12-09). The generated `X.IgnoreQueryFilters()` and `ModelQuery<T>.IgnoreQueryFilters()`
+  (soft-deleted rows, same tenant) are gone from apps and from the batteries' read faces; an app crosses tenants with
+  `X.Across("why")`. A test project that references Rask.Testing.Data gets `X.IgnoreQueryFilters()` (generated into it,
+  for the app's aggregates and a battery's) and `X.Where(…).IgnoreQueryFilters()`: every filter lifted — the tenant's,
+  the soft delete's, the app's own — untracked, as the `ModelQuery<XRead>` `X.Where(…)` returns (Rails' `X.unscoped`,
+  Laravel's `X::withoutGlobalScopes()`). It replaces a test's `db.Set<T>().IgnoreQueryFilters().AsNoTracking()`; a
+  test's `X.Where(…)` stays in the test's tenant. EF Core's own `DbSet<T>.IgnoreQueryFilters()` is untouched.
+- **BREAKING: only the generated `Update` writes a whole list of children** (Rask.Data, Rask.Batteries.Generators;
+  owner, 2026-12-08). No shims. The generated `X.Update(…)` of an `IUpdatable` aggregate takes the children as rows
+  (`IEnumerable<SupplyPartRow>? parts`) — a row naming a child's `Id` writes it, a row with none adds one made of the
+  row alone, a child no row names is let go — and a link as its ids; nothing else writes a whole list.
+  - **Removed from the public API**: every `HasMany<T>.Set(…)` overload (`Set(rows)`, `Set(rows, add)`, the keyed and
+    the link `Set`) and `SyncResult<T>`. New: **RASK309** (error) refuses a hand-written whole-list write — a member
+    holding children assigned in a method, or the generated `Update`'s own list write (`GeneratedModelWrites.Children`,
+    `Links`, generated code's only) called by hand. `Parts.Add(x)` / `Parts.Remove(x)` on the aggregate stay.
+  - The generated `Update` never takes the `TenantId` (the tenant in flight's) or a getter; a child's row makes it alone.
+  - Migrating: `public void Change(IReadOnlyList<PartRow> parts) => Parts.Set(parts, …)` → the aggregate says
+    `IUpdatable`, drops its own `Update`/list step, and the form is `Form.For(X.Update, id)` (`f.Parts`) or the call
+    `X.Update(id, version, …, parts: [new XPartRow(…, Id: kept), new XPartRow(…)])`; a one-child change stays a verb
+    (`Parts.Add`/`Parts.Remove`).
+- **A member under its own `[Authorize(Roles = …)]` is the generated `Update`'s to keep** (Rask.Data, Rask.Core,
+  Rask.Ui, Rask.Batteries.Generators; owner, 2026-12-08). For a user its rule does not admit, the `Update` keeps the
+  stored value and writes the rest (no error), and the generated form and editor draw the field read-only
+  (`RaskValidation.RegisterReadOnlyFields`, which generated code calls). ASP.NET's `[Authorize]` cannot target a
+  property, so the rule is an attribute of the app's own deriving `AuthorizeAttribute`.
+- **An Api class answers as ASP.NET says** (Rask.Api, Rask.Api.Generators; owner, 2026-12-08).
+  - `Post()` is a fifth operation: `POST` as an action, not a creation — **200** with what it returns, **204** when it
+    returns `Task`/nothing; OpenAPI says the same. `Create()` stays 201. `Create()` and `Post()` in one class is RASK280.
+  - ASP.NET's `[Produces("text/plain", "application/json")]` on an operation returning `string` chooses the content type
+    by the request's `Accept`, as MVC's `StringOutputFormatter` does: `text/plain` → the raw text, `application/json`
+    preferred → a JSON string; no usable `Accept` (none, `*/*`, or nothing it names) → `text/plain`. Without the
+    attribute the answer is JSON as before. The generated client reads a text-only answer as its text. Any other
+    content type, `text/plain` on a non-string answer, or `[Produces]` on an operation answering nothing is the new
+    error **RASK286**.
+  - Every refusal and problem answer (409/404/403/422, the 404/405 guard, the inside-API 404) is offered to the app's
+    own `IProblemDetailsWriter`s first, in registration order — the first whose `CanWrite` says yes writes it, its own
+    status and body included — or to the app's own `IProblemDetailsService` when it replaced ASP.NET's. ASP.NET's
+    built-in writers are not asked; without an app writer Rask's problem document is unchanged.
+  - **Behaviour change:** answers and problem documents take their `JavaScriptEncoder` from ASP.NET's `JsonOptions`
+    (`ConfigureHttpJsonOptions`). When the app set none (or left ASP.NET's web default, which lets `<` through), Rask's default allows every Unicode range and forbids the HTML-sensitive characters by name: `"Kovács Árpád"`
+    is written as itself (was `"Kov\u00E1cs \u00C1rp\u00E1d"`), while `<`, `>`, `&`, `'`, `"`, `` ` `` and `+` stay escaped.
+- **BREAKING: an HTTP API is an `Api` class, and its address decides who may call it** (Rask.Api, Rask.Api.Client,
+  Rask.Api.Generators, Rask.Server, Rask.Spa.Hosting, Rask.Wasm, Rask.Auth.Api, Rask.Wire; owner, 2026-12-08). No shims.
+  - `[Route("/external/api/…")] public sealed class X : Api` with ONE operation — `Query()` (GET and HTTP `QUERY`, 200),
+    `Create()` (POST, 201), `Update()` (PUT, 200/204), `Delete()` (DELETE, 204) — and its inputs as properties (`{Token}`
+    from the route, `[QueryParam]` from the query, the rest of a Create/Update from the JSON body). Found at compile
+    time, mapped by `RaskApp`/`MapRaskSpa`/`MapRaskApi`, described at `/external/api/openapi.json` (OpenAPI 3.1).
+    A value of the wrong type answers 422 naming the property; a thrown `Conflict`/`NotFound`/`Forbidden`/
+    `UnprocessableContent` answers 409/404/403/422, and the generated client throws it back as the same kind.
+  - **Who may call**: `/external/api/…` anyone (the class's `[Authorize]` decides; neither attribute is RASK282); every
+    other path with an `api` segment only the app's own page — the `rask-page` cookie a page response sets, echoed in
+    the `rask-page` header, same origin — and **404 for everyone else**. rask.js and the WASM `HttpClient` send it
+    themselves. `[External]` on a class is the one explicit exception: reachable from outside at an inside route
+    (an address a program already calls), with the same RASK282. There is no IP or loopback rule. `HttpContext.IsRaskApi()` / `IsExternalApi()` say what an address is.
+  - The client is one `ApiClient` per app, method = class name, inputs in declaration order; a query too long for an
+    address (`ApiCall.MaxAddress`) is sent as `QUERY` with a body. A proxy in front must pass `QUERY` (Caddy does).
+  - `POST /external/api/auth` answers the bearer token to a program when bearer sign-in is on (`AuthApi.External`).
+  - **Removed**: `ApiOptions.Prefix`; minimal-API discovery for the client (`MapGet` → `WidgetsClient`) and RASK070
+    (retired; an untyped controller action is RASK068). **Off by default**: controllers (`ApiOptions.Controllers`) and
+    raw `MapGet`/`MapPost` (warning RASK285 unless `<RaskMinimalApis>true</RaskMinimalApis>`). New: RASK280–RASK285.
+  - Migrating: a partner endpoint → an Api class under `/external/api/…`; delete its `Map…` line; an app's own
+    `/api/auth`-style outsider plumbing, loopback checks and own 404 guard go — Rask does them. An app keeping
+    controllers sets `Rask:Api:Controllers` to `true`; a program that called an inside `/api/…` moves to `/external/api/…`.
+
+### Removed
+- **BREAKING: Rask's own HTTP API layer — `Rask.Api`, `Rask.Api.Client`, `Rask.Api.Generators`, `Rask.Auth.Api`**
+  (Rask.Server, Rask.Spa.Hosting, Rask.Wasm, Rask.Wire, Rask.Auth; owner, 2026-12-09). No shims. Gone with them: `Api` classes and their
+  OpenAPI document, the generated `ApiClient`/`*Client` and `ApiException`, `AddRaskApi`/`MapRaskApi`, `ApiOptions`
+  (`c.Api`, `Rask:Api`), `[External]`, `HttpContext.IsRaskApi()`/`IsExternalApi()`, the `<RaskMinimalApis>` switch,
+  and RASK067–RASK069, RASK125, RASK280–RASK286 (retired, never reused). Rask no longer gates, claims or 404s any
+  address of the app's: the caller gate and the `/api/…` 404 are gone, an app's `/api/…` endpoint answers any caller
+  its own `[Authorize]`/`RequireAuthorization` lets in, and an unmatched address reaches the app's catch-all. The
+  own-page check (`rask-page`) stays on Rask's own `/api/auth` and tenant-choice endpoints only. `Rask.Auth.Api`'s
+  accounts, sessions, passkeys, hashing, bearer and `/api/auth` moved into `Rask.Auth` unchanged (same namespace,
+  `AddRaskAuth`/`MapRaskAuth`); a host without `Rask.Core` has no Rask accounts any more. An endpoint is plain ASP.NET ([HTTP endpoints](docs/http-endpoints.md)):
+  - minimal API — `app.MapEndpoints(e => e.MapPost("/api/orders", async (NewOrder body) => await Order.Create(body.Customer)))`;
+  - controller — `RaskApp.Create(args, b => b.Services.AddControllers()).MapEndpoints(e => e.MapControllers())` and an
+    ordinary `[ApiController] public sealed class OrdersController : ControllerBase`. Rask no longer calls `AddMvcCore`.
+  Inside either one the signed-in user's tenant, `Order.Where(…)`/`Create(…)`/`Save()` and refusals as problem documents
+  (404/409/403/422, the app's own `IProblemDetailsWriter`s asked first) work as before. Migrating: a `Rask.Auth.Api` reference → `Rask.Auth`; an `Api` class → a `MapGet`/`MapPost` or a controller action
+  at the same address; a generated client call → `HttpClient` (`GetFromJsonAsync`, `PostAsJsonAsync`).
+- **BREAKING: `X.UpdateEach` is gone — the change of many aggregates is `X.Where(…).ForEach(…)`** (Rask.Data,
+  Rask.Batteries.Generators; owner decision, 2026-12-09). No shim. `UpdateEach`, its `batchSize` and the batch it
+  saved in one `Db.Transaction` (with its own `manyAggregates` reason) are removed:
+  ```csharp
+  await Fueling.UpdateEach(f => f.Code == code, f => f.Rematch());          // before
+  await Fueling.Where(f => f.Code == code).ForEach(f => f.Rematch());       // after
+  await Tank.UpdateEach(_ => true, async t => t.Draw(await …));              // before, a b.Data step
+  await Tank.All.ForEach(async t => t.Draw(await …));                        // after
+  ```
+  The predicate is now over the read face (`f.Code` reads the same column). **Each aggregate is saved on its own, in a
+  transaction of its own** — no 500-row transaction: a refusal stops the walk, and the aggregates saved before it stay
+  saved (before, the refused batch of up to 500 rolled back). Inside a `Db.Transaction` each save joins it, so many
+  aggregates there need its `manyAggregates:` reason. RASK205 lets the step of `Where(…).ForEach(x => x.Step(…))`
+  through as it let `UpdateEach`'s, and `UpdateWhere` on a ruled aggregate now names `X.Where(where).ForEach(…)`.
+- **BREAKING: the kit's own components no app used — `Ui.Facts`/`Ui.Fact`, `Ui.FilePicker`, `Ui.WorkNotices`/`Ui.WorkList`
+  and `Ui.SignIn`** (Rask.Ui, Rask.Core, Rask.Templates; owner, 2026-12-07). No shims. With them go their strings
+  (`SignIn*`, `Work*` in `RaskString`, English and Hungarian — later `RaskString` members are renumbered), the site's
+  demos and the bell's demo board. What to write instead:
+  - `Ui.Facts[Ui.Fact("Company", company)]` → plain markup in the card, `Dl[Div[Dt["Company"], Dd[company]]]`, or a
+    `Ui.Text` per line; a value object is still markup as it is (`Dd[vehicle.Plate]`).
+  - `Ui.FilePicker.Bind(() => f.Scan)` → `Ui.Field.Bind(() => f.Scan)`, which draws the same Flux `Ui.FileUpload`
+    (dropzone while empty, `Ui.FileItem` with its remove button once picked), with the same binding, the file value
+    object's `accept` / `MaxSize` / type refusal and the store's refusal under the field. `.MaxSize(…)`, `.Accept(…)`,
+    `.Heading(…)` and `.Text(…)` on the picker are gone: a file value object (`FileValue(File, MaxSize: …, Types: […])`)
+    carries the rules, else 50 MB; a hand-drawn `Ui.FileUpload` with `OnFiles` takes its own.
+  - `Ui.AppFrame.Notices(Ui.WorkNotices)` / `Ui.WorkList` → the app draws its own from the `WorkReported` events
+    `Jobs.Enqueue(…).Shown(…)` still publishes, with `Ui.Progress` and `Ui.Badge`; `.Notices(component)` stays.
+    `Rask.Ui` no longer references `Rask.Cqrs` (both hosts still do).
+  - `Ui.SignIn.Title("PPTA")` → the app's own `/login` page, a plain form calling `User.SignIn(name, password, remember,
+    returnUrl)` ([authentication](docs/authentication.md)). `rask new` writes that page into `Features/Auth/LoginPage.cs`
+    again, with the same ids (`email`, `password`, `login-submit`, `login-error`) `Rask.Testing.Playwright` drives.
+
+### Performance
+- **Ending a job rewrites one index, not four — a migration** (Rask.Jobs; TA perf 2026-12-07). `ProcessedAt` was a key column of
+  four `Job` indexes, so each of TA's ~24k completions a day deleted and re-inserted a row in all four (and waited on their
+  locks). The indexes now hold only the rows their readers ask for: the `(RunAt, Id)` index (the claim's "due, oldest first",
+  was `ProcessedAt, RunAt, Id`) and the `(Lane)` index (the lane busy-check, was `Lane, ProcessedAt`) hold the OPEN jobs
+  (`WHERE ProcessedAt IS NULL`, as the claim, `JobLaneView` and the lane check all say), so a job that ends just leaves them;
+  the `(UserId, ProcessedAt)` and `(TenantId, ProcessedAt)` indexes (the bell) keep their keys but hold the noticed jobs alone
+  (`WHERE Notice IS NOT NULL`, which the bell's one query asks for), so a job nobody watches is in neither; and the new
+  `(ProcessedAt)` index (`WHERE ProcessedAt IS NOT NULL`) serves retention and the dashboard's purge — the one index an
+  ending job is written into. A filtered index on SQL Server, a partial one on PostgreSQL and SQLite (written by
+  `ApplyRaskConventions`, as every `Where(…)` index). Every query keeps its index: the plan test `JobIndexPlanTests` runs
+  `EXPLAIN QUERY PLAN` on SQLite and asserts the filter text on SQL Server. **Migration:** `rask db add JobOpenIndexes` drops
+  the old `(ProcessedAt, RunAt, Id)` and `(Lane, ProcessedAt)` indexes, drops and recreates the two bell indexes with their
+  filter, and creates `(RunAt, Id)`, `(Lane)` and `(ProcessedAt)` — an index swap, no column or data change, so the old
+  container keeps running through it (its queries only read the indexes, and a job table kept a week is small: a scan for
+  the few seconds an index is missing). Apply it in the normal deploy step.
+
+### Changed
+- **BREAKING: children edited from a form are the framework's — `HasMany.Set(rows)`, a child's own `ChangeRules()` and
+  `DeletionRules()`, and a unique index held among the rows of one save** (Rask.Data, Rask.Batteries.Generators; owner
+  2026-12-08, Rails' `accepts_nested_attributes_for`).
+  - `Parts.Set(rows)`: a row whose `Id` is a child's writes its members, by name and type, onto that tracked child
+    (through its setters, a private one too — so `IsChanged(…)` and `ChangeRules()` see exactly what moved); a row
+    with none adds a child through its parameterless constructor; a child no row names is let go. A member the row
+    leaves out stays as the child holds it. `Parts.Set(rows, r => SupplyPart.For(r, administrator))` makes a new
+    child through a factory that wants what the parent knows. A row with no `Id`, a member the child lacks or holds as
+    another type, or two rows naming one child throw before anything changes.
+  - **`HasMany.Sync` is renamed `Set`**, every overload (`Set(specs, key, add, update, remove)`, the keyed
+    `Set(specs, specKey, childKey, add, update, remove)`, the link `Set(ids, childKey, add)`); `SyncResult` stays.
+    RASK180 guards `Set` as it guarded `Sync`.
+
+    ```csharp
+    // Before
+    _touched = [.. Parts.Where(p => parts.FirstOrDefault(s => s.Id == p.Id) is not { } kept || !p.Keeps(kept)).Select(p => p.Id)];
+    Parts.RemoveAll(p => !parts.Any(s => s.Id == p.Id));
+    foreach (var spec in parts) { if (Parts.FirstOrDefault(p => p.Id == spec.Id) is { } part) part.Hold(spec); else Parts.Add(SupplyPart.For(spec)); }
+    // or: Parts.Sync(parts, s => s.Id, SupplyPart.For, (p, s) => p.Hold(s));
+
+    // After
+    Parts.Set(parts);
+    ```
+  - **A child's `ChangeRules()` and `DeletionRules()`**: `Entity` has them, with `IsNew` and `IsChanged(…)` (moved up
+    from `Aggregate`, which keeps them). A stored child the save changes is asked its `ChangeRules()` after its
+    `Rules()`, under its row (`Parts[1]`); a child the save lets go of is asked its `DeletionRules()`, told under the
+    collection (`Parts`) — or, deleted with its aggregate, as that delete's refusal. An aggregate's `ChangeRules()` is
+    asked when a save changes a stored one. A dry run asks them all, as the save does.
+
+    ```csharp
+    protected override async IAsyncEnumerable<Problem> ChangeRules()
+    {
+        if (Distributed && IsChanged(except: () => Start)) yield return Problem.Whole("Szétosztott tétel nem módosítható.");
+    }
+    ```
+  - **A unique index on a child is held among the rows of one save** — two rows of the form with one name are refused
+    by the dry run and by the save, compared in the app's collation (case aside where it sets case aside), and always
+    under the later row (`Parts[3].Name`), whatever order the change tracker lists them in. A hand duplicate check over
+    the posted rows can go.
+  - **The generated `Update`'s request carries the children as rows**: `X.UpdateRequest.Of(id)` reads them with their
+    `Id`, and `X.Update(id, request)` sets them as `Set(rows)` does.
+- **BREAKING (schema): every child of a tenant-scoped aggregate keeps its root's tenant in a `TenantId` column of its
+  own** (Rask.Data, Rask.SqlServer; owner, 2026-12-08 — the first of two steps toward reading a child by one column
+  instead of an `EXISTS` per parent level, which cost TA's stock sum 1.1M reads). This partly reverses #1251 (children
+  kept no tenant). Nothing to write in the app, but **its next migration is due**: `rask db add <Name>` adds the column
+  to each child table — a shadow mapped as the root's tenant is (type, conversion, length, store type, the root's
+  column name when it names one), nullable — and fills it from the parent's in the same migration (`UPDATE … SET
+  TenantId = (SELECT parent's) WHERE TenantId IS NULL`, a parent's table before its children's). The migration is
+  not exclusive: the release beside it during a deploy goes on inserting children with none, and every read still
+  goes through the parents in this release. From now on Rask stamps the column on every write of a child (added,
+  moved to another parent, or a row with none saved again through its aggregate), and refuses a child whose tenant
+  would differ from its root's — moving one to another tenant's parent inside `Tenant.Across()` included, which went
+  through before. A child's tenant column compares binary where Rask gives text columns a collation (SQLite and
+  PostgreSQL through `UseRaskSqlite`/`UseRaskPostgres`), as a root's does; and a reference to a child row whose
+  column is NULL is no longer taken for a row of no tenant. The next step (a later release) makes the column
+  required, adds it to the child's indexes and filters by it alone (`d.TenantId = @tenant`).
+- **Every tenant's aggregate gets an index over its `TenantId` — the app writes no line — and this changes app
+  migrations** (Rask.Data, Rask.Batteries.Generators; owner, 2026-12-08). An aggregate that says `IBelongsTo<T>` and
+  has no index or key that *starts* with `TenantId` (its own, an `[Index]`, a filtered one, a unique rule, a composite
+  key, one of Rask's) gets one over `TenantId` alone as the model is finalized, named by the app's `ConstraintNames`
+  rule like an index it wrote (`ix_supplies_tenant_id` by Rask's). **The next migration of an app with such an
+  aggregate holds one `CreateIndex` for each** — and nothing for one whose tenant-led index exists already; on a table
+  already there the index is added only if the database lacks one of that name (`Rask:IfMissing`). Only roots: a child
+  is read through its root. A hand-written `builder.HasIndex(x => x.TenantId);` is now [RASK192](docs/diagnostics.md#rask192)
+  (Info, faded), and its quick-fix deletes the line; the model, the index and its name stay the same:
+  ```csharp
+  // before
+  builder.HasIndex(vehicle => vehicle.TenantId);
+  builder.HasIndex(vehicle => vehicle.Plate).IsUnique("…").AcrossTenants("…");
+  // after
+  builder.HasIndex(vehicle => vehicle.Plate).IsUnique("…").AcrossTenants("…");
+  ```
+- **`??` in a computed column is `ISNULL` on SQL Server when both sides are stored alike** (Rask.Data; 2026-12-08).
+  `b.Computed(…)`, `GetValueOrDefault` and a computed `BelongsTo` getter write `ISNULL(a, b)` there when the fallback is
+  never NULL and both sides have the same column type (or the fallback is a number constant beside a number column),
+  and `COALESCE(a, b)` otherwise — on PostgreSQL and SQLite always `COALESCE`. SQL Server reports `ISNULL` with a
+  non-null fallback as `NOT NULL`, where `COALESCE` is always nullable. An existing SQL Server column computed as
+  `int ?? int` gets a migration that rewrites its SQL (SQL Server drops and re-adds a computed column, and the indexes
+  over it); text and `decimal` stay `COALESCE`, as `ISNULL` would cut the result to the first side's length or scale.
+- **A tenant's user list reads its own users** (Rask.Data, Rask.Batteries.Generators; owner 2026-12-07). The read
+  face of an `IUser` account that says `IBelongsTo<Tenant>` follows the tenant in flight like every table of the
+  tenant: `User.Where(…)` / `User.OrderBy(…)` inside a partner returns that partner's users, `Tenant.Across()`
+  returns everyone (the administrators of no tenant included), and `Tenant.None()` returns the users of no tenant
+  instead of refusing. `UserRead.TenantId` reads the column when `User` declares it. Sign-in, sessions,
+  `User.Current` and Rask.Auth's own account work still span tenants.
+
+  ```csharp
+  // Before: every partner's users, and UserRead.TenantId did not compile (CS1061).
+  var users = await User.OrderBy(u => u.Email);
+  // After: inside a partner, that partner's users; Tenant.Across() for all of them.
+  using (Tenant.Use(partner)) { var users = await User.OrderBy(u => u.Email); }
+  ```
+- **An app's tests run in its language, zone and StoredTimes from the moment the test assembly loads** (Rask.Testing;
+  owner, 2026-12-08). Rask.Testing's build adds one module initializer to every test project (`TestRun.Load`), on any
+  test framework, so theory data, a static field or a fixture that runs before a test begins already sees what the app's
+  `AddRask(culture:, timeZone:, storedTimes:)`, RaskApp or appsettings.json `Rask` section names — not only a test once
+  it began or started a `TestDatabase`. A test project's own initializer repeating the app's `AddRask(…)` (an
+  `AppZone.cs`) is no longer needed: delete it. A setting the app gets wrong still fails each test, never the load.
+  `<RaskTestingAppSettings>false</RaskTestingAppSettings>` turns it off.
+- **The upstream followers resolve their own routine cases** (owner, 2026-12-08). A KitBundle engine (`tiptap`,
+  `intl-tel-input`) whose bundle grows by at most `maxGrowthBytes` (`scripts/upstream/followers.json`, 2048) lands
+  unattended once its gates pass, with a CHANGELOG bullet naming the growth; past it, its issue asks the owner as before
+  (#1263). The weekly `flux` job runs after `flux-parity` and relocks `flux.lock.json` itself when only looks moved and
+  Rask.Ui still matches Flux's live pages; an issue opens only for a real difference (#1189).
+- **BREAKING: a list's editor is the aggregate's, at `/x/new` and `/x/{id}/edit`** (Rask.Ui, Rask.Core,
+  Rask.Data, Rask.Batteries.Generators, Rask.Generators; owner R6a, 2026-12-07). `Ui.EditorDialog`,
+  `UiEditorDialog.New`, `.Delete(X.Delete)` and `Ui.EditorDialogHeading` are gone, and with them the `?edit=` key.
+  Every aggregate gets a generated `X.Editor(saved: x => …, deleted: () => …)`, a static extension as its entries
+  are; the routes generator gives the page whose own code draws it `/x/new` and `/x/{EditorId}/edit` beside its
+  route, and `Routes.XPage().New()` / `.Edit(id)` write them, the URL's query kept — on the list itself with no query of its own, the query the list stands at.
+  - **One model for a create and an update with the same fields:** where the factory `Create` (or the only factory)
+    and `Update` take the same fields, both forms fill `XInput` — `XCreateInput` and `XUpdateInput` are gone for that
+    aggregate — so the editor's fields are written once, `Form.For(X.Create)` at `/new` and `Form.For(X.Update, id)`
+    at `/{id}/edit`, each checked by its own rules. Otherwise `.New(Form.For(X.Register)[…]).Edit(id =>
+    Form.For(X.Change, id)[…])` hands it the two forms.
+  - The heading is the aggregate's name: `RaskString.EditorNew` "New {0}" / `EditorEdit` "Edit {0}" (hu "Új {0}" /
+    "{0} módosítása"; they take the places of `EditorSaved` and `EditorDeleted`), from `[DisplayName("…")]` on the
+    aggregate or its type name in words; `.Heading(…)` says another. `.Flyout()`, `.ConfirmLeave(…)`, `.Starting(…)`
+    and `.Class(…)` as before.
+  - **Success is silent:** the editor toasts neither "Saved" nor "Deleted"; `saved:` is handed the saved aggregate and
+    `deleted:` runs after a delete. Delete is drawn by itself for an `IDeletable` aggregate whose delete admits the
+    reader. An id no row has, or one the id type cannot read, is the app's 404 (it was "It is not there any more.").
+  - `IOperationFormHost.Saved()` is `Saved(object? saved)`, handed what the form saved;
+    `GeneratedOperations.Missing<T>(key)` is the aggregate's `NotFound`. The site's editor-dialog page is gone; the
+    data demo's notes use `Note.Editor().Edit(id => …)`.
+  - Before:
+    ```csharp
+    [QueryParam] public string? Edit { get; set; }
+    Ui.Button.Primary.Href(route.With("edit", UiEditorDialog.New))["New driver"]
+    Ui.RowActions.Edit(route.With("edit", d.Id.ToString()))
+    Ui.EditorDialog.In("edit").Heading(Edit == UiEditorDialog.New ? "New driver" : "Edit driver")[
+        Edit == UiEditorDialog.New ? Form.For(Driver.Create)[f => Fields(f)]
+        : DriverId.TryParse(Edit, out var id) ? Form.For(Driver.Update, id)[f => Fields(f)] : null
+    ].Delete(Driver.Delete)
+    ```
+    After:
+    ```csharp
+    Ui.Button.Primary.Href(Routes.DriversPage().New())["New driver"]
+    Ui.RowActions.Edit(Routes.DriversPage().Edit(d.Id))
+    Driver.Editor(saved: d => Toast.Success($"{d.Name} saved."))[f => [
+        Ui.Field.Bind(() => f.Name).Label("Name"),
+        Ui.FormButtons.Back(Routes.DriversPage())
+    ]]
+    ```
+  - **TA / Eszaf bump** (TA 16, Eszaf 31 `EditorDialog` sites): delete each page's `[QueryParam] Edit` and its
+    `*Editing.cs`; `route.With("edit", …)` links become `Routes.XPage().New()` / `.Edit(id)` (`.AsLeft()` first where
+    the list's query matters), an old form address `Routes.XPage().AsLeft().Edit(id).Go().Replacing()`; draw
+    `X.Editor(…)` in the list page itself. Rename a hand `Change`/`Register` to `Update`/`Create` (or say
+    `IUpdatable`) where the two take the same fields to get one model, else use `.New(…).Edit(…)`;
+    `XCreateInput`/`XUpdateInput` of such aggregates become `XInput` (in `Test.FormShows<…>` too). Toasts after a save
+    or delete move into `saved:`/`deleted:`; headings come from `[DisplayName("Sofőr")]` or `.Heading(…)`.
+- **A factory's `[Authorize]` guards its generated entry only** (Rask.Data). `[Authorize(Roles = …)]` on
+  `private static X Create(…)` (or on `Creating()`) is asked by `X.Create(…)` and `Form.For(X.Create)` — what a user
+  calls — and no longer by every insert of the aggregate: an insert the app's own code makes (`X.New(…)` then `Save()`,
+  `X.Create(x)`, `X.Import(…)`, a job or an ingester with nobody signed in) asks the aggregate's own `[Authorize]`, as a
+  `Save()` after a step already did. Before, a pump ingester saving a new `Fueling` was refused "Fueling.Create needs
+  one of the roles 'admin'". Behaviour change: code that relied on `X.New(…).Save()` refusing a user without Create's
+  role calls the `X.Create(…)` entry instead.
+- **BREAKING: roles are typed, and an app with accounts signs in on its own `User`** (Rask.Wire, Rask.Core,
+  Rask.Auth, Rask.Testing.Data). Pre-1.0, no shims:
+  - `Role` — `readonly record struct Role(string Name)` with `Role.Admin` / `Role.User`; an app's own is
+    `new Role("billing")`. `RaskRoles` is gone. `GrantRole(Role)`, `RevokeRole(Role)`, `IsInRole(Role)` on the user,
+    `Current.IsInRole(Role)`, `Authorize(params Role[])` in markup, `AuthOptions.ActInTenantRole` and
+    `TenantChoiceOptions.Role` are `Role?`. The claim and the stored value stay the name, so
+    `[Authorize(Roles = "admin")]`, `RequireRole("admin")` and every stored role read the same text.
+    Before: `u.GrantRole(RaskRoles.Admin)`, `Authorize("admin")`, `Current.IsInRole("admin")`. After:
+    `u.GrantRole(Role.Admin)`, `Authorize(Role.Admin)`, `Current.IsInRole(Role.Admin)`.
+  - The account calls are generated into the user: `User.SignIn(email, password, remember, returnUrl)`,
+    `User.Register(…)` (with `u => …` for the app's own columns), `User.SignInWithPasskey`, `User.SignOut`,
+    `SignOutOtherDevices`, `SignOutEverywhere`, `SendPasswordReset`, `ResetPassword`, `ConfirmEmail`, `AddPasskey`,
+    `RemovePasskey`, `ActInTenant`, `LeaveTenant` — each the work's `IAuth`. The same calls on the static `Auth` are
+    gone; `Auth` keeps what an app *without* accounts calls: `Auth.SignIn(principal)`, `Auth.SignInWithToken(token)`,
+    and `Auth.SignOut()` / `ActInTenant` / `LeaveTenant` for its own sign-in, which throw pointing at `User.SignOut()`
+    / `User.ActInTenant` in an app that has accounts. Injected `IAuth` is unchanged. The scaffolded auth pages call
+    `User.*` and inject nothing for it.
+  - Test sign-in: `var ann = User.SignIn("ann@x.io", Role.Admin)` from Rask.Testing.Data (the test package only) finds
+    or writes the account's row — no password, in the tenant in flight — grants the roles, signs in with the principal
+    Rask.Auth issues for that row and returns it; synchronous, so it holds for the rest of the calling flow until the
+    next `User.SignIn`. `Test.SignIn(…)` and its `SignedIn` scope are gone (a hand-built principal with no row made
+    `User.Current` throw), and the tutorial's `Signed.As` helper with them.
+  - **TA / Eszaf bump:** replace `RaskRoles.X` with `Role.X` (or `Role.X.Name` where a string is still wanted, as in
+    `RequireRole`), `GrantRole("x")` / `IsInRole("x")` with `new Role("x")`, `Auth.SignIn/Register/SignOut/…` with
+    `User.SignIn/Register/SignOut/…`, and `Test.SignIn(…)` with `User.SignIn(name, roles)` (no `using`). An app type
+    or member already named `Role`, or a `User` member named like one of the account calls (`SignIn`, `Register`,
+    `SignOut`, …), now collides and has to be renamed.
+- **BREAKING: Rask gives every `Guid` key where the entity is constructed** (Rask.Data). A `Guid` key, and a typed id
+  over one, is a version-7 `Uuid.Create()` from the moment the aggregate or child entity is built, so a factory writes
+  no `Id` and EF Core sets the stored key over it when it loads a row. Writing one by hand is the new
+  [RASK239](docs/diagnostics.md#rask239), an error whose quick-fix deletes the assignment; RASK148 (a key made with
+  `Guid.CreateVersion7()`/`Guid.NewGuid()`) is retired with it. Integer keys stay the store's identity and text keys the
+  caller's. An outside system's id is never the row's `Id`: it goes into a column of its own (`Source` + `ExternalId`).
+
+  ```csharp
+  // Before
+  public static Order Place(string reference) => new() { Id = OrderId.Create(), Reference = reference };
+  // After
+  public static Order Place(string reference) => new() { Reference = reference };
+  ```
+- **Rask.Ui's editor engine follows upstream: @tiptap/core 3.35.1 -> 3.35.2, @tiptap/extension-highlight 3.35.1 -> 3.35.2, @tiptap/extension-link 3.35.1 -> 3.35.2, @tiptap/extension-subscript 3.35.1 -> 3.35.2, @tiptap/extension-superscript 3.35.1 -> 3.35.2, @tiptap/extension-table 3.35.1 -> 3.35.2, @tiptap/extension-text-align 3.35.1 -> 3.35.2, @tiptap/extension-underline 3.35.1 -> 3.35.2, @tiptap/extensions 3.35.1 -> 3.35.2, @tiptap/pm 3.35.1 -> 3.35.2, @tiptap/starter-kit 3.35.1 -> 3.35.2.** `ui-editor.js` grows by 1033 bytes (453048 -> 454081), within the 2048 bytes the owner lets it grow unattended (`maxGrowthBytes`, `scripts/upstream/followers.json`).
+
+### Added
+- **A value object's size is said once: RASK169 and RASK151** (Rask.Batteries.Generators, Rask.Generators.CodeFixes;
+  owner, 2026-12-09). `Text(Value, MaxLength: 100)` and `Number(Value, Precision: 18, Scale: 4)` already sized every
+  column of the type, its `Create`/`TryCreate`/`Check` (a too-long text, too many decimals — in the reader's language)
+  and the bound input (`maxlength`, `step`). A `HasMaxLength(n)` / `HasPrecision(p, s)` in `Configure` for a value
+  object that declares no such size is now RASK169 (warning, reported at the end of the build): its quick-fix writes
+  `MaxLength: n` / `Precision: p, Scale: s` into the base record — as the constant the call wrote where the value object
+  can see it — and deletes the call (Fix all over a document, project or solution). It fires only when every column of
+  the value object has that size, so the column, and the migration snapshot, stay as they were. Columns of one value
+  object given different sizes — or one sized in `Configure` beside one left at the type's own — are RASK151 (warning):
+  two values, which want two types. RASK128 and RASK192 now read a value object's constant sizes too
+  (`MaxLength: Limits.Name`), not only literals. Before → after:
+  ```csharp
+  public sealed partial record DriverName(string Value) : Text(Value);
+  b.Property(d => d.Driver).HasMaxLength(100);
+  // →
+  public sealed partial record DriverName(string Value) : Text(Value, MaxLength: 100);
+  ```
+- **RASK298: a catch Rask's reads and writes never reach** (Rask.Batteries.Generators, Rask.Generators.CodeFixes,
+  Rask.Core's `<RaskStrict>`). `NotFound` derives from `Exception`, so a `catch (KeyNotFoundException)` around an awaited
+  Rask read or write — or a `catch (InvalidOperationException)` around an awaited Rask `First()`/`Find(id)` — compiles
+  after the not-found change and catches nothing. A warning; an error under `<RaskStrict>`. The quick-fix (Fix all)
+  deletes an empty catch, and the try with it when nothing else is left of it, and makes a catch with a body
+  `catch (NotFound)` ([RASK298](docs/diagnostics.md#rask298)).
+- **Docs: the not-found and write-result samples say what the code does.** `docs/data.md`'s query list says `First()`
+  and `Single()` throw `NotFound` for no row (`Single()` still `InvalidOperationException` for two), as the code and
+  its "by id" section do; `docs/domain.md`'s samples use `Create`'s and a factory entry's result as the saved aggregate
+  it is, not as an id, and drop the `!` after a non-nullable `Find`; the `rask-review` skill asks for typed refusals
+  (a sealed case of `Conflict`/`UnprocessableContent`/…) in place of the removed `Refuse.When`.
+- **`HasOne<X>` and `BelongsToThrough<X, Via>`: the one row that belongs here, read-only** (Rask.Data,
+  Rask.Batteries.Generators; owner, 2026-12-09) — beside `BelongsTo<X>` and `HasMany<X>`, both declared `{ get; }` on an
+  aggregate or a child. The first word names the boundary: `HasOne` is inside this aggregate (Rails/Laravel `has_one`),
+  `BelongsToThrough` reaches another aggregate through a link (Rails' `belongs_to_through` gem, Laravel's
+  staudenmeir/belongs-to-through). Read-only: no column, never written by a save; the link stays with whoever owns it.
+  `HasOne<TransactionFileContent> Content` is read through the target's reference to the entity, which a unique index
+  covers alone; `BelongsToThrough<Tank, TankPistol> Tank` through the link its second type argument names (a reference to
+  the entity and one to the target, or a child of the target). No path, two, or a setter is the error RASK302. The read
+  face carries each as one nullable navigation (`PistolRead.Tank` a `TankRead?`): `Include`/`ThenInclude` load it, and
+  a `Where`/`Select`/`OrderBy` — through another navigation or a nested lambda too — reads it as its join, on every
+  provider. `docs/data.md#the-one-row-that-belongs-here-hasone-and-belongstothrough`.
+- **A test says its tenant once** (Rask.Data, Rask.SQLite.EntityFrameworkCore; owner, 2026-12-09).
+  `TestDatabase.Start<AppDbContext>(tenant: acme)` runs every read and write of the test in the tenant — Rails'
+  `setup { ActsAsTenant.current_tenant = acme }` — with no `using var t = Tenant.Use(acme)` before each step;
+  `database.InTenant(globex)` switches it mid-test (no scope to dispose). The tenant is its own key — `int`, `long`,
+  `Guid` or a string holding one (`TenantKey`, converted implicitly; a typed id as its `.Value`). An explicit
+  `Tenant.Use`, `Tenant.Across()` or `Tenant.None()` still wins while open, so a test still proves that a read with no
+  tenant throws. A class fixture's database started in a tenant stands each test it is bound to in it.
+  `TestDatabase.Start(…)`'s overloads take `tenant:` before `cancellationToken`: a call passing the token by position
+  passes it by name (`cancellationToken: ct`).
+- **Bulk work over many aggregates is a loop: `await X.Where(…).ForEach(x => x.Step(…))`** (Rask.Data,
+  Rask.Batteries.Generators; owner decision, 2026-12-09). The query of an aggregate's read face walks the aggregates it
+  matches — each loaded whole as `Find` loads it, a keyset page of 500 by `Id` at a time (`.InPagesOf(n)`), on fresh
+  contexts per page — and `ForEach` awaits the step on each in order and saves each one on its own: its rules, events
+  and notices as for one, a transaction of its own (Rails' `find_each`, Laravel's `chunkById`). `await foreach (var x in
+  X.Where(…))` is the same walk for a loop that needs `break` or `try`, saved by `await x.Save()`. The tenant in flight
+  scopes it, `Current.Cancellation` (or `WithCancellation`) stops it between two aggregates, and a row the loop changes
+  out of the query shifts no page. It replaces `X.UpdateEach`, which is removed (below).
+- **Accounts keyed by a number** (Rask.Auth, Rask.Batteries.Generators; owner, 2026-12-09). The app's user may be
+  `Aggregate<int>`, `Aggregate<long>`, or a typed id over either (`UserId(int Value)`, `UserId(long Value)`), beside the
+  Guid, the text and the typed Guid keys — a users table older than Rask keeps its ids. The store numbers a new account
+  (`UserRegistered` is raised once it is saved, with the number); the `NameIdentifier` claim, a reset or confirmation
+  link and `IAccounts`' text ids are the number (`"42"`); `User.Current?.Id` is the `int`; `auth_sessions.UserId` and
+  `auth_passkeys.UserId` are `int`/`bigint` columns holding it. Inside the framework the account is carried as the Guid
+  that holds the number, as a numbered tenant is. A Guid-keyed app's schema does not change. **BREAKING for an app that
+  references Rask.Auth and keeps a numbered `IUser` of its own:** that user is now the account, so it must be `partial`
+  (RASK240) and its own sign-in goes ([migrating](docs/authentication.md#a-users-table-numbered-by-the-store)).
+  New: `AuthUser.Use<TUser, TKey>(Func<int, TKey>, Func<TKey, int>)` and its `long` sibling, called by generated code.
+- **A reference the database computes is an expression-bodied `BelongsTo` getter** (Rask.Data, Rask.Batteries.Generators,
+  Rask.Generators.CodeFixes; owner DX, 2026-12-08). `public BelongsTo<Pistol> Pistol => ModifiedPistol ?? OriginalPistol;`
+  is mapped as one stored computed column, `PistolId` (`HasColumnName` moves onto it), of the target's key type:
+  `NOT NULL` for `BelongsTo<T>`, nullable for `BelongsTo<T>?`, never written, with no foreign key. It reads like any
+  `BelongsTo` — `f.Pistol.Id`, `Where(f => f.Pistol == id)`, `OrderBy(f => f.Pistol)`, `HasIndex(f => f.Pistol)`,
+  `Covering(f => new { f.Pistol })` (a `BelongsTo` the row holds is now coverable too). ONLY an expression-bodied getter
+  of type `BelongsTo<T>`/`BelongsTo<T>?` becomes a column; every other getter stays C# alone. The body is read at
+  compile time; a method call, another entity or navigation, a pattern, `?.`, a private member, a C#-only getter or
+  another computed reference is **RASK295** (error), naming the part. `b.Computed(f => f.CountedAt, f => f.ModifiedPistol
+  ?? f.Pistol)` over a `{ get; private set; }` reference is **RASK296** (info), whose quick-fix writes
+  `public BelongsTo<Pistol> CountedAt => ModifiedPistol ?? Pistol;` and deletes the line — the same column, so no
+  migration beyond the nullability below. See [data](docs/data.md#a-reference-the-database-computes-an-expression-bodied-belongsto-getter).
+- **`BelongsTo<T>` names a child of another aggregate** (Rask.Data, Rask.Batteries.Generators; owner 2026-12-08: BelongsTo
+  everywhere, no exceptions). TA's `public PistolId PistolId` — a pistol its pump holds — is now `public BelongsTo<Pistol>
+  Pistol { get; private set; }` and its `HasOne<Pistol>().WithMany().HasForeignKey(…).OnDelete(NoAction)` line goes; was
+  RASK194, and the hand-held `PistolId` is now the error RASK269 with its quick-fix (Fix all too), as another
+  aggregate's typed id is. It is the same reference as one to an aggregate, and the move is no migration: the typed-id column
+  (`PistolId`), an indexed foreign key to the child's table that never cascades, `Pistol.Id` with no query, `Where(f =>
+  f.Pistol == pistolId)`, the typed id's conversion, the tenant check under the reference, `IsChanged(except: () =>
+  Pistol)`, `Changed.Has(f => f.Pistol)`, and the read face's `Fueling.Include(f => f.Pistol)` / `Where(f =>
+  f.Pistol!.Number == 2)` joining the child's read face. The store's declarations name it by the reference — `b.Numbered(…,
+  within: f => f.CountedAt, …)` groups by the id, `b.LockedBy(f => f.CountedAt, (Pistol p) => p.Sealed, …)`,
+  `b.Gated(f => f.CountedAt, …)`, `HasIndex`. A child its aggregate removes (or deletes with itself) while a row names it
+  is refused — an `InUse` in the child's `WhenReferenced` sentence, nothing written — as a referenced aggregate's delete
+  is. RASK194 now refuses only a target that is no entity, the tenant, a child's own root, or a child the entity holds
+  itself. The type parameter is `BelongsTo<TTarget>` (was `TAggregate`), constrained to an entity; a reference held by a
+  child is no longer taken for its parent when Rask finds a row's aggregate
+  ([a child of another aggregate](docs/domain.md#a-child-of-another-aggregate)).
+- **An entry's form in a flyout over its list: `[Over<T>]` and `Ui.Form.Model(query)`** (Rask.Core, Rask.Ui; owner,
+  2026-12-07). A plain page — `[Route("/companies/{Id}/update"), Over<CompaniesPage>]` — draws `Ui.Dialog.Flyout()` at an
+  address named after the entry. The list is drawn under it — the same instance, its query kept, `Routes.CompanyUpdate(id)`
+  on the list carrying it — a refresh, Back and a pasted link reopen it, and the dialog, left to itself, is open and
+  closes back to the list's address, as a submit the entry took does. `Ui.Form.Model(query).OnSubmit(r => …)[r => […]]`
+  edits a working copy of what a query reads: skeleton rows while it loads, a re-read taken in silently while the copy
+  is untouched, the reader's input kept under "Közben valaki módosította." with an Újratöltés once it is not
+  (`RaskString.FormChangedMeanwhile`, `FormReload`). That working copy is Core's: `Form.Model(query)` with no kit, its
+  `.Loading(…)`, `.Failed(e => …)` and `.ChangedMeanwhile(reload => …)` the page's to draw, and a submit any form takes
+  in a page over a list goes back to it. An address outside the list's is RASK268.
+- **`Ui.Form.Model(…)`: a form over an entry's request, its submit a visible call** (Rask.Ui, Rask.Core; owner, 2026-12-07).
+  `Company.CreateRequest Model = new();` … `Ui.Form.Model(Model).OnSubmit(r => Company.Create(r))[r => [Ui.Field.Bind(() => r.Name), …,
+  Ui.Button.Submit["Mentés"]]]`, the request the form's model as in `Form.Model(m)`, and `Ui.Form.Model(query)` the
+  same over a query that reads one (an update). A member left unset is refused as required under its field before the submit runs, and the entry's typed refusals
+  (`UnprocessableContent`, `Conflict`, `Stale`, `Forbidden`, `NotFound`) are said under the field bound to the member of
+  the name they give, case aside, a row's `Parts[1].Quantity` under that row's control; the rest at the form, or in a
+  toast. Every rule a `Form.For` over the entry asks is asked (its dry run per field and on submit), and a validator
+  written for the request runs again when the entry is called with it. `.OnSubmit(Save)` takes a page's `Command`.
+- **`Ui.Dialog.Flyout().Wide()`** (Rask.Ui): a side flyout the whole width on a phone and up to 84rem from md, for a
+  form with rows of fields; unset, the flyout keeps Flux's width.
+- **Every entry has a request: `Company.CreateRequest`, `Company.UpdateRequest`, `Supply.DistributeRequest`**
+  (Rask.Batteries.Generators, Rask.Core; owner, 2026-12-07). Each entry of an aggregate declared `partial` gets a type
+  nested in it, a member per parameter, and an overload that takes it: `Company.Create(request)`,
+  `Company.Update(id, request)`, `Supply.Distribute(id, request)`. `await Company.UpdateRequest.Of(id)` fills one from
+  the stored aggregate — each member from its property of the same name, at the version it is at, a member it holds
+  nothing alike for left empty — and throws `NotFound` for an id with no row. A number, a day, an enum or an id the entry
+  may not be without is a plain member (`decimal CreditLimit`, `CityId City`) held empty until it is set: a control
+  bound to it shows nothing (`IUnsetMembers`, `ExpressionAccessor.Accessor.Getter()` reads it as null) and the overload
+  refuses it as required under its name. A value object of one value is its value, made through its rules with every
+  refusal under its member; a list of rows is a list of the request's own row type (`Supply.UpdateRequest.PartsRow`),
+  refused under `Parts[1].Quantity`. Form.For and X.Editor are unchanged.
+- **BREAKING: RASK269 — every reference to another aggregate, or to a child of one, is a `BelongsTo<X>`, and the build
+  says so** (Rask.Batteries, Rask.Data; owner, 2026-12-08). A stored property of an aggregate or a child whose type is
+  another aggregate's typed id, or the typed id of another aggregate's child (`PistolId`, a pistol its pump holds) —
+  `public VehicleId? VehicleId { get; private set; }`, `public DriverId FilledBy { get; private set; }`, whatever it is
+  called — is now an error: "store a reference to another aggregate, or to a child of one, as BelongsTo<Vehicle>". Its own `Id`, a key part, the
+  tenant's, a child's way back to its root, ids inside value objects, computed, `[NotMapped]`, static and non-public
+  properties, requests, rows, read faces, parameters and locals are not reported; neither is an aggregate's id of a
+  child it holds itself, which RASK194 refuses a `BelongsTo` for. RASK196's quick-fix (Fix all for a whole app) makes the move for an
+  id named `{X}Id` with no migration — the column, its index and its foreign key stay (`BelongsToMappingDiffTests`); an id
+  of another name keeps its column with `b.Property(x => x.FilledBy).HasColumnName("FilledBy")`, and one that had no
+  relationship configured gains its foreign key. RASK196 stays the suggestion for a plain `int`/`Guid`/`string` key.
+  `LockedBy(n => n.Period, …)` takes a `BelongsTo` as it took the id, its refusal still told under `Period`.
+  ```csharp
+  // Before                                              // After
+  public VehicleId? VehicleId { get; private set; }      public BelongsTo<Vehicle>? Vehicle { get; private set; }
+  VehicleId = vehicle;                                   Vehicle = vehicle;
+  var id = fueling.VehicleId;                            var id = fueling.Vehicle?.Id;
+- **`rask db rehearse` — a release's migrations rehearsed on a fresh copy of production before it deploys** (Rask.Cli;
+  owner, 2026-12-08). The apps' `deploy/migration-rehearsal.sh` as one command, the union of both: a `COPY_ONLY`
+  backup restored as `<db>_rehearsal_<run>_<attempt>` with production's queued outbox messages held, the release's image
+  built on the box and started against it (it migrates the copy as it starts), then the history, Rask's key types, no
+  rebuild left, the `awaitOutbox` follow-ups drained, every count against before (Rask's host tables, `moving` and the
+  tables a pending migration declares with `// Rehearsal: rows change in dbo.X` may move), the app's checks
+  (`.rask/rehearsal/checks/*.sql`: `same`, `same or <value>`, `show`), the newest row's moment, the data steps marked
+  `// Rehearsal: runs again` run twice with nothing changed, and one real query (`key` or `jwt` bearer minted in the
+  copy); the clean-up always. `--pending` only lists what production lacks (and sets the step output `migrations`).
+  Configured by `.rask/deploy.json`'s `"rehearsal"`, so a workflow step is `rask db rehearse` (docs/cli.md).
+- **`rask ci sweep | disk check | disk guard [--sweep] | coverage check | coverage raise`** (Rask.Cli; owner, 2026-12-08) —
+  the apps' `deploy/ci-sweep.sh`, `.github/scripts/vps-disk.sh` and `.github/scripts/coverage.sh` as commands: stale
+  rehearsal copies, dangling images, old build cache and old GitHub artifacts/caches swept; the box's disk warned at
+  80%, cleared at 70% and the job stopped at 85% with the "VPS disk almost full" issue; the coverage floor checked and
+  only ever raised (docs/cli.md#rask-ci--ci-housekeeping-on-the-apps-box).
+- **Browser journeys in `Rask.Testing.Playwright`** — the helpers every app's E2E project kept its own copy of, now
+  Rask's (`using Rask.Testing;`). `await using var journey = await site.Journey("Orders", site.Admin);` opens a
+  context and a page; `await journey.Step("places an order", async () => { … })` runs named steps that stop at the
+  first one that throws or whose page meets a page error or an answer of 400 or worse (a third argument tolerates
+  some), and only a failed journey keeps its trace, screenshots, HTML and console under `TestResults/E2E/<journey>`
+  (`JourneyException` names the step and the folder; `journey.Tab()`, `journey.Watch(page)`, `journey.Problems`). A
+  site's data is arranged through the app's own entries once the app answers and before any page opens:
+  `protected override async Task Arrange() { await using var database = await Database<ShopContext>(); await Order.Place("A-1"); }`
+  — `site.Database<TContext>()` opens the app's database as the app does (its appsettings and environment, the SQLite
+  file in `site.Folder` unless another is named), schema from the model when it has none. And the kit, driven as a
+  person drives it: `await page.Settled()` (settled, and no `[data-loading]`, `aria-busy` or loading skeleton left),
+  `RowMenu.Choose(row, "edit")` (a row's ⋯), `Listbox.Choose(scope, "Company", "Acme")` / `ChooseExactly` (a
+  `Ui.Select` listbox by its label, searched when the option is not shown yet, chosen again when a render undid it),
+  `page.Fill(("Name", "Ann"))`, `page.Submit()` (until the form gave way, a field complained or a toast spoke),
+  `page.FormErrors()`, `page.Rows(2)` / `page.RowOf("Ann")` / `page.NextPage()` (a paged list),
+  `Controls.Tick`/`Answer`/`Said`/`Download`, and `page.AsPhone()` / `page.AsWide()` / `page.Resize(size)` with
+  `page.ScrollingSideways()`, `ScrollingSidewaysInDialog()`, `ScrollingNeedlessly()` and `AnimationsDone()`. The
+  package now references Rask.Data (for `TestDatabase`).
+- **`NoOverlap` on a child, within its root's tenant, naming the row it overlaps** (Rask.Data, Rask.Batteries.Generators,
+  Rask.Generators, Rask.SqlServer, Rask.SQLite.EntityFrameworkCore; owner, DX survey TA 1.2, 2026-12-08). TA's "a chip
+  code is one holder's at a time" moves from hand-written store queries to the rule:
+  `b.NoOverlap(chip => chip.Code, chip => chip.Period, held => ChipTexts.CodeHeldBy(held)).WithinRootTenant();`
+  - `held => …`: the message names the overlapped row, read as its read face (the read face generates the typed
+    overload, as for `IsUnique(taken => …)`); one read only on a refusal, the neutral `ValidationTaken` when the row is
+    not the reader's or is another row of the same save.
+  - `.WithinRootTenant()` holds the rule within the aggregate root's tenant — on a child the stamped copy of its root's
+    tenant (needs the child tenant column); RASK197 takes it as naming the tenant.
+  - A child's refusal is shown under the collection (`Chips`), its range marked (`Chips[2].Period`); a root's stays
+    under the range's field.
+  - **What stood may stand**: the dry run, SQL Server's trigger (against `deleted`) and SQLite's (`AFTER UPDATE OF` the
+    rule's columns) ask only new rows and rows whose key, range or membership of the rule changed — an existing overlap
+    survives an edit of another column. A rule's SQL Server/SQLite trigger is rewritten when its migration next touches
+    the rule; PostgreSQL's exclusion constraint is unchanged.
+  - Every `Range` record gets `Contains(value)`, half-open as the rule counts: `public bool InForce => Period.Contains(Clock.Now);`
+    (not on a record that declares its own, nor on one whose ends differ in type).
+- **A query whose read depends on the tenant alone is shared by the tenant's sessions** (Rask.Core, Rask.Data,
+  Rask.Batteries.Generators; owner perf 1/d, 2026-12-08). The query-site generator follows the read through the methods
+  it calls and, when it proves the read takes nothing from the component, the user, the clock or chance, registers it
+  with `QuerySites.AddShared`: one read per (call site, tenant, culture) after a save outdates it, every open page of
+  that tenant gets it, and a page that asks meanwhile waits for the same read. Never across tenants, a failed read is
+  kept by none, a page that leaves stops only its own wait, and a tenant's result is dropped once no open page holds
+  it. Call sites are unchanged; anything not proven stays per session as before ([queries](docs/query.md)).
+- **The app's user is written through account entries: `User.Create`, `User.Update`, `User.Delete`** (Rask.Auth.Api,
+  Rask.Auth, Rask.Batteries.Generators, Rask.Core; owner, 2026-12-07). The aggregate that says `IUser` gets, in place of
+  the default writes, entries Rask.Auth runs, the app's own stored members as further parameters:
+  `await User.Create(name, password, fullName)` (an account in the tenant in flight — of none inside `Tenant.None()` —
+  holding `Role.User`; hands back the saved user), `await User.Update(id, version, name, password, fullName)` (also
+  without `version`; one transaction: the own columns at the version read, then the name when it changed, then the
+  password unless it is null or blank, which ends that user's sessions) and `await User.Delete(id)` (with its sessions
+  and passkeys). `name` is the address or the `[SignInName]` member; the tenant is never a parameter. Its `[Authorize]`
+  is asked as any entry's, and `Accounts`' administrator check still holds. Refusals are typed under the parameter: a
+  taken or malformed name an `UnprocessableContent` under `Name`, a refused password one under `Password`, an account
+  it may not reach a `NotFound` — the sentences from the new `RaskString.AccountNameTaken`, `AccountEmailTaken`,
+  `AccountEmailInvalid`, `AccountNameLength`, `AccountPasswordTooShort`, `AccountPasswordTooLong` (Hungarian built in),
+  which registering and `Accounts` now say too. Roles stay `GrantRole` / `RevokeRole`. Apps no longer call
+  `Accounts.*`:
+  ```csharp
+  // Before
+  var result = await Accounts.Create<User>(Name, Password, u => u.Rename(FullName));
+  // After
+  await User.Create(Name, Password, FullName);
+  ```
+- **An app's int keys move to Guid in place, with the migration `rask db add` writes** (Rask.Data, Rask.SqlServer,
+  Rask.Postgres, Rask.SQLite.EntityFrameworkCore). Turning `Tenant : Aggregate<int>` into `Aggregate<TenantId>` (and
+  every column holding one of its numbers into `TenantId`/`TenantId?`) adds a migration whose `AlterColumn`s are marked
+  `.Annotation("Rask:NumberToGuid", true)`: each number `n` becomes `TenantNumber.ToGuid(n)`
+  (`00000000-0000-0000-0000-{n:x12}`, the Guid the outbox, jobs and claims already carry for a numbered tenant or
+  user, so they need no rewrite). SQL Server and PostgreSQL move each column through one of its own — keys, indexes and
+  foreign keys dropped and made again from the model, SQL Server's values in the stored Guid layout — and SQLite
+  rewrites the numbers after its table rebuilds. A column that held a number with no foreign key gets one once typed.
+  The migration is exclusive and holds no `migrationBuilder.Sql` (no RASK213).
+  - Before: SQL Server refused the `AlterColumn` (`int` → `uniqueidentifier`, an identity), and an app wrote ~6,000
+    `UpdateData` lines with the stored layout by hand.
+  - After: `rask db add GuidTenantAndUserKeys`, nothing edited. Docs: data.md, "Moving an app's int keys to Guid".
+- **`b.Exclusive("why")` marks a migration of your own exclusive** (Rask.Data). `rask db pending` reports it and
+  `rask deploy` stops the old version first — without the `migrationBuilder.Sql("-- rask:exclusive")` that RASK213
+  refuses under `<RaskStrict>`.
+- **Rask.Auth runs inside a `TestDatabase`** (Rask.Auth, Rask.Data). When the model maps the account tables (a RaskApp's
+  context does), an app's unit test calls `Accounts.Create`/`SetPassword`/`Remove` and the app's own
+  `await User.SignIn(name, password)`, `User.ActInTenant(id)`, `User.SignOut()` instead of being told "Accounts is not
+  running in this app": the sign-in page's checks and throttle, a real `Session` row, and the test signed in as it
+  (`User.Current`, `Tenant.Current`, the tenant filter). The settings are the app's `Rask:Auth` (the appsettings beside
+  the tests, the environment, or an `IConfiguration` the test registers), on the database's clock — `ExpireDailyAt`
+  included. A principal the test opened itself (`User.SignIn(name, roles)`, `Current.UsePrincipal`) still comes first.
+  A battery call the test's own body makes (`Accounts.Create`, `Jobs.Enqueue`) reaches the `TestDatabase`'s services, as
+  a save handler's always did, rather than saying no work is in progress.
+- **`AuthOptions.ExpireDailyAt`: every session ends at a time of day** (Rask.Auth). `"Rask": { "Auth": {
+  "ExpireDailyAt": "00:00" } }` signs everybody out at midnight on the wall clock of `Clock.Zone`: a session lasts
+  `ExpireTimeSpan` (a bearer token's, `BearerLifetime`) or until that moment, whichever is first, and sliding never
+  carries it past. The cookie, the session row, `IBearerSignIn`'s token and `ExpiresAt`, and the login endpoint's
+  bearer `exp`/`expires_in` all end there; a live page past it is signed out at its next event or reconnect. A time the
+  clock skips that day takes effect when it jumps past it, one it shows twice the first time. The cookie handler now
+  reads Rask's clock (`TimeProvider`), as the session rows do.
+- **A row of no tenant is inserted inside `Tenant.None()`** (Rask.Data, Rask.Batteries.Generators). An administrator in a
+  users table the app keeps itself (`User : IBelongsTo<Tenant>` with `Guid? TenantId`) had no way in: inside
+  `Tenant.Across()` the insert was refused ("'User' is tenant-scoped and is being inserted inside Tenant.Across()…"),
+  inside `Tenant.None()` it threw "No tenant is set". Now a tenant-scoped row inserted inside `Tenant.None()` with no
+  `TenantId` of its own keeps none (`NULL`) — the save, `X.Create(…)`, the generated entries and `BulkInsert` alike;
+  `[Authorize]` and the rules still apply. Every tenant's read leaves it out, `Tenant.Across()` reads it, and a read
+  inside `Tenant.None()` still throws. A required `TenantId` (`IsRequired()`, `[Required]`) refuses the insert with an
+  `InvalidOperationException`, and is [RASK267](docs/diagnostics.md#rask267) where the build sees the write inside the
+  `using`. `Tenant.Across()` keeps refusing an insert with no `TenantId`, and its sentence now points at
+  `Tenant.None()` when the column is nullable.
+
+  ```csharp
+  // Before: refused
+  using (Tenant.Across()) await User.Create("admin", password);
+  // After: TenantId = null
+  using (Tenant.None()) await User.Create("admin", password);
+  ```
+- **BREAKING: money is Rask's — `Currency`, `Country`, `Money`, `VatRate` and `Pricing` (`Rask.Values`).** Before: an app
+  wrote `record Money(decimal Amount, string Currency)` or kept a currency id and bare decimals
+  (`SupplierGrossTotal`, `SupplierCurrencyId`), and wrote `Format.Money(total, "EUR")` ("1 764,6 EUR"). Now
+  `new Money(1764.6m, Currency.EUR)` is exact, keeps its currency through `+ - * /`, the comparisons and
+  `amounts.Sum(Currency.EUR)`, rounds only when asked (`Rounded()`, to the ISO 4217 minor unit), and writes itself as
+  the visitor reads it: `money.ToString()`/`$"{money}"`/`Format.Money(money)` is "1 764,60 €" and "44 514 Ft" in
+  Hungarian, "€1,764.60" in English — Unicode CLDR's sign and places for the app's own languages (`Rask:Cultures` or
+  `<RaskCldrLanguages>`), embedded at build, identical on server and browser. `Currency` (ISO 4217, `Currency.HUF`,
+  `Currency.Of("huf")`, historical codes too) and `Country` (ISO 3166-1, `Country.HU`, `CurrencyOn(day)` with dates:
+  Croatia is HRK before 2023) are one `char(3)`/`char(2)` column each; a `Money` is `Price_Amount decimal(28, 9)` and
+  `Price_Currency`. `Pricing.FromGross/FromNet/FromBoth(…, rate, quantity)` is a gross, net, VAT and both unit prices
+  in one currency whose net and VAT add up to the gross exactly, stored as six columns (`Supplier_Gross`, `_Net`,
+  `_Vat`, `_GrossUnit`, `_NetUnit`, `_Currency`) that a query reads directly (`SumAsync(t => t.Supplier.Vat.Amount)`).
+  `builder.Money(s => s.TotalSumEur, Currency.EUR)` stores money always of one currency as one column. Refusals are
+  typed: `InvalidCurrency`, `InvalidCountry`, `InvalidPricing` (`: UnprocessableContent`, 422) and `CurrencyMismatch`
+  (`: Conflict`, 409). CLDR and ISO 4217 follow their upstream daily (`scripts/upstream/cldr-money.py`).
+  **Removed:** `Format.Money(decimal amount, string currency)` → `Format.Money(new Money(amount, Currency.EUR))`.
+  **Removed too, as Rask has no column-naming API of its own:** `b.Columns(n => n.Km, "{Member}Km")`
+  (`ValueObjectColumnsBuilderExtensions`). A value object's columns are EF Core's `Km_Start`/`Km_End`; rename a legacy
+  table's columns to them with a migration (`RenameColumn`), or name one with EF Core's own `HasColumnName`. RASK165 no
+  longer reads a pattern.
+  An app's own `Money`, `Currency` or `Country` type clashes with these names: delete it, or qualify one side
+  ([money, prices and VAT](docs/domain.md#money-prices-and-vat)).
+- **BREAKING — a component reads through `Query(…)` members and writes through `Command(…)` members** (Rask, Rask.Data,
+  Rask.Ui, generators). `private Query<List<Period>> Periods => Query(() => Period.Where(p => p.Year == Year));` is one
+  query per member, keyed by the values its lambda reads (the generator sees them; a mutable class is compared member by
+  member), read again when any save of an aggregate it reads lands — in any session or job, each page reading as its own
+  user and tenant — on `.Reload()`, and on `.On<E>()` / `.On<E>(e => …)`, which chain. The previous rows stay on screen
+  while the next load (`IsPlaceholderData`); there are no options. `Command(() => …)`, `Command<TArg>(…)` and
+  `Command<TArg, TResult>(…)` give a write `IsPending`, `IsPendingFor(arg)` (a row's own state), `Error`, `Data` and
+  `Reset()`, and convert to a click callback. `ModelQuery<T>` and `Projection<,>` are queries as they are:
+  `Query(() => Order.Where(…))`. New diagnostics: RASK260 (a data read in `Render` or a member it calls — fix: extract
+  into a query; hooks and handlers may read), RASK261 (an aggregate's method from a component — fix: the entry), RASK262
+  (a write inside a query), RASK263 (an `On(E)` that only reloads — fix: `.On<E>()`), RASK264 (a query lambda reads a
+  local or parameter), RASK265 (`.On<E>()` with a non-event) ([queries and commands](docs/query.md)).
+- **`Response.SeeOther(url)`** (Rask.Server): a 303 for a minimal endpoint that sends the browser on after a POST.
+- **BREAKING: `ISharedBy<Tenant>`, `PerTenant<T>` and the sharing tables are gone — a row is a tenant's or everyone's**
+  (Rask.Data). Tenant ownership has exactly two states: an aggregate that says `IBelongsTo<Tenant>` (its children with
+  it, at any depth), or one that says nothing and is read by every tenant. Removed with it: `product.ShareWith(tenant)` /
+  `StopSharingWith`, the `<x>_sharings` tables and their backfill, each tenant's own reference on a shared row
+  (`PerTenant<T>`, RASK224 — retired), and the `admin` default on a shared row's writes. An app that used them drops
+  the trait (the next migration drops the sharing table) and keeps a tenant's own value on a tenant-owned aggregate:
+
+  ```csharp
+  // before
+  public sealed class Product : Aggregate<ProductId>, ISharedBy<Tenant>
+  {
+      public PerTenant<ProductCategory>? Category { get; private set; }
+  }
+  // after: the product is everyone's; the tenant's filing is its own row
+  public sealed class Product : Aggregate<ProductId> { }
+  public sealed class ProductFiling : Aggregate<ProductFilingId>, IBelongsTo<Tenant>
+  {
+      public BelongsTo<Product> Product { get; private set; }
+      public BelongsTo<ProductCategory>? Category { get; private set; }
+  }
+  ```
+- **BREAKING: `IBelongsToTenantThrough<T>` is gone — an aggregate that names a tenant's row belongs to the tenant
+  itself, and the build says so (RASK238)** (Rask.Data). Tenant ownership is `IBelongsTo<Tenant>` on the aggregate and
+  nowhere else: its children belong to the same tenant at any depth, and an aggregate with no marker is shared by every
+  tenant. An aggregate that names a tenant-owned aggregate — its typed id, a `BelongsTo<T>`, or a `{T}Id` key — without
+  saying `IBelongsTo<Tenant>` is the new error [RASK238](docs/diagnostics.md#rask238), whose quick-fix adds the marker.
+  The aggregate then keeps a `TenantId` of its own (the next migration adds the column; fill it from the parent's):
+
+  ```csharp
+  // before
+  public sealed class Distribution : Aggregate<DistributionId>, IVersioned, IBelongsToTenantThrough<Supply> { … }
+  // after
+  public sealed class Distribution : Aggregate<DistributionId>, IVersioned, IBelongsTo<Tenant> { … }
+  ```
+- **Each tenant's own reference on a shared row: `PerTenant<T>`** (Rask.Data). A product every tenant shares
+  (`ISharedBy<Tenant>`) has one name, but each tenant files it under a category of its own:
+  `public PerTenant<ProductCategory>? Category { get; private set; }`. It is kept on the product's sharing row, as
+  `product_sharings.category_id` (a nullable foreign key to the category that never cascades, indexed; the migration that
+  adds it adds the column), never on the shared row. A load reads the tenant in flight's value (`null` for a tenant that
+  set none, with no tenant, or across them); the read face shows it as `ProductRead.CategoryId` and the navigation
+  `ProductRead.Category`, so `Product.Where(p => p.CategoryId == id)`, ordering, grouping and `Include(p => p.Category)`
+  read that tenant's value in SQL, and the write model compares it as `p.Category == id`. A save writes only the tenant
+  in flight's value, making its sharing row if it has none, and is refused with no tenant or across them (choose one
+  with `Tenant.Use`). The value must name the tenant's own row, or a shared one, which the tenant then uses. A save that
+  changes nothing but a tenant's own values is the tenant's write: it asks the `[Authorize]` its step says itself
+  (`[Authorize(Roles = …)]` on `Classify`), never the shared row's `admin`. `IsChanged(() => Category)`, the
+  `ProductUpdated` event's `Changed.Has(p => p.Category)` and a form over a step taking the id see it. A `PerTenant`
+  on an aggregate that is not shared, or one not nullable, is RASK224
+  ([per-tenant values on a shared aggregate](docs/multi-tenancy.md#per-tenant-values-on-a-shared-aggregate-pertenant)).
+- **A list page's filters and order, one step each: `FilterBetween`, `FilterIn`, `SortBy`, `Paginate(…, sum:)`,
+  `Distinct`** (Rask.Data). A page queries its aggregate and says each filter once — no per-list store class:
+  `Fueling.Where(…).FilterBetween(f => f.Moment, From, FromTime, To, ToTime).FilterIn(f => f.DriverId, Drivers)
+  .SortBy(Sort, Dir, (FuelingSort.Moment, f => f.Moment), (FuelingSort.Driver, f => f.Driver.Name)).Paginate(Page ?? 1,
+  15, sum: f => f.Quantity.Value)`. A `Filter…` step is the user's optional filter: null or an empty list filters nothing
+  (unlike Rails' and Laravel's `whereIn`, where an empty list matches no row). `FilterBetween` takes days (and optional
+  minutes), both ends included, on the wall clock of `Clock.Zone`, for a `Moment` kept as UTC or as the wall clock, a
+  `Day` or a `DateOnly`; the end is the wall clock's next minute made an instant only then, so `02:00`–`02:59` on the
+  night the clocks go back holds both passes of the repeated hour, and a window inside the hour skipped in spring holds
+  nothing. `FilterIn` is an `IN` (nullable keys too); `SortBy` takes the page's own `[QueryParam] FuelingSort Sort` and
+  `[QueryParam] SortDirection Dir` — one enum on the table's headings and the query, the default order the page's
+  initializers — gives each member its column (one left out is RASK245) and then orders by the key; `Paginate(number, size, sum:)`
+  hands back a `RowPage<T, TSum>` with the `Sum` over every page, the count and the sum read together;
+  `Distinct(f => f.DriverId)` is the values present, for a filter's choices. `FilterBetween`, `FilterIn` and `SortBy`
+  also work on any `IQueryable` (`ListQueryableExtensions`) ([lists](docs/data.md#lists-filterbetween-filterin-sortby-paginate)).
+- **BREAKING: Rask owns "not found" — `X.Find(id)` and `First()`/`Single()` over nothing throw `NotFoundException`,
+  and the server answers it by itself.** Before: the generated `Find(id)` / `Find(id, version)` returned `null`, a write
+  by id threw `KeyNotFoundException` ("There is no Supply with key …"), `First()`/`Single()` over no row threw
+  `InvalidOperationException`, and an app mapped its own exception: `configureServer: s => s.Answer<NotFoundException>(404)`
+  with `....FirstOrDefault() ?? throw new NotFoundException()`. Now all of them throw `Rask.NotFoundException`
+  (Rask.Wire, namespace `Rask`; `Subject` = the aggregate, `Key` = the id) whose message is written for the reader in
+  their language — "No such supply: 42." / „Nincs ilyen supply: 42.” (`RaskString.NoSuchKey`), "No such supply." for a
+  query, or the aggregate's own `entity.WhenMissing(id => …)` sentence — and nothing catches it: a page that throws it
+  as it loads draws the app's `[NotFound]` page in its place, inside its layouts, and the first GET answers **404**; a
+  handler or a form says it in the toast / form messages; a minimal endpoint or a remote CQRS handler answers a **404**
+  problem whose `detail` is the message, and the WASM client throws `NotFoundException` again; a job fails as with any
+  exception. `X.FindOrDefault(id)` (new, generated on every aggregate) returns `null` for "maybe", beside the existing
+  `FirstOrDefault`/`SingleOrDefault`. `RaskServerOptions.Answer<T>(status)` is removed — its one use was that mapping.
+  **Migration:** `await X.Find(id) ?? throw …` → `await X.Find(id)`; a `Find(id)` whose caller checks `null` →
+  `FindOrDefault(id)`; `catch (KeyNotFoundException)` around a generated write → `catch (NotFoundException)`, or no
+  catch at all where the toast is the answer; `Assert.Throws<KeyNotFoundException>`/`<InvalidOperationException>` (for no
+  row) → `<NotFoundException>`; an app's own not-found exception and its `Answer<…>(404)` are deleted.
+- **`DateRange`: a from–to pair of days as one value object** (Rask, Rask.Data, Rask.Ui, generators).
+  `public DateRange Dates { get; private set; }` — Rask's own, used as it is: always closed, both ends `DateOnly` and
+  whole, `To` before `From` refused under `To` as its own rule (no `Rules()` for it in the app). `DateRange.Month(2026, 11)`,
+  `Quarter(2026, 4)`, `Year(2026)`, `Of(day)`; `Contains(DateOnly | Day | Moment)` (a moment by its day in `Clock.Zone`, the
+  whole last day), `Overlaps`, `Days`; `ToString()` the visitor's short dates with a dash, `2026. 11. 01. – 2026. 11. 30.`
+  in Hungarian, JSON the two ISO days. Stored as `DatesFrom`/`DatesTo` (an existing pair is adopted with no data moved),
+  another pair renamed to them by a migration (no Rask API names columns; EF Core's own
+  `ComplexProperty(r => r.Period).Property(p => p.From).HasColumnName(…)` still does). `Contains` and `Overlaps` translate to two
+  column comparisons on SQLite, SQL Server and PostgreSQL — no function over a column, so an index serves them — a row's
+  range or one handed to the query. `Ui.Field.Bind(() => m.Dates)` draws two date pickers under one label, a backwards end
+  said under the second. `days.StartingAt(new TimeOnly(6, 0))` is the same days from 06:00 to the next 06:00 — a
+  `ShiftedDateRange`, half-open in `Clock.Zone`, a query's window (`fuelDays.Contains(f.At)` is `At >= @start AND At <
+  @end`), never stored. A range with rules of its own derives from it: `public sealed partial record RefundPeriod :
+  DateRange` with its `Rules()`, Rask writing its constructor and makers (`RefundPeriod.TryCreate(…, out var refund, …)`
+  hands back a `RefundPeriod`). The forms-validation guide has a live demo. RASK244 (info) suggests one for an aggregate's
+  `XFrom`/`XTo` pair of `DateOnly` or of one `Day` type.
 - **Who may write an aggregate is ASP.NET's own `[Authorize]` — roles, and resource policies asked of the aggregate**
   (Rask.Data, BREAKING for the roles named in `Configure`). `[Authorize(Roles = Roles.Admin)]` on the aggregate is the
   rule of every write; on a step or a private factory, of that write; on `Deleting()` (or `DeletionRules()`) of the
@@ -766,12 +1701,23 @@ them until tagged releases begin.
   own — searched, paged and counted by the source as the reader types and scrolls, the picked row named on the button
   and first in the list whatever page it is on, an id of another tenant's row naming nothing. No `held:` for the page to
   read, and no `ChoicePages`/`PagedChoices` helper of the app's own.
-- **`X.Renumber(group)` / `X.RenumberAll()`: a `b.Numbered(…)` numbering numbered anew by hand, for rows written past a
-  save.** Before: a test or a data repair that wrote numbered rows with a raw `ExecuteUpdate` or SQL renumbered them
-  itself, restating the numbering's rules in a loop of its own (TA's `Numbering.Mend`). Now `await Fueling.Renumber(pistolId)`
-  (or several groups, or `RenumberAll()` for every group and no number for a row in none) numbers each group whole by the
-  rules a save numbers it by — `by`, `skip`, `Same`, `SkipWhen` — under the same per-group lock, in a `Db.Transaction` of
-  its own or the one in progress, writes only the numbers that changed and answers how many (`docs/data-writes.md#a-running-number`).
+- **BREAKING: `X.Renumber(group)` / `X.Renumber(groups)` / `X.RenumberAll()` are removed — a `b.Numbered(…)` numbering
+  new to a table with rows, or whose rules change, is numbered by its migration** (Rask.Data, Rask.SqlServer,
+  Rask.Postgres, Rask.SQLite.EntityFrameworkCore; owner 2026-12-08). Every write goes through a save, so numbers cannot
+  drift; a drift is a bug fixed at its cause, not repaired by hand. The numbered property now carries its rules
+  (`within`, `by`, `skip`, `Same`, `SkipWhen`, parameter names ignored) as the `Rask:Numbered` annotation the snapshot
+  keeps; `rask db add` writes one exclusive step per numbering whose rules the snapshot lacks, and as the migration
+  applies, each provider writes it as one set-based `UPDATE` in the migration's transaction — `ROW_NUMBER()` per group
+  (and tenant) in the declared order, a skipped row or one in no group NULL (0 for a non-nullable column), a `Same` row
+  its fill's number, soft-deleted rows left alone — writing only the numbers that changed; unchanged rules owe nothing.
+  **The first migration after this bump renumbers every existing numbered table once**: the snapshot holds no rules
+  yet, so each numbering counts as new (TA's drifted IBC withdrawals stored NULL instead of their fill's number are put
+  right by it, with no data step). Add it with `rask db add`; it is exclusive, so `rask deploy` stops the old version
+  first. Before → after: `await Fueling.Renumber(pistolId)` / `await Fueling.RenumberAll()` → nothing; declare or change
+  the numbering and add a migration. A test that writes numbered rows past a save — raw `ExecuteUpdate`/`ExecuteDelete`
+  in a cleanup, then `Fueling.Renumber(…)` (TA's `RealPumpTests`) — restores its rows through the aggregate's public
+  entries instead. `within`, `by` and `Same` must name mapped properties, and `skip`/`SkipWhen` compare with constants
+  (the migration's SQL has no parameters) (`docs/data-writes.md#a-running-number`).
 
 ### Changed
 - **BREAKING: Rask.Storage keeps files in the app's own database by default** (Rask.Storage, Rask.Cli, Rask.Dashboard).
@@ -783,6 +1729,145 @@ them until tagged releases begin.
   **Upgrading:** an app that relied on the old disk default sets `Rask__Storage__Provider=Disk` (or
   `"Rask": { "Storage": { "Provider": "Disk" } }`) to keep serving its files — rows saved on disk are looked for
   only on disk — or moves the files into the database first.
+- **BREAKING: a route segment fills the property of its own name, with no attribute; query keys are camelCase**
+  (Rask.Core, Rask.Generators). `[Route("/drivers/{id:guid}")]` + `[RouteParam("id")] public DriverId Id { get; set; }`
+  → `[Route("/drivers/{Id}")]` + `public required DriverId Id { get; init; }`: the property's type is what the segment
+  must be, so a segment that is not one falls to the next route or to the not-found page, and a constraint is RASK241
+  (quick-fix drops it; RASK005 is retired). A `[QueryParam]` is read under its property's name in camelCase
+  (`Dir` → `?dir=`, `DriverChip` → `?driverChip=`); `[RouteParam("x")]` / `[QueryParam("x")]` take a name only where it
+  differs, the same name is RASK242 (quick-fix drops it), and the bare `[RouteParam]` is gone (CS7036; the same quick-fix
+  removes it). An enum binds as a query parameter or a segment by its member's name in camelCase (`?dir=descending`);
+  a word it does not know leaves the initializer. A `[QueryParam] DateRange? Days` (or a range derived from it) is
+  `?days=2026-11-01/2026-11-30`, ISO 8601's interval, written so by `Routes.X(Days: …)`; a backwards, refused or
+  unreadable one leaves the initializer ([routing](docs/routing.md#route-and-query-parameters)).
+- **BREAKING: a page of the app is gone to by its route alone: `Routes.X(…).Go()`** (Rask.Core, Rask.Generators). The
+  generated `XPage.Url(…)` / `XPage.Go(…)` static extensions and `Go.To(RouteUrl)` are gone; `Go.To(string)` stays for a
+  raw path that is no page. `Go.To(Routes.X())` — which still compiled through `RouteUrl`'s conversion to text — is
+  RASK243, whose quick-fix writes `Routes.X().Go()`.
+- **BREAKING: `Ui.Modal` is `Ui.Dialog`** (Rask.Ui). `Ui.Modal` / `Ui.ModalClose` / `Ui.ModalTrigger` (`UiModal`,
+  `UiModalClose`, `UiModalTrigger`) and `Ui.ModalPosition` / `Ui.ModalVariant` / `Ui.ModalScroll` are `Ui.Dialog` /
+  `Ui.DialogClose` / `Ui.DialogTrigger` (`UiDialog`, `UiDialogClose`, `UiDialogTrigger`) and `Ui.DialogPosition` /
+  `Ui.DialogVariant` / `Ui.DialogScroll`, beside `Ui.DialogButtons`; the markup is Flux's modal as before.
+- **BREAKING: a list's sort is one enum on the table and the query** (Rask.Core, Rask.Data, Rask.Ui).
+  `[QueryParam("sort")] string? Sort` + `[QueryParam("dir")] string? Dir` + `Ui.Table.SortIn("sort", "dir")` +
+  `Ui.TableColumn.Key("vat").Sortable()` + `.SortBy(Sort, Dir, s => s.Name, ("vat", s => s.Vat))` →
+  `[QueryParam] SupplierSort Sort` + `[QueryParam] SortDirection Dir` + `Ui.Table.SortIn(Sort, Dir)` +
+  `Ui.TableColumn.Sortable(SupplierSort.Vat)` + `.SortBy(Sort, Dir, (SupplierSort.Name, s => s.Name), (SupplierSort.Vat,
+  s => s.Vat))`; `SortIn(Dir)` for a list sorted by one column. The address holds `?sort=vat&dir=descending`, and the
+  page's initializers are named by leaving the keys out. Gone: `SortDirection.Of(string)` (`SortDirections`),
+  `UiTable.Descending`, `Ui.TableColumnDirection` (`UiTableColumn.Direction` is a `SortDirection?`) and the string
+  `SortIn` overloads. A sort member `SortBy` gives no column is RASK245.
+- **BREAKING: a refusal is a type, named by the HTTP status it answers.** Namespace `Rask` (Rask.Wire) has four
+  abstract bases — `Conflict` (409), `NotFound` (404), `UnprocessableContent` (422, its `Errors` under fields) and
+  `Forbidden` (403, 401 when nobody is signed in) — each with an abstract `Sentence` (`Message => Sentence`) and
+  `IFieldFailures`, and Rask's own sealed `Stale : Conflict` (the row changed since it was read) and
+  `InUse : Conflict` (`DeletionRules()` or a referencing row refuses a delete). A step says no with a case of its own:
+  `if (Discontinued) throw new KeepsItsPrice();` with
+  `public sealed class KeepsItsPrice : Conflict { public override string Sentence => "…"; }`, and a test asserts it by
+  type: `await Assert.ThrowsAsync<KeepsItsPrice>(…)` (`Assert.ThrowsAnyAsync<UnprocessableContent>` for a rule;
+  `Test.Refuses` still takes any `IFieldFailures`). `Rules()` and a value object's rules throw `UnprocessableContent`;
+  a stale save `Stale`, explained by the step's own refusal on the fresh row when it would refuse there; a row deleted
+  meanwhile `NotFound`. **Gone:** `Refuse.When` / `Refuse.Unless` / `Refuse.At`, `RefusedException`,
+  `RaskValidationException`, `ForbiddenException`, `NotFoundException` (now `NotFound`) and `AutoValidate` (the automatic
+  validators are always on). RASK184 has no quick-fix any more: the refusal's name is the app's to choose. **Migrate:**
+  `Refuse.When(c, m)` → `if (c) throw new YourCase();` (a sealed `Conflict`); a refusal under a field → a
+  `Problem.At(() => Field, m)` in `Rules()` or the value object's rule; `catch (RaskValidationException)` →
+  `catch (UnprocessableContent)`; `catch (ForbiddenException e) when (!e.IsAuthenticated)` → `catch (Forbidden)`;
+  `NotFoundException` → `NotFound`; drop `AutoValidate(false)` / `RaskValidation.AutoValidate = false`.
+- **BREAKING: statuses follow the type.** An endpoint, a controller and remote CQRS answer validation **422** (was
+  400), a `Conflict` **409** (was 400), `NotFound` 404, `Forbidden` 403/401; the problem's `detail` is the sentence,
+  `errors` the field failures. A WASM client rethrows the base (`Conflict`, `NotFound`, …); the app's own case type
+  stays on the server. A client that branched on 400 for a validation failure reads 422.
+- **A refusal is never retried.** A background job ends `Refused: <sentence>`; a durable `On(E)` handler is settled
+  with `Refused: <sentence>` and logged as a warning; a migration's data step stops with the sentence.
+- **Success is silent.** No write shows a "Saved" toast by itself; a page that wants one writes it after the await.
+  `ConfirmLeave` stays opt-in and never asks after a save or after the form's Cancel (`data-rask-discard`).
+- **BREAKING (source only): the generated `Update` returns the saved aggregate.** `Supply.Update(id, version, …)` is
+  `Task<Supply>` — its state after the save, the new `Version` included — as `Create` already was, so
+  `var saved = await Supply.Update(…)` needs no second read (the editor dialog's `saved: d => …` hook is handed it). A
+  step's entry returns what its method returns: a `void` step `Task`, a step returning its own aggregate (`T`,
+  `Task<T>`, `ValueTask<T>`) `Task<T>`; `Delete` stays `Task`. Return types are only wider: `await` callers are
+  unaffected; a method group assigned to a `Func<…, Task>` may need a lambda.
+- The Hungarian `Validation*` sentences and `NoSuchKey` live in Rask's core, so a refusal speaks Hungarian without
+  Rask.Ui.
+- **BREAKING: the tenant scopes are on the app's own tenant type** (Rask.Data). Rask's static `Rask.Data.Tenant` is
+  gone, so it no longer shares a name with the app's tenant aggregate. `Tenant.Across()`, `Tenant.None()`,
+  `Tenant.IsAcrossTenants` and `Tenant.ClaimType` are extension members on the aggregate that says `ITenant`;
+  `Tenant.Use(id)` is generated onto it in its own key type, beside `tenant.Use()` and `Tenant.Current`;
+  `User.Current` is generated onto the `IUser` aggregate. An app whose tenant is called `Tenant`
+  changes nothing; one whose tenant is another type names it:
+  ```csharp
+  // before
+  using (Tenant.Use(new ShopId(42))) { … }       // Rask.Data.Tenant, plus a generated typed overload
+  using (Tenant.Use(guid)) { … }                 // any Guid, whatever the tenant's key
+  // after
+  using (Shop.Use(new ShopId(42))) { … }         // the tenant type, in its own key
+  using (shop.Use()) { … }                       // a loaded tenant row
+  ```
+  `Tenant.Use(Guid)` / `Tenant.Use(long)` for a tenant keyed otherwise and `Tenant.Resolve()` are gone; the framework
+  opens a carried `Guid` internally.
+- **BREAKING: the current tenant and user are read off their own types only** (Rask.Data, Rask.Batteries.Generators).
+  `Current.Tenant`, `Current.RequiredTenant`, `Current.TenantId`, `Current.RequiredTenantId`, `Current.User`,
+  `Current.RequiredUser`, `Current.UserId` and `Current.RequiredUserId` are gone — one way to read each: `Tenant.Current` and `User.Current`, the rows the framework
+  reads ahead of each request, live event and job, so the id costs no query:
+  ```csharp
+  // before
+  OwnerId = Current.RequiredUserId;
+  var shop = Current.RequiredTenantId;
+  var currency = Current.RequiredTenant.Currency;
+  // after
+  OwnerId = User.Current!.Id;
+  var shop = Tenant.Current!.Id;
+  var currency = Tenant.Current!.Currency;
+  ```
+  `Tenant.Use(id)`, `Current.UseUser`, `Current.Principal`, `Current.Claim` and `Current.IsInRole` stay. An app with
+  no `IUser` aggregate reads who is signed in from `Current.Principal`.
+- **BREAKING: `Authenticatable` is gone — the user says `IUser`, and the build generates its account into it**
+  (Rask.Auth.Api, Rask.Batteries.Generators). No base class: the aggregate that says `IUser` in an app referencing
+  Rask.Auth is the account, and a generator emits into its own `partial` declaration what `Authenticatable` held —
+  `Email`, `Password`, `EmailConfirmedAt`, `PasswordChangedAt`, `Roles`, `IsEmailConfirmed`, `IsInRole` / `GrantRole` /
+  `RevokeRole`, `IHasTimestamps, IVersioned, IDeletable` — keeping its column names (the hash still in `PasswordHash`),
+  so a users table made under it needs no migration. A user that is not `partial` is RASK240 (error, quick-fix adds
+  `partial`); a user keyed by an `int` or a `long` is one the app keeps itself and gets no account. The credentials
+  have private setters and change only through Rask.Auth (`Auth.Register`, `ResetPassword`, `ConfirmEmail`,
+  `Accounts`): the generated `IAccount.Write` takes an `AccountWrite` only Rask.Auth can make. **`PasswordHash` is
+  sealed**: `PasswordHash.Of`, `Accepts` and `NeedsRehash` are internal, so app code can neither make, check nor read
+  one (`ToString`, the debugger and JSON still say `"••••"`); a password on an aggregate of the app's own is no longer
+  offered — move that table onto `IUser` + `[SignInName]`. `Authenticatable.NormalizeEmail` and
+  `AuthUser.Use<TUser>()` are gone (`AuthUser.Use<TUser, TKey>()` stays); `AddRaskAuth<TContext, TUser>()` and
+  `modelBuilder.AddRaskAuth<TUser>()` now take a `Guid`-keyed `Aggregate<Guid>, IAccount`.
+
+  ```csharp
+  // Before
+  public sealed class User : Authenticatable<UserId>
+  {
+      protected override IEnumerable<Claim> Claims() => [new("plan", Plan)];
+  }
+
+  // After
+  public sealed partial class User : Aggregate<UserId>, IUser
+  {
+      private IEnumerable<Claim> Claims() => [new("plan", Plan)];
+  }
+  ```
+
+- **RASK205 lets `X.UpdateEach(where, x => x.Step(…))` through in an event handler** (Rask.Batteries.Generators).
+  `static Task On(ExclusionAsked e) => Transaction.UpdateEach(t => e.Transactions.Contains(t.Id), t => t.Exclude(e.On))`
+  was refused as "calls 'Transaction.Exclude' on a Transaction it holds", although `UpdateEach` is the entry
+  [data-writes.md](docs/data-writes.md#writes-over-many-rows) recommends for a handler: it loads each one, asks its rules
+  and saves it in batches of its own. A step called on the `UpdateEach` lambda's parameter — the instance it loaded — is
+  no longer RASK205; one called on an aggregate the handler was handed or loaded itself still is, inside that lambda too
+  ([RASK205](docs/diagnostics.md#rask205)).
+- **BREAKING: an `ISharedBy<Tenant>` sharing table is named as every other table is** (Rask.Data). It was always
+  `ProductSharing`, whatever the app's names; it is now named by the app's table rule from its entity type
+  `ProductSharing` — Rask's own gives `product_sharings (tenant_id, product_id)`, its keys and index
+  `pk_product_sharings`, `fk_product_sharings_product_id`, `fk_product_sharings_tenant_id`,
+  `ix_product_sharings_product_id`. **Upgrading:** an app that already has a sharing table gets a migration that
+  renames it and its constraints in place (`RENAME TABLE`, `RENAME CONSTRAINT`/`sp_rename`, `RENAME INDEX`; on SQLite
+  the table and index alone): no rows are copied or lost. Raw SQL or an ETL that writes `ProductSharing` writes
+  `product_sharings` instead. Its foreign key to the tenant is unchanged — the sharing table had and keeps one, now
+  pinned on SQLite, SQL Server and PostgreSQL by a test with the one to the shared row and both indexes
+  ([sharing](docs/multi-tenancy.md#rows-every-tenant-shares-isharedbytenant)).
 - **BREAKING: the 2026-12-03 naming pass — one word per idea, namespaces named after their packages** (Rask, Rask.Jobs,
   Rask.Query, Rask.Xlsx, Rask.Pdf, Rask.Outbox, Rask.Data). Every rename has a quick-fix (`RenamedApiCodeFixProvider`, on the
   compiler's own CS0117/CS1061/CS0234 — offered only where the receiver is Rask's type and has the new name; Fix all does
@@ -809,6 +1894,10 @@ them until tagged releases begin.
 - **Removed: `Rask.Data.ValueObject`** (the `EqualityComponents()` base for a plain class). A value object is a `record`
   or a `record struct` — `Rask.Values.Value` is the one base for a value object with rules — and a plain class an
   aggregate holds is RASK105, now without the `ValueObject` way out.
+- **BREAKING: a model query's `Page(number, size)` is `Paginate(number, size)`** (Rask.Data), on a query, a projection
+  and the aggregate (`Supplier.Paginate(…)`): `Page` is what Rask calls a routed component, so the list's step no longer
+  shares its name. Rename the call — nothing else changes. A page number past the last page is now the last page (it
+  was an empty page). `IChoiceSource.Page(typed, skip, take)` keeps its name.
 - **A red CI run ends `failure`, and names its red gate** (CI). Fail fast no longer cancels the run: GitHub
   ends a cancelled run `cancelled` whatever its jobs concluded, the red gate's job included, so a red run read
   like one stopped from outside and was rerun instead of fixed. Each gate step runs under
@@ -1418,6 +2507,11 @@ them until tagged releases begin.
   accept a package held as a prerelease of the set's version.
 
 ### Documentation
+- **Moving an app's own context to `RaskAppDbContext`** ([data](docs/data.md#moving-an-apps-own-context-to-raskappdbcontext)):
+  the migrations' `[DbContext(typeof(…))]` attribute names the new context, the ids stay, and one `rask db add`
+  brings the battery tables the old context did not map — the schema and `__EFMigrationsHistory` are kept
+  (`SqlServerContextMoveTests`). Configuration's battery-tables note no longer says an app whose
+  snapshot lacks a battery table keeps starting: the start stops at the model check, naming `rask db add`.
 - **Why `X.Where(…)` answers the read face and `X.Find(id)` the aggregate** ([data](docs/data.md#reading-the-read-face)):
   a read only shows, so it gets plain untracked `XRead` rows; a write goes through the aggregate, the one type that
   checks it.
@@ -1487,6 +2581,70 @@ them until tagged releases begin.
   benchmark project's `postgres-bulk-insert` subcommand starts it on Testcontainers behind `tc netem`.
 
 ### Fixed
+- **A `BelongsTo` is its column wherever an app names it** (Rask.Data, Rask.Batteries.Generators). A typed id gets an
+  explicit conversion from its reference (`(VehicleId?)t.Vehicle`, where C# refuses the `Id` extension property in an
+  expression tree, CS9296), which a query reads as the column — a projection, `ids.Contains(…)`, a join key — and
+  two rows' references (`o.Vehicle == t.Vehicle`) as two columns, which RASK135 no longer reports; `UpdateWhere`'s
+  `SetProperty(t => t.Vehicle, vehicleId)` (or `t => t.Other`) sets the column, and so does a test's `Arrange`; `b.Property(c => c.AccountCurrency)
+  .HasDefaultValue(CurrencyIds.Huf)` no longer throws `IncorrectDefaultValueType` but defaults the column; and
+  `b.Projects(t => new { t.Vehicle }, …)` no longer throws on save but sees the reference move. A former `WithOne()` is
+  `HasIndex(t => t.Vehicle).IsUnique()`, with no migration. No app needs `EF.Property` for a reference. The typed
+  `reference.Id` is generated into `Rask.Data`, beside `BelongsTo` itself, so it needs no `using` of the target's
+  namespace (a missing one gave CS1929 naming the wrong overload). An optional reference known to be set reads its plain
+  id (`r.Corrects!.Id` is a `GasRefundId`, not a `GasRefundId?`; `r.Corrects?.Id` stays nullable), and a set of typed
+  ids — a list or a query — contains a reference directly: `filed.Contains(r.Corrects)` is the column `IN (…)`.
+- **A numbering's `Same` and `SkipWhen` take a `BelongsTo`** (Rask.Data). `.Same(f => f.Parent)` built a
+  `wanted.Contains(reference)` EF Core could not translate, so the first save of a part failed; the part is now found
+  by the reference's column, and a save, `SkipWhen`'s `row` (`s => s.FromFueling`) and the migration's numbering step
+  (which refused a `within`, `by` or `Same` read as a column) all read a reference as the id its column holds.
+- **`Numbered` within a `BelongsTo`, and `Gated` on one, read its column** (Rask.Data). `b.Numbered(f => f.Sequence,
+  within: f => f.Vehicle, …)` grouped by the reference itself, which no query can read, and a move to another vehicle
+  numbered neither group anew; `b.Gated(f => f.Vehicle, …)` refused the model ("does not store"). Both read the
+  reference's column now (`VehicleId`), to an aggregate or to a child of one. With the gate shut, a read face hands back
+  neither the gated reference's id (`VehicleId`) nor the row it joins (`Vehicle`); it handed back both.
+- **The first saves and queries of a fresh model no longer race for its tables** (Rask.Data, Rask.SqlServer,
+  Rask.SQLite.EntityFrameworkCore, Rask.Postgres). EF Core 11.0.0 builds a model's relational part on the first
+  `GetRelationalModel`, and two threads that ask at once could get "The model must be finalized and its runtime
+  dependencies must be initialized before 'GetRelationalModel' can be used." from `SaveChanges` (dotnet/efcore#39216,
+  fixed after 11.0.0). Every Rask-configured context now builds it with the model, under EF Core's own lock.
+- **A save that lands while a query reads is no longer lost** (Rask.Core). The rows that read brings are shown and
+  read again at once, instead of being kept as up to date until the next save; a result shared by a tenant's sessions
+  likewise.
+- **The app's user no longer gets a `Create` that makes an account with no password** (Rask.Batteries.Generators). The
+  default writes could not see the `Password` the account generator puts into a `partial User : …, IUser`, so a user
+  writing no factory got `User.Create(id, username)` (or `User.Create(fullName)`) that saved a password-less account
+  around Rask.Auth — no hash, no name check, no tenant — and a `User.Delete(id, version)` that left its sessions and
+  passkeys behind. The account entries above take their places.
+- **`b.Numbered(…)` ordered by a `Moment` numbers a save anew only from the row's place, not the group's whole history.**
+  The place a written row is compared by was its value object's public `Value`, and a moment's `DateTime` is protected:
+  the order fell back to the whole group, so every save re-read and renumbered all of a pistol's fuelings (TA: 28k rows,
+  1324 ms an insert). A moment is now compared by its `Utc` instant — what two moments are ordered by — so an insert
+  renumbers from its own moment on (44 ms on the same data).
+- **An app that already has accounts counts as claimed** (Rask.Auth). An app whose users came before Rask.Auth has
+  no `AuthInstanceClaim` row, so it issued a first-run token and the next registration — with `Registration.Closed`
+  too — claimed the administrator role. Any account now counts as the claim: no token is issued, a newcomer gets
+  `user`, and a closed app refuses the registration. Concurrent first registrations still make exactly one admin.
+- **`Query(Read)` — a method group — is keyed and read again like `Query(() => Read())`** (Rask.Batteries.Generators).
+  The query-site generator only read a lambda, so a method group registered no key and no aggregates: the list never
+  read again after a save or a filter change. It now follows the method's body as the lambda's call would — the
+  component state it reads is the key, the aggregates it reads outdate it — including a group off component state
+  (`Query(_filter.Read)`) or a static one, and a method over a generated read face.
+- **A `[QueryParam]` with no initializer is no longer a required chain step** (Rask.Generators). A non-nullable value
+  type (`[QueryParam] public SortDirection Dir { get; set; }`) became a required step, so a page reached only by its
+  address raised RASK095 where it was named in markup. An absent query parameter is its type's default (as
+  docs/routing.md says), so it is now an optional step defaulting to `default`; `required` still makes it one.
+- **`Page.Visit(url, services)` checks `[Authorize]` without hand-registered authorization** (Rask.Testing). The
+  route guard needed `IAuthorizationPolicyProvider` and `IAuthorizationService` in the test's own services; it now
+  uses ASP.NET's defaults (what `AddAuthorizationCore()` registers) when those services hold none, so a test hands in
+  only its `IUserProvider` and fakes — the way to test a page whose `required … { get; init; }` path parameter only
+  the router can fill.
+- **The generated Update form starts a lifted field from a nullable property** (Rask.Batteries.Generators). An
+  operation taking `DriverId driverId` over an aggregate holding `DriverId? DriverId` (a strongly typed id, or any
+  value type such as `int? Oars`) left the field empty on `Form.For(Fueling.Update, id)` and `XUpdateInput.Of(id)`;
+  it now starts with the stored value, so an app no longer reads the aggregate to pass it through `.Starting(…)`.
+- **Closing a page while a click is still in flight no longer throws from the teardown** (Rask.Core). Disposing a
+  component tree walked its live children; a handler that mounted a child meanwhile made it throw "Collection was
+  modified" instead of disposing. It now walks a snapshot.
 - **The app's language reaches `dotnet ef`, its tests and its background work — said in appsettings.json** (Rask.Server,
   Rask.Core, Rask.Data, Rask.Testing, Rask.Jobs, Rask.Outbox, Rask.Mail). The generated design-time factory now calls
   `AddRask` over the configuration the app starts with, so `Rask:Cultures` (or a constant `AddRask(culture: "hu")` /
@@ -2501,6 +3659,30 @@ them until tagged releases begin.
 
 ### Removed
 
+- **BREAKING — the `Rask.Query` package.** `QueryClient`, `IQueryClient`, `QueryKey`, `QueryOptions`,
+  `QueryClient.Command<T>`, `[Invalidates]`, `AddRaskQuery()` and the `Rask:Query` WASM battery
+  (`RaskWasmOptions.Query`) are gone; `Query<T>` is `Rask.Core.Query<T>`. Rask.Data's `IDataChanges` seam is gone with
+  them: a save outdates the open queries reading what it wrote by itself, process-wide. Convert
+  `X => field ??= QueryClient.Query(…)` into `X => Query(() => …)`, a command into a `Command(…)` member, and an
+  invalidation into nothing ([from the old shapes](docs/query.md#from-the-old-shapes)).
+- **BREAKING — CQRS subscriptions: `QueryClient.Subscribe`, `IDispatcher.Subscribe`, `ISubscription<T>`,
+  `IWatchPolicy<T>` and the subscription endpoint.** Gone with them: `SubscriptionRegistration`,
+  `CqrsRegistry.ReplaceSubscriptions` / `CanWatch`, `RemoteMessageKind.Subscription`, the `RemoteContract.Subscribe…`
+  members and the `Rask:Cqrs` knobs `ReplayCapacity`, `SubscriptionBuffer`, `SubscriptionReconnectDelay` and
+  `SubscriptionReconnectCeiling`. `Publish` still runs every `IEventHandler` and reaches every open page that hears the
+  event; a page that re-read on an event declares it on its query, `.On<E>()`
+  ([queries and commands](docs/query.md)). The work bell and work list (`Ui.WorkNotices`, `Ui.WorkList`) read their rows
+  through a query that reloads on `WorkReported`, with no polling and no watch of their own; a browser app's bell no
+  longer reads a server's rows.
+- **BREAKING — `Rask.Cqrs.Client` and `Rask.Cqrs.Server` are deleted.** That is the browser's HTTP dispatcher
+  (`AddRaskCqrsClient`), its endpoint (`AddRaskCqrsServer`, `MapRaskCqrs`, `/_rask/cqrs/request`), the server-sent event
+  stream for subscriptions, chunked uploads, `RemoteEndpointDefaults`, `BadRequestException` and the `Rask:Cqrs:Server`
+  settings. `RaskApp.Serve()` serves the browser bundle beside the app's minimal API, and external callers use
+  `Rask.Api`. Codecs are generated for `[OffThread]` messages, or for a third-party transport that marks its assembly
+  `[assembly: RaskCqrsTransport]`.
+- **BREAKING — the `wasm-hosted` template is gone**; `rask new` offers `server` and `wasm`.
+- **The site's CQRS counter and subscriptions demos are removed**, with the subscriptions guide; the old
+  `/docs/guides/subscriptions` and `/broadcast` addresses land on the queries guide.
 - **The `Audited` trait and the stored-data rule audit are gone; neither shipped in a release.** Rask has no audit-trail
   feature: `Audited`, `TraitSet.Audited`, `AuditEntry` and its `Audits` table, `AuditFormat`,
   `AuditFormat<TRow, TUserId>`, `AuditedWrite<TUserId>`, `AuditAction`, `AuditValue` and `m.AuditAs(…)` are removed —
@@ -2547,6 +3729,26 @@ them until tagged releases begin.
   warning [RASK124](docs/diagnostics.md#rask124). An event that was publishable anonymously through one handler's
   `[AllowAnonymous]` now asks what its other handlers ask; give them the same attributes to keep it open.
 ### Performance
+- **SQL Server: a list in a query is one parameter, so every length shares one plan** (Rask.SqlServer; Eszaf perf
+  survey 2026-12-07, item 5). Before: `ids.Contains(x.Id)` went as EF Core 11's default — a parameter per value,
+  padded to buckets (exact to 5, by tens to 150, by fifties to 750, by hundreds to 2,000) — so each statement still
+  compiled a plan per bucket; Eszaf's server held 2,870 prepared plans, 1.3 GB, 791 of them used once. After:
+  `UseRaskSqlServer` sets `UseParameterizedCollectionMode(ParameterTranslationMode.Parameter)`: the list is one JSON
+  parameter read by `OPENJSON`, one plan per statement. Why not keep the padding: it is already EF's default and the
+  bloat above is what it leaves. The cost: SQL Server estimates an `OPENJSON` list at a fixed row count instead of
+  sniffing the values, which EF Core's docs name as the reason for its default; Rask's and its apps' lists are key
+  lookups (`IN` over an indexed id), where the estimate does not change the seek, and a query whose plan needs the
+  values says `EF.Constant(ids)`. `OPENJSON`'s values carry the database's default collation, so a text column
+  declared with another one (an adopted schema) compared with a list of strings fails with error 468; Rask's own
+  columns take the default. Below compatibility level 130 (no `OPENJSON`) lists keep EF's default. PostgreSQL
+  already sends one array parameter (`= ANY(@ids)`, Npgsql's default, now asserted); SQLite keeps EF's padded
+  parameters.
+- **A dry run asks a unique rule per 2,000 rows, not per row** (Rask.Data; Eszaf perf survey 2026-12-07, item 1).
+  Before: `DryRun` (an operation's `DryRunX`, a form's field check) sent one `EXISTS` per new or changed row per
+  `IsUnique("…")` rule — a refund of 10,000 claims, 10,000 round trips. After: the rows are asked per rule, 2,000 at a
+  time, as one query that reads back the stored rows holding any of their values (`col IN (…)`); only a row a stored
+  row may collide with is asked again on its own, for its key and its sentence. 4,001 new rows: 3 queries
+  (`UniqueRuleDryRunCostTests`). Saves still ask nothing before the index decides (a4c83b838).
 - **`TestDatabase.Start<TContext>()` copies the model's schema instead of creating it per test.** Before: every
   in-memory database ran `EnsureCreated`, ~74 ms median for a 54-table model (9 ms at best, on a loaded machine).
   After: the first database over a model creates the schema and keeps an empty copy; every later one is restored
@@ -4766,7 +5968,7 @@ references these packages itself, pin them beside the Rask packages:
   onChosen: (http, partner) => …)` (or `find: (long id, …)` for numbered tenants) — Rask owns `POST /api/tenant`
   (`TenantChoiceOptions.Path`) and the rules Rask.Auth's choice keeps (the `X-Rask-Auth` header, `403` for a
   cross-site `Sec-Fetch-Site`, a signed-in user holding `TenantChoiceOptions.Role` (admin) who does not
-  `BelongsToTenant`), reads a `Guid` or a number, refuses an id `find` does not know (`400`), and hands the app the
+  `PerTenant`), reads a `Guid` or a number, refuses an id `find` does not know (`400`), and hands the app the
   tenant — `null` when the admin leaves — to write where its sign-in lives. A live page calls
   `Auth.ActInTenant(id, returnUrl)` / `Auth.LeaveTenant()` exactly as with Rask.Auth: the choice reaches `onChosen`
   on the browser's own request through the sign-in relay, and the page loads again in the tenant. See

@@ -19,7 +19,7 @@ namespace Rask.Batteries.Generators.Analyzers;
 ///     <para>
 ///         The pair is two members for one thing, and only one of them is guarded: the aggregate's other methods, and
 ///         anything that reaches the field, change the list without RASK180 seeing it. <c>HasMany&lt;X&gt;</c> is the
-///         list and the view at once, its mutators the aggregate's alone, its <c>Sync</c> the form's rows made children —
+///         list and the view at once, its mutators the aggregate's alone, its generated <c>Update</c> the form's rows made children —
 ///         and EF Core maps it as it mapped the field, so the move writes no migration.
 ///     </para>
 ///     <para>

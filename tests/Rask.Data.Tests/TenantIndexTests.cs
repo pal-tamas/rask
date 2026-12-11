@@ -21,7 +21,7 @@ public sealed class Carrier : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpda
     public string Region { get; private set; } = "";
 
     public static Carrier Named(string name, string code) =>
-        new() { Id = Guid.NewGuid(), Name = name, Code = code, Country = "HU", Region = "EU" };
+        new() { Name = name, Code = code, Country = "HU", Region = "EU" };
 
     public static void Configure(EntityTypeBuilder<Carrier> builder)
     {
@@ -113,7 +113,7 @@ public sealed class TenantIndexTests : IDisposable
 
     private static async Task SaveAsync(Guid tenant, Carrier carrier)
     {
-        using (Tenant.Use(tenant))
+        using (TenantInFlight.Use(tenant))
         {
             await carrier.Save(cancellationToken: TestContext.Current.CancellationToken);
         }

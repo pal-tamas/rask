@@ -2,8 +2,6 @@
 Rask.Dashboard.Pages.StoragePage
 Rask.Dashboard.Pages.StoragePage.Search.get -> string?
 Rask.Dashboard.Pages.StoragePage.Search.set -> void
-Rask.Dashboard.Pages.__RaskNav_StoragePage
-Rask.Dashboard.Pages.__RaskNav_StoragePage.extension(Rask.Dashboard.Pages.StoragePage!)
 Rask.Dashboard.Panels.IStoragePanelReader
 Rask.Dashboard.Panels.IStoragePanelReader.IsAvailable.get -> bool
 Rask.Dashboard.Panels.IStoragePanelReader.Page(string? search, int skip, int take, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<(System.Collections.Generic.IReadOnlyList<Rask.Dashboard.Panels.StoredFileRow!>! Rows, int Total)>!
@@ -68,8 +66,6 @@ override Rask.Dashboard.Panels.StoredFileRow.Equals(object? obj) -> bool
 override Rask.Dashboard.Panels.StoredFileRow.GetHashCode() -> int
 override Rask.Dashboard.Panels.StoredFileRow.ToString() -> string!
 static Rask.Dashboard.Routes.StoragePage(string? Search = null) -> Rask.Core.Routing.RouteUrl
-static Rask.Dashboard.Pages.__RaskNav_StoragePage.Url(string? Search = null) -> Rask.Core.Routing.RouteUrl
-static Rask.Dashboard.Pages.__RaskNav_StoragePage.extension(Rask.Dashboard.Pages.StoragePage!).Url(string? Search = null) -> Rask.Core.Routing.RouteUrl
 static Rask.Dashboard.Panels.ProviderUsage.operator !=(Rask.Dashboard.Panels.ProviderUsage? left, Rask.Dashboard.Panels.ProviderUsage? right) -> bool
 static Rask.Dashboard.Panels.ProviderUsage.operator ==(Rask.Dashboard.Panels.ProviderUsage? left, Rask.Dashboard.Panels.ProviderUsage? right) -> bool
 static Rask.Dashboard.Panels.StorageStats.Empty.get -> Rask.Dashboard.Panels.StorageStats
@@ -146,18 +142,6 @@ Rask.Dashboard.Pages.QueuePage.Show.set -> void
 Rask.Dashboard.Routes
 Rask.Dashboard.Pages.SystemPage
 Rask.Dashboard.Pages.SystemPage.SystemPage(Rask.Dashboard.Panels.ISystemPanelReader! system, Rask.Dashboard.OpsOptions! options, System.TimeProvider! timeProvider) -> void
-Rask.Dashboard.Pages.__RaskNav_CachePage
-Rask.Dashboard.Pages.__RaskNav_CachePage.extension(Rask.Dashboard.Pages.CachePage!)
-Rask.Dashboard.Pages.__RaskNav_DashboardLayout
-Rask.Dashboard.Pages.__RaskNav_DashboardLayout.extension(Rask.Dashboard.Pages.DashboardLayout!)
-Rask.Dashboard.Pages.__RaskNav_LogsPage
-Rask.Dashboard.Pages.__RaskNav_LogsPage.extension(Rask.Dashboard.Pages.LogsPage!)
-Rask.Dashboard.Pages.__RaskNav_OverviewPage
-Rask.Dashboard.Pages.__RaskNav_OverviewPage.extension(Rask.Dashboard.Pages.OverviewPage!)
-Rask.Dashboard.Pages.__RaskNav_QueuePage
-Rask.Dashboard.Pages.__RaskNav_QueuePage.extension(Rask.Dashboard.Pages.QueuePage!)
-Rask.Dashboard.Pages.__RaskNav_SystemPage
-Rask.Dashboard.Pages.__RaskNav_SystemPage.extension(Rask.Dashboard.Pages.SystemPage!)
 Rask.Dashboard.Panels.BackupReplicationInfo
 Rask.Dashboard.Panels.BackupReplicationInfo.<Clone>$() -> Rask.Dashboard.Panels.BackupReplicationInfo!
 Rask.Dashboard.Panels.BackupReplicationInfo.BackupReplicationInfo(bool IsReplicating, System.DateTimeOffset? LastStartedAt, int RestartCount, string? LastError) -> void
@@ -381,18 +365,6 @@ static Rask.Dashboard.Routes.LogsPage(string? View = null, string? Level = null,
 static Rask.Dashboard.Routes.OverviewPage() -> Rask.Core.Routing.RouteUrl
 static Rask.Dashboard.Routes.QueuePage(string! Queue, string? Show = null) -> Rask.Core.Routing.RouteUrl
 static Rask.Dashboard.Routes.SystemPage() -> Rask.Core.Routing.RouteUrl
-static Rask.Dashboard.Pages.__RaskNav_CachePage.Url(string? Search = null) -> Rask.Core.Routing.RouteUrl
-static Rask.Dashboard.Pages.__RaskNav_CachePage.extension(Rask.Dashboard.Pages.CachePage!).Url(string? Search = null) -> Rask.Core.Routing.RouteUrl
-static Rask.Dashboard.Pages.__RaskNav_DashboardLayout.Url() -> Rask.Core.Routing.RouteUrl
-static Rask.Dashboard.Pages.__RaskNav_DashboardLayout.extension(Rask.Dashboard.Pages.DashboardLayout!).Url() -> Rask.Core.Routing.RouteUrl
-static Rask.Dashboard.Pages.__RaskNav_LogsPage.Url(string? View = null, string? Level = null, string? Category = null, string? Query = null, int? Page = null) -> Rask.Core.Routing.RouteUrl
-static Rask.Dashboard.Pages.__RaskNav_LogsPage.extension(Rask.Dashboard.Pages.LogsPage!).Url(string? View = null, string? Level = null, string? Category = null, string? Query = null, int? Page = null) -> Rask.Core.Routing.RouteUrl
-static Rask.Dashboard.Pages.__RaskNav_OverviewPage.Url() -> Rask.Core.Routing.RouteUrl
-static Rask.Dashboard.Pages.__RaskNav_OverviewPage.extension(Rask.Dashboard.Pages.OverviewPage!).Url() -> Rask.Core.Routing.RouteUrl
-static Rask.Dashboard.Pages.__RaskNav_QueuePage.Url(string! Queue, string? Show = null) -> Rask.Core.Routing.RouteUrl
-static Rask.Dashboard.Pages.__RaskNav_QueuePage.extension(Rask.Dashboard.Pages.QueuePage!).Url(string! Queue, string? Show = null) -> Rask.Core.Routing.RouteUrl
-static Rask.Dashboard.Pages.__RaskNav_SystemPage.Url() -> Rask.Core.Routing.RouteUrl
-static Rask.Dashboard.Pages.__RaskNav_SystemPage.extension(Rask.Dashboard.Pages.SystemPage!).Url() -> Rask.Core.Routing.RouteUrl
 static Rask.Dashboard.Panels.BackupReplicationInfo.operator !=(Rask.Dashboard.Panels.BackupReplicationInfo? left, Rask.Dashboard.Panels.BackupReplicationInfo? right) -> bool
 static Rask.Dashboard.Panels.BackupReplicationInfo.operator ==(Rask.Dashboard.Panels.BackupReplicationInfo? left, Rask.Dashboard.Panels.BackupReplicationInfo? right) -> bool
 static Rask.Dashboard.Panels.BackupSnapshotInfo.operator !=(Rask.Dashboard.Panels.BackupSnapshotInfo? left, Rask.Dashboard.Panels.BackupSnapshotInfo? right) -> bool
@@ -450,20 +422,6 @@ Rask.Dashboard.Pages.CachePage.CachePage(Rask.Dashboard.Panels.ICachePanelReader
 Rask.Dashboard.Pages.DashboardLayout.DashboardLayout(System.Collections.Generic.IEnumerable<Rask.Dashboard.Panels.IQueuePanel!>! queues, Rask.Core.Routing.RouteState! route, Rask.Dashboard.DashboardSecurityState! security) -> void
 Rask.Dashboard.Pages.LogsPage.LogsPage(Rask.Dashboard.Logging.DashboardLogBuffer! buffer, Rask.Dashboard.OpsOptions! options, System.TimeProvider! timeProvider) -> void
 Rask.Dashboard.Pages.StoragePage.StoragePage(Rask.Dashboard.Panels.IStoragePanelReader! storage, Rask.Dashboard.OpsOptions! options, System.TimeProvider! timeProvider) -> void
-static Rask.Dashboard.Pages.__RaskNav_CachePage.Go(string? Search = null) -> Rask.Core.GoTo!
-static Rask.Dashboard.Pages.__RaskNav_CachePage.extension(Rask.Dashboard.Pages.CachePage!).Go(string? Search = null) -> Rask.Core.GoTo!
-static Rask.Dashboard.Pages.__RaskNav_DashboardLayout.Go() -> Rask.Core.GoTo!
-static Rask.Dashboard.Pages.__RaskNav_DashboardLayout.extension(Rask.Dashboard.Pages.DashboardLayout!).Go() -> Rask.Core.GoTo!
-static Rask.Dashboard.Pages.__RaskNav_LogsPage.Go(string? View = null, string? Level = null, string? Category = null, string? Query = null, int? Page = null) -> Rask.Core.GoTo!
-static Rask.Dashboard.Pages.__RaskNav_LogsPage.extension(Rask.Dashboard.Pages.LogsPage!).Go(string? View = null, string? Level = null, string? Category = null, string? Query = null, int? Page = null) -> Rask.Core.GoTo!
-static Rask.Dashboard.Pages.__RaskNav_OverviewPage.Go() -> Rask.Core.GoTo!
-static Rask.Dashboard.Pages.__RaskNav_OverviewPage.extension(Rask.Dashboard.Pages.OverviewPage!).Go() -> Rask.Core.GoTo!
-static Rask.Dashboard.Pages.__RaskNav_QueuePage.Go(string! Queue, string? Show = null) -> Rask.Core.GoTo!
-static Rask.Dashboard.Pages.__RaskNav_QueuePage.extension(Rask.Dashboard.Pages.QueuePage!).Go(string! Queue, string? Show = null) -> Rask.Core.GoTo!
-static Rask.Dashboard.Pages.__RaskNav_StoragePage.Go(string? Search = null) -> Rask.Core.GoTo!
-static Rask.Dashboard.Pages.__RaskNav_StoragePage.extension(Rask.Dashboard.Pages.StoragePage!).Go(string? Search = null) -> Rask.Core.GoTo!
-static Rask.Dashboard.Pages.__RaskNav_SystemPage.Go() -> Rask.Core.GoTo!
-static Rask.Dashboard.Pages.__RaskNav_SystemPage.extension(Rask.Dashboard.Pages.SystemPage!).Go() -> Rask.Core.GoTo!
 Rask.Dashboard.Panels.QueueCounts.Deconstruct(out int Due, out int Delayed, out int Failed, out int Processed, out int Running) -> void
 Rask.Dashboard.Panels.QueueCounts.QueueCounts(int Due, int Delayed, int Failed, int Processed, int Running = 0) -> void
 Rask.Dashboard.Panels.QueueCounts.Running.get -> int
@@ -495,8 +453,6 @@ static Rask.Dashboard.Panels.BatteryStatus.operator !=(Rask.Dashboard.Panels.Bat
 static Rask.Dashboard.Panels.BatteryStatus.operator ==(Rask.Dashboard.Panels.BatteryStatus? left, Rask.Dashboard.Panels.BatteryStatus? right) -> bool
 Rask.Dashboard.Pages.EventsPage
 Rask.Dashboard.Pages.EventsPage.EventsPage(Rask.Dashboard.Panels.IEventsPanelReader! events, Rask.Dashboard.OpsOptions! options) -> void
-Rask.Dashboard.Pages.__RaskNav_EventsPage
-Rask.Dashboard.Pages.__RaskNav_EventsPage.extension(Rask.Dashboard.Pages.EventsPage!)
 Rask.Dashboard.Panels.EventHandlerRow
 Rask.Dashboard.Panels.EventHandlerRow.<Clone>$() -> Rask.Dashboard.Panels.EventHandlerRow!
 Rask.Dashboard.Panels.EventHandlerRow.DeadLetters.get -> int
@@ -523,10 +479,6 @@ Rask.Dashboard.Panels.IEventsPanelReader.Rows(System.Threading.CancellationToken
 override Rask.Dashboard.Panels.EventHandlerRow.Equals(object? obj) -> bool
 override Rask.Dashboard.Panels.EventHandlerRow.GetHashCode() -> int
 override Rask.Dashboard.Panels.EventHandlerRow.ToString() -> string!
-static Rask.Dashboard.Pages.__RaskNav_EventsPage.Go() -> Rask.Core.GoTo!
-static Rask.Dashboard.Pages.__RaskNav_EventsPage.Url() -> Rask.Core.Routing.RouteUrl
-static Rask.Dashboard.Pages.__RaskNav_EventsPage.extension(Rask.Dashboard.Pages.EventsPage!).Go() -> Rask.Core.GoTo!
-static Rask.Dashboard.Pages.__RaskNav_EventsPage.extension(Rask.Dashboard.Pages.EventsPage!).Url() -> Rask.Core.Routing.RouteUrl
 static Rask.Dashboard.Panels.EventHandlerRow.operator !=(Rask.Dashboard.Panels.EventHandlerRow? left, Rask.Dashboard.Panels.EventHandlerRow? right) -> bool
 static Rask.Dashboard.Panels.EventHandlerRow.operator ==(Rask.Dashboard.Panels.EventHandlerRow? left, Rask.Dashboard.Panels.EventHandlerRow? right) -> bool
 static Rask.Dashboard.Routes.EventsPage() -> Rask.Core.Routing.RouteUrl

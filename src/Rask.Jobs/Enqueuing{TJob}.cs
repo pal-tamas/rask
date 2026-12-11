@@ -81,8 +81,7 @@ public readonly struct Enqueuing<TJob>
 
     /// <summary>
     ///     Shows each job to whoever enqueues them, under the title <paramref name="title" /> gives it —
-    ///     <c>.Shown(j =&gt; $"Import of {j.Name}")</c> — as one group in their <c>Ui.WorkNotices</c> bell, with one bar for
-    ///     the whole batch and one toast when its last job ends.
+    ///     <c>.Shown(j =&gt; $"Import of {j.Name}")</c> — each <see cref="WorkReported" /> carrying the batch it belongs to.
     /// </summary>
     /// <param name="title">Each job's title, in words for the person who started it — at most 256 characters.</param>
     public Enqueuing<TJob> Shown(Func<TJob, string> title)

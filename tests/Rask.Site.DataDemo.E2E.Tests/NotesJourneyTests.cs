@@ -5,7 +5,7 @@ namespace Rask.Site.DataDemo.E2E.Tests;
 
 /// <summary>
 ///     The data demo the way a reader first uses it: the mouse into a field, the keyboard to type, the mouse on the
-///     button. EF Core writes a Rask.Data aggregate to SQLite in the tab, the save refreshes a Rask.Query list, FTS5
+///     button. EF Core writes a Rask.Data aggregate to SQLite in the tab, the save reads the page's query again, FTS5
 ///     ranks and marks a match, and the database survives a reload.
 /// </summary>
 public sealed class NotesJourneyTests(PlaywrightFixture playwright, DataDemoHost host)

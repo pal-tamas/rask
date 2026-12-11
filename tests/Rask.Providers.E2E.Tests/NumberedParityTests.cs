@@ -20,7 +20,9 @@ public sealed class NumberedFueling : Aggregate<NumberedFuelingId>
 
     public bool Merged { get; private set; }
 
+#pragma warning disable RASK269 // TA's numbering shape as it stands: the hand-held id is what the parity numbers past
     public NumberedFuelingId? FillId { get; private set; }
+#pragma warning restore RASK269
 
     public int? Sequence { get; private set; }
 
@@ -89,9 +91,11 @@ public sealed class NumberedShare : Aggregate<Guid>
 {
     private NumberedShare() { } // EF materialization
 
+#pragma warning disable RASK269 // TA's numbering shape as it stands: the hand-held id is what the parity numbers past
     public NumberedFuelingId FromId { get; private set; }
+#pragma warning restore RASK269
 
-    public static NumberedShare From(NumberedFueling fueling) => new() { Id = Guid.CreateVersion7(), FromId = fueling.Id };
+    public static NumberedShare From(NumberedFueling fueling) => new() { FromId = fueling.Id };
 }
 
 public sealed class NumberedDbContext(DbContextOptions<NumberedDbContext> options) : DbContext(options)

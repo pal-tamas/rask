@@ -73,13 +73,16 @@ public sealed class SignInProbeTests : IAsyncLifetime
 
     private async Task SignOut(string state)
     {
+        var (ownPage, proof) = SignInProbe.OwnPage(_site.Address, state);
         var context = await Requests.NewContextAsync(new APIRequestNewContextOptions
         {
             BaseURL = _site.Address.ToString(),
-            StorageState = state,
+            StorageState = ownPage,
         });
         await using var _ = context;
-        var answer = await context.PostAsync("/api/auth/logout");
+        var answer = await context.PostAsync(
+            "/api/auth/logout",
+            new APIRequestContextOptions { Headers = new Dictionary<string, string> { ["rask-page"] = proof } });
         Assert.Equal(204, answer.Status);
     }
 }

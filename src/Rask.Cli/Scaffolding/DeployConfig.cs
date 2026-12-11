@@ -142,6 +142,9 @@ internal sealed class DeployConfig
     /// </summary>
     public string[]? Volumes { get; set; }
 
+    /// <summary>How <c>rask db rehearse</c> rehearses the migrations on a copy of production (<see cref="RehearsalSettings"/>).</summary>
+    public RehearsalSettings? Rehearsal { get; set; }
+
     /// <summary>The <c>.rask/deploy.json</c> path under <paramref name="workingDirectory"/>.</summary>
     public static string PathFor(string workingDirectory) =>
         Path.Combine(workingDirectory, ".rask", "deploy.json");

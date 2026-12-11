@@ -28,7 +28,7 @@ internal sealed partial class UiCommandBehaviour : Component
                 + "key.",
             ]),
             UiDocsTopic.Key("modal").Heading("As a modal").Paragraphs([
-                "Flux's \"As a modal\" example is a bare `Ui.Modal` opened by a trigger, and from anywhere on the page "
+                "Flux's \"As a modal\" example is a bare `Ui.Dialog` opened by a trigger, and from anywhere on the page "
                 + "by its `Shortcut`; `Closable` puts the box's close button on it.",
                 "`data-rask-shortcut=\"mod+k\"` clicks its element when the combination is pressed: `mod` is ⌘ on a Mac "
                 + "and Ctrl elsewhere, beside `ctrl`, `alt`, `shift` and `meta`. A shortcut with no modifier does not "

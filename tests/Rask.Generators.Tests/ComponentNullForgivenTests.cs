@@ -17,7 +17,7 @@ public class ComponentNullForgivenTests
         [Route("/loaders/{id}")]
         public partial class LoaderPage : Component
         {
-            [RouteParam] public string Id { get; set; } = null!;
+            public string Id { get; set; } = null!;
             public string Heading { get; set; } = null!;
         }
         """;
@@ -29,7 +29,7 @@ public class ComponentNullForgivenTests
         [Route("/loaders/{id}")]
         public partial class LoaderPage : Component
         {
-            [RouteParam] public string Id { get; set; }
+            public string Id { get; set; }
         }
         """;
 

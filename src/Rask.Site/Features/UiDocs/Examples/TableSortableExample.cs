@@ -21,7 +21,7 @@ public sealed partial class TableSortableExample : Component
     ];
 
     private string _sortBy = "date";
-    private Ui.TableColumnDirection _direction = Ui.TableColumnDirection.Desc;
+    private SortDirection _direction = SortDirection.Descending;
     private int _page = 1;
 
     protected override Component? Render() =>
@@ -59,9 +59,9 @@ public sealed partial class TableSortableExample : Component
     // A second click on the sorted column turns it round; a first click on another starts it ascending.
     private void SortBy(string column)
     {
-        _direction = IsSortedBy(column) && _direction == Ui.TableColumnDirection.Asc
-            ? Ui.TableColumnDirection.Desc
-            : Ui.TableColumnDirection.Asc;
+        _direction = IsSortedBy(column) && _direction == SortDirection.Ascending
+            ? SortDirection.Descending
+            : SortDirection.Ascending;
         _sortBy = column;
         _page = 1;
     }
@@ -75,7 +75,7 @@ public sealed partial class TableSortableExample : Component
             _ => order => order.Placed,
         };
 
-        return _direction == Ui.TableColumnDirection.Asc ? Orders.OrderBy(key) : Orders.OrderByDescending(key);
+        return _direction == SortDirection.Ascending ? Orders.OrderBy(key) : Orders.OrderByDescending(key);
     }
 
     private static Ui.Color? Hue(string status) => status switch

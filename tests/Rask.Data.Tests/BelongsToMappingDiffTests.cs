@@ -2,6 +2,8 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Metadata;
 using Rask.Data.Tests.Shapes;
+using Rask.Data.Tests.Shapes.ChildReferenced;
+using Rask.Data.Tests.Shapes.HandChildReferenced;
 using Hand = Rask.Data.Tests.Shapes.HandReferenced;
 using Referenced = Rask.Data.Tests.Shapes.Referenced;
 
@@ -81,6 +83,51 @@ public sealed class BelongsToMappingDiffTests
         var excavator = referenced.GetService<IDesignTimeModel>().Model.FindEntityType(typeof(Referenced.Excavator))!;
 
         Assert.Equal(DeleteBehavior.SetNull, Assert.Single(excavator.GetForeignKeys()).DeleteBehavior);
+    }
+
+    [Fact]
+    public void On_sqlite_a_hand_written_child_id_and_a_BelongsTo_to_the_child_create_the_same_schema_and_no_migration()
+    {
+        using var hand = new HandChildReferencedContext(
+            OptionsLayout.LikeAddDbContext<HandChildReferencedContext>().UseSqlite(Sqlite).Options);
+        using var referenced = new ChildReferencedContext(
+            OptionsLayout.LikeAddDbContext<ChildReferencedContext>().UseSqlite(Sqlite).Options);
+
+        var (forward, back) = ValueObjectMappingDiff.Between(hand, referenced);
+
+        Assert.Empty(forward);
+        Assert.Empty(back);
+        Assert.Equal(Lines(hand.Database.GenerateCreateScript()), Lines(referenced.Database.GenerateCreateScript()));
+    }
+
+    [Fact]
+    public void On_sql_server_offline_a_hand_written_child_id_and_a_BelongsTo_to_the_child_are_no_migration()
+    {
+        using var hand = new HandChildReferencedContext(
+            OptionsLayout.LikeAddDbContext<HandChildReferencedContext>().UseSqlServer(OfflineSqlServer).Options);
+        using var referenced = new ChildReferencedContext(
+            OptionsLayout.LikeAddDbContext<ChildReferencedContext>().UseSqlServer(OfflineSqlServer).Options);
+
+        var (forward, back) = ValueObjectMappingDiff.Between(hand, referenced);
+
+        Assert.Empty(forward);
+        Assert.Empty(back);
+    }
+
+    [Fact]
+    public void A_BelongsTo_to_a_child_is_an_indexed_key_to_the_childs_table_that_never_cascades()
+    {
+        using var referenced = new ChildReferencedContext(
+            OptionsLayout.LikeAddDbContext<ChildReferencedContext>().UseSqlite(Sqlite).Options);
+
+        var bake = referenced.GetService<IDesignTimeModel>().Model.FindEntityType(typeof(Shapes.ChildReferenced.Bake))!;
+        var key = Assert.Single(bake.GetForeignKeys());
+
+        Assert.Empty(bake.GetNavigations());
+        Assert.Equal(("TrayId", typeof(OvenTrayId?), typeof(OvenTray)), (key.Properties.Single().Name, key.Properties.Single().ClrType, key.PrincipalEntityType.ClrType));
+        Assert.Equal(DeleteBehavior.NoAction, key.DeleteBehavior);
+        Assert.False(key.IsRequired);
+        Assert.NotNull(bake.FindIndex(key.Properties));
     }
 
     // The script's lines in any order: a reference's column follows the declared ones on a new table, where a hand-written

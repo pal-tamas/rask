@@ -293,7 +293,7 @@ public sealed class UiKitRichInputsTests(WasmExampleAppFixture app, PlaywrightFi
         var inline = Page.Locator("[data-testid='ui-upload-inline']");
 
         await StepAsync("every example on the page renders with a real size", () => RealSize.EveryExampleAsync(Page,
-            "ui-upload|ui-upload-inline|ui-upload-progress|ui-upload-disabled|ui-upload-custom|ui-upload-single|ui-upload-multiple|ui-file-picker"));
+            "ui-upload|ui-upload-inline|ui-upload-progress|ui-upload-disabled|ui-upload-custom|ui-upload-single|ui-upload-multiple|ui-file-field"));
 
         await StepAsync("a file upload takes chosen files, lists them and removes one", async () =>
         {
@@ -499,20 +499,16 @@ public sealed class UiKitRichInputsTests(WasmExampleAppFixture app, PlaywrightFi
             Assert.Equal(string.Empty, await upload.EvaluateAsync<string>("u => u.style.getPropertyValue('--rask-progress')"));
         });
 
-        await StepAsync("a bound file picker keeps the picked file for the submit and refuses one too large", async () =>
+        await StepAsync("a field bound to a file keeps the picked file for the submit", async () =>
         {
-            var picker = Page.Locator("[data-testid='ui-file-picker']");
+            var field = Page.Locator("[data-testid='ui-file-field']");
 
-            await picker.Locator("input[type=file]").SetInputFilesAsync(
-                new FilePayload { Name = "huge.pdf", MimeType = "application/pdf", Buffer = new byte[150_000] });
-            await Expect(picker).ToContainTextAsync("The file is too large.");
-            await picker.Locator("input[type=file]").SetInputFilesAsync(
+            await field.Locator("input[type=file]").SetInputFilesAsync(
                 new FilePayload { Name = "scan.pdf", MimeType = "application/pdf", Buffer = new byte[2_048] });
-            await Expect(picker.Locator("[data-ui-file-item]")).ToContainTextAsync("scan.pdf");
-            await picker.GetByRole(AriaRole.Button, new() { Name = "Save" }).ClickAsync();
+            await Expect(field.Locator("[data-ui-file-item]")).ToContainTextAsync("scan.pdf");
+            await field.GetByRole(AriaRole.Button, new() { Name = "Save" }).ClickAsync();
 
-            await Expect(Page.Locator("#ui-file-picker-saved")).ToHaveTextAsync("Saved scan.pdf (2048 bytes).");
-            await Expect(picker).Not.ToContainTextAsync("The file is too large.");
+            await Expect(Page.Locator("#ui-file-field-saved")).ToHaveTextAsync("Saved scan.pdf (2048 bytes).");
         });
     });
 

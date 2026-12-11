@@ -5,7 +5,7 @@ using Rask.Core.Live;
 namespace Rask.Data;
 
 /// <summary>
-///     The page's services made ambient around its work — where a save finds <see cref="QueryDataChanges" /> —
+///     The page's services made ambient around its work — the scope a save and a read find —
 ///     and, the first time, the model surface pointed at the app's context.
 /// </summary>
 /// <remarks>

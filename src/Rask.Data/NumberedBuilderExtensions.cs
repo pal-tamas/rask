@@ -22,6 +22,10 @@ namespace Rask.Data;
 ///         their value. The number is a whole number, nullable when a row can have none, or a one-value value object over
 ///         one. A row whose group is null is not numbered.
 ///     </para>
+///     <para>
+///         A numbering declared on a table that has rows, or whose rules change, is numbered whole once by the migration
+///         <c>rask db add</c> writes next — with no call in the app.
+///     </para>
 /// </remarks>
 public static class NumberedBuilderExtensions
 {
@@ -58,11 +62,13 @@ public static class NumberedBuilderExtensions
             throw new ArgumentException($"Numbered({number}) numbers rows by their key, and {typeof(TEntity).Name}'s is several columns.", nameof(number));
         }
 
+        var property = entity.Property(number).ValueGeneratedNever();
         var declared = new Numbering<TEntity>(
-            name, number, within, NumberingOrder.Members(by), skip,
+            // A reference the rows are counted within, or ordered by, is its column: the id, in SQL and in memory alike.
+            name, number, BelongsToColumns.AsColumn(within), [.. NumberingOrder.Members(by).Select(BelongsToColumns.AsColumn)], skip,
             (rows, value, cancellationToken) =>
-                rows.ExecuteUpdateAsync(set => set.SetProperty(number, value is null ? default! : (TNumber)value), cancellationToken));
-        entity.Property(number).ValueGeneratedNever();
+                rows.ExecuteUpdateAsync(set => set.SetProperty(number, value is null ? default! : (TNumber)value), cancellationToken),
+            rules => property.HasAnnotation(NumberedMigration.Annotation, rules));
         Numberings.Declare(declared);
         return declared;
     }

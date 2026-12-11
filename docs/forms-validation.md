@@ -1,9 +1,9 @@
 # Forms — validation
 
 **A rule that decides what may be saved lives in the domain**, and a form that writes asks it there: a value object's
-own rule, the aggregate's `Rules()`, an operation's `Refuse` and a unique index are shown under their field by
+own rule, the aggregate's `Rules()` and a unique index are shown under their field by
 [`Form.For(Aggregate.Operation, id)`](forms.md#a-form-over-an-operation) with nothing written on the form
-([rules in a value object](#rules-in-a-value-object), [domain modelling](domain.md)). This page is also how a form
+([rules in a value object](#rules-in-a-value-object), [domain modelling](domain.md)); an operation's own refusal (a `Conflict` it throws) is shown above the form. This page is also how a form
 that writes nothing — a search box, a filter, a sign-in — says its rules: `.Validate(…)` on an input, or on the form
 for a rule that spans fields. DataAnnotations and FluentValidation are [also supported](#also-supported-dataannotations).
 
@@ -180,6 +180,26 @@ works the same way; one named `Validate` on a value object an aggregate holds is
 ([RASK132](diagnostics.md#rask132)) — declare that one from a base record.
 
 <!-- demo:validation-value-object -->
+
+**A range of days is one field.** A property that holds a [`DateRange`](domain.md#ranges-of-days-daterange) — or a
+range of your own derived from it — is two date pickers under one label from one call,
+`Ui.Field.Bind(() => _model.Holiday)`. A last day before the first is said under the second picker, and so is a rule of
+the derived range that names `To`:
+
+```csharp
+public sealed partial record HolidayDates : DateRange
+{
+    protected override IEnumerable<Problem> Rules()
+    {
+        if (Days > 14)
+        {
+            yield return Problem.At(To, "A holiday is 14 days at most.");
+        }
+    }
+}
+```
+
+<!-- demo:validation-date-range -->
 
 **The framework's own sentences, for the common rules.** `Rules` answers in the reader's language from the
 [strings catalog](localization.md#translating-the-frameworks-own-text) — the kit carries the Hungarian — so a
@@ -435,7 +455,7 @@ save are one toast, each different sentence once, in order. A save refused for a
 record shows both, each in its place.
 
 ```csharp
-throw new RaskValidationException([new FieldFailure("The month is closed.", [])]);   // the summary, or a toast
+throw new MonthClosed();   // a Conflict of the app's own: the summary, or a toast
 ```
 
 Only a refusal with nowhere at all to be read — no bound field, no summary, and a hand-wired host whose
@@ -640,7 +660,7 @@ the control, gone at the first key of the correction. Three things set it apart 
 - **It comes first.** A required field says this instead of "required" — the reader did type something —
   and an inline `.Validate(…)` is not asked at all, because there is no value to hand it. Once a value
   arrives that fits, the field's own rules run as usual.
-- **It needs nothing switched on.** No attribute, no rule, and `AutoValidate(false)` does not remove it.
+- **It needs nothing switched on.** No attribute, no rule, and nothing removes it.
 - **The submit handler does not run** until the field holds a value that was read. On an edit form that is
   what keeps the stored value from being saved in place of the one on screen.
 
@@ -917,9 +937,9 @@ On a primitive member a rule works **exactly like the DataAnnotations attribute 
   (`Name`); a child row's under its place (`Parts[1].Quantity`), and a row's controls are told the hints its rules
   state.
 - **The save.** Every save asks a new row every rule and a stored row only the rules of the members it changes
-  (`MustAsync` included), and refuses with one `RaskValidationException` — `Supplier.Create(…)`,
+  (`MustAsync` included), and refuses with one `UnprocessableContent` — `Supplier.Create(…)`,
   `Supplier.Update(…)` and `Test.Refuses(…)` see the same failures under the same fields.
-- **The wire.** A request a model of your own carries is checked by the rules stated for it (400 + field failures).
+- **The wire.** A request a model of your own carries is checked by the rules stated for it (422 + field failures).
 - **Hints and columns.** Read off the validator's descriptor once per type: `NotEmpty()`/`NotNull()` is
   `[Required]` (the required badge, `aria-required`, NOT NULL), `MaximumLength`/`Length` is `[MaxLength]`/`[StringLength]`
   (`maxlength`/`minlength`, the column's length), `EmailAddress()` is `type="email"`, `Matches("^[A-Z]+$")` is
@@ -992,20 +1012,11 @@ the sync stage and the discovered validator the async one, so the existing pipel
 puts attributes first, and per-field first-error-wins means an attribute message shadows a
 FluentValidation one on the same field. Nothing was reordered to make this work.
 
-### Turning the automatic validators off
+### The automatic validators are always on
 
-The attribute pass and the discovered validator run with nothing declared. An app that writes its rules
-inline and wants only those says so once:
-
-```csharp
-RaskValidation.AutoValidate = false;          // every form, on any host
-Form.Model(_model).AutoValidate(false)[ … ]   // this form only
-```
-
-Inline `.Validate(…)` rules keep running: the switch only stops what was never written in the app, and a rule a
-property's type carries or the store owns keeps running too ([what the switch leaves on](validation.md)). It is one
-switch for the app, so it also stops the same two passes on a [dispatched request](validation.md#requests). The
-global off wins — a form cannot opt back in.
+The attribute pass and the discovered validator run with nothing declared, on every form and every
+[dispatched request](validation.md#requests), and there is no switch to turn them off: a rule written on the model is
+a rule. A form that wants only its inline `.Validate(…)` rules binds a model that carries none.
 
 ---
 

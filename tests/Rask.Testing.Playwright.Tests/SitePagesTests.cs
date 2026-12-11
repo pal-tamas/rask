@@ -10,7 +10,7 @@ public sealed class SitePagesTests
     {
         var pages = RaskSite.Pages<Program>();
 
-        Assert.Equal(["/", "/admin", "/login", "/save", "/wide"], pages);
+        Assert.Equal(["/", "/admin", "/guests", "/login", "/roster", "/save", "/wide"], pages);
     }
 
     [Fact]
@@ -26,7 +26,7 @@ public sealed class SitePagesTests
     [Fact]
     public void A_page_that_needs_a_value_is_left_out_and_an_optional_one_is_left_empty()
     {
-        Route[] table = [Route.To<Users>("/users/{id:int}"), Route.To<Reports>("/reports/{year?}")];
+        Route[] table = [Route.To<Users>("/users/{Id}"), Route.To<Reports>("/reports/{year?}")];
 
         var pages = SitePages.From(table);
 

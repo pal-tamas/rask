@@ -65,8 +65,8 @@ timeouts — see [Deployment](deployment.md). `AddRaskSpaHost` never compresses 
 response compression yourself, exclude that type too.
 
 > **WebAssembly is not a render mode.** A Rask app that runs in the browser is a single-page app of its own:
-> `rask new --template wasm` for a standalone one, or `rask new --template wasm-hosted` for a server that serves one from its
-> `Client/` folder. Either way the server renders none of its pages — see [serving a WebAssembly app](deployment.md#serving-a-webassembly-app).
+> `rask new --template wasm` for a standalone one, or a `RaskApp` that serves one with `Serve()`. Either way the server
+> renders none of its pages — see [serving a WebAssembly app](deployment.md#serving-a-webassembly-app).
 
 ## The initial GET waits for your data
 
@@ -130,33 +130,29 @@ protected override async Task OnMount()
 The render stops waiting the moment it sees a queued JS call, and the page finishes over the connection.
 Waiting would only have spent the whole budget on every page load.
 
-### Rask.Query
+### Queries
 
-A query is waited for too. `Rask.Query` starts its fetch inside the client rather than returning it from a
-lifecycle hook, so the render hands it over at the point a component reads it — which means the `GET` waits
-for exactly the queries that page actually displays:
+A query is waited for too. A component's `Query(…)` member starts its read where the render reads it rather
+than in a lifecycle hook, so the render hands it over at that point — which means the `GET` waits for exactly
+the queries that page actually displays:
 
 ```csharp
 public sealed partial class Orders : Component
 {
-    protected override Component? Render()
-    {
-        var orders = QueryClient.Query(new GetOrders());
-        return orders.IsLoading ? P["Loading…"] : Ul[orders.Data!.Select(o => Li[o.Ref])];
-    }
+    private Query<List<OrderRead>> Open => Query(() => Order.Where(o => o.Status == OrderStatus.Open));
+
+    protected override Component? Render() =>
+        Open.IsLoading ? P["Loading…"] : Ul[Open.Data!.Select(o => Li[o.Number])];
 }
 ```
 
 That page serves its orders, not its spinner.
 
-Only a query with **nothing to show** holds the response. One that is disabled (`QueryOptions.Enabled =
-false`) is pending but has nothing coming, so waiting for it would spend the whole budget to change nothing.
-One that is serving cached data while it revalidates has real content to render, and its refresh lands over
-the live connection.
+Only a query with **nothing to show** holds the response. One that still shows the previous key's rows has real
+content to render, and its new rows land over the live connection.
 
-Worth knowing when reasoning about cache hits: the query cache is registered **scoped** (`AddRaskQuery()`), and
-the static `QueryClient` reaches the current session's one — on the Server host, one cache per session. Every initial `GET` therefore starts cold — stale-while-revalidate only
-arises after a navigation inside a live session, never on a first paint.
+A query belongs to its component, so every initial `GET` starts cold: keeping rows while a newer read runs only
+arises inside a live session, never on a first paint.
 
 ## Caching
 
@@ -172,19 +168,21 @@ included — may keep it. Put public content that should be cached somewhere tha
 A path that falls through to the not-found page answers a real **404**, which tells caches, crawlers and uptime
 checks that a missing page is missing.
 
-The framework can only speak for the cases it knows about. `/products/9999` matches a real route and renders a
-perfectly ordinary "no such product" page — only the page knows:
+`/products/9999` matches a real route, and the page's `await Product.Find(Id)` throws `NotFound` for an id no
+row has: Rask then draws the not-found page in its place and answers **404** by itself
+([a page that finds nothing](routing.md#not-found-and-auth-gating)). A page that draws its own "no such product" state
+instead reads `FindOrDefault` and sets the status itself:
 
 ```csharp
 public sealed partial class ProductPage(IPageResponse response, IProducts products) : Component
 {
-    [RouteParam] public int Id { get; set; }
+    public int Id { get; set; }
 
     private Product? _product;
 
     protected override async Task OnMount()
     {
-        _product = await products.Find(Id);
+        _product = await products.FindOrDefault(Id);
         if (_product is null)
         {
             response.SetStatus(404);

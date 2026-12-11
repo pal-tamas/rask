@@ -72,6 +72,20 @@ public sealed class NoOverlapScriptTests
     }
 
     [Fact]
+    public void The_trigger_asks_only_a_row_that_is_new_or_whose_key_range_or_rows_changed()
+    {
+        using var context = new DeskBookingContext(Options());
+
+        var script = context.Database.GenerateCreateScript();
+
+        Assert.Contains("LEFT JOIN (SELECT * FROM deleted WHERE [cancelled]", script, StringComparison.Ordinal);
+        Assert.Contains("AS o ON o.[id] = n.[id]", script, StringComparison.Ordinal);
+        Assert.Contains(
+            "AND (o.[id] IS NULL OR NOT EXISTS (SELECT n.[desk_id], n.[starts_at], n.[ends_at] INTERSECT SELECT o.[desk_id], o.[starts_at], o.[ends_at]))",
+            script, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void A_key_of_a_max_type_is_carried_by_the_index_not_keyed_by_it()
     {
         using var context = new LockerLoanContext(Options<LockerLoanContext>());

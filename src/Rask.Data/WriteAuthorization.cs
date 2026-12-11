@@ -1,6 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.EntityFrameworkCore;
 using Rask.Core.Authorization;
-using Rask.Cqrs;
 
 namespace Rask.Data;
 
@@ -8,6 +8,8 @@ namespace Rask.Data;
 ///     Who may write an aggregate, as its <c>[Authorize]</c> says it: each write's rule, told at start-up by the code
 ///     generated beside its entries (<see cref="OperationRules" />), asked by every write — the entries, and the writes
 ///     that are no entry: <c>Save()</c>, <c>X.Create(x)</c>, <c>X.Update(id, x =&gt; …)</c>, <c>X.Delete(id)</c>.
+///     A step's rule and Create's guard their generated entry only: a save, and an insert the app's own code makes (a
+///     job, a loader, <c>X.New(…)</c> then <c>Save()</c>, <c>X.Create(x)</c>), ask the aggregate's own.
 /// </summary>
 /// <remarks>
 ///     <para>
@@ -24,16 +26,16 @@ namespace Rask.Data;
 /// </remarks>
 internal static class WriteAuthorization
 {
-    /// <summary>The rule of a save that inserts the aggregate.</summary>
-    internal const string Create = "Create";
-
     /// <summary>The rule of <c>X.Update(id, x =&gt; …)</c>.</summary>
     internal const string Update = "Update";
 
     /// <summary>The rule of a delete.</summary>
     internal const string Delete = "Delete";
 
-    /// <summary>The rule of a save over a stored aggregate, no step named: the aggregate's own <c>[Authorize]</c>.</summary>
+    /// <summary>
+    ///     The rule of a save no entry admitted — over a stored aggregate or inserting a new one — and of
+    ///     <c>X.Create(x)</c>: the aggregate's own <c>[Authorize]</c>.
+    /// </summary>
     internal const string Save = "Save";
 
     // The aggregate the entry in flight has asked the rule of; set inside the entry's own async flow, so it ends with it.
@@ -94,10 +96,10 @@ internal static class WriteAuthorization
         AccessRule.AdmitsNow(Current.Principal, [new AuthorizeAttribute { Roles = roles }]);
 
     /// <summary>The refusal of <paramref name="operation" /> to a principal <paramref name="rule" /> does not admit.</summary>
-    internal static ForbiddenException Forbidden(Type aggregate, string operation, IAuthorizeData[] rule)
+    internal static Forbidden Forbidden(Type aggregate, string operation, IAuthorizeData[] rule)
     {
         var signedIn = Current.Principal?.Identity?.IsAuthenticated == true;
-        return new ForbiddenException(
+        return new NotAdmitted(
             $"{aggregate.Name}.{operation} needs {AccessRule.Describe(rule)}, which " +
             (signedIn ? "the signed-in user does not meet." : "nobody signed in meets."),
             signedIn);

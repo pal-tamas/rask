@@ -115,7 +115,7 @@ public sealed partial class TableChartAccessibilityPage : Component
     private static readonly Visit[] Visits = [new("Mon", 3), new("Tue", 9), new("Wed", 5), new("Thu", 7)];
 
     private string _sortBy = "name";
-    private Ui.TableColumnDirection _direction = Ui.TableColumnDirection.Asc;
+    private SortDirection _direction = SortDirection.Ascending;
 
     protected override Component? HeadAssets => [Markup.Title["table and chart"], Markup.Style[Raw.Value(UiStylesheet.Css)]];
 
@@ -155,14 +155,14 @@ public sealed partial class TableChartAccessibilityPage : Component
 
     private void SortBy(string key)
     {
-        _direction = _sortBy == key && _direction == Ui.TableColumnDirection.Asc ? Ui.TableColumnDirection.Desc : Ui.TableColumnDirection.Asc;
+        _direction = _sortBy == key && _direction == SortDirection.Ascending ? SortDirection.Descending : SortDirection.Ascending;
         _sortBy = key;
     }
 
     private IEnumerable<(string Name, int Amount)> Sorted()
     {
         var sorted = _sortBy == "amount" ? Orders.OrderBy(order => order.Amount) : Orders.OrderBy(order => order.Name, StringComparer.Ordinal);
-        return _direction == Ui.TableColumnDirection.Asc ? sorted : sorted.Reverse();
+        return _direction == SortDirection.Ascending ? sorted : sorted.Reverse();
     }
 
     private sealed record Visit(string Day, int Visitors);

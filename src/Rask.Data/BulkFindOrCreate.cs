@@ -1,14 +1,13 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
-using Rask.Cqrs;
 using Rask.Wire;
 
 namespace Rask.Data;
 
 /// <summary>
 ///     <c>X.FindOrCreate</c>: the one aggregate a predicate matches, handed back as it is stored, or a new one built by its
-///     factory and saved when none does.
+///     factory and saved when none does — with whether it was made, <c>(T Row, bool Created)</c>.
 /// </summary>
 /// <remarks>
 ///     <para>
@@ -25,30 +24,24 @@ namespace Rask.Data;
 /// </remarks>
 internal static class BulkFindOrCreate
 {
-    internal static async Task<T> Run<[DynamicallyAccessedMembers(DataTrimming.Entity)] T>(
+    internal static async Task<(T Row, bool Created)> Run<[DynamicallyAccessedMembers(DataTrimming.Entity)] T>(
         Expression<Func<T, bool>> match, Func<Task<T>> create, CancellationToken cancellationToken)
         where T : class, IAggregate
     {
         ArgumentNullException.ThrowIfNull(match);
         ArgumentNullException.ThrowIfNull(create);
         cancellationToken = Ambient.Or(cancellationToken);
-        Tenant.DemandForWrite(typeof(T));
+        TenantInFlight.DemandForWrite(typeof(T));
 
         if (await FindAsync(match, cancellationToken).ConfigureAwait(false) is { } found)
         {
-            return found;
+            return (found, false);
         }
 
         var made = await create().ConfigureAwait(false);
         try
         {
-            // A row every tenant shares is made by whoever met it first in a file: a loader, which asks no Create rule.
-            if (ConventionRegistry.IsShared(typeof(T)))
-            {
-                WriteAuthorization.Admit(made);
-            }
-
-            return await GeneratedModelWrites.Save(made, cancellationToken: cancellationToken).ConfigureAwait(false);
+            return (await GeneratedModelWrites.Save(made, cancellationToken: cancellationToken).ConfigureAwait(false), true);
         }
         catch (Exception refused) when (AmbientTransaction.Current is null && RefusedByTheMatchedIndex(refused, match))
         {
@@ -60,59 +53,43 @@ internal static class BulkFindOrCreate
                 throw;
             }
 
-            return winner;
+            return (winner, false);
         }
     }
 
     private static async Task<T?> FindAsync<[DynamicallyAccessedMembers(DataTrimming.Entity)] T>(
         Expression<Func<T, bool>> match, CancellationToken cancellationToken)
+        where T : class, IAggregate =>
+        await KeyAsync(match, "FindOrCreate", cancellationToken).ConfigureAwait(false) is { } key
+            ? await GeneratedModelWrites.Find<T>(key, cancellationToken).ConfigureAwait(false)
+            : null;
+
+    // The key of the one row the match finds, or null when none does; two are refused, naming the write.
+    internal static async Task<object?> KeyAsync<[DynamicallyAccessedMembers(DataTrimming.Entity)] T>(
+        Expression<Func<T, bool>> match, string write, CancellationToken cancellationToken)
         where T : class, IAggregate
     {
         List<object> keys;
         var context = Db.CreateContext();
         await using (context.ConfigureAwait(false))
         {
-            var key = BulkKeys.Of<T>(context, "FindOrCreate");
-            keys = await BulkKeys.Read(Searched<T>(context).Where(match), key).Take(2).ToListAsync(cancellationToken)
+            var key = BulkKeys.Of<T>(context, write);
+            keys = await BulkKeys.Read(context.Set<T>().Where(match), key).Take(2).ToListAsync(cancellationToken)
                 .ConfigureAwait(false);
         }
 
         return keys switch
         {
             [] => null,
-            [var one] => await FoundAsync<T>(one, cancellationToken).ConfigureAwait(false)
-                         ?? throw GeneratedModelWrites.Missing<T>(one),
+            [var one] => one,
             _ => throw new InvalidOperationException(
-                $"{typeof(T).Name}.FindOrCreate matched more than one {typeof(T).Name}, so it cannot tell which to hand " +
+                $"{typeof(T).Name}.{write} matched more than one {typeof(T).Name}, so it cannot tell which to hand " +
                 $"back: match on what makes one unique, and back it with a unique index (b.IsUnique(…))."),
         };
     }
 
-    // A shared row is matched among every tenant's uses — the one a loader meets may be another tenant's so far — with
-    // its soft delete still standing; any other aggregate through every filter it has.
-    private static IQueryable<T> Searched<[DynamicallyAccessedMembers(DataTrimming.Entity)] T>(DbContext context)
-        where T : class =>
-        ConventionRegistry.IsShared(typeof(T))
-            ? context.Set<T>().IgnoreQueryFilters([ModelBuilderExtensions.TenantFilter])
-            : context.Set<T>();
-
-    private static async Task<T?> FoundAsync<[DynamicallyAccessedMembers(DataTrimming.Entity)] T>(object key, CancellationToken cancellationToken)
-        where T : class, IAggregate
-    {
-        if (!ConventionRegistry.IsShared(typeof(T)))
-        {
-            return await GeneratedModelWrites.Find<T>(key, cancellationToken).ConfigureAwait(false);
-        }
-
-        // Loaded across the tenants: the tenant in flight need not use it yet, and naming it is how it comes to.
-        using (Tenant.Across())
-        {
-            return await GeneratedModelWrites.Find<T>(key, cancellationToken).ConfigureAwait(false);
-        }
-    }
-
     // The save was refused by a unique index on the columns the match names — the race to create it, lost.
-    private static bool RefusedByTheMatchedIndex<[DynamicallyAccessedMembers(DataTrimming.Entity)] T>(Exception refused, Expression<Func<T, bool>> match)
+    internal static bool RefusedByTheMatchedIndex<[DynamicallyAccessedMembers(DataTrimming.Entity)] T>(Exception refused, Expression<Func<T, bool>> match)
         where T : class
     {
         using var context = Db.CreateContext();
@@ -122,7 +99,7 @@ internal static class BulkFindOrCreate
             return false;
         }
 
-        return refused is RaskValidationException { Failures.Count: > 0 } validation
+        return refused is UnprocessableContent { Failures.Count: > 0 } validation
             ? validation.Failures.All(failure => indexes.Exists(index =>
                 string.Equals(index.GetDatabaseName(), failure.Source, StringComparison.Ordinal)))
             : UniqueViolation.IsViolationOf(refused, indexes);

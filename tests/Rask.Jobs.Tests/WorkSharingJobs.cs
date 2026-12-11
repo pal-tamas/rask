@@ -42,7 +42,10 @@ public sealed class LoaderImportHandler(Recorder recorder) : ICommandHandler<Loa
     }
 }
 
-/// <summary>Ends as <see cref="Say" /> says: warn, refuse, note, refuse-then-throw, refuse-then-warn, note-then-warn.</summary>
+/// <summary>
+///     Ends as <see cref="Say" /> says: warn, refuse, note, refuse-then-throw, refuse-then-warn, note-then-warn, or a write
+///     it runs refused (conflict).
+/// </summary>
 public sealed record OutcomeJob(string Tag, string Say) : IJob;
 
 public sealed class OutcomeJobHandler(Recorder recorder) : ICommandHandler<OutcomeJob>
@@ -72,10 +75,18 @@ public sealed class OutcomeJobHandler(Recorder recorder) : ICommandHandler<Outco
                 Jobs.Note("1,200 rows kept");
                 Jobs.Warn("Some rows skipped");
                 break;
+            case "conflict":
+                throw new PricesClosed();
         }
 
         return Task.CompletedTask;
     }
+}
+
+/// <summary>A write the job runs refused: the price list is closed.</summary>
+public sealed class PricesClosed : Conflict
+{
+    public override string Sentence => "The price list is closed.";
 }
 
 /// <summary>A reader of the bell: their principal, in the scope they read through, as a signed-in session's.</summary>
@@ -102,12 +113,12 @@ internal static class Readers
     public static async Task<IReadOnlyList<WorkReported>> Board(JobsHarness h, Guid user, Guid? tenant, params string[] roles)
     {
         using var scope = SignedIn(h, user, roles);
-        using var where = tenant is { } t ? Tenant.Use(t) : null;
+        using var where = tenant is { } t ? TenantInFlight.Use(t) : null;
         return await scope.ServiceProvider.GetRequiredService<IWorkBoard>().Mine(lane: null, TestContext.Current.CancellationToken);
     }
 
-    /// <summary>The watch <paramref name="user" /> opens, admitted by the real policy — or null when it refused them.</summary>
-    public static async Task<WatchOwnWork?> Watch(JobsHarness h, Guid? user, Guid? tenant, params string[] roles)
+    /// <summary>Who <paramref name="user" /> is to the work, decided as the bell's board decides — or null for nobody signed in.</summary>
+    public static async Task<WorkViewer?> Viewer(JobsHarness h, Guid? user, Guid? tenant, params string[] roles)
     {
         using var scope = h.Get<IServiceScopeFactory>().CreateScope();
         if (user is { } who)
@@ -115,11 +126,8 @@ internal static class Readers
             scope.ServiceProvider.GetRequiredService<SignedInReader>().Current = SignedInReader.Principal(who, roles);
         }
 
-        using var where = tenant is { } t ? Tenant.Use(t) : null;
-        var watch = new WatchOwnWork(Lane: null);
-        var admitted = await scope.ServiceProvider.GetRequiredService<IWatchPolicy<WatchOwnWork>>()
-            .CanWatch(watch, TestContext.Current.CancellationToken);
-        return admitted ? watch : null;
+        using var where = tenant is { } t ? TenantInFlight.Use(t) : null;
+        return await WorkAccess.Viewer(scope.ServiceProvider, TestContext.Current.CancellationToken);
     }
 
     private static IServiceScope SignedIn(JobsHarness h, Guid user, string[] roles)

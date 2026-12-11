@@ -25,7 +25,7 @@ public sealed class DocSnippetTests
     // README.md — the only C# on the front page. It is a Page, so it also pins what a routable component
     // needs: a [Route] naming the URL it answers, and a parameterless render. This one returns a SINGLE
     // root rather than a collection expression, which is the case that proves a bare chain converts to
-    // Component? on the way out — see Build<T> in CLAUDE.md.
+    // Component? on the way out — see Build<T> in docs/development-workflow.md#the-load-bearing-invariants.
     [Fact]
     public void Readme_counter_example_compiles() => AssertCompiles("""
         using System;

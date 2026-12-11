@@ -193,7 +193,7 @@ public sealed partial class IdLinkKitPage(IdLinkStore store) : Component
         Ui.Button.Icon(Ui.IconName.Cog6Tooth).Tooltip("Beállítások"),
         Ui.Input.Of<string>().Key("always").Label("Keresés").Description("A lista szűrése."),
         _read ? Linked() : null,
-        Ui.Modal.Key("unnamed").Open(false)[Ui.Heading["Törlés"], Ui.Text["Biztos?"]],
+        Ui.Dialog.Key("unnamed").Open(false)[Ui.Heading["Törlés"], Ui.Text["Biztos?"]],
     ];
 
     private Component Linked() =>
@@ -225,8 +225,8 @@ public sealed partial class IdLinkKitPage(IdLinkStore store) : Component
                 Ui.Button["Műveletek"],
                 Ui.Menu[Ui.MenuItem.Key("rename")["Átnevezés"], Ui.MenuItem.Key("archive")["Archiválás"]]
             ],
-            Ui.ModalTrigger.Key("edit").Name("edit-profile")[Ui.Button["Szerkesztés"]],
-            Ui.Modal.Key("m-edit").Name("edit-profile")[Ui.Heading["Profil"], Ui.Input.Of<string>().Key("name").Label("Név")],
+            Ui.DialogTrigger.Key("edit").Name("edit-profile")[Ui.Button["Szerkesztés"]],
+            Ui.Dialog.Key("m-edit").Name("edit-profile")[Ui.Heading["Profil"], Ui.Input.Of<string>().Key("name").Label("Név")],
             Ui.Accordion.Key("faq").Exclusive()[
                 Ui.AccordionItem.Heading("Hová szállítanak?")["Bárhová."],
                 Ui.AccordionItem.Heading("Módosítható?")["Igen."]

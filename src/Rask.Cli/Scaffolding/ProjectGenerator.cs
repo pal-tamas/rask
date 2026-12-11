@@ -9,14 +9,11 @@ namespace Rask.Cli.Scaffolding;
 /// version the caller passes (the CLI's own version).
 /// </summary>
 /// <remarks>
-/// One template per partial file — <c>.Server.cs</c>, <c>.Wasm.cs</c>, <c>.WasmHosted.cs</c>.
+/// One template per partial file — <c>.Server.cs</c>, <c>.Wasm.cs</c>.
 /// This remark is the map a reader uses to find the emitter for a template, so it has to name files that exist.
 /// <para>
-/// Every template is a SINGLE project. <c>wasm-hosted</c> does not scaffold a second one: it writes the
-/// browser app into <c>Client/</c>, and the build generates the browser half into <c>obj/</c> from
-/// <c>Client/</c> and <c>Shared/</c>. The name is back (#1103) but the shape is not — the original
-/// <c>wasm-hosted</c> was a hand-written Client/Server/Shared trio with its own <c>.sln</c> and six
-/// GUIDs, removed in #877 precisely because the one-project build now does that automatically.
+/// Every template is a SINGLE project. A server app moves to WebAssembly by itself (transparent WASM), so
+/// there is no template with a hand-written browser half.
 /// </para>
 /// </remarks>
 internal static partial class ProjectGenerator;

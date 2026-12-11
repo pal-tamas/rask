@@ -36,12 +36,12 @@ public sealed class ArrangeTests
     {
         await using var database = await TestDatabase.Start<PumpsContext>(cancellationToken: Ct);
         var theirs = WharfOperator.Named("globex");
-        using (Tenant.Use(Globex))
+        using (TenantInFlight.Use(Globex))
         {
             await theirs.Save(cancellationToken: Ct);
         }
 
-        using var acme = Tenant.Use(Acme);
+        using var acme = TenantInFlight.Use(Acme);
         var changed = await database.Arrange<WharfOperator>(o => o.Id == theirs.Id, set => set.SetProperty(o => o.Name, "moved"), Ct);
 
         await using var fresh = database.Factory.CreateDbContext();
@@ -50,17 +50,35 @@ public sealed class ArrangeTests
     }
 
     [Fact]
+    public async Task Arrange_sets_a_reference_as_its_column()
+    {
+        await using var database = await TestDatabase.Start<PumpsContext>(cancellationToken: Ct);
+        using var acme = TenantInFlight.Use(Acme);
+        var runner = WharfOperator.Named("acme");
+        await runner.Save(cancellationToken: Ct);
+        var berth = Berth.Named("North");
+        await berth.Save(cancellationToken: Ct);
+
+        var changed = await database.Arrange<Berth>(b => b.Id == berth.Id,
+            set => set.SetProperty<BelongsTo<WharfOperator>?>(b => b.Operator, runner), Ct);
+
+        await using var fresh = database.Factory.CreateDbContext();
+        Assert.Equal(1, changed);
+        Assert.Equal(runner.Id, (await fresh.Set<Berth>().IgnoreQueryFilters().SingleAsync(Ct)).Operator?.Id);
+    }
+
+    [Fact]
     public async Task ArrangeGone_removes_a_soft_deleted_aggregates_row_outright_in_any_tenant()
     {
         await using var database = await TestDatabase.Start<PumpsContext>(cancellationToken: Ct);
         await Company.Named("Acme").Save(cancellationToken: Ct);
         var theirs = WharfOperator.Named("globex");
-        using (Tenant.Use(Globex))
+        using (TenantInFlight.Use(Globex))
         {
             await theirs.Save(cancellationToken: Ct);
         }
 
-        using var acme = Tenant.Use(Acme);
+        using var acme = TenantInFlight.Use(Acme);
         var companies = await database.ArrangeGone<Company>(c => c.Name == "Acme", Ct);
         var operators = await database.ArrangeGone<WharfOperator>(o => o.Id == theirs.Id, Ct);
 

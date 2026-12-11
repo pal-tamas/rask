@@ -36,6 +36,7 @@ public sealed partial class ConventionRestatedAnalyzer
             "ValueGeneratedNever" => KeyGeneration(call),
             "IsConcurrencyToken" => ConcurrencyToken(call),
             "HasConversion" => Conversion(call),
+            "HasIndex" => TenantIndex(call),
             _ => null,
         };
     }
@@ -147,7 +148,7 @@ public sealed partial class ConventionRestatedAnalyzer
         if (EntityProperty(call) is not { } held || !AggregateShape.IsEntity(held.Entity) ||
             held.Property.Type.WithNullableAnnotation(NullableAnnotation.NotAnnotated) is not INamedTypeSymbol valueObject ||
             AggregateShape.ValueBaseOf(valueObject) is not ("Text" or "Number") ||
-            ValueObjectBaseArguments.Of(valueObject) is not { Count: > 0 } declared ||
+            ValueObjectBaseArguments.Of(valueObject, call.SemanticModel?.Compilation) is not { Count: > 0 } declared ||
             HasFacetAttribute(held.Property) ||
             Constants(call) is not { Count: > 0 } given)
         {
@@ -323,6 +324,48 @@ public sealed partial class ConventionRestatedAnalyzer
         SymbolEqualityComparer.Default.Equals(creation.Type, type) &&
         Unwrapped(creation.Arguments[0].Value) is IParameterReferenceOperation reference &&
         SymbolEqualityComparer.Default.Equals(reference.Parameter, parameter);
+
+    // HasIndex(x => x.TenantId), the whole statement, on a tenant's aggregate: Rask gives it that index — unless another
+    // index or key of the same Configure starts with the tenant, which Rask then counts, and the line would take the
+    // index away.
+    private static Finding? TenantIndex(IInvocationOperation call)
+    {
+        if (call.Parent is not IExpressionStatementOperation || call.TargetMethod.Parameters.Length != ReceiverCount(call) + 1 ||
+            Builder(Receiver(call)) is not { } entity || !IsRootEntity(entity) || !AggregateShape.IsAggregate(entity) ||
+            AggregateShape.TenantOf(entity) is null || !LedByTheTenant(call, entity) || LedElsewhere(call, entity))
+        {
+            return null;
+        }
+
+        return new Finding(Restated.TenantIndex, "every aggregate of a tenant gets an index over its TenantId");
+    }
+
+    // Whether the index, key or alternate key names the tenant column first — alone, when `alone` says so.
+    private static bool LedByTheTenant(IInvocationOperation call, INamedTypeSymbol entity, bool alone = true) =>
+        Members(call, entity) is { Count: > 0 } columns && (!alone || columns.Count == 1) &&
+        Is(columns[0], StoreNames.Column([AggregateShape.TenantColumn]));
+
+    // Another index or key of the same method over the entity that starts with the tenant, or an [Index] on the class.
+    private static bool LedElsewhere(IInvocationOperation call, INamedTypeSymbol entity)
+    {
+        if (entity.GetAttributes().Any(static a => a.AttributeClass?.Name is "IndexAttribute" &&
+                a.ConstructorArguments.FirstOrDefault() is { Kind: TypedConstantKind.Primitive, Value: string first } && Is(first, AggregateShape.TenantColumn)))
+        {
+            return true;
+        }
+
+        var body = call.Syntax.Ancestors().FirstOrDefault(static n => n is BaseMethodDeclarationSyntax or LocalFunctionStatementSyntax);
+        if (body is null || call.SemanticModel is not { } model)
+        {
+            return false;
+        }
+
+        return body.DescendantNodes().OfType<InvocationExpressionSyntax>()
+            .Where(i => i != call.Syntax && i.Expression is MemberAccessExpressionSyntax { Name.Identifier.ValueText: "HasIndex" or "HasKey" or "HasAlternateKey" })
+            .Select(i => model.GetOperation(i))
+            .OfType<IInvocationOperation>()
+            .Any(other => SymbolEqualityComparer.Default.Equals(Builder(Receiver(other)), entity) && LedByTheTenant(other, entity, alone: false));
+    }
 
     // The entity property `b.Property(x => x.A)` names, the chain made on an entity's own builder.
     private static (INamedTypeSymbol Entity, IPropertySymbol Property)? EntityProperty(IInvocationOperation call)

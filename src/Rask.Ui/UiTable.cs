@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Text;
 using Rask.Core.Live;
-using Rask.Query;
+using Rask.Core.Querying;
 
 namespace Rask;
 
@@ -31,13 +31,6 @@ namespace Rask;
 /// </remarks>
 public sealed partial class UiTable : UiElement, IUiHost
 {
-    /// <summary>
-    ///     The direction a sorted column runs backwards, as <see cref="SortIn(string)" /> writes it into the address: a
-    ///     page reads its own <c>[QueryParam("dir")] string? Dir</c> with <c>SortDirection.Of(Dir)</c>, which a model
-    ///     query orders by — <c>.OrderBy(s =&gt; s.Name, SortDirection.Of(Dir))</c>. Ascending leaves the key out.
-    /// </summary>
-    public const string Descending = "desc";
-
     // Flux's table, in Flux's order.
     private const string Base =
         "[:where(&)]:min-w-full table-fixed border-separate border-spacing-0 isolate text-zinc-800 whitespace-nowrap "

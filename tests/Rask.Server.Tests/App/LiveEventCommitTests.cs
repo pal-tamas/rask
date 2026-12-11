@@ -20,7 +20,7 @@ public sealed class Bollard : Aggregate<Guid>
 
     public static Bollard Raised(string name)
     {
-        var bollard = new Bollard { Id = Guid.NewGuid(), Name = name };
+        var bollard = new Bollard { Name = name };
         bollard.Raise(new BollardRaised(name));
         return bollard;
     }

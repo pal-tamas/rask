@@ -34,7 +34,25 @@ internal static class RowPaging
         var total = rows.Count < size && (rows.Count > 0 || page == 1)
             ? (int)skip + rows.Count
             : await count().ConfigureAwait(false);
+
+        // A page past the last — an address kept from before a filter narrowed the list — is the last page.
+        if (rows.Count == 0 && Clamped(page, size, total) is var last && last < page)
+        {
+            page = last;
+            rows = total == 0 ? rows : await window((page - 1) * size).ConfigureAwait(false);
+        }
+
         return new RowPage<T>(rows, total, page, size);
+    }
+
+    /// <summary>Page <paramref name="number" /> kept within the pages <paramref name="total" /> rows fill: the first at least, the last at most.</summary>
+    /// <param name="number">The page asked for.</param>
+    /// <param name="size">How many rows a page holds, at least one.</param>
+    /// <param name="total">How many rows there are.</param>
+    internal static int Clamped(int number, int size, int total)
+    {
+        var pages = Math.Max(1, (int)(((long)total + size - 1) / size));
+        return Math.Clamp(number, 1, pages);
     }
 
     /// <summary>

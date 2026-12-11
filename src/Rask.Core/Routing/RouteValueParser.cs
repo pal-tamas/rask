@@ -35,6 +35,16 @@ internal static class RouteValueParser
             return true;
         }
 
+        if (underlying.IsEnum)
+        {
+            return TryParseEnum(underlying, raw, out value);
+        }
+
+        if (typeof(Rask.Values.DateRange).IsAssignableFrom(underlying))
+        {
+            return TryParseDateRange(underlying, raw, out value);
+        }
+
         // Registry first: every BCL IParsable primitive and every generator-/app-registered custom
         // type resolves here with no runtime code generation, so a full-AOT build never needs the
         // dynamic fallback below.
@@ -93,6 +103,56 @@ internal static class RouteValueParser
         }
 
         return null;
+    }
+
+    // A range of days in ISO 8601's interval form, `2026-11-01/2026-11-30`, as RouteValueFormatter writes it — made
+    // through the range's own constructor, so a backwards one, or one a derived range's rule refuses, is not read.
+    [UnconditionalSuppressMessage("Trimming", "IL2067",
+        Justification = "A range an app derives from DateRange has the generated (DateOnly From, DateOnly To) constructor, "
+                        + "which EF Core and System.Text.Json bind to as well, so it is kept with the type.")]
+    [UnconditionalSuppressMessage("Trimming", "IL2072", Justification = "As above.")]
+    private static bool TryParseDateRange(Type type, string raw, out object? value)
+    {
+        value = null;
+        var slash = raw.IndexOf('/', StringComparison.Ordinal);
+        if (slash < 0
+            || !DateOnly.TryParseExact(raw.AsSpan(0, slash).Trim(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var from)
+            || !DateOnly.TryParseExact(raw.AsSpan(slash + 1).Trim(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var to)
+            || to < from)
+        {
+            return false;
+        }
+
+        try
+        {
+            value = type == typeof(Rask.Values.DateRange)
+                ? new Rask.Values.DateRange(from, to)
+                : Activator.CreateInstance(type, from, to);
+            return value is not null;
+        }
+#pragma warning disable CA1031 // any refusal of the range's own rules reads the value as absent, as an unreadable one
+        catch (Exception)
+#pragma warning restore CA1031
+        {
+            value = null;
+            return false;
+        }
+    }
+
+    // An enum by its member's name, whatever its case — `descending`, as RouteValueFormatter writes it. Never a number
+    // and never a list of flags: an address names one member, and a number would name a member nobody wrote.
+    private static bool TryParseEnum(Type type, string raw, out object? value)
+    {
+        var text = raw.Trim();
+        if (text.Length > 0 && char.IsLetter(text[0]) && !text.Contains(',', StringComparison.Ordinal)
+            && Enum.TryParse(type, text, ignoreCase: true, out var parsed) && Enum.IsDefined(type, parsed))
+        {
+            value = parsed;
+            return true;
+        }
+
+        value = null;
+        return false;
     }
 
     private static (bool ok, object? value) ParseTyped<T>(string raw) where T : IParsable<T>

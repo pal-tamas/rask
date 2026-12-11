@@ -21,8 +21,8 @@ public sealed class Tenant : Aggregate<TenantId>, ITenant
     public static Tenant Blank() => new();
 }
 
-/// <summary>The owner-approved shape: <c>User : Authenticatable&lt;UserId&gt;, IBelongsTo&lt;Tenant&gt;</c>.</summary>
-public sealed partial class User : Authenticatable<UserId>, IBelongsTo<Tenant>
+/// <summary>The owner-approved shape: <c>User : Aggregate&lt;UserId&gt;, IUser, IBelongsTo&lt;Tenant&gt;</c>.</summary>
+public sealed partial class User : Aggregate<UserId>, IUser, IBelongsTo<Tenant>
 {
     /// <summary>The company the user works for, or none for an administrator.</summary>
     public TenantId? TenantId { get; private set; }

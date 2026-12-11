@@ -14,7 +14,7 @@ public sealed class TaxReturn : Aggregate<Guid>, IVersioned
 
     public IReadOnlyList<ReturnFiled> Filings => _filings;
 
-    public static TaxReturn For(string period) => new() { Id = Guid.NewGuid(), Period = period };
+    public static TaxReturn For(string period) => new() { Period = period };
 
     public void File(DateTime at, string by) => _filings.Put(ReturnFiled.Filed(at, by), end: f => f.Unfile(at));
 
@@ -37,7 +37,7 @@ public sealed class ReturnFiled : Entity<Guid>
 
     public DateTime? UnfiledAt { get; private set; }
 
-    internal static ReturnFiled Filed(DateTime at, string by) => new() { Id = Guid.NewGuid(), FiledAt = at, FiledBy = by };
+    internal static ReturnFiled Filed(DateTime at, string by) => new() { FiledAt = at, FiledBy = by };
 
     internal void Unfile(DateTime at) => UnfiledAt = at;
 
@@ -105,7 +105,7 @@ public sealed class InForceTests : IDisposable
         await using var database = await StartDatabaseAsync();
         var id = await SeedAsync();
 
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(
+        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(
             () => ChangeAsync(id, r => r.FileOver(March.AddDays(1), "eve")));
 
         Assert.Contains(ReturnFiled.AlreadyFiled, refused.Errors.Values.SelectMany(static m => m));

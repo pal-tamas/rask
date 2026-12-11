@@ -6,12 +6,11 @@ namespace Rask.Data;
 /// </summary>
 /// <remarks>
 ///     <para>
-///         <see cref="IDataChanges" /> is the session's own and hears nothing a background job writes; this is the
-///         host's, a singleton beside <c>DataChangesInterceptor</c>, for what the host keeps across sessions — the
+///         The host's own, a singleton beside <c>DataChangesInterceptor</c>, for what the host keeps across sessions — the
 ///         answers a session revalidator keeps, dropped when a user is saved.
 ///     </para>
 ///     <para>
-///         Called after the commit, as <see cref="IDataChanges.Saved" /> is, never on a rollback; a child entity is
+///         Called after the commit, as the open pages' queries are told, never on a rollback; a child entity is
 ///         reported as its aggregate.
 ///     </para>
 /// </remarks>

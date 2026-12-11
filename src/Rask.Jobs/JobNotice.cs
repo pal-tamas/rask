@@ -71,11 +71,11 @@ internal static class JobNotice
                 + ".ByTenant(), or drop .ByTenant().");
         }
 
-        if (Tenant.Key is null)
+        if (TenantInFlight.Key is null)
         {
             throw new InvalidOperationException(
                 $"{call}.Shown(…).ByTenant() shares the job with its tenant, and no tenant is in flight here: enqueue it where "
-                + "a tenant is (a signed-in request of a tenant, Tenant.Use(id)), or drop .ByTenant() to show it to its enqueuer "
+                + $"a tenant is (a signed-in request of a tenant, {TenantInFlight.Named}.Use(id)), or drop .ByTenant() to show it to its enqueuer "
                 + "alone.");
         }
     }

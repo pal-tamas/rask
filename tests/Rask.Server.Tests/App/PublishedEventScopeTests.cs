@@ -32,7 +32,7 @@ public sealed class PublishedEventScopeTests : IDisposable
 
         await Task.Run(async () =>
         {
-            using var tenant = Tenant.Use(Klapcsik);
+            using var tenant = TenantInFlight.Use(Klapcsik);
             using var user = Current.UseUser(TheJobsUser);
             await host.Server.Services.GetRequiredService<IDispatcher>().Publish(new PumpsChanged());
         }, TestContext.Current.CancellationToken);
@@ -50,45 +50,13 @@ public sealed class PublishedEventScopeTests : IDisposable
 
         await Task.Run(async () =>
         {
-            using var tenant = Tenant.Use(Klapcsik);
+            using var tenant = TenantInFlight.Use(Klapcsik);
             using var user = Current.UseUser(TheJobsUser);
             await host.Server.Services.GetRequiredService<IDispatcher>().Publish(new PumpsChanged());
         }, TestContext.Current.CancellationToken);
         await WaitFor.True(() => log.Heard.Count == 1, "the page hears it");
 
         Assert.Equal((Klapcsik, TheJobsUser), log.Handled.Single());
-    }
-
-    [Fact]
-    public async Task A_subscriber_reads_an_event_a_job_published_in_another_tenant_in_its_own_tenant_and_as_its_own_user()
-    {
-        using var host = CreateHost();
-        var dispatcher = host.Server.Services.GetRequiredService<IDispatcher>();
-        var connected = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var heard = SubscribeAsBobOfHunland(dispatcher, connected);
-        await connected.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
-
-        await Task.Run(async () =>
-        {
-            using var tenant = Tenant.Use(Klapcsik);
-            using var user = Current.UseUser(TheJobsUser);
-            await dispatcher.Publish(new PumpsChanged());
-        }, TestContext.Current.CancellationToken);
-
-        Assert.Equal((Hunland, Bob), await heard.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken));
-    }
-
-    // A subscription opened in Hunland as Bob: the scope of the page that opened it.
-    private static async Task<(Guid?, Guid?)> SubscribeAsBobOfHunland(IDispatcher dispatcher, TaskCompletionSource connected)
-    {
-        using var tenant = Tenant.Use(Hunland);
-        using var user = Current.UseUser(Bob);
-        await using var events = dispatcher.Subscribe<PumpsChanged>(TestContext.Current.CancellationToken)
-            .GetAsyncEnumerator(TestContext.Current.CancellationToken);
-        var next = events.MoveNextAsync();
-        connected.TrySetResult();
-        Assert.True(await next);
-        return (Tenant.Key, Current.UserId);
     }
 
     private static RaskTestHost CreateHost() =>
@@ -113,7 +81,7 @@ public sealed class PublishedEventScopeTests : IDisposable
 
         // Once the attach has adopted the connection's own (anonymous) principal: set before, it would be replaced.
         session.Users.Set(new ClaimsPrincipal(new ClaimsIdentity(
-            [new Claim(ClaimTypes.NameIdentifier, Bob.ToString()), new Claim(Tenant.ClaimType, Hunland.ToString())],
+            [new Claim(ClaimTypes.NameIdentifier, Bob.ToString()), new Claim(TenantInFlight.ClaimType, Hunland.ToString())],
             "Test")));
         await ws.SettledAsync();
         return ws;
@@ -159,7 +127,7 @@ public sealed class ScopeLog
     {
         lock (_gate)
         {
-            into.Add((Tenant.Key, Current.UserId));
+            into.Add((TenantInFlight.Key, CurrentUser.Id));
         }
     }
 }

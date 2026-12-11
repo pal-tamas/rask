@@ -3,7 +3,6 @@ using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.EntityFrameworkCore.Query;
-using Rask.Cqrs;
 using Rask.Values;
 using Rask.Wire;
 
@@ -24,7 +23,7 @@ namespace Rask.Data;
 ///         The statement keeps what the save keeps: the query filters (tenant, soft delete), <c>UpdatedAt</c>,
 ///         <c>Version</c>, and a soft delete stamped rather than removed. What it cannot keep it refuses: a
 ///         <c>DeletionRules()</c> or <c>Rules()</c> asks each row in C#, so a type that overrides one is deleted
-///         (<c>X.Delete(id)</c>) or changed (<c>X.UpdateEach</c>) row by row instead.
+///         (<c>X.Delete(id)</c>) or changed (<c>X.Where(…).ForEach(…)</c>) row by row instead.
 ///     </para>
 /// </remarks>
 internal static class BulkSetWrite
@@ -42,7 +41,7 @@ internal static class BulkSetWrite
                 "retire the rows through a method of their own (Cancel, Archive) instead.");
         }
 
-        Tenant.DemandForWrite(typeof(T));
+        TenantInFlight.DemandForWrite(typeof(T));
         return Db.Transaction(async () =>
         {
             var context = Db.CreateContext();
@@ -72,7 +71,7 @@ internal static class BulkSetWrite
         ArgumentNullException.ThrowIfNull(where);
         ArgumentNullException.ThrowIfNull(set);
         cancellationToken = Ambient.Or(cancellationToken);
-        Tenant.DemandForWrite(typeof(T));
+        TenantInFlight.DemandForWrite(typeof(T));
 
         return Db.Transaction(async () =>
         {
@@ -96,7 +95,7 @@ internal static class BulkSetWrite
             var now = Now(context);
             var written = await rows.ExecuteUpdateAsync(s =>
             {
-                set(s);
+                BelongsToSetters.Apply(set, s);
                 Stamp(s, type, now);
             }, cancellationToken).ConfigureAwait(false);
 
@@ -161,7 +160,7 @@ internal static class BulkSetWrite
     }
 
     // The aggregate's own Rules() asks each row in C# — whether a filed return holds it, what the change touches —
-    // so a statement that loads no row would write past it: such an aggregate changes through its own steps, UpdateEach.
+    // so a statement that loads no row would write past it: such an aggregate changes through its own steps, Where(…).ForEach(…).
     private static void RefuseRuledUpdate(IEntityType type)
     {
         if (GeneratedDomainRules.Of(type.ClrType)?.Validate is null)
@@ -172,7 +171,7 @@ internal static class BulkSetWrite
         var name = type.ClrType.Name;
         throw new InvalidOperationException(
             $"{name}.UpdateWhere cannot ask the rules of each row: {name} overrides Rules(), which a single UPDATE " +
-            $"statement would skip. Change them through {name}.UpdateEach(where, x => x.Step(…)), which loads each one, " +
+            $"statement would skip. Change them through {name}.Where(where).ForEach(x => x.Step(…)), which loads each one, " +
             "runs its step and asks its rules.");
     }
 
@@ -197,11 +196,6 @@ internal static class BulkSetWrite
         if (GeneratedDomainRules.Of(held.ClrType)?.ValidateDelete is not null)
         {
             return "overrides DeletionRules()";
-        }
-
-        if (DeclaredDependents.Of(held.ClrType) is [var dependents, ..])
-        {
-            return $"holds its {dependents.Dependent.Name} rows as dependents ({dependents.Property}), each deleted as itself";
         }
 
         return held != type && !ParentLocks.Of(held.ClrType).IsEmpty ? "declares LockedBy" : null;
@@ -241,7 +235,7 @@ internal static class BulkSetWrite
 
         if (failures.Count > 0)
         {
-            throw new RaskValidationException(failures);
+            throw new FieldsRefused(failures);
         }
     }
 

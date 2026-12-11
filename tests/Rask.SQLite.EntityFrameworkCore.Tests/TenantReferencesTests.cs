@@ -148,14 +148,14 @@ public sealed class TenantReferencesTests : IAsyncLifetime
         await using var database = await TestDatabase.Start<GuildsContext>(o => o.UseRaskSqliteAt(_keeper.ConnectionString), cancellationToken: Ct);
         var guild = Guid.NewGuid();
         await Guild.Named(guild, "Coopers").Save(cancellationToken: Ct);
-        using (Tenant.Use(guild))
+        using (TenantInFlight.Use(guild))
         {
             await Wagon.Named("Barrel cart").Save(cancellationToken: Ct);
         }
 
         var refused = await Record.ExceptionAsync(() => Guild.Delete(guild.ToString(), cancellationToken: Ct));
 
-        var failure = Assert.Single(Assert.IsType<RaskValidationException>(refused).Failures);
+        var failure = Assert.Single(Assert.IsType<InUse>(refused).Failures);
         Assert.Equal(Guild.InUse, failure.Message);
         Assert.Empty(failure.Fields);
         Assert.Equal(["Coopers"], await Guild.Where(g => g.Id == guild.ToString()).Select(g => g.Name));

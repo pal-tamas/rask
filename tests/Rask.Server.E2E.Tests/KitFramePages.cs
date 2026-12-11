@@ -180,27 +180,27 @@ public sealed partial class KitOverlayFramePage : KitFramePage
                 Ui.Navmenu[Ui.NavmenuItem.Key("a").Href("#account")["Account"], Ui.NavmenuItem.Key("b").Href("#billing")["Billing"]]
             ]),
             Part("modal",
-                Ui.ModalTrigger.Name("edit")[Ui.Button.Id("modal-open")["Edit profile"]],
-                Ui.Modal.Key("edit").Name("edit")[
-                    Ui.Heading["Update profile"], Ui.Input.Value("Ada").Id("modal-name"), Ui.ModalClose[Ui.Button.Id("modal-cancel")["Cancel"]]
+                Ui.DialogTrigger.Name("edit")[Ui.Button.Id("modal-open")["Edit profile"]],
+                Ui.Dialog.Key("edit").Name("edit")[
+                    Ui.Heading["Update profile"], Ui.Input.Value("Ada").Id("modal-name"), Ui.DialogClose[Ui.Button.Id("modal-cancel")["Cancel"]]
                 ]),
             Part("modal-flyout",
-                Ui.ModalTrigger.Name("fly")[Ui.Button.Id("flyout-open")["Open flyout"]],
-                Ui.Modal.Key("fly").Name("fly").Flyout()[Ui.Heading["Filters"], Ui.Button["Apply"]]),
+                Ui.DialogTrigger.Name("fly")[Ui.Button.Id("flyout-open")["Open flyout"]],
+                Ui.Dialog.Key("fly").Name("fly").Flyout()[Ui.Heading["Filters"], Ui.Button["Apply"]]),
             Part("modal-lazy",
-                Ui.ModalTrigger.Name("lazy")[Ui.Button.Id("lazy-open")["Edit later"]],
-                Ui.Modal.Key("lazy").Name("lazy").Lazy()[
-                    Ui.Heading["Update profile"], Ui.Input.Value("Ada").Id("lazy-name"), Ui.ModalClose[Ui.Button.Id("lazy-cancel")["Cancel"]]
+                Ui.DialogTrigger.Name("lazy")[Ui.Button.Id("lazy-open")["Edit later"]],
+                Ui.Dialog.Key("lazy").Name("lazy").Lazy()[
+                    Ui.Heading["Update profile"], Ui.Input.Value("Ada").Id("lazy-name"), Ui.DialogClose[Ui.Button.Id("lazy-cancel")["Cancel"]]
                 ]),
             Part("modal-state",
                 Ui.Button.Id("state-open").OnClick(() => { _confirming = true; })["Delete order"],
-                Ui.Modal.Key("state").Open(_confirming).OnClose(() => { _confirming = false; })[
-                    Ui.Heading["Delete order"], Ui.ModalClose[Ui.Button.Id("state-cancel")["Cancel"]]
+                Ui.Dialog.Key("state").Open(_confirming).OnClose(() => { _confirming = false; })[
+                    Ui.Heading["Delete order"], Ui.DialogClose[Ui.Button.Id("state-cancel")["Cancel"]]
                 ]),
             Part("command", KitCommands.Of(Ui.Command, Ui.CommandInput.Placeholder("Search..."))),
             Part("command-modal",
-                Ui.ModalTrigger.Name("palette")[Ui.Button.Id("command-open")["Search"]],
-                Ui.Modal.Key("palette").Name("palette").Variant(Ui.ModalVariant.Bare)[
+                Ui.DialogTrigger.Name("palette")[Ui.Button.Id("command-open")["Search"]],
+                Ui.Dialog.Key("palette").Name("palette").Variant(Ui.DialogVariant.Bare)[
                     KitCommands.Of(Ui.Command, Ui.CommandInput.Placeholder("Search...").Closable())
                 ]),
             Part("toast", Ui.Button.Id("toast-raise").OnClick(() => Toast.Info("Your changes have been saved.").UntilDismissed())["Raise"]),

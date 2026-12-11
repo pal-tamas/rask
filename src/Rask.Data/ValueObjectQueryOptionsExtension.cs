@@ -1,9 +1,13 @@
+// EF1001: IQueryCompiler is EF Core's own, in its Internal namespace; RangeQueryCompiler replaces it.
+#pragma warning disable EF1001
+
 using System.Diagnostics.CodeAnalysis;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Metadata.Conventions.Infrastructure;
 using Microsoft.EntityFrameworkCore.Query;
+using Microsoft.EntityFrameworkCore.Query.Internal;
 using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -42,6 +46,8 @@ internal sealed class ValueObjectQueryOptionsExtension : IDbContextOptionsExtens
     [DynamicDependency(DynamicallyAccessedMemberTypes.PublicConstructors, typeof(UtcMomentConventionSetPlugin))]
     [DynamicDependency(DynamicallyAccessedMemberTypes.PublicConstructors, typeof(SqliteGuidTextConventionSetPlugin))]
     [DynamicDependency(DynamicallyAccessedMemberTypes.PublicConstructors, typeof(LowerGuidTypeMappingPlugin))]
+    [DynamicDependency(DynamicallyAccessedMemberTypes.PublicConstructors, typeof(RangeQueryCompiler))]
+    [DynamicDependency(DynamicallyAccessedMemberTypes.PublicConstructors, typeof(RelationalModelUpFront))]
     public void ApplyServices(IServiceCollection services)
     {
         // The moment's day first: it refuses a part of the time read off a UTC moment's .Value, which the other reads.
@@ -57,8 +63,16 @@ internal sealed class ValueObjectQueryOptionsExtension : IDbContextOptionsExtens
         // `f.Vehicle == vehicleId` compares the reference's column.
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IInterceptor>(BelongsToQueryRewrite.Instance));
 
+        // `f.Vehicle.Refund!.Contains(f.At)` compares the range's two columns, and `report.Period.Contains(f.At)` hands
+        // the period's two ends: the compiler reads the range before EF Core makes parameters of what the query was handed.
+        services.Replace(ServiceDescriptor.Scoped<IQueryCompiler, RangeQueryCompiler>());
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IInterceptor>(RangeQueryRewrite.Instance));
+
         // An optional value object whose members are all optional, on a provider Rask does not configure.
         OptionalComplexValueValidator.Register(services);
+
+        // The relational model is built with the model, not raced for by the first saves and queries (RelationalModelUpFront).
+        RelationalModelUpFront.Register(services);
     }
 
     public void Validate(IDbContextOptions options)

@@ -33,6 +33,26 @@ public sealed class NoOverlapBuilder<TEntity>
     }
 
     /// <summary>
+    ///     Holds the rule within one tenant: rows of two tenants never conflict. The tenant is the aggregate root's — on a
+    ///     child, which says no tenant of its own, the copy of it Rask keeps on every row of the aggregate.
+    /// </summary>
+    /// <returns>The same rule.</returns>
+    /// <remarks>
+    ///     <code>
+    /// b.NoOverlap(chip =&gt; chip.Code, chip =&gt; chip.Period, held =&gt; ChipTexts.CodeHeldBy(held)).WithinRootTenant();
+    ///     </code>
+    ///     The same as naming <c>TenantId</c> first in the key, which a child has no member for. A row whose tenant is
+    ///     still empty — one an older release wrote, before its aggregate saved it again — conflicts with nothing.
+    ///     The entity has to belong to a tenant: an aggregate that says <c>IBelongsTo&lt;TTenant&gt;</c>, or a child of one;
+    ///     any other is refused when the model is built.
+    /// </remarks>
+    public NoOverlapBuilder<TEntity> WithinRootTenant()
+    {
+        _declaration.WithinRootTenant();
+        return this;
+    }
+
+    /// <summary>
     ///     Says the rule holds across every tenant on purpose, and why: its key leaves the tenant out, so one tenant's row
     ///     conflicts with another's.
     /// </summary>

@@ -6,9 +6,9 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 namespace Rask.Data;
 
 /// <summary>
-///     How each <see cref="BelongsTo{TAggregate}" /> is mapped: one column of the referenced aggregate's key type —
+///     How each <see cref="BelongsTo{TTarget}" /> is mapped: one column of the referenced row's key type —
 ///     <c>VehicleId</c> — read and written through the entity's indexer, so the reference is the one place the id is held;
-///     the relationship to the other aggregate's key, with no navigation on either side and no cascade; and every index,
+///     the relationship to that row's key — an aggregate's, or a child's of another aggregate — with no navigation on either side and no cascade; and every index,
 ///     column name or rule the entity's configuration wrote over the reference (<c>HasIndex(f =&gt; f.Vehicle)</c>,
 ///     <c>Property(f =&gt; f.Vehicle).HasColumnName(…)</c>), moved onto that column.
 /// </summary>
@@ -38,7 +38,7 @@ internal static class BelongsToRelationships
 
     /// <summary>Records one <c>BelongsTo</c>: its entity, the aggregate it names, its key type and how its id is held.</summary>
     /// <typeparam name="TEntity">The entity declaring the reference.</typeparam>
-    /// <typeparam name="TAggregate">The aggregate referred to.</typeparam>
+    /// <typeparam name="TTarget">The aggregate, or the entity inside another aggregate, referred to.</typeparam>
     /// <typeparam name="TKey">The column's type: the aggregate's key, nullable when the reference is optional.</typeparam>
     /// <param name="property">The reference's name — <c>Vehicle</c>.</param>
     /// <param name="optional">Whether the reference may be empty.</param>
@@ -46,27 +46,27 @@ internal static class BelongsToRelationships
     /// <param name="write">Writes it, whatever its setter's access.</param>
     public static void Declare<
         [DynamicallyAccessedMembers(DataTrimming.Entity)] TEntity,
-        [DynamicallyAccessedMembers(DataTrimming.Entity)] TAggregate,
+        [DynamicallyAccessedMembers(DataTrimming.Entity)] TTarget,
         [DynamicallyAccessedMembers(DataTrimming.Entity)] TKey>(
         string property,
         bool optional,
-        Func<TEntity, BelongsTo<TAggregate>?> read,
-        Action<TEntity, BelongsTo<TAggregate>?> write)
+        Func<TEntity, BelongsTo<TTarget>?> read,
+        Action<TEntity, BelongsTo<TTarget>?> write)
         where TEntity : class
-        where TAggregate : class, IAggregate
+        where TTarget : class, IEntity
     {
         var keyName = property + BelongsToDeclaration.KeySuffix;
 
         // A required reference never set reads as its key type's default, which EF Core can hold, never as null.
         BelongsToKeys.Declare(new BelongsToDeclaration(
             typeof(TEntity),
-            typeof(TAggregate),
+            typeof(TTarget),
             typeof(TKey),
             property,
             optional,
             entity => read((TEntity)entity)?.Key ?? default(TKey),
-            (entity, key) => write((TEntity)entity, BelongsTo.FromKey<TAggregate>(key)),
-            (builder, relate) => Map<TAggregate>(builder, typeof(TKey), property, keyName, optional, relate)));
+            (entity, key) => write((TEntity)entity, BelongsTo.FromKey<TTarget>(key)),
+            (builder, relate) => Map<TTarget>(builder, typeof(TKey), property, keyName, optional, relate)));
     }
 
     /// <summary>
@@ -127,6 +127,12 @@ internal static class BelongsToRelationships
                           ?? throw new InvalidOperationException(
                               $"'{builder.Metadata.ClrType.Name}.{property}' is no BelongsTo Rask has mapped: declare it 'public BelongsTo<T>? {property} {{ get; private set; }}' on an entity of a project Rask's generators run in.");
 
+        if (declaration.IsComputed)
+        {
+            throw new InvalidOperationException(
+                $"'{builder.Metadata.ClrType.Name}.{property}' is computed by its getter, and a computed column is no foreign key: there is no relationship to configure.");
+        }
+
         return declaration.Map(builder, true)!;
     }
 
@@ -159,11 +165,11 @@ internal static class BelongsToRelationships
         }
     }
 
-    private static ReferenceCollectionBuilder? Map<[DynamicallyAccessedMembers(DataTrimming.Entity)] TAggregate>(
+    private static ReferenceCollectionBuilder? Map<[DynamicallyAccessedMembers(DataTrimming.Entity)] TTarget>(
         EntityTypeBuilder builder,
         [DynamicallyAccessedMembers(DataTrimming.Entity)] Type keyType,
         string property, string keyName, bool optional, bool relate)
-        where TAggregate : class, IAggregate
+        where TTarget : class, IEntity
     {
         var entityType = builder.Metadata;
         var key = builder.IndexerProperty(keyType, keyName);
@@ -180,13 +186,9 @@ internal static class BelongsToRelationships
             return null;
         }
 
-        // A reference that makes the row a dependent of the aggregate it names (its HasMany) goes with it — the database
-        // deletes the dependents as it deletes the parent; any other reference holds the named row back.
-        var relationship = builder.HasOne(typeof(TAggregate)).WithMany().HasForeignKey(keyName);
-        var behavior = DeclaredDependents.IsBack(typeof(TAggregate), entityType.ClrType, keyName)
-            ? DeleteBehavior.Cascade
-            : DeleteBehavior.NoAction;
-        ((IConventionForeignKey)relationship.Metadata).SetDeleteBehavior(behavior, fromDataAnnotation: true);
+        // A reference holds the named row back: an aggregate's delete never reaches across its boundary.
+        var relationship = builder.HasOne(typeof(TTarget)).WithMany().HasForeignKey(keyName);
+        ((IConventionForeignKey)relationship.Metadata).SetDeleteBehavior(DeleteBehavior.NoAction, fromDataAnnotation: true);
         return relationship;
     }
 
@@ -195,7 +197,7 @@ internal static class BelongsToRelationships
 
     // The reference as the configuration wrote it — Property(f => f.Vehicle).HasColumnName(…), HasIndex(f => f.Vehicle),
     // NoOverlap(f => f.Vehicle, …) — onto its column: the property goes, its column name and indexes stay.
-    private static void MoveOnto(IMutableEntityType entityType, string property, IMutableProperty key)
+    internal static void MoveOnto(IMutableEntityType entityType, string property, IMutableProperty key)
     {
         NoOverlapDeclaration.Rename(entityType, property, key.Name);
 
@@ -217,7 +219,11 @@ internal static class BelongsToRelationships
         {
             var holder = index.DeclaringEntityType;
             var properties = index.Properties.Select(p => p == written ? key : p).ToList();
-            var annotations = index.GetAnnotations().ToList();
+            // What the configuration stated only: a provider's convention made the rest of the reference's own column (SQL
+            // Server's `[Vehicle] IS NOT NULL` filter of a unique index), and makes it anew of the key column.
+            var annotations = index.GetAnnotations().OfType<IConventionAnnotation>()
+                .Where(static a => a.GetConfigurationSource() != ConfigurationSource.Convention).ToList();
+            var filter = index.FindAnnotation(RelationalAnnotationNames.Filter)?.Value as string;
             var unique = index.IsUnique;
             var descending = index.IsDescending;
             var name = index.Name;
@@ -233,6 +239,14 @@ internal static class BelongsToRelationships
             foreach (var annotation in annotations)
             {
                 ((IConventionIndex)moved).Builder.HasAnnotation(annotation.Name, annotation.Value, fromDataAnnotation: true);
+            }
+
+            // A convention's filter no convention made anew: the same filter, over the key column.
+            if (filter is not null && moved.FindAnnotation(RelationalAnnotationNames.Filter) is null)
+            {
+                moved.SetAnnotation(RelationalAnnotationNames.Filter,
+                    filter.Replace("[" + written.GetColumnName() + "]", "[" + key.GetColumnName() + "]", StringComparison.Ordinal)
+                        .Replace("\"" + written.GetColumnName() + "\"", "\"" + key.GetColumnName() + "\"", StringComparison.Ordinal));
             }
         }
 

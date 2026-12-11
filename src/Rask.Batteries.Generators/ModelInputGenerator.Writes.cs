@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Text;
 
 namespace Rask.Batteries.Generators;
@@ -14,9 +15,9 @@ public sealed partial class ModelInputGenerator
 
     private const string DbDoc = "        /// <param name=\"db\">The context to work in, or <c>null</c> to open one. A given context is only STAGED — the caller saves it — and is not disposed.</param>";
 
-    private const string NotFoundDoc = "        /// <exception cref=\"global::System.Collections.Generic.KeyNotFoundException\">No row has the id, or it is soft-deleted.</exception>";
+    private const string NotFoundDoc = "        /// <exception cref=\"global::Rask.NotFound\">No row has the id, or it is soft-deleted.</exception>";
 
-    private const string ConflictDoc = "        /// <exception cref=\"global::Rask.Cqrs.RaskValidationException\">The row was saved by someone else since it was read: a failure about the whole form.</exception>";
+    private const string ConflictDoc = "        /// <exception cref=\"global::Rask.Stale\">The row was saved by someone else since it was read.</exception>";
 
     private const string VersionDoc = "        /// <param name=\"version\">The version last read, to refuse a write to a row saved since; <c>null</c> skips the check.</param>";
 
@@ -35,6 +36,11 @@ public sealed partial class ModelInputGenerator
         AppendApplyUpdate(s, entity, idType);
         AppendDelete(s, entity, idType);
         AppendFind(s, entity, idType);
+        foreach (var key in entity.UniqueKeys)
+        {
+            AppendUniqueKeyWrites(s, entity, key);
+        }
+
         s.AppendLine("    }");
         s.AppendLine();
 
@@ -153,7 +159,8 @@ public sealed partial class ModelInputGenerator
     }
 
     // The aggregate itself, to call its methods and `Save()`: detached, its snapshot remembered, so no `db:` — a
-    // query by key, not EF's Find, so a soft-deleted or another tenant's row is not found here either.
+    // query by key, not EF's Find, so a soft-deleted or another tenant's row is not found here either. `Find` throws
+    // Rask's NotFound for an id no row has; `FindOrDefault` hands back null, for "maybe".
     private static void AppendFind(StringBuilder s, Entity entity, string idType)
     {
         var entityType = entity.FullyQualifiedName;
@@ -161,10 +168,22 @@ public sealed partial class ModelInputGenerator
             .AppendLine("\" /> with <paramref name=\"id\" />, whole, to change through its methods and <c>Save()</c>.</summary>");
         s.AppendLine("        /// <param name=\"id\">The id of the aggregate.</param>");
         s.AppendLine("        /// <param name=\"cancellationToken\">Cancels the load.</param>");
-        s.AppendLine("        /// <returns>The aggregate and its children, or <c>null</c> when none has that id or it is soft-deleted.</returns>");
-        s.Append("        public static ").Append(TaskFqn).Append('<').Append(entityType).Append("?> Find(")
+        s.AppendLine("        /// <returns>The aggregate and its children.</returns>");
+        s.AppendLine(NotFoundDoc);
+        s.Append("        public static ").Append(TaskFqn).Append('<').Append(entityType).Append("> Find(")
             .Append(idType).Append(" id, ").Append(TokenFqn).AppendLine(" cancellationToken = default) =>");
         s.Append("            ").Append(WritesFqn).Append(".Find<").Append(entityType)
+            .AppendLine(">(id!, cancellationToken);");
+        s.AppendLine();
+
+        s.Append("        /// <summary>Loads the <see cref=\"").Append(entityType)
+            .AppendLine("\" /> with <paramref name=\"id\" />, whole, as <c>Find</c> does — or <c>null</c> when no row has that id.</summary>");
+        s.AppendLine("        /// <param name=\"id\">The id of the aggregate.</param>");
+        s.AppendLine("        /// <param name=\"cancellationToken\">Cancels the load.</param>");
+        s.AppendLine("        /// <returns>The aggregate and its children, or <c>null</c> when none has that id or it is soft-deleted.</returns>");
+        s.Append("        public static ").Append(TaskFqn).Append('<').Append(entityType).Append("?> FindOrDefault(")
+            .Append(idType).Append(" id, ").Append(TokenFqn).AppendLine(" cancellationToken = default) =>");
+        s.Append("            ").Append(WritesFqn).Append(".FindOrDefault<").Append(entityType)
             .AppendLine(">(id!, cancellationToken);");
         s.AppendLine();
 
@@ -179,12 +198,82 @@ public sealed partial class ModelInputGenerator
         s.AppendLine("        /// <param name=\"id\">The id of the aggregate.</param>");
         s.AppendLine("        /// <param name=\"version\">The version the form was filled from.</param>");
         s.AppendLine("        /// <param name=\"cancellationToken\">Cancels the load.</param>");
-        s.AppendLine("        /// <returns>The aggregate and its children, or <c>null</c> when none has that id or it is soft-deleted.</returns>");
+        s.AppendLine("        /// <returns>The aggregate and its children.</returns>");
+        s.AppendLine(NotFoundDoc);
         s.AppendLine(ConflictDoc);
-        s.Append("        public static ").Append(TaskFqn).Append('<').Append(entityType).Append("?> Find(")
+        s.Append("        public static ").Append(TaskFqn).Append('<').Append(entityType).Append("> Find(")
             .Append(idType).Append(" id, int version, ").Append(TokenFqn).AppendLine(" cancellationToken = default) =>");
         s.Append("            ").Append(WritesFqn).Append(".Find<").Append(entityType)
             .AppendLine(">(id!, version, cancellationToken);");
+        s.AppendLine();
+    }
+
+    // `Supply.CreateOrUpdate(source, externalId, create: () => Create(ta), update: s => s.TakeFromTa(ta))` for a unique key:
+    // one overload for each shape of the factory (built, or awaited) and of the change (a step, or one that awaits) — and
+    // `Obu.FindOrCreate(number, create: () => Obu.New(number, vehicle))`, the same without the change.
+    private static void AppendUniqueKeyWrites(StringBuilder s, Entity entity, UniqueKey key)
+    {
+        var entityType = entity.FullyQualifiedName;
+        string[] creates = ["global::System.Func<" + entityType + ">", "global::System.Func<" + TaskFqn + "<" + entityType + ">>"];
+        string[] updates = ["global::System.Action<" + entityType + ">", "global::System.Func<" + entityType + ", " + TaskFqn + ">"];
+        var columns = string.Join(", ", key.Columns.Select(static c => c.Property));
+
+        foreach (var create in creates)
+        {
+            foreach (var update in updates)
+            {
+                s.Append("        /// <summary>Finds the <see cref=\"").Append(entityType).Append("\" /> by its unique key (").Append(columns)
+                    .AppendLine(") and changes it through <paramref name=\"update\" />, or saves the new one <paramref name=\"create\" /> builds when none has it — one aggregate, one save.</summary>");
+                AppendKeyDocs(s, key);
+                s.AppendLine("        /// <param name=\"update\">Changes the stored one, through the aggregate's own method; also run on the row that won when another caller created it first.</param>");
+                s.AppendLine("        /// <param name=\"cancellationToken\">Cancels the read and the save.</param>");
+                s.AppendLine("        /// <returns>The aggregate as saved, and whether it was created.</returns>");
+                AppendKeyWrite(s, entityType, key, "CreateOrUpdate", create + " create, " + update + " update", "create, update");
+            }
+        }
+
+        foreach (var create in creates)
+        {
+            s.Append("        /// <summary>The <see cref=\"").Append(entityType).Append("\" /> with this unique key (").Append(columns)
+                .AppendLine("), as it is stored — or, when none has it, the new one <paramref name=\"create\" /> builds, saved; a caller that loses the race to create it is handed the row that won.</summary>");
+            AppendKeyDocs(s, key);
+            s.AppendLine("        /// <param name=\"cancellationToken\">Cancels the read and the save.</param>");
+            s.AppendLine("        /// <returns>The aggregate found or saved, and whether it was created.</returns>");
+            AppendKeyWrite(s, entityType, key, "FindOrCreate", create + " create", "create");
+        }
+    }
+
+    private static void AppendKeyDocs(StringBuilder s, UniqueKey key)
+    {
+        foreach (var column in key.Columns)
+        {
+            s.Append("        /// <param name=\"").Append(column.Parameter.TrimStart('@')).Append("\">The ").Append(column.Property)
+                .AppendLine(" the key holds.</param>");
+        }
+
+        s.AppendLine("        /// <param name=\"create\">Builds the new one, through the aggregate's factory; not called when one has the key.</param>");
+    }
+
+    private static void AppendKeyWrite(StringBuilder s, string entityType, UniqueKey key, string write, string parameters, string arguments)
+    {
+        s.Append("        public static ").Append(TaskFqn).Append("<(").Append(entityType).Append(" Row, bool Created)> ")
+            .Append(write).Append(key.By).Append('(');
+        foreach (var column in key.Columns)
+        {
+            s.Append(column.Type).Append(' ').Append(column.Parameter).Append(", ");
+        }
+
+        s.Append(parameters).Append(", ").Append(TokenFqn).AppendLine(" cancellationToken = default)");
+        s.AppendLine("        {");
+        foreach (var column in key.Columns.Where(static c => c.IsReference))
+        {
+            s.Append("            global::System.ArgumentNullException.ThrowIfNull(").Append(column.Parameter).AppendLine(");");
+        }
+
+        s.Append("            return ").Append(WritesFqn).Append('.').Append(write).Append('<').Append(entityType).Append(">(__row => ")
+            .Append(string.Join(" && ", key.Columns.Select(static c => "__row." + c.Property + " == " + c.Parameter)))
+            .Append(", ").Append(arguments).AppendLine(", cancellationToken);");
+        s.AppendLine("        }");
         s.AppendLine();
     }
 

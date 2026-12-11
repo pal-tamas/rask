@@ -21,14 +21,14 @@ public sealed partial class OperationGenerator
     /// <param name="Range">Whether it is a <c>Range</c>: its two ends are told the range's kind and bounds.</param>
     private sealed record FormGroup(string Model, string Type, EquatableArray<FormField> Members, bool Range);
 
-    private static FormField? GroupFieldOf(EntryValue parameter, INamedTypeSymbol aggregate, string input)
+    private static FormField? GroupFieldOf(EntryValue parameter, INamedTypeSymbol aggregate, string input, string request)
     {
         var property = Capitalised(parameter.Name);
         var stored = parameter.Type.WithNullableAnnotation(NullableAnnotation.NotAnnotated) is INamedTypeSymbol type &&
                      PropertyNamed(aggregate, property) is { } kept && Same(kept.Type, type)
             ? kept
             : null;
-        return GroupOf(property, parameter.Type, parameter.Optional, stored, "aggregate", input, property + "Fields");
+        return GroupOf(property, parameter.Type, parameter.Optional, stored, "aggregate", input, request, property + "Fields");
     }
 
     /// <summary>
@@ -36,24 +36,24 @@ public sealed partial class OperationGenerator
     ///     member's (<c>f.Rows[i].Start.Date</c>), filled from <paramref name="stored" /> on <paramref name="owner" />.
     /// </summary>
     private static FormField? GroupOf(
-        string property, ITypeSymbol declared, bool optional, IPropertySymbol? stored, string owner, string input, string model)
+        string property, ITypeSymbol declared, bool optional, IPropertySymbol? stored, string owner, string input, string request, string model)
     {
         if (declared.WithNullableAnnotation(NullableAnnotation.NotAnnotated) is not INamedTypeSymbol type ||
-            AggregateShape.DeclaredValueBaseOf(type) is not ("Value" or "Range") ||
+            AggregateShape.DeclaredValueBaseOf(type) is not ("Value" or "Range" or "DateRange") ||
             OneValueOf(type) is not null ||
-            PrimaryParameters(type) is not { Length: > 1 } positional)
+            MembersOf(type) is not { Length: > 1 } positional)
         {
             return null;
         }
 
         var value = "__" + property;
         var stated = type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
-        var range = string.Equals(AggregateShape.DeclaredValueBaseOf(type), "Range", System.StringComparison.Ordinal);
+        var range = AggregateShape.DeclaredValueBaseOf(type) is "Range" or "DateRange";
         var members = new System.Collections.Generic.List<FormField>();
         foreach (var member in positional)
         {
             var held = PropertyNamed(type, member.Name);
-            var optionalMember = member.NullableAnnotation == NullableAnnotation.Annotated ||
+            var optionalMember = member.Type.NullableAnnotation == NullableAnnotation.Annotated ||
                                  member.Type.OriginalDefinition.SpecialType == SpecialType.System_Nullable_T;
             if (held is null || MemberField(member.Name, member.Type, optionalMember, held, value, lift: true) is not { } field)
             {
@@ -61,7 +61,7 @@ public sealed partial class OperationGenerator
             }
 
             var shape = range && field.ValueObject is null ? EndOf + "(" + stated + ".__Field)" : StatedShape(field, member.Type, stated, held);
-            var display = ValidationAttributeSource.DisplayOf(held) ?? ValidationAttributeSource.DisplayOf(member);
+            var display = ValidationAttributeSource.DisplayOf(held) ?? ValidationAttributeSource.DisplayOf(member.Symbol);
             members.Add(field with { Shape = shape, Naming = display is null ? null : ValidationAttributeSource.Written(display) });
         }
 
@@ -69,24 +69,40 @@ public sealed partial class OperationGenerator
         var fill = stored is null
             ? null
             : owner + "." + stored.Name + " is { } " + value + " ? new " + input + "." + model + " { " + string.Join(", ", fills) + " } : new()";
+        var requestFill = stored is null
+            ? null
+            : owner + "." + stored.Name + " is { } " + value + " ? new " + request + "." + model + " { " + string.Join(", ", RequestAssignments(members)) +
+              " } : new()";
 
         return new FormField(property, model, null, optional, Required: false, Text: false, fill)
         {
+            RequestFill = requestFill,
             Group = new FormGroup(model, stated, new EquatableArray<FormField>(members), range),
             // A range's field is the range: `Ui.Field.Bind(() => f.Km)` draws both ends under one label.
             Shape = range ? stated + ".__Field" : null,
         };
     }
 
-    // The parameters of a record's primary constructor, which its generated Create takes in their order.
-    private static IParameterSymbol[]? PrimaryParameters(INamedTypeSymbol type) =>
-        type.InstanceConstructors
+    // The members its generated Create takes, in their order: a date range's From and To, or the parameters of a record's
+    // primary constructor.
+    private static GroupMember[]? MembersOf(INamedTypeSymbol type)
+    {
+        if (AggregateShape.IsDateRange(type))
+        {
+            return [.. AggregateShape.StoredProperties(type).Select(static p => new GroupMember(p.Name, p.Type, p))];
+        }
+
+        return type.InstanceConstructors
             .FirstOrDefault(static c => c.DeclaringSyntaxReferences.Any(static r => r.GetSyntax() is RecordDeclarationSyntax))
-            ?.Parameters.ToArray();
+            ?.Parameters.Select(static p => new GroupMember(p.Name, p.Type, p)).ToArray();
+    }
+
+    // One member of a value object of several values, as its Create takes it: the symbol is where its [Display] is read.
+    private readonly record struct GroupMember(string Name, ITypeSymbol Type, ISymbol Symbol);
 
     // `Opening.Create(date, quantity, "Opening")` from the group's fields: nothing for an optional one left empty, a
     // required member left empty refused under its path, and Create's own refusals under `Opening.Member`.
-    private static void AppendGroupMade(StringBuilder s, string input, Operation operation, FormField field)
+    private static void AppendGroupMade(StringBuilder s, string input, Operation operation, FormField field, bool request)
     {
         var group = field.Group!;
         s.AppendLine();
@@ -95,7 +111,7 @@ public sealed partial class OperationGenerator
         s.AppendLine("    {");
         if (field.Optional)
         {
-            s.Append("        if (").Append(string.Join(" && ", group.Members.Select(static m => Empty(m, "given." + m.Property)))).AppendLine(")");
+            s.Append("        if (").Append(string.Join(" && ", group.Members.Select(m => Empty(m, Held("given", m, request))))).AppendLine(")");
             s.AppendLine("        {");
             s.AppendLine("            return null;");
             s.AppendLine("        }");
@@ -106,7 +122,7 @@ public sealed partial class OperationGenerator
         foreach (var member in group.Members)
         {
             s.Append("        var __m_").Append(member.Property).Append(" = ")
-                .Append(MadeFrom(member, "given." + member.Property, "at + " + SymbolDisplay.FormatLiteral("." + member.Property, quote: true)))
+                .Append(MadeFrom(member, Held("given", member, request), "at + " + SymbolDisplay.FormatLiteral("." + member.Property, quote: true)))
                 .AppendLine(";");
         }
 

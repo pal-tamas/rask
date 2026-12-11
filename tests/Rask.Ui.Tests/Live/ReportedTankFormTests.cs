@@ -136,7 +136,7 @@ public sealed partial class TankEditorShape : Component
         ? Ui.Callout.Danger.Heading("Nincs ilyen tartály.")
         :
         [
-            Form.Model(_form).OnSubmit(() => { _missing = false; }).ConfirmLeave("Biztos elhagyja mentés nélkül az oldalt?").Class("max-w-4xl space-y-6")[
+            Form.Model(_form).OnSubmit(() => { _missing = false; }).ConfirmLeave("Elveti a módosításokat?").Class("max-w-4xl space-y-6")[
                 Div.Class("grid max-w-lg gap-6")[
                     Ui.Field[
                         Ui.Label.Badge("Kötelező")["Megnevezés"],
@@ -174,7 +174,7 @@ public sealed partial class TankEditorShape : Component
                     Ui.Button.Key("save").Primary.Submit["Mentés"]
                 ]
             ],
-            Ui.Modal.Open(_confirmingRemoval).OnClose(() => { _confirmingRemoval = false; })[Ui.Heading["Tartály törlése"]]
+            Ui.Dialog.Open(_confirmingRemoval).OnClose(() => { _confirmingRemoval = false; })[Ui.Heading["Tartály törlése"]]
         ];
 
     private Component Row(VirtualTank row) =>

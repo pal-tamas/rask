@@ -44,7 +44,7 @@ public sealed partial class SiteExampleTests
             // The hero's code is the one way an app is written — the model, the form over its operation and
             // its test — and its first file is in the prerendered document, all three tabs with it.
             await Expect(page.Locator(".hero-grid pre")).ToContainTextAsync(": Aggregate<ProductId>, IHasTimestamps, IVersioned, IDeletable");
-            await Expect(page.Locator(".hero-grid pre")).ToContainTextAsync("Refuse.When(Discontinued");
+            await Expect(page.Locator(".hero-grid pre")).ToContainTextAsync("throw new KeepsItsPrice();");
             await Expect(page.Locator(".hero-code-tab")).ToHaveCountAsync(3);
 
             // The three hosts are part of the prerendered document rather than something the bundle
@@ -64,10 +64,9 @@ public sealed partial class SiteExampleTests
                     + " && !!(document.getElementById('frontend').compareDocumentPosition("
                     + "document.getElementById('hosts')) & Node.DOCUMENT_POSITION_FOLLOWING)"),
                 "the sections are not in whole-stack → frontend → hosts order.");
-            // The back end is the real one: its data, realtime and deploy cards are in the first paint.
+            // The back end is the real one: its data and deploy cards are in the first paint.
             await Expect(page.Locator("#whole-stack a.guide-link[href='/docs/guides/domain/']")).ToHaveCountAsync(1);
             await Expect(page.Locator("#whole-stack a.guide-link[href='/docs/guides/data/']")).ToHaveCountAsync(1);
-            await Expect(page.Locator("#whole-stack a.guide-link[href='/docs/guides/subscriptions/']")).ToHaveCountAsync(1);
             await Expect(page.Locator("#whole-stack a.guide-link[href='/docs/guides/deployment/']")).ToHaveCountAsync(1);
             await Expect(page.GetByText("Rask vs Blazor")).ToHaveCountAsync(0);
 

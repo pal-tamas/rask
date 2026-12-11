@@ -28,8 +28,7 @@ direct SMTP write would leave every call site correct and every name a lie. The 
 the doc comment, where it can be stated properly, not smuggled into a noun.
 
 **A noun that names a role rather than a mechanism stays, however long.** `IDispatcher` is not
-`IDispatchQueue`; it is the thing that dispatches, which is exactly what you want to know.
-`IQueryClient` is the client side of the query pipeline — a role, not a plumbing detail. The rule is
+`IDispatchQueue`; it is the thing that dispatches, which is exactly what you want to know. The rule is
 against mechanism, not against length, and `Queue`/`Store`/`ConnectionFactory` fail it because they
 describe how the thing is built rather than what it is for.
 
@@ -60,12 +59,11 @@ This is the rule the codebase broke worst. One `DispatchAsync` did three jobs, d
 parameter type, and the same operations were called `MutateAsync`, `Fetch` and `Query` one package
 over — four words for two ideas, so moving between two first-party packages meant relearning both.
 
-**Different semantics earn a different verb.** `Rask.Query`'s `Query(...)` deliberately does *not*
-share the mediator's `Query`: it returns an observable `Query<T>` that re-renders its component,
-not a `Task<T>` you await once. Two names because they are two things — which is the rule, not an
-exception to it. The test is whether a caller could swap one for the other and be right. Sending is
-the opposite case: `IQueryClient.Send` is the dispatcher's `Send` plus the invalidation the
-command declares, so it keeps the verb — and `Command<T>`, the renderable form, sends with it too.
+**Different semantics earn a different verb — and the same semantics keep it.** A component's
+`Query(...)` member returns an observable `Query<T>` that re-renders its component, not a `Task<T>` you
+await once, so it is a member of `Component` and never an overload of the mediator's `Query`. The test
+is whether a caller could swap one for the other and be right. Sending is the opposite case: a
+component's `Command<T>` runs the same write a handler would, and sends it with `Send`.
 
 ### 4. Awaitables are awaited, not suffixed — and the token is ambient
 
@@ -176,7 +174,7 @@ awaitable that does nothing until it is awaited: `.For(…)`, `.Sliding(…)`, `
 ### 13. Nothing to inject for the everyday call
 
 The batteries are reached through a static — `Cache.Remember(…)` — that finds the services of the work in
-progress, the way `Current.UserId` and `QueryClient.Query(…)` already do. Constructor injection still works,
+progress, the way `User.Current` and `Dispatcher.Send(…)` already do. Constructor injection still works,
 and reads the same (`cache.Remember(…)`); it is what code outside any work — a hosted service, a timer —
 uses, and what the static's error message tells you to write there.
 
@@ -198,10 +196,10 @@ What the rules above settled, so a new package has one place to look rather than
 | Idea | Noun | Verbs |
 |---|---|---|
 | Transactional email | `IMail` | `Send(email)`, `.In(24.Hours)`, `.At(moment)` |
-| Background work | `Jobs` (static) / `IJobs` | `Enqueue(job)` (the static and the injected queue alike), `.In(24.Hours)`, `.At(moment)`, `.Shown(title)`; in a handler `Jobs.Report`, `Jobs.Warn`, `Jobs.Fail` (failed for good, no retry), `Jobs.Note` — "Refuse" stays the domain's word for a rule saying no |
+| Background work | `Jobs` (static) / `IJobs` | `Enqueue(job)` (the static and the injected queue alike), `.In(24.Hours)`, `.At(moment)`, `.Shown(title)`; in a handler `Jobs.Report`, `Jobs.Warn`, `Jobs.Fail` (failed for good, no retry), `Jobs.Note` — a refusal (`Conflict`) stays the domain's word for a rule saying no |
 | Cache | `Cache` (static) / `ICache` | `Remember`, `Set`, `Get`, `Forget`; `.For`, `.Sliding`, `.Until` |
 | Mediator | `Dispatcher` (static) / `IDispatcher` | `Query`, `Send`, `Publish` — the static works outside any work too |
-| Cached reads | `QueryClient` (static) / `IQueryClient` | `Query`, `Load`, `Warm`, `Send`, `Command`, `Invalidate` |
+| A component's reads and writes | `Component` members | `Query(() => …)` → `Data`, `Reload`, `On<E>`; `Command(…)` → `Send`, `IsPendingFor`, `Reset` |
 | Durable log | `ILogs` | `Search`, `Categories`, `Count`, `Trim().OlderThan(30.Days)` |
 | SQLite connections | `ISqlite` | `InImmediateTransaction` |
 | Time | `Clock` (static) | `Now` (UTC, the one source of time), `Today` (the day in `Zone`), `Zone` (where time is shown and typed); **Local** in a name (`FromLocal`, `LocalIn`) is a clock reading of `Zone`, never the server's; `Clock.Fake(at:)` + `Advance` in tests; a `Moment`/`Day` value object reads text with `X.Parse(text, format?)` / `X.TryParse` |
@@ -214,7 +212,7 @@ What the rules above settled, so a new package has one place to look rather than
 | Is the battery running | every static | `IsOn` |
 | Battery settings | `JobsOptions`, `LogsOptions`, `PushOptions`, `OpsOptions`… | `PollInterval`, `ShutdownGracePeriod`, `DefaultLifetime`; a prune's `Prune["QueuedMail"].Keep` / `.At` / `.Every` / `.Off` |
 | Test fakes | `Jobs.Fake()`, `Mail.Fake()`, `Outbox.Fake()`, `Events.Fake()`… | `Run()`, `Enqueued<T>()`, `Sent()`, `Stored<T>()`, `Published<T>()`; `.Once()`, `.Twice()`, `.None()`, `.Exactly(n)` |
-| Namespaces | the package's own name | `Rask.Jobs`, `Rask.Query`, `Rask.Xlsx`, `Rask.Outbox` — a package's types live under its name (its static, `Jobs`/`Xlsx`/`Outbox`, too); inside `Rask.*` the bare word is the namespace, so Rask's own code aliases it |
+| Namespaces | the package's own name | `Rask.Jobs`, `Rask.Xlsx`, `Rask.Outbox` — a package's types live under its name (its static, `Jobs`/`Xlsx`/`Outbox`, too); inside `Rask.*` the bare word is the namespace, so Rask's own code aliases it |
 
 The browser subscribes through MDN's own `PushManager` from `Rask.Web`; `Push.Subscribe` keeps what its
 `ToJSON()` answers.
@@ -234,7 +232,7 @@ shows up as a diff in a text file, in the same PR, where a reviewer reads it as 
 reconstructing it from a thousand lines of implementation.
 
 Generated public API is recorded too. Rask hand-writes almost none of the surface a user types —
-`Div.Class("panel")`, `HomePage.Url()` and every chain step are emitted by the generators — so a gate
+`Div.Class("panel")`, `Routes.HomePage()` and every chain step are emitted by the generators — so a gate
 that skipped generated code would skip the part people actually call. It also cannot be skipped
 cleanly: path-scoped `.editorconfig` severity does not reach generator-produced trees, so an exclusion
 would have to be a project-wide `NoWarn`, which is a hole rather than a rule.

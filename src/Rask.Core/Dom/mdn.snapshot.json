@@ -1,15 +1,15 @@
 {
  "schema": 1,
  "sources": {
-  "@mdn/browser-compat-data": "8.1.11",
-  "@webref/css": "8.8.1",
+  "@mdn/browser-compat-data": "8.1.13",
+  "@webref/css": "8.8.3",
   "@webref/elements": "2.9.2",
-  "@webref/events": "1.29.0",
-  "@webref/idl": "3.88.0",
-  "webref/dfns": "f1d89f848261d6af40824b3fe0d42b8a19da2464",
+  "@webref/events": "1.30.0",
+  "@webref/idl": "3.88.2",
+  "webref/dfns": "0e3015447faa13d8dc59a47390844e7f1d0a88fe",
   "w3c/uievents-code": "b201684d1de0af90bc403814bbdee6aa96647130",
   "w3c/uievents-key": "140cae88d6039b3fb1a51787978678115111c433",
-  "w3c/aria": "f7715a78b9d593c270e87fddca66d97df7885790"
+  "w3c/aria": "87f1e2212568c238f2dbf5fde866185cdb9d3e9a"
  },
  "engines": [
   "chrome",
@@ -5122,6 +5122,7 @@
   "Node",
   "NodeIterator",
   "NodeList",
+  "NodeRange",
   "NotRestoredReasonDetails",
   "NotRestoredReasons",
   "Notification",
@@ -5473,6 +5474,7 @@
   "WEBGL_multi_draw",
   "WEBGL_polygon_mode",
   "WEBGL_render_shared_exponent",
+  "WEBGL_shader_pixel_local_storage",
   "WEBGL_stencil_texturing",
   "WGSLLanguageFeatures",
   "WakeLock",
@@ -8825,8 +8827,8 @@
      "type": "MessagePort",
      "readonly": true,
      "secure": true,
-     "experimental": true,
      "support": {
+      "chrome": "160",
       "firefox": "138"
      },
      "mdn": "https://developer.mozilla.org/docs/Web/API/AudioWorklet/port",
@@ -14056,6 +14058,7 @@
      "support": {
       "chrome": "157"
      },
+     "mdn": "https://developer.mozilla.org/docs/Web/API/CharacterData/beforeHTML",
      "spec": "https://html.spec.whatwg.org/multipage/dynamic-markup-insertion.html#dom-nondocumenttypechildnode-beforehtml"
     },
     {
@@ -14078,6 +14081,7 @@
      "support": {
       "chrome": "157"
      },
+     "mdn": "https://developer.mozilla.org/docs/Web/API/CharacterData/afterHTML",
      "spec": "https://html.spec.whatwg.org/multipage/dynamic-markup-insertion.html#dom-nondocumenttypechildnode-afterhtmlunsafe"
     },
     {
@@ -14100,6 +14104,7 @@
      "support": {
       "chrome": "157"
      },
+     "mdn": "https://developer.mozilla.org/docs/Web/API/CharacterData/replaceWithHTML",
      "spec": "https://html.spec.whatwg.org/multipage/dynamic-markup-insertion.html#dom-nondocumenttypechildnode-replacewithhtml"
     },
     {
@@ -14176,6 +14181,7 @@
      "support": {
       "chrome": "157"
      },
+     "mdn": "https://developer.mozilla.org/docs/Web/API/CharacterData/beforeHTMLUnsafe",
      "spec": "https://html.spec.whatwg.org/multipage/dynamic-markup-insertion.html#dom-nondocumenttypechildnode-beforehtmlunsafe"
     },
     {
@@ -14198,6 +14204,7 @@
      "support": {
       "chrome": "157"
      },
+     "mdn": "https://developer.mozilla.org/docs/Web/API/CharacterData/afterHTMLUnsafe",
      "spec": "https://html.spec.whatwg.org/multipage/dynamic-markup-insertion.html#dom-nondocumenttypechildnode-afterhtmlunsafe"
     },
     {
@@ -14220,6 +14227,7 @@
      "support": {
       "chrome": "157"
      },
+     "mdn": "https://developer.mozilla.org/docs/Web/API/CharacterData/replaceWithHTMLUnsafe",
      "spec": "https://html.spec.whatwg.org/multipage/dynamic-markup-insertion.html#dom-nondocumenttypechildnode-replacewithhtmlunsafe"
     },
     {
@@ -28201,6 +28209,7 @@
      "support": {
       "chrome": "157"
      },
+     "mdn": "https://developer.mozilla.org/docs/Web/API/Element/appendHTML",
      "spec": "https://html.spec.whatwg.org/multipage/dynamic-markup-insertion.html#dom-element-appendhtml"
     },
     {
@@ -28222,6 +28231,7 @@
      "support": {
       "chrome": "157"
      },
+     "mdn": "https://developer.mozilla.org/docs/Web/API/Element/prependHTML",
      "spec": "https://html.spec.whatwg.org/multipage/dynamic-markup-insertion.html#dom-element-prependhtml"
     },
     {
@@ -28317,6 +28327,7 @@
      "support": {
       "chrome": "157"
      },
+     "mdn": "https://developer.mozilla.org/docs/Web/API/Element/appendHTMLUnsafe",
      "spec": "https://html.spec.whatwg.org/multipage/dynamic-markup-insertion.html#dom-element-appendhtmlunsafe"
     },
     {
@@ -28338,6 +28349,7 @@
      "support": {
       "chrome": "157"
      },
+     "mdn": "https://developer.mozilla.org/docs/Web/API/Element/prependHTMLUnsafe",
      "spec": "https://html.spec.whatwg.org/multipage/dynamic-markup-insertion.html#dom-element-prependhtmlunsafe"
     },
     {
@@ -28753,6 +28765,7 @@
      "support": {
       "chrome": "157"
      },
+     "mdn": "https://developer.mozilla.org/docs/Web/API/Element/beforeHTML",
      "spec": "https://html.spec.whatwg.org/multipage/dynamic-markup-insertion.html#dom-nondocumenttypechildnode-beforehtml"
     },
     {
@@ -28775,6 +28788,7 @@
      "support": {
       "chrome": "157"
      },
+     "mdn": "https://developer.mozilla.org/docs/Web/API/Element/afterHTML",
      "spec": "https://html.spec.whatwg.org/multipage/dynamic-markup-insertion.html#dom-nondocumenttypechildnode-afterhtml"
     },
     {
@@ -28797,6 +28811,7 @@
      "support": {
       "chrome": "157"
      },
+     "mdn": "https://developer.mozilla.org/docs/Web/API/Element/replaceWithHTML",
      "spec": "https://html.spec.whatwg.org/multipage/dynamic-markup-insertion.html#dom-nondocumenttypechildnode-replacewithhtml"
     },
     {
@@ -28873,6 +28888,7 @@
      "support": {
       "chrome": "157"
      },
+     "mdn": "https://developer.mozilla.org/docs/Web/API/Element/beforeHTMLUnsafe",
      "spec": "https://html.spec.whatwg.org/multipage/dynamic-markup-insertion.html#dom-nondocumenttypechildnode-beforehtmlunsafe"
     },
     {
@@ -28895,6 +28911,7 @@
      "support": {
       "chrome": "157"
      },
+     "mdn": "https://developer.mozilla.org/docs/Web/API/Element/afterHTMLUnsafe",
      "spec": "https://html.spec.whatwg.org/multipage/dynamic-markup-insertion.html#dom-nondocumenttypechildnode-afterhtmlunsafe"
     },
     {
@@ -28917,6 +28934,7 @@
      "support": {
       "chrome": "157"
      },
+     "mdn": "https://developer.mozilla.org/docs/Web/API/Element/replaceWithHTMLUnsafe",
      "spec": "https://html.spec.whatwg.org/multipage/dynamic-markup-insertion.html#dom-nondocumenttypechildnode-replacewithhtmlunsafe"
     },
     {
@@ -45341,6 +45359,17 @@
     },
     {
      "kind": "attribute",
+     "name": "switch",
+     "type": "boolean",
+     "reflect": "switch",
+     "experimental": true,
+     "support": {
+      "safari": "17.4"
+     },
+     "spec": "https://html.spec.whatwg.org/multipage/input.html#dom-input-switch"
+    },
+    {
+     "kind": "attribute",
      "name": "type",
      "type": "DOMString",
      "support": {
@@ -45764,6 +45793,16 @@
       "chrome": "158"
      },
      "spec": "https://wicg.github.io/install-element/#dom-htmlinstallelement-invalidreason"
+    }
+   ],
+   "constructors": [
+    {
+     "args": [],
+     "experimental": true,
+     "support": {
+      "chrome": "158"
+     },
+     "spec": "https://wicg.github.io/install-element/#dom-htmlinstallelement-constructor"
     }
    ],
    "events": [
@@ -47542,6 +47581,65 @@
    },
    "spec": "https://immersive-web.github.io/model-element/#htmlmodelelement",
    "members": [
+    {
+     "kind": "attribute",
+     "name": "width",
+     "type": "unsigned long",
+     "reflect": "width",
+     "secure": true,
+     "experimental": true,
+     "support": {
+      "safari": "27"
+     },
+     "spec": "https://immersive-web.github.io/model-element/#dom-htmlmodelelement-width"
+    },
+    {
+     "kind": "attribute",
+     "name": "height",
+     "type": "unsigned long",
+     "reflect": "height",
+     "secure": true,
+     "experimental": true,
+     "support": {
+      "safari": "27"
+     },
+     "spec": "https://immersive-web.github.io/model-element/#dom-htmlmodelelement-height"
+    },
+    {
+     "kind": "attribute",
+     "name": "src",
+     "type": "USVString",
+     "secure": true,
+     "experimental": true,
+     "support": {
+      "safari": "27"
+     },
+     "spec": "https://immersive-web.github.io/model-element/#dom-htmlmodelelement-src"
+    },
+    {
+     "kind": "attribute",
+     "name": "autoplay",
+     "type": "boolean",
+     "reflect": "autoplay",
+     "secure": true,
+     "experimental": true,
+     "support": {
+      "safari": "27"
+     },
+     "spec": "https://immersive-web.github.io/model-element/#dom-htmlmodelelement-autoplay"
+    },
+    {
+     "kind": "attribute",
+     "name": "loop",
+     "type": "boolean",
+     "reflect": "loop",
+     "secure": true,
+     "experimental": true,
+     "support": {
+      "safari": "27"
+     },
+     "spec": "https://immersive-web.github.io/model-element/#dom-htmlmodelelement-loop"
+    },
     {
      "kind": "attribute",
      "name": "ready",
@@ -55505,9 +55603,9 @@
      "name": "delay",
      "type": "long",
      "readonly": true,
-     "experimental": true,
      "support": {
-      "chrome": "74"
+      "chrome": "74",
+      "firefox": "163"
      },
      "mdn": "https://developer.mozilla.org/docs/Web/API/IntersectionObserver/delay",
      "spec": "https://w3c.github.io/IntersectionObserver/#dom-intersectionobserver-delay"
@@ -64296,8 +64394,35 @@
    "parent": "AbstractRange",
    "abstract": true,
    "exposed": true,
-   "support": {},
-   "members": []
+   "experimental": true,
+   "support": {
+    "chrome": "152"
+   },
+   "spec": "https://dom.spec.whatwg.org/#interface-noderange",
+   "members": [
+    {
+     "kind": "attribute",
+     "name": "startContainer",
+     "type": "Node",
+     "readonly": true,
+     "experimental": true,
+     "support": {
+      "chrome": "152"
+     },
+     "spec": "https://dom.spec.whatwg.org/#dom-range-startcontainer"
+    },
+    {
+     "kind": "attribute",
+     "name": "endContainer",
+     "type": "Node",
+     "readonly": true,
+     "experimental": true,
+     "support": {
+      "chrome": "152"
+     },
+     "spec": "https://dom.spec.whatwg.org/#dom-range-endcontainer"
+    }
+   ]
   },
   "Notification": {
    "parent": "EventTarget",
@@ -78397,6 +78522,7 @@
      "support": {
       "chrome": "150"
      },
+     "mdn": "https://developer.mozilla.org/docs/Web/API/Sanitizer/allowProcessingInstruction",
      "spec": "https://html.spec.whatwg.org/multipage/dynamic-markup-insertion.html#dom-sanitizer-allowprocessinginstruction"
     },
     {
@@ -78413,6 +78539,7 @@
      "support": {
       "chrome": "150"
      },
+     "mdn": "https://developer.mozilla.org/docs/Web/API/Sanitizer/removeProcessingInstruction",
      "spec": "https://html.spec.whatwg.org/multipage/dynamic-markup-insertion.html#dom-sanitizer-removeprocessinginstruction"
     },
     {
@@ -80590,6 +80717,7 @@
      "support": {
       "chrome": "157"
      },
+     "mdn": "https://developer.mozilla.org/docs/Web/API/ShadowRoot/appendHTML",
      "spec": "https://html.spec.whatwg.org/multipage/dynamic-markup-insertion.html#dom-element-appendhtml"
     },
     {
@@ -80611,6 +80739,7 @@
      "support": {
       "chrome": "157"
      },
+     "mdn": "https://developer.mozilla.org/docs/Web/API/ShadowRoot/prependHTML",
      "spec": "https://html.spec.whatwg.org/multipage/dynamic-markup-insertion.html#dom-element-appendhtml"
     },
     {
@@ -80706,6 +80835,7 @@
      "support": {
       "chrome": "157"
      },
+     "mdn": "https://developer.mozilla.org/docs/Web/API/ShadowRoot/appendHTMLUnsafe",
      "spec": "https://html.spec.whatwg.org/multipage/dynamic-markup-insertion.html#dom-element-appendhtmlunsafe"
     },
     {
@@ -80727,6 +80857,7 @@
      "support": {
       "chrome": "157"
      },
+     "mdn": "https://developer.mozilla.org/docs/Web/API/ShadowRoot/prependHTMLUnsafe",
      "spec": "https://html.spec.whatwg.org/multipage/dynamic-markup-insertion.html#dom-element-appendhtmlunsafe"
     },
     {
@@ -82369,7 +82500,7 @@
    "exposed": true,
    "support": {
     "chrome": "60",
-    "firefox": "69",
+    "firefox": "71",
     "safari": "10.1"
    },
    "mdn": "https://developer.mozilla.org/docs/Web/API/StaticRange",
@@ -87428,16 +87559,6 @@
      "spec": "https://drafts.csswg.org/filter-effects/#element-attrdef-filter-primitive-in"
     },
     {
-     "attr": "kernelUnitLength",
-     "support": {
-      "chrome": "6",
-      "firefox": "3",
-      "safari": "6"
-     },
-     "mdn": "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/kernelUnitLength",
-     "spec": "https://drafts.csswg.org/filter-effects/#element-attrdef-feconvolvematrix-kernelunitlength"
-    },
-    {
      "attr": "order",
      "support": {
       "chrome": "6",
@@ -87754,16 +87875,6 @@
      },
      "mdn": "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/in",
      "spec": "https://drafts.csswg.org/filter-effects/#element-attrdef-filter-primitive-in"
-    },
-    {
-     "attr": "kernelUnitLength",
-     "support": {
-      "chrome": "5",
-      "firefox": "3",
-      "safari": "6"
-     },
-     "mdn": "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/kernelUnitLength",
-     "spec": "https://drafts.csswg.org/filter-effects/#element-attrdef-fediffuselighting-kernelunitlength"
     }
    ],
    "members": [
@@ -104062,6 +104173,199 @@
    "spec": "https://registry.khronos.org/webgl/extensions/WEBGL_render_shared_exponent/",
    "members": []
   },
+  "WEBGL_shader_pixel_local_storage": {
+   "parent": null,
+   "abstract": true,
+   "exposed": true,
+   "experimental": true,
+   "support": {
+    "chrome": "158"
+   },
+   "spec": "https://registry.khronos.org/webgl/extensions/WEBGL_shader_pixel_local_storage/",
+   "members": [
+    {
+     "kind": "operation",
+     "name": "isCoherent",
+     "returns": "boolean",
+     "args": [],
+     "experimental": true,
+     "support": {
+      "chrome": "158"
+     },
+     "spec": "https://registry.khronos.org/webgl/extensions/WEBGL_shader_pixel_local_storage/#:~:text=isCoherent"
+    },
+    {
+     "kind": "operation",
+     "name": "framebufferTexturePixelLocalStorageWEBGL",
+     "returns": "undefined",
+     "args": [
+      {
+       "name": "plane",
+       "type": "long"
+      },
+      {
+       "name": "texture",
+       "type": "WebGLTexture?"
+      },
+      {
+       "name": "level",
+       "type": "long"
+      },
+      {
+       "name": "layer",
+       "type": "long"
+      },
+      {
+       "name": "usage",
+       "type": "unsigned long"
+      }
+     ],
+     "experimental": true,
+     "support": {
+      "chrome": "158"
+     },
+     "spec": "https://registry.khronos.org/webgl/extensions/WEBGL_shader_pixel_local_storage/#:~:text=framebufferTexturePixelLocalStorageWEBGL"
+    },
+    {
+     "kind": "operation",
+     "name": "framebufferPixelLocalClearValuefvWEBGL",
+     "returns": "undefined",
+     "args": [
+      {
+       "name": "plane",
+       "type": "long"
+      },
+      {
+       "name": "value",
+       "type": "(Float32Array or sequence<unrestricted float>)"
+      },
+      {
+       "name": "srcOffset",
+       "type": "unsigned long long",
+       "optional": true
+      }
+     ],
+     "experimental": true,
+     "support": {
+      "chrome": "158"
+     },
+     "spec": "https://registry.khronos.org/webgl/extensions/WEBGL_shader_pixel_local_storage/#:~:text=framebufferPixelLocalClearValuefvWEBGL"
+    },
+    {
+     "kind": "operation",
+     "name": "framebufferPixelLocalClearValueivWEBGL",
+     "returns": "undefined",
+     "args": [
+      {
+       "name": "plane",
+       "type": "long"
+      },
+      {
+       "name": "value",
+       "type": "(Int32Array or sequence<long>)"
+      },
+      {
+       "name": "srcOffset",
+       "type": "unsigned long long",
+       "optional": true
+      }
+     ],
+     "experimental": true,
+     "support": {
+      "chrome": "158"
+     },
+     "spec": "https://registry.khronos.org/webgl/extensions/WEBGL_shader_pixel_local_storage/#:~:text=framebufferPixelLocalClearValueivWEBGL"
+    },
+    {
+     "kind": "operation",
+     "name": "framebufferPixelLocalClearValueuivWEBGL",
+     "returns": "undefined",
+     "args": [
+      {
+       "name": "plane",
+       "type": "long"
+      },
+      {
+       "name": "value",
+       "type": "(Uint32Array or sequence<unsigned long>)"
+      },
+      {
+       "name": "srcOffset",
+       "type": "unsigned long long",
+       "optional": true
+      }
+     ],
+     "experimental": true,
+     "support": {
+      "chrome": "158"
+     },
+     "spec": "https://registry.khronos.org/webgl/extensions/WEBGL_shader_pixel_local_storage/#:~:text=framebufferPixelLocalClearValueuivWEBGL"
+    },
+    {
+     "kind": "operation",
+     "name": "beginPixelLocalStorageWEBGL",
+     "returns": "undefined",
+     "args": [
+      {
+       "name": "loadops",
+       "type": "sequence<unsigned long>"
+      }
+     ],
+     "experimental": true,
+     "support": {
+      "chrome": "158"
+     },
+     "spec": "https://registry.khronos.org/webgl/extensions/WEBGL_shader_pixel_local_storage/#:~:text=beginPixelLocalStorageWEBGL"
+    },
+    {
+     "kind": "operation",
+     "name": "endPixelLocalStorageWEBGL",
+     "returns": "undefined",
+     "args": [
+      {
+       "name": "storeops",
+       "type": "sequence<unsigned long>"
+      }
+     ],
+     "experimental": true,
+     "support": {
+      "chrome": "158"
+     },
+     "spec": "https://registry.khronos.org/webgl/extensions/WEBGL_shader_pixel_local_storage/#:~:text=endPixelLocalStorageWEBGL"
+    },
+    {
+     "kind": "operation",
+     "name": "pixelLocalStorageBarrierWEBGL",
+     "returns": "undefined",
+     "args": [],
+     "experimental": true,
+     "support": {
+      "chrome": "158"
+     },
+     "spec": "https://registry.khronos.org/webgl/extensions/WEBGL_shader_pixel_local_storage/#:~:text=pixelLocalStorageBarrierWEBGL"
+    },
+    {
+     "kind": "operation",
+     "name": "getFramebufferPixelLocalStorageParameterWEBGL",
+     "returns": "any",
+     "args": [
+      {
+       "name": "plane",
+       "type": "long"
+      },
+      {
+       "name": "pname",
+       "type": "unsigned long"
+      }
+     ],
+     "experimental": true,
+     "support": {
+      "chrome": "158"
+     },
+     "spec": "https://registry.khronos.org/webgl/extensions/WEBGL_shader_pixel_local_storage/#:~:text=getFramebufferPixelLocalStorageParameterWEBGL"
+    }
+   ]
+  },
   "WEBGL_stencil_texturing": {
    "parent": null,
    "abstract": true,
@@ -114933,7 +115237,8 @@
      "args": [],
      "secure": true,
      "support": {
-      "firefox": "114",
+      "chrome": "160",
+      "firefox": "158",
       "safari": "26.4"
      },
      "mdn": "https://developer.mozilla.org/docs/Web/API/WebTransport/getStats",
@@ -144791,6 +145096,7 @@
      "none",
      "weight",
      "style",
+     "oblique-only",
      "small-caps"
     ],
     "accepts": [],
@@ -146166,9 +146472,7 @@
     "keywords": [
      "none"
     ],
-    "accepts": [
-     "marker-ref"
-    ],
+    "accepts": [],
     "longhands": [
      "marker-start",
      "marker-mid",
@@ -146187,9 +146491,7 @@
     "keywords": [
      "none"
     ],
-    "accepts": [
-     "marker-ref"
-    ],
+    "accepts": [],
     "support": {
      "chrome": "1",
      "firefox": "3",
@@ -146203,9 +146505,7 @@
     "keywords": [
      "none"
     ],
-    "accepts": [
-     "marker-ref"
-    ],
+    "accepts": [],
     "support": {
      "chrome": "1",
      "firefox": "3",
@@ -146219,9 +146519,7 @@
     "keywords": [
      "none"
     ],
-    "accepts": [
-     "marker-ref"
-    ],
+    "accepts": [],
     "support": {
      "chrome": "1",
      "firefox": "3",

@@ -4,7 +4,7 @@ namespace Rask.Site.Features;
 
 [Route("todos")]
 [Route("todos/new")]
-[Route("todos/{id:guid}/edit")]
+[Route("todos/{id}/edit")]
 [ParentRoute(typeof(ShowcaseLayout))]
 public sealed partial class TodosPage : Component
 {
@@ -26,7 +26,7 @@ public sealed partial class TodosPage : Component
         _todos = _store.GetAll().ToList();
     }
 
-    [RouteParam] public Guid? Id { get; set; }
+    public Guid? Id { get; set; }
 
     protected override Component? HeadAssets =>
         PageMeta.For(
@@ -62,7 +62,7 @@ public sealed partial class TodosPage : Component
 
     private static void OpenEdit(TodoItem item) => Go.To($"{Routes.TodosPage()}/{item.Id}/edit");
 
-    private static void Cancel() => Go.To(Routes.TodosPage());
+    private static void Cancel() => Routes.TodosPage().Go();
 
     // Every mutation is written through to the store, so a SQLite-backed store (native) persists it.
     private void Save(TodoForm m)
@@ -80,7 +80,7 @@ public sealed partial class TodosPage : Component
             _store.Update(item);
         }
 
-        Go.To(Routes.TodosPage());
+        Routes.TodosPage().Go();
     }
 
     private void Toggle(TodoItem item, bool completed)
@@ -125,7 +125,7 @@ public sealed partial class TodosPage : Component
         [
             PageHeader
                 .Title("Todos")
-                .Lead("A small CRUD screen built on top of Rask primitives. The page declares three [Route] attributes — /todos shows the list, /todos/new opens the add dialog, /todos/{id:guid}/edit opens the edit dialog. Browser Back closes the dialog; deep links open it."),
+                .Lead("A small CRUD screen built on top of Rask primitives. The page declares three [Route] attributes — /todos shows the list, /todos/new opens the add dialog, /todos/{Id}/edit opens the edit dialog. Browser Back closes the dialog; deep links open it."),
             Div
                 .Class("flex justify-between items-center mb-3")[
                 Span.Class("text-zinc-500 dark:text-white/70 text-sm")[
@@ -144,7 +144,7 @@ public sealed partial class TodosPage : Component
                 .Title("Source")
                 .Notes("The whole CRUD screen above, verbatim — the page, its dialog component, and the models, a file each. " +
                 "Three [Route] attributes drive the dialog: /todos lists, /todos/new opens add, " +
-                "/todos/{id:guid}/edit opens edit. Updated seeds the form from the route so browser " +
+                "/todos/{Id}/edit opens edit. Updated seeds the form from the route so browser " +
                 "Back closes the dialog and deep links open it, without clobbering in-progress typing."),
             // A dialog driven by the route: Open follows ShowDialog, and
             // Escape / backdrop-click / the header close button all route back to /todos via OnCancel.

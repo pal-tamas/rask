@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using System.Runtime.CompilerServices;
+using System.Text.Json;
 using Microsoft.Extensions.Primitives;
 using Rask.Core.Diagnostics;
 using Rask.Core.Live;
@@ -11,6 +12,11 @@ namespace Rask.Core.Routing;
 internal static class PageBinder
 {
     private static readonly ConcurrentDictionary<Type, BindablePropertyInfo[]> _propertyCache = new();
+
+    private static readonly ConcurrentDictionary<Type, Dictionary<string, PropertyInfo>> _segmentCache = new();
+
+    // The route table the cache was read against: a hot reload that changes a template reads the segments again.
+    private static int _cachedFor = -1;
 
     // What is remembered of a page for as long as the page is: the path it was last bound from, and what each
     // bound property held as the page was built, before any address was written into it — its initializer.
@@ -33,15 +39,16 @@ internal static class PageBinder
     public static bool Bind(Component page, IReadOnlyDictionary<string, string?> values, IQueryCollection query,
         string? path = null)
     {
-        var properties = _propertyCache.GetOrAdd(page.GetType(), DiscoverProperties);
-        if (properties.Length == 0 && path is null)
+        var properties = PropertiesOf(page.GetType());
+        if (properties.Length == 0 && path is null && values.Count == 0
+            && !(_bound.TryGetValue(page, out var earlier) && earlier.FromSegment.Count != 0))
         {
             return false;
         }
 
         var bound = _bound.GetValue(page, static _ => new BoundPage());
         var anyChanged = bound.MovedTo(path);
-        var builtWith = bound.BuiltWith ??= ReadBuiltWith(page, properties);
+        bound.Remember(page, properties);
 
         for (var i = 0; i < properties.Length; i++)
         {
@@ -51,7 +58,7 @@ internal static class PageBinder
             // the new one does not carry goes back to what the page was built with — `= 1` for `?page=`,
             // `= 5` for a `{count?}` left out, and null for the `Guid? Id` of /todos/{id}/edit on the way
             // to /todos, which is what closes the edit dialog.
-            var converted = TryRead(page, property, values, query, out var read) ? read : builtWith[i];
+            var converted = TryRead(page, property, values, query, out var read) ? read : bound.BuiltWith[property.Property];
 
             var previous = property.Property.GetValue(page);
             if (property.ElementType is null)
@@ -68,25 +75,103 @@ internal static class PageBinder
             }
         }
 
+        anyChanged |= BindUnlisted(page, bound, properties, values);
         return anyChanged;
     }
 
-    // Read once, at the page's first bind — nothing has written to the properties yet. A reference-type
-    // value is kept as the object it is: an absent parameter hands the page that same object back.
-    private static object?[] ReadBuiltWith(Component page, BindablePropertyInfo[] properties)
+    /// <summary>
+    ///     The query key the rendering page reads its property <paramref name="member" /> from, and what that property
+    ///     held as the page was built (its initializer) — <c>Sort</c> → <c>sort</c> and <c>DriverSort.Name</c>. A
+    ///     component that is no page, or a name it has no query parameter of, gives the name in camelCase and no
+    ///     initializer.
+    /// </summary>
+    /// <param name="member">The property's name, as a call site writes it: <c>Sort</c>.</param>
+    /// <param name="initial">What the property held as the page was built, when known.</param>
+    /// <returns>The query key.</returns>
+    internal static string QueryKeyOf(string member, out object? initial)
     {
-        if (properties.Length == 0)
+        initial = null;
+        if (LiveRenderContext.RenderOwner(out _) is { } page)
         {
-            return [];
+            var properties = PropertiesOf(page.GetType());
+            for (var i = 0; i < properties.Length; i++)
+            {
+                if (properties[i].IsQueryParam && string.Equals(properties[i].Property.Name, member, StringComparison.Ordinal))
+                {
+                    if (_bound.TryGetValue(page, out var bound))
+                    {
+                        bound.BuiltWith.TryGetValue(properties[i].Property, out initial);
+                    }
+
+                    return properties[i].BindingName;
+                }
+            }
         }
 
-        var builtWith = new object?[properties.Length];
-        for (var i = 0; i < properties.Length; i++)
+        return JsonNamingPolicy.CamelCase.ConvertName(member);
+    }
+
+    // A segment the page's registered templates did not name in advance — a page bound by an address of a table built
+    // after it, or one bound on its own — still fills the property of its name: {X} marks X, wherever it was written.
+    // The same rule as a listed one: what the address does not carry goes back to what the page was built with, for a
+    // segment left out (its name with no value) and for one an earlier address filled and this one does not name.
+    private static bool BindUnlisted(
+        Component page, BoundPage bound, BindablePropertyInfo[] properties, IReadOnlyDictionary<string, string?> values)
+    {
+        var candidates = SegmentPropertiesOf(page.GetType());
+        bound.RememberUnlisted(page, candidates);
+
+        var anyChanged = false;
+        foreach (var (name, text) in values)
         {
-            builtWith[i] = properties[i].Property.GetValue(page);
+            if (Listed(properties, name) || !candidates.TryGetValue(name, out var property))
+            {
+                continue;
+            }
+
+            object? value;
+            if (text is null)
+            {
+                value = bound.UnlistedBuiltWith[property];
+            }
+            else
+            {
+                value = ConvertValue(text, property.PropertyType, property.Name);
+                bound.FilledFromSegment(property);
+            }
+
+            anyChanged |= !Equals(property.GetValue(page), value);
+            property.SetValue(page, value);
         }
 
-        return builtWith;
+        for (var i = 0; i < bound.FromSegment.Count; i++)
+        {
+            var property = bound.FromSegment[i];
+            if (!Names(values, property.Name))
+            {
+                var value = bound.UnlistedBuiltWith[property];
+                anyChanged |= !Equals(property.GetValue(page), value);
+                property.SetValue(page, value);
+            }
+        }
+
+        return anyChanged;
+    }
+
+    private static bool Names(IReadOnlyDictionary<string, string?> values, string name) =>
+        values.Keys.Any(key => string.Equals(key, name, StringComparison.OrdinalIgnoreCase));
+
+    private static bool Listed(BindablePropertyInfo[] properties, string name)
+    {
+        foreach (var property in properties)
+        {
+            if (property.IsRouteParam && string.Equals(property.BindingName, name, StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /// <summary>
@@ -104,10 +189,21 @@ internal static class PageBinder
 
         foreach (var page in chain)
         {
-            foreach (var property in _propertyCache.GetOrAdd(page, DiscoverProperties))
+            var properties = PropertiesOf(page);
+            foreach (var property in properties)
             {
                 if (TryGetSegment(property, values, out var text) && text is not null
                     && !RouteValueParser.TryParse(property.Property.PropertyType, text, out _))
+                {
+                    return false;
+                }
+            }
+
+            foreach (var (name, text) in values)
+            {
+                if (text is not null && !Listed(properties, name)
+                    && SegmentPropertiesOf(page).TryGetValue(name, out var unlisted)
+                    && !RouteValueParser.TryParse(unlisted.PropertyType, text, out _))
                 {
                     return false;
                 }
@@ -122,30 +218,70 @@ internal static class PageBinder
                         "emitted by RoutesGenerator into __RaskRoutesRegistry.Init().")]
     private static BindablePropertyInfo[] DiscoverProperties(Type type)
     {
+        // A segment fills the property of its own name, attribute or not ({Id} → Id); [RouteParam("x")] is a name that
+        // differs. A query value only fills a property that says [QueryParam] — a page's other public properties are
+        // never settable from a link — under its camelCase name unless it gives one.
+        var segments = RouteRegistry.ParameterNamesOf(type);
         var result = new List<BindablePropertyInfo>();
         foreach (var p in type.GetProperties(BindingFlags.Public | BindingFlags.Instance))
         {
-            if (!p.CanWrite || p.GetIndexParameters().Length != 0)
+            if (!p.CanWrite || p.SetMethod is not { IsPublic: true } || p.GetIndexParameters().Length != 0)
             {
                 continue;
             }
 
             var routeParam = p.GetCustomAttribute<RouteParamAttribute>(false);
             var queryParam = p.GetCustomAttribute<QueryParamAttribute>(false);
-            if (routeParam is null && queryParam is null)
+            var fromPath = routeParam is not null || (queryParam is null && segments.Contains(p.Name));
+            if (!fromPath && queryParam is null)
             {
                 continue;
             }
 
             result.Add(new BindablePropertyInfo(
                 p,
-                routeParam is not null,
+                fromPath,
                 queryParam is not null,
-                routeParam?.Name ?? queryParam?.Name ?? p.Name,
-                routeParam is null ? QueryList.ElementOf(p.PropertyType) : null));
+                routeParam?.Name ?? queryParam?.Name ?? (fromPath ? p.Name : JsonNamingPolicy.CamelCase.ConvertName(p.Name)),
+                fromPath ? null : QueryList.ElementOf(p.PropertyType)));
         }
 
         return result.ToArray();
+    }
+
+    // Every property a segment of its name may fill: public, settable from outside, the page's own (not Component's),
+    // and no [QueryParam] — a query value never comes from the path.
+    [UnconditionalSuppressMessage("Trimming", "IL2070",
+        Justification = "Page concrete type's public properties are preserved via the [DynamicDependency] entries " +
+                        "emitted by RoutesGenerator into __RaskRoutesRegistry.Init().")]
+    private static Dictionary<string, PropertyInfo> SegmentCandidates(Type type)
+    {
+        var result = new Dictionary<string, PropertyInfo>(StringComparer.OrdinalIgnoreCase);
+        foreach (var p in type.GetProperties(BindingFlags.Public | BindingFlags.Instance))
+        {
+            if (p.SetMethod is { IsPublic: true } && p.GetIndexParameters().Length == 0
+                && p.DeclaringType is { } declaring && !declaring.IsAssignableFrom(typeof(Component))
+                && p.GetCustomAttribute<QueryParamAttribute>(false) is null
+                && p.GetCustomAttribute<RouteParamAttribute>(false) is null)
+            {
+                result.TryAdd(p.Name, p);
+            }
+        }
+
+        return result;
+    }
+
+    private static Dictionary<string, PropertyInfo> SegmentPropertiesOf(Type type) => _segmentCache.GetOrAdd(type, SegmentCandidates);
+
+    private static BindablePropertyInfo[] PropertiesOf(Type type)
+    {
+        var version = RouteRegistry.Version;
+        if (Interlocked.Exchange(ref _cachedFor, version) != version)
+        {
+            _propertyCache.Clear();
+        }
+
+        return _propertyCache.GetOrAdd(type, DiscoverProperties);
     }
 
     private static bool TryRead(Component page, BindablePropertyInfo property,
@@ -341,8 +477,54 @@ internal static class PageBinder
 
     private sealed class BoundPage
     {
-        public object?[]? BuiltWith;
+        // What each bound property held as the page was built, before any address was written into it — read once per
+        // property, at the first bind that lists it. Keyed by the property, not its place in the list: the list is
+        // read again whenever the route table changes (another app's routes registered, a hot reload), and reading
+        // the values again then would take what the last address wrote for the initializer. A reference-type value
+        // is kept as the object it is: an absent parameter hands the page that same object back.
+        public readonly Dictionary<PropertyInfo, object?> BuiltWith = [];
+
+        // The same for the properties a segment of their name may fill without the route table naming them, read at
+        // the first bind, and the ones an address has filled so far.
+        public readonly Dictionary<PropertyInfo, object?> UnlistedBuiltWith = [];
+        public readonly List<PropertyInfo> FromSegment = [];
+        private bool _unlistedRead;
         private string? _path;
+
+        public void RememberUnlisted(Component page, Dictionary<string, PropertyInfo> candidates)
+        {
+            if (_unlistedRead)
+            {
+                return;
+            }
+
+            _unlistedRead = true;
+            foreach (var property in candidates.Values)
+            {
+                UnlistedBuiltWith.TryAdd(property, property.GetValue(page));
+            }
+        }
+
+        public void FilledFromSegment(PropertyInfo property)
+        {
+            if (!FromSegment.Contains(property))
+            {
+                FromSegment.Add(property);
+            }
+        }
+
+        public void Remember(Component page, BindablePropertyInfo[] properties)
+        {
+            if (BuiltWith.Count == properties.Length)
+            {
+                return;
+            }
+
+            for (var i = 0; i < properties.Length; i++)
+            {
+                BuiltWith.TryAdd(properties[i].Property, properties[i].Property.GetValue(page));
+            }
+        }
 
         // The first address a page is bound from is where it starts, not a move.
         public bool MovedTo(string? path)

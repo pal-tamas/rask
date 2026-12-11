@@ -29,6 +29,7 @@ public partial class HookBundleContractTests
     // attribute, written by a hook, or the runtime's own.
     private static readonly Dictionary<string, string> _notAReasonToLoad = new(StringComparer.Ordinal)
     {
+        ["data-rask-discard"] = "a Cancel that only matters inside a form that asks before it is left, which is what loads the hooks",
         ["data-rask-hover-if"] = "on a data-rask-hover",
         ["data-rask-open-mark"] = "on a popover, which is what loads the hooks",
         ["data-rask-place"] = "on a popover, which is what loads the hooks",

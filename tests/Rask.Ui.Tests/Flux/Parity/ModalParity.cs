@@ -30,22 +30,22 @@ public sealed partial class ModalParity : FluxParity
     {
         // Flux's page puts this first modal inside a <form>, a block of its own, which leaves it no line to sit on.
         yield return ("", Centre(
-            Ui.ModalTrigger.Name("edit-profile")[Ui.Button["Edit profile"]],
-            Div[Ui.Modal.Name("edit-profile").Class("parity-w-96")[Profile()]]));
+            Ui.DialogTrigger.Name("edit-profile")[Ui.Button["Edit profile"]],
+            Div[Ui.Dialog.Name("edit-profile").Class("parity-w-96")[Profile()]]));
 
         yield return ("confirmation", Centre(
-            Ui.ModalTrigger.Name("delete-profile")[Ui.Button.Danger["Delete"]],
-            Ui.Modal.Name("delete-profile").Class("parity-min-w-22")[Confirmation()]));
+            Ui.DialogTrigger.Name("delete-profile")[Ui.Button.Danger["Delete"]],
+            Ui.Dialog.Name("delete-profile").Class("parity-min-w-22")[Confirmation()]));
 
         // The docs' code gives this flyout no width; the example on the page is 32rem wide from md all the same.
         yield return ("flyout", Centre(
-            Ui.ModalTrigger.Name("edit-profile-2")[Ui.Button["Edit profile"]],
-            Ui.Modal.Name("edit-profile-2").Flyout().Class("parity-w-lg")[Profile()]));
+            Ui.DialogTrigger.Name("edit-profile-2")[Ui.Button["Edit profile"]],
+            Ui.Dialog.Name("edit-profile-2").Flyout().Class("parity-w-lg")[Profile()]));
 
         // Its footer slot, in the docs' code, is not on the page: the example there ends at the second field.
         yield return ("flyout-positioning", Centre(
-            Ui.ModalTrigger.Name("edit-profile-4")[Ui.Button["Edit profile"]],
-            Ui.Modal.Name("edit-profile-4").Flyout().Floating.Class("parity-w-lg")[FloatingProfile()]));
+            Ui.DialogTrigger.Name("edit-profile-4")[Ui.Button["Edit profile"]],
+            Ui.Dialog.Name("edit-profile-4").Flyout().Floating.Class("parity-w-lg")[FloatingProfile()]));
     }
 
     // Flux's example frame: a 24rem row, and in it a block the trigger and its modal share.
@@ -67,7 +67,7 @@ public sealed partial class ModalParity : FluxParity
             ],
             Div.Style("display:flex;gap:8px")[
                 Ui.Spacer,
-                Ui.ModalClose[Ui.Button.Ghost["Cancel"]],
+                Ui.DialogClose[Ui.Button.Ghost["Cancel"]],
                 Ui.Button.Danger.Type(Ui.ButtonType.Submit)["Delete project"]
             ]);
 

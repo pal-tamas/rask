@@ -31,6 +31,11 @@ internal interface ITypedTenantColumn
     /// <param name="table">The table's name, for the sentence a tenant that is not a number throws.</param>
     Expression Current(Expression scope, Expression table);
 
+    /// <summary>The same for an account's read face: none inside <c>Tenant.None()</c>, where <see cref="Current" /> refuses.</summary>
+    /// <param name="scope">The context, as an <see cref="ITenantScoped" />.</param>
+    /// <param name="table">The table's name, for the sentence a tenant that is not a number throws.</param>
+    Expression CurrentForAccount(Expression scope, Expression table);
+
     /// <summary>What a row of <paramref name="table" /> is stamped with for <paramref name="tenant" />.</summary>
     /// <exception cref="InvalidOperationException">The id holds a number and the tenant is not one.</exception>
     object ValueFor(Guid tenant, string table);

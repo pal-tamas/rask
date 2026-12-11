@@ -4,7 +4,7 @@ using Rask.Batteries.Generators.Analyzers;
 namespace Rask.Batteries.Generators.Tests;
 
 /// <summary>
-/// RASK165: a KeepEmpty, Columns or IsUnique(message) the generators read from the entity's own static Configure,
+/// RASK165: a KeepEmpty, Json or IsUnique(message) the generators read from the entity's own static Configure,
 /// written anywhere else or in a shape they cannot read.
 /// </summary>
 public sealed class UnreadConfigurationAnalyzerTests
@@ -38,8 +38,6 @@ public sealed class UnreadConfigurationAnalyzerTests
 
     [Theory]
     [InlineData("b.KeepEmpty(c => c.Vat);")]
-    [InlineData("b.Columns(c => c.Km, \"{Member}Km\");")]
-    [InlineData("const string Pattern = \"{Member}Km\"; b.Columns(c => c.Km, Pattern);")]
     [InlineData("b.HasIndex(c => c.Name).IsUnique(\"That name is taken.\");")]
     [InlineData("b.HasIndex(c => c.Name).IsUnique();")]
     public async Task A_call_written_directly_in_the_entitys_own_Configure_is_fine(string configure)
@@ -53,10 +51,8 @@ public sealed class UnreadConfigurationAnalyzerTests
 
     [Theory]
     [InlineData("Elsewhere.Keep(b);", "public static void Keep(EntityTypeBuilder<Company> b) => b.KeepEmpty(c => c.Vat);", "'KeepEmpty' configures 'Company'", "made outside that method")]
-    [InlineData("Elsewhere.Name(b);", "public static void Name(EntityTypeBuilder<Company> b) => b.Columns(c => c.Km, \"{Member}Km\");", "'Columns' configures 'Company'", "made outside that method")]
     [InlineData("Elsewhere.Unique(b);", "public static void Unique(EntityTypeBuilder<Company> b) => b.HasIndex(c => c.Name).IsUnique(\"Taken.\");", "'IsUnique' configures 'Company'", "made outside that method")]
     [InlineData("KeepEmptyBuilderExtensions.KeepEmpty(b, c => c.Vat);", "", "'KeepEmpty'", "called as a static method")]
-    [InlineData("var pattern = \"{Member}Km\"; b.Columns(c => c.Km, pattern);", "", "'Columns'", "its pattern is not a constant")]
     [InlineData("System.Linq.Expressions.Expression<Func<Company, VatNumber?>> vat = c => c.Vat; b.KeepEmpty(vat);", "", "'KeepEmpty'", "not a lambda naming a property")]
     public async Task A_call_the_generators_cannot_read_is_RASK165(string configure, string elsewhere, string named, string why)
     {

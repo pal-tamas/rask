@@ -133,9 +133,9 @@ public partial class UiCommandTests
     [Fact]
     public void In_a_modal_the_close_button_closes_that_modal()
     {
-        var html = Ui.Modal.Name("search")[Ui.Command[Ui.CommandInput.Closable()]].ToHtml();
+        var html = Ui.Dialog.Name("search")[Ui.Command[Ui.CommandInput.Closable()]].ToHtml();
 
-        var close = Page.Render(() => Ui.Modal.Name("search")[Ui.Command[Ui.CommandInput.Closable()]])
+        var close = Page.Render(() => Ui.Dialog.Name("search")[Ui.Command[Ui.CommandInput.Closable()]])
             .Find("[aria-label=\"Close command modal\"]");
 
         Assert.Contains("data-rask-command", html, StringComparison.Ordinal);
@@ -156,7 +156,7 @@ public partial class UiCommandTests
     [Fact]
     public void A_modal_trigger_opens_its_modal_from_an_input_drawn_as_a_button()
     {
-        var trigger = Ui.ModalTrigger.Name("search").Shortcut("mod+k")[
+        var trigger = Ui.DialogTrigger.Name("search").Shortcut("mod+k")[
             Ui.Input.Of<string>().As(Ui.InputAs.Button).Placeholder("Search...").Icon(Ui.IconName.MagnifyingGlass).Kbd("⌘K")
         ];
 

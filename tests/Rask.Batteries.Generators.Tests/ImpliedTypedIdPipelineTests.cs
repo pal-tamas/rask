@@ -120,7 +120,7 @@ public class ImpliedTypedIdPipelineTests
             Contracts,
             [new Rask.Generators.TypedIdGenerator(), new ValueObjectFactoryGenerator(), new CqrsCodecGenerator()],
             new Dictionary<string, string> { ["build_property.RaskCqrsCodec"] = "true" },
-            "Rask.Cqrs", "Rask.Cqrs.Client", "Rask.Data", "Rask.Wire", "Microsoft.Extensions.DependencyInjection.Abstractions");
+            "Rask.Cqrs", "Rask.Cqrs.TestTransport", "Rask.Data", "Rask.Wire", "Microsoft.Extensions.DependencyInjection.Abstractions");
 
         var errors = run.GeneratedCompileErrors();
 
@@ -175,7 +175,7 @@ public class ImpliedTypedIdPipelineTests
     }
 
     [Fact]
-    public void An_implied_tenant_id_its_tables_name_qualified_gives_Current_Tenant_and_no_RASK114()
+    public void An_implied_tenant_id_its_tables_name_qualified_gives_Tenant_Current_and_no_RASK114()
     {
         var src = """
             using Rask.Data;
@@ -217,7 +217,8 @@ public class ImpliedTypedIdPipelineTests
 
                 public static class Reads
                 {
-                    public static Tenants.TenantId? Tenant() => Rask.Current.TenantId;
+                    public static Tenants.TenantId? Tenant() => Tenants.Tenant.Current?.Id;
+                    public static System.IDisposable In(Tenants.TenantId id) => Tenants.Tenant.Use(id);
                 }
             }
             """;

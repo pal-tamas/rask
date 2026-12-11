@@ -99,7 +99,7 @@ internal sealed class OffThreadDispatch(IServiceProvider services, IOffThreadCha
             var errors = await validator.Validate(message).ConfigureAwait(false);
             if (errors.Count > 0)
             {
-                throw new RaskValidationException(errors);
+                throw new FieldsRefused(errors);
             }
         }
     }

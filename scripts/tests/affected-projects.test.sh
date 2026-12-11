@@ -103,12 +103,12 @@ expect "a site page does not reach the CLI tests" \
 # directory comes back as MSB3202 ("project file was not found") — a build failure inside the gate
 # rather than a wrong answer, which is how this was caught.
 expect "a template file rebuilds the CLI that embeds it" \
-  "src/Rask.Templates/wasm-hosted/Program.cs" scoped "src/Rask.Cli/Rask.Cli.csproj"
+  "src/Rask.Templates/server/Program.cs" scoped "src/Rask.Cli/Rask.Cli.csproj"
 
 # ...and does not answer FULL, which is what "belongs to no project" would otherwise mean. Editing a
 # template is meant to be the cheap, ordinary way to change what `rask new` writes.
 expect "a template file does not force the whole solution" \
-  "src/Rask.Templates/wasm-hosted/Program.cs" absent "src/Rask.Core/Rask.Core.csproj"
+  "src/Rask.Templates/server/Program.cs" absent "src/Rask.Core/Rask.Core.csproj"
 
 # Rask.Core is underneath everything, so its fan-out is nearly the whole tree. Asserted so that a
 # future narrowing of the graph cannot quietly make the most load-bearing project in the repo cheap.

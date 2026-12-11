@@ -39,7 +39,7 @@ public sealed partial class Caravan : Aggregate<CaravanId>, IVersioned
         b.Operation(c => c.Hitch, forUpdate: c => c.Wagons);
     }
 
-    internal static Caravan Formed(string leader) => new() { Id = new CaravanId(Guid.CreateVersion7()), Leader = leader };
+    internal static Caravan Formed(string leader) => new() { Leader = leader };
 }
 
 public sealed class CaravanWagon : Entity<Guid>
@@ -48,5 +48,5 @@ public sealed class CaravanWagon : Entity<Guid>
 
     public string Load { get; private set; } = "";
 
-    internal static CaravanWagon Of(string load) => new() { Id = Guid.CreateVersion7(), Load = load };
+    internal static CaravanWagon Of(string load) => new() { Load = load };
 }

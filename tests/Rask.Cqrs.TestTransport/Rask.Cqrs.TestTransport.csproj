@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    A remote transport in name only: an assembly carrying [assembly: RaskCqrsTransport], so the codec tests drive the
+    generator the way a third-party transport would. Rask ships no transport of its own — the browser's HTTP dispatcher
+    and its endpoint were deleted with the old wire — and without one the codec generator emits nothing but the
+    [OffThread] codecs, leaving every remote-codec test to pass against an empty run.
+  -->
+  <PropertyGroup>
+    <TargetFramework>$(RaskTestTarget)</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <RaskPublicApiTracked>false</RaskPublicApiTracked>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Rask.Cqrs\Rask.Cqrs.csproj"/>
+  </ItemGroup>
+
+</Project>

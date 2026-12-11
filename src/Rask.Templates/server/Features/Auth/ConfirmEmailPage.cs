@@ -1,3 +1,4 @@
+using Company.RaskServer.Features.Shared;
 using Microsoft.AspNetCore.Authorization;
 
 namespace Company.RaskServer.Features.Auth;
@@ -6,7 +7,7 @@ namespace Company.RaskServer.Features.Auth;
 // confirmation on GET would be spent by them before the person clicks.
 [AllowAnonymous]
 [Route("/confirm-email")]
-public sealed partial class ConfirmEmailPage(IAuth auth) : AuthPage
+public sealed partial class ConfirmEmailPage : AuthPage
 {
     private AuthError _error;
     private bool _confirmed;
@@ -81,7 +82,7 @@ public sealed partial class ConfirmEmailPage(IAuth auth) : AuthPage
         _busy = true;
         try
         {
-            var result = await auth.ConfirmEmail(UserId, Token);
+            var result = await User.ConfirmEmail(UserId, Token);
             _error = result.Error;
             _confirmed = result.Succeeded;
         }

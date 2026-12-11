@@ -35,31 +35,17 @@ public class RoutePatternTests
         Assert.False(TryMatch(p, "/users/42/extra", out _));
     }
 
-    [Fact]
-    public void A_type_constraint_is_stripped_from_the_capture_key()
+    [Theory]
+    [InlineData("/todos/{id:guid}/edit")]
+    [InlineData("/items/{count:int?}")]
+    public void A_constrained_segment_is_refused_with_the_segment_to_write(string template)
     {
-        // {id:guid} is a generator-side type hint — the runtime doesn't enforce the
-        // constraint, but it MUST strip ":guid" off the captured key. Otherwise
-        // PageBinder.Bind looks up "Id" in the values dictionary, finds nothing under
-        // "id:guid", and the property stays at its default — silently breaking routes
-        // like /todos/{id:guid}/edit that look correct on the page but don't bind.
-        var p = ParseInternal("/todos/{id:guid}/edit");
+        // The property a segment fills is what it must be; a constraint beside it says it twice (RASK241 at build).
+        var error = Assert.Throws<System.Reflection.TargetInvocationException>(() => ParseInternal(template));
 
-        Assert.True(TryMatch(p, "/todos/3e18ad13-d95e-4808-97bd-918b457c006b/edit", out var values));
-        Assert.Equal("3e18ad13-d95e-4808-97bd-918b457c006b", values["id"]);
-        Assert.False(values.ContainsKey("id:guid"));
-    }
-
-    [Fact]
-    public void A_type_constraint_is_stripped_from_an_optional_capture_key()
-    {
-        var p = ParseInternal("/items/{count:int?}");
-
-        Assert.True(TryMatch(p, "/items/42", out var withValue));
-        Assert.Equal("42", withValue["count"]);
-
-        Assert.True(TryMatch(p, "/items", out var without));
-        Assert.Null(without["count"]);
+        Assert.IsType<InvalidOperationException>(error.InnerException);
+        Assert.Contains(template, error.InnerException!.Message, StringComparison.Ordinal);
+        Assert.Contains("{Id}", error.InnerException.Message, StringComparison.Ordinal);
     }
 
     [Fact]

@@ -13,14 +13,14 @@ namespace Rask.Core.Forms;
 ///         Made by the generated <c>Form.For</c> of each operation, never by hand. Until the aggregate is read it draws
 ///         nothing; an id no row has draws <see cref="Missing" />. A submit the entry refuses — a rule, a <c>Refuse</c>,
 ///         a stale version — shows each failure under its field as any form does, and one it accepts reads the
-///         aggregate afresh (its new version, a new row's id) and runs <see cref="OnSaved" />. The operation's dry run is asked as each field is committed, so what the save would
-///         refuse is told before it is tried.
+///         aggregate afresh (its new version, a new row's id) and runs <see cref="OnSaved" />. The operation's dry run is
+///         asked as each field is committed, so what the save would refuse is told before it is tried.
 ///     </para>
 ///     <para>
 ///         The <c>&lt;form&gt;</c> it draws takes the steps a hand-written <c>Form.Model(m)</c> does —
 ///         <see cref="Id" />, <see cref="Class" />, <see cref="Style" />, <c>Data</c>, <c>Attributes</c>,
-///         <see cref="ConfirmLeave" />, <see cref="OnInvalidSubmit" /> — and <see cref="Saved" /> says what its host
-///         (<c>Ui.EditorDialog</c>) toasts once it is saved.
+///         <see cref="ConfirmLeave" />, <see cref="OnInvalidSubmit" /> — and <see cref="Saved" /> what it toasts once it
+///         is saved. Inside an aggregate's editor (<c>Driver.Editor(…)</c>) a save also closes the editor.
 ///     </para>
 ///     <para>
 ///         A principal the operation's roles do not admit (<c>Supply.MayChange</c>) sees the form with every control in
@@ -29,11 +29,11 @@ namespace Rask.Core.Forms;
 /// </remarks>
 /// <typeparam name="TInput">The form's model: the operation's parameters as fields.</typeparam>
 [SkipFactory]
-public sealed class OperationForm<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties)] TInput> : Component
+public sealed class OperationForm<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties)] TInput> : Component, IOperationFormGone
     where TInput : class
 {
     private Func<CancellationToken, Task<TInput?>> _load = static _ => Task.FromResult<TInput?>(null);
-    private Func<TInput, CancellationToken, Task> _submit = static (_, _) => Task.CompletedTask;
+    private Func<TInput, CancellationToken, Task<object?>> _submit = static (_, _) => Task.FromResult<object?>(null);
     private Func<bool> _may = static () => true;
     private Func<TInput, IEnumerable<Component?>> _fields = static _ => [];
     private Func<Task>? _saved;
@@ -102,11 +102,7 @@ public sealed class OperationForm<[DynamicallyAccessedMembers(DynamicallyAccesse
         return this;
     }
 
-    /// <summary>What is said once a submit has been saved: <c>.Saved("Company saved.")</c>.</summary>
-    /// <remarks>
-    ///     A host the form is in (<c>Ui.EditorDialog</c>) toasts it instead of its own "Saved"; a form with no host
-    ///     toasts it itself.
-    /// </remarks>
+    /// <summary>What is toasted once a submit has been saved: <c>.Saved("Company saved.")</c>. Nothing is, without it.</summary>
     /// <param name="message">The toast's text.</param>
     /// <returns>The same form.</returns>
     public OperationForm<TInput> Saved(string message)
@@ -201,7 +197,7 @@ public sealed class OperationForm<[DynamicallyAccessedMembers(DynamicallyAccesse
 
     // Set by OperationForms.Of each render; the read model and whether it was read stay across renders.
     internal void Wire(
-        object? identity, Func<CancellationToken, Task<TInput?>> load, Func<TInput, CancellationToken, Task> submit, Func<bool> may)
+        object? identity, Func<CancellationToken, Task<TInput?>> load, Func<TInput, CancellationToken, Task<object?>> submit, Func<bool> may)
     {
         // Handed another aggregate where it stands: what was read is another one's, so it is read again.
         if (_mounted && !Equals(identity, _identity))
@@ -220,20 +216,32 @@ public sealed class OperationForm<[DynamicallyAccessedMembers(DynamicallyAccesse
         _starting = null;
         _savedMessage = null;
         _missing = null;
+        ((IOperationFormGone)this).Gone = null;
         _look = new OperationFormLook();
     }
+
+    /// <summary>
+    ///     What is thrown when the record the form was opened for is not there as it is first read — set by the editor it
+    ///     is in, so an address naming no row answers 404 with the app's not-found page. Null draws <see cref="Missing" />.
+    /// </summary>
+    Func<Exception>? IOperationFormGone.Gone { get; set; }
 
     // What the generated Form.For wired, asked without a render: the tests that drive a generated form read and save
     // through these, as OnMount and a submit do.
     internal Task<TInput?> Read(CancellationToken cancellationToken) => Started(cancellationToken);
 
-    internal Task Submit(TInput input, CancellationToken cancellationToken) => _submit(input, cancellationToken);
+    internal Task<object?> Submit(TInput input, CancellationToken cancellationToken) => _submit(input, cancellationToken);
 
     /// <inheritdoc />
     protected override async Task OnMount()
     {
         _mounted = true;
         _input = await Started(CancellationToken).ConfigureAwait(false);
+        if (_input is null && ((IOperationFormGone)this).Gone is { } gone)
+        {
+            throw gone();
+        }
+
         _loaded = true;
     }
 
@@ -285,23 +293,24 @@ public sealed class OperationForm<[DynamicallyAccessedMembers(DynamicallyAccesse
 
     private async Task Save(TInput input)
     {
-        await _submit(input, CancellationToken).ConfigureAwait(false);
+        var saved = await _submit(input, CancellationToken).ConfigureAwait(false);
 
         // Read again: the save moved the version on and gave a new row its id, so the next submit of this form is
         // neither refused as stale nor adds that row twice. A factory's form starts empty again.
         _input = await Started(CancellationToken).ConfigureAwait(false);
-        if (_saved is { } saved)
+        if (_saved is { } onSaved)
         {
-            await saved().ConfigureAwait(false);
+            await onSaved().ConfigureAwait(false);
+        }
+
+        if (_savedMessage is { } message)
+        {
+            Toast.Success(message);
         }
 
         if (_host is { } host)
         {
-            await host.Saved(_savedMessage).ConfigureAwait(false);
-        }
-        else if (_savedMessage is { } message)
-        {
-            Toast.Success(message);
+            await host.Saved(saved).ConfigureAwait(false);
         }
     }
 }

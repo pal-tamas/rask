@@ -43,7 +43,7 @@ public sealed class ValueCodecTests
     {
         const string json = """{"vehicle":1,"trip":"6f9619ff-8b86-d011-b42d-00c04fc964ff","driver":"far too long a name","fuel":0,"km":{"start":20,"end":10},"reading":{"km":0,"metres":0},"fleet":[]}""";
 
-        var refused = Assert.Throws<RaskValidationException>(() => Read(Contract<AssignDriver>(), json, []));
+        var refused = Assert.ThrowsAny<UnprocessableContent>(() => Read(Contract<AssignDriver>(), json, []));
 
         Assert.Contains("Driver", refused.Errors.Keys);
         Assert.Contains("Fuel", refused.Errors.Keys);
@@ -56,7 +56,7 @@ public sealed class ValueCodecTests
     {
         const string json = """{"seats":[{"driver":"ABC"},{"driver":"far too long a name"}],"reserves":{"night":"also far too long"}}""";
 
-        var refused = Assert.Throws<RaskValidationException>(() => Read(Contract<SeatCrew>(), json, []));
+        var refused = Assert.ThrowsAny<UnprocessableContent>(() => Read(Contract<SeatCrew>(), json, []));
 
         Assert.Equal(["Reserves[night]", "Seats[1].Driver"], refused.Errors.Keys.Order(StringComparer.Ordinal));
     }
@@ -78,7 +78,7 @@ public sealed class ValueCodecTests
     {
         const string json = """{"vehicle":1,"trip":"6f9619ff-8b86-d011-b42d-00c04fc964ff","fuel":2,"km":{"start":1,"end":2},"reading":{"km":0,"metres":0}}""";
 
-        var refused = Assert.Throws<RaskValidationException>(() => Read(Contract<AssignDriver>(), json, []));
+        var refused = Assert.ThrowsAny<UnprocessableContent>(() => Read(Contract<AssignDriver>(), json, []));
 
         Assert.Equal(["Driver", "Fleet"], refused.Errors.Keys.Order(StringComparer.Ordinal));
         Assert.Equal(Rask.Rules.Required, refused.Errors["Driver"][0]);
@@ -89,7 +89,7 @@ public sealed class ValueCodecTests
     {
         const string json = """{"vehicle":1,"trip":"6f9619ff-8b86-d011-b42d-00c04fc964ff","driver":null,"coDriver":null,"fuel":2,"km":{"start":1,"end":2},"reading":{"km":0,"metres":0},"fleet":[]}""";
 
-        var refused = Assert.Throws<RaskValidationException>(() => Read(Contract<AssignDriver>(), json, []));
+        var refused = Assert.ThrowsAny<UnprocessableContent>(() => Read(Contract<AssignDriver>(), json, []));
 
         Assert.Equal(["Driver"], refused.Errors.Keys);
     }
@@ -120,7 +120,7 @@ public sealed class ValueCodecTests
         var refused = Record.Exception(() => Read(contract, json, []));
 
         Assert.Equal("far too long a name", Assert.IsType<DriverRenamed>(loaded).Name.Value);
-        Assert.IsType<RaskValidationException>(refused);
+        Assert.IsAssignableFrom<UnprocessableContent>(refused);
     }
 
     [Fact]
@@ -130,7 +130,7 @@ public sealed class ValueCodecTests
 
         var refused = Record.Exception(() => DriverName.Create("far too long a name"));
 
-        Assert.IsType<RaskValidationException>(refused);
+        Assert.IsAssignableFrom<UnprocessableContent>(refused);
     }
 
     [Fact]

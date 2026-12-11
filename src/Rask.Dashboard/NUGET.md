@@ -33,7 +33,7 @@ builder.Services.AddRaskDashboard<AppDbContext>();
 
 // Who may operate the app. Without this the dashboard denies everyone outside Development.
 builder.Services.AddAuthorization(o =>
-    o.AddPolicy(RaskDashboardPolicies.Access, p => p.RequireRole("Admin")));
+    o.AddPolicy(RaskDashboardPolicies.Access, p => p.RequireRole(Role.Admin.Name)));
 ```
 
 Then browse to `/_rask`.

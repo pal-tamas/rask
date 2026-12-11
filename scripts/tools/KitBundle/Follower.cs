@@ -15,9 +15,10 @@ namespace KitBundle;
 ///         in moves the lock and nothing else, and a lock that resolves to the same tree builds the same bytes.
 ///     </para>
 ///     <para>
-///         Every visitor of a page with an engine downloads it, so a bigger one is the owner's call: when a bundle
-///         comes out bigger than the one committed — its budget — the run fails, naming both sizes, and the daily
-///         job opens its issue. Nothing here re-records a budget.
+///         Every visitor of a page with an engine downloads it, so a bigger one is the owner's call. The owner set how
+///         much a bundle may grow in one follow (<see cref="GrowthBudget" />, <c>maxGrowthBytes</c> in
+///         scripts/upstream/followers.json): within it, the run notes the growth in CHANGELOG.md and lands like any
+///         other; past it, the run fails, naming both sizes, and the daily job opens its issue.
 ///     </para>
 /// </remarks>
 internal sealed class Follower(Engine engine)
@@ -72,12 +73,23 @@ internal sealed class Follower(Engine engine)
 
         var built = Sizes();
         var summary = moved.Count > 0 ? named : "the tree re-resolved";
+        var allowed = GrowthBudget.For(engine);
         var grown = engine.Bundles.Where(b => built[b] > budget[b]).ToList();
-        if (grown.Count > 0)
+        var tooBig = grown.Where(b => built[b] - budget[b] > allowed).ToList();
+        if (tooBig.Count > 0)
         {
             throw new KitBundleException(
-                $"{summary} grows {string.Join(", ", grown.Select(b => $"{b} from {budget[b]} to {built[b]} bytes"))}. "
+                $"{summary} grows {string.Join(", ", tooBig.Select(b => $"{b} by {built[b] - budget[b]} bytes, from {budget[b]} to {built[b]}"))}, "
+                + $"past the {allowed} bytes the owner lets it grow unattended (maxGrowthBytes, scripts/upstream/followers.json). "
                 + "A bigger engine is the owner's call, so it does not land by itself: look at the regenerated tree and land it by hand.");
+        }
+
+        if (grown.Count > 0)
+        {
+            Changelog.Note(
+                $"- **Rask.Ui's {engine.Name} engine follows upstream: {summary}.** "
+                + string.Join(", ", grown.Select(b => $"`{b}` grows by {built[b] - budget[b]} bytes ({budget[b]} -> {built[b]})"))
+                + $", within the {allowed} bytes the owner lets it grow unattended (`maxGrowthBytes`, `scripts/upstream/followers.json`).");
         }
 
         Console.WriteLine($"{Label}: {summary}; {string.Join(", ", engine.Bundles.Select(b => $"{b} {budget[b]} -> {built[b]} bytes"))}.");

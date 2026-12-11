@@ -61,12 +61,62 @@ public sealed class OffThreadDispatchTests
     {
         using var app = new BrowserApp();
 
-        var thrown = await Assert.ThrowsAsync<RaskValidationException>(
+        var thrown = await Assert.ThrowsAnyAsync<UnprocessableContent>(
             () => app.Page.Send(new Refuse("Email"), TestContext.Current.CancellationToken));
 
         var failure = Assert.Single(thrown.Failures);
         Assert.Equal("Not like that.", failure.Message);
         Assert.Equal(["Email"], failure.Fields);
+    }
+
+    [Fact]
+    public async Task An_apps_conflict_in_the_worker_is_a_conflict_on_the_page_with_its_sentence_and_every_part_of_its_failures()
+    {
+        using var app = new BrowserApp();
+
+        var thrown = await Assert.ThrowsAnyAsync<Conflict>(
+            () => app.Page.Send(new Decline("conflict"), TestContext.Current.CancellationToken));
+
+        var failure = Assert.Single(thrown.Failures);
+        Assert.Equal("The slot is taken.", thrown.Sentence);
+        Assert.Equal(["Slot"], failure.Fields);
+        Assert.Equal(["Dock"], failure.Marked!);
+        Assert.Equal("rules", failure.Source);
+    }
+
+    [Fact]
+    public async Task An_apps_not_found_in_the_worker_is_a_not_found_on_the_page_saying_what_is_missing()
+    {
+        using var app = new BrowserApp();
+
+        var thrown = await Assert.ThrowsAnyAsync<NotFound>(
+            () => app.Page.Send(new Decline("missing"), TestContext.Current.CancellationToken));
+
+        Assert.Equal("There is no such dock.", thrown.Sentence);
+    }
+
+    [Fact]
+    public async Task An_apps_forbidden_in_the_worker_is_a_forbidden_on_the_page_with_its_sentence()
+    {
+        using var app = new BrowserApp();
+
+        var thrown = await Assert.ThrowsAnyAsync<Forbidden>(
+            () => app.Page.Send(new Decline("refused"), TestContext.Current.CancellationToken));
+
+        Assert.IsNotType<NotAdmitted>(thrown);
+        Assert.Equal("Only the office may close it.", Assert.Single(thrown.Failures).Message);
+    }
+
+    [Fact]
+    public async Task An_authorize_refusal_in_the_worker_keeps_what_it_required_and_that_nobody_was_signed_in()
+    {
+        using var app = new BrowserApp();
+
+        var thrown = await Assert.ThrowsAsync<NotAdmitted>(
+            () => app.Page.Send(new Decline("unadmitted"), TestContext.Current.CancellationToken));
+
+        Assert.False(thrown.IsAuthenticated);
+        Assert.Equal("Decline requires a signed-in user, and nobody is signed in.", thrown.Message);
     }
 
     [Fact]
@@ -80,6 +130,55 @@ public sealed class OffThreadDispatchTests
         Assert.Contains("the sheet is empty", thrown.Message, StringComparison.Ordinal);
         Assert.Equal(typeof(InvalidOperationException).FullName, thrown.ProblemType);
         Assert.Contains("BreakHandler", thrown.Detail, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_file_the_worker_hands_back_reaches_the_page_with_its_name_and_type()
+    {
+        using var app = new BrowserApp();
+
+        var download = await app.Page.Query(new Export("periods.csv"), TestContext.Current.CancellationToken);
+
+        using var content = new MemoryStream();
+        await download.WriteTo(content, TestContext.Current.CancellationToken);
+        Assert.Equal(("periods.csv", "text/csv"), (download.FileName, download.ContentType));
+        Assert.Equal("a;b\n1;2\n", Encoding.UTF8.GetString(content.ToArray()));
+    }
+
+    [Fact]
+    public async Task A_handler_that_gives_up_in_the_worker_is_a_cancellation_on_the_page()
+    {
+        using var app = new BrowserApp();
+
+        var thrown = await Assert.ThrowsAnyAsync<OperationCanceledException>(
+            () => app.Page.Query(new GiveUp("nothing left to read"), TestContext.Current.CancellationToken));
+
+        Assert.Equal("nothing left to read", thrown.Message);
+    }
+
+    [Fact]
+    public async Task The_pages_validator_refuses_a_message_before_it_leaves_for_the_worker()
+    {
+        var validator = new NamesRequired();
+        using var app = new BrowserApp(validator: validator);
+
+        var thrown = await Assert.ThrowsAsync<FieldsRefused>(
+            () => app.Page.Query(new WhereAmI(""), TestContext.Current.CancellationToken));
+
+        Assert.Equal(["Name it."], thrown.Errors["Label"]);
+        Assert.Equal(0, app.Channel.Calls);
+    }
+
+    [Fact]
+    public async Task A_message_the_pages_validator_admits_goes_on_to_the_worker()
+    {
+        var validator = new NamesRequired();
+        using var app = new BrowserApp(validator: validator);
+
+        var answer = await app.Page.Query(new WhereAmI("sheet"), TestContext.Current.CancellationToken);
+
+        Assert.StartsWith("sheet on the worker", answer, StringComparison.Ordinal);
+        Assert.Equal(1, validator.Asked);
     }
 
     [Fact]
@@ -172,16 +271,21 @@ public sealed class OffThreadDispatchTests
         private readonly ServiceProvider _page;
         private readonly ServiceProvider _worker;
 
-        public BrowserApp(TimeSpan? grace = null)
+        public BrowserApp(TimeSpan? grace = null, IRemoteRequestValidator? validator = null)
         {
             OffThreadInvokers.Install();
             _worker = new ServiceCollection().AddSingleton(Gate).AddSingleton<WorkerSide>().AddRaskCqrs().BuildServiceProvider();
             Channel = new InProcessChannel(new OffThreadWorker(_worker));
-            _page = new ServiceCollection()
+            var page = new ServiceCollection()
                 .AddSingleton(Gate)
                 .AddRaskCqrs()
-                .AddSingleton(sp => new OffThreadDispatch(sp, Channel, grace ?? ShortGrace))
-                .BuildServiceProvider();
+                .AddSingleton(sp => new OffThreadDispatch(sp, Channel, grace ?? ShortGrace));
+            if (validator is not null)
+            {
+                page.AddSingleton(validator);
+            }
+
+            _page = page.BuildServiceProvider();
         }
 
         public Gate Gate { get; } = new();

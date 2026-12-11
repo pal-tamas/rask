@@ -9,7 +9,7 @@ using static Microsoft.Playwright.Assertions;
 namespace Rask.Server.E2E.Tests;
 
 /// <summary>
-///     A <c>.Confirm("…")</c> delete inside a <c>Ui.Modal</c> flyout holding a guarded form, the shape of an edit
+///     A <c>.Confirm("…")</c> delete inside a <c>Ui.Dialog</c> flyout holding a guarded form, the shape of an edit
 ///     sheet: yes runs the handler exactly once and no runs nothing, asked in <c>Ui.Confirm</c> or in the browser's
 ///     own dialog — and whatever the page renders while the reader is being asked. A delete drawn anew in the
 ///     meantime is still the one said yes to; another action drawn where it was is never run in its place.
@@ -208,7 +208,7 @@ public sealed partial class ConfirmFlyoutSheet : Component
         P.Id("archived")[$"archived={_archived}"],
         P.Id("beats")[$"beats={_beats}"],
         Button.Id("open").OnClick(() => _open = true)["open"],
-        Ui.Modal.Name("well").Flyout().Open(_open).OnClose(() => _open = false)[
+        Ui.Dialog.Name("well").Flyout().Open(_open).OnClose(() => _open = false)[
             _open
                 ? Form.Model(_well).OnSubmit(_ => _open = false).ConfirmLeave("Mentetlen változások")[
                     _beats > 0 ? P["Someone else is editing this well."] : null,

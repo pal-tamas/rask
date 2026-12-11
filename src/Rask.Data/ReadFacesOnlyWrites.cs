@@ -9,8 +9,8 @@ namespace Rask.Data;
 ///     generated writes for.
 /// </summary>
 /// <remarks>
-///     Asked of the aggregate's RUNTIME type: an app's <c>User</c> derives from Rask.Auth's <c>Authenticatable</c>, whose
-///     assembly is read faces only, and is the app's own aggregate all the same.
+///     Asked of the aggregate's RUNTIME type, whose assembly is the one that declared it — not a base class's, which may
+///     be a package's that is read faces only.
 /// </remarks>
 internal static class ReadFacesOnlyWrites
 {

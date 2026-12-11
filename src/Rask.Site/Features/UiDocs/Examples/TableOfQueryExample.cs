@@ -1,5 +1,4 @@
 using System.Globalization;
-using Rask.Query;
 
 namespace Rask.Site.Features.UiDocs.Examples;
 
@@ -18,9 +17,8 @@ public sealed partial class TableOfQueryExample : Component
     private bool _newestFirst;
     private string _status = "open";
 
-    // One query for the table: its input is the page, the order and the tab, and every change of them loads.
-    private Query<Invoice[]> Invoices => field ??= QueryClient.Query(
-        QueryKey.Of("ui-table-of-query"), () => (_page, _newestFirst, _status), (asked, ct) => Read(asked, ct));
+    // One query for the table: keyed by the page, the order and the tab it reads, so every change of them loads.
+    private Query<Invoice[]> Invoices => Query(ct => Read((_page, _newestFirst, _status), ct));
 
     protected override Component? Render() =>
         Div.Class("grid gap-3")[
@@ -49,8 +47,8 @@ public sealed partial class TableOfQueryExample : Component
             ]
         ];
 
-    private Ui.TableColumnDirection Direction =>
-        _newestFirst ? Ui.TableColumnDirection.Desc : Ui.TableColumnDirection.Asc;
+    private SortDirection Direction =>
+        _newestFirst ? SortDirection.Descending : SortDirection.Ascending;
 
     private void TurnRound()
     {

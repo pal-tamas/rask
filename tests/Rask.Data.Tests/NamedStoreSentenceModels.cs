@@ -16,7 +16,7 @@ public sealed partial class CardHolder : Aggregate<Guid>, IVersioned, IBelongsTo
 
     public void Hand(string card) => Card = card;
 
-    internal static CardHolder Of(string name, string card) => new() { Id = Guid.CreateVersion7(), Name = name, Card = card };
+    internal static CardHolder Of(string name, string card) => new() { Name = name, Card = card };
 
     public static void Configure(EntityTypeBuilder<CardHolder> b) =>
         b.HasIndex(x => new { x.TenantId, x.Card }).IsUnique(taken => $"The card is {taken.Name}'s.");
@@ -33,7 +33,7 @@ public sealed class PrintedBadge : Aggregate<Guid>, IBelongsTo<GuidShop>
 
     public string Holder { get; private set; } = "";
 
-    internal static PrintedBadge Of(string code, string holder) => new() { Id = Guid.CreateVersion7(), Code = code, Holder = holder };
+    internal static PrintedBadge Of(string code, string holder) => new() { Code = code, Holder = holder };
 
     public static void Configure(EntityTypeBuilder<PrintedBadge> b) =>
         b.HasIndex(x => x.Code).IsUnique(taken => $"Badge {taken.Code} is {taken.Holder}'s.").AcrossTenants("a badge is printed once");
@@ -53,7 +53,7 @@ public sealed class NumberedPermit : Aggregate<Guid>, IBelongsTo<GuidShop>
     public string Title { get; private set; } = "";
 
     internal static NumberedPermit Of(int year, int number, string title) =>
-        new() { Id = Guid.CreateVersion7(), Year = year, Number = number, Title = title };
+        new() { Year = year, Number = number, Title = title };
 
     public static void Configure(EntityTypeBuilder<NumberedPermit> b) =>
         b.HasIndex(x => new { x.TenantId, x.Year, x.Number }).IsUnique(taken => $"{taken.Year}/{taken.Number} is \"{taken.Title}\".");
@@ -68,7 +68,7 @@ public sealed partial class Dredger : Aggregate<Guid>, IVersioned, IDeletable, I
 
     public string Plate { get; private set; } = "";
 
-    internal static Dredger Of(string plate) => new() { Id = Guid.CreateVersion7(), Plate = plate };
+    internal static Dredger Of(string plate) => new() { Plate = plate };
 
     public static void Configure(EntityTypeBuilder<Dredger> b) =>
         b.WhenReferenced(InUse).WhenReferenced<DredgerShift>(refs => $"{refs.Count} shifts use it (e.g. {refs.First.Number}).");
@@ -85,7 +85,7 @@ public sealed class DredgerShift : Aggregate<Guid>, IBelongsTo<GuidShop>
 
     public Guid DredgerId { get; private set; }
 
-    internal static DredgerShift Of(string number, Guid dredger) => new() { Id = Guid.CreateVersion7(), Number = number, DredgerId = dredger };
+    internal static DredgerShift Of(string number, Guid dredger) => new() { Number = number, DredgerId = dredger };
 
     public static void Configure(EntityTypeBuilder<DredgerShift> b) =>
         b.HasOne<Dredger>().WithMany().HasForeignKey(x => x.DredgerId).OnDelete(DeleteBehavior.Restrict);
@@ -101,7 +101,7 @@ public sealed class Shipper : Aggregate<ShipperId>, IBelongsTo<GuidShop>
 
     public string Name { get; private set; } = "";
 
-    internal static Shipper Named(string name) => new() { Id = ShipperId.Create(), Name = name };
+    internal static Shipper Named(string name) => new() { Name = name };
 }
 
 /// <summary>A tenant's depot for vans, whose missing reference the depot's own entity words.</summary>
@@ -111,7 +111,7 @@ public sealed class VanYard : Aggregate<Guid>, IBelongsTo<GuidShop>
 
     public string Name { get; private set; } = "";
 
-    internal static VanYard Named(string name) => new() { Id = Guid.CreateVersion7(), Name = name };
+    internal static VanYard Named(string name) => new() { Name = name };
 
     public static void Configure(EntityTypeBuilder<VanYard> b) => b.WhenMissing(id => $"No depot {id}.");
 }
@@ -128,7 +128,7 @@ public sealed class Van : Aggregate<Guid>, IBelongsTo<GuidShop>
     public Guid? VanYardId { get; private set; }
 
     internal static Van Of(string plate, ShipperId? shipper = null, Guid? depot = null) =>
-        new() { Id = Guid.CreateVersion7(), Plate = plate, Shipper = shipper, VanYardId = depot };
+        new() { Plate = plate, Shipper = shipper, VanYardId = depot };
 
     public static void Configure(EntityTypeBuilder<Van> b)
     {

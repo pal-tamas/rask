@@ -20,6 +20,24 @@ public sealed class ConfirmLeaveClientTests
     private static string? Said(JsonElement root, string name) => root.GetProperty(name).GetString();
 
     [Fact]
+    public void Cancel_lets_the_form_go_so_leaving_by_it_never_asks()
+    {
+        var root = Run();
+
+        var beforeCancel = Said(root, "beforeCancel");
+        var afterCancel = Said(root, "afterCancel");
+        var dialogCancelRefused = root.GetProperty("dialogCancelRefused").GetBoolean();
+        var askedByDialogCancel = root.GetProperty("askedByDialogCancel").GetInt32();
+
+        Assert.Equal(Asks, beforeCancel);
+        Assert.Null(afterCancel);
+        Assert.False(dialogCancelRefused);
+        Assert.Equal(0, askedByDialogCancel);
+        Assert.Equal(Asks, Said(root, "pickedBeforeCancel"));
+        Assert.Null(Said(root, "pickedAfterCancel"));
+    }
+
+    [Fact]
     public void A_pick_the_page_heard_makes_the_form_unsaved_though_the_browser_heard_no_input()
     {
         var root = Run();
@@ -79,6 +97,18 @@ public sealed class ConfirmLeaveClientTests
         Assert.Null(afterSearching);
         Assert.Null(afterTheRuntimeWroteAField);
         Assert.Equal(Asks, afterTypingBesideTheSearch);
+    }
+
+    [Fact]
+    public void A_value_typed_back_to_what_the_form_opened_with_loses_nothing()
+    {
+        var root = Run();
+
+        var before = Said(root, "beforeTypingBack");
+        var after = Said(root, "afterTypingBack");
+
+        Assert.Equal(Asks, before);
+        Assert.Null(after);
     }
 
     [Fact]

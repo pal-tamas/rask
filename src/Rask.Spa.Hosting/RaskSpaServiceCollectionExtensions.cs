@@ -32,6 +32,9 @@ public static class RaskSpaServiceCollectionExtensions
     {
         ArgumentNullException.ThrowIfNull(services);
 
+        // The page cookie Rask's own endpoints (Rask.Auth's /api/auth) ask back; the app's own routes are never gated.
+        OwnPage.Register(services);
+
         services.AddResponseCompression(options =>
         {
             // On by default here. The bodies are static assets already on their way through a TLS

@@ -39,6 +39,7 @@ public static partial class RaskDataServiceCollectionExtensions
         }
 
         services.TryAddSingleton(Clock.TimeProvider); // Rask's clock, so Clock.Fake moves this battery's time too
+        services.TryAddSingleton<Rask.Core.Routing.ITenantPresence, TenantPresence>(); // what the page guard asks (RequireTenant)
 
         AddSaveInterceptors(services);
 
@@ -154,11 +155,6 @@ public static partial class RaskDataServiceCollectionExtensions
             // same instance both roles — which is how a save inside the caller's transaction waits for its
             // commit before anyone refetches.
             services.AddSingleton<ISaveChangesInterceptor, DataChangesInterceptor>();
-
-            // After the save's own commands, inside its transaction, before its commit: a tenant's use of each shared
-            // row the save named. Before ViolationMessageInterceptor, which throws from a failed save, so a failure
-            // still reaches this and the context's transaction behaviour is put back.
-            services.AddSingleton<ISaveChangesInterceptor>(TenantSharingInterceptor.Instance);
 
             // After every other: it replaces a refusal the model has a sentence for — a unique index's violation,
             // the delete of a referenced row — by throwing, and an interceptor after it would not be told the

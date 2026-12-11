@@ -12,16 +12,16 @@ namespace Rask.Data;
 /// </summary>
 /// <remarks>
 ///     <para>
-///         Every child is one of these. One that declares a <c>TenantId</c> — or maps the column in its
-///         <c>Configure</c> — keeps the column, stamped with its root's tenant, and is filtered through its parent all
-///         the same: a member's name never turns a filter of its own on. The filter is
+///         Every child is one of these. Each keeps a <c>TenantId</c> column, stamped with its root's tenant — the one it
+///         declares, or a shadow mapped as its root's (<see cref="ChildTenantColumn" />) — and is filtered through its
+///         parent all the same: a member's name never turns a filter of its own on. The filter is
 ///         <c>unrestricted || EXISTS(parent visible, parent.Id = row.ParentId) || …</c>, one EXISTS for each
 ///         tenant-scoped parent whose collection holds the child, so a table that is a child of two roots
 ///         (<c>DriverId</c> or <c>VehicleId</c>) keeps a row of either kind.
 ///     </para>
 ///     <para>
 ///         "Visible" is the parent's own filters: its tenant, and its soft delete when it has one. A row whose
-///         parent keys are all NULL belongs to nobody, and only <see cref="Tenant.Across" /> reads it.
+///         parent keys are all NULL belongs to nobody, and only <c>Tenant.Across()</c> reads it.
 ///     </para>
 /// </remarks>
 internal static class TenantParents
@@ -52,20 +52,11 @@ internal static class TenantParents
     ///     parent <paramref name="partitioned" /> says is tenant-scoped, whose collection holds the child.
     /// </summary>
     internal static List<IReadOnlyForeignKey> KeysOf(IReadOnlyEntityType child, Func<Type, bool> partitioned) =>
-        ConventionRegistry.TenantParentOf(child.ClrType) is { } parent
-            ? KeysTo(child, parent)
-            : HeldKeys(child, partitioned);
+        HeldKeys(child, partitioned);
 
     /// <summary>The same, for a write model's entity type, where the registry says which parent is partitioned.</summary>
     internal static List<IForeignKey> KeysOf(IEntityType child) =>
         [.. KeysOf(child, IsPartitioned).Cast<IForeignKey>()];
-
-    /// <summary>
-    ///     The relationships from an aggregate that names <see cref="IBelongsToTenantThrough{TParent}" /> to
-    ///     <paramref name="parent" /> — on the write model the parent's type, on a read face the parent's face.
-    /// </summary>
-    internal static List<IReadOnlyForeignKey> KeysTo(IReadOnlyEntityType entity, Type parent) =>
-        [.. entity.GetForeignKeys().Where(key => key.PrincipalEntityType.ClrType == parent)];
 
     private static List<IReadOnlyForeignKey> HeldKeys(IReadOnlyEntityType child, Func<Type, bool> partitioned) =>
         [.. child.GetForeignKeys().Where(key =>

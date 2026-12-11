@@ -25,7 +25,7 @@ public sealed class LockedByTests : IDisposable
         var closed = await PeriodAsync(database, "March", close: true);
 
         database.Context.Add(TallyNote.Into(closed.Id, "Fuel"));
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(() => database.Context.SaveChangesAsync(Token));
+        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => database.Context.SaveChangesAsync(Token));
 
         Assert.Equal(TallyNote.PeriodClosed, Assert.Single(refused.Errors["Period"]));
         Assert.Empty(await database.Context.Set<TallyNote>().AsNoTracking().ToListAsync(Token));
@@ -54,7 +54,7 @@ public sealed class LockedByTests : IDisposable
         await database.Context.SaveChangesAsync(Token);
 
         note.MoveTo(april.Id);
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(() => database.Context.SaveChangesAsync(Token));
+        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => database.Context.SaveChangesAsync(Token));
 
         Assert.Equal(TallyNote.PeriodClosed, Assert.Single(refused.Errors["Period"]));
     }
@@ -83,7 +83,7 @@ public sealed class LockedByTests : IDisposable
         await database.Context.SaveChangesAsync(Token);
 
         note.Reword("Changed after closing");
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(() => database.Context.SaveChangesAsync(Token));
+        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => database.Context.SaveChangesAsync(Token));
 
         var failure = Assert.Single(refused.Failures);
         Assert.Equal(TallyNote.PeriodClosed, failure.Message);
@@ -103,13 +103,13 @@ public sealed class LockedByTests : IDisposable
         await database.Context.SaveChangesAsync(Token);
 
         line.Change(20);
-        var changed = await Assert.ThrowsAsync<RaskValidationException>(() => database.Context.SaveChangesAsync(Token));
+        var changed = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => database.Context.SaveChangesAsync(Token));
         line.Change(10);
         note.Add(5);
-        var added = await Assert.ThrowsAsync<RaskValidationException>(() => database.Context.SaveChangesAsync(Token));
+        var added = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => database.Context.SaveChangesAsync(Token));
         note.Remove(note.Lines[^1]);
         note.Remove(line);
-        var removed = await Assert.ThrowsAsync<RaskValidationException>(() => database.Context.SaveChangesAsync(Token));
+        var removed = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => database.Context.SaveChangesAsync(Token));
 
         Assert.All([changed, added, removed], refused => Assert.Equal(TallyNote.PeriodClosed, Assert.Single(refused.Failures).Message));
         Assert.Equal(10, Assert.Single((await database.Load<TallyNote>(note.Id, Token))!.Lines).Amount);
@@ -125,7 +125,7 @@ public sealed class LockedByTests : IDisposable
         await database.Context.SaveChangesAsync(Token);
 
         database.Context.Remove(note);
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(() => database.Context.SaveChangesAsync(Token));
+        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => database.Context.SaveChangesAsync(Token));
 
         Assert.Equal(TallyNote.PeriodClosed, Assert.Single(refused.Failures).Message);
         Assert.NotNull(await database.Load<TallyNote>(note.Id, Token));
@@ -141,7 +141,7 @@ public sealed class LockedByTests : IDisposable
         await database.Context.SaveChangesAsync(Token);
 
         claim.FileIn(closed.Id);
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(() => database.Context.SaveChangesAsync(Token));
+        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => database.Context.SaveChangesAsync(Token));
 
         Assert.Equal("March is closed.", Assert.Single(refused.Errors["Period"]));
     }
@@ -161,7 +161,7 @@ public sealed class LockedByTests : IDisposable
         var read = Assert.Single(Reads.Seen, r => r.Sql.StartsWith("-- " + ForUpdateSql.Tag, StringComparison.Ordinal));
         Assert.True(read.InTransaction);
         Assert.Null(database.Context.Database.CurrentTransaction);
-        Assert.Equal(open.Id, (await database.Load<TallyClaim>(claim.Id, Token))!.Period);
+        Assert.Equal(open.Id, (await database.Load<TallyClaim>(claim.Id, Token))!.Period?.Id);
     }
 
     [Fact]
@@ -177,7 +177,7 @@ public sealed class LockedByTests : IDisposable
 
         var read = Assert.Single(Reads.Seen, r => r.Sql.StartsWith("-- " + ForUpdateSql.Tag, StringComparison.Ordinal));
         Assert.True(read.InTransaction);
-        Assert.Equal(open.Id, (await database.Load<TallyClaim>(claim.Id, Token))!.Period);
+        Assert.Equal(open.Id, (await database.Load<TallyClaim>(claim.Id, Token))!.Period?.Id);
     }
 
     [Fact]
@@ -195,7 +195,7 @@ public sealed class LockedByTests : IDisposable
         var reads = Reads.Seen.Where(r => r.Sql.StartsWith("-- " + ForUpdateSql.Tag, StringComparison.Ordinal)).ToList();
         Assert.Equal(2, reads.Count);
         Assert.All(reads, r => Assert.True(r.InTransaction));
-        Assert.Equal(open.Id, Assert.Single(await database.Context.Set<TallyClaim>().AsNoTracking().ToListAsync(Token)).Period);
+        Assert.Equal(open.Id, Assert.Single(await database.Context.Set<TallyClaim>().AsNoTracking().ToListAsync(Token)).Period?.Id);
     }
 
     [Fact]
@@ -207,7 +207,7 @@ public sealed class LockedByTests : IDisposable
         claim.FileIn(closed.Id);
 
         database.Context.Add(claim);
-        await Assert.ThrowsAsync<RaskValidationException>(() => database.Context.SaveChangesAsync(Token));
+        await Assert.ThrowsAnyAsync<UnprocessableContent>(() => database.Context.SaveChangesAsync(Token));
 
         Assert.Null(database.Context.Database.CurrentTransaction);
         Assert.Empty(await database.Context.Set<TallyClaim>().AsNoTracking().ToListAsync(Token));
@@ -239,7 +239,7 @@ public sealed class LockedByTests : IDisposable
 
         transaction.Measure(40);
         transaction.ClaimForeign(Guid.CreateVersion7());
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(() => database.Context.SaveChangesAsync(Token));
+        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => database.Context.SaveChangesAsync(Token));
 
         var failure = Assert.Single(refused.Failures);
         Assert.Equal("Gas 2026, filed at Budapest, holds these 40 litres as filed.", failure.Message);
@@ -253,7 +253,7 @@ public sealed class LockedByTests : IDisposable
         var (_, transaction) = await FiledAsync(database);
 
         database.Context.Remove(transaction);
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(() => database.Context.SaveChangesAsync(Token));
+        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => database.Context.SaveChangesAsync(Token));
 
         Assert.Equal("Gas 2026, filed at Budapest, keeps its transactions.", Assert.Single(refused.Failures).Message);
         Assert.NotNull(await database.Load<TallyTransaction>(transaction.Id, Token));

@@ -41,7 +41,7 @@ public class KeywordIdentifierAndPartialRouteTests
                   [Route("/items/{Class}")]
                   public sealed class ItemsPage : Component
                   {
-                      [RouteParam] public string Class { get; set; } = "";
+                      public string Class { get; set; } = "";
                       [QueryParam] public string? @event { get; set; }
                       [QueryParam] public IReadOnlyList<string> @static { get; set; } = [];
                       protected override Component? Render() => this;

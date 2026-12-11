@@ -106,7 +106,8 @@ internal sealed class UiTableMember
         Type.GetTypeCode(Nullable.GetUnderlyingType(type) ?? type) is TypeCode.Byte or TypeCode.SByte or TypeCode.Int16 or TypeCode.UInt16
             or TypeCode.Int32 or TypeCode.UInt32 or TypeCode.Int64 or TypeCode.UInt64 or TypeCode.Single or TypeCode.Double or TypeCode.Decimal;
 
-    // The option's label where the shape lists them, else the member's [Display(Name)], else its name.
+    // The option's label where the shape lists them, else the one generated from the member's [Display(Name)], else
+    // that attribute read off the member, else its name.
     [UnconditionalSuppressMessage("Trimming", "IL2075", Justification = "An enum's [Display] is read off its field, which the trimmer keeps with the enum.")]
     private string Labelled(Enum choice)
     {
@@ -116,6 +117,12 @@ internal sealed class UiTableMember
         }
 
         var name = Enum.GetName(choice.GetType(), choice);
+        if (EnumOptions.Of(choice.GetType()).FirstOrDefault(option => Equals(option.Value, choice)) is { } generated &&
+            !string.Equals(generated.Label, name, StringComparison.Ordinal))
+        {
+            return generated.Label;
+        }
+
         return name is not null && choice.GetType().GetField(name) is { } field ? DisplayNames.Of(field) ?? name : choice.ToString();
     }
 }

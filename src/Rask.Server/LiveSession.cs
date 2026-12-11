@@ -237,11 +237,11 @@ internal sealed partial class LiveSession : LiveSessionBase, IAsyncDisposable
         }
     }
 
-    /// <summary>Drops what the session's query cache holds: it was read for a user or a tenant that has changed.</summary>
+    /// <summary>Drops what the session's queries hold: it was read for a user or a tenant that has changed.</summary>
     internal void ForgetReads(bool readerChanged = true)
     {
         _readerChanged |= readerChanged;
-        (Services.GetService<Rask.Query.IQueryClient>() as Rask.Query.SessionQueryClient)?.Forget();
+        Rask.Core.Querying.QueryChanges.Forget(this);
     }
 
     // Whether the next event asks who the user is: always, except for the later events of a frame that carried

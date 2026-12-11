@@ -5,7 +5,6 @@ using System.Runtime.CompilerServices;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Metadata;
-using Rask.Cqrs;
 using Rask.Wire;
 
 namespace Rask.Data;
@@ -13,7 +12,7 @@ namespace Rask.Data;
 /// <summary>
 ///     Before a save: every reference a <see cref="IBelongsTo{TTenant}" /> row sets to another tenant-scoped table names a row of
 ///     the tenant in flight — never one of another tenant's, and never one that is not there — or the save is refused
-///     with a <see cref="RaskValidationException" /> under the reference's field.
+///     with a <see cref="UnprocessableContent" /> under the reference's field.
 /// </summary>
 /// <remarks>
 ///     <para>
@@ -24,14 +23,14 @@ namespace Rask.Data;
 ///     </para>
 ///     <para>
 ///         <b>One query per referenced table per save</b>, through that table's own filters — the tenant's (a child's
-///         and a <see cref="IBelongsToTenantThrough{TParent}" /> aggregate's through its parent) and the soft delete's — for
+///         through its parent) and the soft delete's — for
 ///         every key the save sets to it at once: <c>WHERE Id IN (…)</c>. A key of several columns is asked row by row.
 ///     </para>
 ///     <para>
 ///         The sentence is the relationship's <c>WhenMissing("…")</c>, else the referenced entity's, else "No such company."
 ///         (<see cref="MissingSentence" />) — the same for a row that is not there and one of another tenant's, and the
 ///         same the foreign key's refusal is told in (<see cref="MissingReference" />), so the answer never says another
-///         tenant has it. <see cref="Tenant.Across" /> is the deliberate way round.
+///         tenant has it. <c>Tenant.Across()</c> is the deliberate way round.
 ///     </para>
 ///     <para>
 ///         A row of NO tenant — <c>TenantId</c> NULL: an administrator's account, which belongs to no customer — is
@@ -63,12 +62,12 @@ internal static class ReferencedTenantCheck
     private static readonly ConditionalWeakTable<IModel, StrongBox<bool>> Models = [];
 
     /// <summary>Refuses the save when a reference it sets names no row the tenant in flight reads.</summary>
-    /// <exception cref="RaskValidationException">One does: a failure under each such reference's field.</exception>
+    /// <exception cref="UnprocessableContent">One does: a failure under each such reference's field.</exception>
     internal static async Task RefuseAsync(DbContext context, CancellationToken cancellationToken)
     {
         if (await FailuresAsync(context, cancellationToken).ConfigureAwait(false) is { Count: > 0 } failures)
         {
-            throw new RaskValidationException(failures);
+            throw new FieldsRefused(failures);
         }
     }
 
@@ -173,7 +172,7 @@ internal static class ReferencedTenantCheck
                     !(key.PrincipalToDependent is not null && !typeof(IAggregate).IsAssignableFrom(type.ClrType)))]);
 
     // Whether the work in flight reads one tenant's rows: what a reference to a tenant's table is asked through.
-    private static bool TenantReads => !Tenant.IsAcrossTenants && !Tenant.IsUnresolved;
+    private static bool TenantReads => !TenantInFlight.IsAcrossTenants && !TenantInFlight.IsUnresolved;
 
     /// <summary>
     ///     Every reference a row holds to another table — not the one holding a child to its parent, not an owned part,
@@ -229,8 +228,10 @@ internal static class ReferencedTenantCheck
                 .ConfigureAwait(false);
             var unseen = distinct.Where(v => !found.Contains(v[0]!)).ToList();
 
-            // A row of no tenant — an administrator's account — is nobody's to keep apart, so any tenant may name it.
-            if (unseen.Count > 0 && principal.FindProperty(Columns.TenantId) is not null && ConventionRegistry.IsPerTenant(principal.ClrType))
+            // A row of no tenant — an administrator's account — is nobody's to keep apart, so any tenant may name it. A
+            // child's column is only a copy of its root's, NULL on a row an older release wrote: its parent says whose it is.
+            if (unseen.Count > 0 && principal.FindProperty(Columns.TenantId) is not null && ConventionRegistry.IsPerTenant(principal.ClrType) &&
+                !TenantParents.IsThroughParent(principal))
             {
                 found = await Found(context, principal, only, [.. unseen.Select(static v => v[0]!)], ownerless: true, cancellationToken)
                     .ConfigureAwait(false);
@@ -274,12 +275,6 @@ internal static class ReferencedTenantCheck
         var stored = StoredProperty.Of(row, key);
         Expression held = Expression.Call(Expression.Field(Expression.Constant(typed), Keys<TKey>.Value), Keys<TKey>.Contains, stored);
         var rows = context.Set<TEntity>().AsNoTracking();
-
-        // A shared row is any tenant's to name — naming it is how a tenant comes to use it — so only its soft delete asks.
-        if (ConventionRegistry.IsShared(typeof(TEntity)))
-        {
-            rows = rows.IgnoreQueryFilters([ModelBuilderExtensions.TenantFilter]);
-        }
 
         if (ownerless)
         {

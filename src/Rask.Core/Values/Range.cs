@@ -34,7 +34,7 @@ public abstract record Range : Value
     /// <param name="startMember">Filled in by the compiler: the member <paramref name="Start" /> is read from.</param>
     /// <param name="endMember">Filled in by the compiler: the member <paramref name="End" /> is read from.</param>
     /// <exception cref="ArgumentException">The ends, or a bound and the ends, are of types that cannot be compared.</exception>
-    /// <exception cref="Rask.Cqrs.RaskValidationException">The range breaks a rule.</exception>
+    /// <exception cref="UnprocessableContent">The range breaks a rule.</exception>
 #pragma warning disable IDE1006 // PascalCase on purpose: the declaration reads `Range(Start, End, Strict: true)`
     protected Range(
         IComparable Start,

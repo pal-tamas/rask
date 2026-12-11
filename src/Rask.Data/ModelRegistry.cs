@@ -112,6 +112,7 @@ public static class ModelRegistry
         // A BelongsTo's index or rule written after ApplyRaskConventions moves onto its column; one never mapped is refused.
         configurationBuilder.Conventions.Add(static _ => new BelongsToConvention());
 
+        MoneyColumnsConvention.Add(configurationBuilder); // currency char(3), country char(2), money decimal(28, 9)
         // A `{ get; }` auto-property of an entity is a column, written through the compiler's backing field.
         configurationBuilder.Conventions.Add(static services => new GetOnlyPropertyConvention(services.GetService<ITypeMappingSource>()));
 
@@ -136,12 +137,7 @@ public static class ModelRegistry
         configurationBuilder.Conventions.Add(static _ => new RaskConventionsMark());
         configurationBuilder.Conventions.Add(static services => SqlServerGuidOrderConvention.For(services, OneValueConverters.ThenStoredGuid));
 
-        // Computed(…), Default(…) and an index's Where(…) become the provider's own SQL there too.
-        configurationBuilder.Conventions.Add(static services => new ComputedColumnConvention(ModelSql.For(services)));
-        configurationBuilder.Conventions.Add(static services => new DatabaseDefaultConvention(ModelSql.For(services)));
-        configurationBuilder.Conventions.Add(static services => new FilteredIndexConvention(ModelSql.For(services)));
-        configurationBuilder.Conventions.Add(static services => new NoOverlapConvention(ModelSql.For(services)));
-        configurationBuilder.Conventions.Add(static services => new SequenceConvention(ModelSql.For(services)));
+        AddSqlConventions(configurationBuilder);
 
         // A b.Prune(…) reaches the built model as a runtime annotation, and no migration's snapshot.
         configurationBuilder.Conventions.Add(static _ => new PruneConvention());
@@ -157,10 +153,25 @@ public static class ModelRegistry
         // The app's own rules last, so they can say otherwise about anything above.
         _appModel?.Conventions(configurationBuilder);
 
+        // A tenant's aggregate with no index led by its tenant gets one — after every other convention and the app's own,
+        // so an index any of them adds is seen, and before the constraints are named, so the app's rule names it too.
+        configurationBuilder.Conventions.Add(static _ => new TenantIndexConvention());
+
         // The constraints after every other convention, so an index one of them adds as the model is finalized is named too.
         StoreNameConvention.For(configurationBuilder).NameConstraints(configurationBuilder);
 
         return configurationBuilder;
+    }
+
+    /// <summary>The conventions that write the model's SQL in the provider's own dialect.</summary>
+    private static void AddSqlConventions(ModelConfigurationBuilder configurationBuilder)
+    {
+        // Computed(…), Default(…) and an index's Where(…) become the provider's own SQL there too.
+        configurationBuilder.Conventions.Add(static services => new ComputedColumnConvention(ModelSql.For(services)));
+        configurationBuilder.Conventions.Add(static services => new DatabaseDefaultConvention(ModelSql.For(services)));
+        configurationBuilder.Conventions.Add(static services => new FilteredIndexConvention(ModelSql.For(services)));
+        configurationBuilder.Conventions.Add(static services => new NoOverlapConvention(ModelSql.For(services)));
+        configurationBuilder.Conventions.Add(static services => new SequenceConvention(ModelSql.For(services)));
     }
 
     /// <summary>

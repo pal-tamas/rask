@@ -48,7 +48,6 @@ public sealed class Gadget : Aggregate<GadgetId>, IHasTimestamps, IVersioned, IU
 
     public static Gadget Create(string name, string code, decimal price) => new()
     {
-        Id = new GadgetId(Guid.NewGuid()),
         Name = name,
         Code = code,
         Price = new Money(price, "EUR"),
@@ -71,7 +70,7 @@ public sealed class Doodad : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdat
 
     public string Label { get; private set; } = "";
 
-    public static Doodad Create(string label) => new() { Id = Guid.NewGuid(), Label = label };
+    public static Doodad Create(string label) => new() { Label = label };
 }
 
 public sealed class GeneratedModelTests : IDisposable

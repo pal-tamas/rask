@@ -1,5 +1,10 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using Microsoft.EntityFrameworkCore.Migrations;
+using Microsoft.EntityFrameworkCore.Migrations.Operations;
+using Microsoft.EntityFrameworkCore.Storage;
 
 namespace Rask.Data.Tests;
 
@@ -24,10 +29,10 @@ public sealed class PumpFueling : Aggregate<Guid>
     public int? Sequence { get; private set; }
 
     public static PumpFueling At(string pistol, int hour, int pump = 1) =>
-        new() { Id = Guid.CreateVersion7(), Pistol = pistol, Moment = new DateTime(2026, 11, 24, hour, 0, 0, DateTimeKind.Utc), Pump = pump };
+        new() { Pistol = pistol, Moment = new DateTime(2026, 11, 24, hour, 0, 0, DateTimeKind.Utc), Pump = pump };
 
     public static PumpFueling PartOf(PumpFueling fill, int hour) =>
-        new() { Id = Guid.CreateVersion7(), Pistol = fill.Pistol, Moment = new DateTime(2026, 11, 24, hour, 0, 0, DateTimeKind.Utc), FillId = fill.Id };
+        new() { Pistol = fill.Pistol, Moment = new DateTime(2026, 11, 24, hour, 0, 0, DateTimeKind.Utc), FillId = fill.Id };
 
     public void Merge() => Merged = true;
 
@@ -48,7 +53,7 @@ public sealed class PumpShare : Aggregate<Guid>
 
     public Guid FromId { get; private set; }
 
-    public static PumpShare From(PumpFueling fueling) => new() { Id = Guid.CreateVersion7(), FromId = fueling.Id };
+    public static PumpShare From(PumpFueling fueling) => new() { FromId = fueling.Id };
 }
 
 /// <summary>
@@ -70,7 +75,7 @@ public sealed class CorrectedFueling : Aggregate<Guid>
     public int? Sequence { get; private set; }
 
     public static CorrectedFueling At(string pistol, int hour) =>
-        new() { Id = Guid.CreateVersion7(), Pistol = pistol, Moment = new DateTime(2026, 11, 24, hour, 0, 0, DateTimeKind.Utc) };
+        new() { Pistol = pistol, Moment = new DateTime(2026, 11, 24, hour, 0, 0, DateTimeKind.Utc) };
 
     public void CorrectTo(string pistol) => ModifiedPistol = pistol;
 
@@ -96,12 +101,75 @@ public sealed class LaneReading : Aggregate<Guid>
 
     public int? Sequence { get; private set; }
 
-    public static LaneReading At(int offset, int width, int hour) => new() { Id = Guid.CreateVersion7(), Offset = offset, Width = width, Hour = hour };
+    public static LaneReading At(int offset, int width, int hour) => new() { Offset = offset, Width = width, Hour = hour };
 
     public static void Configure(EntityTypeBuilder<LaneReading> builder)
     {
         builder.Computed(r => r.Lane, r => r.Offset / r.Width);
         builder.Numbered(r => r.Sequence, within: r => r.Lane, by: r => new { r.Hour, r.Id });
+    }
+}
+
+/// <summary>A fueling as a plain context maps it, for the migrations that bring its numbering.</summary>
+public sealed class MigratedTally
+{
+    public Guid Id { get; set; }
+
+    public string? Pistol { get; set; }
+
+    public int Hour { get; set; }
+
+    public int Pump { get; set; }
+
+    public bool Merged { get; set; }
+
+    public Guid? FillId { get; set; }
+
+    public int? Sequence { get; set; }
+
+    public static MigratedTally At(string? pistol, int hour, int pump, int? sequence, bool merged = false) =>
+        new() { Id = Guid.NewGuid(), Pistol = pistol, Hour = hour, Pump = pump, Sequence = sequence, Merged = merged };
+
+    public static MigratedTally PartOf(MigratedTally fill, int hour) =>
+        new() { Id = Guid.NewGuid(), Pistol = fill.Pistol, Hour = hour, Pump = fill.Pump, FillId = fill.Id };
+}
+
+/// <summary>A share distributed from a tally fueling, which leaves that fueling out of its pistol's count.</summary>
+public sealed class MigratedTallyShare
+{
+    public Guid Id { get; set; }
+
+    public Guid FromId { get; set; }
+}
+
+/// <summary>Which numbering the tally context declares: none, by hour, the same under other names, or by pump.</summary>
+public enum MigratedTallyRules
+{
+    None,
+    ByHour,
+    ByHourRenamed,
+    ByPump,
+}
+
+/// <summary>The tallies, their numbering as <paramref name="rules" /> says, a model of each context's own.</summary>
+public sealed class MigratedTallyContext(DbContextOptions<MigratedTallyContext> options, MigratedTallyRules rules) : DbContext(options)
+{
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<MigratedTallyShare>(b => b.ToTable("tally_shares"));
+        modelBuilder.Entity<MigratedTally>(b =>
+        {
+            b.ToTable("tally_fuelings");
+            b.Property(f => f.Id).ValueGeneratedNever();
+            var numbering = rules switch
+            {
+                MigratedTallyRules.ByHour => b.Numbered(f => f.Sequence, within: f => f.Pistol, by: f => new { f.Hour, f.Id }, skip: f => f.Merged),
+                MigratedTallyRules.ByHourRenamed => b.Numbered(t => t.Sequence, within: t => t.Pistol, by: t => new { t.Hour, t.Id }, skip: t => t.Merged),
+                MigratedTallyRules.ByPump => b.Numbered(f => f.Sequence, within: f => f.Pistol, by: f => new { f.Pump, f.Id }, skip: f => f.Merged),
+                _ => null,
+            };
+            numbering?.Same(f => f.FillId).SkipWhen<MigratedTallyShare, Guid>((f, shares) => shares.Any(s => s.FromId == f.Id), s => s.FromId);
+        });
     }
 }
 
@@ -283,78 +351,107 @@ public sealed class NumberedTests : IDisposable
     }
 
     [Fact]
-    public async Task Renumber_numbers_one_group_written_past_the_save_anew_and_leaves_another_alone()
+    public async Task A_numbering_declared_on_a_table_with_rows_numbers_every_row_once_by_its_migration()
     {
-        await using var database = await StartDatabaseAsync();
-        PumpFueling[] fuelings = [PumpFueling.At("a", 8), PumpFueling.At("a", 9), PumpFueling.At("a", 10), PumpFueling.At("b", 11)];
-        await SaveAsync(database, fuelings);
-        await WritePastTheSaveAsync(fuelings[0], 7);
-        await WritePastTheSaveAsync(fuelings[3], 5);
+        await using var before = Tallies(MigratedTallyRules.None);
+        await before.Database.EnsureCreatedAsync(TestContext.Current.CancellationToken);
+        var rows = await SeedTalliesAsync(before);
 
-        var changed = await PumpFueling.Renumber("a", TestContext.Current.CancellationToken);
+        await using var after = Tallies(MigratedTallyRules.ByHour);
+        var operations = await MigrateAsync(before, after);
 
-        Assert.Equal(1, changed);
-        Assert.Equal([1, 2, 3, 5], await SequencesAsync(fuelings));
+        var step = Assert.Single(operations);
+        Assert.Equal(("tally_fuelings", (string?)null, "Sequence"), NumberedMigration.Of(step));
+        Assert.StartsWith(ExclusiveMigrations.Prefix, Assert.IsType<SqlOperation>(step).Sql, StringComparison.Ordinal);
+        Assert.Equal([1, null, 2, 2, null, null, 1], await TallySequencesAsync(after, rows));
     }
 
     [Fact]
-    public async Task Renumber_keeps_the_save_s_rules_a_skipped_row_none_and_a_part_its_fill_s()
+    public async Task A_numbering_whose_order_changes_is_numbered_anew_by_its_new_rules()
     {
-        await using var database = await StartDatabaseAsync();
-        PumpFueling[] fuelings = [PumpFueling.At("a", 8), PumpFueling.At("a", 9), PumpFueling.At("a", 10)];
-        await SaveAsync(database, fuelings);
-        var part = PumpFueling.PartOf(fuelings[2], hour: 11);
-        await SaveAsync(database, part);
-        await SaveAsync(database, PumpShare.From(fuelings[0]));
-        await using (var db = Db.CreateOwnContext())
-        {
-            await db.Set<PumpFueling>().ExecuteUpdateAsync(s => s.SetProperty(f => f.Sequence, 9), TestContext.Current.CancellationToken);
-        }
+        await using var before = Tallies(MigratedTallyRules.None);
+        await before.Database.EnsureCreatedAsync(TestContext.Current.CancellationToken);
+        var rows = await SeedTalliesAsync(before);
+        await using var byHour = Tallies(MigratedTallyRules.ByHour);
+        await MigrateAsync(before, byHour);
 
-        await PumpFueling.Renumber(["a"], TestContext.Current.CancellationToken);
+        await using var byPump = Tallies(MigratedTallyRules.ByPump);
+        var operations = await MigrateAsync(byHour, byPump);
 
-        Assert.Equal([null, 1, 2, 2], await SequencesAsync([.. fuelings, part]));
+        Assert.Single(operations);
+        Assert.Equal([2, null, 1, 1, null, null, 1], await TallySequencesAsync(byPump, rows));
     }
 
     [Fact]
-    public async Task RenumberAll_numbers_every_group_anew_and_takes_the_number_of_a_row_in_none()
+    public void The_same_rules_under_other_parameter_names_owe_no_migration()
     {
-        await using var database = await StartDatabaseAsync();
-        LaneReading[] readings = [LaneReading.At(4, 2, hour: 9), LaneReading.At(5, 2, hour: 8), LaneReading.At(0, 2, hour: 10), LaneReading.At(4, 0, hour: 7)];
-        database.Context.AddRange(readings);
-        await database.Context.SaveChangesAsync(TestContext.Current.CancellationToken);
-        await using (var db = Db.CreateOwnContext())
-        {
-            await db.Set<LaneReading>().ExecuteUpdateAsync(s => s.SetProperty(r => r.Sequence, 4), TestContext.Current.CancellationToken);
-        }
+        using var byHour = Tallies(MigratedTallyRules.ByHour);
+        using var renamed = Tallies(MigratedTallyRules.ByHourRenamed);
 
-        var changed = await LaneReading.RenumberAll(TestContext.Current.CancellationToken);
+        var operations = renamed.GetService<IMigrationsModelDiffer>().GetDifferences(RelationalModel(byHour), RelationalModel(renamed));
+        var differs = renamed.GetService<IMigrationsModelDiffer>().HasDifferences(RelationalModel(byHour), RelationalModel(renamed));
 
-        await using var read = Db.CreateOwnContext();
-        var stored = await read.Set<LaneReading>().ToDictionaryAsync(r => r.Id, r => r.Sequence, TestContext.Current.CancellationToken);
-        Assert.Equal(4, changed);
-        Assert.Equal([2, 1, 1, null], readings.Select(r => stored[r.Id]));
+        Assert.Empty(operations);
+        Assert.False(differs);
     }
 
     [Fact]
-    public async Task Renumber_refuses_a_group_of_another_type_and_a_type_with_no_numbering()
+    public async Task A_migration_that_numbered_the_table_leaves_nothing_owed_and_writes_nothing_again()
     {
-        await using var database = await StartDatabaseAsync();
+        await using var before = Tallies(MigratedTallyRules.None);
+        await before.Database.EnsureCreatedAsync(TestContext.Current.CancellationToken);
+        var rows = await SeedTalliesAsync(before);
+        await using var after = Tallies(MigratedTallyRules.ByHour);
+        await MigrateAsync(before, after);
 
-        var wrongType = await Assert.ThrowsAsync<ArgumentException>(() => PumpFueling.Renumber(7, TestContext.Current.CancellationToken));
-        var none = await Assert.ThrowsAsync<InvalidOperationException>(() => PumpShare.RenumberAll(TestContext.Current.CancellationToken));
+        var again = after.GetService<IMigrationsModelDiffer>().GetDifferences(RelationalModel(after), RelationalModel(after));
+        var written = await after.Database.ExecuteSqlRawAsync(
+            Assert.IsType<SqlOperation>(Assert.Single(NumberedMigration.Written([NumberedMigration.Numbering("tally_fuelings", null, "Sequence")], after))).Sql,
+            TestContext.Current.CancellationToken);
 
-        Assert.Contains("String", wrongType.Message, StringComparison.Ordinal);
-        Assert.Contains("PumpShare declares no b.Numbered", none.Message, StringComparison.Ordinal);
+        Assert.Empty(again);
+        Assert.Equal(0, written);
+        Assert.Equal([1, null, 2, 2, null, null, 1], await TallySequencesAsync(after, rows));
     }
 
-    // A number written straight into the table, as a raw ExecuteUpdate or a migration's SQL would: no save numbers it.
-    private static async Task WritePastTheSaveAsync(PumpFueling fueling, int sequence)
+    // Rows an older version wrote with no numbering, their numbers wrong: a number where none belongs (merged, left out by
+    // a share, in no group), none where one does (a part stored NULL instead of its fill's), and a number out of place.
+    private static async Task<MigratedTally[]> SeedTalliesAsync(MigratedTallyContext before)
     {
-        await using var db = Db.CreateOwnContext();
-        await db.Set<PumpFueling>().Where(f => f.Id == fueling.Id)
-            .ExecuteUpdateAsync(s => s.SetProperty(f => f.Sequence, sequence), TestContext.Current.CancellationToken);
+        var first = MigratedTally.At("a", hour: 8, pump: 2, sequence: 5);
+        var merged = MigratedTally.At("a", hour: 9, pump: 3, sequence: 2, merged: true);
+        var fill = MigratedTally.At("a", hour: 10, pump: 1, sequence: null);
+        var part = MigratedTally.PartOf(fill, hour: 11);
+        var shared = MigratedTally.At("a", hour: 7, pump: 4, sequence: 1);
+        var nowhere = MigratedTally.At(null, hour: 6, pump: 1, sequence: 3);
+        var other = MigratedTally.At("b", hour: 12, pump: 1, sequence: 9);
+        MigratedTally[] rows = [first, merged, fill, part, shared, nowhere, other];
+        before.AddRange(rows);
+        before.Add(new MigratedTallyShare { Id = Guid.NewGuid(), FromId = shared.Id });
+        await before.SaveChangesAsync(TestContext.Current.CancellationToken);
+        return rows;
     }
+
+    // The path a migration takes: Rask's differ, then — as each Rask provider's generator does first — the numbering step
+    // written out, then the provider's SQL, run against the database.
+    private static async Task<IReadOnlyList<MigrationOperation>> MigrateAsync(MigratedTallyContext from, MigratedTallyContext to)
+    {
+        var operations = to.GetService<IMigrationsModelDiffer>().GetDifferences(RelationalModel(from), RelationalModel(to));
+        var commands = to.GetService<IMigrationsSqlGenerator>().Generate(NumberedMigration.Written(operations, to), to.GetService<IDesignTimeModel>().Model);
+        await to.GetService<IMigrationCommandExecutor>().ExecuteNonQueryAsync(commands, to.GetService<IRelationalConnection>(), TestContext.Current.CancellationToken);
+        return operations;
+    }
+
+    private static async Task<int?[]> TallySequencesAsync(MigratedTallyContext context, IEnumerable<MigratedTally> rows)
+    {
+        var stored = await context.Set<MigratedTally>().AsNoTracking().ToDictionaryAsync(f => f.Id, f => f.Sequence, TestContext.Current.CancellationToken);
+        return [.. rows.Select(f => stored[f.Id])];
+    }
+
+    private static IRelationalModel RelationalModel(DbContext context) => context.GetService<IDesignTimeModel>().Model.GetRelationalModel();
+
+    private MigratedTallyContext Tallies(MigratedTallyRules rules) =>
+        new(OptionsLayout.LikeAddDbContext<MigratedTallyContext>().UseSqlite(_sqlite.ConnectionString).WithRaskDiffer().Options, rules);
 
     private static async Task SaveAsync(TestDatabase database, params PumpShare[] shares)
     {

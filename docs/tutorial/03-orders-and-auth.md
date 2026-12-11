@@ -53,28 +53,36 @@ public sealed partial class Order : Aggregate<OrderId>, IHasTimestamps, IVersion
 
     private static Order Create(CustomerEmail customer, ShippingAddress shipTo, GiftNote? gift, IReadOnlyList<OrderLineSpec> lines)
     {
-        var order = new Order { Id = OrderId.Create(), Customer = customer, ShipTo = shipTo, Gift = gift };
+        var order = new Order { Customer = customer, ShipTo = shipTo, Gift = gift };
         order.Take(lines);
         return order;
     }
 
-    public void Update(ShippingAddress shipTo, Change<GiftNote?> gift, IReadOnlyList<OrderLineSpec> lines)
+    public void Update(ShippingAddress shipTo, Change<GiftNote?> gift)
     {
-        Refuse.Unless(Status == OrderStatus.Placed, "A shipped order cannot change.");
+        if (Status != OrderStatus.Placed)
+        {
+            throw new AlreadyShipped();
+        }
         (ShipTo, Gift) = (shipTo, gift.Applied(Gift));
-        Take(lines);
     }
 
     public void Ship(TrackingNumber tracking)
     {
-        Refuse.Unless(Status == OrderStatus.Placed, "This order has already shipped.");
+        if (Status != OrderStatus.Placed)
+        {
+            throw new AlreadyShipped();
+        }
         (Status, Tracking) = (OrderStatus.Shipped, tracking);
     }
 
     private void Take(IReadOnlyList<OrderLineSpec> lines)
     {
-        Refuse.When(lines.Count == 0, () => lines, "An order has at least one line.");
-        _ = Lines.Sync(lines, l => l.Id, OrderLine.For, static (line, spec) => line.Take(spec));
+        if (lines.Count == 0)
+        {
+            throw new NoLines();
+        }
+        Lines.Add(lines.Select(OrderLine.For));
     }
 
 #pragma warning disable S1144 // found by convention: every delete asks it
@@ -87,27 +95,37 @@ public sealed partial class Order : Aggregate<OrderId>, IHasTimestamps, IVersion
     }
 #pragma warning restore S1144
 }
+
+public sealed class AlreadyShipped : Conflict
+{
+    public override string Sentence => "This order has already shipped.";
+}
+
+public sealed class NoLines : Conflict
+{
+    public override string Sentence => "An order has at least one line.";
+}
 ```
 
 And its lines, `Features/Orders/OrderLine.cs`:
 
 ```csharp
+using Shop.Features.Products;
+
 namespace Shop.Features.Orders;
 
 public sealed partial record Quantity(long Value) : Integer(Value, Min: 1, Max: 100);
 
-public sealed record OrderLineSpec(OrderLineId? Id, ProductId Product, Quantity Quantity);
+public sealed record OrderLineSpec(ProductId Product, Quantity Quantity);
 
 public sealed class OrderLine : Entity<OrderLineId>
 {
-    public ProductId Product { get; private set; }
+    public BelongsTo<Product> Product { get; private set; }
 
     public Quantity Quantity { get; private set; }
 
     internal static OrderLine For(OrderLineSpec spec) =>
-        new() { Id = OrderLineId.Create(), Product = spec.Product, Quantity = spec.Quantity };
-
-    internal void Take(OrderLineSpec spec) => (Product, Quantity) = (spec.Product, spec.Quantity);
+        new() { Product = spec.Product, Quantity = spec.Quantity };
 }
 ```
 
@@ -121,19 +139,21 @@ What is new since chapter 2:
   bound input it is an email. `Phone`, `Url`, `Password` and `Multiline` are its siblings
   ([kinds of text](../domain.md#kinds-of-text-email-phone-url-password-multiline)).
 - **Children: `HasMany<OrderLine> Lines { get; } = [];`.** The lines are entities inside the order — each has its own
-  `OrderLineId`, and none stands on its own. `Lines.Sync(lines, …)` makes the children whatever the list of specs
-  says: a spec with no id is added, one naming a line updates it, and a line no spec names is removed. They load and
-  save with the order, so a change to a line bumps the order's `Version` ([children](../domain.md#children)).
-- **Another aggregate, by id.** A line holds a `ProductId`, never a `Product`. Each aggregate is loaded and saved on
-  its own, so an order never drags a product along with it.
+  `OrderLineId`, and none stands on its own. `Lines.Add(…)` adds them as the order is placed, one per spec. They load
+  and save with the order, so a change to a line bumps the order's `Version` ([children](../domain.md#children)).
+  A whole list is written only by a generated `Update` (its rows name each child by `Id`); this `Update` is the
+  order's own — it refuses a shipped order — so it changes the address and the note, and the lines stay as placed.
+- **Another aggregate, by id.** A line holds a `BelongsTo<Product>`, never a `Product`: only the product's id, set from the
+  spec's `ProductId` and read back as `line.Product.Id`. Each aggregate is loaded and saved on its own, so an order never
+  drags a product along with it.
 - **Keep, clear or set: `Change<GiftNote?>`.** `Change` takes the gift note as a `Change<T>`: an empty field keeps
   the note the order already has, a typed one sets it, and the form draws a *Clear* beside it that takes it away.
   `gift.Applied(Gift)` is the one line that does all three.
 - **A rule about deleting: `DeletionRules()`.** An override of the aggregate base, asked by every delete. A shipped
   order stays; the editor's *Delete* tries it first and shows the reason instead of asking
   ([what every save asks](../domain.md#what-every-save-asks)).
-- **Refusals for the whole form, or one field.** `Refuse.Unless(…, "…")` names no field, so its message stands at the
-  top of the form. `Refuse.When(lines.Count == 0, () => lines, …)` names the list, so it is under the lines.
+- **Refusals are types.** `AlreadyShipped` and `NoLines` derive `Conflict`; each says its sentence at the top of
+  the form, and a test asserts it by its type.
 - **An enum stays an enum.** `OrderStatus` is a column of its own, read and compared as it is.
 
 `Ship` takes a `TrackingNumber`, so it is an operation of its own shape. `Form.For` tells two forms apart by the
@@ -142,7 +162,9 @@ operation's method group, even when two operations take the same parameters ([fo
 ## 2. The orders page
 
 `Features/Orders/OrdersPage.cs` is chapter 2's shape — a list, and the editor over it — this time as a flyout from
-the right, as wide as the screen allows, because an order has rows of its own:
+the right, as wide as the screen allows, because an order has rows of its own. An order's `Create` takes the
+customer and its `Update` does not, so the two share no model: the editor is handed the two forms, `.New(…)` and
+`.Edit(id => …)`:
 
 ```csharp
 using Microsoft.AspNetCore.Authorization;
@@ -152,25 +174,26 @@ namespace Shop.Features.Orders;
 
 [Authorize]
 [Route("/orders")]
-public sealed partial class OrdersPage(RouteState route) : Component
+public sealed partial class OrdersPage : Component
 {
-    [QueryParam("edit")] public string? Edit { get; set; }
+    private Query<List<OrderRead>> Orders => Query(() => Order.OrderByDescending(o => o.CreatedAt).Take(50));
+
+    private Query<List<Ui.Choice<ProductId>>> Products => Query(async () =>
+        (await Product.OrderBy(p => p.Name)).Select(p => new Ui.Choice<ProductId>(p.Id, p.Name.Value)).ToList());
 
     protected override string? PageTitle => "Orders";
 
     protected override Component? Render()
     {
-        var orders = QueryClient.Query(QueryKey.For<Order>("recent"),
-            async () => await Order.OrderByDescending(o => o.CreatedAt).Take(50));
-        var products = QueryClient.Query(QueryKey.For<Product>("choices"),
-            async () => (await Product.OrderBy(p => p.Name)).Select(p => new Ui.Choice<ProductId>(p.Id, p.Name.Value)).ToList());
+        var orders = Orders;
+        var products = Products;
 
         return
         [
             Div.Class("flex flex-wrap items-center gap-3")[
                 Ui.Heading.Level(1).Xl["Orders"],
                 Ui.Spacer,
-                Ui.Button.Primary.Href(route.With("edit", UiEditorDialog.New))["New order"]
+                Ui.Button.Primary.Href(Routes.OrdersPage().New())["New order"]
             ],
             Ui.Table.Class("w-full")[
                 Ui.TableColumns[
@@ -186,7 +209,7 @@ public sealed partial class OrdersPage(RouteState route) : Component
                         Ui.TableCell[o.ShipTo.City],
                         Ui.TableCell[$"{o.Status}"],
                         Ui.TableCell[o.CreatedAt],
-                        Ui.RowActions.Edit(route.With("edit", o.Id.ToString()))
+                        Ui.RowActions.Edit(Routes.OrdersPage().Edit(o.Id))
                     ])
                 ]
             ],
@@ -194,12 +217,12 @@ public sealed partial class OrdersPage(RouteState route) : Component
         ];
     }
 
-    private UiEditorDialog Editor(List<Ui.Choice<ProductId>> products) =>
-        Ui.EditorDialog.In("edit").Heading(Edit == UiEditorDialog.New ? "New order" : "Order").Flyout()[
-            Edit == UiEditorDialog.New ? NewOrder(products)
-            : OrderId.TryParse(Edit, out var id) ? EditOrder(id, products)
-            : null
-        ].Delete(Order.Delete);
+    // Create takes the customer, Update does not: two forms of their own, the editor told which is which.
+    private static UiAggregateEditor<Order, OrderId, object> Editor(List<Ui.Choice<ProductId>> products) =>
+        Order.Editor(saved: o => Toast.Success($"Order for {o.Customer.Value} saved."))
+            .Flyout()
+            .New(NewOrder(products))
+            .Edit(id => EditOrder(id, products));
 
     private static OperationForm<OrderCreateInput> NewOrder(List<Ui.Choice<ProductId>> products) =>
         Form.For(Order.Create)[f => [
@@ -222,9 +245,6 @@ public sealed partial class OrdersPage(RouteState route) : Component
             Ui.Field.Bind(() => f.ShipTo.City).Label("City"),
             Ui.Field.Bind(() => f.ShipTo.PostCode).Label("Post code"),
             Ui.Field.Bind(() => f.Gift).Label("Gift note"),
-            Lines(f.Lines,
-                row => Ui.Select.Bind(() => row.Product).Choices(products),
-                row => Ui.Field.Bind(() => row.Quantity)),
             Ui.Button.Primary.Submit["Save"]
         ]],
         Form.For(Order.Ship, id)[f => [
@@ -233,9 +253,7 @@ public sealed partial class OrdersPage(RouteState route) : Component
         ]],
     ];
 
-    // The lines of an order, a row each: the same table for the new order's form and the edit's, whose rows are
-    // their own types (OrderCreateInput.LinesRow, OrderUpdateInput.LinesRow), so each form says how a row's two
-    // controls bind.
+    // The lines of a new order, a row each; the form says how a row's two controls bind.
     private static Component Lines<TRow>(List<TRow> rows, Func<TRow, Component> product, Func<TRow, Component> quantity)
         where TRow : new() =>
         Div[
@@ -255,14 +273,13 @@ public sealed partial class OrdersPage(RouteState route) : Component
 - **A group of fields.** `f.ShipTo.Street`, `f.ShipTo.City` and `f.ShipTo.PostCode` are one value object's fields. It is
   made through `ShippingAddress.Create` as they are filled, so its `Rules()` refuse under `ShipTo.PostCode` as the
   field is left.
-- **Rows.** `f.Lines` is an editable list, a row per line the order holds. `rows.Add(new())` adds one and
-  `rows.Remove(row)` takes it away; every refusal is shown under its row — `Lines[1].Quantity`. The two forms' rows are
-  types of their own (`OrderCreateInput.LinesRow`, `OrderUpdateInput.LinesRow`), so the shared `Lines` table is handed
-  how each row's controls bind.
+- **Rows.** `f.Lines` is an editable list, a row per line of the new order. `rows.Add(new())` adds one and
+  `rows.Remove(row)` takes it away; every refusal is shown under its row — `Lines[1].Quantity`. The rows are a type of
+  their own (`OrderCreateInput.LinesRow`), so the `Lines` table is handed how a row's controls bind.
 - **A picker.** `Ui.Select.Bind(() => row.Product).Choices(products)` is a searchable list of every product, in the
   reader's alphabet. A `Ui.Choice<ProductId>` pairs an id with the words shown for it.
 - **Two operations, two forms.** The edit holds `Form.For(Order.Update, id)` and `Form.For(Order.Ship, id)`. Either
-  one saves, says so and closes the dialog.
+  one saves, hands the saved order to `saved:` and closes the editor.
 - **The read face keeps the value objects.** On `OrderRead` the address is the `ShippingAddress` itself — `o.ShipTo.City`,
   read from its own column — and `o.Customer` the `CustomerEmail`; a cell shows either as it is, and a moment such as
   `o.CreatedAt` on the wall clock of `Clock.Zone`. Reach for `.Value` only where an API wants the bare value, as the
@@ -311,12 +328,15 @@ public sealed class Product : Aggregate<ProductId>, IHasTimestamps, IVersioned, 
 
     [Authorize(Roles = "admin")]
     private static Product Create(ProductName name, UnitPrice price, StockLevel stock) =>
-        new() { Id = ProductId.Create(), Name = name, Price = price, Stock = stock };
+        new() { Name = name, Price = price, Stock = stock };
 
     [Authorize(Roles = "admin")]
     public void Update(ProductName name, UnitPrice price, StockLevel stock)
     {
-        Refuse.When(Discontinued && price != Price, () => price, "A discontinued product keeps its last price.");
+        if (Discontinued && price != Price)
+        {
+            throw new KeepsItsPrice();
+        }
         (Name, Price, Stock) = (name, price, stock);
     }
 
@@ -330,11 +350,18 @@ public sealed class Product : Aggregate<ProductId>, IHasTimestamps, IVersioned, 
     [Authorize(Roles = "admin")]
     protected override IAsyncEnumerable<Problem> DeletionRules() => AsyncEnumerable.Empty<Problem>();
 }
+
+// A refusal is a type of its own: named for what happened, its sentence shown above the form.
+public sealed class KeepsItsPrice : Conflict
+{
+    public override string Sentence => "A discontinued product keeps its last price.";
+}
 ```
 
 - **`[Authorize(Roles = "admin")]`** — ASP.NET's own attribute, as on a page — on a step or the factory makes its
-  generated entry ask the signed-in user for the role before anything is read; anyone else gets a `ForbiddenException`.
-  The delete has no method of its own, so the attribute goes on `DeletionRules()`, the rules every delete asks. Said
+  generated entry ask the signed-in user for the role before anything is read; anyone else gets a `Forbidden` (403).
+  It guards the entry a person calls: the app's own code that builds and saves one — an import, a job saving
+  `Product.New(…)` — is not asked it. The delete has no method of its own, so the attribute goes on `DeletionRules()`, the rules every delete asks. Said
   once on the class instead, it would close every write of a product — a `Save()` included, which a later chapter's
   handler needs open.
 - **`Authorize<Product>("Create")[…]`** draws what is inside only for someone that write would let through — the very
@@ -344,44 +371,38 @@ public sealed class Product : Aggregate<ProductId>, IHasTimestamps, IVersioned, 
 In `ProductsPage`, the *New product* button and each row's *Edit* follow the roles. The button becomes:
 
 ```csharp
-Authorize<Product>("Create")[Ui.Button.Primary.Href(route.With("edit", UiEditorDialog.New))["New product"]]
+Authorize<Product>("Create")[Ui.Button.Primary.Href(Routes.ProductsPage().New())["New product"]]
 ```
 
 (the factory is private, so it is named by its name), and the row's last cell — an empty cell for a reader who may
 not edit:
 
 ```csharp
-Authorize<Product>(nameof(Product.Update)).Forbidden[Ui.TableCell][Ui.RowActions.Edit(route.With("edit", p.Id.ToString()))]
+Authorize<Product>(nameof(Product.Update)).Forbidden[Ui.TableCell][Ui.RowActions.Edit(Routes.ProductsPage().Edit(p.Id))]
 ```
 
 The first account to register is the administrator, so sign in as that one to see them. For markup that is no
-operation's, the `Authorize(…)` gate does the same: `Authorize("admin")[…]` renders its content for that
+operation's, the `Authorize(…)` gate does the same: `Authorize(Role.Admin)[…]` renders its content for that
 role only, and `Authorize(product, nameof(Product.Mark))[…]` for whoever that write itself admits
 ([authentication](../authentication.md#declarative-gating)).
 
 ## 4. Prove it
 
-The product tests now need someone signed in. `Shop.Tests/Signed.cs` is a small helper for the whole test project:
+The product tests now need someone signed in. `User.SignIn(name, roles)` from the test package signs the test in as one
+of the app's own users — the `User` row, written when it is missing, holding the roles given:
 
 ```csharp
-using System.Security.Claims;
-
-namespace Shop.Tests;
-
-// Who the test is signed in as, until the returned scope is disposed: the roles an operation's entry asks for.
-internal static class Signed
-{
-    public static IDisposable As(string role) =>
-        Current.UsePrincipal(new ClaimsPrincipal(new ClaimsIdentity(
-            [new Claim(ClaimTypes.NameIdentifier, Guid.NewGuid().ToString()), new Claim(ClaimTypes.Role, role)], "Test")));
-}
+var admin = User.SignIn("admin", Role.Admin);
 ```
 
-`Current.UsePrincipal` is who the entries see as signed in, until the scope is disposed. Here are the product tests
+It is the same principal the app's sign-in issues for that row, so `User.Current` is the row and every entry sees its
+roles, until the next `User.SignIn` signs in someone else. Only the test package has this overload: the app itself signs
+in with `User.SignIn(email, password)`, which checks the password and never writes a row. Here are the product tests
 again, with the admin signed in wherever a test calls an entry that asks — and one more, that a shopper may not:
 
 ```csharp
 using Shop.Features.Products;
+using Shop.Features.Shared;
 
 namespace Shop.Tests.Features.Products;
 
@@ -391,7 +412,7 @@ public sealed class ProductTests
     public async Task A_new_product_is_stored_with_what_it_was_given()
     {
         await using var database = await TestDatabase.Start();
-        using var admin = Signed.As("admin");
+        User.SignIn("admin", Role.Admin);
 
         var made = await Product.Create(ProductName.Create("Anvil"), UnitPrice.Create(9.90m), StockLevel.Create(3));
 
@@ -404,14 +425,12 @@ public sealed class ProductTests
     public async Task A_discontinued_product_keeps_its_price()
     {
         await using var database = await TestDatabase.Start();
-        using var admin = Signed.As("admin");
+        User.SignIn("admin", Role.Admin);
         var product = await Anvil();
         await Product.Discontinue(product.Id, product.Version);
 
-        var refusal = await Test.Refuses(
+        await Assert.ThrowsAsync<KeepsItsPrice>(
             () => Product.Update(product.Id, product.Version + 1, product.Name, UnitPrice.Create(5m), product.Stock));
-
-        refusal.Only("Price");
     }
 
     [Fact]
@@ -423,26 +442,14 @@ public sealed class ProductTests
     }
 
     [Fact]
-    public async Task The_edit_form_says_a_discontinued_product_keeps_its_price()
-    {
-        await using var database = await TestDatabase.Start();
-        using var admin = Signed.As("admin");
-        var product = await Anvil();
-        await Product.Discontinue(product.Id, product.Version);
-
-        await Test.FormShows(
-            await ProductUpdateInput.Of(product.Id), m => m.Price, 5m, "A discontinued product keeps its last price.");
-    }
-
-    [Fact]
     public Task The_new_product_form_says_a_name_is_too_long() =>
-        Test.FormShows<ProductCreateInput>(m => m.Name, new string('x', 201), "Enter at most 200 characters.");
+        Test.FormShows<ProductInput>(m => m.Name, new string('x', 201), "Enter at most 200 characters.");
 
     [Fact]
     public async Task Two_edits_of_one_version_keep_one_and_refuse_the_other()
     {
         await using var database = await TestDatabase.Start();
-        using var admin = Signed.As("admin");
+        User.SignIn("admin", Role.Admin);
         var product = await Anvil();
 
         var refusal = await Test.Concurrently(
@@ -456,15 +463,12 @@ public sealed class ProductTests
     public async Task A_shopper_may_not_change_a_product()
     {
         await using var database = await TestDatabase.Start();
-        Product product;
-        using (Signed.As("admin"))
-        {
-            product = await Anvil();
-        }
+        User.SignIn("admin", Role.Admin);
+        var product = await Anvil();
 
-        using var shopper = Signed.As("shopper");
+        User.SignIn("shopper");
 
-        await Assert.ThrowsAsync<ForbiddenException>(
+        await Assert.ThrowsAnyAsync<Forbidden>(
             () => Product.Update(product.Id, product.Version, product.Name, product.Price, product.Stock));
     }
 
@@ -475,28 +479,28 @@ public sealed class ProductTests
 ```
 
 The test data goes through the same entries as the app, so it asks the same roles: the shopper test makes its anvil as
-an admin first, then signs in as the shopper whose change is refused.
+an admin first, then signs in as the shopper whose change is refused. It asserts with `ThrowsAnyAsync<Forbidden>`: a
+refusal Rask raises itself is a `Forbidden` of its own kind, where `KeepsItsPrice` is exactly the type you declared.
 
 And the orders, `Shop.Tests/Features/Orders/OrderTests.cs`:
 
 ```csharp
 using Shop.Features.Orders;
 using Shop.Features.Products;
+using Shop.Features.Shared;
 
 namespace Shop.Tests.Features.Orders;
 
 public sealed class OrderTests
 {
     [Fact]
-    public async Task An_order_without_lines_is_refused_under_its_lines()
+    public async Task An_order_without_lines_is_refused()
     {
         await using var database = await TestDatabase.Start();
 
-        var refusal = await Test.Refuses(
+        await Assert.ThrowsAsync<NoLines>(
             () => Order.Create(
                 CustomerEmail.Create("ann@example.com"), ShippingAddress.Create("1 Main Street", "Springfield", "12345"), null, []));
-
-        refusal.Only("Lines");
     }
 
     [Fact]
@@ -506,9 +510,7 @@ public sealed class OrderTests
         var order = await Placed();
         await Order.Ship(order.Id, order.Version, TrackingNumber.Create("1Z999"));
 
-        var refusal = await Test.Refuses(() => Order.Delete(order.Id, order.Version + 1));
-
-        refusal.Whole();
+        await Assert.ThrowsAsync<InUse>(() => Order.Delete(order.Id, order.Version + 1));
     }
 
     [Fact]
@@ -522,15 +524,13 @@ public sealed class OrderTests
     // An order of one anvil, placed as a shopper places one; the anvil is made by an admin, as the app's roles ask.
     private static async Task<Order> Placed()
     {
-        ProductId anvil;
-        using (Signed.As("admin"))
-        {
-            anvil = (await Product.Create(ProductName.Create("Anvil"), UnitPrice.Create(9.90m), StockLevel.Create(3))).Id;
-        }
+        User.SignIn("admin", Role.Admin);
+        var anvil = (await Product.Create(ProductName.Create("Anvil"), UnitPrice.Create(9.90m), StockLevel.Create(3))).Id;
 
+        User.SignIn("shopper");
         return await Order.Create(
             CustomerEmail.Create("ann@example.com"), ShippingAddress.Create("1 Main Street", "Springfield", "12345"), null,
-            [new OrderLineSpec(null, anvil, Quantity.Create(1))]);
+            [new OrderLineSpec(anvil, Quantity.Create(1))]);
     }
 }
 ```

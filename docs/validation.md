@@ -11,16 +11,8 @@ run, the indicator while one is pending and the message under its field — is
 nothing written on it.
 
 > Included in [`Rask.Server`](../README.md) and [`Rask.Wasm`](../README.md) — nothing to install. The
-> automatic validators are **always on** in a `RaskApp` (there is no `c.Validation.Off()`); a form that wants only its
-> inline rules says so with `Form.Model(m).AutoValidate(false)`, and `RaskValidation.AutoValidate = false` turns the
-> form pass off for every form on any host:
->
-> ```csharp
-> Form.Model(_model).AutoValidate(false)[ … ]   // this form only
-> ```
->
-> Inline `.Validate(…)` rules keep running either way, and so do the two kinds a data layer registers for
-> its forms: the rule a property's type carries, and the rule the store owns — a unique index, a range
+> automatic validators are **always on**, on every host, with no switch to turn them off. Inline `.Validate(…)`
+> rules run beside them, and so do the two kinds a data layer registers for its forms: the rule a property's type carries, and the rule the store owns — a unique index, a range
 > that must not overlap — which a form [checks before the save](forms-validation.md#the-database-said-no).
 > A form over an aggregate's entry (`Form.For(Product.Create)`) asks both: a one-value value object's rules as
 > its field is committed, and each unique index declared with `IsUnique("…")` through the entry's dry run
@@ -126,19 +118,18 @@ request wants the whole list rather than one problem per round trip.
 
 ## A rejected request
 
-In process, a failure reaches the caller as a `RaskValidationException` whose `Errors` are grouped by
+In process, a failure reaches the caller as an `UnprocessableContent` whose `Errors` are grouped by
 field, with the empty key holding rules about the request as a whole. It also names its fields for a form
 (`IFieldFailures`): let it out of a `Form`'s submit handler and each message is shown under the field it is
 about, when the form's model is the request — the field names are the request's property paths.
 
-Over [remote dispatch](cqrs.md#remote-dispatch--a-client-and-a-server-raskcqrsclient--raskcqrsserver)
-it becomes **400** `application/problem+json`:
+Over a [minimal API endpoint](http-endpoints.md) it becomes **422** `application/problem+json`:
 
 ```json
 {
   "type": "https://github.com/pal-tamas/rask/blob/main/docs/validation.md#rejected",
   "title": "Validation failed",
-  "status": 400,
+  "status": 422,
   "errors": {
     "Product": ["No such product."],
     "Quantity": ["Quantity must be at least 1."]
@@ -146,8 +137,7 @@ it becomes **400** `application/problem+json`:
 }
 ```
 
-The `type` is stable across releases, so it is the right thing for a client to branch on. The client
-surfaces it as a `RemoteDispatchException` with `Errors` populated.
+The `type` is stable across releases, so it is the right thing for a client to branch on.
 
 Note that this is the one failure whose text crosses the wire. A handler exception is opaque by
 default because its message is written for an operator and routinely names tables, paths and
@@ -162,28 +152,29 @@ What raises it:
 - a validator that rejected the request before its handler ran
 - a save that violated a unique index declared with a message,
   [`IsUnique("…")`](data.md#what-a-unique-indexs-violation-says) — under the index's fields
-- a delete of a row that is still referenced, on an aggregate that says what that means —
-  [`OnDelete(behavior, "…")` or `WhenReferenced("…")`](data.md#what-deleting-a-referenced-row-says) — under the
-  empty key, because it is about no field
 
-### The browser checks first
 
-On a WebAssembly client the request is validated **before** it is sent, so an invalid command costs a
-message rather than a round trip. The server runs the same rules again and remains the authority —
-the local check is a convenience, never a control, and a caller that skips it gains nothing.
+A delete of a row that is still referenced, on an aggregate that says what that means —
+[`OnDelete(behavior, "…")` or `WhenReferenced("…")`](data.md#what-deleting-a-referenced-row-says) — is no
+`UnprocessableContent` but an `InUse` (a `Conflict`, **409**), its sentence under the empty key, because it is about
+no field.
 
-Catch **both**: a rejection caught in the browser is a `RaskValidationException`, and one the browser
-could not evaluate — a `MustAsync` that needs the database — comes back from the server as a
-`RemoteDispatchException` whose `Errors` carry the same field map.
+### An `[OffThread]` message is checked before it leaves
+
+An [`[OffThread]`](cqrs.md#off-the-pages-thread--offthread) message is validated **before** it is sent to its
+worker, so an invalid command costs nothing but the check. The worker runs the same rules again.
+
+Catch **both**: a rejection caught before the hop and one that only the worker could evaluate are both an
+`UnprocessableContent`, with the same field map in `Errors`.
 
 Events are not validated. `Publish` does not go through the request pipeline, so a rule on
 an event would be enforced nowhere; put it on the command that raises the event instead.
 
 ## HTTP endpoints
 
-An [endpoint](api-endpoints.md) runs the same two passes, with nothing declared. Put `[Required]` on the
+An [endpoint](http-endpoints.md) runs the same two passes, with nothing declared. Put `[Required]` on the
 body type, or write an `AbstractValidator<T>` for it, and a controller action and a minimal API both
-reject an invalid request with the [400 shown above](#a-rejected-request) — the same document, from
+reject an invalid request with the [422 shown above](#a-rejected-request) — the same document, from
 the same `type`, that a rejected dispatch sends, so one client-side handler covers every seam.
 
 ```csharp
@@ -245,10 +236,9 @@ builder.Services.AddRaskApiValidation();
 ### What it leaves to ASP.NET
 
 The Rask pass runs on every seam, endpoints included: the discovered `AbstractValidator<T>` runs on a controller action
-and on a minimal API. It deliberately leaves **ASP.NET's own** behaviour alone. `AddRaskApi` registers
-`AddMvcCore().AddDataAnnotations()`, so a controller's `[Required]` and `[Range]` are still enforced by
-`ModelState` exactly as in any ASP.NET app — dropping that would silently start accepting bodies the
-endpoint used to reject, which is worse than a heavier registration. For a controller, then, what
+and on a minimal API. It deliberately leaves **ASP.NET's own** behaviour alone. The app's `AddControllers()` registers
+DataAnnotations, so a controller's `[Required]` and `[Range]` are still enforced by `ModelState` exactly as in any
+ASP.NET app. For a controller, then, what
 turning validation off changes is the shape of the answer: on, the rejection is the Rask problem
 document; off, it is MVC's own `ValidationProblemDetails`.
 
@@ -256,19 +246,6 @@ A minimal API has no such platform pass to fall back on — .NET 10 ships one be
 which Rask does not switch on — so turning validation off leaves a minimal API's body unvalidated. If
 that is what you want for the app but not for one endpoint, keep the battery on and take the endpoint
 out of the group instead.
-
-### On the client
-
-A generated [API client](api-endpoints.md#the-typed-client) surfaces the rejection as an `ApiException`
-whose `Errors` hold the same field map, keyed the same way, that `RemoteDispatchException.Errors`
-carries for a rejected dispatch:
-
-```csharp
-catch (ApiException ex) when (ex.Errors is { } errors)
-{
-    foreach (var (field, messages) in errors) { … }
-}
-```
 
 ## See also
 

@@ -1,7 +1,6 @@
 using Rask.Core.Diagnostics;
 using Rask.Core.Forms;
 using Rask.Core.Live;
-using Rask.Core.Messaging;
 
 namespace Rask.Core;
 
@@ -31,9 +30,9 @@ public partial class Component
         {
             ReportCancelledAfterLeaving(this, ex);
         }
-        catch (Exception ex) when (Refusal.Find(ex) is { } refusal && Refusal.Say(refusal))
+        catch (Exception ex) when (Refused(this, ex))
         {
-            ReportRefused(this, refusal);
+            // Said and logged in the filter: a refusal is a business answer, not a fault.
         }
         catch (Exception ex) when (ex is not OperationCanceledException && ResolveHandlerBoundary(this) is { } boundary)
         {

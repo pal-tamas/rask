@@ -71,8 +71,8 @@ public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdata
 public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdatable { }            // no Order.Delete at all — cancel it instead
 ```
 
-Then `rask db add OrderDeletes && rask db update`. `Order.IgnoreQueryFilters()` brings soft-deleted rows
-back into a read.
+Then `rask db add OrderDeletes && rask db update`. The app's reads never show a deleted row again; a test sees
+it with `Order.IgnoreQueryFilters()` from Rask.Testing.Data.
 
 → Reference: [choosing what a table carries](domain.md#choosing-what-a-table-carries)
 
@@ -93,14 +93,14 @@ await Product.Search(query).Skip(20).Take(20);                   // best match f
 
 ## Know who is signed in
 
-`Current` answers from anywhere — a static factory, a command handler, an API endpoint, a job — with nothing
+`User.Current` and `Current` answer from anywhere — a static factory, a command handler, an API endpoint, a job — with nothing
 injected:
 
 ```csharp
-public static Note Create(string text) => new() { Id = Uuid.Create(), Text = text, OwnerId = Current.RequiredUserId };
+public static Note Create(string text) => new() { Text = text, OwnerId = User.Current!.Id };
 ```
 
-`Current.UserId` is `null` when nobody is signed in, and `Current.RequiredUserId` throws. A component that
+`User.Current` is `null` when nobody is signed in, so `User.Current!.Id` throws. A component that
 must re-render on sign-in injects `IUserProvider` instead.
 
 → Reference: [`Current`](data.md#the-current-user--current)
@@ -120,14 +120,14 @@ using (Tenant.Use(tenantId)) { /* an admin working in one tenant */ }
 
 ## Cache a query for the page
 
-`QueryClient.Query` caches a read for the session, deduplicates it and refetches it in the background. Keyed
-by the aggregate, it refreshes itself after any write to that aggregate — no invalidation to write:
+A `Query(…)` member caches a read for the component, keyed by the values it reads. It reads again after any save
+of what it reads — no invalidation to write:
 
 ```csharp
-var count = QueryClient.Query(QueryKey.For<Product>("count"), () => Product.Count());
+private Query<int> Count => Query(() => Product.Count());
 ```
 
-→ Reference: [Rask.Query](query.md) · Learn it: [Tutorial Ch 2](tutorial/02-first-feature.md)
+→ Reference: [Queries and commands](query.md) · Learn it: [Tutorial Ch 2](tutorial/02-first-feature.md)
 
 ## Require login on a page
 

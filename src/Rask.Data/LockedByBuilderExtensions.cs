@@ -20,7 +20,7 @@ namespace Rask.Data;
 ///         neither out of a locked parent nor into one. A parent key that is null names no parent and locks nothing.
 ///     </para>
 ///     <para>
-///         A locked parent refuses the save with one <see cref="Rask.Cqrs.RaskValidationException" />: under the parent
+///         A locked parent refuses the save with one <see cref="UnprocessableContent" />: under the parent
 ///         field when the save writes the row's parent (a new row, a moved one), and about the whole row otherwise. The
 ///         parents are read past every query filter: a soft-deleted closed period still holds its notes.
 ///     </para>

@@ -85,7 +85,7 @@ public partial class FormRefusedMarkTests
     [Fact]
     public async Task A_save_that_refuses_with_a_field_failure_moves_the_mark_and_marks_that_field()
     {
-        var shipment = new ShipmentPage { Throws = new RefusedException(new FieldFailure("That reference is taken.", ["Reference"])) };
+        var shipment = new ShipmentPage { Throws = new FieldsSaid(new FieldFailure("That reference is taken.", ["Reference"])) };
         var page = Page.Render(shipment);
         await page.On("#reference").Change("SH-1");
         await page.On("#carrier").Change("Posten");
@@ -111,7 +111,7 @@ public partial class FormRefusedMarkTests
     }
 
 
-    private sealed class RefusedException(params FieldFailure[] failures) : Exception("refused"), IFieldFailures
+    private sealed class FieldsSaid(params FieldFailure[] failures) : Exception("refused"), IFieldFailures
     {
         public IReadOnlyList<FieldFailure> Failures => failures;
     }

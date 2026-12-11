@@ -77,16 +77,13 @@ public sealed class TemplateBuildE2ETests
     {
         Assert.True(TemplateCatalog.TryGet(key, out var template));
 
-        // Every supported flag on. The WebAssembly-client variant used to be an extra parameter here,
-        // because it was a flag on the server template; it is the `wasm-hosted` KEY now (#1103), so it
-        // arrives through the theory data like every other template and this dispatch has one axis fewer.
+        // Every supported flag on.
         var batteries = BatterySelection.ToBatteries(template, []);
 
         return key switch
         {
             "wasm" => ProjectGenerator.GenerateWasm(
                 projectDirectory, name, batteries.Pwa, batteries.Docker, version, batteries),
-            NewCommand.WasmHostedKey => ProjectGenerator.GenerateWasmHosted(projectDirectory, name, batteries, version),
             _ => ProjectGenerator.GenerateServer(projectDirectory, name, batteries, version),
         };
     }

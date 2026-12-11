@@ -1,8 +1,8 @@
 namespace Rask.Cqrs;
 
 /// <summary>
-///     Carries a message to a handler in another process. Implemented by a transport package
-///     (<c>Rask.Cqrs.Client</c>), called by generated code; you inject <see cref="IDispatcher" />, not
+///     Carries a message to a handler in another process. Implemented by a transport — the
+///     <c>[OffThread]</c> worker's, or a third party's — and called by generated code; you inject <see cref="IDispatcher" />, not
 ///     this.
 /// </summary>
 /// <remarks>

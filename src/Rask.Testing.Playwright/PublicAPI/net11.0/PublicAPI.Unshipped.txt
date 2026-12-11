@@ -58,3 +58,60 @@ static Rask.Testing.PageSettling.WaitForRask(this Microsoft.Playwright.IPage! pa
 static Rask.Testing.PageWalk.implicit operator System.Threading.Tasks.Task!(Rask.Testing.PageWalk! walk) -> System.Threading.Tasks.Task!
 static Rask.Testing.RaskSite.Pages<TProgram>() -> Rask.Testing.SitePages!
 virtual Rask.Testing.RaskSite.DisposeAsync() -> System.Threading.Tasks.ValueTask
+Rask.Testing.Controls
+Rask.Testing.Journey
+Rask.Testing.Journey.Console.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Rask.Testing.Journey.Context.get -> Microsoft.Playwright.IBrowserContext!
+Rask.Testing.Journey.DisposeAsync() -> System.Threading.Tasks.ValueTask
+Rask.Testing.Journey.Page.get -> Microsoft.Playwright.IPage!
+Rask.Testing.Journey.Problems.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Rask.Testing.Journey.Step(string! step, System.Func<System.Threading.Tasks.Task!>! body) -> System.Threading.Tasks.Task!
+Rask.Testing.Journey.Step(string! step, System.Func<System.Threading.Tasks.Task!>! body, System.Func<string!, bool>! tolerated) -> System.Threading.Tasks.Task!
+Rask.Testing.Journey.Tab() -> System.Threading.Tasks.Task<Microsoft.Playwright.IPage!>!
+Rask.Testing.Journey.Watch(Microsoft.Playwright.IPage! page) -> System.Threading.Tasks.Task<Microsoft.Playwright.IPage!>!
+Rask.Testing.JourneyException
+Rask.Testing.JourneyException.JourneyException() -> void
+Rask.Testing.JourneyException.JourneyException(string! message) -> void
+Rask.Testing.JourneyException.JourneyException(string! message, System.Exception! innerException) -> void
+Rask.Testing.JourneyException.Problems.get -> System.Collections.Generic.IReadOnlyCollection<string!>!
+Rask.Testing.JourneyException.Step.get -> string!
+Rask.Testing.Listbox
+Rask.Testing.PageForms
+Rask.Testing.PageLists
+Rask.Testing.PageScreens
+Rask.Testing.RaskSite.Database<TContext>() -> System.Threading.Tasks.Task<Rask.Data.TestDatabase<TContext!>!>!
+Rask.Testing.RaskSite.Journey(string! name) -> System.Threading.Tasks.Task<Rask.Testing.Journey!>!
+Rask.Testing.RaskSite.Journey(string! name, string! user) -> System.Threading.Tasks.Task<Rask.Testing.Journey!>!
+Rask.Testing.RowMenu
+const Rask.Testing.RowMenu.Edit = "[data-ui-row-actions] [data-rask-key=edit]" -> string!
+const Rask.Testing.RowMenu.Opener = "[data-ui-row-actions] button[data-rask-key=more]" -> string!
+const Rask.Testing.RowMenu.Remove = "[data-ui-row-actions] [data-rask-key=remove]" -> string!
+static Rask.Testing.Controls.Answer(Microsoft.Playwright.IPage! page) -> System.Threading.Tasks.Task!
+static Rask.Testing.Controls.Answer(Microsoft.Playwright.IPage! page, string! answer) -> System.Threading.Tasks.Task!
+static Rask.Testing.Controls.Download(Microsoft.Playwright.IPage! page, System.Func<System.Threading.Tasks.Task!>! press) -> System.Threading.Tasks.Task<(string! Name, byte[]! Bytes)>!
+static Rask.Testing.Controls.Said(Microsoft.Playwright.IPage! page, string! text) -> System.Threading.Tasks.Task!
+static Rask.Testing.Controls.Tick(Microsoft.Playwright.ILocator! box) -> System.Threading.Tasks.Task!
+static Rask.Testing.Journey.Start(Microsoft.Playwright.IBrowserContext! context, string! name) -> System.Threading.Tasks.Task<Rask.Testing.Journey!>!
+static Rask.Testing.Listbox.Choose(Microsoft.Playwright.ILocator! scope, string! field, string! option) -> System.Threading.Tasks.Task!
+static Rask.Testing.Listbox.Choose(Microsoft.Playwright.IPage! page, string! field, string! option) -> System.Threading.Tasks.Task!
+static Rask.Testing.Listbox.ChooseExactly(Microsoft.Playwright.ILocator! scope, string! field, string! option) -> System.Threading.Tasks.Task!
+static Rask.Testing.PageForms.Fill(this Microsoft.Playwright.IPage! page, params (string! Field, string! Value)[]! fields) -> System.Threading.Tasks.Task!
+static Rask.Testing.PageForms.FormErrors(this Microsoft.Playwright.IPage! page) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<string!>!>!
+static Rask.Testing.PageForms.Submit(this Microsoft.Playwright.IPage! page) -> System.Threading.Tasks.Task!
+static Rask.Testing.PageLists.NextPage(this Microsoft.Playwright.IPage! page) -> System.Threading.Tasks.Task<bool>!
+static Rask.Testing.PageLists.RowOf(this Microsoft.Playwright.IPage! page, string! text) -> System.Threading.Tasks.Task<Microsoft.Playwright.ILocator!>!
+static Rask.Testing.PageLists.Rows(this Microsoft.Playwright.IPage! page, int columns) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<string!>!>!
+static Rask.Testing.PageScreens.AnimationsDone(this Microsoft.Playwright.IPage! page) -> System.Threading.Tasks.Task!
+static Rask.Testing.PageScreens.AsPhone(this Microsoft.Playwright.IPage! page) -> System.Threading.Tasks.Task!
+static Rask.Testing.PageScreens.AsWide(this Microsoft.Playwright.IPage! page) -> System.Threading.Tasks.Task!
+static Rask.Testing.PageScreens.Phone.get -> Microsoft.Playwright.ViewportSize!
+static Rask.Testing.PageScreens.Resize(this Microsoft.Playwright.IPage! page, Microsoft.Playwright.ViewportSize! size) -> System.Threading.Tasks.Task!
+static Rask.Testing.PageScreens.ScrollingNeedlessly(this Microsoft.Playwright.IPage! page) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<string!>!>!
+static Rask.Testing.PageScreens.ScrollingSideways(this Microsoft.Playwright.IPage! page) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<string!>!>!
+static Rask.Testing.PageScreens.ScrollingSidewaysInDialog(this Microsoft.Playwright.IPage! page) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<string!>!>!
+static Rask.Testing.PageScreens.Wide.get -> Microsoft.Playwright.ViewportSize!
+static Rask.Testing.PageSettling.Settled(this Microsoft.Playwright.IPage! page, System.TimeSpan? timeout = null) -> System.Threading.Tasks.Task!
+virtual Rask.Testing.RaskSite.Arrange() -> System.Threading.Tasks.Task!
+static Rask.Testing.RowMenu.Choose(Microsoft.Playwright.ILocator! row, string! item) -> System.Threading.Tasks.Task!
+Rask.Testing.RaskSite.Patience.get -> System.TimeSpan
+Rask.Testing.RaskSite.Patience.set -> void

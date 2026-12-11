@@ -101,7 +101,7 @@ public sealed class ReverseNavigationReadTests : IDisposable
         _log.Clear();
 
         List<string> names;
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             names = await Silo
                 .Where(s => !s.TransfersFrom.Any())
@@ -121,7 +121,7 @@ public sealed class ReverseNavigationReadTests : IDisposable
         _log.Clear();
 
         List<(string Name, int Out, int In, decimal Cost)> rows;
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             rows = await Silo
                 .OrderBy(s => s.Name)
@@ -140,7 +140,7 @@ public sealed class ReverseNavigationReadTests : IDisposable
         _log.Clear();
 
         List<string> regions;
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             regions = await Silo.Query((q, ct) => q
                 .Where(s => s.TransfersTo.Any())
@@ -163,7 +163,7 @@ public sealed class ReverseNavigationReadTests : IDisposable
         _log.Clear();
 
         List<string> labels;
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             labels = await Gauge.Where(g => g.Transfers.Any()).Select(g => g.Label);
         }
@@ -179,7 +179,7 @@ public sealed class ReverseNavigationReadTests : IDisposable
         await SeedSilosAsync();
 
         SiloRead? s2;
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             s2 = await Silo.Include(s => s.TransfersTo).First(s => s.Id == "s2", TestContext.Current.CancellationToken);
         }
@@ -192,24 +192,24 @@ public sealed class ReverseNavigationReadTests : IDisposable
     {
         await using var database = await StartDatabaseAsync();
         await Grade.Named("95").Save(cancellationToken: TestContext.Current.CancellationToken);
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             await Reading.Of("a1", "95", 1).Save(cancellationToken: TestContext.Current.CancellationToken);
             await Reading.Of("a2", "95", 2).Save(cancellationToken: TestContext.Current.CancellationToken);
         }
 
-        using (Tenant.Use(Globex))
+        using (TenantInFlight.Use(Globex))
         {
             await Reading.Of("g1", "95", 100).Save(cancellationToken: TestContext.Current.CancellationToken);
         }
 
         (int Count, int Sum) acme, globex;
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             acme = (await Grade.Select(g => ValueTuple.Create(g.Readings.Count, g.Readings.Sum(r => r.Value)))).Single();
         }
 
-        using (Tenant.Use(Globex))
+        using (TenantInFlight.Use(Globex))
         {
             globex = (await Grade.Select(g => ValueTuple.Create(g.Readings.Count, g.Readings.Sum(r => r.Value)))).Single();
         }
@@ -225,7 +225,7 @@ public sealed class ReverseNavigationReadTests : IDisposable
         await SeedSilosAsync();
 
         int transfers;
-        using (Tenant.Use(Globex))
+        using (TenantInFlight.Use(Globex))
         {
             transfers = await Silo.Query((q, ct) => q.SelectMany(s => s.TransfersFrom).CountAsync(ct), TestContext.Current.CancellationToken);
         }
@@ -237,14 +237,14 @@ public sealed class ReverseNavigationReadTests : IDisposable
     private static async Task SeedSilosAsync()
     {
         var token = TestContext.Current.CancellationToken;
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             await Silo.Built("s1", "north", 100, "g1", "g2").Save(cancellationToken: token);
             await Silo.Built("s2", "south", 50).Save(cancellationToken: token);
             await Silo.Built("s3", "north", 10).Save(cancellationToken: token);
         }
 
-        using (Tenant.Use(Globex))
+        using (TenantInFlight.Use(Globex))
         {
             await Silo.Built("x1", "north", 1).Save(cancellationToken: token);
         }

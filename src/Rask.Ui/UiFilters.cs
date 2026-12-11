@@ -161,21 +161,21 @@ public sealed partial class UiFilters : Component
         var name = "ui-filters-" + _instance.ToString(CultureInfo.InvariantCulture);
         var controls = Controls(name);
         var active = Active;
-        var panel = Ui.Modal.Name(name).Flyout().Lazy().Class("md:w-96")[
+        var panel = Ui.Dialog.Name(name).Flyout().Lazy().Class("md:w-96")[
             Div.Class("space-y-6")[
                 Ui.Heading.Level(2).Lg[RaskStrings.Get(RaskString.Filters, "Filters")],
                 Div.Class("space-y-6").Aria("controls", controls)[framed],
                 Div.Class("flex gap-2")[
                     Ui.Button.Ghost.Disabled(active == 0).Aria("controls", controls).OnClick(ClearAsync)[RaskStrings.Get(RaskString.FiltersClear, "Clear filters")],
                     Ui.Spacer,
-                    Ui.ModalClose[Ui.Button.Primary[RaskStrings.Get(RaskString.FiltersClose, "Close")]]
+                    Ui.DialogClose[Ui.Button.Primary[RaskStrings.Get(RaskString.FiltersClose, "Close")]]
                 ]
             ]
         ];
 
         // One box, so a header row that spreads its children apart places the button and not the closed panel.
         return Div.Class("flex shrink-0 items-center").Data(Marker.With(null))[
-            Ui.ModalTrigger.Name(name)[
+            Ui.DialogTrigger.Name(name)[
                 // The kit's own button size, as tall as the buttons a list's header places beside it.
                 Ui.Button.Icon(Ui.IconName.Funnel)[
                     RaskStrings.Get(RaskString.Filters, "Filters"),
@@ -183,7 +183,7 @@ public sealed partial class UiFilters : Component
                     active == 0 ? null : UiNavItemMarkup.Badge(active.ToString(CultureInfo.CurrentCulture), null, null, "ms-2 inline-block", marked: false)
                 ]
             ],
-            Context.Provide(new UiModalOpening(OnOpen), name)[panel]
+            Context.Provide(new UiDialogOpening(OnOpen), name)[panel]
         ];
     }
 

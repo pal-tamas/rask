@@ -71,7 +71,7 @@ public sealed class CompositeKeyWriteTests : IAsyncLifetime
         var note = await IssueAsync(Acme, "A-1", (10, 12.5m), (11, 3.25m), (13, 2m));
         _log.Clear();
 
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             await DeliveryNote.Update(note.Id, n => n.Fill([(10, 12.5m), (11, 4m), (12, 1m)]),
                 cancellationToken: TestContext.Current.CancellationToken);
@@ -82,7 +82,7 @@ public sealed class CompositeKeyWriteTests : IAsyncLifetime
         Assert.Single(writes, static w => w.StartsWith("UPDATE \"DeliveryNoteTransactions\" SET \"quantity\" = @p", StringComparison.Ordinal)
                                           && w.Contains("WHERE \"delivery_note_id\" = @p", StringComparison.Ordinal)
                                           && w.Contains("AND \"transaction_id\" = @p", StringComparison.Ordinal));
-        Assert.Single(writes, static w => w.StartsWith("INSERT INTO \"DeliveryNoteTransactions\" (\"delivery_note_id\", \"transaction_id\", \"quantity\")", StringComparison.Ordinal));
+        Assert.Single(writes, static w => w.StartsWith("INSERT INTO \"DeliveryNoteTransactions\" (\"delivery_note_id\", \"transaction_id\", \"quantity\", \"tenant_id\")", StringComparison.Ordinal));
         Assert.Single(writes, static w => w.StartsWith("DELETE FROM \"DeliveryNoteTransactions\"", StringComparison.Ordinal)
                                           && w.Contains("WHERE \"delivery_note_id\" = @p", StringComparison.Ordinal)
                                           && w.Contains("AND \"transaction_id\" = @p", StringComparison.Ordinal));
@@ -95,7 +95,7 @@ public sealed class CompositeKeyWriteTests : IAsyncLifetime
         var note = await IssueAsync(Acme, "A-1", (10, 12.5m), (11, 3.25m));
         _log.Clear();
 
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             await DeliveryNote.Update(note.Id, n => n.Fill([(10, 12.5m), (11, 3.25m)]),
                 cancellationToken: TestContext.Current.CancellationToken);
@@ -112,7 +112,7 @@ public sealed class CompositeKeyWriteTests : IAsyncLifetime
         await using var db = await OpenAsync();
 
         Dictionary<int, EntityState> states;
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             await DeliveryNote.Update(note.Id, n => n.Fill([(10, 12.5m), (11, 4m), (12, 1m)]), db: db,
                 cancellationToken: TestContext.Current.CancellationToken);
@@ -132,7 +132,7 @@ public sealed class CompositeKeyWriteTests : IAsyncLifetime
         var issued = await IssueAsync(Acme, "A-1", (10, 12.5m), (11, 3.25m));
         await using var db = await OpenAsync();
 
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             var note = await db.Set<DeliveryNote>().Include(n => n.Fuellings)
                 .SingleAsync(n => n.Id == issued.Id, TestContext.Current.CancellationToken);
@@ -151,7 +151,7 @@ public sealed class CompositeKeyWriteTests : IAsyncLifetime
         var issued = await IssueAsync(Acme, "A-1", (10, 12.5m), (11, 3.25m), (13, 2m));
         _log.Clear();
 
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             var note = await DeliveryNote.Find(issued.Id, cancellationToken: TestContext.Current.CancellationToken);
             note!.Fill([(10, 12.5m), (11, 4m), (12, 1m)]);
@@ -172,7 +172,7 @@ public sealed class CompositeKeyWriteTests : IAsyncLifetime
         var report = await TitleAsync(Acme, "Fuel", [1, 2], [(1, 0, true, [100, 101]), (2, 1, false, []), (3, 2, false, [100])]);
         _log.Clear();
 
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             await Report.Update(report.Id, r => r.Lay([(1, 0, true, [101, 102]), (2, 5, false, []), (4, 3, true, [100])]),
                 cancellationToken: TestContext.Current.CancellationToken);
@@ -195,7 +195,7 @@ public sealed class CompositeKeyWriteTests : IAsyncLifetime
     {
         var report = await TitleAsync(Acme, "Fuel", [1, 2], [(1, 0, true, [100])]);
 
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             var found = await Report.Find(report.Id, cancellationToken: TestContext.Current.CancellationToken);
             found!.Cover([2, 3]);
@@ -226,20 +226,20 @@ public sealed class CompositeKeyWriteTests : IAsyncLifetime
 
         int ours;
         int theirs;
-        using (Tenant.Use(Globex))
+        using (TenantInFlight.Use(Globex))
         {
-            await Assert.ThrowsAsync<KeyNotFoundException>(() => Report.Update(report.Id, r => r.Cover([9]),
+            await Assert.ThrowsAnyAsync<NotFound>(() => Report.Update(report.Id, r => r.Cover([9]),
                 cancellationToken: TestContext.Current.CancellationToken));
             theirs = await ReportGroupTotal.Count(cancellationToken: TestContext.Current.CancellationToken);
         }
 
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             ours = await ReportGroupTotal.Count(cancellationToken: TestContext.Current.CancellationToken);
         }
 
         await using var context = await OpenAsync();
-        Assert.Null(context.Model.FindEntityType(typeof(ReportGroupTotal))!.FindProperty(Columns.TenantId));
+        Assert.True(context.Model.FindEntityType(typeof(ReportGroupTotal))!.FindProperty(Columns.TenantId) is { IsNullable: true });
         Assert.Equal(2, theirs);
         Assert.Equal(1, ours);
         Assert.Equal([1], await SitesAsync(Acme, report.Id));
@@ -252,7 +252,7 @@ public sealed class CompositeKeyWriteTests : IAsyncLifetime
         var report = await TitleAsync(Acme, "Fuel", [1, 2], [(1, 0, true, [100])]);
         _log.Clear();
 
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             await using var db = await OpenAsync();
             await DeliveryNote.Update(note.Id, n => n.Fill([(10, 1m), (12, 2m)]), db: db,
@@ -268,7 +268,7 @@ public sealed class CompositeKeyWriteTests : IAsyncLifetime
 
         Assert.Equal([(10, 1m), (12, 2m)], await FuellingsAsync(Acme, note.Id));
         Assert.Equal([2, 3], await SitesAsync(Acme, report.Id));
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             Assert.Equal(2, await Report.Count(cancellationToken: TestContext.Current.CancellationToken));
         }
@@ -281,7 +281,7 @@ public sealed class CompositeKeyWriteTests : IAsyncLifetime
         await using var context = await OpenAsync();
 
         InvalidOperationException refused;
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             var fuelling = await context.Set<DeliveryNoteTransaction>().SingleAsync(TestContext.Current.CancellationToken);
             fuelling.Measure(99m);
@@ -300,7 +300,7 @@ public sealed class CompositeKeyWriteTests : IAsyncLifetime
         context.Add(DeliveryNoteTransaction.For(10, 1m));
 
         InvalidOperationException refused;
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             refused = await Assert.ThrowsAsync<InvalidOperationException>(
                 () => context.SaveChangesAsync(TestContext.Current.CancellationToken));
@@ -311,7 +311,7 @@ public sealed class CompositeKeyWriteTests : IAsyncLifetime
 
     private static async Task<DeliveryNote> IssueAsync(int tenant, string number, params (int, decimal)[] rows)
     {
-        using (Tenant.Use(tenant))
+        using (TenantInFlight.Use(tenant))
         {
             var note = DeliveryNote.Issue(number, rows);
             await note.Save(cancellationToken: TestContext.Current.CancellationToken);
@@ -322,7 +322,7 @@ public sealed class CompositeKeyWriteTests : IAsyncLifetime
     private static async Task<Report> TitleAsync(
         int tenant, string title, int[] sites, (int ColumnId, int Order, bool Sum, int[] Totals)[] layout)
     {
-        using (Tenant.Use(tenant))
+        using (TenantInFlight.Use(tenant))
         {
             var report = Report.Titled(title, sites, layout);
             await report.Save(cancellationToken: TestContext.Current.CancellationToken);
@@ -333,7 +333,7 @@ public sealed class CompositeKeyWriteTests : IAsyncLifetime
     private async Task<List<(int, decimal)>> FuellingsAsync(int tenant, int noteId)
     {
         await using var context = await OpenAsync();
-        using (Tenant.Use(tenant))
+        using (TenantInFlight.Use(tenant))
         {
             var rows = await context.Set<DeliveryNoteTransaction>().AsNoTracking()
                 .Where(t => t.DeliveryNoteId == noteId)
@@ -345,7 +345,7 @@ public sealed class CompositeKeyWriteTests : IAsyncLifetime
     private async Task<List<int>> SitesAsync(int tenant, int reportId)
     {
         await using var context = await OpenAsync();
-        using (Tenant.Use(tenant))
+        using (TenantInFlight.Use(tenant))
         {
             var rows = await context.Set<ReportSite>().AsNoTracking()
                 .Where(s => s.ReportId == reportId)
@@ -357,7 +357,7 @@ public sealed class CompositeKeyWriteTests : IAsyncLifetime
     private async Task<List<string>> LayoutAsync(int tenant, int reportId)
     {
         await using var context = await OpenAsync();
-        using (Tenant.Use(tenant))
+        using (TenantInFlight.Use(tenant))
         {
             var columns = await context.Set<ReportColumn>().AsNoTracking().Include(c => c.Totals)
                 .Where(c => c.ReportId == reportId)

@@ -8,7 +8,7 @@ namespace Rask.Core.Forms;
 //
 // Two jobs, and the second one is why this type exists at all:
 //
-//   1. AutoValidate — the global default a Form reads before registering anything.
+//   1. Validation is always on: a Form validates its model, and a field as it is left.
 //   2. Validator sources — the inversion that lets Core use FluentValidation without referencing it.
 //      Rask.Core cannot take a dependency on the FluentValidation package (Core is bundled into every
 //      host and must stay third-party-free), so the dependency runs the other way: the
@@ -25,9 +25,7 @@ namespace Rask.Core.Forms;
 ///     <para>
 ///         Validation is on by default: a <c>Form</c> validates its model's
 ///         <c>System.ComponentModel.DataAnnotations</c> attributes, and any validator discovered for the
-///         model type, with nothing declared. Set <see cref="AutoValidate" /> to <see langword="false" />
-///         to turn that off everywhere, or take a form out of it individually with the form's own
-///         <c>AutoValidate</c> step.
+///         model type, with nothing declared, and each field as it is left. There is no switch to turn it off.
 ///     </para>
 /// </summary>
 public static class RaskValidation
@@ -41,17 +39,8 @@ public static class RaskValidation
 
     private static readonly System.Collections.Concurrent.ConcurrentDictionary<Type, Func<string, string?>> Clearing = new();
     private static readonly System.Collections.Concurrent.ConcurrentDictionary<Type, Func<string, bool>> Hidden = new();
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<Type, Func<string, bool>> Locked = new();
     private static volatile ConcurrentDictionary<(Type Owner, string Name), FieldShape?> _statedShapes = new();
-
-    /// <summary>
-    ///     Whether a <c>Form</c> validates its model with no validator declared. <see langword="true" />
-    ///     by default.
-    ///     <para>
-    ///         A <c>RaskApp</c> leaves it on and never writes it; setting it is how any host — a RaskApp, a lean
-    ///         host or a WebAssembly app — turns the form pass off for every form.
-    ///     </para>
-    /// </summary>
-    public static bool AutoValidate { get; set; } = true;
 
     /// <summary>
     ///     Registers a source of validators for model types — the seam an integration package plugs into
@@ -139,7 +128,7 @@ public static class RaskValidation
     ///     <para>
     ///         The rule runs first, exactly as a <c>Validate</c> step written first on the field would: on the
     ///         field's own bind timing and on submit, and the steps the field does write run after it, only
-    ///         once it has let the value through. <see cref="AutoValidate" /> does not switch it off.
+    ///         once it has let the value through.
     ///         Registering a type again replaces what it had.
     ///     </para>
     /// </summary>
@@ -407,6 +396,28 @@ public static class RaskValidation
         Hidden[modelType] = isHidden;
     }
 
+    /// <summary>
+    ///     Registers, for one form model, the fields shown but not changed by whoever may not write them — a member of the
+    ///     generated <c>Update</c> that carries <c>[Authorize(Roles = …)]</c>, for a user without the role: its control is
+    ///     drawn read-only (a text or number input) or disabled, and the save keeps the stored value. Called by generated
+    ///     code, from a <c>[ModuleInitializer]</c>.
+    /// </summary>
+    /// <param name="modelType">The form model's type.</param>
+    /// <param name="isReadOnly">
+    ///     Whether a field is read-only now, by the field's name. Asked on every render — who is signed in changes — so it
+    ///     answers quickly and may be asked from any thread.
+    /// </param>
+    public static void RegisterReadOnlyFields(Type modelType, Func<string, bool> isReadOnly)
+    {
+        ArgumentNullException.ThrowIfNull(modelType);
+        ArgumentNullException.ThrowIfNull(isReadOnly);
+        Locked[modelType] = isReadOnly;
+    }
+
+    // Whether the field a control is bound to is read-only for the work in flight (RegisterReadOnlyFields).
+    internal static bool IsReadOnly(ExpressionAccessor.Accessor bound) =>
+        Locked.TryGetValue(bound.Target.GetType(), out var isReadOnly) && isReadOnly(bound.Property.Name);
+
     // Whether the field a control is bound to is hidden for the work in flight (RegisterHiddenFields).
     internal static bool IsHidden(ExpressionAccessor.Accessor bound) =>
         Hidden.TryGetValue(bound.Target.GetType(), out var isHidden) && isHidden(bound.Property.Name);
@@ -417,7 +428,12 @@ public static class RaskValidation
 
     // The shape of the field a control is bound to: what its model registered, else what the member's DataAnnotations
     // attributes say (a hand-written model), else null.
-    internal static FieldShape? ShapeOf(ExpressionAccessor.Accessor bound) => ShapeOf(bound.Target.GetType(), bound.Property);
+    // A field read-only for the work in flight (RegisterReadOnlyFields) is shaped so, as an [Editable(false)] one is.
+    internal static FieldShape? ShapeOf(ExpressionAccessor.Accessor bound)
+    {
+        var shape = ShapeOf(bound.Target.GetType(), bound.Property);
+        return shape is { ReadOnly: false } && IsReadOnly(bound) ? shape with { ReadOnly = true } : shape;
+    }
 
     // The same for a member of a type with no instance in hand: a list's column, named by `r => r.Plate`. What rules
     // stated in code (StatedRules) add is merged in last, once per property and kept until they change.
@@ -458,7 +474,7 @@ public static class RaskValidation
     ///     with nothing written on the form. The seam a data layer plugs into; call it once per model, from
     ///     a <c>[ModuleInitializer]</c>.
     ///     <para>
-    ///         These are rules somebody wrote, on the index, so <see cref="AutoValidate" /> does not switch
+    ///         These are rules somebody wrote, on the index, so nothing switches
     ///         them off. Registering a model again replaces what it had.
     ///     </para>
     /// </summary>

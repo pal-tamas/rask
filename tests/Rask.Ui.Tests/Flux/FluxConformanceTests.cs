@@ -164,9 +164,9 @@ public sealed class FluxConformanceTests
         ["flux:radio"] = typeof(UiRadio),
         ["flux:radio.indicator"] = typeof(UiRadioIndicator),
         ["flux:switch"] = typeof(UiSwitch),
-        ["flux:modal"] = typeof(UiModal),
-        ["flux:modal.trigger"] = typeof(UiModalTrigger),
-        ["flux:modal.close"] = typeof(UiModalClose),
+        ["flux:modal"] = typeof(UiDialog),
+        ["flux:modal.trigger"] = typeof(UiDialogTrigger),
+        ["flux:modal.close"] = typeof(UiDialogClose),
         ["flux:navbar"] = typeof(UiNavbar),
         ["flux:navbar.item"] = typeof(UiNavbarItem),
         ["flux:navlist"] = typeof(UiNavlist),
@@ -280,20 +280,16 @@ public sealed class FluxConformanceTests
         [typeof(UiFormButtons)] = "the owner, 2026-11-04: a form's Delete, Cancel back to the list and Save, as Flux draws a form's footer (#1298)",
         [typeof(UiDialogButtons)] = "the owner, 2026-11-17: a dialog's Cancel, which closes the modal (flux:modal.close), and its primary action, as Flux draws a modal's footer (#1352)",
         [typeof(UiRowActions)] = "the owner, 2026-11-04: a list row's actions behind one ⋯, as Flux's table demo draws a row's menu (#1298; the pencil and bin went 2026-11-06)",
-        [typeof(UiFacts)] = "the owner, 2026-11-18: a summary card's description list, each Ui.Fact a label over its value in Flux's subtle small text and strong text (flux:text); Flux has no description list (#1363, Eszaf ViewField)",
         [typeof(UiEmpty)] = "the owner, 2026-11-04: a list's empty state, as Flux's account overview demo draws its empty row (#1283, TA gap B3)",
-        [typeof(UiEditorDialog)] = "the owner, 2026-11-04: a list's editor over it, opened and closed by a query key, made of flux:modal (#1295)",
-        [typeof(UiEditorDialogHeading)] = "the owner, 2026-11-30: the heading a form draws in its editor dialog, the dialog's accessible name, made of flux:heading",
+        [typeof(UiForm<>)] = "the owner, 2026-12-07: Core's Form.Model(m | query) in the kit's look — skeleton rows while the query reads, a callout for a change made meanwhile (plain forms)",
+        [typeof(UiAggregateEditor<,,>)] = "the owner, 2026-12-07 (R6a): an aggregate's editor over its list at the list's /new and /{id}/edit, Driver.Editor(…), made of flux:modal",
         [typeof(UiPageHeader)] = "the owner, 2026-10-20: a page's title row, laid out as Flux's demos lay out a heading and its actions (#1283, TA gap B10)",
         [typeof(UiDayAndTime<>)] = "the owner, 2026-11-04: a moment as Flux's typed date picker and time picker in one row, not the datetime picker (#1297)",
         [typeof(UiBoundField<>)] = "the owner, 2026-11-23: flux:field drawn from a bound member — F-73",
         [typeof(UiNotFound)] = "the owner, 2026-11-06: the built-in 404 inside the app's frame, as Flux's warning callout (TA+Eszaf survey, step 10)",
         [typeof(UiForbidden)] = "the owner, 2026-11-06: the built-in 403 inside the app's frame, as Flux's danger callout (TA+Eszaf survey, step 10)",
-        [typeof(UiSignIn)] = "the owner, 2026-11-28: the sign-in card an app's /login page places, flux:card with flux:heading, flux:input and flux:button laid out as Flux's own sign-in example; TA and Eszaf delete their sign-in pages",
         [typeof(UiFormTabs)] = "the owner, 2026-11-06: a long form's flux:tabs, a red flux:badge counting each tab's invalid fields, the first opened on a refused save (TA+Eszaf survey, step 8)",
         [typeof(UiFormTab)] = "the owner, 2026-11-06: one tab of a UiFormTabs — its words, the fields it holds, its flux:tab.panel",
-        [typeof(UiWorkNotices)] = "the owner, 2026-11-17: the user's background work as a bell — flux:dropdown opening flux:popover, a ghost flux:button with the bell icon, flux:badge for the count, flux:progress for each bar; Flux has no notifications (#1293)",
-        [typeof(UiWorkList)] = "the owner, 2026-11-17: the bell's list of background work drawn in the page — flux:progress and flux:badge in rows (#1293)",
         [typeof(UiAppFrame)] = "the owner, 2026-11-04: an app's frame of Flux's sidebar layout — flux:sidebar, flux:header with flux:breadcrumbs written from the menu, flux:main — and the profile's sign-out (#1296, TA+Eszaf survey)",
     };
 
@@ -303,7 +299,7 @@ public sealed class FluxConformanceTests
     /// </summary>
     private static readonly Dictionary<string, string> ApprovedMembers = new(StringComparer.Ordinal)
     {
-        ["flux:table/Of"] = "the owner, 2026-10-21: a table drawn from a Rask.Query query, skeleton rows of the rows' own size while it loads",
+        ["flux:table/Of"] = "the owner, 2026-10-21: a table drawn from a component's query, skeleton rows of the rows' own size while it loads",
         ["flux:menu.item/Confirm"] = "the owner, 2026-11-06: an item that asks first, in the page's Ui.Confirm dialog",
         ["flux:select/Choices"] = "the owner, 2026-11-06: rows of another table (Ui.Choice), searched, in the reader's alphabet, cleared where nothing is an answer (TA + Eszaf Picker)",
         ["flux:pillbox/Choices"] = "the owner, 2026-11-06: rows of another table (Ui.Choice), searched, in the reader's alphabet (Eszaf PickerMany, MultiPicker)",
@@ -333,7 +329,6 @@ public sealed class FluxConformanceTests
         [typeof(UiDatePickerRange)] = "flux:date-picker, a range",
         [typeof(UiDatetimePicker)] = "flux:datetime-picker, one moment",
         [typeof(UiDatetimePickerRange)] = "flux:datetime-picker, a range",
-        [typeof(UiFilePicker)] = "flux:file-upload bound to one file of a form's member: its dropzone while empty, then flux:file-item with its remove button",
         [typeof(UiAppearanceScript)] = "the dark-mode script a page's head carries",
         [typeof(UiSidebarScript)] = "the sidebar's script a page's head carries",
     };
@@ -341,6 +336,8 @@ public sealed class FluxConformanceTests
     /// <summary><c>part/prop</c> or <c>part/prop=value</c> → why Rask.Ui does not carry it.</summary>
     private static readonly Dictionary<string, string> NotTranslated = new(StringComparer.Ordinal)
     {
+        ["flux:table.column/direction=asc"] = "spelled out, as SortDirection.Ascending: the one enum a list's headings and its address share (`?dir=ascending`)",
+        ["flux:table.column/direction=desc"] = "spelled out, as SortDirection.Descending: the one enum a list's headings and its address share (`?dir=descending`)",
         ["flux:error/bag"] = "Laravel's named error bags. A Rask form has one edit context, and Ui.Error reads that one.",
         ["flux:error/deep"] = "Laravel's dotted paths (fields.*). A Rask field is the member of the object that owns it: Ui.Error.For(() => order.Lines[0].Name).",
         ["flux:heading/size=2xl"] = "an identifier cannot start with a digit: Ui.HeadingSize.Xxl",
@@ -367,9 +364,9 @@ public sealed class FluxConformanceTests
         ["flux:switch/align=right|start"] = "Two spellings of one side, as the reference lists them. Ui.SwitchAlign.Right is it; `start` is not a second value.",
         ["flux:switch/align=left|end"] = "Two spellings of one side. Ui.SwitchAlign.Left is it; `end` is not a second value.",
         // Flux's imperative API. A page opens a modal by rendering it open, and the browser by a trigger's command.
-        ["Flux::modal()"] = "Flux::modal('confirm')->show()/close() from PHP: Rask's page owns the state — Ui.Modal.Open(_confirming) — or holds no state at all behind a Ui.ModalTrigger.",
+        ["Flux::modal()"] = "Flux::modal('confirm')->show()/close() from PHP: Rask's page owns the state — Ui.Dialog.Open(_confirming) — or holds no state at all behind a Ui.DialogTrigger.",
         ["Flux::modals()"] = "Closes every modal on the page from PHP. Each Rask modal's open state is its own page's field; there is no registry to sweep.",
-        ["$flux.modal()"] = "Alpine's magic: the kit ships no script. A button that opens or closes a named modal is Ui.ModalTrigger / Ui.ModalClose, which write the browser's own invoker commands.",
+        ["$flux.modal()"] = "Alpine's magic: the kit ships no script. A button that opens or closes a named modal is Ui.DialogTrigger / Ui.DialogClose, which write the browser's own invoker commands.",
         ["flux:calendar/multiple"] = "Flux's mode step opens it, as `mode=\"multiple\"` does: Ui.Calendar.Multiple.Bind(() => m.Days) over a collection of DateOnly, or Mode(Ui.CalendarMode.Multiple). One way to say it, not a second boolean beside the mode.",
         ["flux:calendar/start-day=0"] = "A number in Flux; a DayOfWeek here: StartDay(DayOfWeek.Sunday).",
         ["flux:calendar/start-day=6"] = "A number in Flux; a DayOfWeek here: StartDay(DayOfWeek.Saturday).",
@@ -485,6 +482,7 @@ public sealed class FluxConformanceTests
         ["flux:sidebar.search/OnInput"] = "as Value: the write of that `wire:model.live`",
         ["flux:sidebar.group/OnToggle"] = "the `toggle` event of the disclosure the group is: how the page hears that the reader folded it",
         ["flux:modal/Open"] = "`wire:model`: the page's own bool, which the runtime shows and closes the dialog by (data-rask-modal-open)",
+        ["flux:modal/Wide"] = "the owner, 2026-12-07 (plain forms): a flyout wide enough for a form with rows, `class=\"md:w-[84rem]\"` on Flux's flyout",
         ["flux:modal/OnClose"] = "the `close` event (`@close`)",
         ["flux:modal/OnCancel"] = "the `cancel` event (`@cancel`)",
         ["flux:modal/Lazy"] = "nothing of Flux's: an owner-approved departure (2026-10-21) — what it holds travels only while it is open, "
@@ -500,6 +498,7 @@ public sealed class FluxConformanceTests
         ["flux:chart.cursor/Type"] = "`type=\"area\"`, which Flux's bar examples set and its reference omits",
         ["flux:chart.cursor/StrokeWidth"] = "an SVG attribute Flux forwards to the element it draws; the part is a declaration, not an element, so it names the ones Flux's page shows",
         ["flux:chart.cursor/StrokeDasharray"] = "an SVG attribute Flux forwards to the element it draws; the part is a declaration, not an element, so it names the ones Flux's page shows",
+        ["flux:table.column/Direction=Descending"] = "`direction=\"desc\"`, spelled out: SortDirection is also the list's address word (`?dir=descending`)",
         ["flux:table.column/OnSort"] = "`wire:click=\"sort('…')\"` on a sortable column",
         ["flux:table.column/Width"] = "nothing of Flux's: an owner-approved addition (2026-11-04, #1298) — a column as wide as what it holds, "
                                       + "so a list's columns hold still while its rows change; Flux leaves a width to the column's class",

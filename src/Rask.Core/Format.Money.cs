@@ -1,4 +1,3 @@
-using System.Globalization;
 using Rask.Core.Globalization;
 
 namespace Rask;
@@ -17,39 +16,24 @@ public static partial class Format
     ///     The currency is the culture's country's: a language alone (<c>"hu"</c>, <c>"en"</c>) is read as its main
     ///     country's (Hungary, the United States), as a neutral culture names no currency. A runtime with no culture data
     ///     — a browser app that ships no ICU — writes English as US English (<c>$</c>), and any other language's
-    ///     currency as <c>¤</c>; name it with <see cref="Money(decimal, string)" /> there.
+    ///     currency as <c>¤</c>; write a <see cref="Values.Money" /> with <see cref="Money(Values.Money)" /> there.
     /// </remarks>
     /// <param name="amount">The amount, rounded half away from zero to two places.</param>
     /// <returns>The amount as the visitor writes one.</returns>
     public static string Money(decimal amount)
     {
-        var culture = FormattingCulture.Of(Culture);
-        return Money(amount, culture.NumberFormat, culture.NumberFormat.CurrencySymbol);
+        var rounded = Math.Round(amount, MoneyPlaces.Length - 1, MidpointRounding.AwayFromZero);
+        return rounded.ToString(MoneyPlaces[PlacesIn(rounded)], FormattingCulture.Of(Culture).NumberFormat);
     }
 
     /// <summary>
-    ///     An amount of <paramref name="currency" />, where and how the culture writes one, to at most two places:
-    ///     <c>Format.Money(1764.6m, "EUR")</c> is <c>1 764,6 EUR</c> in Hungarian and <c>EUR 1,764.6</c> in English.
+    ///     <paramref name="money" /> as the visitor's language writes it, in its currency's sign and to the places CLDR
+    ///     writes that currency in: <c>1 764,60 €</c> and <c>44 514 Ft</c> in Hungarian, <c>€1,764.60</c> in English —
+    ///     what <c>money.ToString()</c> and <c>$"{money}"</c> write.
     /// </summary>
-    /// <remarks>
-    ///     The culture's own currency is written in its sign — HUF as <c>Ft</c> in Hungarian, USD as <c>$</c> in
-    ///     English — and any other in its code, as .NET knows no other currency's sign in a culture.
-    /// </remarks>
-    /// <param name="amount">The amount, rounded half away from zero to two places.</param>
-    /// <param name="currency">The currency's ISO 4217 code: <c>"EUR"</c>, <c>"HUF"</c>.</param>
+    /// <param name="money">The amount and its currency.</param>
     /// <returns>The amount as the visitor writes one.</returns>
-    public static string Money(decimal amount, string currency)
-    {
-        var code = CurrencyMarks.Code(currency);
-        var culture = FormattingCulture.Of(Culture);
-        return Money(amount, culture.NumberFormat, CurrencyMarks.Sign(culture, code));
-    }
-
-    private static string Money(decimal amount, NumberFormatInfo format, string sign)
-    {
-        var rounded = Math.Round(amount, MoneyPlaces.Length - 1, MidpointRounding.AwayFromZero);
-        return rounded.ToString(MoneyPlaces[PlacesIn(rounded)], CurrencyMarks.Signed(format, sign));
-    }
+    public static string Money(Values.Money money) => MoneyText.Write(money, Culture);
 
     // How many places a number rounded to two has: 0 for 1200.00, 1 for 1200.50, 2 for 1200.05.
     private static int PlacesIn(decimal rounded)

@@ -2,19 +2,16 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using Rask.Core.Live;
-using Rask.Query;
 
 namespace Rask.Data.Tests;
 
 /// <summary>
 ///     In a WebAssembly app, <c>AddRaskData</c> wires what a Rask server host would: the model surface points at the
-///     app's context, and a save inside the page's work refetches the page's queries about what it wrote.
+///     app's context, and a save inside the page's work outdates the page's queries about what it wrote.
 /// </summary>
 [Collection(ProcessWideDbCollection.Name)]
 public sealed class BrowserDataTests : IDisposable
 {
-    private static readonly QueryOptions Keep = new() { StaleTime = TimeSpan.FromHours(1) };
-
     private readonly InMemorySqlite _sqlite = new();
 
     public BrowserDataTests() => Db.Reset();
@@ -37,17 +34,12 @@ public sealed class BrowserDataTests : IDisposable
     }
 
     [Fact]
-    public async Task A_save_inside_the_pages_work_refetches_its_queries_about_that_aggregate_and_no_other()
+    public async Task A_save_inside_the_pages_work_outdates_its_queries_about_that_aggregate_and_no_other()
     {
         var page = BrowserApp();
         await CreateSchemaAsync(page);
-        var cards = 0;
-        var others = 0;
-        var queries = page.GetRequiredService<IQueryClient>();
-        using var rateCards = queries.Query(QueryKey.For<RateCard>(), _ => Task.FromResult(++cards), Keep);
-        using var unrelated = queries.Query(QueryKey.Of("unrelated"), _ => Task.FromResult(++others), Keep);
-        await Settled(rateCards);
-        await Settled(unrelated);
+        using var rateCards = ListeningQuery.Reading(typeof(RateCard));
+        using var unrelated = ListeningQuery.Reading(typeof(Ledger));
 
         using (page.GetRequiredService<ISessionWorkScope>().Enter(page))
         {
@@ -56,10 +48,8 @@ public sealed class BrowserDataTests : IDisposable
             await db.SaveChangesAsync(TestContext.Current.CancellationToken);
         }
 
-        await Settled(rateCards);
-        await Settled(unrelated);
-        Assert.Equal(2, rateCards.Data);
-        Assert.Equal(1, unrelated.Data);
+        Assert.Equal(1, rateCards.Outdates);
+        Assert.Equal(0, unrelated.Outdates);
     }
 
     [Fact]
@@ -69,9 +59,8 @@ public sealed class BrowserDataTests : IDisposable
 
         services.AddRaskData<RaskDbContext>();
 
-        // The Rask package's server half registers these; a second IDataChanges would refetch every query twice.
+        // The Rask package's server half registers it; a second would enter every session's work twice.
         Assert.DoesNotContain(services, d => d.ServiceType == typeof(ISessionWorkScope));
-        Assert.DoesNotContain(services, d => d.ServiceType == typeof(IDataChanges));
     }
 
     // The container a WASM app builds: one provider for the page, its scoped services resolved from the root.
@@ -84,7 +73,6 @@ public sealed class BrowserDataTests : IDisposable
             .AddInterceptors(sp.GetServices<ISaveChangesInterceptor>()));
         services.AddDbContextFactory<RaskReadDbContext>(o => o.UseSqlite(_sqlite.ConnectionString));
         services.AddRaskCqrs();
-        services.AddRaskQuery();
 
         // What AddRaskData adds on its browser build.
         BrowserData.Add(services);
@@ -95,14 +83,5 @@ public sealed class BrowserDataTests : IDisposable
     {
         await using var db = await services.GetRequiredService<IDbContextFactory<RaskDbContext>>().CreateDbContextAsync();
         await db.Database.EnsureCreatedAsync();
-    }
-
-    private static async Task Settled<T>(Query<T> query)
-    {
-        _ = query.Data;
-        for (var i = 0; i < 50 && query.IsFetching; i++)
-        {
-            await Task.Delay(10);
-        }
     }
 }

@@ -8,10 +8,10 @@ using Rask.Wire;
 namespace Rask.Data;
 
 /// <summary>One declared lock (<see cref="LockedByBuilderExtensions" />): the property holding the parent, and what locks it.</summary>
-/// <param name="property">The row's property holding its parent's key.</param>
+/// <param name="property">The row's property holding its parent's key: a typed id, a plain key, or a <c>BelongsTo</c>.</param>
 internal abstract class ParentLock(string property)
 {
-    /// <summary>The row's property holding its parent's key.</summary>
+    /// <summary>The row's property holding its parent's key — the field a refusal is told under.</summary>
     internal string Property { get; } = property;
 
     /// <summary>The failures of the <paramref name="writes" /> whose old or new parent is locked.</summary>
@@ -43,8 +43,16 @@ internal sealed class ParentLock<T, [DynamicallyAccessedMembers(DataTrimming.Ent
 
     private readonly List<Func<IQueryable<TParent>, IQueryable<TParent>>> _includes = [];
 
+    private string? _column;
+
     /// <summary>The row's properties a change may touch alone, under a locked parent too (<see cref="LockedByBuilder{T,TParent}.Except" />).</summary>
     internal HashSet<string> Excepted { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>
+    ///     The column holding the parent's key: the property itself, or a <c>BelongsTo&lt;Period&gt; Period</c>'s
+    ///     <c>PeriodId</c>. Asked at the save, when every reference the row's assembly declares is registered.
+    /// </summary>
+    private string Column => _column ??= BelongsToKeys.Find(typeof(T), Property)?.KeyName ?? Property;
 
     /// <summary>Loads a navigation of each locked parent, for the message to read.</summary>
     internal void Include(Func<IQueryable<TParent>, IQueryable<TParent>> include) => _includes.Add(include);
@@ -99,12 +107,12 @@ internal sealed class ParentLock<T, [DynamicallyAccessedMembers(DataTrimming.Ent
         CancellationToken cancellationToken)
     {
         // A set update of nothing but the excepted columns passes, as a save of them alone does.
-        if (kind != LockedWriteKind.Delete && Excepted.Count > 0 && touched is { Count: > 0 } && touched.All(Excepted.Contains))
+        if (kind != LockedWriteKind.Delete && Excepted.Count > 0 && touched is { Count: > 0 } && touched.All(IsExcepted))
         {
             return null;
         }
 
-        if (rowType.FindProperty(Property) is not { } held)
+        if (rowType.FindProperty(Column) is not { } held)
         {
             throw new InvalidOperationException(
                 $"{typeof(T).Name}.LockedBy names '{Property}' as the property holding its parent, but it is not a stored property.");
@@ -172,20 +180,25 @@ internal sealed class ParentLock<T, [DynamicallyAccessedMembers(DataTrimming.Ent
         entry.State == EntityState.Modified &&
         entry.Properties.Where(static p => p.IsModified).Select(static p => p.Metadata.Name)
             .Concat(entry.ComplexProperties.Where(static p => p.IsModified).Select(static p => p.Metadata.Name))
-            .All(Excepted.Contains);
+            .All(IsExcepted);
+
+    // A column Except named — by itself, or by the BelongsTo it is the key of.
+    private bool IsExcepted(string column) =>
+        Excepted.Contains(column) ||
+        Excepted.Any(e => string.Equals(BelongsToKeys.Find(typeof(T), e)?.KeyName, column, StringComparison.Ordinal));
 
     // The parent the row was read with and the one it holds now: a move out of a locked parent is a write to it too. A
     // new row has none before; a key the store has not handed out yet is no stored parent's.
     private List<object> KeysOf(EntityEntry entry)
     {
-        if (entry.Metadata.FindProperty(Property) is null)
+        if (entry.Metadata.FindProperty(Column) is null)
         {
             throw new InvalidOperationException(
                 $"{entry.Metadata.ClrType.Name}.LockedBy names '{Property}' as the property holding its parent, but it is " +
-                "not a stored property: name the one holding the parent's key, as in n => n.PeriodId.");
+                "not a stored property: name the reference or the key holding the parent, as in n => n.Period.");
         }
 
-        var member = entry.Property(Property);
+        var member = entry.Property(Column);
         var keys = new List<object>(2);
         if (entry.State != EntityState.Deleted && !member.IsTemporary && member.CurrentValue is { } current)
         {
@@ -217,7 +230,7 @@ internal sealed class ParentLock<T, [DynamicallyAccessedMembers(DataTrimming.Ent
     {
         EntityState.Added => LockedWriteKind.Add,
         EntityState.Deleted => LockedWriteKind.Delete,
-        EntityState.Modified when entry.Property(Property).IsModified => LockedWriteKind.Move,
+        EntityState.Modified when entry.Property(Column).IsModified => LockedWriteKind.Move,
         _ => LockedWriteKind.Change,
     };
 
@@ -225,7 +238,7 @@ internal sealed class ParentLock<T, [DynamicallyAccessedMembers(DataTrimming.Ent
     {
         var parentType = context.Model.FindEntityType(typeof(TParent)) ?? throw new InvalidOperationException(
             $"{entry.Metadata.ClrType.Name}.LockedBy names {typeof(TParent).Name} as its parent, which this context does not map.");
-        var held = entry.Metadata.FindProperty(Property)!.ClrType;
+        var held = entry.Metadata.FindProperty(Column)!.ClrType;
         return parentType.FindPrimaryKey()?.Properties is [var key] && key.ClrType == (Nullable.GetUnderlyingType(held) ?? held)
             ? key
             : throw new InvalidOperationException(

@@ -29,8 +29,12 @@ internal sealed class NumberingPlace<TEntity>
     internal bool Computed { get; }
 
     /// <summary>Reads a lambda of the row, boxed.</summary>
-    internal static Func<TEntity, object?> Read(LambdaExpression lambda) =>
-        Expression.Lambda<Func<TEntity, object?>>(Expression.Convert(lambda.Body, typeof(object)), lambda.Parameters[0]).Compile();
+    internal static Func<TEntity, object?> Read(LambdaExpression lambda)
+    {
+        // A reference's column, read off the reference itself: the id the column is going to hold.
+        lambda = BelongsToColumns.InMemory(lambda);
+        return Expression.Lambda<Func<TEntity, object?>>(Expression.Convert(lambda.Body, typeof(object)), lambda.Parameters[0]).Compile();
+    }
 
     /// <summary>
     ///     The row's place from its values in memory; false when a computed member cannot be computed in C# from them

@@ -22,7 +22,7 @@ public sealed class LedgerClaim : Aggregate<Guid>
 
     public int Month { get; private set; }
 
-    public static LedgerClaim Into(int month) => new() { Id = Guid.CreateVersion7(), Month = month };
+    public static LedgerClaim Into(int month) => new() { Month = month };
 
     internal static void Lock(EntityTypeBuilder<LedgerClaim> builder) =>
         builder.LockedBy(c => c.Month, (LedgerMonth m) => m.Closed, m => $"{m.Name} is closed.", LockRead.ForUpdate);
@@ -70,7 +70,7 @@ public abstract class ParentLockParityTests(ProviderLeg leg) : ParityTests<Ledge
         await using var db = Open();
 
         db.Add(LedgerClaim.Into(month));
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(() => db.SaveChangesAsync(Ct));
+        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => db.SaveChangesAsync(Ct));
 
         Assert.Equal("March is closed.", Assert.Single(refused.Errors["Month"]));
         Assert.Equal(0, await db.Set<LedgerClaim>().CountAsync(Ct));
@@ -123,7 +123,7 @@ public abstract class ParentLockParityTests(ProviderLeg leg) : ParityTests<Ledge
         RequireServer();
         var month = await MonthAsync("July", close: true);
 
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(
+        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(
             () => OnTheSurface(() => GeneratedModelWrites.Save(LedgerClaim.Into(month), cancellationToken: Ct)));
 
         Assert.Equal("July is closed.", Assert.Single(refused.Errors["Month"]));

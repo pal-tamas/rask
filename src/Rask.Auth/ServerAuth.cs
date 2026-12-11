@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Http;
 using Rask.Core.Authentication;
 using Rask.Core.Browser;
 using Rask.Core.Routing;
+using Rask.Data;
 using Rask.Hosting.Shared;
 using Rask.Wire;
 
@@ -18,7 +19,7 @@ namespace Rask.Auth;
 /// <em>whether</em> somebody may sign in.
 /// </remarks>
 /// <typeparam name="TUser">The application's user aggregate.</typeparam>
-/// <typeparam name="TKey">Its key: a Guid, or a string holding one.</typeparam>
+/// <typeparam name="TKey">Its key: a Guid, an int, a long, a typed id over one of them, or a string holding a Guid.</typeparam>
 internal sealed class ServerAuth<TUser, TKey>(
     AccountService<TUser, TKey> accounts,
     IAuthSignIn signIn,
@@ -27,7 +28,7 @@ internal sealed class ServerAuth<TUser, TKey>(
     IHttpContextAccessor http,
     AuthOptions options,
     IEnumerable<ISignOutStep> signOutSteps) : IAuth
-    where TUser : Authenticatable<TKey>, new()
+    where TUser : Aggregate<TKey>, IAccount, new()
     where TKey : notnull
 {
     public Task<AuthResult> Register(

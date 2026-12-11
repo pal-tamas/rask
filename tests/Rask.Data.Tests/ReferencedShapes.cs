@@ -14,7 +14,7 @@ public sealed class Quarry : Aggregate<Guid>
 
     public string Name { get; private set; } = "";
 
-    internal static Quarry Named(string name) => new() { Id = Uuid.Create(), Name = name };
+    internal static Quarry Named(string name) => new() { Name = name };
 }
 
 /// <summary>An excavator, kept at one quarry or none.</summary>
@@ -27,7 +27,7 @@ public sealed class Excavator : Aggregate<ExcavatorId>
     public BelongsTo<Quarry>? Quarry { get; private set; }
 
     internal static Excavator Made(string make, Quarry? quarry) =>
-        new() { Id = ExcavatorId.Create(), Make = make, Quarry = quarry };
+        new() { Make = make, Quarry = quarry };
 }
 
 /// <summary>A dig: always by one excavator, its spoil dumped at a quarry or not yet.</summary>
@@ -42,7 +42,7 @@ public sealed class Dig : Aggregate<Guid>
     public BelongsTo<Quarry>? DumpedAt { get; private set; }
 
     internal static Dig By(ExcavatorId excavator, decimal tonnes) =>
-        new() { Id = Uuid.Create(), Excavator = excavator, Tonnes = tonnes };
+        new() { Excavator = excavator, Tonnes = tonnes };
 
     public void Dump(Quarry quarry) => DumpedAt = quarry;
 }

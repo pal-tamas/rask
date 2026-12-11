@@ -95,7 +95,7 @@ public sealed class CqrsCodecMomentTests
             Contracts,
             [new ValueObjectFactoryGenerator(), new CqrsCodecGenerator()],
             new Dictionary<string, string> { ["build_property.RaskCqrsCodec"] = "true" },
-            "Rask.Cqrs", "Rask.Cqrs.Client", "Rask.Data", "Rask.Wire", "Microsoft.Extensions.DependencyInjection.Abstractions");
+            "Rask.Cqrs", "Rask.Cqrs.TestTransport", "Rask.Data", "Rask.Wire", "Microsoft.Extensions.DependencyInjection.Abstractions");
 
     // The contracts and everything generated for them, compiled and loaded; their module initializer registers the codec.
     private static RemoteContract Load()

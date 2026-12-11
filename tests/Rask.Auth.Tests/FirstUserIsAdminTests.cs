@@ -21,7 +21,7 @@ public sealed class FirstUserIsAdminTests
         var result = await RegisterAsync(harness, "first@example.com", AuthHarness.FirstRunTokenValue);
 
         Assert.True(result.Succeeded, $"registration failed: {result.Error} {result.Message}");
-        Assert.Contains(RaskRoles.Admin, await harness.RolesOfAsync("first@example.com"));
+        Assert.Contains(Role.Admin.Name, await harness.RolesOfAsync("first@example.com"));
     }
 
     [Fact]
@@ -36,8 +36,8 @@ public sealed class FirstUserIsAdminTests
         Assert.True(second.Succeeded, $"registration failed: {second.Error} {second.Message}");
 
         var roles = await harness.RolesOfAsync("second@example.com");
-        Assert.Contains(RaskRoles.User, roles);
-        Assert.DoesNotContain(RaskRoles.Admin, roles);
+        Assert.Contains(Role.User.Name, roles);
+        Assert.DoesNotContain(Role.Admin.Name, roles);
     }
 
     [Fact]
@@ -101,6 +101,36 @@ public sealed class FirstUserIsAdminTests
             "restarting an app that already has accounts must not re-open the claim window");
     }
 
+    [Fact]
+    public async Task An_app_whose_accounts_came_before_the_claim_issues_no_token_and_makes_no_newcomer_an_admin()
+    {
+        await using var before = new AuthHarness(static o => o.FirstUserIsAdmin = false);
+        await RegisterAsync(before, "kept@example.com");
+        await using var harness = new AuthHarness(reopen: before);
+        await harness.StartAsync();
+
+        var newcomer = await RegisterAsync(harness, "newcomer@example.com");
+
+        Assert.False(harness.Token.IsPending, "an app that has accounts is claimed, with or without the claim's row");
+        Assert.True(newcomer.Succeeded, $"registration failed: {newcomer.Error} {newcomer.Message}");
+        Assert.DoesNotContain(Role.Admin.Name, await harness.RolesOfAsync("newcomer@example.com"));
+    }
+
+    [Fact]
+    public async Task A_closed_app_whose_accounts_came_before_the_claim_takes_no_registration_even_with_the_token()
+    {
+        await using var before = new AuthHarness(static o => o.FirstUserIsAdmin = false);
+        await RegisterAsync(before, "kept@example.com");
+        await using var harness = new AuthHarness(static o => o.Registration = Registration.Closed, reopen: before);
+        await harness.StartAsync();
+
+        var refused = await RegisterAsync(harness, "newcomer@example.com", AuthHarness.FirstRunTokenValue);
+
+        Assert.False(refused.Succeeded);
+        Assert.Equal(AuthError.NotAllowed, refused.Error);
+        Assert.Equal(1, await harness.UserCountAsync());
+    }
+
     /// <summary>
     ///     Several registrations arriving together still produce one admin, end to end.
     /// </summary>
@@ -142,7 +172,7 @@ public sealed class FirstUserIsAdminTests
 
         for (var i = 0; i < racers; i++)
         {
-            if ((await harness.RolesOfAsync($"racer{i}@example.com")).Contains(RaskRoles.Admin))
+            if ((await harness.RolesOfAsync($"racer{i}@example.com")).Contains(Role.Admin.Name))
             {
                 admins++;
             }
@@ -163,7 +193,7 @@ public sealed class FirstUserIsAdminTests
         ClaimedJustAfterTheRead? claims = null;
         await using var harness = new AuthHarness(extraServices: s => s.Replace(ServiceDescriptor.Singleton<IInstanceClaimStore>(sp =>
             claims = new ClaimedJustAfterTheRead(
-                new InstanceClaimStore<AuthDbContext>(
+                new InstanceClaimStore<AuthDbContext, TestUser>(
                     sp.GetRequiredService<IDbContextFactory<AuthDbContext>>(), sp.GetService<TimeProvider>() ?? TimeProvider.System),
                 sp.GetRequiredService<FirstRunToken>()))));
         await harness.StartAsync();

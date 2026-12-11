@@ -35,6 +35,12 @@ public sealed partial class UiNavmenuItem : Component
     /// <inheritdoc />
     protected override Component? Render()
     {
+        // A page that would send its reader to the tenant chooser is not offered (RequireTenant).
+        if (TenantGuard.Hides(Href))
+        {
+            return null;
+        }
+
         Component?[] content = [Lead(), .. Children ?? []];
         var classes = UiClass.Compose(UiMenuRow.LinkClasses(Variant), Class);
         return Row(classes).Data("ui-navmenu-item", "")[content];

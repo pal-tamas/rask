@@ -152,11 +152,11 @@ public partial class PageBinderTests
     }
 
     [Fact]
-    public void A_property_without_attributes_does_not_bind()
+    public void A_query_value_never_fills_a_property_without_QueryParam()
     {
         var page = new UnannotatedPage();
 
-        PageBinder.Bind(page, Values(("name", "alice")), Query(("name", "bob")));
+        PageBinder.Bind(page, Values(), Query(("name", "bob")));
 
         Assert.Null(page.Name);
     }
@@ -275,7 +275,7 @@ public partial class PageBinderTests
     [SkipFactory]
     private sealed class CustomerPage : Component
     {
-        [RouteParam] public CustomerId Id { get; set; }
+        public CustomerId Id { get; set; }
         protected override Component? Render() => Span;
     }
 
@@ -289,14 +289,14 @@ public partial class PageBinderTests
     [SkipFactory]
     private sealed class StringPage : Component
     {
-        [RouteParam] public string? Name { get; set; }
+        public string? Name { get; set; }
         protected override Component? Render() => Span;
     }
 
     [SkipFactory]
     private sealed class IntPage : Component
     {
-        [RouteParam] public int Id { get; set; }
+        public int Id { get; set; }
         [QueryParam] public int? Maybe { get; set; }
         protected override Component? Render() => Span;
     }
@@ -304,16 +304,16 @@ public partial class PageBinderTests
     [SkipFactory]
     private sealed class TypedPage : Component
     {
-        [RouteParam] public Guid Token { get; set; }
-        [RouteParam] public DateTime Cutoff { get; set; }
-        [RouteParam] public bool Active { get; set; }
+        public Guid Token { get; set; }
+        public DateTime Cutoff { get; set; }
+        public bool Active { get; set; }
         protected override Component? Render() => Span;
     }
 
     [SkipFactory]
     private sealed class UpperCaseNamePage : Component
     {
-        [RouteParam("ID")] public int Id { get; set; }
+        public int Id { get; set; }
         protected override Component? Render() => Span;
     }
 

@@ -9,7 +9,7 @@ using Rask.Generators.Shared;
 namespace Rask.Batteries.Generators;
 
 // A list of rows as a parameter — `Change(IReadOnlyList<SupplyPartSpec> parts)` for a `HasMany<SupplyPart>
-// .Sync` — is an editable list on the operation's form: `f.Parts`, a row per child the aggregate holds, each row's
+// .Set` — is an editable list on the operation's form: `f.Parts`, a row per child the aggregate holds, each row's
 // fields the spec's members (`row.Quantity`), a row added with `f.Parts.Add(new())` and taken away with
 // `f.Parts.Remove(row)`. Each row is made into its spec, a refusal under its place (`Parts[1].Quantity`), which is
 // where the dry run puts what the child's own rules say too.
@@ -37,7 +37,7 @@ public sealed partial class OperationGenerator
     /// <param name="ByInitializer">Whether the spec is built by a parameterless constructor and an object initializer.</param>
     private sealed record FormRows(string Model, string Spec, EquatableArray<FormField> Members, EquatableArray<string> Arguments, bool ByInitializer);
 
-    private static FormField? RowsFieldOf(EntryValue parameter, INamedTypeSymbol aggregate, string input)
+    private static FormField? RowsFieldOf(EntryValue parameter, INamedTypeSymbol aggregate, string input, string request)
     {
         if (RowsOf(parameter) is not { } members)
         {
@@ -67,7 +67,7 @@ public sealed partial class OperationGenerator
             // A value object of several values on a row: a group of its own (`f.Parts[i].Start.Date`), filled from the
             // child's member of that name and type.
             var stored = kept is not null && Same(kept.Type, member.Type.WithNullableAnnotation(NullableAnnotation.NotAnnotated)) ? kept : null;
-            if (GroupOf(member.Name, member.Type, optional, stored, held, input, property + member.Name + "Fields") is not { } group)
+            if (GroupOf(member.Name, member.Type, optional, stored, held, input, request, property + member.Name + "Fields") is not { } group)
             {
                 return null;
             }
@@ -81,9 +81,14 @@ public sealed partial class OperationGenerator
             ? null
             : "[.. global::System.Linq.Enumerable.Select(aggregate." + property + ", static " + held + " => new " + input + "." + model +
               " { " + string.Join(", ", fills) + " })]";
+        var requestFill = child is null
+            ? null
+            : "[.. global::System.Linq.Enumerable.Select(aggregate." + property + ", static " + held + " => new " + request + "." + model +
+              " { " + string.Join(", ", RequestAssignments(fields)) + " })]";
 
         return new FormField(property, "global::System.Collections.Generic.List<" + model + ">", null, Optional: false, Required: false, Text: false, fill)
         {
+            RequestFill = requestFill,
             Rows = new FormRows(
                 model,
                 members.Spec,
@@ -185,7 +190,7 @@ public sealed partial class OperationGenerator
 
     // Every row made into its spec, in their order: a refusal under the row's place, `Parts[1].Quantity`, and a row any
     // member of which is refused left out (the read fails as a whole).
-    private static void AppendRowsMade(StringBuilder s, string input, Operation operation, FormField field)
+    private static void AppendRowsMade(StringBuilder s, string input, Operation operation, FormField field, bool request)
     {
         var rows = field.Rows!;
         var list = "global::System.Collections.Generic.List<";
@@ -203,7 +208,7 @@ public sealed partial class OperationGenerator
         {
             var at = "__at + " + SymbolDisplay.FormatLiteral("." + member.Property, quote: true);
             var made = member.Group is null
-                ? MadeFrom(member, "__row." + member.Property, at)
+                ? MadeFrom(member, Held("__row", member, request), at)
                 : operation.Name + field.Property + member.Property + "Made(__row." + member.Property + ", " + at + ", failures)";
             if (member.Group is not null && !member.Optional)
             {
@@ -226,7 +231,7 @@ public sealed partial class OperationGenerator
 
         foreach (var member in rows.Members.Where(static m => m.Group is not null))
         {
-            AppendGroupMade(s, input, operation, member with { Property = field.Property + member.Property });
+            AppendGroupMade(s, input, operation, member with { Property = field.Property + member.Property }, request);
         }
     }
 

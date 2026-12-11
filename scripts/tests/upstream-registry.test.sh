@@ -36,6 +36,18 @@ done < <(jq -r '.followers[] | select(.kind != "regenerate") | .name' "$registry
 bad_setup="$(jq -r '.followers[] | select((.setup // "dotnet") != "dotnet") | .name' "$registry")"
 [ -z "$bad_setup" ] || fail "setup is neither absent nor dotnet (upstream-follow.yml knows no other): $bad_setup"
 
+# The bytes a follower's output may grow by and still land unattended (scripts/tools/KitBundle/GrowthBudget.cs, and
+# the Python followers that read it themselves): a whole, non-negative number, on a follower that runs KitBundle or
+# whose script reads maxGrowthBytes — anywhere else nothing reads it.
+bad_growth="$(jq -r '.followers[] | select(has("maxGrowthBytes")) | select((.maxGrowthBytes | type) != "number" or .maxGrowthBytes < 0 or (.maxGrowthBytes | floor) != .maxGrowthBytes) | .name' "$registry")"
+[ -z "$bad_growth" ] || fail "maxGrowthBytes is not a whole number of bytes: $bad_growth"
+while IFS=$'\t' read -r name run; do
+  case "$run" in
+    scripts/tools/KitBundle/follow.sh\ *) ;;
+    *) grep -q maxGrowthBytes "${run#python3 }" 2>/dev/null || fail "$name has a maxGrowthBytes nothing reads (neither KitBundle nor its script)" ;;
+  esac
+done < <(jq -r '.followers[] | select(has("maxGrowthBytes")) | [.name, .run] | @tsv' "$registry")
+
 # Nothing in Rask runs on Node (scripts/tests/no-node.test.sh), the followers included.
 on_node="$(jq -r '.followers[] | select(.run | test("^(node|npm|npx) ")) | .name' "$registry")"
 [ -z "$on_node" ] || fail "runs on Node, which nothing in Rask may: $(echo $on_node)"

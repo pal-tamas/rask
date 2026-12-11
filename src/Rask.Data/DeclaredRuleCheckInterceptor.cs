@@ -1,6 +1,5 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
-using Rask.Cqrs;
 
 namespace Rask.Data;
 
@@ -122,7 +121,7 @@ internal sealed class DeclaredRuleCheckInterceptor : SaveChangesInterceptor
                 context, ranges, static (row, name) => row.Property(name).CurrentValue, static _ => "", cancellationToken).ConfigureAwait(false);
             if (failures.Count > 0)
             {
-                throw new RaskValidationException(failures);
+                throw new FieldsRefused(failures);
             }
         }
         catch

@@ -22,7 +22,7 @@ public sealed partial class UiKitDataDisplayPage : Component
     protected override Component? HeadAssets => UiDocsCatalog.Accordion.Meta();
 
     /// <inheritdoc />
-    protected override async Task OnFirstRender() => Go.To(PageMeta.LinkTo(UiDocsCatalog.Accordion.Path)).Replacing();
+    protected override async Task OnFirstRender() => PageMeta.LinkTo(UiDocsCatalog.Accordion.Path).Go().Replacing();
 
     /// <inheritdoc />
     protected override Component? Render() =>

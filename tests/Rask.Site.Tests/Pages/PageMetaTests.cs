@@ -310,7 +310,7 @@ public sealed class PageMetaTests
     }
 
     [Theory]
-    [InlineData("broadcast", "subscriptions")]
+    [InlineData("subscriptions", "query")]
     [InlineData("browser-apis-sharing", "browser-apis")]
     [InlineData("browser-capabilities", "browser-apis-reference")]
     public async Task A_guide_that_moved_still_answers_at_its_old_slug_and_names_the_new_one_canonical(string old, string now)

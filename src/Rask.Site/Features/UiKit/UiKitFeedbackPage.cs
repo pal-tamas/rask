@@ -20,7 +20,7 @@ public sealed partial class UiKitFeedbackPage : Component
     protected override Component? HeadAssets => UiDocsCatalog.Progress.Meta();
 
     /// <inheritdoc />
-    protected override async Task OnFirstRender() => Go.To(PageMeta.LinkTo(UiDocsCatalog.Progress.Path)).Replacing();
+    protected override async Task OnFirstRender() => PageMeta.LinkTo(UiDocsCatalog.Progress.Path).Go().Replacing();
 
     /// <inheritdoc />
     protected override Component? Render() =>

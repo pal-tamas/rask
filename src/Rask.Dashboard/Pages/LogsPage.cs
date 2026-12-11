@@ -40,15 +40,15 @@ public sealed partial class LogsPage(
     private IReadOnlyList<string> _storedCategories = [];
 
     /// <summary>Which surface to read, from the query string so a shared link opens the same view.</summary>
-    [QueryParam("view")]
+    [QueryParam]
     public string? View { get; set; }
 
     /// <summary>Minimum level to show, from the query string so a filtered view is a shareable link.</summary>
-    [QueryParam("level")]
+    [QueryParam]
     public string? Level { get; set; }
 
     /// <summary>Category substring filter, likewise.</summary>
-    [QueryParam("category")]
+    [QueryParam]
     public string? Category { get; set; }
 
     /// <summary>Free-text filter over the message and the exception. History only.</summary>
@@ -56,7 +56,7 @@ public sealed partial class LogsPage(
     public string? Query { get; set; }
 
     /// <summary>The 1-based page of the stored log. History only. Nullable so the factory keeps it optional.</summary>
-    [QueryParam("page")]
+    [QueryParam]
     public int? Page { get; set; }
 
     /// <inheritdoc />
@@ -190,10 +190,10 @@ public sealed partial class LogsPage(
 
     private Task ModeChangedAsync(string view)
     {
-        Go.To(Routes.LogsPage(
+        Routes.LogsPage(
             View: string.Equals(view, "history", StringComparison.Ordinal) ? "history" : null,
             Level: Level,
-            Category: Category));
+            Category: Category).Go();
         return Task.CompletedTask;
     }
 
@@ -220,7 +220,7 @@ public sealed partial class LogsPage(
 
     private Task LevelChangedAsync(string level)
     {
-        Go.To(Link(level: string.Equals(level, AllLevels, StringComparison.Ordinal) ? null : level, category: Category));
+        Link(level: string.Equals(level, AllLevels, StringComparison.Ordinal) ? null : level, category: Category).Go();
         return Task.CompletedTask;
     }
 
@@ -247,7 +247,7 @@ public sealed partial class LogsPage(
 
     private Task CategoryChangedAsync(string value)
     {
-        Go.To(Link(level: Level, category: string.IsNullOrEmpty(value) ? null : value));
+        Link(level: Level, category: string.IsNullOrEmpty(value) ? null : value).Go();
         return Task.CompletedTask;
     }
 
@@ -260,7 +260,7 @@ public sealed partial class LogsPage(
         // this is the same shape.
         Query = string.IsNullOrWhiteSpace(value) ? null : value;
         Page = 1;
-        Go.To(Link(level: Level, category: Category, query: Query));
+        Link(level: Level, category: Category, query: Query).Go();
         return Task.CompletedTask;
     }
 
@@ -268,7 +268,7 @@ public sealed partial class LogsPage(
     /// The current view's URL with the given facets. Every filter is carried explicitly so that changing one
     /// composes with the others instead of silently resetting them.
     /// </summary>
-    private string Link(string? level, string? category, int? page = null, string? query = null) =>
+    private RouteUrl Link(string? level, string? category, int? page = null, string? query = null) =>
         Routes.LogsPage(
             View: IsHistory ? "history" : null,
             Level: level,

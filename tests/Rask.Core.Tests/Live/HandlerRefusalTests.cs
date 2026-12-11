@@ -24,10 +24,10 @@ public partial class HandlerRefusalTests
 
     public static TheoryData<Exception> Refusals => new()
     {
-        new RefusedException(new FieldFailure(Referenced, [], Source: "FK_Waybill_Trailer")),
-        new AggregateException(new RefusedException(new FieldFailure(Referenced, [], Source: "FK_Waybill_Trailer"))),
-        new TargetInvocationException(new RefusedException(new FieldFailure(Referenced, [], Source: "FK_Waybill_Trailer"))),
-        new RefusedException(new FieldFailure(Referenced, ["Plate"], Source: "FK_Waybill_Trailer")),
+        new FieldsSaid(new FieldFailure(Referenced, [], Source: "FK_Waybill_Trailer")),
+        new AggregateException(new FieldsSaid(new FieldFailure(Referenced, [], Source: "FK_Waybill_Trailer"))),
+        new TargetInvocationException(new FieldsSaid(new FieldFailure(Referenced, [], Source: "FK_Waybill_Trailer"))),
+        new FieldsSaid(new FieldFailure(Referenced, ["Plate"], Source: "FK_Waybill_Trailer")),
         new ValidationException(Referenced),
     };
 
@@ -54,7 +54,7 @@ public partial class HandlerRefusalTests
     [InlineData(true)]
     public async Task A_handler_that_refuses_leaves_the_page_inside_its_boundary_with_what_it_changed_before(bool awaitsFirst)
     {
-        var page = new TrailerPage(new RefusedException(new FieldFailure(Referenced, [])), awaitsFirst);
+        var page = new TrailerPage(new FieldsSaid(new FieldFailure(Referenced, [])), awaitsFirst);
         using var toasts = Toast.Fake();
 
         await page.Delete();
@@ -67,7 +67,7 @@ public partial class HandlerRefusalTests
     [Fact]
     public async Task The_click_after_a_refused_one_is_answered()
     {
-        var page = new TrailerPage(new RefusedException(new FieldFailure(Referenced, [])));
+        var page = new TrailerPage(new FieldsSaid(new FieldFailure(Referenced, [])));
         using var toasts = Toast.Fake();
         await page.Delete();
         page.Thrown = null;
@@ -82,7 +82,7 @@ public partial class HandlerRefusalTests
     [Fact]
     public async Task Several_failures_from_a_handler_are_one_toast_with_each_sentence_once_in_order()
     {
-        var page = new TrailerPage(new RefusedException(
+        var page = new TrailerPage(new FieldsSaid(
             new FieldFailure(Referenced, []), new FieldFailure(InUse, ["Plate"]), new FieldFailure(Referenced, [])));
         using var toasts = Toast.Fake();
 
@@ -95,7 +95,7 @@ public partial class HandlerRefusalTests
     public async Task A_refusal_reaches_the_toasts_the_sessions_layout_draws()
     {
         var services = new ServiceCollection().AddSingleton<IToaster>(new Toaster()).BuildServiceProvider();
-        var page = new TrailerPage(new RefusedException(new FieldFailure(InUse, [])), services: services, outlet: true);
+        var page = new TrailerPage(new FieldsSaid(new FieldFailure(InUse, [])), services: services, outlet: true);
 
         await page.Delete();
 
@@ -108,7 +108,7 @@ public partial class HandlerRefusalTests
     {
         var toaster = new Toaster();
         var services = new ServiceCollection().AddSingleton<IToaster>(toaster).BuildServiceProvider();
-        var page = new TrailerPage(new RefusedException(new FieldFailure(Referenced, [])), services: services);
+        var page = new TrailerPage(new FieldsSaid(new FieldFailure(Referenced, [])), services: services);
 
         await page.Delete();
 
@@ -119,7 +119,7 @@ public partial class HandlerRefusalTests
     [Fact]
     public async Task An_exception_that_carries_no_failure_at_all_is_a_fault_and_not_a_refusal()
     {
-        var page = new TrailerPage(new RefusedException());
+        var page = new TrailerPage(new FieldsSaid());
         using var toasts = Toast.Fake();
 
         await page.Delete();
@@ -176,7 +176,7 @@ public partial class HandlerRefusalTests
         return captured;
     }
 
-    private sealed class RefusedException(params FieldFailure[] failures) : Exception("refused"), IFieldFailures
+    private sealed class FieldsSaid(params FieldFailure[] failures) : Exception("refused"), IFieldFailures
     {
         public IReadOnlyList<FieldFailure> Failures => failures;
     }

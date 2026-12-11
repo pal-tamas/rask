@@ -66,7 +66,7 @@ public sealed class EventWitness(LegacyTerminalContext db, EventWitnessLog log)
 {
     public int See()
     {
-        log.Seen.Add((db, Current.Claim("partner"), Current.IsInRole("partner-8"), Tenant.Key, () => Disposed(db)));
+        log.Seen.Add((db, Current.Claim("partner"), Current.IsInRole(new Role("partner-8")), TenantInFlight.Key, () => Disposed(db)));
         log.Wrote();
         return log.Seen.Count;
     }

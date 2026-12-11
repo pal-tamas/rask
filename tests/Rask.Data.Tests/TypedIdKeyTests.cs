@@ -23,11 +23,15 @@ public sealed class Barrel : Aggregate<BarrelId>
 {
     private Barrel() { }
 
+#pragma warning disable RASK269 // a typed id held by another aggregate is what these tests map
     public TerminalId Terminal { get; private set; }
+#pragma warning restore RASK269
 
+#pragma warning disable RASK269 // a typed id held by another aggregate is what these tests map
     public TerminalId? SpareTerminalId { get; private set; }
+#pragma warning restore RASK269
 
-    public static Barrel At(TerminalId terminal) => new() { Id = new BarrelId(Guid.CreateVersion7()), Terminal = terminal };
+    public static Barrel At(TerminalId terminal) => new() { Terminal = terminal };
 
     public void SpareAt(TerminalId terminal) => SpareTerminalId = terminal;
 }

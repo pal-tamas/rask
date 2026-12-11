@@ -14,8 +14,8 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Rask.Generators.CodeFixes;
 
 /// <summary>
-///     The gate's entry became a method: <c>Authorize.Role("admin")</c> is <c>Authorize("admin")</c>,
-///     <c>Authorize.Roles("admin", "editor")</c> is <c>Authorize("admin,editor")</c>, and a bare <c>Authorize.Policy(…)</c>,
+///     The gate's entry became a method: <c>Authorize.Role("admin")</c> is <c>Authorize(Role.Admin)</c>,
+///     <c>Authorize.Roles("admin", "editor")</c> is <c>Authorize(Role.Admin, new Role("editor"))</c>, and a bare <c>Authorize.Policy(…)</c>,
 ///     <c>Authorize.Authorized(…)</c> or <c>Authorize[…]</c> opens with <c>Authorize()</c>. The renamed slot moves with it:
 ///     <c>.Authorizing(…)</c> is <c>.Checking[…]</c>.
 /// </summary>
@@ -123,7 +123,7 @@ public sealed class RetiredAuthorizeEntryCodeFixProvider : CodeFixProvider
             opening = call;
             opened = SyntaxFactory.InvocationExpression(
                     SyntaxFactory.IdentifierName(Entry),
-                    SyntaxFactory.ArgumentList(SyntaxFactory.SingletonSeparatedList(SyntaxFactory.Argument(Roles(call.ArgumentList)))))
+                    SyntaxFactory.ArgumentList(SyntaxFactory.SeparatedList(call.ArgumentList.Arguments.Select(static a => SyntaxFactory.Argument(Role(a.Expression))))))
                 .WithTriviaFrom(call);
         }
         else
@@ -156,23 +156,16 @@ public sealed class RetiredAuthorizeEntryCodeFixProvider : CodeFixProvider
                 .WithTriviaFrom(step)
             : step;
 
-    // One role is the argument as written; several literals join into one; anything else is joined at run time.
-    private static ExpressionSyntax Roles(ArgumentListSyntax arguments)
-    {
-        var values = arguments.Arguments.Select(static a => a.Expression).ToList();
-        if (values.Count == 1)
-        {
-            return values[0].WithoutTrivia();
-        }
-
-        if (values.All(static v => v.IsKind(SyntaxKind.StringLiteralExpression)))
-        {
-            var joined = string.Join(",", values.Select(static v => ((LiteralExpressionSyntax)v).Token.ValueText));
-            return SyntaxFactory.LiteralExpression(SyntaxKind.StringLiteralExpression, SyntaxFactory.Literal(joined));
-        }
-
-        return SyntaxFactory.ParseExpression("string.Join(\",\", " + string.Join(", ", values.Select(static v => v.WithoutTrivia().ToString())) + ")");
-    }
+    // Each role name becomes a Role: Rask's own two by name, any other text wrapped as written.
+    private static ExpressionSyntax Role(ExpressionSyntax name) =>
+        name is LiteralExpressionSyntax { RawKind: (int)SyntaxKind.StringLiteralExpression } literal
+            ? literal.Token.ValueText switch
+            {
+                "admin" => SyntaxFactory.ParseExpression("Role.Admin"),
+                "user" => SyntaxFactory.ParseExpression("Role.User"),
+                _ => SyntaxFactory.ParseExpression("new Role(" + literal.WithoutTrivia() + ")"),
+            }
+            : SyntaxFactory.ParseExpression("new Role(" + name.WithoutTrivia() + ")");
 
     // The `.Authorizing(…)` steps of the chain the entry opens, walked up from it.
     private static List<InvocationExpressionSyntax> OldSlotsAbove(ExpressionSyntax opening)

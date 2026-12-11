@@ -64,8 +64,8 @@ public readonly struct Running
     }
 
     /// <summary>
-    ///     Shows the job to whoever runs it, under <paramref name="title" />, while it waits and runs, and when it ends — in their
-    ///     <c>Ui.WorkNotices</c> bell and <c>Ui.WorkList</c>, as <see cref="Enqueuing.Shown" /> does for an enqueued job.
+    ///     Shows the job to whoever runs it, under <paramref name="title" />, while it waits and runs, and when it ends
+    ///     (<see cref="WorkReported" />), as <see cref="Enqueuing.Shown" /> does for an enqueued job.
     /// </summary>
     /// <param name="title">What the work is, in words for the person who started it — at most 256 characters.</param>
     public Running Shown(string title) =>

@@ -78,7 +78,7 @@ public sealed class Ledger
 
 /// <summary>An ordinary API controller taking a body. Nothing here is validation-aware.</summary>
 [ApiController]
-[Route("api/orders")]
+[Route("external/api/orders")]
 public sealed class OrdersController : ControllerBase
 {
     /// <summary>Echoes the order back, so reaching the handler is observable.</summary>

@@ -1,3 +1,4 @@
+using Company.RaskServer.Features.Shared;
 using Microsoft.AspNetCore.Authorization;
 
 namespace Company.RaskServer.Features.Auth;
@@ -12,7 +13,7 @@ public sealed class ForgotPasswordModel
 [AllowAnonymous]
 [Guest]
 [Route("/forgot-password")]
-public sealed partial class ForgotPasswordPage(IAuth auth) : AuthPage
+public sealed partial class ForgotPasswordPage : AuthPage
 {
     private readonly ForgotPasswordModel _model = new();
     private AuthError _error;
@@ -45,7 +46,7 @@ public sealed partial class ForgotPasswordPage(IAuth auth) : AuthPage
 
     private async Task Submit(ForgotPasswordModel model)
     {
-        var result = await auth.SendPasswordReset(model.Email);
+        var result = await User.SendPasswordReset(model.Email);
         _error = result.Error;
         _sent = result.Succeeded;
     }

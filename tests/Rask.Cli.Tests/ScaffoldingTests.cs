@@ -21,7 +21,7 @@ public sealed class IdentifiersTests
 
     [Theory]
     [InlineData("/products", true)]
-    [InlineData("/orders/{id:int}", true)]
+    [InlineData("/orders/{Id}", true)]
     [InlineData("a\"b", false)]
     [InlineData("a\\b", false)]
     public void A_route_path_is_refused_when_it_carries_a_quote_or_a_backslash(string route, bool expected) =>

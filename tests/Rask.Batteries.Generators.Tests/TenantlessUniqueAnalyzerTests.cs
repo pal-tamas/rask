@@ -66,6 +66,8 @@ public sealed class TenantlessUniqueAnalyzerTests
     [InlineData("b.HasIndex(Columns.TenantId, \"Name\").IsUnique();")]
     [InlineData("b.HasAlternateKey(x => new { x.TenantId, x.Badge });")]
     [InlineData("b.NoOverlap(x => new { x.TenantId, x.Badge }, x => x.Held, \"Held already.\");")]
+    [InlineData("b.NoOverlap(x => x.Badge, x => x.Held, \"Held already.\").WithinRootTenant();")]
+    [InlineData("b.NoOverlap(x => x.Badge, x => x.Held, \"Held already.\").Where(x => x.Name != null).WithinRootTenant();")]
     public async Task An_index_that_names_TenantId_is_left_alone(string configure)
     {
         var diagnostics = await Analyzed(configure);
@@ -120,20 +122,6 @@ public sealed class TenantlessUniqueAnalyzerTests
         var diagnostic = Assert.Single(diagnostics);
 
         Assert.True(diagnostic.Properties.ContainsKey(ModelTypes.NoFixProperty));
-    }
-
-    [Fact]
-    public async Task An_aggregate_that_belongs_to_its_tenant_through_another_asks_for_that_key()
-    {
-        var through = ", IBelongsToTenantThrough<Supply>";
-
-        var diagnostics = await Analyzed("b.HasIndex(x => x.Name).IsUnique();", traits: through, tenantId: "");
-        var keyed = await Analyzed("b.HasIndex(x => new { x.Supply, x.Name }).IsUnique();", traits: through, tenantId: "");
-
-        var diagnostic = Assert.Single(diagnostics);
-        Assert.Contains("leaves out Supply, so it holds across all tenants", diagnostic.GetMessage(), StringComparison.Ordinal);
-        Assert.Equal("Supply", diagnostic.Properties[TenantlessUniqueAnalyzer.ColumnProperty]);
-        Assert.Empty(keyed);
     }
 
     [Fact]

@@ -17,8 +17,13 @@ public sealed partial class TableListPageExample(RouteState route) : Component
 
     private List<Supplier> _suppliers = [.. Everyone];
 
-    // A page reads its keys as [QueryParam("q")] properties; this example shares its page's address, so it reads them there.
+    // A page reads its keys as its own [QueryParam] properties — [QueryParam] public SupplierSort Sort { get; set; } —
+    // this example shares its page's address, so it reads them there.
     private string? Search => Read("q");
+
+    private SupplierSort Sort => Enum.TryParse<SupplierSort>(Read("sort"), ignoreCase: true, out var by) ? by : SupplierSort.Name;
+
+    private SortDirection Dir => Enum.TryParse<SortDirection>(Read("dir"), ignoreCase: true, out var way) ? way : SortDirection.Ascending;
 
     protected override Component? Render()
     {
@@ -33,12 +38,12 @@ public sealed partial class TableListPageExample(RouteState route) : Component
                 Ui.Button.Key("restore").Sm.OnClick(() => { _suppliers = [.. Everyone]; })["Restore"]
             ],
             Ui.Table.Id("ui-suppliers").Class("w-full").ContainerClass("min-w-0")
-                .SortIn("sort", "dir")
+                .SortIn(Sort, Dir)
                 .PageIn("page", found.Count, PerPage)
                 .Empty("No suppliers yet.", "No supplier matches the search.")[
                 Ui.TableColumns[
-                    Ui.TableColumn.Key("name").Sortable()["Supplier"],
-                    Ui.TableColumn.Key("city").Class("w-36").Sortable()["City"],
+                    Ui.TableColumn.Sortable(SupplierSort.Name)["Supplier"],
+                    Ui.TableColumn.Class("w-36").Sortable(SupplierSort.City)["City"],
                     Ui.TableColumn.Key("delete").Class("w-16")
                 ],
                 Ui.TableRows[
@@ -59,9 +64,8 @@ public sealed partial class TableListPageExample(RouteState route) : Component
     // The page the address names, in the order it names: what a page's own read of its rows does.
     private IEnumerable<Supplier> Shown(List<Supplier> found)
     {
-        var byCity = string.Equals(Read("sort"), "city", StringComparison.Ordinal);
-        var sorted = byCity ? found.OrderBy(supplier => supplier.City, StringComparer.Ordinal) : found.OrderBy(supplier => supplier.Name, StringComparer.Ordinal);
-        var ordered = string.Equals(Read("dir"), UiTable.Descending, StringComparison.Ordinal) ? sorted.Reverse() : sorted;
+        var sorted = Sort == SupplierSort.City ? found.OrderBy(supplier => supplier.City, StringComparer.Ordinal) : found.OrderBy(supplier => supplier.Name, StringComparer.Ordinal);
+        var ordered = Dir == SortDirection.Descending ? sorted.Reverse() : sorted;
         var page = int.TryParse(Read("page"), NumberStyles.None, CultureInfo.InvariantCulture, out var asked) && asked > 1 ? asked : 1;
 
         return ordered.Skip((page - 1) * PerPage).Take(PerPage);
@@ -74,4 +78,10 @@ public sealed partial class TableListPageExample(RouteState route) : Component
         Go.With(new KeyValuePair<string, string?>("q", string.IsNullOrWhiteSpace(text) ? null : text.Trim()), new KeyValuePair<string, string?>("page", null));
 
     private sealed record Supplier(string Name, string City);
+
+    private enum SupplierSort
+    {
+        Name,
+        City,
+    }
 }
