@@ -192,7 +192,7 @@ public sealed class SqlServerDbTransactionRaceTests : IAsyncLifetime
 
         var (claims, failures) = await PistolRace.Run(
             Open,
-            o => o.UseRaskSqlServerAt(SqlServer.Database(DatabaseName), s => s.Retry.Enabled = false),
+            o => o.UseRaskSqlServerAt(SqlServer.Database(DatabaseName), s => s.Retry.Enabled = false).EnableServiceProviderCaching(false),
             IsolationLevel.Serializable);
 
         var said = string.Join(" || ", failures.Select(static f => f is null ? "landed" : Describe(f)));
