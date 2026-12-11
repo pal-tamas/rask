@@ -357,6 +357,7 @@ public sealed class TranslationCatalogGenerator : IIncrementalGenerator
         ("FormReload", 0),
         ("ValidationTaxNumber", 1),
         ("ValidationIban", 1),
+        ("PhoneNationalPrefixAfterCountryCode", 3),
     ];
 
     /// <summary>Test seam: the key list this generator accepts, mirrored from <c>RaskString</c>.</summary>

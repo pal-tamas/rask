@@ -4,10 +4,11 @@ namespace Rask.Site.Features;
 // reproduces the original showcase behaviour exactly.
 public sealed class InMemoryTodoStore : ITodoStore
 {
+    // The seeds name their ids, so the published page is the same on every build; added todos get a fresh one.
     private readonly List<TodoItem> _items =
     [
-        new() { Title = "Read the Rask README" },
-        new() { Title = "Wire up a feature toggle", Completed = true }
+        new() { Id = new Guid("00000000-0000-0000-0000-000000000001"), Title = "Read the Rask README" },
+        new() { Id = new Guid("00000000-0000-0000-0000-000000000002"), Title = "Wire up a feature toggle", Completed = true }
     ];
 
     public IReadOnlyList<TodoItem> GetAll() => _items;

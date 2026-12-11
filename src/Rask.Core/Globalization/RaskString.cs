@@ -1037,4 +1037,11 @@ public enum RaskString
 
     /// <summary>What a value object declared from <c>Iban</c> says of text that is no IBAN. <c>{0}</c> is an example of one.</summary>
     ValidationIban = 326,
+
+    /// <summary>
+    ///     What a phone number says that carries its national prefix after its calling code (<c>+36 06 30…</c>).
+    ///     <c>{0}</c> is the calling code, <c>{1}</c> the national prefix, <c>{2}</c> the number as it is meant.
+    ///     Its value is pinned: 310 to 326 are claimed by keys other branches add alongside it.
+    /// </summary>
+    PhoneNationalPrefixAfterCountryCode = 327,
 }

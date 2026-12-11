@@ -39,9 +39,11 @@ public static class PageForms
     }
 
     /// <summary>
-    ///     Presses the form's submit button and waits until the save is over, either way: the form gave way (the page's
-    ///     address moved — read off the page, so a move made before any wait listens still counts — or its dialog closed), a field says what is wrong, or a toast or an alert says something — then for the
-    ///     page to settle (<see cref="PageSettling.Settled" />).
+    ///     Presses the form's submit button and waits until the save is over: the server's answer to the submit is on the
+    ///     page (the runtime's <c>data-rask-busy</c> mark is off, <see cref="PageSettling.WaitForRask(IPage, TimeSpan?)" />)
+    ///     — a save that only redraws part of the page included —, or sooner, the form gave way (the page's address moved —
+    ///     read off the page, so a move made before any wait listens still counts — or its dialog closed), a field says what
+    ///     is wrong, or a toast or an alert says something — then for the page to settle (<see cref="PageSettling.Settled" />).
     /// </summary>
     /// <param name="page">The page.</param>
     /// <returns>A task that completes once the save is over and the page has settled.</returns>
@@ -60,7 +62,10 @@ public static class PageForms
         var complained = Quietly(page.Locator("form [data-ui-error]:visible").First.WaitForAsync());
         // a toast or an alert: not any status, as an empty list's line (Ui.Empty) is one too and says nothing of the save
         var told = Quietly(page.Locator("[data-ui-toast], [role=alert]").Filter(new() { HasTextRegex = Words }).First.WaitForAsync());
-        await Task.WhenAny(left, closed, complained, told).ConfigureAwait(false);
+        // The answer on the page, however the save ended: the submit's busy hold is taken in the click's own task, so this
+        // never looks before it. Without it a save that only redraws a line waited out every other wait's full timeout.
+        var answered = Quietly(page.WaitForRask());
+        await Task.WhenAny(left, closed, complained, told, answered).ConfigureAwait(false);
         await page.Settled().ConfigureAwait(false);
     }
 

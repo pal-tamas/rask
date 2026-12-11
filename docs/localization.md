@@ -907,6 +907,7 @@ they say when you set nothing.
 | `FormReload` | Beside `FormChangedMeanwhile`: takes the record as stored now | `Reload` |
 | `ValidationTaxNumber` | Validation — a value object declared from `TaxNumber`; `{0}` an example of the region's | `Enter a valid tax number, e.g. {0}.` |
 | `ValidationIban` | Validation — a value object declared from `Iban`; `{0}` an example of the region's | `Enter a valid IBAN, e.g. {0}.` |
+| `PhoneNationalPrefixAfterCountryCode` | Phone — the national prefix typed after the calling code (`+36 06 30…`); `{0}` the calling code, `{1}` the prefix, `{2}` the number meant | `Leave out the national prefix {1} after +{0}: {2}.` |
 | `ErrorReference` | Error page | `The problem has been recorded. If it keeps happening, quote this reference: {0}` |
 | `HandlerFailed` | Toast | `That did not work. Please try again.` |
 | `ErrorTitle` | Error page | `Application error` |

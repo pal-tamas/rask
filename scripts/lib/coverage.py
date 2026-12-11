@@ -6,10 +6,12 @@ No test runs twice for this. Each "unit K/N" job runs its test projects with cov
 This script turns those into one figure per PACKAGE (an assembly built from src/<name>/), and the figure only
 ever goes up: scripts/coverage-baseline.json is the committed floor, and CI fails when a package falls under it.
 
-    coverage.py shard   <results-dir> <out.json> [--part NAME]
+    coverage.py shard   <results-dir> <out.json> [--part NAME] [--project NAME]
         Fold every Cobertura file under <results-dir> (one per test project) into one shard file: per package,
         per source line, whether any test project hit it and its best branch count; and per test project, the
-        packages it reached. Prints that shard's table (and appends it to $GITHUB_STEP_SUMMARY).
+        packages it reached. Prints that shard's table (and appends it to $GITHUB_STEP_SUMMARY). With --project,
+        that test project's files alone, quietly: the file the test-result cache keeps beside a pass, so a run
+        that skips the suite still counts its figures (scripts/lib/test_cache.py restore).
 
     coverage.py merge   <shard-dir> <out.json> [--baseline FILE] [--check]
         Union every shard file under <shard-dir> into the run's figure per package, print the table (and append it
@@ -18,7 +20,11 @@ ever goes up: scripts/coverage-baseline.json is the committed floor, and CI fail
         them) ran in this run: a scoped run that reached two of a package's twelve test projects measures a
         twelfth of what the floor was set against. Whatever changes a package reaches every test project that
         references it, so a change that can lower a package's figure is a change that measures all of it; a
-        change to one test project alone is measured on the daily full run.
+        change to one test project alone is measured on the daily full run. The floor's list is as old as its
+        last raise, so a package is also held only when every measuring test project that references it ran
+        (the project graph, scripts/lib/affected_projects.py): a commit that adds code only another test
+        project covers leaves the list short, and a later scoped run that ran the listed projects alone
+        measured less than the floor (Rask.Testing.Data under the tiptap follow, 2026-12-09).
 
     coverage.py settings <results-dir> <dotnet test arguments...>
         The runsettings a coverage run passes with --settings: tests/coverage.runsettings, merged with the test
@@ -44,6 +50,9 @@ import re
 import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import affected_projects  # noqa: E402  (the one project graph)
 
 ROOT = Path(__file__).resolve().parents[2]
 BASELINE = ROOT / "scripts" / "coverage-baseline.json"
@@ -213,6 +222,8 @@ def cmd_shard(args: argparse.Namespace) -> int:
     for cob in sorted(results.rglob("coverage.cobertura.xml")):
         # <results>/<test project>/<run guid>/coverage.cobertura.xml (RaskTestResults, tests/Directory.Build.props)
         project = cob.relative_to(results).parts[0]
+        if args.project and project != args.project:
+            continue
         one = read_cobertura(cob, wanted)
         reached = sorted(p for p, files in one.items() if any(v[0] for lines in files.values() for v in lines.values()))
         projects[project] = sorted(set(projects.get(project, [])) | set(reached))
@@ -223,8 +234,23 @@ def cmd_shard(args: argparse.Namespace) -> int:
     if not projects:
         print(f"coverage: no Cobertura file under {results} — nothing measured.")
         return 0
+    if args.project:
+        return 0
     summary(table(f"Coverage measured by {args.part or 'this run'} ({len(projects)} test project(s); the run's merged figure is the coverage job's)", figures(union)))
     return 0
+
+
+def referencing_tests(packages: set[str], measuring: set[str]) -> dict[str, set[str]]:
+    """Per package, the measuring test projects that reference it, directly or through another project."""
+    try:
+        graph = affected_projects.Graph(ROOT)
+    except affected_projects.Full:
+        return {}
+    out: dict[str, set[str]] = {}
+    for pkg in packages:
+        reached = graph.closure({f"src/{pkg}/{pkg}.csproj"})
+        out[pkg] = {Path(p).stem for p in reached if p.startswith("tests/")} & measuring
+    return out
 
 
 def load_baseline(path: Path) -> dict:
@@ -252,7 +278,10 @@ def cmd_merge(args: argparse.Namespace) -> int:
 
     baseline = load_baseline(Path(args.baseline))
     ran = set(projects)
-    checked = {p for p, b in baseline.items() if set(b.get("tests", [])) <= ran and b.get("tests")}
+    measuring = ran | {t for b in baseline.values() for t in b.get("tests", [])}
+    referencing = referencing_tests(set(baseline), measuring)
+    checked = {p for p, b in baseline.items()
+               if b.get("tests") and set(b["tests"]) <= ran and referencing.get(p, set()) <= ran}
     if not projects:
         summary("### Coverage\n\nNo unit shard ran a test project in this run — nothing measured, nothing checked.\n")
         return 0
@@ -331,6 +360,7 @@ def main() -> int:
     s.add_argument("results")
     s.add_argument("out")
     s.add_argument("--part", default="")
+    s.add_argument("--project", default="")
     s.set_defaults(fn=cmd_shard)
     m = sub.add_parser("merge")
     m.add_argument("shards")

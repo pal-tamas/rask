@@ -18,6 +18,7 @@ public sealed class CoreHungarianTests
     [InlineData(RaskString.AccountPasswordTooShort, "A jelszónak legalább {0} karakter hosszúnak kell lennie.")]
     [InlineData(RaskString.ValidationTaxNumber, "Érvényes adószámot adjon meg, pl. {0}.")]
     [InlineData(RaskString.ValidationIban, "Érvényes bankszámlaszámot adjon meg, pl. {0}.")]
+    [InlineData(RaskString.PhoneNationalPrefixAfterCountryCode, "A +{0} után ne írja be a {1} előhívót: {2}.")]
     public void A_refusal_sentence_is_hungarian_with_no_kit(RaskString key, string hungarian)
     {
         var said = CoreHungarian.Instance.Get(key, "hu-HU");

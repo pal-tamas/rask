@@ -10,7 +10,9 @@ public sealed partial class NestedFluentValidationDemo : Component
     private int _seq = 2;
     private string? _submission;
 
-    public NestedFluentValidationDemo() => _model.Lines.Add(new NestedOrderLine { Sku = "BOX-1", Quantity = 3 });
+    // The seeded line names its id, so the published page is the same on every build; added lines get a fresh one.
+    public NestedFluentValidationDemo() =>
+        _model.Lines.Add(new NestedOrderLine { Id = new Guid("00000000-0000-0000-0000-000000000001"), Sku = "BOX-1", Quantity = 3 });
 
     private static Component FieldError(IReadOnlyList<string> msgs) =>
         [.. msgs.Select((m, i) => Div.Key(i).Class("text-danger text-sm mt-1")[m])];

@@ -99,6 +99,16 @@
       ]
     },
     {
+      "name": "phonenumbers",
+      "kind": "regenerate",
+      "run": "scripts/upstream/phonenumbers.py",
+      "maxGrowthBytes": 20480,
+      "outputs": [
+        "src/Rask.Core/Phones/PhoneMetadata.g.cs",
+        "src/Rask.Core/build/phonenumbers/LICENSE.txt"
+      ]
+    },
+    {
       "name": "flux",
       "kind": "measure",
       "run": "dotnet run --project scripts/flux/Flux -c Release -- sync",

@@ -26,7 +26,17 @@
 # Rask.Data.Tests from its build (unit shard 0 in scripts/lib/unit-shards.txt) instead of a unit shard compiling
 # it a second time. The rest of the old shard 2 is shard 5.
 
+# Re-dealt on 2026-12-10 by measured duration (owner): on train 18 (ci run 48497826849), where a package pin made
+# every shard format every file, shard 5 took 15.6 minutes (607 s build, 417 analyzer seconds, 252 s formatter)
+# and shard 3 6.7 (342 s). Rask.Cli (82 analyzer seconds, no references) and its two test projects (on
+# Rask.Server and Rask.Core, which shard 3 builds anyway) move to shard 3, with ~50k of shard 5's lines to format.
+
 Rask.Site 4
+# Half of Rask.Site's analyzers (Directory.Build.targets, RaskAnalyzerHalf): its compile with every analyzer on took
+# 6.5 minutes of shard 4, 1.5 without them (ci run 48548043266: SonarAnalyzer 99 analyzer seconds, ILLink's
+# DynamicallyAccessedMembers 70, the .NET and code-style analyzers 40). Shard 6 runs its SonarAnalyzer half, shard 4
+# (its home: it formats its files) the rest, the two compiling side by side.
+Rask.Site 6 SonarAnalyzer
 
 Rask.Data 2
 Rask.Data.Tests 2
@@ -39,13 +49,13 @@ Rask.Core.Tests 3
 Rask.Generators.Tests 3
 Rask.Server.Tests 3
 Rask.Server.E2E.Tests 3
+Rask.Cli 3
+Rask.Cli.Tests 3
+Rask.Cli.E2E.Tests 3
 
 Rask.Site.Tests 5
 Rask.Ui 5
-Rask.Cli 5
 Rask.Web 5
 Rask.Batteries.Generators 5
 Rask.Ui.Tests 5
-Rask.Cli.Tests 5
-Rask.Cli.E2E.Tests 5
 Rask.Batteries.Generators.Tests 5
