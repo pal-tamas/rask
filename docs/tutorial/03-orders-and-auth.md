@@ -137,7 +137,7 @@ What is new since chapter 2:
   required under its own name, and `Problem.At(PostCode, …)` puts a message under the post code's field.
 - **Kinds of text.** `CustomerEmail` derives from `Email`, a `Text` that also checks the address's form and tells a
   bound input it is an email. `Phone`, `Url`, `Password` and `Multiline` are its siblings
-  ([kinds of text](../domain.md#kinds-of-text-email-phone-url-password-multiline-taxnumber)).
+  ([kinds of text](../domain.md#kinds-of-text-email-phone-url-password-multiline-taxnumber-iban)).
 - **Children: `HasMany<OrderLine> Lines { get; } = [];`.** The lines are entities inside the order — each has its own
   `OrderLineId`, and none stands on its own. `Lines.Add(…)` adds them as the order is placed, one per spec. They load
   and save with the order, so a change to a line bumps the order's `Version` ([children](../domain.md#children)).
