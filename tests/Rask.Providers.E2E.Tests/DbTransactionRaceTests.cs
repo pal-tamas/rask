@@ -194,8 +194,8 @@ public sealed class SqlServerDbTransactionRaceTests : IAsyncLifetime
             new(new DbContextOptionsBuilder<TenancyDbContext>().UseRaskSqlServerAt(SqlServer.Database(name)).Options);
         await using (var db = OpenRound())
         {
-            await db.Database.EnsureDeletedAsync();
-            await db.Database.EnsureCreatedAsync();
+            await db.Database.EnsureDeletedAsync(TestContext.Current.CancellationToken);
+            await db.Database.EnsureCreatedAsync(TestContext.Current.CancellationToken);
         }
 
         var (claims, failures) = await PistolRace.Run(
