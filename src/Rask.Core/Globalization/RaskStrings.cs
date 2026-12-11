@@ -26,10 +26,10 @@ namespace Rask.Core.Globalization;
 /// </remarks>
 public static class RaskStrings
 {
-    // The English of each text that carries values, parsed once. Indexed by key, and a benign race: two
-    // threads parsing the same literal store equal results. Sized by the highest value, not the count: keys are
-    // pinned (= N), and a range held for another branch leaves a gap.
-    private static readonly CompositeFormat?[] _english = new CompositeFormat?[(int)Enum.GetValues<RaskString>()[^1] + 1];
+    // The English of each text that carries values, parsed once. Indexed by key — up to the highest, since a key may
+    // pin its value past a gap (several branches add keys at once) — and a benign race: two threads parsing the same
+    // literal store equal results.
+    private static readonly CompositeFormat?[] _english = new CompositeFormat?[(int)Enum.GetValues<RaskString>().Max() + 1];
 
     // A translation parsed once. Bounded by what the app's catalogs hold.
     private static readonly ConcurrentDictionary<string, CompositeFormat?> _translated = new(StringComparer.Ordinal);
