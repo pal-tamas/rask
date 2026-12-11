@@ -995,6 +995,21 @@
     --ui-toast-rise: -24px;
   }
 
+  /* A toast never blocks a click on the page. The region (the popover host, in the top layer over the page) takes
+     no pointer event; only a toast does. And a toast is a card of its own height up to a cap, then it scrolls
+     inside itself, so a long sentence stays in its corner gutter rather than spread down the page body. */
+  [data-ui-toast],
+  [data-ui-toast-group] {
+    pointer-events: none;
+  }
+
+  [data-ui-toast-dialog] {
+    pointer-events: auto;
+    max-height: min(24rem, 50dvh);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
   [data-ui-toast] > [data-ui-toast-dialog] {
     transform: translateY(0);
     transition:

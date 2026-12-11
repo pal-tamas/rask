@@ -61,6 +61,56 @@ public sealed class RefusedDeleteTests(PlaywrightFixture playwright) : IClassFix
     }
 }
 
+/// <summary>A toast too tall for the viewport stays in its corner and scrolls, and a page button stays clickable.</summary>
+public sealed class TallToastClicksTests(PlaywrightFixture playwright) : IClassFixture<PlaywrightFixture>
+{
+    [Fact]
+    public async Task A_tall_toast_scrolls_inside_itself_and_a_page_button_under_its_region_is_clicked_at_once()
+    {
+        await using var session = await HookSession.OpenAsync<TallToastPage>(
+            playwright,
+            options: new() { ViewportSize = new() { Width = 1000, Height = 700 } },
+            environment: "Production",
+            journey: nameof(TallToastClicksTests));
+        var page = session.Page;
+
+        await session.StepAsync("a refusal sentence taller than the viewport shows in a capped toast", async () =>
+        {
+            await page.ClickAsync("#raise");
+            await Expect(page.GetByText("Hosszú indoklás", new() { Exact = false })).ToBeVisibleAsync();
+
+            var toast = page.Locator("[data-ui-toast-dialog]");
+            var box = await toast.BoundingBoxAsync();
+            Assert.True(box is { Height: <= 700 * 0.5 + 1 }, $"The toast is {box?.Height}px tall in a 700px viewport.");
+            var scrolls = await toast.EvaluateAsync<bool>("e => e.scrollHeight > e.clientHeight");
+            Assert.True(scrolls, "The toast does not scroll inside itself.");
+            var region = await page.Locator("[data-ui-toast]").EvaluateAsync<string>("e => getComputedStyle(e).pointerEvents");
+            Assert.Equal("none", region);
+        });
+        await session.StepAsync("a page button in the toast's corner column is clicked at once", async () =>
+        {
+            await page.ClickAsync("#corner", new() { Timeout = 3000 });
+            await Expect(page.Locator("#clicks")).ToHaveTextAsync("1");
+        });
+    }
+}
+
+public sealed partial class TallToastPage : Component
+{
+    private int _clicks;
+
+    protected override Component? HeadAssets => Markup.Title["a tall toast"];
+
+    protected override Component? Render() => Div[Main[
+        Button.Id("raise").OnClick(() => throw new TestRefusal(new FieldFailure(
+            "Hosszú indoklás: " + string.Concat(Enumerable.Repeat("a törlés nem engedélyezett, mert más adat hivatkozik rá. ", 60)),
+            [], Source: "FK_Long")))["Törlés"],
+        Button.Id("corner").Style("position:fixed;top:1rem;right:1rem").OnClick(() => _clicks++)["Sarok"],
+        Span.Id("clicks")[_clicks.ToString()]
+    ], Ui.Toast
+    ];
+}
+
 /// <summary>
 ///     A list as an app writes it — a bin on each row, a confirm dialog, the kit's toasts in the layout and no
 ///     error handling of its own — where one row's delete is refused by the store.
