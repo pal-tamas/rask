@@ -67,7 +67,7 @@ public abstract class FirmsContext(DbContextOptions options) : DbContext(options
 {
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
-        modelBuilder.Entity<Firm>(Firm.Configure);
+        modelBuilder.Entity<Firm>();
         modelBuilder.Entity<Lorry>(Lorry.Configure);
     }
 }
