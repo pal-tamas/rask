@@ -7,8 +7,9 @@ public sealed partial class NestedListForeachDemo : Component
     private int _seq = 2;
     private string? _submission;
 
+    // The seeded row names its id, so the published page is the same on every build; added rows get a fresh one.
     public NestedListForeachDemo() =>
-        _model.Items.Add(new LineItem { Description = "Coffee beans (250g)", Quantity = 2 });
+        _model.Items.Add(new LineItem { Id = new Guid("00000000-0000-0000-0000-000000000001"), Description = "Coffee beans (250g)", Quantity = 2 });
 
     private static Component FieldError(IReadOnlyList<string> msgs) =>
         [.. msgs.Select((m, i) => Div.Key(i).Class("text-danger text-sm mt-1")[m])];

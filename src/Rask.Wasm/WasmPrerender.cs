@@ -309,6 +309,9 @@ public static class WasmPrerender
         // (a breadcrumb, a "path:" badge) visibly jumped the moment the runtime took over.
         route.Path = SiteUrlPath(path, trailingSlash);
 
+        // One deterministic id sequence for the page, opened before the app is constructed so a ref the root
+        // holds in a field counts with the rest: the same commit publishes the same bytes (ElementRefIds).
+        using var ids = ElementRefIds.Prerender(path);
         var app = ActivatorUtilities.CreateInstance<TApp>(scope.ServiceProvider);
         var result = await RaskPrerender
             .RenderDocument(app, scope.ServiceProvider, budget)

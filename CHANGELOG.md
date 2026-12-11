@@ -8,6 +8,14 @@ them until tagged releases begin.
 ## [Unreleased]
 
 ### Changed
+- **A static prerender writes the same bytes on every publish of a commit** (Rask.Core, Rask.Wasm, Rask.Site). An
+  `ElementRef` minted while `RaskPrerender.RenderDocument` (the WASM publish pass) renders a page takes `p{seed}-{n}` —
+  the seed a hash of the page's address, `n` its place on the page — instead of a random GUID, so `data-rask-ref` and a
+  gesture's `"el"` no longer differ between publishes (190 page files did, on every site publish). Live renders,
+  server and browser, still mint random GUIDs, and the two shapes cannot collide; the browser's first frame replaces
+  the prerendered ids. The site's seeded to-do and nested-form rows name fixed ids (`data-rask-key`), and its two datetime-picker min/max demos count from today rather than this minute. CI proves it:
+  the site-publish job runs the pass again in a new process over a copy and fails on any differing file
+  (`scripts/lib/reproducible_prerender.sh`, about a minute). Docs: `docs/prerendering.md`.
 - **BREAKING (data): the generic `X.FindOrCreate(match, create)` returns the pair `(T Row, bool Created)`** (Rask.Data;
   owner, 2026-12-10). As the keyed `FindOrCreate` and `CreateOrUpdate` already do: `Created` is true for the row made, and
   false for one found, or handed back after a race lost to the unique index. Every call site deconstructs it:
