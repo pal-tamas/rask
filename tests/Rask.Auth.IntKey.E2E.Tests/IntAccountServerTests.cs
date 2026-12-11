@@ -66,7 +66,7 @@ public abstract class IntAccountServerTests
         var passkeyColumn = await _leg.ColumnTypeAsync(db, typeof(Passkey), nameof(Passkey.UserId));
         var kept = await _leg.NumbersAsync(db, typeof(Session), nameof(Session.UserId));
         Assert.Equal(stored.Id.ToString(CultureInfo.InvariantCulture), resumed!.FindFirstValue(ClaimTypes.NameIdentifier));
-        Assert.Equal(AdminEmail, resumed.Identity!.Name);
+        Assert.Equal(AdminEmail, resumed!.Identity!.Name);
         Assert.Equal(1, ended);
         Assert.Null(after);
         Assert.True(sessionColumn is "int" or "integer", sessionColumn);

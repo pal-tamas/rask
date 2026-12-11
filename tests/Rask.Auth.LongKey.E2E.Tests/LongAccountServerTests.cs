@@ -66,7 +66,7 @@ public abstract class LongAccountServerTests
         var userColumn = await _leg.ColumnTypeAsync(db, typeof(User), nameof(User.Id));
         var kept = await _leg.NumbersAsync(db, typeof(Session), nameof(Session.UserId));
         Assert.Equal(stored.Id.Value.ToString(CultureInfo.InvariantCulture), resumed!.FindFirstValue(ClaimTypes.NameIdentifier));
-        Assert.Equal(AdminEmail, resumed.Identity!.Name);
+        Assert.Equal(AdminEmail, resumed!.Identity!.Name);
         Assert.Equal(1, ended);
         Assert.Null(after);
         Assert.Equal("bigint", sessionColumn);
