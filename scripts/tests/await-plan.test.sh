@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# gate-inputs: scripts/lib/await_plan\.sh|\.github/workflows/gates\.yml
+# gate-inputs: scripts/lib/(await_plan|site_key|prerender_prebuilt|build_prerender_companion)\.sh|scripts/run-e2e-local\.sh|\.github/workflows/gates\.yml
 # The site job's wait for the plan (scripts/lib/await_plan.sh): over a fake `gh` that answers the jobs API from a
 # script of states, one per ask.
 #
@@ -35,11 +35,11 @@ jq -r "$jq_filter" <<<"$json"
 FAKE
 chmod +x "$tmp/bin/gh"
 
-wait_for() {  # states... -> exit status; the output in $tmp/out
+wait_for() {  # states... -> exit status; the output in $tmp/out (JOB: the job waited for, default the plan)
   printf '%s\n' "$@" >"$tmp/states"; rm -f "$tmp/count" "$tmp/args"
   env PATH="$tmp/bin:$PATH" FAKE_STATES="$tmp/states" FAKE_COUNT="$tmp/count" FAKE_ARGS="$tmp/args" \
     GITHUB_REPOSITORY=o/r GITHUB_RUN_ID=7 GITHUB_RUN_ATTEMPT=2 AWAIT_PLAN_EVERY=0 AWAIT_PLAN_FOR="${LIMIT:-30}" \
-    bash "$root/scripts/lib/await_plan.sh" >"$tmp/out" 2>&1
+    bash "$root/scripts/lib/await_plan.sh" ${JOB:+"$JOB"} >"$tmp/out" 2>&1
 }
 
 echo "==> the plan succeeds"
@@ -52,6 +52,13 @@ check "...not the job whose name only begins with plan" "1" "$(grep -c 'the plan
 echo "==> called on its own, the job is plain \"plan\""
 wait_for "plan|completed|success"; status=$?
 check "the wait ends 0" "0" "$status"
+
+echo "==> the site waits for the prerender companion the same way"
+check "another job's success is not the companion's" "4" "$(LIMIT=0 JOB="prerender companion" wait_for "gates / plan|completed|success"; echo $?)"
+JOB="prerender companion" wait_for "gates / prerender companion|in_progress|" "gates / prerender companion|completed|success"; status=$?
+check "the companion's success ends the wait" "0" "$status"
+JOB="prerender companion" wait_for "gates / prerender companion|completed|failure"; status=$?
+check "...and its failure ends it 3" "3" "$status"
 
 echo "==> the plan fails or is cancelled"
 wait_for "gates / plan|in_progress|" "gates / plan|completed|failure"; status=$?
@@ -68,9 +75,17 @@ gates="$root/.github/workflows/gates.yml"
 site="$(sed -n '/^  site:$/,/^  gate:$/p' "$gates")"
 check "the site job needs nothing: it starts with the plan" "0" "$(grep -c '^    needs:' <<<"$site")"
 check "...and reads no plan output, which it could not" "0" "$(grep -c 'needs\.plan' <<<"$site")"
-check "the plan uploads the site's verdict, and the site downloads it" "2" "$(grep -c 'name: plan-site$' "$gates")"
+check "the plan uploads the site's verdict, and the site and the companion download it" "3" "$(grep -c 'name: plan-site$' "$gates")"
 check "the browser shards still start only when the plan selects them" "1" \
   "$(sed -n '/^  site-gate:$/,/^    name:/p' "$gates" | grep -c "if: needs.plan.outputs.site_gates != '\[\]'")"
+
+companion="$(sed -n '/^  companion:$/,/^  gate:$/p' "$gates")"
+check "the companion job needs nothing either: it starts with the plan" "0" "$(grep -c '^    needs:' <<<"$companion")"
+check "...is named as the site waits for it" "1" "$(grep -c '^    name: prerender companion$' <<<"$companion")"
+check "...and hands the companion over as the artifact the site downloads" "2" "$(grep -c 'name: prerender-companion$' "$gates")"
+check "the site's publish renders no page itself" "1" "$(grep -c "RASK_PRERENDER_LATER: '1'" <<<"$site")"
+check "...and the pages are proven the same bytes after they are rendered" "1" \
+  "$(awk '/name: Prerender the pages/ { p = NR } /name: Prove the publish reproducible/ && p { print "after"; exit }' <<<"$site" | grep -c after)"
 
 echo
 [ "$failures" = 0 ] && { echo "await-plan: all $checked passed."; exit 0; }

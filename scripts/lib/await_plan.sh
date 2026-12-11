@@ -8,13 +8,20 @@
 # the plan to end. The plan's verdict for it (does the run publish at all, the cache policy) comes as the plan's
 # `plan-site` artifact, which the next step downloads.
 #
-# Usage: scripts/lib/await_plan.sh
+# The site job waits for the `prerender companion` job the same way (scripts/lib/await_plan.sh "prerender companion"):
+# that job compiles the companion that renders the pages on a runner of its own, beside the browser publish.
+#
+# Usage: scripts/lib/await_plan.sh [job]   (default plan)
 #   env GH_TOKEN, GITHUB_REPOSITORY, GITHUB_RUN_ID, GITHUB_RUN_ATTEMPT
 #       AWAIT_PLAN_EVERY  seconds between asks (default 5)
 #       AWAIT_PLAN_FOR    seconds to wait at most (default 900, the plan's own 15-minute timeout)
-# Exit 0: the plan succeeded. 3: it ended any other way (the site then publishes nothing). 4: it never ended.
+# Exit 0: the job succeeded. 3: it ended any other way (for the plan: the site then publishes nothing). 4: it never
+# ended.
 set -uo pipefail
 
+job="${1:-plan}"
+# The name as a jq string literal: gh's --jq takes no --arg.
+job_json="$(printf '%s' "$job" | jq -R .)"
 every="${AWAIT_PLAN_EVERY:-5}"
 limit="${AWAIT_PLAN_FOR:-900}"
 began=$SECONDS
@@ -22,21 +29,21 @@ said=""
 while :; do
   # In a reusable workflow the job is "<caller job> / plan"; called on its own, "plan".
   state="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/${GITHUB_RUN_ATTEMPT:-1}/jobs?per_page=100" \
-    --jq '[.jobs[] | select(.name == "plan" or (.name | endswith(" / plan")))][0] | "\(.status) \(.conclusion // "")"' 2>/dev/null || true)"
+    --jq "[.jobs[] | select(.name == $job_json or (.name | endswith(\" / \" + $job_json)))][0] | \"\\(.status) \\(.conclusion // \"\")\"" 2>/dev/null || true)"
   case "$state" in
     "completed success")
-      echo "await_plan: the plan succeeded after $((SECONDS - began)) s."
+      echo "await_plan: the $job succeeded after $((SECONDS - began)) s."
       exit 0 ;;
     completed\ *)
-      echo "await_plan: the plan ended ${state#completed } — the site publishes nothing."
+      echo "await_plan: the $job ended ${state#completed }."
       exit 3 ;;
   esac
   if [ "$state" != "$said" ]; then
-    echo "await_plan: the plan is ${state:-not listed yet}; waiting."
+    echo "await_plan: the $job is ${state:-not listed yet}; waiting."
     said="$state"
   fi
   if [ $((SECONDS - began)) -ge "$limit" ]; then
-    echo "await_plan: the plan did not end within $limit s." >&2
+    echo "await_plan: the $job did not end within $limit s." >&2
     exit 4
   fi
   sleep "$every"

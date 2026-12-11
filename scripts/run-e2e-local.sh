@@ -173,8 +173,15 @@ if [ "$suite" != "server" ] && [ "$site_step" = "prebuilt" ]; then
   fi
   echo "    (RASK_E2E_SITE=prebuilt: driving the site already published at $site_wwwroot)"
 elif [ "$suite" != "server" ]; then
-  dotnet publish src/Rask.Site -c Release -m:"${RASK_BUILD_SLOTS:-1}" -p:WasmBuildNative=false -p:MinVerSkip=true -p:RunAnalyzers=false --nologo 2>&1 \
-    | tee "$build_log" || build_status=$?
+  # RASK_PRERENDER_LATER=1: the publish prerenders nothing — CI builds the prerender companion on a runner of its
+  # own and renders the pages with it afterwards (scripts/lib/prerender_prebuilt.sh, .github/workflows/gates.yml).
+  later=()
+  if [ "${RASK_PRERENDER_LATER:-}" = "1" ]; then
+    later=(-p:RaskPrerender=false)
+    echo "    (RASK_PRERENDER_LATER=1: no prerender in this publish — the pages are rendered afterwards)"
+  fi
+  dotnet publish src/Rask.Site -c Release -m:"${RASK_BUILD_SLOTS:-1}" -p:WasmBuildNative=false -p:MinVerSkip=true -p:RunAnalyzers=false --nologo \
+    ${later[@]+"${later[@]}"} 2>&1 | tee "$build_log" || build_status=$?
 fi
 
 if [ "$site_step" = "publish" ]; then

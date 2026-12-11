@@ -8,6 +8,12 @@ them until tagged releases begin.
 ## [Unreleased]
 
 ### Changed
+- **The site's prerender companion compiles on a runner of its own** (internal; owner, 2026-12-11). Three of the site
+  publish's seven minutes went to compiling the companion after the browser build; a `prerender companion` job now
+  builds it beside the publish and hands it over, and the site job renders the pages with it
+  (`RaskPrerenderCompanionPrebuilt=true`, Rask.Wasm). `RaskGeneratePrerenderCompanion` asked for by name runs the
+  targets that shape the app's items first (`RaskGeneratePrerenderCompanionDependsOn`: `PrepareForBuild` for the
+  guides' dates and the CLDR data, Rask.Tailwind's and Rask.Ui's scoped-CSS exclusions).
 - **A static prerender writes the same bytes on every publish of a commit** (Rask.Core, Rask.Wasm, Rask.Site). An
   `ElementRef` minted while `RaskPrerender.RenderDocument` (the WASM publish pass) renders a page takes `p{seed}-{n}` —
   the seed a hash of the page's address, `n` its place on the page — instead of a random GUID, so `data-rask-ref` and a
