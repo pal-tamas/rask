@@ -1,4 +1,7 @@
+using System.Diagnostics;
 using System.Globalization;
+using System.Reflection;
+using System.Text.Json;
 using Rask.Values;
 
 namespace Rask.Core.Tests.Values;
@@ -57,5 +60,60 @@ public sealed class SecretTests
 
         Assert.Equal(InputType.Password, input);
         Assert.Equal("off", shape.AutoComplete);
+    }
+
+    [Fact]
+    public void A_secret_is_written_to_json_as_the_mask_alone_or_inside_an_object_and_a_list()
+    {
+        var key = PartnerApiKey.Create("s3cr3t");
+
+        var written = new[]
+        {
+            JsonSerializer.Serialize(key),
+            JsonSerializer.Serialize(new { Key = key }),
+            JsonSerializer.Serialize(new[] { key, null }),
+        };
+
+        Assert.Equal(["\"••••\"", """{"Key":"••••"}""", """["••••",null]"""], written);
+        Assert.DoesNotContain(written, s => s.Contains("s3cr3t", StringComparison.Ordinal));
+    }
+
+    [Theory]
+    [InlineData("\"s3cr3t\"")]
+    [InlineData("\"••••\"")]
+    [InlineData("""{"Value":"s3cr3t"}""")]
+    public void Json_is_never_read_into_a_secret_and_the_refusal_names_how_to_make_one(string json)
+    {
+        var refused = Assert.Throws<JsonException>(() => JsonSerializer.Deserialize<PartnerApiKey>(json));
+
+        var inside = Assert.Throws<JsonException>(() => JsonSerializer.Deserialize<Dictionary<string, PartnerApiKey>>("{\"k\":" + json + "}"));
+
+        Assert.Contains("PartnerApiKey.Create", refused.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain("s3cr3t", refused.Message, StringComparison.Ordinal);
+        Assert.Contains("PartnerApiKey.Create", inside.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_null_secret_is_written_and_read_as_null()
+    {
+        PartnerApiKey? none = null;
+
+        var written = JsonSerializer.Serialize(none);
+
+        Assert.Equal("null", written);
+        Assert.Null(JsonSerializer.Deserialize<PartnerApiKey?>("null"));
+    }
+
+    [Fact]
+    public void The_debugger_shows_one_mask_and_expands_a_secret_into_the_mask_alone()
+    {
+        var key = PartnerApiKey.Create("s3cr3t");
+
+        var displays = typeof(PartnerApiKey).GetCustomAttributes<DebuggerDisplayAttribute>(inherit: true).Select(static a => a.Value).ToList();
+        var proxy = typeof(PartnerApiKey).GetCustomAttribute<DebuggerTypeProxyAttribute>(inherit: true)!;
+        var view = Activator.CreateInstance(Type.GetType(proxy.ProxyTypeName, throwOnError: true)!, key)!;
+
+        Assert.Equal(["••••"], displays);
+        Assert.Equal("••••", view.GetType().GetProperty("Value")!.GetValue(view));
     }
 }

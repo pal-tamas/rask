@@ -30,7 +30,8 @@ public class SecretValueGeneratorTests
         Assert.Contains("public static bool TryCreate(string? value", generated, StringComparison.Ordinal);
         Assert.Contains("CreateOptional", generated, StringComparison.Ordinal);
         Assert.Contains("Input = global::Rask.Core.InputType.Password", generated, StringComparison.Ordinal);
-        Assert.Contains("DebuggerDisplay(\"••••\")", generated, StringComparison.Ordinal);
+        Assert.Contains("JsonConverter(typeof(global::Rask.Values.SecretJson<ApiKey>))", generated, StringComparison.Ordinal);
+        Assert.DoesNotContain("DebuggerDisplay", generated, StringComparison.Ordinal);
     }
 
     [Fact]

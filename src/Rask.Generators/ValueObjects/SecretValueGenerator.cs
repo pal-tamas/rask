@@ -148,7 +148,7 @@ public sealed class SecretValueGenerator : IIncrementalGenerator
             s.AppendLine("{");
         }
 
-        s.AppendLine("[global::System.Diagnostics.DebuggerDisplay(\"••••\")]");
+        s.Append("[global::System.Text.Json.Serialization.JsonConverter(typeof(global::Rask.Values.SecretJson<").Append(name).AppendLine(">))]");
         s.Append("partial record ").AppendLine(name);
         s.AppendLine("{");
         AppendMaking(s, name);
