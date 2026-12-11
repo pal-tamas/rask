@@ -1,4 +1,4 @@
-# Rask diagnostics (RASK001–RASK151, RASK165–RASK167, RASK169, RASK171–RASK215, RASK227–RASK229, RASK238–RASK245, RASK260–RASK269, RASK295–RASK296, RASK298–RASK302, RASK308–RASK309, RASK319–RASK322, RASK326, RASKVAL001–RASKVAL002)
+# Rask diagnostics (RASK001–RASK151, RASK165–RASK169, RASK171–RASK215, RASK227–RASK229, RASK238–RASK245, RASK260–RASK269, RASK295–RASK296, RASK298–RASK302, RASK308–RASK309, RASK319–RASK322, RASK326, RASKVAL001–RASKVAL002)
 
 Every Rask diagnostic, what triggers it, and how to fix it. Errors block the build; warnings don't
 but flag a real problem; the hidden ones are informational, surfaced only as an IDE suggestion.
@@ -202,6 +202,7 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK165](#rask165) | Warning | A configuration call the generators read is written where they cannot see it |
 | [RASK166](#rask166) | Info | A property only its constructors set can be `{ get; }` |
 | [RASK167](#rask167) | Warning (Error under `<RaskStrict>`) | A moment of the app's own clock is written into a column kept as UTC |
+| [RASK168](#rask168) | Error | A query compares a secret |
 | [RASK169](#rask169) | Warning | A column's size belongs in its value object |
 | [RASK171](#rask171) | Warning | An operation's parameter takes a name its generated entry needs |
 | [RASK172](#rask172) | Error | How an operation runs is written where its generated entry cannot read it |
@@ -3578,6 +3579,27 @@ public sealed class CardActivity : Aggregate<CardActivityId>
 The marks are gathered over the whole compilation, so the warning is reported as the build ends (an editor's live
 analysis may not show it). **Fix:** keep the app's own moment in a column that is not marked, or take the mark off a
 column the app fills itself.
+
+## RASK168
+
+**A query compares a secret** · Error
+
+A value object declared from `Secret` ([secrets](secrets.md)) is stored as its Data Protection ciphertext, and every
+write of the same text makes a different one. A query that compares one — `==`, `!=`, an ordering, `Equals`,
+`CompareTo`, `Contains` — inside a LINQ lambda is translated into SQL that compares ciphertexts, and silently finds
+nothing:
+
+```csharp
+public sealed partial record PartnerKey(string Value) : Secret;
+
+db.Set<Partner>().Where(p => p.ApiKey == key);              // ⛔ RASK168
+db.Set<Partner>().Where(p => keys.Contains(p.ApiKey!));     // ⛔ RASK168
+db.Set<Partner>().Where(p => p.ApiKey != null);             // ✓ whether a row holds one
+partner.ApiKey == key;                                       // ✓ in memory, on a loaded row
+```
+
+**Fix:** find the row by another column and compare in memory — or, for a key the app finds a row by, keep it as a
+`Rask.Auth.SecretToken`, whose stored hash is the same every time: `Where(k => k.Token == SecretToken.Of(presented))`.
 
 ## RASK169
 
