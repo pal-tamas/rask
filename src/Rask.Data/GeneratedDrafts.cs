@@ -140,8 +140,8 @@ public static class GeneratedDrafts
 
     private static class Slot<TAggregate>
     {
-        internal static Func<object, CancellationToken, Task<TAggregate>>? Create;
+        internal static Func<object, CancellationToken, Task<TAggregate>>? Create { get; set; }
 
-        internal static Func<string, string?>? ManyAggregates;
+        internal static Func<string, string?>? ManyAggregates { get; set; }
     }
 }
