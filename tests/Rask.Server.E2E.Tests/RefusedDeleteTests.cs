@@ -99,7 +99,7 @@ public sealed partial class TallToastPage : Component
 {
     private int _clicks;
 
-    protected override Component? HeadAssets => Markup.Title["a tall toast"];
+    protected override Component? HeadAssets => [Markup.Title["a tall toast"], Markup.Style[Raw.Value(UiStylesheet.Css)]];
 
     protected override Component? Render() => Div[Main[
         Button.Id("raise").OnClick(() => throw new TestRefusal(new FieldFailure(
