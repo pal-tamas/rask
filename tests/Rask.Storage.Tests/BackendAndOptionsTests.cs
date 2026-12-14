@@ -336,9 +336,10 @@ public sealed class StorageOptionsTests
         Assert.Throws<InvalidOperationException>(() => options.Validate(null));
     }
 
+    // A disk store with its root settled: what these checks are about (the default provider, Database, has no root).
     private static StorageOptions Resolved(string root)
     {
-        var options = new StorageOptions();
+        var options = new StorageOptions { Provider = StorageProvider.Disk };
         options.Disk.Root = root;
         return options;
     }

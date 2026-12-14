@@ -25,8 +25,8 @@ public sealed class StoragePageTests
         Assert.Equal(150, stats.Bytes);
         Assert.Equal(1, stats.Public);
         var usage = Assert.Single(stats.ByProvider);
-        Assert.Equal(StorageProvider.Disk, usage.Provider);
-        Assert.Equal(StorageProvider.Disk, stats.ActiveProvider);
+        Assert.Equal(StorageProvider.Database, usage.Provider); // the default
+        Assert.Equal(StorageProvider.Database, stats.ActiveProvider);
     }
 
     [Fact]
@@ -85,7 +85,7 @@ public sealed class StoragePageTests
     public async Task The_page_lists_uploaded_names_as_text_and_says_disk_files_are_not_backed_up()
     {
         // A file name is text a stranger typed. The console shows it, so it has to arrive as text.
-        await using var h = new DashboardHarness(Batteries.Storage);
+        await using var h = new DashboardHarness(Batteries.Storage, storage: o => o.Provider = StorageProvider.Disk);
         await h.Get<IFiles>().Save(new MemoryStream("x"u8.ToArray()), "report <img src=x onerror=alert(1)>.txt", TestContext.Current.CancellationToken);
 
         var page = Page.Render(ActivatorUtilities.CreateInstance<StoragePage>(h.Services), h.Services);
@@ -95,6 +95,18 @@ public sealed class StoragePageTests
         Assert.Contains("report &lt;img", html, StringComparison.Ordinal);
         Assert.DoesNotContain("<img src=x", html, StringComparison.Ordinal);
         Assert.Contains("Files on disk live on this host only", html, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Files_in_the_database_carry_no_disk_warning()
+    {
+        await using var h = new DashboardHarness(Batteries.Storage);
+        await h.Get<IFiles>().Save(new MemoryStream("x"u8.ToArray()), "kept.txt", TestContext.Current.CancellationToken);
+
+        var page = Page.Render(ActivatorUtilities.CreateInstance<StoragePage>(h.Services), h.Services);
+        page.Shows("kept.txt");
+
+        Assert.DoesNotContain("Files on disk live on this host only", page.Html, StringComparison.Ordinal);
     }
 
     [Fact]

@@ -21463,3 +21463,10 @@ Rask.Values.SecretJson<T>
 Rask.Values.SecretJson<T>.SecretJson() -> void
 override Rask.Values.SecretJson<T>.Read(ref System.Text.Json.Utf8JsonReader reader, System.Type! typeToConvert, System.Text.Json.JsonSerializerOptions! options) -> T!
 override Rask.Values.SecretJson<T>.Write(System.Text.Json.Utf8JsonWriter! writer, T! value, System.Text.Json.JsonSerializerOptions! options) -> void
+Rask.Core.Globalization.RaskString.ValidationNameTaken = 318 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.ValidationValueTaken = 319 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.ValidationTakenByAnother = 320 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.ValidationInUseBy = 321 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.EditorSaved = 322 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.EditorDeleted = 323 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.EditorDeleteHeading = 324 -> Rask.Core.Globalization.RaskString

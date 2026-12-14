@@ -16,13 +16,13 @@ namespace Rask.Providers.E2E.Tests;
 /// </remarks>
 public abstract class ProviderLeg
 {
+    // The provider they come from lives as long as they do: the domain-event interceptor publishes through a scope of
+    // it, and a disposed one opens none.
+    private static readonly Lazy<ServiceProvider> RaskServices = new(static () =>
+        new ServiceCollection().AddRaskData().BuildServiceProvider());
+
     private static readonly Lazy<IReadOnlyList<IInterceptor>> RaskInterceptors = new(static () =>
-    {
-        var services = new ServiceCollection();
-        services.AddRaskData();
-        using var provider = services.BuildServiceProvider();
-        return [.. provider.GetServices<ISaveChangesInterceptor>()];
-    });
+        [.. RaskServices.Value.GetServices<ISaveChangesInterceptor>()]);
 
     private protected static CancellationToken Ct => TestContext.Current.CancellationToken;
 

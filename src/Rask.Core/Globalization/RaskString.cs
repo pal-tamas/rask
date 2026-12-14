@@ -961,8 +961,8 @@ public enum RaskString
     ValidationTaken,
 
     /// <summary>
-    ///     What a delete refused by a <c>WhenReferenced&lt;T&gt;(refs =&gt; …)</c> says when no row that still points at it
-    ///     is the reader's to name, and the relationship and the entity say no sentence of their own (Rask.Data).
+    ///     What a delete refused by a table the model does not map says: there are no names to say (Rask.Data). It ends with
+    ///     what to do next, as <see cref="ValidationInUseBy" /> does.
     /// </summary>
     ValidationInUse,
 
@@ -1031,6 +1031,40 @@ public enum RaskString
 
     /// <summary>The button beside <see cref="FormChangedMeanwhile" /> that drops the reader's input for the record as stored now.</summary>
     FormReload,
+
+    /// <summary>
+    ///     What a unique index on a <c>Name</c> says with no sentence of its own: "A tank with this name already exists.",
+    ///     its <c>{0}</c> the type's name (Rask.Data).
+    /// </summary>
+    ValidationNameTaken = 318,
+
+    /// <summary>
+    ///     What a unique index on any other member says with no sentence of its own: "A supplier with this tax number
+    ///     already exists.", its <c>{0}</c> the member's name and <c>{1}</c> the type's (Rask.Data).
+    /// </summary>
+    ValidationValueTaken = 319,
+
+    /// <summary>
+    ///     What a unique index on a reference says with no sentence of its own: "The pistol already belongs to another
+    ///     tank.", its <c>{0}</c> the referenced row's name and <c>{1}</c> the aggregate holding the reference (Rask.Data).
+    /// </summary>
+    ValidationTakenByAnother = 320,
+
+    /// <summary>
+    ///     What a delete the database refuses says when nothing worded it: "The driver cannot be deleted: a delivery note
+    ///     refers to it. Delete or change that delivery note first." — what to do next included — its <c>{0}</c> the
+    ///     deleted type's name and <c>{1}</c> the referencing one's (Rask.Data).
+    /// </summary>
+    ValidationInUseBy = 321,
+
+    /// <summary>What an aggregate's editor says once it saved its record: "Tank saved.", its <c>{0}</c> the aggregate's name.</summary>
+    EditorSaved = 322,
+
+    /// <summary>What an aggregate's editor says once it deleted its record: "Tank deleted.", its <c>{0}</c> the aggregate's name.</summary>
+    EditorDeleted = 323,
+
+    /// <summary>The heading of the question an aggregate's editor asks before a delete: "Delete tank", its <c>{0}</c> the aggregate's name.</summary>
+    EditorDeleteHeading = 324,
 
     /// <summary>
     ///     What a phone number says that carries its national prefix after its calling code (<c>+36 06 30…</c>).

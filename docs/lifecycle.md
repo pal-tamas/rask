@@ -527,8 +527,7 @@ changed the row since it was read — "Someone else changed this in the meantime
 
 `await Order.Find(id)` for an id no row has, and `First()`/`Single()` over a query that matched nothing, throw Rask's
 `NotFound` (namespace `Rask`): its sentence names the aggregate and the key, in the app's language where Rask
-has the sentence — `No such order: 42.`, `Nincs ilyen order: 42.`, or the aggregate's own
-`entity.WhenMissing(id => …)` sentence. `FindOrDefault(id)` and `FirstOrDefault()` hand back `null` instead, for "maybe".
+has the sentence — `No such order: 42.`, `Nincs ilyen order: 42.`. `FindOrDefault(id)` and `FirstOrDefault()` hand back `null` instead, for "maybe".
 Like a refusal it is no fault and is logged at Information; unlike one, nothing has to catch it:
 
 | Where it is thrown | What the person reads |

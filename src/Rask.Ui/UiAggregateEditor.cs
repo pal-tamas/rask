@@ -32,8 +32,10 @@ namespace Rask;
 ///     <para>
 ///     The heading is the aggregate's name — "New driver", "Edit driver", "Új sofőr", "Sofőr módosítása" — and
 ///     <see cref="Heading" /> says another. A stored record of an aggregate that can be deleted has a Delete when the
-///     reader may delete it: tried first (its <c>DeletionRules()</c>), asked, then deleted. A save and a delete close the
-///     editor and say nothing; <c>saved:</c> (handed the saved aggregate) and <c>deleted:</c> say what the app wants said.
+///     reader may delete it: tried first (its <c>DeletionRules()</c>), asked under the heading "Delete driver"
+///     ("Sofőr törlése"), then deleted. A save and a delete close the editor and say so in a toast — "Driver saved.",
+///     "Driver deleted." ("Sofőr sikeresen mentve.", "Sofőr sikeresen törölve.") — unless the app hands
+///     <c>saved:</c> (handed the saved aggregate) or <c>deleted:</c>, which say what the app wants said in its place.
 ///     An id no row has, or one the aggregate cannot read, answers 404 with the app's not-found page.
 ///     </para>
 ///     <para>
@@ -183,8 +185,12 @@ public sealed class UiAggregateEditor<TAggregate, TId,
     async Task IOperationFormHost.Saved(object? saved)
     {
         // An entry that hands nothing back saved the record its id names: read only when saved: wants it.
-        if (_wiring.Saved is { } said
-            && (saved as TAggregate ?? (saved is TId id ? await _wiring.Stored(id, CancellationToken).ConfigureAwait(false) : null)) is { } aggregate)
+        if (_wiring.Saved is not { } said)
+        {
+            // "Tank saved.", "Tartály sikeresen mentve.": the catalog's words over the aggregate's name.
+            Toast.Success(Sentence(RaskStrings.Get(RaskString.EditorSaved, "{0} saved.", Named)));
+        }
+        else if ((saved as TAggregate ?? (saved is TId id ? await _wiring.Stored(id, CancellationToken).ConfigureAwait(false) : null)) is { } aggregate)
         {
             said(aggregate);
         }
@@ -306,14 +312,16 @@ public sealed class UiAggregateEditor<TAggregate, TId,
             $"draw: write .{step} on {typeof(TAggregate).Name}.Editor(…).");
 
     // "New driver" / "Edit driver", "Új sofőr" / "Sofőr módosítása": the catalog's words over the aggregate's name.
-    private string HeadingOf(string? editing)
-    {
-        var name = Lowered(_wiring.Name);
-        var heading = editing is null
-            ? RaskStrings.Get(RaskString.EditorNew, "New {0}", name)
-            : RaskStrings.Get(RaskString.EditorEdit, "Edit {0}", name);
-        return heading.Length == 0 ? heading : char.ToUpper(heading[0], CultureInfo.CurrentCulture) + heading[1..];
-    }
+    private string HeadingOf(string? editing) =>
+        Sentence(editing is null
+            ? RaskStrings.Get(RaskString.EditorNew, "New {0}", Named)
+            : RaskStrings.Get(RaskString.EditorEdit, "Edit {0}", Named));
+
+    // The catalog's words over the aggregate's name (lowered inside the sentence), its first letter raised.
+    private static string Sentence(string said) =>
+        said.Length == 0 ? said : char.ToUpper(said[0], CultureInfo.CurrentCulture) + said[1..];
+
+    private string Named => Lowered(_wiring.Name);
 
     // Lowered as it runs inside a sentence, unless it opens with an abbreviation (VIN).
     private static string Lowered(string name) =>
@@ -349,7 +357,9 @@ public sealed class UiAggregateEditor<TAggregate, TId,
             return;
         }
 
-        if (!await Ui.Confirm.Ask(RaskStrings.Get(RaskString.EditorDeleteQuestion, "Delete it? This cannot be undone.")).ConfigureAwait(false))
+        // "Delete tank", "Tartály törlése" over the catalog's question.
+        if (!await Ui.Confirm.Heading(Sentence(RaskStrings.Get(RaskString.EditorDeleteHeading, "Delete {0}", Named)))
+                .Ask(RaskStrings.Get(RaskString.EditorDeleteQuestion, "Delete it? This cannot be undone.")).ConfigureAwait(false))
         {
             return;
         }
@@ -366,7 +376,15 @@ public sealed class UiAggregateEditor<TAggregate, TId,
             return;
         }
 
-        _wiring.Deleted?.Invoke();
+        if (_wiring.Deleted is { } deleted)
+        {
+            deleted();
+        }
+        else
+        {
+            Toast.Success(Sentence(RaskStrings.Get(RaskString.EditorDeleted, "{0} deleted.", Named)));
+        }
+
         Close();
     }
 
