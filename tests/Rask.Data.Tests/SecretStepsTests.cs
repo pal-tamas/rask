@@ -6,14 +6,12 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace Rask.Data.Tests;
 
-public sealed partial record VaultKey(string Value) : Secret;
+public sealed partial record StrongroomKey(string Value) : Secret;
 
 /// <summary>A hashed value of the test's own, as Rask.Auth's SecretToken takes part in <c>Secrets.Hash</c>.</summary>
-public sealed class VaultToken(string hash) : IStoredHash
+public sealed record StrongroomToken(string Hash) : IStoredHash
 {
-    public string Hash { get; } = hash;
-
-    public static VaultToken Of(string plain) => new(HashOf<VaultToken>(plain));
+    public static StrongroomToken Of(string plain) => new(HashOf<StrongroomToken>(plain));
 
     static string IStoredHash.HashOf(string plain) => "h:" + Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(plain)));
 
@@ -24,23 +22,23 @@ public sealed class VaultToken(string hash) : IStoredHash
         where T : IStoredHash => T.HashOf(plain);
 }
 
-public sealed class Vault : Aggregate<Guid>
+public sealed class Strongroom : Aggregate<Guid>
 {
-    private Vault() { }
+    private Strongroom() { }
 
     public string Name { get; private set; } = "";
 
-    public VaultKey? Key { get; private set; }
+    public StrongroomKey? Key { get; private set; }
 
-    public VaultToken? Token { get; private set; }
+    public StrongroomToken? Token { get; private set; }
 
-    public VaultToken? Spare => null;
+    public StrongroomToken? Spare => null;
 
-    public static Vault Called(string name, string? key, string? token) =>
-        new() { Name = name, Key = key is null ? null : VaultKey.Create(key), Token = token is null ? null : VaultToken.Of(token) };
+    public static Strongroom Called(string name, string? key, string? token) =>
+        new() { Name = name, Key = key is null ? null : StrongroomKey.Create(key), Token = token is null ? null : StrongroomToken.Of(token) };
 
-    public static void Configure(EntityTypeBuilder<Vault> b) =>
-        b.Property(v => v.Token).HasConversion(t => t!.Hash, s => new VaultToken(s));
+    public static void Configure(EntityTypeBuilder<Strongroom> b) =>
+        b.Property(v => v.Token).HasConversion(t => t!.Hash, s => new StrongroomToken(s));
 }
 
 /// <summary>
@@ -64,15 +62,15 @@ public sealed class SecretStepsTests : IDisposable
     public async Task Encrypting_a_column_of_plain_text_writes_each_plain_row_once_and_leaves_a_null()
     {
         await using var database = await StartDatabaseAsync();
-        database.Context.AddRange(Vault.Called("one", "ignored", null), Vault.Called("two", "k-two", null), Vault.Called("none", null, null));
+        database.Context.AddRange(Strongroom.Called("one", "ignored", null), Strongroom.Called("two", "k-two", null), Strongroom.Called("none", null, null));
         await database.Context.SaveChangesAsync(Cancel);
         await Overwrite("one", "Key", "pk_plain");
         var kept = await Column("two", "Key");
 
-        var first = await Secrets.Encrypt((Vault v) => v.Key, Cancel);
-        var second = await Secrets.Encrypt((Vault v) => v.Key, Cancel);
+        var first = await Secrets.Encrypt((Strongroom v) => v.Key, Cancel);
+        var second = await Secrets.Encrypt((Strongroom v) => v.Key, Cancel);
         await using var fresh = Fresh();
-        var loaded = await fresh.Set<Vault>().OrderBy(v => v.Name).ToListAsync(Cancel);
+        var loaded = await fresh.Set<Strongroom>().OrderBy(v => v.Name).ToListAsync(Cancel);
 
         Assert.Equal((1, 0), (first, second));
         Assert.StartsWith("enc:1:", await Column("one", "Key"), StringComparison.Ordinal);
@@ -84,14 +82,14 @@ public sealed class SecretStepsTests : IDisposable
     public async Task Reencrypting_moves_every_secret_onto_the_current_key()
     {
         await using var database = await StartDatabaseAsync();
-        database.Context.AddRange(Vault.Called("one", "k-one", null), Vault.Called("two", "k-two", null), Vault.Called("none", null, null));
+        database.Context.AddRange(Strongroom.Called("one", "k-one", null), Strongroom.Called("two", "k-two", null), Strongroom.Called("none", null, null));
         await database.Context.SaveChangesAsync(Cancel);
 
         _ring.Current = 2;
-        var moved = await Secrets.Reencrypt((Vault v) => v.Key, Cancel);
+        var moved = await Secrets.Reencrypt((Strongroom v) => v.Key, Cancel);
         _ring.Revoked = 1;
         await using var fresh = Fresh();
-        var loaded = await fresh.Set<Vault>().Where(v => v.Name != "none").OrderBy(v => v.Name).ToListAsync(Cancel);
+        var loaded = await fresh.Set<Strongroom>().Where(v => v.Name != "none").OrderBy(v => v.Name).ToListAsync(Cancel);
 
         Assert.Equal(2, moved);
         Assert.StartsWith("enc:2:", await Column("one", "Key"), StringComparison.Ordinal);
@@ -102,13 +100,13 @@ public sealed class SecretStepsTests : IDisposable
     public async Task Reencrypting_a_column_with_a_row_that_does_not_open_refuses_and_writes_nothing()
     {
         await using var database = await StartDatabaseAsync();
-        database.Context.AddRange(Vault.Called("one", "k-one", null), Vault.Called("two", "k-two", null));
+        database.Context.AddRange(Strongroom.Called("one", "k-one", null), Strongroom.Called("two", "k-two", null));
         await database.Context.SaveChangesAsync(Cancel);
         await Overwrite("two", "Key", "pk_plain");
         var before = await Column("one", "Key");
 
         _ring.Current = 2;
-        var refused = await Record.ExceptionAsync(() => Secrets.Reencrypt((Vault v) => v.Key, Cancel));
+        var refused = await Record.ExceptionAsync(() => Secrets.Reencrypt((Strongroom v) => v.Key, Cancel));
 
         Assert.IsAssignableFrom<CryptographicException>(refused);
         Assert.Equal(before, await Column("one", "Key"));
@@ -119,16 +117,16 @@ public sealed class SecretStepsTests : IDisposable
     public async Task Hashing_a_column_of_plain_tokens_writes_each_plain_row_once_and_leaves_a_hash_and_a_null()
     {
         await using var database = await StartDatabaseAsync();
-        database.Context.AddRange(Vault.Called("one", null, "ignored"), Vault.Called("two", null, "tok-two"), Vault.Called("none", null, null));
+        database.Context.AddRange(Strongroom.Called("one", null, "ignored"), Strongroom.Called("two", null, "tok-two"), Strongroom.Called("none", null, null));
         await database.Context.SaveChangesAsync(Cancel);
         await Overwrite("one", "Token", "tok_plain   ");
         var kept = await Column("two", "Token");
 
-        var first = await Secrets.Hash((Vault v) => v.Token, Cancel);
-        var second = await Secrets.Hash((Vault v) => v.Token, Cancel);
+        var first = await Secrets.Hash((Strongroom v) => v.Token, Cancel);
+        var second = await Secrets.Hash((Strongroom v) => v.Token, Cancel);
 
         Assert.Equal((1, 0), (first, second));
-        Assert.Equal(VaultToken.Of("tok_plain").Hash, await Column("one", "Token"));
+        Assert.Equal(StrongroomToken.Of("tok_plain").Hash, await Column("one", "Token"));
         Assert.Equal(kept, await Column("two", "Token"));
         Assert.Null(await Column("none", "Token"));
     }
@@ -137,13 +135,13 @@ public sealed class SecretStepsTests : IDisposable
     public async Task A_step_given_anything_but_a_column_of_an_entity_in_the_model_is_refused()
     {
         await using var database = await StartDatabaseAsync();
-        database.Context.Add(Vault.Called("one", "k-one", null));
+        database.Context.Add(Strongroom.Called("one", "k-one", null));
         await database.Context.SaveChangesAsync(Cancel);
 
-        var made = await Record.ExceptionAsync(() => Secrets.Encrypt((Vault v) => VaultKey.Create("made"), Cancel));
+        var made = await Record.ExceptionAsync(() => Secrets.Encrypt((Strongroom v) => StrongroomKey.Create("made"), Cancel));
         var unmapped = await Record.ExceptionAsync(() => Secrets.Reencrypt((Unmapped u) => u.Key, Cancel));
-        var notColumn = await Record.ExceptionAsync(() => Secrets.Hash((Vault v) => v.Spare, Cancel));
-        var noExpression = await Record.ExceptionAsync(() => Secrets.Encrypt<Vault, VaultKey>(null!, Cancel));
+        var notColumn = await Record.ExceptionAsync(() => Secrets.Hash((Strongroom v) => v.Spare, Cancel));
+        var noExpression = await Record.ExceptionAsync(() => Secrets.Encrypt<Strongroom, StrongroomKey>(null!, Cancel));
 
         Assert.Contains("(Partner p) => p.ApiKey", Assert.IsType<ArgumentException>(made).Message, StringComparison.Ordinal);
         Assert.Contains("is no entity of the model", Assert.IsType<ArgumentException>(unmapped).Message, StringComparison.Ordinal);
@@ -158,7 +156,7 @@ public sealed class SecretStepsTests : IDisposable
         var before = SecretKeeping.Default;
         SecretKeeping.Default = null;
 
-        var refused = Record.Exception(() => Secrets.Encrypt((Vault v) => v.Key, Cancel));
+        var refused = Record.Exception(() => Secrets.Encrypt((Strongroom v) => v.Key, Cancel));
         SecretKeeping.Default = before;
 
         Assert.Contains("SecretKeeping.Default", Assert.IsType<InvalidOperationException>(refused).Message, StringComparison.Ordinal);
@@ -190,7 +188,7 @@ public sealed class SecretStepsTests : IDisposable
     [Fact]
     public void A_one_text_value_is_made_again_through_its_constructor_taking_the_text()
     {
-        var make = OneTextValue.Maker<VaultToken>();
+        var make = OneTextValue.Maker<StrongroomToken>();
 
         var made = make("h:abc");
 
@@ -223,7 +221,7 @@ public sealed class SecretStepsTests : IDisposable
     private async Task<string> Table()
     {
         await using var db = Fresh();
-        return db.Model.FindEntityType(typeof(Vault))!.GetTableName()!;
+        return db.Model.FindEntityType(typeof(Strongroom))!.GetTableName()!;
     }
 
     private RaskDbContext Fresh() =>
@@ -235,7 +233,7 @@ public sealed class SecretStepsTests : IDisposable
     // Not in the model: a step over it is refused.
     private sealed class Unmapped
     {
-        public VaultKey? Key { get; init; }
+        public StrongroomKey? Key { get; init; }
     }
 
     // A key ring a test can rotate and revoke: each ciphertext names the key it was made under.
