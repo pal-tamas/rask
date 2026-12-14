@@ -279,6 +279,8 @@
   "SelectAll": "Mind",
   "FormChangedMeanwhile": "Közben valaki módosította.",
   "FormReload": "Újratöltés",
+  "ClearedOnSave": "Törölve a mentéskor",
+  "ClearUndo": "Visszavonás",
   "EditorSaved": "{0} sikeresen mentve.",
   "EditorDeleted": "{0} sikeresen törölve.",
   "EditorDeleteHeading": "{0} törlése"

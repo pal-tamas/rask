@@ -706,6 +706,14 @@ Rask.Data.NoOverlapBuilder<TEntity>.WithinRootTenant() -> Rask.Data.NoOverlapBui
 static Rask.Data.NoOverlapBuilderExtensions.NoOverlap<TEntity, TRead>(this Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<TEntity!>! builder, System.Linq.Expressions.Expression<System.Func<TEntity!, object?>!>! key, System.Linq.Expressions.Expression<System.Func<TEntity!, object?>!>! range, System.Func<TRead!, string!>! message) -> Rask.Data.NoOverlapBuilder<TEntity!>!
 static Rask.Data.NoOverlapBuilderExtensions.NoOverlap<TEntity, TRead>(this Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<TEntity!>! builder, System.Linq.Expressions.Expression<System.Func<TEntity!, object?>!>! key, System.Linq.Expressions.Expression<System.Func<TEntity!, object?>!>! from, System.Linq.Expressions.Expression<System.Func<TEntity!, object?>!>! to, System.Func<TRead!, string!>! message) -> Rask.Data.NoOverlapBuilder<TEntity!>!
 static Rask.Data.ConventionRegistry.DeclareComputed<TEntity, TTarget, TKey>(string! property, bool optional, System.Func<TEntity!, Rask.Data.BelongsTo<TTarget!>?>! read, System.Linq.Expressions.Expression<System.Func<TEntity!, Rask.Data.BelongsTo<TTarget!>?>!>! value) -> void
+Rask.Data.IPasswordHashes
+Rask.Data.IPasswordHashes.Hash(string! password) -> string!
+Rask.Data.IPasswordHashes.Verify(string! hash, string! typed) -> bool
+Rask.Data.PasswordConverter<T>
+Rask.Data.PasswordConverter<T>.PasswordConverter() -> void
+Rask.Data.PasswordKeeping
+static Rask.Data.PasswordKeeping.Default.get -> Rask.Data.IPasswordHashes?
+static Rask.Data.PasswordKeeping.Default.set -> void
 Rask.Data.TableName.Plural.get -> string!
 static Rask.Data.ModelConfigurationBuilderExtensions.DeleteBehavior(this Microsoft.EntityFrameworkCore.ModelConfigurationBuilder! configurationBuilder, Microsoft.EntityFrameworkCore.DeleteBehavior others) -> Microsoft.EntityFrameworkCore.ModelConfigurationBuilder!
 static Rask.Data.ConventionRegistry.DeclareDefault(System.Type! entity, string! property, System.Func<object?>! initializer) -> void
@@ -777,3 +785,10 @@ static Rask.Data.GeneratedDomainRules.CreatingOf(object! entity) -> System.Colle
 static Rask.Data.GeneratedDomainRules.UpdatingOf(object! entity, Rask.Data.Changes! changed) -> System.Collections.Generic.IAsyncEnumerable<Rask.Values.Problem>!
 static Rask.Data.GeneratedDomainRules.DeletingOf(object! entity) -> System.Collections.Generic.IAsyncEnumerable<Rask.Values.Problem>!
 static Rask.Data.GeneratedDomainRules.Add<TEntity>(System.Collections.Generic.IReadOnlyList<Rask.Data.CheckedProperty!>! properties, System.Collections.Generic.IReadOnlyList<System.ComponentModel.DataAnnotations.ValidationAttribute!>! typeChecks, System.Func<TEntity!, System.Collections.Generic.IAsyncEnumerable<Rask.Values.Problem>!>? saving, System.Func<TEntity!, System.Collections.Generic.IAsyncEnumerable<Rask.Values.Problem>!>? creating, System.Func<TEntity!, Rask.Data.Changes!, System.Collections.Generic.IAsyncEnumerable<Rask.Values.Problem>!>? updating, System.Func<TEntity!, System.Collections.Generic.IAsyncEnumerable<Rask.Values.Problem>!>? deleting, System.Func<System.ComponentModel.DataAnnotations.ValidationAttribute!, object?, string!, string!>? words) -> void
+Rask.Data.Secrets
+static Rask.Data.Secrets.Encrypt<TEntity, TSecret>(System.Linq.Expressions.Expression<System.Func<TEntity!, TSecret?>!>! column, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
+static Rask.Data.Secrets.Reencrypt<TEntity, TSecret>(System.Linq.Expressions.Expression<System.Func<TEntity!, TSecret?>!>! column, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
+Rask.Data.IStoredHash
+Rask.Data.IStoredHash.HashOf(string! plain) -> string!
+Rask.Data.IStoredHash.IsStoredHash(string! stored) -> bool
+static Rask.Data.Secrets.Hash<TEntity, TToken>(System.Linq.Expressions.Expression<System.Func<TEntity!, TToken?>!>! column, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!

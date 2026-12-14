@@ -4,7 +4,7 @@ using Rask.Data;
 namespace Rask;
 
 /// <summary>
-///     What a <c>Secret&lt;T&gt;</c> column is encrypted with on a server: the host's Data Protection key ring — the
+///     What a <c>Secret</c> column is encrypted with on a server: the host's Data Protection key ring — the
 ///     ring a Rask deploy already persists to its volume, so a stored secret survives a redeploy and a key rotation.
 /// </summary>
 /// <remarks>
