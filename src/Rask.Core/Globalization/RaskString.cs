@@ -1090,4 +1090,13 @@ public enum RaskString
     ///     value's name.
     /// </summary>
     ValidationCodeRetired = 332,
+
+    /// <summary>
+    ///     What a field says once its × was clicked: the stored value is taken away when the form is saved
+    ///     (an operation's nullable <c>Secret</c> or <c>Attachment</c>, <c>Ui.Input.Bind</c>).
+    /// </summary>
+    ClearedOnSave = 333,
+
+    /// <summary>The link beside <see cref="ClearedOnSave" /> that keeps the stored value after all.</summary>
+    ClearUndo = 334,
 }

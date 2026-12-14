@@ -110,6 +110,7 @@ them until tagged releases begin.
   (`var (x, made) = …` where it matters). Docs, llms.txt and the public API baselines follow.
 - **Rask.Ui's editor engine follows upstream: the tree re-resolved.** `ui-editor.js` grows by 127 bytes (454081 -> 454208), within the 2048 bytes the owner lets it grow unattended (`maxGrowthBytes`, `scripts/upstream/followers.json`).
 - **Rask.Ui's editor engine follows upstream: the tree re-resolved.** `ui-editor.js` grows by 1121 bytes (454208 -> 455329), within the 2048 bytes the owner lets it grow unattended (`maxGrowthBytes`, `scripts/upstream/followers.json`).
+- **Rask.Ui's editor engine follows upstream: the tree re-resolved.** `ui-editor.js` grows by 235 bytes (455329 -> 455564), within the 2048 bytes the owner lets it grow unattended (`maxGrowthBytes`, `scripts/upstream/followers.json`).
 
 ### Added
 - **A fixed set of values in code: `Code` and `Code<TValue>`** (Rask, Rask.Data, Rask.Ui, Rask.Generators). Reference data
@@ -319,6 +320,65 @@ them until tagged releases begin.
     administration tenant as none. Rails: `before_action`; Laravel: the tenancy route middleware.
 
 ### Changed
+- **BREAKING: a stored password and a stored secret are value-object kinds, with no `Change<T>` plumbing** (Rask,
+  Rask.Data, Rask.Batteries.Generators, Rask.Ui; owner, 2026-12-09).
+  - A `Password` held by an aggregate is stored as its salted hash (Rask.Auth's hasher; existing bcrypt and Identity
+    hashes still verify) and answers `Matches(typed)`. `record X(string Value) : Secret` is stored encrypted with Data
+    Protection and gives the value back through `Reveal()`. Both print `••••` in `ToString`, logs, exceptions and
+    problem details.
+  - An operation that takes one (or an `Attachment`) named after a property gets a password input that starts empty:
+    empty keeps the stored value, typed replaces it, and the method gets the final value. A nullable member with a
+    value stored draws Flux's ×. Clicked, the field says "Törölve a mentéskor" with a "Visszavonás" link, and the save
+    hands the method `null`. New strings: `RaskString.ClearedOnSave`, `RaskString.ClearUndo`.
+  - `Secret<T>`, `Secret.Of` and `Secret.Applied` are removed. RASK175 (an aggregate stores a password) is retired,
+    and RASK176 now also covers a `Secret`. `Change<T>` stays for other values.
+  - Before:
+    ```csharp
+    public string PasswordHash { get; private set; } = "";
+    public Secret<ApiKey>? Key { get; private set; }
+    public void Update(UserName name, Change<UserPassword> password, Change<ApiKey> key)
+    {
+        Name = name;
+        if (password.Applied(null) is { } p) PasswordHash = PasswordHasher.Hash(p.Value);
+        Key = Secret.Applied(key, Key);
+    }
+    ```
+    After:
+    ```csharp
+    public sealed partial record UserPassword(string Value) : Password(Value, MaxLength: 64, New: true);
+    public sealed partial record AmnisApiKey(string Value) : Secret;
+
+    public UserPassword Password { get; private set; }
+    public AmnisApiKey? ApiKey { get; private set; }
+    public void Update(UserName name, UserPassword password, AmnisApiKey? apiKey) =>
+        (Name, Password, ApiKey) = (name, password, apiKey);
+    public bool Accepts(string typed) => Password.Matches(typed);
+    ```
+    A `PasswordHash` column moves over as it is: map the new property onto it (`HasColumnName`), and no data changes.
+  - A `Secret` is written by System.Text.Json as `"••••"` and never read from JSON (`SecretJson<T>`, put on each secret
+    by its generated half): an API response, a log's structured payload, a job's stored command or a cache entry cannot
+    carry one. The debugger expands one into the mask alone.
+  - **RASK168** (error, new): a LINQ query that compares a `Secret` — `==`, `!=`, an ordering, `Equals`, `CompareTo`,
+    `Contains` — would compare ciphertexts made anew on each write and silently find nothing. A null check stays. A key
+    the app finds a row by is a `SecretToken`.
+  - Data steps for a migration (Rask.Data): `Secrets.Encrypt((Partner p) => p.ApiKey)` encrypts a column that held the
+    key as plain text (rows that already open are left, so it runs twice harmlessly); `Secrets.Reencrypt(…)` moves
+    every secret of a column onto the key ring's current key before an old key is revoked, and writes nothing when a row
+    does not open; `Secrets.Hash((ApiKey k) => k.Token)` replaces the plain tokens a `SecretToken` column still holds
+    by their hashes (Rask.Auth's `SecretToken` takes part through `IStoredHash`), leaving a row that already holds one.
+  - Migrating an app (TA and Eszaf, on their next Rask bump):
+
+    | Before | After |
+    |---|---|
+    | `Secret<ApiKey>? Key` held on the aggregate | `public sealed partial record ApiKey(string Value) : Secret;` and `public ApiKey? Key { get; private set; }` |
+    | `Secret.Of(ApiKey.Create(text))`, `Key?.Reveal().Value` | `ApiKey.Create(text)`; `Key?.Reveal()` (the text) where the key is sent |
+    | an operation taking `Change<ApiKey>` + `Secret.Applied(change, Key)` | the operation takes `ApiKey?` and assigns it: the form keeps the stored key when the field is left empty |
+    | `string PasswordHash` + `PasswordHasher.Hash(...)` / `Verify(...)` | `record UserPassword(string Value) : Password(...)` held as a property mapped onto the old column (`HasColumnName("PasswordHash")`); `Password.Matches(typed)` |
+    | a column that held a key as plain `string` | make it a `Secret` and add `b.Data(() => Secrets.Encrypt((Partner p) => p.ApiKey))` to the same migration; rehearse on a production copy |
+    | `Where(p => p.ApiKey == key)` (now RASK168) | find the row by another column; for a lookup key, hold a `SecretToken` |
+    | a lookup token kept as plain `string` | `public SecretToken Token { get; private set; }` and `b.Data(() => Secrets.Hash((ApiKey k) => k.Token))` in the same migration |
+    | a secret serialized into a job's command or a cache entry | pass the row's id and read the secret where it is used: JSON never reads one |
+    | a test without a key ring | `SecretKeeping.Default = …` / `PasswordKeeping.Default = …` (a Rask.Server host registers both) |
 - **An entity's `Configure` shrinks to the rare cases: the rest is a convention or an attribute on the member**
   (Rask.Data, Rask.Core, Rask.Ui, Rask.Batteries.Generators; owner, 2026-12-09).
   - **BREAKING: a column's default is the property's C# initializer, and Rask's own sentences are the only wording.**

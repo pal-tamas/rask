@@ -3,8 +3,8 @@ using Rask.Batteries.Generators.Analyzers;
 namespace Rask.Batteries.Generators.Tests;
 
 /// <summary>
-/// RASK175 and RASK176: a password value object is input only — never stored on an aggregate or an entity, never
-/// carried outward by a result, a subscription's item or an event — and a command that takes one is what it is for.
+/// RASK176: a password or a secret value object comes in and is stored as its hash or its ciphertext — never carried
+/// outward by a result, a subscription's item or an event — and a command that takes one is what it is for.
 /// </summary>
 public class PasswordExposureAnalyzerTests
 {
@@ -19,6 +19,7 @@ public class PasswordExposureAnalyzerTests
         public sealed partial record SignInPassword(string Value) : Password(Value, MinLength: 8);
         public sealed partial record ContactEmail(string Value) : Email(Value);
         public sealed partial record Credentials(ContactEmail Email, SignInPassword Password) : Value;
+        public sealed partial record PartnerKey(string Value) : Secret;
 
         """;
 
@@ -26,7 +27,7 @@ public class PasswordExposureAnalyzerTests
         ModelStateAnalyzerHarness.RunAsync(new PasswordExposureAnalyzer(), Values + source);
 
     [Fact]
-    public async Task An_aggregate_that_stores_a_password_is_RASK175()
+    public async Task An_aggregate_that_stores_a_password_or_a_secret_is_not_reported()
     {
         var diagnostics = await Run("""
             public sealed class User : Aggregate<Guid>
@@ -34,41 +35,7 @@ public class PasswordExposureAnalyzerTests
                 private User() { }
                 public ContactEmail Email { get; private set; } = null!;
                 public SignInPassword Password { get; private set; } = null!;
-            }
-            """);
-
-        var diagnostic = Assert.Single(diagnostics);
-
-        Assert.Equal("RASK175", diagnostic.Id);
-        Assert.Equal(Microsoft.CodeAnalysis.DiagnosticSeverity.Error, diagnostic.Severity);
-        Assert.Equal("Password", diagnostic.Flagged());
-        Assert.Contains("'User.Password' stores the password 'SignInPassword'", diagnostic.GetMessage(), StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public async Task A_password_inside_a_value_object_or_a_list_the_entity_holds_is_RASK175()
-    {
-        var diagnostics = await Run("""
-            public sealed class Account : Aggregate<Guid>
-            {
-                private Account() { }
-                public Credentials? Login { get; private set; }
-                public List<SignInPassword> Previous { get; private set; } = [];
-            }
-            """);
-
-        Assert.Equal(["Login", "Previous"], diagnostics.Select(d => d.Flagged()));
-        Assert.All(diagnostics, d => Assert.Equal("RASK175", d.Id));
-    }
-
-    [Fact]
-    public async Task A_password_kept_as_a_secret_is_stored_as_its_ciphertext_and_not_reported()
-    {
-        var diagnostics = await Run("""
-            public sealed class Partner : Aggregate<Guid>
-            {
-                private Partner() { }
-                public Secret<SignInPassword>? ApiKey { get; private set; }
+                public PartnerKey? ApiKey { get; private set; }
             }
             """);
 
@@ -118,7 +85,21 @@ public class PasswordExposureAnalyzerTests
 
         Assert.Equal(3, diagnostics.Count);
         Assert.All(diagnostics, d => Assert.Equal("RASK176", d.Id));
-        Assert.Contains("'FindLogin' sends the password 'SignInPassword' back through 'IQuery<Login>'", diagnostics[0].GetMessage(), StringComparison.Ordinal);
+        Assert.Contains("'FindLogin' sends 'SignInPassword' back through 'IQuery<Login>'", diagnostics[0].GetMessage(), StringComparison.Ordinal);
         Assert.Contains("through 'IEvent'", diagnostics[2].GetMessage(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_result_that_carries_a_secret_is_RASK176()
+    {
+        var diagnostics = await Run("""
+            public sealed record Partner(string Name, PartnerKey Key);
+            public sealed record FindPartner(Guid Id) : IQuery<Partner>;
+            """);
+
+        var diagnostic = Assert.Single(diagnostics);
+
+        Assert.Equal("RASK176", diagnostic.Id);
+        Assert.Contains("'FindPartner' sends 'PartnerKey' back", diagnostic.GetMessage(), StringComparison.Ordinal);
     }
 }

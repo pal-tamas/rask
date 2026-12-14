@@ -26,6 +26,8 @@ public partial class KitStringsTests
         "Space ArrowUp ArrowDown", "Arrows", "Arrows Home End PageUp PageDown", "Arrows Home End PageUp PageDown Space Enter",
         // A mode's name in a developer's exception message, and the shape of a link rather than a word.
         "Single", "https://...",
+        // The name of the model member that says a value is stored, which a field's × reads: a member, not prose.
+        "Stored",
     };
 
     [Fact]
