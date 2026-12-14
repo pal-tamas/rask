@@ -461,7 +461,130 @@ public sealed class OffThreadGeneratorTests
         Assert.Contains(run.Errors, static d => d.Id == "CS0592");
     }
 
-    private static OffThreadRun Run(string source, bool codecs = true)
+    // What a domain holds, carried as it is: a one-value value object, a typed id, a record nested in a list and a map.
+    private const string Crews = """
+        using System.Collections.Generic;
+        using System.Threading.Tasks;
+        using Rask;
+        using Rask.Values;
+        namespace Fleet;
+
+        public sealed partial record DriverName(string Value) : Text(Value, MaxLength: 10);
+        public readonly partial record struct VehicleId(int Value);
+        public sealed record Seat(DriverName Driver);
+        public sealed record Crew(VehicleId Vehicle, VehicleId? Spare, List<Seat> Seats, Dictionary<string, DriverName> Reserves);
+
+        public static class Crews
+        {
+            [OffThread]
+            public static Task<int> Assign(Crew crew) => Task.FromResult(crew.Seats.Count);
+        }
+
+        public static class Page
+        {
+            public static Task<int> Clicked(Crew crew) => Crews.Assign(crew);
+        }
+        """;
+
+    private static readonly Lazy<RemoteContract> Assign = new(static () => FirstContract(Run(Crews)));
+
+    [Fact]
+    public void A_value_object_and_a_typed_id_in_a_carried_record_travel_as_their_bare_values()
+    {
+        const string sent = """{"crew":{"vehicle":7,"spare":null,"seats":[{"driver":"ABC"}],"reserves":{"night":"XYZ"}}}""";
+
+        var written = WriteCall(ReadCall(sent));
+
+        Assert.Contains("\"vehicle\":7", written, StringComparison.Ordinal);
+        Assert.Contains("\"spare\":null", written, StringComparison.Ordinal);
+        Assert.Contains("\"seats\":[{\"driver\":\"ABC\"}]", written, StringComparison.Ordinal);
+        Assert.Contains("\"reserves\":{\"night\":\"XYZ\"}", written, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_value_object_is_read_through_its_rules_as_create_makes_it()
+    {
+        const string sent = """{"crew":{"vehicle":7,"seats":[{"driver":"  ABC  "}],"reserves":{}}}""";
+
+        var written = WriteCall(ReadCall(sent));
+
+        Assert.Contains("\"driver\":\"ABC\"", written, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_refusal_inside_a_list_or_a_map_is_named_by_where_it_sits()
+    {
+        const string sent = """{"crew":{"vehicle":7,"seats":[{"driver":"ABC"},{"driver":"far too long a name"}],"reserves":{"night":"also far too long"}}}""";
+
+        var refused = Assert.ThrowsAny<UnprocessableContent>(() => ReadCall(sent));
+
+        Assert.Equal(2, refused.Failures.Count);
+        Assert.Contains(refused.Errors.Keys, static key => key.EndsWith("Seats[1].Driver", StringComparison.Ordinal));
+        Assert.Contains(refused.Errors.Keys, static key => key.EndsWith("Reserves[night]", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void A_member_declared_without_a_question_mark_and_left_out_is_refused_as_required()
+    {
+        const string sent = """{"crew":{"vehicle":7,"reserves":{}}}""";
+
+        var refused = Assert.ThrowsAny<UnprocessableContent>(() => ReadCall(sent));
+
+        Assert.Contains(refused.Errors.Keys, static key => key.EndsWith("Seats", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void An_id_nobody_declared_is_carried_with_no_wire_error_and_compiles()
+    {
+        var source = """
+            using System.Collections.Generic;
+            using System.Threading.Tasks;
+            using Rask;
+            using Rask.Data;
+            namespace Fleet;
+
+            public sealed class Vehicle : Aggregate<VehicleId>
+            {
+                private Vehicle() { }
+            }
+
+            public static class Vehicles
+            {
+                [OffThread]
+                public static Task<VehicleId> Pick(VehicleId vehicle, VehicleId? spare, List<VehicleId> fleet) => Task.FromResult(vehicle);
+            }
+
+            public static class Page
+            {
+                public static Task<VehicleId> Clicked(VehicleId vehicle) => Vehicles.Pick(vehicle, null, [vehicle]);
+            }
+            """;
+
+        var run = Run(source, extra: new Rask.Generators.TypedIdGenerator());
+
+        Assert.DoesNotContain(run.Reported, static d => d.Id is "RASK053" or "RASK123");
+        Assert.True(run.Errors.Count == 0, string.Join('\n', run.Errors.Take(20)));
+    }
+
+    private static object ReadCall(string json)
+    {
+        var reader = new System.Text.Json.Utf8JsonReader(System.Text.Encoding.UTF8.GetBytes(json));
+        reader.Read();
+        return Assign.Value.ReadMessage(ref reader, []);
+    }
+
+    private static string WriteCall(object call)
+    {
+        using var buffer = new MemoryStream();
+        using (var writer = new System.Text.Json.Utf8JsonWriter(buffer))
+        {
+            Assign.Value.WriteMessage(writer, call, new List<Rask.Wire.RemoteFile>());
+        }
+
+        return System.Text.Encoding.UTF8.GetString(buffer.ToArray());
+    }
+
+    private static OffThreadRun Run(string source, bool codecs = true, IIncrementalGenerator? extra = null)
     {
         var options = new CSharpParseOptions(LanguageVersion.Latest)
             .WithFeatures([new KeyValuePair<string, string>("InterceptorsNamespaces", OffThreadEmitter.Namespace)]);
@@ -472,7 +595,9 @@ public sealed class OffThreadGeneratorTests
             new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable));
         var properties = new Dictionary<string, string> { ["build_property.RaskCqrsCodec"] = codecs ? "true" : "false" };
 
-        IIncrementalGenerator[] generators = [new ValueObjectFactoryGenerator(), new OffThreadGenerator()];
+        IIncrementalGenerator[] generators = extra is null
+            ? [new ValueObjectFactoryGenerator(), new OffThreadGenerator()]
+            : [extra, new ValueObjectFactoryGenerator(), new OffThreadGenerator()];
         var driver = CSharpGeneratorDriver.Create(
                 generators.Select(GeneratorExtensions.AsSourceGenerator),
                 parseOptions: options,
