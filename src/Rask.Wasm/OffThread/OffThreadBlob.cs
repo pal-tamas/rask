@@ -1,7 +1,7 @@
 using System.Text.Json;
 using Rask.Wire;
 
-namespace Rask.Cqrs;
+namespace Rask.Wasm;
 
 // One blob of a frame, read as the file a codec asked to carry: a handler's IRaskFile, or a byte[] the codec moved
 // beside the JSON. A view over the frame, so the bytes are copied once — into whatever the codec builds of them.

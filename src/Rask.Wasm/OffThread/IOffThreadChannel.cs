@@ -1,4 +1,4 @@
-namespace Rask.Cqrs;
+namespace Rask.Wasm;
 
 // The line between the page and its worker. Rask.Wasm draws it with postMessage; a test draws it in-process.
 internal interface IOffThreadChannel

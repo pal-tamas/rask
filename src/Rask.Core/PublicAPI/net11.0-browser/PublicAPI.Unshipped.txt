@@ -21496,6 +21496,11 @@ Rask.Core.Globalization.RaskString.ValidationInUseBy = 321 -> Rask.Core.Globaliz
 Rask.Core.Globalization.RaskString.EditorSaved = 322 -> Rask.Core.Globalization.RaskString
 Rask.Core.Globalization.RaskString.EditorDeleted = 323 -> Rask.Core.Globalization.RaskString
 Rask.Core.Globalization.RaskString.EditorDeleteHeading = 324 -> Rask.Core.Globalization.RaskString
+Rask.OffThreadAttribute
+Rask.OffThreadAttribute.OffThreadAttribute() -> void
+Rask.OffThreadPool
+static Rask.OffThreadPool.Run(System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task!>! work, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+static Rask.OffThreadPool.Run<TResult>(System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task<TResult>!>! work, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<TResult>!
 Rask.Core.Globalization.RaskString.ValidationCodeUnknown = 331 -> Rask.Core.Globalization.RaskString
 Rask.Core.Globalization.RaskString.ValidationCodeRetired = 332 -> Rask.Core.Globalization.RaskString
 abstract Rask.Values.Code<TValue>.<Clone>$() -> Rask.Values.Code<TValue>!

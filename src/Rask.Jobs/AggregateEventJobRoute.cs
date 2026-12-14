@@ -9,13 +9,13 @@ namespace Rask.Jobs;
 /// </summary>
 internal sealed class AggregateEventJobRoute : IAggregateEventRoute
 {
-    public bool Takes(Type aggregate, Type eventType) => CqrsRegistry.JobOf(aggregate, eventType) is not null;
+    public bool Takes(Type aggregate, Type eventType) => JobRegistry.JobOf(aggregate, eventType) is not null;
 
     public async Task HandOff(Type aggregate, IEvent e, string handler, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(aggregate);
         ArgumentNullException.ThrowIfNull(e);
-        var route = CqrsRegistry.JobOf(aggregate, e.GetType())
+        var route = JobRegistry.JobOf(aggregate, e.GetType())
             ?? throw new InvalidOperationException($"'{aggregate.Name}' declares no job for '{e.GetType().Name}'.");
 
         var enqueuing = Jobs.Enqueue(AggregateEventJob.For(handler, e), cancellationToken);

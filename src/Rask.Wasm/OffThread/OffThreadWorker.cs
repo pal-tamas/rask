@@ -3,10 +3,11 @@ using System.Globalization;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using Microsoft.Extensions.DependencyInjection;
+using Rask.Cqrs;
 
-namespace Rask.Cqrs;
+namespace Rask.Wasm;
 
-// The worker's side of [OffThread]: a frame in, the handler run against the worker's own container, a frame out.
+// The worker's side of [OffThread]: a frame in, the method run against the worker's own container, a frame out.
 //
 // Nothing here knows it is in a Web Worker. Rask.Wasm builds the container and binds Handle and Cancel to the worker's
 // messages; a test calls them directly, which is the whole path but the postMessage.
@@ -14,11 +15,10 @@ internal sealed class OffThreadWorker(IServiceProvider services)
 {
     private readonly ConcurrentDictionary<int, CancellationTokenSource> _running = new();
 
-    // Runs the app's module initializers before its container is built: they are what put the handlers into
-    // CqrsRegistry, and AddRaskCqrs registers what is there when it is called. The page never calls the worker's Main,
-    // so nothing else would run them. A handler in a library of its own is found the same way the page finds it — by
-    // the app having touched that library by then (docs/cqrs.md, Limitations); walking every reference instead would
-    // need metadata the trimmer does not promise to keep.
+    // Runs the app's module initializers before its container is built: they are what register the generated contract
+    // of each [OffThread] method the app calls. The page never calls the worker's Main, so nothing else would run them.
+    // A contract registered by a library of its own is found by the assembly name each request carries (Contract) —
+    // walking every reference instead would need metadata the trimmer does not promise to keep.
     internal static void Load(string mainAssembly) => Initialized(new AssemblyName(mainAssembly));
 
     internal async Task<byte[]> Handle(int id, byte[] frame)
@@ -35,8 +35,8 @@ internal sealed class OffThreadWorker(IServiceProvider services)
         }
     }
 
-    // A handler that looks at Current.Cancellation stops; one that never yields cannot hear this at all, and the page
-    // restarts the worker instead.
+    // A method that looks at its token, or at Current.Cancellation, stops; one that never yields cannot hear this at
+    // all, and the page restarts the worker instead.
     internal void Cancel(int id)
     {
         if (_running.TryGetValue(id, out var cancellation))
@@ -53,7 +53,7 @@ internal sealed class OffThreadWorker(IServiceProvider services)
             var contract = Contract(request);
             var invoke = contract.LocalInvoker
                          ?? throw new InvalidOperationException(
-                             $"'{request.Name}' has no handler in this app, so its worker has nothing to run.");
+                             $"'{request.Name}' has nothing to run in this app's worker.");
 
             ReadAs(request);
             var message = request.Message(contract);
@@ -62,6 +62,7 @@ internal sealed class OffThreadWorker(IServiceProvider services)
             await using (scope.ConfigureAwait(false))
             {
                 using var work = Ambient.Enter(scope.ServiceProvider);
+                using var cancellation = Ambient.Enter(cancellationToken);
                 var result = await invoke(scope.ServiceProvider, message, cancellationToken).ConfigureAwait(false);
                 return await OffThreadAnswer.Result(contract, result, cancellationToken).ConfigureAwait(false);
             }
@@ -74,8 +75,8 @@ internal sealed class OffThreadWorker(IServiceProvider services)
         }
     }
 
-    // The page names the assembly the message was declared in, so a message whose codec registers from an assembly the
-    // worker has not touched yet is still found.
+    // The page names the assembly the call's contract was generated in, so a contract that registers from an assembly
+    // the worker has not touched yet is still found.
     private static RemoteContract Contract(OffThreadRequest.Received request)
     {
         if (RemoteContractRegistry.TryGet(request.Name, out var contract))
@@ -89,7 +90,7 @@ internal sealed class OffThreadWorker(IServiceProvider services)
             : throw new InvalidOperationException($"The worker has no wire contract named '{request.Name}'.");
     }
 
-    // The page's language, for this request: a handler that formats a number or reads a resource does it as the page
+    // The page's language, for this request: a method that formats a number or reads a resource does it as the page
     // would have. CurrentCulture flows with the async call, so it is this request's alone.
     private static void ReadAs(OffThreadRequest.Received request)
     {
@@ -133,7 +134,7 @@ internal sealed class OffThreadWorker(IServiceProvider services)
         }
         catch (Exception missing) when (missing is FileNotFoundException or FileLoadException)
         {
-            // Nothing to initialize: the handlers it would have registered are not in this app either.
+            // Nothing to initialize: the contracts it would have registered are not in this app either.
             _ = missing;
         }
     }

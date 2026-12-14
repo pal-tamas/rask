@@ -1,8 +1,9 @@
 using System.Buffers;
 using System.Text.Json;
+using Rask.Cqrs;
 using Rask.Wire;
 
-namespace Rask.Cqrs;
+namespace Rask.Wasm;
 
 // The worker's answer frame, and the page's reading of it. One of:
 //

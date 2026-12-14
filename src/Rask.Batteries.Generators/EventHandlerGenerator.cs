@@ -183,15 +183,16 @@ public sealed class EventHandlerGenerator : IIncrementalGenerator
             _ => GeneratedModelShape.DisplayName(p.Type, SymbolDisplayFormat.FullyQualifiedFormat, compilation),
         })];
 
-    private static bool Has(IMethodSymbol method, string attribute) =>
+    // [Immediate] is Rask.Cqrs'; [Job] is Rask.Jobs'.
+    private static bool Has(IMethodSymbol method, string attribute, string ns = "Rask.Cqrs") =>
         method.GetAttributes().Any(a => a.AttributeClass is { } c && string.Equals(c.Name, attribute, System.StringComparison.Ordinal) &&
-                                        string.Equals(c.ContainingNamespace.ToDisplayString(), "Rask.Cqrs", System.StringComparison.Ordinal));
+                                        string.Equals(c.ContainingNamespace.ToDisplayString(), ns, System.StringComparison.Ordinal));
 
     // What [Job(…)] declared, or null.
     private static JobModel? JobOf(IMethodSymbol method)
     {
         var attribute = method.GetAttributes().FirstOrDefault(a =>
-            a.AttributeClass is { Name: "JobAttribute" } c && string.Equals(c.ContainingNamespace.ToDisplayString(), "Rask.Cqrs", System.StringComparison.Ordinal));
+            a.AttributeClass is { Name: "JobAttribute" } c && string.Equals(c.ContainingNamespace.ToDisplayString(), "Rask.Jobs", System.StringComparison.Ordinal));
         if (attribute is null)
         {
             return null;
@@ -248,7 +249,7 @@ public sealed class EventHandlerGenerator : IIncrementalGenerator
             return $"takes '{value.Type.ToDisplayString()}' after the event, which no service is (what follows the event is resolved per call)";
         }
 
-        if (Has(method, "ImmediateAttribute") && Has(method, "JobAttribute"))
+        if (Has(method, "ImmediateAttribute") && Has(method, "JobAttribute", "Rask.Jobs"))
         {
             return "is both [Immediate] and [Job] (a job is enqueued through the outbox; [Immediate] runs in memory)";
         }
@@ -388,8 +389,8 @@ public sealed class EventHandlerGenerator : IIncrementalGenerator
                                         + ", global::System.Globalization.CultureInfo.InvariantCulture) ?? \"\"";
         var lane = LaneExpression(job, Member);
         var key = job.UnlessWaiting is { } unless ? Member(unless) : "null";
-        s.Append("        global::Rask.Cqrs.CqrsRegistry.DeclareJob(typeof(").Append(handler.TypeFqn).Append("), typeof(").Append(handler.EventFqn)
-            .Append("), new global::Rask.Cqrs.JobRoute(").Append(lane).Append(", ").Append(job.TenantLane ? "true" : "false").Append(", ")
+        s.Append("        global::Rask.Jobs.JobRegistry.DeclareJob(typeof(").Append(handler.TypeFqn).Append("), typeof(").Append(handler.EventFqn)
+            .Append("), new global::Rask.Jobs.JobRoute(").Append(lane).Append(", ").Append(job.TenantLane ? "true" : "false").Append(", ")
             .Append(key).Append(", ").Append(job.Uninterruptible ? "true" : "false").AppendLine("));");
     }
 

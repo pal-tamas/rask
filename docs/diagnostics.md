@@ -1,4 +1,4 @@
-# Rask diagnostics (RASK001–RASK151, RASK165–RASK167, RASK169, RASK171–RASK215, RASK227–RASK230, RASK238–RASK245, RASK260–RASK269, RASK295–RASK296, RASK298–RASK304, RASK308–RASK309, RASK316–RASK322, RASK326, RASK351–RASK357, RASK361, RASKVAL001–RASKVAL002)
+# Rask diagnostics (RASK001–RASK151, RASK165–RASK167, RASK169, RASK171–RASK215, RASK227–RASK230, RASK238–RASK245, RASK260–RASK269, RASK295–RASK296, RASK298–RASK304, RASK308–RASK309, RASK316–RASK322, RASK326, RASK349–RASK357, RASK361, RASKVAL001–RASKVAL002)
 
 Every Rask diagnostic, what triggers it, and how to fix it. Errors block the build; warnings don't
 but flag a real problem; the hidden ones are informational, surfaced only as an IDE suggestion.
@@ -74,6 +74,7 @@ Some diagnostics ship an **IDE quick-fix** (the lightbulb / `Ctrl`+`.`):
 | **RASK351** | removes the retired `IUpdatable` / `IDeletable` and writes the opener in its place — `public void Update(UpdateRequest r) => base.Update(r);`, `public new void Delete() => base.Delete();`, `public static Task<X> Create(CreateRequest r) => Create<X>(r);` for an aggregate that relied on the default Create (an existing public `Delete()` gets `new`); adds `public new void Delete() => base.Delete();` to a soft-deleting root with none, and `partial` where a request opener is written (Fix all supported) |
 | **RASK357** | makes the `private static` factory the public opener: same name and parameters, `public static Task<X> Create(…) => Create<X>(() => …)` (Fix all supported) |
 | **RASK361** | declares the aggregate `partial`, so the `CreateRequest` / `UpdateRequest` its opener takes is generated into it (Fix all supported) |
+| **RASK349** | handles a job with its own interface: `ICommandHandler<SendReceipt>` → `IJobHandler<SendReceipt>` (`ICommandHandler<AtPump, bool>` → `IJobHandler<AtPump, bool>`), adding `using Rask.Jobs;` when it is missing |
 | **CS0117** on `X.MayY` | the generated `MayY` is gone: writes `await Current.IsAuthorized<X>(nameof(X.Y))` where an `await` can be written (Fix all supported) |
 
 These are delivered by `Rask.Generators.CodeFixes`, packed alongside the analyzers in the
@@ -175,7 +176,7 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK120](#rask120) | Warning | An event callback captures a `for` loop's variable |
 | [RASK121](#rask121) | Warning | A `[JSInvokable]` method is not `public` |
 | [RASK122](#rask122) | Warning | The signed-in user is kept without following `IUserProvider.Changed` |
-| [RASK123](#rask123) | Error | An `[OffThread]` message cannot run in a Web Worker |
+| [RASK123](#rask123) | Error | An `[OffThread]` method cannot run in a Web Worker |
 | [RASK124](#rask124) | Warning | An event's handlers disagree on who may publish it remotely |
 | [RASK126](#rask126) | Warning | Lazy-loading proxies on a context that does not allow lazy loading |
 | [RASK127](#rask127) | Error | A value object declared from a base record is made past its rules |
@@ -295,6 +296,8 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK356](#rask356) | Error | A draft names something a draft never writes |
 | [RASK357](#rask357) | Error · quick-fix | A private factory is no entry any more |
 | [RASK361](#rask361) | Error · quick-fix | A request opener on an aggregate that is not partial |
+| [RASK349](#rask349) | Error · quick-fix | Rask.Cqrs is retired |
+| [RASK350](#rask350) | Warning | An `[OffThread]` method is taken as a delegate |
 | [RASKVAL001](#raskval001) | Error | Two validators for the same model |
 | [RASKVAL002](#raskval002) | Warning | Validator cannot be constructed automatically |
 
@@ -639,7 +642,8 @@ analyzer.
 
 A query (`IQuery<T>`) or command (`ICommand` / `ICommand<T>`) must have **exactly one** handler — the
 [`Rask.Cqrs`](cqrs.md) dispatcher maps each request type to a single handler, so two handlers for the
-same request would make dispatch non-deterministic. The generator reports this on each competing
+same request would make dispatch non-deterministic. A job (`IJob`) likewise has exactly one
+`IJobHandler<TJob>`: the [job processor](jobs.md) runs it. The generator reports this on each competing
 handler.
 
 ```csharp
@@ -1253,6 +1257,16 @@ public sealed record Search(IFilter Filter) : IQuery<Hit[]>;
 // ✓ a concrete type has one shape, so both sides agree on it
 public sealed record Search(TextFilter Filter) : IQuery<Hit[]>;
 ```
+
+The same holds for what an [`[OffThread]`](cqrs.md#off-the-pages-thread--offthread) call carries to its Web Worker:
+each carried parameter and the result.
+
+```csharp
+[OffThread]
+public static Task<int> Count(ISheet sheet) => …;   // ✗ RASK053 — its parameter 'sheet' cannot be encoded
+```
+
+A server-rendered app (no `Client/`) sends no `[OffThread]` call to a worker, so it builds no codec and meets no RASK053.
 
 **Supported shapes.** `bool`, the numeric types, `char`, `string`, `Guid`, `DateTime`,
 `DateTimeOffset`, `DateOnly`, `TimeOnly`, `TimeSpan`, `Uri`, enums (encoded as their number, so
@@ -2257,6 +2271,34 @@ public sealed partial class Truck : Aggregate<Guid> { … }                     
 ```
 
 **Fix:** (**quick-fix available**, **Fix all** supported) it adds `partial` to the class.
+## RASK349
+
+**Rask.Cqrs is retired** · Error · quick-fix
+
+Rask.Cqrs is being retired, one shape at a time, and code written against a retired shape no longer runs. The message names
+what replaces the shape it found. Today one shape is retired: **a job handled as a command**. A job (`IJob`) is no
+`ICommand` any more, and the job processor runs only the job's `IJobHandler<TJob>` — an `ICommandHandler<TJob>` is never
+called (and does not compile: CS0311, a job does not meet `ICommandHandler`'s constraint; this error says what to write).
+
+```csharp
+public sealed record SendReceipt(int Order) : IJob;
+
+public sealed class SendReceiptHandler : ICommandHandler<SendReceipt>   // ✗ RASK349
+{
+    public Task Handle(SendReceipt command) => …;
+}
+
+public sealed class SendReceiptHandler : IJobHandler<SendReceipt>       // ✓
+{
+    public Task Handle(SendReceipt job) => …;
+}
+```
+
+The same for a job that answers: `ICommandHandler<AtPump, bool>` → `IJobHandler<AtPump, bool>`.
+
+**Fix:** write `IJobHandler<TJob>` (or `IJobHandler<TJob, TResult>`) — the `Handle` method already has its shape
+(**quick-fix available**; it adds `using Rask.Jobs;` when the file has none). The shape is matched while
+`ICommandHandler` is Rask.Cqrs', and by name once it no longer binds, so the build keeps naming the replacement.
 
 ## RASKVAL001
 
@@ -3038,28 +3080,42 @@ private void OnUserChanged(object? sender, EventArgs e)
 
 ## RASK123
 
-**An `[OffThread]` message cannot run in a Web Worker** · Error
+**An `[OffThread]` method cannot run in a Web Worker** · Error
 
-In a browser app an [`[OffThread]`](cqrs.md#off-the-pages-thread--offthread) query or command runs in a Web Worker
-beside the page: a second .NET runtime with the app's Rask.Cqrs handlers and nothing of the page — no DOM, no
-`IJSRuntime`, no `ElementRef`, no `Rask.Ui` service, nothing Program.cs registered. The message and its result cross in
-the generated wire encoding. So two things that would only fail once the worker ran the handler are reported here:
+In a browser app a call to an [`[OffThread]`](cqrs.md#off-the-pages-thread--offthread) method runs in a Web Worker
+beside the page: a second .NET runtime with nothing of the page — no DOM, no `IJSRuntime`, no `ElementRef`, no
+`Rask.Ui` service, no signed-in user, nothing Program.cs registered. The call is intercepted where it is written and
+its arguments cross in the generated wire encoding. So what would only fail once the worker ran the method — or what
+no interceptor can reach — is reported here:
 
 ```csharp
-[OffThread]
-public sealed record ReadSheet(byte[] File) : IQuery<ISheet>;          // ✗ RASK123 — an interface has no wire encoding
+public sealed class Sheets
+{
+    [OffThread]
+    public Task<int> Count(byte[] file) => …;                       // ✗ RASK123 — not static: the worker has no instance
 
-public sealed class ReadSheetHandler(IJSRuntime js)                     // ✗ RASK123 — IJSRuntime exists only on the page
-    : IQueryHandler<ReadSheet, ISheet> { … }
+    [OffThread]
+    public static int Rows(byte[] file) => …;                       // ✗ RASK123 — returns int, not Task or Task<T>
+
+    [OffThread]
+    public static Task<int> Read(byte[] file, IJSRuntime js) => …;  // ✗ RASK123 — IJSRuntime exists only on the page
+}
 ```
 
 ```text
-'Demo.ReadSheet' is [OffThread], so its handler runs in a Web Worker beside the page, but its handler 'ReadSheetHandler' asks for 'Microsoft.JSInterop.IJSRuntime', which exists only on the page — pass what the handler needs in the message, and do the page's part with its result
+'Demo.Sheets.Read(byte[], Microsoft.JSInterop.IJSRuntime)' is [OffThread], so it runs in a Web Worker beside the page, but its parameter 'js' is 'Microsoft.JSInterop.IJSRuntime', which exists only on the page — pass what the method needs, and do the page's part with its result
 ```
 
-**Fix:** answer with a record the codec can encode (the shapes [RASK053](#rask053) lists), and give the handler what it
-needs in the message instead of a page service — do the page's part (a toast, a focus, a download) with the result,
-after the `await`. A handler that does not need to leave the page's thread does not need `[OffThread]`.
+The other shapes it reports: a generic method, a private one (the generated call cannot reach it), an extension
+method, a `ref`/`out`/`in` parameter, a `CancellationToken` that is not the one last parameter, `[Authorize]` on
+the method (the worker has no signed-in user), `[Uninterruptible]` on it (a call takes one interceptor), and a call
+written inside an expression tree.
+
+**Fix:** a static method that returns `Task` or `Task<T>`, reachable from the project (internal or public), whose
+parameters are what it works on — a carried value, the worker's own `HttpClient` or `ILogger<T>`, and a last
+`CancellationToken`. Do the page's part (a toast, a focus, a download) with the result, after the `await`, and check
+who may do it on the page before the call. Work that does not need to leave the page's thread does not need
+`[OffThread]`. An argument or a result with no wire encoding is [RASK053](#rask053).
 
 ## RASK124
 
@@ -6018,3 +6074,21 @@ The message: *A Fueling static method writes only Fuelings; change a Chip throug
 
 **Fix:** move the write to a static method of `Chip` (`Chip.HandOver(chip, driver)`), and let the fuelings follow from
 the event it raises — a handler on `Fueling` that calls `Fueling.RematchFor(…)`.
+
+## RASK350
+
+**An `[OffThread]` method is taken as a delegate** · Warning
+
+An [`[OffThread]`](cqrs.md#off-the-pages-thread--offthread) method leaves the page's thread through an interceptor
+the build writes around each **call**. A method group is not a call: the delegate is invoked later, where no
+interceptor reaches, so the method runs on whatever thread invokes it — in a browser the page's own, which it then
+holds.
+
+```csharp
+Func<Task<string>> read = Workbooks.Ping;            // ✗ RASK350 — runs on the page's thread when invoked
+Ui.Button.OnClick(Workbooks.Refresh)["Refresh"];     // ✗ RASK350
+
+Func<Task<string>> read = () => Workbooks.Ping();    // ✓ the call inside the lambda is intercepted
+```
+
+**Fix:** call the method inside a lambda. `nameof(Workbooks.Ping)` is no delegate and says nothing.

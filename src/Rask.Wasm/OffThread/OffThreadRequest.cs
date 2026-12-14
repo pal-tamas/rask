@@ -2,9 +2,10 @@ using System.Buffers;
 using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Text.Json;
+using Rask.Cqrs;
 using Rask.Wire;
 
-namespace Rask.Cqrs;
+namespace Rask.Wasm;
 
 // The page's half of a request frame: the message in its generated encoding, the files and byte arrays that encoding
 // asked to carry beside it, and what the worker needs to run it as the page would — the culture the page reads in.

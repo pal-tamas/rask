@@ -13,7 +13,7 @@ namespace Rask.Jobs.Tests.@event;
 // generated registry, not a stand-in.
 public sealed record KeywordJob(string Value) : IJob;
 
-public sealed class KeywordJobHandler(Recorder recorder) : ICommandHandler<KeywordJob>
+public sealed class KeywordJobHandler(Recorder recorder) : IJobHandler<KeywordJob>
 {
     public Task Handle(KeywordJob command)
     {

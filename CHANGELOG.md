@@ -85,6 +85,58 @@ them until tagged releases begin.
 
   Docs: `docs/domain.md#create-and-update-from-a-draft`, `docs/diagnostics.md#rask351`–`#rask357`, `#rask361`; llms.txt;
   `docs/cheatsheet.md`.
+- **BREAKING: jobs stand alone — `IJob` is no `ICommand`, and `ICommandHandler<TJob>` no longer runs a job** (Rask.Jobs,
+  Rask.Cqrs, Rask.Batteries.Generators, Rask.Generators.CodeFixes, Rask.Dashboard, Rask.Core; the first step of retiring
+  Rask.Cqrs). `IJob` and `IJob<TResult>` derive from nothing of Rask.Cqrs, and `IJobHandler<TJob>` / `IJobHandler<TJob, TResult>`
+  stand alone (no `ICommandHandler` base, no `[LocalOnly]`). The build registers each job handler with the hidden
+  `JobRegistry` (its invoker, its DI registration, a `[DynamicDependency]` and what its `[Authorize]` asks; one handler per
+  job is RASK028, an unregistrable one RASK029), and the processor and `Jobs.Fake()` run a job through it — no `IDispatcher`,
+  no pipeline: an app's `IPipelineBehavior` no longer wraps a job. A handler written as `ICommandHandler<TJob>` is the new
+  error **RASK349 "Rask.Cqrs is retired"**, whose quick-fix writes `IJobHandler<TJob>`:
+  ```csharp
+  // before
+  public sealed class SendReceiptHandler : ICommandHandler<SendReceipt> { public Task Handle(SendReceipt command) => …; }
+  // after
+  public sealed class SendReceiptHandler : IJobHandler<SendReceipt> { public Task Handle(SendReceipt job) => …; }
+  ```
+  **A job's payload is validated when it is enqueued**: its `DataAnnotations` and any `AbstractValidator<TJob>` — the
+  validators a request goes through — run at `Jobs.Enqueue`, `Jobs.Run` and a batch (and in `Jobs.Fake()`), and an
+  invalid job throws `UnprocessableContent` at the call, field by field, with no row written (before: a job was checked
+  only when the processor ran it, and dead-lettered). Authorization is unchanged: a job runs as its enqueuer, and its
+  handler's `[Authorize]` decides who sees its work on the bell. `WorkReported`, `WorkState`, `JobAttribute` (`[Job]`),
+  `JobRoute` and the work board moved from the Rask.Cqrs assembly into Rask.Jobs; `[Job]` and `JobRoute` are now in
+  namespace `Rask.Jobs` (`using Rask.Jobs;` where a file had only `using Rask.Cqrs;`), and
+  `CqrsRegistry.DeclareJob`/`JobOf` are `JobRegistry.DeclareJob`/`JobOf`. `JobSerializerRegistry.Deserialize` answers an
+  `IJob?` (was `ICommand?`), and `JobBacklog<TContext>` takes the app's `IServiceProvider`. `AddRaskJobs` no longer needs
+  `AddRaskCqrs` beside it.
+- **BREAKING: `[OffThread]` goes on a static method, not on a query or command** (Rask.Core, Rask.Wasm, Rask.Cqrs,
+  Rask.Batteries.Generators; owner, 2026-12-14). The build intercepts every call to the method where it is written: in a
+  browser the call runs in the page's Web Worker, on a server on the thread pool. Before → after:
+  ```csharp
+  // before
+  [OffThread] public sealed record ReadWorkbook(byte[] Workbook, int Times) : IQuery<int>;
+  public sealed class ReadWorkbookHandler : IQueryHandler<ReadWorkbook, int> { … }
+  var rows = await Dispatcher.Query(new ReadWorkbook(_workbook, 1000), cancellationToken);
+
+  // after
+  public static class Workbooks
+  {
+      [OffThread] public static Task<int> Read(byte[] workbook, int times, CancellationToken cancellationToken = default) { … }
+  }
+  var rows = await Workbooks.Read(_workbook, 1000, cancellationToken);
+  ```
+  `OffThreadAttribute` moves from `Rask.Cqrs` to `Rask` (Rask.Core) and targets methods only, so `[OffThread]` on a
+  record no longer compiles (CS0592). An `HttpClient`, `ILogger<T>` or `ILoggerFactory` parameter is the worker's own
+  there; every other parameter is carried in the generated wire encoding (RASK053 without one); a trailing
+  `CancellationToken` is the call's cancellation, and a method that ignores it is still stopped by restarting the worker.
+  A record argument goes to the page's validators before the call leaves; a value object argument is read through its
+  `Create` in the worker. Exceptions come back as before (`UnprocessableContent`, `Conflict`, `NotFound`, `Forbidden`,
+  `OperationCanceledException`, else `RemoteDispatchException`). RASK123 now refuses a method the worker cannot run —
+  not static, not `Task`/`Task<T>`, generic, private, a page service parameter, `[Authorize]`/`[Uninterruptible]` on it
+  — and a call inside an expression tree; RASK350 warns on the method taken as a delegate. `[Authorize]` on an `[OffThread]` message's handler no longer applies: the
+  worker has no signed-in user, so check on the page before the call. The worker, its channel and its answers move from
+  Rask.Cqrs into Rask.Wasm; `c.OffThread.Warm` is unchanged. The dispatcher no longer looks every request type up for
+  `[OffThread]`. Docs: `docs/cqrs.md#off-the-pages-thread--offthread`, `docs/spa.md#work-off-the-pages-thread`.
 - **The site's prerender companion compiles on a runner of its own** (internal; owner, 2026-12-11). Three of the site
   publish's seven minutes went to compiling the companion after the browser build; a `prerender companion` job now
   builds it beside the publish and hands it over, and the site job renders the pages with it
