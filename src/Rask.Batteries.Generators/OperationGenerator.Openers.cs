@@ -35,7 +35,7 @@ public sealed partial class OperationGenerator
             return "a member of its own takes the name " + operation.Name + "Request";
         }
 
-        if (operation.Parameters.FirstOrDefault(static p => p.Field is null) is { } unheld)
+        if (operation.Parameters.FirstOrDefault(static p => HeldField(p) is null) is { } unheld)
         {
             return "its stored member '" + unheld.Name.TrimStart('@') + "' (" + unheld.Type.Replace("global::", "") + ") is no value a request holds";
         }
@@ -88,7 +88,7 @@ public sealed partial class OperationGenerator
         var saved = " return " + TaskFqn + ".FromResult(aggregate); }";
         var call = RequestReady(aggregate, update)
             ? "{ var aggregate = " + Self + "; " + written + " aggregate." + update.Opener + "(new " + RequestName(aggregate, update) +
-              "() { " + string.Join(", ", RequestAssignments(update.Parameters.Select(static p => p.Field!))) + " });" + saved
+              "() { " + string.Join(", ", RequestAssignments(update.Parameters.Select(static p => HeldField(p)!))) + " });" + saved
             : "{ var aggregate = " + Self + "; " + written + saved;
         operations[index] = update with { Call = call };
         return aggregate with { Operations = new EquatableArray<Operation>(operations) };
@@ -112,7 +112,7 @@ public sealed partial class OperationGenerator
         s.Append("        var aggregate = ").Append(OperationsClass(aggregate)).Append('.').Append(accessor).Append("(null").Append(arguments).AppendLine(");");
         s.Append("        return ").Append(aggregate.FullyQualifiedName).Append('.').Append(operation.Opener).Append("(new ")
             .Append(RequestName(aggregate, operation)).Append("() { ")
-            .Append(string.Join(", ", RequestAssignments(operation.Parameters.Select(static p => p.Field!)))).AppendLine(" });");
+            .Append(string.Join(", ", RequestAssignments(operation.Parameters.Select(static p => HeldField(p)!)))).AppendLine(" });");
         s.AppendLine("    }");
         s.AppendLine();
     }

@@ -67,7 +67,7 @@ public sealed partial class OperationGenerator
     private static void AppendRequest(StringBuilder s, OperatedAggregate aggregate, Operation operation)
     {
         var name = operation.Name + "Request";
-        var fields = operation.Parameters.Select(static p => p.Field!).ToList();
+        var fields = operation.Parameters.Select(static p => HeldField(p)!).ToList();
         s.Append("    /// <summary>What <c>").Append(aggregate.Name).Append('.').Append(operation.Name)
             .Append("(…)</c> is given, a member per parameter: bind a form's fields to them and submit it with <c>")
             .Append(aggregate.Name).Append('.').Append(operation.Name).Append(operation.Factory ? "(request)" : "(id, request)").AppendLine("</c>.</summary>");
@@ -92,7 +92,7 @@ public sealed partial class OperationGenerator
 
         foreach (var parameter in operation.Parameters)
         {
-            var field = parameter.Field!;
+            var field = HeldField(parameter)!;
             AppendRequestProperty(s, "        ", field, "What <c>" + operation.Name + "</c> is given as <c>" + parameter.Name.TrimStart('@') + "</c>.");
             if (field.Clearable)
             {
@@ -198,7 +198,7 @@ public sealed partial class OperationGenerator
     // same name, at the version it is at. Left out for a factory's, and when a member is itself named `Of`.
     private static void AppendRequestOf(StringBuilder s, OperatedAggregate aggregate, Operation operation, string name)
     {
-        if (operation.Factory || operation.Parameters.Any(static p => string.Equals(p.Field!.Property, "Of", StringComparison.Ordinal)))
+        if (operation.Factory || operation.Parameters.Any(static p => string.Equals(HeldField(p)!.Property, "Of", StringComparison.Ordinal)))
         {
             return;
         }
@@ -338,7 +338,7 @@ public sealed partial class OperationGenerator
         }
 
         var request = RequestName(aggregate, operation);
-        var assignments = RequestAssignments(operation.Parameters.Select(static p => p.Field!)).ToList();
+        var assignments = RequestAssignments(operation.Parameters.Select(static p => HeldField(p)!)).ToList();
         if (aggregate.Versioned)
         {
             assignments.Insert(0, "Version = aggregate.Version");
@@ -432,7 +432,7 @@ public sealed partial class OperationGenerator
         }
 
         AppendOptionalRegistrations(s, request, operation);
-        var gated = operation.Parameters.Select(static p => p.Field!).Where(static f => f.Gated).ToList();
+        var gated = operation.Parameters.Select(static p => HeldField(p)!).Where(static f => f.Gated).ToList();
         if (gated.Count > 0)
         {
             s.Append("        ").Append(ValidationFqn).Append(".RegisterHiddenFields(typeof(").Append(request).Append("), static property => property switch { ")
@@ -442,7 +442,7 @@ public sealed partial class OperationGenerator
 
         s.Append("        ").Append(ValidationFqn).Append(".RegisterStoreRules(typeof(").Append(request).Append("), static _ => new ")
             .Append(operation.Name).AppendLine("RequestRules());");
-        var clearable = operation.Parameters.Select(static p => p.Field!).Where(static f => f.Clearable).ToList();
+        var clearable = operation.Parameters.Select(static p => HeldField(p)!).Where(static f => f.Clearable).ToList();
         if (clearable.Count > 0)
         {
             s.Append("        ").Append(ValidationFqn).Append(".RegisterClearing(typeof(").Append(request).Append("), static property => property switch { ")
@@ -454,7 +454,7 @@ public sealed partial class OperationGenerator
     // Each nested model's name, beside the key its shapes and required fields are written under (`ChangeParts` → `PartsRow`).
     private static IEnumerable<(string Key, string Model)> NestedModelNames(Operation operation)
     {
-        foreach (var field in operation.Parameters.Select(static p => p.Field!))
+        foreach (var field in operation.Parameters.Select(static p => HeldField(p)!))
         {
             if ((field.Group?.Model ?? field.Rows?.Model) is { } model)
             {

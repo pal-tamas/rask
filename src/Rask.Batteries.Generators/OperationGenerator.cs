@@ -424,8 +424,11 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         };
     }
 
-    private static OperationParameter Parameter(EntryValue value, INamedTypeSymbol aggregate) =>
-        new(value.Declared, Identifier(value.Name), value.EntryDefault, FieldOf(value, aggregate), GivenOf(value, aggregate));
+    private static OperationParameter Parameter(EntryValue value, INamedTypeSymbol aggregate)
+    {
+        var field = FieldOf(value, aggregate);
+        return new(value.Declared, Identifier(value.Name), value.EntryDefault, field, GivenOf(value, aggregate), field is null ? PlainFieldOf(value, aggregate) : null);
+    }
 
     private static string Identifier(string name) =>
         SyntaxFacts.GetKeywordKind(name) != SyntaxKind.None ? "@" + name : name;
@@ -1155,7 +1158,11 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
     private sealed record RowLock(string? Navigation, string? Child);
 
     /// <summary>One parameter of an operation: <paramref name="Given" /> is what it adds to the entry's GivenIds, or null.</summary>
-    private sealed record OperationParameter(string Type, string Name, string? Default, FormField? Field, string? Given = null);
+    private sealed record OperationParameter(string Type, string Name, string? Default, FormField? Field, string? Given = null, FormField? Plain = null);
+
+    // What the operation's request holds for the parameter: its form field, or — for a value no form field holds, such as a
+    // record of several values that derives from no Value — the value as it is (FormField.Plain), so the request is still made.
+    private static FormField? HeldField(OperationParameter parameter) => parameter.Field ?? parameter.Plain;
 
     private sealed record OperationProblem(string Id, string Method, string Clash, SymbolLocation? Location);
 

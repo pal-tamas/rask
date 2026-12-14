@@ -25,8 +25,17 @@ public sealed partial class Crew : Aggregate<int>, IVersioned
     [MaxLength(40)]
     public string Name { get; private set; } = "";
 
+    /// <summary>What the extended openers below noted, "update {name}" or "delete {name}": that every path ran them.</summary>
+    public static System.Collections.Concurrent.ConcurrentQueue<string> Opened { get; } = new();
+
     public static Task<Crew> Create(CreateRequest r) => Create<Crew>(r);
-    public void Update(UpdateRequest r) => base.Update(r);
+
+    /// <summary>The Update opener, extended: it notes the write, then maps the request.</summary>
+    public void Update(UpdateRequest r)
+    {
+        Opened.Enqueue("update " + r.Name);
+        base.Update(r);
+    }
 
     /// <summary>The captain stays: what the editor's Delete tries first and shows.</summary>
 #pragma warning disable S1144 // found by convention: the generated domain rules reach it, as every delete asks it
@@ -39,5 +48,10 @@ public sealed partial class Crew : Aggregate<int>, IVersioned
     }
 #pragma warning restore S1144
 
-    public new void Delete() => base.Delete();
+    /// <summary>The Delete opener, extended: it notes the delete, then deletes.</summary>
+    public new void Delete()
+    {
+        Opened.Enqueue("delete " + Name);
+        base.Delete();
+    }
 }
