@@ -37,8 +37,11 @@ public sealed class Strongroom : Aggregate<Guid>
     public static Strongroom Called(string name, string? key, string? token) =>
         new() { Name = name, Key = key is null ? null : StrongroomKey.Create(key), Token = token is null ? null : StrongroomToken.Of(token) };
 
-    public static void Configure(EntityTypeBuilder<Strongroom> b) =>
+    public static void Configure(EntityTypeBuilder<Strongroom> b)
+    {
         b.Property(v => v.Token).HasConversion(t => t!.Hash, s => new StrongroomToken(s));
+        b.Ignore(v => v.Spare);
+    }
 }
 
 /// <summary>
