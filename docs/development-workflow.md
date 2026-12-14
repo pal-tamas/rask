@@ -379,9 +379,12 @@ the runner image's dated version (`ImageVersion`), which a rollout splits within
 and keeps its OS; a test's pass keeps the whole image. A run whose build inputs an
 earlier run already built takes that run's pack (a `build` marker; the pack lives three days), verified the same way.
 **The train's critical path** (owner, 2026-12-10; train 20, ci run 48544126038: 16.3 minutes). The plan asks every
-gate's cache question at once (`plan_cache.sh`; 62 s one after another). The site publish still compiles its
-prerender companion after the browser build: compiled beside it on the same four cores the publish took as long
-(375 s against 364, ci run 48562579010), and the companion generated on its own rendered different pages. The site
+gate's cache question at once (`plan_cache.sh`; 62 s one after another). The site's prerender
+companion compiles on a runner of its own, the `prerender companion` job, while the `site` job publishes the browser
+bundle without it (`RASK_PRERENDER_LATER=1`); the site job then renders the pages with it
+(`scripts/lib/build_prerender_companion.sh`, `scripts/lib/prerender_prebuilt.sh`, `RaskPrerenderCompanionPrebuilt` in
+`Rask.Wasm.Prerender.targets`), and the reproducible-publish step proves them the same bytes. Compiled beside the
+publish on the same four cores it saved nothing (375 s against 364, ci run 48562579010). The site
 publish starts with the plan rather than after it and waits for the plan's verdict on its own runner
 (`scripts/lib/await_plan.sh`): asking in the same instant as the gates the plan fans out to, it was the job left
 without a runner (four minutes, ci run 48763355794). A site

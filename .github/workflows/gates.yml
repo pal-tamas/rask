@@ -431,42 +431,45 @@ jobs:
         with:
           workloads: wasm-tools
 
-      # A SITE ALREADY PUBLISHED FROM THESE INPUTS is not published again (owner, 2026-12-10; seven minutes of
-      # train 20's critical path): the key is Rask.Site's every input file (scripts/lib/test_cache.py union, kind
-      # `site`), the SDK and runner, and the newest commit of docs/ — the guides' dates come out of its log
-      # (src/Rask.Site/GuideHistory.targets). The shards then download that run's `site-wwwroot`. Where tests may
-      # be skipped (the plan's `reuse`); the daily full run and a no-cache run publish again.
+      # A site already published from these inputs is not published again (scripts/lib/site_key.sh).
       - id: key
         if: steps.verdict.outputs.go == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           REUSE: ${{ steps.verdict.outputs.reuse }}
-        run: |
-          SITE_DOCS_HEAD="$(git log -1 --no-merges --format=%H -- docs)"
-          export SITE_DOCS_HEAD
-          key="$(echo src/Rask.Site/Rask.Site.csproj | python3 scripts/lib/test_cache.py union . --kind site --env SITE_DOCS_HEAD)"
-          echo "key=$key" >> "$GITHUB_OUTPUT"
-          echo "site publish: key $key"
-          if [ "$REUSE" = "true" ]; then
-            hit="$(printf '%s\n' "$key" | python3 scripts/lib/test_cache.py lookup | head -1)"
-            run="$(cut -f2 <<<"$hit")"
-            if [ -n "$run" ] && gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/artifacts?name=site-wwwroot" \
-                 --jq '[.artifacts[] | select(.expired | not)] | length' 2>/dev/null | grep -qx '[1-9][0-9]*'; then
-              echo "site publish skipped: identical inputs were published in run $run ($(cut -f3 <<<"$hit")) — the shards drive that site."
-              echo "::notice title=test cache::site publish skipped: identical inputs were published in run $run"
-              echo "run=$run" >> "$GITHUB_OUTPUT"
-            fi
-          fi
+        run: scripts/lib/site_key.sh >> "$GITHUB_OUTPUT"
 
       - name: Publish the site
         if: steps.verdict.outputs.go == 'true' && steps.key.outputs.run == ''
         env:
           RASK_E2E_SITE: publish
+          RASK_PRERENDER_LATER: '1'   # the pages are rendered below, with the companion the next job built
           RASK_BUILD_SLOTS: 4
           GATE_NAME: site publish
           RASK_FAIL_FAST: ${{ inputs.fail_fast && '1' || '' }}
           FAIL_FAST_TOKEN: ${{ inputs.fail_fast && github.token || '' }}
         run: scripts/lib/fail_fast.sh run scripts/run-e2e-local.sh
+
+      # THE PRERENDER COMPANION ON A RUNNER OF ITS OWN (owner, 2026-12-11): the `prerender companion` job compiled it
+      # while this one published the browser bundle (scripts/lib/build_prerender_companion.sh); the pages are rendered
+      # with it here (scripts/lib/prerender_prebuilt.sh), and the step after proves them the same bytes again.
+      - name: Wait for the prerender companion
+        if: steps.verdict.outputs.go == 'true' && steps.key.outputs.run == ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/lib/await_plan.sh "prerender companion"
+      - if: steps.verdict.outputs.go == 'true' && steps.key.outputs.run == ''
+        uses: actions/download-artifact@v8
+        with:
+          name: prerender-companion
+          path: src/Rask.Site/obj/rask-prerender-bin
+      - name: Prerender the pages
+        if: steps.verdict.outputs.go == 'true' && steps.key.outputs.run == ''
+        env:
+          GATE_NAME: site publish
+          RASK_FAIL_FAST: ${{ inputs.fail_fast && '1' || '' }}
+          FAIL_FAST_TOKEN: ${{ inputs.fail_fast && github.token || '' }}
+        run: scripts/lib/fail_fast.sh run scripts/lib/prerender_prebuilt.sh
 
       # THE SAME COMMIT PUBLISHES THE SAME BYTES: the prerender pass again, in a new process, over a copy of what
       # it just wrote — any file that differs is red (rask.sh's ETags, the cache-skip above, a companion built on
@@ -528,6 +531,69 @@ jobs:
     permissions:
       actions: read   # the fail-fast watch, and a site an earlier run published
       contents: read
+
+  # The site's prerender companion, compiled on a runner of its own while the `site` job publishes the browser bundle,
+  # and handed to it as the `prerender-companion` artifact (scripts/lib/build_prerender_companion.sh says why). It
+  # starts with the plan and waits for its verdict, as the site job does; it builds nothing for a run that publishes
+  # no site, or one whose site an earlier run published (scripts/lib/site_key.sh).
+  companion:
+    name: prerender companion
+    runs-on: ubuntu-26.04
+    timeout-minutes: 40   # the plan's 15, then about four
+    permissions:
+      actions: read   # the plan's verdict, and a site an earlier run published
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+          fetch-depth: 0   # the guides' history (src/Rask.Site/GuideHistory.targets) goes into the companion
+          filter: blob:none
+
+      - name: Wait for the plan
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          rc=0
+          scripts/lib/await_plan.sh || rc=$?
+          if [ "$rc" = 3 ]; then echo "ok=false" >> "$GITHUB_OUTPUT"; exit 0; fi
+          [ "$rc" != 0 ] || echo "ok=true" >> "$GITHUB_OUTPUT"
+          exit "$rc"
+      - if: steps.plan.outputs.ok == 'true'
+        uses: actions/download-artifact@v8
+        with:
+          name: plan-site
+          path: ${{ runner.temp }}/plan-site
+      - name: What the plan decided for the site
+        id: verdict
+        if: steps.plan.outputs.ok == 'true'
+        run: |
+          cat "$RUNNER_TEMP/plan-site/plan-site.txt" | tee -a "$GITHUB_OUTPUT"
+          grep -qx 'go=true' "$RUNNER_TEMP/plan-site/plan-site.txt" || echo "prerender companion: the plan selects no browser shard — nothing to build."
+
+      - if: steps.verdict.outputs.go == 'true'
+        uses: ./.github/actions/setup
+        with:
+          workloads: wasm-tools
+
+      - id: key
+        if: steps.verdict.outputs.go == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REUSE: ${{ steps.verdict.outputs.reuse }}
+        run: scripts/lib/site_key.sh >> "$GITHUB_OUTPUT"
+
+      - name: Build the prerender companion
+        if: steps.verdict.outputs.go == 'true' && steps.key.outputs.run == ''
+        run: scripts/lib/build_prerender_companion.sh "$RUNNER_TEMP/prerender-companion"
+      - if: steps.verdict.outputs.go == 'true' && steps.key.outputs.run == ''
+        uses: actions/upload-artifact@v7
+        with:
+          name: prerender-companion
+          path: ${{ runner.temp }}/prerender-companion
+          retention-days: 1   # read by this run's site job
+          if-no-files-found: error
 
   gate:
     needs: plan
