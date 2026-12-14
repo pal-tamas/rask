@@ -1,0 +1,51 @@
+Third-party notices for the Rask package (Rask.Core)
+=====================================================
+
+Rask is MIT licensed (see LICENSE). It includes code ported from the projects below, each under its
+own licence, reproduced here as that licence requires, and data taken from the sources named below.
+
+-------------------------------------------------------------------------------
+stdnum-js 1.17.5
+https://github.com/koblas/stdnum-js, commit d49928544bbe90c707ecdc3f8810eda0e811cde2
+
+Used for: the EU VAT number checks in src/Rask.Core/Values/TaxNumbers (VatNumbers.cs, VatChecksums.cs)
+and the test vectors in tests/Rask.Core.Tests/Values/StdnumVectors.cs.
+-------------------------------------------------------------------------------
+
+The MIT License (MIT)
+=====================
+
+Copyright © 2020, David Koblas
+
+Permission is hereby granted, free of charge, to any person
+obtaining a copy of this software and associated documentation
+files (the “Software”), to deal in the Software without
+restriction, including without limitation the rights to use,
+copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the
+Software is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice shall be
+included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES
+OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT
+HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
+OTHER DEALINGS IN THE SOFTWARE.
+
+
+
+-------------------------------------------------------------------------------
+IBAN Registry, SWIFT
+https://www.swift.com/standards/data-standards/iban-international-bank-account-number
+
+Used for: each country's IBAN length, BBAN structure, bank and branch identifier positions and example, written
+into src/Rask.Core/Values/Ibans/IbanCountries.g.cs by scripts/upstream/iban-registry.py from the registry file
+downloaded by hand (scripts/upstream/iban/IBAN_Registry.txt, the downloader having accepted SWIFT's terms of
+use). The package carries only those fields; no contact details or other content of the registry.
+-------------------------------------------------------------------------------

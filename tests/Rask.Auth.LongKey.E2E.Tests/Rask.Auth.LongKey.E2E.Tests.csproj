@@ -1,0 +1,57 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Rask.Auth.LongKey.Tests' app — User : Aggregate<UserId>, IUser with UserId(long Value), and no tenants — on a real
+       SQL Server and a real PostgreSQL, started by the suite itself on Testcontainers (Rask.Providers.E2E.Tests'
+       ProviderServer.cs, linked): in CI, or where RASK_PROVIDERS_LOCAL=1 says Docker may be used; anywhere else the facts
+       report SKIPPED. The .E2E.Tests suffix keeps it out of the unit gate; scripts/run-providers-local.sh runs it. Its own
+       project, because an app declares ONE user type: the int-keyed app is Rask.Auth.IntKey.E2E.Tests. -->
+  <PropertyGroup>
+    <TargetFramework>$(RaskTestTarget)</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="..\Rask.Auth.LongKey.Tests\Model.cs" Link="Model.cs"/>
+    <Compile Include="..\Shared.AuthProviders\AuthServerHarness.cs" Link="AuthServerHarness.cs"/>
+    <Compile Include="..\Rask.Auth.Tests\TestAuthenticator.cs" Link="TestAuthenticator.cs"/>
+    <Compile Include="..\Rask.Providers.E2E.Tests\ProviderServer.cs" Link="ProviderServer.cs"/>
+    <Compile Include="..\Rask.Providers.E2E.Tests\SqlServer.cs" Link="SqlServer.cs"/>
+    <Compile Include="..\Rask.Providers.E2E.Tests\Postgres.cs" Link="Postgres.cs"/>
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Configuration"/>
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection"/>
+    <PackageReference Include="Microsoft.Extensions.Hosting"/>
+    <PackageReference Include="Microsoft.NET.Test.Sdk"/>
+    <PackageReference Include="Testcontainers.MsSql"/>
+    <PackageReference Include="Testcontainers.PostgreSql"/>
+    <PackageReference Include="xunit.v3"/>
+    <PackageReference Include="xunit.runner.visualstudio">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit"/>
+    <Using Include="Rask.Auth"/>
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Rask.Auth\Rask.Auth.csproj"/>
+    <ProjectReference Include="..\..\src\Rask.Postgres\Rask.Postgres.csproj"/>
+    <ProjectReference Include="..\..\src\Rask.SqlServer\Rask.SqlServer.csproj"/>
+    <!-- The Rask package's generator, which completes UserId into a typed id (New, Parse, ToString). -->
+    <ProjectReference Include="..\..\src\Rask.Generators\Rask.Generators.csproj"
+                      OutputItemType="Analyzer"
+                      ReferenceOutputAssembly="false"/>
+    <!-- What an app runs: finds the user type, maps its value objects, emits its read face and User.Current. -->
+    <ProjectReference Include="..\..\src\Rask.Batteries.Generators\Rask.Batteries.Generators.csproj"
+                      OutputItemType="Analyzer"
+                      ReferenceOutputAssembly="false"/>
+  </ItemGroup>
+
+</Project>

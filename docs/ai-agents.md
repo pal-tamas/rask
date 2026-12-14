@@ -42,6 +42,10 @@ An assistant writes every Rask app in one style ([domain modelling](domain.md)),
   from it, so `Configure` holds no `HasMaxLength`/`HasPrecision` for it (RASK169 moves one in, RASK151: one type, two sizes). A key is a typed id over a `Guid` made in the factory (`VehicleId.Create()`, version 7) unless the
   database must number the table: a store-generated key is `0` until the insert, and an event raised with it is
   [RASK145](diagnostics.md#rask145).
+- **Reference data that ships with the app is a `Code`, never a table**: `public sealed partial record FuelType : Code { [Display(Name = "Gázolaj")] public static readonly FuelType Diesel = new(1, "D"); [Retired] public static readonly FuelType Leaded = new(3, "L"); }`
+  (or `: Code<string>` stored as its value). No seed, no `BelongsTo<FuelType>`, no FK: the property is `FuelType`, its
+  column `fuel_type_id`. `All`/`Every`/`Create`/`Name` are generated; pickers bound to it need no options; never order
+  or filter by `.Name` in a query (RASK316) — compare the code itself ([a fixed set in code](domain.md#a-fixed-set-in-code-code)).
 - **A refusal is a type**: a sealed class deriving `Conflict` (or `NotFound`, `Forbidden`) with its `Sentence`,
   thrown by the step and asserted by type in a test; a value under a field is a rule (`Rules()`, a value object).
 - **One word per idea**: a job ends failed for good with `Jobs.Fail(…)` (a refusal is only a domain rule saying no, never retried), work is
@@ -56,8 +60,8 @@ An assistant writes every Rask app in one style ([domain modelling](domain.md)),
   `f.Pistol.Tank` ([the one row that belongs here](data.md#the-one-row-that-belongs-here-hasone-and-belongstothrough)).
 - **Never ask whether a referenced row exists first.** A reference to no row — or to another tenant's — is refused by
   the save under the reference ("No such vehicle."), and an id an entry is handed is asked by the entry, one query per
-  aggregate ([what a missing reference says](data.md#what-a-missing-reference-says)); `b.Reference(x => x.Vehicle).WhenMissing("…")`
-  only for other words.
+  aggregate ([what a missing reference says](data.md#what-a-missing-reference-says));
+  there is no other wording to write.
 - **Name a member once, with `[Display(Name = "…")]`** on the aggregate property or the entry's parameter (a reference
   too: `[Display(Name = "Jármű")] public BelongsTo<Vehicle>? Vehicle`). The `Form.For` field's label, the read face's
   column header, a DataAnnotations message and "Nincs ilyen jármű." all read it — write no `.Label(…)` that repeats it,

@@ -201,7 +201,7 @@ columns and imports the namespace for you, with `Range` aliased over `System.Ran
 public sealed partial record DriverName(string Value) : Text(Value, MaxLength: 1000);
 public sealed partial record ChipCode(string Value) : Text(Value, MaxLength: 1000, Trim: false);
 public sealed partial record Vin(string Value) : Text(Value, MinLength: 17, MaxLength: 17, Upper: true);
-public sealed partial record TaxNumber(string Value) : Text(Value, Pattern: @"^\d{8}-\d-\d{2}$", Message: Texts.TaxNumberForm);
+public sealed partial record ProductCode(string Value) : Text(Value, Pattern: @"^[A-Z]{3}-\d{4}$", Message: Texts.ProductCodeForm);
 public sealed partial record Litres(decimal Value) : Number(Value, Min: 1, Scale: 2);
 public sealed partial record UnitPrice(decimal Value) : Number(Value, Min: 0, Scale: 9, Round: true);   // computed: rounded, not refused
 public sealed partial record Pieces(long Value) : Integer(Value, Min: 0, Max: 1000);
@@ -310,9 +310,9 @@ public RefundPeriod Period { get; private set; }                   // PeriodFrom
 Period = RefundPeriod.Create(from, to, nameof(Period));            // From ≤ To, then its own rules
 ```
 
-#### Kinds of text: Email, Phone, Url, Password, Multiline
+#### Kinds of text: Email, Phone, Url, Password, Multiline, TaxNumber, Iban
 
-Five bases are a `Text` that also knows what kind of text it holds — its format rule and the input it is typed into.
+Seven bases are a `Text` that also knows what kind of text it holds — its format rule and the input it is typed into.
 Each takes `Text`'s arguments (`MaxLength`, `MinLength`, `Message`, `Trim`, `Upper`, `Lower`, `Required`; `Password` and
 `Multiline` a `Pattern` too), is made, stored and asked exactly as a `Text`, and gives the control bound to it in a
 [form over an entry](#forms-over-an-aggregates-entries) what the matching DataAnnotations attribute would give a plain `string`:
@@ -335,6 +335,8 @@ Ui.Field.Bind(() => m.Email)    // <input type="email" maxlength="200" autocompl
 | `Url` | an absolute `http` or `https` address (`[Url]` also lets `ftp` and anything that only starts like one through) | 2048 unless declared | `type="url"` | `[Url]` |
 | `Password` | its lengths, its pattern and its `Rules()`; not trimmed unless `Trim: true` | — never stored | `type="password"`, `autocomplete="current-password"` (`New: true`: `"new-password"`), its value never written by the server | `[DataType(DataType.Password)]` |
 | `Multiline` | as `Text` | as declared | `Ui.Field.Bind` draws a `Ui.Textarea` | `[DataType(DataType.MultilineText)]`, `[UIHint("MultilineText")]` |
+| `TaxNumber` | an EU-27 tax number's form and check digits ([below](#tax-numbers-taxnumber)) | 16 | drawn in capitals, no `maxlength` (separators may be typed) | — |
+| `Iban` | an IBAN's country form and check digits; in Hungary a GIRO number too ([below](#bank-accounts-iban)) | 34 | drawn in capitals, no `maxlength` (spaces may be typed) | — |
 
 The two paths give the identical `FieldShape` (`Input`, `AutoComplete`, `InputMode`, `Hint`, the lengths), so a
 control cannot tell them apart; the value-object path also checks the rule wherever the value is made — a command,
@@ -389,6 +391,112 @@ for the capitals. A stored value is loaded as it was stored. A bound input draws
 text-transform only); the text is put in capitals when it is made. **`Lower: true`** is the same in small letters
 (`"Ada@Example.COM"` → `"ada@example.com"`, an `Email(Value, Lower: true)`); a text is kept in one case, so declaring
 both throws as the value is made.
+
+#### Tax numbers: TaxNumber
+
+A tax number is a kind of text that knows its country's rules. Declare it once; every door — `Create`, a form, a JSON
+read, an import — keeps the same compact form:
+
+```csharp
+public sealed partial record PartnerTaxNumber(string Value) : TaxNumber(Value);              // the app's home region
+public sealed partial record SupplierUid(string Value) : TaxNumber(Value, Region: "AT");     // an explicit region wins
+
+PartnerTaxNumber.Create("12345676-2-41");   // Value "HU12345676241"
+PartnerTaxNumber.Create("12345676");        // Value "HU12345676"   (the törzsszám alone)
+PartnerTaxNumber.Create("hu 12345676");     // Value "HU12345676"
+PartnerTaxNumber.Create("ATU 135 856 27");  // Value "ATU13585627"  (another member state's prefix: that country)
+PartnerTaxNumber.Create("12345678");        // refused: "Enter a valid tax number, e.g. 12345676-2-41."
+```
+
+- **What is kept:** the ISO country and the **full** national number, compacted — `HU12345676241`, never cut to the
+  8-digit community form, because the ÁFA code and the directorate code are what a NAV form needs. A column is 16
+  characters (a Romanian CNP, the longest, is 15). `ToString()` is the kept form.
+- **The forms read off it:** `.Country` (`Country.HU`; `EL…` is `Country.GR`), `.National` (`12345676241`),
+  `.Domestic` (`12345676-2-41`; a törzsszám alone as its 8 digits), `.Community` (`HU12345676`, `EL023456780` — what
+  VIES and an EU invoice name), `.Region`. `Format.TaxNumber(x)` and `Format.Value(x)` show a number of the region as its
+  country writes it and a foreign one in its community form.
+- **The checks:** every EU-27 member state's form and check digits, ported from stdnum-js (MIT; its licence is in
+  `THIRD-PARTY-NOTICES.txt`, packed into the `Rask` package), with its test vectors. A Hungarian one: the törzsszám's check digit
+  (weights 9-7-3-1), and on the 11-digit adószám an ÁFA code of 1-5 and a tax directorate that is (02-20 and 22-40 the
+  counties, 41-43 Budapest, 44 and 51 the large taxpayers and priority cases). Whether a number is *registered* is not asked here — that is VIES, online. The message is the strings catalog's
+  `ValidationTaxNumber` (`Érvényes adószámot adjon meg, pl. 12345676-2-41.` in Hungarian), or the record's `Message`.
+- **`Region`** is the country a number typed **without a prefix** is of. Left out, it is the app's **home region**: the
+  country of the first language in `Rask:Cultures` (`"hu-HU"` is HU; a bare `"hu"` is HU by CLDR's likely subtags). It
+  never follows the visitor's language — a stored number means the same whichever language a reader picks. An app whose
+  language names no EU country (English, unconfigured) is told, as the value is made, to declare `Region:`.
+
+```csharp
+// Before: the app's own check, and the HU prefix stripped or kept by hand at each door
+public sealed partial record PartnerTaxNumber(string Value) : Text(Value, MaxLength: 11, Pattern: @"^\d{8}(\d{3})?$")
+{
+    protected override string Normalize(string text) => new(text.Where(char.IsAsciiDigit).ToArray());
+}
+
+// After: Rask:Cultures is ["hu-HU", …], so the region is HU without saying so
+public sealed partial record PartnerTaxNumber(string Value) : TaxNumber(Value);
+```
+
+A row stored before the column held the country (`12345676`) is loaded as it was stored and still read in its region:
+`.Country` is HU, `.Community` `HU12345676`. Move such rows with a data migration that prefixes the region's code.
+
+| | Rails | Laravel | Rask |
+|---|---|---|---|
+| Check digits | `valvat` gem's `valid_checksum?` | a package rule (`ibericode/vat`) | `TaxNumber`'s own rules, every door |
+| Kept form | as typed, unless the app normalizes | as typed | country + compact national number |
+| A domestic number without its prefix | the app adds it | the app adds it | the declared or home `Region` |
+| Registered? (VIES) | `valvat` `exists?` | `ibericode/vat` `validateVatNumber` | not built in yet |
+
+#### Bank accounts: Iban
+
+An IBAN is a kind of text that knows each country's account form, from SWIFT's IBAN Registry. Declare it once; every
+door keeps its electronic form:
+
+```csharp
+public sealed partial record PayoutAccount(string Value) : Iban(Value);               // the app's home region
+public sealed partial record GermanAccount(string Value) : Iban(Value, Region: "DE"); // an explicit region wins
+
+PayoutAccount.Create("HU42 1177 3016 1111 1018 0000 0000"); // Value "HU42117730161111101800000000"
+PayoutAccount.Create("11773016-11111018");                  // the same: a Hungarian GIRO number, as its IBAN
+PayoutAccount.Create("de89 3704 0044 0532 0130 00");        // Value "DE89370400440532013000" (any country's IBAN)
+PayoutAccount.Create("11773016-11111019");                  // refused: "Enter a valid IBAN, e.g. HU42 1177 3016 1111 1018 0000 0000."
+```
+
+- **What is kept:** the electronic form — capitals, no spaces, an `IBAN` before it dropped. A column is 34 characters
+  (ISO 13616's longest).
+- **The forms read off it:** `.Country`, `.Bban` (what follows the check digits), `.Bank` and `.Branch` (where the
+  registry places them: `117` and `7301` for the example), `.Domestic` (the national account part: a Hungarian account
+  as its GIRO number, `11773016-11111018`, 8-8-8 where the last eight digits are not zeros; any other as its BBAN),
+  `.Grouped` (groups of four). `Format.Iban(x)` always shows the groups of four; `Format.Value(x)` shows an account of
+  the region as its country writes it (a Hungarian app: `11773016-11111018`) and a foreign one in groups of four, as a
+  tax number is shown.
+- **The checks:** the country is one the registry names, the length and each position's kind (digit, capital, either)
+  are the country's, and the check digits hold (modulo 97). A Hungarian account's GIRO check digits too (each part,
+  weighted 9-7-3-1, a multiple of 10). Whether the account exists is the bank's to say. The message is the strings
+  catalog's `ValidationIban` (`Érvényes bankszámlaszámot adjon meg, pl. HU42 1177 3016 1111 1018 0000 0000.` in
+  Hungarian), or the record's `Message`.
+- **`Region`** is the country whose domestic account number is read as well as an IBAN: in `HU`, the 16- or 24-digit
+  GIRO number. Left out, it is the app's home region (the first `Rask:Cultures` language's country), never the
+  visitor's. In any other region only IBANs are taken.
+- **The registry** is SWIFT's, which serves it only to a person who accepts its terms: the TXT is committed as it was
+  downloaded (`scripts/upstream/iban/IBAN_Registry.txt`) and `scripts/upstream/iban-registry.py` writes each country's
+  form from it. Its daily follower run asks for a new download once the pinned one is a year old.
+
+```csharp
+// Before: a GIRO number in one column, an IBAN in another, each checked by hand
+public sealed partial record AccountNumber(string Value) : Text(Value, MaxLength: 26, Pattern: @"^\d{8}-\d{8}(-\d{8})?$");
+
+// After: Rask:Cultures is ["hu-HU", …], so a GIRO number is read without saying so
+public sealed partial record AccountNumber(string Value) : Iban(Value);
+```
+
+A row stored before the column held the IBAN (`11773016-11111018`, or an IBAN with spaces) is loaded as it was stored
+and still read: `.Country` is HU, `.Domestic` `11773016-11111018`. Move such rows with a data migration.
+
+| | Rails | Laravel | Rask |
+|---|---|---|---|
+| Check digits and country form | `ibandit` gem (its own copy of the registry) | a package rule (e.g. `iban` validation packages) | `Iban`'s own rules, every door |
+| Kept form | as typed, unless the app normalizes | as typed | electronic form |
+| A domestic account number | `ibandit`'s pseudo-IBANs, by country | the app converts | the declared or home `Region` (HU GIRO) |
 
 #### A text that tidies itself: Normalize
 
@@ -771,6 +879,75 @@ public sealed class Supply : Aggregate<int>
 - **A query reads the columns.** `Supply.Where(s => s.Supplier.Currency == Currency.EUR).SumAsync(s => s.Supplier.Vat.Amount)`
   is a `SUM` over `Supplier_Vat`; `Select(s => s.Supplier.Net)` reads the amount and the price's currency.
 
+### A fixed set in code: `Code`
+
+Reference data that changes with a release, not with a user — the fuel types a fleet tanks, the kinds of a
+correction, the modules a tenant may switch on — lives **only in code**: no table, no seed, no foreign key. A code
+is a `sealed partial record` deriving from `Code` (an `int` id with a code of its own) or from `Code<TValue>` (stored
+as its value: a `string`, `int`, `long`, `short` or `byte`); its values are its `static readonly` fields:
+
+```csharp
+public sealed partial record FuelType : Code
+{
+    [Display(Name = "Gázolaj")] public static readonly FuelType Diesel = new(1, "D");
+    [Display(Name = "AdBlue")]   public static readonly FuelType AdBlue = new(2, "AB");
+
+    [Retired, Display(Name = "Ólmozott benzin")]
+    public static readonly FuelType Leaded = new(3, "L");
+}
+
+public sealed partial record CorrectionKind : Code<string>
+{
+    [Display(Name = "Helyesbítés")]  public static readonly CorrectionKind Correction = new("H");
+    [Display(Name = "Önellenőrzés")] public static readonly CorrectionKind SelfCheck = new("O");
+}
+
+public sealed class Invoice : Aggregate<InvoiceId>
+{
+    public FuelType FuelType { get; private set; } = FuelType.Diesel;   // column fuel_type_id, int, indexed
+    public CorrectionKind? Kind { get; private set; }                // column Kind, nvarchar(1)
+}
+```
+
+The generator writes the rest, with no reflection:
+
+- **`All` and `Every`.** `FuelType.All` is the values not retired, in declaration order — or
+  `[Display(Order = …)]`'s, one without an order after them; `FuelType.Every` adds the retired ones.
+- **`Value`, `Code`, `Name`, equality.** `FuelType.Diesel.Value` is `1`, `.Code` is `"D"` (a `Code<TValue>`'s code is
+  its value written out), `.Name` is its `[Display(Name)]` (else its code); two values are equal when they store the
+  same value.
+- **`Create`, `TryCreate`, `Check`.** `FuelType.Create(2)` is `FuelType.AdBlue`; a value no static declares is refused
+  (422, under the field), as a value object's rule refuses one. Retired values are found: a row may hold one.
+- **The column is the value.** `FuelType` is stored in `fuel_type_id` with its index — the column a
+  `BelongsTo<FuelType>` had — and a `Code<string>` in a column as long as its longest value. Moving a reference to a
+  table of fuel types to a code changes no column: the migration drops the foreign key, and the table if the app
+  drops it.
+- **A value no longer declared still reads.** A stored `7` that no static names reads as an *unknown* value —
+  `IsKnown` is false, `Code` and `Name` are `"7"` — from the database, from JSON and from a form, never an exception.
+- **`[Retired]`** values are read, shown and compared as any other, are left out of pickers and `All`, and a save
+  refuses one written anew — a new row, or a column the save changes ("Ólmozott benzin is no longer in use."). A row
+  that already holds one keeps it. An unknown value is refused the same way.
+- **Pickers fill themselves.** `Ui.Select.Bind(() => invoice.FuelType)` and `Ui.RadioGroup.Bind(…)` with no options
+  written offer `All` by name, plus the value the field holds when it is retired or unknown; a bound field
+  (`Ui.Field`) draws the same select. A table cell shows the name.
+- **Queries compare the code.** `==`, `!=`, `Contains` and `OrderBy(i => i.FuelType)` translate to SQL on every
+  provider. `Name`, `Code` and anything else the record carries live in code, so reading one inside a query —
+  `OrderBy(i => i.FuelType.Name)` — is the compile error [RASK316](diagnostics.md#rask316): order by the code, or
+  read the rows and order them in memory.
+- **JSON and the browser** carry the stored value: `{"fuelType":1,"kind":"H"}`.
+
+A record may carry more than its value — `public FuelType Fuel { get; init; }` on a `TaxCategory` code — written in
+its statics' initializers; only the stored value reaches the database. A code that is not `sealed partial`, derives
+from another code or is stored as another type is [RASK317](diagnostics.md#rask317); two statics stored as the same
+value are [RASK318](diagnostics.md#rask318). Currencies and countries are not codes: they are
+[`Currency` and `Country`](#money-prices-and-vat) — ISO 4217 and ISO 3166-1 from CLDR, stored as their ISO code.
+
+**Compared with other frameworks.** Rails' [ActiveHash](https://github.com/active-hash/active_hash) keeps such rows in
+a Ruby array and lets a model `belongs_to` one; Laravel's backed enums (`enum FuelType: string { case Diesel = 'D'; }`)
+cast a column to a case. A `Code` is the two together: a backed value stored as itself, like Laravel's case, with
+the extra data and display names ActiveHash rows carry — and the compiler, not a runtime lookup, catches a query
+that orders by a name the database does not have.
+
 ## Strongly-typed ids
 
 **The id type is generated; declare it only to choose `int` (or `long`, or `string`) or to document it.** Name it as
@@ -1121,7 +1298,7 @@ public sealed class Transaction : Aggregate<TransactionId>
 
 It is the same reference: the column `HeldById` of the refund's key type, a foreign key to the refunds' table that is
 indexed and never cascades — withdrawing a refund a transaction still names is refused by the database, in the
-refund's `WhenReferenced("…")` sentence — `transaction.HeldBy?.Id` with no query, `Where(t => t.HeldBy == refundId)`,
+refund's `ValidationInUseBy` sentence ("A refund cannot be deleted: a transaction refers to it. Delete or change that transaction first.") — `transaction.HeldBy?.Id` with no query, `Where(t => t.HeldBy == refundId)`,
 the typed id's conversion, and a tenant's save refusing another tenant's refund under `HeldBy` like any reference it
 sets. `IsChanged(except: () => HeldBy)` in the rules and `e.Changed.Has(t => t.HeldBy)` on the event name it as they
 name any reference.
@@ -1153,7 +1330,7 @@ the gate is shut.
 **A child its aggregate lets go of while a row names it is refused, as a deleted aggregate is.** The key never
 cascades (`NoAction`), so `pump.Pistols.Remove(p)` — or deleting the pump, which deletes its pistols — while a fueling
 is counted at one is refused by the database, nothing of the save is written, and the refusal is an `InUse` in the
-child's `WhenReferenced("…")` sentence. Release the rows first (`CountedAt = null`, or move them), or say otherwise on
+child's `ValidationInUseBy` sentence. Release the rows first (`CountedAt = null`, or move them), or say otherwise on
 the reference: `b.Reference(f => f.CountedAt).OnDelete(DeleteBehavior.SetNull)`. A child the aggregate keeps — reordered
 by `InOrder`, changed — is the same row, and every reference to it stays.
 
@@ -1994,8 +2171,8 @@ its transactions — is not a lock declared in `Configure` but state the held ag
 | What a delete announces | its generated `XDeleted` ([domain events](#domain-events)) | in the save that deletes it | — (raises events, refuses nothing) |
 | What one step allows | the step itself: `throw new AlreadyClosed()` (a `Conflict` of its own) in `Close()`, `Update(…)` | when the step runs, in an entry or on the aggregate in hand | its sentence above the form (409) |
 | Who may | `[Authorize]` — on the aggregate for every write, on a step or a factory for that one ([who may write it](#who-may-write-it)) | by every write — the entry, and the writes that are no entry: a save, `X.Update(id, x => …)`, `X.Delete(id)`; roles before anything is read, a policy of the aggregate itself | a `Forbidden` (403) |
-| What only the store knows — a name taken, a row missing, a row still referenced | `IsUnique("…")`, `WhenMissing("…")`, `WhenReferenced("…")` in `Configure` — or a function that names the row: `IsUnique(taken => …)`, `WhenReferenced<Fueling>(refs => …)`, `WhenMissing(id => …)` ([data.md](data.md#naming-the-row-it-collided-with)) — never a query in `Rules()`, which a second save could slip past | by the save (the database decides; a function's row is read only once it refused, never another tenant's), and as queries by a dry run | under that field |
-| That a row named is there — a reference, an id handed to a step | nothing: by default, "No such vehicle." ([what a missing reference says](data.md#what-a-missing-reference-says)); `b.Reference(x => x.Vehicle).WhenMissing("…")` for words of your own | by the save's foreign key, no query before it; an id an entry is handed by one query per aggregate before the step; a dry run asks both | under the reference (`Vehicle`), the parameter (`Products[2]`, `Parts[1].Tank`) |
+| What only the store knows — a name taken, a row missing, a row still referenced | `IsUnique("…")` in `Configure`, or a function that names the row: `IsUnique(taken => …)` ([data.md](data.md#naming-the-row-it-collided-with)); a refused delete and a missing row say Rask's own sentence, nothing to write ([data.md](data.md#defaults-in-the-initializer-sentences-from-the-names)) — never a query in `Rules()`, which a second save could slip past | by the save (the database decides; a function's row is read only once it refused, never another tenant's), and as queries by a dry run | under that field |
+| That a row named is there — a reference, an id handed to a step | nothing: Rask's own "No such vehicle." ([what a missing reference says](data.md#what-a-missing-reference-says)) | by the save's foreign key, no query before it; an id an entry is handed by one query per aggregate before the step; a dry run asks both | under the reference (`Vehicle`), the parameter (`Products[2]`, `Parts[1].Tank`) |
 | Closed by its parent's state, read under the save's lock — a note of a closed period | `b.LockedBy(…)` in `Configure` ([`LockedBy`](#a-row-closed-by-its-parent-lockedby)) | by every save and every set write, the parent read in the same transaction | under the parent field, or the whole form |
 
 A thrown `Conflict` is for a step that cannot run at all — a precondition, the first refusal ends it; `Rules()`
@@ -2074,9 +2251,9 @@ if (await Current.IsAuthorized(supply, nameof(Supply.SetOpening))) { … }   // 
   names, empty when it would go through. It asks what only the store would refuse too, as queries and never as a
   write: each `IsUnique("…")` rule a new or changed column touches (one query per rule, none for a column the
   operation leaves as it was), each reference it sets to another tenant-scoped table
-  ([`WhenMissing`](multi-tenancy.md#a-reference-names-a-row-of-the-same-tenant), one query per table) — so "Már van
+  ([the same-tenant check](multi-tenancy.md#a-reference-names-a-row-of-the-same-tenant), one query per table) — so "Már van
   ilyen név" is shown as the name is left — and, for `DryRunDelete`, a row that still points at the aggregate through
-  a relationship with a sentence (`WhenReferenced("…")`, `OnDelete(behavior, "…")`). Nothing is written, no version
+  a relationship the model maps (its `OnDelete(behavior, "…")` sentence, else the two types' names). Nothing is written, no version
   bumped, no event published, and a `Db.Lock` inside the rules is not taken. It is what a form over the operation asks while it is filled in, so the
   rules the form shows are the domain's own.
 - **`[Authorize]` is read where the entry is generated**, so it costs nothing at run time. A step's is asked by its
@@ -2329,8 +2506,8 @@ A deleted aggregate is asked its `DeletionRules()` instead. Both are overrides o
 **Why async, when a value object's `Rules()` is not:** a value object is pure — it knows only what it holds — while an
 aggregate's rule may have to ask the store; one shape serves both, and a body that awaits nothing needs no `await`
 (the compiler does not ask for one). One that awaits passes `Current.Cancellation`. **Whether a row
-exists, is taken or is still referenced is the store's to say**, in `Configure` — `IsUnique("…")`,
-`WhenMissing("…")`, `WhenReferenced("…")` — where no second save can slip between the question and the write; a
+exists, is taken or is still referenced is the store's to say** — `IsUnique("…")` in `Configure`, the foreign key's
+own refusal for the rest — where no second save can slip between the question and the write; a
 query in `Rules()` is for what cannot be said that way. A `Validate()` or `ValidateDelete()` found by its name is asked
 no more: [RASK203](diagnostics.md#rask203), an error whose quick-fix makes it the override, its body kept (Fix all).
 
@@ -2837,7 +3014,7 @@ public sealed partial class EditProductPage : Component
   route: `Create(ProjectId project, string title)` takes it as a parameter the page fills (`f.Project = ProjectId`),
   never a field the reader edits; or the page calls a step on the aggregate in hand.
 - **Every rule is the aggregate's.** As a field is committed, its value object's rules and the entry's dry run — the
-  attributes, `Rules()`, `IsUnique("…")`, `WhenMissing("…")` — are asked, each refusal under its field; on submit the
+  attributes, `Rules()`, `IsUnique("…")`, the same-tenant reference check — are asked, each refusal under its field; on submit the
   entry runs, and a refusal is shown the same way. Nothing is checked twice by different code.
 
 ### What a form over an entry asks by itself
@@ -2900,7 +3077,7 @@ validation, so nothing switches them off.
 written) as each field is committed and again on submit, and what it would be refused for is shown under its field —
 a `Conflict` the step throws, the validation attributes, the FluentValidation rules and `Rules()` that
 [every save asks](#what-every-save-asks), and what only the store refuses: a name an `IsUnique("…")` index finds taken,
-an id no row of the tenant's has (`WhenMissing`). A field typed into is committed as it is left, unless it says
+an id no row of the tenant's has (the reference check). A field typed into is committed as it is left, unless it says
 `.Live()`, `.Debounce(…)` or `.Defer()` ([bind timing](forms.md#bind-timing)).
 
 **The aggregate's unique rules.** **Write the `IsUnique("…")` in the aggregate's own `Configure`**: an index declared

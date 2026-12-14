@@ -40,7 +40,7 @@ internal static class DomainValidation
     /// <exception cref="UnprocessableContent">A rule refused what the save would write.</exception>
     internal static async Task CheckAsync(DbContext context, CancellationToken cancellationToken)
     {
-        if (!GeneratedDomainRules.Any && !ParentLocks.Any && StatedRules.Source is null)
+        if (!GeneratedDomainRules.Any && !ParentLocks.Any && StatedRules.Source is null && !CodeColumnsConvention.Mapped)
         {
             return;
         }
@@ -118,12 +118,14 @@ internal static class DomainValidation
                 return;
             }
 
+            var at = root is null || ReferenceEquals(root.Entity, entry.Entity) ? null : root;
+            RefuseNewCodes(entry, at);
             if (rules is null && !stated)
             {
                 return;
             }
 
-            var path = root is null || ReferenceEquals(root.Entity, entry.Entity) ? "" : PathOf(root, entry.Entity);
+            var path = at is null ? "" : PathOf(at, entry.Entity);
             if (stated)
             {
                 await Stated(entry, path).ConfigureAwait(false);
@@ -278,6 +280,18 @@ internal static class DomainValidation
         private EntityEntry? RootOf(EntityEntry entry) =>
             AuditingInterceptor.RootOf(context, entry) ??
             (ChildWrites.RootThatLetGo(entry.Entity) is { } root ? context.Entry(root) : null);
+
+        // A retired or unknown code the row writes anew, under the field of the row it is on.
+        private void RefuseNewCodes(EntityEntry entry, EntityEntry? root)
+        {
+            if (NewCodes.Refused(entry) is not { Count: > 0 } refused)
+            {
+                return;
+            }
+
+            var under = root is null ? "" : PathOf(root, entry.Entity);
+            Failures.AddRange(refused.Select(failure => failure with { Fields = [.. failure.Fields.Select(field => under + field)] }));
+        }
 
         private string PathOf(EntityEntry root, object row)
         {

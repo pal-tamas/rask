@@ -50,7 +50,7 @@ public sealed class FiledDutyContext(DbContextOptions<FiledDutyContext> options)
         ValueObjectColumn.Map<DutyStart, DateTime>(duty.Property(s => s.Filed), v => v.Utc.UtcDateTime);
         ValueObjectColumn.MapTimestamp(duty.Property(s => s.Stamped));
         duty.Property(s => s.Filed).StoredInUtc();
-        duty.Default(s => s.Start, () => Clock.Now.UtcDateTime);
+        ConventionRegistry.DeclareClockDefault(typeof(FiledDuty), nameof(FiledDuty.Start), utcDateTime: true);
     }
 }
 

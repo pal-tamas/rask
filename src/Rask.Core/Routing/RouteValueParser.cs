@@ -40,6 +40,14 @@ internal static class RouteValueParser
             return TryParseEnum(underlying, raw, out value);
         }
 
+        // A code (Rask.Values.Code, Code<TValue>) is written as its stored value, and read back as the value it names.
+        if (Rask.Values.CodeKinds.TryOf(underlying, out var code))
+        {
+            var parsed = code.TryParse(raw, out var named);
+            value = named;
+            return parsed;
+        }
+
         if (typeof(Rask.Values.DateRange).IsAssignableFrom(underlying))
         {
             return TryParseDateRange(underlying, raw, out value);

@@ -152,7 +152,8 @@ public sealed partial class ModelRegistryGenerator : IIncrementalGenerator
             unbuildable,
             referenceValues,
             secrets,
-            hashedValues);
+            hashedValues,
+            InitializersOf(symbol, ctx.SemanticModel));
     }
 
     // The child entities this aggregate holds. Needed because tenancy is declared on the ROOT and a child
@@ -606,11 +607,13 @@ public sealed partial class ModelRegistryGenerator : IIncrementalGenerator
         }
 
         var distinct = candidates.Distinct().ToList();
+        ReportCSharpOnlyInitializers(context, distinct);
         var partitioned = PartitionedTypes(distinct);
 
         var declared = distinct
             .Select(c => (Entity: c, Traits: c.Traits | (partitioned.Contains(c.FullyQualifiedName) ? AggregateShape.PerTenant : 0)))
-            .Where(static d => d.Traits != 0 || d.Entity.Collections.Count > 0 || d.Entity.ChildFields.Count > 0)
+            .Where(static d => d.Traits != 0 || d.Entity.Collections.Count > 0 || d.Entity.ChildFields.Count > 0 ||
+                               d.Entity.Initializers.Count > 0)
             .OrderBy(static d => d.Entity.FullyQualifiedName, StringComparer.Ordinal)
             .ToList();
 
@@ -687,6 +690,8 @@ public sealed partial class ModelRegistryGenerator : IIncrementalGenerator
 
     private static void DeclareConventions(StringBuilder source, Candidate entity, int traits)
     {
+        DeclareInitializers(source, entity);
+
         if (traits != 0)
         {
             source.Append("        global::Rask.Data.ConventionRegistry.Declare(typeof(").Append(entity.FullyQualifiedName)
@@ -1124,5 +1129,6 @@ public sealed partial class ModelRegistryGenerator : IIncrementalGenerator
         EquatableArray<UnbuildableHolder> UnbuildableHolders,
         EquatableArray<ReferenceValue> ReferenceValues,
         EquatableArray<string> Secrets,
-        EquatableArray<string> HashedValues);
+        EquatableArray<string> HashedValues,
+        EquatableArray<InitializerSpec> Initializers);
 }

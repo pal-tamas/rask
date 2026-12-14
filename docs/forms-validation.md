@@ -289,7 +289,7 @@ A step written on the control wins over each of them — `.Type(…)`, `.MaxLeng
 `[Editable(false)]`, which a control cannot be talked out of.
 
 **Attribute or value object — the same field either way.** A field's kind can be said with an attribute on a plain
-`string`, or by declaring its value object from the [kind of text](domain.md#kinds-of-text-email-phone-url-password-multiline)
+`string`, or by declaring its value object from the [kind of text](domain.md#kinds-of-text-email-phone-url-password-multiline-taxnumber-iban)
 it holds. Both give the identical `FieldShape`, so the bound control is the same; the value object also carries the
 rule to every place the value is made, and gives its column the length:
 
@@ -514,7 +514,7 @@ index its `Configure` declares with a message, `IsUnique("…")`, is asked this 
 (the current tenant's when it names `TenantId`), and an edit form's dry run runs over the row it was filled from, so
 it never collides with itself. A tenant's aggregate also asks, as an id's field is left, whether the id names a row
 of the tenant in flight — the save's
-[reference check](multi-tenancy.md#a-reference-names-a-row-of-the-same-tenant), in its `WhenMissing("…")` sentence.
+[reference check](multi-tenancy.md#a-reference-names-a-row-of-the-same-tenant), in Rask's own "No such company." sentence.
 A model written by hand is not asked about; its save still is. See
 [what a form over an entry asks by itself](domain.md#what-a-form-over-an-entry-asks-by-itself).
 

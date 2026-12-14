@@ -379,9 +379,12 @@ the runner image's dated version (`ImageVersion`), which a rollout splits within
 and keeps its OS; a test's pass keeps the whole image. A run whose build inputs an
 earlier run already built takes that run's pack (a `build` marker; the pack lives three days), verified the same way.
 **The train's critical path** (owner, 2026-12-10; train 20, ci run 48544126038: 16.3 minutes). The plan asks every
-gate's cache question at once (`plan_cache.sh`; 62 s one after another). The site publish still compiles its
-prerender companion after the browser build: compiled beside it on the same four cores the publish took as long
-(375 s against 364, ci run 48562579010), and the companion generated on its own rendered different pages. The site
+gate's cache question at once (`plan_cache.sh`; 62 s one after another). The site's prerender
+companion compiles on a runner of its own, the `prerender companion` job, while the `site` job publishes the browser
+bundle without it (`RASK_PRERENDER_LATER=1`); the site job then renders the pages with it
+(`scripts/lib/build_prerender_companion.sh`, `scripts/lib/prerender_prebuilt.sh`, `RaskPrerenderCompanionPrebuilt` in
+`Rask.Wasm.Prerender.targets`), and the reproducible-publish step proves them the same bytes. Compiled beside the
+publish on the same four cores it saved nothing (375 s against 364, ci run 48562579010). The site
 publish starts with the plan rather than after it and waits for the plan's verdict on its own runner
 (`scripts/lib/await_plan.sh`): asking in the same instant as the gates the plan fans out to, it was the job left
 without a runner (four minutes, ci run 48763355794). A site
@@ -748,6 +751,10 @@ first red gate; `full.yml` runs every journey of every suite to the end.
   what Rask writes or translates per provider is held to a server — collations, locks, sequences, the DDL
   the conventions write, decimals, constraint violations, the batteries' own SQL, migrations; everything
   provider-independent runs on SQLite alone ([the conformance suite](data.md#the-conformance-suite)).
+  The numbered accounts have suites of their own, because an app declares one user type:
+  `tests/Rask.Auth.IntKey.E2E.Tests` and `tests/Rask.Auth.LongKey.E2E.Tests` run the account flows of an `int` and of a
+  `long` key (sign-in, sessions, the `auth_sessions`/`auth_passkeys` columns, the last number a key holds) on SQL Server
+  and PostgreSQL in one process each.
 - **Linux dev host — `scripts/run-devhost-linux-local.sh`** (on request, `RASK_DEVHOST_E2E=1`, in no
   CI job). Verifies the Linux half of [`https://<name>.test`](cli.md#httpsnametest) in a throwaway
   container where the CA anchors, NSS databases, `/etc/hosts` and the port sysctl are really
