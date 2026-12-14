@@ -1,6 +1,5 @@
-using Rask.Jobs;
 
-namespace Rask.Cqrs.Tests;
+namespace Rask.Jobs.Tests;
 
 // Who sees which work (#1368): their own in their tenant, and their tenant's shared work of a kind that admits them — never
 // another tenant's, never shared work of a kind that refuses them, never a shared job nobody enqueued.

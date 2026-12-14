@@ -257,9 +257,9 @@ about 38 MB of WebAssembly memory beside the page's 46 MB — [`docs/spa.md`](sp
 
 ### `[LocalOnly]`
 
-Keeps a message off the wire entirely, and on an **interface** covers a whole family: `IJob` derives from `ICommand`,
-so without it every job payload would get a wire codec. A domain event that only its own process may publish is
-marked `[LocalOnly]` too.
+Keeps a message off the wire entirely, and on an **interface** covers a whole family of messages at once. A domain event
+that only its own process may publish is marked `[LocalOnly]`. A job needs none: `IJob` is no `ICommand`
+([jobs.md](jobs.md)), so it never had a wire codec to keep it from.
 
 ### Wire codecs, and RASK053
 

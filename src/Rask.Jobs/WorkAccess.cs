@@ -34,7 +34,7 @@ internal static class WorkAccess
         foreach (var (kind, type) in JobSerializerRegistry.Registered)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            if (CqrsRegistry.FindAuthorization(type) is not { } declared)
+            if (JobRegistry.FindAuthorization(type) is not { } declared)
             {
                 continue;
             }

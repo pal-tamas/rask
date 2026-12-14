@@ -85,6 +85,16 @@ public abstract class RegistryGeneratorBase : IIncrementalGenerator
         context.RegisterSourceOutput(
             candidates.Collect(),
             (spc, all) => Emit(spc, all, generatedNamespace, registryClass, replaceMethod, hintName));
+
+        Extend(context);
+    }
+
+    /// <summary>
+    /// Adds what one registry needs beyond the name map — the jobs generator registers each job's handler here. Nothing
+    /// by default.
+    /// </summary>
+    protected virtual void Extend(IncrementalGeneratorInitializationContext context)
+    {
     }
 
     private static Candidate? GetCandidate(GeneratorSyntaxContext ctx, string markerInterface, string noun)

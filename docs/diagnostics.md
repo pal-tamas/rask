@@ -1,4 +1,4 @@
-# Rask diagnostics (RASK001–RASK151, RASK165–RASK167, RASK169, RASK171–RASK215, RASK227–RASK229, RASK238–RASK245, RASK260–RASK269, RASK295–RASK296, RASK298–RASK304, RASK308–RASK309, RASK319–RASK322, RASK326, RASKVAL001–RASKVAL002)
+# Rask diagnostics (RASK001–RASK151, RASK165–RASK167, RASK169, RASK171–RASK215, RASK227–RASK229, RASK238–RASK245, RASK260–RASK269, RASK295–RASK296, RASK298–RASK304, RASK308–RASK309, RASK319–RASK322, RASK326, RASK349, RASKVAL001–RASKVAL002)
 
 Every Rask diagnostic, what triggers it, and how to fix it. Errors block the build; warnings don't
 but flag a real problem; the hidden ones are informational, surfaced only as an IDE suggestion.
@@ -72,6 +72,7 @@ Some diagnostics ship an **IDE quick-fix** (the lightbulb / `Ctrl`+`.`):
 | **RASK303** | writes the initializer and deletes the line: `b.Default(x => x.Limit, 10000);` → `= 10000;` on the property (`b.Default(x => x.At, () => Clock.Now)` → `= Clock.Now`); deletes `b.WhenReferenced("…");`, `b.WhenMissing("…");` and `….WhenMissing("…")` in a chain (the whole line when nothing is left, else just the call); Fix all does a whole document, project or solution |
 | **RASK308** | compares with null: `t.Provider == default` → `t.Provider == null` |
 | **RASK326** | reads the id with `?.`: `f.Vehicle.Id` → `f.Vehicle?.Id` (Fix all supported: document, project, solution) |
+| **RASK349** | handles a job with its own interface: `ICommandHandler<SendReceipt>` → `IJobHandler<SendReceipt>` (`ICommandHandler<AtPump, bool>` → `IJobHandler<AtPump, bool>`), adding `using Rask.Jobs;` when it is missing |
 | **CS0117** on `X.MayY` | the generated `MayY` is gone: writes `await Current.IsAuthorized<X>(nameof(X.Y))` where an `await` can be written (Fix all supported) |
 
 These are delivered by `Rask.Generators.CodeFixes`, packed alongside the analyzers in the
@@ -283,6 +284,7 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK321](#rask321) | Error | A delete cascades across aggregates |
 | [RASK322](#rask322) | Error | A static method of one aggregate writes another |
 | [RASK326](#rask326) | Warning · quick-fix | The Id of an optional reference is read without proof it is set |
+| [RASK349](#rask349) | Error · quick-fix | Rask.Cqrs is retired |
 | [RASKVAL001](#raskval001) | Error | Two validators for the same model |
 | [RASKVAL002](#raskval002) | Warning | Validator cannot be constructed automatically |
 
@@ -627,7 +629,8 @@ analyzer.
 
 A query (`IQuery<T>`) or command (`ICommand` / `ICommand<T>`) must have **exactly one** handler — the
 [`Rask.Cqrs`](cqrs.md) dispatcher maps each request type to a single handler, so two handlers for the
-same request would make dispatch non-deterministic. The generator reports this on each competing
+same request would make dispatch non-deterministic. A job (`IJob`) likewise has exactly one
+`IJobHandler<TJob>`: the [job processor](jobs.md) runs it. The generator reports this on each competing
 handler.
 
 ```csharp
@@ -2080,6 +2083,35 @@ VehicleId? id = fueling.Vehicle is not null ? fueling.Vehicle.Id : null;   // �
 
 **Fix:** read it with `?.` (**quick-fix available**, Fix all supported across documents, projects and the solution). The
 read becomes nullable (`VehicleId?`); where a call site needs the id, prove the reference set instead.
+
+## RASK349
+
+**Rask.Cqrs is retired** · Error · quick-fix
+
+Rask.Cqrs is being retired, one shape at a time, and code written against a retired shape no longer runs. The message names
+what replaces the shape it found. Today one shape is retired: **a job handled as a command**. A job (`IJob`) is no
+`ICommand` any more, and the job processor runs only the job's `IJobHandler<TJob>` — an `ICommandHandler<TJob>` is never
+called (and does not compile: CS0311, a job does not meet `ICommandHandler`'s constraint; this error says what to write).
+
+```csharp
+public sealed record SendReceipt(int Order) : IJob;
+
+public sealed class SendReceiptHandler : ICommandHandler<SendReceipt>   // ✗ RASK349
+{
+    public Task Handle(SendReceipt command) => …;
+}
+
+public sealed class SendReceiptHandler : IJobHandler<SendReceipt>       // ✓
+{
+    public Task Handle(SendReceipt job) => …;
+}
+```
+
+The same for a job that answers: `ICommandHandler<AtPump, bool>` → `IJobHandler<AtPump, bool>`.
+
+**Fix:** write `IJobHandler<TJob>` (or `IJobHandler<TJob, TResult>`) — the `Handle` method already has its shape
+(**quick-fix available**; it adds `using Rask.Jobs;` when the file has none). The shape is matched while
+`ICommandHandler` is Rask.Cqrs', and by name once it no longer binds, so the build keeps naming the replacement.
 
 ## RASKVAL001
 

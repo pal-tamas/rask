@@ -1,31 +1,4 @@
 #nullable enable
-override Rask.Jobs.WorkReported.Equals(object? obj) -> bool
-override Rask.Jobs.WorkReported.GetHashCode() -> int
-override Rask.Jobs.WorkReported.ToString() -> string!
-Rask.Jobs.WorkReported
-Rask.Jobs.WorkReported.<Clone>$() -> Rask.Jobs.WorkReported!
-Rask.Jobs.WorkReported.At.get -> System.DateTime
-Rask.Jobs.WorkReported.At.init -> void
-Rask.Jobs.WorkReported.Deconstruct(out System.Guid Id, out string! Title, out string? Progress, out int? Done, out int? Of, out Rask.Jobs.WorkState State, out System.DateTime At) -> void
-Rask.Jobs.WorkReported.Done.get -> int?
-Rask.Jobs.WorkReported.Done.init -> void
-Rask.Jobs.WorkReported.Equals(Rask.Jobs.WorkReported? other) -> bool
-Rask.Jobs.WorkReported.Id.get -> System.Guid
-Rask.Jobs.WorkReported.Id.init -> void
-Rask.Jobs.WorkReported.Of.get -> int?
-Rask.Jobs.WorkReported.Of.init -> void
-Rask.Jobs.WorkReported.Progress.get -> string?
-Rask.Jobs.WorkReported.Progress.init -> void
-Rask.Jobs.WorkReported.State.get -> Rask.Jobs.WorkState
-Rask.Jobs.WorkReported.State.init -> void
-Rask.Jobs.WorkReported.Title.get -> string!
-Rask.Jobs.WorkReported.Title.init -> void
-Rask.Jobs.WorkReported.WorkReported(System.Guid Id, string! Title, string? Progress, int? Done, int? Of, Rask.Jobs.WorkState State, System.DateTime At) -> void
-Rask.Jobs.WorkState
-Rask.Jobs.WorkState.Done = 1 -> Rask.Jobs.WorkState
-Rask.Jobs.WorkState.Failed = 2 -> Rask.Jobs.WorkState
-Rask.Jobs.WorkState.Running = 0 -> Rask.Jobs.WorkState
-Rask.Jobs.WorkState.Stopped = 3 -> Rask.Jobs.WorkState
 Rask.Cqrs.CqrsOptions
 Rask.Cqrs.CqrsOptions.AddBehavior<TRequest, TResult, TImplementation>() -> Rask.Cqrs.CqrsOptions!
 Rask.Cqrs.CqrsOptions.AddOpenBehavior(System.Type! openBehaviorType) -> Rask.Cqrs.CqrsOptions!
@@ -135,8 +108,6 @@ Rask.Cqrs.ValidationBehavior<TRequest, TResult>.ValidationBehavior(System.Collec
 override Rask.Cqrs.Unit.Equals(object? obj) -> bool
 override Rask.Cqrs.Unit.GetHashCode() -> int
 override Rask.Cqrs.Unit.ToString() -> string!
-static Rask.Jobs.WorkReported.operator !=(Rask.Jobs.WorkReported? left, Rask.Jobs.WorkReported? right) -> bool
-static Rask.Jobs.WorkReported.operator ==(Rask.Jobs.WorkReported? left, Rask.Jobs.WorkReported? right) -> bool
 static Rask.Cqrs.CqrsRegistry.FindEventInvoker(System.Type! eventType) -> Rask.Cqrs.CqrsRegistry.EventInvoker?
 static Rask.Cqrs.CqrsRegistry.RegisterEvent(System.Type! eventType, Rask.Cqrs.CqrsRegistry.EventInvoker! invoker) -> void
 static Rask.Cqrs.CqrsRegistry.RegisterRequest(System.Type! requestType, Rask.Cqrs.CqrsRegistry.RequestInvoker! invoker) -> void
@@ -202,11 +173,6 @@ Rask.Cqrs.RequestAuthorization.RequestAuthorization(System.Collections.Generic.I
 Rask.Cqrs.RequestAuthorization.RoleSets.get -> System.Collections.Generic.IReadOnlyList<string!>!
 static Rask.Cqrs.CqrsRegistry.ReplaceAuthorization(object! groupKey, System.Collections.Generic.IEnumerable<(System.Type! Type, Rask.Cqrs.RequestAuthorization! Declared)>! registrations) -> void
 static Rask.Cqrs.CqrsRegistry.ReplaceListeners(object! groupKey, System.Collections.Generic.IEnumerable<(System.Type! Component, System.Type! Event, System.Func<object!, Rask.Cqrs.IEvent!, System.Threading.Tasks.Task!>! Handle)>! listeners) -> void
-Rask.Jobs.WorkState.Warned = 4 -> Rask.Jobs.WorkState
-Rask.Jobs.WorkReported.Batch.get -> System.Guid?
-Rask.Jobs.WorkReported.Batch.init -> void
-Rask.Jobs.WorkReported.Detail.get -> string?
-Rask.Jobs.WorkReported.Detail.init -> void
 Rask.Cqrs.RemoteContract.LoadMessage.get -> Rask.Cqrs.RemoteResultReader?
 Rask.Cqrs.RemoteContract.LoadMessage.init -> void
 Rask.Cqrs.Events
@@ -246,27 +212,7 @@ static Rask.Cqrs.CqrsRegistry.Version.get -> int
 static Rask.Cqrs.Events.Recording.get -> bool
 Rask.Cqrs.ImmediateAttribute
 Rask.Cqrs.ImmediateAttribute.ImmediateAttribute() -> void
-Rask.Cqrs.JobAttribute
-Rask.Cqrs.JobAttribute.JobAttribute() -> void
-Rask.Cqrs.JobAttribute.Lane.get -> string?
-Rask.Cqrs.JobAttribute.Lane.set -> void
-Rask.Cqrs.JobAttribute.LaneOf.get -> string?
-Rask.Cqrs.JobAttribute.LaneOf.set -> void
-Rask.Cqrs.JobAttribute.TenantLane.get -> bool
-Rask.Cqrs.JobAttribute.TenantLane.set -> void
-Rask.Cqrs.JobAttribute.Uninterruptible.get -> bool
-Rask.Cqrs.JobAttribute.Uninterruptible.set -> void
-Rask.Cqrs.JobAttribute.UnlessWaiting.get -> string?
-Rask.Cqrs.JobAttribute.UnlessWaiting.set -> void
-Rask.Cqrs.JobRoute
-Rask.Cqrs.JobRoute.JobRoute(System.Func<Rask.Cqrs.IEvent!, string!>? lane, bool tenantLane, System.Func<Rask.Cqrs.IEvent!, string!>? key, bool uninterruptible) -> void
-Rask.Cqrs.JobRoute.Key.get -> System.Func<Rask.Cqrs.IEvent!, string!>?
-Rask.Cqrs.JobRoute.Lane.get -> System.Func<Rask.Cqrs.IEvent!, string!>?
-Rask.Cqrs.JobRoute.TenantLane.get -> bool
-Rask.Cqrs.JobRoute.Uninterruptible.get -> bool
 static Rask.Cqrs.AggregateEvents.Handle<TEvent>(System.IServiceProvider! provider, System.Type! handler, TEvent e, System.Func<TEvent, System.Threading.Tasks.Task!>! on, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
-static Rask.Cqrs.CqrsRegistry.DeclareJob(System.Type! handler, System.Type! eventType, Rask.Cqrs.JobRoute! route) -> void
-static Rask.Cqrs.CqrsRegistry.JobOf(System.Type! handler, System.Type! eventType) -> Rask.Cqrs.JobRoute?
 static Rask.Cqrs.CqrsRegistry.ReplaceImmediateHandlers(object! groupKey, System.Collections.Generic.IEnumerable<(System.Type! EventType, System.Type! HandlerType, Rask.Cqrs.CqrsRegistry.EventInvoker! Invoker)>! registrations) -> void
 Rask.Cqrs.EventsFake.Deliver(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 Rask.Cqrs.EventsFake.Raised<TEvent>() -> Rask.Cqrs.PublishedEvents<TEvent>!
