@@ -127,9 +127,9 @@ opens, and the next write uses the new key.
 
 - **Back the ring up with the database.** A ciphertext opens only with the key that wrote it: a restored database
   without its ring has secrets nobody can read — the partners' keys must then be typed in again.
-- **Revoking a key** (a leaked ring): first make a new key and let the app start on it (a running host keeps its key
-  ring for a while, so a step run at once would still write under the old key), then move every secret to that key with
-  a data step, `b.Data(() => Secrets.Reencrypt((Partner p) => p.ApiKey))`, and only then revoke — a ciphertext under a
+- **Revoking a key** (a leaked ring): first make a new key and wait until the ring writes with it — Data Protection
+  keeps writing under the old default for a while, so every instance has the new key before it is used — then move
+  every secret to that key with a data step, `b.Data(() => Secrets.Reencrypt((Partner p) => p.ApiKey))`, and only then revoke — a ciphertext under a
   revoked key no longer opens. A row that does not open stops the step before it writes anything.
 - **A column that held plain text** is moved in the migration that makes it a secret:
   `b.Data(() => Secrets.Encrypt((Partner p) => p.ApiKey))` encrypts each row that does not open yet, so a second run

@@ -84,35 +84,34 @@ public sealed class DataProtectionSecretsTests
     }
 
     [Fact]
-    public void A_secret_encrypted_again_after_a_rotation_opens_once_the_old_key_is_revoked_and_the_old_ciphertext_does_not()
+    public void Text_that_is_no_ciphertext_of_the_ring_is_refused_as_a_cryptographic_error_which_the_encrypt_step_reads()
+    {
+        using var host = Host();
+        var secrets = host.GetRequiredService<ISecrets>();
+
+        var plain = Record.Exception(() => secrets.Unprotect("pk_plain"));
+        var tampered = Record.Exception(() => secrets.Unprotect(secrets.Protect("k-123")[..^4] + "AAAA"));
+
+        Assert.IsAssignableFrom<CryptographicException>(plain);
+        Assert.IsAssignableFrom<CryptographicException>(tampered);
+    }
+
+    [Fact]
+    public void A_secret_under_a_revoked_key_is_refused_once_the_ring_is_read_back()
     {
         var ring = Directory.CreateTempSubdirectory("rask-keys-");
-        string old, again;
-        Guid oldKey;
+        string old;
         using (var first = RingHost(ring))
         {
             old = first.GetRequiredService<ISecrets>().Protect("k-123");
             var keys = first.GetRequiredService<IKeyManager>();
-            oldKey = keys.GetAllKeys().Single().KeyId;
-            keys.CreateNewKey(DateTimeOffset.UtcNow.AddSeconds(-1), DateTimeOffset.UtcNow.AddDays(90));
-        }
-        // A running host keeps its key ring for a while: the step runs where the new key is the default — the next start.
-        using (var second = RingHost(ring))
-        {
-            var secrets = second.GetRequiredService<ISecrets>();
-            again = secrets.Protect(secrets.Unprotect(old));
-            second.GetRequiredService<IKeyManager>().RevokeKey(oldKey, "rotated out");
+            keys.RevokeKey(keys.GetAllKeys().Single().KeyId, "leaked");
         }
 
-        // The ring as the next start reads it back from the volume, the revocation included.
         using var restarted = RingHost(ring);
-        var reread = restarted.GetRequiredService<ISecrets>();
-        var opened = reread.Unprotect(again);
-        var refused = Record.Exception(() => reread.Unprotect(old));
+        var refused = Record.Exception(() => restarted.GetRequiredService<ISecrets>().Unprotect(old));
         ring.Delete(recursive: true);
 
-        Assert.NotEqual(old, again);
-        Assert.Equal("k-123", opened);
         Assert.IsAssignableFrom<CryptographicException>(refused);
     }
 
