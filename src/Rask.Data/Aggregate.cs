@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
 using Rask.Cqrs;
 
@@ -88,6 +89,118 @@ public abstract class Aggregate<TId> : Entity<TId>, IAggregate, IHasDomainEvents
     {
         ReadFacesOnlyWrites.Refuse(this, "Delete()");
         _deleteMarked = true;
+    }
+
+#pragma warning disable CA1000 // the aggregate's own protected base is the DX: an opener calls Create<Product>(r) bare
+    /// <summary>
+    ///     Creates a <typeparamref name="TSelf" /> from <paramref name="draft" /> through the mapping the generator writes, and
+    ///     saves it as one write: the opener's roles asked, then in one <c>Db.Transaction</c> the draft mapped, its rules asked
+    ///     and the aggregate saved — its <c>Creating()</c> and <c>Saving()</c> asked — and handed back.
+    /// </summary>
+    /// <remarks>
+    ///     An aggregate opens its create with a public one-liner, which is then its entry: <c>public static Task&lt;Product&gt;
+    ///     Create(CreateRequest r) =&gt; Create&lt;Product&gt;(r);</c>. Each draft member writes the stored member of its name.
+    /// </remarks>
+    /// <typeparam name="TSelf">The aggregate created.</typeparam>
+    /// <param name="draft">The draft: the generated <c>CreateRequest</c>, or a type of the app's own.</param>
+    /// <param name="operation">The opener's name, for its roles; filled in by the compiler.</param>
+    /// <returns>The saved aggregate, once committed.</returns>
+    protected static Task<TSelf> Create<[DynamicallyAccessedMembers(DataTrimming.Entity)] TSelf>(
+        object draft, [CallerMemberName] string operation = "")
+        where TSelf : Aggregate<TId> =>
+        GeneratedDrafts.Open<TSelf>(operation, cancellationToken => GeneratedDrafts.Map<TSelf>(draft, cancellationToken), before: null);
+
+    /// <summary>
+    ///     Creates a <typeparamref name="TSelf" /> from <paramref name="draft" />, runs <paramref name="before" /> on it, and
+    ///     saves it as one write, as <see cref="Create{TSelf}(object, string)" /> does.
+    /// </summary>
+    /// <typeparam name="TSelf">The aggregate created.</typeparam>
+    /// <param name="draft">The draft: the generated <c>CreateRequest</c>, or a type of the app's own.</param>
+    /// <param name="before">What the opener does to the new aggregate before it is saved: <c>n =&gt; n.Author = Current.User.Id</c>.</param>
+    /// <param name="operation">The opener's name, for its roles; filled in by the compiler.</param>
+    /// <returns>The saved aggregate, once committed.</returns>
+    protected static Task<TSelf> Create<[DynamicallyAccessedMembers(DataTrimming.Entity)] TSelf>(
+        object draft, Action<TSelf> before, [CallerMemberName] string operation = "")
+        where TSelf : Aggregate<TId>
+    {
+        ArgumentNullException.ThrowIfNull(before);
+        return GeneratedDrafts.Open<TSelf>(operation, cancellationToken => GeneratedDrafts.Map<TSelf>(draft, cancellationToken), made =>
+        {
+            before(made);
+            return Task.CompletedTask;
+        });
+    }
+
+    /// <summary>
+    ///     Creates a <typeparamref name="TSelf" /> from <paramref name="draft" />, awaits <paramref name="before" /> on it, and
+    ///     saves it as one write, as <see cref="Create{TSelf}(object, string)" /> does.
+    /// </summary>
+    /// <typeparam name="TSelf">The aggregate created.</typeparam>
+    /// <param name="draft">The draft: the generated <c>CreateRequest</c>, or a type of the app's own.</param>
+    /// <param name="before">What the opener does to the new aggregate before it is saved, awaited inside the transaction.</param>
+    /// <param name="operation">The opener's name, for its roles; filled in by the compiler.</param>
+    /// <returns>The saved aggregate, once committed.</returns>
+    protected static Task<TSelf> Create<[DynamicallyAccessedMembers(DataTrimming.Entity)] TSelf>(
+        object draft, Func<TSelf, Task> before, [CallerMemberName] string operation = "")
+        where TSelf : Aggregate<TId>
+    {
+        ArgumentNullException.ThrowIfNull(before);
+        return GeneratedDrafts.Open(operation, cancellationToken => GeneratedDrafts.Map<TSelf>(draft, cancellationToken), before);
+    }
+
+    /// <summary>
+    ///     Saves the <typeparamref name="TSelf" /> <paramref name="build" /> makes inside the write's transaction, as one write:
+    ///     the opener's roles asked, then built, its rules asked and saved, and handed back.
+    /// </summary>
+    /// <remarks>
+    ///     For a create no draft maps: <c>public static Task&lt;DeliveryNote&gt; Create(DeliveryNoteDraft d, int hours) =&gt;
+    ///     Create(async () =&gt; { var n = await Built(d); n.Take(await Unlinked(n, hours)); return n; });</c>.
+    /// </remarks>
+    /// <typeparam name="TSelf">The aggregate created.</typeparam>
+    /// <param name="build">Builds the new aggregate, awaited inside the transaction.</param>
+    /// <param name="operation">The opener's name, for its roles; filled in by the compiler.</param>
+    /// <returns>The saved aggregate, once committed.</returns>
+    protected static Task<TSelf> Create<[DynamicallyAccessedMembers(DataTrimming.Entity)] TSelf>(
+        Func<Task<TSelf>> build, [CallerMemberName] string operation = "")
+        where TSelf : Aggregate<TId>
+    {
+        ArgumentNullException.ThrowIfNull(build);
+        return GeneratedDrafts.Open<TSelf>(operation, _ => build(), before: null);
+    }
+
+    /// <summary>
+    ///     Saves the <typeparamref name="TSelf" /> <paramref name="build" /> makes inside the write's transaction, as one write,
+    ///     as <see cref="Create{TSelf}(Func{Task{TSelf}}, string)" /> does — for a build that awaits nothing.
+    /// </summary>
+    /// <typeparam name="TSelf">The aggregate created.</typeparam>
+    /// <param name="build">Builds the new aggregate: <c>() =&gt; new Supply { Note = note }</c>.</param>
+    /// <param name="operation">The opener's name, for its roles; filled in by the compiler.</param>
+    /// <returns>The saved aggregate, once committed.</returns>
+    protected static Task<TSelf> Create<[DynamicallyAccessedMembers(DataTrimming.Entity)] TSelf>(
+        Func<TSelf> build, [CallerMemberName] string operation = "")
+        where TSelf : Aggregate<TId>
+    {
+        ArgumentNullException.ThrowIfNull(build);
+        return GeneratedDrafts.Open<TSelf>(operation, _ => Task.FromResult(build()), before: null);
+    }
+#pragma warning restore CA1000
+
+    /// <summary>
+    ///     Writes <paramref name="draft" /> onto this aggregate through the mapping the generator writes: each draft member onto
+    ///     the stored member of its name, a null optional written null, a member the draft does not name kept, and child rows
+    ///     merged — a row with an id written onto that child, one without added, a child no row names removed.
+    /// </summary>
+    /// <remarks>
+    ///     An aggregate opens its update with a public one-liner — <c>public void Update(UpdateRequest r) =&gt; base.Update(r);</c>
+    ///     — and gets <c>X.Update(id, version, …)</c>.
+    /// </remarks>
+    /// <param name="draft">The draft: the generated <c>UpdateRequest</c>, or a type of the app's own.</param>
+    /// <exception cref="InvalidOperationException">No mapping was generated for the aggregate, or its assembly is given read faces only.</exception>
+    protected void Update(object draft)
+    {
+        ArgumentNullException.ThrowIfNull(draft);
+        ReadFacesOnlyWrites.Refuse(this, "Update(…)");
+        GeneratedDrafts.Apply(this, draft);
     }
 
     /// <inheritdoc/>

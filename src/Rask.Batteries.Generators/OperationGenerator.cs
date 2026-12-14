@@ -20,11 +20,12 @@ namespace Rask.Batteries.Generators;
 /// </summary>
 /// <remarks>
 /// <para>
-/// The names are the CRUD ones Rails and Laravel use: the factory is <c>private static Supply Create(…)</c> and its entry
-/// <c>Supply.Create(…)</c> builds, checks and saves it, handing it back; the main edit is the aggregate's own public
-/// <c>Update(…)</c>, whose entry is <c>Supply.Update(id, version, …)</c>; and <c>Supply.Delete(id, version)</c> only for one
-/// that declares a public <c>Delete()</c>. Every other public step keeps its own name. What
-/// the aggregate does not write has no entry, so a call to it does not compile.
+/// The names are the CRUD ones Rails and Laravel use: the create is opened by a public one-liner that goes through the
+/// base <c>Create</c> — <c>public static Task&lt;Supply&gt; Create(CreateRequest r) =&gt; Create&lt;Supply&gt;(r);</c> — and
+/// that opener IS the entry <c>Supply.Create(…)</c>, which builds, checks and saves it, handing it back; the main edit is
+/// the aggregate's own public <c>Update(…)</c>, whose entry is <c>Supply.Update(id, version, …)</c>; and
+/// <c>Supply.Delete(id, version)</c> only for one that declares a public <c>Delete()</c>. Every other public step keeps its
+/// own name. What the aggregate does not open has no entry, so a call to it does not compile.
 /// </para>
 /// <para>
 /// An operation, by convention: a public instance method declared on the aggregate itself, not generic, taking no
@@ -33,9 +34,9 @@ namespace Rask.Batteries.Generators;
 /// so do the conventions (<c>Validate</c>, <c>ValidateDelete</c>, <c>On</c>) and the names the writes already take.
 /// </para>
 /// <para>
-/// A factory, by convention: a static method declared on the aggregate that returns it (or a <c>Task</c> of it). It is
-/// private — the entry reaches it through an <c>[UnsafeAccessor]</c> — since one the caller can see would win the call
-/// over the entry (RASK173).
+/// An opener, by convention: a public static method declared on the aggregate whose body calls the base <c>Create</c>
+/// (a draft, a draft and a <c>before</c>, or a build). A static method that returns the aggregate any other way is no
+/// entry (RASK173, RASK357).
 /// </para>
 /// <para>
 /// Who may run a write is its <c>[Authorize]</c> — the method's, else the aggregate's — asked by the entry, and told at
@@ -104,17 +105,17 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
 
     internal static readonly DiagnosticDescriptor Rask173 = new(
         "RASK173",
-        "A factory is not private, so its generated entry cannot be called",
-        "'{0}.{1}' is a {2} factory, so a call to '{0}.{1}(…)' reaches it rather than the generated entry that saves "
-        + "what it builds — make it private, and '{0}.{1}(…)' builds, checks and saves the {0} in one write",
+        "A static method hands back an aggregate it has not saved",
+        "'{0}.{1}' is a {2} static method that returns a {0} without going through the base Create, so its caller gets one "
+        + "nothing saved — make it the opener, 'Create<{0}>(() => …)', and '{0}.{1}(…)' builds, checks and saves it in one write",
         DiagnosticHelp.Category,
         DiagnosticSeverity.Error,
         true,
-        description: "A static method of an aggregate that returns it is its factory, and gets a public static extension "
-                     + "entry of the same name that builds it, asks its roles and rules, saves it in one transaction and "
-                     + "hands it back. A member the caller can see wins over an extension, so a factory that is not "
-                     + "private would take every call and the entry would never run; the entry reaches a private one "
-                     + "through an [UnsafeAccessor].",
+        description: "An aggregate is created through a public opener: a static method whose body goes through the base "
+                     + "Create overloads — 'public static Task<Supply> Create(string note) => Create<Supply>(() => new Supply "
+                     + "{ Note = note });' — which asks its roles and rules, saves it in one transaction and hands it back. A "
+                     + "static method the caller can see that returns the aggregate any other way hands back one that is not "
+                     + "saved. The quick-fix makes it the opener, keeping its name and parameters.",
         helpLinkUri: DiagnosticHelp.Link("RASK173"));
 
     /// <inheritdoc />
@@ -142,14 +143,16 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
             return null;
         }
 
-        var roles = DeclaredRolesOf(symbol, ctx.SemanticModel.Compilation, cancellationToken);
+        var compilation = ctx.SemanticModel.Compilation;
+        var roles = DeclaredRolesOf(symbol, compilation, cancellationToken);
 
         var problems = new List<OperationProblem>();
-        var operations = WrittenOperations(symbol, roles, problems, ctx.SemanticModel.Compilation);
+        var openers = OpenersOf(symbol, compilation, cancellationToken);
+        var operations = WrittenOperations(symbol, roles, problems, compilation, openers);
 
-        // An aggregate that writes no Create gets one; the user, its account's.
-        var account = AccountWritesOf(symbol, roles, operations, ctx.SemanticModel.Compilation, cancellationToken);
-        var defaults = AggregateShape.IsAccount(symbol) ? null : DefaultsOf(symbol, roles, ctx.SemanticModel.Compilation, cancellationToken);
+        // The writes the aggregate opens with a draft are mapped and get their entries; the user, its account's.
+        var account = AccountWritesOf(symbol, roles, operations, compilation, cancellationToken);
+        var defaults = AggregateShape.IsAccount(symbol) ? null : DefaultsOf(symbol, roles, openers, problems, compilation, cancellationToken);
         AddDefaults(operations, defaults);
         operations.AddRange(account?.Forms ?? new EquatableArray<Operation>([]));
 
@@ -159,13 +162,13 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         // An aggregate with no entry still tells its writes' rules — a base class's — to the saves
         // that are no entry and to Authorize(…); one whose writes are all open has nothing to tell.
         var rules = RulesTable(symbol, roles, operations);
-        if (operations.Count == 0 && problems.Count == 0 && delete is null && account is null &&
+        if (operations.Count == 0 && problems.Count == 0 && delete is null && account is null && defaults is null &&
             rules.All(static r => r.Rule is not { Grants.Count: > 0 }))
         {
             return null;
         }
 
-        return new OperatedAggregate(
+        return WithOpenerCalls(new OperatedAggregate(
             symbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
             symbol.Name,
             symbol.ContainingNamespace.IsGlobalNamespace ? null : symbol.ContainingNamespace.ToDisplayString(),
@@ -173,9 +176,9 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
             AggregateShape.HasVersion(symbol),
             new EquatableArray<Operation>(operations),
             new EquatableArray<OperationProblem>(problems),
-            ctx.SemanticModel.Compilation.GetTypeByMetadataName(OperationFormType) is not null,
+            compilation.GetTypeByMetadataName(OperationFormType) is not null,
             delete,
-            ctx.SemanticModel.Compilation.GetTypeByMetadataName(EditorType) is not null,
+            compilation.GetTypeByMetadataName(EditorType) is not null,
             symbol.DeclaredAccessibility == Accessibility.Public ? "public" : "internal",
             defaults?.Members ?? account?.Members,
             defaults?.Rows ?? account?.Rows ?? new EquatableArray<RowType>([]),
@@ -185,15 +188,53 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
             Account = account?.Entry,
             Partial = IsPartial(symbol),
             TakenNames = new EquatableArray<string>(symbol.MemberNames.Where(static n => n.EndsWith("Request", StringComparison.Ordinal)).ToList()),
-        };
+            Mappings = defaults?.Mappings ?? new EquatableArray<DraftMapping>([]),
+            Reasons = new EquatableArray<NamedReason>(ManyAggregatesOf(openers, roles)),
+        });
     }
 
-    // The Create a default write adds goes first.
+    // The reason each create opener gives in Configure for writing more than one aggregate, by its name — the run of the
+    // base Create reads it (GeneratedDrafts.Declare).
+    private static List<NamedReason> ManyAggregatesOf(OpenerSet openers, DeclaredRoles roles)
+    {
+        var reasons = new List<NamedReason>();
+        foreach (var name in openers.Creates.Select(static o => o.Method.Name).Distinct(StringComparer.Ordinal))
+        {
+            if (roles.Said.TryGetValue(name, out var said) && said.ManyAggregates is { } reason)
+            {
+                reasons.Add(new NamedReason(name, reason));
+            }
+        }
+
+        return reasons;
+    }
+
+    // The Create and Update the draft openers add go first, so their forms are the ones Form.For and the editor take.
     private static void AddDefaults(List<Operation> operations, DefaultWrites? defaults)
     {
-        if (defaults is not null)
+        if (defaults?.Update is { } update)
         {
-            operations.Insert(0, defaults.Create);
+            operations.Insert(0, update);
+        }
+
+        if (defaults?.Create is { } create)
+        {
+            operations.Insert(0, create);
+        }
+
+        if (defaults is null || defaults.Mappings.Count == 0)
+        {
+            return;
+        }
+
+        // An opener of a draft of the app's own builds unsaved through its mapping too: `X.New(draft)`.
+        for (var i = 0; i < operations.Count; i++)
+        {
+            if (operations[i] is { Factory: true, Opener: not null, Synthesized: false, Parameters.Count: 1 } opener &&
+                defaults.Mappings.FirstOrDefault(m => !m.Update && string.Equals(m.Draft, opener.Parameters[0].Type.TrimEnd('?'), StringComparison.Ordinal)) is { } mapping)
+            {
+                operations[i] = opener with { Mapping = mapping.Method };
+            }
         }
     }
 
@@ -218,13 +259,22 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
 
     // The operations and factories the aggregate writes, each with its entry; what keeps one from it recorded in problems.
     private static List<Operation> WrittenOperations(
-        INamedTypeSymbol symbol, DeclaredRoles roles, List<OperationProblem> problems, Compilation compilation)
+        INamedTypeSymbol symbol, DeclaredRoles roles, List<OperationProblem> problems, Compilation compilation, OpenerSet openers)
     {
         var operations = new List<Operation>();
 
-        // A public Update(…) is the main edit, and gets its X.Update(id, version, …) as any step does.
+        // A public Update(…) is the main edit, and gets its X.Update(id, version, …) as any step does. A static method is a
+        // write only as a public opener — one that goes through the base Create — and the opener of the generated
+        // CreateRequest, like the update opener of the UpdateRequest, is mapped and given its entries by DefaultsOf.
         foreach (var method in symbol.GetMembers().OfType<IMethodSymbol>().Where(m => IsOperation(m, symbol) || IsFactory(m, symbol)))
         {
+            if (method.IsStatic
+                    ? openers.CreateOf(method) is not { DefaultRequest: false } || method.DeclaredAccessibility != Accessibility.Public
+                    : openers.UpdateOf(method) is { DefaultRequest: true })
+            {
+                continue;
+            }
+
             if (OperationOf(method, symbol, roles, problems, compilation) is { } operation)
             {
                 operations.Add(operation);
@@ -244,12 +294,6 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
     {
         var location = SymbolLocation.From(method);
         var factory = method.IsStatic;
-        // A factory the caller can see would take the entry's calls: none is generated (CrudNamesAnalyzer says RASK173).
-        if (factory && method.DeclaredAccessibility != Accessibility.Private)
-        {
-            return null;
-        }
-
         var taken = factory ? FactoryEntryParameters : EntryParameters;
         if (method.Parameters.FirstOrDefault(p => taken.Contains(p.Name, StringComparer.Ordinal)) is { } clash)
         {
@@ -275,7 +319,8 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
             !factory && AggregateShape.HasVersion(symbol) && ReadsOneWay(method, compilation),
             location,
             factory ? method.ReturnType.ToDisplayString(TypeFormat) : null,
-            ReturnsSelf: !factory && HandsBackSelf(method, symbol));
+            ReturnsSelf: !factory && HandsBackSelf(method, symbol),
+            Opener: factory ? method.Name : null);
     }
 
     // Whether the entry without a version reads one way: `X.Book(id, 3)` would be the versioned entry given version 3
@@ -504,8 +549,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
 
             foreach (var problem in aggregate.Problems)
             {
-                var descriptor = string.Equals(problem.Id, Rask214.Id, StringComparison.Ordinal) ? Rask214 : Rask171;
-                context.ReportDiagnostic(Diagnostic.Create(descriptor, problem.Location?.ToLocation(), aggregate.Name, problem.Method, problem.Clash));
+                context.ReportDiagnostic(Diagnostic.Create(ProblemDescriptor(problem.Id), problem.Location?.ToLocation(), aggregate.Name, problem.Method, problem.Clash));
             }
 
             var hint = aggregate.FullyQualifiedName.Replace("global::", "") + ".Operations.g.cs";
@@ -551,6 +595,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
 
         AppendFactoryAccessors(s, aggregate);
         AppendRules(s, aggregate);
+        AppendDraftDeclaration(s, aggregate);
         if (aggregate.Defaults is { } defaults)
         {
             s.Append(defaults);
@@ -577,10 +622,29 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
                 continue;
             }
 
-            if (operation.Factory)
+            if (operation is { Factory: true, Synthesized: false, Opener: not null })
+            {
+                // A public opener is its own entry: beside it only what Form.For, a form's rules and New ask.
+                factories++;
+                AppendOpenerEntry(s, aggregate, operation);
+                AppendOpenerDryRun(s, aggregate, operation);
+                if (operation.Mapping is { } mapping)
+                {
+                    AppendMappedNew(s, aggregate, operation, mapping);
+                }
+            }
+            else if (operation.Factory)
             {
                 var accessor = AccessorName(operation, factories++);
-                AppendFactoryEntry(s, aggregate, operation, accessor);
+                if (operation.Opener is not null && RequestReady(aggregate, operation))
+                {
+                    AppendRequestedCreate(s, aggregate, operation, accessor);
+                }
+                else
+                {
+                    AppendFactoryEntry(s, aggregate, operation, accessor);
+                }
+
                 AppendFactoryDryRun(s, aggregate, operation, accessor);
                 if (string.Equals(operation.Name, CreateName, StringComparison.Ordinal))
                 {
@@ -642,8 +706,8 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         var index = 0;
         foreach (var operation in aggregate.Operations.Where(static o => o.Factory))
         {
-            // A generated default Create is written in full beside the accessors, under the same name.
-            if (operation.Synthesized)
+            // A synthesized Create is written in full beside the accessors, under the same name; an opener is public.
+            if (operation.Synthesized || operation.Opener is not null)
             {
                 index++;
                 continue;
@@ -1032,7 +1096,16 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
 
         /// <summary>The names its own members take that end in <c>Request</c>: no request is nested under one of them.</summary>
         public EquatableArray<string> TakenNames { get; init; } = new([]);
+
+        /// <summary>The mappings of the drafts of the app's own types its openers take.</summary>
+        public EquatableArray<DraftMapping> Mappings { get; init; } = new([]);
+
+        /// <summary>The reason each create opener gives for writing more than one aggregate, by its name.</summary>
+        public EquatableArray<NamedReason> Reasons { get; init; } = new([]);
     }
+
+    /// <summary>The reason a write gives for writing more than one aggregate (<c>manyAggregates:</c>), under its name.</summary>
+    private sealed record NamedReason(string Name, string Reason);
 
     /// <summary>The delete entry an aggregate that can be deleted gets, with the rule its delete asks.</summary>
     private sealed record DeleteEntry(WriteRule? Rule);
@@ -1050,7 +1123,9 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         string? ReturnType = null,
         bool Synthesized = false,
         bool ReturnsSelf = false,
-        bool Account = false);
+        bool Account = false,
+        string? Opener = null,
+        string? Mapping = null);
 
     /// <summary>The rows <c>forUpdate:</c> locks: the aggregate's own (no navigation), or one child collection's.</summary>
     private sealed record RowLock(string? Navigation, string? Child);

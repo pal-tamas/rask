@@ -231,15 +231,49 @@ public sealed partial class OperationGenerator
             AppendRequestRules(s, aggregate, operation);
         }
 
+        AppendRequestMappings(s, aggregate, requested);
+
+        // The opener of the CreateRequest is `X.Create(request)` itself: no entry of the request is generated over it.
+        var entries = requested.Where(static o => o is not { Factory: true, Synthesized: true, Opener: not null }).ToList();
+        if (entries.Count == 0)
+        {
+            return;
+        }
+
         s.AppendLine();
         s.Append("    extension(").Append(aggregate.FullyQualifiedName).AppendLine(")");
         s.AppendLine("    {");
-        foreach (var operation in requested)
+        foreach (var operation in entries)
         {
             AppendRequestEntry(s, aggregate, operation);
+            if (operation is { Factory: false, Synthesized: true, Opener: not null } && aggregate.Versioned)
+            {
+                AppendVersionedRequestEntry(s, aggregate, operation);
+            }
         }
 
         s.AppendLine("    }");
+    }
+
+    // `Product.Update(id, version, request)`: the request run at the version the caller read, whatever the request says.
+    private static void AppendVersionedRequestEntry(StringBuilder s, OperatedAggregate aggregate, Operation operation)
+    {
+        var request = RequestName(aggregate, operation);
+        s.Append("        /// <summary>Runs <c>").Append(operation.Opener).AppendLine("(request)</c> on the aggregate at the version the caller read.</summary>");
+        s.AppendLine("        /// <param name=\"id\">The id of the aggregate.</param>");
+        s.AppendLine("        /// <param name=\"version\">The version the caller read: a save since is refused.</param>");
+        s.AppendLine("        /// <param name=\"request\">What the update is given.</param>");
+        s.AppendLine("        /// <param name=\"cancellationToken\">Cancels the operation.</param>");
+        s.AppendLine("        /// <returns>The saved aggregate, once committed.</returns>");
+        s.Append("        [global::System.CodeDom.Compiler.GeneratedCode(\"").Append(Tool).AppendLine("\", \"1\")]");
+        s.Append("        public static ").Append(EntryTask(aggregate, operation)).Append(' ').Append(operation.Name).Append('(').Append(aggregate.IdType).Append(" id, int version, ")
+            .Append(request).Append(" request, ").Append(TokenFqn).AppendLine(" cancellationToken = default)");
+        s.AppendLine("        {");
+        s.AppendLine("            global::System.ArgumentNullException.ThrowIfNull(request);");
+        s.AppendLine("            request.Version = version;");
+        s.Append("            return ").Append(aggregate.FullyQualifiedName).Append('.').Append(operation.Name).AppendLine("(id, request, cancellationToken);");
+        s.AppendLine("        }");
+        s.AppendLine();
     }
 
     // The entry's dry run over its request, asked as Form.For's is: as each field is left and once more on submit — every
@@ -358,6 +392,12 @@ public sealed partial class OperationGenerator
         {
             s.Append(aggregate.FullyQualifiedName).Append('.').Append(operation.Name).Append('(')
                 .Append(string.Concat(operation.Parameters.Select(static p => p.Name + ", "))).Append("cancellationToken)");
+        }
+        else if (operation is { Synthesized: true, Opener: { } opener })
+        {
+            // The update opener is handed the request itself, which its mapping reads again on the loaded aggregate.
+            var run = operation with { Call = "{ " + Self + "." + opener + "(" + parameter + "); return " + TaskFqn + ".FromResult(" + Self + "); }" };
+            s.Append(RunCall(aggregate, run, aggregate.Versioned ? parameter + ".Version" : "null"));
         }
         else
         {

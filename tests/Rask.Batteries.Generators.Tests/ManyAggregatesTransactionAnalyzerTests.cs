@@ -17,7 +17,7 @@ public class ManyAggregatesTransactionAnalyzerTests
         {
             private Tank() { }
             public void Fill(int litres) { }
-            private static Tank Open(string name, int code) => new();
+            public static Task<Tank> Open(string name, int code) => Create<Tank>(() => new Tank());
             public static Task<int> Probe(Guid id) => Task.FromResult(0);
         }
         // What the operation generator writes into the aggregate: an entry beside an operation and a factory.

@@ -6,11 +6,11 @@ using Rask.Values;
 namespace Rask.Site.DataDemo;
 
 /// <summary>
-///     The one aggregate: a note with a title, a body and a checklist. Its factory is <c>Note.Create(title, body)</c> —
-///     the add form is <c>Form.For(Note.Create)</c> — its <c>Update</c> is generated (<c>IUpdatable</c>), the checklist's
-///     rows among what it takes, and the generator writes <c>Note.Where(…)</c> to query it.
+///     The one aggregate: a note with a title, a body and a checklist. Its create opener is <c>Note.Create(title, body)</c>
+///     — the add form is <c>Form.For(Note.Create)</c> — its update opener maps the generated <c>UpdateRequest</c>, the
+///     checklist's rows among what it takes, and the generator writes <c>Note.Where(…)</c> to query it.
 /// </summary>
-public sealed class Note : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdatable, IDeletable
+public sealed partial class Note : Aggregate<Guid>, IHasTimestamps, IVersioned
 {
     /// <summary>What the list shows first, and what a search ranks highest.</summary>
     [MaxLength(120)]
@@ -28,13 +28,24 @@ public sealed class Note : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdatab
     public static void Configure(EntityTypeBuilder<Note> note) => note.InOrder(n => n.Items);
 
     /// <summary>
-    ///     A new note: its generated entry <c>Note.Create(title, body)</c> saves it — the seed rows, and the add form,
+    ///     A new note, saved: the opener is the entry <c>Note.Create(title, body)</c> — the seed rows, and the add form,
     ///     <c>Form.For(Note.Create)</c>, which asks <see cref="NoteTitle" />'s rules as the title is left.
     /// </summary>
-#pragma warning disable S1144 // reached by its generated entry Note.Create(…) through an [UnsafeAccessor], which Sonar does not see
-    private static Note Create(NoteTitle title, string? body = null) =>
-        new() { Title = title.Value, Body = string.IsNullOrWhiteSpace(body) ? null : body };
-#pragma warning restore S1144
+    /// <param name="title">The note's title.</param>
+    /// <param name="body">Its text, or nothing.</param>
+    /// <returns>The saved note.</returns>
+    public static Task<Note> Create(NoteTitle title, string? body = null) =>
+        Create<Note>(() => new Note { Title = title.Value, Body = string.IsNullOrWhiteSpace(body) ? null : body });
+
+    /// <summary>
+    ///     The edit: <c>Note.Update(id, version, request)</c> writes the title, the body and the checklist — a row with an id
+    ///     onto its item, one without added, an item no row names removed.
+    /// </summary>
+    /// <param name="r">The note as the form says it should be.</param>
+    public void Update(UpdateRequest r) => base.Update(r);
+
+    /// <summary>Deletes the note: <c>Note.Delete(id, version)</c> and the editor's Delete, its <see cref="Deleting" /> asked first.</summary>
+    public new void Delete() => base.Delete();
 
     /// <summary>
     ///     An operation: its generated entry <c>Note.Rename(id, version, title)</c> saves it, and

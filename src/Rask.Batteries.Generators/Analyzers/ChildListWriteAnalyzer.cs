@@ -11,12 +11,12 @@ namespace Rask.Batteries.Generators.Analyzers;
 /// <summary>
 ///     RASK309 — an aggregate's whole list of children is written by hand: a member holding children is assigned
 ///     (<c>Lines = rows.Select(Line.For).ToList()</c>) outside a constructor or an object initializer, or the write the
-///     generated <c>Update</c> makes of a list (<c>GeneratedModelWrites.Children</c>, <c>Links</c>) is called from
-///     hand-written code.
+///     generated mapping of <c>base.Update(draft)</c> makes of a list (<c>GeneratedModelWrites.Children</c>, <c>Links</c>)
+///     is called from hand-written code.
 /// </summary>
 /// <remarks>
 ///     <para>
-///         The generated <c>Update</c> alone makes the children what a form's rows say — a row naming a child's
+///         <c>base.Update(draft)</c> alone makes the children what a draft's rows say — a row naming a child's
 ///         <c>Id</c> writes it, a row with none adds one, a child no row names goes — so one rule decides what a list
 ///         write is, and every app writes it the same way. A hand-written copy of it is a second one, which drifts. The
 ///         aggregate's own verbs (<c>Parts.Add(part)</c>, <c>Parts.Remove(part)</c>) change one child at a time and stay
@@ -35,15 +35,16 @@ public sealed class ChildListWriteAnalyzer : DiagnosticAnalyzer
     private static readonly DiagnosticDescriptor Rask309 = new(
         "RASK309",
         "A child list is written by hand",
-        "'{0}' writes the whole list of {1}'s children by hand — only the generated Update does: say IUpdatable and leave "
-        + "Update to Rask (its rows name each child by Id), or change one child at a time with Add and Remove",
+        "'{0}' writes the whole list of {1}'s children by hand — only base.Update(draft) does: open the update with "
+        + "'public void Update(UpdateRequest r) => base.Update(r);' (its rows name each child by Id), or change one child "
+        + "at a time with Add and Remove",
         DiagnosticHelp.Category,
         DiagnosticSeverity.Error,
         isEnabledByDefault: true,
-        description: "The generated Update takes an aggregate's children as rows — a row whose Id is a child's writes "
-                     + "it, a row with none adds one, a child no row names goes — and is the one write of a whole list. "
-                     + "Assigning a member that holds children, or calling the generated Update's own list write, is "
-                     + "a second one written by hand. Add and Remove on the aggregate stay its own verbs.",
+        description: "base.Update(draft) takes an aggregate's children as a draft's rows — a row whose Id is a child's "
+                     + "writes it, a row with none adds one, a child no row names goes, a null list keeps them — and is the "
+                     + "one write of a whole list. Assigning a member that holds children, or calling that mapping's own "
+                     + "list write, is a second one written by hand. Add and Remove on the aggregate stay its own verbs.",
         helpLinkUri: DiagnosticHelp.Link("RASK309"));
 
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } = ImmutableArray.Create(Rask309);
@@ -65,7 +66,7 @@ public sealed class ChildListWriteAnalyzer : DiagnosticAnalyzer
         });
     }
 
-    // GeneratedModelWrites.Children/Links: the generated Update's own, called by hand.
+    // GeneratedModelWrites.Children/Links: the generated mapping's own, called by hand.
     private static void AnalyzeCall(OperationAnalysisContext context)
     {
         var call = (IInvocationOperation)context.Operation;

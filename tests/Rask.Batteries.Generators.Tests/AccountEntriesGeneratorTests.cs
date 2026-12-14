@@ -110,7 +110,7 @@ public class AccountEntriesGeneratorTests
     }
 
     [Fact]
-    public void A_user_that_writes_its_own_create_keeps_it_and_still_gets_the_update_and_the_delete()
+    public void A_user_that_opens_its_own_create_keeps_it_and_still_gets_the_update_and_the_delete()
     {
         var run = Run("""
             using System;
@@ -122,7 +122,7 @@ public class AccountEntriesGeneratorTests
                 {
                     public string FullName { get; private set; } = "";
 
-                    private static User Create(string fullName) => new() { FullName = fullName };
+                    public static System.Threading.Tasks.Task<User> Create(string fullName) => Create<User>(() => new User { FullName = fullName });
                 }
             }
             """);

@@ -773,3 +773,13 @@ static Rask.Data.GeneratedDomainRules.CreatingOf(object! entity) -> System.Colle
 static Rask.Data.GeneratedDomainRules.UpdatingOf(object! entity, Rask.Data.Changes! changed) -> System.Collections.Generic.IAsyncEnumerable<Rask.Values.Problem>!
 static Rask.Data.GeneratedDomainRules.DeletingOf(object! entity) -> System.Collections.Generic.IAsyncEnumerable<Rask.Values.Problem>!
 static Rask.Data.GeneratedDomainRules.Add<TEntity>(System.Collections.Generic.IReadOnlyList<Rask.Data.CheckedProperty!>! properties, System.Collections.Generic.IReadOnlyList<System.ComponentModel.DataAnnotations.ValidationAttribute!>! typeChecks, System.Func<TEntity!, System.Collections.Generic.IAsyncEnumerable<Rask.Values.Problem>!>? saving, System.Func<TEntity!, System.Collections.Generic.IAsyncEnumerable<Rask.Values.Problem>!>? creating, System.Func<TEntity!, Rask.Data.Changes!, System.Collections.Generic.IAsyncEnumerable<Rask.Values.Problem>!>? updating, System.Func<TEntity!, System.Collections.Generic.IAsyncEnumerable<Rask.Values.Problem>!>? deleting, System.Func<System.ComponentModel.DataAnnotations.ValidationAttribute!, object?, string!, string!>? words) -> void
+Rask.Data.Aggregate<TId>.Update(object! draft) -> void
+static Rask.Data.Aggregate<TId>.Create<TSelf>(object! draft, string! operation = "") -> System.Threading.Tasks.Task<TSelf!>!
+static Rask.Data.Aggregate<TId>.Create<TSelf>(object! draft, System.Action<TSelf!>! before, string! operation = "") -> System.Threading.Tasks.Task<TSelf!>!
+static Rask.Data.Aggregate<TId>.Create<TSelf>(object! draft, System.Func<TSelf!, System.Threading.Tasks.Task!>! before, string! operation = "") -> System.Threading.Tasks.Task<TSelf!>!
+static Rask.Data.Aggregate<TId>.Create<TSelf>(System.Func<System.Threading.Tasks.Task<TSelf!>!>! build, string! operation = "") -> System.Threading.Tasks.Task<TSelf!>!
+static Rask.Data.Aggregate<TId>.Create<TSelf>(System.Func<TSelf!>! build, string! operation = "") -> System.Threading.Tasks.Task<TSelf!>!
+Rask.Data.GeneratedDrafts
+static Rask.Data.GeneratedDrafts.Declare<TAggregate>(System.Func<object!, System.Threading.CancellationToken, System.Threading.Tasks.Task<TAggregate!>!>? create, System.Action<TAggregate!, object!>? update, System.Func<string!, string?>? manyAggregates) -> void
+static Rask.Data.GeneratedDrafts.Undrafted<TAggregate>(object? draft) -> System.InvalidOperationException!
+static Rask.Data.GeneratedDrafts.Unsaved<TAggregate>(System.Func<System.Threading.Tasks.Task<TAggregate!>!>! opener) -> System.Threading.Tasks.Task<TAggregate!>!
