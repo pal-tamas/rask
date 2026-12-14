@@ -30,6 +30,6 @@ internal sealed class AddBehaviorCallShape : IRetiredCqrsShape
         }
 
         var verb = access.Name.Identifier.ValueText;
-        return (access.Name.GetLocation(), $"{verb} {PipelineBehaviorShape.Retired} — delete the call");
+        return (access.Name.Identifier.GetLocation(), $"{verb} {PipelineBehaviorShape.Retired} — delete the call");
     }
 }

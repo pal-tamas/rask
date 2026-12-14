@@ -35,7 +35,7 @@ internal sealed class DispatchCallShape : IRetiredCqrsShape
         }
 
         var verb = access.Name.Identifier.ValueText;
-        return (access.Name.GetLocation(),
+        return (access.Name.Identifier.GetLocation(),
             $"{verb} on the dispatcher is retired with Rask.Cqrs' queries and commands — " + RetiredSyntax.ReadsAndWrites);
     }
 
