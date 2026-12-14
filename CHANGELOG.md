@@ -153,6 +153,12 @@ them until tagged releases begin.
   `ConfirmLeaveLeave` read "Elveti a módosításokat?", "Mégse" and "Elvetés" now.
 
 ### Fixed
+- **A save after EF Core built the model again is written, not refused** (Rask.Data). What a `Find` read is remembered
+  for the next `Save` as values of the model it was read through. EF Core keeps the models of every context sharing
+  its internal services in one cache of bounded size and builds one again once the cache lets it go, and its new
+  instance refused the values read through the old one — "The property 'Id' belongs to the type 'Shop', but is being used with an instance of type
+  'Shop'" — failing the save. Such a save now goes over the row as it is now, as one whose read was never seen, its
+  `Version` still the one read.
 - **`page.Submit()` returns once the save's answer is on the page** (Rask.Testing.Playwright, Rask.Server runtime). A save
   that only redrew part of the page — no move, no dialog closed, no field message, no toast — met none of the ends
   Submit waited for, so every such submit waited out `RaskSite.Patience` (a minute) before it returned. Submit now also
