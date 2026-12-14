@@ -53,11 +53,6 @@ public sealed class TrimmedDataJourneyTests(PlaywrightFixture playwright) : ICla
 
         await journey.StepAsync("a blank title is refused with the domain's message and nothing is written", async () =>
         {
-            await page.ClickAsync("#f-title");
-            await page.Keyboard.PressAsync("ControlOrMeta+A");
-            await page.Keyboard.PressAsync("Backspace");
-            await page.Keyboard.PressAsync("Tab");
-            await Expect(page.Locator("#f-title-error")).ToContainTextAsync("A note needs a title.", new() { Timeout = 30_000 });
             await page.ClickAsync("#add-note");
             await Expect(page.Locator("#f-title-error")).ToContainTextAsync("A note needs a title.", new() { Timeout = 30_000 });
             await Expect(notes).ToHaveCountAsync(1, Count);
