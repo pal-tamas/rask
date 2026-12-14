@@ -16,11 +16,11 @@ namespace Rask.Wasm.Fixture.Wasm;
 [Route("/data")]
 public sealed partial class DataPage(NotesReady ready) : Component
 {
-    // Every note, newest first: a save of a note reads it again.
+    // Every note, by title: a save of a note reads it again.
     private Query<List<NoteRead>> Notes => Query(async () =>
     {
         await ready.Task.ConfigureAwait(false);
-        return await Note.OrderByDescending(n => n.CreatedAt).Take(50).ConfigureAwait(false);
+        return await Note.OrderBy(n => n.Title).Take(50).ConfigureAwait(false);
     });
 
     protected override Component? Render()
