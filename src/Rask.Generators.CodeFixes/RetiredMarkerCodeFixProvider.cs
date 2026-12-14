@@ -74,7 +74,16 @@ public sealed class RetiredMarkerCodeFixProvider : RaskCodeFixProvider<SimpleBas
     }
 
     /// <summary>What one marker's fix writes into the class: the openers, and whether it writes the Delete.</summary>
-    private sealed record Plan(List<string> Openers, bool WritesOpeners, bool Deletes, bool WritesDelete);
+    private sealed class Plan(List<string> openers, bool writesOpeners, bool deletes, bool writesDelete)
+    {
+        public List<string> Openers { get; } = openers;
+
+        public bool WritesOpeners { get; } = writesOpeners;
+
+        public bool Deletes { get; } = deletes;
+
+        public bool WritesDelete { get; } = writesDelete;
+    }
 
     // The first marker the class says writes the openers; the first deleting one writes the Delete — so the fixes of one
     // class write at places of their own.
