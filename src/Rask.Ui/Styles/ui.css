@@ -1007,7 +1007,6 @@
     pointer-events: auto;
     max-height: min(24rem, 50dvh);
     overflow-y: auto;
-    overscroll-behavior: contain;
   }
 
   [data-ui-toast] > [data-ui-toast-dialog] {
