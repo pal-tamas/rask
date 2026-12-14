@@ -21456,3 +21456,9 @@ Rask.Core.Globalization.RaskString.ValidationInUseBy = 321 -> Rask.Core.Globaliz
 Rask.Core.Globalization.RaskString.EditorSaved = 322 -> Rask.Core.Globalization.RaskString
 Rask.Core.Globalization.RaskString.EditorDeleted = 323 -> Rask.Core.Globalization.RaskString
 Rask.Core.Globalization.RaskString.EditorDeleteHeading = 324 -> Rask.Core.Globalization.RaskString
+Rask.ProblemsRefused
+Rask.ProblemsRefused.extension(Rask.UnprocessableContent!)
+static Rask.ProblemsRefused.When(params System.Collections.Generic.IEnumerable<Rask.Values.Problem>! problems) -> void
+static Rask.ProblemsRefused.extension(Rask.UnprocessableContent!).When(params System.Collections.Generic.IEnumerable<Rask.Values.Problem>! problems) -> void
+static Rask.ProblemsRefused.Of(params System.Collections.Generic.IEnumerable<Rask.Values.Problem>! problems) -> Rask.UnprocessableContent!
+static Rask.ProblemsRefused.extension(Rask.UnprocessableContent!).Of(params System.Collections.Generic.IEnumerable<Rask.Values.Problem>! problems) -> Rask.UnprocessableContent!

@@ -312,7 +312,7 @@ public sealed class PruneTests : IDisposable
 
         var refused = await Assert.ThrowsAsync<InvalidOperationException>(() => Start(app));
 
-        Assert.Contains("CheckedRow overrides DeletionRules()", refused.Message, StringComparison.Ordinal);
+        Assert.Contains("CheckedRow overrides Deleting()", refused.Message, StringComparison.Ordinal);
     }
 
     [Fact]

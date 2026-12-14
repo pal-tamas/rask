@@ -60,9 +60,9 @@ public sealed class ClaimedFill : Aggregate<Guid>, IBelongsTo<GuidShop>, IVersio
 
     public void Correct(decimal litres) => Litres = litres;
 
-    protected override async IAsyncEnumerable<Problem> Rules()
+    protected override async IAsyncEnumerable<Problem> Updating(Changes changed)
     {
-        if (!IsNew && HeldBy is not null && IsChanged(except: () => HeldBy))
+        if (HeldBy is not null && changed.AnyExcept(() => HeldBy))
         {
             yield return Problem.Whole(Kept);
         }

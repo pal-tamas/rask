@@ -151,7 +151,7 @@ public sealed partial class App(NotesReady ready, BrowserSqliteOwnership ownersh
         ];
 
     // A form over the generated Update, which takes the checklist as rows: an editable list, a row per item the note
-    // holds, a blank item refused by NoteItem's Rules() under its own row (Items[1].Text). A row names its
+    // holds, a blank item refused by NoteItem's Saving() under its own row (Items[1].Text). A row names its
     // item by Id: the Update writes it, adds a row with none, and lets go of an item no row names.
     private static Component Checklist(Guid newest) =>
         Section.Aria("label", "The newest note's checklist")[
@@ -183,7 +183,7 @@ public sealed partial class App(NotesReady ready, BrowserSqliteOwnership ownersh
             Ui.Button.Primary.Id("add-note").Type(Ui.ButtonType.Submit)["Add note"]
         ]];
 
-    // A note's editor over the list, at /<id>/edit: Note's Rename, and Note's Delete, which its DeletionRules() may refuse.
+    // A note's editor over the list, at /<id>/edit: Note's Rename, and Note's Delete, which its Deleting() may refuse.
     // Note's create takes a body its rename does not, so the editor is given the one form it draws; its heading is Note's
     // own name, "Edit note".
     private static UiAggregateEditor<Note, Guid, object> Editor() =>

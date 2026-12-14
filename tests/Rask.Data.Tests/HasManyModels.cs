@@ -58,7 +58,7 @@ public sealed class CargoPart : Entity<Guid>
 
     internal void Take(CargoPartSpec spec) => (Hold, Tonnes) = (spec.Hold, spec.Tonnes);
 
-    protected override async IAsyncEnumerable<Problem> Rules()
+    protected override async IAsyncEnumerable<Problem> Saving()
     {
         if (Tonnes <= 0)
         {
