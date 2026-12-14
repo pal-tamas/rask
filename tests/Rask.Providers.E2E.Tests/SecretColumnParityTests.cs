@@ -223,66 +223,66 @@ public abstract class SecretColumnParityTests : ParityTests<StrongboxDbContext>
         }
     }
 
-    private async Task<(Guid, Guid, Guid)> SeedAsync(params (string Name, string? Key)[] boxes)
+    private async Task<(string, string, string)> SeedAsync(params (string Name, string? Key)[] boxes)
     {
         var made = boxes.Select(static b => Strongbox.Called(b.Name, b.Key is null ? null : StrongboxKey.Create(b.Key), "pw-" + b.Name)).ToList();
         await using var db = Open();
         db.Boxes.AddRange(made);
         await db.SaveChangesAsync(Ct);
-        return (made[0].Id, made.ElementAtOrDefault(1)?.Id ?? Guid.Empty, made.ElementAtOrDefault(2)?.Id ?? Guid.Empty);
+        return (boxes[0].Name, boxes.Length > 1 ? boxes[1].Name : "", boxes.Length > 2 ? boxes[2].Name : "");
     }
 
     // What the column holds, read past the model's converters.
-    private async Task<string?> ColumnAsync(Guid id, string property)
+    private async Task<string?> ColumnAsync(string name, string property)
     {
         await using var db = Open();
-        var (table, key, column) = Names(db, property);
+        var (table, nameColumn, column) = Names(db, property);
         var connection = db.Database.GetDbConnection();
         await db.Database.OpenConnectionAsync(Ct);
         await using var command = connection.CreateCommand();
-#pragma warning disable CA2100 // the names are the model's, delimited by the provider; the id is a parameter
-        command.CommandText = $"SELECT {column} FROM {table} WHERE {key} = @id";
+#pragma warning disable CA2100 // the names are the model's, delimited by the provider; the name is a parameter
+        command.CommandText = $"SELECT {column} FROM {table} WHERE {nameColumn} = @name";
 #pragma warning restore CA2100
-        AddId(command, db, id);
+        AddName(command, name);
         return await command.ExecuteScalarAsync(Ct) is string text ? text : null;
     }
 
     // Puts text into the column past the model's converters, as a column held before it was a secret.
-    private async Task OverwriteAsync(Guid id, string property, string text)
+    private async Task OverwriteAsync(string name, string property, string text)
     {
         await using var db = Open();
-        var (table, key, column) = Names(db, property);
+        var (table, nameColumn, column) = Names(db, property);
         var connection = db.Database.GetDbConnection();
         await db.Database.OpenConnectionAsync(Ct);
         await using var command = connection.CreateCommand();
 #pragma warning disable CA2100 // the names are the model's, delimited by the provider; the values are parameters
-        command.CommandText = $"UPDATE {table} SET {column} = @text WHERE {key} = @id";
+        command.CommandText = $"UPDATE {table} SET {column} = @text WHERE {nameColumn} = @name";
 #pragma warning restore CA2100
         var parameter = command.CreateParameter();
         parameter.ParameterName = "@text";
         parameter.Value = text;
         command.Parameters.Add(parameter);
-        AddId(command, db, id);
+        AddName(command, name);
         await command.ExecuteNonQueryAsync(Ct);
     }
 
-    // SQLite keeps a Guid as its text; the servers as a uniqueidentifier and a uuid.
-    private static void AddId(System.Data.Common.DbCommand command, DbContext db, Guid id)
+    // Rows are found by their name: how each provider keeps a Guid key is the provider's own.
+    private static void AddName(System.Data.Common.DbCommand command, string name)
     {
         var parameter = command.CreateParameter();
-        parameter.ParameterName = "@id";
-        parameter.Value = db.Database.IsSqlite() ? id.ToString().ToUpperInvariant() : id;
+        parameter.ParameterName = "@name";
+        parameter.Value = name;
         command.Parameters.Add(parameter);
     }
 
-    private static (string Table, string Key, string Column) Names(DbContext db, string property)
+    private static (string Table, string Name, string Column) Names(DbContext db, string property)
     {
         var entity = db.Model.FindEntityType(typeof(Strongbox))!;
         var table = StoreObjectIdentifier.Create(entity, StoreObjectType.Table)!.Value;
         var sql = db.GetService<ISqlGenerationHelper>();
         return (
             sql.DelimitIdentifier(table.Name, table.Schema),
-            sql.DelimitIdentifier(entity.FindPrimaryKey()!.Properties[0].GetColumnName(table)!),
+            sql.DelimitIdentifier(entity.FindProperty(nameof(Strongbox.Name))!.GetColumnName(table)!),
             sql.DelimitIdentifier(entity.FindProperty(property)!.GetColumnName(table)!));
     }
 
