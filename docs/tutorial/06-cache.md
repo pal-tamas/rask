@@ -67,9 +67,9 @@ public sealed partial class Product : Aggregate<ProductId>, IHasTimestamps, IVer
     [Authorize(Roles = "admin")]
     public void Picture(Attachment photo) => Photo = photo;
 
-    // Who may delete a product: there is no method of the delete's own, so the rules a delete asks carry it.
+    // Who may delete a product: there is no method of the delete's own, so the hook a delete asks carries it.
     [Authorize(Roles = "admin")]
-    protected override IAsyncEnumerable<Problem> DeletionRules() => AsyncEnumerable.Empty<Problem>();
+    protected override IAsyncEnumerable<Problem> Deleting() => AsyncEnumerable.Empty<Problem>();
 }
 
 public sealed class KeepsItsPrice : Conflict

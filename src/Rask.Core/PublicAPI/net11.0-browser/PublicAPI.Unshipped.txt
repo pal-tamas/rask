@@ -21549,3 +21549,9 @@ virtual Rask.Values.Code.Equals(Rask.Values.Code? other) -> bool
 virtual Rask.Values.Code<TValue>.EqualityContract.get -> System.Type!
 virtual Rask.Values.Code<TValue>.Equals(Rask.Values.Code<TValue>? other) -> bool
 virtual Rask.Values.Code<TValue>.PrintMembers(System.Text.StringBuilder! builder) -> bool
+Rask.ProblemsRefused
+Rask.ProblemsRefused.extension(Rask.UnprocessableContent!)
+static Rask.ProblemsRefused.When(params System.Collections.Generic.IEnumerable<Rask.Values.Problem>! problems) -> void
+static Rask.ProblemsRefused.extension(Rask.UnprocessableContent!).When(params System.Collections.Generic.IEnumerable<Rask.Values.Problem>! problems) -> void
+static Rask.ProblemsRefused.Of(params System.Collections.Generic.IEnumerable<Rask.Values.Problem>! problems) -> Rask.UnprocessableContent!
+static Rask.ProblemsRefused.extension(Rask.UnprocessableContent!).Of(params System.Collections.Generic.IEnumerable<Rask.Values.Problem>! problems) -> Rask.UnprocessableContent!

@@ -1,4 +1,4 @@
-# Rask diagnostics (RASK001–RASK151, RASK165–RASK167, RASK169, RASK171–RASK215, RASK227–RASK229, RASK238–RASK245, RASK260–RASK269, RASK295–RASK296, RASK298–RASK304, RASK308–RASK309, RASK316–RASK322, RASK326, RASKVAL001–RASKVAL002)
+# Rask diagnostics (RASK001–RASK151, RASK165–RASK167, RASK169, RASK171–RASK215, RASK227–RASK230, RASK238–RASK245, RASK260–RASK269, RASK295–RASK296, RASK298–RASK304, RASK308–RASK309, RASK316–RASK322, RASK326, RASKVAL001–RASKVAL002)
 
 Every Rask diagnostic, what triggers it, and how to fix it. Errors block the build; warnings don't
 but flag a real problem; the hidden ones are informational, surfaced only as an IDE suggestion.
@@ -54,7 +54,7 @@ Some diagnostics ship an **IDE quick-fix** (the lightbulb / `Ctrl`+`.`):
 | **RASK200** | takes `InTextOrder()` out: `OrderBy(d => d.Name.InTextOrder())` → `OrderBy(d => d.Name)`, `TextOrderExtensions.InTextOrder(d.Name)` → `d.Name` (Fix all supported) |
 | **RASK201** | declares the children the one way: `public HasMany<Chip> Chips { get; } = new();` (or `= new HasMany<Chip>()`, or `public partial HasMany<Chip> Chips { get; }`) → `public HasMany<Chip> Chips { get; } = [];` (Fix all supported) |
 | **RASK207** | takes a retired form trait off: `IHasForm` / `IHasUpdateForm` → `IUpdatable` (unless it says it already), `IHasCreateForm` removed (Fix all supported) |
-| **RASK203** | makes a retired rule method the override Rask asks: `private IEnumerable<Problem> Validate()` (or `async IAsyncEnumerable<Problem>`) → `protected override async IAsyncEnumerable<Problem> Rules()`, `ValidateDelete()` → `DeletionRules()`, the body kept (Fix all supported) |
+| **RASK203** | makes a retired rule method the hook Rask asks: `Rules()` / `Validate()` → `protected override async IAsyncEnumerable<Problem> Saving()`, `ChangeRules()` → `Updating(Changes changed)` with its `IsChanged(…)` asked of `changed`, `DeletionRules()` / `ValidateDelete()` → `Deleting()`, the body kept; a `Rules()` that asks `IsNew` or `IsChanged(…)` split into `Saving()`, `Creating()` and `Updating(changed)` where that is mechanical (Fix all supported) |
 | **RASK227** | moves roles given in place to `[Authorize]` on the method; the same fix answers what the retired spellings meet now — `roles:` (CS1739), `b.Writes` (CS1061), `[WrittenBy]` (CS0246) — a step's or factory's roles onto the method, `"Delete"`'s onto `Deleting()`, `b.Writes`'s onto the aggregate (Fix all supported) |
 | **RASK238** | adds `IBelongsTo<Tenant>` after the last base type, naming the referenced aggregate's tenant: `Distribution : Aggregate<DistributionId>` → `Distribution : Aggregate<DistributionId>, IBelongsTo<Tenant>` (Fix all supported) |
 | **RASK239** | deletes a key written by hand: `new() { Id = OrderId.Create(), Reference = r }` → `new() { Reference = r }`, `new Line { Id = Uuid.Create() }` → `new Line()`, a statement `Id = …;` removed (Fix all supported) |
@@ -233,7 +233,7 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK200](#rask200) | Warning | `InTextOrder()` is obsolete: a bare `OrderBy` is in the app's language |
 | [RASK201](#rask201) | Info (Error under `<RaskStrict>`) | A `HasMany` not declared with `= []` |
 | [RASK202](#rask202) | Info | A type takes the name of an aggregate's lifecycle event |
-| [RASK203](#rask203) | Error | A `Validate()` or `ValidateDelete()` no save asks any more |
+| [RASK203](#rask203) | Error · quick-fix | A rule method Rask no longer asks: `Rules()`, `ChangeRules()`, `DeletionRules()`, `Validate()`, `ValidateDelete()` |
 | [RASK204](#rask204) | Error | `IEventHandler` and `IDurableHandler` are retired |
 | [RASK205](#rask205) | Error | An event handler changes another aggregate itself |
 | [RASK206](#rask206) | Error | `OnDelete()` is retired |
@@ -249,6 +249,7 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK227](#rask227) | Error · quick-fix | An operation's second argument is given in place, where the roles once were |
 | [RASK228](#rask228) | Error | An aggregate's `[Authorize]` names a policy nothing registers |
 | [RASK229](#rask229) | Error | An authorization check names no write of the aggregate |
+| [RASK230](#rask230) | Error | `IsNew` and `IsChanged(…)` are retired: the hooks say which save it is |
 | [RASK238](#rask238) | Error | An aggregate names a tenant's aggregate but belongs to no tenant |
 | [RASK239](#rask239) | Error · quick-fix | An entity's key is written by hand |
 | [RASK240](#rask240) | Error · quick-fix | The user is not `partial` |
@@ -4091,7 +4092,7 @@ public sealed class NothingToShip : Conflict
 
 **Fix:** name the refusal: a sealed class deriving `Conflict` (namespace `Rask`) whose `Sentence` is the message,
 thrown in its place — the test then asserts that type. A refusal about a value under a field is a `Problem.At(…)` in
-`Rules()` or the value object's rule instead. There is no quick-fix: the name is the app's to choose. A suggestion by
+`Saving()` or the value object's rule instead, and a step's several at once `UnprocessableContent.When(problems)`. There is no quick-fix: the name is the app's to choose. A suggestion by
 default; a warning under `<RaskStrict>`.
 
 ## RASK185
@@ -4615,35 +4616,44 @@ only where the app raises it.
 
 ## RASK203
 
-**A `Validate()` or `ValidateDelete()` no save asks any more** · Error · quick-fix
+**A rule method Rask no longer asks** · Error · quick-fix
 
-An aggregate's and an entity's rules are overrides of Rask's bases — `protected override async IAsyncEnumerable<Problem>
-Rules()`, asked by every save, and an aggregate's `DeletionRules()`, asked by every delete
-([what every save asks](domain.md#what-every-save-asks)). The methods Rask used to find by their name are asked no more,
-so one left behind would be a rule that silently stopped holding; the build stops instead.
+An aggregate's and an entity's rules are hooks named as the lifecycle events are, `-ing` before the save as `XCreated`,
+`XUpdated` and `XDeleted` are what it did after ([what every save asks](domain.md#what-every-save-asks)):
+`Saving()` on every save that keeps the row, `Creating()` only when the save inserts it, `Updating(Changes changed)` only
+when it changes a stored one — told what changes — and `Deleting()` when it goes. A rule method under an older name —
+`Rules()`, `ChangeRules()`, `DeletionRules()`, or the `Validate()` / `ValidateDelete()` Rask once found by name — is asked
+no more, so one left behind would be a rule that silently stopped holding; the build stops instead.
 
 ```csharp
 public sealed class Voyage : Aggregate<Guid>, IDeletable
 {
-    private IEnumerable<Problem> Validate() { … }                       // ⛔ RASK203
-    private async IAsyncEnumerable<Problem> ValidateDelete() { … }      // ⛔ RASK203
+    protected override async IAsyncEnumerable<Problem> Rules() { … }          // ⛔ RASK203 — Saving()
+    protected override async IAsyncEnumerable<Problem> ChangeRules() { … }    // ⛔ RASK203 — Updating(Changes changed)
+    protected override async IAsyncEnumerable<Problem> DeletionRules() { … }  // ⛔ RASK203 — Deleting()
+    private IEnumerable<Problem> Validate() { … }                             // ⛔ RASK203 — Saving()
 }
 
 public sealed class Voyage : Aggregate<Guid>, IDeletable
 {
-    protected override async IAsyncEnumerable<Problem> Rules() { … }          // ✓ asked by every save
-    protected override async IAsyncEnumerable<Problem> DeletionRules() { … }  // ✓ asked by every delete
+    protected override async IAsyncEnumerable<Problem> Saving() { … }                    // ✓ every save
+    protected override async IAsyncEnumerable<Problem> Creating() { … }                  // ✓ an insert
+    protected override async IAsyncEnumerable<Problem> Updating(Changes changed) { … }   // ✓ a change: changed.Has(() => Seats)
+    protected override async IAsyncEnumerable<Problem> Deleting() { … }                  // ✓ a delete
 }
 ```
 
-Both are async, sync body or not: an aggregate's rule may ask the store, and one that awaits nothing needs no `await`
-(the compiler does not ask for one). A value object's `Rules()` stays synchronous — it is
-pure. A rule that only asks whether a row exists, is taken or is referenced belongs in `Configure` as a store rule
+A child entity has the same four hooks. All are async, sync body or not: an entity's rule may ask the store, and one that
+awaits nothing needs no `await`. A value object's `Rules()` keeps its name and stays synchronous — it is pure and has no
+lifecycle. A rule that only asks whether a row exists, is taken or is referenced belongs in `Configure` as a store rule
 (`IsUnique`; a missing or referenced row is Rask's own sentence).
 
-**Fix:** make it the override (**quick-fix available**: the signature becomes `protected override async
-IAsyncEnumerable<Problem> Rules()` / `DeletionRules()`, the body kept as written; **Fix all** does a document, a project
-or the solution).
+**Fix:** make it the hook (**quick-fix available**: the signature becomes `protected override async
+IAsyncEnumerable<Problem> Saving()` / `Updating(Changes changed)` / `Deleting()`, the body kept as written; a
+`ChangeRules()`'s `IsChanged(() => X)` becomes `changed.Has(() => X)` and `IsChanged(except: …)` `changed.AnyExcept(…)`; a
+`Rules()` that asks `IsNew` or `IsChanged(…)` in top-level `if`s is split — `if (IsNew)` into `Creating()`, `if (!IsNew)`
+into `Updating(changed)`, `if (IsChanged(…))` into both. What it cannot move mechanically stays in `Saving()`, for
+[RASK230](#rask230). **Fix all** does a document, a project or the solution).
 
 ## RASK204
 
@@ -4969,8 +4979,8 @@ public sealed class Product : Aggregate<ProductId>
 ```
 
 **Fix:** the quick-fix (Fix all included) moves the roles onto the method, and answers the same for the compiler errors
-the retired spellings meet: a step's or factory's roles onto the method, `"Delete"`'s onto `Deleting()` (or
-`DeletionRules()`), `b.Writes`'s onto the aggregate, `[WrittenBy]` on a class to `[Authorize(Roles = …)]`. A generated
+the retired spellings meet: a step's or factory's roles onto the method, `"Delete"`'s onto `Deleting()`,
+`b.Writes`'s onto the aggregate, `[WrittenBy]` on a class to `[Authorize(Roles = …)]`. A generated
 `Create`, `Update` or `Delete` with no method to carry the attribute is left to you: say `[Authorize]` on the aggregate if
 every write asks the same, or add the hook. `[WrittenBy]` on an interface has no fix: `[Authorize]` cannot go on an
 interface, so a trait's default goes on a base class or on an `AuthorizeAttribute` of the app's own that allows
@@ -5013,6 +5023,38 @@ await Current.IsAuthorized(product, nameof(Product.IsMarked)); // ⛔ RASK229 �
 ```
 
 **Fix:** name the write. A private factory is named by its name: `Authorize<Supplier>("Register")`.
+
+## RASK230
+
+**`IsNew` and `IsChanged(…)` are retired: the hooks say which save it is** · Error
+
+An entity's rules no longer ask what the save writes. `Creating()` is asked only when the save inserts the row and
+`Updating(Changes changed)` only when it changes a stored one, told what changes; a rule about one path goes in that
+path's hook ([what every save asks](domain.md#what-every-save-asks)). Reported where `IsNew` or `IsChanged` binds to
+nothing — an entity's own member of that name is left alone. [RASK203](#rask203)'s quick-fix moves what is mechanical;
+this is what it left.
+
+```csharp
+protected override async IAsyncEnumerable<Problem> Saving()
+{
+    var fresh = IsNew;                                      // ⛔ RASK230
+    if (fresh && HeldBy is not null) yield return Problem.Whole("A new fill is held by nothing.");
+}
+
+protected override async IAsyncEnumerable<Problem> Creating()               // ✓ only a new one
+{
+    if (HeldBy is not null) yield return Problem.Whole("A new fill is held by nothing.");
+}
+
+protected override async IAsyncEnumerable<Problem> Updating(Changes changed) // ✓ only a stored one
+{
+    if (HeldBy is not null && changed.AnyExcept(() => HeldBy)) yield return Problem.Whole("Held: it cannot change.");
+}
+```
+
+**Fix:** move the rule into `Creating()` or `Updating(Changes changed)`, asking `changed.Has(() => X)`,
+`changed.AnyExcept(() => X)` or `changed.Was(() => X)` for what `IsChanged(…)` asked. Inside `Deleting()` neither has a
+use: nothing of a row that goes changes.
 
 ## RASK238
 
