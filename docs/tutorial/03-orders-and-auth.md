@@ -86,7 +86,7 @@ public sealed partial class Order : Aggregate<OrderId>, IHasTimestamps, IVersion
     }
 
 #pragma warning disable S1144 // found by convention: every delete asks it
-    protected override async IAsyncEnumerable<Problem> DeletionRules()
+    protected override async IAsyncEnumerable<Problem> Deleting()
     {
         if (Status == OrderStatus.Shipped)
         {
@@ -149,7 +149,7 @@ What is new since chapter 2:
 - **Keep, clear or set: `Change<GiftNote?>`.** `Change` takes the gift note as a `Change<T>`: an empty field keeps
   the note the order already has, a typed one sets it, and the form draws a *Clear* beside it that takes it away.
   `gift.Applied(Gift)` is the one line that does all three.
-- **A rule about deleting: `DeletionRules()`.** An override of the aggregate base, asked by every delete. A shipped
+- **A rule about deleting: `Deleting()`.** An override of the aggregate base, asked by every delete. A shipped
   order stays; the editor's *Delete* tries it first and shows the reason instead of asking
   ([what every save asks](../domain.md#what-every-save-asks)).
 - **Refusals are types.** `AlreadyShipped` and `NoLines` derive `Conflict`; each says its sentence at the top of
@@ -346,9 +346,9 @@ public sealed class Product : Aggregate<ProductId>, IHasTimestamps, IVersioned, 
     [Authorize(Roles = "admin")]
     public void Picture(Attachment photo) => Photo = photo;
 
-    // Who may delete a product: there is no method of the delete's own, so the rules a delete asks carry it.
+    // Who may delete a product: there is no method of the delete's own, so the hook a delete asks carries it.
     [Authorize(Roles = "admin")]
-    protected override IAsyncEnumerable<Problem> DeletionRules() => AsyncEnumerable.Empty<Problem>();
+    protected override IAsyncEnumerable<Problem> Deleting() => AsyncEnumerable.Empty<Problem>();
 }
 
 // A refusal is a type of its own: named for what happened, its sentence shown above the form.
@@ -361,7 +361,7 @@ public sealed class KeepsItsPrice : Conflict
 - **`[Authorize(Roles = "admin")]`** — ASP.NET's own attribute, as on a page — on a step or the factory makes its
   generated entry ask the signed-in user for the role before anything is read; anyone else gets a `Forbidden` (403).
   It guards the entry a person calls: the app's own code that builds and saves one — an import, a job saving
-  `Product.New(…)` — is not asked it. The delete has no method of its own, so the attribute goes on `DeletionRules()`, the rules every delete asks. Said
+  `Product.New(…)` — is not asked it. The delete has no method of its own, so the attribute goes on `Deleting()`, the hook every delete asks. Said
   once on the class instead, it would close every write of a product — a `Save()` included, which a later chapter's
   handler needs open.
 - **`Authorize<Product>("Create")[…]`** draws what is inside only for someone that write would let through — the very

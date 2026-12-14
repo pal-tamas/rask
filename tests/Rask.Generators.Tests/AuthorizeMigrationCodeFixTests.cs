@@ -28,7 +28,7 @@ public class AuthorizeMigrationCodeFixTests
         {
             public string Name { get; private set; } = "";
             public void Empty() => Name = "";
-            protected override async IAsyncEnumerable<Problem> DeletionRules()
+            protected override async IAsyncEnumerable<Problem> Deleting()
             {
                 await System.Threading.Tasks.Task.Yield();
                 yield break;
@@ -95,7 +95,7 @@ public class AuthorizeMigrationCodeFixTests
 
     [Theory]
     [InlineData("b.Operation(nameof(Create), roles: Roles.Admin);", "private static Shelf Create(")]
-    [InlineData("b.Operation(\"Delete\", roles: Roles.Admin);", "protected override async IAsyncEnumerable<Problem> DeletionRules()")]
+    [InlineData("b.Operation(\"Delete\", roles: Roles.Admin);", "protected override async IAsyncEnumerable<Problem> Deleting()")]
     public async Task A_named_writes_roles_move_onto_its_method(string call, string method)
     {
         var source = Shelf("public static void Configure(EntityTypeBuilder<Shelf> b)\n    {\n        " + call + "\n    }");

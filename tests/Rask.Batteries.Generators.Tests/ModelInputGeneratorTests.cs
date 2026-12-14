@@ -344,6 +344,8 @@ public class ModelInputGeneratorTests
             public sealed class Ledger : Aggregate<Guid>, ISoftDeletes
             {
                 public decimal Total { get; private set; }
+
+                public new void Delete() => base.Delete();
             }
             public static class Sweeper
             {
@@ -413,6 +415,8 @@ public class ModelInputGeneratorTests
             public sealed class Invoice : Aggregate<Guid>, ISoftDeletes
             {
                 public string Status { get; private set; } = "Open";
+
+                public new void Delete() => base.Delete();
             }
             """);
 

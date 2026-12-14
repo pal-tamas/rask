@@ -75,7 +75,7 @@ public abstract class Aggregate<TId> : Entity<TId>, IAggregate, IHasDomainEvents
     }
 
     /// <summary>
-    /// Marks this aggregate deleted: its next <c>Save()</c> deletes it — its <c>DeletionRules()</c> asked then — a stamp of
+    /// Marks this aggregate deleted: its next <c>Save()</c> deletes it — its <c>Deleting()</c> asked then — a stamp of
     /// <see cref="DeletedAt" /> when it says <see cref="ISoftDeletes" />, its row and its children otherwise.
     /// </summary>
     /// <remarks>

@@ -13,7 +13,7 @@ namespace Rask.UiTests.Components;
 [DisplayName("Crew member")]
 public sealed partial class Crew : Aggregate<int>, IVersioned
 {
-    /// <summary>The one whose delete <see cref="DeletionRules" /> refuses.</summary>
+    /// <summary>The one whose delete <see cref="Deleting" /> refuses.</summary>
     public const string Captain = "Captain";
 
     /// <summary>What a refused delete says.</summary>
@@ -27,7 +27,7 @@ public sealed partial class Crew : Aggregate<int>, IVersioned
 
     /// <summary>The captain stays: what the editor's Delete tries first and shows.</summary>
 #pragma warning disable S1144 // found by convention: the generated domain rules reach it, as every delete asks it
-    protected override async IAsyncEnumerable<Problem> DeletionRules()
+    protected override async IAsyncEnumerable<Problem> Deleting()
     {
         if (string.Equals(Name, Captain, StringComparison.Ordinal))
         {

@@ -21,7 +21,7 @@ public sealed class Firkin : Aggregate<int>, IHasTimestamps, IVersioned
 
     public void MoveTo(string shelf) => Shelf = shelf;
 
-    protected override async IAsyncEnumerable<Problem> Rules()
+    protected override async IAsyncEnumerable<Problem> Saving()
     {
         if (Units < 0)
         {
@@ -42,6 +42,30 @@ public sealed class Tun : Aggregate<int>, IHasTimestamps, IVersioned
     public int Units { get; private set; }
 
     public static Tun On(string shelf, int units) => new() { Shelf = shelf, Units = units };
+
+    public new void Delete() => base.Delete();
+}
+
+// A pin whose only rule is about a change of a stored one: a set statement would write past it too.
+public sealed class Pin : Aggregate<int>, IHasTimestamps, IVersioned
+{
+    public const string Sealed = "A tapped pin keeps its shelf.";
+
+    private Pin() { } // EF materialization
+
+    public string Shelf { get; private set; } = "";
+
+    public bool Tapped { get; private set; }
+
+    public static Pin On(string shelf, bool tapped) => new() { Shelf = shelf, Tapped = tapped };
+
+    protected override async IAsyncEnumerable<Problem> Updating(Changes changed)
+    {
+        if (Tapped && changed.Has(() => Shelf))
+        {
+            yield return Problem.At(Shelf, Sealed);
+        }
+    }
 
     public new void Delete() => base.Delete();
 }

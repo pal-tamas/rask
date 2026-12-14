@@ -29,7 +29,7 @@ public sealed class HeldFill : Aggregate<Guid>, IVersioned
 
     public IReadOnlyCollection<HeldFillPart> Parts => _parts;
 
-    // What a rule over its members saw last, for the tests to read: IsChanged(() => Litres), IsChanged(() => Parts).
+    // What Updating(changed) was told last, for the tests to read: changed.Has(() => Litres), changed.Has(() => Parts).
     internal static (bool Litres, bool Parts, bool Anything)? Seen { get; set; }
 
     public static HeldFill Of(decimal litres) => new() { Litres = litres };
@@ -46,21 +46,24 @@ public sealed class HeldFill : Aggregate<Guid>, IVersioned
 
     public void Release() => HeldBy = null;
 
-    protected override async IAsyncEnumerable<Problem> Rules()
+    protected override async IAsyncEnumerable<Problem> Creating()
     {
-        Seen = (IsChanged(() => Litres), IsChanged(() => Parts), IsChanged());
-        if (IsNew && HeldBy is not null)
+        if (HeldBy is not null)
         {
             yield return Problem.Whole(NewHeld);
         }
+    }
 
-        if (!IsNew && HeldBy is not null && IsChanged(except: () => HeldBy))
+    protected override async IAsyncEnumerable<Problem> Updating(Changes changed)
+    {
+        Seen = (changed.Has(() => Litres), changed.Has(() => Parts), changed.AnyExcept());
+        if (HeldBy is not null && changed.AnyExcept(() => HeldBy))
         {
             yield return Problem.Whole(Kept);
         }
     }
 
-    protected override async IAsyncEnumerable<Problem> DeletionRules()
+    protected override async IAsyncEnumerable<Problem> Deleting()
     {
         if (HeldBy is not null)
         {
