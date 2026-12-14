@@ -146,7 +146,7 @@ public abstract class Entity<TId> : IEntity, IEquatable<Entity<TId>>, IGenerated
     ///     A value object's <c>Rules()</c> is pure and so synchronous; an entity's may ask the store, so it is an async
     ///     sequence — a body with no <c>await</c> needs none, and one that awaits passes
     ///     <c>Current.Cancellation</c>. Whether a row exists, is taken or is still referenced is the store's to say, in
-    ///     <c>Configure</c> (<c>IsUnique</c>, <c>WhenMissing</c>, <c>WhenReferenced</c>), with no race; ask here only
+    ///     <c>Configure</c> (<c>IsUnique</c>, the references' built-in sentences), with no race; ask here only
     ///     what cannot be said that way.
     /// </remarks>
     /// <returns>What the entity breaks; nothing by default.</returns>
@@ -184,7 +184,7 @@ public abstract class Entity<TId> : IEntity, IEquatable<Entity<TId>>, IGenerated
     ///     <c>x.Delete()</c> and the <c>Save()</c> after it, and an editor's Delete before it asks; a child's when a save lets
     ///     go of it (the generated <c>Update</c>'s rows leaving it out, <c>Parts.Remove(part)</c>) or deletes its aggregate. Every
     ///     problem at once, as <c>Rules()</c> tells them, and async as they are. A row that still points at it is the
-    ///     store's to refuse (<c>WhenReferenced("…")</c> in <c>Configure</c>).
+    ///     store's to refuse, in its built-in sentence.
     /// </summary>
     /// <remarks>
     ///     A child its aggregate keeps is refused under the collection it was let go of (<c>Parts</c>), as a change the

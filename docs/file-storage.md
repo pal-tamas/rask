@@ -1,4 +1,4 @@
-# Rask.Storage — uploaded files on disk, S3, Azure or in the database
+# Rask.Storage — uploaded files in the database, on disk, S3 or Azure
 
 > **In practice:** the file picker in [HTTP & files](http-and-files.md#uploading-files) · the
 > [dashboard](dashboard.md#what-it-shows)'s Storage tab · [deployment](deployment.md#uploaded-files).
@@ -12,9 +12,11 @@ download behind your own authorization check. No cloud SDK is referenced: S3 req
 with SigV4, Azure requests with Shared Key or a service SAS.
 
 > Included in [`Rask.Server`](../README.md) — nothing to install, and **always on** while the app has a database:
-> there is no `c.Storage.Off()`. The files go to disk by default. With `Rask:Storage:Provider` set to `S3` or `Azure`
-> but its keys not set (a fresh clone without the secrets), nothing fails: the files are kept on disk instead, and the
-> dashboard's **System** page lists Storage as **not configured**, naming the keys, until they are set.
+> there is no `c.Storage.Off()`. The files go to **the app's own database** by default (a `StoredFileBytes` table):
+> nothing to write, no volume to mount, and the database backup is the file backup. `Rask:Storage:Provider` set to
+> `Disk`, `S3` or `Azure` keeps them elsewhere. With `S3` or `Azure` but its keys not set (a fresh clone without the
+> secrets), nothing fails: the files are kept in the database instead, and the dashboard's **System** page lists
+> Storage as **not configured**, naming the keys, until they are set.
 
 ## Why a row per file
 
@@ -56,7 +58,7 @@ Map the table:
 protected override void OnModelCreating(ModelBuilder modelBuilder)
 {
     modelBuilder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
-    modelBuilder.AddRaskStorage();   // maps StoredFile, and StoredFileBytes for the Database provider
+    modelBuilder.AddRaskStorage();   // maps StoredFile, and StoredFileBytes where the default provider keeps the bytes
 }
 ```
 
@@ -405,7 +407,7 @@ configure delegate wins over configuration. A top-level `Storage` section is no 
 
 | Key | Default | Meaning |
 | --- | --- | --- |
-| `Rask__Storage__Provider` | `Disk` | `Disk`, `S3`, `Azure` or `Database`. |
+| `Rask__Storage__Provider` | `Database` | `Database`, `Disk`, `S3` or `Azure`. |
 | `Rask__Storage__MaxFileSize` | `52428800` (50 MB) | The largest file accepted, in bytes. |
 | `Rask__Storage__PublicBaseUrl` | — | An absolute `https` URL (a CDN or a public bucket domain) that `Url(id)` joins with the file's key. `http` is accepted only for localhost. Unset, the app serves public files itself. |
 | `Rask__Storage__Prefix` | — | A key prefix, so one bucket can hold several apps (`myapp/`). The sweep never looks outside it. |
@@ -430,8 +432,8 @@ name and never by value (see [secrets](secrets.md)).
 
 ### Disk
 
-The default, and the right one for development and for a single box you back up yourself. With no
-`Rask__Storage__Disk__Root` set, files go to `/data/files` when the `/data` deploy volume exists — so on a
+`Rask__Storage__Provider=Disk`: for a single box you back up with `rask db backup`, or files too large for a
+database row. With no `Rask__Storage__Disk__Root` set, files go to `/data/files` when the `/data` deploy volume exists — so on a
 `rask deploy` box they survive a redeploy the way the database does — and to `storage/` under the content
 root otherwise.
 
@@ -481,10 +483,10 @@ Requests are signed with Shared Key, or carry the configured SAS.
 
 ### Database
 
-`Rask__Storage__Provider=Database` keeps each file's bytes in a **`StoredFileBytes`** table beside `StoredFile`,
-one row per file under the same id. It is for documents and images of a few megabytes — invoices, scans, photos
-— in an app that would rather have one thing to back up: the database backup is the file backup, on every
-host, with nothing node-local. SQL Server, PostgreSQL and SQLite all work.
+The default. Each file's bytes go in a **`StoredFileBytes`** table beside `StoredFile`, one row per file under the
+same id. It suits documents and images of a few megabytes — invoices, scans, photos — and gives one thing to back
+up: the database backup is the file backup, on every host, with nothing node-local and no volume. SQL Server,
+PostgreSQL and SQLite all work. For large media, or a CDN in front, choose S3 or Azure.
 
 - **One transaction.** A save writes the bytes and the `StoredFile` row together, so there is never a row without
   bytes, or bytes a save is still about to claim. Inside `Db.Transaction` that transaction is the work's own
@@ -574,6 +576,9 @@ written to, so a file is never looked for in the wrong store: a call for a row f
 throws, naming both providers, and the file routes answer `404`. There is no migration tool — pick the
 production store before the first upload you intend to keep.
 
+**An app from before Database was the default** (its rows say `Disk`) sets `Rask__Storage__Provider=Disk` to keep
+serving them — or moves the files into the database and starts the new default with none on disk.
+
 ## Deleting
 
 ```csharp
@@ -630,7 +635,10 @@ be in flight between writing the bytes and the row). It is built to do nothing r
 
 ## Backups, and more than one instance
 
-**`rask db backup` takes the files with the database; nothing else does.** The `StoredFile` rows live in
+**On the default Database provider the files are rows in the database,** so every backup of it — `rask db backup`,
+Litestream, snapshots, a server's own — holds them. The rest of this section is about **Disk**.
+
+**On Disk, `rask db backup` takes the files with the database; nothing else does.** The `StoredFile` rows live in
 `app.db` and the bytes live in the disk root, so a backup of one without the other restores rows pointing at
 files that are no longer there. `rask db backup` (locally and `--remote`) archives the disk root beside the
 database copy — `shop-20260805-081500.db` comes with `shop-20260805-081500.files.tgz` — and `rask db restore`
@@ -644,14 +652,15 @@ storage root held nothing but a top-level `files/` folder — a custom key prefi
 deep, so take it again with this CLI.)
 
 Litestream and SQLite snapshots copy `app.db` alone. An app that relies on them for disaster recovery, or
-that uploads files it can't afford to lose between backups, should use S3 or Azure, where the bytes' durability
-is the provider's — or the Database provider, where the bytes are in `app.db` too.
+that uploads files it can't afford to lose between backups, should use the Database provider (the default), where the
+bytes are in `app.db` too, or S3 or Azure, where their durability is the provider's.
 
 **A database restored without its files says so.** The storage sweep also looks for disk rows older than the
 grace period whose bytes are gone, and logs a warning with their count and the first few ids; `rask db restore`
 prints the same check when it finishes. Rows are reported, never deleted — the fix is to restore the files.
 
-A remote backup archives `/data/files`, where the disk provider writes on a `rask deploy` box. An app that sets
+A remote backup archives `/data/files`, where the disk provider writes on a `rask deploy` box, when the volume has
+it; a local one archives the disk root when `appsettings` sets `Rask:Storage:Provider` to `Disk`. An app that sets
 `Rask__Storage__Disk__Root` somewhere else on the host keeps its files outside what the backup can see.
 
 **The disk store is node-local.** A file saved on one host does not exist on another, and routing a visitor
@@ -691,7 +700,7 @@ files are on disk it says so, because that is the one state in which no backup c
 - **One object per file, no multipart upload.** A single object is at most 5 GiB on S3, 5000 MiB on Azure and
   1 GB in the database, so a `MaxFileSize` above the chosen provider's ceiling stops the boot.
 - **No image processing.** No resizing, no thumbnails, no format conversion.
-- **Disk files are not backed up and don't span instances** — see [above](#backups-and-more-than-one-instance).
+- **Disk files are backed up only by `rask db backup` and don't span instances** — see [above](#backups-and-more-than-one-instance).
 - **One store per app,** and changing it doesn't move what is already stored.
 
 ## See also

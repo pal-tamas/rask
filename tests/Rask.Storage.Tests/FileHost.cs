@@ -42,6 +42,7 @@ internal sealed class FileHost : IAsyncDisposable
         builder.Services.AddRaskStorage<StorageDbContext>(o =>
         {
             o.Disk.Root = Path.Combine(root, "files");
+            o.Provider = StorageProvider.Disk; // what these tests look at; the default (Database) has tests of its own
             o.DataVolume = Path.Combine(root, "no-such-volume");
             configure?.Invoke(o);
         });
