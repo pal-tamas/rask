@@ -228,7 +228,8 @@ them until tagged releases begin.
   - Data steps for a migration (Rask.Data): `Secrets.Encrypt((Partner p) => p.ApiKey)` encrypts a column that held the
     key as plain text (rows that already open are left, so it runs twice harmlessly); `Secrets.Reencrypt(…)` moves
     every secret of a column onto the key ring's current key before an old key is revoked, and writes nothing when a row
-    does not open.
+    does not open; `Secrets.Hash((ApiKey k) => k.Token)` replaces the plain tokens a `SecretToken` column still holds
+    by their hashes (Rask.Auth's `SecretToken` takes part through `IStoredHash`), leaving a row that already holds one.
   - Migrating an app (TA and Eszaf, on their next Rask bump):
 
     | Before | After |
@@ -239,6 +240,7 @@ them until tagged releases begin.
     | `string PasswordHash` + `PasswordHasher.Hash(...)` / `Verify(...)` | `record UserPassword(string Value) : Password(...)` held as a property mapped onto the old column (`HasColumnName("PasswordHash")`); `Password.Matches(typed)` |
     | a column that held a key as plain `string` | make it a `Secret` and add `b.Data(() => Secrets.Encrypt((Partner p) => p.ApiKey))` to the same migration; rehearse on a production copy |
     | `Where(p => p.ApiKey == key)` (now RASK168) | find the row by another column; for a lookup key, hold a `SecretToken` |
+    | a lookup token kept as plain `string` | `public SecretToken Token { get; private set; }` and `b.Data(() => Secrets.Hash((ApiKey k) => k.Token))` in the same migration |
     | a secret serialized into a job's command or a cache entry | pass the row's id and read the secret where it is used: JSON never reads one |
     | a test without a key ring | `SecretKeeping.Default = …` / `PasswordKeeping.Default = …` (a Rask.Server host registers both) |
 - **An entity's `Configure` shrinks to the rare cases: the rest is a convention or an attribute on the member**

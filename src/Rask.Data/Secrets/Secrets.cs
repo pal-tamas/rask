@@ -10,7 +10,7 @@ using Microsoft.EntityFrameworkCore.Storage;
 namespace Rask.Data;
 
 /// <summary>
-///     A migration's data step over a <see cref="Secret" /> column:
+///     A migration's data step over a <see cref="Secret" /> column, or a hashed one (a <c>SecretToken</c>):
 ///     <c>b.Data(() =&gt; Secrets.Encrypt((Partner p) =&gt; p.ApiKey));</c>
 /// </summary>
 /// <remarks>
@@ -67,6 +67,34 @@ public static class Secrets
         var secrets = SecretKeeping.Current;
         return Rewrite<TEntity>(column, stored => secrets.Protect(secrets.Unprotect(stored)), Ambient.Or(cancellationToken));
     }
+
+    /// <summary>
+    ///     Replaces the plain text a hashed column — a <c>SecretToken</c> — still holds by its hash:
+    ///     <c>b.Data(() =&gt; Secrets.Hash((ApiKey k) =&gt; k.Token));</c>. A row that already holds a stored hash is left,
+    ///     so a second run writes nothing; trailing blanks a fixed-length column padded the text with are not part of it.
+    /// </summary>
+    /// <remarks>
+    ///     A token of that very shape — 64 lowercase hex characters — cannot be told from its hash, and one longer than the
+    ///     column does not fit it once the schema step has made it a hash column: rehearse on a copy of production first.
+    /// </remarks>
+    /// <typeparam name="TEntity">The entity that holds the column.</typeparam>
+    /// <typeparam name="TToken">The hashed value it holds.</typeparam>
+    /// <param name="column">The hashed value, as a property of the entity: <c>(ApiKey k) =&gt; k.Token</c>.</param>
+    /// <param name="cancellationToken">Stops the step.</param>
+    /// <returns>How many rows were hashed.</returns>
+    /// <exception cref="ArgumentException"><paramref name="column" /> is not a column of the entity's own table.</exception>
+    public static Task<int> Hash<[DynamicallyAccessedMembers(DataTrimming.Entity)] TEntity, TToken>(
+        Expression<Func<TEntity, TToken?>> column, CancellationToken cancellationToken = default)
+        where TEntity : class
+        where TToken : class, IStoredHash
+    {
+        ArgumentNullException.ThrowIfNull(column);
+        return Rewrite<TEntity>(column, static stored => Hashed<TToken>(stored.TrimEnd()), Ambient.Or(cancellationToken));
+    }
+
+    private static string? Hashed<TToken>(string plain)
+        where TToken : IStoredHash =>
+        TToken.IsStoredHash(plain) ? null : TToken.HashOf(plain);
 
     private static bool Opens(ISecrets secrets, string stored)
     {

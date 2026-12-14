@@ -1827,7 +1827,8 @@ var key = user.ApiKey?.Reveal();   // the one place the key is used: the request
   [`SecretToken`](authentication.md#passwords-and-tokens-outside-sign-in), kept as its hash.
 - **A column that held plain text** is moved by the migration that makes it a `Secret`, with a data step:
   `b.Data(() => Secrets.Encrypt((Partner p) => p.ApiKey))`; before a key of the ring is revoked,
-  `Secrets.Reencrypt(…)` moves every secret onto the current key ([secrets](secrets.md#secrets-the-app-stores)).
+  `Secrets.Reencrypt(…)` moves every secret onto the current key, and `Secrets.Hash((ApiKey k) => k.Token)` turns a column
+  of plain tokens into a `SecretToken`'s hashes ([secrets](secrets.md#secrets-the-app-stores)).
 - **A form field starts empty.** An operation that takes one gets a password input that is never prefilled and never
   sent the stored value. Left empty, the stored value is kept; typed, it replaces it; the operation gets the final
   value either way. A **nullable** member with a value stored also gets Flux's ×: clicking it shows "Cleared on save"

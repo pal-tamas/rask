@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.EntityFrameworkCore.Storage;
+using Rask.Auth;
 
 namespace Rask.Providers.E2E.Tests;
 
@@ -21,8 +22,10 @@ public sealed class Strongbox : Aggregate<Guid>
 
     public StrongboxPassword Password { get; private set; }
 
+    public SecretToken? Token { get; private set; }
+
     public static Strongbox Called(string name, StrongboxKey? key, string password) =>
-        new() { Name = name, Key = key, Password = StrongboxPassword.Create(password) };
+        new() { Name = name, Key = key, Password = StrongboxPassword.Create(password), Token = key is null ? null : SecretToken.Of("tok-" + name) };
 
     public bool Accepts(string typed) => Password.Matches(typed);
 }
@@ -47,8 +50,8 @@ public sealed class StrongboxDbContext(DbContextOptions<StrongboxDbContext> opti
 /// <summary>
 ///     A <c>Secret</c> column holds a ciphertext made anew on each write and read back as its text, a <c>Password</c>
 ///     column its hash, on every provider; and the data steps <c>Secrets.Encrypt</c> and <c>Secrets.Reencrypt</c> move a
-///     column of plain text into ciphertexts, and ciphertexts onto the key ring's current key, row by row in SQL of each
-///     provider's own.
+///     column of plain text into ciphertexts, and ciphertexts onto the key ring's current key, and <c>Secrets.Hash</c> a
+///     column of plain tokens into a <c>SecretToken</c>'s hashes, row by row in SQL of each provider's own.
 /// </summary>
 public abstract class SecretColumnParityTests : ParityTests<StrongboxDbContext>
 {
@@ -175,6 +178,41 @@ public abstract class SecretColumnParityTests : ParityTests<StrongboxDbContext>
         Assert.Contains("is no entity of the model", Assert.IsType<ArgumentException>(unmapped).Message, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public async Task A_column_of_plain_tokens_is_hashed_once_by_its_data_step_and_found_by_the_token()
+    {
+        RequireServer();
+        var (one, two, none) = await SeedAsync(("one", "k-one"), ("two", "k-two"), ("none", null));
+        await OverwriteAsync(one, "Token", "tok_plain");
+        var kept = await ColumnAsync(two, "Token");
+
+        var first = await OnTheSurface(() => Secrets.Hash((Strongbox b) => b.Token, Ct));
+        var second = await OnTheSurface(() => Secrets.Hash((Strongbox b) => b.Token, Ct));
+        await using var db = Open();
+        var found = await db.Boxes.Where(b => b.Token == SecretToken.Of("tok_plain")).Select(b => b.Name).SingleAsync(Ct);
+        var other = await db.Boxes.Where(b => b.Token == SecretToken.Of("tok-two")).Select(b => b.Name).SingleAsync(Ct);
+
+        Assert.Equal((1, 0), (first, second));
+        Assert.Equal(("one", "two"), (found, other));
+        Assert.Equal(kept, await ColumnAsync(two, "Token"));
+        Assert.Null(await ColumnAsync(none, "Token"));
+    }
+
+    [Fact]
+    public async Task A_hash_data_step_given_anything_but_a_column_of_the_entity_is_refused_and_writes_nothing()
+    {
+        RequireServer();
+        var (one, _, _) = await SeedAsync(("one", "k-one"));
+        var before = await ColumnAsync(one, "Token");
+
+        var refused = await Record.ExceptionAsync(() => OnTheSurface(() => Secrets.Hash((Strongbox b) => SecretToken.Of("made"), Ct)));
+        var unmapped = await Record.ExceptionAsync(() => OnTheSurface(() => Secrets.Hash((Unmapped u) => u.Token, Ct)));
+
+        Assert.Contains("(Partner p) => p.ApiKey", Assert.IsType<ArgumentException>(refused).Message, StringComparison.Ordinal);
+        Assert.Contains("is no entity of the model", Assert.IsType<ArgumentException>(unmapped).Message, StringComparison.Ordinal);
+        Assert.Equal(before, await ColumnAsync(one, "Token"));
+    }
+
     private protected override StrongboxDbContext Open() => Leg.Open<StrongboxDbContext>(o => new StrongboxDbContext(o));
 
     private static IEnumerable<Exception> Chain(Exception? error)
@@ -252,6 +290,8 @@ public abstract class SecretColumnParityTests : ParityTests<StrongboxDbContext>
     private sealed class Unmapped
     {
         public StrongboxKey? Key { get; init; }
+
+        public SecretToken? Token { get; init; }
     }
 
     // A key ring a test can rotate and revoke: each ciphertext names the key it was made under and a nonce of its own.

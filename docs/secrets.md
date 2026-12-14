@@ -132,8 +132,11 @@ opens, and the next write uses the new key.
   opens. A row that does not open stops the step before it writes anything.
 - **A column that held plain text** is moved in the migration that makes it a secret:
   `b.Data(() => Secrets.Encrypt((Partner p) => p.ApiKey))` encrypts each row that does not open yet, so a second run
-  writes nothing, in the data step's transaction. A secret inside a JSON column, or on a table keyed by several
-  columns, is moved by a data step of the app's own. Rehearse it on a copy of production first.
+  writes nothing, in the data step's transaction. A column of plain tokens that becomes a `SecretToken` is hashed the
+  same way, `b.Data(() => Secrets.Hash((ApiKey k) => k.Token))`: a row that already holds 64 lowercase hex characters
+  is taken for a hash and left (a token of that very shape cannot be told from its hash), and a token longer than the
+  64-character column does not fit it once the schema step has run. A secret inside a JSON column, or on a table keyed
+  by several columns, is moved by a data step of the app's own. Rehearse it on a copy of production first.
 
 ## See also
 
