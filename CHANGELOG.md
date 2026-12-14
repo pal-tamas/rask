@@ -8,6 +8,12 @@ them until tagged releases begin.
 ## [Unreleased]
 
 ### Changed
+- **The site's prerender companion compiles on a runner of its own** (internal; owner, 2026-12-11). Three of the site
+  publish's seven minutes went to compiling the companion after the browser build; a `prerender companion` job now
+  builds it beside the publish and hands it over, and the site job renders the pages with it
+  (`RaskPrerenderCompanionPrebuilt=true`, Rask.Wasm). `RaskGeneratePrerenderCompanion` asked for by name runs the
+  targets that shape the app's items first (`RaskGeneratePrerenderCompanionDependsOn`: `PrepareForBuild` for the
+  guides' dates and the CLDR data, Rask.Tailwind's and Rask.Ui's scoped-CSS exclusions).
 - **A static prerender writes the same bytes on every publish of a commit** (Rask.Core, Rask.Wasm, Rask.Site). An
   `ElementRef` minted while `RaskPrerender.RenderDocument` (the WASM publish pass) renders a page takes `p{seed}-{n}` —
   the seed a hash of the page's address, `n` its place on the page — instead of a random GUID, so `data-rask-ref` and a
@@ -25,6 +31,39 @@ them until tagged releases begin.
 - **Rask.Ui's editor engine follows upstream: the tree re-resolved.** `ui-editor.js` grows by 1121 bytes (454208 -> 455329), within the 2048 bytes the owner lets it grow unattended (`maxGrowthBytes`, `scripts/upstream/followers.json`).
 
 ### Added
+- **A fixed set of values in code: `Code` and `Code<TValue>`** (Rask, Rask.Data, Rask.Ui, Rask.Generators). Reference data
+  that ships with the app — fuel types, kinds, modules — is a `sealed partial record FuelType : Code` whose
+  `static readonly` fields are its values (`[Display(Name = …)]` names one, `[Retired]` retires one). Generated, with no
+  reflection: `All`, `Every`, `Create`/`TryCreate`/`Check`, `Code`, `Name`, equality by the stored value, and a JSON
+  converter writing the stored value. The column is the stored value — `fuel_type_id` with its index for a `Code`, so
+  moving a `BelongsTo<FuelType>` to a code changes no column and the migration only drops the foreign key (and the
+  table); no seed. A stored value the code no longer declares reads as unknown (`IsKnown` false) instead of failing; a
+  save refuses a retired or unknown value written anew, a row that holds one keeps it. `Ui.Select`/`Ui.RadioGroup`
+  bound to a code with no options offer `All` by name (and the held value). `==`, `!=` and `Contains` translate on every
+  provider; reading `Name` (or any member) of a code in a query is the new error RASK316. RASK317 and RASK318 report a
+  code Rask cannot complete and two values stored as the same one ([a fixed set in code](docs/domain.md#a-fixed-set-in-code-code)).
+- **`TaxNumber`: an EU-27 tax number as a value object** (Rask; owner, 2026-12-10).
+  `public sealed partial record PartnerTaxNumber(string Value) : TaxNumber(Value);` takes `12345676-2-41`, the
+  törzsszám `12345676`, `HU12345676` or another member state's number with its prefix (`ATU 135 856 27`), and keeps the
+  ISO country with the full compact national number (`HU12345676241`; column 16). Each member state's form and check
+  digits are ported from stdnum-js 1.17.5 (MIT, in `THIRD-PARTY-NOTICES.txt`) with its test vectors; a Hungarian
+  adószám is also held to its ÁFA code (1-5) and tax directorate (02-20, 22-40, 41-44, 51). `.Country`, `.National`, `.Domestic` (`12345676-2-41`),
+  `.Community` (`HU12345676`, `EL…` for Greece) and `Format.TaxNumber` read it. `Region` (the country of a number typed
+  without a prefix) defaults to the app's home region, the first `Rask:Cultures` language's country, never the visitor's.
+  New catalog key `ValidationTaxNumber` ("Érvényes adószámot adjon meg, pl. {0}." in Hungarian). Rails' `valvat` and
+  Laravel's `ibericode/vat` check the digits too; neither keeps one canonical form nor knows a home region.
+- **`Iban`: a bank account as a value object** (Rask; owner, 2026-12-10).
+  `public sealed partial record PayoutAccount(string Value) : Iban(Value);` takes an IBAN in print or electronic form,
+  and in Hungary (its `Region`, or the app's home region) the GIRO number `11773016-11111018` too, and keeps the
+  electronic IBAN (`HU42117730161111101800000000`; column 34). Each country's length and form come from SWIFT's IBAN
+  Registry (89 countries; the TXT the owner downloaded is pinned in `scripts/upstream/iban/`, and the `iban-registry`
+  follower regenerates `IbanCountries.g.cs` from it and asks for a new download once it is a year old); the check
+  digits must hold, and a Hungarian account's GIRO check digits too. `.Country`, `.Bban`, `.Bank`, `.Branch`,
+  `.Domestic` (the national account part, `11773016-11111018`), `.Grouped` and `Format.Iban` (groups of four) read
+  it; `Format.Value` shows an account of the region in its GIRO form and a foreign one in groups of four. New catalog key `ValidationIban`
+  ("Érvényes bankszámlaszámot adjon meg, pl. {0}." in Hungarian).
+- **`THIRD-PARTY-NOTICES.txt` in the `Rask` package** (Rask; owner, 2026-12-10): stdnum-js's MIT licence and the
+  IBAN Registry's source, packed from the repository root.
 - **Internal: the data channel — a page's calls over the live connection in data mode** (Rask.Server, Rask.Core runtime;
   WASM plan car 2, 2026-12-10). A hello with `mode:"data"` on the live WebSocket, or a stream/POST marked
   `Rask-Mode: data` on the SSE+POST fallback, opens a channel that carries `call`/`query`/`cancel` and answers
@@ -142,6 +181,16 @@ them until tagged releases begin.
   `ConfirmLeaveLeave` read "Elveti a módosításokat?", "Mégse" and "Elvetés" now.
 
 ### Fixed
+- **A save after EF Core built the model again is written, not refused** (Rask.Data). What a `Find` read is remembered
+  for the next `Save` as values of the model it was read through. EF Core keeps the models of every context sharing
+  its internal services in one cache of bounded size and builds one again once the cache lets it go, and its new
+  instance refused the values read through the old one — "The property 'Id' belongs to the type 'Shop', but is being used with an instance of type
+  'Shop'" — failing the save. Such a save now goes over the row as it is now, as one whose read was never seen, its
+  `Version` still the one read.
+- **A toast never blocks a click on the page** (Rask.Ui). The toast region (`[data-ui-toast]`, `[data-ui-toast-group]`) is
+  `pointer-events: none` and only each toast takes pointer events; a toast is capped at `min(24rem, 50dvh)` and scrolls
+  inside itself, so a long refusal sentence stays in its corner gutter. A tall error toast used to sit over a page button
+  and Playwright waited 30 s on the click. Proven by `RefusedDeleteTests` (1000x700) and `UiToastClicksTests`.
 - **`page.Submit()` returns once the save's answer is on the page** (Rask.Testing.Playwright, Rask.Server runtime). A save
   that only redrew part of the page — no move, no dialog closed, no field message, no toast — met none of the ends
   Submit waited for, so every such submit waited out `RaskSite.Patience` (a minute) before it returned. Submit now also

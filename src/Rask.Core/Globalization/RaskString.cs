@@ -1032,6 +1032,12 @@ public enum RaskString
     /// <summary>The button beside <see cref="FormChangedMeanwhile" /> that drops the reader's input for the record as stored now.</summary>
     FormReload,
 
+    /// <summary>What a value object declared from <c>TaxNumber</c> says of text that is no tax number. <c>{0}</c> is an example of one.</summary>
+    ValidationTaxNumber = 325,
+
+    /// <summary>What a value object declared from <c>Iban</c> says of text that is no IBAN. <c>{0}</c> is an example of one.</summary>
+    ValidationIban = 326,
+
     /// <summary>
     ///     What a unique index on a <c>Name</c> says with no sentence of its own: "A tank with this name already exists.",
     ///     its <c>{0}</c> the type's name (Rask.Data).
@@ -1072,6 +1078,18 @@ public enum RaskString
     ///     Its value is pinned: 310 to 326 are claimed by keys other branches add alongside it.
     /// </summary>
     PhoneNationalPrefixAfterCountryCode = 327,
+
+    /// <summary>
+    ///     What a value a code does not declare says (<c>FuelType.Create(9)</c> of a <c>Rask.Values.Code</c>, or a save
+    ///     writing one a column held). <c>{0}</c> is the value as stored.
+    /// </summary>
+    ValidationCodeUnknown = 331,
+
+    /// <summary>
+    ///     What a save writing a <c>[Retired]</c> value of a code to a row that did not hold it says. <c>{0}</c> is the
+    ///     value's name.
+    /// </summary>
+    ValidationCodeRetired = 332,
 
     /// <summary>
     ///     What a field says once its × was clicked: the stored value is taken away when the form is saved

@@ -5,6 +5,7 @@ using System.Linq;
 using System.Text;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
+using Rask.Generators.Shared;
 
 namespace Rask.Batteries.Generators;
 
@@ -109,7 +110,8 @@ internal static class FieldShapeHints
     private static string PlainKindOf(ITypeSymbol type) => KnownKindOf(type) ?? "Text";
 
     /// <summary>
-    ///     The <c>FieldKind</c> a plain value is — <c>Integer</c>, <c>Number</c>, <c>Day</c>, <c>Moment</c> or <c>Text</c> —
+    ///     The <c>FieldKind</c> a plain value is — <c>Integer</c>, <c>Number</c>, <c>Day</c>, <c>Moment</c>, <c>Text</c>, or
+    ///     <c>Choice</c> for a code —
     ///     or null for one of no kind a control is told about (a <c>bool</c>, an enum, an id).
     /// </summary>
     internal static string? KnownKindOf(ITypeSymbol type)
@@ -117,6 +119,12 @@ internal static class FieldShapeHints
         var held = type is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T } nullable
             ? nullable.TypeArguments[0]
             : type;
+
+        // A code (Rask.Values.Code, Code<TValue>) is a choice among its values, as Core's AnnotatedShapes.KindOf reads it.
+        if (AggregateShape.IsCode(held))
+        {
+            return "Choice";
+        }
 
         return held.SpecialType switch
         {

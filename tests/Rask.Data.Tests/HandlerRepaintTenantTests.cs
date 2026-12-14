@@ -28,14 +28,13 @@ public sealed class HandlerRepaintTenantTests
         {
             using (TenantInFlight.Across())
             {
-                await ReadLeavingTheHandlersContext();
+                await session.ReadLeavingTheHandlersContext();
             }
         });
 
         await page.Press();
 
-        Assert.NotEmpty(session.Repainted);
-        Assert.All(session.Repainted, tenant => Assert.Equal(Acme, tenant));
+        Assert.Equal<Guid?>([Acme, Acme, Acme], session.Repainted);
     }
 
     [Fact]
@@ -48,14 +47,13 @@ public sealed class HandlerRepaintTenantTests
         {
             using (TenantInFlight.None())
             {
-                await ReadLeavingTheHandlersContext();
+                await session.ReadLeavingTheHandlersContext();
             }
         });
 
         await page.Press();
 
-        Assert.NotEmpty(session.Repainted);
-        Assert.All(session.Repainted, tenant => Assert.Equal(Acme, tenant));
+        Assert.Equal<Guid?>([Acme, Acme, Acme], session.Repainted);
     }
 
     [Fact]
@@ -69,7 +67,7 @@ public sealed class HandlerRepaintTenantTests
         {
             using (TenantInFlight.Across())
             {
-                await ReadLeavingTheHandlersContext();
+                await session.ReadLeavingTheHandlersContext();
                 acrossAfterTheAwait = TenantInFlight.IsAcrossTenants;
             }
         });
@@ -80,18 +78,15 @@ public sealed class HandlerRepaintTenantTests
         Assert.All(session.Repainted, tenant => Assert.Equal(Acme, tenant));
     }
 
-    // As a data layer's read does: it leaves the handler's context, so its awaits come back in the handler's scope on
-    // the pool, and the handler's continuation is posted from there. Always asynchronously: a runner that stalls this
-    // thread past the delay before the await looks at it would finish the read in line, the handler with it, and leave
-    // no repaint to look at. ForceYielding without ContinueOnCapturedContext resumes on the pool however late it is.
-    private static async Task ReadLeavingTheHandlersContext() =>
-        await Task.Delay(5).ConfigureAwait(ConfigureAwaitOptions.ForceYielding);
-
     // A live session whose repaint records the tenant it was drawn in, and nothing else. No budget: every
-    // continuation of a handler is repainted.
+    // continuation of a handler is repainted — the handler's own repaint as it awaits (the budget's), then the read's
+    // continuation's before and after it runs: three, each in the tenant the handler was dispatched in.
     private sealed class TenantSession() : LiveSessionBase(new TenantPage(), new ServiceCollection().BuildServiceProvider(), LiveDiffMode.Auto)
     {
         private readonly List<Guid?> _repainted = [];
+
+        // Answered by the first repaint, which is made only once the handler is waiting on the read.
+        private readonly TaskCompletionSource _readAnswered = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
         public TenantPage Page => (TenantPage)View;
 
@@ -106,6 +101,13 @@ public sealed class HandlerRepaintTenantTests
             }
         }
 
+        // As a data layer's read does: it leaves the handler's context, so it comes back in the handler's scope on the
+        // pool, and the handler's continuation is posted from there. Answered by the handler's first repaint, never by
+        // the clock: a read answered before the handler awaited it would finish the handler in line and leave no
+        // repaint of the read's continuation to look at — which a delay did whenever the runner stalled the handler's
+        // thread past it.
+        public async Task ReadLeavingTheHandlersContext() => await _readAnswered.Task.ConfigureAwait(false);
+
         protected override Task RequestRenderInternalAsync(bool publishOnly) => Task.CompletedTask;
 
         protected override Task RenderInScopeCoreAsync()
@@ -115,6 +117,7 @@ public sealed class HandlerRepaintTenantTests
                 _repainted.Add(TenantInFlight.Key);
             }
 
+            _readAnswered.TrySetResult();
             return Task.CompletedTask;
         }
 
