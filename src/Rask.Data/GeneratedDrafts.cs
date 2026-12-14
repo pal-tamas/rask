@@ -140,8 +140,10 @@ public static class GeneratedDrafts
 
     private static class Slot<TAggregate>
     {
+#pragma warning disable S2743 // one per aggregate type is the point: the mapping declared is that aggregate's own, read with no lookup
         internal static Func<object, CancellationToken, Task<TAggregate>>? Create { get; set; }
 
         internal static Func<string, string?>? ManyAggregates { get; set; }
+#pragma warning restore S2743
     }
 }
