@@ -42,18 +42,18 @@ public sealed class Tun : Aggregate<int>, IHasTimestamps, IVersioned, IDeletable
     public static Tun On(string shelf, int units) => new() { Shelf = shelf, Units = units };
 }
 
-// A keg whose only rule is about a change of a stored one: a set statement would write past it too.
-public sealed class Keg : Aggregate<int>, IHasTimestamps, IVersioned, IDeletable
+// A pin whose only rule is about a change of a stored one: a set statement would write past it too.
+public sealed class Pin : Aggregate<int>, IHasTimestamps, IVersioned, IDeletable
 {
-    public const string Sealed = "A tapped keg keeps its shelf.";
+    public const string Sealed = "A tapped pin keeps its shelf.";
 
-    private Keg() { } // EF materialization
+    private Pin() { } // EF materialization
 
     public string Shelf { get; private set; } = "";
 
     public bool Tapped { get; private set; }
 
-    public static Keg On(string shelf, bool tapped) => new() { Shelf = shelf, Tapped = tapped };
+    public static Pin On(string shelf, bool tapped) => new() { Shelf = shelf, Tapped = tapped };
 
     protected override async IAsyncEnumerable<Problem> Updating(Changes changed)
     {

@@ -67,7 +67,7 @@ public sealed class ProblemsRefusedTests
     }
 
     [Fact]
-    public void Of_with_no_problem_that_holds_is_a_bug_and_says_to_use_When()
+    public void Of_with_no_problem_that_holds_is_a_bug_that_names_the_call_to_use_instead()
     {
         var wrong = Assert.Throws<ArgumentException>(() => UnprocessableContent.Of(Problem.When(() => false, "Never.")));
 

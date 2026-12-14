@@ -102,14 +102,14 @@ public sealed class BulkWritesTests : IDisposable
     public async Task UpdateWhere_refuses_an_aggregate_whose_only_rule_is_Updating_and_changes_nothing()
     {
         await using var database = await StartAsync();
-        await GeneratedModelWrites.Create(Keg.On("A", tapped: true), cancellationToken: Token);
+        await GeneratedModelWrites.Create(Pin.On("A", tapped: true), cancellationToken: Token);
 
         var refused = await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            Keg.UpdateWhere(k => k.Shelf == "A", s => s.SetProperty(k => k.Shelf, "B"), Token));
+            Pin.UpdateWhere(k => k.Shelf == "A", s => s.SetProperty(k => k.Shelf, "B"), Token));
 
-        Assert.Contains("Keg overrides Updating(changed)", refused.Message, StringComparison.Ordinal);
-        Assert.Contains("Keg.Where(where).ForEach", refused.Message, StringComparison.Ordinal);
-        Assert.Equal("A", (await database.Context.Set<Keg>().AsNoTracking().SingleAsync(Token)).Shelf);
+        Assert.Contains("Pin overrides Updating(changed)", refused.Message, StringComparison.Ordinal);
+        Assert.Contains("Pin.Where(where).ForEach", refused.Message, StringComparison.Ordinal);
+        Assert.Equal("A", (await database.Context.Set<Pin>().AsNoTracking().SingleAsync(Token)).Shelf);
     }
 
     [Fact]

@@ -91,7 +91,7 @@ public class RuleOverrideCodeFixTests
     }
 
     [Fact]
-    public async Task A_DeletionRules_override_becomes_Deleting()
+    public async Task A_retired_deletion_rule_override_becomes_the_hook_every_delete_asks()
     {
         var source = Source("""
                 protected override async IAsyncEnumerable<Problem> DeletionRules()
@@ -149,7 +149,7 @@ public class RuleOverrideCodeFixTests
     }
 
     [Fact]
-    public async Task Rules_asking_IsNew_and_IsChanged_is_split_into_Saving_Creating_and_Updating()
+    public async Task A_rule_set_that_asks_whether_the_row_is_new_or_changed_is_split_into_one_hook_per_path()
     {
         var source = Source("""
                 protected override async IAsyncEnumerable<Problem> Rules()
