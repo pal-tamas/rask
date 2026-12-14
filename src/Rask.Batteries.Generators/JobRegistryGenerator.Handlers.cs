@@ -103,7 +103,7 @@ public sealed partial class JobRegistryGenerator
 
         // Deduped by (handler, job): a handler split across partial declarations that each carry a base list is visited once
         // per partial, and must not count as a second handler (RASK028) nor register twice.
-        var models = candidates.SelectMany(static c => c.Handlers)
+        var models = candidates.SelectMany(static c => c.Found)
             .GroupBy(static m => (m.HandlerFqn, m.JobFqn))
             .Select(static g => g.First())
             .ToList();
@@ -223,5 +223,5 @@ public sealed partial class JobRegistryGenerator
 
     private sealed record UnreadAuthorization(string Attribute, string On, string Why, SymbolLocation? Location);
 
-    private sealed record HandlerCandidate(EquatableArray<JobHandlerModel> Handlers, EquatableArray<UnreadAuthorization> Unread);
+    private sealed record HandlerCandidate(EquatableArray<JobHandlerModel> Found, EquatableArray<UnreadAuthorization> Unread);
 }

@@ -15,9 +15,9 @@ namespace Rask.Batteries.Generators.Analyzers;
 ///     Reported beside the compiler's CS0311 (a job does not meet <c>ICommandHandler</c>'s constraint), so the build names
 ///     the fix. Matched while <c>ICommandHandler</c> binds to Rask.Cqrs' — and by name once it binds to nothing.
 /// </remarks>
-internal sealed class JobCommandHandlerShape : RetiredCqrsShape
+internal sealed class JobCommandHandlerShape : IRetiredCqrsShape
 {
-    /// <summary>This shape's <see cref="RetiredCqrsShape.Name" />.</summary>
+    /// <summary>This shape's <see cref="IRetiredCqrsShape.Name" />.</summary>
     internal const string ShapeName = "JobCommandHandler";
 
     /// <summary>The retired base's name.</summary>
@@ -26,11 +26,11 @@ internal sealed class JobCommandHandlerShape : RetiredCqrsShape
     /// <summary>What replaces it.</summary>
     internal const string Replacement = "IJobHandler";
 
-    public override string Name => ShapeName;
+    public string Name => ShapeName;
 
-    public override SyntaxKind Kind => SyntaxKind.SimpleBaseType;
+    public SyntaxKind Kind => SyntaxKind.SimpleBaseType;
 
-    public override (Location Location, string Message)? Match(SyntaxNodeAnalysisContext context)
+    public (Location Location, string Message)? Match(SyntaxNodeAnalysisContext context)
     {
         var written = ((SimpleBaseTypeSyntax)context.Node).Type;
         if (Generic(written) is not { } generic ||

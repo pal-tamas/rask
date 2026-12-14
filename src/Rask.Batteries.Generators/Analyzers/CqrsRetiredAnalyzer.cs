@@ -8,7 +8,7 @@ namespace Rask.Batteries.Generators.Analyzers;
 
 /// <summary>
 ///     RASK349 — Rask.Cqrs is retired: a shape written against it, which nothing runs any more, with the sentence that
-///     names what replaces it. One diagnostic id for the whole retirement; each <see cref="RetiredCqrsShape" /> is one way
+///     names what replaces it. One diagnostic id for the whole retirement; each <see cref="IRetiredCqrsShape" /> is one way
 ///     the old API is written.
 /// </summary>
 /// <remarks>
@@ -45,7 +45,7 @@ public sealed class CqrsRetiredAnalyzer : DiagnosticAnalyzer
         helpLinkUri: DiagnosticHelp.Link(Id));
 
     /// <summary>Every retired shape this analyzer knows. A later step of the retirement adds one here.</summary>
-    internal static readonly ImmutableArray<RetiredCqrsShape> Shapes = ImmutableArray.Create<RetiredCqrsShape>(
+    internal static readonly ImmutableArray<IRetiredCqrsShape> Shapes = ImmutableArray.Create<IRetiredCqrsShape>(
         new JobCommandHandlerShape());
 
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } = ImmutableArray.Create(Rask349);
@@ -61,7 +61,7 @@ public sealed class CqrsRetiredAnalyzer : DiagnosticAnalyzer
         }
     }
 
-    private static void Analyze(SyntaxNodeAnalysisContext context, ImmutableArray<RetiredCqrsShape> shapes)
+    private static void Analyze(SyntaxNodeAnalysisContext context, ImmutableArray<IRetiredCqrsShape> shapes)
     {
         foreach (var shape in shapes)
         {
