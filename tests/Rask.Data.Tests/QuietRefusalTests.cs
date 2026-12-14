@@ -82,12 +82,12 @@ public sealed class QuietRefusalTests : IDisposable
     }
 
     [Fact]
-    public async Task A_delete_refused_without_a_sentence_still_logs_the_failed_command_and_then_the_failed_save()
+    public async Task A_delete_refused_by_a_failure_rask_does_not_word_still_logs_the_failed_command_and_then_the_failed_save()
     {
         await using var database = await StartDatabaseAsync();
         var garage = Garage.Named("North");
         await garage.Save(cancellationToken: Cancellation);
-        await Bay.In(garage.Id).Save(cancellationToken: Cancellation);
+        await RefuseGarageDeletes(database.Context);
 
         await Assert.ThrowsAsync<DbUpdateException>(() => Garage.Delete(garage.Id, cancellationToken: Cancellation));
 
@@ -108,7 +108,7 @@ public sealed class QuietRefusalTests : IDisposable
         await Docket.For(trailer.Id).Save(cancellationToken: Cancellation);
         var garage = Garage.Named("North");
         await garage.Save(cancellationToken: Cancellation);
-        await Bay.In(garage.Id).Save(cancellationToken: Cancellation);
+        await RefuseGarageDeletes(database.Context);
         await Assert.ThrowsAsync<InUse>(() => Trailer.Delete(trailer.Id, cancellationToken: Cancellation));
 
         await Assert.ThrowsAsync<DbUpdateException>(() => Garage.Delete(garage.Id, cancellationToken: Cancellation));
@@ -123,7 +123,7 @@ public sealed class QuietRefusalTests : IDisposable
         await using var database = await StartDatabaseAsync();
         var garage = Garage.Named("North");
         await garage.Save(cancellationToken: Cancellation);
-        await Bay.In(garage.Id).Save(cancellationToken: Cancellation);
+        await RefuseGarageDeletes(database.Context);
         var app = _loggerFactory.CreateLogger("App");
 
         using (app.BeginScope("request-42"))
@@ -195,4 +195,9 @@ public sealed class QuietRefusalTests : IDisposable
 
     private Task<TestDatabase> StartDatabaseAsync() =>
         TestDatabase.Start(o => o.UseSqlite(_sqlite.ConnectionString).UseLoggerFactory(_loggerFactory));
+
+    // A refusal that is no reference's — a trigger's — which Rask words no sentence for: every delete of a garage fails.
+    private static Task RefuseGarageDeletes(DbContext context) =>
+        context.Database.ExecuteSqlRawAsync(
+            "CREATE TRIGGER \"garages_kept\" BEFORE DELETE ON \"garages\" BEGIN SELECT RAISE(ABORT, 'kept'); END;", Cancellation);
 }

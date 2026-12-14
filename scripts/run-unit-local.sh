@@ -870,6 +870,12 @@ rask_start_whole_format() {
 #
 # At diagnostic verbosity, for the timings rask_format_timings reads back for the next re-deal.
 rask_start_shard_format() {
+  # A shard dealt no project and no loose file (shard 6 when Directory.Packages.props changes) has nothing to format,
+  # and `--include` with no path is a usage error, not a pass.
+  if [ -z "$(printf '%s%s' "$format_dirs" "$format_files" | tr -d '[:space:]')" ]; then
+    echo "==> Formatting check: shard $analyzer_shard holds no project and no loose .cs file — nothing to format."
+    return 0
+  fi
   rask_build_debug_generators
   format_label="Formatting check (dotnet format whitespace + style --verify-no-changes over shard $analyzer_shard's projects; the analyzers ran in its build)"
   echo "==> $format_label — running alongside the tests"
@@ -886,10 +892,12 @@ rask_start_shard_format() {
     ) >"$format_log.whitespace" 2>&1 &
     whitespace_pid=$!
     echo "--- dotnet format style: the $(printf '%s\n' "$format_dirs" | grep -c .) project directories of shard $analyzer_shard"
-    # shellcheck disable=SC2086  # deliberate word split: one directory per word
-    dotnet format style Rask.slnx --verify-no-changes -v diag --include $format_dirs \
-      | grep -v ' is using configuration from '
-    [ "${PIPESTATUS[0]}" -eq 0 ] || format_exit=1
+    if [ -n "$(printf '%s' "$format_dirs" | tr -d '[:space:]')" ]; then
+      # shellcheck disable=SC2086  # deliberate word split: one directory per word
+      dotnet format style Rask.slnx --verify-no-changes -v diag --include $format_dirs \
+        | grep -v ' is using configuration from '
+      [ "${PIPESTATUS[0]}" -eq 0 ] || format_exit=1
+    fi
     wait "$whitespace_pid" || format_exit=1
     cat "$format_log.whitespace"
     rm -f "$format_log.whitespace"

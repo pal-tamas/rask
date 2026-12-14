@@ -202,6 +202,7 @@ is that command; run it in a worktree at that commit:
 ```bash
 scripts/run-unit-local.sh                    # the build and analyzers jobs (RASK_UNIT_PART=build | analyzers | analyzers-K runs one)
 scripts/run-e2e-local.sh                     # the "browser E2E" jobs (RASK_E2E_SITE=publish is the "site publish" job; prebuilt drives what it published)
+scripts/lib/reproducible_prerender.sh        # after that publish: the prerender pass again, in a new process; red on any differing file
 scripts/run-all-gates.sh --only 'E2E|CLI'    # several, by label
 scripts/run-all-gates.sh --list              # every gate, and what it needs
 ```
@@ -752,6 +753,10 @@ first red gate; `full.yml` runs every journey of every suite to the end.
   what Rask writes or translates per provider is held to a server — collations, locks, sequences, the DDL
   the conventions write, decimals, constraint violations, the batteries' own SQL, migrations; everything
   provider-independent runs on SQLite alone ([the conformance suite](data.md#the-conformance-suite)).
+  The numbered accounts have suites of their own, because an app declares one user type:
+  `tests/Rask.Auth.IntKey.E2E.Tests` and `tests/Rask.Auth.LongKey.E2E.Tests` run the account flows of an `int` and of a
+  `long` key (sign-in, sessions, the `auth_sessions`/`auth_passkeys` columns, the last number a key holds) on SQL Server
+  and PostgreSQL in one process each.
 - **Linux dev host — `scripts/run-devhost-linux-local.sh`** (on request, `RASK_DEVHOST_E2E=1`, in no
   CI job). Verifies the Linux half of [`https://<name>.test`](cli.md#httpsnametest) in a throwaway
   container where the CA anchors, NSS databases, `/etc/hosts` and the port sysctl are really

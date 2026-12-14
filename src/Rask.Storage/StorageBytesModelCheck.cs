@@ -20,6 +20,6 @@ internal sealed class StorageBytesModelCheck<TContext>(IDbContextFactory<TContex
     protected override bool Needed => options.Provider == StorageProvider.Database;
 
     protected override string Alternative =>
-        " Rask__Storage__Provider is Database, which keeps every file's bytes in that table; set it to Disk, S3 or Azure "
-        + "to keep them elsewhere.";
+        " Rask__Storage__Provider is Database (the default), which keeps every file's bytes in that table; set it to Disk, S3 "
+        + "or Azure to keep them elsewhere.";
 }

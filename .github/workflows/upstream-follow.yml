@@ -53,6 +53,18 @@ jobs:
         with:
           workloads: wasm-tools
 
+      # A Python follower with a growth budget (maxGrowthBytes: phonenumbers) measures its output brotli-compressed,
+      # as a browser downloads it. Without the command it falls back to zlib, which is for a machine that has none.
+      - name: Brotli for the growth budget
+        run: |
+          set -eu
+          run="$(jq -r --arg n "$FOLLOWER" '.followers[] | select(.name == $n and has("maxGrowthBytes")) | .run' scripts/upstream/followers.json)"
+          case "$run" in
+            ''|scripts/tools/KitBundle/*) exit 0 ;;
+          esac
+          command -v brotli >/dev/null || { sudo apt-get update -q && sudo apt-get install -y -q brotli; }
+          brotli --version
+
       # 75: upstream did not answer and nothing was written (scripts/upstream/upstream.py, UNANSWERED) — green, but
       # nothing below runs: the branch an earlier run left stays, and report leaves the issue open.
       - name: Follow ${{ inputs.follower }}

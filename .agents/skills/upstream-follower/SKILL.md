@@ -53,10 +53,12 @@ Add an entry to `scripts/upstream/followers.json`:
 - `run`: an executable script, `python3 <script>`, or `dotnet run <app.cs>` (the registry test finds the script in each).
 - `setup: "dotnet"` when it builds (MDN records the public API from a build of the new snapshot).
 - `outputs`: globs. Every one must match a committed file.
-- `maxGrowthBytes` (KitBundle engines only: `tiptap`, `intl-tel-input`): how many bytes each bundle an engine
-  builds may grow by in one follow and still land unattended — the owner's number (2048 since 2026-12-08), never
-  an agent's. Within it, `scripts/tools/KitBundle` adds a `CHANGELOG.md` bullet naming the growth, and the gates
-  decide; past it (or absent: 0), the follow fails and its issue asks the owner (`GrowthBudget.cs`).
+- `maxGrowthBytes`: how many bytes what a follower generates may grow by in one follow and still land unattended —
+  the owner's number, never an agent's. The KitBundle engines (`tiptap`, `intl-tel-input`: 2048 per bundle since
+  2026-12-08) are measured by `scripts/tools/KitBundle` (`GrowthBudget.cs`); a Python follower that ships data into
+  the assemblies reads it itself, brotli-compressed (`phonenumbers`: 20480 since 2026-12-10, owner E14). Within it,
+  the follower adds a `CHANGELOG.md` bullet naming the growth, and the gates decide; past it (or absent: 0), the
+  follow fails and its issue asks the owner. The registry test refuses it on a follower nothing reads it in.
 
 That is all: the matrix reads the registry. Something deliberately held (Lucide at 0.300.0, the release whose
 boxes match Flux's) goes in `manual` with a `why`. Never make a build refresh anything: a build that writes a

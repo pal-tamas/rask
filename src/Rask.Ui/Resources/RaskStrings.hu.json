@@ -284,5 +284,8 @@
   "RowActionsRestore": "Visszaállítás",
   "ArchiveQuestion": "Biztosan archiválja? Megmarad, csak olvasható, és visszaállítható.",
   "RestoreQuestion": "Biztosan visszaállítja?",
-  "FilterArchived": "Archiváltak"
+  "FilterArchived": "Archiváltak",
+  "EditorSaved": "{0} sikeresen mentve.",
+  "EditorDeleted": "{0} sikeresen törölve.",
+  "EditorDeleteHeading": "{0} törlése"
 }

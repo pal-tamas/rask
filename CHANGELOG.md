@@ -8,12 +8,21 @@ them until tagged releases begin.
 ## [Unreleased]
 
 ### Changed
+- **A static prerender writes the same bytes on every publish of a commit** (Rask.Core, Rask.Wasm, Rask.Site). An
+  `ElementRef` minted while `RaskPrerender.RenderDocument` (the WASM publish pass) renders a page takes `p{seed}-{n}` —
+  the seed a hash of the page's address, `n` its place on the page — instead of a random GUID, so `data-rask-ref` and a
+  gesture's `"el"` no longer differ between publishes (190 page files did, on every site publish). Live renders,
+  server and browser, still mint random GUIDs, and the two shapes cannot collide; the browser's first frame replaces
+  the prerendered ids. The site's seeded to-do and nested-form rows name fixed ids (`data-rask-key`), and its two datetime-picker min/max demos count from today rather than this minute. CI proves it:
+  the site-publish job runs the pass again in a new process over a copy and fails on any differing file
+  (`scripts/lib/reproducible_prerender.sh`, about a minute). Docs: `docs/prerendering.md`.
 - **BREAKING (data): the generic `X.FindOrCreate(match, create)` returns the pair `(T Row, bool Created)`** (Rask.Data;
   owner, 2026-12-10). As the keyed `FindOrCreate` and `CreateOrUpdate` already do: `Created` is true for the row made, and
   false for one found, or handed back after a race lost to the unique index. Every call site deconstructs it:
   `var x = await X.FindOrCreate(...)` → `var (x, _) = await X.FindOrCreate(...)`
   (`var (x, made) = …` where it matters). Docs, llms.txt and the public API baselines follow.
 - **Rask.Ui's editor engine follows upstream: the tree re-resolved.** `ui-editor.js` grows by 127 bytes (454081 -> 454208), within the 2048 bytes the owner lets it grow unattended (`maxGrowthBytes`, `scripts/upstream/followers.json`).
+- **Rask.Ui's editor engine follows upstream: the tree re-resolved.** `ui-editor.js` grows by 1121 bytes (454208 -> 455329), within the 2048 bytes the owner lets it grow unattended (`maxGrowthBytes`, `scripts/upstream/followers.json`).
 
 ### Added
 - **`IArchivable`: keep a row, read-only and out of the way** (Rask.Data, Rask.Core, Rask.Wire, Rask.Ui, Rask.Auth,
@@ -93,6 +102,14 @@ them until tagged releases begin.
   the factory's saved. Both return `(T Row, bool Created)`. A race lost to the key's index re-reads the key and updates
   (or returns) the row that won; a filtered key reads only the rows its `.Where(…)` keeps; two keys of the same parameter
   types are `CreateOrUpdateBy{Columns}` / `FindOrCreateBy{Columns}`. One aggregate, one save — no SQL `MERGE`.
+- **Phone numbers from Google's libphonenumber metadata, followed daily** (Rask.Core, internal; owner E1/E2/E14,
+  2026-12-10). `scripts/upstream/phonenumbers.py` generates `Phones/PhoneMetadata.g.cs` (every region, one UTF-8 line
+  each, about 35 KB brotli) from the latest release; growth past 20 KB brotli in one follow waits for the owner. An
+  internal engine reads it: `+`/`00`/`06` input, shared calling codes (+1, +7), lengths, kinds, E.164, international and
+  national forms; letters and extensions refused, and a national prefix after the calling code (`+36 06 30…`) told
+  apart: "A +36 után ne írja be a 06 előhívót: +36 30 123 4567." (`RaskString.PhoneNationalPrefixAfterCountryCode`). A
+  weekly `upstream.yml` job holds it to libphonenumber-csharp and opens an issue when they disagree. The public `Phone`
+  value object moves onto it next.
 ### Changed
 - **CI never runs again what already passed** (internal; owner, 2026-12-10). A TEST-RESULT CACHE keys every unit test
   project on every input that can change its result — its files and its references' (analyzers and generators
@@ -148,6 +165,13 @@ them until tagged releases begin.
   `ConfirmLeaveLeave` read "Elveti a módosításokat?", "Mégse" and "Elvetés" now.
 
 ### Fixed
+- **`page.Submit()` returns once the save's answer is on the page** (Rask.Testing.Playwright, Rask.Server runtime). A save
+  that only redrew part of the page — no move, no dialog closed, no field message, no toast — met none of the ends
+  Submit waited for, so every such submit waited out `RaskSite.Patience` (a minute) before it returned. Submit now also
+  ends when the runtime's `data-rask-busy` mark is off (`WaitForRask`), the outcomes staying earlier exits; the call
+  site does not change. The Server runtime holds the mark from the press while a form's files upload, so a submit that
+  sends files first is not seen idle before its frame goes out. Fixture `/submit/{how}` + `SubmitTests` cover each end,
+  a throwing handler and a slow upload.
 - **The app's user has its editor again** (Rask.Batteries.Generators). Since the account entries, the aggregate that says
   `IUser` had no generated `User.Editor(…)` and no `/new`, `/{id}/edit` routes (CS0117). It gets one over the shared
   `UserInput` — `Name`, `Password` (blank on an edit keeps it), its own members — saved through `User.Create` /
@@ -193,6 +217,55 @@ them until tagged releases begin.
     already stamped are then archived: hidden, read-only), and rows that were only hidden are deleted with `X.DeleteWhere(…)`.
   - `X.Delete(id)` on a soft-deleting aggregate → `X.Archive(id, version)` (`X.Restore(id, version)` brings it back).
   - `IgnoreQueryFilters()` → `WithArchived()`; a child that was soft-removed is archived by its parent instead.
+- **An entity's `Configure` shrinks to the rare cases: the rest is a convention or an attribute on the member**
+  (Rask.Data, Rask.Core, Rask.Ui, Rask.Batteries.Generators; owner, 2026-12-09).
+  - **BREAKING: a column's default is the property's C# initializer, and Rask's own sentences are the only wording.**
+    `b.Default(…)` and `[Default]`, `[InUse]`, `[Missing]`, `[Unique]` are gone from the public API, and so are
+    `WhenReferenced(…)` and `WhenMissing(…)` (every overload, `WhenReferenced<T>(refs => …)` and `WhenMissing(id => …)`
+    with the generated typed ones, and the machinery under them). Like Laravel's `$attributes`. **Migration:**
+    ```csharp
+    // before
+    b.Default(x => x.Size, TankCapacity.Create(10000));
+    b.Default(x => x.OpenedAt, () => Clock.Now.UtcDateTime);
+    b.WhenReferenced("A sofőr használatban van.");               // or [InUse("…")]
+    b.Reference(x => x.Tank).WhenMissing("Nincs ilyen tartály."); // or [Missing("…")]
+    // after
+    public TankCapacity Size { get; private set; } = TankCapacity.Create(10000);   // column DEFAULT 10000
+    public DateTime OpenedAt { get; private set; } = Clock.Now.UtcDateTime;        // the database's own UTC clock
+    // the other two lines: nothing — Rask says "A sofőr nem törölhető, mert menetlevél hivatkozik rá. Előbb törölje a rá
+    // hivatkozó tételeket, vagy állítsa át őket máshová." / "Nincs ilyen tartály."
+    ```
+    The initializer is the default when the database can say it: a constant, a value object's `Create(constants)` /
+    `new VO(constants)`, an implicit conversion from a constant count, `Clock.Now`. It fills the existing rows when a
+    migration adds the column and the rows another writer leaves it out of; Rask always writes the entity's value.
+    C#'s own nothing (`0`, `false`, `""`, `null`, the enum value `0`, and a value object made only of them: `new("")`)
+    needs no default. `b.StoredDefault(x => x.M, stored)`
+    stays, for a default the value object refuses. SQLite cannot add a column whose default is an expression (the
+    clock), so there the clock column must exist from the start. **RASK303**'s fix does the move (Fix all); the new
+    info **RASK304** says an initializer only C# can make has no column default.
+    **RASK150** no longer flags a value object made of numbers, flags or enum values (`= TankCapacity.Create(10000)`):
+    that is the column's default; a text placeholder (`= DriverName.Create("Unknown")`) is still RASK150.
+  - **Behaviour change:** with no sentence written, a refused delete speaks in the [DisplayName]/[Display] names,
+    nominative only, from the strings catalog (Hungarian built in): EVERY delete the database refuses through a mapped
+    relationship is an `InUse` saying "A sofőr nem törölhető, mert menetlevél hivatkozik rá. Előbb törölje a rá hivatkozó
+    tételeket, vagy állítsa át őket máshová." (`ValidationInUseBy`, the referring row's aggregate read off the key — and
+    what to do next, so the person is never left at a dead end) where it used to keep
+    the provider's `DbUpdateException` (or EF Core's tracked-row `InvalidOperationException`) when nothing was worded. A delete
+    refused by a table the model does not map now says `ValidationInUse` ("This is still in use, so it cannot be
+    deleted. Delete or change what refers to it first.") instead of failing the save with the provider's exception.
+  - `c.TableNames(t => t.Plural)` names each table after its class in the plural, cased as the class (`Companies`,
+    `DeliveryNotes`); `c.DeleteBehavior(others: DeleteBehavior.Restrict)` states what every non-child key does once,
+    keeping Rask's rule for children — no `Reference(x => x.Y).OnDelete(DeleteBehavior.Restrict)` per entity. A required
+    `BelongsTo` refuses its row's delete (`NoAction`) with no line at all.
+  - **RASK303** (Warning, quick-fix, Fix all): a `Configure` line something else says — `b.Default(x => x.Limit, 10000);`
+    becomes `= 10000;` on the property (a `() => Clock.Now` lambda `= Clock.Now`), `b.WhenReferenced("…");` /
+    `b.WhenMissing("…");` / `….WhenMissing("…")` in a chain are deleted; reported from syntax, since the methods no
+    longer bind (CS1061 until the fix runs). **RASK304** (Info): an initializer only C# can make has no column default. **RASK192** now holds a project to its own
+    `TableNames`/`ColumnNames` rule instead of going silent (TA's `HasColumnName("camel")` lines), reports
+    `Reference(x => x.Y).OnDelete(X)` when X is what a `BelongsTo` does anyway, and reads a `BelongsTo`'s column as its key's.
+  - An aggregate's editor says "Driver saved." / "Driver deleted." ("Sofőr sikeresen mentve." / "Sofőr sikeresen
+    törölve.") in a toast unless the app hands `saved:` / `deleted:`, and asks its delete under the heading "Delete
+    driver" ("Sofőr törlése") (`EditorSaved`, `EditorDeleted`, `EditorDeleteHeading`).
 - **BREAKING — the aggregate boundary is guarded by the build and the tests** (Rask.Batteries.Generators, Rask.Data;
   owner, 2026-12-09). Inside an aggregate: `HasMany<X>`/`HasOne<X>`, owned and written; across: `BelongsTo<X>`.
   - **RASK319** (error): a `HasMany<X>` whose `X` is an `Aggregate<TId>` — reference it with `BelongsTo`. A `HasOne<X>`
@@ -1730,6 +1803,15 @@ them until tagged releases begin.
   (the migration's SQL has no parameters) (`docs/data-writes.md#a-running-number`).
 
 ### Changed
+- **BREAKING: Rask.Storage keeps files in the app's own database by default** (Rask.Storage, Rask.Cli, Rask.Dashboard).
+  `StorageOptions.Provider` defaults to `Database` (the `StoredFileBytes` table `modelBuilder.AddRaskStorage()` already
+  maps): nothing to configure, no volume, and the database backup is the file backup. `Disk`, `S3` and `Azure` are chosen
+  with `Rask:Storage:Provider`. S3 or Azure without their keys now falls back to `Database` (dropping `PublicBaseUrl`,
+  which no CDN can serve from a row), not to disk. `rask db backup` archives stored files only for `Disk`: locally when
+  `appsettings` sets `Rask:Storage:Provider` to `Disk`, remotely when the volume holds `/data/files`.
+  **Upgrading:** an app that relied on the old disk default sets `Rask__Storage__Provider=Disk` (or
+  `"Rask": { "Storage": { "Provider": "Disk" } }`) to keep serving its files — rows saved on disk are looked for
+  only on disk — or moves the files into the database first.
 - **BREAKING: a route segment fills the property of its own name, with no attribute; query keys are camelCase**
   (Rask.Core, Rask.Generators). `[Route("/drivers/{id:guid}")]` + `[RouteParam("id")] public DriverId Id { get; set; }`
   → `[Route("/drivers/{Id}")]` + `public required DriverId Id { get; init; }`: the property's type is what the segment
