@@ -21,7 +21,8 @@ public class ReadFaceValueObjectTests
         public sealed partial record Rank(int Value) : Value;
         public sealed record Money(decimal Amount, string Currency);
         public sealed record Settings(int Interval, string Mode);
-        public sealed record Access(string Login, Secret<string> Token);
+        public sealed partial record VehicleKey(string Value) : Secret;
+        public sealed record Access(string Login, VehicleKey Token);
         public readonly partial record struct VehicleId(int Value);
         public sealed class Vehicle : Aggregate<VehicleId>, IHasTimestamps, IVersioned, ISoftDeletes
         {

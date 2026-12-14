@@ -120,12 +120,6 @@ parcel again with `.Reload()`; over an aggregate the save would do it by itself.
 
 <!-- demo:query-parcels -->
 
-The notes below run in the browser on a real database: the list is a query over `Note.OrderByDescending(…)`, the
-search a query keyed by the box, and adding a note is a `Note.Create` with no invalidation written anywhere — the list
-reads again on its own.
-
-<!-- demo:data-notes -->
-
 ## Diagnostics
 
 | Id | When | Fix |

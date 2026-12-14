@@ -4324,7 +4324,7 @@ public static partial class RaskEndpointExtensions
     // ticket secrecy covers those) or one whose host matches the request's own host. Host only, for the
     // reason SameOrigin gives; here the single-use session-bound ticket is the real authority (see
     // RedeemAuthTicketAsync), so a host-only check is the right belt-and-braces. The rule itself is
-    // shared with Rask.Signaling, which cannot reference this assembly.
+    // shared (src/Rask.Hosting.Shared/SameOrigin.cs) with the packages that cannot reference this assembly.
     internal static bool IsSameOrigin(HttpRequest request) => SameOrigin.Allows(request);
 
     // Binds an id-addressed endpoint (upload / download) to the principal that owns the live

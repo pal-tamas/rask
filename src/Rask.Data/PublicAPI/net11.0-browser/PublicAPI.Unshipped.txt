@@ -702,6 +702,14 @@ Rask.Data.NoOverlapBuilder<TEntity>.WithinRootTenant() -> Rask.Data.NoOverlapBui
 static Rask.Data.NoOverlapBuilderExtensions.NoOverlap<TEntity, TRead>(this Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<TEntity!>! builder, System.Linq.Expressions.Expression<System.Func<TEntity!, object?>!>! key, System.Linq.Expressions.Expression<System.Func<TEntity!, object?>!>! range, System.Func<TRead!, string!>! message) -> Rask.Data.NoOverlapBuilder<TEntity!>!
 static Rask.Data.NoOverlapBuilderExtensions.NoOverlap<TEntity, TRead>(this Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<TEntity!>! builder, System.Linq.Expressions.Expression<System.Func<TEntity!, object?>!>! key, System.Linq.Expressions.Expression<System.Func<TEntity!, object?>!>! from, System.Linq.Expressions.Expression<System.Func<TEntity!, object?>!>! to, System.Func<TRead!, string!>! message) -> Rask.Data.NoOverlapBuilder<TEntity!>!
 static Rask.Data.ConventionRegistry.DeclareComputed<TEntity, TTarget, TKey>(string! property, bool optional, System.Func<TEntity!, Rask.Data.BelongsTo<TTarget!>?>! read, System.Linq.Expressions.Expression<System.Func<TEntity!, Rask.Data.BelongsTo<TTarget!>?>!>! value) -> void
+Rask.Data.IPasswordHashes
+Rask.Data.IPasswordHashes.Hash(string! password) -> string!
+Rask.Data.IPasswordHashes.Verify(string! hash, string! typed) -> bool
+Rask.Data.PasswordConverter<T>
+Rask.Data.PasswordConverter<T>.PasswordConverter() -> void
+Rask.Data.PasswordKeeping
+static Rask.Data.PasswordKeeping.Default.get -> Rask.Data.IPasswordHashes?
+static Rask.Data.PasswordKeeping.Default.set -> void
 Rask.Data.TableName.Plural.get -> string!
 static Rask.Data.ModelConfigurationBuilderExtensions.DeleteBehavior(this Microsoft.EntityFrameworkCore.ModelConfigurationBuilder! configurationBuilder, Microsoft.EntityFrameworkCore.DeleteBehavior others) -> Microsoft.EntityFrameworkCore.ModelConfigurationBuilder!
 static Rask.Data.ConventionRegistry.DeclareDefault(System.Type! entity, string! property, System.Func<object?>! initializer) -> void
@@ -783,3 +791,10 @@ Rask.Data.GeneratedDrafts
 static Rask.Data.GeneratedDrafts.Declare<TAggregate>(System.Func<object!, System.Threading.CancellationToken, System.Threading.Tasks.Task<TAggregate!>!>? create, System.Action<TAggregate!, object!>? update, System.Func<string!, string?>? manyAggregates) -> void
 static Rask.Data.GeneratedDrafts.Undrafted<TAggregate>(object? draft) -> System.InvalidOperationException!
 static Rask.Data.GeneratedDrafts.Unsaved<TAggregate>(System.Func<System.Threading.Tasks.Task<TAggregate!>!>! opener) -> System.Threading.Tasks.Task<TAggregate!>!
+Rask.Data.Secrets
+static Rask.Data.Secrets.Encrypt<TEntity, TSecret>(System.Linq.Expressions.Expression<System.Func<TEntity!, TSecret?>!>! column, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
+static Rask.Data.Secrets.Reencrypt<TEntity, TSecret>(System.Linq.Expressions.Expression<System.Func<TEntity!, TSecret?>!>! column, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
+Rask.Data.IStoredHash
+Rask.Data.IStoredHash.HashOf(string! plain) -> string!
+Rask.Data.IStoredHash.IsStoredHash(string! stored) -> bool
+static Rask.Data.Secrets.Hash<TEntity, TToken>(System.Linq.Expressions.Expression<System.Func<TEntity!, TToken?>!>! column, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!

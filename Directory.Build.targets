@@ -178,7 +178,7 @@
     <PackageReference Include="Microsoft.CodeAnalysis.PublicApiAnalyzers" PrivateAssets="all" IncludeAssets="runtime; build; native; contentfiles; analyzers; buildtransitive"/>
     <!--
       Per target framework, uniformly — including the projects that have only one today.
-      Rask.Core, Rask.Wasm and Rask.SQLite.Browser build for net11.0 and
+      Rask.Core and Rask.Wasm build for net11.0 and
       net11.0-browser, and their surfaces genuinely differ, so one flat file per project would
       report every browser-only member as missing on the desktop build and vice versa. Keeping the
       layout the same everywhere means a project that gains a second framework later gets a new
