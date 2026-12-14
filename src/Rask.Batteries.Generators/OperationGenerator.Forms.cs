@@ -267,7 +267,9 @@ public sealed partial class OperationGenerator
     // UpdateRequest still carry it, filled from the aggregate, refused as required when left null and the value may not be.
     private static FormField? PlainFieldOf(EntryValue value, INamedTypeSymbol aggregate)
     {
+        // A secret or a password is never carried as it is: it would be read off the aggregate into the request.
         if (value.Ids is not null || value.Rows is not null || value.Type.IsValueType ||
+            AggregateShape.IsKeptUnread(value.Type) || AggregateShape.IsHashedValue(value.Type) ||
             value.Type is INamedTypeSymbol { Name: "Change", TypeArguments.Length: 1 })
         {
             return null;
