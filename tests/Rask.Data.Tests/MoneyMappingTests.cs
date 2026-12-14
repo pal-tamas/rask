@@ -9,7 +9,7 @@ namespace Rask.Data.Tests.Monies;
 using Money = Rask.Values.Money;
 
 /// <summary>An aggregate holding money every way Rask stores it.</summary>
-public sealed class Till : Aggregate<int>, IUpdatable, IDeletable
+public sealed class Till : Aggregate<int>
 {
     private static readonly VatRate Standard = VatRate.Create(27m);
 
@@ -42,6 +42,8 @@ public sealed class Till : Aggregate<int>, IUpdatable, IDeletable
         builder.ToTable("Tills");
         builder.Money(l => l.TotalEur, Currency.EUR);
     }
+
+    public new void Delete() => base.Delete();
 }
 
 /// <summary>Money, a price, a currency and a country in their columns, and read by a query as those columns.</summary>

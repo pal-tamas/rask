@@ -7,6 +7,7 @@ override Rask.Data.RecordedTransaction.ToString() -> string!
 Rask.Data.Aggregate<TId>
 Rask.Data.Aggregate<TId>.Aggregate() -> void
 Rask.Data.Aggregate<TId>.ClearDomainEvents() -> void
+Rask.Data.Aggregate<TId>.Delete() -> void
 Rask.Data.Aggregate<TId>.DeletedAt.get -> Rask.Values.Timestamp?
 Rask.Data.Aggregate<TId>.DomainEvents.get -> System.Collections.Generic.IReadOnlyList<Rask.Cqrs.IEvent!>!
 Rask.Data.Aggregate<TId>.Raise(Rask.Cqrs.IEvent! domainEvent) -> void
@@ -236,7 +237,7 @@ static Rask.Data.FullTextSearchBuilderExtensions.HasFullTextSearch<TEntity>(this
 static Rask.Data.GeneratedLocks.Children<TAggregate, TChild>(object! key, string! navigation, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 static Rask.Data.GeneratedLocks.Row<TAggregate>(object! key, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 static Rask.Data.GeneratedModelWrites.Create<TEntity>(TEntity! entity, Microsoft.EntityFrameworkCore.DbContext? db = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TEntity!>!
-static Rask.Data.GeneratedModelWrites.Delete<TEntity>(object! key, int? version, Microsoft.EntityFrameworkCore.DbContext? db = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+static Rask.Data.GeneratedModelWrites.Delete<TEntity>(object! key, int? version, System.Action<TEntity!>! delete, Microsoft.EntityFrameworkCore.DbContext? db = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 static Rask.Data.GeneratedModelWrites.Delete<TEntity>(TEntity! entity, Microsoft.EntityFrameworkCore.DbContext? db = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 static Rask.Data.GeneratedModelWrites.Load<TEntity>(object! key, int? version = null, bool forUpdate = false, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TEntity!>!
 static Rask.Data.GeneratedModelWrites.Update<TEntity>(object! key, int? version, System.Action<TEntity!>! apply, Microsoft.EntityFrameworkCore.DbContext? db = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TEntity!>!
@@ -426,8 +427,8 @@ Rask.Data.LockRead.Plain = 0 -> Rask.Data.LockRead
 static Rask.Data.LockedByBuilderExtensions.LockedBy<T, TParent, TParentId>(this Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<T!>! builder, System.Linq.Expressions.Expression<System.Func<T!, TParentId?>!>! parent, System.Linq.Expressions.Expression<System.Func<TParent!, bool>!>! locked, string! message, Rask.Data.LockRead read = Rask.Data.LockRead.Plain) -> Rask.Data.LockedByBuilder<T!, TParent!>!
 static Rask.Data.LockedByBuilderExtensions.LockedBy<T, TParent, TParentId>(this Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<T!>! builder, System.Linq.Expressions.Expression<System.Func<T!, TParentId?>!>! parent, System.Linq.Expressions.Expression<System.Func<TParent!, bool>!>! locked, System.Func<TParent!, Rask.Data.LockedWrite<T!>!, string!>! message, Rask.Data.LockRead read = Rask.Data.LockRead.Plain) -> Rask.Data.LockedByBuilder<T!, TParent!>!
 static Rask.Data.LockedByBuilderExtensions.LockedBy<T, TParent, TParentId>(this Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<T!>! builder, System.Linq.Expressions.Expression<System.Func<T!, TParentId?>!>! parent, System.Linq.Expressions.Expression<System.Func<TParent!, bool>!>! locked, System.Func<TParent!, string!>! message, Rask.Data.LockRead read = Rask.Data.LockRead.Plain) -> Rask.Data.LockedByBuilder<T!, TParent!>!
-static Rask.Data.GeneratedOperations.Remove<TAggregate>(string! operation, Microsoft.AspNetCore.Authorization.IAuthorizeData![]? rule, object! key, int? version, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
-static Rask.Data.GeneratedOperations.TryRemove<TAggregate>(object! key, int? version, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Rask.Wire.FieldFailure!>!>!
+static Rask.Data.GeneratedOperations.Remove<TAggregate>(string! operation, Microsoft.AspNetCore.Authorization.IAuthorizeData![]? rule, object! key, int? version, System.Action<TAggregate!>! delete, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+static Rask.Data.GeneratedOperations.TryRemove<TAggregate>(object! key, int? version, System.Action<TAggregate!>! delete, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Rask.Wire.FieldFailure!>!>!
 Rask.Data.AfterCommitFailure
 Rask.Data.AfterCommitFailure.Log = 0 -> Rask.Data.AfterCommitFailure
 Rask.Data.AfterCommitFailure.Throw = 1 -> Rask.Data.AfterCommitFailure
@@ -538,7 +539,6 @@ static Rask.Data.CurrentRows.UseTenant<TAggregate, TRead, TKey, TValue>(System.F
 static Rask.Data.CurrentRows.UseUser<TAggregate, TRead, TKey, TValue>(System.Func<TKey, System.Linq.Expressions.Expression<System.Func<TRead!, bool>!>!>! byKey, System.Func<TRead!, TKey>! keyOf, System.Func<TValue, TKey>! wrap, System.Func<TKey, TValue>! unwrap) -> void
 Rask.Data.IBelongsTo<TTenant>
 Rask.Data.IBroadcasts
-Rask.Data.IDeletable
 Rask.Data.IHasCreateForm
 Rask.Data.IHasCreatedAt
 Rask.Data.IHasForm
@@ -624,7 +624,6 @@ static Rask.Data.BelongsTo<TTarget>.operator ==(Rask.Data.BelongsTo<TTarget!> le
 static Rask.Data.ConventionRegistry.DeclareBelongsTo<TEntity, TTarget, TKey>(string! property, bool optional, System.Func<TEntity!, Rask.Data.BelongsTo<TTarget!>?>! read, System.Action<TEntity!, Rask.Data.BelongsTo<TTarget!>?>! write) -> void
 static Rask.Data.ReferenceBuilderExtensions.Reference<TEntity, TTarget>(this Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<TEntity!>! builder, System.Linq.Expressions.Expression<System.Func<TEntity!, Rask.Data.BelongsTo<TTarget!>>!>! reference) -> Microsoft.EntityFrameworkCore.Metadata.Builders.ReferenceCollectionBuilder<TTarget!, TEntity!>!
 static Rask.Data.ReferenceBuilderExtensions.Reference<TEntity, TTarget>(this Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<TEntity!>! builder, System.Linq.Expressions.Expression<System.Func<TEntity!, Rask.Data.BelongsTo<TTarget!>?>!>! reference) -> Microsoft.EntityFrameworkCore.Metadata.Builders.ReferenceCollectionBuilder<TTarget!, TEntity!>!
-Rask.Data.IUpdatable
 Rask.Data.Changes<TAggregate>
 Rask.Data.Changes<TAggregate>.Before.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object?>!
 Rask.Data.Changes<TAggregate>.Changes(System.Collections.Generic.IReadOnlyList<string!>! members, System.Collections.Generic.IReadOnlyDictionary<string!, object?>! before) -> void
@@ -641,7 +640,6 @@ virtual Rask.Data.Entity<TId>.DeletionRules() -> System.Collections.Generic.IAsy
 virtual Rask.Data.Entity<TId>.Rules() -> System.Collections.Generic.IAsyncEnumerable<Rask.Values.Problem>!
 static Rask.Data.GeneratedDomainRules.RulesOf(object! entity) -> System.Collections.Generic.IAsyncEnumerable<Rask.Values.Problem>!
 static Rask.Data.GeneratedDomainRules.DeletionRulesOf(object! aggregate) -> System.Collections.Generic.IAsyncEnumerable<Rask.Values.Problem>!
-static Rask.Data.GeneratedOperations.MarkDeleted(object! aggregate) -> void
 static Rask.Data.GeneratedOperations.TryRemoveAsStored<TAggregate>(object! key, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Rask.Wire.FieldFailure!>!>!
 static Rask.Data.GeneratedOperations.Stored<TAggregate>(object! key, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TAggregate!>!
 static Rask.Data.ViolationMessageBuilderExtensions.IsUnique<TEntity, TRead>(this Microsoft.EntityFrameworkCore.Metadata.Builders.IndexBuilder<TEntity>! index, System.Func<TRead!, string!>! message) -> Microsoft.EntityFrameworkCore.Metadata.Builders.IndexBuilder<TEntity>!
@@ -666,8 +664,6 @@ static Rask.Data.CurrentAuthorization.IsAuthorized<TAggregate>(TAggregate! resou
 static Rask.Data.CurrentAuthorization.extension(Rask.Current!).IsAuthorized(string! roles) -> System.Threading.Tasks.Task<bool>!
 static Rask.Data.CurrentAuthorization.extension(Rask.Current!).IsAuthorized<TAggregate>(string! operation) -> System.Threading.Tasks.Task<bool>!
 static Rask.Data.CurrentAuthorization.extension(Rask.Current!).IsAuthorized<TAggregate>(TAggregate! resource, string! operation) -> System.Threading.Tasks.Task<bool>!
-Rask.Data.IDeletes
-Rask.Data.ModelSet.extension<TEntity>(TEntity!).Delete() -> void
 Rask.Data.ModelSet.extension<TEntity>(TEntity!).Save(Microsoft.EntityFrameworkCore.DbContext? db = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 Rask.Data.ReadFacesOnlyAttribute
 Rask.Data.ReadFacesOnlyAttribute.ReadFacesOnlyAttribute() -> void

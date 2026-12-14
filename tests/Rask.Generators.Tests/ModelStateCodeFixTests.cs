@@ -13,10 +13,14 @@ public class ModelStateCodeFixTests
         using System.Collections.Generic;
         using Rask.Data;
         namespace Shop;
-        public sealed class OrderLine : Aggregate<Guid>, IHasTimestamps, IVersioned, IDeletable { }
-        public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned, IDeletable
+        public sealed class OrderLine : Aggregate<Guid>, IHasTimestamps, IVersioned {
+            public new void Delete() => base.Delete();
+        }
+        public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned
         {
             {{members}}
+
+            public new void Delete() => base.Delete();
         }
         """;
 
@@ -60,7 +64,10 @@ public class ModelStateCodeFixTests
             {
                 public string City { get; init; } = "";
             }
-            public sealed class Customer : Aggregate<System.Guid>, IHasTimestamps, IVersioned, IDeletable { public Address Home { get; private set; } = new(); }
+            public sealed class Customer : Aggregate<System.Guid>, IHasTimestamps, IVersioned { public Address Home { get; private set; } = new();
+
+                public new void Delete() => base.Delete();
+            }
             """);
 
         Assert.Contains("public string City { get; private init; } = \"\";", fixed_, StringComparison.Ordinal);
@@ -112,7 +119,10 @@ public class ModelStateCodeFixTests
             using Rask.Data;
             namespace Shop;
             public record struct Weight(decimal Grams);
-            public sealed class Parcel : Aggregate<System.Guid>, IHasTimestamps, IVersioned, IDeletable { public Weight Weight { get; private set; } }
+            public sealed class Parcel : Aggregate<System.Guid>, IHasTimestamps, IVersioned { public Weight Weight { get; private set; }
+
+                public new void Delete() => base.Delete();
+            }
             """));
 
     // ---- RASK085 ----
@@ -172,8 +182,10 @@ public class ModelStateCodeFixTests
             using Microsoft.EntityFrameworkCore.Metadata.Builders;
             using Rask.Data;
             namespace Shop;
-            public sealed class OrderLine : Aggregate<Guid>, IHasTimestamps, IVersioned, IDeletable { }
-            public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned, IDeletable
+            public sealed class OrderLine : Aggregate<Guid>, IHasTimestamps, IVersioned {
+                public new void Delete() => base.Delete();
+            }
+            public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned
             {
                 public List<OrderLine> Lines { get; private set; } = new();
                 public void Add(OrderLine line) => Lines.Add(line);
@@ -183,6 +195,8 @@ public class ModelStateCodeFixTests
                 public string Label => nameof(Lines);
                 public static int CountOf(Order order) => order.Lines.Count;
                 public static void Configure(EntityTypeBuilder<Order> b) => b.HasMany(o => o.Lines).WithOne();
+
+                public new void Delete() => base.Delete();
             }
             public static class Outside
             {
@@ -231,10 +245,14 @@ public class ModelStateCodeFixTests
             using System;
             using Rask.Data;
             namespace Shop;
-            public sealed class OrderLine : Aggregate<Guid>, IHasTimestamps, IVersioned, IDeletable { }
-            public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned, IDeletable
+            public sealed class OrderLine : Aggregate<Guid>, IHasTimestamps, IVersioned {
+                public new void Delete() => base.Delete();
+            }
+            public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned
             {
                 public System.Collections.Generic.List<OrderLine> Lines { get; } = [];
+
+                public new void Delete() => base.Delete();
             }
             """);
 

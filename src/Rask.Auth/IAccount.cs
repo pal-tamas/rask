@@ -70,6 +70,13 @@ public interface IAccount : IUser
     /// <returns>The extra claims.</returns>
     IEnumerable<Claim> Claims();
 
+    /// <summary>
+    /// Marks the account deleted — the user's own public <c>Delete()</c>, generated as <c>public new void Delete() =&gt;
+    /// base.Delete();</c> unless the app writes one — called by <c>User.Delete(id)</c> before the account, its sessions and
+    /// its passkeys go, so a <c>Delete()</c> of the app's that checks or records something runs first.
+    /// </summary>
+    void Delete();
+
     /// <summary>Applies a change of the credentials Rask.Auth decided on. Called by Rask.Auth only.</summary>
     /// <param name="write">The change; only Rask.Auth makes one.</param>
     void Write(AccountWrite write);

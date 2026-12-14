@@ -16,7 +16,7 @@ public class RequestGeneratorTests
         {
             public sealed partial record ShipName(string Value) : Text(Value, MaxLength: 20);
 
-            public sealed partial class Galleon : Aggregate<Guid>, IVersioned, IUpdatable
+            public sealed partial class Galleon : Aggregate<Guid>, IVersioned
             {
                 private Galleon() { }
                 public string Name { get; private set; } = "";

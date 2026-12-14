@@ -8,17 +8,19 @@ using SqlCommandLog = Rask.Data.Tests.SqlCommandLog;
 namespace Rask.Data.QueryHeavy.NestedReadFace;
 
 /// <summary>A group of trucks, named — what a truck list sorts by.</summary>
-public sealed class TruckFleet : Aggregate<Guid>, IUpdatable, ISoftDeletes
+public sealed class TruckFleet : Aggregate<Guid>, ISoftDeletes
 {
     private TruckFleet() { }
 
     public string Name { get; private set; } = "";
 
     public static TruckFleet Named(string name) => new() { Name = name };
+
+    public new void Delete() => base.Delete();
 }
 
 /// <summary>A truck that names its fleet by a bare id, so the fleet's name is a correlated lookup.</summary>
-public sealed class Truck : Aggregate<Guid>, IUpdatable, IDeletable
+public sealed class Truck : Aggregate<Guid>
 {
     private Truck() { }
 
@@ -28,6 +30,8 @@ public sealed class Truck : Aggregate<Guid>, IUpdatable, IDeletable
 
     public static Truck In(TruckFleet? fleet, string plate) =>
         new() { Plate = plate, FleetGroupId = fleet?.Id };
+
+    public new void Delete() => base.Delete();
 }
 
 /// <summary>

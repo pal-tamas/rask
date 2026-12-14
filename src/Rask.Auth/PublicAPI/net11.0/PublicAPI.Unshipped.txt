@@ -610,6 +610,7 @@ Rask.Auth.AccountWrite.Unconfirms.get -> bool
 Rask.Auth.IAccount
 Rask.Auth.IAccount.AccountId.get -> System.Guid
 Rask.Auth.IAccount.Claims() -> System.Collections.Generic.IEnumerable<System.Security.Claims.Claim!>!
+Rask.Auth.IAccount.Delete() -> void
 Rask.Auth.IAccount.Email.get -> string!
 Rask.Auth.IAccount.EmailConfirmedAt.get -> Rask.Values.Timestamp?
 Rask.Auth.IAccount.GrantRole(Rask.Role role) -> void

@@ -17,7 +17,7 @@ public sealed class BosunsOnlyAttribute : AuthorizeAttribute;
 
 /// <summary>A deckhand whose watch only a bosun sets: anyone else sees it in the editor, and cannot change it.</summary>
 [DisplayName("Deckhand")]
-public sealed partial class Deckhand : Aggregate<int>, IVersioned, IUpdatable
+public sealed partial class Deckhand : Aggregate<int>, IVersioned
 {
     private Deckhand() { }
 

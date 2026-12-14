@@ -49,6 +49,8 @@ public sealed class Draft : Aggregate<Guid>, ISoftDeletes
     public string Name { get; private set; } = "";
 
     public static Draft Named(string name) => new() { Name = name };
+
+    public new void Delete() => base.Delete();
 }
 
 /// <summary>An aggregate whose delete a handler hears: a statement would skip it, so its prune is refused.</summary>

@@ -10,12 +10,10 @@ namespace Rask.Batteries.Generators.Analyzers;
 
 /// <summary>
 ///     The CRUD names of an aggregate's writes, as Rails and Laravel name them: the factory is a private <c>Create</c>, the
-///     main edit <c>Update</c> (an <c>IUpdatable</c> aggregate's), the removal <c>Delete</c> (an <c>IDeletable</c> one's).
+///     main edit a public <c>Update</c>, the removal a public <c>Delete()</c>.
 /// </summary>
 /// <remarks>
 ///     <list type="bullet">
-///         <item>RASK136 — an aggregate says <c>IUpdatable</c> but has no public <c>Update</c>: there is no edit to enter.</item>
-///         <item>RASK137 — a public <c>Update</c> without <c>IUpdatable</c>: it gets no <c>X.Update(id, version, …)</c> entry.</item>
 ///         <item>RASK138 — a form's write named otherwise: a factory a form takes named other than <c>Create</c>, or the main
 ///         edit named <c>Change</c>.</item>
 ///         <item>RASK173 — a factory that is not private, which a call would reach rather than its entry.</item>
@@ -34,32 +32,6 @@ public sealed class CrudNamesAnalyzer : DiagnosticAnalyzer
     internal const string UpdateName = "Update";
     internal const string ChangeName = "Change";
 
-    internal static readonly DiagnosticDescriptor Rask136 = new(
-        "RASK136",
-        "An aggregate says IUpdatable but has no Update, and none can be generated",
-        "'{0}' says IUpdatable, declares no public 'Update(…)', and stores something a generated Update cannot set (a "
-        + "secret, a child collection that is no HasMany, a grandchild, a key only the caller has) — write the edit as "
-        + "'public void Update(…)', or drop IUpdatable",
-        DiagnosticHelp.Category,
-        DiagnosticSeverity.Error,
-        isEnabledByDefault: true,
-        description: "IUpdatable gives an aggregate X.Update(id, version, …): its own public Update(…) run as one write, or — "
-                     + "when it writes none — one generated from what it stores. Said where neither can be, it promises an "
-                     + "entry that cannot exist.",
-        helpLinkUri: DiagnosticHelp.Link("RASK136"));
-
-    internal static readonly DiagnosticDescriptor Rask137 = new(
-        "RASK137",
-        "An aggregate's Update has no entry, as it does not say IUpdatable",
-        "'{0}.Update(…)' gets no 'X.Update(id, version, …)' entry, since '{0}' does not say IUpdatable — add IUpdatable",
-        DiagnosticHelp.Category,
-        DiagnosticSeverity.Warning,
-        isEnabledByDefault: true,
-        description: "The main edit of an aggregate is its public Update(…), and its generated entry X.Update(id, version, "
-                     + "…) exists only for an aggregate that says IUpdatable, as X.Delete exists only for an IDeletable one. "
-                     + "The quick-fix adds IUpdatable.",
-        helpLinkUri: DiagnosticHelp.Link("RASK137"));
-
     internal static readonly DiagnosticDescriptor Rask138 = new(
         "RASK138",
         "A form's write is not named Create or Update",
@@ -75,7 +47,7 @@ public sealed class CrudNamesAnalyzer : DiagnosticAnalyzer
 
     /// <inheritdoc />
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } =
-        ImmutableArray.Create(Rask136, Rask137, Rask138, OperationGenerator.Rask173);
+        ImmutableArray.Create(Rask138, OperationGenerator.Rask173);
 
     /// <inheritdoc />
     public override void Initialize(AnalysisContext context)
@@ -105,18 +77,7 @@ public sealed class CrudNamesAnalyzer : DiagnosticAnalyzer
                 OperationGenerator.Rask173, factory.Locations.FirstOrDefault(), aggregate.Name, factory.Name, AccessibilityOf(factory)));
         }
 
-        var updates = methods.Where(m => Named(m, UpdateName) && OperationGenerator.IsOperation(m, aggregate)).ToList();
-        var updatable = AggregateShape.IsUpdatable(aggregate);
-        if (updatable && updates.Count == 0 && !OperationGenerator.CanGenerateUpdate(aggregate, context.Compilation, context.CancellationToken))
-        {
-            context.ReportDiagnostic(Diagnostic.Create(Rask136, aggregate.Locations.FirstOrDefault(), aggregate.Name));
-        }
-        else if (!updatable && updates.Count > 0)
-        {
-            context.ReportDiagnostic(Diagnostic.Create(Rask137, updates[0].Locations.FirstOrDefault(), aggregate.Name));
-        }
-
-        if (updates.Count > 0)
+        if (methods.Exists(m => Named(m, UpdateName) && OperationGenerator.IsOperation(m, aggregate)))
         {
             return;
         }

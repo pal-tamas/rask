@@ -20,9 +20,11 @@ public sealed class FilingLine : Entity<int>
 /// values behind private fields.
 /// </summary>
 /// <typeparam name="TSelf">The aggregate deriving from it.</typeparam>
-public abstract class Filing<TSelf> : Aggregate<int>, IDeletable
+public abstract class Filing<TSelf> : Aggregate<int>
     where TSelf : Filing<TSelf>
 {
+    public new void Delete() => base.Delete();
+
     private readonly List<FilingLine> _lines = [];
     private readonly List<string> _notes = [];
 

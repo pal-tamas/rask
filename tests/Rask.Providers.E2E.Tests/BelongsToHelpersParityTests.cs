@@ -27,7 +27,7 @@ public sealed class Tapline : Aggregate<TaplineId>
 ///     A draw, every rule of its model over a <see cref="BelongsTo{TAggregate}" />: numbered at its tapline, a merged one not
 ///     counted, a top-up taking its fill's number; an index over the tapline carrying the fill and leaving the merged out.
 /// </summary>
-public sealed class Draw : Aggregate<DrawId>, IDeletable
+public sealed class Draw : Aggregate<DrawId>
 {
     private Draw() { } // EF materialization
 
@@ -63,6 +63,8 @@ public sealed class Draw : Aggregate<DrawId>, IDeletable
         builder.Numbered(d => d.Sequence, within: d => d.Tapline, by: d => new { d.Moment, d.Id }, skip: d => d.MergedInto != null)
             .Same(d => d.Fill);
     }
+
+    public new void Delete() => base.Delete();
 }
 
 public sealed class BelongsToHelpersDbContext(DbContextOptions<BelongsToHelpersDbContext> options) : DbContext(options)

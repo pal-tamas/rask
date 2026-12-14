@@ -11,7 +11,7 @@ public sealed partial record UnitPrice(decimal Value)
 
 // The aggregate is the table, and each method is one write.
 public sealed class Product
-    : Aggregate<ProductId>, IHasTimestamps, IVersioned, IDeletable
+    : Aggregate<ProductId>, IHasTimestamps, IVersioned
 {
     public ProductName Name { get; private set; }
     public UnitPrice Price { get; private set; }
@@ -28,6 +28,9 @@ public sealed class Product
     }
 
     public void Discontinue() => Discontinued = true;
+
+    // It may be deleted: Product.Delete(id, version).
+    public new void Delete() => base.Delete();
 }
 
 // A refusal is a type: its sentence, and its HTTP kind (409).

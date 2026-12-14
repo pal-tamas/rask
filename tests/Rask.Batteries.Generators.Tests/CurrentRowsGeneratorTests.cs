@@ -18,9 +18,10 @@ public class CurrentRowsGeneratorTests
 
             namespace Shop
             {
-                public sealed class Tenant : Aggregate<{{key}}>, IDeletable, ITenant
+                public sealed class Tenant : Aggregate<{{key}}>, ITenant
                 {
                     public string Name { get; private set; } = "";
+                    public new void Delete() => base.Delete();
                 }
 
                 public static class Reads
@@ -74,9 +75,11 @@ public class CurrentRowsGeneratorTests
 
             namespace Shop.Accounts
             {
-                public abstract class Account : Rask.Data.Aggregate<System.Guid>, Rask.Data.IDeletable, Rask.Data.IUser
+                public abstract class Account : Rask.Data.Aggregate<System.Guid>, Rask.Data.IUser
                 {
                     public string Email { get; private set; } = "";
+
+                    public new void Delete() => base.Delete();
                 }
             }
 

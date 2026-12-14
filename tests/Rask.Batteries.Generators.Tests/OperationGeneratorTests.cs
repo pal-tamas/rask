@@ -150,13 +150,15 @@ public class OperationGeneratorTests
         using Rask.Data;
         namespace Shop
         {
-            public sealed class Supply : Aggregate<Guid>, IVersioned, IUpdatable, IDeletable
+            public sealed class Supply : Aggregate<Guid>, IVersioned
             {
                 private Supply() { }
                 public string Note { get; private set; } = "";
                 private static Supply Create(string note) => new() { Id = Guid.CreateVersion7(), Note = note };
                 public void Update(string note) => Note = note;
                 public void Distribute(int parts) => Note += parts;
+
+                public new void Delete() => base.Delete();
             }
 
             public static class Page
@@ -204,19 +206,21 @@ public class OperationGeneratorTests
     [Theory]
     [InlineData("Update", "await Supply.Update(id, 1, \"x\");")]
     [InlineData("Delete", "await Supply.Delete(id, 1);")]
-    public void Without_its_marker_an_aggregate_has_no_entry_of_that_name_so_the_call_does_not_compile(string missing, string call)
+    public void Without_its_public_member_an_aggregate_has_no_entry_of_that_name_so_the_call_does_not_compile(string missing, string call)
     {
-        var markers = string.Equals(missing, "Update", StringComparison.Ordinal) ? "IDeletable" : "IUpdatable";
+        var member = string.Equals(missing, "Update", StringComparison.Ordinal)
+            ? "public new void Delete() => base.Delete();"
+            : "public void Update(string note) => Note = note;";
         var run = Run($$"""
             using System;
             using System.Threading.Tasks;
             using Rask.Data;
             namespace Shop
             {
-                public sealed class Supply : Aggregate<Guid>, IVersioned, {{markers}}
+                public sealed class Supply : Aggregate<Guid>, IVersioned
                 {
                     public string Note { get; private set; } = "";
-                    public void Update(string note) => Note = note;
+                    {{member}}
                     public void Submit() => Note += "!";
                 }
 
@@ -303,7 +307,7 @@ public class OperationGeneratorTests
     }
 
     [Fact]
-    public void A_step_of_an_aggregate_without_IUpdatable_still_gets_its_entry()
+    public void A_step_of_an_aggregate_without_an_Update_still_gets_its_entry()
     {
         var run = Run("""
             using System;
@@ -341,9 +345,11 @@ public class OperationGeneratorTests
             using Rask.Data;
             namespace Shop
             {
-                public sealed class Tag : Aggregate<int>, IDeletable
+                public sealed class Tag : Aggregate<int>
                 {
                     public string Name { get; private set; } = "";
+
+                    public new void Delete() => base.Delete();
                 }
 
                 public static class Page
@@ -942,9 +948,11 @@ public class OperationGeneratorTests
             namespace Shop
             {
                 [Microsoft.AspNetCore.Authorization.Authorize(Roles = "Admin")]
-                public sealed partial class Tag : Aggregate<System.Guid>, IVersioned, IDeletable
+                public sealed partial class Tag : Aggregate<System.Guid>, IVersioned
                 {
                     public string Name { get; private set; } = "";
+
+                    public new void Delete() => base.Delete();
                 }
             }
             """);
@@ -953,8 +961,8 @@ public class OperationGeneratorTests
 
         Assert.Empty(run.GeneratedCompileErrors());
         Assert.Contains("public static global::System.Threading.Tasks.Task Delete(global::System.Guid id, int version, global::System.Threading.CancellationToken cancellationToken = default) =>", generated, StringComparison.Ordinal);
-        Assert.Contains("GeneratedOperations.Remove<global::Shop.Tag>(\"Delete\", TagOperations.__Rule0, id!, version, cancellationToken);", generated, StringComparison.Ordinal);
-        Assert.Contains("GeneratedOperations.TryRemove<global::Shop.Tag>(id!, version, cancellationToken);", generated, StringComparison.Ordinal);
+        Assert.Contains("GeneratedOperations.Remove<global::Shop.Tag>(\"Delete\", TagOperations.__Rule0, id!, version, static __x => __x.Delete(), cancellationToken);", generated, StringComparison.Ordinal);
+        Assert.Contains("GeneratedOperations.TryRemove<global::Shop.Tag>(id!, version, static __x => __x.Delete(), cancellationToken);", generated, StringComparison.Ordinal);
     }
 
     // What Rask.Ui gives an aggregate's generated Editor(…), as its signatures are: the generator writes against these.
@@ -995,10 +1003,12 @@ public class OperationGeneratorTests
             namespace Shop
             {
                 [System.ComponentModel.DisplayName("Címke")]
-                public sealed partial class Tag : Rask.Data.Aggregate<System.Guid>, Rask.Data.IVersioned, Rask.Data.IUpdatable, Rask.Data.IDeletable
+                public sealed partial class Tag : Rask.Data.Aggregate<System.Guid>, Rask.Data.IVersioned
                 {
                     public string Name { get; private set; } = "";
                     public int Level { get; private set; }
+
+                    public new void Delete() => base.Delete();
                 }
             }
             """);
@@ -1027,7 +1037,7 @@ public class OperationGeneratorTests
         var run = RunWithForms(EditorKit + """
             namespace Shop
             {
-                public sealed partial class Tag : Rask.Data.Aggregate<System.Guid>, Rask.Data.IVersioned, Rask.Data.IUpdatable
+                public sealed partial class Tag : Rask.Data.Aggregate<System.Guid>, Rask.Data.IVersioned
                 {
                     public string Name { get; private set; } = "";
                     public int Level { get; private set; }
@@ -1055,7 +1065,7 @@ public class OperationGeneratorTests
         var run = RunWithForms("""
             namespace Shop
             {
-                public sealed partial class Tag : Rask.Data.Aggregate<System.Guid>, Rask.Data.IVersioned, Rask.Data.IUpdatable
+                public sealed partial class Tag : Rask.Data.Aggregate<System.Guid>, Rask.Data.IVersioned
                 {
                     public string Name { get; private set; } = "";
                 }

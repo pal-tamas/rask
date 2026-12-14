@@ -3,7 +3,7 @@ using Rask.Batteries.Generators.Analyzers;
 
 namespace Rask.Batteries.Generators.Tests;
 
-/// <summary>RASK136, RASK137, RASK138 and RASK173: an aggregate's writes carry the CRUD names, the factory private.</summary>
+/// <summary>RASK138 and RASK173: an aggregate's writes carry the CRUD names, the factory private.</summary>
 public class CrudNamesAnalyzerTests
 {
     // An aggregate with the members given, its generated factory entry written by hand, and a form that takes it.
@@ -42,46 +42,10 @@ public class CrudNamesAnalyzerTests
         ModelStateAnalyzerHarness.RunAsync(new CrudNamesAnalyzer(), source);
 
     [Fact]
-    public async Task An_IUpdatable_aggregate_with_no_Update_and_children_no_default_can_sync_is_RASK136()
-    {
-        var diagnostics = await Analyze(Source(", IUpdatable", """
-            private readonly System.Collections.Generic.List<SupplyPart> _parts = [];
-            public System.Collections.Generic.IReadOnlyList<SupplyPart> Parts => _parts;
-            public void Close() => Note = "closed";
-            }
-            public sealed class SupplyPart : Entity<Guid>
-            {
-                public int Quantity { get; private set; }
-            """));
-
-        var diagnostic = Assert.Single(diagnostics, static d => d.Id == "RASK136");
-        Assert.Equal(DiagnosticSeverity.Error, diagnostic.Severity);
-        Assert.Equal("Supply", diagnostic.Flagged());
-    }
-
-    [Fact]
-    public async Task An_IUpdatable_aggregate_with_no_Update_gets_one_generated_and_is_no_RASK136()
-    {
-        var diagnostics = await Analyze(Source(", IUpdatable", "public void Close() => Note = \"closed\";"));
-
-        Assert.DoesNotContain(diagnostics, static d => d.Id == "RASK136");
-    }
-
-    [Fact]
-    public async Task An_aggregate_whose_public_Update_has_no_marker_is_told_to_add_it_by_RASK137()
-    {
-        var diagnostics = await Analyze(Source("", "public void Update(string note) => Note = note;"));
-
-        var diagnostic = Assert.Single(diagnostics, static d => d.Id == "RASK137");
-        Assert.Equal(DiagnosticSeverity.Warning, diagnostic.Severity);
-        Assert.Equal("Update", diagnostic.Flagged());
-    }
-
-    [Fact]
-    public async Task An_updatable_aggregate_with_its_Update_and_a_step_of_its_own_is_neither()
+    public async Task An_aggregate_with_its_Update_and_a_step_of_its_own_is_told_nothing()
     {
         var diagnostics = await Analyze(Source(
-            ", IUpdatable",
+            "",
             "public void Update(string note) => Note = note;\n    public void Submit() => Note += \"!\";"));
 
         Assert.DoesNotContain(diagnostics, static d => d.Id is "RASK136" or "RASK137" or "RASK138");

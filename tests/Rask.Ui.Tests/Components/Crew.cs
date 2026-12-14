@@ -11,7 +11,7 @@ namespace Rask.UiTests.Components;
 ///     <c>[DisplayName]</c>.
 /// </summary>
 [DisplayName("Crew member")]
-public sealed partial class Crew : Aggregate<int>, IVersioned, IUpdatable, IDeletable
+public sealed partial class Crew : Aggregate<int>, IVersioned
 {
     /// <summary>The one whose delete <see cref="DeletionRules" /> refuses.</summary>
     public const string Captain = "Captain";
@@ -35,4 +35,6 @@ public sealed partial class Crew : Aggregate<int>, IVersioned, IUpdatable, IDele
         }
     }
 #pragma warning restore S1144
+
+    public new void Delete() => base.Delete();
 }

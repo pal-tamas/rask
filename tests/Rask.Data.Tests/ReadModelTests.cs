@@ -4,23 +4,27 @@ using Microsoft.EntityFrameworkCore.Metadata;
 namespace Rask.Data.Tests;
 
 // A supplier an order points at by id — never by navigation, which is the whole border.
-public sealed class Supplier : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdatable, ISoftDeletes
+public sealed class Supplier : Aggregate<Guid>, IHasTimestamps, IVersioned, ISoftDeletes
 {
     private Supplier() { } // EF materialization
 
     public string Country { get; private set; } = "";
 
     public static Supplier In(string country) => new() { Country = country };
+
+    public new void Delete() => base.Delete();
 }
 
 // The courier, to prove a SUFFIX match: PickedUpByCourierId -> Courier.
-public sealed class Courier : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdatable, ISoftDeletes
+public sealed class Courier : Aggregate<Guid>, IHasTimestamps, IVersioned, ISoftDeletes
 {
     private Courier() { } // EF materialization
 
     public string Name { get; private set; } = "";
 
     public static Courier Named(string name) => new() { Name = name };
+
+    public new void Delete() => base.Delete();
 }
 
 public sealed record Freight(decimal Amount, string Currency);
@@ -58,6 +62,8 @@ public sealed class Consignment : Aggregate<Guid>, IHasTimestamps, IVersioned, I
     }
 
     public void PickedUpBy(Guid courierId) => PickedUpByCourierId = courierId;
+
+    public new void Delete() => base.Delete();
 }
 
 public sealed class ConsignmentLine : Entity<Guid>

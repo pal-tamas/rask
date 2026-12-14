@@ -3,9 +3,9 @@ using Microsoft.AspNetCore.Authorization;
 
 namespace Rask.Data.Tests;
 
-// An aggregate named as Rails and Laravel name the writes: a private Create, its Update (IUpdatable), Delete
-// (IDeletable) and a step of its own; making or updating one takes a quartermaster (CrudEntryTests).
-public sealed partial class Galleon : Aggregate<Guid>, IVersioned, IUpdatable, IDeletable
+// An aggregate named as Rails and Laravel name the writes: a private Create, its Update, Delete and a step of its
+// own; making or updating one takes a quartermaster (CrudEntryTests).
+public sealed partial class Galleon : Aggregate<Guid>, IVersioned
 {
     private Galleon() { } // EF materialization
 
@@ -31,4 +31,6 @@ public sealed partial class Galleon : Aggregate<Guid>, IVersioned, IUpdatable, I
 
     [Authorize(Roles = "Quartermaster")]
     private static Galleon Create(string name, int guns) => new() { Name = name, Guns = guns };
+
+    public new void Delete() => base.Delete();
 }

@@ -37,6 +37,8 @@ public class ReadFaceValueObjectTests
             public Settings Settings { get; private set; } = new(1, "auto");
             public Access Access { get; private set; } = null!;
             public static void Configure(EntityTypeBuilder<Vehicle> b) => b.Json(v => v.Settings);
+
+            public new void Delete() => base.Delete();
         }
         public sealed class Fueling : Aggregate<Guid>
         {

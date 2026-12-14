@@ -6,7 +6,7 @@ namespace Rask.Data.Tests;
 
 // An aggregate written the FluentValidation way: its rules in its own static Rules, beside a row whose rules are its
 // own, and a value object that states its rule the same way (FluentDomainValidationTests).
-public sealed class Harbour : Aggregate<Guid>, IVersioned, IDeletable
+public sealed class Harbour : Aggregate<Guid>, IVersioned
 {
     private readonly List<Quay> _quays = [];
 
@@ -60,6 +60,8 @@ public sealed class Harbour : Aggregate<Guid>, IVersioned, IDeletable
 #pragma warning restore RASK182
         rules.RuleFor(h => h.Depth).PrecisionScale(8, 2, false);
     }
+
+    public new void Delete() => base.Delete();
 }
 
 public sealed class Quay : Entity<Guid>

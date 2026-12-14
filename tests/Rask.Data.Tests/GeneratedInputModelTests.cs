@@ -6,7 +6,7 @@ namespace Rask.Data.Tests;
 // An aggregate shaped the way the guide shows one — no constructor, no factory, private setters, a validation
 // attribute, a value object, an optional note, a counter the application owns — so these drive the Create and Update
 // the source generator really emitted for it in this compilation, not the hook underneath them.
-public sealed class Invoice : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdatable, ISoftDeletes
+public sealed class Invoice : Aggregate<Guid>, IHasTimestamps, IVersioned, ISoftDeletes
 {
     [Required]
     [MaxLength(40)]
@@ -21,6 +21,8 @@ public sealed class Invoice : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpda
     public string? Note { get; private set; }
 
     public void Viewed() => Views++;
+
+    public new void Delete() => base.Delete();
 }
 
 public sealed record InvoiceTotal(decimal Amount, string Currency);

@@ -42,7 +42,7 @@ public sealed record HarborAddress
 }
 
 /// <summary>An aggregate holding one value object that must be there and one that may be absent.</summary>
-public sealed class Harbor : Aggregate<int>, IUpdatable, IDeletable
+public sealed class Harbor : Aggregate<int>
 {
     private Harbor() { }
 
@@ -67,6 +67,8 @@ public sealed class Harbor : Aggregate<int>, IUpdatable, IDeletable
     public void MoveTo(HarborAddress address) => Address = address;
 
     public static void Configure(EntityTypeBuilder<Harbor> builder) => builder.ToTable("Harbors");
+
+    public new void Delete() => base.Delete();
 }
 
 /// <summary>

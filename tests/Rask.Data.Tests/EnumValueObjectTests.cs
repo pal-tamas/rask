@@ -29,7 +29,7 @@ public sealed partial record PumpFuelKind(PumpFuel Value) : Value
 }
 
 /// <summary>A pump that pours one fuel, written through its factory and its generated Update.</summary>
-public sealed class Pump : Aggregate<int>, IUpdatable
+public sealed class Pump : Aggregate<int>
 {
     private Pump() { }
 

@@ -25,7 +25,7 @@ public class AuthorizeGeneratorTests
         Assert.Contains("GeneratedOperations.Build<global::Shop.Shelf>(\"Create\", ShelfOperations.__Rule0, null,", generated, StringComparison.Ordinal);
         Assert.Contains("GeneratedOperations.Run<global::Shop.Shelf>(\"Empty\", ShelfOperations.__Rule0, id!, version,", generated, StringComparison.Ordinal);
         Assert.Contains("GeneratedOperations.Run<global::Shop.Shelf>(\"Rate\", ShelfOperations.__Rule1, id!, version,", generated, StringComparison.Ordinal);
-        Assert.Contains("GeneratedOperations.Remove<global::Shop.Shelf>(\"Delete\", ShelfOperations.__Rule0, id!, version, cancellationToken);", generated, StringComparison.Ordinal);
+        Assert.Contains("GeneratedOperations.Remove<global::Shop.Shelf>(\"Delete\", ShelfOperations.__Rule0, id!, version, static __x => __x.Delete(), cancellationToken);", generated, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -71,7 +71,7 @@ public class AuthorizeGeneratorTests
 
         var generated = Run(source).GeneratedSource("Shop.Shelf.Operations");
 
-        Assert.Contains("GeneratedOperations.Remove<global::Shop.Shelf>(\"Delete\", ShelfOperations.__Rule0, id!, version, cancellationToken);", generated, StringComparison.Ordinal);
+        Assert.Contains("GeneratedOperations.Remove<global::Shop.Shelf>(\"Delete\", ShelfOperations.__Rule0, id!, version, static __x => __x.Delete(), cancellationToken);", generated, StringComparison.Ordinal);
         Assert.Contains("GeneratedOperations.Build<global::Shop.Shelf>(\"Create\", null, null,", generated, StringComparison.Ordinal);
     }
 
@@ -162,10 +162,10 @@ public class AuthorizeGeneratorTests
 
         var diagnostic = Assert.Single(run.Diagnostics, static d => d.Id == "RASK214");
 
-        Assert.Contains("neither IDeletable nor ISoftDeletes", diagnostic.GetMessage(), StringComparison.Ordinal);
+        Assert.Contains("declares no public Delete()", diagnostic.GetMessage(), StringComparison.Ordinal);
     }
 
-    // A versioned shelf that is updatable and deletable, with a default Create and Update, a step of its own (Empty), a
+    // A versioned shelf that is updatable and deletable, with a default Create, its Update, a step of its own (Empty), a
     // step meant for customers (Rate) and a question (IsFull) — its attributes, Configure, and any trait, given.
     private static string Shelf(
         string configure = "",
@@ -186,10 +186,12 @@ public class AuthorizeGeneratorTests
             {{traits}}
 
             {{classAttributes}}
-            public sealed class Shelf : {{baseType}}, IVersioned, IUpdatable, IDeletable{{(trait is null ? "" : ", " + trait)}}
+            public sealed class Shelf : {{baseType}}, IVersioned{{(trait is null ? "" : ", " + trait)}}
             {
                 public string Name { get; private set; } = "";
                 public int Stars { get; private set; }
+                public void Update(string name, int stars) { Name = name; Stars = stars; }
+                public new void Delete() => base.Delete();
                 public void Empty() => Name = "";
                 {{rate}} public void Rate(int stars) => Stars = stars;
                 {{isFull}} public bool IsFull() => Name.Length > 0;

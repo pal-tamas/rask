@@ -11,7 +11,7 @@ public readonly record struct OfferDiscount(int Value);
 public readonly record struct OfferCode(string Value);
 
 /// <summary>An aggregate whose one-value struct value objects are OPTIONAL: declared <c>T?</c>.</summary>
-public sealed class Offer : Aggregate<int>, IUpdatable, IDeletable
+public sealed class Offer : Aggregate<int>
 {
     public const string CodeTaken = "This code is already in use.";
 
@@ -37,6 +37,8 @@ public sealed class Offer : Aggregate<int>, IUpdatable, IDeletable
         builder.Property(o => o.Code).HasMaxLength(16);
         builder.HasIndex(o => o.Code).IsUnique(CodeTaken);
     }
+
+    public new void Delete() => base.Delete();
 }
 
 /// <summary>A value object of several values, built through its members, that holds an optional one-value struct.</summary>
@@ -53,13 +55,15 @@ public sealed record OfferTerms
 }
 
 /// <summary>An aggregate that holds the optional struct one level down.</summary>
-public sealed class OfferPlan : Aggregate<int>, IUpdatable, IDeletable
+public sealed class OfferPlan : Aggregate<int>
 {
     private OfferPlan() { }
 
     public OfferTerms Terms { get; private set; } = OfferTerms.Of(null, 0);
 
     public static OfferPlan With(int? early) => new() { Terms = OfferTerms.Of(early, 30) };
+
+    public new void Delete() => base.Delete();
 }
 
 /// <summary>

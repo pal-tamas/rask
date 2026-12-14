@@ -13,7 +13,7 @@ public class ImpliedTypedIdPipelineTests
 
         namespace Fleet.Garage
         {
-            public sealed class Vehicle : Aggregate<VehicleId>, IVersioned, IUpdatable
+            public sealed class Vehicle : Aggregate<VehicleId>, IVersioned
             {
                 private Vehicle() { }
                 public string Plate { get; private set; } = "";
@@ -24,7 +24,7 @@ public class ImpliedTypedIdPipelineTests
         {
             using Fleet.Garage;
 
-            public sealed class Fueling : Aggregate<FuelingId>, IUpdatable
+            public sealed class Fueling : Aggregate<FuelingId>
             {
                 private Fueling() { }
                 public decimal Litres { get; private set; }
@@ -138,7 +138,7 @@ public class ImpliedTypedIdPipelineTests
 
             namespace Fleet.Stations
             {
-                public sealed class Station : Aggregate<StationId>, IUpdatable
+                public sealed class Station : Aggregate<StationId>
                 {
                     private Station() { }
                     public string Name { get; private set; } = "";
@@ -147,7 +147,7 @@ public class ImpliedTypedIdPipelineTests
 
             namespace Fleet.Cards
             {
-                public sealed class Card : Aggregate<CardId>, IUpdatable
+                public sealed class Card : Aggregate<CardId>
                 {
                     private Card() { }
                     public BelongsTo<Fleet.Stations.Station>? Home { get; private set; }
@@ -191,7 +191,7 @@ public class ImpliedTypedIdPipelineTests
 
             namespace Shop.Companies
             {
-                public sealed class Company : Aggregate<CompanyId>, IUpdatable, IBelongsTo<Shop.Tenants.Tenant>
+                public sealed class Company : Aggregate<CompanyId>, IBelongsTo<Shop.Tenants.Tenant>
                 {
                     private Company() { }
                     public Tenants.TenantId? TenantId { get; private set; }
@@ -208,11 +208,13 @@ public class ImpliedTypedIdPipelineTests
 
             namespace Shop.Auth
             {
-                public sealed class LoginSession : Aggregate<LoginSessionId>, IDeletable
+                public sealed class LoginSession : Aggregate<LoginSessionId>
                 {
                     private LoginSession() { }
                     public Users.UserId UserId { get; private set; }
                     public Users.UserId? ActingFor { get; private set; }
+
+                    public new void Delete() => base.Delete();
                 }
 
                 public static class Reads

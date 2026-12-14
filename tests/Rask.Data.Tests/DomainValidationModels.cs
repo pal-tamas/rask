@@ -4,7 +4,7 @@ namespace Rask.Data.Tests;
 
 // An aggregate written the DataAnnotations way, with a rule of its own over its rows and one about its delete: what
 // every save of it is asked (DomainValidationTests).
-public sealed class Voyage : Aggregate<Guid>, IVersioned, IDeletable
+public sealed class Voyage : Aggregate<Guid>, IVersioned
 {
     private readonly List<VoyageLeg> _legs = [];
 
@@ -53,6 +53,8 @@ public sealed class Voyage : Aggregate<Guid>, IVersioned, IDeletable
             yield return Problem.Whole("A sealed voyage is kept.");
         }
     }
+
+    public new void Delete() => base.Delete();
 }
 
 public sealed class VoyageLeg : Entity<Guid>
@@ -114,7 +116,7 @@ public sealed class NotForbiddenAttribute : ValidationAttribute
 }
 
 // An aggregate written through its generated Create: an awaited attribute on a property.
-public sealed class Charter : Aggregate<Guid>, IUpdatable
+public sealed class Charter : Aggregate<Guid>
 {
     private Charter() { } // EF materialization
 
@@ -143,7 +145,7 @@ public sealed class NameNotTakenAttribute() : AsyncValidationAttribute("{0} is t
 }
 
 // A form-written aggregate whose attribute asks the work's services.
-public sealed class Mooring : Aggregate<Guid>, IUpdatable
+public sealed class Mooring : Aggregate<Guid>
 {
     private Mooring() { } // EF materialization
 

@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Rask.Data.Tests;
 
 /// <summary>A tenant-scoped aggregate: <c>IBelongsTo&lt;GuidShop&gt;</c> on the class, and it never mentions the tenant again.</summary>
-public sealed class Ledger : Aggregate<Guid>, IHasTimestamps, IVersioned, IDeletable, IBelongsTo<GuidShop>
+public sealed class Ledger : Aggregate<Guid>, IHasTimestamps, IVersioned, IBelongsTo<GuidShop>
 {
     private readonly List<LedgerEntry> _entries = [];
 
@@ -22,6 +22,8 @@ public sealed class Ledger : Aggregate<Guid>, IHasTimestamps, IVersioned, IDelet
         _entries.Add(entry);
         return entry;
     }
+
+    public new void Delete() => base.Delete();
 }
 
 /// <summary>A child. It names nothing, takes its root's tenancy, and belongs to its tenant through its root.</summary>
@@ -36,7 +38,7 @@ public sealed class LedgerEntry : Entity<Guid>
 }
 
 /// <summary>A tenant-scoped aggregate that READS its tenant, so it declares the column itself.</summary>
-public sealed class Vault : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdatable, IDeletable, IBelongsTo<GuidShop>
+public sealed class Vault : Aggregate<Guid>, IHasTimestamps, IVersioned, IBelongsTo<GuidShop>
 {
     private Vault() { }
 
@@ -45,10 +47,12 @@ public sealed class Vault : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdata
     public string Code { get; private set; } = "";
 
     public static Vault For(string code) => new() { Code = code };
+
+    public new void Delete() => base.Delete();
 }
 
 /// <summary>Not partitioned, but it keeps a tenant as data of its own — the shape a queue's rows have.</summary>
-public sealed class Haulier : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdatable, IDeletable
+public sealed class Haulier : Aggregate<Guid>, IHasTimestamps, IVersioned
 {
     private Haulier() { }
 
@@ -57,19 +61,23 @@ public sealed class Haulier : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpda
     public string Name { get; private set; } = "";
 
     public static Haulier For(string name, Guid? tenant) => new() { Name = name, TenantId = tenant };
+
+    public new void Delete() => base.Delete();
 }
 
 /// <summary>A ledger's reference and the tenant it belongs to, read across tenants.</summary>
 public sealed record LedgerOwner(string Reference, Guid? Tenant);
 
 /// <summary>An aggregate that does not say <c>IBelongsTo</c>, so it is one table for everybody.</summary>
-public sealed class RateCard : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdatable, IDeletable
+public sealed class RateCard : Aggregate<Guid>, IHasTimestamps, IVersioned
 {
     private RateCard() { }
 
     public string Country { get; private set; } = "";
 
     public static RateCard For(string country) => new() { Country = country };
+
+    public new void Delete() => base.Delete();
 }
 
 /// <summary>

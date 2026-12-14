@@ -18,6 +18,8 @@ public class TestQueryFiltersGeneratorTests
         {
             private Order() { }
             public string Number { get; private set; } = "";
+
+            public new void Delete() => base.Delete();
         }
 
         public static class Reports

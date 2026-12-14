@@ -61,12 +61,14 @@ public class ChildStampsGeneratorTests
             using Rask.Data;
             namespace Fleet;
 
-            public sealed class Driver : Aggregate<string>, IHasTimestamps, IVersioned, IDeletable
+            public sealed class Driver : Aggregate<string>, IHasTimestamps, IVersioned
             {
                 private readonly List<Chip> _chips = [];
                 private Driver() { }
                 public string Name { get; private set; } = "";
                 public IReadOnlyList<Chip> Chips => _chips;
+
+                public new void Delete() => base.Delete();
             }
 
             public sealed class Chip : {{chipBase}}

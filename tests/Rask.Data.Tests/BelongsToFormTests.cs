@@ -6,23 +6,27 @@ namespace Rask.Data.Tests;
 public readonly partial record struct TugboatId(int Value);
 
 /// <summary>The aggregate a lighter's required reference names.</summary>
-public sealed class Tugboat : Aggregate<TugboatId>, IUpdatable, IDeletable
+public sealed class Tugboat : Aggregate<TugboatId>
 {
     private Tugboat() { }
 
     public string Name { get; private set; } = "";
+
+    public new void Delete() => base.Delete();
 }
 
 /// <summary>The aggregate a lighter's optional reference names, keyed by a plain number.</summary>
-public sealed class Anchorage : Aggregate<int>, IUpdatable, IDeletable
+public sealed class Anchorage : Aggregate<int>
 {
     private Anchorage() { }
 
     public string Berth { get; private set; } = "";
+
+    public new void Delete() => base.Delete();
 }
 
 /// <summary>An aggregate whose references are <c>BelongsTo</c>s: one required, one optional.</summary>
-public sealed class Lighter : Aggregate<Guid>, IUpdatable, IDeletable
+public sealed class Lighter : Aggregate<Guid>
 {
     private Lighter() { }
 
@@ -31,6 +35,8 @@ public sealed class Lighter : Aggregate<Guid>, IUpdatable, IDeletable
     public BelongsTo<Tugboat> Tugboat { get; private set; }
 
     public BelongsTo<Anchorage>? Anchorage { get; private set; }
+
+    public new void Delete() => base.Delete();
 }
 
 /// <summary>

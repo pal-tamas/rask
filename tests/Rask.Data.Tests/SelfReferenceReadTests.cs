@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Rask.Data.Tests;
 
 // A row that points at another row of its OWN table: SumTotalizerId -> Totalizer.
-public sealed class Totalizer : Aggregate<int>, IHasTimestamps, IUpdatable, IDeletable
+public sealed class Totalizer : Aggregate<int>, IHasTimestamps
 {
     private Totalizer() { } // EF materialization
 
@@ -14,6 +14,8 @@ public sealed class Totalizer : Aggregate<int>, IHasTimestamps, IUpdatable, IDel
     public static Totalizer Numbered(string number) => new() { Number = number };
 
     public void SumUpIn(Totalizer sum) => SumTotalizerId = sum.Id;
+
+    public new void Delete() => base.Delete();
 }
 
 public sealed class SelfReferenceReadTests : IDisposable

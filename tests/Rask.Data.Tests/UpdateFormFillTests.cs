@@ -4,7 +4,7 @@ namespace Rask.Data.Tests;
 
 // A dinghy holds the terminal it is moored at and its oars only once a crew says so: both are nullable on the aggregate,
 // while its Update takes them as values it must be given — a lifted field each, held nullable so a new form starts empty.
-public sealed class Dinghy : Aggregate<Guid>, IVersioned, IUpdatable
+public sealed class Dinghy : Aggregate<Guid>, IVersioned
 {
     private Dinghy() { } // EF materialization
 

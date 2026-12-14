@@ -16,7 +16,7 @@ public sealed class SlipMonth : Aggregate<int>
 }
 
 /// <summary>A slip with a label of its own, filed into a month: what the writes over many rows are held to.</summary>
-public sealed class Slip : Aggregate<int>, IHasTimestamps, IVersioned, IDeletable
+public sealed class Slip : Aggregate<int>, IHasTimestamps, IVersioned
 {
     public const string LabelTaken = "That label is taken.";
 
@@ -37,6 +37,8 @@ public sealed class Slip : Aggregate<int>, IHasTimestamps, IVersioned, IDeletabl
         builder.HasIndex(s => s.Label).IsUnique(LabelTaken);
         builder.LockedBy(s => s.Month, (SlipMonth m) => m.Closed, m => $"{m.Name} is closed.");
     }
+
+    public new void Delete() => base.Delete();
 }
 
 public sealed class SlipDbContext(DbContextOptions<SlipDbContext> options) : DbContext(options)

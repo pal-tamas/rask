@@ -54,6 +54,8 @@ public sealed partial class Fiscal : Aggregate<Guid>, IVersioned, ISoftDeletes
 
     // The tests' own way to a stored period.
     internal static Fiscal Opened(string name) => Open(name);
+
+    public new void Delete() => base.Delete();
 }
 
 // The same period with no Version: its entries take none, and a stale screen is nothing they can tell.

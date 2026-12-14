@@ -7,7 +7,7 @@ namespace Rask.Data.Tests.Companies;
 /// A company of an existing app, written through its generated Create and Update: the activities it does are a link
 /// table, taken as the list of the activities' ids.
 /// </summary>
-public sealed class Company : Aggregate<int>, IUpdatable, IBelongsTo<NumberShop>
+public sealed class Company : Aggregate<int>, IBelongsTo<NumberShop>
 {
     public string Name { get; private set; } = "";
 

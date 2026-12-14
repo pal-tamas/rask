@@ -15,11 +15,13 @@ public class GeneratedModelAcrossGeneratorsTests
 
         namespace Shop
         {
-            public sealed class Product : Aggregate<Guid>, IHasTimestamps, IVersioned, IDeletable
+            public sealed class Product : Aggregate<Guid>, IHasTimestamps, IVersioned
             {
                 private Product() { }
                 [Required, MaxLength(200)] public string Name { get; private set; } = "";
                 public string? Notes { get; private set; }
+
+                public new void Delete() => base.Delete();
             }
         }
 

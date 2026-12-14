@@ -6,7 +6,7 @@ namespace Rask.Data.Tests;
 // A harbour's lantern: only a keeper writes it — its generated Create and Update, its Delete, its steps and every save —
 // while a lamplighter lights it through its own entry, and anyone may report it (AuthorizeWritesTests).
 [Authorize(Roles = "Keeper")]
-public sealed class Lantern : Aggregate<Guid>, IVersioned, IUpdatable, IDeletable
+public sealed class Lantern : Aggregate<Guid>, IVersioned
 {
     private Lantern() { } // EF materialization
 
@@ -23,6 +23,8 @@ public sealed class Lantern : Aggregate<Guid>, IVersioned, IUpdatable, IDeletabl
     // A night's burning reported by whoever saw it.
     [AllowAnonymous]
     public void Report() => Hours++;
+
+    public new void Delete() => base.Delete();
 }
 
 // What every aggregate the harbour owns is written by, said once on the trait: an [Authorize] of the app's own, since

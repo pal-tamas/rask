@@ -34,7 +34,7 @@ public sealed record Packaging
 
 // An entity, and nothing else: no DbContext, no DbSet property, no IEntityTypeConfiguration class, no
 // registration, no interface to implement. The generator finds it and RaskDbContext maps it.
-public sealed class Gadget : Aggregate<GadgetId>, IHasTimestamps, IVersioned, IUpdatable, ISoftDeletes
+public sealed class Gadget : Aggregate<GadgetId>, IHasTimestamps, IVersioned, ISoftDeletes
 {
     private Gadget() { } // EF materialization
 
@@ -61,16 +61,20 @@ public sealed class Gadget : Aggregate<GadgetId>, IHasTimestamps, IVersioned, IU
         builder.Property(g => g.Name).HasMaxLength(64).IsRequired();
         builder.HasIndex(g => g.Code).IsUnique();
     }
+
+    public new void Delete() => base.Delete();
 }
 
 // A second entity with no configuration and no value objects, to pin that both are optional.
-public sealed class Doodad : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdatable, ISoftDeletes
+public sealed class Doodad : Aggregate<Guid>, IHasTimestamps, IVersioned, ISoftDeletes
 {
     private Doodad() { }
 
     public string Label { get; private set; } = "";
 
     public static Doodad Create(string label) => new() { Label = label };
+
+    public new void Delete() => base.Delete();
 }
 
 public sealed class GeneratedModelTests : IDisposable

@@ -11,7 +11,7 @@ public enum PuncheonSource
 
 // A puncheon a shop takes over from another system, keyed by where it came from and that system's id — a key only a puncheon with
 // an id still in service holds: what the generated CreateOrUpdate and FindOrCreate find by (CreateOrUpdateTests).
-public sealed class Puncheon : Aggregate<Guid>, IHasTimestamps, IVersioned, IDeletable, IBelongsTo<GuidShop>
+public sealed class Puncheon : Aggregate<Guid>, IHasTimestamps, IVersioned, IBelongsTo<GuidShop>
 {
     private Puncheon() { } // EF materialization
 
@@ -34,4 +34,6 @@ public sealed class Puncheon : Aggregate<Guid>, IHasTimestamps, IVersioned, IDel
 
     public static void Configure(EntityTypeBuilder<Puncheon> builder) =>
         builder.HasIndex("TenantId", nameof(Source), nameof(ExternalId)).IsUnique().Where(c => c.ExternalId != null && !c.Retired);
+
+    public new void Delete() => base.Delete();
 }

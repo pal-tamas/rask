@@ -5,23 +5,27 @@ using Microsoft.EntityFrameworkCore.Metadata;
 namespace Rask.Data.Tests;
 
 // Soft-deletable because it asks to be: its rule holds the live rows only.
-public sealed class OverlapLease : Aggregate<int>, IHasTimestamps, IVersioned, IUpdatable, ISoftDeletes
+public sealed class OverlapLease : Aggregate<int>, IHasTimestamps, IVersioned, ISoftDeletes
 {
     public int AssetId { get; private set; }
 
     public long StartsAt { get; private set; }
 
     public long EndsAt { get; private set; }
+
+    public new void Delete() => base.Delete();
 }
 
 // The default aggregate: hard delete, so there is no DeletedAt for the rule to filter on.
-public sealed class OverlapDesk : Aggregate<int>, IHasTimestamps, IVersioned, IUpdatable, IDeletable
+public sealed class OverlapDesk : Aggregate<int>, IHasTimestamps, IVersioned
 {
     public int RoomId { get; private set; }
 
     public long StartsAt { get; private set; }
 
     public long EndsAt { get; private set; }
+
+    public new void Delete() => base.Delete();
 }
 
 // What b.NoOverlap(…) leaves on the model, resolved to columns as the model is finalized: the half every provider's

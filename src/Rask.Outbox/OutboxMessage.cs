@@ -18,7 +18,7 @@ namespace Rask.Outbox;
 /// </para>
 /// <para>
 /// Nothing writes one of these from a form: it is made by <see cref="For(string, string, string, Timestamp)"/>, so no Create
-/// is generated, and it says no <c>IUpdatable</c>, so no Update is either.
+/// is generated, and it declares no public <c>Update</c>, so no Update entry is either.
 /// </para>
 /// </remarks>
 public sealed class OutboxMessage : Aggregate<Guid>, IHasUpdatedAt, IInfrastructure

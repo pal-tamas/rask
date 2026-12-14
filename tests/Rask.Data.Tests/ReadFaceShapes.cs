@@ -45,6 +45,8 @@ public sealed class Fuelboat : Aggregate<FuelboatId>, IHasTimestamps, ISoftDelet
     public FuelboatSettings Settings { get; private set; } = new(1, "auto");
 
     public static void Configure(EntityTypeBuilder<Fuelboat> b) => b.Json(t => t.Settings);
+
+    public new void Delete() => base.Delete();
 }
 
 /// <summary>A row pointing at a tanker by its typed id: the read face joins it.</summary>

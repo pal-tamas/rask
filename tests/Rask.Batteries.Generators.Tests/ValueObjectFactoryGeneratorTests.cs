@@ -42,7 +42,7 @@ public class ValueObjectFactoryGeneratorTests
         """;
 
     private const string Holder = """
-        public sealed class Delivery : Aggregate<Guid>, IHasTimestamps, IVersioned, IDeletable
+        public sealed class Delivery : Aggregate<Guid>, IHasTimestamps, IVersioned
         {
             private Delivery() { }
             public DriverName Driver { get; private set; } = DriverName.Create("x");
@@ -51,6 +51,8 @@ public class ValueObjectFactoryGeneratorTests
             public Pieces Count { get; private set; } = Pieces.Create(0);
             public InvoiceDay? Invoiced { get; private set; }
             public FuelingMoment At { get; private set; } = FuelingMoment.Create(new DateTime(2026, 1, 1));
+
+            public new void Delete() => base.Delete();
         }
         """;
 
@@ -196,7 +198,7 @@ public class ValueObjectFactoryGeneratorTests
             using Rask.Values;
             namespace Shop;
 
-            public sealed class Reminder : Aggregate<System.Guid>, IHasTimestamps, IVersioned, IDeletable
+            public sealed class Reminder : Aggregate<System.Guid>, IHasTimestamps, IVersioned
             {
                 private Reminder() { }
                 public SentAt Sent { get; private set; } = SentAt.Create(new System.DateTime(2026, 1, 1));
@@ -205,6 +207,8 @@ public class ValueObjectFactoryGeneratorTests
                 public Window? Open { get; private set; }
                 public System.DateTime Plain { get; private set; }
                 public System.DateOnly? PlainDay { get; private set; }
+
+                public new void Delete() => base.Delete();
             }
 
             public sealed partial record SentAt(System.DateTime Value) : Moment(Value);

@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Rask.Data.Tests;
 
 // An aggregate that names every column trait: the framework's columns come from the bases.
-public sealed class Memo : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdatable, ISoftDeletes
+public sealed class Memo : Aggregate<Guid>, IHasTimestamps, IVersioned, ISoftDeletes
 {
     private Memo() { } // EF materialization
 
@@ -12,6 +12,8 @@ public sealed class Memo : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdatab
     public static Memo Write(string text) => new() { Text = text };
 
     public void Edit(string text) => Text = text;
+
+    public new void Delete() => base.Delete();
 }
 
 // Every Entity<TId> has CreatedAt/UpdatedAt, and every Aggregate<TId> also Version and DeletedAt — declared on the
@@ -139,7 +141,7 @@ public sealed class AppendOnlyLedger : Entity<long>, IHasCreatedAt
 }
 
 /// <summary>An aggregate that names what a CRUD table carries: timestamps, a version, a model, a delete.</summary>
-public sealed class Receipt : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdatable, IDeletable
+public sealed class Receipt : Aggregate<Guid>, IHasTimestamps, IVersioned
 {
     /// <summary>What the receipt says.</summary>
     public string Text { get; private set; } = "";
@@ -151,4 +153,6 @@ public sealed class Receipt : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpda
     /// <summary>A receipt that says <paramref name="text" />.</summary>
     /// <param name="text">What it says.</param>
     public static Receipt Saying(string text) => new() { Text = text };
+
+    public new void Delete() => base.Delete();
 }

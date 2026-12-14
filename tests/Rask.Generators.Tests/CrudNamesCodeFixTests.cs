@@ -3,7 +3,7 @@ using Rask.Generators.CodeFixes;
 
 namespace Rask.Generators.Tests;
 
-/// <summary>The fixes of RASK137 (add IUpdatable), RASK138 (rename to Create / Update) and RASK173 (make the factory private).</summary>
+/// <summary>The fixes of RASK138 (rename to Create / Update) and RASK173 (make the factory private).</summary>
 public class CrudNamesCodeFixTests
 {
     // An aggregate whose generated entries are written by hand, as the generator would write them for these names.
@@ -72,7 +72,7 @@ public class CrudNamesCodeFixTests
     }
 
     [Fact]
-    public async Task The_RASK138_fix_renames_a_Change_to_Update_its_calls_and_adds_IUpdatable()
+    public async Task The_RASK138_fix_renames_a_Change_to_Update_and_its_calls_and_adds_no_marker()
     {
         var source = Source(
             "public void Change(string note) => Note = note;\n    public void Twice(string note) { Change(note); this.Change(note); }",
@@ -82,7 +82,7 @@ public class CrudNamesCodeFixTests
         var fixed_ = await CodeFixHarness.ApplyAnalyzerFixAsync(
             new CrudNamesAnalyzer(), new CrudRenameCodeFixProvider(), "RASK138", source, "Rask.Data");
 
-        Assert.Contains("public sealed class Supply : Aggregate<Guid>, IVersioned, IUpdatable", fixed_, StringComparison.Ordinal);
+        Assert.Contains("public sealed class Supply : Aggregate<Guid>, IVersioned\n", fixed_.Replace("\r\n", "\n", StringComparison.Ordinal), StringComparison.Ordinal);
         Assert.Contains("public void Update(string note) => Note = note;", fixed_, StringComparison.Ordinal);
         Assert.Contains("{ Update(note); this.Update(note); }", fixed_, StringComparison.Ordinal);
         Assert.Contains("_ = Form.For(Supply.Update, id);", fixed_, StringComparison.Ordinal);
@@ -102,17 +102,6 @@ public class CrudNamesCodeFixTests
 
         Assert.Equal(2, fixed_.Split("Form.For(Supply.Create)").Length - 1);
         Assert.Contains("private static Supply Create(string note)", fixed_, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public async Task The_RASK137_fix_adds_the_marker_to_the_aggregate()
-    {
-        var source = Source("public void Update(string note) => Note = note;", "", "await Task.CompletedTask;");
-
-        var fixed_ = await CodeFixHarness.ApplyAnalyzerFixAsync(
-            new CrudNamesAnalyzer(), new UpdatableCodeFixProvider(), "RASK137", source, "Rask.Data");
-
-        Assert.Contains("public sealed class Supply : Aggregate<Guid>, IVersioned, IUpdatable", fixed_, StringComparison.Ordinal);
     }
 
     [Theory]

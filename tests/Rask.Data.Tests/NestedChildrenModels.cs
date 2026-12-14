@@ -4,7 +4,7 @@ namespace Rask.Data.Tests;
 
 // A cabinet whose shelves are what its form's rows say (NestedChildrenTests): its generated Update writes them, a sealed
 // shelf refuses a change and its removal through its own rules, and a label is a shelf's alone within the cabinet.
-public sealed class Cabinet : Aggregate<Guid>, IUpdatable
+public sealed class Cabinet : Aggregate<Guid>
 {
     internal const string LabelTaken = "This label is on another shelf of the cabinet.";
 
@@ -64,7 +64,7 @@ public sealed class CabinetShelf : Entity<Guid>
 
 // A pantry that writes no Create and no Update of its own: both are generated, its jars rows of each — and, declared
 // partial, it has the requests a form binds.
-public sealed partial class Pantry : Aggregate<Guid>, IVersioned, IUpdatable
+public sealed partial class Pantry : Aggregate<Guid>, IVersioned
 {
     private Pantry() { } // EF materialization
 

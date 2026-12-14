@@ -11,7 +11,7 @@ namespace Rask.Providers.E2E.Tests;
 ///     A tenant's delivery, as an existing app keeps it: a text key and a <see cref="Guid" /> tenant kept as text in a
 ///     column it names itself — the root of a three-level aggregate.
 /// </summary>
-public sealed class Shipment : Aggregate<string>, IDeletable, IBelongsTo<Agency>
+public sealed class Shipment : Aggregate<string>, IBelongsTo<Agency>
 {
     private readonly List<ShipmentPart> _parts = [];
 
@@ -40,6 +40,8 @@ public sealed class Shipment : Aggregate<string>, IDeletable, IBelongsTo<Agency>
         builder.Property(shipment => shipment.Id).HasMaxLength(64);
         builder.Property(shipment => shipment.TenantId).HasColumnName("tenantId").HasConversion<string>().HasMaxLength(64);
     }
+
+    public new void Delete() => base.Delete();
 }
 
 /// <summary>A part of a shipment, holding the shares given out of it: the aggregate's child.</summary>

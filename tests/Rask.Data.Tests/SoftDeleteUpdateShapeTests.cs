@@ -6,7 +6,7 @@ namespace Rask.Data.Tests;
 
 // Aggregates, so the conventions give them DeletedAt, the timestamps and Version. Namespace-level rather than nested:
 // the generated model registry maps every aggregate in the assembly, and cannot name a private nested one.
-public sealed class ShapeCard : Aggregate<string>, IHasTimestamps, IVersioned, IUpdatable, ISoftDeletes
+public sealed class ShapeCard : Aggregate<string>, IHasTimestamps, IVersioned, ISoftDeletes
 {
     private ShapeCard() { }
 
@@ -15,9 +15,11 @@ public sealed class ShapeCard : Aggregate<string>, IHasTimestamps, IVersioned, I
     public static ShapeCard Draw(string id, string title) => new() { Id = id, Title = title };
 
     public void Retitle(string title) => Title = title;
+
+    public new void Delete() => base.Delete();
 }
 
-public sealed class ShapeTicket : Aggregate<string>, IHasTimestamps, IVersioned, IUpdatable, ISoftDeletes
+public sealed class ShapeTicket : Aggregate<string>, IHasTimestamps, IVersioned, ISoftDeletes
 {
     private ShapeTicket() { }
 
@@ -26,6 +28,8 @@ public sealed class ShapeTicket : Aggregate<string>, IHasTimestamps, IVersioned,
     public string Body { get; private set; } = "";
 
     public static ShapeTicket Open(string id, string subject, string body) => new() { Id = id, Subject = subject, Body = body };
+
+    public new void Delete() => base.Delete();
 }
 
 // #1055: a soft delete is an UPDATE of DeletedAt, not of the whole row. Turning the Deleted entry into Modified marked

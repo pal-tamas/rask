@@ -22,8 +22,8 @@ namespace Rask.Batteries.Generators;
 /// <para>
 /// The names are the CRUD ones Rails and Laravel use: the factory is <c>private static Supply Create(…)</c> and its entry
 /// <c>Supply.Create(…)</c> builds, checks and saves it, handing it back; the main edit is the aggregate's own public
-/// <c>Update(…)</c>, whose entry <c>Supply.Update(id, version, …)</c> exists only for an <c>IUpdatable</c> aggregate; and
-/// <c>Supply.Delete(id, version)</c> only for an <c>IDeletable</c> one. Every other public step keeps its own name. What
+/// <c>Update(…)</c>, whose entry is <c>Supply.Update(id, version, …)</c>; and <c>Supply.Delete(id, version)</c> only for one
+/// that declares a public <c>Delete()</c>. Every other public step keeps its own name. What
 /// the aggregate does not write has no entry, so a call to it does not compile.
 /// </para>
 /// <para>
@@ -71,7 +71,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         "global::System.Threading.Tasks.Task<global::System.Collections.Generic.IReadOnlyList<global::Rask.Wire.FieldFailure>>";
 
     // The names the writes and the conventions already take: an entry by one of them would hide a generated write. An
-    // instance method is no Create (the factory is) and a factory no Update; Delete is the IDeletable entry's.
+    // instance method is no Create (the factory is) and a factory no Update; Delete is the entry of a public Delete().
     private static readonly HashSet<string> ReservedOperations = new(StringComparer.Ordinal)
     {
         "Create", "Find", "FindOrDefault", "Delete", "Save", "Model", "Validate", "ValidateDelete", "On", "Configure",
@@ -147,7 +147,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         var problems = new List<OperationProblem>();
         var operations = WrittenOperations(symbol, roles, problems, ctx.SemanticModel.Compilation);
 
-        // An aggregate that writes no Create, or says IUpdatable and writes no Update, gets one of each; the user, its account's.
+        // An aggregate that writes no Create gets one; the user, its account's.
         var account = AccountWritesOf(symbol, roles, operations, ctx.SemanticModel.Compilation, cancellationToken);
         var defaults = AggregateShape.IsAccount(symbol) ? null : DefaultsOf(symbol, roles, ctx.SemanticModel.Compilation, cancellationToken);
         AddDefaults(operations, defaults);
@@ -188,17 +188,12 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         };
     }
 
-    // The Create a default write adds goes first, its Update last.
+    // The Create a default write adds goes first.
     private static void AddDefaults(List<Operation> operations, DefaultWrites? defaults)
     {
-        if (defaults?.Create is { } create)
+        if (defaults is not null)
         {
-            operations.Insert(0, create);
-        }
-
-        if (defaults?.Update is { } update)
-        {
-            operations.Add(update);
+            operations.Insert(0, defaults.Create);
         }
     }
 
@@ -227,15 +222,9 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
     {
         var operations = new List<Operation>();
 
-        // Update is the IUpdatable aggregate's alone: without the marker its Update has no entry (RASK137 says add it).
-        var updatable = AggregateShape.IsUpdatable(symbol);
+        // A public Update(…) is the main edit, and gets its X.Update(id, version, …) as any step does.
         foreach (var method in symbol.GetMembers().OfType<IMethodSymbol>().Where(m => IsOperation(m, symbol) || IsFactory(m, symbol)))
         {
-            if (!method.IsStatic && !updatable && string.Equals(method.Name, UpdateName, StringComparison.Ordinal))
-            {
-                continue;
-            }
-
             if (OperationOf(method, symbol, roles, problems, compilation) is { } operation)
             {
                 operations.Add(operation);
@@ -674,8 +663,12 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         }
     }
 
-    // `await Supply.Delete(id, version)`: the roles of nameof(Delete) asked, then loaded and deleted in one transaction,
-    // its DeletionRules() asked by the delete. Called with no version (or a db:), the generated write's Delete is meant,
+    // The aggregate's own public Delete(), called on the concrete type — never through the base — so an app's
+    // `public new void Delete()` that checks or records something first runs on every path that deletes.
+    internal const string OwnDelete = "static __x => __x.Delete()";
+
+    // `await Supply.Delete(id, version)`: the roles of nameof(Delete) asked, then loaded, its own Delete() called and
+    // deleted in one transaction, its DeletionRules() asked by the delete. Called with no version (or a db:), the generated write's Delete is meant,
     // which this one does not take, so the call still reaches it.
     private static void AppendDelete(StringBuilder s, OperatedAggregate aggregate, DeleteEntry delete)
     {
@@ -699,7 +692,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         s.Append("    public static ").Append(TaskFqn).Append(" Delete(").Append(aggregate.IdType).Append(" id, ").Append(version)
             .Append("global::System.Threading.CancellationToken cancellationToken").AppendLine(aggregate.Versioned ? " = default) =>" : ") =>");
         s.Append("        global::Rask.Data.GeneratedOperations.Remove<").Append(aggregate.FullyQualifiedName).Append(">(\"Delete\", ")
-            .Append(rule).Append(", id!, ").Append(given).AppendLine(", cancellationToken);");
+            .Append(rule).Append(", id!, ").Append(given).Append(", ").Append(OwnDelete).AppendLine(", cancellationToken);");
         s.AppendLine();
         if (!aggregate.Versioned)
         {
@@ -726,7 +719,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         s.Append("    public static ").Append(FailuresTask).Append(" DryRunDelete(").Append(aggregate.IdType).Append(" id, ").Append(version)
             .AppendLine("global::System.Threading.CancellationToken cancellationToken = default) =>");
         s.Append("        global::Rask.Data.GeneratedOperations.TryRemove<").Append(aggregate.FullyQualifiedName).Append(">(id!, ")
-            .Append(given).AppendLine(", cancellationToken);");
+            .Append(given).Append(", ").Append(OwnDelete).AppendLine(", cancellationToken);");
         s.AppendLine();
 
     }

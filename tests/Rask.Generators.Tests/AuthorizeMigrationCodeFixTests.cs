@@ -24,7 +24,7 @@ public class AuthorizeMigrationCodeFixTests
         namespace Shop;
         public static class Roles { public const string Admin = "Admin"; }
         {{attributes}}
-        public sealed class Shelf : Aggregate<Guid>, IVersioned, IDeletable
+        public sealed class Shelf : Aggregate<Guid>, IVersioned
         {
             public string Name { get; private set; } = "";
             public void Empty() => Name = "";
@@ -35,6 +35,8 @@ public class AuthorizeMigrationCodeFixTests
             }
             private static Shelf Create(string name) => new() { Name = name };
             {{configure}}
+
+            public new void Delete() => base.Delete();
         }
         """;
 

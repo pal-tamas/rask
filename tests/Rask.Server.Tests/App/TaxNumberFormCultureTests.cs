@@ -18,7 +18,7 @@ namespace Rask.Server.Tests.App;
 public sealed partial record ConsignorTaxNumber(string Value) : TaxNumber(Value);
 
 /// <summary>An existing table with a tax number in it.</summary>
-public sealed class Consignor : Aggregate<int>, IDeletable
+public sealed class Consignor : Aggregate<int>
 {
     private Consignor() { }
 
@@ -30,6 +30,8 @@ public sealed class Consignor : Aggregate<int>, IDeletable
         builder.Property(c => c.Id).HasColumnName("Id");
         builder.Property(c => c.TaxNumber).HasColumnName("TaxNumber");
     }
+
+    public new void Delete() => base.Delete();
 }
 
 public sealed class LegacyConsignor

@@ -13,10 +13,12 @@ public class RuleOverrideCodeFixTests
         using Rask.Data;
         using Rask.Values;
         namespace Shop;
-        public sealed class Supply : Aggregate<Guid>, IDeletable
+        public sealed class Supply : Aggregate<Guid>
         {
             public int Litres { get; private set; }
         {{members}}
+
+            public new void Delete() => base.Delete();
         }
         """;
 

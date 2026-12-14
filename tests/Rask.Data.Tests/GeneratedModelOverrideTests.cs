@@ -6,7 +6,7 @@ namespace Rask.Data.Tests;
 // An entity that writes two of its writes itself. Written wins: a factory takes the generated Create's place, and a
 // type's own Delete wins over the generated extension member of the same signature — while the Update it does not
 // write is still the generated one.
-public sealed class Ticket : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdatable, ISoftDeletes
+public sealed class Ticket : Aggregate<Guid>, IHasTimestamps, IVersioned, ISoftDeletes
 {
     private Ticket() { }
 
@@ -20,6 +20,8 @@ public sealed class Ticket : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdat
 
     public static Task Delete(Guid id, CancellationToken cancellationToken = default) =>
         throw new InvalidOperationException("A ticket is closed, never deleted.");
+
+    public new void Delete() => base.Delete();
 }
 
 public sealed class GeneratedModelOverrideTests : IDisposable

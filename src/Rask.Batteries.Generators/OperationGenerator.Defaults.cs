@@ -9,12 +9,12 @@ using Rask.Generators.Shared;
 
 namespace Rask.Batteries.Generators;
 
-// The Create and Update an aggregate that writes none gets: `await Product.Create(name, price)` and, for an IUpdatable
-// one, `await Product.Update(id, version, name, price)` — one parameter per property it stores, a required one for what
-// cannot be null, an optional one for what can; a BelongsTo as the id it holds; children with fields of their own as a
-// list of rows of a generated `{Child}Row`, written by id on Update; links as the list of ids they name. They are
-// entries like any other — New, the dry run, the roles, Form.For — and a Create or Update the aggregate writes itself
-// takes their place.
+// The Create an aggregate that writes no factory gets: `await Product.Create(name, price)` — one parameter per property
+// it stores, a required one for what cannot be null, an optional one for what can, a BelongsTo as the id it holds,
+// children with fields of their own as a list of rows of a generated `{Child}Row`; links as the list of ids they name. It
+// is an entry like any other — New, the dry run, the roles, Form.For — and a factory the aggregate writes itself takes
+// its place. An edit is never generated: it is the aggregate's own public Update(…). The update half of each input
+// (OnUpdate) is the app's user's, whose account entry writes its own members.
 public sealed partial class OperationGenerator
 {
     private const string DefaultPrefix = "__Default";
@@ -23,7 +23,7 @@ public sealed partial class OperationGenerator
     private const string HasManyType = "HasMany";
 
     /// <summary>The default writes of one aggregate: its entries, what its operations class holds for them, its row types.</summary>
-    private sealed record DefaultWrites(Operation? Create, Operation? Update, string Members, EquatableArray<RowType> Rows);
+    private sealed record DefaultWrites(Operation Create, string Members, EquatableArray<RowType> Rows);
 
     /// <summary>A generated row type: <c>public sealed record SupplyPartRow(…)</c>, beside the child it stands for.</summary>
     private sealed record RowType(string FullName, string Source);
@@ -36,24 +36,14 @@ public sealed partial class OperationGenerator
         symbol.GetMembers().OfType<IMethodSymbol>().Any(m => m.IsStatic && FactoryCallOf(m, symbol) is not null &&
                                                              !m.IsImplicitlyDeclared && m.MethodKind == MethodKind.Ordinary);
 
-    /// <summary>Whether <paramref name="symbol" /> declares its main edit: a public <c>Update</c>.</summary>
-    internal static bool DeclaresUpdate(INamedTypeSymbol symbol) =>
-        symbol.GetMembers(UpdateName).OfType<IMethodSymbol>().Any(static m => !m.IsStatic && m.DeclaredAccessibility == Accessibility.Public);
-
-    /// <summary>Whether an Update can be generated from what <paramref name="symbol" /> stores (RASK136 says when not).</summary>
-    internal static bool CanGenerateUpdate(INamedTypeSymbol symbol, Compilation compilation, CancellationToken cancellationToken) =>
-        CanDefault(symbol, compilation, cancellationToken) is { } builder && !Clashes(builder.Inputs, EntryParameters);
-
     /// <summary>
-    ///     The default Create (when <paramref name="symbol" /> declares no factory) and Update (when it says IUpdatable and
-    ///     declares none), or null when it needs neither or stores what no default write can set.
+    ///     The default Create, when <paramref name="symbol" /> declares no factory — or null when it declares one or stores
+    ///     what no default write can set.
     /// </summary>
     private static DefaultWrites? DefaultsOf(
         INamedTypeSymbol symbol, DeclaredRoles roles, Compilation compilation, CancellationToken cancellationToken)
     {
-        var create = !DeclaresFactory(symbol);
-        var update = AggregateShape.IsUpdatable(symbol) && !DeclaresUpdate(symbol);
-        if ((!create && !update) || CanDefault(symbol, compilation, cancellationToken) is not { } builder)
+        if (DeclaresFactory(symbol) || CanDefault(symbol, compilation, cancellationToken) is not { } builder)
         {
             return null;
         }
@@ -63,55 +53,29 @@ public sealed partial class OperationGenerator
         var fqn = symbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
         var members = new StringBuilder(builder.Members.ToString());
 
-        Operation? created = null;
         roles.TryGetValue(CreateName, out var createRoles);
-        if (create && createRoles is not { Constant: false } && !Clashes(inputs, FactoryEntryParameters))
+        if (createRoles is { Constant: false } || Clashes(inputs, FactoryEntryParameters))
         {
-            var given = builder.Key is { } key ? [key, .. inputs] : inputs;
-            AppendDefaultCreate(members, fqn, builder, given);
-            created = new Operation(
-                CreateName,
-                TaskFqn + ".FromResult({0})",
-                createRoles?.Rule,
-                new EquatableArray<OperationParameter>(given.Select(i => Parameter(i.Value with { Operation = CreateName }, symbol))),
-                Factory: true,
-                createRoles?.ManyAggregates,
-                Location: location,
-                ReturnType: fqn,
-                Synthesized: true);
+            return null;
         }
 
-        Operation? updated = null;
-        roles.TryGetValue(UpdateName, out var updateRoles);
-        if (update && updateRoles is not { Constant: false } && !Clashes(inputs, EntryParameters))
-        {
-            AppendDefaultUpdate(members, fqn, inputs);
-            updated = new Operation(
-                UpdateName,
-                "{ " + Self + "." + DefaultPrefix + "{0}; return " + TaskFqn + ".FromResult(" + Self + "); }",
-                updateRoles?.Rule,
-                new EquatableArray<OperationParameter>(inputs.Select(i => Parameter(i.Value with { Operation = UpdateName }, symbol))),
-                Factory: false,
-                updateRoles?.ManyAggregates,
-                updateRoles?.ForUpdate,
-                AggregateShape.HasVersion(symbol) && ReadsOneWay(inputs, compilation),
-                location,
-                Synthesized: true,
-                ReturnsSelf: true);
-        }
-
-        return created is null && updated is null
-            ? null
-            : new DefaultWrites(created, updated, members.ToString(), new EquatableArray<RowType>(builder.Rows));
+        var given = builder.Key is { } key ? [key, .. inputs] : inputs;
+        AppendDefaultCreate(members, fqn, builder, given);
+        var created = new Operation(
+            CreateName,
+            TaskFqn + ".FromResult({0})",
+            createRoles?.Rule,
+            new EquatableArray<OperationParameter>(given.Select(i => Parameter(i.Value with { Operation = CreateName }, symbol))),
+            Factory: true,
+            createRoles?.ManyAggregates,
+            Location: location,
+            ReturnType: fqn,
+            Synthesized: true);
+        return new DefaultWrites(created, members.ToString(), new EquatableArray<RowType>(builder.Rows));
     }
 
     private static bool Clashes(List<DefaultInput> inputs, string[] taken) =>
         inputs.Exists(i => taken.Contains(i.Value.Name, StringComparer.Ordinal));
-
-    // As for a written operation: a first parameter that takes a number would read `X.Update(id, 3)` both ways.
-    private static bool ReadsOneWay(List<DefaultInput> inputs, Compilation compilation) =>
-        inputs.Count == 0 || inputs[0].Value.Rows is not null || inputs[0].Value.Ids is not null ||
-        !compilation.ClassifyConversion(compilation.GetSpecialType(SpecialType.System_Int32), inputs[0].Value.Type).IsImplicit;
 
     // `private static Supply __Create0(Supply? __type, …)`: the factory the entry, New and the dry run call, where a
     // written one would be reached through its accessor — made empty, keyed, and every value written.

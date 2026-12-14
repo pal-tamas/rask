@@ -216,10 +216,10 @@ public static class ConventionRegistry
     /// <param name="entity">The entity type.</param>
     internal static bool IsPerTenant(Type entity) => Has(entity, TraitSet.PerTenant);
 
-    /// <summary>Whether <paramref name="entity" /> gets a generated delete — <see cref="IDeletable" /> or <see cref="ISoftDeletes" />.</summary>
+    /// <summary>Whether <paramref name="entity" /> can be deleted: it declares a public <c>Delete()</c>.</summary>
     /// <param name="entity">The entity type.</param>
     internal static bool IsDeletable(Type entity) =>
-        Has(entity, TraitSet.Deletable) || Has(entity, TraitSet.SoftDelete);
+        Has(entity, TraitSet.Deletable);
 
     /// <summary>The tenant aggregate <c>IBelongsTo&lt;TTenant&gt;</c> names, or null.</summary>
     /// <param name="entity">The entity type.</param>

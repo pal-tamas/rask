@@ -6,7 +6,9 @@ namespace Rask.Data;
 /// </summary>
 /// <remarks>
 ///     <para>
-///         On an aggregate root it is the generated <c>X.Delete(id)</c>: the stamp instead of the delete.
+///         On an aggregate root it is what its delete does — <c>public new void Delete() =&gt; base.Delete();</c>, which
+///         opts the root into deletion — the stamp instead of the delete. A root that declares no public <c>Delete()</c>
+///         is never deleted, stamped or otherwise.
 ///     </para>
 ///     <para>
 ///         On a child — <c>VirtualTank : Entity&lt;VirtualTankId&gt;, ISoftDeletes</c> — it is what its aggregate lets go
@@ -16,5 +18,5 @@ namespace Rask.Data;
 ///     </para>
 /// </remarks>
 #pragma warning disable CA1040 // a marker: the interface IS the declaration, read by the generator
-public interface ISoftDeletes : IDeletes;
+public interface ISoftDeletes;
 #pragma warning restore CA1040
