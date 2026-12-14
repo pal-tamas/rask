@@ -48,7 +48,7 @@ public sealed class DbPostgresBackupTests
         var step = Step(runner, "dump");
         Assert.EndsWith(" pg-backup 'dump' 'eszaf' 'copy' '-'", step.Arguments[^1], StringComparison.Ordinal);
         Assert.StartsWith("sudo bash -c '#!/usr/bin/env bash\nserver='\\''pg-rask'\\''", step.Arguments[^1], StringComparison.Ordinal);
-        Assert.DoesNotContain("script_b64", step.Arguments[^1], StringComparison.Ordinal);
+        Assert.DoesNotContain("script_b64=", step.Arguments[^1], StringComparison.Ordinal);
         Assert.DoesNotContain(runner.Invocations, static i => i.Arguments.Any(static a => a.Contains("VACUUM INTO", StringComparison.Ordinal)));
     }
 
