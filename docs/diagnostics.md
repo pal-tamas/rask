@@ -1,4 +1,4 @@
-# Rask diagnostics (RASK001–RASK151, RASK165–RASK167, RASK169, RASK171–RASK215, RASK227–RASK230, RASK238–RASK245, RASK260–RASK269, RASK295–RASK296, RASK298–RASK304, RASK308–RASK309, RASK316–RASK322, RASK326, RASKVAL001–RASKVAL002)
+# Rask diagnostics (RASK001–RASK151, RASK165–RASK167, RASK169, RASK171–RASK215, RASK227–RASK230, RASK238–RASK245, RASK260–RASK269, RASK295–RASK296, RASK298–RASK304, RASK308–RASK309, RASK316–RASK322, RASK326, RASK351–RASK357, RASKVAL001–RASKVAL002)
 
 Every Rask diagnostic, what triggers it, and how to fix it. Errors block the build; warnings don't
 but flag a real problem; the hidden ones are informational, surfaced only as an IDE suggestion.
@@ -32,10 +32,9 @@ Some diagnostics ship an **IDE quick-fix** (the lightbulb / `Ctrl`+`.`):
 | **RASK130** | declares a value object from the property's rules (`[StringLength(200)]` or `RuleFor(s => s.Name).MaximumLength(200)` → `public sealed partial record SupplierName(string Value) : Text(Value, MaxLength: 200);`), types the property as it, and takes off the rules its base arguments now say |
 | **RASK131** | rewrites `[DisplayName("X")]` as `[Display(Name = "X")]`, adding `using System.ComponentModel.DataAnnotations;` where it is missing |
 | **RASK133** | calls the factory's generated entry: `await using var db = …; db.Add(Product.Place(n)); await db.SaveChangesAsync(t);` → `await Product.Place(n, cancellationToken: t);` |
-| **RASK137** | adds `IUpdatable` to the aggregate, so its `Update(…)` gets `X.Update(id, version, …)` |
-| **RASK138** | renames a form's write to its CRUD name — a factory to `Create`, a `Change` to `Update` (adding `IUpdatable`) — with its generated entries, `DryRun…`, `May…`, the form's input and every call, `Form.For(X.Register)` → `Form.For(X.Create)` included (Fix all supported) |
+| **RASK138** | renames a form's write to its CRUD name — a factory to `Create`, a `Change` to `Update` — with its generated entries, `DryRun…`, `May…`, the form's input and every call, `Form.For(X.Register)` → `Form.For(X.Create)` included (Fix all supported) |
 | **RASK169** | moves a column's size from `Configure` into the value object — `b.Property(x => x.Driver).HasMaxLength(100)` over `DriverName(string Value) : Text(Value)` → `Text(Value, MaxLength: 100)`, `HasPrecision(18, 4)` → `Number(Value, Precision: 18, Scale: 4)`, a constant kept as the call wrote it — and deletes the call (Fix all supported) |
-| **RASK173** | makes the factory `private` |
+| **RASK173** | makes a public static method that returns the aggregate an opener: its body goes through the base `Create<X>(…)`, the return type becomes `Task<X>` (Fix all supported) |
 | **RASK134** | drops the `: RaskMarkup` base or the `[RaskMarkup]` attribute and adds `using static <Root>.Markup;` below the `namespace` line |
 | **RASK140** | reads Rask's `Clock` instead of the machine's: `DateTime.Now` and `DateTime.UtcNow` → `Clock.Now.UtcDateTime` (time is always UTC), `DateTime.Today` → `Clock.Today.ToDateTime(TimeOnly.MinValue)`, `x.ToLocalTime()` → `TimeZoneInfo.ConvertTimeFromUtc(x, Clock.Zone)` |
 | **RASK147** | holds the member as a value object of Rask's — *Hold it as a Moment (an instant, always UTC: read .Utc, show with Format.Moment)* (`public DateTime FueledAt` → `public DeliveryFueledAt FueledAt`, with `public sealed partial record DeliveryFueledAt(DateTime Value) : Moment(Value);` written after the type) or *Hold it as a Day* (over a `DateOnly`), the `Day` offered first where the name says a day (`DueDate`, `PayDay`, `DeliveredOn`) |
@@ -53,7 +52,7 @@ Some diagnostics ship an **IDE quick-fix** (the lightbulb / `Ctrl`+`.`):
 | **RASK197** | puts the tenant column first in the index: `HasIndex(x => x.Name)` → `HasIndex(x => new { x.TenantId, x.Name })`, an anonymous type gets `TenantId` prepended, a list of names gets `"TenantId"` before them (Fix all supported) |
 | **RASK200** | takes `InTextOrder()` out: `OrderBy(d => d.Name.InTextOrder())` → `OrderBy(d => d.Name)`, `TextOrderExtensions.InTextOrder(d.Name)` → `d.Name` (Fix all supported) |
 | **RASK201** | declares the children the one way: `public HasMany<Chip> Chips { get; } = new();` (or `= new HasMany<Chip>()`, or `public partial HasMany<Chip> Chips { get; }`) → `public HasMany<Chip> Chips { get; } = [];` (Fix all supported) |
-| **RASK207** | takes a retired form trait off: `IHasForm` / `IHasUpdateForm` → `IUpdatable` (unless it says it already), `IHasCreateForm` removed (Fix all supported) |
+| **RASK207** | takes a retired form trait off: `IHasForm` / `IHasCreateForm` / `IHasUpdateForm` taken off the class (Fix all supported) |
 | **RASK203** | makes a retired rule method the hook Rask asks: `Rules()` / `Validate()` → `protected override async IAsyncEnumerable<Problem> Saving()`, `ChangeRules()` → `Updating(Changes changed)` with its `IsChanged(…)` asked of `changed`, `DeletionRules()` / `ValidateDelete()` → `Deleting()`, the body kept; a `Rules()` that asks `IsNew` or `IsChanged(…)` split into `Saving()`, `Creating()` and `Updating(changed)` where that is mechanical (Fix all supported) |
 | **RASK227** | moves roles given in place to `[Authorize]` on the method; the same fix answers what the retired spellings meet now — `roles:` (CS1739), `b.Writes` (CS1061), `[WrittenBy]` (CS0246) — a step's or factory's roles onto the method, `"Delete"`'s onto `Deleting()`, `b.Writes`'s onto the aggregate (Fix all supported) |
 | **RASK238** | adds `IBelongsTo<Tenant>` after the last base type, naming the referenced aggregate's tenant: `Distribution : Aggregate<DistributionId>` → `Distribution : Aggregate<DistributionId>, IBelongsTo<Tenant>` (Fix all supported) |
@@ -72,6 +71,8 @@ Some diagnostics ship an **IDE quick-fix** (the lightbulb / `Ctrl`+`.`):
 | **RASK303** | writes the initializer and deletes the line: `b.Default(x => x.Limit, 10000);` → `= 10000;` on the property (`b.Default(x => x.At, () => Clock.Now)` → `= Clock.Now`); deletes `b.WhenReferenced("…");`, `b.WhenMissing("…");` and `….WhenMissing("…")` in a chain (the whole line when nothing is left, else just the call); Fix all does a whole document, project or solution |
 | **RASK308** | compares with null: `t.Provider == default` → `t.Provider == null` |
 | **RASK326** | reads the id with `?.`: `f.Vehicle.Id` → `f.Vehicle?.Id` (Fix all supported: document, project, solution) |
+| **RASK351** | removes the retired `IUpdatable` / `IDeletable` and writes the opener in its place — `public void Update(UpdateRequest r) => base.Update(r);`, `public new void Delete() => base.Delete();`, `public static Task<X> Create(CreateRequest r) => Create<X>(r);` for an aggregate that relied on the default Create (an existing public `Delete()` gets `new`); adds `public new void Delete() => base.Delete();` to a soft-deleting root with none, and `partial` where a request opener is written (Fix all supported) |
+| **RASK357** | makes the `private static` factory the public opener: same name and parameters, `public static Task<X> Create(…) => Create<X>(() => …)` (Fix all supported) |
 | **CS0117** on `X.MayY` | the generated `MayY` is gone: writes `await Current.IsAuthorized<X>(nameof(X.Y))` where an `await` can be written (Fix all supported) |
 
 These are delivered by `Rask.Generators.CodeFixes`, packed alongside the analyzers in the
@@ -185,8 +186,6 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK133](#rask133) | Info | An aggregate is written on a DbContext around its own operations |
 | [RASK134](#rask134) | Error | Markup outside a component comes from the project's `Markup` class |
 | [RASK135](#rask135) | Warning | A query compares a `BelongsTo` with another reference |
-| [RASK136](#rask136) | Error | An aggregate says `IUpdatable` but has no `Update` |
-| [RASK137](#rask137) | Warning | An aggregate's `Update` has no entry, as it does not say `IUpdatable` |
 | [RASK138](#rask138) | Info (Error under `<RaskStrict>`) | A form's write is not named `Create` or `Update` |
 | [RASK139](#rask139) | Warning | A `Rules` method is not the in-type FluentValidation convention |
 | [RASK140](#rask140) | Info | Domain code reads the machine's clock |
@@ -206,7 +205,7 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK169](#rask169) | Warning | A column's size belongs in its value object |
 | [RASK171](#rask171) | Warning | An operation's parameter takes a name its generated entry needs |
 | [RASK172](#rask172) | Error | How an operation runs is written where its generated entry cannot read it |
-| [RASK173](#rask173) | Error | A factory is not private, so its generated entry cannot be called |
+| [RASK173](#rask173) | Error · quick-fix | A public static method returns the aggregate without going through the base `Create` |
 | [RASK181](#rask181) | Warning | A FluentValidation rule rules a value object |
 | [RASK182](#rask182) | Warning | A FluentValidation rule disagrees with its column |
 | [RASK183](#rask183) | Error | A value object declares its rules twice |
@@ -287,12 +286,19 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK321](#rask321) | Error | A delete cascades across aggregates |
 | [RASK322](#rask322) | Error | A static method of one aggregate writes another |
 | [RASK326](#rask326) | Warning · quick-fix | The Id of an optional reference is read without proof it is set |
+| [RASK351](#rask351) | Error · quick-fix | A retired `IUpdatable` / `IDeletable` marker, or a soft-deleting root with no `Delete` opener |
+| [RASK352](#rask352) | Error | A draft names a member the aggregate does not store |
+| [RASK353](#rask353) | Error | A draft member's type does not map |
+| [RASK354](#rask354) | Error | A create draft leaves out a required stored member |
+| [RASK355](#rask355) | Error | A draft's type is unknown |
+| [RASK356](#rask356) | Error | A draft names something a draft never writes |
+| [RASK357](#rask357) | Error · quick-fix | A private factory is no entry any more |
 | [RASKVAL001](#raskval001) | Error | Two validators for the same model |
 | [RASKVAL002](#raskval002) | Warning | Validator cannot be constructed automatically |
 
 **Retired, never recycled:** RASK005, RASK025, RASK027, RASK030, RASK032, RASK034, RASK042, RASK046, RASK047, RASK048,
 RASK049, RASK050, RASK054, RASK056, RASK057, RASK058, RASK059, RASK061, RASK062, RASK063, RASK064, RASK065, RASK066, RASK067, RASK068, RASK069, RASK070,
-RASK075, RASK076, RASK077, RASK078, RASK079, RASK080, RASK081, RASK082, RASK083, RASK086, RASK088, RASK091, RASK100, RASK102, RASK125, RASK148, RASK170, RASK174, RASK189,
+RASK075, RASK076, RASK077, RASK078, RASK079, RASK080, RASK081, RASK082, RASK083, RASK086, RASK088, RASK091, RASK100, RASK102, RASK125, RASK136, RASK137, RASK148, RASK170, RASK174, RASK189,
 RASK190, RASK222, RASK223, RASK224 and RASK280–RASK286 (Rask's own HTTP API layer, removed), the islands build's
 RASKISLAND001–019, and the npm front-end build's RASKSPA001–005 and RASKSPA007. Each guarded a mistake that can no
 longer be written; a suppression that names one is dead and can be deleted.
@@ -1896,7 +1902,7 @@ public sealed class Money                       // ✗ RASK105: compares by refe
     public string Currency { get; private set; } = "";
 }
 
-public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdatable, IDeletable
+public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned
 {
     public Money Total { get; private set; }
 }
@@ -1969,12 +1975,12 @@ await Report.Update(id, r => r.Lay([(1, [100, 101]), (2, [])]));   // matched by
 
 **An aggregate or a child entity is made with `new` outside the type that guards it** · Error
 
-An aggregate keeps its invariants by being born in one place: a member of its own type — its factory — or, for an
-aggregate that writes none, the [generated `Create`](domain.md#a-generated-create-and-update). A child is made by its own type or by the entity that holds it. This is
+An aggregate keeps its invariants by being born in one place: a member of its own type — its `Create` opener, whether it
+builds the aggregate itself or maps a [draft](domain.md#create-and-update-from-a-draft). A child is made by its own type or by the entity that holds it. This is
 what a `private` parameterless constructor used to say, so that constructor need not be written.
 
 ```csharp
-public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdatable, IDeletable
+public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned
 {
     public string Reference { get; private set; } = "";
 
@@ -2084,6 +2090,128 @@ VehicleId? id = fueling.Vehicle is not null ? fueling.Vehicle.Id : null;   // �
 
 **Fix:** read it with `?.` (**quick-fix available**, Fix all supported across documents, projects and the solution). The
 read becomes nullable (`VehicleId?`); where a call site needs the id, prove the reference set instead.
+
+## RASK351
+
+**A retired `IUpdatable` / `IDeletable` marker, or a soft-deleting root with no `Delete` opener** · Error · quick-fix
+
+`IUpdatable`, `IDeletable` and `IDeletes` are gone. They bind to nothing now (matched by name, so an old class still
+parses), and an aggregate opens each operation with a public one-liner over the base's protected member — `Create`,
+`Update`, `Delete` ([Create and Update from a draft](domain.md#create-and-update-from-a-draft)). This is reported for:
+
+- `IUpdatable` or `IDeletable` in a base list;
+- an `ISoftDeletes` root (not an `IInfrastructure` one, not the account) with no public `Delete()`: `ISoftDeletes` is a
+  storage trait now, and a soft-deleting root is deleted (stamped) only once it declares the `Delete` opener.
+
+```csharp
+public sealed class Product : Aggregate<Guid>, IVersioned, IUpdatable, IDeletable      // ⛔ RASK351
+public sealed class Order : Aggregate<Guid>, IVersioned, ISoftDeletes { }              // ⛔ RASK351: no Delete opener
+
+public sealed partial class Product : Aggregate<Guid>, IVersioned                      // ✓
+{
+    public static Task<Product> Create(CreateRequest r) => Create<Product>(r);
+    public void Update(UpdateRequest r) => base.Update(r);
+    public new void Delete() => base.Delete();
+}
+```
+
+**Fix:** (**quick-fix available**, **Fix all** supported — the migration aid) it removes the marker and writes the
+opener: `IDeletable` becomes `public new void Delete() => base.Delete();` (an existing public `Delete()` gets `new`),
+`IUpdatable` with no public `Update` becomes `public void Update(UpdateRequest r) => base.Update(r);`, an aggregate that
+relied on the default `Create` gets `public static Task<X> Create(CreateRequest r) => Create<X>(r);`, an `ISoftDeletes`
+root gets the `Delete` opener, and `partial` is added where a request opener is written.
+
+An aggregate that carried **no** marker and no factory lost its default `Create` too, and nothing flags it: the compile
+error at its `X.Create(…)` call sites is the signal — write the `Create` opener. A bare `Delete()` inside an aggregate that
+did not opt in binds to the protected base: it marks the aggregate, and the save then refuses (not deletable).
+
+## RASK352
+
+**A draft names a member the aggregate does not store** · Error
+
+A `Create` / `Update` opener maps its draft onto what the aggregate stores, by name
+([the mapping rules](domain.md#create-and-update-from-a-draft)). A settable member of the draft that no stored member
+answers to is a typo or a field that was renamed, and would be dropped silently, so the build stops on the draft member.
+
+```csharp
+public sealed record CreateTruck(string Plate, int Wheels);                   // ⛔ RASK352: Truck stores no Wheels (Axles)
+public static Task<Truck> Create(CreateTruck d) => Create<Truck>(d);
+```
+
+**Fix:** rename the draft member to the stored one, or drop it.
+
+## RASK353
+
+**A draft member's type does not map** · Error
+
+The draft's member and the stored one must be the same type, or `T?` for `T`; a value object may be held by the draft as
+itself or, for a one-value one, as its value; a `BelongsTo<X>` is the id; a `HasMany` is rows; a link list is ids. Any
+other pairing has no mapping, so the build stops on the draft member.
+
+```csharp
+public sealed record CreateTruck(string Plate, string Axles);                 // ⛔ RASK353: Axles is an int
+```
+
+**Fix:** give the draft member the stored type (or the value object, or the id, or the rows).
+
+## RASK354
+
+**A create draft leaves out a required stored member** · Error
+
+A create must give a value for every stored member that cannot be null. A draft that names none for one would insert
+a row Rask could only refuse at run time, so the build stops on the draft type. On an update a member the draft does not
+have is left as it is.
+
+```csharp
+public sealed record CreateTruck(int Axles);                                  // ⛔ RASK354: Plate is required
+```
+
+**Fix:** add the member to the draft, or make the stored one optional (`string?`).
+
+## RASK355
+
+**A draft's type is unknown** · Error
+
+The mapping is generated at compile time from the draft's members, so the draft's static type must be a concrete
+record, class or struct. A draft typed `object` or an interface names no members to map.
+
+```csharp
+public static Task<Truck> Create(object d) => Create<Truck>(d);               // ⛔ RASK355
+public static Task<Truck> Create(CreateRequest d) => Create<Truck>(d);        // ✓
+```
+
+**Fix:** take the concrete draft type in the opener.
+
+## RASK356
+
+**A draft names something a draft never writes** · Error
+
+A draft never writes the `Id` (except a create whose key only the caller has), the `TenantId`, a framework column
+(`CreatedAt`, `UpdatedAt`, `Version`, `DeletedAt`), a secret or hashed value, or a computed (get-only) property. A draft
+member that names one would be ignored, so the build stops on it.
+
+```csharp
+public sealed record UpdateTruck(string Plate, DateTimeOffset UpdatedAt);     // ⛔ RASK356: stamped by the save
+```
+
+**Fix:** drop the member; for a secret, take the plain value in a step of its own.
+
+## RASK357
+
+**A private factory is no entry any more** · Error · quick-fix
+
+**A public `Create` is the entry** — the only one. A `private static` method that returns the aggregate used to get a
+generated entry of the same name; it gets none now, so `await Supply.Create(…)` would not compile (or would resolve to
+something else). The factory becomes the opener, with the same name and parameters, so call sites do not change.
+
+```csharp
+private static Supply Create(string note) => new() { Note = note };                      // ⛔ RASK357
+public static Task<Supply> Create(string note) => Create<Supply>(() => new Supply { Note = note });   // ✓
+```
+
+**Fix:** (**quick-fix available**, **Fix all** supported) it makes the factory the public opener: `public`,
+`Task<X>` as the return type, and the body wrapped in the base `Create<X>(() => …)` (`async () => …` where it awaits).
+An `[Authorize]` on the factory stays on the opener, where it guards the entry.
 
 ## RASKVAL001
 
@@ -3355,13 +3483,12 @@ the row is stored, or names the row by something the code already holds.
 **A trait the class cannot carry** · Error
 
 A trait is a marker interface on the class, read like a sentence — `Company : Aggregate<CompanyId>, IBelongsTo<Tenant>,
-ISoftDeletes, IUpdatable` — and the build reads it. The compiler takes any interface on any class, so the shapes the old
+ISoftDeletes` — and the build reads it. The compiler takes any interface on any class, so the shapes the old
 type-argument traits refused (`Entity<TId, Versioned>` did not compile) are this error:
 
-- an aggregate root's trait on a child entity: `IVersioned`, `IUpdatable`,
-  `IDeletable`, `IBelongsTo<T>`, `IBroadcasts` (a child says `IHasTimestamps`,
+- an aggregate root's trait on a child entity: `IVersioned`,
+  `IBelongsTo<T>`, `IBroadcasts` (a child says `IHasTimestamps`,
   `IHasCreatedAt`, `IHasUpdatedAt` and `ISoftDeletes`, and belongs to its root's tenant);
-- `IDeletable` beside `ISoftDeletes`, which is the generated `Delete` already;
 - `IBelongsTo<T>` naming an aggregate other than the one that says `ITenant`.
 
 ```csharp
@@ -3663,23 +3790,21 @@ public static void Configure(EntityTypeBuilder<Supply> b)
 
 ## RASK173
 
-**A factory is not private, so its generated entry cannot be called** · Error
+**A public static method returns the aggregate without going through the base `Create`** · Error · quick-fix
 
-A static method of an aggregate that returns it is its factory, and gets a public static extension entry of the same
-name — `var supply = await Supply.Create(…)` — that builds it, asks its roles and rules, saves it in one transaction
-and hands it back. A member the caller can see wins over an extension, so a public or internal factory would take
-every call and the entry would never run; no entry is generated for it. The entry reaches a private factory through an
-`[UnsafeAccessor]`, so the aggregate needs no `partial`.
+**A public `Create` is the entry** — the only one. It goes through the base `Create<X>(…)`, which runs it as one write
+(the opener's `[Authorize]`, the tenant, one `Db.Transaction`, `Creating()` and `Saving()`, the save, the events) and hands
+back the *saved* aggregate. A public static method that returns the aggregate some other way would hand back an unsaved
+one, past every rule of the entry, so it is refused.
 
 ```csharp
-public static Supply Create(CompanyId company, SupplyDetails details) => …;     // ⛔ RASK173
-internal static Supply Create(CompanyId company, SupplyDetails details) => …;   // ⛔ RASK173
-private static Supply Create(CompanyId company, SupplyDetails details) => …;    // ✓ var supply = await Supply.Create(…)
+public static Supply Create(CompanyId company, SupplyDetails details) => …;        // ⛔ RASK173: an unsaved aggregate
+public static Task<Supply> Create(CompanyId company, SupplyDetails details) =>
+    Create<Supply>(() => …);                                                        // ✓ var supply = await Supply.Create(…)
 ```
 
-**Fix:** make the factory `private` (the quick-fix does). Code inside the aggregate still calls it by name; code
-outside calls the entry, or — in a test fixture that wants a row built and not saved — keeps a public factory and turns
-RASK173 off for its tests.
+**Fix:** make it an opener — its body goes through the base `Create<X>(…)` and it returns `Task<X>` (the quick-fix does;
+**Fix all** does a document, a project or the solution). A private helper that builds the aggregate for an opener stays.
 
 ## RASK134
 
@@ -3747,40 +3872,14 @@ nothing is reported; outside a query two references compare as their ids do, and
 
 ## RASK136
 
-**An aggregate says `IUpdatable` but has no `Update`, and none can be generated** · Error
-
-`IUpdatable` gives an aggregate `Supply.Update(id, version, …)` — the edit a form makes
-([CRUD names](domain.md#crud-names-create-update-delete)): its own public `Update(…)` run as one write, or, when it writes
-none, one [generated from what it stores](domain.md#a-generated-create-and-update). This says neither can be: the
-aggregate holds something a generated Update does not guess at — a secret or a hashed value, a child collection that is
-no `HasMany`, a child that holds children of its own, a child keyed by the caller.
-
-```csharp
-public sealed class Account : Aggregate<Guid>, IVersioned, IUpdatable   // ⛔ RASK136: a secret, and no Update(…)
-{
-    public string Name { get; private set; } = "";
-    public Secret<string> ApiKey { get; private set; }
-}
-```
-
-**Fix:** write the edit as `public void Update(…)`, or drop `IUpdatable`.
+**Retired.** It said an `IUpdatable` aggregate had no `Update` and none could be generated. `IUpdatable` is gone: an
+aggregate opens its edit with `public void Update(UpdateRequest r) => base.Update(r);` or writes its own public
+`Update(…)`, and a draft the mapping cannot carry is [RASK352](#rask352)–[RASK356](#rask356).
 
 ## RASK137
 
-**An aggregate's `Update` has no entry, as it does not say `IUpdatable`** · Warning
-
-The main edit of an aggregate is its public `Update(…)`, and `Supply.Update(id, version, …)` exists only for an
-aggregate that says `IUpdatable` — as `Supply.Delete(id, version)` exists only for an `IDeletable` one. Every other
-public step (`Distribute`, `Close`, `Submit`) gets its entry whatever the aggregate says.
-
-```csharp
-public sealed class Supply : Aggregate<Guid>, IVersioned
-{
-    public void Update(SupplyDetails details) => …;   // ⚠ RASK137: no Supply.Update(id, version, details)
-}
-```
-
-**Fix:** add `IUpdatable` (the quick-fix does).
+**Retired.** It said a public `Update(…)` had no entry as the aggregate did not say `IUpdatable`. A public `Update(…)`
+always gets its entry `X.Update(id, version, …)` now; there is no marker to forget.
 
 ## RASK138
 
@@ -3791,14 +3890,14 @@ An aggregate's writes carry the CRUD names Rails and Laravel use: the factory a 
 reported.
 
 ```csharp
-private static Supply Register(CompanyId company, SupplyDetails details) => …;
+public static Task<Supply> Register(CompanyId company, SupplyDetails details) => Create<Supply>(() => …);
 Form.For(Supply.Register)                              // ℹ RASK138: name it Create
 public void Change(SupplyDetails details) => …;        // ℹ RASK138: name it Update
 ```
 
 **Fix:** the quick-fix renames the method, its generated entries (`Supply.Register`, `DryRunRegister`,
 `MayRegister`), the form's input (`SupplyRegisterInput`) and every call — `Form.For(Supply.Register)` becomes
-`Form.For(Supply.Create)`; a `Change` becomes `Update` and the aggregate says `IUpdatable`. Fix all renames every
+`Form.For(Supply.Create)`; a `Change` becomes `Update`. Fix all renames every
 aggregate at once.
 
 ## RASK139
@@ -4339,7 +4438,7 @@ when:
 - the entity already has a member named like the column (`VehicleId`) — remove it, the `BelongsTo` is mapped to that column.
 
 An aggregate with a generated `Create` or `Update` may declare one: the entry takes it as the id it holds,
-`VehicleId? vehicle`, and a form over it holds that id ([a generated Create and Update](domain.md#a-generated-create-and-update)).
+`VehicleId? vehicle`, and a form over it holds that id ([Create and Update from a draft](domain.md#create-and-update-from-a-draft)).
 
 ```csharp
 public sealed class Fueling : Aggregate<FuelingId>
@@ -4626,7 +4725,7 @@ when it changes a stored one — told what changes — and `Deleting()` when it 
 no more, so one left behind would be a rule that silently stopped holding; the build stops instead.
 
 ```csharp
-public sealed class Voyage : Aggregate<Guid>, IDeletable
+public sealed class Voyage : Aggregate<Guid>
 {
     protected override async IAsyncEnumerable<Problem> Rules() { … }          // ⛔ RASK203 — Saving()
     protected override async IAsyncEnumerable<Problem> ChangeRules() { … }    // ⛔ RASK203 — Updating(Changes changed)
@@ -4634,7 +4733,7 @@ public sealed class Voyage : Aggregate<Guid>, IDeletable
     private IEnumerable<Problem> Validate() { … }                             // ⛔ RASK203 — Saving()
 }
 
-public sealed class Voyage : Aggregate<Guid>, IDeletable
+public sealed class Voyage : Aggregate<Guid>
 {
     protected override async IAsyncEnumerable<Problem> Saving() { … }                    // ✓ every save
     protected override async IAsyncEnumerable<Problem> Creating() { … }                  // ✓ an insert
@@ -4731,16 +4830,15 @@ hook raised, reading the aggregate's members off `e.Was` and its id off `e.Id`.
 `ProductModel`, `Product.Create(model)`, `Product.Update(id, model)`, `Product.Model(id)`, `product.ToModel()`. None of
 that is generated any more: a form's fields are an entry's parameters and its layout is the page's markup —
 `Form.For(Product.Create)`, `Form.For(Product.Update, id)` ([forms over an aggregate's entries](domain.md#forms-over-an-aggregates-entries)) —
-and an aggregate that writes no `Create`, or says `IUpdatable` and writes no `Update`, gets one
-[generated from what it stores](domain.md#a-generated-create-and-update).
+and an aggregate opens `Create` and `Update` with one-liners that
+[map from what it stores](domain.md#create-and-update-from-a-draft).
 
 ```csharp
-public sealed class Product : Aggregate<ProductId>, IVersioned, IHasForm, IDeletable      // ⛔ RASK207
-public sealed class Product : Aggregate<ProductId>, IVersioned, IUpdatable, IDeletable    // ✓ Create and Update generated
+public sealed class Product : Aggregate<ProductId>, IVersioned, IHasForm      // ⛔ RASK207
+public sealed partial class Product : Aggregate<ProductId>, IVersioned    // ✓ with the Create and Update openers
 ```
 
-**Fix:** take the trait off (**quick-fix available**: `IHasForm` and `IHasUpdateForm` become `IUpdatable`, so the edit
-stays; `IHasCreateForm` goes; **Fix all** does a document, a project or the solution). Then move each page to its
+**Fix:** take the trait off (**quick-fix available**: it takes the trait off; **Fix all** does a document, a project or the solution). Then write the `Create` and `Update` openers and move each page to its
 entry — the table in [moving off `IHasForm`](domain.md#moving-off-ihasform).
 
 ## RASK208
@@ -4888,26 +4986,25 @@ suggestion by default; an error under `<RaskStrict>`. No quick-fix: a data step 
 `[Authorize]` on a method of an aggregate is asked by the write of that name: a step's entry, a factory's, `Create` (its
 generated entry — `X.Create(…)`, `Form.For(X.Create)` — or `[Authorize]` on `Creating()`; an insert the app's own code
 makes, `X.New(…)` then `Save()` or `X.Create(x)`, asks the aggregate's own rule instead), `Update`
-(`X.Update(id, version, …)` and `X.Update(id, x => …)`, or on `Updating()`) or `Delete` (an `IDeletable` or
-`ISoftDeletes` aggregate's — `X.Delete(id, version)`, `X.Delete(id)`, `x.Delete()` then `Save()` — on `Deleting()`). On
+(`X.Update(id, version, …)` and `X.Update(id, x => …)`, or on `Updating()`) or `Delete` (an aggregate with the `Delete` opener — `X.Delete(id, version)`, `X.Delete(id)`, `x.Delete()` then `Save()` — on `Deleting()`). On
 anything else the rule is asked by nothing, and the write it was meant to close stays open to everyone — so the build
 stops:
 
 ```csharp
 [Authorize(Roles = Roles.Admin)]                        // ✓ every write of it
-public sealed class Supplier : Aggregate<SupplierId>, IVersioned, IUpdatable
+public sealed class Supplier : Aggregate<SupplierId>, IVersioned
 {
     [Authorize(Roles = Roles.Admin)]                    // ⛔ RASK214 — a question gets no entry
     public bool IsActive() => …;
 
-    [Authorize(Roles = Roles.Owner)]                    // ⛔ RASK214 — neither IDeletable nor ISoftDeletes
+    [Authorize(Roles = Roles.Owner)]                    // ⛔ RASK214 — no Delete opener
     private void Deleting() { }
 }
 ```
 
 **Fix:** put `[Authorize]` on the write that is meant — a step, a factory, `Creating()`, `Updating()` or `Deleting()` —
-or on the aggregate for every write ([who may write](domain.md#who-may-write-it)); for `Delete`, say `IDeletable` or
-`ISoftDeletes`.
+or on the aggregate for every write ([who may write](domain.md#who-may-write-it)); for `Delete`, open it with
+`public new void Delete() => base.Delete();`.
 
 ## RASK215
 
@@ -5022,7 +5119,7 @@ await Current.IsAuthorized(product, nameof(Product.Mark));     // ✓
 await Current.IsAuthorized(product, nameof(Product.IsMarked)); // ⛔ RASK229 — a question is no write
 ```
 
-**Fix:** name the write. A private factory is named by its name: `Authorize<Supplier>("Register")`.
+**Fix:** name the write. An opener is named by its name: `Authorize<Supplier>("Register")`.
 
 ## RASK230
 
@@ -5677,18 +5774,20 @@ await Transaction.Where(t => t.Provider == null);      // ✓ no provider
 
 **A child list is written by hand** · Error
 
-The generated `Update` of an `IUpdatable` aggregate takes its children as rows of a generated `{Child}Row` — a row whose
-`Id` is a child's writes that child, a row with none adds one, a child no row names goes — and is the one write of a
-whole list of children, the same in every app. A copy of it written by hand is a second rule that drifts, so this is
-refused: a member that holds children (`HasMany<X>`, a `List<X>` of child entities) assigned in a method, and the
-generated `Update`'s own list write (`GeneratedModelWrites.Children`, `Links`) called from hand-written code. Starting
+Only `base.Update(draft)` — the body of `public void Update(UpdateRequest r) => base.Update(r);` — writes a whole list of
+children. It takes them as rows of a `{Child}Row`: a row whose `Id` is a child's writes that child, a row with none adds
+one, a child no row names goes — the same in every app. A copy of it written by hand is a second rule that drifts, so
+this is refused: a member that holds children (`HasMany<X>`, a `List<X>` of child entities) assigned in a method, and
+the mapping's own list write (`GeneratedModelWrites.Children`, `Links`) called from hand-written code. Starting
 the children — a property's initializer, a constructor, an object initializer of a new aggregate — writes no list over,
 and the aggregate's own verbs `Add` and `Remove` change one child at a time and stay — for a member held as an array,
 the list it held with one child added or let go (`Spares = [.. Spares, part]`, `Spares = [.. Spares.Where(p => p != part)]`).
 
 ```csharp
-public sealed class Supply : Aggregate<SupplyId>, IUpdatable
+public sealed partial class Supply : Aggregate<SupplyId>
 {
+    public void Update(UpdateRequest r) => base.Update(r);   // ✓ the one write of a whole child list
+
     public HasMany<SupplyPart> Parts { get; } = [];
     public List<SupplyPart> Spares { get; private set; } = [];
 
@@ -5700,8 +5799,8 @@ public sealed class Supply : Aggregate<SupplyId>, IUpdatable
 await Supply.Update(id, version, …, parts: [new SupplyPartRow(…, Id: kept), new SupplyPartRow(…)]);   // ✓
 ```
 
-**Fix:** say `IUpdatable` and leave `Update` to Rask — its rows name each child by `Id` — or change the children one at
-a time with the aggregate's `Add` and `Remove`.
+**Fix:** open `Update` with `public void Update(UpdateRequest r) => base.Update(r);` and leave the list to Rask — its
+rows name each child by `Id` — or change the children one at a time with the aggregate's `Add` and `Remove`.
 
 ## RASK316
 

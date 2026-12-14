@@ -536,16 +536,19 @@ public partial class TankPistols : Migration
 
 ## A whole list of children
 
-The generated `Update` of an `IUpdatable` aggregate is the one write of a whole list of children: it takes them as
+`base.Update(draft)` — the body of the `public void Update(UpdateRequest r) => base.Update(r);` one-liner — is the one write of a whole list of children: it takes them as
 rows of a generated `{Child}Row`, writes a row naming a child's `Id` onto that child, adds a row with none (made of the
 row alone — the collection sets the parent), and lets go of a child no row names
 ([children made from a form's rows](domain.md#children)). There is no public `Set` and no sync to write it by hand: a
-member holding children assigned in a method, or the generated `Update`'s own list write called by hand, is
+member holding children assigned in a method, or a child list written by hand around `base.Update(draft)`, is
 [RASK309](diagnostics.md#rask309). The aggregate's own verbs change one child at a time:
 
 ```csharp
-public sealed class Supply : Aggregate<SupplyId>, IVersioned, IUpdatable
+public sealed partial class Supply : Aggregate<SupplyId>, IVersioned
 {
+    public static Task<Supply> Create(CreateRequest r) => Create<Supply>(r);
+    public void Update(UpdateRequest r) => base.Update(r);
+
     public HasMany<SupplyPart> Parts { get; } = [];
 
     public void Spare(SupplyPart part) => Parts.Add(part);   // ✓ one child, a verb of the aggregate
@@ -569,8 +572,11 @@ the app's own that is one, as a trait's is:
 [AttributeUsage(AttributeTargets.Property)]
 public sealed class PursersOnlyAttribute : AuthorizeAttribute;
 
-public sealed class Brig : Aggregate<BrigId>, IVersioned, IUpdatable
+public sealed partial class Brig : Aggregate<BrigId>, IVersioned
 {
+    public static Task<Brig> Create(CreateRequest r) => Create<Brig>(r);
+    public void Update(UpdateRequest r) => base.Update(r);
+
     public string Name { get; private set; } = "";
 
     [PursersOnly(Roles = "Purser")]

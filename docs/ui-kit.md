@@ -948,8 +948,7 @@ Driver.Editor(saved: d => Toast.Success($"{d.Name} saved.")).Flyout()[f => [
 ]]
 ```
 
-**One model, when the two take the same fields.** The generated `Create` (the aggregate's factory, or the one named
-`Create`) and `Update` (an `IUpdatable` aggregate's, or its own method named `Update`) that take the same fields fill
+**One model, when the two take the same fields.** The `Create` (the aggregate's factory, or its public `Create` opener) and `Update` (the public `Update` opener, or its own method named `Update`) that take the same fields fill
 one model, `DriverInput` — in place of `DriverCreateInput` and `DriverUpdateInput` — and the editor draws its fields
 at both addresses: `Form.For(Driver.Create)` at `/new`, `Form.For(Driver.Update, id)` at `/{id}/edit`, each checked by
 its own rules. An aggregate whose two take different fields writes both forms; the editor still gives the addresses,

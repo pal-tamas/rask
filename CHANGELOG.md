@@ -8,6 +8,76 @@ them until tagged releases begin.
 ## [Unreleased]
 
 ### Changed
+- **BREAKING (data): an aggregate opens `Create`, `Update` and `Delete` with public one-liners; `IUpdatable`, `IDeletable`
+  and `IDeletes` are gone** (Rask.Data, Rask.Generators, Rask.Batteries.Generators, Rask.Generators.CodeFixes; owner,
+  2026-12-14). `Aggregate<TId>` carries the operations as `protected` members — `Create<TSelf>(draft)` (and `(draft,
+  before)`, `Create<TSelf>(Func<TSelf>)`, `Create<TSelf>(Func<Task<TSelf>>)`), `Update(draft)`, `Delete()` — and the aggregate
+  makes public the ones it should have. **A public `Create` is the entry**, and the only one: the private-factory →
+  generated-entry path is retired, so a `private static X Create(…)` becomes the public opener with the same name and
+  parameters (call sites do not change). Each `Create` overload runs as the entry — the opener's `[Authorize]`, the tenant,
+  one transaction, `Creating()` / `Saving()`, the save, the events — and returns the saved aggregate. A public `Update(…)`
+  always gets `X.Update(id, version, …)` (no marker); without the `Delete` opener there is no `X.Delete`, calling it is a
+  compile error, and the editor and the row menu offer none. Rask always calls the aggregate's own public `Delete()`, so
+  `public new void Delete() { …checks…; base.Delete(); }` runs on `X.Delete`, the editor and the row menu. `ISoftDeletes`
+  stays a storage trait: a soft-deleting root is stamped only once it declares the `Delete` opener. A bare internal
+  `Delete()` inside an aggregate that did not opt in binds to the protected base (it marks the aggregate; the save refuses:
+  not deletable). `CreateRequest` / `UpdateRequest` are generated from the stored fields of every `partial` aggregate
+  (the default drafts; a hand-written `Create` / `Update` with other parameters keeps its own request), and the draft is
+  mapped onto the aggregate at compile time, no reflection (docs/domain.md#create-and-update-from-a-draft). The default
+  Create an aggregate with no factory used to get, and the generated default Update, are gone — open them.
+
+  Before → after:
+
+  ```csharp
+  // Before: a simple CRUD aggregate
+  public sealed class Product : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdatable, IDeletable
+  {
+      public string Name { get; private set; } = "";
+  }
+
+  // After
+  public sealed partial class Product : Aggregate<Guid>, IHasTimestamps, IVersioned
+  {
+      public static Task<Product> Create(CreateRequest r) => Create<Product>(r);
+      public void Update(UpdateRequest r) => base.Update(r);
+      public new void Delete() => base.Delete();
+
+      public string Name { get; private set; } = "";
+  }
+
+  // Before: a soft-deleting root (IDeletable was not allowed beside ISoftDeletes)
+  public sealed class Order : Aggregate<Guid>, IVersioned, ISoftDeletes { }
+  // After: ISoftDeletes is storage only; the opener stamps DeletedAt
+  public sealed class Order : Aggregate<Guid>, IVersioned, ISoftDeletes
+  {
+      public new void Delete() => base.Delete();
+  }
+
+  // Before: a delete with a rule of its own had no place to run
+  // After: the checks run on X.Delete, the editor and the row menu
+  public new void Delete() { if (Shipped) throw new AlreadyShipped(); base.Delete(); }
+
+  // Before: a private factory, its entry generated
+  private static Supply Create(string note) => new() { Note = note };
+  // After: the factory is the opener, same name and parameters
+  public static Task<Supply> Create(string note) => Create<Supply>(() => new Supply { Note = note });
+  public static Task<DeliveryNote> Create(DeliveryNoteDraft d, int hours) => Create<DeliveryNote>(async () => { …; return note; });
+  ```
+
+  **Migration aid:** RASK351's quick-fix (**Fix all**) removes `IUpdatable` / `IDeletable` and writes the opener
+  (`Update(UpdateRequest)`, `Delete()` — an existing public `Delete()` gets `new` — and `Create(CreateRequest)` for a class
+  that relied on the default create), adding `partial` where a request opener is written; it also adds the `Delete` opener
+  to a soft-deleting root. RASK357's quick-fix (Fix all) turns a private factory into the opener. An aggregate that had no
+  marker and no factory is not flagged: the compile error at its `X.Create(…)` call sites is the signal.
+
+  Diagnostics: **new** RASK351 (retired markers; a soft-deleting root with no `Delete` opener), RASK352 (a draft names an
+  unstored member), RASK353 (a draft member's type does not map), RASK354 (a create draft leaves out a required member),
+  RASK355 (the draft's type is unknown), RASK356 (a draft names something a draft never writes), RASK357 (a private factory
+  is no entry); **retired** RASK136 and RASK137; **changed** RASK173 (a public static method returns the aggregate without
+  going through the base `Create`; its fix makes it an opener), RASK146 (no `IDeletable` cases), RASK207 (its fix only
+  takes the trait off), RASK309 (only `base.Update(draft)` writes a whole child list).
+
+  Docs: `docs/domain.md#create-and-update-from-a-draft`, `docs/diagnostics.md#rask351`–`#rask357`; llms.txt; `docs/cheatsheet.md`.
 - **The site's prerender companion compiles on a runner of its own** (internal; owner, 2026-12-11). Three of the site
   publish's seven minutes went to compiling the companion after the browser build; a `prerender companion` job now
   builds it beside the publish and hands it over, and the site job renders the pages with it

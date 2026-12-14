@@ -18,8 +18,10 @@ public enum OrderStatus { Open, Shipped }
 
 public sealed record OrderShipped(OrderId Id, CustomerId Customer) : IEvent;              // a business fact
 
-public sealed class Order : Aggregate<OrderId>, IHasTimestamps, IVersioned, IUpdatable, IDeletable
+public sealed class Order : Aggregate<OrderId>, IHasTimestamps, IVersioned
 {
+    public new void Delete() => base.Delete();
+
     public OrderNumber Number { get; private set; }                  // a step changes it: private set
     public OrderStatus Status { get; private set; }
     public TrackingNumber? Tracking { get; private set; }
@@ -27,17 +29,18 @@ public sealed class Order : Aggregate<OrderId>, IHasTimestamps, IVersioned, IUpd
     public BelongsTo<Courier>? Courier { get; private set; }         // optional
     public HasMany<OrderLine> Lines { get; } = [];                   // children: loaded and saved with the order
 
-    private static Order Create(OrderNumber number, CustomerId customer) =>              // Order.Create / Order.New
-        new() { Number = number, Customer = customer };
+    public static Task<Order> Create(OrderNumber number, CustomerId customer) =>         // the opener IS the entry: Order.Create(…)
+        Create<Order>(() => new Order { Number = number, Customer = customer });
 
-    private static Order Create(OrderNumber number, CustomerId customer, Sku sku, Quantity quantity)
-    {                                                                                    // a second form's factory
-        var order = Create(number, customer);
-        order.Add(sku, quantity);
-        return order;
-    }
+    public static Task<Order> Create(OrderNumber number, CustomerId customer, Sku sku, Quantity quantity) =>
+        Create<Order>(() =>                                                              // a second form's opener
+        {
+            var order = new Order { Number = number, Customer = customer };
+            order.Add(sku, quantity);
+            return order;
+        });
 
-    public void Update(OrderNumber number, CustomerId customer)                        // the main edit (IUpdatable)
+    public void Update(OrderNumber number, CustomerId customer)                        // the main edit: public, so it has the entry Order.Update(…)
     {
         Number = number;
         Customer = customer;
@@ -90,7 +93,7 @@ public sealed class OrderLine : Entity<Guid>
 **State.** Every property is a [value object](domain.md#value-objects) carrying its own rule, a typed id, a `bool` or an
 enum. `{ get; private set; }` is what a step of the type changes; `{ get; }` is what nothing changes once built — a
 `HasMany<X> Xs { get; } = []`, or the fields of a data-shaped aggregate that only its
-[generated `Create`](domain.md#a-generated-create-and-update) sets. A [`BelongsTo<X>`](domain.md#another-aggregate-belongsto)
+[mapped `Create`](domain.md#create-and-update-from-a-draft) sets. A [`BelongsTo<X>`](domain.md#another-aggregate-belongsto)
 is set from `X = xId` or `X = x`, read back as `X?.Id`, and never loads the other aggregate. No `partial`, no
 constructor, no `= null!`: the build says so for each ([RASK107](diagnostics.md#rask107),
 [RASK150](diagnostics.md#rask150)).
@@ -114,9 +117,9 @@ The build writes a static entry per write — one step, loaded, run and saved in
 var order = await Order.Create(OrderNumber.Create("A-1"), customer.Id);   // the saved aggregate
 var quick = await Order.Create(OrderNumber.Create("A-2"), customer.Id, Sku.Create("anvil"), Quantity.Create(1));
 var draft = Order.New(OrderNumber.Create("A-3"), customer.Id);            // in memory; draft.Save() inserts it
-await Order.Update(id, version, OrderNumber.Create("A-1"), other);        // IUpdatable
+await Order.Update(id, version, OrderNumber.Create("A-1"), other);        // the public Update
 await Order.Ship(order, TrackingNumber.Create("1Z999"));                  // a step; takes (id, version) or the aggregate
-await Order.Delete(id, version);                                          // IDeletable
+await Order.Delete(id, version);                                          // the Delete opener
 
 var found = await Order.Find(id, version);                                // several steps, one save
 found.Add(Sku.Create("hammer"), Quantity.Create(2));
@@ -163,7 +166,7 @@ public sealed class Customer : Aggregate<CustomerId>, IVersioned
     public CustomerName Name { get; private set; }
     public int Shipments { get; private set; }
 
-    private static Customer Create(CustomerName name) => new() { Name = name };
+    public static Task<Customer> Create(CustomerName name) => Create<Customer>(() => new Customer { Name = name });
     public void CountShipment() => Shipments++;
     static Task On(OrderShipped e) => Customer.CountShipment(e.Customer);               // its own entry, no version
 }
@@ -218,8 +221,8 @@ public async Task A_shipped_order_keeps_its_customer_and_announces_the_shipment(
    write asks it there: the entry, the form, `Find → step → Save()`, a job.
 2. **One shape, one way.** One way to declare state, one to write, one form, one event handler; the build turns
    the other ways into errors with a quick-fix.
-3. **The compiler guards.** A public setter, a `new` outside the factory, a factory callers could reach past its
-   entry, a handler changing another aggregate itself — each is a build error
+3. **The compiler guards.** A public setter, a `new` outside the opener, a public static factory that hands back an unsaved aggregate past
+   its entry, a handler changing another aggregate itself — each is a build error
    ([RASK084](diagnostics.md#rask084), [RASK107](diagnostics.md#rask107), [RASK173](diagnostics.md#rask173),
    [RASK205](diagnostics.md#rask205)), not a review comment.
 4. **Write and read apart.** The aggregate is for changing one thing in one transaction; a list, a page or a check

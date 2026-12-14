@@ -36,8 +36,10 @@ public sealed partial record UnitPrice(decimal Value) : Number(Value, Min: 0, Ma
 
 public sealed partial record StockLevel(long Value) : Integer(Value, Min: 0);
 
-public sealed class Product : Aggregate<ProductId>, IHasTimestamps, IVersioned, IUpdatable, IDeletable
+public sealed class Product : Aggregate<ProductId>, IHasTimestamps, IVersioned
 {
+    public new void Delete() => base.Delete();
+
     public ProductName Name { get; private set; }
 
     public UnitPrice Price { get; private set; }
@@ -48,8 +50,8 @@ public sealed class Product : Aggregate<ProductId>, IHasTimestamps, IVersioned, 
 
     public Attachment? Photo { get; private set; }
 
-    private static Product Create(ProductName name, UnitPrice price, StockLevel stock) =>
-        new() { Name = name, Price = price, Stock = stock };
+    public static Task<Product> Create(ProductName name, UnitPrice price, StockLevel stock) =>
+        Create<Product>(() => new Product { Name = name, Price = price, Stock = stock });
 
     public void Update(ProductName name, UnitPrice price, StockLevel stock)
     {
@@ -95,16 +97,17 @@ class, no registration. The key comes first, and every name after it is a **trai
 - **`IHasTimestamps`** adds `CreatedAt` / `UpdatedAt`, stamped on every save.
 - **`IVersioned`** adds `Version`, a concurrency token bumped on every save. It is what stops two people editing the
   same product from silently overwriting each other — section 5 proves it.
-- **`IDeletable`** generates `Product.Delete(id, version)`. An aggregate whose deleted rows must stay recoverable names
-  `ISoftDeletes` instead ([choosing what a table carries](../domain.md#choosing-what-a-table-carries)).
+- **`public new void Delete() => base.Delete();`** opens `Product.Delete(id, version)`. An aggregate whose deleted rows must
+  stay recoverable adds the storage trait `ISoftDeletes` and keeps the same opener — it then stamps `DeletedAt`
+  ([choosing what a table carries](../domain.md#choosing-what-a-table-carries)).
 
 **A factory and three operations, named as Rails and Laravel name them.** No `partial`: Rask writes its entries beside
 the class, as extension members:
 
-- `Create` is the **factory** — a static method that returns a `Product`. It is `private` because Rask generates the
-  public entry of the same name, `await Product.Create(name, price, stock)`, which builds the product, asks its rules,
-  saves it in one transaction and hands back its `ProductId`.
-- `Update` is the **main edit**, and `IUpdatable` gives it the entry `await Product.Update(id, version, name, price,
+- `Create` is the **opener** — a public static method that builds the product inside the base `Create<Product>(() => …)`.
+  It is the entry itself, `await Product.Create(name, price, stock)`: it asks its rules, saves the product in one
+  transaction and hands back the saved product.
+- `Update` is the **main edit**, and being public gives it the entry `await Product.Update(id, version, name, price,
   stock)`, which loads the product at the version you read, runs the method and saves it in one transaction.
   `Discontinue` and `Picture` are **steps** of their own, and get entries the same way
   ([operations](../domain.md#operations-what-the-aggregate-does), [CRUD names](../domain.md#crud-names-create-update-delete)).
@@ -266,7 +269,7 @@ See [a form over an operation](../forms.md#a-form-over-an-operation).
 `.Edit(p.Id)` is `/products/<id>/edit`; the page that draws `Product.Editor(…)` answers both, so a link, a reload or
 Back opens and closes it, and the list keeps its sort and page behind it. It is headed *New product* or *Edit product*,
 from the aggregate's name. Once one of its forms saves, it closes and hands the saved product to `saved:`, which says so in a
-toast; it says nothing of its own. A stored product, which `IDeletable` lets go, has a **Delete** button: it tries the
+toast; it says nothing of its own. A stored product, which the `Delete` opener lets go, has a **Delete** button: it tries the
 delete first (its rules may refuse it), asks in the page's `Ui.Confirm`, deletes through
 `Product.Delete(id, version)` and closes. An id no product has is the app's 404. See
 [the editor over its list](../ui-kit.md#the-editor-over-its-list).
