@@ -69,7 +69,6 @@ expect_lacks "a site page does not pack the CLI feed"              packaging src
 expect_has   "a site page reaches the site journeys"               site      src/Rask.Site/Program.cs
 expect_lacks "a site page does not reach the Rask.Server journeys" server    src/Rask.Site/Program.cs
 expect_has   "a journey edit reaches its own suite"                site      tests/Rask.Site.E2E.Tests/WasmExampleTests.cs
-expect_has   "the data demo reaches its journeys"                  datademo  src/Rask.Site.DataDemo/Program.cs
 expect_has   "a devtools fixture reaches the devtools journeys"    devtools  tests/Rask.DevTools.Fixture.Wasm/Program.cs
 expect_has   "the browser host reaches its own journeys"           wasm      src/Rask.Wasm/WasmLiveSession.cs
 expect_lacks "a server change does not reach them"                 wasm      src/Rask.Server/LiveSession.cs
@@ -382,8 +381,8 @@ fi
 
 # The site is published once, by a job only the gates that drive it wait for: those are planned apart.
 plans "no gate that waits for nothing drives the site"     'all(.[]; (.site // false) | not) and any(.[]; .part == "analyzers-1")' push "" ""
-plans "the small browser suites are two jobs, each running its parts in turn" \
-  '[.[] | select(.parts)] | length == 2 and all(.[]; (.run | split(" && ") | length) == 2 and (.when | split(" ") | length) == 2)' push "" ""
+plans "the small browser suites are one job, running its parts in turn" \
+  '[.[] | select(.parts)] | length == 1 and all(.[]; (.run | split(" && ") | length) == 2 and (.when | split(" ") | length) == 2)' push "" ""
 PLAN_OUTPUT=site_gates plans "the browser shards drive the published site" \
   'length > 0 and all(.[]; .site == true and .suite == "site" and (.name | startswith("browser E2E")))' push "" ""
 

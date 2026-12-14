@@ -112,12 +112,6 @@ from its column ([the read face](data.md#what-the-read-face-is)).
 `RaskAppDbContext`; no assembly is scanned and no method is found by name, so a trimmed publish cannot quietly drop
 an aggregate and leave you a missing table with a green build.
 
-Here is a whole model running — a `Note` aggregate, queried with `Note.OrderByDescending(…)`, renamed through
-`Form.For(Note.Rename, id)` and searched with `Note.Search`, in a SQLite database that lives in this browser tab and
-survives a reload:
-
-<!-- demo:data-notes -->
-
 ## Aggregates, entities and value objects
 
 Rask.Data speaks domain-driven design, and the base class you derive from says which of the three a type is. Two

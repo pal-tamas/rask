@@ -515,6 +515,21 @@ them until tagged releases begin.
     controllers sets `Rask:Api:Controllers` to `true`; a program that called an inside `/api/…` moves to `/external/api/…`.
 
 ### Removed
+- **BREAKING: `Rask.Signaling`, `Rask.SQLite.Browser` and the data demo (`Rask.Site.DataDemo`) are gone** (Rask.Core,
+  Rask.Site; owner, 2026-12-11). Nothing used them, and no shims are left. Gone with them:
+  - **Signaling.** `ISignaling`, `Signaling`, `ISignalingConnection`, `SignalingHandlers`, `SignalingInterop`,
+    `SignalingJoin` and `SignalingSignal` from `Rask.Core.Browser`, the `signaling` module of the browser runtime,
+    `AddRaskSignaling`/`MapRaskSignaling` and `SignalingOptions` (`Rask:Signaling`), the showcase demo and the
+    `docs/apis/signaling.md` guide. Nothing replaces it. `IWebRtc` stays, and an app passes its offers, answers and
+    candidates over a channel of its own (a WebSocket, an HTTP endpoint, a `BroadcastChannel`).
+  - **Browser SQLite persistence.** `AddRaskBrowserSqlite`, `BrowserSqlite`, `BrowserSqliteOwnership` and the IndexedDB
+    snapshots. Nothing replaces it. EF Core over `Microsoft.Data.Sqlite` still runs in a WASM app with a plain `UseSqlite`
+    (plus `UseRaskFullTextSearch()` for search), but the database lasts only as long as the tab (`docs/sqlite.md`).
+  - **The data demo.** It is no longer published at `/demos/data/`, and the `data-notes` frame has left the data,
+    full-text search and query guides.
+  - **CI.** The `browser SQLite E2E` and `data demo E2E` gates (`scripts/run-browser-sqlite-e2e-local.sh`,
+    `scripts/run-data-demo-e2e-local.sh`) and their `sqlite`/`datademo` plan keys are gone. The devtools and WASM
+    suites now share one browser job, `devtools + WASM E2E`.
 - **BREAKING: Rask's own HTTP API layer — `Rask.Api`, `Rask.Api.Client`, `Rask.Api.Generators`, `Rask.Auth.Api`**
   (Rask.Server, Rask.Spa.Hosting, Rask.Wasm, Rask.Wire, Rask.Auth; owner, 2026-12-09). No shims. Gone with them: `Api` classes and their
   OpenAPI document, the generated `ApiClient`/`*Client` and `ApiException`, `AddRaskApi`/`MapRaskApi`, `ApiOptions`

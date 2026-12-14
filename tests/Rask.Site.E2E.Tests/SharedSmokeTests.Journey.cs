@@ -34,11 +34,6 @@ public abstract partial class SharedSmokeTests
         // No-SPA-fallback hosts (StandaloneWasm) can't refresh a deep route, but reloading the
         // /index.html shell must still boot the runtime cleanly.
         public bool ReloadShellBoots { get; init; }
-
-        // The ISignaling relay is ASP.NET-side (Rask.Signaling). The Server and WASM showcases both map
-        // it; StandaloneWasm is served by a bare static-file host with no app services, so it can't. The
-        // demo says so in its own UI on a host without one.
-        public bool SignalingRelay { get; init; }
     }
 
     protected const int HighlightSettleTimeoutMs = 35_000;
@@ -1677,7 +1672,7 @@ public abstract partial class SharedSmokeTests
         // The demos all live on the reference subpage — the hub is prose and carries none, so walking it
         // would assert nothing (docs/browser-apis.md has zero `<!-- demo: -->` markers).
         await SideAsync("Browser APIs — reference & demos", "reference & live demos", "main .markdown-body h1");
-        await AssertGuideDemosAsync(36, "browser-apis-reference");
+        await AssertGuideDemosAsync(35, "browser-apis-reference");
         await Expect(Page.Locator("#bc-send")).ToBeVisibleAsync(
             new LocatorAssertionsToBeVisibleOptions { Timeout = 45_000 });
 
@@ -1750,20 +1745,6 @@ public abstract partial class SharedSmokeTests
         await Page.Locator("#rtc-connect").ClickAsync();
         await Expect(Page.Locator("#rtc-candidates")).ToHaveTextAsync(
             new Regex("^[1-9][0-9]*$"), new LocatorAssertionsToHaveTextOptions { Timeout = 30_000 });
-
-        // Signaling — unlike the peer connection above, this one runs the whole way: the relay is a plain
-        // WebSocket, so it needs none of the UDP the harness lacks. Joining the same room twice exercises
-        // the JS client, the C# wrapper, and the server relay together — the second connection is told who
-        // was already there, and a payload addressed to the first peer comes out at the first peer.
-        if (opts.SignalingRelay)
-        {
-            await Page.Locator("#signal-join").ClickAsync();
-            await Expect(Page.Locator("#signal-log")).ToContainTextAsync("second joined", contains);
-            await Expect(Page.Locator("#signal-log")).ToContainTextAsync("saw 1 peer(s)", contains);
-            await Page.Locator("#signal-send").ClickAsync();
-            await Expect(Page.Locator("#signal-log"))
-                .ToContainTextAsync("first received \"payload #1\"", contains);
-        }
 
         // Battery — one-shot read of navigator.getBattery (headless Chromium provides a mock manager, so
         // GetStatusAsync resolves rather than returning null); the read label flips to "read".
