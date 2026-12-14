@@ -121,7 +121,7 @@ public sealed class OffThreadGenerator : IIncrementalGenerator
     private static OffThreadCall? CallOf(GeneratorSyntaxContext context, CancellationToken cancellation)
     {
         var call = (InvocationExpressionSyntax)context.Node;
-        if (context.SemanticModel.GetSymbolInfo(call, cancellation).Symbol is not IMethodSymbol reached)
+        if (Reached(context.SemanticModel.GetSymbolInfo(call, cancellation)) is not { } reached)
         {
             return null;
         }
@@ -146,10 +146,23 @@ public sealed class OffThreadGenerator : IIncrementalGenerator
             unsupported = intercepts is null ? "the compiler gives this call no location to intercept — call the method directly" : null;
         }
 
+        // A call that does not bind yet is reported once it does, by the compiler itself; it says nothing of its own here.
+        if (intercepts is null && unsupported is not null && context.SemanticModel.GetSymbolInfo(call, cancellation).Symbol is null)
+        {
+            return null;
+        }
+
         var declared = method.Locations.Any(l => l.SourceTree is { } tree && compilation.ContainsSyntaxTree(tree));
         var line = call.GetLocation().GetLineSpan();
         return new OffThreadCall(described, intercepts, unsupported, declared, line.Path, call.Span, line.Span);
     }
+
+    // The method a call reaches. An argument another generator makes — a value object's Create, a generated model — does
+    // not bind here, where no generator sees another's output, and leaves the call with one candidate instead of a symbol:
+    // that one is the method the finished build calls.
+    private static IMethodSymbol? Reached(SymbolInfo info) =>
+        info.Symbol as IMethodSymbol
+        ?? (info.CandidateSymbols.Length == 1 ? info.CandidateSymbols[0] as IMethodSymbol : null);
 
     private static void Emit(
         SourceProductionContext spc, ImmutableArray<OffThreadCall> calls, bool codecs, string assembly, string required)
