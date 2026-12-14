@@ -125,11 +125,17 @@ internal static class OffThreadShape
             : null;
     }
 
-    private static string? Returns(IMethodSymbol method) =>
-        method.ReturnType.OriginalDefinition.ToDisplayString() is "System.Threading.Tasks.Task" or "System.Threading.Tasks.Task<TResult>"
-            ? null
-            : $"it returns '{(method.ReturnsVoid ? "void" : method.ReturnType.ToDisplayString())}', which the page cannot wait "
-              + "for while the worker runs it — return Task or Task<T>";
+    private static string? Returns(IMethodSymbol method)
+    {
+        var definition = method.ReturnType.OriginalDefinition.ToDisplayString();
+        if (definition is "System.Threading.Tasks.Task" or "System.Threading.Tasks.Task<TResult>")
+        {
+            return null;
+        }
+
+        var returned = method.ReturnsVoid ? "void" : method.ReturnType.ToDisplayString();
+        return $"it returns '{returned}', which the page cannot wait for while the worker runs it — return Task or Task<T>";
+    }
 
     private static string? ParameterProblem(IMethodSymbol method)
     {
@@ -174,18 +180,17 @@ internal static class OffThreadShape
     // One call takes one interceptor.
     private static string? Clash(IMethodSymbol method)
     {
-        foreach (var attribute in method.GetAttributes())
+        foreach (var attribute in method.GetAttributes().Select(static a => a.AttributeClass))
         {
-            if (Is(attribute.AttributeClass, "Rask.Core", "UninterruptibleAttribute"))
+            if (Is(attribute, "Rask.Core", "UninterruptibleAttribute"))
             {
                 return "it is also [Uninterruptible], and a call takes one interceptor — call an [Uninterruptible] method "
                        + "from it instead";
             }
 
-            if (attribute.AttributeClass?.Name is "AuthorizeAttribute"
-                || CqrsCodecGenerator.IsUnreadAuthorization(attribute.AttributeClass))
+            if (attribute?.Name is "AuthorizeAttribute" || CqrsCodecGenerator.IsUnreadAuthorization(attribute))
             {
-                return $"it carries [{Short(attribute.AttributeClass!.Name)}], and the worker has no signed-in user to check — "
+                return $"it carries [{Short(attribute!.Name)}], and the worker has no signed-in user to check — "
                        + "check on the page before the call";
             }
         }

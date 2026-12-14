@@ -173,9 +173,9 @@ internal static class OffThreadEmitter
         sb.Append("    public ").Append(name).Append('(').Append(string.Join(", ", carried.Select(static p => p.Wire!.Fqn + " @" + p.Property)))
             .AppendLine(")");
         sb.AppendLine("    {");
-        foreach (var parameter in carried)
+        foreach (var property in carried.Select(static p => p.Property))
         {
-            sb.Append("        this.").Append(parameter.Property).Append(" = @").Append(parameter.Property).AppendLine(";");
+            sb.Append("        this.").Append(property).Append(" = @").Append(property).AppendLine(";");
         }
 
         sb.AppendLine("    }");
