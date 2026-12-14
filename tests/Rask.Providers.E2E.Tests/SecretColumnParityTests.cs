@@ -19,7 +19,7 @@ public sealed class Strongbox : Aggregate<Guid>
 
     public StrongboxKey? Key { get; private set; }
 
-    public StrongboxPassword Password { get; private set; } = null!;
+    public StrongboxPassword Password { get; private set; }
 
     public static Strongbox Called(string name, StrongboxKey? key, string password) =>
         new() { Name = name, Key = key, Password = StrongboxPassword.Create(password) };
