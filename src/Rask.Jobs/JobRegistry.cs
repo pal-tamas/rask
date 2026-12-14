@@ -163,14 +163,23 @@ public static class JobRegistry
     internal static async Task<string?> Run(IJob job, IServiceProvider services, CancellationToken cancellationToken)
     {
         var registration = Required(job);
-        var answer = await registration.Invoke(services, job, cancellationToken).ConfigureAwait(false);
+        var answer = await Invoked(registration, job, services, cancellationToken).ConfigureAwait(false);
         return registration.Result is { } result ? JobSerializerRegistry.SerializeResult(answer, result) : null;
     }
 
     /// <summary>Runs <paramref name="job" /> through its handler in <paramref name="services" />, and answers what it returned.</summary>
     /// <exception cref="InvalidOperationException">No handler is registered for the job's type.</exception>
     internal static Task<object?> Answer(IJob job, IServiceProvider services, CancellationToken cancellationToken) =>
-        Required(job).Invoke(services, job, cancellationToken);
+        Invoked(Required(job), job, services, cancellationToken);
+
+    // The job's own token is Current.Cancellation in its handler: a stop, or the end of the host's grace, cancels what it awaits.
+    private static async Task<object?> Invoked(
+        JobRegistration registration, IJob job, IServiceProvider services, CancellationToken cancellationToken)
+    {
+        var token = Ambient.Or(cancellationToken);
+        using var cancellation = Ambient.Enter(token);
+        return await registration.Invoke(services, job, token).ConfigureAwait(false);
+    }
 
     private static JobRegistration Required(IJob job) =>
         Find(job.GetType()) ?? throw new InvalidOperationException(
