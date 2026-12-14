@@ -58,10 +58,12 @@ public sealed class ProblemsRefusedTests
     {
         var refusal = UnprocessableContent.Of(Problem.Whole("Not this one."), Problem.Whole("Nor that."));
 
-        var thrown = Assert.ThrowsAny<UnprocessableContent>(() => throw refusal);
+        var thrown = Assert.ThrowsAny<UnprocessableContent>(Throw);
 
         Assert.Equal(["Not this one.", "Nor that."], thrown.Failures.Select(static f => f.Message));
         Assert.False(string.IsNullOrWhiteSpace(thrown.Sentence));
+
+        void Throw() => throw refusal;
     }
 
     [Fact]
