@@ -1,7 +1,7 @@
 # Forms — validation
 
 **A rule that decides what may be saved lives in the domain**, and a form that writes asks it there: a value object's
-own rule, the aggregate's `Rules()` and a unique index are shown under their field by
+own rule, the aggregate's `Saving()` and a unique index are shown under their field by
 [`Form.For(Aggregate.Operation, id)`](forms.md#a-form-over-an-operation) with nothing written on the form
 ([rules in a value object](#rules-in-a-value-object), [domain modelling](domain.md)); an operation's own refusal (a `Conflict` it throws) is shown above the form. This page is also how a form
 that writes nothing — a search box, a filter, a sign-in — says its rules: `.Validate(…)` on an input, or on the form
@@ -154,6 +154,13 @@ Ui.Input.Bind(() => row.Start.Value!.Quantity)
 Untouched — or typed back to what it keeps — it stays a **Keep**, so a stored value is never asked again by rules
 tightened since; every member emptied, it is a **Clear** (a `Change<T>` of a value that may not be absent stays a
 Keep); a value its rules take is a **Set**.
+
+**A password, a secret or a file needs no `Change<T>`.** An operation parameter of a
+[`Password` or `Secret`](domain.md#passwords-and-secrets-password-and-secret) kind, or an `Attachment`, named after a
+property of the aggregate is a field that starts empty: left empty it keeps the stored value, typed (or picked) it
+replaces it, and the method gets the final value — `Update(UserName name, UserPassword password, AmnisApiKey? apiKey)`.
+`Ui.Input.Bind(() => _form.ApiKey)` is the same call as any field. A nullable one with a value stored draws Flux's ×
+inside the field; clicked, the field says "Cleared on save" with an Undo, and the save hands the method `null`.
 
 A model that holds the plain value instead names the value object's rules from the field. Every value object of one
 value — declared from `Text`, `Number`, `Integer`, `Day` or `Moment`, or `: Value` with one member — gets a generated

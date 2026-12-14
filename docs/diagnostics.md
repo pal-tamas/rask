@@ -1,4 +1,4 @@
-# Rask diagnostics (RASK001–RASK151, RASK165–RASK167, RASK169, RASK171–RASK215, RASK227–RASK229, RASK238–RASK245, RASK260–RASK269, RASK295–RASK296, RASK298–RASK304, RASK308–RASK309, RASK316–RASK322, RASK326, RASKVAL001–RASKVAL002)
+# Rask diagnostics (RASK001–RASK151, RASK165–RASK169, RASK171–RASK215, RASK227–RASK230, RASK238–RASK245, RASK260–RASK269, RASK295–RASK296, RASK298–RASK304, RASK308–RASK309, RASK316–RASK322, RASK326, RASK349–RASK350, RASKVAL001–RASKVAL002)
 
 Every Rask diagnostic, what triggers it, and how to fix it. Errors block the build; warnings don't
 but flag a real problem; the hidden ones are informational, surfaced only as an IDE suggestion.
@@ -54,7 +54,7 @@ Some diagnostics ship an **IDE quick-fix** (the lightbulb / `Ctrl`+`.`):
 | **RASK200** | takes `InTextOrder()` out: `OrderBy(d => d.Name.InTextOrder())` → `OrderBy(d => d.Name)`, `TextOrderExtensions.InTextOrder(d.Name)` → `d.Name` (Fix all supported) |
 | **RASK201** | declares the children the one way: `public HasMany<Chip> Chips { get; } = new();` (or `= new HasMany<Chip>()`, or `public partial HasMany<Chip> Chips { get; }`) → `public HasMany<Chip> Chips { get; } = [];` (Fix all supported) |
 | **RASK207** | takes a retired form trait off: `IHasForm` / `IHasUpdateForm` → `IUpdatable` (unless it says it already), `IHasCreateForm` removed (Fix all supported) |
-| **RASK203** | makes a retired rule method the override Rask asks: `private IEnumerable<Problem> Validate()` (or `async IAsyncEnumerable<Problem>`) → `protected override async IAsyncEnumerable<Problem> Rules()`, `ValidateDelete()` → `DeletionRules()`, the body kept (Fix all supported) |
+| **RASK203** | makes a retired rule method the hook Rask asks: `Rules()` / `Validate()` → `protected override async IAsyncEnumerable<Problem> Saving()`, `ChangeRules()` → `Updating(Changes changed)` with its `IsChanged(…)` asked of `changed`, `DeletionRules()` / `ValidateDelete()` → `Deleting()`, the body kept; a `Rules()` that asks `IsNew` or `IsChanged(…)` split into `Saving()`, `Creating()` and `Updating(changed)` where that is mechanical (Fix all supported) |
 | **RASK227** | moves roles given in place to `[Authorize]` on the method; the same fix answers what the retired spellings meet now — `roles:` (CS1739), `b.Writes` (CS1061), `[WrittenBy]` (CS0246) — a step's or factory's roles onto the method, `"Delete"`'s onto `Deleting()`, `b.Writes`'s onto the aggregate (Fix all supported) |
 | **RASK238** | adds `IBelongsTo<Tenant>` after the last base type, naming the referenced aggregate's tenant: `Distribution : Aggregate<DistributionId>` → `Distribution : Aggregate<DistributionId>, IBelongsTo<Tenant>` (Fix all supported) |
 | **RASK239** | deletes a key written by hand: `new() { Id = OrderId.Create(), Reference = r }` → `new() { Reference = r }`, `new Line { Id = Uuid.Create() }` → `new Line()`, a statement `Id = …;` removed (Fix all supported) |
@@ -72,6 +72,7 @@ Some diagnostics ship an **IDE quick-fix** (the lightbulb / `Ctrl`+`.`):
 | **RASK303** | writes the initializer and deletes the line: `b.Default(x => x.Limit, 10000);` → `= 10000;` on the property (`b.Default(x => x.At, () => Clock.Now)` → `= Clock.Now`); deletes `b.WhenReferenced("…");`, `b.WhenMissing("…");` and `….WhenMissing("…")` in a chain (the whole line when nothing is left, else just the call); Fix all does a whole document, project or solution |
 | **RASK308** | compares with null: `t.Provider == default` → `t.Provider == null` |
 | **RASK326** | reads the id with `?.`: `f.Vehicle.Id` → `f.Vehicle?.Id` (Fix all supported: document, project, solution) |
+| **RASK349** | handles a job with its own interface: `ICommandHandler<SendReceipt>` → `IJobHandler<SendReceipt>` (`ICommandHandler<AtPump, bool>` → `IJobHandler<AtPump, bool>`), adding `using Rask.Jobs;` when it is missing |
 | **CS0117** on `X.MayY` | the generated `MayY` is gone: writes `await Current.IsAuthorized<X>(nameof(X.Y))` where an `await` can be written (Fix all supported) |
 
 These are delivered by `Rask.Generators.CodeFixes`, packed alongside the analyzers in the
@@ -173,7 +174,7 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK120](#rask120) | Warning | An event callback captures a `for` loop's variable |
 | [RASK121](#rask121) | Warning | A `[JSInvokable]` method is not `public` |
 | [RASK122](#rask122) | Warning | The signed-in user is kept without following `IUserProvider.Changed` |
-| [RASK123](#rask123) | Error | An `[OffThread]` message cannot run in a Web Worker |
+| [RASK123](#rask123) | Error | An `[OffThread]` method cannot run in a Web Worker |
 | [RASK124](#rask124) | Warning | An event's handlers disagree on who may publish it remotely |
 | [RASK126](#rask126) | Warning | Lazy-loading proxies on a context that does not allow lazy loading |
 | [RASK127](#rask127) | Error | A value object declared from a base record is made past its rules |
@@ -203,6 +204,7 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK165](#rask165) | Warning | A configuration call the generators read is written where they cannot see it |
 | [RASK166](#rask166) | Info | A property only its constructors set can be `{ get; }` |
 | [RASK167](#rask167) | Warning (Error under `<RaskStrict>`) | A moment of the app's own clock is written into a column kept as UTC |
+| [RASK168](#rask168) | Error | A query compares a secret |
 | [RASK169](#rask169) | Warning | A column's size belongs in its value object |
 | [RASK171](#rask171) | Warning | An operation's parameter takes a name its generated entry needs |
 | [RASK172](#rask172) | Error | How an operation runs is written where its generated entry cannot read it |
@@ -210,8 +212,7 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK181](#rask181) | Warning | A FluentValidation rule rules a value object |
 | [RASK182](#rask182) | Warning | A FluentValidation rule disagrees with its column |
 | [RASK183](#rask183) | Error | A value object declares its rules twice |
-| [RASK175](#rask175) | Error | An aggregate stores a password |
-| [RASK176](#rask176) | Error | A password is sent back |
+| [RASK176](#rask176) | Error | A password or a secret is sent back |
 | [RASK177](#rask177) | Info | Code written for one database |
 | [RASK178](#rask178) | Info | A transaction writes two aggregates without saying why |
 | [RASK179](#rask179) | Error | An `On` is not an event handler |
@@ -233,7 +234,7 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK200](#rask200) | Warning | `InTextOrder()` is obsolete: a bare `OrderBy` is in the app's language |
 | [RASK201](#rask201) | Info (Error under `<RaskStrict>`) | A `HasMany` not declared with `= []` |
 | [RASK202](#rask202) | Info | A type takes the name of an aggregate's lifecycle event |
-| [RASK203](#rask203) | Error | A `Validate()` or `ValidateDelete()` no save asks any more |
+| [RASK203](#rask203) | Error · quick-fix | A rule method Rask no longer asks: `Rules()`, `ChangeRules()`, `DeletionRules()`, `Validate()`, `ValidateDelete()` |
 | [RASK204](#rask204) | Error | `IEventHandler` and `IDurableHandler` are retired |
 | [RASK205](#rask205) | Error | An event handler changes another aggregate itself |
 | [RASK206](#rask206) | Error | `OnDelete()` is retired |
@@ -249,6 +250,7 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK227](#rask227) | Error · quick-fix | An operation's second argument is given in place, where the roles once were |
 | [RASK228](#rask228) | Error | An aggregate's `[Authorize]` names a policy nothing registers |
 | [RASK229](#rask229) | Error | An authorization check names no write of the aggregate |
+| [RASK230](#rask230) | Error | `IsNew` and `IsChanged(…)` are retired: the hooks say which save it is |
 | [RASK238](#rask238) | Error | An aggregate names a tenant's aggregate but belongs to no tenant |
 | [RASK239](#rask239) | Error · quick-fix | An entity's key is written by hand |
 | [RASK240](#rask240) | Error · quick-fix | The user is not `partial` |
@@ -286,12 +288,14 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK321](#rask321) | Error | A delete cascades across aggregates |
 | [RASK322](#rask322) | Error | A static method of one aggregate writes another |
 | [RASK326](#rask326) | Warning · quick-fix | The Id of an optional reference is read without proof it is set |
+| [RASK349](#rask349) | Error · quick-fix | Rask.Cqrs is retired |
+| [RASK350](#rask350) | Warning | An `[OffThread]` method is taken as a delegate |
 | [RASKVAL001](#raskval001) | Error | Two validators for the same model |
 | [RASKVAL002](#raskval002) | Warning | Validator cannot be constructed automatically |
 
 **Retired, never recycled:** RASK005, RASK025, RASK027, RASK030, RASK032, RASK034, RASK042, RASK046, RASK047, RASK048,
 RASK049, RASK050, RASK054, RASK056, RASK057, RASK058, RASK059, RASK061, RASK062, RASK063, RASK064, RASK065, RASK066, RASK067, RASK068, RASK069, RASK070,
-RASK075, RASK076, RASK077, RASK078, RASK079, RASK080, RASK081, RASK082, RASK083, RASK086, RASK088, RASK091, RASK100, RASK102, RASK125, RASK148, RASK170, RASK174, RASK189,
+RASK075, RASK076, RASK077, RASK078, RASK079, RASK080, RASK081, RASK082, RASK083, RASK086, RASK088, RASK091, RASK100, RASK102, RASK125, RASK148, RASK170, RASK174, RASK175, RASK189,
 RASK190, RASK222, RASK223, RASK224 and RASK280–RASK286 (Rask's own HTTP API layer, removed), the islands build's
 RASKISLAND001–019, and the npm front-end build's RASKSPA001–005 and RASKSPA007. Each guarded a mistake that can no
 longer be written; a suppression that names one is dead and can be deleted.
@@ -630,7 +634,8 @@ analyzer.
 
 A query (`IQuery<T>`) or command (`ICommand` / `ICommand<T>`) must have **exactly one** handler — the
 [`Rask.Cqrs`](cqrs.md) dispatcher maps each request type to a single handler, so two handlers for the
-same request would make dispatch non-deterministic. The generator reports this on each competing
+same request would make dispatch non-deterministic. A job (`IJob`) likewise has exactly one
+`IJobHandler<TJob>`: the [job processor](jobs.md) runs it. The generator reports this on each competing
 handler.
 
 ```csharp
@@ -1244,6 +1249,16 @@ public sealed record Search(IFilter Filter) : IQuery<Hit[]>;
 // ✓ a concrete type has one shape, so both sides agree on it
 public sealed record Search(TextFilter Filter) : IQuery<Hit[]>;
 ```
+
+The same holds for what an [`[OffThread]`](cqrs.md#off-the-pages-thread--offthread) call carries to its Web Worker:
+each carried parameter and the result.
+
+```csharp
+[OffThread]
+public static Task<int> Count(ISheet sheet) => …;   // ✗ RASK053 — its parameter 'sheet' cannot be encoded
+```
+
+A server-rendered app (no `Client/`) sends no `[OffThread]` call to a worker, so it builds no codec and meets no RASK053.
 
 **Supported shapes.** `bool`, the numeric types, `char`, `string`, `Guid`, `DateTime`,
 `DateTimeOffset`, `DateOnly`, `TimeOnly`, `TimeSpan`, `Uri`, enums (encoded as their number, so
@@ -2084,6 +2099,35 @@ VehicleId? id = fueling.Vehicle is not null ? fueling.Vehicle.Id : null;   // �
 **Fix:** read it with `?.` (**quick-fix available**, Fix all supported across documents, projects and the solution). The
 read becomes nullable (`VehicleId?`); where a call site needs the id, prove the reference set instead.
 
+## RASK349
+
+**Rask.Cqrs is retired** · Error · quick-fix
+
+Rask.Cqrs is being retired, one shape at a time, and code written against a retired shape no longer runs. The message names
+what replaces the shape it found. Today one shape is retired: **a job handled as a command**. A job (`IJob`) is no
+`ICommand` any more, and the job processor runs only the job's `IJobHandler<TJob>` — an `ICommandHandler<TJob>` is never
+called (and does not compile: CS0311, a job does not meet `ICommandHandler`'s constraint; this error says what to write).
+
+```csharp
+public sealed record SendReceipt(int Order) : IJob;
+
+public sealed class SendReceiptHandler : ICommandHandler<SendReceipt>   // ✗ RASK349
+{
+    public Task Handle(SendReceipt command) => …;
+}
+
+public sealed class SendReceiptHandler : IJobHandler<SendReceipt>       // ✓
+{
+    public Task Handle(SendReceipt job) => …;
+}
+```
+
+The same for a job that answers: `ICommandHandler<AtPump, bool>` → `IJobHandler<AtPump, bool>`.
+
+**Fix:** write `IJobHandler<TJob>` (or `IJobHandler<TJob, TResult>`) — the `Handle` method already has its shape
+(**quick-fix available**; it adds `using Rask.Jobs;` when the file has none). The shape is matched while
+`ICommandHandler` is Rask.Cqrs', and by name once it no longer binds, so the build keeps naming the replacement.
+
 ## RASKVAL001
 
 **Two validators for the same model** · Error
@@ -2864,28 +2908,42 @@ private void OnUserChanged(object? sender, EventArgs e)
 
 ## RASK123
 
-**An `[OffThread]` message cannot run in a Web Worker** · Error
+**An `[OffThread]` method cannot run in a Web Worker** · Error
 
-In a browser app an [`[OffThread]`](cqrs.md#off-the-pages-thread--offthread) query or command runs in a Web Worker
-beside the page: a second .NET runtime with the app's Rask.Cqrs handlers and nothing of the page — no DOM, no
-`IJSRuntime`, no `ElementRef`, no `Rask.Ui` service, nothing Program.cs registered. The message and its result cross in
-the generated wire encoding. So two things that would only fail once the worker ran the handler are reported here:
+In a browser app a call to an [`[OffThread]`](cqrs.md#off-the-pages-thread--offthread) method runs in a Web Worker
+beside the page: a second .NET runtime with nothing of the page — no DOM, no `IJSRuntime`, no `ElementRef`, no
+`Rask.Ui` service, no signed-in user, nothing Program.cs registered. The call is intercepted where it is written and
+its arguments cross in the generated wire encoding. So what would only fail once the worker ran the method — or what
+no interceptor can reach — is reported here:
 
 ```csharp
-[OffThread]
-public sealed record ReadSheet(byte[] File) : IQuery<ISheet>;          // ✗ RASK123 — an interface has no wire encoding
+public sealed class Sheets
+{
+    [OffThread]
+    public Task<int> Count(byte[] file) => …;                       // ✗ RASK123 — not static: the worker has no instance
 
-public sealed class ReadSheetHandler(IJSRuntime js)                     // ✗ RASK123 — IJSRuntime exists only on the page
-    : IQueryHandler<ReadSheet, ISheet> { … }
+    [OffThread]
+    public static int Rows(byte[] file) => …;                       // ✗ RASK123 — returns int, not Task or Task<T>
+
+    [OffThread]
+    public static Task<int> Read(byte[] file, IJSRuntime js) => …;  // ✗ RASK123 — IJSRuntime exists only on the page
+}
 ```
 
 ```text
-'Demo.ReadSheet' is [OffThread], so its handler runs in a Web Worker beside the page, but its handler 'ReadSheetHandler' asks for 'Microsoft.JSInterop.IJSRuntime', which exists only on the page — pass what the handler needs in the message, and do the page's part with its result
+'Demo.Sheets.Read(byte[], Microsoft.JSInterop.IJSRuntime)' is [OffThread], so it runs in a Web Worker beside the page, but its parameter 'js' is 'Microsoft.JSInterop.IJSRuntime', which exists only on the page — pass what the method needs, and do the page's part with its result
 ```
 
-**Fix:** answer with a record the codec can encode (the shapes [RASK053](#rask053) lists), and give the handler what it
-needs in the message instead of a page service — do the page's part (a toast, a focus, a download) with the result,
-after the `await`. A handler that does not need to leave the page's thread does not need `[OffThread]`.
+The other shapes it reports: a generic method, a private one (the generated call cannot reach it), an extension
+method, a `ref`/`out`/`in` parameter, a `CancellationToken` that is not the one last parameter, `[Authorize]` on
+the method (the worker has no signed-in user), `[Uninterruptible]` on it (a call takes one interceptor), and a call
+written inside an expression tree.
+
+**Fix:** a static method that returns `Task` or `Task<T>`, reachable from the project (internal or public), whose
+parameters are what it works on — a carried value, the worker's own `HttpClient` or `ILogger<T>`, and a last
+`CancellationToken`. Do the page's part (a toast, a focus, a download) with the result, after the `await`, and check
+who may do it on the page before the call. Work that does not need to leave the page's thread does not need
+`[OffThread]`. An argument or a result with no wire encoding is [RASK053](#rask053).
 
 ## RASK124
 
@@ -3588,6 +3646,27 @@ The marks are gathered over the whole compilation, so the warning is reported as
 analysis may not show it). **Fix:** keep the app's own moment in a column that is not marked, or take the mark off a
 column the app fills itself.
 
+## RASK168
+
+**A query compares a secret** · Error
+
+A value object declared from `Secret` ([secrets](secrets.md)) is stored as its Data Protection ciphertext, and every
+write of the same text makes a different one. A query that compares one — `==`, `!=`, an ordering, `Equals`,
+`CompareTo`, `Contains` — inside a LINQ lambda is translated into SQL that compares ciphertexts, and silently finds
+nothing:
+
+```csharp
+public sealed partial record PartnerKey(string Value) : Secret;
+
+db.Set<Partner>().Where(p => p.ApiKey == key);              // ⛔ RASK168
+db.Set<Partner>().Where(p => keys.Contains(p.ApiKey!));     // ⛔ RASK168
+db.Set<Partner>().Where(p => p.ApiKey != null);             // ✓ whether a row holds one
+partner.ApiKey == key;                                       // ✓ in memory, on a loaded row
+```
+
+**Fix:** find the row by another column and compare in memory — or, for a key the app finds a row by, keep it as a
+`Rask.Auth.SecretToken`, whose stored hash is the same every time: `Where(k => k.Token == SecretToken.Of(presented))`.
+
 ## RASK169
 
 **A column's size belongs in its value object** · Warning
@@ -3757,7 +3836,7 @@ no `HasMany`, a child that holds children of its own, a child keyed by the calle
 public sealed class Account : Aggregate<Guid>, IVersioned, IUpdatable   // ⛔ RASK136: a secret, and no Update(…)
 {
     public string Name { get; private set; } = "";
-    public Secret<string> ApiKey { get; private set; }
+    public PartnerKey ApiKey { get; private set; } = null!;   // record PartnerKey(string Value) : Secret
 }
 ```
 
@@ -3885,34 +3964,14 @@ public sealed partial record SupplierName(string Value) : Text(Value, MaxLength:
 
 **Fix:** keep one. A hand-written `Rules()` is first-class; FluentValidation needs `Rask.Validation.FluentValidation`.
 
-## RASK175
-
-**An aggregate stores a password** · Error
-
-A value object declared from `Rask.Values.Password` holds a password as it was typed. An aggregate or an entity that
-keeps one — as a property, inside a value object it holds, or in a list — would write it to a column and show it on the
-generated read face. Found however deep it sits; a computed property is not state and is not reported.
-
-```csharp
-public sealed partial record SignInPassword(string Value) : Password(Value, MinLength: 8);
-
-public sealed class User : Aggregate<Guid>
-{
-    public SignInPassword Password { get; private set; }   // ⛔ RASK175
-    public string PasswordHash { get; private set; } = ""; // ✓
-}
-```
-
-**Fix:** hash the password where it is checked and store the hash; keep the `Password` value object on the form or
-the command that brings it in.
-
 ## RASK176
 
-**A password is sent back** · Error
+**A password or a secret is sent back** · Error
 
-A `Password` value object is input only: a form or a command brings it to the server. A query's result
-(`IQuery<T>`), a command's result (`ICommand<T>`) and an event (`IEvent`)
-are written outward — to the browser, a log, another service — so none of them may hold one, at any depth.
+A `Password` or a `Secret` value object comes in: a form or a command brings it to the server, and an aggregate stores
+it as a hash or as ciphertext ([passwords and secrets](domain.md#passwords-and-secrets-password-and-secret)). A query's
+result (`IQuery<T>`), a command's result (`ICommand<T>`), a subscription's item and an event (`IEvent`) are written
+outward — to the browser, a log, another service — so none of them may hold one, at any depth.
 
 ```csharp
 public sealed record SignIn(ContactEmail Email, SignInPassword Password) : ICommand<Token>;   // ✓ it comes in
@@ -3920,7 +3979,8 @@ public sealed record Login(ContactEmail Email, SignInPassword Password);
 public sealed record FindLogin(Guid Id) : IQuery<Login>;                                      // ⛔ RASK176
 ```
 
-**Fix:** leave the password out of what is sent back; send what the reader needs instead (a token, a flag).
+**Fix:** leave the password or the secret out of what is sent back; send what the reader needs instead (a token, a
+flag such as whether a key is stored).
 
 ## RASK177
 
@@ -4090,7 +4150,7 @@ public sealed class NothingToShip : Conflict
 
 **Fix:** name the refusal: a sealed class deriving `Conflict` (namespace `Rask`) whose `Sentence` is the message,
 thrown in its place — the test then asserts that type. A refusal about a value under a field is a `Problem.At(…)` in
-`Rules()` or the value object's rule instead. There is no quick-fix: the name is the app's to choose. A suggestion by
+`Saving()` or the value object's rule instead, and a step's several at once `UnprocessableContent.When(problems)`. There is no quick-fix: the name is the app's to choose. A suggestion by
 default; a warning under `<RaskStrict>`.
 
 ## RASK185
@@ -4614,35 +4674,44 @@ only where the app raises it.
 
 ## RASK203
 
-**A `Validate()` or `ValidateDelete()` no save asks any more** · Error · quick-fix
+**A rule method Rask no longer asks** · Error · quick-fix
 
-An aggregate's and an entity's rules are overrides of Rask's bases — `protected override async IAsyncEnumerable<Problem>
-Rules()`, asked by every save, and an aggregate's `DeletionRules()`, asked by every delete
-([what every save asks](domain.md#what-every-save-asks)). The methods Rask used to find by their name are asked no more,
-so one left behind would be a rule that silently stopped holding; the build stops instead.
+An aggregate's and an entity's rules are hooks named as the lifecycle events are, `-ing` before the save as `XCreated`,
+`XUpdated` and `XDeleted` are what it did after ([what every save asks](domain.md#what-every-save-asks)):
+`Saving()` on every save that keeps the row, `Creating()` only when the save inserts it, `Updating(Changes changed)` only
+when it changes a stored one — told what changes — and `Deleting()` when it goes. A rule method under an older name —
+`Rules()`, `ChangeRules()`, `DeletionRules()`, or the `Validate()` / `ValidateDelete()` Rask once found by name — is asked
+no more, so one left behind would be a rule that silently stopped holding; the build stops instead.
 
 ```csharp
 public sealed class Voyage : Aggregate<Guid>, IDeletable
 {
-    private IEnumerable<Problem> Validate() { … }                       // ⛔ RASK203
-    private async IAsyncEnumerable<Problem> ValidateDelete() { … }      // ⛔ RASK203
+    protected override async IAsyncEnumerable<Problem> Rules() { … }          // ⛔ RASK203 — Saving()
+    protected override async IAsyncEnumerable<Problem> ChangeRules() { … }    // ⛔ RASK203 — Updating(Changes changed)
+    protected override async IAsyncEnumerable<Problem> DeletionRules() { … }  // ⛔ RASK203 — Deleting()
+    private IEnumerable<Problem> Validate() { … }                             // ⛔ RASK203 — Saving()
 }
 
 public sealed class Voyage : Aggregate<Guid>, IDeletable
 {
-    protected override async IAsyncEnumerable<Problem> Rules() { … }          // ✓ asked by every save
-    protected override async IAsyncEnumerable<Problem> DeletionRules() { … }  // ✓ asked by every delete
+    protected override async IAsyncEnumerable<Problem> Saving() { … }                    // ✓ every save
+    protected override async IAsyncEnumerable<Problem> Creating() { … }                  // ✓ an insert
+    protected override async IAsyncEnumerable<Problem> Updating(Changes changed) { … }   // ✓ a change: changed.Has(() => Seats)
+    protected override async IAsyncEnumerable<Problem> Deleting() { … }                  // ✓ a delete
 }
 ```
 
-Both are async, sync body or not: an aggregate's rule may ask the store, and one that awaits nothing needs no `await`
-(the compiler does not ask for one). A value object's `Rules()` stays synchronous — it is
-pure. A rule that only asks whether a row exists, is taken or is referenced belongs in `Configure` as a store rule
+A child entity has the same four hooks. All are async, sync body or not: an entity's rule may ask the store, and one that
+awaits nothing needs no `await`. A value object's `Rules()` keeps its name and stays synchronous — it is pure and has no
+lifecycle. A rule that only asks whether a row exists, is taken or is referenced belongs in `Configure` as a store rule
 (`IsUnique`; a missing or referenced row is Rask's own sentence).
 
-**Fix:** make it the override (**quick-fix available**: the signature becomes `protected override async
-IAsyncEnumerable<Problem> Rules()` / `DeletionRules()`, the body kept as written; **Fix all** does a document, a project
-or the solution).
+**Fix:** make it the hook (**quick-fix available**: the signature becomes `protected override async
+IAsyncEnumerable<Problem> Saving()` / `Updating(Changes changed)` / `Deleting()`, the body kept as written; a
+`ChangeRules()`'s `IsChanged(() => X)` becomes `changed.Has(() => X)` and `IsChanged(except: …)` `changed.AnyExcept(…)`; a
+`Rules()` that asks `IsNew` or `IsChanged(…)` in top-level `if`s is split — `if (IsNew)` into `Creating()`, `if (!IsNew)`
+into `Updating(changed)`, `if (IsChanged(…))` into both. What it cannot move mechanically stays in `Saving()`, for
+[RASK230](#rask230). **Fix all** does a document, a project or the solution).
 
 ## RASK204
 
@@ -4967,8 +5036,8 @@ public sealed class Product : Aggregate<ProductId>
 ```
 
 **Fix:** the quick-fix (Fix all included) moves the roles onto the method, and answers the same for the compiler errors
-the retired spellings meet: a step's or factory's roles onto the method, `"Delete"`'s onto `Deleting()` (or
-`DeletionRules()`), `b.Writes`'s onto the aggregate, `[WrittenBy]` on a class to `[Authorize(Roles = …)]`. A generated
+the retired spellings meet: a step's or factory's roles onto the method, `"Delete"`'s onto `Deleting()`,
+`b.Writes`'s onto the aggregate, `[WrittenBy]` on a class to `[Authorize(Roles = …)]`. A generated
 `Create`, `Update` or `Delete` with no method to carry the attribute is left to you: say `[Authorize]` on the aggregate if
 every write asks the same, or add the hook. `[WrittenBy]` on an interface has no fix: `[Authorize]` cannot go on an
 interface, so a trait's default goes on a base class or on an `AuthorizeAttribute` of the app's own that allows
@@ -5011,6 +5080,38 @@ await Current.IsAuthorized(product, nameof(Product.IsMarked)); // ⛔ RASK229 �
 ```
 
 **Fix:** name the write. A private factory is named by its name: `Authorize<Supplier>("Register")`.
+
+## RASK230
+
+**`IsNew` and `IsChanged(…)` are retired: the hooks say which save it is** · Error
+
+An entity's rules no longer ask what the save writes. `Creating()` is asked only when the save inserts the row and
+`Updating(Changes changed)` only when it changes a stored one, told what changes; a rule about one path goes in that
+path's hook ([what every save asks](domain.md#what-every-save-asks)). Reported where `IsNew` or `IsChanged` binds to
+nothing — an entity's own member of that name is left alone. [RASK203](#rask203)'s quick-fix moves what is mechanical;
+this is what it left.
+
+```csharp
+protected override async IAsyncEnumerable<Problem> Saving()
+{
+    var fresh = IsNew;                                      // ⛔ RASK230
+    if (fresh && HeldBy is not null) yield return Problem.Whole("A new fill is held by nothing.");
+}
+
+protected override async IAsyncEnumerable<Problem> Creating()               // ✓ only a new one
+{
+    if (HeldBy is not null) yield return Problem.Whole("A new fill is held by nothing.");
+}
+
+protected override async IAsyncEnumerable<Problem> Updating(Changes changed) // ✓ only a stored one
+{
+    if (HeldBy is not null && changed.AnyExcept(() => HeldBy)) yield return Problem.Whole("Held: it cannot change.");
+}
+```
+
+**Fix:** move the rule into `Creating()` or `Updating(Changes changed)`, asking `changed.Has(() => X)`,
+`changed.AnyExcept(() => X)` or `changed.Was(() => X)` for what `IsChanged(…)` asked. Inside `Deleting()` neither has a
+use: nothing of a row that goes changes.
 
 ## RASK238
 
@@ -5823,3 +5924,21 @@ The message: *A Fueling static method writes only Fuelings; change a Chip throug
 
 **Fix:** move the write to a static method of `Chip` (`Chip.HandOver(chip, driver)`), and let the fuelings follow from
 the event it raises — a handler on `Fueling` that calls `Fueling.RematchFor(…)`.
+
+## RASK350
+
+**An `[OffThread]` method is taken as a delegate** · Warning
+
+An [`[OffThread]`](cqrs.md#off-the-pages-thread--offthread) method leaves the page's thread through an interceptor
+the build writes around each **call**. A method group is not a call: the delegate is invoked later, where no
+interceptor reaches, so the method runs on whatever thread invokes it — in a browser the page's own, which it then
+holds.
+
+```csharp
+Func<Task<string>> read = Workbooks.Ping;            // ✗ RASK350 — runs on the page's thread when invoked
+Ui.Button.OnClick(Workbooks.Refresh)["Refresh"];     // ✗ RASK350
+
+Func<Task<string>> read = () => Workbooks.Ping();    // ✓ the call inside the lambda is intercepted
+```
+
+**Fix:** call the method inside a lambda. `nameof(Workbooks.Ping)` is no delegate and says nothing.

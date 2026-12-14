@@ -8,12 +8,88 @@ them until tagged releases begin.
 ## [Unreleased]
 
 ### Changed
+- **BREAKING: jobs stand alone — `IJob` is no `ICommand`, and `ICommandHandler<TJob>` no longer runs a job** (Rask.Jobs,
+  Rask.Cqrs, Rask.Batteries.Generators, Rask.Generators.CodeFixes, Rask.Dashboard, Rask.Core; the first step of retiring
+  Rask.Cqrs). `IJob` and `IJob<TResult>` derive from nothing of Rask.Cqrs, and `IJobHandler<TJob>` / `IJobHandler<TJob, TResult>`
+  stand alone (no `ICommandHandler` base, no `[LocalOnly]`). The build registers each job handler with the hidden
+  `JobRegistry` (its invoker, its DI registration, a `[DynamicDependency]` and what its `[Authorize]` asks; one handler per
+  job is RASK028, an unregistrable one RASK029), and the processor and `Jobs.Fake()` run a job through it — no `IDispatcher`,
+  no pipeline: an app's `IPipelineBehavior` no longer wraps a job. A handler written as `ICommandHandler<TJob>` is the new
+  error **RASK349 "Rask.Cqrs is retired"**, whose quick-fix writes `IJobHandler<TJob>`:
+  ```csharp
+  // before
+  public sealed class SendReceiptHandler : ICommandHandler<SendReceipt> { public Task Handle(SendReceipt command) => …; }
+  // after
+  public sealed class SendReceiptHandler : IJobHandler<SendReceipt> { public Task Handle(SendReceipt job) => …; }
+  ```
+  **A job's payload is validated when it is enqueued**: its `DataAnnotations` and any `AbstractValidator<TJob>` — the
+  validators a request goes through — run at `Jobs.Enqueue`, `Jobs.Run` and a batch (and in `Jobs.Fake()`), and an
+  invalid job throws `UnprocessableContent` at the call, field by field, with no row written (before: a job was checked
+  only when the processor ran it, and dead-lettered). Authorization is unchanged: a job runs as its enqueuer, and its
+  handler's `[Authorize]` decides who sees its work on the bell. `WorkReported`, `WorkState`, `JobAttribute` (`[Job]`),
+  `JobRoute` and the work board moved from the Rask.Cqrs assembly into Rask.Jobs; `[Job]` and `JobRoute` are now in
+  namespace `Rask.Jobs` (`using Rask.Jobs;` where a file had only `using Rask.Cqrs;`), and
+  `CqrsRegistry.DeclareJob`/`JobOf` are `JobRegistry.DeclareJob`/`JobOf`. `JobSerializerRegistry.Deserialize` answers an
+  `IJob?` (was `ICommand?`), and `JobBacklog<TContext>` takes the app's `IServiceProvider`. `AddRaskJobs` no longer needs
+  `AddRaskCqrs` beside it.
+- **BREAKING: `[OffThread]` goes on a static method, not on a query or command** (Rask.Core, Rask.Wasm, Rask.Cqrs,
+  Rask.Batteries.Generators; owner, 2026-12-14). The build intercepts every call to the method where it is written: in a
+  browser the call runs in the page's Web Worker, on a server on the thread pool. Before → after:
+  ```csharp
+  // before
+  [OffThread] public sealed record ReadWorkbook(byte[] Workbook, int Times) : IQuery<int>;
+  public sealed class ReadWorkbookHandler : IQueryHandler<ReadWorkbook, int> { … }
+  var rows = await Dispatcher.Query(new ReadWorkbook(_workbook, 1000), cancellationToken);
+
+  // after
+  public static class Workbooks
+  {
+      [OffThread] public static Task<int> Read(byte[] workbook, int times, CancellationToken cancellationToken = default) { … }
+  }
+  var rows = await Workbooks.Read(_workbook, 1000, cancellationToken);
+  ```
+  `OffThreadAttribute` moves from `Rask.Cqrs` to `Rask` (Rask.Core) and targets methods only, so `[OffThread]` on a
+  record no longer compiles (CS0592). An `HttpClient`, `ILogger<T>` or `ILoggerFactory` parameter is the worker's own
+  there; every other parameter is carried in the generated wire encoding (RASK053 without one); a trailing
+  `CancellationToken` is the call's cancellation, and a method that ignores it is still stopped by restarting the worker.
+  A record argument goes to the page's validators before the call leaves; a value object argument is read through its
+  `Create` in the worker. Exceptions come back as before (`UnprocessableContent`, `Conflict`, `NotFound`, `Forbidden`,
+  `OperationCanceledException`, else `RemoteDispatchException`). RASK123 now refuses a method the worker cannot run —
+  not static, not `Task`/`Task<T>`, generic, private, a page service parameter, `[Authorize]`/`[Uninterruptible]` on it
+  — and a call inside an expression tree; RASK350 warns on the method taken as a delegate. `[Authorize]` on an `[OffThread]` message's handler no longer applies: the
+  worker has no signed-in user, so check on the page before the call. The worker, its channel and its answers move from
+  Rask.Cqrs into Rask.Wasm; `c.OffThread.Warm` is unchanged. The dispatcher no longer looks every request type up for
+  `[OffThread]`. Docs: `docs/cqrs.md#off-the-pages-thread--offthread`, `docs/spa.md#work-off-the-pages-thread`.
 - **The site's prerender companion compiles on a runner of its own** (internal; owner, 2026-12-11). Three of the site
   publish's seven minutes went to compiling the companion after the browser build; a `prerender companion` job now
   builds it beside the publish and hands it over, and the site job renders the pages with it
   (`RaskPrerenderCompanionPrebuilt=true`, Rask.Wasm). `RaskGeneratePrerenderCompanion` asked for by name runs the
   targets that shape the app's items first (`RaskGeneratePrerenderCompanionDependsOn`: `PrepareForBuild` for the
   guides' dates and the CLDR data, Rask.Tailwind's and Rask.Ui's scoped-CSS exclusions).
+- **BREAKING (data): an entity's rule hooks are named as the events — `Saving()`, `Creating()`, `Updating(Changes changed)`,
+  `Deleting()`** (Rask.Data, Rask.Batteries.Generators, Rask.Generators.CodeFixes; owner, 2026-12-11). The `-ing` hooks are
+  the rules before a save, as `XCreated`/`XUpdated`/`XDeleted` are what it did after. `Saving()` is asked on every save
+  that keeps the row; `Creating()`, new, only when the save inserts it; `Updating(changed)` only when it changes a stored
+  one, told what changes — `changed.Has(() => X)`, `changed.AnyExcept(() => X)`, `changed.Was(() => X)` (the
+  `Changes` an `XUpdated` carries, now the base of `Changes<T>`); `Deleting()` when it goes. Aggregates and child entities
+  get the same four (a child's refusal under its row, `Parts[1].Quantity`; one let go of under the collection). `IsNew`
+  and `IsChanged(…)` are removed: a rule about one path goes in that path's hook. A value object's `Rules()` keeps its
+  name. `UpdateWhere` now refuses an aggregate that overrides `Updating(changed)` too — `ChangeRules()` was skipped by
+  it. Migrate with the RASK203 quick-fix (Fix all), which does the mechanical part; RASK230 (new) points at an `IsNew` /
+  `IsChanged` it could not move:
+
+  | Before | After |
+  |---|---|
+  | `protected override async IAsyncEnumerable<Problem> Rules()` (aggregate, entity) | `… Saving()` |
+  | `… ChangeRules()` | `… Updating(Changes changed)` |
+  | `… DeletionRules()` | `… Deleting()` |
+  | `if (IsNew) …` in `Rules()` | the rule in `Creating()` |
+  | `if (!IsNew) …` in `Rules()` | the rule in `Updating(Changes changed)` |
+  | `IsChanged(() => X)`, `IsChanged(() => X, () => Y)` | `changed.Has(() => X)`, `changed.Has(() => X) \|\| changed.Has(() => Y)` |
+  | `IsChanged(except: () => X)`, `IsChanged()` | `changed.AnyExcept(() => X)`, `changed.AnyExcept()` |
+  | `GeneratedDomainRules.RulesOf` / `DeletionRulesOf` / `AsksChangeRules` (generated code) | `SavingOf` / `CreatingOf` / `UpdatingOf` / `DeletingOf`, one `Add` |
+
+  Docs: `docs/domain.md#what-every-save-asks`, `docs/diagnostics.md#rask203`, `#rask230`; llms.txt.
 - **A static prerender writes the same bytes on every publish of a commit** (Rask.Core, Rask.Wasm, Rask.Site). An
   `ElementRef` minted while `RaskPrerender.RenderDocument` (the WASM publish pass) renders a page takes `p{seed}-{n}` —
   the seed a hash of the page's address, `n` its place on the page — instead of a random GUID, so `data-rask-ref` and a
@@ -29,6 +105,7 @@ them until tagged releases begin.
   (`var (x, made) = …` where it matters). Docs, llms.txt and the public API baselines follow.
 - **Rask.Ui's editor engine follows upstream: the tree re-resolved.** `ui-editor.js` grows by 127 bytes (454081 -> 454208), within the 2048 bytes the owner lets it grow unattended (`maxGrowthBytes`, `scripts/upstream/followers.json`).
 - **Rask.Ui's editor engine follows upstream: the tree re-resolved.** `ui-editor.js` grows by 1121 bytes (454208 -> 455329), within the 2048 bytes the owner lets it grow unattended (`maxGrowthBytes`, `scripts/upstream/followers.json`).
+- **Rask.Ui's editor engine follows upstream: the tree re-resolved.** `ui-editor.js` grows by 235 bytes (455329 -> 455564), within the 2048 bytes the owner lets it grow unattended (`maxGrowthBytes`, `scripts/upstream/followers.json`).
 
 ### Added
 - **`IArchivable`: keep a row, read-only and out of the way** (Rask.Data, Rask.Core, Rask.Wire, Rask.Ui, Rask.Auth,
@@ -87,6 +164,11 @@ them until tagged releases begin.
   ("Érvényes bankszámlaszámot adjon meg, pl. {0}." in Hungarian).
 - **`THIRD-PARTY-NOTICES.txt` in the `Rask` package** (Rask; owner, 2026-12-10): stdnum-js's MIT licence and the
   IBAN Registry's source, packed from the repository root.
+- **A step refuses with every problem at once: `UnprocessableContent.When(problems)`** (Rask.Core; owner, 2026-12-14).
+  `UnprocessableContent.When(Problems(from, to));` over a step's own `IEnumerable<Problem>` refuses with each one under
+  its field (a `Problem.Whole` above the form, a `Problem.When` only while its condition holds) and goes on when none
+  holds; `throw UnprocessableContent.Of(problems);` is the refusal itself. Static extension members on the existing type
+  (`Rask.ProblemsRefused`), so no new refusal class.
 - **Internal: the data channel — a page's calls over the live connection in data mode** (Rask.Server, Rask.Core runtime;
   WASM plan car 2, 2026-12-10). A hello with `mode:"data"` on the live WebSocket, or a stream/POST marked
   `Rask-Mode: data` on the SSE+POST fallback, opens a channel that carries `call`/`query`/`cancel` and answers
@@ -266,6 +348,65 @@ them until tagged releases begin.
     already stamped are then archived: hidden, read-only), and rows that were only hidden are deleted with `X.DeleteWhere(…)`.
   - `X.Delete(id)` on a soft-deleting aggregate → `X.Archive(id, version)` (`X.Restore(id, version)` brings it back).
   - `IgnoreQueryFilters()` → `WithArchived()`; a child that was soft-removed is archived by its parent instead.
+- **BREAKING: a stored password and a stored secret are value-object kinds, with no `Change<T>` plumbing** (Rask,
+  Rask.Data, Rask.Batteries.Generators, Rask.Ui; owner, 2026-12-09).
+  - A `Password` held by an aggregate is stored as its salted hash (Rask.Auth's hasher; existing bcrypt and Identity
+    hashes still verify) and answers `Matches(typed)`. `record X(string Value) : Secret` is stored encrypted with Data
+    Protection and gives the value back through `Reveal()`. Both print `••••` in `ToString`, logs, exceptions and
+    problem details.
+  - An operation that takes one (or an `Attachment`) named after a property gets a password input that starts empty:
+    empty keeps the stored value, typed replaces it, and the method gets the final value. A nullable member with a
+    value stored draws Flux's ×. Clicked, the field says "Törölve a mentéskor" with a "Visszavonás" link, and the save
+    hands the method `null`. New strings: `RaskString.ClearedOnSave`, `RaskString.ClearUndo`.
+  - `Secret<T>`, `Secret.Of` and `Secret.Applied` are removed. RASK175 (an aggregate stores a password) is retired,
+    and RASK176 now also covers a `Secret`. `Change<T>` stays for other values.
+  - Before:
+    ```csharp
+    public string PasswordHash { get; private set; } = "";
+    public Secret<ApiKey>? Key { get; private set; }
+    public void Update(UserName name, Change<UserPassword> password, Change<ApiKey> key)
+    {
+        Name = name;
+        if (password.Applied(null) is { } p) PasswordHash = PasswordHasher.Hash(p.Value);
+        Key = Secret.Applied(key, Key);
+    }
+    ```
+    After:
+    ```csharp
+    public sealed partial record UserPassword(string Value) : Password(Value, MaxLength: 64, New: true);
+    public sealed partial record AmnisApiKey(string Value) : Secret;
+
+    public UserPassword Password { get; private set; }
+    public AmnisApiKey? ApiKey { get; private set; }
+    public void Update(UserName name, UserPassword password, AmnisApiKey? apiKey) =>
+        (Name, Password, ApiKey) = (name, password, apiKey);
+    public bool Accepts(string typed) => Password.Matches(typed);
+    ```
+    A `PasswordHash` column moves over as it is: map the new property onto it (`HasColumnName`), and no data changes.
+  - A `Secret` is written by System.Text.Json as `"••••"` and never read from JSON (`SecretJson<T>`, put on each secret
+    by its generated half): an API response, a log's structured payload, a job's stored command or a cache entry cannot
+    carry one. The debugger expands one into the mask alone.
+  - **RASK168** (error, new): a LINQ query that compares a `Secret` — `==`, `!=`, an ordering, `Equals`, `CompareTo`,
+    `Contains` — would compare ciphertexts made anew on each write and silently find nothing. A null check stays. A key
+    the app finds a row by is a `SecretToken`.
+  - Data steps for a migration (Rask.Data): `Secrets.Encrypt((Partner p) => p.ApiKey)` encrypts a column that held the
+    key as plain text (rows that already open are left, so it runs twice harmlessly); `Secrets.Reencrypt(…)` moves
+    every secret of a column onto the key ring's current key before an old key is revoked, and writes nothing when a row
+    does not open; `Secrets.Hash((ApiKey k) => k.Token)` replaces the plain tokens a `SecretToken` column still holds
+    by their hashes (Rask.Auth's `SecretToken` takes part through `IStoredHash`), leaving a row that already holds one.
+  - Migrating an app (TA and Eszaf, on their next Rask bump):
+
+    | Before | After |
+    |---|---|
+    | `Secret<ApiKey>? Key` held on the aggregate | `public sealed partial record ApiKey(string Value) : Secret;` and `public ApiKey? Key { get; private set; }` |
+    | `Secret.Of(ApiKey.Create(text))`, `Key?.Reveal().Value` | `ApiKey.Create(text)`; `Key?.Reveal()` (the text) where the key is sent |
+    | an operation taking `Change<ApiKey>` + `Secret.Applied(change, Key)` | the operation takes `ApiKey?` and assigns it: the form keeps the stored key when the field is left empty |
+    | `string PasswordHash` + `PasswordHasher.Hash(...)` / `Verify(...)` | `record UserPassword(string Value) : Password(...)` held as a property mapped onto the old column (`HasColumnName("PasswordHash")`); `Password.Matches(typed)` |
+    | a column that held a key as plain `string` | make it a `Secret` and add `b.Data(() => Secrets.Encrypt((Partner p) => p.ApiKey))` to the same migration; rehearse on a production copy |
+    | `Where(p => p.ApiKey == key)` (now RASK168) | find the row by another column; for a lookup key, hold a `SecretToken` |
+    | a lookup token kept as plain `string` | `public SecretToken Token { get; private set; }` and `b.Data(() => Secrets.Hash((ApiKey k) => k.Token))` in the same migration |
+    | a secret serialized into a job's command or a cache entry | pass the row's id and read the secret where it is used: JSON never reads one |
+    | a test without a key ring | `SecretKeeping.Default = …` / `PasswordKeeping.Default = …` (a Rask.Server host registers both) |
 - **An entity's `Configure` shrinks to the rare cases: the rest is a convention or an attribute on the member**
   (Rask.Data, Rask.Core, Rask.Ui, Rask.Batteries.Generators; owner, 2026-12-09).
   - **BREAKING: a column's default is the property's C# initializer, and Rask's own sentences are the only wording.**

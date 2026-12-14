@@ -1,6 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
-using Rask.Cqrs;
 using Rask.Data;
 
 namespace Rask.Jobs;
@@ -26,7 +25,7 @@ internal sealed record PruneJob(string Entity) : IJob
         }
 
         JobSerializerRegistry.RegisterJob(TypeName, typeof(PruneJob));
-        CqrsRegistry.RegisterRequest(typeof(PruneJob), static (services, request, ct) => ((PruneJob)request).Run(services, ct));
+        JobRegistry.Register(typeof(PruneJob), static (services, job, ct) => ((PruneJob)job).Run(services, ct));
     }
 
     /// <summary>The prune the model the job runs against declares for its entity, or null when it declares none any more.</summary>

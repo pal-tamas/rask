@@ -10,7 +10,7 @@ namespace Rask.Jobs.Tests;
 /// <summary>Parks until released, passing <c>Current.Cancellation</c> on — the well-behaved job.</summary>
 public sealed record ParkJob(string Tag) : IJob;
 
-public sealed class ParkJobHandler(LaneGate lanes, Recorder recorder) : ICommandHandler<ParkJob>
+public sealed class ParkJobHandler(LaneGate lanes, Recorder recorder) : IJobHandler<ParkJob>
 {
     public async Task Handle(ParkJob command)
     {
@@ -31,7 +31,7 @@ public sealed class ParkJobHandler(LaneGate lanes, Recorder recorder) : ICommand
 /// <summary>Parks until released, its time limit read from the job itself: <c>.After(job =&gt; job.Minutes)</c>.</summary>
 public sealed record CappedJob(string Tag, int Minutes) : IJob;
 
-public sealed class CappedJobHandler(LaneGate lanes, Recorder recorder) : ICommandHandler<CappedJob>
+public sealed class CappedJobHandler(LaneGate lanes, Recorder recorder) : IJobHandler<CappedJob>
 {
     public async Task Handle(CappedJob command)
     {
@@ -52,7 +52,7 @@ public sealed class CappedJobHandler(LaneGate lanes, Recorder recorder) : IComma
 /// <summary>Ignores its token: it returns only when released, whatever stopped it — and holds its lane until then.</summary>
 public sealed record StubbornJob(string Tag) : IJob;
 
-public sealed class StubbornJobHandler(LaneGate lanes, Recorder recorder) : ICommandHandler<StubbornJob>
+public sealed class StubbornJobHandler(LaneGate lanes, Recorder recorder) : IJobHandler<StubbornJob>
 {
     public async Task Handle(StubbornJob command)
     {
@@ -86,7 +86,7 @@ public sealed class ShrugJobHandler(LaneGate lanes, Recorder recorder) : IJobHan
 /// <summary>Throws something other than a cancellation once cancelled — a database call that gave up on a cancelled wait.</summary>
 public sealed record GrumbleJob(string Tag) : IJob;
 
-public sealed class GrumbleJobHandler(LaneGate lanes) : ICommandHandler<GrumbleJob>
+public sealed class GrumbleJobHandler(LaneGate lanes) : IJobHandler<GrumbleJob>
 {
     public async Task Handle(GrumbleJob command)
     {
@@ -105,7 +105,7 @@ public sealed class GrumbleJobHandler(LaneGate lanes) : ICommandHandler<GrumbleJ
 /// <summary>Writes a job row of its own, then parks: what it saved before a stop must stay saved.</summary>
 public sealed record SavingJob(string Tag) : IJob;
 
-public sealed class SavingJobHandler(LaneGate lanes, Recorder recorder) : ICommandHandler<SavingJob>
+public sealed class SavingJobHandler(LaneGate lanes, Recorder recorder) : IJobHandler<SavingJob>
 {
     public async Task Handle(SavingJob command)
     {
@@ -126,7 +126,7 @@ public sealed class SavingJobHandler(LaneGate lanes, Recorder recorder) : IComma
 /// <summary>Reports progress each time the test asks it to (<see cref="Pulses" />), until it is stopped.</summary>
 public sealed record ChattyJob(string Tag) : IJob;
 
-public sealed class ChattyJobHandler(LaneGate lanes, Pulses pulses, Recorder recorder) : ICommandHandler<ChattyJob>
+public sealed class ChattyJobHandler(LaneGate lanes, Pulses pulses, Recorder recorder) : IJobHandler<ChattyJob>
 {
     public async Task Handle(ChattyJob command)
     {

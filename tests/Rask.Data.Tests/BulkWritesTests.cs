@@ -35,7 +35,7 @@ public sealed class BulkWritesTests : IDisposable
 
         var refused = await Assert.ThrowsAsync<InvalidOperationException>(() => Voyage.DeleteWhere(v => v.Seats > 0, Token));
 
-        Assert.Contains("DeletionRules()", refused.Message, StringComparison.Ordinal);
+        Assert.Contains("Deleting()", refused.Message, StringComparison.Ordinal);
         Assert.Contains("Voyage.Delete(id)", refused.Message, StringComparison.Ordinal);
     }
 
@@ -72,7 +72,7 @@ public sealed class BulkWritesTests : IDisposable
     }
 
     [Fact]
-    public async Task UpdateWhere_refuses_an_aggregate_whose_Validate_asks_each_row_and_changes_nothing()
+    public async Task UpdateWhere_refuses_an_aggregate_whose_Saving_asks_each_row_and_changes_nothing()
     {
         await using var database = await StartAsync();
         await FirkinsAsync(("A", "a1", 1));
@@ -80,9 +80,23 @@ public sealed class BulkWritesTests : IDisposable
         var refused = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             Firkin.UpdateWhere(c => c.Shelf == "A", s => s.SetProperty(c => c.Units, -5), Token));
 
-        Assert.Contains("overrides Rules()", refused.Message, StringComparison.Ordinal);
+        Assert.Contains("overrides Saving()", refused.Message, StringComparison.Ordinal);
         Assert.Contains("Firkin.Where(where).ForEach", refused.Message, StringComparison.Ordinal);
         Assert.Equal(1, (await database.Context.Set<Firkin>().AsNoTracking().SingleAsync(Token)).Units);
+    }
+
+    [Fact]
+    public async Task UpdateWhere_refuses_an_aggregate_whose_only_rule_is_Updating_and_changes_nothing()
+    {
+        await using var database = await StartAsync();
+        await GeneratedModelWrites.Create(Pin.On("A", tapped: true), cancellationToken: Token);
+
+        var refused = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            Pin.UpdateWhere(k => k.Shelf == "A", s => s.SetProperty(k => k.Shelf, "B"), Token));
+
+        Assert.Contains("Pin overrides Updating(changed)", refused.Message, StringComparison.Ordinal);
+        Assert.Contains("Pin.Where(where).ForEach", refused.Message, StringComparison.Ordinal);
+        Assert.Equal("A", (await database.Context.Set<Pin>().AsNoTracking().SingleAsync(Token)).Shelf);
     }
 
     [Fact]

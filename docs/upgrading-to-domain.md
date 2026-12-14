@@ -154,7 +154,7 @@ What the quick-fixes do, and what they leave:
 | [RASK140](diagnostics.md#rask140) | `DateTime.Now`, `DateTime.UtcNow` → `Clock.Now.UtcDateTime` (time is always UTC; show it with `Format.Moment`) |
 
 **By hand:** choosing which ids get a type (all of them — an `int` passed where another table's `int` was meant is
-the bug this removes), a rule that reads another aggregate (a `Rules()` that awaits the store), and a value
+the bug this removes), a rule that reads another aggregate (a `Saving()` that awaits the store), and a value
 object of several values (`Range`, or `Value` with its own `Rules()`). An existing column whose length differs from
 the new `MaxLength` is a decision per value object: keep the old length on the value object, or migrate the column.
 
@@ -264,7 +264,7 @@ Form.For(Supplier.Rename, Id)[f => [
   ([a form over an operation](forms.md#a-form-over-an-operation)).
 - A list's create and edit pages move into the aggregate's editor over the list,
   [`Supplier.Editor(…)[f => …]`](ui-kit.md#the-editor-over-its-list) at `/suppliers/new` and `/suppliers/{id}/edit`,
-  its Delete asking `DeletionRules()` first.
+  its Delete asking `Deleting()` first.
 - `Test.FormShows(…)` is the one line per feature that proves the form says what the domain says
   ([`Test.FormShows`](testing.md#the-form-says-what-the-domain-says-testformshows)).
 

@@ -32,7 +32,7 @@ namespace Rask;
 ///     <para>
 ///     The heading is the aggregate's name — "New driver", "Edit driver", "Új sofőr", "Sofőr módosítása" — and
 ///     <see cref="Heading" /> says another. A stored record of an aggregate that can be deleted has a Delete when the
-///     reader may delete it: tried first (its <c>DeletionRules()</c>), asked under the heading "Delete driver"
+///     reader may delete it: tried first (its <c>Deleting()</c>), asked under the heading "Delete driver"
 ///     ("Sofőr törlése"), then deleted. A save and a delete close the editor and say so in a toast — "Driver saved.",
 ///     "Driver deleted." ("Sofőr sikeresen mentve.", "Sofőr sikeresen törölve.") — unless the app hands
 ///     <c>saved:</c> (handed the saved aggregate) or <c>deleted:</c>, which say what the app wants said in its place.

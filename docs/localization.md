@@ -984,6 +984,8 @@ they say when you set nothing.
 | `EditorSaved` | Editor: the toast once an aggregate's editor saved its record and the app handed no `saved:`, `{0}` the aggregate's name, lowered | `{0} saved.` |
 | `EditorDeleted` | Editor: the toast once an aggregate's editor deleted its record and the app handed no `deleted:`, `{0}` the aggregate's name, lowered | `{0} deleted.` |
 | `ChangeClear` | Change: the Clear beside a field whose value may be taken away rather than kept (`Change<T>`, `Ui.Field.Bind`) | `Clear` |
+| `ClearedOnSave` | The note under a field whose stored value its × was clicked to take away (`Secret`, `Attachment`, `Change<T?>`) | `Cleared on save` |
+| `ClearUndo` | Beside `ClearedOnSave`: puts the stored value back | `Undo` |
 | `ColorPickerOpen` | Color picker | `Open color picker` |
 | `ColorPickerOpenWith` | Color picker | `Open color picker, {0}` |
 | `ColorPickerInput` | Color picker | `Color` |

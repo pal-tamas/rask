@@ -263,9 +263,9 @@
   </Target>
 
   <!--
-    [OffThread] (Rask.Cqrs): Resources/rask-offthread.ts is the page's end, which .NET imports the first time it sends
+    [OffThread]: Resources/rask-offthread.ts is the page's end, which .NET imports the first time it sends
     one; Resources/rask-worker.ts is the Web Worker that runs a second .NET runtime from the app's own _framework. Two
-    module bundles beside the others, so a page that never sends an [OffThread] message downloads neither.
+    module bundles beside the others, so a page that never calls an [OffThread] method downloads neither.
   -->
   <Target Name="_RaskBundleOffThread" BeforeTargets="PrepareForBuild;AssignTargetPaths" DependsOnTargets="ResolveProjectReferences"
           Condition=" '$(_RaskBundleBrowserAssets)' == 'true' "

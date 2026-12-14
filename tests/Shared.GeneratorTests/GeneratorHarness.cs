@@ -241,8 +241,10 @@ internal sealed record GeneratorRun(GeneratorDriverRunResult RunResult, CSharpCo
 
         var available = string.Join(", ",
             RunResult.Results.SelectMany(r => r.GeneratedSources).Select(s => s.HintName));
+        var said = string.Join(" | ", RunResult.Results.Where(r => r.Exception is not null).Select(r => r.Exception!.ToString())
+            .Concat(RunResult.Diagnostics.Select(d => d.ToString())));
         throw new InvalidOperationException(
-            $"No generated source found containing '{hintNameContains}'. Available: [{available}]");
+            $"No generated source found containing '{hintNameContains}'. Available: [{available}]. Said: {said}");
     }
 
     /// <summary>True when any generated source has a hint name containing <paramref name="hintNameContains"/>.</summary>

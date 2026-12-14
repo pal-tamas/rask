@@ -37,7 +37,7 @@ public sealed partial class OperationGenerator
                 optional,
                 !optional && !(text && AggregateShape.AllowsEmptyText(named)),
                 text,
-                AggregateShape.IsPassword(named) ? null : FillOf(held, owner, named, inner, nullable: true))
+                AggregateShape.IsKeptUnread(named) ? null : FillOf(held, owner, named, inner, nullable: true))
             {
                 Shape = DeclaresShape(named) ? valueObject + ".__Field" : null,
             };

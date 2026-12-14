@@ -9,7 +9,7 @@ using Rask.Generators.Shared;
 namespace Rask.Batteries.Generators;
 
 // Who may write an aggregate is its [Authorize] — ASP.NET's own attribute, read here where the entries are generated: on
-// a step or a factory for that write, on Creating()/Updating()/Deleting() (or DeletionRules()) for Create/Update/Delete,
+// a step or a factory for that write, on Creating()/Updating()/Deleting() for Create/Update/Delete,
 // and on the aggregate — or a class it derives from, or an interface carrying an attribute of the app's own that is one —
 // for every write that names none. [AllowAnonymous] opens a write. Every entry is generated asking its rule; the writes that are no entry (Save(), X.Create(x),
 // X.Update(id, x => …), X.Delete(id)) and Authorize(…)/IsAuthorized(…) read the table told at start-up
@@ -28,7 +28,6 @@ public sealed partial class OperationGenerator
         ["Creating"] = CreateName,
         ["Updating"] = UpdateName,
         ["Deleting"] = DeleteName,
-        ["DeletionRules"] = DeleteName,
     };
 
     internal static readonly DiagnosticDescriptor Rask214 = new(

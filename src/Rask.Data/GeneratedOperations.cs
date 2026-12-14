@@ -313,7 +313,7 @@ public static class GeneratedOperations
 
     /// <summary>
     ///     Tries the delete of one aggregate without doing it — what a generated <c>Supply.DryRunDelete(id, version)</c>
-    ///     does, and an editor's delete asks before it confirms: its <c>DeletionRules()</c> and a stale version, with
+    ///     does, and an editor's delete asks before it confirms: its <c>Deleting()</c> and a stale version, with
     ///     nothing deleted.
     /// </summary>
     /// <typeparam name="TAggregate">The aggregate to try the delete of.</typeparam>
@@ -334,7 +334,7 @@ public static class GeneratedOperations
 
     /// <summary>
     ///     Tries the delete of one aggregate as it is stored now — what the editor dialog's Delete asks before it confirms:
-    ///     its <c>DeletionRules()</c>, and a row somebody deleted since the dialog opened, with
+    ///     its <c>Deleting()</c>, and a row somebody deleted since the dialog opened, with
     ///     nothing deleted.
     /// </summary>
     /// <typeparam name="TAggregate">The aggregate to try the delete of.</typeparam>
