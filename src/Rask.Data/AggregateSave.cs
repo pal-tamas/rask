@@ -52,6 +52,30 @@ internal static class AggregateSave
     /// <summary>What is remembered of <paramref name="aggregate" />, or <see langword="null" /> when nothing is.</summary>
     internal static object? ReadOf(object aggregate) => AsRead.TryGetValue(aggregate, out var read) ? read : null;
 
+    // What is remembered of the aggregate, when it was remembered through the model this context has. EF Core keeps the
+    // models of every context sharing its internal services in one cache of bounded size, and builds one again of the
+    // same shape once the cache has let it go: the values read through the first instance are refused by the second ("the property 'Id'
+    // belongs to the type 'Shop', but is being used with an instance of type 'Shop'"). Such an aggregate is saved as one
+    // whose read was never seen — over the row as it is now, its Version still the one it was read at.
+    private static Dictionary<(Type, string), object>? RememberedFor(DbContext context, object aggregate)
+    {
+        if (!AsRead.TryGetValue(aggregate, out var read))
+        {
+            return null;
+        }
+
+        var model = context.Model;
+        foreach (var remembered in read.Values)
+        {
+            if (remembered is PropertyValues values && !ReferenceEquals(values.StructuralType.Model, model))
+            {
+                return null;
+            }
+        }
+
+        return read;
+    }
+
     /// <summary>Puts back what <see cref="ReadOf" /> gave, after a <c>Db.Transaction</c> attempt rolled back (AttemptUndo).</summary>
     internal static void ResetRead(object aggregate, object? read)
     {
@@ -143,13 +167,14 @@ internal static class AggregateSave
         var keyValues = KeyOf(entry.Metadata, aggregate);
 
         // What was read or last saved is what the save is compared with, and the row is not read again.
-        if (AsRead.TryGetValue(aggregate, out var read))
+        if (RememberedFor(context, aggregate) is { } read)
         {
             StageOver(context, entry, aggregate, read, read);
             return;
         }
 
-        // Stored, but nothing remembered of it — staged on a context of the caller's whose save was never seen.
+        // Stored, but nothing remembered of it — staged on a context of the caller's whose save was never seen, or
+        // remembered through a model EF Core has since built again (RememberedFor).
         var stored = await AggregateLoad.FindAsync<TEntity>(context, keyValues, cancellationToken).ConfigureAwait(false);
 
         if (stored is null)
@@ -201,7 +226,7 @@ internal static class AggregateSave
 
             var keyValues = KeyOf(entry.Metadata, aggregate);
 
-            if (AsRead.TryGetValue(aggregate, out var read))
+            if (RememberedFor(context, aggregate) is { } read)
             {
                 StageOver(context, entry, aggregate, read, read);
             }
