@@ -221,6 +221,9 @@ public sealed class IbanTests
     [InlineData("IBAN")]
     [InlineData("DE89 3704 0044 0532 0130 00 extra")]
     [InlineData("DE89.3704.0044.0532.0130.00")]
+    [InlineData("IBAN1177301611111018")]
+    [InlineData("1177301611111O18")]
+    [InlineData("11773016-1111101A-00000000")]
     public void Text_that_is_no_iban_of_a_registry_country_is_refused(string typed)
     {
         var made = PartnerAccount.TryCreate(typed, out var account, out _);

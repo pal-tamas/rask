@@ -42,19 +42,13 @@ internal static class IbanForms
     public static string CountryOf(string iban) => iban[..2];
 
     /// <summary>The kept IBAN's BBAN — what follows the prefix and the check digits.</summary>
-    public static string BbanOf(string iban) => iban.Length > 4 ? iban[4..] : "";
+    public static string BbanOf(string iban) => iban[4..];
 
-    /// <summary>The bank identifier the registry places in the country's BBAN, or "" where it names none.</summary>
-    public static string BankOf(string iban) =>
-        IbanCountries.Of(CountryOf(iban)) is { BankLength: > 0 } country
-            ? BbanOf(iban).Substring(country.BankStart, country.BankLength)
-            : "";
+    /// <summary>The bank identifier the registry places in the country's BBAN, or "" where it names none (0 long).</summary>
+    public static string BankOf(string iban) => Part(iban, static country => (country.BankStart, country.BankLength));
 
-    /// <summary>The branch identifier the registry places in the country's BBAN, or "" where it names none.</summary>
-    public static string BranchOf(string iban) =>
-        IbanCountries.Of(CountryOf(iban)) is { BranchLength: > 0 } country
-            ? BbanOf(iban).Substring(country.BranchStart, country.BranchLength)
-            : "";
+    /// <summary>The branch identifier the registry places in the country's BBAN, or "" where it names none (0 long).</summary>
+    public static string BranchOf(string iban) => Part(iban, static country => (country.BranchStart, country.BranchLength));
 
     /// <summary>
     ///     The account number as its own country writes it: a Hungarian one as its GIRO number,
@@ -84,6 +78,13 @@ internal static class IbanForms
 
     /// <summary>An IBAN of <paramref name="region" /> as a refusal shows it, in print form; Germany's where the registry names none of it.</summary>
     public static string Example(string region) => Grouped((IbanCountries.Of(region) ?? IbanCountries.Of("DE")!).Example);
+
+    // A part of a kept IBAN's BBAN where its country's registry entry places it; a kept IBAN's country is always one.
+    private static string Part(string iban, Func<IbanCountry, (int Start, int Length)> where)
+    {
+        var (start, length) = where(IbanCountries.Of(CountryOf(iban))!);
+        return BbanOf(iban).Substring(start, length);
+    }
 
     // A whole IBAN: a country the registry names, its length and form, check digits that hold, and — in Hungary — the
     // GIRO check digits of the account number inside it.

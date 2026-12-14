@@ -11,7 +11,8 @@ public sealed class CoreHungarianTests
     [Theory]
     [InlineData(RaskString.ValidationRequired, "Kötelező kitölteni.")]
     [InlineData(RaskString.ValidationChangedSince, "Közben más módosította. Töltse be újra, és próbálja meg ismét.")]
-    [InlineData(RaskString.ValidationInUse, "Még használatban van, ezért nem törölhető.")]
+    [InlineData(RaskString.ValidationInUse, "Még használatban van, ezért nem törölhető. Előbb törölje a rá hivatkozó tételeket, vagy állítsa át őket máshová.")]
+    [InlineData(RaskString.ValidationInUseBy, "A {0} nem törölhető, mert {1} hivatkozik rá. Előbb törölje a rá hivatkozó tételeket, vagy állítsa át őket máshová.")]
     [InlineData(RaskString.ValidationTooLong, "Maximum {0} karakter hosszúnak kell lennie.")]
     [InlineData(RaskString.MoneyCurrencyMismatch, "{0} és {1} nem számolható össze.")]
     [InlineData(RaskString.AccountNameTaken, "Ezzel a névvel már egy másik fiók lép be.")]
@@ -34,5 +35,25 @@ public sealed class CoreHungarianTests
 
         Assert.Null(english);
         Assert.Null(kits);
+    }
+
+    public static TheoryData<RaskString> EveryKey => new(Enum.GetValues<RaskString>());
+
+    [Theory]
+    [MemberData(nameof(EveryKey))]
+    public void Every_hungarian_sentence_core_says_is_a_template_its_values_fit(RaskString key)
+    {
+        var said = CoreHungarian.Instance.Get(key, "hu");
+
+        // Core says the refusals, a key, money, a phone number and an account; the kit's own words are the kit's.
+        if (said is not null)
+        {
+            var template = System.Text.CompositeFormat.Parse(said);
+            Assert.False(string.IsNullOrWhiteSpace(said));
+            Assert.InRange(template.MinimumArgumentCount, 0, 3);
+            Assert.Equal(said, CoreHungarian.Instance.Get(key, "hu-HU"));
+        }
+
+        Assert.Null(CoreHungarian.Instance.Get(key, "de-DE"));
     }
 }

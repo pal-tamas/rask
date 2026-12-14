@@ -37,15 +37,16 @@ public partial class RaskStringsTests : IDisposable
 
     [Fact]
     [RestoreCulture]
-    public void A_key_pinned_above_the_gap_writes_its_english_with_its_value()
+    public void A_key_pinned_above_a_gap_in_the_numbers_writes_its_english_with_its_values()
     {
-        // Keys are pinned by number and may leave gaps: one past the count of keys still has its slot in the cache.
         CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("en-US");
 
-        var text = RaskStrings.Get(RaskString.ValidationIban, "Enter a valid IBAN, e.g. {0}.", "DE89 3704 0044 0532 0130 00");
+        var heading = RaskStrings.Get(RaskString.EditorDeleteHeading, "Delete {0}", "tank");
+        var refused = RaskStrings.Get(RaskString.ValidationInUseBy, "The {0} cannot be deleted: a {1} refers to it.", "tank", "fueling");
 
-        Assert.True((int)RaskString.ValidationIban > Enum.GetValues<RaskString>().Length - 1);
-        Assert.Equal("Enter a valid IBAN, e.g. DE89 3704 0044 0532 0130 00.", text);
+        Assert.Equal(324, (int)RaskString.EditorDeleteHeading);
+        Assert.Equal("Delete tank", heading);
+        Assert.Equal("The tank cannot be deleted: a fueling refers to it.", refused);
     }
 
     [Fact]

@@ -66,7 +66,7 @@ internal static class DryRun
 
     /// <summary>
     ///     What the delete of what <paramref name="find" /> loads would be refused for — its <c>DeletionRules()</c>, and a
-    ///     row that still points at it (<c>WhenReferenced("…")</c>).
+    ///     row that still points at it (the built-in sentence, or <c>OnDelete(behavior, "…")</c>).
     /// </summary>
     internal static Task<IReadOnlyList<FieldFailure>> OfDelete<[DynamicallyAccessedMembers(DataTrimming.Entity)] TAggregate>(
         Func<Task<TAggregate>> find, CancellationToken cancellationToken)

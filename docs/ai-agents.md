@@ -56,8 +56,8 @@ An assistant writes every Rask app in one style ([domain modelling](domain.md)),
   `f.Pistol.Tank` ([the one row that belongs here](data.md#the-one-row-that-belongs-here-hasone-and-belongstothrough)).
 - **Never ask whether a referenced row exists first.** A reference to no row — or to another tenant's — is refused by
   the save under the reference ("No such vehicle."), and an id an entry is handed is asked by the entry, one query per
-  aggregate ([what a missing reference says](data.md#what-a-missing-reference-says)); `b.Reference(x => x.Vehicle).WhenMissing("…")`
-  only for other words.
+  aggregate ([what a missing reference says](data.md#what-a-missing-reference-says));
+  there is no other wording to write.
 - **Name a member once, with `[Display(Name = "…")]`** on the aggregate property or the entry's parameter (a reference
   too: `[Display(Name = "Jármű")] public BelongsTo<Vehicle>? Vehicle`). The `Form.For` field's label, the read face's
   column header, a DataAnnotations message and "Nincs ilyen jármű." all read it — write no `.Label(…)` that repeats it,

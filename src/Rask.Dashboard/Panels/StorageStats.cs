@@ -20,5 +20,5 @@ public readonly record struct StorageStats(
     TimeSpan OrphanGracePeriod)
 {
     /// <summary>No files, and nothing known about the configuration.</summary>
-    public static StorageStats Empty { get; } = new(0, 0, 0, [], StorageProvider.Disk, TimeSpan.Zero, TimeSpan.Zero);
+    public static StorageStats Empty { get; } = new(0, 0, 0, [], StorageProvider.Database, TimeSpan.Zero, TimeSpan.Zero);
 }

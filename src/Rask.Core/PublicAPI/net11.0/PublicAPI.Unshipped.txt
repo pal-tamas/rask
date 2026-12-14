@@ -21489,3 +21489,10 @@ static Rask.Values.Iban.operator !=(Rask.Values.Iban? left, Rask.Values.Iban? ri
 static Rask.Values.Iban.operator ==(Rask.Values.Iban? left, Rask.Values.Iban? right) -> bool
 virtual Rask.Values.Iban.Equals(Rask.Values.Iban? other) -> bool
 static Rask.Format.Iban(Rask.Values.Iban! iban) -> string!
+Rask.Core.Globalization.RaskString.ValidationNameTaken = 318 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.ValidationValueTaken = 319 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.ValidationTakenByAnother = 320 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.ValidationInUseBy = 321 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.EditorSaved = 322 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.EditorDeleted = 323 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.EditorDeleteHeading = 324 -> Rask.Core.Globalization.RaskString
