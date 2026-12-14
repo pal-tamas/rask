@@ -15,6 +15,12 @@ internal sealed class AppExec(IProcessRunner process, IFileSystem fileSystem, st
     /// <summary>What a backup command exits with on an app whose database has none of the server's (Rask.Server's BackupCommands.NotHere).</summary>
     internal const int NotHere = 4;
 
+    /// <summary>
+    /// What a backup command exits with on an app on PostgreSQL (Rask.Server's BackupCommands.OnTheBox): the box takes its
+    /// backups, and the app answered only where its database is (<see cref="BoxDatabase"/>).
+    /// </summary>
+    internal const int OnTheBox = 5;
+
     /// <summary>The running container to exec in and its entrypoint.</summary>
     internal sealed record Target(string Container, IReadOnlyList<string> Entrypoint);
 

@@ -107,6 +107,22 @@ them until tagged releases begin.
 - **Rask.Ui's editor engine follows upstream: the tree re-resolved.** `ui-editor.js` grows by 1121 bytes (454208 -> 455329), within the 2048 bytes the owner lets it grow unattended (`maxGrowthBytes`, `scripts/upstream/followers.json`).
 
 ### Added
+- **PostgreSQL backups, taken by the box** (Rask.Cli, Rask.Server). `rask db backup --remote --setup [--yes]` sets a
+  box up once per app. It turns the server's WAL archiving on (`ALTER SYSTEM`: `archive_mode`, `archive_library =
+  basic_archive`, `archive_timeout = 15min`; the restart only with `--yes`) and writes `/etc/rask/pg-backup-<server>.env`
+  (destination, create-only SAS and heartbeat from `RASK_BACKUP_DESTINATION`/`_SAS`/`_HEARTBEAT`, copied in an
+  owner-only file, never on a command line). It also installs the CLI's `pg-backup.sh` and `/etc/cron.d/rask-pg-backup`.
+  Cron then sends the archived WAL every 5 minutes, takes a base backup (`pg_basebackup`, checked with
+  `pg_verifybackup`) and a `pg_dump` of every registered database nightly, and verifies them on Sunday nights. Cron is
+  the documented exception to "a box needs no cron": the WAL is the whole server's, so no app can own its schedule.
+  `rask db backup|backups|verify-backup --remote` work on PostgreSQL. The tools run inside the server's container, the
+  same version as the server; files go to the same Azure Blob container (or directory) with the same create-only
+  rules, in blocks past 256 MiB. The heartbeat waits for nothing unsent **and** a well archiver. `verify-backup`
+  restores the newest dump beside the database, counts every table, refuses a `NOT VALID` constraint, runs
+  `pg_amcheck --heapallindexed`, and drops the copy. The app's new `rask db where` says where its database is
+  (`provider=postgres server=pg-rask database=shop`, never a password). On PostgreSQL every backup command in the app
+  now exits 5 with that line instead of 4 ("no server backups"), and the CLI goes to the box with it.
+  `rask db restore --remote` on PostgreSQL (dump and point in time) comes next.
 - **A fixed set of values in code: `Code` and `Code<TValue>`** (Rask, Rask.Data, Rask.Ui, Rask.Generators). Reference data
   that ships with the app — fuel types, kinds, modules — is a `sealed partial record FuelType : Code` whose
   `static readonly` fields are its values (`[Display(Name = …)]` names one, `[Retired]` retires one). Generated, with no

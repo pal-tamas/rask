@@ -273,12 +273,12 @@ internal static class RaskBatteryWiring
         }
     }
 
-    /// <summary>What backups wait on: a destination on SQL Server; on PostgreSQL, Rask has none yet.</summary>
+    /// <summary>What backups wait on: a destination on SQL Server; on PostgreSQL the box takes them, which the app cannot see.</summary>
     private static string? BackupsMissing(RaskDatabaseProvider provider, string name, string? destination)
     {
         if (provider != RaskDatabaseProvider.SqlServer)
         {
-            return $"not yet on {name}: back it up with the server's own tools";
+            return $"on {name} the box takes them: rask db backup --remote --setup, then rask db backups --remote";
         }
 
         return string.IsNullOrWhiteSpace(destination) ? "Rask:Backups:Destination" : null;
