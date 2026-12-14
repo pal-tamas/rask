@@ -105,6 +105,7 @@ them until tagged releases begin.
   (`var (x, made) = …` where it matters). Docs, llms.txt and the public API baselines follow.
 - **Rask.Ui's editor engine follows upstream: the tree re-resolved.** `ui-editor.js` grows by 127 bytes (454081 -> 454208), within the 2048 bytes the owner lets it grow unattended (`maxGrowthBytes`, `scripts/upstream/followers.json`).
 - **Rask.Ui's editor engine follows upstream: the tree re-resolved.** `ui-editor.js` grows by 1121 bytes (454208 -> 455329), within the 2048 bytes the owner lets it grow unattended (`maxGrowthBytes`, `scripts/upstream/followers.json`).
+- **Rask.Ui's editor engine follows upstream: the tree re-resolved.** `ui-editor.js` grows by 235 bytes (455329 -> 455564), within the 2048 bytes the owner lets it grow unattended (`maxGrowthBytes`, `scripts/upstream/followers.json`).
 
 ### Added
 - **A fixed set of values in code: `Code` and `Code<TValue>`** (Rask, Rask.Data, Rask.Ui, Rask.Generators). Reference data
