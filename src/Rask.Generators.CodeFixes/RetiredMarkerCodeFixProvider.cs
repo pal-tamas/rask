@@ -14,10 +14,20 @@ using Microsoft.CodeAnalysis.Text;
 namespace Rask.Generators.CodeFixes;
 
 /// <summary>
-///     RASK351 — moves an aggregate off a retired write marker: <c>IUpdatable</c> is taken off; <c>IDeletable</c> is taken
-///     off for <c>public new void Delete() =&gt; base.Delete();</c>; an <c>ISoftDeletes</c> root keeps its trait and gets
-///     the same member. A public <c>Delete()</c> already written is kept, given the <c>new</c> it needs (Fix all).
+///     RASK351 — moves an aggregate off a retired write marker onto the public openers: <c>IUpdatable</c> is taken off for
+///     <c>public void Update(UpdateRequest r) =&gt; base.Update(r);</c> (unless it writes a public <c>Update</c>);
+///     <c>IDeletable</c> is taken off for <c>public new void Delete() =&gt; base.Delete();</c>; an <c>ISoftDeletes</c> root
+///     keeps its trait and gets the same member; an aggregate with no static factory at all, which relied on the retired
+///     default Create, gets <c>public static Task&lt;X&gt; Create(CreateRequest r) =&gt; Create&lt;X&gt;(r);</c>; and the class is
+///     made <c>partial</c> where a request opener is written. A public <c>Delete()</c> already written is kept, given the
+///     <c>new</c> it needs.
 /// </summary>
+/// <remarks>
+///     Fix all: each marker's fix writes at a place of its own — the Create and Update openers after the class's opening
+///     brace (by the first marker the class says), the Delete before its closing brace (by the first deleting marker) — so
+///     the fixes of one class never touch the same text. A class with no body, or an empty one on one line, is given its
+///     whole body by the first marker's fix alone.
+/// </remarks>
 [ExportCodeFixProvider(LanguageNames.CSharp, Name = nameof(RetiredMarkerCodeFixProvider))]
 [Shared]
 public sealed class RetiredMarkerCodeFixProvider : RaskCodeFixProvider<SimpleBaseTypeSyntax>
@@ -26,6 +36,7 @@ public sealed class RetiredMarkerCodeFixProvider : RaskCodeFixProvider<SimpleBas
     private const string Deletable = "IDeletable";
     private const string SoftDeletes = "ISoftDeletes";
     private const string DeleteMember = "public new void Delete() => base.Delete();";
+    private const string UpdateMember = "public void Update(UpdateRequest r) => base.Update(r);";
 
     public override ImmutableArray<string> FixableDiagnosticIds { get; } = ["RASK351"];
 
@@ -42,13 +53,67 @@ public sealed class RetiredMarkerCodeFixProvider : RaskCodeFixProvider<SimpleBas
             return document;
         }
 
+        var symbol = model?.GetDeclaredSymbol(declaration, cancellationToken);
+        var aggregate = IsAggregate(symbol);
+        var markers = list.Types.Select(static t => NameOf(t.Type)).OfType<string>().ToList();
+        var deletes = aggregate && (markers.Contains(Deletable) || (markers.Contains(SoftDeletes) && !declaration.Members.OfType<MethodDeclarationSyntax>().Any(IsOwnDelete)));
+        var updates = aggregate && markers.Contains(Updatable) && !WritesUpdate(declaration);
+        var creates = aggregate && symbol is not null && !DeclaresFactory(symbol) && !IsAccount(symbol);
+
+        // The first marker the class says writes the openers; the first deleting one writes the Delete.
+        var first = new[] { Updatable, Deletable, SoftDeletes }.FirstOrDefault(markers.Contains);
+        var deleter = new[] { Deletable, SoftDeletes }.FirstOrDefault(markers.Contains);
+        var writesOpeners = string.Equals(name, first, StringComparison.Ordinal);
+        var writesDelete = deletes && string.Equals(name, deleter, StringComparison.Ordinal);
+
         var changes = new List<TextChange>();
         if (name is Updatable or Deletable)
         {
             changes.Add(new TextChange(Removal(list, node), ""));
         }
 
-        if (name is SoftDeletes || (name is Deletable && IsAggregate(model?.GetDeclaredSymbol(declaration, cancellationToken))))
+        var openers = new List<string>();
+        if (writesOpeners && creates)
+        {
+            openers.Add("public static Task<" + declaration.Identifier.ValueText + "> Create(CreateRequest r) => Create<" + declaration.Identifier.ValueText + ">(r);");
+        }
+
+        if (writesOpeners && updates)
+        {
+            openers.Add(UpdateMember);
+        }
+
+        if (openers.Count > 0 && !declaration.Modifiers.Any(SyntaxKind.PartialKeyword))
+        {
+            changes.Add(new TextChange(new TextSpan(declaration.Keyword.SpanStart, 0), "partial "));
+        }
+
+        if (Bodiless(declaration, text))
+        {
+            // The whole body, written once, by the fix of the first marker: every member the class needs.
+            if (writesOpeners)
+            {
+                var members = new List<string>(openers);
+                if (deletes)
+                {
+                    members.Add(DeleteMember);
+                }
+
+                if (members.Count > 0)
+                {
+                    changes.Add(NewBody(declaration, text, members));
+                }
+            }
+
+            return document.WithText(text.WithChanges(changes));
+        }
+
+        if (openers.Count > 0)
+        {
+            changes.Add(OpenersAfterBrace(declaration, text, openers));
+        }
+
+        if (writesDelete)
         {
             changes.AddRange(OptIntoDelete(declaration, text));
         }
@@ -108,36 +173,10 @@ public sealed class RetiredMarkerCodeFixProvider : RaskCodeFixProvider<SimpleBas
 
         var indent = IndentOf(declaration, text);
         var inner = indent + "    ";
-        var newline = declaration.SyntaxTree.GetRoot().DescendantTrivia().FirstOrDefault(static t => t.IsKind(SyntaxKind.EndOfLineTrivia)).ToString();
-        newline = newline.Length == 0 ? "\n" : newline;
-
-        // `class X : Aggregate<Guid>, IDeletable;` — a body-less class gets one.
-        if (declaration.OpenBraceToken.IsMissing)
-        {
-            yield return new TextChange(
-                declaration.SemicolonToken.Span,
-                newline + indent + "{" + newline + inner + DeleteMember + newline + indent + "}");
-            yield break;
-        }
-
+        var newline = NewlineOf(declaration);
         var open = declaration.OpenBraceToken;
         var close = declaration.CloseBraceToken;
         var closeLine = text.Lines.GetLineFromPosition(close.SpanStart);
-
-        // `{ }` on one line: the body opened out under the declaration, as a body-less one gets it.
-        if (declaration.Members.Count == 0 && text.Lines.GetLineFromPosition(open.SpanStart).LineNumber == closeLine.LineNumber)
-        {
-            var start = open.SpanStart;
-            while (start > 0 && text[start - 1] is ' ' or '\t')
-            {
-                start--;
-            }
-
-            yield return new TextChange(
-                TextSpan.FromBounds(start, close.Span.End),
-                newline + indent + "{" + newline + inner + DeleteMember + newline + indent + "}");
-            yield break;
-        }
 
         // The brace closing a member's line: the body opened out.
         if (text.Lines.GetLineFromPosition(open.SpanStart).LineNumber == closeLine.LineNumber ||
@@ -153,6 +192,68 @@ public sealed class RetiredMarkerCodeFixProvider : RaskCodeFixProvider<SimpleBas
         var lead = declaration.Members.Count == 0 ? "" : newline;
         yield return new TextChange(new TextSpan(closeLine.Start, 0), lead + inner + DeleteMember + newline);
     }
+
+    // The openers on the lines after the opening brace, a blank line before the members already there.
+    private static TextChange OpenersAfterBrace(ClassDeclarationSyntax declaration, SourceText text, List<string> openers)
+    {
+        var inner = IndentOf(declaration, text) + "    ";
+        var newline = NewlineOf(declaration);
+        var openLine = text.Lines.GetLineFromPosition(declaration.OpenBraceToken.SpanStart);
+        var written = string.Concat(openers.Select((o, i) => (i > 0 ? newline : "") + inner + o + newline));
+        var tail = declaration.Members.Count > 0 ? newline : "";
+        return new TextChange(new TextSpan(openLine.EndIncludingLineBreak, 0), written + tail);
+    }
+
+    // `class X : Aggregate<Guid>, IDeletable;`, or `{ }` on one line: a class whose body is written whole.
+    private static bool Bodiless(ClassDeclarationSyntax declaration, SourceText text) =>
+        declaration.OpenBraceToken.IsMissing ||
+        (declaration.Members.Count == 0 &&
+         text.Lines.GetLineFromPosition(declaration.OpenBraceToken.SpanStart).LineNumber ==
+         text.Lines.GetLineFromPosition(declaration.CloseBraceToken.SpanStart).LineNumber);
+
+    // The body opened out under the declaration, holding the members, a blank line between each.
+    private static TextChange NewBody(ClassDeclarationSyntax declaration, SourceText text, List<string> members)
+    {
+        var indent = IndentOf(declaration, text);
+        var inner = indent + "    ";
+        var newline = NewlineOf(declaration);
+        var body = newline + indent + "{" + newline + string.Join(newline + newline, members.Select(m => inner + m)) + newline + indent + "}";
+        if (declaration.OpenBraceToken.IsMissing)
+        {
+            return new TextChange(declaration.SemicolonToken.Span, body);
+        }
+
+        var start = declaration.OpenBraceToken.SpanStart;
+        while (start > 0 && text[start - 1] is ' ' or '\t')
+        {
+            start--;
+        }
+
+        return new TextChange(TextSpan.FromBounds(start, declaration.CloseBraceToken.Span.End), body);
+    }
+
+    private static string NewlineOf(ClassDeclarationSyntax declaration)
+    {
+        var newline = declaration.SyntaxTree.GetRoot().DescendantTrivia().FirstOrDefault(static t => t.IsKind(SyntaxKind.EndOfLineTrivia)).ToString();
+        return newline.Length == 0 ? "\n" : newline;
+    }
+
+    // A public instance Update of its own: the main edit is written, so no opener is.
+    private static bool WritesUpdate(ClassDeclarationSyntax declaration) =>
+        declaration.Members.OfType<MethodDeclarationSyntax>().Any(static m =>
+            string.Equals(m.Identifier.ValueText, "Update", StringComparison.Ordinal) && m.Modifiers.Any(SyntaxKind.PublicKeyword) && !m.Modifiers.Any(SyntaxKind.StaticKeyword));
+
+    // A static method that hands back the aggregate — itself, or a Task or ValueTask of it — of any accessibility.
+    private static bool DeclaresFactory(INamedTypeSymbol symbol) =>
+        symbol.GetMembers().OfType<IMethodSymbol>().Any(m =>
+            m is { IsStatic: true, MethodKind: MethodKind.Ordinary, IsImplicitlyDeclared: false } &&
+            (SymbolEqualityComparer.Default.Equals(m.ReturnType, symbol) ||
+             (m.ReturnType is INamedTypeSymbol { Name: "Task" or "ValueTask", TypeArguments.Length: 1 } task &&
+              SymbolEqualityComparer.Default.Equals(task.TypeArguments[0], symbol))));
+
+    // The app's user, whose Create its account writes.
+    private static bool IsAccount(INamedTypeSymbol symbol) =>
+        symbol.AllInterfaces.Any(static i => string.Equals(i.Name, "IUser", StringComparison.Ordinal) && string.Equals(i.ContainingNamespace?.ToDisplayString(), "Rask.Data", StringComparison.Ordinal));
 
     private static bool IsOwnDelete(MethodDeclarationSyntax method) =>
         method is { Identifier.ValueText: "Delete", ParameterList.Parameters.Count: 0, TypeParameterList: null } &&
