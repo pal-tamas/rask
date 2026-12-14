@@ -8,6 +8,30 @@ them until tagged releases begin.
 ## [Unreleased]
 
 ### Changed
+- **BREAKING (data): an entity's rule hooks are named as the events — `Saving()`, `Creating()`, `Updating(Changes changed)`,
+  `Deleting()`** (Rask.Data, Rask.Batteries.Generators, Rask.Generators.CodeFixes; owner, 2026-12-11). The `-ing` hooks are
+  the rules before a save, as `XCreated`/`XUpdated`/`XDeleted` are what it did after. `Saving()` is asked on every save
+  that keeps the row; `Creating()`, new, only when the save inserts it; `Updating(changed)` only when it changes a stored
+  one, told what changes — `changed.Has(() => X)`, `changed.AnyExcept(() => X)`, `changed.Was(() => X)` (the
+  `Changes` an `XUpdated` carries, now the base of `Changes<T>`); `Deleting()` when it goes. Aggregates and child entities
+  get the same four (a child's refusal under its row, `Parts[1].Quantity`; one let go of under the collection). `IsNew`
+  and `IsChanged(…)` are removed: a rule about one path goes in that path's hook. A value object's `Rules()` keeps its
+  name. `UpdateWhere` now refuses an aggregate that overrides `Updating(changed)` too — `ChangeRules()` was skipped by
+  it. Migrate with the RASK203 quick-fix (Fix all), which does the mechanical part; RASK230 (new) points at an `IsNew` /
+  `IsChanged` it could not move:
+
+  | Before | After |
+  |---|---|
+  | `protected override async IAsyncEnumerable<Problem> Rules()` (aggregate, entity) | `… Saving()` |
+  | `… ChangeRules()` | `… Updating(Changes changed)` |
+  | `… DeletionRules()` | `… Deleting()` |
+  | `if (IsNew) …` in `Rules()` | the rule in `Creating()` |
+  | `if (!IsNew) …` in `Rules()` | the rule in `Updating(Changes changed)` |
+  | `IsChanged(() => X)`, `IsChanged(() => X, () => Y)` | `changed.Has(() => X)`, `changed.Has(() => X) \|\| changed.Has(() => Y)` |
+  | `IsChanged(except: () => X)`, `IsChanged()` | `changed.AnyExcept(() => X)`, `changed.AnyExcept()` |
+  | `GeneratedDomainRules.RulesOf` / `DeletionRulesOf` / `AsksChangeRules` (generated code) | `SavingOf` / `CreatingOf` / `UpdatingOf` / `DeletingOf`, one `Add` |
+
+  Docs: `docs/domain.md#what-every-save-asks`, `docs/diagnostics.md#rask203`, `#rask230`; llms.txt.
 - **A static prerender writes the same bytes on every publish of a commit** (Rask.Core, Rask.Wasm, Rask.Site). An
   `ElementRef` minted while `RaskPrerender.RenderDocument` (the WASM publish pass) renders a page takes `p{seed}-{n}` —
   the seed a hash of the page's address, `n` its place on the page — instead of a random GUID, so `data-rask-ref` and a
@@ -25,6 +49,11 @@ them until tagged releases begin.
 - **Rask.Ui's editor engine follows upstream: the tree re-resolved.** `ui-editor.js` grows by 1121 bytes (454208 -> 455329), within the 2048 bytes the owner lets it grow unattended (`maxGrowthBytes`, `scripts/upstream/followers.json`).
 
 ### Added
+- **A step refuses with every problem at once: `UnprocessableContent.When(problems)`** (Rask.Core; owner, 2026-12-14).
+  `UnprocessableContent.When(Problems(from, to));` over a step's own `IEnumerable<Problem>` refuses with each one under
+  its field (a `Problem.Whole` above the form, a `Problem.When` only while its condition holds) and goes on when none
+  holds; `throw UnprocessableContent.Of(problems);` is the refusal itself. Static extension members on the existing type
+  (`Rask.ProblemsRefused`), so no new refusal class.
 - **Internal: the data channel — a page's calls over the live connection in data mode** (Rask.Server, Rask.Core runtime;
   WASM plan car 2, 2026-12-10). A hello with `mode:"data"` on the live WebSocket, or a stream/POST marked
   `Rask-Mode: data` on the SSE+POST fallback, opens a channel that carries `call`/`query`/`cancel` and answers

@@ -519,7 +519,7 @@ if (invoice.IsClosed)
 It is no fault: there is no reference to quote, and it is logged **once at Information** on `Rask.Errors`
 (`A refusal reached … : <the message>`), never at Error. Rask throws two `Conflict`s of its own: `Stale` (someone else
 changed the row since it was read — "Someone else changed this in the meantime. Reload it and try again.") and `InUse`
-(a delete its `DeletionRules()` or a referencing row refuses). A rule's or a value object's failures are an
+(a delete its `Deleting()` or a referencing row refuses). A rule's or a value object's failures are an
 `UnprocessableContent`. Success says nothing: a toast after a save is one the page writes itself
 (`Toast.Success(…)` after the await).
 
