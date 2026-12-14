@@ -20,7 +20,6 @@ page of its own links to it. Everything else the browser ships is MDN's own surf
 | --- | --- | --- | --- | :---: | :---: |
 | [`IIndexedDb`](apis/indexeddb.md) | IndexedDB | `OpenStore(name)` → large async key/value store | one-shot | ✅ | ✅ |
 | [`IWebAuthn`](apis/webauthn.md) | Web Authentication API | Passkeys — register / sign in with biometric or security key | one-shot | ✅ | ✅ |
-| [`ISignaling`](apis/signaling.md) | WebSocket | Join a room on Rask's signaling relay and pass payloads to one peer | **subscription** | ✅ | ✅ |
 | [`IWebRtc`](apis/webrtc.md) | WebRTC | Peer-to-peer data channels between two browsers (you supply the signaling) | **subscription** | ✅ | ✅ |
 | [`IViewTransitions`](#environment--capabilities) | View Transition API | Animate the live runtime's own DOM commit between routes | one-shot | ✅ | ✅ |
 
@@ -235,14 +234,6 @@ costs a WebSocket frame, so one push per message would end the session under loa
 in one page, so signaling is a method call and everything else is real.
 
 <!-- demo:browser-webrtc -->
-
-**`ISignaling`** — the relay two peers trade an offer, an answer and their ICE candidates over, for apps
-that don't already have a channel of their own. Host it with `AddRaskSignaling()` + `MapRaskSignaling()`.
-Peer ids are minted by the server, a message only reaches a peer in the sender's own room, and nothing is
-ever echoed back to its sender. The demo joins the same room twice from one page, so you can watch the whole
-exchange.
-
-<!-- demo:browser-signaling -->
 
 **Notifications and the app badge** — `await Notification.RequestPermission()` *(WASM, in the click)*, then
 `await using var n = await Notification.Create("Title", new() { Body = "…" })`; `await Navigator.SetAppBadge(3)` and

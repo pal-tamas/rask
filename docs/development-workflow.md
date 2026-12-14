@@ -175,7 +175,7 @@ free for a public repository and nobody waits on it.
 | `pre-commit` hook | `scripts/tests/front-doors.test.sh`, only when `README.md` or `NUGET.md` is staged; `scripts/tests/prose-comments.test.sh` over the staged `src/*.cs` files. |
 | `pre-push` hook | The attribution guard again, over the commits being pushed. |
 | **CI, every push to `main` or a `ci/**` branch and every pull request** — `ci.yml`, SCOPED | The gates of the **push** set the change can reach: `unit 1/5` … `unit 5/5` (the unit tests, cut by test project in `scripts/lib/unit-shards.txt`, each shard building only its own test projects and what they reference (a project dealt to shard 0 is tested by the analyzer shard that builds it), and not started when the change reaches none of them — the plan job asks each) and `analyzers 1/6` … `analyzers 6/6` (THE build, warnings as errors, with the analyzers on — there is no separate `build` job since 2026-12-01 — cut by project in `scripts/lib/analyzer-shards.txt`, each shard not started when the change reaches none of its projects; each shard also runs the formatter over the `.cs` files the change touched in its projects' directories — every file there when it touched the rules — and shard 1 the gate script tests and the files in no project's directory), the browser journeys when what they draw is reached, the benchmark budgets when what they measure is reached, the CLI build and templates when the CLI, a template, the tutorial (`docs/tutorial/`) or a package's public surface (`src/*/PublicAPI/`) changed (anything else that can break a scaffold is found by `full.yml` daily and before every release), the `providers` gate (SQL Server and PostgreSQL on Testcontainers) when the data stack or its suite changed. `scripts/lib/affected_gates.py` decides, from the push's OWN change — on `main`, from the head of the newest earlier run that started its gates, green or red; on a `ci/**` branch, from its merge-base with `main`; a change to `ci.yml`, `gates.yml`, the setup action, a gate script or the package pins runs the whole set, while a file only the CI itself runs — another workflow, the scripts that decide, publish, cancel and prune (`CI_ONLY_FILES` in `affected_gates.py`), a gate script test — runs the `gate scripts` job alone, the gate script tests with nothing built. A push to `main` of the very commit a `ci/**` run already passed, over at least the same change, runs no gate again: that run is its verdict (`scripts/lib/proven_by.sh`; "verified by train run <id>"). On `main`, a train and a release, a suite whose exact inputs already passed is skipped ([The test-result cache](#the-test-result-cache)). |
-| **CI, once a day against `main`, and by hand** — `full.yml` | The whole **push** set, unscoped: build, the unit tests in their shards, and the analyzer build (`run-unit-local.sh`; no formatter — no change to check, restore at 1.0), browser E2E in three shards over one `site publish` job and the Rask.Server journeys (`run-e2e-local.sh`), devtools E2E, browser SQLite E2E, data demo E2E, WASM E2E (`run-wasm-e2e-local.sh`), CLI build (`run-cli-build-e2e.sh`), templates (`run-template-e2e.sh`), providers (`run-providers-local.sh`), the benchmark byte and allocation budgets (`run-benchmarks-local.sh`). |
+| **CI, once a day against `main`, and by hand** — `full.yml` | The whole **push** set, unscoped: build, the unit tests in their shards, and the analyzer build (`run-unit-local.sh`; no formatter — no change to check, restore at 1.0), browser E2E in three shards over one `site publish` job and the Rask.Server journeys (`run-e2e-local.sh`), devtools E2E, WASM E2E (`run-wasm-e2e-local.sh`), CLI build (`run-cli-build-e2e.sh`), templates (`run-template-e2e.sh`), providers (`run-providers-local.sh`), the benchmark byte and allocation budgets (`run-benchmarks-local.sh`). |
 | **CI, before a release** — `release.yml` on a `v*` tag, and `ci.yml` on a `ci/release/**` branch | The push set plus the **release** set, which needs containers or a real host: watch hot reload (`run-watch-e2e.sh`), deploy, storage providers, installer. A tag on a commit that already passed them runs only what it has not passed (`scripts/lib/verified_by.sh`). |
 | **Only when you ask** | BenchmarkDotNet timings, the SQLite load gate (`run-sqlite-load-local.sh`), the Linux dev-host gate (`run-devhost-linux-local.sh`). No hook, no workflow. |
 
@@ -282,7 +282,7 @@ a `ci/**` branch that is neither a train (`ci/train-*`) nor a release (`ci/relea
 LANE (`ci.yml` hands `lane: fast` to `gates.yml`, which asks `scripts/lib/affected_gates.py --lane fast`):
 the `analyzers K/N` and `unit K/N` shards its change reaches — the build warnings as errors, the tests, the
 formatter — and the gate script tests, about 3-11 jobs. The heavy gates — the browser journeys and the site
-publish, the Rask.Server, devtools, SQLite, data demo and WASM suites, the benchmark budgets, the CLI build
+publish, the Rask.Server, devtools and WASM suites, the benchmark budgets, the CLI build
 and templates, `providers`, and the coverage job (with the shards' measuring for it) — run on a car only
 when it touched that gate's OWN inputs (`FAST_OWN_INPUTS`): the suite, the app or fixture it drives, the
 script that runs it (`tests/Rask.Providers.E2E.Tests/**`, `src/Rask.Postgres/**`, `src/Rask.SqlServer/**`
@@ -336,7 +336,7 @@ no service.
   measured, and any environment value a caller names (`--env`, a provider's image tag).
 
 An analyzer shard is one key over every project dealt to it, recorded only by a run that analysed all of them. Every
-other gate — the browser shards, the Rask.Server, devtools, SQLite, data demo and WASM suites, the benchmark budgets,
+other gate — the browser shards, the Rask.Server, devtools and WASM suites, the benchmark budgets,
 the CLI build and templates, `providers`, the release gates — and the coverage gate are keyed on the WHOLE tree: they
 aggregate, or drive everything, so they are skipped only when the very same tree passed them, under the same SDK and
 image.
@@ -715,11 +715,6 @@ first red gate; `full.yml` runs every journey of every suite to the end.
 - **WASM E2E — `scripts/run-wasm-e2e-local.sh`** (push set). The browser host's own journeys
   (`tests/Rask.Wasm.E2E.Tests`) over `tests/Rask.Wasm.Fixture.Wasm`, served from an ASP.NET host inside the
   test process that issues the sign-in cookie: a gate of its own because nothing else publishes the fixture.
-- **Browser SQLite E2E — `scripts/run-browser-sqlite-e2e-local.sh`** and **data demo E2E —
-  `scripts/run-data-demo-e2e-local.sh`** (push set). The only gates that link `e_sqlite3` natively
-  into a WebAssembly bundle, so they need the `wasm-tools` workload and refuse to start without it.
-  The first drives full-text search over `tests/Rask.SQLite.Browser.Fixture.Wasm`; the second drives
-  `src/Rask.Site.DataDemo`, the notes demo served at `/demos/data/`.
 - **CLI build — `scripts/run-cli-build-e2e.sh`** (push set). The only thing proving the code the CLI
   *writes* compiles: it packs this commit's packages to a local feed, scaffolds every `rask new` flag
   combination and the [tutorial](tutorial/00-overview.md) walk-through, and builds each with

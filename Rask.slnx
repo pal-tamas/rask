@@ -22,8 +22,6 @@
         <Project Path="src/Rask.Generators.CodeFixes/Rask.Generators.CodeFixes.csproj" />
         <Project Path="src/Rask.Server/Rask.Server.csproj" />
         <Project Path="src/Rask.Site/Rask.Site.csproj" />
-        <Project Path="src/Rask.Site.DataDemo/Rask.Site.DataDemo.csproj" />
-        <Project Path="src/Rask.Signaling/Rask.Signaling.csproj" />
         <Project Path="src/Rask.Storage/Rask.Storage.csproj" />
         <Project Path="src/Rask.Spa.Hosting/Rask.Spa.Hosting.csproj" />
         <Project Path="src/Rask.Tailwind/Rask.Tailwind.csproj" />
@@ -34,7 +32,6 @@
         <Project Path="src/Rask.SQLite.EntityFrameworkCore/Rask.SQLite.EntityFrameworkCore.csproj" />
         <Project Path="src/Rask.SQLite.Litestream/Rask.SQLite.Litestream.csproj" />
         <Project Path="src/Rask.SQLite.Snapshots/Rask.SQLite.Snapshots.csproj" />
-        <Project Path="src/Rask.SQLite.Browser/Rask.SQLite.Browser.csproj" />
         <Project Path="src/Rask.Validation.FluentValidation/Rask.Validation.FluentValidation.csproj" />
         <Project Path="src/Rask.Testing/Rask.Testing.csproj" />
         <Project Path="src/Rask.Testing.Data/Rask.Testing.Data.csproj" />
@@ -84,14 +81,12 @@
         <Project Path="tests/Rask.Providers.E2E.Tests/Rask.Providers.E2E.Tests.csproj" />
         <Project Path="tests/Rask.Server.E2E.Tests/Rask.Server.E2E.Tests.csproj" />
         <Project Path="tests/Rask.Site.E2E.Tests/Rask.Site.E2E.Tests.csproj" />
-        <Project Path="tests/Rask.Site.DataDemo.E2E.Tests/Rask.Site.DataDemo.E2E.Tests.csproj" />
     <Project Path="tests/Rask.ScopedAssets.Fixture/Rask.ScopedAssets.Fixture.csproj" />
     <Project Path="tests/Rask.Cqrs.TestTransport/Rask.Cqrs.TestTransport.csproj" />
         <Project Path="tests/Rask.Generators.Tests/Rask.Generators.Tests.csproj" />
         <Project Path="tests/Rask.Server.HotReload.Tests/Rask.Server.HotReload.Tests.csproj" />
         <Project Path="tests/Rask.Server.Tests/Rask.Server.Tests.csproj" />
         <Project Path="tests/Rask.Site.Tests/Rask.Site.Tests.csproj" />
-        <Project Path="tests/Rask.Signaling.Tests/Rask.Signaling.Tests.csproj" />
         <Project Path="tests/Rask.Storage.Tests/Rask.Storage.Tests.csproj" />
         <Project Path="tests/Rask.Templates.E2E.Tests/Rask.Templates.E2E.Tests.csproj" />
         <Project Path="tests/Rask.Spa.Hosting.Tests/Rask.Spa.Hosting.Tests.csproj" />
@@ -102,9 +97,6 @@
         <Project Path="tests/Rask.SQLite.Limitations.Tests/Rask.SQLite.Limitations.Tests.csproj" />
         <Project Path="tests/Rask.SQLite.Litestream.Tests/Rask.SQLite.Litestream.Tests.csproj" />
         <Project Path="tests/Rask.SQLite.Snapshots.Tests/Rask.SQLite.Snapshots.Tests.csproj" />
-        <Project Path="tests/Rask.SQLite.Browser.Tests/Rask.SQLite.Browser.Tests.csproj" />
-        <Project Path="tests/Rask.SQLite.Browser.E2E.Tests/Rask.SQLite.Browser.E2E.Tests.csproj" />
-        <Project Path="tests/Rask.SQLite.Browser.Fixture.Wasm/Rask.SQLite.Browser.Fixture.Wasm.csproj" />
         <Project Path="tests/Rask.TestSupport/Rask.TestSupport.csproj" />
         <Project Path="tests/Rask.TestNames.Analyzer/Rask.TestNames.Analyzer.csproj" />
         <Project Path="tests/Rask.Validation.Tests/Rask.Validation.Tests.csproj" />
