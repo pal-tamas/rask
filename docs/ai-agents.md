@@ -35,6 +35,13 @@ An assistant writes every Rask app in one style ([domain modelling](domain.md)),
 - **Every write is an aggregate's own method**, run through its generated entry (`Supply.Update(id, version, …)`),
   one aggregate per transaction. No service layer, no application or domain service, no context injected into a page
   or a handler, no `SaveChanges` in app code.
+- **An aggregate opens each operation with a public one-liner** — the canonical shape, and the only way an entry
+  exists (`IUpdatable` / `IDeletable` are gone, a `private static` factory is no entry): `public static Task<Product>
+  Create(CreateRequest r) => Create<Product>(r);`, `public void Update(UpdateRequest r) => base.Update(r);`,
+  `public new void Delete() => base.Delete();` — only the ones it should have. A hand-built create is
+  `public static Task<X> Create(string note) => Create<X>(() => new X { Note = note });`. Call sites stay
+  `X.Create(name, price)`, `X.Update(id, version, …)`, `X.Delete(id, version)`, `Form.For(X.Create)`
+  ([Create and Update from a draft](domain.md#create-and-update-from-a-draft)).
 - **Every property is a value object or a typed id**: `public sealed partial record DriverName(string Value) : Text(Value, MaxLength: 200);`,
   a typed id Rask generates from the key that names it (`Vehicle : Aggregate<VehicleId>` with no `VehicleId` declared is
   `VehicleId(Guid Value)`; declare one only for an `int` key or to document it) — the rule is said once, in the type, made through
@@ -158,7 +165,7 @@ by **every** save — an operation's entry, `Save()`, `New(…)` then `Save()`, 
 save changes, so old data that a rule tightened since still saves for its other fields. See
 [what every save asks](domain.md#what-every-save-asks).
 
-Children edited from a form are the framework's too: the generated `Update` of an `IUpdatable` aggregate adds, writes
+Children edited from a form are the framework's too: the `Update` opener's `base.Update(draft)` adds, writes
 and lets go of them by `Id` from its rows — the one write of a whole list (a hand-written one is RASK309) — a child's own `Saving()`, `Creating()`, `Updating(changed)` and `Deleting()` say what may
 not happen to a stored one, and a unique index on a child holds among the rows of one save — told under the later row.
 No hand add/change/remove loop, no `_touched` list, no duplicate check over the posted rows

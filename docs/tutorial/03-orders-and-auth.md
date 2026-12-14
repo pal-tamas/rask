@@ -37,8 +37,10 @@ public enum OrderStatus
     Shipped,
 }
 
-public sealed partial class Order : Aggregate<OrderId>, IHasTimestamps, IVersioned, IUpdatable, IDeletable
+public sealed partial class Order : Aggregate<OrderId>, IHasTimestamps, IVersioned
 {
+    public new void Delete() => base.Delete();
+
     public CustomerEmail Customer { get; private set; }
 
     public ShippingAddress ShipTo { get; private set; }
@@ -51,12 +53,12 @@ public sealed partial class Order : Aggregate<OrderId>, IHasTimestamps, IVersion
 
     public HasMany<OrderLine> Lines { get; } = [];
 
-    private static Order Create(CustomerEmail customer, ShippingAddress shipTo, GiftNote? gift, IReadOnlyList<OrderLineSpec> lines)
+    public static Task<Order> Create(CustomerEmail customer, ShippingAddress shipTo, GiftNote? gift, IReadOnlyList<OrderLineSpec> lines) => Create<Order>(() =>
     {
         var order = new Order { Customer = customer, ShipTo = shipTo, Gift = gift };
         order.Take(lines);
         return order;
-    }
+    });
 
     public void Update(ShippingAddress shipTo, Change<GiftNote?> gift)
     {
@@ -314,8 +316,10 @@ public sealed partial record UnitPrice(decimal Value) : Number(Value, Min: 0, Ma
 
 public sealed partial record StockLevel(long Value) : Integer(Value, Min: 0);
 
-public sealed class Product : Aggregate<ProductId>, IHasTimestamps, IVersioned, IUpdatable, IDeletable
+public sealed class Product : Aggregate<ProductId>, IHasTimestamps, IVersioned
 {
+    public new void Delete() => base.Delete();
+
     public ProductName Name { get; private set; }
 
     public UnitPrice Price { get; private set; }
@@ -327,8 +331,8 @@ public sealed class Product : Aggregate<ProductId>, IHasTimestamps, IVersioned, 
     public Attachment? Photo { get; private set; }
 
     [Authorize(Roles = "admin")]
-    private static Product Create(ProductName name, UnitPrice price, StockLevel stock) =>
-        new() { Name = name, Price = price, Stock = stock };
+    public static Task<Product> Create(ProductName name, UnitPrice price, StockLevel stock) =>
+        Create<Product>(() => new Product { Name = name, Price = price, Stock = stock });
 
     [Authorize(Roles = "admin")]
     public void Update(ProductName name, UnitPrice price, StockLevel stock)
@@ -374,7 +378,7 @@ In `ProductsPage`, the *New product* button and each row's *Edit* follow the rol
 Authorize<Product>("Create")[Ui.Button.Primary.Href(Routes.ProductsPage().New())["New product"]]
 ```
 
-(the factory is private, so it is named by its name), and the row's last cell — an empty cell for a reader who may
+(the opener is a public static method, so it is named by its name), and the row's last cell — an empty cell for a reader who may
 not edit:
 
 ```csharp

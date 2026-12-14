@@ -26,8 +26,10 @@ public sealed partial record StockLevel(long Value) : Integer(Value, Min: 0);
 
 public sealed record CatalogChanged(ProductId Product) : IEvent;
 
-public sealed partial class Product : Aggregate<ProductId>, IHasTimestamps, IVersioned, IUpdatable, IDeletable
+public sealed partial class Product : Aggregate<ProductId>, IHasTimestamps, IVersioned
 {
+    public new void Delete() => base.Delete();
+
     public ProductName Name { get; private set; }
 
     public UnitPrice Price { get; private set; }
@@ -39,12 +41,12 @@ public sealed partial class Product : Aggregate<ProductId>, IHasTimestamps, IVer
     public Attachment? Photo { get; private set; }
 
     [Authorize(Roles = "admin")]
-    private static Product Create(ProductName name, UnitPrice price, StockLevel stock)
+    public static Task<Product> Create(ProductName name, UnitPrice price, StockLevel stock) => Create<Product>(() =>
     {
         var product = new Product { Name = name, Price = price, Stock = stock };
         product.Raise(new CatalogChanged(product.Id));
         return product;
-    }
+    });
 
     [Authorize(Roles = "admin")]
     public void Update(ProductName name, UnitPrice price, StockLevel stock)

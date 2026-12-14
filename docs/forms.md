@@ -787,8 +787,8 @@ Form.Model(_model).OnSubmit(m => _submission = "Saved").Context(_ctx)[
 ### Binding a data model
 
 The form that changes an aggregate is the [form over its entry](#a-form-over-an-operation). An aggregate with no
-steps of its own — a category, a setting — writes no `Create` and no `Update` either: it gets both
-[generated from what it stores](domain.md#a-generated-create-and-update), and its forms are those entries':
+steps of its own — a category, a setting — writes no factory body and no `Update` body either: it opens both with a one-liner
+([mapped from what it stores](domain.md#create-and-update-from-a-draft)), and its forms are those entries':
 
 ```csharp
 Form.For(Category.Create)[f => [
@@ -1031,14 +1031,17 @@ the control to the message `id`, and `role="alert"` on the message container. Se
 
 ## An entry's request and `Ui.Form.Model`
 
-Every entry of an aggregate declared `partial` — a generated `Create` or `Update`, or a method of its own — has a request
+Every entry of an aggregate declared `partial` — a `Create` or `Update` opener (the request is the default draft), or a method of its own — has a request
 nested in it, built from its parameters, and an overload of the entry that takes it: `Company.CreateRequest` and
 `Company.Create(request)`, `Company.UpdateRequest` and `Company.Update(id, request)`, `Supply.DistributeRequest` and
 `Supply.Distribute(id, request)`. A form binds the request's members and hands it over in its submit:
 
 ```csharp
-public sealed partial class Company : Aggregate<CompanyId>, IVersioned, IUpdatable   // partial: the requests nest in it
+public sealed partial class Company : Aggregate<CompanyId>, IVersioned // partial: the requests nest in it
 {
+    public static Task<Company> Create(CreateRequest r) => Create<Company>(r);
+    public void Update(UpdateRequest r) => base.Update(r);
+
     public string Name { get; private set; } = "";
     public CityId City { get; private set; }
     public decimal CreditLimit { get; private set; }
@@ -1205,7 +1208,7 @@ A submit any form over a model takes inside a page over its list (`[Over<Compani
 An operation of an aggregate ([an operation, run as one write](domain.md#an-operation-run-as-one-write)) is a
 form of its own, its fields its parameters — no model class to write, no rule to repeat. The CRUD pair reads as Rails
 and Laravel name it ([CRUD names](domain.md#crud-names-create-update-delete)): `Form.For(Note.Create)` over the private
-factory, `Form.For(Note.Update, id)` over the main edit of an `IUpdatable` aggregate, and any other step by its own
+factory, `Form.For(Note.Update, id)` over the main edit of an aggregate with a public `Update`, and any other step by its own
 name:
 
 ```csharp
@@ -1279,15 +1282,18 @@ Form.For(Note.Rename, id)[f => [
   `Form.For(Driver.Update, id)` are both `OperationForm<DriverInput>`, each checked by its own rules, and
   `Driver.Editor(…)[f => …]` writes the fields once. `new DriverInput()` is a record not yet saved (what
   `Test.FormShows<DriverInput>` fills), `await DriverInput.Of(id)` a stored one.
-- **Rows: a list parameter.** The generated `Update` of an `IUpdatable` aggregate takes its
+- **Rows: a list parameter.** The `Update` opener's mapping (`base.Update(draft)`) takes its
   [children as rows](domain.md#children) — the one write of a whole list — and its form holds them as an editable list:
   `f.Parts`, a row per child the aggregate holds (read off the child, its `Id` among them, so the `Update` matches it),
   each row's fields the child's values. Write the rows with the kit's table, a row added with `f.Parts.Add(new())` and
   taken away with `f.Parts.Remove(row)`:
 
   ```csharp
-  public sealed class Supply : Aggregate<SupplyId>, IVersioned, IUpdatable
+  public sealed partial class Supply : Aggregate<SupplyId>, IVersioned
   {
+      public static Task<Supply> Create(CreateRequest r) => Create<Supply>(r);
+      public void Update(UpdateRequest r) => base.Update(r);
+
       public HasMany<SupplyPart> Parts { get; } = [];
   }
 

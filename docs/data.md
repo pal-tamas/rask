@@ -301,8 +301,11 @@ Every navigation the read face infers also works backwards: the **target** gets 
 at it. A distribution moves fuel from one fueling to another, and holds nothing but their ids:
 
 ```csharp
-public sealed class Distribution : Aggregate<string>, IDeletable
+public sealed partial class Distribution : Aggregate<string>
 {
+    public static Task<Distribution> Create(CreateRequest r) => Create<Distribution>(r);
+    public new void Delete() => base.Delete();
+
     public string FromFuelingId { get; private set; } = "";
     public string ToFuelingId { get; private set; } = "";
     public decimal Quantity { get; private set; }
@@ -488,8 +491,12 @@ A filter several pages share — Rails' `scope :in_stock`, Laravel's `#[Scope]` 
 that returns the query, unrun. `Product.Where(…)` returns a `ModelQuery<ProductRead>`, so that is the type:
 
 ```csharp
-public sealed class Product : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdatable, IDeletable
+public sealed partial class Product : Aggregate<Guid>, IHasTimestamps, IVersioned
 {
+    public static Task<Product> Create(CreateRequest r) => Create<Product>(r);
+    public void Update(UpdateRequest r) => base.Update(r);
+    public new void Delete() => base.Delete();
+
     public string Name { get; private set; } = "";
     public int Stock { get; private set; }
 
@@ -2071,9 +2078,9 @@ public sealed class Destination : Aggregate<int>, IBelongsTo<Tenant>   // filter
 |---|---|---|
 | `CreatedAt` and `UpdatedAt` | neither, or one | say nothing, or `IHasCreatedAt` / `IHasUpdatedAt` for the one it has — on the root; a [child](domain.md#children) says it on its own class |
 | a `Version` concurrency token | none | say nothing — a write then takes no version, and the last writer wins |
-| a delete | a hard one | `IDeletable`; `ISoftDeletes` only for a table with a `DeletedAt` column; neither, and there is no `Delete` |
+| a delete | a hard one | the `Delete` opener (`public new void Delete() => base.Delete();`); `ISoftDeletes` only for a table with a `DeletedAt` column, which the opener then stamps; no opener, and there is no `Delete` |
 | a table named after the class | a plural, or a name of its own | `b.ToTable("Destinations")` in `Configure` |
-| an integer key the database numbers | a key the application numbers | `b.Property(d => d.Id).ValueGeneratedNever()` in `Configure` — the aggregate then takes its key as [`Create`'s first parameter, `id`](domain.md#a-generated-create-and-update) |
+| an integer key the database numbers | a key the application numbers | `b.Property(d => d.Id).ValueGeneratedNever()` in `Configure` — the aggregate then takes its key as [`Create`'s first parameter, `id`](domain.md#create-and-update-from-a-draft) |
 | a `Guid?` tenant column | an `int` one | an `int` tenant (`Tenant : Aggregate<int>, ITenant`), `IBelongsTo<Tenant>`, and declare `public int? TenantId { get; private set; }` to read it — see [numbered tenants](multi-tenancy.md#tenants-that-are-numbered) |
 | — | `TenantId` in a per-tenant index | write it into the index: it is [left exactly as written](multi-tenancy.md#an-index-is-what-you-write) |
 

@@ -193,7 +193,7 @@ public sealed partial class Supplier : Aggregate<SupplierId>, IHasTimestamps, IV
     public SupplierName Name { get; private set; }
     public bool Blocked { get; private set; }
 
-    private static Supplier Create(SupplierName name) => new() { Name = name };     // the factory: Supplier.Create(…)
+    public static Task<Supplier> Create(SupplierName name) => Create<Supplier>(() => new Supplier { Name = name });   // the opener: Supplier.Create(…)
 
     public void Block() => Blocked = true;
 

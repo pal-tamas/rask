@@ -36,7 +36,7 @@ belongs to and in the CHANGELOG's *Unreleased* section until the next release sh
 
 | Removed | Use instead |
 | --- | --- |
-| `ITimestamped`, `IVersioned`, `ISoftDeletable`, `IValueObject`, `[SkipModel]` | The traits a table carries are marker interfaces beside the aggregate's base (`ISoftDeletes`, `IUpdatable`, …), read like a sentence. See [Domain modelling](domain.md). |
+| `ITimestamped`, `IVersioned`, `ISoftDeletable`, `IValueObject`, `[SkipModel]` | The traits a table carries are marker interfaces beside the aggregate's base (`ISoftDeletes`, `IVersioned`, …); the operations are public one-liners the aggregate writes (`Create`, `Update`, `Delete`), read like a sentence. See [Domain modelling](domain.md). |
 
 ## The UI kit
 

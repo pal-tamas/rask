@@ -40,14 +40,16 @@ the save, the transaction, the check that a field is valid — is Rask's. There 
 public sealed partial record ProductName(string Value) : Text(Value, MaxLength: 200);    // a value object: one line
 public sealed partial record UnitPrice(decimal Value) : Number(Value, Min: 0, Scale: 2);
 
-public sealed class Product : Aggregate<ProductId>, IHasTimestamps, IVersioned, IDeletable   // ProductId: generated
+public sealed class Product : Aggregate<ProductId>, IHasTimestamps, IVersioned // ProductId: generated
 {
+    public new void Delete() => base.Delete();
+
     public ProductName Name { get; private set; }
     public UnitPrice Price { get; private set; }
     public bool Discontinued { get; private set; }
 
-    private static Product Create(ProductName name, UnitPrice price) =>     // the factory: its entry is Product.Create(…)
-        new() { Name = name, Price = price };
+    public static Task<Product> Create(ProductName name, UnitPrice price) =>  // the opener IS the entry: Product.Create(…)
+        Create<Product>(() => new Product { Name = name, Price = price });
 
     public void Reprice(UnitPrice price)                                     // an operation: Product.Reprice(id, version, …)
     {
@@ -126,7 +128,7 @@ and one with no id yet (an integer key before its insert) is equal only to itsel
 
 | You declare | What it is | What it gets |
 | --- | --- | --- |
-| `Aggregate<TId>`, plus the trait interfaces it names | A consistency boundary: the thing you load, change and save as one | Its table, the static writes, its read face, domain events, a generated `Create` (and `Update` when `IUpdatable`) where it writes none — and the [traits](#choosing-what-a-table-carries) it names: timestamps, `Version`, a `Delete` |
+| `Aggregate<TId>`, plus the trait interfaces it names | A consistency boundary: the thing you load, change and save as one | Its table, the static writes, its read face, domain events, the operations it opens (`Create`, `Update`, `Delete` — each a public one-liner over the base, [below](#create-and-update-from-a-draft)) — and the [traits](#choosing-what-a-table-carries) it names: timestamps, `Version`, soft delete |
 | `Entity<TId>` | Something with identity inside an aggregate, such as an order's line | Its table, and the rows its parent's form carries ([below](#children)); it is loaded, saved and deleted with its aggregate |
 | a `record` or a `record struct` it holds | A value object: `Money`, `Address`, `Email` | Columns on the owner's row ([below](#value-objects)) |
 
@@ -150,9 +152,9 @@ var recent = await Product.OrderByDescending(p => p.CreatedAt).Take(10);
 which stored it in the same transaction, or in memory when it says `[Immediate]` ([domain events](#domain-events)).
 
 **Aggregates declare no constructor.** The implicit parameterless one is what EF Core materialises rows
-through, and what a [generated `Create`](#a-generated-create-and-update) starts from before it sets each
+through, and what a [generated `Create`](#create-and-update-from-a-draft) starts from before it sets each
 property. Domain creation goes in a static factory, as `Product.Create` does above; a constructor that takes
-arguments leaves the aggregate with no generated `Create`. Nor is a `private Product() { }`
+arguments leaves the aggregate with no mapped `Create`. Nor is a `private Product() { }`
 needed to keep `new` out: `new Product()` anywhere outside `Product` is an error that names its factories
 ([RASK107](diagnostics.md#rask107)), and the empty private constructor is reported as one Rask does not need,
 with a quick-fix that deletes it ([RASK149](diagnostics.md#rask149)).
@@ -164,7 +166,7 @@ nothing needs a public one.
 
 **`{ get; }` or `{ get; private set; }` says who changes it.** `{ get; private set; }` is a value a business step of
 the type changes — `Price` above, which `Reprice` sets, or `Name`, which the factory's initializer sets. `{ get; }` is
-a value nothing in the type ever assigns after it is built: the fields of a [data-shaped aggregate](#a-generated-create-and-update)
+a value nothing in the type ever assigns after it is built: the fields of a [data-shaped aggregate](#create-and-update-from-a-draft)
 that only its generated `Create` writes, a reference a constructor of a child sets once. Rask maps the two the same — EF Core
 loads, saves and change-tracks a `{ get; }` auto-property through the compiler's backing field, a generated `Create`
 reaches the field through an `[UnsafeAccessor]`, and the column, its name and its type are the ones
@@ -173,8 +175,11 @@ nullable one, a typed id, a value object, a `BelongsTo` and a `HasMany` alike; a
 (`Display => …`) stays computed, never a column.
 
 ```csharp
-public sealed class Destination : Aggregate<DestinationId>, IDeletable
+public sealed partial class Destination : Aggregate<DestinationId>
 {
+    public static Task<Destination> Create(CreateRequest r) => Create<Destination>(r);
+    public new void Delete() => base.Delete();
+
     public DestinationName Name { get; }          // only the generated Create sets it: { get; }
     public CountryCode Country { get; }
     public bool Closed { get; private set; }      // Close() changes it: { get; private set; }
@@ -698,8 +703,11 @@ object the way its column does, as `Email` above does.
 ```csharp
 public sealed record Email(string Value);
 
-public sealed class Customer : Aggregate<Guid>, IUpdatable
+public sealed partial class Customer : Aggregate<Guid>
 {
+    public static Task<Customer> Create(CreateRequest r) => Create<Customer>(r);
+    public void Update(UpdateRequest r) => base.Update(r);
+
     public Money CreditLimit { get; private set; } = Money.Zero(Currency.EUR);   // CreditLimit_Amount, CreditLimit_Currency
     public Email Email { get; private set; } = new("");                 // one column: Email
 }
@@ -1053,7 +1061,7 @@ in one millisecond still sort in the order they were made. An `Id = …` written
 constructor or a factory — is [RASK239](diagnostics.md#rask239), an error whose quick-fix deletes it. The
 primary-key index stays append-only as an identity's does, and unique without asking the database. That is what makes the id real before the
 save: an event raised in the factory, a child pointing at its parent, a log line, a redirect to `/orders/{id}` all name
-the row that will be written. `rask new`'s first-entity example and a [generated `Create`](#a-generated-create-and-update) use it. `ORDER BY
+the row that will be written. `rask new`'s first-entity example and a [generated `Create`](#create-and-update-from-a-draft) use it. `ORDER BY
 Id` and paging by it (`Where(o => o.Id > last)`) follow that time on SQL Server, PostgreSQL and SQLite alike — see
 [Guid keys sort by time on every database](data.md#guid-keys-sort-by-time-on-every-database).
 
@@ -1347,7 +1355,7 @@ id is the error [RASK269](diagnostics.md#rask269), as another aggregate's is, an
 the move.
 
 **On a form it is the id it holds.** An entry takes a `BelongsTo<Vehicle>? Vehicle` as the id —
-`VehicleId? vehicle` in a written `Create` or step, and in a [generated one](#a-generated-create-and-update) — so its
+`VehicleId? vehicle` in a written `Create` or step, and in a [generated one](#create-and-update-from-a-draft) — so its
 field is the vehicle's key type, under the reference's name, and a picker binds it with nothing in between:
 
 ```csharp
@@ -1372,8 +1380,11 @@ file it belongs to, as any reference does; the file holds nothing of them (a `Ha
 each through its own delete — its rules asked, its event raised:
 
 ```csharp
-public sealed class TransactionFile : Aggregate<TransactionFileId>, IDeletable
+public sealed partial class TransactionFile : Aggregate<TransactionFileId>
 {
+    public static Task<TransactionFile> Create(CreateRequest r) => Create<TransactionFile>(r);
+    public new void Delete() => base.Delete();
+
     protected override async IAsyncEnumerable<Problem> Deleting()
     {
         var held = await Transaction.Where(t => t.File == Id && t.HeldBy != null).Count();
@@ -1381,8 +1392,11 @@ public sealed class TransactionFile : Aggregate<TransactionFileId>, IDeletable
     }
 }
 
-public sealed class Transaction : Aggregate<TransactionId>, IDeletable
+public sealed partial class Transaction : Aggregate<TransactionId>
 {
+    public static Task<Transaction> Create(CreateRequest r) => Create<Transaction>(r);
+    public new void Delete() => base.Delete();
+
     public BelongsTo<TransactionFile>? File { get; private set; }
     public BelongsTo<GasReturn>? HeldBy { get; private set; }
 
@@ -1413,8 +1427,11 @@ empty collection expression `= []` — nothing else is configured, and no EF `Ha
 generation is written anywhere:
 
 ```csharp
-public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdatable, IDeletable
+public sealed partial class Order : Aggregate<Guid>, IHasTimestamps, IVersioned
 {
+    public void Update(UpdateRequest r) => base.Update(r);
+    public new void Delete() => base.Delete();
+
     public string Reference { get; private set; } = "";
 
     public HasMany<OrderLine> Lines { get; } = [];
@@ -1482,14 +1499,17 @@ version-7 id is time-ordered only to the millisecond and random below it, so two
 way by it. A form's row list (`Form.For(Supply.Update, id)`) reads the children in the order they loaded, so a list
 people edit by place — and expect back as they left it — is one to declare `InOrder`.
 
-**Children made from a form's rows: the generated `Update`, and only it.** When the children are whatever a list of
-rows says — a delivery's parts, a driver's chips — the aggregate says `IUpdatable` and writes no `Update` of its own: the
-generated one takes the children as rows of a generated `{Child}Row` and does the add/change/remove loop, as Rails'
-`accepts_nested_attributes_for` does ([a generated Create and Update](#a-generated-create-and-update)):
+**Children made from a form's rows: `base.Update(draft)`, and only it.** When the children are whatever a list of
+rows says — a delivery's parts, a driver's chips — the aggregate opens `public void Update(UpdateRequest r) => base.Update(r);`
+and writes no `Update` body of its own: the mapping takes the children as rows of a generated `{Child}Row` and does the add/change/remove loop, as Rails'
+`accepts_nested_attributes_for` does ([Create and Update from a draft](#create-and-update-from-a-draft)):
 
 ```csharp
-public sealed class Supply : Aggregate<SupplyId>, IVersioned, IUpdatable
+public sealed partial class Supply : Aggregate<SupplyId>, IVersioned
 {
+    public static Task<Supply> Create(CreateRequest r) => Create<Supply>(r);
+    public void Update(UpdateRequest r) => base.Update(r);
+
     public HasMany<SupplyPart> Parts { get; } = [];
 }
 
@@ -1508,7 +1528,7 @@ await Supply.Update(id, version, …, parts: [
 
 After it, `Parts` is in the rows' order — the order a form posted them, so a part's rule fails under
 `Parts[1].Quantity` as for any child. **Nothing else writes a whole list**: a member holding children assigned in a
-method, or the generated `Update`'s own list write called by hand, is [RASK309](diagnostics.md#rask309). The
+method, or a child list written by hand around `base.Update(draft)`, is [RASK309](diagnostics.md#rask309). The
 aggregate's own verbs — `Parts.Add(part)`, `Parts.Remove(part)` — change one child at a time and stay.
 
 **A child's own rules.** A child has the hooks an aggregate has ([the four hooks](#what-every-save-asks)): `Saving()`
@@ -1576,8 +1596,8 @@ await Order.Update(id, o => o.Lines.First().SetQuantity(5));
 // UPDATE Order     SET Version = Version + 1, UpdatedAt = @now WHERE Id = @id AND Version = @read
 ```
 
-**A generated `Update` takes them as rows, and writes them by `Id`.** An `IUpdatable` `Order` that writes no `Update` of its own
-gets one ([a generated Create and Update](#a-generated-create-and-update)) taking `IEnumerable<OrderLineRow>? lines`,
+**`base.Update(draft)` takes them as rows, and writes them by `Id`.** An `Order` that opens `Update` with the one-liner
+gets an `Update` ([Create and Update from a draft](#create-and-update-from-a-draft)) taking `IEnumerable<OrderLineRow>? lines`,
 each row carrying the child's `Id` so the save knows which stored line it is; its form is `Form.For(Order.Update, id)`,
 a row per line (`f.Lines[i].Quantity`):
 
@@ -1603,7 +1623,7 @@ and severing a child would set that key to `NULL` and leave the row in the table
 navigation, unreachable through the aggregate, and impossible to delete through it either.
 
 Deleting the aggregate follows the same rule: `Order.Delete(id)` removes the order and its lines with it.
-An order that says [`ISoftDeletes`](#choosing-what-a-table-carries) instead of `IDeletable` is different, and deliberately
+An order that says [`ISoftDeletes`](#choosing-what-a-table-carries) instead of the `Delete` opener's hard delete is different, and deliberately
 so: `DeletedAt` is stamped rather than the row removed, so nothing cascades and the lines are still there if the
 order comes back.
 
@@ -1749,8 +1769,11 @@ Both shapes reach a form through an entry, and are saved in the aggregate's one 
 company and the activities it does, a report and its columns:
 
 ```csharp
-public sealed class Company : Aggregate<int>, IUpdatable, IBelongsTo<Tenant>   // Tenant : Aggregate<int>, ITenant
+public sealed partial class Company : Aggregate<int>, IBelongsTo<Tenant> // Tenant : Aggregate<int>, ITenant
 {
+    public static Task<Company> Create(CreateRequest r) => Create<Company>(r);
+    public void Update(UpdateRequest r) => base.Update(r);
+
     public string Name { get; private set; } = "";
     public HasMany<CompanyActivity> Activities { get; } = [];
 }
@@ -1760,7 +1783,7 @@ public sealed partial class CompanyActivity : Entity<(Company, Teaor)> { }    //
 
 **A link — the holder's part and one other, and nothing else — is a list of ids**, written as a **set**: a link is
 added for an id it does not hold yet, removed for one no longer listed, never updated, and the same set in another
-order writes nothing. `Company` writes no `Create` or `Update`, so the [generated ones](#a-generated-create-and-update)
+order writes nothing. `Company` writes no `Create` or `Update`, so the [generated ones](#create-and-update-from-a-draft)
 take it, named after the collection, made singular, plus `Ids` (`Activities` → `activityIds`, `Statuses` →
 `statusIds`, `People` → `personIds`); the singular follows Rails' rules — `ies` → `y`, `es` dropped where it was added
 (after x/ch/sh/ss/zz, and `Statuses`, `Buses`, `Aliases`), a final `s`, and a short list of irregular plurals — and a
@@ -1781,7 +1804,7 @@ Laravel's `$company->teaors()->sync($ids)` and Rails' `company.teaor_ids = ids`.
 
 **A row with fields of its own** — the parts of the key the holder does not give (`ColumnId` here, `TransactionId` for
 `Entity<(DeliveryNote, Transaction)>`) and the row's own fields — is keyed by the caller, so a
-[generated `Update`](#a-generated-create-and-update) does not guess at it, and nothing writes its whole list by hand
+[generated `Update`](#create-and-update-from-a-draft) does not guess at it, and nothing writes its whole list by hand
 ([RASK309](diagnostics.md#rask309)): the aggregate changes it one line at a time, through its own verbs:
 
 ```csharp
@@ -1992,7 +2015,7 @@ public sealed partial class Partner
   parameter shows nothing usable. A row stored before a rule was tightened still loads. **Keep the key ring as long
   as the data**: a ciphertext is only readable with the keys that wrote it.
 - **Never shown.** `ToString()` and the debugger say `••••`, and it has no public member, so a serializer writes `{}`.
-  The read face leaves it out, and an aggregate holding one gets no generated `Create` or `Update` — no form has a
+  The read face leaves it out, and an aggregate holding one cannot be mapped by a `Create` or `Update` draft — no form has a
   field for it unless an operation takes one: it is never prefilled into a form and never sent to a browser.
 - **Set through an operation** that takes the plain value object. `Change<ApiKey>` gives the form an empty field that
   keeps the stored key unless something is typed, and `Secret.Applied` wraps what was typed. Read `Key.Reveal()` in
@@ -2079,11 +2102,11 @@ step and the save in one call, called by the type's name — and **several steps
   `saved: d => …` hook is handed it). A step's entry returns what its method returns: a `void` step's is a `Task`, a
   step that returns its own aggregate (`T`, `Task<T>` or `ValueTask<T>`) gives a `Task<T>`, the saved one.
   `Supply.Delete(id, version)` is a `Task`.
-- **`Supply.New(…)`** runs the same private `Create` and saves nothing (Rails' `new`): the value objects' rules, the
-  tenant and the id are there at once; `Saving()`, `Creating()` and the roles of `Create` are asked when `Save()` inserts it, so
-  a principal `Supply.Create(…)` would refuse cannot insert one through `New` either. It exists for the factory named
-  `Create`.
-- **Several `Create`s.** An aggregate may write several `private static Create(…)` overloads — the form's, and a
+- **`Supply.New(…)`** exists where the `Create` opener maps a draft: it makes the same aggregate and saves nothing
+  (Rails' `new`) — the value objects' rules, the tenant and the id are there at once; `Saving()`, `Creating()` and the
+  roles of `Create` are asked when `Save()` inserts it, so a principal `Supply.Create(…)` would refuse cannot insert one
+  through `New` either.
+- **Several `Create`s.** An aggregate may write several public `Create(…)` openers — the form's, and a
   loader's `Create(FuelFileRow row)` — and each gets its `Supply.Create(…)` and `Supply.New(…)`. `Form.For(Supply.Create)`
   needs no cast: the form is made over the first declared overload (a later one is told so by
   [RASK188](diagnostics.md#rask188)), and its method group converts to that one alone. A loader builds rows with
@@ -2091,14 +2114,17 @@ step and the save in one call, called by the type's name — and **several steps
   roles and its events — exactly what `Supply.Create(row)` asks; a refusal of any row rolls the whole load back, and
   the events go out once each after the commit. `db.BulkInsert(…)` is not that: it asks no `Create` roles, and its fast
   path no `Saving()` ([what bulk insert asks](data-writes.md#what-it-asks--and-what-it-does-not)).
-- **`Create`** is the aggregate's own `private static Supply Create(…)`. An aggregate that writes **no factory at all**
-  gets one generated from what it stores ([a generated Create and Update](#a-generated-create-and-update)).
+- **`Create`** is the aggregate's own public static opener — **a public `Create` is the entry**, and the only one. It
+  maps a draft, `public static Task<Supply> Create(CreateRequest r) => Create<Supply>(r);`
+  ([Create and Update from a draft](#create-and-update-from-a-draft)), or builds the aggregate by hand,
+  `public static Task<Supply> Create(string note) => Create<Supply>(() => new Supply { Note = note });`. A
+  `private static Supply Create(…)` is no entry any more ([RASK357](diagnostics.md#rask357); the quick-fix makes it
+  the opener, same name and parameters, so no call site changes). An aggregate with no opener has no `Supply.Create`.
 - **`Update`** is the aggregate's own `public void Update(…)` — the main edit, the one a form over the whole aggregate
-  makes. Its entry `Supply.Update(id, version, …)` exists only for an aggregate that says
-  **`IUpdatable`**, as `Supply.Delete(id, version)` exists only for an `IDeletable` one. `IUpdatable` without an
-  `Update` gets one generated ([below](#a-generated-create-and-update)) — or, where none can be,
-  [RASK136](diagnostics.md#rask136); an `Update` without `IUpdatable`
-  [RASK137](diagnostics.md#rask137), whose quick-fix adds it.
+  makes — written out, or the one-liner `public void Update(UpdateRequest r) => base.Update(r);`. A public `Update`
+  always gets its entry `Supply.Update(id, version, …)`; there is no marker to say so.
+- **`Delete`** is `public new void Delete() => base.Delete();` (or the same with checks before `base.Delete()`).
+  `Supply.Delete(id, version)` exists only for an aggregate that declares it; without it calling it is a compile error.
 - **Every other public step** — `Distribute`, `Close`, `Submit` — keeps its own name and gets its entry
   whatever the aggregate says: an aggregate that is never edited as a whole may still have steps.
 - **Two shapes side by side.** `Supply.Update(id, version, …)` (the static extension entry, by the type's name) and
@@ -2110,15 +2136,19 @@ step and the save in one call, called by the type's name — and **several steps
   [RASK138](diagnostics.md#rask138) — a suggestion, an error under `<RaskStrict>` — whose quick-fix renames the method,
   its entries and every call (Fix all).
 
-### A generated Create and Update
+### Create and Update from a draft
 
-An aggregate that is its fields — a category, a destination, a tank — needs no factory and no edit written out. One
-that declares **no factory** gets a `Create`, and one that says **`IUpdatable`** and declares **no `Update`** gets an
-`Update`, both generated from what it stores, and both entries like any other: `New`, the dry run, the aggregate's `[Authorize]` and `Form.For`.
+An aggregate that is its fields — a category, a destination, a tank — needs no factory body and no edit written out. It
+**opens** the operation with a public one-liner, and Rask maps the draft onto what the aggregate stores — at compile
+time, in generated code, no reflection:
 
 ```csharp
-public sealed class Truck : Aggregate<TruckId>, IVersioned, IUpdatable, IDeletable
+public sealed partial class Truck : Aggregate<TruckId>, IVersioned
 {
+    public static Task<Truck> Create(CreateRequest r) => Create<Truck>(r);   // the entry X.Create(…)
+    public void Update(UpdateRequest r) => base.Update(r);                   // the entry X.Update(id, version, …)
+    public new void Delete() => base.Delete();                              // the entry X.Delete(id, version)
+
     [Required, StringLength(20)] public string Plate { get; private set; } = "";
     public int Axles { get; }
     public string? Note { get; private set; }
@@ -2128,41 +2158,95 @@ public sealed class Truck : Aggregate<TruckId>, IVersioned, IUpdatable, IDeletab
 
 var truck = await Truck.Create("ABC-123", 3, note: "spare", depot: depotId, wheels: [new WheelRow(Pressure: 2.4m)]);
 await Truck.Update(truck.Id, truck.Version, "ABC-124", 3, wheels: [new WheelRow(2.6m, Id: wheelId)]);
-var draft = Truck.New("XYZ-1", 2);                      // the generated Create, nothing saved
+await Truck.Delete(truck.Id, truck.Version);
+var draft = Truck.New("XYZ-1", 2);                      // built from the same mapping, nothing saved
 ```
 
-- **One parameter per stored property** — a `{ get; }` or `{ get; private set; }` one, in declaration order: one that
-  cannot be null is **required**, one that can (`string?`, `int?`, a nullable value object) is **optional**, defaulting
-  to `null`. The `Id`, the framework's columns, the `TenantId` (the tenant in flight's), a getter (`Shown => …`, a
-  computed property or reference), a secret and a hashed value are never one. A child's row is made of the row alone:
-  the collection sets its parent.
-- **A member under its own `[Authorize]`** — an attribute of the app's own that is one, as ASP.NET's cannot go on a
-  property — is written by the `Update` only for whom its rule admits; for anyone else the stored value stays (no
-  error), and the generated form and editor show it read-only ([who may write a member](data-writes.md#who-may-write-a-member)).
-- **A `BelongsTo<Depot>?` is taken as the id it holds** — `DepotId? depot`.
-- **Children with fields of their own** — `HasMany<Wheel>` — are a list of a generated row,
-  `IEnumerable<WheelRow>? wheels`: `public sealed record WheelRow(decimal Pressure, string? Brand = null, WheelId? Id =
-  null)` beside `Wheel`, its values as the aggregate's are, and its `Id` last. A create adds a child per row; an update
-  **writes** them by `Id` — the one write of a whole list of children ([RASK309](diagnostics.md#rask309)): a row with a child's id writes its values onto that tracked child (so
-  `changed` in the child's `Updating(changed)` sees exactly what moved), a row with none adds one, a child no row
-  names is removed (its `Deleting()` asked) — with the child's rules, a refusal under `Wheels[1].Pressure`. Left out
-  (`null`), an update leaves the children as they are. The aggregate declared `partial`, its `Truck.UpdateRequest`
-  carries them as rows (`r.Wheels`, each with its `Id`), read off the stored children by `UpdateRequest.Of(id)`, so
-  `Ui.Form.Model(Model).OnSubmit(r => Truck.Update(id, r))` edits the children with nothing written by hand.
-- **Links** — a child that is only the other aggregate's key — are the list of ids: `IEnumerable<ActivityId>?
-  activityIds`, written as a set.
-- **The key**: a `Guid` (or a typed id over one) is made, an integer is the store's, and a key only the caller has —
-  a `string`, or an integer `Configure` says is never generated — is the create's first parameter, `id`.
-- **The update is the whole state**, as a form posts it: an optional value left out is written `null`. To change one
-  thing from code, write the step that says so.
-- **Every rule is asked** as for a written one — the value objects as they are made, the attributes, `Saving()` and `Creating()`, the
-  store's rules — and a refusal is under the parameter's field. Who may run it is the aggregate's `[Authorize]`, or
-  one on `Creating()` / `Updating()`, as there is no method of its own to carry it.
-- **What a default cannot set, it does not guess at**: an aggregate holding a secret, a child collection that is no
-  `HasMany`, a child that holds children, or a child keyed by the caller gets neither — write its `Create` (and
-  `Update`; [RASK136](diagnostics.md#rask136) says so for an `IUpdatable` one).
-- **Written wins.** A `private static … Create(…)` of any name, or a `public void Update(…)`, replaces the generated one —
-  and a second `Create` overload or a narrower edit is written the same way, each its own form.
+The one-liners are `protected` members of `Aggregate<TId>` that the aggregate makes public: `Create<TSelf>(draft)`,
+`Update(draft)` and `Delete()`. **Nothing opens by itself** — an aggregate that writes no `Create` opener has no `Truck.Create`, one without the `Update` opener has no `Truck.Update`, one without the `Delete` opener
+has no `Truck.Delete`: calling it is a compile error, and the editor and the row menu offer no Delete for it. Each
+opener **is the entry** — `Truck.Create(request)` runs as one write (its `[Authorize]`, the tenant, one
+`Db.Transaction`, `Creating()` and `Saving()`, the save, the events) and hands back the saved aggregate — and
+`Form.For(Truck.Create)`, `Form.For(Truck.Update, id)`, request binding and per-member refusals bind to it. The
+flattened call sites (`Truck.Create("ABC-123", 3, …)`, `Truck.Update(id, version, "ABC-124", 3, …)`) are generated
+overloads that build the request and call the opener.
+
+`CreateRequest` and `UpdateRequest` are generated from the stored fields of every `partial` aggregate (nested types need
+`partial`) — the default drafts, named by the one-liners above. A hand-written `Create` / `Update` whose parameter is
+not that request keeps a request of its own per entry, as before; so does a hand-written opener with other parameters.
+
+**The mapping rules.** A draft member counts when it is a settable or `init` property or a positional record
+parameter; a get-only computed member is ignored.
+
+- **A field** — the draft's `Name` is the stored `Name` (exact name), of the same type or `T?` for `T` (a null for a
+  required property is a refusal "required" under the member, never a silent drop).
+- **A value object** — the draft holds the value object, or for a one-value one its value, made through its rules; a
+  refusal lands under the member.
+- **A `BelongsTo<Depot>?`** is taken as the id it holds — `DepotId? DepotId`, or `Depot` typed as the id.
+- **Children with fields of their own** — `HasMany<Wheel>` — are an `IEnumerable<WheelRow>? Wheels`: a generated
+  `WheelRow` (`public sealed record WheelRow(decimal Pressure, string? Brand = null, WheelId? Id = null)`), or an app
+  row type with matching fields and an optional `Id`. A create adds a child per row; an update **writes** them by `Id`
+  — a row with a child's id writes its values onto that tracked child (so `changed` in the child's `Updating(changed)`
+  sees exactly what moved), a row with none adds one, a child no row names is removed (its `Deleting()` asked), a
+  `null` list leaves the children as they are. A refusal is under `Wheels[1].Pressure`. Only `base.Update(draft)`
+  writes a whole child list ([RASK309](diagnostics.md#rask309)). `UpdateRequest.Of(id)` reads the request off the
+  stored children, so `Ui.Form.Model(Model).OnSubmit(r => Truck.Update(id, r))` edits them with nothing written by hand.
+- **Links** — a child that is only the other aggregate's key — are `IEnumerable<ActivityId>? ActivityIds`, written as a set.
+- **Null on an update** — an optional member the draft carries as `null` is written `null`: the update is the whole
+  state, as a form posts it. A member the draft does not have at all is left as it is. A required stored member a
+  create draft leaves out is [RASK354](diagnostics.md#rask354).
+- **Never written by a draft**: the `Id` (except in a create whose key only the caller has — a `string`, or an integer
+  `Configure` says is never generated — which is the draft's `Id`), the framework's columns, the `TenantId` (the tenant
+  in flight's), a computed getter, a secret and a hashed value, and a member under an `[Authorize]` the principal is
+  refused (the stored value stays, no error; the generated form and editor show it read-only —
+  [who may write a member](data-writes.md#who-may-write-a-member)). A draft that names one is
+  [RASK356](diagnostics.md#rask356).
+- **Every rule is asked** as for a written write — the value objects as they are made, the attributes, `Saving()` and
+  `Creating()`, the store's rules — and a refusal is under the draft member's field.
+
+A draft that names a member the aggregate does not store is [RASK352](diagnostics.md#rask352), one whose type does not
+map [RASK353](diagnostics.md#rask353), and a draft typed `object` or an interface, which no mapping can be generated
+for, [RASK355](diagnostics.md#rask355).
+
+**A hook between the mapping and the save: `before`.** `Create<T>(draft, before)` maps the draft, runs the callback on
+the new aggregate, then saves — inside the same entry, so its `[Authorize]`, tenant and transaction already hold. The
+callback is `Action<T>` or `Func<T, Task>`:
+
+```csharp
+public static Task<Note> Create(CreateRequest r) => Create<Note>(r, n => n.Author = Current.User.Id);
+```
+
+**A hand-built create: `Create<T>(() => …)`.** When the mapping is not the whole of it — or there is no draft at all —
+the opener builds the aggregate itself, inside the entry's transaction, and the save follows. The build is a
+`Func<T>` or a `Func<Task<T>>`; it is what a `private static` factory used to be, now the entry itself, with the same
+name and parameters:
+
+```csharp
+public static Task<Supply> Create(string note) => Create<Supply>(() => new Supply { Note = note });
+```
+
+An Eszaf-like delivery note maps its draft by hand, then takes the supplies still unlinked:
+
+```csharp
+public static Task<DeliveryNote> Create(DeliveryNoteDraft d, int hours) => Create<DeliveryNote>(async () =>
+{
+    var note = await Built(d, Acting());                    // the hand-mapped draft
+    note.Take(await Unlinked(note, hours));                 // then the supplies not yet on a note
+    return note;
+});
+```
+
+Call sites stay `await DeliveryNote.Create(draft, hours)` and `Form.For(DeliveryNote.Create)`. Every overload runs as the
+entry and returns the saved aggregate; **a public `Create` is the entry**, and a `private static` factory is no entry any
+more ([RASK357](diagnostics.md#rask357) — its fix makes it the opener).
+
+**An opener can say more.** Rask always calls the aggregate's own public `Delete()` — `X.Delete(id, version)`, the
+editor and the row menu alike — so `public new void Delete() { …checks…; base.Delete(); }` runs on every delete. A bare
+internal `Delete()` inside an aggregate that did not opt in binds to the protected base, which marks the aggregate; the
+save then refuses, as it is not deletable.
+
+**Migrating.** `IUpdatable` and `IDeletable` are gone and bind to nothing: [RASK351](diagnostics.md#rask351) flags them
+and its quick-fix (Fix all) removes the marker and writes the opener.
 
 ### Where each rule lives
 
@@ -2200,36 +2284,41 @@ Rask writes beside the aggregate (`SupplyOperations`), so the aggregate needs no
 
 ```csharp
 [Authorize(Roles = Roles.Admin)]                                                            // every write, unless one says otherwise
-public sealed class Supply : Aggregate<SupplyId>, IVersioned, IUpdatable, IDeletable, IBelongsTo<Tenant>
+public sealed class Supply : Aggregate<SupplyId>, IVersioned, IBelongsTo<Tenant>
 {
+    public new void Delete() => base.Delete();
+
     [Authorize(Roles = Roles.Buyer)]
-    private static Supply Create(CompanyId company, SupplyDetails details, IReadOnlyList<SupplyPartSpec> parts) => …;   // the factory
-    public void Update(SupplyDetails details, IReadOnlyList<SupplyPartSpec> parts) { … }   // the main edit (IUpdatable)
+    public static Task<Supply> Create(CompanyId company, SupplyDetails details, IReadOnlyList<SupplyPartSpec> parts) =>
+        Create<Supply>(() => …);   // the opener
+    public void Update(SupplyDetails details, IReadOnlyList<SupplyPartSpec> parts) { … }   // the main edit
     public void SetOpening(Opening opening) { … }                                           // a step of its own
     public bool IsOpen() => …;                                                              // a question: no entry
 }
 
-var supply = await Supply.Create(company, details, parts);   // generated: Create → Save(), the aggregate handed back
-var saved = await Supply.Update(id, version, details, parts);   // generated: Find(id, version) → Update → Save(), the saved aggregate handed back
+var supply = await Supply.Create(company, details, parts);   // the factory's entry: Create → Save(), the aggregate handed back
+var saved = await Supply.Update(id, version, details, parts);   // the entry: Find(id, version) → Update → Save(), the saved aggregate handed back
 await Supply.SetOpening(id, version, opening);              // and first: is the signed-in user an Admin?
-await Supply.Delete(id, version);                           // IDeletable: Find(id, version) → delete
+await Supply.Delete(id, version);                           // the Delete opener: Find(id, version) → delete
 if (await Current.IsAuthorized(supply, nameof(Supply.SetOpening))) { … }   // may the signed-in user run it?
 ```
 
 - **What is an operation.** A public instance method declared on the aggregate, not generic, with no `ref`/`out`/`in`
   parameter, that returns `void`, `Task`, `ValueTask` or the aggregate itself (a fluent `Driver Update(…)`, or a `Task<Driver>`
   / `ValueTask<Driver>`). Its entry returns `Task` for the first three and `Task<Driver>` — the saved aggregate — for
-  the rest; the generated `Update`'s entry always hands back the saved aggregate. A method that returns anything else
+  the rest; an `Update` entry always hands back the saved aggregate. A method that returns anything else
   (an `int`, a `bool`) answers a question and gets no entry; neither do `Saving`, `Creating`, `Updating`, `Deleting`, `On` or a
   method named like a write (`Create`, `Find`, `Delete`, `Save`, `Model`). `Update` gets its entry only on an
-  [`IUpdatable`](#crud-names-create-update-delete) aggregate; every other step gets one whatever the aggregate says.
-- **A factory** is a static method declared on the aggregate that returns it (or a `Task` of it), written `private`:
-  its generated entry reaches it through an `[UnsafeAccessor]`, and `await Supply.Create(…)` asks its `[Authorize]`, builds the
-  aggregate, saves it (its rules asked) in one `Db.Transaction` and hands it back. A factory the caller can see —
-  `public` or `internal` — would win every call over its entry, so it gets none
-  ([RASK173](diagnostics.md#rask173), an error with a quick-fix). Who may run it is the `[Authorize]` on the private
-  method, else the aggregate's.
-- **A delete of its own.** An aggregate that can be deleted (`IDeletable`, `ISoftDeletes`) gets
+  [public `Update`](#crud-names-create-update-delete); every other step gets one whatever the aggregate says.
+- **A `Create` opener** is a public static method that goes through the base `Create<Supply>(…)` — a draft, a
+  draft with a `before` callback, or a build (`Func<Supply>` / `Func<Task<Supply>>`): `await Supply.Create(…)` asks the
+  opener's `[Authorize]`, takes the tenant, then in one `Db.Transaction` builds the aggregate, asks `Creating()` and
+  `Saving()`, saves it, raises its events, and hands back the saved aggregate. A public static method that returns the
+  aggregate without going through the base `Create` would hand back an unsaved aggregate past the entry
+  ([RASK173](diagnostics.md#rask173), an error with a quick-fix that makes it an opener). Who may run it is the
+  `[Authorize]` on the opener, else the aggregate's.
+- **A delete of its own.** An aggregate that opens `Delete` (`public new void Delete() => base.Delete();`; a root under
+  `ISoftDeletes` is stamped, not removed) gets
   `await Supply.Delete(id, version)`: the roles of its `[Authorize]` asked — the one on `Deleting()`, else the aggregate's — then the aggregate loaded at that version, its policy asked of it, and
   deleted in one `Db.Transaction`, its `Deleting()` asked by the delete; a hidden
   `Supply.DryRunDelete(id, version)` tries it with nothing deleted, and `Authorize(supply, "Delete")[…]` shows the
@@ -2305,8 +2394,12 @@ comma-separated. A catalog row every tenant reads but only an administrator chan
 
 ```csharp
 [Authorize(Roles = Roles.Admin)]                    // Create, Update, Delete, every step, every save
-public sealed class Supplier : Aggregate<SupplierId>, IVersioned, IUpdatable, IDeletable
+public sealed partial class Supplier : Aggregate<SupplierId>, IVersioned
 {
+    public static Task<Supplier> Create(CreateRequest r) => Create<Supplier>(r);
+    public void Update(UpdateRequest r) => base.Update(r);
+    public new void Delete() => base.Delete();
+
     [Authorize(Roles = Roles.Customer)]             // …but a customer rates it
     public void Rate(Stars stars) { … }
 
@@ -2324,8 +2417,8 @@ public sealed class Supplier : Aggregate<SupplierId>, IVersioned, IUpdatable, ID
 | a step's entry `X.Rate(id, version, …)` and its `Form.For` | the step's, else the aggregate's |
 | `Save()` of an aggregate loaded by `X.Find(id)` and changed by its own methods | the aggregate's |
 
-- **A factory's rule guards its entry.** `[Authorize(Roles = Roles.Admin)] private static Fueling Create(…)` refuses
-  anyone else the generated `Fueling.Create(…)` and its form — what a user calls. An insert the app's own code makes
+- **A factory's rule guards its entry.** `[Authorize(Roles = Roles.Admin)] public static Task<Fueling> Create(…)` refuses
+  anyone else `Fueling.Create(…)` and its form — what a user calls. An insert the app's own code makes
   (a pump ingester, a job, a loader saving `Fueling.New(…)`) runs with nobody signed in and is not asked it; the
   aggregate's own `[Authorize]`, the rule of every write, is still asked. A step's rule works the same way: its entry
   asks it, a `Save()` after the step does not.
@@ -2495,8 +2588,11 @@ Every save — `Save()`, `Update(id, apply)`, an entry such as `Create(…)`, `D
 domain before anything is written. A rule is written once, on the aggregate, and holds however the row is changed:
 
 ```csharp
-public sealed class Voyage : Aggregate<Guid>, IVersioned, IDeletable
+public sealed partial class Voyage : Aggregate<Guid>, IVersioned
 {
+    public static Task<Voyage> Create(CreateRequest r) => Create<Voyage>(r);
+    public new void Delete() => base.Delete();
+
     private readonly List<Leg> _legs = [];
 
     [Required, StringLength(80)] public string Title { get; private set; } = "";   // a DataAnnotations rule
@@ -2660,8 +2756,11 @@ not the database's. So the held aggregate carries it as state of its own, change
 rules hold to it:
 
 ```csharp
-public sealed partial class Transaction : Aggregate<TransactionId>, IVersioned, IDeletable
+public sealed partial class Transaction : Aggregate<TransactionId>, IVersioned
 {
+    public static Task<Transaction> Create(CreateRequest r) => Create<Transaction>(r);
+    public new void Delete() => base.Delete();
+
     public decimal Litres { get; private set; }
     public BelongsTo<GasReturn>? HeldBy { get; private set; }
 
@@ -2713,14 +2812,14 @@ public enum OrderStatus { Placed, Paid, Shipped, Cancelled }
 public sealed partial record OrderReference(string Value) : Text(Value, MaxLength: 40, Upper: true);
 public sealed partial record TrackingNumber(string Value) : Text(Value, MaxLength: 60, Trim: true);
 
-public sealed partial class Order : Aggregate<OrderId>, IHasTimestamps, IVersioned   // a factory, no IUpdatable, no IDeletable: operations only
+public sealed class Order : Aggregate<OrderId>, IHasTimestamps, IVersioned // a factory, no Update or Delete opener: operations only
 {
     public OrderReference Reference { get; private set; }
     public OrderStatus Status { get; private set; }
     public TrackingNumber? Tracking { get; private set; }
 
-    private static Order Place(OrderReference reference) =>                      // the factory: Order.Place(reference)
-        new() { Reference = reference, Status = OrderStatus.Placed };
+    public static Task<Order> Place(OrderReference reference) =>                 // a public static returning the aggregate goes through the base Create: Order.Place(reference)
+        Create<Order>(() => new Order { Reference = reference, Status = OrderStatus.Placed });
 
     public void Pay()
     {
@@ -2761,12 +2860,12 @@ and changing it, the same rules run through [`Find` and `Save`](#find-change-sav
   nothing outside the aggregate sets `Status` without going through `Ship`. Each entry is one unit of work: the
   aggregate is loaded with its children, the method runs, the version is checked, and any events it
   [raises](#keeping-state-inside-the-aggregate) are saved in the same transaction.
-- **A factory of its own and no `IUpdatable` mean nothing is generated.** A [generated `Create` or
-  `Update`](#a-generated-create-and-update) sets each stored property directly, which is right for a category and
-  wrong here: it could set `Status` without going through `Ship`. Writing `Place` replaces the generated `Create`, and
-  leaving `IUpdatable` off means there is no `Update`. The forms of an aggregate like this are its operations'
+- **A factory of its own and no `Update` opener mean nothing is mapped.** A [mapped `Create` or
+  `Update`](#create-and-update-from-a-draft) sets each stored property directly, which is right for a category and
+  wrong here: it could set `Status` without going through `Ship`. Writing `Place` instead of the `Create` opener, and
+  leaving the `Update` opener out, means there is no `Update`. The forms of an aggregate like this are its operations'
   ([a form over an operation](forms.md#a-form-over-an-operation)).
-- **No `IDeletable` means no `Delete`.** `Order.Delete(id)` is then a compile error. Retiring an order is `Cancel`,
+- **No `Delete` opener means no `Delete`.** `Order.Delete(id)` is then a compile error. Retiring an order is `Cancel`,
   which keeps the row, its history and everything that refers to it.
 
 ### Time in the domain
@@ -2895,7 +2994,7 @@ to a loaded aggregate and saved as an insert. An entity added with its key still
 the save, by name, rather than inserted with an empty key. A key you configured yourself
 (`ValueGeneratedOnAdd()`, a database default) is left as you set it, and an integer key you marked
 `ValueGeneratedNever()` is yours to assign like the rest: `0` is refused, and the aggregate takes its key
-[in `Create(id, …)`](#a-generated-create-and-update).
+[in `Create(id, …)`](#create-and-update-from-a-draft).
 
 **One aggregate refers to another by id.** `Order` holds a `Guid ProductId`, not a `Product`: each aggregate is
 loaded and saved on its own, and a change that spans two follows from an event — or, as [the last resort](#changing-two-aggregates-together--the-last-resort), is saved with it in one transaction.
@@ -3018,8 +3117,12 @@ stored product. The layout is the page's own markup — which fields, in what or
 that ask for different things are two entries: a second `Create` overload, a step of their own.
 
 ```csharp
-public sealed class Product : Aggregate<ProductId>, IHasTimestamps, IVersioned, IUpdatable, IDeletable
+public sealed partial class Product : Aggregate<ProductId>, IHasTimestamps, IVersioned
 {
+    public static Task<Product> Create(CreateRequest r) => Create<Product>(r);
+    public void Update(UpdateRequest r) => base.Update(r);
+    public new void Delete() => base.Delete();
+
     [Required, StringLength(80)] public string Name { get; private set; } = "";
     public Money Price { get; private set; }
     public string? Notes { get; private set; }
@@ -3027,7 +3130,7 @@ public sealed class Product : Aggregate<ProductId>, IHasTimestamps, IVersioned, 
 ```
 
 `Product` writes neither a `Create` nor an `Update`, so it gets both, [generated from what it
-stores](#a-generated-create-and-update): `Product.Create(name, price, notes)` and `Product.Update(id, version, name, price,
+stores](#create-and-update-from-a-draft): `Product.Create(name, price, notes)` and `Product.Update(id, version, name, price,
 notes)`. A create page binds the first:
 
 ```csharp
@@ -3067,8 +3170,8 @@ public sealed partial class EditProductPage : Component
   value held as that value, one of several values as a group (`f.Address.City`; Rask's `Money` and `Pricing` are one field each), a list of rows as rows
   (`f.Wheels[i].Pressure`, `f.Wheels.Add(new())`), a `BelongsTo` as the id a select picks — is an internal type Rask
   writes beside the entry; what the page shows is markup the page writes.
-- **Different forms, different entries.** A short "quick add" and a full create are two `private static Create(…)`
-  overloads, each with its form ([several `Create`s](#crud-names-create-update-delete)); a form that edits one part is
+- **Different forms, different entries.** A short "quick add" and a full create are two public `Create(…)`
+  openers, each with its form ([several `Create`s](#crud-names-create-update-delete)); a form that edits one part is
   a step of its own (`Rename(…)`, `Reprice(…)`), whose form is `Form.For(Product.Reprice, id)`.
 - **What the form must not carry is a parameter, or a step before the save.** The signed-in user, a parent from the
   route: `Create(ProjectId project, string title)` takes it as a parameter the page fills (`f.Project = ProjectId`),
@@ -3085,8 +3188,11 @@ is committed, then the entry's dry run — the rules every save asks and the sto
 ```csharp
 public sealed partial record DestinationName(string Value) : Text(Value, MinLength: 2, MaxLength: 255);
 
-public sealed class Destination : Aggregate<DestinationId>, IUpdatable
+public sealed partial class Destination : Aggregate<DestinationId>
 {
+    public static Task<Destination> Create(CreateRequest r) => Create<Destination>(r);
+    public void Update(UpdateRequest r) => base.Update(r);
+
     public DestinationName Name { get; private set; }
 
     public static void Configure(EntityTypeBuilder<Destination> b) =>
@@ -3159,7 +3265,7 @@ by hand ([`Form.Model(…)`](forms.md#binding-a-data-model)) gets none of this �
 (`.Validate(…)`) and let the save report the index.
 
 **Attributes.** A field is told what the attributes say — on the parameter of a written `Create` or step, and on the
-property a [generated `Create` or `Update`](#a-generated-create-and-update) made the parameter from:
+property a [generated `Create` or `Update`](#create-and-update-from-a-draft) made the parameter from:
 
 | Attribute | The form's control | Every save — so the entry and its dry run | The column |
 | --- | --- | --- | --- |
@@ -3198,12 +3304,11 @@ aggregate's property — a `BelongsTo`'s onto its key column — so a list's col
 
 `IHasForm`, `IHasCreateForm` and `IHasUpdateForm` made a form model of every property an aggregate stored —
 `ProductModel`, `Product.Create(model)`, `Product.Update(id, model)`, `Product.Model(id)`, `product.ToModel()`. They
-make nothing now ([RASK207](diagnostics.md#rask207), whose quick-fix takes the trait off and says `IUpdatable` for an
-edit):
+make nothing now ([RASK207](diagnostics.md#rask207), whose quick-fix takes the trait off; an edit is the `Update` and `Create` openers):
 
 | Before | After |
 |---|---|
-| `class Product : Aggregate<ProductId>, IHasForm` | `class Product : Aggregate<ProductId>, IUpdatable` — a Create and an Update generated from what it stores |
+| `class Product : Aggregate<ProductId>, IHasForm` | `partial class Product : Aggregate<ProductId>` with `public static Task<Product> Create(CreateRequest r) => Create<Product>(r);` and `public void Update(UpdateRequest r) => base.Update(r);` — a Create and an Update mapped from what it stores |
 | `private readonly ProductModel _p = new(); Form.Model(_p).OnSubmit(p => Product.Create(p))` | `Form.For(Product.Create)` |
 | `_p = await Product.Model(id); Form.Model(_p).OnSubmit(p => Product.Update(id, p))` | `Form.For(Product.Update, id)` |
 | `Product.Create(model, p => p.AssignTo(user))` | a parameter of a written `Create(…, UserId owner)`, or a step before `Save()` |
@@ -3216,29 +3321,37 @@ edit):
 ### Choosing what a table carries
 
 A table carries only what the class says. Each trait is a marker interface beside the base, read like a sentence —
-`Company : Aggregate<CompanyId>, IBelongsTo<Tenant>, ISoftDeletes, IUpdatable` — in any order, with nothing to
+`Company : Aggregate<CompanyId>, IBelongsTo<Tenant>, ISoftDeletes` — in any order, with nothing to
 implement: the build reads it. An aggregate that says none — `Aggregate<Guid>` — has no timestamps, no `Version`, no
-entry `Update` and no generated `Delete`: its own columns, its read face, its `Create`, `X.Update(id, x => …)`, and
+entry `Update` and no `Delete`: its own columns, its read face, the operations it opens, `X.Update(id, x => …)`, and
 [`Find` and `Save`](#find-change-save).
 
 | the class says | what the table gets |
 |---|---|
 | `IHasTimestamps` — or `IHasCreatedAt` / `IHasUpdatedAt` for one | `CreatedAt` and `UpdatedAt`, stamped on save |
 | `IVersioned` | a `Version` concurrency token: a save from a stale copy is refused |
-| `IUpdatable` | the entry `X.Update(id, version, …)` over its `Update` — written, or [generated](#a-generated-create-and-update) when it writes none — and `Form.For(X.Update, id)` |
-| `IDeletable` | a generated `X.Delete(id)` that removes the row |
-| `ISoftDeletes` | `DeletedAt` and a filter; on a root the generated `Delete` stamps it instead (no `IDeletable` beside it), on a child its aggregate's removal does — [below](#history-and-the-one-in-force) |
+| `ISoftDeletes` | `DeletedAt` and a filter — a storage trait only. A root is deleted (stamped, the row kept) once it declares the `Delete` opener, and has no `Delete` without one; on a child its aggregate's removal keeps the row — [below](#history-and-the-one-in-force) |
 | `IBelongsTo<Tenant>` | a `TenantId` in the tenant's key type, a filter, a stamp and a foreign key to the tenant — see [Multi-tenancy](multi-tenancy.md). Its children belong to the same tenant at any depth; an aggregate that names a tenant's row says it too ([RASK238](diagnostics.md#rask238)). One read past the tenant is `X.Across("why")` ([one read across tenants](multi-tenancy.md#one-read-across-tenants-xacrossreason)) |
 | `IInfrastructure` | plumbing beside the domain — a queue, a cache, a session — never counted as [a second aggregate](#one-aggregate-per-transaction-manyaggregates) |
 
 `IBelongsTo<Tenant>` names the app's tenant aggregate, the one that says `ITenant`, and the table keeps the tenant in
 that aggregate's key: a `Guid?` for a `Guid` (or `string`) tenant, an `int?` or a `long?` for a numbered one, the
-typed id for a typed one. With neither `IDeletable` nor `ISoftDeletes` there is no `Delete` at all — calling it is a
-compile error, which is what a [behaviour-rich aggregate](#behaviour-rich-aggregates) wants.
+typed id for a typed one. The operations are not traits: `Create`, `Update` and `Delete` are each a public one-liner the aggregate writes
+([above](#create-and-update-from-a-draft)). Without the `Delete` opener there is no `Delete` at all — calling it is a
+compile error, and the editor and the row menu offer none — which is what a [behaviour-rich aggregate](#behaviour-rich-aggregates) wants.
 
 ```csharp
-public sealed class Product : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdatable, IDeletable { }  // what rask new scaffolds
-public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdatable, ISoftDeletes { }   // keep the row when deleted
+public sealed partial class Product : Aggregate<Guid>, IHasTimestamps, IVersioned      // what rask new scaffolds
+{
+    public static Task<Product> Create(CreateRequest r) => Create<Product>(r);
+    public void Update(UpdateRequest r) => base.Update(r);
+    public new void Delete() => base.Delete();                                         // the row is removed
+}
+
+public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned, ISoftDeletes   // keep the row when deleted
+{
+    public new void Delete() => base.Delete();                                         // stamps DeletedAt
+}
 public sealed class Invoice : Aggregate<Guid>, IHasTimestamps, IVersioned { }   // behaviour-rich: no Update, no Delete
 public sealed class Reading : Aggregate<Guid>, IHasCreatedAt { }                 // append-only: no UpdatedAt, no Version
 ```
@@ -3251,8 +3364,7 @@ only for a table that says `ISoftDeletes`.
 A child `Entity` says only the timestamps and `ISoftDeletes` — `OrderLine : Entity<Guid>, IHasTimestamps`,
 `VirtualTank : Entity<VirtualTankId>, IHasTimestamps, ISoftDeletes`. Tenancy, the version, the delete and the
 entries are the aggregate's. A trait the class cannot carry is [RASK146](diagnostics.md#rask146), an error: an
-aggregate's trait on a child, `IDeletable` beside
-`ISoftDeletes`, or `IBelongsTo<T>` of an aggregate other than the one that says `ITenant`.
+aggregate's trait on a child, or `IBelongsTo<T>` of an aggregate other than the one that says `ITenant`.
 
 #### History and the one in force
 
@@ -3314,7 +3426,7 @@ it can actually be expressed.
 
 #### Why the scaffold checks the version and soft-deletes nothing
 
-Both are opt-in, and `rask new` says `IVersioned` and `IDeletable`. They look symmetrical and are not.
+Both are opt-in, and `rask new` says `IVersioned` and opens `Delete`. They look symmetrical and are not.
 
 Soft delete used to be the default and is not any more, because it costs an ordinary application more than the
 recovery is worth. A stamped row still occupies its UNIQUE constraints, so deleting the account `a@b.com` and

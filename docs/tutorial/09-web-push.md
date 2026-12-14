@@ -138,8 +138,10 @@ public enum OrderStatus
     Shipped,
 }
 
-public sealed partial class Order : Aggregate<OrderId>, IHasTimestamps, IVersioned, IUpdatable, IDeletable
+public sealed partial class Order : Aggregate<OrderId>, IHasTimestamps, IVersioned
 {
+    public new void Delete() => base.Delete();
+
     public CustomerEmail Customer { get; private set; }
 
     public ShippingAddress ShipTo { get; private set; }
@@ -154,13 +156,13 @@ public sealed partial class Order : Aggregate<OrderId>, IHasTimestamps, IVersion
 
     public HasMany<OrderLine> Lines { get; } = [];
 
-    private static Order Create(CustomerEmail customer, ShippingAddress shipTo, GiftNote? gift, IReadOnlyList<OrderLineSpec> lines)
+    public static Task<Order> Create(CustomerEmail customer, ShippingAddress shipTo, GiftNote? gift, IReadOnlyList<OrderLineSpec> lines) => Create<Order>(() =>
     {
         var order = new Order { Customer = customer, ShipTo = shipTo, Gift = gift, Account = User.Current?.Id };
         order.Take(lines);
         order.Raise(new OrderPlaced(order.Id, [.. lines.Select(l => new OrderedItem(l.Product, l.Quantity.Value))]));
         return order;
-    }
+    });
 
     public void Update(ShippingAddress shipTo, Change<GiftNote?> gift)
     {
