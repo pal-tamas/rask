@@ -374,7 +374,8 @@ public sealed partial class OperationGenerator
     {
         var formed = Formed(aggregate, signatures, unformed);
         var edited = Edited(aggregate);
-        if (formed.Count == 0 && !edited)
+        var alone = aggregate.Requests.Where(o => RequestReady(aggregate, o)).ToList();
+        if (formed.Count == 0 && !edited && alone.Count == 0)
         {
             return null;
         }
@@ -388,7 +389,7 @@ public sealed partial class OperationGenerator
         }
 
         s.AppendLine();
-        var requested = Requested(aggregate, formed);
+        var requested = Requested(aggregate, formed).Concat(alone).ToList();
         AppendRequests(s, aggregate, requested);
         foreach (var (operation, _) in formed)
         {
@@ -404,12 +405,12 @@ public sealed partial class OperationGenerator
         s.AppendLine(HiddenFqn);
         s.Append(aggregate.Accessibility).Append(" static class ").AppendLine(forms);
         s.AppendLine("{");
-        if (formed.Count > 0)
+        if (formed.Count > 0 || requested.Count > 0)
         {
             AppendRegistrations(s, aggregate, formed, requested);
         }
 
-        AppendFormMembers(s, aggregate, formed);
+        AppendFormMembers(s, aggregate, formed, alone);
         AppendRequestMembers(s, aggregate, requested);
         if (edited)
         {
@@ -421,7 +422,8 @@ public sealed partial class OperationGenerator
     }
 
     // Each formed operation's opening, loader, reader, shapes and rules, then what they share.
-    private static void AppendFormMembers(StringBuilder s, OperatedAggregate aggregate, List<(Operation Operation, bool Marked)> formed)
+    private static void AppendFormMembers(
+        StringBuilder s, OperatedAggregate aggregate, List<(Operation Operation, bool Marked)> formed, List<Operation> alone)
     {
         // A classic extension of the seed, which the chain analyzer knows as an opening that takes the owed steps itself.
         foreach (var (operation, marked) in formed)
@@ -437,12 +439,18 @@ public sealed partial class OperationGenerator
             AppendRules(s, aggregate, operation);
         }
 
+        // A request written alone has no form, but its members are told their shapes and which must be filled as a form's are.
+        foreach (var operation in alone)
+        {
+            AppendShapesAndRequired(s, operation);
+        }
+
         if (aggregate.Editor.Shared)
         {
             AppendSharedRules(s, aggregate);
         }
 
-        AppendShapeHelpers(s, formed);
+        AppendShapeHelpers(s, [.. formed, .. alone.Select(static o => (o, false))]);
         AppendMarkedEntries(s, aggregate, formed);
     }
 

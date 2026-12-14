@@ -47,22 +47,39 @@ public sealed partial class OperationGenerator
     /// <param name="Update">Whether it writes onto a stored aggregate rather than building a new one.</param>
     private sealed record DraftMapping(string Draft, string Method, bool Update);
 
-    /// <summary>The openers of one aggregate, found once: its create openers and its update openers.</summary>
+    /// <summary>
+    ///     Every call of a base write the aggregate makes, found once: its create calls and its update calls, the openers among
+    ///     them — the calls in its public methods — and the draft calls the mapping is written for, whatever method makes them.
+    /// </summary>
     private sealed class OpenerSet(List<Opener> creates, List<Opener> updates)
     {
         public List<Opener> Creates { get; } = creates;
 
         public List<Opener> Updates { get; } = updates;
 
-        public Opener? CreateOf(IMethodSymbol method) => Creates.Find(o => SymbolEqualityComparer.Default.Equals(o.Method, method));
+        /// <summary>The create opener <paramref name="method" /> is: its first base Create, in a public static method.</summary>
+        public Opener? CreateOf(IMethodSymbol method) =>
+            Creates.Find(o => SymbolEqualityComparer.Default.Equals(o.Method, method) && IsPublicStatic(o.Method));
 
-        public Opener? UpdateOf(IMethodSymbol method) => Updates.Find(o => SymbolEqualityComparer.Default.Equals(o.Method, method));
+        /// <summary>The update opener <paramref name="method" /> is: its first base.Update, in a public method.</summary>
+        public Opener? UpdateOf(IMethodSymbol method) =>
+            Updates.Find(o => SymbolEqualityComparer.Default.Equals(o.Method, method) && o.Method is { DeclaredAccessibility: Accessibility.Public, MethodKind: MethodKind.Ordinary });
 
         /// <summary>The public create opener of the generated CreateRequest, or null.</summary>
-        public Opener? CreateRequest => Creates.Find(static o => o.DefaultRequest && o.Method.DeclaredAccessibility == Accessibility.Public);
+        public Opener? CreateRequest => Creates.Find(static o => o.DefaultRequest && IsPublicStatic(o.Method));
 
-        /// <summary>The update opener of the generated UpdateRequest, or null.</summary>
-        public Opener? UpdateRequest => Updates.Find(static o => o.DefaultRequest);
+        /// <summary>The public update opener of the generated UpdateRequest, or null.</summary>
+        public Opener? UpdateRequest =>
+            Updates.Find(static o => o.DefaultRequest && o.Method is { DeclaredAccessibility: Accessibility.Public, MethodKind: MethodKind.Ordinary });
+
+        /// <summary>Any base Create handed the generated CreateRequest, in whatever method.</summary>
+        public Opener? AnyCreateRequest => Creates.Find(static o => o.DefaultRequest);
+
+        /// <summary>Any base.Update handed the generated UpdateRequest, in whatever method.</summary>
+        public Opener? AnyUpdateRequest => Updates.Find(static o => o.DefaultRequest);
+
+        private static bool IsPublicStatic(IMethodSymbol method) =>
+            method is { IsStatic: true, DeclaredAccessibility: Accessibility.Public, MethodKind: MethodKind.Ordinary, IsGenericMethod: false };
     }
 
     private static OpenerSet OpenersOf(INamedTypeSymbol symbol, Compilation compilation, CancellationToken cancellationToken)
@@ -71,13 +88,9 @@ public sealed partial class OperationGenerator
         var updates = new List<Opener>();
         foreach (var method in symbol.GetMembers().OfType<IMethodSymbol>())
         {
-            if (OpenerShape.CreateOpener(method, symbol, compilation, cancellationToken) is { } create)
+            foreach (var call in OpenerShape.Calls(method, symbol, tree => compilation.GetSemanticModel(tree), cancellationToken))
             {
-                creates.Add(create);
-            }
-            else if (OpenerShape.UpdateOpener(method, symbol, compilation, cancellationToken) is { } update)
-            {
-                updates.Add(update);
+                (call.Update ? updates : creates).Add(call);
             }
         }
 
@@ -85,28 +98,41 @@ public sealed partial class OperationGenerator
     }
 
     /// <summary>
-    ///     The draft writes of <paramref name="symbol" />, when it opens one with a draft — or null when it opens none, or
-    ///     stores what no draft can set (RASK353 then says so at each opener).
+    ///     The draft writes of <paramref name="symbol" />: the mapping of every draft its base calls hand in, the synthesized
+    ///     Create and Update over the generated requests — beside a public opener, the entries; with none, the request alone,
+    ///     for every partial aggregate whose name a hand-written write does not claim (D2) — or null when there is nothing to
+    ///     write. A draft call that cannot be mapped is a RASK35x error at the call.
     /// </summary>
     private static DefaultWrites? DefaultsOf(
-        INamedTypeSymbol symbol, DeclaredRoles roles, OpenerSet openers, List<OperationProblem> problems, Compilation compilation,
-        CancellationToken cancellationToken)
+        INamedTypeSymbol symbol, DeclaredRoles roles, OpenerSet openers, List<Operation> operations, List<OperationProblem> problems,
+        Compilation compilation, CancellationToken cancellationToken)
     {
-        var drafted = openers.Creates.Where(static o => o is { Kind: OpenerKind.Draft, DefaultRequest: false } && o.Method.DeclaredAccessibility == Accessibility.Public)
-            .Concat(openers.Updates.Where(static o => o is { Kind: OpenerKind.Draft, DefaultRequest: false }))
+        var drafted = Distinct(openers.Creates.Where(static o => o is { Kind: OpenerKind.Draft, DefaultRequest: false }))
+            .Concat(Distinct(openers.Updates.Where(static o => o is { Kind: OpenerKind.Draft, DefaultRequest: false })))
             .ToList();
-        if (openers.CreateRequest is null && openers.UpdateRequest is null && drafted.Count == 0)
+        var partial = IsPartial(symbol) && compilation.GetTypeByMetadataName(OperationFormType) is not null;
+        // A hand-written Create or Update whose parameters a request holds keeps its own request of that name (Requests.cs).
+        var createClaimed = operations.Exists(static o => o.Factory && Claims(o, CreateName)) ||
+                            symbol.MemberNames.Contains(OpenerShape.CreateRequest, StringComparer.Ordinal);
+        var updateClaimed = operations.Exists(static o => !o.Factory && Claims(o, UpdateName)) ||
+                            symbol.MemberNames.Contains(OpenerShape.UpdateRequest, StringComparer.Ordinal);
+        RefuseClaimed(openers.AnyCreateRequest, createClaimed, "Create", problems);
+        RefuseClaimed(openers.AnyUpdateRequest, updateClaimed, "Update", problems);
+
+        var creates = !createClaimed && (openers.AnyCreateRequest is not null || partial);
+        var updates = !updateClaimed && (openers.AnyUpdateRequest is not null || partial);
+        if (!creates && !updates && drafted.Count == 0)
         {
             return null;
         }
 
         if (CanDefault(symbol, compilation, cancellationToken) is not { } builder)
         {
-            foreach (var opener in drafted.Concat(new[] { openers.CreateRequest, openers.UpdateRequest }.OfType<Opener>()))
+            foreach (var opener in drafted.Concat(new[] { openers.AnyCreateRequest, openers.AnyUpdateRequest }.OfType<Opener>()))
             {
                 problems.Add(new OperationProblem(Rask353.Id, opener.Method.Name,
                     "what " + symbol.Name + " stores — a secret, a child that holds children, a key only the caller has — which no draft sets",
-                    SymbolLocation.From(opener.Method)));
+                    SymbolLocation.From(opener.Call.GetLocation())));
             }
 
             return null;
@@ -120,9 +146,10 @@ public sealed partial class OperationGenerator
 
         Operation? created = null;
         roles.TryGetValue(CreateName, out var createRoles);
-        if (openers.CreateRequest is not null && createRoles is not { Constant: false } && !Clashes(inputs, FactoryEntryParameters))
+        if (creates && Writable(openers.AnyCreateRequest, createRoles, inputs, FactoryEntryParameters, problems))
         {
             AppendDefaultCreate(members, fqn, builder, given, "__" + CreateName + "0");
+            var opener = openers.CreateRequest?.Method.Name;
             created = new Operation(
                 CreateName,
                 TaskFqn + ".FromResult({0})",
@@ -130,25 +157,25 @@ public sealed partial class OperationGenerator
                 new EquatableArray<OperationParameter>(given.Select(i => Parameter(i.Value with { Operation = CreateName }, symbol))),
                 Factory: true,
                 createRoles?.ManyAggregates,
-                Location: location,
+                Location: openers.AnyCreateRequest is { } createCall ? SymbolLocation.From(createCall.Call.GetLocation()) : location,
                 ReturnType: fqn,
                 Synthesized: true,
-                Opener: openers.CreateRequest.Method.Name);
+                Opener: opener,
+                RequestOnly: opener is null,
+                Mapped: openers.AnyCreateRequest is not null);
         }
 
         var mappings = new List<DraftMapping>();
-        var mapped = 0;
         var freshWritten = false;
         foreach (var opener in drafted)
         {
-            var update = !opener.Method.IsStatic;
-            var method = (update ? "__Drafted" : "__Draft") + mapped.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            var update = opener.Update;
+            var method = (update ? "__Drafted" : "__Draft") + mappings.Count.ToString(System.Globalization.CultureInfo.InvariantCulture);
             if (AppendDraftMapping(members, symbol, opener, update ? inputs : given, method, problems) is not { } draft)
             {
                 continue;
             }
 
-            mapped++;
             mappings.Add(new DraftMapping(draft, method, update));
             if (!update && !freshWritten)
             {
@@ -159,14 +186,15 @@ public sealed partial class OperationGenerator
 
         Operation? updated = null;
         roles.TryGetValue(UpdateName, out var updateRoles);
-        var updates = openers.UpdateRequest is not null && updateRoles is not { Constant: false } && !Clashes(inputs, EntryParameters);
-        if (updates || mappings.Exists(static m => m.Update))
+        var updateWritable = updates && Writable(openers.AnyUpdateRequest, updateRoles, inputs, EntryParameters, problems);
+        if (updateWritable || mappings.Exists(static m => m.Update))
         {
             AppendDefaultUpdate(members, fqn, inputs);
         }
 
-        if (updates)
+        if (updateWritable)
         {
+            var opener = openers.UpdateRequest?.Method.Name;
             updated = new Operation(
                 UpdateName,
                 "",
@@ -175,13 +203,72 @@ public sealed partial class OperationGenerator
                 Factory: false,
                 updateRoles?.ManyAggregates,
                 updateRoles?.ForUpdate,
-                Location: location,
+                Location: openers.AnyUpdateRequest is { } updateCall ? SymbolLocation.From(updateCall.Call.GetLocation()) : location,
                 Synthesized: true,
                 ReturnsSelf: true,
-                Opener: openers.UpdateRequest!.Method.Name);
+                Opener: opener,
+                RequestOnly: opener is null,
+                Mapped: openers.AnyUpdateRequest is not null);
         }
 
         return new DefaultWrites(created, updated, members.ToString(), new EquatableArray<RowType>(builder.Rows), new EquatableArray<DraftMapping>(mappings));
+    }
+
+    // Whether a written write of the name gets a request of its own: every parameter is a value a request holds.
+    private static bool Claims(Operation operation, string name) =>
+        string.Equals(operation.Name, name, StringComparison.Ordinal) && operation.Parameters.All(static p => p.Field is not null);
+
+    // One call per draft type: two calls handing the same type in share its mapping.
+    private static IEnumerable<Opener> Distinct(IEnumerable<Opener> calls)
+    {
+        var seen = new List<ITypeSymbol>();
+        foreach (var call in calls)
+        {
+            if (call.Draft is null || !seen.Exists(t => SymbolEqualityComparer.Default.Equals(t, call.Draft)))
+            {
+                if (call.Draft is not null)
+                {
+                    seen.Add(call.Draft);
+                }
+
+                yield return call;
+            }
+        }
+    }
+
+    // A call handing in the generated request where a hand-written write claims its name: that request is the written
+    // write's own, which no mapping writes — RASK353 at the call.
+    private static void RefuseClaimed(Opener? call, bool claimed, string write, List<OperationProblem> problems)
+    {
+        if (call is not null && claimed)
+        {
+            problems.Add(new OperationProblem(Rask353.Id, call.Method.Name,
+                "the " + write + "Request it hands in is the request of the " + write + "(…) written by hand, which no mapping writes — call that "
+                + write + " with its values, or hand in a draft of your own",
+                SymbolLocation.From(call.Call.GetLocation())));
+        }
+    }
+
+    // Whether the synthesized write can be generated: its rule is a constant and no stored member takes a name its entry
+    // needs. When a draft call needs it and it cannot be, RASK353 says why at the call.
+    private static bool Writable(Opener? call, NamedRoles? roles, List<DefaultInput> inputs, string[] taken, List<OperationProblem> problems)
+    {
+        var clash = inputs.Find(i => taken.Contains(i.Value.Name, StringComparer.Ordinal));
+        if (roles is not { Constant: false } && clash is null)
+        {
+            return true;
+        }
+
+        if (call is not null)
+        {
+            problems.Add(new OperationProblem(Rask353.Id, call.Method.Name,
+                clash is not null
+                    ? "the generated request cannot be written, as the stored member '" + Capitalised(clash.Value.Name) + "' takes a name its entry needs — rename the member"
+                    : "the generated request cannot be written, as the write's rule is no constant (RASK172)",
+                SymbolLocation.From(call.Call.GetLocation())));
+        }
+
+        return false;
     }
 
     private static bool Clashes(List<DefaultInput> inputs, string[] taken) =>

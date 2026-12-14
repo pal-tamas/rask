@@ -73,11 +73,18 @@ them until tagged releases begin.
   Diagnostics: **new** RASK351 (retired markers; a soft-deleting root with no `Delete` opener), RASK352 (a draft names an
   unstored member), RASK353 (a draft member's type does not map), RASK354 (a create draft leaves out a required member),
   RASK355 (the draft's type is unknown), RASK356 (a draft names something a draft never writes), RASK357 (a private factory
-  is no entry); **retired** RASK136 and RASK137; **changed** RASK173 (a public static method returns the aggregate without
-  going through the base `Create`; its fix makes it an opener), RASK146 (no `IDeletable` cases), RASK207 (its fix only
-  takes the trait off), RASK309 (only `base.Update(draft)` writes a whole child list).
+  is no entry), RASK361 (a request opener on an aggregate that is not `partial`; its fix adds `partial`, Fix all);
+  **retired** RASK136 and RASK137; **changed** RASK173 (a static method the caller sees hands back an aggregate it has not
+  saved; its fix makes it an opener), RASK146 (no `IDeletable` cases), RASK207 (its fix only takes the trait off), RASK309
+  (only `base.Update(draft)` writes a whole child list).
 
-  Docs: `docs/domain.md#create-and-update-from-a-draft`, `docs/diagnostics.md#rask351`–`#rask357`; llms.txt; `docs/cheatsheet.md`.
+  Every draft the aggregate hands a base write — in an opener or in a method of its own — is mapped at compile time or
+  refused there (RASK352–RASK356), so no draft reaches the base unmapped. **Deliberate limit of this version:** a draft
+  takes children only as rows of the generated `{Child}Row`; a list of a row type of the app's own is RASK353, whose
+  message names the generated row to use.
+
+  Docs: `docs/domain.md#create-and-update-from-a-draft`, `docs/diagnostics.md#rask351`–`#rask357`, `#rask361`; llms.txt;
+  `docs/cheatsheet.md`.
 - **The site's prerender companion compiles on a runner of its own** (internal; owner, 2026-12-11). Three of the site
   publish's seven minutes went to compiling the companion after the browser build; a `prerender companion` job now
   builds it beside the publish and hands it over, and the site job renders the pages with it

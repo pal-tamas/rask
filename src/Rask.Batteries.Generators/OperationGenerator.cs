@@ -152,7 +152,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
 
         // The writes the aggregate opens with a draft are mapped and get their entries; the user, its account's.
         var account = AccountWritesOf(symbol, roles, operations, compilation, cancellationToken);
-        var defaults = AggregateShape.IsAccount(symbol) ? null : DefaultsOf(symbol, roles, openers, problems, compilation, cancellationToken);
+        var defaults = AggregateShape.IsAccount(symbol) ? null : DefaultsOf(symbol, roles, openers, operations, problems, compilation, cancellationToken);
         AddDefaults(operations, defaults);
         operations.AddRange(account?.Forms ?? new EquatableArray<Operation>([]));
 
@@ -190,6 +190,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
             TakenNames = new EquatableArray<string>(symbol.MemberNames.Where(static n => n.EndsWith("Request", StringComparison.Ordinal)).ToList()),
             Mappings = defaults?.Mappings ?? new EquatableArray<DraftMapping>([]),
             Reasons = new EquatableArray<NamedReason>(ManyAggregatesOf(openers, roles)),
+            Requests = new EquatableArray<Operation>(new[] { defaults?.Create, defaults?.Update }.Where(static o => o is { RequestOnly: true }).OfType<Operation>().ToList()),
         });
     }
 
@@ -210,14 +211,15 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
     }
 
     // The Create and Update the draft openers add go first, so their forms are the ones Form.For and the editor take.
+    // A request with no public opener is no write: it is kept apart (RequestsOf), its request generated alone.
     private static void AddDefaults(List<Operation> operations, DefaultWrites? defaults)
     {
-        if (defaults?.Update is { } update)
+        if (defaults?.Update is { RequestOnly: false } update)
         {
             operations.Insert(0, update);
         }
 
-        if (defaults?.Create is { } create)
+        if (defaults?.Create is { RequestOnly: false } create)
         {
             operations.Insert(0, create);
         }
@@ -556,7 +558,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
             context.AddSource(hint, SourceText.From(Render(aggregate), Encoding.UTF8));
 
             var unformed = new List<Unformed>();
-            if (aggregate.Forms && (aggregate.Operations.Count > 0 || aggregate.Delete is not null) &&
+            if (aggregate.Forms && (aggregate.Operations.Count > 0 || aggregate.Delete is not null || aggregate.Requests.Count > 0) &&
                 RenderForms(aggregate, signatures, unformed) is { } forms)
             {
                 context.AddSource(aggregate.FullyQualifiedName.Replace("global::", "") + ".OperationForms.g.cs", SourceText.From(forms, Encoding.UTF8));
@@ -1102,6 +1104,12 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
 
         /// <summary>The reason each create opener gives for writing more than one aggregate, by its name.</summary>
         public EquatableArray<NamedReason> Reasons { get; init; } = new([]);
+
+        /// <summary>
+        ///     The generated requests no public opener takes (D2): <c>CreateRequest</c> / <c>UpdateRequest</c>, written alone,
+        ///     with their readers and rules, for a write the app opens later or a base call in a method of its own.
+        /// </summary>
+        public EquatableArray<Operation> Requests { get; init; } = new([]);
     }
 
     /// <summary>The reason a write gives for writing more than one aggregate (<c>manyAggregates:</c>), under its name.</summary>
@@ -1125,7 +1133,9 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         bool ReturnsSelf = false,
         bool Account = false,
         string? Opener = null,
-        string? Mapping = null);
+        string? Mapping = null,
+        bool RequestOnly = false,
+        bool Mapped = false);
 
     /// <summary>The rows <c>forUpdate:</c> locks: the aggregate's own (no navigation), or one child collection's.</summary>
     private sealed record RowLock(string? Navigation, string? Child);

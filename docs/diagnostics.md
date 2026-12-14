@@ -1,4 +1,4 @@
-# Rask diagnostics (RASK001–RASK151, RASK165–RASK167, RASK169, RASK171–RASK215, RASK227–RASK230, RASK238–RASK245, RASK260–RASK269, RASK295–RASK296, RASK298–RASK304, RASK308–RASK309, RASK316–RASK322, RASK326, RASK351–RASK357, RASKVAL001–RASKVAL002)
+# Rask diagnostics (RASK001–RASK151, RASK165–RASK167, RASK169, RASK171–RASK215, RASK227–RASK230, RASK238–RASK245, RASK260–RASK269, RASK295–RASK296, RASK298–RASK304, RASK308–RASK309, RASK316–RASK322, RASK326, RASK351–RASK357, RASK361, RASKVAL001–RASKVAL002)
 
 Every Rask diagnostic, what triggers it, and how to fix it. Errors block the build; warnings don't
 but flag a real problem; the hidden ones are informational, surfaced only as an IDE suggestion.
@@ -73,6 +73,7 @@ Some diagnostics ship an **IDE quick-fix** (the lightbulb / `Ctrl`+`.`):
 | **RASK326** | reads the id with `?.`: `f.Vehicle.Id` → `f.Vehicle?.Id` (Fix all supported: document, project, solution) |
 | **RASK351** | removes the retired `IUpdatable` / `IDeletable` and writes the opener in its place — `public void Update(UpdateRequest r) => base.Update(r);`, `public new void Delete() => base.Delete();`, `public static Task<X> Create(CreateRequest r) => Create<X>(r);` for an aggregate that relied on the default Create (an existing public `Delete()` gets `new`); adds `public new void Delete() => base.Delete();` to a soft-deleting root with none, and `partial` where a request opener is written (Fix all supported) |
 | **RASK357** | makes the `private static` factory the public opener: same name and parameters, `public static Task<X> Create(…) => Create<X>(() => …)` (Fix all supported) |
+| **RASK361** | declares the aggregate `partial`, so the `CreateRequest` / `UpdateRequest` its opener takes is generated into it (Fix all supported) |
 | **CS0117** on `X.MayY` | the generated `MayY` is gone: writes `await Current.IsAuthorized<X>(nameof(X.Y))` where an `await` can be written (Fix all supported) |
 
 These are delivered by `Rask.Generators.CodeFixes`, packed alongside the analyzers in the
@@ -205,7 +206,7 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK169](#rask169) | Warning | A column's size belongs in its value object |
 | [RASK171](#rask171) | Warning | An operation's parameter takes a name its generated entry needs |
 | [RASK172](#rask172) | Error | How an operation runs is written where its generated entry cannot read it |
-| [RASK173](#rask173) | Error · quick-fix | A public static method returns the aggregate without going through the base `Create` |
+| [RASK173](#rask173) | Error · quick-fix | A static method hands back an aggregate it has not saved |
 | [RASK181](#rask181) | Warning | A FluentValidation rule rules a value object |
 | [RASK182](#rask182) | Warning | A FluentValidation rule disagrees with its column |
 | [RASK183](#rask183) | Error | A value object declares its rules twice |
@@ -293,6 +294,7 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK355](#rask355) | Error | A draft's type is unknown |
 | [RASK356](#rask356) | Error | A draft names something a draft never writes |
 | [RASK357](#rask357) | Error · quick-fix | A private factory is no entry any more |
+| [RASK361](#rask361) | Error · quick-fix | A request opener on an aggregate that is not partial |
 | [RASKVAL001](#raskval001) | Error | Two validators for the same model |
 | [RASKVAL002](#raskval002) | Warning | Validator cannot be constructed automatically |
 
@@ -2152,7 +2154,19 @@ other pairing has no mapping, so the build stops on the draft member.
 public sealed record CreateTruck(string Plate, string Axles);                 // ⛔ RASK353: Axles is an int
 ```
 
-**Fix:** give the draft member the stored type (or the value object, or the id, or the rows).
+Children come only as rows of the generated `{Child}Row` (`IEnumerable<WheelRow>? Wheels`): a list of a row type of the
+app's own is not mapped — a deliberate limit of the first version — and the message names the generated row to use. A
+`CreateRequest` / `UpdateRequest` handed to the base that cannot be generated (a stored member no request holds, a name a
+hand-written `Create` / `Update` keeps for its own request, a stored member named like an entry's parameter) is this
+error too, at the call, so no draft reaches the base unmapped.
+
+```text
+'Truck.Create' hands its write a draft that cannot be mapped: its member 'Wheels' is IEnumerable<WheelSpec>?, which does
+not map onto Truck.Wheels — a draft takes children as rows of the generated WheelRow: declare it
+'IEnumerable<WheelRow>? Wheels' (rows of a type of the app's own are not mapped)
+```
+
+**Fix:** give the draft member the stored type (or the value object, or the id, or the generated rows).
 
 ## RASK354
 
@@ -2200,6 +2214,11 @@ public sealed record UpdateTruck(string Plate, DateTimeOffset UpdatedAt);     //
 
 **A private factory is no entry any more** · Error · quick-fix
 
+```text
+'Supply.Create' is a private factory, which is no entry any more — make it the public opener:
+'public static Task<Supply> Create(…) => Create<Supply>(() => …);'
+```
+
 **A public `Create` is the entry** — the only one. A `private static` method that returns the aggregate used to get a
 generated entry of the same name; it gets none now, so `await Supply.Create(…)` would not compile (or would resolve to
 something else). The factory becomes the opener, with the same name and parameters, so call sites do not change.
@@ -2211,7 +2230,33 @@ public static Task<Supply> Create(string note) => Create<Supply>(() => new Suppl
 
 **Fix:** (**quick-fix available**, **Fix all** supported) it makes the factory the public opener: `public`,
 `Task<X>` as the return type, and the body wrapped in the base `Create<X>(() => …)` (`async () => …` where it awaits).
-An `[Authorize]` on the factory stays on the opener, where it guards the entry.
+An `[Authorize]` on the factory stays on the opener, where it guards the entry. A target-typed `new()` the factory returns
+is given its type (`new Supply()`), so the build lambda binds one overload alone. A private builder the aggregate calls
+itself — `Create<Supply>(() => Built(note))` — is a helper and is not flagged.
+
+## RASK361
+
+**A request opener on an aggregate that is not partial** · Error · quick-fix
+
+```text
+'Truck.Create' takes the generated CreateRequest, which is nested in Truck, but Truck is not declared partial, so it is
+never written — declare it 'partial class Truck'
+```
+
+`CreateRequest` and `UpdateRequest` are generated from what the aggregate stores, nested in it, as a part of the partial
+class the generator writes — for every partial aggregate, whether an opener takes them yet or not, unless a hand-written
+`Create` / `Update` keeps a request of that name for its own parameters. An opener that takes one on an aggregate not
+declared `partial` names a type that is never written; this says so instead of a bare CS0246.
+
+```csharp
+public sealed class Truck : Aggregate<Guid>                                    // ⛔ RASK361 at the opener
+{
+    public static Task<Truck> Create(CreateRequest r) => Create<Truck>(r);
+}
+public sealed partial class Truck : Aggregate<Guid> { … }                      // ✓
+```
+
+**Fix:** (**quick-fix available**, **Fix all** supported) it adds `partial` to the class.
 
 ## RASKVAL001
 
@@ -3790,9 +3835,16 @@ public static void Configure(EntityTypeBuilder<Supply> b)
 
 ## RASK173
 
-**A public static method returns the aggregate without going through the base `Create`** · Error · quick-fix
+**A static method hands back an aggregate it has not saved** · Error · quick-fix
 
-**A public `Create` is the entry** — the only one. It goes through the base `Create<X>(…)`, which runs it as one write
+```text
+'Supply.Create' is a public static method that returns a Supply without going through the base Create, so its caller
+gets one nothing saved — make it the opener, 'Create<Supply>(() => …)', and 'Supply.Create(…)' builds, checks and saves
+it in one write
+```
+
+It fires on a static method the caller can see (public, internal, protected) that returns the aggregate, or a `Task` of
+it; a private one is [RASK357](#rask357). **A public `Create` is the entry** — the only one. It goes through the base `Create<X>(…)`, which runs it as one write
 (the opener's `[Authorize]`, the tenant, one `Db.Transaction`, `Creating()` and `Saving()`, the save, the events) and hands
 back the *saved* aggregate. A public static method that returns the aggregate some other way would hand back an unsaved
 one, past every rule of the entry, so it is refused.

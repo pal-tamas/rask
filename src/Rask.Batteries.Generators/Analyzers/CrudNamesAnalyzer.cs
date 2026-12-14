@@ -89,7 +89,7 @@ public sealed class CrudNamesAnalyzer : DiagnosticAnalyzer
 
         var methods = aggregate.GetMembers().OfType<IMethodSymbol>().ToList();
         foreach (var factory in methods.Where(m => OperationGenerator.IsFactory(m, aggregate) &&
-                                                   OpenerShape.CreateOpener(m, aggregate, context.Compilation, context.CancellationToken) is null))
+                                                   OpenerShape.CreateOpener(m, aggregate, static _ => null, context.CancellationToken) is null))
         {
             if (factory.DeclaredAccessibility != Accessibility.Private)
             {

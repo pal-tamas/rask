@@ -234,7 +234,7 @@ public sealed partial class OperationGenerator
         AppendRequestMappings(s, aggregate, requested);
 
         // The opener of the CreateRequest is `X.Create(request)` itself: no entry of the request is generated over it.
-        var entries = requested.Where(static o => o is not { Factory: true, Synthesized: true, Opener: not null }).ToList();
+        var entries = requested.Where(static o => o is not ({ Factory: true, Synthesized: true, Opener: not null } or { RequestOnly: true })).ToList();
         if (entries.Count == 0)
         {
             return;
@@ -296,6 +296,16 @@ public sealed partial class OperationGenerator
         s.AppendLine("                return failures;");
         s.AppendLine("            }");
         s.AppendLine();
+        if (operation.RequestOnly)
+        {
+            // A request no opener takes has no write to try: what its members are made into is all it is told.
+            s.Append("            return await global::System.Threading.Tasks.Task.FromResult<global::System.Collections.Generic.IReadOnlyList<").Append(FailureFqn)
+                .AppendLine(">>(failures).ConfigureAwait(false);");
+            s.AppendLine("        }");
+            s.AppendLine("    }");
+            return;
+        }
+
         if (!operation.Factory)
         {
             s.AppendLine("            if (!input.__Read)");

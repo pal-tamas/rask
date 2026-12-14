@@ -91,7 +91,7 @@ public abstract class Aggregate<TId> : Entity<TId>, IAggregate, IHasDomainEvents
         _deleteMarked = true;
     }
 
-#pragma warning disable CA1000 // the aggregate's own protected base is the DX: an opener calls Create<Product>(r) bare
+#pragma warning disable CA1000 // an opener calls Create<Product>(r) bare, which only a member of its own base offers, and Aggregate<TId> derives from the generic Entity<TId>: no non-generic base can hold it
     /// <summary>
     ///     Creates a <typeparamref name="TSelf" /> from <paramref name="draft" /> through the mapping the generator writes, and
     ///     saves it as one write: the opener's roles asked, then in one <c>Db.Transaction</c> the draft mapped, its rules asked

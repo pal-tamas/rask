@@ -104,7 +104,7 @@ public sealed partial class OperationGenerator
         StringBuilder s, INamedTypeSymbol aggregate, Opener opener, List<DefaultInput> inputs, string method,
         List<OperationProblem> problems)
     {
-        var update = !opener.Method.IsStatic;
+        var update = opener.Update;
         var operation = opener.Method.Name;
         if (opener.Draft is not INamedTypeSymbol draft || draft.SpecialType == SpecialType.System_Object ||
             draft.TypeKind is TypeKind.Interface or TypeKind.Error or TypeKind.Delegate)
@@ -128,10 +128,7 @@ public sealed partial class OperationGenerator
 
             if (DraftValue(member, input) is not { } value)
             {
-                problems.Add(new OperationProblem(Rask353.Id, operation,
-                    "its member '" + member.Name + "' is " + member.Type.ToDisplayString() + ", which does not map onto " + aggregate.Name + "." +
-                    Capitalised(input.Value.Name),
-                    where));
+                problems.Add(new OperationProblem(Rask353.Id, operation, Unmapped(member, input, aggregate), where));
                 continue;
             }
 
@@ -191,6 +188,23 @@ public sealed partial class OperationGenerator
 
         s.AppendLine("    }");
         return draftType;
+    }
+
+    // Why a draft member does not map. Children come only as rows of the generated row type: a row type of the app's own is
+    // not mapped (a deliberate limit of the first version), and the message names the one to use.
+    private static string Unmapped(IPropertySymbol member, DefaultInput input, INamedTypeSymbol aggregate)
+    {
+        var said = "its member '" + member.Name + "' is " + member.Type.ToDisplayString() + ", which does not map onto " + aggregate.Name + "." +
+                   Capitalised(input.Value.Name);
+        if (input.Value.Rows is not { } rows)
+        {
+            return said;
+        }
+
+        var spec = rows.Spec.Replace("global::", "");
+        var row = spec.Substring(spec.LastIndexOf('.') + 1);
+        return said + " — a draft takes children as rows of the generated " + row + ": declare it 'IEnumerable<" + row + ">? " + member.Name +
+               "' (rows of a type of the app's own are not mapped)";
     }
 
     // The members a draft hands on: its public settable or init properties, positional record parameters among them —

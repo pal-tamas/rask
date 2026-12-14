@@ -15,17 +15,61 @@ public sealed partial class OperationGenerator
 {
     // Whether the operation's request (`Product.CreateRequest`) is generated: a partial aggregate with forms, a field for
     // every parameter, the first operation of its name, and the name free — as Requested picks them.
-    private static bool RequestReady(OperatedAggregate aggregate, Operation operation) =>
-        aggregate.Forms && aggregate.Partial && !operation.Account &&
-        !aggregate.TakenNames.Contains(operation.Name + "Request", StringComparer.Ordinal) &&
-        operation.Parameters.All(static p => p.Field is not null) &&
-        aggregate.Operations.First(o => string.Equals(o.Name, operation.Name, StringComparison.Ordinal)).Equals(operation);
+    private static bool RequestReady(OperatedAggregate aggregate, Operation operation) => WhyNoRequest(aggregate, operation) is null;
+
+    // Why the operation's request is not generated, or null when it is.
+    private static string? WhyNoRequest(OperatedAggregate aggregate, Operation operation)
+    {
+        if (!aggregate.Forms)
+        {
+            return "Rask.Core's forms, which the generated request is made with, are not referenced";
+        }
+
+        if (!aggregate.Partial)
+        {
+            return "the aggregate is not declared partial, so no request can be nested in it (RASK361)";
+        }
+
+        if (operation.Account || aggregate.TakenNames.Contains(operation.Name + "Request", StringComparer.Ordinal))
+        {
+            return "a member of its own takes the name " + operation.Name + "Request";
+        }
+
+        if (operation.Parameters.FirstOrDefault(static p => p.Field is null) is { } unheld)
+        {
+            return "its stored member '" + unheld.Name.TrimStart('@') + "' (" + unheld.Type.Replace("global::", "") + ") is no value a request holds";
+        }
+
+        // A request written alone shares its name with no request a written write keeps (DefaultsOf asks), whatever else is named alike.
+        return operation.RequestOnly ||
+               aggregate.Operations.First(o => string.Equals(o.Name, operation.Name, StringComparison.Ordinal)).Equals(operation)
+            ? null
+            : "an earlier write of the name takes the request";
+    }
+
+    // The generated requests the aggregate's base calls hand in — each must be written, or the call is RASK353 at compile time,
+    // so the run's "no generated mapping" is never met.
+    private static OperatedAggregate WithUnwrittenRequests(OperatedAggregate aggregate)
+    {
+        var problems = aggregate.Problems.ToList();
+        foreach (var operation in aggregate.Operations.Concat(aggregate.Requests).Where(static o => o is { Synthesized: true, Mapped: true, Account: false }))
+        {
+            if (WhyNoRequest(aggregate, operation) is { } why && aggregate.Partial)
+            {
+                problems.Add(new OperationProblem(Rask353.Id, operation.Opener ?? operation.Name, "the generated " + operation.Name + "Request cannot be written: " + why,
+                    operation.Location));
+            }
+        }
+
+        return problems.Count == aggregate.Problems.Count ? aggregate : aggregate with { Problems = new EquatableArray<OperationProblem>(problems) };
+    }
 
     // The synthesized Update's run on the loaded aggregate: the values written, then the opener called with the request
     // filled from what it now holds — so an opener that checks or records something runs on every path, and its mapping
     // writes the same values again. Without a request the values are written alone.
     private static OperatedAggregate WithOpenerCalls(OperatedAggregate aggregate)
     {
+        aggregate = WithUnwrittenRequests(aggregate);
         var operations = aggregate.Operations.ToList();
         var index = operations.FindIndex(static o => o is { Synthesized: true, Factory: false, Account: false, Opener: not null });
         if (index < 0)
@@ -126,7 +170,7 @@ public sealed partial class OperationGenerator
         var creates = new List<(string Draft, string Map)>();
         var updates = new List<(string Draft, string Map)>();
         var forms = aggregate.Name + "OperationForms";
-        foreach (var operation in aggregate.Operations.Where(static o => o is { Synthesized: true, Account: false, Opener: not null }))
+        foreach (var operation in aggregate.Operations.Concat(aggregate.Requests).Where(static o => o is { Synthesized: true, Account: false, Mapped: true }))
         {
             if (!RequestReady(aggregate, operation))
             {
@@ -224,7 +268,7 @@ public sealed partial class OperationGenerator
     // refusal under its member at once, the token unread — then built (`__Create0`) or written onto the aggregate (`__DefaultUpdate`).
     private static void AppendRequestMappings(StringBuilder s, OperatedAggregate aggregate, List<Operation> requested)
     {
-        foreach (var operation in requested.Where(static o => o is { Synthesized: true, Opener: not null }))
+        foreach (var operation in requested.Where(static o => o is { Synthesized: true, Mapped: true }))
         {
             var request = RequestName(aggregate, operation);
             var arguments = string.Join(", ", operation.Parameters.Select(static p => Argument(p)));
