@@ -27,7 +27,17 @@ public sealed class TrimmedDataJourneyTests(PlaywrightFixture playwright) : ICla
         await journey.StepAsync("the page boots and its database is empty", async () =>
         {
             await page.GotoAsync(host.BaseUrl + "/data");
-            await Expect(page.Locator("#note-count")).ToHaveTextAsync("notes=0", Boot);
+            try
+            {
+                await Expect(page.Locator("#note-count")).ToHaveTextAsync("notes=0", Boot);
+            }
+            catch (PlaywrightException error)
+            {
+                // The page says what the database did; the browser console says why.
+                throw new InvalidOperationException(
+                    "The page never listed its notes. Status: " + await page.InnerTextAsync("body")
+                    + "\nConsole:\n  " + string.Join("\n  ", journey.Console), error);
+            }
         });
 
         await journey.StepAsync("a note written through Note.Create is read back through the query", async () =>

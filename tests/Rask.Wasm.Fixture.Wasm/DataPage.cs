@@ -27,7 +27,8 @@ public sealed partial class DataPage(NotesReady ready) : Component
     {
         var notes = Notes;
         return Section[
-            notes.Error is { } failed ? P.Id("data-error")[failed.Message] : null,
+            notes.Error is { } failed ? P.Id("data-error")[failed.ToString()] : null,
+            P.Id("db-status")[$"db={ready.Task.Status} {ready.Task.Exception?.GetBaseException()}"],
             Form.For(Note.Create)[f => [
                 Ui.Field.Bind(() => f.Title).Label("Title"),
                 Ui.Button.Id("add-note").Type(Ui.ButtonType.Submit)["Add note"]
