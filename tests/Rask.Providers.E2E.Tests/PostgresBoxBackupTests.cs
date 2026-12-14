@@ -40,7 +40,13 @@ public sealed class PostgresBoxBackupTests : IAsyncLifetime
         Directory.CreateDirectory(Backup);
         Directory.CreateDirectory(Destination);
         await File.WriteAllTextAsync(Path.Combine(_root, "env"), $"BACKUP_URL={Destination}\nHEARTBEAT_URL=http://127.0.0.1:9/\nDATABASES=\"rask\"\n");
-        _server = new PostgreSqlBuilder(ProviderServer.PostgresImage).WithDatabase("rask").WithBindMount(Backup, "/backup").Build();
+        // Testcontainers turns fsync and full_page_writes off for speed; a backup's doctor rightly refuses that, so they are
+        // put back on (the last -c wins).
+        _server = new PostgreSqlBuilder(ProviderServer.PostgresImage)
+            .WithDatabase("rask")
+            .WithBindMount(Backup, "/backup")
+            .WithCommand("-c", "fsync=on", "-c", "full_page_writes=on")
+            .Build();
         await _server.StartAsync();
         _id = _server.Id[..12];
         await Psql("CREATE TABLE shops (id int PRIMARY KEY, name text NOT NULL);"
