@@ -2,6 +2,7 @@ using System.Text.RegularExpressions;
 using Microsoft.Extensions.DependencyInjection;
 using Rask.Core;
 using Rask.Core.Routing;
+using Rask.Cqrs;
 using Rask.Server.E2E.Tests.Infrastructure;
 using Rask.Site.E2E.Tests.Infrastructure;
 using static Microsoft.Playwright.Assertions;
@@ -117,9 +118,20 @@ public sealed partial class ArchiveJourneyApp : Component
 
 /// <summary>A trailers list as an app writes it: an "Archived" filter in its address and a ⋯ on each row.</summary>
 [Route("/archive-journey")]
-public sealed partial class ArchiveJourneyPage(ArchiveJourneyRows rows) : Component
+public sealed partial class ArchiveJourneyPage : Component
 {
+    private readonly ArchiveJourneyRows _rows;
+
+    public ArchiveJourneyPage(ArchiveJourneyRows rows, IDispatcher dispatcher)
+    {
+        _rows = rows;
+        rows.Announce(() => dispatcher.Publish(new TrailersChanged()));
+    }
+
     [QueryParam] public bool Archived { get; set; }
+
+    // The list, read for the filter in the address and again when an archive or a restore is announced.
+    private Query<List<ArchiveJourneyRows.Trailer>> Trailers => Query(() => _rows.Listed(Archived)).On<TrailersChanged>();
 
     protected override Component? Render()
     {
@@ -129,7 +141,7 @@ public sealed partial class ArchiveJourneyPage(ArchiveJourneyRows rows) : Compon
             filters,
             Ui.Table.Class("w-full")[
                 Ui.TableColumns[Ui.TableColumn["Plate"], Ui.TableColumn.End[Span.Class("sr-only")["Actions"]]],
-                Ui.TableRows[rows.Listed(Archived).Select(row => Ui.TableRow.Key(row.Plate).Id($"row-{row.Plate}")[
+                Ui.TableRows[(Trailers.Data ?? []).Select(row => Ui.TableRow.Key(row.Plate).Id($"row-{row.Plate}")[
                     Ui.TableCell[row.Plate],
                     Ui.TableCell.End[Ui.RowActions.Key(row.Plate).OnEdit(() => { }).Row(row)]
                 ])]
@@ -138,19 +150,32 @@ public sealed partial class ArchiveJourneyPage(ArchiveJourneyRows rows) : Compon
     }
 }
 
+/// <summary>An archive or a restore of a trailer: what the list reads again on.</summary>
+public sealed record TrailersChanged : IEvent;
+
 /// <summary>The trailers, kept for the whole journey: two the reader may archive and one they may not.</summary>
 public sealed class ArchiveJourneyRows
 {
-    private readonly List<Trailer> _rows = [new("ABC-123", mayArchive: true), new("XYZ-789", mayArchive: true), new("LCK-001", mayArchive: false)];
+    private readonly List<Trailer> _rows;
+    private Func<Task> _announce = static () => Task.CompletedTask;
+
+    public ArchiveJourneyRows() =>
+        _rows = [new("ABC-123", mayArchive: true, Changed), new("XYZ-789", mayArchive: true, Changed), new("LCK-001", mayArchive: false, Changed)];
 
     /// <summary>The rows in use, or the archived ones alone.</summary>
-    public IEnumerable<Trailer> Listed(bool archived)
+    public List<Trailer> Listed(bool archived)
     {
         lock (_rows)
         {
             return [.. _rows.Where(row => row.IsArchived == archived)];
         }
     }
+
+    /// <summary>What the page says to announce a change by.</summary>
+    /// <param name="announce">Publishes <see cref="TrailersChanged" />.</param>
+    public void Announce(Func<Task> announce) => _announce = announce;
+
+    private Task Changed() => _announce();
 
     /// <summary>Whether the row of <paramref name="plate" /> is archived now.</summary>
     public bool Archived(string plate)
@@ -162,7 +187,7 @@ public sealed class ArchiveJourneyRows
     }
 
     /// <summary>A trailer's read face as the generated one answers the menu: its rule, its state, its two entries.</summary>
-    public sealed class Trailer(string plate, bool mayArchive) : IArchivableRow
+    public sealed class Trailer(string plate, bool mayArchive, Func<Task> changed) : IArchivableRow
     {
         private volatile bool _archived;
 
@@ -175,13 +200,13 @@ public sealed class ArchiveJourneyRows
         public Task Archive()
         {
             _archived = true;
-            return Task.CompletedTask;
+            return changed();
         }
 
         public Task Restore()
         {
             _archived = false;
-            return Task.CompletedTask;
+            return changed();
         }
     }
 }
