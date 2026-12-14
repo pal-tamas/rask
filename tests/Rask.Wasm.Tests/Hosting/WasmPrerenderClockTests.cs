@@ -13,7 +13,7 @@ public sealed class WasmPrerenderClockTests
         using (WasmPrerender.PinClock(CommitTime))
         {
             var first = Clock.Now;
-            await Task.Delay(50);
+            await Task.Delay(50, TestContext.Current.CancellationToken);
             var later = Clock.Now;
 
             Assert.Equal(new DateTimeOffset(2026, 12, 11, 13, 15, 11, TimeSpan.Zero), first);
