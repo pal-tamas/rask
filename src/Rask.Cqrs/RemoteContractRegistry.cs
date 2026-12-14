@@ -35,6 +35,13 @@ public static class RemoteContractRegistry
     public static IReadOnlyList<RemoteContract> All => _all;
 
     /// <summary>
+    ///     Where a call to an <c>[OffThread]</c> method goes on a page in a browser: the transport to the page's Web
+    ///     Worker, which Rask.Wasm sets as the app starts. Null everywhere else — a server, a prerender pass, a test —
+    ///     where the interceptor at the call site runs the method on the thread pool (or, in a browser, where it is).
+    /// </summary>
+    public static IRemoteDispatch? OffThread { get; set; }
+
+    /// <summary>
     ///     Installs <paramref name="contracts" /> as the complete set owned by
     ///     <paramref name="groupKey" />, replacing anything that key contributed before.
     /// </summary>

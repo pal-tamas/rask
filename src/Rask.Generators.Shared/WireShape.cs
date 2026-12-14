@@ -560,7 +560,7 @@ internal static class WireShape
     //
     // RemoteFile is not part of this. It is the wire-side carrier the transports pass around, and the
     // conversion between the two is emitted into the consumer's own compilation, which sees both.
-    private static bool IsRemoteFile(ITypeSymbol type) =>
+    internal static bool IsRemoteFile(ITypeSymbol type) =>
         string.Equals(type.Name, "IRaskFile", StringComparison.Ordinal) &&
         string.Equals(type.ContainingNamespace?.ToDisplayString(), "Rask.Core.Forms", StringComparison.Ordinal);
 

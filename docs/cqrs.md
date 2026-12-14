@@ -143,8 +143,7 @@ A page does not subscribe to an event: the query it reads names the events it re
 
 ## Who may send it
 
-`[Authorize]` on a handler holds wherever the request comes from: a page's in-process dispatch, an
-[`[OffThread]`](#off-the-pages-thread--offthread) hop, or a job.
+`[Authorize]` on a handler holds wherever the request comes from: a page's in-process dispatch or a job.
 
 ```csharp
 [Authorize(Roles = "admin")]
@@ -203,57 +202,72 @@ the host builder's configuration, so a container that is not a host reads none.
 
 ## Off the page's thread — `[OffThread]`
 
-A handler that works for a while without yielding — `Xlsx.Read` of a large workbook, a big XML parse — holds whatever
-thread runs it. In a browser that is the page's one thread: nothing paints and nothing answers a click until it
-returns. Mark the message `[OffThread]`; the call site does not change:
+Work that runs for a while without yielding — `Xlsx.Read` of a large workbook, a big XML parse — holds whatever thread
+runs it. In a browser that is the page's one thread: nothing paints and nothing answers a click until it returns. Put
+the work in a **static method** that returns a `Task` or a `Task<T>` and mark it `[OffThread]`; the call site stays a
+plain call:
 
 ```csharp
-[OffThread]
-public sealed record ReadFuelings(byte[] File) : IQuery<IReadOnlyList<Fueling>>;
-
-public sealed class ReadFuelingsHandler : IQueryHandler<ReadFuelings, IReadOnlyList<Fueling>>
+public static class Fuelings
 {
-    public Task<IReadOnlyList<Fueling>> Handle(ReadFuelings query) =>
-        Task.FromResult<IReadOnlyList<Fueling>>([.. Xlsx.Read(query.File).Rows.Select(Fueling.From)]);
+    [OffThread]
+    public static Task<IReadOnlyList<Fueling>> Read(byte[] file, CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyList<Fueling>>([.. Xlsx.Read(file).Rows.Select(Fueling.From)]);
 }
 
-var fuelings = await Dispatcher.Query(new ReadFuelings(bytes), cancel.Token);
+var fuelings = await Fuelings.Read(bytes, cancel.Token);
 ```
 
-**In a browser app** the message goes to one **Web Worker** that runs a second .NET runtime beside the page, made from
-the app's own `_framework` files, so there is nothing more to download. The worker starts the first time an
-`[OffThread]` message is sent — or once the first page is on screen, with `host.Configure(c => c.OffThread.Warm = true)`
-— and stays for the next one. The message and its answer cross in the generated [wire encoding](#wire-codecs-and-rask053),
-with a `byte[]` moved beside the JSON as binary rather than turned into base64 (a `byte[]` result too), and an
-`IRaskFile` property read into the request. Authorization and validation run on the page before it leaves, as they
-would have in-process; the handler sees the page's culture.
+The build intercepts every call to the method where it is written. **In a browser app** the call goes to one **Web
+Worker** that runs a second .NET runtime beside the page, made from the app's own `_framework` files, so there is
+nothing more to download. The worker starts at the first `[OffThread]` call — or once the first page is on screen, with
+`host.Configure(c => c.OffThread.Warm = true)` — and stays for the next one. The arguments and the result cross in the
+generated [wire encoding](#wire-codecs-and-rask053), with a `byte[]` moved beside the JSON as binary rather than turned
+into base64 (a `byte[]` result too), and an `IRaskFile` argument read into the call. The method sees the page's culture.
 
-**Cancelling** — the token you pass, or the ambient one — answers the caller at once and cancels `Current.Cancellation`
-inside the handler. A handler that never looks at it (a synchronous `Xlsx.Read`) cannot hear that, so if the worker has
-not answered a second later it is **restarted**: stopped, and started again by the next `[OffThread]` message. Anything
-else that was waiting on it fails with a `RemoteDispatchException`. A page's handlers take their turns, so a **Cancel
-button** reaches a read that the button before it *started* rather than awaited — `_ = ReadAsync(cancel.Token)`, whose
-continuation sets the outcome and calls `StateHasChanged()`; leaving the page cancels the component's own
-`CancellationToken` either way.
+**Parameters** follow the same rule as an event handler's `On(E e, …services)`: a parameter whose type the worker has as
+a service — `HttpClient` (on the page's origin), `ILogger<T>`, `ILoggerFactory` — is the worker's own there, and the
+value the page passed stays behind; every other parameter is **carried**. A trailing `CancellationToken` is the call's
+cancellation and is never carried. On the server, every argument is the one the caller passed.
+
+**Arguments are checked on both sides.** Before the call leaves the page, each record or class argument goes to the
+page's validators, as a request would ([validation](validation.md#an-offthread-call-is-checked-before-it-leaves)); a
+value object argument is read in the worker through its `Create`, so one its rules refuse — or a non-`?` argument
+left `null` — never reaches the method: the call fails with an `UnprocessableContent` naming the parameter.
+
+**Cancelling** — the token you pass, or the ambient one when you pass none — answers the caller at once and cancels the
+method's token (and `Current.Cancellation`) in the worker. A method that never looks at it (a synchronous `Xlsx.Read`)
+cannot hear that, so if the worker has not answered a second later it is **restarted**: stopped, and started again by
+the next `[OffThread]` call. Anything else that was waiting on it fails with a `RemoteDispatchException`. A page's
+handlers take their turns, so a **Cancel button** reaches a read that the button before it *started* rather than
+awaited — `_ = ReadAsync(cancel.Token)`, whose continuation sets the outcome and calls `StateHasChanged()`; leaving the
+page cancels the component's own `CancellationToken` either way.
 
 **Exceptions** come back as the page would have seen them: an `UnprocessableContent` with its failures, a `Conflict`,
 `NotFound` or `Forbidden` with its sentence (the app's own case type stays behind; its base comes along), an
-`OperationCanceledException`, and anything else as a `RemoteDispatchException` whose
-`ProblemType` is the exception's type and whose `Detail` is its text and stack.
+`OperationCanceledException`, and anything else as a `RemoteDispatchException` whose `ProblemType` is the exception's
+type and whose `Detail` is its text and stack.
 
-**The worker has only what a handler can carry across**: the app's Rask.Cqrs handlers, console logging, and an
-`HttpClient` on the page's origin. Program.cs never runs there, so nothing it registers is there either — no DOM, no
-`IJSRuntime`, no `ElementRef`, no `Rask.Ui` service, no signed-in user. Pass the handler what it needs in the message,
-and do the page's part with its result. A handler that asks for a page service, or a message or result with no wire
-encoding, is **RASK123** at build time. `[OffThread]` on an event means nothing — an event is published where it
-happened.
+**The worker has only what the method can carry across**: its arguments, console logging and an `HttpClient` on the
+page's origin. Program.cs never runs there, so nothing it registers is there either — no DOM, no `IJSRuntime`, no
+`ElementRef`, no `Rask.Ui` service, no signed-in user. Pass the method what it needs, and do the page's part with its
+result. The build says what cannot work:
 
-**On the server** an `[OffThread]` handler runs on the thread pool, so the page's live session keeps answering while it
-works.
+- **RASK123** — the method is not static, does not return `Task`/`Task<T>`, is generic, private, an extension method,
+  takes a `ref` parameter or a token that is not last, asks for a page service, or carries `[Authorize]` or
+  `[Uninterruptible]` (one call takes one interceptor); and a call written inside an expression tree, which no
+  interceptor reaches.
+- **[RASK053](#wire-codecs-and-rask053)** — a carried parameter or the result has no wire encoding.
+
+A method taken as a delegate (`Func<Task<int>> read = Fuelings.Read;`) is not a call, so nothing intercepts it: it runs
+where it is invoked. Call the method.
+
+**On the server** an `[OffThread]` method runs on the thread pool, so the page's live session keeps answering while it
+works. A server-rendered app (no `Client/`) builds no codec for it and meets no RASK053.
 
 What it costs, measured on a Release publish in Chromium: the two scripts are 1.3 KB and 0.7 KB minified, fetched only
-when the first `[OffThread]` message is sent; the worker answers its first message about 229 ms later and holds
-about 38 MB of WebAssembly memory beside the page's 46 MB — [`docs/spa.md`](spa.md#work-off-the-pages-thread).
+when the first `[OffThread]` call is made; the worker answers its first call about 229 ms later and holds about 38 MB
+of WebAssembly memory beside the page's 46 MB — [`docs/spa.md`](spa.md#work-off-the-pages-thread).
 
 ### `[LocalOnly]`
 
@@ -263,11 +277,11 @@ marked `[LocalOnly]` too.
 
 ### Wire codecs, and RASK053
 
-What an [`[OffThread]`](#off-the-pages-thread--offthread) message carries to its worker, or a third-party transport
+What an [`[OffThread]`](#off-the-pages-thread--offthread) call carries to its worker, or a third-party transport
 (an assembly marked `[assembly: RaskCqrsTransport]`) to another process, is written by **source-generated**
 `Utf8JsonWriter`/`Utf8JsonReader` codecs, not reflection, so it publishes clean under the WASM/AOT trimmer.
-**RASK053** reports a message or result shape that has no wire encoding. Codecs are generated only for an
-`[OffThread]` message or for a compilation that references a transport, so an app using `Rask.Cqrs` in-process is
+**RASK053** reports a message, argument or result shape that has no wire encoding. Codecs are generated only for an
+`[OffThread]` call or for a compilation that references a transport, so an app using `Rask.Cqrs` in-process is
 unconstrained. Rask ships no HTTP transport: a browser front end or an outside caller uses the
 [minimal API](http-endpoints.md).
 
@@ -311,8 +325,8 @@ The generator validates your handlers at compile time:
 - **RASK028** (error) — a query or command has more than one handler; dispatch would be ambiguous.
 - **RASK029** (warning) — a handler is an open generic or has no public constructor, so it can't be
   registered and is skipped.
-- **RASK123** (error) — an `[OffThread]` message cannot run in a Web Worker: its handler asks for a page service
-  (`IJSRuntime`, `ElementRef`, a `Rask.Ui` service), or the message or its result has no wire encoding.
+- **RASK123** (error) — an `[OffThread]` method cannot run in a Web Worker (see
+  [above](#off-the-pages-thread--offthread)).
 
 A request with **no** handler is not a compile error (the handler may live in another assembly) — it
 throws a clear `InvalidOperationException` at dispatch time.

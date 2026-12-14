@@ -17,9 +17,8 @@ namespace Rask.Batteries.Generators;
 ///         It runs only for a compilation that references a <b>transport</b> — an assembly carrying
 ///         <c>[RaskCqrsTransport]</c>. Rask ships none; a third-party transport carries it. That gate is the whole reason existing code is unaffected: an app
 ///         using Rask.Cqrs purely in-process generates nothing, so the shape rules this generator
-///         enforces (RASK053) never apply to its messages. The one exception is an <c>[OffThread]</c> query or
-///         command, which crosses to the app's own Web Worker: it gets a codec either way, and what would keep it
-///         from running there is RASK123.
+///         enforces (RASK053) never apply to its messages. An <c>[OffThread]</c> method's call, which crosses to the
+///         app's own Web Worker, gets its codec from <see cref="OffThreadGenerator" /> instead.
 ///     </para>
 ///     <para>
 ///         Contracts are collected from the compilation itself and from any referenced assembly that
@@ -36,7 +35,7 @@ public sealed class CqrsCodecGenerator : IIncrementalGenerator
     private const string CqrsAssembly = "Rask.Cqrs";
     private const string WireNamespace = "Rask.Wire";
 
-    private static readonly DiagnosticDescriptor Rask053 = new(
+    internal static readonly DiagnosticDescriptor Rask053 = new(
         "RASK053",
         "Remote message has no wire encoding",
         "Message '{0}' cannot be sent to a remote handler: {1}",
@@ -65,20 +64,6 @@ public sealed class CqrsCodecGenerator : IIncrementalGenerator
                      + "and policy in code no generator can run, and one on the Handle method is never looked at — "
                      + "either would leave the handler open while reading as protected.",
         helpLinkUri: DiagnosticHelp.Link("RASK101"));
-
-    internal static readonly DiagnosticDescriptor Rask123 = new(
-        "RASK123",
-        "[OffThread] message cannot run in a Web Worker",
-        "'{0}' is [OffThread], so its handler runs in a Web Worker beside the page, but {1}",
-        DiagnosticHelp.Category,
-        DiagnosticSeverity.Error,
-        true,
-        description: "In a browser app an [OffThread] query or command crosses to a Web Worker that runs a second .NET "
-                     + "runtime with the app's handlers and nothing of the page: no DOM, no IJSRuntime, no ElementRef, no "
-                     + "Rask.Ui service. The message and its result cross as the generated wire encoding, so both need one, "
-                     + "and the handler may ask only for what the worker has. Pass the handler what it needs in the message, "
-                     + "and do the page's part with the result.",
-        helpLinkUri: DiagnosticHelp.Link("RASK123"));
 
     internal static readonly DiagnosticDescriptor Rask124 = new(
         "RASK124",
@@ -126,9 +111,12 @@ public sealed class CqrsCodecGenerator : IIncrementalGenerator
 
     private static void Execute(SourceProductionContext spc, Compilation compilation)
     {
-        // An [OffThread] message crosses to the app's own Web Worker, which needs its codec whether or not the app
-        // talks to a server. Without a transport, it is the only kind of message that gets one.
-        var transport = ReferencesTransport(compilation);
+        // Without a transport nothing is sent anywhere, and nothing needs a codec.
+        if (!ReferencesTransport(compilation))
+        {
+            return;
+        }
+
         var handlers = DiscoverHandlers(compilation);
 
         var contracts = new List<ContractModel>();
@@ -137,12 +125,6 @@ public sealed class CqrsCodecGenerator : IIncrementalGenerator
             if (spc.CancellationToken.IsCancellationRequested)
             {
                 return;
-            }
-
-            var offThread = IsOffThread(message.Type, message.Kind);
-            if (!transport && !offThread)
-            {
-                continue;
             }
 
             if (message.Kind is RemoteKind.Event)
@@ -159,16 +141,11 @@ public sealed class CqrsCodecGenerator : IIncrementalGenerator
             if (model.Problem is { } problem)
             {
                 spc.ReportDiagnostic(Diagnostic.Create(
-                    offThread ? Rask123 : Rask053,
+                    Rask053,
                     message.Type.Locations.FirstOrDefault(l => l.IsInSource),
                     message.Type.ToDisplayString(),
-                    offThread ? "it has no wire encoding: " + problem : problem));
+                    problem));
                 continue;
-            }
-
-            if (offThread)
-            {
-                ReportPageServices(spc, message.Type, handlers, compilation);
             }
 
             contracts.Add(model);
@@ -271,54 +248,9 @@ public sealed class CqrsCodecGenerator : IIncrementalGenerator
     private static Location? InCompilation(Location? location, Compilation compilation) =>
         location?.SourceTree is { } tree && compilation.ContainsSyntaxTree(tree) ? location : null;
 
-    // [OffThread] on a query or a command. On an event it means nothing — an event is published where it happened —
-    // and so earns it no codec of its own.
-    private static bool IsOffThread(INamedTypeSymbol type, RemoteKind kind) =>
-        kind is RemoteKind.Query or RemoteKind.VoidCommand or RemoteKind.ResultCommand
-        && type.GetAttributes().Any(static a =>
-            a.AttributeClass?.Name is "OffThreadAttribute" &&
-            a.AttributeClass.ContainingNamespace?.ToDisplayString() is CqrsNamespace);
-
-    // The worker builds the handler from a container with nothing of the page in it, so a constructor that asks for a
-    // page service would fail there at the first message — reported here instead, where the handler is written.
-    private static void ReportPageServices(
-        SourceProductionContext spc,
-        INamedTypeSymbol message,
-        Dictionary<string, List<INamedTypeSymbol>> handlers,
-        Compilation compilation)
-    {
-        if (handlers.TryGetValue(message.ToDisplayString(), out var own))
-        {
-            foreach (var handler in own)
-            {
-                ReportPageServices(spc, message, handler, compilation);
-            }
-        }
-    }
-
-    private static void ReportPageServices(
-        SourceProductionContext spc, INamedTypeSymbol message, INamedTypeSymbol handler, Compilation compilation)
-    {
-        foreach (var parameter in handler.InstanceConstructors.SelectMany(static c => c.Parameters))
-        {
-            if (PageOnly(parameter.Type) is not { } service)
-            {
-                continue;
-            }
-
-            spc.ReportDiagnostic(Diagnostic.Create(
-                Rask123,
-                InCompilation(parameter.Locations.FirstOrDefault(), compilation)
-                ?? InCompilation(handler.Locations.FirstOrDefault(), compilation)
-                ?? InCompilation(message.Locations.FirstOrDefault(), compilation),
-                message.ToDisplayString(),
-                $"its handler '{handler.Name}' asks for '{service}', which exists only on the page — pass what the "
-                + "handler needs in the message, and do the page's part with its result"));
-        }
-    }
-
-    // What only the page has: the JavaScript bridge, a rendered element, and the UI kit's services.
-    private static string? PageOnly(ITypeSymbol type)
+    // What only the page has: the JavaScript bridge, a rendered element, and the UI kit's services. An [OffThread]
+    // method's worker has none of them (OffThreadShape).
+    internal static string? PageOnly(ITypeSymbol type)
     {
         var named = type as INamedTypeSymbol;
         var ns = type.ContainingNamespace?.ToDisplayString();
@@ -647,7 +579,7 @@ public sealed class CqrsCodecGenerator : IIncrementalGenerator
     // The sentence a missing required member is refused with: the one a form's required field says (Rask.Rules, from the
     // app's catalog), else the value objects' own (Rask.Data, worded by the same catalog once the app wires it), else
     // the English both of them fall back to.
-    private static string RequiredSentence(Compilation compilation)
+    internal static string RequiredSentence(Compilation compilation)
     {
         if (compilation.GetTypeByMetadataName("Rask.Rules") is { DeclaredAccessibility: Accessibility.Public })
         {
@@ -841,14 +773,14 @@ public sealed class CqrsCodecGenerator : IIncrementalGenerator
     // Rask.Core and Rask.Cqrs, so putting it here keeps the mediator standalone and keeps the server
     // transport free of a Rask.Core reference. A handler therefore receives exactly what a component
     // would hand it in-process - the same type, on every host.
-    private static void AppendUploadedFileAdapter(StringBuilder sb)
+    internal static void AppendUploadedFileAdapter(StringBuilder sb, string name = "__RaskCqrsUploadedFile")
     {
         sb.AppendLine(
-            "internal sealed class __RaskCqrsUploadedFile : global::Rask.Core.Forms.IRaskFile");
+            $"internal sealed class {name} : global::Rask.Core.Forms.IRaskFile");
         sb.AppendLine("{");
         sb.AppendLine("    private readonly global::Rask.Wire.RemoteFile _wire;");
         sb.AppendLine();
-        sb.AppendLine("    public __RaskCqrsUploadedFile(global::Rask.Wire.RemoteFile wire) { _wire = wire; }");
+        sb.AppendLine($"    public {name}(global::Rask.Wire.RemoteFile wire) {{ _wire = wire; }}");
         sb.AppendLine();
         sb.AppendLine("    public string Name => _wire.Name;");
         sb.AppendLine();

@@ -59,8 +59,6 @@ Rask.Cqrs.IRemoteRequestValidator
 Rask.Cqrs.IRequestValidator<TRequest>
 Rask.Cqrs.LocalOnlyAttribute
 Rask.Cqrs.LocalOnlyAttribute.LocalOnlyAttribute() -> void
-Rask.Cqrs.OffThreadAttribute
-Rask.Cqrs.OffThreadAttribute.OffThreadAttribute() -> void
 Rask.Cqrs.EventDispatch
 Rask.Cqrs.EventPublishStrategy
 Rask.Cqrs.EventPublishStrategy.Sequential = 0 -> Rask.Cqrs.EventPublishStrategy
@@ -300,3 +298,5 @@ static Rask.Cqrs.GeneratedDispatch.Command<TCommand>(System.IServiceProvider! pr
 static Rask.Cqrs.GeneratedDispatch.Durable<TEvent, THandler>(System.IServiceProvider! provider, object! e, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
 static Rask.Cqrs.GeneratedDispatch.Publish<TEvent>(System.IServiceProvider! provider, object! e, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
 static Rask.Cqrs.GeneratedDispatch.Query<TQuery, TResult>(System.IServiceProvider! provider, object! request, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+static Rask.Cqrs.RemoteContractRegistry.OffThread.get -> Rask.Cqrs.IRemoteDispatch?
+static Rask.Cqrs.RemoteContractRegistry.OffThread.set -> void

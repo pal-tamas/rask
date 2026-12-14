@@ -35,7 +35,7 @@
   -->
   <ItemGroup>
     <InternalsVisibleTo Include="Rask.Data"/>
-    <!-- [OffThread]'s browser half: the page's dispatch and the worker's executor live here, the postMessage there. -->
+    <!-- [OffThread]: the worker runs a call by its RemoteContract, and the page and the worker live in Rask.Wasm. -->
     <InternalsVisibleTo Include="Rask.Wasm"/>
     <InternalsVisibleTo Include="Rask.Wasm.Tests"/>
     <InternalsVisibleTo Include="Rask.Cqrs.Tests"/>

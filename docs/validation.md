@@ -159,10 +159,11 @@ A delete of a row that is still referenced —
 `UnprocessableContent` but an `InUse` (a `Conflict`, **409**), its sentence under the empty key, because it is about
 no field.
 
-### An `[OffThread]` message is checked before it leaves
+### An `[OffThread]` call is checked before it leaves
 
-An [`[OffThread]`](cqrs.md#off-the-pages-thread--offthread) message is validated **before** it is sent to its
-worker, so an invalid command costs nothing but the check. The worker runs the same rules again.
+Each record or class argument of an [`[OffThread]`](cqrs.md#off-the-pages-thread--offthread) call is validated
+**before** the call is sent to its worker, so an invalid one costs nothing but the check. In the worker each value
+object argument is read again through its rules, and a non-`?` argument left `null` is refused there.
 
 Catch **both**: a rejection caught before the hop and one that only the worker could evaluate are both an
 `UnprocessableContent`, with the same field map in `Errors`.

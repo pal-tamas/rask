@@ -173,7 +173,7 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK120](#rask120) | Warning | An event callback captures a `for` loop's variable |
 | [RASK121](#rask121) | Warning | A `[JSInvokable]` method is not `public` |
 | [RASK122](#rask122) | Warning | The signed-in user is kept without following `IUserProvider.Changed` |
-| [RASK123](#rask123) | Error | An `[OffThread]` message cannot run in a Web Worker |
+| [RASK123](#rask123) | Error | An `[OffThread]` method cannot run in a Web Worker |
 | [RASK124](#rask124) | Warning | An event's handlers disagree on who may publish it remotely |
 | [RASK126](#rask126) | Warning | Lazy-loading proxies on a context that does not allow lazy loading |
 | [RASK127](#rask127) | Error | A value object declared from a base record is made past its rules |
@@ -1241,6 +1241,16 @@ public sealed record Search(IFilter Filter) : IQuery<Hit[]>;
 // ✓ a concrete type has one shape, so both sides agree on it
 public sealed record Search(TextFilter Filter) : IQuery<Hit[]>;
 ```
+
+The same holds for what an [`[OffThread]`](cqrs.md#off-the-pages-thread--offthread) call carries to its Web Worker:
+each carried parameter and the result.
+
+```csharp
+[OffThread]
+public static Task<int> Count(ISheet sheet) => …;   // ✗ RASK053 — its parameter 'sheet' cannot be encoded
+```
+
+A server-rendered app (no `Client/`) sends no `[OffThread]` call to a worker, so it builds no codec and meets no RASK053.
 
 **Supported shapes.** `bool`, the numeric types, `char`, `string`, `Guid`, `DateTime`,
 `DateTimeOffset`, `DateOnly`, `TimeOnly`, `TimeSpan`, `Uri`, enums (encoded as their number, so
@@ -2861,28 +2871,42 @@ private void OnUserChanged(object? sender, EventArgs e)
 
 ## RASK123
 
-**An `[OffThread]` message cannot run in a Web Worker** · Error
+**An `[OffThread]` method cannot run in a Web Worker** · Error
 
-In a browser app an [`[OffThread]`](cqrs.md#off-the-pages-thread--offthread) query or command runs in a Web Worker
-beside the page: a second .NET runtime with the app's Rask.Cqrs handlers and nothing of the page — no DOM, no
-`IJSRuntime`, no `ElementRef`, no `Rask.Ui` service, nothing Program.cs registered. The message and its result cross in
-the generated wire encoding. So two things that would only fail once the worker ran the handler are reported here:
+In a browser app a call to an [`[OffThread]`](cqrs.md#off-the-pages-thread--offthread) method runs in a Web Worker
+beside the page: a second .NET runtime with nothing of the page — no DOM, no `IJSRuntime`, no `ElementRef`, no
+`Rask.Ui` service, no signed-in user, nothing Program.cs registered. The call is intercepted where it is written and
+its arguments cross in the generated wire encoding. So what would only fail once the worker ran the method — or what
+no interceptor can reach — is reported here:
 
 ```csharp
-[OffThread]
-public sealed record ReadSheet(byte[] File) : IQuery<ISheet>;          // ✗ RASK123 — an interface has no wire encoding
+public sealed class Sheets
+{
+    [OffThread]
+    public Task<int> Count(byte[] file) => …;                       // ✗ RASK123 — not static: the worker has no instance
 
-public sealed class ReadSheetHandler(IJSRuntime js)                     // ✗ RASK123 — IJSRuntime exists only on the page
-    : IQueryHandler<ReadSheet, ISheet> { … }
+    [OffThread]
+    public static int Rows(byte[] file) => …;                       // ✗ RASK123 — returns int, not Task or Task<T>
+
+    [OffThread]
+    public static Task<int> Read(byte[] file, IJSRuntime js) => …;  // ✗ RASK123 — IJSRuntime exists only on the page
+}
 ```
 
 ```text
-'Demo.ReadSheet' is [OffThread], so its handler runs in a Web Worker beside the page, but its handler 'ReadSheetHandler' asks for 'Microsoft.JSInterop.IJSRuntime', which exists only on the page — pass what the handler needs in the message, and do the page's part with its result
+'Demo.Sheets.Read(byte[], Microsoft.JSInterop.IJSRuntime)' is [OffThread], so it runs in a Web Worker beside the page, but its parameter 'js' is 'Microsoft.JSInterop.IJSRuntime', which exists only on the page — pass what the method needs, and do the page's part with its result
 ```
 
-**Fix:** answer with a record the codec can encode (the shapes [RASK053](#rask053) lists), and give the handler what it
-needs in the message instead of a page service — do the page's part (a toast, a focus, a download) with the result,
-after the `await`. A handler that does not need to leave the page's thread does not need `[OffThread]`.
+The other shapes it reports: a generic method, a private one (the generated call cannot reach it), an extension
+method, a `ref`/`out`/`in` parameter, a `CancellationToken` that is not the one last parameter, `[Authorize]` on
+the method (the worker has no signed-in user), `[Uninterruptible]` on it (a call takes one interceptor), and a call
+written inside an expression tree.
+
+**Fix:** a static method that returns `Task` or `Task<T>`, reachable from the project (internal or public), whose
+parameters are what it works on — a carried value, the worker's own `HttpClient` or `ILogger<T>`, and a last
+`CancellationToken`. Do the page's part (a toast, a focus, a download) with the result, after the `await`, and check
+who may do it on the page before the call. Work that does not need to leave the page's thread does not need
+`[OffThread]`. An argument or a result with no wire encoding is [RASK053](#rask053).
 
 ## RASK124
 

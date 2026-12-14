@@ -168,7 +168,9 @@ origin and frame limits (`Rask.Server.Tests/Security`), passkey replay and forge
    variant listed before its page kept the shell's integrity.
 2. **Wasm file streams** (`WasmFileBackend`, `WasmFileStream`, `WasmDownloadSink`): only cancellation
    is tested. Unit.
-3. **Off-thread hosting** is proven only by E2E (`OffThreadTests`); its message routing is unit-testable.
+3. **Off-thread hosting**: the call routing, the codec and the worker's executor are unit-tested in process
+   (`Rask.Wasm.Tests/Hosting/OffThreadDispatchTests`); the postMessage line and the second runtime only by E2E
+   (`OffThreadJourneyTests`).
 
 ## Duplicates and tests to retire
 

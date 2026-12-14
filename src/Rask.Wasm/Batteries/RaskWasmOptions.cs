@@ -37,7 +37,7 @@ public sealed class RaskWasmOptions
     public ToastOptions Toasts { get; } = new();
 
     /// <summary>
-    /// The Web Worker that runs <c>[OffThread]</c> queries and commands beside the page:
+    /// The Web Worker that runs <c>[OffThread]</c> methods beside the page:
     /// <c>c.OffThread.Warm = true</c> starts it at boot rather than at the first one.
     /// </summary>
     public OffThreadOptions OffThread { get; } = new();

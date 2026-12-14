@@ -3,15 +3,20 @@ using System.Collections.Concurrent;
 using System.Globalization;
 using System.Text;
 using Microsoft.Extensions.DependencyInjection;
+using Rask.Cqrs;
 
-namespace Rask.Cqrs.Tests;
+namespace Rask.Wasm.Tests.Hosting;
 
-// The page and the worker of a browser app, in one process: the page's container sends through OffThreadDispatch, and
-// the line between them is a channel that hands the frame to the worker's executor — the whole path but postMessage.
+// The page and the worker of a browser app, in one process: a call to an [OffThread] method goes through the interceptor
+// the build wrote at its call site to OffThreadDispatch, and the line between page and worker is a channel that hands
+// the frame to the worker's executor — the whole path but postMessage. Without a worker (RemoteContractRegistry.OffThread
+// null) the same call runs on the thread pool, as on a server.
+//
+// One class, so its tests — which set the process-wide worker and the gate — run one after another.
 public sealed class OffThreadDispatchTests
 {
     [Fact]
-    public async Task An_off_thread_query_is_answered_by_the_worker_in_the_pages_language()
+    public async Task An_off_thread_call_is_answered_by_the_worker_in_the_pages_language()
     {
         using var app = new BrowserApp();
         var previous = CultureInfo.CurrentCulture;
@@ -20,7 +25,7 @@ public sealed class OffThreadDispatchTests
         string answer;
         try
         {
-            answer = await app.Page.Query(new WhereAmI("sheet"), TestContext.Current.CancellationToken);
+            answer = await OffThreadSamples.WhereAmI("sheet");
         }
         finally
         {
@@ -37,12 +42,12 @@ public sealed class OffThreadDispatchTests
         using var app = new BrowserApp();
         var bytes = Enumerable.Range(0, 100_000).Select(static i => (byte)(i % 251)).ToArray();
 
-        var sum = await app.Page.Query(new SumBytes(bytes), TestContext.Current.CancellationToken);
+        var sum = await OffThreadSamples.SumBytes(bytes);
 
         Assert.Equal(bytes.Sum(static b => (long)b), sum);
         var header = Header(app.Channel.LastFrame!);
         Assert.True(header.Length < 1_000, $"the header was {header.Length} bytes: the array went into the JSON");
-        Assert.Matches("\"m\":\\{\"[Bb]ytes\":0\\}", header);
+        Assert.Contains("\"m\":{\"bytes\":0}", header, StringComparison.Ordinal);
         Assert.Equal(bytes.Length + header.Length + sizeof(int), app.Channel.LastFrame!.Length);
     }
 
@@ -51,9 +56,31 @@ public sealed class OffThreadDispatchTests
     {
         using var app = new BrowserApp();
 
-        var reversed = await app.Page.Query(new Reversed([1, 2, 3, 250]), TestContext.Current.CancellationToken);
+        var reversed = await OffThreadSamples.Reversed([1, 2, 3, 250]);
 
         Assert.Equal([250, 3, 2, 1], reversed);
+    }
+
+    [Fact]
+    public async Task A_service_parameter_is_the_workers_own_and_never_crosses()
+    {
+        using var app = new BrowserApp();
+        using var pages = new HttpClient { BaseAddress = new Uri("https://page.example/") };
+
+        var answer = await OffThreadSamples.Shout("hi", [1, 2, 3], pages);
+
+        Assert.Equal("HI 3 https://shop.example/", answer);
+        Assert.DoesNotContain("page.example", Header(app.Channel.LastFrame!), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_carried_argument_left_null_is_refused_by_the_worker_under_its_name()
+    {
+        using var app = new BrowserApp();
+
+        var thrown = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => OffThreadSamples.Hire(null!));
+
+        Assert.Equal(["Applicant"], Assert.Single(thrown.Failures).Fields);
     }
 
     [Fact]
@@ -61,8 +88,7 @@ public sealed class OffThreadDispatchTests
     {
         using var app = new BrowserApp();
 
-        var thrown = await Assert.ThrowsAnyAsync<UnprocessableContent>(
-            () => app.Page.Send(new Refuse("Email"), TestContext.Current.CancellationToken));
+        var thrown = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => OffThreadSamples.Refuse("Email"));
 
         var failure = Assert.Single(thrown.Failures);
         Assert.Equal("Not like that.", failure.Message);
@@ -74,8 +100,7 @@ public sealed class OffThreadDispatchTests
     {
         using var app = new BrowserApp();
 
-        var thrown = await Assert.ThrowsAnyAsync<Conflict>(
-            () => app.Page.Send(new Decline("conflict"), TestContext.Current.CancellationToken));
+        var thrown = await Assert.ThrowsAnyAsync<Conflict>(() => OffThreadSamples.Decline("conflict"));
 
         var failure = Assert.Single(thrown.Failures);
         Assert.Equal("The slot is taken.", thrown.Sentence);
@@ -89,8 +114,7 @@ public sealed class OffThreadDispatchTests
     {
         using var app = new BrowserApp();
 
-        var thrown = await Assert.ThrowsAnyAsync<NotFound>(
-            () => app.Page.Send(new Decline("missing"), TestContext.Current.CancellationToken));
+        var thrown = await Assert.ThrowsAnyAsync<NotFound>(() => OffThreadSamples.Decline("missing"));
 
         Assert.Equal("There is no such dock.", thrown.Sentence);
     }
@@ -100,8 +124,7 @@ public sealed class OffThreadDispatchTests
     {
         using var app = new BrowserApp();
 
-        var thrown = await Assert.ThrowsAnyAsync<Forbidden>(
-            () => app.Page.Send(new Decline("refused"), TestContext.Current.CancellationToken));
+        var thrown = await Assert.ThrowsAnyAsync<Forbidden>(() => OffThreadSamples.Decline("refused"));
 
         Assert.IsNotType<NotAdmitted>(thrown);
         Assert.Equal("Only the office may close it.", Assert.Single(thrown.Failures).Message);
@@ -112,8 +135,7 @@ public sealed class OffThreadDispatchTests
     {
         using var app = new BrowserApp();
 
-        var thrown = await Assert.ThrowsAsync<NotAdmitted>(
-            () => app.Page.Send(new Decline("unadmitted"), TestContext.Current.CancellationToken));
+        var thrown = await Assert.ThrowsAsync<NotAdmitted>(() => OffThreadSamples.Decline("unadmitted"));
 
         Assert.False(thrown.IsAuthenticated);
         Assert.Equal("Decline requires a signed-in user, and nobody is signed in.", thrown.Message);
@@ -124,12 +146,11 @@ public sealed class OffThreadDispatchTests
     {
         using var app = new BrowserApp();
 
-        var thrown = await Assert.ThrowsAsync<RemoteDispatchException>(
-            () => app.Page.Send(new Break("the sheet is empty"), TestContext.Current.CancellationToken));
+        var thrown = await Assert.ThrowsAsync<RemoteDispatchException>(() => OffThreadSamples.Break("the sheet is empty"));
 
         Assert.Contains("the sheet is empty", thrown.Message, StringComparison.Ordinal);
         Assert.Equal(typeof(InvalidOperationException).FullName, thrown.ProblemType);
-        Assert.Contains("BreakHandler", thrown.Detail, StringComparison.Ordinal);
+        Assert.Contains("OffThreadSamples.Break", thrown.Detail, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -137,7 +158,7 @@ public sealed class OffThreadDispatchTests
     {
         using var app = new BrowserApp();
 
-        var download = await app.Page.Query(new Export("periods.csv"), TestContext.Current.CancellationToken);
+        var download = await OffThreadSamples.Export("periods.csv");
 
         using var content = new MemoryStream();
         await download.WriteTo(content, TestContext.Current.CancellationToken);
@@ -146,49 +167,68 @@ public sealed class OffThreadDispatchTests
     }
 
     [Fact]
-    public async Task A_handler_that_gives_up_in_the_worker_is_a_cancellation_on_the_page()
+    public async Task A_method_that_gives_up_in_the_worker_is_a_cancellation_on_the_page()
     {
         using var app = new BrowserApp();
 
-        var thrown = await Assert.ThrowsAnyAsync<OperationCanceledException>(
-            () => app.Page.Query(new GiveUp("nothing left to read"), TestContext.Current.CancellationToken));
+        var thrown = await Assert.ThrowsAnyAsync<OperationCanceledException>(() => OffThreadSamples.GiveUp("nothing left to read"));
 
         Assert.Equal("nothing left to read", thrown.Message);
     }
 
     [Fact]
-    public async Task The_pages_validator_refuses_a_message_before_it_leaves_for_the_worker()
+    public async Task The_methods_token_is_the_work_in_progresss_cancellation_in_the_worker()
+    {
+        using var app = new BrowserApp();
+
+        var hears = await OffThreadSamples.Hears(TestContext.Current.CancellationToken);
+
+        Assert.True(hears);
+    }
+
+    [Fact]
+    public async Task The_pages_validator_refuses_an_argument_before_the_call_leaves_for_the_worker()
     {
         var validator = new NamesRequired();
         using var app = new BrowserApp(validator: validator);
 
-        var thrown = await Assert.ThrowsAsync<FieldsRefused>(
-            () => app.Page.Query(new WhereAmI(""), TestContext.Current.CancellationToken));
+        var thrown = await Assert.ThrowsAsync<FieldsRefused>(() => OffThreadSamples.Hire(new Applicant("")));
 
-        Assert.Equal(["Name it."], thrown.Errors["Label"]);
+        Assert.Equal(["Name them."], thrown.Errors["Name"]);
         Assert.Equal(0, app.Channel.Calls);
     }
 
     [Fact]
-    public async Task A_message_the_pages_validator_admits_goes_on_to_the_worker()
+    public async Task An_argument_the_pages_validator_admits_goes_on_to_the_worker()
     {
         var validator = new NamesRequired();
         using var app = new BrowserApp(validator: validator);
 
-        var answer = await app.Page.Query(new WhereAmI("sheet"), TestContext.Current.CancellationToken);
+        var answer = await OffThreadSamples.Hire(new Applicant("Ada"));
 
-        Assert.StartsWith("sheet on the worker", answer, StringComparison.Ordinal);
+        Assert.Equal("hired Ada", answer);
         Assert.Equal(1, validator.Asked);
     }
 
     [Fact]
-    public async Task Cancelling_cancels_the_handlers_token_in_the_worker_and_restarts_nothing()
+    public async Task A_number_or_a_string_is_never_put_to_the_pages_validator()
+    {
+        var validator = new NamesRequired();
+        using var app = new BrowserApp(validator: validator);
+
+        await OffThreadSamples.WhereAmI("sheet");
+
+        Assert.Equal(0, validator.Asked);
+    }
+
+    [Fact]
+    public async Task Cancelling_cancels_the_methods_token_in_the_worker_and_restarts_nothing()
     {
         // A grace no loaded runner outlasts: what is asserted is that a worker that answers is not restarted, so the test
-        // waits for that answer rather than for a fixed time — 100 ms was shorter than a busy gate's thread-pool hop.
+        // waits for that answer rather than for a fixed time.
         using var app = new BrowserApp(grace: TimeSpan.FromSeconds(30));
         using var cancellation = new CancellationTokenSource();
-        var call = app.Page.Query(new WaitPolitely(7), cancellation.Token);
+        var call = OffThreadSamples.WaitPolitely(7, cancellation.Token);
         await app.Gate.Entered.Task.WaitAsync(TestContext.Current.CancellationToken);
 
         await cancellation.CancelAsync();
@@ -201,11 +241,11 @@ public sealed class OffThreadDispatchTests
     }
 
     [Fact]
-    public async Task A_cancelled_handler_that_never_yields_answers_the_caller_at_once_and_has_its_worker_restarted()
+    public async Task A_cancelled_method_that_never_yields_answers_the_caller_at_once_and_has_its_worker_restarted()
     {
         using var app = new BrowserApp();
         using var cancellation = new CancellationTokenSource();
-        var call = app.Page.Query(new Grind(3), cancellation.Token);
+        var call = Called(() => OffThreadSamples.Grind(3), cancellation.Token);
         await app.Gate.Entered.Task.WaitAsync(TestContext.Current.CancellationToken);
 
         await cancellation.CancelAsync();
@@ -220,7 +260,7 @@ public sealed class OffThreadDispatchTests
     public async Task A_call_waiting_on_a_worker_that_restarts_fails_rather_than_hanging()
     {
         using var app = new BrowserApp();
-        var call = app.Page.Query(new Grind(4), TestContext.Current.CancellationToken);
+        var call = OffThreadSamples.Grind(4);
         await app.Gate.Entered.Task.WaitAsync(TestContext.Current.CancellationToken);
 
         app.Channel.Restart();
@@ -231,11 +271,9 @@ public sealed class OffThreadDispatchTests
     }
 
     [Fact]
-    public async Task On_a_server_an_off_thread_handler_runs_on_the_pool_so_the_sessions_thread_is_never_held()
+    public async Task Without_a_worker_an_off_thread_method_runs_on_the_pool_so_the_sessions_thread_is_never_held()
     {
-        var gate = new Gate();
-        var services = new ServiceCollection().AddSingleton(gate).AddRaskCqrs().BuildServiceProvider();
-        var dispatcher = services.GetRequiredService<IDispatcher>();
+        var gate = Gate.Current = new Gate();
         var session = new SessionContext();
         var previous = SynchronizationContext.Current;
         Task<int> call;
@@ -243,7 +281,7 @@ public sealed class OffThreadDispatchTests
         SynchronizationContext.SetSynchronizationContext(session);
         try
         {
-            call = dispatcher.Query(new Grind(9), TestContext.Current.CancellationToken);
+            call = OffThreadSamples.Grind(9);
         }
         finally
         {
@@ -258,10 +296,37 @@ public sealed class OffThreadDispatchTests
         Assert.Equal(9, await call);
     }
 
+    [Fact]
+    public async Task Without_a_worker_a_service_parameter_is_the_callers_own()
+    {
+        using var pages = new HttpClient { BaseAddress = new Uri("https://page.example/") };
+
+        var answer = await OffThreadSamples.Shout("hi", [1, 2], pages);
+
+        Assert.Equal("HI 2 https://page.example/", answer);
+    }
+
+    [Fact]
+    public async Task Without_a_worker_the_methods_token_is_still_the_work_in_progresss_cancellation()
+    {
+        using var cancellation = new CancellationTokenSource();
+
+        var hears = await OffThreadSamples.Hears(cancellation.Token);
+
+        Assert.True(hears);
+    }
+
     private static string Header(byte[] frame) =>
         Encoding.UTF8.GetString(frame, sizeof(int), BinaryPrimitives.ReadInt32LittleEndian(frame));
 
-    // What a live session's handler runs under: a context of its own, which the handler must not be held on.
+    // A method with no token of its own is cancelled through the work in progress's, as a page's component is.
+    private static Task<int> Called(Func<Task<int>> call, CancellationToken cancellationToken)
+    {
+        using var ambient = Ambient.Enter(cancellationToken);
+        return call();
+    }
+
+    // What a live session's handler runs under: a context of its own, which the method must not be held on.
     private sealed class SessionContext : SynchronizationContext;
 
     private sealed class BrowserApp : IDisposable
@@ -273,29 +338,29 @@ public sealed class OffThreadDispatchTests
 
         public BrowserApp(TimeSpan? grace = null, IRemoteRequestValidator? validator = null)
         {
-            OffThreadInvokers.Install();
-            _worker = new ServiceCollection().AddSingleton(Gate).AddSingleton<WorkerSide>().AddRaskCqrs().BuildServiceProvider();
+            Gate.Current = Gate;
+            _worker = new ServiceCollection()
+                .AddSingleton<WorkerSide>()
+                .AddSingleton(static _ => new HttpClient { BaseAddress = new Uri("https://shop.example/") })
+                .BuildServiceProvider();
             Channel = new InProcessChannel(new OffThreadWorker(_worker));
-            var page = new ServiceCollection()
-                .AddSingleton(Gate)
-                .AddRaskCqrs()
-                .AddSingleton(sp => new OffThreadDispatch(sp, Channel, grace ?? ShortGrace));
+            var page = new ServiceCollection();
             if (validator is not null)
             {
                 page.AddSingleton(validator);
             }
 
             _page = page.BuildServiceProvider();
+            RemoteContractRegistry.OffThread = new OffThreadDispatch(Channel, grace ?? ShortGrace, _page);
         }
 
         public Gate Gate { get; } = new();
 
         public InProcessChannel Channel { get; }
 
-        public IDispatcher Page => _page.GetRequiredService<IDispatcher>();
-
         public void Dispose()
         {
+            RemoteContractRegistry.OffThread = null;
             Gate.Release.Set();
             _page.Dispose();
             _worker.Dispose();
