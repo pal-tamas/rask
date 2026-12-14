@@ -23,7 +23,7 @@ them until tagged releases begin.
   `Delete()` inside an aggregate that did not opt in binds to the protected base (it marks the aggregate; the save refuses:
   not deletable). `CreateRequest` / `UpdateRequest` are generated from the stored fields of every `partial` aggregate
   (the default drafts; a hand-written `Create` / `Update` with other parameters keeps its own request), and the draft is
-  mapped onto the aggregate at compile time, no reflection (docs/domain.md#create-and-update-from-a-draft). The default
+  mapped onto the aggregate at compile time, no reflection (docs/domain.md#create-and-update-from-a-draft). A stored member no form field holds — a record that derives from no `Value` — is carried by the request as its own type (refused as required while null), so the requests are written for every partial aggregate; such an operation still gets no `Form.For` (RASK188). The default
   Create an aggregate with no factory used to get, and the generated default Update, are gone — open them.
 
   Before → after:

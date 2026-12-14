@@ -244,6 +244,47 @@ public class DraftMappingGeneratorTests
         Assert.Contains("the CreateRequest it hands in is the request of the Create(…) written by hand", diagnostic.GetMessage(System.Globalization.CultureInfo.InvariantCulture), StringComparison.Ordinal);
     }
 
+    // A record that derives from no Value is no field a form holds; the generated requests still carry it as it is.
+    [Fact]
+    public void A_stored_record_no_form_field_holds_is_carried_by_the_generated_requests_as_it_is()
+    {
+        const string source = """
+            using System;
+            using System.Threading.Tasks;
+            using Rask.Data;
+
+            namespace Billing
+            {
+                public sealed record Total(decimal Amount, string Currency);
+
+                public sealed partial class Invoice : Aggregate<Guid>, IVersioned
+                {
+                    private Invoice() { }
+                    public string Title { get; private set; } = "";
+                    public Total Sum { get; private set; } = new(0m, "EUR");
+                    public Total? Discount { get; private set; }
+
+                    public static Task<Invoice> Create(CreateRequest r) => Create<Invoice>(r);
+                    public void Update(UpdateRequest r) => base.Update(r);
+                }
+            }
+            """;
+
+        var run = Run(source);
+
+        var forms = run.GeneratedSource("Billing.Invoice.OperationForms");
+
+        Assert.Empty(run.GeneratedCompileErrors());
+        Assert.DoesNotContain(run.Diagnostics, static d => d.Id.StartsWith("RASK35", StringComparison.Ordinal));
+        Assert.Contains("public sealed class CreateRequest", forms, StringComparison.Ordinal);
+        Assert.Contains("public sealed class UpdateRequest", forms, StringComparison.Ordinal);
+        Assert.Contains("public global::Billing.Total? Sum { get; set; }", forms, StringComparison.Ordinal);
+        Assert.Contains("public global::Billing.Total? Discount { get; set; }", forms, StringComparison.Ordinal);
+        Assert.Contains("input.Sum ?? throw", forms, StringComparison.Ordinal);
+        Assert.Contains("Sum = aggregate.Sum", forms, StringComparison.Ordinal);
+        Assert.DoesNotContain("InvoiceCreateInput", forms, StringComparison.Ordinal);
+    }
+
     // The text of the generated method that starts at `name`, through its closing brace.
     private static string Method(string generated, string name)
     {
