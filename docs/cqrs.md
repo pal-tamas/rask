@@ -260,7 +260,7 @@ result. The build says what cannot work:
 - **[RASK053](#wire-codecs-and-rask053)** — a carried parameter or the result has no wire encoding.
 
 A method taken as a delegate (`Func<Task<int>> read = Fuelings.Read;`) is not a call, so nothing intercepts it: it runs
-where it is invoked. Call the method.
+where it is invoked — warned as [RASK350](diagnostics.md#rask350). Call it inside a lambda.
 
 **On the server** an `[OffThread]` method runs on the thread pool, so the page's live session keeps answering while it
 works. A server-rendered app (no `Client/`) builds no codec for it and meets no RASK053.

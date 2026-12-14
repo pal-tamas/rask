@@ -283,6 +283,7 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK321](#rask321) | Error | A delete cascades across aggregates |
 | [RASK322](#rask322) | Error | A static method of one aggregate writes another |
 | [RASK326](#rask326) | Warning · quick-fix | The Id of an optional reference is read without proof it is set |
+| [RASK350](#rask350) | Warning | An `[OffThread]` method is taken as a delegate |
 | [RASKVAL001](#raskval001) | Error | Two validators for the same model |
 | [RASKVAL002](#raskval002) | Warning | Validator cannot be constructed automatically |
 
@@ -5793,3 +5794,21 @@ The message: *A Fueling static method writes only Fuelings; change a Chip throug
 
 **Fix:** move the write to a static method of `Chip` (`Chip.HandOver(chip, driver)`), and let the fuelings follow from
 the event it raises — a handler on `Fueling` that calls `Fueling.RematchFor(…)`.
+
+## RASK350
+
+**An `[OffThread]` method is taken as a delegate** · Warning
+
+An [`[OffThread]`](cqrs.md#off-the-pages-thread--offthread) method leaves the page's thread through an interceptor
+the build writes around each **call**. A method group is not a call: the delegate is invoked later, where no
+interceptor reaches, so the method runs on whatever thread invokes it — in a browser the page's own, which it then
+holds.
+
+```csharp
+Func<Task<string>> read = Workbooks.Ping;            // ✗ RASK350 — runs on the page's thread when invoked
+Ui.Button.OnClick(Workbooks.Refresh)["Refresh"];     // ✗ RASK350
+
+Func<Task<string>> read = () => Workbooks.Ping();    // ✓ the call inside the lambda is intercepted
+```
+
+**Fix:** call the method inside a lambda. `nameof(Workbooks.Ping)` is no delegate and says nothing.

@@ -32,7 +32,7 @@ them until tagged releases begin.
   `Create` in the worker. Exceptions come back as before (`UnprocessableContent`, `Conflict`, `NotFound`, `Forbidden`,
   `OperationCanceledException`, else `RemoteDispatchException`). RASK123 now refuses a method the worker cannot run —
   not static, not `Task`/`Task<T>`, generic, private, a page service parameter, `[Authorize]`/`[Uninterruptible]` on it
-  — and a call inside an expression tree. `[Authorize]` on an `[OffThread]` message's handler no longer applies: the
+  — and a call inside an expression tree; RASK350 warns on the method taken as a delegate. `[Authorize]` on an `[OffThread]` message's handler no longer applies: the
   worker has no signed-in user, so check on the page before the call. The worker, its channel and its answers move from
   Rask.Cqrs into Rask.Wasm; `c.OffThread.Warm` is unchanged. The dispatcher no longer looks every request type up for
   `[OffThread]`. Docs: `docs/cqrs.md#off-the-pages-thread--offthread`, `docs/spa.md#work-off-the-pages-thread`.
