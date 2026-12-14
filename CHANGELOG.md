@@ -263,6 +263,9 @@ them until tagged releases begin.
   `ConfirmLeaveLeave` read "Elveti a módosításokat?", "Mégse" and "Elvetés" now.
 
 ### Fixed
+- **The breadcrumb trail says the list once at an editor's address** (Rask.Ui). `Ui.AppFrame` wrote the list twice at
+  `/drivers/new` and `/drivers/7/edit` (a link back to the list, then the page's own title, the same words). The editor's
+  address is the list with its dialog open, so the trail is the list's: home › group › list.
 - **A save after EF Core built the model again is written, not refused** (Rask.Data). What a `Find` read is remembered
   for the next `Save` as values of the model it was read through. EF Core keeps the models of every context sharing
   its internal services in one cache of bounded size and builds one again once the cache lets it go, and its new
