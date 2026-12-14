@@ -1,4 +1,4 @@
-# Rask diagnostics (RASK001–RASK151, RASK165–RASK167, RASK169, RASK171–RASK215, RASK227–RASK229, RASK238–RASK245, RASK260–RASK269, RASK295–RASK296, RASK298–RASK304, RASK308–RASK309, RASK319–RASK322, RASK326, RASKVAL001–RASKVAL002)
+# Rask diagnostics (RASK001–RASK151, RASK165–RASK167, RASK169, RASK171–RASK215, RASK227–RASK229, RASK238–RASK245, RASK260–RASK269, RASK295–RASK296, RASK298–RASK304, RASK308–RASK309, RASK316–RASK322, RASK326, RASKVAL001–RASKVAL002)
 
 Every Rask diagnostic, what triggers it, and how to fix it. Errors block the build; warnings don't
 but flag a real problem; the hidden ones are informational, surfaced only as an IDE suggestion.
@@ -278,6 +278,9 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK304](#rask304) | Info | An initializer the database cannot default to |
 | [RASK308](#rask308) | Error · quick-fix | A read face's navigation compared with the default id |
 | [RASK309](#rask309) | Error | A child list is written by hand |
+| [RASK316](#rask316) | Error | A query reads a member of a code |
+| [RASK317](#rask317) | Error | A code is not declared as Rask writes one |
+| [RASK318](#rask318) | Error | Two values of a code are stored as the same value |
 | [RASK319](#rask319) | Error | A `HasMany` of another aggregate |
 | [RASK320](#rask320) | Error | An entity is the part of more than one parent |
 | [RASK321](#rask321) | Error | A delete cascades across aggregates |
@@ -5657,6 +5660,59 @@ await Supply.Update(id, version, …, parts: [new SupplyPartRow(…, Id: kept), 
 
 **Fix:** say `IUpdatable` and leave `Update` to Rask — its rows name each child by `Id` — or change the children one at
 a time with the aggregate's `Add` and `Remove`.
+
+## RASK316
+
+**A query reads a member of a code** · Error
+
+A code — a record deriving from `Rask.Values.Code` or `Code<TValue>` ([a fixed set in code](domain.md#a-fixed-set-in-code-code))
+— is stored as its value alone. Its `Name`, its `Code`, whether it is retired and any data the record carries live in
+the code, so no database compares, orders or selects by them. Reported for a member of a code read inside a lambda
+that becomes an expression tree: a LINQ query, Rask's or EF Core's. A lambda over rows already read is a delegate and is
+left alone, and so is one handed to a method of the `Rask` namespace (the kit's columns and bound controls), which names a member rather than querying it.
+
+```csharp
+Invoice.Where(i => i.Open).OrderBy(i => i.FuelType.Name);            // ⛔ RASK316 — names live in code
+Invoice.Where(i => i.FuelType == FuelType.Diesel);                   // ✓ the code itself is its column
+Invoice.Where(i => kinds.Contains(i.Kind)).OrderBy(i => i.FuelType); // ✓
+
+var rows = await Invoice.Where(i => i.Open).ToListAsync();
+rows.OrderBy(i => i.FuelType.Name);                                  // ✓ in memory
+```
+
+**Fix:** compare or order by the code itself, or read the rows and use the member in memory.
+
+## RASK317
+
+**A code is not declared as Rask writes one** · Error
+
+A record deriving from `Rask.Values.Code` or `Code<TValue>` gets `All`, `Every`, `Create`, `Name` and its equality
+generated into it, so it must be `sealed partial` (and so must every type it is nested in); it is the set of values
+itself, so it derives from `Code` or `Code<TValue>` directly and is not generic; and its values are stored as a
+`string`, an `int`, a `long`, a `short` or a `byte`.
+
+```csharp
+public partial record Kind : Code<string> { … }                   // ⛔ RASK317 — not sealed
+public sealed partial record Rate : Code<decimal> { … }           // ⛔ RASK317 — no decimal column of codes
+public sealed partial record Kind : Code<string> { … }            // ✓
+```
+
+**Fix:** declare it `sealed partial`, directly from `Code` or `Code<TValue>` of one of those types.
+
+## RASK318
+
+**Two values of a code are stored as the same value** · Error
+
+A column holds a code's stored value and a read finds the value by it, so two statics stored as the same value would
+read back as one of them. Reported where the second static's initializer names the same literal as an earlier one.
+
+```csharp
+public static readonly Fuel Diesel = new(1, "D");
+public static readonly Fuel Petrol = new(1, "P");                 // ⛔ RASK318 — both stored as 1
+```
+
+**Fix:** give each value a stored value of its own. A value no longer used is kept and marked `[Retired]`, never
+reused: rows stored with it still read as it.
 
 ## RASK319
 

@@ -87,6 +87,14 @@ internal sealed class CoreHungarian : IRaskStringSource
         RaskString.ValidationValueTaken => "Ilyen {0} már létezik: {1}.",
         RaskString.ValidationTakenByAnother => "A {0} már egy másik {1}é.",
         RaskString.ValidationInUseBy => "A {0} nem törölhető, mert {1} hivatkozik rá. Előbb törölje a rá hivatkozó tételeket, vagy állítsa át őket máshová.",
+        _ => Codes(key),
+    };
+
+    // A code declared in code (Rask.Values.Code): a value it does not declare, one it has retired.
+    private static string? Codes(RaskString key) => key switch
+    {
+        RaskString.ValidationCodeUnknown => "„{0}” nem választható érték.",
+        RaskString.ValidationCodeRetired => "{0} már nem választható.",
         _ => null,
     };
 }

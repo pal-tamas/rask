@@ -104,7 +104,8 @@ internal static partial class AggregateShape
             named.OriginalDefinition.SpecialType == SpecialType.System_Nullable_T ||
             IsEntity(named) ||
             IsCollection(named) ||
-            IsFrameworkType(named))
+            IsFrameworkType(named) ||
+            IsCode(named))
         {
             return false;
         }

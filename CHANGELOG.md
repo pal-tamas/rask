@@ -25,6 +25,17 @@ them until tagged releases begin.
 - **Rask.Ui's editor engine follows upstream: the tree re-resolved.** `ui-editor.js` grows by 1121 bytes (454208 -> 455329), within the 2048 bytes the owner lets it grow unattended (`maxGrowthBytes`, `scripts/upstream/followers.json`).
 
 ### Added
+- **A fixed set of values in code: `Code` and `Code<TValue>`** (Rask, Rask.Data, Rask.Ui, Rask.Generators). Reference data
+  that ships with the app — fuel types, kinds, modules — is a `sealed partial record FuelType : Code` whose
+  `static readonly` fields are its values (`[Display(Name = …)]` names one, `[Retired]` retires one). Generated, with no
+  reflection: `All`, `Every`, `Create`/`TryCreate`/`Check`, `Code`, `Name`, equality by the stored value, and a JSON
+  converter writing the stored value. The column is the stored value — `fuel_type_id` with its index for a `Code`, so
+  moving a `BelongsTo<FuelType>` to a code changes no column and the migration only drops the foreign key (and the
+  table); no seed. A stored value the code no longer declares reads as unknown (`IsKnown` false) instead of failing; a
+  save refuses a retired or unknown value written anew, a row that holds one keeps it. `Ui.Select`/`Ui.RadioGroup`
+  bound to a code with no options offer `All` by name (and the held value). `==`, `!=` and `Contains` translate on every
+  provider; reading `Name` (or any member) of a code in a query is the new error RASK316. RASK317 and RASK318 report a
+  code Rask cannot complete and two values stored as the same one ([a fixed set in code](docs/domain.md#a-fixed-set-in-code-code)).
 - **Internal: the data channel — a page's calls over the live connection in data mode** (Rask.Server, Rask.Core runtime;
   WASM plan car 2, 2026-12-10). A hello with `mode:"data"` on the live WebSocket, or a stream/POST marked
   `Rask-Mode: data` on the SSE+POST fallback, opens a channel that carries `call`/`query`/`cancel` and answers
