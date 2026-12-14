@@ -49,13 +49,10 @@ public static class ProblemsRefused
     {
         ArgumentNullException.ThrowIfNull(problems);
         List<FieldFailure>? failures = null;
-        foreach (var problem in problems)
+        foreach (var problem in problems.Where(static p => p.Holds()))
         {
-            if (problem.Holds())
-            {
-                string[] fields = problem.Field is { } field ? [field] : [];
-                (failures ??= []).Add(new FieldFailure(problem.Message, fields));
-            }
+            string[] fields = problem.Field is { } field ? [field] : [];
+            (failures ??= []).Add(new FieldFailure(problem.Message, fields));
         }
 
         return failures;
