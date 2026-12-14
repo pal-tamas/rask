@@ -33,7 +33,7 @@ public class AuthorizeMigrationCodeFixTests
                 await System.Threading.Tasks.Task.Yield();
                 yield break;
             }
-            private static Shelf Create(string name) => new() { Name = name };
+            public static System.Threading.Tasks.Task<Shelf> Create(string name) => Create<Shelf>(() => new Shelf { Name = name });
             {{configure}}
 
             public new void Delete() => base.Delete();
@@ -94,7 +94,7 @@ public class AuthorizeMigrationCodeFixTests
     }
 
     [Theory]
-    [InlineData("b.Operation(nameof(Create), roles: Roles.Admin);", "private static Shelf Create(")]
+    [InlineData("b.Operation(nameof(Create), roles: Roles.Admin);", "public static System.Threading.Tasks.Task<Shelf> Create(")]
     [InlineData("b.Operation(\"Delete\", roles: Roles.Admin);", "protected override async IAsyncEnumerable<Problem> Deleting()")]
     public async Task A_named_writes_roles_move_onto_its_method(string call, string method)
     {
