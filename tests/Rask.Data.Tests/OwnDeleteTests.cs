@@ -19,7 +19,7 @@ public sealed class Ketch : Aggregate<Guid>, IVersioned
     public string Note { get; private set; } = "";
 
     public static Ketch Named(string name, bool pinned = false, bool reprieved = false) =>
-        new() { Id = Guid.CreateVersion7(), Name = name, Pinned = pinned, Reprieved = reprieved };
+        new() { Name = name, Pinned = pinned, Reprieved = reprieved };
 
     public new void Delete()
     {

@@ -220,12 +220,12 @@ public sealed class GeneratedModelWriteTests : IDisposable
     {
         await using var database = await StartDatabaseAsync();
         var widget = await GeneratedModelWrites.Create(Widget.Create("doomed"), cancellationToken: TestContext.Current.CancellationToken);
-        await GeneratedModelWrites.Delete<Widget>(widget.Id, version: null, cancellationToken: TestContext.Current.CancellationToken);
+        await GeneratedModelWrites.Delete<Widget>(widget.Id, version: null, static x => x.Delete(), cancellationToken: TestContext.Current.CancellationToken);
 
         await Assert.ThrowsAnyAsync<NotFound>(() =>
             GeneratedModelWrites.Update<Widget>(widget.Id, version: null, w => w.Rename("revived"), cancellationToken: TestContext.Current.CancellationToken));
         await Assert.ThrowsAnyAsync<NotFound>(() =>
-            GeneratedModelWrites.Delete<Widget>(widget.Id, version: null, cancellationToken: TestContext.Current.CancellationToken));
+            GeneratedModelWrites.Delete<Widget>(widget.Id, version: null, static x => x.Delete(), cancellationToken: TestContext.Current.CancellationToken));
     }
 
     // ---- delete -----------------------------------------------------------------------------------
@@ -237,7 +237,7 @@ public sealed class GeneratedModelWriteTests : IDisposable
         var widget = await GeneratedModelWrites.Create(Widget.Create("doomed"), cancellationToken: TestContext.Current.CancellationToken);
 
         _clock.UtcNow = Start.AddHours(1);
-        await GeneratedModelWrites.Delete<Widget>(widget.Id, version: 0, cancellationToken: TestContext.Current.CancellationToken);
+        await GeneratedModelWrites.Delete<Widget>(widget.Id, version: 0, static x => x.Delete(), cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Equal(0, await Widget.Count(TestContext.Current.CancellationToken));
 
@@ -272,7 +272,7 @@ public sealed class GeneratedModelWriteTests : IDisposable
         await GeneratedModelWrites.Update<Widget>(widget.Id, version: 0, w => w.Rename("edited"), cancellationToken: TestContext.Current.CancellationToken);
 
         await Assert.ThrowsAsync<Stale>(() =>
-            GeneratedModelWrites.Delete<Widget>(widget.Id, version: 0, cancellationToken: TestContext.Current.CancellationToken));
+            GeneratedModelWrites.Delete<Widget>(widget.Id, version: 0, static x => x.Delete(), cancellationToken: TestContext.Current.CancellationToken));
 
         Assert.Equal(1, await Widget.Count(TestContext.Current.CancellationToken));
     }
@@ -282,7 +282,7 @@ public sealed class GeneratedModelWriteTests : IDisposable
     {
         // The generated JournalLine.Delete does not exist; this is the direct call into the write half.
         var refused = await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            GeneratedModelWrites.Delete<JournalLine>(Guid.NewGuid(), version: null, cancellationToken: TestContext.Current.CancellationToken));
+            GeneratedModelWrites.Delete<JournalLine>(Guid.NewGuid(), version: null, static _ => { }, cancellationToken: TestContext.Current.CancellationToken));
 
         Assert.Contains("declares no public Delete()", refused.Message, StringComparison.Ordinal);
     }

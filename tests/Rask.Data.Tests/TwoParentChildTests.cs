@@ -146,7 +146,7 @@ public sealed class TwoParentChildTests : IDisposable
             await GeneratedModelWrites.Save(ferry, cancellationToken: Token);
         }, cancellationToken: Token);
         await Db.Transaction(
-            () => GeneratedModelWrites.Delete<Ferry>("f2", version: null, cancellationToken: Token), cancellationToken: Token);
+            () => GeneratedModelWrites.Delete<Ferry>("f2", version: null, static x => x.Delete(), cancellationToken: Token), cancellationToken: Token);
 
         Assert.Equal([["Ferry f1"], ["Ferry f2"]], saves.Transactions.Select(static t => t.Aggregates.ToList()));
         Assert.Equal(0, await BoardingPass.Count(Token));
