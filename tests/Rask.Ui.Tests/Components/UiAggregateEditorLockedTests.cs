@@ -84,6 +84,19 @@ public sealed class UiAggregateEditorLockedTests : IDisposable
         Assert.Equal("2", page.Find("#watch").Attribute("value"));
     }
 
+    [Fact]
+    public async Task An_aggregate_that_declares_no_public_Delete_has_an_editor_with_no_Delete()
+    {
+        await using var database = await StartAsync();
+        var deckhand = await Deckhand.Create("Ishmael", 2, Token);
+
+        using var bosun = Current.UsePrincipal(Signed("Bosun"));
+        var page = Page.Visit($"{List}/{deckhand.Id}/edit");
+
+        Assert.True(page.Exists("#name"));
+        Assert.False(page.Exists("#editor-delete"));
+    }
+
     private static ClaimsPrincipal Signed(string role) =>
         new(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, Guid.NewGuid().ToString()), new Claim(ClaimTypes.Role, role)], "Test"));
 

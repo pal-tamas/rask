@@ -124,7 +124,22 @@ public sealed class RetiredMarkerCodeFixProvider : RaskCodeFixProvider<SimpleBas
         var close = declaration.CloseBraceToken;
         var closeLine = text.Lines.GetLineFromPosition(close.SpanStart);
 
-        // `{ }` on one line, or the brace closing a member's line: the body opened out.
+        // `{ }` on one line: the body opened out under the declaration, as a body-less one gets it.
+        if (declaration.Members.Count == 0 && text.Lines.GetLineFromPosition(open.SpanStart).LineNumber == closeLine.LineNumber)
+        {
+            var start = open.SpanStart;
+            while (start > 0 && text[start - 1] is ' ' or '\t')
+            {
+                start--;
+            }
+
+            yield return new TextChange(
+                TextSpan.FromBounds(start, close.Span.End),
+                newline + indent + "{" + newline + inner + DeleteMember + newline + indent + "}");
+            yield break;
+        }
+
+        // The brace closing a member's line: the body opened out.
         if (text.Lines.GetLineFromPosition(open.SpanStart).LineNumber == closeLine.LineNumber ||
             text.ToString(TextSpan.FromBounds(closeLine.Start, close.SpanStart)).Trim().Length > 0)
         {
