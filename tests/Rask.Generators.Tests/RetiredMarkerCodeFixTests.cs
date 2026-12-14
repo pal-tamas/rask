@@ -24,11 +24,9 @@ public class RetiredMarkerCodeFixTests
             using System;
             using Rask.Data;
             namespace Shop;
-            public sealed class Supply : Aggregate<Guid>, IVersioned
+            public sealed class Supply : Aggregate<Guid>, IVersioned, IDeletable
             {
                 public string Note { get; private set; } = "";
-
-                public new void Delete() => base.Delete();
             }
             """;
 
@@ -54,7 +52,7 @@ public class RetiredMarkerCodeFixTests
             using System;
             using Rask.Data;
             namespace Shop;
-            public sealed class Supply : Aggregate<Guid>, IVersioned
+            public sealed class Supply : Aggregate<Guid>, IUpdatable, IVersioned
             {
                 public string Note { get; private set; } = "";
                 public void Update(string note) => Note = note;
@@ -74,10 +72,10 @@ public class RetiredMarkerCodeFixTests
             using System;
             using Rask.Data;
             namespace Shop;
-            public sealed class Supply : Aggregate<Guid>
+            public sealed class Supply : Aggregate<Guid>, IDeletable
             {
                 public bool Locked { get; private set; }
-                public new void Delete()
+                public void Delete()
                 {
                     if (Locked) throw new InvalidOperationException();
                     base.Delete();
@@ -93,13 +91,8 @@ public class RetiredMarkerCodeFixTests
     }
 
     [Theory]
-    [InlineData("public sealed class Tag : Aggregate<int> {
-        public new void Delete() => base.Delete();
-    }")]
-    [InlineData("public sealed class Tag : Aggregate<int>
-    {
-        public new void Delete() => base.Delete();
-    }")]
+    [InlineData("public sealed class Tag : Aggregate<int>, IDeletable { }")]
+    [InlineData("public sealed class Tag : Aggregate<int>, IDeletable;")]
     public async Task An_empty_or_bodiless_class_gets_a_body_holding_the_Delete(string declaration)
     {
         var source = "using Rask.Data;\nnamespace Shop;\n" + declaration + "\n";
@@ -119,8 +112,6 @@ public class RetiredMarkerCodeFixTests
             public sealed class Order : Aggregate<Guid>, ISoftDeletes
             {
                 public string Note { get; private set; } = "";
-
-                public new void Delete() => base.Delete();
             }
             """;
 
@@ -137,18 +128,14 @@ public class RetiredMarkerCodeFixTests
             using System;
             using Rask.Data;
             namespace Shop;
-            public sealed class Supply : Aggregate<Guid>, IVersioned
+            public sealed class Supply : Aggregate<Guid>, IVersioned, IUpdatable, IDeletable
             {
                 public string Note { get; private set; } = "";
                 public void Update(string note) => Note = note;
-
-                public new void Delete() => base.Delete();
             }
-            public sealed class Tag : Aggregate<int>
+            public sealed class Tag : Aggregate<int>, IDeletable
             {
                 public string Name { get; private set; } = "";
-
-                public new void Delete() => base.Delete();
             }
             """;
 
@@ -168,11 +155,9 @@ public class RetiredMarkerCodeFixTests
             using System;
             using Rask.Data;
             namespace Shop;
-            public sealed class Order : Aggregate<Guid>, ISoftDeletes
+            public sealed class Order : Aggregate<Guid>, ISoftDeletes, IDeletable
             {
                 public string Note { get; private set; } = "";
-
-                public new void Delete() => base.Delete();
             }
             """;
 
