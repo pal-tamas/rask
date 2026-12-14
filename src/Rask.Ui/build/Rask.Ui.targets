@@ -441,6 +441,11 @@
     same way: turning the convention off would un-scope every other .css in the project. On the first
     build the folder is empty at evaluation and nothing was included; this is for the second.
   -->
+  <!-- The prerender companion copies the app's scoped CSS: asked for by name (Rask.Wasm), it needs this first. -->
+  <PropertyGroup>
+    <RaskGeneratePrerenderCompanionDependsOn>$(RaskGeneratePrerenderCompanionDependsOn);_RaskUiExcludeTailwindSourcesFromScopedCss</RaskGeneratePrerenderCompanionDependsOn>
+  </PropertyGroup>
+
   <Target Name="_RaskUiExcludeTailwindSourcesFromScopedCss"
           BeforeTargets="CoreCompile"
           DependsOnTargets="_RaskUiResolveTailwind"
