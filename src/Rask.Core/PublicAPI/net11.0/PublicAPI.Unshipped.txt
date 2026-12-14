@@ -21441,6 +21441,7 @@ Rask.Core.Forms.RequestRules
 static Rask.Core.Forms.RequestRules.Check(object! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<Rask.Wire.FieldFailure!>!>
 Rask.Core.Globalization.RaskString.FormChangedMeanwhile = 308 -> Rask.Core.Globalization.RaskString
 Rask.Core.Globalization.RaskString.FormReload = 309 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.ValidationTaxNumber = 325 -> Rask.Core.Globalization.RaskString
 Rask.Core.Globalization.RaskString.PhoneNationalPrefixAfterCountryCode = 327 -> Rask.Core.Globalization.RaskString
 Rask.Core.Forms.EnumOptions
 static Rask.Core.Forms.EnumOptions.Of(System.Type! enumType) -> System.Collections.Generic.IReadOnlyList<Rask.Core.Forms.FieldOption!>!
@@ -21449,6 +21450,45 @@ Rask.Values.Text.Contains(string! value) -> bool
 Rask.Values.Text.EndsWith(string! value) -> bool
 Rask.Values.Text.StartsWith(string! value) -> bool
 static Rask.Core.Forms.RaskValidation.RegisterReadOnlyFields(System.Type! modelType, System.Func<string!, bool>! isReadOnly) -> void
+Rask.Values.TaxNumber
+Rask.Values.TaxNumber.TaxNumber(Rask.Values.TaxNumber! original) -> void
+Rask.Values.TaxNumber.TaxNumber(string! Value, string? Region = null, string? Message = null, bool Required = true) -> void
+Rask.Values.TaxNumber.Region.get -> Rask.Values.Country!
+Rask.Values.TaxNumber.Country.get -> Rask.Values.Country!
+Rask.Values.TaxNumber.National.get -> string!
+Rask.Values.TaxNumber.Domestic.get -> string!
+Rask.Values.TaxNumber.Community.get -> string!
+override Rask.Values.TaxNumber.EqualityContract.get -> System.Type!
+override Rask.Values.TaxNumber.Equals(object? obj) -> bool
+override Rask.Values.TaxNumber.GetHashCode() -> int
+override Rask.Values.TaxNumber.PrintMembers(System.Text.StringBuilder! builder) -> bool
+override abstract Rask.Values.TaxNumber.<Clone>$() -> Rask.Values.TaxNumber!
+override sealed Rask.Values.TaxNumber.Equals(Rask.Values.Text? other) -> bool
+static Rask.Values.TaxNumber.operator !=(Rask.Values.TaxNumber? left, Rask.Values.TaxNumber? right) -> bool
+static Rask.Values.TaxNumber.operator ==(Rask.Values.TaxNumber? left, Rask.Values.TaxNumber? right) -> bool
+virtual Rask.Values.TaxNumber.Equals(Rask.Values.TaxNumber? other) -> bool
+static Rask.Format.TaxNumber(Rask.Values.TaxNumber! taxNumber) -> string!
+Rask.Core.Globalization.RaskString.ValidationIban = 326 -> Rask.Core.Globalization.RaskString
+Rask.Values.Iban
+Rask.Values.Iban.Iban(Rask.Values.Iban! original) -> void
+Rask.Values.Iban.Iban(string! Value, string? Region = null, string? Message = null, bool Required = true) -> void
+Rask.Values.Iban.Region.get -> Rask.Values.Country?
+Rask.Values.Iban.Country.get -> Rask.Values.Country?
+Rask.Values.Iban.Bban.get -> string!
+Rask.Values.Iban.Bank.get -> string!
+Rask.Values.Iban.Branch.get -> string!
+Rask.Values.Iban.Domestic.get -> string!
+Rask.Values.Iban.Grouped.get -> string!
+override Rask.Values.Iban.EqualityContract.get -> System.Type!
+override Rask.Values.Iban.Equals(object? obj) -> bool
+override Rask.Values.Iban.GetHashCode() -> int
+override Rask.Values.Iban.PrintMembers(System.Text.StringBuilder! builder) -> bool
+override abstract Rask.Values.Iban.<Clone>$() -> Rask.Values.Iban!
+override sealed Rask.Values.Iban.Equals(Rask.Values.Text? other) -> bool
+static Rask.Values.Iban.operator !=(Rask.Values.Iban? left, Rask.Values.Iban? right) -> bool
+static Rask.Values.Iban.operator ==(Rask.Values.Iban? left, Rask.Values.Iban? right) -> bool
+virtual Rask.Values.Iban.Equals(Rask.Values.Iban? other) -> bool
+static Rask.Format.Iban(Rask.Values.Iban! iban) -> string!
 Rask.Core.Globalization.RaskString.ValidationNameTaken = 318 -> Rask.Core.Globalization.RaskString
 Rask.Core.Globalization.RaskString.ValidationValueTaken = 319 -> Rask.Core.Globalization.RaskString
 Rask.Core.Globalization.RaskString.ValidationTakenByAnother = 320 -> Rask.Core.Globalization.RaskString
@@ -21456,3 +21496,67 @@ Rask.Core.Globalization.RaskString.ValidationInUseBy = 321 -> Rask.Core.Globaliz
 Rask.Core.Globalization.RaskString.EditorSaved = 322 -> Rask.Core.Globalization.RaskString
 Rask.Core.Globalization.RaskString.EditorDeleted = 323 -> Rask.Core.Globalization.RaskString
 Rask.Core.Globalization.RaskString.EditorDeleteHeading = 324 -> Rask.Core.Globalization.RaskString
+Rask.OffThreadAttribute
+Rask.OffThreadAttribute.OffThreadAttribute() -> void
+Rask.OffThreadPool
+static Rask.OffThreadPool.Run(System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task!>! work, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+static Rask.OffThreadPool.Run<TResult>(System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task<TResult>!>! work, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<TResult>!
+Rask.Core.Globalization.RaskString.ValidationCodeUnknown = 331 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.ValidationCodeRetired = 332 -> Rask.Core.Globalization.RaskString
+abstract Rask.Values.Code<TValue>.<Clone>$() -> Rask.Values.Code<TValue>!
+abstract Rask.Values.Code<TValue>.IsKnown.get -> bool
+abstract Rask.Values.Code<TValue>.IsRetired.get -> bool
+abstract Rask.Values.Code<TValue>.Name.get -> string!
+override abstract Rask.Values.Code.<Clone>$() -> Rask.Values.Code!
+override Rask.Values.Code.EqualityContract.get -> System.Type!
+override Rask.Values.Code.Equals(object? obj) -> bool
+override Rask.Values.Code.GetHashCode() -> int
+override Rask.Values.Code.PrintMembers(System.Text.StringBuilder! builder) -> bool
+override Rask.Values.Code<TValue>.Equals(object? obj) -> bool
+override Rask.Values.Code<TValue>.GetHashCode() -> int
+override sealed Rask.Values.Code.Equals(Rask.Values.Code<int>? other) -> bool
+override sealed Rask.Values.Code<TValue>.ToString() -> string!
+override sealed Rask.Values.CodeJsonConverter<TCode, TValue>.Read(ref System.Text.Json.Utf8JsonReader reader, System.Type! typeToConvert, System.Text.Json.JsonSerializerOptions! options) -> TCode!
+override sealed Rask.Values.CodeJsonConverter<TCode, TValue>.Write(System.Text.Json.Utf8JsonWriter! writer, TCode! value, System.Text.Json.JsonSerializerOptions! options) -> void
+Rask.Values.Code
+Rask.Values.Code.Code(int id, string! code) -> void
+Rask.Values.Code.Code(Rask.Values.Code! original) -> void
+Rask.Values.Code<TValue>
+Rask.Values.Code<TValue>.Code(Rask.Values.Code<TValue>! original) -> void
+Rask.Values.Code<TValue>.Code(TValue value) -> void
+Rask.Values.Code<TValue>.Value.get -> TValue
+Rask.Values.CodeJsonConverter<TCode, TValue>
+Rask.Values.CodeJsonConverter<TCode, TValue>.CodeJsonConverter(Rask.Values.CodeSet<TCode!, TValue>! set) -> void
+Rask.Values.CodeSet<TCode, TValue>
+Rask.Values.CodeSet<TCode, TValue>.All.get -> System.Collections.Generic.IReadOnlyList<TCode!>!
+Rask.Values.CodeSet<TCode, TValue>.Check(TValue value) -> System.Collections.Generic.IEnumerable<string!>!
+Rask.Values.CodeSet<TCode, TValue>.CodeSet(System.Func<TCode![]!>! every, string?[]! names, bool[]! retired, System.Func<TValue, string!, TCode!>! unknown) -> void
+Rask.Values.CodeSet<TCode, TValue>.Create(TValue value, string? field = null) -> TCode!
+Rask.Values.CodeSet<TCode, TValue>.Every.get -> System.Collections.Generic.IReadOnlyList<TCode!>!
+Rask.Values.CodeSet<TCode, TValue>.IsKnown(TCode! code) -> bool
+Rask.Values.CodeSet<TCode, TValue>.IsRetired(TCode! code) -> bool
+Rask.Values.CodeSet<TCode, TValue>.NameOf(TCode! code) -> string!
+Rask.Values.CodeSet<TCode, TValue>.Read(TValue value) -> TCode!
+Rask.Values.CodeSet<TCode, TValue>.TryCreate(TValue value, out TCode? code, out System.Collections.Generic.IReadOnlyList<Rask.Values.Problem>! problems) -> bool
+Rask.Values.ICode
+Rask.Values.ICode.Code.get -> string!
+Rask.Values.ICode.IsKnown.get -> bool
+Rask.Values.ICode.IsRetired.get -> bool
+Rask.Values.ICode.Name.get -> string!
+Rask.Values.ICode.Value.get -> object!
+Rask.Values.RetiredAttribute
+Rask.Values.RetiredAttribute.RetiredAttribute() -> void
+static Rask.Values.Code.operator !=(Rask.Values.Code? left, Rask.Values.Code? right) -> bool
+static Rask.Values.Code.operator ==(Rask.Values.Code? left, Rask.Values.Code? right) -> bool
+static Rask.Values.Code<TValue>.operator !=(Rask.Values.Code<TValue>? left, Rask.Values.Code<TValue>? right) -> bool
+static Rask.Values.Code<TValue>.operator ==(Rask.Values.Code<TValue>? left, Rask.Values.Code<TValue>? right) -> bool
+virtual Rask.Values.Code.Equals(Rask.Values.Code? other) -> bool
+virtual Rask.Values.Code<TValue>.EqualityContract.get -> System.Type!
+virtual Rask.Values.Code<TValue>.Equals(Rask.Values.Code<TValue>? other) -> bool
+virtual Rask.Values.Code<TValue>.PrintMembers(System.Text.StringBuilder! builder) -> bool
+Rask.ProblemsRefused
+Rask.ProblemsRefused.extension(Rask.UnprocessableContent!)
+static Rask.ProblemsRefused.When(params System.Collections.Generic.IEnumerable<Rask.Values.Problem>! problems) -> void
+static Rask.ProblemsRefused.extension(Rask.UnprocessableContent!).When(params System.Collections.Generic.IEnumerable<Rask.Values.Problem>! problems) -> void
+static Rask.ProblemsRefused.Of(params System.Collections.Generic.IEnumerable<Rask.Values.Problem>! problems) -> Rask.UnprocessableContent!
+static Rask.ProblemsRefused.extension(Rask.UnprocessableContent!).Of(params System.Collections.Generic.IEnumerable<Rask.Values.Problem>! problems) -> Rask.UnprocessableContent!

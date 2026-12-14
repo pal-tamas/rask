@@ -75,7 +75,12 @@ public static class Binding
             return "";
         }
 
-        // A value object a model holds as it is shows the value it holds.
+        // A code shows the value it is stored as; a value object a model holds as it is, the value it holds.
+        if (value is Rask.Values.ICode code)
+        {
+            return FormatValue(code.Value);
+        }
+
         if (value is Value && ValueFields.Of(value.GetType()) is { } held)
         {
             return FormatValue(held.Read(value));

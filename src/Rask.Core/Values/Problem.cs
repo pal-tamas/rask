@@ -62,7 +62,7 @@ public readonly record struct Problem(string? Field, string Message)
     /// <returns>The problem, under no member, carrying its condition.</returns>
     /// <remarks>
     ///     Asked of the one value or aggregate whose rules yield it, as an <c>if</c> would be. An aggregate's
-    ///     <c>DeletionRules()</c> made of nothing else can be asked of many rows at once, in SQL: the delete of a parent
+    ///     <c>Deleting()</c> made of nothing else can be asked of many rows at once, in SQL: the delete of a parent
     ///     counts its dependents that would refuse in one query instead of loading each.
     /// </remarks>
     /// <exception cref="ArgumentException"><paramref name="message" /> is blank.</exception>

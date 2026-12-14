@@ -27,6 +27,7 @@ internal sealed class WireCodecEmitter
 {
     private readonly bool _checksValues;
     private readonly string _required;
+    private readonly string _fileAdapter;
     private readonly StringBuilder _methods = new();
     private readonly Dictionary<string, string> _emitted = new(StringComparer.Ordinal);
     private int _next;
@@ -43,10 +44,15 @@ internal sealed class WireCodecEmitter
     ///     The C# expression a checking reader words a missing required member with — the sentence a form's required
     ///     field says, from the app's catalog where the compilation has one.
     /// </param>
-    public WireCodecEmitter(bool checksValues = false, string required = EnglishRequired)
+    /// <param name="fileAdapter">
+    ///     The generated class a read file is handed to the receiver as — each generator that carries files emits its own,
+    ///     so two of them in one compilation never declare the same type.
+    /// </param>
+    public WireCodecEmitter(bool checksValues = false, string required = EnglishRequired, string fileAdapter = "__RaskCqrsUploadedFile")
     {
         _checksValues = checksValues;
         _required = required;
+        _fileAdapter = fileAdapter;
     }
 
     /// <summary>The required sentence as a literal, for a compilation with no catalog to read it from.</summary>
@@ -226,7 +232,7 @@ internal sealed class WireCodecEmitter
 
     // Base64 in the JSON, unless the sender asked for binary: a transport that can carry the bytes beside the
     // JSON hands the codec its file list as a Collection<RemoteFile> rather than a List — the off-thread transport
-    // (Rask.Cqrs, [OffThread]) does, so a workbook reaches a Web Worker as an ArrayBuffer instead of a string a
+    // (Rask.Wasm, [OffThread]) does, so a workbook reaches a Web Worker as an ArrayBuffer instead of a string a
     // third larger that the page had to build. What stays in the JSON is the index, as for a file, and the reader
     // takes either form, so a sender that never asks keeps the wire it always had.
     //
@@ -277,7 +283,7 @@ internal sealed class WireCodecEmitter
     // 512 KB to stop an unbounded read of a browser-supplied file, but the size is already
     // known here, so the ceiling can be the file itself rather than a guess that truncates
     // anything larger.
-    private static void EmitFile(StringBuilder write, StringBuilder read)
+    private void EmitFile(StringBuilder write, StringBuilder read)
     {
         write.AppendLine("        if (value is null) { writer.WriteNumberValue(-1); return; }");
         write.AppendLine(
@@ -289,7 +295,7 @@ internal sealed class WireCodecEmitter
         read.AppendLine(
             "        var __wire = global::Rask.Wire.WireJson.ResolveFile("
             + "files, global::Rask.Wire.WireJson.ReadInt32(ref reader, property), property);");
-        read.AppendLine("        return __wire is null ? null : new __RaskCqrsUploadedFile(__wire);");
+        read.AppendLine($"        return __wire is null ? null : new {_fileAdapter}(__wire);");
     }
 
     private void EmitSequence(WireType type, StringBuilder write, StringBuilder read)

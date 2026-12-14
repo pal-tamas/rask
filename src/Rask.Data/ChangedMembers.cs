@@ -3,8 +3,8 @@ using Microsoft.EntityFrameworkCore.ChangeTracking;
 namespace Rask.Data;
 
 /// <summary>
-///     What a save really changes of an aggregate (<see cref="MemberDiff" />, the same answer its rules' <c>IsChanged(…)</c>
-///     gives), with what each changed column or value object held before: an <c>XUpdated</c>'s
+///     What a save really changes of an aggregate (<see cref="MemberDiff" />), with what each changed column or value
+///     object held before: what its <c>Updating(changed)</c> is told (<see cref="Changes" />), and an <c>XUpdated</c>'s
 ///     <see cref="Changes{TAggregate}" />.
 /// </summary>
 /// <remarks>

@@ -11,7 +11,7 @@ namespace Rask.Jobs.Tests;
 /// <summary>Reports <c>1..Burst</c> of <c>Of</c> back to back, then parks until released.</summary>
 public sealed record BurstJob(string Tag, int Burst, int Of) : IJob;
 
-public sealed class BurstJobHandler(LaneGate lanes) : ICommandHandler<BurstJob>
+public sealed class BurstJobHandler(LaneGate lanes) : IJobHandler<BurstJob>
 {
     public async Task Handle(BurstJob command)
     {
@@ -28,7 +28,7 @@ public sealed class BurstJobHandler(LaneGate lanes) : ICommandHandler<BurstJob>
 /// <summary>Reports once, then throws — on its last attempt, a failure for good.</summary>
 public sealed record BurstFailJob(string Tag) : IJob;
 
-public sealed class BurstFailJobHandler : ICommandHandler<BurstFailJob>
+public sealed class BurstFailJobHandler : IJobHandler<BurstFailJob>
 {
     public Task Handle(BurstFailJob command)
     {

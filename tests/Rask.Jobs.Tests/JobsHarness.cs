@@ -43,7 +43,7 @@ public sealed class Gate
     public TaskCompletionSource Completed { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 }
 
-public sealed class GateJobHandler(Gate gate) : ICommandHandler<GateJob>
+public sealed class GateJobHandler(Gate gate) : IJobHandler<GateJob>
 {
     public async Task Handle(GateJob command)
     {
@@ -55,7 +55,7 @@ public sealed class GateJobHandler(Gate gate) : ICommandHandler<GateJob>
     }
 }
 
-public sealed class SelfCancellingJobHandler : ICommandHandler<SelfCancellingJob>
+public sealed class SelfCancellingJobHandler : IJobHandler<SelfCancellingJob>
 {
     public Task Handle(SelfCancellingJob command) =>
         throw new OperationCanceledException("the handler gave up on its own");
@@ -82,7 +82,7 @@ public sealed class Recorder
     public void Tick() => Interlocked.Increment(ref _ticks);
 }
 
-public sealed class RecordJobHandler(Recorder recorder) : ICommandHandler<RecordJob>
+public sealed class RecordJobHandler(Recorder recorder) : IJobHandler<RecordJob>
 {
     public Task Handle(RecordJob command)
     {
@@ -94,7 +94,7 @@ public sealed class RecordJobHandler(Recorder recorder) : ICommandHandler<Record
 /// <summary>Records who the handler ran for, as <c>CurrentUser.Id</c> sees it.</summary>
 public sealed record WhoAmIJob(string Tag) : IJob;
 
-public sealed class WhoAmIJobHandler(Recorder recorder) : ICommandHandler<WhoAmIJob>
+public sealed class WhoAmIJobHandler(Recorder recorder) : IJobHandler<WhoAmIJob>
 {
     public Task Handle(WhoAmIJob command)
     {
@@ -103,13 +103,13 @@ public sealed class WhoAmIJobHandler(Recorder recorder) : ICommandHandler<WhoAmI
     }
 }
 
-public sealed class FailingJobHandler : ICommandHandler<FailingJob>
+public sealed class FailingJobHandler : IJobHandler<FailingJob>
 {
     public Task Handle(FailingJob command) =>
         throw new InvalidOperationException("boom");
 }
 
-public sealed class TickJobHandler(Recorder recorder) : ICommandHandler<TickJob>
+public sealed class TickJobHandler(Recorder recorder) : IJobHandler<TickJob>
 {
     public Task Handle(TickJob command)
     {
@@ -118,7 +118,7 @@ public sealed class TickJobHandler(Recorder recorder) : ICommandHandler<TickJob>
     }
 }
 
-public sealed class SaboteurJobHandler(IDbContextFactory<JobsDbContext> factory) : ICommandHandler<SaboteurJob>
+public sealed class SaboteurJobHandler(IDbContextFactory<JobsDbContext> factory) : IJobHandler<SaboteurJob>
 {
     public async Task Handle(SaboteurJob command)
     {
@@ -157,9 +157,10 @@ public sealed class JobsHarness : IAsyncDisposable
     ///     the test keeps itself; null gives this harness a database of its own, in memory.
     /// </param>
     /// <param name="services">Extra registrations for the container.</param>
+    /// <param name="dispatcher">Whether the container has Rask.Cqrs' dispatcher; a job runs without it.</param>
     public JobsHarness(
         Action<JobsOptions>? configure = null, DateTimeOffset? start = null, string? connectionString = null,
-        Action<IServiceCollection>? services = null)
+        Action<IServiceCollection>? services = null, bool dispatcher = true)
     {
         if (connectionString is null)
         {
@@ -172,13 +173,13 @@ public sealed class JobsHarness : IAsyncDisposable
 
         var collection = new ServiceCollection();
         services?.Invoke(collection);
-        RegisterJobs(collection, configure);
+        RegisterJobs(collection, configure, dispatcher);
         _provider = collection.BuildServiceProvider();
         using var db = NewContext();
         db.Database.EnsureCreated();
     }
 
-    private void RegisterJobs(ServiceCollection services, Action<JobsOptions>? configure)
+    private void RegisterJobs(ServiceCollection services, Action<JobsOptions>? configure, bool dispatcher)
     {
         services.AddLogging(b => b.AddProvider(new CapturingLoggerProvider(Logs)));
         services.AddSingleton(Recorder);
@@ -186,7 +187,11 @@ public sealed class JobsHarness : IAsyncDisposable
         services.AddSingleton(Lanes);
         services.AddSingleton(Pulses);
         services.AddSingleton<TimeProvider>(Clock); // registered first so AddRaskJobs' TryAddSingleton keeps it
-        services.AddRaskCqrs();
+        if (dispatcher)
+        {
+            services.AddRaskCqrs();
+        }
+
         services.AddRaskJobs<JobsDbContext>(o =>
         {
             o.PollInterval = TimeSpan.FromMilliseconds(20);
@@ -221,6 +226,9 @@ public sealed class JobsHarness : IAsyncDisposable
 
     /// <summary>Resolves a service from the harness's container.</summary>
     public T Get<T>() where T : notnull => _provider.GetRequiredService<T>();
+
+    /// <summary>Resolves a service from the harness's container, or null when it has none.</summary>
+    public T? Find<T>() where T : class => _provider.GetService<T>();
 
     /// <summary>Starts the processor, waits for <paramref name="until"/>, and stops it again.</summary>
     public async Task RunUntilAsync(Func<bool> until, TimeSpan? timeout = null)

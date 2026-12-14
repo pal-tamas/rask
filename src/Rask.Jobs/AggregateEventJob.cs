@@ -38,7 +38,7 @@ internal sealed record AggregateEventJob(string Handler, string Event, string Pa
         }
 
         JobSerializerRegistry.RegisterJob(TypeName, typeof(AggregateEventJob));
-        CqrsRegistry.RegisterRequest(typeof(AggregateEventJob), static (provider, request, ct) => ((AggregateEventJob)request).Run(provider, ct));
+        JobRegistry.Register(typeof(AggregateEventJob), static (provider, job, ct) => ((AggregateEventJob)job).Run(provider, ct));
     }
 
     private async Task Run(IServiceProvider provider, CancellationToken cancellationToken)

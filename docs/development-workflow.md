@@ -379,9 +379,12 @@ the runner image's dated version (`ImageVersion`), which a rollout splits within
 and keeps its OS; a test's pass keeps the whole image. A run whose build inputs an
 earlier run already built takes that run's pack (a `build` marker; the pack lives three days), verified the same way.
 **The train's critical path** (owner, 2026-12-10; train 20, ci run 48544126038: 16.3 minutes). The plan asks every
-gate's cache question at once (`plan_cache.sh`; 62 s one after another). The site publish still compiles its
-prerender companion after the browser build: compiled beside it on the same four cores the publish took as long
-(375 s against 364, ci run 48562579010), and the companion generated on its own rendered different pages. The site
+gate's cache question at once (`plan_cache.sh`; 62 s one after another). The site's prerender
+companion compiles on a runner of its own, the `prerender companion` job, while the `site` job publishes the browser
+bundle without it (`RASK_PRERENDER_LATER=1`); the site job then renders the pages with it
+(`scripts/lib/build_prerender_companion.sh`, `scripts/lib/prerender_prebuilt.sh`, `RaskPrerenderCompanionPrebuilt` in
+`Rask.Wasm.Prerender.targets`), and the reproducible-publish step proves them the same bytes. Compiled beside the
+publish on the same four cores it saved nothing (375 s against 364, ci run 48562579010). The site
 publish starts with the plan rather than after it and waits for the plan's verdict on its own runner
 (`scripts/lib/await_plan.sh`): asking in the same instant as the gates the plan fans out to, it was the job left
 without a runner (four minutes, ci run 48763355794). A site
@@ -988,7 +991,7 @@ started / migration / testing / architecture (`docs/`). Trimming: `src/Rask.Site
 - **HTML elements are GENERATED from MDN** (`src/Rask.Core/Dom/mdn.snapshot.json`, moved daily by the `mdn` follower in `upstream.yml`, never by the build): MDN type names
   (`HTMLAnchorElement`), entries named after tags (`A`), IDL attribute names (`ColSpan`). Missing/behaviour → `add-html-tag` skill.
 - **New diagnostic** → `add-diagnostic` skill. Diagnostic IDs RASK001–133, RASK140–150, RASK165–167, RASK184–188 and RASK202–208 (the aggregate-write analyzers) are documented in `docs/diagnostics.md`
-  (RASK025/027/030/032/034/042/046–050/054/056–059/061–070/075–083/086/088/091/100/102/125/280–286 are retired and never recycled; the next free id is RASK287 (RASK189/190 are retired too); RASK140–149 is the domain analyzers' block, full since RASK149; RASK150–159 is the value-object/forms block, RASK152 its next; RASK165–169 is the value-object/data block, RASK168 its next (RASK169 is taken)). **Grep `src/`
+  (RASK025/027/030/032/034/042/046–050/054/056–059/061–070/075–083/086/088/091/100/102/125/280–286 are retired and never recycled; the next free id is RASK350 (RASK189/190 are retired too; RASK349 is the Rask.Cqrs retirement); RASK140–149 is the domain analyzers' block, full since RASK149; RASK150–159 is the value-object/forms block, RASK152 its next; RASK165–169 is the value-object/data block, RASK168 its next (RASK169 is taken)). **Grep `src/`
   for the id before you claim it, AND again before you merge** — THREE assemblies allocate in this space
   (`Rask.Generators`, `Rask.Batteries.Generators`, and `Rask.Generators.Shared`'s
   source-linked `RegistryGeneratorBase`) and

@@ -1,7 +1,7 @@
 # Forms — validation
 
 **A rule that decides what may be saved lives in the domain**, and a form that writes asks it there: a value object's
-own rule, the aggregate's `Rules()` and a unique index are shown under their field by
+own rule, the aggregate's `Saving()` and a unique index are shown under their field by
 [`Form.For(Aggregate.Operation, id)`](forms.md#a-form-over-an-operation) with nothing written on the form
 ([rules in a value object](#rules-in-a-value-object), [domain modelling](domain.md)); an operation's own refusal (a `Conflict` it throws) is shown above the form. This page is also how a form
 that writes nothing — a search box, a filter, a sign-in — says its rules: `.Validate(…)` on an input, or on the form
@@ -289,7 +289,7 @@ A step written on the control wins over each of them — `.Type(…)`, `.MaxLeng
 `[Editable(false)]`, which a control cannot be talked out of.
 
 **Attribute or value object — the same field either way.** A field's kind can be said with an attribute on a plain
-`string`, or by declaring its value object from the [kind of text](domain.md#kinds-of-text-email-phone-url-password-multiline)
+`string`, or by declaring its value object from the [kind of text](domain.md#kinds-of-text-email-phone-url-password-multiline-taxnumber-iban)
 it holds. Both give the identical `FieldShape`, so the bound control is the same; the value object also carries the
 rule to every place the value is made, and gives its column the length:
 

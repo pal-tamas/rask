@@ -1,14 +1,14 @@
+using System.Reflection;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
-using Rask.Cqrs;
 using Rask.Jobs;
 
 namespace Rask.Tests.Shared;
 
 /// <summary>
 ///     A battery's own <c>b.Prune(…)</c>, driven as the app drives it: put on the schedule by the boot that does it, then one
-///     run of its recurring job dispatched as the processor dispatches it — so a test reads the schedule an operator sees and
-///     the rows a run deletes, through nothing but the public surface.
+///     run of its recurring job handed to the job registry as the processor hands it — so a test reads the schedule an operator
+///     sees and the rows a run deletes.
 /// </summary>
 internal static class BatteryPrune
 {
@@ -37,6 +37,13 @@ internal static class BatteryPrune
 
         // The work in progress, as the processor makes each job's scope: the model's writes reach the app through it.
         using var work = Data.Db.UseScope(scope.ServiceProvider);
-        await scope.ServiceProvider.GetRequiredService<IDispatcher>().Send(Of(app, aggregate).Factory(), cancellationToken);
+        await RunJob(Of(app, aggregate).Factory(), scope.ServiceProvider, cancellationToken);
     }
+
+    // JobRegistry.Run is Rask.Jobs' own, as the processor calls it; the batteries' test projects reach it by reflection rather
+    // than each being made a friend of Rask.Jobs.
+    private static Task RunJob(IJob job, IServiceProvider services, CancellationToken cancellationToken) =>
+        (Task)typeof(JobRegistry)
+            .GetMethod("Run", BindingFlags.NonPublic | BindingFlags.Static)!
+            .Invoke(null, [job, services, cancellationToken])!;
 }

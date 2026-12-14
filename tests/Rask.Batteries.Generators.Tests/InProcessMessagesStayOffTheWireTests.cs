@@ -3,7 +3,8 @@ using Rask.Cqrs;
 namespace Rask.Batteries.Generators.Tests;
 
 // A job payload and a domain event are only ever sent by the server to itself. With a codec, any transport could
-// carry one in and run its handler at once — a welcome-mail job becomes an open mail relay.
+// carry one in and run its handler at once — a welcome-mail job becomes an open mail relay. A job is no command at all,
+// so it has no contract to carry.
 public sealed class InProcessMessagesStayOffTheWireTests
 {
     [Fact]
@@ -15,7 +16,7 @@ public sealed class InProcessMessagesStayOffTheWireTests
             namespace Demo;
 
             public sealed record SendWelcomeEmail(string Email) : Rask.Jobs.IJob;
-            public sealed class SendWelcomeEmailHandler : ICommandHandler<SendWelcomeEmail>
+            public sealed class SendWelcomeEmailHandler : Rask.Jobs.IJobHandler<SendWelcomeEmail>
             {
                 public Task Handle(SendWelcomeEmail c) => Task.CompletedTask;
             }

@@ -18,7 +18,7 @@ public sealed class NoteItem : Entity<Guid>
 
     /// <summary>An item says something: a blank one is refused under its row, the note saved with none of the rows.</summary>
 #pragma warning disable S1144 // found by convention: every save of the note asks it of each item
-    protected override async IAsyncEnumerable<Problem> Rules()
+    protected override async IAsyncEnumerable<Problem> Saving()
     {
         if (string.IsNullOrWhiteSpace(Text))
         {

@@ -4,16 +4,16 @@ namespace Rask.Jobs.Tests;
 // every test here drives its own group key. That is the point of the group key: a contributor can only
 // ever replace its own set.
 //
-// The stand-in types are plain ICommands rather than IJobs on purpose. The generator registers every IJob
+// The stand-in types are plain records rather than IJobs on purpose. The generator registers every IJob
 // in the compilation, so an IJob here would sit in the *generated* group as well and could never be
-// dropped by replacing a test-owned one. Deserialize only needs an ICommand to hand back.
+// dropped by replacing a test-owned one. What a group installs is read off the registered names.
 public sealed class JobSerializerRegistryReplaceTests
 {
-    public sealed record Original(int N) : ICommand;
+    public sealed record Original(int N);
 
-    public sealed record Renamed(int N) : ICommand;
+    public sealed record Renamed(int N);
 
-    public sealed record Other(int N) : ICommand;
+    public sealed record Other(int N);
 
     public sealed record Stored(int N) : IJob;
 
@@ -26,12 +26,12 @@ public sealed class JobSerializerRegistryReplaceTests
         // worked, and the old one kept resolving to a type the generator no longer produced, until restart.
         var key = new object();
         JobSerializerRegistry.Replace(key, [(Name<Original>(), typeof(Original))]);
-        Assert.NotNull(JobSerializerRegistry.Deserialize(Name<Original>(), """{"n":1}"""));
+        Assert.Equal(typeof(Original), JobSerializerRegistry.Registered[Name<Original>()]);
 
         JobSerializerRegistry.Replace(key, [(Name<Renamed>(), typeof(Renamed))]);
 
-        Assert.Null(JobSerializerRegistry.Deserialize(Name<Original>(), """{"n":1}"""));
-        Assert.NotNull(JobSerializerRegistry.Deserialize(Name<Renamed>(), """{"n":1}"""));
+        Assert.False(JobSerializerRegistry.Registered.ContainsKey(Name<Original>()));
+        Assert.Equal(typeof(Renamed), JobSerializerRegistry.Registered[Name<Renamed>()]);
     }
 
     [Fact]
@@ -46,7 +46,7 @@ public sealed class JobSerializerRegistryReplaceTests
 
         JobSerializerRegistry.Replace(mine, [(Name<Renamed>(), typeof(Renamed))]);
 
-        Assert.NotNull(JobSerializerRegistry.Deserialize(Name<Other>(), """{"n":1}"""));
+        Assert.Equal(typeof(Other), JobSerializerRegistry.Registered[Name<Other>()]);
     }
 
     [Fact]
@@ -59,7 +59,7 @@ public sealed class JobSerializerRegistryReplaceTests
 
         JobSerializerRegistry.Replace(key, []);
 
-        Assert.NotNull(JobSerializerRegistry.Deserialize("Manual.Job", """{"n":1}"""));
+        Assert.Equal(typeof(Other), JobSerializerRegistry.Registered["Manual.Job"]);
     }
 
     [Fact]
