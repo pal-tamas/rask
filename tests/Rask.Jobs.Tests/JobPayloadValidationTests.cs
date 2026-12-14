@@ -22,10 +22,27 @@ public sealed class CountLabelsHandler : IJobHandler<CountLabels, int>
     public Task<int> Handle(CountLabels job) => Task.FromResult(job.Quantity);
 }
 
-/// <summary>The validator an app registers for its requests, which a job's payload goes through too.</summary>
-public sealed class LabelRules : IRequestValidator<PrintLabels>, IRequestValidator<CountLabels>
+/// <summary>
+///     The payload check the Rask host registers (its DataAnnotations and AbstractValidator pass), stood in for here by
+///     the rules of the two jobs above. It records the scope it was asked in.
+/// </summary>
+internal sealed class LabelRules : IPayloadValidator
 {
-    public ValueTask<IReadOnlyList<RequestValidationError>> Validate(PrintLabels request)
+    public List<IServiceProvider> AskedIn { get; } = [];
+
+    public ValueTask<IReadOnlyList<RequestValidationError>> Validate(object payload, IServiceProvider services)
+    {
+        AskedIn.Add(services);
+        IReadOnlyList<RequestValidationError> errors = payload switch
+        {
+            PrintLabels print => Print(print),
+            CountLabels { Quantity: <= 0 } => [new RequestValidationError(nameof(CountLabels.Quantity), "Count at least one label.")],
+            _ => [],
+        };
+        return ValueTask.FromResult(errors);
+    }
+
+    private static List<RequestValidationError> Print(PrintLabels request)
     {
         var errors = new List<RequestValidationError>();
         if (request.Quantity <= 0)
@@ -38,24 +55,20 @@ public sealed class LabelRules : IRequestValidator<PrintLabels>, IRequestValidat
             errors.Add(new RequestValidationError(nameof(PrintLabels.Label), "Name the label."));
         }
 
-        return ValueTask.FromResult<IReadOnlyList<RequestValidationError>>(errors);
+        return errors;
     }
-
-    public ValueTask<IReadOnlyList<RequestValidationError>> Validate(CountLabels request) =>
-        ValueTask.FromResult<IReadOnlyList<RequestValidationError>>(
-            request.Quantity > 0 ? [] : [new RequestValidationError(nameof(CountLabels.Quantity), "Count at least one label.")]);
 }
 
 /// <summary>
-///     A job's payload is checked when it is enqueued or run (owner decision Q8), with the validators the app registered for
-///     its requests: an invalid job throws <see cref="UnprocessableContent" /> at the call, field by field, and no row is written.
+///     A job's payload is checked when it is enqueued or run (owner decision Q8), with the rules the app wrote for it: an
+///     invalid job throws <see cref="UnprocessableContent" /> at the call, field by field, and no row is written.
 /// </summary>
 public sealed class JobPayloadValidationTests
 {
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
-    private static JobsHarness Harness() =>
-        new(services: s => s.AddSingleton<IRequestValidator<PrintLabels>, LabelRules>().AddSingleton<IRequestValidator<CountLabels>, LabelRules>());
+    private static JobsHarness Harness(LabelRules? rules = null) =>
+        new(services: s => s.AddSingleton<IPayloadValidator>(rules ?? new LabelRules()));
 
     [Fact]
     public async Task A_valid_job_is_written()
@@ -113,6 +126,19 @@ public sealed class JobPayloadValidationTests
     }
 
     [Fact]
+    public async Task The_check_is_asked_in_the_scope_of_the_work_that_enqueues()
+    {
+        var rules = new LabelRules();
+        await using var h = Harness(rules);
+        await using var scope = h.Get<IServiceScopeFactory>().CreateAsyncScope();
+        using var work = Ambient.Enter(scope.ServiceProvider);
+
+        await Jobs.Enqueue(new PrintLabels("box", 1), Ct);
+
+        Assert.Same(scope.ServiceProvider, Assert.Single(rules.AskedIn));
+    }
+
+    [Fact]
     public async Task A_job_nothing_validates_is_written_as_it_is()
     {
         await using var h = new JobsHarness();
@@ -127,7 +153,7 @@ public sealed class JobPayloadValidationTests
     {
         await using var services = new ServiceCollection()
             .AddSingleton(new Recorder())
-            .AddSingleton<IRequestValidator<PrintLabels>, LabelRules>()
+            .AddSingleton<IPayloadValidator, LabelRules>()
             .BuildServiceProvider();
         using var ambient = Ambient.Enter(services);
         using var jobs = Jobs.Fake();
@@ -142,7 +168,7 @@ public sealed class JobPayloadValidationTests
     {
         await using var services = new ServiceCollection()
             .AddSingleton(new Recorder())
-            .AddSingleton<IRequestValidator<PrintLabels>, LabelRules>()
+            .AddSingleton<IPayloadValidator, LabelRules>()
             .BuildServiceProvider();
         using var ambient = Ambient.Enter(services);
         using var jobs = Jobs.Fake();

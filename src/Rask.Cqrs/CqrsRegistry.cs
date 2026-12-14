@@ -13,26 +13,17 @@ namespace Rask.Cqrs;
 /// </summary>
 public static class CqrsRegistry
 {
-    /// <summary>Invokes the handler pipeline for a query or command. Returns the handler's task
-    /// (<c>Task&lt;TResult&gt;</c> for queries/result-commands, <c>Task&lt;Unit&gt;</c> for void commands).</summary>
-    public delegate Task RequestInvoker(IServiceProvider provider, object request, CancellationToken cancellationToken);
-
     /// <summary>Invokes every handler for an event.</summary>
     public delegate Task EventInvoker(IServiceProvider provider, object e, CancellationToken cancellationToken);
 
     private static readonly Lock _lock = new();
-    private static readonly Dictionary<Type, RequestInvoker> _manualRequests = new();
     private static readonly Dictionary<Type, EventInvoker> _manualEvents = new();
 
     // One entry per contributing assembly, keyed by that assembly's generated registry type.
-    private static readonly List<(object Key, (Type Type, RequestInvoker Invoker)[] Items)> _requestGroups = new();
     private static readonly List<(object Key, (Type Type, EventInvoker Invoker)[] Items)> _eventGroups = new();
 
     // The flattened dispatch tables. Rebuilt under the lock and installed in a single store, so a
     // dispatch in flight observes either the complete old table or the complete new one.
-    private static volatile Dictionary<Type, RequestInvoker> _requests =
-        new Dictionary<Type, RequestInvoker>();
-
     private static volatile Dictionary<Type, EventInvoker> _events =
         new Dictionary<Type, EventInvoker>();
 
@@ -45,12 +36,6 @@ public static class CqrsRegistry
     private static readonly List<(object Key, (Type Type, (Type Handler, EventInvoker Invoker) Invoker)[] Items)> _immediateGroups = new();
 
     private static volatile Dictionary<Type, EventInvoker[]> _immediate = [];
-
-    // What each handler's [Authorize] asks, per contributing assembly and keyed by request type.
-    private static readonly List<(object Key, (Type Type, RequestAuthorization Declared)[] Items)> _authorizationGroups = new();
-
-    private static volatile Dictionary<Type, RequestAuthorization> _authorization =
-        new Dictionary<Type, RequestAuthorization>();
 
     // The stored name of each event asked about, read off its [Event] once.
     private static readonly ConcurrentDictionary<Type, string> _eventNames = new();
@@ -79,18 +64,6 @@ public static class CqrsRegistry
 
     private static void Changed() => Interlocked.Increment(ref _version);
 
-    /// <summary>Maps a query/command type to its dispatch invoker.</summary>
-    public static void RegisterRequest(Type requestType, RequestInvoker invoker)
-    {
-        ArgumentNullException.ThrowIfNull(requestType);
-        ArgumentNullException.ThrowIfNull(invoker);
-        lock (_lock)
-        {
-            _manualRequests[requestType] = invoker;
-            RebuildRequests();
-        }
-    }
-
     /// <summary>Maps an event type to its fan-out invoker.</summary>
     public static void RegisterEvent(Type eventType, EventInvoker invoker)
     {
@@ -100,28 +73,6 @@ public static class CqrsRegistry
         {
             _manualEvents[eventType] = invoker;
             RebuildEvents();
-        }
-    }
-
-    /// <summary>
-    ///     Installs <paramref name="registrations" /> as the complete set of request invokers owned by
-    ///     <paramref name="groupKey" />. Generated per-assembly initializers call this with their own
-    ///     <c>typeof(__RaskCqrsRegistry)</c>, so re-running one under hot reload swaps that assembly's
-    ///     dispatch table rather than merging into it — deleting the last handler for a request now stops
-    ///     dispatching it, instead of silently keeping the invoker built from the old IL.
-    /// </summary>
-    public static void ReplaceRequests(object groupKey, IEnumerable<(Type Type, RequestInvoker Invoker)> registrations)
-    {
-        ArgumentNullException.ThrowIfNull(groupKey);
-        ArgumentNullException.ThrowIfNull(registrations);
-
-        var items = registrations as (Type Type, RequestInvoker Invoker)[] ?? registrations.ToArray();
-        lock (_lock)
-        {
-            if (ReplaceGroup(_requestGroups, groupKey, items))
-            {
-                RebuildRequests();
-            }
         }
     }
 
@@ -145,7 +96,11 @@ public static class CqrsRegistry
     }
 
     /// <summary>
-    ///     The event counterpart of <see cref="ReplaceRequests" />.
+    ///     Installs <paramref name="registrations" /> as the complete set of event invokers owned by
+    ///     <paramref name="groupKey" />. Generated per-assembly initializers call this with their own
+    ///     <c>typeof(__RaskCqrsRegistry)</c>, so re-running one under hot reload swaps that assembly's
+    ///     table rather than merging into it — deleting the last handler of an event stops running it, instead of
+    ///     silently keeping the invoker built from the old IL.
     /// </summary>
     public static void ReplaceEvents(
         object groupKey,
@@ -167,7 +122,7 @@ public static class CqrsRegistry
     /// <summary>
     ///     Installs <paramref name="registrations" /> as the complete set of <see cref="IDurableHandler{TEvent}" />s
     ///     owned by <paramref name="groupKey" />: each event type, the handler, and the invoker that runs that one
-    ///     handler. The same per-assembly swap as <see cref="ReplaceRequests" />.
+    ///     handler. The same per-assembly swap as <see cref="ReplaceEvents" />.
     /// </summary>
     [EditorBrowsable(EditorBrowsableState.Never)]
     public static void ReplaceDurableHandlers(
@@ -304,39 +259,6 @@ public static class CqrsRegistry
     // What an outbox row names its handler by: the handler AND the event, since one class may handle two events durably.
     internal static string DurableNameOf(Type handlerType, Type eventType) => $"{NameOf(handlerType)}:{NameOf(eventType)}";
 
-    /// <summary>
-    ///     Installs <paramref name="registrations" /> as what the handlers owned by <paramref name="groupKey" />
-    ///     declared with <c>[Authorize]</c>, per request type — the same per-assembly swap as
-    ///     <see cref="ReplaceRequests" />. Local dispatch reads it, so the declaration holds for a request that
-    ///     never crosses the wire.
-    /// </summary>
-    [EditorBrowsable(EditorBrowsableState.Never)]
-    public static void ReplaceAuthorization(
-        object groupKey,
-        IEnumerable<(Type Type, RequestAuthorization Declared)> registrations)
-    {
-        ArgumentNullException.ThrowIfNull(groupKey);
-        ArgumentNullException.ThrowIfNull(registrations);
-
-        var items = registrations as (Type Type, RequestAuthorization Declared)[] ?? registrations.ToArray();
-        lock (_lock)
-        {
-            ReplaceGroup(_authorizationGroups, groupKey, items);
-
-            var map = new Dictionary<Type, RequestAuthorization>();
-            foreach (var (type, declared) in _authorizationGroups.SelectMany(static g => g.Items))
-            {
-                map[type] = declared;
-            }
-
-            _authorization = map;
-        }
-    }
-
-    /// <summary>What the handler of <paramref name="requestType" /> declared with <c>[Authorize]</c>, or null.</summary>
-    internal static RequestAuthorization? FindAuthorization(Type requestType) =>
-        _authorization.TryGetValue(requestType, out var declared) ? declared : null;
-
     // Caller holds _lock. Returns false when the group's contribution is unchanged, so an unrelated hot
     // reload — which re-runs every RefreshAll() — does not rebuild a table nothing changed in. The
     // invokers are static lambdas, so a regenerated set compares equal when the handlers are unchanged.
@@ -365,26 +287,6 @@ public static class CqrsRegistry
         return true;
     }
 
-    // Caller holds _lock. Manual registrations are applied last so an explicit one is never clobbered.
-    private static void RebuildRequests()
-    {
-        var map = new Dictionary<Type, RequestInvoker>();
-        foreach (var (_, items) in _requestGroups)
-        {
-            foreach (var (type, invoker) in items)
-            {
-                map[type] = invoker;
-            }
-        }
-
-        foreach (var (type, invoker) in _manualRequests)
-        {
-            map[type] = invoker;
-        }
-
-        _requests = map;
-    }
-
     // Caller holds _lock.
     private static void RebuildEvents()
     {
@@ -410,24 +312,11 @@ public static class CqrsRegistry
     public static void RegisterServices(Action<IServiceCollection, ServiceLifetime> registration) =>
         Registrations.Enqueue(registration);
 
-    internal static RequestInvoker GetRequestInvoker(Type requestType) =>
-        _requests.TryGetValue(requestType, out var invoker)
-            ? invoker
-            : throw new InvalidOperationException(
-                $"No handler is registered for '{requestType}'. Ensure a handler implementing " +
-                "IQueryHandler/ICommandHandler for it exists, that its assembly is loaded, and that " +
-                "AddRaskCqrs() was called during startup.");
-
     /// <summary>
     ///     Finds the fan-out invoker for an event type, or null when nothing handles it here.
     /// </summary>
     /// <param name="eventType">The event's concrete type.</param>
-    /// <remarks>
-    ///     Public so a remote transport can <em>compose</em> with the local fan-out rather than replace
-    ///     it: on a client, publishing an event should still reach the handlers in that process —
-    ///     a badge, a toast — and also travel to the server. Replacing the invoker outright would
-    ///     silently drop the local ones.
-    /// </remarks>
+    /// <remarks>Public so the outbox, in its own package, runs the in-memory handlers of an event it delivers.</remarks>
     public static EventInvoker? FindEventInvoker(Type eventType)
     {
         ArgumentNullException.ThrowIfNull(eventType);

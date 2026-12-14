@@ -1,16 +1,17 @@
-using Rask.Cqrs;
+using System.Security.Claims;
+using Rask.Core.Authorization;
 using Rask.Data;
 
 namespace Rask.Jobs;
 
 /// <summary>
 ///     Which work a reader of the bell may see (#1368), decided in their own scope: their own, in their tenant, and their
-///     tenant's shared work (<c>.ByTenant()</c>) of every job kind whose handler's <c>[Authorize]</c> admits them — the same
-///     check, through the same <see cref="RequestAccess" />, that a dispatch of that job makes.
+///     tenant's shared work (<c>.ByTenant()</c>) of every job kind whose handler's <c>[Authorize]</c> admits them — through
+///     Rask.Core's one evaluation of an <c>[Authorize]</c> rule (<c>AccessRule</c>), the same an aggregate's write asks.
 /// </summary>
 /// <remarks>
-///     Fails closed: a kind whose policy cannot be decided here — nothing registered to decide it — is refused, and a reader
-///     with no principal (an id alone, as <c>Current.UseUser</c> gives) passes no <c>[Authorize]</c> at all.
+///     Fails closed: a kind whose policy cannot be decided here — no authorization services, or a policy that throws — is
+///     refused, and a reader with no principal (an id alone, as <c>Current.UseUser</c> gives) passes no <c>[Authorize]</c>.
 /// </remarks>
 internal static class WorkAccess
 {
@@ -39,7 +40,7 @@ internal static class WorkAccess
                 continue;
             }
 
-            if (principal is null || !await Admits(principal, type.Name, declared, scope).ConfigureAwait(false))
+            if (!await Admits(principal, declared, scope).ConfigureAwait(false))
             {
                 refused.Add(kind);
             }
@@ -48,18 +49,7 @@ internal static class WorkAccess
         return refused;
     }
 
-    private static async Task<bool> Admits(
-        System.Security.Claims.ClaimsPrincipal principal, string name, RequestAuthorization declared, IServiceProvider scope)
-    {
-        try
-        {
-            return await RequestAccess
-                .Refusal(principal, name, requiresAuthentication: true, declared.RoleSets, declared.Policies, scope)
-                .ConfigureAwait(false) is null;
-        }
-        catch (InvalidOperationException)
-        {
-            return false; // a policy nothing here can decide: not shown, rather than shown unchecked
-        }
-    }
+    // No principal admits nobody: AccessRule refuses every rule it is asked without one.
+    private static ValueTask<bool> Admits(ClaimsPrincipal? principal, RequestAuthorization declared, IServiceProvider scope) =>
+        AccessRule.Allows(principal, declared.Rule(), resource: null, scope);
 }

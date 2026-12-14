@@ -1,8 +1,8 @@
 namespace Rask.Cqrs;
 
 /// <summary>
-///     Thrown when a message dispatched to a remote handler could not be completed — the request never
-///     arrived, the server refused it, or the handler failed there.
+///     Thrown when an <c>[OffThread]</c> call could not be completed — the worker stopped before it answered, or the
+///     method failed there.
 /// </summary>
 /// <remarks>
 ///     <para>

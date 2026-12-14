@@ -17,8 +17,8 @@ namespace Rask.Batteries.Generators;
 /// </summary>
 /// <remarks>
 ///     <para>
-///         Top-level records in the aggregate's namespace, so the aggregate needs no <c>partial</c>. <c>[LocalOnly]</c>:
-///         only a save says one happened.
+///         Top-level records in the aggregate's namespace, so the aggregate needs no <c>partial</c>. Only a save says one
+///         happened.
 ///     </para>
 ///     <para>
 ///         A type of the same name the app declares itself keeps the name, and that one event is not generated
@@ -165,7 +165,7 @@ public sealed class LifecycleEventGenerator : IIncrementalGenerator
     {
         s.Append("/// <summary>").Append(summary).AppendLine("</summary>");
         s.AppendLine("/// <remarks>Generated. Published only when something handles it: a <c>static Task On(E e)</c>, a page, a test's fake.</remarks>");
-        s.AppendLine("[global::Rask.Cqrs.LocalOnly]");
+
         s.Append(l.Accessibility).Append(" sealed record ").Append(l.Name).Append(suffix).Append('(').Append(parameters)
             .AppendLine(") : global::Rask.Cqrs.IEvent;");
         s.AppendLine();

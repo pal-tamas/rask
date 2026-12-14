@@ -180,10 +180,10 @@ public sealed class JobHandlerRegistrationTests
 
         Assert.Empty(run.GeneratedCompileErrors());
         Assert.Contains(
-            "(typeof(global::Demo.SendReceipt), new global::Rask.Cqrs.RequestAuthorization(new string[] { \"loader\" }, new string[] {  })),",
+            "(typeof(global::Demo.SendReceipt), new global::Rask.Jobs.RequestAuthorization(new string[] { \"loader\" }, new string[] {  })),",
             source,
             StringComparison.Ordinal);
-        Assert.DoesNotContain("(typeof(global::Demo.AtPump), new global::Rask.Cqrs.RequestAuthorization", source, StringComparison.Ordinal);
+        Assert.DoesNotContain("(typeof(global::Demo.AtPump), new global::Rask.Jobs.RequestAuthorization", source, StringComparison.Ordinal);
     }
 
     [Fact]

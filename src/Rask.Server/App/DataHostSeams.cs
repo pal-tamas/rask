@@ -2,7 +2,6 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Rask.Core.Live;
-using Rask.Cqrs;
 using Rask.Data;
 
 namespace Rask;
@@ -63,10 +62,6 @@ internal static class DataHostSeams
         // A job runs signed in as the user who enqueued it, in a scope of its own (Rask.Jobs' JobPrincipal).
         services.AddScoped<IScopeUser, ScopeUser>();
 
-        // The same user is who a handler's [Authorize] is held to when a page dispatches to it in-process, and
-        // ASP.NET's authorization is what decides a policy it names.
-        services.AddSingleton<IDispatchPrincipal, DispatchPrincipal>();
-        services.TryAddTransient<IPolicyEvaluator, AuthorizationPolicyEvaluator>();
 
         // The tenant the resolver named is the session's answer, asked again as each event starts (LiveSession):
         // an event's scope reads that answer rather than asking a resolver that may want the page's own request.

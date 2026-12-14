@@ -42,6 +42,19 @@ public sealed class LoaderImportHandler(Recorder recorder) : IJobHandler<LoaderI
     }
 }
 
+/// <summary>Records its tag: a kind only a reader who meets the policy <c>ops</c> may run, so only they see a colleague's.</summary>
+public sealed record OpsImport(string Tag) : IJob;
+
+[Authorize(Policy = "ops")]
+public sealed class OpsImportHandler(Recorder recorder) : IJobHandler<OpsImport>
+{
+    public Task Handle(OpsImport command)
+    {
+        recorder.Add(command.Tag);
+        return Task.CompletedTask;
+    }
+}
+
 /// <summary>
 ///     Ends as <see cref="Say" /> says: warn, refuse, note, refuse-then-throw, refuse-then-warn, note-then-warn, or a write
 ///     it runs refused (conflict).
@@ -104,10 +117,13 @@ public sealed class SignedInReader : IPrincipalSource
 /// <summary>Reads the board and opens the watch as one signed-in reader, in their tenant.</summary>
 internal static class Readers
 {
-    /// <summary>A harness whose scopes know who is signed in.</summary>
-    public static JobsHarness Harness(Action<JobsOptions>? configure = null) =>
-        new(configure, services: services => services.AddScoped<SignedInReader>()
-            .AddScoped<IPrincipalSource>(sp => sp.GetRequiredService<SignedInReader>()));
+    /// <summary>A harness whose scopes know who is signed in, with <paramref name="more" /> registered beside.</summary>
+    public static JobsHarness Harness(Action<JobsOptions>? configure = null, Action<IServiceCollection>? more = null) =>
+        new(configure, services: services =>
+        {
+            services.AddScoped<SignedInReader>().AddScoped<IPrincipalSource>(sp => sp.GetRequiredService<SignedInReader>());
+            more?.Invoke(services);
+        });
 
     /// <summary>What <paramref name="user" /> holding <paramref name="roles" /> sees on their board in <paramref name="tenant" />.</summary>
     public static async Task<IReadOnlyList<WorkReported>> Board(JobsHarness h, Guid user, Guid? tenant, params string[] roles)

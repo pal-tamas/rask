@@ -17,7 +17,7 @@ public static class Events
     ///     <code>
     ///     using var events = Events.Fake();
     ///
-    ///     await Dispatcher.Send(new ChangeDriverChips(driver.Id, chips));
+    ///     await driver.ChangeChips(chips);
     ///
     ///     events.Published&lt;DriverChipsChanged&gt;().Once();
     ///     events.Published&lt;DriverChipsChanged&gt;().Where(e =&gt; e.DriverId == driver.Id).Once();

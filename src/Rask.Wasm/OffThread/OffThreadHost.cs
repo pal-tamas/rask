@@ -3,13 +3,12 @@ using System.Runtime.InteropServices.JavaScript;
 #endif
 using System.Globalization;
 using Microsoft.Extensions.DependencyInjection;
-using Rask.Cqrs;
 using Rask.Wasm.Diagnostics;
 
 namespace Rask.Wasm;
 
 // The worker's .NET end of [OffThread], which Resources/rask-worker.ts calls into. The worker's runtime never runs the
-// app's Main, so nothing of the page is here: Start registers the contract of each [OffThread] call the app makes and
+// app's Main, so nothing of the page is here: Start registers the contract of each [OffThread] call the app makes, and
 // builds the container a method's services come from, and Handle runs one frame against it.
 internal static partial class OffThreadHost
 {
@@ -65,8 +64,8 @@ internal static partial class OffThreadHost
     public static void Cancel(int id) => _worker?.Cancel(id);
 
     // What an [OffThread] method may ask the worker for (OffThreadShape, in Rask.Batteries.Generators, names the same):
-    // logging to the console and an HttpClient on the page's own origin — fetch works in a worker — beside Rask.Cqrs.
-    // Nothing the app's Program.cs registers is here, since Program.cs never runs.
+    // logging to the console and an HttpClient on the page's own origin — fetch works in a worker. Nothing the app's
+    // Program.cs registers is here, since Program.cs never runs: a method runs by its contract, with no dispatcher.
     internal static ServiceProvider Services(string baseAddress)
     {
         var services = new ServiceCollection();
@@ -77,7 +76,6 @@ internal static partial class OffThreadHost
             services.AddSingleton(new HttpClient { BaseAddress = origin });
         }
 
-        services.AddRaskCqrs();
         return services.BuildServiceProvider();
     }
 

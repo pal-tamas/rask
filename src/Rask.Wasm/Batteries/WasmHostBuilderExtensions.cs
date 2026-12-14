@@ -68,15 +68,8 @@ public static class WasmHostBuilderExtensions
         // [OffThread] calls go to a worker of their own; an app that makes none never starts it.
         OffThreadWiring.Add(services, options.OffThread);
 
-        // Validation runs in the BROWSER too, and the server still runs it again.
-        //
-        // Two reasons it belongs here rather than only on the server. An invalid command should not cost
-        // a round trip before the user is told which field is wrong; and a form and the command it
-        // submits are validated by the same AbstractValidator<T>, so leaving this out would mean rules
-        // that fire while typing and then appear to stop applying at submit.
-        //
-        // The server is still the authority. Nothing here can be trusted, and nothing here is trusted:
-        // the same behavior runs again in RaskBatteryWiring before any handler is reached.
-        services.AddRaskRequestValidation();
+        // An [OffThread] argument the app wrote rules for — DataAnnotations, an AbstractValidator<T> — is checked on the
+        // page before the call leaves for the worker, which has none of the app's validators.
+        services.AddRaskPayloadValidation();
     }
 }

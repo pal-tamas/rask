@@ -336,7 +336,7 @@ public sealed class OffThreadDispatchTests
         private readonly ServiceProvider _page;
         private readonly ServiceProvider _worker;
 
-        public BrowserApp(TimeSpan? grace = null, IRemoteRequestValidator? validator = null)
+        public BrowserApp(TimeSpan? grace = null, IPayloadValidator? validator = null)
         {
             Gate.Current = Gate;
             _worker = new ServiceCollection()
@@ -347,7 +347,7 @@ public sealed class OffThreadDispatchTests
             var page = new ServiceCollection();
             if (validator is not null)
             {
-                page.AddSingleton(validator);
+                page.AddSingleton<IPayloadValidator>(validator);
             }
 
             _page = page.BuildServiceProvider();

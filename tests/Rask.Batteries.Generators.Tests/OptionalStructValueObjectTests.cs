@@ -29,8 +29,8 @@ public class OptionalStructValueObjectTests
     private static GeneratorRun Run(string source) =>
         GeneratorHarness.Run(
             Shop + source,
-            [new ModelInputGenerator(), new ModelRegistryGenerator(), new ReadModelGenerator(), new CqrsCodecGenerator()],
-            "Rask.Data", "Rask.Cqrs", "Rask.Cqrs.TestTransport", "Rask.Wire", "Microsoft.EntityFrameworkCore");
+            [new ModelInputGenerator(), new ModelRegistryGenerator(), new ReadModelGenerator()],
+            "Rask.Data", "Rask.Cqrs", "Rask.Wire", "Microsoft.EntityFrameworkCore");
 
     [Fact]
     public void It_is_stored_as_a_converted_scalar_column_and_read_as_the_value_object_nullable_as_declared()

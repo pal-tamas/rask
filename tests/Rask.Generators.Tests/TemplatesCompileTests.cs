@@ -136,8 +136,7 @@ public class TemplatesCompileTests
                 new ModelRegistryGenerator().AsSourceGenerator(),
                 new ModelInputGenerator().AsSourceGenerator(),
                 new AuthUserGenerator().AsSourceGenerator(),
-                new CqrsDispatchGenerator().AsSourceGenerator(),
-                new CqrsCodecGenerator().AsSourceGenerator())
+                new CqrsDispatchGenerator().AsSourceGenerator())
             .WithUpdatedParseOptions(parse)
             .WithUpdatedAnalyzerConfigOptions(new AppOptions())
             .RunGeneratorsAndUpdateCompilation(compilation, out var generated, out _);

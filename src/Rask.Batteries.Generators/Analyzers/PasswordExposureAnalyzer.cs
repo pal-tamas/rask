@@ -8,14 +8,13 @@ using Rask.Generators.Shared;
 namespace Rask.Batteries.Generators.Analyzers;
 
 /// <summary>
-///     RASK175 — an aggregate or entity stores a value object declared from <c>Rask.Values.Password</c>; RASK176 — a
-///     query's or a command's result, a subscription's item or an event carries one outward.
+///     RASK175 — an aggregate or entity stores a value object declared from <c>Rask.Values.Password</c>; RASK176 — an
+///     event carries one outward.
 /// </summary>
 /// <remarks>
 ///     A password is input only: it comes in from a form, is checked and hashed, and goes nowhere. Both are errors,
 ///     found however deep the password sits — in a value object the entity holds, a list of them, a nested record of
-///     the result. A command that takes one (<c>record SignIn(SignInPassword Password) : ICommand&lt;Token&gt;</c>) is
-///     what it is for, and reported by neither.
+///     the event. A form or an entry's argument that takes one is what it is for, and reported by neither.
 /// </remarks>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class PasswordExposureAnalyzer : DiagnosticAnalyzer
@@ -38,13 +37,12 @@ public sealed class PasswordExposureAnalyzer : DiagnosticAnalyzer
     private static readonly DiagnosticDescriptor Rask176 = new(
         "RASK176",
         "A password is sent back",
-        "'{0}' sends the password '{1}' back through '{2}' — a password comes in, and is never part of a result, an item or an event",
+        "'{0}' sends the password '{1}' outward through '{2}' — a password comes in, and is never part of an event",
         DiagnosticHelp.Category,
         DiagnosticSeverity.Error,
         isEnabledByDefault: true,
-        description: "A value object declared from Rask.Values.Password is input only: a form or a command brings it to "
-                     + "the server. A query's or a command's result, a subscription's item and an event are written "
-                     + "outward — to the browser, a log, another service — so none of them may hold one.",
+        description: "A value object declared from Rask.Values.Password is input only: a form brings it to the server. An "
+                     + "event is written outward — to every page that hears it, the outbox, a log — so it may not hold one.",
         helpLinkUri: DiagnosticHelp.Link("RASK176"));
 
     /// <inheritdoc />
@@ -75,7 +73,7 @@ public sealed class PasswordExposureAnalyzer : DiagnosticAnalyzer
             Rask175, property.Locations.FirstOrDefault(), property.ContainingType.Name, property.Name, password.Name));
     }
 
-    // RASK176: what a message sends outward — a result, an item, an event itself — that reaches a password.
+    // RASK176: an event, which is sent outward, that reaches a password.
     private static void AnalyzeMessage(SymbolAnalysisContext context)
     {
         var type = (INamedTypeSymbol)context.Symbol;
@@ -89,30 +87,13 @@ public sealed class PasswordExposureAnalyzer : DiagnosticAnalyzer
         }
     }
 
-    // The types a message writes outward, with the interface that says so.
+    // The type an event writes outward — itself — with the interface that says so.
     private static IEnumerable<(ITypeSymbol Outward, string Through)> Outward(INamedTypeSymbol type)
     {
-        if (type.TypeKind == TypeKind.Interface)
+        if (type.TypeKind != TypeKind.Interface &&
+            type.AllInterfaces.Any(static i => i.MetadataName is "IEvent" && i.ContainingNamespace?.ToDisplayString() is Cqrs))
         {
-            yield break;
-        }
-
-        foreach (var @interface in type.AllInterfaces)
-        {
-            if (@interface.ContainingNamespace?.ToDisplayString() is not Cqrs)
-            {
-                continue;
-            }
-
-            switch (@interface.MetadataName)
-            {
-                case "IQuery`1" or "ICommand`1":
-                    yield return (@interface.TypeArguments[0], @interface.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat));
-                    break;
-                case "IEvent":
-                    yield return (type, "IEvent");
-                    break;
-            }
+            yield return (type, "IEvent");
         }
     }
 
