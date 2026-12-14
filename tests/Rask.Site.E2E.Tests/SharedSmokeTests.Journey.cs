@@ -357,8 +357,9 @@ public abstract partial class SharedSmokeTests
 
     protected async Task WalkCqrsGuideAsync()
     {
+        // The guide's slug and sidebar entry stay "cqrs" / "CQRS" until the page goes; its heading names what it holds now.
         await ClickSidebar("CQRS");
-        await Expect(Page.Locator("main .markdown-body h1").First).ToContainTextAsync("CQRS",
+        await Expect(Page.Locator("main .markdown-body h1").First).ToContainTextAsync("Events",
             new LocatorAssertionsToContainTextOptions { Timeout = 15_000 });
 
         // Forward navigation moves focus into the new page's <main> and announces the route via the
