@@ -36,6 +36,9 @@ public sealed class PrivateFactoryCodeFixProvider : RaskCodeFixProvider<MethodDe
         SyntaxKind.AsyncKeyword, SyntaxKind.StaticKeyword,
     ];
 
+    // What every opener's modifiers start with; the factory's others (`new`, `unsafe`) follow.
+    private static readonly string[] Opening = ["public", "static"];
+
     public override ImmutableArray<string> FixableDiagnosticIds { get; } = ["RASK173", "RASK357"];
 
     protected override string Title => "Make it the public opener";
@@ -51,15 +54,15 @@ public sealed class PrivateFactoryCodeFixProvider : RaskCodeFixProvider<MethodDe
 
         var text = await document.GetTextAsync(cancellationToken).ConfigureAwait(false);
         var self = type.Identifier.ValueText;
-        var async = node.Modifiers.Any(SyntaxKind.AsyncKeyword);
+        var awaits = node.Modifiers.Any(SyntaxKind.AsyncKeyword);
         var valueTask = node.ReturnType is GenericNameSyntax { Identifier.ValueText: "ValueTask" };
-        var lambda = async ? "async () =>" : "() =>";
+        var lambda = awaits ? "async () =>" : "() =>";
 
         string body;
         if (node.ExpressionBody is { } arrow)
         {
             var expression = Typed(arrow.Expression, self);
-            body = valueTask && !async
+            body = valueTask && !awaits
                 ? " => Create<" + self + ">(async () => await " + expression + ");"
                 : " => Create<" + self + ">(" + lambda + " " + expression + ");";
         }
@@ -67,7 +70,7 @@ public sealed class PrivateFactoryCodeFixProvider : RaskCodeFixProvider<MethodDe
         {
             var indent = IndentOf(node, text);
             var written = Typed(block, self);
-            body = valueTask && !async
+            body = valueTask && !awaits
                 ? " => Create<" + self + ">(async () => await new global::System.Func<global::System.Threading.Tasks.ValueTask<" + self + ">>(() =>" +
                   NewlineOf(node) + indent + written + ")());"
                 : " => Create<" + self + ">(" + lambda + NewlineOf(node) + indent + written + ");";
@@ -78,7 +81,7 @@ public sealed class PrivateFactoryCodeFixProvider : RaskCodeFixProvider<MethodDe
         }
 
         var kept = node.Modifiers.Where(static m => !Dropped.Any(k => m.IsKind(k))).Select(static m => m.Text);
-        var header = string.Join(" ", new[] { "public", "static" }.Concat(kept)) + " Task<" + self + ">";
+        var header = string.Join(" ", Opening.Concat(kept)) + " Task<" + self + ">";
         var headerSpan = TextSpan.FromBounds(node.Modifiers[0].SpanStart, node.ReturnType.Span.End);
         var tail = (SyntaxNode?)node.ConstraintClauses.LastOrDefault() ?? node.ParameterList;
         var bodySpan = TextSpan.FromBounds(tail.Span.End, node.Span.End);

@@ -38,6 +38,10 @@ public sealed class RetiredMarkerCodeFixProvider : RaskCodeFixProvider<SimpleBas
     private const string DeleteMember = "public new void Delete() => base.Delete();";
     private const string UpdateMember = "public void Update(UpdateRequest r) => base.Update(r);";
 
+    // The markers in the order their fixes take the openers, and the Delete.
+    private static readonly string[] OpenerMarkers = [Updatable, Deletable, SoftDeletes];
+    private static readonly string[] DeleteMarkers = [Deletable, SoftDeletes];
+
     public override ImmutableArray<string> FixableDiagnosticIds { get; } = ["RASK351"];
 
     protected override string Title => "Declare what the aggregate may be asked";
@@ -53,72 +57,83 @@ public sealed class RetiredMarkerCodeFixProvider : RaskCodeFixProvider<SimpleBas
             return document;
         }
 
-        var symbol = model?.GetDeclaredSymbol(declaration, cancellationToken);
-        var aggregate = IsAggregate(symbol);
-        var markers = list.Types.Select(static t => NameOf(t.Type)).OfType<string>().ToList();
-        var deletes = aggregate && (markers.Contains(Deletable) || (markers.Contains(SoftDeletes) && !declaration.Members.OfType<MethodDeclarationSyntax>().Any(IsOwnDelete)));
-        var updates = aggregate && markers.Contains(Updatable) && !WritesUpdate(declaration);
-        var creates = aggregate && symbol is not null && !DeclaresFactory(symbol) && !IsAccount(symbol);
-
-        // The first marker the class says writes the openers; the first deleting one writes the Delete.
-        var first = new[] { Updatable, Deletable, SoftDeletes }.FirstOrDefault(markers.Contains);
-        var deleter = new[] { Deletable, SoftDeletes }.FirstOrDefault(markers.Contains);
-        var writesOpeners = string.Equals(name, first, StringComparison.Ordinal);
-        var writesDelete = deletes && string.Equals(name, deleter, StringComparison.Ordinal);
-
+        var plan = PlanOf(declaration, list, name, model?.GetDeclaredSymbol(declaration, cancellationToken));
         var changes = new List<TextChange>();
         if (name is Updatable or Deletable)
         {
             changes.Add(new TextChange(Removal(list, node), ""));
         }
 
-        var openers = new List<string>();
-        if (writesOpeners && creates)
-        {
-            openers.Add("public static Task<" + declaration.Identifier.ValueText + "> Create(CreateRequest r) => Create<" + declaration.Identifier.ValueText + ">(r);");
-        }
-
-        if (writesOpeners && updates)
-        {
-            openers.Add(UpdateMember);
-        }
-
-        if (openers.Count > 0 && !declaration.Modifiers.Any(SyntaxKind.PartialKeyword))
+        if (plan.Openers.Count > 0 && !declaration.Modifiers.Any(SyntaxKind.PartialKeyword))
         {
             changes.Add(new TextChange(new TextSpan(declaration.Keyword.SpanStart, 0), "partial "));
         }
 
+        changes.AddRange(BodyChanges(declaration, text, plan));
+        return changes.Count == 0 ? document : document.WithText(text.WithChanges(changes));
+    }
+
+    /// <summary>What one marker's fix writes into the class: the openers, and whether it writes the Delete.</summary>
+    private sealed record Plan(List<string> Openers, bool WritesOpeners, bool Deletes, bool WritesDelete);
+
+    // The first marker the class says writes the openers; the first deleting one writes the Delete — so the fixes of one
+    // class write at places of their own.
+    private static Plan PlanOf(ClassDeclarationSyntax declaration, BaseListSyntax list, string name, ISymbol? declared)
+    {
+        var symbol = declared as INamedTypeSymbol;
+        var aggregate = IsAggregate(symbol);
+        var markers = list.Types.Select(static t => NameOf(t.Type)).OfType<string>().ToList();
+        var deletes = aggregate && (markers.Contains(Deletable) || (markers.Contains(SoftDeletes) && !declaration.Members.OfType<MethodDeclarationSyntax>().Any(IsOwnDelete)));
+        var first = Array.Find(OpenerMarkers, markers.Contains);
+        var deleter = Array.Find(DeleteMarkers, markers.Contains);
+        var writesOpeners = string.Equals(name, first, StringComparison.Ordinal);
+
+        var openers = new List<string>();
+        if (writesOpeners && aggregate && symbol is not null && !DeclaresFactory(symbol) && !IsAccount(symbol))
+        {
+            openers.Add("public static Task<" + declaration.Identifier.ValueText + "> Create(CreateRequest r) => Create<" + declaration.Identifier.ValueText + ">(r);");
+        }
+
+        if (writesOpeners && aggregate && markers.Contains(Updatable) && !WritesUpdate(declaration))
+        {
+            openers.Add(UpdateMember);
+        }
+
+        return new Plan(openers, writesOpeners, deletes, deletes && string.Equals(name, deleter, StringComparison.Ordinal));
+    }
+
+    // The members the plan writes: the whole body of a class with none (by the first marker's fix alone), else the openers
+    // after the opening brace and the Delete before the closing one.
+    private static IEnumerable<TextChange> BodyChanges(ClassDeclarationSyntax declaration, SourceText text, Plan plan)
+    {
         if (Bodiless(declaration, text))
         {
-            // The whole body, written once, by the fix of the first marker: every member the class needs.
-            if (writesOpeners)
+            var members = new List<string>(plan.Openers);
+            if (plan.Deletes)
             {
-                var members = new List<string>(openers);
-                if (deletes)
-                {
-                    members.Add(DeleteMember);
-                }
-
-                if (members.Count > 0)
-                {
-                    changes.Add(NewBody(declaration, text, members));
-                }
+                members.Add(DeleteMember);
             }
 
-            return document.WithText(text.WithChanges(changes));
+            if (plan.WritesOpeners && members.Count > 0)
+            {
+                yield return NewBody(declaration, text, members);
+            }
+
+            yield break;
         }
 
-        if (openers.Count > 0)
+        if (plan.Openers.Count > 0)
         {
-            changes.Add(OpenersAfterBrace(declaration, text, openers));
+            yield return OpenersAfterBrace(declaration, text, plan.Openers);
         }
 
-        if (writesDelete)
+        if (plan.WritesDelete)
         {
-            changes.AddRange(OptIntoDelete(declaration, text));
+            foreach (var change in OptIntoDelete(declaration, text))
+            {
+                yield return change;
+            }
         }
-
-        return changes.Count == 0 ? document : document.WithText(text.WithChanges(changes));
     }
 
     // `IDeletable`, `Rask.Data.IDeletable`, `global::Rask.Data.IDeletable`.

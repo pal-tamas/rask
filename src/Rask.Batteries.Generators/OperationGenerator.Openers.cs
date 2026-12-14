@@ -51,17 +51,22 @@ public sealed partial class OperationGenerator
     // so the run's "no generated mapping" is never met.
     private static OperatedAggregate WithUnwrittenRequests(OperatedAggregate aggregate)
     {
-        var problems = aggregate.Problems.ToList();
-        foreach (var operation in aggregate.Operations.Concat(aggregate.Requests).Where(static o => o is { Synthesized: true, Mapped: true, Account: false }))
+        // A request opener on an aggregate that is not partial is RASK361's, said by its analyzer.
+        if (!aggregate.Partial)
         {
-            if (WhyNoRequest(aggregate, operation) is { } why && aggregate.Partial)
-            {
-                problems.Add(new OperationProblem(Rask353.Id, operation.Opener ?? operation.Name, "the generated " + operation.Name + "Request cannot be written: " + why,
-                    operation.Location));
-            }
+            return aggregate;
         }
 
-        return problems.Count == aggregate.Problems.Count ? aggregate : aggregate with { Problems = new EquatableArray<OperationProblem>(problems) };
+        var unwritten = aggregate.Operations.Concat(aggregate.Requests)
+            .Where(static o => o is { Synthesized: true, Mapped: true, Account: false })
+            .Select(o => (Operation: o, Why: WhyNoRequest(aggregate, o)))
+            .Where(static u => u.Why is not null)
+            .Select(static u => new OperationProblem(Rask353.Id, u.Operation.Opener ?? u.Operation.Name,
+                "the generated " + u.Operation.Name + "Request cannot be written: " + u.Why, u.Operation.Location))
+            .ToList();
+        return unwritten.Count == 0
+            ? aggregate
+            : aggregate with { Problems = new EquatableArray<OperationProblem>([.. aggregate.Problems, .. unwritten]) };
     }
 
     // The synthesized Update's run on the loaded aggregate: the values written, then the opener called with the request
@@ -167,16 +172,39 @@ public sealed partial class OperationGenerator
     // — for the base Create<X>(draft) and Update(draft), which read no reflection.
     private static void AppendDraftDeclaration(StringBuilder s, OperatedAggregate aggregate)
     {
+        var (creates, updates) = DraftCases(aggregate);
+        if (creates.Count == 0 && updates.Count == 0 && aggregate.Reasons.Count == 0)
+        {
+            return;
+        }
+
+        var undrafted = "throw global::Rask.Data.GeneratedDrafts.Undrafted<" + aggregate.FullyQualifiedName + ">(__draft)";
+        s.AppendLine();
+        s.AppendLine("    [global::System.Runtime.CompilerServices.ModuleInitializer]");
+        s.Append("    internal static void __Drafted() => global::Rask.Data.GeneratedDrafts.Declare<").Append(aggregate.FullyQualifiedName).AppendLine(">(");
+        AppendCreateCases(s, creates, undrafted);
+        AppendUpdateCases(s, updates, undrafted);
+        if (aggregate.Reasons.Count == 0)
+        {
+            s.AppendLine("        null);");
+        }
+        else
+        {
+            s.Append("        static __operation => __operation switch { ")
+                .Append(string.Concat(aggregate.Reasons.Select(static r => CodeText.Literal(r.Name) + " => " + CodeText.Literal(r.Reason) + ", ")))
+                .AppendLine("_ => null });");
+        }
+    }
+
+    // Each draft type the aggregate maps, beside the C# that maps it: the requests' (in the forms class), then the app's own.
+    private static (List<(string Draft, string Map)> Creates, List<(string Draft, string Map)> Updates) DraftCases(OperatedAggregate aggregate)
+    {
         var creates = new List<(string Draft, string Map)>();
         var updates = new List<(string Draft, string Map)>();
         var forms = aggregate.Name + "OperationForms";
-        foreach (var operation in aggregate.Operations.Concat(aggregate.Requests).Where(static o => o is { Synthesized: true, Account: false, Mapped: true }))
+        foreach (var operation in aggregate.Operations.Concat(aggregate.Requests)
+                     .Where(o => o is { Synthesized: true, Account: false, Mapped: true } && RequestReady(aggregate, o)))
         {
-            if (!RequestReady(aggregate, operation))
-            {
-                continue;
-            }
-
             var request = RequestName(aggregate, operation);
             if (operation.Factory)
             {
@@ -200,65 +228,53 @@ public sealed partial class OperationGenerator
             }
         }
 
-        if (creates.Count == 0 && updates.Count == 0 && aggregate.Reasons.Count == 0)
-        {
-            return;
-        }
+        return (creates, updates);
+    }
 
-        var undrafted = "throw global::Rask.Data.GeneratedDrafts.Undrafted<" + aggregate.FullyQualifiedName + ">(__draft)";
-        s.AppendLine();
-        s.AppendLine("    [global::System.Runtime.CompilerServices.ModuleInitializer]");
-        s.Append("    internal static void __Drafted() => global::Rask.Data.GeneratedDrafts.Declare<").Append(aggregate.FullyQualifiedName).AppendLine(">(");
+    // `static (__draft, __token) => __draft switch { ProductDraft __r => …, _ => throw … }`, or null for no create draft.
+    private static void AppendCreateCases(StringBuilder s, List<(string Draft, string Map)> creates, string undrafted)
+    {
         if (creates.Count == 0)
         {
             s.AppendLine("        null,");
+            return;
         }
-        else
+
+        s.AppendLine("        static (__draft, __token) => __draft switch");
+        s.AppendLine("        {");
+        foreach (var (draft, map) in creates)
         {
-            s.AppendLine("        static (__draft, __token) => __draft switch");
-            s.AppendLine("        {");
-            foreach (var (draft, map) in creates)
-            {
-                s.Append("            ").Append(draft).Append(" __r => ").Append(map).AppendLine(",");
-            }
-
-            s.Append("            _ => ").Append(undrafted).AppendLine(",");
-            s.AppendLine("        },");
+            s.Append("            ").Append(draft).Append(" __r => ").Append(map).AppendLine(",");
         }
 
+        s.Append("            _ => ").Append(undrafted).AppendLine(",");
+        s.AppendLine("        },");
+    }
+
+    // `static (__aggregate, __draft) => { switch (__draft) { case ProductEdit __r: …; break; … } }`, or null for no update draft.
+    private static void AppendUpdateCases(StringBuilder s, List<(string Draft, string Map)> updates, string undrafted)
+    {
         if (updates.Count == 0)
         {
             s.AppendLine("        null,");
-        }
-        else
-        {
-            s.AppendLine("        static (__aggregate, __draft) =>");
-            s.AppendLine("        {");
-            s.AppendLine("            switch (__draft)");
-            s.AppendLine("            {");
-            foreach (var (draft, map) in updates)
-            {
-                s.Append("                case ").Append(draft).AppendLine(" __r:");
-                s.Append("                    ").AppendLine(map);
-                s.AppendLine("                    break;");
-            }
-
-            s.AppendLine("                default:");
-            s.Append("                    ").Append(undrafted).AppendLine(";");
-            s.AppendLine("            }");
-            s.AppendLine("        },");
+            return;
         }
 
-        if (aggregate.Reasons.Count == 0)
+        s.AppendLine("        static (__aggregate, __draft) =>");
+        s.AppendLine("        {");
+        s.AppendLine("            switch (__draft)");
+        s.AppendLine("            {");
+        foreach (var (draft, map) in updates)
         {
-            s.AppendLine("        null);");
+            s.Append("                case ").Append(draft).AppendLine(" __r:");
+            s.Append("                    ").AppendLine(map);
+            s.AppendLine("                    break;");
         }
-        else
-        {
-            s.Append("        static __operation => __operation switch { ")
-                .Append(string.Concat(aggregate.Reasons.Select(static r => CodeText.Literal(r.Name) + " => " + CodeText.Literal(r.Reason) + ", ")))
-                .AppendLine("_ => null });");
-        }
+
+        s.AppendLine("                default:");
+        s.Append("                    ").Append(undrafted).AppendLine(";");
+        s.AppendLine("            }");
+        s.AppendLine("        },");
     }
 
     // `__CreateDrafted`, `__UpdateDrafted`: the forms-class member that maps the operation's request.

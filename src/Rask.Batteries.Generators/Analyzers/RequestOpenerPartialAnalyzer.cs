@@ -50,13 +50,12 @@ public sealed class RequestOpenerPartialAnalyzer : DiagnosticAnalyzer
         }
 
         // One per aggregate: the one 'partial' fixes every opener of it.
-        foreach (var method in aggregate.GetMembers().OfType<IMethodSymbol>())
+        var opener = aggregate.GetMembers().OfType<IMethodSymbol>()
+            .Select(static m => (Method: m, Request: RequestTaken(m)))
+            .FirstOrDefault(o => o.Request is not null && IsOpener(o.Method, aggregate, context));
+        if (opener.Method is not null)
         {
-            if (RequestTaken(method) is { } request && IsOpener(method, aggregate, context))
-            {
-                context.ReportDiagnostic(Diagnostic.Create(Rask361, method.Locations.FirstOrDefault(), aggregate.Name, method.Name, request));
-                return;
-            }
+            context.ReportDiagnostic(Diagnostic.Create(Rask361, opener.Method.Locations.FirstOrDefault(), aggregate.Name, opener.Method.Name, opener.Request));
         }
     }
 

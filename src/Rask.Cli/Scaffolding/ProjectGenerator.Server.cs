@@ -128,7 +128,7 @@ internal static partial class ProjectGenerator
             steps.Append("\n  public sealed partial class Product : Aggregate<ProductId>, IHasTimestamps, IVersioned\n");
             steps.Append("  {\n");
             steps.Append("      public string Name { get; private set; } = \"\";\n");
-            steps.Append("\n");
+            steps.Append('\n');
             steps.Append("      public static Task<Product> Create(CreateRequest r) => Create<Product>(r);\n");
             steps.Append("      public void Update(UpdateRequest r) => base.Update(r);\n");
             steps.Append("      public new void Delete() => base.Delete();\n");

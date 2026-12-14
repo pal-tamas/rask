@@ -624,45 +624,13 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
                 continue;
             }
 
-            if (operation is { Factory: true, Synthesized: false, Opener: not null })
+            if (operation.Factory)
             {
-                // A public opener is its own entry: beside it only what Form.For, a form's rules and New ask.
-                factories++;
-                AppendOpenerEntry(s, aggregate, operation);
-                AppendOpenerDryRun(s, aggregate, operation);
-                if (operation.Mapping is { } mapping)
-                {
-                    AppendMappedNew(s, aggregate, operation, mapping);
-                }
-            }
-            else if (operation.Factory)
-            {
-                var accessor = AccessorName(operation, factories++);
-                if (operation.Opener is not null && RequestReady(aggregate, operation))
-                {
-                    AppendRequestedCreate(s, aggregate, operation, accessor);
-                }
-                else
-                {
-                    AppendFactoryEntry(s, aggregate, operation, accessor);
-                }
-
-                AppendFactoryDryRun(s, aggregate, operation, accessor);
-                if (string.Equals(operation.Name, CreateName, StringComparison.Ordinal))
-                {
-                    AppendNew(s, aggregate, operation, accessor);
-                }
+                AppendFactoryEntries(s, aggregate, operation, factories++);
             }
             else
             {
-                AppendEntry(s, aggregate, operation);
-                AppendAggregateEntry(s, aggregate, operation);
-                if (operation.Unversioned)
-                {
-                    AppendUnversionedEntry(s, aggregate, operation);
-                }
-
-                AppendDryRun(s, aggregate, operation);
+                AppendStepEntries(s, aggregate, operation);
             }
         }
 
@@ -678,6 +646,52 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         }
 
         return s.ToString().TrimEnd();
+    }
+
+    // A factory's entries: a public opener is its own entry, so beside it only what Form.For, a form's rules and New ask; a
+    // synthesized Create gets the flattened entry, its dry run and New.
+    private static void AppendFactoryEntries(StringBuilder s, OperatedAggregate aggregate, Operation operation, int index)
+    {
+        if (operation is { Synthesized: false, Opener: not null })
+        {
+            AppendOpenerEntry(s, aggregate, operation);
+            AppendOpenerDryRun(s, aggregate, operation);
+            if (operation.Mapping is { } mapping)
+            {
+                AppendMappedNew(s, aggregate, operation, mapping);
+            }
+
+            return;
+        }
+
+        var accessor = AccessorName(operation, index);
+        if (operation.Opener is not null && RequestReady(aggregate, operation))
+        {
+            AppendRequestedCreate(s, aggregate, operation, accessor);
+        }
+        else
+        {
+            AppendFactoryEntry(s, aggregate, operation, accessor);
+        }
+
+        AppendFactoryDryRun(s, aggregate, operation, accessor);
+        if (string.Equals(operation.Name, CreateName, StringComparison.Ordinal))
+        {
+            AppendNew(s, aggregate, operation, accessor);
+        }
+    }
+
+    // A step's entries: by id and version, on the aggregate in hand, without a version for a system actor, and its dry run.
+    private static void AppendStepEntries(StringBuilder s, OperatedAggregate aggregate, Operation operation)
+    {
+        AppendEntry(s, aggregate, operation);
+        AppendAggregateEntry(s, aggregate, operation);
+        if (operation.Unversioned)
+        {
+            AppendUnversionedEntry(s, aggregate, operation);
+        }
+
+        AppendDryRun(s, aggregate, operation);
     }
 
     private static string Indented(string members)

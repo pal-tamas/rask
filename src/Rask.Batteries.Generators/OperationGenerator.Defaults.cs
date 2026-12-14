@@ -138,40 +138,57 @@ public sealed partial class OperationGenerator
             return null;
         }
 
-        var inputs = builder.Inputs;
-        var location = SymbolLocation.From(symbol);
-        var fqn = symbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
-        var members = new StringBuilder(builder.Members.ToString());
-        var given = builder.Key is { } key ? [key, .. inputs] : inputs;
-
-        Operation? created = null;
+        var writing = new DraftWriting(
+            symbol, builder, new StringBuilder(builder.Members.ToString()), builder.Key is { } key ? [key, .. builder.Inputs] : builder.Inputs,
+            symbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat), SymbolLocation.From(symbol), problems);
         roles.TryGetValue(CreateName, out var createRoles);
-        if (creates && Writable(openers.AnyCreateRequest, createRoles, inputs, FactoryEntryParameters, problems))
+        roles.TryGetValue(UpdateName, out var updateRoles);
+        var created = creates ? SynthesizedCreate(writing, createRoles, openers) : null;
+        var mappings = MappingsOf(writing, drafted);
+        var updated = SynthesizedUpdate(writing, updateRoles, openers, updates, mappings);
+        return new DefaultWrites(created, updated, writing.Members.ToString(), new EquatableArray<RowType>(builder.Rows), new EquatableArray<DraftMapping>(mappings));
+    }
+
+    /// <summary>What the draft writes of one aggregate are written with, and into.</summary>
+    private sealed record DraftWriting(
+        INamedTypeSymbol Symbol, DefaultBuilder Builder, StringBuilder Members, List<DefaultInput> Given, string Fqn, SymbolLocation? Location,
+        List<OperationProblem> Problems);
+
+    // The synthesized Create over the CreateRequest, with `__Create0` that builds it — or null when it cannot be written.
+    private static Operation? SynthesizedCreate(DraftWriting writing, NamedRoles? roles, OpenerSet openers)
+    {
+        if (!Writable(openers.AnyCreateRequest, roles, writing.Builder.Inputs, FactoryEntryParameters, writing.Problems))
         {
-            AppendDefaultCreate(members, fqn, builder, given, "__" + CreateName + "0");
-            var opener = openers.CreateRequest?.Method.Name;
-            created = new Operation(
-                CreateName,
-                TaskFqn + ".FromResult({0})",
-                createRoles?.Rule,
-                new EquatableArray<OperationParameter>(given.Select(i => Parameter(i.Value with { Operation = CreateName }, symbol))),
-                Factory: true,
-                createRoles?.ManyAggregates,
-                Location: openers.AnyCreateRequest is { } createCall ? SymbolLocation.From(createCall.Call.GetLocation()) : location,
-                ReturnType: fqn,
-                Synthesized: true,
-                Opener: opener,
-                RequestOnly: opener is null,
-                Mapped: openers.AnyCreateRequest is not null);
+            return null;
         }
 
+        AppendDefaultCreate(writing.Members, writing.Fqn, writing.Builder, writing.Given, "__" + CreateName + "0");
+        var opener = openers.CreateRequest?.Method.Name;
+        return new Operation(
+            CreateName,
+            TaskFqn + ".FromResult({0})",
+            roles?.Rule,
+            new EquatableArray<OperationParameter>(writing.Given.Select(i => Parameter(i.Value with { Operation = CreateName }, writing.Symbol))),
+            Factory: true,
+            roles?.ManyAggregates,
+            Location: openers.AnyCreateRequest is { } call ? SymbolLocation.From(call.Call.GetLocation()) : writing.Location,
+            ReturnType: writing.Fqn,
+            Synthesized: true,
+            Opener: opener,
+            RequestOnly: opener is null,
+            Mapped: openers.AnyCreateRequest is not null);
+    }
+
+    // The mapping of each draft of the app's own the base calls hand in, and `__Fresh` the create mappings build with.
+    private static List<DraftMapping> MappingsOf(DraftWriting writing, List<Opener> drafted)
+    {
         var mappings = new List<DraftMapping>();
         var freshWritten = false;
         foreach (var opener in drafted)
         {
             var update = opener.Update;
             var method = (update ? "__Drafted" : "__Draft") + mappings.Count.ToString(System.Globalization.CultureInfo.InvariantCulture);
-            if (AppendDraftMapping(members, symbol, opener, update ? inputs : given, method, problems) is not { } draft)
+            if (AppendDraftMapping(writing.Members, writing.Symbol, opener, update ? writing.Builder.Inputs : writing.Given, method, writing.Problems) is not { } draft)
             {
                 continue;
             }
@@ -179,39 +196,44 @@ public sealed partial class OperationGenerator
             mappings.Add(new DraftMapping(draft, method, update));
             if (!update && !freshWritten)
             {
-                AppendDefaultCreate(members, fqn, builder, given, FreshMethod);
+                AppendDefaultCreate(writing.Members, writing.Fqn, writing.Builder, writing.Given, FreshMethod);
                 freshWritten = true;
             }
         }
 
-        Operation? updated = null;
-        roles.TryGetValue(UpdateName, out var updateRoles);
-        var updateWritable = updates && Writable(openers.AnyUpdateRequest, updateRoles, inputs, EntryParameters, problems);
-        if (updateWritable || mappings.Exists(static m => m.Update))
+        return mappings;
+    }
+
+    // The synthesized Update over the UpdateRequest, with `__DefaultUpdate` that writes it — or null when there is none.
+    private static Operation? SynthesizedUpdate(DraftWriting writing, NamedRoles? roles, OpenerSet openers, bool updates, List<DraftMapping> mappings)
+    {
+        var inputs = writing.Builder.Inputs;
+        var writable = updates && Writable(openers.AnyUpdateRequest, roles, inputs, EntryParameters, writing.Problems);
+        if (writable || mappings.Exists(static m => m.Update))
         {
-            AppendDefaultUpdate(members, fqn, inputs);
+            AppendDefaultUpdate(writing.Members, writing.Fqn, inputs);
         }
 
-        if (updateWritable)
+        if (!writable)
         {
-            var opener = openers.UpdateRequest?.Method.Name;
-            updated = new Operation(
-                UpdateName,
-                "",
-                updateRoles?.Rule,
-                new EquatableArray<OperationParameter>(inputs.Select(i => Parameter(i.Value with { Operation = UpdateName }, symbol))),
-                Factory: false,
-                updateRoles?.ManyAggregates,
-                updateRoles?.ForUpdate,
-                Location: openers.AnyUpdateRequest is { } updateCall ? SymbolLocation.From(updateCall.Call.GetLocation()) : location,
-                Synthesized: true,
-                ReturnsSelf: true,
-                Opener: opener,
-                RequestOnly: opener is null,
-                Mapped: openers.AnyUpdateRequest is not null);
+            return null;
         }
 
-        return new DefaultWrites(created, updated, members.ToString(), new EquatableArray<RowType>(builder.Rows), new EquatableArray<DraftMapping>(mappings));
+        var opener = openers.UpdateRequest?.Method.Name;
+        return new Operation(
+            UpdateName,
+            "",
+            roles?.Rule,
+            new EquatableArray<OperationParameter>(inputs.Select(i => Parameter(i.Value with { Operation = UpdateName }, writing.Symbol))),
+            Factory: false,
+            roles?.ManyAggregates,
+            roles?.ForUpdate,
+            Location: openers.AnyUpdateRequest is { } call ? SymbolLocation.From(call.Call.GetLocation()) : writing.Location,
+            Synthesized: true,
+            ReturnsSelf: true,
+            Opener: opener,
+            RequestOnly: opener is null,
+            Mapped: openers.AnyUpdateRequest is not null);
     }
 
     // Whether a written write of the name gets a request of its own: every parameter is a value a request holds.
@@ -221,19 +243,11 @@ public sealed partial class OperationGenerator
     // One call per draft type: two calls handing the same type in share its mapping.
     private static IEnumerable<Opener> Distinct(IEnumerable<Opener> calls)
     {
-        var seen = new List<ITypeSymbol>();
-        foreach (var call in calls)
-        {
-            if (call.Draft is null || !seen.Exists(t => SymbolEqualityComparer.Default.Equals(t, call.Draft)))
-            {
-                if (call.Draft is not null)
-                {
-                    seen.Add(call.Draft);
-                }
-
-                yield return call;
-            }
-        }
+        var all = calls.ToList();
+        return all.Where(static c => c.Draft is not null)
+            .GroupBy<Opener, ITypeSymbol>(static c => c.Draft!, SymbolEqualityComparer.Default)
+            .Select(static g => g.First())
+            .Concat(all.Where(static c => c.Draft is null));
     }
 
     // A call handing in the generated request where a hand-written write claims its name: that request is the written

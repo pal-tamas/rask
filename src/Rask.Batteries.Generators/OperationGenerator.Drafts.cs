@@ -114,27 +114,7 @@ public sealed partial class OperationGenerator
         }
 
         var found = problems.Count;
-        var locals = new Dictionary<DefaultInput, string>();
-        foreach (var member in DraftMembers(draft))
-        {
-            var where = SymbolLocation.From(member) ?? SymbolLocation.From(opener.Call.GetLocation());
-            if (inputs.Find(i => Names(i, member.Name)) is not { } input)
-            {
-                var never = NeverDrafted.Contains(member.Name) ||
-                            aggregate.GetMembers(member.Name).OfType<IPropertySymbol>().Any();
-                problems.Add(new OperationProblem(never ? Rask356.Id : Rask352.Id, operation, member.Name, where));
-                continue;
-            }
-
-            if (DraftValue(member, input) is not { } value)
-            {
-                problems.Add(new OperationProblem(Rask353.Id, operation, Unmapped(member, input, aggregate), where));
-                continue;
-            }
-
-            locals[input] = value;
-        }
-
+        var locals = LocalsOf(aggregate, opener, draft, inputs, problems);
         if (!update)
         {
             foreach (var missing in inputs.Where(i => !i.Value.Optional && !locals.ContainsKey(i)))
@@ -148,6 +128,43 @@ public sealed partial class OperationGenerator
             return null;
         }
 
+        AppendMapping(s, aggregate, draft, inputs, method, update, locals);
+        return draft.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+    }
+
+    // What each draft member gives the input it maps to, every one that does not map recorded as its RASK35x.
+    private static Dictionary<DefaultInput, string> LocalsOf(
+        INamedTypeSymbol aggregate, Opener opener, INamedTypeSymbol draft, List<DefaultInput> inputs, List<OperationProblem> problems)
+    {
+        var operation = opener.Method.Name;
+        var locals = new Dictionary<DefaultInput, string>();
+        foreach (var member in DraftMembers(draft))
+        {
+            var where = SymbolLocation.From(member) ?? SymbolLocation.From(opener.Call.GetLocation());
+            if (inputs.Find(i => Names(i, member.Name)) is not { } input)
+            {
+                var never = NeverDrafted.Contains(member.Name) ||
+                            aggregate.GetMembers(member.Name).OfType<IPropertySymbol>().Any();
+                problems.Add(new OperationProblem(never ? Rask356.Id : Rask352.Id, operation, member.Name, where));
+            }
+            else if (DraftValue(member, input) is { } value)
+            {
+                locals[input] = value;
+            }
+            else
+            {
+                problems.Add(new OperationProblem(Rask353.Id, operation, Unmapped(member, input, aggregate), where));
+            }
+        }
+
+        return locals;
+    }
+
+    // The mapping method itself: the draft read into locals named as the inputs, the refusals thrown at once, then built or written.
+    private static void AppendMapping(
+        StringBuilder s, INamedTypeSymbol aggregate, INamedTypeSymbol draft, List<DefaultInput> inputs, string method, bool update,
+        Dictionary<DefaultInput, string> locals)
+    {
         var fqn = aggregate.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
         var draftType = draft.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
         s.AppendLine();
@@ -187,7 +204,6 @@ public sealed partial class OperationGenerator
         }
 
         s.AppendLine("    }");
-        return draftType;
     }
 
     // Why a draft member does not map. Children come only as rows of the generated row type: a row type of the app's own is
@@ -214,13 +230,11 @@ public sealed partial class OperationGenerator
         var seen = new HashSet<string>(StringComparer.Ordinal);
         for (var type = draft; type is not null && type.SpecialType != SpecialType.System_Object; type = type.BaseType)
         {
-            foreach (var property in type.GetMembers().OfType<IPropertySymbol>())
+            foreach (var property in type.GetMembers().OfType<IPropertySymbol>().Where(p =>
+                         p is { IsStatic: false, IsIndexer: false, DeclaredAccessibility: Accessibility.Public, GetMethod: not null, SetMethod: not null } &&
+                         seen.Add(p.Name)))
             {
-                if (property is { IsStatic: false, IsIndexer: false, DeclaredAccessibility: Accessibility.Public, GetMethod: not null, SetMethod: not null } &&
-                    seen.Add(property.Name))
-                {
-                    yield return property;
-                }
+                yield return property;
             }
         }
     }
@@ -263,7 +277,7 @@ public sealed partial class OperationGenerator
                             given.OriginalDefinition.SpecialType == SpecialType.System_Nullable_T;
         if (SymbolEqualityComparer.Default.Equals(bareWanted, bareGiven))
         {
-            return !givenOptional || input.Value.Optional ? read : Required(read, name);
+            return !givenOptional || input.Value.Optional ? read : RequiredOf(read, name);
         }
 
         // A value object of one value made from that value, through its rules: a refusal is told under the member.
@@ -280,7 +294,7 @@ public sealed partial class OperationGenerator
     }
 
     // `T?` for a `T` that may not be null: a null refused as required under the member.
-    private static string Required(string read, string name) =>
+    private static string RequiredOf(string read, string name) =>
         "global::Rask.Data.GeneratedOperations.Given(() => " + read + " is { } __given ? __given : throw " + Missing(name) + ", __failures)!";
 
     // The type without its nullability: `int?` → `int`, `string?` → `string`.
