@@ -156,7 +156,7 @@ public sealed class SecretStepsTests : IDisposable
         var before = SecretKeeping.Default;
         SecretKeeping.Default = null;
 
-        var refused = Record.Exception(() => Secrets.Encrypt((Strongroom v) => v.Key, Cancel));
+        var refused = await Record.ExceptionAsync(() => Secrets.Encrypt((Strongroom v) => v.Key, Cancel));
         SecretKeeping.Default = before;
 
         Assert.Contains("SecretKeeping.Default", Assert.IsType<InvalidOperationException>(refused).Message, StringComparison.Ordinal);
