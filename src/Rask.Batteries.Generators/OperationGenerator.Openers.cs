@@ -309,8 +309,9 @@ public sealed partial class OperationGenerator
             s.AppendLine("            throw global::Rask.Data.GeneratedOperations.Refused(__failures);");
             s.AppendLine("        }");
             s.AppendLine();
+            var made = string.Concat(operation.Parameters.Select(static p => ", " + Argument(p)));
             s.AppendLine(operation.Factory
-                ? "        return " + TaskFqn + ".FromResult(" + aggregate.Name + "Operations.__" + CreateName + "0(null" + (arguments.Length > 0 ? ", " + arguments : "") + "));"
+                ? "        return " + TaskFqn + ".FromResult(" + aggregate.Name + "Operations.__" + CreateName + "0(null" + made + "));"
                 : "        aggregate." + DefaultUpdateMethod + "(" + arguments + ");");
             s.AppendLine("    }");
         }
