@@ -57,5 +57,5 @@ internal sealed class DispatchCallShape : IRetiredCqrsShape
     }
 
     private static bool IsCqrs(INamedTypeSymbol type, string name) =>
-        type.Name == name && type.ContainingNamespace?.ToDisplayString() is Cqrs;
+        string.Equals(type.Name, name, System.StringComparison.Ordinal) && type.ContainingNamespace?.ToDisplayString() is Cqrs;
 }
