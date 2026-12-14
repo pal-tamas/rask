@@ -38,13 +38,9 @@ internal sealed partial class DbCommand
         var secrets = readSas is { Length: > 0 } sas ? new[] { "Rask__Backups__ReadSas=" + sas } : [];
         var when = at is null ? Array.Empty<string>() : ["--at", at];
 
-        // --setup asks where first and takes nothing: on SQL Server `db backup` would take a backup.
         if (setup)
         {
-            var asked = await exec.CaptureAsync(host, running, ["db", "where"], [], cancellationToken).ConfigureAwait(false);
-            return asked.ExitCode == 0 && BoxDatabase.TryParse(asked.StandardOutput, out var where) && where.OnTheBox
-                ? await Box(host, where).RunAsync(subcommand, setup: true, force, readSas, cancellationToken).ConfigureAwait(false)
-                : null;
+            return await SetupAsync(exec, running, host, subcommand, force, readSas, cancellationToken).ConfigureAwait(false);
         }
 
         if (subcommand is not "restore")
@@ -100,6 +96,17 @@ internal sealed partial class DbCommand
 
     // Whether the app answered as one with server backups — not SQLite's "not here", nor an older Rask's usage.
     private static bool Answered(ProcessResult answer) => answer.ExitCode != AppExec.NotHere && !AppExec.Predates(answer);
+
+    // --setup asks where first and takes nothing: on SQL Server `db backup` would take a backup. Null when the app is on
+    // no PostgreSQL (or its Rask cannot say), for the caller to refuse.
+    private async Task<int?> SetupAsync(
+        AppExec exec, AppExec.Target running, string host, string subcommand, bool force, string? readSas, CancellationToken cancellationToken)
+    {
+        var asked = await exec.CaptureAsync(host, running, ["db", "where"], [], cancellationToken).ConfigureAwait(false);
+        return asked.ExitCode == 0 && BoxDatabase.TryParse(asked.StandardOutput, out var where) && where.OnTheBox
+            ? await Box(host, where).RunAsync(subcommand, setup: true, force, readSas, cancellationToken).ConfigureAwait(false)
+            : null;
+    }
 
     // Where the database is, when the app answered that the box takes its backups (PostgreSQL); else null.
     private static BoxDatabase? OnTheBox(ProcessResult answer) =>

@@ -106,7 +106,7 @@ internal sealed class PostgresBox(
 
             var args = BoxScript.SshArguments(_target, script, ScriptName, line);
             var exit = await process.RunAsync("ssh", args, null, cancellationToken).ConfigureAwait(false);
-            return exit == 0 ? 0 : exit == 2 ? 2 : 1;
+            return exit is 0 or 2 ? exit : 1; // a refusal (2) stays one; any other failure is 1
         }
         finally
         {
