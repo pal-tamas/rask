@@ -65,7 +65,14 @@ public sealed partial record NoteTitle(string Value) : Text(Value, MaxLength: 12
 
 public sealed class NotesDb(DbContextOptions<NotesDb> options) : DbContext(options)
 {
-    protected override void OnModelCreating(ModelBuilder modelBuilder) => modelBuilder.ApplyRaskConventions(this);
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        // This browser app wires Rask.Data by hand, so it names its one aggregate (a Rask server app maps them all).
+        modelBuilder.Entity<Note>();
+
+        // Timestamps, the Version concurrency token and the aggregate's own key — always last.
+        modelBuilder.ApplyRaskConventions(this);
+    }
 }
 
 /// <summary>Completes once the schema exists; a failure is kept, so the page can say what broke.</summary>
