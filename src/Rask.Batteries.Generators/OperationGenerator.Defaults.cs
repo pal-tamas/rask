@@ -177,6 +177,7 @@ public sealed partial class OperationGenerator
                 updateRoles?.ForUpdate,
                 Location: location,
                 Synthesized: true,
+                ReturnsSelf: true,
                 Opener: openers.UpdateRequest!.Method.Name);
         }
 

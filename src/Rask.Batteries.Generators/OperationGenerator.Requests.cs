@@ -264,9 +264,9 @@ public sealed partial class OperationGenerator
         s.AppendLine("        /// <param name=\"version\">The version the caller read: a save since is refused.</param>");
         s.AppendLine("        /// <param name=\"request\">What the update is given.</param>");
         s.AppendLine("        /// <param name=\"cancellationToken\">Cancels the operation.</param>");
-        s.AppendLine("        /// <returns>A task that completes once the operation has committed.</returns>");
+        s.AppendLine("        /// <returns>The saved aggregate, once committed.</returns>");
         s.Append("        [global::System.CodeDom.Compiler.GeneratedCode(\"").Append(Tool).AppendLine("\", \"1\")]");
-        s.Append("        public static ").Append(TaskFqn).Append(' ').Append(operation.Name).Append('(').Append(aggregate.IdType).Append(" id, int version, ")
+        s.Append("        public static ").Append(EntryTask(aggregate, operation)).Append(' ').Append(operation.Name).Append('(').Append(aggregate.IdType).Append(" id, int version, ")
             .Append(request).Append(" request, ").Append(TokenFqn).AppendLine(" cancellationToken = default)");
         s.AppendLine("        {");
         s.AppendLine("            global::System.ArgumentNullException.ThrowIfNull(request);");
@@ -396,7 +396,7 @@ public sealed partial class OperationGenerator
         else if (operation is { Synthesized: true, Opener: { } opener })
         {
             // The update opener is handed the request itself, which its mapping reads again on the loaded aggregate.
-            var run = operation with { Call = "{ " + Self + "." + opener + "(" + parameter + "); return " + TaskFqn + ".CompletedTask; }" };
+            var run = operation with { Call = "{ " + Self + "." + opener + "(" + parameter + "); return " + TaskFqn + ".FromResult(" + Self + "); }" };
             s.Append(RunCall(aggregate, run, aggregate.Versioned ? parameter + ".Version" : "null"));
         }
         else

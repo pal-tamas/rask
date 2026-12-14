@@ -13,8 +13,6 @@ namespace Rask.Batteries.Generators;
 // start-up declaration of the draft mappings the base Create and Update run (GeneratedDrafts).
 public sealed partial class OperationGenerator
 {
-    private const string CompletedTask = TaskFqn + ".CompletedTask";
-
     // Whether the operation's request (`Product.CreateRequest`) is generated: a partial aggregate with forms, a field for
     // every parameter, the first operation of its name, and the name free — as Requested picks them.
     private static bool RequestReady(OperatedAggregate aggregate, Operation operation) =>
@@ -38,10 +36,11 @@ public sealed partial class OperationGenerator
         var update = operations[index];
         var arguments = string.Join(", ", update.Parameters.Select(static p => p.Name));
         var written = "aggregate." + DefaultUpdateMethod + "(" + arguments + ");";
+        var saved = " return " + TaskFqn + ".FromResult(aggregate); }";
         var call = RequestReady(aggregate, update)
             ? "{ var aggregate = " + Self + "; " + written + " aggregate." + update.Opener + "(new " + RequestName(aggregate, update) +
-              "() { " + string.Join(", ", RequestAssignments(update.Parameters.Select(static p => p.Field!))) + " }); return " + CompletedTask + "; }"
-            : "{ var aggregate = " + Self + "; " + written + " return " + CompletedTask + "; }";
+              "() { " + string.Join(", ", RequestAssignments(update.Parameters.Select(static p => p.Field!))) + " });" + saved
+            : "{ var aggregate = " + Self + "; " + written + saved;
         operations[index] = update with { Call = call };
         return aggregate with { Operations = new EquatableArray<Operation>(operations) };
     }
@@ -222,7 +221,7 @@ public sealed partial class OperationGenerator
     private static string DraftedName(Operation operation) => "__" + operation.Name + "Drafted";
 
     // In the forms class, the mapping of each default request an opener takes: read as the request entry reads it — every
-    // refusal under its member at once — then built (`__Create0`) or written onto the aggregate (`__DefaultUpdate`).
+    // refusal under its member at once, the token unread — then built (`__Create0`) or written onto the aggregate (`__DefaultUpdate`).
     private static void AppendRequestMappings(StringBuilder s, OperatedAggregate aggregate, List<Operation> requested)
     {
         foreach (var operation in requested.Where(static o => o is { Synthesized: true, Opener: not null }))
@@ -230,21 +229,20 @@ public sealed partial class OperationGenerator
             var request = RequestName(aggregate, operation);
             var arguments = string.Join(", ", operation.Parameters.Select(static p => Argument(p)));
             s.AppendLine();
+            // Read inside the write's transaction: the rules a save asks are asked by the save, so no dry run is nested here.
             if (operation.Factory)
             {
-                s.Append("    internal static async ").Append(TaskFqn).Append('<').Append(aggregate.FullyQualifiedName).Append("> ").Append(DraftedName(operation))
+                s.Append("    internal static ").Append(TaskFqn).Append('<').Append(aggregate.FullyQualifiedName).Append("> ").Append(DraftedName(operation))
                     .Append('(').Append(request).Append(" request, ").Append(TokenFqn).AppendLine(" cancellationToken)");
-                s.AppendLine("    {");
-                s.Append("        var __failures = new ").Append(FailureListFqn)
-                    .AppendLine("(await global::Rask.Core.Forms.RequestRules.Check(request, cancellationToken).ConfigureAwait(false));");
             }
             else
             {
                 s.Append("    internal static void ").Append(DraftedName(operation)).Append('(').Append(aggregate.FullyQualifiedName).Append(" aggregate, ")
                     .Append(request).AppendLine(" request)");
-                s.AppendLine("    {");
-                s.Append("        var __failures = new ").Append(FailureListFqn).AppendLine("();");
             }
+
+            s.AppendLine("    {");
+            s.Append("        var __failures = new ").Append(FailureListFqn).AppendLine("();");
 
             s.Append("        if (!").Append(operation.Name).Append("Read(request, __failures").Append(Outs(operation)).AppendLine(") || __failures.Count > 0)");
             s.AppendLine("        {");
@@ -252,7 +250,7 @@ public sealed partial class OperationGenerator
             s.AppendLine("        }");
             s.AppendLine();
             s.AppendLine(operation.Factory
-                ? "        return " + aggregate.Name + "Operations.__" + CreateName + "0(null" + (arguments.Length > 0 ? ", " + arguments : "") + ");"
+                ? "        return " + TaskFqn + ".FromResult(" + aggregate.Name + "Operations.__" + CreateName + "0(null" + (arguments.Length > 0 ? ", " + arguments : "") + "));"
                 : "        aggregate." + DefaultUpdateMethod + "(" + arguments + ");");
             s.AppendLine("    }");
         }
