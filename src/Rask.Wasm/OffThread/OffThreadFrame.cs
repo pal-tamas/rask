@@ -1,6 +1,6 @@
 using System.Buffers.Binary;
 
-namespace Rask.Cqrs;
+namespace Rask.Wasm;
 
 // What crosses between the page and its worker, one ArrayBuffer each way:
 //

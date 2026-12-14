@@ -2,8 +2,8 @@ namespace Rask.Cqrs;
 
 // The non-generic shape, for the one caller that cannot use the generic one.
 //
-// A remote transport replaces the generated invoker (an [OffThread] message's worker hop), so the pipeline — and
-// with it ValidationBehavior — is bypassed for anything that travels. The remote transport sees the
+// A remote transport replaces the generated invoker, and an [OffThread] call never meets the pipeline, so the pipeline
+// — and with it ValidationBehavior — is bypassed for anything that travels. The remote transport sees the
 // message as `object`, and resolving IRequestValidator<TRequest> from that would mean MakeGenericType:
 // reflection, in the one package whose whole point is that it has none and publishes trim-clean.
 /// <summary>

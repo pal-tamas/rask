@@ -1,26 +1,30 @@
 using Microsoft.Extensions.DependencyInjection;
+using Rask.Cqrs;
 
-namespace Rask.Cqrs;
+namespace Rask.Wasm;
 
-// The page's side of [OffThread]: the transport the installed invokers hand a message to (OffThreadInvokers).
+// The page's side of [OffThread]: where the interceptor at an [OffThread] method's call site hands the call
+// (RemoteContractRegistry.OffThread), as the method's generated contract and the arguments it carries.
 //
-// The checks the page's own pipeline would have made are made here, because the message leaves before that pipeline
-// runs and the worker cannot make them: it has no signed-in user and none of the app's validators. Then the message is
-// encoded, sent, and its answer decoded — or the call is cancelled.
+// The page's validator checks each argument it can before the call leaves, because the worker has none of the app's
+// validators. Then the call is encoded, sent, and its answer decoded — or the call is cancelled.
 //
-// Cancelling answers the caller at once and asks the worker to cancel Current.Cancellation. A handler that never looks
-// at it (a synchronous Xlsx.Read) cannot hear that, so if the worker has not answered within the grace it is restarted:
-// a page that asked to stop must not keep a core busy, and keep the next request waiting, for work nobody wants.
-internal sealed class OffThreadDispatch(IServiceProvider services, IOffThreadChannel channel, TimeSpan grace) : IRemoteDispatch
+// Cancelling answers the caller at once and asks the worker to cancel the method's token. A method that never looks at
+// it (a synchronous Xlsx.Read) cannot hear that, so if the worker has not answered within the grace it is restarted:
+// a page that asked to stop must not keep a core busy, and keep the next call waiting, for work nobody wants.
+//
+// The validator comes from the services it was made with, else from the page's own at the time of the call (the work
+// in progress's): the wiring makes this before the page's container exists.
+internal sealed class OffThreadDispatch(IOffThreadChannel channel, TimeSpan grace, IServiceProvider? services = null) : IRemoteDispatch
 {
     internal static readonly TimeSpan DefaultGrace = TimeSpan.FromSeconds(1);
 
     private readonly Lock _gate = new();
     private int _next;
 
-    // The cancelled calls whose handlers have not yet stopped. A message sent meanwhile would queue behind one of
-    // them in a worker that is about to be restarted, and fail with it; it waits instead — at most the grace — and
-    // goes to whichever worker is left.
+    // The cancelled calls whose methods have not yet stopped. A call sent meanwhile would queue behind one of them in a
+    // worker that is about to be restarted, and fail with it; it waits instead — at most the grace — and goes to
+    // whichever worker is left.
     private Task _settling = Task.CompletedTask;
 
     internal IOffThreadChannel Channel => channel;
@@ -39,15 +43,17 @@ internal sealed class OffThreadDispatch(IServiceProvider services, IOffThreadCha
         OffThreadAnswer.Read<object?>(contract, answer);
     }
 
-    // [OffThread] carries a query or a command. An event is published where it happened.
+    // [OffThread] carries a method's call. An event is published where it happened.
     public Task Publish(RemoteContract contract, object e, CancellationToken cancellationToken) =>
-        throw new NotSupportedException("An event is published where it happened; [OffThread] carries queries and commands.");
+        throw new NotSupportedException("An event is published where it happened; [OffThread] carries a method's call.");
 
+    // An empty token takes the work in progress's: leaving the page cancels a call its component made without one.
     private async Task<byte[]> Call(RemoteContract contract, object message, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(message);
+        cancellationToken = Ambient.Or(cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
-        await Admit(contract, message).ConfigureAwait(false);
+        await Admit(message).ConfigureAwait(false);
 
         var frame = await OffThreadRequest.Write(contract, message, cancellationToken).ConfigureAwait(false);
         await Settled().WaitAsync(cancellationToken).ConfigureAwait(false);
@@ -82,21 +88,19 @@ internal sealed class OffThreadDispatch(IServiceProvider services, IOffThreadCha
         }
     }
 
-    // What AuthorizationBehavior and ValidationBehavior would have said on the page, said before the message leaves it.
-    private async Task Admit(RemoteContract contract, object message)
+    // What the page's validator says of each argument it can check — a record the method is given, not a number or a
+    // byte[] — said before the call leaves the page. The generated carrier lists exactly those.
+    private async Task Admit(object message)
     {
-        if (CqrsRegistry.FindAuthorization(contract.MessageType) is { } declared
-            && services.GetService<IDispatchPrincipal>()?.Current is { } user
-            && await RequestAccess.Refusal(
-                    user, contract.MessageType.Name, requiresAuthentication: true, declared.RoleSets, declared.Policies, services)
-                .ConfigureAwait(false) is { } refusal)
+        if (message is not IEnumerable<object> arguments
+            || (services ?? Ambient.Services)?.GetService<IRemoteRequestValidator>() is not { } validator)
         {
-            throw refusal;
+            return;
         }
 
-        if (services.GetService<IRemoteRequestValidator>() is { } validator)
+        foreach (var argument in arguments)
         {
-            var errors = await validator.Validate(message).ConfigureAwait(false);
+            var errors = await validator.Validate(argument).ConfigureAwait(false);
             if (errors.Count > 0)
             {
                 throw new FieldsRefused(errors);
