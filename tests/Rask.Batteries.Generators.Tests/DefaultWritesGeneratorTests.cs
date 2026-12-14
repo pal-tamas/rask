@@ -283,6 +283,96 @@ public class DefaultWritesGeneratorTests
         Assert.Contains("new global::Fleet.BinId(global::Rask.Uuid.Create())", run.GeneratedSource("Fleet.Bin.Operations"), StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void A_partial_aggregate_with_no_opener_still_gets_its_CreateRequest_and_UpdateRequest_and_no_entry()
+    {
+        var run = Run("""
+            using System;
+            using Rask.Data;
+            namespace Fleet
+            {
+                public sealed partial class Crate : Aggregate<Guid>, IVersioned
+                {
+                    private Crate() { }
+                    public string Label { get; private set; } = "";
+                    public int Count { get; private set; }
+                }
+
+                public static class Page
+                {
+                    public static Crate.CreateRequest Draft() => new() { Label = "Pears", Count = 3 };
+                    public static Crate.UpdateRequest Edit() => new() { Label = "Apples" };
+                }
+            }
+            """);
+
+        var forms = run.GeneratedSource("Fleet.Crate.OperationForms");
+        var generated = run.GeneratedSource("Fleet.Crate.Operations");
+
+        Assert.Empty(run.GeneratedCompileErrors());
+        Assert.Contains("public sealed class CreateRequest", forms, StringComparison.Ordinal);
+        Assert.Contains("public sealed class UpdateRequest", forms, StringComparison.Ordinal);
+        Assert.Contains("public int Count { get => __Count ?? default; set => __Count = value; }", forms, StringComparison.Ordinal);
+        Assert.DoesNotContain(" Create(", generated, StringComparison.Ordinal);
+        Assert.DoesNotContain(" Update(", generated, StringComparison.Ordinal);
+        Assert.DoesNotContain("GeneratedDrafts.Declare", generated, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_hand_written_Create_and_Update_whose_parameters_a_request_holds_keep_the_names_for_their_own_requests()
+    {
+        var run = Run("""
+            using System;
+            using System.Threading.Tasks;
+            using Rask.Data;
+            namespace Fleet
+            {
+                public sealed partial class Crate : Aggregate<Guid>, IVersioned
+                {
+                    private Crate() { }
+                    public string Label { get; private set; } = "";
+                    public int Count { get; private set; }
+
+                    public static Task<Crate> Create(string label) => Create<Crate>(() => new Crate { Label = label });
+
+                    public void Update(string label) => Label = label;
+                }
+            }
+            """);
+
+        var forms = run.GeneratedSource("Fleet.Crate.OperationForms");
+
+        Assert.Empty(run.GeneratedCompileErrors());
+        Assert.Single(forms.Split("public sealed class CreateRequest").Skip(1));
+        Assert.Single(forms.Split("public sealed class UpdateRequest").Skip(1));
+        Assert.DoesNotContain("Count { get", forms, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_request_of_the_aggregates_own_keeps_its_name_and_none_is_generated()
+    {
+        var run = Run("""
+            using System;
+            using Rask.Data;
+            namespace Fleet
+            {
+                public sealed partial class Crate : Aggregate<Guid>
+                {
+                    private Crate() { }
+                    public string Label { get; private set; } = "";
+
+                    public sealed record CreateRequest(string Label);
+                }
+            }
+            """);
+
+        var forms = run.HasGeneratedSource("Fleet.Crate.OperationForms") ? run.GeneratedSource("Fleet.Crate.OperationForms") : "";
+
+        Assert.Empty(run.GeneratedCompileErrors());
+        Assert.DoesNotContain("class CreateRequest", forms, StringComparison.Ordinal);
+        Assert.Contains("class UpdateRequest", forms, StringComparison.Ordinal);
+    }
+
     private static GeneratorRun Run(string source) =>
         GeneratorHarness.Run(
             source,

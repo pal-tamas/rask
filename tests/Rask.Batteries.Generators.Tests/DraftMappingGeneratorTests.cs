@@ -196,6 +196,54 @@ public class DraftMappingGeneratorTests
         Assert.Empty(run.GeneratedCompileErrors());
     }
 
+    [Fact]
+    public void An_opener_whose_draft_cannot_be_mapped_is_an_error_at_compile_time_and_no_mapping_is_written()
+    {
+        var run = Run(Fleet(CreateOpener, "public sealed record TruckDraft(string Plate, int Axles, decimal Note);"));
+
+        var generated = run.GeneratedSource("Fleet.Truck.Operations");
+
+        Assert.Contains(run.Diagnostics, static d => d.Id == "RASK353" && d.Severity == Microsoft.CodeAnalysis.DiagnosticSeverity.Error);
+        Assert.DoesNotContain("__Draft0", generated, StringComparison.Ordinal);
+        Assert.DoesNotContain("GeneratedDrafts.Declare", generated, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Children_as_rows_of_a_type_of_the_apps_own_are_RASK353_naming_the_generated_row()
+    {
+        var run = Run(Fleet(CreateOpener,
+            "public sealed record TruckDraft(string Plate, int Axles, IEnumerable<WheelSpec>? Wheels = null);\n    public sealed record WheelSpec(decimal Pressure);"));
+
+        var diagnostic = Assert.Single(run.Diagnostics, static d => d.Id == "RASK353");
+
+        Assert.Contains("a draft takes children as rows of the generated WheelRow: declare it 'IEnumerable<WheelRow>? Wheels'", diagnostic.GetMessage(System.Globalization.CultureInfo.InvariantCulture), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_draft_handed_to_the_base_from_a_method_of_its_own_is_mapped_too()
+    {
+        var run = Run(Fleet(
+            "public static Task<Truck> Import(string plate) => Imported(new TruckDraft(plate, 2));\n        private static Task<Truck> Imported(TruckDraft d) => Create<Truck>(d);",
+            GoodDraft));
+
+        var generated = run.GeneratedSource("Fleet.Truck.Operations");
+
+        Assert.Empty(run.GeneratedCompileErrors());
+        Assert.Contains("global::Fleet.TruckDraft __r => global::System.Threading.Tasks.Task.FromResult(TruckOperations.__Draft0(__r)),", generated, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_generated_request_handed_in_where_a_hand_written_Create_keeps_the_name_is_RASK353()
+    {
+        var run = Run(Fleet(
+            "public static Task<Truck> Create(string plate, int axles) => Create<Truck>(() => Built(plate, axles));\n        private static Truck Built(string plate, int axles) => new Truck { Axles = axles };\n        public static Task<Truck> Again(CreateRequest r) => Create<Truck>(r);",
+            ""));
+
+        var diagnostic = Assert.Single(run.Diagnostics, static d => d.Id == "RASK353");
+
+        Assert.Contains("the CreateRequest it hands in is the request of the Create(…) written by hand", diagnostic.GetMessage(System.Globalization.CultureInfo.InvariantCulture), StringComparison.Ordinal);
+    }
+
     // The text of the generated method that starts at `name`, through its closing brace.
     private static string Method(string generated, string name)
     {
