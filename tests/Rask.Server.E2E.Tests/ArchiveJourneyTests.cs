@@ -38,7 +38,7 @@ public sealed class ArchiveJourneyTests(PlaywrightFixture playwright) : IClassFi
         await using var session = await HookSession.OpenAsync<ArchiveJourneyApp>(
             playwright,
             path: "/archive-journey",
-            services: services => services.AddSingleton(rows),
+            services: services => services.AddRaskCqrs().AddSingleton(rows),
             journey: nameof(ArchiveJourneyTests));
         var page = session.Page;
 
