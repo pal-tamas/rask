@@ -51,7 +51,7 @@ public sealed class StringOrNumberTests
         }
 
         Assert.Contains("\"services\":[\"battery_service\",6159]", browser.Calls[0].ArgsJson, StringComparison.Ordinal);
-        Assert.Equal(["battery_service", "6159"], filter.Services);
+        Assert.Equal(["battery_service", "6159"], filter.Services!);
     }
 
     [Fact]
