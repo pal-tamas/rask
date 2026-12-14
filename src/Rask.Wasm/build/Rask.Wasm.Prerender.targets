@@ -355,7 +355,7 @@
     -->
     <!--
       The clock the pass reads, so one commit writes the same bytes on any day: RaskPrerenderClock, else the last commit's time
-      (git log -1 --format=%cI). `none` keeps the real clock; no git, no pin. The live runtime always reads the real clock.
+      (the committer date of git log -1, ISO strict). `none` keeps the real clock; no git, no pin. The live runtime always reads the real clock.
     -->
     <Exec Condition=" '$(RaskPrerenderClock)' == '' "
           Command="git log -1 --format=%cI"
