@@ -25,7 +25,7 @@ public sealed class TenantlessInsertAnalyzerTests
             private Driver() { }
             {{tenantId}}
             public string Name { get; private set; } = "";
-            private static Driver Hire(string name) => new() { Name = name };
+            public static Task<Driver> Hire(string name) => Create<Driver>(() => new Driver() { Name = name });
             public static void Configure(EntityTypeBuilder<Driver> b)
             {
                 {{configure}}
@@ -42,8 +42,6 @@ public sealed class TenantlessInsertAnalyzerTests
         {
             extension(Driver)
             {
-                [System.CodeDom.Compiler.GeneratedCode("Rask.Operations", "1.0")]
-                public static Task<Driver> Hire(string name) => Task.FromResult<Driver>(null!);
                 [System.CodeDom.Compiler.GeneratedCode("Rask.Operations", "1.0")]
                 public static Task Rename(Guid id, string name) => Task.CompletedTask;
             }

@@ -22,7 +22,7 @@ public class RequestGeneratorTests
                 public string Name { get; private set; } = "";
                 public int Guns { get; private set; }
                 public decimal? Tonnage { get; private set; }
-                private static Galleon Create(ShipName name, int guns) => new() { Id = Guid.CreateVersion7(), Name = name.Value, Guns = guns };
+                public static Task<Galleon> Create(ShipName name, int guns) => Create<Galleon>(() => new Galleon() { Id = Guid.CreateVersion7(), Name = name.Value, Guns = guns });
                 public void Update(ShipName name, int guns, decimal? tonnage) => (Name, Guns, Tonnage) = (name.Value, guns, tonnage);
                 public void Arm(int guns) => Guns = guns;
             }
