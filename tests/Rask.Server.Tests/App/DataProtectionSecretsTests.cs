@@ -88,14 +88,20 @@ public sealed class DataProtectionSecretsTests
     {
         var ring = Directory.CreateTempSubdirectory("rask-keys-");
         string old, again;
-        using (var host = RingHost(ring))
+        Guid oldKey;
+        using (var first = RingHost(ring))
         {
-            var (secrets, keys) = (host.GetRequiredService<ISecrets>(), host.GetRequiredService<IKeyManager>());
-            old = secrets.Protect("k-123");
-            var oldKey = keys.GetAllKeys().Single().KeyId;
+            old = first.GetRequiredService<ISecrets>().Protect("k-123");
+            var keys = first.GetRequiredService<IKeyManager>();
+            oldKey = keys.GetAllKeys().Single().KeyId;
             keys.CreateNewKey(DateTimeOffset.UtcNow.AddSeconds(-1), DateTimeOffset.UtcNow.AddDays(90));
+        }
+        // A running host keeps its key ring for a while: the step runs where the new key is the default — the next start.
+        using (var second = RingHost(ring))
+        {
+            var secrets = second.GetRequiredService<ISecrets>();
             again = secrets.Protect(secrets.Unprotect(old));
-            keys.RevokeKey(oldKey, "rotated out");
+            second.GetRequiredService<IKeyManager>().RevokeKey(oldKey, "rotated out");
         }
 
         // The ring as the next start reads it back from the volume, the revocation included.
