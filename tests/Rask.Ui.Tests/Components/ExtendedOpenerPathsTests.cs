@@ -1,4 +1,6 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.JSInterop;
 using Rask.Core;
 using Rask.Data;
 using Page = Rask.Testing.Page;
@@ -68,7 +70,9 @@ public sealed class ExtendedOpenerPathsTests : IDisposable
     {
         await using var database = await StartAsync();
         var crew = await Crew.Create("Babbage (editor)", Token);
-        var page = Page.Visit($"{List}/{crew.Id}/edit");
+        // The editor asks before it deletes: the page's runtime answers yes.
+        using var services = new ServiceCollection().AddSingleton<IJSRuntime>(new SayingYes()).BuildServiceProvider();
+        var page = Page.Visit($"{List}/{crew.Id}/edit", services);
 
         await page.On("#editor-delete").Click();
 
@@ -88,6 +92,16 @@ public sealed class ExtendedOpenerPathsTests : IDisposable
 
         Assert.Contains("delete Turing (row)", Crew.Opened);
         Assert.Equal(0, await database.Context.Set<Crew>().CountAsync(Token));
+    }
+
+    // The page's runtime: Ui.Confirm.Ask is answered yes, anything else nothing.
+    private sealed class SayingYes : IJSRuntime
+    {
+        public ValueTask<TValue> InvokeAsync<TValue>(string identifier, object?[]? args) =>
+            InvokeAsync<TValue>(identifier, CancellationToken.None, args);
+
+        public ValueTask<TValue> InvokeAsync<TValue>(string identifier, CancellationToken cancellationToken, object?[]? args) =>
+            ValueTask.FromResult(string.Equals(identifier, "__raskConfirm.ask", StringComparison.Ordinal) ? (TValue)(object)(bool?)true : default!);
     }
 
     private Task<TestDatabase> StartAsync() =>
