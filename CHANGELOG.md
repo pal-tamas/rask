@@ -159,6 +159,10 @@ them until tagged releases begin.
   instance refused the values read through the old one — "The property 'Id' belongs to the type 'Shop', but is being used with an instance of type
   'Shop'" — failing the save. Such a save now goes over the row as it is now, as one whose read was never seen, its
   `Version` still the one read.
+- **A toast never blocks a click on the page** (Rask.Ui). The toast region (`[data-ui-toast]`, `[data-ui-toast-group]`) is
+  `pointer-events: none` and only each toast takes pointer events; a toast is capped at `min(24rem, 50dvh)` and scrolls
+  inside itself, so a long refusal sentence stays in its corner gutter. A tall error toast used to sit over a page button
+  and Playwright waited 30 s on the click. Proven by `RefusedDeleteTests` (1000x700) and `UiToastClicksTests`.
 - **`page.Submit()` returns once the save's answer is on the page** (Rask.Testing.Playwright, Rask.Server runtime). A save
   that only redrew part of the page — no move, no dialog closed, no field message, no toast — met none of the ends
   Submit waited for, so every such submit waited out `RaskSite.Patience` (a minute) before it returned. Submit now also
