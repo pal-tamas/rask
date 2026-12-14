@@ -257,11 +257,6 @@ public static class GuideCatalog
             SearchTitle = "WebRTC Data Channels in C# and .NET (IWebRtc)",
             Description = "Connect two browsers peer-to-peer from C# with IWebRtc: WebRTC data channels with batched messages plus camera, microphone and screen streams.",
         },
-        new("signaling", "ISignaling", "Typed browser API: ISignaling.", "Realtime", "apis/signaling.md")
-        {
-            SearchTitle = "WebRTC Signaling Server in C# and .NET (ISignaling)",
-            Description = "Relay WebRTC offers, answers and ICE candidates between browsers with ISignaling and a WebSocket relay on any ASP.NET host. Authentication is on by default.",
-        },
 
         // ---- Frontend ----
         new("building-components", "Building components",

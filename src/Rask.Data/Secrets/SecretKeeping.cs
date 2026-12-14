@@ -4,7 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Rask.Data;
 
 /// <summary>
-///     Where a <see cref="Rask.Values.Secret{T}" /> column finds its <see cref="ISecrets" />: the work in progress's
+///     Where a <see cref="Rask.Values.Secret" /> column finds its <see cref="ISecrets" />: the work in progress's
 ///     services, else the one the host set at start.
 /// </summary>
 /// <remarks>
@@ -35,7 +35,7 @@ public static class SecretKeeping
     /// <exception cref="InvalidOperationException">Nothing registered any.</exception>
     internal static ISecrets Current =>
         Ambient.Services?.GetService<ISecrets>() ?? InFlow.Value ?? Default ?? throw new InvalidOperationException(
-            "A Secret<T> column was written or read, but no ISecrets is registered to encrypt it with. A Rask.Server host " +
+            "A Secret column was written or read, but no ISecrets is registered to encrypt it with. A Rask.Server host " +
             "registers one over its Data Protection key ring; a host wired by hand registers its own " +
             "(services.AddSingleton<ISecrets, …>()), and a test sets SecretKeeping.Default.");
 }

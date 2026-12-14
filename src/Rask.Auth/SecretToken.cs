@@ -37,7 +37,7 @@ namespace Rask.Auth;
 /// </remarks>
 [DebuggerDisplay("••••")]
 [JsonConverter(typeof(MaskedJsonConverter<SecretToken>))]
-public sealed class SecretToken : IEquatable<SecretToken>
+public sealed class SecretToken : IEquatable<SecretToken>, Rask.Data.IStoredHash
 {
     /// <summary>The characters a stored hash holds: SHA-256, in hex.</summary>
     internal const int HashLength = SHA256.HashSizeInBytes * 2;
@@ -107,6 +107,13 @@ public sealed class SecretToken : IEquatable<SecretToken>
 
     /// <inheritdoc />
     public override int GetHashCode() => StringComparer.Ordinal.GetHashCode(Hash);
+
+    /// <inheritdoc />
+    static string Rask.Data.IStoredHash.HashOf(string plain) => Of(plain).Hash;
+
+    /// <inheritdoc />
+    static bool Rask.Data.IStoredHash.IsStoredHash(string stored) =>
+        stored.Length == HashLength && stored.All(static c => char.IsAsciiDigit(c) || c is >= 'a' and <= 'f');
 
     // A hash as the column holds it, read back as it was written.
     internal static SecretToken Stored(string hash) => new(hash);

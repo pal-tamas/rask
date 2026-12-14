@@ -19,8 +19,6 @@ namespace Rask.Core.Browser;
 [JsonSerializable(typeof(PublicKeyCredentialRequestOptions))]
 [JsonSerializable(typeof(AttestationResult))]
 [JsonSerializable(typeof(AssertionResult))]
-[JsonSerializable(typeof(SignalingJoin))]
-[JsonSerializable(typeof(SignalingSignal))]
 [JsonSerializable(typeof(RtcConfiguration))]
 [JsonSerializable(typeof(RtcDescription))]
 [JsonSerializable(typeof(RtcIceCandidate))]
