@@ -35,6 +35,9 @@ An assistant writes every Rask app in one style ([domain modelling](domain.md)),
 - **Every write is an aggregate's own method**, run through its generated entry (`Supply.Update(id, version, …)`),
   one aggregate per transaction. No service layer, no application or domain service, no context injected into a page
   or a handler, no `SaveChanges` in app code.
+- **No queries, commands or mediator.** `IQuery`, `ICommand`, their handlers, `Dispatcher.Query`/`Send`, pipeline
+  behaviors and request validators are retired (RASK349): a read is a `Query(() => …)` at the call site or a read face,
+  a write is the entry, and an outside caller uses a plain minimal API. `Dispatcher.Publish` stays, for events.
 - **Every property is a value object or a typed id**: `public sealed partial record DriverName(string Value) : Text(Value, MaxLength: 200);`,
   a typed id Rask generates from the key that names it (`Vehicle : Aggregate<VehicleId>` with no `VehicleId` declared is
   `VehicleId(Guid Value)`; declare one only for an `int` key or to document it) — the rule is said once, in the type, made through

@@ -153,7 +153,7 @@ A few things to know:
 | `Rask:Mail` | `MailOptions` | `Rask.Mail` | Any `Rask:Mail:Smtp` key turns SMTP delivery on; put `Rask__Mail__Smtp__Password` in the environment. See [mail](mail.md). |
 | `Rask:Outbox` | `OutboxOptions` | `Rask.Outbox` | See [outbox](outbox.md). |
 | `Rask:Push` | `PushOptions` | `Rask.WebPush` | `VapidKeys:PublicKey`, `VapidKeys:PrivateKey`, `Subject`, `DefaultLifetime`, and the bounds on the open subscribe route: `MaxAnonymousSubscribers`, `RequireUser`, `SendTimeout`. `rask new` writes a development pair to the gitignored `appsettings.Development.json`; deployed, the keys come from the environment. See [Web Push](webpush.md). |
-| `Rask:Cqrs` | `CqrsOptions` | `Rask.Cqrs` | `HandlerLifetime`, `EventPublishStrategy`, `StopOnFirstEventException`, `ValidateRequests`. Read at registration (above); behaviors are code-only. See [CQRS](cqrs.md). |
+| `Rask:Cqrs` | `CqrsOptions` | `Rask.Cqrs` | `EventPublishStrategy`, `StopOnFirstEventException`. Read at registration (above); `HandlerLifetime` and `ValidateRequests` are retired and refuse to start the app. See [events](cqrs.md). |
 
 ### Guard the environment like code
 
@@ -173,8 +173,7 @@ Configuration carries values. Anything that is behaviour stays on the callback:
 
 - Delegates: `SignalingOptions.AuthorizeRoom`, `SpaHostingOptions.ExcludeFromFallback` and
   `SpaHostingOptions.OnPrepareResponse`.
-- Builder methods: `JobsOptions.Run<T>()` (a schedule is code), `CqrsOptions.AddBehavior` and
-  `CqrsOptions.AddOpenBehavior`.
+- Builder methods: `JobsOptions.Run<T>()` (a schedule is code).
 - Removing an entry a list starts with.
 
 **Browser apps are code-only.** A WebAssembly app built with `WasmHostBuilder` has no `appsettings.json` to

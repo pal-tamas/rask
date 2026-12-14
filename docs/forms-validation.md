@@ -792,7 +792,7 @@ public sealed class UniqueEmailAttribute() : AsyncValidationAttribute("{0} is al
   answer that arrives anyway is dropped.
 - **A lookup that throws is never a pass.** The field says *Validation could not be completed.*, the form will not
   submit past it, and the exception goes to the [log](observability.md#structured-logging) with the model and member named.
-- **The server asks again.** A [dispatched request](validation.md#requests) and a minimal API body await the
+- **The server asks again.** A [job's payload](validation.md#requests) and a minimal API body await the
   same attributes before the handler runs; only .NET's synchronous `Validator` calls `IsValid`.
 
 ### In the reader's language
@@ -1014,8 +1014,8 @@ FluentValidation one on the same field. Nothing was reordered to make this work.
 
 ### The automatic validators are always on
 
-The attribute pass and the discovered validator run with nothing declared, on every form and every
-[dispatched request](validation.md#requests), and there is no switch to turn them off: a rule written on the model is
+The attribute pass and the discovered validator run with nothing declared, on every form, every
+[job payload](validation.md#requests) and every minimal API body, and there is no switch to turn them off: a rule written on the model is
 a rule. A form that wants only its inline `.Validate(…)` rules binds a model that carries none.
 
 ---

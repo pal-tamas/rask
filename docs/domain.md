@@ -352,9 +352,8 @@ a job, an import — not only where a form posts it. The format messages are the
 **A password is input only.** Its `ToString()` and its debugger view say `••••`, so a log line or `$"{password}"`
 never shows it; read `.Value` where it is checked or hashed. An aggregate or entity that stores one — directly, in a
 value object or in a list — is [RASK175](diagnostics.md#rask175) (store the hash), and the generated read face leaves
-it out; a query's or a command's result, a subscription's item or an event that carries one is
-[RASK176](diagnostics.md#rask176). A command that takes one in — `record SignIn(ContactEmail Email, SignInPassword
-Password) : ICommand<Token>` — is what it is for.
+it out; an event that carries one is [RASK176](diagnostics.md#rask176). A form or an entry's argument that takes one
+in — `record SignIn(ContactEmail Email, SignInPassword Password)` — is what it is for.
 
 The record's positional parameter `Value` is the base's get-only `Value` (so `name with { Value = … }` does not
 compile); a `Range` or `Value` record keeps its own typed members. The constructor asks the rules and throws a

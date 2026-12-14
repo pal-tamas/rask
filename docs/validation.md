@@ -1,8 +1,8 @@
 # Validation
 
 Validation is built in, and it has two sides. **This page is the type side**: a rule that must hold wherever a
-value travels — in a form, on a dispatched request, in a posted HTTP body — lives on the type: a value object's own
-rule, `[Required]` and its relatives, an `AbstractValidator<T>`, an `IRequestValidator<T>`. It runs with nothing
+value travels — in a form, in a job's payload, in a posted HTTP body — lives on the type: a value object's own
+rule, `[Required]` and its relatives, an `AbstractValidator<T>`. It runs with nothing
 declared, and this page says which one to write, where each runs, and what a caller gets back when one fails.
 
 **The form side** — `.Validate(…)` beside one input or across a form's fields, either of them `async`, when the rules
@@ -28,7 +28,7 @@ There are several places a rule can live. Pick by what the rule is about:
 | The aggregate as a whole — its rows together, a state it may not be saved in, whether it may be deleted | `Saving()`, `Creating()`, `Updating(changed)`, `Deleting()` on the aggregate | Every save asks it, however the row was changed ([data — what every save asks](domain.md#what-every-save-asks)) |
 | No two rows alike, or a row still referenced | `HasIndex(…).IsUnique("…")`, `OnDelete(…, "…")` in `Configure` | The database owns it; a form asks before the save, and a collision comes back as a field message ([data](data.md#what-a-unique-indexs-violation-says)) |
 | Several fields of one form together — two passwords match, an end after a start | `.Validate(…)` on the `Form` | Its message belongs to the form, not to one input ([forms](forms-validation.md#a-rule-across-fields)) |
-| Needs a service or I/O, on a dispatched command | An `IRequestValidator<T>` | Runs for every caller of the command, not only the form, and is async by construction ([below](#requests)) |
+| Needs a service or I/O | An async rule in the aggregate's `Saving()`, or an `AbstractValidator<T>` with `MustAsync` | The save asks it however the write arrived ([below](#requests)) |
 | Anything, if the app already uses FluentValidation | An `AbstractValidator<T>` | Supported everywhere the attributes are; there is no reason to add it otherwise |
 
 A rule a single input owns and nothing else needs — a hint while the user types — can stay as `.Validate(…)` on
@@ -39,13 +39,13 @@ that input.
 | Where | What runs | Guide |
 | --- | --- | --- |
 | A `Form.Model(m)` | The inline `.Validate(…)` rules, then the model's DataAnnotations attributes, then the `AbstractValidator<T>` for it | [forms-validation.md](forms-validation.md) |
-| A dispatched query or command | The request's attributes, then its `AbstractValidator<T>`, then any `IRequestValidator<T>` you registered | below |
+| A job's payload, at `Jobs.Enqueue` | The payload's attributes, then its `AbstractValidator<T>` | below |
 | A `Form.For(X.Create)` / `Form.For(X.Update, id)` | Each value object's rules as its field is committed, then the entry's dry run — everything the save asks — as each field is committed and on submit | [domain](domain.md#what-a-form-over-an-entry-asks-by-itself) |
 | Any save of an aggregate — `Save()`, `Update(id, apply)`, `Delete`, a `db:` context | The changed properties' attributes, `IValidatableObject`, `Saving()` (then `Creating()` or `Updating(changed)`) — or `Deleting()` for a delete | [data](domain.md#what-every-save-asks) |
 | A controller action or a minimal API endpoint | The bound body's attributes, then the `AbstractValidator<T>` for it — asynchronous rules included | [HTTP endpoints](#http-endpoints) |
 
 The first three share a rule written on the type: an `AbstractValidator<Order>` validates a `Form.Model(order)` while the user
-types, an `Order` command when it is dispatched, **and** an `Order` posted to `/api/orders`. Write the
+types, an `Order` job payload when it is enqueued, **and** an `Order` posted to `/api/orders`. Write the
 rules once.
 
 ## Also supported: rules on the type
@@ -87,32 +87,28 @@ the only ones there are: every rule, synchronous or asynchronous, runs through t
 `AbstractValidator<T>` changes nothing at the call site
 ([async validators and the validating indicator](forms-validation.md#async-validators-and-the-validating-indicator)).
 
-## Requests
+<a id="requests"></a>
 
-Every dispatched request is validated before its handler runs, by a `ValidationBehavior` that
-`AddRaskCqrs` registers **outermost**: a request that is not valid should never reach a transaction,
-a log line saying it was handled, or the handler.
+## A write's rules are the domain's
 
-A rule about what may be saved is the domain's — a value object's, the aggregate's `Saving()`, a unique index —
-and is asked by the save however the request arrived ([what every save asks](domain.md#what-every-save-asks)). A rule
-about the request itself that fits neither source goes in an `IRequestValidator<TRequest>`, which is asynchronous by
-construction:
+There are no dispatched requests any more, and no request validators: a rule about what may be saved is the
+domain's — a value object's, the aggregate's `Saving()`, a unique index — and the save asks it however the write
+arrived: a page's entry, a job, a minimal API ([what every save asks](domain.md#what-every-save-asks)). A rule that
+needs a service or the database is an async rule there:
 
 ```csharp
-public sealed class KnownCustomer : IRequestValidator<PlaceOrder>
+protected override async IAsyncEnumerable<Problem> Saving()
 {
-    public async ValueTask<IReadOnlyList<RequestValidationError>> Validate(PlaceOrder request) =>
-        await Customer.Where(c => c.Id == request.Customer).Any()
-            ? []
-            : [new RequestValidationError(nameof(PlaceOrder.Customer), "There is no such customer.")];
+    if (!await Customer.Where(c => c.Id == CustomerId).Any())
+    {
+        yield return Problem.At(CustomerId, "There is no such customer.");
+    }
 }
-
-builder.Services.AddSingleton<IRequestValidator<PlaceOrder>, KnownCustomer>();
 ```
 
-Every validator runs and their failures are collected. This is deliberately **not** the form's
-first-error-wins: a form gates per field because the user is typing into it, while a caller fixing a
-request wants the whole list rather than one problem per round trip.
+A **job's payload** is checked when it is enqueued, by its attributes and its `AbstractValidator<T>`: an invalid job
+throws `UnprocessableContent` at `Jobs.Enqueue`, field by field, and nothing is written ([jobs.md](jobs.md)). Every
+rule runs and their failures are collected — a caller fixing a payload wants the whole list.
 
 <a id="rejected"></a>
 
@@ -168,8 +164,7 @@ object argument is read again through its rules, and a non-`?` argument left `nu
 Catch **both**: a rejection caught before the hop and one that only the worker could evaluate are both an
 `UnprocessableContent`, with the same field map in `Errors`.
 
-Events are not validated. `Publish` does not go through the request pipeline, so a rule on
-an event would be enforced nowhere; put it on the command that raises the event instead.
+Events are not validated: a rule on an event would be enforced nowhere; put it on the aggregate that raises it.
 
 ## HTTP endpoints
 

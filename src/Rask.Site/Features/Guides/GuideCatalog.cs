@@ -148,12 +148,12 @@ public static class GuideCatalog
         new("query", "Queries and commands", "A component's reads and writes as members: keyed, cached, read again when the data moves.", "Data")
         {
             SearchTitle = "TanStack Query-style data caching for C#",
-            Description = "Wrap the CQRS dispatcher in a TanStack Query-style cache for C# components: request dedup, staleness, background refetch, keys, invalidation and commands.",
+            Description = "A TanStack Query-style cache for C# components: request dedup, staleness, background refetch, keys, invalidation and commands.",
         },
-        new("cqrs", "CQRS", "Source-generated queries, commands, events, behaviors.", "Data")
+        new("cqrs", "CQRS", "Source-generated events and [OffThread] work.", "Data")
         {
-            SearchTitle = "CQRS in .NET with source-generated handlers",
-            Description = "A source-generated CQRS mediator for .NET: dispatch queries, commands and events through IDispatcher with no reflection, plus pipeline behaviors.",
+            SearchTitle = "Source-generated events in .NET",
+            Description = "Source-generated, reflection-free events for .NET: publish an IEvent and every handler runs, and send long work off the page with [OffThread].",
         },
         new("sqlite", "Production SQLite", "WAL + busy-timeout pragmas, continuous backup, snapshots.", "Data")
         {
