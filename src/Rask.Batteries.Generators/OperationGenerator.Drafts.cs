@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
 using Rask.Generators.Shared;
 
 namespace Rask.Batteries.Generators;
@@ -242,8 +243,8 @@ public sealed partial class OperationGenerator
         }
 
         var wanted = input.Value.Type;
-        var bareWanted = Bare(wanted);
-        var bareGiven = Bare(given);
+        var bareWanted = Unannotated(wanted);
+        var bareGiven = Unannotated(given);
         var givenOptional = given.NullableAnnotation == NullableAnnotation.Annotated ||
                             given.OriginalDefinition.SpecialType == SpecialType.System_Nullable_T;
         if (SymbolEqualityComparer.Default.Equals(bareWanted, bareGiven))
@@ -253,7 +254,7 @@ public sealed partial class OperationGenerator
 
         // A value object of one value made from that value, through its rules: a refusal is told under the member.
         if (bareWanted is INamedTypeSymbol valueObject && OneValueOf(valueObject) is { } one &&
-            SymbolEqualityComparer.Default.Equals(Bare(one), bareGiven))
+            SymbolEqualityComparer.Default.Equals(Unannotated(one), bareGiven))
         {
             var make = valueObject.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat) + ".Create(__given, " + name + ")";
             var none = input.Value.Optional ? "null" : "throw " + Missing(name);
@@ -269,7 +270,7 @@ public sealed partial class OperationGenerator
         "global::Rask.Data.GeneratedOperations.Given(() => " + read + " is { } __given ? __given : throw " + Missing(name) + ", __failures)!";
 
     // The type without its nullability: `int?` → `int`, `string?` → `string`.
-    private static ITypeSymbol Bare(ITypeSymbol type) =>
+    private static ITypeSymbol Unannotated(ITypeSymbol type) =>
         type is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T } nullable
             ? nullable.TypeArguments[0]
             : type.WithNullableAnnotation(NullableAnnotation.NotAnnotated);
@@ -286,7 +287,7 @@ public sealed partial class OperationGenerator
     // The same type by name — the generated row type is still missing while the generator runs, so it is matched by name.
     private static bool SameName(ITypeSymbol type, string fullyQualified)
     {
-        var bare = Bare(type);
+        var bare = Unannotated(type);
         var display = bare.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
         return string.Equals(display, fullyQualified, StringComparison.Ordinal) ||
                (bare.TypeKind == TypeKind.Error && fullyQualified.EndsWith("." + bare.Name, StringComparison.Ordinal));
