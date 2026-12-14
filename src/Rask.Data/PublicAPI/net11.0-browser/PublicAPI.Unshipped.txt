@@ -785,6 +785,6 @@ Rask.Data.Secrets
 static Rask.Data.Secrets.Encrypt<TEntity, TSecret>(System.Linq.Expressions.Expression<System.Func<TEntity!, TSecret?>!>! column, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
 static Rask.Data.Secrets.Reencrypt<TEntity, TSecret>(System.Linq.Expressions.Expression<System.Func<TEntity!, TSecret?>!>! column, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
 Rask.Data.IStoredHash
-static abstract Rask.Data.IStoredHash.HashOf(string! plain) -> string!
-static abstract Rask.Data.IStoredHash.IsStoredHash(string! stored) -> bool
+Rask.Data.IStoredHash.HashOf(string! plain) -> string!
+Rask.Data.IStoredHash.IsStoredHash(string! stored) -> bool
 static Rask.Data.Secrets.Hash<TEntity, TToken>(System.Linq.Expressions.Expression<System.Func<TEntity!, TToken?>!>! column, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
