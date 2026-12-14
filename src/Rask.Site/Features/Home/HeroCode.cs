@@ -108,8 +108,8 @@ public sealed partial class HeroCode : Component
             public bool Discontinued { get; private set; }
 
             // The factory: Product.Create(…) saves what it makes.
-            private static Product Create(ProductName n, UnitPrice p) =>
-                new() { Name = n, Price = p };
+            public static Task<Product> Create(ProductName n, UnitPrice p) =>
+                Create<Product>(() => new Product { Name = n, Price = p });
 
             public void Reprice(UnitPrice price)
             {
