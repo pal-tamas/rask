@@ -90,4 +90,37 @@ public class JobCommandHandlerCodeFixTests
         Assert.Contains(": Rask.Jobs.IJobHandler<SendReceipt>", fixedSource, StringComparison.Ordinal);
         Assert.DoesNotContain("using Rask.Jobs;", fixedSource, StringComparison.Ordinal);
     }
+
+    [Fact]
+    public async Task Fix_all_rewrites_every_job_handler_in_the_document()
+    {
+        var source = """
+            using System.Threading.Tasks;
+            using Rask.Cqrs;
+            using Rask.Jobs;
+            namespace Shop;
+            public sealed record SendReceipt(int Order) : IJob;
+            public sealed record AtPump(int Pump) : IJob<bool>;
+            public sealed record PlaceOrder(int Order) : ICommand;
+            public sealed class SendReceiptHandler : ICommandHandler<SendReceipt>
+            {
+                public Task Handle(SendReceipt command) => Task.CompletedTask;
+            }
+            public sealed class AtPumpHandler : ICommandHandler<AtPump, bool>
+            {
+                public Task<bool> Handle(AtPump command) => Task.FromResult(true);
+            }
+            public sealed class PlaceOrderHandler : ICommandHandler<PlaceOrder>
+            {
+                public Task Handle(PlaceOrder command) => Task.CompletedTask;
+            }
+            """;
+
+        var fixedSource = await CodeFixHarness.ApplyAnalyzerFixAllAsync(
+            new CqrsRetiredAnalyzer(), new JobCommandHandlerCodeFixProvider(), "RASK349", source, Assemblies);
+
+        Assert.Contains("SendReceiptHandler : IJobHandler<SendReceipt>", fixedSource, StringComparison.Ordinal);
+        Assert.Contains("AtPumpHandler : IJobHandler<AtPump, bool>", fixedSource, StringComparison.Ordinal);
+        Assert.Contains("PlaceOrderHandler : ICommandHandler<PlaceOrder>", fixedSource, StringComparison.Ordinal);
+    }
 }
