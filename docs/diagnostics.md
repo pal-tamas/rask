@@ -2124,6 +2124,330 @@ Query<Order?> Order => Query(() => Orders.Find(id));                    // ✓
 `IJobHandler<TJob, TResult>`) and adds `using Rask.Jobs;` when the file has none; for `[LocalOnly]` it deletes the
 attribute. Both support Fix all. The full before → after list is in [upgrading.md](upgrading.md).
 
+## RASKVAL001
+
+**Two validators for the same model** · Error
+
+A form asks for the validator of its model type and gets exactly one, so two
+`AbstractValidator<T>` for the same `T` in one compilation is ambiguous. Which one ran would depend
+on compilation order, and the rules in the other would silently never run — which reads as a
+validator that does not work rather than one that was never reached.
+
+```csharp
+public sealed class OrderValidator     : AbstractValidator<Order> { }   // ✗ RASKVAL001
+public sealed class OrderRulesValidator : AbstractValidator<Order> { }
+```
+
+**Fix:** combine the rules into one `AbstractValidator<Order>`. To switch between sets of rules, use
+FluentValidation's own rule sets inside that single validator rather than two validator classes.
+
+A `private` or `protected` validator is never discovered in the first place, so it does not collide —
+declaring it that way is itself the statement that nothing outside constructs it, and it has to be
+registered by hand with `RaskValidators.Register`.
+
+---
+
+## RASKVAL002
+
+**Validator cannot be constructed automatically** · Warning
+
+Registration builds the validator for you: a parameterless constructor is called directly, and one
+taking parameters has each resolved from the render scope. Several public constructors leave no way
+to choose, so nothing is generated.
+
+```csharp
+public sealed class OrderValidator : AbstractValidator<Order>   // ⚠ RASKVAL002
+{
+    public OrderValidator() { }
+    public OrderValidator(IProductRepo repo) { }
+}
+```
+
+**Fix:** leave one public constructor, or register it yourself:
+
+```csharp
+RaskValidators.Register(typeof(Order), sp => new OrderValidator(Pick(sp)));
+```
+
+This is a warning rather than an error because the validator is still usable by hand — but until it
+is registered its rules never run, and a validator that silently does nothing is the failure worth
+naming.
+
+## RASK092
+
+**A unit reads wrong for its count** · Warning · quick-fix
+
+Durations and sizes are written the way they are said — `3.Seconds`, `1.Hour`, `50.Megabytes` — and every
+whole-number unit has a singular and a plural with the same value. Both compile; only one reads.
+
+```csharp
+await Task.Delay(2.Second);        // ⚠ RASK092: '2.Second' reads wrong — write '2.Seconds'
+o.MaxFileSize = 1.Megabytes;       // ⚠ RASK092: '1.Megabytes' reads wrong — write '1.Megabyte'
+```
+
+It looks only at a literal count: `count.Hours` has nothing to read, and a fraction (`1.5.Hours`) has no
+singular.
+
+**Fix:** take the lightbulb, which writes the form that matches the count:
+
+```csharp
+await Task.Delay(2.Seconds);
+o.MaxFileSize = 1.Megabyte;
+```
+
+## RASK093
+
+**An awaitable result is dropped** · Error · quick-fix
+
+A call that hands back something awaitable has not run when it returns — awaiting it is what runs it.
+Rask's timing steps are built this way, so nothing is queued, stored or written until the `await`:
+
+```csharp
+void Register(User user)
+{
+    Mail.Send(Mail.Message.To(user.Email).Subject("Welcome"));   // ❌ RASK093: does nothing
+    Jobs.Enqueue(new SendOnboardingTips(user.Id)).In(24.Hours);   // ❌ RASK093: does nothing
+}
+```
+
+Inside an `async` method the compiler already refuses this (CS4014, an error under
+warnings-as-errors). This rule covers the half it leaves open: anywhere that is not async, where the same
+line compiles clean, sends no mail, queues no job and reports nothing at all.
+
+**The one that bites hardest is an event handler.** Every event prop takes either a plain `Action` or a
+`Func<Task>`, so a lambda whose body is a builder binds to `Action` — the value is discarded, and the line
+looks exactly like the one that works:
+
+```csharp
+Button.OnClick(() => Mail.Send(email))["Send"]          // ❌ RASK093: binds to Action, sends nothing
+Button.OnClick(async () => await Mail.Send(email))["Send"]   // ✅ what you meant
+```
+
+It fires on any awaitable — Rask's builders, a `Task`, a `ValueTask`, one of your own — and on all three
+shapes that drop a value:
+
+```csharp
+Mail.Send(email);                      // ❌ a statement
+void Register() => Mail.Send(email);   // ❌ an expression body returning void
+El.OnClick(() => Mail.Send(email));    // ❌ a lambda bound to a void delegate
+```
+
+**Fix:** take the lightbulb, which offers the two honest intentions.
+
+*Await it* — you meant to wait. A `void` method becomes `async Task`, because `async void` swallows the
+exception and takes the process down with it:
+
+```csharp
+async Task Register(User user)
+{
+    await Mail.Send(Mail.Message.To(user.Email).Subject("Welcome"));
+    await Jobs.Enqueue(new SendOnboardingTips(user.Id)).In(24.Hours);
+}
+```
+
+*Discard it* — you meant to let it run unwatched, which is what a fire-and-forget continuation is:
+
+```csharp
+_ = Task.Run(() => Drain(queue));
+```
+
+The discard is not a way to silence the rule; it is the rule's point. Unwatched work is a real choice, and
+`_ =` is how C# writes it down so the next reader can see it was one.
+
+A builder held in a variable is left alone, because awaiting it later is a legitimate shape:
+
+```csharp
+var sending = Mail.Send(email).In(24.Hours);
+await sending;
+```
+
+
+## RASK094
+
+**A scoped TypeScript export gets no typed method** · Warning
+
+Every exported function — `export function`, or an arrow in an `export const` — and every `export class` in a
+component's scoped `.ts` becomes a typed private member
+of that component — `export function width(el: HTMLElement): number` is `await Width(_box)` — see
+[Calling your script from C#](js-interop.md#calling-your-script-from-c). An export that cannot is left
+out, the rest still generate, and this names it with the reason:
+
+```ts
+export function pairs(): [number, string][] { … }   // ⚠ RASK094: 'pairs' … it returns a tuple inside other data
+export const PI = 3.14;                              // ⚠ RASK094: 'PI' … it is a value, not a function
+```
+
+The reasons, and what to write instead:
+
+| Reason | Fix |
+|---|---|
+| The component is not `partial` | `public sealed partial class Card : Component` |
+| A type with no C# counterpart — a tuple inside other data, a tuple with an optional or rest element, an intersection, a generic, `Map` | Return an exported `interface` instead; it becomes a nested record. A tuple on its own (`[number, string]`) is fine: it becomes `(double, string)` |
+| A value (`export const PI = 3.14`) | Nothing to call — export a function that returns it. A function in a const (`export const f = (x: number) => …`) is fine |
+| An inline object type (`(): { x: number }`) | Name it: `export interface Point { x: number }` |
+| An element (`HTMLElement`) as a return value | Elements only go *in*; return what you need from one (its size, its text) |
+| A callback that returns a value, or takes more than two arguments | A C# callback only runs; pass one object for many values |
+| Overloads | Keep one signature — optional parameters cover most |
+| A name the component already declares, or an interface of the same C# name (`Viewport` / `viewport()`) | Rename one of them |
+
+A name the component only *inherits* is not a clash: `export function stop()` becomes `Stop()` and hides the
+SVG `<stop>` entry inside that component, where `Markup.Stop` still reaches the tag.
+
+The string call still works for anything left out: `js.InvokeAsync<T>("Rask.Card.pairs")`.
+
+## RASK095
+
+**A chain skips a required step** · Error · quick-fix
+
+A non-nullable property with no initializer is a **required step** ([RASK001](#rask001)): the chain is not
+the component until every one is taken. The chain's type already enforces that, but the compiler says so
+in the names of generated types nobody wrote — and a half-built chain used as a **child** is not a compile
+error at all: the children indexer takes it and it throws while rendering. This says what is missing, in
+the chain's own words, at the same place:
+
+```csharp
+public sealed partial class Card : Component
+{
+    public string Title { get; set; }          // required
+    public string Body  { get; set; }          // required
+    public string? Note { get; set; }          // optional
+}
+
+Card.Note("x")            // ❌ RASK095: 'Card' needs 'Title' and 'Body' before anything else — write Card.Title(…).Body(…).Note(…)
+return Card.Title("Q3");  // ❌ RASK095: 'Card' needs 'Body' — write Card.Title(…).Body(…)
+Div[Card]                 // ❌ RASK095: 'Card' needs 'Title' and 'Body' — write Card.Title(…).Body(…)
+```
+
+Before, the same three lines read `CS1929 'RaskSeed_Card' does not contain a definition for 'Note'`,
+`CS0029 Cannot implicitly convert type 'RaskPending_Card_Title' to 'Component'`, and — for the child —
+nothing until the page threw.
+
+The required steps can come in any order and `Key` can go anywhere; a chain stored in a local
+(`var card = Card;`) is left alone until it is used as something other than itself.
+
+**Fix:** take the missing steps first (**quick-fix available** — the lightbulb inserts them right after the
+chain so far, with a placeholder for you to replace: `""` for a string, `default` for a value type,
+`default!` otherwise; a required step the chain takes *later* is moved up with its own argument instead,
+since the finished component has no setter for it):
+
+```csharp
+Card.Note("x")                  →  Card.Title("").Body("").Note("x")
+Card.Note("x").Title("Q3")      →  Card.Title("Q3").Body("").Note("x")
+```
+
+The fix is not offered when a missing step is overloaded or generic, where a placeholder would be
+ambiguous. A form control's bare entry (`Input`, owing `Bind` *or* `Value`) is not reported: its openings are
+alternatives, not a list of steps to take. Nor is a call to an opening written onto the seed that does not bind —
+`Form.For(Supply.Weigh, id)` for an operation no form is generated for ([RASK188](#rask188)): the compiler's error
+on the call, and the generator's diagnostic that says why, are the ones that explain it.
+
+## RASK096
+
+**An event is declared as a delegate** · Error · quick-fix
+
+Every event on a component is a `Callback`, `Callback<T>` or `Callback<T1, T2>` — a struct, not a delegate.
+That is what keeps its chain step reachable: the chain receives on the component, so `Editor.OnSave(fn)`
+has to fall through member lookup to the generated setter, and a delegate-typed property is *invocable* —
+lookup stops at it and the call binds as an invocation of the property (CS1593).
+
+```csharp
+public sealed partial class Editor : Component
+{
+    public Action<Order>? OnSave { get; set; }        // ❌ RASK096: Declare 'OnSave' as Callback<Order>, not Action<Order>
+    public Func<Order, Task>? OnSubmit { get; set; }  // ❌ RASK096: Declare 'OnSubmit' as Callback<Order>, not Func<Order, Task>
+    public Func<Order, Component>? Row { get; set; }  // ✓ a template, not an event
+    public Func<Order, bool>? Filter { get; set; }    // ✓ a selector
+}
+```
+
+It reports a public settable property of a component whose type is `Action`, `Action<T>`,
+`Action<T1, T2>`, or a `Func` of up to two arguments returning a bare `Task` or `ValueTask`. A delegate
+that returns anything else is a template or a selector and is left alone, as is one with more than two
+arguments (no `Callback` takes them — pass one object).
+
+**Fix:** declare it non-nullable — an unset `Callback` is an empty slot whose `Invoke` does nothing — and
+fire it with `await OnSave.Invoke(order)` (**quick-fix available** — the lightbulb rewrites the type and,
+inside the same type declaration, `OnSave?.Invoke(x)` / `OnSave(x)` to `OnSave.Invoke(x)`, adding `await`
+where the statement is in an `async` method or lambda):
+
+```csharp
+public Callback<Order> OnSave { get; set; }
+
+async Task Save() => await OnSave.Invoke(order);
+```
+
+A caller's handler is unchanged: `Editor.OnSave(o => …)` and `Editor.OnSave(async o => …)` both bind.
+Null checks (`OnSave != null`) are not rewritten — use `OnSave.HasValue`, or just call `Invoke`.
+
+## RASK097
+
+**Route helper name collides** · Error
+
+The project has one `Routes` class, and pages that share a type name nest under the folders that tell them
+apart — `Features.Admin.HomePage` becomes `Routes.Admin.HomePage()`. A page whose own type name is one of
+those folder names would need `Routes.Admin()` *and* the class `Routes.Admin` side by side, which C# does not
+allow (CS0102), so the generator reports this instead of emitting code that cannot compile. The same holds
+for a helper or nested class that would share its enclosing class's name (CS0542).
+
+```csharp
+namespace MyApp.Features.Admin    { [Route("/admin")]    public sealed partial class HomePage : Component { } }
+namespace MyApp.Features.Shop     { [Route("/shop")]     public sealed partial class HomePage : Component { } }
+namespace MyApp.Features.Settings { [Route("/settings")] public sealed partial class Admin : Component { } }
+// ❌ RASK097: The route helper for 'MyApp.Features.Settings.Admin' cannot be generated as 'MyApp.Routes.Admin()' …
+```
+
+**Fix:** rename the page (`AdminSettingsPage`) or the folder, or give the clashing pages distinct type names
+so they stay flat.
+
+## RASK098
+
+**Web API member is missing from a supported browser** · Warning
+
+Opt-in. A project that sets `<RaskBrowserTargets>` names the oldest browser of each engine it supports, and
+every call to a generated web API member (Rask.Web's globals and objects, an element ref's MDN members) is checked
+against MDN's browser-compat data for it: a member a named browser never shipped, or shipped only in a later
+version, is reported where it is called. Unset, nothing is checked.
+
+```xml
+<PropertyGroup>
+  <RaskBrowserTargets>safari >= 16; firefox >= 115</RaskBrowserTargets>
+</PropertyGroup>
+```
+
+```csharp
+var device = await Navigator.Usb.RequestDevice(new() { Filters = [] });
+// ⚠️ RASK098: 'RequestDevice' is not in Safari >= 16 (never shipped), Firefox >= 115 (never shipped) …
+
+if (await Navigator.Usb.IsSupported)
+{
+    var device = await Navigator.Usb.RequestDevice(new() { Filters = [] });   // ✅ asked first
+    await device.Open();                                                     // ✅ reached from a guarded object
+}
+```
+
+A call is not reported inside the body of an `if` whose condition awaits an `IsSupported` (alone or with `&&`),
+on the right of `await X.IsSupported && …`, in the true branch of `await X.IsSupported ? … : …`, or after an
+early exit `if (!await X.IsSupported) return;` in the same block. Any `IsSupported` counts, so what a guarded
+object hands back needs no guard of its own. A check stored in a variable first is not followed: write it in the
+condition, or `#pragma warning disable RASK098` around the call.
+
+The browsers are `chrome`, `edge` (Chromium's version numbers), `firefox` and `safari`; mobile data counts for its
+engine where only the mobile browser ships a member. Entries are separated by `;` or `,`.
+
+**Fix:** guard the call with `IsSupported` and give that browser another path, or raise the target.
+
+## RASK099
+
+**Supported browser not understood** · Warning
+
+An entry of `<RaskBrowserTargets>` that is not a known browser, `>=`, and a dotted version number is reported
+once per build, since it would otherwise check nothing.
+
+```xml
+<RaskBrowserTargets>safari >= 16; opera 90</RaskBrowserTargets>
+<!-- ⚠️ RASK099: <RaskBrowserTargets> entry 'opera 90' is not '<browser> >= <version>' … -->
+```
+
 **Fix:** write `chrome`, `edge`, `firefox` or `safari`, then `>=`, then the version: `safari >= 16`.
 
 ## RASK101

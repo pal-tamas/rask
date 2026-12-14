@@ -28,7 +28,7 @@ There are several places a rule can live. Pick by what the rule is about:
 | The aggregate as a whole — its rows together, a state it may not be saved in, whether it may be deleted | `Saving()`, `Creating()`, `Updating(changed)`, `Deleting()` on the aggregate | Every save asks it, however the row was changed ([data — what every save asks](domain.md#what-every-save-asks)) |
 | No two rows alike, or a row still referenced | `HasIndex(…).IsUnique("…")`, `OnDelete(…, "…")` in `Configure` | The database owns it; a form asks before the save, and a collision comes back as a field message ([data](data.md#what-a-unique-indexs-violation-says)) |
 | Several fields of one form together — two passwords match, an end after a start | `.Validate(…)` on the `Form` | Its message belongs to the form, not to one input ([forms](forms-validation.md#a-rule-across-fields)) |
-| Needs a service or I/O | An async rule in the aggregate's `Saving()`, or an `AbstractValidator<T>` with `MustAsync` | The save asks it however the write arrived ([below](#requests)) |
+| Needs a service or I/O | An async rule in the aggregate's `Saving()`, or an `AbstractValidator<T>` with `MustAsync` | The save asks it however the write arrived ([below](#a-writes-rules-are-the-domains)) |
 | Anything, if the app already uses FluentValidation | An `AbstractValidator<T>` | Supported everywhere the attributes are; there is no reason to add it otherwise |
 
 A rule a single input owns and nothing else needs — a hint while the user types — can stay as `.Validate(…)` on
@@ -86,8 +86,6 @@ model with a validator is checked through the awaitable `EditContext.Validate()`
 the only ones there are: every rule, synchronous or asynchronous, runs through them, so writing an
 `AbstractValidator<T>` changes nothing at the call site
 ([async validators and the validating indicator](forms-validation.md#async-validators-and-the-validating-indicator)).
-
-<a id="requests"></a>
 
 ## A write's rules are the domain's
 
