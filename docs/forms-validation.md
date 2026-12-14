@@ -155,6 +155,13 @@ Untouched — or typed back to what it keeps — it stays a **Keep**, so a store
 tightened since; every member emptied, it is a **Clear** (a `Change<T>` of a value that may not be absent stays a
 Keep); a value its rules take is a **Set**.
 
+**A password, a secret or a file needs no `Change<T>`.** An operation parameter of a
+[`Password` or `Secret`](domain.md#passwords-and-secrets-password-and-secret) kind, or an `Attachment`, named after a
+property of the aggregate is a field that starts empty: left empty it keeps the stored value, typed (or picked) it
+replaces it, and the method gets the final value — `Update(UserName name, UserPassword password, AmnisApiKey? apiKey)`.
+`Ui.Input.Bind(() => _form.ApiKey)` is the same call as any field. A nullable one with a value stored draws Flux's ×
+inside the field; clicked, the field says "Cleared on save" with an Undo, and the save hands the method `null`.
+
 A model that holds the plain value instead names the value object's rules from the field. Every value object of one
 value — declared from `Text`, `Number`, `Integer`, `Day` or `Moment`, or `: Value` with one member — gets a generated
 `X.Check(value)`, which answers what `X.Create` would refuse with, in the shape of a field's rule:

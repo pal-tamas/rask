@@ -66,7 +66,7 @@ property the index does not cover, throws naming the fix.
 | | Wiring | The index |
 |---|---|---|
 | SQLite | `UseRaskSqlite(...)`, or a plain `UseSqlite` plus `UseRaskFullTextSearch()` | an FTS5 table kept current by triggers |
-| In the browser | `UseSqlite(BrowserSqlite.ConnectionString("app"))` plus `UseRaskFullTextSearch()` | the same FTS5 table, in the app's local database |
+| In the browser | a plain `UseSqlite` plus `UseRaskFullTextSearch()` | the same FTS5 table, in the tab's in-memory database |
 | PostgreSQL | `UseRaskPostgres(...)` | a stored generated `tsvector` column with a GIN index |
 | SQL Server | — | refused at boot |
 
@@ -114,13 +114,12 @@ keeps that call's choices, `STRICT` tables included, and calling it twice is har
 ## In the browser
 
 A WebAssembly app searches its local database the same way. FTS5 is compiled into the SQLite build that is
-linked into the app, and [`Rask.SQLite.Browser`](sqlite.md#rasksqlitebrowser--keeping-a-browser-database)
-keeps that database across reloads. Reference `Rask.SQLite.EntityFrameworkCore` for `UseRaskFullTextSearch()`:
+linked into the app; the database lives in the runtime's in-memory filesystem and lasts as long as the tab.
+Reference `Rask.SQLite.EntityFrameworkCore` for `UseRaskFullTextSearch()`:
 
 ```csharp
-builder.Services.AddRaskBrowserSqlite("app");
 builder.Services.AddDbContextFactory<AppDbContext>(o => o
-    .UseSqlite(BrowserSqlite.ConnectionString("app"))
+    .UseSqlite("Data Source=app.db")
     .UseRaskFullTextSearch());
 ```
 
@@ -128,11 +127,6 @@ Apply migrations at startup (`Database.MigrateAsync()`): the index is built by a
 creates none. EF Core in the browser needs the trimmer to leave it whole — its three assemblies rooted, while
 Rask.Data and Rask.SQLite.EntityFrameworkCore are trim-safe and need nothing — see
 [SQLite in the browser](sqlite.md#sqlite-in-the-browser-wasm) for the recipe.
-
-The notes below are exactly that: a Rask.Data aggregate with `HasFullTextSearch`, in a SQLite database that lives
-in this browser tab. Add a note, then search for a word in it — the hit comes back highlighted, with a snippet.
-
-<!-- demo:data-notes -->
 
 ## PostgreSQL
 

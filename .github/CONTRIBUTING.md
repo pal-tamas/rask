@@ -98,8 +98,8 @@ Most `src/` projects have a sibling `+ Tests` project. Deeper rationale lives in
   rule is table tested in `scripts/tests/attribution-guard.test.sh`. (CI lets Dependabot's own
   sign-off through on the pull requests Dependabot opens; the hooks still reject it.)
 - **The gates run in CI, on your pull request.** `ci.yml` runs each gate as its own job: format + unit
-  (`scripts/run-unit-local.sh`), the browser E2E (`scripts/run-e2e-local.sh`), the devtools, browser
-  SQLite and data demo journeys, the CLI build and the templates. Nothing runs them on your machine
+  (`scripts/run-unit-local.sh`), the browser E2E (`scripts/run-e2e-local.sh`), the devtools and WASM
+  journeys, the CLI build and the templates. Nothing runs them on your machine
   unless you do. Every job runs one script from `scripts/`, so a red job is reproduced by running the
   script its log names. `commitlint.yml` checks the commit messages and the PR title (the squash
   subject, which no local hook sees). Benchmarks run in no workflow — `scripts/run-benchmarks-local.sh`,

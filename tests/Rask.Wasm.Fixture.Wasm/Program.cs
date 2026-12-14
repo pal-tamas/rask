@@ -1,5 +1,8 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using Rask.Auth.Client;
+using Rask.Data;
 using Rask.Wasm;
 using Rask.Wasm.Fixture.Wasm;
 
@@ -16,4 +19,17 @@ host.UseCulture(c =>
 });
 host.Services.AddLocalization(o => o.ResourcesPath = "Messages");
 host.Services.AddValidation(o => o.LocalizerProvider = static (_, factory) => factory.Create(typeof(ValidationMessages)));
+
+// Rask.Data over a SQLite file in the tab's in-memory file system (nothing is kept across a reload, and nothing needs to
+// be): the interceptors, NotesDb named as the context Note.Create writes through, and a context of its own for the read
+// faces (Note.OrderByDescending(…)). Pooling off, as a single-threaded tab wants.
+const string Database = "Data Source=/tmp/fixture-data.db;Pooling=False";
+host.Services.AddRaskData<NotesDb>();
+host.Services.AddDbContextFactory<NotesDb>((sp, o) => o
+    .UseSqlite(Database)
+    .AddInterceptors(sp.GetServices<ISaveChangesInterceptor>()));
+host.Services.AddDbContextFactory<RaskReadDbContext>(o => o.UseSqlite(Database));
+host.Services.AddSingleton<NotesReady>();
+host.Services.AddHostedService<NotesDatabase>();
+
 await host.Run<App>();

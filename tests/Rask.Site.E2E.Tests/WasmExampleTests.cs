@@ -23,12 +23,6 @@ public sealed class WasmExampleTests(WasmExampleAppFixture app, PlaywrightFixtur
             DeepLink = true,
             OfflineReconnect = false,
             Slow3g = true,
-            // False now, and this is a real change in what the site can do rather than a test
-            // concession. The relay is ASP.NET-side (Rask.Signaling), and this app used to be booted
-            // behind Rask.Example.Wasm.Host — an ASP.NET host that mapped it. There is one app now and
-            // GitHub Pages serves it as static files, so nothing maps the relay in production either.
-            // The demo says so in its own UI on a host without one.
-            SignalingRelay = false,
         }));
 
     // The WASM-only PWA example page (PwaDemo) lives in the WASM host and is surfaced in the shared

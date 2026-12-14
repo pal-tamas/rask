@@ -60,7 +60,7 @@ gamepads, notifications, the app badge and the rest of what the browser ships ar
 `await Window.OnDeviceOrientation(e => _angle = e.Alpha, every: 100.Milliseconds)`, where `every:` throttles them in the
 browser before they cross.
 
-The wrappers here are `IIndexedDb`, `IWebAuthn`, `ISignaling`, `IWebRtc` and `IViewTransitions`; the
+The wrappers here are `IIndexedDb`, `IWebAuthn`, `IWebRtc` and `IViewTransitions`; the
 [capability table](browser-apis-reference.md#where-each-wrapper-works) says what each wraps, its shape and its hosts.
 
 The screen wake lock is `await Navigator.WakeLock.Request(WakeLockType.Screen)` and dictation is
@@ -146,8 +146,6 @@ covered separately in the [Mobile & PWA guide](pwa.md).
 Most wrappers are one-shot request/response. Several are **subscriptions**, where the browser *pushes*
 each change back into C#:
 
-- **`ISignaling`** — `Join(room, handlers, path?)` → connection (`Send`, `IAsyncDisposable`);
-  pairs with `AddRaskSignaling()` / `MapRaskSignaling()` on the server
 - **`IWebRtc`** — `Create(config, handlers)` → connection (`IAsyncDisposable`); its channels'
   `Listen(onMessages)` delivers **batches**, not single messages — on Server each push is a WebSocket
   frame, so the framework coalesces them

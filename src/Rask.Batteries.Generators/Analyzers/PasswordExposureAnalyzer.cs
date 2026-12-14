@@ -8,13 +8,14 @@ using Rask.Generators.Shared;
 namespace Rask.Batteries.Generators.Analyzers;
 
 /// <summary>
-///     RASK175 — an aggregate or entity stores a value object declared from <c>Rask.Values.Password</c>; RASK176 — an
-///     event carries one outward.
+///     RASK176 — an event carries a value object declared from <c>Rask.Values.Password</c> or <c>Rask.Values.Secret</c>
+///     outward.
 /// </summary>
 /// <remarks>
-///     A password is input only: it comes in from a form, is checked and hashed, and goes nowhere. Both are errors,
-///     found however deep the password sits — in a value object the entity holds, a list of them, a nested record of
-///     the event. A form or an entry's argument that takes one is what it is for, and reported by neither.
+///     A password or a secret comes in — from a form, an entry's argument — and is stored as its hash or its ciphertext;
+///     it is never sent on. Found however deep it sits — a nested record of the event, a list of them. A record that takes
+///     one in is what it is for, and not reported. An aggregate that holds one stores it as its hash or ciphertext
+///     (RASK175, which refused that, is retired).
 /// </remarks>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class PasswordExposureAnalyzer : DiagnosticAnalyzer
@@ -22,64 +23,36 @@ public sealed class PasswordExposureAnalyzer : DiagnosticAnalyzer
     private const string Cqrs = "Rask.Cqrs";
     private const int MaxDepth = 6;
 
-    private static readonly DiagnosticDescriptor Rask175 = new(
-        "RASK175",
-        "An aggregate stores a password",
-        "'{0}.{1}' stores the password '{2}' — store its hash, and keep the password on the form or the command that brings it in",
-        DiagnosticHelp.Category,
-        DiagnosticSeverity.Error,
-        isEnabledByDefault: true,
-        description: "A value object declared from Rask.Values.Password holds a password as it was typed. An aggregate "
-                     + "or entity that holds one — directly, in a value object, or in a list — would write it to a column "
-                     + "and show it on the generated read face. Hash it where it is checked and store the hash.",
-        helpLinkUri: DiagnosticHelp.Link("RASK175"));
-
     private static readonly DiagnosticDescriptor Rask176 = new(
         "RASK176",
-        "A password is sent back",
-        "'{0}' sends the password '{1}' outward through '{2}' — a password comes in, and is never part of an event",
+        "An event carries a password or a secret",
+        "'{0}' sends '{1}' outward through '{2}' — a password or a secret comes in, and is never part of an event",
         DiagnosticHelp.Category,
         DiagnosticSeverity.Error,
         isEnabledByDefault: true,
-        description: "A value object declared from Rask.Values.Password is input only: a form brings it to the server. An "
-                     + "event is written outward — to every page that hears it, the outbox, a log — so it may not hold one.",
+        description: "A value object declared from Rask.Values.Password or Rask.Values.Secret comes in: a form brings it to "
+                     + "the server, which stores its hash or its ciphertext. An event is written outward — to every page that "
+                     + "hears it, the outbox, a log — so it may not hold one.",
         helpLinkUri: DiagnosticHelp.Link("RASK176"));
 
     /// <inheritdoc />
-    public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } = ImmutableArray.Create(Rask175, Rask176);
+    public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } = ImmutableArray.Create(Rask176);
 
     /// <inheritdoc />
     public override void Initialize(AnalysisContext context)
     {
         context.EnableConcurrentExecution();
         context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
-        context.RegisterSymbolAction(AnalyzeProperty, SymbolKind.Property);
         context.RegisterSymbolAction(AnalyzeMessage, SymbolKind.NamedType);
     }
 
-    // RASK175: a stored member of an entity that reaches a password.
-    private static void AnalyzeProperty(SymbolAnalysisContext context)
-    {
-        var property = (IPropertySymbol)context.Symbol;
-        if (property is not { IsStatic: false, IsIndexer: false } ||
-            !AggregateShape.IsEntity(property.ContainingType) ||
-            !IsStored(property) ||
-            PasswordIn(property.Type, stored: true) is not { } password)
-        {
-            return;
-        }
-
-        context.ReportDiagnostic(Diagnostic.Create(
-            Rask175, property.Locations.FirstOrDefault(), property.ContainingType.Name, property.Name, password.Name));
-    }
-
-    // RASK176: an event, which is sent outward, that reaches a password.
+    // RASK176: an event, which is sent outward, that reaches a password or a secret.
     private static void AnalyzeMessage(SymbolAnalysisContext context)
     {
         var type = (INamedTypeSymbol)context.Symbol;
         foreach (var (outward, through) in Outward(type))
         {
-            if (PasswordIn(outward, stored: false) is { } password)
+            if (PasswordIn(outward) is { } password)
             {
                 context.ReportDiagnostic(Diagnostic.Create(Rask176, type.Locations.FirstOrDefault(), type.Name, password.Name, through));
                 return;
@@ -97,10 +70,9 @@ public sealed class PasswordExposureAnalyzer : DiagnosticAnalyzer
         }
     }
 
-    // The password value object a type is, or holds however deep: in a nullable, an array, a type argument
-    // (List<T>, a dictionary's values) or a public property of a type of the app's own. A stored one held in a
-    // Secret<T> is kept as its ciphertext, which is what a secret the app must send on (an API key) asks for.
-    private static INamedTypeSymbol? PasswordIn(ITypeSymbol type, bool stored)
+    // The password or secret value object a type is, or holds however deep: in a nullable, an array, a type argument
+    // (List<T>, a dictionary's values) or a public property of a type of the app's own.
+    private static INamedTypeSymbol? PasswordIn(ITypeSymbol type)
     {
         var seen = new HashSet<ITypeSymbol>(SymbolEqualityComparer.Default);
         var pending = new Stack<(ITypeSymbol Type, int Depth)>();
@@ -108,12 +80,12 @@ public sealed class PasswordExposureAnalyzer : DiagnosticAnalyzer
         while (pending.Count > 0)
         {
             var (current, depth) = pending.Pop();
-            if (depth > MaxDepth || !seen.Add(current) || (stored && AggregateShape.IsSecret(current)))
+            if (depth > MaxDepth || !seen.Add(current))
             {
                 continue;
             }
 
-            if (AggregateShape.IsPassword(current))
+            if (AggregateShape.IsKeptUnread(current))
             {
                 return (INamedTypeSymbol)current;
             }
@@ -157,10 +129,4 @@ public sealed class PasswordExposureAnalyzer : DiagnosticAnalyzer
             yield return property.Type;
         }
     }
-
-    // A setter of any visibility, or the compiler's field behind a get-only auto-property: a computed one is not state.
-    private static bool IsStored(IPropertySymbol property) =>
-        property.SetMethod is not null ||
-        property.ContainingType.GetMembers().OfType<IFieldSymbol>()
-            .Any(field => SymbolEqualityComparer.Default.Equals(field.AssociatedSymbol, property));
 }

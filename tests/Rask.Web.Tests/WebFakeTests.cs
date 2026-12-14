@@ -1,5 +1,6 @@
 using Rask.Core;
 using Rask.Web.Types;
+using Lock = Rask.Web.Types.Lock;
 
 namespace Rask.Web.Tests;
 
@@ -99,10 +100,81 @@ public sealed class WebFakeTests
         await Assert.ThrowsAsync<InvalidOperationException>(async () => await Navigator.Clipboard.ReadText());
     }
 
+    [Fact]
+    public async Task A_lock_request_a_fake_answers_runs_the_handler_with_the_lock_it_was_handed()
+    {
+        using var locks = Navigator.Locks.Fake();
+        locks.CallsBack<Lock?>("request", (_, handler) => handler(new Lock { Name = "sync", Mode = LockMode.Exclusive }));
+        string? held = null;
+
+        await Navigator.Locks.Request("sync", granted => held = granted?.Name);
+
+        Assert.Equal(("sync", "request", "sync"), (held, locks.Calls.Single().Member, (string)locks.Calls.Single().Args[0]!));
+    }
+
+    [Fact]
+    public async Task A_lock_request_settles_only_once_its_awaited_handler_has()
+    {
+        using var locks = Navigator.Locks.Fake();
+        locks.CallsBack<Lock?>("request", (_, handler) => handler(null));
+        var steps = new List<string>();
+
+        await Navigator.Locks.Request("sync", new LockOptions { IfAvailable = true }, async granted =>
+        {
+            await Task.Yield();
+            steps.Add(granted is null ? "handed none" : "handed one");
+        });
+        steps.Add("settled");
+
+        Assert.Equal(["handed none", "settled"], steps);
+    }
+
+    [Fact]
+    public async Task A_request_the_test_did_not_answer_runs_no_handler()
+    {
+        using var locks = Navigator.Locks.Fake();
+        var ran = false;
+
+        await Navigator.Locks.Request("sync", _ => ran = true);
+
+        Assert.Equal((false, "request"), (ran, locks.Calls.Single().Member));
+    }
+
+    [Fact]
+    public async Task An_API_a_fake_marks_unsupported_says_so_and_one_left_alone_is_supported()
+    {
+        using var navigator = Navigator.Fake();
+        navigator.Returns(n => n.Locks.IsSupported, false);
+
+        var locks = await Navigator.Locks.IsSupported;
+        var storage = await Navigator.Storage.IsSupported;
+
+        Assert.Equal((false, true), (locks, storage));
+    }
+
+    [Fact]
+    public async Task A_lock_handler_a_component_owns_runs_in_that_component_when_a_fake_calls_it_back()
+    {
+        using var locks = Navigator.Locks.Fake();
+        locks.CallsBack<Lock?>("request", (_, handler) => handler(new Lock { Name = "sync", Mode = LockMode.Exclusive }));
+        var holder = new Holder();
+
+        await holder.Hold();
+
+        Assert.Equal("sync", holder.Held);
+    }
+
     private sealed class Widget : Component
     {
         public bool Wide { get; private set; }
 
         public ValueTask<IAsyncDisposable> WatchWidth() => Window.MatchMedia("(min-width: 900px)").OnChange(e => Wide = e.Matches);
+    }
+
+    private sealed class Holder : Component
+    {
+        public string? Held { get; private set; }
+
+        public ValueTask Hold() => Navigator.Locks.Request("sync", granted => Held = granted?.Name);
     }
 }
