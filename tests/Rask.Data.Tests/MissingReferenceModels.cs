@@ -53,7 +53,7 @@ public sealed class Vase : Aggregate<VaseId>
     // Named by its own [Display]: "No such kemence."
     public void Rest([Display(Name = "Kemence")] KilnId oven) => Firings++;
 
-    private static Vase Throw(KilnId? kiln) => new() { FiredIn = kiln };
+    public static Task<Vase> Throw(KilnId? kiln) => Create<Vase>(() => new Vase { FiredIn = kiln });
 }
 
 /// <summary>One firing of a list a vase's <c>Log</c> is handed.</summary>

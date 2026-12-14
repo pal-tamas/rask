@@ -7,13 +7,15 @@ public sealed record CargoPartSpec(Guid? Id, string Hold, decimal Tonnes);
 
 // A delivery in parts, its children declared as one HasMany property: written as a form's rows by the generated Update
 // (HasManyTests), and one at a time by the cargo's own verbs.
-public sealed class Cargo : Aggregate<Guid>
+public sealed partial class Cargo : Aggregate<Guid>
 {
     private Cargo() { } // EF materialization
 
     public string Ship { get; private set; } = "";
 
     public HasMany<CargoPart> Parts { get; } = [];
+
+    public void Update(UpdateRequest r) => base.Update(r);
 
     public static Cargo Load(string ship, IReadOnlyList<CargoPartSpec> parts)
     {
@@ -68,13 +70,15 @@ public sealed class CargoPart : Entity<Guid>
 }
 
 // A barge whose holds are named, each name once per barge: a unique index over the parent and the name.
-public sealed class Barge : Aggregate<Guid>
+public sealed partial class Barge : Aggregate<Guid>
 {
     private Barge() { } // EF materialization
 
     public string Name { get; private set; } = "";
 
     public HasMany<BargeHold> Holds { get; } = [];
+
+    public void Update(UpdateRequest r) => base.Update(r);
 
     public static Barge Named(string name, params string[] holds)
     {

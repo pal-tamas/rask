@@ -25,6 +25,9 @@ public sealed partial class Crew : Aggregate<int>, IVersioned
     [MaxLength(40)]
     public string Name { get; private set; } = "";
 
+    public static Task<Crew> Create(CreateRequest r) => Create<Crew>(r);
+    public void Update(UpdateRequest r) => base.Update(r);
+
     /// <summary>The captain stays: what the editor's Delete tries first and shows.</summary>
 #pragma warning disable S1144 // found by convention: the generated domain rules reach it, as every delete asks it
     protected override async IAsyncEnumerable<Problem> Deleting()

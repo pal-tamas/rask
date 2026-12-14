@@ -27,6 +27,9 @@ public sealed partial class Deckhand : Aggregate<int>, IVersioned
     /// <summary>The watch the deckhand stands, set by the bosun alone.</summary>
     [BosunsOnly(Roles = "Bosun")]
     public int Watch { get; private set; }
+
+    public static Task<Deckhand> Create(CreateRequest r) => Create<Deckhand>(r);
+    public void Update(UpdateRequest r) => base.Update(r);
 }
 
 /// <summary>The deckhands' list, its editor drawing both fields.</summary>

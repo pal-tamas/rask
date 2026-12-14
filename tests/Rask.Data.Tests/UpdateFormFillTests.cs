@@ -18,7 +18,7 @@ public sealed class Dinghy : Aggregate<Guid>, IVersioned
 
     public void Update(string name, TerminalId terminalId, int oars) => (Name, TerminalId, Oars) = (name, terminalId, oars);
 
-    private static Dinghy Create(string name) => new() { Name = name };
+    public static Task<Dinghy> Create(string name) => Create<Dinghy>(() => new Dinghy { Name = name });
 }
 
 // The generated Update form starts from the stored aggregate, a nullable property under a lifted field included.

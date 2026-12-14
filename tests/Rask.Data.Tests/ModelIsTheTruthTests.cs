@@ -42,7 +42,7 @@ public sealed record HarborAddress
 }
 
 /// <summary>An aggregate holding one value object that must be there and one that may be absent.</summary>
-public sealed class Harbor : Aggregate<int>
+public sealed partial class Harbor : Aggregate<int>
 {
     private Harbor() { }
 
@@ -55,6 +55,8 @@ public sealed class Harbor : Aggregate<int>
     public HarborAddress? Annex { get; private set; }
 
     public HarborGate Gate { get; private set; } = new("G", 1);
+
+    public void Update(UpdateRequest r) => base.Update(r);
 
     public static Harbor Full(string name) =>
         new()

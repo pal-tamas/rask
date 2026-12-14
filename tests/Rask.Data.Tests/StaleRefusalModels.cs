@@ -50,10 +50,10 @@ public sealed partial class Fiscal : Aggregate<Guid>, IVersioned, ISoftDeletes
 
     public static void Configure(EntityTypeBuilder<Fiscal> b) => b.Operation(nameof(Open));
 
-    private static Fiscal Open(string name) => new() { Name = name };
+    public static Task<Fiscal> Open(string name) => Create<Fiscal>(() => new Fiscal { Name = name });
 
     // The tests' own way to a stored period.
-    internal static Fiscal Opened(string name) => Open(name);
+    internal static Fiscal Opened(string name) => new() { Name = name };
 
     public new void Delete() => base.Delete();
 }

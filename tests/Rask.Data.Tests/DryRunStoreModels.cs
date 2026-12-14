@@ -31,7 +31,7 @@ public sealed partial class Slipway : Aggregate<Guid>, IVersioned, IBelongsTo<Gu
         b.HasOne<RefCompany>().WithMany().HasForeignKey(x => x.RefCompanyId);
     }
 
-    private static Slipway Open(string name) => new() { Name = name };
+    public static Task<Slipway> Open(string name) => Create<Slipway>(() => new Slipway { Name = name });
 
     public new void Delete() => base.Delete();
 }

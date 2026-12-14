@@ -77,7 +77,7 @@ public sealed class CrudEntryTests : IDisposable
         await using var database = await StartDatabaseAsync();
         using var signedIn = Current.UsePrincipal(Signed("Quartermaster"));
 
-        var galleon = Galleon.New("Adventure", 4);
+        var galleon = Galleon.Built("Adventure", 4);
         galleon.Arm(8);
         var unsaved = await database.Load<Galleon>(galleon.Id, Token);
         await galleon.Save(cancellationToken: Token);
@@ -112,8 +112,8 @@ public sealed class CrudEntryTests : IDisposable
     public async Task An_insert_the_apps_own_code_makes_with_nobody_signed_in_is_not_asked_the_roles_of_Create()
     {
         await using var database = await StartDatabaseAsync();
-        var saved = Galleon.New("Adventure", 4);
-        var created = Galleon.New("Ranger", 6);
+        var saved = Galleon.Built("Adventure", 4);
+        var created = Galleon.Built("Ranger", 6);
 
         await saved.Save(cancellationToken: Token);
         await Galleon.Create(created, cancellationToken: Token);

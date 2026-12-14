@@ -71,7 +71,7 @@ public sealed record GondolaRoute
 }
 
 /// <summary>An aggregate holding one-value value objects one and two levels inside other value objects.</summary>
-public sealed class Gondola : Aggregate<int>
+public sealed partial class Gondola : Aggregate<int>
 {
     private Gondola() { }
 
@@ -82,6 +82,8 @@ public sealed class Gondola : Aggregate<int>
     public GondolaSpot Spot { get; private set; } = new(GondolaCode.Create("--"), 0);
 
     public GondolaRoute Route { get; private set; } = GondolaRoute.Of(new(GondolaCode.Create("--"), null, default, null, 0), "");
+
+    public void Update(UpdateRequest r) => base.Update(r);
 
     public static Gondola Packed(string code, string? alias = null, int weight = 1, int? tare = null)
     {

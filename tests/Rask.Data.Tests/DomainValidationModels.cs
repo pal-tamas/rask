@@ -116,7 +116,7 @@ public sealed class NotForbiddenAttribute : ValidationAttribute
 }
 
 // An aggregate written through its generated Create: an awaited attribute on a property.
-public sealed class Charter : Aggregate<Guid>
+public sealed partial class Charter : Aggregate<Guid>
 {
     private Charter() { } // EF materialization
 
@@ -124,6 +124,8 @@ public sealed class Charter : Aggregate<Guid>
     public string Name { get; private set; } = "";
 
     public int Guests { get; private set; }
+
+    public static Task<Charter> Create(CreateRequest r) => Create<Charter>(r);
 
     public void Rename(string name) => Name = name;
 }
@@ -145,10 +147,12 @@ public sealed class NameNotTakenAttribute() : AsyncValidationAttribute("{0} is t
 }
 
 // A form-written aggregate whose attribute asks the work's services.
-public sealed class Mooring : Aggregate<Guid>
+public sealed partial class Mooring : Aggregate<Guid>
 {
     private Mooring() { } // EF materialization
 
     [NotForbidden]
     public string Name { get; private set; } = "";
+
+    public static Task<Mooring> Create(CreateRequest r) => Create<Mooring>(r);
 }

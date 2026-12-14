@@ -18,11 +18,13 @@ namespace Rask.Server.Tests.App;
 public sealed partial record ConsignorTaxNumber(string Value) : TaxNumber(Value);
 
 /// <summary>An existing table with a tax number in it.</summary>
-public sealed class Consignor : Aggregate<int>
+public sealed partial class Consignor : Aggregate<int>
 {
     private Consignor() { }
 
     public ConsignorTaxNumber TaxNumber { get; private set; }
+
+    public static Task<Consignor> Create(CreateRequest r) => Create<Consignor>(r);
 
     public static void Configure(EntityTypeBuilder<Consignor> builder)
     {

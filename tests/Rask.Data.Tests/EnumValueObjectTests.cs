@@ -29,13 +29,15 @@ public sealed partial record PumpFuelKind(PumpFuel Value) : Value
 }
 
 /// <summary>A pump that pours one fuel, written through its factory and its generated Update.</summary>
-public sealed class Pump : Aggregate<int>
+public sealed partial class Pump : Aggregate<int>
 {
     private Pump() { }
 
     public PumpFuelKind Fuel { get; private set; }
 
     public PumpFuelKind? Spare { get; private set; }
+
+    public void Update(UpdateRequest r) => base.Update(r);
 
     public static Pump Pouring(PumpFuel fuel, PumpFuel? spare = null) =>
         new() { Fuel = PumpFuelKind.Create(fuel, nameof(Fuel)), Spare = PumpFuelKind.CreateOptional(spare, nameof(Spare)) };

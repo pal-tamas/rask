@@ -6,7 +6,7 @@ namespace Rask.Data.Tests;
 // A harbour's lantern: only a keeper writes it — its generated Create and Update, its Delete, its steps and every save —
 // while a lamplighter lights it through its own entry, and anyone may report it (AuthorizeWritesTests).
 [Authorize(Roles = "Keeper")]
-public sealed class Lantern : Aggregate<Guid>, IVersioned
+public sealed partial class Lantern : Aggregate<Guid>, IVersioned
 {
     private Lantern() { } // EF materialization
 
@@ -14,6 +14,9 @@ public sealed class Lantern : Aggregate<Guid>, IVersioned
     public string Name { get; private set; } = "";
 
     public int Hours { get; private set; }
+
+    public static Task<Lantern> Create(CreateRequest r) => Create<Lantern>(r);
+    public void Update(UpdateRequest r) => base.Update(r);
 
     public void Polish() => Name = Name.ToUpperInvariant();
 
@@ -38,12 +41,14 @@ public interface IHarbourOwned
     string Harbour => "North";
 }
 
-public sealed class Buoy : Aggregate<Guid>, IHarbourOwned
+public sealed partial class Buoy : Aggregate<Guid>, IHarbourOwned
 {
     private Buoy() { } // EF materialization
 
     [Required, StringLength(20)]
     public string Name { get; private set; } = "";
+
+    public static Task<Buoy> Create(CreateRequest r) => Create<Buoy>(r);
 }
 
 // A ship's log: written only by its own keeper, a resource policy asked of the log itself.
@@ -59,7 +64,7 @@ public sealed class CaptainsLog : Aggregate<Guid>, IVersioned
 
     public void Note() => Lines++;
 
-    private static CaptainsLog Create(string keeper) => new() { Keeper = keeper };
+    public static Task<CaptainsLog> Create(string keeper) => Create<CaptainsLog>(() => new CaptainsLog { Keeper = keeper });
 }
 
 public sealed record KeepsCaptainsLog : IAuthorizationRequirement;

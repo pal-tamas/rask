@@ -11,7 +11,7 @@ public readonly record struct OfferDiscount(int Value);
 public readonly record struct OfferCode(string Value);
 
 /// <summary>An aggregate whose one-value struct value objects are OPTIONAL: declared <c>T?</c>.</summary>
-public sealed class Offer : Aggregate<int>
+public sealed partial class Offer : Aggregate<int>
 {
     public const string CodeTaken = "This code is already in use.";
 
@@ -22,6 +22,8 @@ public sealed class Offer : Aggregate<int>
     public OfferDiscount? Discount { get; private set; }
 
     public OfferCode? Code { get; private set; }
+
+    public void Update(UpdateRequest r) => base.Update(r);
 
     public static Offer Titled(string title, int? discount = null, string? code = null) =>
         new()

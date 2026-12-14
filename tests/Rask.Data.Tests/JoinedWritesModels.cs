@@ -16,7 +16,7 @@ public sealed partial class HayLoad : Aggregate<HayLoadId>, IHasTimestamps, IVer
     [Range(1, 100)]
     public int Bales { get; private set; }
 
-    private static HayLoad Deliver(string meadow, int bales) => new() { Field = meadow, Bales = bales };
+    public static Task<HayLoad> Deliver(string meadow, int bales) => Create<HayLoad>(() => new HayLoad { Field = meadow, Bales = bales });
 
     public new void Delete() => base.Delete();
 }

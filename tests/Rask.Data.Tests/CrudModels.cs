@@ -30,7 +30,10 @@ public sealed partial class Galleon : Aggregate<Guid>, IVersioned
     }
 
     [Authorize(Roles = "Quartermaster")]
-    private static Galleon Create(string name, int guns) => new() { Name = name, Guns = guns };
+    public static Task<Galleon> Create(string name, int guns) => Create<Galleon>(() => Built(name, guns));
+
+    // The tests' unsaved galleon, past the opener's roles.
+    internal static Galleon Built(string name, int guns) => new() { Name = name, Guns = guns };
 
     public new void Delete() => base.Delete();
 }
