@@ -47,11 +47,19 @@ public static class PageScreens
           .map(found => `${found.tagName.toLowerCase()}.${String(found.className).slice(0, 24)} ${found.scrollWidth}x${found.scrollHeight}>${found.clientWidth}x${found.clientHeight}`)
         """;
 
-    // Every animation that ends (an endless one, a skeleton's pulse, never does), finished.
-    private const string Animations = """
-        () => Promise.all(document.getAnimations()
-          .filter(running => running.effect?.getComputedTiming().iterations !== Infinity)
-          .map(running => running.finished.catch(() => {})))
+    // No finite animation or transition is still running or waiting to start. An endless one (a skeleton's pulse) never
+    // ends and is not waited for; a paused one is not going to end by itself, and is not either.
+    private const string NoAnimationRuns = """
+        () => document.getAnimations().every(found =>
+          found.effect?.getComputedTiming().iterations === Infinity
+          || !(found.playState === 'running' || found.pending))
+        """;
+
+    // What still runs, to say in the failure: the animation's or transition's name and the element it is on.
+    private const string RunningAnimations = """
+        () => document.getAnimations()
+          .filter(found => found.effect?.getComputedTiming().iterations !== Infinity && (found.playState === 'running' || found.pending))
+          .map(found => `${found.animationName ?? found.transitionProperty ?? found.id ?? 'animation'} on ${found.effect?.target?.tagName?.toLowerCase() ?? 'nothing'}`)
         """;
 
     /// <summary>A phone held upright: 390 × 844 CSS pixels.</summary>
@@ -89,10 +97,41 @@ public static class PageScreens
     /// </summary>
     /// <param name="page">The page.</param>
     /// <returns>A task that completes once they have ended.</returns>
-    public static Task AnimationsDone(this IPage page)
+    /// <exception cref="System.TimeoutException">
+    ///     An animation was still running when the page's patience (<see cref="RaskSite.Patience" />) ran out; the message
+    ///     names what was still running.
+    /// </exception>
+    public static async Task AnimationsDone(this IPage page)
     {
         ArgumentNullException.ThrowIfNull(page);
-        return page.EvaluateAsync(Animations);
+        try
+        {
+            // The page's own default timeout (RaskSite.Patience) ends the wait: an evaluate has none.
+            var done = await page.WaitForFunctionAsync(NoAnimationRuns, null, new PageWaitForFunctionOptions { PollingInterval = 50 })
+                .ConfigureAwait(false);
+            await done.DisposeAsync().ConfigureAwait(false);
+        }
+        catch (Microsoft.Playwright.TimeoutException timedOut)
+        {
+            throw new System.TimeoutException(
+                $"AnimationsDone waited for the animations of {page.Url} to end, and these were still running when the page's patience ran out: "
+                + await StillRunning(page).ConfigureAwait(false) + ".",
+                timedOut);
+        }
+    }
+
+    // Best effort: the page may be gone by the time the failure is written.
+    private static async Task<string> StillRunning(IPage page)
+    {
+        try
+        {
+            var running = await page.EvaluateAsync<string[]>(RunningAnimations).ConfigureAwait(false);
+            return running.Length == 0 ? "none by now" : string.Join(", ", running);
+        }
+        catch (PlaywrightException)
+        {
+            return "unknown (the page could not be read)";
+        }
     }
 
     /// <summary>

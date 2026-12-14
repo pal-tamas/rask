@@ -263,6 +263,10 @@ them until tagged releases begin.
   `ConfirmLeaveLeave` read "Elveti a módosításokat?", "Mégse" and "Elvetés" now.
 
 ### Fixed
+- **`AnimationsDone` and `AsPhone` settle or fail within the site's patience** (Rask.Testing.Playwright). They awaited each
+  animation's `finished` in an `evaluate`, which has no timeout, so an animation that never finished hung a walk for good.
+  They now poll for no finite animation running and give up at `RaskSite.Patience` with a `TimeoutException` naming the
+  animations still running and the page.
 - **The breadcrumb trail says the list once at an editor's address** (Rask.Ui). `Ui.AppFrame` wrote the list twice at
   `/drivers/new` and `/drivers/7/edit` (a link back to the list, then the page's own title, the same words). The editor's
   address is the list with its dialog open, so the trail is the list's: home › group › list.
