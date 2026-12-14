@@ -42,15 +42,15 @@ public sealed class ProgramTests
     }
 
     [Fact]
-    public void AddExampleServices_registers_the_system_clock_but_keeps_one_already_registered()
+    public void AddExampleServices_registers_the_apps_clock_but_keeps_one_already_registered()
     {
         // HttpFetchDemo injects the TimeProvider its retry delays and attempt deadline run on (#1067), so
-        // the site must register one — and must not replace a clock registered before it, which is how a
-        // host or a test supplies its own.
+        // the site must register one — the app's own clock (Clock), which is the system's live and the commit's time
+        // in a prerender — and must not replace a clock registered before it, which is how a host or a test supplies its own.
         var site = new ServiceCollection()
             .AddExampleServices(_ => new Uri("http://localhost/"))
             .BuildServiceProvider();
-        Assert.Same(TimeProvider.System, site.GetService<TimeProvider>());
+        Assert.Same(Clock.TimeProvider, site.GetService<TimeProvider>());
 
         var own = new OwnClock();
         var hosted = new ServiceCollection()

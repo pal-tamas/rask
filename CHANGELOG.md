@@ -95,9 +95,14 @@ them until tagged releases begin.
   the seed a hash of the page's address, `n` its place on the page — instead of a random GUID, so `data-rask-ref` and a
   gesture's `"el"` no longer differ between publishes (190 page files did, on every site publish). Live renders,
   server and browser, still mint random GUIDs, and the two shapes cannot collide; the browser's first frame replaces
-  the prerendered ids. The site's seeded to-do and nested-form rows name fixed ids (`data-rask-key`), and its two datetime-picker min/max demos count from today rather than this minute. CI proves it:
+  the prerendered ids. The site's seeded to-do and nested-form rows name fixed ids (`data-rask-key`), and its two datetime-picker min/max demos count from today rather than this minute, and its datetime-picker demos open their time lists on nine rather than on the minute they were drawn. CI proves it:
   the site-publish job runs the pass again in a new process over a copy and fails on any differing file
   (`scripts/lib/reproducible_prerender.sh`, about a minute). Docs: `docs/prerendering.md`.
+- **A static prerender stands `Clock.Now` and `Clock.Today` at the last commit's time** (Rask.Wasm). The publish passes
+  `git log -1 --format=%cI` to the pass (`RASK_PRERENDER_CLOCK`, from `$(RaskPrerenderClock)`; `none` keeps the real
+  clock), so a page that bakes "today" no longer differs between publishes of one commit made on different days. A live
+  render keeps the real clock. The reproducible-prerender gate now runs its second pass a day on (`faketime`) and must
+  still match.
 - **BREAKING (data): the generic `X.FindOrCreate(match, create)` returns the pair `(T Row, bool Created)`** (Rask.Data;
   owner, 2026-12-10). As the keyed `FindOrCreate` and `CreateOrUpdate` already do: `Created` is true for the row made, and
   false for one found, or handed back after a race lost to the unique index. Every call site deconstructs it:

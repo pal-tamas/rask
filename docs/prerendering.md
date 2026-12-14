@@ -372,9 +372,13 @@ names an element — and a live render, server or browser, still mints random on
 Your own data is yours to keep stable: a demo list seeded with `Guid.NewGuid()` keys writes a new
 `data-rask-key` every publish. Give seeded rows a fixed id (`src/Rask.Site`'s to-do and nested-form
 demos do), and let rows added at runtime take a fresh one.
-The same goes for the clock: a page that bakes `Clock.Now` to the minute differs between two publishes a
-minute apart. Bake the day (`Clock.Today`) where a demo needs "from now" — a page is still the day it was
-published on.
+The same goes for the clock, and the pass handles it: it stands `Clock.Now` and `Clock.Today` at the last
+commit's time (`git log -1 --format=%cI`, handed over as `RASK_PRERENDER_CLOCK` from `$(RaskPrerenderClock)`),
+in UTC, so one commit writes the same bytes on any day. Set `RaskPrerenderClock` to a moment to pin another one,
+or to `none` for the real clock; an app outside a git checkout gets the real clock. Only the pass is pinned: a
+live render, in the browser or on a server, reads the real clock. What a page reads off the reader's own clock
+(`Reader.Now`, a Ui picker's "now") is the pass's clock too, so a list that opens on "now" opens on the commit's
+time; give a picker an `OpenTo` where the time it opens on matters to the reader.
 
 ## How it runs
 
@@ -434,7 +438,8 @@ targets and an add form that canonicalises to its list.
 
 CI proves the publish reproducible: the site-publish job runs the pass a second time, in a new process,
 over a copy of what it just wrote, and fails on any file that differs
-(`scripts/lib/reproducible_prerender.sh`, about a minute).
+(`scripts/lib/reproducible_prerender.sh`, about a minute), with the second pass's wall clock a day on (`faketime`),
+so a page that reads the wall clock rather than the commit's time fails it.
 
 Two things worth repeating as shapes, both found here:
 
