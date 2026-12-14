@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Rask.Cqrs;
+using Rask.Jobs;
 using Rask.Outbox;
 using Rask.Values;
 
@@ -32,7 +33,7 @@ internal sealed class EventsPanel<TContext>(
                     s.Event.Name,
                     RaisedBy(s.Event),
                     s.Handler.Name,
-                    s.Kind,
+                    JobRegistry.JobOf(s.Handler, s.Event) is null ? s.Kind : "job",
                     counts.Pending,
                     counts.Retrying,
                     counts.Dead,

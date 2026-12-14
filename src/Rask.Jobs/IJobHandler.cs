@@ -1,5 +1,3 @@
-using Rask.Cqrs;
-
 namespace Rask.Jobs;
 
 /// <summary>
@@ -8,18 +6,13 @@ namespace Rask.Jobs;
 /// it on failure, so <see cref="Handle"/> should be safe to run twice.
 /// </summary>
 /// <remarks>
-/// It is wired exactly like a command handler, because underneath it is one: a job reaches its handler
-/// through <c>Rask.Cqrs</c>' dispatcher, which is what gives it the same pipeline (validation, behaviors)
-/// and the same one-handler-per-type rule (RASK028). An existing <c>ICommandHandler&lt;TJob&gt;</c> keeps
-/// working; this is the name that says what the class is for.
+///     One handler per job type (RASK028). Its <c>[Authorize]</c> decides who sees the job's work on the bell; the job
+///     itself runs as the user who enqueued it, with the rights they still hold, and is never refused for them.
 /// </remarks>
 /// <typeparam name="TJob">The job type.</typeparam>
-public interface IJobHandler<in TJob> : ICommandHandler<TJob>
+public interface IJobHandler<in TJob>
     where TJob : IJob
 {
     /// <summary>Does the work. Cancelled when the host shuts down — read <c>Current.Cancellation</c> to pass on.</summary>
     Task Handle(TJob job);
-
-    /// <summary>The dispatcher's entry point, forwarded to <see cref="Handle(TJob)"/>.</summary>
-    Task ICommandHandler<TJob>.Handle(TJob command) => Handle(command);
 }

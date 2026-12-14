@@ -8,6 +8,30 @@ them until tagged releases begin.
 ## [Unreleased]
 
 ### Changed
+- **BREAKING: jobs stand alone — `IJob` is no `ICommand`, and `ICommandHandler<TJob>` no longer runs a job** (Rask.Jobs,
+  Rask.Cqrs, Rask.Batteries.Generators, Rask.Generators.CodeFixes, Rask.Dashboard, Rask.Core; the first step of retiring
+  Rask.Cqrs). `IJob` and `IJob<TResult>` derive from nothing of Rask.Cqrs, and `IJobHandler<TJob>` / `IJobHandler<TJob, TResult>`
+  stand alone (no `ICommandHandler` base, no `[LocalOnly]`). The build registers each job handler with the hidden
+  `JobRegistry` (its invoker, its DI registration, a `[DynamicDependency]` and what its `[Authorize]` asks; one handler per
+  job is RASK028, an unregistrable one RASK029), and the processor and `Jobs.Fake()` run a job through it — no `IDispatcher`,
+  no pipeline: an app's `IPipelineBehavior` no longer wraps a job. A handler written as `ICommandHandler<TJob>` is the new
+  error **RASK349 "Rask.Cqrs is retired"**, whose quick-fix writes `IJobHandler<TJob>`:
+  ```csharp
+  // before
+  public sealed class SendReceiptHandler : ICommandHandler<SendReceipt> { public Task Handle(SendReceipt command) => …; }
+  // after
+  public sealed class SendReceiptHandler : IJobHandler<SendReceipt> { public Task Handle(SendReceipt job) => …; }
+  ```
+  **A job's payload is validated when it is enqueued**: its `DataAnnotations` and any `AbstractValidator<TJob>` — the
+  validators a request goes through — run at `Jobs.Enqueue`, `Jobs.Run` and a batch (and in `Jobs.Fake()`), and an
+  invalid job throws `UnprocessableContent` at the call, field by field, with no row written (before: a job was checked
+  only when the processor ran it, and dead-lettered). Authorization is unchanged: a job runs as its enqueuer, and its
+  handler's `[Authorize]` decides who sees its work on the bell. `WorkReported`, `WorkState`, `JobAttribute` (`[Job]`),
+  `JobRoute` and the work board moved from the Rask.Cqrs assembly into Rask.Jobs; `[Job]` and `JobRoute` are now in
+  namespace `Rask.Jobs` (`using Rask.Jobs;` where a file had only `using Rask.Cqrs;`), and
+  `CqrsRegistry.DeclareJob`/`JobOf` are `JobRegistry.DeclareJob`/`JobOf`. `JobSerializerRegistry.Deserialize` answers an
+  `IJob?` (was `ICommand?`), and `JobBacklog<TContext>` takes the app's `IServiceProvider`. `AddRaskJobs` no longer needs
+  `AddRaskCqrs` beside it.
 - **The site's prerender companion compiles on a runner of its own** (internal; owner, 2026-12-11). Three of the site
   publish's seven minutes went to compiling the companion after the browser build; a `prerender companion` job now
   builds it beside the publish and hands it over, and the site job renders the pages with it

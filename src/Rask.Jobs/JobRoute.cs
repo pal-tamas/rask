@@ -1,6 +1,7 @@
 using System.ComponentModel;
+using Rask.Cqrs;
 
-namespace Rask.Cqrs;
+namespace Rask.Jobs;
 
 /// <summary>What a handler's <see cref="JobAttribute" /> declared, as generated code hands it to Rask.Jobs.</summary>
 /// <param name="lane">The lane, read off the event; null for none.</param>

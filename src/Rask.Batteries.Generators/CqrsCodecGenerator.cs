@@ -25,8 +25,8 @@ namespace Rask.Batteries.Generators;
 ///         Contracts are collected from the compilation itself and from any referenced assembly that
 ///         references Rask.Cqrs — in a hosted app, that is the shared contracts library both halves
 ///         compile against. Messages marked <c>[LocalOnly]</c>, directly or through an interface they
-///         implement, are excluded: that is how <c>IJob</c> keeps a whole family
-///         of always-in-process messages out of the wire vocabulary.
+///         implement, are excluded: that is how a whole family of always-in-process messages stays out of
+///         the wire vocabulary.
 ///     </para>
 /// </remarks>
 [Generator(LanguageNames.CSharp)]
@@ -542,7 +542,7 @@ public sealed class CqrsCodecGenerator : IIncrementalGenerator
     }
 
     // [LocalOnly] on the message, or on any interface it implements. The interface form is what lets one
-    // line in Rask.Jobs keep every job payload in-process.
+    // line keep a whole family of messages in-process.
     private static bool IsLocalOnly(INamedTypeSymbol type)
     {
         if (HasLocalOnly(type) || type.AllInterfaces.Any(HasLocalOnly))

@@ -1,4 +1,4 @@
-namespace Rask.Cqrs;
+namespace Rask.Jobs;
 
 /// <summary>
 ///     Runs a <c>static Task On(E e, …)</c> as a job: the outbox's row for it only enqueues the job, and the job runs the

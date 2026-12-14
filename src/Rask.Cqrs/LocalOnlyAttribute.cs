@@ -22,8 +22,7 @@ namespace Rask.Cqrs;
 ///     </para>
 ///     <para>
 ///         Applying it to an <b>interface</b> marks every message that implements it, which is how a
-///         family of always-in-process messages opts out at once: <c>Rask.Jobs</c>' <c>IJob</c> derives from
-///         <see cref="ICommand" />, and a job payload is never something a browser sends.
+///         family of always-in-process messages opts out at once.
 ///     </para>
 /// </remarks>
 [AttributeUsage(

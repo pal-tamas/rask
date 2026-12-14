@@ -178,7 +178,7 @@ public sealed class JobRightsTests
 
 public sealed record RightsJob(string Tag) : IJob;
 
-public sealed class RightsJobHandler(Recorder recorder) : ICommandHandler<RightsJob>
+public sealed class RightsJobHandler(Recorder recorder) : IJobHandler<RightsJob>
 {
     public Task Handle(RightsJob command)
     {

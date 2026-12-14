@@ -27,7 +27,7 @@ public sealed class Mooring : Aggregate<Guid>
 /// <summary>Two moorings, written by a job in one transaction.</summary>
 public sealed record PairMoorings(string Name) : IJob;
 
-public sealed class PairMooringsHandler : ICommandHandler<PairMoorings>
+public sealed class PairMooringsHandler : IJobHandler<PairMoorings>
 {
     public Task Handle(PairMoorings command) => DbTransactionRaskAppTests.Pair(command.Name, fail: false);
 }
