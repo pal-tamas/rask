@@ -390,9 +390,23 @@ public class ReadModelGeneratorTests
             .Where(name => name is not ("GetAwaiter" or "ConfigureAwait"))
             .Distinct();
 
-        var source = Run(Shop).GeneratedSource("Shop_OrderRead");
+        // Archived() and WithArchived() open a query only where there is an archive to read.
+        string[] archive = ["Archived", "WithArchived"];
+        var run = Run(Shop + """
 
-        Assert.All(operators, name => Assert.Matches($@"public static [^\n]* {name}(<[\w, ]+>)?\(", source));
+            public sealed class Dock : Aggregate<Guid>, IArchivable
+            {
+                private Dock() { }
+                public string Berth { get; private set; } = "";
+            }
+            """);
+
+        var source = run.GeneratedSource("Shop_OrderRead");
+        var archivable = run.GeneratedSource("Shop_DockRead");
+
+        Assert.All(operators.Where(name => !archive.Contains(name)), name => Assert.Matches($@"public static [^\n]* {name}(<[\w, ]+>)?\(", source));
+        Assert.All(archive, name => Assert.DoesNotMatch($@"public static [^\n]* {name}(<[\w, ]+>)?\(", source));
+        Assert.All(operators, name => Assert.Matches($@"public static [^\n]* {name}(<[\w, ]+>)?\(", archivable));
         Assert.Contains("public static global::Rask.Data.ModelQuery<global::Shop.OrderRead> All =>", source, StringComparison.Ordinal);
     }
 
