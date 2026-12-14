@@ -26,9 +26,11 @@ namespace Rask.Batteries.Generators.Analyzers;
 ///         A suggestion, faded as unneeded, with a quick fix (and Fix all) that deletes it. Every name is compared with
 ///         <see cref="StoreNames" /> — the source Rask.Data names the model by — and only where the analyzer can be sure
 ///         of what Rask names it: an entity's own table (not a hierarchy's derived type, not an owned type), and a
-///         constraint over the entity's own columns. A project that changes the pattern — <c>TableNames</c>,
-///         <c>ColumnNames</c> or <c>ConstraintNames</c> anywhere in it — gets no naming report at all; one that changes the
-///         delete rule (<c>DeleteBehavior(children: …, others: …)</c>) in a way this cannot read gets no <c>OnDelete</c> report.
+///         constraint over the entity's own columns. A project that states its own rule — <c>c.TableNames(t =&gt; t.Class)</c>,
+///         <c>c.ColumnNames(n =&gt; n.CamelCase)</c> — is held to that rule (<see cref="NamingRule" />): a table or column
+///         named as the rule names it is reported, and no constraint name is, since those follow the app's tables and
+///         columns (or its <c>ConstraintNames</c>). A rule this cannot read names nothing; one that changes the delete rule
+///         (<c>DeleteBehavior(…)</c>) in a way this cannot read gets no <c>OnDelete</c> report.
 ///     </para>
 ///     <para>
 ///         The one rule for every default Rask has: a <see cref="Restated" /> kind each, so the next default this reports
@@ -85,24 +87,16 @@ public sealed partial class ConventionRestatedAnalyzer : DiagnosticAnalyzer
         context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
         context.RegisterCompilationStartAction(start =>
         {
-            // A project that restates the pattern names nothing as Rask does: say nothing about its names.
-            var names = !ChangesThePattern(start.Compilation, start.CancellationToken);
+            // The app's own names where it states them (c.ColumnNames(n => n.CamelCase)), Rask's where it does not.
+            var names = NamingRule.Of(start.Compilation, start.CancellationToken);
             var deletes = DeleteRule.Of(start.Compilation, start.CancellationToken);
 
             start.RegisterOperationAction(c => AnalyzeCall(c, names, deletes), OperationKind.Invocation);
-            if (names)
-            {
-                start.RegisterSymbolAction(AnalyzeAttributes, SymbolKind.NamedType, SymbolKind.Property);
-            }
+            start.RegisterSymbolAction(c => AnalyzeAttributes(c, names), SymbolKind.NamedType, SymbolKind.Property);
         });
     }
 
-    // By the text, once per compilation: cheaper than binding every call, and a false alarm only keeps the analyzer quiet.
-    private static bool ChangesThePattern(Compilation compilation, System.Threading.CancellationToken cancellationToken) =>
-        compilation.SyntaxTrees.Any(tree => tree.GetText(cancellationToken).ToString() is var text &&
-            (text.Contains(".TableNames(") || text.Contains(".ColumnNames(") || text.Contains(".ConstraintNames(")));
-
-    private static void AnalyzeCall(OperationAnalysisContext context, bool names, DeleteRule? deletes)
+    private static void AnalyzeCall(OperationAnalysisContext context, NamingRule names, DeleteRule? deletes)
     {
         var call = (IInvocationOperation)context.Operation;
         var method = call.TargetMethod.ReducedFrom ?? call.TargetMethod;
@@ -112,7 +106,7 @@ public sealed partial class ConventionRestatedAnalyzer : DiagnosticAnalyzer
             return;
         }
 
-        var found = (names ? Named(call, method.Name) : null) ?? Defaulted(call, method.Name, deletes);
+        var found = Named(call, method.Name, names) ?? Defaulted(call, method.Name, deletes);
         if (found is { } restated)
         {
             var span = TextSpan.FromBounds(access.OperatorToken.SpanStart, syntax.Span.End);
@@ -122,8 +116,8 @@ public sealed partial class ConventionRestatedAnalyzer : DiagnosticAnalyzer
         }
     }
 
-    // A name stated exactly as Rask gives it.
-    private static Finding? Named(IInvocationOperation call, string method)
+    // A name stated exactly as the model's rule gives it: Rask's own, or the app's TableNames / ColumnNames.
+    private static Finding? Named(IInvocationOperation call, string method, NamingRule names)
     {
         if (Stated(call) is not { } stated)
         {
@@ -132,25 +126,25 @@ public sealed partial class ConventionRestatedAnalyzer : DiagnosticAnalyzer
 
         var expected = method switch
         {
-            "ToTable" => Table(call),
-            "HasColumnName" => Column(call),
-            "HasDatabaseName" => Index(call),
-            "HasName" => Key(call),
-            "HasConstraintName" => ForeignKey(call),
+            "ToTable" => Table(call, names),
+            "HasColumnName" => Column(call, names),
+            "HasDatabaseName" when names.RasksOwn => Index(call),
+            "HasName" when names.RasksOwn => Key(call),
+            "HasConstraintName" when names.RasksOwn => ForeignKey(call),
             _ => null,
         };
 
         return expected is { } rasks && string.Equals(rasks.Name, stated, StringComparison.Ordinal)
-            ? new Finding(rasks.Kind, Said(rasks))
+            ? new Finding(rasks.Kind, Said(rasks, names))
             : null;
     }
 
-    private static void AnalyzeAttributes(SymbolAnalysisContext context)
+    private static void AnalyzeAttributes(SymbolAnalysisContext context, NamingRule names)
     {
         var (entity, expected) = context.Symbol switch
         {
-            INamedTypeSymbol type when IsRootEntity(type) => (type, StoreNames.Table(type.Name)),
-            IPropertySymbol { ContainingType: { } type } property when AggregateShape.IsEntity(type) => (type, StoreNames.Column([property.Name])),
+            INamedTypeSymbol type when IsRootEntity(type) => (type, names.Table(type.Name)),
+            IPropertySymbol { ContainingType: { } type } property when AggregateShape.IsEntity(type) => (type, names.Column([ColumnOf(property)])),
             _ => (null, null),
         };
 
@@ -171,7 +165,7 @@ public sealed partial class ConventionRestatedAnalyzer : DiagnosticAnalyzer
                 var kind = context.Symbol is INamedTypeSymbol ? Restated.Table : Restated.Column;
                 context.ReportDiagnostic(Diagnostic.Create(
                     Rule, syntax.GetLocation(), Properties(kind), $"[{wanted.Substring(0, wanted.Length - "Attribute".Length)}(\"{stated}\")]",
-                    Said(new Expected(kind, expected))));
+                    Said(new Expected(kind, expected), names)));
             }
         }
     }
@@ -179,10 +173,10 @@ public sealed partial class ConventionRestatedAnalyzer : DiagnosticAnalyzer
     private static ImmutableDictionary<string, string?> Properties(Restated kind) =>
         ImmutableDictionary<string, string?>.Empty.Add("Restated", kind.ToString());
 
-    private static string Said(Expected expected) => expected.Kind switch
+    private static string Said(Expected expected, NamingRule names) => expected.Kind switch
     {
-        Restated.Table => "the table of its class, in snake case and plural",
-        Restated.Column => "the column of its property, in snake case",
+        Restated.Table => names.SaidOfTables,
+        Restated.Column => names.SaidOfColumns,
         Restated.Key => "pk_ and its table",
         Restated.Index => "ix_ (uq_ when unique), its table and its columns",
         _ => "fk_, its table and its columns",
@@ -195,18 +189,24 @@ public sealed partial class ConventionRestatedAnalyzer : DiagnosticAnalyzer
             ? stated
             : null;
 
-    private static Expected? Table(IInvocationOperation call) =>
-        Builder(Receiver(call)) is { } entity && IsRootEntity(entity) ? new Expected(Restated.Table, StoreNames.Table(entity.Name)) : null;
+    private static Expected? Table(IInvocationOperation call, NamingRule names) =>
+        Builder(Receiver(call)) is { } entity && IsRootEntity(entity) && names.Table(entity.Name) is { } table
+            ? new Expected(Restated.Table, table)
+            : null;
 
-    private static Expected? Column(IInvocationOperation call)
+    private static Expected? Column(IInvocationOperation call, NamingRule names)
     {
-        if (Down(Receiver(call), "Property") is not { } property || PathOf(property) is not { } path)
+        if (Down(Receiver(call), "Property") is not { } property || PathOf(property) is not { } path || names.Column(path) is not { } column)
         {
             return null;
         }
 
-        return new Expected(Restated.Column, StoreNames.Column(path));
+        return new Expected(Restated.Column, column);
     }
+
+    // The name a property's column is named from: a BelongsTo's is its key's, Vehicle → VehicleId.
+    private static string ColumnOf(IPropertySymbol property) =>
+        BelongsToShape.Is(property) ? BelongsToShape.KeyName(property) : property.Name;
 
     private static Expected? Index(IInvocationOperation call)
     {
@@ -302,7 +302,12 @@ public sealed partial class ConventionRestatedAnalyzer : DiagnosticAnalyzer
         var receiver = Receiver(property);
         if (Builder(receiver) is { } entity)
         {
-            return AggregateShape.IsEntity(entity) ? [name] : null;
+            if (!AggregateShape.IsEntity(entity))
+            {
+                return null;
+            }
+
+            return Find(entity, name) is { } held ? [ColumnOf(held)] : [name];
         }
 
         // A value object's member: `b.ComplexProperty(x => x.Km).Property(k => k.Start)`, or the same inside its lambda.
@@ -396,11 +401,6 @@ public sealed partial class ConventionRestatedAnalyzer : DiagnosticAnalyzer
 
         return names.Count == 0 ? null : [.. names.Select(static n => StoreNames.Column([n]))];
     }
-
-    // A value object of several members is several columns, which no index is named after.
-    private static bool HoldsSeveral(ITypeSymbol type) =>
-        type is INamedTypeSymbol { IsRecord: true } record &&
-        record.InstanceConstructors.Any(static c => c.Parameters.Length > 1 && !c.IsImplicitlyDeclared);
 
     // The table Rask gives the entity, or the literal ToTable names in the same method; null when it is named otherwise.
     private static string? TableOf(IInvocationOperation call, INamedTypeSymbol entity)

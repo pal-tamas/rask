@@ -21449,3 +21449,10 @@ Rask.Values.Text.Contains(string! value) -> bool
 Rask.Values.Text.EndsWith(string! value) -> bool
 Rask.Values.Text.StartsWith(string! value) -> bool
 static Rask.Core.Forms.RaskValidation.RegisterReadOnlyFields(System.Type! modelType, System.Func<string!, bool>! isReadOnly) -> void
+Rask.Core.Globalization.RaskString.ValidationNameTaken = 318 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.ValidationValueTaken = 319 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.ValidationTakenByAnother = 320 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.ValidationInUseBy = 321 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.EditorSaved = 322 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.EditorDeleted = 323 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.EditorDeleteHeading = 324 -> Rask.Core.Globalization.RaskString

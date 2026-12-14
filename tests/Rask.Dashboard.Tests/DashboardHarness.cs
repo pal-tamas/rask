@@ -78,7 +78,8 @@ public sealed class DashboardHarness : IAsyncDisposable
         Batteries? mapped = null,
         string? environment = null,
         Action<OpsOptions>? configure = null,
-        Action<IServiceCollection>? extra = null)
+        Action<IServiceCollection>? extra = null,
+        Action<StorageOptions>? storage = null)
     {
         HarnessDbContext.Mapped = mapped ?? registered;
 
@@ -126,7 +127,11 @@ public sealed class DashboardHarness : IAsyncDisposable
 
         if (registered.HasFlag(Batteries.Storage))
         {
-            services.AddRaskStorage<HarnessDbContext>(o => o.Disk.Root = StorageRoot);
+            services.AddRaskStorage<HarnessDbContext>(o =>
+            {
+                o.Disk.Root = StorageRoot;
+                storage?.Invoke(o);
+            });
         }
 
         extra?.Invoke(services);

@@ -6,7 +6,7 @@ namespace Rask.Providers.E2E.Tests;
 /// <summary>A tenant whose key is the text of a Guid, as TA's <c>Partner</c> is.</summary>
 public sealed class Agency : Aggregate<string>, IDeletable
 {
-    public const string InUse = "The agency still has data.";
+    public const string InUse = ModelSentences.InUseMessage;
 
     private Agency() { }
 
@@ -15,7 +15,6 @@ public sealed class Agency : Aggregate<string>, IDeletable
     public static void Configure(EntityTypeBuilder<Agency> builder)
     {
         builder.Property(agency => agency.Id).HasMaxLength(64);
-        builder.WhenReferenced(InUse);
     }
 }
 
