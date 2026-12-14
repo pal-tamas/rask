@@ -1,7 +1,7 @@
 # Rask.Storage
 
-Keep the files your users upload — on a directory on the deploy volume by default, or in S3-compatible
-storage, Azure Blob Storage or your application's own database by configuration — with a row per file on that
+Keep the files your users upload — in your application's own database by default, or by configuration on a
+directory on the deploy volume, in S3-compatible storage or in Azure Blob Storage — with a row per file on that
 database.
 
 ```csharp
@@ -29,7 +29,7 @@ app.MapGet("/invoices/{id}", (Guid id) => Files.Download(id));       // behind y
   `await Files.Save(xml, "bevallas.xml").As("application/xml")`. Only images, audio and video
   are served inline; everything else — SVG and HTML included — downloads as an attachment.
 - **Uploads are capped** at 50 MB by default (`MaxFileSize`), and `AllowedTypes` narrows what is accepted.
-- **`Rask__Storage__Provider=Database`** keeps the bytes in a `StoredFileBytes` table beside the file rows, written in
+- **The default provider, `Database`,** keeps the bytes in a `StoredFileBytes` table beside the file rows, written in
   one transaction with the row and streamed in and out on SQL Server and PostgreSQL (SQLite works too): the
   database backup is the file backup.
 - **A save inside `Db.Transaction` takes part in it**: the row (and on the Database provider the bytes) commits

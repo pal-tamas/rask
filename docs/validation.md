@@ -26,7 +26,7 @@ There are several places a rule can live. Pick by what the rule is about:
 | --- | --- | --- |
 | One field, always true — required, a length, a range, a pattern | An attribute on the aggregate's property: `[Required]`, `[StringLength(80)]` | Every save of the aggregate asks it — so every entry and every form over one, through its dry run — and EF Core's column reads the same rule |
 | The aggregate as a whole — its rows together, a state it may not be saved in, whether it may be deleted | `Rules()` / `DeletionRules()` on the aggregate | Every save asks it, however the row was changed ([data — what every save asks](domain.md#what-every-save-asks)) |
-| No two rows alike, or a row still referenced | `HasIndex(…).IsUnique("…")`, `OnDelete(…, "…")`, `WhenReferenced("…")` in `Configure` | The database owns it; a form asks before the save, and a collision comes back as a field message ([data](data.md#what-a-unique-indexs-violation-says)) |
+| No two rows alike, or a row still referenced | `HasIndex(…).IsUnique("…")`, `OnDelete(…, "…")` in `Configure` | The database owns it; a form asks before the save, and a collision comes back as a field message ([data](data.md#what-a-unique-indexs-violation-says)) |
 | Several fields of one form together — two passwords match, an end after a start | `.Validate(…)` on the `Form` | Its message belongs to the form, not to one input ([forms](forms-validation.md#a-rule-across-fields)) |
 | Needs a service or I/O, on a dispatched command | An `IRequestValidator<T>` | Runs for every caller of the command, not only the form, and is async by construction ([below](#requests)) |
 | Anything, if the app already uses FluentValidation | An `AbstractValidator<T>` | Supported everywhere the attributes are; there is no reason to add it otherwise |
@@ -154,8 +154,8 @@ What raises it:
   [`IsUnique("…")`](data.md#what-a-unique-indexs-violation-says) — under the index's fields
 
 
-A delete of a row that is still referenced, on an aggregate that says what that means —
-[`OnDelete(behavior, "…")` or `WhenReferenced("…")`](data.md#what-deleting-a-referenced-row-says) — is no
+A delete of a row that is still referenced —
+[`OnDelete(behavior, "…")` or Rask's own sentence](data.md#what-deleting-a-referenced-row-says) — is no
 `UnprocessableContent` but an `InUse` (a `Conflict`, **409**), its sentence under the empty key, because it is about
 no field.
 

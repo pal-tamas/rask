@@ -1127,7 +1127,7 @@ public sealed class Transaction : Aggregate<TransactionId>
 
 It is the same reference: the column `HeldById` of the refund's key type, a foreign key to the refunds' table that is
 indexed and never cascades — withdrawing a refund a transaction still names is refused by the database, in the
-refund's `WhenReferenced("…")` sentence — `transaction.HeldBy?.Id` with no query, `Where(t => t.HeldBy == refundId)`,
+refund's `ValidationInUseBy` sentence ("A refund cannot be deleted: a transaction refers to it. Delete or change that transaction first.") — `transaction.HeldBy?.Id` with no query, `Where(t => t.HeldBy == refundId)`,
 the typed id's conversion, and a tenant's save refusing another tenant's refund under `HeldBy` like any reference it
 sets. `IsChanged(except: () => HeldBy)` in the rules and `e.Changed.Has(t => t.HeldBy)` on the event name it as they
 name any reference.
@@ -1159,7 +1159,7 @@ the gate is shut.
 **A child its aggregate lets go of while a row names it is refused, as a deleted aggregate is.** The key never
 cascades (`NoAction`), so `pump.Pistols.Remove(p)` — or deleting the pump, which deletes its pistols — while a fueling
 is counted at one is refused by the database, nothing of the save is written, and the refusal is an `InUse` in the
-child's `WhenReferenced("…")` sentence. Release the rows first (`CountedAt = null`, or move them), or say otherwise on
+child's `ValidationInUseBy` sentence. Release the rows first (`CountedAt = null`, or move them), or say otherwise on
 the reference: `b.Reference(f => f.CountedAt).OnDelete(DeleteBehavior.SetNull)`. A child the aggregate keeps — reordered
 by `InOrder`, changed — is the same row, and every reference to it stays.
 
@@ -2000,8 +2000,8 @@ its transactions — is not a lock declared in `Configure` but state the held ag
 | What a delete announces | its generated `XDeleted` ([domain events](#domain-events)) | in the save that deletes it | — (raises events, refuses nothing) |
 | What one step allows | the step itself: `throw new AlreadyClosed()` (a `Conflict` of its own) in `Close()`, `Update(…)` | when the step runs, in an entry or on the aggregate in hand | its sentence above the form (409) |
 | Who may | `[Authorize]` — on the aggregate for every write, on a step or a factory for that one ([who may write it](#who-may-write-it)) | by every write — the entry, and the writes that are no entry: a save, `X.Update(id, x => …)`, `X.Delete(id)`; roles before anything is read, a policy of the aggregate itself | a `Forbidden` (403) |
-| What only the store knows — a name taken, a row missing, a row still referenced | `IsUnique("…")`, `WhenMissing("…")`, `WhenReferenced("…")` in `Configure` — or a function that names the row: `IsUnique(taken => …)`, `WhenReferenced<Fueling>(refs => …)`, `WhenMissing(id => …)` ([data.md](data.md#naming-the-row-it-collided-with)) — never a query in `Rules()`, which a second save could slip past | by the save (the database decides; a function's row is read only once it refused, never another tenant's), and as queries by a dry run | under that field |
-| That a row named is there — a reference, an id handed to a step | nothing: by default, "No such vehicle." ([what a missing reference says](data.md#what-a-missing-reference-says)); `b.Reference(x => x.Vehicle).WhenMissing("…")` for words of your own | by the save's foreign key, no query before it; an id an entry is handed by one query per aggregate before the step; a dry run asks both | under the reference (`Vehicle`), the parameter (`Products[2]`, `Parts[1].Tank`) |
+| What only the store knows — a name taken, a row missing, a row still referenced | `IsUnique("…")` in `Configure`, or a function that names the row: `IsUnique(taken => …)` ([data.md](data.md#naming-the-row-it-collided-with)); a refused delete and a missing row say Rask's own sentence, nothing to write ([data.md](data.md#defaults-in-the-initializer-sentences-from-the-names)) — never a query in `Rules()`, which a second save could slip past | by the save (the database decides; a function's row is read only once it refused, never another tenant's), and as queries by a dry run | under that field |
+| That a row named is there — a reference, an id handed to a step | nothing: Rask's own "No such vehicle." ([what a missing reference says](data.md#what-a-missing-reference-says)) | by the save's foreign key, no query before it; an id an entry is handed by one query per aggregate before the step; a dry run asks both | under the reference (`Vehicle`), the parameter (`Products[2]`, `Parts[1].Tank`) |
 | Closed by its parent's state, read under the save's lock — a note of a closed period | `b.LockedBy(…)` in `Configure` ([`LockedBy`](#a-row-closed-by-its-parent-lockedby)) | by every save and every set write, the parent read in the same transaction | under the parent field, or the whole form |
 
 A thrown `Conflict` is for a step that cannot run at all — a precondition, the first refusal ends it; `Rules()`
@@ -2080,9 +2080,9 @@ if (await Current.IsAuthorized(supply, nameof(Supply.SetOpening))) { … }   // 
   names, empty when it would go through. It asks what only the store would refuse too, as queries and never as a
   write: each `IsUnique("…")` rule a new or changed column touches (one query per rule, none for a column the
   operation leaves as it was), each reference it sets to another tenant-scoped table
-  ([`WhenMissing`](multi-tenancy.md#a-reference-names-a-row-of-the-same-tenant), one query per table) — so "Már van
+  ([the same-tenant check](multi-tenancy.md#a-reference-names-a-row-of-the-same-tenant), one query per table) — so "Már van
   ilyen név" is shown as the name is left — and, for `DryRunDelete`, a row that still points at the aggregate through
-  a relationship with a sentence (`WhenReferenced("…")`, `OnDelete(behavior, "…")`). Nothing is written, no version
+  a relationship the model maps (its `OnDelete(behavior, "…")` sentence, else the two types' names). Nothing is written, no version
   bumped, no event published, and a `Db.Lock` inside the rules is not taken. It is what a form over the operation asks while it is filled in, so the
   rules the form shows are the domain's own.
 - **`[Authorize]` is read where the entry is generated**, so it costs nothing at run time. A step's is asked by its
@@ -2335,8 +2335,8 @@ A deleted aggregate is asked its `DeletionRules()` instead. Both are overrides o
 **Why async, when a value object's `Rules()` is not:** a value object is pure — it knows only what it holds — while an
 aggregate's rule may have to ask the store; one shape serves both, and a body that awaits nothing needs no `await`
 (the compiler does not ask for one). One that awaits passes `Current.Cancellation`. **Whether a row
-exists, is taken or is still referenced is the store's to say**, in `Configure` — `IsUnique("…")`,
-`WhenMissing("…")`, `WhenReferenced("…")` — where no second save can slip between the question and the write; a
+exists, is taken or is still referenced is the store's to say** — `IsUnique("…")` in `Configure`, the foreign key's
+own refusal for the rest — where no second save can slip between the question and the write; a
 query in `Rules()` is for what cannot be said that way. A `Validate()` or `ValidateDelete()` found by its name is asked
 no more: [RASK203](diagnostics.md#rask203), an error whose quick-fix makes it the override, its body kept (Fix all).
 
@@ -2843,7 +2843,7 @@ public sealed partial class EditProductPage : Component
   route: `Create(ProjectId project, string title)` takes it as a parameter the page fills (`f.Project = ProjectId`),
   never a field the reader edits; or the page calls a step on the aggregate in hand.
 - **Every rule is the aggregate's.** As a field is committed, its value object's rules and the entry's dry run — the
-  attributes, `Rules()`, `IsUnique("…")`, `WhenMissing("…")` — are asked, each refusal under its field; on submit the
+  attributes, `Rules()`, `IsUnique("…")`, the same-tenant reference check — are asked, each refusal under its field; on submit the
   entry runs, and a refusal is shown the same way. Nothing is checked twice by different code.
 
 ### What a form over an entry asks by itself
@@ -2906,7 +2906,7 @@ validation, so nothing switches them off.
 written) as each field is committed and again on submit, and what it would be refused for is shown under its field —
 a `Conflict` the step throws, the validation attributes, the FluentValidation rules and `Rules()` that
 [every save asks](#what-every-save-asks), and what only the store refuses: a name an `IsUnique("…")` index finds taken,
-an id no row of the tenant's has (`WhenMissing`). A field typed into is committed as it is left, unless it says
+an id no row of the tenant's has (the reference check). A field typed into is committed as it is left, unless it says
 `.Live()`, `.Debounce(…)` or `.Defer()` ([bind timing](forms.md#bind-timing)).
 
 **The aggregate's unique rules.** **Write the `IsUnique("…")` in the aggregate's own `Configure`**: an index declared
