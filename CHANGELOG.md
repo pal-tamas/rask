@@ -42,6 +42,28 @@ them until tagged releases begin.
   bound to a code with no options offer `All` by name (and the held value). `==`, `!=` and `Contains` translate on every
   provider; reading `Name` (or any member) of a code in a query is the new error RASK316. RASK317 and RASK318 report a
   code Rask cannot complete and two values stored as the same one ([a fixed set in code](docs/domain.md#a-fixed-set-in-code-code)).
+- **`TaxNumber`: an EU-27 tax number as a value object** (Rask; owner, 2026-12-10).
+  `public sealed partial record PartnerTaxNumber(string Value) : TaxNumber(Value);` takes `12345676-2-41`, the
+  törzsszám `12345676`, `HU12345676` or another member state's number with its prefix (`ATU 135 856 27`), and keeps the
+  ISO country with the full compact national number (`HU12345676241`; column 16). Each member state's form and check
+  digits are ported from stdnum-js 1.17.5 (MIT, in `THIRD-PARTY-NOTICES.txt`) with its test vectors; a Hungarian
+  adószám is also held to its ÁFA code (1-5) and tax directorate (02-20, 22-40, 41-44, 51). `.Country`, `.National`, `.Domestic` (`12345676-2-41`),
+  `.Community` (`HU12345676`, `EL…` for Greece) and `Format.TaxNumber` read it. `Region` (the country of a number typed
+  without a prefix) defaults to the app's home region, the first `Rask:Cultures` language's country, never the visitor's.
+  New catalog key `ValidationTaxNumber` ("Érvényes adószámot adjon meg, pl. {0}." in Hungarian). Rails' `valvat` and
+  Laravel's `ibericode/vat` check the digits too; neither keeps one canonical form nor knows a home region.
+- **`Iban`: a bank account as a value object** (Rask; owner, 2026-12-10).
+  `public sealed partial record PayoutAccount(string Value) : Iban(Value);` takes an IBAN in print or electronic form,
+  and in Hungary (its `Region`, or the app's home region) the GIRO number `11773016-11111018` too, and keeps the
+  electronic IBAN (`HU42117730161111101800000000`; column 34). Each country's length and form come from SWIFT's IBAN
+  Registry (89 countries; the TXT the owner downloaded is pinned in `scripts/upstream/iban/`, and the `iban-registry`
+  follower regenerates `IbanCountries.g.cs` from it and asks for a new download once it is a year old); the check
+  digits must hold, and a Hungarian account's GIRO check digits too. `.Country`, `.Bban`, `.Bank`, `.Branch`,
+  `.Domestic` (the national account part, `11773016-11111018`), `.Grouped` and `Format.Iban` (groups of four) read
+  it; `Format.Value` shows an account of the region in its GIRO form and a foreign one in groups of four. New catalog key `ValidationIban`
+  ("Érvényes bankszámlaszámot adjon meg, pl. {0}." in Hungarian).
+- **`THIRD-PARTY-NOTICES.txt` in the `Rask` package** (Rask; owner, 2026-12-10): stdnum-js's MIT licence and the
+  IBAN Registry's source, packed from the repository root.
 - **Internal: the data channel — a page's calls over the live connection in data mode** (Rask.Server, Rask.Core runtime;
   WASM plan car 2, 2026-12-10). A hello with `mode:"data"` on the live WebSocket, or a stream/POST marked
   `Rask-Mode: data` on the SSE+POST fallback, opens a channel that carries `call`/`query`/`cancel` and answers

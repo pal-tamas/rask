@@ -207,7 +207,7 @@ columns and imports the namespace for you, with `Range` aliased over `System.Ran
 public sealed partial record DriverName(string Value) : Text(Value, MaxLength: 1000);
 public sealed partial record ChipCode(string Value) : Text(Value, MaxLength: 1000, Trim: false);
 public sealed partial record Vin(string Value) : Text(Value, MinLength: 17, MaxLength: 17, Upper: true);
-public sealed partial record TaxNumber(string Value) : Text(Value, Pattern: @"^\d{8}-\d-\d{2}$", Message: Texts.TaxNumberForm);
+public sealed partial record ProductCode(string Value) : Text(Value, Pattern: @"^[A-Z]{3}-\d{4}$", Message: Texts.ProductCodeForm);
 public sealed partial record Litres(decimal Value) : Number(Value, Min: 1, Scale: 2);
 public sealed partial record UnitPrice(decimal Value) : Number(Value, Min: 0, Scale: 9, Round: true);   // computed: rounded, not refused
 public sealed partial record Pieces(long Value) : Integer(Value, Min: 0, Max: 1000);
@@ -316,9 +316,9 @@ public RefundPeriod Period { get; private set; }                   // PeriodFrom
 Period = RefundPeriod.Create(from, to, nameof(Period));            // From ≤ To, then its own rules
 ```
 
-#### Kinds of text: Email, Phone, Url, Password, Multiline
+#### Kinds of text: Email, Phone, Url, Password, Multiline, TaxNumber, Iban
 
-Five bases are a `Text` that also knows what kind of text it holds — its format rule and the input it is typed into.
+Seven bases are a `Text` that also knows what kind of text it holds — its format rule and the input it is typed into.
 Each takes `Text`'s arguments (`MaxLength`, `MinLength`, `Message`, `Trim`, `Upper`, `Lower`, `Required`; `Password` and
 `Multiline` a `Pattern` too), is made, stored and asked exactly as a `Text`, and gives the control bound to it in a
 [form over an entry](#forms-over-an-aggregates-entries) what the matching DataAnnotations attribute would give a plain `string`:
@@ -341,6 +341,8 @@ Ui.Field.Bind(() => m.Email)    // <input type="email" maxlength="200" autocompl
 | `Url` | an absolute `http` or `https` address (`[Url]` also lets `ftp` and anything that only starts like one through) | 2048 unless declared | `type="url"` | `[Url]` |
 | `Password` | its lengths, its pattern and its `Rules()`; not trimmed unless `Trim: true` | — never stored | `type="password"`, `autocomplete="current-password"` (`New: true`: `"new-password"`), its value never written by the server | `[DataType(DataType.Password)]` |
 | `Multiline` | as `Text` | as declared | `Ui.Field.Bind` draws a `Ui.Textarea` | `[DataType(DataType.MultilineText)]`, `[UIHint("MultilineText")]` |
+| `TaxNumber` | an EU-27 tax number's form and check digits ([below](#tax-numbers-taxnumber)) | 16 | drawn in capitals, no `maxlength` (separators may be typed) | — |
+| `Iban` | an IBAN's country form and check digits; in Hungary a GIRO number too ([below](#bank-accounts-iban)) | 34 | drawn in capitals, no `maxlength` (spaces may be typed) | — |
 
 The two paths give the identical `FieldShape` (`Input`, `AutoComplete`, `InputMode`, `Hint`, the lengths), so a
 control cannot tell them apart; the value-object path also checks the rule wherever the value is made — a command,
@@ -395,6 +397,112 @@ for the capitals. A stored value is loaded as it was stored. A bound input draws
 text-transform only); the text is put in capitals when it is made. **`Lower: true`** is the same in small letters
 (`"Ada@Example.COM"` → `"ada@example.com"`, an `Email(Value, Lower: true)`); a text is kept in one case, so declaring
 both throws as the value is made.
+
+#### Tax numbers: TaxNumber
+
+A tax number is a kind of text that knows its country's rules. Declare it once; every door — `Create`, a form, a JSON
+read, an import — keeps the same compact form:
+
+```csharp
+public sealed partial record PartnerTaxNumber(string Value) : TaxNumber(Value);              // the app's home region
+public sealed partial record SupplierUid(string Value) : TaxNumber(Value, Region: "AT");     // an explicit region wins
+
+PartnerTaxNumber.Create("12345676-2-41");   // Value "HU12345676241"
+PartnerTaxNumber.Create("12345676");        // Value "HU12345676"   (the törzsszám alone)
+PartnerTaxNumber.Create("hu 12345676");     // Value "HU12345676"
+PartnerTaxNumber.Create("ATU 135 856 27");  // Value "ATU13585627"  (another member state's prefix: that country)
+PartnerTaxNumber.Create("12345678");        // refused: "Enter a valid tax number, e.g. 12345676-2-41."
+```
+
+- **What is kept:** the ISO country and the **full** national number, compacted — `HU12345676241`, never cut to the
+  8-digit community form, because the ÁFA code and the directorate code are what a NAV form needs. A column is 16
+  characters (a Romanian CNP, the longest, is 15). `ToString()` is the kept form.
+- **The forms read off it:** `.Country` (`Country.HU`; `EL…` is `Country.GR`), `.National` (`12345676241`),
+  `.Domestic` (`12345676-2-41`; a törzsszám alone as its 8 digits), `.Community` (`HU12345676`, `EL023456780` — what
+  VIES and an EU invoice name), `.Region`. `Format.TaxNumber(x)` and `Format.Value(x)` show a number of the region as its
+  country writes it and a foreign one in its community form.
+- **The checks:** every EU-27 member state's form and check digits, ported from stdnum-js (MIT; its licence is in
+  `THIRD-PARTY-NOTICES.txt`, packed into the `Rask` package), with its test vectors. A Hungarian one: the törzsszám's check digit
+  (weights 9-7-3-1), and on the 11-digit adószám an ÁFA code of 1-5 and a tax directorate that is (02-20 and 22-40 the
+  counties, 41-43 Budapest, 44 and 51 the large taxpayers and priority cases). Whether a number is *registered* is not asked here — that is VIES, online. The message is the strings catalog's
+  `ValidationTaxNumber` (`Érvényes adószámot adjon meg, pl. 12345676-2-41.` in Hungarian), or the record's `Message`.
+- **`Region`** is the country a number typed **without a prefix** is of. Left out, it is the app's **home region**: the
+  country of the first language in `Rask:Cultures` (`"hu-HU"` is HU; a bare `"hu"` is HU by CLDR's likely subtags). It
+  never follows the visitor's language — a stored number means the same whichever language a reader picks. An app whose
+  language names no EU country (English, unconfigured) is told, as the value is made, to declare `Region:`.
+
+```csharp
+// Before: the app's own check, and the HU prefix stripped or kept by hand at each door
+public sealed partial record PartnerTaxNumber(string Value) : Text(Value, MaxLength: 11, Pattern: @"^\d{8}(\d{3})?$")
+{
+    protected override string Normalize(string text) => new(text.Where(char.IsAsciiDigit).ToArray());
+}
+
+// After: Rask:Cultures is ["hu-HU", …], so the region is HU without saying so
+public sealed partial record PartnerTaxNumber(string Value) : TaxNumber(Value);
+```
+
+A row stored before the column held the country (`12345676`) is loaded as it was stored and still read in its region:
+`.Country` is HU, `.Community` `HU12345676`. Move such rows with a data migration that prefixes the region's code.
+
+| | Rails | Laravel | Rask |
+|---|---|---|---|
+| Check digits | `valvat` gem's `valid_checksum?` | a package rule (`ibericode/vat`) | `TaxNumber`'s own rules, every door |
+| Kept form | as typed, unless the app normalizes | as typed | country + compact national number |
+| A domestic number without its prefix | the app adds it | the app adds it | the declared or home `Region` |
+| Registered? (VIES) | `valvat` `exists?` | `ibericode/vat` `validateVatNumber` | not built in yet |
+
+#### Bank accounts: Iban
+
+An IBAN is a kind of text that knows each country's account form, from SWIFT's IBAN Registry. Declare it once; every
+door keeps its electronic form:
+
+```csharp
+public sealed partial record PayoutAccount(string Value) : Iban(Value);               // the app's home region
+public sealed partial record GermanAccount(string Value) : Iban(Value, Region: "DE"); // an explicit region wins
+
+PayoutAccount.Create("HU42 1177 3016 1111 1018 0000 0000"); // Value "HU42117730161111101800000000"
+PayoutAccount.Create("11773016-11111018");                  // the same: a Hungarian GIRO number, as its IBAN
+PayoutAccount.Create("de89 3704 0044 0532 0130 00");        // Value "DE89370400440532013000" (any country's IBAN)
+PayoutAccount.Create("11773016-11111019");                  // refused: "Enter a valid IBAN, e.g. HU42 1177 3016 1111 1018 0000 0000."
+```
+
+- **What is kept:** the electronic form — capitals, no spaces, an `IBAN` before it dropped. A column is 34 characters
+  (ISO 13616's longest).
+- **The forms read off it:** `.Country`, `.Bban` (what follows the check digits), `.Bank` and `.Branch` (where the
+  registry places them: `117` and `7301` for the example), `.Domestic` (the national account part: a Hungarian account
+  as its GIRO number, `11773016-11111018`, 8-8-8 where the last eight digits are not zeros; any other as its BBAN),
+  `.Grouped` (groups of four). `Format.Iban(x)` always shows the groups of four; `Format.Value(x)` shows an account of
+  the region as its country writes it (a Hungarian app: `11773016-11111018`) and a foreign one in groups of four, as a
+  tax number is shown.
+- **The checks:** the country is one the registry names, the length and each position's kind (digit, capital, either)
+  are the country's, and the check digits hold (modulo 97). A Hungarian account's GIRO check digits too (each part,
+  weighted 9-7-3-1, a multiple of 10). Whether the account exists is the bank's to say. The message is the strings
+  catalog's `ValidationIban` (`Érvényes bankszámlaszámot adjon meg, pl. HU42 1177 3016 1111 1018 0000 0000.` in
+  Hungarian), or the record's `Message`.
+- **`Region`** is the country whose domestic account number is read as well as an IBAN: in `HU`, the 16- or 24-digit
+  GIRO number. Left out, it is the app's home region (the first `Rask:Cultures` language's country), never the
+  visitor's. In any other region only IBANs are taken.
+- **The registry** is SWIFT's, which serves it only to a person who accepts its terms: the TXT is committed as it was
+  downloaded (`scripts/upstream/iban/IBAN_Registry.txt`) and `scripts/upstream/iban-registry.py` writes each country's
+  form from it. Its daily follower run asks for a new download once the pinned one is a year old.
+
+```csharp
+// Before: a GIRO number in one column, an IBAN in another, each checked by hand
+public sealed partial record AccountNumber(string Value) : Text(Value, MaxLength: 26, Pattern: @"^\d{8}-\d{8}(-\d{8})?$");
+
+// After: Rask:Cultures is ["hu-HU", …], so a GIRO number is read without saying so
+public sealed partial record AccountNumber(string Value) : Iban(Value);
+```
+
+A row stored before the column held the IBAN (`11773016-11111018`, or an IBAN with spaces) is loaded as it was stored
+and still read: `.Country` is HU, `.Domestic` `11773016-11111018`. Move such rows with a data migration.
+
+| | Rails | Laravel | Rask |
+|---|---|---|---|
+| Check digits and country form | `ibandit` gem (its own copy of the registry) | a package rule (e.g. `iban` validation packages) | `Iban`'s own rules, every door |
+| Kept form | as typed, unless the app normalizes | as typed | electronic form |
+| A domestic account number | `ibandit`'s pseudo-IBANs, by country | the app converts | the declared or home `Region` (HU GIRO) |
 
 #### A text that tidies itself: Normalize
 

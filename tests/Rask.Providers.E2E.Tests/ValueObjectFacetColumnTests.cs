@@ -46,6 +46,34 @@ public sealed class ConfiguredBarge : Aggregate<Guid>
 #pragma warning restore RASK169
 }
 
+/// <summary>A shipper's tax number: its column's length is its base's, said nowhere.</summary>
+public sealed partial record ShipperTaxNumber(string Value) : TaxNumber(Value, Region: "HU");
+
+/// <summary>A shipper, its tax number one column.</summary>
+public sealed class Shipper : Aggregate<Guid>
+{
+    private Shipper() { }
+
+    public ShipperTaxNumber TaxNumber { get; private set; }
+}
+
+/// <summary>The shipper alone.</summary>
+public sealed class ShipperContext(DbContextOptions<ShipperContext> options) : BargeContext(options, typeof(Shipper));
+
+/// <summary>A payee's account: its column's length is its base's, said nowhere.</summary>
+public sealed partial record PayeeAccount(string Value) : Iban(Value, Region: "HU");
+
+/// <summary>A payee, its bank account one column.</summary>
+public sealed class Payee : Aggregate<Guid>
+{
+    private Payee() { }
+
+    public PayeeAccount Account { get; private set; }
+}
+
+/// <summary>The payee alone.</summary>
+public sealed class PayeeContext(DbContextOptions<PayeeContext> options) : BargeContext(options, typeof(Payee));
+
 /// <summary>An app's context holding one of the two barges, in the one table both are stored in.</summary>
 public abstract class BargeContext(DbContextOptions options, Type barge) : RaskDbContext(options)
 {
@@ -102,6 +130,34 @@ public sealed class ValueObjectFacetColumnTests
 
         Assert.Equal(name, columns["name"]);
         Assert.Equal(load, columns["load"]);
+    }
+
+    [Theory]
+    [InlineData("SqlServer", "nvarchar(16)")]
+    [InlineData("Postgres", "character varying(16)")]
+    [InlineData("Sqlite", "TEXT")]
+    public void A_tax_number_column_is_16_characters_on_every_database(string provider, string storeType)
+    {
+        using var context = Context<ShipperContext>(provider, static o => new ShipperContext(o));
+
+        var column = Model(context).Tables.Single(static t => t.Name == BargeContext.Table).Columns
+            .Single(static c => c.PropertyMappings.Any(static m => m.Property.Name == nameof(Shipper.TaxNumber)));
+
+        Assert.Equal(storeType, column.StoreType);
+    }
+
+    [Theory]
+    [InlineData("SqlServer", "nvarchar(34)")]
+    [InlineData("Postgres", "character varying(34)")]
+    [InlineData("Sqlite", "TEXT")]
+    public void An_iban_column_is_34_characters_on_every_database(string provider, string storeType)
+    {
+        using var context = Context<PayeeContext>(provider, static o => new PayeeContext(o));
+
+        var column = Model(context).Tables.Single(static t => t.Name == BargeContext.Table).Columns
+            .Single(static c => c.PropertyMappings.Any(static m => m.Property.Name == nameof(Payee.Account)));
+
+        Assert.Equal(storeType, column.StoreType);
     }
 
     [Theory]

@@ -905,6 +905,8 @@ they say when you set nothing.
 | `FormSaveFailed` | Form | `The save failed. Please try again.` |
 | `FormChangedMeanwhile` | A form over a query (`Form.Model(query)`), when the record was saved meanwhile and the reader changed the copy | `Someone changed this meanwhile.` |
 | `FormReload` | Beside `FormChangedMeanwhile`: takes the record as stored now | `Reload` |
+| `ValidationTaxNumber` | Validation — a value object declared from `TaxNumber`; `{0}` an example of the region's | `Enter a valid tax number, e.g. {0}.` |
+| `ValidationIban` | Validation — a value object declared from `Iban`; `{0}` an example of the region's | `Enter a valid IBAN, e.g. {0}.` |
 | `PhoneNationalPrefixAfterCountryCode` | Phone — the national prefix typed after the calling code (`+36 06 30…`); `{0}` the calling code, `{1}` the prefix, `{2}` the number meant | `Leave out the national prefix {1} after +{0}: {2}.` |
 | `ValidationCodeUnknown` | Validation — a value a [code](domain.md#a-fixed-set-in-code-code) does not declare (`FuelType.Create(9)`, a save writing one a column held); `{0}` the value as stored | `"{0}" is not one of the values.` |
 | `ValidationCodeRetired` | Validation — a save writing a `[Retired]` value of a code to a row that did not hold it; `{0}` the value's name | `{0} is no longer in use.` |

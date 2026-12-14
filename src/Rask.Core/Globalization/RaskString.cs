@@ -1032,6 +1032,12 @@ public enum RaskString
     /// <summary>The button beside <see cref="FormChangedMeanwhile" /> that drops the reader's input for the record as stored now.</summary>
     FormReload,
 
+    /// <summary>What a value object declared from <c>TaxNumber</c> says of text that is no tax number. <c>{0}</c> is an example of one.</summary>
+    ValidationTaxNumber = 325,
+
+    /// <summary>What a value object declared from <c>Iban</c> says of text that is no IBAN. <c>{0}</c> is an example of one.</summary>
+    ValidationIban = 326,
+
     /// <summary>
     ///     What a unique index on a <c>Name</c> says with no sentence of its own: "A tank with this name already exists.",
     ///     its <c>{0}</c> the type's name (Rask.Data).
