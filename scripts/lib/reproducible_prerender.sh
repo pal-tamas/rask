@@ -15,6 +15,11 @@
 # shell the first pass read. The endpoint manifest beside the real wwwroot is left alone: the copy has none beside
 # it, and its Last-Modified values are file times, not content.
 #
+# The wall clock is part of the proof: a pass reads the last commit's time as Clock.Now and Clock.Today
+# (RASK_PRERENDER_CLOCK, set by the publish from `git log -1 --format=%cI`), so the same commit writes the same bytes on
+# any day. The second pass therefore runs with the wall clock a day on (`faketime`, from libfaketime; the job installs it) and
+# must still match. Without faketime the pass runs on the real clock and says so; RASK_REQUIRE_FAKETIME=1 makes that red.
+#
 # Usage: scripts/lib/reproducible_prerender.sh [site-project-dir]   (default src/Rask.Site; run after its publish)
 set -euo pipefail
 
@@ -42,11 +47,27 @@ trap 'rm -rf "$scratch"' EXIT
 again="$scratch/wwwroot"
 cp -a "$www" "$again"
 
+# The clock the publish pinned its pass at: the property when the app sets one, else the last commit's time.
+clock="$(property RaskPrerenderClock)"
+[ -n "$clock" ] || clock="$(git -C "$site" log -1 --format=%cI 2>/dev/null || true)"
+
+# A day on, so a page that read the wall clock instead of the commit's time differs.
+shifted=()
+if command -v faketime >/dev/null 2>&1; then
+  shifted=(faketime -f "+1d")
+  export FAKETIME_DONT_FAKE_MONOTONIC=1
+elif [ "${RASK_REQUIRE_FAKETIME:-}" = "1" ]; then
+  echo "reproducible prerender: RASK_REQUIRE_FAKETIME is set and faketime is not installed (apt-get install faketime)" >&2
+  exit 2
+else
+  echo "reproducible prerender: no faketime here, so the second pass runs on today's wall clock (apt-get install faketime)"
+fi
+
 started=$SECONDS
 (
   cd "$site"
   RASK_PRERENDER_OUT="$again" RASK_PRERENDER_PATH_BASE="$path_base" RASK_PRERENDER_SITE_URL="$site_url" \
-    RASK_PRERENDER_TRAILING_SLASH="$trailing" dotnet "$companion" > "$scratch/pass.log"
+    RASK_PRERENDER_TRAILING_SLASH="$trailing" RASK_PRERENDER_CLOCK="$clock" "${shifted[@]}" dotnet "$companion" > "$scratch/pass.log"
 ) || { cat "$scratch/pass.log" >&2; echo "reproducible prerender: the second pass failed" >&2; exit 1; }
 written="$(grep -o 'result written=[0-9]*' "$scratch/pass.log" | tail -1 || true)"
 
@@ -62,4 +83,4 @@ if ! differ="$(diff -rq "$www" "$again")"; then
   exit 1
 fi
 
-echo "reproducible prerender: a second pass ($written, $((SECONDS - started)) s) wrote the same bytes as the publish"
+echo "reproducible prerender: a second pass ($written, $((SECONDS - started)) s, clock ${clock:-real}${shifted:+, wall clock a day on}) wrote the same bytes as the publish"

@@ -470,10 +470,14 @@ jobs:
 
       # THE SAME COMMIT PUBLISHES THE SAME BYTES: the prerender pass again, in a new process, over a copy of what
       # it just wrote — any file that differs is red (rask.sh's ETags, the cache-skip above, a companion built on
-      # another runner). About a minute: the pass only, not a second publish.
+      # another runner), and a day on: a page reads the commit's time, not the wall clock. About a minute: the pass only, not a second publish.
       - name: Prove the publish reproducible
         if: steps.verdict.outputs.go == 'true' && steps.key.outputs.run == ''
-        run: scripts/lib/reproducible_prerender.sh
+        env:
+          RASK_REQUIRE_FAKETIME: 1
+        run: |
+          sudo apt-get install -y --no-install-recommends faketime
+          scripts/lib/reproducible_prerender.sh
 
       - if: steps.verdict.outputs.go == 'true' && steps.key.outputs.run == ''
         uses: actions/upload-artifact@v7

@@ -330,9 +330,29 @@
       production, so it is the app that has to name where it is served — and when it does not, the pass
       writes no sitemap and says so rather than guessing a domain into a published file.
     -->
+    <!--
+      The clock the pass reads, so one commit writes the same bytes on any day: RaskPrerenderClock, else the last commit's time
+      (git log -1 --format=%cI). `none` keeps the real clock; no git, no pin. The live runtime always reads the real clock.
+    -->
+    <Exec Condition=" '$(RaskPrerenderClock)' == '' "
+          Command="git log -1 --format=%cI"
+          WorkingDirectory="$(MSBuildProjectDirectory)"
+          ConsoleToMSBuild="true"
+          IgnoreExitCode="true"
+          IgnoreStandardErrorWarningFormat="true"
+          StandardOutputImportance="low"
+          StandardErrorImportance="low">
+      <Output TaskParameter="ConsoleOutput" PropertyName="_RaskCommitClock"/>
+    </Exec>
+    <PropertyGroup>
+      <_RaskPrerenderClock>$(RaskPrerenderClock)</_RaskPrerenderClock>
+      <!-- git's own words when there is no repository are not a moment -->
+      <_RaskPrerenderClock Condition=" '$(_RaskPrerenderClock)' == '' And $([System.Text.RegularExpressions.Regex]::IsMatch('$(_RaskCommitClock)', '^\d{4}-\d\d-\d\dT')) ">$(_RaskCommitClock.Trim())</_RaskPrerenderClock>
+    </PropertyGroup>
+
     <Exec Command="dotnet &quot;$(RaskPrerenderCompanionOutput)$(RaskPrerenderCompanionName).dll&quot;"
           WorkingDirectory="$(MSBuildProjectDirectory)"
-          EnvironmentVariables="RASK_PRERENDER_OUT=$(PublishDir)wwwroot;RASK_PRERENDER_PATH_BASE=$(RaskPathBase);RASK_PRERENDER_SITE_URL=$(RaskSiteUrl);RASK_PRERENDER_TRAILING_SLASH=$(RaskSiteTrailingSlash)"
+          EnvironmentVariables="RASK_PRERENDER_OUT=$(PublishDir)wwwroot;RASK_PRERENDER_PATH_BASE=$(RaskPathBase);RASK_PRERENDER_SITE_URL=$(RaskSiteUrl);RASK_PRERENDER_TRAILING_SLASH=$(RaskSiteTrailingSlash);RASK_PRERENDER_CLOCK=$(_RaskPrerenderClock)"
           ConsoleToMSBuild="true"
           StandardOutputImportance="high">
       <Output TaskParameter="ConsoleOutput" ItemName="_RaskPrerenderLog"/>
