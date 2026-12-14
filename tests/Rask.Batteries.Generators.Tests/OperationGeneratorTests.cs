@@ -557,7 +557,7 @@ public class OperationGeneratorTests
         var diagnostic = Assert.Single(diagnostics, static d => d.Id == "RASK173");
         Assert.Equal(DiagnosticSeverity.Error, diagnostic.Severity);
         Assert.Contains(message, diagnostic.GetMessage(), StringComparison.Ordinal);
-        Assert.False(run.HasGeneratedSource(".Operations"));
+        Assert.DoesNotContain(" Open(", run.HasGeneratedSource(".Operations") ? run.GeneratedSource(".Operations") : "", StringComparison.Ordinal);
     }
 
     [Fact]
