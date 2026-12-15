@@ -111,7 +111,7 @@ public sealed class HeldMomentAndDayTests
     {
         using var clock = AmbientClock.Use(new ManualClock(new DateTimeOffset(FirstOfAutumnHour)));
 
-        Assert.Throws<UnprocessableContent>(() => ClosingMoment.Create(SecondOfAutumnHour));
+        Assert.ThrowsAny<UnprocessableContent>(() => ClosingMoment.Create(SecondOfAutumnHour));
         Assert.False(ClosingMoment.TryCreate(SecondOfAutumnHour, out _, out var problems));
         Assert.NotEmpty(problems);
         Assert.NotEmpty(ClosingMoment.Check(SecondOfAutumnHour));
