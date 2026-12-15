@@ -1,4 +1,5 @@
 using Rask.Core;
+using Page = Rask.Testing.Page;
 
 namespace Rask.UiTests.Components;
 
