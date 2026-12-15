@@ -103,7 +103,7 @@ public sealed class StoragePageTests
         await using var h = new DashboardHarness(Batteries.Storage);
         await h.Get<IFiles>().Save(new MemoryStream("x"u8.ToArray()), "kept.txt", TestContext.Current.CancellationToken);
 
-        var page = Page.Render(ActivatorUtilities.CreateInstance<StoragePage>(h.Services), h.Services);
+        var page = Rendered.Render(ActivatorUtilities.CreateInstance<StoragePage>(h.Services), h.Services);
         page.Shows("kept.txt");
 
         Assert.DoesNotContain("Files on disk live on this host only", page.Html, StringComparison.Ordinal);
