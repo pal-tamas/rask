@@ -10,6 +10,16 @@ answer written from one — finds its way to the current API. The guides describ
 Everything below was gone by **0.24.0**. A removal still on `main` and not yet in a release is noted in the guide it
 belongs to and in the CHANGELOG's *Unreleased* section until the next release ships it.
 
+## Hosting (on `main`, next release)
+
+| Changed | Use instead |
+| --- | --- |
+| `builder.Services.AddRask(…)` on a host wired by hand | `builder.AddRask(…)`, every argument the same. The old form still works and is warning [RASK372](diagnostics.md#rask372), whose quick-fix rewrites it. The builder's registers the app's own classes its pages ask for when the host is built, so a class `Program.cs` registers itself is registered once. |
+| `app.Services.AddScoped<OpsStats>()` for a class a page or component asks for | Nothing: the build registers it ([app services](getting-started.md#app-services)). An explicit line still wins. |
+
+Downstream hand-wired hosts switch with one line each at their next Rask bump: TA `Program.cs:48`, Eszaf `Program.cs:91`,
+and Eszaf's `SignInNetworksTests.cs:80` and `HansaSignInTests.cs:75`.
+
 ## The CLI
 
 | Removed | Use instead |

@@ -59,7 +59,7 @@ public sealed class AppServicesTests
     }
 
     [Fact]
-    public async Task A_registration_written_after_AddRask_wins()
+    public async Task A_registration_written_after_the_builder_s_AddRask_wins_and_is_the_only_one()
     {
         var own = new AutoTally(new AutoClock()) { Name = "own" };
         using var host = RaskTestHost.Create<AutoServicesApp>(services => services.AddSingleton(own));
@@ -69,6 +69,37 @@ public sealed class AppServicesTests
 
         Assert.Contains("page=own:" + own.Id.ToString("N"), first, StringComparison.Ordinal);
         Assert.Contains("page=own:" + own.Id.ToString("N"), second, StringComparison.Ordinal);
+        Assert.Same(own, Assert.Single(host.Services.GetServices<AutoTally>()));
+    }
+
+    [Fact]
+    public async Task A_Development_host_validates_the_app_s_own_classes_and_serves_the_page()
+    {
+        using var host = RaskTestHost.Create<AutoServicesApp>(environment: "Development");
+
+        var html = await host.Http.GetStringAsync("/", TestContext.Current.CancellationToken);
+
+        Assert.Contains("page=auto:", html, StringComparison.Ordinal);
+    }
+
+    // The service collection's AddRask, which RASK372 moves to the builder: it registers at the call, so a class the app
+    // registers after it wins a single resolve but sits beside a second registration.
+    [Fact]
+    public async Task The_service_collection_s_AddRask_registers_at_the_call()
+    {
+        var own = new AutoTally(new AutoClock()) { Name = "own" };
+        var builder = WebApplication.CreateBuilder();
+        builder.WebHost.UseTestServer();
+#pragma warning disable RASK372 // the old form, pinned on purpose
+        builder.Services.AddRask();
+#pragma warning restore RASK372
+        builder.Services.AddSingleton(own);
+        await using var app = builder.Build();
+
+        var all = app.Services.GetServices<AutoTally>().ToList();
+
+        Assert.Same(own, app.Services.GetRequiredService<AutoTally>());
+        Assert.Equal(2, all.Count);
     }
 
     [Fact]
@@ -78,7 +109,7 @@ public sealed class AppServicesTests
         var builder = WebApplication.CreateBuilder();
         builder.WebHost.UseTestServer();
         builder.Services.AddSingleton(own);
-        builder.Services.AddRask();
+        builder.AddRask();
         await using var app = builder.Build();
         app.UseRouting();
         app.UseWebSockets();

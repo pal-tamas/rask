@@ -66,7 +66,7 @@ public sealed class PdfWiringTests
         var builder = WebApplication.CreateBuilder();
         builder.Configuration["Rask:Pdf:ChromiumPath"] = "/opt/chromium/chrome";
 
-        builder.Services.AddRask();
+        builder.AddRask();
         await using var app = builder.Build();
 
         Assert.NotNull(app.Services.GetService<ChromiumPrinter>());

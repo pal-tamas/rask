@@ -1,4 +1,4 @@
-# Rask diagnostics (RASK001–RASK151, RASK165–RASK169, RASK171–RASK215, RASK227–RASK230, RASK238–RASK245, RASK260–RASK269, RASK295–RASK296, RASK298–RASK304, RASK308–RASK309, RASK316–RASK322, RASK326, RASK349–RASK350, RASK367, RASK371, RASKVAL001–RASKVAL002)
+# Rask diagnostics (RASK001–RASK151, RASK165–RASK169, RASK171–RASK215, RASK227–RASK230, RASK238–RASK245, RASK260–RASK269, RASK295–RASK296, RASK298–RASK304, RASK308–RASK309, RASK316–RASK322, RASK326, RASK349–RASK350, RASK367, RASK371–RASK372, RASKVAL001–RASKVAL002)
 
 Every Rask diagnostic, what triggers it, and how to fix it. Errors block the build; warnings don't
 but flag a real problem; the hidden ones are informational, surfaced only as an IDE suggestion.
@@ -74,6 +74,7 @@ Some diagnostics ship an **IDE quick-fix** (the lightbulb / `Ctrl`+`.`):
 | **RASK326** | reads the id with `?.`: `f.Vehicle.Id` → `f.Vehicle?.Id` (Fix all supported: document, project, solution) |
 | **RASK349** | handles a job with its own interface: `ICommandHandler<SendReceipt>` → `IJobHandler<SendReceipt>` (`ICommandHandler<AtPump, bool>` → `IJobHandler<AtPump, bool>`), adding `using Rask.Jobs;` when it is missing; deletes a retired `[LocalOnly]` (Fix all supported) |
 | **CS0117** on `X.MayY` | the generated `MayY` is gone: writes `await Current.IsAuthorized<X>(nameof(X.Y))` where an `await` can be written (Fix all supported) |
+| **RASK372** | rewrites `builder.Services.AddRask(…)` as `builder.AddRask(…)`, every argument kept |
 
 These are delivered by `Rask.Generators.CodeFixes`, packed alongside the analyzers in the
 `Rask.Server` / `Rask.Wasm` packages — no extra reference needed.
@@ -291,6 +292,7 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK350](#rask350) | Warning | An `[OffThread]` method is taken as a delegate |
 | [RASK367](#rask367) | Warning | A constructor asks for an interface nothing registers |
 | [RASK371](#rask371) | Error | The app's own classes ask for each other |
+| [RASK372](#rask372) | Warning · quick-fix | `AddRask` on the host builder's `Services` |
 | [RASKVAL001](#raskval001) | Error | Two validators for the same model |
 | [RASKVAL002](#raskval002) | Warning | Validator cannot be constructed automatically |
 
@@ -1327,10 +1329,10 @@ with **none**. It is worse than a plain no-op: `AddRaskCulture` still flips the 
 `RaskCulture.IsEnabled`, so culture negotiation turns on over an empty catalog.
 
 ```csharp
-// ✗ builder.Services.AddRask();
-//   builder.Services.AddRask(configureCulture: c => c.SupportedCultures.Add("hu"));   // silently dropped
+// ✗ builder.AddRask();
+//   builder.AddRask(configureCulture: c => c.SupportedCultures.Add("hu"));   // silently dropped
 
-// ✓ builder.Services.AddRask(configureCulture: c =>
+// ✓ builder.AddRask(configureCulture: c =>
 //   {
 //       c.SupportedCultures.Add("en");   // the first entry is the default
 //       c.SupportedCultures.Add("hu");
@@ -5981,3 +5983,22 @@ the one it can build).
 
 **Fix:** pass one of them to the method that needs it (`hen.Lay(egg)`) rather than to the constructor, or have one ask
 for an interface that `Program.cs` registers.
+
+## RASK372
+
+**`AddRask` on the host builder's `Services`** · Warning · quick-fix
+
+A host wired by hand calls `AddRask` on its builder: `builder.AddRask(…)` registers the app's own classes its pages ask
+for ([app services](getting-started.md#app-services)) when the host is built, after everything `Program.cs` registered,
+so a class the app registers itself — before the call or after it — is registered once. `builder.Services.AddRask(…)`
+registers them at the call, so one registered after it sits beside a second registration. Reported only where the
+receiver is a host builder's `Services`; a bare service collection (a test's) keeps its `services.AddRask()`.
+
+```csharp
+var builder = WebApplication.CreateBuilder(args);
+builder.Services.AddRask(culture: "hu");   // ✗ RASK372
+builder.AddRask(culture: "hu");            // ✓
+```
+
+**Fix:** call it on the builder (**quick-fix available**, Fix All included — every argument is kept; offered where the
+call is a statement of its own, since the two return different things).

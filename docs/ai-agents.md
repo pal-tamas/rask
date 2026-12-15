@@ -87,7 +87,8 @@ An assistant writes every Rask app in one style ([domain modelling](domain.md)),
 - **An app class a page or component asks for needs no registration**: `OpsPage(OpsStats stats) : Component` — the build
   registers `OpsStats` scoped, and what it asks for in turn; never write `app.Services.AddScoped<OpsStats>()`. Only an
   interface or abstract class is registered in `Program.cs` ([RASK367](diagnostics.md#rask367);
-  [app services](getting-started.md#app-services)).
+  [app services](getting-started.md#app-services)). A host wired by hand calls `builder.AddRask(…)`, never
+  `builder.Services.AddRask(…)` ([RASK372](diagnostics.md#rask372)).
 - **Tests run on SQLite in memory**: `TestDatabase.Start<AppDbContext>()`, `Test.Refuses(…).At("Field")`,
   `Test.Concurrently`; test data through the app's own entries ([testing the domain](testing.md#testing-the-domain)).
   The tenant is said once, `TestDatabase.Start<AppDbContext>(tenant: acme)` / `database.InTenant(globex)` — no

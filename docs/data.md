@@ -1756,7 +1756,7 @@ clock of the zone it was made in, in its appsettings.json — which a RaskApp re
 }
 ```
 
-A host wired by hand reads the same two keys: `builder.Services.AddRask()` takes them from the configuration the
+A host wired by hand reads the same two keys: `builder.AddRask()` takes them from the configuration the
 builder made. Code may still override them — `AddRask(timeZone: …, storedTimes: …)`, a RaskApp's `c.TimeZone` and
 `c.StoredTimes` — but Program.cs need say nothing: `RaskApp.Create(args).Run<App>()`.
 
@@ -2094,7 +2094,7 @@ On a host you wire yourself — `AddRask()` and `MapRask<TApp>()` rather than `R
 `Rask.Server`:
 
 ```csharp
-builder.Services.AddRask();
+builder.AddRask();
 builder.Services.AddRaskData<DomainContext>(o =>
     o.UseSqlServer(configuration.GetConnectionString("Default")));   // the same database as the legacy context
 builder.Services.AddRaskTenant(sp => sp.GetRequiredService<ICurrentRequest>().TenantId);

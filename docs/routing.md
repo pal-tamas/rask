@@ -866,7 +866,7 @@ An ASP.NET app that already has an API and pages of its own does not have to mov
 prefix, and leave everything else where it is:
 
 ```csharp
-builder.Services.AddRask();
+builder.AddRask();
 
 var app = builder.Build();
 app.UseWebSockets();

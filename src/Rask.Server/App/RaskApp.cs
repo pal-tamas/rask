@@ -271,7 +271,7 @@ public sealed partial class RaskApp
     private void AddLiveRuntime()
     {
         // The live runtime, now that Configure has had its say. One call, because a second is dropped.
-        _builder.Services.AddRask(
+        _builder.AddRask(
             configure: o => _options.Live.Apply(o),
             configureServer: o => _options.Server.Apply(o),
             // The same shape AddRask(culture: …) gives a host wired by hand: the first language named is the default.

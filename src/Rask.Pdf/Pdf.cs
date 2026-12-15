@@ -66,9 +66,9 @@ public static class Pdf
     {
         var pages = services.GetService<IPrintablePages>() ?? throw new InvalidOperationException(
             "Pdf.From renders the app's pages on the server, and this app has no Rask server host. Print from a "
-            + "Rask.Server app (RaskApp, or builder.Services.AddRask()).");
+            + "Rask.Server app (RaskApp, or builder.AddRask()).");
         var printer = services.GetService<ChromiumPrinter>() ?? throw new InvalidOperationException(
-            "Pdf.From is not running in this app: builder.Services.AddRask() registers the printer whenever the app "
+            "Pdf.From is not running in this app: builder.AddRask() registers the printer whenever the app "
             + "references Rask.Pdf; a host that does not call AddRask() calls builder.Services.AddRaskPdf().");
         return new PagePrinting(pages, printer, PrintCaller.Of(caller ?? new ClaimsPrincipal(new ClaimsIdentity())));
     }

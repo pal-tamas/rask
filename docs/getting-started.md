@@ -329,9 +329,9 @@ Rask's generator writes `TryAddScoped<OpsStats>()` for it at build time — no r
 keeps it — and the host applies it on the server, in the browser and in the prerender. It is **scoped**: one instance
 per live session (per request on a plain `GET`, per page in the prerender, one per tab in the browser). Its own
 constructor is resolved as usual, and an app class it asks for is registered the same way. A registration you write
-yourself wins: `app.Services.AddSingleton<OpsStats>()` in `Program.cs` is the one used, and the only one there.
-A host wired by hand (`builder.Services.AddRask(…)`) registers the list inside `AddRask`, so register your own class
-**before** `AddRask`, or rely on the automatic one: one written after it still wins, but beside a second registration.
+yourself wins: `app.Services.AddSingleton<OpsStats>()` in `Program.cs` is the one used, and the only one there. A host
+wired by hand calls `builder.AddRask(…)` on its builder, which registers the list when the host is built — so the same
+holds there, before the call or after it ([RASK372](diagnostics.md#rask372) moves an old `builder.Services.AddRask(…)`).
 
 What is **not** registered for you: an interface or an abstract class (there is no one class to pick — register it, and
 [RASK367](diagnostics.md#rask367) says so when nothing does), a `record`, a struct, a generic or a static class (values
