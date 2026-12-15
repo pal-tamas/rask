@@ -7,6 +7,9 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <IsPackable>false</IsPackable>
+    <!-- Not the project's name: a namespace Rask.Events (xunit's generated entry point is written in the root namespace)
+         would hide the type Rask.Events from every file of this project (CS0435). -->
+    <RootNamespace>Rask.EventTests</RootNamespace>
   </PropertyGroup>
 
   <ItemGroup>
