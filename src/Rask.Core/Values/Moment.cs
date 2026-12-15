@@ -69,7 +69,9 @@ public partial record Moment : Value
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="NotBefore" /> is after <paramref name="NotAfter" />.</exception>
     /// <exception cref="UnprocessableContent">A bound refuses the moment.</exception>
 #pragma warning disable IDE1006 // PascalCase on purpose: the declaration reads `Moment(Value, NotAfterNow: true)`
+#pragma warning disable S3427 // both are needed: `new Moment(v)` for a plain one, and named bounds for a derived record — `Moment(Value, NotAfterNow: true)`
     protected Moment(DateTime Value, DateTime? NotBefore = null, DateTime? NotAfter = null, bool NotAfterNow = false, string? Message = null)
+#pragma warning restore S3427
 #pragma warning restore IDE1006
         : base(checkNow: false)
     {
