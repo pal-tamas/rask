@@ -258,6 +258,12 @@ internal sealed class BulkInsertPlan
 
         var target = Writable(typed, property);
 
+        // A get-only auto-property's backing field is readonly, which no expression assigns: it is set as EF Core sets it.
+        if (target.Member is FieldInfo { IsInitOnly: true } readOnly)
+        {
+            return readOnly.SetValue;
+        }
+
         return Expression.Lambda<Action<object, object?>>(
             Expression.Assign(target, Expression.Convert(value, property.ClrType)), entity, value).Compile();
     }
