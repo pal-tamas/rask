@@ -831,8 +831,9 @@ public class OperationGeneratorTests
         Assert.Contains("TotalSum = aggregate.TotalSum?.Value, Volume = aggregate.Volume.Value, Title = aggregate.Title.Value, Paid = aggregate.Paid", forms, StringComparison.Ordinal);
         // Change's plain `string remark` is not filled from the optional Note; the generated UpdateRequest, which holds the
         // Note's value as optional, is.
-        var changeFill = forms.Split('\n').Single(static l => l.Contains("TotalSum = aggregate.TotalSum?.Value, Volume", StringComparison.Ordinal));
-        Assert.DoesNotContain("Remark", changeFill, StringComparison.Ordinal);
+        var changeFills = forms.Split('\n').Where(static l => l.Contains("TotalSum = aggregate.TotalSum?.Value, Volume", StringComparison.Ordinal)).ToList();
+        Assert.NotEmpty(changeFills);
+        Assert.All(changeFills, static l => Assert.DoesNotContain("Remark", l, StringComparison.Ordinal));
     }
 
     [Fact]
