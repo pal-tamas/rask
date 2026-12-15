@@ -51,7 +51,7 @@ public abstract class ArchiveParityTests(ProviderLeg leg) : ParityTests<ArchiveD
         using var bound = Bind();
         using var admin = Current.UsePrincipal(Administrator());
 
-        await Crate.Archive(old, 0, Ct);
+        await Crate.Archive(old, new RowVersion(1), Ct);
         var listed = await Crate.Select(c => c.Label);
         var archived = await Crate.Where(c => c.Label != "").Archived(true).Select(c => c.Label);
         var every = await Crate.Where(c => c.Label != "").WithArchived().Select(c => c.Label);
@@ -73,10 +73,10 @@ public abstract class ArchiveParityTests(ProviderLeg leg) : ParityTests<ArchiveD
         var (old, _) = await SeedAsync();
         using var bound = Bind();
         using var admin = Current.UsePrincipal(Administrator());
-        await Crate.Archive(old, 0, Ct);
+        await Crate.Archive(old, new RowVersion(1), Ct);
 
         var refused = await Assert.ThrowsAsync<Archived>(() => Crate.Relabel(old, 1, "XYZ-999", Ct));
-        await Crate.Restore(old, 1, Ct);
+        await Crate.Restore(old, new RowVersion(2), Ct);
         await Crate.Relabel(old, 2, "XYZ-999", Ct);
 
         Assert.NotNull(refused);
@@ -93,7 +93,7 @@ public abstract class ArchiveParityTests(ProviderLeg leg) : ParityTests<ArchiveD
         var (old, _) = await SeedAsync();
         using var bound = Bind();
         using var admin = Current.UsePrincipal(Administrator());
-        await Crate.Archive(old, 0, Ct);
+        await Crate.Archive(old, new RowVersion(1), Ct);
 
         await Crate.Where(c => c.Label != "").ForEach(c => c.Relabel(c.Label + "!"));
 

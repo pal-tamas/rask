@@ -167,14 +167,10 @@ public sealed class RetiredMarkerCodeFixProvider : RaskCodeFixProvider<CSharpSyn
             members.Add(ArchivedAtMember);
         }
 
-        foreach (var opener in new[] { "Archive", "Restore" })
-        {
-            if (!declaration.Members.OfType<MethodDeclarationSyntax>().Any(m => string.Equals(m.Identifier.ValueText, opener, StringComparison.Ordinal) && m.ParameterList.Parameters.Count == 0))
-            {
-                members.Add(access + " new void " + opener + "() => base." + opener + "();");
-            }
-        }
-
+        members.AddRange(new[] { "Archive", "Restore" }
+            .Where(opener => !declaration.Members.OfType<MethodDeclarationSyntax>().Any(m =>
+                string.Equals(m.Identifier.ValueText, opener, StringComparison.Ordinal) && m.ParameterList.Parameters.Count == 0))
+            .Select(opener => access + " new void " + opener + "() => base." + opener + "();"));
         return members;
     }
 

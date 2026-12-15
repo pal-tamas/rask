@@ -12,10 +12,11 @@ public class RowVersionTests
         var first = new RowVersion(1);
 
         var later = first.Next();
+        var same = new RowVersion(1);
 
         Assert.Equal(new RowVersion(1), first);
         Assert.Equal(new RowVersion(2), later);
-        Assert.True(first < later && later > first && first <= first && later >= first && first != later);
+        Assert.True(first < later && later > first && first <= same && later >= first && first != later);
         Assert.Equal(-1, first.CompareTo(later));
     }
 

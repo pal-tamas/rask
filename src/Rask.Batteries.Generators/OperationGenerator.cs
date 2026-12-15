@@ -133,17 +133,25 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         context.RegisterSourceOutput(aggregates.Collect(), static (spc, all) => Emit(spc, all));
     }
 
+    // The aggregate the class declares, with its id type — or null for a class that gets no entries.
+    private static (INamedTypeSymbol Symbol, ITypeSymbol IdType)? OperatedOf(GeneratorSyntaxContext ctx, CancellationToken cancellationToken) =>
+        ctx.SemanticModel.GetDeclaredSymbol((ClassDeclarationSyntax)ctx.Node, cancellationToken) is INamedTypeSymbol symbol &&
+        symbol.ContainingType is null &&
+        AggregateShape.IsWritableAggregate(symbol) &&
+        !AggregateShape.IsInfrastructure(symbol) &&
+        AggregateShape.TryGetIdType(symbol, out var idType) &&
+        idType is not (null or INamedTypeSymbol { IsTupleType: true })
+            ? (symbol, idType)
+            : null;
+
     private static OperatedAggregate? GetAggregate(GeneratorSyntaxContext ctx, CancellationToken cancellationToken)
     {
-        if (ctx.SemanticModel.GetDeclaredSymbol((ClassDeclarationSyntax)ctx.Node, cancellationToken) is not INamedTypeSymbol symbol ||
-            symbol.ContainingType is not null ||
-            !AggregateShape.IsWritableAggregate(symbol) ||
-            AggregateShape.IsInfrastructure(symbol) ||
-            !AggregateShape.TryGetIdType(symbol, out var idType) ||
-            idType is null or INamedTypeSymbol { IsTupleType: true })
+        if (OperatedOf(ctx, cancellationToken) is not { } operated)
         {
             return null;
         }
+
+        var (symbol, idType) = operated;
 
         var compilation = ctx.SemanticModel.Compilation;
         var roles = DeclaredRolesOf(symbol, compilation, cancellationToken);

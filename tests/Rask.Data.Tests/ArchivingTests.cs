@@ -29,9 +29,9 @@ public sealed class ArchivingTests : IDisposable
 
         using var tenant = TenantInFlight.Use(acme);
         using var signedIn = Current.UsePrincipal(Signed("Dispatcher"));
-        await Freighter.Archive(freighter, 0, Token);
+        await Freighter.Archive(freighter, new RowVersion(1), Token);
         var archived = (await Freighter.Find(freighter, Token))!.ArchivedAt is not null;
-        await Freighter.Restore(freighter, 1, Token);
+        await Freighter.Restore(freighter, new RowVersion(2), Token);
 
         Assert.True(archived);
         Assert.False((await Freighter.Find(freighter, Token))!.ArchivedAt is not null);
@@ -47,9 +47,9 @@ public sealed class ArchivingTests : IDisposable
 
         using var tenant = TenantInFlight.Use(acme);
         using var signedIn = Current.UsePrincipal(Signed("Driver"));
-        var lorryRefused = await Assert.ThrowsAnyAsync<Forbidden>(() => Freighter.Archive(freighter, 0, Token));
-        var gradeRefused = await Assert.ThrowsAnyAsync<Forbidden>(() => FuelGrade.Archive(grade.Id, 0, Token));
-        var haulierRefused = await Assert.ThrowsAnyAsync<Forbidden>(() => Fleet.Archive(acme, 0, Token));
+        var lorryRefused = await Assert.ThrowsAnyAsync<Forbidden>(() => Freighter.Archive(freighter, new RowVersion(1), Token));
+        var gradeRefused = await Assert.ThrowsAnyAsync<Forbidden>(() => FuelGrade.Archive(grade.Id, new RowVersion(1), Token));
+        var haulierRefused = await Assert.ThrowsAnyAsync<Forbidden>(() => Fleet.Archive(acme, new RowVersion(1), Token));
 
         Assert.NotNull(lorryRefused);
         Assert.NotNull(gradeRefused);
@@ -112,7 +112,7 @@ public sealed class ArchivingTests : IDisposable
         using var tenant = TenantInFlight.Use(acme);
         using var signedIn = Current.UsePrincipal(Signed("Dispatcher"));
         var repaint = await Assert.ThrowsAsync<Archived>(() => Freighter.Repaint(freighter, 1, "XYZ-999", Token));
-        var again = await Assert.ThrowsAsync<Archived>(() => Freighter.Archive(freighter, 1, Token));
+        var again = await Assert.ThrowsAsync<Archived>(() => Freighter.Archive(freighter, new RowVersion(2), Token));
         var found = (await Freighter.Find(freighter, Token))!;
         found.Repaint("XYZ-999");
         var save = await Assert.ThrowsAsync<Archived>(() => found.Save(cancellationToken: Token));
@@ -152,7 +152,7 @@ public sealed class ArchivingTests : IDisposable
         using var signedIn = Current.UsePrincipal(Signed("Dispatcher"));
         var refused = await Assert.ThrowsAsync<Archived>(() => Freighter.Retire(freighter, 1, "T-1", Token));
         var unchanged = (await Freighter.Find(freighter, Token))!.Dollies.Where(d => d.ArchivedAt is null).Count();
-        await Freighter.Restore(freighter, 1, Token);
+        await Freighter.Restore(freighter, new RowVersion(2), Token);
         await Freighter.Retire(freighter, 2, "T-1", Token);
 
         Assert.NotNull(refused);
@@ -207,7 +207,7 @@ public sealed class ArchivingTests : IDisposable
         var (acme, freighter) = await FreighterAsync("ABC-123");
         var grade = FuelGrade.Named("Diesel");
         await grade.Save(cancellationToken: Token);
-        await AsAdministratorAsync(() => Fleet.Archive(acme, 0, Token));
+        await AsAdministratorAsync(() => Fleet.Archive(acme, new RowVersion(1), Token));
 
         using var tenant = TenantInFlight.Use(acme);
         using var signedIn = Current.UsePrincipal(Signed("Dispatcher"));
@@ -215,8 +215,8 @@ public sealed class ArchivingTests : IDisposable
         // A job's or an outbox handler's write: a save under the tenant its row restored.
         var save = await Assert.ThrowsAsync<Archived>(() => Errand.By(freighter, "Győr–Wien").Save(cancellationToken: Token));
         var read = await Freighter.Select(l => l.Plate);
-        await FuelGrade.Rename(grade.Id, 0, "Petrol", Token);
-        await AsAdministratorAsync(() => Fleet.Restore(acme, 1, Token));
+        await FuelGrade.Rename(grade.Id, new RowVersion(1), "Petrol", Token);
+        await AsAdministratorAsync(() => Fleet.Restore(acme, new RowVersion(2), Token));
         await Freighter.Repaint(freighter, 0, "XYZ-999", Token);
 
         Assert.NotNull(entry);
@@ -233,7 +233,7 @@ public sealed class ArchivingTests : IDisposable
         var (acme, _) = await FreighterAsync("ABC-123");
         var (globex, _) = await FreighterAsync("GLX-001");
 
-        await AsAdministratorAsync(() => Fleet.Archive(acme, 0, Token));
+        await AsAdministratorAsync(() => Fleet.Archive(acme, new RowVersion(1), Token));
 
         Assert.True(await CurrentRows.TenantArchivedAsync(acme, Token));
         Assert.False(await CurrentRows.TenantArchivedAsync(globex, Token));
@@ -290,7 +290,7 @@ public sealed class ArchivingTests : IDisposable
         await old.Save(cancellationToken: Token);
         await Carton.Labelled("NEW").Save(cancellationToken: Token);
 
-        await AsAdministratorAsync(() => Carton.Archive(old.Id, 0, Token));
+        await AsAdministratorAsync(() => Carton.Archive(old.Id, new RowVersion(1), Token));
         var listed = await Carton.Select(p => p.Label);
         var archived = await Carton.Where(p => p.Label != "").Archived(true).Select(p => p.Label);
         var refused = await Assert.ThrowsAsync<Archived>(() => AsAdministratorAsync(() => Carton.Relabel(old.Id, 1, "XYZ", Token)));
@@ -308,7 +308,7 @@ public sealed class ArchivingTests : IDisposable
         await closed.Save(cancellationToken: Token);
         await open.Save(cancellationToken: Token);
 
-        await AsAdministratorAsync(() => Seaport.Close(closed.Id, 0, Token));
+        await AsAdministratorAsync(() => Seaport.Close(closed.Id, new RowVersion(1), Token));
         Archived refused;
         using (TenantInFlight.Use(closed.Id))
         {
@@ -334,7 +334,7 @@ public sealed class ArchivingTests : IDisposable
         await closed.Save(cancellationToken: Token);
         await open.Save(cancellationToken: Token);
 
-        await AsAdministratorAsync(() => Seaport.Close(closed.Id, 0, Token));
+        await AsAdministratorAsync(() => Seaport.Close(closed.Id, new RowVersion(1), Token));
 
         Assert.Equal([open.Id], await CurrentRows.TenantKeys(Token));
     }
@@ -359,7 +359,7 @@ public sealed class ArchivingTests : IDisposable
     {
         using var tenant = TenantInFlight.Use(fleet);
         using var signedIn = Current.UsePrincipal(Signed("Dispatcher"));
-        await Freighter.Archive(freighter, 0, Token);
+        await Freighter.Archive(freighter, new RowVersion(1), Token);
     }
 
     private static async Task AsAdministratorAsync(Func<Task> write)
