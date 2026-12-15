@@ -136,7 +136,7 @@ public sealed class UniqueValueTests : IDisposable
 
         using (TenantInFlight.Use(Acme))
         {
-            Assert.Equal(2, await Concourse.Count());
+            Assert.Equal(2, await Concourse.Count(Ct));
         }
     }
 
@@ -188,7 +188,7 @@ public sealed class UniqueValueTests : IDisposable
         Assert.Equal(["Company"], Assert.Single(whileWaiting.Failures).Fields);
         using (TenantInFlight.Use(Acme))
         {
-            Assert.Equal(2, await Dispatch.Count());
+            Assert.Equal(2, await Dispatch.Count(Ct));
         }
     }
 
