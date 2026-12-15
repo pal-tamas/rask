@@ -6,14 +6,13 @@ using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.Hosting.Server.Features;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
-using Rask.Cqrs;
 
 namespace Rask.Server.Tests.App;
 
 /// <summary>
 ///     A request's own rules (<see cref="Values.IRules" />) and its value objects' rules, asked on every seam with nothing
 ///     registered: a minimal API and a controller answer the documented 422 with each problem under its field, a value
-///     object refused as the body is read included, and a dispatched command is refused before its handler runs.
+///     object refused as the body is read included; a body with no rules of its own is taken as it is.
 /// </summary>
 [Collection(RaskAppCollection.Name)]
 public sealed class ModelRulesEndpointTests
@@ -23,6 +22,9 @@ public sealed class ModelRulesEndpointTests
 
     // Mapped on the app itself, outside MapEndpoints' validation group.
     private const string Loose = "/external/api/loose-shipments";
+
+    // A body with no rules of its own, in the validation group.
+    private const string Plain = "/external/api/plain-cargo";
 
     public static TheoryData<string> Both => new() { Minimal, Controller };
 
@@ -240,51 +242,6 @@ public sealed class ModelRulesEndpointTests
     }
 
     [Fact]
-    public async Task A_command_its_rules_let_through_reaches_its_handler()
-    {
-        var app = await StartAsync();
-        var before = ShipmentHandler.Handled;
-
-        try
-        {
-            await using var scope = app.Services.CreateAsyncScope();
-            using var work = Ambient.Enter(scope.ServiceProvider);
-            var dispatcher = scope.ServiceProvider.GetRequiredService<IDispatcher>();
-
-            await dispatcher.Send(new Shipment(), TestContext.Current.CancellationToken);
-
-            Assert.True(ShipmentHandler.Handled > before);
-        }
-        finally
-        {
-            await app.StopAsync(TestContext.Current.CancellationToken);
-        }
-    }
-
-    [Fact]
-    public async Task A_refused_command_carries_every_problem_and_the_whole_one_under_the_empty_key()
-    {
-        var app = await StartAsync();
-
-        try
-        {
-            await using var scope = app.Services.CreateAsyncScope();
-            using var work = Ambient.Enter(scope.ServiceProvider);
-            var dispatcher = scope.ServiceProvider.GetRequiredService<IDispatcher>();
-            var both = new Shipment { Pickup = new DateOnly(2026, 6, 5), Delivery = new DateOnly(2026, 6, 1), Goods = " " };
-
-            var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => dispatcher.Send(both, TestContext.Current.CancellationToken));
-
-            Assert.Equal([Shipment.Late], refused.Errors[nameof(Shipment.Delivery)]);
-            Assert.Equal([Shipment.Empty], refused.Errors[string.Empty]);
-        }
-        finally
-        {
-            await app.StopAsync(TestContext.Current.CancellationToken);
-        }
-    }
-
-    [Fact]
     public async Task A_value_object_refused_in_the_body_of_an_endpoint_outside_the_validation_group_is_a_422_too()
     {
         var app = await StartAsync();
@@ -340,29 +297,6 @@ public sealed class ModelRulesEndpointTests
         }
     }
 
-    [Fact]
-    public async Task A_command_whose_rules_throw_is_not_handled()
-    {
-        var app = await StartAsync();
-        var before = ShipmentHandler.Handled;
-
-        try
-        {
-            await using var scope = app.Services.CreateAsyncScope();
-            using var work = Ambient.Enter(scope.ServiceProvider);
-            var dispatcher = scope.ServiceProvider.GetRequiredService<IDispatcher>();
-
-            await Assert.ThrowsAnyAsync<InvalidOperationException>(
-                () => dispatcher.Send(new Shipment { Goods = Shipment.Unaskable }, TestContext.Current.CancellationToken));
-
-            Assert.Equal(before, ShipmentHandler.Handled);
-        }
-        finally
-        {
-            await app.StopAsync(TestContext.Current.CancellationToken);
-        }
-    }
-
     [Theory]
     [MemberData(nameof(Both))]
     public async Task A_value_refused_under_a_renamed_json_member_is_named_by_its_csharp_member_as_a_rule_would_name_it(string path)
@@ -385,22 +319,15 @@ public sealed class ModelRulesEndpointTests
     }
 
     [Fact]
-    public async Task A_command_its_rules_refuse_is_refused_before_its_handler_runs()
+    public async Task A_body_with_no_rules_of_its_own_is_taken_as_it_is()
     {
         var app = await StartAsync();
-        var before = ShipmentHandler.Handled;
 
         try
         {
-            await using var scope = app.Services.CreateAsyncScope();
-            using var work = Ambient.Enter(scope.ServiceProvider);
-            var dispatcher = scope.ServiceProvider.GetRequiredService<IDispatcher>();
-            var late = new Shipment { Pickup = new DateOnly(2026, 6, 5), Delivery = new DateOnly(2026, 6, 1) };
+            var response = await PostAsync(app, Plain, """{"goods":" "}""");
 
-            var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => dispatcher.Send(late, TestContext.Current.CancellationToken));
-
-            Assert.Equal([Shipment.Late], refused.Errors[nameof(Shipment.Delivery)]);
-            Assert.Equal(before, ShipmentHandler.Handled);
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         }
         finally
         {
@@ -422,6 +349,7 @@ public sealed class ModelRulesEndpointTests
         {
             endpoints.MapControllers();
             endpoints.MapPost(Minimal, (Shipment body) => TypedResults.Ok(body.Goods));
+            endpoints.MapPost(Plain, (PlainCargo body) => TypedResults.Ok(body.Goods));
         });
 
         var built = app.Build<MinimalApp>();

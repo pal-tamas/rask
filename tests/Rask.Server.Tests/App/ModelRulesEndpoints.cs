@@ -1,5 +1,4 @@
 using Microsoft.AspNetCore.Mvc;
-using Rask.Cqrs;
 using Rask.Values;
 
 namespace Rask.Server.Tests.App;
@@ -14,11 +13,9 @@ public sealed record ShipmentLeg(ShipmentSeats Seats);
 
 /// <summary>
 ///     A request with rules of its own across its members (<see cref="IRules" />), and a value object that refuses a bad
-///     value as it is read: the body <see cref="ModelRulesEndpointTests" /> posts to a minimal API and a controller, and
-///     sends as a command.
+///     value as it is read: the body <see cref="ModelRulesEndpointTests" /> posts to a minimal API and a controller.
 /// </summary>
-[LocalOnly]
-public sealed class Shipment : IRules, ICommand
+public sealed class Shipment : IRules
 {
     /// <summary>What a delivery before its pickup is told.</summary>
     public const string Late = "Delivery is after pickup.";
@@ -85,21 +82,9 @@ public sealed class Shipment : IRules, ICommand
     }
 }
 
-/// <summary>Takes a shipment, so reaching the handler is observable.</summary>
-public sealed class ShipmentHandler : ICommandHandler<Shipment>
-{
-    private static int _handled;
-
-    /// <summary>How many shipments reached a handler.</summary>
-    public static int Handled => Volatile.Read(ref _handled);
-
-    /// <inheritdoc />
-    public Task Handle(Shipment command)
-    {
-        Interlocked.Increment(ref _handled);
-        return Task.CompletedTask;
-    }
-}
+/// <summary>A body with no rules of its own: nothing is asked of it, and it is taken as it is.</summary>
+/// <param name="Goods">What it carries.</param>
+public sealed record PlainCargo(string Goods);
 
 /// <summary>An ordinary API controller taking a shipment. Nothing here is validation-aware.</summary>
 [ApiController]

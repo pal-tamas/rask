@@ -10,15 +10,12 @@ using Rask.Wasm.Fixture.Wasm;
 var host = WasmHostBuilder.CreateDefault();
 host.Services.AddRaskAuthClient();
 
-// English and Hungarian, and the app's own validation messages the .NET 11 way: its shared resources,
-// Messages/ValidationMessages.hu.resx, named in AddValidation's LocalizerProvider.
+// English and Hungarian.
 host.UseCulture(c =>
 {
     c.SupportedCultures.Add("en");
     c.SupportedCultures.Add("hu");
 });
-host.Services.AddLocalization(o => o.ResourcesPath = "Messages");
-host.Services.AddValidation(o => o.LocalizerProvider = static (_, factory) => factory.Create(typeof(ValidationMessages)));
 
 // Rask.Data over a SQLite file in the tab's in-memory file system (nothing is kept across a reload, and nothing needs to
 // be): the interceptors, NotesDb named as the context Note.Create writes through, and a context of its own for the read

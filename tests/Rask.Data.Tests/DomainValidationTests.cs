@@ -1,10 +1,10 @@
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace Rask.Data.Tests;
 
-// Every save asks the domain first: the attributes of what it changes, the type's own IValidatableObject, Validate()
-// and ValidateDelete() — and refuses with one UnprocessableContent, each failure under the field a form names.
+// Every save asks the domain first: what the bare columns it changes allow (a text's length, a decimal's digits, NOT
+// NULL), the aggregate's own Saving() and Deleting() — and refuses with one UnprocessableContent, each failure under the
+// field a form names.
 public sealed class DomainValidationTests : IDisposable
 {
     private readonly InMemorySqlite _sqlite = new();
@@ -15,19 +15,32 @@ public sealed class DomainValidationTests : IDisposable
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     [Fact]
-    public async Task A_new_aggregate_is_refused_with_each_attribute_failure_under_its_field()
+    public async Task A_new_aggregate_is_refused_with_each_failure_under_its_field()
     {
         await using var database = await StartDatabaseAsync();
-        var voyage = Voyage.Plan("", 0);
+        var voyage = Voyage.Plan("Far too long a title", 0);
 
         var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => voyage.Save(cancellationToken: Token));
 
         Assert.Equal(["Seats", "Title"], refused.Errors.Keys.Order(StringComparer.Ordinal));
+        Assert.Equal([Rules.TooLong(10)], refused.Errors["Title"]);
+        Assert.Equal([Voyage.SeatsOutOfRange], refused.Errors["Seats"]);
         Assert.Empty(await database.Context.Set<Voyage>().ToListAsync(Token));
     }
 
     [Fact]
-    public async Task A_save_asks_only_the_properties_it_changes_so_an_old_row_still_saves()
+    public async Task A_text_as_long_as_its_column_allows_is_saved()
+    {
+        await using var database = await StartDatabaseAsync();
+        var voyage = Voyage.Plan("Ten chars!", 2);
+
+        await voyage.Save(cancellationToken: Token);
+
+        Assert.Equal("Ten chars!", (await database.Load<Voyage>(voyage.Id, Token))!.Title);
+    }
+
+    [Fact]
+    public async Task A_save_asks_only_the_columns_it_changes_so_an_old_row_still_saves()
     {
         await using var database = await StartDatabaseAsync();
         var voyage = Voyage.Plan("North", 2);
@@ -43,6 +56,108 @@ public sealed class DomainValidationTests : IDisposable
 
         Assert.Equal(["Title"], refused.Errors.Keys);
         Assert.Equal(5, (await database.Load<Voyage>(voyage.Id, Token))!.Seats);
+    }
+
+    [Fact]
+    public async Task A_child_rows_column_is_refused_under_the_rows_path()
+    {
+        await using var database = await StartDatabaseAsync();
+        var voyage = Voyage.Plan("North", 2);
+        voyage.Add("Oslo", 2);
+        voyage.Add("Copenhagen", 3);
+
+        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => voyage.Save(cancellationToken: Token));
+
+        Assert.Equal(["Legs[1].Port"], refused.Errors.Keys);
+        Assert.Equal([Rules.TooLong(5)], refused.Errors["Legs[1].Port"]);
+        Assert.Empty(await database.Context.Set<Voyage>().ToListAsync(Token));
+    }
+
+    [Theory]
+    [InlineData("1234")]
+    [InlineData("1234.5")]
+    [InlineData("-1000")]
+    public async Task A_decimal_whose_whole_part_overflows_its_columns_precision_is_refused(string fare)
+    {
+        await using var database = await StartDatabaseAsync();
+        var voyage = Voyage.Plan("North", 2);
+        voyage.Price(decimal.Parse(fare, System.Globalization.CultureInfo.InvariantCulture));
+
+        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => voyage.Save(cancellationToken: Token));
+
+        Assert.Equal(["Fare"], refused.Errors.Keys);
+        Assert.Empty(await database.Context.Set<Voyage>().ToListAsync(Token));
+    }
+
+    [Theory]
+    [InlineData("999.99")]
+    [InlineData("1.50")]
+    [InlineData("0.5")]
+    [InlineData("-999.99")]
+    public async Task A_decimal_within_its_columns_precision_and_scale_is_saved(string fare)
+    {
+        await using var database = await StartDatabaseAsync();
+        var voyage = Voyage.Plan("North", 2);
+        var price = decimal.Parse(fare, System.Globalization.CultureInfo.InvariantCulture);
+        voyage.Price(price);
+
+        await voyage.Save(cancellationToken: Token);
+
+        Assert.Equal(price, (await database.Load<Voyage>(voyage.Id, Token))!.Fare);
+    }
+
+    [Theory]
+    [InlineData("1.234")]
+    [InlineData("999.999")]
+    public async Task A_decimal_with_more_digits_after_the_point_than_its_scale_is_left_to_the_store_to_round(string fare)
+    {
+        await using var database = await StartDatabaseAsync();
+        var voyage = Voyage.Plan("North", 2);
+        voyage.Price(decimal.Parse(fare, System.Globalization.CultureInfo.InvariantCulture));
+
+        await voyage.Save(cancellationToken: Token);
+
+        Assert.NotNull(await database.Load<Voyage>(voyage.Id, Token));
+    }
+
+    [Fact]
+    public async Task A_null_in_a_not_null_text_column_is_refused_as_required()
+    {
+        await using var database = await StartDatabaseAsync();
+        var voyage = Voyage.Plan(null!, 2);
+
+        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => voyage.Save(cancellationToken: Token));
+
+        Assert.Equal([Rules.Required], refused.Errors["Title"]);
+        Assert.Empty(await database.Context.Set<Voyage>().ToListAsync(Token));
+    }
+
+    [Fact]
+    public async Task A_nullable_text_column_takes_null_and_refuses_only_what_is_too_long()
+    {
+        await using var database = await StartDatabaseAsync();
+        var voyage = Voyage.Plan("North", 2);
+        voyage.Remark(null);
+        await voyage.Save(cancellationToken: Token);
+        var stored = (await Voyage.Find(voyage.Id, Token))!;
+
+        stored.Remark("Nine char");
+        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => stored.Save(cancellationToken: Token));
+
+        Assert.Equal([Rules.TooLong(8)], refused.Errors["Note"]);
+        Assert.Null((await database.Load<Voyage>(voyage.Id, Token))!.Note);
+    }
+
+    [Fact]
+    public async Task A_value_object_column_is_its_value_objects_to_say_not_the_saves_column_check()
+    {
+        await using var database = await StartDatabaseAsync();
+        var voyage = Voyage.Plan("North", 2);
+        voyage.Mark(new VoyageCode("A code longer than any bare column here"));
+
+        await voyage.Save(cancellationToken: Token);
+
+        Assert.Equal("A code longer than any bare column here", (await database.Load<Voyage>(voyage.Id, Token))!.Code!.Value);
     }
 
     [Fact]
@@ -64,7 +179,7 @@ public sealed class DomainValidationTests : IDisposable
     }
 
     [Fact]
-    public async Task The_aggregates_Validate_runs_when_only_a_row_of_it_changed()
+    public async Task The_aggregates_Saving_runs_when_only_a_row_of_it_changed()
     {
         await using var database = await StartDatabaseAsync();
         var voyage = Voyage.Plan("North", 2);
@@ -94,7 +209,7 @@ public sealed class DomainValidationTests : IDisposable
     }
 
     [Fact]
-    public async Task ValidateDelete_refuses_a_delete_and_the_aggregate_stays()
+    public async Task Deleting_refuses_a_delete_and_the_aggregate_stays()
     {
         await using var database = await StartDatabaseAsync();
         var voyage = Voyage.Plan("North", 2);
@@ -109,51 +224,14 @@ public sealed class DomainValidationTests : IDisposable
     }
 
     [Fact]
-    public async Task An_IValidatableObject_aggregate_is_asked_on_every_save()
-    {
-        await using var database = await StartDatabaseAsync();
-        var cabin = Cabin.Fit("Aft", 6);
-
-        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => GeneratedModelWrites.Create(cabin, cancellationToken: Token));
-
-        Assert.Equal("At most four berths.", Assert.Single(refused.Errors["Berths"]));
-    }
-
-    [Fact]
-    public async Task An_attribute_resolves_the_services_of_the_work_in_progress()
-    {
-        await using var database = await StartDatabaseAsync();
-        await using var services = new ServiceCollection().AddSingleton(new ForbiddenWords("Steerage")).BuildServiceProvider();
-        using var work = Ambient.Enter(services);
-
-        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(
-            () => GeneratedModelWrites.Create(Cabin.Fit("Steerage", 2), cancellationToken: Token));
-
-        Assert.Equal("That word is forbidden.", Assert.Single(refused.Errors["Name"]));
-    }
-
-    [Fact]
-    public async Task An_async_attribute_refuses_the_generated_Create_through_its_save_and_writes_nothing()
+    public async Task An_async_Saving_refuses_the_generated_Create_and_writes_nothing()
     {
         await using var database = await StartDatabaseAsync();
 
         var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => Charter.Create("Endeavour", 2, Token));
 
-        Assert.Equal("Name is taken.", Assert.Single(refused.Errors["Name"]));
+        Assert.Equal(Charter.Taken, Assert.Single(refused.Errors["Name"]));
         Assert.Empty(await database.Context.Set<Charter>().ToListAsync(Token));
-    }
-
-    [Fact]
-    public async Task The_generated_Create_hands_an_attribute_the_services_of_the_work_in_progress()
-    {
-        await using var database = await StartDatabaseAsync();
-        await using var services = new ServiceCollection().AddSingleton(new ForbiddenWords("Bilge")).BuildServiceProvider();
-        using var work = Ambient.Enter(services);
-
-        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(
-            () => Mooring.Create("Bilge", Token));
-
-        Assert.Equal("That word is forbidden.", Assert.Single(refused.Errors["Name"]));
     }
 
     private Task<TestDatabase> StartDatabaseAsync() =>

@@ -1,4 +1,3 @@
-using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Authorization;
 
 namespace Rask.Data.Tests;
@@ -9,7 +8,6 @@ public sealed class Schooner : Aggregate<Guid>, IVersioned, IUpdatable
 {
     private Schooner() { } // EF materialization
 
-    [Required, StringLength(10)]
     public string Name { get; private set; } = "";
 
     public int Masts { get; }
@@ -19,16 +17,26 @@ public sealed class Schooner : Aggregate<Guid>, IVersioned, IUpdatable
     public BelongsTo<Roadstead>? Roadstead { get; private set; }
 
     public HasMany<Hogshead> Hogsheads { get; } = [];
+
+    public static void Configure(Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<Schooner> builder) =>
+        builder.Property(s => s.Name).HasMaxLength(10);
 }
 
 public sealed class Hogshead : Entity<Guid>
 {
     private Hogshead() { } // EF materialization
 
-    [Range(1, 500)]
     public int Litres { get; private set; }
 
     public string? Contents { get; private set; }
+
+    protected override async IAsyncEnumerable<Problem> Saving()
+    {
+        if (Litres is < 1 or > 500)
+        {
+            yield return Problem.At(Litres, "A hogshead holds 1 to 500 litres.");
+        }
+    }
 }
 
 public sealed class Roadstead : Aggregate<Guid>

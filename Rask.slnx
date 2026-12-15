@@ -96,7 +96,6 @@
         <Project Path="tests/Rask.SQLite.Snapshots.Tests/Rask.SQLite.Snapshots.Tests.csproj" />
         <Project Path="tests/Rask.TestSupport/Rask.TestSupport.csproj" />
         <Project Path="tests/Rask.TestNames.Analyzer/Rask.TestNames.Analyzer.csproj" />
-        <Project Path="tests/Rask.Validation.Tests/Rask.Validation.Tests.csproj" />
         <Project Path="tests/Rask.Testing.Tests/Rask.Testing.Tests.csproj" />
         <Project Path="tests/Rask.Testing.Host.Tests/Rask.Testing.Host.Tests.csproj" />
         <Project Path="tests/Rask.Testing.Playwright.Tests/Rask.Testing.Playwright.Tests.csproj" />

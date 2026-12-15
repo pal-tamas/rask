@@ -1,24 +1,29 @@
-using System.ComponentModel.DataAnnotations;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace Rask.Data.Tests;
 
-/// <summary>Value objects whose columns an attribute on the property shapes instead of their own declaration.</summary>
+/// <summary>Value objects whose columns EF's [Precision] on the property, or its Configure, shapes over their own declaration.</summary>
 public sealed class Granary : Aggregate<int>, IUpdatable
 {
     private Granary() { }
 
-#pragma warning disable RASK128 // the attribute disagrees with RigDriver's MaxLength: 20 on purpose — it is what is tested
-    [MaxLength(50)]
     public RigDriver Keeper { get; private set; }
 
-    [StringLength(10)]
     public RigDriver Deputy { get; private set; }
 
+#pragma warning disable RASK128 // the attribute disagrees with RigLitres' own facets on purpose — it is what is tested
     [Precision(12, 3)]
     public RigLitres Stock { get; private set; }
 #pragma warning restore RASK128
 
-    [Required]
-    public RigChip? Badge { get; private set; }
+    public RigChip Badge { get; private set; }
+
+#pragma warning disable RASK128 // Configure disagrees with RigDriver's MaxLength: 20 on purpose — it is what is tested
+    public static void Configure(EntityTypeBuilder<Granary> builder)
+    {
+        builder.Property(g => g.Keeper).HasMaxLength(50);
+        builder.Property(g => g.Deputy).HasMaxLength(10);
+    }
+#pragma warning restore RASK128
 }
