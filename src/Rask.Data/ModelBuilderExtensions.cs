@@ -234,6 +234,7 @@ public static class ModelBuilderExtensions
     // holds, which AuditingInterceptor stamps. A class that declares none has none: nothing is inherited.
     private static void ApplyTimestamps(EntityTypeBuilder builder, [DynamicallyAccessedMembers(DataTrimming.Entity)] Type clrType)
     {
+#pragma warning disable S3267 // clrType's trimmer annotation survives the loop, not a lambda's capture
         foreach (var column in Stamps)
         {
             if (TimestampColumn.IsDeclared(clrType, column))
@@ -241,6 +242,7 @@ public static class ModelBuilderExtensions
                 TimestampColumn.Map(builder, column);
             }
         }
+#pragma warning restore S3267
     }
 
     private static readonly string[] Stamps = [Columns.CreatedAt, Columns.UpdatedAt];

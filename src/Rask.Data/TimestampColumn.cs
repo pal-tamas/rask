@@ -56,12 +56,15 @@ internal static class TimestampColumn
         (Nullable.GetUnderlyingType(property.PropertyType) ?? property.PropertyType) is var type &&
         (type == typeof(Timestamp) || type == typeof(DateTime));
 
-    // The property of that name the class or a base declares, at any accessibility — the most derived one.
+    // The property of that name the class or a base declares, at any accessibility — the most derived one. Read, never
+    // set: a private stamp is the class's own declaration, which EF Core then writes through its backing field.
+#pragma warning disable S3011 // reading a non-public declaration is the point: a stamp may be declared at any accessibility
     private static PropertyInfo? Declared(
         [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties | DynamicallyAccessedMemberTypes.NonPublicProperties)] Type clrType,
         string column) =>
         clrType.GetProperties(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)
             .FirstOrDefault(p => string.Equals(p.Name, column, StringComparison.Ordinal));
+#pragma warning restore S3011
 
     /// <summary>What a stamp of <paramref name="clrType" /> is set to at <paramref name="utcNow" />.</summary>
     /// <param name="clrType">The stamp's type: <see cref="Timestamp" />, or a <see cref="DateTime" /> a class declared.</param>

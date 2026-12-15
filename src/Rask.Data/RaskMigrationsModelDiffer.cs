@@ -88,6 +88,7 @@ internal sealed class RaskMigrationsModelDiffer(
     private const string EmptyObject = "{}";
     private const string EmptyArray = "[]";
     private const int FirstVersion = 1;
+    private const string VersionColumn = "Version";
     private const string RegisteredKey = "Rask:MigrationsModelDiffer";
     private const string OldJobsNamespace = "Rask.Background.";
     private const string NewJobsNamespace = "Rask.Jobs.";
@@ -161,22 +162,7 @@ internal sealed class RaskMigrationsModelDiffer(
         // SQLite refuses a rename that changes only a name's case (Fuelings → fuelings): it goes through a name of its own.
         operations = CaseOnlyRenames.Apply(operations, databaseProvider.Name);
 
-        foreach (var operation in operations)
-        {
-            switch (operation)
-            {
-                case AddColumnOperation { DefaultValue: EmptyObject } added when IsJsonCollection(target, added.Table, added.Schema, added.Name):
-                    added.DefaultValue = EmptyArray;
-                    break;
-                case AlterColumnOperation { DefaultValue: EmptyObject } altered when IsJsonCollection(target, altered.Table, altered.Schema, altered.Name):
-                    altered.DefaultValue = EmptyArray;
-                    break;
-                case AddColumnOperation versioned when IsAggregateVersion(target, versioned.Table, versioned.Schema, versioned.Name):
-                    // Every aggregate has a Version: the rows of a table that had none start at 1, as a new row does.
-                    versioned.DefaultValue = FirstVersion;
-                    break;
-            }
-        }
+        SetDefaults(operations, target);
 
         // A key or an index Rask's conventions own, on a table already there, is added only when the database lacks it.
         IfMissing.Mark(operations, target);
@@ -407,15 +393,37 @@ internal sealed class RaskMigrationsModelDiffer(
         public override int GetHashCode() => HashCode.Combine(Table, string.Concat(Create));
     }
 
+    // The defaults EF Core would give wrong: an empty JSON collection is "[]", not "{}"; and the Version every aggregate has
+    // starts the rows of a table that had none at 1, as a new row does.
+    private static void SetDefaults(IReadOnlyList<MigrationOperation> operations, IRelationalModel target)
+    {
+        foreach (var operation in operations)
+        {
+            switch (operation)
+            {
+                case AddColumnOperation { DefaultValue: EmptyObject } added when IsJsonCollection(target, added.Table, added.Schema, added.Name):
+                    added.DefaultValue = EmptyArray;
+                    break;
+                case AlterColumnOperation { DefaultValue: EmptyObject } altered when IsJsonCollection(target, altered.Table, altered.Schema, altered.Name):
+                    altered.DefaultValue = EmptyArray;
+                    break;
+                case AddColumnOperation versioned when IsAggregateVersion(target, versioned.Table, versioned.Schema, versioned.Name):
+                    versioned.DefaultValue = FirstVersion;
+                    break;
+            }
+        }
+    }
+
+    // The Version every aggregate has: the int concurrency token Rask maps on its table (ModelBuilderExtensions.ApplyVersion).
+    // Named, not Columns.Version: this file is compiled into Rask.SqlServer too, which does not reference Rask.Data.
+    private static bool IsAggregateVersion(IRelationalModel model, string table, string? schema, string column) =>
+        string.Equals(column, VersionColumn, StringComparison.Ordinal) &&
+        model.FindTable(table, schema) is { } found &&
+        found.EntityTypeMappings.Any(static m => m.TypeBase is IEntityType entity &&
+            entity.FindProperty(VersionColumn) is { IsConcurrencyToken: true } version && version.ClrType == typeof(int));
+
     // Whether the column holds a collection of value objects as JSON: a complex collection whose container it is, on
     // an entity the table maps or inside one of its complex properties.
-    // The Version every aggregate has: the concurrency token Rask maps on its table (ModelBuilderExtensions.ApplyVersion).
-    private static bool IsAggregateVersion(IRelationalModel model, string table, string? schema, string column) =>
-        string.Equals(column, Columns.Version, StringComparison.Ordinal) &&
-        model.FindTable(table, schema)?.EntityTypeMappings.Any(m => m.TypeBase is IEntityType entity &&
-            typeof(IAggregate).IsAssignableFrom(entity.ClrType) &&
-            entity.FindProperty(Columns.Version) is { IsConcurrencyToken: true }) == true;
-
     private static bool IsJsonCollection(IRelationalModel model, string table, string? schema, string column) =>
         model.FindTable(table, schema)?.EntityTypeMappings.Any(m => m.TypeBase is IEntityType entity &&
             HoldsJsonCollection(entity, column)) == true;
