@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Rask.Providers.E2E.Tests;
 
 /// <summary>A crate in the store: archived once it is out of use, kept for the rows that still name it.</summary>
-public sealed class Crate : Aggregate<Guid>, IVersioned
+public sealed class Crate : Aggregate<Guid>
 {
     private Crate() { } // EF materialization
 

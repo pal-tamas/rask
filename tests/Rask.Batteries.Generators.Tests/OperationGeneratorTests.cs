@@ -1588,7 +1588,7 @@ public class OperationGeneratorTests
             using Rask.Data;
             using Rask.Values;
             namespace Shop;
-            public sealed class Bay : Aggregate<Guid>, IVersioned
+            public sealed class Bay : Aggregate<Guid>
             {
                 private Bay() { }
                 public Timestamp? ArchivedAt { get; }
@@ -1600,8 +1600,11 @@ public class OperationGeneratorTests
         var generated = run.GeneratedSource("Shop.Bay.Operations");
 
         Assert.Empty(run.GeneratedCompileErrors());
-        Assert.Contains("public static global::System.Threading.Tasks.Task Archive(global::System.Guid id, int version,", generated, StringComparison.Ordinal);
-        Assert.Contains("public static global::System.Threading.Tasks.Task Restore(global::System.Guid id, int version,", generated, StringComparison.Ordinal);
+        Assert.Contains("public static global::System.Threading.Tasks.Task Archive(global::System.Guid id, global::Rask.Values.RowVersion version,", generated, StringComparison.Ordinal);
+        Assert.Contains("public static global::System.Threading.Tasks.Task Restore(global::System.Guid id, global::Rask.Values.RowVersion version,", generated, StringComparison.Ordinal);
+        Assert.Contains("public static global::System.Threading.Tasks.Task Archive(global::System.Guid id, global::System.Threading.CancellationToken cancellationToken) =>", generated, StringComparison.Ordinal);
+        Assert.Contains("public static global::System.Threading.Tasks.Task Archive(global::System.Guid id) =>", generated, StringComparison.Ordinal);
+        Assert.Contains("public static global::System.Threading.Tasks.Task Restore(global::System.Guid id) =>", generated, StringComparison.Ordinal);
         Assert.Contains("__aggregate.Archive(); return global::System.Threading.Tasks.Task.CompletedTask;", generated, StringComparison.Ordinal);
         Assert.Contains("__aggregate.Restore(); return global::System.Threading.Tasks.Task.CompletedTask;", generated, StringComparison.Ordinal);
     }
@@ -1614,7 +1617,7 @@ public class OperationGeneratorTests
             using Rask.Data;
             using Rask.Values;
             namespace Shop;
-            public sealed class Bay : Aggregate<Guid>, IVersioned
+            public sealed class Bay : Aggregate<Guid>
             {
                 private Bay() { }
                 public Timestamp? ArchivedAt { get; private set; }
@@ -1626,7 +1629,7 @@ public class OperationGeneratorTests
         var generated = run.GeneratedSource("Shop.Bay.Operations");
 
         Assert.Empty(run.GeneratedCompileErrors());
-        Assert.Contains("Task Archive(global::System.Guid id, int version,", generated, StringComparison.Ordinal);
+        Assert.Contains("Task Archive(global::System.Guid id, global::Rask.Values.RowVersion version,", generated, StringComparison.Ordinal);
         Assert.DoesNotContain("Task Restore(", generated, StringComparison.Ordinal);
     }
 
@@ -1637,7 +1640,7 @@ public class OperationGeneratorTests
             using System;
             using Rask.Data;
             namespace Shop;
-            public sealed class Bay : Aggregate<Guid>, IVersioned
+            public sealed class Bay : Aggregate<Guid>
             {
                 private Bay() { }
                 public new void Archive() => base.Archive();
@@ -1661,7 +1664,7 @@ public class OperationGeneratorTests
             using Rask.Data;
             using Rask.Values;
             namespace Shop;
-            public sealed class Bay : Aggregate<Guid>, IVersioned
+            public sealed class Bay : Aggregate<Guid>
             {
                 private Bay() { }
                 public Timestamp? ArchivedAt { get; }

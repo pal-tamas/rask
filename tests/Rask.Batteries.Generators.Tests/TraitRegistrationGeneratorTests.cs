@@ -18,10 +18,11 @@ public class TraitRegistrationGeneratorTests
             using Rask.Data;
             using Rask.Values;
             namespace Shop;
-            public sealed class Order : Aggregate<Guid>, IDeletable
+            public sealed class Order : Aggregate<Guid>
             {
                 public Timestamp CreatedAt { get; }
                 public Timestamp UpdatedAt { get; }
+                public new void Delete() => base.Delete();
             }
             """);
 
@@ -32,24 +33,25 @@ public class TraitRegistrationGeneratorTests
     }
 
     [Fact]
-    public void A_soft_deleting_aggregate_is_registered_with_its_stamps_its_version_and_its_soft_delete()
+    public void An_archivable_aggregate_is_registered_with_its_stamps_its_version_and_its_archive()
     {
         var run = Run("""
             using System;
             using Rask.Data;
             using Rask.Values;
             namespace Shop;
-            public sealed class Order : Aggregate<Guid>, ISoftDeletes
+            public sealed class Order : Aggregate<Guid>
             {
                 public Timestamp CreatedAt { get; }
                 public Timestamp UpdatedAt { get; }
+                public Timestamp? ArchivedAt { get; }
             }
             """);
 
         Assert.Empty(run.GeneratedCompileErrors());
 
         var conventions = run.GeneratedSource("__RaskConventions");
-        Assert.Contains("Declare(typeof(global::Shop.Order), (global::Rask.Data.TraitSet)71)", conventions, StringComparison.Ordinal);
+        Assert.Contains("Declare(typeof(global::Shop.Order), (global::Rask.Data.TraitSet)1031)", conventions, StringComparison.Ordinal);
     }
 
     [Fact]

@@ -3465,7 +3465,7 @@ quick-fix removes it).
 | `IHasTimestamps`, `IHasCreatedAt`, `IHasUpdatedAt` | `public Timestamp CreatedAt { get; }`, `public Timestamp UpdatedAt { get; }` |
 | `IInfrastructure` | nothing: Rask knows its own plumbing, and an app's plumbing table is not an aggregate |
 | `IBroadcasts` | nothing: every save is announced |
-| `IHasForm`, `IHasCreateForm`, `IHasUpdateForm` | `IUpdatable` and `Form.For(X.Create)` — [above](#moving-off-ihasform) |
+| `IHasForm`, `IHasCreateForm`, `IHasUpdateForm` | the `Update` opener and `Form.For(X.Create)` — [above](#moving-off-ihasform) |
 
 [RASK365](diagnostics.md#rask365) is an error on `IVersioned`, `IHasTimestamps`, `IHasCreatedAt`, `IHasUpdatedAt` and `IInfrastructure`, and its
 quick-fix (Fix all) removes the marker and declares the stamps it asked for. A stamp declared with a setter is an Info,
@@ -3510,7 +3510,7 @@ aggregate or a child, and that property is its table's `ArchivedAt` column. `Ent
 the way, and restoring it brings it back as it was. Every delete is a real delete.
 
 ```csharp
-public sealed class Lorry : Aggregate<Guid>, IVersioned, IBelongsTo<Haulier>
+public sealed class Lorry : Aggregate<Guid>, IBelongsTo<Haulier>
 {
     private readonly List<Trailer> _trailers = [];
     public IReadOnlyList<Trailer> Trailers => _trailers;
@@ -3531,7 +3531,7 @@ public sealed class Trailer : Entity<Guid>
     internal new void Restore() => base.Restore();
 }
 
-await Lorry.Archive(id, version);    // generated, as Update is; the version only when IVersioned
+await Lorry.Archive(id, version);    // generated, as Update is; Lorry.Archive(id) is the unchecked one
 await Lorry.Restore(id, version);
 ```
 
@@ -3542,8 +3542,8 @@ root — the aggregate is the transaction boundary.
 stamped, filtered and read-only all the same; it just cannot be queried or shown by app code outside the aggregate. One
 with a private setter, `{ get; private set; }`, is recognised too.
 
-**An aggregate** gets the generated `X.Archive(id, version)` and `X.Restore(id, version)` (no version unless it is
-`IVersioned`) — one for each of `Archive()` / `Restore()` it opens, which the entry calls; a class without an
+**An aggregate** gets the generated `X.Archive(id, version)` and `X.Restore(id, version)` (and the unchecked
+`X.Archive(id)` / `X.Restore(id)`, as every entry has) — one for each of `Archive()` / `Restore()` it opens, which the entry calls; a class without an
 `ArchivedAt` gets neither, and calling its `Archive()` throws. Who may run them: on a tenant's own aggregate (`IBelongsTo<…>`) the same `[Authorize]` as `Update`;
 on a shared aggregate and on the tenant (`ITenant`) administrators only (`Role.Admin`).
 

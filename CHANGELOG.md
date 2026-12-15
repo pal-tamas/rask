@@ -133,9 +133,9 @@ them until tagged releases begin.
     `X.Rename(id, new RowVersion(3), name)`); pass the version a row was read at instead where you have it.
     ```csharp
     // before
-    public sealed class Product : Aggregate<ProductId>, IVersioned, IDeletable { … }
+    public sealed class Product : Aggregate<ProductId>, IVersioned { … }
     // after
-    public sealed class Product : Aggregate<ProductId>, IDeletable { … }
+    public sealed class Product : Aggregate<ProductId> { … }
     ```
   - **`IHasTimestamps`, `IHasCreatedAt` and `IHasUpdatedAt` are gone: a declared stamp is the column.**
     `public Timestamp CreatedAt { get; }` and `public Timestamp UpdatedAt { get; }` — get-only: Rask writes them through
@@ -163,7 +163,7 @@ them until tagged releases begin.
     of any aggregate already outdates every open page reading it, in every session. What that costs a save (`SaveAnnounceBenchmarks`, SQLite in memory, Rask's whole interceptor chain, CI, 2026-12-15): no time a run tells apart from noise — 106 µs without the announcer (±8), 97–101 µs with it, about 10 000 saves a second either way — and +0.06 KB allocated with no page open, +0.8 KB with one reading another type, +1.5 KB (+2%) with one reading the saved type.
   - **`IHasForm`, `IHasCreateForm` and `IHasUpdateForm` are deleted** (RASK207, matched by name; its quick-fix is
     unchanged).
-  `TraitSet.CreateModel`, `UpdateModel` and `Broadcast` are gone. Docs: [domain.md](docs/domain.md),
+  `TraitSet.CreateModel`, `UpdateModel` and `Broadcast` are gone (as `SoftDelete` and `SoftRemoved` are, with soft delete). Docs: [domain.md](docs/domain.md),
   [diagnostics.md#rask365](docs/diagnostics.md#rask365), [upgrading.md](docs/upgrading.md).
 - **BREAKING: jobs stand alone — `IJob` is no `ICommand`, and `ICommandHandler<TJob>` no longer runs a job** (Rask.Jobs,
   Rask.Cqrs, Rask.Batteries.Generators, Rask.Generators.CodeFixes, Rask.Dashboard, Rask.Core; the first step of retiring

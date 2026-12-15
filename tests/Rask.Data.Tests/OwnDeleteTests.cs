@@ -6,7 +6,7 @@ namespace Rask.Data.Tests;
 ///     A ketch opts into deletion with a <c>Delete()</c> of its own: a pinned one is refused, a reprieved one is noted and
 ///     kept — it returns without <c>base.Delete()</c> — and any other goes.
 /// </summary>
-public sealed class Ketch : Aggregate<Guid>, IVersioned
+public sealed class Ketch : Aggregate<Guid>
 {
     private Ketch() { } // EF materialization
 

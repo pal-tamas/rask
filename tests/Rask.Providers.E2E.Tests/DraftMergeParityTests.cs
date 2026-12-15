@@ -5,7 +5,7 @@ namespace Rask.Providers.E2E.Tests;
 /// <summary>
 ///     A xebec opens its create and update with the generated requests: <c>base.Update(request)</c> merges its panniers by id.
 /// </summary>
-public sealed partial class Xebec : Aggregate<int>, IVersioned
+public sealed partial class Xebec : Aggregate<int>
 {
     private Xebec() { } // EF materialization
 

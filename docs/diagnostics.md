@@ -2105,17 +2105,17 @@ gone with `ISoftDeletes`: every `Delete` is a real delete, and a row that must b
 list, on a root or a child.
 
 ```csharp
-public sealed class Product : Aggregate<Guid>, IVersioned, IUpdatable, IDeletable      // ⛔ RASK351
-public sealed class Order : Aggregate<Guid>, IVersioned, ISoftDeletes { }              // ⛔ RASK351
+public sealed class Product : Aggregate<Guid>, IUpdatable, IDeletable                  // ⛔ RASK351
+public sealed class Order : Aggregate<Guid>, ISoftDeletes { }                          // ⛔ RASK351
 
-public sealed partial class Product : Aggregate<Guid>, IVersioned                      // ✓
+public sealed partial class Product : Aggregate<Guid>                                  // ✓
 {
     public static Task<Product> Create(CreateRequest r) => Create<Product>(r);
     public void Update(UpdateRequest r) => base.Update(r);
     public new void Delete() => base.Delete();
 }
 
-public sealed partial class Order : Aggregate<Guid>, IVersioned                        // ✓ kept, read-only, out of lists
+public sealed partial class Order : Aggregate<Guid>                                    // ✓ kept, read-only, out of lists
 {
     public static Task<Order> Create(CreateRequest r) => Create<Order>(r);
     public Timestamp? ArchivedAt { get; }
@@ -3575,8 +3575,8 @@ the row is stored, or names the row by something the code already holds.
 
 **A trait the class cannot carry** · Error
 
-A trait is a marker interface on the class, read like a sentence — `Company : Aggregate<CompanyId>, IBelongsTo<Tenant>,
-IHasTimestamps` — and the build reads it. The compiler takes any interface on any class, so the shapes the old
+A trait is a marker interface on the class, read like a sentence — `Company : Aggregate<CompanyId>, IBelongsTo<Tenant>`
+— and the build reads it. The compiler takes any interface on any class, so the shapes the old
 type-argument traits refused (`Entity<TId, Versioned>` did not compile) are this error:
 
 - an aggregate root's trait on a child entity: `IBelongsTo<T>` (a child declares the stamps it keeps, may declare an
@@ -6117,9 +6117,9 @@ The interfaces are gone from Rask.Data (`IInfrastructure` is internal to it), so
 (CS0122) beside this — and is matched as written; an app's own interface of the same name is left alone.
 
 ```csharp
-public sealed class Product : Aggregate<ProductId>, IHasTimestamps, IVersioned, IDeletable   // ⛔ RASK365 (twice)
+public sealed class Product : Aggregate<ProductId>, IHasTimestamps, IVersioned            // ⛔ RASK365 (twice)
 
-public sealed class Product : Aggregate<ProductId>, IDeletable                              // ✓
+public sealed class Product : Aggregate<ProductId>                                         // ✓
 {
     public Timestamp CreatedAt { get; }
     public Timestamp UpdatedAt { get; }

@@ -4,7 +4,7 @@ namespace Rask.Data.Tests;
 
 // The four create openers over one aggregate (OpenerWriteTests): a draft and a before, a draft and an awaited before, a
 // build, and an awaited build — each the entry of its name, run in one transaction, saved and handed back.
-public sealed partial class Felucca : Aggregate<Guid>, IVersioned
+public sealed partial class Felucca : Aggregate<Guid>
 {
     private Felucca() { } // EF materialization
 
@@ -36,7 +36,7 @@ public sealed record DhowDraft(string Name, int? Crew, string? Flag = null, IEnu
 
 public sealed record DhowEdit(int Crew, IEnumerable<AmphoraRow>? Amphorae);
 
-public sealed partial class Dhow : Aggregate<Guid>, IVersioned
+public sealed partial class Dhow : Aggregate<Guid>
 {
     private Dhow() { } // EF materialization
 

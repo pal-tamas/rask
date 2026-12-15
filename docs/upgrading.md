@@ -54,7 +54,7 @@ belongs to and in the CHANGELOG's *Unreleased* section until the next release sh
 | `IHasTimestamps`, `IHasCreatedAt`, `IHasUpdatedAt` | Declare the stamps: `public Timestamp CreatedAt { get; }` and `public Timestamp UpdatedAt { get; }`, get-only. Rask stamps `CreatedAt` on add and `UpdatedAt` on every save that changes the row. Nothing is inherited from `Entity<TId>` any more: a class that declares no stamp has no stamp column. |
 | `IInfrastructure` | Nothing: Rask knows its own plumbing tables, and an app table that is plumbing is not an aggregate. |
 | `IBroadcasts` | Nothing: every committed save already outdates every open live query that reads it, across sessions ([RASK208](diagnostics.md#rask208)). |
-| `IHasForm`, `IHasCreateForm`, `IHasUpdateForm` | `IUpdatable` and `Form.For(X.Create)` / `Form.For(X.Update, id)` ([RASK207](diagnostics.md#rask207)). |
+| `IHasForm`, `IHasCreateForm`, `IHasUpdateForm` | the `Update` opener and `Form.For(X.Create)` / `Form.For(X.Update, id)` ([RASK207](diagnostics.md#rask207)). |
 
 The markers `IVersioned`, `IHasTimestamps`, `IHasCreatedAt`, `IHasUpdatedAt` and `IInfrastructure` are
 [RASK365](diagnostics.md#rask365), an error; its quick-fix (Fix all) removes the marker and declares the stamps it

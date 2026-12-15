@@ -28,7 +28,7 @@ public class DraftMappingGeneratorTests
                 public string Name { get; private set; } = "";
             }
 
-            public sealed partial class Truck : Aggregate<Guid>, IVersioned
+            public sealed partial class Truck : Aggregate<Guid>
             {
                 private Truck() { }
                 public PlateNumber Plate { get; private set; } = null!;
@@ -122,7 +122,7 @@ public class DraftMappingGeneratorTests
         Assert.Contains("internal static void __Drafted0(global::Fleet.Truck __made, global::Fleet.TruckEdit __d)", generated, StringComparison.Ordinal);
         Assert.Contains("Axles", mapping, StringComparison.Ordinal);
         Assert.DoesNotContain("Plate", mapping, StringComparison.Ordinal);
-        Assert.Contains("Update(global::System.Guid id, int version, global::Fleet.TruckEdit e,", generated, StringComparison.Ordinal);
+        Assert.Contains("Update(global::System.Guid id, global::Rask.Values.RowVersion version, global::Fleet.TruckEdit e,", generated, StringComparison.Ordinal);
         Assert.Contains("case global::Fleet.TruckEdit __r:", generated, StringComparison.Ordinal);
     }
 
@@ -257,7 +257,7 @@ public class DraftMappingGeneratorTests
             {
                 public sealed record Total(decimal Amount, string Currency);
 
-                public sealed partial class Invoice : Aggregate<Guid>, IVersioned
+                public sealed partial class Invoice : Aggregate<Guid>
                 {
                     private Invoice() { }
                     public string Title { get; private set; } = "";

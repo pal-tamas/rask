@@ -91,7 +91,7 @@ public class DefaultWritesGeneratorTests
         Assert.Contains("aggregate.Update(new global::Fleet.Truck.UpdateRequest() {", generated, StringComparison.Ordinal);
         Assert.Contains("global::Rask.Data.GeneratedModelWrites.Children(__made.Wheels, wheels, static __row => __row.Id,", generated, StringComparison.Ordinal);
         Assert.Contains("Update(global::System.Guid id, global::Fleet.Truck.UpdateRequest request,", forms, StringComparison.Ordinal);
-        Assert.Contains("Update(global::System.Guid id, int version, global::Fleet.Truck.UpdateRequest request,", forms, StringComparison.Ordinal);
+        Assert.Contains("Update(global::System.Guid id, global::Rask.Values.RowVersion version, global::Fleet.Truck.UpdateRequest request,", forms, StringComparison.Ordinal);
         Assert.Contains("internal static void __UpdateDrafted(global::Fleet.Truck aggregate, global::Fleet.Truck.UpdateRequest request)", forms, StringComparison.Ordinal);
     }
 
@@ -291,7 +291,7 @@ public class DefaultWritesGeneratorTests
             using Rask.Data;
             namespace Fleet
             {
-                public sealed partial class Crate : Aggregate<Guid>, IVersioned
+                public sealed partial class Crate : Aggregate<Guid>
                 {
                     private Crate() { }
                     public string Label { get; private set; } = "";
@@ -327,7 +327,7 @@ public class DefaultWritesGeneratorTests
             using Rask.Data;
             namespace Fleet
             {
-                public sealed partial class Crate : Aggregate<Guid>, IVersioned
+                public sealed partial class Crate : Aggregate<Guid>
                 {
                     private Crate() { }
                     public string Label { get; private set; } = "";

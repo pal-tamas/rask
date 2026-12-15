@@ -7,7 +7,7 @@ namespace Rask.Data.QueryHeavy.Archiving;
 /// A fleet: the tenant the archive tests archive. This assembly says no ITenant, so each test names it to CurrentRows
 /// as the generated registration would — a shared aggregate otherwise, archived by an administrator alone.
 /// </summary>
-public sealed class Fleet : Aggregate<Guid>, IVersioned
+public sealed class Fleet : Aggregate<Guid>
 {
     private Fleet() { }
 
@@ -26,7 +26,7 @@ public sealed class Fleet : Aggregate<Guid>, IVersioned
 
 /// <summary>A fleet's freighter, written by its dispatchers — who archive and restore it as they update it.</summary>
 [Authorize(Roles = "Dispatcher")]
-public sealed class Freighter : Aggregate<Guid>, IVersioned, IBelongsTo<Fleet>
+public sealed class Freighter : Aggregate<Guid>, IBelongsTo<Fleet>
 {
     private readonly List<Dolly> _dollies = [];
 
@@ -86,7 +86,7 @@ public sealed class Errand : Aggregate<Guid>, IBelongsTo<Fleet>
 }
 
 /// <summary>A fuel grade every fleet shares: an administrator's to archive.</summary>
-public sealed class FuelGrade : Aggregate<Guid>, IVersioned
+public sealed class FuelGrade : Aggregate<Guid>
 {
     private FuelGrade() { }
 
@@ -104,7 +104,7 @@ public sealed class FuelGrade : Aggregate<Guid>, IVersioned
 }
 
 /// <summary>A dock that declares no ArchivedAt: it opens Archive() all the same, and cannot be archived.</summary>
-public sealed class Wharf : Aggregate<Guid>, IVersioned
+public sealed class Wharf : Aggregate<Guid>
 {
     private Wharf() { }
 
@@ -116,7 +116,7 @@ public sealed class Wharf : Aggregate<Guid>, IVersioned
 }
 
 /// <summary>A carton whose ArchivedAt is its own business: private, and still stamped, filtered and read-only.</summary>
-public sealed class Carton : Aggregate<Guid>, IVersioned
+public sealed class Carton : Aggregate<Guid>
 {
     private Carton() { }
 
@@ -143,7 +143,7 @@ public sealed class Carton : Aggregate<Guid>, IVersioned
 /// A seaport: a tenant that declares ArchivedAt and opens neither Archive() nor Restore() — it is closed by an operation
 /// of its own, and archived all the same. Named to CurrentRows by the test, as the generated registration would.
 /// </summary>
-public sealed class Seaport : Aggregate<Guid>, IVersioned
+public sealed class Seaport : Aggregate<Guid>
 {
     private Seaport() { }
 

@@ -26,7 +26,7 @@ public class RetiredStorageMarkerCodeFixTests
             using System;
             using Rask.Data;
             namespace Shop;
-            public sealed class Supply : Aggregate<Guid>, IVersioned, IDeletable
+            public sealed class Supply : Aggregate<Guid>, IVersioned, ITenant
             {
                 public string Note { get; private set; } = "";
             }
@@ -34,7 +34,7 @@ public class RetiredStorageMarkerCodeFixTests
 
         var fixed_ = await Fix(source);
 
-        Assert.Contains("public sealed class Supply : Aggregate<Guid>, IDeletable\n", fixed_, StringComparison.Ordinal);
+        Assert.Contains("public sealed class Supply : Aggregate<Guid>, ITenant\n", fixed_, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -104,7 +104,7 @@ public class RetiredStorageMarkerCodeFixTests
             using Rask.Data;
             using Rask.Values;
             namespace Shop;
-            public sealed class Supply : Aggregate<Guid>, IHasCreatedAt, IVersioned, IHasUpdatedAt, IDeletable
+            public sealed class Supply : Aggregate<Guid>, IHasCreatedAt, IVersioned, IHasUpdatedAt, ITenant
             {
                 public string Note { get; private set; } = "";
             }
@@ -121,7 +121,7 @@ public class RetiredStorageMarkerCodeFixTests
             using Rask.Data;
             using Rask.Values;
             namespace Shop;
-            public sealed class Supply : Aggregate<Guid>, IDeletable
+            public sealed class Supply : Aggregate<Guid>, ITenant
             {
                 public Timestamp CreatedAt { get; }
                 public Timestamp UpdatedAt { get; }

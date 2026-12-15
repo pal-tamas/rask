@@ -29,9 +29,9 @@ public class RetiredFormTraitCodeFixTests
     public async Task IHasCreateForm_is_taken_off_with_its_comma()
     {
         var fixed_ = await CodeFixHarness.ApplyAnalyzerFixAsync(
-            new RetiredFormTraitAnalyzer(), new RetiredFormTraitCodeFixProvider(), "RASK207", Source(", IDeletable, IHasCreateForm"), "Rask.Data");
+            new RetiredFormTraitAnalyzer(), new RetiredFormTraitCodeFixProvider(), "RASK207", Source(", ITenant, IHasCreateForm"), "Rask.Data");
 
-        Assert.Contains("public sealed class Supply : Aggregate<Guid>\n", fixed_.Replace("\r\n", "\n", StringComparison.Ordinal), StringComparison.Ordinal);
+        Assert.Contains("public sealed class Supply : Aggregate<Guid>, ITenant\n", fixed_.Replace("\r\n", "\n", StringComparison.Ordinal), StringComparison.Ordinal);
     }
 
     [Fact]

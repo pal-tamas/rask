@@ -891,27 +891,51 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
     // runs on every path — and saved in one transaction, as any operation.
     private static void AppendArchive(StringBuilder s, OperatedAggregate aggregate, ArchiveEntry archive, string name, string verb, string what)
     {
-        var version = aggregate.Versioned ? "int version, " : "";
-        var given = aggregate.Versioned ? "version" : "null";
-        s.Append("    /// <summary>").Append(verb).Append(" the <c>").Append(aggregate.Name).Append("</c> as one write — ").Append(what)
-            .AppendLine(".</summary>");
-        s.AppendLine("    /// <param name=\"id\">The id of the aggregate.</param>");
+        var rule = RuleReference(aggregate, archive.Rule);
         if (aggregate.Versioned)
         {
+            s.Append("    /// <summary>").Append(verb).Append(" the <c>").Append(aggregate.Name).Append("</c> as one write at the version the caller read — ")
+                .Append(what).AppendLine("; a save since is refused.</summary>");
+            s.AppendLine("    /// <param name=\"id\">The id of the aggregate.</param>");
             s.AppendLine("    /// <param name=\"version\">The version the caller read: a save since is refused.</param>");
+            s.AppendLine("    /// <param name=\"cancellationToken\">Cancels the write.</param>");
+            s.AppendLine("    /// <returns>A task that completes once the write has committed.</returns>");
+            s.Append("    [global::System.CodeDom.Compiler.GeneratedCode(\"").Append(Tool).AppendLine("\", \"1\")]");
+            s.Append("    public static ").Append(TaskFqn).Append(' ').Append(name).Append('(').Append(aggregate.IdType)
+                .AppendLine(" id, global::Rask.Values.RowVersion version, global::System.Threading.CancellationToken cancellationToken = default) =>");
+            AppendArchiveRun(s, aggregate, rule, name, "version");
+            s.AppendLine();
         }
 
+        // Without a version: as it now stands — for a job or an event handler, which read none. The token takes no default,
+        // as Delete's does, so the id alone binds the overload below.
+        s.Append("    /// <summary>").Append(verb).Append(" the <c>").Append(aggregate.Name).Append("</c> as it now stands, as one write — ")
+            .Append(what).AppendLine(". No version is compared: for a job or an event handler.</summary>");
+        s.AppendLine("    /// <param name=\"id\">The id of the aggregate.</param>");
         s.AppendLine("    /// <param name=\"cancellationToken\">Cancels the write.</param>");
         s.AppendLine("    /// <returns>A task that completes once the write has committed.</returns>");
         s.Append("    [global::System.CodeDom.Compiler.GeneratedCode(\"").Append(Tool).AppendLine("\", \"1\")]");
-        s.Append("    public static ").Append(TaskFqn).Append(' ').Append(name).Append('(').Append(aggregate.IdType).Append(" id, ").Append(version)
-            .AppendLine("global::System.Threading.CancellationToken cancellationToken = default) =>");
-        s.Append("        global::Rask.Data.GeneratedOperations.Run<").Append(aggregate.FullyQualifiedName).Append(">(\"").Append(name).Append("\", ")
-            .Append(RuleReference(aggregate, archive.Rule)).Append(", id!, ").Append(given)
-            .Append(", static ").Append(Self).Append(" => { ").Append(Self).Append('.').Append(name)
-            .Append("(); return ").Append(TaskFqn).AppendLine(".CompletedTask; }, cancellationToken);");
+        s.Append("    public static ").Append(TaskFqn).Append(' ').Append(name).Append('(').Append(aggregate.IdType)
+            .AppendLine(" id, global::System.Threading.CancellationToken cancellationToken) =>");
+        AppendArchiveRun(s, aggregate, rule, name, "null");
+        s.AppendLine();
+
+        s.Append("    /// <summary>").Append(verb).Append(" the <c>").Append(aggregate.Name).Append("</c> as it now stands, as one write — no version compared: for a job or an event handler.</summary>");
+        s.AppendLine();
+        s.AppendLine("    /// <param name=\"id\">The id of the aggregate.</param>");
+        s.AppendLine("    /// <returns>A task that completes once the write has committed.</returns>");
+        s.Append("    [global::System.CodeDom.Compiler.GeneratedCode(\"").Append(Tool).AppendLine("\", \"1\")]");
+        s.Append("    public static ").Append(TaskFqn).Append(' ').Append(name).Append('(').Append(aggregate.IdType).AppendLine(" id) =>");
+        s.Append("        ").Append(aggregate.FullyQualifiedName).Append('.').Append(name).AppendLine("(id, global::System.Threading.CancellationToken.None);");
         s.AppendLine();
     }
+
+    // The body of an archive entry: the aggregate loaded at the version given (or as it stands), its opener called, saved.
+    private static void AppendArchiveRun(StringBuilder s, OperatedAggregate aggregate, string rule, string name, string given) =>
+        s.Append("        global::Rask.Data.GeneratedOperations.Run<").Append(aggregate.FullyQualifiedName).Append(">(\"").Append(name).Append("\", ")
+            .Append(rule).Append(", id!, ").Append(given)
+            .Append(", static ").Append(Self).Append(" => { ").Append(Self).Append('.').Append(name)
+            .Append("(); return ").Append(TaskFqn).AppendLine(".CompletedTask; }, cancellationToken);");
 
     // `Supply.New(…)`: the private Create run and nothing saved — Rails' `new` beside `create`; Save() inserts it.
     private static void AppendNew(StringBuilder s, OperatedAggregate aggregate, Operation operation, string accessor)

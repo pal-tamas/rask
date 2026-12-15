@@ -6,7 +6,7 @@ namespace Rask.Providers.E2E.Tests;
 ///     A flagship opts into deletion with a <c>Delete()</c> of its own that refuses a pinned one before it calls
 ///     <c>base.Delete()</c>: every way Rask deletes calls it.
 /// </summary>
-public sealed class Flagship : Aggregate<int>, IVersioned
+public sealed class Flagship : Aggregate<int>
 {
     private Flagship() { } // EF materialization
 

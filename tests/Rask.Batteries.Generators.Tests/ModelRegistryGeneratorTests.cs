@@ -18,10 +18,10 @@ public class ModelRegistryGeneratorTests
         var run = Run("""
             using System;
             using Rask.Data;
-            namespace Shop.Catalog { public sealed class Product : Aggregate<Guid>, IHasTimestamps, IVersioned {
+            namespace Shop.Catalog { public global::Rask.Values.Timestamp CreatedAt { get; } public global::Rask.Values.Timestamp UpdatedAt { get; } public sealed class Product : Aggregate<Guid> {
                 public new void Delete() => base.Delete();
             } }
-            namespace Shop.Archive { public sealed class Product : Aggregate<Guid>, IHasTimestamps, IVersioned {
+            namespace Shop.Archive { public global::Rask.Values.Timestamp CreatedAt { get; } public global::Rask.Values.Timestamp UpdatedAt { get; } public sealed class Product : Aggregate<Guid> {
                 public new void Delete() => base.Delete();
             } }
             """);
@@ -98,7 +98,10 @@ public class ModelRegistryGeneratorTests
             using System;
             using Rask.Data;
             namespace Shop;
-            internal sealed class Ledger : Aggregate<Guid>, IHasTimestamps, IVersioned {
+            internal sealed class Ledger : Aggregate<Guid> {
+                public global::Rask.Values.Timestamp CreatedAt { get; }
+                public global::Rask.Values.Timestamp UpdatedAt { get; }
+
                 public new void Delete() => base.Delete();
             }
             """);
@@ -121,7 +124,10 @@ public class ModelRegistryGeneratorTests
             using System;
             using Rask.Data;
             namespace Shop;
-            public sealed class SaveChange : Aggregate<Guid>, IHasTimestamps, IVersioned {
+            public sealed class SaveChange : Aggregate<Guid> {
+                public global::Rask.Values.Timestamp CreatedAt { get; }
+                public global::Rask.Values.Timestamp UpdatedAt { get; }
+
                 public new void Delete() => base.Delete();
             }
             """);
@@ -139,10 +145,10 @@ public class ModelRegistryGeneratorTests
         var run = Run("""
             using System;
             using Rask.Data;
-            namespace Shop.Catalog { public sealed class Product : Aggregate<Guid>, IHasTimestamps, IVersioned {
+            namespace Shop.Catalog { public global::Rask.Values.Timestamp CreatedAt { get; } public global::Rask.Values.Timestamp UpdatedAt { get; } public sealed class Product : Aggregate<Guid> {
                 public new void Delete() => base.Delete();
             } }
-            namespace Shop.Archive { public sealed class Product : Aggregate<Guid>, IHasTimestamps, IVersioned {
+            namespace Shop.Archive { public global::Rask.Values.Timestamp CreatedAt { get; } public global::Rask.Values.Timestamp UpdatedAt { get; } public sealed class Product : Aggregate<Guid> {
                 public new void Delete() => base.Delete();
             } }
             """);
@@ -187,7 +193,10 @@ public class ModelRegistryGeneratorTests
             using Rask.Data;
             namespace Shop;
             public readonly record struct PairId(Guid Left, Guid Right);
-            public sealed class Pair : Aggregate<PairId>, IHasTimestamps, IVersioned {
+            public sealed class Pair : Aggregate<PairId> {
+                public global::Rask.Values.Timestamp CreatedAt { get; }
+                public global::Rask.Values.Timestamp UpdatedAt { get; }
+
                 public new void Delete() => base.Delete();
             }
             """);
@@ -443,7 +452,7 @@ public class ModelRegistryGeneratorTests
             using System;
             using Rask.Data;
             namespace Shop;
-            public sealed class Bay : Aggregate<Guid>, IVersioned
+            public sealed class Bay : Aggregate<Guid>
             {
                 public DateTime? ArchivedAt { get; private set; }
             }
