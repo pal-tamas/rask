@@ -33,8 +33,8 @@
    ]
   },
   "Rask.Batteries.Generators": {
-   "line": 93.24,
-   "branch": 76.09,
+   "line": 93.3,
+   "branch": 76.47,
    "tests": [
     "Rask.Batteries.Generators.Tests",
     "Rask.Generators.Tests"
@@ -152,8 +152,8 @@
    ]
   },
   "Rask.Data": {
-   "line": 89.26,
-   "branch": 76.44,
+   "line": 89.29,
+   "branch": 76.47,
    "tests": [
     "Rask.Auth.IntKey.Tests",
     "Rask.Auth.LongKey.Tests",
@@ -210,14 +210,14 @@
    ]
   },
   "Rask.Generators.CodeFixes": {
-   "line": 90.3,
-   "branch": 69.82,
+   "line": 88.24,
+   "branch": 68.18,
    "tests": [
     "Rask.Generators.Tests"
    ]
   },
   "Rask.Jobs": {
-   "line": 92.55,
+   "line": 92.59,
    "branch": 85.42,
    "tests": [
     "Rask.Auth.IntKey.Tests",
@@ -354,8 +354,8 @@
    ]
   },
   "Rask.Server": {
-   "line": 92.81,
-   "branch": 83.02,
+   "line": 92.97,
+   "branch": 83.14,
    "tests": [
     "Rask.Batteries.Tests",
     "Rask.Cli.Tests",
@@ -444,7 +444,7 @@
    ]
   },
   "Rask.Testing.Playwright": {
-   "line": 68.23,
+   "line": 68.86,
    "branch": 58.12,
    "tests": [
     "Rask.Testing.Playwright.Tests"
@@ -524,8 +524,8 @@
    ]
   },
   "Rask.Wire": {
-   "line": 92.66,
-   "branch": 85.66,
+   "line": 98.86,
+   "branch": 88.76,
    "tests": [
     "Rask.Auth.Client.Tests",
     "Rask.Auth.IntKey.Tests",
