@@ -29,7 +29,7 @@ Pick by what the rule is about:
 | A value must be given | Hold it without `?`: a value object, a typed id or a value type | It is required by its type: a form says so and refuses it empty; a typed id at its default is unset |
 | The aggregate as a whole — its rows together, a state it may not be saved in, whether it may be deleted | `Saving()`, `Creating()`, `Updating(changed)`, `Deleting()` on the aggregate | Every save asks it, however the row was changed ([data — what every save asks](domain.md#what-every-save-asks)) |
 | Several members of a model that is no aggregate — an endpoint's body, an entry's request, a job's payload, a form's or a filter's own model | `IRules` on the type: `Rules()` yields a `Problem` per broken rule | Every place the model travels asks it, each problem under its member ([below](#a-models-own-rules-irules)) |
-| No two rows alike, or a row still referenced | `HasIndex(…).IsUnique("…")`, `OnDelete(…, "…")` in `Configure` | The database owns it; a form asks before the save, and a collision comes back as a field message ([data](data.md#what-a-unique-indexs-violation-says)) |
+| No two rows alike, or a row still referenced | A value object that says `Unique<Tenant>` (`record DriverName(string Value) : Text(Value), Unique<Tenant>;`); `OnDelete(…, "…")` in `Configure` | The database owns it; a form asks before the save, and a collision comes back as a field message ([data](data.md#unique-values)) |
 | Several fields of one form together — two passwords match, an end after a start | `.Validate(…)` on the `Form` | Its message belongs to the form, not to one input ([forms](forms-validation.md#a-rule-across-fields)) |
 | Needs a service or I/O | An async `Saving()` on the aggregate, or an async `Rules()` | The save, or every place the model travels, asks it ([below](#a-writes-rules-are-the-domains)) |
 
@@ -171,8 +171,8 @@ What raises it:
 
 - a body's value object that refused a value as the body was read
 - a model's own `Rules()` that yielded a problem
-- a save that a rule refused — `Saving()`, a bare column's limit — or that violated a unique index declared with a
-  message, [`IsUnique("…")`](data.md#what-a-unique-indexs-violation-says) — under the index's fields
+- a save that a rule refused — `Saving()`, a bare column's limit — or that violated a [unique](data.md#unique-values)
+  value — under its field
 
 A delete of a row that is still referenced —
 [`OnDelete(behavior, "…")` or Rask's own sentence](data.md#what-deleting-a-referenced-row-says) — is no

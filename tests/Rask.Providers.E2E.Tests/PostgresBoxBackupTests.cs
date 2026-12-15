@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Text;
 using Testcontainers.PostgreSql;
 
@@ -28,10 +27,7 @@ public sealed class PostgresBoxBackupTests : IAsyncLifetime
 
     public async ValueTask InitializeAsync()
     {
-        _skip = !Postgres.Available ? Postgres.SkipReason
-            : !OperatingSystem.IsLinux() ? "the box script is Linux's (GNU find, stat, df)"
-            : (await Run("sudo", ["-n", "true"])).Exit != 0 ? "needs a passwordless sudo, as the box's root steps do"
-            : null;
+        _skip = await BoxScripts.SkipReasonAsync();
         if (_skip is not null)
         {
             return;
@@ -63,7 +59,7 @@ public sealed class PostgresBoxBackupTests : IAsyncLifetime
 
         if (Directory.Exists(_root))
         {
-            await Run("sudo", ["-n", "rm", "-rf", _root]);
+            await BoxScripts.RunAsync("sudo", ["-n", "rm", "-rf", _root]);
         }
     }
 
@@ -79,8 +75,8 @@ public sealed class PostgresBoxBackupTests : IAsyncLifetime
         var setup = await Step("setup", "rask", "yes", "-");
         Assert.True(setup.Exit == 0, setup.Output);
         Assert.Contains("restarting", setup.Output, StringComparison.Ordinal);
-        Assert.Equal("on", (await Psql("SHOW archive_mode")).Trim());
-        var installed = await SudoFiles(_root);
+        Assert.Equal("on", await Psql("SHOW archive_mode"));
+        var installed = await BoxScripts.SudoFilesAsync(_root);
         Assert.Contains(installed, static f => f.EndsWith("/installed.sh", StringComparison.Ordinal));
         Assert.Contains(installed, static f => f.EndsWith("/cron", StringComparison.Ordinal));
 
@@ -95,11 +91,11 @@ public sealed class PostgresBoxBackupTests : IAsyncLifetime
         var ship = await Step("ship");
         Assert.True(ship.Exit == 0, ship.Output);
 
-        var sent = await SudoFiles(Destination);
+        var sent = await BoxScripts.SudoFilesAsync(Destination);
         Assert.Contains(sent, static f => f.Contains("/rask/", StringComparison.Ordinal) && f.EndsWith("_pre-deploy.dump", StringComparison.Ordinal));
         Assert.Contains(sent, f => f.Contains($"/postgres-{_id}/base/", StringComparison.Ordinal) && f.EndsWith("/base.json", StringComparison.Ordinal));
         Assert.Contains(sent, f => f.Contains($"/postgres-{_id}/wal/", StringComparison.Ordinal) && f.EndsWith(".zst", StringComparison.Ordinal));
-        Assert.DoesNotContain(await SudoFiles(Backup), static f => f.EndsWith(".unsent", StringComparison.Ordinal));
+        Assert.DoesNotContain(await BoxScripts.SudoFilesAsync(Backup), static f => f.EndsWith(".unsent", StringComparison.Ordinal));
 
         var verify = await Step("verify", "rask", "-");
         Assert.True(verify.Exit == 0, verify.Output);
@@ -132,9 +128,9 @@ public sealed class PostgresBoxBackupTests : IAsyncLifetime
     {
         Assert.SkipUnless(_skip is null, _skip ?? "");
         Assert.Equal(0, (await Step("dump", "rask", "full", "-")).Exit);
-        foreach (var dump in (await SudoFiles(_root)).Where(static f => f.EndsWith(".dump", StringComparison.Ordinal)))
+        foreach (var dump in (await BoxScripts.SudoFilesAsync(_root)).Where(static f => f.EndsWith(".dump", StringComparison.Ordinal)))
         {
-            await Run("sudo", ["-n", "truncate", "-s", "2048", dump]);
+            await BoxScripts.RunAsync("sudo", ["-n", "truncate", "-s", "2048", dump]);
         }
 
         var verify = await Step("verify", "rask", "-");
@@ -156,10 +152,8 @@ public sealed class PostgresBoxBackupTests : IAsyncLifetime
     }
 
     // The script as the CLI renders it: its settings first, every value single-quoted.
-    private async Task<(int Exit, string Output)> Step(string step, params string[] arguments)
-    {
-        var script = await File.ReadAllTextAsync(Path.Combine(RepositoryRoot(), "src", "Rask.Cli", "Rehearsal", "pg-backup.sh"));
-        var settings = new Dictionary<string, string>(StringComparer.Ordinal)
+    private Task<(int Exit, string Output)> Step(string step, params string[] arguments) =>
+        BoxScripts.StepAsync("pg-backup.sh", "pg-backup", new Dictionary<string, object>(StringComparer.Ordinal)
         {
             ["server"] = _id,
             ["root"] = Backup,
@@ -167,60 +161,18 @@ public sealed class PostgresBoxBackupTests : IAsyncLifetime
             ["installed"] = Path.Combine(_root, "installed.sh"),
             ["cronfile"] = Path.Combine(_root, "cron"),
             ["log"] = Path.Combine(_root, "log"),
-            ["script_b64"] = Convert.ToBase64String(Encoding.UTF8.GetBytes(script)),
-        };
-        var rendered = new StringBuilder("#!/usr/bin/env bash\n");
-        foreach (var (key, value) in settings)
-        {
-            rendered.Append(key).Append("='").Append(value.Replace("'", "'\\''", StringComparison.Ordinal)).Append("'\n");
-        }
+            ["script_b64"] = Convert.ToBase64String(Encoding.UTF8.GetBytes(BoxScripts.Text("pg-backup.sh"))),
+        }, step, arguments);
 
-        return await Run("sudo", ["-n", "bash", "-c", rendered.Append(script).ToString(), "pg-backup", step, .. arguments]);
-    }
+    private async Task<string> Psql(string sql) => await BoxScripts.PsqlAsync(_id, "rask", sql);
 
-    private async Task<string> Psql(string sql)
-    {
-        var (exit, output) = await Run("docker", ["exec", _id, "psql", "-U", "postgres", "-d", "rask", "-X", "-q", "-At", "-v", "ON_ERROR_STOP=1", "-c", sql]);
-        Assert.True(exit == 0, output);
-        return output;
-    }
-
-    private async Task<string> Copies() => (await Psql("SELECT count(*) FROM pg_database WHERE datname LIKE 'rask_verify_%'")).Trim();
+    private async Task<string> Copies() => await Psql("SELECT count(*) FROM pg_database WHERE datname LIKE 'rask_verify_%'");
 
     private async Task WaitArchived()
     {
-        for (var i = 0; i < 60 && (await Psql("SELECT archived_count FROM pg_stat_archiver")).Trim() == "0"; i++)
+        for (var i = 0; i < 60 && await Psql("SELECT archived_count FROM pg_stat_archiver") == "0"; i++)
         {
             await Task.Delay(TimeSpan.FromSeconds(1));
         }
-    }
-
-    private static async Task<IReadOnlyList<string>> SudoFiles(string directory) =>
-        (await Run("sudo", ["-n", "find", directory, "-type", "f"])).Output.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-
-    private static async Task<(int Exit, string Output)> Run(string file, IReadOnlyList<string> arguments)
-    {
-        var info = new ProcessStartInfo(file) { RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false };
-        foreach (var argument in arguments)
-        {
-            info.ArgumentList.Add(argument);
-        }
-
-        using var process = Process.Start(info) ?? throw new InvalidOperationException("Could not start " + file);
-        var output = process.StandardOutput.ReadToEndAsync();
-        var error = process.StandardError.ReadToEndAsync();
-        await process.WaitForExitAsync();
-        return (process.ExitCode, await output + await error);
-    }
-
-    private static string RepositoryRoot()
-    {
-        var root = new DirectoryInfo(AppContext.BaseDirectory);
-        while (root is not null && !File.Exists(Path.Combine(root.FullName, "Rask.slnx")))
-        {
-            root = root.Parent;
-        }
-
-        return root?.FullName ?? throw new InvalidOperationException("No Rask.slnx above " + AppContext.BaseDirectory);
     }
 }

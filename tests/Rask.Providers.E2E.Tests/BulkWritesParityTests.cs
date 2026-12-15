@@ -34,7 +34,7 @@ public sealed class Slip : Aggregate<int>, IHasTimestamps, IVersioned, IDeletabl
 
     public static void Configure(EntityTypeBuilder<Slip> builder)
     {
-        builder.HasIndex(s => s.Label).IsUnique(LabelTaken);
+        builder.HasIndex(s => s.Label).IsUnique().HasAnnotation("Rask:ViolationMessage", LabelTaken);
         builder.LockedBy(s => s.Month, (SlipMonth m) => m.Closed, m => $"{m.Name} is closed.");
     }
 }

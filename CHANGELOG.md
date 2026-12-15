@@ -236,6 +236,36 @@ them until tagged releases begin.
 - **Rask.Ui's editor engine follows upstream: the tree re-resolved.** `ui-editor.js` grows by 235 bytes (455329 -> 455564), within the 2048 bytes the owner lets it grow unattended (`maxGrowthBytes`, `scripts/upstream/followers.json`).
 
 ### Added
+- **`rask db rehearse` on PostgreSQL** (Rask.Cli). The release's migrations say the provider: Npgsql's model in a
+  `*.Designer.cs`. The running app says where production's database is (`rask db where`); without one,
+  `rehearsal.server`/`database` say it. The same steps, report and exit codes run through the new `rehearse-postgres.sh`:
+  a fresh `pg_dump | pg_restore` copy inside the server's container (production's owner, encoding and locale, the app's
+  role owning every object, the queued outbox held, a stale copy swept first, refused below 3× the database's size); the
+  counts, the checks and the newest row's moment, before → after; the cleanup. Rask's PostgreSQL host tables are
+  `public.jobs`, `public.outbox_messages`, … (and the names an app kept). `newest.timeZone` takes an IANA name or converts
+  a Windows one. The app's checks and query are PostgreSQL SQL (`:'TokenHash'`). A release on PostgreSQL whose production
+  is still on SQL Server is a cutover and is refused (exit 1). `rask ci sweep` drops stale PostgreSQL rehearsal copies by
+  the age in their comment. deploy.yml's `pending`/`rehearsal` jobs need no change. The SQL Server path is untouched.
+- **The app home region: `RaskCulture.HomeRegion`** (Rask.Core; owner, 2026-12-10). A `Country`: the country of the first
+  `Rask:Cultures` entry (`hu-HU` → HU; a bare language through Unicode CLDR's likely subtags: `hu` → HU, `de` → DE,
+  `en` → US, `zh-Hant` → TW), the app's and never the visitor's — a request rendered in English still reads HU. The
+  same on the server, in a browser app and in tests (adopted from the appsettings.json beside them). One declaration
+  drives everything: display follows the visitor's language, data defaults (the time zone now; the Phone/TaxNumber
+  region next) the home region. A first language CLDR knows no country for (`"xx"`) fails the start asking for one.
+  `scripts/upstream/cldr-money.py` follows the zone tables (`HomeRegions.g.cs`, `Rask.Wasm.HomeZones.g.props`); a
+  language's likely country is read off `CldrLikelySubtags.g.cs`, the one likely-subtags table `cldr-supplemental` writes
+  (`cldr_common.likely_subtags` picks its entries for both), which now carries every language CLDR's coverage names and
+  its script forms (`az-Arab`, `zh-Hant`).
+- **CLDR text and supplemental data follow upstream: `cldr-text` and `cldr-supplemental`, one `CldrData` loader** (Rask.Core;
+  owner, 2026-12-10). `scripts/upstream/cldr-text.py` writes `build/cldr/<lang>.text.json` for the languages `cldr-money`
+  covers (list patterns, relative times, compact numbers, date intervals, unit names, language names, quotation marks),
+  embedded beside the money file for `Rask:Cultures` as `Rask.Cldr.<lang>.text.json`. `scripts/upstream/cldr-supplemental.py`
+  writes `Cldr*.g.cs` (week data, territory containment with the EU, likely subtags, measurement systems and unit
+  preferences, currency cash digits and rounding, Latin-ASCII folding), trimmable. `CldrMoneyNames` became `CldrData`,
+  one internal per-language loader; `cldr_common.py` holds the languages, parent and diff logic `cldr-money` shares
+  (its output is byte-identical). Both new followers stop and open an issue when an update grows their files by more than
+  20 KB packed (`maxGrowthBytes`), and exit 75 when upstream does not answer. `THIRD-PARTY-NOTICES.txt` carries
+  the Unicode CLDR notice (Unicode License v3). No public formatting API yet.
 - **Browser readiness: the `<RaskRender>` csproj line and the readiness rules RASK331–RASK336** (Rask.Core,
   Rask.Batteries.Generators, Rask.Generators.CodeFixes, Rask.Cli; owner, 2026-12-10). `<RaskRender>server|wasm|auto</RaskRender>`
   (default server) names the app's render mode (docs/render-modes.md#render-modes); today it sets how loud the readiness
@@ -408,6 +438,21 @@ them until tagged releases begin.
   weekly `upstream.yml` job holds it to libphonenumber-csharp and opens an issue when they disagree. The public `Phone`
   value object moves onto it next.
 ### Changed
+- **BREAKING: the time zone comes from the app's home region, never the machine's** (Rask.Wire, Rask.Server, Rask.Wasm,
+  Rask.Testing; owner decision K1, 2026-12-10). With no zone named, `Clock.Zone` is the one zone of
+  `RaskCulture.HomeRegion` (`"Cultures": [ "hu" ]` → Europe/Budapest, `de` → Europe/Berlin, CLDR's primary zone where a
+  country names one), so `"StoredTimes": "Local"` needs no `"TimeZone"` beside a single-zone language. A region of
+  several zones (US, RU, BR, AU, CA, MX…; `en` is the US) with no zone named fails the server's start, listing its zones
+  and asking for `"TimeZone"`, and a browser app's **build** (`<RaskHomeZoneCheck>false</RaskHomeZoneCheck>` for a zone
+  named only in `UseTimeZone`). The machine-zone fallback is removed: an app that names no language runs on UTC, and
+  a browser app no longer shows the browser's zone — it reads `"TimeZone"` from its settings file (baked by the build)
+  like a server. An explicit zone still wins at every level (`Rask:TimeZone`, `AddRask(timeZone:)`, `c.TimeZone`,
+  `UseTimeZone`). `rask new` no longer writes the scaffolding machine's zone: it writes `"Cultures"`, and `"TimeZone"`
+  only for a region of several zones (`en`, so `America/New_York`, or what `rask new --time-zone <IANA>` names). A
+  server's `configureCulture` (and a RaskApp's `c.Cultures`) now runs once: the options the host uses are the ones the
+  home region was read from. **Upgrade:** an app listing `en` (or `pt`, `ru`…)
+  first that named no zone adds `"TimeZone"`; one that relied on the machine's zone names it; TA/Eszaf drop
+  `timeZone:` in code, their `hu` brings Europe/Budapest.
 - **BREAKING: a component handed a `DbContext` or an `IDbContextFactory<T>` is RASK331, an Error on every host**
   (Rask.Batteries.Generators; owner, 2026-12-10). A component runs where its page runs, and a page that moves to the
   browser cannot take a database connection along. Before → after:
@@ -630,6 +675,78 @@ them until tagged releases begin.
     administration tenant as none. Rails: `before_action`; Laravel: the tenancy route middleware.
 
 ### Changed
+- **BREAKING: a range says it may not overlap in its type — `Exclusive<…>` replaces `b.NoOverlap(…)`** (Rask.Data,
+  Rask.Core, Rask.Batteries.Generators, Rask.Generators; owner, 2026-12-10). Exactly as a unique value says `Unique`:
+  `public sealed partial record ChipPeriod(DateTime From, DateTime? To) : Range(From, To), Exclusive<ChipCode, Tenant>;`
+  — no two rows that share what the type arguments name (up to four: the tenant, an aggregate the row references or a
+  child's parent, a value type the row holds in exactly one property) share a moment of the range. Every property of an
+  aggregate or child holding the type gets the rule; the range is a record deriving from `Range` (or a `DateRange`).
+  The tenant is explicit: no tenant argument holds across tenants, on purpose and with no warning. A condition is
+  `ExclusiveWhen<Chip>` on the range (`public static Expression<Func<Chip, bool>> When => c => c.DriverId != null;`),
+  read as an index filter (RASK324) and held by `Chip` only (RASK327); type arguments that say no key are RASK323.
+  Half-open `[start, end)` for a `Range` — and whole days `[from, to]` for a `DateRange`, whose last day is its own, so
+  `[1st..10th]` and `[10th..20th]` now conflict (PostgreSQL `daterange(…, '[]')`) — a null end open, an empty range, a soft-deleted row, "what stood may stand", the PostgreSQL
+  `EXCLUDE` constraint, the SQL Server and SQLite triggers, the dry run and the boot refusal are as they were. The
+  refusal is said under the range's field, with no rule message: a form's dry run, and a save the database refused (the
+  row it met then looked up through a fresh context), say the catalog's new `ValidationOverlapsWith`, naming the row it
+  overlaps — "This period overlaps ABC-123, 3/1/2026 –
+  3/10/2026." / "Ütközik ezzel: ABC-123, 2026. 03. 01. – 2026. 03. 10." — by its title (the new `[Title]` attribute's
+  member, else `Name`, else the type's name; a child by its aggregate's; a `[Title] BelongsTo<X>` by X's own title, read once by its id through the tenant in flight, the type's name when no row of X answers) and its period (`Format.Value`, which now
+  writes a `Range` as its two ends and an open end as `RangeOpenEnded`, "3/1/2026 – open-ended"); only a refusal whose row
+  cannot be found (a race, `ExecuteUpdate`) says the new `ValidationOverlaps` ("This period overlaps another one." / "Ez az időszak ütközik egy
+  másikkal.").
+
+  | Before | After |
+  |---|---|
+  | `b.NoOverlap(c => c.Code, c => c.Period, "Held.");` | `record ChipPeriod(DateTime From, DateTime? To) : Range(From, To), Exclusive<ChipCode>;` |
+  | `b.NoOverlap(…).WithinRootTenant();` | the tenant as a type argument: `Exclusive<ChipCode, Tenant>` |
+  | `b.NoOverlap(…).AcrossTenants("why");` | `Exclusive<ChipCode>` (no tenant argument) |
+  | `b.NoOverlap(…).Where(c => c.DriverId != null);` | `ExclusiveWhen<Chip>` with `When` |
+  | `b.NoOverlap(c => c.Code, c => c.Period, held => ChipTexts.CodeHeldBy(held));` | gone: the catalog's `ValidationOverlapsWith` names the overlapped row |
+  | `b.NoOverlap(x => x.RoomId, x => x.StartsAt, x => x.EndsAt, "…");` | hold the two columns as one range value object |
+  | RASK197 | removed; the number is retired |
+
+  Removed: `NoOverlap(…)` (all overloads, the generated read-face ones), `.Where(…)`, `.WithinRootTenant()`,
+  `.AcrossTenants(…)` on it, analyzer RASK197 with its quick-fix. Migration: a quick-fix on the compiler's CS1061 at an old
+  `b.NoOverlap(key, x => x.Period)` — with a sentence, a `held => …` one, or none — adds `Exclusive<…>` to the range record
+  (a `BelongsTo<X>` key → `X`, `TenantId` → the tenant, a value type held once; `.WithinRootTenant()` → the tenant last,
+  a child's its root's: `b.NoOverlap(x => x.ChipCode, x => x.Period).WithinRootTenant()` → `Exclusive<ChipCode, Tenant>`)
+  and deletes the line; Fix all carries every rule of a document, project or solution. With `.Where(…)`, the from/to
+  overload, or a key whose type cannot say it (a string, an int foreign key) there is no fix: write it by hand, wrapping
+  the key in a value object ([upgrading.md](docs/upgrading.md#data)). The type arguments' order is free: the tenant is a
+  flag of the rule, not a column position.
+- **BREAKING: a unique value says so in its type — `Unique<…>` replaces `IsUnique("…")`** (Rask.Core,
+  Rask.Data, Rask.Batteries.Generators). A value object says it of itself, keeping its own base:
+  `public sealed partial record LicensePlate(string Value) : Text(Value, MaxLength: 20), Unique<Tenant>;` — every
+  property of an aggregate or child holding it gets the index, its column unchanged, a null never clashing (`Unique`
+  alone: across every tenant, a sign-in name; no reason string, no warning). There is no wrapper type on a
+  property: a plain `string` or `int` cannot be unique, give it a value object first. The markers are named as what
+  the value is, with no `I` prefix (`Unique`, `Unique<…>`, `UniqueWhen<E>`, and an exclusive range's `Exclusive<…>`, `ExclusiveWhen<E>`); Rask's suppressor RASKSUP005 answers
+  CA1715, Sonar's S101 and IDE1006 on them, so neither Rask nor the app writes a pragma or an `.editorconfig` line. The type arguments say the key:
+  `Tenant` (the type the aggregate's `IBelongsTo<Tenant>` names, or any `ITenant`) per tenant — no tenant argument means
+  global —, `Pump` within the parent (`record PistolNumber(int Value) : Integer(Value), Unique<Pump>;`),
+  `Provider, Country, Tenant` with the aggregates the row refers to. A condition lives on the value object:
+  `LiveCompany(int Value) : Integer(Value), Unique<Tenant>, UniqueWhen<QueuedFile>` with
+  `public static Expression<Func<QueuedFile, bool>> When => p => …;` becomes the index's filter. A save that breaks the
+  index is refused under the field with the catalog's sentence of the `[Display]` names ("Ilyen néven már létezik
+  tartály."). `CreateOrUpdate` and `FindOrCreate` find by each unique property (the key parameter is the value object),
+  among the rows its condition keeps. A sign-in name (`[SignInName]`) whose value object says `Unique` has that type's
+  index, and Rask.Auth adds no `(TenantKey, name)` index of its own. New diagnostics: RASK323 (a type argument the key
+  cannot read), RASK324 (a `When` no index filter holds), RASK325 (a unique index declared through the builder; its
+  quick-fix marks the value object `Unique` / `Unique<Tenant>` and deletes the line), RASK327 (a `UniqueWhen<E>`
+  value held by an entity other than `E`).
+
+  | Before | After |
+  |---|---|
+  | `b.HasIndex(x => new { x.TenantId, x.Name }).IsUnique("Ilyen név már van.");` | `record DriverName(string Value) : Text(Value), Unique<Tenant>;` |
+  | `b.HasIndex(x => x.UserName).IsUnique("…").AcrossTenants("sign-in name");` | `record UserName(string Value) : Text(Value), Unique;` |
+  | `b.HasIndex(x => new { x.PumpId, x.Number }).IsUnique("…").Field("Number");` | `record PistolNumber(int Value) : Integer(Value), Unique<Pump>;` |
+  | `public PlateNumber Plate` + `b.HasIndex(x => new { x.TenantId, x.Plate }).IsUnique("…");` on every holder | `PlateNumber : Text(Value), Unique<Tenant>` on the value object |
+  | `b.HasIndex(x => x.Company).HasFilter("…").IsUnique("…");` | `LiveCompany : Integer(Value), Unique<Tenant>, UniqueWhen<QueuedFile>` + `public LiveCompany? Company` |
+  | `.IsUnique<Driver, DriverRead>(taken => $"{taken.Name} már …")` | gone: the sentence is the catalog's |
+
+  Removed: `IsUnique(message)`, `IsUnique(taken => message)` (and the generated read-face overload), `IndexBuilder.Field(…)`,
+  and `AcrossTenants(reason)` on an index or an alternate key. EF Core's own `IsUnique()` stays.
 - **BREAKING: a stored password and a stored secret are value-object kinds, with no `Change<T>` plumbing** (Rask,
   Rask.Data, Rask.Batteries.Generators, Rask.Ui; owner, 2026-12-09).
   - A `Password` held by an aggregate is stored as its salted hash (Rask.Auth's hasher; existing bcrypt and Identity

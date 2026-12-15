@@ -16,6 +16,8 @@ host.UseCulture(c =>
     c.SupportedCultures.Add("en");
     c.SupportedCultures.Add("hu");
 });
+// English first, whose home region (the US) keeps several zones: the app names its own, the runner's.
+host.UseTimeZone("UTC");
 
 // Rask.Data over a SQLite file in the tab's in-memory file system (nothing is kept across a reload, and nothing needs to
 // be): the interceptors, NotesDb named as the context Note.Create writes through, and a context of its own for the read

@@ -1,32 +1,27 @@
-using Microsoft.EntityFrameworkCore.Metadata.Builders;
-
 namespace Rask.Testing.Database.Tests;
 
+/// <summary>A dock of a wharf: what one operator's shift holds at a time within the tenant.</summary>
+public sealed partial record ShiftDock(string Value) : Text(Value, MaxLength: 20);
+
+/// <summary>When a shift holds its dock: one operator's at a time per dock within the tenant.</summary>
+public sealed partial record ShiftHours(DateTime From, DateTime? To) : Range(From, To), Exclusive<ShiftDock, Ledger>;
+
 /// <summary>
-///     An operator's shift at a dock — one operator per dock at a time, and a ticket printed once: both refusals name the
-///     operator of the row they collide with, through its read face's navigation (HeldRowNavigationTests).
+///     An operator's shift at a dock — one operator per dock at a time: the refusal names the shift it overlaps by its
+///     title, the operator it belongs to (<c>[Title] BelongsTo&lt;WharfOperator&gt;</c>), read by its key
+///     (HeldRowNavigationTests).
 /// </summary>
 public sealed class DockShift : Aggregate<Guid>, IBelongsTo<Ledger>
 {
     private DockShift() { } // EF materialization
 
+    [Title]
     public BelongsTo<WharfOperator> Operator { get; private set; }
 
-    public string Dock { get; private set; } = "";
+    public ShiftDock Dock { get; private set; }
 
-    public string Ticket { get; private set; } = "";
+    public ShiftHours Hours { get; private set; }
 
-    public DateTime StartsAt { get; private set; }
-
-    public DateTime EndsAt { get; private set; }
-
-    internal static DockShift Of(WharfOperator by, string dock, string ticket, DateTime startsAt, DateTime endsAt) =>
-        new() { Operator = by, Dock = dock, Ticket = ticket, StartsAt = startsAt, EndsAt = endsAt };
-
-    public static void Configure(EntityTypeBuilder<DockShift> b)
-    {
-        b.NoOverlap(x => x.Dock, x => x.StartsAt, x => x.EndsAt, held => $"{held.Dock} is {held.Operator.Name}'s then.")
-            .WithinRootTenant();
-        b.HasIndex(x => x.Ticket).IsUnique(taken => $"Ticket {taken.Ticket} is {taken.Operator.Name}'s.").AcrossTenants("a ticket is printed once");
-    }
+    internal static DockShift Of(WharfOperator by, string dock, DateTime startsAt, DateTime endsAt) =>
+        new() { Operator = by, Dock = ShiftDock.Create(dock, nameof(Dock)), Hours = ShiftHours.Create(startsAt, endsAt, nameof(Hours)) };
 }

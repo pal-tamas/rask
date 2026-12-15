@@ -949,6 +949,47 @@ public sealed class NewCommandTests
         Assert.Empty(runner.Invocations);
     }
 
+    [Fact]
+    public async Task Time_zone_names_the_new_app_s_wall_clock_in_its_appsettings()
+    {
+        var (console, fs, _, command) = Build();
+
+        var exit = await command.ExecuteAsync(["Shop", "--time-zone", "Europe/London"], CancellationToken.None);
+
+        Assert.Equal(0, exit);
+        Assert.Empty(console.ErrorText);
+        var settings = fs.ReadAllText("/proj/Shop/appsettings.json");
+        Assert.Contains("\"TimeZone\": \"Europe/London\"", settings, StringComparison.Ordinal);
+        Assert.DoesNotContain("America/New_York", settings, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Time_zone_names_a_browser_app_s_wall_clock_in_the_settings_its_build_reads()
+    {
+        var (console, fs, _, command) = Build();
+
+        var exit = await command.ExecuteAsync(["Pad", "--template", "wasm", "--time-zone", "Asia/Tokyo"], CancellationToken.None);
+
+        Assert.Equal(0, exit);
+        Assert.Empty(console.ErrorText);
+        Assert.Contains("\"TimeZone\": \"Asia/Tokyo\"", fs.ReadAllText("/proj/Pad/wwwroot/appsettings.json"), StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("Europe/Atlantis", "names no time zone this machine knows")]
+    [InlineData("GMT Standard Time", "is a Windows zone id; name its IANA id instead, e.g. --time-zone Europe/London")]
+    public async Task A_time_zone_the_app_could_not_run_on_is_refused_before_anything_is_written(string zone, string refusal)
+    {
+        var (console, fs, runner, command) = Build();
+
+        var exit = await command.ExecuteAsync(["Shop", "--time-zone", zone], CancellationToken.None);
+
+        Assert.Equal(CliCommand.UsageExitCode, exit);
+        Assert.Contains(refusal, console.ErrorText, StringComparison.Ordinal);
+        Assert.False(fs.FileExists("/proj/Shop/appsettings.json"));
+        Assert.Empty(runner.Invocations);
+    }
+
     private static (StringConsole Console, FakeFileSystem Fs, FakeProcessRunner Runner, NewCommand Command) Build()
     {
         var console = new StringConsole();
