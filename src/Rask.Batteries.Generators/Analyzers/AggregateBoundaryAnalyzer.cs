@@ -46,7 +46,7 @@ public sealed class AggregateBoundaryAnalyzer : DiagnosticAnalyzer
     private static readonly DiagnosticDescriptor AggregateHeld = new(
         AggregateHeldId,
         "An aggregate holds another aggregate as its part",
-        "'{0}.{1}' is a {2}<{3}>, and {3} is its own aggregate: reference it with BelongsTo/BelongsToMany",
+        "'{0}.{1}' is a {2}<{3}>, and {3} is its own aggregate: reference it with BelongsTo on the side that belongs, or hold its keys in a part (a link row)",
         DiagnosticHelp.Category,
         DiagnosticSeverity.Error,
         isEnabledByDefault: true,
@@ -58,8 +58,9 @@ public sealed class AggregateBoundaryAnalyzer : DiagnosticAnalyzer
     private static readonly DiagnosticDescriptor ManyParents = new(
         ManyParentsId,
         "An entity is the part of more than one parent",
-        "'{0}' is held by {1} — an entity is the part of one parent: keep it in one, or make it an aggregate of its "
-        + "own that the others reference with BelongsTo",
+        "'{0}' is held by {1} — an entity is the part of one parent: split the type, one child type per parent (rows "
+        + "that each have one parent); or, for a row that is really shared, build an aggregate around it that the "
+        + "others reference with BelongsTo; a rule across parents is b.NoOverlap(...).WithinRootTenant()",
         DiagnosticHelp.Category,
         DiagnosticSeverity.Error,
         isEnabledByDefault: true,

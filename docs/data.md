@@ -984,7 +984,7 @@ public sealed class AppModel : IRaskModel
     {
         c.Properties<string>().HaveMaxLength(1000);
         c.Properties<decimal>().HavePrecision(32, 16);
-        c.Conventions.Remove(typeof(ForeignKeyIndexConvention));
+        c.Conventions.Remove(typeof(ForeignKeyIndexConvention)); // a BelongsTo's column is indexed all the same
         c.ConstraintNames(n => n.Kind switch
         {
             ConstraintKind.PrimaryKey => $"{n.Table}_pkey",

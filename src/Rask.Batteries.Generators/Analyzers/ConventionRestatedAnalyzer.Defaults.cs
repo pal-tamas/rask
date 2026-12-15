@@ -36,7 +36,7 @@ public sealed partial class ConventionRestatedAnalyzer
             "ValueGeneratedNever" => KeyGeneration(call),
             "IsConcurrencyToken" => ConcurrencyToken(call),
             "HasConversion" => Conversion(call),
-            "HasIndex" => TenantIndex(call),
+            "HasIndex" => TenantIndex(call) ?? ReferenceIndex(call),
             _ => null,
         };
     }
@@ -364,9 +364,10 @@ public sealed partial class ConventionRestatedAnalyzer
     // index away.
     private static Finding? TenantIndex(IInvocationOperation call)
     {
+        string[] tenant = [AggregateShape.TenantColumn];
         if (call.Parent is not IExpressionStatementOperation || call.TargetMethod.Parameters.Length != ReceiverCount(call) + 1 ||
             Builder(Receiver(call)) is not { } entity || !IsRootEntity(entity) || !AggregateShape.IsAggregate(entity) ||
-            AggregateShape.TenantOf(entity) is null || !LedByTheTenant(call, entity) || LedElsewhere(call, entity))
+            AggregateShape.TenantOf(entity) is null || !LedBy(call, entity, tenant) || LedElsewhere(call, entity, tenant))
         {
             return null;
         }
@@ -374,16 +375,34 @@ public sealed partial class ConventionRestatedAnalyzer
         return new Finding(Restated.TenantIndex, "every aggregate of a tenant gets an index over its TenantId");
     }
 
-    // Whether the index, key or alternate key names the tenant column first — alone, when `alone` says so.
-    private static bool LedByTheTenant(IInvocationOperation call, INamedTypeSymbol entity, bool alone = true) =>
-        Members(call, entity) is { Count: > 0 } columns && (!alone || columns.Count == 1) &&
-        Is(columns[0], StoreNames.Column([AggregateShape.TenantColumn]));
-
-    // Another index or key of the same method over the entity that starts with the tenant, or an [Index] on the class.
-    private static bool LedElsewhere(IInvocationOperation call, INamedTypeSymbol entity)
+    // HasIndex(x => x.Vehicle), the whole statement, over a BelongsTo of the entity: Rask indexes every reference's column,
+    // whether or not the app kept EF Core's ForeignKeyIndexConvention — unless another index or key of the same Configure
+    // starts with it, which Rask then counts, and the line would take the index away. A computed reference is no foreign
+    // key: its index is the app's.
+    private static Finding? ReferenceIndex(IInvocationOperation call)
     {
-        if (entity.GetAttributes().Any(static a => a.AttributeClass?.Name is "IndexAttribute" &&
-                a.ConstructorArguments.FirstOrDefault() is { Kind: TypedConstantKind.Primitive, Value: string first } && Is(first, AggregateShape.TenantColumn)))
+        if (call.Parent is not IExpressionStatementOperation || call.TargetMethod.Parameters.Length != ReceiverCount(call) + 1 ||
+            Builder(Receiver(call)) is not { } entity || !IsRootEntity(entity) ||
+            Unwrapped(Returned(Lambda(Unwrapped(Argument(call, 0))))) is not IPropertyReferenceOperation { Instance: IParameterReferenceOperation, Property: var reference } ||
+            !BelongsToShape.Is(reference) || BelongsToShape.IsComputed(reference))
+        {
+            return null;
+        }
+
+        string[] names = [reference.Name, BelongsToShape.KeyName(reference)];
+        return LedElsewhere(call, entity, names) ? null : new Finding(Restated.ReferenceIndex, "every BelongsTo's column gets an index");
+    }
+
+    // Whether the index, key or alternate key names one of the members first — alone, when `alone` says so.
+    private static bool LedBy(IInvocationOperation call, INamedTypeSymbol entity, string[] members, bool alone = true) =>
+        Members(call, entity) is { Count: > 0 } columns && (!alone || columns.Count == 1) &&
+        members.Any(m => Is(columns[0], StoreNames.Column([m])));
+
+    // Another index or key of the same method over the entity that starts with one of the members, or an [Index] on the class.
+    private static bool LedElsewhere(IInvocationOperation call, INamedTypeSymbol entity, string[] members)
+    {
+        if (entity.GetAttributes().Any(a => a.AttributeClass?.Name is "IndexAttribute" &&
+                a.ConstructorArguments.FirstOrDefault() is { Kind: TypedConstantKind.Primitive, Value: string first } && members.Any(m => Is(first, m))))
         {
             return true;
         }
@@ -398,7 +417,7 @@ public sealed partial class ConventionRestatedAnalyzer
             .Where(i => i != call.Syntax && i.Expression is MemberAccessExpressionSyntax { Name.Identifier.ValueText: "HasIndex" or "HasKey" or "HasAlternateKey" })
             .Select(i => model.GetOperation(i))
             .OfType<IInvocationOperation>()
-            .Any(other => SymbolEqualityComparer.Default.Equals(Builder(Receiver(other)), entity) && LedByTheTenant(other, entity, alone: false));
+            .Any(other => SymbolEqualityComparer.Default.Equals(Builder(Receiver(other)), entity) && LedBy(other, entity, members, alone: false));
     }
 
     // The entity property `b.Property(x => x.A)` names, the chain made on an entity's own builder.

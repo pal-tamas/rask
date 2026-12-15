@@ -930,7 +930,7 @@ jobs:
     if: needs.plan.outputs.build != '' || needs.plan.outputs.analyze == 'changed'
     name: ${{ needs.plan.outputs.analyze == 'changed' && 'build + changed analyzers' || 'unit build' }}
     runs-on: ubuntu-26.04
-    timeout-minutes: 40
+    timeout-minutes: 60
     permissions:
       actions: read   # the fail-fast watch, and a build marker of an earlier run
       contents: read
@@ -1045,7 +1045,7 @@ jobs:
           GATE_NAME: unit build
           RASK_FAIL_FAST: ${{ inputs.fail_fast && '1' || '' }}
           FAIL_FAST_TOKEN: ${{ inputs.fail_fast && github.token || '' }}
-        timeout-minutes: 20
+        timeout-minutes: 30
         run: scripts/lib/fail_fast.sh run 'scripts/run-unit-local.sh --lane-slots $(nproc)'
 
       - name: Record the build

@@ -269,6 +269,16 @@ public sealed partial class UiAppFrameTests
     }
 
     [Fact]
+    public void An_editor_address_says_the_list_once_in_the_trail()
+    {
+        var page = Page.Visit("/ui-app-frame/drivers/new");
+
+        var steps = page.FindAll("[data-ui-header] [data-ui-breadcrumbs-item]");
+
+        Assert.Equal(["", "Drivers"], steps.Select(step => step.TextContent.Trim()));
+    }
+
+    [Fact]
     public async Task The_way_back_to_a_list_keeps_its_filters_and_leaves_its_dialog_closed()
     {
         var page = Page.Visit("/ui-app-frame/drivers/new?q=ada&page=2");
