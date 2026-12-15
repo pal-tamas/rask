@@ -293,6 +293,17 @@ them until tagged releases begin.
   nothing changes. An app that wrote the lines back sees no migration — `HasIndex(x => x.Vehicle)` is that very index —
   and a lone one is now [RASK192](docs/diagnostics.md#rask192) (a suggestion; its quick-fix deletes it). One without them
   gets a `CreateIndex` per reference, added only where the database lacks it (`Rask:IfMissing`).
+- **A page that throws `NotFound` as it renders is answered by the app's not-found page** (Rask.Core). An editor at
+  `/crew/{id}/edit` that threw `NotFound` for an id it cannot read got a bare 404 with no page (a JSON problem document in an
+  app with problem details), because the router, run again after the boundary caught the throw, still held the failed walk's
+  route and drew the page that threw. The boundary now puts the route back, so the not-found page is drawn in its layout.
+- **`AnimationsDone` and `AsPhone` settle or fail within the site's patience** (Rask.Testing.Playwright). They awaited each
+  animation's `finished` in an `evaluate`, which has no timeout, so an animation that never finished hung a walk for good.
+  They now poll for no finite animation running and give up at `RaskSite.Patience` with a `TimeoutException` naming the
+  animations still running and the page.
+- **The breadcrumb trail says the list once at an editor's address** (Rask.Ui). `Ui.AppFrame` wrote the list twice at
+  `/drivers/new` and `/drivers/7/edit` (a link back to the list, then the page's own title, the same words). The editor's
+  address is the list with its dialog open, so the trail is the list's: home › group › list.
 - **A save after EF Core built the model again is written, not refused** (Rask.Data). What a `Find` read is remembered
   for the next `Save` as values of the model it was read through. EF Core keeps the models of every context sharing
   its internal services in one cache of bounded size and builds one again once the cache lets it go, and its new
