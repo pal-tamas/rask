@@ -29,6 +29,17 @@ public sealed partial class Crew : Aggregate<int>, IVersioned, IUpdatable, IDele
     /// <summary>The crew member's name.</summary>
     public string Name { get; private set; } = "";
 
+    /// <summary>A name is at most 40 characters: what every save of a crew member asks.</summary>
+#pragma warning disable S1144 // found by convention: the generated domain rules reach it, as every save asks it
+    protected override async IAsyncEnumerable<Problem> Saving()
+    {
+        if (Name.Length > 40)
+        {
+            yield return Problem.At(Name, Rules.TooLong(40));
+        }
+    }
+#pragma warning restore S1144
+
     /// <summary>The captain stays: what the editor's Delete tries first and shows.</summary>
 #pragma warning disable S1144 // found by convention: the generated domain rules reach it, as every delete asks it
     protected override async IAsyncEnumerable<Problem> Deleting()
