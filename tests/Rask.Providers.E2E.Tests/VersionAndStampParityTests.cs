@@ -182,15 +182,19 @@ public abstract class VersionAndStampParityTests(ProviderLeg leg) : ParityTests<
             await made.Save(cancellationToken: Ct);
             var fresh = await StampedCrate.Find(made.Id, Ct);
             await fresh.Save(cancellationToken: Ct);
-            var untouched = await StampedCrate.Find(made.Id, Ct);
-            untouched.Relabel("B");
-            await untouched.Save(cancellationToken: Ct);
+
+            // Read back as the save of nothing left it, before the same row is changed below.
+            var stored = await StampedCrate.Find(made.Id, Ct);
+            var untouched = (stored.CreatedAt, stored.UpdatedAt, stored.Version);
+            stored.Relabel("B");
+            await stored.Save(cancellationToken: Ct);
             var after = await StampedCrate.Find(made.Id, Ct);
             return (fresh, untouched, after);
         });
 
         Assert.InRange(created.CreatedAt.Utc, start, DateTimeOffset.UtcNow.AddMinutes(5));
         Assert.Equal(created.CreatedAt, created.UpdatedAt);
+        Assert.Equal(1, created.Version.Value);
         Assert.Equal(created.CreatedAt.Utc.UtcTicks, unchanged.CreatedAt.Utc.UtcTicks);
         Assert.Equal(created.UpdatedAt.Utc.UtcTicks, unchanged.UpdatedAt.Utc.UtcTicks);
         Assert.Equal(1, unchanged.Version.Value);
@@ -200,31 +204,6 @@ public abstract class VersionAndStampParityTests(ProviderLeg leg) : ParityTests<
     }
 
     // TEMPORARY diagnosis (domain-model car): what a save of nothing marks modified.
-    [Fact]
-    public async Task Diagnose_a_save_of_nothing()
-    {
-        RequireServer();
-
-        var report = await OnTheSurface(async () =>
-        {
-            var made = StampedCrate.Labelled("A");
-            await made.Save(cancellationToken: Ct);
-            var fresh = await StampedCrate.Find(made.Id, Ct);
-            await using var db = Db.CreateContext();
-            var remembered = AggregateSave.ReadOf(fresh) is null ? "nothing remembered" : "remembered";
-            var seen = new System.Text.StringBuilder();
-            db.ChangeTracker.StateChanged += (_, e) => seen.Append(e.OldState).Append(" -> ").Append(e.NewState).Append(" | ")
-                .Append(string.Join("; ", e.Entry.Properties.Where(static p => p.IsModified)
-                    .Select(static p => $"{p.Metadata.Name}: {p.OriginalValue} -> {p.CurrentValue}")))
-                .Append(" | ").AppendLine(Environment.StackTrace);
-            await AggregateSave.StageAsync(db, fresh, Ct);
-            await StaleWrite.SaveAsync(db, Ct);
-            return remembered + " | " + seen;
-        });
-
-        Assert.Fail(report);
-    }
-
     [Fact]
     public async Task A_protected_and_a_private_stamp_are_written_all_the_same()
     {
