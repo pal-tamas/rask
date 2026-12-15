@@ -20,7 +20,7 @@ public sealed class FullTextModelSearchTests : IDisposable
             TestMigrations.Apply(db);
             db.Database.ExecuteSqlRaw(
                 """
-                INSERT INTO "Posts" ("Id", "Title", "Body", "CreatedAt", "UpdatedAt", "Version") VALUES
+                INSERT INTO "Posts" ("Id", "Title", "Body", "created_at", "updated_at", "Version") VALUES
                   (1, 'Charlie', 'search search search', '2026-01-01 00:00:00', '2026-01-01 00:00:00', 1),
                   (2, 'Alpha', 'a long body that mentions search once among many other words', '2026-01-01 00:00:00', '2026-01-01 00:00:00', 1),
                   (3, 'Bravo', 'nothing relevant', '2026-01-01 00:00:00', '2026-01-01 00:00:00', 1);
