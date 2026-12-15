@@ -169,9 +169,10 @@ public sealed partial class TutorialChapterBuildE2ETests
 
             await Build(testsCsproj, "chapter 9");
 
-            // --- Chapter 10: the ops page, over every battery's own table ---
+            // --- Chapter 10: the ops page, over every battery's own table, and the service it reads through ---
             var ops = Path.Combine(projectDir, "Features", "Ops");
             Write(fs, ops, "OpsPage.cs", Pick(ch10, "[Route(\"/ops\")]", "10"));
+            Write(fs, projectDir, "Program.cs", Pick(ch10, "app.Services.AddScoped<OpsStats>();", "10"));
 
             await Build(testsCsproj, "chapter 10");
 

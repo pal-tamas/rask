@@ -327,7 +327,8 @@ them until tagged releases begin.
   browser cannot take a database connection along. Before → after:
   `public sealed partial class PumpsPage(IDbContextFactory<TaDomain> contexts) : Component { … PumpStore.History(contexts, ids) … }`
   → `public sealed partial class PumpsPage(PumpStore store) : Component { … store.History(ids) … }` — read in a `Query`
-  over the read face, or through a service (it opens the context) or an entry.
+  over the read face, or through a service (it opens the context) or an entry. The tutorial's ops page (chapter 10) reads
+  the batteries' tables through an `OpsStats` service now, registered with `app.Services.AddScoped<OpsStats>();`.
 - **BREAKING: RASK260 reads into the lambdas `Render` runs in place, and names `.On<E>()` for a service's own state**
   (Rask.Batteries.Generators; 2026-12-10). A read inside `pistols.Select(p => …)` (any LINQ operator, `List.ConvertAll`/
   `ForEach`/`Find`…) and the members it calls is now an Error like one written in `Render` itself, a synchronous service
