@@ -53,6 +53,6 @@ public sealed partial class AppFrameExample : Component
     private static Component Account(string key) =>
         Ui.Menu[
             Ui.MenuItem.Key(key).Icon(Ui.IconName.ArrowRightStartOnRectangle)
-                .OnClick(() => Go.To(Routes.UiAppFramePage()))["Sign out"]
+                .OnClick(() => Routes.UiAppFramePage().Go())["Sign out"]
         ];
 }
