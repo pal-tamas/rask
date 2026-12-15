@@ -13,7 +13,6 @@ Rask.Auth.PasskeyRead.UpdatedAt.get -> Rask.Values.Moment!
 Rask.Auth.Session.ExpiresAt.get -> Rask.Values.Moment!
 Rask.Auth.Session.LastSeenAt.get -> Rask.Values.Moment!
 Rask.Auth.SessionRead.CreatedAt.get -> Rask.Values.Moment!
-Rask.Auth.SessionRead.DeletedAt.get -> Rask.Values.Moment?
 Rask.Auth.SessionRead.ExpiresAt.get -> Rask.Values.Moment!
 Rask.Auth.SessionRead.LastSeenAt.get -> Rask.Values.Moment!
 Rask.Auth.SessionRead.UpdatedAt.get -> Rask.Values.Moment!

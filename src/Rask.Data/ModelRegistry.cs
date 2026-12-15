@@ -3,6 +3,7 @@ using System.ComponentModel;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.DependencyInjection;
+using Rask.Values;
 
 namespace Rask.Data;
 
@@ -111,6 +112,9 @@ public static class ModelRegistry
 
         // A BelongsTo's index or rule written after ApplyRaskConventions moves onto its column; one never mapped is refused.
         configurationBuilder.Conventions.Add(static _ => new BelongsToConvention());
+
+        // Every RowVersion is the int its column holds — an aggregate's Version in a context that maps it on its own too.
+        configurationBuilder.Properties<RowVersion>().HaveConversion<RowVersionConverter>();
 
         MoneyColumnsConvention.Add(configurationBuilder); // currency char(3), country char(2), money decimal(28, 9)
         CodeColumnsConvention.Add(configurationBuilder); // a code declared in code: its stored value, fuel_type_id for an id
