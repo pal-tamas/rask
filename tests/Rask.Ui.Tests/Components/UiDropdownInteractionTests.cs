@@ -118,7 +118,7 @@ public partial class UiDropdownInteractionTests
             Ui.Menu[Ui.MenuItem.Icon(Ui.IconName.ArrowRightStartOnRectangle).OnClick(() => signedOut++)["Kijelentkezés"]]
         ]);
 
-        var row = Regex.Match(page.Html, "<button\\b[^>]*>(?:(?!</button>).)*?Kijelentkezés.*?</button>", RegexOptions.Singleline).Value;
+        var row = Regex.Match(page.Html, "<(?:button|a)\\b[^>]*role=\"menuitem\"[^>]*>").Value;
 
         Assert.Contains("data-rask-on-click", row, StringComparison.Ordinal);
         Assert.Contains("data-ui-menu-item-has-icon", row, StringComparison.Ordinal);
