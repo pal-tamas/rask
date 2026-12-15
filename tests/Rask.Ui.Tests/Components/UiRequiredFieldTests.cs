@@ -1,4 +1,3 @@
-using System.ComponentModel.DataAnnotations;
 using Rask.Core.Forms;
 using Rask.Testing;
 using Rask.UiTests.Flux;
@@ -9,7 +8,7 @@ using static Rask.Markup;
 
 /// <summary>
 ///     A kit control bound to a field that must be filled says <c>aria-required</c>, on the element that carries
-///     its other <c>aria-*</c>, whether the model's type registered the field or the member is <c>[Required]</c>.
+///     its other <c>aria-*</c>, whether the model's type registered the field or the member's own type cannot be left empty.
 /// </summary>
 public partial class UiRequiredFieldTests
 {
@@ -116,13 +115,17 @@ public partial class UiRequiredFieldTests
     }
 
     [Fact]
-    public void A_control_says_aria_required_for_a_member_that_carries_the_attribute()
+    public void A_control_says_aria_required_for_a_member_its_type_requires_on_a_model_nothing_registered_for()
     {
-        var trip = new Trip();
+        var stay = new Stay();
 
-        var page = Rendered.Render(() => Ui.Input.Bind(() => trip.Passport).Label("Passport").Id("passport"));
+        var page = Rendered.Render(() => Div[
+            Ui.Input.Bind(() => stay.Nights).Label("Nights").Id("nights"),
+            Ui.Input.Bind(() => stay.Guests).Label("Guests").Id("guests")
+        ]);
 
-        Assert.True(page.Exists("input#passport[aria-required=\"true\"]"));
+        Assert.True(page.Exists("input#nights[aria-required=\"true\"]"));
+        Assert.False(page.Exists("input#guests[aria-required]"));
     }
 
     [Fact]
@@ -175,6 +178,14 @@ public partial class UiRequiredFieldTests
         internal static bool IsRequired(string property) => property is nameof(Street);
     }
 
+    // A model written by hand that registers nothing: a number held without `?` is required by its type.
+    private sealed class Stay
+    {
+        public int Nights { get; set; } = 1;
+
+        public int? Guests { get; set; }
+    }
+
     // What a generator emits for a model: required is said by the type, with no attribute on the member.
     private sealed class Trip
     {
@@ -184,8 +195,6 @@ public partial class UiRequiredFieldTests
         public TimeOnly At { get; set; } = new(9, 30);
         public bool Agreed { get; set; }
         public int Bags { get; set; } = 1;
-
-        [Required] public string Passport { get; set; } = "";
 
         public string Notes { get; set; } = "";
         public string Seat { get; set; } = "hu";

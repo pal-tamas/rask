@@ -1,5 +1,5 @@
-using System.ComponentModel.DataAnnotations;
 using System.Globalization;
+using Rask.Values;
 
 namespace Rask.Site.Features.UiDocs.Examples;
 
@@ -12,7 +12,7 @@ public sealed partial class DayAndTimePartsExample : Component
     protected override Component? Render() =>
         Div.Class("space-y-3")[
             Form.Model(_slot).OnSubmit(Save).Id("udt-parts-form").Class("max-w-md space-y-6")[
-                Ui.DayAndTime.Bind(() => _slot.Day, () => _slot.Time).Label("Delivered").Id("udt-parts"),
+                Ui.DayAndTime.Bind(() => _slot.Day, () => _slot.Time).Label("Delivered").Id("udt-parts").AriaRequired(() => true),
                 Ui.Button.Type(Ui.ButtonType.Submit).Primary["Save"]
             ],
             Ui.Text.Id("udt-parts-said")[_said]
@@ -22,22 +22,28 @@ public sealed partial class DayAndTimePartsExample : Component
         _said = "Saved " + slot.Day?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)
                 + " at " + slot.Time?.ToString("HH:mm", CultureInfo.InvariantCulture) + ".";
 
-    public sealed class Slot
+    // Both parts are required, and nothing is delivered on a Sunday: the model's own rules, each under the part it is about.
+    public sealed class Slot : IRules
     {
-        [Required]
-        [NoSunday]
         public DateOnly? Day { get; set; }
 
-        [Required]
         public TimeOnly? Time { get; set; }
-    }
 
-    // A rule of the day alone: nothing is delivered on a Sunday.
-    [AttributeUsage(AttributeTargets.Property)]
-    private sealed class NoSundayAttribute : ValidationAttribute
-    {
-        public override bool IsValid(object? value) => value is not DateOnly { DayOfWeek: DayOfWeek.Sunday };
+        public async IAsyncEnumerable<Problem> Rules()
+        {
+            if (Day is null)
+            {
+                yield return Problem.At(Day, "The Day field is required.");
+            }
+            else if (Day.Value.DayOfWeek == DayOfWeek.Sunday)
+            {
+                yield return Problem.At(Day, "Nothing is delivered on a Sunday.");
+            }
 
-        public override string FormatErrorMessage(string name) => "Nothing is delivered on a Sunday.";
+            if (Time is null)
+            {
+                yield return Problem.At(Time, "The Time field is required.");
+            }
+        }
     }
 }

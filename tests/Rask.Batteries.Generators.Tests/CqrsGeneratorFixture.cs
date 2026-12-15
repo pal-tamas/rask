@@ -6,8 +6,8 @@ namespace Rask.Batteries.Generators.Tests;
 /// </summary>
 internal static class CqrsGeneratorFixture
 {
-    // The source under test implements Rask.Cqrs interfaces, and the generated code calls into
-    // Rask.Cqrs + Microsoft.Extensions.DependencyInjection — pull both in so GeneratedCompileErrors
+    // The source under test implements Rask's event interfaces, and the generated code calls into
+    // Rask.Core + Microsoft.Extensions.DependencyInjection — pull both in so GeneratedCompileErrors
     // can validate that the emitted code actually compiles.
     public static GeneratorRun Run(string source) =>
         GeneratorHarness.Run(

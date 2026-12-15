@@ -1,7 +1,7 @@
-using System.ComponentModel.DataAnnotations;
 using Rask.Core;
 using Rask.Core.Forms;
 using Rask.Core.Routing;
+using Rask.Values;
 using Rendered = Rask.Testing.Rendered;
 
 namespace Rask.UiTests.Components;
@@ -37,18 +37,30 @@ public sealed partial class OperationFormStartingPage : Component
             ]]
         ];
 
-    /// <summary>The form's model: a tank's pistols as rows.</summary>
-    public sealed class TankInput
+    /// <summary>The form's model: a tank's pistols as rows, each of which must say its number.</summary>
+    public sealed class TankInput : IRules
     {
         /// <summary>The rows.</summary>
         public List<PistolRow> Pistols { get; set; } = [];
+
+        /// <inheritdoc />
+        public async IAsyncEnumerable<Problem> Rules()
+        {
+            for (var i = 0; i < Pistols.Count; i++)
+            {
+                if (string.IsNullOrWhiteSpace(Pistols[i].Number))
+                {
+                    var at = i;
+                    yield return Problem.At(() => Pistols[at].Number, "A pistol needs its number.");
+                }
+            }
+        }
     }
 
     /// <summary>One pistol.</summary>
     public sealed class PistolRow
     {
         /// <summary>The pistol's number on the pump.</summary>
-        [Required(ErrorMessage = "A pistol needs its number.")]
         public string? Number { get; set; }
     }
 }

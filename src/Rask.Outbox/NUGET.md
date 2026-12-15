@@ -28,7 +28,7 @@ public static class Receipts
 }
 
 // Program.cs
-builder.Services.AddRaskCqrs();
+builder.Services.AddRaskEvents();
 builder.Services.AddRaskOutbox<AppDbContext>(o => o.PollInterval = 5.Seconds);
 
 builder.Services.AddDbContextFactory<AppDbContext>((sp, o) => o

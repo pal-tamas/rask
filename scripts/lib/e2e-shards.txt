@@ -20,7 +20,6 @@
 
 # Shard 1: 541 s of journeys (train 20, ci run 48544126038).
 WasmExampleTests 1
-AsyncAttributeWasmTests 1
 UiKitLayoutTests 1
 UiKitFeedbackTests 1
 UiKitListActionsTests 1
@@ -59,7 +58,6 @@ UiKitSelectTests 3
 UiKitFormControlsTests 3
 UiKitEditorTests 3
 UiKitNavigationTests 3
-FluentRulesInTypeWasmTests 3
 DarkModeTests 3
 UiKitCarouselTests 3
 UiKitNotFoundAndForbiddenTests 3

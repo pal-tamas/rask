@@ -175,7 +175,7 @@ internal static class RaskBatteryWiring
 
     private static void WireEvents(IServiceCollection services)
     {
-        // Events, and the check a job's payload passes at Jobs.Enqueue: its DataAnnotations and its AbstractValidator<T>.
+        // Events, and the check a job's payload passes at Jobs.Enqueue: its own IRules.Rules().
         services.AddRaskEvents();
         services.AddRaskPayloadValidation();
     }
@@ -220,11 +220,9 @@ internal static class RaskBatteryWiring
             services.AddRaskPwa(manifest);
         }
 
-        // The ASYNC half for HTTP endpoints, which the platform cannot supply: MVC's ModelState and
-        // Validator.TryValidateObject are both synchronous, so the discovered AbstractValidator<T> — and
-        // above all a MustAsync rule inside it — has nowhere to run on a controller action or a minimal
-        // API. Registered off the validation battery rather than the API one: a minimal API is an
-        // endpoint whether or not this app maps controllers, and validation has to mean the same thing at every seam.
+        // A body's own Rules() — asynchronous, as they may ask the store — on a controller action and a minimal API
+        // alike, answered as one 422. Registered whether or not this app maps controllers: a minimal API is an
+        // endpoint either way, and validation has to mean the same thing at every seam.
         services.AddRaskApiValidation();
     }
 

@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using Rask.Core;
+using Rask.Core.Forms;
 
 namespace Rask.UiTests.Components;
 
@@ -66,9 +67,12 @@ public partial class UiRequiredBadgeTests
         Assert.Contains(">Required</span>", html, StringComparison.Ordinal);
     }
 
+    // What a generated model registers: its email must be filled.
     private sealed class Signup
     {
-        [Required, Display(Name = "Work email")] public string Email { get; set; } = "";
+        static Signup() => RaskValidation.RegisterRequiredFields(typeof(Signup), static name => name == nameof(Email));
+
+        [Display(Name = "Work email")] public string Email { get; set; } = "";
 
         public string? Nickname { get; set; }
     }

@@ -1,4 +1,3 @@
-using System.ComponentModel.DataAnnotations;
 using Microsoft.Playwright;
 using Rask.Core;
 using Rask.Core.Routing;
@@ -234,7 +233,6 @@ public sealed class ConfirmLeaveHookTests(PlaywrightFixture playwright) : IClass
 
 internal sealed class Minutes
 {
-    [Required]
     public string Title { get; set; } = "";
 
     public string Body { get; set; } = "";
@@ -271,7 +269,7 @@ public sealed partial class LeaveGuardPage(RouteState route) : Component
         string.Equals(route.Path, "/", StringComparison.Ordinal)
             ? Div[
                 Form.Model(_minutes).OnSubmit(Save).OnInvalidSubmit(_ => _refused++).NoValidate(true).ConfirmLeave("Leave without saving?")[
-                    Input.Bind(() => _minutes.Title).Id("title"),
+                    Input.Bind(() => _minutes.Title).Id("title").Validate(static title => string.IsNullOrWhiteSpace(title) ? [Rules.Required] : []),
                     Input.Bind(() => _minutes.Body).Id("body"),
                     Button.Type(ButtonType.Submit).Id("save")["save"]
                 ],

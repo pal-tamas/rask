@@ -11,7 +11,7 @@ using Rask.Generators.Shared;
 namespace Rask.Batteries.Generators;
 
 /// <summary>
-/// Emits a reflection-free event table for Rask.Cqrs. For every event handler (<c>IEventHandler</c>,
+/// Emits a reflection-free event table for Rask's events. For every event handler (<c>IEventHandler</c>,
 /// <c>IDurableHandler</c>, and a component that hears an event) it registers a closed-generic invoker and the
 /// handler's DI descriptor into <c>EventRegistry</c> from a per-assembly <c>[ModuleInitializer]</c>. No runtime
 /// reflection or assembly scanning — the trimmer keeps handler constructors alive via <c>[DynamicDependency]</c>.

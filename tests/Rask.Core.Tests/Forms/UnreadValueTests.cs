@@ -1,5 +1,5 @@
-using System.ComponentModel.DataAnnotations;
 using Rask.Core.Forms;
+using Rask.Wire;
 
 #pragma warning disable RASK014 // test-defined Component subclasses have no generated factories
 
@@ -17,6 +17,11 @@ public partial class UnreadValueTests
     private const string Range = "The number is out of range.";
     private const string Date = "Enter a valid date.";
     private const string Time = "Enter a valid time.";
+
+    // What a generated model registers: Weight is required though it is held as `int?`, and the plain numbers its type
+    // cannot leave empty are required as they were on a model nothing registered for.
+    static UnreadValueTests() => RaskValidation.RegisterRequiredFields(
+        typeof(Tank), static name => name is nameof(Tank.Weight) or nameof(Tank.Count) or nameof(Tank.Valves) or nameof(Tank.Ratio));
 
     private static Rendered Field(Tank m, string member, Action<EditContext> probe) => Rendered.Render(() => Form.Model(m)[
         member switch
@@ -94,7 +99,7 @@ public partial class UnreadValueTests
         await page.On("input").Change("");
 
         Assert.Null(m.Weight);
-        Assert.Equal(["The Weight field is required."], ctx!.GetValidationMessages());
+        Assert.Equal([Rules.Required], ctx!.GetValidationMessages());
     }
 
     [Fact]
@@ -393,7 +398,7 @@ public partial class UnreadValueTests
         var page = Rendered.Render(() => Form.Model(m).OnSubmit(_ =>
         {
             saves++;
-            throw new ValidationException(new ValidationResult("The store says no.", [nameof(Tank.Weight)]), null, null);
+            throw new FieldsRefused([new FieldFailure("The store says no.", [nameof(Tank.Weight)])]);
         })[Input.Bind(() => m.Weight), Test.EditContextProbe(c => ctx = c)]);
 
         await page.On("input").Change("1.5");
@@ -414,7 +419,6 @@ public partial class UnreadValueTests
 
     private sealed class Tank
     {
-        [Required]
         public int? Weight { get; set; } = 7;
 
         public long Count { get; set; } = 3;

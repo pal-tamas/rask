@@ -1,4 +1,3 @@
-using System.ComponentModel.DataAnnotations;
 using Rask.Core.Forms;
 using Rask.Testing;
 using Rask.Values;
@@ -16,8 +15,12 @@ public sealed class UiRequiredValueTests
 {
     private const string Typed = "#at [data-rask-segments] input[type=\"hidden\"]";
 
-    static UiRequiredValueTests() =>
+    static UiRequiredValueTests()
+    {
         RaskValidation.RegisterRequiredFields(typeof(Generated), static property => property is nameof(Generated.Day) or nameof(Generated.Vehicle));
+        RaskValidation.RegisterRequiredFields(typeof(Plan), static property => property is nameof(Plan.Days) or nameof(Plan.Floor));
+        RaskValidation.RegisterRequiredFields(typeof(Registration), static property => property is nameof(Registration.Scan));
+    }
 
     private static Rendered Drawn(object model, Func<Rask.Core.Component> control, Action saved) =>
         Acting.Render(() => Form.Model(model).OnSubmit(_ => saved())[control()]);
@@ -189,17 +192,17 @@ public sealed class UiRequiredValueTests
         public int? Vehicle { get; set; }
     }
 
+    // What a generated form model registers: a day must be ticked, and the floor is required by its type.
     private sealed class Plan
     {
-        [Required]
         public List<int> Days { get; set; } = [];
 
         public int Floor { get; set; }
     }
 
+    // What a generated form model registers: the scan must be given.
     private sealed class Registration
     {
-        [Required]
         public Upload? Scan { get; set; }
     }
 }

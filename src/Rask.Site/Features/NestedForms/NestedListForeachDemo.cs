@@ -22,7 +22,7 @@ public sealed partial class NestedListForeachDemo : Component
             var captured = item; // foreach already captures per-iteration but make it loud.
             rows.Add(Ui.TableRow.Key(captured.Id)[
                 Ui.TableCell[
-                    Ui.Input.Bind(() => captured.Description).Label("Description").ShowValidation(false),
+                    Ui.Input.Bind(() => captured.Description).Label("Description").MaxLength(80).AriaRequired(() => true).ShowValidation(false),
                     Validation.Message.Template(FieldError).For(() => captured.Description)
                 ],
                 Ui.TableCell.Style("width: 6rem;")[

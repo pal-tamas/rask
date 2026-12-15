@@ -272,8 +272,7 @@ changed before it threw, and the next click is answered. Press the button twice:
 <!-- demo:refused-handler -->
 
 Any exception that carries field failures is a refusal the same way: `IFieldFailures`, which `Conflict`,
-`NotFound`, `UnprocessableContent` and `Forbidden` all are, or a
-`System.ComponentModel.DataAnnotations.ValidationException`. The store's own refusals arrive like that:
+`NotFound`, `UnprocessableContent` and `Forbidden` all are. The store's own refusals arrive like that:
 
 ```csharp
 // The confirm button of a list's bin. The store refuses: "The trailer cannot be deleted: a waybill refers to it. Delete or change that waybill first."
@@ -288,7 +287,7 @@ The sentence is the refusal's own, the same in Development and in Production. Se
 exception are one toast, each different sentence once, in order. A failure that names fields is said in the
 toast as well: outside a form there is no field to put it under ([in a form](forms-validation.md#the-database-said-no)
 it goes there). The exception is recognised inside an `AggregateException` or a `TargetInvocationException`
-too; a class of your own derived from `ValidationException` is not a refusal. Every other exception trips
+too. Every other exception trips
 the boundary you wrote around it, or is [a handler that fails](#a-handler-that-fails). A refusal in a
 hand-wired host whose layout draws no toasts goes to the boundary too — there would be nowhere to read it.
 

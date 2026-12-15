@@ -33,9 +33,9 @@ Input.Bind(() => _model.Address.Street)
 Validation.Message.Template(errs => Div.Class("err")[errs[0]]).For(() => _model.Address.Street),
 ```
 
-**Attributes on a nested model are also supported.** Where the models carry DataAnnotations — as the
-demos on this page do — the form's built-in pass covers the whole reachable graph, with no per-level
-opt-in and nothing declared.
+**Rules on a nested model.** A nested member held as a value object is checked as its field is committed, at any
+depth; a rule across the rows or the parts goes in the model's `Rules()` (`IRules`), each `Problem` named by its path
+— `Problem.At(() => Lines[i].Quantity, "…")` — and shown under that row's field.
 
 **Collection binding — `foreach` + per-item capture** (the canonical pattern). Each iteration closes
 over a distinct `item`, so each row's lambda targets its own instance:
@@ -71,16 +71,14 @@ for (var idx = 0; idx < _model.Items.Count; idx++)
 setter — declare them `{ get; set; }`, or use the indexer pattern with a manual handler that replaces
 the slot (`_model.Items[i] = _model.Items[i] with { Field = newValue }`).
 
-**FluentValidation nesting** uses `SetValidator(...)` and `RuleForEach(...).SetValidator(...)`; Rask
-routes the dotted `error.PropertyName` (`Address.Street`, `Lines[0].Quantity`) back to the runtime
-sub-instance so `Validation.Message.Template(…).For(() => _model.Address.Street)` reads the right slot.
+A problem's path (`Address.Street`, `Lines[0].Quantity`) is routed back to the runtime sub-instance, so
+`Validation.Message.Template(…).For(() => _model.Address.Street)` reads the right slot.
 
 > **Trimming.** Validating a nested graph reflects over every reachable model type. Whatever
 > preserves the root model's public properties (`[DynamicallyAccessedMembers]`, a routed page, or a
 > trimmer descriptor) must extend to every nested type.
 
-The four patterns, live — sub-object binding, `foreach` and indexer collection binding, and
-FluentValidation nesting:
+The patterns, live — sub-object binding, and `foreach` and indexer collection binding:
 
 <!-- demo:nested-subobject -->
 
@@ -88,7 +86,6 @@ FluentValidation nesting:
 
 <!-- demo:nested-list-indexer -->
 
-<!-- demo:nested-fluent -->
 
 A nested graph with **async** validators and live totals rolling up from the rows:
 
@@ -130,7 +127,7 @@ Ui.CheckboxGroup.Values(_interests).Label("Interests").OnChange(next => _interes
   ([validation](forms-validation.md#inline-validation)). `Ui.RadioGroup` renders the radio whose `Value` equals the current value `checked` and sets the
   bound property on select; `Ui.CheckboxGroup` writes the bound collection, in the order the checkboxes
   are written (membership by `EqualityComparer<T>.Default`). Each change calls `NotifyFieldChanged` +
-  `NotifyFieldTouched` + `ValidateField`, so DataAnnotations / FluentValidation rules apply.
+  `NotifyFieldTouched` + `ValidateField`, so the field's rules and the model's `Rules()` apply.
 - A choice takes `Label`, `Description`, `Disabled` and (in a card, a segment or a button) `Icon`. The
   group's variant picks the look — `.Cards`, `.Pills`, `.Buttons`, and `.Segmented` on a radio group —
   while keeping a real `<input type="radio">`/`<input type="checkbox">` inside each label, so the arrow

@@ -29,9 +29,9 @@ public sealed class SavedEventsTests
         await using var database = await TestDatabase.Start<PumpsContext>(cancellationToken: Ct);
         var refused = Ledger.Open("Fuel");
         database.Context.Add(refused);
-        database.Context.Entry(refused).Property(l => l.Name).CurrentValue = null!; // the column is NOT NULL
+        database.Context.Entry(refused).Property(l => l.Name).CurrentValue = null!; // the column is NOT NULL, so the save refuses it
 
-        await Assert.ThrowsAnyAsync<DbUpdateException>(() => database.Context.SaveChangesAsync(Ct));
+        await Assert.ThrowsAsync<FieldsRefused>(() => database.Context.SaveChangesAsync(Ct));
 
         Assert.Empty(await LinesAsync(database));
         Assert.Single(refused.DomainEvents);

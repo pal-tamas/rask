@@ -65,9 +65,6 @@
     <ProjectReference Include="..\Rask.WebPush\Rask.WebPush.csproj" PrivateAssets="none" ExcludeAssets="build"/>
     <!-- Every web API from MDN, on the server over the page's socket — and how a chosen culture is remembered. -->
     <ProjectReference Include="..\Rask.Web\Rask.Web.csproj" PrivateAssets="none" ExcludeAssets="build"/>
-    <!-- DataAnnotations is in the core; this is the other half — an AbstractValidator&lt;T&gt; in the app is
-         discovered and wired by the generator. -->
-    <ProjectReference Include="..\Rask.Validation.FluentValidation\Rask.Validation.FluentValidation.csproj" PrivateAssets="none" ExcludeAssets="build"/>
     <ProjectReference Include="..\Rask.SQLite.Snapshots\Rask.SQLite.Snapshots.csproj" PrivateAssets="none" ExcludeAssets="build"/>
     <ProjectReference Include="..\Rask.SQLite.Litestream\Rask.SQLite.Litestream.csproj" PrivateAssets="none" ExcludeAssets="build"/>
     <!-- What RaskApp.Serve() needs to host a browser app instead of rendering pages: the host that serves the bundle

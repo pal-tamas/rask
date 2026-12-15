@@ -14,12 +14,13 @@ public sealed partial class ValidationFieldsDemo : Component
     [
         Form.Model(_model).OnSubmit(m => _submission = $"Registered: {m.Name} <{m.Email}>").Class("flex flex-col gap-3")[
             Div[
-                Ui.Input.Bind(() => _model.Name).Label("Name").Id("v1-name").ShowValidation(false),
+                Ui.Input.Bind(() => _model.Name).Label("Name").Id("v1-name").MaxLength(40).AriaRequired(() => true).ShowValidation(false),
                 Validation.Message.Template(FieldError).For(() => _model.Name)
             ],
             Div[
                 Ui.Input.Bind(() => _model.Email).Label("Email")
                     .Id("v1-email")
+                    .AriaRequired(() => true)
                     .Type(InputType.Email).ShowValidation(false),
                 Validation.Message.Template(FieldError).For(() => _model.Email)
             ],
@@ -32,6 +33,7 @@ public sealed partial class ValidationFieldsDemo : Component
                     .Placeholder("— choose —")
                     .Label("Plan")
                     .Id("v1-plan")
+                    .AriaRequired(() => true)
                     .ShowValidation(false)[
                     Plans.Select(plan => Ui.SelectOption.Key(plan.Text).Value(plan.Value)[plan.Text])
                 ],

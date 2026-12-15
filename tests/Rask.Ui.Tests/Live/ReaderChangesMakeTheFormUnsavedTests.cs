@@ -221,9 +221,13 @@ public partial class ReaderChangesMakeTheFormUnsavedTests
         Assert.Empty(forgotten);
     }
 
+    // What a generated model registers: what it said before must be filled, and its plain day, moment and volume are
+    // required by their types.
     private sealed class Answers
     {
-        [System.ComponentModel.DataAnnotations.Required]
+        static Answers() => global::Rask.Core.Forms.RaskValidation.RegisterRequiredFields(
+            typeof(Answers), static name => name is nameof(Before) or nameof(Day) or nameof(Moment) or nameof(Volume));
+
         public string Before { get; set; } = "before";
 
         public string Text { get; set; } = string.Empty;

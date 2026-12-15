@@ -1,0 +1,51 @@
+using Rask.Core.Forms;
+
+namespace Rask.Site.Features;
+
+// The model's own rules: BookingModel implements IRules, and its Rules() yields every problem at once — one under the
+// field it names (Problem.At(Departure, …)) and one about the booking as a whole (Problem.Whole). Nothing on the form
+// names them: the form asks the model as a field is committed and on submit.
+public sealed partial class ModelRulesDemo : Component
+{
+    private readonly BookingModel _model = new();
+    private string? _submission;
+
+    private static Component FieldError(IReadOnlyList<string> msgs) =>
+        [.. msgs.Select((m, i) => Div.Key(i).Class("text-danger text-sm mt-1")[m])];
+
+    private static Component? SummaryAlert(IReadOnlyList<ValidationEntry> entries)
+    {
+        var formOnly = entries.Where(e => e.Field.Length == 0).ToList();
+        if (formOnly.Count == 0)
+        {
+            return null;
+        }
+
+        return Ui.Callout.Danger.Role("alert")[Ui.CalloutText[Ul.Class("mb-0 ps-3")[formOnly.Select((e, i) => Li.Key(i)[e.Message])]]];
+    }
+
+    protected override Component? Render() =>
+    [
+        Form.Model(_model).OnSubmit(m => _submission = $"Booked: {m.Name} {m.Departure:yyyy-MM-dd} → {m.Arrival:yyyy-MM-dd}").Class("flex flex-col gap-3")[
+            Validation.Summary.Template(SummaryAlert),
+            Div[
+                Ui.Input.Bind(() => _model.Name).Label("Name").Id("v11-name").AriaRequired(() => true).ShowValidation(false),
+                Validation.Message.Template(FieldError).For(() => _model.Name)
+            ],
+            Div[
+                Ui.DatePicker.Bind(() => _model.Departure).Label("Departure").Id("v11-departure").ShowValidation(false),
+                Validation.Message.Template(FieldError).For(() => _model.Departure)
+            ],
+            Div[
+                Ui.DatePicker.Bind(() => _model.Arrival).Label("Arrival").Id("v11-arrival").ShowValidation(false),
+                Validation.Message.Template(FieldError).For(() => _model.Arrival)
+            ],
+            Div[
+                Ui.Button.Primary.Icon(Ui.IconName.CalendarDays).Submit["Book"]
+            ]
+        ],
+        _submission is null
+            ? null
+            : Ui.Callout.Success.Icon(Ui.IconName.CheckCircle).Class("mt-3").Role("status").Text(_submission)
+    ];
+}

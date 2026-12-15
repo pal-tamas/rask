@@ -63,8 +63,8 @@ public static class WasmHostBuilderExtensions
         // [OffThread] calls go to a worker of their own; an app that makes none never starts it.
         OffThreadWiring.Add(services, options.OffThread);
 
-        // An [OffThread] argument the app wrote rules for — DataAnnotations, an AbstractValidator<T> — is checked on the
-        // page before the call leaves for the worker, which has none of the app's validators.
+        // An [OffThread] argument with rules of its own (IRules) is checked on the page before the call leaves for the
+        // worker.
         services.AddRaskPayloadValidation();
     }
 }

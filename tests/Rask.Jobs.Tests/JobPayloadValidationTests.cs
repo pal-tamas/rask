@@ -23,7 +23,7 @@ public sealed class CountLabelsHandler : IJobHandler<CountLabels, int>
 }
 
 /// <summary>
-///     The payload check the Rask host registers (its DataAnnotations and AbstractValidator pass), stood in for here by
+///     The payload check the Rask host registers (the payload's own IRules.Rules()), stood in for here by
 ///     the rules of the two jobs above. It records the scope it was asked in.
 /// </summary>
 internal sealed class LabelRules : IPayloadValidator

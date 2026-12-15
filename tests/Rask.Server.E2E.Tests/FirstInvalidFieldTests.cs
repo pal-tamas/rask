@@ -1,8 +1,8 @@
-using System.ComponentModel.DataAnnotations;
 using Microsoft.Playwright;
 using Rask.Core;
 using Rask.Server.E2E.Tests.Infrastructure;
 using Rask.Site.E2E.Tests.Infrastructure;
+using Rask.Values;
 using Rask.Wire;
 using static Microsoft.Playwright.Assertions;
 
@@ -314,16 +314,32 @@ public sealed partial class FirstInvalidPage : Component
         _open = false;
     }
 
-    private sealed class Contact
+    // The forms' own rules: each field must be filled.
+    private sealed class Contact : IRules
     {
-        [Required]
         public string Name { get; set; } = "Ada";
 
-        [Required]
         public string Email { get; set; } = "";
 
-        [Required]
         public string City { get; set; } = "";
+
+        public async IAsyncEnumerable<Problem> Rules()
+        {
+            if (string.IsNullOrWhiteSpace(Name))
+            {
+                yield return Problem.At(Name, Rask.Rules.Required);
+            }
+
+            if (string.IsNullOrWhiteSpace(Email))
+            {
+                yield return Problem.At(Email, Rask.Rules.Required);
+            }
+
+            if (string.IsNullOrWhiteSpace(City))
+            {
+                yield return Problem.At(City, Rask.Rules.Required);
+            }
+        }
     }
 
     private sealed class Invoice
@@ -340,36 +356,65 @@ public sealed partial class FirstInvalidPage : Component
         public string Note { get; set; } = "";
     }
 
-    private sealed class Supplier
+    private sealed class Supplier : IRules
     {
-        [Required]
         public string Name { get; set; } = "Aminoff Freight";
 
-        [Required]
         public string Email { get; set; } = "";
 
-        [Required]
         public string Street { get; set; } = "";
 
         public string Notes { get; set; } = "";
+
+        public async IAsyncEnumerable<Problem> Rules()
+        {
+            if (string.IsNullOrWhiteSpace(Name))
+            {
+                yield return Problem.At(Name, Rask.Rules.Required);
+            }
+
+            if (string.IsNullOrWhiteSpace(Email))
+            {
+                yield return Problem.At(Email, Rask.Rules.Required);
+            }
+
+            if (string.IsNullOrWhiteSpace(Street))
+            {
+                yield return Problem.At(Street, Rask.Rules.Required);
+            }
+        }
     }
 
-    private sealed class RoomChoice
+    private sealed class RoomChoice : IRules
     {
-        [Required]
         public string? Room { get; set; }
+
+        public async IAsyncEnumerable<Problem> Rules()
+        {
+            if (Room is null)
+            {
+                yield return Problem.At(Room, Rask.Rules.Required);
+            }
+        }
     }
 
     private sealed class DayChoice
     {
-        [Required]
-        public DateOnly? Day { get; set; }
+        // Required by its type: a day held without `?`.
+        public DateOnly Day { get; set; }
     }
 
-    private sealed class TagChoice
+    private sealed class TagChoice : IRules
     {
-        [MinLength(1)]
         public List<string> Tags { get; set; } = [];
+
+        public async IAsyncEnumerable<Problem> Rules()
+        {
+            if (Tags.Count == 0)
+            {
+                yield return Problem.At(Tags, Rask.Rules.Required);
+            }
+        }
     }
 
     private sealed class FieldsSaid(params FieldFailure[] failures) : Exception("refused"), IFieldFailures

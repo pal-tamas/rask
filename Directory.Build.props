@@ -183,31 +183,12 @@
          NOT the E2E suite, and that exclusion is the whole reason this is not a bare prefix any more.
          The browser suite was Rask.Examples.E2E.Tests until every project took its area's name;
          renaming it to Rask.Site.E2E.Tests made it match this prefix for the first time, and it
-         promptly failed to compile with CS0234 on Rask.Core and Rask.Validation —
+         promptly failed to compile with CS0234 on Rask.Core —
          assemblies it does not reference and should not, because it drives a PUBLISHED BUNDLE over
          HTTP and never renders a C# component. A prefix condition is a name-shaped assumption, and
          this is what it costs when the names change. -->
     <_RaskInRepoImplicitUsings>false</_RaskInRepoImplicitUsings>
     <_RaskInRepoImplicitUsings Condition=" $(_RaskUsingsName.StartsWith('Rask.Site')) AND !$(_RaskUsingsName.Contains('.E2E')) ">true</_RaskInRepoImplicitUsings>
-
-    <!--
-      FluentValidation injects its own global using (imported below). A downstream consumer gets it from
-      the NuGet package's build/*.props; an in-repo ProjectReference does not, so it is imported by hand for
-      the projects that actually reference the library.
-      DataAnnotations is NOT in here any more — it moved into Rask.Core, which every host already
-      carries, so there is no package to reference and no using to inject.
-
-      It is keyed to the same set as the consumer usings today, because src/Rask.Site references it. It
-      stays a separate property rather than collapsing into _RaskInRepoImplicitUsings: an in-repo app that
-      drops the ProjectReference has to be able to drop the using with it, and a global using naming an
-      assembly the project does not have is a CS0246 with no obvious cause.
-
-      The DB-backed pillars (Rask.Data, Outbox, Jobs, Mail, Cache, Logging) had a third property here
-      that only the Shop sample set. Nothing in the repo references them by project any more, so it
-      could never be true and its six imports could never fire; they are gone rather than left as
-      machinery that reads like it does something.
-    -->
-    <_RaskInRepoValidationUsings>$(_RaskInRepoImplicitUsings)</_RaskInRepoValidationUsings>
   </PropertyGroup>
 
   <!-- The `Rask` package's own props (the Rask.Core using and the Virtualize alias), which a consumer gets
@@ -226,8 +207,6 @@
        automatically from the package's build/ folder. -->
   <Import Project="$(MSBuildThisFileDirectory)src\Rask.Spa.Hosting\build\Rask.Spa.Hosting.props"
           Condition=" Exists('$(MSBuildThisFileDirectory)src\Rask.Spa.Hosting\build\Rask.Spa.Hosting.props') "/>
-  <Import Project="$(MSBuildThisFileDirectory)src\Rask.Validation.FluentValidation\build\Rask.Validation.FluentValidation.props"
-          Condition=" '$(_RaskInRepoValidationUsings)' == 'true' AND Exists('$(MSBuildThisFileDirectory)src\Rask.Validation.FluentValidation\build\Rask.Validation.FluentValidation.props') "/>
 
   <!--
     The Tailwind defaults, for every project in the repo. Unconditional (unlike the battery usings

@@ -1,4 +1,3 @@
-using System.ComponentModel.DataAnnotations;
 using Microsoft.EntityFrameworkCore;
 
 namespace Rask.Data.Tests;
@@ -10,7 +9,6 @@ public sealed class Ticket : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdat
 {
     private Ticket() { }
 
-    [Required]
     public string Title { get; private set; } = "";
 
     public bool Urgent { get; private set; }

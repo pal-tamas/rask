@@ -118,7 +118,8 @@ Only an end-to-end gate before a release still needs the real server
 ## 3. Value objects and typed ids
 
 A rule that lives in a form (`.Validate(v => …)`), a service (`if (name.Length > 200) throw …`) or an attribute on
-a model class moves into the type the property is. The columns do not change: a one-value value object is stored as
+a model class moves into the type the property is — Rask asks no validation attribute any more
+([RASK369](diagnostics.md#rask369)). The columns do not change: a one-value value object is stored as
 its value, and a typed id as the key it wraps.
 
 ```csharp
@@ -146,7 +147,7 @@ What the quick-fixes do, and what they leave:
 
 | Lightbulb | Does |
 |---|---|
-| [RASK130](diagnostics.md#rask130) | declares the value object from a property's rules (`[StringLength(200)]`, a FluentValidation `MaximumLength(200)`), types the property as it and removes the rules its base now says |
+| [RASK130](diagnostics.md#rask130) | declares the value object from a property's rules (`[StringLength(200)]`), types the property as it and removes the attributes its base now says — the same fix [RASK369](diagnostics.md#rask369) offers for a leftover validation attribute |
 | [RASK127](diagnostics.md#rask127) | `new KmRange(a, b)` → `KmRange.Create(a, b)`, a `with` → a new `Create` |
 | [RASK084](diagnostics.md#rask084) / [RASK085](diagnostics.md#rask085) | public setters → `private set`; a mutable child collection → a private list behind `IReadOnlyCollection<T>` |
 | [RASK150](diagnostics.md#rask150) | a made-up starting value (`= SupplierName.Create("x")`) taken off, so a new form starts empty |

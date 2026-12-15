@@ -1,4 +1,3 @@
-using System.ComponentModel.DataAnnotations;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -19,15 +18,12 @@ public sealed record HarborGate(string Code, int Lane);
 /// </summary>
 public sealed record HarborAddress
 {
-    public const string OutOfRange = "A door is numbered 1 to 99.";
-
     private HarborAddress() { }
 
     public string Street { get; private set; } = "";
 
     public string? Floor { get; private set; }
 
-    [Range(1, 99, ErrorMessage = OutOfRange)]
     public int? Door { get; private set; }
 
     public HarborPin? Pin { get; private set; }

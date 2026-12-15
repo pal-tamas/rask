@@ -13,8 +13,7 @@ namespace Rask.Core.Forms;
 // "injected service" pattern in a field or property of its own — and EF's loader answers IsLoaded(entity, navigation).
 // Both are found by name, once per type, and asked before the walk reads a property that is not a leaf. A loader that
 // cannot answer (none, a context disposed) is taken as "not loaded": validation never loads anything. The other
-// lazy-loading pattern EF offers — an Action<object, string> delegate — cannot be asked, and is not detected; mark such
-// a navigation [SkipValidation].
+// lazy-loading pattern EF offers — an Action<object, string> delegate — cannot be asked, and is not detected.
 internal static class UnloadedNavigation
 {
     private const string LoaderTypeName = "Microsoft.EntityFrameworkCore.Infrastructure.ILazyLoader";

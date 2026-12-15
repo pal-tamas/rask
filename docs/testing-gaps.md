@@ -27,7 +27,6 @@ at 75.2 / 70.6.
 | Rask.SqlServer | 57.9 | 44.7 | 1399 |
 | Rask.TypeScript.Tasks | 62.4 | 60.3 | 457 |
 | Rask.Postgres | 63.4 | 53.2 | 582 |
-| Rask.Validation.FluentValidation | 64.8 | 57.9 | 475 |
 | Rask.Auth.Client | 69.3 | 65.5 | 231 |
 | Rask.Wasm.Tasks | 74.5 | 70.6 | 141 |
 | Rask.Spa.Hosting | 77.1 | 61.3 | 646 |
