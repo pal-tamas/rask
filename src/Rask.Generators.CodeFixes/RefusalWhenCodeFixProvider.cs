@@ -140,12 +140,24 @@ public sealed class RefusalWhenCodeFixProvider : CodeFixProvider
         return new Rewrite(document.Id, statement, call, refusal, declaring.Id);
     }
 
-    private sealed record Rewrite(
-        DocumentId Document,
-        IfStatementSyntax Statement,
-        ExpressionStatementSyntax Call,
-        INamedTypeSymbol Refusal,
-        DocumentId RefusalDocument);
+    // A plain class, not a record: netstandard2.0 has no IsExternalInit for a record's init accessors.
+    private sealed class Rewrite(
+        DocumentId document,
+        IfStatementSyntax statement,
+        ExpressionStatementSyntax call,
+        INamedTypeSymbol refusal,
+        DocumentId refusalDocument)
+    {
+        public DocumentId Document { get; } = document;
+
+        public IfStatementSyntax Statement { get; } = statement;
+
+        public ExpressionStatementSyntax Call { get; } = call;
+
+        public INamedTypeSymbol Refusal { get; } = refusal;
+
+        public DocumentId RefusalDocument { get; } = refusalDocument;
+    }
 
     private sealed class WhenAll : FixAllProvider
     {
