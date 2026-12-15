@@ -68,7 +68,7 @@ public sealed partial class Ssr404CrewEditPage : Component
 }
 
 // What the generated editor does with the address's id as it renders.
-public sealed class Ssr404CrewEditor : Component
+public sealed partial class Ssr404CrewEditor : Component
 {
     public string? Id { get; set; }
 

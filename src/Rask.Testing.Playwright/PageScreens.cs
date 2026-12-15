@@ -111,7 +111,7 @@ public static class PageScreens
                 .ConfigureAwait(false);
             await done.DisposeAsync().ConfigureAwait(false);
         }
-        catch (Microsoft.Playwright.TimeoutException timedOut)
+        catch (System.TimeoutException timedOut)
         {
             throw new System.TimeoutException(
                 $"AnimationsDone waited for the animations of {page.Url} to end, and these were still running when the page's patience ran out: "
