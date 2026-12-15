@@ -1,4 +1,4 @@
-# Rask diagnostics (RASK001–RASK151, RASK165–RASK169, RASK171–RASK199, RASK201–RASK203, RASK205, RASK207–RASK215, RASK228–RASK230, RASK238–RASK245, RASK260–RASK269, RASK295–RASK296, RASK298–RASK304, RASK308–RASK309, RASK316–RASK322, RASK326, RASK349–RASK350, RASKVAL001–RASKVAL002)
+# Rask diagnostics (RASK001–RASK151, RASK165–RASK169, RASK171–RASK199, RASK201–RASK203, RASK205, RASK207–RASK215, RASK227–RASK230, RASK238–RASK245, RASK260–RASK269, RASK295–RASK296, RASK298–RASK304, RASK308–RASK309, RASK316–RASK322, RASK326, RASK349–RASK350, RASKVAL001–RASKVAL002)
 
 Every Rask diagnostic, what triggers it, and how to fix it. Errors block the build; warnings don't
 but flag a real problem; the hidden ones are informational, surfaced only as an IDE suggestion.
@@ -241,6 +241,7 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK213](#rask213) | Info (Error under `<RaskStrict>`) | A migration sends hand-written SQL |
 | [RASK214](#rask214) | Error | A rule is given to a write the aggregate does not have, so nothing asks it |
 | [RASK215](#rask215) | Warning | A call to an `[Uninterruptible]` method is not waited for at shutdown |
+| [RASK227](#rask227) | Error | An operation's `manyAggregates` argument is given in place |
 | [RASK228](#rask228) | Error | An aggregate's `[Authorize]` names a policy nothing registers |
 | [RASK229](#rask229) | Error | An authorization check names no write of the aggregate |
 | [RASK230](#rask230) | Error | `IsNew` and `IsChanged(…)` are retired: the hooks say which save it is |
@@ -289,7 +290,7 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 **Retired, never recycled:** RASK005, RASK025, RASK027, RASK030, RASK032, RASK034, RASK042, RASK046, RASK047, RASK048,
 RASK049, RASK050, RASK054, RASK056, RASK057, RASK058, RASK059, RASK061, RASK062, RASK063, RASK064, RASK065, RASK066, RASK067, RASK068, RASK069, RASK070,
 RASK075, RASK076, RASK077, RASK078, RASK079, RASK080, RASK081, RASK082, RASK083, RASK086, RASK088, RASK091, RASK100, RASK102, RASK124, RASK125, RASK148, RASK170, RASK174, RASK175, RASK189,
-RASK190, RASK200, RASK204, RASK206, RASK222, RASK223, RASK224, RASK227 and RASK280–RASK286 (Rask's own HTTP API layer, removed), the islands build's
+RASK190, RASK200, RASK204, RASK206, RASK222, RASK223, RASK224 and RASK280–RASK286 (Rask's own HTTP API layer, removed), the islands build's
 RASKISLAND001–019, and the npm front-end build's RASKSPA001–005 and RASKSPA007. Each guarded a mistake that can no
 longer be written; a suppression that names one is dead and can be deleted.
 
@@ -4895,6 +4896,22 @@ seen at all, and not reported.
 **Fix:** call the method inside a lambda (`.OnClick(() => pumps.Reset(id))`); mark the interface member or the base
 method too; make the method non-generic, or return a `Task`. Long work is better as a job enqueued
 [`.Uninterruptible()`](jobs.md#work-a-deploy-must-not-cut-uninterruptible).
+
+## RASK227
+
+**An operation's `manyAggregates` argument is given in place** · Error
+
+`b.Operation(…, roles: …)` once took the roles of a write as its second argument; who may write an aggregate is ASP.NET's
+own `[Authorize]` now ([who may write](domain.md#who-may-write-it)), and that argument is `manyAggregates`, the reason an
+operation writes more than one aggregate. A roles list left in place would bind to it and leave the write open, so the
+reason is always named:
+
+```csharp
+b.Operation(p => p.Mark, Roles.Admin);                           // ⛔ RASK227
+b.Operation(p => p.Mark, manyAggregates: "A mark files a claim"); // ✓ named
+```
+
+**Fix:** name it — `manyAggregates: "…"` — and say who may run the write with `[Authorize]`.
 
 ## RASK228
 

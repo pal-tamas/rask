@@ -609,10 +609,11 @@ them until tagged releases begin.
   `OrderBy(d => d.Name)`). RASK200 and its quick-fix are retired with it.
 - **Retired-migration diagnostics and quick-fixes are gone** (Rask.Batteries.Generators, Rask.Generators.CodeFixes), every
   app having taken them: RASK204 (`IEventHandler`/`IDurableHandler`; `static Task On(E e, …)`), RASK206 (`OnDelete()`;
-  `On(XDeleted e)`) and RASK227 (the roles an operation's second argument once held; name `manyAggregates:`), with the
+  `On(XDeleted e)`), with the
   quick-fixes for CS1739, CS1061, CS0246 and CS0117 that moved retired `b.Operation(…, roles:)`, `b.Writes`,
   `[WrittenBy]` and `X.May…` to `[Authorize]`/`Current.IsAuthorized`, and the gate's old entry (`Authorize.Role("admin")`, `.Authorizing(…)`) to `Authorize(Role.Admin)`/`.Checking[…]`. RASK205 and RASK208
-  stay. The ids join the retired list in `docs/diagnostics.md` and are never recycled. The renames
+  stay, and RASK227 stays live for one shape only: a second argument of `b.Operation` given in place (once the roles) is an error
+  until it is named `manyAggregates:`, its roles quick-fix gone. The ids join the retired list in `docs/diagnostics.md` and are never recycled. The renames
   `RenamedApiCodeFix` once made (`FromWall`, `Jobs.Refuse`, `Rask.Background`, …) are dropped from its tables, which are
   empty until the next rename; the tombstone sections of RASK124/148/170/222/223, `docs/domain.md` "Moving off
   `IHasForm`" and `docs/outbox.md` "Upgrading" go too.

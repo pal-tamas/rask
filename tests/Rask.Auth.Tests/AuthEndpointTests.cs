@@ -156,6 +156,47 @@ public sealed class AuthEndpointTests
     }
 
     [Fact]
+    public async Task An_unknown_name_is_refused_the_same_way_as_a_wrong_password()
+    {
+        using var app = new EndpointApp();
+        using var client = app.Client();
+        await RegisterOwnerAsync(client);
+
+        var wrong = await Post(app.Client(), "/api/auth/login", new { email = "owner@example.com", password = "WrongPassword1" });
+        var unknown = await Post(app.Client(), "/api/auth/login", new { email = "nobody@example.com", password = Password });
+
+        Assert.Equal(HttpStatusCode.Unauthorized, unknown.StatusCode);
+        Assert.Equal(wrong.StatusCode, unknown.StatusCode);
+        Assert.Equal(
+            await wrong.Content.ReadAsStringAsync(TestContext.Current.CancellationToken),
+            await unknown.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+        Assert.False(unknown.Headers.Contains("Set-Cookie"));
+    }
+
+    [Theory]
+    [InlineData('a')]
+    [InlineData('b')]
+    public async Task A_bcrypt_hash_carried_over_signs_in_through_the_login_and_is_renewed_to_pbkdf2(char revision)
+    {
+        using var app = new EndpointApp();
+        using var client = app.Client();
+        await RegisterOwnerAsync(client);
+        await using (var db = app.NewContext())
+        {
+            var user = await db.Set<TestUser>().SingleAsync(u => u.Email == "owner@example.com", TestContext.Current.CancellationToken);
+            user.Rehash(BCrypt.Net.BCrypt.HashPassword(Password, BCrypt.Net.BCrypt.GenerateSalt(10, revision)));
+            await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+        }
+
+        var response = await Post(app.Client(), "/api/auth/login", new { email = "owner@example.com", password = Password });
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        await using var check = app.NewContext();
+        var renewed = await check.Set<TestUser>().AsNoTracking().SingleAsync(u => u.Email == "owner@example.com", TestContext.Current.CancellationToken);
+        Assert.StartsWith("$rask$pbkdf2-sha256$", renewed.Password.Encoded, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task Signing_out_takes_the_session_with_it()
     {
         using var app = new EndpointApp();

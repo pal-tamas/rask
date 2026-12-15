@@ -2392,7 +2392,8 @@ public sealed class OwnsSupplierHandler : AuthorizationHandler<OwnsSupplier, Sup
 - **On a method that is no write it is an error** — a question, `Save`, the `Deleting()` of an aggregate that cannot
   be deleted ([RASK214](diagnostics.md#rask214)).
 - **The roles `Configure` named are gone.** `b.Operation(…, roles: …)`, `b.Writes(roles: …)`, `[WrittenBy]` and the
-  generated `X.May…` no longer compile: say `[Authorize]` or `await Current.IsAuthorized(…)`.
+  generated `X.May…` no longer compile: say `[Authorize]` or `await Current.IsAuthorized(…)`. A second `b.Operation` argument given in place,
+  where the roles once were, is [RASK227](diagnostics.md#rask227): name it `manyAggregates:`.
 
 ### Refusing an operation: a `Conflict` of its own
 
