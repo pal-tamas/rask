@@ -36,6 +36,10 @@ internal static class NoOverlapRulesOfSave
         ((MethodCallExpression)((Expression<Func<DbContext, Task<object?>>>)(c => FirstOfAsync<object>(c, null!, default))).Body)
         .Method.GetGenericMethodDefinition();
 
+    private static readonly MethodInfo ReadableMethod =
+        ((MethodCallExpression)((Expression<Func<DbContext, Task<object?>>>)(c => ReadableOfAsync<object>(c, null!, default))).Body)
+        .Method.GetGenericMethodDefinition();
+
     private static readonly MethodInfo EfProperty = typeof(EF).GetMethod(nameof(EF.Property))!;
 
     private static readonly MethodInfo AnyOf = typeof(Enumerable).GetMethods()
@@ -195,6 +199,10 @@ internal static class NoOverlapRulesOfSave
 
     // The holder's title (RowTitle); a `[Title] BelongsTo<X>` names it by X's own title, X read once by its key through
     // `store` and the tenant in flight. An id no row of X answers to — gone, another tenant's — says the holder's type name.
+    [UnconditionalSuppressMessage("Trimming", "IL2060",
+        Justification = "The type argument is an entity type of the context's model, which EF Core already roots.")]
+    [UnconditionalSuppressMessage("AOT", "IL3050",
+        Justification = "As above: a mapped entity type, always a reference type.")]
     private static async Task<string> TitleAsync(DbContext store, object holder, CancellationToken cancellationToken)
     {
         if (RowTitle.Member(holder.GetType()) is not { } member || RowTitle.Referenced(member.PropertyType) is not { } target)
@@ -211,7 +219,7 @@ internal static class NoOverlapRulesOfSave
 
         var x = Expression.Parameter(type.ClrType, "x");
         var where = Expression.Lambda(Expression.Equal(StoredProperty.Of(x, id), QueryParameter.Of(key, id.ClrType)), x);
-        return await FirstAsync(store, type, where, cancellationToken).ConfigureAwait(false) is { } named
+        return await ((Task<object?>)ReadableMethod.MakeGenericMethod(type.ClrType).Invoke(null, [store, where, cancellationToken])!).ConfigureAwait(false) is { } named
             ? RowTitle.Of(named)
             : DisplayNames.Of(holder.GetType());
     }
@@ -373,6 +381,15 @@ internal static class NoOverlapRulesOfSave
         await context.Set<TEntity>()
             .AsNoTracking()
             .IgnoreQueryFilters([ModelBuilderExtensions.TenantFilter])
+            .FirstOrDefaultAsync((Expression<Func<TEntity, bool>>)where, cancellationToken)
+            .ConfigureAwait(false);
+
+    // The first row the reader may see: through every filter — the tenant in flight's above all, and the soft delete's.
+    private static async Task<object?> ReadableOfAsync<[DynamicallyAccessedMembers(DataTrimming.Entity)] TEntity>(
+        DbContext context, LambdaExpression where, CancellationToken cancellationToken)
+        where TEntity : class =>
+        await context.Set<TEntity>()
+            .AsNoTracking()
             .FirstOrDefaultAsync((Expression<Func<TEntity, bool>>)where, cancellationToken)
             .ConfigureAwait(false);
 
