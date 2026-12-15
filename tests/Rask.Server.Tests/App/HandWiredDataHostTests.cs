@@ -49,6 +49,9 @@ public sealed class LegacyTerminal
 {
     public int Id { get; set; }
 
+    // Every aggregate keeps a Version, which a new row starts at.
+    public int Version { get; set; } = 1;
+
     public string Name { get; set; } = "";
 
     public int? TenantId { get; set; }
