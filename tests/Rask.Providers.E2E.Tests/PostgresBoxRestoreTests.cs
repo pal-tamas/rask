@@ -106,9 +106,9 @@ public sealed class PostgresBoxRestoreTests : IAsyncLifetime
         Assert.SkipUnless(_skip is null, _skip ?? "");
         await ArchivingWithABaseBackup();
         await Psql("shop", "INSERT INTO orders VALUES (10, 1)");
-        await Task.Delay(TimeSpan.FromSeconds(1.5));
+        await Task.Delay(TimeSpan.FromSeconds(1.5), TestContext.Current.CancellationToken);
         var moment = await Psql("shop", "SELECT to_char(now() AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"')");
-        await Task.Delay(TimeSpan.FromSeconds(2));
+        await Task.Delay(TimeSpan.FromSeconds(2), TestContext.Current.CancellationToken);
         await Psql("shop", "INSERT INTO orders VALUES (11, 1)");
 
         var restored = await Step("restore", "shop", moment, "go");
