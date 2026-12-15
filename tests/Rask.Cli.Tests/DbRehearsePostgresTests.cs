@@ -162,15 +162,15 @@ public sealed class DbRehearsePostgresTests
     }
 
     [Theory]
-    [InlineData("NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);", RehearsalProvider.Postgres)]
-    [InlineData("""modelBuilder.HasAnnotation("Npgsql:CollationDefinition:rask_text", "hu-HU,hu-HU,icu,False");""", RehearsalProvider.Postgres)]
-    [InlineData("SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);", RehearsalProvider.SqlServer)]
-    [InlineData("", RehearsalProvider.SqlServer)]
-    public void The_releases_own_migrations_say_the_provider(string model, RehearsalProvider provider)
+    [InlineData("NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);", true)]
+    [InlineData("""modelBuilder.HasAnnotation("Npgsql:CollationDefinition:rask_text", "hu-HU,hu-HU,icu,False");""", true)]
+    [InlineData("SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);", false)]
+    [InlineData("", false)]
+    public void The_releases_own_migrations_say_the_provider(string model, bool postgres)
     {
         var fs = Release(model: model);
 
-        Assert.Equal(provider, RehearsalSource.Provider(fs, "/proj", "Eszaf/DomainMigrations"));
+        Assert.Equal(postgres ? RehearsalProvider.Postgres : RehearsalProvider.SqlServer, RehearsalSource.Provider(fs, "/proj", "Eszaf/DomainMigrations"));
     }
 
     [Fact]
