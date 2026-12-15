@@ -270,7 +270,7 @@ public sealed class TenantFilterPlanTests : IDisposable
         }
 
         await database.Context.Database.ExecuteSqlAsync(
-            $"INSERT INTO Destinations (name, tenant_id) VALUES ('Nowhere', NULL)", TestContext.Current.CancellationToken);
+            $"INSERT INTO Destinations (name, tenant_id, version) VALUES ('Nowhere', NULL, 1)", TestContext.Current.CancellationToken);
 
         return database;
     }

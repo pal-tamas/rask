@@ -117,6 +117,6 @@ public class RetiredStorageMarkerAnalyzerTests
 
         var compilation = ModelStateAnalyzerHarness.Compile(source, unbound: "CS0200");
 
-        Assert.Contains(compilation.GetDiagnostics(), static d => d.Id == "CS0200");
+        Assert.Contains(compilation.GetDiagnostics(TestContext.Current.CancellationToken), static d => d.Id == "CS0200");
     }
 }

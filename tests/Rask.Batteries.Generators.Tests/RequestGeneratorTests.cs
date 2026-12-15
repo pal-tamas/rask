@@ -35,7 +35,7 @@ public class RequestGeneratorTests
                     Galleon galleon = await Galleon.Create(made);
                     Galleon.UpdateRequest changed = await Galleon.UpdateRequest.Of(id);
                     changed.Guns = 12;
-                    int? read = changed.Version;
+                    RowVersion? read = changed.Version;
                     await Galleon.Update(id, changed);
                     await Galleon.Arm(galleon.Id, new Galleon.ArmRequest { Guns = 2 });
                 }

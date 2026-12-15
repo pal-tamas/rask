@@ -286,7 +286,7 @@ public class ModelInputGeneratorTests
 
         var bit = (int)(global::Rask.Data.TraitSet)registry.GetValue(null)!;
 
-        Assert.Equal(bit, global::Rask.Generators.Shared.AggregateShape.Archivable);
+        Assert.Equal(global::Rask.Generators.Shared.AggregateShape.Archivable, bit);
         Assert.False(System.Enum.IsDefined(typeof(global::Rask.Data.TraitSet), bit));
         Assert.All(System.Enum.GetValues<global::Rask.Data.TraitSet>(), t => Assert.Equal(0, (int)t & bit));
     }

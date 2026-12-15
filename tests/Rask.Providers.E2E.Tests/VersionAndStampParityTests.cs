@@ -199,6 +199,29 @@ public abstract class VersionAndStampParityTests(ProviderLeg leg) : ParityTests<
         Assert.Equal(2, changed.Version.Value);
     }
 
+    // TEMPORARY diagnosis (domain-model car): what a save of nothing marks modified.
+    [Fact]
+    public async Task Diagnose_a_save_of_nothing()
+    {
+        RequireServer();
+
+        var report = await OnTheSurface(async () =>
+        {
+            var made = StampedCrate.Labelled("A");
+            await made.Save(cancellationToken: Ct);
+            var fresh = await StampedCrate.Find(made.Id, Ct);
+            await using var db = Open();
+            await AggregateSave.StageAsync(db, fresh, Ct);
+            db.ChangeTracker.DetectChanges();
+            var entry = db.Entry(fresh);
+            return entry.State + " | " + string.Join("; ", entry.Properties.Where(static p => p.IsModified)
+                .Select(static p => $"{p.Metadata.Name}: {p.OriginalValue} -> {p.CurrentValue} ({p.Metadata.GetValueComparer().GetType().Name})")) +
+                   " | " + db.ChangeTracker.DebugView.LongView;
+        });
+
+        Assert.Fail(report);
+    }
+
     [Fact]
     public async Task A_protected_and_a_private_stamp_are_written_all_the_same()
     {

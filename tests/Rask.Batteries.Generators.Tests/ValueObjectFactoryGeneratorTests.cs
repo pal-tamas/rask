@@ -191,7 +191,7 @@ public class ValueObjectFactoryGeneratorTests
 
         var generated = run.RunResult.Results.SelectMany(static r => r.GeneratedSources)
             .Select(static g => CSharpSyntaxTree.ParseText(g.SourceText, new CSharpParseOptions(LanguageVersion.Latest), path: g.HintName));
-        var warnings = run.Compilation.AddSyntaxTrees(generated).GetDiagnostics()
+        var warnings = run.Compilation.AddSyntaxTrees(generated).GetDiagnostics(TestContext.Current.CancellationToken)
             .Where(static d => d.Id is "CS0108" or "CS0109" or "CS0114" or "CS0121" or "CS8197")
             .Select(static d => d.ToString())
             .ToList();
