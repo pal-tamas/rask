@@ -343,16 +343,27 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
     // `[Authorize(Roles = "admin")]`: Rask.Wire's Role.Admin, which the administrator of every tenant holds.
     private static readonly WriteRule AdministratorsOnly = new(new EquatableArray<Grant>([new Grant("admin", null)]));
 
-    // The archive's two writes join the table every Authorize(…) and Current.IsAuthorized(…) read, under their names.
-    private static EquatableArray<NamedRule> WithArchive(EquatableArray<NamedRule> rules, ArchiveEntry? archive) =>
-        archive is null
-            ? rules
-            : new EquatableArray<NamedRule>(rules
-                .Where(static r => r.Name is not (ArchiveName or RestoreName))
-                .Concat(archive.Archive ? [new NamedRule(ArchiveName, archive.Rule)] : [])
-                .Concat(archive.Restore ? [new NamedRule(RestoreName, archive.Rule)] : [])
-                .OrderBy(static r => r.Name, StringComparer.Ordinal)
-                .ToArray());
+    // The archive's writes join the table every Authorize(…) and Current.IsAuthorized(…) read, under their names.
+    private static EquatableArray<NamedRule> WithArchive(EquatableArray<NamedRule> rules, ArchiveEntry? archive)
+    {
+        if (archive is null)
+        {
+            return rules;
+        }
+
+        var named = rules.Where(static r => r.Name is not (ArchiveName or RestoreName)).ToList();
+        if (archive.Archive)
+        {
+            named.Add(new NamedRule(ArchiveName, archive.Rule));
+        }
+
+        if (archive.Restore)
+        {
+            named.Add(new NamedRule(RestoreName, archive.Rule));
+        }
+
+        return new EquatableArray<NamedRule>(named.OrderBy(static r => r.Name, StringComparer.Ordinal).ToArray());
+    }
 
     internal static bool IsOperation(IMethodSymbol method, INamedTypeSymbol aggregate) =>
         method is { MethodKind: MethodKind.Ordinary, DeclaredAccessibility: Accessibility.Public, IsStatic: false }
