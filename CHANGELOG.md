@@ -8,6 +8,32 @@ them until tagged releases begin.
 ## [Unreleased]
 
 ### Changed
+- **BREAKING: a nullable cross-aggregate reference refuses its target's delete, also when the context tracks the
+  referencing row; `ClearsOnDelete()` lets it go instead** (Rask.Data, Rask.Batteries.Generators; owner, 2026-12-15).
+  Every `BelongsTo<X>` and `BelongsTo<X>?` refuses `X`'s delete while it names the row, as an `InUse` in Rask's sentence
+  naming who uses it (`ValidationInUseBy`: *The vehicle cannot be deleted: a fueling refers to it. …*). The database key
+  was already `NoAction`, so nothing changes in the schema — **no migration**; what changes: a delete through
+  `X.Delete(…, db: context)` in a context that already tracked a referencing row through an **optional** key used to
+  null that row's key silently (EF Core's own behaviour for an optional key) and save it with no rule asked; it is now
+  refused with the same sentence. To keep the old outcome, say it on the reference, in its aggregate's `Configure`:
+  ```csharp
+  // before: nothing written; a tracked fueling lost its vehicle silently, an untracked one refused the delete
+  // after
+  public static void Configure(EntityTypeBuilder<Fueling> b) => b.Reference(f => f.Vehicle).ClearsOnDelete();
+  ```
+  Deleting the vehicle then nulls `Vehicle` on every fueling that names it **in the same save**: each fueling is loaded
+  whole, its `Updating(changed)` asked, its `Version` and `UpdatedAt` moved, and it raises its `FuelingUpdated` — a part
+  that holds the reference raises its aggregate's. The key stays `NoAction`, so a row the save did not clear (another
+  tenant's, or one written meanwhile) still refuses the delete; the cleared aggregates are the delete's own consequence
+  and are not counted by `OneAggregatePerTransaction`. `DeleteWhere` of a type a clearing reference names is refused (one
+  statement raises no event per row). The delete's permission covers the cleared references: clearing does not ask the
+  referencing aggregate's own `[Authorize]` (as Rails' `dependent: :nullify`). **Fixed** with it: a tracked row that names
+  a *part* the delete takes along (a pistol of the deleted pump) — through a required key EF Core's
+  `InvalidOperationException` escaped as a 500, through an optional one the row was nulled silently; both are now the
+  same `InUse` refusal with the `ValidationInUseBy` sentence. `ClearsOnDelete()` on a non-null reference is the new error **RASK363**, and the
+  model refuses it as it is built. The docs said two things before — RASK321 "refused until an event clears it",
+  domain.md "not refused, deleted from its event" — and now say this one; the "rows that belong to another aggregate"
+  pattern deletes them first, through a static of their own type (`Transaction.DeleteOf(file)`), then the parent.
 - **RASK319/RASK320 name only what exists**: RASK319 no longer points to `BelongsToMany` (there is none; use `BelongsTo` on the
   side that belongs, or a link row holding the keys), and RASK320 now suggests first to split the type — one child type per
   parent — then an aggregate around a genuinely shared row, and `b.NoOverlap(...).WithinRootTenant()` for a rule across parents.

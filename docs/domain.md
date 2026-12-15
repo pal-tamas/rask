@@ -1112,7 +1112,7 @@ they read as the Rails and Laravel ones do:
 | Rails | Laravel | Rask | The other row |
 |---|---|---|---|
 | `has_many :lines` | `hasMany(Line::class)` | `public HasMany<OrderLine> Lines { get; } = [];` | a **child**, inside the boundary: loaded, saved and deleted with the root ([Children](#children)) |
-| `has_many :transactions, dependent: :destroy` | `hasMany(Transaction::class)` + `cascadeOnDelete()` | each `Transaction` holding `BelongsTo<TransactionFile>?`, deleted from `TransactionFileDeleted` | **another aggregate's rows that belong to this one**: read as a query, and deleted from the parent's event, each through its own delete ([below](#another-aggregates-rows-that-belong-to-this-one-deleted-from-its-event)) |
+| `has_many :transactions, dependent: :destroy` | `hasMany(Transaction::class)` + `cascadeOnDelete()` | each `Transaction` holding `BelongsTo<TransactionFile>?`, deleted first by `Transaction.DeleteOf(file)` | **another aggregate's rows that belong to this one**: read as a query, and deleted before the parent, each through its own delete — the parent's delete is refused while one names it ([below](#another-aggregates-rows-that-belong-to-this-one-deleted-first-through-their-own-type)) |
 | `belongs_to :vehicle` | `belongsTo(Vehicle::class)` | `public BelongsTo<Vehicle>? Vehicle { get; private set; }` | **another aggregate**, across it: the row stores its id, and nothing loads, tracks or saves it from here ([below](#another-aggregate-belongsto)) |
 | `belongs_to :gas_refund` (a row nested in another record) | `belongsTo(GasRefund::class)` | `public BelongsTo<GasRefund>? HeldBy { get; private set; }` | **a child of another aggregate**, across the border the same way: its id, its foreign key ([below](#a-child-of-another-aggregate)) |
 | `fueling.vehicle = vehicle` / `vehicle_id = id` | `->associate($vehicle)` | `Vehicle = vehicle;` / `Vehicle = vehicleId;` | only the id is kept |
@@ -1147,10 +1147,22 @@ key, or a list of ids), or reads it back without writing it (`HasOne<X>`, `Belon
 | A static method of aggregate `A` that writes aggregate `B` (its entries, its operations, a `ForEach` over them) | [RASK322](diagnostics.md#rask322), an error: bulk work lives on the aggregate it changes |
 | One save — a `SaveChanges`, or every save of one `Db.Transaction` — that writes rows of two aggregate roots | a `ManyAggregatesException` naming both — a save alone refused before it writes, a transaction rolled back ([below](#one-aggregate-per-transaction-manyaggregates)) |
 
-**Deleting across the border.** A delete never reaches into another aggregate. A **non-null** reference to the deleted
-one refuses the delete (`NoAction`, the default of every reference that is no part); a **nullable** one is cleared by
-the deleted aggregate's event — the aggregate holding it lets go of it in its own handler (`static Task On(VehicleDeleted e)
-=> …`), and until it has, the key refuses the delete as a non-null one does.
+**Deleting across the border.** A delete never reaches into another aggregate behind its back. Every reference to the
+deleted one refuses the delete while it names it — a **non-null** one and a **nullable** one alike (`NoAction`, the
+default of every reference that is no part) — and the refusal is an `InUse` in Rask's own sentence naming who uses it:
+*The vehicle cannot be deleted: a fueling refers to it. Delete or change that fueling first.* (*A jármű nem törölhető,
+mert tankolás hivatkozik rá. …*). A **nullable** reference may say that it lets go instead, in its aggregate's
+`Configure`: `b.Reference(f => f.Vehicle).ClearsOnDelete()`. Deleting the vehicle then sets `Vehicle` to null on every
+fueling that names it, in the same save: each fueling is loaded whole, its rules asked (`Updating(changed)` is told
+`Vehicle` changed), its `Version` moved, and it raises its `FuelingUpdated` — as an update of its own would. The
+delete's permission covers the cleared references: clearing does not ask the fueling's own `[Authorize]`, as Rails'
+`dependent: :nullify` does not. The
+key stays `NoAction` in the database (no migration), so a row the save did not clear — another tenant's, or one written
+meanwhile — still refuses the delete. `DeleteWhere` of a type a clearing reference names is refused (one statement
+raises no event per row); archiving keeps the row and clears nothing. A reference to a **part** the
+delete takes along — a fueling naming one of the deleted pump's pistols — refuses the same way, with the same sentence,
+whether the context tracks the fueling or not. `ClearsOnDelete()` on a
+non-null reference is [RASK363](diagnostics.md#rask363).
 
 **One save, one aggregate.** The save check counts a child as its aggregate — a part deleted with its root, by the
 cascade inside the aggregate, is that aggregate — and Rask's own tables not at all. It is on in tests (`TestDatabase`)
@@ -1253,14 +1265,15 @@ the vehicle; a save writes the `VehicleId` column and nothing of the vehicle's. 
 
 **It is a foreign key that never cascades.** The relationship is mapped as `HasOne<Vehicle>().WithMany()` over the
 column, with `OnDelete(DeleteBehavior.NoAction)` — a vehicle a fueling still names cannot be deleted, the database says
-so, and a context holding both never nulls the fueling's id ([what deleting a referenced row
-says](data.md#what-deleting-a-referenced-row-says)). There is nothing to write for that; to say another `OnDelete`, or the
-sentence a refused delete fails with, name the relationship through the reference:
+so, and a context holding both never nulls the fueling's id — a nullable `BelongsTo<Vehicle>?` as much as a required
+one ([what deleting a referenced row says](data.md#what-deleting-a-referenced-row-says)). There is nothing to write for
+that; to let a nullable reference go when its vehicle is deleted, or to say the sentence a refused delete fails with,
+name the relationship through the reference:
 
 ```csharp
 public static void Configure(EntityTypeBuilder<Fueling> b)
 {
-    b.Reference(f => f.Vehicle).OnDelete(DeleteBehavior.SetNull);
+    b.Reference(f => f.Vehicle).ClearsOnDelete();   // the vehicle's delete clears it; each fueling raises FuelingUpdated
     b.Reference(f => f.FilledBy).OnDelete(DeleteBehavior.NoAction, "The driver has fuelings and cannot be deleted.");
 }
 ```
@@ -1375,25 +1388,21 @@ create form starts with nothing picked; an optional one left empty clears the re
 through the key's own `IParsable`, and a check the store asks as the field is left — a unique rule over the column, or a
 tenant's reference — is told under `Vehicle`, not `VehicleId`.
 
-### Another aggregate's rows that belong to this one: deleted from its event
+### Another aggregate's rows that belong to this one: deleted first, through their own type
 
 A transaction file and the transactions read from it: each transaction is an aggregate of its own — its own version, its
 own rules, written on its own — and yet it belongs to the file and goes when the file goes. The transaction says which
 file it belongs to, as any reference does; the file holds nothing of them (a `HasMany<Transaction>` is
-[RASK319](diagnostics.md#rask319)), reads them as a query, and the transactions go **from the file's `Deleted` event**,
-each through its own delete — its rules asked, its event raised:
+[RASK319](diagnostics.md#rask319)) and reads them as a query. While a transaction names the file, the file's delete is
+refused, naming who uses it (*The transaction file cannot be deleted: a transaction refers to it. …*) — so the
+transactions go **first**, each through its own delete, by a static method of their own type (its rules asked, its
+`TransactionDeleted` raised), and the file after them:
 
 ```csharp
 public sealed partial class TransactionFile : Aggregate<TransactionFileId>
 {
     public static Task<TransactionFile> Create(CreateRequest r) => Create<TransactionFile>(r);
     public new void Delete() => base.Delete();
-
-    protected override async IAsyncEnumerable<Problem> Deleting()
-    {
-        var held = await Transaction.Where(t => t.File == Id && t.HeldBy != null).Count();
-        if (held > 0) yield return Problem.Whole($"{held} transactions of the file are in a filed return: it stays.");
-    }
 }
 
 public sealed partial class Transaction : Aggregate<TransactionId>
@@ -1409,17 +1418,23 @@ public sealed partial class Transaction : Aggregate<TransactionId>
         yield return Problem.When(() => HeldBy != null, "A filed return holds the transaction: it stays.");
     }
 
-    // A durable handler, run after the file's delete commits, retried until it succeeds: safe to run twice.
-    static async Task On(TransactionFileDeleted e)
+    // The file's transactions, each through its own delete: a held one refuses, and the file then stays too.
+    public static async Task DeleteOf(TransactionFileId file)
     {
-        foreach (var id in await Transaction.Where(t => t.File == e.Id).Select(t => t.Id)) await Transaction.Delete(id);
+        foreach (var id in await Transaction.Where(t => t.File == file).Select(t => t.Id)) await Transaction.Delete(id);
     }
 }
+
+// The step that deletes a file with its transactions:
+await Transaction.DeleteOf(file);
+await TransactionFile.Delete(file);
 ```
 
-The reference is nullable, so the file's own delete is not refused by it: the transactions let go of the file from its
-event ([aggregate boundaries](#aggregate-boundaries)). A delete never cascades from one aggregate into another — an
-`OnDelete(DeleteBehavior.Cascade)` across the border is [RASK321](diagnostics.md#rask321).
+The bulk work lives on the type it deletes ([RASK322](diagnostics.md#rask322)), and the file's delete needs no rule of
+its own: a transaction that is still there — one a filed return holds — refuses it. Rows that should outlive the file
+instead say `b.Reference(t => t.File).ClearsOnDelete()`: the file's delete clears their `File`, each raising its
+`TransactionUpdated`. A delete never cascades from one aggregate into another — an `OnDelete(DeleteBehavior.Cascade)`
+across the border is [RASK321](diagnostics.md#rask321).
 
 `Problem.When(() => condition, "…")` is a problem only while its condition holds: it works in `Deleting()`,
 `Saving()` and a value object's `Rules()` the same way.

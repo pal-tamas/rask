@@ -12,7 +12,10 @@ namespace Rask.Data;
 ///     relationship that does not cascade, refuses in <c>Remove</c> itself — an
 ///     <see cref="InvalidOperationException" /> with no code to recognise it by. It is the same refusal the
 ///     database would have made, so it is answered with the same sentence, found from the rows that were
-///     tracked rather than from the exception's text.
+///     tracked rather than from the exception's text. An optional one EF Core does not refuse: it nulls the tracked
+///     row's key, and the save would write it — so that row is refused here too, as the database refuses the rows it
+///     does not track. A reference declared <c>ClearsOnDelete()</c> is the exception: the save clears it
+///     (<see cref="ReferenceClearing" />).
 /// </remarks>
 internal static class TrackedReferenceRefusal
 {
@@ -22,8 +25,18 @@ internal static class TrackedReferenceRefusal
     /// </exception>
     internal static void Remove(DbContext context, object entity)
     {
-        // Looked up first: a refused Remove leaves the tracker part-way through the change.
-        var tracked = TrackedReferences(context, context.Entry(entity));
+        // Looked up first: a refused Remove leaves the tracker part-way through the change. The aggregate's parts go with
+        // it, so a row that names one of them is asked about as one that names the root is.
+        var deleted = context.Entry(entity);
+        var parts = WithParts(context, deleted, 0).ToList();
+        var tracked = TrackedReferences(context, parts, Severs);
+
+        // An optional reference EF Core would clear on its own, writing a row of another aggregate behind its back: the
+        // database's refusal, said before it is asked. One declared ClearsOnDelete() is cleared by the save instead.
+        if (TrackedReferences(context, parts, Held) is { Count: > 0 } held && Sentence(deleted.Metadata, held) is { } refusal)
+        {
+            throw new InUse([refusal]);
+        }
 
         try
         {
@@ -49,24 +62,62 @@ internal static class TrackedReferenceRefusal
             : null;
     }
 
-    // The relationships EF Core severs on a delete and cannot — required, and not cascading — that have a
-    // tracked row on the other end. Not scanned at all for an entity nothing refers to that way.
-    private static List<IForeignKey> TrackedReferences(DbContext context, EntityEntry deleted)
+    // The relationships of `which` kind that have a tracked row — one that is no part of the deleted aggregate — on the
+    // other end of the root or of one of its parts. Not scanned at all for an aggregate nothing refers to that way.
+    private static List<IForeignKey> TrackedReferences(DbContext context, List<EntityEntry> parts, Func<IForeignKey, bool> which)
     {
-        var severed = deleted.Metadata.GetReferencingForeignKeys().Where(Severs).ToList();
-        if (severed.Count == 0)
+        var keyed = parts
+            .SelectMany(part => part.Metadata.GetReferencingForeignKeys().Where(which).Select(key => (Key: key, Part: part)))
+            .ToList();
+        if (keyed.Count == 0)
         {
             return [];
         }
 
-        var entries = context.ChangeTracker.Entries().Where(static entry => entry.State != EntityState.Deleted).ToList();
-        return severed.FindAll(key => entries.Exists(entry => References(entry, key, deleted)));
+        var own = new HashSet<object>(parts.Select(static p => p.Entity), ReferenceEqualityComparer.Instance);
+        var entries = context.ChangeTracker.Entries()
+            .Where(entry => entry.State != EntityState.Deleted && !own.Contains(entry.Entity))
+            .ToList();
+        return [.. keyed.Where(k => entries.Exists(entry => References(entry, k.Key, k.Part))).Select(static k => k.Key).Distinct()];
+    }
+
+    // The root and every part it holds as the context tracks them now, as deep as an aggregate nests.
+    private static IEnumerable<EntityEntry> WithParts(DbContext context, EntityEntry entry, int depth)
+    {
+        yield return entry;
+        if (depth >= 4)
+        {
+            yield break;
+        }
+
+        foreach (var navigation in entry.Metadata.GetNavigations()
+                     .Where(static n => n.IsCollection && AggregateChildren.IsChild(n.TargetEntityType.ClrType)))
+        {
+            if (entry.Collection(navigation.Name).CurrentValue is not { } children)
+            {
+                continue;
+            }
+
+            foreach (var child in children)
+            {
+                foreach (var part in WithParts(context, context.Entry(child), depth + 1))
+                {
+                    yield return part;
+                }
+            }
+        }
     }
 
     private static bool Severs(IForeignKey key) =>
         key is { IsRequired: true, IsOwnership: false } &&
         key.DeleteBehavior is DeleteBehavior.Restrict or DeleteBehavior.NoAction
             or DeleteBehavior.ClientSetNull or DeleteBehavior.SetNull;
+
+    // An optional key that refuses in the database — NoAction, Restrict — and that EF Core nulls on a tracked row instead.
+    private static bool Held(IForeignKey key) =>
+        key is { IsRequired: false, IsOwnership: false } &&
+        key.DeleteBehavior is DeleteBehavior.Restrict or DeleteBehavior.NoAction &&
+        !ReferenceClearing.Clears(key);
 
     private static bool References(EntityEntry dependent, IForeignKey key, EntityEntry principal)
     {

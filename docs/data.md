@@ -1583,7 +1583,13 @@ menetlevél hivatkozik rá." — the deleted type's `[DisplayName]` and the refe
 - **A context that already tracks the referencing row refuses before the database does.** EF Core throws an
   `InvalidOperationException` from `Remove` itself for a required relationship that does not cascade.
   `Trailer.Delete(id, db: context)` answers that with the same sentence (the two types' names when the relationship has no sentence); a plain `context.Remove(trailer)` is
-  EF Core's own and keeps its exception — delete in a context that is not holding the referencing rows.
+  EF Core's own and keeps its exception — delete in a context that is not holding the referencing rows. An
+  **optional** reference EF Core does not refuse: it would null the tracked row's key and save it, writing another
+  aggregate behind its back — so `Trailer.Delete(…)` refuses that row too, with the same sentence, as the database
+  refuses the rows the context does not track.
+- **A nullable `BelongsTo` that says `ClearsOnDelete()` is cleared instead of refusing** — in the same save, each
+  referencing aggregate loaded whole, its rules asked and its `XUpdated` raised
+  ([deleting across the border](domain.md#aggregate-boundaries)); a row it did not clear (another tenant's) still refuses.
 - **`OnDelete(behavior)` with no string is still EF Core's own**, and such a relationship has no sentence of its own. The
   string is also accepted when the relationship is written from the other end (`HasOne<Trailer>().WithMany()`)
   and on a one-to-one.

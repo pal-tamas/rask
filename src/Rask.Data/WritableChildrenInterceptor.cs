@@ -50,11 +50,18 @@ internal sealed class WritableChildrenInterceptor
 
     /// <inheritdoc />
     /// <remarks>
-    ///     Then asks the domain's rules (<see cref="DomainValidation" />): first of every interceptor, so a refused save
-    ///     has had nothing rewritten, stamped or versioned.
+    ///     First clears every reference declared <c>ClearsOnDelete()</c> to a row the save deletes
+    ///     (<see cref="ReferenceClearing" />), then asks the domain's rules (<see cref="DomainValidation" />): first of every
+    ///     interceptor, so a refused save has had nothing rewritten, stamped or versioned.
     /// </remarks>
     public override InterceptionResult<int> SavingChanges(DbContextEventData eventData, InterceptionResult<int> result)
     {
+        // Before anything is captured or asked: the rows a delete clears are part of the save from here on.
+        if (eventData.Context is { } clearing)
+        {
+            ReferenceClearing.ClearAsync(clearing, CancellationToken.None).GetAwaiter().GetResult();
+        }
+
         Ensure(eventData.Context);
 
         // The same work as the async path. A synchronous save has no other way to await a rule.
@@ -71,6 +78,11 @@ internal sealed class WritableChildrenInterceptor
     public override async ValueTask<InterceptionResult<int>> SavingChangesAsync(
         DbContextEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default)
     {
+        if (eventData.Context is { } clearing)
+        {
+            await ReferenceClearing.ClearAsync(clearing, cancellationToken).ConfigureAwait(false);
+        }
+
         Ensure(eventData.Context);
         if (eventData.Context is { } context)
         {

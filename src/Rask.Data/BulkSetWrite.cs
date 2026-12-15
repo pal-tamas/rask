@@ -199,6 +199,12 @@ internal static class BulkSetWrite
             return "overrides Deleting()";
         }
 
+        // A reference that clears is cleared row by row, each referencing aggregate raising its XUpdated.
+        if (held.GetReferencingForeignKeys().Any(ReferenceClearing.Clears))
+        {
+            return "is named by a reference that ClearsOnDelete()";
+        }
+
         return held != type && !ParentLocks.Of(held.ClrType).IsEmpty ? "declares LockedBy" : null;
     }
 
