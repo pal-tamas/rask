@@ -49,11 +49,11 @@ public sealed class ProfileMenuSignOutTests(PlaywrightFixture playwright) : ICla
         await journey.StepAsync("Kijelentkezés is one press: no question, straight to the sign-in page", async () =>
         {
             await page.Locator("[data-ui-sidebar-profile]").ClickAsync();
-            await page.GetByRole(AriaRole.Menuitem, new() { Name = "Kijelentkezés" }).ClickAsync();
+            await page.GetByRole(Microsoft.Playwright.AriaRole.Menuitem, new() { Name = "Kijelentkezés" }).ClickAsync();
 
             await Expect(page).ToHaveURLAsync(host.BaseUrl + "/login", Arrived);
             await Expect(page.Locator("#sign-in-page")).ToHaveTextAsync("sign in here", Settled);
-            Assert.Equal(0, await page.GetByRole(AriaRole.Dialog).CountAsync());
+            Assert.Equal(0, await page.GetByRole(Microsoft.Playwright.AriaRole.Dialog).CountAsync());
             Assert.DoesNotContain(await journey.Context.CookiesAsync(), cookie => cookie.Name.Contains("Cookies", StringComparison.Ordinal));
         });
 
@@ -102,7 +102,7 @@ public sealed partial class SignOutDeskPage(IUserProvider users) : Component
                     Ui.SidebarProfile.Name(users.Current.Identity?.Name ?? ""),
                     Ui.Menu[
                         Ui.MenuItem.Key("sign-out").Icon(Ui.IconName.ArrowRightStartOnRectangle)
-                            .OnClick(() => Auth.SignOut("/login"))["Kijelentkezés"]
+                            .OnClick(() => Rask.Core.Auth.SignOut("/login"))["Kijelentkezés"]
                     ]
                 ]
             ],
