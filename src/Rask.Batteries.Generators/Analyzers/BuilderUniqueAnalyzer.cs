@@ -19,7 +19,7 @@ namespace Rask.Batteries.Generators.Analyzers;
 ///     A warning. The quick-fix, for an index over one property (and the tenant) that holds a value object of the app's,
 ///     adds <c>Unique</c> (<c>Unique&lt;Tenant&gt;</c>) to that value object and deletes the line. A property of a plain
 ///     type — a string, a number — needs a value object first, which the message says and no fix guesses.
-///     A table that says <c>IInfrastructure</c> — a queue, a session — is plumbing no reader fills in, so its builder index stands.
+///     Rask's own plumbing tables — a queue, a session, which say its internal <c>IInfrastructure</c> — are filled by no reader, so their builder indexes stand.
 /// </remarks>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class BuilderUniqueAnalyzer : DiagnosticAnalyzer

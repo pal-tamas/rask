@@ -5990,8 +5990,8 @@ public sealed partial record DriverName(string Value) : Text(Value, MaxLength: 6
 A property of a plain type (`string`, `int`) cannot be unique: hold it in a value object that says `Unique`. The
 message says so, and no fix is offered.
 
-A table that says `IInfrastructure` (a queue, a session, a lease) is plumbing no reader fills in: its builder index is
-not flagged.
+Rask's own plumbing tables (a queue, a session) are filled by no reader: their builder indexes are not flagged. An app's
+table cannot say it is plumbing ([RASK365](#rask365)).
 
 The column, its type and its converter stay as they were; only the index's name and its filter (a null never clashes)
 may change in the next migration. An index over several properties of the row is written as the property holding the
