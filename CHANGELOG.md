@@ -622,8 +622,10 @@ them until tagged releases begin.
     `Restore()` opened when the row must be kept, else the `Delete` opener (`public new void Delete() => base.Delete();`).
     RASK351 flags `ISoftDeletes`, and its quick-fix (Fix all) writes the archive — `ArchivedAt` and the two openers, public on
     a root, `internal` on a child — so no row a soft delete kept is lost by the migration pass.
-  - `x.DeletedAt` → `x.ArchivedAt`; a `DeletedAt` column is dropped, or renamed to `ArchivedAt` in the migration (rows
-    already stamped are then archived: hidden, read-only), and rows that were only hidden are deleted with `X.DeleteWhere(…)`.
+  - `x.DeletedAt` → `x.ArchivedAt`. The rename is automatic: the next migration (`rask db add`) renames the `DeletedAt`
+    column to `ArchivedAt` — `deleted_at` to `archived_at` — instead of dropping it and adding an empty one, so rows
+    already stamped are archived after it (hidden, read-only, kept). Rows that were only hidden are deleted with
+    `X.DeleteWhere(…)`. An aggregate that stops keeping rows and declares no `ArchivedAt` sees its `DeletedAt` dropped.
   - `X.Delete(id)` on a soft-deleting aggregate → `X.Archive(id, version)` (`X.Restore(id, version)` brings it back).
   - `IgnoreQueryFilters()` → `WithArchived()`; a child that was soft-removed is archived by its parent instead.
 - **BREAKING: a stored password and a stored secret are value-object kinds, with no `Change<T>` plumbing** (Rask,
