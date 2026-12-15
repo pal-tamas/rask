@@ -141,8 +141,6 @@ Rask.Auth.PasskeyRead.Transports.init -> void
 Rask.Auth.PasskeyRead.UpdatedAt.init -> void
 Rask.Auth.PasskeyRead.UserId.get -> System.Guid
 Rask.Auth.PasskeyRead.UserId.init -> void
-Rask.Auth.PasskeyRead.Version.get -> int
-Rask.Auth.PasskeyRead.Version.init -> void
 Rask.Auth.PasskeyReadAccess
 Rask.Auth.PasskeyReadAccess.extension(Rask.Auth.Passkey!)
 Rask.Auth.PasskeyRemoved
@@ -194,8 +192,6 @@ Rask.Auth.SessionRead.UserAgent.get -> string?
 Rask.Auth.SessionRead.UserAgent.init -> void
 Rask.Auth.SessionRead.UserId.get -> System.Guid
 Rask.Auth.SessionRead.UserId.init -> void
-Rask.Auth.SessionRead.Version.get -> int
-Rask.Auth.SessionRead.Version.init -> void
 Rask.Auth.SessionReadAccess
 Rask.Auth.SessionReadAccess.extension(Rask.Auth.Session!)
 Rask.Auth.SignedIn
