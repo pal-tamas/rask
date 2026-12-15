@@ -1,9 +1,9 @@
 namespace Rask.UiTests;
 
 /// <summary>
-///     A toast never blocks a click on the page: the region takes no pointer event, only a toast does, and a toast is capped
-///     in height and scrolls inside itself. Read from the COMPILED sheet; the browser proof is the Server.E2E
-///     <c>TallToastClicksTests</c>.
+///     A toast never blocks a click on the page: the region takes no pointer event, only a toast does, and a long toast is
+///     capped in height and scrolls inside itself (a short one keeps Flux's <c>overflow: visible</c>, #1260). Read from
+///     the COMPILED sheet; the browser proof is the Server.E2E <c>TallToastClicksTests</c>.
 /// </summary>
 public sealed class UiToastClicksTests
 {
@@ -16,13 +16,20 @@ public sealed class UiToastClicksTests
     }
 
     [Fact]
-    public void A_toast_takes_pointer_events_is_capped_in_height_and_scrolls_inside_itself()
+    public void A_toast_takes_pointer_events_and_keeps_Fluxs_overflow()
     {
         var body = Body(["[data-ui-toast-dialog]"], "pointer-events:auto");
 
-        Assert.Contains("pointer-events:auto", body, StringComparison.Ordinal);
+        Assert.DoesNotContain("overflow", body, StringComparison.Ordinal);
+        Assert.DoesNotContain("max-height", body, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_long_toast_is_capped_in_height_and_scrolls_inside_itself()
+    {
+        var body = Body(["[data-ui-toast-dialog]", "[data-ui-toast-long]"], "overflow-y:auto");
+
         Assert.Contains("max-height:min(", body, StringComparison.Ordinal);
-        Assert.Contains("overflow-y:auto", body, StringComparison.Ordinal);
     }
 
     // The body of the rule whose selector names every part and sets the declaration.

@@ -323,6 +323,11 @@ them until tagged releases begin.
   `ConfirmLeaveLeave` read "Elveti a módosításokat?", "Mégse" and "Elvetés" now.
 
 ### Fixed
+- **A short toast matches Flux's look again** (Rask.Ui, #1260). The height cap that keeps a long toast from covering
+  the page made every toast `overflow-y: auto`, where Flux's toast is `overflow: visible`, and `flux parity-toast` failed
+  on every example. Only a toast whose heading and text pass 200 characters is now marked `data-ui-toast-long` and
+  capped at `min(24rem, 50dvh)`, scrolling inside itself; the region stays `pointer-events: none`, so no toast blocks
+  a click on the page (`TallToastClicksTests`, `UiToastClicksTests`).
 - **A `BelongsTo`'s column is indexed even when the app removed EF Core's `ForeignKeyIndexConvention`** (Rask.Data,
   Rask.Batteries.Generators). The index over a reference's column was EF Core's convention's alone, and the RASK269
   quick-fix deletes the lone `HasIndex(x => x.VehicleId)` the move to `BelongsTo` makes redundant — so an app that removed
@@ -350,8 +355,8 @@ them until tagged releases begin.
   'Shop'" — failing the save. Such a save now goes over the row as it is now, as one whose read was never seen, its
   `Version` still the one read.
 - **A toast never blocks a click on the page** (Rask.Ui). The toast region (`[data-ui-toast]`, `[data-ui-toast-group]`) is
-  `pointer-events: none` and only each toast takes pointer events; a toast is capped at `min(24rem, 50dvh)` and scrolls
-  inside itself, so a long refusal sentence stays in its corner gutter. A tall error toast used to sit over a page button
+  `pointer-events: none` and only each toast takes pointer events; a long toast is capped at `min(24rem, 50dvh)` and
+  scrolls inside itself, so a long refusal sentence stays in its corner gutter. A tall error toast used to sit over a page button
   and Playwright waited 30 s on the click. Proven by `RefusedDeleteTests` (1000x700) and `UiToastClicksTests`.
 - **`page.Submit()` returns once the save's answer is on the page** (Rask.Testing.Playwright, Rask.Server runtime). A save
   that only redrew part of the page — no move, no dialog closed, no field message, no toast — met none of the ends
