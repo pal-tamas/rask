@@ -187,7 +187,9 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
             Editor = editor,
             Account = account?.Entry,
             Partial = IsPartial(symbol),
-            TakenNames = new EquatableArray<string>(symbol.MemberNames.Where(static n => n.EndsWith("Request", StringComparison.Ordinal)).ToList()),
+            // A nested type is no member MemberNames is sure to list: its own name is read too (`record CreateRequest(…)`).
+            TakenNames = new EquatableArray<string>(symbol.MemberNames.Concat(symbol.GetTypeMembers().Select(static t => t.Name))
+                .Where(static n => n.EndsWith("Request", StringComparison.Ordinal)).Distinct(StringComparer.Ordinal).ToList()),
             Mappings = defaults?.Mappings ?? new EquatableArray<DraftMapping>([]),
             Reasons = new EquatableArray<NamedReason>(ManyAggregatesOf(openers, roles)),
             Requests = new EquatableArray<Operation>(new[] { defaults?.Create, defaults?.Update }.Where(static o => o is { RequestOnly: true }).OfType<Operation>().ToList()),
