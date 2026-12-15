@@ -1,5 +1,5 @@
-using System.ComponentModel.DataAnnotations;
 using System.Globalization;
+using Rask.Core.Forms;
 using Rask.Testing;
 using Rask.UiTests.Flux;
 
@@ -79,7 +79,7 @@ public partial class UiPickerUnreadTests
 
         Assert.Null(trip.Leaves);
         Assert.Null(trip.At);
-        Assert.Equal("The Leaves field is required.", page.TextOf("#leaves-error"));
+        Assert.Equal("This field is required.", page.TextOf("#leaves-error"));
         Assert.Equal("", page.TextOf("#at-error"));
         Assert.Equal(0, saves);
     }
@@ -151,7 +151,7 @@ public partial class UiPickerUnreadTests
 
         Assert.Null(trip.Leaves);
         Assert.Null(trip.At);
-        Assert.Equal("The Leaves field is required.", page.TextOf("#leaves-error"));
+        Assert.Equal("This field is required.", page.TextOf("#leaves-error"));
         Assert.Equal("", page.TextOf("#at-error"));
         Assert.Equal(0, saves);
     }
@@ -231,9 +231,11 @@ public partial class UiPickerUnreadTests
         Assert.Empty(heard);
     }
 
+    // What a generated model registers: the day it leaves must be given, and its stay is required by its type.
     private sealed class Trip
     {
-        [Required]
+        static Trip() => RaskValidation.RegisterRequiredFields(typeof(Trip), static name => name is nameof(Leaves) or nameof(Stay));
+
         public DateOnly? Leaves { get; set; }
 
         public TimeOnly? At { get; set; }

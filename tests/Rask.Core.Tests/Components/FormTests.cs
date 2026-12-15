@@ -1,4 +1,3 @@
-using System.ComponentModel.DataAnnotations;
 using System.Text.Json;
 using Rask.Core.Forms;
 
@@ -238,8 +237,8 @@ public partial class FormTests
 
     private sealed class Person
     {
-        [Required] public string Name { get; set; } = "";
-        [Range(1, 120)] public int Age { get; set; }
+        public string Name { get; set; } = "";
+        public int Age { get; set; }
     }
 
     private sealed class RejectingAsyncValidator : IAsyncFieldValidator

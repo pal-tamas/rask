@@ -1,6 +1,6 @@
-using System.ComponentModel.DataAnnotations;
 using System.Globalization;
 using Rask.Core;
+using Rask.Core.Forms;
 using Rask.Core.Globalization;
 using Page = Rask.Testing.Page;
 
@@ -23,13 +23,16 @@ public partial class UiChoicesTests
         new(3, "Walther"), new(1, "Bergmann", "Hamburg"), new(2, "Ábel Kft."), new(4, "Alma Zrt."),
     ];
 
+    // What a generated model registers: a driver must be chosen, and the floor is required by its type.
     private sealed class Order
     {
+        static Order() =>
+            RaskValidation.RegisterRequiredFields(typeof(Order), static name => name is nameof(DriverId) or nameof(FloorId));
+
         public int? CompanyId { get; set; } = 1;
 
         public int FloorId { get; set; } = 1;
 
-        [Required]
         public int? DriverId { get; set; } = 1;
 
         public string? Code { get; set; } = "b";

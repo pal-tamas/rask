@@ -153,8 +153,8 @@ public partial class ValidationMessageTests
     public async Task The_validating_indicator_stays_for_the_sticky_window_after_pending_drops_to_zero()
     {
         // The sticky window keeps the indicator in the DOM after the validator
-        // completes so a sub-second visible window (one of FluentValidation's
-        // MustAsync or a similar 400ms async check) is observable to screen-
+        // completes so a sub-second visible window (a model's async Rules()
+        // asking the store, or a similar 400ms async check) is observable to screen-
         // readers and Playwright polling under load.
         var p = new Person();
         var fid = new FieldIdentifier(p, nameof(Person.Name));

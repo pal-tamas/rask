@@ -1,4 +1,4 @@
-using System.ComponentModel.DataAnnotations;
+using Rask.Core.Forms;
 
 #pragma warning disable RASK014 // test-defined Component subclasses have no generated factories
 
@@ -8,7 +8,9 @@ using static Rask.Core.Tests.Markup;
 
 internal sealed class Draft
 {
-    [Required]
+    // What a generated model registers: its title must be filled.
+    static Draft() => RaskValidation.RegisterRequiredFields(typeof(Draft), static name => name == nameof(Title));
+
     public string Title { get; set; } = "";
 }
 

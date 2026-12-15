@@ -1,4 +1,3 @@
-using System.ComponentModel.DataAnnotations;
 using Rask.Core.Forms;
 
 namespace Rask.Core.Tests.Forms;
@@ -14,14 +13,16 @@ public partial class PatternInputAttributesTests
         {
             nameof(Shaped.Plate) => new FieldShape(FieldKind.Text) { Pattern = @"^[A-Z]{3}\d{3}$" },
             nameof(Shaped.Pieces) => new FieldShape(FieldKind.Integer) { Pattern = @"^\d+$" },
+            nameof(Shaped.Code) => new FieldShape(FieldKind.Text) { Pattern = @"^[A-Z]{2,3}$" },
+            nameof(Shaped.Word) => new FieldShape(FieldKind.Text) { Pattern = @"(?i)\bword\b" },
             _ => null,
         });
     }
 
     [Fact]
-    public void A_regular_expression_member_writes_its_pattern()
+    public void A_member_whose_shape_has_a_pattern_writes_it()
     {
-        var m = new Annotated();
+        var m = new Shaped();
 
         var html = Page.Render(() => Input.Bind(() => m.Code)).Render();
 
@@ -32,7 +33,7 @@ public partial class PatternInputAttributesTests
     [Fact]
     public void A_pattern_the_author_set_wins()
     {
-        var m = new Annotated();
+        var m = new Shaped();
 
         var html = Page.Render(() => Input.Bind(() => m.Code).Pattern("[a-z]{4}")).Render();
 
@@ -44,7 +45,7 @@ public partial class PatternInputAttributesTests
     [Fact]
     public void A_regular_expression_the_browser_reads_otherwise_writes_none()
     {
-        var m = new Annotated();
+        var m = new Shaped();
 
         var html = Page.Render(() => Input.Bind(() => m.Word)).Render();
 
@@ -72,19 +73,14 @@ public partial class PatternInputAttributesTests
         Assert.DoesNotContain("pattern=", html, StringComparison.Ordinal);
     }
 
-    private sealed class Annotated
-    {
-        [RegularExpression(@"^[A-Z]{2,3}$")]
-        public string? Code { get; set; }
-
-        [RegularExpression(@"(?i)\bword\b")]
-        public string? Word { get; set; }
-    }
-
     private sealed class Shaped
     {
         public string? Plate { get; set; }
 
         public int Pieces { get; set; }
+
+        public string? Code { get; set; }
+
+        public string? Word { get; set; }
     }
 }

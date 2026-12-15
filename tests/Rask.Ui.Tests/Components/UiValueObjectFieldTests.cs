@@ -37,8 +37,7 @@ public sealed partial class UiValueObjectFieldTests
     {
         public TankName Name { get; set; }
 
-        [System.ComponentModel.DataAnnotations.Required]
-        public TankCapacity? Size { get; set; }
+        public TankCapacity Size { get; set; }
     }
 
     [Fact]

@@ -19,6 +19,9 @@ public partial class FieldShapeTests
         RaskValidation.RegisterFieldShapes(typeof(Plated), static name => name == nameof(Plated.Vin)
             ? new FieldShape(FieldKind.Text) { Upper = true }
             : null);
+        RaskValidation.RegisterFieldShapes(typeof(Dated), static name => name == nameof(Dated.Born)
+            ? new FieldShape(FieldKind.Moment) { Input = InputType.Date }
+            : null);
         RaskValidation.RegisterFieldShapes(typeof(Leg), static name => name == nameof(Leg.Kind)
             ? new FieldShape(FieldKind.Choice, Options: [new FieldOption(LegKind.Road, "On the road")])
             : null);
@@ -88,42 +91,26 @@ public partial class FieldShapeTests
     }
 
     [Fact]
-    public void A_hand_written_models_attributes_tell_its_input_the_lengths_the_type_and_that_it_is_not_edited()
+    public void A_hand_written_models_editable_attribute_makes_its_input_and_textarea_read_only()
     {
         var contact = new Contact();
 
         var page = Page.Render(() => Div[
-            Input.Bind(() => contact.Email).Id("email"),
-            Input.Bind(() => contact.Phone).Id("phone"),
             Input.Bind(() => contact.Code).Id("code"),
             Textarea.Bind(() => contact.Code).Id("code-text")
         ]);
 
-        var email = page.Find("#email");
-        Assert.Equal(("email", "80", "5"), (email.Attribute("type"), email.Attribute("maxlength"), email.Attribute("minlength")));
-        Assert.Equal("tel", page.Find("#phone").Attribute("type"));
-        Assert.Equal(("text", "12"), (page.Find("#code").Attribute("type"), page.Find("#code").Attribute("maxlength")));
+        Assert.Equal("text", page.Find("#code").Attribute("type"));
         Assert.True(page.Exists("#code[readonly]"));
         Assert.True(page.Exists("#code-text[readonly]"));
     }
 
     [Fact]
-    public void The_tightest_of_several_length_attributes_is_the_one_said()
+    public void A_moment_its_shape_types_as_a_date_is_a_date_input_showing_its_day()
     {
-        var contact = new Contact();
+        var dated = new Dated { Born = new DateTime(1990, 5, 17, 13, 45, 0, DateTimeKind.Unspecified) };
 
-        var html = Page.Render(() => Input.Bind(() => contact.Name)).Render();
-
-        Assert.Contains("maxlength=\"30\"", html, StringComparison.Ordinal);
-        Assert.Contains("minlength=\"3\"", html, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void A_date_typed_moment_is_a_date_input_showing_its_day_and_reads_the_day_back()
-    {
-        var contact = new Contact { Born = new DateTime(1990, 5, 17, 13, 45, 0, DateTimeKind.Unspecified) };
-
-        var page = Page.Render(() => Form.Model(contact)[Input.Bind(() => contact.Born)]);
+        var page = Page.Render(() => Form.Model(dated)[Input.Bind(() => dated.Born)]);
         var input = page.Find("input");
 
         Assert.Equal(("date", "1990-05-17"), (input.Attribute("type"), input.Attribute("value")));
@@ -182,25 +169,18 @@ public partial class FieldShapeTests
 
     private sealed class Contact
     {
-        [EmailAddress, StringLength(80, MinimumLength = 5)]
-        public string Email { get; set; } = "";
-
-        [Phone]
-        public string Phone { get; set; } = "";
-
-        [Editable(false), MaxLength(12)]
+        [Editable(false)]
         public string Code { get; set; } = "";
-
-        [StringLength(40, MinimumLength = 2), MaxLength(30), MinLength(3)]
-        public string Name { get; set; } = "";
-
-        [DataType(DataType.Date)]
-        public DateTime Born { get; set; }
 
         [DisplayFormat(ConvertEmptyStringToNull = false)]
         public string? Note { get; set; }
 
         public string? Remark { get; set; }
+    }
+
+    private sealed class Dated
+    {
+        public DateTime Born { get; set; }
     }
 
     private sealed class Driver

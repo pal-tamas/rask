@@ -1,5 +1,4 @@
 using System.ComponentModel;
-using System.ComponentModel.DataAnnotations;
 using Rask.Data;
 using Rask.Values;
 
@@ -28,7 +27,6 @@ public sealed partial class Crew : Aggregate<int>, IVersioned, IUpdatable, IDele
     private Crew() { }
 
     /// <summary>The crew member's name.</summary>
-    [MaxLength(40)]
     public string Name { get; private set; } = "";
 
     /// <summary>The captain stays: what the editor's Delete tries first and shows.</summary>

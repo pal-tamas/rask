@@ -1,5 +1,5 @@
-using System.ComponentModel.DataAnnotations;
 using System.Globalization;
+using Rask.Core.Forms;
 using Rask.Testing;
 using Rask.UiTests.Flux;
 
@@ -150,7 +150,7 @@ public sealed partial class UiDayAndTimeTests
         await page.On("form").Submit();
 
         Assert.Null(plan.Due);
-        Assert.Equal("The Due field is required.", page.TextOf("#at-error"));
+        Assert.Equal("This field is required.", page.TextOf("#at-error"));
         Assert.Equal(0, saves);
     }
 
@@ -298,11 +298,15 @@ public sealed partial class UiDayAndTimeTests
         public DateTime? At { get; set; }
     }
 
+    // What a generated model registers: it is due at a moment that must be said, and its fixed moment is required by
+    // its type.
     private sealed class Plan
     {
+        static Plan() =>
+            RaskValidation.RegisterRequiredFields(typeof(Plan), static name => name is nameof(Due) or nameof(Fixed));
+
         public DateTime? Starts { get; set; }
 
-        [Required]
         public DateTime? Due { get; set; }
 
         public DateTime Fixed { get; set; }

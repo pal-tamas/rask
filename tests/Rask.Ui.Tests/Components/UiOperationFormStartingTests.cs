@@ -1,4 +1,3 @@
-using System.ComponentModel.DataAnnotations;
 using Rask.Core;
 using Rask.Core.Forms;
 using Rask.Core.Routing;
@@ -47,8 +46,14 @@ public sealed partial class OperationFormStartingPage : Component
     /// <summary>One pistol.</summary>
     public sealed class PistolRow
     {
+        // What a value object's own rule registers for the member that holds it: a number must be said, in its words.
+        private static readonly Validate<string?> NumberRule =
+            static number => string.IsNullOrWhiteSpace(number) ? ["A pistol needs its number."] : [];
+
+        static PistolRow() =>
+            RaskValidation.RegisterFieldRules(typeof(PistolRow), static name => name == nameof(Number) ? NumberRule : null);
+
         /// <summary>The pistol's number on the pump.</summary>
-        [Required(ErrorMessage = "A pistol needs its number.")]
         public string? Number { get; set; }
     }
 }

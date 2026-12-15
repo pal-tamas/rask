@@ -6,6 +6,7 @@ using Rask.Core.Components;
 using Rask.Core.Diagnostics;
 using Rask.Core.Forms;
 using Rask.Core.Messaging;
+using Rask.Wire;
 
 #pragma warning disable RASK014 // test-defined Component subclasses have no generated factories
 
@@ -13,8 +14,8 @@ namespace Rask.Core.Tests.Forms;
 
 using static Rask.Core.Tests.Markup;
 
-// A save that throws something which names no field — the app's own exception, or a DataAnnotations
-// ValidationException out of the store — on a form written the ordinary way, with a fixed list of children.
+// A save that throws something which names no field — the app's own exception, a DataAnnotations ValidationException
+// included, which Rask no longer reads as a refusal — or a refusal of Rask's own (FieldsRefused) out of the store, on a form written the ordinary way, with a fixed list of children.
 // The reader is told once: in the form's own messages where it draws them, in a toast where it does not.
 // The collection is the one that owns the process-wide diagnostics sink.
 [Collection("ConsoleRedirect")]
@@ -29,13 +30,14 @@ public partial class FormSubmitFaultTests
         new InvalidOperationException("Connection string 'Server=db;Password=hunter2' failed"),
         new AggregateException(new MissingTenantException()),
         new NamedRuleException(),
+        new ValidationException(Sentence),
     };
 
     public static TheoryData<Exception> Refusals => new()
     {
-        new ValidationException(Sentence),
-        new AggregateException(new ValidationException(Sentence)),
-        new TargetInvocationException(new ValidationException(Sentence)),
+        Refused(),
+        new AggregateException(Refused()),
+        new TargetInvocationException(Refused()),
     };
 
     [Theory]
@@ -145,13 +147,13 @@ public partial class FormSubmitFaultTests
         toasts.Shown(SaveFailed).Never();
         Assert.DoesNotContain(reported, static e => e.Level == RaskLogLevel.Error);
         var refused = Assert.Single(reported, static e => e.Level == RaskLogLevel.Information);
-        Assert.Contains("was refused: ValidationException", refused.Message, StringComparison.Ordinal);
+        Assert.Contains("was refused: PartnerRule", refused.Message, StringComparison.Ordinal);
     }
 
     [Fact]
     public async Task A_validation_sentence_thrown_by_the_save_is_drawn_in_the_forms_own_messages()
     {
-        var page = new PartnerPage(new ValidationException(Sentence), summary: true);
+        var page = new PartnerPage(Refused(), summary: true);
         using var toasts = Toast.Fake();
 
         await page.Submit();
@@ -163,7 +165,7 @@ public partial class FormSubmitFaultTests
     [Fact]
     public async Task A_validation_sentence_that_names_a_bound_field_is_drawn_under_that_field()
     {
-        var named = new ValidationException(new ValidationResult(Sentence, [nameof(Partner.Name)]), null, null);
+        var named = new FieldsRefused([new FieldFailure(Sentence, [nameof(Partner.Name)])]);
         var page = new PartnerPage(named, summary: true, fieldMessage: true);
         using var toasts = Toast.Fake();
 
@@ -177,7 +179,7 @@ public partial class FormSubmitFaultTests
     [Fact]
     public async Task A_refused_save_is_no_error_for_a_form_that_reads_one()
     {
-        var page = new PartnerPage(new ValidationException(Sentence), readsError: true);
+        var page = new PartnerPage(Refused(), readsError: true);
         using var toasts = Toast.Fake();
 
         await page.Submit();
@@ -254,6 +256,9 @@ public partial class FormSubmitFaultTests
     }
 
     private sealed class MissingTenantException() : Exception("No tenant is selected for partner 4114");
+
+    // A refusal of the whole save, named for the log by the rule that refused it.
+    private static FieldsRefused Refused() => new([new FieldFailure(Sentence, [], Source: "PartnerRule")]);
 
     // The app's own exception that happens to derive from the DataAnnotations one: a fault like any other.
     private sealed class NamedRuleException() : ValidationException("Rule 17 of the tariff table failed");

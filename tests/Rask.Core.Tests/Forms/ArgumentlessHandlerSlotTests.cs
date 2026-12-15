@@ -1,6 +1,6 @@
-using System.ComponentModel.DataAnnotations;
 using System.Reflection;
 using Rask.Core.Forms;
+using Rask.Values;
 
 namespace Rask.Core.Tests.Forms;
 
@@ -177,9 +177,17 @@ public partial class ArgumentlessHandlerSlotTests
         public string? Name { get; set; }
     }
 
-    private sealed class RequiredModel
+    // Refused by its own rules while no name is given, so its form's submit is the invalid one.
+    private sealed class RequiredModel : IRules
     {
-        [Required]
         public string? Name { get; set; }
+
+        public async IAsyncEnumerable<Problem> Rules()
+        {
+            if (Name is null)
+            {
+                yield return Problem.At(Name, "Say a name.");
+            }
+        }
     }
 }

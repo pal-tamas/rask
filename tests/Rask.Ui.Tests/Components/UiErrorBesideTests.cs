@@ -1,4 +1,3 @@
-using System.ComponentModel.DataAnnotations;
 using Rask.Core.Forms;
 using Rask.Testing;
 using Rask.Wire;
@@ -56,7 +55,6 @@ public partial class UiErrorBesideTests
     {
         public string Key { get; } = Guid.NewGuid().ToString();
 
-        [Range(1, 10)]
         public int? Size { get; set; }
     }
 

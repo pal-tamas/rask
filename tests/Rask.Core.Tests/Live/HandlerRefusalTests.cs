@@ -13,7 +13,7 @@ namespace Rask.Core.Tests.Live;
 using static Rask.Core.Tests.Markup;
 
 // A handler outside a form — the confirm button of a list's bin — whose own code says no: field failures
-// out of the store, or a DataAnnotations ValidationException. The sentence is an error toast; the page is
+// out of the store. A DataAnnotations ValidationException is no refusal of Rask's: a fault like any other. The sentence is an error toast; the page is
 // not replaced by its error boundary and goes on answering. The collection is the one that owns the
 // process-wide diagnostics sink.
 [Collection("ConsoleRedirect")]
@@ -28,7 +28,6 @@ public partial class HandlerRefusalTests
         new AggregateException(new FieldsSaid(new FieldFailure(Referenced, [], Source: "FK_Waybill_Trailer"))),
         new TargetInvocationException(new FieldsSaid(new FieldFailure(Referenced, [], Source: "FK_Waybill_Trailer"))),
         new FieldsSaid(new FieldFailure(Referenced, ["Plate"], Source: "FK_Waybill_Trailer")),
-        new ValidationException(Referenced),
     };
 
     [Theory]
@@ -129,11 +128,17 @@ public partial class HandlerRefusalTests
     }
 
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task A_handler_that_throws_anything_else_trips_its_boundary_is_logged_once_and_raises_no_toast(bool subclass)
+    [InlineData("plain")]
+    [InlineData("subclass")]
+    [InlineData("data annotations")]
+    public async Task A_handler_that_throws_anything_else_trips_its_boundary_is_logged_once_and_raises_no_toast(string kind)
     {
-        Exception thrown = subclass ? new TariffRuleException() : new InvalidOperationException("Server=db;Password=hunter2");
+        Exception thrown = kind switch
+        {
+            "subclass" => new TariffRuleException(),
+            "data annotations" => new ValidationException(Referenced),
+            _ => new InvalidOperationException("Server=db;Password=hunter2"),
+        };
         var page = new TrailerPage(thrown);
         using var toasts = Toast.Fake();
 

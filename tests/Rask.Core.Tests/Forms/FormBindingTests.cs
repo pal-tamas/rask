@@ -1,4 +1,3 @@
-using System.ComponentModel.DataAnnotations;
 using Rask.Core.Forms;
 
 #pragma warning disable RASK014 // test-defined Component subclasses have no generated factories
@@ -481,8 +480,8 @@ public partial class FormBindingTests
 
     private sealed class Person
     {
-        [Required] public string Name { get; set; } = "";
-        [Range(1, 120)] public int Age { get; set; }
+        public string Name { get; set; } = "";
+        public int Age { get; set; }
         public bool Subscribed { get; set; }
         public decimal Salary { get; set; }
         public DateOnly HireDate { get; set; }

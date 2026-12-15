@@ -1,4 +1,3 @@
-using System.ComponentModel.DataAnnotations;
 using System.Text.RegularExpressions;
 using Rask.Core.Forms;
 
@@ -8,8 +7,8 @@ namespace Rask.Core.Tests.Forms;
 
 using static Rask.Core.Tests.Markup;
 
-// One question says whether a field must be filled — the model's type registered it, or the member is
-// [Required] — and a bound control announces the answer as aria-required. Every RegisterRequiredFields call of
+// One question says whether a field must be filled — the model's type registered it, or the member's own type cannot be
+// left empty — and a bound control announces the answer as aria-required. Every RegisterRequiredFields call of
 // this assembly is in this class, whose tests run one after another: the count of questions below relies on it.
 public partial class RequiredFieldTests
 {
@@ -32,20 +31,32 @@ public partial class RequiredFieldTests
     }
 
     [Fact]
-    public void A_member_that_carries_the_attribute_is_required_with_nothing_registered()
+    public void A_value_type_held_without_a_question_mark_is_required_only_on_a_model_nothing_registered_for()
     {
-        var registered = typeof(Parcel);
+        var registered = typeof(InsuredParcel);
         var unregistered = typeof(Letter);
 
-        var onARegisteredType = RaskValidation.IsRequired(registered, nameof(Parcel.Street));
-        var onAnUnregisteredType = RaskValidation.IsRequired(unregistered, nameof(Letter.Address));
+        var onARegisteredType = RaskValidation.IsRequired(registered, nameof(InsuredParcel.Value));
+        var onAnUnregisteredType = RaskValidation.IsRequired(unregistered, nameof(Letter.Copies));
 
-        Assert.True(onARegisteredType);
+        Assert.False(onARegisteredType);
         Assert.True(onAnUnregisteredType);
     }
 
     [Fact]
-    public void A_field_neither_a_registration_nor_an_attribute_speaks_for_is_not_required()
+    public void A_nullable_value_type_or_a_bool_is_not_required_on_a_model_nothing_registered_for()
+    {
+        var unregistered = typeof(Letter);
+
+        var nullable = RaskValidation.IsRequired(unregistered, nameof(Letter.Pages));
+        var flag = RaskValidation.IsRequired(unregistered, nameof(Letter.Urgent));
+
+        Assert.False(nullable);
+        Assert.False(flag);
+    }
+
+    [Fact]
+    public void A_field_neither_a_registration_nor_its_type_speaks_for_is_not_required()
     {
         var registered = typeof(Parcel);
         var unregistered = typeof(Letter);
@@ -63,11 +74,9 @@ public partial class RequiredFieldTests
         var derived = typeof(InsuredParcel);
 
         var inherited = RaskValidation.IsRequired(derived, nameof(Parcel.Recipient));
-        var attributed = RaskValidation.IsRequired(derived, nameof(Parcel.Street));
         var own = RaskValidation.IsRequired(derived, nameof(InsuredParcel.Value));
 
         Assert.True(inherited);
-        Assert.True(attributed);
         Assert.False(own);
     }
 
@@ -237,14 +246,14 @@ public partial class RequiredFieldTests
     }
 
     [Fact]
-    public void Each_bound_control_says_aria_required_for_a_member_that_carries_the_attribute()
+    public void Each_bound_control_says_aria_required_for_a_member_its_type_requires()
     {
         var letter = new Letter();
 
         var html = Page.Render(() => Div[
-            Input.Bind(() => letter.Address),
-            Select.Bind(() => letter.Address)[Option.Value("a")["A"]],
-            Textarea.Bind(() => letter.Address)
+            Input.Bind(() => letter.Copies),
+            Select.Bind(() => letter.Copies)[Option.Value("1")["1"]],
+            Textarea.Bind(() => letter.Copies)
         ]).Render();
 
         Assert.Equal(3, Announced().Count(html));
@@ -308,35 +317,29 @@ public partial class RequiredFieldTests
     }
 
     [Fact]
-    public void Only_the_seam_and_the_attribute_validator_read_the_required_attribute_under_src()
+    public void Nothing_reads_the_required_attribute_at_run_time_under_src()
     {
         var src = Path.Combine(RepoRoot(), "src");
         string[] allowed =
         [
             Path.Combine("Rask.Core", "Forms", "RequiredFields.cs"),
             Path.Combine("Rask.Core", "Forms", "RaskValidation.cs"),
-            Path.Combine("Rask.Core", "Forms", "DataAnnotationsFieldValidator.cs"),
-            // Words a failed [Required] in the reader's language: it asks what failed, never whether a field is required.
-            Path.Combine("Rask.Core", "Forms", "AttributeMessages.cs"),
-            // The attribute validator's async half: it asks [Required] first, as .NET's Validator does, before awaiting a lookup.
-            Path.Combine("Rask.Core", "Forms", "AsyncAnnotationRules.cs"),
-            // A source generator: it copies the attribute's NAME into generated text and reads nothing at run time.
-            Path.Combine("Rask.Batteries.Generators", "ModelInputGenerator.Model.cs"),
-            // An analyzer: it asks whether [Required] sits on a tenant's TenantId (RASK267), at build time, never at run time.
-            Path.Combine("Rask.Batteries.Generators", "Analyzers", "TenantlessInsertAnalyzer.cs"),
-            // A code fix: it reads the attribute off the SYNTAX it rewrites into a value object, at design time, never at run time.
-            Path.Combine("Rask.Generators.CodeFixes", "ValueObjectDraftReader.cs"),
         ];
+
+        // The generators, analyzers and code fixes read the attribute's NAME at build or design time — RASK369 says it is
+        // no longer asked — and never at run time.
+        string[] buildTime = ["Rask.Generators", "Rask.Batteries.Generators", "Rask.Generators.CodeFixes", "Rask.Generators.Shared"];
 
         var readers = Directory.EnumerateFiles(src, "*.cs", SearchOption.AllDirectories)
             .Select(file => Path.GetRelativePath(src, file))
             .Where(file => !Generated().IsMatch(file) && !allowed.Contains(file, StringComparer.Ordinal))
+            .Where(file => !buildTime.Contains(file.Split(Path.DirectorySeparatorChar)[0], StringComparer.Ordinal))
             .Where(file => ReadsTheAttribute().IsMatch(File.ReadAllText(Path.Combine(src, file))))
             .ToArray();
 
         Assert.True(
             readers.Length == 0,
-            "These read RequiredAttribute themselves; ask RaskValidation.IsRequired, the one question, instead:\n"
+            "These read RequiredAttribute at run time; Rask no longer asks it — ask RaskValidation.IsRequired, the one question:\n"
             + string.Join("\n", readers));
     }
 
@@ -367,8 +370,6 @@ public partial class RequiredFieldTests
     private class Parcel
     {
         public string Recipient { get; set; } = "";
-
-        [Required] public string Street { get; set; } = "";
 
         public string Note { get; set; } = "";
 
@@ -414,7 +415,11 @@ public partial class RequiredFieldTests
 
     private sealed class Letter
     {
-        [Required] public string Address { get; set; } = "";
+        public int Copies { get; set; }
+
+        public int? Pages { get; set; }
+
+        public bool Urgent { get; set; }
 
         public string Greeting { get; set; } = "";
     }

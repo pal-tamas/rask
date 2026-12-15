@@ -5,42 +5,10 @@ using Rask.Core.Forms;
 
 namespace Rask.Core.Tests.Forms;
 
-// What validation's walk leaves alone: what is marked [SkipValidation] (a property, or every object of a type), and an
-// Entity Framework navigation that is not loaded — reading it would load it, a query per check.
-public sealed class ModelGraphWalkerSkipTests
+// What the model walk leaves alone: an Entity Framework navigation that is not loaded — reading it would load it, a
+// query per check.
+public sealed class ModelGraphWalkerNavigationTests
 {
-    [Fact]
-    public void A_property_marked_skip_validation_is_not_walked_into()
-    {
-        var model = new Order { Lines = [new Line()], Audit = new Line() };
-
-        var walked = ModelGraphWalker.Walk(model).ToList();
-
-        Assert.Contains(model.Lines[0], walked);
-        Assert.DoesNotContain(model.Audit, walked);
-    }
-
-    [Fact]
-    public void An_object_of_a_type_marked_skip_validation_is_not_walked_into()
-    {
-        var model = new WithCache { Cache = new Cache { Inner = new Line() } };
-
-        var walked = ModelGraphWalker.Walk(model).ToList();
-
-        Assert.DoesNotContain(model.Cache, walked);
-        Assert.DoesNotContain(model.Cache.Inner, walked);
-    }
-
-    [Fact]
-    public void The_model_itself_is_walked_even_when_its_type_is_marked()
-    {
-        var model = new Cache { Inner = new Line() };
-
-        var walked = ModelGraphWalker.Walk(model).ToList();
-
-        Assert.Contains(model, walked);
-    }
-
     [Fact]
     public async Task An_entity_framework_navigation_that_is_not_loaded_is_not_loaded_by_validation()
     {
@@ -80,30 +48,6 @@ public sealed class ModelGraphWalkerSkipTests
         var walked = ModelGraphWalker.Walk(blog).ToList();
 
         Assert.Contains(walked, static node => node is Post { Title: "first" });
-    }
-
-    private sealed class Order
-    {
-        public List<Line> Lines { get; set; } = [];
-
-        [SkipValidation]
-        public Line? Audit { get; set; }
-    }
-
-    private sealed class WithCache
-    {
-        public Cache? Cache { get; set; }
-    }
-
-    [SkipValidation]
-    private sealed class Cache
-    {
-        public Line? Inner { get; set; }
-    }
-
-    private sealed class Line
-    {
-        public string Name { get; set; } = "";
     }
 
     private sealed class BlogContext(SqliteConnection connection) : DbContext
