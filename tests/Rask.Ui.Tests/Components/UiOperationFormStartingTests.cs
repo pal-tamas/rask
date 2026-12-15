@@ -1,6 +1,7 @@
 using Rask.Core;
 using Rask.Core.Forms;
 using Rask.Core.Routing;
+using Rask.Values;
 using Page = Rask.Testing.Page;
 
 namespace Rask.UiTests.Components;
@@ -36,23 +37,29 @@ public sealed partial class OperationFormStartingPage : Component
             ]]
         ];
 
-    /// <summary>The form's model: a tank's pistols as rows.</summary>
-    public sealed class TankInput
+    /// <summary>The form's model: a tank's pistols as rows, each of which must say its number.</summary>
+    public sealed class TankInput : IRules
     {
         /// <summary>The rows.</summary>
         public List<PistolRow> Pistols { get; set; } = [];
+
+        /// <inheritdoc />
+        public async IAsyncEnumerable<Problem> Rules()
+        {
+            for (var i = 0; i < Pistols.Count; i++)
+            {
+                if (string.IsNullOrWhiteSpace(Pistols[i].Number))
+                {
+                    var at = i;
+                    yield return Problem.At(() => Pistols[at].Number, "A pistol needs its number.");
+                }
+            }
+        }
     }
 
     /// <summary>One pistol.</summary>
     public sealed class PistolRow
     {
-        // What a value object's own rule registers for the member that holds it: a number must be said, in its words.
-        private static readonly Validate<string?> NumberRule =
-            static number => string.IsNullOrWhiteSpace(number) ? ["A pistol needs its number."] : [];
-
-        static PistolRow() =>
-            RaskValidation.RegisterFieldRules(typeof(PistolRow), static name => name == nameof(Number) ? NumberRule : null);
-
         /// <summary>The pistol's number on the pump.</summary>
         public string? Number { get; set; }
     }
