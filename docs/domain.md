@@ -2952,7 +2952,9 @@ public Moment SignedAt { get; private set; }   // no rules of its own: a Moment 
 ```
 
 Every one has the same members — `Create`, `TryCreate`, `Parse`, `FromLocal` (a moment's), `Check`, ordering — and is
-stored and sent the same way: a `Moment` is the UTC instant (`timestamptz` on PostgreSQL, `datetime2` on SQL Server),
+stored and sent the same way. The build writes them into the `partial` record, so one of the app's own that declares a
+`Parse` (or a `TryParse`) itself hides `Moment`'s and gets the compiler's CS0108: mark it `new` (`public static new
+FuelingMoment Parse(string text)`), or drop it and use the one the build writes: a `Moment` is the UTC instant (`timestamptz` on PostgreSQL, `datetime2` on SQL Server),
 a `Day` a `date`. It is called a moment, not a timestamp, because SQL Server's `timestamp` is a row version and
 PostgreSQL's `timestamp` is a wall-clock time without a zone.
 
