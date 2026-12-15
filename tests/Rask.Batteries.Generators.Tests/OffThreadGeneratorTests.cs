@@ -534,7 +534,7 @@ public sealed class OffThreadGeneratorTests
     }
 
     [Fact]
-    public void An_id_nobody_declared_is_carried_with_no_wire_error_and_compiles()
+    public void An_id_nobody_declared_is_refused_as_a_type_another_generator_makes()
     {
         var source = """
             using System.Collections.Generic;
@@ -562,8 +562,9 @@ public sealed class OffThreadGeneratorTests
 
         var run = Run(source, extra: new Rask.Generators.TypedIdGenerator());
 
-        Assert.DoesNotContain(run.Reported, static d => d.Id is "RASK053" or "RASK123");
-        Assert.True(run.Errors.Count == 0, string.Join('\n', run.Errors.Take(20)));
+        var refused = Assert.Single(run.Reported, static d => d.Id == "RASK123");
+        Assert.Contains("made by another generator", refused.GetMessage(System.Globalization.CultureInfo.InvariantCulture), StringComparison.Ordinal);
+        Assert.DoesNotContain(run.Reported, static d => d.Id == "RASK053");
     }
 
     private static object ReadCall(string json)
