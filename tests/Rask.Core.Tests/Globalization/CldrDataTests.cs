@@ -207,7 +207,8 @@ public sealed class CldrDataTests
     public void Likely_subtags_hold_the_covered_languages_and_not_the_rest_of_ISO_639()
     {
         Assert.True(CldrLikelySubtags.Tags.ContainsKey("und"));
-        Assert.True(CldrLikelySubtags.Tags.ContainsKey("und-Latn"));
+        Assert.Equal("ar-Arab-EG", CldrLikelySubtags.Tags["und-Arab"]);
+        Assert.Equal("hu-Latn-HU", CldrLikelySubtags.Tags["und-HU"]);
         Assert.Equal("de-Latn-DE", CldrLikelySubtags.Tags["de"]);
         Assert.False(CldrLikelySubtags.Tags.ContainsKey("zzz"));
         Assert.True(CldrLikelySubtags.Tags.Count < 1000);
