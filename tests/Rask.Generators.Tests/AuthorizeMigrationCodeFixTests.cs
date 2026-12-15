@@ -151,17 +151,18 @@ public class AuthorizeMigrationCodeFixTests
     [Fact]
     public async Task A_May_of_a_write_it_cannot_see_names_it_by_its_name()
     {
-        var source = Shelf("") + """
+        // Create is a public opener the page sees; a private write it does not, so it is named by its name.
+        var source = Shelf("private void Restock() => Name = Name.Trim();") + """
 
             public static class Page
             {
-                public static async System.Threading.Tasks.Task<bool> Offers() => Shelf.MayCreate;
+                public static async System.Threading.Tasks.Task<bool> Offers() => Shelf.MayRestock;
             }
             """;
 
         var fixedSource = await CodeFixHarness.ApplyCompilerFixAsync(new MayToIsAuthorizedCodeFixProvider(), "CS0117", source, References);
 
-        Assert.Contains("=> await Current.IsAuthorized<Shelf>(\"Create\");", fixedSource, StringComparison.Ordinal);
+        Assert.Contains("=> await Current.IsAuthorized<Shelf>(\"Restock\");", fixedSource, StringComparison.Ordinal);
     }
 
     [Fact]
