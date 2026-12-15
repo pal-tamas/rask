@@ -197,7 +197,8 @@ internal sealed partial class DbCommand
         string? app,
         bool force,
         CancellationToken cancellationToken,
-        string? at = null)
+        string? at = null,
+        bool setup = false)
     {
         if (!remote)
         {
@@ -231,9 +232,15 @@ internal sealed partial class DbCommand
 
         // An app on a database server backs itself up, inside its running container; one on SQLite answers that it has no
         // such backups, and its file is copied as below.
-        if (await ServerBackupsAsync(subcommand, host, slug, file, at, force, cancellationToken).ConfigureAwait(false) is { } served)
+        if (await ServerBackupsAsync(subcommand, host, slug, file, at, force, setup, cancellationToken).ConfigureAwait(false) is { } served)
         {
             return served;
+        }
+
+        if (setup)
+        {
+            Console.WriteErrorLine($"'--setup' is for an app on PostgreSQL; {slug} on {host} is not one (or runs no Rask that says where its database is).", ConsoleStyle.Error);
+            return 1;
         }
 
         if (NoServerBackups(subcommand, host, slug, file) is { } refused)

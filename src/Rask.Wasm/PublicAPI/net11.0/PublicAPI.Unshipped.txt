@@ -14,6 +14,7 @@ Rask.Wasm.WasmHostBuilder.UseTimeZone(string! timeZone) -> Rask.Wasm.WasmHostBui
 Rask.Wasm.WasmHostBuilder.UsePwa(Rask.Core.Browser.WebAppManifest! manifest) -> Rask.Wasm.WasmHostBuilder!
 Rask.Wasm.WasmPrerender
 RaskBuilderSettersRask_Wasm
+const Rask.Wasm.WasmPrerender.ClockVariable = "RASK_PRERENDER_CLOCK" -> string!
 const Rask.Wasm.WasmPrerender.OutputVariable = "RASK_PRERENDER_OUT" -> string!
 const Rask.Wasm.WasmPrerender.PathBaseVariable = "RASK_PRERENDER_PATH_BASE" -> string!
 const Rask.Wasm.WasmPrerender.SiteUrlVariable = "RASK_PRERENDER_SITE_URL" -> string!
