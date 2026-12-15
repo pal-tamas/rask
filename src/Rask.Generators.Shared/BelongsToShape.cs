@@ -128,9 +128,10 @@ internal static class BelongsToShape
         {
             problems.Add($"'{target.Name}' is no entity: refer to an aggregate, or to a child of another aggregate");
         }
-        else if (target.AllInterfaces.Any(static i => string.Equals(i.Name, "ITenant", StringComparison.Ordinal) && IsRaskDataType(i)))
+        else if (!string.Equals(property.Name, AggregateShape.TenantMember, StringComparison.Ordinal) &&
+                 target.AllInterfaces.Any(static i => string.Equals(i.Name, "ITenant", StringComparison.Ordinal) && IsRaskDataType(i)))
         {
-            problems.Add($"'{target.Name}' is the tenant, which IBelongsTo<{target.Name}> keeps");
+            problems.Add($"'{target.Name}' is the tenant, which the table's 'Tenant' says: name it 'Tenant' — 'public BelongsTo<{target.Name}> Tenant {{ get; }}'");
         }
         else if (HoldsAsChild(target, entity))
         {

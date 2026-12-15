@@ -115,7 +115,9 @@ public sealed class BelongsToGenerator : IIncrementalGenerator
             property.Name,
             target.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
             keyName,
-            optional && (implied || key is { IsValueType: true }) ? keyName + "?" : keyName,
+            // The tenant's column is nullable in the model whatever the reference says — the tenant filter and stamp read
+            // it so — and NOT NULL in the database when the reference is required.
+            (optional || AggregateShape.IsTenantProperty(property)) && (implied || key is { IsValueType: true }) ? keyName + "?" : keyName,
             optional,
             property.SetMethod is null,
             new EquatableArray<string>([.. problems]),

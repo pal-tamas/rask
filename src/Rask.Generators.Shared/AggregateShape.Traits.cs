@@ -10,7 +10,6 @@ namespace Rask.Generators.Shared;
 // for value objects and keys) carries none of it.
 internal static partial class AggregateShape
 {
-    private const string BelongsTo = "IBelongsTo";
 
     // Mirrors Rask.Data.TraitSet. A generator targets netstandard2.0 and never loads the runtime assembly, so the
     // values are restated here and pinned against the enum by a test.
@@ -29,7 +28,7 @@ internal static partial class AggregateShape
 
     /// <summary>
     ///     The traits <paramref name="symbol" /> has — the stamps it declares (<c>public Moment CreatedAt { get; }</c>),
-    ///     the <c>Version</c> every aggregate has, what its interfaces say (<c>IBelongsTo&lt;T&gt;</c>), and an
+    ///     the <c>Version</c> every aggregate has, the tenant its <c>Tenant</c> names, and an
     ///     <c>ArchivedAt</c> it declares — as <c>Rask.Data.TraitSet</c> bits.
     /// </summary>
     /// <remarks>
@@ -43,9 +42,9 @@ internal static partial class AggregateShape
     {
         var traits = 0;
         var aggregate = IsAggregate(symbol);
-        foreach (var trait in Traits(symbol))
+        if (TenantOf(symbol) is not null)
         {
-            traits |= TraitOf(trait);
+            traits |= PerTenant;
         }
 
         if (IsArchivable(symbol))
@@ -74,7 +73,7 @@ internal static partial class AggregateShape
             traits |= Versioned;
         }
 
-        // An account's IBelongsTo<Tenant> types its optional TenantId and refers to the tenant, and partitions nothing:
+        // An account's Tenant types its optional TenantId and refers to the tenant, and partitions nothing:
         // sign-in finds an account before it knows its tenant, and an administrator belongs to none. Rask.Auth maps it.
         return IsAccount(symbol) ? (traits | AccountTraits) & ~PerTenant : traits;
     }
@@ -175,7 +174,7 @@ internal static partial class AggregateShape
     public static bool Has(INamedTypeSymbol symbol, int trait) => (TraitsOf(symbol) & trait) == trait;
 
     /// <summary>
-    ///     The key type of the tenant <c>IBelongsTo&lt;TTenant&gt;</c> names, fully qualified — <c>global::System.Int32</c>
+    ///     The key type of the tenant the <c>Tenant</c> property names, fully qualified — <c>global::System.Int32</c>
     ///     — or null for a tenant kept as a <c>Guid</c> (a <c>Guid</c> or a <c>string</c> key), or none.
     /// </summary>
     /// <remarks>
@@ -194,7 +193,7 @@ internal static partial class AggregateShape
     }
 
     /// <summary>
-    ///     The key type of the tenant <c>IBelongsTo&lt;TTenant&gt;</c> names, or null for a tenant kept as a <c>Guid</c>
+    ///     The key type of the tenant the <c>Tenant</c> property names, or null for a tenant kept as a <c>Guid</c>
     ///     (a <c>Guid</c> or a <c>string</c> key), or none.
     /// </summary>
     public static ITypeSymbol? TenantKeyTypeOf(INamedTypeSymbol symbol)
@@ -210,14 +209,38 @@ internal static partial class AggregateShape
             : key;
     }
 
-    /// <summary>The tenant aggregate <c>IBelongsTo&lt;TTenant&gt;</c> names, or null when the class names none.</summary>
-    public static INamedTypeSymbol? TenantOf(INamedTypeSymbol symbol) => TypeArgumentOf(symbol, BelongsTo).FirstOrDefault();
+    /// <summary>The name of the property that says whose a table is: <c>public BelongsTo&lt;Tenant&gt; Tenant { get; }</c>.</summary>
+    public const string TenantMember = "Tenant";
 
-    private static IEnumerable<INamedTypeSymbol> TypeArgumentOf(INamedTypeSymbol symbol, string trait) =>
-        Traits(symbol)
-            .Where(t => string.Equals(t.Name, trait, StringComparison.Ordinal) && t.TypeArguments.Length == 1)
-            .Select(static t => t.TypeArguments[0])
-            .OfType<INamedTypeSymbol>();
+    /// <summary>
+    ///     The tenant aggregate the class names — its <c>Tenant</c> property, <c>BelongsTo&lt;Tenant&gt;</c> (or
+    ///     <c>BelongsTo&lt;Tenant&gt;?</c>), at any accessibility, declared on it or a base of its own — or null when it names none.
+    /// </summary>
+    public static INamedTypeSymbol? TenantOf(INamedTypeSymbol symbol) => TenantPropertyOf(symbol) is { } tenant ? BelongsToShape.TargetOf(tenant.Type) : null;
+
+    /// <summary>
+    ///     The property that says whose the table is: an instance <c>Tenant</c> of type <c>BelongsTo&lt;T&gt;</c>, nullable or
+    ///     not, on <paramref name="symbol" /> or a base of its own below Rask.Data's; null when there is none.
+    /// </summary>
+    public static IPropertySymbol? TenantPropertyOf(INamedTypeSymbol symbol)
+    {
+        for (var type = symbol; type is not null && !IsRaskDataType(type); type = type.BaseType)
+        {
+            foreach (var member in type.GetMembers(TenantMember))
+            {
+                if (member is IPropertySymbol { IsStatic: false, IsIndexer: false } property && BelongsToShape.TargetOf(property.Type) is not null)
+                {
+                    return property;
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>Whether <paramref name="property" /> is the one that says whose the table is (<see cref="TenantPropertyOf" />).</summary>
+    public static bool IsTenantProperty(IPropertySymbol property) =>
+        property.ContainingType is { } holder && SymbolEqualityComparer.Default.Equals(TenantPropertyOf(holder), property);
 
     /// <summary>The stamp Rask writes when a row is added: an entity's <c>CreatedAt</c>.</summary>
     public const string CreatedAtName = "CreatedAt";
@@ -349,8 +372,8 @@ internal static partial class AggregateShape
 
     private const string ArchivedAtMember = "ArchivedAt";
 
-    // Rask.Values.Moment or any record deriving from it — Moment among them.
-    private static bool IsMoment(ITypeSymbol type)
+    /// <summary>Whether <paramref name="type" /> is <c>Rask.Values.Moment</c> or a record deriving from it: an app's own moment.</summary>
+    public static bool IsMoment(ITypeSymbol type)
     {
         for (var at = type as INamedTypeSymbol; at is not null; at = at.BaseType)
         {
@@ -401,18 +424,4 @@ internal static partial class AggregateShape
     // Every Rask.Data interface the class has, its bases' and the groups' halves included.
     private static IEnumerable<INamedTypeSymbol> Traits(INamedTypeSymbol symbol) =>
         symbol.AllInterfaces.Where(IsRaskDataType);
-
-    private static int TraitOf(INamedTypeSymbol trait)
-    {
-        if (!IsRaskDataType(trait))
-        {
-            return 0;
-        }
-
-        return trait.Name switch
-        {
-            BelongsTo => PerTenant,
-            _ => 0,
-        };
-    }
 }

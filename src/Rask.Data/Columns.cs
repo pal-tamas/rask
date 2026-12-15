@@ -29,7 +29,7 @@ public static class Columns
     /// </summary>
     public const string Position = "Position";
 
-    /// <summary>Which tenant owns the row. Added only to a table that says <c>IBelongsTo&lt;Tenant&gt;</c>.</summary>
+    /// <summary>Which tenant owns the row: the column of a table's <c>public BelongsTo&lt;Tenant&gt; Tenant { get; }</c>.</summary>
     public const string TenantId = "TenantId";
 
     /// <summary>

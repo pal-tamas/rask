@@ -30,6 +30,9 @@ namespace Rask.Data;
 /// </remarks>
 internal static class BelongsToRelationships
 {
+    // The property that says whose a table is: `public BelongsTo<Tenant> Tenant { get; }`.
+    private const string TenantMember = "Tenant";
+
     // EF Core's own annotations of a property's type, which the key column has of its own and never takes from the
     // reference's.
     private static readonly HashSet<string> TypeAnnotations = new(StringComparer.Ordinal)
@@ -221,7 +224,7 @@ internal static class BelongsToRelationships
     {
         var entityType = builder.Metadata;
         var key = builder.IndexerProperty(keyType, keyName);
-        if (!optional && !keyType.IsValueType)
+        if (!optional && (!keyType.IsValueType || Nullable.GetUnderlyingType(keyType) is not null))
         {
             key.IsRequired();
         }
@@ -229,7 +232,9 @@ internal static class BelongsToRelationships
         MoveOnto(entityType, property, key.Metadata);
         builder.Ignore(property);
 
-        if (!relate)
+        // The tenant's reference is the TenantId column tenancy filters and stamps, and its foreign key is tenancy's own
+        // (TenantReferenceDeclaration): no second relationship.
+        if (!relate || IsTenant(entityType.ClrType, property, typeof(TTarget)))
         {
             return null;
         }
@@ -239,6 +244,10 @@ internal static class BelongsToRelationships
         ((IConventionForeignKey)relationship.Metadata).SetDeleteBehavior(DeleteBehavior.NoAction, fromDataAnnotation: true);
         return relationship;
     }
+
+    // Whether the reference is the one that says whose the table is: named Tenant, naming the tenant the build registered.
+    private static bool IsTenant(Type entity, string property, Type target) =>
+        string.Equals(property, TenantMember, StringComparison.Ordinal) && ConventionRegistry.TenantOf(entity) == target;
 
     private static void MoveOnto(IMutableEntityType entityType, BelongsToDeclaration declaration, IMutableProperty key) =>
         MoveOnto(entityType, declaration.Property, key);
