@@ -115,16 +115,16 @@ public sealed class Wharf : Aggregate<Guid>, IVersioned
     public new void Archive() => base.Archive();
 }
 
-/// <summary>A pallet whose ArchivedAt is its own business: private, and still stamped, filtered and read-only.</summary>
-public sealed class Pallet : Aggregate<Guid>, IVersioned
+/// <summary>A carton whose ArchivedAt is its own business: private, and still stamped, filtered and read-only.</summary>
+public sealed class Carton : Aggregate<Guid>, IVersioned
 {
-    private Pallet() { }
+    private Carton() { }
 
     private Timestamp? ArchivedAt { get; }
 
     public string Label { get; private set; } = "";
 
-    public static Pallet Labelled(string label) => new() { Label = label };
+    public static Carton Labelled(string label) => new() { Label = label };
 
     public new void Archive() => base.Archive();
 
@@ -140,28 +140,28 @@ public sealed class Pallet : Aggregate<Guid>, IVersioned
 }
 
 /// <summary>
-/// A harbor: a tenant that declares ArchivedAt and opens neither Archive() nor Restore() — it is closed by an operation
+/// A seaport: a tenant that declares ArchivedAt and opens neither Archive() nor Restore() — it is closed by an operation
 /// of its own, and archived all the same. Named to CurrentRows by the test, as the generated registration would.
 /// </summary>
-public sealed class Harbor : Aggregate<Guid>, IVersioned
+public sealed class Seaport : Aggregate<Guid>, IVersioned
 {
-    private Harbor() { }
+    private Seaport() { }
 
     public Timestamp? ArchivedAt { get; }
 
     public string Name { get; private set; } = "";
 
-    public static Harbor Named(string name) => new() { Name = name };
+    public static Seaport Named(string name) => new() { Name = name };
 
     public void Close() => Archive();
 }
 
-/// <summary>A harbor's berth: written in its harbor, so refused once the harbor is closed.</summary>
-public sealed class Berth : Aggregate<Guid>, IBelongsTo<Harbor>
+/// <summary>A seaport's pontoon: written in its seaport, so refused once the seaport is closed.</summary>
+public sealed class Pontoon : Aggregate<Guid>, IBelongsTo<Seaport>
 {
-    private Berth() { }
+    private Pontoon() { }
 
     public string Label { get; private set; } = "";
 
-    public static Berth Labelled(string label) => new() { Label = label };
+    public static Pontoon Labelled(string label) => new() { Label = label };
 }

@@ -286,14 +286,14 @@ public sealed class ArchivingTests : IDisposable
     public async Task A_private_ArchivedAt_still_hides_the_archived_row_and_refuses_its_writes()
     {
         await using var database = await StartAsync();
-        var old = Pallet.Labelled("OLD");
+        var old = Carton.Labelled("OLD");
         await old.Save(cancellationToken: Token);
-        await Pallet.Labelled("NEW").Save(cancellationToken: Token);
+        await Carton.Labelled("NEW").Save(cancellationToken: Token);
 
-        await AsAdministratorAsync(() => Pallet.Archive(old.Id, 0, Token));
-        var listed = await Pallet.Select(p => p.Label);
-        var archived = await Pallet.Where(p => p.Label != "").Archived(true).Select(p => p.Label);
-        var refused = await Assert.ThrowsAsync<Archived>(() => AsAdministratorAsync(() => Pallet.Relabel(old.Id, 1, "XYZ", Token)));
+        await AsAdministratorAsync(() => Carton.Archive(old.Id, 0, Token));
+        var listed = await Carton.Select(p => p.Label);
+        var archived = await Carton.Where(p => p.Label != "").Archived(true).Select(p => p.Label);
+        var refused = await Assert.ThrowsAsync<Archived>(() => AsAdministratorAsync(() => Carton.Relabel(old.Id, 1, "XYZ", Token)));
 
         Assert.Equal(["NEW"], listed);
         Assert.Equal(["OLD"], archived);
@@ -303,21 +303,21 @@ public sealed class ArchivingTests : IDisposable
     [Fact]
     public async Task A_tenant_that_opens_no_Archive_is_archived_by_its_own_ArchivedAt_and_refuses_every_write_in_it()
     {
-        await using var database = await StartAsync(harbors: true);
-        var (closed, open) = (Harbor.Named("Rotterdam"), Harbor.Named("Hamburg"));
+        await using var database = await StartAsync(seaports: true);
+        var (closed, open) = (Seaport.Named("Rotterdam"), Seaport.Named("Hamburg"));
         await closed.Save(cancellationToken: Token);
         await open.Save(cancellationToken: Token);
 
-        await AsAdministratorAsync(() => Harbor.Close(closed.Id, 0, Token));
+        await AsAdministratorAsync(() => Seaport.Close(closed.Id, 0, Token));
         Archived refused;
         using (TenantInFlight.Use(closed.Id))
         {
-            refused = await Assert.ThrowsAsync<Archived>(() => Berth.Labelled("B-1").Save(cancellationToken: Token));
+            refused = await Assert.ThrowsAsync<Archived>(() => Pontoon.Labelled("B-1").Save(cancellationToken: Token));
         }
 
         using (TenantInFlight.Use(open.Id))
         {
-            await Berth.Labelled("B-1").Save(cancellationToken: Token);
+            await Pontoon.Labelled("B-1").Save(cancellationToken: Token);
         }
 
         Assert.NotNull(refused);
@@ -329,12 +329,12 @@ public sealed class ArchivingTests : IDisposable
     [Fact]
     public async Task A_tenant_that_opens_no_Archive_gets_no_run_once_its_ArchivedAt_is_set()
     {
-        await using var database = await StartAsync(harbors: true);
-        var (closed, open) = (Harbor.Named("Rotterdam"), Harbor.Named("Hamburg"));
+        await using var database = await StartAsync(seaports: true);
+        var (closed, open) = (Seaport.Named("Rotterdam"), Seaport.Named("Hamburg"));
         await closed.Save(cancellationToken: Token);
         await open.Save(cancellationToken: Token);
 
-        await AsAdministratorAsync(() => Harbor.Close(closed.Id, 0, Token));
+        await AsAdministratorAsync(() => Seaport.Close(closed.Id, 0, Token));
 
         Assert.Equal([open.Id], await CurrentRows.TenantKeys(Token));
     }
@@ -371,10 +371,10 @@ public sealed class ArchivingTests : IDisposable
     private static ClaimsPrincipal Signed(string role) =>
         new(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, Guid.NewGuid().ToString()), new Claim(ClaimTypes.Role, role)], "Test"));
 
-    private Task<TestDatabase> StartAsync(bool harbors = false)
+    private Task<TestDatabase> StartAsync(bool seaports = false)
     {
-        CurrentRows.Use(harbors
-            ? (CurrentRow)new CurrentRow<HarborRead, Guid>(CurrentRowKind.Tenant, typeof(Harbor), static key => row => row.Id == key, static row => row.Id)
+        CurrentRows.Use(seaports
+            ? (CurrentRow)new CurrentRow<SeaportRead, Guid>(CurrentRowKind.Tenant, typeof(Seaport), static key => row => row.Id == key, static row => row.Id)
             : new CurrentRow<FleetRead, Guid>(CurrentRowKind.Tenant, typeof(Fleet), static key => row => row.Id == key, static row => row.Id));
         return TestDatabase.Start(o => o.UseSqlite(_sqlite.ConnectionString));
     }
