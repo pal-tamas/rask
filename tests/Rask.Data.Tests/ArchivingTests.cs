@@ -111,7 +111,7 @@ public sealed class ArchivingTests : IDisposable
 
         using var tenant = TenantInFlight.Use(acme);
         using var signedIn = Current.UsePrincipal(Signed("Dispatcher"));
-        var repaint = await Assert.ThrowsAsync<Archived>(() => Freighter.Repaint(freighter, 1, "XYZ-999", Token));
+        var repaint = await Assert.ThrowsAsync<Archived>(() => Freighter.Repaint(freighter, new RowVersion(2), "XYZ-999", Token));
         var again = await Assert.ThrowsAsync<Archived>(() => Freighter.Archive(freighter, new RowVersion(2), Token));
         var found = (await Freighter.Find(freighter, Token))!;
         found.Repaint("XYZ-999");
@@ -150,10 +150,10 @@ public sealed class ArchivingTests : IDisposable
 
         using var tenant = TenantInFlight.Use(acme);
         using var signedIn = Current.UsePrincipal(Signed("Dispatcher"));
-        var refused = await Assert.ThrowsAsync<Archived>(() => Freighter.Retire(freighter, 1, "T-1", Token));
+        var refused = await Assert.ThrowsAsync<Archived>(() => Freighter.Retire(freighter, new RowVersion(2), "T-1", Token));
         var unchanged = (await Freighter.Find(freighter, Token))!.Dollies.Where(d => d.ArchivedAt is null).Count();
         await Freighter.Restore(freighter, new RowVersion(2), Token);
-        await Freighter.Retire(freighter, 2, "T-1", Token);
+        await Freighter.Retire(freighter, new RowVersion(3), "T-1", Token);
 
         Assert.NotNull(refused);
         Assert.Equal(2, unchanged);
@@ -185,12 +185,12 @@ public sealed class ArchivingTests : IDisposable
 
         using var tenant = TenantInFlight.Use(acme);
         using var signedIn = Current.UsePrincipal(Signed("Dispatcher"));
-        await Freighter.Retire(freighter, 0, "T-1", Token);
+        await Freighter.Retire(freighter, new RowVersion(1), "T-1", Token);
         var retired = (await Freighter.Find(freighter, Token))!;
         var held = retired.Dollies.Single(t => t.Label == "T-1").Id;
         var page = await Dolly.ChoicePage(t => t.Label, "", 0, 10, picked: [held], cancellationToken: Token);
         var listed = await Dolly.Select(t => t.Label);
-        await Freighter.Recall(freighter, 1, "T-1", Token);
+        await Freighter.Recall(freighter, new RowVersion(2), "T-1", Token);
 
         Assert.Equal(["T-2"], retired.Dollies.Where(d => d.ArchivedAt is null).Select(t => t.Label));
         Assert.Equal(["T-1"], retired.Dollies.Where(d => d.ArchivedAt is not null).Select(t => t.Label));
@@ -211,13 +211,13 @@ public sealed class ArchivingTests : IDisposable
 
         using var tenant = TenantInFlight.Use(acme);
         using var signedIn = Current.UsePrincipal(Signed("Dispatcher"));
-        var entry = await Assert.ThrowsAsync<Archived>(() => Freighter.Repaint(freighter, 0, "XYZ-999", Token));
+        var entry = await Assert.ThrowsAsync<Archived>(() => Freighter.Repaint(freighter, new RowVersion(1), "XYZ-999", Token));
         // A job's or an outbox handler's write: a save under the tenant its row restored.
         var save = await Assert.ThrowsAsync<Archived>(() => Errand.By(freighter, "Győr–Wien").Save(cancellationToken: Token));
         var read = await Freighter.Select(l => l.Plate);
         await FuelGrade.Rename(grade.Id, new RowVersion(1), "Petrol", Token);
         await AsAdministratorAsync(() => Fleet.Restore(acme, new RowVersion(2), Token));
-        await Freighter.Repaint(freighter, 0, "XYZ-999", Token);
+        await Freighter.Repaint(freighter, new RowVersion(1), "XYZ-999", Token);
 
         Assert.NotNull(entry);
         Assert.NotNull(save);
@@ -293,7 +293,7 @@ public sealed class ArchivingTests : IDisposable
         await AsAdministratorAsync(() => Carton.Archive(old.Id, new RowVersion(1), Token));
         var listed = await Carton.Select(p => p.Label);
         var archived = await Carton.Where(p => p.Label != "").Archived(true).Select(p => p.Label);
-        var refused = await Assert.ThrowsAsync<Archived>(() => AsAdministratorAsync(() => Carton.Relabel(old.Id, 1, "XYZ", Token)));
+        var refused = await Assert.ThrowsAsync<Archived>(() => AsAdministratorAsync(() => Carton.Relabel(old.Id, new RowVersion(2), "XYZ", Token)));
 
         Assert.Equal(["NEW"], listed);
         Assert.Equal(["OLD"], archived);

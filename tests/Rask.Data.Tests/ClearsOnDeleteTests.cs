@@ -132,7 +132,7 @@ public sealed class ClearsOnDeleteTests : IDisposable
         var lines = await database.Context.Set<CdTugLine>().ToListAsync(Token);
         Assert.Equal(0, await Count<CdBerth>(database));
         Assert.All(barges, b => Assert.Null(b.MooredAt));
-        Assert.All(barges, b => Assert.Equal(first.Version + 1, b.Version));
+        Assert.All(barges, b => Assert.Equal(new RowVersion(first.Version.Value + 1), b.Version));
         Assert.Equal(2, lines.Count);
         Assert.All(lines, l => Assert.Null(l.TiedTo));
         Assert.Equal(2, CdBarge.UpdatingAsked);

@@ -101,7 +101,7 @@ public sealed class AggregateChildrenTests : IDisposable
 
         var after = (await database.Load<Basket>(id, TestContext.Current.CancellationToken))!;
 
-        Assert.Equal(before.Version + 1, after.Version);
+        Assert.Equal(new RowVersion(before.Version.Value + 1), after.Version);
         Assert.Equal(_clock.UtcNow.UtcDateTime, after.UpdatedAt.Utc.UtcDateTime);
         Assert.Equal(9, after.Lines.Single(l => l.Product == "apple").Quantity);
 

@@ -67,7 +67,7 @@ public sealed class BulkWritesTests : IDisposable
 
         var after = (await database.Load<Tun>(tun.Id, Token))!;
         Assert.Equal(1, changed);
-        Assert.Equal((9, before.Version + 1), (after.Units, after.Version));
+        Assert.Equal((9, new RowVersion(before.Version.Value + 1)), (after.Units, after.Version));
         Assert.True(after.UpdatedAt >= before.UpdatedAt);
     }
 

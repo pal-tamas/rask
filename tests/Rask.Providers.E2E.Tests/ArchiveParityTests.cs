@@ -75,9 +75,9 @@ public abstract class ArchiveParityTests(ProviderLeg leg) : ParityTests<ArchiveD
         using var admin = Current.UsePrincipal(Administrator());
         await Crate.Archive(old, new RowVersion(1), Ct);
 
-        var refused = await Assert.ThrowsAsync<Archived>(() => Crate.Relabel(old, 1, "XYZ-999", Ct));
+        var refused = await Assert.ThrowsAsync<Archived>(() => Crate.Relabel(old, new RowVersion(2), "XYZ-999", Ct));
         await Crate.Restore(old, new RowVersion(2), Ct);
-        await Crate.Relabel(old, 2, "XYZ-999", Ct);
+        await Crate.Relabel(old, new RowVersion(3), "XYZ-999", Ct);
 
         Assert.NotNull(refused);
         await using var db = Open();

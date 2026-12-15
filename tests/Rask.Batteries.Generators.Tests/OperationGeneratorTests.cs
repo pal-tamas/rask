@@ -1571,7 +1571,7 @@ public class OperationGeneratorTests
         var run = Run(Tagged("""
             public int Level { get; private set; }
             public void Bump(int level) => Level = level;
-            public Task Other(Guid other) => Tag.Bump(other, 0, 4);
+            public Task Other(Guid other) => Tag.Bump(other, new global::Rask.Values.RowVersion(1), 4);
             public void Twice(int level) { Bump(level); this.Bump(level); }
             """));
 
