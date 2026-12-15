@@ -2,7 +2,7 @@ using Rask.Core;
 using Rask.Core.Forms;
 using Rask.Core.Routing;
 using Rask.UiTests.Components;
-using Page = Rask.Testing.Page;
+using Rendered = Rask.Testing.Rendered;
 
 namespace Rask.UiTests.Live;
 
@@ -57,13 +57,13 @@ public sealed partial class OperationFormVehicleChipsPage : Component
 /// <summary>A form's select and its rows' selects, each over a table of its own, never offer each other's rows.</summary>
 public sealed class OperationFormRowsOfTheirOwnTests
 {
-    private static string[] Rows(Page page, string within) =>
+    private static string[] Rows(Rendered page, string within) =>
         [.. page.FindAll(within + " [role=\"option\"]").Select(row => row.TextContent.Trim())];
 
     [Fact]
     public async Task The_group_select_keeps_its_own_rows_beside_rows_of_company_selects()
     {
-        var page = Page.Visit("/ui-operation-form/vehicle-chips");
+        var page = Rendered.Visit("/ui-operation-form/vehicle-chips");
 
         await page.On("#add").Click();
         await page.On("#add").Click();

@@ -1,6 +1,6 @@
 using System.Text.Json;
 using Rask.Testing;
-using Page = Rask.Testing.Page;
+using Rendered = Rask.Testing.Rendered;
 
 namespace Rask.UiTests;
 
@@ -16,7 +16,7 @@ internal static class HeldList
     /// <summary>Picks the row that says <paramref name="words" />, as the browser does.</summary>
     /// <param name="page">The page the list is on.</param>
     /// <param name="words">The row's words.</param>
-    public static Task<string> Pick(Page page, string words)
+    public static Task<string> Pick(Rendered page, string words)
     {
         var row = page.FindAll("[" + Value + "]").Single(row => string.Equals(row.TextContent, words, StringComparison.Ordinal));
         Assert.Null(row.Attribute("data-rask-on-click"));
@@ -28,7 +28,7 @@ internal static class HeldList
     /// <param name="page">The page the list is on.</param>
     /// <param name="scope">A selector of what holds the list, where several lists offer the same rows.</param>
     /// <param name="words">The row's words.</param>
-    public static Task<string> PickIn(Page page, string scope, string words)
+    public static Task<string> PickIn(Rendered page, string scope, string words)
     {
         var row = page.FindAll(scope + " [" + Value + "]").Single(row => string.Equals(row.TextContent, words, StringComparison.Ordinal));
         Assert.Null(row.Attribute("data-rask-on-click"));
@@ -42,7 +42,7 @@ internal static class HeldList
     /// </summary>
     /// <param name="page">The page the list is on.</param>
     /// <param name="words">The row's words.</param>
-    public static Task<string> Switch(Page page, string words)
+    public static Task<string> Switch(Rendered page, string words)
     {
         var row = page.FindAll("[" + Value + "]").Single(row => string.Equals(row.TextContent, words, StringComparison.Ordinal));
         Assert.Null(row.Attribute("data-rask-on-click"));
@@ -58,7 +58,7 @@ internal static class HeldList
     /// </summary>
     /// <param name="page">The page the list is on.</param>
     /// <param name="words">The rows' words.</param>
-    public static Task<string> PickAll(Page page, params string[] words)
+    public static Task<string> PickAll(Rendered page, params string[] words)
     {
         var rows = page.FindAll("[" + Value + "]");
         var picked = words.Select(said => rows.Single(row => string.Equals(row.TextContent, said, StringComparison.Ordinal))).ToList();
@@ -74,7 +74,7 @@ internal static class HeldList
     /// <param name="page">The page the pillbox is on.</param>
     /// <param name="value">The pill's form value.</param>
     /// <param name="left">The form values left.</param>
-    public static Task<string> TakeOff(Page page, string value, params string[] left)
+    public static Task<string> TakeOff(Rendered page, string value, params string[] left)
     {
         var cross = page.Find("[data-ui-pillbox-trigger] [data-value=\"" + value + "\"] [data-rask-list-remove]");
         Assert.Null(cross.Attribute("data-rask-on-click"));
@@ -84,7 +84,7 @@ internal static class HeldList
 
     /// <summary>Picks the first row of the first held list, as the browser does.</summary>
     /// <param name="page">The page the list is on.</param>
-    public static Task<string> PickFirst(Page page)
+    public static Task<string> PickFirst(Rendered page)
     {
         var row = page.FindAll("[" + Value + "]")[0];
 
@@ -93,7 +93,7 @@ internal static class HeldList
 
     /// <summary>Presses the clear button of the only held list, as the browser does.</summary>
     /// <param name="page">The page the list is on.</param>
-    public static Task<string> Clear(Page page)
+    public static Task<string> Clear(Rendered page)
     {
         var clear = page.Find("[data-rask-list-clear]");
         Assert.Null(clear.Attribute("data-rask-on-click"));
@@ -113,7 +113,7 @@ internal static class HeldList
         return list.Children[0];
     }
 
-    private static Task<string> Hold(Page page, HtmlNode inside, params string[] values)
+    private static Task<string> Hold(Rendered page, HtmlNode inside, params string[] values)
     {
         var field = FieldOf(inside);
         Assert.Equal("action", field.Attribute("data-rask-bind-on"));

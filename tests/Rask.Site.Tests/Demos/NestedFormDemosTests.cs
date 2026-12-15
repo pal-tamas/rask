@@ -4,9 +4,9 @@ using Rask.Site.Tests.Infrastructure;
 
 namespace Rask.Site.Tests.Demos;
 
-using static Rask.Site.Markup;
+using static Rask.Markup;
 
-public sealed partial class NestedFormDemosTests
+public sealed partial class NestedFormDemosTests : ComponentTest
 {
     [Fact]
     public void NestedSubObjectDemo_renders_all_fields_and_the_shipping_fieldset()

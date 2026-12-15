@@ -47,6 +47,48 @@ them until tagged releases begin.
   public sealed record OrderPlaced(OrderId Id) : IEvent;    // every event is local
   app.MapPost("/api/supplies", (SupplyForm form) => Supply.Add(form));   // what another process calls
   ```
+- **BREAKING: `Ui.AppFrame` is retired — an app's layout is Flux's sidebar layout, written out; signing out is one press**
+  (Rask.Ui, Rask.Generators, Rask.Generators.CodeFixes, Rask.Auth, Rask.Auth.Client, Rask.Core, Rask.Site). The frame
+  was the kit's own, not Flux's. Gone with it: `UiAppFrame` and its menu, trail and link parts, the breadcrumbs written
+  from the menu, a frame that lit a list's row on the page beneath it, and the `Ui.Toast`/`Ui.ConfirmLeave`/`Ui.Confirm` it
+  placed. `Ui.AppFrame` is the new error **RASK362**, pointing at the recipe ([an app's layout](docs/ui-kit.md#an-apps-layout)):
+  `Ui.Sidebar` (brand, `Ui.SidebarNav`, a `Ui.Dropdown` with `Ui.SidebarProfile` and its menu), `Ui.Header` for a phone,
+  `Ui.Main[Outlet]`, and `Ui.Toast`, `Ui.ConfirmLeave`, `Ui.Confirm` placed once beside the `Outlet`. Breadcrumbs are the
+  page's own, as in Flux (`Ui.Breadcrumbs`; a list's step `Routes.DriversPage().AsLeft()` still returns to it as it was
+  left). **`Ui.MenuItem….SignOut()` is retired too** (it asked "Are you sure you want to sign out?" before a link to a
+  sign-out page was followed): the new error **RASK364**, whose quick-fix writes the one-press item, and the catalog keys
+  `SignOut` and `SignOutQuestion` (232, 233; never reused — `PageNotFound` keeps 234). Signing out is an ordinary menu
+  item running `User.SignOut()`: no question, no page, no GET endpoint. **`User.SignOut()` ends the session row on the
+  server at once** (before: only when the browser redeemed the sign-out, so a tab closed in between kept a cookie that
+  still opened the session), and **in WebAssembly it lands on the sign-in page** (`AuthClientOptions.LoginPath`, `/login`
+  as the server's `AuthOptions.LoginPath`; before: `/`). `User.SignOutEverywhere()` ends every session of the user.
+  Migration:
+  ```csharp
+  // before
+  Ui.AppFrame.Brand("PPTA").Tenant(partner).User(name).SignOut(SignOut.Path)[Ui.SidebarNav[…], Outlet]
+  app.MapGet(SignOut.Path, SignOut.Run);                                   // the app's own GET sign-out
+  Ui.MenuItem.Href(SignOut.Path).SignOut()
+  // after
+  Div.Class("min-h-screen bg-white dark:bg-zinc-800")[
+      Ui.Sidebar.Sticky(true).Collapsible(Ui.SidebarCollapsible.Mobile)[
+          Ui.SidebarHeader[Ui.SidebarBrand.Name("PPTA").Href(Routes.HomePage()), Ui.SidebarCollapse.Class("lg:hidden")],
+          Ui.SidebarNav[…],
+          Ui.SidebarSpacer,
+          Ui.Dropdown.Position(Ui.DropdownPosition.Top).Align(Ui.DropdownAlign.Start)[
+              Ui.SidebarProfile.Name(name),
+              Ui.Menu[Ui.MenuItem.Icon(Ui.IconName.ArrowRightStartOnRectangle).OnClick(() => User.SignOut())["Kijelentkezés"]]
+          ]
+      ],
+      Ui.Header.Class("lg:hidden")[Ui.SidebarToggle.Inset(Ui.Position.Left)],
+      Ui.Main[Outlet],
+      Ui.Toast, Ui.ConfirmLeave, Ui.Confirm
+  ]
+  // each list's or record's page: Ui.Breadcrumbs[Ui.BreadcrumbsItem.Href(Routes.HomePage())["Home"], …]
+  ```
+  TA is the one app on `Ui.AppFrame` (its `Features/Shared/Layout.cs`) and converts on its next Rask bump; TA and Eszaf
+  delete their own GET sign-out endpoints (`/kilepes`, `/logout`) then, and an app that translated `SignOut` or
+  `SignOutQuestion` in its own `RaskStrings` catalog deletes those keys. rask.sh's app-frame page is the recipe now, its
+  demo's pages with their own breadcrumbs.
 - **BREAKING: jobs stand alone — `IJob` is no `ICommand`, and `ICommandHandler<TJob>` no longer runs a job** (Rask.Jobs,
   Rask.Cqrs, Rask.Batteries.Generators, Rask.Generators.CodeFixes, Rask.Dashboard, Rask.Core; the first step of retiring
   Rask.Cqrs). `IJob` and `IJob<TResult>` derive from nothing of Rask.Cqrs, and `IJobHandler<TJob>` / `IJobHandler<TJob, TResult>`
@@ -152,6 +194,17 @@ them until tagged releases begin.
 - **Rask.Ui's editor engine follows upstream: the tree re-resolved.** `ui-editor.js` grows by 235 bytes (455329 -> 455564), within the 2048 bytes the owner lets it grow unattended (`maxGrowthBytes`, `scripts/upstream/followers.json`).
 
 ### Added
+- **Browser readiness: the `<RaskRender>` csproj line and the readiness rules RASK331–RASK336** (Rask.Core,
+  Rask.Batteries.Generators, Rask.Generators.CodeFixes, Rask.Cli; owner, 2026-12-10). `<RaskRender>server|wasm|auto</RaskRender>`
+  (default server) names the app's render mode (docs/render-modes.md#render-modes); today it sets how loud the readiness
+  rules are — an Info under server, an Error under wasm and auto: RASK332 `Current.Service<T>()` of a server-only
+  service in a component (quick-fix on the render path: a primary-constructor parameter), RASK333 the service container held or passed,
+  RASK334/RASK335 a frozen lambda taking along a value with no wire shape / a delegate (a local it changes is fine),
+  RASK336 (auto only) a component field with no wire shape — an EditContext or ElementRef never, a read-only one built from
+  constructor parameters always travels (quick-fix: make such a field `readonly`). The
+  server-only classification (EF Core, ADO.NET drivers, Office/PDF libraries, sockets, processes, Rask's server packages, and
+  the app types that reach them) is one shared helper, listed in docs/render-modes.md#server-only-code. `rask doctor
+  --render auto` builds once in that mode and lists every finding as `file:line`.
 - **The app's own classes a page or a component asks for are registered for it** (Rask.Core, Rask.Generators, Rask.Server,
   Rask.Wasm). `public sealed partial class OpsPage(OpsStats stats) : Component` needs nothing in `Program.cs`: the build
   writes `TryAddScoped<OpsStats>()` into a per-assembly `[ModuleInitializer]` (`AppServiceRegistry`, no reflection —
@@ -289,6 +342,18 @@ them until tagged releases begin.
   weekly `upstream.yml` job holds it to libphonenumber-csharp and opens an issue when they disagree. The public `Phone`
   value object moves onto it next.
 ### Changed
+- **BREAKING: a component handed a `DbContext` or an `IDbContextFactory<T>` is RASK331, an Error on every host**
+  (Rask.Batteries.Generators; owner, 2026-12-10). A component runs where its page runs, and a page that moves to the
+  browser cannot take a database connection along. Before → after:
+  `public sealed partial class PumpsPage(IDbContextFactory<TaDomain> contexts) : Component { … PumpStore.History(contexts, ids) … }`
+  → `public sealed partial class PumpsPage(PumpStore store) : Component { … store.History(ids) … }` — read in a `Query`
+  over the read face, or through a service (it opens the context) or an entry. The tutorial's ops page (chapter 10) reads
+  the batteries' tables through an `OpsStats` service now, which needs no registration (the build registers the app's own class).
+- **BREAKING: RASK260 reads into the lambdas `Render` runs in place, and names `.On<E>()` for a service's own state**
+  (Rask.Batteries.Generators; 2026-12-10). A read inside `pistols.Select(p => …)` (any LINQ operator, `List.ConvertAll`/
+  `ForEach`/`Find`…) and the members it calls is now an Error like one written in `Render` itself, a synchronous service
+  read included: `Ui.TableCell[PumpBoard.Text(board.StatusOf(pistol.Id))]` →
+  `Statuses => Query(() => board.Statuses()).On<PumpBoardChanged>()` and `Statuses.Data`.
 - **CI never runs again what already passed** (internal; owner, 2026-12-10). A TEST-RESULT CACHE keys every unit test
   project on every input that can change its result — its files and its references' (analyzers and generators
   included), what it declares reading, the repo-root MSBuild imports, the package pins, `global.json`, the workflows and
@@ -404,6 +469,56 @@ them until tagged releases begin.
   `Ui.RowActions` or a grouped `Ui.Dropdown` of the page's own.
 - **RASK285's docs say when it fires**: in every app that references `Rask.Api` (every Rask server app), whether or not
   it declares an Api class yet — as the analyzer always did.
+
+### Changed
+- **BREAKING: markup is written in a component, a test or a mail — the generated `<RootNamespace>.Markup` class is gone**
+  (Rask.Generators, Rask.Testing, Rask.Mail, Rask.Templates). No shims. `Rask.Markup` (the framework's tags, the
+  templates' `global using static Rask.Markup;`, `Markup.Footer` for a hidden tag) stays.
+  - A static helper that built markup becomes a component:
+    `internal static class Parts { public static Component Loading() => Div.Class("spinner")["…"]; }` →
+    `public sealed partial class Loading : Component { protected override Component? Render() => Div.Class("spinner")["…"]; }`.
+  - A test derives from the new `Rask.Testing.ComponentTest` and is `partial`, like a component, so Rask writes the
+    app's entries into it; `Render(component)`, `Render(() => …)`, `RenderDocument(app)` and `Visit(url)` are its
+    protected statics:
+    ```csharp
+    // before
+    using static Shop.Tests.Markup;
+    public sealed class HomePageTests
+    { [Fact] public void Home_page_greets_the_visitor() { var page = Page.Render(() => HomePage); … } }
+    // after
+    public sealed partial class HomePageTests : ComponentTest
+    { [Fact] public void Home_page_greets_the_visitor() { var page = Render(HomePage); … } }   // returns Rendered
+    ```
+  - Any class whose base chain reaches `RaskMarkup` (a `ComponentTest`, a `Mail`) is a markup host and needs `partial`
+    (RASK036 otherwise).
+- **BREAKING: `Rask.Testing.Page` / `Page<T>` are `Rendered` / `Rendered<T>`** (Rask.Testing). The instance helpers
+  (`Html`, `On`, `Find`/`FindAll`, `Click`, `TextOf`, `TestId`, `Shows`, …) are unchanged, and the statics
+  `Rendered.Render`/`Rendered.Visit`/`Rendered.RenderDocument` remain: `var page = Page.Render(() => HomePage);` →
+  `var page = Render(HomePage);` inside a `: ComponentTest` (returns `Rendered`).
+- **BREAKING: a mail is a class deriving `Mail`** (Rask.Mail, Rask.Auth). `Mail` is an abstract `partial` base with
+  `Subject`, `Body()` and the optional `PlainText` and `Attachments`; `Mail.To(…)` returns an envelope
+  (`AndTo`/`Cc`/`Bcc`/`ReplyTo`/`From`) whose `Send` takes the mail, and `.In(…)`/`.At(…)` still time it:
+  ```csharp
+  // before
+  await Mail.Send(Mail.Message.To(user.Email).Subject("Welcome").Body(Markup.WelcomeEmail.Name(user.Name)));
+  // after
+  public sealed partial class WelcomeMail(User user) : Mail
+  {
+      protected override string Subject => "Welcome";
+      protected override Component Body() => WelcomeEmail.Name(user.Name);
+  }
+  await Mail.To(user.Email).Send(new WelcomeMail(user));
+  await mail.Send(Mail.To(user.Email), new WelcomeMail(user));   // with an injected IMail
+  ```
+  `Mail.Message` stays, for HTML or plain text with no markup
+  (`await Mail.Send(Mail.Message.To(a).Subject("Hi").PlainText("…"))`); its `Body(Component)` is gone. Inside a mail
+  `Body` is the mail's own method; the `<body>` tag is `Markup.Body`.
+- **RASK043, RASK118 and RASK134 say where markup is written** (Rask.Generators). RASK043's title is *Markup is written
+  outside a component, a test or a mail*, RASK134's *Markup is written in a component*, and all three messages read
+  *Markup is written in a component, a test or a mail: make 'X' one (class X : Component, partial class X :
+  ComponentTest, or partial class X : Mail) — …*. Their quick-fixes (the `using static <Root>.Markup;` and `Markup.X`
+  imports, and RASK134's base swap) are removed with the class they imported.
+
 - **Background work runs in its tenant by itself** (Rask.Data, Rask.Outbox, Rask.Jobs, Rask.Cqrs; owner, 2026-12-09) —
   Rails' acts_as_tenant + Sidekiq middleware, Laravel's `QueueTenancyBootstrapper` and `runForMultiple`.
   - A domain event's handlers — `[Immediate]`, durable from the outbox, `[Job(…)]` — run in the tenant of the row that

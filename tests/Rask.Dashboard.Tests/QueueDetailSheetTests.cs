@@ -79,7 +79,7 @@ public sealed class QueueDetailSheetTests
         await db.SaveChangesAsync();
     }
 
-    private static Page<QueuePage> RenderQueue(DashboardHarness harness)
+    private static Rendered<QueuePage> RenderQueue(DashboardHarness harness)
     {
         var component = ActivatorUtilities.CreateInstance<QueuePage>(harness.Services);
 
@@ -88,7 +88,7 @@ public sealed class QueueDetailSheetTests
         component.Queue = "jobs";
         component.Show = "failed";
 
-        var page = Page.Render(component, harness.Services);
+        var page = Rendered.Render(component, harness.Services);
 
         // PollingPanel loads on an asynchronous mount, so the first render is the placeholder.
         page.Shows("Details");
@@ -97,7 +97,7 @@ public sealed class QueueDetailSheetTests
 
     // Found by label rather than by a test-only hook: these are UiButtons with no distinguishing class,
     // and adding a data-testid to production markup to make a test easier would be the wrong trade.
-    private static Task ClickAsync(Page<QueuePage> page, string label)
+    private static Task ClickAsync(Rendered<QueuePage> page, string label)
     {
         var button = page.FindAll("button")
             .First(b => b.TextContent.Contains(label, StringComparison.Ordinal));

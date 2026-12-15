@@ -13,7 +13,7 @@ public sealed class DevToolsTreeTests
     private const string Tree = "[role=\"tree\"]";
 
     // App › Card › (Row, Box › Leaf), all open: the tab opens a fresh tree eight levels deep.
-    private static Page Render()
+    private static Rendered Render()
     {
         var feed = new DevToolsFeed();
         var leaf = new DevToolsComponentNode(5, "Leaf", null, [], []);
@@ -22,13 +22,13 @@ public sealed class DevToolsTreeTests
         var card = new DevToolsComponentNode(2, "Card", null, [], [row, box]);
         feed.RecordTree(new DevToolsComponentNode(1, "App", null, [], [card]));
 #pragma warning disable RASK014 // the tab rendered alone, the way the panel page would chain it, with a feed given by hand
-        return Page.Render(new DevToolsTreeTab { Feed = feed });
+        return Rendered.Render(new DevToolsTreeTab { Feed = feed });
 #pragma warning restore RASK014
     }
 
-    private static string? Cursor(Page page) => page.Find(Tree).Attributes["aria-activedescendant"];
+    private static string? Cursor(Rendered page) => page.Find(Tree).Attributes["aria-activedescendant"];
 
-    private static Task Press(Page page, string key) => page.On(Tree).Raise("keydown", "{\"key\":\"" + key + "\"}");
+    private static Task Press(Rendered page, string key) => page.On(Tree).Raise("keydown", "{\"key\":\"" + key + "\"}");
 
     private static string Row(long id) => "rask-devtools-tree-n-" + id;
 

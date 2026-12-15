@@ -52,12 +52,6 @@
     <CompilerVisibleProperty Include="RaskStrayScopedJs"/>
     <CompilerVisibleProperty Include="RaskBuilderEntryInjection"/>
     <!--
-      RaskMarkupClass (default true): whether the generator writes the project's own `Markup` class into its root
-      namespace, the one way code outside a component names markup (`using static <Root>.Markup;`). Rask's own
-      shipped libraries turn it off (Directory.Build.targets), so a package carries no class nothing in it reads.
-    -->
-    <CompilerVisibleProperty Include="RaskMarkupClass"/>
-    <!--
       RaskAppServices (default true): whether the generator registers the app's own classes a page or a component asks
       for in its constructor (AppServiceRegistry), so Program.cs does not have to. Rask's own shipped libraries turn it
       off (Directory.Build.targets).
@@ -83,6 +77,10 @@
     <!-- The app's newest migration written before RASK213: it and every older one keep their hand-written
          migrationBuilder.Sql(…) as history; a migration added after it is reported. Unset, every migration is. -->
     <CompilerVisibleProperty Include="RaskLegacyMigrationsThrough"/>
+    <!-- How the app's pages reach the browser: server (the default, also when unset) | wasm | auto
+         (docs/render-modes.md). The browser-readiness rules (RASK332–RASK336) are an Info under server and an Error under
+         the other two. -->
+    <CompilerVisibleProperty Include="RaskRender"/>
   </ItemGroup>
 
   <!--

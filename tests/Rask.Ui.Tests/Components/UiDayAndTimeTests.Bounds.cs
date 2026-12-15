@@ -2,7 +2,7 @@ using Rask.Testing;
 
 namespace Rask.UiTests.Components;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 // Min and Max: the earliest and the latest moment the pair takes — the day picker's bounds, the time picker's on the
 // first and the last day, and a day picked onto a bound day with a time past it brought back to the bound.
@@ -11,7 +11,7 @@ public sealed partial class UiDayAndTimeTests
     private static readonly DateTime Earliest = new(2026, 11, 6, 10, 0, 0);
     private static readonly DateTime Latest = new(2026, 11, 20, 16, 30, 0);
 
-    private static Page Bounded(Visit visit) => Acting.Render(() =>
+    private static Rendered Bounded(Visit visit) => Acting.Render(() =>
         Form.Model(visit)[Ui.DayAndTime.Bind(() => visit.At).Min(Earliest).Max(Latest).Locale("en-US").Label("At").Id("at")]);
 
     [Fact]

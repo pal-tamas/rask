@@ -9,7 +9,7 @@ namespace Rask.Testing;
 // "Save", see "Product saved". Every element is found by what a user sees — a label, a placeholder, a button's
 // text — never by a selector, so a test reads as the steps it proves and survives a markup change that a user
 // would not notice. A lookup that finds nothing, or more than one thing, fails naming what it did find.
-public partial class Page
+public partial class Rendered
 {
     /// <summary>How long <see cref="Shows(string)" /> and <see cref="DoesNotShow" /> wait for async work to land. Default 5 s.</summary>
     public TimeSpan Patience { get; set; } = TimeSpan.FromSeconds(5);
@@ -78,12 +78,12 @@ public partial class Page
             $"Expected the page not to show \"{text}\", but after {Seconds(Patience)} it still does:\n  {VisibleText(Root)}");
     }
 
-    /// <summary>Checks that the app navigated to <paramref name="path" /> — for a page opened with <c>Page.Visit</c>.</summary>
+    /// <summary>Checks that the app navigated to <paramref name="path" /> — for a page opened with <c>Rendered.Visit</c>.</summary>
     public void IsAt(string path)
     {
         ArgumentNullException.ThrowIfNull(path);
         var state = _services.GetService(typeof(RouteState)) as RouteState
-            ?? throw new PageException("IsAt needs a routed page. Open it with Page.Visit(\"/…\") rather than Page.Render.");
+            ?? throw new PageException("IsAt needs a routed page. Open it with Rendered.Visit(\"/…\") rather than Rendered.Render.");
 
         var at = state.Path + (state.Query.Count == 0 ? "" : "?" + string.Join('&', state.Query.Select(q => $"{q.Key}={q.Value}")));
         if (!string.Equals(Trim(at), Trim(path), StringComparison.Ordinal) && !string.Equals(Trim(state.Path), Trim(path), StringComparison.Ordinal))
@@ -97,14 +97,14 @@ public partial class Page
     // ---- the verbs' second halves ------------------------------------------------------------------------------
 
     /// <summary>A <see cref="Type" /> still missing its field.</summary>
-    public readonly struct Typing(Page page, string text)
+    public readonly struct Typing(Rendered page, string text)
     {
         /// <summary>Types into the field labelled <paramref name="field" /> (label, then placeholder, then aria-label).</summary>
         public Task Into(string field) => page.Enter(page.Field(field), text, field);
     }
 
     /// <summary>A <see cref="Pick" /> still missing its select.</summary>
-    public readonly struct Picking(Page page, string option)
+    public readonly struct Picking(Rendered page, string option)
     {
         /// <summary>Picks from the select labelled <paramref name="field" />.</summary>
         public Task From(string field) => page.Choose(field, option);
@@ -113,11 +113,11 @@ public partial class Page
     /// <summary>A <see cref="Click" /> still being worded; nothing is clicked until it is awaited.</summary>
     public readonly struct Clicking
     {
-        private readonly Page _page;
+        private readonly Rendered _page;
         private readonly string _text;
         private readonly string? _region;
 
-        internal Clicking(Page page, string text, string? region)
+        internal Clicking(Rendered page, string text, string? region)
         {
             _page = page;
             _text = text;
@@ -132,7 +132,7 @@ public partial class Page
     }
 
     /// <summary>What <see cref="Shows(string)" /> saw, to narrow to a region.</summary>
-    public readonly struct Showing(Page page, string text)
+    public readonly struct Showing(Rendered page, string text)
     {
         /// <summary>Checks that the text is inside the region named <paramref name="region" />.</summary>
         public void In(string region)

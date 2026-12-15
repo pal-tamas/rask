@@ -15,7 +15,7 @@ public sealed class DownloadPageTests
         // Render DownloadDemo directly — its standalone /download page was folded into
         // docs/http-and-files.md, where the demo is embedded as a live sample.
 
-        var html = Page.Render(new DownloadDemo(), TestServices.Default()).Html;
+        var html = Rendered.Render(new DownloadDemo(), TestServices.Default()).Html;
 
         Assert.Contains("download-report", html);
         Assert.Contains("Generated 0 time(s)", html);

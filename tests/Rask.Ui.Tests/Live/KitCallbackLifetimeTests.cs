@@ -3,11 +3,12 @@ using System.Text.RegularExpressions;
 using Microsoft.Extensions.DependencyInjection;
 using Rask.Core;
 using Rask.Core.Live;
+using Rask.Testing;
 using Rask.TestSupport;
 
 namespace Rask.UiTests.Live;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     A page's callback that takes the kit component that raised it off the page, and then reloads: the reload
@@ -18,7 +19,7 @@ using static Rask.UiTests.Markup;
 ///     progress. That used to be the component whose handler raised the callback — the modal, the pager, the
 ///     tabs — which the callback's first line unmounts.
 /// </remarks>
-public sealed partial class KitCallbackLifetimeTests
+public sealed partial class KitCallbackLifetimeTests : ComponentTest
 {
     [Theory]
     [InlineData(Kit.ModalClose, "close", 0, "{}")]
@@ -58,7 +59,7 @@ public sealed partial class KitCallbackLifetimeTests
         public Turn(Kit kit)
         {
             _services = new ServiceCollection().AddSingleton(new Case(kit)).BuildServiceProvider();
-            _view = new StubComponent(() => Markup.KitCallbackPage) { RenderHandle = this };
+            _view = new StubComponent(() => KitCallbackPage) { RenderHandle = this };
             Render();
         }
 

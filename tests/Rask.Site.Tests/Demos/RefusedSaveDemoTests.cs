@@ -2,20 +2,20 @@ using Rask.Site.Tests.Infrastructure;
 
 namespace Rask.Site.Tests.Demos;
 
-using static Rask.Site.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     The "database said no" demo, without a browser: a name the store already holds is refused under the
 ///     field, and a different one saves.
 /// </summary>
-public sealed partial class RefusedSaveDemoTests
+public sealed partial class RefusedSaveDemoTests : ComponentTest
 {
     private const string Refusal = "A route with this name already exists.";
 
     [Fact]
     public async Task A_name_the_store_holds_is_refused_under_the_field_and_nothing_is_saved()
     {
-        var page = Page.Render(() => RefusedSaveDemo, TestServices.Default());
+        var page = Rendered.Render(() => RefusedSaveDemo, TestServices.Default());
 
         await page.On("#v13-name").Change("Budapest – Wien");
         await page.On("form").Submit();
@@ -28,7 +28,7 @@ public sealed partial class RefusedSaveDemoTests
     [Fact]
     public async Task An_empty_name_is_stopped_by_the_fields_own_rule_and_drawn_the_same_way()
     {
-        var page = Page.Render(() => RefusedSaveDemo, TestServices.Default());
+        var page = Rendered.Render(() => RefusedSaveDemo, TestServices.Default());
 
         await page.On("form").Submit();
 
@@ -39,7 +39,7 @@ public sealed partial class RefusedSaveDemoTests
     [Fact]
     public async Task The_first_keystroke_of_a_new_name_takes_the_refusal_away_and_the_next_save_goes_through()
     {
-        var page = Page.Render(() => RefusedSaveDemo, TestServices.Default());
+        var page = Rendered.Render(() => RefusedSaveDemo, TestServices.Default());
         await page.On("#v13-name").Change("Budapest – Wien");
         await page.On("form").Submit();
 

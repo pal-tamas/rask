@@ -2,7 +2,7 @@
 
 namespace Rask.Testing.Tests;
 
-using static Rask.Testing.Tests.Markup;
+using static Rask.Markup;
 
 // HandlerId/Attr reach the first match only, which is useless for a component that wires many elements to
 // the same event (a grid's sort headers, a list's row buttons). These pin the all-matches API.
@@ -23,7 +23,7 @@ public partial class MarkupTests
     [Fact]
     public void HandlerIds_lists_every_wired_element()
     {
-        var page = Page.Render(new Trio());
+        var page = Rendered.Render(new Trio());
 
         Assert.Equal(3, page.HandlerIds("click").Count);
         Assert.Equal(page.HandlerId("click"), page.HandlerIds("click")[0]);
@@ -36,7 +36,7 @@ public partial class MarkupTests
         // The contract that matters: index N in the list drives the Nth wired element in the markup, not
         // merely *some* element. Without it the list would be unusable for targeting.
         var trio = new Trio();
-        var page = Page.Render(trio);
+        var page = Rendered.Render(trio);
 
         await page.Invoke(page.HandlerIds("click")[1]);
 
@@ -50,7 +50,7 @@ public partial class MarkupTests
     [Fact]
     public void HandlerIds_is_empty_when_nothing_is_wired()
     {
-        var page = Page.Render(Div["nothing to click"]);
+        var page = Rendered.Render(Div["nothing to click"]);
 
         Assert.Empty(page.HandlerIds("click"));
     }
@@ -67,7 +67,7 @@ public partial class MarkupTests
     [Fact]
     public void Attrs_lists_every_value_and_respects_attribute_boundaries()
     {
-        var page = Page.Render(new TwoLabelled());
+        var page = Rendered.Render(new TwoLabelled());
 
         Assert.Equal(["Close", "Open"], page.Attrs("aria-label"));
 

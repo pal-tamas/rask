@@ -142,7 +142,7 @@ public sealed partial class ComponentFactoryGenerator
                 Rask036,
                 MakeDeclLocation(host2),
                 $"'{host2.TypeName}' is nested in a type that is not declared 'partial'",
-                Rask036Loses(host2.Delivery)));
+                Rask036Loses));
             return true;
         }
 
@@ -152,7 +152,7 @@ public sealed partial class ComponentFactoryGenerator
                 Rask036,
                 MakeDeclLocation(host2),
                 $"'{host2.TypeName}' is not declared 'partial'",
-                Rask036Loses(host2.Delivery)));
+                Rask036Loses));
             return true;
         }
 
@@ -160,10 +160,7 @@ public sealed partial class ComponentFactoryGenerator
     }
 
     // What a non-partial host loses: it still inherits the framework tags, and loses only the injected half.
-    private static string Rask036Loses(Delivery delivery) =>
-        delivery == Delivery.Inherited
-            ? "the chain entries for this project's and its referenced libraries' components"
-            : "every chain entry";
+    private const string Rask036Loses = "the chain entries for this project's and its referenced libraries' components";
 
     private static void ReportPropertyDiagnostics(
         SourceProductionContext spc, ImmutableArray<Candidate> candidates)

@@ -1,6 +1,6 @@
 namespace Rask.Site.Tests;
 
-using static Rask.Site.Markup;
+using static Rask.Markup;
 
 /// <summary>
 /// Every "read the guide" link on the landing page points at a guide that exists.
@@ -20,7 +20,7 @@ using static Rask.Site.Markup;
 /// exactly the condition for the link resolving.
 /// </para>
 /// </remarks>
-public sealed partial class GuideLinkTests
+public sealed partial class GuideLinkTests : ComponentTest
 {
     [Fact]
     public void Every_guide_link_on_the_page_resolves_to_a_doc_that_exists()
@@ -63,7 +63,7 @@ public sealed partial class GuideLinkTests
             $"the page has {blank} target=\"_blank\" link(s) but only {noopener} carry rel=\"noopener\".");
     }
 
-    private static string Render() => Page.Render(() => HomePage).Html;
+    private static string Render() => Rendered.Render(() => HomePage).Html;
 
     private static List<string> GuideSlugs()
     {

@@ -8,13 +8,13 @@ using Rask.Site.Tests.Infrastructure;
 
 namespace Rask.Site.Tests.Demos;
 
-using static Rask.Site.Markup;
+using static Rask.Markup;
 
 // A component's Key names ONE component of its type among everything its owner writes. A demo that writes
 // one twice still draws, and the runtime says so once, in a warning nobody reads in a publish log — while
 // the demos are what readers copy. So every page the publish prerenders and every registered demo is
 // rendered here, and that warning fails the build's tests.
-public sealed partial class DemoKeysTests
+public sealed partial class DemoKeysTests : ComponentTest
 {
     [Fact]
     public async Task No_page_or_demo_writes_one_key_twice_for_a_type()
@@ -45,7 +45,7 @@ public sealed partial class DemoKeysTests
 
             foreach (var key in DemoRegistry.Keys)
             {
-                _ = Page.Render(() => DemoRegistry.Build(key), TestServices.Default()).Html;
+                _ = Rendered.Render(() => Demo.Name(key), TestServices.Default()).Html;
             }
         }
         finally

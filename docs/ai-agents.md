@@ -78,6 +78,15 @@ An assistant writes every Rask app in one style ([domain modelling](domain.md)),
   column header, a DataAnnotations message and "Nincs ilyen jármű." all read it — write no `.Label(…)` that repeats it,
   and never `[DisplayName]` (read nowhere, RASK131).
 - **The form is the operation's**: `Form.For(Supply.Update, id)`, with no rule repeated on the form.
+- **The layout is Flux's sidebar layout, written out** ([an app's layout](ui-kit.md#an-apps-layout)): `Ui.Sidebar`
+  with its brand, `Ui.SidebarNav` and a `Ui.Dropdown` profile menu, `Ui.Header` for a phone, `Ui.Main[Outlet]`, and
+  `Ui.Toast`, `Ui.ConfirmLeave`, `Ui.Confirm` placed once. Breadcrumbs are each page's own `Ui.Breadcrumbs`. Signing out
+  is a menu item running `User.SignOut()` — one press, no question, no sign-out page and no GET endpoint. There is no
+  `Ui.AppFrame` ([RASK362](diagnostics.md#rask362)).
+- **A component never takes a `DbContext`** (RASK331, an Error on every host) and reads only in a `Query(…)` — a
+  service's own state too, with `.On<E>()` (RASK260). The rest of what keeps a page from moving to the browser —
+  `<RaskRender>wasm|auto</RaskRender>` — is RASK332–RASK336, an Info while the app is `server`; `rask doctor
+  --render auto` lists it ([render modes](render-modes.md#getting-an-app-ready)).
 - **Another aggregate changes from a domain event** (`Raise` + a one-line handler calling that aggregate's entry);
   two in one `Db.Transaction(…, manyAggregates: "why")` is [going](domain.md#the-transaction-boundary) — one save is one
   aggregate; write no new one.
@@ -98,6 +107,12 @@ An assistant writes every Rask app in one style ([domain modelling](domain.md)),
   The tenant is said once, `TestDatabase.Start<AppDbContext>(tenant: acme)` / `database.InTenant(globex)` — no
   `Tenant.Use` per step — and what the table holds is `Company.IgnoreQueryFilters()` (Rask.Testing.Data, test-only: every tenant, deleted rows too),
   never `Set<T>().IgnoreQueryFilters()`.
+- **Markup is written in a component, a test or a mail** — never in a static helper or a job handler
+  ([RASK043](diagnostics.md#rask043), [RASK118](diagnostics.md#rask118)). A test that renders is
+  `public sealed partial class HomePageTests : ComponentTest` with `var page = Render(HomePage);` or
+  `Visit("/orders")` (each a `Rendered`); an email is `public sealed partial class OrderReceiptMail(Order order) : Mail`
+  (`Subject`, `Body()`), sent with `await Mail.To(customer.Email).Send(new OrderReceiptMail(order))`
+  ([mail](mail.md)). There is no generated `<Root>.Markup` class to import.
 - **Browser tests are journeys** on `Rask.Testing.Playwright`: a `…JourneyTests` class of one `[Fact]`,
   `site.Journey(name, user)` and named `journey.Step`s, the kit driven with `page.Fill`/`Submit`, `Listbox.Choose`,
   `RowMenu.Choose`, `Controls.*`, `page.Settled()` — never a helper copied into the app; data arranged in the site's

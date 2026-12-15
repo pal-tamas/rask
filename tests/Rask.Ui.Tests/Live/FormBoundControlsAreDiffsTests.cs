@@ -2,11 +2,11 @@ using Microsoft.Extensions.DependencyInjection;
 using Rask.Core;
 using Rask.Core.Messaging;
 using Rask.UiTests.Flux;
-using Page = Rask.Testing.Page;
+using Rendered = Rask.Testing.Rendered;
 
 namespace Rask.UiTests.Live;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     Every control the kit binds, inside a form as an app writes one — between two other bound fields, each in
@@ -92,11 +92,11 @@ public partial class FormBoundControlsAreDiffsTests
 
     // The form as the reporting app writes it: a routed page's content between a layout's header and its
     // toasts and leave dialog.
-    private static Page Draw(Answers answers, Func<Answers, Component> control)
+    private static Rendered Draw(Answers answers, Func<Answers, Component> control)
     {
         var services = new ServiceCollection().AddSingleton<IToaster, Toaster>().BuildServiceProvider();
 
-        return Page.Render(
+        return Rendered.Render(
             () => Div[
                 Header[Nav[A.Href("/")["Home"]]],
                 Main[

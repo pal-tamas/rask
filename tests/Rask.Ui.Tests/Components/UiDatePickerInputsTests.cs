@@ -3,7 +3,7 @@ using Rask.UiTests.Flux;
 
 namespace Rask.UiTests.Components;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     The typed date as Flux's reference draws it beyond its examples: <c>flux:date-picker.input</c>'s

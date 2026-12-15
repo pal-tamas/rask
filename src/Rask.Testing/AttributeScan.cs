@@ -1,6 +1,6 @@
 namespace Rask.Testing;
 
-/// <summary>Attribute lookups over rendered Rask markup, behind <see cref="Page.Attr" /> and <see cref="Page.Attrs" />.</summary>
+/// <summary>Attribute lookups over rendered Rask markup, behind <see cref="Rendered.Attr" /> and <see cref="Rendered.Attrs" />.</summary>
 /// <remarks>
 ///     Deliberately a substring scan rather than an HTML parser: Rask's serializer always emits
 ///     double-quoted attributes and encodes <c>&lt;</c>, <c>&gt;</c> and <c>"</c> in values, so the closing

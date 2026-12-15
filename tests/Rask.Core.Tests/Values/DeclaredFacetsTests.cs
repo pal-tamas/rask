@@ -9,7 +9,7 @@ using Text = Rask.Values.Text;
 
 namespace Rask.Core.Tests.Values;
 
-using static Rask.Core.Tests.Markup;
+using static Rask.Markup;
 
 /// <summary>A driver's name, its length said once.</summary>
 public sealed partial record FacetDriverName(string Value) : Text(Value, MaxLength: 10);
@@ -69,8 +69,8 @@ public sealed class DeclaredFacetsTests : IDisposable
     {
         var delivery = new Delivery();
 
-        var text = Page.Render(() => Input.Bind(() => delivery.Driver)).Render();
-        var number = Page.Render(() => Input.Bind(() => delivery.Quantity)).Render();
+        var text = Rendered.Render(() => Input.Bind(() => delivery.Driver)).Render();
+        var number = Rendered.Render(() => Input.Bind(() => delivery.Quantity)).Render();
 
         Assert.Contains("maxlength=\"10\"", text, StringComparison.Ordinal);
         Assert.Contains("step=\"0.0001\"", number, StringComparison.Ordinal);

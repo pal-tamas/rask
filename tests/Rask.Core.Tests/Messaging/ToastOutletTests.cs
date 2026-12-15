@@ -5,7 +5,7 @@ using Rask.Core.Messaging;
 
 namespace Rask.Core.Tests.Messaging;
 
-using static Rask.Core.Tests.Markup;
+using static Rask.Markup;
 
 // ToastOutlet is the headless display half: it drains the scoped IToaster into its own list (on mount and
 // on Changed) and hands the messages to a caller-owned Template with a dismiss callback. These pin the

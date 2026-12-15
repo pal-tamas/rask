@@ -3,7 +3,7 @@ using Rask.Core.Routing;
 
 namespace Rask.UiTests.Components;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 [CollectionDefinition(nameof(DeployPathBaseCollection), DisableParallelization = true)]
 public sealed class DeployPathBaseCollection;

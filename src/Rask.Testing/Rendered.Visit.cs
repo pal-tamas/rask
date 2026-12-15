@@ -15,7 +15,7 @@ using Rask.Core.Routing;
 
 namespace Rask.Testing;
 
-public partial class Page
+public partial class Rendered
 {
     // Set on a page Visit opened, so As can sign someone in and visit the same address again.
     private string? _visited;
@@ -28,7 +28,7 @@ public partial class Page
     /// </summary>
     /// <remarks>
     ///     <code>
-    ///     var page = Page.Visit("/products/new").As(admin);
+    ///     var page = Rendered.Visit("/products/new").As(admin);
     ///
     ///     await page.Type("Tea").Into("Name");
     ///     await page.Click("Save");
@@ -41,7 +41,7 @@ public partial class Page
     ///     the route guard's <c>[Authorize]</c> check uses ASP.NET's default policies there unless those services
     ///     register their own, so a test hands in only its user (<c>IUserProvider</c>) and its fakes.
     /// </remarks>
-    public static Page Visit(string url, IServiceProvider? services = null)
+    public static Rendered Visit(string url, IServiceProvider? services = null)
     {
         ArgumentNullException.ThrowIfNull(url);
 
@@ -70,14 +70,14 @@ public partial class Page
     /// <typeparam name="TUser">The app's user type, or a <see cref="ClaimsPrincipal" />.</typeparam>
     /// <param name="user">Who is visiting — a row of the app's user table, created by the test.</param>
     /// <exception cref="InvalidOperationException">This page was not opened by <see cref="Visit" /> on an app.</exception>
-    public Page As<TUser>(TUser user)
+    public Rendered As<TUser>(TUser user)
         where TUser : class
     {
         ArgumentNullException.ThrowIfNull(user);
         if (_visited is null || _app is null)
         {
             throw new InvalidOperationException(
-                "As signs someone in to the app a page was visited on — open the page with Page.Visit(url) in a " +
+                "As signs someone in to the app a page was visited on — open the page with Rendered.Visit(url) in a " +
                 "test project that references the app.");
         }
 
@@ -93,7 +93,7 @@ public partial class Page
         return Open(_visited, _app, visited: true);
     }
 
-    private static Page Open(string url, IServiceProvider? services, bool visited)
+    private static Rendered Open(string url, IServiceProvider? services, bool visited)
     {
         // A test's own services need not register authorization for the route guard: the defaults stand in.
         services = AuthorizingServices.Over(services);
@@ -107,8 +107,8 @@ public partial class Page
         // The app's built-in toasts, drawn after the page as the host draws them — so a save's Toast.Success("Saved")
         // is on screen for page.Shows("Saved").
         var page = services?.GetService(typeof(RaskDocumentDefaults)) is RaskDocumentDefaults { Toasts: { } toasts } defaults
-            ? Page.Render(Toasting(router, toasts, defaults.ToastDuration), routed)
-            : Page.Render(() => router, routed);
+            ? Rendered.Render(Toasting(router, toasts, defaults.ToastDuration), routed)
+            : Rendered.Render(() => router, routed);
         if (visited)
         {
             page._visited = url;

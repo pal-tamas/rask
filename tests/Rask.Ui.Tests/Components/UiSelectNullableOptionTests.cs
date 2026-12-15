@@ -2,7 +2,7 @@ using Rask.Core;
 
 namespace Rask.UiTests.Components;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     A select bound to a member that may hold no value — <c>CompanyId?</c>, <c>int?</c>, <c>Guid?</c> — takes options of

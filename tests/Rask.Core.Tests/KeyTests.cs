@@ -4,7 +4,7 @@ using System.Text;
 
 namespace Rask.Core.Tests;
 
-using static Rask.Core.Tests.Markup;
+using static Rask.Markup;
 
 // Component-level Key (Blazor @key parity): emits data-rask-key on an element, and is
 // auto-forwarded onto the first rendered element of a transparent component / Fragment.

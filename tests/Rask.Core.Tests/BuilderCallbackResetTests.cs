@@ -2,7 +2,7 @@ using Rask.Core.Live;
 
 namespace Rask.Core.Tests;
 
-using static Rask.Core.Tests.Markup;
+using static Rask.Markup;
 
 #pragma warning disable RASK014 // the tests need the very instance they hand to the render context
 

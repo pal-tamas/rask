@@ -114,7 +114,7 @@ public sealed class GuideChromeTests
     {
         var sp = TestServices.Default();
 
-        var html = Page.Render(new GuideChrome { Slug = "routing" }, sp).Html;
+        var html = Rendered.Render(new GuideChrome { Slug = "routing" }, sp).Html;
 
         // Chrome scaffolding.
         Assert.Contains("guide-chapters", html);
@@ -141,7 +141,7 @@ public sealed class GuideChromeTests
     {
         var sp = TestServices.Default();
 
-        var html = Page.Render(new GuideChrome { Slug = "forms" }, sp).Html;
+        var html = Rendered.Render(new GuideChrome { Slug = "forms" }, sp).Html;
 
         // Every marker resolved and mounted — no leftover comment, no unknown-demo warning.
         Assert.DoesNotContain("<!-- demo:", html);
@@ -158,7 +158,7 @@ public sealed class GuideChromeTests
         var sp = TestServices.Default();
 
         // The validation sections (and their demos) moved to the forms-validation sub-page in the split.
-        var html = Page.Render(new GuideChrome { Slug = "forms-validation" }, sp).Html;
+        var html = Rendered.Render(new GuideChrome { Slug = "forms-validation" }, sp).Html;
 
         Assert.DoesNotContain("<!-- demo:", html);
         Assert.DoesNotContain("Unknown demo", html);
@@ -172,7 +172,7 @@ public sealed class GuideChromeTests
     {
         var sp = TestServices.Default();
 
-        var html = Page.Render(new GuideChrome { Slug = "no-such-guide" }, sp).Html;
+        var html = Rendered.Render(new GuideChrome { Slug = "no-such-guide" }, sp).Html;
 
         Assert.Contains("No guide found", html);
     }

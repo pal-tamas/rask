@@ -1,6 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using Rask.Values;
-using Page = Rask.Testing.Page;
+using Rendered = Rask.Testing.Rendered;
 
 namespace Rask.UiTests.Components;
 
@@ -34,7 +34,7 @@ public sealed class UiCodeChoicesTests
     {
         var invoice = new Invoice();
 
-        var html = Page.Render(() => Ui.Select.Bind(() => invoice.FuelType).Label("FuelType")).Html;
+        var html = Rendered.Render(() => Ui.Select.Bind(() => invoice.FuelType).Label("FuelType")).Html;
 
         Assert.Contains(">Diesel<", html, StringComparison.Ordinal);
         Assert.Contains(">AdBlue<", html, StringComparison.Ordinal);
@@ -46,7 +46,7 @@ public sealed class UiCodeChoicesTests
     {
         var invoice = new Invoice { FuelType = UiCodeFuel.Leaded };
 
-        var html = Page.Render(() => Ui.Select.Bind(() => invoice.FuelType).Label("FuelType")).Html;
+        var html = Rendered.Render(() => Ui.Select.Bind(() => invoice.FuelType).Label("FuelType")).Html;
 
         Assert.Contains("Leaded petrol", html, StringComparison.Ordinal);
         Assert.Contains(">Diesel<", html, StringComparison.Ordinal);
@@ -57,7 +57,7 @@ public sealed class UiCodeChoicesTests
     {
         var invoice = new Invoice { FuelType = UiCodeFuel.AdBlue };
 
-        var html = Page.Render(() => Ui.RadioGroup.Bind(() => invoice.FuelType).Label("FuelType")).Html;
+        var html = Rendered.Render(() => Ui.RadioGroup.Bind(() => invoice.FuelType).Label("FuelType")).Html;
 
         Assert.Equal(2, html.Split("type=\"radio\"").Length - 1);
         Assert.Single(html.Split(" checked").Skip(1));

@@ -2,7 +2,7 @@
 
 namespace Rask.Core.Tests.Forms;
 
-using static Rask.Core.Tests.Markup;
+using static Rask.Markup;
 
 // A read-only field cannot be changed in the browser, but its bound write was wired all the same, so a frame written
 // by hand changed the model of a field the page had locked. It wires none now; its other events still arrive.
@@ -13,7 +13,7 @@ public partial class ReadOnlyBindTests
     {
         var model = new Holder { Name = "Ada" };
 
-        var page = Page.Render(() => Form.Model(model)[Input.Bind(() => model.Name).ReadOnly(true)]);
+        var page = Rendered.Render(() => Form.Model(model)[Input.Bind(() => model.Name).ReadOnly(true)]);
 
         Assert.Contains("readonly", page.Html, StringComparison.Ordinal);
         Assert.DoesNotContain("data-rask-on-change", page.Html, StringComparison.Ordinal);
@@ -25,7 +25,7 @@ public partial class ReadOnlyBindTests
     {
         var model = new Holder { Name = "Ada" };
 
-        var page = Page.Render(() => Form.Model(model)[Textarea.Bind(() => model.Name).ReadOnly(true)]);
+        var page = Rendered.Render(() => Form.Model(model)[Textarea.Bind(() => model.Name).ReadOnly(true)]);
 
         Assert.DoesNotContain("data-rask-on-change", page.Html, StringComparison.Ordinal);
         Assert.DoesNotContain("data-rask-on-input", page.Html, StringComparison.Ordinal);
@@ -36,7 +36,7 @@ public partial class ReadOnlyBindTests
     {
         var model = new Holder { Name = "Ada" };
 
-        var page = Page.Render(() => Form.Model(model)[
+        var page = Rendered.Render(() => Form.Model(model)[
             Input.Bind(() => model.Name).Attributes(new Dictionary<string, string?> { ["readonly"] = null })]);
 
         Assert.DoesNotContain("data-rask-on-change", page.Html, StringComparison.Ordinal);
@@ -47,7 +47,7 @@ public partial class ReadOnlyBindTests
     {
         var model = new Holder { Name = "Ada" };
 
-        var page = Page.Render(() => Form.Model(model)[Input.Bind(() => model.Name)]);
+        var page = Rendered.Render(() => Form.Model(model)[Input.Bind(() => model.Name)]);
 
         Assert.Contains("data-rask-on-change", page.Html, StringComparison.Ordinal);
     }
@@ -57,7 +57,7 @@ public partial class ReadOnlyBindTests
     {
         var model = new Holder();
 
-        var page = Page.Render(() => Form.Model(model)[Input.Bind(() => model.Agreed).ReadOnly(true)]);
+        var page = Rendered.Render(() => Form.Model(model)[Input.Bind(() => model.Agreed).ReadOnly(true)]);
 
         Assert.Contains("data-rask-on-change", page.Html, StringComparison.Ordinal);
     }
