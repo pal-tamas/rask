@@ -798,8 +798,10 @@ turned `MigrateOnStart` off.
 
 On **SQL Server**, `--remote` runs the app's own backup commands inside its running container instead of copying a
 file — the backups go to the app's `Rask:Backups:Destination`, and a restore, a listing and `verify-backup` read them
-back with `RASK_BACKUP_READ_SAS` from your environment. See [Database backups](database-backups.md). The rest of this
-section is SQLite's.
+back with `RASK_BACKUP_READ_SAS` from your environment. On **PostgreSQL** the box takes the backups instead (the WAL
+is the whole server's): `--remote` runs the CLI's own `pg-backup.sh` as root on the box, the tools inside the server's
+container, and `rask db backup --remote --setup [--yes]` sets the box up once. See [Database backups](database-backups.md).
+The rest of this section is SQLite's.
 
 ```bash
 rask db backup                                  # ./<app>-20260805-081500.db

@@ -1,7 +1,7 @@
 namespace Rask.Backups;
 
 /// <summary>
-/// <c>Rask:Backups</c> — the scheduled, off-box backups of an app on SQL Server or PostgreSQL, and what
+/// <c>Rask:Backups</c> — the scheduled, off-box backups of an app on SQL Server, and what
 /// <c>rask db backup|backups|restore|verify-backup</c> and <c>rask deploy</c>'s pre-deploy backup and migration rehearsal
 /// work with. Inert until <see cref="Destination"/> is set.
 /// </summary>
@@ -30,8 +30,8 @@ internal sealed class DatabaseBackupOptions
 
     /// <summary>
     /// Where the database server writes a backup and the app picks it up to send — the same directory, mounted into both
-    /// containers. Default <c>/var/opt/mssql/backup</c> on SQL Server (its own backup directory), <c>/tmp/rask-backups</c> on
-    /// PostgreSQL (the dump is written by the app itself).
+    /// containers. Default <c>/var/opt/mssql/backup</c>, SQL Server's own backup directory. (On PostgreSQL the box takes the
+    /// backups, not the app: <c>rask db backup --remote --setup</c>.)
     /// </summary>
     public string? Staging { get; set; }
 
