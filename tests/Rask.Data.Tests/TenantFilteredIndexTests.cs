@@ -8,9 +8,9 @@ using Microsoft.EntityFrameworkCore.Migrations.Operations;
 namespace Rask.Data.Tests;
 
 /// <summary>A tenant's aggregate whose only index over its tenant is a filtered one: it serves a part of the rows only.</summary>
-public sealed class Silo : Aggregate<Guid>, IBelongsTo<GuidShop>
+public sealed class TfSilo : Aggregate<Guid>, IBelongsTo<GuidShop>
 {
-    private Silo() { }
+    private TfSilo() { }
 
     public Guid? TenantId { get; private set; }
 
@@ -18,14 +18,14 @@ public sealed class Silo : Aggregate<Guid>, IBelongsTo<GuidShop>
 
     public bool Open { get; private set; }
 
-    public static void Configure(EntityTypeBuilder<Silo> builder) =>
+    public static void Configure(EntityTypeBuilder<TfSilo> builder) =>
         builder.HasIndex(silo => silo.TenantId).HasFilter("open = 1").HasDatabaseName("ix_silos_open");
 }
 
 /// <summary>A tenant's aggregate with a filtered tenant index and an unfiltered composite one led by the tenant.</summary>
-public sealed class Mill : Aggregate<Guid>, IBelongsTo<GuidShop>
+public sealed class TfMill : Aggregate<Guid>, IBelongsTo<GuidShop>
 {
-    private Mill() { }
+    private TfMill() { }
 
     public Guid? TenantId { get; private set; }
 
@@ -33,7 +33,7 @@ public sealed class Mill : Aggregate<Guid>, IBelongsTo<GuidShop>
 
     public bool Open { get; private set; }
 
-    public static void Configure(EntityTypeBuilder<Mill> builder)
+    public static void Configure(EntityTypeBuilder<TfMill> builder)
     {
         builder.HasIndex(mill => mill.TenantId).HasFilter("open = 1").HasDatabaseName("ix_mills_open");
         builder.HasIndex(mill => new { mill.TenantId, mill.Name });
@@ -41,37 +41,37 @@ public sealed class Mill : Aggregate<Guid>, IBelongsTo<GuidShop>
 }
 
 /// <summary>A tenant's aggregate with an alternate key that starts with the tenant.</summary>
-public sealed class Press : Aggregate<Guid>, IBelongsTo<GuidShop>
+public sealed class TfPress : Aggregate<Guid>, IBelongsTo<GuidShop>
 {
-    private Press() { }
+    private TfPress() { }
 
     public Guid? TenantId { get; private set; }
 
     public string Code { get; private set; } = "";
 
-    public static void Configure(EntityTypeBuilder<Press> builder) =>
+    public static void Configure(EntityTypeBuilder<TfPress> builder) =>
         builder.HasAlternateKey(press => new { press.TenantId, press.Code });
 }
 
 /// <summary>The app's context: a silo, a mill and a press, by Rask's conventions.</summary>
-public sealed class GranaryContext(DbContextOptions options) : DbContext(options), ITenantScoped
+public sealed class TfGranaryContext(DbContextOptions options) : DbContext(options), ITenantScoped
 {
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder) =>
         ModelRegistry.ApplyConventions(configurationBuilder);
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
-        modelBuilder.Entity<Silo>(Silo.Configure);
-        modelBuilder.Entity<Mill>(Mill.Configure);
-        modelBuilder.Entity<Press>(Press.Configure);
+        modelBuilder.Entity<TfSilo>(TfSilo.Configure);
+        modelBuilder.Entity<TfMill>(TfMill.Configure);
+        modelBuilder.Entity<TfPress>(TfPress.Configure);
         modelBuilder.ApplyRaskConventions(this);
     }
 }
 
 /// <summary>A tenant's aggregate whose filtered tenant index is left unnamed.</summary>
-public sealed class Barn : Aggregate<Guid>, IBelongsTo<GuidShop>
+public sealed class TfBarn : Aggregate<Guid>, IBelongsTo<GuidShop>
 {
-    private Barn() { }
+    private TfBarn() { }
 
     public Guid? TenantId { get; private set; }
 
@@ -79,20 +79,20 @@ public sealed class Barn : Aggregate<Guid>, IBelongsTo<GuidShop>
 }
 
 /// <summary>The app's context with an unnamed filtered tenant index.</summary>
-public sealed class UnnamedGranaryContext(DbContextOptions options) : DbContext(options), ITenantScoped
+public sealed class TfUnnamedGranaryContext(DbContextOptions options) : DbContext(options), ITenantScoped
 {
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder) =>
         ModelRegistry.ApplyConventions(configurationBuilder);
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
-        modelBuilder.Entity<Barn>().HasIndex(barn => barn.TenantId).HasFilter("open = 1");
+        modelBuilder.Entity<TfBarn>().HasIndex(barn => barn.TenantId).HasFilter("open = 1");
         modelBuilder.ApplyRaskConventions(this);
     }
 }
 
 /// <summary>The silo's table as a release before the tenant index mapped it, with its filtered index only.</summary>
-public sealed class SiloRow
+public sealed class TfSiloRow
 {
     public Guid Id { get; set; }
 
@@ -104,16 +104,16 @@ public sealed class SiloRow
 }
 
 /// <summary>The database an app has today: the silo's table with only its filtered tenant index.</summary>
-public sealed class BeforeSiloIndexContext(DbContextOptions options) : DbContext(options)
+public sealed class TfBeforeSiloIndexContext(DbContextOptions options) : DbContext(options)
 {
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder) =>
         ModelRegistry.ApplyConventions(configurationBuilder);
 
     protected override void OnModelCreating(ModelBuilder modelBuilder) =>
-        modelBuilder.Entity<SiloRow>(row =>
+        modelBuilder.Entity<TfSiloRow>(row =>
         {
-            row.ToTable("silos");
-            row.HasIndex(r => r.TenantId).HasFilter("open = 1").HasDatabaseName("ix_silos_tenant_id_open");
+            row.ToTable("tf_silos");
+            row.HasIndex(r => r.TenantId).HasFilter("open = 1").HasDatabaseName("ix_tf_silos_tenant_id_open");
         });
 }
 
@@ -126,9 +126,9 @@ public sealed class TenantFilteredIndexTests
     [Fact]
     public void A_filtered_index_over_the_tenant_leaves_the_aggregate_its_full_tenant_index()
     {
-        using var granary = On<GranaryContext>(static o => new GranaryContext(o), sqlServer: false);
+        using var granary = On<TfGranaryContext>(static o => new TfGranaryContext(o), sqlServer: false);
 
-        var indexes = IndexesOf<Silo>(granary);
+        var indexes = IndexesOf<TfSilo>(granary);
 
         Assert.Equal(2, indexes.Count);
         var full = Assert.Single(indexes, static i => i.GetFilter() is null);
@@ -139,9 +139,9 @@ public sealed class TenantFilteredIndexTests
     [Fact]
     public void An_unfiltered_composite_index_led_by_the_tenant_means_no_extra_index()
     {
-        using var granary = On<GranaryContext>(static o => new GranaryContext(o), sqlServer: false);
+        using var granary = On<TfGranaryContext>(static o => new TfGranaryContext(o), sqlServer: false);
 
-        var indexes = IndexesOf<Mill>(granary);
+        var indexes = IndexesOf<TfMill>(granary);
 
         Assert.Equal(2, indexes.Count);
         Assert.DoesNotContain(indexes, static i => i.GetFilter() is null && i.Properties.Count == 1);
@@ -150,9 +150,9 @@ public sealed class TenantFilteredIndexTests
     [Fact]
     public void A_key_led_by_the_tenant_means_no_extra_index()
     {
-        using var granary = On<GranaryContext>(static o => new GranaryContext(o), sqlServer: false);
+        using var granary = On<TfGranaryContext>(static o => new TfGranaryContext(o), sqlServer: false);
 
-        Assert.Empty(IndexesOf<Press>(granary));
+        Assert.Empty(IndexesOf<TfPress>(granary));
     }
 
     [Theory]
@@ -160,29 +160,29 @@ public sealed class TenantFilteredIndexTests
     [InlineData(true)]
     public void An_app_with_a_filtered_tenant_index_sees_one_create_index_for_the_full_one(bool sqlServer)
     {
-        using var before = On<BeforeSiloIndexContext>(static o => new BeforeSiloIndexContext(o), sqlServer);
-        using var granary = On<GranaryContext>(static o => new GranaryContext(o), sqlServer);
+        using var before = On<TfBeforeSiloIndexContext>(static o => new TfBeforeSiloIndexContext(o), sqlServer);
+        using var granary = On<TfGranaryContext>(static o => new TfGranaryContext(o), sqlServer);
 
         var operations = Differences(before, granary).OfType<CreateIndexOperation>()
-            .Where(static i => i.Table == "silos" && i.Filter is null).ToList();
+            .Where(static i => i.Table == "tf_silos" && i.Filter is null).ToList();
 
         var created = Assert.Single(operations);
         Assert.Equal(["tenant_id"], created.Columns);
-        Assert.Equal("ix_silos_tenant_id", created.Name);
+        Assert.Equal("ix_tf_silos_tenant_id", created.Name);
         Assert.False(created.IsUnique);
     }
 
     [Fact]
     public void An_unnamed_filtered_tenant_index_and_the_full_one_get_two_distinct_names()
     {
-        using var granary = On<UnnamedGranaryContext>(static o => new UnnamedGranaryContext(o), sqlServer: false);
+        using var granary = On<TfUnnamedGranaryContext>(static o => new TfUnnamedGranaryContext(o), sqlServer: false);
 
-        var names = IndexesOf<Barn>(granary).Select(static i => i.GetDatabaseName()).ToList();
+        var names = IndexesOf<TfBarn>(granary).Select(static i => i.GetDatabaseName()).ToList();
 
         Assert.Equal(2, names.Count);
         Assert.Equal(2, names.Distinct().Count());
-        Assert.Contains("ix_barns_tenant_id", names);
-        Assert.Contains("ix_barns_tenant_id_filtered", names);
+        Assert.Contains("ix_tf_barns_tenant_id", names);
+        Assert.Contains("ix_tf_barns_tenant_id_filtered", names);
     }
 
     private static TContext On<TContext>(Func<DbContextOptions<TContext>, TContext> create, bool sqlServer)
