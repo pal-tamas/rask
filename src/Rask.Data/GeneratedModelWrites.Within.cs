@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Diagnostics.CodeAnalysis;
 using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore.Query;
 
@@ -15,7 +16,7 @@ public static partial class GeneratedModelWrites
     /// <param name="rows">The condition: the value object's <c>UniqueWhen&lt;T&gt;.When</c>.</param>
     /// <returns>The row holding the key among the rows the condition keeps.</returns>
     [EditorBrowsable(EditorBrowsableState.Never)]
-    public static Expression<Func<TEntity, bool>> Within<TEntity>(Expression<Func<TEntity, bool>> key, LambdaExpression rows)
+    public static Expression<Func<TEntity, bool>> Within<[DynamicallyAccessedMembers(DataTrimming.Entity)] TEntity>(Expression<Func<TEntity, bool>> key, LambdaExpression rows)
     {
         ArgumentNullException.ThrowIfNull(key);
         ArgumentNullException.ThrowIfNull(rows);
