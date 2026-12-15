@@ -211,7 +211,7 @@ internal static class NoOverlapRulesOfSave
         }
 
         if (member.GetValue(holder) is not IHeldReference { Key: { } key } ||
-            store.Model.FindEntityType(target) is not { } type ||
+            store.Model.GetEntityTypes().FirstOrDefault(e => e.ClrType == target && !e.HasSharedClrType) is not { } type ||
             type.FindPrimaryKey()?.Properties is not [{ } id] || id.IsShadowProperty())
         {
             return DisplayNames.Of(holder.GetType());
