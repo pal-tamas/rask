@@ -829,8 +829,31 @@ rask_start_file_format() {
   (
     set +e   # the seconds are written on a red run too
     format_began=$SECONDS
-    printf '%s\n' "$1" | grep . | tr '\n' ' ' | xargs dotnet format Rask.slnx --verify-no-changes "${format_excluded[@]}" --include
-    format_exit=$?
+    if [ "$analyze_changed" = 1 ]; then
+      # A car: its build ran every analyzer of the projects it reaches, warnings as errors, so the formatter's own
+      # analyzers pass is that build a second time (it took the whole 20 minutes on ~150 files in 28 projects, runs
+      # 49391251154). Whitespace and style only, side by side over the one solution load — as a shard's does.
+      printf '%s\n' "$1" | grep . >"$format_log.files"
+      (
+        # shellcheck disable=SC2046  # deliberate word split: one path per word
+        dotnet format whitespace Rask.slnx --verify-no-changes -v diag --include $(tr '\n' ' ' <"$format_log.files") \
+          | grep -v ' is using configuration from '
+        exit "${PIPESTATUS[0]}"
+      ) >"$format_log.whitespace" 2>&1 &
+      whitespace_pid=$!
+      echo "--- dotnet format style: $(grep -c . "$format_log.files") changed .cs files"
+      # shellcheck disable=SC2046
+      dotnet format style Rask.slnx --verify-no-changes -v diag --include $(tr '\n' ' ' <"$format_log.files") \
+        | grep -v ' is using configuration from '
+      format_exit="${PIPESTATUS[0]}"
+      wait "$whitespace_pid" || format_exit=1
+      echo "--- dotnet format whitespace: the same files"
+      cat "$format_log.whitespace"
+      rm -f "$format_log.whitespace" "$format_log.files"
+    else
+      printf '%s\n' "$1" | grep . | tr '\n' ' ' | xargs dotnet format Rask.slnx --verify-no-changes "${format_excluded[@]}" --include
+      format_exit=$?
+    fi
     echo "$((SECONDS - format_began))" >"$format_log.secs"
     exit "$format_exit"
   ) >"$format_log" 2>&1 &
