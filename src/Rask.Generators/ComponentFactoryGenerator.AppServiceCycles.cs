@@ -79,14 +79,14 @@ public sealed partial class ComponentFactoryGenerator
             onStack.Add(v);
             foreach (var w in next(v))
             {
-                if (!index.ContainsKey(w))
+                if (!index.TryGetValue(w, out var seen))
                 {
                     Connect(w);
                     low[v] = Math.Min(low[v], low[w]);
                 }
                 else if (onStack.Contains(w))
                 {
-                    low[v] = Math.Min(low[v], index[w]);
+                    low[v] = Math.Min(low[v], seen);
                 }
             }
 
@@ -96,7 +96,13 @@ public sealed partial class ComponentFactoryGenerator
             }
         }
 
+        // Checked as each is reached, not filtered up front: connecting one visits others.
         foreach (var v in vertices.OrderBy(static k => k, StringComparer.Ordinal).ToList())
+        {
+            ConnectUnvisited(v);
+        }
+
+        void ConnectUnvisited(string v)
         {
             if (!index.ContainsKey(v))
             {
