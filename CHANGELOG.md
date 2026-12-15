@@ -284,6 +284,10 @@ them until tagged releases begin.
   `ConfirmLeaveLeave` read "Elveti a módosításokat?", "Mégse" and "Elvetés" now.
 
 ### Fixed
+- **A filtered index led by `TenantId` no longer stands in for the tenant index** (Rask.Data). `TenantIndexConvention` counted
+  any index starting with the tenant, a filtered one too, so a table whose only such index had a `HasFilter` never got the
+  full index over `TenantId`, and reads through the tenant filter scanned the table. Only an unfiltered index or a key that
+  starts with `TenantId` counts now; a migration adds the full index (one `CreateIndex`) to a table that had the filtered one only.
 - **A save after EF Core built the model again is written, not refused** (Rask.Data). What a `Find` read is remembered
   for the next `Save` as values of the model it was read through. EF Core keeps the models of every context sharing
   its internal services in one cache of bounded size and builds one again once the cache lets it go, and its new

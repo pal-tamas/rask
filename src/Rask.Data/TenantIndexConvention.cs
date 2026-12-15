@@ -7,7 +7,7 @@ namespace Rask.Data;
 
 /// <summary>
 ///     Gives every aggregate that <see cref="IBelongsTo{TTenant}" /> a tenant an index over its <c>TenantId</c>, as the
-///     model is finalized — unless one of its indexes or keys already starts with that column.
+///     model is finalized — unless one of its unfiltered indexes or keys already starts with that column. A filtered index does not count.
 /// </summary>
 /// <remarks>
 ///     <para>
@@ -57,9 +57,10 @@ internal sealed class TenantIndexConvention : IModelFinalizingConvention
     private static IConventionProperty? TenantColumnOf(IConventionEntityType entityType) =>
         TenantIndexMarks.Indexes(entityType) ? entityType.FindProperty(Columns.TenantId) : null;
 
-    // Whether an index or a key of the table — of the type or of one in its hierarchy — starts with the tenant column.
+    // Whether an unfiltered index or a key of the table — of the type or of one in its hierarchy — starts with the tenant
+    // column. A filtered index serves a part of the rows only, so it does not serve the tenant filter.
     private static bool LedBy(IConventionEntityType entityType, IConventionProperty tenant) =>
         entityType.GetIndexes().Concat(entityType.GetDerivedIndexes())
-            .Any(index => index.Properties.Count > 0 && ReferenceEquals(index.Properties[0], tenant)) ||
+            .Any(index => index.Properties.Count > 0 && index.GetFilter() is null && ReferenceEquals(index.Properties[0], tenant)) ||
         entityType.GetKeys().Any(key => ReferenceEquals(key.Properties[0], tenant));
 }
