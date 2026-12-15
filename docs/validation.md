@@ -62,7 +62,7 @@ entry's request, a job's payload, a form's or a filter's own model — says them
 public sealed class PlaceOrder : IRules
 {
     public CustomerId Buyer { get; set; }                    // required by its type
-    public Quantity Quantity { get; set; } = null!;          // a value object: its own rules, as it is read
+    public Quantity Quantity { get; set; }                   // a value object: its own rules, as it is read
     public bool Gift { get; set; }
     public GiftNote? Note { get; set; }
 
@@ -203,8 +203,8 @@ public sealed partial record Quantity(int Value) : Integer(Value, Min: 1, Max: 1
 
 public sealed class NewOrder : IRules
 {
-    public Reference Reference { get; set; } = null!;
-    public Quantity Quantity { get; set; } = null!;
+    public Reference Reference { get; set; }
+    public Quantity Quantity { get; set; }
 
     public async IAsyncEnumerable<Problem> Rules()
     {
