@@ -4810,7 +4810,7 @@ entry — the table in [moving off `IHasForm`](domain.md#moving-off-ihasform).
 A committed save of any aggregate announces itself process-wide — to every page whose live query reads the aggregate it
 wrote, in every session, and to nothing when no page does ([staying fresh](query.md#a-query)) — so there is nothing to
 declare. The interface is gone from Rask.Data, so the name binds to nothing (CS0246 beside this); it is matched as
-written. What announcing costs a save is measured by `SaveAnnounceBenchmarks` (tests/Rask.Benchmarks).
+written. Announcing costs a save no measurable time and 0.06–1.5 KB of allocation (`SaveAnnounceBenchmarks`).
 
 **Fix:** **quick-fix available**: it removes `IBroadcasts` from the base list.
 

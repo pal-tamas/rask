@@ -53,7 +53,7 @@ them until tagged releases begin.
     is not an aggregate: take the marker off (before: `class Note : Aggregate<Guid>, IInfrastructure`; after:
     `class Note : Aggregate<Guid>`, one aggregate of its own in a transaction).
   - **`IBroadcasts` is deleted** (RASK208, now an error matched by name; its quick-fix removes it). Every committed save
-    of any aggregate already outdates every open page reading it, in every session. `SaveAnnounceBenchmarks` measures what that costs a save.
+    of any aggregate already outdates every open page reading it, in every session. What that costs a save (`SaveAnnounceBenchmarks`, SQLite in memory, Rask's whole interceptor chain, CI, 2026-12-15): no time a run tells apart from noise — 106 µs without the announcer (±8), 97–101 µs with it, about 10 000 saves a second either way — and +0.06 KB allocated with no page open, +0.8 KB with one reading another type, +1.5 KB (+2%) with one reading the saved type.
   - **`IHasForm`, `IHasCreateForm` and `IHasUpdateForm` are deleted** (RASK207, matched by name; its quick-fix is
     unchanged).
   `TraitSet.CreateModel`, `UpdateModel` and `Broadcast` are gone. Docs: [domain.md](docs/domain.md),
