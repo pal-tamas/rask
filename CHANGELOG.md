@@ -284,6 +284,10 @@ them until tagged releases begin.
   `ConfirmLeaveLeave` read "Elveti a módosításokat?", "Mégse" and "Elvetés" now.
 
 ### Fixed
+- **A page that throws `NotFound` as it renders is answered by the app's not-found page** (Rask.Core). An editor at
+  `/crew/{id}/edit` that threw `NotFound` for an id it cannot read got a bare 404 with no page (a JSON problem document in an
+  app with problem details), because the router, run again after the boundary caught the throw, still held the failed walk's
+  route and drew the page that threw. The boundary now puts the route back, so the not-found page is drawn in its layout.
 - **`AnimationsDone` and `AsPhone` settle or fail within the site's patience** (Rask.Testing.Playwright). They awaited each
   animation's `finished` in an `evaluate`, which has no timeout, so an animation that never finished hung a walk for good.
   They now poll for no finite animation running and give up at `RaskSite.Patience` with a `TimeoutException` naming the
