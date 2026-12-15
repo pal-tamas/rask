@@ -280,6 +280,9 @@ them until tagged releases begin.
   `{"seats":0}` for a `Seats` with `Min: 1` is `errors.Seats` (a row's `errors["Lines[1].Seats"]`) on every endpoint —
   a controller, and a minimal API mapped through `MapEndpoints` or not — in the same problem document as every other refusal, never the serializer's own words. The field is the C# member, found through the serializer's metadata for the body's type (`[JsonPropertyName("return_seats")] ReturnSeats` is `errors.ReturnSeats`, the key its `Problem.At` uses). The value
   object's JSON converter now throws a `JsonException` carrying the refusal (it threw the bare `UnprocessableContent`).
+  A minimal API's own 400 validation problem for such a body (ASP.NET writes it before the pipeline sees the status) is
+  reworded as it is written — through `ProblemDetailsOptions.CustomizeProblemDetails` — into that 422; any other 400 (a
+  body that is no JSON of the type) stays ASP.NET's 400.
 - **A typed id or a value object a hand-written model holds without `?` is required by its type** (Rask; 2026-12-10). A
   typed id at its default (`CompanyId(0)`, `Guid.Empty`) names no row: its control shows nothing, the field says
   *required*, and the form is not submitted until one is picked — no `int?` plus a static registration.

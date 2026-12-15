@@ -207,6 +207,26 @@ public sealed class ModelRulesEndpointTests
     }
 
     [Theory]
+    [InlineData("""{"seats":"many"}""")]
+    [InlineData("""{"legs":""")]
+    public async Task A_body_that_is_no_json_of_the_type_stays_a_400_and_is_not_reworded_into_a_422(string body)
+    {
+        var app = await StartAsync();
+
+        try
+        {
+            var response = await PostAsync(app, Minimal, body);
+
+            Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+            Assert.DoesNotContain("validation.md#rejected", await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken), StringComparison.Ordinal);
+        }
+        finally
+        {
+            await app.StopAsync(TestContext.Current.CancellationToken);
+        }
+    }
+
+    [Theory]
     [MemberData(nameof(Both))]
     public async Task A_value_object_at_its_lowest_allowed_value_is_taken(string path)
     {
