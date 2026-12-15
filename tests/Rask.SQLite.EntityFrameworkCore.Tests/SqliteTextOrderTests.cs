@@ -235,18 +235,6 @@ public sealed class SqliteTextOrderTests : IAsyncLifetime
     }
 
     [Fact]
-    public void The_obsolete_InTextOrder_still_writes_the_text_collation()
-    {
-        using var context = Hungarian();
-
-#pragma warning disable RASK200 // What an app that has not taken it out yet still gets.
-        var sql = context.Drivers.OrderBy(d => d.Name.InTextOrder()).ToQueryString();
-#pragma warning restore RASK200
-
-        Assert.Contains("ORDER BY \"d\".\"Name\" COLLATE \"RASK_TEXT\"", sql, StringComparison.Ordinal);
-    }
-
-    [Fact]
     public async Task Contains_ignores_case_beyond_ASCII()
     {
         await using var context = Hungarian();

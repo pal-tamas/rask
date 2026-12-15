@@ -69,7 +69,7 @@ internal static class CodeFixHarness
         return (await applied.ChangedSolution.GetDocument(document.Id)!.GetTextAsync()).ToString();
     }
 
-    // Applies the fix for a diagnostic the COMPILER reports — an [Obsolete] carrying a RASK id (RASK200) is one.
+    // Applies the fix for a diagnostic the COMPILER reports — CS0117 on a name that was renamed, say.
     public static async Task<string> ApplyCompilerFixAsync(
         CodeFixProvider provider, string diagnosticId, string source, params string[] extraAssemblies)
     {

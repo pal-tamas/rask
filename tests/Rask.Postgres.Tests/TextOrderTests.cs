@@ -92,18 +92,6 @@ public sealed class TextOrderTests
     }
 
     [Fact]
-    public void Through_UseRaskPostgres_the_obsolete_InTextOrder_is_ordered_by_that_collation()
-    {
-        using var context = new HungarianPayees(new DbContextOptionsBuilder<HungarianPayees>().UseRaskPostgres(Services).Options);
-
-#pragma warning disable RASK200 // What an app that has not taken it out yet still gets.
-        var sql = context.Payees.OrderBy(p => p.Name.InTextOrder()).ToQueryString();
-#pragma warning restore RASK200
-
-        Assert.Contains("ORDER BY p.\"Name\" COLLATE rask_text", sql, StringComparison.Ordinal);
-    }
-
-    [Fact]
     public void An_app_that_names_no_language_compares_in_English()
     {
         using var context = new HungarianPayees(new DbContextOptionsBuilder<HungarianPayees>().UseRaskPostgres(ServicesIn(culture: null)).Options);

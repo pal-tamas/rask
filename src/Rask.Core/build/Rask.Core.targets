@@ -578,8 +578,7 @@
     safe whichever package supplied it. Runs BeforeTargets="CoreCompile" so it sees the fully
     resolved @(Analyzer), after NuGet has contributed every package's payload.
   -->
-  <Target Name="_RaskDeduplicateAnalyzers" BeforeTargets="CoreCompile"
-          Condition=" '$(RaskDeduplicateAnalyzers)' != 'false' ">
+  <Target Name="_RaskDeduplicateAnalyzers" BeforeTargets="CoreCompile">
     <ItemGroup>
       <!-- SourcePath is captured now because the conditions below batch on %(Filename), and a
            property assignment cannot reach %(FullPath) and %(Filename) of the same item otherwise. -->

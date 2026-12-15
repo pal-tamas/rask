@@ -1,4 +1,4 @@
-# Rask diagnostics (RASK001–RASK151, RASK165–RASK169, RASK171–RASK215, RASK227–RASK230, RASK238–RASK245, RASK260–RASK269, RASK295–RASK304, RASK308–RASK309, RASK316–RASK322, RASK326, RASK349–RASK350, RASK367, RASK371–RASK372, RASKVAL001–RASKVAL002)
+# Rask diagnostics (RASK001–RASK151, RASK165–RASK169, RASK171–RASK199, RASK201–RASK203, RASK205, RASK207–RASK215, RASK227–RASK230, RASK238–RASK245, RASK260–RASK269, RASK295–RASK304, RASK308–RASK309, RASK316–RASK322, RASK326, RASK349–RASK350, RASK367, RASK371–RASK372, RASKVAL001–RASKVAL002)
 
 Every Rask diagnostic, what triggers it, and how to fix it. Errors block the build; warnings don't
 but flag a real problem; the hidden ones are informational, surfaced only as an IDE suggestion.
@@ -51,11 +51,9 @@ Some diagnostics ship an **IDE quick-fix** (the lightbulb / `Ctrl`+`.`):
 | **RASK269**, **RASK196** | declares the reference as one `BelongsTo<X>`: `public VehicleId? VehicleId { get; private set; }` (and a hand-written `Vehicle` navigation beside it) → `public BelongsTo<Vehicle>? Vehicle { get; private set; }`, and every use follows — `Vehicle = id`, `x.Vehicle?.Id`, `Where(x => x.Vehicle == id)`, the index and column name the reference's, the `HasOne…HasForeignKey` line gone or `Reference(x => x.Vehicle).OnDelete(…)` (Fix all converts a whole app) |
 | **RASK199** | replaces a `= null!` (or `= default!`) by what is true: deleted on a Rask domain member (`public ChipValidity Valid { get; private set; }`); elsewhere *Make it 'required'* (`public required string Plate { get; init; }`), *Make it nullable* (`string?`), *Make it a positional record* (`public sealed record ExportRow(string Plate, string Company);`, every `new ExportRow { … }` rewritten), or on an options class *Start it as ""* / *Start it as []* (Fix all for each but the record) |
 | **RASK197** | puts the tenant column first in the index: `HasIndex(x => x.Name)` → `HasIndex(x => new { x.TenantId, x.Name })`, an anonymous type gets `TenantId` prepended, a list of names gets `"TenantId"` before them (Fix all supported) |
-| **RASK200** | takes `InTextOrder()` out: `OrderBy(d => d.Name.InTextOrder())` → `OrderBy(d => d.Name)`, `TextOrderExtensions.InTextOrder(d.Name)` → `d.Name` (Fix all supported) |
 | **RASK201** | declares the children the one way: `public HasMany<Chip> Chips { get; } = new();` (or `= new HasMany<Chip>()`, or `public partial HasMany<Chip> Chips { get; }`) → `public HasMany<Chip> Chips { get; } = [];` (Fix all supported) |
 | **RASK207** | takes a retired form trait off: `IHasForm` / `IHasUpdateForm` → `IUpdatable` (unless it says it already), `IHasCreateForm` removed (Fix all supported) |
 | **RASK203** | makes a retired rule method the hook Rask asks: `Rules()` / `Validate()` → `protected override async IAsyncEnumerable<Problem> Saving()`, `ChangeRules()` → `Updating(Changes changed)` with its `IsChanged(…)` asked of `changed`, `DeletionRules()` / `ValidateDelete()` → `Deleting()`, the body kept; a `Rules()` that asks `IsNew` or `IsChanged(…)` split into `Saving()`, `Creating()` and `Updating(changed)` where that is mechanical (Fix all supported) |
-| **RASK227** | moves roles given in place to `[Authorize]` on the method; the same fix answers what the retired spellings meet now — `roles:` (CS1739), `b.Writes` (CS1061), `[WrittenBy]` (CS0246) — a step's or factory's roles onto the method, `"Delete"`'s onto `Deleting()`, `b.Writes`'s onto the aggregate (Fix all supported) |
 | **RASK238** | adds `IBelongsTo<Tenant>` after the last base type, naming the referenced aggregate's tenant: `Distribution : Aggregate<DistributionId>` → `Distribution : Aggregate<DistributionId>, IBelongsTo<Tenant>` (Fix all supported) |
 | **RASK239** | deletes a key written by hand: `new() { Id = OrderId.Create(), Reference = r }` → `new() { Reference = r }`, `new Line { Id = Uuid.Create() }` → `new Line()`, a statement `Id = …;` removed (Fix all supported) |
 | **RASK241** | drops the segment's constraint: `[Route("/drivers/{id:guid}")]` → `[Route("/drivers/{id}")]` (Fix all supported) |
@@ -231,13 +229,10 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK197](#rask197) | Warning (Error under `<RaskStrict>`) | A unique index on a tenant's aggregate leaves the tenant out |
 | [RASK198](#rask198) | Warning (Error under `<RaskStrict>`) | A factory leaves a member unset |
 | [RASK199](#rask199) | Warning (Error under `<RaskStrict>`) | A member starts as `null!` |
-| [RASK200](#rask200) | Warning | `InTextOrder()` is obsolete: a bare `OrderBy` is in the app's language |
 | [RASK201](#rask201) | Info (Error under `<RaskStrict>`) | A `HasMany` not declared with `= []` |
 | [RASK202](#rask202) | Info | A type takes the name of an aggregate's lifecycle event |
 | [RASK203](#rask203) | Error · quick-fix | A rule method Rask no longer asks: `Rules()`, `ChangeRules()`, `DeletionRules()`, `Validate()`, `ValidateDelete()` |
-| [RASK204](#rask204) | Error | `IEventHandler` and `IDurableHandler` are retired |
 | [RASK205](#rask205) | Error | An event handler changes another aggregate itself |
-| [RASK206](#rask206) | Error | `OnDelete()` is retired |
 | [RASK207](#rask207) | Error | A form trait that makes nothing any more |
 | [RASK208](#rask208) | Warning | `IBroadcasts` is retired |
 | [RASK209](#rask209) | Info (Error under `<RaskStrict>`) | Raw SQL in app code |
@@ -247,7 +242,7 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK213](#rask213) | Info (Error under `<RaskStrict>`) | A migration sends hand-written SQL |
 | [RASK214](#rask214) | Error | A rule is given to a write the aggregate does not have, so nothing asks it |
 | [RASK215](#rask215) | Warning | A call to an `[Uninterruptible]` method is not waited for at shutdown |
-| [RASK227](#rask227) | Error · quick-fix | An operation's second argument is given in place, where the roles once were |
+| [RASK227](#rask227) | Error | An operation's `manyAggregates` argument is given in place |
 | [RASK228](#rask228) | Error | An aggregate's `[Authorize]` names a policy nothing registers |
 | [RASK229](#rask229) | Error | An authorization check names no write of the aggregate |
 | [RASK230](#rask230) | Error | `IsNew` and `IsChanged(…)` are retired: the hooks say which save it is |
@@ -300,7 +295,7 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 **Retired, never recycled:** RASK005, RASK025, RASK027, RASK030, RASK032, RASK034, RASK042, RASK046, RASK047, RASK048,
 RASK049, RASK050, RASK054, RASK056, RASK057, RASK058, RASK059, RASK061, RASK062, RASK063, RASK064, RASK065, RASK066, RASK067, RASK068, RASK069, RASK070,
 RASK075, RASK076, RASK077, RASK078, RASK079, RASK080, RASK081, RASK082, RASK083, RASK086, RASK088, RASK091, RASK100, RASK102, RASK124, RASK125, RASK148, RASK170, RASK174, RASK175, RASK189,
-RASK190, RASK222, RASK223, RASK224 and RASK280–RASK286 (Rask's own HTTP API layer, removed), the islands build's
+RASK190, RASK200, RASK204, RASK206, RASK222, RASK223, RASK224 and RASK280–RASK286 (Rask's own HTTP API layer, removed), the islands build's
 RASKISLAND001–019, and the npm front-end build's RASKSPA001–005 and RASKSPA007. Each guarded a mistake that can no
 longer be written; a suppression that names one is dead and can be deleted.
 
@@ -2944,11 +2939,6 @@ parameters are what it works on — a carried value, the worker's own `HttpClien
 who may do it on the page before the call. Work that does not need to leave the page's thread does not need
 `[OffThread]`. An argument or a result with no wire encoding is [RASK053](#rask053).
 
-## RASK124
-
-**Retired.** It said an event's handlers asked different things of a remote publisher. Nothing publishes an event
-over the wire any more — [RASK349](#rask349) names what replaced the transport — so there is no publisher to ask.
-
 ## RASK126
 
 **Lazy-loading proxies on a context that does not allow lazy loading** · Warning
@@ -3457,12 +3447,6 @@ shows it with `Format.Moment(FueledAt)`. A wall-clock time from outside — a pu
 typed into a form — becomes a moment where it comes in: `DeliveryFueledAt.FromLocal(reading.LocalTime, pumpZone)`. On PostgreSQL a bare `DateTime` left on an aggregate or an
 entity is also refused as the model is built ([data.md](data.md#dates-and-moments-what-each-database-keeps)).
 
-## RASK148
-
-**Retired.** It pointed at a key set to `Guid.CreateVersion7()` or `Guid.NewGuid()` rather than Rask's ordered maker.
-Rask gives every `Guid` key itself now, where the entity is constructed, and a key written by hand is
-[RASK239](#rask239).
-
 ## RASK149
 
 **A constructor Rask does not need** · Info
@@ -3684,11 +3668,6 @@ and no migration follows — and only for a size the value object does not decla
 base record's arguments — as the constant the call wrote, `MaxLength: Limits.Name`, where the value object can see it —
 and takes the call out of its chain, the statement with it when nothing else is left; **Fix all** does a document, a
 project or a solution).
-
-## RASK170
-
-**Retired.** It said a bare call inside an aggregate landed on an operation's generated entry. The entries are extension
-members now (`SupplyOperations`), which a bare call never reaches, so the mistake can no longer be written.
 
 ## RASK171
 
@@ -4596,29 +4575,6 @@ public string? Plate { get; set; }                              // ✓ Make it n
   told to take a real default: *Start it as ""* for a text, *Start it as []* for a list, an array or a set; any other
   type is only reported.
 
-## RASK200
-
-**`InTextOrder()` is obsolete** · Warning · quick-fix
-
-The app's culture decides how its text orders and compares on every database
-([Data](data.md#app-wide-model-rules-one-iraskmodel)): every text column of SQLite and PostgreSQL is created in the
-language's collation, and on SQL Server `UseRaskSqlServer` writes it into each text `ORDER BY`. So `x.Name.InTextOrder()`
-says what a bare `OrderBy` says already. It is the compiler's own warning — `[Obsolete]` on the method carries the id —
-so it fires in every build, with no analyzer to load.
-
-```csharp
-db.Drivers.OrderBy(d => d.Name.InTextOrder());   // ⚠ RASK200
-db.Drivers.OrderBy(d => d.Name);                 // ✓ in the app's language, on every database
-```
-
-> A bare OrderBy(x => x.Name) is in the app's language's order on every database: take InTextOrder() out (its
-> quick-fix does).
-
-**Fix:** take the call out (**quick-fix available**, Fix all included — a solution's ~150 calls in one pass). Until
-then it still orders as it did, by the language's collation (`COLLATE Hungarian_100_CI_AS_SC` on SQL Server,
-`"RASK_TEXT"` on SQLite, `rask_text` on PostgreSQL). `c.OrderTextBy(…)`, which named that collation, is gone: name
-the app's language instead (`AddRask(culture: "hu")`, a `RaskApp`'s `c.Cultures.Add("hu")`).
-
 ## RASK201
 
 **A `HasMany` not declared with `= []`** · Info (Error under `<RaskStrict>`) · quick-fix
@@ -4698,31 +4654,6 @@ IAsyncEnumerable<Problem> Saving()` / `Updating(Changes changed)` / `Deleting()`
 into `Updating(changed)`, `if (IsChanged(…))` into both. What it cannot move mechanically stays in `Saving()`, for
 [RASK230](#rask230). **Fix all** does a document, a project or the solution).
 
-## RASK204
-
-**`IEventHandler` and `IDurableHandler` are retired** · Error
-
-There is one way to hear an event: `static Task On(E e, …services)` on the aggregate it changes or on a static class —
-durable, through the outbox, by default; `[Immediate]` for in-memory work after the commit; `[Job(…)]` for long work —
-and on a component an instance `On(E e)`, heard on every open page that has it mounted.
-
-```csharp
-public sealed class SendReceipt(IMailer mail) : IDurableHandler<OrderPlaced>       // ✗ RASK204
-{
-    public Task Handle(OrderPlaced e) => mail.Send(e.Order);
-}
-
-public static class SendReceipt                                                     // ✓
-{
-    static Task On(OrderPlaced e, IMailer mail) => mail.Send(e.Order);
-}
-```
-
-**Fix:** **quick-fix available**: a component's `Handle` becomes `On`; a class that holds only its constructor, the
-fields it fills and its `Handle` methods becomes a static class whose `On` takes the services its body uses
-(`[Immediate]` for a former `IEventHandler`). A durable handler's stored name stays `{Type}:{Event}`, so rows written
-under the class still find it.
-
 ## RASK205
 
 **An event handler changes another aggregate itself** · Error
@@ -4749,23 +4680,6 @@ aggregate the handler was handed or loaded itself — is still RASK205.
 **Fix:** call the other aggregate's entry or `X.Where(where).ForEach(x => x.Step(…))`, or move the handler onto that
 aggregate.
 
-## RASK206
-
-**`OnDelete()` is retired** · Error
-
-Every save that deletes an aggregate raises its generated `XDeleted`, carrying its row as it was (`e.Was`), stored and
-published with the delete — so there is no hook to write. What `OnDelete()` raised is said by a handler of the delete:
-
-```csharp
-private void OnDelete() => Raise(new DriverChipsChanged([.. Chips.Select(c => c.Code)]));          // ✗ RASK206
-static Task On(DriverDeleted e) => Dispatcher.Publish(new DriverChipsChanged([.. e.Was.Chips.Select(c => c.Code)]));   // ✓
-```
-
-Better still, the handler of `DriverChipsChanged` hears `DriverDeleted` itself.
-
-**Fix:** **quick-fix available** for a hook that only raises: it writes `static Task On(XDeleted e)` publishing what the
-hook raised, reading the aggregate's members off `e.Was` and its id off `e.Id`.
-
 ## RASK207
 
 **A form trait that makes nothing any more** · Error · quick-fix
@@ -4784,7 +4698,7 @@ public sealed class Product : Aggregate<ProductId>, IVersioned, IUpdatable, IDel
 
 **Fix:** take the trait off (**quick-fix available**: `IHasForm` and `IHasUpdateForm` become `IUpdatable`, so the edit
 stays; `IHasCreateForm` goes; **Fix all** does a document, a project or the solution). Then move each page to its
-entry — the table in [moving off `IHasForm`](domain.md#moving-off-ihasform).
+entry.
 
 ## RASK208
 
@@ -4990,44 +4904,21 @@ seen at all, and not reported.
 method too; make the method non-generic, or return a `Task`. Long work is better as a job enqueued
 [`.Uninterruptible()`](jobs.md#work-a-deploy-must-not-cut-uninterruptible).
 
-## RASK222
-
-**Retired.** It said a `HasMany` of another aggregate could not hold its dependents. Another aggregate is never a part:
-a `HasMany` of one is [RASK319](#rask319), and the parent's delete does not reach into the rows that name it.
-
-## RASK223
-
-**Retired** with RASK222: no parent's delete asks the rules of another aggregate's rows.
-
 ## RASK227
 
-**An operation's second argument is given in place, where the roles once were** · Error · quick-fix
+**An operation's `manyAggregates` argument is given in place** · Error
 
-Who may write an aggregate is ASP.NET's own `[Authorize]` (`Microsoft.AspNetCore.Authorization`), as on a page or a
-handler: on the aggregate for every write, on a step or a factory for that one, `[AllowAnonymous]` to open one
-([who may write](domain.md#who-may-write-it)). `b.Operation(…, roles: …)`, `b.Writes(roles: …)` and `[WrittenBy(…)]` are
-gone. Named, the old roles no longer compile (CS1739, CS1061, CS0246); given in place they would bind to
-`manyAggregates` and leave the write open, so a second argument given in place stops the build:
+`b.Operation(…, roles: …)` once took the roles of a write as its second argument; who may write an aggregate is ASP.NET's
+own `[Authorize]` now ([who may write](domain.md#who-may-write-it)), and that argument is `manyAggregates`, the reason an
+operation writes more than one aggregate. A roles list left in place would bind to it and leave the write open, so the
+reason is always named:
 
 ```csharp
-b.Operation(p => p.Mark, Roles.Admin);                           // ⛔ RASK227 — the roles, once
-b.Operation(p => p.Mark, manyAggregates: "A mark files a claim"); // ✓ a reason, named
-
-[Authorize(Roles = Roles.Admin)]                                 // ✓ every write
-public sealed class Product : Aggregate<ProductId>
-{
-    [Authorize(Roles = Roles.Buyer)]                             // ✓ this one
-    public void Mark(…) { … }
-}
+b.Operation(p => p.Mark, Roles.Admin);                           // ⛔ RASK227
+b.Operation(p => p.Mark, manyAggregates: "A mark files a claim"); // ✓ named
 ```
 
-**Fix:** the quick-fix (Fix all included) moves the roles onto the method, and answers the same for the compiler errors
-the retired spellings meet: a step's or factory's roles onto the method, `"Delete"`'s onto `Deleting()`,
-`b.Writes`'s onto the aggregate, `[WrittenBy]` on a class to `[Authorize(Roles = …)]`. A generated
-`Create`, `Update` or `Delete` with no method to carry the attribute is left to you: say `[Authorize]` on the aggregate if
-every write asks the same, or add the hook. `[WrittenBy]` on an interface has no fix: `[Authorize]` cannot go on an
-interface, so a trait's default goes on a base class or on an `AuthorizeAttribute` of the app's own that allows
-interfaces. A reason meant for `manyAggregates` is named: `manyAggregates: "…"`.
+**Fix:** name it — `manyAggregates: "…"` — and say who may run the write with `[Authorize]`.
 
 ## RASK228
 
