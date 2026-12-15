@@ -20,29 +20,52 @@ internal sealed partial record RehearsalBox(
     IReadOnlyList<string> AwaitOutbox,
     RehearsalNewest? Newest,
     RehearsalQuery? Query,
-    int ContainerPort)
+    int ContainerPort,
+    RehearsalProvider Provider = RehearsalProvider.SqlServer)
 {
-    /// <summary>The tables a running Rask host writes itself, whose counts a rehearsal lets move.</summary>
+    /// <summary>The tables a running Rask host writes itself, whose counts a rehearsal lets move (SQL Server).</summary>
     internal static readonly string[] HostTables =
         ["dbo.Job", "dbo.OutboxMessage", "dbo.RecurringJobState", "dbo.LoginSession", "dbo.CacheEntry", "dbo.__EFMigrationsHistory", "dbo.__RaskDataSteps"];
 
-    /// <summary>The settings for the app named <paramref name="name"/>, or the reason they cannot be used.</summary>
-    internal static bool TryResolve(DeployConfig config, string name, out RehearsalBox box, out string? error)
+    /// <summary>
+    /// The same on PostgreSQL, in the <c>public</c> schema: Rask's own names (<c>jobs</c>, <c>outbox_messages</c>, …) and
+    /// the names an app that kept its own gave them (<c>Job</c>, …), and EF Core's and Rask's histories.
+    /// </summary>
+    internal static readonly string[] PostgresHostTables =
+    [
+        "public.jobs", "public.outbox_messages", "public.recurring_job_states", "public.login_sessions", "public.cache_entries",
+        "public.Job", "public.OutboxMessage", "public.RecurringJobState", "public.LoginSession", "public.CacheEntry",
+        "public.__EFMigrationsHistory", "public.__RaskDataSteps",
+    ];
+
+    /// <summary>The settings for the app named <paramref name="name"/> on SQL Server, or the reason they cannot be used.</summary>
+    internal static bool TryResolve(DeployConfig config, string name, out RehearsalBox box, out string? error) =>
+        TryResolve(config, name, RehearsalProvider.SqlServer, where: null, out box, out error);
+
+    /// <summary>
+    /// The settings for the app named <paramref name="name"/> on <paramref name="provider"/>, or the reason they cannot be
+    /// used. On PostgreSQL the server and the database default to where the running app said its database is
+    /// (<paramref name="where"/>), and the home to <c>/srv/postgres/&lt;name&gt;</c> (its <c>connection-string</c>).
+    /// </summary>
+    internal static bool TryResolve(
+        DeployConfig config, string name, RehearsalProvider provider, BoxDatabase? where, out RehearsalBox box, out string? error)
     {
         var settings = config.Rehearsal ?? new RehearsalSettings();
+        var postgres = provider is RehearsalProvider.Postgres;
         box = new RehearsalBox(
-            settings.Database ?? name.Replace('-', '_'),
-            settings.Server ?? "mssql-" + name,
-            settings.Home ?? "/srv/mssql/" + name,
+            settings.Database ?? where?.Database ?? name.Replace('-', '_'),
+            settings.Server ?? where?.Server ?? (postgres ? "postgres" : "mssql-" + name),
+            settings.Home ?? (postgres ? "/srv/postgres/" : "/srv/mssql/") + name,
             settings.Env ?? new Dictionary<string, string>(StringComparer.Ordinal),
             settings.SigningKeyEnv ?? string.Empty,
             settings.Memory ?? "3g",
             settings.Cpus ?? 4,
-            [.. HostTables, .. settings.Moving ?? []],
+            [.. postgres ? PostgresHostTables : HostTables, .. settings.Moving ?? []],
             settings.AwaitOutbox ?? [],
             settings.Newest,
             settings.Query,
-            config.ContainerPort ?? DeployCommand.DefaultContainerPort);
+            config.ContainerPort ?? DeployCommand.DefaultContainerPort,
+            provider);
         error = box.Problem();
         return error is null;
     }
@@ -87,7 +110,7 @@ internal sealed partial record RehearsalBox(
         if (Newest is not null && (Newest.Table is null || !TableName().IsMatch(Newest.Table) || Newest.Column is null || !Identifier().IsMatch(Newest.Column)
             || Newest.TimeZone is { } zone && !ZoneName().IsMatch(zone)))
         {
-            return "rehearsal.newest needs a table (dbo.Name), a column, and a zone named like 'Central Europe Standard Time' if any.";
+            return "rehearsal.newest needs a table (dbo.Name), a column, and a zone named like 'Central Europe Standard Time' or 'Europe/Budapest' if any.";
         }
 
         return Query is null ? null : QueryProblem(Query);
@@ -124,6 +147,19 @@ internal sealed partial record RehearsalBox(
     /// <summary><c>dbo.Transaction</c> as SQL names it: <c>[dbo].[Transaction]</c>.</summary>
     internal static string Bracketed(string table) => string.Join('.', table.Split('.').Select(part => "[" + part + "]"));
 
+    /// <summary><c>public.transactions</c> as PostgreSQL names it: <c>"public"."transactions"</c>.</summary>
+    internal static string Quoted(string table) => string.Join('.', table.Split('.').Select(part => "\"" + part + "\""));
+
+    /// <summary>
+    /// The zone the newest row's moments are stored in, as PostgreSQL names it: an IANA name (<c>Europe/Budapest</c>) as it
+    /// is, a Windows one (<c>Central Europe Standard Time</c>) converted; empty for UTC.
+    /// </summary>
+    internal static string IanaZone(string? zone) =>
+        zone is null or "" ? string.Empty
+        : zone.Contains('/', StringComparison.Ordinal) ? zone
+        : TimeZoneInfo.TryConvertWindowsIdToIanaId(zone, out var iana) ? iana
+        : zone;
+
     /// <summary>A table's name as the regex the box matches counts against: <c>dbo\.Job</c>.</summary>
     internal static string Pattern(string table) => table.Replace(".", "\\.", StringComparison.Ordinal);
 
@@ -145,7 +181,7 @@ internal sealed partial record RehearsalBox(
     [GeneratedRegex("^[A-Za-z_][A-Za-z0-9_]{0,127}$", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 1000)]
     private static partial Regex Identifier();
 
-    [GeneratedRegex("^[A-Za-z][A-Za-z .+()-]{0,63}$", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 1000)]
+    [GeneratedRegex("^[A-Za-z][A-Za-z0-9 .+()/_-]{0,63}$", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 1000)]
     private static partial Regex ZoneName();
 
     [GeneratedRegex("^[A-Za-z0-9_.%\\[\\]-]{1,128}$", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 1000)]

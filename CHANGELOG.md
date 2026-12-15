@@ -152,6 +152,16 @@ them until tagged releases begin.
 - **Rask.Ui's editor engine follows upstream: the tree re-resolved.** `ui-editor.js` grows by 235 bytes (455329 -> 455564), within the 2048 bytes the owner lets it grow unattended (`maxGrowthBytes`, `scripts/upstream/followers.json`).
 
 ### Added
+- **`rask db rehearse` on PostgreSQL** (Rask.Cli). The release's migrations say the provider: Npgsql's model in a
+  `*.Designer.cs`. The running app says where production's database is (`rask db where`); without one,
+  `rehearsal.server`/`database` say it. The same steps, report and exit codes run through the new `rehearse-postgres.sh`:
+  a fresh `pg_dump | pg_restore` copy inside the server's container (production's owner, encoding and locale, the app's
+  role owning every object, the queued outbox held, a stale copy swept first, refused below 3× the database's size); the
+  counts, the checks and the newest row's moment, before → after; the cleanup. Rask's PostgreSQL host tables are
+  `public.jobs`, `public.outbox_messages`, … (and the names an app kept). `newest.timeZone` takes an IANA name or converts
+  a Windows one. The app's checks and query are PostgreSQL SQL (`:'TokenHash'`). A release on PostgreSQL whose production
+  is still on SQL Server is a cutover and is refused (exit 1). `rask ci sweep` drops stale PostgreSQL rehearsal copies by
+  the age in their comment. deploy.yml's `pending`/`rehearsal` jobs need no change. The SQL Server path is untouched.
 - **The app's own classes a page or a component asks for are registered for it** (Rask.Core, Rask.Generators, Rask.Server,
   Rask.Wasm). `public sealed partial class OpsPage(OpsStats stats) : Component` needs nothing in `Program.cs`: the build
   writes `TryAddScoped<OpsStats>()` into a per-assembly `[ModuleInitializer]` (`AppServiceRegistry`, no reflection —

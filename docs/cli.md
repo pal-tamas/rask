@@ -853,9 +853,10 @@ rask db rehearse --pending     # the migrations production has not applied (and,
 rask db rehearse               # rehearse them on a fresh copy of production, on the box
 ```
 
-For an app on a database server (SQL Server, docs/database-backups.md). Run it in the release's checkout, before the
-deploy: a migration that left no app running (an exclusive one, a slow data step) is found on a copy, not on
-production. In order, each step one ssh call that runs the CLI's own `rehearse.sh` as root on the box:
+For an app on a database server (SQL Server or PostgreSQL, docs/database-backups.md). Run it in the release's checkout,
+before the deploy: a migration that left no app running (an exclusive one, a slow data step) is found on a copy, not on
+production. In order, each step one ssh call that runs the CLI's own `rehearse.sh` (SQL Server) or `rehearse-postgres.sh`
+(PostgreSQL) as root on the box:
 
 1. **pending** — which of the release's migrations (every `[Migration("…")]` of its `*.Designer.cs`) production's
    `__EFMigrationsHistory` lacks. The only read of production besides the backup.
@@ -881,6 +882,27 @@ production. In order, each step one ssh call that runs the CLI's own `rehearse.s
 
 Only results leave the box — counts, types, minutes, statuses, never a row. A failed step stops the rest and exits
 `1`; a setting that is not plainly a name, a path or a status is refused (exit `2`) before anything connects.
+
+**On PostgreSQL.** The release's own migrations say the provider: a `*.Designer.cs` that builds its model with Npgsql's
+extensions is PostgreSQL's. The running app then says where production's database is (`rask db where` in its container:
+the server's container and the database's name). Without a running app, `rehearsal.server` and `rehearsal.database` say
+it. The steps, their order, their report and their exit codes are SQL Server's. These things differ:
+
+- **restore**: a fresh `pg_dump` of production piped into `pg_restore`, inside the server's container (its own tools, its
+  socket, no password). It goes into a new database with production's owner, encoding and locale, and every object is
+  the app's role's. pg_dump reads one snapshot and blocks no write. A copy is refused unless the disk holds three times
+  the database's size. The copy keeps when it was made in its comment, which `rask ci sweep` reads.
+- **Host tables**: Rask's in `public`, under Rask's names (`public.jobs`, `public.outbox_messages`, …) or the names an
+  app kept (`public.Job`, …), and the two histories.
+- **Settings**: `moving`, `newest.table` and the `// Rehearsal: rows change in` lines name tables as `public.name`.
+  `newest.timeZone` may be an IANA name (`Europe/Budapest`); a Windows one is converted.
+- **The app's checks and query** are PostgreSQL SQL. A `key` query reads the bearer's hash as `:'TokenHash'` (psql),
+  not `$(TokenHash)`.
+- **home** defaults to `/srv/postgres/<name>`, where the app's `connection-string` is kept, and **server** to the
+  container the app names.
+
+A release whose migrations are PostgreSQL's while production still runs on SQL Server is a cutover. It is refused here
+(exit 1): a cutover is rehearsed by its own runbook.
 
 **In the migration's source** (the `.cs` beside its `.Designer.cs`), one line each:
 

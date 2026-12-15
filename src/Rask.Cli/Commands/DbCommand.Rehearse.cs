@@ -37,22 +37,14 @@ internal sealed partial class DbCommand
     {
         var config = DeployConfig.Load(_fileSystem, _workingDirectory, Console);
         var host = (parsed.Option("host") ?? config.Host)?.Trim();
-        if (string.IsNullOrEmpty(host))
+        if (RehearsalTargetError(config, host) is { } targetError)
         {
-            return Fail("No host to rehearse on. Pass --host user@host, or run it where .rask/deploy.json remembers one.");
+            return Fail(targetError);
         }
 
-        if (!SshTarget.TryParse(host, out _, out var hostError))
-        {
-            return Fail(hostError!);
-        }
-
-        if (string.IsNullOrWhiteSpace(config.Name))
-        {
-            return Fail(".rask/deploy.json names no app (\"name\"): the rehearsal finds production's database by it.");
-        }
-
-        if (!RehearsalBox.TryResolve(config, config.Name, out var box, out var boxError))
+        // The release's own migrations say the provider; on PostgreSQL the running app says where production's database is.
+        var provider = RehearsalSource.Provider(_fileSystem, _workingDirectory, config.Rehearsal?.Migrations);
+        if (!RehearsalBox.TryResolve(config, config.Name!, provider, where: null, out var box, out var boxError))
         {
             return Fail($"{Path.Combine(".rask", "deploy.json")}: {boxError}");
         }
@@ -67,21 +59,25 @@ internal sealed partial class DbCommand
             return Fail($"--run '{parsed.Option("run")}' is no run: a number, or <run>-<attempt> (default: GITHUB_RUN_ID and GITHUB_RUN_ATTEMPT).");
         }
 
+        if (parsed.HasFlag("dry-run"))
+        {
+            return WriteRehearsalDryRun(host!, box, release, run, attempt, parsed.HasFlag("pending"));
+        }
+
+        if (provider is RehearsalProvider.Postgres)
+        {
+            if (await PostgresBoxAsync(config, host!, cancellationToken).ConfigureAwait(false) is not { } postgres)
+            {
+                return 1;
+            }
+
+            box = postgres;
+        }
+
         var copy = MigrationRehearsal.CopyName(box.Database, run, attempt);
         var image = MigrationRehearsal.ImageName(box.Database, run, attempt);
         var githubActions = string.Equals(ReadEnvironment("GITHUB_ACTIONS"), "true", StringComparison.Ordinal);
-        var rehearsal = new MigrationRehearsal(Console, _process, host, _workingDirectory, box, release, githubActions);
-
-        if (parsed.HasFlag("dry-run"))
-        {
-            WriteDryRun("ask", $"{host} which of the {release.Migrations.Count} migrations production's [{box.Database}] lacks");
-            if (!parsed.HasFlag("pending"))
-            {
-                WriteDryRun("build", $"{image} on {host}, restore [{box.Database}] as [{copy}], start it, verify, run the data steps again, query, clean up");
-            }
-
-            return 0;
-        }
+        var rehearsal = new MigrationRehearsal(Console, _process, host!, _workingDirectory, box, release, githubActions);
 
         if (await rehearsal.PendingAsync(cancellationToken).ConfigureAwait(false) is not { } pending)
         {
@@ -94,6 +90,78 @@ internal sealed partial class DbCommand
         }
 
         return await rehearsal.RunAsync(pending, copy, image, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>Why <paramref name="host"/> or the app's name cannot be rehearsed on, or null.</summary>
+    private static string? RehearsalTargetError(DeployConfig config, string? host)
+    {
+        if (string.IsNullOrEmpty(host))
+        {
+            return "No host to rehearse on. Pass --host user@host, or run it where .rask/deploy.json remembers one.";
+        }
+
+        if (!SshTarget.TryParse(host, out _, out var hostError))
+        {
+            return hostError!;
+        }
+
+        return string.IsNullOrWhiteSpace(config.Name)
+            ? ".rask/deploy.json names no app (\"name\"): the rehearsal finds production's database by it."
+            : null;
+    }
+
+    /// <summary>What a rehearsal would do, said; nothing connects.</summary>
+    private int WriteRehearsalDryRun(string host, RehearsalBox box, RehearsalRelease release, long run, int attempt, bool pendingOnly)
+    {
+        WriteDryRun("ask", $"{host} which of the {release.Migrations.Count} migrations production's [{box.Database}] lacks");
+        if (!pendingOnly)
+        {
+            var copy = MigrationRehearsal.CopyName(box.Database, run, attempt);
+            var image = MigrationRehearsal.ImageName(box.Database, run, attempt);
+            WriteDryRun("build", $"{image} on {host}, restore [{box.Database}] as [{copy}], start it, verify, run the data steps again, query, clean up");
+        }
+
+        return 0;
+    }
+
+    /// <summary>
+    /// The box for a release on PostgreSQL: where production's database is, as the running app says it (<c>rask db where</c>),
+    /// else as <c>rehearsal.server</c>/<c>database</c> say. Null, said why, when production is on another provider — a
+    /// cutover is rehearsed by its runbook, not here — or nothing says where the server is.
+    /// </summary>
+    private async Task<RehearsalBox?> PostgresBoxAsync(DeployConfig config, string host, CancellationToken cancellationToken)
+    {
+        var exec = new AppExec(_process, _fileSystem, _workingDirectory);
+        BoxDatabase? where = null;
+        if (await exec.FindAsync(host, DeployCommand.ToContainerSlug(config.Name!), cancellationToken).ConfigureAwait(false) is { } running)
+        {
+            var answer = await exec.CaptureAsync(host, running, ["db", "where"], [], cancellationToken).ConfigureAwait(false);
+            where = answer.ExitCode == 0 && BoxDatabase.TryParse(answer.StandardOutput, out var said) ? said : null;
+        }
+
+        if (where is { OnTheBox: false })
+        {
+            Console.WriteErrorLine(
+                $"Production's database is on {where.Provider} ({where.Server}), and this release's migrations are PostgreSQL's: a provider cutover is not rehearsed here, but by its runbook.",
+                ConsoleStyle.Error);
+            return null;
+        }
+
+        if (where is null && config.Rehearsal?.Server is null)
+        {
+            Console.WriteErrorLine(
+                "No running app said where production's PostgreSQL is (rask db where): name its container in .rask/deploy.json, \"rehearsal\": { \"server\": \"…\" }.",
+                ConsoleStyle.Error);
+            return null;
+        }
+
+        if (!RehearsalBox.TryResolve(config, config.Name!, RehearsalProvider.Postgres, where, out var box, out var error))
+        {
+            Console.WriteErrorLine($"{Path.Combine(".rask", "deploy.json")}: {error}", ConsoleStyle.Error);
+            return null;
+        }
+
+        return box;
     }
 
     /// <summary>The release's migrations, checks and query SQL; null (said why) when there is nothing to rehearse.</summary>

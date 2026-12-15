@@ -47,6 +47,15 @@ stale_rehearsals() {
         && echo "== a stale rehearsal copy dropped: $name"
     done
   fi
+  # PostgreSQL: a copy keeps when it was made in its comment ('rask rehearsal <epoch>'); every server on the box is asked
+  local pg cutoff; cutoff=$(( $(date +%s) - old_minutes * 60 ))
+  for pg in $(docker ps --format '{{.Names}} {{.Image}}' | awk '$2 ~ /^postgres(:|@|$)/ {print $1}'); do
+    for name in $(docker exec -u postgres "$pg" psql -X -q -At -c "SELECT d.datname FROM pg_database d WHERE d.datname ~ '^${db}_rehearsal_[0-9]+_[0-9]+\$' AND coalesce(substring(shobj_description(d.oid, 'pg_database') FROM '^rask rehearsal ([0-9]+)\$')::bigint, 0) < $cutoff" 2>/dev/null); do
+      [[ "$name" =~ ^${db}_rehearsal_[0-9]{1,20}_[0-9]{1,4}$ ]] || { echo "!! '$name' is no rehearsal copy's name: left alone"; continue; }
+      docker exec -u postgres "$pg" psql -X -q -c "DROP DATABASE IF EXISTS \"$name\" WITH (FORCE)" >/dev/null \
+        && echo "== a stale rehearsal copy dropped: $name ($pg)"
+    done
+  done
   local dir
   for dir in "$home/backup/rehearsal" "/var/tmp/$prefix-rehearsal"; do
     [[ -d "$dir" ]] || continue
