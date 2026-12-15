@@ -13,7 +13,7 @@ internal sealed partial class UiComponentDoc : Component
     /// <summary>The sentence or two under the component's name.</summary>
     public required string Lead { get; set; }
 
-    /// <summary>The parts and steps the reference lists.</summary>
+    /// <summary>The parts and steps the reference lists; none for a recipe of other pages' parts, which has no reference.</summary>
     public required IReadOnlyList<UiApiPart> Api { get; set; }
 
     /// <inheritdoc />
@@ -21,6 +21,6 @@ internal sealed partial class UiComponentDoc : Component
     [
         UiDocsHeader.Entry(Entry).Lead(Lead),
         Div[Children ?? []],
-        UiApiReference.Parts(Api)
+        Api.Count == 0 ? null : UiApiReference.Parts(Api)
     ];
 }

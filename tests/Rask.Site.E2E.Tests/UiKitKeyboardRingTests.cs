@@ -21,7 +21,7 @@ public abstract class UiKitKeyboardRingTests(WasmExampleAppFixture app, Playwrig
         ("button", "Button"), ("tabs", "Tabs"), ("checkbox", "Checkbox"), ("radio", "Radio"), ("switch", "Switch"),
         ("select", "Select"), ("pillbox", "Pillbox"), ("table", "Table"), ("row-actions", "Row actions"),
         ("navlist", "Navlist"), ("navbar", "Navbar"), ("dropdown", "Dropdown"), ("pagination", "Pagination"),
-        ("date-picker", "Date picker"), ("app-frame", "App frame"), ("input", "Input"), ("theming", "Theming"),
+        ("date-picker", "Date picker"), ("app-frame", "App layout"), ("input", "Input"), ("theming", "Theming"),
         ("color-picker", "Color picker"), ("slider", "Slider"), ("toggle", "Toggle"),
     ];
 

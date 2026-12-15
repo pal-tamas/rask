@@ -8,8 +8,7 @@
 
 const HEADER = "rask-page";
 
-/** The page cookie the server handed this page, which the page echoes as its proof; null before it has one. */
-export function pageCookie(): string | null {
+function pageCookie(): string | null {
     let plain: string | null = null;
     for (const part of document.cookie.split(";")) {
         const pair = part.trim();
@@ -48,3 +47,4 @@ if (typeof document !== "undefined" && typeof proofWindow.fetch === "function" &
     };
 }
 
+export {};

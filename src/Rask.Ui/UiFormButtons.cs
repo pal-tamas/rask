@@ -28,7 +28,7 @@ public sealed partial class UiFormButtons : Component
     /// <summary>
     ///     The list Cancel goes back to. Required, and taken first: <c>Ui.FormButtons.Back(Routes.SuppliersPage())</c>. Where
     ///     the reader saw that list earlier in the session, Cancel returns to it as they left it — its filters, its sort, its
-    ///     page — as the <see cref="UiAppFrame" />'s breadcrumbs do; an editor dialog's key is left out.
+    ///     page — as a breadcrumb written with <c>.AsLeft()</c> does; an editor dialog's key is left out.
     /// </summary>
     public RouteUrl Back { get; set; }
 

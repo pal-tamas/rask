@@ -1,4 +1,4 @@
-# Rask diagnostics (RASK001–RASK151, RASK165–RASK169, RASK171–RASK215, RASK227–RASK230, RASK238–RASK245, RASK260–RASK269, RASK295–RASK296, RASK298–RASK304, RASK308–RASK309, RASK316–RASK322, RASK326, RASK349–RASK350, RASKVAL001–RASKVAL002)
+# Rask diagnostics (RASK001–RASK151, RASK165–RASK169, RASK171–RASK215, RASK227–RASK230, RASK238–RASK245, RASK260–RASK269, RASK295–RASK296, RASK298–RASK304, RASK308–RASK309, RASK316–RASK322, RASK326, RASK349–RASK350, RASK362, RASK364, RASKVAL001–RASKVAL002)
 
 Every Rask diagnostic, what triggers it, and how to fix it. Errors block the build; warnings don't
 but flag a real problem; the hidden ones are informational, surfaced only as an IDE suggestion.
@@ -73,6 +73,7 @@ Some diagnostics ship an **IDE quick-fix** (the lightbulb / `Ctrl`+`.`):
 | **RASK308** | compares with null: `t.Provider == default` → `t.Provider == null` |
 | **RASK326** | reads the id with `?.`: `f.Vehicle.Id` → `f.Vehicle?.Id` (Fix all supported: document, project, solution) |
 | **RASK349** | handles a job with its own interface: `ICommandHandler<SendReceipt>` → `IJobHandler<SendReceipt>` (`ICommandHandler<AtPump, bool>` → `IJobHandler<AtPump, bool>`), adding `using Rask.Jobs;` when it is missing |
+| **RASK364** | rewrites the menu item that said `.SignOut()` as `Ui.MenuItem.Icon(Ui.IconName.ArrowRightStartOnRectangle).OnClick(() => User.SignOut())["Kijelentkezés"]`, keeping words it already had |
 | **CS0117** on `X.MayY` | the generated `MayY` is gone: writes `await Current.IsAuthorized<X>(nameof(X.Y))` where an `await` can be written (Fix all supported) |
 
 These are delivered by `Rask.Generators.CodeFixes`, packed alongside the analyzers in the
@@ -290,6 +291,8 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK326](#rask326) | Warning · quick-fix | The Id of an optional reference is read without proof it is set |
 | [RASK349](#rask349) | Error · quick-fix | Rask.Cqrs is retired |
 | [RASK350](#rask350) | Warning | An `[OffThread]` method is taken as a delegate |
+| [RASK362](#rask362) | Error | `Ui.AppFrame` is retired |
+| [RASK364](#rask364) | Error · quick-fix | A menu item's `.SignOut()` is retired |
 | [RASKVAL001](#raskval001) | Error | Two validators for the same model |
 | [RASKVAL002](#raskval002) | Warning | Validator cannot be constructed automatically |
 
@@ -5944,3 +5947,54 @@ Func<Task<string>> read = () => Workbooks.Ping();    // ✓ the call inside the 
 ```
 
 **Fix:** call the method inside a lambda. `nameof(Workbooks.Ping)` is no delegate and says nothing.
+
+## RASK362
+
+**`Ui.AppFrame` is retired** · Error
+
+`Ui.AppFrame` drew an app's frame in one line — the menu, breadcrumbs written from it, a sign-out that asked first. It was
+the kit's own, not one of Flux UI's components, and is gone: an app lays its frame out of Flux's parts, as Flux's sidebar
+layout does. The name binds to nothing (CS0117); RASK362 stands beside it and says what to write instead.
+
+```csharp
+Ui.AppFrame.Brand("PPTA").User(name).SignOut("/kilepes")[nav, Outlet]          // ✗ RASK362
+
+Div.Class("min-h-screen bg-white dark:bg-zinc-800")[                            // ✓ the recipe
+    Ui.Sidebar.Sticky(true).Collapsible(Ui.SidebarCollapsible.Mobile)[
+        Ui.SidebarHeader[Ui.SidebarBrand.Name("PPTA").Href(Routes.HomePage()), Ui.SidebarCollapse.Class("lg:hidden")],
+        nav,
+        Ui.SidebarSpacer,
+        Ui.Dropdown.Position(Ui.DropdownPosition.Top).Align(Ui.DropdownAlign.Start)[
+            Ui.SidebarProfile.Name(Current.Principal?.Identity?.Name),
+            Ui.Menu[Ui.MenuItem.Icon(Ui.IconName.ArrowRightStartOnRectangle).OnClick(() => User.SignOut())["Kijelentkezés"]]
+        ]
+    ],
+    Ui.Header.Class("lg:hidden")[Ui.SidebarToggle.Inset(Ui.Position.Left)],
+    Ui.Main[Outlet],
+    Ui.Toast, Ui.ConfirmLeave, Ui.Confirm
+]
+```
+
+**Fix:** write the layout out as [An app's layout](ui-kit.md#an-apps-layout) shows. Breadcrumbs are each page's own
+(`Ui.Breadcrumbs`, a list's step `Routes.DriversPage().AsLeft()`), and signing out is an ordinary menu item running
+`User.SignOut()` — one press, the session ends at once and the reader lands on the sign-in page. An app with its own
+sign-in runs its own sign-out there instead of linking to a page that asks.
+
+## RASK364
+
+**A menu item's `.SignOut()` is retired** · Error · quick-fix
+
+`Ui.MenuItem….SignOut()` named the row "Sign out" with the arrow icon and asked "Are you sure you want to sign out?"
+before a link to a sign-out page or endpoint was followed — two steps, and a GET that signs out, which any other site can
+make the browser follow. Signing out is one press now, with no question and no page: the item runs `User.SignOut()`,
+which ends the session on the server at once and lands on the sign-in page.
+
+```csharp
+Ui.MenuItem.Href(SignOut.Path).SignOut()                                                        // ✗ RASK364
+
+Ui.MenuItem.Icon(Ui.IconName.ArrowRightStartOnRectangle).OnClick(() => User.SignOut())["Kijelentkezés"]   // ✓
+```
+
+**Fix:** write the item as above (**quick-fix available**: it rewrites the whole item, keeping words it already had in
+`[…]`), and delete the app's own sign-out page or GET endpoint. An app with its own sign-in runs its own sign-out in the
+handler. The catalog keys the step read, `SignOut` and `SignOutQuestion`, are retired with it.

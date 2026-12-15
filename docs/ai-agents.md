@@ -71,6 +71,11 @@ An assistant writes every Rask app in one style ([domain modelling](domain.md)),
   column header, a DataAnnotations message and "Nincs ilyen jármű." all read it — write no `.Label(…)` that repeats it,
   and never `[DisplayName]` (read nowhere, RASK131).
 - **The form is the operation's**: `Form.For(Supply.Update, id)`, with no rule repeated on the form.
+- **The layout is Flux's sidebar layout, written out** ([an app's layout](ui-kit.md#an-apps-layout)): `Ui.Sidebar`
+  with its brand, `Ui.SidebarNav` and a `Ui.Dropdown` profile menu, `Ui.Header` for a phone, `Ui.Main[Outlet]`, and
+  `Ui.Toast`, `Ui.ConfirmLeave`, `Ui.Confirm` placed once. Breadcrumbs are each page's own `Ui.Breadcrumbs`. Signing out
+  is a menu item running `User.SignOut()` — one press, no question, no sign-out page and no GET endpoint. There is no
+  `Ui.AppFrame` ([RASK362](diagnostics.md#rask362)).
 - **Another aggregate changes from a domain event** (`Raise` + a one-line handler calling that aggregate's entry);
   two in one `Db.Transaction(…, manyAggregates: "why")` is [going](domain.md#the-transaction-boundary) — one save is one
   aggregate; write no new one.

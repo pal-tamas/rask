@@ -10,7 +10,6 @@
 // effects: each publishes a `window.__rask*` namespace that .NET reaches by dotted name, so there is
 // nothing to bind here.
 import "../../Rask.Core/Resources/rask-page-proof.js";
-import "../../Rask.Core/Resources/rask-post.js";
 import { applyDiff, applyFrameInvokes, type DiffOp } from "../../Rask.Core/Resources/rask-dom.js";
 import {
     closestFrom,

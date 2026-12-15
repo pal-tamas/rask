@@ -246,29 +246,16 @@ public partial class UiDropdownTests
     }
 
     [Fact]
-    public void A_sign_out_item_reads_its_words_its_question_and_its_icon_from_the_catalog()
+    public void The_sign_out_item_is_one_press_that_runs_its_handler_and_asks_nothing()
     {
-        var item = () => Html(Ui.Menu[Ui.MenuItem.Href("/kilepes").SignOut()]);
+        var html = Html(Ui.Menu[Ui.MenuItem.Icon(Ui.IconName.ArrowRightStartOnRectangle).OnClick(() => { })["Kijelentkezés"]]);
 
-        var (english, hungarian) = (Row(item(), "Sign out"), Row(KitCulture.In("hu-HU", item), "Kijelentkezés"));
+        var row = Row(html, "Kijelentkezés");
 
-        Assert.Contains("href=\"/kilepes\"", english, StringComparison.Ordinal);
-        Assert.Contains("data-rask-confirm=\"Are you sure you want to sign out?\"", english, StringComparison.Ordinal);
-        Assert.Contains("data-rask-confirm-heading=\"Sign out\"", english, StringComparison.Ordinal);
-        Assert.Contains("data-ui-menu-item-has-icon", english, StringComparison.Ordinal);
-        Assert.Contains("data-rask-confirm=\"Biztos ki szeretne jelentkezni?\"", hungarian, StringComparison.Ordinal);
-        Assert.Contains("data-rask-confirm-heading=\"Kijelentkezés\"", hungarian, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void A_sign_out_item_keeps_the_words_and_the_question_it_was_given()
-    {
-        var html = Html(Ui.Menu[Ui.MenuItem.Href("/logout").Confirm("Leave Acme?").SignOut()["Log out"]]);
-
-        var row = Row(html, "Log out");
-
-        Assert.Contains("data-rask-confirm=\"Leave Acme?\"", row, StringComparison.Ordinal);
-        Assert.DoesNotContain(">Sign out<", row, StringComparison.Ordinal);
+        Assert.Contains("data-rask-on-click", row, StringComparison.Ordinal);
+        Assert.Contains("data-ui-menu-item-has-icon", row, StringComparison.Ordinal);
+        Assert.DoesNotContain("data-rask-confirm", row, StringComparison.Ordinal);
+        Assert.DoesNotContain("href=", row, StringComparison.Ordinal);
     }
 
     [Fact]

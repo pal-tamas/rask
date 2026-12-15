@@ -8,6 +8,48 @@ them until tagged releases begin.
 ## [Unreleased]
 
 ### Changed
+- **BREAKING: `Ui.AppFrame` is retired — an app's layout is Flux's sidebar layout, written out; signing out is one press**
+  (Rask.Ui, Rask.Generators, Rask.Generators.CodeFixes, Rask.Auth, Rask.Auth.Client, Rask.Core, Rask.Site). The frame
+  was the kit's own, not Flux's. Gone with it: `UiAppFrame` and its menu, trail and link parts, the breadcrumbs written
+  from the menu, a frame that lit a list's row on the page beneath it, and the `Ui.Toast`/`Ui.ConfirmLeave`/`Ui.Confirm` it
+  placed. `Ui.AppFrame` is the new error **RASK362**, pointing at the recipe ([an app's layout](docs/ui-kit.md#an-apps-layout)):
+  `Ui.Sidebar` (brand, `Ui.SidebarNav`, a `Ui.Dropdown` with `Ui.SidebarProfile` and its menu), `Ui.Header` for a phone,
+  `Ui.Main[Outlet]`, and `Ui.Toast`, `Ui.ConfirmLeave`, `Ui.Confirm` placed once beside the `Outlet`. Breadcrumbs are the
+  page's own, as in Flux (`Ui.Breadcrumbs`; a list's step `Routes.DriversPage().AsLeft()` still returns to it as it was
+  left). **`Ui.MenuItem….SignOut()` is retired too** (it asked "Are you sure you want to sign out?" before a link to a
+  sign-out page was followed): the new error **RASK364**, whose quick-fix writes the one-press item, and the catalog keys
+  `SignOut` and `SignOutQuestion` (232, 233; never reused — `PageNotFound` keeps 234). Signing out is an ordinary menu
+  item running `User.SignOut()`: no question, no page, no GET endpoint. **`User.SignOut()` ends the session row on the
+  server at once** (before: only when the browser redeemed the sign-out, so a tab closed in between kept a cookie that
+  still opened the session), and **in WebAssembly it lands on the sign-in page** (`AuthClientOptions.LoginPath`, `/login`
+  as the server's `AuthOptions.LoginPath`; before: `/`). `User.SignOutEverywhere()` ends every session of the user.
+  Migration:
+  ```csharp
+  // before
+  Ui.AppFrame.Brand("PPTA").Tenant(partner).User(name).SignOut(SignOut.Path)[Ui.SidebarNav[…], Outlet]
+  app.MapGet(SignOut.Path, SignOut.Run);                                   // the app's own GET sign-out
+  Ui.MenuItem.Href(SignOut.Path).SignOut()
+  // after
+  Div.Class("min-h-screen bg-white dark:bg-zinc-800")[
+      Ui.Sidebar.Sticky(true).Collapsible(Ui.SidebarCollapsible.Mobile)[
+          Ui.SidebarHeader[Ui.SidebarBrand.Name("PPTA").Href(Routes.HomePage()), Ui.SidebarCollapse.Class("lg:hidden")],
+          Ui.SidebarNav[…],
+          Ui.SidebarSpacer,
+          Ui.Dropdown.Position(Ui.DropdownPosition.Top).Align(Ui.DropdownAlign.Start)[
+              Ui.SidebarProfile.Name(name),
+              Ui.Menu[Ui.MenuItem.Icon(Ui.IconName.ArrowRightStartOnRectangle).OnClick(() => User.SignOut())["Kijelentkezés"]]
+          ]
+      ],
+      Ui.Header.Class("lg:hidden")[Ui.SidebarToggle.Inset(Ui.Position.Left)],
+      Ui.Main[Outlet],
+      Ui.Toast, Ui.ConfirmLeave, Ui.Confirm
+  ]
+  // each list's or record's page: Ui.Breadcrumbs[Ui.BreadcrumbsItem.Href(Routes.HomePage())["Home"], …]
+  ```
+  TA is the one app on `Ui.AppFrame` (its `Features/Shared/Layout.cs`) and converts on its next Rask bump; TA and Eszaf
+  delete their own GET sign-out endpoints (`/kilepes`, `/logout`) then, and an app that translated `SignOut` or
+  `SignOutQuestion` in its own `RaskStrings` catalog deletes those keys. rask.sh's app-frame page is the recipe now, its
+  demo's pages with their own breadcrumbs.
 - **BREAKING: jobs stand alone — `IJob` is no `ICommand`, and `ICommandHandler<TJob>` no longer runs a job** (Rask.Jobs,
   Rask.Cqrs, Rask.Batteries.Generators, Rask.Generators.CodeFixes, Rask.Dashboard, Rask.Core; the first step of retiring
   Rask.Cqrs). `IJob` and `IJob<TResult>` derive from nothing of Rask.Cqrs, and `IJobHandler<TJob>` / `IJobHandler<TJob, TResult>`
