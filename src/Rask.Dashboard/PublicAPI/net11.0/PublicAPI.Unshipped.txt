@@ -94,8 +94,8 @@ Rask.Dashboard.Logging.DashboardLogEntry
 Rask.Dashboard.Logging.DashboardLogEntry.<Clone>$() -> Rask.Dashboard.Logging.DashboardLogEntry!
 Rask.Dashboard.Logging.DashboardLogEntry.Category.get -> string!
 Rask.Dashboard.Logging.DashboardLogEntry.Category.init -> void
-Rask.Dashboard.Logging.DashboardLogEntry.DashboardLogEntry(long Sequence, System.DateTimeOffset Moment, Microsoft.Extensions.Logging.LogLevel Level, string! Category, string! Message, string? Exception) -> void
-Rask.Dashboard.Logging.DashboardLogEntry.Deconstruct(out long Sequence, out System.DateTimeOffset Moment, out Microsoft.Extensions.Logging.LogLevel Level, out string! Category, out string! Message, out string? Exception) -> void
+Rask.Dashboard.Logging.DashboardLogEntry.DashboardLogEntry(long Sequence, System.DateTimeOffset Timestamp, Microsoft.Extensions.Logging.LogLevel Level, string! Category, string! Message, string? Exception) -> void
+Rask.Dashboard.Logging.DashboardLogEntry.Deconstruct(out long Sequence, out System.DateTimeOffset Timestamp, out Microsoft.Extensions.Logging.LogLevel Level, out string! Category, out string! Message, out string? Exception) -> void
 Rask.Dashboard.Logging.DashboardLogEntry.Equals(Rask.Dashboard.Logging.DashboardLogEntry? other) -> bool
 Rask.Dashboard.Logging.DashboardLogEntry.Exception.get -> string?
 Rask.Dashboard.Logging.DashboardLogEntry.Exception.init -> void

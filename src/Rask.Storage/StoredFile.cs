@@ -11,12 +11,6 @@ namespace Rask.Storage;
 /// </remarks>
 public sealed class StoredFile : Aggregate<Guid>, IInfrastructure
 {
-    /// <summary>When the row was added: stamped by Rask on save, or by this package where it writes the row itself.</summary>
-    public Moment CreatedAt { get; private set; } = StampColumn.Unset;
-
-    /// <summary>When the row last changed: stamped by Rask on every save that changes it.</summary>
-    public Moment UpdatedAt { get; private set; } = StampColumn.Unset;
-
     /// <summary>The display name the file was uploaded with, reduced to a safe leaf.</summary>
     public string Name { get; internal set; } = "";
 
@@ -50,6 +44,12 @@ public sealed class StoredFile : Aggregate<Guid>, IInfrastructure
     /// the one <c>Tenant.Use(42)</c> opens.
     /// </remarks>
     public Guid? TenantId { get; private set; }
+
+    /// <summary>When the row was added: stamped by Rask on save, or by this package where it writes the row itself.</summary>
+    public Moment CreatedAt { get; private set; } = StampColumn.Unset;
+
+    /// <summary>When the row last changed: stamped by Rask on every save that changes it.</summary>
+    public Moment UpdatedAt { get; private set; } = StampColumn.Unset;
 
     /// <summary>A new file's row, keyed where it is built, before its bytes are stored: its key names their object.</summary>
     /// <param name="name">The safe display name.</param>
