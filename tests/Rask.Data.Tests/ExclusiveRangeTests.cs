@@ -81,7 +81,7 @@ public sealed class ExclusiveRangeTests
     {
         var model = BuildModel(b =>
         {
-            b.Entity<Booking>();
+            b.Entity<Booking>().ComplexProperty(x => x.Period);
             Declare(b.Entity<OverlapLease>(), values: ["AssetId"], range: "Span");
             Declare(b.Entity<OverlapDesk>(), values: ["RoomId"], range: "Span");
             b.ApplyRaskConventions();
@@ -149,7 +149,7 @@ public sealed class ExclusiveRangeTests
     [Fact]
     public void An_entity_that_declares_no_rule_carries_none()
     {
-        var model = BuildModel(b => b.Entity<Booking>());
+        var model = BuildModel(b => b.Entity<Booking>().ComplexProperty(x => x.Period));
 
         Assert.Empty(NoOverlapRule.Of(model.FindEntityType(typeof(Booking))!));
     }
