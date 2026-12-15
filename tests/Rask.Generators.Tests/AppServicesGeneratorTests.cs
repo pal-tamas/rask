@@ -156,7 +156,7 @@ public sealed class AppServicesGeneratorTests
             $"'Shop.OpsPage' asks for 'Shop.IOpsSource', an {kind} of the app that nothing registers, so Rask cannot build it — "
             + "add app.Services.AddScoped<Shop.IOpsSource, YourImplementation>() to Program.cs",
             diagnostic.GetMessage(System.Globalization.CultureInfo.InvariantCulture));
-        Assert.Equal("source", diagnostic.Location.SourceTree!.GetText().ToString(diagnostic.Location.SourceSpan));
+        Assert.Equal("source", source.Substring(diagnostic.Location.SourceSpan.Start, diagnostic.Location.SourceSpan.Length));
     }
 
     [Fact]
