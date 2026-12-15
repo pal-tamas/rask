@@ -22,8 +22,8 @@ public sealed class Order : Aggregate<OrderId>
 {
     public new void Delete() => base.Delete();
 
-    public Timestamp CreatedAt { get; }
-    public Timestamp UpdatedAt { get; }
+    public Moment CreatedAt { get; }
+    public Moment UpdatedAt { get; }
 
     public OrderNumber Number { get; private set; }                  // a step changes it: private set
     public OrderStatus Status { get; private set; }

@@ -129,38 +129,38 @@ public static class ValueObjectColumn
     }
 
     /// <summary>
-    ///     Stores <paramref name="property" />, a <see cref="Rask.Values.Timestamp" />, as the UTC instant it holds — on
+    ///     Stores <paramref name="property" />, a <see cref="Rask.Values.Moment" />, as the UTC instant it holds — on
     ///     every context, not only one whose provider adds Rask's moment convention: a plain <c>DbContext</c> would
     ///     otherwise store the wall clock, and read the hour October shows twice back as its first. What Rask's own tables
     ///     map their times with; an app's moments are mapped by its generated model.
     /// </summary>
     /// <param name="property">The timestamp's property.</param>
     /// <returns>The same builder.</returns>
-    public static PropertyBuilder MapTimestamp(PropertyBuilder property)
+    public static PropertyBuilder MapMoment(PropertyBuilder property)
     {
         ArgumentNullException.ThrowIfNull(property);
 
-        var (converter, comparer) = TimestampConversion();
+        var (converter, comparer) = MomentConversion();
         property.HasConversion(converter, comparer);
         return property;
     }
 
     /// <summary>
-    ///     How a <see cref="Rask.Values.Timestamp" /> column is stored: the UTC instant, built back from it exactly, and
+    ///     How a <see cref="Rask.Values.Moment" /> column is stored: the UTC instant, built back from it exactly, and
     ///     compared by it. One pair, shared by every such column.
     /// </summary>
     /// <returns>The converter and the comparer.</returns>
-    internal static (ValueConverter Converter, ValueComparer Comparer) TimestampConversion() => TimestampColumns.Value;
+    internal static (ValueConverter Converter, ValueComparer Comparer) MomentConversion() => MomentColumns.Value;
 
-    private static readonly Lazy<(ValueConverter Converter, ValueComparer Comparer)> TimestampColumns = new(static () =>
+    private static readonly Lazy<(ValueConverter Converter, ValueComparer Comparer)> MomentColumns = new(static () =>
     {
-        var (converter, comparer) = Conversion<Rask.Values.Timestamp, DateTime>(static t => t.Utc.UtcDateTime);
+        var (converter, comparer) = Conversion<Rask.Values.Moment, DateTime>(static t => t.Utc.UtcDateTime);
         return (OneValueConverters.StoringInstant(converter)!, comparer);
     });
 
     /// <summary>
     ///     Maps the stamps <paramref name="builder" />'s class has — the <c>CreatedAt</c> and <c>UpdatedAt</c> it declares —
-    ///     as <see cref="Rask.Values.Timestamp" /> columns, and an aggregate's <c>Version</c> as its
+    ///     as <see cref="Rask.Values.Moment" /> columns, and an aggregate's <c>Version</c> as its
     ///     <see cref="Rask.Values.RowVersion" /> token, whether or not the context calls
     ///     <c>ApplyRaskConventions</c>: what a table of Rask's own, which any context may map, calls from its configuration.
     /// </summary>
@@ -171,14 +171,14 @@ public static class ValueObjectColumn
         ArgumentNullException.ThrowIfNull(builder);
 
         var type = builder.Metadata.ClrType;
-        if (TimestampColumn.IsDeclared(type, Columns.CreatedAt))
+        if (StampColumn.IsDeclared(type, Columns.CreatedAt))
         {
-            TimestampColumn.Map(builder, Columns.CreatedAt);
+            StampColumn.Map(builder, Columns.CreatedAt);
         }
 
-        if (TimestampColumn.IsDeclared(type, Columns.UpdatedAt))
+        if (StampColumn.IsDeclared(type, Columns.UpdatedAt))
         {
-            TimestampColumn.Map(builder, Columns.UpdatedAt);
+            StampColumn.Map(builder, Columns.UpdatedAt);
         }
 
         // Every aggregate's Version, as a RowVersion over an int — a configuration that keeps none ignores it after this.

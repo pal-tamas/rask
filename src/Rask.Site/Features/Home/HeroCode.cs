@@ -80,7 +80,7 @@ public sealed partial class HeroCode : Component
     private static readonly HashSet<string> Types = new(StringComparer.Ordinal)
     {
         "Product", "ProductId", "ProductName", "UnitPrice", "Text", "Number", "Aggregate", "Guid",
-        "Timestamp", "KeepsItsPrice", "Conflict", "PriceForm", "Component", "Form", "Ui",
+        "Moment", "KeepsItsPrice", "Conflict", "PriceForm", "Component", "Form", "Ui",
         "ProductTests", "Fact", "Task", "TestDatabase", "Assert",
     };
 
@@ -103,7 +103,7 @@ public sealed partial class HeroCode : Component
         public sealed class Product
             : Aggregate<ProductId>
         {
-            public Timestamp CreatedAt { get; }  // stamped by Rask
+            public Moment CreatedAt { get; }  // stamped by Rask
             public ProductName Name { get; private set; }
             public UnitPrice Price { get; private set; }
             public bool Discontinued { get; private set; }

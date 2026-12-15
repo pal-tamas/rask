@@ -30,7 +30,7 @@ internal static class ReadModelShape
     private const string NotMappedAttribute = "System.ComponentModel.DataAnnotations.Schema.NotMappedAttribute";
 
     // Rask's own moment, which every framework time column is.
-    private const string Timestamp = "global::Rask.Values.Timestamp";
+    private const string Moment = "global::Rask.Values.Moment";
 
     /// <summary>Whether a read face is generated for <paramref name="symbol" />.</summary>
     /// <remarks>
@@ -604,7 +604,7 @@ internal static class ReadModelShape
     private readonly record struct Prefixes(string Member, string Column, string Path, bool Optional = false);
 
     // The framework columns the class has: the CreatedAt / UpdatedAt it declares, Version, ArchivedAt — each time a
-    // Timestamp, as the face shows it.
+    // Moment, as the face shows it.
     private static void AddFrameworkColumns(INamedTypeSymbol entity, List<ReadMember> members)
     {
         // Only the columns the table has. A face that showed one the consts ruled out would compile —
@@ -612,12 +612,12 @@ internal static class ReadModelShape
         // A stamp the class keeps private or protected is stamped all the same, and shown nowhere outside it.
         if (AggregateShape.ShowsStamp(entity, AggregateShape.CreatedAtName))
         {
-            members.Add(new ReadMember("CreatedAt", "CreatedAt", "CreatedAt", Timestamp, false, true));
+            members.Add(new ReadMember("CreatedAt", "CreatedAt", "CreatedAt", Moment, false, true));
         }
 
         if (AggregateShape.ShowsStamp(entity, AggregateShape.UpdatedAtName))
         {
-            members.Add(new ReadMember("UpdatedAt", "UpdatedAt", "UpdatedAt", Timestamp, false, true));
+            members.Add(new ReadMember("UpdatedAt", "UpdatedAt", "UpdatedAt", Moment, false, true));
         }
 
         if (AggregateShape.HasVersion(entity))
@@ -628,7 +628,7 @@ internal static class ReadModelShape
         // The app declares ArchivedAt itself, so its face usually has it already; a non-public one is still read.
         if (AggregateShape.IsArchivable(entity) && !members.Exists(static m => string.Equals(m.Name, "ArchivedAt", StringComparison.Ordinal)))
         {
-            members.Add(new ReadMember("ArchivedAt", "ArchivedAt", "ArchivedAt", Timestamp, true, true));
+            members.Add(new ReadMember("ArchivedAt", "ArchivedAt", "ArchivedAt", Moment, true, true));
         }
     }
 

@@ -13,8 +13,8 @@ public class ChildOfTwoRootsGeneratorTests
 
         public sealed class Driver : Aggregate<string>, IBelongsTo<GuidTenant>
         {
-            public global::Rask.Values.Timestamp CreatedAt { get; }
-            public global::Rask.Values.Timestamp UpdatedAt { get; }
+            public global::Rask.Values.Moment CreatedAt { get; }
+            public global::Rask.Values.Moment UpdatedAt { get; }
 
             private readonly List<Chip> _chips = [];
             private Driver() { }
@@ -27,8 +27,8 @@ public class ChildOfTwoRootsGeneratorTests
 
         public sealed class Vehicle : Aggregate<string>
         {
-            public global::Rask.Values.Timestamp CreatedAt { get; }
-            public global::Rask.Values.Timestamp UpdatedAt { get; }
+            public global::Rask.Values.Moment CreatedAt { get; }
+            public global::Rask.Values.Moment UpdatedAt { get; }
 
             private readonly List<Chip> _chips = [];
             private Vehicle() { }
@@ -81,8 +81,8 @@ public class ChildOfTwoRootsGeneratorTests
 
             public sealed class Tour : Aggregate<Guid>, IBelongsTo<GuidTenant>
             {
-                public global::Rask.Values.Timestamp CreatedAt { get; }
-                public global::Rask.Values.Timestamp UpdatedAt { get; }
+                public global::Rask.Values.Moment CreatedAt { get; }
+                public global::Rask.Values.Moment UpdatedAt { get; }
 
                 private readonly List<Drop> _drops = [];
                 private Tour() { }

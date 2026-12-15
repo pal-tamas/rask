@@ -43,7 +43,7 @@ internal sealed class OutboxQueuePanel<TContext>(
 
     protected override Expression<Func<OutboxMessage, bool>> ProcessedBefore(DateTime cutoff)
     {
-        var before = Timestamp.Create(cutoff);
+        var before = Moment.Create(cutoff);
         return m => m.ProcessedAt != null && m.ProcessedAt < before;
     }
 
@@ -51,7 +51,7 @@ internal sealed class OutboxQueuePanel<TContext>(
     // until then.
     protected override Expression<Func<OutboxMessage, bool>> RunsBy(DateTime now)
     {
-        var at = Timestamp.Create(now);
+        var at = Moment.Create(now);
         return m => m.NextAttemptAt == null || m.NextAttemptAt <= at;
     }
 
@@ -62,5 +62,5 @@ internal sealed class OutboxQueuePanel<TContext>(
     // retry does not change: rewritten, the dashboard and the purge's retention would date a months-old event to the
     // moment someone pressed Retry.
     protected override void Reschedule(UpdateSettersBuilder<OutboxMessage> setters, DateTime now) =>
-        setters.SetProperty(m => m.NextAttemptAt, (Timestamp?)null);
+        setters.SetProperty(m => m.NextAttemptAt, (Moment?)null);
 }

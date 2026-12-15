@@ -13,7 +13,7 @@ public class UniqueKeyWritesGeneratorTests
             using Microsoft.EntityFrameworkCore.Metadata.Builders;
             using Rask.Data;
             namespace Shop;
-            public sealed class Company : Aggregate<Guid> { public global::Rask.Values.Timestamp CreatedAt { get; } public global::Rask.Values.Timestamp UpdatedAt { get; } }
+            public sealed class Company : Aggregate<Guid> { public global::Rask.Values.Moment CreatedAt { get; } public global::Rask.Values.Moment UpdatedAt { get; } }
             public enum Source { Ta, Mol }
 
             """ + source,
@@ -25,8 +25,8 @@ public class UniqueKeyWritesGeneratorTests
         var run = Run("""
             public sealed class Supply : Aggregate<Guid>, IBelongsTo<Company>
             {
-                public global::Rask.Values.Timestamp CreatedAt { get; }
-                public global::Rask.Values.Timestamp UpdatedAt { get; }
+                public global::Rask.Values.Moment CreatedAt { get; }
+                public global::Rask.Values.Moment UpdatedAt { get; }
 
                 private Supply() { }
                 public Guid TenantId { get; private set; }
@@ -57,8 +57,8 @@ public class UniqueKeyWritesGeneratorTests
         var run = Run("""
             public sealed class Keg : Aggregate<int>
             {
-                public global::Rask.Values.Timestamp CreatedAt { get; }
-                public global::Rask.Values.Timestamp UpdatedAt { get; }
+                public global::Rask.Values.Moment CreatedAt { get; }
+                public global::Rask.Values.Moment UpdatedAt { get; }
 
                 private Keg() { }
                 public string Label { get; private set; } = "";
@@ -88,8 +88,8 @@ public class UniqueKeyWritesGeneratorTests
         var run = Run("""
             public sealed class Tag : Aggregate<int>
             {
-                public global::Rask.Values.Timestamp CreatedAt { get; }
-                public global::Rask.Values.Timestamp UpdatedAt { get; }
+                public global::Rask.Values.Moment CreatedAt { get; }
+                public global::Rask.Values.Moment UpdatedAt { get; }
 
                 private Tag() { }
                 public string Label { get; private set; } = "";

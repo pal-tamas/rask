@@ -40,8 +40,8 @@ public sealed class Product : Aggregate<ProductId>
 {
     public new void Delete() => base.Delete();
 
-    public Timestamp CreatedAt { get; }
-    public Timestamp UpdatedAt { get; }
+    public Moment CreatedAt { get; }
+    public Moment UpdatedAt { get; }
 
     public ProductName Name { get; private set; }
 
@@ -98,12 +98,12 @@ app loads, changes and saves as one. Deriving from it is all the mapping there i
 class, no registration. The key comes first, and every name after it is a **trait** the table opts into. Two things
 need no trait:
 
-- **`CreatedAt` / `UpdatedAt`** are declared as properties (`public Timestamp CreatedAt { get; }`, with no setter) and
+- **`CreatedAt` / `UpdatedAt`** are declared as properties (`public Moment CreatedAt { get; }`, with no setter) and
   Rask stamps them when the row is added and on every save that changes it.
 - **`Version`** is on every aggregate: a concurrency token bumped on every save. It is what stops two people editing the
   same product from silently overwriting each other — section 5 proves it.
 - **`public new void Delete() => base.Delete();`** opens `Product.Delete(id, version)`, which removes the row. An aggregate
-  whose rows must be kept declares `public Timestamp? ArchivedAt { get; }` instead and opens `Archive()` / `Restore()`,
+  whose rows must be kept declares `public Moment? ArchivedAt { get; }` instead and opens `Archive()` / `Restore()`,
   for `Product.Archive` and `Restore` ([archiving](../domain.md#archiving-archivedat)).
 
 **A factory and three operations, named as Rails and Laravel name them.** No `partial`: Rask writes its entries beside

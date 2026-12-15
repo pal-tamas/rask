@@ -20,8 +20,8 @@ public class TraitRegistrationGeneratorTests
             namespace Shop;
             public sealed class Order : Aggregate<Guid>
             {
-                public Timestamp CreatedAt { get; }
-                public Timestamp UpdatedAt { get; }
+                public Moment CreatedAt { get; }
+                public Moment UpdatedAt { get; }
                 public new void Delete() => base.Delete();
             }
             """);
@@ -42,9 +42,9 @@ public class TraitRegistrationGeneratorTests
             namespace Shop;
             public sealed class Order : Aggregate<Guid>
             {
-                public Timestamp CreatedAt { get; }
-                public Timestamp UpdatedAt { get; }
-                public Timestamp? ArchivedAt { get; }
+                public Moment CreatedAt { get; }
+                public Moment UpdatedAt { get; }
+                public Moment? ArchivedAt { get; }
             }
             """);
 
@@ -82,8 +82,8 @@ public class TraitRegistrationGeneratorTests
             namespace Shop;
             public class Order : Aggregate<Guid>
             {
-                private Timestamp CreatedAt { get; }
-                protected Timestamp UpdatedAt { get; }
+                private Moment CreatedAt { get; }
+                protected Moment UpdatedAt { get; }
             }
             """);
 

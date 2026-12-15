@@ -39,8 +39,8 @@ public sealed partial class Order : Aggregate<Guid>
     public void Update(UpdateRequest r) => base.Update(r);
     public new void Delete() => base.Delete();
 
-    public Timestamp CreatedAt { get; }
-    public Timestamp UpdatedAt { get; }
+    public Moment CreatedAt { get; }
+    public Moment UpdatedAt { get; }
 
     [MaxLength(40)]
     public string Reference { get; private set; } = "";
@@ -77,7 +77,7 @@ through the root; loading the root by id loads it whole. Many-to-many between ag
 public sealed class Order : Aggregate<Guid> { public new void Delete() => base.Delete(); } // Order.Delete removes the row
 public sealed class Order : Aggregate<Guid>                 // Order.Archive / Restore keep the row, read-only; reads hide it
 {
-    public Timestamp? ArchivedAt { get; }
+    public Moment? ArchivedAt { get; }
     public new void Archive() => base.Archive();
     public new void Restore() => base.Restore();
 }

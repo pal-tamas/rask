@@ -21,8 +21,8 @@ public class ModelStateMutationAnalyzerTests
         var diagnostic = Assert.Single(await Run("""
             public sealed class Product : Aggregate<Guid>
             {
-                public global::Rask.Values.Timestamp CreatedAt { get; }
-                public global::Rask.Values.Timestamp UpdatedAt { get; }
+                public global::Rask.Values.Moment CreatedAt { get; }
+                public global::Rask.Values.Moment UpdatedAt { get; }
 
                 public string Name { get; set; } = "";
 
@@ -44,8 +44,8 @@ public class ModelStateMutationAnalyzerTests
         Assert.Empty(await Run("""
             public sealed class Product : Aggregate<Guid>
             {
-                public global::Rask.Values.Timestamp CreatedAt { get; }
-                public global::Rask.Values.Timestamp UpdatedAt { get; }
+                public global::Rask.Values.Moment CreatedAt { get; }
+                public global::Rask.Values.Moment UpdatedAt { get; }
 
                 public string Name { get; private set; } = "";
                 public string Sku { get; internal set; } = "";
@@ -66,8 +66,8 @@ public class ModelStateMutationAnalyzerTests
         var diagnostic = Assert.Single(await Run("""
             public sealed class Product : Aggregate<Guid>
             {
-                public global::Rask.Values.Timestamp CreatedAt { get; }
-                public global::Rask.Values.Timestamp UpdatedAt { get; }
+                public global::Rask.Values.Moment CreatedAt { get; }
+                public global::Rask.Values.Moment UpdatedAt { get; }
 
                 public string Name { get; init; } = "";
 
@@ -86,8 +86,8 @@ public class ModelStateMutationAnalyzerTests
         var diagnostic = Assert.Single(await Run("""
             public abstract class Audited : Aggregate<Guid>
             {
-                public global::Rask.Values.Timestamp CreatedAt { get; }
-                public global::Rask.Values.Timestamp UpdatedAt { get; }
+                public global::Rask.Values.Moment CreatedAt { get; }
+                public global::Rask.Values.Moment UpdatedAt { get; }
 
                 public string CreatedBy { get; set; } = "";
 
@@ -105,8 +105,8 @@ public class ModelStateMutationAnalyzerTests
         Assert.Empty(await Run("""
             public abstract class Audited : Aggregate<Guid>
             {
-                public global::Rask.Values.Timestamp CreatedAt { get; }
-                public global::Rask.Values.Timestamp UpdatedAt { get; }
+                public global::Rask.Values.Moment CreatedAt { get; }
+                public global::Rask.Values.Moment UpdatedAt { get; }
 
                 public string CreatedBy { get; protected set; } = "";
 
@@ -126,8 +126,8 @@ public class ModelStateMutationAnalyzerTests
         Assert.Empty(await Run("""
             public sealed class Product : Aggregate<Guid>
             {
-                public global::Rask.Values.Timestamp CreatedAt { get; }
-                public global::Rask.Values.Timestamp UpdatedAt { get; }
+                public global::Rask.Values.Moment CreatedAt { get; }
+                public global::Rask.Values.Moment UpdatedAt { get; }
 
                 public static Product Create() => new() { Id = Guid.NewGuid() };
 
@@ -179,8 +179,8 @@ public class ModelStateMutationAnalyzerTests
             }
             public sealed class Customer : Aggregate<Guid>
             {
-                public global::Rask.Values.Timestamp CreatedAt { get; }
-                public global::Rask.Values.Timestamp UpdatedAt { get; }
+                public global::Rask.Values.Moment CreatedAt { get; }
+                public global::Rask.Values.Moment UpdatedAt { get; }
 
                 public Address Home { get; private set; } = new();
 
@@ -202,8 +202,8 @@ public class ModelStateMutationAnalyzerTests
             }
             public sealed class Customer : Aggregate<Guid>
             {
-                public global::Rask.Values.Timestamp CreatedAt { get; }
-                public global::Rask.Values.Timestamp UpdatedAt { get; }
+                public global::Rask.Values.Moment CreatedAt { get; }
+                public global::Rask.Values.Moment UpdatedAt { get; }
 
                 public Address Home { get; private set; } = new();
 
@@ -221,8 +221,8 @@ public class ModelStateMutationAnalyzerTests
             public record struct Weight(decimal Grams);
             public sealed class Parcel : Aggregate<Guid>
             {
-                public global::Rask.Values.Timestamp CreatedAt { get; }
-                public global::Rask.Values.Timestamp UpdatedAt { get; }
+                public global::Rask.Values.Moment CreatedAt { get; }
+                public global::Rask.Values.Moment UpdatedAt { get; }
 
                 public Weight Weight { get; private set; }
 
@@ -241,8 +241,8 @@ public class ModelStateMutationAnalyzerTests
         var diagnostic = Assert.Single(await Run("""
             public sealed class Product : Aggregate<Guid>
             {
-                public global::Rask.Values.Timestamp CreatedAt { get; }
-                public global::Rask.Values.Timestamp UpdatedAt { get; }
+                public global::Rask.Values.Moment CreatedAt { get; }
+                public global::Rask.Values.Moment UpdatedAt { get; }
 
                 public int Stock;
                 public readonly int Limit = 10;
@@ -271,8 +271,8 @@ public class ModelStateMutationAnalyzerTests
             }
             public sealed class Invoice : Aggregate<Guid>
             {
-                public global::Rask.Values.Timestamp CreatedAt { get; }
-                public global::Rask.Values.Timestamp UpdatedAt { get; }
+                public global::Rask.Values.Moment CreatedAt { get; }
+                public global::Rask.Values.Moment UpdatedAt { get; }
 
                 public Money Total { get; private set; }
 
@@ -287,8 +287,8 @@ public class ModelStateMutationAnalyzerTests
         var diagnostics = await Run("""
             public sealed partial class Product : Aggregate<Guid>
             {
-                public global::Rask.Values.Timestamp CreatedAt { get; }
-                public global::Rask.Values.Timestamp UpdatedAt { get; }
+                public global::Rask.Values.Moment CreatedAt { get; }
+                public global::Rask.Values.Moment UpdatedAt { get; }
 
                 public string Name { get; set; } = "";
 
@@ -309,8 +309,8 @@ public class ModelStateMutationAnalyzerTests
         var diagnostic = Assert.Single(await Run("""
             public abstract class Named : Aggregate<Guid>
             {
-                public global::Rask.Values.Timestamp CreatedAt { get; }
-                public global::Rask.Values.Timestamp UpdatedAt { get; }
+                public global::Rask.Values.Moment CreatedAt { get; }
+                public global::Rask.Values.Moment UpdatedAt { get; }
 
                 public virtual string Name { get; set; } = "";
 
@@ -335,8 +335,8 @@ public class ModelStateMutationAnalyzerTests
         var diagnostic = Assert.Single(await Run($$"""
             public abstract class Product : Aggregate<Guid>
             {
-                public global::Rask.Values.Timestamp CreatedAt { get; }
-                public global::Rask.Values.Timestamp UpdatedAt { get; }
+                public global::Rask.Values.Moment CreatedAt { get; }
+                public global::Rask.Values.Moment UpdatedAt { get; }
 
                 {{member}}
 
@@ -354,8 +354,8 @@ public class ModelStateMutationAnalyzerTests
             public interface INamed { string Name { get; set; } }
             public sealed class Product : Aggregate<Guid>, INamed
             {
-                public global::Rask.Values.Timestamp CreatedAt { get; }
-                public global::Rask.Values.Timestamp UpdatedAt { get; }
+                public global::Rask.Values.Moment CreatedAt { get; }
+                public global::Rask.Values.Moment UpdatedAt { get; }
 
                 public string Name { get; set; } = "";
 
@@ -372,8 +372,8 @@ public class ModelStateMutationAnalyzerTests
         var diagnostic = Assert.Single(await Run("""
             public sealed class Product : Aggregate<Guid>
             {
-                public global::Rask.Values.Timestamp CreatedAt { get; }
-                public global::Rask.Values.Timestamp UpdatedAt { get; }
+                public global::Rask.Values.Moment CreatedAt { get; }
+                public global::Rask.Values.Moment UpdatedAt { get; }
 
                 public string Name { get; set; } = "";
 

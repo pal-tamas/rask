@@ -44,8 +44,8 @@ public class ValueObjectFactoryGeneratorTests
     private const string Holder = """
         public sealed class Delivery : Aggregate<Guid>
         {
-            public Timestamp CreatedAt { get; }
-            public Timestamp UpdatedAt { get; }
+            public Moment CreatedAt { get; }
+            public Moment UpdatedAt { get; }
 
             private Delivery() { }
             public DriverName Driver { get; private set; } = DriverName.Create("x");
@@ -119,10 +119,14 @@ public class ValueObjectFactoryGeneratorTests
 
         var generated = run.GeneratedSource(name + ".Value.g.cs");
 
+        // A record declared from Moment or Day hides the base's own Create and CreateOptional, which Moment and Day have
+        // as they are held as they are.
+        var hides = name is "InvoiceDay" or "FuelingMoment" ? "new " : "";
+
         Assert.Empty(run.GeneratedCompileErrors());
-        Assert.Contains($"public static {name} Create({parameters}, string? field = null)", generated, StringComparison.Ordinal);
+        Assert.Contains($"public static {hides}{name} Create({parameters}, string? field = null)", generated, StringComparison.Ordinal);
         Assert.Contains($"public static bool TryCreate({parameters}, [global::System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out {name}? result,", generated, StringComparison.Ordinal);
-        Assert.Contains($"public static {name}? CreateOptional({optional}, string? field = null)", generated, StringComparison.Ordinal);
+        Assert.Contains($"public static {hides}{name}? CreateOptional({optional}, string? field = null)", generated, StringComparison.Ordinal);
         Assert.Contains("= new " + name + "(", generated, StringComparison.Ordinal);
     }
 
@@ -169,6 +173,35 @@ public class ValueObjectFactoryGeneratorTests
         Assert.DoesNotContain("__Problems", range, StringComparison.Ordinal);
     }
 
+    // Moment and Day are held as they are, with Create, Parse, Check and the rest of their own: a record declared from
+    // either hides each one it shares by signature, so the build says nothing of it, and a call on the record binds to
+    // the record's own, never ambiguously to the base's.
+    [Fact]
+    public void A_record_declared_from_moment_or_day_hides_their_own_members_without_a_warning()
+    {
+        var run = Run(ValueObjects + """
+            public static class Use
+            {
+                public static FuelingMoment Made(DateTime at) => FuelingMoment.TryCreate(at, out var made, out _) ? made : FuelingMoment.Parse("2026-01-01T00:00:00Z");
+                public static InvoiceDay Due(DateOnly on) => InvoiceDay.CreateOptional(on) ?? InvoiceDay.Create(on);
+                public static Moment Plain(DateTime at) => Moment.TryCreate(at, out var made, out _) ? made : Moment.Now;
+                public static bool Earlier(FuelingMoment a, FuelingMoment b) => a < b;
+            }
+            """);
+
+        var generated = run.RunResult.Results.SelectMany(static r => r.GeneratedSources)
+            .Select(static g => CSharpSyntaxTree.ParseText(g.SourceText, new CSharpParseOptions(LanguageVersion.Latest), path: g.HintName));
+        var warnings = run.Compilation.AddSyntaxTrees(generated).GetDiagnostics()
+            .Where(static d => d.Id is "CS0108" or "CS0109" or "CS0114" or "CS0121" or "CS8197")
+            .Select(static d => d.ToString())
+            .ToList();
+
+        Assert.Empty(run.GeneratedCompileErrors());
+        Assert.Empty(warnings);
+        Assert.Contains("public static new FuelingMoment FromLocal(", run.GeneratedSource("FuelingMoment.Value.g.cs"), StringComparison.Ordinal);
+        Assert.Contains("public static new InvoiceDay Parse(", run.GeneratedSource("InvoiceDay.Value.g.cs"), StringComparison.Ordinal);
+    }
+
     [Fact]
     public void A_moment_and_a_day_are_read_from_text_and_a_record_s_own_Parse_is_kept()
     {
@@ -186,7 +219,7 @@ public class ValueObjectFactoryGeneratorTests
         var due = run.GeneratedSource("DueOn.Value.g.cs");
 
         Assert.Empty(run.GeneratedCompileErrors());
-        Assert.Contains("public static SentAt Parse(string text, string? format = null, string? field = null) =>", sent, StringComparison.Ordinal);
+        Assert.Contains("public static new SentAt Parse(string text, string? format = null, string? field = null) =>", sent, StringComparison.Ordinal);
         Assert.Contains("GeneratedValueRules.TryParseMoment(text, format, out var __read)", sent, StringComparison.Ordinal);
         Assert.Contains("GeneratedValueRules.ParseDay(text, format)", due, StringComparison.Ordinal);
         Assert.DoesNotContain("Parse(", run.GeneratedSource("Seats.Value.g.cs"), StringComparison.Ordinal);
@@ -203,8 +236,8 @@ public class ValueObjectFactoryGeneratorTests
 
             public sealed class Reminder : Aggregate<System.Guid>
             {
-                public Timestamp CreatedAt { get; }
-                public Timestamp UpdatedAt { get; }
+                public Moment CreatedAt { get; }
+                public Moment UpdatedAt { get; }
 
                 private Reminder() { }
                 public SentAt Sent { get; private set; } = SentAt.Create(new System.DateTime(2026, 1, 1));
@@ -667,8 +700,8 @@ public class ValueObjectFactoryGeneratorTests
         public sealed partial record DriverName(string Value) : Text(Value, MaxLength: 100);
         public sealed class Delivery : Aggregate<Guid>
         {
-            public Timestamp CreatedAt { get; }
-            public Timestamp UpdatedAt { get; }
+            public Moment CreatedAt { get; }
+            public Moment UpdatedAt { get; }
 
             private Delivery() { }
             public string Note { get; private set; } = "";

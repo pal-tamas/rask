@@ -8,7 +8,7 @@ public sealed class Mooring : Aggregate<Guid>, IBelongsTo<Ledger>
 {
     private Mooring() { } // EF materialization
 
-    public Timestamp? ArchivedAt { get; }
+    public Moment? ArchivedAt { get; }
 
     public new void Archive() => base.Archive();
 

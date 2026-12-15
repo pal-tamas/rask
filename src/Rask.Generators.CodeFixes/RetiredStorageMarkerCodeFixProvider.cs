@@ -16,7 +16,7 @@ namespace Rask.Generators.CodeFixes;
 
 /// <summary>
 ///     RASK365 — takes a retired storage marker off (<c>IVersioned</c>, <c>IInfrastructure</c>, and the timestamp markers, for
-///     which it declares <c>public Timestamp CreatedAt { get; }</c> / <c>UpdatedAt { get; }</c> where the class does not), and
+///     which it declares <c>public Moment CreatedAt { get; }</c> / <c>UpdatedAt { get; }</c> where the class does not), and
 ///     takes the setter off a stamp: <c>{ get; private set; }</c> becomes <c>{ get; }</c>.
 /// </summary>
 /// <remarks>
@@ -137,7 +137,7 @@ public sealed class RetiredStorageMarkerCodeFixProvider : CodeFixProvider
         return stamps;
     }
 
-    // `public Timestamp CreatedAt { get; }` after the opening brace, at the members' indentation. Named in full where the file
+    // `public Moment CreatedAt { get; }` after the opening brace, at the members' indentation. Named in full where the file
     // has no `using Rask.Values;`.
     private static TextChange? Insertion(TypeDeclarationSyntax declaration, SourceText text, List<string> stamps)
     {
@@ -146,7 +146,7 @@ public sealed class RetiredStorageMarkerCodeFixProvider : CodeFixProvider
             return null;
         }
 
-        var type = UsesRaskValues(declaration) ? "Timestamp" : "Rask.Values.Timestamp";
+        var type = UsesRaskValues(declaration) ? "Moment" : "Rask.Values.Moment";
         var indent = declaration.Members.FirstOrDefault() is { } first
             ? Indentation(text, first.GetFirstToken().SpanStart)
             : Indentation(text, declaration.OpenBraceToken.SpanStart) + "    ";

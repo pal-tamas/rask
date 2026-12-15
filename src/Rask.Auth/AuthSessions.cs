@@ -43,7 +43,7 @@ internal sealed class AuthSessions<TContext, TUser, TKey>(
     {
         var now = clock.GetUtcNow();
         var session = Session.Start(
-            userId, ipAddress, userAgent, persistent, Timestamp.At(now), Timestamp.At(options.ExpiresAt(now, lifetime)));
+            userId, ipAddress, userAgent, persistent, Moment.At(now), Moment.At(options.ExpiresAt(now, lifetime)));
 
         var db = await contexts.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
         await using (db.ConfigureAwait(false))
@@ -188,10 +188,10 @@ internal sealed class AuthSessions<TContext, TUser, TKey>(
             if (used && found is not null && found.ExpiresAt.Utc > now && now - found.LastSeenAt.Utc >= Session.TouchInterval)
             {
                 // A slide never crosses the daily expiry, and a row from before it was set is brought under it.
-                var expiresAt = Timestamp.At(slide && options.SlidingExpiration
+                var expiresAt = Moment.At(slide && options.SlidingExpiration
                     ? options.ExpiresAt(now, options.ExpireTimeSpan)
                     : options.ExpiresAt(now, found.ExpiresAt.Utc - now));
-                await TouchAsync(db, sessionId, Timestamp.At(now), expiresAt, cancellationToken).ConfigureAwait(false);
+                await TouchAsync(db, sessionId, Moment.At(now), expiresAt, cancellationToken).ConfigureAwait(false);
             }
 
             sound = true;
@@ -218,7 +218,7 @@ internal sealed class AuthSessions<TContext, TUser, TKey>(
 
     // At most once a minute: a write per request would make every page view a database write.
     private static Task<int> TouchAsync(
-        TContext db, Guid sessionId, Timestamp now, Timestamp expiresAt, CancellationToken cancellationToken) =>
+        TContext db, Guid sessionId, Moment now, Moment expiresAt, CancellationToken cancellationToken) =>
         db.Set<Session>()
             .Where(s => s.Id == sessionId)
             .ExecuteUpdateAsync(
@@ -271,7 +271,7 @@ internal sealed class AuthSessions<TContext, TUser, TKey>(
 
     public async Task<bool> ActInTenantAsync(Guid sessionId, Guid? tenant, CancellationToken cancellationToken = default)
     {
-        var now = Timestamp.At(clock.GetUtcNow());
+        var now = Moment.At(clock.GetUtcNow());
         var db = await contexts.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
         await using (db.ConfigureAwait(false))
         {
@@ -302,7 +302,7 @@ internal sealed class AuthSessions<TContext, TUser, TKey>(
                 return;
             }
 
-            session.End(Timestamp.At(clock.GetUtcNow()));
+            session.End(Moment.At(clock.GetUtcNow()));
             await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         }
     }
@@ -312,14 +312,14 @@ internal sealed class AuthSessions<TContext, TUser, TKey>(
         var db = await contexts.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
         await using (db.ConfigureAwait(false))
         {
-            var ended = await Session.EndAll(db, userId, except, Timestamp.At(clock.GetUtcNow()), cancellationToken)
+            var ended = await Session.EndAll(db, userId, except, Moment.At(clock.GetUtcNow()), cancellationToken)
                 .ConfigureAwait(false);
             await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
             return ended;
         }
     }
 
-    private sealed record Row(TUser User, Timestamp ExpiresAt, Timestamp LastSeenAt, Guid? ActingInTenant)
+    private sealed record Row(TUser User, Moment ExpiresAt, Moment LastSeenAt, Guid? ActingInTenant)
     {
         // What the user signs in with, for an account that signs in by name; its address otherwise, which needs no copy.
         public string? Name { get; init; }
@@ -327,7 +327,7 @@ internal sealed class AuthSessions<TContext, TUser, TKey>(
         public string SignInName => Name ?? User.Email;
     }
 
-    private sealed record SessionRow(Guid UserId, Timestamp ExpiresAt, Timestamp LastSeenAt, Guid? ActingInTenant);
+    private sealed record SessionRow(Guid UserId, Moment ExpiresAt, Moment LastSeenAt, Guid? ActingInTenant);
 
     // Everything of a user's row that reaches their principal.
     private sealed record Issued(

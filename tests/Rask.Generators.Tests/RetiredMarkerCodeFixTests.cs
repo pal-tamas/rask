@@ -135,7 +135,7 @@ public class RetiredMarkerCodeFixTests
 
                 public string Note { get; private set; } = "";
 
-                public Timestamp? ArchivedAt { get; }
+                public Moment? ArchivedAt { get; }
 
                 public new void Archive() => base.Archive();
 
@@ -167,7 +167,7 @@ public class RetiredMarkerCodeFixTests
             {
                 public string Note { get; private set; } = "";
 
-                public Timestamp? ArchivedAt { get; }
+                public Moment? ArchivedAt { get; }
 
                 internal new void Archive() => base.Archive();
 
@@ -186,7 +186,7 @@ public class RetiredMarkerCodeFixTests
             public sealed class Order : Aggregate<Guid>, ISoftDeletes
             {
                 public static Order Opened() => new();
-                private Timestamp? ArchivedAt { get; }
+                private Moment? ArchivedAt { get; }
                 public new void Archive() => base.Archive();
             }
             """;
@@ -200,7 +200,7 @@ public class RetiredMarkerCodeFixTests
             public sealed class Order : Aggregate<Guid>
             {
                 public static Order Opened() => new();
-                private Timestamp? ArchivedAt { get; }
+                private Moment? ArchivedAt { get; }
                 public new void Archive() => base.Archive();
 
                 public new void Restore() => base.Restore();
@@ -222,7 +222,7 @@ public class RetiredMarkerCodeFixTests
 
         Assert.Contains(
             "public sealed partial class Tag : Aggregate<int>\n{\n    public static Task<Tag> Create(CreateRequest r) => Create<Tag>(r);\n\n"
-            + "    public Timestamp? ArchivedAt { get; }\n\n    public new void Archive() => base.Archive();\n\n"
+            + "    public Moment? ArchivedAt { get; }\n\n    public new void Archive() => base.Archive();\n\n"
             + "    public new void Restore() => base.Restore();\n}",
             fixed_, StringComparison.Ordinal);
     }
@@ -349,7 +349,7 @@ public class RetiredMarkerCodeFixTests
         var again = await CodeFixHarness.AnalyzerDiagnosticsAsync(new RetiredMarkerAnalyzer(), fixed_, "Rask.Data");
         Assert.DoesNotContain(again, static d => d.Id == "RASK351");
         Assert.Single(Normal(fixed_).Split("public new void Delete() => base.Delete();").Skip(1));
-        Assert.Single(Normal(fixed_).Split("public Timestamp? ArchivedAt { get; }").Skip(1));
+        Assert.Single(Normal(fixed_).Split("public Moment? ArchivedAt { get; }").Skip(1));
         Assert.Single(Normal(fixed_).Split("public new void Restore() => base.Restore();").Skip(1));
     }
 

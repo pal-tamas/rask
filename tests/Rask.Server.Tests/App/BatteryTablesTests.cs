@@ -79,7 +79,7 @@ public sealed class BatteryTablesTests
         var operations = context.GetService<IMigrationsModelDiffer>().GetDifferences(snapshot.GetRelationalModel(), model.GetRelationalModel());
 
         // The times that were columns then: one added since (the outbox's NextAttemptAt) is its own migration's to add.
-        var times = TimestampColumns(model);
+        var times = MomentColumns(model);
         times.IntersectWith(Columns(snapshot));
         Assert.Contains(times, t => t.Table == model.FindEntityType(typeof(Job))!.GetTableName());
         Assert.Contains(times, t => t.Table == model.FindEntityType(typeof(RecurringJobState))!.GetTableName());
@@ -106,10 +106,10 @@ public sealed class BatteryTablesTests
         Assert.False(differ.HasDifferences(model.GetRelationalModel(), model.GetRelationalModel()));
     }
 
-    // Every column a Timestamp is stored in, as (table, column).
-    private static HashSet<(string Table, string Column)> TimestampColumns(IModel model) =>
+    // Every column a Moment is stored in, as (table, column).
+    private static HashSet<(string Table, string Column)> MomentColumns(IModel model) =>
         [.. model.GetEntityTypes()
-            .SelectMany(e => e.GetProperties().Where(p => p.ClrType == typeof(Rask.Values.Timestamp))
+            .SelectMany(e => e.GetProperties().Where(p => p.ClrType == typeof(Rask.Values.Moment))
                 .Select(p => (e.GetTableName()!, p.GetColumnName())))];
 
     // Every column of a model, as (table, column).

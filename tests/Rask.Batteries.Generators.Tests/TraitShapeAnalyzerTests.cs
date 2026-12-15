@@ -31,7 +31,7 @@ public class TraitShapeAnalyzerTests
         const string source = """
             using Rask.Data;
             namespace Yard;
-            public sealed class Line : Entity<int> { public global::Rask.Values.Timestamp CreatedAt { get; } public global::Rask.Values.Timestamp UpdatedAt { get; } }
+            public sealed class Line : Entity<int> { public global::Rask.Values.Moment CreatedAt { get; } public global::Rask.Values.Moment UpdatedAt { get; } }
             """;
 
         var diagnostics = await ModelStateAnalyzerHarness.RunAsync(new TraitShapeAnalyzer(), source);

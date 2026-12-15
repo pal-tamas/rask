@@ -2,6 +2,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Linq.Expressions;
 using System.Reflection;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata;
 using Rask.Values;
 
 namespace Rask.Data;
@@ -12,26 +13,30 @@ namespace Rask.Data;
 /// </summary>
 internal static class ArchivedRowsFilter
 {
-    // EF.Property<Timestamp?>(entity, name), captured from a real expression rather than through MakeGenericMethod — no
-    // reflection for the trimmer to be unable to follow.
-    private static readonly MethodInfo EfPropertyTimestamp =
-        ((MethodCallExpression)((Expression<Func<object, Timestamp?>>)(e => EF.Property<Timestamp?>(e, Columns.ArchivedAt))).Body)
+    // EF.Property<Moment?>(entity, name), captured from a real expression rather than through MakeGenericMethod — no
+    // reflection for the trimmer to be unable to follow. For a column no member of the class maps: a read face's shadow one.
+    private static readonly MethodInfo EfPropertyMoment =
+        ((MethodCallExpression)((Expression<Func<object, Moment?>>)(e => EF.Property<Moment?>(e, Columns.ArchivedAt))).Body)
         .Method;
 
     /// <summary><paramref name="rows" /> narrowed to what <paramref name="which" /> asks, when the set can be archived.</summary>
     internal static IQueryable<T> Apply<[DynamicallyAccessedMembers(DataTrimming.Entity)] T>(IQueryable<T> rows, DbContext context, ArchivedRows which)
         where T : class =>
         which == ArchivedRows.Shown || !ConventionRegistry.IsArchivable(typeof(T)) ||
-        context.Model.FindEntityType(typeof(T))?.FindProperty(Columns.ArchivedAt) is null
+        context.Model.FindEntityType(typeof(T))?.FindProperty(Columns.ArchivedAt) is not { } archivedAt
             ? rows
-            : rows.Where(Filter<T>(archived: which == ArchivedRows.Only));
+            : rows.Where(Filter<T>(archivedAt, archived: which == ArchivedRows.Only));
 
-    // `e => EF.Property<Timestamp?>(e, "ArchivedAt") == null`, a reference compared with null, never the record's own ==.
-    private static Expression<Func<T, bool>> Filter<T>(bool archived)
+    // `e => e.ArchivedAt == null`, a reference compared with null, never the record's own ==. The member EF mapped — the
+    // declared property, or the backing field of a private one — not a lookup by name, so a moment of the app's own declared
+    // from Moment reads as its own type; a shadow column is read by name.
+    private static Expression<Func<T, bool>> Filter<T>(IReadOnlyProperty archivedAt, bool archived)
     {
         var row = Expression.Parameter(typeof(T), "e");
-        var archivedAt = Expression.Call(EfPropertyTimestamp, row, Expression.Constant(Columns.ArchivedAt));
-        var isNull = Expression.ReferenceEqual(archivedAt, Expression.Constant(null, typeof(Timestamp)));
+        Expression value = ((MemberInfo?)archivedAt.PropertyInfo ?? archivedAt.FieldInfo) is { } member
+            ? Expression.MakeMemberAccess(row, member)
+            : Expression.Call(EfPropertyMoment, row, Expression.Constant(Columns.ArchivedAt));
+        var isNull = Expression.ReferenceEqual(value, Expression.Constant(null, value.Type));
         return Expression.Lambda<Func<T, bool>>(archived ? Expression.Not(isNull) : isNull, row);
     }
 }

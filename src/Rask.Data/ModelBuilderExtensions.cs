@@ -17,7 +17,7 @@ public static class ModelBuilderExtensions
     /// <summary>
     /// Gives every entity the framework's columns and the behaviour that goes with them: every
     /// <see cref="Entity{TId}"/> gets <c>CreatedAt</c>/<c>UpdatedAt</c>, and every <see cref="Aggregate{TId}"/> also
-    /// gets <c>Version</c> as its optimistic-concurrency token and, when it declares one, its <c>Timestamp? ArchivedAt</c>.
+    /// gets <c>Version</c> as its optimistic-concurrency token and, when it declares one, its <c>Moment? ArchivedAt</c>.
     /// </summary>
     /// <remarks>
     /// <para>
@@ -85,7 +85,7 @@ public static class ModelBuilderExtensions
         }
 #pragma warning restore S3267
 
-        MapTimestamps(modelBuilder, entityTypes);
+        MapMoments(modelBuilder, entityTypes);
         UseChildFields(entityTypes);
         IgnoreComputedProperties(modelBuilder, entityTypes);
         MapValueCollections(modelBuilder, entityTypes);
@@ -98,11 +98,11 @@ public static class ModelBuilderExtensions
         return modelBuilder;
     }
 
-    // A Timestamp an entity declares — Rask's own tables' times, an account's EmailConfirmedAt — is a column of the
+    // A Moment an entity declares — Rask's own tables' times, an account's EmailConfirmedAt — is a column of the
     // instant it holds, whichever context maps the class: EF Core's convention would take the record for an entity of its
     // own. The stamps (CreatedAt, UpdatedAt) are [NotMapped] and the traits map them; a property the entity's
     // own configuration already gave a converter keeps it.
-    private static void MapTimestamps(ModelBuilder modelBuilder, List<IMutableEntityType> entityTypes)
+    private static void MapMoments(ModelBuilder modelBuilder, List<IMutableEntityType> entityTypes)
     {
 #pragma warning disable S3267 // ClrType's trimmer annotation survives a local, not a Select projection
         foreach (var entityType in entityTypes)
@@ -115,13 +115,13 @@ public static class ModelBuilderExtensions
 
             foreach (var property in clrType.GetProperties(BindingFlags.Instance | BindingFlags.Public))
             {
-                if (property.PropertyType != typeof(Timestamp) || property.IsDefined(typeof(NotMappedAttribute), inherit: true) ||
+                if (property.PropertyType != typeof(Moment) || property.IsDefined(typeof(NotMappedAttribute), inherit: true) ||
                     entityType.IsIgnored(property.Name) || entityType.FindProperty(property.Name)?.GetValueConverter() is not null)
                 {
                     continue;
                 }
 
-                ValueObjectColumn.MapTimestamp(modelBuilder.Entity(clrType).Property(property.Name));
+                ValueObjectColumn.MapMoment(modelBuilder.Entity(clrType).Property(property.Name));
             }
         }
 #pragma warning restore S3267
@@ -218,16 +218,16 @@ public static class ModelBuilderExtensions
         }
     }
 
-    // The stamps the class declares — `public Timestamp CreatedAt { get; }` — each a column of the instant it
+    // The stamps the class declares — `public Moment CreatedAt { get; }` — each a column of the instant it
     // holds, which AuditingInterceptor stamps. A class that declares none has none: nothing is inherited.
     private static void ApplyTimestamps(EntityTypeBuilder builder, [DynamicallyAccessedMembers(DataTrimming.Entity)] Type clrType)
     {
 #pragma warning disable S3267 // clrType's trimmer annotation survives the loop, not a lambda's capture
         foreach (var column in Stamps)
         {
-            if (TimestampColumn.IsDeclared(clrType, column))
+            if (StampColumn.IsDeclared(clrType, column))
             {
-                TimestampColumn.Map(builder, column);
+                StampColumn.Map(builder, column);
             }
         }
 #pragma warning restore S3267
@@ -247,14 +247,14 @@ public static class ModelBuilderExtensions
         RowVersionColumn.Map(builder);
     }
 
-    // Only for an aggregate or a child that declares `public Timestamp? ArchivedAt { get; }`. No query filter:
+    // Only for an aggregate or a child that declares `public Moment? ArchivedAt { get; }`. No query filter:
     // an archived row is left out of a list by the read (ModelQuery), never by the model, so a row that points at it still
     // joins it and shows its name. A class without one is left alone: an ArchivedAt of another type is its own column.
     private static void ApplyArchive(EntityTypeBuilder builder, Type clrType)
     {
         if (ConventionRegistry.IsArchivable(clrType))
         {
-            TimestampColumn.Map(builder, Columns.ArchivedAt);
+            StampColumn.Map(builder, Columns.ArchivedAt);
         }
     }
 

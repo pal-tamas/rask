@@ -11,7 +11,7 @@ namespace Rask.Batteries.Generators.Analyzers;
 /// <summary>
 ///     RASK365 — a retired storage marker: the property is the declaration. <c>IVersioned</c> (every aggregate has a
 ///     <c>Version</c>), <c>IHasTimestamps</c> / <c>IHasCreatedAt</c> / <c>IHasUpdatedAt</c> (a declared
-///     <c>public Timestamp CreatedAt { get; }</c> is the column, which Rask stamps) and <c>IInfrastructure</c> (Rask's own
+///     <c>public Moment CreatedAt { get; }</c> is the column, which Rask stamps) and <c>IInfrastructure</c> (Rask's own
 ///     plumbing only) — each an error; and a stamp declared with a setter, <c>{ get; private set; }</c>, which Rask alone
 ///     writes — a suggestion.
 /// </summary>
@@ -45,7 +45,7 @@ public sealed class RetiredStorageMarkerAnalyzer : DiagnosticAnalyzer
         DiagnosticSeverity.Error,
         isEnabledByDefault: true,
         description: "No marker interface says what a table stores. Every aggregate has a Version concurrency token; a "
-                     + "declared 'public Timestamp CreatedAt { get; }' or 'UpdatedAt { get; }' is the column, and Rask stamps "
+                     + "declared 'public Moment CreatedAt { get; }' or 'UpdatedAt { get; }' is the column, and Rask stamps "
                      + "it on save; Rask knows its own plumbing tables, and a table of the app's that is truly plumbing is not "
                      + "an aggregate. A stamp declared with a setter is reported as a suggestion: Rask alone writes it.",
         helpLinkUri: DiagnosticHelp.Link(Id));
@@ -92,17 +92,17 @@ public sealed class RetiredStorageMarkerAnalyzer : DiagnosticAnalyzer
     private static string? WhyRetired(string marker) => marker switch
     {
         Versioned => "every aggregate has a Version, and a save from a stale copy is refused — take it off",
-        Timestamps => "declare 'public Timestamp CreatedAt { get; }' and 'public Timestamp UpdatedAt { get; }', which Rask "
+        Timestamps => "declare 'public Moment CreatedAt { get; }' and 'public Moment UpdatedAt { get; }', which Rask "
                       + "stamps on save, and take it off",
-        CreatedAt => "declare 'public Timestamp CreatedAt { get; }', which Rask stamps when the row is added, and take it off",
-        UpdatedAt => "declare 'public Timestamp UpdatedAt { get; }', which Rask stamps whenever a save changes the row, and "
+        CreatedAt => "declare 'public Moment CreatedAt { get; }', which Rask stamps when the row is added, and take it off",
+        UpdatedAt => "declare 'public Moment UpdatedAt { get; }', which Rask stamps whenever a save changes the row, and "
                      + "take it off",
         Infrastructure => "Rask knows its own plumbing tables, and a table of the app's that is truly plumbing is not an "
                           + "aggregate — take it off",
         _ => null,
     };
 
-    // `public Timestamp CreatedAt { get; private set; }`: Rask writes a stamp through its backing field, so it needs no setter
+    // `public Moment CreatedAt { get; private set; }`: Rask writes a stamp through its backing field, so it needs no setter
     // and nothing else should have one. Rask's own plumbing that stamps its own rows (a cache entry, a stored file) aside.
     private static void AnalyzeStamp(SymbolAnalysisContext context)
     {

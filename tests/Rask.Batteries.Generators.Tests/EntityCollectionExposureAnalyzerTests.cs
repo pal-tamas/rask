@@ -15,16 +15,16 @@ public class EntityCollectionExposureAnalyzerTests
             using Rask.Data;
             namespace Shop;
             public sealed class OrderLine : Aggregate<Guid> {
-                public global::Rask.Values.Timestamp CreatedAt { get; }
-                public global::Rask.Values.Timestamp UpdatedAt { get; }
+                public global::Rask.Values.Moment CreatedAt { get; }
+                public global::Rask.Values.Moment UpdatedAt { get; }
 
                 public new void Delete() => base.Delete();
             }
             public sealed record Money(decimal Amount, string Currency);
             public sealed class Order : Aggregate<Guid>
             {
-                public global::Rask.Values.Timestamp CreatedAt { get; }
-                public global::Rask.Values.Timestamp UpdatedAt { get; }
+                public global::Rask.Values.Moment CreatedAt { get; }
+                public global::Rask.Values.Moment UpdatedAt { get; }
 
                 {{members}}
 
@@ -138,8 +138,8 @@ public class EntityCollectionExposureAnalyzerTests
             using Rask.Data;
             namespace Shop;
             public sealed class OrderLine : Aggregate<Guid> {
-                public global::Rask.Values.Timestamp CreatedAt { get; }
-                public global::Rask.Values.Timestamp UpdatedAt { get; }
+                public global::Rask.Values.Moment CreatedAt { get; }
+                public global::Rask.Values.Moment UpdatedAt { get; }
 
                 public new void Delete() => base.Delete();
             }
@@ -155,12 +155,12 @@ public class EntityCollectionExposureAnalyzerTests
             using Rask.Data;
             namespace Shop;
             public sealed class Note : Aggregate<Guid> {
-                public global::Rask.Values.Timestamp CreatedAt { get; }
-                public global::Rask.Values.Timestamp UpdatedAt { get; }
+                public global::Rask.Values.Moment CreatedAt { get; }
+                public global::Rask.Values.Moment UpdatedAt { get; }
 
                 public new void Delete() => base.Delete();
             }
-            public abstract class Annotated : Aggregate<Guid> { public global::Rask.Values.Timestamp CreatedAt { get; } public global::Rask.Values.Timestamp UpdatedAt { get; } public List<Note> Notes { get; } = [];
+            public abstract class Annotated : Aggregate<Guid> { public global::Rask.Values.Moment CreatedAt { get; } public global::Rask.Values.Moment UpdatedAt { get; } public List<Note> Notes { get; } = [];
 
                 public new void Delete() => base.Delete();
             }

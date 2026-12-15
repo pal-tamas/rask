@@ -14,15 +14,15 @@ public class ModelStateCodeFixTests
         using Rask.Data;
         namespace Shop;
         public sealed class OrderLine : Aggregate<Guid> {
-            public global::Rask.Values.Timestamp CreatedAt { get; }
-            public global::Rask.Values.Timestamp UpdatedAt { get; }
+            public global::Rask.Values.Moment CreatedAt { get; }
+            public global::Rask.Values.Moment UpdatedAt { get; }
 
             public new void Delete() => base.Delete();
         }
         public sealed class Order : Aggregate<Guid>
         {
-            public global::Rask.Values.Timestamp CreatedAt { get; }
-            public global::Rask.Values.Timestamp UpdatedAt { get; }
+            public global::Rask.Values.Moment CreatedAt { get; }
+            public global::Rask.Values.Moment UpdatedAt { get; }
 
             {{members}}
 
@@ -70,7 +70,7 @@ public class ModelStateCodeFixTests
             {
                 public string City { get; init; } = "";
             }
-            public sealed class Customer : Aggregate<System.Guid> { public global::Rask.Values.Timestamp CreatedAt { get; } public global::Rask.Values.Timestamp UpdatedAt { get; } public Address Home { get; private set; } = new();
+            public sealed class Customer : Aggregate<System.Guid> { public global::Rask.Values.Moment CreatedAt { get; } public global::Rask.Values.Moment UpdatedAt { get; } public Address Home { get; private set; } = new();
 
                 public new void Delete() => base.Delete();
             }
@@ -125,7 +125,7 @@ public class ModelStateCodeFixTests
             using Rask.Data;
             namespace Shop;
             public record struct Weight(decimal Grams);
-            public sealed class Parcel : Aggregate<System.Guid> { public global::Rask.Values.Timestamp CreatedAt { get; } public global::Rask.Values.Timestamp UpdatedAt { get; } public Weight Weight { get; private set; }
+            public sealed class Parcel : Aggregate<System.Guid> { public global::Rask.Values.Moment CreatedAt { get; } public global::Rask.Values.Moment UpdatedAt { get; } public Weight Weight { get; private set; }
 
                 public new void Delete() => base.Delete();
             }
@@ -189,15 +189,15 @@ public class ModelStateCodeFixTests
             using Rask.Data;
             namespace Shop;
             public sealed class OrderLine : Aggregate<Guid> {
-                public global::Rask.Values.Timestamp CreatedAt { get; }
-                public global::Rask.Values.Timestamp UpdatedAt { get; }
+                public global::Rask.Values.Moment CreatedAt { get; }
+                public global::Rask.Values.Moment UpdatedAt { get; }
 
                 public new void Delete() => base.Delete();
             }
             public sealed class Order : Aggregate<Guid>
             {
-                public global::Rask.Values.Timestamp CreatedAt { get; }
-                public global::Rask.Values.Timestamp UpdatedAt { get; }
+                public global::Rask.Values.Moment CreatedAt { get; }
+                public global::Rask.Values.Moment UpdatedAt { get; }
 
                 public List<OrderLine> Lines { get; private set; } = new();
                 public void Add(OrderLine line) => Lines.Add(line);
@@ -258,15 +258,15 @@ public class ModelStateCodeFixTests
             using Rask.Data;
             namespace Shop;
             public sealed class OrderLine : Aggregate<Guid> {
-                public global::Rask.Values.Timestamp CreatedAt { get; }
-                public global::Rask.Values.Timestamp UpdatedAt { get; }
+                public global::Rask.Values.Moment CreatedAt { get; }
+                public global::Rask.Values.Moment UpdatedAt { get; }
 
                 public new void Delete() => base.Delete();
             }
             public sealed class Order : Aggregate<Guid>
             {
-                public global::Rask.Values.Timestamp CreatedAt { get; }
-                public global::Rask.Values.Timestamp UpdatedAt { get; }
+                public global::Rask.Values.Moment CreatedAt { get; }
+                public global::Rask.Values.Moment UpdatedAt { get; }
 
                 public System.Collections.Generic.List<OrderLine> Lines { get; } = [];
 

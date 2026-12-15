@@ -230,7 +230,7 @@ internal sealed class BulkInsertPlan
 
         return createdAt is null || updatedAt is null
             ? null
-            : new BulkTimestamps(BuildObjectSetter<TEntity>(createdAt), BuildObjectSetter<TEntity>(updatedAt), createdAt.ClrType);
+            : new BulkTimestamps(BuildObjectSetter<TEntity>(createdAt), BuildObjectSetter<TEntity>(updatedAt), createdAt);
     }
 
     // The REGISTRY decides, as it does for the interceptor's stamp: a table that is not partitioned may keep a TenantId of

@@ -22,13 +22,13 @@ internal sealed class PushSubscriberConfiguration : IEntityTypeConfiguration<Pus
         entity.HasIndex(s => s.UserId);
         entity.Ignore(s => s.Subscription);
         // Rask's own moment: stored as the UTC instant it holds, on any context.
-        ValueObjectColumn.MapTimestamp(entity.Property(s => s.ExpiresAt));
-        ValueObjectColumn.MapTimestamp(entity.Property(s => s.RefusedAt));
+        ValueObjectColumn.MapMoment(entity.Property(s => s.ExpiresAt));
+        ValueObjectColumn.MapMoment(entity.Property(s => s.RefusedAt));
 
         // A subscription the push service refused, or one past the expiry its browser gave, can never be sent to again:
         // deleted daily at 03:00 (Prune:PushSubscriber; Rask:Jobs:Prune:PushSubscriber:Keep|At|Off).
         entity.Prune(
-            (s, keep) => s.RefusedAt < Timestamp.At(Clock.Now - keep) || s.ExpiresAt < Timestamp.At(Clock.Now - keep),
+            (s, keep) => s.RefusedAt < Moment.At(Clock.Now - keep) || s.ExpiresAt < Moment.At(Clock.Now - keep),
             keep: TimeSpan.Zero);
         // Mapped explicitly, and the table is deliberately not IBelongsTo<Tenant>: a broadcast from a background
         // job has no tenant to filter by. The tenant is data on the row.

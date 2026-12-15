@@ -8,8 +8,8 @@ namespace Rask.Data.Tests;
 // generated, so the generated Create (or New) is what assigns it. Saved the way every write is — through a context.
 public sealed partial class Coupon : Aggregate<int>
 {
-    public global::Rask.Values.Timestamp CreatedAt { get; }
-    public global::Rask.Values.Timestamp UpdatedAt { get; }
+    public global::Rask.Values.Moment CreatedAt { get; }
+    public global::Rask.Values.Moment UpdatedAt { get; }
 
     private Coupon() { }
 
@@ -23,8 +23,8 @@ public sealed partial class Coupon : Aggregate<int>
 // An integer key the application assigns — a table numbered by something other than the store's identity.
 public sealed partial class Chit : Aggregate<int>
 {
-    public global::Rask.Values.Timestamp CreatedAt { get; }
-    public global::Rask.Values.Timestamp UpdatedAt { get; }
+    public global::Rask.Values.Moment CreatedAt { get; }
+    public global::Rask.Values.Moment UpdatedAt { get; }
 
     private Chit() { }
 
@@ -45,8 +45,8 @@ public readonly record struct LockerCode(string Value);
 
 public sealed partial class Locker : Aggregate<LockerCode>
 {
-    public global::Rask.Values.Timestamp CreatedAt { get; }
-    public global::Rask.Values.Timestamp UpdatedAt { get; }
+    public global::Rask.Values.Moment CreatedAt { get; }
+    public global::Rask.Values.Moment UpdatedAt { get; }
 
     private Locker() { }
 
@@ -63,8 +63,8 @@ public sealed partial class Locker : Aggregate<LockerCode>
 // private members; only a round trip shows it can.
 public sealed partial class Parcel : Aggregate<ParcelId>
 {
-    public global::Rask.Values.Timestamp CreatedAt { get; }
-    public global::Rask.Values.Timestamp UpdatedAt { get; }
+    public global::Rask.Values.Moment CreatedAt { get; }
+    public global::Rask.Values.Moment UpdatedAt { get; }
 
     private Parcel() { }
 

@@ -49,9 +49,9 @@ belongs to and in the CHANGELOG's *Unreleased* section until the next release sh
 | Removed | Use instead |
 | --- | --- |
 | `ITimestamped`, `IVersioned`, `IValueObject`, `[SkipModel]` | The traits a table carries are marker interfaces beside the aggregate's base (`IHasTimestamps`, `IVersioned`, …); the operations are public one-liners the aggregate writes (`Create`, `Update`, `Delete`), read like a sentence. See [Domain modelling](domain.md). |
-| `ISoftDeletes`, `ISoftDeletable` (and `DeletedAt`, `SoftDeleteInterceptor`, the query filter that hid deleted rows) | Every delete is a real delete: open it with `public new void Delete() => base.Delete();`. To keep the row, declare [`public Timestamp? ArchivedAt { get; }`](domain.md#archiving-archivedat) and open `Archive()` / `Restore()` — `X.Archive(id, version)` / `X.Restore(id, version)`, `x.ArchivedAt`, `X.Where(…).WithArchived()` for `IgnoreQueryFilters()`. Migrating: drop the `DeletedAt` column, or rename it to `ArchivedAt` (`rask db add`; rows already stamped are then archived, still hidden, and read-only), and delete what was only hidden with `X.DeleteWhere(…)`. `Rask.Auth`'s `Session` no longer soft-deletes: ending it sets `ExpiresAt` to now and the prune removes the row. |
+| `ISoftDeletes`, `ISoftDeletable` (and `DeletedAt`, `SoftDeleteInterceptor`, the query filter that hid deleted rows) | Every delete is a real delete: open it with `public new void Delete() => base.Delete();`. To keep the row, declare [`public Moment? ArchivedAt { get; }`](domain.md#archiving-archivedat) and open `Archive()` / `Restore()` — `X.Archive(id, version)` / `X.Restore(id, version)`, `x.ArchivedAt`, `X.Where(…).WithArchived()` for `IgnoreQueryFilters()`. Migrating: drop the `DeletedAt` column, or rename it to `ArchivedAt` (`rask db add`; rows already stamped are then archived, still hidden, and read-only), and delete what was only hidden with `X.DeleteWhere(…)`. `Rask.Auth`'s `Session` no longer soft-deletes: ending it sets `ExpiresAt` to now and the prune removes the row. |
 | `IVersioned` | Nothing: every aggregate has a `Version`. Every entry comes in two overloads, `X.Op(id, version, …)` (refuses a stale save, what a form uses) and `X.Op(id, …)` (loads the aggregate as it now stands; a direct call without a version is unchecked). |
-| `IHasTimestamps`, `IHasCreatedAt`, `IHasUpdatedAt` | Declare the stamps: `public Timestamp CreatedAt { get; }` and `public Timestamp UpdatedAt { get; }`, get-only. Rask stamps `CreatedAt` on add and `UpdatedAt` on every save that changes the row. Nothing is inherited from `Entity<TId>` any more: a class that declares no stamp has no stamp column. |
+| `IHasTimestamps`, `IHasCreatedAt`, `IHasUpdatedAt` | Declare the stamps: `public Moment CreatedAt { get; }` and `public Moment UpdatedAt { get; }`, get-only. Rask stamps `CreatedAt` on add and `UpdatedAt` on every save that changes the row. Nothing is inherited from `Entity<TId>` any more: a class that declares no stamp has no stamp column. |
 | `IInfrastructure` | Nothing: Rask knows its own plumbing tables, and an app table that is plumbing is not an aggregate. |
 | `IBroadcasts` | Nothing: every committed save already outdates every open live query that reads it, across sessions ([RASK208](diagnostics.md#rask208)). |
 | `IHasForm`, `IHasCreateForm`, `IHasUpdateForm` | the `Update` opener and `Form.For(X.Create)` / `Form.For(X.Update, id)` ([RASK207](diagnostics.md#rask207)). |
@@ -62,6 +62,12 @@ asked for. A stamp declared with a setter is an Info, and the quick-fix makes it
 it produces one migration that adds `Version` (default 1) to each aggregate table that lacked it, so existing rows
 start at 1 and new rows start at 1. A call that passed no version before (an aggregate that was not `IVersioned`) now
 binds the unchecked overload and behaves as it did.
+
+## Values
+
+| Removed | Use instead |
+| --- | --- |
+| `Timestamp` (not yet in a release; on `main`) | `Moment`, held as it is: `public Moment CreatedAt { get; }`, `Moment.Now`, `Moment.At(instant)`, `Moment.Create(utc)` — the same members, the same UTC column (`timestamptz` on PostgreSQL, `datetime2` on SQL Server, the same text on SQLite) and the same wire, so the next migration is empty. [RASK368](diagnostics.md#rask368)'s quick-fix writes `Moment` in place of `Timestamp`, and Fix all does a whole solution. Not called a timestamp because SQL Server's `timestamp` is a row version and PostgreSQL's a wall-clock time without a zone. `Day` is held as it is the same way (`new Day(date)`). |
 
 ## The UI kit
 

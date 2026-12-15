@@ -9,8 +9,8 @@ namespace Rask.Outbox.Tests;
 // An entity that raises an outbox event on creation.
 public sealed class Order : Aggregate<Guid>
 {
-    public global::Rask.Values.Timestamp CreatedAt { get; }
-    public global::Rask.Values.Timestamp UpdatedAt { get; }
+    public global::Rask.Values.Moment CreatedAt { get; }
+    public global::Rask.Values.Moment UpdatedAt { get; }
 
     private Order() { }
 

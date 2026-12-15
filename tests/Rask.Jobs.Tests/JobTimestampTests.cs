@@ -4,7 +4,7 @@ using Rask.Values;
 namespace Rask.Jobs.Tests;
 
 /// <summary>
-///     A job's times are Rask's own <see cref="Timestamp" />s, each column the UTC instant it holds — on a plain context
+///     A job's times are Rask's own <see cref="Moment" />s, each column the UTC instant it holds — on a plain context
 ///     too, which runs no Rask convention — so the two <c>02:30</c>s of an October night in Budapest stay apart.
 /// </summary>
 public sealed class JobTimestampTests
@@ -18,8 +18,8 @@ public sealed class JobTimestampTests
     {
         using var zone = AmbientClock.UseZone(Budapest);
         await using var h = new JobsHarness();
-        var first = Timestamp.At(new DateTimeOffset(2026, 10, 25, 0, 30, 0, TimeSpan.Zero));
-        var second = Timestamp.At(new DateTimeOffset(2026, 10, 25, 1, 30, 0, TimeSpan.Zero));
+        var first = Moment.At(new DateTimeOffset(2026, 10, 25, 0, 30, 0, TimeSpan.Zero));
+        var second = Moment.At(new DateTimeOffset(2026, 10, 25, 1, 30, 0, TimeSpan.Zero));
         var job = Job.For("Some.Job", "{}", first);
         job.Completed(second);
         await using (var db = h.NewContext())
@@ -46,7 +46,7 @@ public sealed class JobTimestampTests
     {
         using var zone = AmbientClock.UseZone(Budapest);
         await using var h = new JobsHarness(start: new DateTimeOffset(2026, 10, 25, 0, 45, 0, TimeSpan.Zero));
-        var due = Timestamp.At(new DateTimeOffset(2026, 10, 25, 1, 30, 0, TimeSpan.Zero));
+        var due = Moment.At(new DateTimeOffset(2026, 10, 25, 1, 30, 0, TimeSpan.Zero));
         await using var db = h.NewContext();
         db.Set<Job>().Add(Job.For("Some.Job", "{}", due));
         await db.SaveChangesAsync(Ct);

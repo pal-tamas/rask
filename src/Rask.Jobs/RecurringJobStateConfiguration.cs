@@ -17,7 +17,7 @@ public sealed class RecurringJobStateConfiguration : IEntityTypeConfiguration<Re
         builder.Ignore(x => x.Version);
         builder.HasKey(x => x.Id);
         builder.Property(x => x.Name).IsRequired().HasMaxLength(200);
-        ValueObjectColumn.MapTimestamp(builder.Property(x => x.LastEnqueuedAt));
+        ValueObjectColumn.MapMoment(builder.Property(x => x.LastEnqueuedAt));
         // The name is still what identifies a recurring job, and still what makes two instances racing to
         // create the row resolve to one winner — as a unique index rather than as the primary key.
         builder.HasIndex(x => x.Name).IsUnique();

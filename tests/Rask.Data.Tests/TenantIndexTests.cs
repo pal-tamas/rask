@@ -8,8 +8,8 @@ namespace Rask.Data.Tests;
 [Index(nameof(Region))]
 public sealed class Carrier : Aggregate<Guid>, IBelongsTo<GuidShop>
 {
-    public global::Rask.Values.Timestamp CreatedAt { get; }
-    public global::Rask.Values.Timestamp UpdatedAt { get; }
+    public global::Rask.Values.Moment CreatedAt { get; }
+    public global::Rask.Values.Moment UpdatedAt { get; }
 
     private Carrier() { }
 

@@ -117,8 +117,8 @@ public static class AuthModelBuilderExtensions
             .IsRequired();
         DeclaredColumn.As(password, PasswordColumn);
 
-        ValueObjectColumn.MapTimestamp(b.Property<Timestamp?>(nameof(IAccount.EmailConfirmedAt)));
-        ValueObjectColumn.MapTimestamp(b.Property<Timestamp?>(nameof(IAccount.PasswordChangedAt)));
+        ValueObjectColumn.MapMoment(b.Property<Moment?>(nameof(IAccount.EmailConfirmedAt)));
+        ValueObjectColumn.MapMoment(b.Property<Moment?>(nameof(IAccount.PasswordChangedAt)));
         b.PrimitiveCollection<IReadOnlyList<string>>(nameof(IAccount.Roles));
     }
 
@@ -130,13 +130,13 @@ public static class AuthModelBuilderExtensions
         b.HasIndex(s => s.UserId);
         b.Property(s => s.IpAddress).HasMaxLength(Session.IpAddressLength);
         b.Property(s => s.UserAgent).HasMaxLength(Session.UserAgentLength);
-        ValueObjectColumn.MapTimestamp(b.Property(s => s.LastSeenAt));
-        ValueObjectColumn.MapTimestamp(b.Property(s => s.ExpiresAt));
+        ValueObjectColumn.MapMoment(b.Property(s => s.LastSeenAt));
+        ValueObjectColumn.MapMoment(b.Property(s => s.ExpiresAt));
 
         // A session that ended or expired keeps its row a day, so a device list can still say "signed out yesterday", then
         // is pruned — hourly, as the sweep before it ran (Prune:Session; Rask:Jobs:Prune:Session:Keep|Every|Off). Ending
         // a session moves its expiry to now, so one column says both.
-        b.Prune((s, keep) => s.ExpiresAt < Timestamp.At(Clock.Now - keep), keep: SessionGrace)
+        b.Prune((s, keep) => s.ExpiresAt < Moment.At(Clock.Now - keep), keep: SessionGrace)
             .Every(TimeSpan.FromHours(1));
     }
 
@@ -177,6 +177,6 @@ public static class AuthModelBuilderExtensions
         b.HasIndex(p => p.CredentialId).IsUnique();
         b.Property(p => p.Name).HasMaxLength(Passkey.NameLength).IsRequired();
         b.Property(p => p.Transports).HasMaxLength(Passkey.TransportsLength);
-        ValueObjectColumn.MapTimestamp(b.Property(p => p.LastUsedAt));
+        ValueObjectColumn.MapMoment(b.Property(p => p.LastUsedAt));
     }
 }

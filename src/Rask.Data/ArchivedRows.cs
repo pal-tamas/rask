@@ -1,6 +1,6 @@
 namespace Rask.Data;
 
-/// <summary>Which rows of an archivable aggregate — one that declares <c>Timestamp? ArchivedAt</c> — a read hands back.</summary>
+/// <summary>Which rows of an archivable aggregate — one that declares <c>Moment? ArchivedAt</c> — a read hands back.</summary>
 internal enum ArchivedRows
 {
     /// <summary>The rows in use: what every read is, unless it says otherwise.</summary>

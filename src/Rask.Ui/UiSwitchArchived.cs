@@ -6,7 +6,7 @@ namespace Rask;
 public static class UiSwitchArchived
 {
     /// <summary>
-    ///     The list's "Archiváltak" filter over an aggregate that declares <c>Timestamp? ArchivedAt</c>: on, the list shows its archived rows —
+    ///     The list's "Archiváltak" filter over an aggregate that declares <c>Moment? ArchivedAt</c>: on, the list shows its archived rows —
     ///     <c>Ui.Switch.ShowsArchived(() =&gt; Archived)</c> in a <see cref="UiFilters" />, and
     ///     <c>Vehicle.Where(…).Archived(Archived)</c> for the rows.
     /// </summary>

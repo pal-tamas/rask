@@ -6,8 +6,8 @@ namespace Rask.Data.Tests;
 /// <summary>A tenant-scoped aggregate: <c>IBelongsTo&lt;GuidShop&gt;</c> on the class, and it never mentions the tenant again.</summary>
 public sealed class Ledger : Aggregate<Guid>, IBelongsTo<GuidShop>
 {
-    public global::Rask.Values.Timestamp CreatedAt { get; }
-    public global::Rask.Values.Timestamp UpdatedAt { get; }
+    public global::Rask.Values.Moment CreatedAt { get; }
+    public global::Rask.Values.Moment UpdatedAt { get; }
 
     private readonly List<LedgerEntry> _entries = [];
 
@@ -43,8 +43,8 @@ public sealed class LedgerEntry : Entity<Guid>
 /// <summary>A tenant-scoped aggregate that READS its tenant, so it declares the column itself.</summary>
 public sealed class Vault : Aggregate<Guid>, IBelongsTo<GuidShop>
 {
-    public global::Rask.Values.Timestamp CreatedAt { get; }
-    public global::Rask.Values.Timestamp UpdatedAt { get; }
+    public global::Rask.Values.Moment CreatedAt { get; }
+    public global::Rask.Values.Moment UpdatedAt { get; }
 
     private Vault() { }
 
@@ -60,8 +60,8 @@ public sealed class Vault : Aggregate<Guid>, IBelongsTo<GuidShop>
 /// <summary>Not partitioned, but it keeps a tenant as data of its own — the shape a queue's rows have.</summary>
 public sealed class Haulier : Aggregate<Guid>
 {
-    public global::Rask.Values.Timestamp CreatedAt { get; }
-    public global::Rask.Values.Timestamp UpdatedAt { get; }
+    public global::Rask.Values.Moment CreatedAt { get; }
+    public global::Rask.Values.Moment UpdatedAt { get; }
 
     private Haulier() { }
 
@@ -80,8 +80,8 @@ public sealed record LedgerOwner(string Reference, Guid? Tenant);
 /// <summary>An aggregate that does not say <c>IBelongsTo</c>, so it is one table for everybody.</summary>
 public sealed class RateCard : Aggregate<Guid>
 {
-    public global::Rask.Values.Timestamp CreatedAt { get; }
-    public global::Rask.Values.Timestamp UpdatedAt { get; }
+    public global::Rask.Values.Moment CreatedAt { get; }
+    public global::Rask.Values.Moment UpdatedAt { get; }
 
     private RateCard() { }
 

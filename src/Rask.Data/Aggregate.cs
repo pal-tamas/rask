@@ -17,11 +17,11 @@ namespace Rask.Data;
 /// </para>
 /// <para>
 /// Every aggregate has a <see cref="Version" />. A table carries the stamps the class declares —
-/// <c>public Timestamp CreatedAt { get; }</c>, <c>public Timestamp UpdatedAt { get; }</c>, which Rask writes on save — and
+/// <c>public Moment CreatedAt { get; }</c>, <c>public Moment UpdatedAt { get; }</c>, which Rask writes on save — and
 /// what it says, read like a sentence: <see cref="IBelongsTo{TTenant}" />. What it may be asked is what it declares: a public
 /// <c>Update(…)</c> gets <c>X.Update(id, version, …)</c>, and a public <c>Delete()</c> — <c>public new void Delete() =&gt;
 /// base.Delete();</c> — gets <c>X.Delete(id)</c> and an editor's Delete. Without one it is never deleted. One that may be
-/// archived declares when it was — <c>public Timestamp? ArchivedAt { get; }</c> — and opens
+/// archived declares when it was — <c>public Moment? ArchivedAt { get; }</c> — and opens
 /// <see cref="Entity{TId}.Archive" /> / <see cref="Entity{TId}.Restore" />. Every aggregate has a domain-events buffer that the
 /// <see cref="DomainEventInterceptor"/> publishes after the change commits.
 /// </para>
@@ -33,7 +33,7 @@ namespace Rask.Data;
 ///
 ///     public new void Delete() =&gt; base.Delete();   // it may be deleted: X.Delete(id), the editor's Delete
 ///
-///     public Timestamp CreatedAt { get; }
+///     public Moment CreatedAt { get; }
 ///
 ///     public string Name { get; private set; } = "";
 ///     public Money Price { get; private set; } = new(0m, "EUR");   // value object: Price_Amount, Price_Currency

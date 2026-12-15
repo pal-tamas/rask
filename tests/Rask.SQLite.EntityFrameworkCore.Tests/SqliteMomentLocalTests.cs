@@ -20,7 +20,7 @@ public sealed class FiledDuty
 
     public DutyStart? Filed { get; set; }
 
-    public Timestamp? Stamped { get; set; }
+    public Moment? Stamped { get; set; }
 }
 
 /// <summary>The duties of <see cref="DutyContext" />, in an app that keeps moments as the wall clock (<see cref="StoredTimes.Local" />).</summary>
@@ -48,7 +48,7 @@ public sealed class FiledDutyContext(DbContextOptions<FiledDutyContext> options)
         var duty = modelBuilder.Entity<FiledDuty>();
         ValueObjectColumn.Map<DutyStart, DateTime>(duty.Property(s => s.Start), v => v.Utc.UtcDateTime);
         ValueObjectColumn.Map<DutyStart, DateTime>(duty.Property(s => s.Filed), v => v.Utc.UtcDateTime);
-        ValueObjectColumn.MapTimestamp(duty.Property(s => s.Stamped));
+        ValueObjectColumn.MapMoment(duty.Property(s => s.Stamped));
         duty.Property(s => s.Filed).StoredInUtc();
         ConventionRegistry.DeclareClockDefault(typeof(FiledDuty), nameof(FiledDuty.Start), utcDateTime: true);
     }
@@ -203,7 +203,7 @@ public sealed class SqliteMomentLocalTests : IAsyncLifetime
             Code = "mixed",
             Start = At(Utc(2026, 7, 8, 10, 0)),
             Filed = At(Utc(2026, 7, 8, 10, 0)),
-            Stamped = Timestamp.At(new DateTimeOffset(2026, 7, 8, 10, 0, 0, TimeSpan.Zero)),
+            Stamped = Moment.At(new DateTimeOffset(2026, 7, 8, 10, 0, 0, TimeSpan.Zero)),
         });
         await context.SaveChangesAsync(Cancellation);
 

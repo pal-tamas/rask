@@ -116,8 +116,8 @@ public sealed class FullTextModelSearchTests : IDisposable
 
 internal sealed class Post : Aggregate<int>
 {
-    public global::Rask.Values.Timestamp CreatedAt { get; }
-    public global::Rask.Values.Timestamp UpdatedAt { get; }
+    public global::Rask.Values.Moment CreatedAt { get; }
+    public global::Rask.Values.Moment UpdatedAt { get; }
 
     public string Title { get; private set; } = string.Empty;
 

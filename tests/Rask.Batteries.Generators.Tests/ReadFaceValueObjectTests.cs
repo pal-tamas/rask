@@ -26,8 +26,8 @@ public class ReadFaceValueObjectTests
         public readonly partial record struct VehicleId(int Value);
         public sealed class Vehicle : Aggregate<VehicleId>
         {
-            public Timestamp CreatedAt { get; }
-            public Timestamp UpdatedAt { get; }
+            public Moment CreatedAt { get; }
+            public Moment UpdatedAt { get; }
 
             private Vehicle() { }
             public Plate Plate { get; private set; } = null!;
@@ -121,8 +121,8 @@ public class ReadFaceValueObjectTests
     {
         var face = Run().GeneratedSource("Fleet_VehicleRead");
 
-        Assert.Contains("public global::Rask.Values.Timestamp CreatedAt { get; init; } = null!;", face, StringComparison.Ordinal);
-        Assert.Contains("public global::Rask.Values.Timestamp UpdatedAt { get; init; } = null!;", face, StringComparison.Ordinal);
+        Assert.Contains("public global::Rask.Values.Moment CreatedAt { get; init; } = null!;", face, StringComparison.Ordinal);
+        Assert.Contains("public global::Rask.Values.Moment UpdatedAt { get; init; } = null!;", face, StringComparison.Ordinal);
     }
 
     [Fact]

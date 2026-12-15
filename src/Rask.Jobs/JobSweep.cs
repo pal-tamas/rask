@@ -24,7 +24,7 @@ internal sealed class JobSweep<TContext>(IDbContextFactory<TContext> contextFact
     /// <summary>Sweeps once: the rows it ended, read after the write, for the caller to log and say.</summary>
     public async Task<IReadOnlyList<Job>> Sweep(CancellationToken cancellationToken)
     {
-        var now = Timestamp.At(timeProvider.GetUtcNow());
+        var now = Moment.At(timeProvider.GetUtcNow());
         var maxAttempts = options.MaxAttempts;
         var token = Guid.NewGuid();
         var db = await contextFactory.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
@@ -41,7 +41,7 @@ internal sealed class JobSweep<TContext>(IDbContextFactory<TContext> contextFact
             .ExecuteUpdateAsync(
                 s => s
                     .SetProperty(j => j.ClaimToken, token)
-                    .SetProperty(j => j.ClaimedUntil, (Timestamp?)null)
+                    .SetProperty(j => j.ClaimedUntil, (Moment?)null)
                     .SetProperty(j => j.Error, Abandoned),
                 cancellationToken)
             .ConfigureAwait(false);

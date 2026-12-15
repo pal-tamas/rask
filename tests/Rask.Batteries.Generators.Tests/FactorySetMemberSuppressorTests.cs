@@ -122,26 +122,26 @@ public class FactorySetMemberSuppressorTests
 
             public sealed class Pump : Aggregate<int>
             {
-                public Timestamp CreatedAt { get; }
-                public Timestamp UpdatedAt { get; private set; }
+                public Moment CreatedAt { get; }
+                public Moment UpdatedAt { get; private set; }
             }
 
             public class Hose : Aggregate<int>
             {
-                protected Timestamp CreatedAt { get; }
-                private Timestamp UpdatedAt { get; }
+                protected Moment CreatedAt { get; }
+                private Moment UpdatedAt { get; }
             }
 
             public sealed class Nozzle : Entity<int>
             {
                 public Nozzle(string grade) { Grade = grade; }
                 public string Grade { get; }
-                public Timestamp CreatedAt { get; }
+                public Moment CreatedAt { get; }
             }
 
             public sealed class Gauge
             {
-                public Timestamp CreatedAt { get; }
+                public Moment CreatedAt { get; }
             }
             """;
 

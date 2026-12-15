@@ -282,7 +282,7 @@ public sealed class AdministeredAccountsTests
     private static async Task<int> SessionCountAsync(NameHarness harness)
     {
         await using var db = harness.NewContext();
-        var now = Timestamp.At(Clock.Now);
+        var now = Moment.At(Clock.Now);
 
         return await db.Set<Session>().CountAsync(s => s.ExpiresAt > now, Cancel);
     }

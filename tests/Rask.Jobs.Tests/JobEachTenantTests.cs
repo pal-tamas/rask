@@ -33,7 +33,7 @@ public sealed class Depot : Aggregate<Guid>
 {
     private Depot() { }
 
-    public Rask.Values.Timestamp? ArchivedAt { get; }
+    public Rask.Values.Moment? ArchivedAt { get; }
 
     public new void Archive() => base.Archive();
 

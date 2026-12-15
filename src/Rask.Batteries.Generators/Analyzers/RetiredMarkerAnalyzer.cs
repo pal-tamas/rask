@@ -19,7 +19,7 @@ namespace Rask.Batteries.Generators.Analyzers;
 ///     The retired interfaces are gone from Rask.Data, so the name binds to nothing (CS0246 beside this); it is matched
 ///     by name. The quick-fix takes <c>IUpdatable</c> off, takes <c>IDeletable</c> off for
 ///     <c>public new void Delete() =&gt; base.Delete();</c> — a <c>Delete()</c> already written is kept, given the
-///     <c>new</c> it needs — and takes <c>ISoftDeletes</c> off for the archive: <c>public Timestamp? ArchivedAt { get; }</c>
+///     <c>new</c> it needs — and takes <c>ISoftDeletes</c> off for the archive: <c>public Moment? ArchivedAt { get; }</c>
 ///     and its <c>Archive()</c> / <c>Restore()</c> openers (Fix all).
 /// </remarks>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
@@ -47,7 +47,7 @@ public sealed class RetiredMarkerAnalyzer : DiagnosticAnalyzer
                      + "Update(…) gets X.Update(id, version, …); a public Delete() — 'public new void Delete() => "
                      + "base.Delete();' — gets X.Delete(id) and an editor's Delete, each of which calls that Delete() first. "
                      + "ISoftDeletes is retired too: archiving replaces soft delete — a row that must be kept declares "
-                     + "'public Timestamp? ArchivedAt { get; }' and opens Archive() and Restore().",
+                     + "'public Moment? ArchivedAt { get; }' and opens Archive() and Restore().",
         helpLinkUri: DiagnosticHelp.Link(Id));
 
     /// <inheritdoc />
@@ -88,7 +88,7 @@ public sealed class RetiredMarkerAnalyzer : DiagnosticAnalyzer
             Deletable when Retired(bound) =>
                 "IDeletable is retired — an aggregate opts into deletion with 'public new void Delete() => base.Delete();'",
             SoftDeletes when Retired(bound) =>
-                "ISoftDeletes is retired — archiving replaces soft delete: declare 'public Timestamp? ArchivedAt { get; }' and "
+                "ISoftDeletes is retired — archiving replaces soft delete: declare 'public Moment? ArchivedAt { get; }' and "
                 + "open 'Archive()' and 'Restore()'",
             _ => null,
         };

@@ -49,7 +49,7 @@ public sealed class PasskeyPruneTests
         byte id = 0;
         foreach (var (name, userId) in passkeys)
         {
-            db.Add(Passkey.Register(userId, name, [++id], [4, 5, 6], -7, 0, backedUp: false, null, Timestamp.Now));
+            db.Add(Passkey.Register(userId, name, [++id], [4, 5, 6], -7, 0, backedUp: false, null, Moment.Now));
         }
 
         await db.SaveChangesAsync(TestContext.Current.CancellationToken);

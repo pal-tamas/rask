@@ -6,8 +6,8 @@ namespace Rask.Data.Tests;
 // concurrency version — and it raises a domain event when renamed.
 public sealed class Widget : Aggregate<Guid>
 {
-    public global::Rask.Values.Timestamp CreatedAt { get; }
-    public global::Rask.Values.Timestamp UpdatedAt { get; }
+    public global::Rask.Values.Moment CreatedAt { get; }
+    public global::Rask.Values.Moment UpdatedAt { get; }
 
     private Widget() { } // EF materialization
 

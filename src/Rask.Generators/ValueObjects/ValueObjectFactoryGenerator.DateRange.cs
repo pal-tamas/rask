@@ -46,12 +46,15 @@ public sealed partial class ValueObjectFactoryGenerator
         type is { Name: "DateRange", ContainingType: null } &&
         string.Equals(type.ContainingNamespace?.ToDisplayString(), "Rask.Values", System.StringComparison.Ordinal);
 
-    // `new ` before a static member a derived range shares with DateRange by signature, so it hides it on purpose.
-    private static string Hides(ValueObject value) => value.DateRange is { Derived: true } ? "new " : "";
+    // `new ` before a static member a derived range shares with DateRange by signature — or a derived moment or day with
+    // Moment or Day — so it hides it on purpose.
+    private static string Hides(ValueObject value) => HidesBase(value) ? "new " : "";
 
-    // What TryCreate's result is caught in: `var`, or a derived range's own type, which DateRange's TryCreate (a result of
-    // DateRange) would otherwise make ambiguous.
-    private static string Made(ValueObject value) => value.DateRange is { Derived: true } ? value.FullyQualifiedName + "?" : "var";
+    private static bool HidesBase(ValueObject value) => value.DateRange is { Derived: true } || value.Held == HeldBase.Derived;
+
+    // What TryCreate's result is caught in: `var`, or a derived range's (moment's, day's) own type, which the base's
+    // TryCreate (a result of the base) would otherwise make ambiguous.
+    private static string Made(ValueObject value) => HidesBase(value) ? value.FullyQualifiedName + "?" : "var";
 
     // `public RefundPeriod(DateOnly From, DateOnly To) : base(From, To) { }` — what the positional parameters of any
     // other value object are; Create makes it through here, EF Core and System.Text.Json bind to it.

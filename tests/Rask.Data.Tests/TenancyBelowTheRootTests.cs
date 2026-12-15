@@ -5,8 +5,8 @@ namespace Rask.Data.Tests;
 /// <summary>A tenant's delivery round: only the root carries the tenant.</summary>
 public sealed class Tour : Aggregate<Guid>, IBelongsTo<GuidShop>
 {
-    public global::Rask.Values.Timestamp CreatedAt { get; }
-    public global::Rask.Values.Timestamp UpdatedAt { get; }
+    public global::Rask.Values.Moment CreatedAt { get; }
+    public global::Rask.Values.Moment UpdatedAt { get; }
 
     private readonly List<Drop> _drops = [];
 

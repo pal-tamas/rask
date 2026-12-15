@@ -17,7 +17,7 @@ namespace Rask.Generators.CodeFixes;
 ///     RASK351 — moves an aggregate off a retired write marker onto the public openers: <c>IUpdatable</c> is taken off for
 ///     <c>public void Update(UpdateRequest r) =&gt; base.Update(r);</c> (unless it writes a public <c>Update</c>);
 ///     <c>IDeletable</c> is taken off for <c>public new void Delete() =&gt; base.Delete();</c>; <c>ISoftDeletes</c> is taken
-///     off for the archive that replaces it — <c>public Timestamp? ArchivedAt { get; }</c> with <c>public new void Archive()
+///     off for the archive that replaces it — <c>public Moment? ArchivedAt { get; }</c> with <c>public new void Archive()
 ///     =&gt; base.Archive();</c> and <c>Restore()</c> on a root, <c>internal new</c> ones on a child (what it declares already
 ///     is kept); an aggregate with no static factory at all, which relied on the retired
 ///     default Create, gets <c>public static Task&lt;X&gt; Create(CreateRequest r) =&gt; Create&lt;X&gt;(r);</c>; and the class is
@@ -40,7 +40,7 @@ public sealed class RetiredMarkerCodeFixProvider : RaskCodeFixProvider<SimpleBas
     private const string SoftDeletes = "ISoftDeletes";
     private const string DeleteMember = "public new void Delete() => base.Delete();";
     private const string UpdateMember = "public void Update(UpdateRequest r) => base.Update(r);";
-    private const string ArchivedAtMember = "public Timestamp? ArchivedAt { get; }";
+    private const string ArchivedAtMember = "public Moment? ArchivedAt { get; }";
 
     // The markers in the order their fixes take the openers, and the members before the closing brace.
     private static readonly string[] OpenerMarkers = [Updatable, Deletable, SoftDeletes];

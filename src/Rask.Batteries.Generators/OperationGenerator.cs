@@ -349,7 +349,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         return named is { Constant: false } ? null : new DeleteEntry(named?.Rule);
     }
 
-    // An archivable aggregate — it declares `public Timestamp? ArchivedAt { get; }` — is archived and
+    // An archivable aggregate — it declares `public Moment? ArchivedAt { get; }` — is archived and
     // restored through entries of its own, one for each of Archive() and Restore() it opens (`public new void Archive() =>
     // base.Archive();`), unless it writes either itself as an operation that takes something. A tenant's own aggregate
     // archives as it is updated — the rule of its Update, else of every write — and a shared one, or the tenant itself, by

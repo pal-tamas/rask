@@ -18,10 +18,10 @@ public class ModelRegistryGeneratorTests
         var run = Run("""
             using System;
             using Rask.Data;
-            namespace Shop.Catalog { public global::Rask.Values.Timestamp CreatedAt { get; } public global::Rask.Values.Timestamp UpdatedAt { get; } public sealed class Product : Aggregate<Guid> {
+            namespace Shop.Catalog { public global::Rask.Values.Moment CreatedAt { get; } public global::Rask.Values.Moment UpdatedAt { get; } public sealed class Product : Aggregate<Guid> {
                 public new void Delete() => base.Delete();
             } }
-            namespace Shop.Archive { public global::Rask.Values.Timestamp CreatedAt { get; } public global::Rask.Values.Timestamp UpdatedAt { get; } public sealed class Product : Aggregate<Guid> {
+            namespace Shop.Archive { public global::Rask.Values.Moment CreatedAt { get; } public global::Rask.Values.Moment UpdatedAt { get; } public sealed class Product : Aggregate<Guid> {
                 public new void Delete() => base.Delete();
             } }
             """);
@@ -71,8 +71,8 @@ public class ModelRegistryGeneratorTests
             namespace Shop;
             public sealed class Order : Aggregate<Guid>
             {
-                public global::Rask.Values.Timestamp CreatedAt { get; }
-                public global::Rask.Values.Timestamp UpdatedAt { get; }
+                public global::Rask.Values.Moment CreatedAt { get; }
+                public global::Rask.Values.Moment UpdatedAt { get; }
 
                 private readonly List<OrderLine> _lines = [];
                 public IReadOnlyCollection<OrderLine> Lines => _lines;
@@ -99,8 +99,8 @@ public class ModelRegistryGeneratorTests
             using Rask.Data;
             namespace Shop;
             internal sealed class Ledger : Aggregate<Guid> {
-                public global::Rask.Values.Timestamp CreatedAt { get; }
-                public global::Rask.Values.Timestamp UpdatedAt { get; }
+                public global::Rask.Values.Moment CreatedAt { get; }
+                public global::Rask.Values.Moment UpdatedAt { get; }
 
                 public new void Delete() => base.Delete();
             }
@@ -125,8 +125,8 @@ public class ModelRegistryGeneratorTests
             using Rask.Data;
             namespace Shop;
             public sealed class SaveChange : Aggregate<Guid> {
-                public global::Rask.Values.Timestamp CreatedAt { get; }
-                public global::Rask.Values.Timestamp UpdatedAt { get; }
+                public global::Rask.Values.Moment CreatedAt { get; }
+                public global::Rask.Values.Moment UpdatedAt { get; }
 
                 public new void Delete() => base.Delete();
             }
@@ -145,10 +145,10 @@ public class ModelRegistryGeneratorTests
         var run = Run("""
             using System;
             using Rask.Data;
-            namespace Shop.Catalog { public global::Rask.Values.Timestamp CreatedAt { get; } public global::Rask.Values.Timestamp UpdatedAt { get; } public sealed class Product : Aggregate<Guid> {
+            namespace Shop.Catalog { public global::Rask.Values.Moment CreatedAt { get; } public global::Rask.Values.Moment UpdatedAt { get; } public sealed class Product : Aggregate<Guid> {
                 public new void Delete() => base.Delete();
             } }
-            namespace Shop.Archive { public global::Rask.Values.Timestamp CreatedAt { get; } public global::Rask.Values.Timestamp UpdatedAt { get; } public sealed class Product : Aggregate<Guid> {
+            namespace Shop.Archive { public global::Rask.Values.Moment CreatedAt { get; } public global::Rask.Values.Moment UpdatedAt { get; } public sealed class Product : Aggregate<Guid> {
                 public new void Delete() => base.Delete();
             } }
             """);
@@ -171,8 +171,8 @@ public class ModelRegistryGeneratorTests
             namespace Shop;
             public sealed class Product : Aggregate<Guid>
             {
-                public global::Rask.Values.Timestamp CreatedAt { get; }
-                public global::Rask.Values.Timestamp UpdatedAt { get; }
+                public global::Rask.Values.Moment CreatedAt { get; }
+                public global::Rask.Values.Moment UpdatedAt { get; }
 
                 public void Configure(EntityTypeBuilder<Product> builder) { }
 
@@ -194,8 +194,8 @@ public class ModelRegistryGeneratorTests
             namespace Shop;
             public readonly record struct PairId(Guid Left, Guid Right);
             public sealed class Pair : Aggregate<PairId> {
-                public global::Rask.Values.Timestamp CreatedAt { get; }
-                public global::Rask.Values.Timestamp UpdatedAt { get; }
+                public global::Rask.Values.Moment CreatedAt { get; }
+                public global::Rask.Values.Moment UpdatedAt { get; }
 
                 public new void Delete() => base.Delete();
             }
@@ -223,8 +223,8 @@ public class ModelRegistryGeneratorTests
             }
             public sealed class Customer : global::Rask.Data.Aggregate<global::System.Guid>
             {
-                public global::Rask.Values.Timestamp CreatedAt { get; }
-                public global::Rask.Values.Timestamp UpdatedAt { get; }
+                public global::Rask.Values.Moment CreatedAt { get; }
+                public global::Rask.Values.Moment UpdatedAt { get; }
 
                 private Customer() { }
                 public Money Limit { get; private set; } = null!;
@@ -253,7 +253,7 @@ public class ModelRegistryGeneratorTests
             namespace Shop;
             public sealed class Kiosk : Aggregate<int>, IBelongsTo<IntTenant>
             {
-                public global::Rask.Values.Timestamp CreatedAt { get; }
+                public global::Rask.Values.Moment CreatedAt { get; }
 
                 private Kiosk() { }
                 public string Name { get; private set; } = "";
@@ -301,7 +301,7 @@ public class ModelRegistryGeneratorTests
         var run = Run("""
             using Rask.Data;
             namespace Shop;
-            public sealed class Ledger : Entity<long> { public global::Rask.Values.Timestamp CreatedAt { get; } public global::Rask.Values.Timestamp UpdatedAt { get; } private Ledger() { } }
+            public sealed class Ledger : Entity<long> { public global::Rask.Values.Moment CreatedAt { get; } public global::Rask.Values.Moment UpdatedAt { get; } private Ledger() { } }
             """);
 
         var conventions = run.GeneratedSource("__RaskConventions");
@@ -328,8 +328,8 @@ public class ModelRegistryGeneratorTests
             }
             public sealed class Parcel : Aggregate<Guid>
             {
-                public global::Rask.Values.Timestamp CreatedAt { get; }
-                public global::Rask.Values.Timestamp UpdatedAt { get; }
+                public global::Rask.Values.Moment CreatedAt { get; }
+                public global::Rask.Values.Moment UpdatedAt { get; }
 
                 private Parcel() { }
                 public Sku Sku { get; private set; } = new("");
@@ -360,8 +360,8 @@ public class ModelRegistryGeneratorTests
             public sealed record Money(decimal Amount, string Currency);
             public sealed class Customer : global::Rask.Data.Aggregate<global::System.Guid>
             {
-                public global::Rask.Values.Timestamp CreatedAt { get; }
-                public global::Rask.Values.Timestamp UpdatedAt { get; }
+                public global::Rask.Values.Moment CreatedAt { get; }
+                public global::Rask.Values.Moment UpdatedAt { get; }
 
                 private Customer() { }
                 public Email Contact { get; private set; } = null!;
@@ -392,7 +392,7 @@ public class ModelRegistryGeneratorTests
             namespace Shop;
             public sealed class Bay : Aggregate<Guid>
             {
-                public Timestamp? ArchivedAt { get; }
+                public Moment? ArchivedAt { get; }
             }
             """);
 
@@ -414,7 +414,7 @@ public class ModelRegistryGeneratorTests
             namespace Shop;
             public sealed class Bay : Aggregate<Guid>
             {
-                public Timestamp? ArchivedAt { get; private set; }
+                public Moment? ArchivedAt { get; private set; }
             }
             """);
 

@@ -209,7 +209,7 @@ public static class ConventionRegistry
     }
 
     /// <summary>
-    ///     Records how Rask reads and writes the <c>ArchivedAt</c> <paramref name="entity" /> declares — <c>public Timestamp?
+    ///     Records how Rask reads and writes the <c>ArchivedAt</c> <paramref name="entity" /> declares — <c>public Moment?
     ///     ArchivedAt { get; }</c> — which <c>Archive()</c> and <c>Restore()</c> stamp. Called by generated code.
     /// </summary>
     /// <param name="entity">The entity type.</param>
@@ -224,12 +224,12 @@ public static class ConventionRegistry
     }
 
     /// <summary>
-    ///     The bit the generator registers an archivable entity by — one that declares a <see cref="Timestamp" />
+    ///     The bit the generator registers an archivable entity by — one that declares a <see cref="Moment" />
     ///     <c>ArchivedAt</c>. No member of <see cref="TraitSet" />: no marker says it, the property does.
     /// </summary>
     internal const TraitSet Archivable = (TraitSet)1024;
 
-    /// <summary>Whether <paramref name="entity" /> can be archived: it declares a <see cref="Timestamp" /> <c>ArchivedAt</c>.</summary>
+    /// <summary>Whether <paramref name="entity" /> can be archived: it declares a <see cref="Moment" /> <c>ArchivedAt</c>.</summary>
     /// <param name="entity">The entity type.</param>
     internal static bool IsArchivable(Type entity) => Has(entity, Archivable);
 

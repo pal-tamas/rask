@@ -132,15 +132,15 @@ public sealed class Product : Aggregate<Guid> { public string Name { get; privat
 
 // What a table carries — traits the class says, in any order, each opt-in; stamps are declared properties, Version is automatic (Rask.Data):
 public sealed partial class Product : Aggregate<Guid> { // what rask new scaffolds; Version is on every aggregate
-    public Timestamp CreatedAt { get; }
-    public Timestamp UpdatedAt { get; }
+    public Moment CreatedAt { get; }
+    public Moment UpdatedAt { get; }
     public static Task<Product> Create(CreateRequest r) => Create<Product>(r);   // opens Product.Create(…)
     public void Update(UpdateRequest r) => base.Update(r);                       // opens Product.Update(id, version, …)
     public new void Delete() => base.Delete();                                  // opens Product.Delete(id, version)
 }
 public sealed class Order : Aggregate<Guid>         // keep the row, read-only, out of lists:
 {                                                                                // Order.Archive / Order.Restore
-    public Timestamp? ArchivedAt { get; }
+    public Moment? ArchivedAt { get; }
     public new void Archive() => base.Archive();
     public new void Restore() => base.Restore();
 }

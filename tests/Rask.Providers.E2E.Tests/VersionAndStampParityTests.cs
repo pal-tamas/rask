@@ -10,9 +10,9 @@ public sealed class StampedCrate : Aggregate<int>
 {
     private StampedCrate() { } // EF materialization
 
-    public Timestamp CreatedAt { get; }
+    public Moment CreatedAt { get; }
 
-    public Timestamp UpdatedAt { get; }
+    public Moment UpdatedAt { get; }
 
     public string Label { get; private set; } = "";
 
@@ -33,10 +33,10 @@ public class HiddenStampCrate : Aggregate<int>
 {
     protected HiddenStampCrate() { } // EF materialization
 
-    protected Timestamp CreatedAt { get; }
+    protected Moment CreatedAt { get; }
 
 #pragma warning disable S1144 // read by nothing in the class on purpose: Rask stamps it, the test reads the column
-    private Timestamp UpdatedAt { get; }
+    private Moment UpdatedAt { get; }
 #pragma warning restore S1144
 
     public string Label { get; private set; } = "";
@@ -213,7 +213,7 @@ public abstract class VersionAndStampParityTests(ProviderLeg leg) : ParityTests<
 
         await using var db = Open();
         var stamps = await db.Set<HiddenStampCrate>().Where(c => c.Id == id)
-            .Select(c => new { Created = EF.Property<Timestamp>(c, Columns.CreatedAt), Updated = EF.Property<Timestamp>(c, Columns.UpdatedAt) })
+            .Select(c => new { Created = EF.Property<Moment>(c, Columns.CreatedAt), Updated = EF.Property<Moment>(c, Columns.UpdatedAt) })
             .SingleAsync(Ct);
         Assert.InRange(stamps.Created.Utc, start, DateTimeOffset.UtcNow.AddMinutes(5));
         Assert.True(stamps.Updated.Utc >= stamps.Created.Utc);

@@ -19,8 +19,8 @@ public sealed class PasskeyOrphansTests
         await harness.StartAsync();
         await harness.Accounts.RegisterAsync("admin@rask.test", "Password1", TypedHarness.FirstRunToken, client: null, Cancel);
         await using var db = harness.NewContext();
-        db.Add(Passkey.Register((await harness.UserAsync("admin@rask.test")).Id.Value, "Phone", [1], [4, 5, 6], -7, 0, backedUp: false, null, Timestamp.Now));
-        db.Add(Passkey.Register(Guid.NewGuid(), "Orphan", [2], [4, 5, 6], -7, 0, backedUp: false, null, Timestamp.Now));
+        db.Add(Passkey.Register((await harness.UserAsync("admin@rask.test")).Id.Value, "Phone", [1], [4, 5, 6], -7, 0, backedUp: false, null, Moment.Now));
+        db.Add(Passkey.Register(Guid.NewGuid(), "Orphan", [2], [4, 5, 6], -7, 0, backedUp: false, null, Moment.Now));
         await db.SaveChangesAsync(Cancel);
 
         var which = await PasskeyOrphans<User, UserId>.Which(db, Cancel);
@@ -36,8 +36,8 @@ public sealed class PasskeyOrphansTests
         await harness.StartAsync();
         await harness.Accounts.RegisterAsync("admin@rask.test", "Password1", TypedHarness.FirstRunToken, client: null, Cancel);
         await using var db = harness.NewContext();
-        db.Add(Passkey.Register((await harness.UserAsync("admin@rask.test")).Id.Value, "Phone", [1], [4, 5, 6], -7, 0, backedUp: false, null, Timestamp.Now));
-        db.Add(Passkey.Register(Guid.NewGuid(), "Orphan", [2], [4, 5, 6], -7, 0, backedUp: false, null, Timestamp.Now));
+        db.Add(Passkey.Register((await harness.UserAsync("admin@rask.test")).Id.Value, "Phone", [1], [4, 5, 6], -7, 0, backedUp: false, null, Moment.Now));
+        db.Add(Passkey.Register(Guid.NewGuid(), "Orphan", [2], [4, 5, 6], -7, 0, backedUp: false, null, Moment.Now));
         await db.SaveChangesAsync(Cancel);
         var users = db.Model.FindEntityType(typeof(User))!;
         var passkeys = db.Model.FindEntityType(typeof(Passkey))!;

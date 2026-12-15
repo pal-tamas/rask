@@ -8,8 +8,8 @@ namespace Rask.Data.Tests;
 // write is still the generated one.
 public sealed partial class Ticket : Aggregate<Guid>
 {
-    public global::Rask.Values.Timestamp CreatedAt { get; }
-    public global::Rask.Values.Timestamp UpdatedAt { get; }
+    public global::Rask.Values.Moment CreatedAt { get; }
+    public global::Rask.Values.Moment UpdatedAt { get; }
 
     private Ticket() { }
 

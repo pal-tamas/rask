@@ -7,8 +7,8 @@ namespace Rask.Data.Tests;
 // UsePropertyAccessMode, and no key configuration either — which is the claim under test.
 public sealed class Cart : Aggregate<Guid>
 {
-    public global::Rask.Values.Timestamp CreatedAt { get; }
-    public global::Rask.Values.Timestamp UpdatedAt { get; }
+    public global::Rask.Values.Moment CreatedAt { get; }
+    public global::Rask.Values.Moment UpdatedAt { get; }
 
     private readonly List<CartLine> _lines = [];
 

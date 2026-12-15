@@ -129,8 +129,8 @@ public sealed class MigrationE2ETests
 
                 public sealed class Product : Aggregate<Guid>
                 {
-                    public global::Rask.Values.Timestamp CreatedAt { get; }
-                    public global::Rask.Values.Timestamp UpdatedAt { get; }
+                    public global::Rask.Values.Moment CreatedAt { get; }
+                    public global::Rask.Values.Moment UpdatedAt { get; }
 
                     public string Name { get; private set; } = "";
 

@@ -27,13 +27,13 @@ public sealed class CacheEntryConfiguration : IEntityTypeConfiguration<CacheEntr
         builder.HasIndex(x => x.Key).IsUnique();
         builder.Property(x => x.Value).IsRequired();
         // Rask's own moments: each stored as the UTC instant it holds, on any context.
-        ValueObjectColumn.MapTimestamp(builder.Property(x => x.ExpiresAt));
-        ValueObjectColumn.MapTimestamp(builder.Property(x => x.AbsoluteExpiration));
+        ValueObjectColumn.MapMoment(builder.Property(x => x.ExpiresAt));
+        ValueObjectColumn.MapMoment(builder.Property(x => x.AbsoluteExpiration));
         // Drives the prune and the "is this row still fresh?" read filter.
         builder.HasIndex(x => x.ExpiresAt);
 
         // Reads renew and lazily evict entries; this is the backstop for the ones never read again: every expired row,
         // every 5 minutes (Prune:CacheEntry), a batch at a time.
-        builder.Prune(x => x.ExpiresAt <= Timestamp.Now).Every(PruneEvery);
+        builder.Prune(x => x.ExpiresAt <= Moment.Now).Every(PruneEvery);
     }
 }

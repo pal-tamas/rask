@@ -63,7 +63,7 @@ internal static class BulkInsertWriter
         var now = ResolveTimeProvider(context).GetUtcNow().UtcDateTime;
         var synchronous = ExecutesSynchronously(context.Database.ProviderName);
         var strategy = context.Database.CreateExecutionStrategy();
-        var write = new BatchWrite(plan, now, plan.Timestamps is { } stamps ? TimestampColumn.Of(stamps.ClrType, now) : null, synchronous, rowsPerStatement);
+        var write = new BatchWrite(plan, now, plan.Timestamps is { } stamps ? StampColumn.Of(stamps.Column, now) : null, synchronous, rowsPerStatement);
 
         var written = 0;
         foreach (var batch in entities.Chunk(options.BatchSize))

@@ -1,7 +1,7 @@
 namespace Rask.Batteries.Generators.Tests;
 
 /// <summary>
-/// A child entity carries timestamps only when it declares them itself (<c>public Timestamp CreatedAt { get; }</c>) —
+/// A child entity carries timestamps only when it declares them itself (<c>public Moment CreatedAt { get; }</c>) —
 /// nothing inherited: not on its read face, not in its registered conventions.
 /// </summary>
 public class ChildStampsGeneratorTests
@@ -41,7 +41,7 @@ public class ChildStampsGeneratorTests
     [Fact]
     public void A_child_that_declares_its_own_keeps_them()
     {
-        var run = Run(chipStamps: "public global::Rask.Values.Timestamp CreatedAt { get; }\n    public global::Rask.Values.Timestamp UpdatedAt { get; }");
+        var run = Run(chipStamps: "public global::Rask.Values.Moment CreatedAt { get; }\n    public global::Rask.Values.Moment UpdatedAt { get; }");
 
         var chip = run.GeneratedSource("Fleet_ChipRead");
         var conventions = run.GeneratedSource("__RaskConventions");
@@ -63,8 +63,8 @@ public class ChildStampsGeneratorTests
 
             public sealed class Driver : Aggregate<string>
             {
-                public global::Rask.Values.Timestamp CreatedAt { get; }
-                public global::Rask.Values.Timestamp UpdatedAt { get; }
+                public global::Rask.Values.Moment CreatedAt { get; }
+                public global::Rask.Values.Moment UpdatedAt { get; }
 
                 private readonly List<Chip> _chips = [];
                 private Driver() { }

@@ -162,7 +162,7 @@ public sealed partial class ModelRegistryGenerator : IIncrementalGenerator
     }
 
     // The class that declares the entity's ArchivedAt, when Rask can write it — the auto-property's backing field
-    // (`public Timestamp? ArchivedAt { get; }`), else its setter — which Entity<TId>.Archive() and Restore() write
+    // (`public Moment? ArchivedAt { get; }`), else its setter — which Entity<TId>.Archive() and Restore() write
     // through an [UnsafeAccessor] (no reflection). Null when the entity is no archive, its ArchivedAt has neither, or a
     // generic class declares it, which an accessor cannot name.
     private static string? ArchivedAtOwnerOf(INamedTypeSymbol symbol) =>
@@ -752,7 +752,7 @@ public sealed partial class ModelRegistryGenerator : IIncrementalGenerator
         source.AppendLine();
         if (entity.ArchivedAtByField)
         {
-            // `public Timestamp? ArchivedAt { get; }`: the auto-property's backing field, which EF Core maps as well.
+            // `public Moment? ArchivedAt { get; }`: the auto-property's backing field, which EF Core maps as well.
             source.AppendLine("    [global::System.Runtime.CompilerServices.UnsafeAccessor(global::System.Runtime.CompilerServices.UnsafeAccessorKind.Field, Name = \"<ArchivedAt>k__BackingField\")]");
             source.Append("    private static extern ref ").Append(entity.ArchivedAtType).Append(" __ArchivedAtField").Append(n).Append('(').Append(owner).AppendLine(" row);");
         }

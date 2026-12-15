@@ -8,8 +8,8 @@ public readonly record struct PermitKind(string Name, int Rank);
 /// <summary>An aggregate with a computed get-only property of a record struct type: no column behind it.</summary>
 public sealed class Permit : Aggregate<int>
 {
-    public global::Rask.Values.Timestamp CreatedAt { get; }
-    public global::Rask.Values.Timestamp UpdatedAt { get; }
+    public global::Rask.Values.Moment CreatedAt { get; }
+    public global::Rask.Values.Moment UpdatedAt { get; }
 
     private Permit() { } // EF materialization
 

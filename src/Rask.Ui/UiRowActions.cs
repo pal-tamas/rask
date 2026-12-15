@@ -58,7 +58,7 @@ public sealed partial class UiRowActions : Component
     public string? RemoveQuestion { get; set; }
 
     /// <summary>
-    ///     The row itself, when its aggregate can be archived — it declares <c>Timestamp? ArchivedAt</c> and opens <c>Archive()</c> / <c>Restore()</c>: the menu then archives it ("Archiválás") or, archived,
+    ///     The row itself, when its aggregate can be archived — it declares <c>Moment? ArchivedAt</c> and opens <c>Archive()</c> / <c>Restore()</c>: the menu then archives it ("Archiválás") or, archived,
     ///     restores it ("Visszaállítás"), each asking first — shown only to whom the aggregate's <c>Archive</c> admits.
     /// </summary>
     public IArchivableRow? Row { get; set; }

@@ -41,8 +41,8 @@ public sealed partial class DataPage(NotesReady ready) : Component
 
 public sealed class Note : Aggregate<Guid>
 {
-    public Timestamp CreatedAt { get; }
-    public Timestamp UpdatedAt { get; }
+    public Moment CreatedAt { get; }
+    public Moment UpdatedAt { get; }
 
     [MaxLength(120)]
     public string Title { get; private set; } = "";

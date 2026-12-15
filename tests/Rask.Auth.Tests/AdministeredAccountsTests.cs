@@ -86,7 +86,7 @@ public sealed class AdministeredAccountsTests
         var id = (await harness.UserAsync("kovacs@example.com"))!.Id;
         await using (var db = harness.NewContext())
         {
-            db.Add(Passkey.Register(id, "Phone", [1, 2, 3], [4, 5, 6], -7, 0, backedUp: false, null, Timestamp.Now));
+            db.Add(Passkey.Register(id, "Phone", [1, 2, 3], [4, 5, 6], -7, 0, backedUp: false, null, Moment.Now));
             await db.SaveChangesAsync(Cancel);
         }
 
@@ -131,7 +131,7 @@ public sealed class AdministeredAccountsTests
     {
         await using var db = harness.NewContext();
         var user = await db.Set<TestUser>().SingleAsync(u => u.Id == id, Cancel);
-        user.ConfirmEmail(Timestamp.Now);
+        user.ConfirmEmail(Moment.Now);
         await db.SaveChangesAsync(Cancel);
     }
 

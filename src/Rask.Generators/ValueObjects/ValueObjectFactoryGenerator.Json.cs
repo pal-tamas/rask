@@ -35,7 +35,7 @@ public sealed partial class ValueObjectFactoryGenerator
 
         if (value.Json!.Moment)
         {
-            AppendMomentConverter(s, value.Name);
+            AppendMomentConverter(s, value);
             return;
         }
 
@@ -44,7 +44,7 @@ public sealed partial class ValueObjectFactoryGenerator
         s.AppendLine();
         s.Append("    /// <summary>Writes and reads a <see cref=\"").Append(name)
             .AppendLine("\" /> as the value it holds, for System.Text.Json.</summary>");
-        s.Append("    internal sealed class ").Append(ValueObjectJson.ConverterName).Append(" : global::Rask.Values.ValueJsonConverter<")
+        s.Append("    ").Append(ConverterAccess(value)).Append(" sealed class ").Append(ValueObjectJson.ConverterName).Append(" : global::Rask.Values.ValueJsonConverter<")
             .Append(name).Append(", ").Append(json.HeldType).AppendLine(">");
         s.AppendLine("    {");
         s.AppendLine("        /// <summary>Names the member the value is held in.</summary>");
@@ -64,12 +64,16 @@ public sealed partial class ValueObjectFactoryGenerator
         s.AppendLine("    }");
     }
 
-    private static void AppendMomentConverter(StringBuilder s, string name)
+    // Moment's and Day's own converter is private, so the one a record declared from either nests never hides it.
+    private static string ConverterAccess(ValueObject value) => value.Held == HeldBase.Itself ? "private" : "internal";
+
+    private static void AppendMomentConverter(StringBuilder s, ValueObject value)
     {
+        var name = value.Name;
         s.AppendLine();
         s.Append("    /// <summary>Writes and reads a <see cref=\"").Append(name)
             .AppendLine("\" /> as the UTC instant it holds, for System.Text.Json.</summary>");
-        s.Append("    internal sealed class ").Append(ValueObjectJson.ConverterName).Append(" : global::Rask.Values.MomentJsonConverter<").Append(name)
+        s.Append("    ").Append(ConverterAccess(value)).Append(" sealed class ").Append(ValueObjectJson.ConverterName).Append(" : global::Rask.Values.MomentJsonConverter<").Append(name)
             .AppendLine(">");
         s.AppendLine("    {");
         s.AppendLine("        /// <inheritdoc />");

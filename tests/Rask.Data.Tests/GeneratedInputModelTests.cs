@@ -8,8 +8,8 @@ namespace Rask.Data.Tests;
 // the source generator really emitted for it in this compilation, not the hook underneath them.
 public sealed partial class Invoice : Aggregate<Guid>
 {
-    public global::Rask.Values.Timestamp CreatedAt { get; }
-    public global::Rask.Values.Timestamp UpdatedAt { get; }
+    public global::Rask.Values.Moment CreatedAt { get; }
+    public global::Rask.Values.Moment UpdatedAt { get; }
 
     [Required]
     [MaxLength(40)]

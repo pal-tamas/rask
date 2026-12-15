@@ -8,6 +8,7 @@ Rask.Data.Aggregate<TId>
 Rask.Data.Aggregate<TId>.Aggregate() -> void
 Rask.Data.Aggregate<TId>.ClearDomainEvents() -> void
 Rask.Data.Aggregate<TId>.Delete() -> void
+Rask.Data.Aggregate<TId>.DeletedAt.get -> Rask.Values.Moment?
 Rask.Data.Aggregate<TId>.DomainEvents.get -> System.Collections.Generic.IReadOnlyList<Rask.Cqrs.IEvent!>!
 Rask.Data.Aggregate<TId>.Raise(Rask.Cqrs.IEvent! domainEvent) -> void
 Rask.Data.Aggregate<TId>.Version.get -> Rask.Values.RowVersion
@@ -34,10 +35,13 @@ Rask.Data.ConventionRegistry
 Rask.Data.Db
 Rask.Data.DomainEventInterceptor
 Rask.Data.Entity<TId>
+Rask.Data.Entity<TId>.CreatedAt.get -> Rask.Values.Moment!
 Rask.Data.Entity<TId>.Entity() -> void
 Rask.Data.Entity<TId>.Equals(Rask.Data.Entity<TId>? other) -> bool
 Rask.Data.Entity<TId>.Id.get -> TId
 Rask.Data.Entity<TId>.Id.set -> void
+Rask.Data.Entity<TId>.Stamp(Rask.Values.Moment! at) -> void
+Rask.Data.Entity<TId>.UpdatedAt.get -> Rask.Values.Moment!
 Rask.Data.FullText
 Rask.Data.FullTextQueryableExtensions
 Rask.Data.FullTextSearchBuilderExtensions
@@ -298,8 +302,8 @@ Rask.Data.Projection<TEntity, TResult>.ConfigureAwait(bool continueOnCapturedCon
 Rask.Data.DomainEventInterceptor.DomainEventInterceptor(Microsoft.Extensions.DependencyInjection.IServiceScopeFactory! scopeFactory) -> void
 static Rask.Data.RaskDataServiceCollectionExtensions.AddRaskTenant(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, System.Func<System.IServiceProvider!, System.Guid?>! resolve) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
 static Rask.Data.RaskDataServiceCollectionExtensions.AddRaskTenant(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, System.Func<System.IServiceProvider!, long?>! resolve) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static Rask.Data.ValueObjectColumn.MapMoment(Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder! property) -> Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder!
 static Rask.Data.ValueObjectColumn.MapStamps(Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder! builder) -> Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder!
-static Rask.Data.ValueObjectColumn.MapTimestamp(Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder! property) -> Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder!
 static Rask.Data.ViolationMessageBuilderExtensions.Field(this Microsoft.EntityFrameworkCore.Metadata.Builders.IndexBuilder! index, string! field) -> Microsoft.EntityFrameworkCore.Metadata.Builders.IndexBuilder!
 static Rask.Data.ViolationMessageBuilderExtensions.Field<TEntity>(this Microsoft.EntityFrameworkCore.Metadata.Builders.IndexBuilder<TEntity>! index, string! field) -> Microsoft.EntityFrameworkCore.Metadata.Builders.IndexBuilder<TEntity>!
 static Rask.Data.ViolationMessageBuilderExtensions.IsUnique(this Microsoft.EntityFrameworkCore.Metadata.Builders.IndexBuilder! index, string! message) -> Microsoft.EntityFrameworkCore.Metadata.Builders.IndexBuilder!

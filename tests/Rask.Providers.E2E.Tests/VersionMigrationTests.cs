@@ -24,9 +24,9 @@ public sealed class StampedPallet : Aggregate<Guid>
 {
     private StampedPallet() { } // EF materialization
 
-    public Timestamp CreatedAt { get; }
+    public Moment CreatedAt { get; }
 
-    public Timestamp UpdatedAt { get; }
+    public Moment UpdatedAt { get; }
 
     public string Label { get; private set; } = "";
 }

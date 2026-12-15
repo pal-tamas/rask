@@ -4,7 +4,7 @@ using Rask.Core.Authorization;
 namespace Rask.Data;
 
 /// <summary>
-///     What the generated read face of an archivable aggregate — one that declares <c>public Timestamp? ArchivedAt { get;
+///     What the generated read face of an archivable aggregate — one that declares <c>public Moment? ArchivedAt { get;
 ///     private set; }</c> and opens <c>Archive()</c> and <c>Restore()</c> — asks for a list row's ⋯ menu. Written by
 ///     generated code only.
 /// </summary>

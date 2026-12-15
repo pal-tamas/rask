@@ -16,8 +16,8 @@ namespace Rask.Auth.TypedId.Tests;
 /// <typeparam name="TShape">Unused: what keeps the type out of the generators.</typeparam>
 public sealed class GuidUser<TShape> : Aggregate<Guid>, IAccount
 {
-    public global::Rask.Values.Timestamp CreatedAt { get; }
-    public global::Rask.Values.Timestamp UpdatedAt { get; }
+    public global::Rask.Values.Moment CreatedAt { get; }
+    public global::Rask.Values.Moment UpdatedAt { get; }
 
     /// <summary>The column the app kept the tenant in.</summary>
     public Guid? TenantId { get; private set; }
@@ -27,9 +27,9 @@ public sealed class GuidUser<TShape> : Aggregate<Guid>, IAccount
 
     public PasswordHash Password { get; private set; } = PasswordHash.None;
 
-    public Rask.Values.Timestamp? EmailConfirmedAt { get; private set; }
+    public Rask.Values.Moment? EmailConfirmedAt { get; private set; }
 
-    public Rask.Values.Timestamp? PasswordChangedAt { get; private set; }
+    public Rask.Values.Moment? PasswordChangedAt { get; private set; }
 
     public IReadOnlyList<string> Roles { get; private set; } = [];
 

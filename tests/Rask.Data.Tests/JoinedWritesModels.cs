@@ -8,8 +8,8 @@ public readonly partial record struct HayLoadId(int Value);
 // Db.Transaction around several writes calls first, and whose id the rows added after it need (DbTransactionJoinedWritesTests).
 public sealed partial class HayLoad : Aggregate<HayLoadId>
 {
-    public global::Rask.Values.Timestamp CreatedAt { get; }
-    public global::Rask.Values.Timestamp UpdatedAt { get; }
+    public global::Rask.Values.Moment CreatedAt { get; }
+    public global::Rask.Values.Moment UpdatedAt { get; }
 
     private HayLoad() { } // EF materialization
 
@@ -27,8 +27,8 @@ public sealed partial class HayLoad : Aggregate<HayLoadId>
 // A bale of a load, tagged: the rows an app adds on its own context after the load's entry, or clears with DeleteWhere.
 public sealed class HayBale : Aggregate<Guid>
 {
-    public global::Rask.Values.Timestamp CreatedAt { get; }
-    public global::Rask.Values.Timestamp UpdatedAt { get; }
+    public global::Rask.Values.Moment CreatedAt { get; }
+    public global::Rask.Values.Moment UpdatedAt { get; }
 
     private HayBale() { } // EF materialization
 

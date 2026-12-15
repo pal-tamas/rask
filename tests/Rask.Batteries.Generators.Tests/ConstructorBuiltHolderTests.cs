@@ -25,8 +25,8 @@ public class ConstructorBuiltHolderTests
 
         public sealed class Parcel : Aggregate<Guid>
         {
-            public global::Rask.Values.Timestamp CreatedAt { get; }
-            public global::Rask.Values.Timestamp UpdatedAt { get; }
+            public global::Rask.Values.Moment CreatedAt { get; }
+            public global::Rask.Values.Moment UpdatedAt { get; }
 
             private Parcel() { }
             public Route Route { get; private set; } = null!;
@@ -101,8 +101,8 @@ public class ConstructorBuiltHolderTests
             }
             public sealed class Parcel : Aggregate<Guid>
             {
-                public global::Rask.Values.Timestamp CreatedAt { get; }
-                public global::Rask.Values.Timestamp UpdatedAt { get; }
+                public global::Rask.Values.Moment CreatedAt { get; }
+                public global::Rask.Values.Moment UpdatedAt { get; }
 
                 private readonly List<Stop> _stops = [];
                 private Parcel() { }
@@ -130,8 +130,8 @@ public class ConstructorBuiltHolderTests
             public sealed record Route(Label Label, string Carrier);
             public sealed class Parcel : Aggregate<Guid>
             {
-                public global::Rask.Values.Timestamp CreatedAt { get; }
-                public global::Rask.Values.Timestamp UpdatedAt { get; }
+                public global::Rask.Values.Moment CreatedAt { get; }
+                public global::Rask.Values.Moment UpdatedAt { get; }
 
                 private Parcel() { }
                 public Route Route { get; private set; } = null!;
@@ -141,8 +141,8 @@ public class ConstructorBuiltHolderTests
             }
             public sealed class Pallet : Aggregate<Guid>
             {
-                public global::Rask.Values.Timestamp CreatedAt { get; }
-                public global::Rask.Values.Timestamp UpdatedAt { get; }
+                public global::Rask.Values.Moment CreatedAt { get; }
+                public global::Rask.Values.Moment UpdatedAt { get; }
 
                 private Pallet() { }
                 public Route Route { get; private set; } = null!;
@@ -161,8 +161,8 @@ public class ConstructorBuiltHolderTests
             public sealed record Route(Label Label, string Carrier);
             public sealed class Parcel : Aggregate<Guid>
             {
-                public global::Rask.Values.Timestamp CreatedAt { get; }
-                public global::Rask.Values.Timestamp UpdatedAt { get; }
+                public global::Rask.Values.Moment CreatedAt { get; }
+                public global::Rask.Values.Moment UpdatedAt { get; }
 
                 private readonly List<Route> _routes = [];
                 private Parcel() { }

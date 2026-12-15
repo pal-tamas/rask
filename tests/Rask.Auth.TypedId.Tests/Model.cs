@@ -14,7 +14,7 @@ public readonly partial record struct UserId(Guid Value);
 public sealed class Tenant : Aggregate<TenantId>, ITenant
 {
     /// <summary>When the company left, or none while it is with us.</summary>
-    public Rask.Values.Timestamp? ArchivedAt { get; }
+    public Rask.Values.Moment? ArchivedAt { get; }
 
     /// <summary>Archives the company: its users can no longer sign in.</summary>
     public new void Archive() => base.Archive();

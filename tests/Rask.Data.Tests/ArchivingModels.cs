@@ -11,7 +11,7 @@ public sealed class Fleet : Aggregate<Guid>
 {
     private Fleet() { }
 
-    public Timestamp? ArchivedAt { get; }
+    public Moment? ArchivedAt { get; }
 
     public new void Archive() => base.Archive();
 
@@ -32,7 +32,7 @@ public sealed class Freighter : Aggregate<Guid>, IBelongsTo<Fleet>
 
     private Freighter() { }
 
-    public Timestamp? ArchivedAt { get; }
+    public Moment? ArchivedAt { get; }
 
     public new void Archive() => base.Archive();
 
@@ -61,7 +61,7 @@ public sealed class Dolly : Entity<Guid>
 {
     private Dolly() { }
 
-    public Timestamp? ArchivedAt { get; }
+    public Moment? ArchivedAt { get; }
 
     // Opened to its freighter alone: a child is archived by its aggregate.
     internal new void Archive() => base.Archive();
@@ -90,7 +90,7 @@ public sealed class FuelGrade : Aggregate<Guid>
 {
     private FuelGrade() { }
 
-    public Timestamp? ArchivedAt { get; }
+    public Moment? ArchivedAt { get; }
 
     public new void Archive() => base.Archive();
 
@@ -120,7 +120,7 @@ public sealed class Carton : Aggregate<Guid>
 {
     private Carton() { }
 
-    private Timestamp? ArchivedAt { get; }
+    private Moment? ArchivedAt { get; }
 
     public string Label { get; private set; } = "";
 
@@ -147,7 +147,7 @@ public sealed class Seaport : Aggregate<Guid>
 {
     private Seaport() { }
 
-    public Timestamp? ArchivedAt { get; }
+    public Moment? ArchivedAt { get; }
 
     public string Name { get; private set; } = "";
 

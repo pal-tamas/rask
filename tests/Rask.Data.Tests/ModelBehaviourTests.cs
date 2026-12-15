@@ -6,8 +6,8 @@ namespace Rask.Data.Tests;
 // — and one method that has to ask the database something before it can decide.
 public sealed class Order : Aggregate<Guid>
 {
-    public global::Rask.Values.Timestamp CreatedAt { get; }
-    public global::Rask.Values.Timestamp UpdatedAt { get; }
+    public global::Rask.Values.Moment CreatedAt { get; }
+    public global::Rask.Values.Moment UpdatedAt { get; }
 
     private Order() { } // EF materialization
 
@@ -75,8 +75,8 @@ public enum OrderStatus
 
 public sealed class Shipment : Aggregate<Guid>
 {
-    public global::Rask.Values.Timestamp CreatedAt { get; }
-    public global::Rask.Values.Timestamp UpdatedAt { get; }
+    public global::Rask.Values.Moment CreatedAt { get; }
+    public global::Rask.Values.Moment UpdatedAt { get; }
 
     private Shipment() { }
 

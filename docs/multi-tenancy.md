@@ -477,7 +477,7 @@ deleted:
 ```csharp
 public sealed class Tenant : Aggregate<int>, ITenant
 {
-    public Timestamp? ArchivedAt { get; }
+    public Moment? ArchivedAt { get; }
     public new void Archive() => base.Archive();
     public new void Restore() => base.Restore();
     /* … */

@@ -8,7 +8,7 @@ public sealed class Crate : Aggregate<Guid>
 {
     private Crate() { } // EF materialization
 
-    public Timestamp? ArchivedAt { get; }
+    public Moment? ArchivedAt { get; }
 
     public new void Archive() => base.Archive();
 
@@ -37,7 +37,7 @@ public sealed class ArchiveDbContext(DbContextOptions<ArchiveDbContext> options)
 }
 
 /// <summary>
-///     An archivable aggregate — <c>Timestamp? ArchivedAt</c>, <c>Archive()</c> / <c>Restore()</c> opened — on every provider: the archive stamps <c>ArchivedAt</c> in the database's own column, a list and a
+///     An archivable aggregate — <c>Moment? ArchivedAt</c>, <c>Archive()</c> / <c>Restore()</c> opened — on every provider: the archive stamps <c>ArchivedAt</c> in the database's own column, a list and a
 ///     picker leave the archived row out in the database's own <c>IS NULL</c>, the archived filter lists it alone, a write
 ///     to it is refused until its restore, and a walk passes it by.
 /// </summary>

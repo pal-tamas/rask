@@ -95,7 +95,7 @@ public sealed partial class JobProcessor<TContext>(
         ArgumentNullException.ThrowIfNull(db);
 
         var includeDefault = Volatile.Read(ref _defaultLaneRunning) == 0;
-        var at = Timestamp.Create(now);
+        var at = Moment.Create(now);
         var ids = await DueIdsAsync(db, at, includeDefault, cancellationToken).ConfigureAwait(false);
 
         if (ids.Count == 0)
@@ -108,7 +108,7 @@ public sealed partial class JobProcessor<TContext>(
         ids.Sort();
 
         var token = Guid.NewGuid();
-        var until = Timestamp.Create(now + options.LeaseDuration);
+        var until = Moment.Create(now + options.LeaseDuration);
 
         // Attempts is incremented HERE, not on failure. A job that takes the process down with it (OOM, an
         // eviction, a FailFast) never reaches the failure path, so counting only failures would leave it
@@ -148,7 +148,7 @@ public sealed partial class JobProcessor<TContext>(
     }
 
     // Ids of what may be claimed now: the default lane's due jobs, and the first due job of each other lane.
-    private async Task<List<Guid>> DueIdsAsync(TContext db, Timestamp now, bool includeDefault, CancellationToken cancellationToken)
+    private async Task<List<Guid>> DueIdsAsync(TContext db, Moment now, bool includeDefault, CancellationToken cancellationToken)
     {
         // A named lane with a job in flight (here or on another instance) is busy: nothing of it is claimed
         // until that job has let go of its lease.
@@ -192,7 +192,7 @@ public sealed partial class JobProcessor<TContext>(
         return ids;
     }
 
-    private IQueryable<Job> Due(TContext db, Timestamp now) =>
+    private IQueryable<Job> Due(TContext db, Moment now) =>
         db.Set<Job>()
             .Where(j => j.ProcessedAt == null
                 && j.Attempts < options.MaxAttempts
@@ -307,7 +307,7 @@ public sealed partial class JobProcessor<TContext>(
         {
             var db = await contextFactory.CreateDbContextAsync(CancellationToken.None).ConfigureAwait(false);
             await using var dbScope = db.ConfigureAwait(false);
-            var until = Timestamp.At(timeProvider.GetUtcNow() + options.LeaseDuration);
+            var until = Moment.At(timeProvider.GetUtcNow() + options.LeaseDuration);
             await db.Set<Job>()
                 .Where(j => held.Contains(j.ClaimToken) && j.ProcessedAt == null)
                 .ExecuteUpdateAsync(s => s.SetProperty(j => j.ClaimedUntil, until), CancellationToken.None)
@@ -588,7 +588,7 @@ public sealed partial class JobProcessor<TContext>(
         var run = new JobRun(job, timeProvider, graceToken);
         _inFlight[job.Id] = run;
         options.Signals.Began(run);
-        job.Began(Timestamp.Create(run.Started));
+        job.Began(Moment.Create(run.Started));
         SayStart(run);
         try
         {
@@ -722,7 +722,7 @@ public sealed partial class JobProcessor<TContext>(
         }
 
         job.Answered(answer);
-        job.Completed(Timestamp.At(timeProvider.GetUtcNow()));
+        job.Completed(Moment.At(timeProvider.GetUtcNow()));
         job.Concluded(run.Outcome, run.Detail);
         job.Release();
         metrics.Processed(job.Type, timeProvider.GetElapsedTime(run.StartedTimestamp).TotalMilliseconds);
@@ -733,7 +733,7 @@ public sealed partial class JobProcessor<TContext>(
     // dead letter. Counted as the failure it is.
     private Outcome Refused(Job job, JobRun run)
     {
-        job.Refused(run.Detail, Timestamp.At(timeProvider.GetUtcNow()));
+        job.Refused(run.Detail, Moment.At(timeProvider.GetUtcNow()));
         job.Release();
         metrics.Failed(job.Type);
         return Outcome.Ours;
@@ -773,7 +773,7 @@ public sealed partial class JobProcessor<TContext>(
                 break;
         }
 
-        job.Ended(why, Timestamp.At(timeProvider.GetUtcNow()));
+        job.Ended(why, Moment.At(timeProvider.GetUtcNow()));
         job.Release();
         return Outcome.Ours;
     }
@@ -876,7 +876,7 @@ public sealed partial class JobProcessor<TContext>(
     // still counts toward MaxAttempts instead of being retried forever.
     private Outcome Fail(Job job, string error)
     {
-        job.Failed(error, Timestamp.At(timeProvider.GetUtcNow() + options.RetryDelay(job.Attempts)));
+        job.Failed(error, Moment.At(timeProvider.GetUtcNow() + options.RetryDelay(job.Attempts)));
         job.Release();
         if (job.Awaited)
         {
@@ -948,7 +948,7 @@ public sealed partial class JobProcessor<TContext>(
                 .ExecuteUpdateAsync(
                     s => s
                         .SetProperty(j => j.ClaimToken, (Guid?)null)
-                        .SetProperty(j => j.ClaimedUntil, (Timestamp?)null)
+                        .SetProperty(j => j.ClaimedUntil, (Moment?)null)
                         .SetProperty(j => j.Attempts, j => j.Attempts - 1),
                     CancellationToken.None)
                 .ConfigureAwait(false);
@@ -1026,8 +1026,8 @@ public sealed partial class JobProcessor<TContext>(
             static async (_, state, token) =>
             {
                 var (db, definition, due, then, now) = state;
-                var dueBefore = Timestamp.Create(due);
-                var next = Timestamp.Create(then);
+                var dueBefore = Moment.Create(due);
+                var next = Moment.Create(then);
                 db.ChangeTracker.Clear();
                 var transaction = await db.Database.BeginTransactionAsync(token).ConfigureAwait(false);
                 await using var transactionScope = transaction.ConfigureAwait(false);
@@ -1042,7 +1042,7 @@ public sealed partial class JobProcessor<TContext>(
                 }
 
                 var (type, payload) = JobSerializerRegistry.Serialize(definition.Factory());
-                db.Set<Job>().Add(Job.For(type, payload, Timestamp.Create(now)));
+                db.Set<Job>().Add(Job.For(type, payload, Moment.Create(now)));
                 await db.SaveChangesAsync(token).ConfigureAwait(false);
                 await transaction.CommitAsync(token).ConfigureAwait(false);
                 return true;
@@ -1057,7 +1057,7 @@ public sealed partial class JobProcessor<TContext>(
     private static async Task<bool> TryCreateStateAsync(
         TContext db, string name, DateTime? lastEnqueuedAt, CancellationToken cancellationToken)
     {
-        var state = RecurringJobState.For(name, Timestamp.CreateOptional(lastEnqueuedAt));
+        var state = RecurringJobState.For(name, Moment.CreateOptional(lastEnqueuedAt));
         db.Set<RecurringJobState>().Add(state);
         try
         {

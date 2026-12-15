@@ -21,8 +21,8 @@ public class ReadModelGeneratorTests
 
         public sealed class Customer : Aggregate<Guid>
         {
-            public global::Rask.Values.Timestamp CreatedAt { get; }
-            public global::Rask.Values.Timestamp UpdatedAt { get; }
+            public global::Rask.Values.Moment CreatedAt { get; }
+            public global::Rask.Values.Moment UpdatedAt { get; }
 
             private Customer() { }
             public string Country { get; private set; } = "";
@@ -32,8 +32,8 @@ public class ReadModelGeneratorTests
 
         public sealed class User : Aggregate<Guid>
         {
-            public global::Rask.Values.Timestamp CreatedAt { get; }
-            public global::Rask.Values.Timestamp UpdatedAt { get; }
+            public global::Rask.Values.Moment CreatedAt { get; }
+            public global::Rask.Values.Moment UpdatedAt { get; }
 
             private User() { }
             public string Name { get; private set; } = "";
@@ -45,8 +45,8 @@ public class ReadModelGeneratorTests
 
         public sealed class Order : Aggregate<Guid>
         {
-            public global::Rask.Values.Timestamp CreatedAt { get; }
-            public global::Rask.Values.Timestamp UpdatedAt { get; }
+            public global::Rask.Values.Moment CreatedAt { get; }
+            public global::Rask.Values.Moment UpdatedAt { get; }
 
             private readonly List<OrderLine> _lines = [];
             private Order() { }
@@ -412,7 +412,7 @@ public class ReadModelGeneratorTests
             public sealed class Dock : Aggregate<Guid>
             {
                 private Dock() { }
-                public Rask.Values.Timestamp? ArchivedAt { get; }
+                public Rask.Values.Moment? ArchivedAt { get; }
                 public string Berth { get; private set; } = "";
             }
             """);
@@ -435,8 +435,8 @@ public class ReadModelGeneratorTests
             namespace Shop;
             public sealed class Customer : Aggregate<Guid>
             {
-                public global::Rask.Values.Timestamp CreatedAt { get; }
-                public global::Rask.Values.Timestamp UpdatedAt { get; }
+                public global::Rask.Values.Moment CreatedAt { get; }
+                public global::Rask.Values.Moment UpdatedAt { get; }
 
                 private Customer() { }
 
@@ -444,8 +444,8 @@ public class ReadModelGeneratorTests
             }
             public sealed class Order : Aggregate<Guid>
             {
-                public global::Rask.Values.Timestamp CreatedAt { get; }
-                public global::Rask.Values.Timestamp UpdatedAt { get; }
+                public global::Rask.Values.Moment CreatedAt { get; }
+                public global::Rask.Values.Moment UpdatedAt { get; }
 
                 private Order() { }
                 public int CustomerId { get; private set; }
@@ -635,8 +635,8 @@ public class ReadModelGeneratorTests
             namespace Shop;
             public sealed class Category : Aggregate<Guid>
             {
-                public global::Rask.Values.Timestamp CreatedAt { get; }
-                public global::Rask.Values.Timestamp UpdatedAt { get; }
+                public global::Rask.Values.Moment CreatedAt { get; }
+                public global::Rask.Values.Moment UpdatedAt { get; }
 
                 private Category() { }
                 public Guid? ParentId { get; private set; }
@@ -662,8 +662,8 @@ public class ReadModelGeneratorTests
             namespace Shop;
             public sealed class Supply : Aggregate<int>
             {
-                public global::Rask.Values.Timestamp CreatedAt { get; }
-                public global::Rask.Values.Timestamp UpdatedAt { get; }
+                public global::Rask.Values.Moment CreatedAt { get; }
+                public global::Rask.Values.Moment UpdatedAt { get; }
 
                 private Supply() { }
                 public int? SumSupplyId { get; private set; }
@@ -688,8 +688,8 @@ public class ReadModelGeneratorTests
 
         public sealed class Invoice : Aggregate<Guid>, IBelongsTo<GuidTenant>
         {
-            public global::Rask.Values.Timestamp CreatedAt { get; }
-            public global::Rask.Values.Timestamp UpdatedAt { get; }
+            public global::Rask.Values.Moment CreatedAt { get; }
+            public global::Rask.Values.Moment UpdatedAt { get; }
 
             private Invoice() { }
             public string Number { get; private set; } = "";
@@ -699,8 +699,8 @@ public class ReadModelGeneratorTests
 
         public sealed class Receipt : Aggregate<Guid>, IBelongsTo<GuidTenant>
         {
-            public global::Rask.Values.Timestamp CreatedAt { get; }
-            public global::Rask.Values.Timestamp UpdatedAt { get; }
+            public global::Rask.Values.Moment CreatedAt { get; }
+            public global::Rask.Values.Moment UpdatedAt { get; }
 
             private Receipt() { }
             public Guid? TenantId { get; private set; }
@@ -711,8 +711,8 @@ public class ReadModelGeneratorTests
 
         public sealed class Delivery : Aggregate<Guid>
         {
-            public global::Rask.Values.Timestamp CreatedAt { get; }
-            public global::Rask.Values.Timestamp UpdatedAt { get; }
+            public global::Rask.Values.Moment CreatedAt { get; }
+            public global::Rask.Values.Moment UpdatedAt { get; }
 
             private Delivery() { }
             public Guid? TenantId { get; set; }
@@ -834,10 +834,10 @@ public class ReadModelGeneratorTests
     [Theory]
     [InlineData("", "CreatedAt")]
     [InlineData("", "UpdatedAt")]
-    [InlineData("public Timestamp CreatedAt { get; }", "UpdatedAt")]
-    [InlineData("public Timestamp UpdatedAt { get; }", "CreatedAt")]
-    [InlineData("private Timestamp CreatedAt { get; }", "CreatedAt")]
-    [InlineData("protected Timestamp UpdatedAt { get; }", "UpdatedAt")]
+    [InlineData("public Moment CreatedAt { get; }", "UpdatedAt")]
+    [InlineData("public Moment UpdatedAt { get; }", "CreatedAt")]
+    [InlineData("private Moment CreatedAt { get; }", "CreatedAt")]
+    [InlineData("protected Moment UpdatedAt { get; }", "UpdatedAt")]
     [InlineData("", "DeletedAt")]
     public void A_stamp_the_class_does_not_declare_public_is_not_on_the_read_face(string members, string column)
     {
@@ -861,11 +861,11 @@ public class ReadModelGeneratorTests
     }
 
     [Theory]
-    [InlineData("", "public Timestamp CreatedAt { get; }", "CreatedAt")]
-    [InlineData("", "public Timestamp UpdatedAt { get; }", "UpdatedAt")]
-    [InlineData("", "public Timestamp CreatedAt { get; private set; }", "CreatedAt")]
+    [InlineData("", "public Moment CreatedAt { get; }", "CreatedAt")]
+    [InlineData("", "public Moment UpdatedAt { get; }", "UpdatedAt")]
+    [InlineData("", "public Moment CreatedAt { get; private set; }", "CreatedAt")]
     [InlineData("", "", "Version")]
-    [InlineData("", "public Timestamp? ArchivedAt { get; }", "ArchivedAt")]
+    [InlineData("", "public Moment? ArchivedAt { get; }", "ArchivedAt")]
     public void A_column_the_class_has_stays_on_the_read_face(string traits, string members, string column)
     {
         var run = Run($$"""

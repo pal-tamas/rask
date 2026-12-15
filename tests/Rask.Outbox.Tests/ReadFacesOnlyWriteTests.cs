@@ -19,7 +19,7 @@ public sealed class ReadFacesOnlyWriteTests
     [Fact]
     public async Task Saving_an_outbox_row_is_refused_naming_its_package()
     {
-        var message = OutboxMessage.For("Some.Event", "{}", "Some.Handler:Some.Event", Timestamp.Now);
+        var message = OutboxMessage.For("Some.Event", "{}", "Some.Handler:Some.Event", Moment.Now);
 
         var refused = await Assert.ThrowsAsync<InvalidOperationException>(() => message.Save(cancellationToken: TestContext.Current.CancellationToken));
 

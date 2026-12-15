@@ -44,8 +44,8 @@ public sealed class Product : Aggregate<ProductId> // ProductId: generated
 {
     public new void Delete() => base.Delete();
 
-    public Timestamp CreatedAt { get; }
-    public Timestamp UpdatedAt { get; }
+    public Moment CreatedAt { get; }
+    public Moment UpdatedAt { get; }
 
     public ProductName Name { get; private set; }
     public UnitPrice Price { get; private set; }
@@ -136,9 +136,9 @@ screen can show them and a query can sort by them, while only the framework writ
 | Property | Declared on | Effect |
 |-----------|--------|--------|
 | `Id` | `Entity<TId>` | The key. A `Guid` (or a typed id over one) is assigned in the factory — [the default](#choosing-the-key-a-typed-id-over-a-guid); an integer (or a typed id over one) is the store's identity. A `[Key]` on another member is [RASK143](diagnostics.md#rask143). |
-| `CreatedAt`, `UpdatedAt` | declared on the class | **When you declare them:** `public Timestamp CreatedAt { get; }`. Stamped (UTC) when the row is added and on every save that changes it. Nothing is inherited. See [stamps](#timestamps-by-declaration). |
+| `CreatedAt`, `UpdatedAt` | declared on the class | **When you declare them:** `public Moment CreatedAt { get; }`. Stamped (UTC) when the row is added and on every save that changes it. Nothing is inherited. See [stamps](#timestamps-by-declaration). |
 | `Version` | `Aggregate<TId>` | **On every aggregate.** The optimistic-concurrency token, bumped on every save that changes the row. See [the version](#the-version-on-every-aggregate). |
-| `ArchivedAt` | the class itself | **Declared by the class** — `public Timestamp? ArchivedAt { get; }` — [archiving](#archiving-archivedat) it: when the row was archived, kept, read-only and out of lists. `Archive()` / `Restore()` are protected on `Entity<TId>`. |
+| `ArchivedAt` | the class itself | **Declared by the class** — `public Moment? ArchivedAt { get; }` — [archiving](#archiving-archivedat) it: when the row was archived, kept, read-only and out of lists. `Archive()` / `Restore()` are protected on `Entity<TId>`. |
 
 ```csharp
 var recent = await Product.OrderByDescending(p => p.CreatedAt).Take(10);
@@ -1042,8 +1042,8 @@ the stored one over it when it loads a row.
 ```csharp
 public sealed class Order : Aggregate<OrderId>
 {
-    public Timestamp CreatedAt { get; }
-    public Timestamp UpdatedAt { get; }
+    public Moment CreatedAt { get; }
+    public Moment UpdatedAt { get; }
 
     public static Order Place(string reference)
     {
@@ -1451,8 +1451,8 @@ public sealed partial class Order : Aggregate<Guid>
     public void Update(UpdateRequest r) => base.Update(r);
     public new void Delete() => base.Delete();
 
-    public Timestamp CreatedAt { get; }
-    public Timestamp UpdatedAt { get; }
+    public Moment CreatedAt { get; }
+    public Moment UpdatedAt { get; }
 
     public string Reference { get; private set; } = "";
 
@@ -1679,8 +1679,8 @@ declares them, and keeps them — the stamps are the only things an `Entity` dec
 ```csharp
 public sealed class OrderLine : Entity<Guid>   // this child table has CreatedAt and UpdatedAt
 {
-    public Timestamp CreatedAt { get; }
-    public Timestamp UpdatedAt { get; }
+    public Moment CreatedAt { get; }
+    public Moment UpdatedAt { get; }
 }
 ```
 
@@ -2857,8 +2857,8 @@ public sealed partial record TrackingNumber(string Value) : Text(Value, MaxLengt
 
 public sealed class Order : Aggregate<OrderId> // a factory, no Update or Delete opener: operations only
 {
-    public Timestamp CreatedAt { get; }
-    public Timestamp UpdatedAt { get; }
+    public Moment CreatedAt { get; }
+    public Moment UpdatedAt { get; }
 
     public OrderReference Reference { get; private set; }
     public OrderStatus Status { get; private set; }
@@ -2938,13 +2938,22 @@ on every database — **and a `Day` for a calendar day** — a due date, a birth
 time of day and no zone. An aggregate, an entity, a value object, a domain event or a read model holds no bare
 `DateTime` or `DateTimeOffset`.
 
+Both are held as they are — `public Moment SignedAt { get; }`, `Moment.Now`, `new Moment(at)`, `public Day DueOn { get; }`,
+`new Day(date)` — and an app names its own after what they are, with the rules its domain says:
+
 ```csharp
 public sealed partial record FuelingMoment(DateTime Value) : Moment(Value, NotAfterNow: true);
 public sealed partial record DueDay(DateOnly Value) : Day(Value);
 
 public FuelingMoment FueledAt { get; private set; }
 public DueDay Due { get; private set; }
+public Moment SignedAt { get; private set; }   // no rules of its own: a Moment as it is
 ```
+
+Every one has the same members — `Create`, `TryCreate`, `Parse`, `FromLocal` (a moment's), `Check`, ordering — and is
+stored and sent the same way: a `Moment` is the UTC instant (`timestamptz` on PostgreSQL, `datetime2` on SQL Server),
+a `Day` a `date`. It is called a moment, not a timestamp, because SQL Server's `timestamp` is a row version and
+PostgreSQL's `timestamp` is a wall-clock time without a zone.
 
 **A moment is UTC; local time is for people and devices only.** Compute with `.Utc` (`b.At.Utc - a.At.Utc`, `<`, `>`),
 group by `.Day` (the day in `Clock.Zone`), show with `Format.Moment(m)` / `Format.Day(m)`, and send a device its local
@@ -2980,16 +2989,16 @@ offset reads it on the clocks of `Clock.Zone`, as `FromLocal` does.
 **On the wire and in JSON a moment is its instant.** The generated CQRS codec, the API client and System.Text.Json
 (a job's stored command, an outbox message, persisted state, an API body) all write it as the UTC instant with its
 `Z` — `"2026-10-25T00:30:00Z"` — so both `02:30`s of that October night arrive as the
-moments they were. The value object generator gives each record declared from `Moment` its own
+moments they were. The value object generator gives `Moment` and each record declared from it its own
 `[JsonConverter]` for that (System.Text.Json reads none off a base type); one the record names itself wins. Read, a
 text with `Z` or an offset is the instant it names, and one without is the form written before moments travelled as
 instants (a job stored then), a wall-clock time of `Clock.Zone`, read so. The object an older System.Text.Json wrote,
 `{"value":…,"instant":…}`, is still read for one release, through its instant. What the UI shows — a picker, `Format.Moment` — is in `Clock.Zone`.
 
 **Rask obeys the same rule.** The stamps it writes on every entity — `CreatedAt`, `UpdatedAt`, `ArchivedAt` — and the
-times of its own tables (a job's `RunAt`, a session's `ExpiresAt`) are a `Timestamp`, the framework's own `Moment`:
-`order.CreatedAt.Utc`, `order.CreatedAt.Day`, `Timestamp.Now`. An app's moments stay its own types, with the bounds
-its domain says.
+times of its own tables (a job's `RunAt`, a session's `ExpiresAt`) are a `Moment`, held as it is:
+`order.CreatedAt.Utc`, `order.CreatedAt.Day`, `Moment.Now`. An app's own moments derive from it, with the bounds its
+domain says.
 
 ### Services stay outside the domain
 
@@ -3169,8 +3178,8 @@ public sealed partial class Product : Aggregate<ProductId>
     public void Update(UpdateRequest r) => base.Update(r);
     public new void Delete() => base.Delete();
 
-    public Timestamp CreatedAt { get; }
-    public Timestamp UpdatedAt { get; }
+    public Moment CreatedAt { get; }
+    public Moment UpdatedAt { get; }
 
     [Required, StringLength(80)] public string Name { get; private set; } = "";
     public Money Price { get; private set; }
@@ -3378,10 +3387,10 @@ face, the operations it opens, `X.Update(id, x => …)`, and [`Find` and `Save`]
 
 | the class says | what the table gets |
 |---|---|
-| `public Timestamp CreatedAt { get; }` / `UpdatedAt` | the column, stamped on save — [below](#timestamps-by-declaration) |
+| `public Moment CreatedAt { get; }` / `UpdatedAt` | the column, stamped on save — [below](#timestamps-by-declaration) |
 | `IBelongsTo<Tenant>` | a `TenantId` in the tenant's key type, a filter, a stamp and a foreign key to the tenant — see [Multi-tenancy](multi-tenancy.md). Its children belong to the same tenant at any depth; an aggregate that names a tenant's row says it too ([RASK238](diagnostics.md#rask238)). One read past the tenant is `X.Across("why")` ([one read across tenants](multi-tenancy.md#one-read-across-tenants-xacrossreason)) |
 
-Archiving is no trait: the class declares `public Timestamp? ArchivedAt { get; }` and opens `Archive()` / `Restore()` — see [Archiving](#archiving-archivedat).
+Archiving is no trait: the class declares `public Moment? ArchivedAt { get; }` and opens `Archive()` / `Restore()` — see [Archiving](#archiving-archivedat).
 
 `IBelongsTo<Tenant>` names the app's tenant aggregate, the one that says `ITenant`, and the table keeps the tenant in
 that aggregate's key: a `Guid?` for a `Guid` (or `string`) tenant, an `int?` or a `long?` for a numbered one, the
@@ -3392,8 +3401,8 @@ compile error, and the editor and the row menu offer none — which is what a [b
 ```csharp
 public sealed partial class Product : Aggregate<Guid>      // what rask new scaffolds
 {
-    public Timestamp CreatedAt { get; }
-    public Timestamp UpdatedAt { get; }
+    public Moment CreatedAt { get; }
+    public Moment UpdatedAt { get; }
     public static Task<Product> Create(CreateRequest r) => Create<Product>(r);
     public void Update(UpdateRequest r) => base.Update(r);
     public new void Delete() => base.Delete();                 // the row is removed
@@ -3401,12 +3410,12 @@ public sealed partial class Product : Aggregate<Guid>      // what rask new scaf
 
 public sealed class Order : Aggregate<Guid>                // archive instead: the row is kept, read-only
 {
-    public Timestamp? ArchivedAt { get; }
+    public Moment? ArchivedAt { get; }
     public new void Archive() => base.Archive();
     public new void Restore() => base.Restore();
 }
 public sealed class Invoice : Aggregate<Guid> { }   // behaviour-rich: no Update, no Delete
-public sealed class Reading : Aggregate<Guid> { public Timestamp CreatedAt { get; } }   // append-only: no UpdatedAt
+public sealed class Reading : Aggregate<Guid> { public Moment CreatedAt { get; } }   // append-only: no UpdatedAt
 ```
 
 What the table does not carry, the generated types do not either. A `Reading` like the one above has
@@ -3453,8 +3462,8 @@ SQL Server and PostgreSQL.
 The declared property is the declaration. There is no marker to say:
 
 ```csharp
-public Timestamp CreatedAt { get; }
-public Timestamp UpdatedAt { get; }
+public Moment CreatedAt { get; }
+public Moment UpdatedAt { get; }
 ```
 
 They are get-only: Rask writes them through the backing field. `{ get; private set; }` still works, but
@@ -3463,7 +3472,7 @@ on every save that changes the row; a save that changes nothing touches neither.
 `Entity<TId>`: a class that declares no stamp has no stamp column. It works on a child entity too.
 
 Any accessibility works: `public`, `protected`, `internal` or `private`. A non-public stamp is stamped all the same,
-but it cannot be queried or shown outside the class, and it is not on the read face. The type is `Timestamp`; a
+but it cannot be queried or shown outside the class, and it is not on the read face. The type is `Moment`; a
 declared `DateTime` stays accepted.
 
 #### Every save is announced
@@ -3477,7 +3486,7 @@ quick-fix removes it).
 | Before | After |
 |---|---|
 | `IVersioned` | nothing: every aggregate has a `Version` |
-| `IHasTimestamps`, `IHasCreatedAt`, `IHasUpdatedAt` | `public Timestamp CreatedAt { get; }`, `public Timestamp UpdatedAt { get; }` |
+| `IHasTimestamps`, `IHasCreatedAt`, `IHasUpdatedAt` | `public Moment CreatedAt { get; }`, `public Moment UpdatedAt { get; }` |
 | `IInfrastructure` | nothing: Rask knows its own plumbing, and an app's plumbing table is not an aggregate |
 | `IBroadcasts` | nothing: every save is announced |
 | `IHasForm`, `IHasCreateForm`, `IHasUpdateForm` | the `Update` opener and `Form.For(X.Create)` — [above](#moving-off-ihasform) |
@@ -3519,7 +3528,7 @@ message; never a check-then-insert. `InForce()`, `Put(…)` and `End(…)` ask t
 ### Archiving (ArchivedAt)
 
 A row that must be **kept** — a lorry sold, a customer who left, a tenant that stopped paying — is archived, not
-deleted. No marker says it: the class declares when it was archived, `public Timestamp? ArchivedAt { get; }`, on an
+deleted. No marker says it: the class declares when it was archived, `public Moment? ArchivedAt { get; }`, on an
 aggregate or a child, and that property is its table's `ArchivedAt` column. `Entity<TId>` has `protected Archive()` and
 `Restore()`, which stamp and clear it; the class opens them when it wants them. An archived row is read-only and out of
 the way, and restoring it brings it back as it was. Every delete is a real delete.
@@ -3530,7 +3539,7 @@ public sealed class Lorry : Aggregate<Guid>, IBelongsTo<Haulier>
     private readonly List<Trailer> _trailers = [];
     public IReadOnlyList<Trailer> Trailers => _trailers;
 
-    public Timestamp? ArchivedAt { get; }                 // the declaration: Rask stamps it, nothing else writes it
+    public Moment? ArchivedAt { get; }                 // the declaration: Rask stamps it, nothing else writes it
     public new void Archive() => base.Archive();          // opened: Lorry.Archive(id, version), the row's ⋯ menu
     public new void Restore() => base.Restore();
 
@@ -3541,7 +3550,7 @@ public sealed class Lorry : Aggregate<Guid>, IBelongsTo<Haulier>
 public sealed class Trailer : Entity<Guid>
 {
     public string Label { get; private set; } = "";
-    public Timestamp? ArchivedAt { get; }
+    public Moment? ArchivedAt { get; }
     internal new void Archive() => base.Archive();        // opened to its aggregate alone
     internal new void Restore() => base.Restore();
 }
@@ -3553,7 +3562,7 @@ await Lorry.Restore(id, version);
 An aggregate root opens them `public new`; a child opens them `internal new`, because a child changes only through its
 root — the aggregate is the transaction boundary.
 
-`ArchivedAt` is recognised by its name and its type, `Timestamp`, at any accessibility. A `private` or `protected` one is
+`ArchivedAt` is recognised by its name and its type, `Moment`, at any accessibility. A `private` or `protected` one is
 stamped, filtered and read-only all the same; it just cannot be queried or shown by app code outside the aggregate. One
 with a private setter, `{ get; private set; }`, is recognised too.
 

@@ -5,8 +5,8 @@ namespace Rask.Data.Tests;
 // An aggregate that has every framework column: the stamps it declares, the Version and DeletedAt of its base.
 public sealed class Memo : Aggregate<Guid>
 {
-    public global::Rask.Values.Timestamp CreatedAt { get; }
-    public global::Rask.Values.Timestamp UpdatedAt { get; }
+    public global::Rask.Values.Moment CreatedAt { get; }
+    public global::Rask.Values.Moment UpdatedAt { get; }
 
     private Memo() { } // EF materialization
 
@@ -145,8 +145,8 @@ public sealed class FrameworkColumnTests : IDisposable
         await database.Context.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var entry = database.Context.Entry(note);
-        Assert.Equal(start.UtcDateTime, ((Rask.Values.Timestamp)entry.Property(Columns.CreatedAt).CurrentValue!).Utc.UtcDateTime);
-        Assert.Equal(start.AddHours(1).UtcDateTime, ((Rask.Values.Timestamp)entry.Property(Columns.UpdatedAt).CurrentValue!).Utc.UtcDateTime);
+        Assert.Equal(start.UtcDateTime, ((Rask.Values.Moment)entry.Property(Columns.CreatedAt).CurrentValue!).Utc.UtcDateTime);
+        Assert.Equal(start.AddHours(1).UtcDateTime, ((Rask.Values.Moment)entry.Property(Columns.UpdatedAt).CurrentValue!).Utc.UtcDateTime);
     }
 
     private Task<TestDatabase> StartDatabaseAsync(TimeProvider? clock = null) =>
@@ -158,10 +158,10 @@ public class KeptNote : Aggregate<Guid>
 {
     protected KeptNote() { } // EF materialization
 
-    protected global::Rask.Values.Timestamp CreatedAt { get; }
+    protected global::Rask.Values.Moment CreatedAt { get; }
 
 #pragma warning disable S1144 // nothing in the class reads it: Rask stamps it, the test reads the column
-    private global::Rask.Values.Timestamp UpdatedAt { get; }
+    private global::Rask.Values.Moment UpdatedAt { get; }
 #pragma warning restore S1144
 
     public string Text { get; private set; } = "";
@@ -174,7 +174,7 @@ public class KeptNote : Aggregate<Guid>
 /// <summary>An append-only table: written once, never changed, so it declares no <c>UpdatedAt</c>.</summary>
 public sealed class AppendOnlyLedger : Entity<long>
 {
-    public global::Rask.Values.Timestamp CreatedAt { get; }
+    public global::Rask.Values.Moment CreatedAt { get; }
 
     /// <summary>What was recorded.</summary>
     public string Line { get; private set; } = "";
@@ -183,8 +183,8 @@ public sealed class AppendOnlyLedger : Entity<long>
 /// <summary>An aggregate that names what a CRUD table carries: timestamps, a version, a model, a delete.</summary>
 public sealed class Receipt : Aggregate<Guid>
 {
-    public global::Rask.Values.Timestamp CreatedAt { get; }
-    public global::Rask.Values.Timestamp UpdatedAt { get; }
+    public global::Rask.Values.Moment CreatedAt { get; }
+    public global::Rask.Values.Moment UpdatedAt { get; }
 
     /// <summary>What the receipt says.</summary>
     public string Text { get; private set; } = "";

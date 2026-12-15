@@ -8,8 +8,8 @@ namespace Rask.Data.Tests;
 /// <summary>Referenced by a row the model maps: the relationship says what a refused delete means.</summary>
 public sealed class Trailer : Aggregate<int>
 {
-    public global::Rask.Values.Timestamp CreatedAt { get; }
-    public global::Rask.Values.Timestamp UpdatedAt { get; }
+    public global::Rask.Values.Moment CreatedAt { get; }
+    public global::Rask.Values.Moment UpdatedAt { get; }
 
     public const string OnADocket = "A pótkocsi nem törölhető, mert szállítólevél hivatkozik rá. Előbb törölje a rá hivatkozó tételeket, vagy állítsa át őket máshová.";
 
@@ -29,8 +29,8 @@ public sealed class Trailer : Aggregate<int>
 
 public sealed class Docket : Aggregate<int>
 {
-    public global::Rask.Values.Timestamp CreatedAt { get; }
-    public global::Rask.Values.Timestamp UpdatedAt { get; }
+    public global::Rask.Values.Moment CreatedAt { get; }
+    public global::Rask.Values.Moment UpdatedAt { get; }
 
     private Docket() { }
 
@@ -44,8 +44,8 @@ public sealed class Docket : Aggregate<int>
 /// <summary>Referenced by a table the model does not map: no names to say, so the neutral sentence.</summary>
 public sealed class Tractor : Aggregate<int>
 {
-    public global::Rask.Values.Timestamp CreatedAt { get; }
-    public global::Rask.Values.Timestamp UpdatedAt { get; }
+    public global::Rask.Values.Moment CreatedAt { get; }
+    public global::Rask.Values.Moment UpdatedAt { get; }
 
     public const string InUse = ModelSentences.InUseMessage;
 
@@ -61,8 +61,8 @@ public sealed class Tractor : Aggregate<int>
 /// <summary>Referenced, and says nothing about it.</summary>
 public sealed class Garage : Aggregate<int>
 {
-    public global::Rask.Values.Timestamp CreatedAt { get; }
-    public global::Rask.Values.Timestamp UpdatedAt { get; }
+    public global::Rask.Values.Moment CreatedAt { get; }
+    public global::Rask.Values.Moment UpdatedAt { get; }
 
     private Garage() { }
 
@@ -78,8 +78,8 @@ public sealed class Garage : Aggregate<int>
 
 public sealed class Bay : Aggregate<int>
 {
-    public global::Rask.Values.Timestamp CreatedAt { get; }
-    public global::Rask.Values.Timestamp UpdatedAt { get; }
+    public global::Rask.Values.Moment CreatedAt { get; }
+    public global::Rask.Values.Moment UpdatedAt { get; }
 
     private Bay() { }
 
@@ -93,8 +93,8 @@ public sealed class Bay : Aggregate<int>
 /// <summary>Two relationships with a sentence each, and one without: SQLite cannot say which refused.</summary>
 public sealed class Yard : Aggregate<int>
 {
-    public global::Rask.Values.Timestamp CreatedAt { get; }
-    public global::Rask.Values.Timestamp UpdatedAt { get; }
+    public global::Rask.Values.Moment CreatedAt { get; }
+    public global::Rask.Values.Moment UpdatedAt { get; }
 
     public const string HasAGate = "The yard still has a gate.";
     public const string HasAFence = "The yard still has a fence.";
@@ -119,8 +119,8 @@ public sealed class Yard : Aggregate<int>
 /// <summary>On a yard through a relationship with no sentence of its own.</summary>
 public sealed class Shed : Aggregate<int>
 {
-    public global::Rask.Values.Timestamp CreatedAt { get; }
-    public global::Rask.Values.Timestamp UpdatedAt { get; }
+    public global::Rask.Values.Moment CreatedAt { get; }
+    public global::Rask.Values.Moment UpdatedAt { get; }
 
     private Shed() { }
 
@@ -133,8 +133,8 @@ public sealed class Shed : Aggregate<int>
 
 public sealed class Gate : Aggregate<int>
 {
-    public global::Rask.Values.Timestamp CreatedAt { get; }
-    public global::Rask.Values.Timestamp UpdatedAt { get; }
+    public global::Rask.Values.Moment CreatedAt { get; }
+    public global::Rask.Values.Moment UpdatedAt { get; }
 
     private Gate() { }
 
@@ -147,8 +147,8 @@ public sealed class Gate : Aggregate<int>
 
 public sealed class Fence : Aggregate<int>
 {
-    public global::Rask.Values.Timestamp CreatedAt { get; }
-    public global::Rask.Values.Timestamp UpdatedAt { get; }
+    public global::Rask.Values.Moment CreatedAt { get; }
+    public global::Rask.Values.Moment UpdatedAt { get; }
 
     private Fence() { }
 

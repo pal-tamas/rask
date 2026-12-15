@@ -28,8 +28,8 @@ public class SecretGeneratorTests
 
         public sealed class Partner : Aggregate<Guid>
         {
-            public Timestamp CreatedAt { get; }
-            public Timestamp UpdatedAt { get; }
+            public Moment CreatedAt { get; }
+            public Moment UpdatedAt { get; }
 
             private Partner() { }
             public string Name { get; private set; } = "";

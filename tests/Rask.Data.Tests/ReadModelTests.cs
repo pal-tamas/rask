@@ -6,8 +6,8 @@ namespace Rask.Data.Tests;
 // A supplier an order points at by id — never by navigation, which is the whole border.
 public sealed class Supplier : Aggregate<Guid>
 {
-    public global::Rask.Values.Timestamp CreatedAt { get; }
-    public global::Rask.Values.Timestamp UpdatedAt { get; }
+    public global::Rask.Values.Moment CreatedAt { get; }
+    public global::Rask.Values.Moment UpdatedAt { get; }
 
     private Supplier() { } // EF materialization
 
@@ -21,8 +21,8 @@ public sealed class Supplier : Aggregate<Guid>
 // The courier, to prove a SUFFIX match: PickedUpByCourierId -> Courier.
 public sealed class Courier : Aggregate<Guid>
 {
-    public global::Rask.Values.Timestamp CreatedAt { get; }
-    public global::Rask.Values.Timestamp UpdatedAt { get; }
+    public global::Rask.Values.Moment CreatedAt { get; }
+    public global::Rask.Values.Moment UpdatedAt { get; }
 
     private Courier() { } // EF materialization
 
@@ -37,8 +37,8 @@ public sealed record Freight(decimal Amount, string Currency);
 
 public sealed class Consignment : Aggregate<Guid>
 {
-    public global::Rask.Values.Timestamp CreatedAt { get; }
-    public global::Rask.Values.Timestamp UpdatedAt { get; }
+    public global::Rask.Values.Moment CreatedAt { get; }
+    public global::Rask.Values.Moment UpdatedAt { get; }
 
     private readonly List<ConsignmentLine> _lines = [];
 

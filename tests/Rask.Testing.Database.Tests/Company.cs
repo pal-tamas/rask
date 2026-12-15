@@ -6,8 +6,8 @@ namespace Rask.Testing.Database.Tests;
 /// <summary>A company, which refuses to go while it still has contacts — and only the database knows whether it does.</summary>
 public sealed class Company : Aggregate<Guid>
 {
-    public global::Rask.Values.Timestamp CreatedAt { get; }
-    public global::Rask.Values.Timestamp UpdatedAt { get; }
+    public global::Rask.Values.Moment CreatedAt { get; }
+    public global::Rask.Values.Moment UpdatedAt { get; }
 
     public const string StillHasContacts = "A company that still has contacts is not removed.";
 
@@ -38,8 +38,8 @@ public sealed class Company : Aggregate<Guid>
 /// <summary>Someone at a company.</summary>
 public sealed class Contact : Aggregate<Guid>
 {
-    public global::Rask.Values.Timestamp CreatedAt { get; }
-    public global::Rask.Values.Timestamp UpdatedAt { get; }
+    public global::Rask.Values.Moment CreatedAt { get; }
+    public global::Rask.Values.Moment UpdatedAt { get; }
 
     private Contact() { } // EF materialization
 

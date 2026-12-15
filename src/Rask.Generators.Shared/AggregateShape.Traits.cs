@@ -28,7 +28,7 @@ internal static partial class AggregateShape
     public const int Archivable = 1024;
 
     /// <summary>
-    ///     The traits <paramref name="symbol" /> has — the stamps it declares (<c>public Timestamp CreatedAt { get; }</c>),
+    ///     The traits <paramref name="symbol" /> has — the stamps it declares (<c>public Moment CreatedAt { get; }</c>),
     ///     the <c>Version</c> every aggregate has, what its interfaces say (<c>IBelongsTo&lt;T&gt;</c>), and an
     ///     <c>ArchivedAt</c> it declares — as <c>Rask.Data.TraitSet</c> bits.
     /// </summary>
@@ -227,8 +227,8 @@ internal static partial class AggregateShape
 
     /// <summary>
     ///     Whether <paramref name="property" /> is a stamp Rask writes: an instance <c>CreatedAt</c> or <c>UpdatedAt</c> of
-    ///     <c>Rask.Values.Timestamp</c> (or a <c>DateTime</c>) on an entity, at any accessibility. Declaring it is what gives the table the column
-    ///     — <c>public Timestamp CreatedAt { get; }</c> — and Rask stamps it on save, never a form or a factory.
+    ///     <c>Rask.Values.Moment</c> (or a <c>DateTime</c>) on an entity, at any accessibility. Declaring it is what gives the table the column
+    ///     — <c>public Moment CreatedAt { get; }</c> — and Rask stamps it on save, never a form or a factory.
     /// </summary>
     public static bool IsStamp(IPropertySymbol property) =>
         property is { IsStatic: false, IsIndexer: false } &&
@@ -236,10 +236,12 @@ internal static partial class AggregateShape
         IsStampType(property.Type) &&
         property.ContainingType is { } holder && IsEntity(holder);
 
-    /// <summary>Whether <paramref name="type" /> is what a stamp may be: <c>Rask.Values.Timestamp</c> or <c>System.DateTime</c>.</summary>
+    /// <summary>
+    ///     Whether <paramref name="type" /> is what a stamp may be: <c>Rask.Values.Moment</c>, a moment of the app's own
+    ///     declared from it, or <c>System.DateTime</c>.
+    /// </summary>
     public static bool IsStampType(ITypeSymbol type) =>
-        type.SpecialType == SpecialType.System_DateTime ||
-        (type is INamedTypeSymbol { Name: "Timestamp", Arity: 0, ContainingType: null } named && IsRaskValuesType(named));
+        type.SpecialType == SpecialType.System_DateTime || IsMoment(type);
 
     /// <summary>
     ///     Whether the read face shows the stamp <paramref name="name" />: the class declares it public — or it is the app's
@@ -284,7 +286,7 @@ internal static partial class AggregateShape
     public static bool HasVersion(INamedTypeSymbol entity) => IsAggregate(entity) && Has(entity, Versioned);
 
     /// <summary>
-    ///     Whether the row can be archived: the aggregate or child declares <c>public Timestamp? ArchivedAt { get; }</c>
+    ///     Whether the row can be archived: the aggregate or child declares <c>public Moment? ArchivedAt { get; }</c>
     ///     (or <c>{ get; private set; }</c>), at any accessibility — a private one Rask stamps and filters on all the same
     ///     (<see cref="ArchivedAtOf" />). The one test every archive rule asks — the column, the read filter, the entries,
     ///     the row menu, the refusal of writes.
@@ -293,7 +295,7 @@ internal static partial class AggregateShape
 
     /// <summary>
     ///     The <c>ArchivedAt</c> property <paramref name="entity" /> — or a base class of its own below Rask's
-    ///     <c>Entity&lt;TId&gt;</c> — declares, of type <c>Rask.Values.Moment</c> or one deriving from it (<c>Timestamp</c>), at
+    ///     <c>Entity&lt;TId&gt;</c> — declares, of type <c>Rask.Values.Moment</c> or one deriving from it (a moment of the app's own), at
     ///     any accessibility: what makes a row
     ///     archivable. Null when
     ///     it declares none, or one of another type (a near miss, not an archive).
@@ -339,7 +341,7 @@ internal static partial class AggregateShape
 
     /// <summary>
     ///     The compiler's backing field of <paramref name="property" /> when it is an auto-property — what Rask writes a
-    ///     get-only <c>public Timestamp? ArchivedAt { get; }</c> through; null otherwise.
+    ///     get-only <c>public Moment? ArchivedAt { get; }</c> through; null otherwise.
     /// </summary>
     public static IFieldSymbol? BackingFieldOf(IPropertySymbol property) =>
         property.ContainingType.GetMembers().OfType<IFieldSymbol>()
@@ -347,7 +349,7 @@ internal static partial class AggregateShape
 
     private const string ArchivedAtMember = "ArchivedAt";
 
-    // Rask.Values.Moment or any record deriving from it — Timestamp among them.
+    // Rask.Values.Moment or any record deriving from it — Moment among them.
     private static bool IsMoment(ITypeSymbol type)
     {
         for (var at = type as INamedTypeSymbol; at is not null; at = at.BaseType)

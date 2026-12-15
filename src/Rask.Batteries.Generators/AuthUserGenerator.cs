@@ -224,8 +224,8 @@ public sealed class AuthUserGenerator : IIncrementalGenerator
 
     // The stamps an account has, unless the user declares its own: Rask stamps them on save.
     private static string Stamps(Candidate user) =>
-        (user.HasOwnCreatedAt ? "" : "    /// <summary>When the account was registered. Rask stamps it.</summary>\n    public global::Rask.Values.Timestamp CreatedAt { get; } = null!;\n\n") +
-        (user.HasOwnUpdatedAt ? "" : "    /// <summary>When the account last changed. Rask stamps it.</summary>\n    public global::Rask.Values.Timestamp UpdatedAt { get; } = null!;\n");
+        (user.HasOwnCreatedAt ? "" : "    /// <summary>When the account was registered. Rask stamps it.</summary>\n    public global::Rask.Values.Moment CreatedAt { get; } = null!;\n\n") +
+        (user.HasOwnUpdatedAt ? "" : "    /// <summary>When the account last changed. Rask stamps it.</summary>\n    public global::Rask.Values.Moment UpdatedAt { get; } = null!;\n");
 
     // The account's members, in the user's own partial. Public where the app reads them, private where only the mapping
     // does (TenantKey), and the credentials changed through IAccount.Write alone.
@@ -262,10 +262,10 @@ public sealed class AuthUserGenerator : IIncrementalGenerator
                 public global::Rask.Auth.PasswordHash Password { get; private set; } = global::Rask.Auth.PasswordHash.None;
 
                 /// <summary>When the address was confirmed, or null while it has not been.</summary>
-                public global::Rask.Values.Timestamp? EmailConfirmedAt { get; private set; }
+                public global::Rask.Values.Moment? EmailConfirmedAt { get; private set; }
 
                 /// <summary>When the password last changed, or null when it never has since registering.</summary>
-                public global::Rask.Values.Timestamp? PasswordChangedAt { get; private set; }
+                public global::Rask.Values.Moment? PasswordChangedAt { get; private set; }
 
                 /// <summary>The roles this user holds, such as <c>admin</c>. The principal carries each one.</summary>
                 public global::System.Collections.Generic.IReadOnlyList<string> Roles { get; private set; } = [];

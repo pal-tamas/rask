@@ -48,21 +48,21 @@ Rask.Jobs.IJobs.Enqueue(Rask.Jobs.IJob! job, System.DateTimeOffset? at, System.T
 Rask.Jobs.IJobs.EnqueueUnlessWaiting(Rask.Jobs.IJob! job, System.DateTimeOffset? at, System.TimeSpan? after, string? lane, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
 Rask.Jobs.Job
 Rask.Jobs.Job.Attempts.get -> int
-Rask.Jobs.Job.ClaimedUntil.get -> Rask.Values.Timestamp?
+Rask.Jobs.Job.ClaimedUntil.get -> Rask.Values.Moment?
 Rask.Jobs.Job.ClaimToken.get -> System.Guid?
-Rask.Jobs.Job.Completed(Rask.Values.Timestamp! at) -> void
+Rask.Jobs.Job.Completed(Rask.Values.Moment! at) -> void
 Rask.Jobs.Job.Done.get -> int?
 Rask.Jobs.Job.Error.get -> string?
-Rask.Jobs.Job.Failed(string! error, Rask.Values.Timestamp! retryAt) -> void
+Rask.Jobs.Job.Failed(string! error, Rask.Values.Moment! retryAt) -> void
 Rask.Jobs.Job.Lane.get -> string?
 Rask.Jobs.Job.Notice.get -> string?
 Rask.Jobs.Job.Of.get -> int?
 Rask.Jobs.Job.Payload.get -> string!
-Rask.Jobs.Job.ProcessedAt.get -> Rask.Values.Timestamp?
+Rask.Jobs.Job.ProcessedAt.get -> Rask.Values.Moment?
 Rask.Jobs.Job.Progress.get -> string?
 Rask.Jobs.Job.Release() -> void
-Rask.Jobs.Job.RunAt.get -> Rask.Values.Timestamp!
-Rask.Jobs.Job.StartedAt.get -> Rask.Values.Timestamp?
+Rask.Jobs.Job.RunAt.get -> Rask.Values.Moment!
+Rask.Jobs.Job.StartedAt.get -> Rask.Values.Moment?
 Rask.Jobs.Job.TenantId.get -> System.Guid?
 Rask.Jobs.Job.Type.get -> string!
 Rask.Jobs.Job.UserId.get -> System.Guid?
@@ -155,16 +155,16 @@ Rask.Jobs.JobsOptions.ShutdownGracePeriod.get -> System.TimeSpan
 Rask.Jobs.JobsOptions.ShutdownGracePeriod.set -> void
 Rask.Jobs.JobsOptions.TimeZone.get -> System.TimeZoneInfo!
 Rask.Jobs.JobsOptions.TimeZone.set -> void
-Rask.Jobs.LaneJob.Deconstruct(out System.Guid Id, out Rask.Jobs.IJob? Job, out string! Type, out Rask.Values.Timestamp! Due, out Rask.Values.Timestamp? Started, out int Attempts, out bool Stopping, out string? Progress, out int? Done, out int? Of) -> void
+Rask.Jobs.LaneJob.Deconstruct(out System.Guid Id, out Rask.Jobs.IJob? Job, out string! Type, out Rask.Values.Moment! Due, out Rask.Values.Moment? Started, out int Attempts, out bool Stopping, out string? Progress, out int? Done, out int? Of) -> void
 Rask.Jobs.LaneJob.Done.get -> int?
 Rask.Jobs.LaneJob.Done.init -> void
-Rask.Jobs.LaneJob.Due.get -> Rask.Values.Timestamp!
-Rask.Jobs.LaneJob.LaneJob(System.Guid Id, Rask.Jobs.IJob? Job, string! Type, Rask.Values.Timestamp! Due, Rask.Values.Timestamp? Started, int Attempts, bool Stopping, string? Progress = null, int? Done = null, int? Of = null) -> void
+Rask.Jobs.LaneJob.Due.get -> Rask.Values.Moment!
+Rask.Jobs.LaneJob.LaneJob(System.Guid Id, Rask.Jobs.IJob? Job, string! Type, Rask.Values.Moment! Due, Rask.Values.Moment? Started, int Attempts, bool Stopping, string? Progress = null, int? Done = null, int? Of = null) -> void
 Rask.Jobs.LaneJob.Of.get -> int?
 Rask.Jobs.LaneJob.Of.init -> void
 Rask.Jobs.LaneJob.Progress.get -> string?
 Rask.Jobs.LaneJob.Progress.init -> void
-Rask.Jobs.LaneJob.Started.get -> Rask.Values.Timestamp?
+Rask.Jobs.LaneJob.Started.get -> Rask.Values.Moment?
 Rask.Jobs.MonthlyDayJob
 Rask.Jobs.MonthlyDayJob.At(System.TimeOnly time) -> Rask.Jobs.RecurringJob!
 Rask.Jobs.MonthlyDayJob.At(int hour, int minute = 0) -> Rask.Jobs.RecurringJob!
@@ -185,7 +185,7 @@ Rask.Jobs.RecurringJob.Named(string! name) -> Rask.Jobs.RecurringJob!
 Rask.Jobs.RecurringJob.Schedule.get -> Rask.Jobs.Schedule?
 Rask.Jobs.RecurringJob.Weekly.get -> Rask.Jobs.WeeklyJob
 Rask.Jobs.RecurringJobState
-Rask.Jobs.RecurringJobState.LastEnqueuedAt.get -> Rask.Values.Timestamp?
+Rask.Jobs.RecurringJobState.LastEnqueuedAt.get -> Rask.Values.Moment?
 Rask.Jobs.RecurringJobState.Name.get -> string!
 Rask.Jobs.RecurringJobStateConfiguration
 Rask.Jobs.RecurringJobStateConfiguration.Configure(Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<Rask.Jobs.RecurringJobState!>! builder) -> void
@@ -239,7 +239,7 @@ static Rask.Jobs.EnqueuedJobCounting.At<TJob>(this Rask.Batteries.Counting<Rask.
 static Rask.Jobs.EnqueuedJobCounting.In<TJob>(this Rask.Batteries.Counting<Rask.Jobs.EnqueuedJob<TJob>!> enqueued, System.TimeSpan delay) -> Rask.Batteries.Counting<Rask.Jobs.EnqueuedJob<TJob>!>
 static Rask.Jobs.EnqueuedJobCounting.InLane<TJob>(this Rask.Batteries.Counting<Rask.Jobs.EnqueuedJob<TJob>!> enqueued, string! lane) -> Rask.Batteries.Counting<Rask.Jobs.EnqueuedJob<TJob>!>
 static Rask.Jobs.EnqueuedJobCounting.Matching<TJob>(this Rask.Batteries.Counting<Rask.Jobs.EnqueuedJob<TJob>!> enqueued, System.Func<TJob, bool>! matches, string! said) -> Rask.Batteries.Counting<Rask.Jobs.EnqueuedJob<TJob>!>
-static Rask.Jobs.Job.For(string! type, string! payload, Rask.Values.Timestamp! runAt, string? lane = null) -> Rask.Jobs.Job!
+static Rask.Jobs.Job.For(string! type, string! payload, Rask.Values.Moment! runAt, string? lane = null) -> Rask.Jobs.Job!
 static Rask.Jobs.JobReadAccess.Any(System.Linq.Expressions.Expression<System.Func<Rask.Jobs.JobRead!, bool>!>! predicate, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
 static Rask.Jobs.JobReadAccess.Any(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
 static Rask.Jobs.JobReadAccess.AsAsyncEnumerable(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IAsyncEnumerable<Rask.Jobs.JobRead!>!
@@ -532,15 +532,15 @@ Rask.Jobs.JobsTestDatabase
 Rask.Jobs.JobsTestDatabase.extension(Rask.Data.TestDatabase!)
 Rask.Jobs.JobsTestDatabase.extension(Rask.Data.TestDatabase!).Jobs.get -> Rask.Jobs.JobsFake!
 static Rask.Jobs.JobsTestDatabase.get_Jobs(Rask.Data.TestDatabase! database) -> Rask.Jobs.JobsFake!
-Rask.Jobs.JobRead.ClaimedUntil.get -> Rask.Values.Timestamp?
-Rask.Jobs.JobRead.CreatedAt.get -> Rask.Values.Timestamp!
-Rask.Jobs.JobRead.ProcessedAt.get -> Rask.Values.Timestamp?
-Rask.Jobs.JobRead.RunAt.get -> Rask.Values.Timestamp!
-Rask.Jobs.JobRead.StartedAt.get -> Rask.Values.Timestamp?
-Rask.Jobs.JobRead.UpdatedAt.get -> Rask.Values.Timestamp!
-Rask.Jobs.RecurringJobStateRead.CreatedAt.get -> Rask.Values.Timestamp!
-Rask.Jobs.RecurringJobStateRead.LastEnqueuedAt.get -> Rask.Values.Timestamp?
-Rask.Jobs.RecurringJobStateRead.UpdatedAt.get -> Rask.Values.Timestamp!
+Rask.Jobs.JobRead.ClaimedUntil.get -> Rask.Values.Moment?
+Rask.Jobs.JobRead.CreatedAt.get -> Rask.Values.Moment!
+Rask.Jobs.JobRead.ProcessedAt.get -> Rask.Values.Moment?
+Rask.Jobs.JobRead.RunAt.get -> Rask.Values.Moment!
+Rask.Jobs.JobRead.StartedAt.get -> Rask.Values.Moment?
+Rask.Jobs.JobRead.UpdatedAt.get -> Rask.Values.Moment!
+Rask.Jobs.RecurringJobStateRead.CreatedAt.get -> Rask.Values.Moment!
+Rask.Jobs.RecurringJobStateRead.LastEnqueuedAt.get -> Rask.Values.Moment?
+Rask.Jobs.RecurringJobStateRead.UpdatedAt.get -> Rask.Values.Moment!
 override Rask.Jobs.UninterruptibleRun.Equals(object? obj) -> bool
 override Rask.Jobs.UninterruptibleRun.GetHashCode() -> int
 override Rask.Jobs.UninterruptibleRun.ToString() -> string!
@@ -548,17 +548,17 @@ Rask.Jobs.IUninterruptibleWork
 Rask.Jobs.IUninterruptibleWork.Running(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Rask.Jobs.UninterruptibleRun!>!>!
 Rask.Jobs.UninterruptibleRun
 Rask.Jobs.UninterruptibleRun.<Clone>$() -> Rask.Jobs.UninterruptibleRun!
-Rask.Jobs.UninterruptibleRun.Deconstruct(out System.Guid Id, out string! Type, out string? Lane, out Rask.Values.Timestamp? StartedAt) -> void
+Rask.Jobs.UninterruptibleRun.Deconstruct(out System.Guid Id, out string! Type, out string? Lane, out Rask.Values.Moment? StartedAt) -> void
 Rask.Jobs.UninterruptibleRun.Equals(Rask.Jobs.UninterruptibleRun? other) -> bool
 Rask.Jobs.UninterruptibleRun.Id.get -> System.Guid
 Rask.Jobs.UninterruptibleRun.Id.init -> void
 Rask.Jobs.UninterruptibleRun.Lane.get -> string?
 Rask.Jobs.UninterruptibleRun.Lane.init -> void
-Rask.Jobs.UninterruptibleRun.StartedAt.get -> Rask.Values.Timestamp?
+Rask.Jobs.UninterruptibleRun.StartedAt.get -> Rask.Values.Moment?
 Rask.Jobs.UninterruptibleRun.StartedAt.init -> void
 Rask.Jobs.UninterruptibleRun.Type.get -> string!
 Rask.Jobs.UninterruptibleRun.Type.init -> void
-Rask.Jobs.UninterruptibleRun.UninterruptibleRun(System.Guid Id, string! Type, string? Lane, Rask.Values.Timestamp? StartedAt) -> void
+Rask.Jobs.UninterruptibleRun.UninterruptibleRun(System.Guid Id, string! Type, string? Lane, Rask.Values.Moment? StartedAt) -> void
 static Rask.Jobs.UninterruptibleRun.operator !=(Rask.Jobs.UninterruptibleRun? left, Rask.Jobs.UninterruptibleRun? right) -> bool
 static Rask.Jobs.UninterruptibleRun.operator ==(Rask.Jobs.UninterruptibleRun? left, Rask.Jobs.UninterruptibleRun? right) -> bool
 Rask.Jobs.PruneBuilderExtensions
@@ -761,7 +761,7 @@ Rask.Jobs.RequestAuthorization
 Rask.Jobs.RequestAuthorization.Policies.get -> System.Collections.Generic.IReadOnlyList<string!>!
 Rask.Jobs.RequestAuthorization.RequestAuthorization(System.Collections.Generic.IReadOnlyList<string!>! roleSets, System.Collections.Generic.IReadOnlyList<string!>! policies) -> void
 Rask.Jobs.RequestAuthorization.RoleSets.get -> System.Collections.Generic.IReadOnlyList<string!>!
-Rask.Jobs.Job.CreatedAt.get -> Rask.Values.Timestamp!
-Rask.Jobs.Job.UpdatedAt.get -> Rask.Values.Timestamp!
-Rask.Jobs.RecurringJobState.CreatedAt.get -> Rask.Values.Timestamp!
-Rask.Jobs.RecurringJobState.UpdatedAt.get -> Rask.Values.Timestamp!
+Rask.Jobs.Job.CreatedAt.get -> Rask.Values.Moment!
+Rask.Jobs.Job.UpdatedAt.get -> Rask.Values.Moment!
+Rask.Jobs.RecurringJobState.CreatedAt.get -> Rask.Values.Moment!
+Rask.Jobs.RecurringJobState.UpdatedAt.get -> Rask.Values.Moment!

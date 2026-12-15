@@ -127,7 +127,7 @@ internal static partial class ProjectGenerator
             steps.Append("the row is ever saved:\n");
             steps.Append("\n  public sealed partial class Product : Aggregate<ProductId>\n");
             steps.Append("  {\n");
-            steps.Append("      public Timestamp CreatedAt { get; }\n");
+            steps.Append("      public Moment CreatedAt { get; }\n");
             steps.Append("      public string Name { get; private set; } = \"\";\n");
             steps.Append('\n');
             steps.Append("      public static Task<Product> Create(CreateRequest r) => Create<Product>(r);\n");

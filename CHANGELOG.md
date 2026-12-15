@@ -34,6 +34,22 @@ them until tagged releases begin.
   model refuses it as it is built. The docs said two things before — RASK321 "refused until an event clears it",
   domain.md "not refused, deleted from its event" — and now say this one; the "rows that belong to another aggregate"
   pattern deletes them first, through a static of their own type (`Transaction.DeleteOf(file)`), then the parent.
+- **BREAKING: one instant type — `Timestamp` is `Moment`, and `Moment` and `Day` are held as they are** (Rask.Core,
+  Rask.Data, Rask.Generators, Rask.Generators.CodeFixes, Rask.Batteries.Generators, Rask.Auth, Rask.Jobs, Rask.Mail,
+  Rask.Outbox, Rask.Cache, Rask.WebPush, Rask.Storage, Rask.Dashboard). `Moment` and `Day` are no longer abstract: a
+  `Moment` is constructed (`new Moment(utc)`, `Moment.Now`, `Moment.At(instant)`, `Moment.Create`, `Parse`, `FromLocal`),
+  stored, bound by a form and sent over the wire as it is, and so is a `Day` (`new Day(date)`); an app's own still derive
+  from either with rules (`record FuelingMoment(DateTime Value) : Moment(Value, NotAfterNow: true)`), their generated
+  members hiding the base's. `Timestamp` is deleted — every stamp and every time in Rask's own tables is a `Moment`
+  (`public Moment CreatedAt { get; }`, `UpdatedAt`, `Moment? DeletedAt`; a job's `RunAt`, a session's `ExpiresAt`, …),
+  and a stamp may be a moment declared from `Moment` too. Storage and wire are unchanged — the UTC instant
+  (`timestamptz` on PostgreSQL, `datetime2` on SQL Server, the same text on SQLite), so a model that held a `Timestamp`
+  migrates to nothing. Not called a timestamp because SQL Server's `timestamp` is a row version and PostgreSQL's a
+  wall-clock time without a zone. In Rask.Data `ValueObjectColumn.MapTimestamp` is `MapMoment`.
+  Before → after: `public Timestamp CreatedAt { get; }` → `public Moment CreatedAt { get; }`; `Timestamp.Now` →
+  `Moment.Now`; `Timestamp.Create(utc)` → `Moment.Create(utc)`; `ValueObjectColumn.MapTimestamp(b.Property(x => x.At))` →
+  `ValueObjectColumn.MapMoment(b.Property(x => x.At))`. New **RASK368** (error) names a `Timestamp` left in an app, and its
+  quick-fix writes `Moment` in its place (Fix all supported). See [Upgrading](docs/upgrading.md#values).
 - **RASK319/RASK320 name only what exists**: RASK319 no longer points to `BelongsToMany` (there is none; use `BelongsTo` on the
   side that belongs, or a link row holding the keys), and RASK320 now suggests first to split the type — one child type per
   parent — then an aggregate around a genuinely shared row, and `b.NoOverlap(...).WithinRootTenant()` for a rule across parents.
@@ -164,7 +180,7 @@ them until tagged releases begin.
     public sealed class Product : Aggregate<ProductId> { … }
     ```
   - **`IHasTimestamps`, `IHasCreatedAt` and `IHasUpdatedAt` are gone: a declared stamp is the column.**
-    `public Timestamp CreatedAt { get; }` and `public Timestamp UpdatedAt { get; }` — get-only: Rask writes them through
+    `public Moment CreatedAt { get; }` and `public Moment UpdatedAt { get; }` — get-only: Rask writes them through
     the backing field, on save (`CreatedAt` when the row is added, `UpdatedAt` whenever a save changes it; a save that
     changes nothing touches neither). Any accessibility works; a private or protected stamp is stamped and shown on no
     read face. `Entity<TId>` no longer has `CreatedAt`, `UpdatedAt` or `Stamp(…)`: a class that declares none has none.
@@ -176,8 +192,8 @@ them until tagged releases begin.
     // after
     public sealed class Order : Aggregate<OrderId>
     {
-        public Timestamp CreatedAt { get; }
-        public Timestamp UpdatedAt { get; }
+        public Moment CreatedAt { get; }
+        public Moment UpdatedAt { get; }
         …
     }
     ```
@@ -298,12 +314,12 @@ them until tagged releases begin.
 ### Added
 - **Archiving: keep a row, read-only and out of the way** (Rask.Data, Rask.Core, Rask.Wire, Rask.Ui, Rask.Auth,
   Rask.Auth.Api; owner, 2026-12-09, property design 2026-12-15). No marker: an aggregate or a child declares
-  `public Timestamp? ArchivedAt { get; }` — recognised by name and type at any accessibility (a private one is stamped and
+  `public Moment? ArchivedAt { get; }` — recognised by name and type at any accessibility (a private one is stamped and
   filtered too, only app code outside the aggregate cannot read it), `{ get; private set; }` as well — and that is its
   `ArchivedAt` column. `Entity<TId>` has `protected Archive()` / `Restore()`, which stamp and clear it through generated
   code (no reflection); the class opens them: `public new void Archive() => base.Archive();`.
   - **Aggregate**: generated `X.Archive(id, version)` / `X.Restore(id, version)`, one for each opener it declares, calling
-    it (the version only when `IVersioned`); a class without an `ArchivedAt` gets none.
+    it (and the unchecked `X.Archive(id)` / `X.Restore(id)`, as every entry has); a class without an `ArchivedAt` gets none.
     On a tenant's own aggregate (`IBelongsTo<…>`) the rights are `Update`'s `[Authorize]`; on a shared aggregate and on the
     tenant (`ITenant`) administrators only.
   - **Hidden by default**: archived rows are not in any `ModelQuery` read (`X.Where/Select/…`, by id too) nor in a picker
@@ -573,7 +589,7 @@ them until tagged releases begin.
   the query filter that hid deleted rows, `DeleteWhere` stamping, soft-removed children, `TraitSet.SoftDelete` /
   `SoftRemoved`, `SoftDeleteInterceptor`, and RASK146's soft-delete case. Rask.Auth's `Session` no longer soft-deletes:
   signing out sets `ExpiresAt` to now and the row stays until the prune.
-  - `class X : Aggregate<Guid>, ISoftDeletes` → a declared `public Timestamp? ArchivedAt { get; }` with `Archive()` /
+  - `class X : Aggregate<Guid>, ISoftDeletes` → a declared `public Moment? ArchivedAt { get; }` with `Archive()` /
     `Restore()` opened when the row must be kept, else the `Delete` opener (`public new void Delete() => base.Delete();`).
     RASK351 flags `ISoftDeletes`, and its quick-fix (Fix all) writes the archive — `ArchivedAt` and the two openers, public on
     a root, `internal` on a child — so no row a soft delete kept is lost by the migration pass.

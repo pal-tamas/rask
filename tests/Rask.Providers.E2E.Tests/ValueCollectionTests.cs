@@ -11,8 +11,8 @@ public sealed record TripStop(string City, int Day);
 /// </summary>
 public sealed class Trip : Aggregate<Guid>
 {
-    public global::Rask.Values.Timestamp CreatedAt { get; }
-    public global::Rask.Values.Timestamp UpdatedAt { get; }
+    public global::Rask.Values.Moment CreatedAt { get; }
+    public global::Rask.Values.Moment UpdatedAt { get; }
 
     private readonly List<string> _tags = [];
     private readonly List<TripStop> _stops = [];

@@ -86,7 +86,7 @@ public sealed class StoredFileTableTests
               Annotations:
                 MaxLength: 127
                 SqlServer:ValueGenerationStrategy: None
-            CreatedAt (Timestamp) Required Index
+            CreatedAt (Moment) Required Index
               Annotations:
                 SqlServer:ValueGenerationStrategy: None
             Key (string) Required MaxLength(512)
@@ -115,7 +115,7 @@ public sealed class StoredFileTableTests
             TenantId (Guid?)
               Annotations:
                 SqlServer:ValueGenerationStrategy: None
-            UpdatedAt (Timestamp) Required
+            UpdatedAt (Moment) Required
               Annotations:
                 SqlServer:ValueGenerationStrategy: None
           Keys:

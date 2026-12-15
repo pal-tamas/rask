@@ -16,7 +16,7 @@ namespace Rask.SqlServer.Tests;
 public sealed class BeforeTimestampsContext(DbContextOptions<RaskAppDbContext> options) : RaskAppDbContext(options);
 
 /// <summary>
-///     Rask always wrote its own times in UTC, so holding them as a <see cref="Timestamp" /> changes the CLR type only:
+///     Rask always wrote its own times in UTC, so holding them as a <see cref="Moment" /> changes the CLR type only:
 ///     the first migration after it has no operation for them, and above all no rewrite of their rows.
 /// </summary>
 public sealed class TimestampMigrationTests
@@ -36,13 +36,13 @@ public sealed class TimestampMigrationTests
         var commands = context.GetService<IMigrationsSqlGenerator>().Generate(operations, model);
 
         var times = model.GetEntityTypes()
-            .SelectMany(e => e.GetProperties().Where(p => p.ClrType == typeof(Timestamp)).Select(p => (e.GetTableName()!, p.GetColumnName())))
+            .SelectMany(e => e.GetProperties().Where(p => p.ClrType == typeof(Moment)).Select(p => (e.GetTableName()!, p.GetColumnName())))
             .ToHashSet();
 
         // The times that were columns then: one added since (the outbox's NextAttemptAt) is its own migration's to add.
         times.IntersectWith(snapshot.GetEntityTypes().SelectMany(e => e.GetProperties().Select(p => (e.GetTableName()!, p.GetColumnName()))));
         Assert.Contains(times, t => t.Item1 == model.FindEntityType(typeof(Rask.Jobs.Job))!.GetTableName());
-        Assert.All(model.GetEntityTypes().SelectMany(e => e.GetProperties()).Where(p => p.ClrType == typeof(Timestamp)),
+        Assert.All(model.GetEntityTypes().SelectMany(e => e.GetProperties()).Where(p => p.ClrType == typeof(Moment)),
             p => Assert.Null(p.FindAnnotation(MomentsInUtc.Annotation)));
         Assert.DoesNotContain(commands, c => c.CommandText.Contains("UPDATE", StringComparison.Ordinal));
         Assert.DoesNotContain(operations, o => o is ColumnOperation c && times.Contains((c.Table, c.Name)));

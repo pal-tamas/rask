@@ -17,8 +17,8 @@ namespace Rask.Data;
 /// for a child the aggregate holds, such as the lines of an order.
 /// </para>
 /// <para>
-/// A stamp is declared, not inherited: <c>public Timestamp CreatedAt { get; }</c> and
-/// <c>public Timestamp UpdatedAt { get; }</c> give the table those columns, and Rask stamps them on save —
+/// A stamp is declared, not inherited: <c>public Moment CreatedAt { get; }</c> and
+/// <c>public Moment UpdatedAt { get; }</c> give the table those columns, and Rask stamps them on save —
 /// <c>CreatedAt</c> when the row is added, <c>UpdatedAt</c> whenever a save changes it.
 /// </para>
 /// <para>
@@ -51,7 +51,7 @@ public abstract class Entity<TId> : IEntity, IEquatable<Entity<TId>>, IGenerated
 
     /// <summary>
     ///     Archives this row as of <see cref="Clock.Now" />: it stamps the <c>ArchivedAt</c> the class declares —
-    ///     <c>public Timestamp? ArchivedAt { get; }</c> — and the next <c>Save()</c> writes it. From then on
+    ///     <c>public Moment? ArchivedAt { get; }</c> — and the next <c>Save()</c> writes it. From then on
     ///     the row is read-only and left out of every list and picker.
     /// </summary>
     /// <remarks>
@@ -63,13 +63,13 @@ public abstract class Entity<TId> : IEntity, IEquatable<Entity<TId>>, IGenerated
     ///     <para>Archiving a child already archived changes nothing; archiving an aggregate already archived is refused.</para>
     /// </remarks>
     /// <exception cref="Archived">The row is an aggregate, archived already.</exception>
-    /// <exception cref="InvalidOperationException">The class declares no auto-property <c>Timestamp? ArchivedAt</c>.</exception>
+    /// <exception cref="InvalidOperationException">The class declares no auto-property <c>Moment? ArchivedAt</c>.</exception>
     protected void Archive()
     {
         var archivedAt = ArchiveStamp();
         if (archivedAt.Get(this) is null)
         {
-            archivedAt.Set(this, Timestamp.Now);
+            archivedAt.Set(this, Moment.Now);
         }
         else if (RefusesArchivingTwice)
         {
@@ -82,7 +82,7 @@ public abstract class Entity<TId> : IEntity, IEquatable<Entity<TId>>, IGenerated
     ///     declares, and the next <c>Save()</c> writes it. A class opens it as it opens <see cref="Archive" />:
     ///     <c>public new void Restore() =&gt; base.Restore();</c>.
     /// </summary>
-    /// <exception cref="InvalidOperationException">The class declares no auto-property <c>Timestamp? ArchivedAt</c>.</exception>
+    /// <exception cref="InvalidOperationException">The class declares no auto-property <c>Moment? ArchivedAt</c>.</exception>
     protected void Restore() => ArchiveStamp().Set(this, null);
 
     // Whether archiving this row once it is archived is refused, not ignored: an aggregate's is, a child's changes nothing.
@@ -92,7 +92,7 @@ public abstract class Entity<TId> : IEntity, IEquatable<Entity<TId>>, IGenerated
     private ArchivedAtAccess ArchiveStamp() =>
         ConventionRegistry.ArchivedAtOf(GetType())
         ?? throw new InvalidOperationException(
-            $"{GetType().Name} cannot be archived: it declares no 'public Timestamp? ArchivedAt {{ get; }}'.");
+            $"{GetType().Name} cannot be archived: it declares no 'public Moment? ArchivedAt {{ get; }}'.");
 
     private bool IsTransient => EqualityComparer<TId>.Default.Equals(Id, default!);
 

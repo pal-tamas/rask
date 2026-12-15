@@ -1591,7 +1591,7 @@ public class OperationGeneratorTests
             public sealed class Bay : Aggregate<Guid>
             {
                 private Bay() { }
-                public Timestamp? ArchivedAt { get; }
+                public Moment? ArchivedAt { get; }
                 public new void Archive() => base.Archive();
                 public new void Restore() => base.Restore();
             }
@@ -1620,7 +1620,7 @@ public class OperationGeneratorTests
             public sealed class Bay : Aggregate<Guid>
             {
                 private Bay() { }
-                public Timestamp? ArchivedAt { get; private set; }
+                public Moment? ArchivedAt { get; private set; }
                 public new void Archive() => base.Archive();
                 public void Rename(string name) { }
             }
@@ -1667,7 +1667,7 @@ public class OperationGeneratorTests
             public sealed class Bay : Aggregate<Guid>
             {
                 private Bay() { }
-                public Timestamp? ArchivedAt { get; }
+                public Moment? ArchivedAt { get; }
                 public void Rename(string name) { }
             }
             """);

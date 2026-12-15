@@ -60,8 +60,8 @@ public class RetiredStorageMarkerCodeFixTests
             namespace Shop;
             public sealed class Supply : Aggregate<Guid>
             {
-                public Timestamp CreatedAt { get; }
-                public Timestamp UpdatedAt { get; }
+                public Moment CreatedAt { get; }
+                public Moment UpdatedAt { get; }
 
                 public string Note { get; private set; } = "";
             }
@@ -77,7 +77,7 @@ public class RetiredStorageMarkerCodeFixTests
             namespace Shop;
             public sealed class Supply : Aggregate<Guid>, IHasTimestamps
             {
-                public Rask.Values.Timestamp CreatedAt { get; }
+                public Rask.Values.Moment CreatedAt { get; }
             }
             """;
 
@@ -89,9 +89,9 @@ public class RetiredStorageMarkerCodeFixTests
             namespace Shop;
             public sealed class Supply : Aggregate<Guid>
             {
-                public Rask.Values.Timestamp UpdatedAt { get; }
+                public Rask.Values.Moment UpdatedAt { get; }
 
-                public Rask.Values.Timestamp CreatedAt { get; }
+                public Rask.Values.Moment CreatedAt { get; }
             }
             """, fixed_);
     }
@@ -123,15 +123,15 @@ public class RetiredStorageMarkerCodeFixTests
             namespace Shop;
             public sealed class Supply : Aggregate<Guid>, ITenant
             {
-                public Timestamp CreatedAt { get; }
-                public Timestamp UpdatedAt { get; }
+                public Moment CreatedAt { get; }
+                public Moment UpdatedAt { get; }
 
                 public string Note { get; private set; } = "";
             }
 
             public sealed class Line : Entity<Guid>
             {
-                public Timestamp CreatedAt { get; }
+                public Moment CreatedAt { get; }
             }
             """, fixed_);
     }
@@ -163,13 +163,13 @@ public class RetiredStorageMarkerCodeFixTests
             namespace Shop;
             public sealed class Supply : Aggregate<Guid>
             {
-                public Timestamp CreatedAt { get; private set; }
-                public Timestamp UpdatedAt { get; }
+                public Moment CreatedAt { get; private set; }
+                public Moment UpdatedAt { get; }
             }
             """;
 
         var fixed_ = await Fix(source);
 
-        Assert.Contains("public Timestamp CreatedAt { get; }\n", fixed_, StringComparison.Ordinal);
+        Assert.Contains("public Moment CreatedAt { get; }\n", fixed_, StringComparison.Ordinal);
     }
 }

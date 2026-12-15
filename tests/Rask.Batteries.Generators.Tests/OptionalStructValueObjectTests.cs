@@ -20,8 +20,8 @@ public class OptionalStructValueObjectTests
     private const string Norm = """
         public sealed class Norm : Aggregate<Guid>
         {
-            public global::Rask.Values.Timestamp CreatedAt { get; }
-            public global::Rask.Values.Timestamp UpdatedAt { get; }
+            public global::Rask.Values.Moment CreatedAt { get; }
+            public global::Rask.Values.Moment UpdatedAt { get; }
 
             private Norm() { }
             public Percent? Discount { get; private set; }
@@ -62,8 +62,8 @@ public class OptionalStructValueObjectTests
             public sealed record Size(Percent? Tolerance, int Units);
             public sealed class Norm : Aggregate<Guid>
             {
-                public global::Rask.Values.Timestamp CreatedAt { get; }
-                public global::Rask.Values.Timestamp UpdatedAt { get; }
+                public global::Rask.Values.Moment CreatedAt { get; }
+                public global::Rask.Values.Moment UpdatedAt { get; }
 
                 private Norm() { }
                 public Size Size { get; private set; } = new(null, 0);
@@ -87,8 +87,8 @@ public class OptionalStructValueObjectTests
         var run = Run("""
             public sealed class Norm : Aggregate<Guid>
             {
-                public global::Rask.Values.Timestamp CreatedAt { get; }
-                public global::Rask.Values.Timestamp UpdatedAt { get; }
+                public global::Rask.Values.Moment CreatedAt { get; }
+                public global::Rask.Values.Moment UpdatedAt { get; }
 
                 private Norm() { }
                 public Money? Price { get; private set; }

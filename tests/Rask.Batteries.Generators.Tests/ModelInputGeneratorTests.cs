@@ -28,8 +28,8 @@ public class ModelInputGeneratorTests
             namespace Shop;
             public sealed class Chip : Aggregate<Guid>
             {
-                public global::Rask.Values.Timestamp CreatedAt { get; }
-                public global::Rask.Values.Timestamp UpdatedAt { get; }
+                public global::Rask.Values.Moment CreatedAt { get; }
+                public global::Rask.Values.Moment UpdatedAt { get; }
 
                 private Chip() { }
                 public string Name { get; private set; } = "";
@@ -61,8 +61,8 @@ public class ModelInputGeneratorTests
             namespace Shop;
             public sealed class Tag : Aggregate<Guid>
             {
-                public global::Rask.Values.Timestamp CreatedAt { get; }
-                public global::Rask.Values.Timestamp UpdatedAt { get; }
+                public global::Rask.Values.Moment CreatedAt { get; }
+                public global::Rask.Values.Moment UpdatedAt { get; }
 
                 public string Label { get; private set; } = "";
 
@@ -84,8 +84,8 @@ public class ModelInputGeneratorTests
             using Rask.Data;
             internal sealed class Note : Aggregate<int>
             {
-                public global::Rask.Values.Timestamp CreatedAt { get; }
-                public global::Rask.Values.Timestamp UpdatedAt { get; }
+                public global::Rask.Values.Moment CreatedAt { get; }
+                public global::Rask.Values.Moment UpdatedAt { get; }
 
                 private Note() { }
                 public string Text { get; private set; } = "";
@@ -117,8 +117,8 @@ public class ModelInputGeneratorTests
             namespace Shop;
             public sealed class Product : Aggregate<Guid>
             {
-                public global::Rask.Values.Timestamp CreatedAt { get; }
-                public global::Rask.Values.Timestamp UpdatedAt { get; }
+                public global::Rask.Values.Moment CreatedAt { get; }
+                public global::Rask.Values.Moment UpdatedAt { get; }
 
                 public string Name { get; private set; } = "";
 
@@ -178,8 +178,8 @@ public class ModelInputGeneratorTests
             namespace Rask.Auth;
             public sealed class Session : Aggregate<Guid>
             {
-                public global::Rask.Values.Timestamp CreatedAt { get; }
-                public global::Rask.Values.Timestamp UpdatedAt { get; }
+                public global::Rask.Values.Moment CreatedAt { get; }
+                public global::Rask.Values.Moment UpdatedAt { get; }
 
                 public Guid UserId { get; private set; }
 
@@ -220,8 +220,8 @@ public class ModelInputGeneratorTests
             namespace Shop;
             public sealed class Order : Aggregate<Guid>
             {
-                public global::Rask.Values.Timestamp CreatedAt { get; }
-                public global::Rask.Values.Timestamp UpdatedAt { get; }
+                public global::Rask.Values.Moment CreatedAt { get; }
+                public global::Rask.Values.Moment UpdatedAt { get; }
 
                 public string Reference { get; private set; } = "";
 
@@ -300,8 +300,8 @@ public class ModelInputGeneratorTests
             namespace Shop;
             public sealed class Passkey : Aggregate<Guid>
             {
-                public global::Rask.Values.Timestamp CreatedAt { get; }
-                public global::Rask.Values.Timestamp UpdatedAt { get; }
+                public global::Rask.Values.Moment CreatedAt { get; }
+                public global::Rask.Values.Moment UpdatedAt { get; }
 
                 public string Name { get; private set; } = "";
                 public void Rename(string name) => Name = name;
@@ -392,8 +392,8 @@ public class ModelInputGeneratorTests
             namespace Shop;
             public sealed class Invoice : Aggregate<Guid>
             {
-                public global::Rask.Values.Timestamp CreatedAt { get; }
-                public global::Rask.Values.Timestamp UpdatedAt { get; }
+                public global::Rask.Values.Moment CreatedAt { get; }
+                public global::Rask.Values.Moment UpdatedAt { get; }
 
                 public string Status { get; private set; } = "Open";
                 public void Cancel() => Status = "Cancelled";
@@ -479,8 +479,8 @@ public class ModelInputGeneratorTests
             namespace Shop;
             public sealed class Passkey : Aggregate<Guid>
             {
-                public global::Rask.Values.Timestamp CreatedAt { get; }
-                public global::Rask.Values.Timestamp UpdatedAt { get; }
+                public global::Rask.Values.Moment CreatedAt { get; }
+                public global::Rask.Values.Moment UpdatedAt { get; }
 
                 public string Name { get; private set; } = "";
 
@@ -505,8 +505,8 @@ public class ModelInputGeneratorTests
             namespace Shop;
             public sealed class Order : Aggregate<Guid>
             {
-                public global::Rask.Values.Timestamp CreatedAt { get; }
-                public global::Rask.Values.Timestamp UpdatedAt { get; }
+                public global::Rask.Values.Moment CreatedAt { get; }
+                public global::Rask.Values.Moment UpdatedAt { get; }
 
                 private readonly List<OrderLine> _lines = [];
                 public IReadOnlyCollection<OrderLine> Lines => _lines;
@@ -537,8 +537,8 @@ public class ModelInputGeneratorTests
             namespace Shop;
             public sealed class Order : Aggregate<Guid>
             {
-                public global::Rask.Values.Timestamp CreatedAt { get; }
-                public global::Rask.Values.Timestamp UpdatedAt { get; }
+                public global::Rask.Values.Moment CreatedAt { get; }
+                public global::Rask.Values.Moment UpdatedAt { get; }
 
                 private readonly List<Shipment> _shipments = [];
                 private Order() { }
@@ -548,8 +548,8 @@ public class ModelInputGeneratorTests
             }
             public sealed class Shipment : Aggregate<Guid>
             {
-                public global::Rask.Values.Timestamp CreatedAt { get; }
-                public global::Rask.Values.Timestamp UpdatedAt { get; }
+                public global::Rask.Values.Moment CreatedAt { get; }
+                public global::Rask.Values.Moment UpdatedAt { get; }
 
                 private Shipment() { }
                 public string Carrier { get; private set; } = "";
@@ -586,8 +586,8 @@ public class ModelInputGeneratorTests
             namespace Shop;
             public sealed class Order : Aggregate<Guid>
             {
-                public global::Rask.Values.Timestamp CreatedAt { get; }
-                public global::Rask.Values.Timestamp UpdatedAt { get; }
+                public global::Rask.Values.Moment CreatedAt { get; }
+                public global::Rask.Values.Moment UpdatedAt { get; }
 
                 private Order() { }
                 public Customer Customer { get; private set; } = null!;
@@ -596,8 +596,8 @@ public class ModelInputGeneratorTests
             }
             public sealed class Customer : Aggregate<Guid>
             {
-                public global::Rask.Values.Timestamp CreatedAt { get; }
-                public global::Rask.Values.Timestamp UpdatedAt { get; }
+                public global::Rask.Values.Moment CreatedAt { get; }
+                public global::Rask.Values.Moment UpdatedAt { get; }
 
                 private Customer() { }
                 public string Name { get; private set; } = "";
@@ -631,8 +631,8 @@ public class ModelInputGeneratorTests
             namespace Shop;
             public sealed class Order : Aggregate<Guid>
             {
-                public global::Rask.Values.Timestamp CreatedAt { get; }
-                public global::Rask.Values.Timestamp UpdatedAt { get; }
+                public global::Rask.Values.Moment CreatedAt { get; }
+                public global::Rask.Values.Moment UpdatedAt { get; }
 
                 private Order() { }
                 public OrderNote Note { get; private set; } = null!;
@@ -659,8 +659,8 @@ public class ModelInputGeneratorTests
             namespace Shop;
             public sealed class Depot : Aggregate<int>
             {
-                public global::Rask.Values.Timestamp CreatedAt { get; }
-                public global::Rask.Values.Timestamp UpdatedAt { get; }
+                public global::Rask.Values.Moment CreatedAt { get; }
+                public global::Rask.Values.Moment UpdatedAt { get; }
 
                 private Depot() { }
                 public string Name { get; private set; } = "";

@@ -52,7 +52,7 @@ Some diagnostics ship an **IDE quick-fix** (the lightbulb / `Ctrl`+`.`):
 | **RASK197** | puts the tenant column first in the index: `HasIndex(x => x.Name)` → `HasIndex(x => new { x.TenantId, x.Name })`, an anonymous type gets `TenantId` prepended, a list of names gets `"TenantId"` before them (Fix all supported) |
 | **RASK200** | takes `InTextOrder()` out: `OrderBy(d => d.Name.InTextOrder())` → `OrderBy(d => d.Name)`, `TextOrderExtensions.InTextOrder(d.Name)` → `d.Name` (Fix all supported) |
 | **RASK201** | declares the children the one way: `public HasMany<Chip> Chips { get; } = new();` (or `= new HasMany<Chip>()`, or `public partial HasMany<Chip> Chips { get; }`) → `public HasMany<Chip> Chips { get; } = [];` (Fix all supported) |
-| **RASK365** | takes a retired storage marker off: `IVersioned` and `IInfrastructure` removed; `IHasTimestamps` / `IHasCreatedAt` / `IHasUpdatedAt` removed and `public Timestamp CreatedAt { get; }` / `UpdatedAt { get; }` declared where the class has none; a stamp's setter taken off, `{ get; private set; }` → `{ get; }` (Fix all supported) |
+| **RASK365** | takes a retired storage marker off: `IVersioned` and `IInfrastructure` removed; `IHasTimestamps` / `IHasCreatedAt` / `IHasUpdatedAt` removed and `public Moment CreatedAt { get; }` / `UpdatedAt { get; }` declared where the class has none; a stamp's setter taken off, `{ get; private set; }` → `{ get; }` (Fix all supported) |
 | **RASK207** | takes a retired form trait off: `IHasForm` / `IHasCreateForm` / `IHasUpdateForm` taken off the class (Fix all supported) |
 | **RASK203** | makes a retired rule method the hook Rask asks: `Rules()` / `Validate()` → `protected override async IAsyncEnumerable<Problem> Saving()`, `ChangeRules()` → `Updating(Changes changed)` with its `IsChanged(…)` asked of `changed`, `DeletionRules()` / `ValidateDelete()` → `Deleting()`, the body kept; a `Rules()` that asks `IsNew` or `IsChanged(…)` split into `Saving()`, `Creating()` and `Updating(changed)` where that is mechanical (Fix all supported) |
 | **RASK227** | moves roles given in place to `[Authorize]` on the method; the same fix answers what the retired spellings meet now — `roles:` (CS1739), `b.Writes` (CS1061), `[WrittenBy]` (CS0246) — a step's or factory's roles onto the method, `"Delete"`'s onto `Deleting()`, `b.Writes`'s onto the aggregate (Fix all supported) |
@@ -73,9 +73,10 @@ Some diagnostics ship an **IDE quick-fix** (the lightbulb / `Ctrl`+`.`):
 | **RASK308** | compares with null: `t.Provider == default` → `t.Provider == null` |
 | **RASK326** | reads the id with `?.`: `f.Vehicle.Id` → `f.Vehicle?.Id` (Fix all supported: document, project, solution) |
 | **RASK349** | handles a job with its own interface: `ICommandHandler<SendReceipt>` → `IJobHandler<SendReceipt>` (`ICommandHandler<AtPump, bool>` → `IJobHandler<AtPump, bool>`), adding `using Rask.Jobs;` when it is missing; deletes a retired `[LocalOnly]` (Fix all supported) |
-| **RASK351** | removes the retired `IUpdatable` / `IDeletable` and writes the opener in its place — `public void Update(UpdateRequest r) => base.Update(r);`, `public new void Delete() => base.Delete();`, `public static Task<X> Create(CreateRequest r) => Create<X>(r);` for an aggregate that relied on the default Create (an existing public `Delete()` gets `new`); turns `ISoftDeletes` into `public Timestamp? ArchivedAt { get; }` with the `Archive()` / `Restore()` openers, and adds `partial` where a request opener is written (Fix all supported) |
+| **RASK351** | removes the retired `IUpdatable` / `IDeletable` and writes the opener in its place — `public void Update(UpdateRequest r) => base.Update(r);`, `public new void Delete() => base.Delete();`, `public static Task<X> Create(CreateRequest r) => Create<X>(r);` for an aggregate that relied on the default Create (an existing public `Delete()` gets `new`); turns `ISoftDeletes` into `public Moment? ArchivedAt { get; }` with the `Archive()` / `Restore()` openers, and adds `partial` where a request opener is written (Fix all supported) |
 | **RASK357** | makes the `private static` factory the public opener: same name and parameters, `public static Task<X> Create(…) => Create<X>(() => …)` (Fix all supported) |
 | **RASK361** | declares the aggregate `partial`, so the `CreateRequest` / `UpdateRequest` its opener takes is generated into it (Fix all supported) |
+| **RASK368** | writes `Moment` in place of Rask's retired `Timestamp` — `public Timestamp CreatedAt` → `public Moment CreatedAt`, `Timestamp.Now` → `Moment.Now` (Fix all supported) |
 | **CS0117** on `X.MayY` | the generated `MayY` is gone: writes `await Current.IsAuthorized<X>(nameof(X.Y))` where an `await` can be written (Fix all supported) |
 
 These are delivered by `Rask.Generators.CodeFixes`, packed alongside the analyzers in the
@@ -300,6 +301,7 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK350](#rask350) | Warning | An `[OffThread]` method is taken as a delegate |
 | [RASK365](#rask365) | Error | A retired storage marker: the property is the declaration |
 | [RASK363](#rask363) | Error | `ClearsOnDelete()` on a reference that cannot be empty |
+| [RASK368](#rask368) | Error · quick-fix | `Timestamp` is `Moment` now |
 | [RASKVAL001](#raskval001) | Error | Two validators for the same model |
 | [RASKVAL002](#raskval002) | Warning | Validator cannot be constructed automatically |
 
@@ -2119,7 +2121,7 @@ public sealed partial class Product : Aggregate<Guid>                           
 public sealed partial class Order : Aggregate<Guid>                                    // ✓ kept, read-only, out of lists
 {
     public static Task<Order> Create(CreateRequest r) => Create<Order>(r);
-    public Timestamp? ArchivedAt { get; }
+    public Moment? ArchivedAt { get; }
     public new void Archive() => base.Archive();
     public new void Restore() => base.Restore();
 }
@@ -2129,7 +2131,7 @@ public sealed partial class Order : Aggregate<Guid>                             
 opener: `IDeletable` becomes `public new void Delete() => base.Delete();` (an existing public `Delete()` gets `new`),
 `IUpdatable` with no public `Update` becomes `public void Update(UpdateRequest r) => base.Update(r);`, an aggregate that
 relied on the default `Create` gets `public static Task<X> Create(CreateRequest r) => Create<X>(r);`, `ISoftDeletes`
-becomes the archive — `public Timestamp? ArchivedAt { get; }` with `public new void Archive() => base.Archive();` and
+becomes the archive — `public Moment? ArchivedAt { get; }` with `public new void Archive() => base.Archive();` and
 `Restore()` on a root, `internal new` ones on a child (what the class declares of them already is kept) — and `partial` is
 added where a request opener is written. The fix archives rather than deletes, so no row a soft delete kept is lost:
 rename the `DeletedAt` column to `ArchivedAt` in the migration (`rask db add`), and rows deleted before are archived, still
@@ -3607,7 +3609,7 @@ row is saved. Reported for the state of an aggregate, an entity, a value object,
 model (an `IReadModel`): an auto-property, a property with a setter, a record's positional member, a field — nullable or
 not. A property computed from others, a static member and a constant are not. No name and no namespace is exempt:
 Rask's own stamps (`CreatedAt`, `UpdatedAt`, `ArchivedAt`) and tables (jobs, the outbox, mail, sessions, the cache, stored
-files) hold their times as a `Timestamp`, the framework's own `Moment`, as an app's do.
+files) hold their times as a `Moment`, as an app's do.
 
 ```csharp
 public sealed class Delivery : Aggregate<DeliveryId>
@@ -6110,8 +6112,8 @@ No marker interface says what a table stores any more:
 - **`IVersioned`** — every aggregate has a `Version` concurrency token. A migration adds it to a table that had none, its
   rows starting at 1, as a new row does. An entry comes checked — `X.Rename(id, version, …)`, what a form calls — and
   unchecked — `X.Rename(id, …)`, for a job or a handler, which saves the aggregate as it now stands.
-- **`IHasTimestamps`, `IHasCreatedAt`, `IHasUpdatedAt`** — a declared `public Timestamp CreatedAt { get; }` /
-  `public Timestamp UpdatedAt { get; }` is the column, and Rask stamps it on save: `CreatedAt` when the row is added,
+- **`IHasTimestamps`, `IHasCreatedAt`, `IHasUpdatedAt`** — a declared `public Moment CreatedAt { get; }` /
+  `public Moment UpdatedAt { get; }` is the column, and Rask stamps it on save: `CreatedAt` when the row is added,
   `UpdatedAt` whenever a save changes it. Nothing is inherited from `Entity<TId>` any more. Any accessibility works; a
   private or protected stamp is stamped all the same, and is on no read face.
 - **`IInfrastructure`** — Rask knows its own plumbing tables (outbox, jobs, mail, sessions, passkeys, stored files,
@@ -6125,8 +6127,8 @@ public sealed class Product : Aggregate<ProductId>, IHasTimestamps, IVersioned  
 
 public sealed class Product : Aggregate<ProductId>                                         // ✓
 {
-    public Timestamp CreatedAt { get; }
-    public Timestamp UpdatedAt { get; }
+    public Moment CreatedAt { get; }
+    public Moment UpdatedAt { get; }
 }
 ```
 
@@ -6134,12 +6136,12 @@ A stamp declared with a setter is a suggestion (Info): Rask alone writes a stamp
 else should be able to.
 
 ```csharp
-public Timestamp CreatedAt { get; private set; }   // ℹ RASK365
-public Timestamp CreatedAt { get; }                // ✓
+public Moment CreatedAt { get; private set; }   // ℹ RASK365
+public Moment CreatedAt { get; }                // ✓
 ```
 
 **Fix:** **quick-fix available** — takes the marker off, declares the stamps a timestamp marker asked for where the
-class has none (named `Timestamp`, or `Rask.Values.Timestamp` in a file with no `using Rask.Values;`), and takes a
+class has none (named `Moment`, or `Rask.Values.Moment` in a file with no `using Rask.Values;`), and takes a
 stamp's setter off; **Fix all** does a document, a project or the solution.
 
 ## RASK363
@@ -6169,3 +6171,25 @@ or drop ClearsOnDelete() and let the delete be refused while it is named.*
 
 **Fix:** declare the reference nullable when a fueling may outlive its vehicle, or drop `ClearsOnDelete()`: the vehicle's
 delete is then refused while a fueling names it, in Rask's sentence naming who uses it.
+
+## RASK368
+
+**`Timestamp` is `Moment` now** · Error · quick-fix
+
+Rask held its own times — `CreatedAt`, `UpdatedAt`, `DeletedAt`, a job's `RunAt`, a session's `ExpiresAt` — as a
+`Timestamp`, a `Moment` of its own. There is one instant type now: [`Moment`](domain.md#moment-and-day), held as it is and still
+derived from with rules of an app's own. It has the same members (`Now`, `At`, `Create`, `Parse`, `FromLocal`, `Utc`, …),
+its column is the same UTC instant on every database and its wire the same ISO 8601 text, so a model that held a
+`Timestamp` migrates to nothing. The name is not "Timestamp" because SQL Server's `timestamp` is a row version and
+Postgres's `timestamp` is a wall-clock time without a zone.
+
+```csharp
+public Timestamp CreatedAt { get; }          // ✗ RASK368
+var due = Timestamp.Now;                     // ✗ RASK368
+
+public Moment CreatedAt { get; }             // ✓
+var due = Moment.Now;                        // ✓
+```
+
+**Fix:** the quick-fix writes `Moment` in place of `Timestamp`; Fix all does a whole document, project or solution.
+An app's own type named `Timestamp`, and a member named so (`entry.Timestamp`), are left alone.

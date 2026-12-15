@@ -117,9 +117,9 @@ internal static class BulkSetWrite
     {
         if (type.FindProperty(Columns.UpdatedAt) is { } updated)
         {
-            if (updated.ClrType == typeof(Timestamp))
+            if (updated.ClrType == typeof(Moment))
             {
-                setters.SetProperty(e => EF.Property<Timestamp>(e, Columns.UpdatedAt), Timestamp.Create(now));
+                setters.SetProperty(e => EF.Property<Moment>(e, Columns.UpdatedAt), Moment.Create(now));
             }
             else if (updated.ClrType == typeof(DateTime))
             {

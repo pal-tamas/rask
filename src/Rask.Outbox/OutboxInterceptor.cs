@@ -109,7 +109,7 @@ public sealed class OutboxInterceptor : SaveChangesInterceptor, IDbTransactionIn
             return;
         }
 
-        var now = Timestamp.At(_timeProvider.GetUtcNow());
+        var now = Moment.At(_timeProvider.GetUtcNow());
         var rows = new List<OutboxMessage>();
         var held = new List<(OutboxFake Fake, OutboxFake.Held Held)>();
         List<(IEvent Event, List<OutboxMessage> Rows, EntityEntry Entry)>? beforeKey = null;
@@ -185,7 +185,7 @@ public sealed class OutboxInterceptor : SaveChangesInterceptor, IDbTransactionIn
     ///     One row per durable handler of <paramref name="e"/>, in the order of <paramref name="stream"/>, each run in
     ///     <paramref name="tenant"/> — or, when that is null, in the tenant in flight now.
     /// </summary>
-    internal static List<OutboxMessage> Rows(IEvent e, IReadOnlyList<string> handlers, string? stream, Timestamp now, Guid? tenant = null)
+    internal static List<OutboxMessage> Rows(IEvent e, IReadOnlyList<string> handlers, string? stream, Moment now, Guid? tenant = null)
     {
         var (type, payload) = OutboxSerializerRegistry.Serialize(e);
         return [.. handlers.Select(handler => OutboxMessage.For(type, payload, handler, stream, now, tenant))];

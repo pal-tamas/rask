@@ -14,7 +14,7 @@ namespace Rask.Batteries.Generators.Analyzers;
 ///     entity or a value-object class that EF Core materializes and the type's factories set:
 ///     <c>public ChipValidity Valid { get; private set; }</c> or <c>public ChipCode Code { get; }</c>, with no <c>= null!</c> — and on a property typed as a Rask
 ///     value record, which a form starts empty and never submits unset — and on an entity's declared stamp,
-///     <c>public Timestamp CreatedAt { get; }</c> or <c>UpdatedAt</c>, which Rask writes on save before anything reads it.
+///     <c>public Moment CreatedAt { get; }</c> or <c>UpdatedAt</c>, which Rask writes on save before anything reads it.
 /// </summary>
 /// <remarks>
 ///     <para>

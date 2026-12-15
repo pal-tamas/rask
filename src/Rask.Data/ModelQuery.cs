@@ -171,7 +171,7 @@ public partial class ModelQuery<[DynamicallyAccessedMembers(DataTrimming.Entity)
         new(_compose, _ordered, _unrankedSearch, _forUpdate, only ? ArchivedRows.Only : ArchivedRows.Hidden);
 
     /// <summary>
-    ///     The rows in use and the archived ones together. Every read of an aggregate that declares <c>Timestamp? ArchivedAt</c> leaves its
+    ///     The rows in use and the archived ones together. Every read of an aggregate that declares <c>Moment? ArchivedAt</c> leaves its
     ///     archived rows out unless it says this or <see cref="Archived()" />.
     /// </summary>
     public ModelQuery<TEntity> WithArchived() => new(_compose, _ordered, _unrankedSearch, _forUpdate, ArchivedRows.Shown);

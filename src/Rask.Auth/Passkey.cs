@@ -23,10 +23,10 @@ public sealed class Passkey : Aggregate<Guid>, IInfrastructure
     public new void Delete() => base.Delete();
 
     /// <summary>When the row was added: stamped by Rask on save, through its backing field.</summary>
-    public Timestamp CreatedAt { get; } = TimestampColumn.Unset;
+    public Moment CreatedAt { get; } = StampColumn.Unset;
 
     /// <summary>When the row last changed: stamped by Rask on every save that changes it.</summary>
-    public Timestamp UpdatedAt { get; } = TimestampColumn.Unset;
+    public Moment UpdatedAt { get; } = StampColumn.Unset;
 
     /// <summary>The user this passkey signs in.</summary>
     public Guid UserId { get; private set; }
@@ -44,7 +44,7 @@ public sealed class Passkey : Aggregate<Guid>, IInfrastructure
     public bool BackedUp { get; private set; }
 
     /// <summary>When it last signed in, or <see langword="null" /> while it never has.</summary>
-    public Timestamp? LastUsedAt { get; private set; }
+    public Moment? LastUsedAt { get; private set; }
 
     /// <summary>The COSE algorithm the key signs with: -7 (ES256) or -257 (RS256).</summary>
     internal int Algorithm { get; private set; }
@@ -83,7 +83,7 @@ public sealed class Passkey : Aggregate<Guid>, IInfrastructure
         uint signCount,
         bool backedUp,
         string? transports,
-        Timestamp now)
+        Moment now)
     {
         var passkey = new Passkey
         {
@@ -102,7 +102,7 @@ public sealed class Passkey : Aggregate<Guid>, IInfrastructure
         return passkey;
     }
 
-    internal void Used(uint signCount, Timestamp now)
+    internal void Used(uint signCount, Moment now)
     {
         // Only ever forward: a counter that went backwards is refused before this is called.
         if (signCount > SignCount)

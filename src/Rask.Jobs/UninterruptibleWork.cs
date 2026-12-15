@@ -15,7 +15,7 @@ internal sealed class UninterruptibleWork<TContext>(IDbContextFactory<TContext> 
 {
     public async Task<IReadOnlyList<UninterruptibleRun>> Running(CancellationToken cancellationToken)
     {
-        var now = Timestamp.At(timeProvider.GetUtcNow());
+        var now = Moment.At(timeProvider.GetUtcNow());
         var db = await contextFactory.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
         await using var dbScope = db.ConfigureAwait(false);
         return await db.Set<Job>()

@@ -26,8 +26,8 @@ public readonly partial record struct FuelboatId(int Value);
 /// <summary>An aggregate holding one value object of each kind a read face keeps as itself.</summary>
 public sealed class Fuelboat : Aggregate<FuelboatId>
 {
-    public global::Rask.Values.Timestamp CreatedAt { get; }
-    public global::Rask.Values.Timestamp UpdatedAt { get; }
+    public global::Rask.Values.Moment CreatedAt { get; }
+    public global::Rask.Values.Moment UpdatedAt { get; }
 
     private Fuelboat() { }
 

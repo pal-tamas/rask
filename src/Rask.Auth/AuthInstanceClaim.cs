@@ -41,5 +41,5 @@ public sealed class AuthInstanceClaim : IInfrastructure
     public Guid AdminUserId { get; set; }
 
     /// <summary>When it was claimed.</summary>
-    public Timestamp ClaimedUtc { get; set; }
+    public Moment ClaimedUtc { get; set; }
 }

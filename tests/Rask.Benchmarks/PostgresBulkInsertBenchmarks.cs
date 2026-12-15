@@ -255,8 +255,8 @@ public abstract class PostgresBulkInsertArms
 /// </summary>
 public sealed class PgBenchProduct : Aggregate<Guid>
 {
-    public global::Rask.Values.Timestamp CreatedAt { get; }
-    public global::Rask.Values.Timestamp UpdatedAt { get; }
+    public global::Rask.Values.Moment CreatedAt { get; }
+    public global::Rask.Values.Moment UpdatedAt { get; }
 
     public string Sku { get; private set; } = string.Empty;
 

@@ -44,7 +44,7 @@ public static class PruneBuilderExtensions
     ///     </para>
     ///     <para>
     ///         It is infrastructure: it runs across every tenant, archived rows included, and it deletes for good — say
-    ///         <c>x =&gt; x.ArchivedAt &lt; Timestamp.At(Clock.Now - 90.Days)</c> to clear only the long-archived ones. A rule Rask asks of each row — <c>Deleting()</c>, <c>OnDelete()</c>, a
+    ///         <c>x =&gt; x.ArchivedAt &lt; Moment.At(Clock.Now - 90.Days)</c> to clear only the long-archived ones. A rule Rask asks of each row — <c>Deleting()</c>, <c>OnDelete()</c>, a
     ///         <c>LockedBy</c> on the aggregate or a child — is one a statement would skip, so the app refuses to start.
     ///     </para>
     /// </remarks>

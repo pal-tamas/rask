@@ -21,10 +21,10 @@ namespace Rask.Auth;
 public sealed class Session : Aggregate<Guid>, IInfrastructure
 {
     /// <summary>When the row was added: stamped by Rask on save, through its backing field.</summary>
-    public Timestamp CreatedAt { get; } = TimestampColumn.Unset;
+    public Moment CreatedAt { get; } = StampColumn.Unset;
 
     /// <summary>When the row last changed: stamped by Rask on every save that changes it.</summary>
-    public Timestamp UpdatedAt { get; } = TimestampColumn.Unset;
+    public Moment UpdatedAt { get; } = StampColumn.Unset;
 
     /// <summary>The signed-in user.</summary>
     public Guid UserId { get; private set; }
@@ -36,12 +36,12 @@ public sealed class Session : Aggregate<Guid>, IInfrastructure
     public string? UserAgent { get; private set; }
 
     /// <summary>When this device was last seen, to the minute.</summary>
-    public Timestamp LastSeenAt { get; private set; }
+    public Moment LastSeenAt { get; private set; }
 
     /// <summary>
     /// When the session ends unless it is used again first — and at the latest at <c>AuthOptions.ExpireDailyAt</c>, when set.
     /// </summary>
-    public Timestamp ExpiresAt { get; private set; }
+    public Moment ExpiresAt { get; private set; }
 
     /// <summary>Whether the sign-in asked to be remembered, so the cookie outlives the browser.</summary>
     public bool Persistent { get; private set; }
@@ -67,7 +67,7 @@ public sealed class Session : Aggregate<Guid>, IInfrastructure
     internal static readonly TimeSpan TouchInterval = TimeSpan.FromMinutes(1);
 
     internal static Session Start(
-        Guid userId, string? ipAddress, string? userAgent, bool persistent, Timestamp now, Timestamp expiresAt)
+        Guid userId, string? ipAddress, string? userAgent, bool persistent, Moment now, Moment expiresAt)
     {
         var session = new Session
         {
@@ -85,14 +85,14 @@ public sealed class Session : Aggregate<Guid>, IInfrastructure
 
     internal void ActIn(Guid? tenant) => ActingInTenant = tenant;
 
-    internal void End(Timestamp now)
+    internal void End(Moment now)
     {
         ExpiresAt = now;
         Raise(new SignedOut(UserId, Id));
     }
 
     /// <summary>Ends every session of <paramref name="userId" /> but <paramref name="except" /> on <paramref name="db" />, for its next save.</summary>
-    internal static async Task<int> EndAll(DbContext db, Guid userId, Guid? except, Timestamp now, CancellationToken cancellationToken)
+    internal static async Task<int> EndAll(DbContext db, Guid userId, Guid? except, Moment now, CancellationToken cancellationToken)
     {
         var sessions = await db.Set<Session>()
             .Where(s => s.UserId == userId && s.Id != except)

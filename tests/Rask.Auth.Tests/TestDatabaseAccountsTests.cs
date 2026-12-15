@@ -156,7 +156,7 @@ public sealed class TestDatabaseAccountsTests : IDisposable
     // The sessions still live: an ended one keeps its row a day for the device list, expired at the moment it ended.
     private static Task<int> SessionsOfAsync(TestDatabase<AccountsDbContext> database, TestUser user)
     {
-        var now = Timestamp.At(Clock.Now);
+        var now = Moment.At(Clock.Now);
         return database.Context.Set<Session>().CountAsync(s => s.UserId == user.Id && s.ExpiresAt > now, Cancel);
     }
 }

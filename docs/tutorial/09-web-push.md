@@ -142,8 +142,8 @@ public sealed partial class Order : Aggregate<OrderId>
 {
     public new void Delete() => base.Delete();
 
-    public Timestamp CreatedAt { get; }
-    public Timestamp UpdatedAt { get; }
+    public Moment CreatedAt { get; }
+    public Moment UpdatedAt { get; }
 
     public CustomerEmail Customer { get; private set; }
 

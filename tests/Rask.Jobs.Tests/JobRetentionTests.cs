@@ -27,9 +27,9 @@ public sealed class JobRetentionTests : IDisposable
         await using var database = await TestDatabase.Start<PruneContext>(o => o.UseSqlite(_db.ConnectionString), cancellationToken: Ct);
         var old = Ran("old", Noon.AddDays(-8));
         var recent = Ran("recent", Noon.AddDays(-6));
-        var pending = Job.For("pending", "{}", Timestamp.At(Noon.AddDays(-30)));
-        var dead = Job.For("dead", "{}", Timestamp.At(Noon.AddDays(-30)));
-        dead.Failed("boom", Timestamp.At(Noon.AddDays(-29)));
+        var pending = Job.For("pending", "{}", Moment.At(Noon.AddDays(-30)));
+        var dead = Job.For("dead", "{}", Moment.At(Noon.AddDays(-30)));
+        dead.Failed("boom", Moment.At(Noon.AddDays(-29)));
         database.Context.AddRange(old, recent, pending, dead);
         await database.Context.SaveChangesAsync(Ct);
 
@@ -54,8 +54,8 @@ public sealed class JobRetentionTests : IDisposable
 
     private static Job Ran(string type, DateTimeOffset at)
     {
-        var job = Job.For(type, "{}", Timestamp.At(at));
-        job.Completed(Timestamp.At(at));
+        var job = Job.For(type, "{}", Moment.At(at));
+        job.Completed(Moment.At(at));
         return job;
     }
 

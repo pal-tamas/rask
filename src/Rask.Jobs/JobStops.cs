@@ -14,7 +14,7 @@ internal sealed class JobStops<TContext>(IDbContextFactory<TContext> contextFact
 {
     public async Task<bool> Stop(Guid id, CancellationToken cancellationToken)
     {
-        var now = Timestamp.At(timeProvider.GetUtcNow());
+        var now = Moment.At(timeProvider.GetUtcNow());
         var db = await contextFactory.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
         await using var dbScope = db.ConfigureAwait(false);
 

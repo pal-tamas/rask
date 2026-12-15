@@ -33,9 +33,9 @@ public sealed class QueuedMailConfiguration : IEntityTypeConfiguration<QueuedMai
         builder.Property(x => x.To).IsRequired();
         builder.Property(x => x.Subject).IsRequired();
         // Rask's own moments: each stored as the UTC instant it holds, on any context.
-        ValueObjectColumn.MapTimestamp(builder.Property(x => x.RunAt));
-        ValueObjectColumn.MapTimestamp(builder.Property(x => x.ProcessedAt));
-        ValueObjectColumn.MapTimestamp(builder.Property(x => x.ClaimedUntil));
+        ValueObjectColumn.MapMoment(builder.Property(x => x.RunAt));
+        ValueObjectColumn.MapMoment(builder.Property(x => x.ProcessedAt));
+        ValueObjectColumn.MapMoment(builder.Property(x => x.ClaimedUntil));
 
         // Unbounded on purpose, and SAID so: an app-wide string length (IRaskModel's Conventions) applies to every column
         // that states none, and would otherwise cut these off.
@@ -59,6 +59,6 @@ public sealed class QueuedMailConfiguration : IEntityTypeConfiguration<QueuedMai
 
         // A sent mail is kept a month — long enough to answer "did it go out?" — then pruned (Prune:QueuedMail, daily at
         // 03:00). A dead letter has no ProcessedAt, so it stays until an operator retries or deletes it.
-        builder.Prune((m, keep) => m.ProcessedAt != null && m.ProcessedAt < Timestamp.At(Clock.Now - keep), keep: Retention);
+        builder.Prune((m, keep) => m.ProcessedAt != null && m.ProcessedAt < Moment.At(Clock.Now - keep), keep: Retention);
     }
 }

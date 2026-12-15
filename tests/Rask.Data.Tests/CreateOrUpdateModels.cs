@@ -13,8 +13,8 @@ public enum PuncheonSource
 // an id still in service holds: what the generated CreateOrUpdate and FindOrCreate find by (CreateOrUpdateTests).
 public sealed class Puncheon : Aggregate<Guid>, IBelongsTo<GuidShop>
 {
-    public global::Rask.Values.Timestamp CreatedAt { get; }
-    public global::Rask.Values.Timestamp UpdatedAt { get; }
+    public global::Rask.Values.Moment CreatedAt { get; }
+    public global::Rask.Values.Moment UpdatedAt { get; }
 
     private Puncheon() { } // EF materialization
 

@@ -29,7 +29,7 @@ public sealed partial class ValueObjectFactoryGenerator
         AppendFieldParameter(s);
         s.AppendLine("    /// <returns>The value, its rules met.</returns>");
         s.AppendLine("    /// <exception cref=\"global::Rask.UnprocessableContent\">A rule refuses it.</exception>");
-        s.Append("    public static ").Append(name)
+        s.Append("    public static ").Append(Hides(value)).Append(name)
             .AppendLine(" FromLocal(global::System.DateTime local, global::System.TimeZoneInfo? zone = null, string? field = null) =>");
         s.Append("        Create(").Append(Rules).AppendLine(".MomentFromLocal(local, zone), field);");
     }

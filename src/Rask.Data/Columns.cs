@@ -10,10 +10,10 @@ namespace Rask.Data;
 /// </remarks>
 public static class Columns
 {
-    /// <summary>When the row was first persisted: a column where the class declares <c>public Timestamp CreatedAt { get; }</c>.</summary>
+    /// <summary>When the row was first persisted: a column where the class declares <c>public Moment CreatedAt { get; }</c>.</summary>
     public const string CreatedAt = "CreatedAt";
 
-    /// <summary>When the row was last changed: a column where the class declares <c>public Timestamp UpdatedAt { get; }</c>.</summary>
+    /// <summary>When the row was last changed: a column where the class declares <c>public Moment UpdatedAt { get; }</c>.</summary>
     public const string UpdatedAt = "UpdatedAt";
 
     /// <summary>When the row was archived, or <c>null</c> while it is in use. Added by <see cref="Aggregate{TId}" />.</summary>

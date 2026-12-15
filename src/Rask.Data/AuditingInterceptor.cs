@@ -395,14 +395,14 @@ public sealed class AuditingInterceptor(TimeProvider timeProvider) : SaveChanges
             return;
         }
 
-        property.CurrentValue = TimestampColumn.Of(property.Metadata.ClrType, now);
+        property.CurrentValue = StampColumn.Of(property.Metadata, now);
     }
 
 
-    // A stamp already written: a Timestamp past 0001-01-01, or a DateTime a class declared that is not its default.
+    // A stamp already written: a Moment past 0001-01-01, or a DateTime a class declared that is not its default.
     private static bool IsStamped(object? value) => value switch
     {
-        Timestamp stamp => !TimestampColumn.IsUnset(stamp),
+        Moment stamp => !StampColumn.IsUnset(stamp),
         DateTime time => time.Ticks > 0,
         _ => false,
     };

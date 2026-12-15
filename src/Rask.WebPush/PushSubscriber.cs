@@ -20,10 +20,10 @@ namespace Rask.WebPush;
 public sealed class PushSubscriber : Aggregate<Guid>, IInfrastructure
 {
     /// <summary>When the row was added: stamped by Rask on save, or by this package where it writes the row itself.</summary>
-    public Timestamp CreatedAt { get; private set; } = TimestampColumn.Unset;
+    public Moment CreatedAt { get; private set; } = StampColumn.Unset;
 
     /// <summary>When the row last changed: stamped by Rask on every save that changes it.</summary>
-    public Timestamp UpdatedAt { get; private set; } = TimestampColumn.Unset;
+    public Moment UpdatedAt { get; private set; } = StampColumn.Unset;
 
     /// <summary>The push service URL a message is POSTed to. Unique: a browser that subscribes again replaces its row.</summary>
     public string Endpoint { get; internal set; } = "";
@@ -41,14 +41,14 @@ public sealed class PushSubscriber : Aggregate<Guid>, IInfrastructure
     public Guid? TenantId { get; private set; }
 
     /// <summary>When the push service will drop the subscription, when it said.</summary>
-    public Timestamp? ExpiresAt { get; internal set; }
+    public Moment? ExpiresAt { get; internal set; }
 
     /// <summary>
     /// When the push service refused this subscription (HTTP 404 or 410: the browser unsubscribed, or the app was
     /// uninstalled), or <see langword="null" /> while it is live. A refused one is never sent to again, and
     /// <c>Prune:PushSubscriber</c> deletes it; the browser subscribing again clears it.
     /// </summary>
-    public Timestamp? RefusedAt { get; internal set; }
+    public Moment? RefusedAt { get; internal set; }
 
     /// <summary>The wire shape a sender encrypts for.</summary>
     public PushSubscription Subscription => new(Endpoint, P256dh, Auth);
@@ -68,13 +68,13 @@ public sealed class PushSubscriber : Aggregate<Guid>, IInfrastructure
         UserId = userId;
         RefusedAt = null;
         ExpiresAt = subscription.ExpirationTime is { } ms
-            ? Timestamp.At(DateTimeOffset.UnixEpoch.AddMilliseconds(ms))
+            ? Moment.At(DateTimeOffset.UnixEpoch.AddMilliseconds(ms))
             : null;
 
         // This battery can be pointed at any DbContext, Rask interceptors or not, so the row records its own
         // time and tenant rather than hoping something else will.
-        var at = Timestamp.Create(now);
-        if (TimestampColumn.IsUnset(CreatedAt))
+        var at = Moment.Create(now);
+        if (StampColumn.IsUnset(CreatedAt))
         {
             CreatedAt = at;
         }

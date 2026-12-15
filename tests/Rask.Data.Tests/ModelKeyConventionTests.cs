@@ -7,8 +7,8 @@ namespace Rask.Data.Tests;
 // context. A Guid key left empty is a state nothing can build any more, so no test asks for its refusal.
 public sealed class Voucher : Aggregate<Guid>
 {
-    public global::Rask.Values.Timestamp CreatedAt { get; }
-    public global::Rask.Values.Timestamp UpdatedAt { get; }
+    public global::Rask.Values.Moment CreatedAt { get; }
+    public global::Rask.Values.Moment UpdatedAt { get; }
 
     private Voucher() { }
 

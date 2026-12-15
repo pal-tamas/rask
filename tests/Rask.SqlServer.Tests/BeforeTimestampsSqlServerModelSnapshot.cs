@@ -294,14 +294,14 @@ partial class BeforeTimestampsSqlServerModelSnapshot : ModelSnapshot
                     .HasColumnType("nvarchar(max)")
                     .HasColumnName("scopes");
 
-                b.Property<DateTime>("Timestamp")
+                b.Property<DateTime>("Moment")
                     .HasColumnType("datetime2")
                     .HasColumnName("timestamp");
 
                 b.HasKey("Id")
                     .HasName("pk_log_entries");
 
-                b.HasIndex("Timestamp")
+                b.HasIndex("Moment")
                     .HasDatabaseName("ix_log_entries_timestamp");
 
                 b.HasIndex("Category", "Id")

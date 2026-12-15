@@ -12,10 +12,10 @@ namespace Rask.Storage;
 public sealed class StoredFile : Aggregate<Guid>, IInfrastructure
 {
     /// <summary>When the row was added: stamped by Rask on save, or by this package where it writes the row itself.</summary>
-    public Timestamp CreatedAt { get; private set; } = TimestampColumn.Unset;
+    public Moment CreatedAt { get; private set; } = StampColumn.Unset;
 
     /// <summary>When the row last changed: stamped by Rask on every save that changes it.</summary>
-    public Timestamp UpdatedAt { get; private set; } = TimestampColumn.Unset;
+    public Moment UpdatedAt { get; private set; } = StampColumn.Unset;
 
     /// <summary>The display name the file was uploaded with, reduced to a safe leaf.</summary>
     public string Name { get; internal set; } = "";
@@ -75,8 +75,8 @@ public sealed class StoredFile : Aggregate<Guid>, IInfrastructure
         // This package can be pointed at any DbContext, Rask interceptors or not, and CreatedAt is load
         // bearing here: it is the orphan sweep's cutoff and the Last-Modified of every file response. So the
         // row records its own time rather than hoping something else will.
-        var at = Timestamp.Create(savedAt);
-        if (TimestampColumn.IsUnset(CreatedAt))
+        var at = Moment.Create(savedAt);
+        if (StampColumn.IsUnset(CreatedAt))
         {
             CreatedAt = at;
         }

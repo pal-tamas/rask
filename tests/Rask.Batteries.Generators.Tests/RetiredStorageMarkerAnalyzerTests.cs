@@ -14,9 +14,9 @@ public class RetiredStorageMarkerAnalyzerTests
 
     [Theory]
     [InlineData("IVersioned", "every aggregate has a Version")]
-    [InlineData("IHasTimestamps", "declare 'public Timestamp CreatedAt { get; }' and 'public Timestamp UpdatedAt { get; }'")]
-    [InlineData("IHasCreatedAt", "declare 'public Timestamp CreatedAt { get; }'")]
-    [InlineData("IHasUpdatedAt", "declare 'public Timestamp UpdatedAt { get; }'")]
+    [InlineData("IHasTimestamps", "declare 'public Moment CreatedAt { get; }' and 'public Moment UpdatedAt { get; }'")]
+    [InlineData("IHasCreatedAt", "declare 'public Moment CreatedAt { get; }'")]
+    [InlineData("IHasUpdatedAt", "declare 'public Moment UpdatedAt { get; }'")]
     [InlineData("Rask.Data.IVersioned", "every aggregate has a Version")]
     public async Task A_retired_marker_on_an_aggregate_is_an_error_that_says_what_replaces_it(string marker, string says)
     {
@@ -84,13 +84,13 @@ public class RetiredStorageMarkerAnalyzerTests
             namespace Shop;
             public sealed class Supply : Aggregate<Guid>
             {
-                public Timestamp CreatedAt { get; private set; }
-                public Timestamp UpdatedAt { get; }
+                public Moment CreatedAt { get; private set; }
+                public Moment UpdatedAt { get; }
             }
             public class Line : Entity<Guid>
             {
-                protected Timestamp CreatedAt { get; }
-                private Timestamp UpdatedAt { get; }
+                protected Moment CreatedAt { get; }
+                private Moment UpdatedAt { get; }
             }
             """;
 
@@ -110,8 +110,8 @@ public class RetiredStorageMarkerAnalyzerTests
             namespace Shop;
             public sealed class Supply : Aggregate<Guid>
             {
-                public Timestamp CreatedAt { get; }
-                public void Backdate(Timestamp at) => CreatedAt = at;
+                public Moment CreatedAt { get; }
+                public void Backdate(Moment at) => CreatedAt = at;
             }
             """;
 

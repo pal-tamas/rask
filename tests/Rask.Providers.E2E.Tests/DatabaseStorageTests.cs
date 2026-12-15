@@ -14,8 +14,8 @@ namespace Rask.Providers.E2E.Tests;
 // Numbered tenants: any aggregate keyed by an int names the column type; the tenant row is no part of this test.
 public sealed class Consignment : Aggregate<Guid>, IBelongsTo<SlipMonth>
 {
-    public global::Rask.Values.Timestamp CreatedAt { get; }
-    public global::Rask.Values.Timestamp UpdatedAt { get; }
+    public global::Rask.Values.Moment CreatedAt { get; }
+    public global::Rask.Values.Moment UpdatedAt { get; }
 
     private Consignment() { }
 
