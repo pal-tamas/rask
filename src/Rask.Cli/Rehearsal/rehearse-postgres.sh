@@ -38,7 +38,10 @@ ids_ok() { local id; for id in "$@"; do [[ "$id" =~ ^[0-9]{14}_[A-Za-z0-9_]+$ ]]
 # psql as postgres over the server's own socket, inside its container: no password anywhere. SQL on stdin when given none.
 pg() { docker exec -i -u postgres "$server" psql -X -q -At -v ON_ERROR_STOP=1 "$@"; }
 
-state() { echo "/var/tmp/$prefix-rehearsal/$1"; } # the snapshots and the run's key, root only, on the host
+# The snapshots and the run's key, root only, on the host: one directory per server AND copy, since two PostgreSQL servers
+# on one host may each hold a database of the app's name (and the same rehearsal's copy name) - shared, one run's
+# "before" would be read against the other's "after", and one run's cleanup would delete the other's snapshots.
+state() { echo "/var/tmp/$prefix-rehearsal/$server-$1"; }
 container() { echo "${1//_/-}"; }
 id_values() { local v; v=$(printf "('%s')," "$@"); echo "${v%,}"; }
 

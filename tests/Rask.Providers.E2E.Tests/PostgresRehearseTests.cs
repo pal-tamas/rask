@@ -101,6 +101,11 @@ public sealed class PostgresRehearseTests : IAsyncLifetime
         Assert.Equal(0, (await Step("restore", Copy)).Exit);
         Assert.Equal(0, (await Step("snapshot", Copy, "before")).Exit);
 
+        // The snapshots are this server's own: another server on the host (a second CI leg, a staging PostgreSQL) with a
+        // copy of the same name keeps apart - shared, its "before" made this verify see the row move by -1 min.
+        var mine = $"/var/tmp/shop-rehearsal/{_id}-{Copy}/";
+        Assert.Contains(mine + "before.newest", await BoxScripts.SudoFilesAsync("/var/tmp/shop-rehearsal"));
+
         // What the release's migration does to the copy: its history row, and rows in the table it declares.
         await Psql(Copy, $"INSERT INTO \"__EFMigrationsHistory\" VALUES ('{Pending}', '11.0.0'); INSERT INTO refunds VALUES (3);");
         var passed = await Step("verify", Copy, Applied, Pending);
@@ -121,6 +126,7 @@ public sealed class PostgresRehearseTests : IAsyncLifetime
         Assert.Contains("!! moved 180 min, not 0", failed.Output, StringComparison.Ordinal);
 
         Assert.Equal(0, (await Step("cleanup", Copy, "none")).Exit);
+        Assert.DoesNotContain(await BoxScripts.SudoFilesAsync("/var/tmp/shop-rehearsal"), f => f.StartsWith(mine, StringComparison.Ordinal));
     }
 
     [Fact]
