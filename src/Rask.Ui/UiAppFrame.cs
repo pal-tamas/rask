@@ -74,8 +74,10 @@ public sealed partial class UiAppFrame : Component
     public string? User { get; set; }
 
     /// <summary>
-    ///     Where signing out goes — an endpoint that answers a GET. The profile's menu then holds the sign-out row, which
-    ///     asks first in the catalog's words (<see cref="UiMenuItem.SignOut" />).
+    ///     Where signing out goes — the app's sign-out endpoint, which answers a POST. The profile's menu then holds the
+    ///     sign-out row: one press asks in the catalog's words (<see cref="UiMenuItem.SignOut" />), and a yes POSTs here
+    ///     with the page's proof, as a plain form the browser submits, so the endpoint's answer clears the cookie and its
+    ///     redirect is followed.
     /// </summary>
     public RouteUrl? SignOut { get; set; }
 
@@ -172,7 +174,7 @@ public sealed partial class UiAppFrame : Component
         return SignOut is { } signOut
             ? Ui.Dropdown.Top.Start[
                 profile,
-                Ui.Menu[Ui.MenuItem.Key("sign-out").Href(signOut).SignOut()]
+                Ui.Menu[Ui.MenuItem.Key("sign-out").Post(signOut).SignOut()]
             ]
             : profile;
     }

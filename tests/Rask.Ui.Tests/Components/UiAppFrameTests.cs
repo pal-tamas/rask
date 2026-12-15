@@ -285,10 +285,25 @@ public sealed partial class UiAppFrameTests
     {
         var page = Page.Visit("/ui-app-frame/drivers");
 
-        var row = page.Find("[data-ui-sidebar] a[href=\"/sign-out\"]");
+        var row = page.Find("[data-ui-sidebar] [data-rask-post=\"/sign-out\"]");
 
         Assert.Equal("Sign out", row.TextContent.Trim());
         Assert.Contains("Are you sure you want to sign out?", row.Attributes.Values);
+    }
+
+    [Fact]
+    public void The_sign_out_row_is_one_press_that_posts_to_the_endpoint_never_a_link_it_follows()
+    {
+        var page = Page.Visit("/ui-app-frame/drivers");
+
+        var row = page.Find("[data-ui-sidebar] [data-rask-post=\"/sign-out\"]");
+        var links = page.FindAll("[data-ui-sidebar] a[href=\"/sign-out\"]");
+
+        Assert.Equal("button", row.Tag);
+        Assert.Equal("button", row.Attribute("type"));
+        Assert.Equal("menuitem", row.Attribute("role"));
+        Assert.False(row.Attributes.ContainsKey("data-rask-on-click"));
+        Assert.Empty(links);
     }
 
     [Fact]

@@ -59,6 +59,9 @@ public sealed partial class UiMenuItem : Component
     // `.SignOut()`: the catalog's question, and its words and icon where the item has none of its own.
     private bool _signOut;
 
+    // Where a press POSTs, as a plain form the runtime submits with the page's proof (rask-post.ts): the frame's sign-out.
+    private RouteUrl? _post;
+
     /// <summary>
     ///     Asks the reader before the item's pick goes, as <c>.Confirm(…)</c> does on an element:
     ///     <c>Ui.MenuItem.Danger.OnClick(() =&gt; Delete(row)).Confirm("Delete the partner?", heading: "Delete partner")</c>.
@@ -105,6 +108,14 @@ public sealed partial class UiMenuItem : Component
         return this;
     }
 
+    // A press that POSTs to `to` rather than following a link: a sign-out, which a GET must not be (rask-post.ts).
+    internal UiMenuItem Post(RouteUrl to)
+    {
+        _post = to;
+        BuilderRuntime.MarkChanged(this);
+        return this;
+    }
+
     // Registration happens in Render, so a cached render would drop out of the menu's cursor.
     /// <inheritdoc />
     protected override bool BypassRenderCache => true;
@@ -145,6 +156,14 @@ public sealed partial class UiMenuItem : Component
             IconTrailing is { } trailing ? UiMenuRow.IconTrailing(trailing, IconVariant) : null
         ];
         var classes = UiClass.Compose(UiMenuRow.Classes(Variant), Class);
+
+        if (_post is { Path: not null } to && !disabled)
+        {
+            // No handler on it: the runtime takes the press, asks first, then submits the form the browser posts.
+            data["rask-post"] = to.ToString();
+            var posting = Asking(Button.Type(ButtonType.Button).Class(classes));
+            return UiMenuRow.Decorate(posting, level, ordinal, "menuitem", "ui-menu-item", aria, data)[content];
+        }
 
         if (Href is { Path: not null } href && !disabled)
         {

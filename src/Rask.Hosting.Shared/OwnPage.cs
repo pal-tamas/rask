@@ -52,6 +52,23 @@ internal static class OwnPage
     internal static bool Allows(HttpRequest request) => Allows(request, request.Headers[Header].ToString());
 
     /// <summary>
+    ///     The same check for a plain form the page posted — a sign-out the frame's row submits (rask-post.ts): the echo
+    ///     is the header when a script sent one, else the form's <c>rask-page</c> field. A form is read only when the
+    ///     request says it is one, so any other body is left for the endpoint.
+    /// </summary>
+    internal static async Task<bool> AllowsPostAsync(HttpRequest request)
+    {
+        var echoed = request.Headers[Header].ToString();
+        if (echoed.Length == 0 && request.HasFormContentType)
+        {
+            var form = await request.ReadFormAsync(request.HttpContext.RequestAborted).ConfigureAwait(false);
+            echoed = form[Cookie].ToString();
+        }
+
+        return Allows(request, echoed);
+    }
+
+    /// <summary>
     ///     The same check with the echo carried elsewhere than the header: a WebSocket's <c>hello</c> (an upgrade
     ///     cannot carry a header a script sets) — the cookie and the origin are still the request's own.
     /// </summary>
