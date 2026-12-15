@@ -93,7 +93,7 @@ public sealed class PostgresBoxRestoreTests : IAsyncLifetime
         Assert.Equal("3", await Psql("shop", "SELECT count(*) FROM orders"));
         Assert.Matches("^shop_before_[0-9]{14}$", await Psql("postgres", "SELECT string_agg(datname, ',') FROM pg_database WHERE datname LIKE 'shop\\_%'"));
         Assert.Equal("shop_app|shop_app", await Psql("shop", "SELECT pg_get_userbyid(d.datdba) || '|' || string_agg(DISTINCT t.tableowner, ',') FROM pg_database d, pg_tables t WHERE d.datname = 'shop' AND t.schemaname = 'public' GROUP BY d.datdba"));
-        Assert.Equal("t|f", await Psql("postgres", "SELECT has_database_privilege('reader', 'shop', 'CONNECT') || '|' || has_database_privilege('public', 'shop', 'CONNECT')"));
+        Assert.Equal("true|false", await Psql("postgres", "SELECT has_database_privilege('reader', 'shop', 'CONNECT') || '|' || has_database_privilege('public', 'shop', 'CONNECT')"));
         Assert.Equal("Europe/Budapest", await Psql("shop", "SHOW timezone"));
         Assert.Equal("0", await Psql("shop", "SELECT count(*) FROM pg_extension WHERE extname = 'amcheck'"));
         Assert.Equal("", (await BoxScripts.RunAsync("docker", ["ps", "-aq", "--filter", $"name=rask-pitr-{_id}-"])).Output.Trim());

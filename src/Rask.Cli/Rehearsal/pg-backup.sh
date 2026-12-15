@@ -626,7 +626,8 @@ restore() {
   touch "$run/data/recovery.signal"; chown -R "$pg_uid:$gid" "$run"; chmod 700 "$run/data"
 
   local target=()
-  [[ "$at" == - ]] || target=(-c "recovery_target_time=$at" -c recovery_target_action=promote)
+  # the server's own spelling: recovery_target_time refuses ISO 8601's T and Z
+  [[ "$at" == - ]] || target=(-c "recovery_target_time=$(date -u -d "$at" '+%Y-%m-%d %H:%M:%S+00')" -c recovery_target_action=promote)
   t0=$(date +%s)
   say "replaying the WAL in $pitr (no network, the image of $server)"
   docker run -d --name "$pitr" --network none --user "$pg_uid:$gid" -v "$run:/pitr" --entrypoint postgres "$image" -D /pitr/data \
