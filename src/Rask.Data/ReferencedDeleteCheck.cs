@@ -11,19 +11,18 @@ namespace Rask.Data;
 
 /// <summary>
 ///     Before a delete that is only tried (<see cref="DryRun" />): whether a row still points at what it would remove, through a
-///     relationship the database would refuse it by — the sentence a refused delete says (<c>WhenReferenced("…")</c>,
-///     <c>OnDelete(behavior, "…")</c>), told before the delete is tried.
+///     relationship the database would refuse it by — the sentence a refused delete says (<c>OnDelete(behavior, "…")</c>, else
+///     the one of the two types' names), told before the delete is tried.
 /// </summary>
 /// <remarks>
 ///     <para>
-///         One <c>EXISTS</c> per relationship that has a sentence and does not cascade, over its foreign key's columns, with
+///         One <c>EXISTS</c> per relationship that does not cascade, over its foreign key's columns, with
 ///         every filter lifted — the database's key counts another tenant's row and a soft-deleted one as well. The first
 ///         that holds a row answers, as the database answers with the first constraint it trips.
 ///     </para>
 ///     <para>
 ///         A row that is only marked deleted (<c>SoftDelete</c>, <c>SoftRemoved</c>) asks nothing: its delete is an update.
-///         Nor does a relationship whose own rows the delete removes too — which of them stay is the save's to say — nor the
-///         one a <c>HasMany</c> of dependents names: the database deletes those rows with it, after their own rules were asked.
+///         Nor does a relationship whose own rows the delete removes too — which of them stay is the save's to say.
 ///     </para>
 /// </remarks>
 internal static class ReferencedDeleteCheck
@@ -49,9 +48,7 @@ internal static class ReferencedDeleteCheck
 
         foreach (var key in ReferenceProbe.Refusing(types))
         {
-            if (types.Exists(type => key.DeclaringEntityType.IsAssignableFrom(type) || type.IsAssignableFrom(key.DeclaringEntityType)) ||
-                (ReferencingNaming.Of(key) is null &&
-                 (ReferencedDelete.SentenceOf(key) ?? ReferencedDelete.GeneralSentenceOf(key.PrincipalEntityType)) is null))
+            if (types.Exists(type => key.DeclaringEntityType.IsAssignableFrom(type) || type.IsAssignableFrom(key.DeclaringEntityType)))
             {
                 continue;
             }
@@ -59,19 +56,12 @@ internal static class ReferencedDeleteCheck
             var rows = deleted.Where(e => key.PrincipalEntityType.IsAssignableFrom(e.Metadata)).ToList();
             if (rows.Count > 0 && await HeldAsync(context, key, rows, cancellationToken).ConfigureAwait(false))
             {
-                return [ReferencedDelete.About(await SentenceAsync(key, rows, cancellationToken).ConfigureAwait(false), key.GetConstraintName())];
+                return [ReferencedDelete.About(ReferencedDelete.SentenceFor(key), key.GetConstraintName())];
             }
         }
 
         return [];
     }
-
-    // The rows that point at the deleted ones, worded by WhenReferenced<T>(refs => …), or the constant sentence.
-    private static async Task<string> SentenceAsync(IForeignKey key, List<EntityEntry> rows, CancellationToken cancellationToken) =>
-        await ReferencingNaming.NamedAsync(
-                key, [.. rows.Select(row => key.PrincipalKey.Properties.Select(p => row.OriginalValues[p]).ToArray())], cancellationToken)
-            .ConfigureAwait(false)
-        ?? ReferencedDelete.SentenceOf(key) ?? ReferencedDelete.GeneralSentenceOf(key.PrincipalEntityType)!;
 
     // Whether a row of the key's table points at any of the deleted rows: one EXISTS, the rows OR'd.
     [UnconditionalSuppressMessage("Trimming", "IL2060",

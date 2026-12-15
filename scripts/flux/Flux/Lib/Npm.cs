@@ -143,9 +143,11 @@ public static partial class Npm
         }
     }
 
-    // A registry that is down, slow or limiting is tomorrow's run: exit 0, nothing written.
+    // A registry that is down, slow or limiting is tomorrow's run: nothing written, and exit 75, which
+    // upstream-follow.yml keeps apart from "nothing moved" (scripts/upstream/upstream.py, UNANSWERED); --check has
+    // nothing to compare, 0.
     private static FluxExit Unanswered(string label, string url, string why) =>
-        new(0, $"{label}: {url} did not answer ({why}); leaving the files as they are.");
+        new(Environment.GetCommandLineArgs().Contains("--check") ? 0 : 75, $"{label}: {url} did not answer ({why}); leaving the files as they are.");
 
     [GeneratedRegex("^[^:]*://")]
     private static partial Regex Scheme();

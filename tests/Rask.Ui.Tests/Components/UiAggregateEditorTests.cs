@@ -1,6 +1,7 @@
 using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using Rask.Core;
+using Rask.Core.Messaging;
 using Rask.Core.Routing;
 using Rask.Data;
 using Page = Rask.Testing.Page;
@@ -157,6 +158,34 @@ public sealed partial class UiAggregateEditorTests : IDisposable
         Assert.Equal(List + "?q=ada", page.TextOf("#at"));
         Assert.False(page.Exists("#name"));
         Assert.Equal(["Grace"], await database.Context.Set<Crew>().Select(c => c.Name).ToListAsync(TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task An_editor_given_no_saved_says_the_save_in_a_toast_named_after_the_aggregate()
+    {
+        await using var database = await StartAsync();
+        using var toasts = Toast.Fake();
+        var page = Page.Visit("/ui-aggregate-editor/wide-crew/new");
+
+        await page.On("#name").Change("Grace");
+        await page.On("form").Submit();
+
+        toasts.Shown("Crew member saved.").Once();
+        toasts.Shown("Crew member saved.").As(ToastLevel.Success);
+    }
+
+    [Fact]
+    public async Task An_editor_given_saved_says_nothing_of_its_own()
+    {
+        await using var database = await StartAsync();
+        using var toasts = Toast.Fake();
+        var page = Page.Visit(List + "/new");
+
+        await page.On("#name").Change("Grace");
+        await page.On("form").Submit();
+
+        Assert.Equal("saved Grace", AggregateEditorCrewPage.Said);
+        toasts.Shown("Crew member saved.").Never();
     }
 
     [Fact]

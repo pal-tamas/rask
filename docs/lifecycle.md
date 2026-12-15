@@ -519,7 +519,7 @@ if (invoice.IsClosed)
 It is no fault: there is no reference to quote, and it is logged **once at Information** on `Rask.Errors`
 (`A refusal reached … : <the message>`), never at Error. Rask throws two `Conflict`s of its own: `Stale` (someone else
 changed the row since it was read — "Someone else changed this in the meantime. Reload it and try again.") and `InUse`
-(a delete its `DeletionRules()` or a referencing row refuses). A rule's or a value object's failures are an
+(a delete its `Deleting()` or a referencing row refuses). A rule's or a value object's failures are an
 `UnprocessableContent`. Success says nothing: a toast after a save is one the page writes itself
 (`Toast.Success(…)` after the await).
 
@@ -527,8 +527,7 @@ changed the row since it was read — "Someone else changed this in the meantime
 
 `await Order.Find(id)` for an id no row has, and `First()`/`Single()` over a query that matched nothing, throw Rask's
 `NotFound` (namespace `Rask`): its sentence names the aggregate and the key, in the app's language where Rask
-has the sentence — `No such order: 42.`, `Nincs ilyen order: 42.`, or the aggregate's own
-`entity.WhenMissing(id => …)` sentence. `FindOrDefault(id)` and `FirstOrDefault()` hand back `null` instead, for "maybe".
+has the sentence — `No such order: 42.`, `Nincs ilyen order: 42.`. `FindOrDefault(id)` and `FirstOrDefault()` hand back `null` instead, for "maybe".
 Like a refusal it is no fault and is logged at Information; unlike one, nothing has to catch it:
 
 | Where it is thrown | What the person reads |

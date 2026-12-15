@@ -60,6 +60,7 @@ internal sealed partial class DbCommand(
         "rask db restore --remote --at 2026-12-03T09:15:00Z",
         "rask db backups --remote",
         "rask db verify-backup --remote",
+        "rask db backup --remote --setup --yes",
         "rask db rehearse",
         "rask db rehearse --pending",
     ];
@@ -77,8 +78,8 @@ internal sealed partial class DbCommand(
             .Verb("drop", "Delete the database and everything in it.")
             .Verb("backup", "Copy the database, and any uploaded files kept on disk, to a backup.")
             .Verb("restore", "Replace the database, and its files when their archive is beside it, from a backup (on a database server: from its backups, to a moment with --at).")
-            .Verb("backups", "List a deployed app's backups at its destination (SQL Server; --remote).")
-            .Verb("verify-backup", "Restore a deployed app's newest backup into a throwaway database and check it (SQL Server; --remote).")
+            .Verb("backups", "List a deployed app's backups at its destination (SQL Server, PostgreSQL; --remote).")
+            .Verb("verify-backup", "Restore a deployed app's newest backup into a throwaway database and check it (SQL Server, PostgreSQL; --remote).")
             .Verb("rehearse", "Rehearse the release's migrations on a fresh copy of production on its box, before it deploys (SQL Server).")
             .Option("project", 'p', "path", "Project containing the DbContext (default: found from the current directory).")
             .Option("startup-project", 's', "path", "Startup project (default: same as --project).")
@@ -94,7 +95,8 @@ internal sealed partial class DbCommand(
             // "don't ask me" — one spelling for two unrelated powers, and the one that destroys a
             // database was the one you could reach by muscle memory from the one that overwrites a file.
             // --yes/-y is what every other tool calls this (#601).
-            .Flag("yes", 'y', "Skip the confirmation prompt (drop, restore).")
+            .Flag("setup", null, "Set the box up to back a PostgreSQL app up: the server's WAL archiving, the cron file, the destination (backup --remote).")
+            .Flag("yes", 'y', "Skip the confirmation prompt (drop, restore), or allow the server's restart (backup --remote --setup).")
             .Flag("dry-run", description: "Print what would run without touching the database.")
             .WithJson();
 
@@ -171,9 +173,14 @@ internal sealed partial class DbCommand(
             return "--json only applies to 'rask db list'.";
         }
 
-        if (parsed.HasFlag("yes") && subcommand is not ("drop" or "restore"))
+        if (parsed.HasFlag("setup") && !(subcommand is "backup" && parsed.HasFlag("remote")))
         {
-            return "--yes only applies to 'rask db drop' and 'rask db restore'.";
+            return "--setup only applies to 'rask db backup --remote' (a deployed app on PostgreSQL).";
+        }
+
+        if (parsed.HasFlag("yes") && subcommand is not ("drop" or "restore") && !parsed.HasFlag("setup"))
+        {
+            return "--yes only applies to 'rask db drop', 'rask db restore' and 'rask db backup --remote --setup'.";
         }
 
         if (parsed.Option("at") is not null && !(subcommand is "restore" && parsed.HasFlag("remote")))
@@ -277,7 +284,8 @@ internal sealed partial class DbCommand(
             parsed.Option("app"),
             parsed.HasFlag("yes"),
             cancellationToken,
-            parsed.Option("at")).ConfigureAwait(false);
+            parsed.Option("at"),
+            parsed.HasFlag("setup")).ConfigureAwait(false);
     }
 
     private async Task<int> EfSubcommandAsync(

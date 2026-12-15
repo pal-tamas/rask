@@ -84,7 +84,6 @@
     "Rask.Outbox.Tests",
     "Rask.Pdf.Tests",
     "Rask.Postgres.Tests",
-    "Rask.SQLite.Browser.Tests",
     "Rask.SQLite.EntityFrameworkCore.Tests",
     "Rask.Server.HotReload.Tests",
     "Rask.Server.Tests",
@@ -314,13 +313,6 @@
     "Rask.Testing.Playwright.Tests"
    ]
   },
-  "Rask.SQLite.Browser": {
-   "line": 89.41,
-   "branch": 88.89,
-   "tests": [
-    "Rask.SQLite.Browser.Tests"
-   ]
-  },
   "Rask.SQLite.EntityFrameworkCore": {
    "line": 95.01,
    "branch": 80.54,
@@ -348,7 +340,6 @@
    "tests": [
     "Rask.Batteries.Tests",
     "Rask.Pdf.Tests",
-    "Rask.SQLite.Browser.Tests",
     "Rask.SQLite.Snapshots.Tests",
     "Rask.Server.Tests"
    ]
@@ -370,13 +361,6 @@
     "Rask.Testing.Host.Tests",
     "Rask.Testing.LocalTime.Tests",
     "Rask.Testing.Playwright.Tests"
-   ]
-  },
-  "Rask.Signaling": {
-   "line": 82.73,
-   "branch": 67.82,
-   "tests": [
-    "Rask.Signaling.Tests"
    ]
   },
   "Rask.Spa.Hosting": {
@@ -510,7 +494,6 @@
    "branch": 73.44,
    "tests": [
     "Rask.Pdf.Tests",
-    "Rask.SQLite.Browser.Tests",
     "Rask.Server.Tests",
     "Rask.Site.Tests",
     "Rask.Wasm.Tests",

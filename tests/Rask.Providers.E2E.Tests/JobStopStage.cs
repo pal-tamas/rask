@@ -13,7 +13,7 @@ using Jobs = Rask.Jobs.Jobs;
 /// <summary>Parks until released, passing <c>Current.Cancellation</c> on — the well-behaved job.</summary>
 public sealed record HoldJob(string Tag) : IJob;
 
-public sealed class HoldJobHandler(JobStopStage stage) : ICommandHandler<HoldJob>
+public sealed class HoldJobHandler(JobStopStage stage) : IJobHandler<HoldJob>
 {
     public async Task Handle(HoldJob command)
     {
@@ -34,7 +34,7 @@ public sealed class HoldJobHandler(JobStopStage stage) : ICommandHandler<HoldJob
 /// <summary>Ignores its token: it returns only when released, so a stop leaves its row stopped but not yet ended.</summary>
 public sealed record DeafJob(string Tag) : IJob;
 
-public sealed class DeafJobHandler(JobStopStage stage) : ICommandHandler<DeafJob>
+public sealed class DeafJobHandler(JobStopStage stage) : IJobHandler<DeafJob>
 {
     public async Task Handle(DeafJob command)
     {
@@ -47,7 +47,7 @@ public sealed class DeafJobHandler(JobStopStage stage) : ICommandHandler<DeafJob
 /// <summary>Reports progress each time the test pulses it, until it is stopped.</summary>
 public sealed record PulseJob(string Tag) : IJob;
 
-public sealed class PulseJobHandler(JobStopStage stage) : ICommandHandler<PulseJob>
+public sealed class PulseJobHandler(JobStopStage stage) : IJobHandler<PulseJob>
 {
     public async Task Handle(PulseJob command)
     {
@@ -72,7 +72,7 @@ public sealed class PulseJobHandler(JobStopStage stage) : ICommandHandler<PulseJ
 /// <summary>Runs at once and notes that it did.</summary>
 public sealed record NoteJob(string Tag) : IJob;
 
-public sealed class NoteJobHandler(JobStopStage stage) : ICommandHandler<NoteJob>
+public sealed class NoteJobHandler(JobStopStage stage) : IJobHandler<NoteJob>
 {
     public Task Handle(NoteJob command)
     {

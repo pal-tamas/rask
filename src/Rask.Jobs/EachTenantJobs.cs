@@ -1,5 +1,4 @@
 using System.Collections.Concurrent;
-using Rask.Cqrs;
 using Rask.Data;
 
 namespace Rask.Jobs;
@@ -20,7 +19,7 @@ internal static class EachTenantJobs
     internal static bool Marks(Type job) =>
         Marked.GetOrAdd(job, static type =>
             type.IsDefined(typeof(EachTenantAttribute), inherit: false)
-            || CqrsRegistry.HandlerTypesOf(type).Any(static handler => handler.IsDefined(typeof(EachTenantAttribute), inherit: false)));
+            || JobRegistry.HandlerOf(type)?.IsDefined(typeof(EachTenantAttribute), inherit: false) == true);
 
     /// <summary>
     ///     Enqueues <paramref name="job" /> once in every tenant, in <paramref name="lane" />, each skipped when the same work

@@ -15,12 +15,12 @@ namespace Rask.Batteries.Generators;
 /// <summary>
 /// Tells <c>Rask.Data.GeneratedDomainRules</c> what every aggregate and entity in the compilation is asked before a
 /// save writes it: the validation attributes on its properties and its type, whether it validates itself
-/// (<c>IValidatableObject</c>), its own <c>Rules()</c>, what a change of a stored one is asked — its <c>ChangeRules()</c> —
-/// and what its delete is asked — its <c>DeletionRules()</c>.
+/// (<c>IValidatableObject</c>), and its own hooks: <c>Saving()</c> on every save, <c>Creating()</c> on insert,
+/// <c>Updating(changed)</c> on a change of a stored one and <c>Deleting()</c> on its delete.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <c>Rules()</c>, <c>ChangeRules()</c> and <c>DeletionRules()</c> are virtuals of Rask's <c>Entity</c> base, overridden
+/// The hooks are virtuals of Rask's <c>Entity</c> base, overridden
 /// where the entity has a rule: the base calls its own override, so the entity needs no <c>partial</c>, no accessor is
 /// written and nothing is found by reflection. One left alone is not registered at all.
 /// </para>
@@ -75,12 +75,14 @@ public sealed class DomainRulesGenerator : IIncrementalGenerator
             .Where(ValidationAttributeSource.IsValidation)
             .Select(ValidationAttributeSource.Construction)
             .ToList();
-        var validate = Overrides(symbol, "Rules");
-        var validateDelete = Overrides(symbol, "DeletionRules");
-        var validateChange = Overrides(symbol, "ChangeRules");
+        var hooks = new Hooks(
+            Overrides(symbol, "Saving", 0),
+            Overrides(symbol, "Creating", 0),
+            Overrides(symbol, "Updating", 1),
+            Overrides(symbol, "Deleting", 0));
         var selfValidating = symbol.AllInterfaces.Any(static i => SelfValidating.Contains(i.ToDisplayString(), StringComparer.Ordinal));
 
-        if (properties.Count == 0 && typeChecks.Count == 0 && !validate && !validateDelete && !validateChange && !selfValidating)
+        if (properties.Count == 0 && typeChecks.Count == 0 && !hooks.Any && !selfValidating)
         {
             return null;
         }
@@ -89,11 +91,7 @@ public sealed class DomainRulesGenerator : IIncrementalGenerator
             symbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
             new EquatableArray<RuledProperty>(properties),
             new EquatableArray<string>(typeChecks),
-            validate,
-            validateDelete)
-        {
-            ChangeValidation = validateChange,
-        };
+            hooks);
     }
 
     // The entity and the app's own bases it derives from — never Rask.Data's, whose members are the framework's.
@@ -147,12 +145,12 @@ public sealed class DomainRulesGenerator : IIncrementalGenerator
                " value ? (object?)value." + held.Name + " : null";
     }
 
-    // `protected override … Rules()` / `DeletionRules()` on the entity or an app base of it: what the base asks. One the
+    // `protected override … Saving()` (or another hook) on the entity or an app base of it: what the base asks. One the
     // app leaves alone asks nothing, so nothing is registered for it.
-    private static bool Overrides(INamedTypeSymbol symbol, string name) =>
+    private static bool Overrides(INamedTypeSymbol symbol, string name, int parameters) =>
         AppTypes(symbol)
             .SelectMany(t => t.GetMembers(name).OfType<IMethodSymbol>())
-            .Any(static m => m is { IsOverride: true, IsStatic: false, Parameters.Length: 0 });
+            .Any(m => m is { IsOverride: true, IsStatic: false } && m.Parameters.Length == parameters);
 
     private static void Emit(SourceProductionContext context, ImmutableArray<Ruled> candidates, bool fromCatalog)
     {
@@ -205,13 +203,13 @@ public sealed class DomainRulesGenerator : IIncrementalGenerator
 
         s.AppendLine("            ],");
         s.Append("            [").Append(string.Join(", ", entity.TypeChecks)).AppendLine("],");
-        s.Append("            ").Append(Rule(entity, entity.Validation, "RulesOf")).AppendLine(",");
-        s.Append("            ").Append(Rule(entity, entity.DeleteValidation, "DeletionRulesOf")).AppendLine(",");
+        s.Append("            ").Append(Rule(entity, entity.Hooks.Saving, "SavingOf")).AppendLine(",");
+        s.Append("            ").Append(Rule(entity, entity.Hooks.Creating, "CreatingOf")).AppendLine(",");
+        s.Append("            ").Append(entity.Hooks.Updating
+            ? "static (" + entity.FullyQualifiedName + " entity, global::Rask.Data.Changes changed) => global::Rask.Data.GeneratedDomainRules.UpdatingOf(entity, changed)"
+            : "null").AppendLine(",");
+        s.Append("            ").Append(Rule(entity, entity.Hooks.Deleting, "DeletingOf")).AppendLine(",");
         s.Append("            ").Append(fromCatalog ? "global::" + WordsType + ".Message" : "null").AppendLine(");");
-        if (entity.ChangeValidation)
-        {
-            s.Append("        global::Rask.Data.GeneratedDomainRules.AsksChangeRules<").Append(entity.FullyQualifiedName).AppendLine(">();");
-        }
     }
 
     // The delegate the registry keeps: the base's own call of the override, which is protected and so needs no accessor.
@@ -222,11 +220,12 @@ public sealed class DomainRulesGenerator : IIncrementalGenerator
         string FullyQualifiedName,
         EquatableArray<RuledProperty> Properties,
         EquatableArray<string> TypeChecks,
-        bool Validation,
-        bool DeleteValidation)
+        Hooks Hooks);
+
+    /// <summary>Which of the base's hooks the entity overrides.</summary>
+    private sealed record Hooks(bool Saving, bool Creating, bool Updating, bool Deleting)
     {
-        /// <summary>Whether it overrides <c>ChangeRules()</c>, asked when a save changes a stored one.</summary>
-        public bool ChangeValidation { get; init; }
+        public bool Any => Saving || Creating || Updating || Deleting;
     }
 
     private sealed record RuledProperty(string Name, string Named, string? Unwrap, EquatableArray<string> Checks);

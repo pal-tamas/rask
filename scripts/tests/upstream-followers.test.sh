@@ -227,11 +227,14 @@ check "a tarball the registry does not name is refused" refused "$(plurals || ec
 check "...and moves nothing"                           "" "$(unchanged "$snapshot")"
 
 fresh
-check "a registry that does not answer is not a failure" passed "$(plurals && echo passed)"
+# 75, not 0: "nothing moved" closes the follower's issue and drops the branch an earlier run left (#1263).
+exited() { "$@" && echo 0 || echo $?; }
+check "a registry that does not answer says so: 75, not nothing moved" 75 "$(exited plurals)"
 check "...and moves nothing"                           "" "$(unchanged "$snapshot")"
-check "...for the date-time joins too"                 passed "$(run cldr.py && echo passed)"
+check "...while --check has nothing to compare, and passes" 0 "$(exited plurals --check)"
+check "...for the date-time joins too"                 75 "$(exited run cldr.py)"
 check "...which stay as they were"                     "" "$(unchanged src/Rask.Ui/UiDatetimePickerJoins.g.cs src/Rask.Ui/Resources/cldr.LICENSE.txt)"
-check "...for the currencies and countries too"        passed "$(run cldr-money.py && echo passed)"
+check "...for the currencies and countries too"        75 "$(exited run cldr-money.py)"
 check "...which stay as they were"                     "" "$(unchanged src/Rask.Core/Values/Currency.g.cs src/Rask.Core/Values/Country.g.cs src/Rask.Core/build/cldr/hu.json src/Rask.Core/build/cldr/LICENSE.txt)"
 
 [ "$failures" -eq 0 ] || { echo "upstream followers: $failures failed" >&2; exit 1; }

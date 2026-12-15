@@ -66,6 +66,12 @@ public static class RaskPrerender
         // No session renders this page, so nothing hands the walk a culture: it is the app's, carried for the
         // whole render — every wave, and the work they await.
         using var culture = Globalization.RaskCultureScope.PushFrom(services);
+
+        // The page's element-ref ids count up from a seed of its address instead of being random, so two
+        // publishes of one commit write the same bytes. Nothing when the caller opened the sequence already,
+        // around the app's construction (WasmPrerender); the browser's first frame replaces them.
+        using var ids = ElementRefIds.Prerender(
+            (services.GetService(typeof(RouteState)) as RouteState)?.Path ?? string.Empty);
         var render = await QuiescentRender.Run(
             publishOnly => root.RenderAsLiveRoot(services, publishOnly),
             budget,

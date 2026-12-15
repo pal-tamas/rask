@@ -13,6 +13,8 @@ public sealed class BackupWiringTests
 {
     private const string App = "Server=db;Database=ta;User ID=ta_app;Password=x;TrustServerCertificate=True";
 
+    private const string Postgres = "Host=pg-rask;Port=5432;Database=eszaf;Username=eszaf_app;Password=s3cret;SSL Mode=Disable";
+
     [Fact]
     public void An_app_on_sql_server_without_a_destination_has_the_commands_and_no_schedule()
     {
@@ -71,6 +73,75 @@ public sealed class BackupWiringTests
     }
 
     [Fact]
+    public async Task Where_names_the_provider_the_server_and_the_database_and_never_the_password()
+    {
+        var services = Wire(RaskDatabaseProvider.SqlServer);
+        var output = new StringWriter();
+
+        var exit = await BackupCommands.RunAsync(services, ["db", "where"], output, new StringWriter(), CancellationToken.None);
+
+        Assert.Equal(0, exit);
+        Assert.Equal("provider=sqlserver server=db database=ta", output.ToString().Trim());
+    }
+
+    [Fact]
+    public async Task An_app_on_postgres_has_no_backups_of_its_own_and_says_the_box_takes_them()
+    {
+        var services = Wire(RaskDatabaseProvider.Postgres, connectionString: Postgres);
+        var output = new StringWriter();
+        var error = new StringWriter();
+
+        var exit = await BackupCommands.RunAsync(services, ["db", "backup", "--label", "pre-deploy"], output, error, CancellationToken.None);
+
+        Assert.Equal(BackupCommands.OnTheBox, exit);
+        Assert.Null(services.GetService<BackupRunner>());
+        Assert.DoesNotContain(services.GetServices<IHostedService>(), static s => s is DatabaseBackupService);
+        Assert.Equal("provider=postgres server=pg-rask database=eszaf", output.ToString().Trim());
+        Assert.Contains("--remote", error.ToString(), StringComparison.Ordinal);
+        Assert.DoesNotContain("s3cret", output.ToString() + error.ToString(), StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("Host=pg-rask:5432;Database=eszaf;Username=u;Password=p", "pg-rask")]
+    [InlineData("Server=tcp:mssql-ta,1433;Initial Catalog=eszaf;User ID=u;Password=p", "mssql-ta")]
+    [InlineData("Data Source=db.internal;Database=eszaf", "db.internal")]
+    public void The_server_is_the_host_alone(string connectionString, string server)
+    {
+        Assert.Equal(server, DatabaseWhere.Of(RaskDatabaseProvider.Postgres, connectionString).Server);
+    }
+
+    [Theory]
+    [InlineData("Host=pg-rask;Username=u")]
+    [InlineData("Database=eszaf")]
+    [InlineData("Host=pg rask;Database=eszaf")]
+    [InlineData("Host=pg-rask;Database=es'zaf")]
+    public void A_connection_string_naming_no_plain_server_or_database_is_refused(string connectionString)
+    {
+        Assert.Throws<InvalidOperationException>(() => DatabaseWhere.Of(RaskDatabaseProvider.Postgres, connectionString));
+    }
+
+    [Fact]
+    public async Task Where_on_an_app_whose_connection_string_names_no_database_fails_saying_why()
+    {
+        var services = Wire(RaskDatabaseProvider.Postgres, connectionString: "Host=pg-rask;Username=u;Password=s3cret");
+        var error = new StringWriter();
+
+        var exit = await BackupCommands.RunAsync(services, ["db", "where"], new StringWriter(), error, CancellationToken.None);
+
+        Assert.Equal(1, exit);
+        Assert.Contains("names no server", error.ToString(), StringComparison.Ordinal);
+        Assert.DoesNotContain("s3cret", error.ToString(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Where_on_an_app_on_sqlite_exits_four()
+    {
+        var exit = await BackupCommands.RunAsync(Wire(RaskDatabaseProvider.Sqlite), ["db", "where"], new StringWriter(), new StringWriter(), CancellationToken.None);
+
+        Assert.Equal(BackupCommands.NotHere, exit);
+    }
+
+    [Fact]
     public void A_moment_without_a_zone_is_read_as_utc()
     {
         var options = BackupCommands.Options.Parse(["--at", "2026-12-03 09:15", "--dry-run"]);
@@ -89,6 +160,7 @@ public sealed class BackupWiringTests
     }
 
     [Theory]
+    [InlineData("where", true)]
     [InlineData("backup", true)]
     [InlineData("verify-backup", true)]
     [InlineData("drop-copy", true)]
@@ -99,10 +171,13 @@ public sealed class BackupWiringTests
         Assert.Equal(backup, BackupCommands.Names(["db", verb]));
     }
 
-    private static ServiceProvider Wire(RaskDatabaseProvider provider, params (string Key, string Value)[] settings)
+    private static ServiceProvider Wire(RaskDatabaseProvider provider, params (string Key, string Value)[] settings) =>
+        Wire(provider, App, settings);
+
+    private static ServiceProvider Wire(RaskDatabaseProvider provider, string connectionString, params (string Key, string Value)[] settings)
     {
         var configuration = new ConfigurationBuilder()
-            .AddInMemoryCollection([new("Rask:ConnectionStrings:App", App), .. settings.Select(static s => new KeyValuePair<string, string?>(s.Key, s.Value))])
+            .AddInMemoryCollection([new("Rask:ConnectionStrings:App", connectionString), .. settings.Select(static s => new KeyValuePair<string, string?>(s.Key, s.Value))])
             .Build();
         var services = new ServiceCollection();
         services.AddSingleton<IConfiguration>(configuration);

@@ -11,7 +11,7 @@ public sealed partial class Slipway : Aggregate<Guid>, IVersioned, IDeletable, I
 {
     internal const string NameTaken = "Már van ilyen név.";
 
-    internal const string InUse = "A hawser still uses this slipway.";
+    internal const string InUse = "The slipway cannot be deleted: a hawser refers to it. Delete or change that hawser first.";
 
     private Slipway() { } // EF materialization
 
@@ -29,7 +29,6 @@ public sealed partial class Slipway : Aggregate<Guid>, IVersioned, IDeletable, I
     {
         b.HasIndex(x => new { x.TenantId, x.Name }).IsUnique(NameTaken);
         b.HasOne<RefCompany>().WithMany().HasForeignKey(x => x.RefCompanyId);
-        b.WhenReferenced(InUse);
     }
 
     private static Slipway Open(string name) => new() { Name = name };

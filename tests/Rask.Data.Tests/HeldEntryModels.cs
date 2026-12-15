@@ -32,15 +32,13 @@ public sealed class ClaimFile : Aggregate<Guid>, IBelongsTo<GuidShop>
 /// <summary>One entry of a claim: a child, which a fill elsewhere may be held by.</summary>
 public sealed class ClaimEntry : Entity<ClaimEntryId>
 {
-    public const string InUse = "A fill is held by the entry: it cannot be withdrawn.";
+    public const string InUse = "The claim entry cannot be deleted: a claimed fill refers to it. Delete or change that claimed fill first.";
 
     private ClaimEntry() { } // EF materialization
 
     public decimal Litres { get; private set; }
 
     internal static ClaimEntry Of(decimal litres) => new() { Litres = litres };
-
-    public static void Configure(EntityTypeBuilder<ClaimEntry> builder) => builder.WhenReferenced(InUse);
 }
 
 /// <summary>A tenant's fill, which a claim entry may hold: while held it changes nothing but its <c>HeldBy</c>.</summary>
@@ -62,9 +60,9 @@ public sealed class ClaimedFill : Aggregate<Guid>, IBelongsTo<GuidShop>, IVersio
 
     public void Correct(decimal litres) => Litres = litres;
 
-    protected override async IAsyncEnumerable<Problem> Rules()
+    protected override async IAsyncEnumerable<Problem> Updating(Changes changed)
     {
-        if (!IsNew && HeldBy is not null && IsChanged(except: () => HeldBy))
+        if (HeldBy is not null && changed.AnyExcept(() => HeldBy))
         {
             yield return Problem.Whole(Kept);
         }

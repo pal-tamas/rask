@@ -5,16 +5,18 @@ namespace Rask.Providers.E2E.Tests;
 
 public sealed record WellLink(string FileId, int DbId);
 
+public sealed partial record WellSecret(string Value) : Secret;
+
 /// <summary>A value object that holds a list and a secret, kept whole in one JSON column.</summary>
 public sealed record WellDocument
 {
     private WellDocument() { }
 
-    public WellDocument(string provider, Secret<string>? key, ValueList<WellLink> links) => (Provider, Key, Links) = (provider, key, links);
+    public WellDocument(string provider, WellSecret? key, ValueList<WellLink> links) => (Provider, Key, Links) = (provider, key, links);
 
     public string Provider { get; private init; } = "";
 
-    public Secret<string>? Key { get; private init; }
+    public WellSecret? Key { get; private init; }
 
     public ValueList<WellLink> Links { get; private init; } = [];
 }
@@ -27,12 +29,12 @@ public sealed class WellHolder : Aggregate<Guid>
 
     public ValueList<string> Codes { get; private set; } = [];
 
-    public Secret<string>? Token { get; private set; }
+    public WellSecret? Token { get; private set; }
 
     public WellDocument? Wells { get; private set; }
 
     public static WellHolder Called(string name, WellDocument wells, params string[] codes) =>
-        new() { Name = name, Wells = wells, Codes = [.. codes], Token = Secret.Of("t-" + name) };
+        new() { Name = name, Wells = wells, Codes = [.. codes], Token = WellSecret.Create("t-" + name) };
 
     public static void Configure(EntityTypeBuilder<WellHolder> b) => b.Json(h => h.Wells, column: "LocalSettings");
 }
@@ -59,7 +61,7 @@ public sealed class WellHolderDbContext(DbContextOptions<WellHolderDbContext> op
 }
 
 /// <summary>
-///     <c>b.Json(…)</c>, <c>ValueList&lt;T&gt;</c> and <c>Secret&lt;T&gt;</c>: a secret inside the JSON survives as its
+///     <c>b.Json(…)</c>, <c>ValueList&lt;T&gt;</c> and a <c>Secret</c>: a secret inside the JSON survives as its
 ///     ciphertext. The per-provider translation (<c>json_extract</c>, <c>JSON_VALUE</c>, <c>jsonb</c>) is EF Core's, not SQL
 ///     Rask writes, so the round trip runs on SQLite alone; the container column's type is held on every server by
 ///     <see cref="JsonColumnParityTests" />.
@@ -106,7 +108,7 @@ public abstract class JsonValueParityTests(ProviderLeg leg) : ParityTests<WellHo
 
     private async Task SeedAsync()
     {
-        var derby = WellHolder.Called("derby", new WellDocument("ta", Secret.Of("k-derby"), [new("7", 1), new("8", 2)]), "A1", "B2");
+        var derby = WellHolder.Called("derby", new WellDocument("ta", WellSecret.Create("k-derby"), [new("7", 1), new("8", 2)]), "A1", "B2");
         var other = WellHolder.Called("other", new WellDocument("mol", null, []), "C3");
 
         await using var db = Open();

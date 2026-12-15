@@ -6,6 +6,7 @@
                                      [--gate-index nuget.org] [--waves N]
                                      [--projects src] [--log push.log] [--commit <sha>]
     publish_packages.py verify <dir> [--index nuget.org] [--wait 1800]
+    publish_packages.py fetch  <dir> --projects src --version V --commit SHA [--index nuget.org]
 
 Why it exists (2026-10-12): `dotnet nuget push "./artifacts/*.nupkg"` pushes in file-name order and
 stops at the first failure. A network stall left Rask.Server listed at a version Rask itself had not
@@ -489,6 +490,42 @@ def cmd_verify(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_fetch(args: argparse.Namespace) -> int:
+    """The whole set at one version, downloaded from the feed, when the feed serves every package of it from THIS commit.
+
+    A nightly whose commit was packed and pushed already (a re-run, a second trigger for the same commit, a push that
+    succeeded under a rolling release that did not) is not packed or pushed again: nightly.yml takes these instead.
+    Exit 0 with the set in <dir>; 1 when any package is missing or from another commit — then it is packed as before.
+    """
+    ids = sorted(declared_ids(args.projects))
+    if not ids:
+        raise SetError(f"{args.projects} declares no package")
+    wanted = [Package(pid, args.version, Path(), args.commit) for pid in ids]
+    commits = served_commits(wanted, args.index)
+    absent = [p.id for p, c in zip(wanted, commits) if c != args.commit]
+    if absent:
+        print(f"fetch: the feed does not serve all of {args.version} from {args.commit} "
+              f"({len(absent)} missing or another commit's, e.g. {', '.join(absent[:4])}) -- pack it.")
+        return 1
+    args.directory.mkdir(parents=True, exist_ok=True)
+    listing = INDEXES.get(args.index, args.index)
+    version = args.version.lower().partition("+")[0]
+    for package in wanted:
+        url = listing.rpartition("index.json")[0].format(id=package.key) + f"{version}/{package.key}.{version}.nupkg"
+        try:
+            (args.directory / f"{package.key}.{version}.nupkg").write_bytes(fetch(url))
+        except (urllib.error.URLError, OSError) as problem:
+            print(f"fetch: {package.id} {version} did not download ({problem}) -- pack it.")
+            return 1
+    packages = load_set(args.directory)
+    check_against_projects(packages, args.projects)
+    if {p.commit for p in packages} != {args.commit} or {p.version for p in packages} != {args.version}:
+        print(f"fetch: the downloaded set is not {args.version} from {args.commit} -- pack it.")
+        return 1
+    summary(f"Already published: {describe(packages)} -- taken from `{args.index}`, not packed or pushed again.")
+    return 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.partition("\n")[0])
     commands = parser.add_subparsers(dest="command", required=True)
@@ -522,7 +559,14 @@ def main() -> int:
     verify.add_argument("--index", default="nuget.org", help="nuget.org, or a URL with {id}")
     verify.set_defaults(run=cmd_verify)
 
-    for command in (plan, push, verify):
+    fetch_ = commands.add_parser("fetch", help="download the set when the feed already serves all of it from this commit")
+    fetch_.add_argument("--index", default="nuget.org", help="nuget.org, or a URL with {id}")
+    fetch_.add_argument("--projects", type=Path, required=True)
+    fetch_.add_argument("--version", required=True)
+    fetch_.add_argument("--commit", required=True)
+    fetch_.set_defaults(run=cmd_fetch)
+
+    for command in (plan, push, verify, fetch_):
         command.add_argument("directory", type=Path)
     for command in (plan, push):
         command.add_argument("--projects", type=Path, help="src: the set must be the packable projects under it")

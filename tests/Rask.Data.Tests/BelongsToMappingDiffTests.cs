@@ -59,6 +59,31 @@ public sealed class BelongsToMappingDiffTests
     }
 
     [Fact]
+    public void On_sqlite_an_app_without_EF_Core_s_foreign_key_index_convention_moves_to_BelongsTo_with_no_migration()
+    {
+        using var hand = new Hand.OwnIndexesQuarryContext(OptionsLayout.LikeAddDbContext<Hand.OwnIndexesQuarryContext>().UseSqlite(Sqlite).Options);
+        using var referenced = new Referenced.OwnIndexesQuarryContext(OptionsLayout.LikeAddDbContext<Referenced.OwnIndexesQuarryContext>().UseSqlite(Sqlite).Options);
+
+        var (forward, back) = ValueObjectMappingDiff.Between(hand, referenced);
+
+        Assert.Empty(forward);
+        Assert.Empty(back);
+        Assert.Equal(Lines(hand.Database.GenerateCreateScript()), Lines(referenced.Database.GenerateCreateScript()));
+    }
+
+    [Fact]
+    public void On_sql_server_offline_an_app_without_EF_Core_s_foreign_key_index_convention_moves_to_BelongsTo_with_no_migration()
+    {
+        using var hand = new Hand.OwnIndexesQuarryContext(OptionsLayout.LikeAddDbContext<Hand.OwnIndexesQuarryContext>().UseSqlServer(OfflineSqlServer).Options);
+        using var referenced = new Referenced.OwnIndexesQuarryContext(OptionsLayout.LikeAddDbContext<Referenced.OwnIndexesQuarryContext>().UseSqlServer(OfflineSqlServer).Options);
+
+        var (forward, back) = ValueObjectMappingDiff.Between(hand, referenced);
+
+        Assert.Empty(forward);
+        Assert.Empty(back);
+    }
+
+    [Fact]
     public void A_BelongsTo_maps_its_key_and_never_a_navigation_to_the_other_aggregate_nor_a_cascade()
     {
         using var referenced = ReferencedOn(o => o.UseSqlite(Sqlite));

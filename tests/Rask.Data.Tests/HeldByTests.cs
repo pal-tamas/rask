@@ -4,7 +4,7 @@ namespace Rask.Data.Tests;
 
 /// <summary>
 ///     A row held by another aggregate's business state: the held aggregate carries <c>HeldBy</c>, set and cleared by its own
-///     steps, and its rules refuse a change (<c>IsChanged(except: () =&gt; HeldBy)</c>) or a delete while it is held — and a
+///     steps, and its rules refuse a change (<c>changed.AnyExcept(() =&gt; HeldBy)</c> in <c>Updating(changed)</c>) or a delete while it is held — and a
 ///     set statement, which could ask neither, is refused on it.
 /// </summary>
 public sealed class HeldByTests : IDisposable
@@ -78,7 +78,7 @@ public sealed class HeldByTests : IDisposable
     }
 
     [Fact]
-    public async Task IsChanged_names_the_members_the_save_changes_a_child_collection_included()
+    public async Task Updating_is_told_the_members_the_save_changes_a_child_collection_included()
     {
         await using var database = await StartDatabaseAsync();
         var fill = HeldFill.Of(30m);
@@ -98,7 +98,7 @@ public sealed class HeldByTests : IDisposable
     }
 
     [Fact]
-    public async Task IsNew_tells_the_rules_the_save_inserts_the_aggregate()
+    public async Task Creating_is_asked_only_when_the_save_inserts_the_aggregate()
     {
         await using var database = await StartDatabaseAsync();
         var filed = LedgerReturn.Named("Q3");

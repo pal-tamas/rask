@@ -24,7 +24,7 @@ internal sealed partial class StorageStartupCheck(IServiceProvider services, ILo
         var runtime = services.GetRequiredService<StorageRuntime>();
 
         // The section moved (#1080) and the old one is simply not read, so an app upgraded without renaming its keys
-        // would quietly fall back to the defaults — a disk store where it configured a bucket. Say so at boot.
+        // would quietly fall back to the defaults — the database where it configured a bucket. Say so at boot.
         if (services.GetService<IConfiguration>()?.GetSection(LegacySectionName).Exists() == true)
         {
             LegacySection(logger, runtime.Options.Provider);

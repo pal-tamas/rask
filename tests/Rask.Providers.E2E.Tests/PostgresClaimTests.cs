@@ -6,7 +6,7 @@ namespace Rask.Providers.E2E.Tests;
 
 public sealed record ProbeJob(string Value) : IJob;
 
-public sealed class ProbeJobHandler : ICommandHandler<ProbeJob>
+public sealed class ProbeJobHandler : IJobHandler<ProbeJob>
 {
     public Task Handle(ProbeJob command) => Task.CompletedTask;
 }

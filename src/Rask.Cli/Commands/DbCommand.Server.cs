@@ -5,7 +5,8 @@ namespace Rask.Cli.Commands;
 /// (Rask.Server's BackupCommands) run inside its running container (<see cref="AppExec"/>), with its own connection
 /// string and backup settings. The backup goes where the app sends its scheduled ones; a restore reads them back with the
 /// read SAS given here as <c>RASK_BACKUP_READ_SAS</c> — the box never holds it — restores beside the database, checks
-/// it, and swaps it in, keeping the database it replaces.
+/// it, and swaps it in, keeping the database it replaces. On PostgreSQL the app answers only where its database is
+/// (<see cref="AppExec.OnTheBox"/>): the box takes its backups, through <see cref="PostgresBox"/>.
 /// </summary>
 internal sealed partial class DbCommand
 {
@@ -20,7 +21,7 @@ internal sealed partial class DbCommand
     /// predates these commands — then the file copy (<see cref="ExecuteFileActionAsync"/>) is what backs it up.
     /// </summary>
     private async Task<int?> ServerBackupsAsync(
-        string subcommand, string host, string slug, string? file, string? at, bool force, CancellationToken cancellationToken)
+        string subcommand, string host, string slug, string? file, string? at, bool force, bool setup, CancellationToken cancellationToken)
     {
         if (subcommand is "restore" && file is not null)
         {
@@ -33,16 +34,34 @@ internal sealed partial class DbCommand
             return null;
         }
 
-        var secrets = ReadEnvironment(ReadSasVariable) is { Length: > 0 } sas ? new[] { "Rask__Backups__ReadSas=" + sas } : [];
+        var readSas = ReadEnvironment(ReadSasVariable);
+        var secrets = readSas is { Length: > 0 } sas ? new[] { "Rask__Backups__ReadSas=" + sas } : [];
         var when = at is null ? Array.Empty<string>() : ["--at", at];
+
+        if (setup)
+        {
+            return await SetupAsync(exec, running, host, subcommand, force, readSas, cancellationToken).ConfigureAwait(false);
+        }
+
         if (subcommand is not "restore")
         {
+            // The app's own secrets only where it reads backups back; on PostgreSQL it answers where it is and does nothing.
             var answer = await exec.CaptureAsync(host, running, ["db", subcommand], subcommand is "backup" ? [] : secrets, cancellationToken).ConfigureAwait(false);
+            if (OnTheBox(answer) is { } box)
+            {
+                return await Box(host, box).RunAsync(subcommand, setup: false, force, readSas, cancellationToken).ConfigureAwait(false);
+            }
+
             return Answered(answer) ? Relay(answer) : null;
         }
 
         // The plan first — what would be restored, to which moment — then the question, then the restore.
         var plan = await exec.CaptureAsync(host, running, ["db", "restore", "--dry-run", .. when], secrets, cancellationToken).ConfigureAwait(false);
+        if (OnTheBox(plan) is { } onBox)
+        {
+            return await Box(host, onBox).RunAsync(subcommand, setup: false, force, readSas, cancellationToken).ConfigureAwait(false);
+        }
+
         if (!Answered(plan))
         {
             return null;
@@ -77,6 +96,23 @@ internal sealed partial class DbCommand
 
     // Whether the app answered as one with server backups — not SQLite's "not here", nor an older Rask's usage.
     private static bool Answered(ProcessResult answer) => answer.ExitCode != AppExec.NotHere && !AppExec.Predates(answer);
+
+    // --setup asks where first and takes nothing: on SQL Server `db backup` would take a backup. Null when the app is on
+    // no PostgreSQL (or its Rask cannot say), for the caller to refuse.
+    private async Task<int?> SetupAsync(
+        AppExec exec, AppExec.Target running, string host, string subcommand, bool force, string? readSas, CancellationToken cancellationToken)
+    {
+        var asked = await exec.CaptureAsync(host, running, ["db", "where"], [], cancellationToken).ConfigureAwait(false);
+        return asked.ExitCode == 0 && BoxDatabase.TryParse(asked.StandardOutput, out var where) && where.OnTheBox
+            ? await Box(host, where).RunAsync(subcommand, setup: true, force, readSas, cancellationToken).ConfigureAwait(false)
+            : null;
+    }
+
+    // Where the database is, when the app answered that the box takes its backups (PostgreSQL); else null.
+    private static BoxDatabase? OnTheBox(ProcessResult answer) =>
+        answer.ExitCode == AppExec.OnTheBox && BoxDatabase.TryParse(answer.StandardOutput, out var where) && where.OnTheBox ? where : null;
+
+    private PostgresBox Box(string host, BoxDatabase where) => new(Console, _process, _fileSystem, host, where, ReadEnvironment);
 
     // The app's answer, said here: its output as it is, its errors as errors; its exit code.
     private int Relay(ProcessResult answer)
