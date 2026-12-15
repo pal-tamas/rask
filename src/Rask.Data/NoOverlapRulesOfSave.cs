@@ -357,13 +357,13 @@ internal static class NoOverlapRulesOfSave
     /// </summary>
     internal sealed record Span(object?[] Keys, IComparable From, IComparable? To, bool Inclusive = false)
     {
-        internal bool Empty => To is not null && !Before(From, To);
+        internal bool Empty => To is not null && !Precedes(From, To);
 
         internal bool Overlaps(Span other) =>
             Keys.SequenceEqual(other.Keys) &&
-            (To is null || Before(other.From, To)) &&
-            (other.To is null || Before(From, other.To));
+            (To is null || Precedes(other.From, To)) &&
+            (other.To is null || Precedes(From, other.To));
 
-        private bool Before(IComparable a, IComparable b) => Inclusive ? a.CompareTo(b) <= 0 : a.CompareTo(b) < 0;
+        private bool Precedes(IComparable a, IComparable b) => Inclusive ? a.CompareTo(b) <= 0 : a.CompareTo(b) < 0;
     }
 }
