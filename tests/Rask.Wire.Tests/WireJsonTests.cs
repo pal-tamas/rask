@@ -225,12 +225,12 @@ public sealed class WireJsonTests
     [InlineData("12", "uri")]
     [InlineData("12", "bytes")]
     [InlineData("null", "required")]
-    public void A_value_of_the_wrong_shape_is_refused_naming_the_property(string json, string kind)
+    public void A_value_of_the_wrong_shape_is_refused_naming_the_property(string sent, string kind)
     {
-        var refused = Record.Exception(() => ReadAs(json, kind));
+        var refused = Record.Exception(() => ReadAs(sent, kind));
 
-        Assert.IsAssignableFrom<JsonException>(refused);
-        Assert.Contains("'p'", refused.Message, StringComparison.Ordinal);
+        var json = Assert.IsAssignableFrom<JsonException>(refused);
+        Assert.Contains("'p'", json.Message, StringComparison.Ordinal);
     }
 
     private static object? ReadAs(string json, string kind) => kind switch
