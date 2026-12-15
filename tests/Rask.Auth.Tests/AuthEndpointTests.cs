@@ -310,7 +310,7 @@ public sealed class AuthEndpointTests
         var response = await app.Client().SendAsync(login, TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Contains(".AspNetCore", SetCookie(response), StringComparison.Ordinal);
+        Assert.Contains("rask.auth=", SetCookie(response), StringComparison.Ordinal);
         var described = await response.Content.ReadFromJsonAsync<JsonElement>(cancellationToken: TestContext.Current.CancellationToken);
         Assert.Equal("owner@example.com", described.GetProperty("email").GetString());
         Assert.False(described.TryGetProperty("accessToken", out _));
