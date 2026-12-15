@@ -19,7 +19,7 @@ public sealed class Silo : Aggregate<Guid>, IBelongsTo<GuidShop>
     public bool Open { get; private set; }
 
     public static void Configure(EntityTypeBuilder<Silo> builder) =>
-        builder.HasIndex(silo => silo.TenantId).HasFilter("open = 1");
+        builder.HasIndex(silo => silo.TenantId).HasFilter("open = 1").HasDatabaseName("ix_silos_open");
 }
 
 /// <summary>A tenant's aggregate with a filtered tenant index and an unfiltered composite one led by the tenant.</summary>
@@ -35,7 +35,7 @@ public sealed class Mill : Aggregate<Guid>, IBelongsTo<GuidShop>
 
     public static void Configure(EntityTypeBuilder<Mill> builder)
     {
-        builder.HasIndex(mill => mill.TenantId).HasFilter("open = 1");
+        builder.HasIndex(mill => mill.TenantId).HasFilter("open = 1").HasDatabaseName("ix_mills_open");
         builder.HasIndex(mill => new { mill.TenantId, mill.Name });
     }
 }

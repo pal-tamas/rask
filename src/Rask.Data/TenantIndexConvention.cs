@@ -49,7 +49,11 @@ internal sealed class TenantIndexConvention : IModelFinalizingConvention
         {
             if (TenantColumnOf(entityType) is { } tenant && !LedBy(entityType, tenant))
             {
-                entityType.Builder.HasIndex([tenant]);
+                // An app's filtered index over the tenant alone is the one HasIndex([tenant]) would find and hand back, so the
+                // full one is stated under a name of its own then — the app's rule renames it as it does any.
+                _ = entityType.FindIndex([tenant]) is null
+                    ? entityType.Builder.HasIndex([tenant])
+                    : entityType.Builder.HasIndex([tenant], "TenantId");
             }
         }
     }
