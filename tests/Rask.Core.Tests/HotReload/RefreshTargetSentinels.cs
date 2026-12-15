@@ -42,6 +42,12 @@ namespace Rask.Jobs.Generated
         internal static Action? Hook;
         internal static void RefreshAll() => Hook?.Invoke();
     }
+
+    internal static class __RaskJobHandlers
+    {
+        internal static Action? Hook;
+        internal static void RefreshAll() => Hook?.Invoke();
+    }
 }
 
 namespace Rask.Core.Tests.HotReload
@@ -53,12 +59,13 @@ namespace Rask.Core.Tests.HotReload
     {
         internal static IDisposable Arm(
             Action? css = null, Action? js = null,
-            Action? cqrs = null, Action? jobs = null)
+            Action? cqrs = null, Action? jobs = null, Action? jobHandlers = null)
         {
             global::__RaskScopedCssRegistration.Hook = css;
             global::__RaskScopedJsRegistration.Hook = js;
             global::__RaskCqrsRegistry.Hook = cqrs;
             Jobs.Generated.__RaskJobsRegistry.Hook = jobs;
+            Jobs.Generated.__RaskJobHandlers.Hook = jobHandlers;
             return new Disarm();
         }
 
@@ -70,6 +77,7 @@ namespace Rask.Core.Tests.HotReload
                 global::__RaskScopedJsRegistration.Hook = null;
                 global::__RaskCqrsRegistry.Hook = null;
                 Jobs.Generated.__RaskJobsRegistry.Hook = null;
+                Jobs.Generated.__RaskJobHandlers.Hook = null;
             }
         }
     }

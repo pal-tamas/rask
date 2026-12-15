@@ -1,14 +1,16 @@
 namespace Rask;
 
-// What sits at the end of the box: the shortcut, the clear, copy and reveal buttons, the trailing icon.
+// What sits at the end of the box: the shortcut, the clear buttons (what was typed, and a stored value on save), the copy
+// and reveal buttons, the trailing icon.
 public sealed partial class UiInput<T>
 {
-    private Component? Trailing(string inputId)
+    private Component? Trailing(string inputId, Component? storedClear = null)
     {
         Component?[] parts =
         [
             Kbd is { } kbd ? Span.Class("pe-2")[kbd] : null,
             ShowsClear ? ClearButton(inputId) : null,
+            storedClear,
             Copyable == true ? CopyButton(inputId) : null,
             Viewable == true ? ViewButton(inputId) : null,
             IconTrailing is { } icon ? Glyph(icon) : null,

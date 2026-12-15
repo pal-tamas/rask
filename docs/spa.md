@@ -90,19 +90,31 @@ call with HTML:
 
 ## Work off the page's thread
 
-A WebAssembly app has one thread, and a handler that works without yielding holds it. Mark the query or command
-`[OffThread]` and it runs in a Web Worker beside the page, with a second .NET runtime made from the same `_framework`
-files — see [CQRS](cqrs.md#off-the-pages-thread--offthread). Nothing to serve: `rask-offthread.js` and `rask-worker.js`
-are framework files beside `rask.wasm.js`, fetched only when the first `[OffThread]` message is sent.
+A WebAssembly app has one thread, and work that runs without yielding holds it. Put the work in a static method that
+returns a `Task` or a `Task<T>` and mark it `[OffThread]`: every call to it runs in a Web Worker beside the page, with a
+second .NET runtime made from the same `_framework` files, and the call site stays a plain call — see
+[CQRS](cqrs.md#off-the-pages-thread--offthread). On the server the same call runs on the thread pool. Nothing to serve:
+`rask-offthread.js` and `rask-worker.js` are framework files beside `rask.wasm.js`, fetched only when the first
+`[OffThread]` call is made.
+
+```csharp
+public static class Workbooks
+{
+    [OffThread]
+    public static Task<int> Read(byte[] workbook, int times, CancellationToken cancellationToken = default) { /* … */ }
+}
+
+var rows = await Workbooks.Read(_workbook, 1000, cancellationToken);
+```
 
 ```csharp
 var host = WasmHostBuilder.CreateDefault();
-host.Configure(c => c.OffThread.Warm = true);   // start the worker after the first paint, not at the first message
+host.Configure(c => c.OffThread.Warm = true);   // start the worker after the first paint, not at the first call
 await host.Run<App>();
 ```
 
 The worker is a second runtime, so it costs a second runtime's memory and start time. Measured in Chromium on a Release
-publish of the test fixture: the first answer arrives about a quarter of a second (229 ms) after the first `[OffThread]` message (the
+publish of the test fixture: the first answer arrives about a quarter of a second (229 ms) after the first `[OffThread]` call (the
 runtime's start, from the browser's cache), and the worker's WebAssembly memory is about 38 MB, beside the page's 46 MB. The two scripts are 1.3 KB and 0.7 KB minified.
 
 ## See also

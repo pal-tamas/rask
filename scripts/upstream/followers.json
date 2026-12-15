@@ -24,6 +24,15 @@
       ]
     },
     {
+      "name": "iban-registry",
+      "kind": "regenerate",
+      "run": "scripts/upstream/iban-registry.py",
+      "outputs": [
+        "src/Rask.Core/Values/Ibans/IbanCountries.g.cs",
+        "scripts/upstream/iban/IBAN_Registry.txt"
+      ]
+    },
+    {
       "name": "litestream",
       "kind": "regenerate",
       "run": "scripts/upstream/litestream.py",
@@ -105,6 +114,16 @@
       "run": "scripts/upstream/cldr-plurals.py",
       "outputs": [
         "tests/Rask.Generators.Tests/cldr-plurals.json"
+      ]
+    },
+    {
+      "name": "phonenumbers",
+      "kind": "regenerate",
+      "run": "scripts/upstream/phonenumbers.py",
+      "maxGrowthBytes": 20480,
+      "outputs": [
+        "src/Rask.Core/Phones/PhoneMetadata.g.cs",
+        "src/Rask.Core/build/phonenumbers/LICENSE.txt"
       ]
     },
     {

@@ -20,10 +20,16 @@ namespace Rask.Storage.Backends;
 /// out — so a file is never held in memory whole where the provider streams (SQL Server, PostgreSQL). EF Core itself
 /// only ever sees the table's ids.
 /// </para>
+/// <para>
+/// The context factory is resolved at the first read or write, not when the backend is built: <c>MapRaskStorage</c>
+/// builds it at startup, and an app whose connection string is missing must fail naming that key where it opens the
+/// database — as it did when the default store was the disk.
+/// </para>
 /// </remarks>
-internal sealed class DatabaseBlobBackend<TContext>(IDbContextFactory<TContext> contextFactory) : IBlobBackend
+internal sealed class DatabaseBlobBackend<TContext>(Func<IDbContextFactory<TContext>> resolveFactory) : IBlobBackend
     where TContext : DbContext
 {
+    private readonly Lazy<IDbContextFactory<TContext>> _contextFactory = new(resolveFactory);
     private readonly TempSpool _spool = new();
 
     public StorageProvider Provider => StorageProvider.Database;
@@ -38,7 +44,7 @@ internal sealed class DatabaseBlobBackend<TContext>(IDbContextFactory<TContext> 
     /// </summary>
     internal async Task SaveAsync(StoredFile row, string sourcePath, long length, CancellationToken cancellationToken)
     {
-        var db = AmbientTransaction.Join(await contextFactory.CreateDbContextAsync(cancellationToken).ConfigureAwait(false));
+        var db = AmbientTransaction.Join(await _contextFactory.Value.CreateDbContextAsync(cancellationToken).ConfigureAwait(false));
         await using (db.ConfigureAwait(false))
         {
             var table = BytesTable.Of(db);
@@ -70,7 +76,7 @@ internal sealed class DatabaseBlobBackend<TContext>(IDbContextFactory<TContext> 
         CancellationToken cancellationToken)
     {
         var id = IdOf(key);
-        var db = await contextFactory.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
+        var db = await _contextFactory.Value.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
         await using (db.ConfigureAwait(false))
         {
             await db.Database.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
@@ -81,7 +87,7 @@ internal sealed class DatabaseBlobBackend<TContext>(IDbContextFactory<TContext> 
     public async Task<Stream?> OpenReadAsync(string key, long offset, long? count, CancellationToken cancellationToken)
     {
         var id = IdOf(key);
-        var db = await contextFactory.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
+        var db = await _contextFactory.Value.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
         var owned = false;
         try
         {
@@ -129,7 +135,7 @@ internal sealed class DatabaseBlobBackend<TContext>(IDbContextFactory<TContext> 
     public async Task DeleteAsync(string key, CancellationToken cancellationToken)
     {
         var id = IdOf(key);
-        var db = await contextFactory.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
+        var db = await _contextFactory.Value.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
         await using (db.ConfigureAwait(false))
         {
             await db.Set<StoredFileBytes>().Where(b => b.Id == id).ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
@@ -143,7 +149,7 @@ internal sealed class DatabaseBlobBackend<TContext>(IDbContextFactory<TContext> 
     public async IAsyncEnumerable<BlobEntry> ListAsync(string prefix,
         [EnumeratorCancellation] CancellationToken cancellationToken)
     {
-        var db = await contextFactory.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
+        var db = await _contextFactory.Value.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
         await using (db.ConfigureAwait(false))
         {
             var ids = db.Set<StoredFileBytes>().AsNoTracking().Select(b => b.Id).AsAsyncEnumerable();

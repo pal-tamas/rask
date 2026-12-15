@@ -111,6 +111,12 @@ internal static class WireShape
             return sequence;
         }
 
+        // A code travels as the value it is stored as, read back through its generated Create as a value object is.
+        if (TryClassifyCode(type, stack, compilation) is { } code)
+        {
+            return code;
+        }
+
         // A value object of one value travels as that value on every wire, a System.Text.Json server's too: the value
         // object generator gives each one its own converter that writes it so (ValueObjectJson) — a moment as its instant.
         if ((unwrapValues || ValueObjectJson.Of(type) is not null) && TryClassifyOneValue(type, stack, compilation) is { } one)
@@ -145,6 +151,39 @@ internal static class WireShape
             Inner = inner,
             ValueObject = AggregateShape.DeclaredValueBaseOf(type) is not null,
             Moment = IsMoment(type),
+        };
+        result.Members.Add(new WireMember(held.Name, WireName(held), inner));
+        return result;
+    }
+
+    // A code (Rask.Values.Code, Code<TValue>) as its stored value: "D", 1. Made through its Create, which refuses a value
+    // the code does not declare on a server and reads it as unknown inside a browser's loading scope.
+    private static WireType? TryClassifyCode(INamedTypeSymbol type, HashSet<ITypeSymbol> stack, Compilation? compilation)
+    {
+        if (AggregateShape.CodeStoredOf(type) is not { } stored)
+        {
+            return null;
+        }
+
+        IPropertySymbol? held = null;
+        for (var current = type.BaseType; current is not null && held is null; current = current.BaseType)
+        {
+            held = current.GetMembers("Value").OfType<IPropertySymbol>().FirstOrDefault();
+        }
+
+        if (held is null)
+        {
+            return null;
+        }
+
+        var inner = Classify(stored, false, stack, compilation, unwrapValues: true);
+        var result = new WireType
+        {
+            Kind = WireKind.OneValue,
+            Fqn = Fqn(type, compilation),
+            IsReference = true,
+            Inner = inner,
+            ValueObject = true,
         };
         result.Members.Add(new WireMember(held.Name, WireName(held), inner));
         return result;
@@ -560,7 +599,7 @@ internal static class WireShape
     //
     // RemoteFile is not part of this. It is the wire-side carrier the transports pass around, and the
     // conversion between the two is emitted into the consumer's own compilation, which sees both.
-    private static bool IsRemoteFile(ITypeSymbol type) =>
+    internal static bool IsRemoteFile(ITypeSymbol type) =>
         string.Equals(type.Name, "IRaskFile", StringComparison.Ordinal) &&
         string.Equals(type.ContainingNamespace?.ToDisplayString(), "Rask.Core.Forms", StringComparison.Ordinal);
 

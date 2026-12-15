@@ -56,23 +56,25 @@ public sealed class Order : Aggregate<OrderId>, IHasTimestamps, IVersioned, IUpd
         Raise(new OrderShipped(Id, Customer.Id));
     }
 
-    protected override async IAsyncEnumerable<Problem> Rules()      // every save, every problem at once
+    protected override async IAsyncEnumerable<Problem> Saving()     // every save, every problem at once
     {
         if (Lines.GroupBy(l => l.Sku).Any(g => g.Count() > 1)) yield return Problem.At(Lines, "One line per product.");
-        if (!IsNew && IsChanged(() => Customer) && Status == OrderStatus.Shipped)
+    }
+
+    protected override async IAsyncEnumerable<Problem> Updating(Changes changed)   // a save that changes a stored order
+    {
+        if (changed.Has(() => Customer) && Status == OrderStatus.Shipped)
             yield return Problem.At(Customer, "A shipped order keeps its customer.");
     }
 
-    protected override async IAsyncEnumerable<Problem> DeletionRules()
+    protected override async IAsyncEnumerable<Problem> Deleting()
     {
         if (Status == OrderStatus.Shipped) yield return Problem.Whole("A shipped order stays.");
     }
 
-    public static void Configure(EntityTypeBuilder<Order> b)        // only what the store answers
+    public static void Configure(EntityTypeBuilder<Order> b)        // only what the store answers (a refused delete and a missing reference say Rask's own sentence)
     {
         b.HasIndex(o => o.Number).IsUnique(taken => $"That number was taken on {taken.CreatedAt:d}.");
-        b.WhenReferenced<Invoice>(refs => $"{refs.Count} invoices bill it.");             // an Invoice names it
-        b.Reference(o => o.Courier).WhenMissing(id => $"No courier {id}.");
     }
 }
 
@@ -98,10 +100,10 @@ constructor, no `= null!`: the build says so for each ([RASK107](diagnostics.md#
 | The rule | Its home |
 |---|---|
 | a value's shape — length, range, pattern | the value object |
-| across members, every save | `Rules()` — `IsNew`, `IsChanged(…)` say what the save writes |
-| whether it may go | `DeletionRules()` |
+| across members, every save | `Saving()`; `Creating()` only when the save inserts it, `Updating(changed)` only when it changes a stored one, told what changes |
+| whether it may go | `Deleting()` |
 | what one step allows | a `Conflict` of its own thrown in the step, a precondition only |
-| what only the store knows — taken, missing, referenced, closed by a parent | `Configure`: `IsUnique`, `WhenMissing`, `WhenReferenced`, `LockedBy` |
+| what only the store knows — taken, missing, referenced, closed by a parent | `Configure`: `IsUnique`, `LockedBy`; a missing or referenced row is Rask's own sentence |
 | who may | `[Authorize]` on the aggregate for every write, on a step or a factory for that one ([who may write it](domain.md#who-may-write-it)) |
 
 ## Behaviour
@@ -212,7 +214,7 @@ public async Task A_shipped_order_keeps_its_customer_and_announces_the_shipment(
 
 ## The five principles
 
-1. **One thing, one place.** A rule has one home — the value object, `Rules()`, the step, `Configure` — and every
+1. **One thing, one place.** A rule has one home — the value object, `Saving()`, the step, `Configure` — and every
    write asks it there: the entry, the form, `Find → step → Save()`, a job.
 2. **One shape, one way.** One way to declare state, one to write, one form, one event handler; the build turns
    the other ways into errors with a quick-fix.
@@ -231,7 +233,7 @@ public async Task A_shipped_order_keeps_its_customer_and_announces_the_shipment(
 |---|---|---|---|
 | create / update / delete | `Order.create(attrs)`, `o.update(attrs)`, `o.destroy` | `Order::create($a)`, `$o->update($a)`, `$o->delete()` | `Order.Create(…)`, `Order.Update(id, version, …)`, `Order.Delete(id, version)` |
 | new, save later | `Order.new(attrs)` + `o.save` | `new Order($a)` + `$o->save()` | `Order.New(…)` + `await o.Save()` |
-| validation's home | model `validates` | a FormRequest, beside the model | value objects, `Rules()`, one place for form and save |
+| validation's home | model `validates` | a FormRequest, beside the model | value objects, `Saving()`, one place for form and save |
 | uniqueness | `validates :uniqueness` — a query, racy | `unique:` rule — a query, racy | `IsUnique(…)` — the index decides, no race |
 | event delivery | `after_commit` + a job (can be lost) | `ShouldDispatchAfterCommit` + queue (can be lost) | the outbox, in the save's transaction |
 | subscriptions | callbacks, observers | listeners, observers | `static On(E, services)` anywhere |

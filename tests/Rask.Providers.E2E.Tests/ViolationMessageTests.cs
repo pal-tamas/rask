@@ -151,11 +151,11 @@ public sealed class SqlServerViolationMessageTests : IAsyncLifetime
     }
 }
 
-/// <summary>Referenced by a mapped table, and by one the model does not know: a sentence for each.</summary>
+/// <summary>Referenced by a mapped table with a sentence, and by one the model does not know: the neutral sentence.</summary>
 public sealed class Truck
 {
     public const string OnAHaul = "The truck is on a haul and cannot be deleted.";
-    public const string InUse = "The truck is still in use and cannot be deleted.";
+    public const string InUse = ModelSentences.InUseMessage;
 
     public int Id { get; set; }
 
@@ -195,7 +195,6 @@ public sealed class FleetDbContext(DbContextOptions<FleetDbContext> options) : D
         {
             b.ToTable("Truck", Schema);
             b.HasMany<Haul>().WithOne().HasForeignKey(t => t.TruckId).OnDelete(DeleteBehavior.Restrict, Truck.OnAHaul);
-            b.WhenReferenced(Truck.InUse);
         });
         modelBuilder.Entity<Haul>().ToTable("Haul", Schema);
 
@@ -237,7 +236,7 @@ public sealed class PostgresReferencedDeleteTests
     }
 
     [Fact]
-    public async Task Deleting_a_row_only_an_unmapped_table_references_fails_with_the_entitys_sentence()
+    public async Task Deleting_a_row_only_an_unmapped_table_references_says_the_neutral_sentence()
     {
         Assert.SkipUnless(Postgres.Available, Postgres.SkipReason);
         await using var app = App();
@@ -264,7 +263,7 @@ public sealed class PostgresReferencedDeleteTests
     }
 
     [Fact]
-    public async Task A_relationship_with_no_sentence_keeps_the_providers_own_error()
+    public async Task A_relationship_with_no_sentence_says_the_two_types_names()
     {
         Assert.SkipUnless(Postgres.Available, Postgres.SkipReason);
         await using var app = App();
@@ -277,8 +276,9 @@ public sealed class PostgresReferencedDeleteTests
         db.ChangeTracker.Clear();   // a request of its own: the referencing row is in the database, not in this context
 
         db.Remove(hangar);
+        var refused = await Assert.ThrowsAsync<InUse>(() => db.SaveChangesAsync(TestContext.Current.CancellationToken));
 
-        await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync(TestContext.Current.CancellationToken));
+        Assert.Equal("The hangar cannot be deleted: a plane refers to it. Delete or change that plane first.", Assert.Single(refused.Failures).Message);
     }
 
     [Fact]
@@ -380,7 +380,7 @@ public sealed class SqlServerReferencedDeleteTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Deleting_a_row_only_an_unmapped_table_references_fails_with_the_entitys_sentence()
+    public async Task Deleting_a_row_only_an_unmapped_table_references_says_the_neutral_sentence()
     {
         Assert.SkipUnless(SqlServer.Available, SqlServer.SkipReason);
         await using var app = App();
@@ -408,7 +408,7 @@ public sealed class SqlServerReferencedDeleteTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task A_relationship_with_no_sentence_keeps_the_providers_own_error()
+    public async Task A_relationship_with_no_sentence_says_the_two_types_names()
     {
         Assert.SkipUnless(SqlServer.Available, SqlServer.SkipReason);
         await using var app = App();
@@ -421,8 +421,9 @@ public sealed class SqlServerReferencedDeleteTests : IAsyncLifetime
         db.ChangeTracker.Clear();   // a request of its own: the referencing row is in the database, not in this context
 
         db.Remove(hangar);
+        var refused = await Assert.ThrowsAsync<InUse>(() => db.SaveChangesAsync(TestContext.Current.CancellationToken));
 
-        await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync(TestContext.Current.CancellationToken));
+        Assert.Equal("The hangar cannot be deleted: a plane refers to it. Delete or change that plane first.", Assert.Single(refused.Failures).Message);
     }
 
     [Fact]

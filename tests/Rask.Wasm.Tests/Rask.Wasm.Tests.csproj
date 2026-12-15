@@ -77,6 +77,8 @@
     <_RaskScriptFixture Include="JSInterop\*Fixture.ts"/>
     <!-- OfflineCacheFixture imports this one source directly; an edit to it has to re-bundle the fixture. -->
     <_RaskScriptFixtureDependency Include="..\..\src\Rask.Wasm\Resources\rask-offline-cache.ts"/>
+    <!-- ChannelFixture imports the data channel's client and the pending table it shares with the resend. -->
+    <_RaskScriptFixtureDependency Include="..\..\src\Rask.Core\Resources\rask-channel.ts;..\..\src\Rask.Core\Resources\rask-resend.ts"/>
   </ItemGroup>
 
   <Import Project="..\Rask.TestSupport\ScriptFixtures.targets"/>

@@ -1,0 +1,79 @@
+using System.Collections.Immutable;
+using System.Linq;
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.Diagnostics;
+using Rask.Generators.Shared;
+
+namespace Rask.Batteries.Generators.Analyzers;
+
+/// <summary>
+///     RASK349 — Rask.Cqrs is retired: a shape written against it, which nothing runs any more, with the sentence that
+///     names what replaces it. One diagnostic id for the whole retirement; each <see cref="IRetiredCqrsShape" /> is one way
+///     the old API is written.
+/// </summary>
+/// <remarks>
+///     <para>
+///         Syntax first, because the retired types are on their way out: once one is deleted, code that still names it no
+///         longer binds, and a shape reports when its name resolves to nothing (an error type) — the build then says what
+///         to write instead of only CS0246. While a type still exists, its shape checks the binding itself.
+///     </para>
+///     <para>
+///         Today one shape is live: <c>ICommandHandler&lt;TJob&gt;</c> over a job (<see cref="JobCommandHandlerShape" />).
+///         A later step of the retirement adds a shape to <see cref="Shapes" /> — an <c>IQuery</c>/<c>ICommand</c> base,
+///         an <c>IQueryHandler</c>, <c>IPipelineBehavior</c> or <c>IRequestValidator</c> base, a <c>.Query(</c> or
+///         <c>.Send(</c> on the dispatcher, <c>AddRaskCqrs</c>, <c>CqrsOptions</c>, <c>[RaskCqrsTransport]</c>,
+///         <c>[LocalOnly]</c>, <c>[OffThread]</c> on a type — each with its own message, and nothing here changes.
+///     </para>
+/// </remarks>
+[DiagnosticAnalyzer(LanguageNames.CSharp)]
+public sealed class CqrsRetiredAnalyzer : DiagnosticAnalyzer
+{
+    internal const string Id = "RASK349";
+
+    /// <summary>The diagnostic property naming the shape that fired, for the quick-fix to pick its rewrite by.</summary>
+    internal const string ShapeProperty = "Shape";
+
+    private static readonly DiagnosticDescriptor Rask349 = new(
+        Id,
+        "Rask.Cqrs is retired",
+        "{0}",
+        DiagnosticHelp.Category,
+        DiagnosticSeverity.Error,
+        isEnabledByDefault: true,
+        description: "Rask.Cqrs is being retired: jobs stand alone (IJob, IJobHandler<TJob>), and the rest of its API follows. "
+                     + "Code written against a retired shape no longer runs; the message names what replaces it.",
+        helpLinkUri: DiagnosticHelp.Link(Id));
+
+    /// <summary>Every retired shape this analyzer knows. A later step of the retirement adds one here.</summary>
+    internal static readonly ImmutableArray<IRetiredCqrsShape> Shapes = ImmutableArray.Create<IRetiredCqrsShape>(
+        new JobCommandHandlerShape());
+
+    public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } = ImmutableArray.Create(Rask349);
+
+    public override void Initialize(AnalysisContext context)
+    {
+        context.EnableConcurrentExecution();
+        context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
+        foreach (var kinds in Shapes.GroupBy(static s => s.Kind))
+        {
+            var shapes = kinds.ToImmutableArray();
+            context.RegisterSyntaxNodeAction(c => Analyze(c, shapes), kinds.Key);
+        }
+    }
+
+    private static void Analyze(SyntaxNodeAnalysisContext context, ImmutableArray<IRetiredCqrsShape> shapes)
+    {
+        foreach (var shape in shapes)
+        {
+            if (shape.Match(context) is { } found)
+            {
+                context.ReportDiagnostic(Diagnostic.Create(
+                    Rask349,
+                    found.Location,
+                    ImmutableDictionary<string, string?>.Empty.Add(ShapeProperty, shape.Name),
+                    found.Message));
+                return;
+            }
+        }
+    }
+}

@@ -1,7 +1,7 @@
-// The worker's end of [OffThread] (Rask.Cqrs): a second .NET runtime beside the page — the app's own _framework, created
-// here as the .NET blazorwebworker template does — that runs the app's handlers and nothing else. No Main, no DOM, no
-// page: .NET's OffThreadHost loads the app's handlers into a container of their own and answers frames, each through
-// the `answer` import below.
+// The worker's end of [OffThread] (Rask.Wasm): a second .NET runtime beside the page — the app's own _framework, created
+// here as the .NET blazorwebworker template does — that runs the app's [OffThread] methods and nothing else. No Main, no
+// DOM, no page: .NET's OffThreadHost loads the app's call contracts beside a container of its own and answers frames,
+// each through the `answer` import below.
 //
 // Started by rask-offthread.ts, which posts {t: "start"} first. Calls that arrive before the runtime is up wait for it.
 

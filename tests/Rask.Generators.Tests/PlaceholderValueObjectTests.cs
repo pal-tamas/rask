@@ -19,6 +19,10 @@ public class PlaceholderValueObjectTests
         {
             public static DriverName Create(string Value, string? field = null) => new(Value);
         }
+        public sealed partial record DriverRank(int Value) : Integer(Value, Min: 1)
+        {
+            public static DriverRank Create(int Value, string? field = null) => new(Value);
+        }
         public sealed class Delivery : Aggregate<int>
         {
             private Delivery() { }
@@ -60,6 +64,7 @@ public class PlaceholderValueObjectTests
     [InlineData("public DriverName? Mate { get; private set; } = DriverName.Create(\"Nobody\");")]
     [InlineData("public DriverName Fixed { get; } = DriverName.Create(\"Always\");")]
     [InlineData("public DriverName Driver { get; private set; }")]
+    [InlineData("public DriverRank Rank { get; private set; } = DriverRank.Create(3);")]
     public async Task No_value_yet_an_optional_one_or_one_that_never_changes_is_left_alone(string members)
     {
         var found = await Rask150(members);

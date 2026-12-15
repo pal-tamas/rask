@@ -15,6 +15,9 @@ name: upstream
 #            lands the lock instead of reporting them. It runs after flux-parity: when every move it sees is a look
 #            (or the release) and flux-parity found Rask.Ui matching Flux's live pages, only the lock is stale — it
 #            lands the lock it just measured and opens no issue. An issue is for a difference a person must match.
+#   phone-oracle (weekly) Rask.Core's phone engine against libphonenumber-csharp (PhoneOracleTests with
+#            RASK_PHONE_ORACLE=1): a disagreement opens an issue, never a gate — Google's release reaches the metadata
+#            follower and the NuGet package on different days.
 #   flux-parity  (weekly) scripts/flux/parity-all.sh — does Rask.Ui still match Flux UI? Every page's look on a desktop
 #            and a phone and every walk the behaviour scripts take, Rask's page beside Flux's live one on this
 #            runner: no lock, so a red check is Flux having moved since main matched it.
@@ -226,6 +229,58 @@ jobs:
         if: success() && github.ref == 'refs/heads/main'
         run: |
           scripts/upstream/issue.sh --close "Upstream: flux could not be followed" "Measured again: $RUN"
+
+  # Rask.Core's own phone engine beside the C# port of Google's libphonenumber, over every example number and its
+  # neighbours. Weekly, as a report: a day the metadata and the package stand on different releases is no fault.
+  phone-oracle:
+    if: github.event_name == 'workflow_dispatch' || github.event.schedule == '41 4 * * 1'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      TITLE: Rask's phone engine disagrees with libphonenumber
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: ./.github/actions/setup
+
+      - name: Does the phone engine agree with libphonenumber?
+        id: oracle
+        env:
+          RASK_PHONE_ORACLE: '1'
+        run: |
+          set -u
+          dotnet test tests/Rask.Core.Tests -c Release --filter "FullyQualifiedName~PhoneOracleTests" \
+            --logger "console;verbosity=normal" 2>&1 | tee "$RUNNER_TEMP/oracle.log"
+          if [ "${PIPESTATUS[0]}" = 0 ]; then echo "agrees=true" >> "$GITHUB_OUTPUT"; else echo "agrees=false" >> "$GITHUB_OUTPUT"; fi
+
+      - name: The phone engine disagrees
+        if: steps.oracle.outputs.agrees == 'false' && github.ref == 'refs/heads/main'
+        run: |
+          set -eu
+          {
+            echo "PhoneOracleTests found Rask.Core's phone engine and libphonenumber-csharp disagreeing, or could not run ($RUN):"
+            echo
+            echo '```'
+            grep -E -A60 'of [0-9]+:|error|Failed' "$RUNNER_TEMP/oracle.log" | head -120
+            echo '```'
+            echo
+            echo "Check first whether scripts/upstream/phonenumbers.py's metadata (PhoneMetadata.Release) and the"
+            echo "libphonenumber-csharp pin in Directory.Packages.props name the same release: if not, the next follow or"
+            echo "Dependabot bump closes this. Reproduce with RASK_PHONE_ORACLE=1 on a ci/ branch."
+            echo
+            echo "<sub>Opened by \`.github/workflows/upstream.yml\`, which updates this issue rather than opening another, and closes it when they agree again.</sub>"
+          } > "$RUNNER_TEMP/body.md"
+          scripts/upstream/issue.sh "$TITLE" "$RUNNER_TEMP/body.md"
+
+      - name: The phone engine agrees
+        if: steps.oracle.outputs.agrees == 'true' && github.ref == 'refs/heads/main'
+        run: |
+          scripts/upstream/issue.sh --close "$TITLE" "Rask's phone engine agrees with libphonenumber again: $RUN"
 
   # Rask.Ui beside Flux UI's live docs, every page and every walk, on a desktop and a phone. The `flux` job above
   # sees Flux move against a lock taken on this platform; this one sees Rask.Ui stop matching, which is the

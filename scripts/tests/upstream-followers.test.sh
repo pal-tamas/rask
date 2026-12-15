@@ -229,11 +229,14 @@ check "a tarball the registry does not name is refused" refused "$(plurals || ec
 check "...and moves nothing"                           "" "$(unchanged "$snapshot")"
 
 fresh
-check "a registry that does not answer is not a failure" passed "$(plurals && echo passed)"
+# 75, not 0: "nothing moved" closes the follower's issue and drops the branch an earlier run left (#1263).
+exited() { "$@" && echo 0 || echo $?; }
+check "a registry that does not answer says so: 75, not nothing moved" 75 "$(exited plurals)"
 check "...and moves nothing"                           "" "$(unchanged "$snapshot")"
-check "...for the date-time joins too"                 passed "$(run cldr.py && echo passed)"
+check "...while --check has nothing to compare, and passes" 0 "$(exited plurals --check)"
+check "...for the date-time joins too"                 75 "$(exited run cldr.py)"
 check "...which stay as they were"                     "" "$(unchanged src/Rask.Ui/UiDatetimePickerJoins.g.cs src/Rask.Ui/Resources/cldr.LICENSE.txt)"
-check "...for the currencies and countries too"        passed "$(run cldr-money.py && echo passed)"
+check "...for the currencies and countries too"        75 "$(exited run cldr-money.py)"
 check "...which stay as they were"                     "" "$(unchanged src/Rask.Core/Values/Currency.g.cs src/Rask.Core/Values/Country.g.cs src/Rask.Core/build/cldr/hu.json src/Rask.Core/build/cldr/LICENSE.txt)"
 
 echo "==> upstream cldr text and supplemental"
@@ -288,13 +291,14 @@ check "...and nothing is written"                           absent "$([ -e "$cld
 fresh
 cldr_fixtures 99.0.0
 rm "$tmp/saved/registry.npmjs.org_cldr-misc-full_-_cldr-misc-full-99.0.0.tgz"
-check "text: a package that does not answer is not a failure"  passed "$(cldr_run cldr-text.py && echo passed)"
+check "text: a package that does not answer says so: 75, not nothing moved" 75 "$(exited cldr_run cldr-text.py)"
 check "...and moves nothing"                                 "" "$(unchanged src/Rask.Core/build/cldr/hu.text.json)"
 
 fresh
 rm -rf "$tmp/saved"; mkdir -p "$tmp/saved"
-check "text: a registry that does not answer is not a failure"  passed "$(cldr_run cldr-text.py && echo passed)"
-check "supplemental: nor is one that does not answer"        passed "$(cldr_run cldr-supplemental.py && echo passed)"
+check "text: a registry that does not answer says so: 75, not nothing moved" 75 "$(exited cldr_run cldr-text.py)"
+check "supplemental: so does it where the registry does not answer" 75 "$(exited cldr_run cldr-supplemental.py)"
+check "...while --check has nothing to compare, and passes" 0 "$(exited cldr_run cldr-supplemental.py --check)"
 check "...and moves nothing"                                 "" "$(unchanged src/Rask.Core/Globalization/CldrWeek.g.cs)"
 
 fresh
@@ -307,7 +311,7 @@ check "...and nothing is written"                            "" "$(unchanged src
 fresh
 cldr_fixtures 99.0.0
 rm "$tmp/saved/raw.githubusercontent.com_unicode-org_cldr_release-99_common_transforms_Latin-ASCII.xml"
-check "supplemental: a transform that is not there (a tag that moved) is no failure" passed "$(cldr_run cldr-supplemental.py && echo passed)"
+check "supplemental: a transform that is not there (a tag that moved) is no failure: 75, not nothing moved" 75 "$(exited cldr_run cldr-supplemental.py)"
 
 fresh
 cldr_fixtures 99.0.0

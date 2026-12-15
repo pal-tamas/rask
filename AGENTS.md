@@ -61,8 +61,13 @@ matching one and follow it without being asked; the index is `.agents/skills/REA
   one only when it cannot be fixed, at that site, with a `#pragma` reason (`docs/code-analysis.md`).
 - **Every public name obeys `docs/api-style.md`.** A public member you add, rename or remove is recorded
   in `src/<Project>/PublicAPI/<tfm>/PublicAPI.Unshipped.txt` (RS0016/RS0017) — that diff is the API review.
-- **Unit-test every feature**; E2E only when a unit test cannot reach the path. Every `src/Rask.Site`
-  change gets an E2E journey update. A framework / render-hot-path change carries benchmark evidence.
+- **A new feature is tested in process by default** — a unit test, or a Ui/server test through
+  `Rask.Testing` (render, click, submit, the host in memory). **Playwright E2E only for what needs a real
+  browser:** the JS runtime (`rask.js`, `rask.wasm.js`), focus and keyboard, WASM boot and the server↔WASM
+  switch, socket reconnect, layout and visual parity, file upload — plus ONE critical journey per feature
+  area. **Anything that touches SQL keeps its provider tests** (SQLite, SQL Server, PostgreSQL;
+  `run-providers-local.sh`). Owner, 2026-12-10; `docs/testing.md` §7. Every `src/Rask.Site` change still
+  updates its area's journey. A framework / render-hot-path change carries benchmark evidence.
 - **User-facing change → update** `src/Rask.Site`, `docs/`, `README.md`, `NUGET.md`, `llms.txt` and
   `docs/ai-agents.md`, plus a `CHANGELOG.md` `[Unreleased]` entry.
 - **A new RASK diagnostic id:** grep `src/` for it before you claim it and again before you land — several

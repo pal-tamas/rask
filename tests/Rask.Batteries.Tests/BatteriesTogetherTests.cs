@@ -27,7 +27,7 @@ public sealed class QueueReceipt : IDurableHandler<OrderPlaced>
 }
 
 /// <summary>The job's part: sends the mail, through the facade.</summary>
-public sealed class SendReceiptHandler : ICommandHandler<SendReceipt>
+public sealed class SendReceiptHandler : IJobHandler<SendReceipt>
 {
     public async Task Handle(SendReceipt command) =>
         await Mail.Send(Mail.Message.To(command.Customer).Subject("Your receipt").Html("<p>Thank you.</p>"));

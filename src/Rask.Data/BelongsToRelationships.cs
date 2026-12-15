@@ -8,7 +8,9 @@ namespace Rask.Data;
 /// <summary>
 ///     How each <see cref="BelongsTo{TTarget}" /> is mapped: one column of the referenced row's key type —
 ///     <c>VehicleId</c> — read and written through the entity's indexer, so the reference is the one place the id is held;
-///     the relationship to that row's key — an aggregate's, or a child's of another aggregate — with no navigation on either side and no cascade; and every index,
+///     the relationship to that row's key — an aggregate's, or a child's of another aggregate — with no navigation on either side and no cascade;
+///     an index over the column, unless an index or key already leads with it — whether or not the app kept EF Core's
+///     <c>ForeignKeyIndexConvention</c>; and every index,
 ///     column name or rule the entity's configuration wrote over the reference (<c>HasIndex(f =&gt; f.Vehicle)</c>,
 ///     <c>Property(f =&gt; f.Vehicle).HasColumnName(…)</c>), moved onto that column.
 /// </summary>
@@ -138,7 +140,8 @@ internal static class BelongsToRelationships
 
     /// <summary>
     ///     Settles, as the model is finalized, what the entity's configuration wrote over a reference after its column was
-    ///     mapped — an index, a column name — and refuses a model whose references were never mapped at all.
+    ///     mapped — an index, a column name — indexes each reference's column (<see cref="IndexColumn" />), and refuses a model
+    ///     whose references were never mapped at all.
     /// </summary>
     /// <param name="model">The model being finalized.</param>
     /// <exception cref="InvalidOperationException">An entity holds a <c>BelongsTo</c> the model has no column for.</exception>
@@ -163,7 +166,52 @@ internal static class BelongsToRelationships
                 entityType.AddIgnored(declaration.Property);
             }
         }
+
+        // After every move: an index the configuration wrote over two references leads with its first one's column only now.
+        if (model.FindAnnotation(ReadModelRegistry.Annotation) is null)
+        {
+            foreach (var entityType in model.GetEntityTypes())
+            {
+                foreach (var declaration in BelongsToKeys.DeclaredBy(entityType.ClrType))
+                {
+                    IndexColumn(entityType, declaration);
+                }
+            }
+        }
     }
+
+    /// <summary>
+    ///     Gives the column of <paramref name="declaration" /> its index, unless an index or key of the table already leads
+    ///     with it: EF Core's <c>ForeignKeyIndexConvention</c> makes that index, and an app that removed the convention
+    ///     (<c>c.Conventions.Remove&lt;ForeignKeyIndexConvention&gt;()</c>, for the foreign keys it writes by hand) still
+    ///     gets it — a reference is looked up by its column, and the move from a hand-written id to a <c>BelongsTo</c>
+    ///     (RASK269) drops the <c>HasIndex</c> line it had.
+    /// </summary>
+    /// <remarks>
+    ///     At convention strength, before the constraints are named, so the app's rule names it as it names an index the app
+    ///     wrote, and an index the app wrote over the reference is this very index. Only a reference that is a foreign key:
+    ///     a computed one, or one whose aggregate the context does not map, is a plain column. A read model is left alone:
+    ///     the schema is the write model's.
+    /// </remarks>
+    private static void IndexColumn(IMutableEntityType entityType, BelongsToDeclaration declaration)
+    {
+        if (declaration.IsComputed || entityType.FindProperty(declaration.KeyName) is not { } key)
+        {
+            return;
+        }
+
+        foreach (var foreignKey in entityType.FindForeignKeys(key).Cast<IConventionForeignKey>()
+                     .Where(k => !LedBy(k.DeclaringEntityType, key)).ToList())
+        {
+            foreignKey.DeclaringEntityType.Builder.HasIndex(foreignKey.Properties);
+        }
+    }
+
+    // Whether a key or an index of the table — its own or its base type's — starts with the column, as EF Core's
+    // ForeignKeyIndexConvention asks before it adds one.
+    private static bool LedBy(IConventionEntityType holder, IMutableProperty column) =>
+        holder.GetKeys().Any(k => ReferenceEquals(k.Properties[0], column)) ||
+        holder.GetIndexes().Any(i => i.Properties.Count > 0 && ReferenceEquals(i.Properties[0], column));
 
     private static ReferenceCollectionBuilder? Map<[DynamicallyAccessedMembers(DataTrimming.Entity)] TTarget>(
         EntityTypeBuilder builder,

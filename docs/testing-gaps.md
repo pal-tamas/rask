@@ -35,7 +35,6 @@ at 75.2 / 70.6.
 | Rask.Cache | 80.5 | 68.2 | 447 |
 | Rask.SQLite.Snapshots | 80.9 | 70.3 | 209 |
 | Rask.Dashboard | 82.1 | 72.8 | 1813 |
-| Rask.Signaling | 82.7 | 67.8 | 388 |
 | Rask.Outbox | 83.5 | 67.7 | 708 |
 | Rask.Mail | 83.5 | 67.1 | 625 |
 | Rask.Tailwind.Tasks | 84.9 | 81.7 | 557 |
@@ -49,7 +48,6 @@ at 75.2 / 70.6.
 | Rask.Web | 89.1 | 73.4 | 422 |
 | Rask.Pdf | 89.2 | 72.2 | 797 |
 | Rask.Cqrs | 89.2 | 75.4 | 1487 |
-| Rask.SQLite.Browser | 89.4 | 88.9 | 236 |
 | Rask.Generators.CodeFixes | 89.9 | 69.2 | 2634 |
 | Rask.Testing | 90.3 | 71.9 | 1362 |
 | Rask.SQLite | 90.6 | 82.6 | 470 |
@@ -168,7 +166,9 @@ origin and frame limits (`Rask.Server.Tests/Security`), passkey replay and forge
    variant listed before its page kept the shell's integrity.
 2. **Wasm file streams** (`WasmFileBackend`, `WasmFileStream`, `WasmDownloadSink`): only cancellation
    is tested. Unit.
-3. **Off-thread hosting** is proven only by E2E (`OffThreadTests`); its message routing is unit-testable.
+3. **Off-thread hosting**: the call routing, the codec and the worker's executor are unit-tested in process
+   (`Rask.Wasm.Tests/Hosting/OffThreadDispatchTests`); the postMessage line and the second runtime only by E2E
+   (`OffThreadJourneyTests`).
 
 ## Duplicates and tests to retire
 
