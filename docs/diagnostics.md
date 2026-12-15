@@ -6087,9 +6087,11 @@ Func<Task<string>> read = () => Workbooks.Ping();    // ✓ the call inside the 
 the kit's own, not one of Flux UI's components, and is gone: an app lays its frame out of Flux's parts, as Flux's sidebar
 layout does. The name binds to nothing (CS0117); RASK362 stands beside it and says what to write instead.
 
-```csharp
-Ui.AppFrame.Brand("PPTA").User(name).SignOut("/kilepes")[nav, Outlet]          // ✗ RASK362
+```text
+Ui.AppFrame.Brand("PPTA").User(name).SignOut("/kilepes")[nav, Outlet]          // ✗ RASK362 — the kit no longer has it
+```
 
+```csharp
 Div.Class("min-h-screen bg-white dark:bg-zinc-800")[                            // ✓ the recipe
     Ui.Sidebar.Sticky(true).Collapsible(Ui.SidebarCollapsible.Mobile)[
         Ui.SidebarHeader[Ui.SidebarBrand.Name("PPTA").Href(Routes.HomePage()), Ui.SidebarCollapse.Class("lg:hidden")],
@@ -6120,9 +6122,11 @@ before a link to a sign-out page or endpoint was followed — two steps, and a G
 make the browser follow. Signing out is one press now, with no question and no page: the item runs `User.SignOut()`,
 which ends the session on the server at once and lands on the sign-in page.
 
-```csharp
-Ui.MenuItem.Href(SignOut.Path).SignOut()                                                        // ✗ RASK364
+```text
+Ui.MenuItem.Href(SignOut.Path).SignOut()                                                        // ✗ RASK364 — the step is gone
+```
 
+```csharp
 Ui.MenuItem.Icon(Ui.IconName.ArrowRightStartOnRectangle).OnClick(() => User.SignOut())["Kijelentkezés"]   // ✓
 ```
 
