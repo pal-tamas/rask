@@ -50,7 +50,7 @@ public sealed class ValidatableObjectCodeFixProvider : RaskCodeFixProvider<TypeD
 
         var entity = await IsEntityAsync(document, node, cancellationToken).ConfigureAwait(false);
         var members = model.GetDeclaredSymbol(node, cancellationToken) is { } type
-            ? type.GetMembers().Select(static m => m.Name).ToImmutableHashSet()
+            ? type.GetMembers().Select(static m => m.Name).ToImmutableHashSet(System.StringComparer.Ordinal)
             : ImmutableHashSet<string>.Empty;
 
         var rewritten = node.ReplaceNode(validate, Rules(validate, entity, members));
@@ -172,7 +172,7 @@ public sealed class ValidatableObjectCodeFixProvider : RaskCodeFixProvider<TypeD
     {
         CollectionExpressionSyntax { Elements.Count: 1 } collection when collection.Elements[0] is ExpressionElementSyntax only => only.Expression,
         ImplicitArrayCreationExpressionSyntax { Initializer.Expressions.Count: 1 } array => array.Initializer.Expressions[0],
-        ArrayCreationExpressionSyntax { Initializer.Expressions.Count: 1 } array => array.Initializer!.Expressions[0],
+        ArrayCreationExpressionSyntax { Initializer.Expressions.Count: 1 } array => array.Initializer.Expressions[0],
         _ => null,
     };
 
