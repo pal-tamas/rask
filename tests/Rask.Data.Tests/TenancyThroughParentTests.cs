@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 namespace Rask.Data.Tests;
 
 /// <summary>A tenant's driver, as an existing app has it: a text key and a <see cref="Guid" /> tenant kept as text.</summary>
-public sealed class Driver : Aggregate<string>, IDeletable, IBelongsTo<GuidShop>
+public sealed class Driver : Aggregate<string>, IBelongsTo<GuidShop>
 {
     private readonly List<Chip> _chips = [];
 
@@ -32,10 +32,12 @@ public sealed class Driver : Aggregate<string>, IDeletable, IBelongsTo<GuidShop>
         builder.ToTable("Driver");
         builder.Property(d => d.TenantId).HasConversion<string>().HasMaxLength(64);
     }
+
+    public new void Delete() => base.Delete();
 }
 
 /// <summary>The other parent of the same chips: a chip is a driver's or a vehicle's, never both.</summary>
-public sealed class Vehicle : Aggregate<string>, IDeletable, IBelongsTo<GuidShop>
+public sealed class Vehicle : Aggregate<string>, IBelongsTo<GuidShop>
 {
     private readonly List<Chip> _chips = [];
 
@@ -59,6 +61,8 @@ public sealed class Vehicle : Aggregate<string>, IDeletable, IBelongsTo<GuidShop
         builder.ToTable("Vehicle");
         builder.Property(v => v.TenantId).HasConversion<string>().HasMaxLength(64);
     }
+
+    public new void Delete() => base.Delete();
 }
 
 /// <summary>

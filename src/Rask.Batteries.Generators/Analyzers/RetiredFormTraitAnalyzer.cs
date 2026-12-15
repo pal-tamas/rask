@@ -11,12 +11,11 @@ namespace Rask.Batteries.Generators.Analyzers;
 /// <summary>
 ///     RASK207 — an aggregate says <c>IHasForm</c>, <c>IHasCreateForm</c> or <c>IHasUpdateForm</c>, the traits that made a
 ///     form model of every property it stores. A form is made from an entry's parameters now —
-///     <c>Form.For(X.Create)</c>, <c>Form.For(X.Update, id)</c> — and an aggregate that writes no Create or Update gets one
-///     generated from what it stores, so the trait says nothing.
+///     <c>Form.For(X.Create)</c>, <c>Form.For(X.Update, id)</c> — an aggregate that writes no Create gets one generated from
+///     what it stores, and its edit is its own public <c>Update(…)</c>, so the trait says nothing.
 /// </summary>
 /// <remarks>
-///     The quick-fix takes the trait off; for <c>IHasForm</c> and <c>IHasUpdateForm</c> it says <c>IUpdatable</c> in its
-///     place, so the edit stays (Fix all).
+///     The quick-fix takes the trait off (Fix all).
 /// </remarks>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class RetiredFormTraitAnalyzer : DiagnosticAnalyzer
@@ -32,16 +31,16 @@ public sealed class RetiredFormTraitAnalyzer : DiagnosticAnalyzer
         Id,
         "A form trait that makes nothing any more",
         "'{0}' says '{1}', which no longer makes a form model — a form is made from an entry: Form.For({0}.Create), "
-        + "Form.For({0}.Update, id), and {0} gets a Create{2} generated from what it stores where it writes none; take "
-        + "'{1}' off{3}",
+        + "Form.For({0}.Update, id), and {0} gets a Create generated from what it stores where it writes none{2}; take "
+        + "'{1}' off",
         DiagnosticHelp.Category,
         DiagnosticSeverity.Error,
         isEnabledByDefault: true,
         description: "IHasForm, IHasCreateForm and IHasUpdateForm generated a form model of every property an aggregate "
                      + "stores (XModel, X.Create(model), X.Update(id, model), X.Model(id), ToModel()). A form's fields are "
                      + "an entry's parameters now, and its layout is markup the page writes: Form.For(X.Create) and "
-                     + "Form.For(X.Update, id). An aggregate that writes no Create, or says IUpdatable and writes no "
-                     + "Update, gets one generated from its stored properties.",
+                     + "Form.For(X.Update, id). An aggregate that writes no Create gets one generated from its stored "
+                     + "properties; its edit is its own public Update(…).",
         helpLinkUri: DiagnosticHelp.Link(Id));
 
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } = ImmutableArray.Create(Rask204);
@@ -71,7 +70,6 @@ public sealed class RetiredFormTraitAnalyzer : DiagnosticAnalyzer
             ImmutableDictionary<string, string?>.Empty.Add(TraitProperty, trait.Name),
             declaration.Identifier.ValueText,
             trait.Name,
-            edits ? " and Update" : "",
-            edits ? " and say 'IUpdatable'" : ""));
+            edits ? ", and its edit is a public 'Update(…)' of its own" : ""));
     }
 }

@@ -28,6 +28,8 @@ public sealed class Company : Aggregate<Guid>, IHasTimestamps, IVersioned, ISoft
 
         db.Remove(this);
     }
+
+    public new void Delete() => base.Delete();
 }
 
 /// <summary>Someone at a company.</summary>
@@ -38,4 +40,6 @@ public sealed class Contact : Aggregate<Guid>, IHasTimestamps, IVersioned, ISoft
     public Guid CompanyId { get; private set; }
 
     public static Contact At(Company company) => new() { CompanyId = company.Id };
+
+    public new void Delete() => base.Delete();
 }

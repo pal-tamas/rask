@@ -128,8 +128,8 @@ public sealed partial class ModelInputGenerator
         s.AppendLine();
     }
 
-    // An aggregate that says neither IDeletable nor ISoftDeletes is cancelled or archived through its own methods, so a
-    // delete it cannot be asked for is one nobody can call by mistake.
+    // An aggregate that declares no public Delete() is cancelled or archived through its own methods, so a delete it
+    // cannot be asked for is one nobody can call by mistake. The delete calls that Delete() — the app's — first.
     private static void AppendDelete(StringBuilder s, Entity entity, string idType)
     {
         var entityType = entity.FullyQualifiedName;
@@ -153,7 +153,7 @@ public sealed partial class ModelInputGenerator
 
         s.Append(DbParameter).Append(TokenFqn).AppendLine(" cancellationToken = default) =>");
         s.Append("            ").Append(WritesFqn).Append(".Delete<").Append(entityType).Append(">(id!, ")
-            .Append(entity.Versioned ? "version" : "null").AppendLine(", db, cancellationToken);");
+            .Append(entity.Versioned ? "version" : "null").Append(", ").Append(OperationGenerator.OwnDelete).AppendLine(", db, cancellationToken);");
         s.AppendLine();
         Keep(s, entity.Deletable, deleteMark);
     }

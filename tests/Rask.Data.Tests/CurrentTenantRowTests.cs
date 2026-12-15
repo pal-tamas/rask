@@ -7,7 +7,7 @@ namespace Rask.Data.Tests;
 
 // Tenant aggregates of each key type. None says ITenant — one assembly may say it once, and this one keeps tenant-scoped
 // tables of every column type — so each test names its tenant to CurrentRows exactly as the generated code would.
-public sealed class NumberShop : Aggregate<int>, IUpdatable, IDeletable
+public sealed class NumberShop : Aggregate<int>
 {
     private NumberShop() { }
 
@@ -16,6 +16,8 @@ public sealed class NumberShop : Aggregate<int>, IUpdatable, IDeletable
     public static NumberShop Open(int id, string name) => new() { Id = id, Name = name };
 
     public void Rename(string name) => Name = name;
+
+    public new void Delete() => base.Delete();
 }
 
 public sealed class BigShop : Aggregate<long>

@@ -25,7 +25,7 @@ public sealed class BulkRulesTests : IDisposable
         using var signedIn = Current.UsePrincipal(Signed("Deckhand"));
         using var acme = TenantInFlight.Use(_acme);
 
-        await Cask.Import(["A-1", "A-2"], static m => Cask.New(m, 10, null), cancellationToken: Token);
+        await Cask.Import(["A-1", "A-2"], static m => Cask.Built(m, 10, null), cancellationToken: Token);
 
         Assert.Equal(new[] { 10, 10 }, await StoredWeightsAsync());
     }
@@ -38,7 +38,7 @@ public sealed class BulkRulesTests : IDisposable
         using var acme = TenantInFlight.Use(_acme);
         using var events = Events.Fake();
 
-        var result = await Cask.Import([("A-1", 10), ("A-2", 5000), ("A-3", 20)], static r => Cask.New(r.Item1, r.Item2, null),
+        var result = await Cask.Import([("A-1", 10), ("A-2", 5000), ("A-3", 20)], static r => Cask.Built(r.Item1, r.Item2, null),
             static o => o.OnInvalid = ImportFailure.Collect, Token);
 
         Assert.Equal(2, result.Inserted);
@@ -54,7 +54,7 @@ public sealed class BulkRulesTests : IDisposable
         using var signedIn = Current.UsePrincipal(Signed("Deckhand"));
         using var acme = TenantInFlight.Use(_acme);
 
-        await database.Context.BulkInsert([Cask.New("A-1", 10, null), Cask.New("A-2", 20, null)], cancellationToken: Token);
+        await database.Context.BulkInsert([Cask.Built("A-1", 10, null), Cask.Built("A-2", 20, null)], cancellationToken: Token);
 
         Assert.Equal(new[] { 10, 20 }, await StoredWeightsAsync());
     }
@@ -65,10 +65,10 @@ public sealed class BulkRulesTests : IDisposable
         await using var database = await StartDatabaseAsync();
         using var acme = TenantInFlight.Use(_acme);
         using var events = Events.Fake();
-        await database.Context.BulkInsert([Cask.New("A-1", 10, null)], cancellationToken: Token);
+        await database.Context.BulkInsert([Cask.Built("A-1", 10, null)], cancellationToken: Token);
 
         var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() =>
-            database.Context.BulkInsert([Cask.New("A-2", 5000, null)], cancellationToken: Token));
+            database.Context.BulkInsert([Cask.Built("A-2", 5000, null)], cancellationToken: Token));
 
         Assert.Equal(Cask.TooHeavy, Assert.Single(refused.Failures).Message);
         Assert.Equal(new[] { 10 }, await StoredWeightsAsync());
@@ -80,7 +80,7 @@ public sealed class BulkRulesTests : IDisposable
     {
         await using var database = await StartDatabaseAsync();
         using var acme = TenantInFlight.Use(_acme);
-        var cask = Cask.New("A-1", 5000, null);
+        var cask = Cask.Built("A-1", 5000, null);
         cask.ClearDomainEvents();
 
         await database.Context.BulkInsert([cask], static o => o.SkipChangeTracking = true, Token);

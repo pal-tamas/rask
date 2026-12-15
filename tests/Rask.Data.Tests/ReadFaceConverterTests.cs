@@ -22,7 +22,7 @@ public enum CofferKind
 /// An aggregate whose write model stores values through converters that keep the type: bytes compressed to bytes,
 /// a string sealed to a string.
 /// </summary>
-public sealed class Coffer : Aggregate<int>, IDeletable
+public sealed class Coffer : Aggregate<int>
 {
     private Coffer() { }
 
@@ -50,6 +50,8 @@ public sealed class Coffer : Aggregate<int>, IDeletable
         builder.Property(v => v.Code).HasConversion(CofferConverters.SealedCode);
         builder.Property(v => v.Kind).HasConversion<string>();
     }
+
+    public new void Delete() => base.Delete();
 }
 
 /// <summary>Converters that keep the CLR type: what the column holds is not what the model holds.</summary>

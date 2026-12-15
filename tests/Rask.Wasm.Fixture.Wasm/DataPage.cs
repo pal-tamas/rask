@@ -44,9 +44,7 @@ public sealed class Note : Aggregate<Guid>, IHasTimestamps, IVersioned
     [MaxLength(120)]
     public string Title { get; private set; } = "";
 
-#pragma warning disable S1144 // reached by its generated entry Note.Create(…) through an [UnsafeAccessor], which Sonar does not see
-    private static Note Create(NoteTitle title) => new() { Title = title.Value };
-#pragma warning restore S1144
+    public static Task<Note> Create(NoteTitle title) => Create<Note>(() => new Note { Title = title.Value });
 }
 
 /// <summary>A note's title: never blank, at most 120 characters. A blank one is refused in the note's own words.</summary>

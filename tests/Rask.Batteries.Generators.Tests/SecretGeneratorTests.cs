@@ -26,7 +26,7 @@ public class SecretGeneratorTests
             public ValueList<Pair> Pairs { get; init; } = [];
         }
 
-        public sealed class Partner : Aggregate<Guid>, IHasTimestamps, IVersioned, IDeletable
+        public sealed class Partner : Aggregate<Guid>, IHasTimestamps, IVersioned
         {
             private Partner() { }
             public string Name { get; private set; } = "";
@@ -34,6 +34,8 @@ public class SecretGeneratorTests
             public PartnerPassword Password { get; private set; } = null!;
             public Well? Settings { get; private set; }
             public ValueList<Well> Wells { get; private set; } = [];
+
+            public new void Delete() => base.Delete();
         }
         """;
 

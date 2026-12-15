@@ -104,6 +104,8 @@ internal sealed class Lease : Aggregate<int>, IHasTimestamps, IVersioned, ISoftD
 
     public static Lease For(int id, int assetId, long startsAt, long endsAt) =>
         new() { Id = id, AssetId = assetId, StartsAt = startsAt, EndsAt = endsAt };
+
+    public new void Delete() => base.Delete();
 }
 
 internal sealed class LeaseContext(DbContextOptions options) : RuledContext(options)
@@ -120,7 +122,7 @@ internal sealed class LeaseContext(DbContextOptions options) : RuledContext(opti
 }
 
 // The default aggregate: hard delete, so DeletedAt is ignored and the rule has nothing to filter on (#1131).
-internal sealed class Reservation : Aggregate<int>, IHasTimestamps, IVersioned, IDeletable
+internal sealed class Reservation : Aggregate<int>, IHasTimestamps, IVersioned
 {
     public int DeskId { get; private set; }
 
@@ -130,6 +132,8 @@ internal sealed class Reservation : Aggregate<int>, IHasTimestamps, IVersioned, 
 
     public static Reservation For(int id, int deskId, long startsAt, long endsAt) =>
         new() { Id = id, DeskId = deskId, StartsAt = startsAt, EndsAt = endsAt };
+
+    public new void Delete() => base.Delete();
 }
 
 internal sealed class ReservationContext(DbContextOptions options) : RuledContext(options)

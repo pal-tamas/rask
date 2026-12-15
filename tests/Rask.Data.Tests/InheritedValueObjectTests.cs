@@ -16,7 +16,7 @@ public sealed record FilingPeriod(int Year, int Quarter);
 /// An abstract base two aggregates share, holding every shape of value: a nullable one-value struct, a
 /// required one-value class, one of several values, and a collection of values behind a private field.
 /// </summary>
-public abstract class Filing : Aggregate<int>, IDeletable
+public abstract class Filing : Aggregate<int>
 {
     private readonly List<string> _tags = [];
 
@@ -40,6 +40,8 @@ public abstract class Filing : Aggregate<int>, IDeletable
         filing._tags.AddRange(tags);
         return filing;
     }
+
+    public new void Delete() => base.Delete();
 }
 
 /// <summary>A second abstract level, so a value object two bases up is reached too.</summary>

@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 namespace Rask.Data.Tests;
 
 /// <summary>The shape of a table Rask did not create: an identity key, a name of its own, and no framework columns.</summary>
-public sealed class Depot : Aggregate<int>, IDeletable
+public sealed class Depot : Aggregate<int>
 {
     private readonly List<DepotBay> _bays = [];
 
@@ -30,6 +30,8 @@ public sealed class Depot : Aggregate<int>, IDeletable
         builder.ToTable("Depots");
         builder.Property(d => d.Name).IsRequired().HasMaxLength(255);
     }
+
+    public new void Delete() => base.Delete();
 }
 
 /// <summary>A child of an aggregate with nothing to touch: no stamps of its own either.</summary>

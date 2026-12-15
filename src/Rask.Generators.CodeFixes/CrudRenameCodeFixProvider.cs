@@ -16,7 +16,7 @@ namespace Rask.Generators.CodeFixes;
 
 /// <summary>
 ///     RASK138 — a form's write named otherwise than CRUD: <c>Register</c> (or <c>For</c>, <c>New</c>) becomes
-///     <c>Create</c>, a main edit <c>Change</c> becomes <c>Update</c> (and the aggregate says <c>IUpdatable</c>).
+///     <c>Create</c>, a main edit <c>Change</c> becomes <c>Update</c>.
 /// </summary>
 /// <remarks>
 ///     The aggregate's own method is renamed, and with it every call of its generated entries — <c>Supply.Register(…)</c>,
@@ -33,7 +33,6 @@ public sealed class CrudRenameCodeFixProvider : CodeFixProvider
     // The analyzer's property names, restated: this assembly does not reference it.
     private const string OldNameProperty = "OldName";
     private const string NewNameProperty = "NewName";
-    private const string UpdateName = "Update";
 
     // An entry, its dry run and its May: `Register`, `DryRunRegister`, `MayRegister`.
     private static readonly string[] EntryPrefixes = ["", "DryRun", "May"];
@@ -108,21 +107,6 @@ public sealed class CrudRenameCodeFixProvider : CodeFixProvider
                 foreach (var found in reference.Locations)
                 {
                     Add(solution, found.Location, oldName, newName, changes);
-                }
-            }
-        }
-
-        if (string.Equals(to, UpdateName, StringComparison.Ordinal) && !UpdatableMarker.Says(aggregate))
-        {
-            foreach (var tree in aggregate.DeclaringSyntaxReferences.Select(static r => r.SyntaxTree).Distinct())
-            {
-                if (solution.GetDocument(tree) is { } declaring &&
-                    UpdatableMarker.DeclarationIn(aggregate, tree, cancellationToken) is { } declaration &&
-                    await declaring.GetSemanticModelAsync(cancellationToken).ConfigureAwait(false) is { } model &&
-                    UpdatableMarker.Adding(declaration, model) is { } change)
-                {
-                    Edits(changes, declaring.Id)[change.Span] = change.NewText!;
-                    break;
                 }
             }
         }

@@ -7,7 +7,7 @@ namespace Rask.Data.Tests;
 /// A table that already exists, whose tenant is a <see cref="Guid" /> kept as TEXT: a string key and a text
 /// <c>TenantId</c> column, as a database another tool made often has it.
 /// </summary>
-public sealed class Branch : Aggregate<string>, IUpdatable, IDeletable, IBelongsTo<GuidShop>
+public sealed class Branch : Aggregate<string>, IBelongsTo<GuidShop>
 {
     private Branch() { }
 
@@ -26,10 +26,12 @@ public sealed class Branch : Aggregate<string>, IUpdatable, IDeletable, IBelongs
         builder.Property(b => b.TenantId).HasConversion<string>().HasMaxLength(64);
         builder.HasIndex(b => new { b.Name, b.TenantId }).IsUnique();
     }
+
+    public new void Delete() => base.Delete();
 }
 
 /// <summary>A market stand of a tenant's, its code unique among every tenant's stands and the ones of none.</summary>
-public sealed class Stand : Aggregate<string>, IUpdatable, IDeletable, IBelongsTo<GuidShop>
+public sealed class Stand : Aggregate<string>, IBelongsTo<GuidShop>
 {
     public const string CodeTaken = "A stand with this code already exists.";
 
@@ -47,6 +49,8 @@ public sealed class Stand : Aggregate<string>, IUpdatable, IDeletable, IBelongsT
         builder.Property(s => s.TenantId).HasConversion<string>().HasMaxLength(64);
         builder.HasIndex(s => s.Code).IsUnique(CodeTaken).AcrossTenants("a stand code is unique across every tenant");
     }
+
+    public new void Delete() => base.Delete();
 }
 
 /// <summary>

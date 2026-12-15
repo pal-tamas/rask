@@ -28,7 +28,7 @@ public enum TraitSet
     /// <summary><see cref="Rask.Data.IHasUpdateForm" />, or half of <see cref="Rask.Data.IHasForm" />.</summary>
     UpdateModel = 16,
 
-    /// <summary><see cref="Rask.Data.IDeletable" />.</summary>
+    /// <summary>A public <c>Delete()</c> — <c>public new void Delete() =&gt; base.Delete();</c>: it may be deleted.</summary>
     Deletable = 32,
 
     /// <summary><see cref="Rask.Data.ISoftDeletes" />.</summary>

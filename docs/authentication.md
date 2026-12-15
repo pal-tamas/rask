@@ -281,9 +281,9 @@ upper-case: lower-case the users' `Id` once (`UPDATE users SET id = lower(id)`) 
 regard to case. `Aggregate<Guid>` and `Aggregate<string>` work too, and so does a number — see
 [A users table numbered by the store](#a-users-table-numbered-by-the-store).
 
-**It is an [aggregate](data.md) like any other.** The generated part says `IHasTimestamps, IVersioned, IDeletable`,
-so a `User` has the reads, the writes, a `Version` and domain events. In place of the [default Create and
-Update](domain.md#a-generated-create-and-update) it gets [account entries](#an-administrator-manages-accounts) —
+**It is an [aggregate](data.md) like any other.** The generated part says `IHasTimestamps, IVersioned` and opens `Delete`,
+so a `User` has the reads, the writes, a `Version` and domain events. In place of the [mapped Create and
+Update](domain.md#create-and-update-from-a-draft) it gets [account entries](#an-administrator-manages-accounts) —
 `User.Create(name, password, …)`, `User.Update(id, version, name, password, …)`, `User.Delete(id)` — that Rask.Auth
 runs, its own columns as further parameters; a profile form a person fills in for themselves is a step of your own on
 `User` — `Rename(…)` — never with the credentials on it. It does **not**
@@ -367,8 +367,11 @@ name, passwords hashed with bcrypt. Key the user by `string` and mark the name `
 
 ```csharp
 // Before: the app's own User, and its own sign-in, sessions, cookie and throttle beside it.
-public sealed class User : Aggregate<string>, IDeletable
+public sealed partial class User : Aggregate<string>
 {
+    public static Task<User> Create(CreateRequest r) => Create<User>(r);
+    public new void Delete() => base.Delete();
+
     public Username Username { get; private set; }
     public string Password { get; private set; } = "";   // bcrypt
 }
@@ -1098,7 +1101,7 @@ private Task Remove() => User.Delete(UserId!.Value);       // with their session
   first, as for any aggregate; on top of it the account must be managed by an administrator (below).
 - **The sign-in name and the tenant are no parameters of their own.** `name` is the address, or the property marked
   `[SignInName]`; the tenant is the one in flight. Every other stored member of `User` is a parameter, in the order and
-  with the defaults the [default writes](domain.md#a-generated-create-and-update) give them. A user that writes its own
+  with the defaults the [draft mapping](domain.md#create-and-update-from-a-draft) gives them. A user that writes its own
   `Create` or `Update` keeps it and gets no account entry of that name; one with a member named `name`, `password`,
   `id` or `version` gets no Create or Update (rename the member).
 - **The users page gets the editor every aggregate gets.** `User.Editor(saved: …, deleted: …)[f => …]` over the list

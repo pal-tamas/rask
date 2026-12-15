@@ -274,13 +274,15 @@ public static class GeneratedOperations
     /// <summary>
     ///     Deletes one aggregate as one write — what a generated <c>await Supply.Delete(id, version)</c> does: the roles of
     ///     its delete's <c>[Authorize]</c> asked first, then, in one <c>Db.Transaction</c>, the aggregate loaded at
-    ///     <paramref name="version" />, its policy asked of it, and deleted, its deletion rules asked by the delete.
+    ///     <paramref name="version" />, its policy asked of it, its own public <c>Delete()</c> called, and saved — deleted,
+    ///     its deletion rules asked by the delete.
     /// </summary>
     /// <typeparam name="TAggregate">The aggregate to delete.</typeparam>
     /// <param name="operation">The entry's name, for the refusal a principal the rule does not admit gets.</param>
     /// <param name="rule">What its <c>[Authorize]</c> asks, or <see langword="null" /> for nothing.</param>
     /// <param name="key">The id of the aggregate.</param>
     /// <param name="version">The version the caller read, or <see langword="null" /> for an aggregate with none.</param>
+    /// <param name="delete">Calls the aggregate's own public <c>Delete()</c> — <c>static x =&gt; x.Delete()</c>.</param>
     /// <param name="cancellationToken">Cancels the delete; unset, the work this call belongs to does.</param>
     /// <returns>A task that completes once the delete has committed.</returns>
     /// <exception cref="Forbidden"><paramref name="rule" /> does not admit the principal.</exception>
@@ -291,11 +293,13 @@ public static class GeneratedOperations
         IAuthorizeData[]? rule,
         object key,
         int? version,
+        Action<TAggregate> delete,
         CancellationToken cancellationToken = default)
         where TAggregate : class, IAggregate
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(operation);
         ArgumentNullException.ThrowIfNull(key);
+        ArgumentNullException.ThrowIfNull(delete);
         cancellationToken = Ambient.Or(cancellationToken);
 
         WriteAuthorization.DemandNow(typeof(TAggregate), rule, operation);
@@ -306,7 +310,11 @@ public static class GeneratedOperations
             var aggregate = await Found<TAggregate>(key, version, cancellationToken).ConfigureAwait(false);
             await WriteAuthorization.Demand(typeof(TAggregate), rule, aggregate, operation, cancellationToken).ConfigureAwait(false);
             WriteAuthorization.Admit(aggregate);
-            await GeneratedModelWrites.Delete(aggregate, cancellationToken: cancellationToken).ConfigureAwait(false);
+
+            // The aggregate's own Delete() — the app's, when it checks or records something first — marks it, and the save
+            // deletes it: `x.Delete(); await x.Save();`.
+            delete(aggregate);
+            await GeneratedModelWrites.Save(aggregate, cancellationToken: cancellationToken).ConfigureAwait(false);
             return true;
         }, cancellationToken: cancellationToken), () => StaleExplanation.Deletion<TAggregate>(key, cancellationToken));
     }
@@ -319,17 +327,25 @@ public static class GeneratedOperations
     /// <typeparam name="TAggregate">The aggregate to try the delete of.</typeparam>
     /// <param name="key">The id of the aggregate.</param>
     /// <param name="version">The version the caller read, or <see langword="null" /> for an aggregate with none.</param>
+    /// <param name="delete">Calls the aggregate's own public <c>Delete()</c> on the copy — <c>static x =&gt; x.Delete()</c>.</param>
     /// <param name="cancellationToken">Cancels the try; unset, the work this call belongs to does.</param>
     /// <returns>Every failure the delete would be refused for; empty when it would go through.</returns>
     public static Task<IReadOnlyList<FieldFailure>> TryRemove<[DynamicallyAccessedMembers(DataTrimming.Entity)] TAggregate>(
         object key,
         int? version,
+        Action<TAggregate> delete,
         CancellationToken cancellationToken = default)
         where TAggregate : class, IAggregate
     {
         ArgumentNullException.ThrowIfNull(key);
+        ArgumentNullException.ThrowIfNull(delete);
         cancellationToken = Ambient.Or(cancellationToken);
-        return DryRun.OfDelete(() => Found<TAggregate>(key, version, cancellationToken), cancellationToken);
+        return DryRun.OfDelete(async () =>
+        {
+            var aggregate = await Found<TAggregate>(key, version, cancellationToken).ConfigureAwait(false);
+            delete(aggregate);
+            return aggregate;
+        }, cancellationToken);
     }
 
     /// <summary>
@@ -497,24 +513,6 @@ public static class GeneratedOperations
             }
             return default;
         }
-    }
-
-    /// <summary>
-    ///     Marks <paramref name="aggregate" /> deleted: its next <c>Save()</c> deletes it — what <c>x.Delete()</c> does, after
-    ///     the aggregate's own <c>Delete()</c> has run its rules. Written by generated code only.
-    /// </summary>
-    /// <param name="aggregate">The aggregate.</param>
-    /// <exception cref="InvalidOperationException">It is no aggregate a save can delete.</exception>
-    [EditorBrowsable(EditorBrowsableState.Never)]
-    public static void MarkDeleted(object aggregate)
-    {
-        ArgumentNullException.ThrowIfNull(aggregate);
-        if (aggregate is not IStoredAggregate stored)
-        {
-            throw new InvalidOperationException($"{aggregate.GetType().Name} is no aggregate, so nothing deletes it on Save().");
-        }
-
-        stored.MarkDeleted();
     }
 
     /// <summary>

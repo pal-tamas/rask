@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Rask.Data.Tests;
 
 /// <summary>An aggregate with no Version that soft-deletes, holding a payload that may be large.</summary>
-public sealed class Satchel : Aggregate<Guid>, IUpdatable, ISoftDeletes
+public sealed class Satchel : Aggregate<Guid>, ISoftDeletes
 {
     private Satchel() { } // EF materialization
 
@@ -15,6 +15,8 @@ public sealed class Satchel : Aggregate<Guid>, IUpdatable, ISoftDeletes
         new() { Name = name, Contents = contents };
 
     public void Rename(string name) => Name = name;
+
+    public new void Delete() => base.Delete();
 }
 
 // `Product.Find(id)` → its own methods → `product.Save()`: the aggregate loaded, changed and written back with

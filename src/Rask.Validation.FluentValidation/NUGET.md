@@ -55,8 +55,11 @@ Form.Model(_model).OnSubmit(m => _submission = "Ordered")[
 ```
 
 ```csharp
-public sealed partial class Supplier : Aggregate<SupplierId>, IUpdatable
+public sealed partial class Supplier : Aggregate<SupplierId>
 {
+    public static Task<Supplier> Create(CreateRequest r) => Create<Supplier>(r);
+    public void Update(UpdateRequest r) => base.Update(r);
+
     public string Name { get; private set; } = "";
 
     static void Rules(InlineValidator<Supplier> rules) =>

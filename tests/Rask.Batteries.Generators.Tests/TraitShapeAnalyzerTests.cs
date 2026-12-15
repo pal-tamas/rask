@@ -9,7 +9,6 @@ public class TraitShapeAnalyzerTests
     [Theory]
     [InlineData("IVersioned")]
     [InlineData("IHasForm")]
-    [InlineData("IDeletable")]
     [InlineData("IBroadcasts")]
     [InlineData("IBelongsTo<Shop>")]
     public async Task An_aggregates_trait_on_a_child_entity_is_RASK146(string trait)
@@ -41,24 +40,6 @@ public class TraitShapeAnalyzerTests
         var diagnostics = await ModelStateAnalyzerHarness.RunAsync(new TraitShapeAnalyzer(), source);
 
         Assert.DoesNotContain(diagnostics, d => d.Id == "RASK146");
-    }
-
-    [Theory]
-    [InlineData("IDeletable, ISoftDeletes", "drop IDeletable")]
-    public async Task Two_traits_that_contradict_each_other_are_RASK146(string traits, string fix)
-    {
-        var source = $$"""
-            using Rask.Data;
-            namespace Yard;
-            public sealed class Shop : Aggregate<int> { }
-            public sealed class Port : Aggregate<int>, IBelongsTo<Shop> { }
-            public sealed class Ticket : Aggregate<int>, {{traits}} { }
-            """;
-
-        var diagnostics = await ModelStateAnalyzerHarness.RunAsync(new TraitShapeAnalyzer(), source);
-
-        var error = Assert.Single(diagnostics, d => d.Id == "RASK146");
-        Assert.Contains(fix, error.GetMessage(System.Globalization.CultureInfo.InvariantCulture), StringComparison.Ordinal);
     }
 
     [Fact]

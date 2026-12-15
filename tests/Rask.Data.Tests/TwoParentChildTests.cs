@@ -4,7 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Rask.Data.Tests;
 
 /// <summary>One parent of a boarding pass: a pass is held by a ferryman OR a ferry, never both.</summary>
-public sealed class Ferryman : Aggregate<string>, IVersioned, IDeletable
+public sealed class Ferryman : Aggregate<string>, IVersioned
 {
     private readonly List<BoardingPass> _passes = [];
 
@@ -22,10 +22,12 @@ public sealed class Ferryman : Aggregate<string>, IVersioned, IDeletable
     public void Relabel(string pass, string label) => _passes.Single(p => p.Id == pass).Relabel(label);
 
     public void HandOver(string pass, string ferry) => _passes.Single(p => p.Id == pass).MoveTo(ferry);
+
+    public new void Delete() => base.Delete();
 }
 
 /// <summary>The other parent of a boarding pass. Its key sorts first, so it is the first parent key of the pass.</summary>
-public sealed class Ferry : Aggregate<string>, IDeletable
+public sealed class Ferry : Aggregate<string>
 {
     private readonly List<BoardingPass> _passes = [];
 
@@ -45,6 +47,8 @@ public sealed class Ferry : Aggregate<string>, IDeletable
     public void Drop(string pass) => _passes.Remove(_passes.Single(p => p.Id == pass));
 
     public void Share(string pass, string ferryman) => _passes.Single(p => p.Id == pass).AlsoHeldBy(ferryman);
+
+    public new void Delete() => base.Delete();
 }
 
 /// <summary>A child of two aggregates, holding one parent's key and NULL in the other (TA's Chip under a Driver or a Vehicle).</summary>
@@ -142,7 +146,7 @@ public sealed class TwoParentChildTests : IDisposable
             await GeneratedModelWrites.Save(ferry, cancellationToken: Token);
         }, cancellationToken: Token);
         await Db.Transaction(
-            () => GeneratedModelWrites.Delete<Ferry>("f2", version: null, cancellationToken: Token), cancellationToken: Token);
+            () => GeneratedModelWrites.Delete<Ferry>("f2", version: null, static x => x.Delete(), cancellationToken: Token), cancellationToken: Token);
 
         Assert.Equal([["Ferry f1"], ["Ferry f2"]], saves.Transactions.Select(static t => t.Aggregates.ToList()));
         Assert.Equal(0, await BoardingPass.Count(Token));

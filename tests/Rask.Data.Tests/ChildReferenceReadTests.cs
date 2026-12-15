@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Rask.Data.Tests;
 
 /// <summary>A pump and its nozzles: each nozzle draws from one tank.</summary>
-public sealed class Dispenser : Aggregate<Guid>, IDeletable
+public sealed class Dispenser : Aggregate<Guid>
 {
     private readonly List<Nozzle> _nozzles = [];
 
@@ -19,6 +19,8 @@ public sealed class Dispenser : Aggregate<Guid>, IDeletable
         _nozzles.Add(nozzle);
         return nozzle;
     }
+
+    public new void Delete() => base.Delete();
 }
 
 public sealed class Nozzle : Entity<Guid>
@@ -31,7 +33,7 @@ public sealed class Nozzle : Entity<Guid>
 }
 
 /// <summary>Another aggregate that names a nozzle — a child of the dispenser — by its id, and nothing more.</summary>
-public sealed class Refill : Aggregate<Guid>, IUpdatable, IDeletable
+public sealed class Refill : Aggregate<Guid>
 {
     private Refill() { }
 
@@ -41,6 +43,8 @@ public sealed class Refill : Aggregate<Guid>, IUpdatable, IDeletable
 
     public static Refill Through(Guid nozzle, decimal litres) =>
         new() { NozzleId = nozzle, Litres = litres };
+
+    public new void Delete() => base.Delete();
 }
 
 /// <summary>

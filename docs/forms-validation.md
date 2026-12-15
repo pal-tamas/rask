@@ -278,7 +278,7 @@ next render shows it — the record's C# runs where the handler does, never in t
 
 **What a member's attributes tell its control.** Beside the rules, a `FieldShape` carries the hints a property's
 attributes give, read at compile time for a form over an entry — off the parameter, or for a
-[generated `Create`/`Update`](domain.md#a-generated-create-and-update) the property it was made from — and off the
+[`Create`/`Update` from a draft](domain.md#create-and-update-from-a-draft) the property it was made from — and off the
 property itself for a model written by hand (a model type that registered shapes answers for itself; a property it answers `null` for is read off its
 attributes):
 
@@ -918,8 +918,11 @@ of any accessibility on an aggregate, an entity, a model of your own or a value 
 registered like an `AbstractValidator<T>` class — no class to write, no scan, trim-safe.
 
 ```csharp
-public sealed partial class Supplier : Aggregate<SupplierId>, IUpdatable
+public sealed partial class Supplier : Aggregate<SupplierId>
 {
+    public static Task<Supplier> Create(CreateRequest r) => Create<Supplier>(r);
+    public void Update(UpdateRequest r) => base.Update(r);
+
     public string Name { get; private set; } = "";
     public string? Email { get; private set; }
 

@@ -47,13 +47,13 @@ A vertical slice under `Features/<Plural>/` is one aggregate and the components 
 
 | File | What it is |
 |---|---|
-| `Product.cs` | the aggregate — `Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdatable, IDeletable`, `private set` properties, validation attributes, no constructor, no factory: `Create` and `Update` are generated from what it stores |
+| `Product.cs` | the aggregate — `partial … : Aggregate<Guid>, IHasTimestamps, IVersioned`, `private set` properties, validation attributes, no constructor, and three public one-liners that open the operations: `public static Task<Product> Create(CreateRequest r) => Create<Product>(r);`, `public void Update(UpdateRequest r) => base.Update(r);`, `public new void Delete() => base.Delete();` — the mapping is generated from what it stores |
 | `NewProductPage.cs` | `[Route("/products/new")]` — `Form.For(Product.Create)` — its fields are `Create`'s parameters, its layout the page's markup, and its submit `await Product.Create(…)` |
 | `EditProductPage.cs` | `[Route("/products/{id}/edit")]` — `Form.For(Product.Update, Id)` — filled from the stored product at its version, saved through `Product.Update(id, version, …)` |
 | `DeleteProductButton.cs` | a button per row — `Product.Delete(id, version)` behind a command |
 | `ProductsPage.cs` | `[Route("/products")]` — a `Ui.Table` with a `Ui.Pagination` under it, one page of `Product.OrderBy(…).Skip(…).Take(…)` at a time |
 
-Nothing else is written: the build generates `Product.Create(…)` / `Product.Update(…)` and their forms, the queries off the type (`Product.Where(…)`,
+Nothing else is written: the build generates the mapping behind the openers, the entries `Product.Create(…)` / `Product.Update(…)` and their forms, the queries off the type (`Product.Where(…)`,
 rows of `ProductRead`), `Product.Find(id)` + `product.Save()`, and the writes, `RaskDbContext` maps the aggregate, and a save reads every open query that
 reads `Product` again by itself. Then `rask db add AddProducts` — the app applies it when it starts.
 [Chapter 2](tutorial/02-first-feature.md) writes all of it out.
@@ -127,13 +127,17 @@ Authorize(Roles.Admin)[ DeleteProductButton.Id(id) ]  // a roles string; any one
 Authorize(product, nameof(Product.Mark))[ MarkButton ] // exactly when the write's own [Authorize] admits
 await user.IsAuthorized(product, nameof(Product.Mark)) // the same question in code
 
-// Declare an aggregate: private setters, no constructor, a static factory (or none: one is generated); value objects need no marker (Rask.Data):
-public sealed class Product : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdatable, IDeletable { public string Name { get; private set; } = ""; }
+// Declare an aggregate: private setters, no constructor, a static factory (or the public `Create` one-liner over the generated mapping); value objects need no marker (Rask.Data):
+public sealed class Product : Aggregate<Guid>, IHasTimestamps, IVersioned { public string Name { get; private set; } = ""; }
 
 // What a table carries — traits the class says, in any order, each opt-in (Rask.Data):
-public sealed class Product : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdatable, IDeletable { }  // what rask new scaffolds
-public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdatable, ISoftDeletes { }   // keep the row as DeletedAt
-public sealed class Invoice : Aggregate<Guid>, IHasTimestamps, IVersioned { }   // no IUpdatable, no IDeletable: methods only, never deleted
+public sealed partial class Product : Aggregate<Guid>, IHasTimestamps, IVersioned { // what rask new scaffolds
+    public static Task<Product> Create(CreateRequest r) => Create<Product>(r);   // opens Product.Create(…)
+    public void Update(UpdateRequest r) => base.Update(r);                       // opens Product.Update(id, version, …)
+    public new void Delete() => base.Delete();                                  // opens Product.Delete(id, version)
+}
+public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned, ISoftDeletes { public new void Delete() => base.Delete(); } // keep the row as DeletedAt
+public sealed class Invoice : Aggregate<Guid>, IHasTimestamps, IVersioned { } // no openers: methods only, never deleted
 public sealed class Ticket : Aggregate<Guid>, IBelongsTo<Tenant> { }                // a TenantId on the root, a filter — docs/multi-tenancy.md
 public sealed class Product : Aggregate<ProductId> { }                          // no IBelongsTo: one row, every tenant reads it
 public sealed class OrderLine : Entity<Guid>, IHasTimestamps { }               // a child says only the timestamps (and ISoftDeletes)
@@ -170,7 +174,7 @@ public sealed class KeepsItsPrice : Conflict { public override string Sentence =
 
 // Read and write it — no context injected, no service, one aggregate per transaction:
 var products = await Product.Where(p => p.Price > 0).OrderBy(p => p.Name);
-Product product = await Product.Create(name, price);      // the private factory, saved and handed back
+Product product = await Product.Create(name, price);      // the public Create opener, saved and handed back
 await Product.Reprice(id, version, price);                // Find(id, version) → Reprice → Save()
 Form.For(Product.Reprice, id)[f => [Ui.Field.Bind(() => f.Price), Ui.Button.Primary.Submit["Save"]]]
 await Product.Delete(id, version);                        // its Deleting() asked

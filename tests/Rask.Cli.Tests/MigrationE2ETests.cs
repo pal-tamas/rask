@@ -127,9 +127,11 @@ public sealed class MigrationE2ETests
 
                 namespace {{name}}.Features.Shared;
 
-                public sealed class Product : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdatable, IDeletable
+                public sealed class Product : Aggregate<Guid>, IHasTimestamps, IVersioned
                 {
                     public string Name { get; private set; } = "";
+
+                    public new void Delete() => base.Delete();
                 }
 
                 """);

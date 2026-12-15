@@ -46,7 +46,7 @@ public sealed partial record BerthName(string Value) : Text(Value)
 }
 
 /// <summary>An existing table whose unique rule is over a value object's column.</summary>
-public sealed class Berth : Aggregate<int>, IUpdatable, IDeletable, IBelongsTo<Mooring>
+public sealed partial class Berth : Aggregate<int>, IBelongsTo<Mooring>
 {
     public const string NameTaken = "Ilyen néven már létezik kikötőhely.";
 
@@ -55,6 +55,9 @@ public sealed class Berth : Aggregate<int>, IUpdatable, IDeletable, IBelongsTo<M
     public int? TenantId { get; private set; }
 
     public BerthName Name { get; private set; }
+
+    public static Task<Berth> Create(CreateRequest r) => Create<Berth>(r);
+    public void Update(UpdateRequest r) => base.Update(r);
 
     public static void Configure(EntityTypeBuilder<Berth> builder)
     {
@@ -67,10 +70,12 @@ public sealed class Berth : Aggregate<int>, IUpdatable, IDeletable, IBelongsTo<M
         builder.Property(b => b.TenantId).HasColumnName("TenantId");
         builder.HasIndex(b => new { b.Name, b.TenantId }).HasDatabaseName("IX_Berths_Name_TenantId").IsUnique(NameTaken);
     }
+
+    public new void Delete() => base.Delete();
 }
 
 /// <summary>An aggregate of plain properties: nothing but their types says what must be filled.</summary>
-public sealed class Trailer : Aggregate<int>, IDeletable
+public sealed partial class Trailer : Aggregate<int>
 {
     private Trailer() { }
 
@@ -79,6 +84,8 @@ public sealed class Trailer : Aggregate<int>, IDeletable
     public string Plate { get; private set; } = "";
 
     public int? Axles { get; private set; }
+
+    public static Task<Trailer> Create(CreateRequest r) => Create<Trailer>(r);
 
     // The names the existing table has, stated, as Berth's are.
     public static void Configure(EntityTypeBuilder<Trailer> builder)
@@ -89,6 +96,8 @@ public sealed class Trailer : Aggregate<int>, IDeletable
         builder.Property(t => t.Plate).HasColumnName("Plate");
         builder.Property(t => t.Axles).HasColumnName("Axles");
     }
+
+    public new void Delete() => base.Delete();
 }
 
 public sealed class LegacyTrailer

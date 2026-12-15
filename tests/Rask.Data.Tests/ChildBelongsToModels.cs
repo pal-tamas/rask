@@ -9,7 +9,7 @@ namespace Rask.Data.Tests;
 public readonly partial record struct HoseId(Guid Value);
 
 /// <summary>A pump island: the aggregate holding its hoses, in the order they were fitted.</summary>
-public sealed class Island : Aggregate<Guid>, IDeletable
+public sealed class Island : Aggregate<Guid>
 {
     private Island() { } // EF materialization
 
@@ -33,6 +33,8 @@ public sealed class Island : Aggregate<Guid>, IDeletable
     public void Seal(HoseId hose) => Hoses.Single(h => h.Id == hose).Seal();
 
     public static void Configure(EntityTypeBuilder<Island> builder) => builder.InOrder(i => i.Hoses);
+
+    public new void Delete() => base.Delete();
 }
 
 /// <summary>One hose of an island: a child, which a dispense elsewhere is counted at.</summary>

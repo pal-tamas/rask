@@ -6,7 +6,7 @@ public readonly partial record struct HayLoadId(int Value);
 
 // A load of hay brought in from a field, born through its factory's generated entry with a key the store makes — what a
 // Db.Transaction around several writes calls first, and whose id the rows added after it need (DbTransactionJoinedWritesTests).
-public sealed partial class HayLoad : Aggregate<HayLoadId>, IHasTimestamps, IVersioned, IDeletable
+public sealed partial class HayLoad : Aggregate<HayLoadId>, IHasTimestamps, IVersioned
 {
     private HayLoad() { } // EF materialization
 
@@ -16,11 +16,13 @@ public sealed partial class HayLoad : Aggregate<HayLoadId>, IHasTimestamps, IVer
     [Range(1, 100)]
     public int Bales { get; private set; }
 
-    private static HayLoad Deliver(string meadow, int bales) => new() { Field = meadow, Bales = bales };
+    public static Task<HayLoad> Deliver(string meadow, int bales) => Create<HayLoad>(() => new HayLoad { Field = meadow, Bales = bales });
+
+    public new void Delete() => base.Delete();
 }
 
 // A bale of a load, tagged: the rows an app adds on its own context after the load's entry, or clears with DeleteWhere.
-public sealed class HayBale : Aggregate<Guid>, IHasTimestamps, IVersioned, IDeletable
+public sealed class HayBale : Aggregate<Guid>, IHasTimestamps, IVersioned
 {
     private HayBale() { } // EF materialization
 
@@ -31,4 +33,6 @@ public sealed class HayBale : Aggregate<Guid>, IHasTimestamps, IVersioned, IDele
     public string Tag { get; private set; } = "";
 
     public static HayBale Of(HayLoadId load, string tag) => new() { Load = load, Tag = tag };
+
+    public new void Delete() => base.Delete();
 }

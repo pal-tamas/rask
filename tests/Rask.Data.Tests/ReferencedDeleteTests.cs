@@ -6,7 +6,7 @@ using Rask.Cqrs;
 namespace Rask.Data.Tests;
 
 /// <summary>Referenced by a row the model maps: the relationship says what a refused delete means.</summary>
-public sealed class Trailer : Aggregate<int>, IHasTimestamps, IVersioned, IUpdatable, IDeletable
+public sealed class Trailer : Aggregate<int>, IHasTimestamps, IVersioned
 {
     public const string OnADocket = "A pótkocsi nem törölhető, mert szállítólevél hivatkozik rá. Előbb törölje a rá hivatkozó tételeket, vagy állítsa át őket máshová.";
 
@@ -20,19 +20,23 @@ public sealed class Trailer : Aggregate<int>, IHasTimestamps, IVersioned, IUpdat
         builder.HasMany<Docket>().WithOne()
             .HasForeignKey(d => d.TrailerId)
             .OnDelete(DeleteBehavior.Restrict, OnADocket);
+
+    public new void Delete() => base.Delete();
 }
 
-public sealed class Docket : Aggregate<int>, IHasTimestamps, IVersioned, IUpdatable, IDeletable
+public sealed class Docket : Aggregate<int>, IHasTimestamps, IVersioned
 {
     private Docket() { }
 
     public int TrailerId { get; private set; }
 
     public static Docket For(int trailerId) => new() { TrailerId = trailerId };
+
+    public new void Delete() => base.Delete();
 }
 
 /// <summary>Referenced by a table the model does not map: no names to say, so the neutral sentence.</summary>
-public sealed class Tractor : Aggregate<int>, IHasTimestamps, IVersioned, IUpdatable, IDeletable
+public sealed class Tractor : Aggregate<int>, IHasTimestamps, IVersioned
 {
     public const string InUse = ModelSentences.InUseMessage;
 
@@ -41,10 +45,12 @@ public sealed class Tractor : Aggregate<int>, IHasTimestamps, IVersioned, IUpdat
     public string Plate { get; private set; } = "";
 
     public static Tractor Plated(string plate) => new() { Plate = plate };
+
+    public new void Delete() => base.Delete();
 }
 
 /// <summary>Referenced, and says nothing about it.</summary>
-public sealed class Garage : Aggregate<int>, IHasTimestamps, IVersioned, IUpdatable, IDeletable
+public sealed class Garage : Aggregate<int>, IHasTimestamps, IVersioned
 {
     private Garage() { }
 
@@ -54,19 +60,23 @@ public sealed class Garage : Aggregate<int>, IHasTimestamps, IVersioned, IUpdata
 
     public static void Configure(EntityTypeBuilder<Garage> builder) =>
         builder.HasMany<Bay>().WithOne().HasForeignKey(b => b.GarageId).OnDelete(DeleteBehavior.Restrict);
+
+    public new void Delete() => base.Delete();
 }
 
-public sealed class Bay : Aggregate<int>, IHasTimestamps, IVersioned, IUpdatable, IDeletable
+public sealed class Bay : Aggregate<int>, IHasTimestamps, IVersioned
 {
     private Bay() { }
 
     public int GarageId { get; private set; }
 
     public static Bay In(int garageId) => new() { GarageId = garageId };
+
+    public new void Delete() => base.Delete();
 }
 
 /// <summary>Two relationships with a sentence each, and one without: SQLite cannot say which refused.</summary>
-public sealed class Yard : Aggregate<int>, IHasTimestamps, IVersioned, IUpdatable, IDeletable
+public sealed class Yard : Aggregate<int>, IHasTimestamps, IVersioned
 {
     public const string HasAGate = "The yard still has a gate.";
     public const string HasAFence = "The yard still has a fence.";
@@ -84,38 +94,46 @@ public sealed class Yard : Aggregate<int>, IHasTimestamps, IVersioned, IUpdatabl
         builder.HasMany<Fence>().WithOne().HasForeignKey(f => f.YardId).OnDelete(DeleteBehavior.Restrict, HasAFence);
         builder.HasMany<Shed>().WithOne().HasForeignKey(s => s.YardId).OnDelete(DeleteBehavior.Restrict);
     }
+
+    public new void Delete() => base.Delete();
 }
 
 /// <summary>On a yard through a relationship with no sentence of its own.</summary>
-public sealed class Shed : Aggregate<int>, IHasTimestamps, IVersioned, IUpdatable, IDeletable
+public sealed class Shed : Aggregate<int>, IHasTimestamps, IVersioned
 {
     private Shed() { }
 
     public int YardId { get; private set; }
 
     public static Shed Of(int yardId) => new() { YardId = yardId };
+
+    public new void Delete() => base.Delete();
 }
 
-public sealed class Gate : Aggregate<int>, IHasTimestamps, IVersioned, IUpdatable, IDeletable
+public sealed class Gate : Aggregate<int>, IHasTimestamps, IVersioned
 {
     private Gate() { }
 
     public int YardId { get; private set; }
 
     public static Gate Of(int yardId) => new() { YardId = yardId };
+
+    public new void Delete() => base.Delete();
 }
 
-public sealed class Fence : Aggregate<int>, IHasTimestamps, IVersioned, IUpdatable, IDeletable
+public sealed class Fence : Aggregate<int>, IHasTimestamps, IVersioned
 {
     private Fence() { }
 
     public int YardId { get; private set; }
 
     public static Fence Of(int yardId) => new() { YardId = yardId };
+
+    public new void Delete() => base.Delete();
 }
 
 /// <summary>Soft-deleted: the row stays, so the database is never asked.</summary>
-public sealed class Forwarder : Aggregate<int>, IHasTimestamps, IVersioned, IUpdatable, ISoftDeletes
+public sealed class Forwarder : Aggregate<int>, IHasTimestamps, IVersioned, ISoftDeletes
 {
     public const string HasAnAgreement = "The forwarder still has an agreement.";
 
@@ -129,15 +147,19 @@ public sealed class Forwarder : Aggregate<int>, IHasTimestamps, IVersioned, IUpd
         builder.HasMany<Agreement>().WithOne()
             .HasForeignKey(a => a.ForwarderId)
             .OnDelete(DeleteBehavior.Restrict, HasAnAgreement);
+
+    public new void Delete() => base.Delete();
 }
 
-public sealed class Agreement : Aggregate<int>, IHasTimestamps, IVersioned, IUpdatable, IDeletable
+public sealed class Agreement : Aggregate<int>, IHasTimestamps, IVersioned
 {
     private Agreement() { }
 
     public int ForwarderId { get; private set; }
 
     public static Agreement With(int forwarderId) => new() { ForwarderId = forwarderId };
+
+    public new void Delete() => base.Delete();
 }
 
 /// <summary>

@@ -11,7 +11,7 @@ namespace Rask.Providers.E2E.Tests;
 /// A table that already exists, mapped as it is: <c>Destinations (Id int IDENTITY, Name nvarchar(255) NOT NULL,
 /// TenantId int NULL)</c> with a unique index over <c>(Name, TenantId)</c>, and none of Rask's own columns.
 /// </summary>
-public sealed class Destination : Aggregate<int>, IDeletable, IBelongsTo<Agency>
+public sealed class Destination : Aggregate<int>, IBelongsTo<Agency>
 {
     public const string NameTaken = "Ilyen néven már létezik viszonylat.";
 
@@ -37,6 +37,8 @@ public sealed class Destination : Aggregate<int>, IDeletable, IBelongsTo<Agency>
             .IsUnique(NameTaken)
             .HasFilter("[TenantId] IS NOT NULL");
     }
+
+    public new void Delete() => base.Delete();
 }
 
 /// <summary>The name as the domain holds it: one value, stored as the <c>Name</c> column it always was.</summary>

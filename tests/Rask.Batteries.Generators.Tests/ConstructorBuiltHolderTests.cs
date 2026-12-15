@@ -23,10 +23,12 @@ public class ConstructorBuiltHolderTests
 
     private const string Parcel = """
 
-        public sealed class Parcel : Aggregate<Guid>, IHasTimestamps, IVersioned, IDeletable
+        public sealed class Parcel : Aggregate<Guid>, IHasTimestamps, IVersioned
         {
             private Parcel() { }
             public Route Route { get; private set; } = null!;
+
+            public new void Delete() => base.Delete();
         }
         """;
 
@@ -94,12 +96,14 @@ public class ConstructorBuiltHolderTests
                 public Route Route { get; private set; } = null!;
                 public string Deck { get; private set; } = "";
             }
-            public sealed class Parcel : Aggregate<Guid>, IHasTimestamps, IVersioned, IDeletable
+            public sealed class Parcel : Aggregate<Guid>, IHasTimestamps, IVersioned
             {
                 private readonly List<Stop> _stops = [];
                 private Parcel() { }
                 public Hold Hold { get; private set; } = null!;
                 public IReadOnlyList<Stop> Stops => _stops;
+
+                public new void Delete() => base.Delete();
             }
             public sealed class Stop : Entity<Guid>
             {
@@ -118,16 +122,20 @@ public class ConstructorBuiltHolderTests
     {
         var diagnostics = Rask103("""
             public sealed record Route(Label Label, string Carrier);
-            public sealed class Parcel : Aggregate<Guid>, IHasTimestamps, IVersioned, IDeletable
+            public sealed class Parcel : Aggregate<Guid>, IHasTimestamps, IVersioned
             {
                 private Parcel() { }
                 public Route Route { get; private set; } = null!;
                 public Route Return { get; private set; } = null!;
+
+                public new void Delete() => base.Delete();
             }
-            public sealed class Pallet : Aggregate<Guid>, IHasTimestamps, IVersioned, IDeletable
+            public sealed class Pallet : Aggregate<Guid>, IHasTimestamps, IVersioned
             {
                 private Pallet() { }
                 public Route Route { get; private set; } = null!;
+
+                public new void Delete() => base.Delete();
             }
             """);
 
@@ -139,13 +147,15 @@ public class ConstructorBuiltHolderTests
     {
         var diagnostics = Rask103("""
             public sealed record Route(Label Label, string Carrier);
-            public sealed class Parcel : Aggregate<Guid>, IHasTimestamps, IVersioned, IDeletable
+            public sealed class Parcel : Aggregate<Guid>, IHasTimestamps, IVersioned
             {
                 private readonly List<Route> _routes = [];
                 private Parcel() { }
                 [NotMapped] public Route? Planned { get; private set; }
                 public IReadOnlyList<Route> Routes => _routes;
                 public string Title { get; private set; } = "";
+
+                public new void Delete() => base.Delete();
             }
             public sealed class Notebook
             {

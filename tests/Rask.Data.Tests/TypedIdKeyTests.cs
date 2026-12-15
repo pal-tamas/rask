@@ -11,11 +11,13 @@ public readonly partial record struct TerminalId(int Value);
 public readonly partial record struct BarrelId(Guid Value);
 
 // An id over an int keys an identity column: the store numbers the terminal, as it would an int key.
-public sealed class Terminal : Aggregate<TerminalId>, IUpdatable
+public sealed partial class Terminal : Aggregate<TerminalId>
 {
     private Terminal() { }
 
     public string Name { get; private set; } = "";
+
+    public static Task<Terminal> Create(CreateRequest r) => Create<Terminal>(r);
 }
 
 // An id over a Guid is the application's, made in the factory — and held by another aggregate, it is the same type.

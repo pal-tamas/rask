@@ -7,9 +7,8 @@ richer than a create, an update or a delete is EF Core exactly as you know it.
 
 - **`Aggregate<TId>` and `Entity<TId>`**: domain-driven design's building blocks as base classes. An entity carries
   `Id`; an aggregate adds domain events. Everything else is a **trait** the class says, an interface beside the base read like a sentence, in any order —
-  `Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdatable, IDeletable` is the CRUD shape `rask new` scaffolds: `IHasTimestamps`
-  (or `IHasCreatedAt` / `IHasUpdatedAt`), `IVersioned`, `IUpdatable`, `IDeletable` or `ISoftDeletes`,
-  `IBelongsTo<Tenant>`. A bare `Aggregate<Guid>` has none of them. A source generator finds every one and
+  `Aggregate<Guid>, IHasTimestamps, IVersioned` plus three public one-liners (`Create`, `Update`, `Delete`) is the CRUD shape `rask new` scaffolds: `IHasTimestamps`
+  (or `IHasCreatedAt` / `IHasUpdatedAt`), `IVersioned`, `ISoftDeletes` (storage only), `IBelongsTo<Tenant>`. A bare `Aggregate<Guid>` has none of them. A source generator finds every one and
   builds the model, so nothing is scanned or reflected and a trimmed publish cannot quietly drop a table.
 - **Value objects that compare by value**: a record, a record struct, or a class on `ValueObject` an entity holds maps as an
   EF **complex type**, columns on the owner's row. **Strongly-typed ids** get a generated value converter with
@@ -20,13 +19,13 @@ richer than a create, an update or a delete is EF Core exactly as you know it.
   **Every read is untracked and opens and disposes its own context**, which is what makes them safe on a
   page that lives as long as a browser's socket. `AsQueryable()` is a standard `IQueryable<T>` that opens a
   context per execution: hand it to a data grid and it sorts and pages in the database.
-- **A generated `Create` and `Update`**: an aggregate that writes no factory gets `Product.Create(…)` (and `Product.New(…)`),
-  one parameter per stored property, and an `IUpdatable` one with no `Update` gets `Product.Update(id, version, …)`.
+- **`Create`, `Update` and `Delete` opened by one-liners**: `public static Task<Product> Create(CreateRequest r) => Create<Product>(r);`, `public void Update(UpdateRequest r) => base.Update(r);` and `public new void Delete() => base.Delete();` give `Product.Create(…)` (and `Product.New(…)`),
+  one parameter per stored property, `Product.Update(id, version, …)` and `Product.Delete(id, version)`; the mapping is generated at compile time, and an aggregate without an opener has no such entry.
   A form is over an entry — `Form.For(Product.Create)`, `Form.For(Product.Update, id)` — its fields the entry's
   parameters, the edit form filled from the stored aggregate, every rule the aggregate's asked as a field is left.
 - **Writes off the type**: `Product.Create(…)`, `Product.Update(id, version, …)`, `Product.Update(id, p => …)`, each
   operation's entry by its name, `Product.New(…)` then `product.Save()`, and `Product.Delete(id, version)`, which removes
-  the row under `IDeletable` (or stamps `DeletedAt` under `ISoftDeletes`; with neither there is no delete at all). The
+  the row (or stamps `DeletedAt` under `ISoftDeletes`) once the aggregate opens `Delete`; without the opener there is no delete at all. The
   id is never a form's field; a stale `Version` is refused (`IVersioned`). Each takes an optional `DbContext` to join a
   caller's transaction.
 - **Find, change, Save**: `var order = await Order.Find(id);` loads the aggregate whole (a filtered query by key,
@@ -57,8 +56,12 @@ richer than a create, an update or a delete is EF Core exactly as you know it.
 ## Use
 
 ```csharp
-public sealed class Product : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdatable, IDeletable
+public sealed partial class Product : Aggregate<Guid>, IHasTimestamps, IVersioned
 {
+    public static Task<Product> Create(CreateRequest r) => Create<Product>(r);
+    public void Update(UpdateRequest r) => base.Update(r);
+    public new void Delete() => base.Delete();
+
     [Required, MaxLength(200)]
     public string Name { get; private set; } = "";
     public Money Price { get; private set; } = new(0m, "EUR");

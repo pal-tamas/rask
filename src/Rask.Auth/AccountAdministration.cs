@@ -190,6 +190,8 @@ internal sealed class AccountAdministration<TUser, TKey>(
                 db.Remove(passkey);
             }
 
+            // The user's own Delete() first — the app's, when it checks or records something — then the row.
+            user.Delete();
             db.Remove(user);
 
             // One save: the user, their sessions and their passkeys go together or not at all.

@@ -19,21 +19,25 @@ public class ReadModelGeneratorTests
         using Rask.Data;
         namespace Shop;
 
-        public sealed class Customer : Aggregate<Guid>, IHasTimestamps, IVersioned, IDeletable
+        public sealed class Customer : Aggregate<Guid>, IHasTimestamps, IVersioned
         {
             private Customer() { }
             public string Country { get; private set; } = "";
+
+            public new void Delete() => base.Delete();
         }
 
-        public sealed class User : Aggregate<Guid>, IHasTimestamps, IVersioned, IDeletable
+        public sealed class User : Aggregate<Guid>, IHasTimestamps, IVersioned
         {
             private User() { }
             public string Name { get; private set; } = "";
+
+            public new void Delete() => base.Delete();
         }
 
         public sealed record Money(decimal Amount, string Currency);
 
-        public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned, IDeletable
+        public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned
         {
             private readonly List<OrderLine> _lines = [];
             private Order() { }
@@ -44,6 +48,8 @@ public class ReadModelGeneratorTests
             public Money Total { get; private set; } = new(0m, "EUR");
             public IReadOnlyCollection<OrderLine> Lines => _lines;
             public bool IsEmpty => _lines.Count == 0;
+
+            public new void Delete() => base.Delete();
         }
 
         public sealed class OrderLine : Entity<Guid>
@@ -406,14 +412,18 @@ public class ReadModelGeneratorTests
             using System;
             using Rask.Data;
             namespace Shop;
-            public sealed class Customer : Aggregate<Guid>, IHasTimestamps, IVersioned, IDeletable
+            public sealed class Customer : Aggregate<Guid>, IHasTimestamps, IVersioned
             {
                 private Customer() { }
+
+                public new void Delete() => base.Delete();
             }
-            public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned, IDeletable
+            public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned
             {
                 private Order() { }
                 public int CustomerId { get; private set; }
+
+                public new void Delete() => base.Delete();
             }
             """);
 
@@ -443,7 +453,7 @@ public class ReadModelGeneratorTests
             private Fueling() { }
             public decimal Quantity { get; private set; }
         }
-        public sealed class Distribution : Aggregate<string>, IDeletable
+        public sealed class Distribution : Aggregate<string>
         {
             private Distribution() { }
             public string FromFuelingId { get; private set; } = "";
@@ -451,6 +461,8 @@ public class ReadModelGeneratorTests
             public string? FuelingId { get; private set; }
             public string VirtualTankId { get; private set; } = "";
             public decimal Quantity { get; private set; }
+
+            public new void Delete() => base.Delete();
         }
         """;
 
@@ -594,11 +606,13 @@ public class ReadModelGeneratorTests
             using System;
             using Rask.Data;
             namespace Shop;
-            public sealed class Category : Aggregate<Guid>, IHasTimestamps, IVersioned, IDeletable
+            public sealed class Category : Aggregate<Guid>, IHasTimestamps, IVersioned
             {
                 private Category() { }
                 public Guid? ParentId { get; private set; }
                 public Guid? CategoryId { get; private set; }
+
+                public new void Delete() => base.Delete();
             }
             """);
 
@@ -616,10 +630,12 @@ public class ReadModelGeneratorTests
             using System;
             using Rask.Data;
             namespace Shop;
-            public sealed class Supply : Aggregate<int>, IHasTimestamps, IVersioned, IDeletable
+            public sealed class Supply : Aggregate<int>, IHasTimestamps, IVersioned
             {
                 private Supply() { }
                 public int? SumSupplyId { get; private set; }
+
+                public new void Delete() => base.Delete();
             }
             """);
 
@@ -637,24 +653,30 @@ public class ReadModelGeneratorTests
         using Rask.Data;
         namespace Shop;
 
-        public sealed class Invoice : Aggregate<Guid>, IHasTimestamps, IVersioned, IDeletable, IBelongsTo<GuidTenant>
+        public sealed class Invoice : Aggregate<Guid>, IHasTimestamps, IVersioned, IBelongsTo<GuidTenant>
         {
             private Invoice() { }
             public string Number { get; private set; } = "";
+
+            public new void Delete() => base.Delete();
         }
 
-        public sealed class Receipt : Aggregate<Guid>, IHasTimestamps, IVersioned, IDeletable, IBelongsTo<GuidTenant>
+        public sealed class Receipt : Aggregate<Guid>, IHasTimestamps, IVersioned, IBelongsTo<GuidTenant>
         {
             private Receipt() { }
             public Guid? TenantId { get; private set; }
             public string Number { get; private set; } = "";
+
+            public new void Delete() => base.Delete();
         }
 
-        public sealed class Delivery : Aggregate<Guid>, IHasTimestamps, IVersioned, IDeletable
+        public sealed class Delivery : Aggregate<Guid>, IHasTimestamps, IVersioned
         {
             private Delivery() { }
             public Guid? TenantId { get; set; }
             public string Number { get; private set; } = "";
+
+            public new void Delete() => base.Delete();
         }
 
         public sealed class Tank : Aggregate<int>, IBelongsTo<IntTenant>
@@ -774,8 +796,8 @@ public class ReadModelGeneratorTests
     [InlineData("IHasUpdatedAt", "CreatedAt")]
     [InlineData("IHasTimestamps", "Version")]
     [InlineData("IHasTimestamps, IVersioned", "DeletedAt")]
-    [InlineData("IHasTimestamps, IVersioned, IDeletable", "DeletedAt")]
-    public void A_column_the_class_does_not_say_is_not_on_the_read_face(string traits, string column)
+    [InlineData("IHasTimestamps, IVersioned", "DeletedAt", "public new void Delete() => base.Delete();")]
+    public void A_column_the_class_does_not_say_is_not_on_the_read_face(string traits, string column, string member = "")
     {
         var run = Run($$"""
             using System;
@@ -785,6 +807,7 @@ public class ReadModelGeneratorTests
             {
                 private Depot() { }
                 public string Name { get; private set; } = "";
+                {{member}}
             }
             """);
 

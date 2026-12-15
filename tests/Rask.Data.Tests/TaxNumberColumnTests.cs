@@ -7,7 +7,7 @@ namespace Rask.Data.Tests;
 public sealed partial record PartnerVatNumber(string Value) : TaxNumber(Value, Region: "HU");
 
 /// <summary>A partner, its tax number one column.</summary>
-public sealed class TradingPartner : Aggregate<int>, IUpdatable
+public sealed class TradingPartner : Aggregate<int>
 {
     private TradingPartner() { }
 

@@ -31,7 +31,7 @@ public sealed partial class Wharf : Aggregate<Guid>, IVersioned, IBelongsTo<Ledg
         b.HasOne<WharfOperator>().WithMany().HasForeignKey(x => x.WharfOperatorId);
     }
 
-    private static Wharf Build(string name) => new() { Name = name };
+    public static Task<Wharf> Build(string name) => Create<Wharf>(() => new Wharf { Name = name });
 }
 
 /// <summary>A tenant's company that runs wharves.</summary>

@@ -125,13 +125,17 @@ internal static partial class ProjectGenerator
             steps.Append("configuration class, no registration, no id type: name one, and Rask generates it as a\n");
             steps.Append("typed id over a Guid, which Rask gives the row where it is built (time-ordered, version 7), before\n");
             steps.Append("the row is ever saved:\n");
-            steps.Append("\n  public sealed class Product : Aggregate<ProductId>, IHasTimestamps, IVersioned, IUpdatable, IDeletable\n");
+            steps.Append("\n  public sealed partial class Product : Aggregate<ProductId>, IHasTimestamps, IVersioned\n");
             steps.Append("  {\n");
             steps.Append("      public string Name { get; private set; } = \"\";\n");
+            steps.Append('\n');
+            steps.Append("      public static Task<Product> Create(CreateRequest r) => Create<Product>(r);\n");
+            steps.Append("      public void Update(UpdateRequest r) => base.Update(r);\n");
+            steps.Append("      public new void Delete() => base.Delete();\n");
             steps.Append("  }\n");
             steps.Append("\nThen `rask db add <Name>`; the app applies the migration to app.db when it starts. Read it off\n");
-            steps.Append("its generated read face — Product.Where(...) — and write it through the entries generated\n");
-            steps.Append("from what it stores — Product.Create(name), Product.Update(id, version, name),\n");
+            steps.Append("its generated read face — Product.Where(...) — and write it through the entries its three\n");
+            steps.Append("one-liners open — Product.Create(name), Product.Update(id, version, name),\n");
             steps.Append("Product.Delete(id, version) — or a form over one: Form.For(Product.Create),\n");
             steps.Append("Form.For(Product.Update, id).\n");
         }

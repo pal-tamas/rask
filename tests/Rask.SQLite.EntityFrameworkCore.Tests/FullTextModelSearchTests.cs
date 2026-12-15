@@ -114,9 +114,11 @@ public sealed class FullTextModelSearchTests : IDisposable
     }
 }
 
-internal sealed class Post : Aggregate<int>, IHasTimestamps, IVersioned, IDeletable
+internal sealed class Post : Aggregate<int>, IHasTimestamps, IVersioned
 {
     public string Title { get; private set; } = string.Empty;
 
     public string Body { get; private set; } = string.Empty;
+
+    public new void Delete() => base.Delete();
 }

@@ -1,17 +1,19 @@
 namespace Rask.Data.Tests;
 
 // A filed return: the aggregate whose own business state holds the fills it claims (HeldByTests).
-public sealed class LedgerReturn : Aggregate<Guid>, IVersioned, IDeletable
+public sealed class LedgerReturn : Aggregate<Guid>, IVersioned
 {
     private LedgerReturn() { } // EF materialization
 
     public string Name { get; private set; } = "";
 
     public static LedgerReturn Named(string name) => new() { Name = name };
+
+    public new void Delete() => base.Delete();
 }
 
 // A fill a filed return may hold: while held it neither changes (but for its HeldBy) nor goes — the Eszaf shape.
-public sealed class HeldFill : Aggregate<Guid>, IVersioned, IDeletable
+public sealed class HeldFill : Aggregate<Guid>, IVersioned
 {
     public const string Kept = "A filed return holds it: it cannot change.";
     public const string Stays = "A filed return holds it: it cannot be deleted.";
@@ -68,6 +70,8 @@ public sealed class HeldFill : Aggregate<Guid>, IVersioned, IDeletable
             yield return Problem.Whole(Stays);
         }
     }
+
+    public new void Delete() => base.Delete();
 }
 
 // A part of a fill: a change to one is a change of the fill's Parts.

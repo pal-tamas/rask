@@ -610,6 +610,7 @@ Rask.Auth.AccountWrite.Unconfirms.get -> bool
 Rask.Auth.IAccount
 Rask.Auth.IAccount.AccountId.get -> System.Guid
 Rask.Auth.IAccount.Claims() -> System.Collections.Generic.IEnumerable<System.Security.Claims.Claim!>!
+Rask.Auth.IAccount.Delete() -> void
 Rask.Auth.IAccount.Email.get -> string!
 Rask.Auth.IAccount.EmailConfirmedAt.get -> Rask.Values.Timestamp?
 Rask.Auth.IAccount.GrantRole(Rask.Role role) -> void
@@ -625,3 +626,4 @@ Rask.Auth.AccountEntries
 static Rask.Auth.AccountEntries.Create<TUser, TKey>(Microsoft.AspNetCore.Authorization.IAuthorizeData![]? rule, string! name, string! password, System.Action<TUser!>? apply, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TUser!>!
 static Rask.Auth.AccountEntries.Delete<TUser, TKey>(Microsoft.AspNetCore.Authorization.IAuthorizeData![]? rule, TKey id, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 static Rask.Auth.AccountEntries.Update<TUser, TKey>(Microsoft.AspNetCore.Authorization.IAuthorizeData![]? rule, TKey id, int? version, string! name, string? password, System.Action<TUser!>? apply, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TUser!>!
+Rask.Auth.Passkey.Delete() -> void

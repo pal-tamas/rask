@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Rask.Data.Tests;
 
 /// <summary>A root that names Timestamps, so it carries both — and its children carry none.</summary>
-public sealed class Roster : Aggregate<Guid>, IHasTimestamps, IVersioned, IDeletable
+public sealed class Roster : Aggregate<Guid>, IHasTimestamps, IVersioned
 {
     private readonly List<RosterSlot> _slots = [];
     private readonly List<RosterBadge> _badges = [];
@@ -27,6 +27,8 @@ public sealed class Roster : Aggregate<Guid>, IHasTimestamps, IVersioned, IDelet
     public void Open(string slot) => _slots.Add(RosterSlot.Holding(slot, "new"));
 
     public void Close(string slot) => _slots.RemoveAll(s => s.Label == slot);
+
+    public new void Delete() => base.Delete();
 }
 
 /// <summary>A child that names no timestamps, so it has none.</summary>

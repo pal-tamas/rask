@@ -6,7 +6,7 @@ namespace Rask.Data.Tests;
 
 // A partial aggregate whose public methods are operations and whose non-public factory is born through its generated
 // entry; sealing it takes a captain or an admiral, planning one an admiral (OperationEntryTests).
-public sealed partial class Expedition : Aggregate<Guid>, IVersioned, IDeletable
+public sealed partial class Expedition : Aggregate<Guid>, IVersioned
 {
     private Expedition() { } // EF materialization
 
@@ -63,8 +63,10 @@ public sealed partial class Expedition : Aggregate<Guid>, IVersioned, IDeletable
     }
 
     [Authorize(Roles = "Admiral")]
-    private static Expedition Plan(string title, int seats) => new() { Title = title, Seats = seats };
+    public static Task<Expedition> Plan(string title, int seats) => Create<Expedition>(() => new Expedition { Title = title, Seats = seats });
 
     // The tests' own way to a stored expedition, past the factory's roles.
-    internal static Expedition Planned(string title, int seats) => Plan(title, seats);
+    internal static Expedition Planned(string title, int seats) => new() { Title = title, Seats = seats };
+
+    public new void Delete() => base.Delete();
 }

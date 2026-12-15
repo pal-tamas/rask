@@ -4,7 +4,7 @@ namespace Rask.Data.Tests;
 
 // Behaviour on the model, of the kind an application actually writes: a guard, a state change, an event
 // — and one method that has to ask the database something before it can decide.
-public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdatable, ISoftDeletes
+public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned, ISoftDeletes
 {
     private Order() { } // EF materialization
 
@@ -59,6 +59,8 @@ public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdata
         Cancel(when);
         return true;
     }
+
+    public new void Delete() => base.Delete();
 }
 
 public enum OrderStatus
@@ -68,7 +70,7 @@ public enum OrderStatus
     Cancelled,
 }
 
-public sealed class Shipment : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdatable, ISoftDeletes
+public sealed class Shipment : Aggregate<Guid>, IHasTimestamps, IVersioned, ISoftDeletes
 {
     private Shipment() { }
 
@@ -78,6 +80,8 @@ public sealed class Shipment : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpd
 
     public static Shipment For(Guid orderId, bool dispatched) =>
         new() { OrderId = orderId, Dispatched = dispatched };
+
+    public new void Delete() => base.Delete();
 }
 
 public sealed record OrderCancelled(Guid Id) : IEvent;

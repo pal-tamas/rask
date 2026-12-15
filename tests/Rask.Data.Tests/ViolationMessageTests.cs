@@ -5,7 +5,7 @@ using Rask.Cqrs;
 namespace Rask.Data.Tests;
 
 /// <summary>A tenant-scoped table whose unique indexes say what a collision means — and one that does not.</summary>
-public sealed class Lane : Aggregate<int>, IUpdatable, IDeletable, IBelongsTo<GuidShop>
+public sealed class Lane : Aggregate<int>, IBelongsTo<GuidShop>
 {
     public const string NameTaken = "Ilyen néven már létezik viszonylat.";
     public const string CodeTaken = "This code is already in use.";
@@ -56,10 +56,12 @@ public sealed class Lane : Aggregate<int>, IUpdatable, IDeletable, IBelongsTo<Gu
         // No message: the provider's error, as it always was.
         builder.HasIndex(l => new { l.TenantId, l.Slug }).IsUnique();
     }
+
+    public new void Delete() => base.Delete();
 }
 
 /// <summary>One table for everybody, with one unique column.</summary>
-public sealed class Badge : Aggregate<int>, IHasTimestamps, IVersioned, IUpdatable, IDeletable
+public sealed class Badge : Aggregate<int>, IHasTimestamps, IVersioned
 {
     public const string SerialTaken = "That serial number is already registered.";
 
@@ -71,6 +73,8 @@ public sealed class Badge : Aggregate<int>, IHasTimestamps, IVersioned, IUpdatab
 
     public static void Configure(EntityTypeBuilder<Badge> builder) =>
         builder.HasIndex(b => b.Serial).IsUnique(SerialTaken);
+
+    public new void Delete() => base.Delete();
 }
 
 /// <summary>

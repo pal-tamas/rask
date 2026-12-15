@@ -31,7 +31,7 @@ public sealed class DbTransactionHandsBackContextTests : IDisposable
         }, cancellationToken: TestContext.Current.CancellationToken);
         await Db.Transaction(async () =>
         {
-            await GeneratedModelWrites.Delete<Widget>(anvil.Id, version: null, db: db, cancellationToken: TestContext.Current.CancellationToken);
+            await GeneratedModelWrites.Delete<Widget>(anvil.Id, version: null, static x => x.Delete(), db: db, cancellationToken: TestContext.Current.CancellationToken);
             await db.SaveChangesAsync(TestContext.Current.CancellationToken);
         }, cancellationToken: TestContext.Current.CancellationToken);
         db.Add(Widget.Create("hammer"));

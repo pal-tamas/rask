@@ -17,8 +17,9 @@ public class BroadcastConstGeneratorTests
             using System;
             using Rask.Data;
             namespace Shop;
-            public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned, IDeletable, IBroadcasts
+            public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned, IBroadcasts
             {
+                public new void Delete() => base.Delete();
             }
             """);
 
@@ -40,13 +41,14 @@ public class BroadcastConstGeneratorTests
             namespace Shop;
             public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned, ISoftDeletes
             {
+                public new void Delete() => base.Delete();
             }
             """);
 
         Assert.Empty(run.GeneratedCompileErrors());
 
         var conventions = run.GeneratedSource("__RaskConventions");
-        Assert.Contains("Declare(typeof(global::Shop.Order), (global::Rask.Data.TraitSet)71)", conventions, StringComparison.Ordinal);
+        Assert.Contains("Declare(typeof(global::Shop.Order), (global::Rask.Data.TraitSet)103)", conventions, StringComparison.Ordinal);
     }
 
     [Fact]

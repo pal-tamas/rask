@@ -10,15 +10,15 @@ namespace Rask.Batteries.Generators.Analyzers;
 
 /// <summary>
 ///     The CRUD names of an aggregate's writes, as Rails and Laravel name them: the factory is a private <c>Create</c>, the
-///     main edit <c>Update</c> (an <c>IUpdatable</c> aggregate's), the removal <c>Delete</c> (an <c>IDeletable</c> one's).
+///     main edit a public <c>Update</c>, the removal a public <c>Delete()</c>.
 /// </summary>
 /// <remarks>
 ///     <list type="bullet">
-///         <item>RASK136 — an aggregate says <c>IUpdatable</c> but has no public <c>Update</c>: there is no edit to enter.</item>
-///         <item>RASK137 — a public <c>Update</c> without <c>IUpdatable</c>: it gets no <c>X.Update(id, version, …)</c> entry.</item>
 ///         <item>RASK138 — a form's write named otherwise: a factory a form takes named other than <c>Create</c>, or the main
 ///         edit named <c>Change</c>.</item>
-///         <item>RASK173 — a factory that is not private, which a call would reach rather than its entry.</item>
+///         <item>RASK173 — a static method the caller can see that hands back the aggregate without going through the base
+///         <c>Create</c>, so unsaved.</item>
+///         <item>RASK357 — a private factory, which is no entry any more: the public opener is.</item>
 ///     </list>
 /// </remarks>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
@@ -34,32 +34,6 @@ public sealed class CrudNamesAnalyzer : DiagnosticAnalyzer
     internal const string UpdateName = "Update";
     internal const string ChangeName = "Change";
 
-    internal static readonly DiagnosticDescriptor Rask136 = new(
-        "RASK136",
-        "An aggregate says IUpdatable but has no Update, and none can be generated",
-        "'{0}' says IUpdatable, declares no public 'Update(…)', and stores something a generated Update cannot set (a "
-        + "secret, a child collection that is no HasMany, a grandchild, a key only the caller has) — write the edit as "
-        + "'public void Update(…)', or drop IUpdatable",
-        DiagnosticHelp.Category,
-        DiagnosticSeverity.Error,
-        isEnabledByDefault: true,
-        description: "IUpdatable gives an aggregate X.Update(id, version, …): its own public Update(…) run as one write, or — "
-                     + "when it writes none — one generated from what it stores. Said where neither can be, it promises an "
-                     + "entry that cannot exist.",
-        helpLinkUri: DiagnosticHelp.Link("RASK136"));
-
-    internal static readonly DiagnosticDescriptor Rask137 = new(
-        "RASK137",
-        "An aggregate's Update has no entry, as it does not say IUpdatable",
-        "'{0}.Update(…)' gets no 'X.Update(id, version, …)' entry, since '{0}' does not say IUpdatable — add IUpdatable",
-        DiagnosticHelp.Category,
-        DiagnosticSeverity.Warning,
-        isEnabledByDefault: true,
-        description: "The main edit of an aggregate is its public Update(…), and its generated entry X.Update(id, version, "
-                     + "…) exists only for an aggregate that says IUpdatable, as X.Delete exists only for an IDeletable one. "
-                     + "The quick-fix adds IUpdatable.",
-        helpLinkUri: DiagnosticHelp.Link("RASK137"));
-
     internal static readonly DiagnosticDescriptor Rask138 = new(
         "RASK138",
         "A form's write is not named Create or Update",
@@ -73,9 +47,24 @@ public sealed class CrudNamesAnalyzer : DiagnosticAnalyzer
                      + "included. A suggestion everywhere else; an error under <RaskStrict>.",
         helpLinkUri: DiagnosticHelp.Link("RASK138"));
 
+    internal static readonly DiagnosticDescriptor Rask357 = new(
+        "RASK357",
+        "A private factory is no entry any more",
+        "'{0}.{1}' is a private factory, which is no entry any more — make it the public opener: "
+        + "'public static Task<{0}> {1}(…) => Create<{0}>(() => …);'",
+        DiagnosticHelp.Category,
+        DiagnosticSeverity.Error,
+        isEnabledByDefault: true,
+        description: "An aggregate's create is its public opener — a static method whose body goes through the base Create "
+                     + "overloads — and that opener is the entry 'X.Create(…)'. A private static method that returns the "
+                     + "aggregate once got a generated entry of its name; it gets none now, so a call to it no longer "
+                     + "compiles. The quick-fix makes it the opener under the same name and parameters, so its call sites do "
+                     + "not change. A private builder the aggregate calls itself is a helper, and is left alone.",
+        helpLinkUri: DiagnosticHelp.Link("RASK357"));
+
     /// <inheritdoc />
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } =
-        ImmutableArray.Create(Rask136, Rask137, Rask138, OperationGenerator.Rask173);
+        ImmutableArray.Create(Rask138, OperationGenerator.Rask173, Rask357);
 
     /// <inheritdoc />
     public override void Initialize(AnalysisContext context)
@@ -99,24 +88,21 @@ public sealed class CrudNamesAnalyzer : DiagnosticAnalyzer
         }
 
         var methods = aggregate.GetMembers().OfType<IMethodSymbol>().ToList();
-        foreach (var factory in methods.Where(m => m.DeclaredAccessibility != Accessibility.Private && OperationGenerator.IsFactory(m, aggregate)))
+        foreach (var factory in methods.Where(m => OperationGenerator.IsFactory(m, aggregate) &&
+                                                   OpenerShape.CreateOpener(m, aggregate, static _ => null, context.CancellationToken) is null))
         {
-            context.ReportDiagnostic(Diagnostic.Create(
-                OperationGenerator.Rask173, factory.Locations.FirstOrDefault(), aggregate.Name, factory.Name, AccessibilityOf(factory)));
+            if (factory.DeclaredAccessibility != Accessibility.Private)
+            {
+                context.ReportDiagnostic(Diagnostic.Create(
+                    OperationGenerator.Rask173, factory.Locations.FirstOrDefault(), aggregate.Name, factory.Name, AccessibilityOf(factory)));
+            }
+            else if (!CalledWithin(aggregate, factory, context.CancellationToken))
+            {
+                context.ReportDiagnostic(Diagnostic.Create(Rask357, factory.Locations.FirstOrDefault(), aggregate.Name, factory.Name));
+            }
         }
 
-        var updates = methods.Where(m => Named(m, UpdateName) && OperationGenerator.IsOperation(m, aggregate)).ToList();
-        var updatable = AggregateShape.IsUpdatable(aggregate);
-        if (updatable && updates.Count == 0 && !OperationGenerator.CanGenerateUpdate(aggregate, context.Compilation, context.CancellationToken))
-        {
-            context.ReportDiagnostic(Diagnostic.Create(Rask136, aggregate.Locations.FirstOrDefault(), aggregate.Name));
-        }
-        else if (!updatable && updates.Count > 0)
-        {
-            context.ReportDiagnostic(Diagnostic.Create(Rask137, updates[0].Locations.FirstOrDefault(), aggregate.Name));
-        }
-
-        if (updates.Count > 0)
+        if (methods.Exists(m => Named(m, UpdateName) && OperationGenerator.IsOperation(m, aggregate)))
         {
             return;
         }
@@ -127,6 +113,18 @@ public sealed class CrudNamesAnalyzer : DiagnosticAnalyzer
                 Rask138, change.Locations.FirstOrDefault(), Renaming(ChangeName, UpdateName), aggregate.Name, ChangeName, "main edit", UpdateName));
         }
     }
+
+    // Whether the aggregate calls the private builder itself — an opener's `Create<X>(() => Built(…))` — which makes it a
+    // helper, not a factory waiting for an entry.
+    private static bool CalledWithin(INamedTypeSymbol aggregate, IMethodSymbol factory, System.Threading.CancellationToken cancellationToken) =>
+        aggregate.DeclaringSyntaxReferences.Any(r => r.GetSyntax(cancellationToken).DescendantNodes()
+            .OfType<Microsoft.CodeAnalysis.CSharp.Syntax.InvocationExpressionSyntax>()
+            .Any(call => call.Expression switch
+            {
+                Microsoft.CodeAnalysis.CSharp.Syntax.IdentifierNameSyntax identifier => string.Equals(identifier.Identifier.ValueText, factory.Name, StringComparison.Ordinal),
+                Microsoft.CodeAnalysis.CSharp.Syntax.MemberAccessExpressionSyntax member => string.Equals(member.Name.Identifier.ValueText, factory.Name, StringComparison.Ordinal),
+                _ => false,
+            } && !factory.DeclaringSyntaxReferences.Any(d => d.Span.Contains(call.Span) && d.SyntaxTree == call.SyntaxTree)));
 
     // `Form.For(Supply.Register)`: a factory's entry handed to a form under a name other than Create.
     private static void AnalyzeFormFactory(OperationAnalysisContext context)

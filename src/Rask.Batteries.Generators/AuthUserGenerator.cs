@@ -95,6 +95,7 @@ public sealed class AuthUserGenerator : IIncrementalGenerator
             keyName,
             TypedValueOf(key),
             DeclaresOwnClaims(symbol),
+            AggregateShape.DeclaresDelete(symbol),
             SymbolLocation.From(symbol));
     }
 
@@ -203,6 +204,19 @@ public sealed class AuthUserGenerator : IIncrementalGenerator
         return source.ToString();
     }
 
+    // An account can be deleted — its sessions and passkeys go with it — unless the user writes a Delete() of its own.
+    private static void AppendDelete(StringBuilder source, Candidate user)
+    {
+        if (user.HasOwnDelete)
+        {
+            return;
+        }
+
+        source.AppendLine("    /// <summary>Marks the account deleted: its next <c>Save()</c> deletes it, its sessions and passkeys with it.</summary>");
+        source.AppendLine("    public new void Delete() => base.Delete();");
+        source.AppendLine();
+    }
+
     // The account's members, in the user's own partial. Public where the app reads them, private where only the mapping
     // does (TenantKey), and the credentials changed through IAccount.Write alone.
     private static string Members(Candidate user)
@@ -225,7 +239,7 @@ public sealed class AuthUserGenerator : IIncrementalGenerator
 
         source.Append(
             $$"""
-            partial class {{user.Name}} : global::Rask.Data.IHasTimestamps, global::Rask.Data.IVersioned, global::Rask.Data.IDeletable, global::Rask.Auth.IAccount
+            partial class {{user.Name}} : global::Rask.Data.IHasTimestamps, global::Rask.Data.IVersioned, global::Rask.Auth.IAccount
             {
                 /// <summary>
                 /// The address, trimmed and lower-cased. What the account signs in with, and unique — unless a property says
@@ -253,6 +267,7 @@ public sealed class AuthUserGenerator : IIncrementalGenerator
                 private global::System.Guid TenantKey { get; set; }
 
             """);
+        AppendDelete(source, user);
         AppendRoles(source);
         AppendAccountCalls(source, user);
         AppendAccess(source, user);
@@ -442,5 +457,6 @@ public sealed class AuthUserGenerator : IIncrementalGenerator
         string Key,
         TypedIdValue TypedValue,
         bool HasOwnClaims,
+        bool HasOwnDelete,
         SymbolLocation? Location);
 }

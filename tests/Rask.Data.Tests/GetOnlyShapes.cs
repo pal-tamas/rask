@@ -39,7 +39,7 @@ public sealed record MeterBounds
 ///     A data-shaped meter: nothing in it assigns a value, so every one is <c>{ get; }</c> — the generated Create and Update make and
 ///     edits it, and EF Core loads it, through the backing fields.
 /// </summary>
-public sealed class Meter : Aggregate<MeterId>, IUpdatable, IDeletable
+public sealed partial class Meter : Aggregate<MeterId>
 {
     public string Serial { get; }
 
@@ -63,8 +63,13 @@ public sealed class Meter : Aggregate<MeterId>, IUpdatable, IDeletable
 
     public BelongsTo<Referenced.Quarry>? Site { get; }
 
+    public static Task<Meter> Create(CreateRequest r) => Create<Meter>(r);
+    public void Update(UpdateRequest r) => base.Update(r);
+
     /// <summary>Computed from the others: never a column.</summary>
     public string Display => Serial + " (" + Kind + ")";
+
+    public new void Delete() => base.Delete();
 }
 
 /// <summary>The same meter with every value behind a private setter.</summary>

@@ -6,7 +6,7 @@ namespace Rask.Data.Tests;
 public sealed partial record LcLabel(string Value) : Text(Value, MaxLength: 40);
 
 /// <summary>A crate of items: its lifecycle events are generated beside it — LcCrateCreated, LcCrateUpdated, LcCrateDeleted.</summary>
-public sealed class LcCrate : Aggregate<Guid>, IVersioned, IDeletable
+public sealed class LcCrate : Aggregate<Guid>, IVersioned
 {
     private readonly List<LcItem> _items = [];
 
@@ -28,6 +28,8 @@ public sealed class LcCrate : Aggregate<Guid>, IVersioned, IDeletable
     public void Weigh(int weight) => Weight = weight;
 
     public void Put(string name) => _items.Add(LcItem.Named(name));
+
+    public new void Delete() => base.Delete();
 }
 
 public sealed class LcItem : Entity<Guid>

@@ -24,7 +24,7 @@ public class AuthorizeMigrationCodeFixTests
         namespace Shop;
         public static class Roles { public const string Admin = "Admin"; }
         {{attributes}}
-        public sealed class Shelf : Aggregate<Guid>, IVersioned, IDeletable
+        public sealed class Shelf : Aggregate<Guid>, IVersioned
         {
             public string Name { get; private set; } = "";
             public void Empty() => Name = "";
@@ -33,8 +33,10 @@ public class AuthorizeMigrationCodeFixTests
                 await System.Threading.Tasks.Task.Yield();
                 yield break;
             }
-            private static Shelf Create(string name) => new() { Name = name };
+            public static System.Threading.Tasks.Task<Shelf> Create(string name) => Create<Shelf>(() => new Shelf { Name = name });
             {{configure}}
+
+            public new void Delete() => base.Delete();
         }
         """;
 
@@ -92,7 +94,7 @@ public class AuthorizeMigrationCodeFixTests
     }
 
     [Theory]
-    [InlineData("b.Operation(nameof(Create), roles: Roles.Admin);", "private static Shelf Create(")]
+    [InlineData("b.Operation(nameof(Create), roles: Roles.Admin);", "public static System.Threading.Tasks.Task<Shelf> Create(")]
     [InlineData("b.Operation(\"Delete\", roles: Roles.Admin);", "protected override async IAsyncEnumerable<Problem> Deleting()")]
     public async Task A_named_writes_roles_move_onto_its_method(string call, string method)
     {
@@ -149,17 +151,18 @@ public class AuthorizeMigrationCodeFixTests
     [Fact]
     public async Task A_May_of_a_write_it_cannot_see_names_it_by_its_name()
     {
-        var source = Shelf("") + """
+        // Create is a public opener the page sees; a private write it does not, so it is named by its name.
+        var source = Shelf("private void Restock() => Name = Name.Trim();") + """
 
             public static class Page
             {
-                public static async System.Threading.Tasks.Task<bool> Offers() => Shelf.MayCreate;
+                public static async System.Threading.Tasks.Task<bool> Offers() => Shelf.MayRestock;
             }
             """;
 
         var fixedSource = await CodeFixHarness.ApplyCompilerFixAsync(new MayToIsAuthorizedCodeFixProvider(), "CS0117", source, References);
 
-        Assert.Contains("=> await Current.IsAuthorized<Shelf>(\"Create\");", fixedSource, StringComparison.Ordinal);
+        Assert.Contains("=> await Current.IsAuthorized<Shelf>(\"Restock\");", fixedSource, StringComparison.Ordinal);
     }
 
     [Fact]

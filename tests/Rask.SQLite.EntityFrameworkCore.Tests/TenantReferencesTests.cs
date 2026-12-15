@@ -34,7 +34,7 @@ public sealed class Lorry : Aggregate<string>, IBelongsTo<Firm>
 }
 
 /// <summary>A tenant keyed by the text of a Guid, whose generated <c>Delete</c> says the neutral sentence when refused.</summary>
-public sealed class Guild : Aggregate<string>, IDeletable
+public sealed class Guild : Aggregate<string>
 {
     public const string InUse = ModelSentences.InUseMessage;
 
@@ -43,6 +43,8 @@ public sealed class Guild : Aggregate<string>, IDeletable
     public string Name { get; private set; } = "";
 
     public static Guild Named(Guid id, string name) => new() { Id = id.ToString(), Name = name };
+
+    public new void Delete() => base.Delete();
 }
 
 /// <summary>A guild's row, its tenant a Guid kept as text against the guild's text key.</summary>

@@ -7,7 +7,7 @@ namespace Rask.Data;
 ///     <para>
 ///         Nothing to implement — the interface is the declaration, read by the build:
 ///         <code>
-/// public sealed class Tenant : Aggregate&lt;int&gt;, IDeletable, ITenant { … }
+/// public sealed class Tenant : Aggregate&lt;int&gt;, ITenant { public new void Delete() =&gt; base.Delete(); … }
 ///         </code>
 ///         and from then on <c>Tenant.Current</c> is that tenant's read face (<c>TenantRead?</c>), with
 ///         <c>Tenant.Current?.Id</c> in the aggregate's own key type; <see langword="null" /> when the work belongs to

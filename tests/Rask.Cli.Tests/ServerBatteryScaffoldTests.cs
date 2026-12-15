@@ -306,7 +306,8 @@ public sealed class ServerBatteryScaffoldTests
         var next = ProjectGenerator.GenerateServer(
             Root, "App", BatterySelection.BatteriesOf(["data"]), Version).Notes ?? "";
 
-        Assert.Contains("Aggregate<ProductId>, IHasTimestamps, IVersioned, IUpdatable, IDeletable", next, StringComparison.Ordinal);
+        Assert.Contains("public sealed partial class Product : Aggregate<ProductId>, IHasTimestamps, IVersioned\n", next, StringComparison.Ordinal);
+        Assert.Contains("public static Task<Product> Create(CreateRequest r) => Create<Product>(r);", next, StringComparison.Ordinal);
         Assert.DoesNotContain("Add a DbSet", next, StringComparison.Ordinal);
     }
 }

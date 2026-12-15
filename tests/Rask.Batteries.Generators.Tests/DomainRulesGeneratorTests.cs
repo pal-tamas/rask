@@ -18,7 +18,7 @@ public class DomainRulesGeneratorTests
 
             namespace Shop
             {
-                public sealed class Order : Aggregate<System.Guid>, IDeletable
+                public sealed class Order : Aggregate<System.Guid>
                 {
                     [Required, StringLength(200)] public string Title { get; private set; } = "";
 
@@ -36,6 +36,8 @@ public class DomainRulesGeneratorTests
                         await System.Threading.Tasks.Task.Yield();
                         yield break;
                     }
+
+                    public new void Delete() => base.Delete();
                 }
             }
             """);

@@ -83,7 +83,7 @@ public static partial class GeneratedModelWrites
         cancellationToken = Ambient.Or(cancellationToken);
         ArgumentNullException.ThrowIfNull(entity);
 
-        // `x.Delete(); await x.Save();`: the aggregate's own Delete() asked its rules, and the save deletes it.
+        // `x.Delete(); await x.Save();`: the aggregate's own Delete() marked it, and the save deletes it.
         if (entity is IStoredAggregate { DeleteMarked: true })
         {
             await Delete(entity, db, cancellationToken).ConfigureAwait(false);
@@ -190,14 +190,15 @@ public static partial class GeneratedModelWrites
     }
 
     /// <summary>
-    ///     Deletes the row with <paramref name="key" /> through the change tracker, so an
-    ///     <see cref="Aggregate{TId}" /> is stamped rather than removed.
+    ///     Loads the row with <paramref name="key" />, calls the aggregate's own public <c>Delete()</c> on it and deletes it
+    ///     through the change tracker, so an <see cref="ISoftDeletes" /> aggregate is stamped rather than removed.
     /// </summary>
     /// <param name="key">The primary key of the row to delete.</param>
     /// <param name="version">
     ///     The <see cref="Columns.Version" /> the caller last saw, or <c>null</c> to delete whatever the
     ///     current version is.
     /// </param>
+    /// <param name="delete">Calls the aggregate's own public <c>Delete()</c> — <c>static x =&gt; x.Delete()</c>.</param>
     /// <param name="db">
     ///     The context to load and delete through, or <c>null</c> to open one. A given context is only STAGED
     ///     — the caller saves it, and it is not disposed.
@@ -205,16 +206,18 @@ public static partial class GeneratedModelWrites
     /// <param name="cancellationToken">Cancels the load and the save; unset, the work this call belongs to does.</param>
     /// <exception cref="NotFound">No row has <paramref name="key" /> (or it is soft-deleted).</exception>
     /// <exception cref="UnprocessableContent">The row's version is no longer <paramref name="version" />.</exception>
-    /// <exception cref="InvalidOperationException">The aggregate says neither <see cref="IDeletable" /> nor <see cref="ISoftDeletes" />.</exception>
+    /// <exception cref="InvalidOperationException">The aggregate declares no public <c>Delete()</c>.</exception>
     public static async Task Delete<[DynamicallyAccessedMembers(DataTrimming.Entity)] TEntity>(
         object key,
         int? version,
+        Action<TEntity> delete,
         DbContext? db = null,
         CancellationToken cancellationToken = default)
         where TEntity : class, IAggregate
     {
         cancellationToken = Ambient.Or(cancellationToken);
         ArgumentNullException.ThrowIfNull(key);
+        ArgumentNullException.ThrowIfNull(delete);
 
         RefuseUndeletable<TEntity>();
         WriteAuthorization.DemandNow(typeof(TEntity), aggregate: null, WriteAuthorization.Delete);
@@ -225,14 +228,21 @@ public static partial class GeneratedModelWrites
 
             ExpectVersion(context, entity, version);
             await WriteAuthorization.Demand(typeof(TEntity), entity, WriteAuthorization.Delete, cancellationToken).ConfigureAwait(false);
-            TrackedReferenceRefusal.Remove(context, entity);
+
+            // Its own Delete() first — the app's, when it checks or records something — and the row goes once it has
+            // called base.Delete(); a Delete() that returned without it leaves the row, its other changes saved.
+            delete(entity);
+            if (entity is IStoredAggregate { DeleteMarked: true })
+            {
+                TrackedReferenceRefusal.Remove(context, entity);
+            }
 
             return entity;
         }, cancellationToken), () => StaleExplanation.Deletion<TEntity>(key, cancellationToken)).ConfigureAwait(false);
     }
 
     /// <summary>
-    ///     Deletes the aggregate the caller holds — what <c>product.Delete()</c> does — from what <c>Find</c> read,
+    ///     Deletes the aggregate the caller holds — what <c>product.Delete(); await product.Save();</c> does — from what <c>Find</c> read,
     ///     with no read first: a stamp when it says <see cref="ISoftDeletes" />, the row and its children otherwise.
     /// </summary>
     /// <param name="entity">The aggregate, from <c>Find</c> or saved.</param>
@@ -241,7 +251,7 @@ public static partial class GeneratedModelWrites
     ///     it, and it is not disposed.
     /// </param>
     /// <param name="cancellationToken">Cancels the save; unset, the work this call belongs to does.</param>
-    /// <exception cref="InvalidOperationException">It was never saved, or says neither IDeletable nor ISoftDeletes.</exception>
+    /// <exception cref="InvalidOperationException">It was never saved, or declares no public <c>Delete()</c>.</exception>
     /// <exception cref="NotFound">Its row has been deleted since it was read, and it has no Version to say so.</exception>
     /// <exception cref="UnprocessableContent">Its row was changed or deleted by someone else since it was read.</exception>
     public static async Task Delete<[DynamicallyAccessedMembers(DataTrimming.Entity)] TEntity>(
@@ -397,14 +407,15 @@ public static partial class GeneratedModelWrites
             : await Find<TEntity>(key, cancellationToken).ConfigureAwait(false);
     }
 
-    // The generated Product.Delete is not emitted for such an aggregate; this closes the direct call.
+    // The generated Product.Delete is not emitted for such an aggregate; this closes the direct call — and a bare Delete()
+    // inside one, which binds to the protected base.
     private static void RefuseUndeletable<TEntity>()
     {
         if (!ConventionRegistry.IsDeletable(typeof(TEntity)))
         {
             throw new InvalidOperationException(
-                $"{typeof(TEntity).Name} says neither IDeletable nor ISoftDeletes, so it is never deleted; " +
-                "retire it through a method of its own (Cancel, Archive) instead.");
+                $"{typeof(TEntity).Name} declares no public Delete(), so it is never deleted; opt in with " +
+                "'public new void Delete() => base.Delete();', or retire it through a method of its own (Cancel, Archive).");
         }
     }
 

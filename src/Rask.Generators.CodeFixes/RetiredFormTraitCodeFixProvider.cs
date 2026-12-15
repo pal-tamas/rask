@@ -9,10 +9,7 @@ using Microsoft.CodeAnalysis.Text;
 
 namespace Rask.Generators.CodeFixes;
 
-/// <summary>
-///     RASK207 — takes a retired form trait off an aggregate: <c>IHasForm</c> and <c>IHasUpdateForm</c> become
-///     <c>IUpdatable</c> (unless it says that already), so the edit stays; <c>IHasCreateForm</c> goes.
-/// </summary>
+/// <summary>RASK207 — takes a retired form trait off an aggregate; an edit is its own public <c>Update(…)</c>.</summary>
 [ExportCodeFixProvider(LanguageNames.CSharp, Name = nameof(RetiredFormTraitCodeFixProvider))]
 [Shared]
 public sealed class RetiredFormTraitCodeFixProvider : RaskCodeFixProvider<SimpleBaseTypeSyntax>
@@ -25,26 +22,10 @@ public sealed class RetiredFormTraitCodeFixProvider : RaskCodeFixProvider<Simple
 
     protected override async Task<Document> FixAsync(Document document, SimpleBaseTypeSyntax node, CancellationToken cancellationToken)
     {
-        var model = await document.GetSemanticModelAsync(cancellationToken).ConfigureAwait(false);
         var text = await document.GetTextAsync(cancellationToken).ConfigureAwait(false);
-        if (model is null || node.Parent is not BaseListSyntax list || node.Parent.Parent is not ClassDeclarationSyntax declaration ||
-            model.GetDeclaredSymbol(declaration, cancellationToken) is not INamedTypeSymbol aggregate)
+        if (node.Parent is not BaseListSyntax list)
         {
             return document;
-        }
-
-        var trait = node.Type switch
-        {
-            QualifiedNameSyntax qualified => qualified.Right,
-            AliasQualifiedNameSyntax alias => alias.Name,
-            SimpleNameSyntax simple => simple,
-            _ => null,
-        };
-        var updatable = trait is not null && !string.Equals(trait.Identifier.ValueText, "IHasCreateForm", System.StringComparison.Ordinal) &&
-                        !UpdatableMarker.Says(aggregate);
-        if (updatable)
-        {
-            return document.WithText(text.WithChanges(new TextChange(trait!.Span, "IUpdatable")));
         }
 
         // The trait and the comma before it — or after it, when it is the first in the list.

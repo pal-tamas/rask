@@ -12,5 +12,7 @@ public sealed class Mooring : Aggregate<Guid>, IBelongsTo<Ledger>, ISoftDeletes
 
     public string Name { get; private set; } = "";
 
-    private static Mooring Lay(string name) => new() { Name = name };
+    public static Task<Mooring> Lay(string name) => Create<Mooring>(() => new Mooring { Name = name });
+
+    public new void Delete() => base.Delete();
 }

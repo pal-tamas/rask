@@ -290,7 +290,7 @@ public class SqliteBulkInsertBenchmarks
 }
 
 /// <summary>A representative row: a few scalars of each storage class, plus Rask's audit stamps.</summary>
-public sealed class BenchProduct : Aggregate<Guid>, IHasTimestamps, IVersioned, IDeletable
+public sealed class BenchProduct : Aggregate<Guid>, IHasTimestamps, IVersioned
 {
     public string Sku { get; private set; } = string.Empty;
 
@@ -310,6 +310,8 @@ public sealed class BenchProduct : Aggregate<Guid>, IHasTimestamps, IVersioned, 
         Stock = i % 500,
         Active = i % 3 != 0,
     };
+
+    public new void Delete() => base.Delete();
 }
 
 /// <summary>The bench context: production pragmas, and the auditing interceptor a Rask app carries.</summary>

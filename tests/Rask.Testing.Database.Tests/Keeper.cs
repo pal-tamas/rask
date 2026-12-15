@@ -30,7 +30,7 @@ public sealed class Keeper : Aggregate<Guid>, IBelongsTo<Ledger>
         }
     }
 
-    private static Keeper Open(string name) => new() { Name = name };
+    public static Task<Keeper> Open(string name) => Create<Keeper>(() => new Keeper { Name = name });
 }
 
 /// <summary>A badge a keeper holds for a while: a child of its keeper, its tenant the keeper's.</summary>

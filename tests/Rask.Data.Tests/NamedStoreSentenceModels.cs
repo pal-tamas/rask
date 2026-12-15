@@ -20,7 +20,7 @@ public sealed partial class CardHolder : Aggregate<Guid>, IVersioned, IBelongsTo
     public static void Configure(EntityTypeBuilder<CardHolder> b) =>
         b.HasIndex(x => new { x.TenantId, x.Card }).IsUnique(taken => $"The card is {taken.Name}'s.");
 
-    private static CardHolder Open(string name, string card) => Of(name, card);
+    public static Task<CardHolder> Open(string name, string card) => Create<CardHolder>(() => Of(name, card));
 }
 
 /// <summary>A badge printed once for every tenant: its rule names the holder, but never one of another tenant's.</summary>

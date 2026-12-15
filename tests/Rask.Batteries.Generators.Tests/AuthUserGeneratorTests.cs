@@ -48,7 +48,8 @@ public class AuthUserGeneratorTests
 
         var members = run.GeneratedSource("User.Account");
         Assert.Empty(run.GeneratedCompileErrors());
-        Assert.Contains("partial class User : global::Rask.Data.IHasTimestamps, global::Rask.Data.IVersioned, global::Rask.Data.IDeletable, global::Rask.Auth.IAccount", members, StringComparison.Ordinal);
+        Assert.Contains("partial class User : global::Rask.Data.IHasTimestamps, global::Rask.Data.IVersioned, global::Rask.Auth.IAccount", members, StringComparison.Ordinal);
+        Assert.Contains("public new void Delete() => base.Delete();", members, StringComparison.Ordinal);
         Assert.Contains("public string Email { get; private set; } = \"\";", members, StringComparison.Ordinal);
         Assert.Contains("public global::Rask.Auth.PasswordHash Password { get; private set; } = global::Rask.Auth.PasswordHash.None;", members, StringComparison.Ordinal);
         Assert.Contains("public global::Rask.Values.Timestamp? EmailConfirmedAt { get; private set; }", members, StringComparison.Ordinal);

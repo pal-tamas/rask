@@ -45,12 +45,18 @@ internal static partial class AggregateShape
             traits |= TraitOf(trait, aggregate);
         }
 
+        // Deletion is opted into by a member, not a trait: `public new void Delete() => base.Delete();`.
+        if (aggregate && DeclaresDelete(symbol))
+        {
+            traits |= Deletable;
+        }
+
         // An account's IBelongsTo<Tenant> types its optional TenantId and refers to the tenant, and partitions nothing:
         // sign-in finds an account before it knows its tenant, and an administrator belongs to none. Rask.Auth maps it.
         return IsAccount(symbol) ? (traits | AccountTraits) & ~PerTenant : traits;
     }
 
-    // What the generated account partial says: IHasTimestamps, IVersioned, IDeletable.
+    // What the generated account partial says — IHasTimestamps, IVersioned — and the public Delete() it declares.
     private const int AccountTraits = Created | Updated | Versioned | Deletable;
 
     /// <summary>
@@ -205,12 +211,31 @@ internal static partial class AggregateShape
     /// <summary>Whether the aggregate has a <c>DeletedAt</c>: only when it says <c>ISoftDeletes</c>.</summary>
     public static bool SoftDeletes(INamedTypeSymbol entity) => IsAggregate(entity) && Has(entity, SoftDelete);
 
-    /// <summary>Whether the aggregate gets a generated <c>Delete</c>: <c>IDeletable</c> or <c>ISoftDeletes</c>.</summary>
-    public static bool IsDeletable(INamedTypeSymbol entity) =>
-        IsAggregate(entity) && (TraitsOf(entity) & (Deletable | SoftDelete)) != 0;
+    /// <summary>
+    ///     Whether the aggregate can be deleted — it declares a public <c>Delete()</c> — and so gets a generated
+    ///     <c>X.Delete(id)</c> and an editor's Delete. A stamp when it says <c>ISoftDeletes</c>, the row otherwise.
+    /// </summary>
+    public static bool IsDeletable(INamedTypeSymbol entity) => IsAggregate(entity) && Has(entity, Deletable);
 
-    /// <summary>Whether the aggregate gets a generated <c>Update</c> entry for its own <c>Update</c>: it says <c>IUpdatable</c>.</summary>
-    public static bool IsUpdatable(INamedTypeSymbol entity) => IsAggregate(entity) && Says(entity, "IUpdatable");
+    /// <summary>
+    ///     Whether <paramref name="symbol" /> — or a base class of its own below <c>Aggregate&lt;TId&gt;</c> — declares a
+    ///     public, parameterless instance <c>Delete()</c>: the member an aggregate opts into deletion by.
+    /// </summary>
+    public static bool DeclaresDelete(INamedTypeSymbol symbol)
+    {
+        for (var type = symbol; type is not null && !IsRaskDataType(type); type = type.BaseType)
+        {
+            if (type.GetMembers(DeleteMember).OfType<IMethodSymbol>().Any(static m =>
+                    m is { MethodKind: MethodKind.Ordinary, IsStatic: false, DeclaredAccessibility: Accessibility.Public, Parameters.Length: 0, IsGenericMethod: false }))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private const string DeleteMember = "Delete";
 
     /// <summary>Whether the table is plumbing beside the domain — it says <c>IInfrastructure</c> — and so gets no operation entries.</summary>
     public static bool IsInfrastructure(INamedTypeSymbol entity) => Says(entity, "IInfrastructure");
@@ -237,7 +262,6 @@ internal static partial class AggregateShape
             "IVersioned" => Versioned,
             "IHasCreateForm" => CreateModel,
             "IHasUpdateForm" => UpdateModel,
-            "IDeletable" => Deletable,
             "ISoftDeletes" => aggregate ? SoftDelete : SoftRemoved,
             BelongsTo => PerTenant,
             "IBroadcasts" => Broadcast,

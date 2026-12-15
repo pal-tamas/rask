@@ -24,7 +24,7 @@ public sealed class Memo : Aggregate<Guid>, IVersioned
 
     public decimal Litres { get; private set; }
 
-    private static Memo Create(string title, IReadOnlyList<MemoLineSpec> lines)
+    public static Task<Memo> Create(string title, IReadOnlyList<MemoLineSpec> lines) => Create<Memo>(() =>
     {
         if (string.IsNullOrWhiteSpace(title))
         {
@@ -40,7 +40,7 @@ public sealed class Memo : Aggregate<Guid>, IVersioned
         }
 
         return new Memo { Title = title, Litres = lines.Sum(static l => l.Quantity.Value) };
-    }
+    });
 
     /// <summary>Changes the title and the litres, which may only shrink: an operation whose form starts from what is stored.</summary>
     public void Amend(string title, decimal litres)

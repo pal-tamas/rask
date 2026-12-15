@@ -121,7 +121,7 @@ public sealed class MissingReferenceTests : IDisposable
     }
 
     [Fact]
-    public async Task A_dry_run_is_told_the_missing_id_and_a_factory_its_own()
+    public async Task A_dry_run_is_told_the_missing_id_and_an_opener_the_member_it_wrote()
     {
         await using var database = await Start();
         var vase = await Thrown();
@@ -131,7 +131,8 @@ public sealed class MissingReferenceTests : IDisposable
         var nothing = await Vase.Throw(null, Token);
 
         Assert.Equal(["Kilns[0]"], Assert.Single(tried).Fields);
-        Assert.Equal(["No such kiln."], built.Errors["Kiln"]);
+        // The opener builds the vase by hand: the save refuses the reference it wrote, under the member that holds it.
+        Assert.Equal(["No such kiln."], built.Errors["FiredIn"]);
         Assert.Null(nothing.FiredIn);
     }
 

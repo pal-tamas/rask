@@ -11,7 +11,7 @@ namespace Rask.UiTests.Live;
 using static Rask.UiTests.Markup;
 
 /// <summary>Referenced by a table the model does not map, and says what a refused delete means.</summary>
-public sealed class Hitch : Aggregate<int>, IHasTimestamps, IVersioned, IDeletable
+public sealed class Hitch : Aggregate<int>, IHasTimestamps, IVersioned
 {
     public const string InUse = "This is still in use, so it cannot be deleted. Delete or change what refers to it first.";
 
@@ -20,6 +20,8 @@ public sealed class Hitch : Aggregate<int>, IHasTimestamps, IVersioned, IDeletab
     public string Plate { get; private set; } = "";
 
     public static Hitch Plated(string plate) => new() { Plate = plate };
+
+    public new void Delete() => base.Delete();
 }
 
 /// <summary>What a form over a hitch edits.</summary>

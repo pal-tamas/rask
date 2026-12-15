@@ -108,19 +108,4 @@ public static class ModelSet
             return GeneratedModelWrites.Save(entity, db, cancellationToken);
         }
     }
-
-    extension<TEntity>(TEntity entity)
-        where TEntity : class, IAggregate, IDeletes
-    {
-        /// <summary>
-        ///     Marks this aggregate deleted: its next <c>Save()</c> deletes it from what was read, its delete's rules asked
-        ///     then. Only an aggregate that says <see cref="IDeletable" /> or <see cref="ISoftDeletes" /> has it.
-        /// </summary>
-        /// <exception cref="InvalidOperationException">Its assembly is given read faces only, so it has no generated writes.</exception>
-        public void Delete()
-        {
-            ReadFacesOnlyWrites.Refuse(entity, "Delete()");
-            GeneratedOperations.MarkDeleted(entity);
-        }
-    }
 }

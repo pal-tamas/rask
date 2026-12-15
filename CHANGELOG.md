@@ -47,6 +47,83 @@ them until tagged releases begin.
   public sealed record OrderPlaced(OrderId Id) : IEvent;    // every event is local
   app.MapPost("/api/supplies", (SupplyForm form) => Supply.Add(form));   // what another process calls
   ```
+- **BREAKING (data): an aggregate opens `Create`, `Update` and `Delete` with public one-liners; `IUpdatable`, `IDeletable`
+  and `IDeletes` are gone** (Rask.Data, Rask.Generators, Rask.Batteries.Generators, Rask.Generators.CodeFixes; owner,
+  2026-12-14). `Aggregate<TId>` carries the operations as `protected` members — `Create<TSelf>(draft)` (and `(draft,
+  before)`, `Create<TSelf>(Func<TSelf>)`, `Create<TSelf>(Func<Task<TSelf>>)`), `Update(draft)`, `Delete()` — and the aggregate
+  makes public the ones it should have. **A public `Create` is the entry**, and the only one: the private-factory →
+  generated-entry path is retired, so a `private static X Create(…)` becomes the public opener with the same name and
+  parameters (call sites do not change). Each `Create` overload runs as the entry — the opener's `[Authorize]`, the tenant,
+  one transaction, `Creating()` / `Saving()`, the save, the events — and returns the saved aggregate. A public `Update(…)`
+  always gets `X.Update(id, version, …)` (no marker); without the `Delete` opener there is no `X.Delete`, calling it is a
+  compile error, and the editor and the row menu offer none. Rask always calls the aggregate's own public `Delete()`, so
+  `public new void Delete() { …checks…; base.Delete(); }` runs on `X.Delete`, the editor and the row menu. `ISoftDeletes`
+  stays a storage trait: a soft-deleting root is stamped only once it declares the `Delete` opener. A bare internal
+  `Delete()` inside an aggregate that did not opt in binds to the protected base (it marks the aggregate; the save refuses:
+  not deletable). `CreateRequest` / `UpdateRequest` are generated from the stored fields of every `partial` aggregate
+  (the default drafts; a hand-written `Create` / `Update` with other parameters keeps its own request), and the draft is
+  mapped onto the aggregate at compile time, no reflection (docs/domain.md#create-and-update-from-a-draft). A stored member no form field holds — a record that derives from no `Value` — is carried by the request as its own type (refused as required while null), so the requests are written for every partial aggregate; such an operation still gets no `Form.For` (RASK188). The default
+  Create an aggregate with no factory used to get, and the generated default Update, are gone — open them.
+
+  Before → after:
+
+  ```csharp
+  // Before: a simple CRUD aggregate
+  public sealed class Product : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdatable, IDeletable
+  {
+      public string Name { get; private set; } = "";
+  }
+
+  // After
+  public sealed partial class Product : Aggregate<Guid>, IHasTimestamps, IVersioned
+  {
+      public static Task<Product> Create(CreateRequest r) => Create<Product>(r);
+      public void Update(UpdateRequest r) => base.Update(r);
+      public new void Delete() => base.Delete();
+
+      public string Name { get; private set; } = "";
+  }
+
+  // Before: a soft-deleting root (IDeletable was not allowed beside ISoftDeletes)
+  public sealed class Order : Aggregate<Guid>, IVersioned, ISoftDeletes { }
+  // After: ISoftDeletes is storage only; the opener stamps DeletedAt
+  public sealed class Order : Aggregate<Guid>, IVersioned, ISoftDeletes
+  {
+      public new void Delete() => base.Delete();
+  }
+
+  // Before: a delete with a rule of its own had no place to run
+  // After: the checks run on X.Delete, the editor and the row menu
+  public new void Delete() { if (Shipped) throw new AlreadyShipped(); base.Delete(); }
+
+  // Before: a private factory, its entry generated
+  private static Supply Create(string note) => new() { Note = note };
+  // After: the factory is the opener, same name and parameters
+  public static Task<Supply> Create(string note) => Create<Supply>(() => new Supply { Note = note });
+  public static Task<DeliveryNote> Create(DeliveryNoteDraft d, int hours) => Create<DeliveryNote>(async () => { …; return note; });
+  ```
+
+  **Migration aid:** RASK351's quick-fix (**Fix all**) removes `IUpdatable` / `IDeletable` and writes the opener
+  (`Update(UpdateRequest)`, `Delete()` — an existing public `Delete()` gets `new` — and `Create(CreateRequest)` for a class
+  that relied on the default create), adding `partial` where a request opener is written; it also adds the `Delete` opener
+  to a soft-deleting root. RASK357's quick-fix (Fix all) turns a private factory into the opener. An aggregate that had no
+  marker and no factory is not flagged: the compile error at its `X.Create(…)` call sites is the signal.
+
+  Diagnostics: **new** RASK351 (retired markers; a soft-deleting root with no `Delete` opener), RASK352 (a draft names an
+  unstored member), RASK353 (a draft member's type does not map), RASK354 (a create draft leaves out a required member),
+  RASK355 (the draft's type is unknown), RASK356 (a draft names something a draft never writes), RASK357 (a private factory
+  is no entry), RASK361 (a request opener on an aggregate that is not `partial`; its fix adds `partial`, Fix all);
+  **retired** RASK136 and RASK137; **changed** RASK173 (a static method the caller sees hands back an aggregate it has not
+  saved; its fix makes it an opener), RASK146 (no `IDeletable` cases), RASK207 (its fix only takes the trait off), RASK309
+  (only `base.Update(draft)` writes a whole child list).
+
+  Every draft the aggregate hands a base write — in an opener or in a method of its own — is mapped at compile time or
+  refused there (RASK352–RASK356), so no draft reaches the base unmapped. **Deliberate limit of this version:** a draft
+  takes children only as rows of the generated `{Child}Row`; a list of a row type of the app's own is RASK353, whose
+  message names the generated row to use.
+
+  Docs: `docs/domain.md#create-and-update-from-a-draft`, `docs/diagnostics.md#rask351`–`#rask357`, `#rask361`; llms.txt;
+  `docs/cheatsheet.md`.
 - **BREAKING: jobs stand alone — `IJob` is no `ICommand`, and `ICommandHandler<TJob>` no longer runs a job** (Rask.Jobs,
   Rask.Cqrs, Rask.Batteries.Generators, Rask.Generators.CodeFixes, Rask.Dashboard, Rask.Core; the first step of retiring
   Rask.Cqrs). `IJob` and `IJob<TResult>` derive from nothing of Rask.Cqrs, and `IJobHandler<TJob>` / `IJobHandler<TJob, TResult>`

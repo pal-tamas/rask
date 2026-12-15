@@ -401,8 +401,11 @@ Say which of your aggregates is the tenant, once, and `Tenant.Current` is that t
 `Current.tenant` and Laravel's `tenant()` are:
 
 ```csharp
-public sealed class Tenant : Aggregate<int>, IDeletable, ITenant
+public sealed partial class Tenant : Aggregate<int>, ITenant
 {
+    public static Task<Tenant> Create(CreateRequest r) => Create<Tenant>(r);
+    public new void Delete() => base.Delete();
+
     public string Name { get; private set; } = "";
     public string Currency { get; private set; } = "HUF";
 

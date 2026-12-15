@@ -26,10 +26,12 @@ public class ModelInputGeneratorTests
             using System;
             using Rask.Data;
             namespace Shop;
-            public sealed class Chip : Aggregate<Guid>, IHasTimestamps, IVersioned, IDeletable
+            public sealed class Chip : Aggregate<Guid>, IHasTimestamps, IVersioned
             {
                 private Chip() { }
                 public string Name { get; private set; } = "";
+
+                public new void Delete() => base.Delete();
             }
             """);
 
@@ -54,9 +56,11 @@ public class ModelInputGeneratorTests
             using System;
             using Rask.Data;
             namespace Shop;
-            public sealed class Tag : Aggregate<Guid>, IHasTimestamps, IVersioned, IDeletable
+            public sealed class Tag : Aggregate<Guid>, IHasTimestamps, IVersioned
             {
                 public string Label { get; private set; } = "";
+
+                public new void Delete() => base.Delete();
             }
             """);
 
@@ -72,10 +76,12 @@ public class ModelInputGeneratorTests
     {
         var run = Run("""
             using Rask.Data;
-            internal sealed class Note : Aggregate<int>, IHasTimestamps, IVersioned, IDeletable
+            internal sealed class Note : Aggregate<int>, IHasTimestamps, IVersioned
             {
                 private Note() { }
                 public string Text { get; private set; } = "";
+
+                public new void Delete() => base.Delete();
             }
             """);
 
@@ -100,9 +106,11 @@ public class ModelInputGeneratorTests
             using System.Threading.Tasks;
             using Rask.Data;
             namespace Shop;
-            public sealed class Product : Aggregate<Guid>, IHasTimestamps, IVersioned, IDeletable
+            public sealed class Product : Aggregate<Guid>, IHasTimestamps, IVersioned
             {
                 public string Name { get; private set; } = "";
+
+                public new void Delete() => base.Delete();
             }
             public static class Caller
             {
@@ -156,9 +164,11 @@ public class ModelInputGeneratorTests
             using System;
             using Rask.Data;
             namespace Rask.Auth;
-            public sealed class Session : Aggregate<Guid>, IHasTimestamps, IVersioned, IDeletable
+            public sealed class Session : Aggregate<Guid>, IHasTimestamps, IVersioned
             {
                 public Guid UserId { get; private set; }
+
+                public new void Delete() => base.Delete();
             }
             """,
             new Dictionary<string, string>(StringComparer.Ordinal)
@@ -193,9 +203,11 @@ public class ModelInputGeneratorTests
             using System;
             using Rask.Data;
             namespace Shop;
-            public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned, IDeletable
+            public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned
             {
                 public string Reference { get; private set; } = "";
+
+                public new void Delete() => base.Delete();
             }
             """,
             options: null);
@@ -260,10 +272,12 @@ public class ModelInputGeneratorTests
             using System;
             using Rask.Data;
             namespace Shop;
-            public sealed class Passkey : Aggregate<Guid>, IHasTimestamps, IVersioned, IDeletable
+            public sealed class Passkey : Aggregate<Guid>, IHasTimestamps, IVersioned
             {
                 public string Name { get; private set; } = "";
                 public void Rename(string name) => Name = name;
+
+                public new void Delete() => base.Delete();
             }
             """);
 
@@ -285,22 +299,22 @@ public class ModelInputGeneratorTests
         Assert.Contains("Delete(global::System.Guid id", source, StringComparison.Ordinal);
     }
 
-    // ---- Deletable / SoftDelete: whether Delete is generated -----------------------------------------
+    // ---- A public Delete(): whether Delete is generated ----------------------------------------------
 
     [Theory]
-    [InlineData("IDeletable")]
-    [InlineData("ISoftDeletes")]
-    [InlineData("IDeletable, ISoftDeletes")]
-    public void A_deletable_aggregate_reaches_Rask_Datas_one_Delete_and_Save_and_none_is_generated_for_it(string trait)
+    [InlineData("")]
+    [InlineData(", ISoftDeletes")]
+    public void A_deletable_aggregate_calls_its_own_Delete_and_Rask_Datas_one_Save_and_none_is_generated_for_it(string trait)
     {
         var run = Run($$"""
             using System;
             using System.Threading.Tasks;
             using Rask.Data;
             namespace Shop;
-            public sealed class QueuedFile : Aggregate<Guid>, {{trait}}
+            public sealed class QueuedFile : Aggregate<Guid>{{trait}}
             {
                 public bool Expired { get; private set; }
+                public new void Delete() => base.Delete();
             }
             public static class Sweeper
             {
@@ -321,13 +335,13 @@ public class ModelInputGeneratorTests
     }
 
     [Fact]
-    public void An_aggregate_naming_neither_Deletable_nor_SoftDelete_has_no_Delete_to_mark_it_with()
+    public void An_aggregate_without_a_public_Delete_has_no_Delete_to_mark_it_with_its_base_one_is_protected()
     {
         var run = Run("""
             using System;
             using Rask.Data;
             namespace Shop;
-            public sealed class Ledger : Aggregate<Guid>
+            public sealed class Ledger : Aggregate<Guid>, ISoftDeletes
             {
                 public decimal Total { get; private set; }
             }
@@ -339,11 +353,11 @@ public class ModelInputGeneratorTests
 
         var errors = run.GeneratedCompileErrors();
 
-        Assert.Contains(errors, static e => e.GetMessage(CultureInfo.InvariantCulture).Contains("Delete", StringComparison.Ordinal));
+        Assert.Contains(errors, static e => e.Id == "CS0122" && e.GetMessage(CultureInfo.InvariantCulture).Contains("Delete", StringComparison.Ordinal));
     }
 
     [Fact]
-    public void An_aggregate_naming_neither_Deletable_nor_SoftDelete_gets_no_Delete_and_keeps_every_other_write()
+    public void An_aggregate_without_a_public_Delete_gets_no_Delete_and_keeps_every_other_write()
     {
         var run = Run("""
             using System;
@@ -367,28 +381,50 @@ public class ModelInputGeneratorTests
     }
 
     [Theory]
-    [InlineData("IDeletable")]
-    [InlineData("ISoftDeletes")]
-    public void A_class_that_says_it_is_deleted_either_way_gets_a_generated_Delete(string deletes)
+    [InlineData("")]
+    [InlineData(", ISoftDeletes")]
+    public void A_class_that_declares_a_public_Delete_gets_a_generated_Delete_that_calls_it_first(string trait)
     {
         var run = Run($$"""
             using System;
             using Rask.Data;
             namespace Shop;
-            public sealed class Invoice : Aggregate<Guid>, {{deletes}}
+            public sealed class Invoice : Aggregate<Guid>{{trait}}
+            {
+                public string Status { get; private set; } = "Open";
+                public new void Delete() => base.Delete();
+            }
+            """);
+
+        var source = run.GeneratedSource("Shop.InvoiceModel");
+
+        Assert.Empty(run.GeneratedCompileErrors());
+        Assert.Contains("Delete(global::System.Guid id", source, StringComparison.Ordinal);
+        Assert.Contains(".Delete<global::Shop.Invoice>(id!, null, static __x => __x.Delete(), db, cancellationToken);", source, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_soft_deleting_root_without_a_public_Delete_gets_no_generated_Delete()
+    {
+        var run = Run("""
+            using System;
+            using Rask.Data;
+            namespace Shop;
+            public sealed class Invoice : Aggregate<Guid>, ISoftDeletes
             {
                 public string Status { get; private set; } = "Open";
             }
             """);
 
         Assert.Empty(run.GeneratedCompileErrors());
-        Assert.Contains("Delete(global::System.Guid id", run.GeneratedSource("Shop.InvoiceModel"), StringComparison.Ordinal);
+        Assert.DoesNotContain("Delete(", run.GeneratedSource("Shop.InvoiceModel"), StringComparison.Ordinal);
     }
 
     [Theory]
     [InlineData("Aggregate<Guid>, IVersioned", true)]
-    [InlineData("Aggregate<Guid>, IVersioned, IDeletable", false)]   // the control: the call DOES bind when Delete exists
-    public void Calling_Delete_on_an_aggregate_that_is_not_deletable_does_not_compile(string @base, bool refused)
+    [InlineData("Aggregate<Guid>, IVersioned, ISoftDeletes", true)]    // ISoftDeletes alone grants no delete
+    [InlineData("Aggregate<Guid>, IVersioned", false, "public new void Delete() => base.Delete();")]   // the control: the call DOES bind when Delete exists
+    public void Calling_Delete_on_an_aggregate_that_is_not_deletable_does_not_compile(string @base, bool refused, string member = "")
     {
         // The mistake is a build error at the call site, not a runtime surprise.
         var run = Run($$"""
@@ -399,6 +435,7 @@ public class ModelInputGeneratorTests
             public sealed class Invoice : {{@base}}
             {
                 public string Status { get; private set; } = "Open";
+                {{member}}
             }
             public static class Caller
             {
@@ -408,11 +445,11 @@ public class ModelInputGeneratorTests
 
         var errors = CallSiteErrors(run);
 
-        // CS1501, not CS0117: lookup now meets Rask.Data's one instance Delete() — a deletable aggregate's, with no id —
-        // and refuses the call that way.
+        // CS1501 or CS0122, not CS0117 alone: lookup meets the instance Delete() — the aggregate's own public one, or the
+        // protected base — and refuses the call that way.
         if (refused)
         {
-            Assert.Contains(errors, static e => e is "CS0117" or "CS1501");
+            Assert.Contains(errors, static e => e is "CS0117" or "CS1501" or "CS0122");
         }
         else
         {
@@ -430,9 +467,11 @@ public class ModelInputGeneratorTests
             using System;
             using Rask.Data;
             namespace Shop;
-            public sealed class Passkey : Aggregate<Guid>, IHasTimestamps, IVersioned, IDeletable
+            public sealed class Passkey : Aggregate<Guid>, IHasTimestamps, IVersioned
             {
                 public string Name { get; private set; } = "";
+
+                public new void Delete() => base.Delete();
             }
             """,
             new ReadModelGenerator(),
@@ -451,10 +490,12 @@ public class ModelInputGeneratorTests
             using System.Collections.Generic;
             using Rask.Data;
             namespace Shop;
-            public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned, IDeletable
+            public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned
             {
                 private readonly List<OrderLine> _lines = [];
                 public IReadOnlyCollection<OrderLine> Lines => _lines;
+
+                public new void Delete() => base.Delete();
             }
             public sealed class OrderLine : Entity<Guid>
             {
@@ -478,16 +519,20 @@ public class ModelInputGeneratorTests
             using System.Collections.Generic;
             using Rask.Data;
             namespace Shop;
-            public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned, IDeletable
+            public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned
             {
                 private readonly List<Shipment> _shipments = [];
                 private Order() { }
                 public IReadOnlyCollection<Shipment> Shipments => _shipments;
+
+                public new void Delete() => base.Delete();
             }
-            public sealed class Shipment : Aggregate<Guid>, IHasTimestamps, IVersioned, IDeletable
+            public sealed class Shipment : Aggregate<Guid>, IHasTimestamps, IVersioned
             {
                 private Shipment() { }
                 public string Carrier { get; private set; } = "";
+
+                public new void Delete() => base.Delete();
             }
             """);
 
@@ -517,15 +562,19 @@ public class ModelInputGeneratorTests
             using System;
             using Rask.Data;
             namespace Shop;
-            public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned, IDeletable
+            public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned
             {
                 private Order() { }
                 public Customer Customer { get; private set; } = null!;
+
+                public new void Delete() => base.Delete();
             }
-            public sealed class Customer : Aggregate<Guid>, IHasTimestamps, IVersioned, IDeletable
+            public sealed class Customer : Aggregate<Guid>, IHasTimestamps, IVersioned
             {
                 private Customer() { }
                 public string Name { get; private set; } = "";
+
+                public new void Delete() => base.Delete();
             }
             """);
 
@@ -552,10 +601,12 @@ public class ModelInputGeneratorTests
             using System;
             using Rask.Data;
             namespace Shop;
-            public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned, IDeletable
+            public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned
             {
                 private Order() { }
                 public OrderNote Note { get; private set; } = null!;
+
+                public new void Delete() => base.Delete();
             }
             public sealed class OrderNote : Entity<Guid>
             {
@@ -575,10 +626,12 @@ public class ModelInputGeneratorTests
             using System;
             using Rask.Data;
             namespace Shop;
-            public sealed class Depot : Aggregate<int>, IHasTimestamps, IDeletable
+            public sealed class Depot : Aggregate<int>, IHasTimestamps
             {
                 private Depot() { }
                 public string Name { get; private set; } = "";
+
+                public new void Delete() => base.Delete();
             }
             """);
 

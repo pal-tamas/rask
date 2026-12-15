@@ -17,8 +17,11 @@ namespace Rask.Auth;
 /// removes them; an app does not.
 /// </para>
 /// </remarks>
-public sealed class Passkey : Aggregate<Guid>, IHasTimestamps, IVersioned, IDeletable, IInfrastructure
+public sealed class Passkey : Aggregate<Guid>, IHasTimestamps, IVersioned, IInfrastructure
 {
+    /// <summary>Marks the passkey deleted: its next <c>Save()</c> deletes it.</summary>
+    public new void Delete() => base.Delete();
+
     /// <summary>The user this passkey signs in.</summary>
     public Guid UserId { get; private set; }
 

@@ -80,7 +80,7 @@ public sealed partial class HeroCode : Component
     private static readonly HashSet<string> Types = new(StringComparer.Ordinal)
     {
         "Product", "ProductId", "ProductName", "UnitPrice", "Text", "Number", "Aggregate", "Guid",
-        "IHasTimestamps", "IVersioned", "IDeletable", "KeepsItsPrice", "Conflict", "PriceForm", "Component", "Form", "Ui",
+        "IHasTimestamps", "IVersioned", "KeepsItsPrice", "Conflict", "PriceForm", "Component", "Form", "Ui",
         "ProductTests", "Fact", "Task", "TestDatabase", "Assert",
     };
 
@@ -101,15 +101,15 @@ public sealed partial class HeroCode : Component
 
         // The aggregate is the table, and each method is one write.
         public sealed class Product
-            : Aggregate<ProductId>, IHasTimestamps, IVersioned, IDeletable
+            : Aggregate<ProductId>, IHasTimestamps, IVersioned
         {
             public ProductName Name { get; private set; }
             public UnitPrice Price { get; private set; }
             public bool Discontinued { get; private set; }
 
             // The factory: Product.Create(…) saves what it makes.
-            private static Product Create(ProductName n, UnitPrice p) =>
-                new() { Name = n, Price = p };
+            public static Task<Product> Create(ProductName n, UnitPrice p) =>
+                Create<Product>(() => new Product { Name = n, Price = p });
 
             public void Reprice(UnitPrice price)
             {
@@ -118,6 +118,9 @@ public sealed partial class HeroCode : Component
             }
 
             public void Discontinue() => Discontinued = true;
+
+            // It may be deleted: Product.Delete(id, version).
+            public new void Delete() => base.Delete();
         }
 
         // A refusal is a type: its sentence, and its HTTP kind (409).

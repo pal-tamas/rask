@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 namespace Rask.Data.Tests;
 
 // A firkin on a shelf, labelled once: what the writes over many rows load, stamp, match and import (BulkWritesTests).
-public sealed class Firkin : Aggregate<int>, IHasTimestamps, IVersioned, IDeletable
+public sealed class Firkin : Aggregate<int>, IHasTimestamps, IVersioned
 {
     public const string Negative = "A firkin cannot hold fewer than none.";
 
@@ -28,10 +28,12 @@ public sealed class Firkin : Aggregate<int>, IHasTimestamps, IVersioned, IDeleta
             yield return Problem.At(Units, Negative);
         }
     }
+
+    public new void Delete() => base.Delete();
 }
 
 // A tun: a firkin with no rule of its own, so a set statement may change it (UpdateWhere refuses a ruled aggregate).
-public sealed class Tun : Aggregate<int>, IHasTimestamps, IVersioned, IDeletable
+public sealed class Tun : Aggregate<int>, IHasTimestamps, IVersioned
 {
     private Tun() { } // EF materialization
 
@@ -40,10 +42,12 @@ public sealed class Tun : Aggregate<int>, IHasTimestamps, IVersioned, IDeletable
     public int Units { get; private set; }
 
     public static Tun On(string shelf, int units) => new() { Shelf = shelf, Units = units };
+
+    public new void Delete() => base.Delete();
 }
 
 // A pin whose only rule is about a change of a stored one: a set statement would write past it too.
-public sealed class Pin : Aggregate<int>, IHasTimestamps, IVersioned, IDeletable
+public sealed class Pin : Aggregate<int>, IHasTimestamps, IVersioned
 {
     public const string Sealed = "A tapped pin keeps its shelf.";
 
@@ -62,10 +66,12 @@ public sealed class Pin : Aggregate<int>, IHasTimestamps, IVersioned, IDeletable
             yield return Problem.At(Shelf, Sealed);
         }
     }
+
+    public new void Delete() => base.Delete();
 }
 
 // A slip filed into a ledger period: a closed period keeps its slips, whatever writes them.
-public sealed class FirkinSlip : Aggregate<Guid>, IDeletable
+public sealed class FirkinSlip : Aggregate<Guid>
 {
     private FirkinSlip() { } // EF materialization
 
@@ -79,6 +85,8 @@ public sealed class FirkinSlip : Aggregate<Guid>, IDeletable
 
     public static void Configure(EntityTypeBuilder<FirkinSlip> builder) =>
         builder.LockedBy(s => s.Period, (TallyPeriod p) => p.Closed, TallyNote.PeriodClosed);
+
+    public new void Delete() => base.Delete();
 }
 
 // A line a firkin import reads: a label, a shelf and a count, as a file gives them.
@@ -103,10 +111,12 @@ public sealed class Keg : Aggregate<int>, IHasTimestamps, IVersioned, ISoftDelet
         builder.HasIndex(k => k.Label).IsUnique(LabelTaken);
         builder.HasIndex(k => k.Code).IsUnique(CodeTaken);
     }
+
+    public new void Delete() => base.Delete();
 }
 
 // A bung behind a unique index with no message, whose refusal stays the provider's own error.
-public sealed class Bung : Aggregate<int>, IDeletable
+public sealed class Bung : Aggregate<int>
 {
     private Bung() { } // EF materialization
 
@@ -117,4 +127,6 @@ public sealed class Bung : Aggregate<int>, IDeletable
     public static Bung Labelled(string label, string maker) => new() { Label = label, Maker = maker };
 
     public static void Configure(EntityTypeBuilder<Bung> builder) => builder.HasIndex(b => b.Label).IsUnique();
+
+    public new void Delete() => base.Delete();
 }

@@ -30,21 +30,25 @@ public sealed class FormerCrate : FormerAggregate
 }
 
 /// <summary>Tenant-scoped, and silent about the column: it is a shadow one.</summary>
-public sealed class Pallet : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdatable, IDeletable, IBelongsTo<GuidShop>
+public sealed class Pallet : Aggregate<Guid>, IHasTimestamps, IVersioned, IBelongsTo<GuidShop>
 {
     private Pallet() { }
 
     public string Reference { get; private set; } = "";
+
+    public new void Delete() => base.Delete();
 }
 
 /// <summary>Tenant-scoped, and it declares the column because it reads it.</summary>
-public sealed class Crate : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdatable, IDeletable, IBelongsTo<GuidShop>
+public sealed class Crate : Aggregate<Guid>, IHasTimestamps, IVersioned, IBelongsTo<GuidShop>
 {
     private Crate() { }
 
     public Guid? TenantId { get; private set; }
 
     public string Reference { get; private set; } = "";
+
+    public new void Delete() => base.Delete();
 }
 
 /// <summary>
