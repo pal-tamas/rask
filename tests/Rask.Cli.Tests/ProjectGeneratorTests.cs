@@ -326,30 +326,32 @@ public sealed class ProjectGeneratorTests
     }
 
     [Fact]
-    public void A_new_app_keeps_its_moments_on_the_wall_clock_of_the_zone_it_was_made_in()
+    public void A_new_app_names_its_languages_and_only_the_zone_its_home_region_cannot_choose()
     {
-        var zone = TemplateMaterializer.ScaffoldZone(TimeZoneInfo.Local);
+        var machine = TimeZoneInfo.Local.Id;
 
         var (files, _) = Generate(data: true);
 
+        // English first: its home region, the US, keeps several zones, so the scaffold names one — the same one on
+        // every machine, never the zone of the machine that ran `rask new`.
         var settings = files["appsettings.json"];
-        Assert.Contains($"\"TimeZone\": \"{zone}\"", settings, StringComparison.Ordinal);
+        Assert.Contains("\"Cultures\": [ \"en\" ]", settings, StringComparison.Ordinal);
+        Assert.Contains("\"TimeZone\": \"America/New_York\"", settings, StringComparison.Ordinal);
+        Assert.Single(System.Text.RegularExpressions.Regex.Matches(settings, "\"TimeZone\":"));
         Assert.Contains("\"StoredTimes\": \"Local\"", settings, StringComparison.Ordinal);
-        Assert.DoesNotContain(TemplateMaterializer.TimeZoneToken, settings, StringComparison.Ordinal);
-        Assert.True(TimeZoneInfo.TryFindSystemTimeZoneById(zone, out _));
+        Assert.DoesNotContain("{{", settings, StringComparison.Ordinal);
+        Assert.True(machine == "America/New_York" || !settings.Contains($"\"{machine}\"", StringComparison.Ordinal));
     }
 
     [Fact]
-    public void The_zone_a_new_app_starts_in_is_named_as_IANA_names_it()
+    public void A_new_browser_app_names_the_zone_its_build_would_otherwise_ask_for()
     {
-        var windows = TimeZoneInfo.CreateCustomTimeZone("Central Europe Standard Time", TimeSpan.FromHours(1), "Budapest", "Budapest");
-        var nameless = TimeZoneInfo.CreateCustomTimeZone("Nowhere", TimeSpan.Zero, "Nowhere", "Nowhere");
+        var result = ProjectGenerator.GenerateWasm(Root, "App", pwa: false, docker: false, Version);
 
-        var fromWindows = TemplateMaterializer.ScaffoldZone(windows);
-        var fallback = TemplateMaterializer.ScaffoldZone(nameless);
+        var settings = Index(result)["wwwroot/appsettings.json"];
 
-        Assert.Equal("Europe/Budapest", fromWindows);
-        Assert.Equal("Etc/UTC", fallback);
+        Assert.Contains("\"Cultures\": [ \"en\" ]", settings, StringComparison.Ordinal);
+        Assert.Contains("\"TimeZone\": \"America/New_York\"", settings, StringComparison.Ordinal);
     }
 
     [Fact]

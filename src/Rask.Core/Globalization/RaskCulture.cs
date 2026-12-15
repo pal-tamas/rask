@@ -1,5 +1,6 @@
 using System.Globalization;
 using Rask.Core.Live;
+using Rask.Values;
 
 namespace Rask.Core.Globalization;
 
@@ -53,6 +54,47 @@ public static class RaskCulture
     ///     still orders its database's rows in this one. <see cref="Current" /> is the visitor's.
     /// </remarks>
     public static CultureInfo App { get; private set; } = Resolved(AppLanguage.Unconfigured);
+
+    private static HomeOf? _home;
+
+    /// <summary>
+    ///     The app's home region: the country of the first language it names — <c>"Rask": { "Cultures": [ "hu", "en" ] }</c>
+    ///     is <see cref="Country.HU" /> — and what the app's DATA defaults come from: its time zone (<c>Clock.Zone</c>, when
+    ///     <c>Rask:TimeZone</c> names none), and the region a phone or tax number is read in when none is given.
+    /// </summary>
+    /// <remarks>
+    ///     <para>
+    ///         A tag that names its country is that country (<c>hu-HU</c>, <c>en-GB</c>); a bare language is the one
+    ///         Unicode CLDR's likely subtags write it in — <c>hu</c> → HU, <c>de</c> → DE, <c>en</c> → US, <c>pt</c> → BR —
+    ///         and an app that names no language is English's, US. The first of <c>Rask:Cultures</c> unless its
+    ///         <c>DefaultCulture</c> (or the first language named in code, <c>AddRask(culture: …)</c>) says another: the
+    ///         app's own language, <see cref="App" />.
+    ///     </para>
+    ///     <para>
+    ///         It is the app's, never the visitor's: inside a request rendered in English it is still HU. What a visitor
+    ///         reads — text, formats, <c>&lt;html lang&gt;</c> — follows <see cref="Current" />; what the app keeps does not.
+    ///         The same on the server, in the browser and in a test, which reads the app's <c>Rask:Cultures</c> as it starts.
+    ///     </para>
+    /// </remarks>
+    /// <exception cref="InvalidOperationException">
+    ///     The app's first language names no country and CLDR knows none it is most likely written in — which an app
+    ///     naming it is told as it starts.
+    /// </exception>
+    public static Country HomeRegion
+    {
+        get
+        {
+            var language = AppLanguage.Started ?? AppLanguage.Unconfigured;
+            if (_home is { } home && string.Equals(home.Language, language, StringComparison.Ordinal))
+            {
+                return home.Region;
+            }
+
+            var region = HomeRegions.RegionOf(language);
+            _home = new HomeOf(language, region);
+            return region;
+        }
+    }
 
     /// <summary>
     ///     The culture to format with, and a declaration that the calling component depends on it.
@@ -207,6 +249,8 @@ public static class RaskCulture
         _ = RaskCultureResolver.TryResolve(language, out var culture);
         return culture;
     }
+
+    private sealed record HomeOf(string Language, Country Region);
 
     /// <summary>Test-only: returns the process to the "no app configured a culture" state.</summary>
     internal static void ResetForTests() => IsEnabled = false;

@@ -37,7 +37,7 @@ public sealed class RetiredConfigureLineCodeFixProvider : CodeFixProvider
         {
             var title = diagnostic.Properties.TryGetValue(InitializerProperty, out var initializer) && initializer is not null
                 ? "Write '= " + initializer + "' on the property and delete the line"
-                : "Delete it: Rask says it";
+                : "Delete the line";
             context.RegisterCodeFix(CodeAction.Create(title, ct => FixAsync(context.Document, [diagnostic], ct), Id), diagnostic);
         }
 

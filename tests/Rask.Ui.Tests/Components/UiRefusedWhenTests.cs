@@ -2,7 +2,7 @@ using Rask.Testing;
 
 namespace Rask.UiTests.Components;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     A step that refuses with <c>UnprocessableContent.When(cond, () =&gt; field, sentence)</c> is told under the input

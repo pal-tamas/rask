@@ -22,9 +22,9 @@ internal static class BrowserData
         HeldRowReference.Sentence = static () =>
             Rask.Core.Globalization.RaskStrings.Get(Rask.Core.Globalization.RaskString.ValidationNotFound, HeldRowReference.Message);
         MissingSentence.Say = static name =>
-            Rask.Core.Globalization.RaskStrings.Get(Rask.Core.Globalization.RaskString.ValidationNoSuch, MissingSentence.Message, name);
+            Rask.Core.Globalization.RaskStrings.InAppLanguage(Rask.Core.Globalization.RaskString.ValidationNoSuch, MissingSentence.Message, name);
         MissingSentence.SayKey = static (name, key) =>
-            Rask.Core.Globalization.RaskStrings.Get(Rask.Core.Globalization.RaskString.NoSuchKey, MissingSentence.KeyMessage, name, key);
+            Rask.Core.Globalization.RaskStrings.InAppLanguage(Rask.Core.Globalization.RaskString.NoSuchKey, MissingSentence.KeyMessage, name, key);
         StaleWrite.Sentence = static () =>
             Rask.Core.Globalization.RaskStrings.Get(Rask.Core.Globalization.RaskString.ValidationChangedSince, StaleWrite.Message);
         StaleWrite.GoneSentence = static () =>
@@ -32,15 +32,19 @@ internal static class BrowserData
         UniqueNaming.Sentence = static () =>
             Rask.Core.Globalization.RaskStrings.Get(Rask.Core.Globalization.RaskString.ValidationTaken, UniqueNaming.Message);
         ModelSentences.NameTaken = static type =>
-            Rask.Core.Globalization.RaskStrings.Get(Rask.Core.Globalization.RaskString.ValidationNameTaken, ModelSentences.NameTakenMessage, type);
+            Rask.Core.Globalization.RaskStrings.InAppLanguage(Rask.Core.Globalization.RaskString.ValidationNameTaken, ModelSentences.NameTakenMessage, type);
         ModelSentences.ValueTaken = static (member, type) =>
-            Rask.Core.Globalization.RaskStrings.Get(Rask.Core.Globalization.RaskString.ValidationValueTaken, ModelSentences.ValueTakenMessage, member, type);
+            Rask.Core.Globalization.RaskStrings.InAppLanguage(Rask.Core.Globalization.RaskString.ValidationValueTaken, ModelSentences.ValueTakenMessage, member, type);
         ModelSentences.TakenByAnother = static (referenced, holder) =>
-            Rask.Core.Globalization.RaskStrings.Get(Rask.Core.Globalization.RaskString.ValidationTakenByAnother, ModelSentences.TakenByAnotherMessage, referenced, holder);
+            Rask.Core.Globalization.RaskStrings.InAppLanguage(Rask.Core.Globalization.RaskString.ValidationTakenByAnother, ModelSentences.TakenByAnotherMessage, referenced, holder);
         ModelSentences.InUseBy = static (deleted, referencing) =>
-            Rask.Core.Globalization.RaskStrings.Get(Rask.Core.Globalization.RaskString.ValidationInUseBy, ModelSentences.InUseByMessage, deleted, referencing);
+            Rask.Core.Globalization.RaskStrings.InAppLanguage(Rask.Core.Globalization.RaskString.ValidationInUseBy, ModelSentences.InUseByMessage, deleted, referencing);
         ModelSentences.InUse = static () =>
-            Rask.Core.Globalization.RaskStrings.Get(Rask.Core.Globalization.RaskString.ValidationInUse, ModelSentences.InUseMessage);
+            Rask.Core.Globalization.RaskStrings.InAppLanguage(Rask.Core.Globalization.RaskString.ValidationInUse, ModelSentences.InUseMessage);
+        ModelSentences.Overlaps = static () =>
+            Rask.Core.Globalization.RaskStrings.InAppLanguage(Rask.Core.Globalization.RaskString.ValidationOverlaps, ModelSentences.OverlapsMessage);
+        ModelSentences.OverlapsWith = static (row, period) =>
+            Rask.Core.Globalization.RaskStrings.InAppLanguage(Rask.Core.Globalization.RaskString.ValidationOverlapsWith, ModelSentences.OverlapsWithMessage, row, period);
 
         // The tenant the resolver named is the page's answer, asked again at each event, not a new question per event.
         EventScopeCatalog.KeepForSession(services, typeof(ResolvedTenant));

@@ -9,8 +9,7 @@ using Rask.Generators.Shared;
 namespace Rask.Batteries.Generators.Analyzers;
 
 /// <summary>
-///     RASK165 — a configuration call the generators read from the source — <c>KeepEmpty(…)</c>, <c>Json(…)</c>,
-///     <c>IsUnique("…")</c> — written where they cannot see it; RASK172 — the same for how an operation runs
+///     RASK165 — a configuration call the generators read from the source — <c>KeepEmpty(…)</c>, <c>Json(…)</c> — written where they cannot see it; RASK172 — the same for how an operation runs
 ///     (<c>Operation(x =&gt; x.M, manyAggregates: …, forUpdate: …)</c>), which its generated entry would then not do.
 /// </summary>
 /// <remarks>
@@ -18,7 +17,7 @@ namespace Rask.Batteries.Generators.Analyzers;
 ///     from the entity's own static <c>Configure</c>, as written there: a member named by a lambda, a pattern that is a
 ///     constant. Made in a helper, another class, <c>OnModelCreating</c> or an <c>IEntityTypeConfiguration</c>, the call
 ///     still configures the column, but the generated code behaves as if it were never made — an empty text is
-///     cleared, the read face keeps the default names, a form never asks the store.
+///     cleared, the read face keeps the default names.
 /// </remarks>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class UnreadConfigurationAnalyzer : DiagnosticAnalyzer
@@ -32,7 +31,7 @@ public sealed class UnreadConfigurationAnalyzer : DiagnosticAnalyzer
         DiagnosticHelp.Category,
         DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
-        description: "KeepEmpty, Json and IsUnique(message) are read from the entity's own static Configure, as "
+        description: "KeepEmpty and Json are read from the entity's own static Configure, as "
                      + "written there, because the generated model, writes and read face exist before any EF model "
                      + "is built. Anywhere else the column is still configured, but the generated code acts as if "
                      + "the call were never made.",
@@ -71,7 +70,7 @@ public sealed class UnreadConfigurationAnalyzer : DiagnosticAnalyzer
             method.Parameters.Length == 0 ||
             method.Parameters[0].Type is not INamedTypeSymbol { TypeArguments.Length: 1 } builder ||
             builder.TypeArguments[0] is not INamedTypeSymbol entity ||
-            !(read is ReadCall.IsUnique or ReadCall.Operation ? AggregateShape.IsAggregate(entity) : AggregateShape.IsEntity(entity)) ||
+            !(read is ReadCall.Operation ? AggregateShape.IsAggregate(entity) : AggregateShape.IsEntity(entity)) ||
             call.Syntax is not InvocationExpressionSyntax syntax ||
             Unseen(syntax, method, read, entity, context) is not { } why)
         {
@@ -87,7 +86,6 @@ public sealed class UnreadConfigurationAnalyzer : DiagnosticAnalyzer
     {
         KeepEmpty,
         Json,
-        IsUnique,
         Operation,
     }
 
@@ -97,7 +95,6 @@ public sealed class UnreadConfigurationAnalyzer : DiagnosticAnalyzer
         {
             ("Rask.Data.KeepEmptyBuilderExtensions", "KeepEmpty", _) => ReadCall.KeepEmpty,
             ("Rask.Data.JsonBuilderExtensions", "Json", _) => ReadCall.Json,
-            ("Rask.Data.ViolationMessageBuilderExtensions", "IsUnique", 2) => ReadCall.IsUnique,
             ("Rask.Data.OperationBuilderExtensions", "Operation", _) => ReadCall.Operation,
             _ => null,
         };
@@ -119,11 +116,6 @@ public sealed class UnreadConfigurationAnalyzer : DiagnosticAnalyzer
             !SymbolEqualityComparer.Default.Equals(holder.ContainingType.OriginalDefinition, entity.OriginalDefinition))
         {
             return "it is made outside that method";
-        }
-
-        if (read == ReadCall.IsUnique)
-        {
-            return null;
         }
 
         var arguments = call.ArgumentList.Arguments;

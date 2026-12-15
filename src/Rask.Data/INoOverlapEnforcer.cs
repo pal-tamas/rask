@@ -4,8 +4,7 @@ namespace Rask.Data;
 
 /// <summary>
 ///     Marks an <see cref="IMigrationsSqlGenerator" /> that writes the triggers enforcing
-///     <see cref="NoOverlapBuilderExtensions.NoOverlap{TEntity}(Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder{TEntity}, System.Linq.Expressions.Expression{Func{TEntity, object}}, System.Linq.Expressions.Expression{Func{TEntity, object}}, string)" />
-///     itself — SQLite's, whose table rebuilds take every trigger with them. PostgreSQL and SQL Server get theirs from
+///     each exclusive range (<see cref="ExclusiveRanges" />) itself — SQLite's, whose table rebuilds take every trigger with them. PostgreSQL and SQL Server get theirs from
 ///     <see cref="RaskMigrationsModelDiffer" />, as statements of the migration.
 /// </summary>
 /// <remarks>

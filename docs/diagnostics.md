@@ -1,4 +1,4 @@
-# Rask diagnostics (RASK001–RASK151, RASK165–RASK169, RASK171–RASK199, RASK201–RASK203, RASK205, RASK207–RASK215, RASK227–RASK230, RASK238–RASK245, RASK260–RASK269, RASK295–RASK304, RASK308–RASK309, RASK316–RASK322, RASK326, RASK331–RASK336, RASK349–RASK350, RASK362, RASK364, RASK367, RASK371–RASK373, RASKVAL001–RASKVAL002)
+# Rask diagnostics (RASK001–RASK151, RASK165–RASK169, RASK171–RASK199, RASK201–RASK203, RASK205, RASK207–RASK215, RASK227–RASK230, RASK238–RASK245, RASK260–RASK269, RASK295–RASK304, RASK308–RASK309, RASK316–RASK327, RASK331–RASK336, RASK349–RASK350, RASK362, RASK364, RASK367, RASK371–RASK373, RASKVAL001–RASKVAL002)
 
 Every Rask diagnostic, what triggers it, and how to fix it. Errors block the build; warnings don't
 but flag a real problem; the hidden ones are informational, surfaced only as an IDE suggestion.
@@ -64,8 +64,9 @@ Some diagnostics ship an **IDE quick-fix** (the lightbulb / `Ctrl`+`.`):
 | **RASK299** | reads the row by its id off the read face: `await Driver.Where(d => d.Id == id).First()` → `await Driver.Single(id)`, `(await Driver.Where(d => d.Id == id)).SingleOrDefault()` → `await Driver.SingleOrDefault(id)` (Fix all supported) |
 | **RASK300** | compares the navigation: `t.ProviderId == id` → `t.Provider == id` (Fix all supported) |
 | **RASK301** | drops the `.Value`: `d.Name.Value.Contains(typed)` → `d.Name.Contains(typed)`, `OrderBy(d => d.Name.Value)` → `OrderBy(d => d.Name)` (Fix all supported) |
-| **RASK303** | writes the initializer and deletes the line: `b.Default(x => x.Limit, 10000);` → `= 10000;` on the property (`b.Default(x => x.At, () => Clock.Now)` → `= Clock.Now`); deletes `b.WhenReferenced("…");`, `b.WhenMissing("…");` and `….WhenMissing("…")` in a chain (the whole line when nothing is left, else just the call); Fix all does a whole document, project or solution |
+| **RASK303** | writes the initializer and deletes the line: `b.Default(x => x.Limit, 10000);` → `= 10000;` on the property (`b.Default(x => x.At, () => Clock.Now)` → `= Clock.Now.UtcDateTime` on a `DateTime`; C#'s own default, a value object, or a value the property cannot hold: the line just goes); deletes `b.WhenReferenced("…");`, `b.WhenMissing("…");` and `….WhenMissing("…")` in a chain (the whole line when nothing is left, else just the call); Fix all does a whole document, project or solution |
 | **RASK308** | compares with null: `t.Provider == default` → `t.Provider == null` |
+| **RASK325** | adds `Unique<Tenant>` (or `Unique`) to the value object and deletes the line: `b.HasIndex(x => new { x.Name, x.TenantId }).IsUnique();` → `record DriverName(string Value) : Text(Value), Unique<Tenant>;`, the line gone — an index over one property (and the tenant) holding the app's own one-value value object only |
 | **RASK326** | reads the id with `?.`: `f.Vehicle.Id` → `f.Vehicle?.Id` (Fix all supported: document, project, solution) |
 | **RASK332** | takes the service as a constructor parameter: `Current.Service<PumpTalk>().AtPump(id)` → `pumpTalk.AtPump(id)`, and the component's primary constructor gains `PumpTalk pumpTalk` (one already there of that type is used as named); offered on the render path only |
 | **RASK336** | makes a field built only from constructor parameters, and assigned nowhere else, read-only: `private InvoiceAttachment _attachment = new(uploads);` → `private readonly InvoiceAttachment _attachment = new(uploads);` |
@@ -227,7 +228,7 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK194](#rask194) | Error | A `BelongsTo` cannot be mapped |
 | [RASK195](#rask195) | Error | A `BelongsTo` is loaded with the aggregate that holds it |
 | [RASK196](#rask196) | Info | Another aggregate's plain key held by hand |
-| [RASK197](#rask197) | Warning (Error under `<RaskStrict>`) | A unique index on a tenant's aggregate leaves the tenant out |
+| [RASK197](#rask197) | Retired | Was: a `NoOverlap` rule leaving the tenant out; the number stays unused |
 | [RASK198](#rask198) | Warning (Error under `<RaskStrict>`) | A factory leaves a member unset |
 | [RASK199](#rask199) | Warning (Error under `<RaskStrict>`) | A member starts as `null!` |
 | [RASK201](#rask201) | Info (Error under `<RaskStrict>`) | A `HasMany` not declared with `= []` |
@@ -284,7 +285,11 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK320](#rask320) | Error | An entity is the part of more than one parent |
 | [RASK321](#rask321) | Error | A delete cascades across aggregates |
 | [RASK322](#rask322) | Error | A static method of one aggregate writes another |
+| [RASK323](#rask323) | Error | A unique value's or exclusive range's type arguments do not say its key |
+| [RASK324](#rask324) | Error | A unique value's or exclusive range's condition is no index filter |
+| [RASK325](#rask325) | Warning · quick-fix | A unique index is declared through the builder |
 | [RASK326](#rask326) | Warning · quick-fix | The Id of an optional reference is read without proof it is set |
+| [RASK327](#rask327) | Error | A unique value's or exclusive range's condition reads another entity |
 | [RASK331](#rask331) | Error | A component is handed a `DbContext` |
 | [RASK332](#rask332) | Info · quick-fix | A component resolves a server-only service (Error under `wasm`, `auto`) |
 | [RASK333](#rask333) | Info | A component holds the service container (Error under `wasm`, `auto`) |
@@ -3166,7 +3171,7 @@ Driver = DriverName.Create(name, nameof(Driver));
 ```
 
 A rule that awaits something — a lookup — is not a value's: it belongs on the field (`.Validate(async v => …)`), on
-the form, or in the aggregate's unique rule (`IsUnique("…")`), which a form over the aggregate's entry asks by itself.
+the form, or in the value object's `Unique<…>`, which a form over the aggregate's entry asks by itself.
 
 **Not reported:** a value object declared from a base record, whatever else it declares; an instance `Validate`, or
 one that implements an interface (`IValidatableObject`); a value object of several values; and any type that is
@@ -3313,9 +3318,9 @@ public sealed class Order : Aggregate<Guid>
 }
 ```
 
-**Fix:** remove the attribute. A value that may not repeat is a unique index with a message in the aggregate's own
-`Configure` (`builder.HasIndex(o => o.Number).IsUnique("…")`, see
-[what a unique index's violation says](data.md#what-a-unique-indexs-violation-says)); a child keyed by the pair of
+**Fix:** remove the attribute. A value that may not repeat is a value object saying so of itself
+(`record OrderNumber(string Value) : Text(Value), Unique<Tenant>;`, see
+[unique values](data.md#unique-values)); a child keyed by the pair of
 aggregates it joins is [a key of several columns](domain.md#a-key-of-several-columns).
 
 ## RASK144
@@ -3545,21 +3550,19 @@ value is the app's to say.
 
 **A configuration call the generators read is written where they cannot see it** · Warning
 
-The generated writes and read face exist before any EF model is built, so three calls are read from the
+The generated writes and read face exist before any EF model is built, so two calls are read from the
 source of the entity's own static `Configure`, as written there: `KeepEmpty(c => c.Member)` (an empty text kept as
 `''`), `Json(c => c.Member)`
-(a value object kept whole in one JSON column, which the read face then leaves out) and
-`IsUnique("message")` on an aggregate's index (a form asks the store before it saves). Written anywhere else — a
+(a value object kept whole in one JSON column, which the read face then leaves out). Written anywhere else — a
 helper method, another class, `OnModelCreating`, an `IEntityTypeConfiguration` — or called as a static method, with
 the member in a variable rather than a lambda, the call still configures
-the column, but the generated code acts as if it were never made: an emptied text is stored as `NULL`, a taken name is told only by the save.
+the column, but the generated code acts as if it were never made: an emptied text is stored as `NULL`.
 
 ```csharp
 public static void Configure(EntityTypeBuilder<Company> b)
 {
     b.KeepEmpty(c => c.VatNumber);                       // ✓
     Texts.KeepAll(b);                                    // the helper's KeepEmpty: ⚠ RASK165
-    b.HasIndex(c => c.Name).IsUnique("That name is taken.");   // ✓
 }
 ```
 
@@ -3983,7 +3986,7 @@ db.Drivers.OrderBy(d => d.Name);                                               /
 / `HasMaxLength`; `HasColumnType("date")` on a `DateTime` → a `DateOnly`, or a `Day` value object
 (`record InvoiceDay(DateOnly Value) : Day(Value)`), both `date` on SQL Server and PostgreSQL, so no migration; `SetContainerColumnType` → nothing (Rask keeps a JSON column `nvarchar(max)` on SQL Server at every level); `HasDefaultValueSql` → [the property's initializer](data.md#computed-columns-defaults-and-filtered-indexes-in-c) (`b.StoredDefault(…)` for a value the value object refuses, `= Clock.Now` for `GETUTCDATE()` — a `CURRENT_TIMESTAMP` local-time default has no Rask form: time is stored as UTC);
 `HasComputedColumnSql` → `b.Computed(…)`; `HasFilter` → `HasIndex(…).Where(x => …)`; `IncludeProperties` →
-`.Covering(…)`; a driver's exception → `IsUnique("…")` on the index and the
+`.Covering(…)`; a driver's exception → `Unique<…>` on the value object and the
 message on `OnDelete(…)`, which every database turns into the same `InUse` (a delete) or `UnprocessableContent` (a duplicate).
 
 **Not reported:** a migration — a type derived from `Migration` or `ModelSnapshot`, or any file under a `Migrations`
@@ -4447,45 +4450,12 @@ relationship that cascaded by EF Core's default becomes `NoAction` unless `Refer
 
 ## RASK197
 
-**A unique index on a tenant's aggregate leaves the tenant out** · Warning (Error under `<RaskStrict>`)
+**Retired** — the number stays unused.
 
-An aggregate says `IBelongsTo<Tenant>`, and its configuration declares a unique
-index — `HasIndex(…).IsUnique()`, `IsUnique(true)` or Rask's `IsUnique("…")` — a `HasAlternateKey(…)`, or a
-`NoOverlap(…)` rule whose columns leave the tenant out. Rask adds nothing to an index
-([multi-tenancy.md](multi-tenancy.md#an-index-is-what-you-write)), so the uniqueness holds across **all** tenants:
-one partner's user name refuses another's, and the refusal tells the second partner the name exists elsewhere. The
-tenant column is `TenantId`.
-
-```csharp
-public sealed class User : Aggregate<UserId>, IBelongsTo<Partner>
-{
-    public static void Configure(EntityTypeBuilder<User> b) =>
-        b.HasIndex(u => u.Username).IsUnique("This name is taken.");   // ⚠ RASK197
-}
-```
-
-> The unique index on 'User' leaves out TenantId, so it holds across all tenants — put TenantId first, or say
-> .AcrossTenants("why")
-
-**Fix:** put the tenant column first, where the tenant-filtered query reads it from (**quick-fix available**, Fix all
-included; withheld for a lambda over a shadow `TenantId`, which no member names — write
-`HasIndex(Columns.TenantId, "Username")`):
-
-```csharp
-b.HasIndex(u => new { u.TenantId, u.Username }).IsUnique("This name is taken.");   // ✓ one tenant's rows
-```
-
-When a uniqueness across every tenant IS the rule — a sign-in name, an external reference — say so on the index,
-with the reason: `.AcrossTenants("why")`, on an index, an alternate key or a `NoOverlap` rule. The reason is required
-and never empty, as [`X.Across(reason)`](multi-tenancy.md#one-read-across-tenants-xacrossreason)'s is. It changes
-nothing in the model or the migration; it is the line that says the crossing is meant, and RASK197 is silent with it:
-
-```csharp
-b.HasIndex(u => u.Username).IsUnique("This name is taken.")
-    .AcrossTenants("a sign-in name is unique across every partner");   // ✓ every tenant's rows, on purpose
-```
-
-An index that is not unique, `IsUnique(false)`, and an index whose columns this cannot read are not reported.
+It reported a `NoOverlap` rule on a tenant's aggregate that left the tenant out. `b.NoOverlap(…)` is gone: a range says
+its rule of itself, `Exclusive<…>`, and the tenant is a type argument — none means across tenants, on purpose
+([data.md](data.md#non-overlapping-ranges), [multi-tenancy.md](multi-tenancy.md#an-index-is-what-you-write)). The compiler's
+CS1061 at an old `b.NoOverlap(…)` call has a quick-fix that writes the `Exclusive<…>` for you, where the key can say it.
 
 ## RASK198
 
@@ -5614,7 +5584,11 @@ public DateTime At { get; private set; } = Clock.Now.UtcDateTime;
 ```
 
 **Fix:** (**quick-fix available**) `b.Default(x => x.Limit, 10000);` becomes `= 10000;` on the property and the line
-goes (a `() => Clock.Now` lambda becomes `= Clock.Now`); `b.WhenReferenced("…");`, `b.WhenMissing("…");` and a
+goes (a `() => Clock.Now` lambda on a `DateTime` becomes `= Clock.Now.UtcDateTime`). The fix writes only an initializer
+that compiles under the analyzers: C#'s own default (`false`, `0`, `null`, `default`) is just deleted (an initializer
+would be CA1805), a value-object property gets none (it would be [RASK150](#rask150)'s placeholder — its factory sets
+it), and a value of a type the property cannot hold is deleted too, for you to set in the factory; the warning's
+message says which. `b.WhenReferenced("…");`, `b.WhenMissing("…");` and a
 `….WhenMissing("…")` in a chain are deleted — the whole line when nothing is left, else just the call. **Fix all** does a
 whole document, project or solution. A refused delete then says the two types' names, a missing reference
 "No such tank.".
@@ -5759,6 +5733,142 @@ await Transaction.Where(t => t.File == fileId).Count();   // ✓ the file's tran
 **Fix:** reference it with `BelongsTo<X>` on the side that belongs, and read the other way as a query. Where `X` really
 is a part, derive it from `Entity<TId>`. For many of another aggregate, keep a link row as a part that holds its key.
 
+## RASK323
+
+**A unique value's or exclusive range's type arguments do not say its key** · Error
+
+A value object saying `Unique<…>` of itself is unique within what its type arguments name (none: every tenant): the tenant (`Tenant`, the type the aggregate's `IBelongsTo<Tenant>` names, or any `ITenant`),
+and an aggregate the row belongs to or refers to — its one `BelongsTo<X>`, its parent, or its `XId`. Reported when:
+
+- the value is not one column — a value object of several values, a `Moment`, an entity;
+- a type argument is neither the tenant nor an aggregate the row names;
+- the row names the aggregate twice (`BelongsTo<Provider> Seller` and `BelongsTo<Provider> Buyer`), so the key is
+  ambiguous — or not at all.
+
+```csharp
+public sealed class Invoice : Aggregate<InvoiceId>, IBelongsTo<Tenant>
+{
+    public BelongsTo<Provider> Seller { get; private set; }
+    public BelongsTo<Provider> Buyer { get; private set; }
+    public InvoiceNumber Number { get; private set; }   // ❌ RASK323: InvoiceNumber says Unique<Provider, Tenant>, the row names two Providers
+}
+
+public sealed partial record InvoiceNumber(string Value) : Text(Value), Unique<Provider, Tenant>;
+```
+
+**Fix:** name what the row holds once, or declare the index in `Configure` when the key is not one the type can say.
+
+The same holds for a range saying `Exclusive<…>` (up to four arguments): the tenant, an aggregate the row references or a
+child's parent, or a value type the row holds in exactly one property. Reported when the type is not a range (a record
+deriving from `Range`, or a `DateRange`), an argument is a type the row neither belongs to, references nor holds once, or
+the row holds it twice:
+
+```csharp
+public sealed partial record ChipPeriod(DateTime From, DateTime? To) : Range(From, To), Exclusive<ChipCode, Tenant>;
+
+public sealed class Chip : Aggregate<ChipId>, IBelongsTo<Tenant>
+{
+    public ChipCode Code { get; private set; }
+    public ChipCode Replaces { get; private set; }     // ❌ RASK323: ChipCode is held twice
+    public ChipPeriod Period { get; private set; }
+}
+```
+
+**Fix:** hold the value once, or name an aggregate the row references instead.
+
+## RASK324
+
+**A unique value's or exclusive range's condition is no index filter** · Error
+
+A value object's `UniqueWhen<TEntity>.When` becomes the unique index's filter, which every database holds only as the
+row's own columns compared with constants, joined by `&&`. A method call, a `||`, or a value read from outside the row —
+a static property such as `DateTime.UtcNow` among them — is none:
+
+```csharp
+public sealed partial record LiveCompany(int Value) : Integer(Value), Unique<Tenant>, UniqueWhen<QueuedFile>
+{
+    public static Expression<Func<QueuedFile, bool>> When =>
+        p => p.Api == QueuedFile.Distribution && p.State == QueuedFileState.Waiting;          // ✓
+}
+
+public static Expression<Func<QueuedFile, bool>> When => p => p.Created > DateTime.UtcNow;   // ❌ RASK324
+public static Expression<Func<QueuedFile, bool>> When => p => p.State == Waiting || p.State == Running;   // ❌ RASK324
+```
+
+**Fix:** say the condition as columns and constants: a stored flag the row keeps, an enum compared with `==` / `!=`.
+
+An exclusive range's `ExclusiveWhen<TEntity>.When` is read the same way — the row's columns against constants, joined by `&&`:
+
+```csharp
+public sealed partial record ChipPeriod(DateTime From, DateTime? To) : Range(From, To),
+    Exclusive<ChipCode, Tenant>, ExclusiveWhen<Chip>
+{
+    public static Expression<Func<Chip, bool>> When => c => c.DriverId != null;                 // ✓
+    // public static Expression<Func<Chip, bool>> When => c => c.Since > DateTime.UtcNow;       // ❌ RASK324
+}
+```
+
+## RASK325
+
+**A unique index is declared through the builder** · Warning · quick-fix
+
+A unique index on an aggregate or one of its children declared with EF Core's `HasIndex(…).IsUnique()`. The value object
+of the property it is over says it, `Unique<…>`: Rask then makes the index over the tenant, the parent and the references its type arguments
+name, and a save that breaks it is refused under the field, in the reader's language, with a sentence made of the
+`[Display]` names ("Ilyen néven már létezik tartály.") — where the builder's index says the provider's error.
+
+```csharp
+public DriverName Name { get; private set; }
+b.HasIndex(x => new { x.Name, x.TenantId }).IsUnique();   // ⚠ RASK325
+```
+
+**Fix:** say `Unique<…>` on the value object (**quick-fix available** for an index over one property, and the tenant,
+holding the app's own one-value value object: it adds `Unique<Tenant>`, or `Unique` for an index without the tenant,
+and deletes the line):
+
+```csharp
+public sealed partial record DriverName(string Value) : Text(Value, MaxLength: 60), Unique<Tenant>;   // ✓ the line is gone
+```
+
+A property of a plain type (`string`, `int`) cannot be unique: hold it in a value object that says `Unique`. The
+message says so, and no fix is offered.
+
+A table that says `IInfrastructure` (a queue, a session, a lease) is plumbing no reader fills in: its builder index is
+not flagged.
+
+The column, its type and its converter stay as they were; only the index's name and its filter (a null never clashes)
+may change in the next migration. An index over several properties of the row is written as the property holding the
+key's last part: `Unique<Provider, Country, Tenant>` on `Number`.
+
+## RASK327
+
+**A unique value's or exclusive range's condition reads another entity** · Error
+
+A value object saying `UniqueWhen<TEntity>` is unique among the rows its `When` keeps, which are `TEntity`'s. Held by
+any other entity (its `When` reads another entity than the one holding it), its index would have no filter to read:
+
+```csharp
+public sealed partial record LiveCompany(int Value) : Integer(Value), Unique<Tenant>, UniqueWhen<QueuedFile> { … }
+
+public sealed class Upload : Aggregate<UploadId>, IBelongsTo<Tenant>
+{
+    public LiveCompany Company { get; private set; }   // ❌ RASK327: LiveCompany's When reads QueuedFile
+}
+```
+
+**Fix:** hold it on `TEntity` only, or give the other entity a value object of its own.
+
+An `ExclusiveWhen<TEntity>` range held by another entity is the same error:
+
+```csharp
+public sealed partial record ChipPeriod(DateTime From, DateTime? To) : Range(From, To), Exclusive<ChipCode>, ExclusiveWhen<Chip> { … }
+
+public sealed class Badge : Aggregate<BadgeId>
+{
+    public ChipPeriod Period { get; private set; }   // ❌ RASK327: ChipPeriod's When reads Chip
+}
+```
+
 ## RASK320
 
 **An entity is the part of more than one parent** · Error
@@ -5780,8 +5890,8 @@ public sealed class Driver : Aggregate<DriverId>   { public HasMany<DriverChip> 
 public sealed class Vehicle : Aggregate<VehicleId> { public HasMany<VehicleChip> Chips { get; } = []; }   // ✓ one parent
 ```
 
-A rule that spans the parents (a chip is held by one holder at a time) is not a reason to share the type: declare it on
-each child with `b.NoOverlap(...).WithinRootTenant()` ([Non-overlapping ranges](data.md#non-overlapping-ranges)).
+A rule that spans the parents (a chip is held by one holder at a time) is not a reason to share the type: give each
+child the range saying `Exclusive<ChipCode, Tenant>` ([Non-overlapping ranges](data.md#non-overlapping-ranges)).
 
 **Or build the aggregate around the invariant** — for a row that is genuinely shared. What the two parents shared is a
 thing of its own — the chip, its code unique in the tenant — so it becomes the aggregate, and who holds it becomes its

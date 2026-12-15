@@ -170,8 +170,9 @@ public sealed class RaskAppOptions
 
     /// <summary>
     /// The zone of the clock on the app's wall, as an IANA id: <c>c.TimeZone = "Europe/Budapest"</c>, or
-    /// <c>Rask:TimeZone</c> in appsettings.json (which a new app's scaffold sets). Unset in both, the wall clock is the
-    /// machine's.
+    /// <c>Rask:TimeZone</c> in appsettings.json. Unset in both, the app's home region keeps it (the first of
+    /// <see cref="Cultures" />: <c>hu</c> is Europe/Budapest); a region of several zones (US, RU, BR, AU, CA, MX…) fails
+    /// the start, asking for it. Never the machine's: an app that names no language runs on UTC.
     /// </summary>
     /// <remarks>
     /// <see cref="Clock.Today" /> and a moment's <c>Day</c> read it, and <c>Format.Day</c>/<c>Format.Moment</c> show a

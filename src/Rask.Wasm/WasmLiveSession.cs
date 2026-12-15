@@ -119,7 +119,9 @@ internal sealed class WasmLiveSession : LiveSessionBase
         // subscribed, the next language switch would re-render this disposed tree against _lock (#1093).
         DetachCulture();
 
-        ComponentLifecycle.DisposeComponentTree(View);
+        // Under the tree gate: a handler may still hold this session's lock, and a render it runs on another thread
+        // must not be walking the tree as it is torn down.
+        DisposeTree();
 
         // With the page goes every event's scope, whatever its hooks are still doing.
         EndEvents();

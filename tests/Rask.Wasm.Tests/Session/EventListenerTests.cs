@@ -86,6 +86,41 @@ public sealed class EventListenerTests : ResettingTestBase, IDisposable
         await WaitFor.True(() => log.Scoped[0].Disposed);
     }
 
+    // An event's render runs on a thread of its own, and the page can close from another while it walks: the teardown
+    // copied the very child maps the render was writing ("Destination array is not long enough" out of Dispose).
+    // The walk here stops halfway, with the page's children half written, until the page has had its chance to close.
+    [Fact]
+    public async Task A_page_closed_while_an_event_renders_it_tears_down_all_that_render_mounted()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var (session, services) = NewSession<ClosingPageApp>(configure: s =>
+        {
+            EventScopeCatalog.Add(s);
+            s.AddRaskCqrs();
+            s.AddSingleton<ClosingWalk>();
+        });
+        _sessions.Add(session);
+        await session.InitialRenderAsync();
+        var walk = services.GetRequiredService<ClosingWalk>();
+        var dispatcher = services.GetRequiredService<IDispatcher>();
+
+        // Off this test's context, so the walk that stops holds a pool thread and not the one this test resumes on.
+        var published = Task.Run(() => dispatcher.Publish(new ClosingNotice(), ct), ct);
+        await walk.Reached.Task.WaitAsync(WaitFor.HangCeiling, ct);
+
+        // The page closes from another thread. Gated, it waits for the walk; ungated, it tore down past it at once.
+        var closed = Task.Run(session.Dispose, ct);
+        await Task.WhenAny(closed, Task.Delay(TimeSpan.FromMilliseconds(300), ct));
+        walk.Go.Set();
+        await closed.WaitAsync(WaitFor.HangCeiling, ct);
+        await published.WaitAsync(WaitFor.HangCeiling, ct);
+
+        // Ungated, the teardown ran through the middle of the walk: the walk went on over a disposed page and the late
+        // part never came. Gated, the walk finishes its page first, and the teardown then takes down all of it.
+        Assert.True(walk.LateMounted, "the event's render finished its page before the teardown");
+        Assert.True(walk.LateUnmounted, "the teardown took down the part the render had just mounted");
+    }
+
     private (WasmLiveSession Session, IServiceProvider Services) NewListeningSession()
     {
         var (session, services) = NewSession<TabApp>(configure: s =>
@@ -170,4 +205,63 @@ public sealed partial class TabApp(TabLog log) : Component, IEventHandler<TabNot
         await log.Open.Task;
         log.Order.Add("click done");
     }
+}
+
+public sealed record ClosingNotice : IEvent;
+
+public sealed class ClosingWalk : IDisposable
+{
+    public bool Heard { get; set; }
+
+    public TaskCompletionSource Reached { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    public ManualResetEventSlim Go { get; } = new();
+
+    private volatile bool _lateMounted;
+    private volatile bool _lateUnmounted;
+
+    public bool LateMounted { get => _lateMounted; set => _lateMounted = value; }
+
+    public bool LateUnmounted { get => _lateUnmounted; set => _lateUnmounted = value; }
+
+    public void Dispose() => Go.Dispose();
+}
+
+// Stops the event's walk at the top of its own render — its children not yet written — until the test lets it go.
+public sealed partial class ClosingPageApp(ClosingWalk walk) : Component, IEventHandler<ClosingNotice>
+{
+    public Task Handle(ClosingNotice e)
+    {
+        walk.Heard = true;
+        return Task.CompletedTask;
+    }
+
+    protected override Component? Render()
+    {
+        if (walk.Heard && !walk.Reached.Task.IsCompleted)
+        {
+            walk.Reached.TrySetResult();
+            _ = walk.Go.Wait(WaitFor.HangCeiling);
+        }
+
+        return Div[Span["held"], walk.Heard ? LatePart : null];
+    }
+}
+
+// Mounted only by the render the page closes under.
+public sealed partial class LatePart(ClosingWalk walk) : Component
+{
+    protected override Task OnMount()
+    {
+        walk.LateMounted = true;
+        return Task.CompletedTask;
+    }
+
+    protected override Task OnUnmount()
+    {
+        walk.LateUnmounted = true;
+        return Task.CompletedTask;
+    }
+
+    protected override Component? Render() => Span["late"];
 }

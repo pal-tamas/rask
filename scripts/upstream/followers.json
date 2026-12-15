@@ -87,7 +87,27 @@
         "src/Rask.Core/Values/Currency.g.cs",
         "src/Rask.Core/Values/Country.g.cs",
         "src/Rask.Core/build/cldr/*.json",
-        "src/Rask.Core/build/cldr/LICENSE.txt"
+        "src/Rask.Core/build/cldr/LICENSE.txt",
+        "src/Rask.Core/Globalization/HomeRegions.g.cs",
+        "src/Rask.Wasm/build/Rask.Wasm.HomeZones.g.props"
+      ]
+    },
+    {
+      "name": "cldr-text",
+      "kind": "regenerate",
+      "run": "scripts/upstream/cldr-text.py",
+      "maxGrowthBytes": 20480,
+      "outputs": [
+        "src/Rask.Core/build/cldr/*.text.json"
+      ]
+    },
+    {
+      "name": "cldr-supplemental",
+      "kind": "regenerate",
+      "run": "scripts/upstream/cldr-supplemental.py",
+      "maxGrowthBytes": 20480,
+      "outputs": [
+        "src/Rask.Core/Globalization/Cldr*.g.cs"
       ]
     },
     {

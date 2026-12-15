@@ -79,7 +79,8 @@ internal sealed class RaskTestHost : IDisposable
         string? environment = null,
         Action<RaskCultureOptions>? configureCulture = null,
         bool endpointRouting = false,
-        string? culture = null)
+        string? culture = null,
+        string? timeZone = "Etc/UTC")
         where TApp : Component
     {
         RunsAloneUnderAPathBase(pathBase);
@@ -112,7 +113,10 @@ internal sealed class RaskTestHost : IDisposable
                 configureServer?.Invoke(o);
             },
             configureCulture: configureCulture,
-            culture: culture);
+            culture: culture,
+            // Named, as a CI runner's: an app that lists "en" first would otherwise ask for one (its home region, US,
+            // keeps several), and one that lists "hu" would move every page beside it onto Budapest's wall clock.
+            timeZone: timeZone);
         configureServices?.Invoke(builder.Services);
 
         var app = builder.Build();

@@ -27,7 +27,7 @@ public sealed class ShiploadCrate : Entity<Guid>
     internal static ShiploadCrate Coded(string code) => new() { Code = code };
 
     public static void Configure(EntityTypeBuilder<ShiploadCrate> builder) =>
-        builder.HasIndex(c => c.Code).IsUnique(Shipload.CodeTaken);
+        builder.HasIndex(c => c.Code).IsUnique().HasAnnotation(UniqueViolation.MessageAnnotation, Shipload.CodeTaken);
 }
 
 /// <summary>
