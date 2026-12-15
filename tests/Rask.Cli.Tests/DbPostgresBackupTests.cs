@@ -3,10 +3,10 @@ using Rask.Cli.Commands;
 namespace Rask.Cli.Tests;
 
 /// <summary>
-/// <c>rask db backup|backups|verify-backup --remote</c> on an app on PostgreSQL: the app answers only where its database is
-/// (exit 5), and the CLI runs <c>pg-backup.sh</c>'s step on the box over ssh, the tools inside the server's container. A
-/// secret reaches the box only in an owner-only file copied with scp and removed there; <c>--setup</c> asks where first
-/// and takes nothing.
+/// <c>rask db backup|backups|restore|verify-backup --remote</c> on an app on PostgreSQL: the app answers only where its
+/// database is (exit 5), and the CLI runs <c>pg-backup.sh</c>'s step on the box over ssh, the tools inside the server's
+/// container. A secret reaches the box only in an owner-only file copied with scp and removed there; <c>--setup</c> asks
+/// where first and takes nothing; a restore says the box's plan and asks before it restores.
 /// </summary>
 public sealed class DbPostgresBackupTests
 {
@@ -150,17 +150,85 @@ public sealed class DbPostgresBackupTests
     }
 
     [Fact]
-    public async Task A_restore_of_an_app_on_postgres_says_it_is_not_in_this_rask_yet()
+    public async Task A_restore_of_an_app_on_postgres_says_the_boxs_plan_then_restores_to_the_moment_on_the_box()
+    {
+        var runner = App(OnTheBox);
+        var (command, _) = Create(runner, new StringConsole());
+
+        var exit = await command.ExecuteAsync(["restore", "--remote", "--at", "2026-12-03T10:15:00+01:00", "--yes"], CancellationToken.None);
+
+        Assert.Equal(0, exit);
+        var steps = runner.Invocations.Where(static i => i.FileName == "ssh" && i.Arguments[^1].Contains(" pg-backup 'restore'", StringComparison.Ordinal)).ToList();
+        Assert.Equal(2, steps.Count);
+        Assert.EndsWith(" pg-backup 'restore' 'eszaf' '2026-12-03T09:15:00Z' 'plan'", steps[0].Arguments[^1], StringComparison.Ordinal);
+        Assert.EndsWith(" pg-backup 'restore' 'eszaf' '2026-12-03T09:15:00Z' 'go'", steps[1].Arguments[^1], StringComparison.Ordinal);
+        Assert.DoesNotContain(runner.Invocations, static i => i.FileName == "scp");
+    }
+
+    [Fact]
+    public async Task A_restore_without_a_moment_restores_the_newest_archived_one()
+    {
+        var runner = App(OnTheBox);
+        var (command, _) = Create(runner, new StringConsole());
+
+        var exit = await command.ExecuteAsync(["restore", "--remote", "--yes"], CancellationToken.None);
+
+        Assert.Equal(0, exit);
+        Assert.Contains(runner.Invocations, static i => i.FileName == "ssh" && i.Arguments[^1].EndsWith(" pg-backup 'restore' 'eszaf' '-' 'go'", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task A_restore_nobody_confirmed_only_says_the_plan_and_restores_nothing()
     {
         var runner = App(OnTheBox);
         var console = new StringConsole();
         var (command, _) = Create(runner, console);
 
-        var exit = await command.ExecuteAsync(["restore", "--remote", "--yes"], CancellationToken.None);
+        var exit = await command.ExecuteAsync(["restore", "--remote"], CancellationToken.None);
 
         Assert.Equal(1, exit);
-        Assert.Contains("not in this Rask yet", console.ErrorText, StringComparison.Ordinal);
+        Assert.Contains("Pass --yes to confirm", console.ErrorText, StringComparison.Ordinal);
+        Assert.Contains(runner.Invocations, static i => i.FileName == "ssh" && i.Arguments[^1].EndsWith("'plan'", StringComparison.Ordinal));
+        Assert.DoesNotContain(runner.Invocations, static i => i.FileName == "ssh" && i.Arguments[^1].EndsWith("'go'", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task A_plan_the_box_refuses_stops_the_restore_before_it_starts()
+    {
+        var runner = App(OnTheBox, run: static args => args[^1].EndsWith("'plan'", StringComparison.Ordinal) ? 2 : 0);
+        var (command, _) = Create(runner, new StringConsole());
+
+        var exit = await command.ExecuteAsync(["restore", "--remote", "--yes"], CancellationToken.None);
+
+        Assert.Equal(2, exit);
+        Assert.DoesNotContain(runner.Invocations, static i => i.FileName == "ssh" && i.Arguments[^1].EndsWith("'go'", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task A_moment_that_is_no_moment_is_refused_before_the_box_is_asked()
+    {
+        var runner = App(OnTheBox);
+        var console = new StringConsole();
+        var (command, _) = Create(runner, console);
+
+        var exit = await command.ExecuteAsync(["restore", "--remote", "--at", "yesterday'; rm -rf /", "--yes"], CancellationToken.None);
+
+        Assert.Equal(2, exit);
+        Assert.Contains("is not a moment", console.ErrorText, StringComparison.Ordinal);
         Assert.DoesNotContain(runner.Invocations, static i => i.FileName == "ssh");
+    }
+
+    [Theory]
+    [InlineData(null, "-")]
+    [InlineData("2026-12-03T09:15:00.750Z", "2026-12-03T09:15:00Z")]
+    [InlineData("2026-12-03T10:15:00+01:00", "2026-12-03T09:15:00Z")]
+    public void The_box_takes_a_moment_in_utc_to_the_second(string? at, string box)
+    {
+        DateTimeOffset? moment = at is null ? null : DateTimeOffset.Parse(at, System.Globalization.CultureInfo.InvariantCulture);
+
+        var said = PostgresBox.Moment(moment);
+
+        Assert.Equal(box, said);
     }
 
     [Theory]

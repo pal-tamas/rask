@@ -39,7 +39,10 @@ sa() {
 }
 
 work() { echo "$home/backup/rehearsal/$1"; }    # inside the server: /var/opt/mssql/backup/rehearsal/<copy>
-state() { echo "/var/tmp/$prefix-rehearsal/$1"; } # the snapshots and the run's key, root only, on the host
+# The snapshots and the run's key, root only, on the host: one directory per server AND copy, since two SQL Server
+# containers on one host may each hold a database of the app's name (and the same rehearsal's copy name) - shared, one
+# run's "before" would be read against the other's "after", and one run's cleanup would delete the other's snapshots.
+state() { echo "/var/tmp/$prefix-rehearsal/$server-$1"; }
 container() { echo "${1//_/-}"; }
 id_values() { local v; v=$(printf "(N'%s')," "$@"); echo "${v%,}"; }
 

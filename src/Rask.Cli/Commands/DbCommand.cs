@@ -90,7 +90,7 @@ internal sealed partial class DbCommand(
             .Option("app", null, "name", "Deployed app name for --remote (default: the one in .rask/deploy.json).")
             .Flag("pending", null, "Only print the migrations production has not applied (rehearse).")
             .Option("run", null, "run[-attempt]", "Name the rehearsal's copy (rehearse; default: GITHUB_RUN_ID and GITHUB_RUN_ATTEMPT).")
-            .Option("at", null, "time", "Restore to this moment (UTC unless it says otherwise) through the log backups (restore --remote on SQL Server).")
+            .Option("at", null, "time", "Restore to this moment (UTC unless it says otherwise) through the log backups or the archived WAL (restore --remote on SQL Server, PostgreSQL).")
             // Renamed from --force. On new/generate that word means "overwrite files"; here it meant
             // "don't ask me" — one spelling for two unrelated powers, and the one that destroys a
             // database was the one you could reach by muscle memory from the one that overwrites a file.
