@@ -33,6 +33,8 @@
         operation with a generated entry
       - RASK133 a warning (rask-strict.globalconfig): an aggregate added, updated or removed on a DbContext and
         saved there, around its generated entries
+      - RASK373 a warning (rask-strict.globalconfig): if (cond) throw new X(); over a refusal class that says nothing but
+        its sentence, where Conflict.When / UnprocessableContent.When says it in one line
       - RASK177 a warning (rask-strict.globalconfig): code written for one database — a provider's API, EF.Functions,
         SQL in the model — outside migrations and the call that selects the provider
       - RASK209 and RASK213 errors (rask-strict.globalconfig): raw SQL in app code, and migrationBuilder.Sql(…) in a

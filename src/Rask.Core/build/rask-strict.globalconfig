@@ -23,6 +23,7 @@ dotnet_diagnostic.RASK130.severity = warning
 #   RASK186  X.Update(id, x => x.M(…)) where M has a generated entry — X.M(id, …), which asks its roles
 #   RASK187  ExecuteUpdate / ExecuteDelete over an aggregate's rows — X.UpdateWhere / X.DeleteWhere
 #   RASK133  DbSet/DbContext Add, Update or Remove of an aggregate, then SaveChanges — its generated entry instead
+#   RASK373  if (cond) throw new X(); over a class that says only its sentence — Conflict.When / UnprocessableContent.When
 dotnet_diagnostic.RASK140.severity = warning
 dotnet_diagnostic.RASK141.severity = warning
 dotnet_diagnostic.RASK142.severity = warning
@@ -34,6 +35,7 @@ dotnet_diagnostic.RASK185.severity = warning
 dotnet_diagnostic.RASK186.severity = warning
 dotnet_diagnostic.RASK187.severity = warning
 dotnet_diagnostic.RASK133.severity = warning
+dotnet_diagnostic.RASK373.severity = warning
 
 # An event raised in an aggregate's constructor, or about an entity the same method just made, that reads a key the
 # database produces only on insert (RASK145): the event carries 0 for good. A warning everywhere else; under <RaskStrict>

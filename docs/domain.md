@@ -23,7 +23,9 @@ the save, the transaction, the check that a field is valid — is Rask's. There 
   stay primitive ([strongly-typed ids](#strongly-typed-ids)).
 - **A domain refusal is a type.** A step that cannot go ahead throws a case of its own deriving `Conflict` (or
   `NotFound`, `Forbidden`), named for what happened; a form shows its sentence, a test asserts its type
-  ([refusing an operation](#refusing-an-operation-a-conflict-of-its-own)).
+  ([refusing an operation](#refusing-an-operation-a-conflict-of-its-own)). One that says nothing but its sentence
+  needs no class: `Conflict.When(cond, sentence)`, or `UnprocessableContent.When(cond, () => field, sentence)` under a
+  field ([refusing in one line](#refusing-in-one-line-conflictwhen-and-unprocessablecontentwhen)).
 - **The form is the operation's.** `Form.For(Supply.Update, id)` is a form whose fields are the method's
   parameters, checked by the method's own rules as they are typed ([a form over an operation](forms.md#a-form-over-an-operation)).
 - **No SQL and no provider API.** The app names what it means — a bare `OrderBy`, `Db.Lock`, `.Covering(…)` — and
@@ -2455,6 +2457,36 @@ await Assert.ThrowsAsync<NotPaidYet>(() => Order.Ship(order, tracking));   // th
   `yield return Problem.At(() => LocalWells[i].Companies[j].DbId, Texts.NotThisPartners)` is under
   `LocalWells[2].Companies[0].DbId` — where the form shows that row's field. `Problem.At(member, …)` without a lambda
   keeps the member as written.
+
+### Refusing in one line: `Conflict.When` and `UnprocessableContent.When`
+
+A refusal that carries nothing but its sentence needs no class of its own. `Conflict.When(cond, sentence)` refuses the
+request as a whole while `cond` holds, and lets the step go on otherwise; `UnprocessableContent.When(cond, () => field,
+sentence)` refuses it under one field. Each is the refusal a thrown case is — nothing saved, a `409` or a `422` with
+`errors`, the sentence above the form or under the field's input, a toast after a click — so the step reads as its rules:
+
+```csharp
+public void SetDays(DateOnly firstDay, DateOnly lastDay)
+{
+    Conflict.When(Closed, Texts.Closed);                                                     // the whole row: 409
+    UnprocessableContent.When(lastDay < firstDay, () => lastDay, Texts.EndsBeforeStart);     // under LastDay: 422
+    (FirstDay, LastDay) = (firstDay, lastDay);
+}
+```
+
+- **The field is named as `Problem.At` names one.** A parameter or a local is capitalised (`() => lastDay` is
+  `LastDay`, the field a [form over the operation](forms.md#a-form-over-an-operation) shows it under), a member keeps its
+  name (`() => LastDay`), a row of a list is its path, positions evaluated (`() => parts[i].Quantity` is
+  `Parts[2].Quantity`).
+- **A `null` check narrows** as the `throw` did: both are `[DoesNotReturnIf(true)]`, so after
+  `Conflict.When(vehicle is null, Texts.NoVehicle);` the compiler knows `vehicle` is set. A condition that declares a
+  variable (`x is Foo f`) stays an `if` — only a `throw` leaves `f` assigned after it.
+- **A test asserts the sentence**, since there is no type to name: `var refusal = await Assert.ThrowsAnyAsync<Conflict>(…);
+  Assert.Equal(Texts.Closed, refusal.Sentence);`. A refusal a caller catches by its type (`catch (MonthClosed)`), or one
+  that carries values (`NotPaidYet(status)`), stays a class.
+- A blank sentence is a bug, refused with an `ArgumentException` even while the condition does not hold.
+- [RASK373](diagnostics.md#rask373) points at `if (cond) throw new X();` over a class that says only its sentence, and
+  its quick-fix (Fix all over the solution) writes the call and deletes the class once nothing uses it.
 
 ### Find, change, Save
 

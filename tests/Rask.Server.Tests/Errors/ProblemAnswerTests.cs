@@ -22,6 +22,7 @@ public sealed class ProblemAnswerTests
 {
     private const string Secret = "Server=db.internal;Password=hunter2";
     private const string Closed = "The invoice is already closed.";
+    private const string Taken = "That invoice number is taken.";
 
     [Fact]
     public async Task A_fault_on_an_endpoint_is_a_500_problem_with_no_word_of_the_exception_and_the_error_pages_reference()
@@ -65,6 +66,32 @@ public sealed class ProblemAnswerTests
         var errors = answer.Json.GetProperty("errors");
         Assert.Equal("That number is taken.", errors.GetProperty("Year")[0].GetString());
         Assert.Equal("That number is taken.", errors.GetProperty("Number")[0].GetString());
+    }
+
+    [Fact]
+    public async Task A_field_refused_with_When_is_a_422_problem_with_its_sentence_under_that_field()
+    {
+        await using var app = await HandWired(Running(static () => Renumber(number: 7)));
+
+        var answer = await Send(app, HttpMethod.Post, "/external/api/throws");
+
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, answer.Status);
+        Assert.Equal(Taken, answer.Json.GetProperty("detail").GetString());
+        var errors = answer.Json.GetProperty("errors");
+        Assert.Equal(Taken, Assert.Single(errors.GetProperty("Number").EnumerateArray()).GetString());
+        Assert.Single(errors.EnumerateObject());
+    }
+
+    [Fact]
+    public async Task A_row_refused_with_When_is_a_409_problem_whose_detail_is_its_sentence()
+    {
+        await using var app = await HandWired(Running(static () => Conflict.When(true, Closed)));
+
+        var answer = await Send(app, HttpMethod.Post, "/external/api/throws");
+
+        Assert.Equal(HttpStatusCode.Conflict, answer.Status);
+        Assert.Equal(Closed, answer.Json.GetProperty("detail").GetString());
+        Assert.False(answer.Json.TryGetProperty("errors", out _));
     }
 
     public static TheoryData<Exception, int> RasksOwn => new()
@@ -143,14 +170,27 @@ public sealed class ProblemAnswerTests
     private static IResult Throw(Exception thrown) => throw thrown;
 
     // A host wired by hand, the way an app adopting Rask has one: AddRask, an endpoint of its own, MapRask.
-    private static async Task<WebApplication> HandWired(Exception thrown, string environment = "Production")
+    private static Task<WebApplication> HandWired(Exception thrown, string environment = "Production") =>
+        HandWired(() => Throw(thrown), environment);
+
+    // An endpoint that runs a step and answers nothing of its own.
+    private static Func<IResult> Running(Action step) => () =>
+    {
+        step();
+        return Results.NoContent();
+    };
+
+    // A step an endpoint runs, refusing as an app's own would: the number given is under its field.
+    private static void Renumber(int number) => UnprocessableContent.When(number == 7, () => number, Taken);
+
+    private static async Task<WebApplication> HandWired(Func<IResult> step, string environment = "Production")
     {
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = environment });
         builder.WebHost.UseTestServer();
         builder.AddRask();
         var app = builder.Build();
-        app.MapPost("/external/api/throws", () => Throw(thrown));
-        app.MapGet("/external/api/throws", () => Throw(thrown));
+        app.MapPost("/external/api/throws", step);
+        app.MapGet("/external/api/throws", step);
         app.MapRask<MinimalApp>();
         await app.StartAsync(TestContext.Current.CancellationToken);
         return app;
