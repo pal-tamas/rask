@@ -13,6 +13,10 @@ name: upstream-follow
 #            A gate main is already red on is NOT upstream's (scripts/upstream/main-already-red.sh): the
 #            commit waits on upstream-waits/<follower>, and upstream.yml follows it again when main's ci
 #            passes on a push.
+#
+# Everything here that writes (an upstream/ branch, main, an issue) runs only when the caller's ref is main
+# (`github.ref` is the caller's in a reusable workflow): a dispatch from any other ref measures and never writes.
+# scripts/tests/upstream-ref-guard.test.sh keeps every `git push` behind that guard.
 on:
   workflow_call:
     inputs:
@@ -83,7 +87,7 @@ jobs:
 
       - name: Commit what moved
         id: commit
-        if: steps.follow.outputs.unanswered != 'true'
+        if: steps.follow.outputs.unanswered != 'true' && github.ref == 'refs/heads/main'
         env:
           BRANCH: upstream/${{ inputs.follower }}/${{ github.run_id }}
         run: |
@@ -129,6 +133,7 @@ jobs:
 
   land:
     needs: [follow, gates]
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-26.04
     permissions:
       contents: write   # main, and removing the branch
