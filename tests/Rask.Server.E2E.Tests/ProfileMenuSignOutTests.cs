@@ -1,8 +1,10 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Playwright;
 using Rask.Core;
 using Rask.Core.Authentication;
@@ -34,7 +36,8 @@ public sealed class ProfileMenuSignOutTests(PlaywrightFixture playwright) : ICla
     [Fact]
     public async Task One_press_on_the_profile_menus_sign_out_lands_on_the_sign_in_page_signed_out()
     {
-        await using var host = await LiveServerHost.StartAsync<SignOutApp>(blockWebSockets: false, cookieSignIn: true, beside: IssuesCookie);
+        await using var host = await LiveServerHost.StartAsync<SignOutApp>(
+            blockWebSockets: false, cookieSignIn: true, beside: IssuesCookie, services: SignInAtLogin);
         await using var journey = await Journey.StartAsync(playwright.Browser, "server", nameof(ProfileMenuSignOutTests));
         var page = journey.Page;
 
@@ -65,6 +68,11 @@ public sealed class ProfileMenuSignOutTests(PlaywrightFixture playwright) : ICla
             Assert.StartsWith(host.BaseUrl + "/login", page.Url, StringComparison.Ordinal);
         });
     }
+
+    // Where the cookie scheme sends a reader it challenges, as an app's own sign-in does: the bare test host's cookie
+    // would send them to ASP.NET's default /Account/Login, which no page here answers.
+    private static void SignInAtLogin(IServiceCollection services) =>
+        services.Configure<CookieAuthenticationOptions>(LiveServerHost.CookieScheme, o => o.LoginPath = "/login");
 
     // How the reader comes to be signed in: a plain endpoint of the host writes the cookie and goes to the desk.
     private static void IssuesCookie(WebApplication app) =>
