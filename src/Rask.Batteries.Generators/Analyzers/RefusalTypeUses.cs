@@ -23,12 +23,9 @@ internal static class RefusalTypeUses
         var names = ImmutableHashSet.CreateBuilder<string>(System.StringComparer.Ordinal);
         foreach (var tree in compilation.SyntaxTrees)
         {
-            foreach (var name in tree.GetRoot(cancellationToken).DescendantNodes().OfType<IdentifierNameSyntax>())
+            foreach (var name in tree.GetRoot(cancellationToken).DescendantNodes().OfType<IdentifierNameSyntax>().Where(IsTypeUse))
             {
-                if (IsTypeUse(name))
-                {
-                    names.Add(name.Identifier.ValueText);
-                }
+                names.Add(name.Identifier.ValueText);
             }
         }
 

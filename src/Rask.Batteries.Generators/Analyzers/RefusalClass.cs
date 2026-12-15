@@ -104,7 +104,7 @@ internal sealed class RefusalClass
     {
         if (argument is not { NameColon: null, Expression: CollectionExpressionSyntax { Elements.Count: 1 } failures } ||
             failures.Elements[0] is not ExpressionElementSyntax { Expression: BaseObjectCreationExpressionSyntax { Initializer: null, ArgumentList.Arguments.Count: 2 } created } ||
-            created.ArgumentList!.Arguments[0] is not { NameColon: null } said ||
+            created.ArgumentList.Arguments[0] is not { NameColon: null } said ||
             created.ArgumentList.Arguments[1] is not { NameColon: null, Expression: CollectionExpressionSyntax { Elements.Count: 1 } fields } ||
             fields.Elements[0] is not ExpressionElementSyntax named ||
             !SymbolEqualityComparer.Default.Equals(model.GetTypeInfo(created, cancellationToken).Type, fieldFailure) ||
