@@ -215,7 +215,8 @@ internal static partial class AggregateShape
 
     /// <summary>
     ///     The <c>ArchivedAt</c> property <paramref name="entity" /> — or a base class of its own below Rask's
-    ///     <c>Entity&lt;TId&gt;</c> — declares, of type <c>Rask.Values.Timestamp</c>, at any accessibility: what makes a row
+    ///     <c>Entity&lt;TId&gt;</c> — declares, of type <c>Rask.Values.Moment</c> or one deriving from it (<c>Timestamp</c>), at
+    ///     any accessibility: what makes a row
     ///     archivable. Null when
     ///     it declares none, or one of another type (a near miss, not an archive).
     /// </summary>
@@ -225,7 +226,7 @@ internal static partial class AggregateShape
         {
             foreach (var member in type.GetMembers(ArchivedAtMember))
             {
-                if (member is IPropertySymbol { IsStatic: false, IsIndexer: false } property && IsTimestamp(property.Type))
+                if (member is IPropertySymbol { IsStatic: false, IsIndexer: false } property && IsMoment(property.Type))
                 {
                     return property;
                 }
@@ -268,8 +269,19 @@ internal static partial class AggregateShape
 
     private const string ArchivedAtMember = "ArchivedAt";
 
-    private static bool IsTimestamp(ITypeSymbol type) =>
-        type is INamedTypeSymbol { Name: "Timestamp", ContainingNamespace: { Name: "Values", ContainingNamespace: { Name: "Rask", ContainingNamespace.IsGlobalNamespace: true } } };
+    // Rask.Values.Moment or any record deriving from it — Timestamp among them.
+    private static bool IsMoment(ITypeSymbol type)
+    {
+        for (var at = type as INamedTypeSymbol; at is not null; at = at.BaseType)
+        {
+            if (at is { Name: "Moment", ContainingNamespace: { Name: "Values", ContainingNamespace: { Name: "Rask", ContainingNamespace.IsGlobalNamespace: true } } })
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
 
     /// <summary>Whether the aggregate gets a generated <c>Delete</c>: it says <c>IDeletable</c>.</summary>
     public static bool IsDeletable(INamedTypeSymbol entity) => IsAggregate(entity) && Has(entity, Deletable);

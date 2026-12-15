@@ -155,7 +155,10 @@ public sealed partial class ModelRegistryGenerator : IIncrementalGenerator
             hashedValues,
             InitializersOf(symbol, ctx.SemanticModel),
             ArchivedAtOwnerOf(symbol),
-            AggregateShape.ArchivedAtOf(symbol) is { } archivedAt && AggregateShape.BackingFieldOf(archivedAt) is not null);
+            AggregateShape.ArchivedAtOf(symbol) is { } archivedAt && AggregateShape.BackingFieldOf(archivedAt) is not null,
+            AggregateShape.ArchivedAtOf(symbol) is { } declared
+                ? declared.Type.WithNullableAnnotation(NullableAnnotation.NotAnnotated).ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat) + "?"
+                : null);
     }
 
     // The class that declares the entity's ArchivedAt, when Rask can write it — the auto-property's backing field
@@ -726,12 +729,12 @@ public sealed partial class ModelRegistryGenerator : IIncrementalGenerator
         if (entity.ArchivedAtByField)
         {
             source.Append("__ArchivedAtField").Append(index.ToString(CultureInfo.InvariantCulture)).Append("((").Append(owner)
-                .AppendLine(")row) = at);");
+                .Append(")row) = (").Append(entity.ArchivedAtType).AppendLine(")at);");
         }
         else
         {
             source.Append("__SetArchivedAt").Append(index.ToString(CultureInfo.InvariantCulture)).Append("((").Append(owner)
-                .AppendLine(")row, at));");
+                .Append(")row, (").Append(entity.ArchivedAtType).AppendLine(")at));");
         }
     }
 
@@ -745,18 +748,18 @@ public sealed partial class ModelRegistryGenerator : IIncrementalGenerator
         var n = index.ToString(CultureInfo.InvariantCulture);
         source.AppendLine();
         source.AppendLine("    [global::System.Runtime.CompilerServices.UnsafeAccessor(global::System.Runtime.CompilerServices.UnsafeAccessorKind.Method, Name = \"get_ArchivedAt\")]");
-        source.Append("    private static extern global::Rask.Values.Timestamp? __GetArchivedAt").Append(n).Append('(').Append(owner).AppendLine(" row);");
+        source.Append("    private static extern ").Append(entity.ArchivedAtType).Append(" __GetArchivedAt").Append(n).Append('(').Append(owner).AppendLine(" row);");
         source.AppendLine();
         if (entity.ArchivedAtByField)
         {
             // `public Timestamp? ArchivedAt { get; }`: the auto-property's backing field, which EF Core maps as well.
             source.AppendLine("    [global::System.Runtime.CompilerServices.UnsafeAccessor(global::System.Runtime.CompilerServices.UnsafeAccessorKind.Field, Name = \"<ArchivedAt>k__BackingField\")]");
-            source.Append("    private static extern ref global::Rask.Values.Timestamp? __ArchivedAtField").Append(n).Append('(').Append(owner).AppendLine(" row);");
+            source.Append("    private static extern ref ").Append(entity.ArchivedAtType).Append(" __ArchivedAtField").Append(n).Append('(').Append(owner).AppendLine(" row);");
         }
         else
         {
             source.AppendLine("    [global::System.Runtime.CompilerServices.UnsafeAccessor(global::System.Runtime.CompilerServices.UnsafeAccessorKind.Method, Name = \"set_ArchivedAt\")]");
-            source.Append("    private static extern void __SetArchivedAt").Append(n).Append('(').Append(owner).AppendLine(" row, global::Rask.Values.Timestamp? value);");
+            source.Append("    private static extern void __SetArchivedAt").Append(n).Append('(').Append(owner).Append(" row, ").Append(entity.ArchivedAtType).AppendLine(" value);");
         }
     }
 
@@ -1204,5 +1207,6 @@ public sealed partial class ModelRegistryGenerator : IIncrementalGenerator
         EquatableArray<string> HashedValues,
         EquatableArray<InitializerSpec> Initializers,
         string? ArchivedAtOwner,
-        bool ArchivedAtByField);
+        bool ArchivedAtByField,
+        string? ArchivedAtType);
 }

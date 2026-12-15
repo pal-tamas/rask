@@ -375,6 +375,27 @@ public class ModelRegistryGeneratorTests
     }
 
     [Fact]
+    public void An_ArchivedAt_typed_Moment_is_an_archive_and_is_written_as_the_type_it_declares()
+    {
+        var run = RunWithCore("""
+            using System;
+            using Rask.Data;
+            using Rask.Values;
+            namespace Shop;
+            public sealed class Bay : Aggregate<Guid>
+            {
+                public Moment? ArchivedAt { get; }
+            }
+            """);
+
+        var conventions = run.GeneratedSource("__RaskConventions");
+
+        Assert.Empty(run.GeneratedCompileErrors());
+        Assert.Contains("ConventionRegistry.Declare(typeof(global::Shop.Bay), (global::Rask.Data.TraitSet)1024);", conventions, StringComparison.Ordinal);
+        Assert.Contains("private static extern ref global::Rask.Values.Moment? __ArchivedAtField", conventions, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void An_ArchivedAt_of_another_type_is_no_archive()
     {
         var run = RunWithCore("""

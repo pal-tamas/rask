@@ -699,7 +699,7 @@ static Rask.Data.NoOverlapBuilderExtensions.NoOverlap<TEntity, TRead>(this Micro
 static Rask.Data.ConventionRegistry.DeclareComputed<TEntity, TTarget, TKey>(string! property, bool optional, System.Func<TEntity!, Rask.Data.BelongsTo<TTarget!>?>! read, System.Linq.Expressions.Expression<System.Func<TEntity!, Rask.Data.BelongsTo<TTarget!>?>!>! value) -> void
 Rask.Data.Entity<TId>.Archive() -> void
 Rask.Data.Entity<TId>.Restore() -> void
-static Rask.Data.ConventionRegistry.DeclareArchivedAt(System.Type! entity, System.Func<object!, Rask.Values.Timestamp?>! get, System.Action<object!, Rask.Values.Timestamp?>! set) -> void
+static Rask.Data.ConventionRegistry.DeclareArchivedAt(System.Type! entity, System.Func<object!, Rask.Values.Moment?>! get, System.Action<object!, Rask.Values.Moment?>! set) -> void
 const Rask.Data.Columns.ArchivedAt = "ArchivedAt" -> string!
 Rask.Data.ModelQuery<TEntity>.Archived() -> Rask.Data.ModelQuery<TEntity!>!
 Rask.Data.ModelQuery<TEntity>.Archived(bool only) -> Rask.Data.ModelQuery<TEntity!>!

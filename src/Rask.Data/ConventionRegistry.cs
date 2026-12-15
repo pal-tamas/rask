@@ -215,7 +215,7 @@ public static class ConventionRegistry
     /// <param name="entity">The entity type.</param>
     /// <param name="get">Reads its <c>ArchivedAt</c>.</param>
     /// <param name="set">Writes its <c>ArchivedAt</c>, through its backing field (or a private setter).</param>
-    public static void DeclareArchivedAt(Type entity, Func<object, Timestamp?> get, Action<object, Timestamp?> set)
+    public static void DeclareArchivedAt(Type entity, Func<object, Moment?> get, Action<object, Moment?> set)
     {
         ArgumentNullException.ThrowIfNull(entity);
         ArgumentNullException.ThrowIfNull(get);
