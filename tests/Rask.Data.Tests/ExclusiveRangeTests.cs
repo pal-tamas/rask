@@ -166,7 +166,13 @@ public sealed class ExclusiveRangeTests
         // A range is a value object of its own columns; a scalar named as one is the refusal's case.
         if (entity.Metadata.ClrType.GetProperty(range)?.PropertyType is { } held && (held == typeof(OverlapSpan) || held == typeof(DateRange)))
         {
-            entity.ComplexProperty(range);
+            var complex = entity.ComplexProperty(range);
+            if (held == typeof(DateRange))
+            {
+                // A DateRange's ends are get-only: mapped by name, as the generated model maps them.
+                complex.Property(nameof(DateRange.From));
+                complex.Property(nameof(DateRange.To));
+            }
         }
 
         ExclusiveRanges.Declare(entity, range, tenant, by ?? [], values, rows, rows is null ? null : "Winged.When");

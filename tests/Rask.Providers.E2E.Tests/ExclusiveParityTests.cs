@@ -91,7 +91,11 @@ public class ExclusiveDbContext : DbContext
         modelBuilder.Entity<RoomLet>(b =>
         {
             b.Property(r => r.Id).ValueGeneratedNever();
-            b.ComplexProperty(r => r.Days);
+            b.ComplexProperty(r => r.Days, days =>
+            {
+                ValueObjectColumn.Held(days.Property(d => d.From), "DaysFrom");
+                ValueObjectColumn.Held(days.Property(d => d.To), "DaysTo");
+            });
             ExclusiveRanges.Declare(b, nameof(RoomLet.Days), tenant: false, by: [], values: [nameof(RoomLet.RoomNo)], rows: null, condition: null);
         });
     }

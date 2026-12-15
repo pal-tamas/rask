@@ -52,7 +52,11 @@ public sealed class RoomLetContext(DbContextOptions<RoomLetContext> options) : R
     {
         base.OnModelCreating(modelBuilder);
         var let = modelBuilder.Entity<RoomLet>();
-        let.ComplexProperty(l => l.Days);
+        let.ComplexProperty(l => l.Days, days =>
+        {
+            ValueObjectColumn.Held(days.Property(d => d.From), "DaysFrom");
+            ValueObjectColumn.Held(days.Property(d => d.To), "DaysTo");
+        });
         ExclusiveRanges.Declare(let, nameof(RoomLet.Days), tenant: false, by: [], values: [nameof(RoomLet.RoomNo)], rows: null, condition: null);
     }
 }
