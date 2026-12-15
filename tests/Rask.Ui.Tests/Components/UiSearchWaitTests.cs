@@ -1,9 +1,9 @@
 using Rask.Core;
-using Page = Rask.Testing.Page;
+using Rendered = Rask.Testing.Rendered;
 
 namespace Rask.UiTests.Components;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     How a search that asks the page waits, as Flux's backend search does (measured on fluxui.dev, 2026-11-10): it asks
@@ -79,9 +79,9 @@ public partial class UiSearchWaitTests
     // A press or an answer that never comes fails the test instead of hanging it.
     private static readonly TimeSpan Bound = TimeSpan.FromSeconds(10);
 
-    private static string[] Rows(Page page) => [.. page.FindAll("[role=\"option\"]").Select(row => row.TextContent.Trim())];
+    private static string[] Rows(Rendered page) => [.. page.FindAll("[role=\"option\"]").Select(row => row.TextContent.Trim())];
 
-    private static Task Pause(Page page, string text, string field = Field) =>
+    private static Task Pause(Rendered page, string text, string field = Field) =>
         page.On(field).Raise("pause", "{\"value\":" + System.Text.Json.JsonSerializer.Serialize(text) + "}");
 
     [Theory]

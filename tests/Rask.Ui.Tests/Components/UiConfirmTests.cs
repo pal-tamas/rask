@@ -3,7 +3,7 @@ using Rask.Core;
 
 namespace Rask.UiTests.Components;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     <c>Ui.Confirm</c>: the dialog an action's <c>.Confirm("…")</c> asks in, as markup the runtime opens.

@@ -9,7 +9,7 @@ using Rask.Core.Routing;
 
 namespace Rask.Core.Tests.Globalization;
 
-using static Rask.Core.Tests.Markup;
+using static Rask.Markup;
 
 // The built-in not-found page says its heading, its sentence, its link and its tab's title in the app's
 // language: three catalog keys, the sentence carrying the path as its value. The strings' source is

@@ -2,7 +2,7 @@ using System.Text.RegularExpressions;
 
 namespace Rask.Site.Tests.Pages;
 
-using static Rask.Site.Markup;
+using static Rask.Markup;
 
 /// <summary>
 /// The landing page leads with the whole stack — data, auth, jobs, realtime, deploy — and the front end
@@ -13,7 +13,7 @@ using static Rask.Site.Markup;
 /// "batteries" grid. Rask is the full-stack framework now, so the back end takes that place, and the
 /// hosts the same components run on close the page.
 /// </remarks>
-public sealed partial class HomePageTests
+public sealed partial class HomePageTests : ComponentTest
 {
     // Qualified throughout: inside a markup host the bare `HomePage` is the chain entry, not the type.
     private const string WholeStackId = global::Rask.Site.Pages.HomePage.WholeStackSectionId;
@@ -65,7 +65,7 @@ public sealed partial class HomePageTests
     [Fact]
     public async Task The_hero_code_switches_to_the_form_over_the_operation_and_then_to_its_test()
     {
-        var page = Page.Render(() => HeroCode);
+        var page = Rendered.Render(() => HeroCode);
         var html = page.Render();
         var handlers = Regex.Matches(html, "data-rask-on-click=\"(?<id>[^\"]+)\"");
 
@@ -163,7 +163,7 @@ public sealed partial class HomePageTests
         Assert.Contains($"href=\"/docs/guides/{guide}/\"", section, StringComparison.Ordinal);
     }
 
-    private static string Render() => Page.Render(() => HomePage).Html;
+    private static string Render() => Rendered.Render(() => HomePage).Html;
 
     // One section of the page, from its id to its closing tag, so a phrase elsewhere cannot satisfy an assertion.
     private static string Slice(string id)

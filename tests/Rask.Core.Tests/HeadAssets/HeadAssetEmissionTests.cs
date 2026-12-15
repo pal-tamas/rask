@@ -6,7 +6,7 @@ using Rask.Core.ScopedAssets;
 
 namespace Rask.Core.Tests.HeadAssets;
 
-using static Rask.Core.Tests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     Covers <see cref="HeadAssetRegistry.EmitScopedBundles" /> — the single scoped-CSS-bundle /

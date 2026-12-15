@@ -1,6 +1,6 @@
 namespace Rask.Core.Tests.Performance;
 
-using static Rask.Core.Tests.Markup;
+using static Rask.Markup;
 
 // Quantifies Counter render allocation against the Blazor 1.46x loss baseline from
 // Rask.Benchmarks.VsBlazor/Benchmarks/RenderHotPathBenchmarks.cs (Counter). Splits the

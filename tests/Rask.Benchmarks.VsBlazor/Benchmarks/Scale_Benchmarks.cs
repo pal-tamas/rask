@@ -10,7 +10,7 @@ using Rask.Core;
 
 namespace Rask.Benchmarks.VsBlazor.Benchmarks;
 
-using static Rask.Benchmarks.VsBlazor.Markup;
+using static Rask.Markup;
 
 // Scale_* — large-input sweeps. Validates that the render hot path stays linear and
 // the diff codec stays sub-linear on representative-but-bigger workloads. The existing

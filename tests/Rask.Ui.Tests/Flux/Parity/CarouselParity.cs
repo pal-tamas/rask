@@ -3,7 +3,7 @@ using Rask.Core;
 
 namespace Rask.UiTests.Flux.Parity;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     <c>fluxui.dev/components/carousel</c>, example for example, each as it is first painted: at its

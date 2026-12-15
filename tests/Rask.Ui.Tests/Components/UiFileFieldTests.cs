@@ -2,11 +2,11 @@ using Rask.Core;
 using Rask.Core.Forms;
 using Rask.Testing;
 using Rask.Values;
-using Page = Rask.Testing.Page;
+using Rendered = Rask.Testing.Rendered;
 
 namespace Rask.UiTests.Components;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     <c>Ui.Field.Bind</c> over one file of a form's member: Flux's upload while it is empty, the file and its remove button
@@ -73,7 +73,7 @@ public partial class UiFileFieldTests
         var files = new TestFileBackend();
         files.Add("setup.exe", "MZ");
         var invoice = new Invoice();
-        var page = Page.Render(() => Ui.Field.Bind(() => invoice.Scan).Label("Scan"), TestServiceProvider.With<IBrowserFileBackend>(files));
+        var page = Rendered.Render(() => Ui.Field.Bind(() => invoice.Scan).Label("Scan"), TestServiceProvider.With<IBrowserFileBackend>(files));
 
         await page.On("input[type=\"file\"]").Files(files);
 
@@ -87,7 +87,7 @@ public partial class UiFileFieldTests
         var files = new TestFileBackend();
         files.Add("invoice.pdf", "%PDF-1.7");
         var invoice = new Invoice();
-        var page = Page.Render(() => Ui.Field.Bind(() => invoice.Scan).Label("Scan"), TestServiceProvider.With<IBrowserFileBackend>(files));
+        var page = Rendered.Render(() => Ui.Field.Bind(() => invoice.Scan).Label("Scan"), TestServiceProvider.With<IBrowserFileBackend>(files));
 
         await page.On("input[type=\"file\"]").Files(files);
 

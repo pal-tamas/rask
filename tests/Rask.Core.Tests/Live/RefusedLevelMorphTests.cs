@@ -6,7 +6,7 @@ using Rask.Core.Live;
 
 namespace Rask.Core.Tests.Live;
 
-using static Rask.Core.Tests.Markup;
+using static Rask.Markup;
 
 // A level where one child took the PLACE of another — `cond ? A : B`, words that become an element — used
 // to be answered with the whole page. Now its PARENT travels alone: one trusted MorphSubtree, where the

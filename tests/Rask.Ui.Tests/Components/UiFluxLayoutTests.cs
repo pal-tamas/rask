@@ -1,6 +1,6 @@
 namespace Rask.UiTests.Components;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     The layout pieces taken from Flux UI: the separator, the spacer, the sidebar and its toggle, the navigation

@@ -5,7 +5,7 @@ using Rask.Core.Live;
 
 namespace Rask.Benchmarks;
 
-using static Rask.Benchmarks.Markup;
+using static Rask.Markup;
 
 // Headline metric for the Rask perf pass: bytes shipped per StateHasChanged.
 //

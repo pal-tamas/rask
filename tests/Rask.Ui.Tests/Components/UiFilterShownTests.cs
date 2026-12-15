@@ -1,9 +1,9 @@
 using Rask.Core;
-using Page = Rask.Testing.Page;
+using Rendered = Rask.Testing.Rendered;
 
 namespace Rask.UiTests.Components;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     <c>Ui.Filter.Shown(choices, ids)</c>: a filter's badge says the words of the rows its select or pillbox offers,
@@ -13,10 +13,10 @@ public sealed partial class UiFilterShownTests
 {
     private static readonly Ui.Choice<int>[] Vehicles = [new(1, "ABC-123"), new(2, "DEF-456"), new(3, "GHI-789")];
 
-    private static Page Badges(IEnumerable<int>? ids)
+    private static Rendered Badges(IEnumerable<int>? ids)
     {
         var filters = Ui.Filters[Ui.Filter.Label("Vehicles").Shown(Vehicles, ids)];
-        return Page.Render(() => Main[filters, filters.Badges]);
+        return Rendered.Render(() => Main[filters, filters.Badges]);
     }
 
     [Fact]

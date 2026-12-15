@@ -2,7 +2,7 @@ using Rask.Core;
 
 namespace Rask.UiTests.Components;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     <see cref="UiTableColumn.Width" /> and <see cref="UiTableCell.Cut" />: a list whose columns hold still while its rows

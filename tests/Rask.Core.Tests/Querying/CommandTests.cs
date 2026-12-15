@@ -13,7 +13,7 @@ public sealed class CommandTests
     public async Task A_command_is_pending_while_it_runs_and_not_after()
     {
         var page = new Shipping();
-        var rendered = Page.Render(page);
+        var rendered = Rendered.Render(page);
         rendered.Shows("idle");
 
         var sent = page.ShipAll.Send();
@@ -28,7 +28,7 @@ public sealed class CommandTests
     public async Task One_rows_command_is_pending_for_that_row_alone()
     {
         var page = new Shipping();
-        var rendered = Page.Render(page);
+        var rendered = Rendered.Render(page);
 
         var sent = page.Ship.Send(7);
         rendered.Shows("7:pending 8:ready");
@@ -42,7 +42,7 @@ public sealed class CommandTests
     public async Task A_command_that_fails_keeps_its_error_until_reset()
     {
         var page = new Shipping { Refuse = true };
-        var rendered = Page.Render(page);
+        var rendered = Rendered.Render(page);
 
         await Assert.ThrowsAsync<InvalidOperationException>(() => page.ShipAll.Send());
 
@@ -55,7 +55,7 @@ public sealed class CommandTests
     public async Task A_command_with_an_answer_keeps_it()
     {
         var page = new Shipping();
-        Page.Render(page);
+        Rendered.Render(page);
         page.Finish();
 
         var label = await page.Label.Send(7);
@@ -68,7 +68,7 @@ public sealed class CommandTests
     public async Task A_command_is_a_click_handler()
     {
         var page = new Shipping();
-        var rendered = Page.Render(page);
+        var rendered = Rendered.Render(page);
         page.Finish();
 
         await rendered.Click("Ship all");
@@ -81,7 +81,7 @@ public sealed class CommandTests
     {
         var printer = new Printer();
 
-        var rendered = Page.Render(printer);
+        var rendered = Rendered.Render(printer);
 
         rendered.Shows("idle 7:ready error:none label:none");
     }
@@ -90,7 +90,7 @@ public sealed class CommandTests
     public async Task Two_sends_for_one_row_keep_it_pending_until_both_end()
     {
         var printer = new Printer();
-        var rendered = Page.Render(printer);
+        var rendered = Rendered.Render(printer);
         var first = printer.Print.Send(7);
         _ = printer.Print.Send(7);
 
@@ -104,7 +104,7 @@ public sealed class CommandTests
     public async Task A_failed_send_keeps_its_error_beside_the_last_answer_until_reset_clears_both()
     {
         var printer = new Printer();
-        var rendered = Page.Render(printer);
+        var rendered = Rendered.Render(printer);
         var printed = printer.Print.Send(1);
         printer.Finish("label-1");
         await printed;

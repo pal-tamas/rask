@@ -2,7 +2,7 @@ using System.ComponentModel.DataAnnotations;
 using Rask.Core;
 using Rask.Core.Forms;
 using Rask.Core.Routing;
-using Page = Rask.Testing.Page;
+using Rendered = Rask.Testing.Rendered;
 
 namespace Rask.UiTests.Components;
 
@@ -60,7 +60,7 @@ public sealed class UiOperationFormStartingTests
     [Fact]
     public void A_factorys_form_opens_with_its_starting_row_and_nothing_marked_changed()
     {
-        var page = Page.Visit("/ui-operation-form/starting");
+        var page = Rendered.Visit("/ui-operation-form/starting");
 
         var rows = page.FindAll("input.number").Count;
         var form = page.Find("form");
@@ -73,7 +73,7 @@ public sealed class UiOperationFormStartingTests
     [Fact]
     public async Task The_starting_row_is_saved_with_what_the_reader_typed_into_it()
     {
-        var page = Page.Visit("/ui-operation-form/starting");
+        var page = Rendered.Visit("/ui-operation-form/starting");
 
         await page.On("#number-0").Change("1");
         await page.On("form").Submit();

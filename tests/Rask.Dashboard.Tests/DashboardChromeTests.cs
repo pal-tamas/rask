@@ -4,7 +4,7 @@ using Rask.Testing;
 
 namespace Rask.Dashboard.Tests;
 
-using static Rask.Dashboard.Tests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 /// The console's chrome: a breadcrumb bar saying WHAT you are looking at, over a tab bar saying WHICH PART
@@ -25,7 +25,7 @@ using static Rask.Dashboard.Tests.Markup;
 /// the negative form is worse: <c>DoesNotContain("Jobs")</c> also passes on a page that failed to render.
 /// </para>
 /// </summary>
-public sealed partial class DashboardChromeTests
+public sealed partial class DashboardChromeTests : ComponentTest
 {
     [Fact]
     public async Task Every_registered_queue_shares_one_section_tab()
@@ -98,9 +98,9 @@ public sealed partial class DashboardChromeTests
             .Select(a => a.TextContent.Trim())
             .ToList();
 
-    private Page<RaskDashboardShell> RenderChrome(DashboardHarness h, string path)
+    private Rendered<RaskDashboardShell> RenderChrome(DashboardHarness h, string path)
     {
         h.Get<RouteState>().Path = path;
-        return Page.RenderDocument(RaskDashboardShell, h.Services);
+        return Rendered.RenderDocument(RaskDashboardShell, h.Services);
     }
 }

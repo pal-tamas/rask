@@ -2,7 +2,7 @@ using Rask.Core.Forms;
 
 namespace Rask.UiTests.Components;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     The kit's value-type controls binding a NULLABLE property — the shape every property of a generated

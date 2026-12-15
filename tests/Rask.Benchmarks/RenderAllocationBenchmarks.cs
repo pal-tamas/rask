@@ -5,7 +5,7 @@ using Rask.Core.Live;
 
 namespace Rask.Benchmarks;
 
-using static Rask.Benchmarks.Markup;
+using static Rask.Markup;
 
 // The render shapes the other suites leave out, each one a per-render allocation the serializer can
 // avoid: text that needs encoding (non-ASCII, an apostrophe, a style with ';'), a children list mixing

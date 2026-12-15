@@ -4,7 +4,7 @@ using System.Text.Json;
 
 namespace Rask.Core;
 
-// The app a test project tests: the project it references whose entry point runs a Rask host. Rask.Testing's Page.Visit
+// The app a test project tests: the project it references whose entry point runs a Rask host. Rask.Testing's Rendered.Visit
 // boots it, and the app's tests read its clock from it (AppClockAdoption) — so a test runs as the app it tests does.
 internal static class AppUnderTest
 {
@@ -17,7 +17,7 @@ internal static class AppUnderTest
     /// <summary>The app's assembly, or <c>null</c> when no project this process references is a Rask app.</summary>
     internal static Assembly? Assembly => Found.Value;
 
-    // Found through the test's own deps file rather than the loaded assemblies: a test that only calls Page.Visit("/")
+    // Found through the test's own deps file rather than the loaded assemblies: a test that only calls Rendered.Visit("/")
     // names no type of the app, so nothing has loaded it yet. The test project's own entry point (the test SDK's)
     // references no host, and a test project that compiles the app's sources in (the wasm template) references none
     // either — both find none.

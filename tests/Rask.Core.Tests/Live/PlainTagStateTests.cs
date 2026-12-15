@@ -5,7 +5,7 @@ using Rask.Core.Live;
 
 namespace Rask.Core.Tests.Live;
 
-using static Rask.Core.Tests.Markup;
+using static Rask.Markup;
 
 // A mounted row of plain tags used to carry a ~260 B LiveState on every tag — a render handle offered to each
 // one, and two lifecycle bools — which was most of what a live session retained per row. A plain tag has no

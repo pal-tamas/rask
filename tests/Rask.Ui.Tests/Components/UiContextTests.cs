@@ -3,7 +3,7 @@ using Rask.Testing;
 
 namespace Rask.UiTests.Components;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     A menu opened by a right-click on an area: <c>Ui.Context[area, Ui.Menu[…]]</c>, Flux UI's
@@ -122,7 +122,7 @@ public partial class UiContextTests
     [Fact]
     public void The_area_asks_the_runtime_to_say_it_is_open_and_its_menu_is_the_one_a_dropdown_takes()
     {
-        var page = Page.Render(Menu());
+        var page = Rendered.Render(Menu());
 
         var panel = Regex.Match(page.Html, "<div id=\"([^\"]+)\"[^>]*popover").Groups[1].Value;
 
@@ -140,7 +140,7 @@ public partial class UiContextTests
     public async Task A_page_that_owns_Open_hears_the_reader_and_decides()
     {
         var heard = new List<bool>();
-        var page = Page.Render(Ui.Context.Open(false).OnToggle(heard.Add)[Div["area"], Ui.Menu[Ui.MenuItem["Open"]]]);
+        var page = Rendered.Render(Ui.Context.Open(false).OnToggle(heard.Add)[Div["area"], Ui.Menu[Ui.MenuItem["Open"]]]);
 
         await page.On("[popover]").Raise("toggle", "{\"oldState\":\"closed\",\"newState\":\"open\"}");
 

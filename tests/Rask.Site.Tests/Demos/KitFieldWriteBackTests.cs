@@ -2,7 +2,7 @@ using Rask.Site.Tests.Infrastructure;
 
 namespace Rask.Site.Tests.Demos;
 
-using static Rask.Site.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     A bound kit field writes what was typed back to the model when it arrives — inside a <c>Form</c> and
@@ -57,7 +57,7 @@ public sealed partial class KitFieldWriteBackTests
         // The control the kit forwards to, in the same host and the same harness. This is the guard on the
         // two tests below meaning anything: if it fails, the harness is wrong rather than the kit.
         var host = new RawHost();
-        var page = Page.Render(host, TestServices.Default());
+        var page = Rendered.Render(host, TestServices.Default());
 
         var id = Handler(page.Render(), "data-rask-on-change");
         await page.Invoke(id, "{\"value\":\"hopper\"}");
@@ -69,7 +69,7 @@ public sealed partial class KitFieldWriteBackTests
     public async Task Outside_a_form_a_bound_field_writes_back()
     {
         var host = new BareHost();
-        var page = Page.Render(host, TestServices.Default());
+        var page = Rendered.Render(host, TestServices.Default());
 
         var id = Handler(page.Render(), "data-rask-on-change");
         await page.Invoke(id, "{\"value\":\"ada\"}");
@@ -81,7 +81,7 @@ public sealed partial class KitFieldWriteBackTests
     public async Task Inside_a_form_a_bound_field_writes_back()
     {
         var host = new FormHost();
-        var page = Page.Render(host, TestServices.Default());
+        var page = Rendered.Render(host, TestServices.Default());
 
         var id = Handler(page.Render(), "data-rask-on-change");
         await page.Invoke(id, "{\"value\":\"grace\"}");

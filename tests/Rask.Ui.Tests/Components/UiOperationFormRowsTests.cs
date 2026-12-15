@@ -1,7 +1,7 @@
 using Rask.Core;
 using Rask.Core.Forms;
 using Rask.Core.Routing;
-using Page = Rask.Testing.Page;
+using Rendered = Rask.Testing.Rendered;
 
 namespace Rask.UiTests.Components;
 
@@ -70,7 +70,7 @@ public sealed class UiOperationFormRowsTests
     public async Task A_row_is_added_empty_and_a_row_taken_away_with_a_button_in_the_form()
     {
         OperationFormRowsPage.Stored = ["AAA-111"];
-        var page = Page.Visit("/ui-operation-form/rows");
+        var page = Rendered.Visit("/ui-operation-form/rows");
 
         var read = page.FindAll("input.plate").Count;
         await page.On("#add-truck").Click();
@@ -89,7 +89,7 @@ public sealed class UiOperationFormRowsTests
     public async Task A_saved_form_reads_what_it_saved_afresh()
     {
         OperationFormRowsPage.Stored = ["AAA-111"];
-        var page = Page.Visit("/ui-operation-form/rows");
+        var page = Rendered.Visit("/ui-operation-form/rows");
         var before = OperationFormRowsPage.Reads;
 
         await page.On("#add-truck").Click();

@@ -52,12 +52,6 @@
     <CompilerVisibleProperty Include="RaskStrayScopedJs"/>
     <CompilerVisibleProperty Include="RaskBuilderEntryInjection"/>
     <!--
-      RaskMarkupClass (default true): whether the generator writes the project's own `Markup` class into its root
-      namespace, the one way code outside a component names markup (`using static <Root>.Markup;`). Rask's own
-      shipped libraries turn it off (Directory.Build.targets), so a package carries no class nothing in it reads.
-    -->
-    <CompilerVisibleProperty Include="RaskMarkupClass"/>
-    <!--
       Whether this build carries the devtools (Debug only unless a project says otherwise — see
       Rask.DevTools.targets). The generator writes each component's DescribeProps override only when it is true, so a
       Release build emits no description of an app's own state and the devtools cost nothing there.

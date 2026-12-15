@@ -1,9 +1,10 @@
 using BenchmarkDotNet.Attributes;
 using Rask.Core;
+using Rask.Testing;
 
 namespace Rask.Benchmarks;
 
-using static Rask.Benchmarks.Markup;
+using static Rask.Markup;
 
 // Drives the full RenderAsLiveRoot path — the function LiveSession.RenderAndSendAsync
 // chains every WS frame. Unlike RenderRoundTripBenchmarks (which calls ToHtml() directly),
@@ -17,7 +18,7 @@ using static Rask.Benchmarks.Markup;
 // first-render warmup, so the steady-state allocation per render dominates). The 10x is
 // the one to watch when comparing before/after.
 [MemoryDiagnoser]
-public partial class LiveRenderRoundTripBenchmarks
+public partial class LiveRenderRoundTripBenchmarks : ComponentTest
 {
     // 100-row list with data-rask-key emission per row. Mirrors the VirtualizeModel / sortable
     // table pattern: every render shuffles the row order so the keyed-morph branch (in
@@ -71,7 +72,7 @@ public partial class LiveRenderRoundTripBenchmarks
         var rows = new List<Component>(20);
         for (var i = 0; i < 20; i++)
         {
-            rows.Add(Markup.RowItem.Key(i).Index(i));
+            rows.Add(RowItem.Key(i).Index(i));
         }
 
         return [
@@ -93,7 +94,7 @@ public partial class LiveRenderRoundTripBenchmarks
         // the bottom-most renders a small leaf so the framework-tag path still emits
         // something to HTML. Wrap in Fragment+Doctype+Html+Body so RenderAsLiveRoot
         // produces a valid document with a <body> for the live root marker.
-        Component current = Markup.DeepNode.Depth(50);
+        Component current = DeepNode.Depth(50);
         return [
             Doctype,
             Html[Body[Div.Class("deep")[current]]]

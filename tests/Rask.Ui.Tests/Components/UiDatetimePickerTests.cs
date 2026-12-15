@@ -4,7 +4,7 @@ using Rask.UiTests.Flux;
 
 namespace Rask.UiTests.Components;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     <c>Ui.DatetimePicker</c> — Flux UI's datetime picker — for a moment and for a range: what the button shows, what

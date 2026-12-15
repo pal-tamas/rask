@@ -7,7 +7,7 @@ using Rask.Core.Routing;
 
 namespace Rask.Core.Tests.Lifecycle;
 
-using static Rask.Core.Tests.Markup;
+using static Rask.Markup;
 
 // A handler makes its owner's lifetime the ambient cancellation for the calls that take no token. A render
 // that happens during that handler's turn mounts and updates OTHER components, and each of those loads under
