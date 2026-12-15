@@ -45,7 +45,7 @@ public partial class ModelQuery<[DynamicallyAccessedMembers(DataTrimming.Entity)
     // ForUpdate(): the rows are read under the update lock, which only a Db.Transaction holds past the read.
     private readonly bool _forUpdate;
 
-    // Archived() / WithArchived(): an IArchivable aggregate's archived rows are left out unless the read asks for them.
+    // Archived() / WithArchived(): an archivable aggregate's archived rows are left out unless the read asks for them.
     private readonly ArchivedRows _archived;
 
     /// <summary>Which of an archivable aggregate's rows the query reads.</summary>
@@ -159,7 +159,7 @@ public partial class ModelQuery<[DynamicallyAccessedMembers(DataTrimming.Entity)
     /// <summary>
     ///     The archived rows alone — what a list's "Archiváltak" filter shows: <c>await Vehicle.Where(…).Archived()</c>.
     /// </summary>
-    /// <remarks>On a read face whose aggregate does not say <see cref="IArchivable" /> there is nothing archived: every row.</remarks>
+    /// <remarks>On a read face whose aggregate declares no <c>ArchivedAt</c> there is nothing archived: every row.</remarks>
     public ModelQuery<TEntity> Archived() => new(_compose, _ordered, _unrankedSearch, _forUpdate, ArchivedRows.Only);
 
     /// <summary>
@@ -171,7 +171,7 @@ public partial class ModelQuery<[DynamicallyAccessedMembers(DataTrimming.Entity)
         new(_compose, _ordered, _unrankedSearch, _forUpdate, only ? ArchivedRows.Only : ArchivedRows.Hidden);
 
     /// <summary>
-    ///     The rows in use and the archived ones together. Every read of an <see cref="IArchivable" /> aggregate leaves its
+    ///     The rows in use and the archived ones together. Every read of an aggregate that declares <c>Timestamp? ArchivedAt</c> leaves its
     ///     archived rows out unless it says this or <see cref="Archived()" />.
     /// </summary>
     public ModelQuery<TEntity> WithArchived() => new(_compose, _ordered, _unrankedSearch, _forUpdate, ArchivedRows.Shown);

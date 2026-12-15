@@ -41,12 +41,12 @@ internal sealed record ReadShape(
     SymbolLocation? Location)
 {
     /// <summary>
-    ///     Whether the source is an aggregate that says <c>IArchivable</c> and gets the generated <c>Archive</c> /
-    ///     <c>Restore</c>, so its face is an <c>IArchivableRow</c> a list row's menu archives and restores.
+    ///     Whether the source is an archivable aggregate that opens both <c>Archive()</c> and <c>Restore()</c>, so it gets the
+    ///     generated <c>Archive</c> / <c>Restore</c> and its face is an <c>IArchivableRow</c> a list row's menu archives and restores.
     /// </summary>
     public bool Archives { get; init; }
 
-    /// <summary>Whether the source says <c>IArchivable</c>, so its reads take <c>Archived()</c> and <c>WithArchived()</c>.</summary>
+    /// <summary>Whether the source declares an <c>ArchivedAt</c>, so its reads take <c>Archived()</c> and <c>WithArchived()</c>.</summary>
     public bool Archivable { get; init; }
 
     /// <summary>Whether the source has a <c>Version</c>, which its <c>Archive</c> and <c>Restore</c> take.</summary>

@@ -394,9 +394,10 @@ public class ReadModelGeneratorTests
         string[] archive = ["Archived", "WithArchived"];
         var run = Run(Shop + """
 
-            public sealed class Dock : Aggregate<Guid>, IArchivable
+            public sealed class Dock : Aggregate<Guid>
             {
                 private Dock() { }
+                public Rask.Values.Timestamp? ArchivedAt { get; }
                 public string Berth { get; private set; } = "";
             }
             """);

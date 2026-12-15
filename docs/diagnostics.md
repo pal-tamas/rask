@@ -3412,12 +3412,12 @@ the row is stored, or names the row by something the code already holds.
 **A trait the class cannot carry** · Error
 
 A trait is a marker interface on the class, read like a sentence — `Company : Aggregate<CompanyId>, IBelongsTo<Tenant>,
-IArchivable, IUpdatable` — and the build reads it. The compiler takes any interface on any class, so the shapes the old
+IUpdatable` — and the build reads it. The compiler takes any interface on any class, so the shapes the old
 type-argument traits refused (`Entity<TId, Versioned>` did not compile) are this error:
 
 - an aggregate root's trait on a child entity: `IVersioned`, `IUpdatable`,
   `IDeletable`, `IBelongsTo<T>`, `IBroadcasts` (a child says `IHasTimestamps`,
-  `IHasCreatedAt`, `IHasUpdatedAt` and `IArchivable`, and belongs to its root's tenant);
+  `IHasCreatedAt` and `IHasUpdatedAt`, may declare an `ArchivedAt`, and belongs to its root's tenant);
 - `IBelongsTo<T>` naming an aggregate other than the one that says `ITenant`.
 
 ```csharp

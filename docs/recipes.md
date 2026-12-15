@@ -68,13 +68,18 @@ through the root; loading the root by id loads it whole. Many-to-many between ag
 
 ```csharp
 public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdatable, IDeletable { }   // Order.Delete removes the row
-public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdatable, IArchivable { }  // Order.Archive / Restore keep the row, read-only; reads hide it
+public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdatable                 // Order.Archive / Restore keep the row, read-only; reads hide it
+{
+    public Timestamp? ArchivedAt { get; }
+    public new void Archive() => base.Archive();
+    public new void Restore() => base.Restore();
+}
 public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdatable { }              // no Order.Delete at all — cancel it instead
 ```
 
 Then `rask db add OrderDeletes && rask db update`. `Order.Where(…).WithArchived()` brings archived rows
 back into a read, and a test sees every row with `Order.IgnoreQueryFilters()` from Rask.Testing.Data;
-[archiving](domain.md#archiving-iarchivable) has the rest.
+[archiving](domain.md#archiving-archivedat) has the rest.
 
 → Reference: [choosing what a table carries](domain.md#choosing-what-a-table-carries)
 

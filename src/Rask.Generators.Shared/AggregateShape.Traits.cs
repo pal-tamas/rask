@@ -20,13 +20,17 @@ internal static partial class AggregateShape
     public const int CreateModel = 8;
     public const int UpdateModel = 16;
     public const int Deletable = 32;
-    public const int Archivable = 64;
     public const int PerTenant = 128;
     public const int Broadcast = 256;
 
+    // Not a TraitSet member: no marker says it, the ArchivedAt property does (ArchivedAtOf). Pinned against
+    // Rask.Data's internal ConventionRegistry.Archivable by a test. Clear of every bit TraitSet names or has named.
+    public const int Archivable = 1024;
+
     /// <summary>
-    ///     The traits <paramref name="symbol" /> says — <c>Aggregate&lt;Guid&gt;, IHasTimestamps, IArchivable</c> — as
-    ///     <c>Rask.Data.TraitSet</c> bits. None when it says none: a table carries only what it asks for.
+    ///     The traits <paramref name="symbol" /> says — <c>Aggregate&lt;Guid&gt;, IHasTimestamps</c>, and an
+    ///     <c>ArchivedAt</c> it declares — as <c>Rask.Data.TraitSet</c> bits. None when it says none: a table carries only
+    ///     what it asks for.
     /// </summary>
     /// <remarks>
     ///     Read off every interface the class has, its bases' included. The app's user (<see cref="IsAccount" />) carries
@@ -40,6 +44,11 @@ internal static partial class AggregateShape
         foreach (var trait in Traits(symbol))
         {
             traits |= TraitOf(trait);
+        }
+
+        if (IsArchivable(symbol))
+        {
+            traits |= Archivable;
         }
 
         // An account's IBelongsTo<Tenant> types its optional TenantId and refers to the tenant, and partitions nothing:
@@ -196,8 +205,71 @@ internal static partial class AggregateShape
     /// <summary>Whether the aggregate has a <c>Version</c>: only when it says <c>IVersioned</c>.</summary>
     public static bool HasVersion(INamedTypeSymbol entity) => IsAggregate(entity) && Has(entity, Versioned);
 
-    /// <summary>Whether the table has an <c>ArchivedAt</c>: an aggregate or a child that says <c>IArchivable</c>.</summary>
-    public static bool IsArchivable(INamedTypeSymbol entity) => Has(entity, Archivable);
+    /// <summary>
+    ///     Whether the row can be archived: the aggregate or child declares <c>public Timestamp? ArchivedAt { get; }</c>
+    ///     (or <c>{ get; private set; }</c>), at any accessibility — a private one Rask stamps and filters on all the same
+    ///     (<see cref="ArchivedAtOf" />). The one test every archive rule asks — the column, the read filter, the entries,
+    ///     the row menu, the refusal of writes.
+    /// </summary>
+    public static bool IsArchivable(INamedTypeSymbol entity) => ArchivedAtOf(entity) is not null;
+
+    /// <summary>
+    ///     The <c>ArchivedAt</c> property <paramref name="entity" /> — or a base class of its own below Rask's
+    ///     <c>Entity&lt;TId&gt;</c> — declares, of type <c>Rask.Values.Timestamp</c>, at any accessibility: what makes a row
+    ///     archivable. Null when
+    ///     it declares none, or one of another type (a near miss, not an archive).
+    /// </summary>
+    public static IPropertySymbol? ArchivedAtOf(INamedTypeSymbol entity)
+    {
+        for (var type = entity; type is not null && !IsRaskDataType(type); type = type.BaseType)
+        {
+            foreach (var member in type.GetMembers(ArchivedAtMember))
+            {
+                if (member is IPropertySymbol { IsStatic: false, IsIndexer: false } property && IsTimestamp(property.Type))
+                {
+                    return property;
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    ///     Whether <paramref name="entity" /> opens <paramref name="name" /> — <c>Archive</c> or <c>Restore</c> — to callers:
+    ///     it, or a base class of its own, declares a public, parameterless instance method of that name
+    ///     (<c>public new void Archive() =&gt; base.Archive();</c>). What the generated <c>X.Archive(id)</c> /
+    ///     <c>X.Restore(id)</c> call.
+    /// </summary>
+    public static bool Opens(INamedTypeSymbol entity, string name)
+    {
+        for (var type = entity; type is not null && !IsRaskDataType(type); type = type.BaseType)
+        {
+            if (type.GetMembers(name).OfType<IMethodSymbol>().Any(IsOpener))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>Whether <paramref name="method" /> has an opener's shape: public, parameterless, an instance method, not generic.</summary>
+    public static bool IsOpener(IMethodSymbol method) =>
+        method is { MethodKind: MethodKind.Ordinary, IsStatic: false, DeclaredAccessibility: Accessibility.Public, Parameters.Length: 0, IsGenericMethod: false };
+
+    /// <summary>
+    ///     The compiler's backing field of <paramref name="property" /> when it is an auto-property — what Rask writes a
+    ///     get-only <c>public Timestamp? ArchivedAt { get; }</c> through; null otherwise.
+    /// </summary>
+    public static IFieldSymbol? BackingFieldOf(IPropertySymbol property) =>
+        property.ContainingType.GetMembers().OfType<IFieldSymbol>()
+            .FirstOrDefault(f => SymbolEqualityComparer.Default.Equals(f.AssociatedSymbol, property));
+
+    private const string ArchivedAtMember = "ArchivedAt";
+
+    private static bool IsTimestamp(ITypeSymbol type) =>
+        type is INamedTypeSymbol { Name: "Timestamp", ContainingNamespace: { Name: "Values", ContainingNamespace: { Name: "Rask", ContainingNamespace.IsGlobalNamespace: true } } };
 
     /// <summary>Whether the aggregate gets a generated <c>Delete</c>: it says <c>IDeletable</c>.</summary>
     public static bool IsDeletable(INamedTypeSymbol entity) => IsAggregate(entity) && Has(entity, Deletable);
@@ -230,7 +302,6 @@ internal static partial class AggregateShape
             "IHasCreateForm" => CreateModel,
             "IHasUpdateForm" => UpdateModel,
             "IDeletable" => Deletable,
-            "IArchivable" => Archivable,
             BelongsTo => PerTenant,
             "IBroadcasts" => Broadcast,
             _ => 0,

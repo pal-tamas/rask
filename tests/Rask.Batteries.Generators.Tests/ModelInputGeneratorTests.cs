@@ -247,9 +247,21 @@ public class ModelInputGeneratorTests
         Assert.Equal((int)global::Rask.Data.TraitSet.CreateModel, global::Rask.Generators.Shared.AggregateShape.CreateModel);
         Assert.Equal((int)global::Rask.Data.TraitSet.UpdateModel, global::Rask.Generators.Shared.AggregateShape.UpdateModel);
         Assert.Equal((int)global::Rask.Data.TraitSet.Deletable, global::Rask.Generators.Shared.AggregateShape.Deletable);
-        Assert.Equal((int)global::Rask.Data.TraitSet.Archivable, global::Rask.Generators.Shared.AggregateShape.Archivable);
         Assert.Equal((int)global::Rask.Data.TraitSet.PerTenant, global::Rask.Generators.Shared.AggregateShape.PerTenant);
         Assert.Equal((int)global::Rask.Data.TraitSet.Broadcast, global::Rask.Generators.Shared.AggregateShape.Broadcast);
+    }
+
+    [Fact]
+    public void The_generators_archive_bit_matches_the_registrys_and_is_no_TraitSet_member()
+    {
+        var registry = typeof(global::Rask.Data.ConventionRegistry)
+            .GetField("Archivable", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!;
+
+        var bit = (int)(global::Rask.Data.TraitSet)registry.GetValue(null)!;
+
+        Assert.Equal(bit, global::Rask.Generators.Shared.AggregateShape.Archivable);
+        Assert.False(System.Enum.IsDefined(typeof(global::Rask.Data.TraitSet), bit));
+        Assert.All(System.Enum.GetValues<global::Rask.Data.TraitSet>(), t => Assert.Equal(0, (int)t & bit));
     }
 
     [Fact]

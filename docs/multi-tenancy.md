@@ -468,11 +468,17 @@ stored file still record it — and your code reads the row's `Id` instead.
 
 ### An archived tenant
 
-A tenant that says `IArchivable` beside `ITenant` can be [archived](domain.md#archiving-iarchivable) — closed, not
+A tenant that declares an `ArchivedAt` can be [archived](domain.md#archiving-archivedat) — closed, not
 deleted:
 
 ```csharp
-public sealed class Tenant : Aggregate<int>, IVersioned, IUpdatable, IArchivable, ITenant { /* … */ }
+public sealed class Tenant : Aggregate<int>, IVersioned, IUpdatable, ITenant
+{
+    public Timestamp? ArchivedAt { get; }
+    public new void Archive() => base.Archive();
+    public new void Restore() => base.Restore();
+    /* … */
+}
 
 await Tenant.Archive(id, version);    // an administrator only
 await Tenant.Restore(id, version);

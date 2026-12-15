@@ -814,7 +814,7 @@ they say when you set nothing.
 | `RowActionsRemove` | Row actions (the menu's delete item, and the title of its question) | `Delete` |
 | `RowActionsHeading` | A table's row actions column with no words of its own, for a screen reader; the ⋯'s tooltip | `Actions` |
 | `RowActionsView` | Row actions (the menu's item that opens the row to be looked at) | `View` |
-| `RowActionsArchive` | Row actions (the archive item of an `IArchivable` row, and the title of its question) | `Archive` |
+| `RowActionsArchive` | Row actions (the archive item of an archivable row, and the title of its question) | `Archive` |
 | `RowActionsRestore` | Row actions (the restore item, and the title of its question) | `Restore` |
 | `ArchiveQuestion` | Row actions: what the archive item asks first | `Archive it? It is kept, read only, and can be restored.` |
 | `RestoreQuestion` | Row actions: what the restore item asks first | `Restore it?` |

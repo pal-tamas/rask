@@ -697,31 +697,15 @@ Rask.Data.NoOverlapBuilder<TEntity>.WithinRootTenant() -> Rask.Data.NoOverlapBui
 static Rask.Data.NoOverlapBuilderExtensions.NoOverlap<TEntity, TRead>(this Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<TEntity!>! builder, System.Linq.Expressions.Expression<System.Func<TEntity!, object?>!>! key, System.Linq.Expressions.Expression<System.Func<TEntity!, object?>!>! range, System.Func<TRead!, string!>! message) -> Rask.Data.NoOverlapBuilder<TEntity!>!
 static Rask.Data.NoOverlapBuilderExtensions.NoOverlap<TEntity, TRead>(this Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<TEntity!>! builder, System.Linq.Expressions.Expression<System.Func<TEntity!, object?>!>! key, System.Linq.Expressions.Expression<System.Func<TEntity!, object?>!>! from, System.Linq.Expressions.Expression<System.Func<TEntity!, object?>!>! to, System.Func<TRead!, string!>! message) -> Rask.Data.NoOverlapBuilder<TEntity!>!
 static Rask.Data.ConventionRegistry.DeclareComputed<TEntity, TTarget, TKey>(string! property, bool optional, System.Func<TEntity!, Rask.Data.BelongsTo<TTarget!>?>! read, System.Linq.Expressions.Expression<System.Func<TEntity!, Rask.Data.BelongsTo<TTarget!>?>!>! value) -> void
-Rask.Data.TraitSet.Archivable = 64 -> Rask.Data.TraitSet
-Rask.Data.IArchivable
-Rask.Data.IArchivable.ArchivedAt.get -> Rask.Values.Timestamp?
-Rask.Data.Entity<TId>.ArchivedAt.get -> Rask.Values.Timestamp?
+Rask.Data.Entity<TId>.Archive() -> void
+Rask.Data.Entity<TId>.Restore() -> void
+static Rask.Data.ConventionRegistry.DeclareArchivedAt(System.Type! entity, System.Func<object!, Rask.Values.Timestamp?>! get, System.Action<object!, Rask.Values.Timestamp?>! set) -> void
 const Rask.Data.Columns.ArchivedAt = "ArchivedAt" -> string!
 Rask.Data.ModelQuery<TEntity>.Archived() -> Rask.Data.ModelQuery<TEntity!>!
 Rask.Data.ModelQuery<TEntity>.Archived(bool only) -> Rask.Data.ModelQuery<TEntity!>!
 Rask.Data.ModelQuery<TEntity>.WithArchived() -> Rask.Data.ModelQuery<TEntity!>!
 Rask.Data.GeneratedArchiving
 static Rask.Data.GeneratedArchiving.Admits(System.Type! aggregate) -> bool
-static Rask.Data.GeneratedArchiving.Archive(object! aggregate) -> System.Threading.Tasks.Task!
-static Rask.Data.GeneratedArchiving.Restore(object! aggregate) -> System.Threading.Tasks.Task!
-Rask.Data.ArchivableExtensions
-Rask.Data.ArchivableExtensions.extension(Rask.Data.IArchivable!)
-Rask.Data.ArchivableExtensions.extension(Rask.Data.IArchivable!).Archive() -> void
-Rask.Data.ArchivableExtensions.extension(Rask.Data.IArchivable!).IsArchived.get -> bool
-Rask.Data.ArchivableExtensions.extension(Rask.Data.IArchivable!).Restore() -> void
-Rask.Data.ArchivableExtensions.extension<T>(System.Collections.Generic.IEnumerable<T>!)
-Rask.Data.ArchivableExtensions.extension<T>(System.Collections.Generic.IEnumerable<T>!).Archived.get -> System.Collections.Generic.IEnumerable<T>!
-Rask.Data.ArchivableExtensions.extension<T>(System.Collections.Generic.IEnumerable<T>!).InUse.get -> System.Collections.Generic.IEnumerable<T>!
-static Rask.Data.ArchivableExtensions.Archive(this Rask.Data.IArchivable! row) -> void
-static Rask.Data.ArchivableExtensions.Restore(this Rask.Data.IArchivable! row) -> void
-static Rask.Data.ArchivableExtensions.get_IsArchived(Rask.Data.IArchivable! row) -> bool
-static Rask.Data.ArchivableExtensions.get_Archived<T>(System.Collections.Generic.IEnumerable<T>! rows) -> System.Collections.Generic.IEnumerable<T>!
-static Rask.Data.ArchivableExtensions.get_InUse<T>(System.Collections.Generic.IEnumerable<T>! rows) -> System.Collections.Generic.IEnumerable<T>!
 Rask.Data.IPasswordHashes
 Rask.Data.IPasswordHashes.Hash(string! password) -> string!
 Rask.Data.IPasswordHashes.Verify(string! hash, string! typed) -> bool

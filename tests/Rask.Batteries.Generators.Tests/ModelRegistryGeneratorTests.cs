@@ -331,4 +331,70 @@ public class ModelRegistryGeneratorTests
         Assert.Contains(".ComplexProperty(x => x.Limit", registry, StringComparison.Ordinal);
         Assert.DoesNotContain(".ComplexProperty(x => x.Contact", registry, StringComparison.Ordinal);
     }
+
+    [Fact]
+    public void A_get_only_ArchivedAt_registers_the_archive_and_its_backing_field()
+    {
+        var run = RunWithCore("""
+            using System;
+            using Rask.Data;
+            using Rask.Values;
+            namespace Shop;
+            public sealed class Bay : Aggregate<Guid>
+            {
+                public Timestamp? ArchivedAt { get; }
+            }
+            """);
+
+        var conventions = run.GeneratedSource("__RaskConventions");
+
+        Assert.Empty(run.GeneratedCompileErrors());
+        Assert.Contains("ConventionRegistry.Declare(typeof(global::Shop.Bay), (global::Rask.Data.TraitSet)1024);", conventions, StringComparison.Ordinal);
+        Assert.Contains("ConventionRegistry.DeclareArchivedAt(typeof(global::Shop.Bay),", conventions, StringComparison.Ordinal);
+        Assert.Contains("Name = \"<ArchivedAt>k__BackingField\")]", conventions, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void An_ArchivedAt_with_a_private_setter_is_an_archive_too()
+    {
+        var run = RunWithCore("""
+            using System;
+            using Rask.Data;
+            using Rask.Values;
+            namespace Shop;
+            public sealed class Bay : Aggregate<Guid>
+            {
+                public Timestamp? ArchivedAt { get; private set; }
+            }
+            """);
+
+        var conventions = run.GeneratedSource("__RaskConventions");
+
+        Assert.Empty(run.GeneratedCompileErrors());
+        Assert.Contains("ConventionRegistry.DeclareArchivedAt(typeof(global::Shop.Bay),", conventions, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void An_ArchivedAt_of_another_type_is_no_archive()
+    {
+        var run = RunWithCore("""
+            using System;
+            using Rask.Data;
+            namespace Shop;
+            public sealed class Bay : Aggregate<Guid>, IVersioned
+            {
+                public DateTime? ArchivedAt { get; private set; }
+            }
+            """);
+
+        var conventions = run.GeneratedSource("__RaskConventions");
+
+        Assert.Empty(run.GeneratedCompileErrors());
+        Assert.Contains("ConventionRegistry.Declare(typeof(global::Shop.Bay), (global::Rask.Data.TraitSet)4);", conventions, StringComparison.Ordinal);
+        Assert.DoesNotContain("DeclareArchivedAt", conventions, StringComparison.Ordinal);
+    }
+
+    private static GeneratorRun RunWithCore(string source) =>
+        GeneratorHarness.Run(
+            source, new ModelRegistryGenerator(), "Rask.Data", "Rask.Core", "Rask.Cqrs", "Microsoft.EntityFrameworkCore");
 }

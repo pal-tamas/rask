@@ -1056,7 +1056,7 @@ column when `User` declares it. A new account joins the tenant in flight. That s
   aggregate has no row for is refused (`AuthError.NotAllowed`, `400` from the endpoint). `Tenant.Use(id)` scopes
   one piece of work instead, and reading across every tenant is a deliberate `Tenant.Across()`.
 
-**An archived tenant** (its `ITenant` aggregate says [`IArchivable`](domain.md#archiving-iarchivable)) cannot be signed
+**An archived tenant** (its `ITenant` aggregate declares an [`ArchivedAt`](domain.md#archiving-archivedat)) cannot be signed
 in to: its users get `AuthError.AccountArchived` ("A fiók archiválva."), and a live session of theirs is signed out at its
 next request. An administrator can still act in it, read-only —
 [an archived tenant](multi-tenancy.md#an-archived-tenant).

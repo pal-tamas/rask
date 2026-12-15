@@ -26,7 +26,7 @@ namespace Rask.Data;
 /// </remarks>
 /// <typeparam name="TId">The key type (e.g. <see cref="Guid"/>, <see cref="int"/>, a strongly-typed id).</typeparam>
 #pragma warning disable S4035 // a base by design: Equals compares GetType(), so a derived type never equals its base
-public abstract class Entity<TId> : IEntity, IEquatable<Entity<TId>>, IGeneratedKey, IKeyedEntity, IRuled, IArchivedStamp
+public abstract class Entity<TId> : IEntity, IEquatable<Entity<TId>>, IGeneratedKey, IKeyedEntity, IRuled
 #pragma warning restore S4035
 {
     // Taken once: an integer key is assigned on insert, and a set holding the entity must still find it after.
@@ -68,20 +68,46 @@ public abstract class Entity<TId> : IEntity, IEquatable<Entity<TId>>, IGenerated
     public Timestamp UpdatedAt { get; private set; } = TimestampColumn.Unset;
 
     /// <summary>
-    ///     When the row was archived — a <see cref="Timestamp" />, stored as the UTC instant — or <see langword="null" />
-    ///     while it is in use. A column only where the class says <see cref="IArchivable" />: an aggregate's generated
-    ///     <c>X.Archive</c> sets it and <c>X.Restore</c> clears it; a child's <c>Archive()</c> and <c>Restore()</c>, called
-    ///     by its aggregate.
+    ///     Archives this row as of <see cref="Clock.Now" />: it stamps the <c>ArchivedAt</c> the class declares —
+    ///     <c>public Timestamp? ArchivedAt { get; }</c> — and the next <c>Save()</c> writes it. From then on
+    ///     the row is read-only and left out of every list and picker.
     /// </summary>
-    [NotMapped]
-    public Timestamp? ArchivedAt { get; internal set; }
-
-    /// <inheritdoc />
-    Timestamp? IArchivedStamp.ArchivedAt
+    /// <remarks>
+    ///     <para>
+    ///         A class opens it when it wants it: <c>public new void Archive() =&gt; base.Archive();</c>. On an aggregate that
+    ///         opener is what the generated <c>X.Archive(id, version)</c> and a list row's ⋯ menu call; a child is archived
+    ///         by its aggregate, <c>part.Archive()</c>, inside one of the aggregate's own operations.
+    ///     </para>
+    ///     <para>Archiving a child already archived changes nothing; archiving an aggregate already archived is refused.</para>
+    /// </remarks>
+    /// <exception cref="Archived">The row is an aggregate, archived already.</exception>
+    /// <exception cref="InvalidOperationException">The class declares no auto-property <c>Timestamp? ArchivedAt</c>.</exception>
+    protected void Archive()
     {
-        get => ArchivedAt;
-        set => ArchivedAt = value;
+        var archivedAt = ArchiveStamp();
+        if (archivedAt.Get(this) is null)
+        {
+            archivedAt.Set(this, Timestamp.Now);
+        }
+        else if (this is IAggregate)
+        {
+            throw ArchivedWrite.Refusal();
+        }
     }
+
+    /// <summary>
+    ///     Brings this row back into use, as it was before it was archived: it clears the <c>ArchivedAt</c> the class
+    ///     declares, and the next <c>Save()</c> writes it. A class opens it as it opens <see cref="Archive" />:
+    ///     <c>public new void Restore() =&gt; base.Restore();</c>.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">The class declares no auto-property <c>Timestamp? ArchivedAt</c>.</exception>
+    protected void Restore() => ArchiveStamp().Set(this, null);
+
+    // The ArchivedAt the class declares, as its build registered it: one Rask writes through its backing field.
+    private ArchivedAtAccess ArchiveStamp() =>
+        ConventionRegistry.ArchivedAtOf(GetType())
+        ?? throw new InvalidOperationException(
+            $"{GetType().Name} cannot be archived: it declares no 'public Timestamp? ArchivedAt {{ get; }}'.");
 
     private bool IsTransient => EqualityComparer<TId>.Default.Equals(Id, default!);
 

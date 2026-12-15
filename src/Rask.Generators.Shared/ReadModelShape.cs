@@ -344,7 +344,7 @@ internal static class ReadModelShape
             SymbolLocation.From(entity))
         {
             Archives = AggregateShape.IsAggregate(entity) && AggregateShape.IsArchivable(entity) && !AggregateShape.IsAccount(entity) &&
-                       !AggregateShape.IsInfrastructure(entity),
+                       !AggregateShape.IsInfrastructure(entity) && AggregateShape.Opens(entity, "Archive") && AggregateShape.Opens(entity, "Restore"),
             Versioned = AggregateShape.HasVersion(entity),
             Archivable = AggregateShape.IsArchivable(entity),
         };
@@ -624,7 +624,8 @@ internal static class ReadModelShape
             members.Add(new ReadMember("Version", "Version", "Version", "int", false, false));
         }
 
-        if (AggregateShape.IsArchivable(entity))
+        // The app declares ArchivedAt itself, so its face usually has it already; a non-public one is still read.
+        if (AggregateShape.IsArchivable(entity) && !members.Exists(static m => string.Equals(m.Name, "ArchivedAt", StringComparison.Ordinal)))
         {
             members.Add(new ReadMember("ArchivedAt", "ArchivedAt", "ArchivedAt", Timestamp, true, true));
         }

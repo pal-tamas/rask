@@ -40,7 +40,7 @@ await foreach (var fueling in Fueling.Where(f => f.Code == code))
 - **Tenant and cancellation.** The tenant in flight scopes the query and the loads (a tenant-scoped aggregate with no
   tenant resolved is refused), and `Current.Cancellation` — or the token `await foreach` is handed through
   `WithCancellation` — stops the walk between two aggregates.
-- **Archived rows are passed by**, as every read passes them: an [archived](domain.md#archiving-iarchivable) aggregate
+- **Archived rows are passed by**, as every read passes them: an [archived](domain.md#archiving-archivedat) aggregate
   is not walked. A walk of `.Archived()` ones reaches them, and its first save is refused with `Archived`.
 - **Not one transaction.** Each save is its own: a step that must write several aggregates together is a
   [`Db.Transaction`](domain.md#one-aggregate-per-transaction-manyaggregates) of its own, and one save that writes many
@@ -65,7 +65,7 @@ var loaded = await Transaction.Import(lines, line => Loaded(file, line),
 do not run: it is for an aggregate no rule is about — a flag, a stamp, an infrastructure row (a login
 session, a pairing a pump re-sends). What a save keeps it still keeps:
 
-- the tenant filter, and an [archived](domain.md#archiving-iarchivable) row read-only: a match with one archived row among it is refused with `Archived`, before anything is written;
+- the tenant filter, and an [archived](domain.md#archiving-archivedat) row read-only: a match with one archived row among it is refused with `Archived`, before anything is written;
 - `UpdatedAt` stamped and `Version` bumped by `UpdateWhere`, so a form read before it is refused as stale;
 - the declared locks ([`LockedBy`](domain.md#a-row-closed-by-its-parent-lockedby)): a row whose parent is locked is refused — the old parent
   before the statement, the one `UpdateWhere` moved it to after it, still inside the transaction it rolls back —

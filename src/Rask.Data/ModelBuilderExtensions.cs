@@ -17,8 +17,7 @@ public static class ModelBuilderExtensions
     /// <summary>
     /// Gives every entity the framework's columns and the behaviour that goes with them: every
     /// <see cref="Entity{TId}"/> gets <c>CreatedAt</c>/<c>UpdatedAt</c>, and every <see cref="Aggregate{TId}"/> also
-    /// gets <c>Version</c> as its optimistic-concurrency token and, when it says <see cref="IArchivable" />,
-    /// <c>ArchivedAt</c>.
+    /// gets <c>Version</c> as its optimistic-concurrency token and, when it declares one, its <c>Timestamp? ArchivedAt</c>.
     /// </summary>
     /// <remarks>
     /// <para>
@@ -101,7 +100,7 @@ public static class ModelBuilderExtensions
 
     // A Timestamp an entity declares — Rask's own tables' times, an account's EmailConfirmedAt — is a column of the
     // instant it holds, whichever context maps the class: EF Core's convention would take the record for an entity of its
-    // own. The stamps (CreatedAt, UpdatedAt, ArchivedAt) are [NotMapped] and the traits map them; a property the entity's
+    // own. The stamps (CreatedAt, UpdatedAt) are [NotMapped] and the traits map them; a property the entity's
     // own configuration already gave a converter keeps it.
     private static void MapTimestamps(ModelBuilder modelBuilder, List<IMutableEntityType> entityTypes)
     {
@@ -255,19 +254,14 @@ public static class ModelBuilderExtensions
         }
     }
 
-    // Only for an aggregate or a child that says IArchivable. No query filter: an archived row is left out of a list by the read
-    // (ModelQuery), never by the model, so a row that points at it still joins it and shows its name.
+    // Only for an aggregate or a child that declares `public Timestamp? ArchivedAt { get; }`. No query filter:
+    // an archived row is left out of a list by the read (ModelQuery), never by the model, so a row that points at it still
+    // joins it and shows its name. A class without one is left alone: an ArchivedAt of another type is its own column.
     private static void ApplyArchive(EntityTypeBuilder builder, Type clrType)
     {
-        // Ignore, not merely "do not add" — the same rule as the timestamps above: ArchivedAt is a real property on
-        // Entity<TId>, so EF Core maps it by its own convention whatever this does.
-        if (ConventionRegistry.Has(clrType, TraitSet.Archivable))
+        if (ConventionRegistry.IsArchivable(clrType))
         {
             TimestampColumn.Map(builder, Columns.ArchivedAt);
-        }
-        else
-        {
-            builder.Ignore(Columns.ArchivedAt);
         }
     }
 

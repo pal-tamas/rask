@@ -1,7 +1,8 @@
 namespace Rask;
 
 /// <summary>
-///     A read face row of an aggregate that says <c>IArchivable</c> — implemented by the generated read face — which a list
+///     A read face row of an archivable aggregate — one that declares <c>Timestamp? ArchivedAt</c> and opens
+///     <c>Archive()</c> / <c>Restore()</c> — implemented by the generated read face — which a list
 ///     row's ⋯ menu archives and restores: <c>Ui.RowActions.Key(vehicle.Id).Row(vehicle)</c>.
 /// </summary>
 public interface IArchivableRow

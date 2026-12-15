@@ -29,9 +29,15 @@ public sealed class NightlyRoundHandler(Recorder recorder) : IJobHandler<Nightly
 ///     A depot: the tenant <see cref="JobEachTenantTests.An_archived_tenant_gets_no_run_of_a_round_and_restored_gets_the_next" />
 ///     archives. This assembly says no ITenant, so the test names it to CurrentRows as the generated registration would.
 /// </summary>
-public sealed class Depot : Aggregate<Guid>, IArchivable
+public sealed class Depot : Aggregate<Guid>
 {
     private Depot() { }
+
+    public Rask.Values.Timestamp? ArchivedAt { get; }
+
+    public new void Archive() => base.Archive();
+
+    public new void Restore() => base.Restore();
 
     public static Depot Opened() => new();
 }

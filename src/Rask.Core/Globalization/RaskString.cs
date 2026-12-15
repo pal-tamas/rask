@@ -1032,7 +1032,7 @@ public enum RaskString
     /// <summary>The button beside <see cref="FormChangedMeanwhile" /> that drops the reader's input for the record as stored now.</summary>
     FormReload,
 
-    /// <summary>What a write to an archived record says (<c>IArchivable</c>): "Archived — read only."</summary>
+    /// <summary>What a write to an archived record says (one whose <c>ArchivedAt</c> is set): "Archived — read only."</summary>
     ArchivedReadOnly = 310,
 
     /// <summary>What signing in to an archived tenant's account says (Rask.Auth): "The account is archived."</summary>

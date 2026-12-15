@@ -439,7 +439,7 @@ var byMonth = await Product.Query((q, ct) =>
 
 ### Archived rows
 
-A table that says [`IArchivable`](domain.md#archiving-iarchivable) has an `ArchivedAt` column, and an archived row is out
+A table whose class declares [`public Timestamp? ArchivedAt { get; }`](domain.md#archiving-archivedat) has an `ArchivedAt` column, and an archived row is out
 of the way: left out of every read of the read face — `Where`, `Select`, `All`, a total, a read by id — and of every
 picker (`Choices`, `ChoicePage`), so nothing new can pick it.
 
@@ -456,7 +456,7 @@ What still sees an archived row:
 - **A picker's held value**: `Choice(id)` and `page.Picked` name the row a form holds whatever became of it; the page
   offers only the rows in use.
 - **The aggregate's own load** — `X.Find`, an editor — so an archived row can be read and
-  [restored](domain.md#archiving-iarchivable); a write to it is refused with `Archived`, `Restore` aside.
+  [restored](domain.md#archiving-archivedat); a write to it is refused with `Archived`, `Restore` aside.
 
 It is **not an EF Core query filter**, deliberately: a filter on a navigation's target would drop the rows that
 reference it. Rask applies it to the queries of the read face, not to the model.
@@ -2095,7 +2095,7 @@ public sealed class Destination : Aggregate<int>, IBelongsTo<Tenant>   // filter
 |---|---|---|
 | `CreatedAt` and `UpdatedAt` | neither, or one | say nothing, or `IHasCreatedAt` / `IHasUpdatedAt` for the one it has — on the root; a [child](domain.md#children) says it on its own class |
 | a `Version` concurrency token | none | say nothing — a write then takes no version, and the last writer wins |
-| a delete | a hard one | `IDeletable`; neither, and there is no `Delete` — `IArchivable` for a table with an `ArchivedAt` column to keep the row |
+| a delete | a hard one | `IDeletable`; neither, and there is no `Delete` — a declared `Timestamp? ArchivedAt` to keep the row |
 | a table named after the class | a plural, or a name of its own | `b.ToTable("Destinations")` in `Configure` |
 | an integer key the database numbers | a key the application numbers | `b.Property(d => d.Id).ValueGeneratedNever()` in `Configure` — the aggregate then takes its key as [`Create`'s first parameter, `id`](domain.md#a-generated-create-and-update) |
 | a `Guid?` tenant column | an `int` one | an `int` tenant (`Tenant : Aggregate<int>, ITenant`), `IBelongsTo<Tenant>`, and declare `public int? TenantId { get; private set; }` to read it — see [numbered tenants](multi-tenancy.md#tenants-that-are-numbered) |

@@ -100,7 +100,7 @@ public sealed class TypedIdMigrationTests
         using var before = new BeforeTypedIds(SqlServer<BeforeTypedIds>());
         using var after = new TypedDb(SqlServer<TypedDb>());
 
-        // The tenant says IArchivable for the archive tests (TypedAccountTests): its column is no part of the move.
+        // The tenant declares an ArchivedAt for the archive tests (TypedAccountTests): its column is no part of the move.
         var operations = after.GetService<IMigrationsModelDiffer>().GetDifferences(
             before.GetService<IDesignTimeModel>().Model.GetRelationalModel(),
             after.GetService<IDesignTimeModel>().Model.GetRelationalModel())

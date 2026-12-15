@@ -16,8 +16,9 @@ namespace Rask.Data;
 /// <para>
 /// A table carries only what the class says, read like a sentence: <see cref="IHasTimestamps" /> (or
 /// <see cref="IHasCreatedAt" /> / <see cref="IHasUpdatedAt" />), <see cref="IVersioned" />, <see cref="IUpdatable" />,
-/// <see cref="IDeletable" />, <see cref="IArchivable" />, <see cref="IBelongsTo{TTenant}" />,
-/// <see cref="IBroadcasts" />. Every aggregate has a domain-events buffer that the
+/// <see cref="IDeletable" />, <see cref="IBelongsTo{TTenant}" />, <see cref="IBroadcasts" />. One that may be archived
+/// declares when it was — <c>public Timestamp? ArchivedAt { get; }</c> — and opens
+/// <see cref="Entity{TId}.Archive" /> / <see cref="Entity{TId}.Restore" />. Every aggregate has a domain-events buffer that the
 /// <see cref="DomainEventInterceptor"/> publishes after the change commits.
 /// </para>
 /// <example>

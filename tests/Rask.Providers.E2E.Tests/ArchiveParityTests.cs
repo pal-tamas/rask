@@ -4,9 +4,15 @@ using Microsoft.EntityFrameworkCore;
 namespace Rask.Providers.E2E.Tests;
 
 /// <summary>A crate in the store: archived once it is out of use, kept for the rows that still name it.</summary>
-public sealed class Crate : Aggregate<Guid>, IVersioned, IArchivable
+public sealed class Crate : Aggregate<Guid>, IVersioned
 {
     private Crate() { } // EF materialization
+
+    public Timestamp? ArchivedAt { get; }
+
+    public new void Archive() => base.Archive();
+
+    public new void Restore() => base.Restore();
 
     public string Label { get; private set; } = "";
 
@@ -31,7 +37,7 @@ public sealed class ArchiveDbContext(DbContextOptions<ArchiveDbContext> options)
 }
 
 /// <summary>
-///     <c>IArchivable</c> on every provider: the archive stamps <c>ArchivedAt</c> in the database's own column, a list and a
+///     An archivable aggregate — <c>Timestamp? ArchivedAt</c>, <c>Archive()</c> / <c>Restore()</c> opened — on every provider: the archive stamps <c>ArchivedAt</c> in the database's own column, a list and a
 ///     picker leave the archived row out in the database's own <c>IS NULL</c>, the archived filter lists it alone, a write
 ///     to it is refused until its restore, and a walk passes it by.
 /// </summary>

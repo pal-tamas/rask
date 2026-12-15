@@ -18,10 +18,11 @@ internal static class ArchivedRowsFilter
         ((MethodCallExpression)((Expression<Func<object, Timestamp?>>)(e => EF.Property<Timestamp?>(e, Columns.ArchivedAt))).Body)
         .Method;
 
-    /// <summary><paramref name="rows" /> narrowed to what <paramref name="which" /> asks, when the set has an <c>ArchivedAt</c>.</summary>
+    /// <summary><paramref name="rows" /> narrowed to what <paramref name="which" /> asks, when the set can be archived.</summary>
     internal static IQueryable<T> Apply<[DynamicallyAccessedMembers(DataTrimming.Entity)] T>(IQueryable<T> rows, DbContext context, ArchivedRows which)
         where T : class =>
-        which == ArchivedRows.Shown || context.Model.FindEntityType(typeof(T))?.FindProperty(Columns.ArchivedAt) is null
+        which == ArchivedRows.Shown || !ConventionRegistry.IsArchivable(typeof(T)) ||
+        context.Model.FindEntityType(typeof(T))?.FindProperty(Columns.ArchivedAt) is null
             ? rows
             : rows.Where(Filter<T>(archived: which == ArchivedRows.Only));
 

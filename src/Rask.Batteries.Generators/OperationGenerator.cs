@@ -312,9 +312,11 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         return named is { Constant: false } ? null : new DeleteEntry(named?.Rule);
     }
 
-    // An aggregate that says IArchivable is archived and restored through entries of its own, unless it writes either
-    // itself. A tenant's own aggregate archives as it is updated — the rule of its Update, else of every write — and a
-    // shared one, or the tenant itself, by an administrator alone: it is every tenant's.
+    // An archivable aggregate — it declares `public Timestamp? ArchivedAt { get; }` — is archived and
+    // restored through entries of its own, one for each of Archive() and Restore() it opens (`public new void Archive() =>
+    // base.Archive();`), unless it writes either itself as an operation that takes something. A tenant's own aggregate
+    // archives as it is updated — the rule of its Update, else of every write — and a shared one, or the tenant itself, by
+    // an administrator alone: it is every tenant's.
     private static ArchiveEntry? ArchiveOf(INamedTypeSymbol symbol, DeclaredRoles roles, List<Operation> operations)
     {
         if (!AggregateShape.IsArchivable(symbol) || !AggregateShape.IsAggregate(symbol) ||
@@ -323,8 +325,20 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
             return null;
         }
 
-        return new ArchiveEntry(AggregateShape.Has(symbol, AggregateShape.PerTenant) ? roles.For(UpdateName) : AdministratorsOnly);
+        var archive = AggregateShape.Opens(symbol, ArchiveName);
+        var restore = AggregateShape.Opens(symbol, RestoreName);
+        if (!archive && !restore)
+        {
+            return null;
+        }
+
+        return new ArchiveEntry(AggregateShape.Has(symbol, AggregateShape.PerTenant) ? roles.For(UpdateName) : AdministratorsOnly, archive, restore);
     }
+
+    // A public, parameterless Archive() or Restore() opens Entity<TId>'s own: the opener the generated entry calls, never an
+    // operation of its own — and on a class that declares no ArchivedAt, no entry at all: it cannot be archived.
+    private static bool IsArchiveOpener(IMethodSymbol method) =>
+        method.Name is ArchiveName or RestoreName && AggregateShape.IsOpener(method);
 
     // `[Authorize(Roles = "admin")]`: Rask.Wire's Role.Admin, which the administrator of every tenant holds.
     private static readonly WriteRule AdministratorsOnly = new(new EquatableArray<Grant>([new Grant("admin", null)]));
@@ -335,7 +349,8 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
             ? rules
             : new EquatableArray<NamedRule>(rules
                 .Where(static r => r.Name is not (ArchiveName or RestoreName))
-                .Concat([new NamedRule(ArchiveName, archive.Rule), new NamedRule(RestoreName, archive.Rule)])
+                .Concat(archive.Archive ? [new NamedRule(ArchiveName, archive.Rule)] : [])
+                .Concat(archive.Restore ? [new NamedRule(RestoreName, archive.Rule)] : [])
                 .OrderBy(static r => r.Name, StringComparer.Ordinal)
                 .ToArray());
 
@@ -346,6 +361,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         && !method.IsImplicitlyDeclared
         && !ReservedOperations.Contains(method.Name)
         && method.Parameters.All(static p => p.RefKind == RefKind.None)
+        && !IsArchiveOpener(method)
         && CallOf(method, aggregate) is not null;
 
     // A static method that returns the aggregate it is declared on: how it is born.
@@ -649,10 +665,14 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
             AppendAggregateDelete(s, aggregate);
         }
 
-        if (aggregate.Archive is { } archive)
+        if (aggregate.Archive is { Archive: true } archive)
         {
             AppendArchive(s, aggregate, archive, ArchiveName, "Archives", "archived: read-only, left out of lists and pickers");
-            AppendArchive(s, aggregate, archive, RestoreName, "Restores", "back in use, as it was before it was archived");
+        }
+
+        if (aggregate.Archive is { Restore: true } restore)
+        {
+            AppendArchive(s, aggregate, restore, RestoreName, "Restores", "back in use, as it was before it was archived");
         }
 
         if (aggregate.Account is { } account)
@@ -769,8 +789,9 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
 
     }
 
-    // `await Vehicle.Archive(id, version)` / `Restore`: the rule of the archive asked, then loaded at that version, stamped
-    // (or cleared) and saved in one transaction, as any operation.
+    // `await Vehicle.Archive(id, version)` / `Restore`: the rule of the archive asked, then loaded at that version, its own
+    // public Archive() (or Restore()) called — on the concrete type, so an opener that checks or records something first
+    // runs on every path — and saved in one transaction, as any operation.
     private static void AppendArchive(StringBuilder s, OperatedAggregate aggregate, ArchiveEntry archive, string name, string verb, string what)
     {
         var version = aggregate.Versioned ? "int version, " : "";
@@ -790,7 +811,8 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
             .AppendLine("global::System.Threading.CancellationToken cancellationToken = default) =>");
         s.Append("        global::Rask.Data.GeneratedOperations.Run<").Append(aggregate.FullyQualifiedName).Append(">(\"").Append(name).Append("\", ")
             .Append(RuleReference(aggregate, archive.Rule)).Append(", id!, ").Append(given)
-            .Append(", static aggregate => global::Rask.Data.GeneratedArchiving.").Append(name).AppendLine("(aggregate), cancellationToken);");
+            .Append(", static ").Append(Self).Append(" => { ").Append(Self).Append('.').Append(name)
+            .Append("(); return ").Append(TaskFqn).AppendLine(".CompletedTask; }, cancellationToken);");
         s.AppendLine();
     }
 
@@ -1179,7 +1201,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         /// <summary>The app's user's own entries — <c>User.Create(name, password, …)</c> and the rest — or null for any other aggregate.</summary>
         public AccountEntry? Account { get; init; }
 
-        /// <summary>Its generated <c>Archive</c> and <c>Restore</c>, when it says <c>IArchivable</c>; null otherwise.</summary>
+        /// <summary>Its generated <c>Archive</c> and <c>Restore</c>, when it declares an <c>ArchivedAt</c> and opens either; null otherwise.</summary>
         public ArchiveEntry? Archive { get; init; }
 
         /// <summary>Whether it is declared <c>partial</c>, so its entries' requests (<c>Supply.DistributeRequest</c>) nest in it.</summary>
@@ -1192,8 +1214,11 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
     /// <summary>The delete entry an aggregate that can be deleted gets, with the rule its delete asks.</summary>
     private sealed record DeleteEntry(WriteRule? Rule);
 
-    /// <summary>The archive and restore entries an aggregate that says <c>IArchivable</c> gets, with the rule both ask.</summary>
-    private sealed record ArchiveEntry(WriteRule? Rule);
+    /// <summary>
+    ///     The archive and restore entries an archivable aggregate gets — one for each of <c>Archive()</c> and
+    ///     <c>Restore()</c> it opens — with the rule both ask.
+    /// </summary>
+    private sealed record ArchiveEntry(WriteRule? Rule, bool Archive, bool Restore);
 
     private sealed record Operation(
         string Name,

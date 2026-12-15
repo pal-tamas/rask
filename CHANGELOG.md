@@ -108,9 +108,14 @@ them until tagged releases begin.
 - **Rask.Ui's editor engine follows upstream: the tree re-resolved.** `ui-editor.js` grows by 235 bytes (455329 -> 455564), within the 2048 bytes the owner lets it grow unattended (`maxGrowthBytes`, `scripts/upstream/followers.json`).
 
 ### Added
-- **`IArchivable`: keep a row, read-only and out of the way** (Rask.Data, Rask.Core, Rask.Wire, Rask.Ui, Rask.Auth,
-  Rask.Auth.Api; owner, 2026-12-09). An aggregate or a child says `IArchivable` and gets an `ArchivedAt`.
-  - **Aggregate**: generated `X.Archive(id, version)` / `X.Restore(id, version)` (the version only when `IVersioned`).
+- **Archiving: keep a row, read-only and out of the way** (Rask.Data, Rask.Core, Rask.Wire, Rask.Ui, Rask.Auth,
+  Rask.Auth.Api; owner, 2026-12-09, property design 2026-12-15). No marker: an aggregate or a child declares
+  `public Timestamp? ArchivedAt { get; }` — recognised by name and type at any accessibility (a private one is stamped and
+  filtered too, only app code outside the aggregate cannot read it), `{ get; private set; }` as well — and that is its
+  `ArchivedAt` column. `Entity<TId>` has `protected Archive()` / `Restore()`, which stamp and clear it through generated
+  code (no reflection); the class opens them: `public new void Archive() => base.Archive();`.
+  - **Aggregate**: generated `X.Archive(id, version)` / `X.Restore(id, version)`, one for each opener it declares, calling
+    it (the version only when `IVersioned`); a class without an `ArchivedAt` gets none.
     On a tenant's own aggregate (`IBelongsTo<…>`) the rights are `Update`'s `[Authorize]`; on a shared aggregate and on the
     tenant (`ITenant`) administrators only.
   - **Hidden by default**: archived rows are not in any `ModelQuery` read (`X.Where/Select/…`, by id too) nor in a picker
@@ -120,13 +125,14 @@ them until tagged releases begin.
     navigation's target would drop the rows that reference it.
   - **Read-only**: every write to an archived aggregate is refused with `Archived` (a `Conflict`, "Archiválva — csak
     olvasható."), `Restore` excepted; so is archiving an archived one.
-  - **Child**: the parent archives it in its own method — `_trailers.Single(…).Archive()` / `.Restore()`;
-    `row.IsArchived`, `lorry.Trailers.InUse` / `.Archived`. No admin entry; hidden from child pickers and read-face queries.
-  - **UI**: `Ui.RowActions.Row(row)` adds confirming "Archiválás" / "Visszaállítás" menu items, only for whom `Archive`
+  - **Child**: it opens its own `Archive()` / `Restore()` (`internal new void Archive() => base.Archive();`) and the parent
+    calls them in its own method — `_trailers.Single(…).Archive()`; `trailer.ArchivedAt` says which it is. No admin entry;
+    hidden from child pickers and read-face queries.
+  - **UI**: `Ui.RowActions.Row(row)` (the read face of an aggregate that opens both) adds confirming "Archiválás" / "Visszaállítás" menu items, only for whom `Archive`
     admits; `Ui.Switch.ShowsArchived(() => Archived)` is the list filter (a `[QueryParam] bool`, `.Archived(Archived)` on the
     query). Texts are `RaskString`s (`RowActionsArchive`, `RowActionsRestore`, `ArchiveQuestion`, `RestoreQuestion`,
     `FilterArchived`, `ArchivedReadOnly`, `TenantArchived`, `TenantArchivedBanner`) with Hungarian defaults.
-  - **Tenant**: when the app's `ITenant` aggregate says `IArchivable` and a tenant is archived, its users cannot sign in
+  - **Tenant**: when the app's `ITenant` aggregate declares an `ArchivedAt` and a tenant is archived, its users cannot sign in
     (`AuthError.AccountArchived`, "A fiók archiválva."), a live session is signed out at its next request, and every
     write in it is refused — UI entries, loaders, jobs, outbox handlers, data steps — by Rask's tenant guard, nothing
     copied onto rows. An administrator can still enter it read-only (`Ui.AppFrame` shows "Archivált fiók — csak
@@ -343,7 +349,8 @@ them until tagged releases begin.
   the query filter that hid deleted rows, `DeleteWhere` stamping, soft-removed children, `TraitSet.SoftDelete` /
   `SoftRemoved`, `SoftDeleteInterceptor`, and RASK146's soft-delete case. Rask.Auth's `Session` no longer soft-deletes:
   signing out sets `ExpiresAt` to now and the row stays until the prune.
-  - `class X : Aggregate<Guid>, ISoftDeletes` → `IArchivable` when the row must be kept, else `IDeletable`.
+  - `class X : Aggregate<Guid>, ISoftDeletes` → a declared `public Timestamp? ArchivedAt { get; }` with `Archive()` /
+    `Restore()` opened when the row must be kept, else `IDeletable`.
   - `x.DeletedAt` → `x.ArchivedAt`; a `DeletedAt` column is dropped, or renamed to `ArchivedAt` in the migration (rows
     already stamped are then archived: hidden, read-only), and rows that were only hidden are deleted with `X.DeleteWhere(…)`.
   - `X.Delete(id)` on a soft-deleting aggregate → `X.Archive(id, version)` (`X.Restore(id, version)` brings it back).

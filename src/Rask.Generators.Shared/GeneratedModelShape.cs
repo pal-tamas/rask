@@ -390,6 +390,12 @@ internal static partial class GeneratedModelShape
     {
         var seen = new HashSet<string>(StringComparer.Ordinal);
 
+        // The ArchivedAt the entity declares is the framework's column, as the stamps are: Archive() and Restore() write it.
+        if (AggregateShape.ArchivedAtOf(entity) is { } archivedAt)
+        {
+            seen.Add(archivedAt.Name);
+        }
+
         // Stops at the framework's bases: Rask.Data's (Id, the timestamps, Version). An account's credentials are generated
         // into it, where no generator reads them, so a form never writes them.
         for (var type = entity; type is not null && !IsRaskDataType(type); type = type.BaseType)

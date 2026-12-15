@@ -6,7 +6,8 @@ namespace Rask.Data;
 
 /// <summary>
 ///     Refuses a write to an archived aggregate — anything but its <c>Restore</c> — and every write in an archived tenant,
-///     before anything is written: what makes an <see cref="IArchivable" /> row, and a whole archived tenant, read-only.
+///     before anything is written: what makes an archived row — one whose declared <c>ArchivedAt</c> is set — and a whole
+///     archived tenant read-only.
 /// </summary>
 /// <remarks>
 ///     <para>
@@ -64,12 +65,16 @@ internal static class ArchivedWrite
 
     // Archived when it was read.
     private static bool WasArchived(EntityEntry root) =>
-        root.Metadata.FindProperty(Columns.ArchivedAt) is { } column && root.Property(column.Name).OriginalValue is not null;
+        ArchivedAtOf(root) is { } column && root.Property(column.Name).OriginalValue is not null;
+
+    // The ArchivedAt column of a row that can be archived; none of a class whose ArchivedAt is no archive's.
+    private static Microsoft.EntityFrameworkCore.Metadata.IProperty? ArchivedAtOf(EntityEntry entry) =>
+        ConventionRegistry.IsArchivable(entry.Metadata.ClrType) ? entry.Metadata.FindProperty(Columns.ArchivedAt) : null;
 
     // Archived when it was read, and this is no Restore: one that clears ArchivedAt and changes nothing else of its own.
     private static bool WritesArchived(EntityEntry entry)
     {
-        if (entry.Metadata.FindProperty(Columns.ArchivedAt) is not { } column)
+        if (ArchivedAtOf(entry) is not { } column)
         {
             return false;
         }

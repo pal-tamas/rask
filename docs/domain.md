@@ -133,7 +133,7 @@ framework writes them:
 | `Id` | `Entity<TId>` | The key. A `Guid` (or a typed id over one) is assigned in the factory — [the default](#choosing-the-key-a-typed-id-over-a-guid); an integer (or a typed id over one) is the store's identity. A `[Key]` on another member is [RASK143](diagnostics.md#rask143). |
 | `CreatedAt`, `UpdatedAt` | `Entity<TId>` | **With [`IHasTimestamps`](#choosing-what-a-table-carries)** (or `IHasCreatedAt` / `IHasUpdatedAt` for one). Stamped (UTC) on insert and on every update. |
 | `Version` | `Aggregate<TId>` | **With [`IVersioned`](#choosing-what-a-table-carries).** The optimistic-concurrency token, bumped on every update. |
-| `ArchivedAt` | `Entity<TId>` | **With [`IArchivable`](#archiving-iarchivable).** When the row was archived: kept, read-only and out of lists. |
+| `ArchivedAt` | the class itself | **Declared by the class** — `public Timestamp? ArchivedAt { get; }` — [archiving](#archiving-archivedat) it: when the row was archived, kept, read-only and out of lists. `Archive()` / `Restore()` are protected on `Entity<TId>`. |
 
 ```csharp
 var recent = await Product.OrderByDescending(p => p.CreatedAt).Take(10);
@@ -1597,7 +1597,7 @@ and severing a child would set that key to `NULL` and leave the row in the table
 navigation, unreachable through the aggregate, and impossible to delete through it either.
 
 Deleting the aggregate follows the same rule: `Order.Delete(id)` removes the order and its lines with it.
-An order that says [`IArchivable`](#archiving-iarchivable) instead of `IDeletable` is archived, not deleted: nothing
+An order that declares an [`ArchivedAt`](#archiving-archivedat) instead of saying `IDeletable` is archived, not deleted: nothing
 cascades and the lines are still there when the order is restored.
 
 The child gets a table, a row on its parent's generated writes, and a read face of its own —
@@ -1626,7 +1626,7 @@ await db.SaveChangesAsync(ct);   // ✗ 'OrderLine' was changed on its own … l
 **Timestamps are the aggregate's**, like its tenant. A child has no `CreatedAt` or `UpdatedAt` — not in its
 table, not on `OrderLineRead`, never stamped — and the root's `UpdatedAt` moves whenever any of its children is
 added, changed or removed, so it means "anything in this order changed". A child whose table does carry them
-says the trait, and keeps them — the timestamps and `IArchivable` are the only traits an `Entity` says:
+says the trait, and keeps them — the timestamps are the only traits an `Entity` says (and it may declare an `ArchivedAt`):
 
 ```csharp
 public sealed class OrderLine : Entity<Guid>, IHasTimestamps   // this child table has CreatedAt and UpdatedAt
@@ -3227,7 +3227,7 @@ edit):
 ### Choosing what a table carries
 
 A table carries only what the class says. Each trait is a marker interface beside the base, read like a sentence —
-`Company : Aggregate<CompanyId>, IBelongsTo<Tenant>, IArchivable, IUpdatable` — in any order, with nothing to
+`Company : Aggregate<CompanyId>, IBelongsTo<Tenant>, IUpdatable` — in any order, with nothing to
 implement: the build reads it. An aggregate that says none — `Aggregate<Guid>` — has no timestamps, no `Version`, no
 entry `Update` and no generated `Delete`: its own columns, its read face, its `Create`, `X.Update(id, x => …)`, and
 [`Find` and `Save`](#find-change-save).
@@ -3238,9 +3238,10 @@ entry `Update` and no generated `Delete`: its own columns, its read face, its `C
 | `IVersioned` | a `Version` concurrency token: a save from a stale copy is refused |
 | `IUpdatable` | the entry `X.Update(id, version, …)` over its `Update` — written, or [generated](#a-generated-create-and-update) when it writes none — and `Form.For(X.Update, id)` |
 | `IDeletable` | a generated `X.Delete(id)` that removes the row |
-| `IArchivable` | an `ArchivedAt`; on a root the generated `X.Archive(id, version)` / `X.Restore(id, version)`, on a child its aggregate's own `Archive()` / `Restore()`; archived rows are read-only and out of lists — [Archiving](#archiving-iarchivable) |
 | `IBelongsTo<Tenant>` | a `TenantId` in the tenant's key type, a filter, a stamp and a foreign key to the tenant — see [Multi-tenancy](multi-tenancy.md). Its children belong to the same tenant at any depth; an aggregate that names a tenant's row says it too ([RASK238](diagnostics.md#rask238)). One read past the tenant is `X.Across("why")` ([one read across tenants](multi-tenancy.md#one-read-across-tenants-xacrossreason)) |
 | `IInfrastructure` | plumbing beside the domain — a queue, a cache, a session — never counted as [a second aggregate](#one-aggregate-per-transaction-manyaggregates) |
+
+Archiving is no trait: the class declares `public Timestamp? ArchivedAt { get; }` and opens `Archive()` / `Restore()` — see [Archiving](#archiving-archivedat).
 
 `IBelongsTo<Tenant>` names the app's tenant aggregate, the one that says `ITenant`, and the table keeps the tenant in
 that aggregate's key: a `Guid?` for a `Guid` (or `string`) tenant, an `int?` or a `long?` for a numbered one, the
@@ -3249,7 +3250,12 @@ compile error, which is what a [behaviour-rich aggregate](#behaviour-rich-aggreg
 
 ```csharp
 public sealed class Product : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdatable, IDeletable { }  // what rask new scaffolds
-public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdatable, IArchivable { }   // archive instead: the row is kept, read-only
+public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdatable   // archive instead: the row is kept, read-only
+{
+    public Timestamp? ArchivedAt { get; }
+    public new void Archive() => base.Archive();
+    public new void Restore() => base.Restore();
+}
 public sealed class Invoice : Aggregate<Guid>, IHasTimestamps, IVersioned { }   // behaviour-rich: no Update, no Delete
 public sealed class Reading : Aggregate<Guid>, IHasCreatedAt { }                 // append-only: no UpdatedAt, no Version
 ```
@@ -3257,10 +3263,10 @@ public sealed class Reading : Aggregate<Guid>, IHasCreatedAt { }                
 What the table does not carry, the generated types do not either. A `Reading` like the one above has no
 `Version`, and its read face has `CreatedAt` and nothing else of the framework's:
 `Reading.OrderBy(r => r.UpdatedAt)` is a compile error, not a query that fails. `ArchivedAt` is on a read face
-only for a table that says `IArchivable`.
+only for a table that declares one.
 
-A child `Entity` says only the timestamps and `IArchivable` — `OrderLine : Entity<Guid>, IHasTimestamps`,
-`Trailer : Entity<Guid>, IArchivable`. Tenancy, the version, the delete and the
+A child `Entity` says only the timestamps — `OrderLine : Entity<Guid>, IHasTimestamps` — and may declare an
+`ArchivedAt` as an aggregate does. Tenancy, the version, the delete and the
 entries are the aggregate's. A trait the class cannot carry is [RASK146](diagnostics.md#rask146), an error: an
 aggregate's trait on a child, or `IBelongsTo<T>` of an aggregate other than the one that says `ITenant`.
 
@@ -3294,30 +3300,47 @@ other is refused with an `UnprocessableContent` under the new child's row (`Fili
 message; never a check-then-insert. `InForce()`, `Put(…)` and `End(…)` ask the same condition in memory, and
 `InForce()` throws if it ever finds two.
 
-### Archiving (IArchivable)
+### Archiving (ArchivedAt)
 
 A row that must be **kept** — a lorry sold, a customer who left, a tenant that stopped paying — is archived, not
-deleted. `IArchivable` on an aggregate or a child gives its table an `ArchivedAt`; an archived row is read-only and out
-of the way, and restoring it brings it back as it was. Every delete is a real delete.
+deleted. No marker says it: the class declares when it was archived, `public Timestamp? ArchivedAt { get; }`, on an
+aggregate or a child, and that property is its table's `ArchivedAt` column. `Entity<TId>` has `protected Archive()` and
+`Restore()`, which stamp and clear it; the class opens them when it wants them. An archived row is read-only and out of
+the way, and restoring it brings it back as it was. Every delete is a real delete.
 
 ```csharp
-public sealed class Lorry : Aggregate<Guid>, IVersioned, IUpdatable, IArchivable, IBelongsTo<Haulier>
+public sealed class Lorry : Aggregate<Guid>, IVersioned, IUpdatable, IBelongsTo<Haulier>
 {
     private readonly List<Trailer> _trailers = [];
     public IReadOnlyList<Trailer> Trailers => _trailers;
+
+    public Timestamp? ArchivedAt { get; }                 // the declaration: Rask stamps it, nothing else writes it
+    public new void Archive() => base.Archive();          // opened: Lorry.Archive(id, version), the row's ⋯ menu
+    public new void Restore() => base.Restore();
 
     public void Retire(string label) => _trailers.Single(t => t.Label == label).Archive();   // a child, by its aggregate
     public void Reuse(string label) => _trailers.Single(t => t.Label == label).Restore();
 }
 
-public sealed class Trailer : Entity<Guid>, IArchivable { public string Label { get; private set; } = ""; }
+public sealed class Trailer : Entity<Guid>
+{
+    public string Label { get; private set; } = "";
+    public Timestamp? ArchivedAt { get; }
+    internal new void Archive() => base.Archive();        // opened to its aggregate alone
+    internal new void Restore() => base.Restore();
+}
 
 await Lorry.Archive(id, version);    // generated, as Update is; the version only when IVersioned
 await Lorry.Restore(id, version);
 ```
 
+`ArchivedAt` is recognised by its name and its type, `Timestamp`, at any accessibility. A `private` or `protected` one is
+stamped, filtered and read-only all the same; it just cannot be queried or shown by app code outside the aggregate. One
+with a private setter, `{ get; private set; }`, is recognised too.
+
 **An aggregate** gets the generated `X.Archive(id, version)` and `X.Restore(id, version)` (no version unless it is
-`IVersioned`). Who may run them: on a tenant's own aggregate (`IBelongsTo<…>`) the same `[Authorize]` as `Update`;
+`IVersioned`) — one for each of `Archive()` / `Restore()` it opens, which the entry calls; a class without an
+`ArchivedAt` gets neither, and calling its `Archive()` throws. Who may run them: on a tenant's own aggregate (`IBelongsTo<…>`) the same `[Authorize]` as `Update`;
 on a shared aggregate and on the tenant (`ITenant`) administrators only (`Role.Admin`).
 
 - **Hidden from reads.** An archived row is not in `X.Where(…)`, `Select` or a read by id, nor in a picker
@@ -3334,11 +3357,12 @@ on a shared aggregate and on the tenant (`ITenant`) administrators only (`Role.A
   restores, and a change is the next write's.
 
 **A child** is archived by its parent, in a method of the parent's own — `_trailers.Single(…).Archive()`, `.Restore()` —
-so the aggregate's rules and its `[Authorize]` ask first; there is no admin entry for a child. `trailer.IsArchived` says
-which it is, and the collection splits: `lorry.Trailers.InUse` and `lorry.Trailers.Archived`. An archived child is
+so the aggregate's rules and its `[Authorize]` ask first; there is no admin entry for a child. `trailer.ArchivedAt` says
+which it is: `lorry.Trailers.Where(t => t.ArchivedAt is null)` are the ones in use. Archiving a child already archived
+changes nothing; archiving an aggregate already archived is refused. An archived child is
 hidden from child pickers and read-face queries as an archived aggregate is.
 
-**The list page.** `Ui.RowActions.Row(row)` — `row` is the generated read face, which implements `IArchivableRow` —
+**The list page.** `Ui.RowActions.Row(row)` — `row` is the generated read face, which implements `IArchivableRow` when the aggregate opens both `Archive()` and `Restore()` —
 adds "Archiválás" / "Visszaállítás" to the row's ⋯ menu, each confirming, and only for whom `Archive` admits. The
 filter is a `Ui.Switch` bound to a `[QueryParam] bool`:
 
@@ -3359,7 +3383,7 @@ protected override Component? Render() => [
 The words are Rask's localisation strings with Hungarian defaults — `RowActionsArchive`, `RowActionsRestore`,
 `ArchiveQuestion`, `RestoreQuestion`, `FilterArchived`, `ArchivedReadOnly` ([localization](localization.md)).
 
-**The tenant.** When the app's `ITenant` aggregate says `IArchivable`, archiving a tenant closes the whole of it:
+**The tenant.** When the app's `ITenant` aggregate declares an `ArchivedAt`, archiving a tenant closes the whole of it:
 its users cannot sign in, a live session of theirs is signed out at its next request, and every write in it is refused,
 whichever way it comes. Rask's tenant guard does it, so nothing is copied onto the rows and restoring the tenant brings
 everything back exactly as before. See [an archived tenant](multi-tenancy.md#an-archived-tenant).
@@ -3393,8 +3417,8 @@ Both are opt-in, and `rask new` says `IVersioned` and `IDeletable`. They look sy
 A delete is a real delete, because hiding the row costs an ordinary application more than the recovery is worth. A
 kept row still occupies its UNIQUE constraints, so deleting the account `a@b.com` and letting that person sign up again
 would fail on a row nobody can see. "Delete my account" has to be able to mean delete. And Rask already ships real
-recovery — [SQLite snapshots and Litestream](sqlite.md). A row that must stay as a record says
-[`IArchivable`](#archiving-iarchivable) on purpose, and is archived, not deleted.
+recovery — [SQLite snapshots and Litestream](sqlite.md). A row that must stay as a record declares an
+[`ArchivedAt`](#archiving-archivedat) on purpose, and is archived, not deleted.
 
 The version check is scaffolded because **a lost delete is visible and a lost update is not**. A deleted row is
 gone and somebody notices; two people editing one form both see "Saved" and the second silently erases the

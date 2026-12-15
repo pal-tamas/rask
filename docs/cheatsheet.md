@@ -131,11 +131,16 @@ public sealed class Product : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpda
 
 // What a table carries — traits the class says, in any order, each opt-in (Rask.Data):
 public sealed class Product : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdatable, IDeletable { }  // what rask new scaffolds
-public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdatable, IArchivable { }   // Order.Archive/Restore: keep the row (ArchivedAt), read-only, out of lists
+public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdatable   // keep the row, read-only, out of lists:
+{                                                                                      // Order.Archive / Order.Restore
+    public Timestamp? ArchivedAt { get; }
+    public new void Archive() => base.Archive();
+    public new void Restore() => base.Restore();
+}
 public sealed class Invoice : Aggregate<Guid>, IHasTimestamps, IVersioned { }   // no IUpdatable, no IDeletable: methods only, never deleted
 public sealed class Ticket : Aggregate<Guid>, IBelongsTo<Tenant> { }                // a TenantId on the root, a filter — docs/multi-tenancy.md
 public sealed class Product : Aggregate<ProductId> { }                          // no IBelongsTo: one row, every tenant reads it
-public sealed class OrderLine : Entity<Guid>, IHasTimestamps { }               // a child says only the timestamps (and IArchivable)
+public sealed class OrderLine : Entity<Guid>, IHasTimestamps { }               // a child says only the timestamps (and may declare an ArchivedAt)
 
 // Who is signed in, from a static factory or anything with no constructor to inject into:
 OwnerId = User.Current!.Id,                         // User.Current is null when nobody is

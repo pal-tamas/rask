@@ -7,7 +7,7 @@ namespace Rask.Data.QueryHeavy.Archiving;
 /// An archivable aggregate is archived and restored through its generated entries, by whom its Update admits — an
 /// administrator alone on a shared one and on the tenant. Archived, it is offered by no picker and listed by no query but
 /// the archived filter, every write to it is refused but its restore, and what points at it still names it. A child is
-/// archived by its parent, and is as read-only as its archived parent. An archived tenant refuses every write of its own; restored, it is as it was.
+/// archived by its parent, through its own opener, and is as read-only as its archived parent. An archived tenant refuses every write of its own; restored, it is as it was.
 /// </summary>
 public sealed class ArchivingTests : IDisposable
 {
@@ -30,11 +30,11 @@ public sealed class ArchivingTests : IDisposable
         using var tenant = TenantInFlight.Use(acme);
         using var signedIn = Current.UsePrincipal(Signed("Dispatcher"));
         await Freighter.Archive(freighter, 0, Token);
-        var archived = (await Freighter.Find(freighter, Token))!.IsArchived;
+        var archived = (await Freighter.Find(freighter, Token))!.ArchivedAt is not null;
         await Freighter.Restore(freighter, 1, Token);
 
         Assert.True(archived);
-        Assert.False((await Freighter.Find(freighter, Token))!.IsArchived);
+        Assert.False((await Freighter.Find(freighter, Token))!.ArchivedAt is not null);
     }
 
     [Fact]
@@ -54,7 +54,7 @@ public sealed class ArchivingTests : IDisposable
         Assert.NotNull(lorryRefused);
         Assert.NotNull(gradeRefused);
         Assert.NotNull(haulierRefused);
-        Assert.False((await Freighter.Find(freighter, Token))!.IsArchived);
+        Assert.False((await Freighter.Find(freighter, Token))!.ArchivedAt is not null);
     }
 
     [Fact]
@@ -151,13 +151,13 @@ public sealed class ArchivingTests : IDisposable
         using var tenant = TenantInFlight.Use(acme);
         using var signedIn = Current.UsePrincipal(Signed("Dispatcher"));
         var refused = await Assert.ThrowsAsync<Archived>(() => Freighter.Retire(freighter, 1, "T-1", Token));
-        var unchanged = (await Freighter.Find(freighter, Token))!.Dollies.InUse.Count();
+        var unchanged = (await Freighter.Find(freighter, Token))!.Dollies.Where(d => d.ArchivedAt is null).Count();
         await Freighter.Restore(freighter, 1, Token);
         await Freighter.Retire(freighter, 2, "T-1", Token);
 
         Assert.NotNull(refused);
         Assert.Equal(2, unchanged);
-        Assert.Equal(["T-2"], (await Freighter.Find(freighter, Token))!.Dollies.InUse.Select(d => d.Label));
+        Assert.Equal(["T-2"], (await Freighter.Find(freighter, Token))!.Dollies.Where(d => d.ArchivedAt is null).Select(d => d.Label));
     }
 
     [Fact]
@@ -192,12 +192,12 @@ public sealed class ArchivingTests : IDisposable
         var listed = await Dolly.Select(t => t.Label);
         await Freighter.Recall(freighter, 1, "T-1", Token);
 
-        Assert.Equal(["T-2"], retired.Dollies.InUse.Select(t => t.Label));
-        Assert.Equal(["T-1"], retired.Dollies.Archived.Select(t => t.Label));
+        Assert.Equal(["T-2"], retired.Dollies.Where(d => d.ArchivedAt is null).Select(t => t.Label));
+        Assert.Equal(["T-1"], retired.Dollies.Where(d => d.ArchivedAt is not null).Select(t => t.Label));
         Assert.Equal(["T-2"], page.Rows.Select(r => r.Text));
         Assert.Equal(["T-1"], page.Picked.Select(r => r.Text));
         Assert.Equal(["T-2"], listed);
-        Assert.Equal(2, (await Freighter.Find(freighter, Token))!.Dollies.InUse.Count());
+        Assert.Equal(2, (await Freighter.Find(freighter, Token))!.Dollies.Where(d => d.ArchivedAt is null).Count());
     }
 
     [Fact]
@@ -237,6 +237,67 @@ public sealed class ArchivingTests : IDisposable
 
         Assert.True(await CurrentRows.TenantArchivedAsync(acme, Token));
         Assert.False(await CurrentRows.TenantArchivedAsync(globex, Token));
+    }
+
+    [Fact]
+    public async Task A_freighter_archives_its_dolly_through_the_dollys_own_opener_and_the_save_writes_the_stamp()
+    {
+        await using var database = await StartAsync();
+        var (acme, freighter) = await FreighterAsync("ABC-123", "T-1");
+
+        using var tenant = TenantInFlight.Use(acme);
+        using var signedIn = Current.UsePrincipal(Signed("Dispatcher"));
+        var found = (await Freighter.Find(freighter, Token))!;
+        found.Retire("T-1");
+        found.Retire("T-1");
+        await found.Save(cancellationToken: Token);
+
+        Assert.NotNull((await Freighter.Find(freighter, Token))!.Dollies.Single().ArchivedAt);
+    }
+
+    [Fact]
+    public async Task An_aggregate_archived_in_code_is_stamped_and_archiving_it_again_is_refused()
+    {
+        await using var database = await StartAsync();
+        var grade = FuelGrade.Named("Diesel");
+
+        grade.Archive();
+        var stamped = grade.ArchivedAt;
+        var again = Assert.Throws<Archived>(grade.Archive);
+        grade.Restore();
+
+        Assert.NotNull(stamped);
+        Assert.NotNull(again);
+        Assert.Null(grade.ArchivedAt);
+    }
+
+    [Fact]
+    public async Task A_type_without_an_ArchivedAt_cannot_be_archived_even_when_it_opens_Archive()
+    {
+        await using var database = await StartAsync();
+        var wharf = Wharf.At("North");
+
+        var refused = Assert.Throws<InvalidOperationException>(wharf.Archive);
+
+        Assert.Contains("ArchivedAt", refused.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_private_ArchivedAt_still_hides_the_archived_row_and_refuses_its_writes()
+    {
+        await using var database = await StartAsync();
+        var old = Pallet.Labelled("OLD");
+        await old.Save(cancellationToken: Token);
+        await Pallet.Labelled("NEW").Save(cancellationToken: Token);
+
+        await AsAdministratorAsync(() => Pallet.Archive(old.Id, 0, Token));
+        var listed = await Pallet.Select(p => p.Label);
+        var archived = await Pallet.Where(p => p.Label != "").Archived(true).Select(p => p.Label);
+        var refused = await Assert.ThrowsAsync<Archived>(() => AsAdministratorAsync(() => Pallet.Relabel(old.Id, 1, "XYZ", Token)));
+
+        Assert.Equal(["NEW"], listed);
+        Assert.Equal(["OLD"], archived);
+        Assert.NotNull(refused);
     }
 
     private static async Task<(Guid Fleet, Guid Freighter)> FreighterAsync(string plate, params string[] dollies)
