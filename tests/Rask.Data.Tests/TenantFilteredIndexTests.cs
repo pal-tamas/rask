@@ -68,6 +68,29 @@ public sealed class GranaryContext(DbContextOptions options) : DbContext(options
     }
 }
 
+/// <summary>A tenant's aggregate whose filtered tenant index is left unnamed.</summary>
+public sealed class Barn : Aggregate<Guid>, IBelongsTo<GuidShop>
+{
+    private Barn() { }
+
+    public Guid? TenantId { get; private set; }
+
+    public bool Open { get; private set; }
+}
+
+/// <summary>The app's context with an unnamed filtered tenant index.</summary>
+public sealed class UnnamedGranaryContext(DbContextOptions options) : DbContext(options), ITenantScoped
+{
+    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder) =>
+        ModelRegistry.ApplyConventions(configurationBuilder);
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<Barn>().HasIndex(barn => barn.TenantId).HasFilter("open = 1");
+        modelBuilder.ApplyRaskConventions(this);
+    }
+}
+
 /// <summary>The silo's table as a release before the tenant index mapped it, with its filtered index only.</summary>
 public sealed class SiloRow
 {
@@ -147,6 +170,19 @@ public sealed class TenantFilteredIndexTests
         Assert.Equal(["tenant_id"], created.Columns);
         Assert.Equal("ix_silos_tenant_id", created.Name);
         Assert.False(created.IsUnique);
+    }
+
+    [Fact]
+    public void An_unnamed_filtered_tenant_index_and_the_full_one_get_two_distinct_names()
+    {
+        using var granary = On<UnnamedGranaryContext>(static o => new UnnamedGranaryContext(o), sqlServer: false);
+
+        var names = IndexesOf<Barn>(granary).Select(static i => i.GetDatabaseName()).ToList();
+
+        Assert.Equal(2, names.Count);
+        Assert.Equal(2, names.Distinct().Count());
+        Assert.Contains("ix_barns_tenant_id", names);
+        Assert.Contains("ix_barns_tenant_id_filtered", names);
     }
 
     private static TContext On<TContext>(Func<DbContextOptions<TContext>, TContext> create, bool sqlServer)

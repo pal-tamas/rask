@@ -53,7 +53,11 @@ internal sealed class ConstraintNameConvention(StoreNameConvention naming, bool 
                 if (IndexProperties.Scalars<IConventionProperty>(index.Properties) is { } columns)
                 {
                     var kind = index.IsUnique ? ConstraintKind.Unique : ConstraintKind.Index;
-                    Name(name, kind, table, store, columns, index.GetDatabaseName(), limit, index.Builder.HasDatabaseName);
+                    // A filtered index beside an unfiltered one over the same columns (the tenant's own, say) would take the
+                    // same name: it is named after its columns and "filtered", the unfiltered one by its columns alone.
+                    var beside = index.GetFilter() is not null && entityType.GetDeclaredIndexes().Any(other =>
+                        other.GetFilter() is null && other.Properties.SequenceEqual(index.Properties));
+                    Name(name, kind, table, store, columns, index.GetDatabaseName(), limit, index.Builder.HasDatabaseName, beside ? "filtered" : null);
                 }
             }
 
@@ -106,9 +110,15 @@ internal sealed class ConstraintNameConvention(StoreNameConvention naming, bool 
         IReadOnlyList<IConventionProperty> properties,
         string? declared,
         int? limit,
-        Func<string?, bool, object?> set)
+        Func<string?, bool, object?> set,
+        string? suffix = null)
     {
-        var columns = properties.Select(p => p.GetColumnName(store) ?? p.GetColumnName()).ToArray();
+        var columns = properties.Select(p => p.GetColumnName(store) ?? p.GetColumnName()).ToList();
+        if (suffix is not null)
+        {
+            columns.Add(suffix);
+        }
+
         if (name(new Constraint(kind, table, columns, declared)) is not { Length: > 0 } named)
         {
             return;
