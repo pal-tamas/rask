@@ -7,7 +7,7 @@ using Rask.Core.Globalization;
 namespace Rask.Data;
 
 // What a bare column says of the value a save writes to it, asked as a rule before the row is written: a text column's
-// length (HasMaxLength), a decimal column's digits (HasPrecision) and a NOT NULL text column's null. A value object's
+// length (HasMaxLength), a decimal column's whole digits (HasPrecision) and a NOT NULL text column's null. A value object's
 // column is its value object's to say, which refused a bad value as it was made, so only a column mapped straight from a
 // string or a decimal, with no converter, is asked here. Without it the database would refuse the row with a provider
 // error naming no field, or (SQLite) keep it.
@@ -55,8 +55,9 @@ internal static class ColumnFacets
         _ => null,
     };
 
-    // A decimal past its column's precision or scale: more digits after the point than the scale, or more before it
-    // than the precision leaves.
+    // A decimal with more digits before the point than its column's precision leaves after the scale: the database
+    // refuses it (SQL Server, PostgreSQL) or keeps it whole (SQLite). Digits past the scale are not refused: every provider
+    // rounds them to the scale as it stores the value, as it always has.
     private static string? Digits(IProperty property, decimal number)
     {
         if (property.GetPrecision() is not { } precision)
@@ -65,19 +66,9 @@ internal static class ColumnFacets
         }
 
         var scale = property.GetScale() ?? 0;
-        var after = Scale(number);
-        var before = Before(number);
-        return after > scale || before > precision - scale
+        return Before(number) > precision - scale
             ? RaskStrings.Get(RaskString.ValidationDigits, "Enter at most {0} digits, {1} of them after the decimal point.", precision, scale)
             : null;
-    }
-
-    // The digits after the point it holds, trailing zeros not counted: 1.50m has one.
-    private static int Scale(decimal number)
-    {
-        var text = Math.Abs(number).ToString(CultureInfo.InvariantCulture);
-        var point = text.IndexOf('.', StringComparison.Ordinal);
-        return point < 0 ? 0 : text.TrimEnd('0').Length - point - 1;
     }
 
     // The digits before the point, none for a value below one.

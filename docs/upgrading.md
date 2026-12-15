@@ -10,6 +10,58 @@ answer written from one — finds its way to the current API. The guides describ
 Everything below was gone by **0.24.0**. A removal still on `main` and not yet in a release is noted in the guide it
 belongs to and in the CHANGELOG's *Unreleased* section until the next release ships it.
 
+## Validation (next release; on `main`)
+
+DataAnnotations validation and FluentValidation are gone (CHANGELOG *Unreleased*). A leftover is a compile error with a
+quick-fix, so the build lists every site; this table is what each one becomes.
+
+| Removed | Use instead |
+| --- | --- |
+| `[Required]` on a hand-written model's member | Hold it without `?`: a value type, a typed id or a value object is required by its type (a typed id at its default is unset). RASK369's fix removes the attribute and the `?`. |
+| `[StringLength]`, `[MaxLength]`, `[MinLength]`, `[Length]`, `[Range]`, `[RegularExpression]`, `[EmailAddress]`, `[Phone]`, `[Url]` | A value object: `public sealed partial record FullVin(string Value) : Text(Value, MinLength: 17, MaxLength: 17, Upper: true);` — or `Number`, `Integer`, `Day`, `Email`, `Phone`, `Url`. RASK369's fix drafts it from the attributes. |
+| `[DataType(DataType.Date / MultilineText / Password)]` | A value object of that kind: `Day`, `Multiline`, `Password` (a `DateTime` that is a day becomes a `Day` record over `DateOnly`, with its column). RASK369. |
+| `[Compare]`, `[CreditCard]`, `[AllowedValues]`, `[DeniedValues]`, a custom `ValidationAttribute` | The model's `Rules()` (`IRules`), or an aggregate's `Saving()`. RASK369. |
+| `IValidatableObject` / `IAsyncValidatableObject` | `IRules`: `public async IAsyncEnumerable<Problem> Rules()` with `Problem.At(Member, "…")` / `Problem.Whole("…")`; on an aggregate, `Saving()`. RASK370's fix converts the simple yields. |
+| `AbstractValidator<T>`, an in-type `static Rules`, the `Rask.Validation.FluentValidation` package | A value object per value, `Rules()` across members; drop the package reference. |
+| `[SkipValidation]` | Nothing: the walk already skips unloaded navigations, the lazy loader and value objects. |
+| `RaskValidation.RegisterRequiredFields` / `RegisterFieldRules` in an app's static constructor | A typed id or value object held without `?` on the model, and its rules in its type or `Rules()`. Still compiles, hidden: it is for generated code. |
+| A thrown `System.ComponentModel.DataAnnotations.ValidationException` turned into field failures | Throw `UnprocessableContent` / `FieldsRefused`. |
+| `AddValidation(o => o.LocalizerProvider = …)` resource keys (`RequiredAttribute_Error`, …) | Nothing to translate: the sentences are the value objects' and `Rules`' RaskString keys. |
+| RaskString `ValidationLength`, `ValidationTooMany`, `ValidationTooFew`, `ValidationCount`, `ValidationBetween`, `ValidationUrl`, `ValidationCreditCard`, `ValidationMatch`, `ValidationNotAllowed`, `ValidationInvalid`, `ValidationAboveAndAtMost`, `ValidationAtLeastAndBelow`, `ValidationAboveAndBelow`, `ValidationAbove`, `ValidationBelow`, `ValidationExactLength` | Delete the catalog entry; nothing says them now. |
+
+A save now checks a bare column too: a string past `HasMaxLength`, a decimal with more whole digits than
+`HasPrecision(p, s)` leaves, and a null in a NOT NULL string column are refused under the field before anything is
+written — where SQLite used to keep such a value.
+
+### What TA and Eszaf change at the bump
+
+Checked against their `main` on 2026-12-15:
+
+- **TA** (`main` 0d14ec8f)
+  - `Ta/Features/Supplies/SupplyForm.cs:21-22` — `[Required] public DateTime? Delivered { get; set; } = LocalTime.NowToTheMinute();`
+    → `public DeliveryMoment Delivered { get; set; } = DeliveryMoment.Create(LocalTime.NowToTheMinute());`, and
+    `SupplySave.cs:22` `DeliveryMoment.Create(form.Delivered!.Value, nameof(form.Delivered))` → `form.Delivered`.
+  - `Ta/Features/Supplies/Supply.cs:64` and `:77` — `[DataType(DataType.Date)] InvoiceMoment? dateOfInvoice,
+    [DataType(DataType.Date)] InvoiceMoment? dateOfPayment` → an `InvoiceDay(DateOnly Value) : Day(Value)` value object
+    for both parameters and their properties (owner V8): a column change and a migration, after a prod pre-check that
+    every stored invoice and payment moment is at midnight.
+  - `[Display]` stays everywhere. Its bare columns (`HasMaxLength(1000)` ids and codes) are now also checked by the save,
+    as SQL Server already did.
+- **Eszaf** (`main` 359c0512)
+  - `Eszaf/Features/Vehicles/VehicleDetails.cs:26-27` — `[StringLength(17, MinimumLength = 17, ErrorMessage = "Az
+    alvázszám 17 karakter.")] public string? Vin` → `public sealed partial record FullVin(string Value) : Text(Value,
+    MinLength: 17, MaxLength: 17, Upper: true, Message: "Az alvázszám 17 karakter.");` and `public FullVin? Vin`
+    (the plan's conversion); `Vehicle.cs:150` `Vin.CreateOptional(details.Vin?.ToUpperInvariant(), nameof(Vin))` →
+    `Vin.CreateOptional(details.Vin?.Value, nameof(Vin))`.
+  - `Features/Loaders/LoaderPage.cs:20-21`, `Features/ManualTransactions/ManualTransactionInput.cs:17-26`,
+    `Features/Supplies/SupplyDistribution.cs:19-20` — delete the static-constructor `RaskValidation.RegisterFieldRules` /
+    `RegisterRequiredFields` calls and hold the members as typed ids without `?` (owner V7; they still compile, but are
+    generated-code only).
+  - `Features/Shared/Endpoints/Rules.cs` (`ApiRules`, a 400 with FluentValidation's English) and
+    `Features/DeliveryNotes/Request.cs:13` (`Broken()`) → the request implements `IRules` and the endpoint answers the
+    422 problem (owner V10; may ship without prior partner notice). `Eszaf.Tests/Features/Shared/MachineFormatsTests.cs:50`
+    follows.
+
 ## The CLI
 
 | Removed | Use instead |
