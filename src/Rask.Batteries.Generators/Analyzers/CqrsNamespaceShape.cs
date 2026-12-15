@@ -20,6 +20,9 @@ internal sealed class CqrsNamespaceShape : IRetiredCqrsShape
     /// <summary>This shape's <see cref="IRetiredCqrsShape.Name" />.</summary>
     internal const string ShapeName = "CqrsNamespace";
 
+    // Where Rask.Cqrs' types went: Rask, and Rask.Outbox for DurableEvent.
+    private static readonly string[] MovedNamespaces = ["Rask", "Rask.Outbox"];
+
     public string Name => ShapeName;
 
     public SyntaxKind Kind => SyntaxKind.IdentifierName;
@@ -65,7 +68,7 @@ internal sealed class CqrsNamespaceShape : IRetiredCqrsShape
         var written = next.Identifier.ValueText;
         var now = RenamedEventNameShape.NowOf(written) ?? written;
         var arity = next is GenericNameSyntax generic ? "`" + generic.TypeArgumentList.Arguments.Count : string.Empty;
-        return new[] { "Rask", "Rask.Outbox" }
+        return MovedNamespaces
             .Where(ns => compilation.GetTypeByMetadataName(ns + "." + now + arity) is not null)
             .Select(ns => ns + "." + now)
             .FirstOrDefault();
