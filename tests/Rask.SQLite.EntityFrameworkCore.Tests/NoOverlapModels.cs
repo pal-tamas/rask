@@ -97,9 +97,6 @@ internal sealed class RenamedColumnContext(DbContextOptions options) : RuledCont
 // Every aggregate deletes for real, so the rule has nothing to filter on (#1131).
 internal sealed class Reservation : Aggregate<int>
 {
-    public global::Rask.Values.Moment CreatedAt { get; }
-    public global::Rask.Values.Moment UpdatedAt { get; }
-
     public int DeskId { get; private set; }
 
     public long StartsAt { get; private set; }
