@@ -94,7 +94,7 @@ public sealed class UiAggregateEditorLockedTests : IDisposable
         var deckhand = await Deckhand.Create("Ishmael", 2, Token);
 
         using var bosun = Current.UsePrincipal(Signed("Bosun"));
-        var page = Page.Visit($"{List}/{deckhand.Id}/edit");
+        var page = Rendered.Visit($"{List}/{deckhand.Id}/edit");
 
         Assert.True(page.Exists("#name"));
         Assert.False(page.Exists("#editor-delete"));
