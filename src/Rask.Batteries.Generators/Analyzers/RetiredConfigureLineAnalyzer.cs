@@ -163,7 +163,9 @@ public sealed class RetiredConfigureLineAnalyzer : DiagnosticAnalyzer
 
     // `int?` → `int`; any other type itself.
     private static INamedTypeSymbol Underlying(INamedTypeSymbol type) =>
-        type is { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T, TypeArguments: [INamedTypeSymbol inner] } ? inner : type;
+        type is { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T, TypeArguments.Length: 1 } && type.TypeArguments[0] is INamedTypeSymbol inner
+            ? inner
+            : type;
 
     // `default`, `null` on a reference or nullable, `false`, a zero, '\0' on a value type that is not nullable: what C#
     // starts the member with anyway.
