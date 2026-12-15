@@ -64,7 +64,7 @@ public sealed class AnimationsDoneTests : IClassFixture<RaskSite<Program>>
     [Fact]
     public async Task An_animation_that_never_ends_fails_within_the_patience_and_names_what_it_waited_for()
     {
-        var page = await Blank($"{Style}<div id=\"stuck\" style=\"animation: slide 1h forwards\">stuck</div>");
+        var page = await Blank($"{Style}<div id=\"stuck\" style=\"animation: slide 3600s forwards\">stuck</div>");
         var started = DateTime.UtcNow;
 
         var failure = await Assert.ThrowsAsync<TimeoutException>(page.AnimationsDone);
