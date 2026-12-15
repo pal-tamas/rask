@@ -214,6 +214,33 @@ public sealed class BrowserAuthRecoveryTests
         Assert.Equal("/bye", state.Path);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_sign_out_that_names_nowhere_lands_on_the_sign_in_page(bool everywhere)
+    {
+        var auth = Auth(new StubHandler(HttpStatusCode.NoContent), out _, new AuthClientOptions { LoginPath = "/belepes" });
+        var state = new RouteState();
+
+        using (new Navigator(state).EnterHandler())
+        {
+            await (everywhere ? auth.SignOutEverywhere() : auth.SignOut());
+        }
+
+        Assert.Equal("/belepes", state.Path);
+    }
+
+    [Fact]
+    public void The_sign_in_page_defaults_to_the_servers_default_and_must_be_a_path()
+    {
+        var options = new AuthClientOptions();
+
+        var wrong = Record.Exception(() => options.LoginPath = "login");
+
+        Assert.Equal("/login", options.LoginPath);
+        Assert.IsType<ArgumentException>(wrong);
+    }
+
     [Fact]
     public async Task A_sign_out_that_never_reached_the_server_still_empties_the_offline_cache()
     {

@@ -3,7 +3,7 @@ using Rask.Values;
 
 namespace Rask.UiTests.Components;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     <c>Ui.DatePicker</c> typed unless told otherwise, and <c>Ui.DatePicker.Bind(…)</c> deciding by the bound member's
@@ -14,7 +14,7 @@ public sealed partial class UiDatePickerBindTests
 {
     private const string Typed = "#at [data-rask-segments] input[type=\"hidden\"]";
 
-    private static Page Picker(Func<Rask.Core.Component> picker, object model, Action? saved = null) =>
+    private static Rendered Picker(Func<Rask.Core.Component> picker, object model, Action? saved = null) =>
         Acting.Render(() => Form.Model(model).OnSubmit(_ => saved?.Invoke())[picker()]);
 
     [Fact]

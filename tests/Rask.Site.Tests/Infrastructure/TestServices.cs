@@ -42,6 +42,8 @@ internal static class TestServices
         sc.AddSingleton(http ?? FakeHttp.ServingSiteFiles());
         sc.AddSingleton<IJSRuntime>(js ?? new TestJSRuntime());
         sc.AddSingleton(downloadSink ?? new CapturingDownloadSink());
+        // The site's own classes its demos ask for (ParcelStore), which both hosts register from the build's list.
+        AppServiceRegistry.AddTo(sc);
         return sc.BuildServiceProvider();
     }
 }

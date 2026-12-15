@@ -2,19 +2,19 @@ using Rask.Site.Tests.Infrastructure;
 
 namespace Rask.Site.Tests.Demos;
 
-using static Rask.Site.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     The forms guide's "asking before an action" demo: each row's buttons carry the question the browser asks, and
 ///     the press it guards deletes the row once it arrives.
 /// </summary>
 /// <remarks>The dialogs themselves are <c>ConfirmWasmTests</c> in <c>Rask.Site.E2E.Tests</c>.</remarks>
-public sealed partial class FormConfirmDemoTests
+public sealed partial class FormConfirmDemoTests : ComponentTest
 {
     [Fact]
     public void Each_row_asks_before_it_is_deleted_and_the_prompt_waits_for_its_name()
     {
-        var page = Page.Render(() => FormConfirmDemo, TestServices.Default());
+        var page = Rendered.Render(() => FormConfirmDemo, TestServices.Default());
 
         var delete = page.Find("#fc-delete-Acme");
         var wipe = page.Find("#fc-wipe-Acme");
@@ -28,7 +28,7 @@ public sealed partial class FormConfirmDemoTests
     [Fact]
     public async Task A_press_that_arrives_deletes_its_row()
     {
-        var page = Page.Render(() => FormConfirmDemo, TestServices.Default());
+        var page = Rendered.Render(() => FormConfirmDemo, TestServices.Default());
 
         await page.On("#fc-delete-Globex").Click();
 

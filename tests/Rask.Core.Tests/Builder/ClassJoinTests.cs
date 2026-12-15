@@ -4,7 +4,7 @@ using Rask.Core.Live;
 
 namespace Rask.Core.Tests.Builder;
 
-using static Rask.Core.Tests.Markup;
+using static Rask.Markup;
 
 // A second `.Class(…)` ADDS to the first, the way Blade's `$attributes->merge(['class' => …])` does — it used to
 // replace it, and `Ui.Table.Class("w-full").Class("mb-8")` lost `w-full` with nothing to say so. A chain re-runs

@@ -130,7 +130,7 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
         o.LoginPath = "/login";
     });
 builder.Services.AddSingleton<ICredentialStore, DemoCredentialStore>();
-builder.Services.AddRask(); // no auth config on AddRask — it's all on AddCookie above
+builder.AddRask(); // no auth config on AddRask — it's all on AddCookie above
 
 var app = builder.Build();
 

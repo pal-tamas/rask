@@ -26,7 +26,7 @@ A `configureCulture` callback on `AddRask` still works and runs after the sectio
 rather than replaced, so a language added in code joins the configured ones:
 
 ```csharp
-builder.Services.AddRask(configureCulture: c => c.SupportedCultures.Add("hu"));
+builder.AddRask(configureCulture: c => c.SupportedCultures.Add("hu"));
 ```
 
 An app written in **one** language lists only it — the language is the default, so every request renders in it
@@ -37,8 +37,8 @@ whatever the browser asks for, and the kit's texts and a form's validation messa
 "Rask": { "Cultures": [ "hu" ] }
 ```
 
-Program.cs says nothing (`RaskApp.Create(args).Run<App>()`, or `builder.Services.AddRask()` on a host wired by hand).
-Code can override it — `builder.Services.AddRask(culture: "hu")` joins the list and becomes the default, and on
+Program.cs says nothing (`RaskApp.Create(args).Run<App>()`, or `builder.AddRask()` on a host wired by hand).
+Code can override it — `builder.AddRask(culture: "hu")` joins the list and becomes the default, and on
 `RaskApp` `app.Configure(c => c.Cultures.Add("hu"))` does the same — but needs not.
 
 A value object's rules, a field required by its type and a save past a column's length speak Hungarian too
@@ -106,7 +106,7 @@ It works the same on both hosts:
 }
 ```
 
-or in code — `builder.Services.AddRask(configureCulture: c => c.UrlPrefix = true)` on a Server host wired by hand,
+or in code — `builder.AddRask(configureCulture: c => c.UrlPrefix = true)` on a Server host wired by hand,
 `host.UseCulture(c => c.UrlPrefix = true)` in a WebAssembly app's `Program.cs`.
 
 | Page | `hu` (the default) | `en` | `de` |
@@ -798,7 +798,7 @@ they say when you set nothing.
 | `ConfirmLeaveStay` | Confirm leave | `Stay` |
 | `ConfirmLeaveLeave` | Confirm leave | `Leave` |
 | `ConfirmLeaveQuestion` | A form's `.ConfirmLeave()` with no question of its own | `Leave without saving?` |
-| `ConfirmLeaveHeading` | `Ui.AppFrame`'s unsaved-changes dialog with no `LeaveHeading` of its own | `Unsaved changes` |
+| `ConfirmLeaveHeading` | A title for the layout's `Ui.ConfirmLeave`, where the layout gives it one (`.Heading(RaskStrings.Get(RaskString.ConfirmLeaveHeading, "Unsaved changes"))`) | `Unsaved changes` |
 | `FormButtonsCancel` | Form buttons | `Cancel` |
 | `FormButtonsSave` | Form buttons | `Save` |
 | `FormButtonsRemove` | Form buttons (the button, and the title of its question) | `Delete` |
@@ -807,8 +807,6 @@ they say when you set nothing.
 | `RowActionsHeading` | A table's row actions column with no words of its own, for a screen reader; the ⋯'s tooltip | `Actions` |
 | `RowActionsView` | Row actions (the menu's item that opens the row to be looked at) | `View` |
 | `RemoveQuestion` | Form buttons and row actions: a delete given no question of its own | `Are you sure you want to delete it?` |
-| `SignOut` | A menu item's `.SignOut()` (its words where it has none, and the title of its question) | `Sign out` |
-| `SignOutQuestion` | A menu item's `.SignOut()`: what it asks first | `Are you sure you want to sign out?` |
 | `SelectChoose` | Select and pillbox given rows by `.Choices(…)`, while nothing is chosen | `Choose...` |
 | `SelectAll` | Select and pillbox given `.NoneMeansAll()`, while nothing is chosen | `All` |
 | `ValidationFileEmpty` | Validation — an empty file (`FileValue`) | `The file is empty.` |

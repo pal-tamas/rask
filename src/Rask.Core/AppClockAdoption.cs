@@ -16,7 +16,7 @@ namespace Rask.Core;
 ///         test project that references the app gets copied from it.
 ///     </para>
 ///     <para>
-///         Only what nothing said yet: a host already started (<c>Page.Visit</c>) said it itself, and a test's own scope
+///         Only what nothing said yet: a host already started (<c>Rendered.Visit</c>) said it itself, and a test's own scope
 ///         (<c>Test.StoredTimes</c>) wins over both.
 ///     </para>
 /// </remarks>

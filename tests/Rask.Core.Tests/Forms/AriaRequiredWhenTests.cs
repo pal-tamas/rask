@@ -1,6 +1,6 @@
 namespace Rask.Core.Tests.Forms;
 
-using static Rask.Core.Tests.Markup;
+using static Rask.Markup;
 
 // A control required only in some cases announces it while its condition holds: `.AriaRequired(() => m.IsCompany)`. The
 // condition is asked each time the control is drawn, so it follows the field it reads.
@@ -10,7 +10,7 @@ public sealed class AriaRequiredWhenTests
     public void A_control_says_aria_required_only_while_its_condition_holds()
     {
         var buyer = new Buyer();
-        var page = Page.Render(() => Input.Bind(() => buyer.VatNumber).Id("vat").AriaRequired(() => buyer.IsCompany));
+        var page = Rendered.Render(() => Input.Bind(() => buyer.VatNumber).Id("vat").AriaRequired(() => buyer.IsCompany));
         var before = page.Find("#vat").Attribute("aria-required");
 
         buyer.IsCompany = true;
@@ -24,7 +24,7 @@ public sealed class AriaRequiredWhenTests
     public void A_condition_that_stops_holding_takes_aria_required_away()
     {
         var buyer = new Buyer { IsCompany = true };
-        var page = Page.Render(() => Input.Bind(() => buyer.VatNumber).Id("vat").AriaRequired(() => buyer.IsCompany));
+        var page = Rendered.Render(() => Input.Bind(() => buyer.VatNumber).Id("vat").AriaRequired(() => buyer.IsCompany));
         var before = page.Find("#vat").Attribute("aria-required");
 
         buyer.IsCompany = false;
@@ -39,7 +39,7 @@ public sealed class AriaRequiredWhenTests
     {
         var buyer = new Buyer();
 
-        var page = Page.Render(() => Input.Bind(() => buyer.Floor).Id("floor").AriaRequired(() => buyer.IsCompany));
+        var page = Rendered.Render(() => Input.Bind(() => buyer.Floor).Id("floor").AriaRequired(() => buyer.IsCompany));
 
         Assert.Equal("true", page.Find("#floor").Attribute("aria-required"));
     }

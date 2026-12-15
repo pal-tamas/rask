@@ -4,7 +4,7 @@ using Rask.UiTests.Flux;
 
 namespace Rask.UiTests.Components;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     A kit control bound to a field that must be filled says <c>aria-required</c>, on the element that carries
@@ -24,7 +24,7 @@ public partial class UiRequiredFieldTests
     {
         var booking = new Booking { Billing = new Place() };
 
-        var page = Page.Render(() => Div[
+        var page = Rendered.Render(() => Div[
             Ui.Input.Bind(() => booking.Shipping.Street).Label("Ship to").Id("ship"),
             Ui.Input.Bind(() => booking.Billing!.Street).Label("Bill to").Id("bill")
         ]);
@@ -41,7 +41,7 @@ public partial class UiRequiredFieldTests
     {
         var trip = new Trip();
 
-        var page = Page.Render(() => Ui.Input.Bind(() => trip.Name).Label("Name").Id("name"));
+        var page = Rendered.Render(() => Ui.Input.Bind(() => trip.Name).Label("Name").Id("name"));
 
         Assert.True(page.Exists("input#name[aria-required=\"true\"]"));
         Assert.Single(page.FindAll("[aria-required]"));
@@ -53,7 +53,7 @@ public partial class UiRequiredFieldTests
     {
         var trip = new Trip();
 
-        var page = Page.Render(() => Ui.Textarea.Bind(() => trip.Name).Label("Name").Id("name"));
+        var page = Rendered.Render(() => Ui.Textarea.Bind(() => trip.Name).Label("Name").Id("name"));
 
         Assert.True(page.Exists("textarea#name[aria-required=\"true\"]"));
         Assert.Single(page.FindAll("[aria-required]"));
@@ -64,7 +64,7 @@ public partial class UiRequiredFieldTests
     {
         var trip = new Trip();
 
-        var page = Page.Render(() => Ui.Select.Bind(() => trip.Country).Label("Country").Id("country")[Countries()]);
+        var page = Rendered.Render(() => Ui.Select.Bind(() => trip.Country).Label("Country").Id("country")[Countries()]);
 
         Assert.True(page.Exists("select#country[aria-required=\"true\"]"));
         Assert.Single(page.FindAll("[aria-required]"));
@@ -75,7 +75,7 @@ public partial class UiRequiredFieldTests
     {
         var trip = new Trip();
 
-        var page = Page.Render(() =>
+        var page = Rendered.Render(() =>
             Ui.Select.Bind(() => trip.Country).Variant(Ui.SelectVariant.Listbox).Label("Country").Id("country")[Countries()]);
 
         Assert.True(page.Exists("#country[aria-required=\"true\"]"));
@@ -87,7 +87,7 @@ public partial class UiRequiredFieldTests
     {
         var trip = new Trip();
 
-        var page = Page.Render(() =>
+        var page = Rendered.Render(() =>
             Ui.DatePicker.Bind(() => trip.Leaves).Type(Ui.DatePickerType.Button).Locale("en-US").On(new DateOnly(2026, 10, 9)).Label("Leaves").Id("leaves"));
 
         Assert.True(page.Exists("#leaves[role=\"combobox\"][aria-required=\"true\"]"));
@@ -99,7 +99,7 @@ public partial class UiRequiredFieldTests
     {
         var trip = new Trip();
 
-        var page = Page.Render(() => Div[
+        var page = Rendered.Render(() => Div[
             Ui.TimePicker.Bind(() => trip.At).Locale("en-US").Label("At").Id("at"),
             Ui.Checkbox.Bind(() => trip.Agreed).Label("I agree").Id("agreed"),
             Ui.RadioGroup.Bind(() => trip.Country).Label("Country").Id("plan")[
@@ -119,7 +119,7 @@ public partial class UiRequiredFieldTests
     {
         var stay = new Stay();
 
-        var page = Page.Render(() => Div[
+        var page = Rendered.Render(() => Div[
             Ui.Input.Bind(() => stay.Nights).Label("Nights").Id("nights"),
             Ui.Input.Bind(() => stay.Guests).Label("Guests").Id("guests")
         ]);
@@ -133,7 +133,7 @@ public partial class UiRequiredFieldTests
     {
         var trip = new Trip();
 
-        var page = Page.Render(() => Div[
+        var page = Rendered.Render(() => Div[
             Ui.Input.Bind(() => trip.Notes).Label("Notes"),
             Ui.Textarea.Bind(() => trip.Notes).Id("more"),
             Ui.Select.Bind(() => trip.Seat).Label("Seat")[Countries()],
@@ -149,7 +149,7 @@ public partial class UiRequiredFieldTests
     {
         var trip = new Trip();
 
-        var page = Page.Render(() => Ui.Slider.Bind(() => trip.Bags));
+        var page = Rendered.Render(() => Ui.Slider.Bind(() => trip.Bags));
 
         Assert.Empty(page.FindAll("[aria-required]"));
     }

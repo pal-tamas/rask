@@ -1,9 +1,10 @@
 using BenchmarkDotNet.Attributes;
 using Rask.Core;
+using Rask.Testing;
 
 namespace Rask.Benchmarks;
 
-using static Rask.Benchmarks.Markup;
+using static Rask.Markup;
 
 // Stresses Component.RegisterHandler in isolation. The prebuilt id table (_smallHandlerIds covers
 // h0..h1023) is the win to measure; past it, minting a slot's id falls back to a formatted string.
@@ -18,7 +19,7 @@ using static Rask.Benchmarks.Markup;
 // for a removed element cannot be redirected onto a live handler), which is what makes the
 // past-the-table path reachable on a long-lived churny page rather than merely theoretical.
 [MemoryDiagnoser]
-public partial class HandlerRegistrationBenchmarks
+public partial class HandlerRegistrationBenchmarks : ComponentTest
 {
     private Action _action;
     private RegHost _host;
@@ -30,7 +31,7 @@ public partial class HandlerRegistrationBenchmarks
     // [Benchmark] starting from an empty slot table. The allocation is outside the measured region.
     // Construction goes through the generated factory so RASK014 is satisfied.
     [IterationSetup]
-    public void IterationSetup() => _host = (RegHost)Markup.RegHost;
+    public void IterationSetup() => _host = (RegHost)RegHost;
 
     [Benchmark]
     public string Register200() => RegisterMany(200);

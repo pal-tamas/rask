@@ -1,9 +1,9 @@
 using Rask.Values;
-using Page = Rask.Testing.Page;
+using Rendered = Rask.Testing.Rendered;
 
 namespace Rask.UiTests.Components;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>A tank's capacity in litres: a value object of one whole number, as a domain declares it.</summary>
 /// <param name="Value">The litres.</param>
@@ -45,7 +45,7 @@ public sealed partial class UiValueObjectFieldTests
     {
         var m = new TankForm { Size = TankCapacity.Create(2000) };
 
-        var page = Page.Render(() => Form.Model(m)[Ui.Input.Bind(() => m.Size).Label("Size"), Ui.Input.Bind(() => m.Name).Label("Name")]);
+        var page = Rendered.Render(() => Form.Model(m)[Ui.Input.Bind(() => m.Size).Label("Size"), Ui.Input.Bind(() => m.Name).Label("Name")]);
 
         var size = page.Find("input[name=\"Size\"]");
         Assert.Equal("number", size.Attribute("type"));
@@ -60,7 +60,7 @@ public sealed partial class UiValueObjectFieldTests
     public async Task A_value_its_rules_refuse_is_said_under_the_field_and_not_written()
     {
         var m = new TankForm { Size = TankCapacity.Create(2000) };
-        var page = Page.Render(() => Form.Model(m)[Ui.Input.Bind(() => m.Size).Label("Size").Blur()]);
+        var page = Rendered.Render(() => Form.Model(m)[Ui.Input.Bind(() => m.Size).Label("Size").Blur()]);
 
         await page.Type("50").Into("Size");
 
@@ -72,7 +72,7 @@ public sealed partial class UiValueObjectFieldTests
     public async Task A_value_its_rules_accept_is_written_as_the_value_object()
     {
         var m = new TankForm();
-        var page = Page.Render(() => Form.Model(m)[Ui.Input.Bind(() => m.Size).Label("Size").Blur()]);
+        var page = Rendered.Render(() => Form.Model(m)[Ui.Input.Bind(() => m.Size).Label("Size").Blur()]);
 
         await page.Type("3000").Into("Size");
 
@@ -84,7 +84,7 @@ public sealed partial class UiValueObjectFieldTests
     public async Task An_emptied_value_object_that_may_be_absent_is_null()
     {
         var m = new TankForm { Size = TankCapacity.Create(2000) };
-        var page = Page.Render(() => Form.Model(m)[Ui.Input.Bind(() => m.Size).Label("Size").Blur()]);
+        var page = Rendered.Render(() => Form.Model(m)[Ui.Input.Bind(() => m.Size).Label("Size").Blur()]);
 
         await page.Type("").Into("Size");
 
@@ -95,7 +95,7 @@ public sealed partial class UiValueObjectFieldTests
     public async Task An_emptied_value_object_that_must_be_given_is_required_and_kept()
     {
         var m = new TankForm();
-        var page = Page.Render(() => Form.Model(m)[Ui.Input.Bind(() => m.Name).Label("Name").Blur()]);
+        var page = Rendered.Render(() => Form.Model(m)[Ui.Input.Bind(() => m.Name).Label("Name").Blur()]);
 
         var required = page.Find("input[name=\"Name\"]").Attribute("aria-required");
         await page.Type(" ").Into("Name");
@@ -110,7 +110,7 @@ public sealed partial class UiValueObjectFieldTests
     {
         var m = new TankForm();
 
-        var page = Page.Render(() => Form.Model(m)[Ui.Field.Bind(() => m.Size)]);
+        var page = Rendered.Render(() => Form.Model(m)[Ui.Field.Bind(() => m.Size)]);
 
         var size = page.Find("input[name=\"Size\"]");
         Assert.Equal("number", size.Attribute("type"));
@@ -123,7 +123,7 @@ public sealed partial class UiValueObjectFieldTests
     {
         var m = new TankForm { Filled = FilledOn.Create(new DateOnly(2026, 3, 1)) };
 
-        var page = Page.Render(() => Form.Model(m)[Ui.Field.Bind(() => m.Filled)]);
+        var page = Rendered.Render(() => Form.Model(m)[Ui.Field.Bind(() => m.Filled)]);
 
         var filled = page.Find("input[name=\"Filled\"]");
         Assert.Equal("date", filled.Attribute("type"));
@@ -135,7 +135,7 @@ public sealed partial class UiValueObjectFieldTests
     {
         var m = new NewTankForm();
         var saved = false;
-        var page = Page.Render(() => Form.Model(m).OnSubmit(_ => saved = true)[
+        var page = Rendered.Render(() => Form.Model(m).OnSubmit(_ => saved = true)[
             Ui.Field.Bind(() => m.Name),
             Ui.Field.Bind(() => m.Size)
         ]);

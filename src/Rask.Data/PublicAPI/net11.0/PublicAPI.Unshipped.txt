@@ -359,8 +359,6 @@ Rask.Data.TestDatabaseOptions.Shared.get -> bool
 Rask.Data.TestDatabaseOptions.Shared.set -> void
 Rask.Data.TestDatabaseOptions.TestDatabaseOptions() -> void
 static Rask.Data.TestDatabase.FromEnvironment<TContext>(string! variable, System.Action<Microsoft.EntityFrameworkCore.DbContextOptionsBuilder!, string!>! configure, System.Action<Rask.Data.TestDatabaseOptions!>? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Data.TestDatabase<TContext!>!>!
-Rask.Data.TextOrderExtensions
-static Rask.Data.TextOrderExtensions.InTextOrder(this string! text) -> string!
 Rask.Data.LazyLoadingOptionsBuilderExtensions
 static Rask.Data.LazyLoadingOptionsBuilderExtensions.AllowLazyLoading(this Microsoft.EntityFrameworkCore.DbContextOptionsBuilder! optionsBuilder) -> Microsoft.EntityFrameworkCore.DbContextOptionsBuilder!
 static Rask.Data.LazyLoadingOptionsBuilderExtensions.AllowLazyLoading<TContext>(this Microsoft.EntityFrameworkCore.DbContextOptionsBuilder<TContext!>! optionsBuilder) -> Microsoft.EntityFrameworkCore.DbContextOptionsBuilder<TContext!>!
@@ -657,6 +655,7 @@ Rask.Data.ReadFacesOnlyAttribute
 Rask.Data.ReadFacesOnlyAttribute.ReadFacesOnlyAttribute() -> void
 static Rask.Data.ModelSet.Delete<TEntity>(this TEntity! entity) -> void
 static Rask.Data.ModelSet.Save<TEntity>(this TEntity! entity, Microsoft.EntityFrameworkCore.DbContext? db = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+static Rask.Data.ConventionRegistry.DeclareGetter<TEntity, TValue>(string! property, System.Linq.Expressions.Expression<System.Func<TEntity!, TValue>!>! body) -> void
 Rask.Data.ModelQuery<TEntity>.Paginate(int number, int size, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.RowPage<TEntity!>!>!
 Rask.Data.Projection<TEntity, TResult>.Paginate(int number, int size, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.RowPage<TResult>!>!
 Rask.Data.ListQueryableExtensions

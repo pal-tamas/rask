@@ -1,4 +1,5 @@
 using System.Text;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Rask.Wire;
 
@@ -36,7 +37,7 @@ public sealed class BcryptCarryOverTests
     public async Task A_carried_over_hash_signs_in_with_the_same_password_and_is_renewed_to_pbkdf2(string password, char revision)
     {
         await using var harness = await ClaimedAsync();
-        await BearerSignInTests.StoreHashAsync(harness, Owner, Bcrypt(password, revision));
+        await StoreHashAsync(harness, Owner, Bcrypt(password, revision));
 
         var first = await SignInAsync(harness, password);
         var renewed = (await harness.UserAsync(Owner))!.Password.Encoded;
@@ -55,16 +56,24 @@ public sealed class BcryptCarryOverTests
         var password = new string('ő', 40) + "x";
         var sameFirst72Bytes = Encoding.UTF8.GetString(Encoding.UTF8.GetBytes(password), 0, 72) + "anything";
         await using var harness = await ClaimedAsync();
-        await BearerSignInTests.StoreHashAsync(harness, Owner, Bcrypt(password, 'a'));
+        await StoreHashAsync(harness, Owner, Bcrypt(password, 'a'));
 
         var beforeRenewal = await SignInAsync(harness, sameFirst72Bytes);
-        await BearerSignInTests.StoreHashAsync(harness, Owner, Bcrypt(password, 'a'));
+        await StoreHashAsync(harness, Owner, Bcrypt(password, 'a'));
         var renewal = await SignInAsync(harness, password);
         var afterRenewal = await SignInAsync(harness, sameFirst72Bytes);
 
         Assert.True(beforeRenewal.Succeeded);
         Assert.True(renewal.Succeeded);
         Assert.Equal(AuthError.InvalidCredentials, afterRenewal.Error);
+    }
+
+    private static async Task StoreHashAsync(AuthHarness harness, string email, string hash)
+    {
+        await using var db = harness.NewContext();
+        var user = await db.Set<TestUser>().SingleAsync(u => u.Email == email, Cancel);
+        user.Rehash(hash);
+        await db.SaveChangesAsync(Cancel);
     }
 
     private static string Bcrypt(string password, char revision) =>

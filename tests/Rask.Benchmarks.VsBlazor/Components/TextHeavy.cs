@@ -4,7 +4,7 @@ using Rask.Core;
 
 namespace Rask.Benchmarks.VsBlazor.Components;
 
-using static Rask.Benchmarks.VsBlazor.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     200 rows of plain ASCII text. Isolates the HTML encoder fast-path (Rask)

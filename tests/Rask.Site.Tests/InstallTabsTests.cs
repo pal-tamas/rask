@@ -1,6 +1,6 @@
 namespace Rask.Site.Tests;
 
-using static Rask.Site.Markup;
+using static Rask.Markup;
 
 // The landing page's install block is the project's front door: for most people it is the first and only
 // place they read the install command. These tests pin the command it actually RENDERS, not the constant
@@ -9,7 +9,7 @@ using static Rask.Site.Markup;
 //
 // The cross-file half of the same problem — the README, NUGET.md, docs/ and llms.txt drifting away from
 // this page — is asserted in scripts/tests/install-script.test.sh, which greps the sources.
-public partial class InstallTabsTests
+public partial class InstallTabsTests : ComponentTest
 {
     private const string Installer = "curl -sSL https://rask.sh/rask.sh | sh";
     private const string WindowsInstaller = "irm https://rask.sh/rask.ps1 | iex";
@@ -17,7 +17,7 @@ public partial class InstallTabsTests
     [Fact]
     public void Server_tab_is_the_default_and_leads_with_the_installer()
     {
-        var page = Page.Render(() => InstallTabs);
+        var page = Rendered.Render(() => InstallTabs);
 
         Assert.Contains(Installer, page.Html, StringComparison.Ordinal);
         Assert.Contains("rask new MyApp", page.Html, StringComparison.Ordinal);
@@ -29,7 +29,7 @@ public partial class InstallTabsTests
     [Fact]
     public async Task Wasm_tab_shows_the_installer_too()
     {
-        var page = Page.Render(() => InstallTabs);
+        var page = Rendered.Render(() => InstallTabs);
 
         await ChooseWasm(page);
 
@@ -41,7 +41,7 @@ public partial class InstallTabsTests
     [Fact]
     public void Windows_gets_its_own_one_liner()
     {
-        var page = Page.Render(() => InstallTabs);
+        var page = Rendered.Render(() => InstallTabs);
 
         // rask.sh refuses to run under MINGW/MSYS and points here, so the page must actually offer it.
         Assert.Contains(WindowsInstaller, page.Html, StringComparison.Ordinal);
@@ -53,7 +53,7 @@ public partial class InstallTabsTests
     [Fact]
     public async Task Neither_terminal_still_leads_with_the_bare_dotnet_tool_install()
     {
-        var page = Page.Render(() => InstallTabs);
+        var page = Rendered.Render(() => InstallTabs);
 
         Assert.DoesNotContain("dotnet tool install", page.Html, StringComparison.Ordinal);
 
@@ -68,7 +68,7 @@ public partial class InstallTabsTests
     [Fact]
     public async Task Only_the_selected_terminal_is_rendered()
     {
-        var page = Page.Render(() => InstallTabs);
+        var page = Rendered.Render(() => InstallTabs);
 
         Assert.DoesNotContain("browser-WASM SPA", page.Html, StringComparison.Ordinal);
 
@@ -78,6 +78,6 @@ public partial class InstallTabsTests
     }
 
     // Choosing a tab is drawn in the browser, and the page hears it through the row's one hidden field.
-    private static Task<string> ChooseWasm(Page page) =>
+    private static Task<string> ChooseWasm(Rendered page) =>
         page.On("[role=\"tablist\"] > input[type=\"hidden\"]").Change("wasm");
 }

@@ -103,8 +103,6 @@ built, so a source added after the registration still counts.
 
 A few things to know:
 
-- **A bearer signing key that cannot sign refuses to start outside Development** (`Rask:Auth`). In
-  Development the app stays on cookies, so a first run needs no configuration.
 - **A container with no `IConfiguration`** — a bare `ServiceCollection` in a unit test — reads no section
   and gets the defaults plus the callback, exactly what it got before configuration existed.
 - **`Rask:Cqrs` is the one section read while services are registered**, because the handler lifetime and
@@ -133,7 +131,7 @@ A few things to know:
 | `Rask:Uploads` | `RaskUploadOptions` | `Rask.Server` | [File uploads](#file-uploads--raskuploads). `Rask:Uploads:<Name>:MaxSize` (bytes) and `:Types` (a list, or `".pdf,.jpg"`) override what the file value object `<Name>` declares ([a file the row holds](domain.md#a-file-the-row-holds-attachment)); read once at start. |
 | `Rask:Cached` | `CachedOptions` | `Rask.Server` | `SizeLimit`, `MaxEntrySize`, `DefaultLifetime` for `Cached[…]` fragments. See [cached fragments](cached-fragments.md#where-it-is-kept). |
 | `Rask:DataProtection:KeyPath` | — | `Rask.Server` | Where the key ring persists. See [deployment](deployment.md#your-users-stay-signed-in-across-a-deploy). |
-| `Rask:Auth` | `AuthOptions` | `Rask.Auth` | `Bearer`, `BearerSigningKey`, `BearerLifetime`, `FirstRunToken`, `CookieName`, the page paths, password and lockout rules. Keep `BearerSigningKey` in user secrets or the environment. See [authentication](authentication.md). |
+| `Rask:Auth` | `AuthOptions` | `Rask.Auth` | `FirstRunToken`, `CookieName`, the page paths, password and lockout rules. Keep `FirstRunToken` in user secrets or the environment. See [authentication](authentication.md). |
 | `Rask:Ops` | `OpsOptions` | `Rask.Dashboard` | `AllowAnonymousAccess` is honoured in Development only — see [below](#guard-the-environment-like-code). See [dashboard](dashboard.md). |
 | `Rask:Spa` | `SpaHostingOptions` | `Rask.Spa.Hosting` | Read when `MapRaskSpa` maps the app. `ImmutablePathPrefixes` is appended to; `ExcludeFromFallback` and `OnPrepareResponse` are code-only. See [serving a WebAssembly app](deployment.md#serving-a-webassembly-app). |
 | `Rask:Database:Provider` | — | `Rask.Server` | Which database the app opens at `Rask:ConnectionStrings:App`: `sqlite` (the default), `postgres` (add the `Rask.Postgres` package) or `sqlserver`. Read by `UseRaskDatabase(sp)`, and by `RaskApp` while services are registered. See [choosing the database](data.md#choosing-the-database). |
@@ -764,7 +762,7 @@ ASP.NET app [moving onto Rask a page at a time](routing.md#moving-an-existing-ap
 
 ```csharp
 var builder = WebApplication.CreateBuilder(args);
-builder.Services.AddRask(live => live.MaxSessions = 1000, server => server.CompressPageHtml = false);
+builder.AddRask(live => live.MaxSessions = 1000, server => server.CompressPageHtml = false);
 
 var app = builder.Build();
 app.UseAuthentication();   // before MapRask, when the app has a scheme (RASK024)

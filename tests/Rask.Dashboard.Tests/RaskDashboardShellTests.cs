@@ -2,7 +2,7 @@ using Rask.Testing;
 
 namespace Rask.Dashboard.Tests;
 
-using static Rask.Dashboard.Tests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     <see cref="RaskDashboardShell" /> is the root a host with no components of its own renders the
@@ -15,12 +15,12 @@ using static Rask.Dashboard.Tests.Markup;
 ///         dashboard would serve a blank or unscaled page with nothing failing anywhere else.
 ///     </para>
 /// </summary>
-public partial class RaskDashboardShellTests
+public partial class RaskDashboardShellTests : ComponentTest
 {
     [Fact]
     public void The_shell_emits_a_document_with_the_document_level_head_tags()
     {
-        var page = Page.RenderDocument(RaskDashboardShell).Html;
+        var page = Rendered.RenderDocument(RaskDashboardShell).Html;
 
         // Matched on the rendered tag rather than the source text: the head block keys its tags, so the
         // attribute is what survives into the document a browser receives.
@@ -36,7 +36,7 @@ public partial class RaskDashboardShellTests
     [Fact]
     public void The_shell_does_not_duplicate_what_the_layout_owns()
     {
-        var page = Page.RenderDocument(RaskDashboardShell).Html;
+        var page = Rendered.RenderDocument(RaskDashboardShell).Html;
 
         Assert.DoesNotContain("noindex", page, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("stylesheet", page, StringComparison.OrdinalIgnoreCase);

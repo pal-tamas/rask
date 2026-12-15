@@ -5,7 +5,7 @@ using Rask.Core.Forms;
 
 namespace Rask.Core.Tests.Forms;
 
-using static Rask.Core.Tests.Markup;
+using static Rask.Markup;
 
 // A model type tells a bound control what its field is (RaskValidation.RegisterFieldShapes), and a text control says
 // the lengths as maxlength and minlength — what a value object declares, told to the browser up front.
@@ -32,7 +32,7 @@ public partial class FieldShapeTests
     {
         var driver = new Driver();
 
-        var html = Page.Render(() => Input.Bind(() => driver.Name).Id("name")).Render();
+        var html = Rendered.Render(() => Input.Bind(() => driver.Name).Id("name")).Render();
 
         Assert.Contains("maxlength=\"40\"", html, StringComparison.Ordinal);
         Assert.Contains("minlength=\"2\"", html, StringComparison.Ordinal);
@@ -43,7 +43,7 @@ public partial class FieldShapeTests
     {
         var driver = new Driver();
 
-        var html = Page.Render(() => Textarea.Bind(() => driver.Name).Id("name")).Render();
+        var html = Rendered.Render(() => Textarea.Bind(() => driver.Name).Id("name")).Render();
 
         Assert.Contains("maxlength=\"40\"", html, StringComparison.Ordinal);
         Assert.Contains("minlength=\"2\"", html, StringComparison.Ordinal);
@@ -54,7 +54,7 @@ public partial class FieldShapeTests
     {
         var driver = new Driver();
 
-        var html = Page.Render(() => Input.Bind(() => driver.Name).MaxLength(10).MinLength(1)).Render();
+        var html = Rendered.Render(() => Input.Bind(() => driver.Name).MaxLength(10).MinLength(1)).Render();
 
         Assert.Contains("maxlength=\"10\"", html, StringComparison.Ordinal);
         Assert.Contains("minlength=\"1\"", html, StringComparison.Ordinal);
@@ -67,8 +67,8 @@ public partial class FieldShapeTests
     {
         var driver = new Driver();
 
-        var unregistered = Page.Render(() => Input.Bind(() => driver.Note)).Render();
-        var notText = Page.Render(() => Input.Bind(() => driver.Name).Type(InputType.Number)).Render();
+        var unregistered = Rendered.Render(() => Input.Bind(() => driver.Note)).Render();
+        var notText = Rendered.Render(() => Input.Bind(() => driver.Name).Type(InputType.Number)).Render();
 
         Assert.DoesNotContain("maxlength", unregistered, StringComparison.Ordinal);
         Assert.DoesNotContain("minlength", unregistered, StringComparison.Ordinal);
@@ -95,7 +95,7 @@ public partial class FieldShapeTests
     {
         var contact = new Contact();
 
-        var page = Page.Render(() => Div[
+        var page = Rendered.Render(() => Div[
             Input.Bind(() => contact.Code).Id("code"),
             Textarea.Bind(() => contact.Code).Id("code-text")
         ]);
@@ -110,7 +110,7 @@ public partial class FieldShapeTests
     {
         var dated = new Dated { Born = new DateTime(1990, 5, 17, 13, 45, 0, DateTimeKind.Unspecified) };
 
-        var page = Page.Render(() => Form.Model(dated)[Input.Bind(() => dated.Born)]);
+        var page = Rendered.Render(() => Form.Model(dated)[Input.Bind(() => dated.Born)]);
         var input = page.Find("input");
 
         Assert.Equal(("date", "1990-05-17"), (input.Attribute("type"), input.Attribute("value")));
@@ -121,7 +121,7 @@ public partial class FieldShapeTests
     {
         var contact = new Contact { Note = "x", Remark = "y" };
 
-        var page = Page.Render(() => Form.Model(contact)[Input.Bind(() => contact.Note).Id("note"), Input.Bind(() => contact.Remark).Id("remark")]);
+        var page = Rendered.Render(() => Form.Model(contact)[Input.Bind(() => contact.Note).Id("note"), Input.Bind(() => contact.Remark).Id("remark")]);
         await page.On("#note").Change("");
         await page.On("#remark").Change("");
 
@@ -134,7 +134,7 @@ public partial class FieldShapeTests
     {
         var driver = new Driver();
 
-        var html = Page.Render(() => Input.Bind(() => driver.Name)).Render();
+        var html = Rendered.Render(() => Input.Bind(() => driver.Name)).Render();
 
         Assert.Contains("maxlength=\"40\"", html, StringComparison.Ordinal);
         Assert.DoesNotContain("readonly", html, StringComparison.Ordinal);
@@ -145,7 +145,7 @@ public partial class FieldShapeTests
     {
         var plated = new Plated();
 
-        var page = Page.Render(() => Div[
+        var page = Rendered.Render(() => Div[
             Input.Bind(() => plated.Vin).Id("input"),
             Textarea.Bind(() => plated.Vin).Id("text"),
             Input.Bind(() => plated.Vin).Id("styled").Style("color:red"),

@@ -5,7 +5,7 @@ using Rask.Wire;
 
 namespace Rask.UiTests.Components;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     <c>Ui.Field[Ui.Input.Bind(() =&gt; m.X)]</c> — a field holding a bound control and no <c>Ui.Label</c> — is labelled by
@@ -30,7 +30,7 @@ public partial class UiFieldNamesItsControlTests
     {
         var trip = new Trip();
 
-        var page = Page.Render(() => Ui.Field[Ui.Input.Bind(() => trip.Plate).Class("uppercase")]);
+        var page = Rendered.Render(() => Ui.Field[Ui.Input.Bind(() => trip.Plate).Class("uppercase")]);
 
         Assert.Equal("Rendszám", page.TextOf("label[for=\"f-plate\"]"));
         Assert.True(page.Exists("label#f-plate-label[data-ui-label]"));
@@ -42,7 +42,7 @@ public partial class UiFieldNamesItsControlTests
     {
         var trip = new Trip();
 
-        var page = Page.Render(() => Div[
+        var page = Rendered.Render(() => Div[
             Ui.Field[Ui.Input.Bind(() => trip.Driver)],
             Ui.Field[Ui.Select.Bind(() => trip.Driver).Badge("")[Ui.SelectOption.Value("Kovács")["Kovács"]]]
         ]);
@@ -57,7 +57,7 @@ public partial class UiFieldNamesItsControlTests
     {
         var trip = new Trip();
 
-        var page = Page.Render(() => Ui.Field[Ui.Input.Bind(() => trip.Driver), Ui.Error]);
+        var page = Rendered.Render(() => Ui.Field[Ui.Input.Bind(() => trip.Driver), Ui.Error]);
 
         Assert.Equal("Aki vezet", page.TextOf("#f-driver-description"));
         Assert.Contains("f-driver-description", page.Find("input#f-driver").Attribute("aria-describedby"), StringComparison.Ordinal);
@@ -70,7 +70,7 @@ public partial class UiFieldNamesItsControlTests
     {
         var trip = new Trip();
 
-        var page = Page.Render(() => Ui.Field[Ui.Input.Bind(() => trip.Driver), Ui.Description["Saját"]]);
+        var page = Rendered.Render(() => Ui.Field[Ui.Input.Bind(() => trip.Driver), Ui.Description["Saját"]]);
 
         Assert.Single(page.FindAll("[data-ui-description]"));
         Assert.Equal("Saját", page.TextOf("#f-driver-description"));
@@ -83,8 +83,8 @@ public partial class UiFieldNamesItsControlTests
         var trip = new Trip();
         var plain = new Plain();
 
-        var named = Page.Render(() => Ui.Field[Ui.Label["Plate"], Ui.Input.Bind(() => trip.Plate), Ui.Error]).Html;
-        var unnamed = Page.Render(() => Ui.Field[Ui.Label["Plate"], Ui.Input.Bind(() => plain.Plate), Ui.Error]).Html;
+        var named = Rendered.Render(() => Ui.Field[Ui.Label["Plate"], Ui.Input.Bind(() => trip.Plate), Ui.Error]).Html;
+        var unnamed = Rendered.Render(() => Ui.Field[Ui.Label["Plate"], Ui.Input.Bind(() => plain.Plate), Ui.Error]).Html;
 
         Assert.Equal(unnamed, named);
         Assert.DoesNotContain("Rendszám", named, StringComparison.Ordinal);
@@ -95,7 +95,7 @@ public partial class UiFieldNamesItsControlTests
     {
         var plain = new Plain();
 
-        var page = Page.Render(() => Div[
+        var page = Rendered.Render(() => Div[
             Ui.Field[Ui.Input.Value("AB-123")],
             Ui.Field[Ui.Input.Bind(() => plain.Plate)]
         ]);
@@ -109,7 +109,7 @@ public partial class UiFieldNamesItsControlTests
     {
         var trip = new Trip();
 
-        var page = Page.Render(() => Ui.Field[Ui.Checkbox.Bind(() => trip.Loaded)]);
+        var page = Rendered.Render(() => Ui.Field[Ui.Checkbox.Bind(() => trip.Loaded)]);
 
         Assert.True(page.Exists("[data-ui-field] > label#f-loaded-label[for=\"f-loaded\"]"));
         Assert.True(page.Html.IndexOf("data-ui-checkbox", StringComparison.Ordinal) < page.Html.IndexOf("id=\"f-loaded-label\"", StringComparison.Ordinal));
@@ -121,7 +121,7 @@ public partial class UiFieldNamesItsControlTests
     {
         var trip = new Trip();
 
-        var page = Page.Render(() => Ui.Field.Bind(() => trip.Km));
+        var page = Rendered.Render(() => Ui.Field.Bind(() => trip.Km));
 
         Assert.Single(page.FindAll("label"));
         Assert.Equal("Kilometres", page.TextOf("label[for=\"f-km-start\"]"));
@@ -131,7 +131,7 @@ public partial class UiFieldNamesItsControlTests
     public async Task The_controls_own_message_is_said_under_a_field_that_labels_it()
     {
         var trip = new Trip { Driver = "Kovács" };
-        var page = Page.Render(() => Form.Model(trip).OnSubmit(_ => Task.FromException(new Refused("Taken.", "Plate")))[
+        var page = Rendered.Render(() => Form.Model(trip).OnSubmit(_ => Task.FromException(new Refused("Taken.", "Plate")))[
             Ui.Field[Ui.Input.Bind(() => trip.Plate), Ui.Error],
             Ui.Button.Submit["Save"]
         ]);

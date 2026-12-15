@@ -5,7 +5,7 @@ using Text = Rask.Values.Text;
 
 namespace Rask.Core.Tests.Forms;
 
-using static Rask.Core.Tests.Markup;
+using static Rask.Markup;
 
 /// <summary>The company a leg is booked for: a typed id a hand-written model holds as it is.</summary>
 /// <param name="Value">The number the store gave it.</param>
@@ -82,7 +82,7 @@ public sealed class ModelRulesFormTests
     {
         var booking = new Booking();
 
-        var page = Page.Render(() => Form.Model(booking)[Input.Bind(() => booking.Company).Id("company")]);
+        var page = Rendered.Render(() => Form.Model(booking)[Input.Bind(() => booking.Company).Id("company")]);
 
         Assert.Equal(string.Empty, page.Find("#company").Attribute("value") ?? string.Empty);
         Assert.Equal("true", page.Find("#company").Attribute("aria-required"));
@@ -154,7 +154,7 @@ public sealed class ModelRulesFormTests
     public async Task Every_problem_is_said_at_once_each_under_its_own_member()
     {
         var trip = new Trip { Name = "", Stops = [new Stop { Km = 10 }, new Stop { Km = 5 }] };
-        var page = Page.Render(() => Form.Model(trip).OnSubmit(_ => trip.Saves++)[
+        var page = Rendered.Render(() => Form.Model(trip).OnSubmit(_ => trip.Saves++)[
             Input.Bind(() => trip.Name).Id("name"),
             Validation.Message.Template(messages => P.Class("name")[messages[0]]).For(() => trip.Name),
             Input.Bind(() => trip.Stops[0].Km).Id("km0"),
@@ -175,7 +175,7 @@ public sealed class ModelRulesFormTests
     public async Task A_conditional_problem_is_said_only_while_its_condition_holds()
     {
         var trip = new Trip { Name = "Coast", Stops = [new Stop { Km = 1 }, new Stop { Km = 2 }] };
-        var page = Page.Render(() => Form.Model(trip).OnSubmit(_ => trip.Saves++)[Validation.Summary.Template(entries => Ul[entries.Select((e, i) => Li.Key(i)[e.Message])])]);
+        var page = Rendered.Render(() => Form.Model(trip).OnSubmit(_ => trip.Saves++)[Validation.Summary.Template(entries => Ul[entries.Select((e, i) => Li.Key(i)[e.Message])])]);
 
         await page.On("form").Submit("""{"form":{}}""");
         trip.Stops.Add(new Stop { Km = 3 });
@@ -191,7 +191,7 @@ public sealed class ModelRulesFormTests
     {
         var booking = new Reference();
 
-        var page = Page.Render(() => Form.Model(booking)[Input.Bind(() => booking.Ref).Id("ref")]);
+        var page = Rendered.Render(() => Form.Model(booking)[Input.Bind(() => booking.Ref).Id("ref")]);
 
         Assert.Equal(string.Empty, page.Find("#ref").Attribute("value") ?? string.Empty);
         Assert.Equal("true", page.Find("#ref").Attribute("aria-required"));
@@ -201,7 +201,7 @@ public sealed class ModelRulesFormTests
     public async Task A_typed_id_over_a_long_at_zero_is_refused_as_required()
     {
         var booking = new Reference { Ref = new BookingRefId(Guid.NewGuid()) };
-        var page = Page.Render(() => Form.Model(booking).OnSubmit(_ => booking.Saves++)[
+        var page = Rendered.Render(() => Form.Model(booking).OnSubmit(_ => booking.Saves++)[
             Input.Bind(() => booking.Trip).Id("trip"),
             Validation.Message.Template(messages => P.Class("trip")[messages[0]]).For(() => booking.Trip)
         ]);
@@ -216,7 +216,7 @@ public sealed class ModelRulesFormTests
     public async Task A_typed_id_held_with_a_question_mark_may_stay_empty()
     {
         var booking = new Reference { Ref = new BookingRefId(Guid.NewGuid()), Trip = new BookedTripId(3) };
-        var page = Page.Render(() => Form.Model(booking).OnSubmit(_ => booking.Saves++)[
+        var page = Rendered.Render(() => Form.Model(booking).OnSubmit(_ => booking.Saves++)[
             Input.Bind(() => booking.Company).Id("company")
         ]);
         var announced = page.Find("#company").Attribute("aria-required");
@@ -250,8 +250,8 @@ public sealed class ModelRulesFormTests
         Assert.Equal("Validation could not be completed.", page.TextOf("p.end"));
     }
 
-    private static Page Drawn(Leg leg) =>
-        Page.Render(() => Form.Model(leg).OnSubmit(_ => leg.Saves++)[
+    private static Rendered Drawn(Leg leg) =>
+        Rendered.Render(() => Form.Model(leg).OnSubmit(_ => leg.Saves++)[
             Input.Bind(() => leg.Start).Id("start").Blur(),
             Validation.Message.Template(messages => P.Class("start")[messages[0]]).For(() => leg.Start),
             Input.Bind(() => leg.End).Id("end").Blur(),
@@ -259,8 +259,8 @@ public sealed class ModelRulesFormTests
             Validation.Summary.Template(entries => Ul[entries.Select((e, i) => Li.Key(i)[e.Message])])
         ]);
 
-    private static Page Booked(Booking booking) =>
-        Page.Render(() => Form.Model(booking).OnSubmit(_ => booking.Saves++)[
+    private static Rendered Booked(Booking booking) =>
+        Rendered.Render(() => Form.Model(booking).OnSubmit(_ => booking.Saves++)[
             Input.Bind(() => booking.Company).Id("company"),
             Validation.Message.Template(messages => P.Class("company")[messages[0]]).For(() => booking.Company),
             Input.Bind(() => booking.Driver).Id("driver"),

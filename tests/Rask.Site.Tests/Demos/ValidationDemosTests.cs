@@ -5,9 +5,9 @@ using Rask.Values;
 
 namespace Rask.Site.Tests.Demos;
 
-using static Rask.Site.Markup;
+using static Rask.Markup;
 
-public sealed partial class ValidationDemosTests
+public sealed partial class ValidationDemosTests : ComponentTest
 {
     // --- Render smoke: every demo renders the expected field/button identifiers ---
 
@@ -65,7 +65,7 @@ public sealed partial class ValidationDemosTests
     [Fact]
     public async Task BindTimingDemo_says_what_its_whole_number_field_could_not_read_and_does_not_save()
     {
-        var page = Rask.Testing.Page.Render(() => BindTimingDemo);
+        var page = Rask.Testing.Rendered.Render(() => BindTimingDemo);
 
         await page.On("#bt-travellers").Change("1.5");
         await page.On("form").Submit();
@@ -341,7 +341,7 @@ public sealed partial class ValidationDemosTests
     [Fact]
     public async Task ModelRulesDemo_refuses_an_empty_name_under_its_field_and_books_nothing()
     {
-        var page = Rask.Testing.Page.Render(() => ModelRulesDemo);
+        var page = Rask.Testing.Rendered.Render(() => ModelRulesDemo);
 
         await page.On("form").Submit();
 
@@ -352,7 +352,7 @@ public sealed partial class ValidationDemosTests
     [Fact]
     public async Task ModelRulesDemo_books_a_named_trip_that_arrives_after_it_departs()
     {
-        var page = Rask.Testing.Page.Render(() => ModelRulesDemo);
+        var page = Rask.Testing.Rendered.Render(() => ModelRulesDemo);
 
         await page.On("#v11-name").Change("Ada");
         await page.On("form").Submit();

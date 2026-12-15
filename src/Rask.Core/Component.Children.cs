@@ -196,7 +196,7 @@ public abstract partial class Component
     /// </summary>
     /// <remarks>
     ///     For a render root that forwards to a component it did not build through a generated factory —
-    ///     which is every component handed to <c>Page.Render</c> as an object rather than produced by
+    ///     which is every component handed to <c>Rendered.Render</c> as an object rather than produced by
     ///     the factory during the render. Those never reach <c>GetOrCreate</c>, so without adoption they
     ///     serialize but are invisible to the alive-set walk (no <c>OnRendered</c>, no <c>OnUnmount</c>)
     ///     and have no handle to re-render through when an asynchronous lifecycle hook completes.

@@ -3,7 +3,7 @@ using System.Text.RegularExpressions;
 
 namespace Rask.UiTests.Components;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     Flux's chart, drawn in C#: <c>Ui.Chart.Value(rows)[Ui.ChartSvg[Ui.ChartLine.Field(…), Ui.ChartAxis.X…]]</c>.

@@ -19,7 +19,7 @@ namespace Rask.Testing;
 ///     </para>
 ///     <code>
 ///     var downloads = new TestDownloadSink();
-///     var page = Page.Render(new ExportPage(), TestServiceProvider.With&lt;IDownloadSink&gt;(downloads));
+///     var page = Rendered.Render(new ExportPage(), TestServiceProvider.With&lt;IDownloadSink&gt;(downloads));
 ///     await page.On("#export").Click();
 ///
 ///     var file = Assert.Single(downloads.Staged);

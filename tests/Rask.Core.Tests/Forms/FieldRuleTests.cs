@@ -5,7 +5,7 @@ using Rask.Wire;
 
 namespace Rask.Core.Tests.Forms;
 
-using static Rask.Core.Tests.Markup;
+using static Rask.Markup;
 
 // A property whose type carries its own rule — a value object's Validate — runs it with no step on the
 // field: first, on the field's own bind timing, before the steps the field does write and before the store.
@@ -155,10 +155,10 @@ public partial class FieldRuleTests
         Assert.Contains("Validate<String>", thrown.Message, StringComparison.Ordinal);
     }
 
-    private static (Page Page, EditContext Form) Bound(Stop stop, Func<Component> field)
+    private static (Rendered Page, EditContext Form) Bound(Stop stop, Func<Component> field)
     {
         EditContext? form = null;
-        var page = Page.Render(() => Form.Model(stop).OnSubmit(_ => stop.Saves++)[field(), Test.EditContextProbe(c => form = c)]);
+        var page = Rendered.Render(() => Form.Model(stop).OnSubmit(_ => stop.Saves++)[field(), Test.EditContextProbe(c => form = c)]);
         return (page, form!);
     }
 

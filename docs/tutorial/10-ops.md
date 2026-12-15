@@ -24,13 +24,16 @@ They're ordinary EF entities, mapped into the same `RaskAppDbContext` as your pr
 aggregates, so there's no `OutboxMessage.Where(…)` — you reach them through the context itself. This is the one place
 the tutorial opens a context, and it only reads: the batteries' tables are Rask's own bookkeeping, not your domain.
 Your aggregates are still read through their read faces and written through their operations — a save on a context
-of your own would go around their rules ([RASK133](../diagnostics.md#rask133)). Inject
-`IDbContextFactory<RaskAppDbContext>` into the page as `dbFactory` and open one per refresh. These are EF Core's
-own calls, which do not pick up the page's cancellation by themselves, so each is handed a token that ends
-with the page (`ct` below):
+of your own would go around their rules ([RASK133](../diagnostics.md#rask133)).
+
+A component never takes a context itself ([RASK331](../diagnostics.md#rask331)): a page can move to the browser, and a
+database connection cannot go with it. So the reads live in a small service, `OpsStats`, which takes
+`IDbContextFactory<RaskAppDbContext>` as `dbFactory` and opens one context per read; the page is handed the service,
+and every call on it runs on the server. These are EF Core's own calls, which do not pick up the page's cancellation by
+themselves, so each is handed a token that ends with the page (`ct` below):
 
 ```csharp
-var ct = _stopped.Token;   // cancelled when the page unmounts — see the whole page below
+// In OpsStats.Read(ct): ct is the page's token, cancelled when the page unmounts — see the whole file below.
 await using var db = await dbFactory.CreateDbContextAsync(ct);
 ```
 
@@ -83,7 +86,7 @@ Three things in that loop are deliberate:
 
 - **`ConfigureAwait(false)` on every await.** It keeps the loop off the lifecycle sync-context, so the
   framework doesn't render once per `await`. You call `StateHasChanged()` yourself, once per real change.
-- **Compare before re-rendering.** `_stats` is a `readonly record struct`, so `!=` is a value comparison. An
+- **Compare before re-rendering.** `_stats` is a `readonly record struct` (`OpsCounts`), so `!=` is a value comparison. An
   idle system produces no diffs and no WebSocket traffic.
 - **The loop is bounded.** Every open tab is a reader competing with five writers for SQLite's single write
   lock. An unbounded 1 Hz poll per session is a real cost — stop after a few minutes.
@@ -98,12 +101,12 @@ JournalMode = await ScalarAsync(db, "PRAGMA journal_mode", ct),   // → wal
 ForeignKeys = await ScalarAsync(db, "PRAGMA foreign_keys", ct),   // → 1
 ```
 
-`ScalarAsync` is a few lines of ADO.NET over the context's own connection — it is in the page below.
+`ScalarAsync` is a few lines of ADO.NET over the context's own connection — it is in `OpsStats` below.
 
 ## The whole page
 
-Here are the pieces put together, as `Features/Ops/OpsPage.cs`. `Job`, `QueuedMail` and `OutboxMessage` are in
-namespaces every Shop file already imports. The page shows the same rows as the
+Here are the pieces put together, as `Features/Ops/OpsPage.cs`: the service that reads, the counts it hands back, and
+the page. `Job`, `QueuedMail` and `OutboxMessage` are in namespaces every Shop file already imports. The page shows the same rows as the
 dashboard below, so it is gated on the same **admin** role. `_stopped` is cancelled when the page leaves the
 render tree — Rask calls `Dispose` on a component that is `IDisposable`, and a type that owns a disposable says so —
 which is what ends the loop when the tab closes, and the refresh uses its token (`ct`) rather than the page's
@@ -115,15 +118,47 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Shop.Features.Ops;
 
+// The reads, on the server. The page is handed this service rather than a context (RASK331).
+public sealed class OpsStats(IDbContextFactory<RaskAppDbContext> dbFactory)
+{
+    public async Task<OpsCounts> Read(CancellationToken ct)
+    {
+        await using var db = await dbFactory.CreateDbContextAsync(ct).ConfigureAwait(false);
+
+        return new OpsCounts
+        {
+            OutboxProcessed = await db.Set<OutboxMessage>().CountAsync(m => m.ProcessedAt != null, ct).ConfigureAwait(false),
+            OutboxFailed = await db.Set<OutboxMessage>().CountAsync(m => m.Error != null, ct).ConfigureAwait(false),
+            JobsProcessed = await db.Set<Job>().CountAsync(j => j.ProcessedAt != null, ct).ConfigureAwait(false),
+            MailSent = await db.Set<QueuedMail>().CountAsync(m => m.ProcessedAt != null, ct).ConfigureAwait(false),
+            JournalMode = await ScalarAsync(db, "PRAGMA journal_mode", ct).ConfigureAwait(false),
+            ForeignKeys = await ScalarAsync(db, "PRAGMA foreign_keys", ct).ConfigureAwait(false),
+        };
+    }
+
+    // One value from the live connection: what the pragmas actually are, not what the config says.
+    private static async Task<string> ScalarAsync(DbContext db, string sql, CancellationToken ct)
+    {
+        var connection = db.Database.GetDbConnection();
+        await db.Database.OpenConnectionAsync(ct).ConfigureAwait(false);
+        await using var command = connection.CreateCommand();
+        command.CommandText = sql;
+        return Convert.ToString(await command.ExecuteScalarAsync(ct).ConfigureAwait(false), System.Globalization.CultureInfo.InvariantCulture) ?? "";
+    }
+}
+
+public readonly record struct OpsCounts(
+    int OutboxProcessed, int OutboxFailed, int JobsProcessed, int MailSent, string JournalMode, string ForeignKeys);
+
 [Authorize(Roles = "admin")]
 [Route("/ops")]
-public sealed partial class OpsPage(IDbContextFactory<RaskAppDbContext> dbFactory) : Component, IDisposable
+public sealed partial class OpsPage(OpsStats stats) : Component, IDisposable
 {
     // About five minutes of 1 Hz polling per open tab, then the page stops asking.
     private const int MaxTicks = 300;
 
     private readonly CancellationTokenSource _stopped = new();
-    private Stats _stats;
+    private OpsCounts _stats;
 
     protected override string? PageTitle => "Ops";
 
@@ -165,31 +200,7 @@ public sealed partial class OpsPage(IDbContextFactory<RaskAppDbContext> dbFactor
         }
     }
 
-    private async Task Refresh()
-    {
-        var ct = _stopped.Token;
-        await using var db = await dbFactory.CreateDbContextAsync(ct).ConfigureAwait(false);
-
-        _stats = new Stats
-        {
-            OutboxProcessed = await db.Set<OutboxMessage>().CountAsync(m => m.ProcessedAt != null, ct).ConfigureAwait(false),
-            OutboxFailed = await db.Set<OutboxMessage>().CountAsync(m => m.Error != null, ct).ConfigureAwait(false),
-            JobsProcessed = await db.Set<Job>().CountAsync(j => j.ProcessedAt != null, ct).ConfigureAwait(false),
-            MailSent = await db.Set<QueuedMail>().CountAsync(m => m.ProcessedAt != null, ct).ConfigureAwait(false),
-            JournalMode = await ScalarAsync(db, "PRAGMA journal_mode", ct).ConfigureAwait(false),
-            ForeignKeys = await ScalarAsync(db, "PRAGMA foreign_keys", ct).ConfigureAwait(false),
-        };
-    }
-
-    // One value from the live connection: what the pragmas actually are, not what the config says.
-    private static async Task<string> ScalarAsync(DbContext db, string sql, CancellationToken ct)
-    {
-        var connection = db.Database.GetDbConnection();
-        await db.Database.OpenConnectionAsync(ct).ConfigureAwait(false);
-        await using var command = connection.CreateCommand();
-        command.CommandText = sql;
-        return Convert.ToString(await command.ExecuteScalarAsync(ct).ConfigureAwait(false), System.Globalization.CultureInfo.InvariantCulture) ?? "";
-    }
+    private async Task Refresh() => _stats = await stats.Read(_stopped.Token).ConfigureAwait(false);
 
     protected override Component? Render() =>
     [
@@ -205,11 +216,11 @@ public sealed partial class OpsPage(IDbContextFactory<RaskAppDbContext> dbFactor
             ]
         ]
     ];
-
-    private readonly record struct Stats(
-        int OutboxProcessed, int OutboxFailed, int JobsProcessed, int MailSent, string JournalMode, string ForeignKeys);
 }
 ```
+
+The page is handed `OpsStats` by the app's services, and there is nothing to register: `OpsStats` is the app's own
+class, so the build registers it, and what it asks for in turn, and `Program.cs` stays the one line it was.
 
 ## Verify
 

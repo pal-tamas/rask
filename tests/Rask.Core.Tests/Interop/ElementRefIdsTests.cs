@@ -8,12 +8,10 @@ using Rask.Server;
 
 namespace Rask.Core.Tests.Interop;
 
-using static Rask.Core.Tests.Markup;
-
 // Where an element ref's id comes from. A static prerender writes the same ids on every publish of a commit, so the
 // published bytes are reproducible (rask.sh's ETags, the CI cache-skip); every live render — server or browser —
 // still mints a random GUID, and the two shapes can never be the same id.
-public sealed partial class ElementRefIdsTests
+public sealed partial class ElementRefIdsTests : ComponentTest
 {
     [Fact]
     public void Outside_a_prerender_a_ref_takes_a_random_guid()

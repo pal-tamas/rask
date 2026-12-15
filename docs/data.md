@@ -177,7 +177,7 @@ from a form.
 | `IReadOnlyCollection<OrderLine> Lines` | `IReadOnlyList<OrderLineRead> Lines` |
 | *another aggregate's* `Guid OrderId`, on `Invoice` | `IReadOnlyList<InvoiceRead> Invoices` — the rows that point here, [below](#the-rows-that-point-here) |
 | `HasOne<FileContent> Content`, `BelongsToThrough<Tank, TankPistol> Tank` ([the one row that belongs here](#the-one-row-that-belongs-here-hasone-and-belongstothrough)) | `FileContentRead? Content`, `TankRead? Tank` — one navigation each, read through its path |
-| `bool IsShipped => …` (computed) | *dropped* — no column behind it |
+| `bool IsShipped => …` (an expression-bodied getter) | the same getter — no column behind it; a query reads its body ([below](#a-getter-in-a-query-is-its-body)) |
 | `[NotMapped] string Display` | *dropped* |
 | every method, every domain event | *dropped* — there is nothing here to change or save |
 
@@ -246,6 +246,37 @@ await Order
 Four aggregates in one statement, from a write model that holds nothing but ids. An id may name another
 aggregate's **child** too — `Fueling.Where(f => f.Pistol.TankId == tank)` reaches the pistol under its pump — and
 the child is filtered by its root's tenant like any other read.
+
+### A getter in a query is its body
+
+An expression-bodied getter on an aggregate or a child is usable in every query, and Rask writes its **body** into the
+SQL — in `Where`, `OrderBy`, `Select`, a sum, inside a nested lambda and through a navigation, and a getter reading
+another getter inlines both:
+
+```csharp
+public sealed class Fueling : Aggregate<int>
+{
+    public bool Counts => MergedParentId == null && State == FuelingState.Normal;
+    public Litres Quantity => new(Parts.Sum(part => part.Quantity.Value));
+    public bool IsFiled => Filings.Any(f => f.UnfiledAt == null);
+    …
+}
+
+await Fueling.Where(f => f.Counts && f.IsFiled).OrderBy(f => f.Quantity);   // the comparisons, an EXISTS, a correlated SUM
+await Fueling.Where(f => f.Quantity.Value > 100m);                          // the number the sum holds
+await db.Fuelings.Where(f => f.Counts).ExecuteDeleteAsync();                // the entity's own queries too
+b.HasIndex(f => f.Plate).IsUnique("…").Where(f => f.Counts);                // and a filtered index's filter
+```
+
+- **The read face carries the getter**, computed in C# from the row's columns as the aggregate computes it — a getter
+  over children counts what the row holds, so read one that sums or tests children in the query, where it is SQL.
+- **A getter is never a column**: nothing to `Ignore`, no migration. One made of a value object of one value
+  (`new(…)`) is read as that value — its `.Value`, a comparison with it and an order by it are the number's.
+- **What a body may say** is what a query can: the row's members and its children's, constants, operators, `?:`,
+  `??`, LINQ with expression lambdas, and methods of .NET, EF Core and Rask. A method of the app, a field, a pattern,
+  `?.`, a block lambda or a block-bodied getter is reported where the query reads the getter —
+  [RASK297](diagnostics.md#rask297) — and such a getter is left off the read face. `[NotMapped]` keeps a getter to C#.
+- A getter of a `BelongsTo<T>` is no getter of this kind: it is a reference, mapped as [`BelongsTo`](domain.md#another-aggregate-belongsto) maps one.
 
 ### Configured relationships win
 
@@ -895,7 +926,8 @@ public sealed class Tank : Aggregate<TankId>, IBelongsTo<Partner>
 - **SQLite cannot add a column whose default is an expression** (the clock), so there a clock column must exist from
   the start; a migration that adds one to a table with rows needs the other two databases.
 - **A refused delete needs nothing.** Rask's own sentence is the two types' names, the referring one read off the
-  foreign key that refused: "A sofőr nem törölhető, mert menetlevél hivatkozik rá. Előbb törölje a rá hivatkozó tételeket, vagy állítsa át őket máshová." (`ValidationInUseBy`). A delete
+  foreign key that refused: "A sofőr nem törölhető, mert menetlevél hivatkozik rá. Előbb törölje a rá hivatkozó tételeket, vagy állítsa át őket máshová." (`ValidationInUseBy`), in the
+  app's language whoever reads it. A tenant refused by a table that belongs to it names that table's entity too. A delete
   refused by a table the model does not map says "This is still in use, so it cannot be deleted. Delete or change what refers to it first." (`ValidationInUse`).
 - **A missing reference needs nothing**: "Nincs ilyen tartály." / "No such tank." (`ValidationNoSuch`).
 - **A required `BelongsTo` refuses the delete of the row it names** (`NoAction`) with no line at all. A schema that has
@@ -1145,9 +1177,7 @@ public sealed class AppModel : IRaskModel
   .OrderBy(x => x.Name)
   ```
 
-  `OrderTextBy` is gone: there is one way to say it, the app's culture. `InTextOrder()` is obsolete — RASK200 says so
-  at each call, and its quick-fix (Fix all included) takes the calls out; until then it still writes the language's
-  collation.
+  `OrderTextBy` and `InTextOrder()` are gone: there is one way to say it, the app's culture.
 - **`x.Loosely()`** is the text compared **case and accents aside**, in no one language's order — what a search box
   wants beside the app's own order: `Driver.Where(d => d.Name.Loosely().Contains(typed))` finds `Kovács` for
   `"kovacs"`, and `"c"` in `Csaba`, which the Hungarian order (where `cs` is one letter) would not. It needs no
@@ -1256,7 +1286,9 @@ b.HasIndex(p => new { p.TenantId, p.Year, p.Number }).IsUnique(taken => $"{taken
 ```
 
 `taken` is the conflicting row as its [read face](#what-the-read-face-is) — `DriverRead` for `Driver`, columns,
-value objects and navigations alike — typed by the overload the read face generates beside `Driver.Where(…)`.
+value objects and navigations alike — typed by the overload the read face generates beside `Driver.Where(…)`. Its
+reference navigations come loaded, one level deep and in the same one read (`taken.Vehicle.Plate`); a collection
+(`taken.Lines`) and a [`HasOne`/`BelongsToThrough`](#the-one-row-that-belongs-here-hasone-and-belongstothrough) getter do not.
 
 - **The database still decides.** Nothing is read before the save, so there is no pre-query to race: the index refuses,
   and only THEN does Rask make ONE read — the row holding the index's values (a [filtered index](#computed-columns-defaults-and-filtered-indexes-in-c)'s
@@ -1526,13 +1558,22 @@ Which sentence, in this order:
 | The database says | The failure carries |
 |---|---|
 | which constraint (PostgreSQL, SQL Server), and it is a relationship in the model | that relationship's sentence, else the two types' names |
-| which constraint, and the model does not know it — a table that is not mapped | `ValidationInUse`: "This is still in use, so it cannot be deleted. Delete or change what refers to it first." |
+| which constraint, and it is no relationship onto the deleted type — Rask's own [reference to the tenant](multi-tenancy.md), another entity's key — or which table (PostgreSQL's `TableName`, SQL Server's message), and an entity is mapped to it | the two types' names, the referring one that table's entity |
+| which constraint, and no entity is mapped to its table — a table that is not mapped | `ValidationInUse`: "This is still in use, so it cannot be deleted. Delete or change what refers to it first." |
 | nothing (SQLite) — Rask asks which mapped relationship still holds a row, and one does | that relationship's sentence, else the two types' names |
-| nothing (SQLite), and no mapped relationship holds a row — a table that is not mapped | `ValidationInUse` |
+| nothing (SQLite), no mapped relationship holds a row, and a table's reference to the tenant does | the two types' names |
+| nothing (SQLite), and nothing mapped holds a row — a table that is not mapped | `ValidationInUse` |
 
 The two types' names: "The driver cannot be deleted: a delivery note refers to it. Delete or change that delivery note first." — "A sofőr nem törölhető, mert
 menetlevél hivatkozik rá." — the deleted type's `[DisplayName]` and the referring row's aggregate's, the catalog's
 `ValidationInUseBy`. So a mapped relationship never needs a sentence for the delete to be told.
+
+**The sentence is in the app's language**, as the names in it are: a `[DisplayName("Sofőr")]` is written once, in the
+language the app names (`AddRask(culture: "hu")`, `RaskCulture.App`), so the catalog's template around it is read in that
+language too — whoever reads it, a test under an English culture included — never "The sofőr cannot be deleted". The
+same holds for every sentence Rask makes of the model's names: `ValidationInUseBy`, `ValidationInUse`,
+`ValidationNameTaken`, `ValidationValueTaken`, `ValidationTakenByAnother`, `ValidationNoSuch` and `NoSuchKey`. An app
+that names no language leaves them to the visitor's.
 
 - **SQLite answers as SQL Server and PostgreSQL do**, so an app whose tests run on SQLite alone sees the same
   sentence and the same `Source` (the constraint's name). SQLite's `FOREIGN KEY constraint failed` names no
@@ -1756,7 +1797,7 @@ clock of the zone it was made in, in its appsettings.json — which a RaskApp re
 }
 ```
 
-A host wired by hand reads the same two keys: `builder.Services.AddRask()` takes them from the configuration the
+A host wired by hand reads the same two keys: `builder.AddRask()` takes them from the configuration the
 builder made. Code may still override them — `AddRask(timeZone: …, storedTimes: …)`, a RaskApp's `c.TimeZone` and
 `c.StoredTimes` — but Program.cs need say nothing: `RaskApp.Create(args).Run<App>()`.
 
@@ -2094,7 +2135,7 @@ On a host you wire yourself — `AddRask()` and `MapRask<TApp>()` rather than `R
 `Rask.Server`:
 
 ```csharp
-builder.Services.AddRask();
+builder.AddRask();
 builder.Services.AddRaskData<DomainContext>(o =>
     o.UseSqlServer(configuration.GetConnectionString("Default")));   // the same database as the legacy context
 builder.Services.AddRaskTenant(sp => sp.GetRequiredService<ICurrentRequest>().TenantId);
@@ -2195,7 +2236,8 @@ b.NoOverlap(chip => chip.Code, chip => chip.Period, held => ChipTexts.CodeHeldBy
 ```
 
 - **`held` is the row the refused one overlaps**, as its [read face](#what-the-read-face-is) (`ChipRead`), typed by the
-  overload the read face generates — as `IsUnique(taken => …)` names [the row a value collided with](#naming-the-row-it-collided-with).
+  overload the read face generates — as `IsUnique(taken => …)` names [the row a value collided with](#naming-the-row-it-collided-with),
+  with its reference navigations loaded in the same read (`held.Driver.Name`).
   Only a refusal pays for the ONE read, through the tenant in flight; when no row is the reader's to see, the read
   fails, or the row it overlaps is another of the same save (not stored yet), the failure says the catalog's neutral
   `ValidationTaken` instead. The form's dry run names it the same way.

@@ -2,7 +2,7 @@ using Rask.Core.Forms;
 
 namespace Rask.Core.Tests.Forms;
 
-using static Rask.Core.Tests.Markup;
+using static Rask.Markup;
 
 // A bound text input is told its field's regular expression as its `pattern`, where the browser reads it as .NET does.
 public partial class PatternInputAttributesTests
@@ -24,7 +24,7 @@ public partial class PatternInputAttributesTests
     {
         var m = new Shaped();
 
-        var html = Page.Render(() => Input.Bind(() => m.Code)).Render();
+        var html = Rendered.Render(() => Input.Bind(() => m.Code)).Render();
 
         Assert.Contains("pattern=\"[A-Z]{2,3}\"", html, StringComparison.Ordinal);
         Assert.Contains(" data-rask-pattern", html, StringComparison.Ordinal);
@@ -35,7 +35,7 @@ public partial class PatternInputAttributesTests
     {
         var m = new Shaped();
 
-        var html = Page.Render(() => Input.Bind(() => m.Code).Pattern("[a-z]{4}")).Render();
+        var html = Rendered.Render(() => Input.Bind(() => m.Code).Pattern("[a-z]{4}")).Render();
 
         Assert.Contains("pattern=\"[a-z]{4}\"", html, StringComparison.Ordinal);
         Assert.DoesNotContain("[A-Z]{2,3}", html, StringComparison.Ordinal);
@@ -47,7 +47,7 @@ public partial class PatternInputAttributesTests
     {
         var m = new Shaped();
 
-        var html = Page.Render(() => Input.Bind(() => m.Word)).Render();
+        var html = Rendered.Render(() => Input.Bind(() => m.Word)).Render();
 
         Assert.DoesNotContain("pattern", html, StringComparison.Ordinal);
     }
@@ -57,7 +57,7 @@ public partial class PatternInputAttributesTests
     {
         var m = new Shaped();
 
-        var html = Page.Render(() => Input.Bind(() => m.Plate)).Render();
+        var html = Rendered.Render(() => Input.Bind(() => m.Plate)).Render();
 
         Assert.Contains("pattern=\"[A-Z]{3}\\p{Nd}{3}\"", html, StringComparison.Ordinal);
     }
@@ -67,7 +67,7 @@ public partial class PatternInputAttributesTests
     {
         var m = new Shaped();
 
-        var html = Page.Render(() => Input.Bind(() => m.Pieces)).Render();
+        var html = Rendered.Render(() => Input.Bind(() => m.Pieces)).Render();
 
         Assert.Contains("type=\"number\"", html, StringComparison.Ordinal);
         Assert.DoesNotContain("pattern=", html, StringComparison.Ordinal);

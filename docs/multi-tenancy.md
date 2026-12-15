@@ -571,7 +571,7 @@ nothing else to configure:
 | | The chosen tenant |
 |---|---|
 | the next request, the page's first `GET` | is `Tenant.Current` — the cookie resumes the session, and the session names it |
-| a reconnect, a bearer token of the same sign-in | still is: both resume the same session |
+| a reconnect of the same sign-in | still is: it resumes the same session |
 | the user's other open live pages | work in it from their **next event**, and render again for it (below) |
 | another device, a new sign-in | chooses for itself: the choice belongs to one session |
 | signing out | ends the session, and the choice with it |
@@ -785,9 +785,9 @@ query filters.
 
 Every read of a tenant-scoped table asks for the tenant in flight, so an aggregate that says `IBelongsTo<Tenant>`
 gets an index over `TenantId` with no line of yours — unless one of its indexes or keys already **starts** with
-`TenantId`: one you declared (`HasIndex(x => new { x.TenantId, x.Name })`, an `[Index]`, a filtered one), a
+`TenantId`: one you declared (`HasIndex(x => new { x.TenantId, x.Name })`, an `[Index]`), a
 [unique rule](data.md#what-a-unique-indexs-violation-says), a composite key, or one of Rask's own. Then it gets
-nothing more, and an app that has such an index owes no migration for it. The index is named by your
+nothing more, and an app that has such an index owes no migration for it. A **filtered** index (`HasFilter(…)`) does not count: it serves a part of the rows only, so the table still gets the full one. The index is named by your
 [`ConstraintNames`](data.md#names-rasks-own-in-postgresqls-style) rule like one you wrote (`ix_supplies_tenant_id` by
 Rask's), and a migration that adds it to a table the database has adds it only if the database lacks it
 ([keys and indexes the database has already](data.md#keys-and-indexes-the-database-has-already)).

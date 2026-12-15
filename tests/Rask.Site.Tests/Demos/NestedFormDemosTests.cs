@@ -4,9 +4,9 @@ using Rask.Values;
 
 namespace Rask.Site.Tests.Demos;
 
-using static Rask.Site.Markup;
+using static Rask.Markup;
 
-public sealed partial class NestedFormDemosTests
+public sealed partial class NestedFormDemosTests : ComponentTest
 {
     [Fact]
     public void NestedSubObjectDemo_renders_all_fields_and_the_shipping_fieldset()
@@ -44,7 +44,7 @@ public sealed partial class NestedFormDemosTests
     [Fact]
     public async Task NestedSubObjectDemo_says_an_address_problem_under_the_nested_field_it_names()
     {
-        var page = Rask.Testing.Page.Render(() => NestedSubObjectDemo);
+        var page = Rask.Testing.Rendered.Render(() => NestedSubObjectDemo);
 
         await page.On("#nf-name").Change("Pat");
         await page.On("#nf-email").Change("pat@example.com");

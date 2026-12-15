@@ -2,7 +2,7 @@ using Rask.Site.Tests.Infrastructure;
 
 namespace Rask.Site.Tests.Demos;
 
-using static Rask.Site.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     A BOUND kit field inside a <c>Form</c> writes what was typed back to the model.
@@ -21,12 +21,12 @@ using static Rask.Site.Markup;
 ///     <c>Form</c>, inside a children FUNCTION that takes the submitting flag.
 ///     </para>
 /// </remarks>
-public sealed partial class FormSubmitStateDemoTests
+public sealed partial class FormSubmitStateDemoTests : ComponentTest
 {
     [Fact]
     public async Task What_was_typed_into_the_bound_field_reaches_the_model_when_it_arrives()
     {
-        var page = Page.Render(() => FormSubmitStateDemo, TestServices.Default());
+        var page = Rendered.Render(() => FormSubmitStateDemo, TestServices.Default());
         var html = page.Render();
 
         // The field renders, is labelled, and is the one the browser suite selects on.
@@ -48,7 +48,7 @@ public sealed partial class FormSubmitStateDemoTests
         // to the demo, not the Form, so it repaints only because OnSubmit's callback re-renders its
         // owner after the slow save returns — on a pool thread, while nothing stops a render running. That
         // is the shape the lost StateHasChanged of #1067 broke, so it is asserted here without a browser.
-        var page = Page.Render(() => FormSubmitStateDemo, TestServices.Default());
+        var page = Rendered.Render(() => FormSubmitStateDemo, TestServices.Default());
         var html = page.Render();
         Assert.Contains("(nothing yet)", html, StringComparison.Ordinal);
 

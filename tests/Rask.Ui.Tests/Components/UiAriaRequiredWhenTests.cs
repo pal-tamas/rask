@@ -1,9 +1,9 @@
 using Rask.Core;
-using Page = Rask.Testing.Page;
+using Rendered = Rask.Testing.Rendered;
 
 namespace Rask.UiTests.Components;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     A kit control required only in some cases — <c>.AriaRequired(() =&gt; m.IsCompany)</c> — says so while its
@@ -38,7 +38,7 @@ public partial class UiAriaRequiredWhenTests
     public void The_condition_is_asked_again_as_the_control_is_drawn_again()
     {
         var buyer = new Buyer();
-        var page = Page.Render(() => Form.Model(buyer)[
+        var page = Rendered.Render(() => Form.Model(buyer)[
             Ui.Input.Bind(() => buyer.VatNumber).Label("VAT number").Id("vat").AriaRequired(() => buyer.IsCompany)
         ]);
         var before = page.Find("#vat").Attribute("aria-required");

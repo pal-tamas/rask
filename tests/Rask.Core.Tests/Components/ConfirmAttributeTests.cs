@@ -4,7 +4,7 @@ using Rask.Core.Live;
 
 namespace Rask.Core.Tests.Components;
 
-using static Rask.Core.Tests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     <c>.Confirm("…")</c> — Livewire's <c>wire:confirm</c> — as the attributes the runtime reads before a click or a
@@ -49,7 +49,7 @@ public partial class ConfirmAttributeTests
     [Fact]
     public void A_form_asks_before_its_submit()
     {
-        var html = Page.Render(() => Form.Model(new ConfirmOrder()).OnSubmit(() => { }).Confirm("Send the order?")).Html;
+        var html = Rendered.Render(() => Form.Model(new ConfirmOrder()).OnSubmit(() => { }).Confirm("Send the order?")).Html;
 
         Assert.Contains("data-rask-confirm=\"Send the order?\"", html, StringComparison.Ordinal);
     }

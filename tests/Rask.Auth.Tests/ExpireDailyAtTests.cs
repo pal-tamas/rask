@@ -1,8 +1,6 @@
 using System.Globalization;
-using System.IdentityModel.Tokens.Jwt;
 using System.Net;
 using System.Net.Http.Json;
-using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Rask.Tests.Shared;
@@ -11,14 +9,13 @@ using Rask.Wire;
 namespace Rask.Auth.Tests;
 
 /// <summary>
-/// <see cref="AuthOptions.ExpireDailyAt" />: every session — cookie, row and bearer token — ends at a time of day on the
+/// <see cref="AuthOptions.ExpireDailyAt" />: every session — cookie and row — ends at a time of day on the
 /// wall clock of <c>Clock.Zone</c>, and nothing slides it past.
 /// </summary>
 public sealed class ExpireDailyAtTests
 {
     private const string Password = "Password1";
     private const string Owner = "owner@example.com";
-    private const string Key = "a-signing-key-long-enough-for-hmac-sha256!";
 
     private static readonly TimeZoneInfo Budapest = TimeZoneInfo.FindSystemTimeZoneById("Europe/Budapest");
 
@@ -117,54 +114,19 @@ public sealed class ExpireDailyAtTests
     }
 
     [Fact]
-    public async Task A_bearer_token_issued_at_ten_to_midnight_ends_at_midnight_with_its_session()
-    {
-        using var zone = AmbientClock.UseZone(Budapest);
-        var clock = new ManualClock(TenToMidnight);
-        await using var harness = await ClaimedAsync(
-            o =>
-            {
-                o.Bearer = true;
-                o.BearerSigningKey = Key;
-                o.BearerLifetime = TimeSpan.FromHours(1);
-                o.ExpireDailyAt = Midnight;
-            },
-            clock);
-
-        var issue = await harness.Services.GetRequiredService<IBearerSignIn>().SignIn(Owner, Password, "203.0.113.7", Cancel);
-        var token = new JwtSecurityTokenHandler().ReadJwtToken(issue.Token);
-        var sessionId = Guid.Parse(token.Claims.Single(c => c.Type == "sid").Value);
-        var rowExpires = await ExpiresAsync(harness, sessionId);
-        clock.Advance(TimeSpan.FromMinutes(10));
-        var atMidnight = await Sessions(harness).ResumeForTokenAsync(sessionId, Cancel);
-
-        Assert.Equal(NextMidnight, issue.ExpiresAt);
-        Assert.Equal(NextMidnight.UtcDateTime, token.ValidTo);
-        Assert.Equal(NextMidnight, rowExpires);
-        Assert.Null(atMidnight);
-    }
-
-    [Fact]
-    public async Task The_login_endpoint_s_cookie_and_bearer_token_end_at_midnight()
+    public async Task The_login_endpoint_s_cookie_ends_at_midnight()
     {
         using var zone = AmbientClock.UseZone(Budapest);
         var clock = new ManualClock(TenToMidnight);
         using var app = new EndpointApp(
             services: s => s.AddSingleton<TimeProvider>(clock),
-            auth: o =>
-            {
-                o.Bearer = true;
-                o.BearerSigningKey = Key;
-                o.ExpireDailyAt = Midnight;
-            },
+            auth: o => o.ExpireDailyAt = Midnight,
             flowContext: true);
         using var browser = app.Client();
         using var registered = await PostAsync(
             browser, AuthApi.Register, new { email = Owner, password = Password, firstRunToken = EndpointApp.Token });
 
         using var remembered = await PostAsync(browser, AuthApi.Login, new { email = Owner, password = Password, remember = true });
-        using var withToken = await PostAsync(app.Client(), AuthApi.Login, new { email = Owner, password = Password }, bearer: true);
-        var body = await withToken.Content.ReadFromJsonAsync<JsonElement>(Cancel);
         clock.Advance(TimeSpan.FromMinutes(9));
         using var beforeMidnight = await browser.GetAsync(AuthApi.DefaultPrefix + AuthApi.Me, Cancel);
         clock.Advance(TimeSpan.FromMinutes(1));
@@ -172,7 +134,6 @@ public sealed class ExpireDailyAtTests
 
         Assert.Equal(HttpStatusCode.OK, registered.StatusCode);
         Assert.Contains("expires=Fri, 07 Dec 2040 23:00:00 GMT", SetCookie(remembered), StringComparison.OrdinalIgnoreCase);
-        Assert.Equal(600, body.GetProperty("expiresIn").GetInt32());
         Assert.Equal(HttpStatusCode.OK, beforeMidnight.StatusCode);
         Assert.NotEqual(HttpStatusCode.OK, atMidnight.StatusCode);
     }
@@ -199,18 +160,13 @@ public sealed class ExpireDailyAtTests
         return expires.Utc;
     }
 
-    private static async Task<HttpResponseMessage> PostAsync(HttpClient client, string route, object body, bool bearer = false)
+    private static async Task<HttpResponseMessage> PostAsync(HttpClient client, string route, object body)
     {
         using var request = new HttpRequestMessage(HttpMethod.Post, AuthApi.DefaultPrefix + route)
         {
             Content = JsonContent.Create(body),
         };
         request.Headers.Add(RaskAuthDefaults.RequestHeader, "1");
-        if (bearer)
-        {
-            request.Headers.Add(AuthApi.AuthModeHeader, AuthApi.BearerMode);
-        }
-
         return await client.SendAsync(request, Cancel);
     }
 

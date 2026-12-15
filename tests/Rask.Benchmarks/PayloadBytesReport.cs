@@ -4,10 +4,11 @@ using System.Text;
 using Rask.Benchmarks.Infrastructure;
 using Rask.Core;
 using Rask.Core.Live;
+using Rask.Testing;
 
 namespace Rask.Benchmarks;
 
-using static Rask.Benchmarks.Markup;
+using static Rask.Markup;
 
 // One-shot report (NOT a BenchmarkDotNet benchmark) that prints the *headline*
 // metric for the Rask perf pass: how many bytes go over the wire for one
@@ -23,7 +24,7 @@ using static Rask.Benchmarks.Markup;
 //   KeyedList100Reorder ≤ 500 bytes
 //   TextNodeUpdate      ≤ 100 bytes
 // — the targets that justify the "Rask is a real Blazor competitor" claim.
-internal static partial class PayloadBytesReport
+internal abstract partial class PayloadBytesReport : ComponentTest
 {
     private const string Header = "Scenario,FullPayloadBytes,DiffPayloadBytes,DiffOpCount";
 

@@ -3,7 +3,7 @@ using Rask.Values;
 
 namespace Rask.Core.Tests.Forms;
 
-using static Rask.Core.Tests.Markup;
+using static Rask.Markup;
 
 // What a form registers by itself: the model's own Rules() where it has some, and nothing over a plain model — no
 // attribute pass, no discovered validator, so a form over a plain model stays synchronous.
@@ -15,7 +15,7 @@ public sealed class FormBuiltInValidatorsTests
         var model = new Plain();
         EditContext? form = null;
 
-        Page.Render(() => Form.Model(model)[Input.Bind(() => model.Name), Test.EditContextProbe(c => form = c)]);
+        Rendered.Render(() => Form.Model(model)[Input.Bind(() => model.Name), Test.EditContextProbe(c => form = c)]);
 
         Assert.False(form!.HasAsyncValidator(typeof(RulesFieldValidator)));
         Assert.False(form.HasAsyncValidator(typeof(StoreRuleValidator)));
@@ -27,7 +27,7 @@ public sealed class FormBuiltInValidatorsTests
     {
         var model = new Ruled();
         EditContext? form = null;
-        var page = Page.Render(() => Form.Model(model)[Input.Bind(() => model.Name), Test.EditContextProbe(c => form = c)]);
+        var page = Rendered.Render(() => Form.Model(model)[Input.Bind(() => model.Name), Test.EditContextProbe(c => form = c)]);
 
         page.Render();
         page.Render();
@@ -41,7 +41,7 @@ public sealed class FormBuiltInValidatorsTests
     {
         var model = new Plain();
         var saved = 0;
-        var page = Page.Render(() => Form.Model(model).OnSubmit(_ => saved++)[Input.Bind(() => model.Name)]);
+        var page = Rendered.Render(() => Form.Model(model).OnSubmit(_ => saved++)[Input.Bind(() => model.Name)]);
 
         await page.On("form").Submit();
 

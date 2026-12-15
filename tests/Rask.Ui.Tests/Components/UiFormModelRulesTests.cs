@@ -1,11 +1,11 @@
 using Microsoft.EntityFrameworkCore;
 using Rask.Core;
 using Rask.Data;
-using Page = Rask.Testing.Page;
+using Rendered = Rask.Testing.Rendered;
 
 namespace Rask.UiTests.Components;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     <c>IRules</c> on an entry's generated request given rules of its own (<c>Crew.CreateRequest</c>). Each problem lands under the bound member, as a field
@@ -24,7 +24,7 @@ public sealed class UiFormModelRulesTests : IDisposable
     public async Task A_requests_own_rule_refuses_its_submit_under_the_bound_member_and_nothing_is_stored()
     {
         await using var database = await StartAsync();
-        var page = Page.Visit(Create);
+        var page = Rendered.Visit(Create);
 
         await page.On("#name").Change(Crew.Mutineer);
         await page.On("form").Submit();
@@ -38,7 +38,7 @@ public sealed class UiFormModelRulesTests : IDisposable
     public async Task A_request_its_rules_keep_is_stored()
     {
         await using var database = await StartAsync();
-        var page = Page.Visit(Create);
+        var page = Rendered.Visit(Create);
 
         await page.On("#name").Change("Grace");
         await page.On("form").Submit();

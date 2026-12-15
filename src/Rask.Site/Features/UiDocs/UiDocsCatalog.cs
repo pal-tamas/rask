@@ -49,10 +49,10 @@ internal static class UiDocsCatalog
         "sidebar");
 
     public static UiDocsEntry AppFrame { get; } = new(
-        Routes.UiAppFramePage(), "App frame", Layouts,
-        "App frame in C#: Ui.AppFrame",
-        "An app's whole frame in one line: the menu in Flux's sidebar, breadcrumbs back to a list as it was left, the "
-        + "signed-in user and a sign-out that asks first.");
+        Routes.UiAppFramePage(), "App layout", Layouts,
+        "App layout in C#: Flux's sidebar layout, whole",
+        "An app's whole layout from Flux's parts: the menu in the sidebar, a one-press sign-out in the profile menu, and "
+        + "each page with its own breadcrumbs.");
 
     public static UiDocsEntry Accordion { get; } = new(
         Routes.UiAccordionPage(), "Accordion", Components,

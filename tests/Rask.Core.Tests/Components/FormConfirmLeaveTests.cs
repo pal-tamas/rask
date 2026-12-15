@@ -4,7 +4,7 @@ using Rask.Core.Forms;
 
 namespace Rask.Core.Tests.Components;
 
-using static Rask.Core.Tests.Markup;
+using static Rask.Markup;
 
 internal sealed class Draft
 {
@@ -57,7 +57,7 @@ public partial class FormConfirmLeaveTests
     public async Task A_form_never_told_to_confirm_leaving_carries_no_guard_even_after_a_save()
     {
         var model = new Draft { Title = "Notes" };
-        var page = Page.Render(() => Form.Model(model).OnSubmit(_ => { })[Input.Bind(() => model.Title)]);
+        var page = Rendered.Render(() => Form.Model(model).OnSubmit(_ => { })[Input.Bind(() => model.Title)]);
 
         await page.On("form").Submit();
 
@@ -68,7 +68,7 @@ public partial class FormConfirmLeaveTests
     [Fact]
     public async Task A_guarded_form_nobody_has_submitted_carries_no_saved_mark()
     {
-        var page = Page.Render(new DraftPage());
+        var page = Rendered.Render(new DraftPage());
 
         await page.On("#title").Change("Notes");
 
@@ -80,7 +80,7 @@ public partial class FormConfirmLeaveTests
     public async Task Each_accepted_submit_changes_the_saved_mark_the_browser_reads()
     {
         var draft = new DraftPage();
-        var page = Page.Render(draft);
+        var page = Rendered.Render(draft);
         await page.On("#title").Change("Notes");
 
         await page.On("form").Submit();
@@ -96,7 +96,7 @@ public partial class FormConfirmLeaveTests
     public async Task A_submit_validation_refuses_leaves_the_saved_mark_as_it_was()
     {
         var draft = new DraftPage();
-        var page = Page.Render(draft);
+        var page = Rendered.Render(draft);
 
         await page.On("form").Submit();
 
@@ -108,7 +108,7 @@ public partial class FormConfirmLeaveTests
     public async Task A_submit_whose_handler_throws_leaves_the_saved_mark_as_it_was()
     {
         var draft = new DraftPage { SaveFails = true };
-        var page = Page.Render(draft);
+        var page = Rendered.Render(draft);
         await page.On("#title").Change("Notes");
 
         await page.On("form").Submit();

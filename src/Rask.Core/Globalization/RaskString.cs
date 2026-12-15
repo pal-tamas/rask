@@ -698,17 +698,13 @@ public enum RaskString
     /// <summary>What a delete in <c>Ui.FormButtons</c> or <c>Ui.RowActions</c> asks when it is given no question of its own.</summary>
     RemoveQuestion,
 
-    /// <summary>A menu item's <c>.SignOut()</c>: its words where it is given none, and the title of the question it asks.</summary>
-    SignOut,
-
-    /// <summary>What a menu item's <c>.SignOut()</c> asks before the reader is signed out.</summary>
-    SignOutQuestion,
+    // 232 and 233 were SignOut and SignOutQuestion, a menu item's retired .SignOut() step (RASK364): never reused.
 
     /// <summary>
     ///     What a page says, inside the app's layout, at an address no page answers: the built-in not-found page's
     ///     sentence, and <c>Ui.NotFound</c>'s.
     /// </summary>
-    PageNotFound,
+    PageNotFound = 234,
 
     /// <summary>A list row's menu item, in <c>Ui.RowActions</c>, that opens it to be looked at.</summary>
     RowActionsView,
@@ -780,8 +776,8 @@ public enum RaskString
     FiltersSelectedCount,
 
     /// <summary>
-    ///     The title a <c>Ui.AppFrame</c>'s unsaved-changes dialog stands above the form's question when the frame is given
-    ///     no <c>LeaveHeading</c> of its own.
+    ///     A title for the layout's unsaved-changes dialog in the catalog's words, for a layout that titles it:
+    ///     <c>Ui.ConfirmLeave.Heading(RaskStrings.Get(RaskString.ConfirmLeaveHeading, "Unsaved changes"))</c>.
     /// </summary>
     ConfirmLeaveHeading,
 

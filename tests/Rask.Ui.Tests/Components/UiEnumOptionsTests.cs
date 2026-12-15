@@ -1,5 +1,5 @@
 using System.ComponentModel.DataAnnotations;
-using Page = Rask.Testing.Page;
+using Rendered = Rask.Testing.Rendered;
 
 namespace Rask.UiTests.Components;
 
@@ -34,7 +34,7 @@ public class UiEnumOptionsTests
     {
         var account = new Account();
 
-        var html = Page.Render(() => Ui.Select.Bind(() => account.Owner)).Html.AsText();
+        var html = Rendered.Render(() => Ui.Select.Bind(() => account.Owner)).Html.AsText();
 
         var representative = html.IndexOf(">Képviselő<", StringComparison.Ordinal);
         var applicant = html.IndexOf(">Kérelmező<", StringComparison.Ordinal);
@@ -48,7 +48,7 @@ public class UiEnumOptionsTests
     {
         var account = new Account();
 
-        var html = Page.Render(() => Ui.Select.Bind(() => account.Maybe)).Html.AsText();
+        var html = Rendered.Render(() => Ui.Select.Bind(() => account.Maybe)).Html.AsText();
 
         var empty = html.IndexOf("value=\"\"></option>", StringComparison.Ordinal);
         Assert.True(empty >= 0 && empty < html.IndexOf(">Képviselő<", StringComparison.Ordinal), html);
@@ -59,7 +59,7 @@ public class UiEnumOptionsTests
     {
         var account = new Account();
 
-        var html = Page.Render(() => Ui.Select.Bind(() => account.Owner)[
+        var html = Rendered.Render(() => Ui.Select.Bind(() => account.Owner)[
             Ui.SelectOption.Value(AccountOwnerKind.Kerelmezo)["Applicant"]
         ]).Html.AsText();
 
@@ -72,7 +72,7 @@ public class UiEnumOptionsTests
     {
         var account = new Account();
 
-        var html = Page.Render(() => Ui.RadioGroup.Bind(() => account.Owner).Label("Owner")).Html.AsText();
+        var html = Rendered.Render(() => Ui.RadioGroup.Bind(() => account.Owner).Label("Owner")).Html.AsText();
 
         var representative = html.IndexOf("Képviselő", StringComparison.Ordinal);
         var applicant = html.IndexOf("Kérelmező", StringComparison.Ordinal);

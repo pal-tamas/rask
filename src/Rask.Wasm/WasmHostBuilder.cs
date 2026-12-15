@@ -296,6 +296,15 @@ public sealed class WasmHostBuilder
     internal ServiceProvider BuildServices()
     {
         BrowserConsoleLoggerProvider.AddIfNoneRegistered(Services);
+
+        // The app's own classes its pages and components ask for (AppServiceRegistry), after everything Program.cs said:
+        // TryAdd, so one it registered itself wins. The app's module initializer writes the list, so it runs first.
+        if (_app is { } app)
+        {
+            System.Runtime.CompilerServices.RuntimeHelpers.RunModuleConstructor(app.ManifestModule.ModuleHandle);
+        }
+
+        AppServiceRegistry.AddTo(Services);
         var provider = Services.BuildServiceProvider();
 
         // The app's language, which its text is ordered in (RaskCulture.App); the visitor's is pinned as the process's

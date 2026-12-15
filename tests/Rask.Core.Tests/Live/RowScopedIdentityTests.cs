@@ -15,7 +15,7 @@ public partial class RowScopedIdentityTests
     [Fact]
     public async Task A_late_delete_in_an_unkeyed_component_of_a_keyed_row_deletes_its_own_row_after_the_row_above_went()
     {
-        var page = Page.Render(new RowScopedSuppliers());
+        var page = Rendered.Render(new RowScopedSuppliers());
         var bothman = page.HandlerIdFor("tr:has-text(\"Bothman\") button.remove", "click");
 
         await page.On("tr:has-text(\"Aminoff\") button.remove").Click();
@@ -27,7 +27,7 @@ public partial class RowScopedIdentityTests
     [Fact]
     public async Task A_late_delete_reaches_its_own_row_after_the_rows_were_reordered()
     {
-        var page = Page.Render(new RowScopedSuppliers());
+        var page = Rendered.Render(new RowScopedSuppliers());
         var aminoff = page.HandlerIdFor("tr:has-text(\"Aminoff\") button.remove", "click");
 
         page.Instance.Change(() => page.Instance.Names.Reverse());
@@ -40,7 +40,7 @@ public partial class RowScopedIdentityTests
     [Fact]
     public async Task A_late_delete_reaches_its_own_row_when_the_key_is_written_after_the_rows_children()
     {
-        var page = Page.Render(new RowScopedSuppliers { KeyLast = true });
+        var page = Rendered.Render(new RowScopedSuppliers { KeyLast = true });
         var bothman = page.HandlerIdFor("tr:has-text(\"Bothman\") button.remove", "click");
 
         await page.On("tr:has-text(\"Aminoff\") button.remove").Click();
@@ -52,7 +52,7 @@ public partial class RowScopedIdentityTests
     [Fact]
     public async Task What_an_unkeyed_component_holds_itself_stays_with_its_row_when_a_row_above_goes()
     {
-        var page = Page.Render(new RowScopedSuppliers());
+        var page = Rendered.Render(new RowScopedSuppliers());
         await page.On("tr:has-text(\"Bothman\") button.count").Click();
         await page.On("tr:has-text(\"Bothman\") button.count").Click();
 
@@ -66,7 +66,7 @@ public partial class RowScopedIdentityTests
     [Fact]
     public async Task Two_components_of_one_type_in_a_row_are_each_their_own_by_their_order_in_the_row()
     {
-        var page = Page.Render(new RowScopedSuppliers { TwoCounters = true });
+        var page = Rendered.Render(new RowScopedSuppliers { TwoCounters = true });
         var second = page.FindAll("tr:has-text(\"Bothman\") button.count")[1].Attribute("data-rask-on-click")!;
         await page.Invoke(second);
 
@@ -80,7 +80,7 @@ public partial class RowScopedIdentityTests
     [Fact]
     public async Task A_late_press_in_a_nested_keyed_row_acts_on_its_own_line_after_a_line_and_a_group_above_went()
     {
-        var page = Page.Render(new RowScopedOrders());
+        var page = Rendered.Render(new RowScopedOrders());
         var late = page.HandlerIdFor("li[data-rask-key=\"b2\"] button.remove", "click");
 
         await page.On("li[data-rask-key=\"b1\"] button.remove").Click();
@@ -94,7 +94,7 @@ public partial class RowScopedIdentityTests
     [Fact]
     public async Task An_unkeyed_component_beside_the_keyed_rows_keeps_its_instance_as_the_rows_come_and_go()
     {
-        var page = Page.Render(new RowScopedSuppliers { CounterBeside = true });
+        var page = Rendered.Render(new RowScopedSuppliers { CounterBeside = true });
         await page.On("#beside button.count").Click();
 
         page.Instance.Change(() => page.Instance.Names.Remove("Aminoff"));
@@ -108,7 +108,7 @@ public partial class RowScopedIdentityTests
     [Fact]
     public void Re_rendering_unchanged_keyed_rows_builds_no_component_again()
     {
-        var page = Page.Render(new RowScopedSuppliers { TwoCounters = true });
+        var page = Rendered.Render(new RowScopedSuppliers { TwoCounters = true });
         page.Instance.Change(() => { });
         page.Render();
         var built = RowScopedCounter.Built;
@@ -126,7 +126,7 @@ public partial class RowScopedIdentityTests
     [Fact]
     public async Task Without_a_key_a_component_keeps_its_place_in_the_list_rather_than_its_item()
     {
-        var page = Page.Render(new RowScopedSuppliers { Unkeyed = true });
+        var page = Rendered.Render(new RowScopedSuppliers { Unkeyed = true });
         await page.On("tr:has-text(\"Aminoff\") button.count").Click();
 
         page.Instance.Change(() => page.Instance.Names.Remove("Aminoff"));

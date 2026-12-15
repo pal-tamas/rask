@@ -137,7 +137,7 @@ internal static partial class BigTableReport
             builder.WebHost.UseTestServer();
             builder.Logging.ClearProviders();
             builder.Services.AddRouting();
-            builder.Services.AddRask(configureServer: o => o.UnconnectedSessionGracePeriod = TimeSpan.FromMilliseconds(50));
+            builder.AddRask(configureServer: o => o.UnconnectedSessionGracePeriod = TimeSpan.FromMilliseconds(50));
             _app = builder.Build();
             _app.UseRouting();
             _app.UseWebSockets();

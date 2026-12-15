@@ -192,3 +192,5 @@ Rask.Server.Response
 static Rask.Server.Response.SeeOther(string! url) -> Microsoft.AspNetCore.Http.IResult!
 Rask.Server.DataMode.DataCallSites
 static Rask.Server.DataMode.DataCallSites.Register(Microsoft.Extensions.DependencyInjection.IServiceCollection! services, string! op, bool writes, System.Func<System.Text.Json.JsonElement, System.Security.Claims.ClaimsPrincipal!, System.IServiceProvider!, System.Threading.CancellationToken, System.Threading.Tasks.ValueTask<System.ReadOnlyMemory<byte>>>! run) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+Rask.Server.RaskHostBuilderExtensions
+static Rask.Server.RaskHostBuilderExtensions.AddRask<TBuilder>(this TBuilder builder, System.Action<Rask.Core.Live.RaskLiveOptions!>? configure = null, System.Action<Rask.Server.RaskServerOptions!>? configureServer = null, System.Action<Rask.Core.Globalization.RaskCultureOptions!>? configureCulture = null, string? culture = null, string? timeZone = null, Rask.StoredTimes? storedTimes = null) -> TBuilder

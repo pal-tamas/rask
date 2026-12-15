@@ -3,7 +3,7 @@ using Rask.Testing;
 
 namespace Rask.UiTests.Components;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     <c>Ui.Field.Bind</c> over a <c>DateTime</c> its shape says is a day — typed as a date, or a
@@ -28,7 +28,7 @@ public sealed partial class UiFieldMomentDayTests
             : null);
     }
 
-    private static Page Field(Delivery delivery, System.Linq.Expressions.Expression<Func<DateTime?>> member) =>
+    private static Rendered Field(Delivery delivery, System.Linq.Expressions.Expression<Func<DateTime?>> member) =>
         Acting.Render(() => Form.Model(delivery)[Ui.Field.Bind(member).Placeholder("Pick a day")]);
 
     [Fact]
@@ -36,7 +36,7 @@ public sealed partial class UiFieldMomentDayTests
     {
         var shift = new Shift { Started = new DateTime(2025, 3, 14, 8, 30, 0, DateTimeKind.Unspecified) };
 
-        var page = Page.Render(() => Form.Model(shift)[Ui.Field.Bind(() => shift.Started).Label("Started")]);
+        var page = Rendered.Render(() => Form.Model(shift)[Ui.Field.Bind(() => shift.Started).Label("Started")]);
 
         Assert.Equal("2025-03-14", page.Find(Day).Attribute("value"));
         Assert.False(page.Exists("[data-ui-time-picker]"));

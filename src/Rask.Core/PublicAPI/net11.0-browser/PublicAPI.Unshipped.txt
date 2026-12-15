@@ -4229,7 +4229,7 @@ Rask.Core.Globalization.RaskString.TimePickerMinutePlaceholder = 63 -> Rask.Core
 Rask.Core.Globalization.RaskString.TimePickerPlaceholder = 60 -> Rask.Core.Globalization.RaskString
 Rask.Core.Globalization.RaskString.ValidationColor = 132 -> Rask.Core.Globalization.RaskString
 Rask.Core.Globalization.RaskString.ValidationDate = 110 -> Rask.Core.Globalization.RaskString
-Rask.Core.Globalization.RaskString.ValidationDigits = 263 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.ValidationDigits = 274 -> Rask.Core.Globalization.RaskString
 Rask.Core.Globalization.RaskString.ValidationNumber = 108 -> Rask.Core.Globalization.RaskString
 Rask.Core.Globalization.RaskString.ValidationNumberRange = 109 -> Rask.Core.Globalization.RaskString
 Rask.Core.Globalization.RaskString.ValidationRequired = 106 -> Rask.Core.Globalization.RaskString
@@ -20536,38 +20536,36 @@ static Rask.Format.Money(decimal amount) -> string!
 static Rask.Format.Money(Rask.Values.Money! money) -> string!
 static Rask.Format.Number(decimal value, int? atMost) -> string!
 static Rask.Format.Number(double value, int? atMost) -> string!
-Rask.Core.Globalization.RaskString.SignOut = 221 -> Rask.Core.Globalization.RaskString
-Rask.Core.Globalization.RaskString.SignOutQuestion = 222 -> Rask.Core.Globalization.RaskString
-Rask.Core.Globalization.RaskString.PageNotFound = 223 -> Rask.Core.Globalization.RaskString
-Rask.Core.Globalization.RaskString.RowActionsView = 224 -> Rask.Core.Globalization.RaskString
-Rask.Core.Globalization.RaskString.SelectChoose = 225 -> Rask.Core.Globalization.RaskString
-Rask.Core.Globalization.RaskString.FormTabsInvalid = 226 -> Rask.Core.Globalization.RaskString
-Rask.Core.Globalization.RaskString.ChartLine = 227 -> Rask.Core.Globalization.RaskString
-Rask.Core.Globalization.RaskString.ChartArea = 228 -> Rask.Core.Globalization.RaskString
-Rask.Core.Globalization.RaskString.ChartBar = 229 -> Rask.Core.Globalization.RaskString
-Rask.Core.Globalization.RaskString.ChartScatter = 230 -> Rask.Core.Globalization.RaskString
-Rask.Core.Globalization.RaskString.ChartPie = 231 -> Rask.Core.Globalization.RaskString
-Rask.Core.Globalization.RaskString.ChartDonut = 232 -> Rask.Core.Globalization.RaskString
-Rask.Core.Globalization.RaskString.Chart = 233 -> Rask.Core.Globalization.RaskString
-Rask.Core.Globalization.RaskString.ChartNoData = 234 -> Rask.Core.Globalization.RaskString
-Rask.Core.Globalization.RaskString.ChartDataPoints = 235 -> Rask.Core.Globalization.RaskString
-Rask.Core.Globalization.RaskString.ChartDataPoint = 236 -> Rask.Core.Globalization.RaskString
-Rask.Core.Globalization.RaskString.ChartSlices = 237 -> Rask.Core.Globalization.RaskString
-Rask.Core.Globalization.RaskString.ChartSlice = 238 -> Rask.Core.Globalization.RaskString
-Rask.Core.Globalization.RaskString.ChartValueRange = 239 -> Rask.Core.Globalization.RaskString
-Rask.Core.Globalization.RaskString.ChartColumnValue = 240 -> Rask.Core.Globalization.RaskString
-Rask.Core.Globalization.RaskString.ChartColumnSeries = 241 -> Rask.Core.Globalization.RaskString
-Rask.Core.Globalization.RaskString.ChartColumnRow = 242 -> Rask.Core.Globalization.RaskString
-Rask.Core.Globalization.RaskString.ChartColumnDate = 243 -> Rask.Core.Globalization.RaskString
-Rask.Core.Globalization.RaskString.ChartColumnLabel = 244 -> Rask.Core.Globalization.RaskString
-Rask.Core.Globalization.RaskString.FiltersSelectedCount = 245 -> Rask.Core.Globalization.RaskString
-Rask.Core.Globalization.RaskString.ConfirmLeaveHeading = 246 -> Rask.Core.Globalization.RaskString
-Rask.Core.Globalization.RaskString.FilterRangeFrom = 247 -> Rask.Core.Globalization.RaskString
-Rask.Core.Globalization.RaskString.FilterRangeTo = 248 -> Rask.Core.Globalization.RaskString
-Rask.Core.Globalization.RaskString.FilterRangeAtLeast = 249 -> Rask.Core.Globalization.RaskString
-Rask.Core.Globalization.RaskString.FilterRangeAtMost = 250 -> Rask.Core.Globalization.RaskString
-Rask.Core.Globalization.RaskString.FilterRangeBetween = 251 -> Rask.Core.Globalization.RaskString
-Rask.Core.Globalization.RaskString.ToastClose = 252 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.PageNotFound = 234 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.RowActionsView = 235 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.SelectChoose = 236 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.FormTabsInvalid = 237 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.ChartLine = 238 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.ChartArea = 239 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.ChartBar = 240 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.ChartScatter = 241 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.ChartPie = 242 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.ChartDonut = 243 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.Chart = 244 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.ChartNoData = 245 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.ChartDataPoints = 246 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.ChartDataPoint = 247 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.ChartSlices = 248 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.ChartSlice = 249 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.ChartValueRange = 250 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.ChartColumnValue = 251 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.ChartColumnSeries = 252 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.ChartColumnRow = 253 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.ChartColumnDate = 254 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.ChartColumnLabel = 255 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.FiltersSelectedCount = 256 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.ConfirmLeaveHeading = 257 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.FilterRangeFrom = 258 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.FilterRangeTo = 259 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.FilterRangeAtLeast = 260 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.FilterRangeAtMost = 261 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.FilterRangeBetween = 262 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.ToastClose = 263 -> Rask.Core.Globalization.RaskString
 Rask.CachedFragments
 Rask.CachedOptions
 Rask.CachedOptions.CachedOptions() -> void
@@ -20636,13 +20634,13 @@ Rask.Core.Reader.Now.get -> System.DateTimeOffset
 Rask.Core.Reader.TimeZone.get -> System.TimeZoneInfo!
 Rask.Core.Reader.Today.get -> System.DateOnly
 static Rask.Core.Reader.NetworkOf(System.Net.IPAddress? address) -> string!
-Rask.Core.Globalization.RaskString.ValidationNumberMin = 253 -> Rask.Core.Globalization.RaskString
-Rask.Core.Globalization.RaskString.ValidationNumberMax = 254 -> Rask.Core.Globalization.RaskString
-Rask.Core.Globalization.RaskString.ValidationDecimals = 255 -> Rask.Core.Globalization.RaskString
-Rask.Core.Globalization.RaskString.ValidationRangeAfter = 257 -> Rask.Core.Globalization.RaskString
-Rask.Core.Globalization.RaskString.FieldRequired = 258 -> Rask.Core.Globalization.RaskString
-Rask.Core.Globalization.RaskString.ValidationChangedSince = 259 -> Rask.Core.Globalization.RaskString
-Rask.Core.Globalization.RaskString.ValidationRangeNotBefore = 256 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.ValidationNumberMin = 264 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.ValidationNumberMax = 265 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.ValidationDecimals = 266 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.ValidationRangeAfter = 268 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.FieldRequired = 269 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.ValidationChangedSince = 270 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.ValidationRangeNotBefore = 267 -> Rask.Core.Globalization.RaskString
 Rask.Core.Forms.FieldKind
 Rask.Core.Forms.FieldKind.Choice = 6 -> Rask.Core.Forms.FieldKind
 Rask.Core.Forms.FieldKind.Day = 3 -> Rask.Core.Forms.FieldKind
@@ -20874,7 +20872,7 @@ Rask.Core.Forms.FieldShape.AutoComplete.get -> string?
 Rask.Core.Forms.FieldShape.AutoComplete.init -> void
 Rask.Core.Forms.FieldShape.InputMode.get -> Rask.Core.InputMode?
 Rask.Core.Forms.FieldShape.InputMode.init -> void
-Rask.Core.Globalization.RaskString.ValidationWebAddress = 262 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.ValidationWebAddress = 273 -> Rask.Core.Globalization.RaskString
 Rask.Values.Email
 Rask.Values.Email.Email(Rask.Values.Email! original) -> void
 Rask.Values.Email.Email(string! Value, int MaxLength = 254, int MinLength = 0, string? Message = null, bool Trim = true, bool Upper = false, bool Lower = false, bool Required = true) -> void
@@ -20941,8 +20939,8 @@ Rask.Core.Forms.FieldShape.NullText.get -> string?
 Rask.Core.Forms.FieldShape.NullText.init -> void
 Rask.Core.Forms.FieldShape.Listed.get -> bool
 Rask.Core.Forms.FieldShape.Listed.init -> void
-Rask.Core.Globalization.RaskString.TableCellYes = 260 -> Rask.Core.Globalization.RaskString
-Rask.Core.Globalization.RaskString.TableCellNo = 261 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.TableCellYes = 271 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.TableCellNo = 272 -> Rask.Core.Globalization.RaskString
 Rask.Core.Forms.OperationForm<TInput>
 Rask.Core.Forms.OperationForm<TInput>.this[System.Func<TInput!, System.Collections.Generic.IEnumerable<Rask.Core.Component?>!>! fields].get -> Rask.Core.Forms.OperationForm<TInput!>!
 Rask.Core.Forms.OperationForm<TInput>.Missing(Rask.Core.Component? missing) -> Rask.Core.Forms.OperationForm<TInput!>!
@@ -20964,11 +20962,11 @@ static Rask.Core.Forms.OperationForms.Of<TInput>(object? identity, System.Func<S
 Rask.Core.Forms.IOperationFormHost
 Rask.Core.Forms.IOperationFormHost.Missing.get -> Rask.Core.Component?
 Rask.Core.Forms.IOperationFormHost.Saved(object? saved) -> System.Threading.Tasks.Task!
-Rask.Core.Globalization.RaskString.EditorNew = 264 -> Rask.Core.Globalization.RaskString
-Rask.Core.Globalization.RaskString.EditorEdit = 265 -> Rask.Core.Globalization.RaskString
-Rask.Core.Globalization.RaskString.EditorNotFound = 266 -> Rask.Core.Globalization.RaskString
-Rask.Core.Globalization.RaskString.EditorDelete = 267 -> Rask.Core.Globalization.RaskString
-Rask.Core.Globalization.RaskString.EditorDeleteQuestion = 268 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.EditorNew = 275 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.EditorEdit = 276 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.EditorNotFound = 277 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.EditorDelete = 278 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.EditorDeleteQuestion = 279 -> Rask.Core.Globalization.RaskString
 Rask.Values.Change<T>
 Rask.Values.Change<T>.Applied(T? current) -> T?
 Rask.Values.Change<T>.Change() -> void
@@ -20982,7 +20980,7 @@ static Rask.Values.Change<T>.Clear.get -> Rask.Values.Change<T>
 static Rask.Values.Change<T>.Keep.get -> Rask.Values.Change<T>
 static Rask.Values.Change<T>.Set(T value) -> Rask.Values.Change<T>
 static Rask.Core.Forms.RaskValidation.RegisterClearing(System.Type! modelType, System.Func<string!, string?>! clearedBy) -> void
-Rask.Core.Globalization.RaskString.ChangeClear = 269 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.ChangeClear = 280 -> Rask.Core.Globalization.RaskString
 ~override Rask.Values.Change<T>.Equals(object obj) -> bool
 ~override Rask.Values.Change<T>.ToString() -> string
 override Rask.Values.Change<T>.GetHashCode() -> int
@@ -21020,7 +21018,7 @@ const Rask.Values.Upload.DefaultMaxSize = 52428800 -> long
 override Rask.Values.Upload.ToString() -> string!
 static Rask.Values.Upload.Of(string! name, byte[]! content, string! contentType = "application/octet-stream") -> Rask.Values.Upload!
 static Rask.Values.Upload.Read(Rask.Core.Forms.IRaskFile! file, long maxSize = 52428800, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Values.Upload!>!
-Rask.Core.Globalization.RaskString.FileTooLarge = 270 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.FileTooLarge = 281 -> Rask.Core.Globalization.RaskString
 static Rask.Values.Problem.At<T>(System.Linq.Expressions.Expression<System.Func<T>!>! member, string! message) -> Rask.Values.Problem
 static Rask.Core.Forms.RaskValidation.RegisterHiddenFields(System.Type! modelType, System.Func<string!, bool>! isHidden) -> void
 Rask.Core.HTMLInputElement<T>.Defer.set -> void
@@ -21099,26 +21097,26 @@ Rask.Core.Forms.FieldShape.Lower.init -> void
 Rask.Core.Forms.FieldShape.Normalize.get -> System.Func<string!, string!>?
 Rask.Core.Forms.FieldShape.Normalize.init -> void
 virtual Rask.Values.Text.Normalize(string! text) -> string!
-Rask.Core.Globalization.RaskString.SelectAll = 271 -> Rask.Core.Globalization.RaskString
-Rask.Core.Globalization.RaskString.ValidationFileEmpty = 272 -> Rask.Core.Globalization.RaskString
-Rask.Core.Globalization.RaskString.ValidationFileTooLarge = 273 -> Rask.Core.Globalization.RaskString
-Rask.Core.Globalization.RaskString.ValidationFileContent = 274 -> Rask.Core.Globalization.RaskString
-Rask.Core.Globalization.RaskString.ValidationDeletedSince = 275 -> Rask.Core.Globalization.RaskString
-Rask.Core.Globalization.RaskString.ValidationInUse = 277 -> Rask.Core.Globalization.RaskString
-Rask.Core.Globalization.RaskString.ValidationTaken = 276 -> Rask.Core.Globalization.RaskString
-Rask.Core.Globalization.RaskString.ValidationNoSuch = 278 -> Rask.Core.Globalization.RaskString
-Rask.Core.Globalization.RaskString.NoSuchKey = 279 -> Rask.Core.Globalization.RaskString
-Rask.Core.Globalization.RaskString.MoneyCurrencyUnknown = 280 -> Rask.Core.Globalization.RaskString
-Rask.Core.Globalization.RaskString.MoneyCountryUnknown = 281 -> Rask.Core.Globalization.RaskString
-Rask.Core.Globalization.RaskString.MoneyPricingRate = 282 -> Rask.Core.Globalization.RaskString
-Rask.Core.Globalization.RaskString.MoneyPricingNet = 283 -> Rask.Core.Globalization.RaskString
-Rask.Core.Globalization.RaskString.MoneyCurrencyMismatch = 284 -> Rask.Core.Globalization.RaskString
-Rask.Core.Globalization.RaskString.AccountNameTaken = 285 -> Rask.Core.Globalization.RaskString
-Rask.Core.Globalization.RaskString.AccountEmailTaken = 286 -> Rask.Core.Globalization.RaskString
-Rask.Core.Globalization.RaskString.AccountEmailInvalid = 287 -> Rask.Core.Globalization.RaskString
-Rask.Core.Globalization.RaskString.AccountNameLength = 288 -> Rask.Core.Globalization.RaskString
-Rask.Core.Globalization.RaskString.AccountPasswordTooShort = 289 -> Rask.Core.Globalization.RaskString
-Rask.Core.Globalization.RaskString.AccountPasswordTooLong = 290 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.SelectAll = 282 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.ValidationFileEmpty = 283 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.ValidationFileTooLarge = 284 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.ValidationFileContent = 285 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.ValidationDeletedSince = 286 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.ValidationInUse = 288 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.ValidationTaken = 287 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.ValidationNoSuch = 289 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.NoSuchKey = 290 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.MoneyCurrencyUnknown = 291 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.MoneyCountryUnknown = 292 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.MoneyPricingRate = 293 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.MoneyPricingNet = 294 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.MoneyCurrencyMismatch = 295 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.AccountNameTaken = 296 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.AccountEmailTaken = 297 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.AccountEmailInvalid = 298 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.AccountNameLength = 299 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.AccountPasswordTooShort = 300 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.AccountPasswordTooLong = 301 -> Rask.Core.Globalization.RaskString
 Rask.Decimals
 Rask.Decimals.extension(double)
 Rask.Decimals.extension(double).ToDecimal() -> decimal
@@ -21297,8 +21295,8 @@ Rask.Core.Forms.QueryForm<T>.ChangedMeanwhile(System.Func<System.Action!, Rask.C
 Rask.Core.RaskSeed_Form.Model<T>(Rask.Core.Query<T!>! query) -> Rask.Core.Forms.QueryForm<T!>!
 Rask.Core.Forms.RequestRules
 static Rask.Core.Forms.RequestRules.Check(object! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<Rask.Wire.FieldFailure!>!>
-Rask.Core.Globalization.RaskString.FormChangedMeanwhile = 291 -> Rask.Core.Globalization.RaskString
-Rask.Core.Globalization.RaskString.FormReload = 292 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.FormChangedMeanwhile = 302 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.FormReload = 303 -> Rask.Core.Globalization.RaskString
 Rask.Core.Globalization.RaskString.ValidationTaxNumber = 325 -> Rask.Core.Globalization.RaskString
 Rask.Core.Globalization.RaskString.ClearedOnSave = 333 -> Rask.Core.Globalization.RaskString
 Rask.Core.Globalization.RaskString.ClearUndo = 334 -> Rask.Core.Globalization.RaskString
@@ -21445,3 +21443,5 @@ Rask.AriaRequiredSteps
 static Rask.AriaRequiredSteps.AriaRequired<T>(this T! element, System.Func<bool>! when) -> T!
 Rask.Values.IRules
 Rask.Values.IRules.Rules() -> System.Collections.Generic.IAsyncEnumerable<Rask.Values.Problem>!
+Rask.Core.AppServiceRegistry
+static Rask.Core.AppServiceRegistry.Replace(object! groupKey, System.Action<Microsoft.Extensions.DependencyInjection.IServiceCollection!>! register) -> void

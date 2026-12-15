@@ -180,13 +180,31 @@ public static partial class RaskEndpointExtensions
     ///     <paramref name="timeZone" /> names no zone this machine knows, or <paramref name="storedTimes" /> is
     ///     <see cref="StoredTimes.Local" /> and no zone is named.
     /// </exception>
+    /// <remarks>
+    ///     A host wired by hand calls <c>builder.AddRask(…)</c> on its builder instead
+    ///     (RASK372): this overload registers the app's own classes its pages ask for here and now, so one of them the
+    ///     app registers after this call sits beside a second registration.
+    /// </remarks>
     public static IServiceCollection AddRask(this IServiceCollection services,
         Action<RaskLiveOptions>? configure = null,
         Action<RaskServerOptions>? configureServer = null,
         Action<RaskCultureOptions>? configureCulture = null,
         string? culture = null,
         string? timeZone = null,
-        StoredTimes? storedTimes = null)
+        StoredTimes? storedTimes = null) =>
+        AddRaskServices(services, appServicesNow: true, configure, configureServer, configureCulture, culture, timeZone,
+            storedTimes);
+
+    // AddRask's whole body. `appServicesNow` is false for the builder's AddRask, which registers the app's own classes
+    // when the host is built instead (RaskHostBuilderExtensions).
+    internal static IServiceCollection AddRaskServices(IServiceCollection services,
+        bool appServicesNow,
+        Action<RaskLiveOptions>? configure,
+        Action<RaskServerOptions>? configureServer,
+        Action<RaskCultureOptions>? configureCulture,
+        string? culture,
+        string? timeZone,
+        StoredTimes? storedTimes)
     {
         ArgumentNullException.ThrowIfNull(services);
         ConfigureClock(services, timeZone, storedTimes);
@@ -204,10 +222,7 @@ public static partial class RaskEndpointExtensions
 
         AddOptionsAndKeyRing(services, configure, configureServer);
         AddSessionHosting(services);
-        // What the host registers for a session is the session's; every other scoped service is made per event.
-        var sessionServices = services.Count;
-        AddSessionServices(services, configureCulture);
-        SessionScoped.Since(services, sessionServices, SessionForwards);
+        AddSessionAndAppServices(services, configureCulture, appServicesNow);
 
         // Behind a proxy (Rask:BehindProxy, which `rask deploy` sets), its X-Forwarded-Proto/-For rewrite the request
         // FIRST — registered before every other startup filter, so a hand-wired host gets it as RaskApp does.
@@ -236,7 +251,7 @@ public static partial class RaskEndpointExtensions
         // it. Here rather than in RaskApp, so a hand-wired host prints with no call of its own; AddRaskPdf is idempotent.
         Core.Printing.PdfLoader.TryAttach(services);
 
-        // A test is running this app's Program.cs (Page.Visit): a server that opens no socket, and the started app
+        // A test is running this app's Program.cs (Rendered.Visit): a server that opens no socket, and the started app
         // handed to the test rather than served. Every Rask server app comes through here, however it is wired.
         if (AppCapture.Current is { } capture)
         {
@@ -246,6 +261,22 @@ public static partial class RaskEndpointExtensions
         }
 
         return services;
+    }
+
+    private static void AddSessionAndAppServices(
+        IServiceCollection services, Action<RaskCultureOptions>? configureCulture, bool appServicesNow)
+    {
+        // What the host registers for a session is the session's; every other scoped service is made per event.
+        var sessionServices = services.Count;
+        AddSessionServices(services, configureCulture);
+        SessionScoped.Since(services, sessionServices, SessionForwards);
+
+        // The app's own classes its pages and components ask for (AppServiceRegistry): after the session's window, so each
+        // is scoped exactly as a Program.cs AddScoped would be, and by TryAdd, so one Program.cs registered itself wins.
+        if (appServicesNow)
+        {
+            AppServiceRegistry.AddTo(services);
+        }
     }
 
     // The app's wall clock and how its database keeps moments: the zone first, which keeping the wall clock needs. What

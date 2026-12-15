@@ -79,6 +79,16 @@ public class DesignTimeFactoryGeneratorTests
                     string? timeZone = null,
                     Rask.StoredTimes? storedTimes = null) => services;
             }
+
+            public static class RaskHostBuilderExtensions
+            {
+                public static TBuilder AddRask<TBuilder>(
+                    this TBuilder builder,
+                    string? culture = null,
+                    string? timeZone = null,
+                    Rask.StoredTimes? storedTimes = null)
+                    where TBuilder : class => builder;
+            }
         }
 
         """;
@@ -285,6 +295,28 @@ public class DesignTimeFactoryGeneratorTests
                 {
                     public static void Wire(Microsoft.Extensions.DependencyInjection.IServiceCollection services) =>
                         services.AddRask(culture: "hu", timeZone: "Europe/Budapest");
+                }
+            }
+            """;
+
+        var run = Run(source);
+
+        Assert.Empty(run.GeneratedCompileErrors());
+        Assert.Contains(AddsRask + "\"hu\", timeZone: \"Europe/Budapest\", storedTimes: null);", run.GeneratedSource("__RaskDesignTimeFactory.Shop.ShopDb"), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_hand_wired_app_s_zone_reaches_dotnet_ef_from_the_builder_s_AddRask_call()
+    {
+        var source = ShopDb + """
+            namespace Shop
+            {
+                using Rask.Server;
+
+                public static class Wiring
+                {
+                    public static void Wire(Microsoft.AspNetCore.Builder.WebApplicationBuilder builder) =>
+                        builder.AddRask(culture: "hu", timeZone: "Europe/Budapest");
                 }
             }
             """;

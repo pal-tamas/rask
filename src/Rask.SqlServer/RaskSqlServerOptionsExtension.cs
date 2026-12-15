@@ -47,16 +47,14 @@ internal sealed class RaskSqlServerOptionsExtension(SqlServerOptions options, Sq
     [DynamicDependency(DynamicallyAccessedMemberTypes.PublicConstructors, typeof(RaskSqlServerMigrationsSqlGenerator))]
     [DynamicDependency(DynamicallyAccessedMemberTypes.PublicConstructors, typeof(SqlServerMomentDayTranslator))]
     [DynamicDependency(DynamicallyAccessedMemberTypes.PublicConstructors, typeof(ZonedQueryCacheKeys<SqlServerCompiledQueryCacheKeyGenerator>))]
-    [DynamicDependency(DynamicallyAccessedMemberTypes.PublicConstructors, typeof(SqlServerInTextOrderTranslator))]
     [DynamicDependency(DynamicallyAccessedMemberTypes.PublicConstructors, typeof(RaskSqlServerQuerySqlGeneratorFactory))]
     [DynamicDependency(DynamicallyAccessedMemberTypes.PublicConstructors, typeof(RelationalModelUpFront))]
     public void ApplyServices(IServiceCollection services)
     {
-        // The app's language: what InTextOrder() writes, what a new database is created in, and — where the database's
+        // The app's language: what a new database is created in, and — where the database's
         // own collation is another — what every text ORDER BY says. Added, not tried, for the factory: the provider
         // registers its own, and the last registration wins.
         services.AddSingleton(TextOrder);
-        new EntityFrameworkRelationalServicesBuilder(services).TryAdd<IMethodCallTranslatorPlugin, SqlServerInTextOrderTranslator>();
         if (TextOrder.OrdersByCollation)
         {
             services.AddSingleton<IQuerySqlGeneratorFactory, RaskSqlServerQuerySqlGeneratorFactory>();

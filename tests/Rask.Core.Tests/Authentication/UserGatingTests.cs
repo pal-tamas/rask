@@ -6,7 +6,7 @@ using Rask.Core.Authentication;
 
 namespace Rask.Core.Tests.Authentication;
 
-using static Rask.Core.Tests.Markup;
+using static Rask.Markup;
 
 // Injecting IUserProvider and reading .Current (resolved from the active render scope) is the
 // imperative way to gate content (the declarative counterpart is the Authorize component — see

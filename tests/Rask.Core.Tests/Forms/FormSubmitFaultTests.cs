@@ -12,7 +12,7 @@ using Rask.Wire;
 
 namespace Rask.Core.Tests.Forms;
 
-using static Rask.Core.Tests.Markup;
+using static Rask.Markup;
 
 // A save that throws something which names no field — the app's own exception, a DataAnnotations ValidationException
 // included, which Rask no longer reads as a refusal — or a refusal of Rask's own (FieldsRefused) out of the store, on a form written the ordinary way, with a fixed list of children.

@@ -61,6 +61,10 @@ An assistant writes every Rask app in one style ([domain modelling](domain.md)),
   (`FuelingMoment.FromLocal(local, zone)`, `moment.LocalIn(zone)`); a package's namespace is its name (`Rask.Jobs`,
   `Rask.Xlsx`, `Rask.Outbox`); a value object is a `record`, never a class.
 - **Reads answer the read face, writes the aggregate**: `X.Where(…)` gives `XRead` rows to show, `X.Find(id)` the `X` to change.
+- **A rule a query asks is a getter, written once**: `public bool Counts => MergedParentId == null && State == FuelingState.Normal;`
+  on the aggregate, then `Fueling.Where(f => f.Counts)`, `OrderBy(f => f.Quantity)`, `HasIndex(…).Where(f => f.Counts)` —
+  Rask writes the body into the SQL (a sum over children a correlated `SUM`, an `Any` an `EXISTS`). Never repeat the
+  condition in each query or in a helper; a body calling an app method is RASK297 where the query reads it.
 - **The one row that names this one is a `HasOne<X>`** (`public HasOne<Content> Content { get; }`), or a
   `BelongsToThrough<X, Via>` through a link (`public BelongsToThrough<Tank, TankPistol> Tank { get; }`) — never a hand-written
   `TankPistol.Where(l => l.Pistol == id).Select(l => l.Tank)`: the read face reads `pistol.Tank?.Name`, a query
@@ -74,6 +78,15 @@ An assistant writes every Rask app in one style ([domain modelling](domain.md)),
   column header and "Nincs ilyen jármű." all read it — write no `.Label(…)` that repeats it,
   and never `[DisplayName]` (read nowhere, RASK131).
 - **The form is the operation's**: `Form.For(Supply.Update, id)`, with no rule repeated on the form.
+- **The layout is Flux's sidebar layout, written out** ([an app's layout](ui-kit.md#an-apps-layout)): `Ui.Sidebar`
+  with its brand, `Ui.SidebarNav` and a `Ui.Dropdown` profile menu, `Ui.Header` for a phone, `Ui.Main[Outlet]`, and
+  `Ui.Toast`, `Ui.ConfirmLeave`, `Ui.Confirm` placed once. Breadcrumbs are each page's own `Ui.Breadcrumbs`. Signing out
+  is a menu item running `User.SignOut()` — one press, no question, no sign-out page and no GET endpoint. There is no
+  `Ui.AppFrame` ([RASK362](diagnostics.md#rask362)).
+- **A component never takes a `DbContext`** (RASK331, an Error on every host) and reads only in a `Query(…)` — a
+  service's own state too, with `.On<E>()` (RASK260). The rest of what keeps a page from moving to the browser —
+  `<RaskRender>wasm|auto</RaskRender>` — is RASK332–RASK336, an Info while the app is `server`; `rask doctor
+  --render auto` lists it ([render modes](render-modes.md#getting-an-app-ready)).
 - **Another aggregate changes from a domain event** (`Raise` + a one-line handler calling that aggregate's entry);
   two in one `Db.Transaction(…, manyAggregates: "why")` is [going](domain.md#the-transaction-boundary) — one save is one
   aggregate; write no new one.
@@ -84,11 +97,22 @@ An assistant writes every Rask app in one style ([domain modelling](domain.md)),
   ([code written for one database](data.md#code-written-for-one-database)). A migration that must run alone says
   `b.Exclusive("why")`; an app's `int` keys move to Guid with the migration `rask db add` writes, nothing edited
   ([moving an app's int keys to Guid](data.md#moving-an-apps-int-keys-to-guid)).
+- **An app class a page or component asks for needs no registration**: `OpsPage(OpsStats stats) : Component` — the build
+  registers `OpsStats` scoped, and what it asks for in turn; never write `app.Services.AddScoped<OpsStats>()`. Only an
+  interface or abstract class is registered in `Program.cs` ([RASK367](diagnostics.md#rask367);
+  [app services](getting-started.md#app-services)). A host wired by hand calls `builder.AddRask(…)`, never
+  `builder.Services.AddRask(…)` ([RASK372](diagnostics.md#rask372)).
 - **Tests run on SQLite in memory**: `TestDatabase.Start<AppDbContext>()`, `Test.Refuses(…).At("Field")`,
   `Test.Concurrently`; test data through the app's own entries ([testing the domain](testing.md#testing-the-domain)).
   The tenant is said once, `TestDatabase.Start<AppDbContext>(tenant: acme)` / `database.InTenant(globex)` — no
   `Tenant.Use` per step — and what the table holds is `Company.IgnoreQueryFilters()` (Rask.Testing.Data, test-only: every tenant, deleted rows too),
   never `Set<T>().IgnoreQueryFilters()`.
+- **Markup is written in a component, a test or a mail** — never in a static helper or a job handler
+  ([RASK043](diagnostics.md#rask043), [RASK118](diagnostics.md#rask118)). A test that renders is
+  `public sealed partial class HomePageTests : ComponentTest` with `var page = Render(HomePage);` or
+  `Visit("/orders")` (each a `Rendered`); an email is `public sealed partial class OrderReceiptMail(Order order) : Mail`
+  (`Subject`, `Body()`), sent with `await Mail.To(customer.Email).Send(new OrderReceiptMail(order))`
+  ([mail](mail.md)). There is no generated `<Root>.Markup` class to import.
 - **Browser tests are journeys** on `Rask.Testing.Playwright`: a `…JourneyTests` class of one `[Fact]`,
   `site.Journey(name, user)` and named `journey.Step`s, the kit driven with `page.Fill`/`Submit`, `Listbox.Choose`,
   `RowMenu.Choose`, `Controls.*`, `page.Settled()` — never a helper copied into the app; data arranged in the site's
