@@ -50,7 +50,6 @@ Some diagnostics ship an **IDE quick-fix** (the lightbulb / `Ctrl`+`.`):
 | **RASK194** | declares a `partial` or setter-less `BelongsTo` as `public BelongsTo<X>? X { get; private set; }` (Fix all supported) |
 | **RASK269**, **RASK196** | declares the reference as one `BelongsTo<X>`: `public VehicleId? VehicleId { get; private set; }` (and a hand-written `Vehicle` navigation beside it) → `public BelongsTo<Vehicle>? Vehicle { get; private set; }`, and every use follows — `Vehicle = id`, `x.Vehicle?.Id`, `Where(x => x.Vehicle == id)`, the index and column name the reference's, the `HasOne…HasForeignKey` line gone or `Reference(x => x.Vehicle).OnDelete(…)` (Fix all converts a whole app) |
 | **RASK199** | replaces a `= null!` (or `= default!`) by what is true: deleted on a Rask domain member (`public ChipValidity Valid { get; private set; }`); elsewhere *Make it 'required'* (`public required string Plate { get; init; }`), *Make it nullable* (`string?`), *Make it a positional record* (`public sealed record ExportRow(string Plate, string Company);`, every `new ExportRow { … }` rewritten), or on an options class *Start it as ""* / *Start it as []* (Fix all for each but the record) |
-| **RASK197** | puts the tenant column first in the `NoOverlap` rule's columns (Fix all supported) |
 | **RASK200** | takes `InTextOrder()` out: `OrderBy(d => d.Name.InTextOrder())` → `OrderBy(d => d.Name)`, `TextOrderExtensions.InTextOrder(d.Name)` → `d.Name` (Fix all supported) |
 | **RASK201** | declares the children the one way: `public HasMany<Chip> Chips { get; } = new();` (or `= new HasMany<Chip>()`, or `public partial HasMany<Chip> Chips { get; }`) → `public HasMany<Chip> Chips { get; } = [];` (Fix all supported) |
 | **RASK207** | takes a retired form trait off: `IHasForm` / `IHasUpdateForm` → `IUpdatable` (unless it says it already), `IHasCreateForm` removed (Fix all supported) |
@@ -228,7 +227,7 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK194](#rask194) | Error | A `BelongsTo` cannot be mapped |
 | [RASK195](#rask195) | Error | A `BelongsTo` is loaded with the aggregate that holds it |
 | [RASK196](#rask196) | Info | Another aggregate's plain key held by hand |
-| [RASK197](#rask197) | Warning (Error under `<RaskStrict>`) | A `NoOverlap` rule on a tenant's aggregate leaves the tenant out |
+| [RASK197](#rask197) | Retired | Was: a `NoOverlap` rule leaving the tenant out; the number stays unused |
 | [RASK198](#rask198) | Warning (Error under `<RaskStrict>`) | A factory leaves a member unset |
 | [RASK199](#rask199) | Warning (Error under `<RaskStrict>`) | A member starts as `null!` |
 | [RASK200](#rask200) | Warning | `InTextOrder()` is obsolete: a bare `OrderBy` is in the app's language |
@@ -287,11 +286,11 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK320](#rask320) | Error | An entity is the part of more than one parent |
 | [RASK321](#rask321) | Error | A delete cascades across aggregates |
 | [RASK322](#rask322) | Error | A static method of one aggregate writes another |
-| [RASK323](#rask323) | Error | A unique value's type arguments do not say its key |
-| [RASK324](#rask324) | Error | A unique value's condition is no index filter |
+| [RASK323](#rask323) | Error | A unique value's or exclusive range's type arguments do not say its key |
+| [RASK324](#rask324) | Error | A unique value's or exclusive range's condition is no index filter |
 | [RASK325](#rask325) | Warning · quick-fix | A unique index is declared through the builder |
 | [RASK326](#rask326) | Warning · quick-fix | The Id of an optional reference is read without proof it is set |
-| [RASK327](#rask327) | Error | A unique value's condition reads another entity |
+| [RASK327](#rask327) | Error | A unique value's or exclusive range's condition reads another entity |
 | [RASK349](#rask349) | Error · quick-fix | Rask.Cqrs is retired |
 | [RASK350](#rask350) | Warning | An `[OffThread]` method is taken as a delegate |
 | [RASKVAL001](#raskval001) | Error | Two validators for the same model |
@@ -4454,23 +4453,12 @@ relationship that cascaded by EF Core's default becomes `NoAction` unless `Refer
 
 ## RASK197
 
-**A `NoOverlap` rule on a tenant's aggregate leaves the tenant out** · Warning (Error under `<RaskStrict>`)
+**Retired** — the number stays unused.
 
-An aggregate says `IBelongsTo<Tenant>`, and its configuration declares a `NoOverlap(…)` rule whose columns leave the
-tenant out. Rask adds nothing to the rule ([multi-tenancy.md](multi-tenancy.md#an-index-is-what-you-write)), so it
-holds across **all** tenants: one partner's booking refuses another's, and the refusal tells the second partner the
-period is taken elsewhere. The tenant column is `TenantId`.
-
-```csharp
-b.NoOverlap(x => x.Room, x => x.Period, "The room is booked then.");                     // ⚠ RASK197
-b.NoOverlap(x => new { x.TenantId, x.Room }, x => x.Period, "The room is booked then."); // ✓ one tenant's rows
-```
-
-**Fix:** put the tenant column first (**quick-fix available**, Fix all included), or, when the rule IS meant across
-every tenant, say so with the reason: `.AcrossTenants("why")`.
-
-A unique value is not reported here: it says its tenant among its type arguments —
-`Unique<Tenant>` on `DriverName` — and with none it is unique across every tenant on purpose ([RASK325](#rask325)).
+It reported a `NoOverlap` rule on a tenant's aggregate that left the tenant out. `b.NoOverlap(…)` is gone: a range says
+its rule of itself, `Exclusive<…>`, and the tenant is a type argument — none means across tenants, on purpose
+([data.md](data.md#non-overlapping-ranges), [multi-tenancy.md](multi-tenancy.md#an-index-is-what-you-write)). The compiler's
+CS1061 at an old `b.NoOverlap(…)` call has a quick-fix that writes the `Exclusive<…>` for you, where the key can say it.
 
 ## RASK198
 
@@ -5800,7 +5788,7 @@ is a part, derive it from `Entity<TId>`. For many of another aggregate, keep a l
 
 ## RASK323
 
-**A unique value's type arguments do not say its key** · Error
+**A unique value's or exclusive range's type arguments do not say its key** · Error
 
 A value object saying `Unique<…>` of itself is unique within what its type arguments name (none: every tenant): the tenant (`Tenant`, the type the aggregate's `IBelongsTo<Tenant>` names, or any `ITenant`),
 and an aggregate the row belongs to or refers to — its one `BelongsTo<X>`, its parent, or its `XId`. Reported when:
@@ -5823,9 +5811,27 @@ public sealed partial record InvoiceNumber(string Value) : Text(Value), Unique<P
 
 **Fix:** name what the row holds once, or declare the index in `Configure` when the key is not one the type can say.
 
+The same holds for a range saying `Exclusive<…>` (up to four arguments): the tenant, an aggregate the row references or a
+child's parent, or a value type the row holds in exactly one property. Reported when the type is not a range (a record
+deriving from `Range`, or a `DateRange`), an argument is a type the row neither belongs to, references nor holds once, or
+the row holds it twice:
+
+```csharp
+public sealed partial record ChipPeriod(DateTime From, DateTime? To) : Range(From, To), Exclusive<ChipCode, Tenant>;
+
+public sealed class Chip : Aggregate<ChipId>, IBelongsTo<Tenant>
+{
+    public ChipCode Code { get; private set; }
+    public ChipCode Replaces { get; private set; }     // ❌ RASK323: ChipCode is held twice
+    public ChipPeriod Period { get; private set; }
+}
+```
+
+**Fix:** hold the value once, or name an aggregate the row references instead.
+
 ## RASK324
 
-**A unique value's condition is no index filter** · Error
+**A unique value's or exclusive range's condition is no index filter** · Error
 
 A value object's `UniqueWhen<TEntity>.When` becomes the unique index's filter, which every database holds only as the
 row's own columns compared with constants, joined by `&&`. A method call, a `||`, or a value read from outside the row —
@@ -5843,6 +5849,17 @@ public static Expression<Func<QueuedFile, bool>> When => p => p.State == Waiting
 ```
 
 **Fix:** say the condition as columns and constants: a stored flag the row keeps, an enum compared with `==` / `!=`.
+
+An exclusive range's `ExclusiveWhen<TEntity>.When` is read the same way — the row's columns against constants, joined by `&&`:
+
+```csharp
+public sealed partial record ChipPeriod(DateTime From, DateTime? To) : Range(From, To),
+    Exclusive<ChipCode, Tenant>, ExclusiveWhen<Chip>
+{
+    public static Expression<Func<Chip, bool>> When => c => c.DriverId != null;                 // ✓
+    // public static Expression<Func<Chip, bool>> When => c => c.Since > DateTime.UtcNow;       // ❌ RASK324
+}
+```
 
 ## RASK325
 
@@ -5878,7 +5895,7 @@ key's last part: `Unique<Provider, Country, Tenant>` on `Number`.
 
 ## RASK327
 
-**A unique value's condition reads another entity** · Error
+**A unique value's or exclusive range's condition reads another entity** · Error
 
 A value object saying `UniqueWhen<TEntity>` is unique among the rows its `When` keeps, which are `TEntity`'s. Held by
 any other entity (its `When` reads another entity than the one holding it), its index would have no filter to read:
@@ -5893,6 +5910,18 @@ public sealed class Upload : Aggregate<UploadId>, IBelongsTo<Tenant>
 ```
 
 **Fix:** hold it on `TEntity` only, or give the other entity a value object of its own.
+
+An `ExclusiveWhen<TEntity>` range held by another entity is the same error:
+
+```csharp
+public sealed partial record ChipPeriod(DateTime From, DateTime? To) : Range(From, To), Exclusive<ChipCode>, ExclusiveWhen<Chip> { … }
+
+public sealed class Badge : Aggregate<BadgeId>
+{
+    public ChipPeriod Period { get; private set; }   // ❌ RASK327: ChipPeriod's When reads Chip
+}
+```
+
 ## RASK320
 
 **An entity is the part of more than one parent** · Error
@@ -5914,8 +5943,8 @@ public sealed class Driver : Aggregate<DriverId>   { public HasMany<DriverChip> 
 public sealed class Vehicle : Aggregate<VehicleId> { public HasMany<VehicleChip> Chips { get; } = []; }   // ✓ one parent
 ```
 
-A rule that spans the parents (a chip is held by one holder at a time) is not a reason to share the type: declare it on
-each child with `b.NoOverlap(...).WithinRootTenant()` ([Non-overlapping ranges](data.md#non-overlapping-ranges)).
+A rule that spans the parents (a chip is held by one holder at a time) is not a reason to share the type: give each
+child the range saying `Exclusive<ChipCode, Tenant>` ([Non-overlapping ranges](data.md#non-overlapping-ranges)).
 
 **Or build the aggregate around the invariant** — for a row that is genuinely shared. What the two parents shared is a
 thing of its own — the chip, its code unique in the tenant — so it becomes the aggregate, and who holds it becomes its

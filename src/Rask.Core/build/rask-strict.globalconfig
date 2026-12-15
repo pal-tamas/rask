@@ -45,12 +45,6 @@ dotnet_diagnostic.RASK145.severity = error
 # error, since PostgreSQL refuses a DateTime that is not UTC only when the row is saved.
 dotnet_diagnostic.RASK147.severity = error
 
-# A NoOverlap rule on a tenant's aggregate whose columns leave the tenant out (RASK197): it holds across every tenant
-# and one tenant's range refuses another's. A warning everywhere else; under <RaskStrict> an error — the quick-fix puts
-# TenantId first, and .AcrossTenants("why") states a crossing that is the rule. A unique value says its tenant by its
-# type, Unique<T, Tenant>, and is never reported.
-dotnet_diagnostic.RASK197.severity = error
-
 # A catch of KeyNotFoundException around a Rask read or write, or of InvalidOperationException around a Rask First or
 # Find (RASK298): Rask throws NotFound for a missing row, so the catch compiles and catches nothing. A warning
 # everywhere else; under <RaskStrict> an error — the quick-fix deletes an empty catch and catches NotFound otherwise.

@@ -11,4 +11,7 @@ internal enum UniquePartKind
 
     /// <summary>An aggregate the row names — its parent, or a reference.</summary>
     Aggregate,
+
+    /// <summary>A value the row holds in one property of its own (an exclusive range's key only).</summary>
+    Value,
 }

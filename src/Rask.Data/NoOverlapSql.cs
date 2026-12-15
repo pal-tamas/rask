@@ -9,7 +9,8 @@ namespace Rask.Data;
 /// <remarks>
 ///     <para>
 ///         <b>PostgreSQL</b>: an exclusion constraint over <c>btree_gist</c> — <c>key WITH =</c> for each key column and
-///         the half-open range <c>WITH &amp;&amp;</c>, filtered by the rule's rows. A NULL in the key is never equal, a NULL
+///         the range <c>WITH &amp;&amp;</c> — half-open, <c>'[)'</c>, or a <c>DateRange</c>'s whole days, <c>'[]'</c> — filtered
+///         by the rule's rows. A NULL in the key is never equal, a NULL
 ///         end is unbounded and an empty range overlaps nothing — PostgreSQL's own semantics, which the other two follow.
 ///         The extension is created first (<c>IF NOT EXISTS</c>: it is a trusted one, so the database's owner may).
 ///     </para>
@@ -55,7 +56,7 @@ internal static class NoOverlapSql
     private static IEnumerable<string> Postgres(NoOverlapRule rule, ITable table)
     {
         var parts = rule.Keys.Select(static k => $"{Pg(k)} WITH =")
-            .Append($"{RangeOf(table, rule.From)}({Pg(rule.From)}, {Pg(rule.To)}, '[)') WITH &&");
+            .Append($"{RangeOf(table, rule.From)}({Pg(rule.From)}, {Pg(rule.To)}, '{(rule.Inclusive ? "[]" : "[)")}') WITH &&");
         var where = rule.Rows.Length > 0 ? $" WHERE ({rule.Rows})" : "";
 
         yield return "CREATE EXTENSION IF NOT EXISTS btree_gist;";
@@ -86,7 +87,7 @@ internal static class NoOverlapSql
         var same = rule.Keys.Count == 0 ? "1 = 1" : string.Join(" AND ", rule.Keys.Select(static k => $"x.{Ss(k)} = n.{Ss(k)}"));
         var self = string.Join(" AND ", primaryKey.Select(static k => $"x.{Ss(k)} = n.{Ss(k)}"));
         var was = string.Join(" AND ", primaryKey.Select(static k => $"o.{Ss(k)} = n.{Ss(k)}"));
-        var (from, to) = (Ss(rule.From), Ss(rule.To));
+        var (from, to, before) = (Ss(rule.From), Ss(rule.To), rule.Before);
 
         // What stood may stand: a row is asked when it is new, when the rule did not hold it before, or when its key or
         // its range changed — compared as INTERSECT compares, NULL alike to NULL. An update of anything else leaves a
@@ -113,8 +114,8 @@ internal static class NoOverlapSql
                     JOIN (SELECT * FROM {Ss(table.Name, table.Schema)} WITH (UPDLOCK, HOLDLOCK) WHERE {live}) AS x ON {same}
                     WHERE NOT ({self})
                       AND ({changed})
-                      AND (n.{to} IS NULL OR n.{from} < n.{to}) AND (x.{to} IS NULL OR x.{from} < x.{to})
-                      AND (n.{to} IS NULL OR x.{from} < n.{to}) AND (x.{to} IS NULL OR n.{from} < x.{to}))
+                      AND (n.{to} IS NULL OR n.{from} {before} n.{to}) AND (x.{to} IS NULL OR x.{from} {before} x.{to})
+                      AND (n.{to} IS NULL OR x.{from} {before} n.{to}) AND (x.{to} IS NULL OR n.{from} {before} x.{to}))
                     THROW {SqlServerError}, N'{name}', 1;
             END;
             """);

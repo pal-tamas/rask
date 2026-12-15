@@ -820,11 +820,6 @@ public sealed partial class ReadModelGenerator : IIncrementalGenerator
             AppendAggregateWalk(s, shape, query);
         }
 
-        if (choices)
-        {
-            AppendStoreSentences(s, shape, read);
-        }
-
         s.AppendLine("}");
     }
 
@@ -866,35 +861,6 @@ public sealed partial class ReadModelGenerator : IIncrementalGenerator
         s.AppendLine("        /// <summary>The same walk, <paramref name=\"size\" /> aggregates to a page instead of 500.</summary>");
         s.Append("        public ").Append(pages).AppendLine(" InPagesOf(int size) =>");
         s.Append("            ").Append(open).AppendLine(".InPagesOf(size);");
-        s.AppendLine("    }");
-    }
-
-    // The store rules' sentences that name a row, typed by this face: NoOverlap(…, held => …). It forwards to Rask.Data's
-    // generic overload, whose type arguments a lambda's untyped parameter could not supply.
-    private static void AppendStoreSentences(StringBuilder s, ReadShape shape, string read) =>
-        AppendNoOverlap(s, shape.SourceTypeName, read);
-
-    // NoOverlap(key, range, held => …) and NoOverlap(key, from, to, held => …) on the entity, `held` typed by this face.
-    private static void AppendNoOverlap(StringBuilder s, string source, string read)
-    {
-        const string Rule = "global::Rask.Data.NoOverlapBuilder<";
-        var entity = "global::Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<" + source + ">";
-        var member = "global::System.Linq.Expressions.Expression<global::System.Func<" + source + ", object?>> ";
-        var sentence = "global::System.Func<" + read + ", string> message";
-        var call = "global::Rask.Data.NoOverlapBuilderExtensions.NoOverlap<" + source + ", " + read + ">(entity, ";
-
-        s.AppendLine();
-        s.Append("    extension(").Append(entity).AppendLine(" entity)");
-        s.AppendLine("    {");
-        s.AppendLine("        /// <summary>No two rows with the same key may overlap in the range; a refused row is told which row it overlaps.</summary>");
-        s.Append("        public ").Append(Rule).Append(source).Append("> NoOverlap(").Append(member).Append("key, ").Append(member)
-            .Append("range, ").Append(sentence).AppendLine(") =>");
-        s.Append("            ").Append(call).AppendLine("key, range, message);");
-        s.AppendLine();
-        s.AppendLine("        /// <summary>No two rows with the same key may overlap between the two ends; a refused row is told which row it overlaps.</summary>");
-        s.Append("        public ").Append(Rule).Append(source).Append("> NoOverlap(").Append(member).Append("key, ").Append(member)
-            .Append("from, ").Append(member).Append("to, ").Append(sentence).AppendLine(") =>");
-        s.Append("            ").Append(call).AppendLine("key, from, to, message);");
         s.AppendLine("    }");
     }
 

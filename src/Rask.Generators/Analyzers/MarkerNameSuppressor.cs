@@ -9,7 +9,8 @@ namespace Rask.Generators.Analyzers;
 /// <summary>
 ///     RASKSUP005 — suppresses "an interface's name starts with I" (the .NET analyzers' <b>CA1715</b>, Sonar's <b>S101</b>,
 ///     the IDE's naming rule <b>IDE1006</b>) on the value-object markers Rask names as what a value IS, not as an
-///     interface: <c>record DriverName(string Value) : Text(Value), Unique&lt;Tenant&gt;;</c>.
+///     interface: <c>record DriverName(string Value) : Text(Value), Unique&lt;Tenant&gt;;</c>,
+///     <c>record ChipPeriod(DateTime From, DateTime? To) : Range(From, To), Exclusive&lt;ChipCode, Tenant&gt;;</c>.
 /// </summary>
 /// <remarks>
 ///     <para>
@@ -34,10 +35,12 @@ public sealed class MarkerNameSuppressor : DiagnosticSuppressor
     internal static readonly ImmutableHashSet<string> Markers = ImmutableHashSet.Create(
         StringComparer.Ordinal,
         "Rask.Values.Unique",
-        "Rask.Values.UniqueWhen");
+        "Rask.Values.UniqueWhen",
+        "Rask.Values.Exclusive",
+        "Rask.Values.ExclusiveWhen");
 
     private const string Justification =
-        "A Rask value-object marker is named as what the value is (Unique<Tenant>), on purpose without the I prefix.";
+        "A Rask value-object marker is named as what the value is (Unique<Tenant>, Exclusive<Tenant>), on purpose without the I prefix.";
 
     private static readonly SuppressionDescriptor DotNet = new("RASKSUP005", "CA1715", Justification);
 

@@ -154,7 +154,8 @@ public sealed partial class ModelRegistryGenerator : IIncrementalGenerator
             secrets,
             hashedValues,
             UniquesOf(symbol),
-            InitializersOf(symbol, ctx.SemanticModel));
+            InitializersOf(symbol, ctx.SemanticModel),
+            ExclusivesOf(symbol));
     }
 
     // The child entities this aggregate holds. Needed because tenancy is declared on the ROOT and a child
@@ -743,6 +744,7 @@ public sealed partial class ModelRegistryGenerator : IIncrementalGenerator
             var paths = entity.ValueObjects.Where(p => !p.Types.Any(idTypes.Contains)).ToList();
             EmitComplexProperties(source, Local(entity), paths, depth: 0, indent: "        ");
             EmitUniques(source, Local(entity), entity.Uniques);
+            EmitExclusives(source, Local(entity), entity.Exclusives);
         }
 
         source.AppendLine("    }");
@@ -1133,5 +1135,6 @@ public sealed partial class ModelRegistryGenerator : IIncrementalGenerator
         EquatableArray<string> Secrets,
         EquatableArray<string> HashedValues,
         EquatableArray<UniqueSpec> Uniques,
-        EquatableArray<InitializerSpec> Initializers);
+        EquatableArray<InitializerSpec> Initializers,
+        EquatableArray<ExclusiveSpec> Exclusives);
 }

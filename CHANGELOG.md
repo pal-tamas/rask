@@ -395,6 +395,43 @@ them until tagged releases begin.
     administration tenant as none. Rails: `before_action`; Laravel: the tenancy route middleware.
 
 ### Changed
+- **BREAKING: a range says it may not overlap in its type — `Exclusive<…>` replaces `b.NoOverlap(…)`** (Rask.Data,
+  Rask.Core, Rask.Batteries.Generators, Rask.Generators; owner, 2026-12-10). Exactly as a unique value says `Unique`:
+  `public sealed partial record ChipPeriod(DateTime From, DateTime? To) : Range(From, To), Exclusive<ChipCode, Tenant>;`
+  — no two rows that share what the type arguments name (up to four: the tenant, an aggregate the row references or a
+  child's parent, a value type the row holds in exactly one property) share a moment of the range. Every property of an
+  aggregate or child holding the type gets the rule; the range is a record deriving from `Range` (or a `DateRange`).
+  The tenant is explicit: no tenant argument holds across tenants, on purpose and with no warning. A condition is
+  `ExclusiveWhen<Chip>` on the range (`public static Expression<Func<Chip, bool>> When => c => c.DriverId != null;`),
+  read as an index filter (RASK324) and held by `Chip` only (RASK327); type arguments that say no key are RASK323.
+  Half-open `[start, end)` for a `Range` — and whole days `[from, to]` for a `DateRange`, whose last day is its own, so
+  `[1st..10th]` and `[10th..20th]` now conflict (PostgreSQL `daterange(…, '[]')`) — a null end open, an empty range, a soft-deleted row, "what stood may stand", the PostgreSQL
+  `EXCLUDE` constraint, the SQL Server and SQLite triggers, the dry run and the boot refusal are as they were. The
+  refusal is said under the range's field, with no rule message: a form's dry run, and a save the database refused (the
+  row it met then looked up through a fresh context), say the catalog's new `ValidationOverlapsWith`, naming the row it
+  overlaps — "This period overlaps ABC-123, 3/1/2026 –
+  3/10/2026." / "Ütközik ezzel: ABC-123, 2026. 03. 01. – 2026. 03. 10." — by its title (the new `[Title]` attribute's
+  member, else `Name`, else the type's name; a child by its aggregate's) and its period (`Format.Value`, which now
+  writes a `Range` as its two ends and an open end as `RangeOpenEnded`, "3/1/2026 – open-ended"); only a refusal whose row
+  cannot be found (a race, `ExecuteUpdate`) says the new `ValidationOverlaps` ("This period overlaps another one." / "Ez az időszak ütközik egy
+  másikkal.").
+
+  | Before | After |
+  |---|---|
+  | `b.NoOverlap(c => c.Code, c => c.Period, "Held.");` | `record ChipPeriod(DateTime From, DateTime? To) : Range(From, To), Exclusive<ChipCode>;` |
+  | `b.NoOverlap(…).WithinRootTenant();` | the tenant as a type argument: `Exclusive<ChipCode, Tenant>` |
+  | `b.NoOverlap(…).AcrossTenants("why");` | `Exclusive<ChipCode>` (no tenant argument) |
+  | `b.NoOverlap(…).Where(c => c.DriverId != null);` | `ExclusiveWhen<Chip>` with `When` |
+  | `b.NoOverlap(c => c.Code, c => c.Period, held => ChipTexts.CodeHeldBy(held));` | gone: the catalog's `ValidationOverlapsWith` names the overlapped row |
+  | `b.NoOverlap(x => x.RoomId, x => x.StartsAt, x => x.EndsAt, "…");` | hold the two columns as one range value object |
+  | RASK197 | removed; the number is retired |
+
+  Removed: `NoOverlap(…)` (all overloads, the generated read-face ones), `.Where(…)`, `.WithinRootTenant()`,
+  `.AcrossTenants(…)` on it, analyzer RASK197 with its quick-fix. Migration: a quick-fix on the compiler's CS1061 at an old
+  `b.NoOverlap(key, x => x.Period, "…")` adds `Exclusive<…>` to the range record (a `BelongsTo<X>` key → `X`, `TenantId` →
+  the tenant, a value type held once; `.WithinRootTenant()` → the tenant first) and deletes the line. With `.Where(…)`, the
+  from/to overload, or a key whose type cannot say it (a string, an int foreign key) there is no fix: write it by hand,
+  wrapping the key in a value object.
 - **BREAKING: a unique value says so in its type — `Unique<…>` replaces `IsUnique("…")`** (Rask.Core,
   Rask.Data, Rask.Batteries.Generators). A value object says it of itself, keeping its own base:
   `public sealed partial record LicensePlate(string Value) : Text(Value, MaxLength: 20), Unique<Tenant>;` — every
@@ -426,8 +463,7 @@ them until tagged releases begin.
   | `.IsUnique<Driver, DriverRead>(taken => $"{taken.Name} már …")` | gone: the sentence is the catalog's |
 
   Removed: `IsUnique(message)`, `IsUnique(taken => message)` (and the generated read-face overload), `IndexBuilder.Field(…)`,
-  and `AcrossTenants(reason)` on an index or an alternate key (it stays on `NoOverlap`). EF Core's own `IsUnique()` stays;
-  RASK197 now reads only `NoOverlap` rules.
+  and `AcrossTenants(reason)` on an index or an alternate key. EF Core's own `IsUnique()` stays.
 - **BREAKING: a stored password and a stored secret are value-object kinds, with no `Change<T>` plumbing** (Rask,
   Rask.Data, Rask.Batteries.Generators, Rask.Ui; owner, 2026-12-09).
   - A `Password` held by an aggregate is stored as its salted hash (Rask.Auth's hasher; existing bcrypt and Identity

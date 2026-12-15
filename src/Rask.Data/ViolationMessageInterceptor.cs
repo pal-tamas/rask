@@ -7,7 +7,7 @@ namespace Rask.Data;
 /// <summary>
 ///     Turns a refusal of the database's that the model has a sentence for into the failure a validator
 ///     produces, for every save through the context — Rask's own and plain EF Core's: the violation of a unique
-///     index (a <c>Unique</c> value), of a <c>NoOverlap(…, "…")</c> rule, and the delete of a row that is still referenced
+///     index (a <c>Unique</c> value), of an exclusive range, and the delete of a row that is still referenced
 ///     (<c>OnDelete(behavior, "…")</c>, else the built-in sentence), a row a form's list added whose key points
 ///     nowhere (<c>ActivityIds</c>), and any other row inserted or changed with a reference to no row ("No such vehicle.").
 /// </summary>
@@ -94,7 +94,8 @@ internal sealed class ViolationMessageInterceptor : SaveChangesInterceptor, IDbC
         {
             LaterSaveInterceptors.TellFailed(this, eventData);
 
-            throw violation;
+            // A synchronous save has no other way to ask the database which row it met.
+            throw NoOverlapViolation.NamedAsync(eventData.Context, eventData.Exception, violation, CancellationToken.None).GetAwaiter().GetResult();
         }
 
         base.SaveChangesFailed(eventData);
@@ -108,7 +109,7 @@ internal sealed class ViolationMessageInterceptor : SaveChangesInterceptor, IDbC
         {
             await LaterSaveInterceptors.TellFailedAsync(this, eventData, cancellationToken).ConfigureAwait(false);
 
-            throw violation;
+            throw await NoOverlapViolation.NamedAsync(eventData.Context, eventData.Exception, violation, cancellationToken).ConfigureAwait(false);
         }
 
         await base.SaveChangesFailedAsync(eventData, cancellationToken).ConfigureAwait(false);

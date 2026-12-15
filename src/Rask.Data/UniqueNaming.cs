@@ -6,8 +6,7 @@ namespace Rask.Data;
 /// <summary>
 ///     What a refused unique value says: the sentence made of the [Display] names of the property and its type —
 ///     "Ilyen néven már létezik tartály.", "Ilyen rendszám már létezik: jármű." (<see cref="ModelSentences" />) — in the
-///     reader's language; a fixed sentence an index was declared with; and the neutral sentence a <c>NoOverlap</c> rule
-///     says of a row it cannot name.
+///     reader's language; a fixed sentence an index was declared with; and the neutral sentence of a row it cannot name.
 /// </summary>
 /// <remarks>
 ///     The index carries the property's display name (<see cref="UniqueViolation.Annotation" />), never a sentence: the

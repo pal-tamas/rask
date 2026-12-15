@@ -21,8 +21,6 @@
         database produces only on insert, so it carries 0
       - RASK147 an error (rask-strict.globalconfig): a bare DateTime or DateTimeOffset in the domain, which is a
         Moment or a Day
-      - RASK197 an error (rask-strict.globalconfig): a NoOverlap rule on a tenant's aggregate that leaves the tenant
-        out, so it holds across every tenant; TenantId first, or .AcrossTenants("why")
       - RASK298 an error (rask-strict.globalconfig): a catch of KeyNotFoundException or InvalidOperationException
         around a Rask read or write, which throws NotFound — the catch catches nothing
       - RASK198 and RASK199 errors (rask-strict.globalconfig): a factory leaving unset a member only it sets, and a

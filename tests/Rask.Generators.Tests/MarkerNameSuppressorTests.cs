@@ -7,7 +7,7 @@ using Rask.Generators.Analyzers;
 
 namespace Rask.Generators.Tests;
 
-// RASKSUP005 — the value-object markers (Unique, UniqueWhen) are named without the I prefix on purpose, so "an interface
+// RASKSUP005 — the value-object markers (Unique, UniqueWhen, Exclusive, ExclusiveWhen) are named without the I prefix on purpose, so "an interface
 // starts with I" is suppressed on them, in Rask and in the app, and on nothing else. The .NET analyzers, Sonar and the IDE
 // are stood in for by an analyzer that reports the id on every interface declared without the prefix AND on every
 // interface without it named in a base list: the suppressor keys on the id and the place, not on who reported it.
@@ -56,6 +56,51 @@ public class MarkerNameSuppressorTests
         Assert.False(survives);
     }
 
+    [Theory]
+    [InlineData("CA1715")]
+    [InlineData("S101")]
+    [InlineData("IDE1006")]
+    public async Task An_app_range_saying_Exclusive_of_its_key_hears_no_prefix_warning(string id)
+    {
+        var source = """
+            using System;
+            using Rask.Values;
+            namespace Fleet;
+            public sealed class Tenant { }
+            public sealed partial record ChipCode(string Value) : Text(Value);
+            public sealed partial record ChipPeriod(DateTime From, DateTime? To) : Range(From, To), Exclusive<ChipCode, Tenant>;
+            public sealed partial record Booking(DateTime From, DateTime? To) : Range(From, To), Exclusive;
+            public sealed partial record Shift(DateTime From, DateTime? To) : Range(From, To), Exclusive<Tenant, Tenant, Tenant, Tenant>;
+            """;
+
+        var (reported, survives) = await RunAsync(source, id);
+
+        Assert.True(reported);
+        Assert.False(survives);
+    }
+
+    [Fact]
+    public async Task An_app_range_saying_ExclusiveWhen_of_its_entity_hears_no_prefix_warning()
+    {
+        var source = """
+            using System;
+            using System.Linq.Expressions;
+            using Rask.Values;
+            namespace Fleet;
+            public sealed class Chip { public int? DriverId { get; set; } }
+            public sealed partial record ChipCode(string Value) : Text(Value);
+            public sealed partial record HeldPeriod(DateTime From, DateTime? To) : Range(From, To), Exclusive<ChipCode>, ExclusiveWhen<Chip>
+            {
+                public static Expression<Func<Chip, bool>> When => c => c.DriverId != null;
+            }
+            """;
+
+        var (reported, survives) = await RunAsync(source, "S101");
+
+        Assert.True(reported);
+        Assert.False(survives);
+    }
+
     [Fact]
     public async Task Rasks_own_declarations_of_the_markers_are_spared()
     {
@@ -65,6 +110,9 @@ public class MarkerNameSuppressorTests
             public interface Unique;
             public interface Unique<T1> : Unique;
             public interface UniqueWhen<TEntity> where TEntity : class;
+            public interface Exclusive;
+            public interface Exclusive<T1, T2> : Exclusive;
+            public interface ExclusiveWhen<TEntity> where TEntity : class;
             """;
 
         var (reported, survives) = await RunAsync(source, "CA1715");
@@ -76,6 +124,8 @@ public class MarkerNameSuppressorTests
     [Theory]
     [InlineData("Unique")]
     [InlineData("UniqueWhen")]
+    [InlineData("Exclusive")]
+    [InlineData("ExclusiveWhen")]
     [InlineData("Shape")]
     public async Task An_app_interface_without_the_prefix_still_warns_even_under_a_markers_name(string name)
     {
@@ -110,7 +160,9 @@ public class MarkerNameSuppressorTests
     [Fact]
     public void The_marker_list_is_one_set_of_names_whatever_the_arity()
     {
-        Assert.Equal(["Rask.Values.Unique", "Rask.Values.UniqueWhen"], MarkerNameSuppressor.Markers.OrderBy(static n => n, StringComparer.Ordinal));
+        Assert.Equal(
+            ["Rask.Values.Exclusive", "Rask.Values.ExclusiveWhen", "Rask.Values.Unique", "Rask.Values.UniqueWhen"],
+            MarkerNameSuppressor.Markers.OrderBy(static n => n, StringComparer.Ordinal));
     }
 
     private static async Task<(bool Reported, bool Survives)> RunAsync(string source, string id)

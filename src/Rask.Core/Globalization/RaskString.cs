@@ -955,7 +955,7 @@ public enum RaskString
     ValidationDeletedSince,
 
     /// <summary>
-    ///     What a unique index or a <c>NoOverlap(…, held =&gt; …)</c> rule says when there is no sentence to name the row the
+    ///     What a unique index says when there is no sentence to name the row the
     ///     value collided with — another tenant's, or one that cannot be read (Rask.Data).
     /// </summary>
     ValidationTaken,
@@ -1099,4 +1099,19 @@ public enum RaskString
 
     /// <summary>The link beside <see cref="ClearedOnSave" /> that keeps the stored value after all.</summary>
     ClearUndo = 334,
+
+    /// <summary>
+    ///     What an exclusive range — a range saying <c>Exclusive</c> — says when a save overlaps another row's:
+    ///     "This period overlaps another one." (Rask.Data).
+    /// </summary>
+    ValidationOverlaps = 328,
+
+    /// <summary>
+    ///     What an exclusive range says when a save overlaps a row the save can name: "This period overlaps Ada,
+    ///     3/1/2026 – 3/10/2026.", its <c>{0}</c> the other row's title and <c>{1}</c> its period (Rask.Data).
+    /// </summary>
+    ValidationOverlapsWith = 329,
+
+    /// <summary>A range with no end, as <c>Format.Value</c> writes it: "3/1/2026 – open-ended", its <c>{0}</c> the start.</summary>
+    RangeOpenEnded = 330,
 }

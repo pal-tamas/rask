@@ -923,7 +923,7 @@ says nothing about names, and `ToTable`, `HasColumnName` and `HasDatabaseName` a
 | a unique index or alternate key | `uq_{table}_{columns}` | `uq_users_tenant_key_email` |
 | an index | `ix_{table}_{columns}` | `ix_fuelings_created_at`, and the one every [tenant's aggregate](multi-tenancy.md#every-tenant-table-is-indexed-by-its-tenant) gets: `ix_supplies_tenant_id` |
 | a check constraint the model declares unnamed | `ck_{table}_{name}` | `ck_bookings_ends_after_start` |
-| a [`NoOverlap`](#non-overlapping-ranges) rule | `xc_{table}_{key columns}_{start column}` | `xc_bookings_room_id_starts_at` |
+| an [`Exclusive`](#non-overlapping-ranges) range | `xc_{table}_{key columns}_{start column}` | `xc_bookings_room_id_starts_at` |
 | a column default (SQL Server names it) | `df_{table}_{column}` | `df_jobs_awaited` |
 
 - **The table is the class's, never the `DbSet`'s**: `public DbSet<Fueling> Tankolasok` still maps `fuelings`. A
@@ -2179,69 +2179,80 @@ the filter: **[Multi-tenancy](multi-tenancy.md#from-the-request-a-resolver)**.
 ## Non-overlapping ranges
 
 A chip held by a driver, a room booked by the hour, a price valid for a period — the rule is always the same: **two
-rows with the same key may not cover the same moment**. A `UNIQUE` index cannot say it — it only stops *identical*
-rows, so `100–200` and `150–250` both sail through. Declare it on the model, once, and every provider holds it:
+rows that share a key may not cover the same moment**. A `UNIQUE` index cannot say it — it only stops *identical*
+rows, so `100–200` and `150–250` both sail through. The range's value object says it of itself, exactly as a
+[unique value](#unique-values) does — `Exclusive<…>`, and every provider holds it:
 
 ```csharp
-public sealed partial record ChipPeriod(DateTime From, DateTime? To) : Range(From, To);
-
-b.NoOverlap(x => new { x.TenantId, x.Code }, x => x.Period, Texts.ChipHeld)   // a Range value object
- .Where(x => x.DriverId != null);                                              // only the rows it holds
-
-b.NoOverlap(x => x.RoomId, x => x.StartsAt, x => x.EndsAt, Texts.RoomTaken);   // two properties of the row
+public sealed partial record ChipPeriod(DateTime From, DateTime? To) : Range(From, To), Exclusive<ChipCode, Tenant>;
+public sealed partial record Booking(DateTime From, DateTime? To) : Range(From, To), Exclusive<Room>;
 ```
 
-A save that breaks it is refused with **the rule's message under the range's field** (`Period`, or the start's
-property) — an `UnprocessableContent`, as a unique value's duplicate is, so a form shows it where the
-user typed. A rule on a child entity says it **under the collection that holds the row** (`Chips`), where a form
-lists the rows, with the row's range marked (`Chips[2].Period`). A form's dry run asks the rule before anything is
-written, and the database has the last word: a write that never went through a save (`ExecuteUpdate`, a second
-instance at the same moment) is refused by the database and answered with the same message. Two saves at the same
-moment never both get through.
+No two rows that share what the type arguments name may share a moment of the range. The arguments (up to four) are:
 
-#### Naming the row it overlaps, within the root's tenant
+- **the tenant** — the type the aggregate's `IBelongsTo<Tenant>` names. On a child it is its root's tenant, the
+  [copy of `TenantId`](multi-tenancy.md#the-childs-copy-of-the-tenant) every child row keeps;
+- **an aggregate the row references** (its one `BelongsTo<X>` / `XId`) or **a child's parent** — `Exclusive<Room>`;
+- **a value type the row holds in exactly one property** — `ChipCode` held by `Chip.Code`.
 
-A chip held by one driver at a time is TA's own rule: the `Chip` table sits under `Driver` and under `Vehicle`, has no
-tenant column of its own, and the refusal should say whose the chip is. Give the rule a function of the row instead of
-a string, and hold it within the tenant:
+The tenant is explicit: with no tenant argument the rule holds **across tenants**, on purpose and with no warning;
+`Exclusive` alone is across every row. Every property of an aggregate or child that holds the range type gets the
+rule, and the range must be a value object of two columns — a record deriving from `Range` (or a `DateRange`).
+
+A rule that holds only some rows says so on the range too, `ExclusiveWhen<TEntity>`, the same way
+[`UniqueWhen<TEntity>`](#unique-values) does:
 
 ```csharp
-public sealed partial record ChipPeriod(DateTime From, DateTime? To) : Range(From, To);
-
-b.NoOverlap(chip => chip.Code, chip => chip.Period, held => ChipTexts.CodeHeldBy(held))   // held: the row it overlaps
- .WithinRootTenant();                                                                    // one tenant's chips only
+public sealed partial record ChipPeriod(DateTime From, DateTime? To) : Range(From, To),
+    Exclusive<ChipCode, Tenant>, ExclusiveWhen<Chip>
+{
+    public static Expression<Func<Chip, bool>> When => c => c.DriverId != null;   // only the chips a driver holds
+}
 ```
 
-- **`held` is the row the refused one overlaps**, as its [read face](#what-the-read-face-is) (`ChipRead`), typed by the
-  overload the read face generates.
-  Only a refusal pays for the ONE read, through the tenant in flight; when no row is the reader's to see, the read
-  fails, or the row it overlaps is another of the same save (not stored yet), the failure says the catalog's neutral
-  `ValidationTaken` instead. The form's dry run names it the same way.
-- **`.WithinRootTenant()` holds the rule within the aggregate root's tenant**: two tenants' rows never conflict. On a
-  child it is [the copy of the root's tenant](multi-tenancy.md#the-childs-copy-of-the-tenant) Rask keeps on every row,
-  which the child has no member to name; on a root it is the same as naming `TenantId` first in the key. A row whose
-  copy is still empty (an older release wrote it during a deploy) conflicts with nothing until its aggregate saves it
-  again. On an entity that belongs to no tenant it is refused as the model is built.
+`When` is the rows the rule holds: the row's own columns compared with constants, joined by `&&`, as a filtered
+index reads them — anything else is [RASK324](diagnostics.md#rask324). Holding a conditioned range on another entity
+is [RASK327](diagnostics.md#rask327); a range whose type arguments say no key (not a range, a type the row neither
+belongs to, references nor holds once, a type held twice) is [RASK323](diagnostics.md#rask323).
+
+A save that breaks it is refused **under the range's field** (`Period`) with **the catalog's `ValidationOverlapsWith`,
+naming the row it overlaps** — "This period overlaps ABC-123, 3/1/2026 –
+3/10/2026." ("Ütközik ezzel: ABC-123, 2026. 03. 01. – 2026. 03. 10.") — so the reader sees what to fix: an
+`UnprocessableContent`, as a unique value's duplicate is, shown where the user typed. The row is named by its title —
+its [`[Title]`](#row-titles) member, else its `Name`, else its type's name — and a child row by its aggregate's (the
+driver that holds the chip); the period as `Format.Value` writes it, an open end "3/1/2026 – open-ended" (`RangeOpenEnded`).
+A row of a child entity is refused **under the collection that holds it** (`Chips`), with the range marked
+(`Chips[2].Period`). A form's dry run asks the rule before anything is written; a save is held by the database, and
+when it refuses, the row it met is looked up after the save's transaction ended — through a fresh context of the same
+type and options, the same question the dry run asks — and named the same way. Only when nothing is found is the
+refusal **the catalog's `ValidationOverlaps`** ("This period overlaps another one."): another save got there at the same
+moment and is not visible yet, a write that never went through a save (`ExecuteUpdate`), or a context whose constructor
+takes more than its options. Two saves at the same moment never both get through.
+
 - **What stood may stand.** A rule asks a new row, and a changed row whose change is the rule's — its key, its range,
   or whether the rule holds it at all — in the dry run and in the database alike. On SQL Server and SQLite, overlaps a
   table held before the rule was added stay, and an edit of another column of such a row goes through; moving its range
   is asked. PostgreSQL's exclusion constraint cannot be added over an existing overlap at all (below): clean those first.
+- **A row with a still-empty tenant copy** (an older release wrote it during a deploy) conflicts with nothing until its
+  aggregate saves it again.
 
-What counts as an overlap is PostgreSQL's, on all three databases:
+What counts as an overlap is PostgreSQL's, on all three databases, and follows the range's own meaning:
 
-- **Half-open, `[from, to)`.** A hold ending on the 5th and one starting on the 5th are neighbours, not a conflict.
-  An empty range (`from` = `to`) overlaps nothing.
+- **Half-open, `[from, to)`, for a `Range`.** A hold ending at 10:00 on the 5th and one starting then are neighbours,
+  not a conflict. An empty range (`from` = `to`) overlaps nothing.
+- **Whole days, `[from, to]`, for a `DateRange`.** Its `To` is its last day, so `[1st..10th]` and `[10th..20th]` share
+  the 10th and conflict; `[1st..10th]` and `[11th..20th]` do not (PostgreSQL's `daterange(from, to, '[]')`).
 - **A null end is open**: the row holds from its start for ever, and overlaps every later range of its key. A
   `Range` answers the same question of one moment: `period.Contains(Clock.Now)` — from the start, inclusive, to the
   end, exclusive.
 - **A key holding a null conflicts with nothing** — a booking with no room is no room's.
 - **The key compares as the app's language says**: its text columns compare case aside, so `C-1` and `c-1` are one
   chip on every provider, and `árvíz` stays apart from `arviz`.
-- **Only the rows the rule holds count**: its `.Where(…)` (a filtered index's subset — columns compared with
-  constants, joined by `&&`), and, for an aggregate that soft deletes, the rows not deleted — a deleted row frees its
+- **Only the rows the rule holds count**: its `ExclusiveWhen<TEntity>` condition (a filtered index's subset —
+  columns compared with constants, joined by `&&`), and, for an aggregate that soft deletes, the rows not deleted — a deleted row frees its
   range.
 
-An entity may declare several rules. Each is one database object named `xc_{table}_{key columns}_{start column}`:
+An entity may hold several ranges, each with its rule. Each is one database object named `xc_{table}_{key columns}_{start column}`:
 
 | Database | Holds it as |
 | --- | --- |
@@ -2257,9 +2268,15 @@ before the migration.
 
 Requires the Rask providers — `UseRaskSqlite`, `UseRaskSqlServer` or `UseRaskPostgres`, whose migrations write the
 rule. On any other — a plain `UseSqlite`, `UseSqlServer` or `UseNpgsql` — the rule would be silently ignored, so
-`AddRaskData<TContext>` **refuses to boot** instead. The rule is read by Rask's conventions, which every `RaskDbContext`
+`AddRaskData<TContext>` **refuses to boot** instead ("X declares an exclusive range, but … does not enforce it"). The rule is read by Rask's conventions, which every `RaskDbContext`
 applies; a plain `DbContext` calls `ModelRegistry.ApplyConventions(configurationBuilder)` in its `ConfigureConventions`.
 It composes with [`Rask:Sqlite:StrictTables`](sqlite.md#strict-tables--making-the-store-enforce-your-types).
+
+### Row titles
+
+What a sentence about one row calls it — the row an overlap meets — is its **title**: the member marked `[Title]`
+(`[Title] public Plate Plate { get; private set; }`), else a `Name` member, else the type's display name
+(`[Display(Name = "Sofőr")]`, else its name in words). A child row is named by its aggregate's title.
 
 ## Full-text search
 

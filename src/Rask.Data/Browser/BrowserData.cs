@@ -41,6 +41,10 @@ internal static class BrowserData
             Rask.Core.Globalization.RaskStrings.Get(Rask.Core.Globalization.RaskString.ValidationInUseBy, ModelSentences.InUseByMessage, deleted, referencing);
         ModelSentences.InUse = static () =>
             Rask.Core.Globalization.RaskStrings.Get(Rask.Core.Globalization.RaskString.ValidationInUse, ModelSentences.InUseMessage);
+        ModelSentences.Overlaps = static () =>
+            Rask.Core.Globalization.RaskStrings.Get(Rask.Core.Globalization.RaskString.ValidationOverlaps, ModelSentences.OverlapsMessage);
+        ModelSentences.OverlapsWith = static (row, period) =>
+            Rask.Core.Globalization.RaskStrings.Get(Rask.Core.Globalization.RaskString.ValidationOverlapsWith, ModelSentences.OverlapsWithMessage, row, period);
 
         // The tenant the resolver named is the page's answer, asked again at each event, not a new question per event.
         EventScopeCatalog.KeepForSession(services, typeof(ResolvedTenant));

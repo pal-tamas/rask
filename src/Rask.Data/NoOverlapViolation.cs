@@ -1,13 +1,14 @@
 using System.Data.Common;
+using System.Diagnostics.CodeAnalysis;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.ChangeTracking;
+using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Metadata;
 using Rask.Wire;
 
 namespace Rask.Data;
 
 /// <summary>
-///     Recognises the refusal of a <c>b.NoOverlap(…)</c> rule on each provider, and answers it with the rule's message
+///     Recognises the refusal of an exclusive range's rule on each provider, and answers it with the rule's message
 ///     under its field — the failure a form shows, as a <c>Unique</c> value's is.
 /// </summary>
 /// <remarks>
@@ -32,55 +33,82 @@ internal static class NoOverlapViolation
             return null;
         }
 
-        var entries = update.Entries
+        var rows = update.Entries
             .Where(entry => entry.State is EntityState.Added or EntityState.Modified && violated.Entity.IsAssignableFrom(entry.Metadata))
+            .Select(entry => RowPath.Of(context, entry))
+            .Distinct(StringComparer.Ordinal)
             .ToList();
-
-        if (FailuresNaming(context, violated.Entity, violated.Rule, entries) is { Count: > 0 } named)
-        {
-            return new FieldsRefused([.. named], failure);
-        }
-
-        var rows = entries.Select(entry => RowPath.Of(context, entry)).Distinct(StringComparer.Ordinal).ToList();
-        return new FieldsRefused(
-            [FailureOf(violated.Rule, rows.Count == 0 ? [""] : rows, NoOverlapNaming.Unnamed(violated.Entity, violated.Rule))], failure);
+        return new FieldsRefused([FailureOf(violated.Rule, rows.Count == 0 ? [""] : rows, Said(violated.Rule))], failure);
     }
 
-    // For a rule that names the row it overlaps: each written row that overlaps a stored one, under its own place, with
-    // the row it overlaps named — one failure per sentence. Empty when the rule names none, or no stored row is found.
-    private static List<FieldFailure> FailuresNaming(DbContext context, IEntityType entity, NoOverlapRule rule, List<EntityEntry> entries)
+    /// <summary>
+    ///     <paramref name="violation" /> — the plain sentence a refused save was answered with — naming the row the save's
+    ///     range met: asked, after the database refused it and the save's transaction ended, through a fresh context of
+    ///     <paramref name="context" />'s own type and options, as a form's dry run asks it. <paramref name="violation" /> as
+    ///     it is when none is found — another save got there at the same moment and is not visible yet, or a context that
+    ///     cannot be made again — or when <paramref name="failure" /> is no overlap.
+    /// </summary>
+    internal static async Task<Exception> NamedAsync(DbContext? context, Exception? failure, Exception violation, CancellationToken cancellationToken)
     {
-        if (NoOverlapNaming.Of(entity, rule.Name) is null)
+        if (context is null || failure is not DbUpdateException { InnerException: DbException provider } || Violated(context, provider) is not { } violated)
         {
-            return [];
+            return violation;
         }
 
-        var named = new List<(string Row, string Said)>();
-        foreach (var entry in entries)
+        var rows = NoOverlapRulesOfSave.Touched(context)
+            .Where(t => violated.Entity.IsAssignableFrom(t.Row.Metadata) && t.Rules.Contains(violated.Rule))
+            .Select(t => (t.Row, new List<NoOverlapRule> { violated.Rule }))
+            .ToList();
+        if (rows.Count == 0)
         {
-            if (NoOverlapRulesOfSave.Held(entry, rule, static (row, name) => row.Property(name).CurrentValue) is { } held &&
-                NoOverlapNaming.Named(entry.Metadata, rule, held, Self(entry)) is { } said)
+            return violation;
+        }
+
+        try
+        {
+            if (Fresh(context) is not { } store)
             {
-                named.Add((RowPath.Of(context, entry), said));
+                return violation;
+            }
+
+            await using (store.ConfigureAwait(false))
+            {
+                var failures = await NoOverlapRulesOfSave.FailuresAsync(
+                    context, rows, static (row, name) => row.Property(name).CurrentValue, row => RowPath.Of(context, row), cancellationToken, store)
+                    .ConfigureAwait(false);
+                return failures.Count > 0 ? new FieldsRefused(failures, failure) : violation;
             }
         }
-
-        return
-        [
-            .. named.GroupBy(static n => n.Said, StringComparer.Ordinal)
-                .Select(said => FailureOf(rule, [.. said.Select(static n => n.Row).Distinct(StringComparer.Ordinal)], said.Key)),
-        ];
+        catch (Exception lookup) when (lookup is DbException or InvalidOperationException)
+        {
+            // The plain sentence is still true: the lookup only adds the name.
+            return violation;
+        }
     }
 
-    private static List<IReadOnlyList<(IReadOnlyProperty Property, object? Value)>> Self(EntityEntry entry) =>
-        entry.Metadata.FindPrimaryKey() is { } key
-            ? [[.. key.Properties.Select(p => ((IReadOnlyProperty)p, entry.Property(p.Name).CurrentValue))]]
-            : [];
+    // A new context of the refused one's own type and options — its own connection, outside the save's transaction — or
+    // null for a type whose constructor takes more than its options.
+    [UnconditionalSuppressMessage("Trimming", "IL2075",
+        Justification = "A DbContext type the app registered, whose constructors EF Core's own factory keeps.")]
+    private static DbContext? Fresh(DbContext context)
+    {
+        var options = context.GetService<IDbContextOptions>();
+        var made = context.GetType().GetConstructors().FirstOrDefault(c =>
+            c.GetParameters() is [var only] && only.ParameterType.IsInstanceOfType(options));
+        return made?.Invoke([options]) as DbContext;
+    }
+
+    /// <summary>
+    ///     What a refusal of <paramref name="rule" /> says: the strings catalog's <c>ValidationOverlaps</c> in the reader's
+    ///     language, or the rule's own sentence.
+    /// </summary>
+    internal static string Said(NoOverlapRule rule) =>
+        string.Equals(rule.Message, ModelSentences.OverlapsMessage, StringComparison.Ordinal) ? ModelSentences.Overlaps() : rule.Message;
 
     /// <summary>The same for an <c>ExecuteUpdate</c> the database refused: no entries, so under the root's field.</summary>
     internal static UnprocessableContent? TranslateCommand(DbContext? context, Exception? failure) =>
         context is not null && failure is DbException provider && Violated(context, provider) is { } violated
-            ? new FieldsRefused([FailureOf(violated.Rule, [""], NoOverlapNaming.Unnamed(violated.Entity, violated.Rule))], failure)
+            ? new FieldsRefused([FailureOf(violated.Rule, [""], Said(violated.Rule))], failure)
             : null;
 
     /// <summary>

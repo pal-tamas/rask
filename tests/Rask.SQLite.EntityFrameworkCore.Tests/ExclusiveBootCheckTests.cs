@@ -5,10 +5,10 @@ using Rask.Data;
 
 namespace Rask.SQLite.EntityFrameworkCore.Tests;
 
-// AddRaskData<TContext> refuses to boot a context whose provider would ignore NoOverlap. That check
+// AddRaskData<TContext> refuses to boot a context whose provider would ignore an exclusive range. That check
 // is only worth having if the provider that DOES enforce the rule passes it — through both generators
 // UseRaskSqlite can register, since the strict one is a separate type.
-public sealed class NoOverlapBootCheckTests
+public sealed class ExclusiveBootCheckTests
 {
     [Theory]
     [InlineData(false)]

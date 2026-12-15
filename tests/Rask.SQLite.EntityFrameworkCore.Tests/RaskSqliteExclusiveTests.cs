@@ -4,9 +4,9 @@ using Rask.Data;
 
 namespace Rask.SQLite.EntityFrameworkCore.Tests;
 
-// Integration tests for NoOverlap's SQLite triggers, without Rask's save check or translation in front of them, driven through the same migration path `dotnet ef` uses
+// Integration tests for an exclusive range's SQLite triggers, without Rask's save check or translation in front of them, driven through the same migration path `dotnet ef` uses
 // (model differ -> IMigrationsSqlGenerator) against a real SQLite database (in memory).
-public sealed class RaskSqliteNoOverlapTests : IDisposable
+public sealed class RaskSqliteExclusiveTests : IDisposable
 {
     private readonly InMemorySqlite _database = new();
 
@@ -16,13 +16,13 @@ public sealed class RaskSqliteNoOverlapTests : IDisposable
         await using var context = Create<BookingContext>();
         CreateSchema(context);
 
-        context.Bookings.Add(new Booking { Id = 1, RoomId = 1, StartsAt = 100, EndsAt = 200 });
+        context.Bookings.Add(new Booking { Id = 1, RoomId = 1, Period = new(100, 200) });
         await context.SaveChangesAsync(TestContext.Current.CancellationToken);
 
-        context.Bookings.Add(new Booking { Id = 2, RoomId = 1, StartsAt = 150, EndsAt = 250 });
+        context.Bookings.Add(new Booking { Id = 2, RoomId = 1, Period = new(150, 250) });
 
         var error = await Assert.ThrowsAsync<DbUpdateException>(() => context.SaveChangesAsync(TestContext.Current.CancellationToken));
-        Assert.Contains("rask no overlap: xc_bookings_room_id_starts_at", error.InnerException!.Message, StringComparison.Ordinal);
+        Assert.Contains("rask no overlap: xc_bookings_room_id_period_from", error.InnerException!.Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -31,8 +31,8 @@ public sealed class RaskSqliteNoOverlapTests : IDisposable
         await using var context = Create<BookingContext>();
         CreateSchema(context);
 
-        context.Bookings.Add(new Booking { Id = 1, RoomId = 1, StartsAt = 100, EndsAt = 200 });
-        context.Bookings.Add(new Booking { Id = 2, RoomId = 1, StartsAt = 200, EndsAt = 300 });
+        context.Bookings.Add(new Booking { Id = 1, RoomId = 1, Period = new(100, 200) });
+        context.Bookings.Add(new Booking { Id = 2, RoomId = 1, Period = new(200, 300) });
 
         await context.SaveChangesAsync(TestContext.Current.CancellationToken);
 
@@ -50,10 +50,10 @@ public sealed class RaskSqliteNoOverlapTests : IDisposable
         await using var context = Create<BookingContext>();
         CreateSchema(context);
 
-        context.Bookings.Add(new Booking { Id = 1, RoomId = 1, StartsAt = 100, EndsAt = 200 });
+        context.Bookings.Add(new Booking { Id = 1, RoomId = 1, Period = new(100, 200) });
         await context.SaveChangesAsync(TestContext.Current.CancellationToken);
 
-        context.Bookings.Add(new Booking { Id = 2, RoomId = 1, StartsAt = startsAt, EndsAt = endsAt });
+        context.Bookings.Add(new Booking { Id = 2, RoomId = 1, Period = new(startsAt, endsAt) });
 
         await Assert.ThrowsAsync<DbUpdateException>(() => context.SaveChangesAsync(TestContext.Current.CancellationToken));
     }
@@ -64,8 +64,8 @@ public sealed class RaskSqliteNoOverlapTests : IDisposable
         await using var context = Create<BookingContext>();
         CreateSchema(context);
 
-        context.Bookings.Add(new Booking { Id = 1, RoomId = 1, StartsAt = 100, EndsAt = 200 });
-        context.Bookings.Add(new Booking { Id = 2, RoomId = 2, StartsAt = 100, EndsAt = 200 });
+        context.Bookings.Add(new Booking { Id = 1, RoomId = 1, Period = new(100, 200) });
+        context.Bookings.Add(new Booking { Id = 2, RoomId = 2, Period = new(100, 200) });
 
         await context.SaveChangesAsync(TestContext.Current.CancellationToken);
 
@@ -78,14 +78,14 @@ public sealed class RaskSqliteNoOverlapTests : IDisposable
         await using var context = Create<BookingContext>();
         CreateSchema(context);
 
-        var booking = new Booking { Id = 1, RoomId = 1, StartsAt = 100, EndsAt = 200 };
+        var booking = new Booking { Id = 1, RoomId = 1, Period = new(100, 200) };
         context.Bookings.Add(booking);
         await context.SaveChangesAsync(TestContext.Current.CancellationToken);
 
-        booking.EndsAt = 400;
+        booking.Period = new(100, 400);
         await context.SaveChangesAsync(TestContext.Current.CancellationToken);
 
-        Assert.Equal(400, (await context.Bookings.SingleAsync(cancellationToken: TestContext.Current.CancellationToken)).EndsAt);
+        Assert.Equal<long?>(400, (await context.Bookings.SingleAsync(cancellationToken: TestContext.Current.CancellationToken)).Period.To);
     }
 
     [Fact]
@@ -94,12 +94,12 @@ public sealed class RaskSqliteNoOverlapTests : IDisposable
         await using var context = Create<BookingContext>();
         CreateSchema(context);
 
-        var first = new Booking { Id = 1, RoomId = 1, StartsAt = 100, EndsAt = 200 };
+        var first = new Booking { Id = 1, RoomId = 1, Period = new(100, 200) };
         context.Bookings.Add(first);
-        context.Bookings.Add(new Booking { Id = 2, RoomId = 1, StartsAt = 200, EndsAt = 300 });
+        context.Bookings.Add(new Booking { Id = 2, RoomId = 1, Period = new(200, 300) });
         await context.SaveChangesAsync(TestContext.Current.CancellationToken);
 
-        first.EndsAt = 250;
+        first.Period = new(100, 250);
 
         await Assert.ThrowsAsync<DbUpdateException>(() => context.SaveChangesAsync(TestContext.Current.CancellationToken));
     }
@@ -110,12 +110,12 @@ public sealed class RaskSqliteNoOverlapTests : IDisposable
         await using var context = Create<BookingContext>();
         CreateSchema(context);
 
-        context.Bookings.Add(new Booking { Id = 1, RoomId = 1, StartsAt = 100, EndsAt = 200 });
+        context.Bookings.Add(new Booking { Id = 1, RoomId = 1, Period = new(100, 200) });
         await context.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         // The constraint lives in the database, so raw SQL is bound by it too.
         var error = await Assert.ThrowsAsync<SqliteException>(() => context.Database.ExecuteSqlRawAsync(
-            """INSERT INTO "bookings" ("id","room_id","starts_at","ends_at","building") VALUES (2,1,150,250,0);""", cancellationToken: TestContext.Current.CancellationToken));
+            """INSERT INTO "bookings" ("id","room_id","period_from","period_to","building") VALUES (2,1,150,250,0);""", cancellationToken: TestContext.Current.CancellationToken));
 
         Assert.Equal(1811, error.SqliteExtendedErrorCode);
     }
@@ -129,10 +129,10 @@ public sealed class RaskSqliteNoOverlapTests : IDisposable
         // The rule was declared over the properties; the DDL must use the mapped column names.
         Assert.Contains("\"from\"", Ddl(context), StringComparison.Ordinal);
 
-        context.Slots.Add(new Slot { Id = 1, StartsAt = 100, EndsAt = 200 });
+        context.Slots.Add(new Slot { Id = 1, Period = new(100, 200) });
         await context.SaveChangesAsync(TestContext.Current.CancellationToken);
 
-        context.Slots.Add(new Slot { Id = 2, StartsAt = 150, EndsAt = 250 });
+        context.Slots.Add(new Slot { Id = 2, Period = new(150, 250) });
 
         await Assert.ThrowsAsync<DbUpdateException>(() => context.SaveChangesAsync(TestContext.Current.CancellationToken));
     }
@@ -182,7 +182,7 @@ public sealed class RaskSqliteNoOverlapTests : IDisposable
         await using (var before = Create<UnruledBookingContext>())
         {
             CreateSchema(before);
-            before.Bookings.Add(new Booking { Id = 1, RoomId = 1, StartsAt = 100, EndsAt = 200 });
+            before.Bookings.Add(new Booking { Id = 1, RoomId = 1, Period = new(100, 200) });
             await before.SaveChangesAsync(TestContext.Current.CancellationToken);
         }
 
@@ -190,9 +190,9 @@ public sealed class RaskSqliteNoOverlapTests : IDisposable
         Migrate<UnruledBookingContext>(after);
 
         Assert.Equal(2, TriggerCount(after));
-        Assert.Contains("ix_bookings_room_id_starts_at", Ddl(after), StringComparison.Ordinal);
+        Assert.Contains("ix_bookings_room_id_period_from", Ddl(after), StringComparison.Ordinal);
 
-        after.Bookings.Add(new Booking { Id = 2, RoomId = 1, StartsAt = 150, EndsAt = 250 });
+        after.Bookings.Add(new Booking { Id = 2, RoomId = 1, Period = new(150, 250) });
         await Assert.ThrowsAsync<DbUpdateException>(() => after.SaveChangesAsync(TestContext.Current.CancellationToken));
     }
 
@@ -202,8 +202,8 @@ public sealed class RaskSqliteNoOverlapTests : IDisposable
         await using (var before = Create<UnruledBookingContext>())
         {
             CreateSchema(before);
-            before.Bookings.Add(new Booking { Id = 1, RoomId = 1, StartsAt = 100, EndsAt = 200 });
-            before.Bookings.Add(new Booking { Id = 2, RoomId = 1, StartsAt = 150, EndsAt = 250 });
+            before.Bookings.Add(new Booking { Id = 1, RoomId = 1, Period = new(100, 200) });
+            before.Bookings.Add(new Booking { Id = 2, RoomId = 1, Period = new(150, 250) });
             await before.SaveChangesAsync(TestContext.Current.CancellationToken);
         }
 
@@ -213,7 +213,7 @@ public sealed class RaskSqliteNoOverlapTests : IDisposable
 
         stood.Note = "checked";
         await after.SaveChangesAsync(TestContext.Current.CancellationToken);
-        stood.EndsAt = 260;
+        stood.Period = stood.Period with { To = 260 };
         var moved = await Record.ExceptionAsync(() => after.SaveChangesAsync(TestContext.Current.CancellationToken));
 
         Assert.IsType<DbUpdateException>(moved);
@@ -232,10 +232,10 @@ public sealed class RaskSqliteNoOverlapTests : IDisposable
         Migrate<BookingContext>(after);
 
         Assert.Equal(0, TriggerCount(after));
-        Assert.DoesNotContain("ix_bookings_room_id_starts_at", Ddl(after), StringComparison.Ordinal);
+        Assert.DoesNotContain("ix_bookings_room_id_period_from", Ddl(after), StringComparison.Ordinal);
 
-        after.Bookings.Add(new Booking { Id = 1, RoomId = 1, StartsAt = 100, EndsAt = 200 });
-        after.Bookings.Add(new Booking { Id = 2, RoomId = 1, StartsAt = 150, EndsAt = 250 });
+        after.Bookings.Add(new Booking { Id = 1, RoomId = 1, Period = new(100, 200) });
+        after.Bookings.Add(new Booking { Id = 2, RoomId = 1, Period = new(150, 250) });
         await after.SaveChangesAsync(TestContext.Current.CancellationToken);
     }
 
@@ -246,18 +246,18 @@ public sealed class RaskSqliteNoOverlapTests : IDisposable
         await using (var before = Create<BookingContext>())
         {
             CreateSchema(before);
-            before.Bookings.Add(new Booking { Id = 1, RoomId = 1, StartsAt = 100, EndsAt = 200 });
+            before.Bookings.Add(new Booking { Id = 1, RoomId = 1, Period = new(100, 200) });
             await before.SaveChangesAsync(TestContext.Current.CancellationToken);
         }
 
         await using var after = Create<UnpartitionedBookingContext>();
         Migrate<BookingContext>(after);
 
-        Assert.DoesNotContain("\"room_id\", \"starts_at\"", Ddl(after), StringComparison.Ordinal);
-        Assert.Contains("ON \"bookings\" (\"building\", \"starts_at\")", Ddl(after), StringComparison.Ordinal);
+        Assert.DoesNotContain("\"room_id\", \"period_from\"", Ddl(after), StringComparison.Ordinal);
+        Assert.Contains("ON \"bookings\" (\"building\", \"period_from\")", Ddl(after), StringComparison.Ordinal);
 
         // Another room, the same hours: now an overlap, because the rule is the building's, not the room's.
-        after.Bookings.Add(new Booking { Id = 2, RoomId = 2, StartsAt = 150, EndsAt = 250 });
+        after.Bookings.Add(new Booking { Id = 2, RoomId = 2, Period = new(150, 250) });
         await Assert.ThrowsAsync<DbUpdateException>(() => after.SaveChangesAsync(TestContext.Current.CancellationToken));
     }
 
@@ -269,7 +269,7 @@ public sealed class RaskSqliteNoOverlapTests : IDisposable
         await using (var before = Create<BookingContext>())
         {
             CreateSchema(before);
-            before.Bookings.Add(new Booking { Id = 1, RoomId = 1, StartsAt = 100, EndsAt = 200 });
+            before.Bookings.Add(new Booking { Id = 1, RoomId = 1, Period = new(100, 200) });
             await before.SaveChangesAsync(TestContext.Current.CancellationToken);
         }
 
@@ -278,11 +278,11 @@ public sealed class RaskSqliteNoOverlapTests : IDisposable
 
         Assert.Equal(2, TriggerCount(after));
 
-        after.Bookings.Add(new Booking { Id = 2, RoomId = 1, StartsAt = 150, EndsAt = 250 });
+        after.Bookings.Add(new Booking { Id = 2, RoomId = 1, Period = new(150, 250) });
         await Assert.ThrowsAsync<DbUpdateException>(() => after.SaveChangesAsync(TestContext.Current.CancellationToken));
 
         after.ChangeTracker.Clear();
-        after.Bookings.Add(new Booking { Id = 3, RoomId = 1, StartsAt = 200, EndsAt = 300 });
+        after.Bookings.Add(new Booking { Id = 3, RoomId = 1, Period = new(200, 300) });
         await after.SaveChangesAsync(TestContext.Current.CancellationToken);
     }
 
@@ -293,16 +293,16 @@ public sealed class RaskSqliteNoOverlapTests : IDisposable
         await using var context = Create<GeneratedKeyContext>();
         CreateSchema(context);
 
-        context.Meetings.Add(new Meeting { RoomId = 1, StartsAt = 100, EndsAt = 200 });
+        context.Meetings.Add(new Meeting { RoomId = 1, Period = new(100, 200) });
         await context.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         Assert.NotEqual(0, (await context.Meetings.SingleAsync(cancellationToken: TestContext.Current.CancellationToken)).Id);
 
-        context.Meetings.Add(new Meeting { RoomId = 1, StartsAt = 150, EndsAt = 250 });
+        context.Meetings.Add(new Meeting { RoomId = 1, Period = new(150, 250) });
         await Assert.ThrowsAsync<DbUpdateException>(() => context.SaveChangesAsync(TestContext.Current.CancellationToken));
 
         context.ChangeTracker.Clear();
-        context.Meetings.Add(new Meeting { RoomId = 1, StartsAt = 200, EndsAt = 300 });
+        context.Meetings.Add(new Meeting { RoomId = 1, Period = new(200, 300) });
         await context.SaveChangesAsync(TestContext.Current.CancellationToken);
     }
 
@@ -312,15 +312,15 @@ public sealed class RaskSqliteNoOverlapTests : IDisposable
         await using var context = Create<CompositeKeyContext>();
         CreateSchema(context);
 
-        var shift = new Shift { TenantId = 1, Code = "a", EmployeeId = 7, StartsAt = 100, EndsAt = 200 };
+        var shift = new Shift { TenantId = 1, Code = "a", EmployeeId = 7, Period = new(100, 200) };
         context.Shifts.Add(shift);
         await context.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         // Widening its own range must not collide with itself across a two-column key.
-        shift.EndsAt = 300;
+        shift.Period = new(100, 300);
         await context.SaveChangesAsync(TestContext.Current.CancellationToken);
 
-        context.Shifts.Add(new Shift { TenantId = 1, Code = "b", EmployeeId = 7, StartsAt = 250, EndsAt = 400 });
+        context.Shifts.Add(new Shift { TenantId = 1, Code = "b", EmployeeId = 7, Period = new(250, 400) });
         await Assert.ThrowsAsync<DbUpdateException>(() => context.SaveChangesAsync(TestContext.Current.CancellationToken));
     }
 
@@ -336,11 +336,11 @@ public sealed class RaskSqliteNoOverlapTests : IDisposable
         Assert.Contains("STRICT", Ddl(context), StringComparison.Ordinal);
         Assert.Equal(2, TriggerCount(context));
 
-        context.Bookings.Add(new Booking { Id = 1, RoomId = 1, StartsAt = 100, EndsAt = 200 });
+        context.Bookings.Add(new Booking { Id = 1, RoomId = 1, Period = new(100, 200) });
         await context.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         // The range rule still bites ...
-        context.Bookings.Add(new Booking { Id = 2, RoomId = 1, StartsAt = 150, EndsAt = 250 });
+        context.Bookings.Add(new Booking { Id = 2, RoomId = 1, Period = new(150, 250) });
         await Assert.ThrowsAsync<DbUpdateException>(() => context.SaveChangesAsync(TestContext.Current.CancellationToken));
 
         context.ChangeTracker.Clear();
@@ -361,10 +361,10 @@ public sealed class RaskSqliteNoOverlapTests : IDisposable
         Assert.DoesNotContain("STRICT", Ddl(context), StringComparison.Ordinal);
         Assert.Equal(2, TriggerCount(context));
 
-        context.Bookings.Add(new Booking { Id = 1, RoomId = 1, StartsAt = 100, EndsAt = 200 });
+        context.Bookings.Add(new Booking { Id = 1, RoomId = 1, Period = new(100, 200) });
         await context.SaveChangesAsync(TestContext.Current.CancellationToken);
 
-        context.Bookings.Add(new Booking { Id = 2, RoomId = 1, StartsAt = 150, EndsAt = 250 });
+        context.Bookings.Add(new Booking { Id = 2, RoomId = 1, Period = new(150, 250) });
         await Assert.ThrowsAsync<DbUpdateException>(() => context.SaveChangesAsync(TestContext.Current.CancellationToken));
     }
 
