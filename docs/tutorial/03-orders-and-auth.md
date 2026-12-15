@@ -440,7 +440,7 @@ public sealed class ProductTests
         await Product.Discontinue(product.Id, product.Version);
 
         await Assert.ThrowsAsync<KeepsItsPrice>(
-            () => Product.Update(product.Id, product.Version + 1, product.Name, UnitPrice.Create(5m), product.Stock));
+            () => Product.Update(product.Id, product.Version with { Value = product.Version.Value + 1 }, product.Name, UnitPrice.Create(5m), product.Stock));
     }
 
     [Fact]
@@ -520,7 +520,7 @@ public sealed class OrderTests
         var order = await Placed();
         await Order.Ship(order.Id, order.Version, TrackingNumber.Create("1Z999"));
 
-        await Assert.ThrowsAsync<InUse>(() => Order.Delete(order.Id, order.Version + 1));
+        await Assert.ThrowsAsync<InUse>(() => Order.Delete(order.Id, order.Version with { Value = order.Version.Value + 1 }));
     }
 
     [Fact]

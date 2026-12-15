@@ -109,12 +109,15 @@ public sealed class FullTextModelSearchTests : IDisposable
         protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder) =>
             ModelRegistry.ApplyConventions(configurationBuilder);
 
-        protected override void OnModelCreating(ModelBuilder modelBuilder) =>
+        protected override void OnModelCreating(ModelBuilder modelBuilder)
+        {
             modelBuilder.Entity<Post>(post =>
             {
                 post.ToTable("Posts");
                 post.HasFullTextSearch(p => new { p.Title, p.Body });
             });
+            modelBuilder.ApplyRaskConventions(this);
+        }
     }
 }
 
