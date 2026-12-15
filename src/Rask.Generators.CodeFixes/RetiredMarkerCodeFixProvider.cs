@@ -70,7 +70,27 @@ public sealed class RetiredMarkerCodeFixProvider : RaskCodeFixProvider<SimpleBas
         }
 
         changes.AddRange(BodyChanges(declaration, text, plan));
-        return changes.Count == 0 ? document : document.WithText(text.WithChanges(changes));
+        return changes.Count == 0 ? document : document.WithText(text.WithChanges(Merged(changes)));
+    }
+
+    // The changes in order, one that ends where the next starts made one with it (the marker taken off right before a
+    // body written over `;` or `{ }`), so no two touch.
+    private static List<TextChange> Merged(List<TextChange> changes)
+    {
+        var merged = new List<TextChange>();
+        foreach (var change in changes.OrderBy(static c => c.Span.Start).ThenBy(static c => c.Span.End))
+        {
+            var last = merged.Count > 0 ? merged[merged.Count - 1] : default;
+            if (merged.Count > 0 && last.Span.Length > 0 && last.Span.End == change.Span.Start)
+            {
+                merged[merged.Count - 1] = new TextChange(TextSpan.FromBounds(last.Span.Start, change.Span.End), last.NewText + change.NewText);
+                continue;
+            }
+
+            merged.Add(change);
+        }
+
+        return merged;
     }
 
     /// <summary>What one marker's fix writes into the class: the openers, and whether it writes the Delete.</summary>
