@@ -92,7 +92,35 @@ public sealed class OfftakeFiling : Entity<Guid>
     internal static OfftakeFiling Now() => new();
 }
 
-/// <summary>The app's context, holding the draws and their parts alone: the other aggregates of this assembly are other tests'.</summary>
+/// <summary>
+///     A run that carries a draw's litres away, maybe naming the draw: versioned, with getters over its reference and its
+///     version that queries read as their bodies.
+/// </summary>
+public sealed class OfftakeRun : Aggregate<Guid>, IVersioned
+{
+    private OfftakeRun() { } // EF materialization
+
+    public string Driver { get; private set; } = "";
+
+    public BelongsTo<Offtake>? Draw { get; private set; }
+
+    /// <summary>Whether it names the draw it carries: a reference compared with null.</summary>
+    public bool Drawn => Draw != null;
+
+    /// <summary>Whether a save changed it after it was made: its version moved.</summary>
+    public bool Edited => Version > 0;
+
+    /// <summary>Whether it was changed and still names its draw: a getter reading both.</summary>
+    public bool EditedFromDraw => Edited && Drawn;
+
+    internal void Rename(string driver) => Driver = driver;
+
+    internal void Detach() => Draw = null;
+
+    internal static OfftakeRun Of(string driver, Offtake? draw) => new() { Driver = driver, Draw = draw };
+}
+
+/// <summary>The app's context, holding the draws, their parts and the runs alone: the other aggregates of this assembly are other tests'.</summary>
 public sealed class OfftakeDbContext(DbContextOptions<OfftakeDbContext> options) : RaskDbContext(options)
 {
     public const string Schema = "rask_getters";
@@ -104,7 +132,8 @@ public sealed class OfftakeDbContext(DbContextOptions<OfftakeDbContext> options)
 
         foreach (var other in modelBuilder.Model.GetEntityTypes()
                      .Where(static e => !e.IsOwned()
-                                        && e.ClrType != typeof(Offtake) && e.ClrType != typeof(OfftakePart) && e.ClrType != typeof(OfftakeFiling))
+                                        && e.ClrType != typeof(Offtake) && e.ClrType != typeof(OfftakePart) && e.ClrType != typeof(OfftakeFiling)
+                                        && e.ClrType != typeof(OfftakeRun))
                      .Select(static e => e.ClrType)
                      .ToList())
         {
@@ -334,6 +363,57 @@ public abstract class GetterQueryParityTests(ProviderLeg leg) : ParityTests<Offt
         Assert.IsAssignableFrom<DbUpdateException>(refused);
         await using var db = Open();
         Assert.Equal(7, await db.Set<Offtake>().CountAsync(Ct));
+    }
+
+    [Fact]
+    public async Task A_getter_over_a_reference_and_the_version_reads_as_the_column_and_the_token_on_the_server()
+    {
+        RequireServer();
+        await SeedAsync();
+        await SeedRunsAsync();
+        using var write = Db.Use(Open);
+        using var read = ReadDb.Use(OpenRead);
+        await using var db = Open();
+
+        var drawn = await OfftakeRun.AsQueryable().Where(r => r.Drawn).OrderBy(r => r.Driver).Select(r => r.Driver).ToListAsync(Ct);
+        var loose = await db.Set<OfftakeRun>().Where(r => !r.Drawn).Select(r => r.Driver).ToListAsync(Ct);
+        var edited = await OfftakeRun.AsQueryable().Where(r => r.Edited).OrderBy(r => r.Driver).Select(r => r.Driver).ToListAsync(Ct);
+        var both = await db.Set<OfftakeRun>().Where(r => r.EditedFromDraw).Select(r => r.Driver).ToListAsync(Ct);
+        var ordered = await OfftakeRun.AsQueryable().OrderByDescending(r => r.Edited).ThenBy(r => r.Driver).Select(r => r.Driver).ToListAsync(Ct);
+        var versions = await OfftakeRun.AsQueryable().OrderBy(r => r.Driver).Select(r => new { r.Driver, r.Version, r.Edited, r.Drawn }).ToListAsync(Ct);
+
+        Assert.Equal(["ann-marie", "cid"], drawn);
+        Assert.Equal(["bob-ross"], loose);
+        Assert.Equal(["ann-marie", "bob-ross"], edited);
+        Assert.Equal(["ann-marie"], both);
+        Assert.Equal(["ann-marie", "bob-ross", "cid"], ordered);
+        Assert.Equal(
+            [("ann-marie", 1, true, true), ("bob-ross", 2, true, false), ("cid", 0, false, true)],
+            versions.Select(static v => (v.Driver, v.Version, v.Edited, v.Drawn)));
+    }
+
+    // ann and cid name draw a; bob named it, then was renamed and let go of it. ann was renamed once.
+    private async Task SeedRunsAsync()
+    {
+        await using (var db = Open())
+        {
+            var draw = await db.Set<Offtake>().SingleAsync(static r => r.Depot == "a", Ct);
+            db.AddRange(OfftakeRun.Of("ann", draw), OfftakeRun.Of("bob", draw), OfftakeRun.Of("cid", draw));
+            await db.SaveChangesAsync(Ct);
+        }
+
+        await using (var db = Open())
+        {
+            (await db.Set<OfftakeRun>().SingleAsync(static r => r.Driver == "ann", Ct)).Rename("ann-marie");
+            (await db.Set<OfftakeRun>().SingleAsync(static r => r.Driver == "bob", Ct)).Rename("bob-ross");
+            await db.SaveChangesAsync(Ct);
+        }
+
+        await using (var db = Open())
+        {
+            (await db.Set<OfftakeRun>().SingleAsync(static r => r.Driver == "bob-ross", Ct)).Detach();
+            await db.SaveChangesAsync(Ct);
+        }
     }
 
     private protected override OfftakeDbContext Open() => Leg.Open<OfftakeDbContext>(o => new OfftakeDbContext(o));

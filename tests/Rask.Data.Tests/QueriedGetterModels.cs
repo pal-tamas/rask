@@ -87,3 +87,40 @@ public sealed class RefillFiling : Entity<Guid>
 
     internal static RefillFiling Now() => new();
 }
+
+/// <summary>
+///     A pickup of a refill's litres, maybe naming the refill it came from: versioned, with getters over its reference and
+///     its version that queries read as their bodies, and a rule of its save that reads a getter as C# does.
+/// </summary>
+public sealed partial class Pickup : Aggregate<Guid>, IVersioned
+{
+    private Pickup() { } // EF materialization
+
+    public string Driver { get; private set; } = "";
+
+    public BelongsTo<Topup>? Source { get; private set; }
+
+    /// <summary>Whether it names the refill it came from: a reference compared with null.</summary>
+    public bool Sourced => Source != null;
+
+    /// <summary>Whether a save changed it after it was made: its version moved.</summary>
+    public bool Edited => Version > 0;
+
+    /// <summary>Whether it was changed and still names its refill: a getter reading both.</summary>
+    public bool EditedFromSource => Edited && Sourced;
+
+    public void Rename(string driver) => Driver = driver;
+
+    public void Detach() => Source = null;
+
+    // A rule of the save over a getter: a pickup that names no refill names its driver.
+    protected override async IAsyncEnumerable<Problem> Saving()
+    {
+        if (!Sourced && Driver.Length == 0)
+        {
+            yield return Problem.At(Driver, "A pickup that names no refill names its driver.");
+        }
+    }
+
+    internal static Pickup Of(string driver, Topup? source) => new() { Driver = driver, Source = source };
+}
