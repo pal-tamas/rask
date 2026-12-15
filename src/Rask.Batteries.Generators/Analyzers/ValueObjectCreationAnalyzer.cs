@@ -69,7 +69,8 @@ public sealed class ValueObjectCreationAnalyzer : DiagnosticAnalyzer
     // The base record the type is declared from, when the operation is outside the type; null otherwise.
     private static string? Outside(ISymbol? where, INamedTypeSymbol type)
     {
-        if (!AggregateShape.IsValueRecord(type))
+        // Rask's own Moment and Day are held as they are and made with `new`: only one declared from them has rules to check.
+        if (!AggregateShape.IsValueRecord(type) || AggregateShape.IsRaskHeldBase(type))
         {
             return null;
         }

@@ -78,6 +78,10 @@ public static class AuthModelBuilderExtensions
         where TUser : Aggregate<TKey>, IAccount
         where TKey : notnull
     {
+        // Its generated stamps and its Version, mapped here too: a context that maps Rask's tables outside its migrations
+        // need not call ApplyRaskConventions.
+        ValueObjectColumn.MapStamps(b);
+
         // Unique on the normalized address WITHIN A TENANT: this is what makes "already registered" a
         // database guarantee rather than a check-then-insert race between two registrations arriving
         // together. Without tenants nothing sets TenantId, every row's TenantKey is Guid.Empty, and this

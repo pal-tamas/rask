@@ -578,6 +578,31 @@ public class ValueObjectFactoryGeneratorTests
         Assert.Empty(none);
     }
 
+    [Theory]
+    [InlineData("public static Moment At() => new Moment(System.DateTime.UtcNow);")]
+    [InlineData("public static Day On() => new(new System.DateOnly(2026, 1, 1));")]
+    [InlineData("public static Moment Later(Moment m) => m with { };")]
+    public async Task Rasks_own_Moment_and_Day_are_made_with_new_and_told_nothing(string elsewhere)
+    {
+        var diagnostics = await ModelStateAnalyzerHarness.RunAsync(
+            new ValueObjectCreationAnalyzer(), Plate.Replace("ELSEWHERE", elsewhere, StringComparison.Ordinal));
+
+        var none = diagnostics;
+
+        Assert.Empty(none);
+    }
+
+    [Fact]
+    public async Task A_moment_of_the_apps_own_made_with_new_is_still_RASK127()
+    {
+        var source = Plate.Replace("ELSEWHERE", "public static Fuelled Make() => new Fuelled(System.DateTime.UtcNow);", StringComparison.Ordinal)
+            + "\npublic sealed partial record Fuelled(System.DateTime Value) : Moment(Value, NotAfterNow: true);\n";
+
+        var diagnostics = await ModelStateAnalyzerHarness.RunAsync(new ValueObjectCreationAnalyzer(), source);
+
+        Assert.Equal("RASK127", Assert.Single(diagnostics).Id);
+    }
+
     // ---- RASK128 ----
 
     private static Task<IReadOnlyList<Diagnostic>> Configured(string configure) =>

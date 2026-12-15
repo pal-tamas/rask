@@ -99,7 +99,7 @@ public abstract class BulkWritesParityTests(ProviderLeg leg) : SlipParityTests(l
 
         await using var db = Open();
         var stored = await db.Set<Slip>().SingleAsync(Ct);
-        Assert.Equal((9, 1, open), (stored.Litres, stored.Version, stored.Month));
+        Assert.Equal((9, 2, open), (stored.Litres, stored.Version.Value, stored.Month));
         Assert.Equal(["Month"], Assert.Single(refused.Failures).Fields);
     }
 }
@@ -163,7 +163,7 @@ public abstract class FindOrCreateParityTests(ProviderLeg leg) : SlipParityTests
         var (found, created) = await OnTheSurface(() => Slip.FindOrCreate(s => s.Label == "a1", () => Slip.Into(open, "a1", 2), Ct));
 
         await using var db = Open();
-        Assert.Equal((1, 0, false), (found.Litres, found.Version, created));
+        Assert.Equal((1, 1, false), (found.Litres, found.Version.Value, created));
         Assert.Equal(1, await db.Set<Slip>().CountAsync(Ct));
     }
 }
