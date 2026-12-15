@@ -211,11 +211,11 @@ public static class CurrentRows
     ///     its row's <c>ArchivedAt</c> is set. False when there is no such row, or no tenant aggregate that can be archived.
     /// </summary>
     internal static bool TenantArchived(Guid tenant) =>
-        ArchivableTenant is { } row && row.Find(tenant) is IArchivableRow { IsArchived: true };
+        ArchivableTenant is { } row && row.Find(tenant) is { } found && row.IsArchived(found);
 
     /// <inheritdoc cref="TenantArchived(Guid)" />
     internal static async ValueTask<bool> TenantArchivedAsync(Guid tenant, CancellationToken cancellationToken) =>
-        ArchivableTenant is { } row && await row.FindAsync(tenant, cancellationToken).ConfigureAwait(false) is IArchivableRow { IsArchived: true };
+        ArchivableTenant is { } row && await row.FindAsync(tenant, cancellationToken).ConfigureAwait(false) is { } found && row.IsArchived(found);
 
     /// <summary>Whether the tenant the work in flight is for is archived — what the layout's banner says.</summary>
     internal static bool CurrentTenantArchived() => Data.TenantInFlight.Key is { } tenant && TenantArchived(tenant);

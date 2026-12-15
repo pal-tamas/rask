@@ -138,3 +138,30 @@ public sealed class Pallet : Aggregate<Guid>, IVersioned
 
     public void Relabel(string label) => Label = label;
 }
+
+/// <summary>
+/// A harbor: a tenant that declares ArchivedAt and opens neither Archive() nor Restore() — it is closed by an operation
+/// of its own, and archived all the same. Named to CurrentRows by the test, as the generated registration would.
+/// </summary>
+public sealed class Harbor : Aggregate<Guid>, IVersioned
+{
+    private Harbor() { }
+
+    public Timestamp? ArchivedAt { get; }
+
+    public string Name { get; private set; } = "";
+
+    public static Harbor Named(string name) => new() { Name = name };
+
+    public void Close() => Archive();
+}
+
+/// <summary>A harbor's berth: written in its harbor, so refused once the harbor is closed.</summary>
+public sealed class Berth : Aggregate<Guid>, IBelongsTo<Harbor>
+{
+    private Berth() { }
+
+    public string Label { get; private set; } = "";
+
+    public static Berth Labelled(string label) => new() { Label = label };
+}

@@ -300,6 +300,45 @@ public sealed class ArchivingTests : IDisposable
         Assert.NotNull(refused);
     }
 
+    [Fact]
+    public async Task A_tenant_that_opens_no_Archive_is_archived_by_its_own_ArchivedAt_and_refuses_every_write_in_it()
+    {
+        await using var database = await StartAsync(harbors: true);
+        var (closed, open) = (Harbor.Named("Rotterdam"), Harbor.Named("Hamburg"));
+        await closed.Save(cancellationToken: Token);
+        await open.Save(cancellationToken: Token);
+
+        await AsAdministratorAsync(() => Harbor.Close(closed.Id, 0, Token));
+        Archived refused;
+        using (TenantInFlight.Use(closed.Id))
+        {
+            refused = await Assert.ThrowsAsync<Archived>(() => Berth.Labelled("B-1").Save(cancellationToken: Token));
+        }
+
+        using (TenantInFlight.Use(open.Id))
+        {
+            await Berth.Labelled("B-1").Save(cancellationToken: Token);
+        }
+
+        Assert.NotNull(refused);
+        Assert.True(CurrentRows.TenantArchived(closed.Id));
+        Assert.True(await CurrentRows.TenantArchivedAsync(closed.Id, Token));
+        Assert.False(await CurrentRows.TenantArchivedAsync(open.Id, Token));
+    }
+
+    [Fact]
+    public async Task A_tenant_that_opens_no_Archive_gets_no_run_once_its_ArchivedAt_is_set()
+    {
+        await using var database = await StartAsync(harbors: true);
+        var (closed, open) = (Harbor.Named("Rotterdam"), Harbor.Named("Hamburg"));
+        await closed.Save(cancellationToken: Token);
+        await open.Save(cancellationToken: Token);
+
+        await AsAdministratorAsync(() => Harbor.Close(closed.Id, 0, Token));
+
+        Assert.Equal([open.Id], await CurrentRows.TenantKeys(Token));
+    }
+
     private static async Task<(Guid Fleet, Guid Freighter)> FreighterAsync(string plate, params string[] dollies)
     {
         var fleet = Fleet.Named(plate[..3]);
@@ -332,10 +371,11 @@ public sealed class ArchivingTests : IDisposable
     private static ClaimsPrincipal Signed(string role) =>
         new(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, Guid.NewGuid().ToString()), new Claim(ClaimTypes.Role, role)], "Test"));
 
-    private Task<TestDatabase> StartAsync()
+    private Task<TestDatabase> StartAsync(bool harbors = false)
     {
-        CurrentRows.Use(new CurrentRow<FleetRead, Guid>(
-            CurrentRowKind.Tenant, typeof(Fleet), static key => row => row.Id == key, static row => row.Id));
+        CurrentRows.Use(harbors
+            ? (CurrentRow)new CurrentRow<HarborRead, Guid>(CurrentRowKind.Tenant, typeof(Harbor), static key => row => row.Id == key, static row => row.Id)
+            : new CurrentRow<FleetRead, Guid>(CurrentRowKind.Tenant, typeof(Fleet), static key => row => row.Id == key, static row => row.Id));
         return TestDatabase.Start(o => o.UseSqlite(_sqlite.ConnectionString));
     }
 }

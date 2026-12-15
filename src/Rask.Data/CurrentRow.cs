@@ -148,6 +148,12 @@ internal abstract class CurrentRow(CurrentRowKind kind, Type aggregate)
     }
 
     /// <summary>
+    ///     Whether <paramref name="row" />, one this row read, is archived: its <c>ArchivedAt</c> is set. False for a row
+    ///     that has none.
+    /// </summary>
+    internal virtual bool IsArchived(object row) => false;
+
+    /// <summary>
     ///     The key of every row the aggregate has — every tenant, for the tenant's aggregate — as the <see cref="Guid" /> the
     ///     framework carries, read now through the read face (an archived row is one too).
     /// </summary>
