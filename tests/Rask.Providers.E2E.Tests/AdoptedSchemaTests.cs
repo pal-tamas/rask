@@ -37,7 +37,7 @@ public sealed class Destination : Aggregate<int>, IBelongsTo<Agency>
         builder.Ignore(d => d.Version);
         builder.HasIndex(d => new { d.Name, d.TenantId })
             .HasDatabaseName("IX_Destinations_Name_TenantId")
-            .IsUnique(NameTaken)
+            .IsUnique().HasAnnotation("Rask:ViolationMessage", NameTaken)
             .HasFilter("[TenantId] IS NOT NULL");
     }
 

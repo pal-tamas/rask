@@ -6,7 +6,7 @@ using Rask.Core.Components;
 
 namespace Rask.Core.Tests.Interop;
 
-using static Rask.Core.Tests.Markup;
+using static Rask.Markup;
 
 // A ref typed to its element's MDN interface carries that interface's members, generated from MDN, and each reaches the
 // element through one generic helper (__raskEl.call/get/set) under the member's MDN name.

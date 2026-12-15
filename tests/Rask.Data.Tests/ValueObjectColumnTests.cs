@@ -66,8 +66,8 @@ public sealed partial class Contact : Aggregate<int>, IBelongsTo<GuidShop>
 #pragma warning disable RASK169 // compared column for column with the hand-mapped complex shape below, which says 255 in Configure too
         builder.Property(c => c.Name).IsRequired().HasMaxLength(255);
 #pragma warning restore RASK169
-        builder.HasIndex(c => new { c.Name, c.TenantId }).IsUnique(NameTaken);
-        builder.HasIndex(c => c.Code).IsUnique(CodeTaken).AcrossTenants("a contact code is unique across every tenant");
+        builder.HasIndex(c => new { c.Name, c.TenantId }).IsUnique().HasAnnotation(UniqueViolation.MessageAnnotation, NameTaken);
+        builder.HasIndex(c => c.Code).IsUnique().HasAnnotation(UniqueViolation.MessageAnnotation, CodeTaken);
     }
 
     public new void Delete() => base.Delete();

@@ -3,7 +3,7 @@ using Rask.Core.Live;
 namespace Rask.Site.Features.UiDocs;
 
 /// <summary>
-///     Tells the prerender pass what the app frame demo's <c>drivers/{Id}</c> expands to.
+///     Tells the prerender pass what the app layout demo's <c>drivers/{Id}</c> expands to.
 /// </summary>
 /// <remarks>
 ///     The drivers list links every driver's page, and the site is a static publish: a parameterised route the pass

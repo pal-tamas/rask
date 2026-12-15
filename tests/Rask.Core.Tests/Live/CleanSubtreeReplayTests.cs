@@ -6,7 +6,7 @@ using Rask.Core.Live;
 
 namespace Rask.Core.Tests.Live;
 
-using static Rask.Core.Tests.Markup;
+using static Rask.Markup;
 
 // Phase B: a persistent, pure-element, handler-free user component caches its rendered subtree as a
 // frame span and RELEASES its Element object graph; a clean re-render replays from frames (identical

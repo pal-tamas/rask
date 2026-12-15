@@ -47,7 +47,7 @@ public sealed class Stand : Aggregate<string>, IBelongsTo<GuidShop>
     {
         builder.ToTable("Stands");
         builder.Property(s => s.TenantId).HasConversion<string>().HasMaxLength(64);
-        builder.HasIndex(s => s.Code).IsUnique(CodeTaken).AcrossTenants("a stand code is unique across every tenant");
+        builder.HasIndex(s => s.Code).IsUnique().HasAnnotation(UniqueViolation.MessageAnnotation, CodeTaken);
     }
 
     public new void Delete() => base.Delete();

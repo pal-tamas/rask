@@ -5,11 +5,11 @@ using Rask.Core;
 using Rask.Core.Routing;
 using Rask.Data;
 using DisplayNameAttribute = System.ComponentModel.DisplayNameAttribute;
-using Page = Rask.Testing.Page;
+using Rendered = Rask.Testing.Rendered;
 
 namespace Rask.UiTests.Components;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>What only a bosun writes: an [Authorize] of the app's own, since ASP.NET's own cannot go on a property.</summary>
 [AttributeUsage(AttributeTargets.Property)]
@@ -62,7 +62,7 @@ public sealed class UiAggregateEditorLockedTests : IDisposable
         await using var database = await StartAsync();
         var deckhand = await Deckhand.Create("Ishmael", 2, Token);
         using var sailor = Current.UsePrincipal(Signed("Sailor"));
-        var page = Page.Visit($"{List}/{deckhand.Id}/edit");
+        var page = Rendered.Visit($"{List}/{deckhand.Id}/edit");
 
         var (watchLocked, nameLocked) = (page.Exists("input#watch[readonly]"), page.Exists("input#name[readonly]"));
         await page.On("#name").Change("Queequeg");
@@ -81,7 +81,7 @@ public sealed class UiAggregateEditorLockedTests : IDisposable
         var deckhand = await Deckhand.Create("Ishmael", 2, Token);
 
         using var bosun = Current.UsePrincipal(Signed("Bosun"));
-        var page = Page.Visit($"{List}/{deckhand.Id}/edit");
+        var page = Rendered.Visit($"{List}/{deckhand.Id}/edit");
 
         Assert.False(page.Exists("input#watch[readonly]"));
         Assert.Equal("2", page.Find("#watch").Attribute("value"));

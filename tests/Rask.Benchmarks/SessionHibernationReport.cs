@@ -8,10 +8,11 @@ using Rask.Core.Live;
 using Rask.Server;
 using Rask.Server.Diagnostics;
 using Rask.Server.Hibernation;
+using Rask.Testing;
 
 namespace Rask.Benchmarks;
 
-using static Rask.Benchmarks.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     What hibernating a hidden tab's session buys and costs (#1322) — a one-shot report, not a BenchmarkDotNet run.
@@ -28,7 +29,7 @@ using static Rask.Benchmarks.Markup;
 ///     </para>
 ///     <para>Invoke: <c>dotnet run -c Release --project tests/Rask.Benchmarks -- session-hibernation</c> (<c>--smoke</c> proves it runs).</para>
 /// </summary>
-internal static partial class SessionHibernationReport
+internal abstract partial class SessionHibernationReport : ComponentTest
 {
     private const int DefaultSessions = 200;
 

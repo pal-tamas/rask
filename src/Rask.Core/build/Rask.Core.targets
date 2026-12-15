@@ -52,12 +52,6 @@
     <CompilerVisibleProperty Include="RaskStrayScopedJs"/>
     <CompilerVisibleProperty Include="RaskBuilderEntryInjection"/>
     <!--
-      RaskMarkupClass (default true): whether the generator writes the project's own `Markup` class into its root
-      namespace, the one way code outside a component names markup (`using static <Root>.Markup;`). Rask's own
-      shipped libraries turn it off (Directory.Build.targets), so a package carries no class nothing in it reads.
-    -->
-    <CompilerVisibleProperty Include="RaskMarkupClass"/>
-    <!--
       RaskAppServices (default true): whether the generator registers the app's own classes a page or a component asks
       for in its constructor (AppServiceRegistry), so Program.cs does not have to. Rask's own shipped libraries turn it
       off (Directory.Build.targets).
@@ -83,6 +77,10 @@
     <!-- The app's newest migration written before RASK213: it and every older one keep their hand-written
          migrationBuilder.Sql(…) as history; a migration added after it is reported. Unset, every migration is. -->
     <CompilerVisibleProperty Include="RaskLegacyMigrationsThrough"/>
+    <!-- How the app's pages reach the browser: server (the default, also when unset) | wasm | auto
+         (docs/render-modes.md). The browser-readiness rules (RASK332–RASK336) are an Info under server and an Error under
+         the other two. -->
+    <CompilerVisibleProperty Include="RaskRender"/>
   </ItemGroup>
 
   <!--
@@ -578,8 +576,7 @@
     safe whichever package supplied it. Runs BeforeTargets="CoreCompile" so it sees the fully
     resolved @(Analyzer), after NuGet has contributed every package's payload.
   -->
-  <Target Name="_RaskDeduplicateAnalyzers" BeforeTargets="CoreCompile"
-          Condition=" '$(RaskDeduplicateAnalyzers)' != 'false' ">
+  <Target Name="_RaskDeduplicateAnalyzers" BeforeTargets="CoreCompile">
     <ItemGroup>
       <!-- SourcePath is captured now because the conditions below batch on %(Filename), and a
            property assignment cannot reach %(FullPath) and %(Filename) of the same item otherwise. -->
@@ -617,13 +614,15 @@
   <!--
     Unicode CLDR's names and signs of currencies and countries (Rask.Values' Currency, Country and Money), for the
     app's own languages only: build/cldr/<language>.json beside this file, embedded into the app's assembly as
-    Rask.Cldr.<language>.json, where Rask.Core reads it (CldrMoneyNames). A server and its browser half read the same
+    Rask.Cldr.<language>.json, where Rask.Core reads it (CldrData). Beside it goes <language>.text.json (lists, relative
+    times, compact numbers, date intervals, units, language names, quotation marks), as Rask.Cldr.<language>.text.json.
+    A server and its browser half read the same
     Rask:Cultures, so both carry the same data and write the same text; a browser app downloads only its languages.
 
     The languages are RaskCldrLanguages when a project names them (`en;hu`), else the languages of Rask:Cultures in
     RaskAppSettings — the file a browser app's build reads — or the project's appsettings.json. A language CLDR has
     no file for is passed over: its currencies are written with their codes. scripts/upstream/cldr-money.py writes
-    the files and follows CLDR daily.
+    the files and follows CLDR daily; scripts/upstream/cldr-text.py writes the text files.
   -->
   <PropertyGroup>
     <_RaskCldrSettings Condition=" '$(RaskAppSettings)' != '' ">$(RaskAppSettings)</_RaskCldrSettings>
@@ -639,6 +638,8 @@
       <_RaskCldrLanguage Include="$([System.Text.RegularExpressions.Regex]::Replace('%(_RaskCldrCulture.Identity)', '[-_].*$', '').ToLowerInvariant())"/>
       <_RaskCldrFile Include="$(MSBuildThisFileDirectory)cldr\%(_RaskCldrLanguage.Identity).json"
                      Condition=" Exists('$(MSBuildThisFileDirectory)cldr\%(_RaskCldrLanguage.Identity).json') "/>
+      <_RaskCldrFile Include="$(MSBuildThisFileDirectory)cldr\%(_RaskCldrLanguage.Identity).text.json"
+                     Condition=" Exists('$(MSBuildThisFileDirectory)cldr\%(_RaskCldrLanguage.Identity).text.json') "/>
       <EmbeddedResource Include="@(_RaskCldrFile->Distinct())" LogicalName="Rask.Cldr.%(Filename).json" Visible="false"/>
     </ItemGroup>
   </Target>

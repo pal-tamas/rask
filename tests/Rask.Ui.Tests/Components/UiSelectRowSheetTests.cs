@@ -1,9 +1,9 @@
 using Rask.Core;
-using Page = Rask.Testing.Page;
+using Rendered = Rask.Testing.Rendered;
 
 namespace Rask.UiTests.Components;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     A select's and a pillbox's row are drawn by the kit sheet, keyed on their markers and on each part's place (#1316):
@@ -33,7 +33,7 @@ public partial class UiSelectRowSheetTests
     [Fact]
     public void A_select_row_writes_its_group_and_nothing_its_neighbours_repeat()
     {
-        var page = Page.Render(Select);
+        var page = Rendered.Render(Select);
 
         var rows = page.FindAll("[data-ui-option]");
 
@@ -44,7 +44,7 @@ public partial class UiSelectRowSheetTests
     [Fact]
     public void A_pillbox_row_writes_its_group_alone()
     {
-        var page = Page.Render(Pillbox);
+        var page = Rendered.Render(Pillbox);
 
         var rows = page.FindAll("[data-ui-listbox-option]");
 

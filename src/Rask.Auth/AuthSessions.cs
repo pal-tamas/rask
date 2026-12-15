@@ -3,7 +3,6 @@ using System.Runtime.CompilerServices;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -30,20 +29,12 @@ internal sealed class AuthSessions<TContext, TUser, TKey>(
     // The key named by its name, so the one query below serves a Guid key without a cast inside it.
     private const string KeyProperty = nameof(Entity<Guid>.Id);
 
-    public Task<Guid> StartAsync(
-        Guid userId, string? ipAddress, string? userAgent, bool persistent, CancellationToken cancellationToken = default) =>
-        StartAsync(userId, ipAddress, userAgent, persistent, options.ExpireTimeSpan, cancellationToken);
-
-    public Task<Guid> StartForTokenAsync(
-        Guid userId, string? ipAddress, string? userAgent, CancellationToken cancellationToken = default) =>
-        StartAsync(userId, ipAddress, userAgent, persistent: false, options.BearerLifetime, cancellationToken);
-
-    private async Task<Guid> StartAsync(
-        Guid userId, string? ipAddress, string? userAgent, bool persistent, TimeSpan lifetime, CancellationToken cancellationToken)
+    public async Task<Guid> StartAsync(
+        Guid userId, string? ipAddress, string? userAgent, bool persistent, CancellationToken cancellationToken = default)
     {
         var now = clock.GetUtcNow();
         var session = Session.Start(
-            userId, ipAddress, userAgent, persistent, Moment.At(now), Moment.At(options.ExpiresAt(now, lifetime)));
+            userId, ipAddress, userAgent, persistent, Moment.At(now), Moment.At(options.ExpiresAt(now, options.ExpireTimeSpan)));
 
         var db = await contexts.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
         await using (db.ConfigureAwait(false))
@@ -156,17 +147,12 @@ internal sealed class AuthSessions<TContext, TUser, TKey>(
     private readonly ConditionalWeakTable<ClaimsPrincipal, Issued> _issued = [];
 
     public async Task<ClaimsPrincipal?> ResumeAsync(Guid sessionId, CancellationToken cancellationToken = default) =>
-        await ReadAsync(sessionId, used: true, slide: true, cancellationToken).ConfigureAwait(false) is { } row ? Issue(row, sessionId) : null;
-
-    public async Task<ClaimsPrincipal?> ResumeForTokenAsync(Guid sessionId, CancellationToken cancellationToken = default) =>
-        await ReadAsync(sessionId, used: true, slide: false, cancellationToken).ConfigureAwait(false) is { } row
-            ? Issue(row, sessionId)
-            : null;
+        await ReadAsync(sessionId, used: true, cancellationToken).ConfigureAwait(false) is { } row ? Issue(row, sessionId) : null;
 
     public async ValueTask<ClaimsPrincipal?> RevalidateAsync(
         Guid sessionId, ClaimsPrincipal held, bool used, CancellationToken cancellationToken = default)
     {
-        if (await ReadAsync(sessionId, used, slide: true, cancellationToken).ConfigureAwait(false) is not { } row)
+        if (await ReadAsync(sessionId, used, cancellationToken).ConfigureAwait(false) is not { } row)
         {
             return null;
         }
@@ -176,8 +162,7 @@ internal sealed class AuthSessions<TContext, TUser, TKey>(
 
     // The session's row and its user's, or null when the session has ended, expired, or its user is gone.
     // used: a request or a reader's action is behind the read, so the session is seen and its expiry slides.
-    // slide: whether a use moves the expiry, as a cookie's does; a bearer token's session ends when the token does.
-    private async Task<Row?> ReadAsync(Guid sessionId, bool used, bool slide, CancellationToken cancellationToken)
+    private async Task<Row?> ReadAsync(Guid sessionId, bool used, CancellationToken cancellationToken)
     {
         var now = clock.GetUtcNow();
         var db = _readers.TryTake(out var kept) ? kept : await contexts.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
@@ -188,7 +173,7 @@ internal sealed class AuthSessions<TContext, TUser, TKey>(
             if (used && found is not null && found.ExpiresAt.Utc > now && now - found.LastSeenAt.Utc >= Session.TouchInterval)
             {
                 // A slide never crosses the daily expiry, and a row from before it was set is brought under it.
-                var expiresAt = Moment.At(slide && options.SlidingExpiration
+                var expiresAt = Moment.At(options.SlidingExpiration
                     ? options.ExpiresAt(now, options.ExpireTimeSpan)
                     : options.ExpiresAt(now, found.ExpiresAt.Utc - now));
                 await TouchAsync(db, sessionId, Moment.At(now), expiresAt, cancellationToken).ConfigureAwait(false);

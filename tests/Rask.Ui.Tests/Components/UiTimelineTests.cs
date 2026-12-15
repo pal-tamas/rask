@@ -1,6 +1,6 @@
 namespace Rask.UiTests.Components;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     Flux's timeline: the markup each part writes, and what an indicator is drawn as.

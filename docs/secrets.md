@@ -28,7 +28,7 @@ Environment variables override anything in `appsettings.json`, which is why the 
 harmless default in the committed file and the real value in production.
 
 Rask's own settings need no reading at all. Every one lives under `Rask` and is read by the registration
-that owns it, so `Rask__Auth__BearerSigningKey` in the environment reaches `AuthOptions.BearerSigningKey`
+that owns it, so `Rask__Auth__FirstRunToken` in the environment reaches `AuthOptions.FirstRunToken`
 with no code — see [Configuration](configuration.md#every-section) for every section.
 
 ## Getting them onto the server

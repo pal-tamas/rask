@@ -156,6 +156,47 @@ public sealed class AuthEndpointTests
     }
 
     [Fact]
+    public async Task An_unknown_name_is_refused_the_same_way_as_a_wrong_password()
+    {
+        using var app = new EndpointApp();
+        using var client = app.Client();
+        await RegisterOwnerAsync(client);
+
+        var wrong = await Post(app.Client(), "/api/auth/login", new { email = "owner@example.com", password = "WrongPassword1" });
+        var unknown = await Post(app.Client(), "/api/auth/login", new { email = "nobody@example.com", password = Password });
+
+        Assert.Equal(HttpStatusCode.Unauthorized, unknown.StatusCode);
+        Assert.Equal(wrong.StatusCode, unknown.StatusCode);
+        Assert.Equal(
+            await wrong.Content.ReadAsStringAsync(TestContext.Current.CancellationToken),
+            await unknown.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+        Assert.False(unknown.Headers.Contains("Set-Cookie"));
+    }
+
+    [Theory]
+    [InlineData('a')]
+    [InlineData('b')]
+    public async Task A_bcrypt_hash_carried_over_signs_in_through_the_login_and_is_renewed_to_pbkdf2(char revision)
+    {
+        using var app = new EndpointApp();
+        using var client = app.Client();
+        await RegisterOwnerAsync(client);
+        await using (var db = app.NewContext())
+        {
+            var user = await db.Set<TestUser>().SingleAsync(u => u.Email == "owner@example.com", TestContext.Current.CancellationToken);
+            user.Rehash(BCrypt.Net.BCrypt.HashPassword(Password, BCrypt.Net.BCrypt.GenerateSalt(10, revision)));
+            await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+        }
+
+        var response = await Post(app.Client(), "/api/auth/login", new { email = "owner@example.com", password = Password });
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        await using var check = app.NewContext();
+        var renewed = await check.Set<TestUser>().AsNoTracking().SingleAsync(u => u.Email == "owner@example.com", TestContext.Current.CancellationToken);
+        Assert.StartsWith("$rask$pbkdf2-sha256$", renewed.Password.Encoded, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task Signing_out_takes_the_session_with_it()
     {
         using var app = new EndpointApp();
@@ -297,50 +338,33 @@ public sealed class AuthEndpointTests
     }
 
     [Fact]
-    public async Task A_bearer_token_from_signing_in_says_who_the_caller_is_without_a_cookie()
+    public async Task A_login_that_asks_for_a_bearer_token_gets_the_cookie_answer()
     {
-        using var app = new EndpointApp(auth: o =>
-        {
-            o.Bearer = true;
-            o.BearerSigningKey = "a-signing-key-long-enough-for-hmac-sha256!";
-        });
+        using var app = new EndpointApp();
         using var browser = app.Client();
         await Post(browser, "/api/auth/register", new { email = "owner@example.com", password = Password, firstRunToken = Token });
         using var login = new HttpRequestMessage(HttpMethod.Post, "/api/auth/login");
         login.Headers.Add(RaskAuthDefaults.RequestHeader, "1");
         login.Headers.Add("X-Rask-Auth-Mode", "bearer");
         login.Content = JsonContent.Create(new { email = "owner@example.com", password = Password });
-        var session = await (await app.Client().SendAsync(login, TestContext.Current.CancellationToken))
-            .Content.ReadFromJsonAsync<JsonElement>(cancellationToken: TestContext.Current.CancellationToken);
-        using var native = app.Client();
-        native.DefaultRequestHeaders.Authorization = new("Bearer", session.GetProperty("accessToken").GetString());
 
-        var me = await native.GetAsync("/api/auth/me", TestContext.Current.CancellationToken);
+        var response = await app.Client().SendAsync(login, TestContext.Current.CancellationToken);
 
-        Assert.Equal(HttpStatusCode.OK, me.StatusCode);
-        var described = await me.Content.ReadFromJsonAsync<JsonElement>(cancellationToken: TestContext.Current.CancellationToken);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Contains("rask.auth=", SetCookie(response), StringComparison.Ordinal);
+        var described = await response.Content.ReadFromJsonAsync<JsonElement>(cancellationToken: TestContext.Current.CancellationToken);
         Assert.Equal("owner@example.com", described.GetProperty("email").GetString());
+        Assert.False(described.TryGetProperty("accessToken", out _));
     }
 
     [Fact]
-    public async Task A_bearer_token_signed_with_the_apps_key_that_names_no_session_is_refused()
+    public async Task A_bearer_token_sent_to_me_is_not_read()
     {
-        const string Key = "a-signing-key-long-enough-for-hmac-sha256!";
-        using var app = new EndpointApp(auth: o =>
-        {
-            o.Bearer = true;
-            o.BearerSigningKey = Key;
-        });
+        using var app = new EndpointApp();
         using var browser = app.Client();
-        var registered = await Post(browser, "/api/auth/register", new { email = "owner@example.com", password = Password, firstRunToken = Token });
-        var userId = (await registered.Content.ReadFromJsonAsync<JsonElement>(cancellationToken: TestContext.Current.CancellationToken)).GetProperty("id").GetString()!;
-        var options = new AuthOptions { Bearer = true, BearerSigningKey = Key };
-        var forged = BearerTokens.Issue(
-            new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, userId), new Claim(ClaimTypes.Role, Role.Admin.Name)], "test")),
-            options,
-            TimeProvider.System);
+        await Post(browser, "/api/auth/register", new { email = "owner@example.com", password = Password, firstRunToken = Token });
         using var native = app.Client();
-        native.DefaultRequestHeaders.Authorization = new("Bearer", forged);
+        native.DefaultRequestHeaders.Authorization = new("Bearer", "eyJhbGciOiJIUzI1NiJ9.e30.x");
 
         var me = await native.GetAsync("/api/auth/me", TestContext.Current.CancellationToken);
 
@@ -465,64 +489,8 @@ public sealed class AuthEndpointTests
     private static string SetCookie(HttpResponseMessage response) =>
         string.Join("; ", response.Headers.TryGetValues("Set-Cookie", out var values) ? values : []);
 
-    private static readonly Action<AuthOptions> WithBearer = o =>
-    {
-        o.Bearer = true;
-        o.BearerSigningKey = "a-signing-key-long-enough-for-hmac-sha256!";
-    };
-
     [Fact]
-    public async Task An_outside_client_signs_in_at_the_external_route_for_a_token_and_no_cookie()
-    {
-        using var app = new EndpointApp(auth: WithBearer);
-        using var browser = app.Client();
-        await RegisterOwnerAsync(browser);
-        using var outside = app.Client();
-
-        var response = await outside.PostAsJsonAsync(
-            "/external/api/auth", new { email = "owner@example.com", password = Password }, TestContext.Current.CancellationToken);
-
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.False(response.Headers.Contains("Set-Cookie"));
-        var session = await response.Content.ReadFromJsonAsync<JsonElement>(cancellationToken: TestContext.Current.CancellationToken);
-        Assert.False(string.IsNullOrEmpty(session.GetProperty("accessToken").GetString()));
-    }
-
-    [Fact]
-    public async Task A_wrong_password_at_the_external_route_is_a_401_with_no_token()
-    {
-        using var app = new EndpointApp(auth: WithBearer);
-        using var browser = app.Client();
-        await RegisterOwnerAsync(browser);
-        using var outside = app.Client();
-
-        var response = await outside.PostAsJsonAsync(
-            "/external/api/auth", new { email = "owner@example.com", password = "WrongPassword1" }, TestContext.Current.CancellationToken);
-
-        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
-    }
-
-    [Fact]
-    public async Task Too_many_wrong_passwords_at_the_external_route_answer_429()
-    {
-        using var app = new EndpointApp(auth: WithBearer);
-        using var browser = app.Client();
-        await RegisterOwnerAsync(browser);
-        using var outside = app.Client();
-        for (var i = 0; i < 3; i++)
-        {
-            await outside.PostAsJsonAsync(
-                "/external/api/auth", new { email = "owner@example.com", password = "WrongPassword1" }, TestContext.Current.CancellationToken);
-        }
-
-        var response = await outside.PostAsJsonAsync(
-            "/external/api/auth", new { email = "owner@example.com", password = Password }, TestContext.Current.CancellationToken);
-
-        Assert.Equal(HttpStatusCode.TooManyRequests, response.StatusCode);
-    }
-
-    [Fact]
-    public async Task An_app_that_signs_in_with_cookies_only_has_no_external_sign_in_route()
+    public async Task There_is_no_external_sign_in_route()
     {
         using var app = new EndpointApp();
         using var outside = app.Client();

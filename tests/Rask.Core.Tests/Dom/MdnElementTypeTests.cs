@@ -1,6 +1,6 @@
 namespace Rask.Core.Tests.Dom;
 
-using static Rask.Core.Tests.Markup;
+using static Rask.Markup;
 
 // An element type is the DOM interface MDN names; several tags share one the way the DOM shares it, and the
 // chain entries stay named after the tags.
@@ -35,7 +35,7 @@ public partial class MdnElementTypeTests
     public async Task A_slot_reused_by_another_tag_of_the_same_type_renders_the_new_tag()
     {
         var emphatic = true;
-        var page = Page.Render(() => Div[emphatic ? Em["hi"] : Strong["hi"], Button.OnClick(() => emphatic = !emphatic)["flip"]]);
+        var page = Rendered.Render(() => Div[emphatic ? Em["hi"] : Strong["hi"], Button.OnClick(() => emphatic = !emphatic)["flip"]]);
 
         var html = await page.On("button").Click();
 

@@ -70,6 +70,50 @@ public sealed class ClockZoneTests
     }
 
     [Fact]
+    public void With_no_zone_named_the_wall_clock_is_UTC_never_the_machine_s()
+    {
+        var clock = new ManualClock(new DateTimeOffset(2026, 7, 1, 12, 0, 0, TimeSpan.Zero));
+        using var time = AmbientClock.Use(new MachineClock(clock));
+
+        var zone = Clock.Zone;
+
+        Assert.Same(TimeZoneInfo.Utc, zone);
+        Assert.Null(AmbientClock.NamedZone);
+    }
+
+    [Fact]
+    public void The_home_region_s_zone_stands_where_the_app_names_none_and_a_named_one_wins_over_it()
+    {
+        AmbientClock.UseHomeZone("Europe/Budapest", "The app's home region, HU,");
+
+        try
+        {
+            var home = Clock.Zone.Id;
+            AmbientClock.Configure("Europe/London", "AddRask(timeZone: \"Europe/London\")");
+            var named = Clock.Zone.Id;
+
+            Assert.Equal(Budapest.Id, home);
+            Assert.Equal(TimeZoneInfo.FindSystemTimeZoneById("Europe/London").Id, named);
+        }
+        finally
+        {
+            AmbientClock.ConfiguredZone = null;
+            AmbientClock.HomeZone = null;
+        }
+    }
+
+    [Fact]
+    public void A_home_zone_the_machine_does_not_know_is_refused_asking_for_tzdata()
+    {
+        var call = "The app's home region, HU,";
+
+        var refusal = Assert.Throws<InvalidOperationException>(() => AmbientClock.UseHomeZone("Europe/Atlantis", call));
+
+        Assert.StartsWith(call + " keeps the time zone \"Europe/Atlantis\", which this machine does not know", refusal.Message, StringComparison.Ordinal);
+        Assert.Null(AmbientClock.HomeZone);
+    }
+
+    [Fact]
     public void A_zone_the_machine_does_not_know_is_refused_naming_the_call_that_named_it()
     {
         var call = "AddRask(timeZone: \"Europe/Atlantis\")";
@@ -78,5 +122,13 @@ public sealed class ClockZoneTests
 
         Assert.StartsWith(call + " names no time zone this machine knows.", refusal.Message, StringComparison.Ordinal);
         Assert.Null(AmbientClock.ConfiguredZone);
+    }
+
+    // The system clock as a test holds it: its own time, the machine's local zone — which the wall clock never takes.
+    private sealed class MachineClock(TimeProvider time) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => time.GetUtcNow();
+
+        public override TimeZoneInfo LocalTimeZone => TimeZoneInfo.Local;
     }
 }

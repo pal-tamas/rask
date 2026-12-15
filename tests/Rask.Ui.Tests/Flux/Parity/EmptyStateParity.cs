@@ -2,7 +2,7 @@ using Rask.Core;
 
 namespace Rask.UiTests.Flux.Parity;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     Flux's empty state, which no component page shows: its account overview demo draws it when a search matches

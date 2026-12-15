@@ -43,6 +43,25 @@ internal static partial class RehearsalSource
         return [.. found.Values];
     }
 
+    /// <summary>
+    /// The provider the release's migrations are for: PostgreSQL when a <c>*.Designer.cs</c> under <paramref name="directory"/>
+    /// (or the whole checkout) builds its model with Npgsql's extensions, else SQL Server — what every release was before.
+    /// </summary>
+    internal static RehearsalProvider Provider(IFileSystem fileSystem, string root, string? directory)
+    {
+        var where = directory is null ? root : Path.Combine(root, directory);
+        if (!fileSystem.DirectoryExists(where))
+        {
+            return RehearsalProvider.SqlServer;
+        }
+
+        var designers = (directory is null ? fileSystem.ListFilesRecursive(where, "*.Designer.cs") : fileSystem.ListFiles(where, "*.Designer.cs"))
+            .Where(static file => !IsBuildOutput(file));
+        return designers.Any(designer => NpgsqlModel().IsMatch(fileSystem.ReadAllText(designer)))
+            ? RehearsalProvider.Postgres
+            : RehearsalProvider.SqlServer;
+    }
+
     /// <summary>The tables a <c>// Rehearsal: rows change in dbo.X dbo.Y</c> line names; a name that is none is left out.</summary>
     internal static IReadOnlyList<string> Declared(string source) =>
     [
@@ -98,6 +117,9 @@ internal static partial class RehearsalSource
 
     [GeneratedRegex("""\[Migration\("(?<id>[0-9]{14}_[A-Za-z0-9_]+)"\)\]""", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 1000)]
     private static partial Regex MigrationAttribute();
+
+    [GeneratedRegex(@"\bNpgsql(?:ModelBuilderExtensions|PropertyBuilderExtensions|EntityTypeBuilderExtensions)\.|""Npgsql:", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 1000)]
+    private static partial Regex NpgsqlModel();
 
     [GeneratedRegex(@"^\s*//\s*Rehearsal:\s*rows change in (?<tables>[^\r\n]+)\r?$", RegexOptions.Multiline | RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 1000)]
     private static partial Regex RowsChangeLine();

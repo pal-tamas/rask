@@ -3,7 +3,7 @@
 
 namespace Rask.Core.Tests;
 
-using static Rask.Core.Tests.Markup;
+using static Rask.Markup;
 
 public partial class UrlSanitizerTests
 {

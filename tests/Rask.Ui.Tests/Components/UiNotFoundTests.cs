@@ -3,7 +3,7 @@ using Rask.Core.Routing;
 
 namespace Rask.UiTests.Components;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     <see cref="UiNotFound" />: what an address no page answers says inside the app's frame — Flux's warning callout

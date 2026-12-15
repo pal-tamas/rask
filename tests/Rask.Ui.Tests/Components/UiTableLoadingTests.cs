@@ -2,7 +2,7 @@ using System.Text.RegularExpressions;
 
 namespace Rask.UiTests.Components;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     <c>Ui.Table.Loading(…)</c>: a table whose page loads its rows into a field of its own draws them as

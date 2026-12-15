@@ -4,7 +4,7 @@ using System.Runtime.CompilerServices;
 using Rask.Core.Live;
 using Rask.Testing;
 using Xunit.v3;
-using Page = Rask.Testing.Page;
+using Rendered = Rask.Testing.Rendered;
 
 [assembly: Rask.UiTests.Live.DiffGuard]
 
@@ -53,7 +53,7 @@ internal sealed class DiffGuardAttribute : BeforeAfterTestAttribute
         "src/Rask.Ui/UiChartSvg.cs:80 — a drawing is raw SVG beside its hover layer, so a chart drawn again is one morph of the chart";
 
     [ModuleInitializer]
-    internal static void WatchEveryPage() => Page.Watching = static () => new Watch(TestContext.Current.Test?.UniqueID);
+    internal static void WatchEveryPage() => Rendered.Watching = static () => new Watch(TestContext.Current.Test?.UniqueID);
 
     /// <summary>The changes the running test has driven so far that a session would answer with the whole page.</summary>
     internal static IReadOnlyCollection<string> FullPages() =>

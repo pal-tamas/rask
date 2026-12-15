@@ -58,13 +58,17 @@ and Eszaf's `SignInNetworksTests.cs:80` and `HansaSignInTests.cs:75`.
 
 | Removed | Use instead |
 | --- | --- |
-| `ITimestamped`, `IVersioned`, `IValueObject`, `[SkipModel]` | The traits a table carries are marker interfaces beside the aggregate's base (`IHasTimestamps`, `IVersioned`, …); the operations are public one-liners the aggregate writes (`Create`, `Update`, `Delete`), read like a sentence. See [Domain modelling](domain.md). |
+| `ITimestamped`, `IVersioned`, `IValueObject`, `[SkipModel]` | The traits a table carries are marker interfaces beside the aggregate's base (`IBelongsTo<T>`, …); the operations are public one-liners the aggregate writes (`Create`, `Update`, `Delete`), read like a sentence. See [Domain modelling](domain.md). |
 | `ISoftDeletes`, `ISoftDeletable` (and `DeletedAt`, `SoftDeleteInterceptor`, the query filter that hid deleted rows) | Every delete is a real delete: open it with `public new void Delete() => base.Delete();`. To keep the row, declare [`public Moment? ArchivedAt { get; }`](domain.md#archiving-archivedat) and open `Archive()` / `Restore()` — `X.Archive(id, version)` / `X.Restore(id, version)`, `x.ArchivedAt`, `X.Where(…).WithArchived()` for `IgnoreQueryFilters()`. Migrating: the next `rask db add` renames the `DeletedAt` column to `ArchivedAt` by itself (`deleted_at` to `archived_at`), so rows already stamped are archived after it — still hidden, read-only, kept; an aggregate that declares no `ArchivedAt` sees the column dropped. Delete what was only hidden with `X.DeleteWhere(…)`. `Rask.Auth`'s `Session` no longer soft-deletes: ending it sets `ExpiresAt` to now and the prune removes the row. |
 | `IVersioned` | Nothing: every aggregate has a `Version`. Every entry comes in two overloads, `X.Op(id, version, …)` (refuses a stale save, what a form uses) and `X.Op(id, …)` (loads the aggregate as it now stands; a direct call without a version is unchecked). |
 | `IHasTimestamps`, `IHasCreatedAt`, `IHasUpdatedAt` | Declare the stamps: `public Moment CreatedAt { get; }` and `public Moment UpdatedAt { get; }`, get-only. Rask stamps `CreatedAt` on add and `UpdatedAt` on every save that changes the row. Nothing is inherited from `Entity<TId>` any more: a class that declares no stamp has no stamp column. |
 | `IInfrastructure` | Nothing: Rask knows its own plumbing tables, and an app table that is plumbing is not an aggregate. |
 | `IBroadcasts` | Nothing: every committed save already outdates every open live query that reads it, across sessions ([RASK208](diagnostics.md#rask208)). |
 | `IHasForm`, `IHasCreateForm`, `IHasUpdateForm` | the `Update` opener and `Form.For(X.Create)` / `Form.For(X.Update, id)` ([RASK207](diagnostics.md#rask207)). |
+| `b.NoOverlap(key, x => x.Period, …)`, with `.WithinRootTenant()` or `.AcrossTenants("…")` (unreleased) | The range says it of itself: `record ChipPeriod(DateTime From, DateTime? To) : Range(From, To), Exclusive<ChipCode, Tenant>;` — the key's types as type arguments, the tenant (the row's own, or a child's root's) for `.WithinRootTenant()`, none for `.AcrossTenants`. The quick-fix on the compiler's CS1061 at the old call writes it and deletes the line (Fix all included). See [Non-overlapping ranges](data.md#non-overlapping-ranges). |
+| `b.NoOverlap(…).Where(x => …)` (unreleased) | No quick-fix: the condition moves onto the range as `ExclusiveWhen<TEntity>` with `public static Expression<Func<TEntity, bool>> When => x => …;` beside the `Exclusive<…>`. |
+| `b.NoOverlap(key, x => x.StartsAt, x => x.EndsAt, …)`, the two-ends overload (unreleased) | No quick-fix: hold the two columns as one range value object (`record Booked(DateTime From, DateTime? To) : Range(From, To), Exclusive<Room>`, mapped onto the old columns), then say `Exclusive<…>` on it. |
+| A `NoOverlap` key the type cannot say — a `string`, an `int` foreign key (unreleased) | No quick-fix: wrap the key in a value object of its own (or hold the reference as `BelongsTo<X>`), then say it as a type argument. |
 
 The markers `IVersioned`, `IHasTimestamps`, `IHasCreatedAt`, `IHasUpdatedAt` and `IInfrastructure` are
 [RASK365](diagnostics.md#rask365), an error; its quick-fix (Fix all) removes the marker and declares the stamps it
@@ -85,7 +89,7 @@ Each `Ui.*` component below was rebuilt as Flux UI's own, and nothing beyond Flu
 
 | Component | Removed | Use instead |
 | --- | --- | --- |
-| Toast | the page-owned `Ui.Toast.Message(…).OnDismiss(…)`, `Ui.Toaster` | the frame's `Ui.Toast`, mounted once by `Ui.AppFrame` |
+| Toast | the page-owned `Ui.Toast.Message(…).OnDismiss(…)`, `Ui.Toaster` | the layout's `Ui.Toast`, placed once beside its `Outlet` |
 | Checkbox, radio, switch | `Tone`/`Size`, `Options(...)`, `Layout(Ui.ChoiceLayout.X)`, `CheckAll()` | option children; `Ui.CheckboxAll` inside `Ui.CheckboxGroup` |
 | Slider | `Ui.Range` | `Ui.Slider.Bind(() => m.Amount).Min(0).Max(100).Step(10)` |
 | OTP | `Joined`, `Tone`, `Size`, `Hint`, `Description`, `Badge`, `Invalid`, `AccessibleLabel`, required `Length` | `Ui.OtpGroup` for `Joined`, `DescriptionTrailing` for `Hint`; the bound member's message marks the cells |
@@ -93,7 +97,7 @@ Each `Ui.*` component below was rebuilt as Flux UI's own, and nothing beyond Flu
 | Select | `.Options(list)`, `Ui.MultiSelect`, `Native()`, `OptionTemplate`, `OptionGroup`, `OptionDisabled`, `Filter((v, text) => …)`/`OnSearch`/`Loading`, `EmptyText`/`LoadingText`, `SelectAll()`, `Chips(n)`, `Floating`, `Tone`, the old `Variant`/`Size`, `Hint`, `AccessibleLabel` | option children, `.Listbox`, the option's children/`Icon`/`Avatar`/`Description`, `Ui.SelectGroup`, `Ui.SelectOption.Disabled()`, `Filter(false)`, `Empty`, `Description`, `Label` |
 | Calendar, date picker | the `Label`/`Month`/`OnMonth`/`FirstDay`/`Hint` steps, `Ui.DatePicker.Values` | the mode step that opens the control: `Ui.Calendar.Bind(() => m.Day)` and its range and multiple forms |
 | File input | `Ui.FileInput` and its `Dropzone()` | `Ui.FileUpload` with `Ui.FileUploadDropzone`; a plain file field is `Ui.Input.Of<string>().Type(InputType.File).OnFiles(…)` |
-| App frame | `Ui.Shell`, `Ui.TopBar`, `Ui.SidebarFooter`, the page-heading `Ui.Header.Title(...)` | `Ui.AppFrame` with `Ui.SidebarNav` |
+| App frame | `Ui.Shell`, `Ui.TopBar`, `Ui.SidebarFooter`, the page-heading `Ui.Header.Title(...)`, `Ui.AppFrame` (RASK362) | Flux's sidebar layout written out ([an app's layout](ui-kit.md#an-apps-layout)): `Ui.Sidebar`, `Ui.Header`, `Ui.Main`, the page's own `Ui.Breadcrumbs`, a profile menu item running `User.SignOut()` |
 | Separator | `Ui.Divider` | `Ui.Separator` |
 | Fieldset, label | `Ui.Fieldset.Text`/`Help`, the old `Ui.Label.Text` | `Ui.Fieldset.Legend("…").Description("…")` |
 | Accordion | `Ui.Collapse`, `Ui.AccordionSection`, `Ui.Marker` | `Ui.Accordion[Ui.AccordionItem.Heading("…")["…"]]` |

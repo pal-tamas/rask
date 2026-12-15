@@ -185,15 +185,15 @@ public sealed class JobsRunningSliceTests
         return await db.Set<Job>().AsNoTracking().SingleAsync();
     }
 
-    private static Page<QueuePage> Render(DashboardHarness h, string show)
+    private static Rendered<QueuePage> Render(DashboardHarness h, string show)
     {
         var component = ActivatorUtilities.CreateInstance<QueuePage>(h.Services);
         component.Queue = "jobs";
         component.Show = show;
-        return Page.Render(component, h.Services);
+        return Rendered.Render(component, h.Services);
     }
 
-    private static Task Click(Page<QueuePage> page, string label)
+    private static Task Click(Rendered<QueuePage> page, string label)
     {
         var button = page.FindAll("button").First(b => b.TextContent.Trim() == label);
         var handler = button.Attribute("data-rask-on-click");

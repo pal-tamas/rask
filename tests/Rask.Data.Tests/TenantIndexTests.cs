@@ -32,7 +32,7 @@ public sealed class Carrier : Aggregate<Guid>, IBelongsTo<GuidShop>
         builder.HasIndex(c => new { c.Name, c.TenantId }).IsUnique();
 
         // Do not name it: unique among every tenant's rows, as written.
-        builder.HasIndex(c => c.Code).IsUnique().AcrossTenants("the test of an index kept as written");
+        builder.HasIndex(c => c.Code).IsUnique();
         builder.HasIndex(c => c.Country);
 
         // The tenant alone — what a foreign key to a tenants table leaves behind.

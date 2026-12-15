@@ -60,7 +60,7 @@ public sealed class AggregateBoundaryAnalyzer : DiagnosticAnalyzer
         "An entity is the part of more than one parent",
         "'{0}' is held by {1} — an entity is the part of one parent: split the type, one child type per parent (rows "
         + "that each have one parent); or, for a row that is really shared, build an aggregate around it that the "
-        + "others reference with BelongsTo; a rule across parents is b.NoOverlap(...).WithinRootTenant()",
+        + "others reference with BelongsTo; a rule across parents is a range saying Exclusive<…, Tenant>",
         DiagnosticHelp.Category,
         DiagnosticSeverity.Error,
         isEnabledByDefault: true,

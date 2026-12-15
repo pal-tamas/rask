@@ -2,11 +2,11 @@ using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
 using Rask.Core;
-using Page = Rask.Testing.Page;
+using Rendered = Rask.Testing.Rendered;
 
 namespace Rask.UiTests.Live;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     What one page appended to a paging <c>.Choices((typed, page) =&gt; …)</c> costs on the wire (#1354): the scroll that
@@ -37,17 +37,17 @@ public partial class PagedChoicesBytesTests(ITestOutputHelper output)
     [GeneratedRegex(@"(?<name>uisel|f-field)-\d+")]
     private static partial Regex Numbered();
 
-    private static Task Scroll(Page page, int row) =>
+    private static Task Scroll(Rendered page, int row) =>
         page.On("[data-rask-list-window]").Raise(
             "scroll", "{\"target\":{\"scrollTop\":" + (row * 32).ToString(CultureInfo.InvariantCulture) + ",\"clientHeight\":320}}");
 
     [Fact]
     public async Task A_scroll_that_appends_a_page_sends_no_more_than_the_same_scroll_of_rows_held_whole()
     {
-        var held = Page.Render(() => Ui.Select.Value(_picked).OnChange(value => _picked = value).Choices(Whole));
+        var held = Rendered.Render(() => Ui.Select.Value(_picked).OnChange(value => _picked = value).Choices(Whole));
         await Scroll(held, 30);
         var heldFrame = Bytes(DiffGuardAttribute.Frames()[^1]);
-        var paged = Page.Render(() => Ui.Select.Value(_picked).OnChange(value => _picked = value).Choices(Store));
+        var paged = Rendered.Render(() => Ui.Select.Value(_picked).OnChange(value => _picked = value).Choices(Store));
 
         await Scroll(paged, 30);
 

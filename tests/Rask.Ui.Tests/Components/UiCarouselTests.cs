@@ -1,8 +1,8 @@
-using Page = Rask.Testing.Page;
+using Rendered = Rask.Testing.Rendered;
 
 namespace Rask.UiTests.Components;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     Flux's carousel: the markup a browser scrolls and the runtime's carousel hook reads, and what each prop writes on it.
@@ -39,7 +39,7 @@ public partial class UiCarouselTests
     public void A_slide_that_arrives_renumbers_the_ones_already_there()
     {
         var names = new List<string> { "one", "two" };
-        var page = Page.Render(() => Ui.Carousel[names.Select(name => Ui.CarouselSlide.Key(name)[name])]);
+        var page = Rendered.Render(() => Ui.Carousel[names.Select(name => Ui.CarouselSlide.Key(name)[name])]);
 
         names.Add("three");
         page.Render();

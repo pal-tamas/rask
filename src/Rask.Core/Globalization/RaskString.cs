@@ -738,17 +738,13 @@ public enum RaskString
     /// <summary>What a delete in <c>Ui.FormButtons</c> or <c>Ui.RowActions</c> asks when it is given no question of its own.</summary>
     RemoveQuestion,
 
-    /// <summary>A menu item's <c>.SignOut()</c>: its words where it is given none, and the title of the question it asks.</summary>
-    SignOut,
-
-    /// <summary>What a menu item's <c>.SignOut()</c> asks before the reader is signed out.</summary>
-    SignOutQuestion,
+    // 232 and 233 were SignOut and SignOutQuestion, a menu item's retired .SignOut() step (RASK364): never reused.
 
     /// <summary>
     ///     What a page says, inside the app's layout, at an address no page answers: the built-in not-found page's
     ///     sentence, and <c>Ui.NotFound</c>'s.
     /// </summary>
-    PageNotFound,
+    PageNotFound = 234,
 
     /// <summary>A list row's menu item, in <c>Ui.RowActions</c>, that opens it to be looked at.</summary>
     RowActionsView,
@@ -820,8 +816,8 @@ public enum RaskString
     FiltersSelectedCount,
 
     /// <summary>
-    ///     The title a <c>Ui.AppFrame</c>'s unsaved-changes dialog stands above the form's question when the frame is given
-    ///     no <c>LeaveHeading</c> of its own.
+    ///     A title for the layout's unsaved-changes dialog in the catalog's words, for a layout that titles it:
+    ///     <c>Ui.ConfirmLeave.Heading(RaskStrings.Get(RaskString.ConfirmLeaveHeading, "Unsaved changes"))</c>.
     /// </summary>
     ConfirmLeaveHeading,
 
@@ -955,8 +951,8 @@ public enum RaskString
     ValidationDeletedSince,
 
     /// <summary>
-    ///     What a unique rule declared with <c>IsUnique(taken =&gt; …)</c> says when the row the value collided with is not
-    ///     the reader's to name — another tenant's — or cannot be read (Rask.Data).
+    ///     What a unique index says when there is no sentence to name the row the
+    ///     value collided with — another tenant's, or one that cannot be read (Rask.Data).
     /// </summary>
     ValidationTaken,
 
@@ -1123,4 +1119,19 @@ public enum RaskString
 
     /// <summary>The link beside <see cref="ClearedOnSave" /> that keeps the stored value after all.</summary>
     ClearUndo = 334,
+
+    /// <summary>
+    ///     What an exclusive range — a range saying <c>Exclusive</c> — says when a save overlaps another row's:
+    ///     "This period overlaps another one." (Rask.Data).
+    /// </summary>
+    ValidationOverlaps = 328,
+
+    /// <summary>
+    ///     What an exclusive range says when a save overlaps a row the save can name: "This period overlaps Ada,
+    ///     3/1/2026 – 3/10/2026.", its <c>{0}</c> the other row's title and <c>{1}</c> its period (Rask.Data).
+    /// </summary>
+    ValidationOverlapsWith = 329,
+
+    /// <summary>A range with no end, as <c>Format.Value</c> writes it: "3/1/2026 – open-ended", its <c>{0}</c> the start.</summary>
+    RangeOpenEnded = 330,
 }

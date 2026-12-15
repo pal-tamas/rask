@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# gate-inputs: scripts/upstream/.*\.py$|src/Rask\.Cli/Commands/(DeployCommand|DbCommand\.Backup)\.cs$|src/Rask\.SQLite\.Litestream/build/|src/Rask\.Pdf/build/Rask\.Pdf\.ChromePin\.props$|src/Rask\.Templates/[^/]+/Dockerfile$|Rask\.Core\.targets$|TypeScriptToolPins\.cs$|Rask\.Tailwind\.props$|TailwindPins\.cs$|docs/tailwind\.md$|GitHubActionsWorkflow\.cs$|src/Rask\.Ui/(UiDatetimePickerJoins\.g\.cs|Resources/cldr\.LICENSE\.txt)$|src/Rask\.Core/Values/(Currency|Country)\.g\.cs$|src/Rask\.Core/build/cldr/|cldr-plurals\.json$|ProviderServer\.cs$|PostgresBulkInsertReport\.cs$
+# gate-inputs: scripts/upstream/.*\.py$|src/Rask\.Cli/Commands/(DeployCommand|DbCommand\.Backup)\.cs$|src/Rask\.SQLite\.Litestream/build/|src/Rask\.Pdf/build/Rask\.Pdf\.ChromePin\.props$|src/Rask\.Templates/[^/]+/Dockerfile$|Rask\.Core\.targets$|TypeScriptToolPins\.cs$|Rask\.Tailwind\.props$|TailwindPins\.cs$|docs/tailwind\.md$|GitHubActionsWorkflow\.cs$|src/Rask\.Ui/(UiDatetimePickerJoins\.g\.cs|Resources/cldr\.LICENSE\.txt)$|src/Rask\.Core/Values/(Currency|Country)\.g\.cs$|src/Rask\.Core/Globalization/(Cldr[A-Za-z]*|HomeRegions)\.g\.cs$|Rask\.Wasm\.HomeZones\.g\.props$|src/Rask\.Core/build/cldr/|cldr-plurals\.json$|ProviderServer\.cs$|PostgresBulkInsertReport\.cs$
 # The Python followers under scripts/upstream/, each run in a copy of the files it rewrites against saved
 # upstream answers (RASK_UPSTREAM_FIXTURES): a newer stable release moves every copy of the pin, with digests
 # computed from what was downloaded; a prerelease, an older release or a mismatched checksum moves nothing.
@@ -19,7 +19,10 @@ trap 'rm -rf "$tmp"' EXIT
 files=(scripts/upstream/upstream.py scripts/upstream/npm.py scripts/upstream/images.py scripts/upstream/litestream.py
        scripts/upstream/tools.py scripts/upstream/chrome.py scripts/upstream/actions.py
        scripts/upstream/cldr.py scripts/upstream/cldr-plurals.py scripts/upstream/cldr-money.py
+       scripts/upstream/cldr_common.py scripts/upstream/cldr-text.py scripts/upstream/cldr-supplemental.py scripts/upstream/followers.json
+       src/Rask.Core/build/cldr/hu.text.json src/Rask.Core/Globalization/CldrWeek.g.cs
        src/Rask.Core/Values/Currency.g.cs src/Rask.Core/Values/Country.g.cs src/Rask.Core/build/cldr/hu.json src/Rask.Core/build/cldr/LICENSE.txt
+       src/Rask.Core/Globalization/HomeRegions.g.cs src/Rask.Wasm/build/Rask.Wasm.HomeZones.g.props
        src/Rask.Ui/UiDatetimePickerJoins.g.cs src/Rask.Ui/Resources/cldr.LICENSE.txt tests/Rask.Generators.Tests/cldr-plurals.json
        src/Rask.Cli/Commands/DeployCommand.cs src/Rask.Cli/Commands/DbCommand.Backup.cs tests/Rask.Cli.Tests/DeployCommandTests.cs
        tests/Rask.Cli.E2E.Tests/DeployHostE2ETests.cs tests/Rask.Providers.E2E.Tests/ProviderServer.cs tests/Rask.Benchmarks/PostgresBulkInsertReport.cs
@@ -235,7 +238,89 @@ check "...while --check has nothing to compare, and passes" 0 "$(exited plurals 
 check "...for the date-time joins too"                 75 "$(exited run cldr.py)"
 check "...which stay as they were"                     "" "$(unchanged src/Rask.Ui/UiDatetimePickerJoins.g.cs src/Rask.Ui/Resources/cldr.LICENSE.txt)"
 check "...for the currencies and countries too"        75 "$(exited run cldr-money.py)"
-check "...which stay as they were"                     "" "$(unchanged src/Rask.Core/Values/Currency.g.cs src/Rask.Core/Values/Country.g.cs src/Rask.Core/build/cldr/hu.json src/Rask.Core/build/cldr/LICENSE.txt)"
+check "...which stay as they were"                     "" "$(unchanged src/Rask.Core/Values/Currency.g.cs src/Rask.Core/Values/Country.g.cs src/Rask.Core/build/cldr/hu.json src/Rask.Core/build/cldr/LICENSE.txt src/Rask.Core/Globalization/HomeRegions.g.cs src/Rask.Wasm/build/Rask.Wasm.HomeZones.g.props)"
+
+echo "==> upstream cldr text and supplemental"
+# scripts/tests/cldr-fixtures.py saves a small CLDR release (English, Hungarian, German and 300 locales that are none of
+# them) as npm and GitHub answer for it; `cldr_run SCRIPT [ARG]` runs a follower of the copy against it.
+cldr_fixtures() { rm -rf "$tmp/saved"; mkdir -p "$tmp/saved"; python3 "$root/scripts/tests/cldr-fixtures.py" "$tmp/saved" "$1"; }
+cldr_run() { RASK_UPSTREAM_FIXTURES="$tmp/saved" python3 "$tmp/tree/scripts/upstream/$1" "${@:2}" >"$tmp/out" 2>&1; }
+cldr_data="$tmp/tree/src/Rask.Core/build/cldr"
+
+fresh
+cldr_fixtures 99.0.0
+cldr_run cldr-text.py
+check "a new release's text is written, a file a language"  3 "$(ls "$cldr_data"/*.text.json | wc -l | tr -d ' ')"
+check "...naming the release"                               1 "$(grep -cF '"release": "99.0.0"' "$cldr_data/hu.text.json")"
+check "...with the lists, in the language's words"          1 "$(grep -cF '"standard": ["{0}, {1}","{0}, {1}","{0} és {1}","{0} és {1}"]' "$cldr_data/hu.text.json")"
+check "...and the quotation marks"                          1 "$(grep -cF '"start": "„"' "$cldr_data/hu.text.json")"
+check "--check passes on what it wrote"                     passed "$(cldr_run cldr-text.py --check && echo passed)"
+cldr_fixtures 100.0.0
+check "--check fails on another release's files"            stale "$(cldr_run cldr-text.py --check || echo stale)"
+
+fresh
+cldr_fixtures 99.0.0
+printf '{}\n' > "$cldr_data/hu.text.json"
+jq '(.followers[] | select(.name == "cldr-text") | .maxGrowthBytes) = 1' "$tmp/tree/scripts/upstream/followers.json" > "$tmp/followers.json"
+cp "$tmp/followers.json" "$tmp/tree/scripts/upstream/followers.json"
+check "a release past the growth budget is refused"         refused "$(cldr_run cldr-text.py || echo refused)"
+check "...and moves nothing"                                "{}" "$(tr -d '\n' < "$cldr_data/hu.text.json")"
+
+fresh
+cldr_fixtures 99.0.0
+cldr_run cldr-supplemental.py
+globalization="$tmp/tree/src/Rask.Core/Globalization"
+check "a new release's supplemental data is written"        6 "$(ls "$globalization"/Cldr*.g.cs | wc -l | tr -d ' ')"
+check "...the week's first day in the United States"        1 "$(grep -cF '["US"] = (global::System.DayOfWeek.Sunday' "$globalization/CldrWeek.g.cs")"
+check "...the EU's members"                                 1 "$(grep -cF '["EU"] = ["DE", "HU"]' "$globalization/CldrTerritories.g.cs")"
+check "...the forint's cash rounding"                       1 "$(grep -cF '["HUF"] = (0, 0, 0, 5)' "$globalization/CldrCurrencyFractions.g.cs")"
+check "...and Latin-ASCII's rules"                          1 "$(grep -cF '\u00C6\u0002AE' "$globalization/CldrTransliteration.g.cs")"
+check "--check passes on what it wrote"                     passed "$(cldr_run cldr-supplemental.py --check && echo passed)"
+cldr_fixtures 100.0.0
+check "--check fails on another release's files"            stale "$(cldr_run cldr-supplemental.py --check || echo stale)"
+
+echo "==> upstream cldr followers: refusals"
+check "the shared logic and the rule reader hold"           passed "$(python3 -I "$root/scripts/tests/cldr_common_test.py" >"$tmp/out" 2>&1 && echo passed || { cat "$tmp/out" >&2; echo failed; })"
+
+fresh
+cldr_fixtures 99.0.0
+cldr_tgz="$tmp/saved/registry.npmjs.org_cldr-units-full_-_cldr-units-full-99.0.0.tgz"
+printf 'not the tarball the registry names' > "$cldr_tgz"
+check "text: a tarball the registry does not name is refused"   refused "$(cldr_run cldr-text.py || echo refused)"
+check "...and nothing is written"                           absent "$([ -e "$cldr_data/en.text.json" ] && echo written || echo absent)"
+
+fresh
+cldr_fixtures 99.0.0
+rm "$tmp/saved/registry.npmjs.org_cldr-misc-full_-_cldr-misc-full-99.0.0.tgz"
+check "text: a package that does not answer says so: 75, not nothing moved" 75 "$(exited cldr_run cldr-text.py)"
+check "...and moves nothing"                                 "" "$(unchanged src/Rask.Core/build/cldr/hu.text.json)"
+
+fresh
+rm -rf "$tmp/saved"; mkdir -p "$tmp/saved"
+check "text: a registry that does not answer says so: 75, not nothing moved" 75 "$(exited cldr_run cldr-text.py)"
+check "supplemental: so does it where the registry does not answer" 75 "$(exited cldr_run cldr-supplemental.py)"
+check "...while --check has nothing to compare, and passes" 0 "$(exited cldr_run cldr-supplemental.py --check)"
+check "...and moves nothing"                                 "" "$(unchanged src/Rask.Core/Globalization/CldrWeek.g.cs)"
+
+fresh
+cldr_fixtures 99.0.0
+printf '<supplementalData><transforms><transform><tRule><![CDATA[\nÆ → AE ;\n]]></tRule></transform></transforms></supplementalData>' \
+  > "$tmp/saved/raw.githubusercontent.com_unicode-org_cldr_release-99_common_transforms_Latin-ASCII.xml"
+check "supplemental: a transform with too few rules is refused" refused "$(cldr_run cldr-supplemental.py || echo refused)"
+check "...and nothing is written"                            "" "$(unchanged src/Rask.Core/Globalization/CldrWeek.g.cs)"
+
+fresh
+cldr_fixtures 99.0.0
+rm "$tmp/saved/raw.githubusercontent.com_unicode-org_cldr_release-99_common_transforms_Latin-ASCII.xml"
+check "supplemental: a transform that is not there (a tag that moved) is no failure: 75, not nothing moved" 75 "$(exited cldr_run cldr-supplemental.py)"
+
+fresh
+cldr_fixtures 99.0.0
+jq '(.followers[] | select(.name == "cldr-supplemental") | .maxGrowthBytes) = 1' "$tmp/tree/scripts/upstream/followers.json" > "$tmp/followers.json"
+cp "$tmp/followers.json" "$tmp/tree/scripts/upstream/followers.json"
+printf 'x' > "$tmp/tree/src/Rask.Core/Globalization/CldrWeek.g.cs"
+check "supplemental: a release past the growth budget is refused" refused "$(cldr_run cldr-supplemental.py || echo refused)"
+check "...and moves nothing"                                 x "$(cat "$tmp/tree/src/Rask.Core/Globalization/CldrWeek.g.cs")"
 
 [ "$failures" -eq 0 ] || { echo "upstream followers: $failures failed" >&2; exit 1; }
 echo "upstream followers: ok"

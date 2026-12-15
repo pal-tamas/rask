@@ -4,7 +4,7 @@ using Rask.Core;
 
 namespace Rask.Benchmarks;
 
-using static Rask.Benchmarks.Markup;
+using static Rask.Markup;
 
 // A BOUND form control, rendered end to end — the shape the suite had no view of (#802).
 //

@@ -590,11 +590,10 @@ Form.Model(_order).OnSubmit(Send).Confirm("Send the order?")[ … ]
 Ui.MenuItem.Danger.Icon(Ui.IconName.Trash).OnClick(() => Delete(row)).Confirm("Delete the partner?")["Delete"]
 
 // A link asks too, and a yes follows it: a string href as the browser follows any link (a GET, a page load).
-Ui.MenuItem.Href("/logout").Confirm("Sign out of Acme?", heading: "Sign out")["Sign out"]
+Ui.MenuItem.Href("https://old.example.com").Confirm("Leave for the old app?", heading: "Old app")["Old app"]
 
-// The sign-out row in the catalog's words: "Are you sure you want to sign out?" under "Sign out" —
-// "Biztos ki szeretne jelentkezni?" under "Kijelentkezés" in Hungarian — named and iconed the same.
-Ui.MenuItem.Href(SignOut.Path).SignOut()
+// Signing out asks nothing and follows no link: the item runs User.SignOut(), one press.
+Ui.MenuItem.Icon(Ui.IconName.ArrowRightStartOnRectangle).OnClick(() => User.SignOut())["Kijelentkezés"]
 ```
 
 <!-- demo:form-confirm -->
@@ -1243,7 +1242,7 @@ Form.For(Note.Rename, id)[f => [
 - **The domain's rules are the form's.** As each field is committed — a field typed into commits as it is left
   here, unless it says `.Live()`, `.Debounce(…)` or `.Defer()` ([bind timing](#bind-timing)) — the operation is tried
   (`Note.DryRunRename(…)`, [nothing written](domain.md#an-operation-run-as-one-write)) and what it would be refused for —
-  a `Conflict` the step throws (at the top), an attribute, `Saving()`, and what only the store refuses: a name an `IsUnique("…")` rule finds taken, an
+  a `Conflict` the step throws (at the top), an attribute, `Saving()`, and what only the store refuses: a name a unique value finds taken, an
   id that names no row of the tenant's (the reference check) — is shown under its field before the save is tried. Those
   are asked as queries of the columns the operation changes, never by writing. The submit calls the
   entry `Note.Rename(id, version, title)` at the version the form was read at, so a save somebody made meanwhile is

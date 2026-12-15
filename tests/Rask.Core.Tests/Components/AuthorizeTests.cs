@@ -10,7 +10,7 @@ using Rask.Core.Live;
 
 namespace Rask.Core.Tests.Components;
 
-using static Rask.Core.Tests.Markup;
+using static Rask.Markup;
 
 // The headless Authorize gate shows its content to the user its rule admits, and otherwise exactly one of NotSignedIn /
 // Forbidden (NotAuthorized standing in for either) / Checking. The rule is a sign-in, roles, or an aggregate write's own

@@ -286,8 +286,6 @@ public sealed class TranslationCatalogGenerator : IIncrementalGenerator
         ("RowActionsRemove", 0),
         ("RowActionsHeading", 0),
         ("RemoveQuestion", 0),
-        ("SignOut", 0),
-        ("SignOutQuestion", 0),
         ("PageNotFound", 0),
         ("RowActionsView", 0),
         ("SelectChoose", 0),
@@ -377,6 +375,9 @@ public sealed class TranslationCatalogGenerator : IIncrementalGenerator
         ("ValidationCodeRetired", 1),
         ("ClearedOnSave", 0),
         ("ClearUndo", 0),
+        ("ValidationOverlaps", 0),
+        ("ValidationOverlapsWith", 2),
+        ("RangeOpenEnded", 1),
     ];
 
     /// <summary>Test seam: the key list this generator accepts, mirrored from <c>RaskString</c>.</summary>

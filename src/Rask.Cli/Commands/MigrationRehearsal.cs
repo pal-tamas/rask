@@ -139,7 +139,22 @@ internal sealed class MigrationRehearsal(
 
     /// <summary>The box script with this app's settings and the tables the pending migrations declare.</summary>
     internal string Render(IReadOnlyList<string> declared) =>
-        BoxScript.Render(BoxScript.Load("rehearse.sh"), Settings(box, release, declared));
+        BoxScript.Render(BoxScript.Load(ScriptFor(box.Provider)), Settings(box, release, declared));
+
+    // The newest row's table as the server's SQL names it, or empty when no "newest" is set.
+    private static string NewestTable(RehearsalBox box)
+    {
+        if (box.Newest?.Table is not { } table)
+        {
+            return string.Empty;
+        }
+
+        return box.Provider is RehearsalProvider.Postgres ? RehearsalBox.Quoted(table) : RehearsalBox.Bracketed(table);
+    }
+
+    /// <summary>The box script of <paramref name="provider"/>: the same steps, the server's own SQL.</summary>
+    internal static string ScriptFor(RehearsalProvider provider) =>
+        provider is RehearsalProvider.Postgres ? "rehearse-postgres.sh" : "rehearse.sh";
 
     internal static IReadOnlyList<KeyValuePair<string, object>> Settings(
         RehearsalBox box, RehearsalRelease release, IReadOnlyList<string> declared)
@@ -147,6 +162,7 @@ internal sealed class MigrationRehearsal(
         var query = box.Query;
         var checks = release.Checks;
         var querySql = release.QuerySql;
+        var postgres = box.Provider is RehearsalProvider.Postgres;
         return
         [
             new("db", box.Database),
@@ -157,9 +173,9 @@ internal sealed class MigrationRehearsal(
             new("memory", box.Memory),
             new("cpus", box.Cpus),
             new("moving", string.Join('|', box.Moving.Select(RehearsalBox.Pattern))),
-            new("newest_table", box.Newest?.Table is { } table ? RehearsalBox.Bracketed(table) : string.Empty),
+            new("newest_table", NewestTable(box)),
             new("newest_column", box.Newest?.Column ?? string.Empty),
-            new("newest_zone", box.Newest?.TimeZone ?? string.Empty),
+            new("newest_zone", postgres ? RehearsalBox.IanaZone(box.Newest?.TimeZone) : box.Newest?.TimeZone ?? string.Empty),
             new("await_outbox", box.AwaitOutbox),
             new("env_lines", string.Join('\n', box.Env.OrderBy(static e => e.Key, StringComparer.Ordinal).Select(static e => e.Key + "=" + e.Value))),
             new("key_env", box.SigningKeyEnv),

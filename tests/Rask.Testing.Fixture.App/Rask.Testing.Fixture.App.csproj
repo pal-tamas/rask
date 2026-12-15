@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
 
   <!--
-    A small Rask app on RaskApp, the way `rask new` writes one, for Rask.Testing.Host.Tests to visit: Page.Visit runs
+    A small Rask app on RaskApp, the way `rask new` writes one, for Rask.Testing.Host.Tests to visit: Rendered.Visit runs
     THIS Program.cs, so its own registrations, pages and route guards are what the tests see. The database batteries
     are off — a real app gets its tables from its migrations, which this fixture has none of.
   -->

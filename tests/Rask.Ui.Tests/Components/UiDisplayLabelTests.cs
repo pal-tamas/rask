@@ -5,7 +5,7 @@ using Rask.Core;
 
 namespace Rask.UiTests.Components;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     As in Flux, a bound kit control draws a label only when it is given one: its member's <c>[Display(Name = …)]</c>

@@ -5,7 +5,7 @@ using Rask.Values;
 
 namespace Rask.UiTests.Components;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     Every bound value control says <see cref="Rules.Required" /> under its field when the member it is bound to must
@@ -19,7 +19,7 @@ public sealed class UiRequiredValueTests
     static UiRequiredValueTests() =>
         RaskValidation.RegisterRequiredFields(typeof(Generated), static property => property is nameof(Generated.Day) or nameof(Generated.Vehicle));
 
-    private static Page Drawn(object model, Func<Rask.Core.Component> control, Action saved) =>
+    private static Rendered Drawn(object model, Func<Rask.Core.Component> control, Action saved) =>
         Acting.Render(() => Form.Model(model).OnSubmit(_ => saved())[control()]);
 
     [Fact]

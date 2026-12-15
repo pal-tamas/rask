@@ -713,7 +713,7 @@ none. `Ui.FormButtons.Back(listUrl).Remove(delete, heading, question)` is a form
 one: Delete at the start (asking first), then Cancel — a link back to the list, so `.ConfirmLeave()` asks before it
 drops what was typed — and Save, the form's submit; `.Save("Create")` and `.Cancel("Back")` name them. Cancel returns to
 the list **as the reader left it** — its filters, sort and page, never an editor's `/new` or `/7/edit` — once the session has
-shown it (in a `Ui.AppFrame`, or by a `Ui.Table` keeping its sort or page in the address), as `Ui.AppFrame`'s trail does;
+shown it (a `Ui.Table` keeps its sort or page in the address), as a breadcrumb written with `.AsLeft()` does;
 `Back(Routes.SuppliersPage())` names only the list. In a dialog the app draws itself over the list, whose key the kit
 does not know, Cancel is the list as given: a way back never leads to where the reader stands. Their words come from the `RaskStrings` catalog (`FormButtons*`,
 `RowActions*`, `RemoveQuestion`): Hungarian reads Törlés, Mégse, Mentés, Módosítás and "Biztos törölni szeretné?".
@@ -735,7 +735,7 @@ Routes.SuppliersPage().AsLeft().Go().Replacing();
 Routes.DriversPage().AsLeft().Edit(id).Go().Replacing();           // an old form address, on to the editor
 ```
 
-`Ui.FormButtons`' Cancel, `Ui.AppFrame`'s trail and a closing [`Driver.Editor(…)`](#the-editor-over-its-list) go there by themselves.
+`Ui.FormButtons`' Cancel and a closing [`Driver.Editor(…)`](#the-editor-over-its-list) go there by themselves.
 
 ```csharp
 // Before: each app kept a FormButtons, a RowActions and a ListTable of its own.
@@ -1340,11 +1340,11 @@ is the sidebar's own (`Ui.SidebarNav`); anywhere else it is **`Ui.Navlist`**
 **`Ui.Separator`** and **`Ui.Heading`** have pages of their own too; **`Ui.Spacer`** is `flex: 1`, pushing what
 follows it to the far end of a row or a column.
 
-### An app's whole frame
+### An app's layout
 
-**`Ui.AppFrame`** (not Flux's: the owner approved it, #1296) is the layout an app on the kit writes anyway, in one line:
-Flux's sidebar layout with the menu in the sidebar, breadcrumbs written from that menu in the header, who is signed in
-at the sidebar's foot with a sign-out that asks first, and the page in the main.
+An app's layout is Flux's sidebar layout written out of the kit's Flux parts — the recipe below, in the root layout
+every page nests under. (`Ui.AppFrame`, which drew it in one line, is retired: it was not Flux's, and
+[RASK362](diagnostics.md#rask362) points here.)
 
 ```csharp
 [Authorize]
@@ -1352,44 +1352,65 @@ at the sidebar's foot with a sign-out that asks first, and the page in the main.
 public sealed partial class Layout : Component
 {
     protected override Component? Render() =>
-        Ui.AppFrame.Brand("PPTA").Tenant(Current.PartnerName).User(Current.Name).SignOut(SignOut.Path)[
-            Ui.SidebarNav[
-                Ui.SidebarItem.Icon(Ui.IconName.Home).Href(Routes.HomePage())["Home"],
-                Ui.SidebarItem.Icon(Ui.IconName.Fire).Href(Routes.PumpsPage())["Pumps"],
-                Ui.SidebarGroup.Expandable(true).Icon(Ui.IconName.CircleStack).Heading("Records")[
-                    Ui.SidebarItem.Icon(Ui.IconName.Identification).Href(Routes.DriversPage())["Drivers"]
+        Div.Class("min-h-screen bg-white antialiased dark:bg-zinc-800")[
+            Ui.Sidebar.Sticky(true).Collapsible(Ui.SidebarCollapsible.Mobile)
+                .Class("border-e border-zinc-200 bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900")[
+                Ui.SidebarHeader[
+                    Ui.SidebarBrand.Name("PPTA").Logo("/logo.svg").Href(Routes.HomePage()),
+                    Ui.SidebarCollapse.Class("lg:hidden")
+                ],
+                Ui.SidebarNav[
+                    Ui.SidebarItem.Icon(Ui.IconName.Home).Href(Routes.HomePage())["Home"],
+                    Ui.SidebarGroup.Expandable(true).Icon(Ui.IconName.CircleStack).Heading("Records")[
+                        Ui.SidebarItem.Icon(Ui.IconName.Identification).Href(Routes.DriversPage())["Drivers"]
+                    ]
+                ],
+                Ui.SidebarSpacer,
+                Ui.Dropdown.Position(Ui.DropdownPosition.Top).Align(Ui.DropdownAlign.Start).Class("flex max-lg:hidden")[
+                    Ui.SidebarProfile.Name(Current.Principal?.Identity?.Name),
+                    Account()
                 ]
             ],
-            Outlet
+            Ui.Header.Class("border-b border-zinc-200 bg-white lg:hidden dark:border-zinc-700 dark:bg-zinc-900")[
+                Ui.SidebarToggle.Inset(Ui.Position.Left),
+                Ui.Spacer,
+                Ui.Dropdown.Position(Ui.DropdownPosition.Top).Align(Ui.DropdownAlign.End)[Ui.Profile.Initials("ML"), Account()]
+            ],
+            Ui.Main[Outlet],
+            Ui.Toast,
+            Ui.ConfirmLeave,
+            Ui.Confirm
+        ];
+
+    private static Component Account() =>
+        Ui.Menu[
+            Ui.MenuItem.Icon(Ui.IconName.ArrowRightStartOnRectangle).OnClick(() => User.SignOut())["Kijelentkezés"]
         ];
 }
 ```
 
-- **Its grid is the `<body>`:** the app's `Shell` gives it `min-h-screen bg-white dark:bg-zinc-800`, as for any Flux
-  layout, so the sidebar runs the page's full height.
-- **Its children:** each `Ui.SidebarNav` is the menu (pinned between the brand and the profile while it scrolls);
-  everything else — the `Outlet`, and with it the built-in 404 and 403 — is the main.
-- **Lit by the address:** the row of the page shown, or of the list it is beneath (`/drivers/7` lights Drivers), and
-  the group holding it is opened. A row's own `.Current(…)` wins; a string link (an old front end) is never lit.
-  Home is the row every other row is beneath (`/`) — or, where `/` is not home (an administrator's tenant list),
-  the page the frame names: `.Home(Routes.HomePage())`, where the brand and the trail's first step then lead.
-- **The trail:** home › group › list › the page's `PageTitle`. The list's step leads back to it **as it was left** —
-  its filters, sort and page, never an editor's address — and a phone keeps the last two steps. A form's
-  `Ui.FormButtons` Cancel goes back the same way.
-- **Mounted once:** `Ui.Toast`, `Ui.ConfirmLeave` and `Ui.Confirm`, in the catalog's words; the sign-out row is
-  `Ui.MenuItem.Href(url).SignOut()`. The unsaved-changes dialog is titled "Unsaved changes" (the catalog's
-  `ConfirmLeaveHeading`; "Mentetlen változások" in Hungarian) over the form's question; `.LeaveHeading("…")` words it,
-  and `.LeaveWords(stay: "Nem", leave: "Igen")` its two buttons (the catalog's `ConfirmLeaveStay` / `ConfirmLeaveLeave`
-  otherwise: Stay and Leave, Mégse and Elvetés).
-- **A form asks before it loses changes, by default.** Rails, Laravel and Flux have no built-in for this; Rask's
-  `Ui.Form` (and an aggregate's editor) asks on a link, a reload and the closing of its dialog once a value differs from
-  what the form opened with; saving and Cancel never ask; `.ConfirmLeave(false)` turns it off for a form.
-- **The tenant line** has the id `ui-app-frame-tenant`, for a test or the app's stylesheet.
+- **Its grid is the `<body>`:** the wrapper (or the app's `Shell`) gives it `min-h-screen bg-white dark:bg-zinc-800`, as
+  for any Flux layout, so the sidebar runs the page's full height.
+- **Signing out is an ordinary menu item:** `Ui.MenuItem.OnClick(() => User.SignOut())`. One press, no question: the
+  session ends on the server at once, the browser drops the cookie and lands on the sign-in page (`AuthOptions.LoginPath`;
+  in WebAssembly `AuthClientOptions.LoginPath`) — the same on the Server host and in WebAssembly. No sign-out page, no
+  GET endpoint: a GET that signs out is one any other site can make the browser follow. `User.SignOutEverywhere()` ends
+  every session of the user (after a password change), `User.SignOutOtherDevices()` every one but this. An app with
+  its own sign-in runs its own sign-out from the item's handler (`Auth.SignOut()` clears the session cookie).
+- **Breadcrumbs are the page's own, as in Flux:** `Ui.Breadcrumbs` at the top of the page. A step back to a list
+  written `Routes.DriversPage().AsLeft()` returns to it **as it was left** — its filters, sort and page, never an
+  editor's address — as a form's `Ui.FormButtons` Cancel does.
+- **A row is lit** while its page is shown; `.Current(…)` lights it by hand, for a page beneath it (a record under its
+  list).
+- **Placed once, beside the `Outlet`:** `Ui.Toast`, `Ui.ConfirmLeave` and `Ui.Confirm`. Every page's toast,
+  unsaved-changes question and `.Confirm("…")` then asks there; a page with no `Ui.Confirm` that calls
+  `Ui.Confirm.Ask` throws, naming it. `Ui.ConfirmLeave.Heading("…")` titles the unsaved-changes dialog
+  (`RaskString.ConfirmLeaveHeading` is the catalog's "Unsaved changes").
 - **The look is shared:** the zinc ground and edges are the kit's; an app's own is its accent (`--color-accent` in its
-  stylesheet, [Re-skinning](#re-skinning)) and its `Logo(url)`. It works the same on Server and WebAssembly; a
-  WebAssembly app needs no `Ui.SidebarScript` for it, as its sidebar has no rail.
+  stylesheet, [Re-skinning](#re-skinning)) and its logo. It works the same on Server and WebAssembly; a WebAssembly app
+  adds `Ui.SidebarScript` to its `HeadAssets` when its sidebar narrows to a rail.
 
-The live demo and its reference: **[rask.sh/ui/app-frame](https://rask.sh/ui/app-frame/)**.
+The live demo, with its pages and their breadcrumbs: **[rask.sh/ui/app-frame](https://rask.sh/ui/app-frame/)**.
 
 ### Card
 
@@ -1513,8 +1534,7 @@ Ui.Confirm                                                // "Confirm", "No" and
 Ui.Confirm.Heading("Megerősítés").No("Nem").Yes("Igen")   // your own words
 Ui.Button.Danger.OnClick(Delete).Confirm("Biztosan törli a céget?", heading: "Cég törlése")   // a title of its own
 Ui.MenuItem.Danger.OnClick(Delete).Confirm("Biztosan törli a céget?", heading: "Cég törlése")   // a menu item too
-Ui.MenuItem.Href("/logout").Confirm("Sign out of Acme?")["Sign out"]   // a link: a yes follows it
-Ui.MenuItem.Href(SignOut.Path).SignOut()   // "Are you sure you want to sign out?" under "Sign out", from the catalog
+Ui.MenuItem.Href("https://old.example.com").Confirm("Leave for the old app?")["Old app"]   // a link: a yes follows it
 Ui.Confirm.Primary()                                      // Yes as the primary button: questions that lose nothing
 ```
 
@@ -1539,13 +1559,12 @@ The words and `.Primary()` set on that chain are that question's alone; what it 
 dialog's. Focus moves into the dialog and back to the control that was pressed. A second question asked while one
 is open waits its turn and opens once the first is answered. Work that is cancelled while it asks — its component
 left the page, the session ended, a configured handler timeout ran out — gets false, unanswered. On a page with no
-`Ui.Confirm` it throws, naming what to place (`Ui.AppFrame` places one).
+`Ui.Confirm` it throws, naming what to place: the layout places one, beside its `Outlet`.
 
 A menu item's link asks before it is followed, and a yes follows it — an in-app route in the app, a string as the
-browser follows any link: a GET and a page load, which is how a sign-out endpoint is reached. `.SignOut()` is that
-question in the catalog's words (`SignOut`, `SignOutQuestion`; in Hungarian "Biztos ki szeretne jelentkezni?" under
-"Kijelentkezés"), and names the row "Sign out" with Flux's `arrow-right-start-on-rectangle` where it has no words or
-icon of its own. It signs no one out itself: the link does, or the `OnClick` it runs.
+browser follows any link: a GET and a page load. Signing out is never a link and never asks: the menu item runs
+`User.SignOut()`, one press ([an app's layout](#an-apps-layout)). The retired `.SignOut()` step, which asked first, is
+[RASK364](diagnostics.md#rask364), and its quick-fix writes the item.
 
 `Ui.ConfirmLeave` is where a form's [`ConfirmLeave("…")`](forms.md#ask-before-leaving-unsaved-changes) asks, in
 place of `confirm` — the form's message as the heading. Every example, live, with its steps:

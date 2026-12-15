@@ -76,8 +76,16 @@
     <Compile Include="..\Rask.Generators.Shared\ModelValueCollection.cs" Link="Shared\ModelValueCollection.cs"/>
     <Compile Include="..\Rask.Generators.Shared\ModelShape.cs" Link="Shared\ModelShape.cs"/>
     <Compile Include="..\Rask.Generators.Shared\AggregateShape.cs" Link="Shared\AggregateShape.cs"/>
+    <Compile Include="..\Rask.Generators.Shared\UniqueShape.cs" Link="Shared\UniqueShape.cs"/>
+    <Compile Include="..\Rask.Generators.Shared\UniqueShape.Keys.cs" Link="Shared\UniqueShape.Keys.cs"/>
+    <Compile Include="..\Rask.Generators.Shared\UniquePart.cs" Link="Shared\UniquePart.cs"/>
+    <Compile Include="..\Rask.Generators.Shared\UniqueUse.cs" Link="Shared\UniqueUse.cs"/>
+    <Compile Include="..\Rask.Generators.Shared\UniquePartKind.cs" Link="Shared\UniquePartKind.cs"/>
+    <Compile Include="..\Rask.Generators.Shared\ExclusiveShape.cs" Link="Shared\ExclusiveShape.cs"/>
     <Compile Include="..\Rask.Generators.Shared\HasOneShape.cs" Link="Shared\HasOneShape.cs"/>
     <Compile Include="..\Rask.Generators.Shared\AggregateShape.Traits.cs" Link="Shared\AggregateShape.Traits.cs"/>
+    <Compile Include="..\Rask.Generators.Shared\ServerOnlySymbols.cs" Link="Shared\ServerOnlySymbols.cs"/>
+    <Compile Include="..\Rask.Generators.Shared\SymbolReach.cs" Link="Shared\SymbolReach.cs"/>
     <Compile Include="..\Rask.Generators.Shared\AggregateShape.Codes.cs" Link="Shared\AggregateShape.Codes.cs"/>
     <Compile Include="..\Rask.Generators.Shared\ComponentFilledProperty.cs" Link="Shared\ComponentFilledProperty.cs"/>
     <Compile Include="..\Rask.Generators.Shared\ValueObjectJson.cs" Link="Shared\ValueObjectJson.cs"/>

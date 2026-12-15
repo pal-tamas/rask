@@ -120,8 +120,8 @@ public sealed class Keg : Aggregate<int>
 
     public static void Configure(EntityTypeBuilder<Keg> builder)
     {
-        builder.HasIndex(k => k.Label).IsUnique(LabelTaken);
-        builder.HasIndex(k => k.Code).IsUnique(CodeTaken);
+        builder.HasIndex(k => k.Label).IsUnique().HasAnnotation(UniqueViolation.MessageAnnotation, LabelTaken);
+        builder.HasIndex(k => k.Code).IsUnique().HasAnnotation(UniqueViolation.MessageAnnotation, CodeTaken);
     }
 
     public new void Delete() => base.Delete();

@@ -114,6 +114,34 @@ public static class RaskStrings
         return string.Format(culture, text, arg0, arg1, arg2);
     }
 
+    /// <summary>
+    ///     The text for <paramref name="key" /> in the app's own language (<see cref="RaskCulture.App" />), whoever reads
+    ///     it — for a sentence made of the model's names (<c>[DisplayName("Cég")]</c>), which are written in that one
+    ///     language: "A cég nem törölhető…" whole, never "The cég cannot be deleted…". An app that names no language
+    ///     leaves it to the visitor's, as <see cref="Get(RaskString, string)" /> does.
+    /// </summary>
+    internal static string InAppLanguage(RaskString key, string fallback) =>
+        AppTranslation(key) ?? fallback;
+
+    /// <inheritdoc cref="InAppLanguage(RaskString, string)" />
+    internal static string InAppLanguage<T0>(RaskString key, string fallback, T0 arg0)
+    {
+        var (text, culture) = Template(key, fallback, 1, AppTranslation(key));
+        return string.Format(culture, text, arg0);
+    }
+
+    /// <inheritdoc cref="InAppLanguage(RaskString, string)" />
+    internal static string InAppLanguage<T0, T1>(RaskString key, string fallback, T0 arg0, T1 arg1)
+    {
+        var (text, culture) = Template(key, fallback, 2, AppTranslation(key));
+        return string.Format(culture, text, arg0, arg1);
+    }
+
+    // The app's language when it named one — then a library speaks it too, the language being the app's word and not
+    // the machine's — else the visitor's.
+    private static string? AppTranslation(RaskString key) =>
+        global::Rask.AppLanguage.Named is { } language ? Translation(key, culture: null, language) : Translation(key);
+
     // Whether the visitor's language has a translation for the key: the app's or a library's. What a caller asks
     // that keeps a text of someone else's — .NET's English for a DataAnnotations attribute — where there is none.
     internal static bool Translates(RaskString key) => Translation(key) is not null;
@@ -128,27 +156,32 @@ public static class RaskStrings
     // The app's translation, else the first library's, else nothing, in culture's language — the visitor's when
     // that is null. An app with no catalog and no languages of its own — the common case — pays three reads here
     // and never asks for the culture. Internal for a caller that is told the language: FluentValidation's.
-    internal static string? Translation(RaskString key, CultureInfo? culture = null)
+    internal static string? Translation(RaskString key, CultureInfo? culture = null) => Translation(key, culture, tag: null);
+
+    // The same in the language `tag` names, when given: one the app named itself, which is never the machine's.
+    private static string? Translation(RaskString key, CultureInfo? culture, string? tag)
     {
+        var named = tag is not null;
         var app = Source;
 
         // A library speaks only the languages the app says it ships: without that list the language is
-        // the machine's, and an English app would turn Hungarian on a Hungarian server.
-        var libraries = RaskCulture.IsEnabled ? _libraries : [];
+        // the machine's, and an English app would turn Hungarian on a Hungarian server. A language the app
+        // named itself (`named`) is never the machine's.
+        var libraries = RaskCulture.IsEnabled || named ? _libraries : [];
         if (app is null && libraries.Length == 0)
         {
             return null;
         }
 
-        var tag = (culture ?? RaskCulture.CurrentUI).Name;
-        if (app?.Get(key, tag) is { } own)
+        var language = tag ?? (culture ?? RaskCulture.CurrentUI).Name;
+        if (app?.Get(key, language) is { } own)
         {
             return own;
         }
 
         foreach (var library in libraries)
         {
-            if (library.Get(key, tag) is { } text)
+            if (library.Get(key, language) is { } text)
             {
                 return text;
             }
@@ -158,9 +191,13 @@ public static class RaskStrings
     }
 
     // The text to write the values into, and the culture to write them in.
-    private static (CompositeFormat Text, IFormatProvider? Culture) Template(RaskString key, string fallback, int values)
+    private static (CompositeFormat Text, IFormatProvider? Culture) Template(RaskString key, string fallback, int values) =>
+        Template(key, fallback, values, Translation(key));
+
+    // The same over a translation already looked up.
+    private static (CompositeFormat Text, IFormatProvider? Culture) Template(RaskString key, string fallback, int values, string? found)
     {
-        if (Translation(key) is { } translation
+        if (found is { } translation
             && _translated.GetOrAdd(translation, Parse) is { } translated
             && translated.MinimumArgumentCount <= values)
         {

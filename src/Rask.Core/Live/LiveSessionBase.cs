@@ -748,6 +748,46 @@ internal abstract class LiveSessionBase : IRenderHandle, ILiveJsHost, IDisposabl
     /// </summary>
     protected ReadOnlyMemory<char> RenderTreeToHtml(bool publishOnly, out FrameWriter? frameWriter)
     {
+        // The walk is the only writer of the tree's child maps, so it holds the tree for its whole length.
+        lock (_treeGate)
+        {
+            // Torn down while this waited its turn: there is no page to walk, and a walk would mount children under
+            // parents already disposed, which nothing would ever unmount. The host sees its session gone.
+            if (_treeTornDown)
+            {
+                frameWriter = null;
+                return ReadOnlyMemory<char>.Empty;
+            }
+
+            return WalkTree(publishOnly, out frameWriter);
+        }
+    }
+
+    // Who holds the tree: a render walk, or the teardown (DisposeTree). A render rotates and refills every component's
+    // child maps as it goes, and the teardown copies and walks those same maps; on a host with more than one thread —
+    // a published event's render, a host's Dispose on another — the two would overlap, the copy would meet a map
+    // mid-write ("Destination array is not long enough"), and a child mounted after the copy would never be torn
+    // down. A plain lock, never held across an await: the walk and the teardown are both synchronous, and in a
+    // browser's single thread it is never contended.
+    private readonly Lock _treeGate = new();
+    private bool _treeTornDown;
+
+    /// <summary>
+    ///     Tears the component tree down once no render is walking it, and keeps any render from walking it after.
+    ///     For a host whose teardown does not wait out its own render lock — one a handler may still hold.
+    /// </summary>
+    internal void DisposeTree()
+    {
+        lock (_treeGate)
+        {
+            // Set first: an unmount hook that renders on this thread re-enters the gate and must find no page.
+            _treeTornDown = true;
+            ComponentLifecycle.DisposeComponentTree(View);
+        }
+    }
+
+    private ReadOnlyMemory<char> WalkTree(bool publishOnly, out FrameWriter? frameWriter)
+    {
         OnBeforeRenderWalk();
         RenderOwedIsThisWalk();
         RaskDevToolsHook.Active?.WalkStarted(this, publishOnly);

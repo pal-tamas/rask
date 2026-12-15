@@ -278,6 +278,7 @@ failing: the files on disk are correct either way.
 | `--no-data` | Leave out the SQLite database (`c.Data.Off()`): no `RaskAppDbContext`, no WAL + `busy_timeout` connection, and no **continuous backup** ([Litestream](sqlite.md#continuous-backup-with-litestream) — otherwise inert until you set `Rask:Litestream:ReplicaUrl`, so turning it on is one env var at deploy time: `rask deploy --env "Rask:Litestream:ReplicaUrl=s3://bucket/app"`). Takes every battery that keeps its rows in the database with it — jobs, mail, cache, storage, the outbox, snapshots and the dashboard — and with them the accounts. The log store stays: it keeps a file of its own. |
 | `--no-pwa` | `wasm` only: leave the browser app's web app manifest, service worker and icon out (`host.UsePwa` in its `Program.cs`). A server's PWA is one of its batteries, so `server` has no such flag. |
 | `--no-docker` | Leave out the production `Dockerfile` and `.dockerignore`. |
+| `--time-zone` | The app's wall-clock zone, an IANA id (`--time-zone Europe/London`), written as `"TimeZone"` in `appsettings.json`. Without it the new app names `America/New_York`: its first language, `en`, is the US's, which keeps several zones ([the app home region](localization.md#the-app-home-region)). A Windows id or an unknown zone is refused. |
 | `--no-tests` | Leave out the `<Name>.Tests` project — on `server` and `wasm`, the templates that scaffold one. It references the app and [`Rask.Testing`](testing.md) and carries one passing test, `Home_page_greets_the_visitor`, so `dotnet test` works before you have written anything. |
 | `--output`, `-o` | Target directory (defaults to a folder named after the project). |
 | `--dry-run` | Print the files that would be created and write nothing (skips the restore, the build and the migration). |
@@ -853,9 +854,10 @@ rask db rehearse --pending     # the migrations production has not applied (and,
 rask db rehearse               # rehearse them on a fresh copy of production, on the box
 ```
 
-For an app on a database server (SQL Server, docs/database-backups.md). Run it in the release's checkout, before the
-deploy: a migration that left no app running (an exclusive one, a slow data step) is found on a copy, not on
-production. In order, each step one ssh call that runs the CLI's own `rehearse.sh` as root on the box:
+For an app on a database server (SQL Server or PostgreSQL, docs/database-backups.md). Run it in the release's checkout,
+before the deploy: a migration that left no app running (an exclusive one, a slow data step) is found on a copy, not on
+production. In order, each step one ssh call that runs the CLI's own `rehearse.sh` (SQL Server) or `rehearse-postgres.sh`
+(PostgreSQL) as root on the box:
 
 1. **pending** — which of the release's migrations (every `[Migration("…")]` of its `*.Designer.cs`) production's
    `__EFMigrationsHistory` lacks. The only read of production besides the backup.
@@ -881,6 +883,27 @@ production. In order, each step one ssh call that runs the CLI's own `rehearse.s
 
 Only results leave the box — counts, types, minutes, statuses, never a row. A failed step stops the rest and exits
 `1`; a setting that is not plainly a name, a path or a status is refused (exit `2`) before anything connects.
+
+**On PostgreSQL.** The release's own migrations say the provider: a `*.Designer.cs` that builds its model with Npgsql's
+extensions is PostgreSQL's. The running app then says where production's database is (`rask db where` in its container:
+the server's container and the database's name). Without a running app, `rehearsal.server` and `rehearsal.database` say
+it. The steps, their order, their report and their exit codes are SQL Server's. These things differ:
+
+- **restore**: a fresh `pg_dump` of production piped into `pg_restore`, inside the server's container (its own tools, its
+  socket, no password). It goes into a new database with production's owner, encoding and locale, and every object is
+  the app's role's. pg_dump reads one snapshot and blocks no write. A copy is refused unless the disk holds three times
+  the database's size. The copy keeps when it was made in its comment, which `rask ci sweep` reads.
+- **Host tables**: Rask's in `public`, under Rask's names (`public.jobs`, `public.outbox_messages`, …) or the names an
+  app kept (`public.Job`, …), and the two histories.
+- **Settings**: `moving`, `newest.table` and the `// Rehearsal: rows change in` lines name tables as `public.name`.
+  `newest.timeZone` may be an IANA name (`Europe/Budapest`); a Windows one is converted.
+- **The app's checks and query** are PostgreSQL SQL. A `key` query reads the bearer's hash as `:'TokenHash'` (psql),
+  not `$(TokenHash)`.
+- **home** defaults to `/srv/postgres/<name>`, where the app's `connection-string` is kept, and **server** to the
+  container the app names.
+
+A release whose migrations are PostgreSQL's while production still runs on SQL Server is a cutover. It is refused here
+(exit 1): a cutover is rehearsed by its own runbook.
 
 **In the migration's source** (the `.cs` beside its `.Designer.cs`), one line each:
 
@@ -1164,8 +1187,9 @@ For an app whose workflows run on its box's own runners. Each is one step, confi
 ## `rask doctor` — check before you hit it
 
 ```bash
-rask doctor          # what's here, what's missing, and what only some commands need
-rask doctor --json   # the same verdict, for CI
+rask doctor                 # what's here, what's missing, and what only some commands need
+rask doctor --render auto   # and what in this app keeps its pages from running in that render mode
+rask doctor --json          # the same verdict, for CI
 ```
 
 Every probe it runs already existed, each reachable only from the command that needed it — so the way
@@ -1223,6 +1247,17 @@ everything, because every command shells out to it.
 
 **It is read-only.** It reports; it never installs or fixes. A doctor that quietly installed the tooling
 it found missing would be doing the thing you ran it to avoid.
+
+**`--render <mode>` asks whether the app is ready for a [render mode](render-modes.md#render-modes)** — `server`,
+`wasm` or `auto`. It builds the project once with `-p:RaskRender=<mode>`, which turns the readiness rules
+([RASK331–RASK336](render-modes.md#getting-an-app-ready), and RASK260) into errors, and lists each finding as a failing
+row with its `file:line`; the project file is not touched. No finding is one green row. A build that fails for
+another reason is a warning naming its first error, since the rules could not be read.
+
+```
+  fail  RASK331             Features/Pumps/PumpsPage.cs:20: 'contexts' hands this component a IDbContextFactory<TaDomain> — …
+  fail  RASK335             Features/Pumps/PumpsPage.Admin.cs:62: The lambda runs on the server and takes 'answered' (Func<string, bool>) along — …
+```
 
 One thing it exists to catch: a corrupt `.rask/deploy.json` used to be swallowed — the loader falls
 back to defaults, so a typo'd file looked exactly like no file, and the remembered host vanished with

@@ -28,3 +28,5 @@ Rask.Auth.Client.BrowserAuth.BrowserAuth(System.Net.Http.HttpClient! http, Rask.
 Rask.Auth.Client.BrowserAuth.ActInTenant(System.Guid tenant, string? returnUrl = null) -> System.Threading.Tasks.Task<Rask.Wire.AuthResult!>!
 Rask.Auth.Client.BrowserAuth.ActInTenant(long tenant, string? returnUrl = null) -> System.Threading.Tasks.Task<Rask.Wire.AuthResult!>!
 Rask.Auth.Client.BrowserAuth.LeaveTenant(string? returnUrl = null) -> System.Threading.Tasks.Task<Rask.Wire.AuthResult!>!
+Rask.Auth.Client.AuthClientOptions.LoginPath.get -> string!
+Rask.Auth.Client.AuthClientOptions.LoginPath.set -> void

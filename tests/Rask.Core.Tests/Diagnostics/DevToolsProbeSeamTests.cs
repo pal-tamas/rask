@@ -7,7 +7,7 @@ using Rask.Core.Live;
 
 namespace Rask.Core.Tests.Diagnostics;
 
-using static Rask.Core.Tests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     Runs the probe tests alone. <see cref="RaskDevToolsHook.Probe" /> is process-wide, so a probe installed by one

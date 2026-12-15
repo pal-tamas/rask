@@ -1,9 +1,10 @@
 using BenchmarkDotNet.Attributes;
 using Rask.Core;
+using Rask.Testing;
 
 namespace Rask.Benchmarks;
 
-using static Rask.Benchmarks.Markup;
+using static Rask.Markup;
 
 // A live page of 100 keyed kit rows, each holding unkeyed components — three cells and a button that acts on the
 // row — re-rendered through the live root. The components inside a keyed row are identified by that row's key
@@ -12,14 +13,14 @@ using static Rask.Benchmarks.Markup;
 //   Rerender         the same rows again: every unkeyed child finds the instance its row gave it last time
 //   RemoveFirstRow   the first row goes and comes back, every other render: each row's children follow the row
 [MemoryDiagnoser]
-public partial class KeyedRowScopeBenchmarks
+public partial class KeyedRowScopeBenchmarks : ComponentTest
 {
     private KeyedRowScopePage _page;
 
     [GlobalSetup]
     public void Setup()
     {
-        _page = Markup.KeyedRowScopePage.RowCount(100);
+        _page = KeyedRowScopePage.RowCount(100);
         _ = _page.RenderAsLiveRoot();
     }
 

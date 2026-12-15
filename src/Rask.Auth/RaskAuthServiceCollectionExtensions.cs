@@ -1,15 +1,11 @@
-using System.Text;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
-using Microsoft.IdentityModel.Tokens;
 using Rask.Batteries;
 using Rask.Core.Authentication;
 using Rask.Data;
@@ -53,10 +49,10 @@ public static class RaskAuthServiceCollectionExtensions
     /// <param name="configure">Configures the options, after the <c>Rask:Auth</c> configuration section.</param>
     /// <remarks>
     /// <see cref="AuthOptions"/> reads the <c>Rask:Auth</c> configuration section first and then
-    /// <paramref name="configure"/>, so code wins — and a deployed app takes its signing key and first-run
-    /// token from the environment (<c>Rask__Auth__BearerSigningKey</c>) without either appearing in source.
-    /// A value that is out of range, or a bearer key that cannot sign outside Development, stops the host
-    /// starting. A second call registers nothing: the first call's options win, so configure it once.
+    /// <paramref name="configure"/>, so code wins — and a deployed app takes its first-run
+    /// token from the environment (<c>Rask__Auth__FirstRunToken</c>) without it appearing in source.
+    /// A value that is out of range stops the host starting. A second call registers nothing: the first call's options win,
+    /// so configure it once.
     /// </remarks>
     public static IServiceCollection AddRaskAuth<TContext, TUser>(
         this IServiceCollection services, Action<AuthOptions>? configure = null)
@@ -97,7 +93,6 @@ public static class RaskAuthServiceCollectionExtensions
             return services;
         }
 
-        KeepDevelopmentOnCookies(services);
         AddAccounts<TContext, TUser, TKey>(services);
         AddHostedParts<TContext, TUser, TKey>(services);
         AddCookieScheme(services);
@@ -106,27 +101,7 @@ public static class RaskAuthServiceCollectionExtensions
         // after the host.
         services.AddAuthorization();
 
-        AddBearer(services);
-
         return services;
-    }
-
-    private static void KeepDevelopmentOnCookies(IServiceCollection services)
-    {
-        // A bearer key that cannot sign keeps a Development app on cookies rather than stopping it, so a first
-        // run needs no configuration; everywhere else Validate refuses to start. PostConfigure runs after the
-        // section and every callback and before validation, which is exactly where that decision belongs. An
-        // unknown environment counts as production: the safe default when we cannot tell is the one that refuses,
-        // not the one that silently serves cookies to a caller expecting a token.
-        services.AddOptions<AuthOptions>().PostConfigure<IServiceProvider>(static (options, sp) =>
-        {
-            if (options.Bearer
-                && BearerTokens.Reject(options) is not null
-                && sp.GetService<IHostEnvironment>()?.IsDevelopment() == true)
-            {
-                options.Bearer = false;
-            }
-        });
     }
 
     private static void AddAccounts<TContext, TUser, TKey>(IServiceCollection services)
@@ -166,7 +141,7 @@ public static class RaskAuthServiceCollectionExtensions
 
         services.TryAddScoped<AuthMail>();
 
-        // What a test's Page.Visit(url).As(user) signs in with: the principal this battery issues for that user.
+        // What a test's Rendered.Visit(url).As(user) signs in with: the principal this battery issues for that user.
         services.TryAddSingleton<IPrincipalFor, AuthUserPrincipals<TContext, TUser, TKey>>();
 
         // What a job enqueued by a user runs as: their principal now, cut to the rights they had at enqueue.
@@ -181,9 +156,6 @@ public static class RaskAuthServiceCollectionExtensions
 
         // An administrator's create, rename, set-password and remove: Accounts.Create(…) and the injectable IAccounts.
         services.TryAddScoped<IAccounts, AccountAdministration<TUser, TKey>>();
-
-        // A bearer token for an app's own sign-in contract, with the login endpoint's checks: IBearerSignIn.SignIn(…).
-        services.TryAddScoped<IBearerSignIn, BearerSignIn<TUser, TKey>>();
     }
 
     private static void AddHostedParts<TContext, TUser, TKey>(IServiceCollection services)
@@ -280,18 +252,12 @@ public static class RaskAuthServiceCollectionExtensions
             });
     }
 
-    // The values themselves, then the bearer key: a key that cannot sign is refused here — which is to say at
-    // host start — everywhere but Development, where the PostConfigure above has already switched bearer off.
+    // The values themselves, refused here — which is to say at host start.
     private static void Validate<TUser, TKey>(AuthOptions options)
         where TUser : Aggregate<TKey>, IAccount
         where TKey : notnull
     {
         options.Validate();
-
-        if (options.Bearer && BearerTokens.Reject(options) is { } reason)
-        {
-            throw new InvalidOperationException(reason);
-        }
 
         // Nobody could ever sign in: the confirmation link it waits for has no address to go to.
         if (options.RequireConfirmedEmail && !AccountName<TUser, TKey>.IsEmail)
@@ -300,96 +266,5 @@ public static class RaskAuthServiceCollectionExtensions
                 $"Rask:Auth:RequireConfirmedEmail is on, but {typeof(TUser).Name} signs in with "
                 + $"{AccountName<TUser, TKey>.Property!.Name} and has no address to confirm. Turn it off.");
         }
-    }
-
-    /// <summary>
-    ///     The bearer scheme, when an app asked for one.
-    /// </summary>
-    /// <remarks>
-    ///     <para>
-    ///         Added BESIDE the cookie, never instead of it: cookie stays the default scheme, so every
-    ///         page, every form and every redirect behaves exactly as before and only a caller that sends
-    ///         <c>Authorization: Bearer …</c> takes this path. Bearer is for the callers a cookie cannot
-    ///         serve — a native client, a CLI, a service-to-service call — and a token in browser storage
-    ///         is XSS-readable, which is the whole reason the cookie path exists.
-    ///     </para>
-    ///     <para>
-    ///         Whether it is on is read off the built options, so <c>Rask:Auth:Bearer</c> can turn it on. The
-    ///         handler and its post-configure are registered either way: both are inert until a Bearer scheme
-    ///         exists. A misconfigured key REFUSES TO START outside Development — an operator who believes they
-    ///         enabled bearer, and whose app quietly did not, is the more expensive failure, and a flag the
-    ///         framework accepts and disregards is this repo's most costly bug class.
-    ///     </para>
-    /// </remarks>
-    // The scheme a request names: the token's when it sends one, the cookie's otherwise.
-    private static string SchemeOf(HttpContext context) =>
-        context.Request.Headers.Authorization.ToString().StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase)
-            ? JwtBearerDefaults.AuthenticationScheme
-            : CookieAuthenticationDefaults.AuthenticationScheme;
-
-    // The authenticate scheme a bearer-enabled app reads its caller with: the token when the request carries one.
-    private const string CookieOrBearerScheme = "Rask.CookieOrBearer";
-
-    private static void AddBearer(IServiceCollection services)
-    {
-        // The guard is against AddScheme throwing "Scheme already exists" -- lazily, when the options
-        // are first materialised, so the app would die on its first request naming no line to delete.
-        // It is NOT a deferral: the settings below are configured last and win, the same way the cookie
-        // scheme's do.
-        services.AddOptions<AuthenticationOptions>().Configure<AuthOptions>(static (o, auth) =>
-        {
-            if (auth.Bearer && !o.SchemeMap.ContainsKey(JwtBearerDefaults.AuthenticationScheme))
-            {
-                o.AddScheme<JwtBearerHandler>(JwtBearerDefaults.AuthenticationScheme, displayName: null);
-            }
-
-            // Who the caller is, read by the scheme its request names: a token for the caller that sends one, the cookie
-            // for everyone else. Authenticate only — signing in and out, a challenge and a refusal stay the cookie's, so a
-            // page behaves as before. An app that chose its own authenticate scheme keeps it.
-            if (auth.Bearer && o.DefaultAuthenticateScheme is null && !o.SchemeMap.ContainsKey(CookieOrBearerScheme))
-            {
-                o.AddScheme<PolicySchemeHandler>(CookieOrBearerScheme, displayName: null);
-                o.DefaultAuthenticateScheme = CookieOrBearerScheme;
-            }
-        });
-
-        services.AddOptions<PolicySchemeOptions>(CookieOrBearerScheme).Configure(static o => o.ForwardDefaultSelector = SchemeOf);
-
-        services.TryAddEnumerable(ServiceDescriptor.Singleton<
-            IPostConfigureOptions<JwtBearerOptions>, JwtBearerPostConfigureOptions>());
-        services.TryAddTransient<JwtBearerHandler>();
-        services.TryAddTransient<PolicySchemeHandler>();
-
-        services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
-            .Configure<AuthOptions, TimeProvider>(static (o, auth, clock) =>
-            {
-                // Rask's clock, so a cookie's expiry is read on the same time as its session row's.
-                o.TimeProvider = clock;
-                // An app that wants its own JWT setup leaves AuthOptions.Bearer off, and then none of this applies.
-                if (!auth.Bearer)
-                {
-                    return;
-                }
-
-                o.MapInboundClaims = false;
-                o.TokenValidationParameters = new TokenValidationParameters
-                {
-                    ValidateIssuer = true,
-                    ValidIssuer = auth.BearerIssuer,
-                    ValidateAudience = true,
-                    ValidAudience = auth.BearerAudience,
-                    ValidateIssuerSigningKey = true,
-                    IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(auth.BearerSigningKey!)),
-                    ValidateLifetime = true,
-
-                    // No grace period. The default is five minutes, which quietly triples the life of a
-                    // one-minute token and makes a short lifetime mean something other than it says.
-                    ClockSkew = TimeSpan.Zero,
-                };
-
-                // A token names its session, so signing out, or a password reset, ends the token too.
-                o.Events ??= new JwtBearerEvents();
-                o.Events.OnTokenValidated = AuthBearerEvents.OnTokenValidated;
-            });
     }
 }

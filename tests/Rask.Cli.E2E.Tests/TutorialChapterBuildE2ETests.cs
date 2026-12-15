@@ -121,9 +121,10 @@ public sealed partial class TutorialChapterBuildE2ETests
 
             await Build(testsCsproj, "chapter 4");
 
-            // --- Chapter 5: the email body, a plain component, and the job that now sends it ---
+            // --- Chapter 5: the email body, a plain component, the mail that carries it, and the job that sends it ---
             Write(fs, orders, "OrderReceipt.cs", Pick(ch5, "Thanks for your order!", "5"));
-            Write(fs, orders, "SendOrderReceipt.cs", Pick(ch5, "Mail.Send(", "5"));
+            Write(fs, orders, "OrderReceiptMail.cs", Pick(ch5, "class OrderReceiptMail", "5"));
+            Write(fs, orders, "SendOrderReceipt.cs", Pick(ch5, ".Send(new OrderReceiptMail(order))", "5"));
             Write(fs, orderTests, "ReceiptTests.cs", Pick(ch5, "class ReceiptTests", "5"));
 
             await Build(testsCsproj, "chapter 5");
@@ -168,7 +169,7 @@ public sealed partial class TutorialChapterBuildE2ETests
 
             await Build(testsCsproj, "chapter 9");
 
-            // --- Chapter 10: the ops page, over every battery's own table ---
+            // --- Chapter 10: the ops page, over every battery's own table, and the service it reads through ---
             var ops = Path.Combine(projectDir, "Features", "Ops");
             Write(fs, ops, "OpsPage.cs", Pick(ch10, "[Route(\"/ops\")]", "10"));
 

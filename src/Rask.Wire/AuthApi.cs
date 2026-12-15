@@ -37,29 +37,6 @@ public static class AuthApi
     /// </remarks>
     public const string RequestHeader = "X-Rask-Auth";
 
-    /// <summary>
-    ///     Asks a sign-in to answer with a bearer token instead of relying on the cookie.
-    /// </summary>
-    /// <remarks>
-    ///     Send <c>X-Rask-Auth-Mode: bearer</c> alongside <see cref="RequestHeader" />. A header rather
-    ///     than a body field, so every endpoint that completes a sign-in answers the same way without
-    ///     each request type growing a flag of its own — and a client sets it once, next to the header it
-    ///     already has to send. Ignored unless the app turned <c>AuthOptions.Bearer</c> on, in which case
-    ///     the ordinary cookie answer comes back: the caller IS signed in, and saying otherwise would be
-    ///     a lie.
-    /// </remarks>
-    public const string AuthModeHeader = "X-Rask-Auth-Mode";
-
-    /// <summary>The one value <see cref="AuthModeHeader" /> takes.</summary>
-    public const string BearerMode = "bearer";
-
-    /// <summary>
-    ///     Where a client outside the app signs in for a bearer token — email and password in, the token out, no
-    ///     cookie. Mapped only when the app turns <c>AuthOptions.Bearer</c> on. Absolute, not under the prefix: the
-    ///     routes under the prefix answer only the app's own page.
-    /// </summary>
-    public const string External = "/external/api/auth";
-
     /// <summary>The <c>register</c> route, relative to the prefix.</summary>
     public const string Register = "/register";
 

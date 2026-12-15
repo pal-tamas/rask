@@ -1,7 +1,7 @@
 using Rask.Core;
 using Rask.Core.Forms;
 using Rask.Core.Routing;
-using Page = Rask.Testing.Page;
+using Rendered = Rask.Testing.Rendered;
 
 namespace Rask.UiTests.Live;
 
@@ -62,12 +62,12 @@ public sealed partial class OperationFormFuelRowsPage : Component
 /// <summary>Each row's select of a form over rows keeps its own pick, however the rows' picks follow one another.</summary>
 public sealed class OperationFormRowPicksTests
 {
-    private static string[] Shown(Page page) => [page.TextOf("#fuel-0 [data-ui-select-button]"), page.TextOf("#fuel-1 [data-ui-select-button]")];
+    private static string[] Shown(Rendered page) => [page.TextOf("#fuel-0 [data-ui-select-button]"), page.TextOf("#fuel-1 [data-ui-select-button]")];
 
     [Fact]
     public async Task Picks_that_cross_between_two_rows_offering_the_same_ids_leave_each_row_its_own()
     {
-        var page = Page.Visit("/ui-operation-form/fuel-rows");
+        var page = Rendered.Visit("/ui-operation-form/fuel-rows");
 
         var said = new List<string[]>();
         foreach (var (row, fuel) in new[] { (0, "Diesel"), (1, "Petrol"), (0, "Petrol"), (0, "Diesel") })

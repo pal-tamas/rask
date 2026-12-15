@@ -5,7 +5,7 @@ using Rask.Core.Tests.Live;
 
 namespace Rask.UiTests.Live;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 // TA, first seen on .246: a keyed bar of actions above a kit table, whose count text comes while a row is ticked
 // and goes when none is. Ticking a row shifted the column headings' texts onto the wrong columns, and unticking
