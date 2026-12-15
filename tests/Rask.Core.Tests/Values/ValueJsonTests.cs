@@ -97,7 +97,7 @@ public sealed class ValueJsonTests
         var refused = Record.Exception(read);
 
         Assert.IsAssignableFrom<JsonException>(refused);
-        Assert.IsAssignableFrom<UnprocessableContent>(refused.InnerException);
+        Assert.IsAssignableFrom<UnprocessableContent>(refused!.InnerException);
     }
 
     [Fact]
