@@ -104,7 +104,7 @@ private Command<OrderId, Label> Print => Command((OrderId id) => Labels.Print(id
 | `Error` | Why the last run failed, until the next run or `Reset()`. |
 | `Data` | What the last run answered (`Command<TArg, TResult>`). |
 
-A refusal (`Refuse("…")` in the aggregate) is shown as a toast with its sentence, as from any handler. A save the
+A refusal (`throw UnprocessableContent.Of(Problem.Whole("…"))`, or `UnprocessableContent.When(problems)`, in the aggregate) is shown as a toast with its sentence, as from any handler. A save the
 command makes reads the queries over what it wrote again by itself — there is nothing to invalidate.
 
 A lambda written straight into a handler (`.OnClick(() => Period.Delete(id))`) is the same thing without a name: it
