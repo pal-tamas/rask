@@ -42,7 +42,7 @@ public sealed class FiledRefuellingContext(DbContextOptions<FiledRefuellingConte
         ValueObjectColumn.Map<RefuelledAt, DateTime>(refuelling.Property(r => r.At), v => v.Utc.UtcDateTime);
         ValueObjectColumn.Map<RefuelledAt, DateTime>(refuelling.Property(r => r.FiledAt), v => v.Utc.UtcDateTime);
         refuelling.Property(r => r.FiledAt).StoredInUtc();
-        refuelling.Default(r => r.At, () => Clock.Now.UtcDateTime);
+        ConventionRegistry.DeclareClockDefault(typeof(FiledRefuelling), nameof(FiledRefuelling.At), utcDateTime: true);
     }
 }
 

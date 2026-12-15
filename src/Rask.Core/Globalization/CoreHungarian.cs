@@ -18,7 +18,10 @@ internal sealed class CoreHungarian : IRaskStringSource
             ? Text(key)
             : null;
 
-    private static string? Text(RaskString key) => key switch
+    private static string? Text(RaskString key) => Validation(key) ?? Others(key);
+
+    // A field's rule and a value object's words: the ValidationX keys.
+    private static string? Validation(RaskString key) => key switch
     {
         RaskString.ValidationAbove => "{0} feletti értéket adjon meg.",
         RaskString.ValidationAboveAndAtMost => "{0} feletti, legfeljebb {1} értéket adjon meg.",
@@ -40,7 +43,7 @@ internal sealed class CoreHungarian : IRaskStringSource
         RaskString.ValidationFileEmpty => "A fájl üres.",
         RaskString.ValidationFileTooLarge => "A fájl legfeljebb {0} lehet.",
         RaskString.ValidationFileType => "Csak ilyen kiterjesztésű fájl választható: {0}.",
-        RaskString.ValidationInUse => "Még használatban van, ezért nem törölhető.",
+        RaskString.ValidationInUse => "Még használatban van, ezért nem törölhető. Előbb törölje a rá hivatkozó tételeket, vagy állítsa át őket máshová.",
         RaskString.ValidationInvalid => "Érvénytelen érték.",
         RaskString.ValidationLength => "Legalább {0}, legfeljebb {1} karakter hosszúnak kell lennie.",
         RaskString.ValidationMatch => "Nem egyezik a következővel: {0}.",
@@ -56,6 +59,8 @@ internal sealed class CoreHungarian : IRaskStringSource
         RaskString.ValidationRangeAfter => "A kezdet ({0}) után kell lennie.",
         RaskString.ValidationRangeNotBefore => "Nem lehet a kezdet ({0}) előtt.",
         RaskString.ValidationRequired => "Kötelező kitölteni.",
+        RaskString.ValidationTaxNumber => "Érvényes adószámot adjon meg, pl. {0}.",
+        RaskString.ValidationIban => "Érvényes bankszámlaszámot adjon meg, pl. {0}.",
         RaskString.ValidationTaken => "Ez már foglalt.",
         RaskString.ValidationTooFew => "Legalább {0} elemet adjon meg.",
         RaskString.ValidationTooLong => "Maximum {0} karakter hosszúnak kell lennie.",
@@ -64,9 +69,16 @@ internal sealed class CoreHungarian : IRaskStringSource
         RaskString.ValidationUrl => "Érvényes webcímet adjon meg (http, https vagy ftp).",
         RaskString.ValidationWebAddress => "Érvényes webcímet adjon meg (http vagy https).",
         RaskString.ValidationWholeNumber => "Egész számot adjon meg.",
+        _ => null,
+    };
+
+    // A key, money, a phone number and an account: the rest.
+    private static string? Others(RaskString key) => key switch
+    {
         RaskString.NoSuchKey => "Nincs ilyen {0}: {1}.",
         RaskString.MoneyCurrencyUnknown => "„{0}” nem ISO 4217 pénznemkód.",
         RaskString.MoneyCountryUnknown => "„{0}” nem ISO 3166-1 országkód.",
+        RaskString.PhoneNationalPrefixAfterCountryCode => "A +{0} után ne írja be a {1} előhívót: {2}.",
         RaskString.MoneyPricingRate => "A nettó {0} és a bruttó {1} nem egyezik {2}% áfával.",
         RaskString.MoneyPricingNet => "A nettó {0} nem illik a bruttó {1} összeghez.",
         RaskString.MoneyCurrencyMismatch => "{0} és {1} nem számolható össze.",
@@ -85,7 +97,15 @@ internal sealed class CoreHungarian : IRaskStringSource
         RaskString.ValidationNameTaken => "Ilyen néven már létezik {0}.",
         RaskString.ValidationValueTaken => "Ilyen {0} már létezik: {1}.",
         RaskString.ValidationTakenByAnother => "A {0} már egy másik {1}é.",
-        RaskString.ValidationInUseBy => "A {0} nem törölhető, mert {1} hivatkozik rá.",
+        RaskString.ValidationInUseBy => "A {0} nem törölhető, mert {1} hivatkozik rá. Előbb törölje a rá hivatkozó tételeket, vagy állítsa át őket máshová.",
+        _ => Codes(key),
+    };
+
+    // A code declared in code (Rask.Values.Code): a value it does not declare, one it has retired.
+    private static string? Codes(RaskString key) => key switch
+    {
+        RaskString.ValidationCodeUnknown => "„{0}” nem választható érték.",
+        RaskString.ValidationCodeRetired => "{0} már nem választható.",
         _ => null,
     };
 }

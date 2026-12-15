@@ -973,7 +973,7 @@ mentve.", `RaskString.EditorSaved`); a delete closes it and toasts "Driver delet
 `deleted:` says its own in their place, and the default toast is not raised. A stored record of an aggregate that can be deleted
 has a Delete button when its roles admit the reader (the roles of its delete's `[Authorize]`,
 [who may write it](domain.md#who-may-write-it)). Pressed, it first tries the delete on the record as it is stored now
-(its `DeletionRules()`, or "Someone else deleted this in the meantime." for one deleted since the editor opened) and
+(its `Deleting()`, or "Someone else deleted this in the meantime." for one deleted since the editor opened) and
 shows what that refuses in place of asking; otherwise it asks in the page's `Ui.Confirm`, headed "Delete driver"
 ("Sofőr törlése", `EditorDeleteHeading`): "Delete it? This cannot be undone.", then deletes through `Driver.Delete(id, version)` and closes. A delete refused after the question shows its
 refusal the same way and leaves the editor open
@@ -986,8 +986,6 @@ Draw `Driver.Editor(…)` in the list page's own code — not in a component it 
 generator looks for it; anywhere else the build stops with [RASK266](diagnostics.md#rask266). An old form address keeps
 working when its page sends the reader on: `Routes.DriversPage().AsLeft().Edit(id).Go().Replacing()` in its
 `OnMount`.
-
-Live: the **[data demo](https://rask.sh/demos/data/)**'s notes, whose editor is `Note.Editor().Edit(id => …)`.
 
 ## A day and a time
 

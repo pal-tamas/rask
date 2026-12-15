@@ -881,6 +881,10 @@ same token must hash the same way to be found. Equality is constant-time; the re
 It is mapped by `RaskDbContext` with nothing to write. A context of your own registers the converter in
 `ConfigureConventions`: `configurationBuilder.Properties<SecretToken>().HaveConversion<SecretTokenConverter>()`.
 
+A column that kept tokens as plain text becomes one in a migration: the schema step makes it a `SecretToken`, and a
+data step hashes what the rows still hold — `b.Data(() => Secrets.Hash((ApiKey k) => k.Token))`. A row that already
+holds a hash is left, so a second run writes nothing ([secrets](secrets.md#secrets-the-app-stores)).
+
 ## Passkeys
 
 **A passkey is another way in, not a replacement for the password.** A signed-in person adds one on `/devices`;

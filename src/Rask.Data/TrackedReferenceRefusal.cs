@@ -43,9 +43,8 @@ internal static class TrackedReferenceRefusal
     private static Wire.FieldFailure? Sentence(IEntityType deleted, List<IForeignKey> tracked)
     {
         var source = tracked is [var only] ? only.GetConstraintName() : deleted.ShortName();
-        var sentence = tracked is [var one] ? ReferencedDelete.SentenceFor(one) : null;
 
-        return (sentence ?? ReferencedDelete.GeneralSentenceOf(deleted) ?? tracked.Select(ReferencedDelete.SentenceFor).FirstOrDefault()) is { } message
+        return tracked.Select(ReferencedDelete.SentenceFor).FirstOrDefault() is { } message
             ? ReferencedDelete.About(message, source)
             : null;
     }

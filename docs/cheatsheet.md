@@ -145,9 +145,9 @@ builder.Services.AddRaskTenant(sp => …);            // the tenant from the req
 public DriverName Name { get; private set; }   // DriverName says IUnique<Tenant>: unique per tenant; a collision fails as an UnprocessableContent (422), not a DbUpdateException
 b.HasMany<Note>().WithOne().HasForeignKey(n => n.TrailerId)
  .OnDelete(DeleteBehavior.Restrict, "Still on a note.");   // deleting a row that relationship references: an InUse (409)
-b.WhenReferenced("Still in use.");                    // …and one any other table references (unmapped ones too)
+// no line for the rest: a delete refused by any other table says "This is still in use, so it cannot be deleted. Delete or change what refers to it first."
 
-// Which validation: one field → attribute on the aggregate; the store → IUnique/OnDelete/WhenReferenced;
+// Which validation: one field → attribute on the aggregate; the store → IUnique/OnDelete;
 // several fields → Form .Validate(…); needs a service → IRequestValidator<T> (docs/validation.md#which-one-do-i-write)
 
 // One row by id to SHOW it (a ProductRead), or the aggregate to CHANGE it — both skip soft-deleted rows:
@@ -172,7 +172,7 @@ var products = await Product.Where(p => p.Price > 0).OrderBy(p => p.Name);
 Product product = await Product.Create(name, price);      // the private factory, saved and handed back
 await Product.Reprice(id, version, price);                // Find(id, version) → Reprice → Save()
 Form.For(Product.Reprice, id)[f => [Ui.Field.Bind(() => f.Price), Ui.Button.Primary.Submit["Save"]]]
-await Product.Delete(id, version);                        // its DeletionRules() asked
+await Product.Delete(id, version);                        // its Deleting() asked
 var page     = await Product.OrderBy(p => p.Name).Skip(20).Take(20);  // a table's page, in SQL
 
 // A component's read, as a member — read again by itself after any Product save:

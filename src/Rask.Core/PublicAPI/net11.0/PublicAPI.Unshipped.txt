@@ -228,11 +228,6 @@ Rask.Core.Browser.IRtcDataChannel.Label.get -> string!
 Rask.Core.Browser.IRtcDataChannel.Listen(System.Func<System.Collections.Generic.IReadOnlyList<Rask.Core.Browser.RtcMessage!>!, System.Threading.Tasks.Task!>! onMessages) -> System.Threading.Tasks.ValueTask
 Rask.Core.Browser.IRtcDataChannel.Send(byte[]! data) -> System.Threading.Tasks.ValueTask
 Rask.Core.Browser.IRtcDataChannel.Send(string! text) -> System.Threading.Tasks.ValueTask
-Rask.Core.Browser.ISignaling
-Rask.Core.Browser.ISignaling.IsSupported() -> System.Threading.Tasks.ValueTask<bool>
-Rask.Core.Browser.ISignaling.Join(string! room, Rask.Core.Browser.SignalingHandlers! handlers, string! path = "/rask/signaling") -> System.Threading.Tasks.ValueTask<Rask.Core.Browser.ISignalingConnection!>
-Rask.Core.Browser.ISignalingConnection
-Rask.Core.Browser.ISignalingConnection.Send(string! toPeerId, string! payload) -> System.Threading.Tasks.ValueTask
 Rask.Core.Browser.IViewTransitions
 Rask.Core.Browser.IViewTransitions.IsActive() -> System.Threading.Tasks.ValueTask<bool>
 Rask.Core.Browser.IViewTransitions.IsSupported() -> System.Threading.Tasks.ValueTask<bool>
@@ -473,47 +468,6 @@ Rask.Core.Browser.ShareTargetParams.Title.get -> string?
 Rask.Core.Browser.ShareTargetParams.Title.init -> void
 Rask.Core.Browser.ShareTargetParams.Url.get -> string?
 Rask.Core.Browser.ShareTargetParams.Url.init -> void
-Rask.Core.Browser.Signaling
-Rask.Core.Browser.Signaling.IsSupported() -> System.Threading.Tasks.ValueTask<bool>
-Rask.Core.Browser.Signaling.Join(string! room, Rask.Core.Browser.SignalingHandlers! handlers, string! path = "/rask/signaling") -> System.Threading.Tasks.ValueTask<Rask.Core.Browser.ISignalingConnection!>
-Rask.Core.Browser.Signaling.Signaling(Microsoft.JSInterop.IJSRuntime! js) -> void
-Rask.Core.Browser.SignalingHandlers
-Rask.Core.Browser.SignalingHandlers.<Clone>$() -> Rask.Core.Browser.SignalingHandlers!
-Rask.Core.Browser.SignalingHandlers.Equals(Rask.Core.Browser.SignalingHandlers? other) -> bool
-Rask.Core.Browser.SignalingHandlers.OnClosed.get -> System.Func<System.Threading.Tasks.Task!>?
-Rask.Core.Browser.SignalingHandlers.OnClosed.init -> void
-Rask.Core.Browser.SignalingHandlers.OnError.get -> System.Func<string!, System.Threading.Tasks.Task!>?
-Rask.Core.Browser.SignalingHandlers.OnError.init -> void
-Rask.Core.Browser.SignalingHandlers.OnJoined.get -> System.Func<string!, System.Collections.Generic.IReadOnlyList<string!>!, System.Threading.Tasks.Task!>?
-Rask.Core.Browser.SignalingHandlers.OnJoined.init -> void
-Rask.Core.Browser.SignalingHandlers.OnPeerJoined.get -> System.Func<string!, System.Threading.Tasks.Task!>?
-Rask.Core.Browser.SignalingHandlers.OnPeerJoined.init -> void
-Rask.Core.Browser.SignalingHandlers.OnPeerLeft.get -> System.Func<string!, System.Threading.Tasks.Task!>?
-Rask.Core.Browser.SignalingHandlers.OnPeerLeft.init -> void
-Rask.Core.Browser.SignalingHandlers.OnSignal.get -> System.Func<string!, string!, System.Threading.Tasks.Task!>?
-Rask.Core.Browser.SignalingHandlers.OnSignal.init -> void
-Rask.Core.Browser.SignalingHandlers.SignalingHandlers() -> void
-Rask.Core.Browser.SignalingInterop
-Rask.Core.Browser.SignalingJoin
-Rask.Core.Browser.SignalingJoin.<Clone>$() -> Rask.Core.Browser.SignalingJoin!
-Rask.Core.Browser.SignalingJoin.Deconstruct(out string! Type, out string! Room) -> void
-Rask.Core.Browser.SignalingJoin.Equals(Rask.Core.Browser.SignalingJoin? other) -> bool
-Rask.Core.Browser.SignalingJoin.Room.get -> string!
-Rask.Core.Browser.SignalingJoin.Room.init -> void
-Rask.Core.Browser.SignalingJoin.SignalingJoin(string! Type, string! Room) -> void
-Rask.Core.Browser.SignalingJoin.Type.get -> string!
-Rask.Core.Browser.SignalingJoin.Type.init -> void
-Rask.Core.Browser.SignalingSignal
-Rask.Core.Browser.SignalingSignal.<Clone>$() -> Rask.Core.Browser.SignalingSignal!
-Rask.Core.Browser.SignalingSignal.Deconstruct(out string! Type, out string! To, out string! Payload) -> void
-Rask.Core.Browser.SignalingSignal.Equals(Rask.Core.Browser.SignalingSignal? other) -> bool
-Rask.Core.Browser.SignalingSignal.Payload.get -> string!
-Rask.Core.Browser.SignalingSignal.Payload.init -> void
-Rask.Core.Browser.SignalingSignal.SignalingSignal(string! Type, string! To, string! Payload) -> void
-Rask.Core.Browser.SignalingSignal.To.get -> string!
-Rask.Core.Browser.SignalingSignal.To.init -> void
-Rask.Core.Browser.SignalingSignal.Type.get -> string!
-Rask.Core.Browser.SignalingSignal.Type.init -> void
 Rask.Core.Browser.ViewTransitions
 Rask.Core.Browser.ViewTransitions.IsActive() -> System.Threading.Tasks.ValueTask<bool>
 Rask.Core.Browser.ViewTransitions.IsSupported() -> System.Threading.Tasks.ValueTask<bool>
@@ -5010,15 +4964,6 @@ override Rask.Core.Browser.ShareTarget.ToString() -> string!
 override Rask.Core.Browser.ShareTargetParams.Equals(object? obj) -> bool
 override Rask.Core.Browser.ShareTargetParams.GetHashCode() -> int
 override Rask.Core.Browser.ShareTargetParams.ToString() -> string!
-override Rask.Core.Browser.SignalingHandlers.Equals(object? obj) -> bool
-override Rask.Core.Browser.SignalingHandlers.GetHashCode() -> int
-override Rask.Core.Browser.SignalingHandlers.ToString() -> string!
-override Rask.Core.Browser.SignalingJoin.Equals(object? obj) -> bool
-override Rask.Core.Browser.SignalingJoin.GetHashCode() -> int
-override Rask.Core.Browser.SignalingJoin.ToString() -> string!
-override Rask.Core.Browser.SignalingSignal.Equals(object? obj) -> bool
-override Rask.Core.Browser.SignalingSignal.GetHashCode() -> int
-override Rask.Core.Browser.SignalingSignal.ToString() -> string!
 override Rask.Core.Browser.WebAppManifest.Equals(object? obj) -> bool
 override Rask.Core.Browser.WebAppManifest.GetHashCode() -> int
 override Rask.Core.Browser.WebAppManifest.ToString() -> string!
@@ -5133,14 +5078,6 @@ static Rask.Core.Browser.ShareTarget.operator !=(Rask.Core.Browser.ShareTarget? 
 static Rask.Core.Browser.ShareTarget.operator ==(Rask.Core.Browser.ShareTarget? left, Rask.Core.Browser.ShareTarget? right) -> bool
 static Rask.Core.Browser.ShareTargetParams.operator !=(Rask.Core.Browser.ShareTargetParams? left, Rask.Core.Browser.ShareTargetParams? right) -> bool
 static Rask.Core.Browser.ShareTargetParams.operator ==(Rask.Core.Browser.ShareTargetParams? left, Rask.Core.Browser.ShareTargetParams? right) -> bool
-static Rask.Core.Browser.SignalingHandlers.operator !=(Rask.Core.Browser.SignalingHandlers? left, Rask.Core.Browser.SignalingHandlers? right) -> bool
-static Rask.Core.Browser.SignalingHandlers.operator ==(Rask.Core.Browser.SignalingHandlers? left, Rask.Core.Browser.SignalingHandlers? right) -> bool
-static Rask.Core.Browser.SignalingInterop.Closed(int id) -> System.Threading.Tasks.Task!
-static Rask.Core.Browser.SignalingInterop.Message(int id, string! type, string! peerId, string! payload) -> System.Threading.Tasks.Task!
-static Rask.Core.Browser.SignalingJoin.operator !=(Rask.Core.Browser.SignalingJoin? left, Rask.Core.Browser.SignalingJoin? right) -> bool
-static Rask.Core.Browser.SignalingJoin.operator ==(Rask.Core.Browser.SignalingJoin? left, Rask.Core.Browser.SignalingJoin? right) -> bool
-static Rask.Core.Browser.SignalingSignal.operator !=(Rask.Core.Browser.SignalingSignal? left, Rask.Core.Browser.SignalingSignal? right) -> bool
-static Rask.Core.Browser.SignalingSignal.operator ==(Rask.Core.Browser.SignalingSignal? left, Rask.Core.Browser.SignalingSignal? right) -> bool
 static Rask.Core.Browser.WebAppManifest.operator !=(Rask.Core.Browser.WebAppManifest? left, Rask.Core.Browser.WebAppManifest? right) -> bool
 static Rask.Core.Browser.WebAppManifest.operator ==(Rask.Core.Browser.WebAppManifest? left, Rask.Core.Browser.WebAppManifest? right) -> bool
 static Rask.Core.Browser.WebRtcInterop.Channel(int connectionId, int channelId, string! label) -> System.Threading.Tasks.Task!
@@ -11969,8 +11906,6 @@ Rask.Core.SVGFEConvolveMatrixElement.In.get -> string?
 Rask.Core.SVGFEConvolveMatrixElement.In.set -> void
 Rask.Core.SVGFEConvolveMatrixElement.KernelMatrix.get -> string?
 Rask.Core.SVGFEConvolveMatrixElement.KernelMatrix.set -> void
-Rask.Core.SVGFEConvolveMatrixElement.KernelUnitLength.get -> string?
-Rask.Core.SVGFEConvolveMatrixElement.KernelUnitLength.set -> void
 Rask.Core.SVGFEConvolveMatrixElement.Order.get -> string?
 Rask.Core.SVGFEConvolveMatrixElement.Order.set -> void
 Rask.Core.SVGFEConvolveMatrixElement.PreserveAlpha.get -> string?
@@ -11995,8 +11930,6 @@ Rask.Core.SVGFEDiffuseLightingElement.Height.get -> string?
 Rask.Core.SVGFEDiffuseLightingElement.Height.set -> void
 Rask.Core.SVGFEDiffuseLightingElement.In.get -> string?
 Rask.Core.SVGFEDiffuseLightingElement.In.set -> void
-Rask.Core.SVGFEDiffuseLightingElement.KernelUnitLength.get -> string?
-Rask.Core.SVGFEDiffuseLightingElement.KernelUnitLength.set -> void
 Rask.Core.SVGFEDiffuseLightingElement.Result.get -> string?
 Rask.Core.SVGFEDiffuseLightingElement.Result.set -> void
 Rask.Core.SVGFEDiffuseLightingElement.SVGFEDiffuseLightingElement() -> void
@@ -15410,8 +15343,6 @@ static RaskBuilderSettersRask_Core.K2(this Rask.Core.SVGFECompositeElement! __b,
 static RaskBuilderSettersRask_Core.K3(this Rask.Core.SVGFECompositeElement! __b, string? value) -> Rask.Core.SVGFECompositeElement!
 static RaskBuilderSettersRask_Core.K4(this Rask.Core.SVGFECompositeElement! __b, string? value) -> Rask.Core.SVGFECompositeElement!
 static RaskBuilderSettersRask_Core.KernelMatrix(this Rask.Core.SVGFEConvolveMatrixElement! __b, string? value) -> Rask.Core.SVGFEConvolveMatrixElement!
-static RaskBuilderSettersRask_Core.KernelUnitLength(this Rask.Core.SVGFEConvolveMatrixElement! __b, string? value) -> Rask.Core.SVGFEConvolveMatrixElement!
-static RaskBuilderSettersRask_Core.KernelUnitLength(this Rask.Core.SVGFEDiffuseLightingElement! __b, string? value) -> Rask.Core.SVGFEDiffuseLightingElement!
 static RaskBuilderSettersRask_Core.KernelUnitLength(this Rask.Core.SVGFESpecularLightingElement! __b, string? value) -> Rask.Core.SVGFESpecularLightingElement!
 static RaskBuilderSettersRask_Core.KeyPoints(this Rask.Core.SVGAnimateMotionElement! __b, string? value) -> Rask.Core.SVGAnimateMotionElement!
 static RaskBuilderSettersRask_Core.KeySplines(this Rask.Core.SVGAnimateElement! __b, string? value) -> Rask.Core.SVGAnimateElement!
@@ -21128,10 +21059,6 @@ override Rask.Values.Change<T>.GetHashCode() -> int
 Rask.Values.Change<T>.Equals(Rask.Values.Change<T> other) -> bool
 static Rask.Values.Change<T>.operator !=(Rask.Values.Change<T> left, Rask.Values.Change<T> right) -> bool
 static Rask.Values.Change<T>.operator ==(Rask.Values.Change<T> left, Rask.Values.Change<T> right) -> bool
-Rask.Values.Secret
-Rask.Values.Secret<T>
-Rask.Values.Secret<T>.Equals(Rask.Values.Secret<T!>? other) -> bool
-Rask.Values.Secret<T>.Reveal() -> T!
 Rask.Values.ValueList
 Rask.Values.ValueList<T>
 Rask.Values.ValueList<T>.Contains(T item) -> bool
@@ -21142,14 +21069,9 @@ Rask.Values.ValueList<T>.GetEnumerator() -> System.Collections.Generic.List<T>.E
 Rask.Values.ValueList<T>.IndexOf(T item) -> int
 Rask.Values.ValueList<T>.ValueList() -> void
 Rask.Values.ValueList<T>.this[int index].get -> T
-override Rask.Values.Secret<T>.Equals(object? obj) -> bool
-override Rask.Values.Secret<T>.GetHashCode() -> int
-override Rask.Values.Secret<T>.ToString() -> string!
 override Rask.Values.ValueList<T>.Equals(object? obj) -> bool
 override Rask.Values.ValueList<T>.GetHashCode() -> int
 override Rask.Values.ValueList<T>.ToString() -> string!
-static Rask.Values.Secret.Applied<T>(Rask.Values.Change<T!> change, Rask.Values.Secret<T!>? current) -> Rask.Values.Secret<T!>?
-static Rask.Values.Secret.Of<T>(T! value) -> Rask.Values.Secret<T!>!
 static Rask.Values.ValueList.Of<T>(System.Collections.Generic.IEnumerable<T>! items) -> Rask.Values.ValueList<T>!
 static Rask.Values.ValueList.Of<T>(System.ReadOnlySpan<T> items) -> Rask.Values.ValueList<T>!
 Rask.Values.Allocation
@@ -21447,13 +21369,27 @@ Rask.Core.Forms.RequestRules
 static Rask.Core.Forms.RequestRules.Check(object! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<Rask.Wire.FieldFailure!>!>
 Rask.Core.Globalization.RaskString.FormChangedMeanwhile = 308 -> Rask.Core.Globalization.RaskString
 Rask.Core.Globalization.RaskString.FormReload = 309 -> Rask.Core.Globalization.RaskString
-Rask.Core.Globalization.RaskString.ValidationNameTaken = 318 -> Rask.Core.Globalization.RaskString
-Rask.Core.Globalization.RaskString.ValidationValueTaken = 319 -> Rask.Core.Globalization.RaskString
-Rask.Core.Globalization.RaskString.ValidationTakenByAnother = 320 -> Rask.Core.Globalization.RaskString
-Rask.Core.Globalization.RaskString.ValidationInUseBy = 321 -> Rask.Core.Globalization.RaskString
-Rask.Core.Globalization.RaskString.EditorSaved = 322 -> Rask.Core.Globalization.RaskString
-Rask.Core.Globalization.RaskString.EditorDeleted = 323 -> Rask.Core.Globalization.RaskString
-Rask.Core.Globalization.RaskString.EditorDeleteHeading = 324 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.ValidationTaxNumber = 325 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.ClearedOnSave = 333 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.ClearUndo = 334 -> Rask.Core.Globalization.RaskString
+Rask.Values.Secret
+Rask.Values.Secret.Reveal() -> string!
+Rask.Values.Secret.Secret() -> void
+Rask.Values.Secret.Secret(Rask.Values.Secret! original) -> void
+abstract Rask.Values.Secret.<Clone>$() -> Rask.Values.Secret!
+abstract Rask.Values.Secret.Value.get -> string!
+abstract Rask.Values.Secret.Value.init -> void
+override Rask.Values.Secret.Equals(object? obj) -> bool
+override Rask.Values.Secret.GetHashCode() -> int
+override sealed Rask.Values.Secret.ToString() -> string!
+static Rask.Values.Secret.operator !=(Rask.Values.Secret? left, Rask.Values.Secret? right) -> bool
+static Rask.Values.Secret.operator ==(Rask.Values.Secret? left, Rask.Values.Secret? right) -> bool
+virtual Rask.Values.Secret.EqualityContract.get -> System.Type!
+virtual Rask.Values.Secret.Equals(Rask.Values.Secret? other) -> bool
+virtual Rask.Values.Secret.PrintMembers(System.Text.StringBuilder! builder) -> bool
+Rask.Values.Password.Matches(string! typed) -> bool
+static Rask.Values.GeneratedValueRules.Unfilled(string? value) -> System.Collections.Generic.IReadOnlyList<Rask.Values.Problem>!
+Rask.Core.Globalization.RaskString.PhoneNationalPrefixAfterCountryCode = 327 -> Rask.Core.Globalization.RaskString
 Rask.Core.Forms.EnumOptions
 static Rask.Core.Forms.EnumOptions.Of(System.Type! enumType) -> System.Collections.Generic.IReadOnlyList<Rask.Core.Forms.FieldOption!>!
 static Rask.Core.Forms.EnumOptions.Register(System.Type! enumType, System.Collections.Generic.IReadOnlyList<Rask.Core.Forms.FieldOption!>! options) -> void
@@ -21461,6 +21397,120 @@ Rask.Values.Text.Contains(string! value) -> bool
 Rask.Values.Text.EndsWith(string! value) -> bool
 Rask.Values.Text.StartsWith(string! value) -> bool
 static Rask.Core.Forms.RaskValidation.RegisterReadOnlyFields(System.Type! modelType, System.Func<string!, bool>! isReadOnly) -> void
+Rask.Values.TaxNumber
+Rask.Values.TaxNumber.TaxNumber(Rask.Values.TaxNumber! original) -> void
+Rask.Values.TaxNumber.TaxNumber(string! Value, string? Region = null, string? Message = null, bool Required = true) -> void
+Rask.Values.TaxNumber.Region.get -> Rask.Values.Country!
+Rask.Values.TaxNumber.Country.get -> Rask.Values.Country!
+Rask.Values.TaxNumber.National.get -> string!
+Rask.Values.TaxNumber.Domestic.get -> string!
+Rask.Values.TaxNumber.Community.get -> string!
+override Rask.Values.TaxNumber.EqualityContract.get -> System.Type!
+override Rask.Values.TaxNumber.Equals(object? obj) -> bool
+override Rask.Values.TaxNumber.GetHashCode() -> int
+override Rask.Values.TaxNumber.PrintMembers(System.Text.StringBuilder! builder) -> bool
+override abstract Rask.Values.TaxNumber.<Clone>$() -> Rask.Values.TaxNumber!
+override sealed Rask.Values.TaxNumber.Equals(Rask.Values.Text? other) -> bool
+static Rask.Values.TaxNumber.operator !=(Rask.Values.TaxNumber? left, Rask.Values.TaxNumber? right) -> bool
+static Rask.Values.TaxNumber.operator ==(Rask.Values.TaxNumber? left, Rask.Values.TaxNumber? right) -> bool
+virtual Rask.Values.TaxNumber.Equals(Rask.Values.TaxNumber? other) -> bool
+static Rask.Format.TaxNumber(Rask.Values.TaxNumber! taxNumber) -> string!
+Rask.Core.Globalization.RaskString.ValidationIban = 326 -> Rask.Core.Globalization.RaskString
+Rask.Values.Iban
+Rask.Values.Iban.Iban(Rask.Values.Iban! original) -> void
+Rask.Values.Iban.Iban(string! Value, string? Region = null, string? Message = null, bool Required = true) -> void
+Rask.Values.Iban.Region.get -> Rask.Values.Country?
+Rask.Values.Iban.Country.get -> Rask.Values.Country?
+Rask.Values.Iban.Bban.get -> string!
+Rask.Values.Iban.Bank.get -> string!
+Rask.Values.Iban.Branch.get -> string!
+Rask.Values.Iban.Domestic.get -> string!
+Rask.Values.Iban.Grouped.get -> string!
+override Rask.Values.Iban.EqualityContract.get -> System.Type!
+override Rask.Values.Iban.Equals(object? obj) -> bool
+override Rask.Values.Iban.GetHashCode() -> int
+override Rask.Values.Iban.PrintMembers(System.Text.StringBuilder! builder) -> bool
+override abstract Rask.Values.Iban.<Clone>$() -> Rask.Values.Iban!
+override sealed Rask.Values.Iban.Equals(Rask.Values.Text? other) -> bool
+static Rask.Values.Iban.operator !=(Rask.Values.Iban? left, Rask.Values.Iban? right) -> bool
+static Rask.Values.Iban.operator ==(Rask.Values.Iban? left, Rask.Values.Iban? right) -> bool
+virtual Rask.Values.Iban.Equals(Rask.Values.Iban? other) -> bool
+static Rask.Format.Iban(Rask.Values.Iban! iban) -> string!
+Rask.Values.SecretJson<T>
+Rask.Values.SecretJson<T>.SecretJson() -> void
+override Rask.Values.SecretJson<T>.Read(ref System.Text.Json.Utf8JsonReader reader, System.Type! typeToConvert, System.Text.Json.JsonSerializerOptions! options) -> T!
+override Rask.Values.SecretJson<T>.Write(System.Text.Json.Utf8JsonWriter! writer, T! value, System.Text.Json.JsonSerializerOptions! options) -> void
+Rask.Core.Globalization.RaskString.ValidationNameTaken = 318 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.ValidationValueTaken = 319 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.ValidationTakenByAnother = 320 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.ValidationInUseBy = 321 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.EditorSaved = 322 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.EditorDeleted = 323 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.EditorDeleteHeading = 324 -> Rask.Core.Globalization.RaskString
+Rask.OffThreadAttribute
+Rask.OffThreadAttribute.OffThreadAttribute() -> void
+Rask.OffThreadPool
+static Rask.OffThreadPool.Run(System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task!>! work, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+static Rask.OffThreadPool.Run<TResult>(System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task<TResult>!>! work, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<TResult>!
+Rask.Core.Globalization.RaskString.ValidationCodeUnknown = 331 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.ValidationCodeRetired = 332 -> Rask.Core.Globalization.RaskString
+abstract Rask.Values.Code<TValue>.<Clone>$() -> Rask.Values.Code<TValue>!
+abstract Rask.Values.Code<TValue>.IsKnown.get -> bool
+abstract Rask.Values.Code<TValue>.IsRetired.get -> bool
+abstract Rask.Values.Code<TValue>.Name.get -> string!
+override abstract Rask.Values.Code.<Clone>$() -> Rask.Values.Code!
+override Rask.Values.Code.EqualityContract.get -> System.Type!
+override Rask.Values.Code.Equals(object? obj) -> bool
+override Rask.Values.Code.GetHashCode() -> int
+override Rask.Values.Code.PrintMembers(System.Text.StringBuilder! builder) -> bool
+override Rask.Values.Code<TValue>.Equals(object? obj) -> bool
+override Rask.Values.Code<TValue>.GetHashCode() -> int
+override sealed Rask.Values.Code.Equals(Rask.Values.Code<int>? other) -> bool
+override sealed Rask.Values.Code<TValue>.ToString() -> string!
+override sealed Rask.Values.CodeJsonConverter<TCode, TValue>.Read(ref System.Text.Json.Utf8JsonReader reader, System.Type! typeToConvert, System.Text.Json.JsonSerializerOptions! options) -> TCode!
+override sealed Rask.Values.CodeJsonConverter<TCode, TValue>.Write(System.Text.Json.Utf8JsonWriter! writer, TCode! value, System.Text.Json.JsonSerializerOptions! options) -> void
+Rask.Values.Code
+Rask.Values.Code.Code(int id, string! code) -> void
+Rask.Values.Code.Code(Rask.Values.Code! original) -> void
+Rask.Values.Code<TValue>
+Rask.Values.Code<TValue>.Code(Rask.Values.Code<TValue>! original) -> void
+Rask.Values.Code<TValue>.Code(TValue value) -> void
+Rask.Values.Code<TValue>.Value.get -> TValue
+Rask.Values.CodeJsonConverter<TCode, TValue>
+Rask.Values.CodeJsonConverter<TCode, TValue>.CodeJsonConverter(Rask.Values.CodeSet<TCode!, TValue>! set) -> void
+Rask.Values.CodeSet<TCode, TValue>
+Rask.Values.CodeSet<TCode, TValue>.All.get -> System.Collections.Generic.IReadOnlyList<TCode!>!
+Rask.Values.CodeSet<TCode, TValue>.Check(TValue value) -> System.Collections.Generic.IEnumerable<string!>!
+Rask.Values.CodeSet<TCode, TValue>.CodeSet(System.Func<TCode![]!>! every, string?[]! names, bool[]! retired, System.Func<TValue, string!, TCode!>! unknown) -> void
+Rask.Values.CodeSet<TCode, TValue>.Create(TValue value, string? field = null) -> TCode!
+Rask.Values.CodeSet<TCode, TValue>.Every.get -> System.Collections.Generic.IReadOnlyList<TCode!>!
+Rask.Values.CodeSet<TCode, TValue>.IsKnown(TCode! code) -> bool
+Rask.Values.CodeSet<TCode, TValue>.IsRetired(TCode! code) -> bool
+Rask.Values.CodeSet<TCode, TValue>.NameOf(TCode! code) -> string!
+Rask.Values.CodeSet<TCode, TValue>.Read(TValue value) -> TCode!
+Rask.Values.CodeSet<TCode, TValue>.TryCreate(TValue value, out TCode? code, out System.Collections.Generic.IReadOnlyList<Rask.Values.Problem>! problems) -> bool
+Rask.Values.ICode
+Rask.Values.ICode.Code.get -> string!
+Rask.Values.ICode.IsKnown.get -> bool
+Rask.Values.ICode.IsRetired.get -> bool
+Rask.Values.ICode.Name.get -> string!
+Rask.Values.ICode.Value.get -> object!
+Rask.Values.RetiredAttribute
+Rask.Values.RetiredAttribute.RetiredAttribute() -> void
+static Rask.Values.Code.operator !=(Rask.Values.Code? left, Rask.Values.Code? right) -> bool
+static Rask.Values.Code.operator ==(Rask.Values.Code? left, Rask.Values.Code? right) -> bool
+static Rask.Values.Code<TValue>.operator !=(Rask.Values.Code<TValue>? left, Rask.Values.Code<TValue>? right) -> bool
+static Rask.Values.Code<TValue>.operator ==(Rask.Values.Code<TValue>? left, Rask.Values.Code<TValue>? right) -> bool
+virtual Rask.Values.Code.Equals(Rask.Values.Code? other) -> bool
+virtual Rask.Values.Code<TValue>.EqualityContract.get -> System.Type!
+virtual Rask.Values.Code<TValue>.Equals(Rask.Values.Code<TValue>? other) -> bool
+virtual Rask.Values.Code<TValue>.PrintMembers(System.Text.StringBuilder! builder) -> bool
+Rask.ProblemsRefused
+Rask.ProblemsRefused.extension(Rask.UnprocessableContent!)
+static Rask.ProblemsRefused.When(params System.Collections.Generic.IEnumerable<Rask.Values.Problem>! problems) -> void
+static Rask.ProblemsRefused.extension(Rask.UnprocessableContent!).When(params System.Collections.Generic.IEnumerable<Rask.Values.Problem>! problems) -> void
+static Rask.ProblemsRefused.Of(params System.Collections.Generic.IEnumerable<Rask.Values.Problem>! problems) -> Rask.UnprocessableContent!
+static Rask.ProblemsRefused.extension(Rask.UnprocessableContent!).Of(params System.Collections.Generic.IEnumerable<Rask.Values.Problem>! problems) -> Rask.UnprocessableContent!
 Rask.Values.IUnique
 Rask.Values.IUnique<T1>
 Rask.Values.IUnique<T1, T2>

@@ -47,8 +47,7 @@ internal static class MissingSentence
 
     /// <summary>
     ///     What <c>Find(id)</c> throws for an id no row of <paramref name="aggregate" /> has, and <c>First()</c> for a
-    ///     query that matched none (<paramref name="key" /> null): "No such order: 42.", "No such order." An id the
-    ///     aggregate words itself (<c>entity.WhenMissing(id =&gt; …)</c>) is said in its own sentence.
+    ///     query that matched none (<paramref name="key" /> null): "No such order: 42.", "No such order."
     /// </summary>
     internal static NotFound NotFound(Type aggregate, object? key)
     {
@@ -57,7 +56,7 @@ internal static class MissingSentence
             ? read[..^ReadSuffix.Length]
             : aggregate.Name;
         var name = Lowered(Words(subject));
-        var sentence = key is null ? Say(name) : MissingNaming.OfType(aggregate, key) ?? SayKey(name, key);
+        var sentence = key is null ? Say(name) : SayKey(name, key);
         return new RowMissing(sentence) { Subject = subject, Key = key };
     }
 

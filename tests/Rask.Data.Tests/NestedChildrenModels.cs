@@ -42,15 +42,15 @@ public sealed class CabinetShelf : Entity<Guid>
     internal void Seal() => Sealed = true;
 
     // Sealing is the one change a sealed shelf takes.
-    protected override async IAsyncEnumerable<Problem> ChangeRules()
+    protected override async IAsyncEnumerable<Problem> Updating(Changes changed)
     {
-        if (Sealed && IsChanged(except: () => Sealed))
+        if (Sealed && changed.AnyExcept(() => Sealed))
         {
             yield return Problem.Whole(SealedStaysAsItIs);
         }
     }
 
-    protected override async IAsyncEnumerable<Problem> DeletionRules()
+    protected override async IAsyncEnumerable<Problem> Deleting()
     {
         if (Sealed)
         {

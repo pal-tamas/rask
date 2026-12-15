@@ -47,8 +47,9 @@ await Dispatcher.Publish(new ReportReady(reportId), stoppingToken);
 
 ## Off the page's thread
 
-`[OffThread]` on a query or command runs its handler off the thread that draws the page — in a Rask WebAssembly app,
-in a Web Worker with a second .NET runtime; on a server, on the thread pool. The call site does not change.
+Long synchronous work leaves the page's thread with `[OffThread]` on a static method (Rask.Core), not on a message: in a
+Rask WebAssembly app the call runs in a Web Worker, on a server on the thread pool — see the
+[SPA guide](https://github.com/pal-tamas/rask/blob/main/docs/spa.md#work-off-the-pages-thread).
 
 ## Pipeline behaviors
 

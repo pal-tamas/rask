@@ -905,6 +905,11 @@ they say when you set nothing.
 | `FormSaveFailed` | Form | `The save failed. Please try again.` |
 | `FormChangedMeanwhile` | A form over a query (`Form.Model(query)`), when the record was saved meanwhile and the reader changed the copy | `Someone changed this meanwhile.` |
 | `FormReload` | Beside `FormChangedMeanwhile`: takes the record as stored now | `Reload` |
+| `ValidationTaxNumber` | Validation — a value object declared from `TaxNumber`; `{0}` an example of the region's | `Enter a valid tax number, e.g. {0}.` |
+| `ValidationIban` | Validation — a value object declared from `Iban`; `{0}` an example of the region's | `Enter a valid IBAN, e.g. {0}.` |
+| `PhoneNationalPrefixAfterCountryCode` | Phone — the national prefix typed after the calling code (`+36 06 30…`); `{0}` the calling code, `{1}` the prefix, `{2}` the number meant | `Leave out the national prefix {1} after +{0}: {2}.` |
+| `ValidationCodeUnknown` | Validation — a value a [code](domain.md#a-fixed-set-in-code-code) does not declare (`FuelType.Create(9)`, a save writing one a column held); `{0}` the value as stored | `"{0}" is not one of the values.` |
+| `ValidationCodeRetired` | Validation — a save writing a `[Retired]` value of a code to a row that did not hold it; `{0}` the value's name | `{0} is no longer in use.` |
 | `ErrorReference` | Error page | `The problem has been recorded. If it keeps happening, quote this reference: {0}` |
 | `HandlerFailed` | Toast | `That did not work. Please try again.` |
 | `ErrorTitle` | Error page | `Application error` |
@@ -954,11 +959,11 @@ they say when you set nothing.
 | `ValidationRangeNotBefore` | Validation — a range's end before its start (`Range(Start, End)`) | `It cannot be before the start, {0}.` |
 | `ValidationRangeAfter` | Validation — a strict range's end not after its start (`Range(Start, End, Strict: true)`) | `It must be after the start, {0}.` |
 | `ValidationTaken` | Validation — an index of EF Core's own plain `HasIndex(…).IsUnique()`, which says no sentence of its own (Rask.Data) | `This is already taken.` |
-| `ValidationInUse` | Validation — no longer said by Rask.Data: a refused delete with no sentence says `ValidationInUseBy` | `This is still in use, so it cannot be deleted.` |
+| `ValidationInUse` | Validation — a delete refused by a table the model does not map (Rask.Data) | `This is still in use, so it cannot be deleted. Delete or change what refers to it first.` |
 | `ValidationNameTaken` | Validation — a unique value property called `Name`; `{0}` the type's `[DisplayName]`, lowered (Rask.Data) | `A {0} with this name already exists.` |
 | `ValidationValueTaken` | Validation — a unique value property other than `Name`; `{0}` the member's `[Display(Name)]`, `{1}` the type's, lowered (Rask.Data) | `A {1} with this {0} already exists.` |
 | `ValidationTakenByAnother` | Validation — a unique `BelongsTo`; `{0}` the referenced row's name, `{1}` the aggregate holding the reference (Rask.Data) | `The {0} already belongs to another {1}.` |
-| `ValidationInUseBy` | Validation — a delete the database refuses with no sentence written; `{0}` the deleted type's name, `{1}` the referring row's aggregate's (Rask.Data) | `The {0} cannot be deleted: a {1} refers to it.` |
+| `ValidationInUseBy` | Validation — a delete the database refuses with no sentence written; `{0}` the deleted type's name, `{1}` the referring row's aggregate's (Rask.Data) | `The {0} cannot be deleted: a {1} refers to it. Delete or change that {1} first.` |
 | `NoSuchKey` | Not found — what `Find(id)` throws (`NotFound`; the sentence lives in Rask's core, Hungarian included) for a key no row has, `{0}` the aggregate's name, `{1}` the key (Rask.Data) | `No such {0}: {1}.` |
 | `ValidationChangedSince` | Validation — a save over an aggregate somebody else saved since it was read, about the whole form (`Find(id, version)`, `Update`, `Save()`; Rask.Data) | `Someone else changed this in the meantime. Reload it and try again.` |
 | `ValidationDeletedSince` | Validation — a write over a row somebody else deleted since it was read, about the whole form (a versioned entry, an editor's Delete; Rask.Data) | `Someone else deleted this in the meantime.` |
@@ -971,6 +976,8 @@ they say when you set nothing.
 | `EditorSaved` | Editor: the toast once an aggregate's editor saved its record and the app handed no `saved:`, `{0}` the aggregate's name, lowered | `{0} saved.` |
 | `EditorDeleted` | Editor: the toast once an aggregate's editor deleted its record and the app handed no `deleted:`, `{0}` the aggregate's name, lowered | `{0} deleted.` |
 | `ChangeClear` | Change: the Clear beside a field whose value may be taken away rather than kept (`Change<T>`, `Ui.Field.Bind`) | `Clear` |
+| `ClearedOnSave` | The note under a field whose stored value its × was clicked to take away (`Secret`, `Attachment`, `Change<T?>`) | `Cleared on save` |
+| `ClearUndo` | Beside `ClearedOnSave`: puts the stored value back | `Undo` |
 | `ColorPickerOpen` | Color picker | `Open color picker` |
 | `ColorPickerOpenWith` | Color picker | `Open color picker, {0}` |
 | `ColorPickerInput` | Color picker | `Color` |

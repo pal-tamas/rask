@@ -28,9 +28,11 @@ internal static class DataHostSeams
 
         services.AddRaskData();
 
-        // A Secret<T> column is encrypted with the host's key ring; idempotent, as AddRask already asked for the ring.
+        // A Secret column is encrypted with the host's key ring; idempotent, as AddRask already asked for the ring. A
+        // Password column is hashed with Rask.Auth's hasher, whether or not the app signs anyone in through Rask.Auth.
         services.AddDataProtection();
         services.TryAddSingleton<ISecrets, DataProtectionSecrets>();
+        services.TryAddSingleton<IPasswordHashes>(Rask.Auth.AuthPasswordHashes.Instance);
         services.AddHostedService<SecretsAtStart>();
 
         // A form's refused id (HeldRowReference) says it in the reader's language: Rask.Data has no strings catalog of
@@ -47,14 +49,7 @@ internal static class DataHostSeams
             Rask.Core.Globalization.RaskStrings.Get(Rask.Core.Globalization.RaskString.ValidationDeletedSince, StaleWrite.GoneMessage);
         UniqueNaming.Sentence = static () =>
             Rask.Core.Globalization.RaskStrings.Get(Rask.Core.Globalization.RaskString.ValidationTaken, UniqueNaming.Message);
-        ModelSentences.NameTaken = static type =>
-            Rask.Core.Globalization.RaskStrings.Get(Rask.Core.Globalization.RaskString.ValidationNameTaken, ModelSentences.NameTakenMessage, type);
-        ModelSentences.ValueTaken = static (member, type) =>
-            Rask.Core.Globalization.RaskStrings.Get(Rask.Core.Globalization.RaskString.ValidationValueTaken, ModelSentences.ValueTakenMessage, member, type);
-        ModelSentences.TakenByAnother = static (referenced, holder) =>
-            Rask.Core.Globalization.RaskStrings.Get(Rask.Core.Globalization.RaskString.ValidationTakenByAnother, ModelSentences.TakenByAnotherMessage, referenced, holder);
-        ModelSentences.InUseBy = static (deleted, referencing) =>
-            Rask.Core.Globalization.RaskStrings.Get(Rask.Core.Globalization.RaskString.ValidationInUseBy, ModelSentences.InUseByMessage, deleted, referencing);
+        SayModelSentences();
 
         // A live session's reads have to see the tenant of the user that session belongs to, and a read
         // is a static call that runs outside any DI scope. This makes the session's own scope ambient
@@ -106,4 +101,19 @@ internal static class DataHostSeams
                 await next(context).ConfigureAwait(false);
             }
         });
+
+    // The sentences Rask.Data makes of the model's names (a refused delete, a name taken), in the reader's language.
+    private static void SayModelSentences()
+    {
+        ModelSentences.NameTaken = static type =>
+            Rask.Core.Globalization.RaskStrings.Get(Rask.Core.Globalization.RaskString.ValidationNameTaken, ModelSentences.NameTakenMessage, type);
+        ModelSentences.ValueTaken = static (member, type) =>
+            Rask.Core.Globalization.RaskStrings.Get(Rask.Core.Globalization.RaskString.ValidationValueTaken, ModelSentences.ValueTakenMessage, member, type);
+        ModelSentences.TakenByAnother = static (referenced, holder) =>
+            Rask.Core.Globalization.RaskStrings.Get(Rask.Core.Globalization.RaskString.ValidationTakenByAnother, ModelSentences.TakenByAnotherMessage, referenced, holder);
+        ModelSentences.InUseBy = static (deleted, referencing) =>
+            Rask.Core.Globalization.RaskStrings.Get(Rask.Core.Globalization.RaskString.ValidationInUseBy, ModelSentences.InUseByMessage, deleted, referencing);
+        ModelSentences.InUse = static () =>
+            Rask.Core.Globalization.RaskStrings.Get(Rask.Core.Globalization.RaskString.ValidationInUse, ModelSentences.InUseMessage);
+    }
 }

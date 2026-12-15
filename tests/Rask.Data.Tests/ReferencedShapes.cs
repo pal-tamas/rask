@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Conventions;
 
 namespace Rask.Data.Tests.Shapes.Referenced;
 
@@ -55,6 +56,29 @@ public sealed class ReferencedQuarryContext(DbContextOptions<ReferencedQuarryCon
 {
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder) =>
         ModelRegistry.ApplyConventions(configurationBuilder);
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<Quarry>();
+        modelBuilder.Entity<Excavator>();
+        var dig = modelBuilder.Entity<Dig>();
+        modelBuilder.ApplyRaskConventions();
+        dig.Reference(d => d.Excavator).OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+/// <summary>
+///     <see cref="ReferencedQuarryContext" /> under TA's rule — EF Core's foreign-key index convention removed for the whole
+///     model — after the move to <c>BelongsTo</c> (RASK269) deleted each lone <c>HasIndex(x =&gt; x.ExcavatorId)</c>: the
+///     references' columns are indexed all the same.
+/// </summary>
+public sealed class OwnIndexesQuarryContext(DbContextOptions<OwnIndexesQuarryContext> options) : DbContext(options)
+{
+    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
+    {
+        ModelRegistry.ApplyConventions(configurationBuilder);
+        configurationBuilder.Conventions.Remove(typeof(ForeignKeyIndexConvention));
+    }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

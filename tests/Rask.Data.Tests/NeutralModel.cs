@@ -128,10 +128,10 @@ public sealed class NeutralContext(DbContextOptions<NeutralContext> options) : R
         });
         modelBuilder.Entity<StorageTank>(b =>
         {
-            b.Default(t => t.Size, 1000);
-            b.Default(t => t.Kind, PumpKind.Pump);
-            b.Default(t => t.CreatedAt, () => Clock.Now);
-            b.Default(t => t.CountedAt, () => Clock.Now.UtcDateTime);
+            ConventionRegistry.DeclareDefault(typeof(StorageTank), nameof(StorageTank.Size), static () => 1000);
+            ConventionRegistry.DeclareDefault(typeof(StorageTank), nameof(StorageTank.Kind), static () => PumpKind.Pump);
+            ConventionRegistry.DeclareClockDefault(typeof(StorageTank), nameof(StorageTank.CreatedAt), utcDateTime: false);
+            ConventionRegistry.DeclareClockDefault(typeof(StorageTank), nameof(StorageTank.CountedAt), utcDateTime: true);
         });
         modelBuilder.Entity<PumpNozzle>(b =>
         {
@@ -139,9 +139,9 @@ public sealed class NeutralContext(DbContextOptions<NeutralContext> options) : R
             ValueObjectColumn.Map<NozzleNumber, int>(b.Property(n => n.Number), v => v.Value);
             ValueObjectColumn.Map<NozzleSent, DateTime>(b.Property(n => n.Sent), v => v.Value);
             b.StoredDefault(n => n.Number, 0);
-            b.Default(n => n.Sent, () => Clock.Now.UtcDateTime);
-            b.Default(n => n.Locked, false);
-            b.Default(n => n.SeenAt, () => Clock.Now.UtcDateTime);
+            ConventionRegistry.DeclareClockDefault(typeof(PumpNozzle), nameof(PumpNozzle.Sent), utcDateTime: true);
+            ConventionRegistry.DeclareDefault(typeof(PumpNozzle), nameof(PumpNozzle.Locked), static () => false);
+            ConventionRegistry.DeclareClockDefault(typeof(PumpNozzle), nameof(PumpNozzle.SeenAt), utcDateTime: true);
         });
     }
 }

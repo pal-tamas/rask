@@ -42,8 +42,16 @@ An assistant writes every Rask app in one style ([domain modelling](domain.md)),
   from it, so `Configure` holds no `HasMaxLength`/`HasPrecision` for it (RASK169 moves one in, RASK151: one type, two sizes). A key is a typed id over a `Guid` made in the factory (`VehicleId.Create()`, version 7) unless the
   database must number the table: a store-generated key is `0` until the insert, and an event raised with it is
   [RASK145](diagnostics.md#rask145).
+- **Reference data that ships with the app is a `Code`, never a table**: `public sealed partial record FuelType : Code { [Display(Name = "Gázolaj")] public static readonly FuelType Diesel = new(1, "D"); [Retired] public static readonly FuelType Leaded = new(3, "L"); }`
+  (or `: Code<string>` stored as its value). No seed, no `BelongsTo<FuelType>`, no FK: the property is `FuelType`, its
+  column `fuel_type_id`. `All`/`Every`/`Create`/`Name` are generated; pickers bound to it need no options; never order
+  or filter by `.Name` in a query (RASK316) — compare the code itself ([a fixed set in code](domain.md#a-fixed-set-in-code-code)).
+- **A stored secret is a value object too**: `record PartnerKey(string Value) : Secret` (encrypted, `Reveal()` where it
+  is sent), `record UserPassword(string Value) : Password(…)` (hashed, `Matches(typed)`), a lookup token a Rask.Auth
+  `SecretToken`. A `Secret` is never compared in a query ([RASK168](diagnostics.md#rask168)) and never read from JSON;
+  a plain-text column becomes one with a data step, `Secrets.Encrypt((Partner p) => p.ApiKey)` ([secrets](secrets.md#secrets-the-app-stores)).
 - **A refusal is a type**: a sealed class deriving `Conflict` (or `NotFound`, `Forbidden`) with its `Sentence`,
-  thrown by the step and asserted by type in a test; a value under a field is a rule (`Rules()`, a value object).
+  thrown by the step and asserted by type in a test; a value under a field is a rule (`Saving()`, a value object).
 - **One word per idea**: a job ends failed for good with `Jobs.Fail(…)` (a refusal is only a domain rule saying no, never retried), work is
   queued with `Enqueue` (the static `Jobs.Enqueue(job)` and an injected `IJobs` alike) and shown to its enqueuer with
   `.Shown(title)`; **Local** is a clock reading in the app's zone, `Clock.Zone`, never the server's
@@ -56,8 +64,8 @@ An assistant writes every Rask app in one style ([domain modelling](domain.md)),
   `f.Pistol.Tank` ([the one row that belongs here](data.md#the-one-row-that-belongs-here-hasone-and-belongstothrough)).
 - **Never ask whether a referenced row exists first.** A reference to no row — or to another tenant's — is refused by
   the save under the reference ("No such vehicle."), and an id an entry is handed is asked by the entry, one query per
-  aggregate ([what a missing reference says](data.md#what-a-missing-reference-says)); `b.Reference(x => x.Vehicle).WhenMissing("…")`
-  only for other words.
+  aggregate ([what a missing reference says](data.md#what-a-missing-reference-says));
+  there is no other wording to write.
 - **Name a member once, with `[Display(Name = "…")]`** on the aggregate property or the entry's parameter (a reference
   too: `[Display(Name = "Jármű")] public BelongsTo<Vehicle>? Vehicle`). The `Form.For` field's label, the read face's
   column header, a DataAnnotations message and "Nincs ilyen jármű." all read it — write no `.Label(…)` that repeats it,
@@ -148,14 +156,14 @@ a value refused under one field of a form is a rule (`Problem.At(() => Parts[i].
 ## Rules live on the aggregate
 
 An assistant should not re-check a rule in a page or a handler before saving. A value object's rule, the aggregate's
-`Rules()` and its `DeletionRules()` (and a property's DataAnnotations attribute, where an app has one) are asked
+`Saving()`, `Creating()`, `Updating(changed)` and `Deleting()` (and a property's DataAnnotations attribute, where an app has one) are asked
 by **every** save — an operation's entry, `Save()`, `New(…)` then `Save()`, `Delete` — and a refusal reaches the form as an
-`UnprocessableContent` with each message under its field (`DeletionRules()`: an `InUse`). A stored row is asked only about the properties the
+`UnprocessableContent` with each message under its field (`Deleting()`: an `InUse`). A stored row is asked only about the properties the
 save changes, so old data that a rule tightened since still saves for its other fields. See
 [what every save asks](domain.md#what-every-save-asks).
 
 Children edited from a form are the framework's too: the generated `Update` of an `IUpdatable` aggregate adds, writes
-and lets go of them by `Id` from its rows — the one write of a whole list (a hand-written one is RASK309) — a child's own `ChangeRules()` and `DeletionRules()` say what may
+and lets go of them by `Id` from its rows — the one write of a whole list (a hand-written one is RASK309) — a child's own `Saving()`, `Creating()`, `Updating(changed)` and `Deleting()` say what may
 not happen to a stored one, and a unique index on a child holds among the rows of one save — told under the later row.
 No hand add/change/remove loop, no `_touched` list, no duplicate check over the posted rows
 ([children](domain.md#children)).

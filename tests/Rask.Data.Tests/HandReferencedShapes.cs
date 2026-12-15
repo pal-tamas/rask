@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Conventions;
 using ExcavatorId = Rask.Data.Tests.Shapes.Referenced.ExcavatorId;
 
 namespace Rask.Data.Tests.Shapes.HandReferenced;
@@ -57,6 +58,31 @@ public sealed class HandReferencedQuarryContext(DbContextOptions<HandReferencedQ
         var dig = modelBuilder.Entity<Dig>();
         dig.HasOne(d => d.Excavator).WithMany().HasForeignKey(d => d.ExcavatorId).OnDelete(DeleteBehavior.Restrict);
         dig.HasOne<Quarry>().WithMany().HasForeignKey(d => d.DumpedAtId);
+        modelBuilder.ApplyRaskConventions();
+    }
+}
+
+/// <summary>
+///     The hand-written model as TA writes it: EF Core's foreign-key index convention removed for the whole model, so each
+///     key's index is a <c>HasIndex</c> line of the app's own.
+/// </summary>
+public sealed class OwnIndexesQuarryContext(DbContextOptions<OwnIndexesQuarryContext> options) : DbContext(options)
+{
+    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
+    {
+        ModelRegistry.ApplyConventions(configurationBuilder);
+        configurationBuilder.Conventions.Remove(typeof(ForeignKeyIndexConvention));
+    }
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<Quarry>();
+        modelBuilder.Entity<Excavator>().HasIndex(e => e.QuarryId);
+        var dig = modelBuilder.Entity<Dig>();
+        dig.HasOne(d => d.Excavator).WithMany().HasForeignKey(d => d.ExcavatorId).OnDelete(DeleteBehavior.Restrict);
+        dig.HasOne<Quarry>().WithMany().HasForeignKey(d => d.DumpedAtId);
+        dig.HasIndex(d => d.ExcavatorId);
+        dig.HasIndex(d => d.DumpedAtId);
         modelBuilder.ApplyRaskConventions();
     }
 }

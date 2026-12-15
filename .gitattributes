@@ -6,3 +6,5 @@ CHANGELOG.md merge=rask-append
 # An append-only measurement log: both rows are kept; the check reads the newest-dated block, so their
 # order does not matter (tests/Rask.Benchmarks/ClientBundleSizeReport.cs).
 tests/Rask.Benchmarks/Baselines/client-bundle-size.csv merge=union
+# The IBAN Registry as SWIFT serves it (Windows-1252, mixed line ends): its bytes are the pin, never normalised.
+scripts/upstream/iban/IBAN_Registry.txt -text
