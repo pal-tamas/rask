@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Diagnostics.CodeAnalysis;
 using Microsoft.AspNetCore.Authorization;
 using Rask.Core.Authorization;
+using Rask.Values;
 using Rask.Wire;
 
 namespace Rask.Data;
@@ -44,7 +45,7 @@ public static class GeneratedOperations
         string operation,
         IAuthorizeData[]? rule,
         object key,
-        int? version,
+        RowVersion? version,
         Func<TAggregate, Task> apply,
         CancellationToken cancellationToken = default)
         where TAggregate : class, IAggregate =>
@@ -52,7 +53,7 @@ public static class GeneratedOperations
 
     /// <summary>
     ///     Runs one operation of <typeparamref name="TAggregate" /> as one write, as
-    ///     <see cref="Run{TAggregate}(string, IAuthorizeData[], object, int?, Func{TAggregate, Task}, CancellationToken)" /> does —
+    ///     <see cref="Run{TAggregate}(string, IAuthorizeData[], object, RowVersion?, Func{TAggregate, Task}, CancellationToken)" /> does —
     ///     with the reason its <c>Configure</c> gives for writing more than one aggregate
     ///     (<c>b.Operation(x =&gt; x.M, manyAggregates: "…")</c>), and the rows it locks before the load
     ///     (<c>forUpdate: true</c>, <c>forUpdate: x =&gt; x.Parts</c>).
@@ -88,7 +89,7 @@ public static class GeneratedOperations
         string? manyAggregates,
         Func<object, CancellationToken, Task>? forUpdate,
         object key,
-        int? version,
+        RowVersion? version,
         Func<TAggregate, Task> apply,
         GivenIds? given,
         CancellationToken cancellationToken = default)
@@ -108,7 +109,7 @@ public static class GeneratedOperations
 
     /// <summary>
     ///     Runs one operation of <typeparamref name="TAggregate" /> as one write, as
-    ///     <see cref="Run{TAggregate}(string, IAuthorizeData[], object, int?, Func{TAggregate, Task}, CancellationToken)" /> does —
+    ///     <see cref="Run{TAggregate}(string, IAuthorizeData[], object, RowVersion?, Func{TAggregate, Task}, CancellationToken)" /> does —
     ///     and hands back what the step returns: the aggregate itself, saved, for a generated <c>Update</c> or a step that
     ///     returns its own aggregate.
     /// </summary>
@@ -129,7 +130,7 @@ public static class GeneratedOperations
         string operation,
         IAuthorizeData[]? rule,
         object key,
-        int? version,
+        RowVersion? version,
         Func<TAggregate, Task<TResult>> apply,
         CancellationToken cancellationToken = default)
         where TAggregate : class, IAggregate =>
@@ -137,7 +138,7 @@ public static class GeneratedOperations
 
     /// <summary>
     ///     Runs one operation of <typeparamref name="TAggregate" /> as one write and hands back what the step returns, as
-    ///     <see cref="Run{TAggregate}(string, IAuthorizeData[], string, Func{object, CancellationToken, Task}, object, int?, Func{TAggregate, Task}, GivenIds, CancellationToken)" />
+    ///     <see cref="Run{TAggregate}(string, IAuthorizeData[], string, Func{object, CancellationToken, Task}, object, RowVersion?, Func{TAggregate, Task}, GivenIds, CancellationToken)" />
     ///     runs it.
     /// </summary>
     /// <typeparam name="TAggregate">The aggregate the operation belongs to.</typeparam>
@@ -162,7 +163,7 @@ public static class GeneratedOperations
         string? manyAggregates,
         Func<object, CancellationToken, Task>? forUpdate,
         object key,
-        int? version,
+        RowVersion? version,
         Func<TAggregate, Task<TResult>> apply,
         GivenIds? given,
         CancellationToken cancellationToken = default)
@@ -181,7 +182,7 @@ public static class GeneratedOperations
         string? manyAggregates,
         Func<object, CancellationToken, Task>? forUpdate,
         object key,
-        int? version,
+        RowVersion? version,
         Func<TAggregate, Task<TResult>> apply,
         GivenIds? given,
         CancellationToken cancellationToken)
@@ -290,7 +291,7 @@ public static class GeneratedOperations
         string operation,
         IAuthorizeData[]? rule,
         object key,
-        int? version,
+        RowVersion? version,
         CancellationToken cancellationToken = default)
         where TAggregate : class, IAggregate
     {
@@ -323,7 +324,7 @@ public static class GeneratedOperations
     /// <returns>Every failure the delete would be refused for; empty when it would go through.</returns>
     public static Task<IReadOnlyList<FieldFailure>> TryRemove<[DynamicallyAccessedMembers(DataTrimming.Entity)] TAggregate>(
         object key,
-        int? version,
+        RowVersion? version,
         CancellationToken cancellationToken = default)
         where TAggregate : class, IAggregate
     {
@@ -373,7 +374,7 @@ public static class GeneratedOperations
     // With no tenant resolved every row is missing, so the entry refuses by name first, as the generated writes do. A
     // row the caller read at a version and that is missing now was deleted meanwhile: said to the form as gone.
     internal static async Task<TAggregate> Found<[DynamicallyAccessedMembers(DataTrimming.Entity)] TAggregate>(
-        object key, int? version, CancellationToken cancellationToken)
+        object key, RowVersion? version, CancellationToken cancellationToken)
         where TAggregate : class, IAggregate
     {
         TenantInFlight.DemandForWrite(typeof(TAggregate));
@@ -405,7 +406,7 @@ public static class GeneratedOperations
     /// <exception cref="NotFound">No aggregate has <paramref name="key" />, or it is soft-deleted.</exception>
     public static Task<IReadOnlyList<FieldFailure>> Try<[DynamicallyAccessedMembers(DataTrimming.Entity)] TAggregate>(
         object key,
-        int? version,
+        RowVersion? version,
         Func<TAggregate, Task> apply,
         GivenIds? given,
         CancellationToken cancellationToken = default)

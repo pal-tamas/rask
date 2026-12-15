@@ -77,7 +77,7 @@ public sealed partial class ModelInputGenerator
 
         s.AppendLine("        /// <exception cref=\"global::System.InvalidOperationException\"><paramref name=\"forUpdate\" /> outside a Db.Transaction.</exception>");
         s.Append("        public ").Append(TaskFqn).Append('<').Append(entityType).Append("> Load(")
-            .Append(entity.Versioned ? "int? version = null, " : "")
+            .Append(entity.Versioned ? "global::Rask.Values.RowVersion? version = null, " : "")
             .Append("bool forUpdate = false, ").Append(TokenFqn).AppendLine(" cancellationToken = default) =>");
         s.Append("            ").Append(WritesFqn).Append(".Load<").Append(entityType).Append(">(id!, ")
             .Append(entity.Versioned ? "version" : "null").AppendLine(", forUpdate, cancellationToken);");
@@ -119,7 +119,7 @@ public sealed partial class ModelInputGenerator
             .Append(idType).Append(" id, ").Append(applyType).Append(" apply, ");
         if (entity.Versioned)
         {
-            s.Append("int? version = null, ");
+            s.Append("global::Rask.Values.RowVersion? version = null, ");
         }
 
         s.Append(DbParameter).Append(TokenFqn).AppendLine(" cancellationToken = default) =>");
@@ -148,7 +148,7 @@ public sealed partial class ModelInputGenerator
         s.Append("        public static ").Append(TaskFqn).Append(" Delete(").Append(idType).Append(" id, ");
         if (entity.Versioned)
         {
-            s.Append("int? version = null, ");
+            s.Append("global::Rask.Values.RowVersion? version = null, ");
         }
 
         s.Append(DbParameter).Append(TokenFqn).AppendLine(" cancellationToken = default) =>");
@@ -202,7 +202,7 @@ public sealed partial class ModelInputGenerator
         s.AppendLine(NotFoundDoc);
         s.AppendLine(ConflictDoc);
         s.Append("        public static ").Append(TaskFqn).Append('<').Append(entityType).Append("> Find(")
-            .Append(idType).Append(" id, int version, ").Append(TokenFqn).AppendLine(" cancellationToken = default) =>");
+            .Append(idType).Append(" id, global::Rask.Values.RowVersion version, ").Append(TokenFqn).AppendLine(" cancellationToken = default) =>");
         s.Append("            ").Append(WritesFqn).Append(".Find<").Append(entityType)
             .AppendLine(">(id!, version, cancellationToken);");
         s.AppendLine();

@@ -160,7 +160,8 @@ public static class ValueObjectColumn
 
     /// <summary>
     ///     Maps the stamps <paramref name="builder" />'s class has — the <c>CreatedAt</c> and <c>UpdatedAt</c> it declares,
-    ///     <c>DeletedAt</c> for <see cref="ISoftDeletes" /> — as <see cref="Rask.Values.Timestamp" /> columns, whether or not the context calls
+    ///     <c>DeletedAt</c> for <see cref="ISoftDeletes" /> — as <see cref="Rask.Values.Timestamp" /> columns, and an aggregate's
+    ///     <c>Version</c> as its <see cref="Rask.Values.RowVersion" /> token, whether or not the context calls
     ///     <c>ApplyRaskConventions</c>: what a table of Rask's own, which any context may map, calls from its configuration.
     /// </summary>
     /// <param name="builder">The entity's builder.</param>
@@ -183,6 +184,12 @@ public static class ValueObjectColumn
         if (typeof(ISoftDeletes).IsAssignableFrom(type))
         {
             TimestampColumn.Map(builder, Columns.DeletedAt);
+        }
+
+        // Every aggregate's Version, as a RowVersion over an int — a configuration that keeps none ignores it after this.
+        if (typeof(IAggregate).IsAssignableFrom(type))
+        {
+            RowVersionColumn.Map(builder);
         }
 
         return builder;

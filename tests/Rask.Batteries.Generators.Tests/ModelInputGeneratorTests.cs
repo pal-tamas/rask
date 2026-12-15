@@ -68,7 +68,7 @@ public class ModelInputGeneratorTests
 
         Assert.Empty(run.GeneratedCompileErrors());
         Assert.Contains(
-            "Delete(global::System.Guid id, int? version = null, global::Microsoft.EntityFrameworkCore.DbContext? db = null, ",
+            "Delete(global::System.Guid id, global::Rask.Values.RowVersion? version = null, global::Microsoft.EntityFrameworkCore.DbContext? db = null, ",
             run.GeneratedSource("Shop.TagModel"),
             StringComparison.Ordinal);
     }
@@ -423,7 +423,7 @@ public class ModelInputGeneratorTests
             }
             public static class Caller
             {
-                public static Task Go(Guid id) => Invoice.Delete(id, 1);
+                public static Task Go(Guid id) => Invoice.Delete(id, new Rask.Values.RowVersion(1));
             }
             """);
 

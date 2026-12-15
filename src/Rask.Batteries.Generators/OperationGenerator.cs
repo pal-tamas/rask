@@ -673,7 +673,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
     // which this one does not take, so the call still reaches it.
     private static void AppendDelete(StringBuilder s, OperatedAggregate aggregate, DeleteEntry delete)
     {
-        var version = aggregate.Versioned ? "int version, " : "";
+        var version = aggregate.Versioned ? "global::Rask.Values.RowVersion version, " : "";
         var given = aggregate.Versioned ? "version" : "null";
         var rule = RuleReference(aggregate, delete.Rule);
 
@@ -687,7 +687,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
             s.AppendLine("    /// <returns>A task that completes once the delete has committed.</returns>");
             s.Append("    [global::System.CodeDom.Compiler.GeneratedCode(\"").Append(Tool).AppendLine("\", \"1\")]");
             s.Append("    public static ").Append(TaskFqn).Append(" Delete(").Append(aggregate.IdType)
-                .AppendLine(" id, int version, global::System.Threading.CancellationToken cancellationToken = default) =>");
+                .AppendLine(" id, global::Rask.Values.RowVersion version, global::System.Threading.CancellationToken cancellationToken = default) =>");
             s.Append("        global::Rask.Data.GeneratedOperations.Remove<").Append(aggregate.FullyQualifiedName).Append(">(\"Delete\", ")
                 .Append(rule).AppendLine(", id!, version, cancellationToken);");
             s.AppendLine();
@@ -821,7 +821,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
             .Append(aggregate.IdType).Append(" id, ");
         if (aggregate.Versioned)
         {
-            s.Append("int version, ");
+            s.Append("global::Rask.Values.RowVersion version, ");
         }
 
         AppendParameters(s, operation);
@@ -979,7 +979,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         s.Append(aggregate.IdType).Append(" id, ");
         if (aggregate.Versioned)
         {
-            s.Append("int version, ");
+            s.Append("global::Rask.Values.RowVersion version, ");
         }
 
         foreach (var parameter in operation.Parameters)
@@ -1027,7 +1027,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
             .Append(aggregate.IdType).Append(" id, ");
         if (aggregate.Versioned)
         {
-            s.Append("int version, ");
+            s.Append("global::Rask.Values.RowVersion version, ");
         }
 
         AppendParameters(s, operation);

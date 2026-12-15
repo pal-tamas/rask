@@ -616,7 +616,7 @@ internal static class ReadModelShape
 
         if (AggregateShape.HasVersion(entity))
         {
-            members.Add(new ReadMember("Version", "Version", "Version", "int", false, false));
+            members.Add(new ReadMember("Version", "Version", "Version", "global::Rask.Values.RowVersion", false, false));
         }
 
         if (AggregateShape.SoftDeletes(entity) || AggregateShape.SoftRemoves(entity))

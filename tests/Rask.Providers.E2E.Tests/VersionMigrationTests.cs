@@ -118,7 +118,7 @@ public abstract class VersionMigrationTests(ProviderLeg leg) : IAsyncLifetime
         await MigrateAsync();
 
         await using var after = After();
-        Assert.Equal([1, 1], await after.Set<PlainPallet>().Select(p => p.Version).ToListAsync(Ct));
+        Assert.Equal([new RowVersion(1), new RowVersion(1)], await after.Set<PlainPallet>().Select(p => p.Version).ToListAsync(Ct));
         var first = await after.Set<PlainPallet>().SingleAsync(p => p.Label == "north", Ct);
         await using var other = After();
         var stale = await other.Set<PlainPallet>().SingleAsync(p => p.Label == "north", Ct);
@@ -128,7 +128,7 @@ public abstract class VersionMigrationTests(ProviderLeg leg) : IAsyncLifetime
         await Assert.ThrowsAnyAsync<DbUpdateConcurrencyException>(() => other.SaveChangesAsync(Ct));
         await using var read = After();
         var stored = await read.Set<PlainPallet>().AsNoTracking().SingleAsync(p => p.Id == first.Id, Ct);
-        Assert.Equal(("east", 2), (stored.Label, stored.Version));
+        Assert.Equal(("east", 2), (stored.Label, stored.Version.Value));
     }
 
     private static IReadOnlyList<MigrationOperation> Differences(DbContext before, DbContext after) =>

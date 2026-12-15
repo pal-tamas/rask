@@ -256,7 +256,7 @@ public static class ModelBuilderExtensions
             return;
         }
 
-        builder.Property<int>(Columns.Version).IsConcurrencyToken();
+        RowVersionColumn.Map(builder);
     }
 
     // Only for an aggregate that says ISoftDeletes. A stamped row still occupies its UNIQUE constraints.

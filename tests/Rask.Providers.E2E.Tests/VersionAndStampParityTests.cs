@@ -82,7 +82,28 @@ public abstract class VersionAndStampParityTests(ProviderLeg leg) : ParityTests<
 
         await using var db = Open();
         Assert.True(db.Model.FindEntityType(typeof(StampedCrate))!.FindProperty(Columns.Version)!.IsConcurrencyToken);
-        Assert.Equal(1, await db.Set<StampedCrate>().Where(c => c.Id == crate.Id).Select(c => c.Version).SingleAsync(Ct));
+        Assert.Equal(new RowVersion(1), await db.Set<StampedCrate>().Where(c => c.Id == crate.Id).Select(c => c.Version).SingleAsync(Ct));
+    }
+
+    [Fact]
+    public async Task The_RowVersion_is_an_int_column_and_round_trips_as_the_version_it_was_saved_at()
+    {
+        RequireServer();
+
+        var (made, read) = await OnTheSurface(async () =>
+        {
+            var crate = StampedCrate.Labelled("A");
+            await crate.Save(cancellationToken: Ct);
+            await StampedCrate.Relabel(crate.Id, "B", Ct);
+            return (crate.Id, await StampedCrate.Find(crate.Id, Ct));
+        });
+
+        await using var db = Open();
+        var version = db.Model.FindEntityType(typeof(StampedCrate))!.FindProperty(Columns.Version)!;
+        Assert.Equal((typeof(RowVersion), typeof(int)), (version.ClrType, version.GetProviderClrType()));
+        Assert.Contains("int", version.GetColumnType(), StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(new RowVersion(2), read.Version);
+        Assert.Equal(1, await db.Set<StampedCrate>().CountAsync(c => c.Id == made && c.Version == new RowVersion(2), Ct));
     }
 
     [Fact]
@@ -105,7 +126,7 @@ public abstract class VersionAndStampParityTests(ProviderLeg leg) : ParityTests<
         await using var db = Open();
         Assert.NotNull(refused);
         var stored = await db.Set<StampedCrate>().AsNoTracking().SingleAsync(Ct);
-        Assert.Equal(("B", 2), (stored.Label, stored.Version));
+        Assert.Equal(("B", 2), (stored.Label, stored.Version.Value));
     }
 
     [Fact]
@@ -117,8 +138,8 @@ public abstract class VersionAndStampParityTests(ProviderLeg leg) : ParityTests<
         {
             var made = StampedCrate.Labelled("A");
             await made.Save(cancellationToken: Ct);
-            await StampedCrate.Relabel(made.Id, 1, "B", Ct);
-            var stale = await Assert.ThrowsAsync<Stale>(() => StampedCrate.Relabel(made.Id, 1, "C", Ct));
+            await StampedCrate.Relabel(made.Id, new RowVersion(1), "B", Ct);
+            var stale = await Assert.ThrowsAsync<Stale>(() => StampedCrate.Relabel(made.Id, new RowVersion(1), "C", Ct));
             await StampedCrate.Relabel(made.Id, "D", Ct);
             return (stale, (await StampedCrate.Find(made.Id, Ct)).Label);
         });
@@ -126,7 +147,7 @@ public abstract class VersionAndStampParityTests(ProviderLeg leg) : ParityTests<
         await using var db = Open();
         Assert.NotNull(refused);
         Assert.Equal("D", label);
-        Assert.Equal(3, await db.Set<StampedCrate>().Select(c => c.Version).SingleAsync(Ct));
+        Assert.Equal(new RowVersion(3), await db.Set<StampedCrate>().Select(c => c.Version).SingleAsync(Ct));
     }
 
     [Fact]
@@ -170,10 +191,10 @@ public abstract class VersionAndStampParityTests(ProviderLeg leg) : ParityTests<
 
         Assert.InRange(created.CreatedAt.Utc, start, DateTimeOffset.UtcNow.AddMinutes(5));
         Assert.Equal(created.CreatedAt, created.UpdatedAt);
-        Assert.Equal((created.CreatedAt, created.UpdatedAt, 1), (unchanged.CreatedAt, unchanged.UpdatedAt, unchanged.Version));
+        Assert.Equal((created.CreatedAt, created.UpdatedAt, 1), (unchanged.CreatedAt, unchanged.UpdatedAt, unchanged.Version.Value));
         Assert.Equal(created.CreatedAt, changed.CreatedAt);
         Assert.True(changed.UpdatedAt.Utc >= created.UpdatedAt.Utc);
-        Assert.Equal(2, changed.Version);
+        Assert.Equal(2, changed.Version.Value);
     }
 
     [Fact]

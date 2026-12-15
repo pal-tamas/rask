@@ -250,3 +250,5 @@ static Rask.Caching.CacheEntryReadAccess.extension(Rask.Caching.CacheEntry!).ToD
 static Rask.Caching.CacheEntryReadAccess.extension(Rask.Caching.CacheEntry!).When(string? value, System.Func<Rask.Data.ModelQuery<Rask.Caching.CacheEntryRead!>!, string!, Rask.Data.ModelQuery<Rask.Caching.CacheEntryRead!>!>! apply) -> Rask.Data.ModelQuery<Rask.Caching.CacheEntryRead!>!
 static Rask.Caching.CacheEntryReadAccess.extension(Rask.Caching.CacheEntry!).When<TValue>(TValue? value, System.Func<Rask.Data.ModelQuery<Rask.Caching.CacheEntryRead!>!, TValue!, Rask.Data.ModelQuery<Rask.Caching.CacheEntryRead!>!>! apply) -> Rask.Data.ModelQuery<Rask.Caching.CacheEntryRead!>!
 static Rask.Caching.CacheEntryReadAccess.extension(Rask.Caching.CacheEntry!).When<TValue>(TValue? value, System.Func<Rask.Data.ModelQuery<Rask.Caching.CacheEntryRead!>!, TValue, Rask.Data.ModelQuery<Rask.Caching.CacheEntryRead!>!>! apply) -> Rask.Data.ModelQuery<Rask.Caching.CacheEntryRead!>!
+Rask.Caching.CacheEntry.CreatedAt.get -> Rask.Values.Timestamp!
+Rask.Caching.CacheEntry.UpdatedAt.get -> Rask.Values.Timestamp!

@@ -31,7 +31,7 @@ public sealed class GeneratedModelWriteTests : IDisposable
         Assert.NotNull(stored);
         Assert.Equal("anvil", stored.Name);
         Assert.Equal(Start.UtcDateTime, stored.CreatedAt.Utc.UtcDateTime);
-        Assert.Equal(0, stored.Version);
+        Assert.Equal(1, stored.Version.Value);
     }
 
     [Fact]
@@ -58,13 +58,13 @@ public sealed class GeneratedModelWriteTests : IDisposable
         var widget = await GeneratedModelWrites.Create(Widget.Create("anvil"), cancellationToken: TestContext.Current.CancellationToken);
 
         _clock.UtcNow = Start.AddHours(2);
-        var updated = await GeneratedModelWrites.Update<Widget>(widget.Id, version: 0, w => w.Rename("hammer"), cancellationToken: TestContext.Current.CancellationToken);
+        var updated = await GeneratedModelWrites.Update<Widget>(widget.Id, version: new RowVersion(1), w => w.Rename("hammer"), cancellationToken: TestContext.Current.CancellationToken);
 
-        Assert.Equal(1, updated.Version);
+        Assert.Equal(2, updated.Version.Value);
 
         var stored = await database.Load<Widget>(widget.Id, TestContext.Current.CancellationToken);
         Assert.Equal("hammer", stored!.Name);
-        Assert.Equal(1, stored.Version);
+        Assert.Equal(2, stored.Version.Value);
         Assert.Equal(Start.AddHours(2).UtcDateTime, stored.UpdatedAt.Utc.UtcDateTime);
         Assert.Equal(Start.UtcDateTime, stored.CreatedAt.Utc.UtcDateTime);
     }
@@ -96,15 +96,15 @@ public sealed class GeneratedModelWriteTests : IDisposable
     {
         await using var database = await StartDatabaseAsync();
         var widget = await GeneratedModelWrites.Create(Widget.Create("original"), cancellationToken: TestContext.Current.CancellationToken);
-        await GeneratedModelWrites.Update<Widget>(widget.Id, version: 0, w => w.Rename("first-edit"), cancellationToken: TestContext.Current.CancellationToken);
+        await GeneratedModelWrites.Update<Widget>(widget.Id, version: new RowVersion(1), w => w.Rename("first-edit"), cancellationToken: TestContext.Current.CancellationToken);
 
         // Still holding version 0, from before the first edit.
         await Assert.ThrowsAsync<Stale>(() =>
-            GeneratedModelWrites.Update<Widget>(widget.Id, version: 0, w => w.Rename("stale-edit"), cancellationToken: TestContext.Current.CancellationToken));
+            GeneratedModelWrites.Update<Widget>(widget.Id, version: new RowVersion(1), w => w.Rename("stale-edit"), cancellationToken: TestContext.Current.CancellationToken));
 
         var stored = await database.Load<Widget>(widget.Id, TestContext.Current.CancellationToken);
         Assert.Equal("first-edit", stored!.Name);
-        Assert.Equal(1, stored.Version);
+        Assert.Equal(2, stored.Version.Value);
     }
 
     [Fact]
@@ -112,10 +112,10 @@ public sealed class GeneratedModelWriteTests : IDisposable
     {
         await using var database = await StartDatabaseAsync();
         var widget = await GeneratedModelWrites.Create(Widget.Create("original"), cancellationToken: TestContext.Current.CancellationToken);
-        await Widget.Update(widget.Id, w => w.Rename("first-edit"), version: 0, cancellationToken: TestContext.Current.CancellationToken);
+        await Widget.Update(widget.Id, w => w.Rename("first-edit"), version: new RowVersion(1), cancellationToken: TestContext.Current.CancellationToken);
 
         var refused = await Assert.ThrowsAsync<Stale>(() =>
-            Widget.Update(widget.Id, w => w.Rename("stale-edit"), version: 0, cancellationToken: TestContext.Current.CancellationToken));
+            Widget.Update(widget.Id, w => w.Rename("stale-edit"), version: new RowVersion(1), cancellationToken: TestContext.Current.CancellationToken));
 
         var failure = Assert.Single(refused.Failures);
         Assert.Empty(failure.Fields);
@@ -133,11 +133,11 @@ public sealed class GeneratedModelWriteTests : IDisposable
         {
             var others = await Widget.Count(TestContext.Current.CancellationToken);
             w.Rename($"one of {others}");
-        }, version: 0, cancellationToken: TestContext.Current.CancellationToken);
+        }, version: new RowVersion(1), cancellationToken: TestContext.Current.CancellationToken);
 
         var stored = await database.Load<Widget>(widget.Id, TestContext.Current.CancellationToken);
         Assert.Equal("one of 1", stored!.Name);
-        Assert.Equal(1, stored.Version);
+        Assert.Equal(2, stored.Version.Value);
     }
 
     [Fact]
@@ -146,7 +146,7 @@ public sealed class GeneratedModelWriteTests : IDisposable
         await using var database = await StartDatabaseAsync();
         var widget = await GeneratedModelWrites.Create(Widget.Create("original"), cancellationToken: TestContext.Current.CancellationToken);
 
-        var found = await Widget.Find(widget.Id, version: 0, TestContext.Current.CancellationToken);
+        var found = await Widget.Find(widget.Id, version: new RowVersion(1), TestContext.Current.CancellationToken);
 
         Assert.NotNull(found);
         Assert.Equal("original", found.Name);
@@ -160,7 +160,7 @@ public sealed class GeneratedModelWriteTests : IDisposable
         await Widget.Update(widget.Id, w => w.Rename("first-edit"), cancellationToken: TestContext.Current.CancellationToken);
 
         var refused = await Assert.ThrowsAsync<Stale>(() =>
-            Widget.Find(widget.Id, version: 0, TestContext.Current.CancellationToken));
+            Widget.Find(widget.Id, version: new RowVersion(1), TestContext.Current.CancellationToken));
 
         Assert.Equal("Someone else changed this in the meantime. Reload it and try again.", Assert.Single(refused.Failures).Message);
     }
@@ -171,7 +171,7 @@ public sealed class GeneratedModelWriteTests : IDisposable
         await using var database = await StartDatabaseAsync();
         var id = Guid.NewGuid();
 
-        var missing = await Assert.ThrowsAsync<RowMissing>(() => Widget.Find(id, version: 0, TestContext.Current.CancellationToken));
+        var missing = await Assert.ThrowsAsync<RowMissing>(() => Widget.Find(id, version: new RowVersion(1), TestContext.Current.CancellationToken));
 
         Assert.Equal($"No such widget: {id}.", missing.Message);
         Assert.Equal("Widget", missing.Subject);
@@ -197,13 +197,13 @@ public sealed class GeneratedModelWriteTests : IDisposable
     {
         await using var database = await StartDatabaseAsync();
         var widget = await GeneratedModelWrites.Create(Widget.Create("original"), cancellationToken: TestContext.Current.CancellationToken);
-        await GeneratedModelWrites.Update<Widget>(widget.Id, version: 0, w => w.Rename("first-edit"), cancellationToken: TestContext.Current.CancellationToken);
+        await GeneratedModelWrites.Update<Widget>(widget.Id, version: new RowVersion(1), w => w.Rename("first-edit"), cancellationToken: TestContext.Current.CancellationToken);
 
         await GeneratedModelWrites.Update<Widget>(widget.Id, version: null, w => w.Rename("last-edit"), cancellationToken: TestContext.Current.CancellationToken);
 
         var stored = await database.Load<Widget>(widget.Id, TestContext.Current.CancellationToken);
         Assert.Equal("last-edit", stored!.Name);
-        Assert.Equal(2, stored.Version);
+        Assert.Equal(3, stored.Version.Value);
     }
 
     [Fact]
@@ -237,7 +237,7 @@ public sealed class GeneratedModelWriteTests : IDisposable
         var widget = await GeneratedModelWrites.Create(Widget.Create("doomed"), cancellationToken: TestContext.Current.CancellationToken);
 
         _clock.UtcNow = Start.AddHours(1);
-        await GeneratedModelWrites.Delete<Widget>(widget.Id, version: 0, cancellationToken: TestContext.Current.CancellationToken);
+        await GeneratedModelWrites.Delete<Widget>(widget.Id, version: new RowVersion(1), cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Equal(0, await Widget.Count(TestContext.Current.CancellationToken));
 
@@ -245,7 +245,7 @@ public sealed class GeneratedModelWriteTests : IDisposable
         Assert.NotNull(stored);
         // A read face holds a stamp as the Timestamp it is, as it holds any value object.
         Assert.Equal(Rask.Values.Timestamp.At(Start.AddHours(1)), stored.DeletedAt);
-        Assert.Equal(1, stored.Version);
+        Assert.Equal(2, stored.Version.Value);
     }
 
     [Fact]
@@ -260,7 +260,7 @@ public sealed class GeneratedModelWriteTests : IDisposable
         var only = await Widget.IgnoreQueryFilters().Single(TestContext.Current.CancellationToken);
         Assert.Equal(widget.Id, only.Id);
         Assert.Equal("kept", only.Name);
-        Assert.Equal(0, only.Version);
+        Assert.Equal(1, only.Version.Value);
         Assert.Null(only.DeletedAt);
     }
 
@@ -269,10 +269,10 @@ public sealed class GeneratedModelWriteTests : IDisposable
     {
         await using var database = await StartDatabaseAsync();
         var widget = await GeneratedModelWrites.Create(Widget.Create("contested"), cancellationToken: TestContext.Current.CancellationToken);
-        await GeneratedModelWrites.Update<Widget>(widget.Id, version: 0, w => w.Rename("edited"), cancellationToken: TestContext.Current.CancellationToken);
+        await GeneratedModelWrites.Update<Widget>(widget.Id, version: new RowVersion(1), w => w.Rename("edited"), cancellationToken: TestContext.Current.CancellationToken);
 
         await Assert.ThrowsAsync<Stale>(() =>
-            GeneratedModelWrites.Delete<Widget>(widget.Id, version: 0, cancellationToken: TestContext.Current.CancellationToken));
+            GeneratedModelWrites.Delete<Widget>(widget.Id, version: new RowVersion(1), cancellationToken: TestContext.Current.CancellationToken));
 
         Assert.Equal(1, await Widget.Count(TestContext.Current.CancellationToken));
     }

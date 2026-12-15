@@ -108,7 +108,7 @@ public sealed class PlainAggregateTests : IDisposable
 
         var property = face.GetProperty("Version");
 
-        Assert.Equal(typeof(int), property?.PropertyType);
+        Assert.Equal(typeof(RowVersion), property?.PropertyType);
     }
 
     [Fact]
@@ -124,7 +124,7 @@ public sealed class PlainAggregateTests : IDisposable
         await depot.Save(cancellationToken: TestContext.Current.CancellationToken);
 
         var stored = (await database.Load<Depot>(created.Id, TestContext.Current.CancellationToken))!;
-        Assert.Equal(("east", 3), (stored.Name, stored.Version));
+        Assert.Equal(("east", 3), (stored.Name, stored.Version.Value));
     }
 
     [Fact]
@@ -168,7 +168,7 @@ public sealed class PlainAggregateTests : IDisposable
         var depot = await SavedAsync("north");
 
         var refused = await Assert.ThrowsAsync<Stale>(() => GeneratedModelWrites.Update<Depot>(
-            depot.Id, version: 3, d => d.Rename("south"), cancellationToken: TestContext.Current.CancellationToken));
+            depot.Id, version: new RowVersion(3), d => d.Rename("south"), cancellationToken: TestContext.Current.CancellationToken));
 
         Assert.NotNull(refused);
         Assert.Equal("north", (await database.Load<Depot>(depot.Id, TestContext.Current.CancellationToken))!.Name);

@@ -22,11 +22,11 @@ public sealed class OperationEntryTests : IDisposable
         await using var database = await StartDatabaseAsync();
         var expedition = await PlannedAsync();
 
-        await Expedition.Book(expedition.Id, 0, 7, Token);
+        await Expedition.Book(expedition.Id, new RowVersion(1), 7, Token);
 
         var stored = await database.Load<Expedition>(expedition.Id, Token);
         Assert.Equal(7, stored!.Seats);
-        Assert.Equal(1, stored.Version);
+        Assert.Equal(2, stored.Version.Value);
     }
 
     [Fact]
@@ -34,13 +34,13 @@ public sealed class OperationEntryTests : IDisposable
     {
         await using var database = await StartDatabaseAsync();
         var expedition = await PlannedAsync();
-        await Expedition.Rename(expedition.Id, 0, "South", Token);
+        await Expedition.Rename(expedition.Id, new RowVersion(1), "South", Token);
         using (Current.UsePrincipal(Signed("Captain")))
         {
-            await Expedition.Seal(expedition.Id, 1, Token);
+            await Expedition.Seal(expedition.Id, new RowVersion(2), Token);
         }
 
-        var refused = await Assert.ThrowsAsync<TestRefusal>(() => Expedition.Rename(expedition.Id, 2, "East", Token));
+        var refused = await Assert.ThrowsAsync<TestRefusal>(() => Expedition.Rename(expedition.Id, new RowVersion(3), "East", Token));
 
         Assert.Equal(["Title"], Assert.Single(refused.Failures).Fields);
         Assert.Equal("South", (await database.Load<Expedition>(expedition.Id, Token))!.Title);
@@ -51,7 +51,7 @@ public sealed class OperationEntryTests : IDisposable
     {
         await using var database = await StartDatabaseAsync();
         var expedition = await PlannedAsync();
-        await Expedition.Book(expedition.Id, 0, 7, Token);
+        await Expedition.Book(expedition.Id, new RowVersion(1), 7, Token);
 
         await Expedition.Rename(expedition.Id, "North", Token);
 
@@ -64,9 +64,9 @@ public sealed class OperationEntryTests : IDisposable
     {
         await using var database = await StartDatabaseAsync();
         var expedition = await PlannedAsync();
-        await Expedition.Book(expedition.Id, 0, 7, Token);
+        await Expedition.Book(expedition.Id, new RowVersion(1), 7, Token);
 
-        var refused = await Assert.ThrowsAsync<Stale>(() => Expedition.Book(expedition.Id, 0, 9, Token));
+        var refused = await Assert.ThrowsAsync<Stale>(() => Expedition.Book(expedition.Id, new RowVersion(1), 9, Token));
 
         Assert.Empty(Assert.Single(refused.Failures).Fields);
         Assert.Equal(7, (await database.Load<Expedition>(expedition.Id, Token))!.Seats);
@@ -78,12 +78,12 @@ public sealed class OperationEntryTests : IDisposable
         await using var database = await StartDatabaseAsync();
         var expedition = await PlannedAsync();
 
-        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => Expedition.Book(expedition.Id, 0, 500, Token));
+        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => Expedition.Book(expedition.Id, new RowVersion(1), 500, Token));
 
         Assert.Equal(["Seats"], refused.Errors.Keys);
         var stored = await database.Load<Expedition>(expedition.Id, Token);
         Assert.Equal(2, stored!.Seats);
-        Assert.Equal(0, stored.Version);
+        Assert.Equal(1, stored.Version.Value);
     }
 
     [Fact]
@@ -104,7 +104,7 @@ public sealed class OperationEntryTests : IDisposable
         var expedition = await PlannedAsync();
         using var signedIn = Current.UsePrincipal(Signed("Deckhand"));
 
-        var refused = await Assert.ThrowsAsync<NotAdmitted>(() => Expedition.Seal(expedition.Id, 0, Token));
+        var refused = await Assert.ThrowsAsync<NotAdmitted>(() => Expedition.Seal(expedition.Id, new RowVersion(1), Token));
 
         Assert.True(refused.IsAuthenticated);
         Assert.Contains("Expedition.Seal needs one of the roles 'Captain,Admiral'", refused.Message, StringComparison.Ordinal);
@@ -119,7 +119,7 @@ public sealed class OperationEntryTests : IDisposable
         var expedition = await PlannedAsync();
         using var signedIn = Current.UsePrincipal(Signed("Admiral"));
 
-        await Expedition.Seal(expedition.Id, 0, Token);
+        await Expedition.Seal(expedition.Id, new RowVersion(1), Token);
 
         Assert.True(await Current.IsAuthorized(expedition, nameof(Expedition.Seal)));
         Assert.True((await database.Load<Expedition>(expedition.Id, Token))!.Sealed);
@@ -131,7 +131,7 @@ public sealed class OperationEntryTests : IDisposable
         await using var database = await StartDatabaseAsync();
         var expedition = await PlannedAsync();
 
-        var refused = await Assert.ThrowsAsync<NotAdmitted>(() => Expedition.Seal(expedition.Id, 0, Token));
+        var refused = await Assert.ThrowsAsync<NotAdmitted>(() => Expedition.Seal(expedition.Id, new RowVersion(1), Token));
 
         Assert.False(refused.IsAuthenticated);
         Assert.False(await Current.IsAuthorized(expedition, nameof(Expedition.Seal)));
@@ -153,7 +153,7 @@ public sealed class OperationEntryTests : IDisposable
 
         await Assert.ThrowsAsync<InvalidOperationException>(() => Db.Transaction(async () =>
         {
-            await Expedition.Book(expedition.Id, 0, 7, Token);
+            await Expedition.Book(expedition.Id, new RowVersion(1), 7, Token);
             throw new InvalidOperationException("Something after it failed.");
         }, cancellationToken: Token));
 
@@ -171,7 +171,7 @@ public sealed class OperationEntryTests : IDisposable
         var stored = await database.Load<Expedition>(planned.Id, Token);
         Assert.Equal("North", stored!.Title);
         Assert.True(await Current.IsAuthorized<Expedition>("Plan"));
-        Assert.Equal(0, planned.Version);
+        Assert.Equal(1, planned.Version.Value);
     }
 
     [Fact]
@@ -193,9 +193,9 @@ public sealed class OperationEntryTests : IDisposable
         await using var database = await StartDatabaseAsync();
         var expedition = await PlannedAsync();
 
-        await Assert.ThrowsAnyAsync<Forbidden>(() => Expedition.Delete(expedition.Id, 0, Token));
+        await Assert.ThrowsAnyAsync<Forbidden>(() => Expedition.Delete(expedition.Id, new RowVersion(1), Token));
         using var signedIn = Current.UsePrincipal(Signed("Admiral"));
-        await Expedition.Delete(expedition.Id, 0, Token);
+        await Expedition.Delete(expedition.Id, new RowVersion(1), Token);
 
         Assert.True(await Current.IsAuthorized<Expedition>("Delete"));
         Assert.Null(await database.Load<Expedition>(expedition.Id, Token));
@@ -207,10 +207,10 @@ public sealed class OperationEntryTests : IDisposable
         await using var database = await StartDatabaseAsync();
         var expedition = await PlannedAsync();
         using var signedIn = Current.UsePrincipal(Signed("Admiral"));
-        await Expedition.Seal(expedition.Id, 0, Token);
+        await Expedition.Seal(expedition.Id, new RowVersion(1), Token);
 
-        var stale = await Assert.ThrowsAsync<Stale>(() => Expedition.Delete(expedition.Id, 0, Token));
-        var kept = await Assert.ThrowsAsync<InUse>(() => Expedition.Delete(expedition.Id, 1, Token));
+        var stale = await Assert.ThrowsAsync<Stale>(() => Expedition.Delete(expedition.Id, new RowVersion(1), Token));
+        var kept = await Assert.ThrowsAsync<InUse>(() => Expedition.Delete(expedition.Id, new RowVersion(2), Token));
 
         Assert.Equal("A sealed expedition is kept.", Assert.Single(stale.Failures).Message);
         Assert.Equal("A sealed expedition is kept.", Assert.Single(kept.Failures).Message);
@@ -223,10 +223,10 @@ public sealed class OperationEntryTests : IDisposable
         await using var database = await StartDatabaseAsync();
         var expedition = await PlannedAsync();
 
-        await Expedition.Annotate(expedition.Id, 0, Change<string?>.Set("Bring rope"), Token);
-        await Expedition.Annotate(expedition.Id, 1, Change<string?>.Keep, Token);
+        await Expedition.Annotate(expedition.Id, new RowVersion(1), Change<string?>.Set("Bring rope"), Token);
+        await Expedition.Annotate(expedition.Id, new RowVersion(2), Change<string?>.Keep, Token);
         var kept = (await database.Load<Expedition>(expedition.Id, Token))!.Remark;
-        await Expedition.Annotate(expedition.Id, 1, Change<string?>.Clear, Token);   // a keep writes nothing, so no new version
+        await Expedition.Annotate(expedition.Id, new RowVersion(2), Change<string?>.Clear, Token);   // a keep writes nothing, so no new version
 
         Assert.Equal("Bring rope", kept);
         Assert.Null((await database.Load<Expedition>(expedition.Id, Token))!.Remark);

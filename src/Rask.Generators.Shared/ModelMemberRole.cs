@@ -9,6 +9,6 @@ internal enum ModelMemberRole
     /// <summary>An ordinary value, copied both ways.</summary>
     Value,
 
-    /// <summary>An aggregate's <c>int Version</c>: read into the model, never written back.</summary>
+    /// <summary>An aggregate's <c>RowVersion Version</c>: read into the model, never written back.</summary>
     Version,
 }

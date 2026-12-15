@@ -329,3 +329,5 @@ static Rask.WebPush.PushSubscriberReadAccess.extension(Rask.WebPush.PushSubscrib
 static Rask.WebPush.PushSubscriberReadAccess.extension(Rask.WebPush.PushSubscriber!).When(string? value, System.Func<Rask.Data.ModelQuery<Rask.WebPush.PushSubscriberRead!>!, string!, Rask.Data.ModelQuery<Rask.WebPush.PushSubscriberRead!>!>! apply) -> Rask.Data.ModelQuery<Rask.WebPush.PushSubscriberRead!>!
 static Rask.WebPush.PushSubscriberReadAccess.extension(Rask.WebPush.PushSubscriber!).When<TValue>(TValue? value, System.Func<Rask.Data.ModelQuery<Rask.WebPush.PushSubscriberRead!>!, TValue!, Rask.Data.ModelQuery<Rask.WebPush.PushSubscriberRead!>!>! apply) -> Rask.Data.ModelQuery<Rask.WebPush.PushSubscriberRead!>!
 static Rask.WebPush.PushSubscriberReadAccess.extension(Rask.WebPush.PushSubscriber!).When<TValue>(TValue? value, System.Func<Rask.Data.ModelQuery<Rask.WebPush.PushSubscriberRead!>!, TValue, Rask.Data.ModelQuery<Rask.WebPush.PushSubscriberRead!>!>! apply) -> Rask.Data.ModelQuery<Rask.WebPush.PushSubscriberRead!>!
+Rask.WebPush.PushSubscriber.CreatedAt.get -> Rask.Values.Timestamp!
+Rask.WebPush.PushSubscriber.UpdatedAt.get -> Rask.Values.Timestamp!

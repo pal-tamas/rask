@@ -100,7 +100,7 @@ public sealed class FrameworkColumnTests : IDisposable
 
         Assert.Equal(start.UtcDateTime, memo.CreatedAt.Utc.UtcDateTime);
         Assert.Equal(start.UtcDateTime, memo.UpdatedAt.Utc.UtcDateTime);
-        Assert.Equal(1, memo.Version);
+        Assert.Equal(1, memo.Version.Value);
 
         clock.UtcNow = start.AddHours(1);
         memo.Edit("twice");
@@ -110,7 +110,7 @@ public sealed class FrameworkColumnTests : IDisposable
         Assert.Equal("twice", stored.Text);
         Assert.Equal(start.UtcDateTime, stored.CreatedAt.Utc.UtcDateTime);
         Assert.Equal(start.AddHours(1).UtcDateTime, stored.UpdatedAt.Utc.UtcDateTime);
-        Assert.Equal(2, stored.Version);
+        Assert.Equal(2, stored.Version.Value);
     }
 
     [Fact]
@@ -128,7 +128,7 @@ public sealed class FrameworkColumnTests : IDisposable
         await database.Context.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var stored = (await database.Load<Memo>(memo.Id, TestContext.Current.CancellationToken))!;
-        Assert.Equal((start.UtcDateTime, start.UtcDateTime, 1), (stored.CreatedAt.Utc.UtcDateTime, stored.UpdatedAt.Utc.UtcDateTime, stored.Version));
+        Assert.Equal((start.UtcDateTime, start.UtcDateTime, 1), (stored.CreatedAt.Utc.UtcDateTime, stored.UpdatedAt.Utc.UtcDateTime, stored.Version.Value));
     }
 
     [Fact]

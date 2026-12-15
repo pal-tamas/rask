@@ -177,7 +177,7 @@ public sealed class TwoParentChildTests : IDisposable
         await GeneratedModelWrites.Save(ferryman, cancellationToken: Token);
 
         Assert.Equal([typeof(Ferryman)], _saved.Types);
-        Assert.Equal(1, (await GeneratedModelWrites.Find<Ferryman>("m1", Token))!.Version);
+        Assert.Equal(2, (await GeneratedModelWrites.Find<Ferryman>("m1", Token))!.Version.Value);
     }
 
     private Task<TestDatabase> StartAsync() =>

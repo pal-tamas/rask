@@ -74,7 +74,7 @@ public sealed class OperationFormEntryTests : IDisposable
     {
         await using var database = await StartDatabaseAsync();
         var convoy = await StoredAsync();
-        await Convoy.Charge(convoy.Id, 0, 12.5m, ConvoyToll.Create(3m), Token);
+        await Convoy.Charge(convoy.Id, new RowVersion(1), 12.5m, ConvoyToll.Create(3m), Token);
 
         var input = (await Form.For(Convoy.Charge, convoy.Id).Read(Token))!;
 
@@ -97,7 +97,7 @@ public sealed class OperationFormEntryTests : IDisposable
     {
         await using var database = await StartDatabaseAsync();
         var convoy = await StoredAsync();
-        await Convoy.Open(convoy.Id, 0, RigOpening.Create(new DateOnly(2026, 3, 1), 7.5m), Token);
+        await Convoy.Open(convoy.Id, new RowVersion(1), RigOpening.Create(new DateOnly(2026, 3, 1), 7.5m), Token);
         var form = Form.For(Convoy.Open, convoy.Id);
 
         var input = (await form.Read(Token))!;
@@ -114,7 +114,7 @@ public sealed class OperationFormEntryTests : IDisposable
     {
         await using var database = await StartDatabaseAsync();
         var convoy = await StoredAsync();
-        await Convoy.Plan(convoy.Id, 0, ConvoyWindow.Create(new DateOnly(2026, 3, 1), 3), Token);
+        await Convoy.Plan(convoy.Id, new RowVersion(1), ConvoyWindow.Create(new DateOnly(2026, 3, 1), 3), Token);
         var form = Form.For(Convoy.Plan, convoy.Id);
 
         var input = (await form.Read(Token))!;

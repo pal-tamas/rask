@@ -374,3 +374,5 @@ static Rask.Mailing.QueuedMailReadAccess.extension(Rask.Mailing.QueuedMail!).ToD
 static Rask.Mailing.QueuedMailReadAccess.extension(Rask.Mailing.QueuedMail!).When(string? value, System.Func<Rask.Data.ModelQuery<Rask.Mailing.QueuedMailRead!>!, string!, Rask.Data.ModelQuery<Rask.Mailing.QueuedMailRead!>!>! apply) -> Rask.Data.ModelQuery<Rask.Mailing.QueuedMailRead!>!
 static Rask.Mailing.QueuedMailReadAccess.extension(Rask.Mailing.QueuedMail!).When<TValue>(TValue? value, System.Func<Rask.Data.ModelQuery<Rask.Mailing.QueuedMailRead!>!, TValue!, Rask.Data.ModelQuery<Rask.Mailing.QueuedMailRead!>!>! apply) -> Rask.Data.ModelQuery<Rask.Mailing.QueuedMailRead!>!
 static Rask.Mailing.QueuedMailReadAccess.extension(Rask.Mailing.QueuedMail!).When<TValue>(TValue? value, System.Func<Rask.Data.ModelQuery<Rask.Mailing.QueuedMailRead!>!, TValue, Rask.Data.ModelQuery<Rask.Mailing.QueuedMailRead!>!>! apply) -> Rask.Data.ModelQuery<Rask.Mailing.QueuedMailRead!>!
+Rask.Mailing.QueuedMail.CreatedAt.get -> Rask.Values.Timestamp!
+Rask.Mailing.QueuedMail.UpdatedAt.get -> Rask.Values.Timestamp!

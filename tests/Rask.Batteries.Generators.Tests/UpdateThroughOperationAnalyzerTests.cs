@@ -7,13 +7,14 @@ namespace Rask.Batteries.Generators.Tests;
 public class UpdateThroughOperationAnalyzerTests
 {
     // The generated surface, written by hand: the Update the model writes and the entry the operation generator gives.
-    internal static string Source(string work, string traits = "", string version = "int version, ") => $$"""
+    internal static string Source(string work, string traits = "", string version = "RowVersion version, ") => $$"""
         using System;
         using System.CodeDom.Compiler;
         using System.Threading;
         using System.Threading.Tasks;
         using Microsoft.EntityFrameworkCore;
         using Rask.Data;
+        using Rask.Values;
         namespace Shop;
         public sealed partial class Supply : Aggregate<Guid>{{traits}}
         {
@@ -38,15 +39,15 @@ public class UpdateThroughOperationAnalyzerTests
         {
             extension(Supply)
             {
-                public static Task<Supply> Update(Guid id, Action<Supply> apply, int? version = null, DbContext? db = null, CancellationToken cancellationToken = default) =>
+                public static Task<Supply> Update(Guid id, Action<Supply> apply, RowVersion? version = null, DbContext? db = null, CancellationToken cancellationToken = default) =>
                     Task.FromResult<Supply>(null!);
-                public static Task<Supply> Update(Guid id, Func<Supply, Task> apply, int? version = null, DbContext? db = null, CancellationToken cancellationToken = default) =>
+                public static Task<Supply> Update(Guid id, Func<Supply, Task> apply, RowVersion? version = null, DbContext? db = null, CancellationToken cancellationToken = default) =>
                     Task.FromResult<Supply>(null!);
             }
         }
         public static class Page
         {
-            public static async Task Run(Guid id, int read, int? maybe, string name, DbContext db, CancellationToken token)
+            public static async Task Run(Guid id, RowVersion read, RowVersion? maybe, string name, DbContext db, CancellationToken token)
             {
                 {{work}}
             }

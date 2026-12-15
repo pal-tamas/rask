@@ -1,5 +1,6 @@
 using System.Runtime.CompilerServices;
 using Rask.Cqrs;
+using Rask.Values;
 
 namespace Rask.Data;
 
@@ -52,7 +53,7 @@ public abstract class Aggregate<TId> : Entity<TId>, IAggregate, IHasDomainEvents
     /// Every aggregate has it; a new one starts at 1, and so do the rows a migration gives the column.
     /// </summary>
 #pragma warning disable S1144 // EF materializes and bumps the column through the setter
-    public int Version { get; private set; } = 1;
+    public RowVersion Version { get; private set; } = RowVersion.First;
 #pragma warning restore S1144
 
     /// <summary>

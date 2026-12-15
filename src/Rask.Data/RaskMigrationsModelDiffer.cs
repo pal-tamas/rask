@@ -108,6 +108,9 @@ internal sealed class RaskMigrationsModelDiffer(
     {
         services.AddScoped<IMigrationsModelDiffer, RaskMigrationsModelDiffer>();
 
+        // X.UpdateWhere moves each row's Version on in the statement: RowVersion.Next() is written as "Version" + 1.
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<Microsoft.EntityFrameworkCore.Query.IMethodCallTranslatorPlugin, RowVersionTranslatorPlugin>());
+
         // Keyed by name, not by a type: this file is compiled into Rask.SqlServer too, whose copy of a marker type would
         // be another type to the convention in Rask.Data that asks for it.
         services.TryAddKeyedSingleton<object>(RegisteredKey, RegisteredKey);
@@ -414,13 +417,14 @@ internal sealed class RaskMigrationsModelDiffer(
         }
     }
 
-    // The Version every aggregate has: the int concurrency token Rask maps on its table (ModelBuilderExtensions.ApplyVersion).
+    // The Version every aggregate has: the concurrency token Rask maps on its table (ModelBuilderExtensions.ApplyVersion), a
+    // RowVersion stored as an int.
     // Named, not Columns.Version: this file is compiled into Rask.SqlServer too, which does not reference Rask.Data.
     private static bool IsAggregateVersion(IRelationalModel model, string table, string? schema, string column) =>
         string.Equals(column, VersionColumn, StringComparison.Ordinal) &&
         model.FindTable(table, schema) is { } found &&
         found.EntityTypeMappings.Any(static m => m.TypeBase is IEntityType entity &&
-            entity.FindProperty(VersionColumn) is { IsConcurrencyToken: true } version && version.ClrType == typeof(int));
+            entity.FindProperty(VersionColumn) is { IsConcurrencyToken: true });
 
     // Whether the column holds a collection of value objects as JSON: a complex collection whose container it is, on
     // an entity the table maps or inside one of its complex properties.

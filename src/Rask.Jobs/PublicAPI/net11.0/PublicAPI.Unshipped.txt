@@ -757,3 +757,7 @@ static Rask.Jobs.JobRegistry.Handler<TJob, TResult, THandler>() -> Rask.Jobs.Job
 static Rask.Jobs.JobRegistry.JobOf(System.Type! handler, System.Type! eventType) -> Rask.Jobs.JobRoute?
 static Rask.Jobs.JobRegistry.Replace(object! groupKey, System.Collections.Generic.IEnumerable<Rask.Jobs.JobRegistration!>! handlers) -> void
 static Rask.Jobs.JobRegistry.ReplaceAuthorization(object! groupKey, System.Collections.Generic.IEnumerable<(System.Type! Type, Rask.Cqrs.RequestAuthorization! Declared)>! registrations) -> void
+Rask.Jobs.Job.CreatedAt.get -> Rask.Values.Timestamp!
+Rask.Jobs.Job.UpdatedAt.get -> Rask.Values.Timestamp!
+Rask.Jobs.RecurringJobState.CreatedAt.get -> Rask.Values.Timestamp!
+Rask.Jobs.RecurringJobState.UpdatedAt.get -> Rask.Values.Timestamp!

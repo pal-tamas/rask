@@ -63,7 +63,7 @@ public class DefaultWritesGeneratorTests
 
         Assert.Empty(run.GeneratedCompileErrors());
         Assert.Contains(
-            "public static global::System.Threading.Tasks.Task<global::Fleet.Truck> Update(global::System.Guid id, int version, string plate, int axles, string? note = default,",
+            "public static global::System.Threading.Tasks.Task<global::Fleet.Truck> Update(global::System.Guid id, global::Rask.Values.RowVersion version, string plate, int axles, string? note = default,",
             generated, StringComparison.Ordinal);
         Assert.Contains("global::Rask.Data.GeneratedModelWrites.Children(__made.Wheels, wheels, static __row => __row.Id,", generated, StringComparison.Ordinal);
         Assert.DoesNotContain("Task<global::Fleet.Depot> Update(", run.GeneratedSource("Fleet.Depot.Operations"), StringComparison.Ordinal);

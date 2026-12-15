@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using Rask.Values;
 using Rask.Wire;
 
 namespace Rask.Data;
@@ -30,7 +31,7 @@ internal static class StaleExplanation
     ///     with what <paramref name="tryFresh" /> finds instead, or the stale refusal when it finds nothing.
     /// </summary>
     internal static async Task<T> Explained<T>(
-        int? version, Func<Task<T>> write, Func<Task<IReadOnlyList<FieldFailure>>> tryFresh)
+        RowVersion? version, Func<Task<T>> write, Func<Task<IReadOnlyList<FieldFailure>>> tryFresh)
     {
         if (version is null)
         {

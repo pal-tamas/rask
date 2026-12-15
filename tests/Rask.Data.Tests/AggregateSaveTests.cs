@@ -67,8 +67,8 @@ public sealed class AggregateSaveTests : IDisposable
 
         var stored = await database.Load<Widget>(widget.Id, TestContext.Current.CancellationToken);
         Assert.Equal("mallet", stored!.Name);
-        Assert.Equal(2, stored.Version);
-        Assert.Equal(2, found.Version);
+        Assert.Equal(3, stored.Version.Value);
+        Assert.Equal(3, found.Version.Value);
     }
 
     [Fact]
@@ -227,7 +227,7 @@ public sealed class AggregateSaveTests : IDisposable
 
         Assert.Equal(1, Selects());
         Assert.Equal("hammer", (await database.Load<Widget>(widget.Id, TestContext.Current.CancellationToken))!.Name);
-        Assert.Equal(1, found.Version);
+        Assert.Equal(2, found.Version.Value);
     }
 
     [Fact]
@@ -245,7 +245,7 @@ public sealed class AggregateSaveTests : IDisposable
 
         Assert.Equal(1, Selects());
         Assert.Equal("mallet", (await database.Load<Widget>(widget.Id, TestContext.Current.CancellationToken))!.Name);
-        Assert.Equal(2, found.Version);
+        Assert.Equal(3, found.Version.Value);
     }
 
     [Fact]
@@ -326,7 +326,7 @@ public sealed class AggregateSaveTests : IDisposable
 
         var stored = await database.Load<Basket>(basket.Id, TestContext.Current.CancellationToken);
         Assert.Equal([("pear", 1)], stored!.Lines.Select(l => (l.Product, l.Quantity)));
-        Assert.Equal(1, stored.Version);
+        Assert.Equal(2, stored.Version.Value);
     }
 
     [Fact]

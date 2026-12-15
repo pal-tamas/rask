@@ -58,7 +58,9 @@ internal sealed class ValueObjectQueryOptionsExtension : IDbContextOptionsExtens
             .TryAdd<IMemberTranslatorPlugin, ValueObjectMemberTranslator>()
             .TryAdd<IConventionSetPlugin, UtcMomentConventionSetPlugin>()
             .TryAdd<IConventionSetPlugin, SqliteGuidTextConventionSetPlugin>()
-            .TryAdd<IRelationalTypeMappingSourcePlugin, LowerGuidTypeMappingPlugin>();
+            .TryAdd<IRelationalTypeMappingSourcePlugin, LowerGuidTypeMappingPlugin>()
+            // X.UpdateWhere moves each row's Version on in its statement: RowVersion.Next() is "Version" + 1.
+            .TryAdd<IMethodCallTranslatorPlugin, RowVersionTranslatorPlugin>();
 
         // `f.Vehicle == vehicleId` compares the reference's column.
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IInterceptor>(BelongsToQueryRewrite.Instance));

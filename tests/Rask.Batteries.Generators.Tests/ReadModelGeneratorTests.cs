@@ -79,7 +79,7 @@ public class ReadModelGeneratorTests
         // The framework's own columns: Version because this is a root, and no DeletedAt because it did not ask
         // for soft delete.
         Assert.Contains("public global::System.Guid Id { get; init; }", source, StringComparison.Ordinal);
-        Assert.Contains("public int Version { get; init; }", source, StringComparison.Ordinal);
+        Assert.Contains("public global::Rask.Values.RowVersion Version { get; init; }", source, StringComparison.Ordinal);
         Assert.DoesNotContain("DeletedAt", source, StringComparison.Ordinal);
 
         // Computed — no column on the write side, so no member here either.

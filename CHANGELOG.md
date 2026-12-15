@@ -17,8 +17,13 @@ them until tagged releases begin.
     a new row does now (it started at 0). An aggregate that said `IVersioned` sees no migration. Every entry comes in two
     shapes: the checked one, as before — `X.Rename(id, version, name)`, `X.Delete(id, version)`, what every form calls —
     and an unchecked one, `X.Rename(id, name)`, `X.Delete(id)`, which saves the aggregate as it now stands: for a job or a
-    handler. No call site breaks. `X.Update(id, apply, version: …)` and `UpdateWhere` / `DeleteWhere` (which bump the
-    version) are unchanged.
+    handler. No call site that names no number breaks. `UpdateWhere` moves each row's version on in its statement, as
+    before. **The version is a value of its own**: `public RowVersion Version { get; }` (Rask.Wire, namespace
+    `Rask.Values`), compared and ordered, never computed. The checked entries, `X.Update(id, apply, version: row.Version)`,
+    `Find(id, version)`, an `XUpdateRequest`'s `Version` and the read face's carry a `RowVersion`; it is stored as an
+    `int` column and sent as a number, so no schema or message changes. It is not SQL Server's `rowversion` (`byte[]`).
+    An `int` passed as a version is CS1503, whose new quick-fix writes `new RowVersion(n)` (`X.Rename(id, 3, name)` →
+    `X.Rename(id, new RowVersion(3), name)`); pass the version a row was read at instead where you have it.
     ```csharp
     // before
     public sealed class Product : Aggregate<ProductId>, IVersioned, IDeletable { … }

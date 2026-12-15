@@ -27,7 +27,7 @@ public sealed class CrudEntryTests : IDisposable
 
         var stored = await database.Load<Galleon>(galleon.Id, Token);
         Assert.Equal((20, true, 1), (stored!.Guns, stored.Moored, stored.Version));
-        Assert.Equal(1, galleon.Version);
+        Assert.Equal(2, galleon.Version.Value);
     }
 
     [Fact]

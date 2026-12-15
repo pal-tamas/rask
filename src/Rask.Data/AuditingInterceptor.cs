@@ -130,7 +130,7 @@ public sealed class AuditingInterceptor(TimeProvider timeProvider) : SaveChanges
             if (entry.State == EntityState.Modified && entry.Metadata.FindProperty(Columns.Version) is not null)
             {
                 var version = entry.Property(Columns.Version);
-                version.CurrentValue = (int)(version.CurrentValue ?? 0) + 1;
+                version.CurrentValue = version.CurrentValue is RowVersion current ? current.Next() : RowVersion.First;
             }
         }
     }

@@ -86,7 +86,7 @@ public sealed partial class OperationGenerator
         if (!operation.Factory && aggregate.Versioned)
         {
             s.AppendLine("        /// <summary>The version the aggregate was read at — <c>Of(id)</c> sets it — so a save made since is refused; null runs it on the aggregate as it now stands.</summary>");
-            s.AppendLine("        public int? Version { get; set; }");
+            s.AppendLine("        public global::Rask.Values.RowVersion? Version { get; set; }");
             s.AppendLine();
         }
 

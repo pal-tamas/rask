@@ -333,3 +333,5 @@ static Rask.Storage.StoredFileReadAccess.extension(Rask.Storage.StoredFile!).ToD
 static Rask.Storage.StoredFileReadAccess.extension(Rask.Storage.StoredFile!).When(string? value, System.Func<Rask.Data.ModelQuery<Rask.Storage.StoredFileRead!>!, string!, Rask.Data.ModelQuery<Rask.Storage.StoredFileRead!>!>! apply) -> Rask.Data.ModelQuery<Rask.Storage.StoredFileRead!>!
 static Rask.Storage.StoredFileReadAccess.extension(Rask.Storage.StoredFile!).When<TValue>(TValue? value, System.Func<Rask.Data.ModelQuery<Rask.Storage.StoredFileRead!>!, TValue!, Rask.Data.ModelQuery<Rask.Storage.StoredFileRead!>!>! apply) -> Rask.Data.ModelQuery<Rask.Storage.StoredFileRead!>!
 static Rask.Storage.StoredFileReadAccess.extension(Rask.Storage.StoredFile!).When<TValue>(TValue? value, System.Func<Rask.Data.ModelQuery<Rask.Storage.StoredFileRead!>!, TValue, Rask.Data.ModelQuery<Rask.Storage.StoredFileRead!>!>! apply) -> Rask.Data.ModelQuery<Rask.Storage.StoredFileRead!>!
+Rask.Storage.StoredFile.CreatedAt.get -> Rask.Values.Timestamp!
+Rask.Storage.StoredFile.UpdatedAt.get -> Rask.Values.Timestamp!

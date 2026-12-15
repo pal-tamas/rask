@@ -7,13 +7,14 @@ namespace Rask.Generators.Tests;
 public class OperationEntryCodeFixTests
 {
     // The generated surface, written by hand: the Update the model writes and the entry the operation generator gives.
-    private static string Source(string work, string traits = "", string version = "int version, ") => $$"""
+    private static string Source(string work, string traits = "", string version = "RowVersion version, ") => $$"""
         using System;
         using System.CodeDom.Compiler;
         using System.Threading;
         using System.Threading.Tasks;
         using Microsoft.EntityFrameworkCore;
         using Rask.Data;
+        using Rask.Values;
         namespace Shop;
         public sealed partial class Supply : Aggregate<Guid>{{traits}}
         {
@@ -37,15 +38,15 @@ public class OperationEntryCodeFixTests
         {
             extension(Supply)
             {
-                public static Task<Supply> Update(Guid id, Action<Supply> apply, int? version = null, DbContext? db = null, CancellationToken cancellationToken = default) =>
+                public static Task<Supply> Update(Guid id, Action<Supply> apply, RowVersion? version = null, DbContext? db = null, CancellationToken cancellationToken = default) =>
                     Task.FromResult<Supply>(null!);
-                public static Task<Supply> Update(Guid id, Func<Supply, Task> apply, int? version = null, DbContext? db = null, CancellationToken cancellationToken = default) =>
+                public static Task<Supply> Update(Guid id, Func<Supply, Task> apply, RowVersion? version = null, DbContext? db = null, CancellationToken cancellationToken = default) =>
                     Task.FromResult<Supply>(null!);
             }
         }
         public static class Page
         {
-            public static async Task Run(Guid id, int read, string name, CancellationToken token)
+            public static async Task Run(Guid id, RowVersion read, string name, CancellationToken token)
             {
                 {{work}}
             }

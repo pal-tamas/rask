@@ -3305,6 +3305,13 @@ await Order.Delete(id);                   // unchecked
 or an event handler, which read no version. A direct call without a version is unchecked: say so in the code that
 makes it, since nothing refuses it when someone else saved first.
 
+The version is a value of its own, `public RowVersion Version { get; }`: two versions are equal or one is later, and
+nothing adds to one — Rask moves it on each save. Pass the one a row was read at (`order.Version`), never a number;
+an `int` where a `RowVersion` is taken is CS1503, whose quick-fix writes `new RowVersion(n)`. It is stored as an `int`
+column and sent as a number, so nothing about the schema or a message changes. **It is not SQL Server's `rowversion`**
+(a `byte[]` the server writes): Rask's `RowVersion` is an ordinary `int` concurrency column, the same on SQLite,
+SQL Server and PostgreSQL.
+
 #### Timestamps by declaration
 
 The declared property is the declaration. There is no marker to say:
