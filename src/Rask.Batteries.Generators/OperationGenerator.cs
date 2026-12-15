@@ -187,14 +187,20 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
             Editor = editor,
             Account = account?.Entry,
             Partial = IsPartial(symbol),
-            // A nested type is no member MemberNames is sure to list: its own name is read too (`record CreateRequest(…)`).
-            TakenNames = new EquatableArray<string>(symbol.MemberNames.Concat(symbol.GetTypeMembers().Select(static t => t.Name))
-                .Where(static n => n.EndsWith("Request", StringComparison.Ordinal)).Distinct(StringComparer.Ordinal).ToList()),
+            TakenNames = TakenRequestNames(symbol),
             Mappings = defaults?.Mappings ?? new EquatableArray<DraftMapping>([]),
             Reasons = new EquatableArray<NamedReason>(ManyAggregatesOf(openers, roles)),
             Requests = new EquatableArray<Operation>(new[] { defaults?.Create, defaults?.Update }.Where(static o => o is { RequestOnly: true }).OfType<Operation>().ToList()),
         });
     }
+
+    // The names ending in Request the aggregate declares — a member's, or a nested type's (`record CreateRequest(…)`), which
+    // MemberNames is not sure to list — so no generated request takes one.
+    private static EquatableArray<string> TakenRequestNames(INamedTypeSymbol symbol) =>
+        new(symbol.MemberNames.Concat(symbol.GetTypeMembers().Select(static t => t.Name))
+            .Where(static n => n.EndsWith("Request", StringComparison.Ordinal))
+            .Distinct(StringComparer.Ordinal)
+            .ToList());
 
     // The reason each create opener gives in Configure for writing more than one aggregate, by its name — the run of the
     // base Create reads it (GeneratedDrafts.Declare).
