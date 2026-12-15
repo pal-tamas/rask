@@ -12,7 +12,10 @@ namespace Rask.Data;
 ///     relationship that does not cascade, refuses in <c>Remove</c> itself — an
 ///     <see cref="InvalidOperationException" /> with no code to recognise it by. It is the same refusal the
 ///     database would have made, so it is answered with the same sentence, found from the rows that were
-///     tracked rather than from the exception's text.
+///     tracked rather than from the exception's text. An optional one EF Core does not refuse: it nulls the tracked
+///     row's key, and the save would write it — so that row is refused here too, as the database refuses the rows it
+///     does not track. A reference declared <c>ClearsOnDelete()</c> is the exception: the save clears it
+///     (<see cref="ReferenceClearing" />).
 /// </remarks>
 internal static class TrackedReferenceRefusal
 {
@@ -23,7 +26,17 @@ internal static class TrackedReferenceRefusal
     internal static void Remove(DbContext context, object entity)
     {
         // Looked up first: a refused Remove leaves the tracker part-way through the change.
-        var tracked = TrackedReferences(context, context.Entry(entity));
+        var deleted = context.Entry(entity);
+        var tracked = TrackedReferences(context, deleted);
+
+        // An optional reference EF Core would clear on its own, writing a row of another aggregate behind its back: the
+        // database's refusal, said before it is asked. One declared ClearsOnDelete() is cleared by the save instead.
+        // A soft delete keeps the row, and nothing names a row that is gone.
+        if (deleted.Metadata.FindProperty(Columns.DeletedAt) is null &&
+            TrackedReferences(context, deleted, Held) is { Count: > 0 } held && Sentence(deleted.Metadata, held) is { } refusal)
+        {
+            throw new InUse([refusal]);
+        }
 
         try
         {
@@ -51,9 +64,12 @@ internal static class TrackedReferenceRefusal
 
     // The relationships EF Core severs on a delete and cannot — required, and not cascading — that have a
     // tracked row on the other end. Not scanned at all for an entity nothing refers to that way.
-    private static List<IForeignKey> TrackedReferences(DbContext context, EntityEntry deleted)
+    private static List<IForeignKey> TrackedReferences(DbContext context, EntityEntry deleted) =>
+        TrackedReferences(context, deleted, Severs);
+
+    private static List<IForeignKey> TrackedReferences(DbContext context, EntityEntry deleted, Func<IForeignKey, bool> which)
     {
-        var severed = deleted.Metadata.GetReferencingForeignKeys().Where(Severs).ToList();
+        var severed = deleted.Metadata.GetReferencingForeignKeys().Where(which).ToList();
         if (severed.Count == 0)
         {
             return [];
@@ -67,6 +83,12 @@ internal static class TrackedReferenceRefusal
         key is { IsRequired: true, IsOwnership: false } &&
         key.DeleteBehavior is DeleteBehavior.Restrict or DeleteBehavior.NoAction
             or DeleteBehavior.ClientSetNull or DeleteBehavior.SetNull;
+
+    // An optional key that refuses in the database — NoAction, Restrict — and that EF Core nulls on a tracked row instead.
+    private static bool Held(IForeignKey key) =>
+        key is { IsRequired: false, IsOwnership: false } &&
+        key.DeleteBehavior is DeleteBehavior.Restrict or DeleteBehavior.NoAction &&
+        !ReferenceClearing.Clears(key);
 
     private static bool References(EntityEntry dependent, IForeignKey key, EntityEntry principal)
     {

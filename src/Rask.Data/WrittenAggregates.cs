@@ -8,7 +8,8 @@ namespace Rask.Data;
 
 /// <summary>
 ///     The aggregates one <c>Db.Transaction</c> has written, each once: a saved child counts as its aggregate, and a
-///     table of infrastructure (<see cref="IInfrastructure" />) not at all.
+///     table of infrastructure (<see cref="IInfrastructure" />) not at all — nor an aggregate a delete cleared its
+///     reference in (<see cref="ReferenceClearing" />), which is that delete's own consequence.
 /// </summary>
 internal sealed class WrittenAggregates
 {
@@ -40,7 +41,8 @@ internal sealed class WrittenAggregates
         List<Staged> staged =
         [
             .. context.ChangeTracker.Entries()
-                .Where(static e => e.State is EntityState.Added or EntityState.Modified or EntityState.Deleted)
+                .Where(e => e.State is EntityState.Added or EntityState.Modified or EntityState.Deleted &&
+                            !ReferenceClearing.Cleared(context, e.Entity))
                 .Select(e => HasTemporaryKey(e) ? new Staged(null, e) : new Staged(RootsOf(context, e, 0), null)),
         ];
 
@@ -61,7 +63,8 @@ internal sealed class WrittenAggregates
         return
         [
             .. context.ChangeTracker.Entries()
-                .Where(static e => e.State is EntityState.Added or EntityState.Modified or EntityState.Deleted)
+                .Where(e => e.State is EntityState.Added or EntityState.Modified or EntityState.Deleted &&
+                            !ReferenceClearing.Cleared(context, e.Entity))
                 .SelectMany(e => RootsOf(context, e, 0))
                 .Where(seen.Add),
         ];

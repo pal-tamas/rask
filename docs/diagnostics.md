@@ -1,4 +1,4 @@
-# Rask diagnostics (RASK001–RASK151, RASK165–RASK169, RASK171–RASK215, RASK227–RASK230, RASK238–RASK245, RASK260–RASK269, RASK295–RASK296, RASK298–RASK304, RASK308–RASK309, RASK316–RASK322, RASK326, RASK349–RASK350, RASKVAL001–RASKVAL002)
+# Rask diagnostics (RASK001–RASK151, RASK165–RASK169, RASK171–RASK215, RASK227–RASK230, RASK238–RASK245, RASK260–RASK269, RASK295–RASK296, RASK298–RASK304, RASK308–RASK309, RASK316–RASK322, RASK326, RASK349–RASK350, RASK363, RASKVAL001–RASKVAL002)
 
 Every Rask diagnostic, what triggers it, and how to fix it. Errors block the build; warnings don't
 but flag a real problem; the hidden ones are informational, surfaced only as an IDE suggestion.
@@ -290,6 +290,7 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK326](#rask326) | Warning · quick-fix | The Id of an optional reference is read without proof it is set |
 | [RASK349](#rask349) | Error · quick-fix | Rask.Cqrs is retired |
 | [RASK350](#rask350) | Warning | An `[OffThread]` method is taken as a delegate |
+| [RASK363](#rask363) | Error | `ClearsOnDelete()` on a reference that cannot be empty |
 | [RASKVAL001](#raskval001) | Error | Two validators for the same model |
 | [RASKVAL002](#raskval002) | Warning | Validator cannot be constructed automatically |
 
@@ -5891,10 +5892,13 @@ public sealed class GasRefundClaim : Entity<GasRefundClaimId>   // a part of Gas
 }
 ```
 
-**Fix:** drop the `OnDelete(…)`. Across aggregates a **non-null** reference refuses the delete (`NoAction`, Rask's
-default for every reference that is no part); a **nullable** one is cleared by the deleted aggregate's event — for now a
-durable handler on the aggregate that holds it lets go of it (`static Task On(TransactionDeleted e) => …`), and until it
-has, the `NoAction` key refuses the delete as a non-null one does.
+**Fix:** drop the `OnDelete(…)`. Across aggregates every reference refuses the delete while it names the row — a
+**non-null** one and a **nullable** one alike (`NoAction`, Rask's default for every reference that is no part) — and the
+refusal is an `InUse` in Rask's own sentence naming who uses it: *The transaction cannot be deleted: a gas refund refers
+to it. Delete or change that gas refund first.* A nullable reference may say instead that it lets go:
+`b.Reference(c => c.Transaction).ClearsOnDelete()` — the delete then sets it to null on every row that names it, in the
+same save, and each aggregate it changed raises its `XUpdated` as an update of its own would. On a non-null reference
+that is [RASK363](#rask363).
 
 ## RASK322
 
@@ -5944,3 +5948,31 @@ Func<Task<string>> read = () => Workbooks.Ping();    // ✓ the call inside the 
 ```
 
 **Fix:** call the method inside a lambda. `nameof(Workbooks.Ping)` is no delegate and says nothing.
+
+## RASK363
+
+**`ClearsOnDelete()` on a reference that cannot be empty** · Error
+
+`b.Reference(x => x.Y).ClearsOnDelete()` sets the reference to null when the row it names is deleted, so it is only for
+a reference that may be empty, `BelongsTo<Y>?`. On a required `BelongsTo<Y>` there is nothing to clear it to. The model
+refuses the line as it is built too, with the same words.
+
+```csharp
+public sealed class Fueling : Aggregate<FuelingId>
+{
+    public BelongsTo<Vehicle> Vehicle { get; private set; }
+    public BelongsTo<Pump>? Pump { get; private set; }
+
+    public static void Configure(EntityTypeBuilder<Fueling> b)
+    {
+        b.Reference(f => f.Vehicle).ClearsOnDelete();   // ✗ RASK363
+        b.Reference(f => f.Pump).ClearsOnDelete();      // ✓ a pump's delete clears it, each fueling raises FuelingUpdated
+    }
+}
+```
+
+The message: *'f.Vehicle' cannot be empty, so a delete has nothing to clear it to — declare it BelongsTo<Vehicle>?,
+or drop ClearsOnDelete() and let the delete be refused while it is named.*
+
+**Fix:** declare the reference nullable when a fueling may outlive its vehicle, or drop `ClearsOnDelete()`: the vehicle's
+delete is then refused while a fueling names it, in Rask's sentence naming who uses it.

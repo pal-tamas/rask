@@ -1,0 +1,172 @@
+using System.Diagnostics.CodeAnalysis;
+using System.Linq.Expressions;
+using System.Reflection;
+using System.Runtime.CompilerServices;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
+using Microsoft.EntityFrameworkCore.Metadata;
+
+namespace Rask.Data;
+
+/// <summary>
+///     Clears every reference declared <c>b.Reference(f =&gt; f.Vehicle).ClearsOnDelete()</c> that names a row the save
+///     deletes: each referencing aggregate is loaded whole and its key set to null in the same save, so its rules are asked,
+///     its <c>Version</c> and stamps move, and it raises its <c>XUpdated</c> — as an update of its own would.
+/// </summary>
+/// <remarks>
+///     <para>
+///         Not a <c>SET NULL</c> in the database: a statement that clears the rows behind the save's back asks no rule,
+///         raises no event and bumps no version. The key stays <c>NoAction</c>, so a row the save did not clear — one written
+///         since the rows were read, or one of another tenant, which this tenant's save never reads — still refuses the
+///         delete, with the reference's sentence.
+///     </para>
+///     <para>
+///         Run first in the save, before its rules: a soft delete (<c>ISoftDeletes</c>) keeps its row, so nothing names a
+///         row that is gone and nothing is cleared. A soft-deleted referencing row is cleared too: it still holds the key.
+///     </para>
+///     <para>
+///         The aggregates a delete clears are the delete's own consequence, declared by the model: they are not counted
+///         as further aggregates of the save (<see cref="OneAggregatePerTransactionInterceptor" />).
+///     </para>
+/// </remarks>
+internal static class ReferenceClearing
+{
+    /// <summary>The foreign-key annotation <c>ClearsOnDelete()</c> writes.</summary>
+    internal const string Annotation = "Rask:ClearsOnDelete";
+
+    // An aggregate nests no deeper than this (AggregateChildren stops at the same depth).
+    private const int MaxDepth = 4;
+
+    // Captured from a real expression, then opened to its definition, so the trimmer can follow it.
+    private static readonly MethodInfo RowsMethod =
+        ((MethodCallExpression)((Expression<Func<DbContext, Task<List<object>>>>)(c => RowsOfAsync<object>(c, null!, default))).Body)
+        .Method.GetGenericMethodDefinition();
+
+    private static readonly MethodInfo ContainsMethod =
+        ((MethodCallExpression)((Expression<Func<IEnumerable<object>, object, bool>>)((values, value) => values.Contains(value))).Body)
+        .Method.GetGenericMethodDefinition();
+
+    // Each context's rows its last save cleared, and their aggregates' roots.
+    private static readonly ConditionalWeakTable<DbContext, HashSet<object>> ClearedBy = [];
+
+    /// <summary>Whether <paramref name="key" /> is a reference declared <c>ClearsOnDelete()</c>.</summary>
+    internal static bool Clears(IReadOnlyForeignKey key) => key.FindAnnotation(Annotation)?.Value is true;
+
+    /// <summary>Whether <paramref name="entity" /> is a row — or the root of one — the save of <paramref name="context" /> cleared.</summary>
+    internal static bool Cleared(DbContext? context, object entity) =>
+        context is not null && ClearedBy.TryGetValue(context, out var cleared) && cleared.Contains(entity);
+
+    /// <summary>Clears, in the save <paramref name="context" /> is about to run, every reference that clears to a row it deletes.</summary>
+    /// <param name="context">The context being saved.</param>
+    /// <param name="cancellationToken">Cancels the reads.</param>
+    internal static async Task ClearAsync(DbContext context, CancellationToken cancellationToken)
+    {
+        ClearedBy.Remove(context);
+
+        List<(IForeignKey Key, List<object> Values)>? work = null;
+        foreach (var group in context.ChangeTracker.Entries()
+                     .Where(static e => e.State == EntityState.Deleted && e.Metadata.FindProperty(Columns.DeletedAt) is null)
+                     .GroupBy(static e => e.Metadata))
+        {
+            foreach (var key in group.Key.GetReferencingForeignKeys().Where(static k => Clears(k) && k.Properties.Count == 1))
+            {
+                var principal = key.PrincipalKey.Properties[0].Name;
+                var values = group.Select(e => e.Property(principal).OriginalValue).OfType<object>().ToList();
+                if (values.Count > 0)
+                {
+                    (work ??= []).Add((key, values));
+                }
+            }
+        }
+
+        if (work is null)
+        {
+            return;
+        }
+
+        var cleared = new HashSet<object>(ReferenceEqualityComparer.Instance);
+        foreach (var (key, values) in work)
+        {
+            var column = key.Properties[0];
+            foreach (var row in await RowsAsync(context, key.DeclaringEntityType, column, values, cancellationToken).ConfigureAwait(false))
+            {
+                var entry = context.Entry(row);
+                if (entry.State == EntityState.Deleted)
+                {
+                    continue;
+                }
+
+                if (await RootAsync(context, entry, 0, cancellationToken).ConfigureAwait(false) is { } root)
+                {
+                    await AggregateChildren.LoadChildrenAsync(context, root.Entity, cancellationToken: cancellationToken).ConfigureAwait(false);
+                    cleared.Add(root.Entity);
+                }
+
+                entry.Property(column.Name).CurrentValue = null;
+                cleared.Add(row);
+            }
+        }
+
+        if (cleared.Count > 0)
+        {
+            ClearedBy.AddOrUpdate(context, cleared);
+        }
+    }
+
+    // The aggregate the row is part of — itself, or up its parents' keys — tracked, so its rules and its event see the change.
+    private static async Task<EntityEntry?> RootAsync(DbContext context, EntityEntry entry, int depth, CancellationToken cancellationToken)
+    {
+        if (entry.Entity is IAggregate)
+        {
+            return entry;
+        }
+
+        if (depth >= MaxDepth ||
+            entry.Metadata.GetForeignKeys().FirstOrDefault(ModelBuilderExtensions.IsChildKey) is not { Properties: [var held] } parent ||
+            parent.PrincipalKey.Properties is not [var parentKey] ||
+            entry.Property(held.Name).CurrentValue is not { } value)
+        {
+            return null;
+        }
+
+        var found = await RowsAsync(context, parent.PrincipalEntityType, parentKey, [value], cancellationToken).ConfigureAwait(false);
+        return found is [var principal] ? await RootAsync(context, context.Entry(principal), depth + 1, cancellationToken).ConfigureAwait(false) : null;
+    }
+
+    // The tracked rows of `type` whose `property` is one of `values`: the tenant's own, soft-deleted ones included.
+    [UnconditionalSuppressMessage("Trimming", "IL2060",
+        Justification = "Enumerable.Contains and the query are closed over mapped property and entity types, which EF Core already roots.")]
+    [UnconditionalSuppressMessage("AOT", "IL3050",
+        Justification = "As above: the arrays and generic methods are of a mapped property's or entity's type.")]
+    private static Task<List<object>> RowsAsync(
+        DbContext context, IEntityType type, IProperty property, List<object> values, CancellationToken cancellationToken)
+    {
+        var array = Array.CreateInstance(property.ClrType, values.Count);
+        for (var i = 0; i < values.Count; i++)
+        {
+            array.SetValue(values[i], i);
+        }
+
+        var row = Expression.Parameter(type.ClrType, "row");
+        var among = Expression.Call(
+            ContainsMethod.MakeGenericMethod(property.ClrType),
+            QueryParameter.Of(array, array.GetType()),
+            StoredProperty.Of(row, property));
+
+        return (Task<List<object>>)RowsMethod.MakeGenericMethod(type.ClrType)
+            .Invoke(null, [context, Expression.Lambda(among, row), cancellationToken])!;
+    }
+
+    private static async Task<List<object>> RowsOfAsync<[DynamicallyAccessedMembers(DataTrimming.Entity)] TEntity>(
+        DbContext context, LambdaExpression among, CancellationToken cancellationToken)
+        where TEntity : class
+    {
+        var rows = await context.Set<TEntity>()
+            .IgnoreQueryFilters([ModelBuilderExtensions.SoftDeleteFilter])
+            .Where((Expression<Func<TEntity, bool>>)among)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+        return [.. rows];
+    }
+}
