@@ -175,7 +175,7 @@ public sealed class ModelRulesFormTests
     public async Task A_conditional_problem_is_said_only_while_its_condition_holds()
     {
         var trip = new Trip { Name = "Coast", Stops = [new Stop { Km = 1 }, new Stop { Km = 2 }] };
-        var page = Page.Render(() => Form.Model(trip).OnSubmit(_ => trip.Saves++)[Validation.Summary]);
+        var page = Page.Render(() => Form.Model(trip).OnSubmit(_ => trip.Saves++)[Validation.Summary.Template(entries => Ul[entries.Select((e, i) => Li.Key(i)[e.Message])])]);
 
         await page.On("form").Submit("""{"form":{}}""");
         trip.Stops.Add(new Stop { Km = 3 });
@@ -256,7 +256,7 @@ public sealed class ModelRulesFormTests
             Validation.Message.Template(messages => P.Class("start")[messages[0]]).For(() => leg.Start),
             Input.Bind(() => leg.End).Id("end").Blur(),
             Validation.Message.Template(messages => P.Class("end")[messages[0]]).For(() => leg.End),
-            Validation.Summary
+            Validation.Summary.Template(entries => Ul[entries.Select((e, i) => Li.Key(i)[e.Message])])
         ]);
 
     private static Page Booked(Booking booking) =>
