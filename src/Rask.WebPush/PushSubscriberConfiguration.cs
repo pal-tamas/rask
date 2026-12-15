@@ -12,9 +12,8 @@ internal sealed class PushSubscriberConfiguration : IEntityTypeConfiguration<Pus
     {
         ValueObjectColumn.MapStamps(entity);
 
-        // Not versioned and never archived, mapped with or without ApplyRaskConventions.
+        // Not versioned, mapped with or without ApplyRaskConventions; it declares no ArchivedAt, so it is never archived.
         entity.Ignore(s => s.Version);
-        entity.Ignore(s => s.ArchivedAt);
         entity.HasKey(s => s.Id);
         entity.Property(s => s.Endpoint).HasMaxLength(2048).IsRequired();
         entity.Property(s => s.P256dh).HasMaxLength(512).IsRequired();

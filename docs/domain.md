@@ -3339,6 +3339,9 @@ await Lorry.Archive(id, version);    // generated, as Update is; the version onl
 await Lorry.Restore(id, version);
 ```
 
+An aggregate root opens them `public new`; a child opens them `internal new`, because a child changes only through its
+root — the aggregate is the transaction boundary.
+
 `ArchivedAt` is recognised by its name and its type, `Timestamp`, at any accessibility. A `private` or `protected` one is
 stamped, filtered and read-only all the same; it just cannot be queried or shown by app code outside the aggregate. One
 with a private setter, `{ get; private set; }`, is recognised too.
