@@ -1,11 +1,10 @@
-using Rask.Cqrs;
 using Rask.Values;
 using Rask.Wire;
 
 namespace Rask.Core.Forms;
 
-// What a model's own IRules.Rules() says, in the shapes its askers take: a form (RulesFieldValidator), a dispatched
-// command (RulesRequestValidator), the browser's check before an [OffThread] hop and an endpoint's (RaskApiValidation).
+// What a model's own IRules.Rules() says, in the shapes its askers take: a form (RulesFieldValidator), an entry's
+// request (RequestRules), a job's payload (PayloadValidator) and an endpoint's (RaskApiValidation).
 // One pass, so a rule is asked the same way wherever the model travels. A problem with a condition (Problem.When) counts
 // only while it holds, as an aggregate's does.
 internal static class ModelRules

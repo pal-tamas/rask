@@ -1,15 +1,15 @@
 namespace Rask.Values;
 
 /// <summary>
-///     The rules of a model that is no aggregate — a request an endpoint or a command takes, a form's or a filter's own
-///     model — written as an aggregate writes its <c>Rules()</c>: every problem at once, each under the member it names.
+///     The rules of a model that is no aggregate — a body an endpoint takes, an entry's request, a job's payload, a form's
+///     or a filter's own model — written as an aggregate writes its <c>Saving()</c>: every problem at once, each under the
+///     member it names.
 /// </summary>
 /// <remarks>
 ///     <para>
-///         Asked wherever the model travels, with nothing registered: by a <c>Form.Model(model)</c> as a field is committed
-///         and on submit, by a dispatched command before its handler runs (and before an <c>[OffThread]</c> one leaves the
-///         browser), and by a minimal API or a controller action that binds it, which answer <c>422</c> with the problems
-///         under <c>errors</c>.
+///         Asked wherever the model travels, with nothing registered: by a form over it as a field is committed and on
+///         submit, by an entry called with it, by <c>Jobs.Enqueue</c> for a payload, and by a minimal API or a controller
+///         action that binds it, which answer <c>422</c> with the problems under <c>errors</c>.
 ///     </para>
 ///     <para>
 ///         A single value's rule — a length, a range, a pattern — belongs to its value object, which refuses a bad value

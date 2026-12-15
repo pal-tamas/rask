@@ -89,7 +89,6 @@ minimal API or a controller that binds it, which answer the [422 problem](valida
 problem under its field ([a model's own rules](validation.md#a-models-own-rules-irules)). Unlike `.Validate(…)` on the
 form, which only that form asks, the rule is written once, on the type.
 
-<!-- demo:validation-model-rules -->
 
 ### Rules in a value object
 
