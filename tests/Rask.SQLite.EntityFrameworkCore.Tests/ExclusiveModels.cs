@@ -28,7 +28,7 @@ internal sealed class Booking
 
     public int RoomId { get; set; }
 
-    public Stretch Period { get; set; } = null!;
+    public required Stretch Period { get; set; }
 
     public string? Note { get; set; }
 
@@ -85,7 +85,7 @@ internal sealed class Slot
 
     public int Lane { get; set; }
 
-    public Stretch Period { get; set; } = null!;
+    public required Stretch Period { get; set; }
 }
 
 internal sealed class SlotContext(DbContextOptions options) : DbContext(options)
@@ -161,7 +161,7 @@ internal sealed class Meeting
 
     public int RoomId { get; set; }
 
-    public Stretch Period { get; set; } = null!;
+    public required Stretch Period { get; set; }
 }
 
 internal sealed class GeneratedKeyContext(DbContextOptions options) : RuledContext(options)
@@ -180,7 +180,7 @@ internal sealed class Shift
 
     public int EmployeeId { get; set; }
 
-    public Stretch Period { get; set; } = null!;
+    public required Stretch Period { get; set; }
 }
 
 internal sealed class CompositeKeyContext(DbContextOptions options) : RuledContext(options)

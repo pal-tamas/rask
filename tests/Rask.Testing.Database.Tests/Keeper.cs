@@ -22,7 +22,7 @@ public sealed class Keeper : Aggregate<Guid>, IBelongsTo<Ledger>
     public IReadOnlyList<KeeperBadge> Badges => _badges;
 
     public void Take(string code, DateTime from, DateTime? to, string note) =>
-        _badges.Add(KeeperBadge.For(new BadgeCode(code), HoldPeriod.Create(from, to, nameof(Badges)), note));
+        _badges.Add(KeeperBadge.For(BadgeCode.Create(code, nameof(Badges)), HoldPeriod.Create(from, to, nameof(Badges)), note));
 
     public void Annotate(string code, string note)
     {
@@ -70,7 +70,7 @@ public sealed class Quay : Aggregate<Guid>, IBelongsTo<Ledger>
     public IReadOnlyList<QuayLet> Lets => _lets;
 
     public void Let(string dock, DateOnly from, DateOnly to) =>
-        _lets.Add(QuayLet.For(new DockCode(dock), LetDays.Create(from, to, nameof(Lets))));
+        _lets.Add(QuayLet.For(DockCode.Create(dock, nameof(Lets)), LetDays.Create(from, to, nameof(Lets))));
 
     private static Quay Open() => new();
 }
