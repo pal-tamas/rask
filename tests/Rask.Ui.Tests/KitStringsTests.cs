@@ -349,6 +349,8 @@ public partial class KitStringsTests
         nameof(RaskString.ConnectionAuthenticating), nameof(RaskString.ConnectionSessionTimedOut),
         // A printed PDF's page numbers: Rask.Pdf writes them into the foot it hands Chromium.
         nameof(RaskString.PdfPageNumber),
+        // The unsaved-changes dialog's title: an app's layout gives it, `Ui.ConfirmLeave.Heading(RaskStrings.Get(…))`.
+        nameof(RaskString.ConfirmLeaveHeading),
     ];
 
     // Key → English, from every RaskStrings.Get in the kit's sources.
