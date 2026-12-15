@@ -826,7 +826,7 @@ public class OperationGeneratorTests
     }
 
     [Fact]
-    public void A_parameter_tells_its_field_its_own_kind_over_a_moment_value_object_and_a_plain_moment()
+    public void A_moment_value_object_parameter_tells_its_field_its_kind_and_a_plain_moment_is_told_nothing_more()
     {
         var run = RunWithForms(Delivering);
 
@@ -834,7 +834,7 @@ public class OperationGeneratorTests
 
         Assert.Empty(run.GeneratedCompileErrors());
         Assert.Contains("\"DeliveredAt\" => global::Shop.WallMoment.__Field,", forms, StringComparison.Ordinal);
-        Assert.Contains("\"InvoicedAt\" => new global::Rask.Core.Forms.FieldShape(global::Rask.Core.Forms.FieldKind.Moment),", forms, StringComparison.Ordinal);
+        Assert.DoesNotContain("\"InvoicedAt\" => new", forms, StringComparison.Ordinal);
         Assert.DoesNotContain("InputType.Date", forms, StringComparison.Ordinal);
     }
 
