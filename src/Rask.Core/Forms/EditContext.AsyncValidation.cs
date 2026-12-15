@@ -46,7 +46,7 @@ public sealed partial class EditContext
             cancellationToken.ThrowIfCancellationRequested();
         }
 
-        // Attribute-driven validators (DataAnnotations, FluentValidation, …) follow,
+        // Registered validators (a store's rules, the model's own Rules()) follow,
         // in registration order — sync first, then async. First-error-wins gates each
         // validator so a field that's already flagged stays tied to the earliest rule.
         foreach (var v in _validators)

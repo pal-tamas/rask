@@ -393,8 +393,7 @@ public sealed partial class RaskApp
         // Mapped into a group rather than straight onto the app, so the validation convention reaches
         // every minimal API this app writes. There is no such thing as a global endpoint filter in
         // ASP.NET — a convention only reaches what is mapped into the group carrying it — so without this
-        // an AbstractValidator<T> would run on a controller and silently not on a MapPost next to it,
-        // which is precisely the failure the battery exists to remove. An empty prefix changes no route.
+        // a body's Rules() would run on a controller and silently not on a MapPost next to it. An empty prefix changes no route.
         if (_endpoints.Count > 0)
         {
             var group = app.MapGroup(string.Empty);

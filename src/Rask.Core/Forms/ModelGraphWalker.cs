@@ -5,15 +5,13 @@ using System.Reflection;
 
 namespace Rask.Core.Forms;
 
-// Reflective traversal helpers shared by the opt-in validator packages so a single
-// `DataAnnotationsValidator()` / `FluentValidationValidator(...)` at the top of a form
-// covers nested sub-objects and collection items without per-level opt-in.
+// Reflective traversal of a model graph: a form's or a request's nested objects and collection items, reached without
+// per-level opt-in.
 //
 // Trim safety: the model graph is reflected over at runtime. Consumers must preserve the
 // public properties of every reachable model type — typically through
-// `[DynamicallyAccessedMembers]` on the binding source or a TrimmerRoot descriptor. The
-// guidance for the root model in Rask.Validation.DataAnnotations applies to every nested
-// type too.
+// `[DynamicallyAccessedMembers]` on the binding source or a TrimmerRoot descriptor — for every
+// nested type as for the root.
 public static class ModelGraphWalker
 {
     // Bounds on one walk, which runs on every validation. A model is a form's worth of objects; past these it is an
@@ -26,11 +24,11 @@ public static class ModelGraphWalker
     // most once (cycle-safe via reference equality). Leaves — primitives, strings, enums,
     // decimals, DateTime/DateOnly/TimeOnly/TimeSpan, Guid, Uri, and their nullable variants —
     // are not yielded and do not propagate the walk; collections themselves *are* yielded,
-    // but TryValidateObject on a List<T> is a no-op so this is harmless.
+    // and have nothing of their own to ask.
     [UnconditionalSuppressMessage("Trimming", "IL2026",
         Justification = "Walks the user's model graph via reflection. The consumer is responsible for " +
                         "preserving the public properties of every reachable model type — same constraint " +
-                        "as the root-model rule documented in Rask.Validation.DataAnnotations.")]
+                        "as for the root model.")]
     [UnconditionalSuppressMessage("Trimming", "IL2075",
         Justification = "GetProperties on each visited object's runtime type — see IL2026 justification.")]
     public static IEnumerable<object> Walk(object root)
@@ -74,18 +72,11 @@ public static class ModelGraphWalker
     }
 
     // What is never walked into: a query (enumerating it runs it — a DbSet, an IQueryable navigation), reflection's
-    // own objects (a Type's properties reach every assembly loaded), a delegate, a stream, a task, a type marked
-    // [SkipValidation], and EF's lazy loader (it leads to the DbContext).
+    // own objects (a Type's properties reach every assembly loaded), a delegate, a stream, a task, and EF's lazy loader
+    // (it leads to the DbContext).
     private static bool IsOpaque(object value) =>
         value is IQueryable or MemberInfo or Assembly or Delegate or Stream or Task
-        || Skips(value.GetType())
         || UnloadedNavigation.IsLoader(value.GetType());
-
-    // Rask's [SkipValidation], or ASP.NET Core's (Microsoft.Extensions.Validation) — matched by name, so neither
-    // package needs the other.
-    private static bool Skips(MemberInfo member) =>
-        member.GetCustomAttributes(inherit: true)
-            .Any(static a => a is SkipValidationAttribute || string.Equals(a.GetType().Name, nameof(SkipValidationAttribute), StringComparison.Ordinal));
 
     private static void ReportCapped(object root) =>
         Diagnostics.RaskDiagnostics.ReportOnce(
@@ -96,7 +87,7 @@ public static class ModelGraphWalker
                   + "were not validated. A form's model is what the form edits: give it its own type rather than an "
                   + "entity whose navigations reach the rest of the database.");
 
-    // Resolves a FluentValidation-style property path (e.g. "Address.Street", "Items[0].Name",
+    // Resolves a property path (e.g. "Address.Street", "Items[0].Name",
     // "Settings[\"smtp\"].Host") against `root`. Returns (owner, terminalPropertyName) when the
     // path lands on a property access. Returns null when:
     //   - the path is empty / null,
@@ -185,12 +176,11 @@ public static class ModelGraphWalker
         var type = instance.GetType();
         foreach (var prop in type.GetProperties(BindingFlags.Instance | BindingFlags.Public))
         {
-            // A leaf leads nowhere, so it is not read at all; nor is what is marked [SkipValidation], nor an EF
-            // navigation that is not loaded (reading it would load it — UnloadedNavigation).
+            // A leaf leads nowhere, so it is not read at all; nor is an EF navigation that is not loaded (reading it
+            // would load it — UnloadedNavigation).
             if (prop.GetIndexParameters().Length > 0
                 || !prop.CanRead
                 || IsLeaf(prop.PropertyType)
-                || Skips(prop)
                 || UnloadedNavigation.Is(instance, prop))
             {
                 continue;

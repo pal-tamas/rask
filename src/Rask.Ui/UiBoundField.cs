@@ -22,8 +22,8 @@ namespace Rask;
 ///         placeholder its <c>[Display(Prompt)]</c>; each step of the same name wins. <c>[Editable(false)]</c> makes a text
 ///         or number input read-only and every other control disabled, and so does a member the signed-in user may not
 ///         write (the generated <c>Update</c>'s, under <c>[Authorize]</c>). A <c>DateTime</c> its shape says is a day
-///         (<c>[DataType(DataType.Date)]</c>, a <see cref="FieldKind.Day" /> shape) is a <c>Ui.DatePicker</c> alone, a day
-///         picked keeping the time of day the value had; <c>[DataType(DataType.MultilineText)]</c> a textarea, and <c>[UIHint]</c> picks
+///         (a <see cref="FieldKind.Day" /> shape) is a <c>Ui.DatePicker</c> alone, a day picked keeping the time of day the
+///         value had; a <c>Multiline</c> value object a textarea, and <c>[UIHint]</c> picks
 ///         the kit control of that name where it fits (<see cref="FieldHints" />): a <c>Ui.Switch</c> for a <c>bool</c>, a
 ///         <c>Ui.RadioGroup</c> for an enum. <c>Ui.Field[…]</c> with parts of your own is still the field you compose by hand.
 ///     </para>
@@ -48,8 +48,8 @@ public sealed partial class UiBoundField<T> : Component
     public string? Badge { get; set; }
 
     /// <summary>
-    ///     Text drawn as a <c>Ui.Textarea</c> rather than a <c>Ui.Input</c>. Unset, a member that is
-    ///     <c>[DataType(DataType.MultilineText)]</c> is drawn as one; false keeps it an input.
+    ///     Text drawn as a <c>Ui.Textarea</c> rather than a <c>Ui.Input</c>. Unset, a member that holds a
+    ///     <c>Multiline</c> value object is drawn as one; false keeps it an input.
     /// </summary>
     public bool? Multiline { get; set; }
 

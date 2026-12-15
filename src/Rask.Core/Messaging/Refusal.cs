@@ -1,4 +1,3 @@
-using System.ComponentModel.DataAnnotations;
 using System.Reflection;
 using Rask.Values;
 using Rask.Wire;
@@ -6,7 +5,7 @@ using Rask.Wire;
 namespace Rask.Core.Messaging;
 
 // The app's own code saying no, in sentences written for the person at the screen: the field failures a
-// store or a rule throws, or a DataAnnotations ValidationException. A form places what it can under its
+// store or a rule throws. A form places what it can under its
 // fields and in its own messages; what is left, and all of it from a handler outside a form, is one toast.
 internal static class Refusal
 {
@@ -19,8 +18,6 @@ internal static class Refusal
         // A body a value object refused as it was read, inside what the host wraps a body it could not take in.
         { InnerException: RefusedJsonValueException refused } => refused.Failures,
 
-        // Exactly that type: a subclass is the app's own exception, and what it means is the app's to say.
-        ValidationException refusal when refusal.GetType() == typeof(ValidationException) => [Failure(refusal)],
         AggregateException many => many.Flatten().InnerExceptions.Select(Find).FirstOrDefault(found => found is not null),
         TargetInvocationException { InnerException: { } inner } => Find(inner),
         _ => null,
@@ -48,11 +45,4 @@ internal static class Refusal
     /// <summary>What each failure came from, for the log: the rule or index it names, else its fields.</summary>
     internal static string Sources(IEnumerable<FieldFailure> failures) =>
         string.Join(", ", failures.Select(failure => failure.Source ?? string.Join('+', failure.Fields ?? [])));
-
-    private static FieldFailure Failure(ValidationException refusal)
-    {
-        var result = refusal.ValidationResult;
-        return new FieldFailure(
-            result?.ErrorMessage ?? refusal.Message, [.. result?.MemberNames ?? []], Source: nameof(ValidationException));
-    }
 }

@@ -2,7 +2,6 @@ using System.Buffers;
 using System.Reflection;
 using System.Text;
 using System.Text.Json;
-using FluentValidation;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.Metadata;
@@ -16,38 +15,24 @@ namespace Rask;
 
 // Validation on the HTTP seam, and why it is shaped like this.
 //
-// A form and a dispatched request both run two passes: the model's DataAnnotations attributes, then the
-// AbstractValidator<T> discovered for its type. An endpoint used to run neither half of the second one —
-// an AbstractValidator<T> did not run on a controller action or a minimal API, and no ASYNC rule ran
-// anywhere, because MVC's ModelState/IModelValidator and Validator.TryValidateObject are both
-// synchronous and a MustAsync rule cannot ride a synchronous pass. That is the whole reason the two
-// filters below are asynchronous.
+// A body's single values are its value objects', refused as the JSON is read (UseRefusedBodies); what is about several
+// members together, or has to ask the store, is the body's own IRules.Rules() — asynchronous, which is why the two
+// filters below are. The same rules a form over the type and a job's payload are asked.
 //
-// Where this lives: in the host, beside the built-in request validators in RequestValidators.cs, because the two
-// engines are Rask.Core (DataAnnotations) and Rask.Validation.FluentValidation, and this package already references
-// both. The endpoints are the app's own ASP.NET minimal APIs and controllers.
+// Two seams, two mechanisms, ONE failure shape — the 422 documented at docs/validation.md#rejected:
 //
-// Two seams, two mechanisms, ONE failure shape — the 422 documented at docs/validation.md#rejected, so a
-// client written against remote dispatch works unchanged against an endpoint.
+//   controllers    ModelState (model binding's own failures) + this IAsyncActionFilter for the body's rules,
+//                  merged into one document.
 //
-//   controllers    ModelState (the app's AddControllers(), the platform's own synchronous pass)
-//                  + this IAsyncActionFilter for the discovered validator, merged into one document.
+//   minimal APIs   this endpoint filter.
 //
-//   minimal APIs   this endpoint filter, running BOTH passes.
-//
-// The minimal-API half deliberately does NOT switch on .NET 10's AddValidation(). That was the first
-// design, and it was measured rather than assumed: the filter AddValidation() installs is OUTERMOST —
-// outside every filter a group or a route can add — so it short-circuits before anything of ours runs,
-// and it answers `application/json` with `{"title":…,"errors":…}`, carrying neither `status` nor `type`.
-// A body that failed a [Required] would therefore never reach the async pass at all (the exact
-// "my rule silently never ran" failure this exists to remove) and would answer in a shape no Rask client
-// branches on, with no supported hook anywhere to reshape it. Running the attribute pass ourselves —
-// through DataAnnotationsFieldValidator, the same engine a form and a dispatched request use — costs one
-// walk of the model graph and gives one merged document instead of two rival ones.
+// The minimal-API half deliberately does NOT switch on .NET's AddValidation(): the filter it installs is OUTERMOST, so
+// it would short-circuit before anything of ours runs and answer in a shape no Rask client branches on. The group's
+// DisableValidation() keeps it out of the way.
 
 /// <summary>
-///     Validation for HTTP endpoints: the <c>AbstractValidator&lt;T&gt;</c> discovered for a request
-///     type, and every asynchronous rule in it, applied to controller actions and minimal APIs alike.
+///     Validation for HTTP endpoints: a body's own <c>IRules.Rules()</c>, and a value object refused as the body was
+///     read, answered with one 422 on controller actions and minimal APIs alike.
 ///     <para>
 ///         Wired for you by the <c>Rask</c> package, always.
 ///     </para>
@@ -104,9 +89,8 @@ public static class RaskApiValidation
     }
 
     /// <summary>
-    ///     Validates the bodies a minimal API endpoint binds, with the model's DataAnnotations attributes
-    ///     and the <c>AbstractValidator&lt;T&gt;</c> discovered for its type, rejecting a failure with the
-    ///     422 documented at <c>docs/validation.md#rejected</c>.
+    ///     Validates the bodies a minimal API endpoint binds with their own <c>IRules.Rules()</c>, rejecting a failure
+    ///     with the 422 documented at <c>docs/validation.md#rejected</c>.
     /// </summary>
     /// <typeparam name="TBuilder">The endpoint, group or route builder being conventioned.</typeparam>
     /// <param name="builder">What to attach the filter to.</param>
@@ -129,8 +113,8 @@ public static class RaskApiValidation
     {
         ArgumentNullException.ThrowIfNull(builder);
 
-        // .NET's own endpoint validation (AddValidation(), which an app calls to configure its localized messages)
-        // steps aside here: this filter runs the same attributes and answers in the one shape a Rask client reads.
+        // .NET's own endpoint validation (AddValidation()) steps aside here: this filter answers in the one shape a Rask
+        // client reads.
         return builder.DisableValidation().AddEndpointFilter(ValidateEndpointAsync);
     }
 
@@ -193,9 +177,8 @@ public static class RaskApiValidation
         EndpointFilterInvocationContext context, EndpointFilterDelegate next)
     {
         var http = context.HttpContext;
-        var services = http.RequestServices;
         var parameters = http.GetEndpoint()?.Metadata.GetMetadata<MethodInfo>()?.GetParameters();
-        var isService = services.GetService<IServiceProviderIsService>();
+        var isService = http.RequestServices.GetService<IServiceProviderIsService>();
 
         Dictionary<string, List<string>>? errors = null;
 
@@ -212,29 +195,10 @@ public static class RaskApiValidation
                 continue;
             }
 
-            // The attribute pass. A minimal API has no ModelState, so unlike the controller filter this
-            // one runs it — the same DataAnnotationsFieldValidator a form and a dispatched request use.
-            foreach (var entry in await DataAnnotationsFieldValidator.ValidateAwaited(argument, services, http.RequestAborted)
-                         .ConfigureAwait(false))
-            {
-                Add(ref errors, entry.Field, entry.Message);
-            }
-
-            // The model's own Rules() (IRules), the same pass a form and a dispatched request ask.
+            // The model's own Rules() (IRules), the same pass a form and a job's payload are asked.
             foreach (var error in await ModelRules.ErrorsOf(argument, http.RequestAborted).ConfigureAwait(false))
             {
                 Add(ref errors, error.Field, error.Message);
-            }
-
-            var failures = await DiscoveredAsync(argument, services, http.RequestAborted)
-                .ConfigureAwait(false);
-
-            if (failures is not null)
-            {
-                foreach (var (field, message) in failures)
-                {
-                    Add(ref errors, field, message);
-                }
             }
         }
 
@@ -244,13 +208,12 @@ public static class RaskApiValidation
     }
 
     // MVC's own pipeline, because a controller is not an endpoint-filter endpoint: its filters run
-    // inside the one RequestDelegate MVC installs, and ModelState is where the platform's synchronous
-    // pass has already put its findings by the time this runs.
+    // inside the one RequestDelegate MVC installs, and ModelState is where model binding has already
+    // put its findings by the time this runs.
     private sealed class ActionFilter : IAsyncActionFilter
     {
-        // The platform's synchronous pass, already run: the app's AddControllers() (DataAnnotations included) put every
-        // [Required]/[Range] failure here, and model binding put its own conversion failures here
-        // too. Carried over rather than repeated, so a field never reports the same rule twice.
+        // Model binding's own failures, already found: a conversion that failed, a body that would not read. Carried
+        // over into the one document.
         private static void CarryOverModelState(ActionExecutingContext context, ref Dictionary<string, List<string>>? errors)
         {
             foreach (var (field, entry) in context.ModelState)
@@ -286,8 +249,7 @@ public static class RaskApiValidation
             ArgumentNullException.ThrowIfNull(next);
 
             var http = context.HttpContext;
-            var services = http.RequestServices;
-            var isService = services.GetService<IServiceProviderIsService>();
+            var isService = http.RequestServices.GetService<IServiceProviderIsService>();
 
             Dictionary<string, List<string>>? errors = null;
 
@@ -303,17 +265,6 @@ public static class RaskApiValidation
                 foreach (var error in await ModelRules.ErrorsOf(argument, http.RequestAborted).ConfigureAwait(false))
                 {
                     Add(ref errors, error.Field, error.Message);
-                }
-
-                var failures = await DiscoveredAsync(argument, services, http.RequestAborted)
-                    .ConfigureAwait(false);
-
-                if (failures is not null)
-                {
-                    foreach (var (field, message) in failures)
-                    {
-                        Add(ref errors, field, message);
-                    }
                 }
             }
 
@@ -335,40 +286,8 @@ public static class RaskApiValidation
 
     // ---- the shared pass -----------------------------------------------------------------------
 
-    // The discovered AbstractValidator<T>, run ASYNCHRONOUSLY. This is the half neither seam had: a
-    // MustAsync rule — "is this reference already used?" — is the common reason to reach for
-    // FluentValidation at all, and it cannot ride ModelState or Validator.TryValidateObject.
-    private static async ValueTask<List<KeyValuePair<string, string>>?> DiscoveredAsync(
-        object model, IServiceProvider services, CancellationToken cancellationToken)
-    {
-        if (RaskValidators.Find(model.GetType()) is not { } factory
-            || factory(services) is not IValidator validator)
-        {
-            return null;
-        }
-
-        var result = await validator
-            .ValidateAsync(new ValidationContext<object>(model), cancellationToken)
-            .ConfigureAwait(false);
-
-        if (result.IsValid)
-        {
-            return null;
-        }
-
-        var failures = new List<KeyValuePair<string, string>>(result.Errors.Count);
-        foreach (var failure in result.Errors)
-        {
-            failures.Add(new KeyValuePair<string, string>(
-                failure.PropertyName ?? string.Empty, failure.ErrorMessage));
-        }
-
-        return failures;
-    }
-
     // Which bound arguments are things the CALLER supplied. Everything else — the DbContext, the
-    // HttpContext, a ClaimsPrincipal — is the container's, and walking a DbContext's object graph with
-    // DataAnnotations would be a performance disaster and a correctness one.
+    // HttpContext, a ClaimsPrincipal — is the container's, and asking it for rules would be a mistake.
     //
     // IServiceProviderIsService is the same question minimal APIs ask themselves when deciding whether a
     // parameter comes from DI, and asking it costs nothing: unlike GetService it resolves nothing.
@@ -377,8 +296,7 @@ public static class RaskApiValidation
     {
         var type = argument.GetType();
 
-        // Nothing to walk: a primitive, a string or an enum has no properties carrying rules, and no
-        // AbstractValidator<T> is written for one.
+        // Nothing to ask: a primitive, a string or an enum has no rules of its own.
         if (type.IsPrimitive || type.IsEnum || argument is string)
         {
             return false;

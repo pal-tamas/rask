@@ -32,7 +32,7 @@ namespace Rask;
 /// <para>
 /// A model that keeps the day and the time apart binds both: <c>Ui.DayAndTime.Bind(() =&gt; m.Day, () =&gt; m.Time)</c>,
 /// a <c>DateOnly?</c> and a <c>TimeOnly?</c> (<see cref="UiDayAndTimeSteps" />). Each part then says its own member's
-/// messages under itself — the model's attributes, a FluentValidation rule or a rule of the day on either member, a
+/// messages under itself — a value object's rule, a model's Rules() or a rule of the day on either member, a
 /// half-typed part — so the pair can say two. The time is disabled until a day is given, and a day taken away
 /// empties the time and disables it again. <c>AfterBind</c> hears the moment the two make; <c>Validate</c> and
 /// <c>OnChange</c> are the one-member binding's.

@@ -114,10 +114,6 @@ public static class RaskStrings
         return string.Format(culture, text, arg0, arg1, arg2);
     }
 
-    // Whether the visitor's language has a translation for the key: the app's or a library's. What a caller asks
-    // that keeps a text of someone else's — .NET's English for a DataAnnotations attribute — where there is none.
-    internal static bool Translates(RaskString key) => Translation(key) is not null;
-
     /// <summary>Test-only: forgets every registered source.</summary>
     internal static void ResetForTests()
     {
@@ -127,7 +123,7 @@ public static class RaskStrings
 
     // The app's translation, else the first library's, else nothing, in culture's language — the visitor's when
     // that is null. An app with no catalog and no languages of its own — the common case — pays three reads here
-    // and never asks for the culture. Internal for a caller that is told the language: FluentValidation's.
+    // and never asks for the culture.
     internal static string? Translation(RaskString key, CultureInfo? culture = null)
     {
         var app = Source;

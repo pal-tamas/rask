@@ -15,8 +15,8 @@ namespace Rask;
 ///         Every sentence is a <c>RaskString</c> key, so it reads the app's <c>RaskStrings</c> catalog, then the
 ///         kit's own Hungarian, then the English: <see cref="Required" /> is
 ///         <see cref="RaskString.ValidationRequired" />, <see cref="TooLong" /> is
-///         <see cref="RaskString.ValidationTooLong" />. The same keys word a <c>[Required]</c> or a
-///         <c>[StringLength]</c> on a model, so a rule written here and an attribute say one thing.
+///         <see cref="RaskString.ValidationTooLong" />. The same keys word a value object's rules and a save past a
+///         column's length, so a rule written here and a type's say one thing.
 ///     </para>
 /// </remarks>
 public static class Rules
