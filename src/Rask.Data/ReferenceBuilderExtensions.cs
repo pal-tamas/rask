@@ -72,7 +72,8 @@ public static class ReferenceBuilderExtensions
     ///     Only for a reference that may be empty (<c>BelongsTo&lt;Vehicle&gt;?</c>); on a required one it is the error
     ///     RASK363. The database key stays <c>NoAction</c> — no migration — so a row the save did not clear, one of another
     ///     tenant or one written meanwhile, still refuses the delete. Without it, a delete of a row still named is refused
-    ///     with the sentence naming who uses it.
+    ///     with the sentence naming who uses it. The delete's permission covers the cleared references: clearing does not
+    ///     ask the referencing aggregate's own <c>[Authorize]</c>, as Rails' <c>dependent: :nullify</c> does not.
     /// </remarks>
     /// <exception cref="InvalidOperationException">The reference cannot be empty.</exception>
     public static ReferenceCollectionBuilder<TTarget, TEntity> ClearsOnDelete<TTarget, TEntity>(

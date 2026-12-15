@@ -25,15 +25,17 @@ internal static class TrackedReferenceRefusal
     /// </exception>
     internal static void Remove(DbContext context, object entity)
     {
-        // Looked up first: a refused Remove leaves the tracker part-way through the change.
+        // Looked up first: a refused Remove leaves the tracker part-way through the change. The aggregate's parts go with
+        // it, so a row that names one of them is asked about as one that names the root is.
         var deleted = context.Entry(entity);
-        var tracked = TrackedReferences(context, deleted);
+        var parts = WithParts(context, deleted, 0).ToList();
+        var tracked = TrackedReferences(context, parts, Severs);
 
         // An optional reference EF Core would clear on its own, writing a row of another aggregate behind its back: the
         // database's refusal, said before it is asked. One declared ClearsOnDelete() is cleared by the save instead.
         // A soft delete keeps the row, and nothing names a row that is gone.
         if (deleted.Metadata.FindProperty(Columns.DeletedAt) is null &&
-            TrackedReferences(context, deleted, Held) is { Count: > 0 } held && Sentence(deleted.Metadata, held) is { } refusal)
+            TrackedReferences(context, parts, Held) is { Count: > 0 } held && Sentence(deleted.Metadata, held) is { } refusal)
         {
             throw new InUse([refusal]);
         }
@@ -62,21 +64,50 @@ internal static class TrackedReferenceRefusal
             : null;
     }
 
-    // The relationships EF Core severs on a delete and cannot — required, and not cascading — that have a
-    // tracked row on the other end. Not scanned at all for an entity nothing refers to that way.
-    private static List<IForeignKey> TrackedReferences(DbContext context, EntityEntry deleted) =>
-        TrackedReferences(context, deleted, Severs);
-
-    private static List<IForeignKey> TrackedReferences(DbContext context, EntityEntry deleted, Func<IForeignKey, bool> which)
+    // The relationships of `which` kind that have a tracked row — one that is no part of the deleted aggregate — on the
+    // other end of the root or of one of its parts. Not scanned at all for an aggregate nothing refers to that way.
+    private static List<IForeignKey> TrackedReferences(DbContext context, List<EntityEntry> parts, Func<IForeignKey, bool> which)
     {
-        var severed = deleted.Metadata.GetReferencingForeignKeys().Where(which).ToList();
-        if (severed.Count == 0)
+        var keyed = parts
+            .SelectMany(part => part.Metadata.GetReferencingForeignKeys().Where(which).Select(key => (Key: key, Part: part)))
+            .ToList();
+        if (keyed.Count == 0)
         {
             return [];
         }
 
-        var entries = context.ChangeTracker.Entries().Where(static entry => entry.State != EntityState.Deleted).ToList();
-        return severed.FindAll(key => entries.Exists(entry => References(entry, key, deleted)));
+        var own = new HashSet<object>(parts.Select(static p => p.Entity), ReferenceEqualityComparer.Instance);
+        var entries = context.ChangeTracker.Entries()
+            .Where(entry => entry.State != EntityState.Deleted && !own.Contains(entry.Entity))
+            .ToList();
+        return [.. keyed.Where(k => entries.Exists(entry => References(entry, k.Key, k.Part))).Select(static k => k.Key).Distinct()];
+    }
+
+    // The root and every part it holds as the context tracks them now, as deep as an aggregate nests.
+    private static IEnumerable<EntityEntry> WithParts(DbContext context, EntityEntry entry, int depth)
+    {
+        yield return entry;
+        if (depth >= 4)
+        {
+            yield break;
+        }
+
+        foreach (var navigation in entry.Metadata.GetNavigations()
+                     .Where(static n => n.IsCollection && AggregateChildren.IsChild(n.TargetEntityType.ClrType)))
+        {
+            if (entry.Collection(navigation.Name).CurrentValue is not { } children)
+            {
+                continue;
+            }
+
+            foreach (var child in children)
+            {
+                foreach (var part in WithParts(context, context.Entry(child), depth + 1))
+                {
+                    yield return part;
+                }
+            }
+        }
     }
 
     private static bool Severs(IForeignKey key) =>

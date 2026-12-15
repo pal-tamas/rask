@@ -117,3 +117,23 @@ public sealed class CdSkiff : Aggregate<Guid>, IUpdatable, IDeletable, IBelongsT
 
     public static void Configure(EntityTypeBuilder<CdSkiff> b) => b.Reference(x => x.KeptAt).ClearsOnDelete();
 }
+
+/// <summary>A bollard holding a tug's line or none, saying nothing of a delete: the tug — and its line — stays while it holds it.</summary>
+public sealed class CdBollard : Aggregate<Guid>, IDeletable
+{
+    private CdBollard() { } // EF materialization
+
+    public BelongsTo<CdTugLine>? Holds { get; private set; }
+
+    public static CdBollard Holding(CdTugLine line) => new() { Holds = line };
+}
+
+/// <summary>A cleat that always belongs to one tug's line: required, so the tug stays while it is there.</summary>
+public sealed class CdCleat : Aggregate<Guid>, IDeletable
+{
+    private CdCleat() { } // EF materialization
+
+    public BelongsTo<CdTugLine> Line { get; private set; }
+
+    public static CdCleat On(CdTugLine line) => new() { Line = line };
+}

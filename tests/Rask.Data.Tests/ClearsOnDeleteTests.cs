@@ -66,6 +66,53 @@ public sealed class ClearsOnDeleteTests : IDisposable
     }
 
     [Fact]
+    public async Task A_tracked_nullable_reference_to_a_part_the_delete_takes_along_is_refused_never_cleared()
+    {
+        await using var database = await Start();
+        var berth = await Seed(database, CdBerth.Named("north"));
+        var tug = await Seed(database, CdTug.TiedTo("tow", berth, lines: 1));
+        await Seed(database, CdBollard.Holding(tug.Lines.Single()));
+        var bollard = await database.Context.Set<CdBollard>().SingleAsync(Token);
+
+        var refused = await Assert.ThrowsAsync<InUse>(
+            () => GeneratedModelWrites.Delete<CdTug>(tug.Id, version: null, database.Context, Token));
+
+        Assert.Equal(SentenceOf<CdBollard>(database), Assert.Single(refused.Failures).Message);
+        Assert.Equal(tug.Lines.Single().Id, database.Context.Entry(bollard).Property("HoldsId").CurrentValue);
+        Assert.NotEqual(EntityState.Modified, database.Context.Entry(bollard).State);
+    }
+
+    [Fact]
+    public async Task A_tracked_required_reference_to_a_part_the_delete_takes_along_is_the_InUse_refusal_not_EF_Cores_exception()
+    {
+        await using var database = await Start();
+        var berth = await Seed(database, CdBerth.Named("north"));
+        var tug = await Seed(database, CdTug.TiedTo("tow", berth, lines: 1));
+        await Seed(database, CdCleat.On(tug.Lines.Single()));
+        await database.Context.Set<CdCleat>().SingleAsync(Token);
+
+        var refused = await Assert.ThrowsAsync<InUse>(
+            () => GeneratedModelWrites.Delete<CdTug>(tug.Id, version: null, database.Context, Token));
+
+        Assert.Equal(SentenceOf<CdCleat>(database), Assert.Single(refused.Failures).Message);
+    }
+
+    [Fact]
+    public async Task An_untracked_reference_to_a_part_the_delete_takes_along_is_refused_by_the_database_with_the_sentence()
+    {
+        await using var database = await Start();
+        var berth = await Seed(database, CdBerth.Named("north"));
+        var tug = await Seed(database, CdTug.TiedTo("tow", berth, lines: 1));
+        await Seed(database, CdBollard.Holding(tug.Lines.Single()));
+
+        var refused = await Assert.ThrowsAsync<InUse>(
+            () => GeneratedModelWrites.Delete<CdTug>(tug.Id, version: null, cancellationToken: Token));
+
+        Assert.Equal(SentenceOf<CdBollard>(database), Assert.Single(refused.Failures).Message);
+        Assert.Equal(1, await Count<CdTug>(database));
+    }
+
+    [Fact]
     public async Task ClearsOnDelete_nulls_every_referencing_row_and_each_aggregate_raises_its_update()
     {
         await using var database = await Start();

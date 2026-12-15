@@ -1142,9 +1142,13 @@ mert tankolás hivatkozik rá. …*). A **nullable** reference may say that it l
 `Configure`: `b.Reference(f => f.Vehicle).ClearsOnDelete()`. Deleting the vehicle then sets `Vehicle` to null on every
 fueling that names it, in the same save: each fueling is loaded whole, its rules asked (`Updating(changed)` is told
 `Vehicle` changed), its `Version` moved, and it raises its `FuelingUpdated` — as an update of its own would. The
+delete's permission covers the cleared references: clearing does not ask the fueling's own `[Authorize]`, as Rails'
+`dependent: :nullify` does not. The
 key stays `NoAction` in the database (no migration), so a row the save did not clear — another tenant's, or one written
 meanwhile — still refuses the delete. `DeleteWhere` of a type a clearing reference names is refused (one statement
-raises no event per row); a soft delete (`ISoftDeletes`) keeps the row and clears nothing. `ClearsOnDelete()` on a
+raises no event per row); a soft delete (`ISoftDeletes`) keeps the row and clears nothing. A reference to a **part** the
+delete takes along — a fueling naming one of the deleted pump's pistols — refuses the same way, with the same sentence,
+whether the context tracks the fueling or not. `ClearsOnDelete()` on a
 non-null reference is [RASK363](diagnostics.md#rask363).
 
 **One save, one aggregate.** The save check counts a child as its aggregate — a part deleted with its root, by the

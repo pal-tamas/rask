@@ -26,7 +26,11 @@ them until tagged releases begin.
   that holds the reference raises its aggregate's. The key stays `NoAction`, so a row the save did not clear (another
   tenant's, or one written meanwhile) still refuses the delete; the cleared aggregates are the delete's own consequence
   and are not counted by `OneAggregatePerTransaction`. `DeleteWhere` of a type a clearing reference names is refused (one
-  statement raises no event per row). `ClearsOnDelete()` on a non-null reference is the new error **RASK363**, and the
+  statement raises no event per row). The delete's permission covers the cleared references: clearing does not ask the
+  referencing aggregate's own `[Authorize]` (as Rails' `dependent: :nullify`). **Fixed** with it: a tracked row that names
+  a *part* the delete takes along (a pistol of the deleted pump) — through a required key EF Core's
+  `InvalidOperationException` escaped as a 500, through an optional one the row was nulled silently; both are now the
+  same `InUse` refusal with the `ValidationInUseBy` sentence. `ClearsOnDelete()` on a non-null reference is the new error **RASK363**, and the
   model refuses it as it is built. The docs said two things before — RASK321 "refused until an event clears it",
   domain.md "not refused, deleted from its event" — and now say this one; the "rows that belong to another aggregate"
   pattern deletes them first, through a static of their own type (`Transaction.DeleteOf(file)`), then the parent.
