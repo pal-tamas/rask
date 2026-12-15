@@ -124,13 +124,23 @@ public sealed class BuilderUniqueAnalyzer : DiagnosticAnalyzer
     private static bool Whole(IInvocationOperation call)
     {
         IOperation current = call;
-        while (current.Parent is IInvocationOperation { TargetMethod.Name: "HasDatabaseName" or "HasName" } next)
+        while (Next(current) is { } next)
         {
             current = next;
         }
 
         return current.Parent is IExpressionStatementOperation;
     }
+
+    // The name step chained on `current`: an instance call's receiver, or an extension call's first argument
+    // (Relational's `HasDatabaseName` is an extension method, so the call it is chained on sits under an argument).
+    private static IInvocationOperation? Next(IOperation current) => current.Parent switch
+    {
+        IInvocationOperation { TargetMethod.Name: "HasDatabaseName" or "HasName" } next => next,
+        IArgumentOperation { Parent: IInvocationOperation { TargetMethod.Name: "HasDatabaseName" or "HasName" } next } => next,
+        IConversionOperation { Parent: IArgumentOperation { Parent: IInvocationOperation { TargetMethod.Name: "HasDatabaseName" or "HasName" } next } } => next,
+        _ => null,
+    };
 
     // `x => x.A`, `x => new { x.A, x.TenantId }`, "A": the members an index names. Null for any other shape.
     private static List<string>? Columns(IOperation argument)
