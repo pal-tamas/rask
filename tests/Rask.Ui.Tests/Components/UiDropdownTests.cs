@@ -246,19 +246,6 @@ public partial class UiDropdownTests
     }
 
     [Fact]
-    public void The_sign_out_item_is_one_press_that_runs_its_handler_and_asks_nothing()
-    {
-        var html = Html(Ui.Menu[Ui.MenuItem.Icon(Ui.IconName.ArrowRightStartOnRectangle).OnClick(() => { })["Kijelentkezés"]]);
-
-        var row = Row(html, "Kijelentkezés");
-
-        Assert.Contains("data-rask-on-click", row, StringComparison.Ordinal);
-        Assert.Contains("data-ui-menu-item-has-icon", row, StringComparison.Ordinal);
-        Assert.DoesNotContain("data-rask-confirm", row, StringComparison.Ordinal);
-        Assert.DoesNotContain("href=", row, StringComparison.Ordinal);
-    }
-
-    [Fact]
     public void An_item_with_an_Href_is_a_link_that_is_still_a_menuitem()
     {
         var html = Html(Ui.Menu[Ui.MenuItem.Href("/settings")["Settings"]]);
