@@ -21,7 +21,7 @@ namespace Rask.SqlServer;
 ///     <para>
 ///         Every ordering of text — a column, a value object's text, an expression — the window functions' too; not a key
 ///         or a foreign key, which orders by its bytes elsewhere and is never shown in a language's order; not one that
-///         says its collation already (<c>EF.Functions.Collate</c>, the obsolete <c>InTextOrder()</c>), nor a column the
+///         says its collation already (<c>EF.Functions.Collate</c>), nor a column the
 ///         model gave a collation of its own.
 ///     </para>
 ///     <para>

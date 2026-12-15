@@ -25,8 +25,7 @@ internal static class BuilderEntry
 {
     private const string RaskMarkupFullName = "Rask.Core.RaskMarkup";
 
-    // The class that carries the entries for `using static`: Rask.Core's own `Rask.Markup` (the framework tags) and the
-    // `<Root>.Markup` the generator writes into every project (everything that project can build).
+    // Rask.Core's own `Rask.Markup`: the framework tags as static members.
     private const string MarkupClassName = "Markup";
 
     private const string SkipFactoryFullName = "Rask.Core.SkipFactoryAttribute";
@@ -82,7 +81,7 @@ internal static class BuilderEntry
     /// </summary>
     public static bool IsEntryHost(ITypeSymbol? type, INamedTypeSymbol component)
     {
-        // A Markup class carries the entries again, for `using static` and the qualified `Markup.Div`.
+        // Rask.Markup carries the framework entries again, for the qualified `Markup.Footer`.
         if (IsMarkupClass(type))
         {
             return true;
@@ -100,13 +99,10 @@ internal static class BuilderEntry
         return false;
     }
 
-    /// <summary>
-    ///     Whether <paramref name="type" /> is a <c>Markup</c> class — <c>Rask.Markup</c>, or the one a project's
-    ///     generator writes into its root namespace. Recognised by shape (a static class of that name), as the
-    ///     entries themselves are, so an analyzer needs no list of every project's root namespace.
-    /// </summary>
+    /// <summary>Whether <paramref name="type" /> is Rask.Core's <c>Rask.Markup</c>, the framework's tags as static members.</summary>
     public static bool IsMarkupClass(ITypeSymbol? type) =>
-        type is INamedTypeSymbol { IsStatic: true, Name: MarkupClassName, ContainingType: null };
+        type is INamedTypeSymbol { IsStatic: true, Name: MarkupClassName, ContainingType: null } markup
+        && string.Equals(markup.ContainingNamespace.ToDisplayString(), "Rask", StringComparison.Ordinal);
 
     /// <summary>
     ///     Whether <paramref name="method" /> is a step on the markup chain.

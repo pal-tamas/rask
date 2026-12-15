@@ -6,7 +6,7 @@ using Rask.Server;
 
 namespace Rask.Core.Tests.Lifecycle;
 
-using static Rask.Core.Tests.Markup;
+using static Rask.Markup;
 
 public partial class DisposeTests
 {

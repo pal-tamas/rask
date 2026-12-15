@@ -4,7 +4,7 @@ using Rask.Core.Live;
 
 namespace Rask.Benchmarks;
 
-using static Rask.Benchmarks.Markup;
+using static Rask.Markup;
 
 // End-to-end-ish: render a representative tree to HTML and build the UTF-8 WS payload —
 // the same two hot operations LiveSession.RenderAndSendAsync chains every frame, minus

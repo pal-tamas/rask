@@ -1,6 +1,6 @@
 namespace Rask.ValidationTests;
 
-using static Rask.ValidationTests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     Shared helper for the built-in validation suite. Renders a real <c>Form</c> over
@@ -32,7 +32,7 @@ internal static partial class ValidationTestSupport
         where T : class
     {
         EditContext? ctx = null;
-        Page.Render(() => Form.Model(model)[
+        Rendered.Render(() => Form.Model(model)[
             Test.EditContextProbe(c => ctx = c)
         ], services);
 

@@ -6,7 +6,7 @@ using Rask.Core.Tests.Interop;
 
 namespace Rask.Core.Tests.Components;
 
-using static Rask.Core.Tests.Markup;
+using static Rask.Markup;
 
 // Trigger.Gesture (and the typed Trigger.Fullscreen / Trigger.EyeDropper) are headless like Shareable: they
 // render whatever the Template returns and hand it the data-rask-gesture bundle. The shared client runs the

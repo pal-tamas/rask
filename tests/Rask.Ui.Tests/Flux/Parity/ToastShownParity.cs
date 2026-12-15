@@ -4,7 +4,7 @@ using Rask.Core.Routing;
 
 namespace Rask.UiTests.Flux.Parity;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     The toast itself — which <c>fluxui.dev/components/toast</c> only shows once a button is pressed.

@@ -14,7 +14,7 @@ public sealed class QueryTests
     public void The_same_member_hands_back_the_same_query_on_every_read()
     {
         var page = new Orders();
-        Page.Render(page).Shows("orders:1");
+        Rendered.Render(page).Shows("orders:1");
 
         Assert.Same(page.Rows, page.Rows);
         Assert.Equal(1, page.Reads);
@@ -24,7 +24,7 @@ public sealed class QueryTests
     public async Task Another_value_of_what_it_reads_reads_again_and_keeps_the_old_rows_meanwhile()
     {
         var page = new Orders();
-        var rendered = Page.Render(page);
+        var rendered = Rendered.Render(page);
         rendered.Shows("orders:1 page:1");
         page.Hold();
 
@@ -39,7 +39,7 @@ public sealed class QueryTests
     public async Task Going_back_to_a_value_read_before_reads_it_again()
     {
         var page = new Orders();
-        var rendered = Page.Render(page);
+        var rendered = Rendered.Render(page);
         rendered.Shows("page:1");
 
         await rendered.Click("Next");
@@ -53,7 +53,7 @@ public sealed class QueryTests
     public void A_save_of_what_it_reads_reads_it_again()
     {
         var page = new Orders();
-        var rendered = Page.Render(page);
+        var rendered = Rendered.Render(page);
         rendered.Shows("orders:1");
 
         QueryChanges.Saved([typeof(Order)], QueryChanges.Next(), Clock.Now);
@@ -65,7 +65,7 @@ public sealed class QueryTests
     public void A_save_of_something_else_reads_nothing()
     {
         var page = new Orders();
-        var rendered = Page.Render(page);
+        var rendered = Rendered.Render(page);
         rendered.Shows("orders:1");
 
         QueryChanges.Saved([typeof(Unread)], QueryChanges.Next(), Clock.Now);
@@ -78,7 +78,7 @@ public sealed class QueryTests
     public async Task Reload_reads_it_again()
     {
         var page = new Orders();
-        var rendered = Page.Render(page);
+        var rendered = Rendered.Render(page);
         rendered.Shows("orders:1");
 
         await rendered.Click("Reload");
@@ -90,7 +90,7 @@ public sealed class QueryTests
     public async Task An_event_it_hears_reads_it_again_and_one_it_filters_out_does_not()
     {
         var page = new Orders();
-        var rendered = Page.Render(page);
+        var rendered = Rendered.Render(page);
         rendered.Shows("orders:1");
 
         await page.ReloadOn(new Shipped(Mine: false));
@@ -105,7 +105,7 @@ public sealed class QueryTests
     {
         var page = new Failing();
 
-        var rendered = Page.Render(page);
+        var rendered = Rendered.Render(page);
 
         rendered.Shows("error:not there");
     }
@@ -114,7 +114,7 @@ public sealed class QueryTests
     public async Task A_query_can_be_awaited_for_its_data()
     {
         var page = new Orders();
-        Page.Render(page).Shows("orders:1");
+        Rendered.Render(page).Shows("orders:1");
 
         var rows = await page.Rows;
 

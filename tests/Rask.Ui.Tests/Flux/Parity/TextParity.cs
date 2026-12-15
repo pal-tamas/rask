@@ -2,7 +2,7 @@ using Rask.Core;
 
 namespace Rask.UiTests.Flux.Parity;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>fluxui.dev/components/text, example by example.</summary>
 public sealed partial class TextParity : FluxParity

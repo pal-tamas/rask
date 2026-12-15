@@ -2393,9 +2393,8 @@ public sealed class OwnsSupplierHandler : AuthorizationHandler<OwnsSupplier, Sup
 - **On a method that is no write it is an error** — a question, `Save`, the `Deleting()` of an aggregate that cannot
   be deleted ([RASK214](diagnostics.md#rask214)).
 - **The roles `Configure` named are gone.** `b.Operation(…, roles: …)`, `b.Writes(roles: …)`, `[WrittenBy]` and the
-  generated `X.May…` no longer compile; their quick-fixes move each to `[Authorize]` or `await Current.IsAuthorized(…)`,
-  and a second `b.Operation` argument given in place, where the roles once were, is
-  [RASK227](diagnostics.md#rask227).
+  generated `X.May…` no longer compile: say `[Authorize]` or `await Current.IsAuthorized(…)`. A second `b.Operation` argument given in place,
+  where the roles once were, is [RASK227](diagnostics.md#rask227): name it `manyAggregates:`.
 
 ### Refusing an operation: a `Conflict` of its own
 
@@ -2996,8 +2995,7 @@ public sealed partial class SupplyList : Component
   another aggregate is changed by its own entry or `X.Where(where).ForEach(x => x.Step(…))`, never by a method called on
   an instance the handler loaded ([RASK205](diagnostics.md#rask205)). Write it so a second run is harmless.
 - Its shape is checked at build ([RASK179](diagnostics.md#rask179)). `IEventHandler<T>`, `IDurableHandler<T>` and the
-  `OnDelete()` hook are retired, each with a quick fix ([RASK204](diagnostics.md#rask204),
-  [RASK206](diagnostics.md#rask206)).
+  `OnDelete()` hook are retired: a handler is `static Task On(E e, …)`, and a delete is heard as `On(XDeleted e)`.
 - **State made *from* rows** — a running number, a total another table keeps — is declared rather than handled: a
   [`Projects(…)`](#declared-projections-projects) raises the event in the save that changed the rows, and
   [`Numbered(…)`](data-writes.md#a-running-number) keeps a running number with no event at all.
@@ -3212,23 +3210,6 @@ column what their attribute twin gives. The value object stays the recommended w
 the property. The read face (`ProductRead`) carries `[Display]`, `[DisplayFormat]` and `[ScaffoldColumn]` from the
 aggregate's property — a `BelongsTo`'s onto its key column — so a list's columns are named, written and shown as the property says
 ([ui-kit — columns from the row's members](ui-kit.md#columns-from-the-rows-members)).
-
-### Moving off `IHasForm`
-
-`IHasForm`, `IHasCreateForm` and `IHasUpdateForm` made a form model of every property an aggregate stored —
-`ProductModel`, `Product.Create(model)`, `Product.Update(id, model)`, `Product.Model(id)`, `product.ToModel()`. They
-make nothing now ([RASK207](diagnostics.md#rask207), whose quick-fix takes the trait off and says `IUpdatable` for an
-edit):
-
-| Before | After |
-|---|---|
-| `class Product : Aggregate<ProductId>, IHasForm` | `class Product : Aggregate<ProductId>, IUpdatable` — a Create and an Update generated from what it stores |
-| `private readonly ProductModel _p = new(); Form.Model(_p).OnSubmit(p => Product.Create(p))` | `Form.For(Product.Create)` |
-| `_p = await Product.Model(id); Form.Model(_p).OnSubmit(p => Product.Update(id, p))` | `Form.For(Product.Update, id)` |
-| `Product.Create(model, p => p.AssignTo(user))` | a parameter of a written `Create(…, UserId owner)`, or a step before `Save()` |
-| `partial class ProductModel { public bool Notify { get; set; } }` | a parameter of a written `Create(…, bool notify)` / `Update(…)` |
-| a command carrying `ProductModel` | a command carrying what the entry takes, its handler calling the entry |
-| `Test.FormShows(new ProductModel { … })` | `Test.FormShows(new ProductCreateInput { … })` or the entry itself |
 
 ## What a table carries
 

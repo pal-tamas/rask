@@ -54,7 +54,7 @@ from pathlib import Path
 PROJECT_GATES = {
     "site": ("src/Rask.Site/", "tests/Rask.Site.E2E.Tests/"),
     "server": ("tests/Rask.Server.E2E.Tests/",),
-    "devtools": ("tests/Rask.DevTools.E2E.Tests/", "tests/Rask.DevTools.Fixture.Wasm/", "tests/Rask.DevTools.Fixture.Server/"),
+    "devtools": ("tests/Rask.DevTools.E2E.Tests/", "tests/Rask.DevTools.Fixture.Wasm/"),
     "wasm": ("tests/Rask.Wasm.E2E.Tests/", "tests/Rask.Wasm.Fixture.Wasm/"),
     # src/Rask.Wasm: ClientBundleSizeReport measures src/Rask.Wasm/Browser/rask.wasm.js, and neither
     # benchmark project references Rask.Wasm — the gate script builds it itself.
@@ -119,7 +119,7 @@ FAST_LIGHT = ("code", "scripts")
 FAST_OWN_INPUTS = {
     "site": re.compile(r"^(src/Rask\.Site/|tests/Rask\.Site\.E2E\.Tests/|scripts/lib/e2e-shards\.txt$|scripts/run-e2e-local\.sh$)"),
     "server": re.compile(r"^tests/Rask\.Server\.E2E\.Tests/"),
-    "devtools": re.compile(r"^(tests/Rask\.DevTools\.(E2E\.Tests|Fixture\.Wasm|Fixture\.Server)/|scripts/run-devtools-e2e-local\.sh$)"),
+    "devtools": re.compile(r"^(tests/Rask\.DevTools\.(E2E\.Tests|Fixture\.Wasm)/|scripts/run-devtools-e2e-local\.sh$)"),
     "wasm": re.compile(r"^(tests/Rask\.Wasm\.(E2E\.Tests|Fixture\.Wasm)/|scripts/run-wasm-e2e-local\.sh$)"),
     "bench": re.compile(r"^(tests/Rask\.Benchmarks(\.VsBlazor)?/|scripts/run-benchmarks-local\.sh$)"),
     "packaging": re.compile(

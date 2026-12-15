@@ -5,7 +5,7 @@ using static Rask.Core.Tests.Components.Refusals;
 
 namespace Rask.Core.Tests.Components;
 
-using static Rask.Core.Tests.Markup;
+using static Rask.Markup;
 
 // A bound control drawn disabled takes nothing (#1271), nor does a controlled one (#1272): the browser sends no event
 // for a disabled control, so a value that arrives for one was written by hand. The model keeps what it held, and Rask.Forms says so once,

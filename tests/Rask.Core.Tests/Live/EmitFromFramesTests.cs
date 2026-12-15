@@ -5,7 +5,7 @@ using Rask.Core.Live;
 
 namespace Rask.Core.Tests.Live;
 
-using static Rask.Core.Tests.Markup;
+using static Rask.Markup;
 
 // Phase B clean-subtree replay: ReplayLeanFrames must reconstruct a subtree's HTML byte-for-byte
 // from its captured (leaned-down) frame span, matching what HtmlSerializer.Serialize emitted — and

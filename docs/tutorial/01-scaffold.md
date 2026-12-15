@@ -42,8 +42,9 @@ RaskApp.Create(args).Run<App>();
 ```
 
 That line is the whole host: every battery, the middleware in the order that works, health checks, the
-database, sign-in, the dashboard. Nothing you add in this tutorial goes here — each chapter's pillar is
-already on, and its settings live in `appsettings.json` under `"Rask"`.
+database, sign-in, the dashboard. Almost nothing you add in this tutorial goes here — each chapter's pillar is
+already on, and its settings live in `appsettings.json` under `"Rask"`. This tutorial adds nothing to it: a class of your
+own that a page asks for is registered by the build.
 
 > **Other hosts.** `--template wasm` builds the same components as a browser-WebAssembly SPA instead. This tutorial uses `server`, whose pages the server renders
 > live, because it runs with no extra tooling. See [the CLI guide](../cli.md) for the full template matrix.

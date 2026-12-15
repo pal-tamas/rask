@@ -59,11 +59,10 @@ public sealed class TestProjectScaffoldTests
 
         var test = files["Shop.Tests/Features/Home/HomePageTests.cs"];
         Assert.Contains("namespace Shop.Tests.Features.Home;", test, StringComparison.Ordinal);
-        Assert.Contains(template == "wasm" ? "using static Shop.Markup;" : "using static Shop.Tests.Markup;", test,
-            StringComparison.Ordinal);
-        Assert.DoesNotContain("RaskMarkup", test, StringComparison.Ordinal);
+        Assert.Contains("public sealed partial class HomePageTests : ComponentTest", test, StringComparison.Ordinal);
+        Assert.DoesNotContain("Markup", test, StringComparison.Ordinal);
         Assert.Contains("public void Home_page_greets_the_visitor()", test, StringComparison.Ordinal);
-        Assert.Contains("Page.Render(() => HomePage)", test, StringComparison.Ordinal);
+        Assert.Contains("var page = Render(HomePage);", test, StringComparison.Ordinal);
         Assert.Contains("Assert.Contains(\"Hello, Rask!\", page.Html);", test, StringComparison.Ordinal);
         Assert.Contains("[\"Hello, Rask!", files["Features/Home/HomePage.cs"], StringComparison.Ordinal);
     }

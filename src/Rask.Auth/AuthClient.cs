@@ -6,8 +6,8 @@ namespace Rask.Auth;
 public static class AuthClient
 {
     /// <summary>
-    /// The client <paramref name="context" />'s request comes from: its address, or for IPv6 the /64 it is one of. What
-    /// <see cref="IBearerSignIn.SignIn" /> is handed, so an app's own sign-in endpoint is throttled exactly as
+    /// The client <paramref name="context" />'s request comes from: its address, or for IPv6 the /64 it is one of. What an
+    /// app's own sign-in endpoint hands its throttle, so it is counted exactly as
     /// <c>/api/auth/login</c> is.
     /// </summary>
     /// <param name="context">The request.</param>

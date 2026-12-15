@@ -4,7 +4,7 @@ using Rask.Testing;
 
 namespace Rask.UiTests.Components;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     Flux's pager: what it says about a paginator, which pages it numbers, and its two forms — buttons that
@@ -88,7 +88,7 @@ public partial class UiPaginationTests
     public async Task Pressing_a_page_reports_its_number()
     {
         var chosen = 0;
-        var page = Page.Render(Ui.Pagination.Paginator(new UiPaginator { Page = 2, PerPage = 5, Total = 24 }).OnPage(p => chosen = p));
+        var page = Rendered.Render(Ui.Pagination.Paginator(new UiPaginator { Page = 2, PerPage = 5, Total = 24 }).OnPage(p => chosen = p));
 
         await page.On("button:has-text(\"4\")").Click();
 

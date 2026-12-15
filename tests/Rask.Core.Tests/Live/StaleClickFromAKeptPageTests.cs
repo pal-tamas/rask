@@ -5,7 +5,7 @@ using Rask.Core.Live;
 
 namespace Rask.Core.Tests.Live;
 
-using static Rask.Core.Tests.Markup;
+using static Rask.Markup;
 
 // A `.Confirm` yes presses its button again from the page the server said the browser holds (the caughtUp answer),
 // and a board drawn every few dozen ms while a long sending reports its progress is ten pages further on by the time

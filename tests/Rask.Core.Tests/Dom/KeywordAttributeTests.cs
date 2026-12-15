@@ -3,7 +3,7 @@ using Rask.Core.Dom.Build;
 
 namespace Rask.Core.Tests.Dom;
 
-using static Rask.Core.Tests.Markup;
+using static Rask.Markup;
 
 // HTML's enumerated attributes as the enums the build generates from MDN's keywords: what each renders, what stays a
 // string, and the checks the emitter makes on the way.

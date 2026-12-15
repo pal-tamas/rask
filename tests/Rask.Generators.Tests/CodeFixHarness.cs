@@ -69,7 +69,7 @@ internal static class CodeFixHarness
         return (await applied.ChangedSolution.GetDocument(document.Id)!.GetTextAsync()).ToString();
     }
 
-    // Applies the fix for a diagnostic the COMPILER reports — an [Obsolete] carrying a RASK id (RASK200) is one.
+    // Applies the fix for a diagnostic the COMPILER reports — CS0117 on a name that was renamed, say.
     public static async Task<string> ApplyCompilerFixAsync(
         CodeFixProvider provider, string diagnosticId, string source, params string[] extraAssemblies)
     {
@@ -261,6 +261,35 @@ internal static class CodeFixHarness
             .WithAnalyzers(ImmutableArray.Create(analyzer))
             .GetAnalyzerDiagnosticsAsync();
         return await ApplyAsync(provider, document, FirstOf(diagnostics, diagnosticId));
+    }
+
+    // Applies the fix for an analyzer diagnostic reported only under some build properties (`build_property.RaskRender` =
+    // auto for RASK336).
+    public static async Task<string> ApplyAnalyzerFixUnderAsync(
+        DiagnosticAnalyzer analyzer, CodeFixProvider provider, string diagnosticId, string source,
+        IReadOnlyDictionary<string, string> properties)
+    {
+        var document = CreateDocument(source);
+        return await ApplyAsync(provider, document, FirstOf(await DiagnosticsUnderAsync(analyzer, document, properties), diagnosticId));
+    }
+
+    // True when the provider offers a fix for an analyzer diagnostic reported only under some build properties.
+    public static async Task<bool> IsAnalyzerFixOfferedUnderAsync(
+        DiagnosticAnalyzer analyzer, CodeFixProvider provider, string diagnosticId, string source,
+        IReadOnlyDictionary<string, string> properties)
+    {
+        var document = CreateDocument(source);
+        var diagnostic = FirstOf(await DiagnosticsUnderAsync(analyzer, document, properties), diagnosticId);
+        return (await CollectActionsAsync(provider, document, diagnostic)).Count > 0;
+    }
+
+    private static async Task<ImmutableArray<Diagnostic>> DiagnosticsUnderAsync(
+        DiagnosticAnalyzer analyzer, Document document, IReadOnlyDictionary<string, string> properties)
+    {
+        var compilation = (CSharpCompilation)(await document.Project.GetCompilationAsync())!;
+        compilation = (CSharpCompilation)GeneratorDriverFixture.WithBuilderSurface(compilation);
+        var options = new AnalyzerOptions([], new Rask.Generators.TestSupport.GeneratorHarness.FixedAnalyzerConfigOptionsProvider(properties));
+        return await compilation.WithAnalyzers(ImmutableArray.Create(analyzer), options).GetAnalyzerDiagnosticsAsync();
     }
 
     // What an analyzer reports on a source — run over a fix's output, it proves the fix did not write a shape another rule

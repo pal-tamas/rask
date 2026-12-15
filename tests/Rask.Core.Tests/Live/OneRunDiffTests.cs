@@ -6,7 +6,7 @@ using Rask.Core.Live;
 
 namespace Rask.Core.Tests.Live;
 
-using static Rask.Core.Tests.Markup;
+using static Rask.Markup;
 
 // A child that comes or goes among siblings that otherwise still pair up — `saved ? Callout : null` above a
 // form — is ONE run of children, and ships as trusted inserts or removes with the siblings around it diffed
