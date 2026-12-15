@@ -1,3 +1,5 @@
+using Rask.Generators.CodeFixes;
+
 namespace Rask.Generators.Tests;
 
 /// <summary>
