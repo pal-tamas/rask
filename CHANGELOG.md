@@ -284,6 +284,15 @@ them until tagged releases begin.
   `ConfirmLeaveLeave` read "Elveti a módosításokat?", "Mégse" and "Elvetés" now.
 
 ### Fixed
+- **A `BelongsTo`'s column is indexed even when the app removed EF Core's `ForeignKeyIndexConvention`** (Rask.Data,
+  Rask.Batteries.Generators). The index over a reference's column was EF Core's convention's alone, and the RASK269
+  quick-fix deletes the lone `HasIndex(x => x.VehicleId)` the move to `BelongsTo` makes redundant — so an app that removed
+  the convention for its hand-written keys (TA) lost every such index in its next migration (`DropIndex` per reference).
+  Rask now gives every reference that is a foreign key its index as the model is finalized, at convention strength and
+  named by the app's `ConstraintNames`, unless an index or key already leads with the column; with the convention kept
+  nothing changes. An app that wrote the lines back sees no migration — `HasIndex(x => x.Vehicle)` is that very index —
+  and a lone one is now [RASK192](docs/diagnostics.md#rask192) (a suggestion; its quick-fix deletes it). One without them
+  gets a `CreateIndex` per reference, added only where the database lacks it (`Rask:IfMissing`).
 - **A save after EF Core built the model again is written, not refused** (Rask.Data). What a `Find` read is remembered
   for the next `Save` as values of the model it was read through. EF Core keeps the models of every context sharing
   its internal services in one cache of bounded size and builds one again once the cache lets it go, and its new
