@@ -541,7 +541,7 @@ using (Tenant.None())
 Every tenant's read leaves the row out — the filter asks `TenantId = @tenant` — and `Tenant.Across()` reads it.
 A read inside `Tenant.None()` still throws: the scope says the work is for no tenant, not for every one.
 
-A table whose `TenantId` is required — `IsRequired()` in its `Configure`, `[Required]` — cannot hold such a row, so the
+A table whose `TenantId` is required — `IsRequired()` in its `Configure`, or a `TenantId` held without `?` — cannot hold such a row, so the
 insert is refused with an `InvalidOperationException` that says so; where the build sees the write inside the
 `using` it is [RASK267](diagnostics.md#rask267). `Tenant.Across()` keeps refusing an insert with no `TenantId`: "across"
 names no tenant, and its refusal points at `Tenant.None()` for a row that belongs to none.

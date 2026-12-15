@@ -38,7 +38,7 @@
 | a DDD aggregate in C# end to end, aggregate example with value objects, rules, events and tests | `aggregate` |
 | EF Core bulk insert, ExecuteUpdate / ExecuteDelete batch updates, data migration of existing rows | `data-writes` |
 | show a database unique-constraint / duplicate-key error under the form field in C#, EF Core unique index validation message | `forms-validation` (#the-database-said-no) |
-| show an error message when a form's save throws in C#, exception in a submit handler without try/catch, ValidationException to the form | `forms-validation` (#a-save-that-fails) |
+| show an error message when a form's save throws in C#, exception in a submit handler without try/catch, IFieldFailures to the form | `forms-validation` (#a-save-that-fails) |
 | show a "cannot delete, still referenced" message from a click handler in C#, validation exception from an event handler as a toast instead of an error page | `composition-lists` (#a-handler-that-refuses) |
 | unsaved changes warning / confirm before leaving a form in a C# web app | `forms` (#ask-before-leaving-unsaved-changes) |
 | styled confirm dialog instead of `window.confirm` in C#, Livewire `wire:confirm` in .NET, type the name to confirm a delete | `/ui/confirm/`, `forms` (#asking-before-an-action) |

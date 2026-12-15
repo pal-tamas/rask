@@ -87,7 +87,7 @@ Checked against their `main` on 2026-12-15:
 | `ICommand` / `ICommand<T>` + `ICommandHandler<…>`, `dispatcher.Send(…)` / `Dispatcher.Send(…)` | The aggregate's entry: `await Supply.Add(form);` (on a page `Command(() => Supply.Add(form))`). An outside caller posts to a plain [minimal API](http-endpoints.md) that calls the entry. |
 | `ICommandHandler<TJob>` over a job | `IJobHandler<TJob>` (RASK349's quick-fix writes it). See [jobs](jobs.md). |
 | `IPipelineBehavior<,>`, `RequestHandler<T>`, `CqrsOptions.AddBehavior` / `AddOpenBehavior` | Nothing: there is no request pipeline. Delete them. |
-| `ValidationBehavior`, `IRequestValidator<T>`, `IRemoteRequestValidator`, `CqrsOptions.ValidateRequests`, `Rask:Cqrs:ValidateRequests` | The rule on the value object, the aggregate's `Saving()` or a unique index — every save asks it. A job's payload is still checked at `Jobs.Enqueue` by its attributes and `AbstractValidator<T>`. See [validation](validation.md#a-writes-rules-are-the-domains). |
+| `ValidationBehavior`, `IRequestValidator<T>`, `IRemoteRequestValidator`, `CqrsOptions.ValidateRequests`, `Rask:Cqrs:ValidateRequests` | The rule on the value object, the aggregate's `Saving()` or a unique index — every save asks it. A job's payload is checked at `Jobs.Enqueue` by its own `IRules.Rules()`. See [validation](validation.md#a-writes-rules-are-the-domains). |
 | `CqrsOptions.HandlerLifetime`, `Rask:Cqrs:HandlerLifetime` | Nothing: an event handler is transient. The key refuses to start the app — delete it. |
 | `RequestValidationError` (public) | Internal; `UnprocessableContent.Failures` / `Errors` carry what was refused. |
 | `Unit` | Nothing: a method that answers nothing returns `Task`. |

@@ -5,7 +5,7 @@ app's own database, with no broker or Redis.
 
 - Mark a type **`IJob`** and write an **`IJobHandler<TJob>`** to do the work — found at build time, nothing to
   register. The processor hands each job straight to its handler — no dispatcher, no reflection.
-- A job's **`DataAnnotations`** and any `AbstractValidator<TJob>` are checked at `Jobs.Enqueue` / `Jobs.Run`: an
+- A job's own **`IRules.Rules()`** are checked at `Jobs.Enqueue` / `Jobs.Run`: an
   invalid job throws `UnprocessableContent` at the call, field by field, and no row is written.
 - A background **`JobProcessor`** polls the `Job` table and runs each due job — **at-least-once**, with
   **exponential-backoff** retries up to `MaxAttempts` (then left as a dead letter for inspection).
