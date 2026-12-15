@@ -278,7 +278,7 @@ public sealed partial class OperationGenerator
         s.AppendLine("        /// <param name=\"cancellationToken\">Cancels the operation.</param>");
         s.AppendLine("        /// <returns>The saved aggregate, once committed.</returns>");
         s.Append("        [global::System.CodeDom.Compiler.GeneratedCode(\"").Append(Tool).AppendLine("\", \"1\")]");
-        s.Append("        public static ").Append(EntryTask(aggregate, operation)).Append(' ').Append(operation.Name).Append('(').Append(aggregate.IdType).Append(" id, int version, ")
+        s.Append("        public static ").Append(EntryTask(aggregate, operation)).Append(' ').Append(operation.Name).Append('(').Append(aggregate.IdType).Append(" id, global::Rask.Values.RowVersion version, ")
             .Append(request).Append(" request, ").Append(TokenFqn).AppendLine(" cancellationToken = default)");
         s.AppendLine("        {");
         s.AppendLine("            global::System.ArgumentNullException.ThrowIfNull(request);");
