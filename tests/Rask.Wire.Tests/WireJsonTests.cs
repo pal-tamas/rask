@@ -174,6 +174,84 @@ public sealed class WireJsonTests
             }));
     }
 
+    [Fact]
+    public void Every_width_of_number_reads_what_it_holds()
+    {
+        var read = (
+            Read("7", static (ref Utf8JsonReader r) => WireJson.ReadByte(ref r, "p")),
+            Read("-7", static (ref Utf8JsonReader r) => WireJson.ReadSByte(ref r, "p")),
+            Read("-300", static (ref Utf8JsonReader r) => WireJson.ReadInt16(ref r, "p")),
+            Read("60000", static (ref Utf8JsonReader r) => WireJson.ReadUInt16(ref r, "p")),
+            Read("4000000000", static (ref Utf8JsonReader r) => WireJson.ReadUInt32(ref r, "p")),
+            Read("18000000000000000000", static (ref Utf8JsonReader r) => WireJson.ReadUInt64(ref r, "p")),
+            Read("1.5", static (ref Utf8JsonReader r) => WireJson.ReadSingle(ref r, "p")));
+
+        Assert.Equal(((byte)7, (sbyte)-7, (short)-300, (ushort)60000, 4000000000u, 18000000000000000000ul, 1.5f), read);
+    }
+
+    [Fact]
+    public void A_boolean_a_string_and_a_moment_kind_read_their_other_forms()
+    {
+        var no = Read("false", static (ref Utf8JsonReader r) => WireJson.ReadBoolean(ref r, "p"));
+        var none = Read("null", static (ref Utf8JsonReader r) => WireJson.ReadString(ref r, "p"));
+        var when = Read("\"2026-08-18T09:30:00Z\"", static (ref Utf8JsonReader r) => WireJson.ReadDateTime(ref r, "p"));
+        var offset = Read("\"2026-08-18T09:30:00+02:00\"", static (ref Utf8JsonReader r) => WireJson.ReadDateTimeOffset(ref r, "p"));
+        var time = Read("\"09:30:00\"", static (ref Utf8JsonReader r) => WireJson.ReadTimeOnly(ref r, "p"));
+        var uri = Read("\"https://rask.sh/a\"", static (ref Utf8JsonReader r) => WireJson.ReadUri(ref r, "p"));
+        var noBytes = Read("null", static (ref Utf8JsonReader r) => WireJson.ReadBytes(ref r, "p"));
+
+        Assert.False(no);
+        Assert.Null(none);
+        Assert.Equal(new DateTime(2026, 8, 18, 9, 30, 0, DateTimeKind.Utc), when.ToUniversalTime());
+        Assert.Equal(TimeSpan.FromHours(2), offset.Offset);
+        Assert.Equal(new TimeOnly(9, 30), time);
+        Assert.Equal(new Uri("https://rask.sh/a"), uri);
+        Assert.Null(noBytes);
+    }
+
+    [Theory]
+    [InlineData("\"yes\"", "boolean")]
+    [InlineData("12", "string")]
+    [InlineData("\"xy\"", "char")]
+    [InlineData("\"7\"", "sbyte")]
+    [InlineData("70000", "short")]
+    [InlineData("-1", "ushort")]
+    [InlineData("-1", "uint")]
+    [InlineData("-1", "ulong")]
+    [InlineData("\"1.5\"", "float")]
+    [InlineData("\"not a date\"", "datetime")]
+    [InlineData("12", "offset")]
+    [InlineData("\"25:99\"", "time")]
+    [InlineData("12", "uri")]
+    [InlineData("12", "bytes")]
+    [InlineData("null", "required")]
+    public void A_value_of_the_wrong_shape_is_refused_naming_the_property(string json, string kind)
+    {
+        var refused = Record.Exception(() => ReadAs(json, kind));
+
+        Assert.IsAssignableFrom<JsonException>(refused);
+        Assert.Contains("'p'", refused.Message, StringComparison.Ordinal);
+    }
+
+    private static object? ReadAs(string json, string kind) => kind switch
+    {
+        "boolean" => Read(json, static (ref Utf8JsonReader r) => WireJson.ReadBoolean(ref r, "p")),
+        "string" => Read(json, static (ref Utf8JsonReader r) => WireJson.ReadString(ref r, "p")),
+        "char" => Read(json, static (ref Utf8JsonReader r) => WireJson.ReadChar(ref r, "p")),
+        "sbyte" => Read(json, static (ref Utf8JsonReader r) => WireJson.ReadSByte(ref r, "p")),
+        "short" => Read(json, static (ref Utf8JsonReader r) => WireJson.ReadInt16(ref r, "p")),
+        "ushort" => Read(json, static (ref Utf8JsonReader r) => WireJson.ReadUInt16(ref r, "p")),
+        "uint" => Read(json, static (ref Utf8JsonReader r) => WireJson.ReadUInt32(ref r, "p")),
+        "ulong" => Read(json, static (ref Utf8JsonReader r) => WireJson.ReadUInt64(ref r, "p")),
+        "float" => Read(json, static (ref Utf8JsonReader r) => WireJson.ReadSingle(ref r, "p")),
+        "datetime" => Read(json, static (ref Utf8JsonReader r) => WireJson.ReadDateTime(ref r, "p")),
+        "offset" => Read(json, static (ref Utf8JsonReader r) => WireJson.ReadDateTimeOffset(ref r, "p")),
+        "time" => Read(json, static (ref Utf8JsonReader r) => WireJson.ReadTimeOnly(ref r, "p")),
+        "uri" => Read(json, static (ref Utf8JsonReader r) => WireJson.ReadUri(ref r, "p")),
+        "bytes" => Read(json, static (ref Utf8JsonReader r) => WireJson.ReadBytes(ref r, "p")),
+        _ => Read(json, static (ref Utf8JsonReader r) => WireJson.ReadRequiredString(ref r, "p")),
+    };
+
     private delegate T ReadValue<out T>(ref Utf8JsonReader reader);
 
     // Positions a reader on a bare JSON value, the state a codec's scalar readers are always called in.

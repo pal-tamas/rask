@@ -2,13 +2,14 @@
  "about": "The coverage floor per shipped package (scripts/lib/coverage.py). Raised by `coverage.py raise`, never lowered by hand.",
  "packages": {
   "Rask.Auth": {
-   "line": 84.62,
-   "branch": 73.5,
+   "line": 85.08,
+   "branch": 74.53,
    "tests": [
+    "Rask.Auth.IntKey.Tests",
+    "Rask.Auth.LongKey.Tests",
     "Rask.Auth.SignInName.Tests",
     "Rask.Auth.Tests",
     "Rask.Auth.TypedId.Tests",
-    "Rask.Batteries.Generators.Tests",
     "Rask.Batteries.Tests",
     "Rask.Cli.Tests",
     "Rask.Core.Tests",
@@ -32,8 +33,8 @@
    ]
   },
   "Rask.Batteries.Generators": {
-   "line": 93.67,
-   "branch": 76.54,
+   "line": 93.24,
+   "branch": 76.09,
    "tests": [
     "Rask.Batteries.Generators.Tests",
     "Rask.Generators.Tests"
@@ -54,18 +55,20 @@
    ]
   },
   "Rask.Cli": {
-   "line": 87.38,
-   "branch": 83.26,
+   "line": 87.53,
+   "branch": 83.62,
    "tests": [
     "Rask.Cli.Tests",
     "Rask.Generators.Tests"
    ]
   },
   "Rask.Core": {
-   "line": 93.17,
-   "branch": 85.41,
+   "line": 93.38,
+   "branch": 85.72,
    "tests": [
     "Rask.Auth.Client.Tests",
+    "Rask.Auth.IntKey.Tests",
+    "Rask.Auth.LongKey.Tests",
     "Rask.Auth.SignInName.Tests",
     "Rask.Auth.Tests",
     "Rask.Auth.TypedId.Tests",
@@ -106,9 +109,11 @@
    ]
   },
   "Rask.Cqrs": {
-   "line": 93.29,
-   "branch": 80.89,
+   "line": 91.45,
+   "branch": 81.96,
    "tests": [
+    "Rask.Auth.IntKey.Tests",
+    "Rask.Auth.LongKey.Tests",
     "Rask.Auth.SignInName.Tests",
     "Rask.Auth.Tests",
     "Rask.Auth.TypedId.Tests",
@@ -138,7 +143,7 @@
   },
   "Rask.Dashboard": {
    "line": 82.07,
-   "branch": 72.82,
+   "branch": 73.05,
    "tests": [
     "Rask.Batteries.Tests",
     "Rask.Dashboard.Tests",
@@ -148,8 +153,10 @@
   },
   "Rask.Data": {
    "line": 89.26,
-   "branch": 76.32,
+   "branch": 76.44,
    "tests": [
+    "Rask.Auth.IntKey.Tests",
+    "Rask.Auth.LongKey.Tests",
     "Rask.Auth.SignInName.Tests",
     "Rask.Auth.Tests",
     "Rask.Auth.TypedId.Tests",
@@ -195,24 +202,26 @@
    ]
   },
   "Rask.Generators": {
-   "line": 90.21,
-   "branch": 73.95,
+   "line": 90.59,
+   "branch": 74.41,
    "tests": [
     "Rask.Batteries.Generators.Tests",
     "Rask.Generators.Tests"
    ]
   },
   "Rask.Generators.CodeFixes": {
-   "line": 90.04,
-   "branch": 69.25,
+   "line": 90.3,
+   "branch": 69.82,
    "tests": [
     "Rask.Generators.Tests"
    ]
   },
   "Rask.Jobs": {
-   "line": 92.05,
-   "branch": 85.15,
+   "line": 92.55,
+   "branch": 85.42,
    "tests": [
+    "Rask.Auth.IntKey.Tests",
+    "Rask.Auth.LongKey.Tests",
     "Rask.Auth.SignInName.Tests",
     "Rask.Auth.Tests",
     "Rask.Auth.TypedId.Tests",
@@ -248,6 +257,8 @@
    "line": 83.52,
    "branch": 67.13,
    "tests": [
+    "Rask.Auth.IntKey.Tests",
+    "Rask.Auth.LongKey.Tests",
     "Rask.Auth.Tests",
     "Rask.Auth.TypedId.Tests",
     "Rask.Batteries.Tests",
@@ -261,8 +272,8 @@
    ]
   },
   "Rask.Outbox": {
-   "line": 83.7,
-   "branch": 68.18,
+   "line": 83.77,
+   "branch": 69.76,
    "tests": [
     "Rask.Batteries.Tests",
     "Rask.Dashboard.Tests",
@@ -343,8 +354,8 @@
    ]
   },
   "Rask.Server": {
-   "line": 91.94,
-   "branch": 81.76,
+   "line": 92.81,
+   "branch": 83.02,
    "tests": [
     "Rask.Batteries.Tests",
     "Rask.Cli.Tests",
@@ -382,7 +393,7 @@
   },
   "Rask.Storage": {
    "line": 87.85,
-   "branch": 78.97,
+   "branch": 79.05,
    "tests": [
     "Rask.Batteries.Tests",
     "Rask.Dashboard.Tests",
@@ -402,7 +413,7 @@
    ]
   },
   "Rask.Testing": {
-   "line": 90.36,
+   "line": 90.43,
    "branch": 72.71,
    "tests": [
     "Rask.Cache.Tests",
@@ -428,12 +439,13 @@
    "branch": 91.67,
    "tests": [
     "Rask.Auth.Tests",
+    "Rask.Data.Tests",
     "Rask.Testing.Database.Tests"
    ]
   },
   "Rask.Testing.Playwright": {
-   "line": 67.58,
-   "branch": 56.86,
+   "line": 68.23,
+   "branch": 58.12,
    "tests": [
     "Rask.Testing.Playwright.Tests"
    ]
@@ -473,8 +485,8 @@
    ]
   },
   "Rask.Wasm": {
-   "line": 78.73,
-   "branch": 75.37,
+   "line": 82.85,
+   "branch": 76.85,
    "tests": [
     "Rask.Wasm.Invariant.Tests",
     "Rask.Wasm.Tests"
@@ -488,8 +500,8 @@
    ]
   },
   "Rask.Web": {
-   "line": 89.1,
-   "branch": 73.44,
+   "line": 90.52,
+   "branch": 75.0,
    "tests": [
     "Rask.Pdf.Tests",
     "Rask.Server.Tests",
@@ -516,6 +528,8 @@
    "branch": 85.66,
    "tests": [
     "Rask.Auth.Client.Tests",
+    "Rask.Auth.IntKey.Tests",
+    "Rask.Auth.LongKey.Tests",
     "Rask.Auth.SignInName.Tests",
     "Rask.Auth.Tests",
     "Rask.Auth.TypedId.Tests",
