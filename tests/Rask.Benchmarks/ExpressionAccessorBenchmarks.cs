@@ -20,9 +20,9 @@ public class ExpressionAccessorBenchmarks
 
     // Getter: what a bound control reads on every render. `…_Before` is the read it was before typed ids could be unset
     // (Property.GetValue alone), `…_After` the Getter that also asks whether a typed id is still at its default.
-    private ExpressionAccessor.Accessor _text = null!;
-    private ExpressionAccessor.Accessor _number = null!;
-    private ExpressionAccessor.Accessor _typedId = null!;
+    private ExpressionAccessor.Accessor _text;
+    private ExpressionAccessor.Accessor _number;
+    private ExpressionAccessor.Accessor _typedId;
 
     [GlobalSetup]
     public void Setup()
