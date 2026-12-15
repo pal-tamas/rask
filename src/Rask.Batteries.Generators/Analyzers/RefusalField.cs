@@ -69,12 +69,26 @@ internal static class RefusalField
             statement is not ExpressionStatementSyntax { Expression: InvocationExpressionSyntax call } ||
             !model.TryGetSpeculativeSemanticModel(position, statement, out var speculative) ||
             speculative.GetSymbolInfo(call, cancellationToken).Symbol is not IMethodSymbol { Name: "When" } method ||
-            method.ContainingType is not { Name: "RefusedWhen", ContainingNamespace: { Name: "Rask", ContainingNamespace.IsGlobalNamespace: true } })
+            !IsRefusedWhen(method.ContainingType))
         {
             return null;
         }
 
         return (call, speculative);
+    }
+
+    // A member of an extension block is held by the block, which the static class holds: either is RefusedWhen's.
+    private static bool IsRefusedWhen(INamedTypeSymbol? type)
+    {
+        for (var at = type; at is not null; at = at.ContainingType)
+        {
+            if (at is { Name: "RefusedWhen", ContainingNamespace: { Name: "Rask", ContainingNamespace.IsGlobalNamespace: true } })
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     // The path Rask's FieldPath reads off the lambda at run time, or null for a chain it would not read as one.
