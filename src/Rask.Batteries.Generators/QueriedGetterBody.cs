@@ -460,8 +460,9 @@ internal sealed class QueriedGetterBody
             return Refuse(syntax, "names a type the compiler could not resolve");
         }
 
-        return Names(type).Any(AggregateShape.IsEntity)
-            ? Refuse(syntax, $"names the entity {type.Name}, which a query of the read face calls by its face's name")
+        // The entity itself, also where it is a type argument or an array's element: `IEnumerable<FuelingPart>`.
+        return Names(type).FirstOrDefault(AggregateShape.IsEntity) is { } entity
+            ? Refuse(syntax, $"names the entity {entity.Name}, which a query of the read face calls by its face's name")
             : type.ToDisplayString(TypeFormat);
     }
 

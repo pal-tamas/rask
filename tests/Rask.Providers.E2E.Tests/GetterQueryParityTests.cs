@@ -82,12 +82,15 @@ public sealed class OfftakePart : Entity<Guid>
     internal static OfftakePart Of(decimal litres) => new() { Litres = OfftakeLitres.Create(litres) };
 }
 
+/// <summary>When a filing was withdrawn: an instant, as PostgreSQL holds one, never a bare DateTime.</summary>
+public sealed partial record OfftakeUnfiledAt(DateTime Value) : Moment(Value);
+
 /// <summary>A filing of a draw, unfiled or not.</summary>
 public sealed class OfftakeFiling : Entity<Guid>
 {
     private OfftakeFiling() { } // EF materialization
 
-    public DateTime? UnfiledAt { get; private set; }
+    public OfftakeUnfiledAt? UnfiledAt { get; private set; }
 
     internal static OfftakeFiling Now() => new();
 }
