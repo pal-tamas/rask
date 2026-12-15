@@ -39,6 +39,9 @@ internal sealed class RefusedJsonValueException : JsonException, IFieldFailures
         }
     }
 
+    /// <summary>The value refused as JSON was read in the flow being watched, or null.</summary>
+    internal static RefusedJsonValueException? Seen => Watched.Value?.Value;
+
     /// <summary>
     ///     Watches the work that follows in this flow for a value refused as JSON is read: the first one lands in the box.
     ///     Called at the top of an async method, so the watch ends with it.

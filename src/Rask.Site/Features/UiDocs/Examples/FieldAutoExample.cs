@@ -60,7 +60,7 @@ public sealed partial class FieldAutoExample : Component
     public sealed class Booking
     {
         [Display(Name = "Name", Description = "As it is on your card.", Prompt = "Ada Lovelace")]
-        public CardName Name { get; set; } = null!;
+        public CardName Name { get; set; }
 
         [Display(Name = "Email", Prompt = "ada@example.com")]
         public BookingEmail? Email { get; set; }
@@ -79,7 +79,7 @@ public sealed partial class FieldAutoExample : Component
         public Plan Plan { get; set; } = Plan.Team;
 
         [Display(Name = "Licence plate", Description = "Shown in capitals.")]
-        public LicencePlate Plate { get; set; } = null!;
+        public LicencePlate Plate { get; set; }
 
         [Display(Name = "Note", Description = "Anything we should know.")]
         public BookingNote? Note { get; set; }

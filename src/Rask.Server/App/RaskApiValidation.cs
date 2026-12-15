@@ -80,6 +80,18 @@ public static class RaskApiValidation
         services.Configure<ApiBehaviorOptions>(static options =>
             options.SuppressModelStateInvalidFilter = true);
 
+        // A minimal API answers a body it could not read with ASP.NET's own 400 problem, written before anything of ours
+        // runs again: a value object refused as the body was read rewords it, as it is written, into the documented 422.
+        services.Configure<ProblemDetailsOptions>(static options =>
+        {
+            var before = options.CustomizeProblemDetails;
+            options.CustomizeProblemDetails = context =>
+            {
+                before?.Invoke(context);
+                Reword(context);
+            };
+        });
+
         // A body that will not deserialize: MVC would put the serializer's own sentence in ModelState, which
         // names the CLR type it was reading. Kept as the exception instead, the filter says its own.
         services.Configure<Microsoft.AspNetCore.Mvc.JsonOptions>(static options =>
@@ -147,6 +159,43 @@ public static class RaskApiValidation
         if (watched.Value is { } read && http.Response.StatusCode == StatusCodes.Status400BadRequest && !http.Response.HasStarted)
         {
             await AnswerRefusedAsync(http, read).ConfigureAwait(false);
+        }
+    }
+
+    // ASP.NET's 400 for a body a value object refused, said as the 422 every other refusal is: each sentence under the
+    // C# member it is about, in the documented shape.
+    private static void Reword(ProblemDetailsContext context)
+    {
+        var http = context.HttpContext;
+        if (http.Response.StatusCode != StatusCodes.Status400BadRequest || http.Response.HasStarted
+            || RefusedJsonValueException.Seen is not { } refused)
+        {
+            return;
+        }
+
+        Dictionary<string, List<string>>? errors = null;
+        AddRefused(refused, http.GetEndpoint()?.Metadata.GetMetadata<IAcceptsMetadata>()?.RequestType, ref errors);
+        var said = (errors ?? new Dictionary<string, List<string>>(StringComparer.Ordinal)).ToDictionary(static e => e.Key, static e => e.Value.ToArray(), StringComparer.Ordinal);
+
+        http.Response.StatusCode = StatusCodes.Status422UnprocessableEntity;
+        http.Response.Headers.CacheControl = "no-store";
+        var problem = context.ProblemDetails;
+        problem.Status = StatusCodes.Status422UnprocessableEntity;
+        problem.Type = ProblemType;
+        problem.Title = ProblemTitle;
+        problem.Detail = null;
+        problem.Extensions.Clear();
+        if (problem is HttpValidationProblemDetails validation)
+        {
+            validation.Errors.Clear();
+            foreach (var (field, messages) in said)
+            {
+                validation.Errors[field] = messages;
+            }
+        }
+        else
+        {
+            problem.Extensions["errors"] = said;
         }
     }
 
