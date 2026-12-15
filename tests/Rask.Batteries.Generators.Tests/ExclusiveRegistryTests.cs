@@ -34,7 +34,7 @@ public sealed class ExclusiveRegistryTests
     {
         var run = GeneratorHarness.Run(
             Chips,
-            [new ModelInputGenerator(), new ModelRegistryGenerator(), new ReadModelGenerator()],
+            [new ValueObjectFactoryGenerator(), new ModelInputGenerator(), new ModelRegistryGenerator(), new ReadModelGenerator()],
             "Rask.Data", "Microsoft.EntityFrameworkCore");
 
         var registry = run.GeneratedSource("__RaskModelRegistry");
