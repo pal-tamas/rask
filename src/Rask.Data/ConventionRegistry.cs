@@ -238,6 +238,7 @@ public static class ConventionRegistry
     /// <param name="entity">The entity type.</param>
     internal static ArchivedAtAccess? ArchivedAtOf(Type entity) => DeclaredArchivedAt.GetValueOrDefault(entity);
 
+    /// <summary>
     ///     Records the body of an expression-bodied getter — <c>public bool Counts =&gt; MergedParentId == null;</c> — which
     ///     a query reads as its body: <c>Where(f =&gt; f.Counts)</c> is <c>WHERE merged_parent_id IS NULL</c>. Called by
     ///     generated code, once for the entity and once for its read face.
