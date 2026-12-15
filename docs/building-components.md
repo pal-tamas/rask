@@ -251,6 +251,16 @@ prop something else fills is written bare: `public Loader Loader { get; set; }` 
 `[SkipFactory] public Grid Grid { get; set; }` (no step at all). Rask answers their CS8618, and the lightbulb deletes the
 `= null!`.
 
+**What a component asks for in its constructor** is not a step — the services hand it over. A class of your own is
+registered for you (scoped, and what it asks for in turn), so `Program.cs` names none of them:
+
+```csharp
+public sealed partial class StockBadge(StockLevels levels) : Component { … }   // StockLevels: nothing to register
+```
+
+An interface needs its registration in `Program.cs` ([RASK367](diagnostics.md#rask367) says so when nothing registers
+it); the whole list of what is and is not registered is in [getting started](getting-started.md#app-services).
+
 ## Lists of components
 
 A chain that ends at the `[...]` children indexer is already a component, so projecting one has always

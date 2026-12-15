@@ -26,6 +26,12 @@ name: upstream
 # A follower the gates refused for a red main already has waits instead (upstream-waits/<follower>): when
 # main's ci next passes on a push, this workflow runs again for the waiting followers alone.
 #
+# Dispatching from a branch other than main (a ci/ branch, to prove something in CI) only MEASURES and reports:
+# every step that pushes to main, pushes an upstream/ branch, or opens or closes an issue sits behind
+# `github.ref == 'refs/heads/main'` (the follow jobs, whose upstream-follow.yml repeats the guard), and
+# scripts/tests/upstream-ref-guard.test.sh keeps it so. `-f parity_only=true` runs flux-parity alone (no
+# followers, flux, or phone-oracle): a flux car proves parity on its own branch and nothing is written.
+#
 # Unlike a hand push, this is gated BEFORE it lands: a red main waits for whoever pushed it, and
 # nobody pushed this.
 on:
@@ -43,6 +49,10 @@ on:
     inputs:
       relock:
         description: Rask.Ui matches Flux UI again — lock every look as the runner measures it now
+        type: boolean
+        default: false
+      parity_only:
+        description: Run only the flux-parity measurement (never writes; from a non-main ref nothing writes anyway)
         type: boolean
         default: false
 
@@ -63,11 +73,12 @@ jobs:
   # request or a narrowed manual ci run says nothing about main.
   followers:
     if: >-
+      !inputs.parity_only && github.ref == 'refs/heads/main' && (
       (github.event_name != 'workflow_run' && github.event.schedule != '41 4 * * 1')
       || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main'
           && (github.event.workflow_run.event == 'push'
               || (github.event.workflow_run.event == 'workflow_dispatch'
-                  && startsWith(github.event.workflow_run.display_title, 'main verdict '))))
+                  && startsWith(github.event.workflow_run.display_title, 'main verdict ')))))
     runs-on: ubuntu-26.04
     outputs:
       names: ${{ steps.list.outputs.names }}
@@ -87,7 +98,7 @@ jobs:
 
   follow:
     needs: followers
-    if: needs.followers.outputs.names != '[]'
+    if: github.ref == 'refs/heads/main' && needs.followers.outputs.names != '[]'
     name: ${{ matrix.follower }}
     # One run follows a source at a time. A newer one waiting in its place is the same regeneration, newer.
     concurrency:
@@ -110,7 +121,7 @@ jobs:
     # After flux-parity, whose verdict tells a stale lock from a real move; also when it could not tell.
     needs: flux-parity
     if: >-
-      !cancelled()
+      !cancelled() && !inputs.parity_only
       && (github.event_name == 'workflow_dispatch' || github.event.schedule == '41 4 * * 1')
     runs-on: ubuntu-26.04
     permissions:
@@ -233,7 +244,7 @@ jobs:
   # Rask.Core's own phone engine beside the C# port of Google's libphonenumber, over every example number and its
   # neighbours. Weekly, as a report: a day the metadata and the package stand on different releases is no fault.
   phone-oracle:
-    if: github.event_name == 'workflow_dispatch' || github.event.schedule == '41 4 * * 1'
+    if: "!inputs.parity_only && (github.event_name == 'workflow_dispatch' || github.event.schedule == '41 4 * * 1')"
     runs-on: ubuntu-26.04
     timeout-minutes: 60
     permissions:

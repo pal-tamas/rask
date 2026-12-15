@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.ComponentModel;
 using System.Diagnostics.CodeAnalysis;
+using System.Linq.Expressions;
 using Rask.Values;
 
 namespace Rask.Data;
@@ -236,6 +237,23 @@ public static class ConventionRegistry
     /// <summary>How <paramref name="entity" />'s <c>ArchivedAt</c> is read and written, or null when the build registered none.</summary>
     /// <param name="entity">The entity type.</param>
     internal static ArchivedAtAccess? ArchivedAtOf(Type entity) => DeclaredArchivedAt.GetValueOrDefault(entity);
+
+    ///     Records the body of an expression-bodied getter — <c>public bool Counts =&gt; MergedParentId == null;</c> — which
+    ///     a query reads as its body: <c>Where(f =&gt; f.Counts)</c> is <c>WHERE merged_parent_id IS NULL</c>. Called by
+    ///     generated code, once for the entity and once for its read face.
+    /// </summary>
+    /// <typeparam name="TEntity">The entity, or the read face, declaring the getter.</typeparam>
+    /// <typeparam name="TValue">The getter's type.</typeparam>
+    /// <param name="property">The getter's name — <c>Counts</c>.</param>
+    /// <param name="body">The getter's body, over the row.</param>
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public static void DeclareGetter<TEntity, TValue>(string property, Expression<Func<TEntity, TValue>> body)
+        where TEntity : class
+    {
+        ArgumentException.ThrowIfNullOrEmpty(property);
+        ArgumentNullException.ThrowIfNull(body);
+        QueriedGetters.Declare(typeof(TEntity), property, body);
+    }
 
     /// <summary>Whether <paramref name="entity" /> named <paramref name="trait" />. Nothing is named unless it was.</summary>
     /// <param name="entity">The entity type.</param>

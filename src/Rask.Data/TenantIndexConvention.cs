@@ -7,7 +7,7 @@ namespace Rask.Data;
 
 /// <summary>
 ///     Gives every aggregate that <see cref="IBelongsTo{TTenant}" /> a tenant an index over its <c>TenantId</c>, as the
-///     model is finalized — unless one of its indexes or keys already starts with that column.
+///     model is finalized — unless one of its unfiltered indexes or keys already starts with that column. A filtered index does not count.
 /// </summary>
 /// <remarks>
 ///     <para>
@@ -49,7 +49,11 @@ internal sealed class TenantIndexConvention : IModelFinalizingConvention
         {
             if (TenantColumnOf(entityType) is { } tenant && !LedBy(entityType, tenant))
             {
-                entityType.Builder.HasIndex([tenant]);
+                // An app's filtered index over the tenant alone is the one HasIndex([tenant]) would find and hand back, so the
+                // full one is stated under a name of its own then — the app's rule renames it as it does any.
+                _ = entityType.FindIndex([tenant]) is null
+                    ? entityType.Builder.HasIndex([tenant])
+                    : entityType.Builder.HasIndex([tenant], "TenantId");
             }
         }
     }
@@ -57,9 +61,20 @@ internal sealed class TenantIndexConvention : IModelFinalizingConvention
     private static IConventionProperty? TenantColumnOf(IConventionEntityType entityType) =>
         TenantIndexMarks.Indexes(entityType) ? entityType.FindProperty(Columns.TenantId) : null;
 
-    // Whether an index or a key of the table — of the type or of one in its hierarchy — starts with the tenant column.
+    /// <summary>
+    ///     Whether <paramref name="index" /> serves a part of the rows because its app said so (<c>HasFilter</c>). The filter
+    ///     SQL Server's own convention writes on a unique index over a nullable column (<c>… IS NOT NULL</c>) is not one: the
+    ///     index still serves every row the tenant filter asks for.
+    /// </summary>
+    /// <param name="index">An index of the model being finalized.</param>
+    internal static bool IsFiltered(IConventionIndex index) =>
+        index.GetFilter() is not null &&
+        index.GetFilterConfigurationSource() is ConfigurationSource.Explicit or ConfigurationSource.DataAnnotation;
+
+    // Whether an unfiltered index or a key of the table — of the type or of one in its hierarchy — starts with the tenant
+    // column. A filtered index serves a part of the rows only, so it does not serve the tenant filter.
     private static bool LedBy(IConventionEntityType entityType, IConventionProperty tenant) =>
         entityType.GetIndexes().Concat(entityType.GetDerivedIndexes())
-            .Any(index => index.Properties.Count > 0 && ReferenceEquals(index.Properties[0], tenant)) ||
+            .Any(index => index.Properties.Count > 0 && !IsFiltered(index) && ReferenceEquals(index.Properties[0], tenant)) ||
         entityType.GetKeys().Any(key => ReferenceEquals(key.Properties[0], tenant));
 }

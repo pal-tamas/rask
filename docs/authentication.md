@@ -649,7 +649,7 @@ login page — it says where it is with `RaskServerOptions.SignInPath` (`Rask:Se
 front end that serves `/login` beside the mounted app:
 
 ```csharp
-builder.Services.AddRask(configureServer: o => o.SignInPath = "/login");
+builder.AddRask(configureServer: o => o.SignInPath = "/login");
 ```
 
 The way back there is `/login?returnUrl=%2Fuj%2Fdestinations%3Fpage%3D2`. The order is fixed: the app's own page at

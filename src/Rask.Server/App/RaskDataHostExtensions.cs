@@ -15,7 +15,7 @@ namespace Rask.Server;
 /// </summary>
 /// <remarks>
 ///     <code>
-/// builder.Services.AddRask();
+/// builder.AddRask();
 /// builder.Services.AddRaskData&lt;DomainContext&gt;(o =&gt; o.UseSqlServer(connectionString));
 ///
 /// var app = builder.Build();

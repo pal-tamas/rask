@@ -41,7 +41,9 @@ internal sealed class MomentConvention : IEntityTypeAddedConvention, IModelFinal
 
         foreach (var member in type.GetProperties(BindingFlags.Instance | BindingFlags.Public))
         {
-            if (member.PropertyType != typeof(Moment) || entityTypeBuilder.Metadata.FindProperty(member.Name) is { } mapped && mapped.DeclaringType != entityTypeBuilder.Metadata)
+            // A getter a query reads as its body (`LastSeen => UpdatedAt`) is no column.
+            if (member.PropertyType != typeof(Moment) || QueriedGetters.IsGetter(type, member.Name) ||
+                entityTypeBuilder.Metadata.FindProperty(member.Name) is { } mapped && mapped.DeclaringType != entityTypeBuilder.Metadata)
             {
                 continue;
             }

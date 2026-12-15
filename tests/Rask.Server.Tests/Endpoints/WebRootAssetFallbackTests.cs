@@ -138,7 +138,7 @@ public sealed class WebRootAssetFallbackTests : IDisposable
         Directory.CreateDirectory(webRoot);
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions { WebRootPath = webRoot });
         builder.WebHost.UseTestServer();
-        builder.Services.AddRask();
+        builder.AddRask();
 
         var app = builder.Build();
         app.UseRouting();

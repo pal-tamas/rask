@@ -95,7 +95,7 @@ internal sealed class RaskTestHost : IDisposable
         // carried on the LiveSessionStore) are seeded here, so each TestServer carries its own — tests
         // that assert on a specific diff/full payload pass diffMode instead of writing a process-global
         // static, which lets them run in parallel.
-        builder.Services.AddRask(
+        builder.AddRask(
             configure: live => live.DiffMode = diffMode,
             // A TEST does not inherit the production shutdown budget. RaskServerOptions.ShutdownDrainTimeout
             // defaults to 5 SECONDS, which is right for a real server draining real sessions and pure cost

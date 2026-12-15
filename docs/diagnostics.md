@@ -1,4 +1,4 @@
-# Rask diagnostics (RASK001–RASK151, RASK165–RASK169, RASK171–RASK215, RASK227–RASK230, RASK238–RASK245, RASK260–RASK269, RASK295–RASK296, RASK298–RASK304, RASK308–RASK309, RASK316–RASK322, RASK326, RASK349–RASK356, RASK361, RASK363, RASK365, RASKVAL001–RASKVAL002)
+# Rask diagnostics (RASK001–RASK151, RASK165–RASK169, RASK171–RASK215, RASK227–RASK230, RASK238–RASK245, RASK260–RASK269, RASK295–RASK304, RASK308–RASK309, RASK316–RASK322, RASK326, RASK349–RASK356, RASK361, RASK363, RASK365, RASK367–RASK368, RASK371–RASK372, RASKVAL001–RASKVAL002)
 
 Every Rask diagnostic, what triggers it, and how to fix it. Errors block the build; warnings don't
 but flag a real problem; the hidden ones are informational, surfaced only as an IDE suggestion.
@@ -77,6 +77,7 @@ Some diagnostics ship an **IDE quick-fix** (the lightbulb / `Ctrl`+`.`):
 | **RASK361** | declares the aggregate `partial`, so the `CreateRequest` / `UpdateRequest` its opener takes is generated into it (Fix all supported) |
 | **RASK368** | writes `Moment` in place of Rask's retired `Timestamp` — `public Timestamp CreatedAt` → `public Moment CreatedAt`, `Timestamp.Now` → `Moment.Now` (Fix all supported) |
 | **CS0117** on `X.MayY` | the generated `MayY` is gone: writes `await Current.IsAuthorized<X>(nameof(X.Y))` where an `await` can be written (Fix all supported) |
+| **RASK372** | rewrites `builder.Services.AddRask(…)` as `builder.AddRask(…)`, every argument kept |
 
 These are delivered by `Rask.Generators.CodeFixes`, packed alongside the analyzers in the
 `Rask.Server` / `Rask.Wasm` packages — no extra reference needed.
@@ -271,6 +272,7 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK269](#rask269) | Error · quick-fix | Another aggregate's or its child's typed id stored by hand |
 | [RASK295](#rask295) | Error | A computed reference cannot be computed by the database |
 | [RASK296](#rask296) | Info · quick-fix | A computed reference declared with `Computed(…)` |
+| [RASK297](#rask297) | Error | A query reads a getter whose body no query can hold |
 | [RASK298](#rask298) | Warning (Error under `<RaskStrict>`) · quick-fix | A catch Rask's reads and writes never reach |
 | [RASK299](#rask299) | Info · quick-fix | A row read by its id through a filter |
 | [RASK300](#rask300) | Info · quick-fix | A read face's id column compared where its navigation says the same |
@@ -300,6 +302,9 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK365](#rask365) | Error | A retired storage marker: the property is the declaration |
 | [RASK363](#rask363) | Error | `ClearsOnDelete()` on a reference that cannot be empty |
 | [RASK368](#rask368) | Error · quick-fix | `Timestamp` is `Moment` now |
+| [RASK367](#rask367) | Warning | A constructor asks for an interface nothing registers |
+| [RASK371](#rask371) | Error | The app's own classes ask for each other |
+| [RASK372](#rask372) | Warning · quick-fix | `AddRask` on the host builder's `Services` |
 | [RASKVAL001](#raskval001) | Error | Two validators for the same model |
 | [RASKVAL002](#raskval002) | Warning | Validator cannot be constructed automatically |
 
@@ -1336,10 +1341,10 @@ with **none**. It is worse than a plain no-op: `AddRaskCulture` still flips the 
 `RaskCulture.IsEnabled`, so culture negotiation turns on over an empty catalog.
 
 ```csharp
-// ✗ builder.Services.AddRask();
-//   builder.Services.AddRask(configureCulture: c => c.SupportedCultures.Add("hu"));   // silently dropped
+// ✗ builder.AddRask();
+//   builder.AddRask(configureCulture: c => c.SupportedCultures.Add("hu"));   // silently dropped
 
-// ✓ builder.Services.AddRask(configureCulture: c =>
+// ✓ builder.AddRask(configureCulture: c =>
 //   {
 //       c.SupportedCultures.Add("en");   // the first entry is the default
 //       c.SupportedCultures.Add("hu");
@@ -3158,7 +3163,9 @@ A value object declared from `Value`, `Text`, `Number`, `Integer`, `Day` or `Ran
 `Create`, `TryCreate` or `CreateOptional`, which check the rules it declares and name the field a refusal belongs to.
 `new KmRange(…)` throws without that field, and a `with` copies a value past its rules — its copy constructor asks
 none. Inside the value object's own type both are allowed, and tests are analyzed like any other code; EF Core loads
-stored values without asking the rules and is not affected.
+stored values without asking the rules and is not affected. An entity's expression-bodied getter that is a `new(…)` —
+`public Litres Total => new(Parts.Sum(p => p.Litres.Value));` — is allowed too: a query reads it as its body
+([a getter in a query](data.md#a-getter-in-a-query-is-its-body)), where `Create` would be a method no database runs.
 
 ```csharp
 public sealed partial record KmRange(int Start, int End) : Range(Start, End, Strict: true);
@@ -5696,6 +5703,29 @@ public BelongsTo<Pistol> CountedAt => ModifiedPistol ?? Pistol;     // ✓
 
 **Fix:** declare the getter (**quick-fix available**: it rewrites the property and deletes the `Computed(…)` line).
 
+## RASK297
+
+**A query reads a getter whose body no query can hold** · Error
+
+A query reads an expression-bodied getter of an entity as its body ([data.md](data.md#a-getter-in-a-query-is-its-body)):
+`Where(f => f.Counts)` is the comparisons `Counts` is written as, on the entity and on its read face. A body that calls
+a method of the app, reads a field, tests a pattern, reads through `?.`, formats text or is a block is one no database
+runs — the query would fail when it runs, and the read face carries no such getter. Reported where the query reads the
+getter (a query of LINQ, EF Core or Rask.Data, a filtered index's `Where` too, and any read of the read face), naming the
+getter and the part of its body:
+
+```csharp
+public string Display => Format(Plate);                  // an app method
+public bool Counts => MergedParentId == null && State == FuelingState.Normal;
+
+Fueling.Where(f => f.Display == "ABC-123");              // ⛔ RASK297: 'Format(Plate)' calls Fueling.Format(), …
+Fueling.Where(f => f.Counts);                            // ✓ the two comparisons, in SQL
+```
+
+**Fix:** write the body from the row's columns, its children and LINQ over them (`Parts.Sum(p => p.Litres.Value)`,
+`Filings.Any(f => f.UnfiledAt == null)`), or read the getter in C# once the rows are loaded. A getter marked
+`[NotMapped]` is kept to C# on purpose and is reported too when a query reads it.
+
 ## RASK298
 
 **A catch Rask's reads and writes never reach** · Warning (Error under `<RaskStrict>`) · quick-fix
@@ -6184,3 +6214,69 @@ var due = Moment.Now;                        // ✓
 
 **Fix:** the quick-fix writes `Moment` in place of `Timestamp`; Fix all does a whole document, project or solution.
 An app's own type named `Timestamp`, and a member named so (`entry.Timestamp`), are left alone.
+## RASK367
+
+**A constructor asks for an interface nothing registers** · Warning
+
+Rask registers the app's own concrete classes a page or a component asks for in its constructor, and what those ask for
+in turn ([app services](getting-started.md#app-services)), so `Program.cs` names none of them. An interface or an
+abstract class has no one class to register: a page asking for one gets nothing, and fails when it is built. Reported
+for the app's own interfaces and abstract classes only, and only when no `Add…`/`TryAdd…` call in the compilation names
+it — the framework's and packages' interfaces are registered by their owners.
+
+```csharp
+public interface IOpsSource { Task<OpsCounts> Read(CancellationToken ct); }
+
+public sealed partial class OpsPage(IOpsSource source) : Component   // ✗ RASK367
+```
+
+The message: *'Shop.Features.Ops.OpsPage' asks for 'Shop.Features.Ops.IOpsSource', an interface of the app that nothing
+registers, so Rask cannot build it — add app.Services.AddScoped<Shop.Features.Ops.IOpsSource, YourImplementation>() to
+Program.cs.*
+
+**Fix:** register the implementation in `Program.cs` — `app.Services.AddScoped<IOpsSource, SqlOpsSource>();` — or ask
+for the concrete class itself, which Rask registers for you.
+
+## RASK371
+
+**The app's own classes ask for each other** · Error
+
+The classes Rask registers for a page or a component ([app services](getting-started.md#app-services)) ask for each
+other in their constructors, so none of them can be built. The container would only say so when the page is first
+opened; the build sees every constructor and names every class in the cycle, in the order they ask.
+
+```csharp
+public sealed class Hen(Egg egg) { }    // ✗ RASK371
+public sealed class Egg(Hen hen) { }
+
+public sealed partial class FarmPage(Hen hen) : Component { … }
+```
+
+The message: *'Shop.Egg' cannot be built: its constructor's classes ask for each other (Shop.Egg -> Shop.Hen -> Shop.Egg) —
+take one of them as a method argument instead, or ask for an interface registered in Program.cs.*
+
+Not reported when something breaks the cycle: a class the app registers itself (its registration builds it as it likes),
+an interface in between, an optional parameter, or a class with more than one public constructor (the container picks
+the one it can build).
+
+**Fix:** pass one of them to the method that needs it (`hen.Lay(egg)`) rather than to the constructor, or have one ask
+for an interface that `Program.cs` registers.
+
+## RASK372
+
+**`AddRask` on the host builder's `Services`** · Warning · quick-fix
+
+A host wired by hand calls `AddRask` on its builder: `builder.AddRask(…)` registers the app's own classes its pages ask
+for ([app services](getting-started.md#app-services)) when the host is built, after everything `Program.cs` registered,
+so a class the app registers itself — before the call or after it — is registered once. `builder.Services.AddRask(…)`
+registers them at the call, so one registered after it sits beside a second registration. Reported only where the
+receiver is a host builder's `Services`; a bare service collection (a test's) keeps its `services.AddRask()`.
+
+```csharp
+var builder = WebApplication.CreateBuilder(args);
+builder.Services.AddRask(culture: "hu");   // ✗ RASK372
+builder.AddRask(culture: "hu");            // ✓
+```
+
+**Fix:** call it on the builder (**quick-fix available**, Fix All included — every argument is kept; offered where the
+call is a statement of its own, since the two return different things).
