@@ -2,7 +2,7 @@ namespace Rask.Values;
 
 /// <summary>
 ///     A moment Rask records itself — when a row was added, changed or deleted (<c>CreatedAt</c>, <c>UpdatedAt</c>,
-///     <c>DeletedAt</c>), when a job runs, a session ends, a mail was sent: the framework's own <see cref="Moment" />,
+///     <c>ArchivedAt</c>), when a job runs, a session ends, a mail was sent: the framework's own <see cref="Moment" />,
 ///     stored as the UTC instant it holds on every database, as an app's moments are.
 /// </summary>
 /// <remarks>

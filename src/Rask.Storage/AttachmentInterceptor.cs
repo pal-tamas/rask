@@ -150,7 +150,7 @@ internal sealed class AttachmentInterceptor : SaveChangesInterceptor
     }
 
     // The files this save lets go: those a row held when it was read and holds no more — replaced, cleared, or deleted
-    // with the row. A soft-deleted row (it has a DeletedAt, whichever interceptor runs first) keeps its files.
+    // with the row.
     private static List<Guid> Released(DbContext context)
     {
         var released = new List<Guid>();
@@ -161,12 +161,7 @@ internal sealed class AttachmentInterceptor : SaveChangesInterceptor
                 continue;
             }
 
-            var gone = entry.State == EntityState.Deleted && entry.Metadata.FindProperty(Columns.DeletedAt) is null;
-            if (entry.State == EntityState.Deleted && !gone)
-            {
-                continue;
-            }
-
+            var gone = entry.State == EntityState.Deleted;
             var read = new List<HeldAttachment>();
             Walk(entry.OriginalValues.ToObject(), entry.Metadata, "", read);
 

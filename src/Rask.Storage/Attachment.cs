@@ -18,7 +18,7 @@ namespace Rask.Storage;
 ///     </para>
 ///     <para>
 ///         <b>A file replaced or cleared is deleted once the save commits</b>, and so is the file of a row deleted for
-///         good (a soft-deleted row keeps it). Never before: a save that fails still has its file.
+///         good. Never before: a save that fails still has its file.
 ///     </para>
 ///     <para>
 ///         It is a value object of four columns — <c>Document_Id</c>, <c>Document_Name</c>, <c>Document_ContentType</c>,

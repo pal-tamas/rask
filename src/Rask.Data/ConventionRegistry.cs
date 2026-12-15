@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.ComponentModel;
 using System.Diagnostics.CodeAnalysis;
+using Rask.Values;
 
 namespace Rask.Data;
 
@@ -19,7 +20,7 @@ namespace Rask.Data;
 ///         away, and the generator's rule for a child's tenancy is the one rule there is.
 ///     </para>
 ///     <para>
-///         An entity that registers nothing carries nothing: no timestamps, no version, no soft delete.
+///         An entity that registers nothing carries nothing: no timestamps, no version, no archive.
 ///     </para>
 /// </remarks>
 [EditorBrowsable(EditorBrowsableState.Never)]
@@ -30,6 +31,7 @@ public static class ConventionRegistry
     private static readonly ConcurrentDictionary<Type, List<ValueCollection>> DeclaredCollections = new();
     private static readonly ConcurrentDictionary<Type, List<ChildField>> DeclaredChildFields = new();
     private static readonly ConcurrentDictionary<Type, Type> DeclaredTenants = new();
+    private static readonly ConcurrentDictionary<Type, ArchivedAtAccess> DeclaredArchivedAt = new();
     private static readonly ConcurrentDictionary<Type, ConcurrentDictionary<string, InitializerDefault>> DeclaredDefaults = new();
 
     /// <summary>Records the traits <paramref name="entity" /> named. Called by generated code.</summary>
@@ -205,6 +207,35 @@ public static class ConventionRegistry
         ArgumentException.ThrowIfNullOrEmpty(property);
         DeclaredDefaults.GetOrAdd(entity, static _ => new(StringComparer.Ordinal))[property] = new InitializerDefault(null, utcDateTime);
     }
+
+    /// <summary>
+    ///     Records how Rask reads and writes the <c>ArchivedAt</c> <paramref name="entity" /> declares — <c>public Timestamp?
+    ///     ArchivedAt { get; }</c> — which <c>Archive()</c> and <c>Restore()</c> stamp. Called by generated code.
+    /// </summary>
+    /// <param name="entity">The entity type.</param>
+    /// <param name="get">Reads its <c>ArchivedAt</c>.</param>
+    /// <param name="set">Writes its <c>ArchivedAt</c>, through its backing field (or a private setter).</param>
+    public static void DeclareArchivedAt(Type entity, Func<object, Moment?> get, Action<object, Moment?> set)
+    {
+        ArgumentNullException.ThrowIfNull(entity);
+        ArgumentNullException.ThrowIfNull(get);
+        ArgumentNullException.ThrowIfNull(set);
+        DeclaredArchivedAt[entity] = new ArchivedAtAccess(get, set);
+    }
+
+    /// <summary>
+    ///     The bit the generator registers an archivable entity by — one that declares a <see cref="Timestamp" />
+    ///     <c>ArchivedAt</c>. No member of <see cref="TraitSet" />: no marker says it, the property does.
+    /// </summary>
+    internal const TraitSet Archivable = (TraitSet)1024;
+
+    /// <summary>Whether <paramref name="entity" /> can be archived: it declares a <see cref="Timestamp" /> <c>ArchivedAt</c>.</summary>
+    /// <param name="entity">The entity type.</param>
+    internal static bool IsArchivable(Type entity) => Has(entity, Archivable);
+
+    /// <summary>How <paramref name="entity" />'s <c>ArchivedAt</c> is read and written, or null when the build registered none.</summary>
+    /// <param name="entity">The entity type.</param>
+    internal static ArchivedAtAccess? ArchivedAtOf(Type entity) => DeclaredArchivedAt.GetValueOrDefault(entity);
 
     /// <summary>Whether <paramref name="entity" /> named <paramref name="trait" />. Nothing is named unless it was.</summary>
     /// <param name="entity">The entity type.</param>

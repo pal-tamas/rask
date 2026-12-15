@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Rask.Cqrs;
 using Rask.Data;
+using Rask.Values;
 using Rask.Wire;
 
 namespace Rask.Auth.SignInName.Tests;
@@ -277,10 +278,12 @@ public sealed class AdministeredAccountsTests
         return await db.Set<User>().CountAsync(Cancel);
     }
 
-    // Sessions that have not ended: an ended one keeps its row, soft-deleted, until its prune (Prune:Session) takes it.
+    // Sessions that have not ended: an ended one keeps its row, its ExpiresAt at the moment it ended, until its prune (Prune:Session) takes it.
     private static async Task<int> SessionCountAsync(NameHarness harness)
     {
         await using var db = harness.NewContext();
-        return await db.Set<Session>().IgnoreQueryFilters().CountAsync(s => s.DeletedAt == null, Cancel);
+        var now = Timestamp.At(Clock.Now);
+
+        return await db.Set<Session>().CountAsync(s => s.ExpiresAt > now, Cancel);
     }
 }

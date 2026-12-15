@@ -10,9 +10,7 @@ namespace Rask.Caching;
 /// <remarks>
 /// The table carries a surrogate <c>Id</c> and keeps <see cref="Key"/> as a UNIQUE index. Nothing ever looked
 /// this row up by primary key — every read is <c>Where(e =&gt; e.Key == key)</c> — and nothing holds a foreign
-/// key to it, so the surrogate changes no lookup; it is what lets the row have a read face. No
-/// <see cref="ISoftDeletes"/>: a soft-delete filter over a cache would hide entries the purge sweep is meant to
-/// remove.
+/// key to it, so the surrogate changes no lookup; it is what lets the row have a read face.
 /// </remarks>
 public sealed class CacheEntry : Aggregate<Guid>, IHasTimestamps, IInfrastructure
 {

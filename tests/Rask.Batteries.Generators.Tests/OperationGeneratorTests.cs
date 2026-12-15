@@ -910,20 +910,20 @@ public class OperationGeneratorTests
             public int Level { get; private set; }
             public void Bump(int level) => Level = level;
             public void Lower(int level) => Level = -level;
-            public void Archive() => Level = 0;
-            public void Restore() => Level = 1;
+            public void Stow() => Level = 0;
+            public void Unstow() => Level = 1;
             public static object Up(Rask.Core.RaskSeed_Form form, Guid id) => form.For(Tag.Bump, id);
             public static object Down(Rask.Core.RaskSeed_Form form, Guid id) => form.For(Tag.Lower, id);
-            public static object Shelve(Rask.Core.RaskSeed_Form form, Guid id) => form.For(Tag.Archive, id);
-            public static object Unshelve(Rask.Core.RaskSeed_Form form, Guid id) => form.For(Tag.Restore, id);
+            public static object Shelve(Rask.Core.RaskSeed_Form form, Guid id) => form.For(Tag.Stow, id);
+            public static object Unshelve(Rask.Core.RaskSeed_Form form, Guid id) => form.For(Tag.Unstow, id);
             """));
 
         var forms = run.GeneratedSource("Shop.Tag.OperationForms");
 
         Assert.Empty(run.GeneratedCompileErrors());
-        Assert.Contains("public readonly struct ArchiveMark { }", forms, StringComparison.Ordinal);
-        Assert.Contains("public delegate global::System.Threading.Tasks.Task ArchiveEntry(TagOperationForms.ArchiveMark __mark, global::System.Guid id, int version, global::System.Threading.CancellationToken cancellationToken);", forms, StringComparison.Ordinal);
-        Assert.Contains("For(this global::Rask.Core.RaskSeed_Form form, RestoreEntry operation, global::System.Guid id)", forms, StringComparison.Ordinal);
+        Assert.Contains("public readonly struct StowMark { }", forms, StringComparison.Ordinal);
+        Assert.Contains("public delegate global::System.Threading.Tasks.Task StowEntry(TagOperationForms.StowMark __mark, global::System.Guid id, int version, global::System.Threading.CancellationToken cancellationToken);", forms, StringComparison.Ordinal);
+        Assert.Contains("For(this global::Rask.Core.RaskSeed_Form form, UnstowEntry operation, global::System.Guid id)", forms, StringComparison.Ordinal);
         Assert.Contains("public static global::System.Threading.Tasks.Task Lower(TagOperationForms.LowerMark __mark, global::System.Guid id, int version, int level, global::System.Threading.CancellationToken cancellationToken) =>", forms, StringComparison.Ordinal);
         Assert.Contains("await operation(default, input.Id, input.Version, __p_level, cancellationToken);", forms, StringComparison.Ordinal);
     }
@@ -934,7 +934,7 @@ public class OperationGeneratorTests
         var run = RunWithForms(Tagged("""
             public int Level { get; private set; }
             public void Bump(int level) => Level = level;
-            public void Archive() => Level = 0;
+            public void Stow() => Level = 0;
             """));
 
         var forms = run.GeneratedSource("Shop.Tag.OperationForms");
@@ -1599,6 +1599,107 @@ public class OperationGeneratorTests
 
         Assert.Empty(errors);
     }
+
+    [Fact]
+    public void An_aggregate_that_declares_ArchivedAt_and_opens_Archive_and_Restore_gets_both_entries_calling_its_openers()
+    {
+        var run = RunWithCore("""
+            using System;
+            using Rask.Data;
+            using Rask.Values;
+            namespace Shop;
+            public sealed class Bay : Aggregate<Guid>, IVersioned
+            {
+                private Bay() { }
+                public Timestamp? ArchivedAt { get; }
+                public new void Archive() => base.Archive();
+                public new void Restore() => base.Restore();
+            }
+            """);
+
+        var generated = run.GeneratedSource("Shop.Bay.Operations");
+
+        Assert.Empty(run.GeneratedCompileErrors());
+        Assert.Contains("public static global::System.Threading.Tasks.Task Archive(global::System.Guid id, int version,", generated, StringComparison.Ordinal);
+        Assert.Contains("public static global::System.Threading.Tasks.Task Restore(global::System.Guid id, int version,", generated, StringComparison.Ordinal);
+        Assert.Contains("__aggregate.Archive(); return global::System.Threading.Tasks.Task.CompletedTask;", generated, StringComparison.Ordinal);
+        Assert.Contains("__aggregate.Restore(); return global::System.Threading.Tasks.Task.CompletedTask;", generated, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void An_aggregate_that_opens_Archive_alone_gets_no_Restore_entry()
+    {
+        var run = RunWithCore("""
+            using System;
+            using Rask.Data;
+            using Rask.Values;
+            namespace Shop;
+            public sealed class Bay : Aggregate<Guid>, IVersioned
+            {
+                private Bay() { }
+                public Timestamp? ArchivedAt { get; private set; }
+                public new void Archive() => base.Archive();
+                public void Rename(string name) { }
+            }
+            """);
+
+        var generated = run.GeneratedSource("Shop.Bay.Operations");
+
+        Assert.Empty(run.GeneratedCompileErrors());
+        Assert.Contains("Task Archive(global::System.Guid id, int version,", generated, StringComparison.Ordinal);
+        Assert.DoesNotContain("Task Restore(", generated, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void An_aggregate_without_an_ArchivedAt_gets_no_archive_entry_even_when_it_opens_Archive()
+    {
+        var run = RunWithCore("""
+            using System;
+            using Rask.Data;
+            namespace Shop;
+            public sealed class Bay : Aggregate<Guid>, IVersioned
+            {
+                private Bay() { }
+                public new void Archive() => base.Archive();
+                public new void Restore() => base.Restore();
+                public void Rename(string name) { }
+            }
+            """);
+
+        var generated = run.GeneratedSource("Shop.Bay.Operations");
+
+        Assert.Empty(run.GeneratedCompileErrors());
+        Assert.DoesNotContain("Task Archive(", generated, StringComparison.Ordinal);
+        Assert.DoesNotContain("Task Restore(", generated, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void An_aggregate_that_declares_ArchivedAt_but_opens_nothing_gets_no_archive_entry()
+    {
+        var run = RunWithCore("""
+            using System;
+            using Rask.Data;
+            using Rask.Values;
+            namespace Shop;
+            public sealed class Bay : Aggregate<Guid>, IVersioned
+            {
+                private Bay() { }
+                public Timestamp? ArchivedAt { get; }
+                public void Rename(string name) { }
+            }
+            """);
+
+        var generated = run.GeneratedSource("Shop.Bay.Operations");
+
+        Assert.Empty(run.GeneratedCompileErrors());
+        Assert.DoesNotContain("Task Archive(", generated, StringComparison.Ordinal);
+    }
+
+    private static GeneratorRun RunWithCore(string source) =>
+        GeneratorHarness.Run(
+            source,
+            [new OperationGenerator()],
+            "Rask.Data", "Rask.Wire", "Rask.Cqrs", "Rask.Core", "Microsoft.EntityFrameworkCore", "Microsoft.EntityFrameworkCore.Relational");
 
     private static GeneratorRun Run(string source) =>
         GeneratorHarness.Run(

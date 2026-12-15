@@ -71,12 +71,19 @@ through the root; loading the root by id loads it whole. Many-to-many between ag
 `public new void Delete() => base.Delete();` on the class opens a delete that removes the row. Add `ISoftDeletes` to stamp `DeletedAt` instead, or leave the opener out to forbid it:
 
 ```csharp
-public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned, ISoftDeletes { public new void Delete() => base.Delete(); } // Order.Delete stamps DeletedAt; reads hide the row
+public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned { public new void Delete() => base.Delete(); } // Order.Delete removes the row
+public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned                 // Order.Archive / Restore keep the row, read-only; reads hide it
+{
+    public Timestamp? ArchivedAt { get; }
+    public new void Archive() => base.Archive();
+    public new void Restore() => base.Restore();
+}
 public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned { } // no Delete opener, no Order.Delete at all — cancel it instead
 ```
 
-Then `rask db add OrderDeletes && rask db update`. The app's reads never show a deleted row again; a test sees
-it with `Order.IgnoreQueryFilters()` from Rask.Testing.Data.
+Then `rask db add OrderDeletes && rask db update`. `Order.Where(…).WithArchived()` brings archived rows
+back into a read, and a test sees every row with `Order.IgnoreQueryFilters()` from Rask.Testing.Data;
+[archiving](domain.md#archiving-archivedat) has the rest.
 
 → Reference: [choosing what a table carries](domain.md#choosing-what-a-table-carries)
 

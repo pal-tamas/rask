@@ -73,11 +73,9 @@ public class ReadModelGeneratorTests
         Assert.Contains("sealed class OrderRead : global::Rask.Data.IReadModel", source, StringComparison.Ordinal);
         Assert.Contains("public string Reference { get; init; } = null!;", source, StringComparison.Ordinal);
 
-        // The framework's own columns: Version because this is a root, and no DeletedAt because it did not ask
-        // for soft delete.
+        // The framework's own column: Version, because this is a root.
         Assert.Contains("public global::System.Guid Id { get; init; }", source, StringComparison.Ordinal);
         Assert.Contains("public int Version { get; init; }", source, StringComparison.Ordinal);
-        Assert.DoesNotContain("DeletedAt", source, StringComparison.Ordinal);
 
         // Computed — no column on the write side, so no member here either.
         Assert.DoesNotContain("IsEmpty", source, StringComparison.Ordinal);
@@ -368,9 +366,8 @@ public class ReadModelGeneratorTests
         var child = run.GeneratedSource("Shop_OrderLineRead");
         Assert.Contains("public global::Shop.OrderRead Order { get; init; } = null!;", child, StringComparison.Ordinal);
 
-        // A child is not a root: no version, no soft delete.
+        // A child is not a root: no version.
         Assert.DoesNotContain("Version", child, StringComparison.Ordinal);
-        Assert.DoesNotContain("DeletedAt", child, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -399,9 +396,24 @@ public class ReadModelGeneratorTests
             .Where(name => name is not ("GetAwaiter" or "ConfigureAwait"))
             .Distinct();
 
-        var source = Run(Shop).GeneratedSource("Shop_OrderRead");
+        // Archived() and WithArchived() open a query only where there is an archive to read.
+        string[] archive = ["Archived", "WithArchived"];
+        var run = Run(Shop + """
 
-        Assert.All(operators, name => Assert.Matches($@"public static [^\n]* {name}(<[\w, ]+>)?\(", source));
+            public sealed class Dock : Aggregate<Guid>
+            {
+                private Dock() { }
+                public Rask.Values.Timestamp? ArchivedAt { get; }
+                public string Berth { get; private set; } = "";
+            }
+            """);
+
+        var source = run.GeneratedSource("Shop_OrderRead");
+        var archivable = run.GeneratedSource("Shop_DockRead");
+
+        Assert.All(operators.Where(name => !archive.Contains(name)), name => Assert.Matches($@"public static [^\n]* {name}(<[\w, ]+>)?\(", source));
+        Assert.All(archive, name => Assert.DoesNotMatch($@"public static [^\n]* {name}(<[\w, ]+>)?\(", source));
+        Assert.All(operators, name => Assert.Matches($@"public static [^\n]* {name}(<[\w, ]+>)?\(", archivable));
         Assert.Contains("public static global::Rask.Data.ModelQuery<global::Shop.OrderRead> All =>", source, StringComparison.Ordinal);
     }
 
@@ -822,7 +834,6 @@ public class ReadModelGeneratorTests
     [InlineData("IHasTimestamps", "UpdatedAt")]
     [InlineData("IVersioned", "Version")]
     [InlineData("IHasCreatedAt", "CreatedAt")]
-    [InlineData("ISoftDeletes", "DeletedAt")]
     public void A_column_the_class_says_stays_on_the_read_face(string traits, string column)
     {
         var run = Run($$"""

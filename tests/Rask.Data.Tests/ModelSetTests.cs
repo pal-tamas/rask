@@ -197,26 +197,6 @@ public sealed class ModelSetTests : IDisposable
     }
 
     [Fact]
-    public async Task A_delete_through_a_context_soft_deletes_and_the_read_surface_hides_it()
-    {
-        var doomed = (await SeedAsync("doomed"))[0];
-
-        await using (var db = NewContext())
-        {
-            db.Remove((await db.Widgets.FindAsync([doomed.Id], TestContext.Current.CancellationToken))!);
-            await db.SaveChangesAsync(TestContext.Current.CancellationToken);
-        }
-
-        // Gone from ordinary queries — the global filter ApplyRaskConventions added.
-        Assert.Equal(0, await Widget.Count(TestContext.Current.CancellationToken));
-
-        // Still there, stamped, behind IgnoreQueryFilters.
-        var deleted = await Widget.IgnoreQueryFilters();
-        Assert.Single(deleted);
-        Assert.NotNull(deleted[0].DeletedAt);
-    }
-
-    [Fact]
     public async Task A_create_publishes_its_domain_events_after_commit()
     {
         var widget = (await SeedAsync("evented"))[0];

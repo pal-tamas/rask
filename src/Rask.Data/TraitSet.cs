@@ -31,15 +31,9 @@ public enum TraitSet
     /// <summary>A public <c>Delete()</c> — <c>public new void Delete() =&gt; base.Delete();</c>: it may be deleted.</summary>
     Deletable = 32,
 
-    /// <summary><see cref="Rask.Data.ISoftDeletes" />.</summary>
-    SoftDelete = 64,
-
     /// <summary><see cref="Rask.Data.IBelongsTo{TTenant}" />, named on the root or reached through it.</summary>
     PerTenant = 128,
 
     /// <summary><see cref="Rask.Data.IBroadcasts" />.</summary>
     Broadcast = 256,
-
-    /// <summary><see cref="Rask.Data.ISoftDeletes" />.</summary>
-    SoftRemoved = 512,
 }

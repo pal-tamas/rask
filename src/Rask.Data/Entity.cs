@@ -67,6 +67,51 @@ public abstract class Entity<TId> : IEntity, IEquatable<Entity<TId>>, IGenerated
     [NotMapped]
     public Timestamp UpdatedAt { get; private set; } = TimestampColumn.Unset;
 
+    /// <summary>
+    ///     Archives this row as of <see cref="Clock.Now" />: it stamps the <c>ArchivedAt</c> the class declares —
+    ///     <c>public Timestamp? ArchivedAt { get; }</c> — and the next <c>Save()</c> writes it. From then on
+    ///     the row is read-only and left out of every list and picker.
+    /// </summary>
+    /// <remarks>
+    ///     <para>
+    ///         A class opens it when it wants it: <c>public new void Archive() =&gt; base.Archive();</c>. On an aggregate that
+    ///         opener is what the generated <c>X.Archive(id, version)</c> and a list row's ⋯ menu call; a child is archived
+    ///         by its aggregate, <c>part.Archive()</c>, inside one of the aggregate's own operations.
+    ///     </para>
+    ///     <para>Archiving a child already archived changes nothing; archiving an aggregate already archived is refused.</para>
+    /// </remarks>
+    /// <exception cref="Archived">The row is an aggregate, archived already.</exception>
+    /// <exception cref="InvalidOperationException">The class declares no auto-property <c>Timestamp? ArchivedAt</c>.</exception>
+    protected void Archive()
+    {
+        var archivedAt = ArchiveStamp();
+        if (archivedAt.Get(this) is null)
+        {
+            archivedAt.Set(this, Timestamp.Now);
+        }
+        else if (RefusesArchivingTwice)
+        {
+            throw ArchivedWrite.Refusal();
+        }
+    }
+
+    /// <summary>
+    ///     Brings this row back into use, as it was before it was archived: it clears the <c>ArchivedAt</c> the class
+    ///     declares, and the next <c>Save()</c> writes it. A class opens it as it opens <see cref="Archive" />:
+    ///     <c>public new void Restore() =&gt; base.Restore();</c>.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">The class declares no auto-property <c>Timestamp? ArchivedAt</c>.</exception>
+    protected void Restore() => ArchiveStamp().Set(this, null);
+
+    // Whether archiving this row once it is archived is refused, not ignored: an aggregate's is, a child's changes nothing.
+    private protected virtual bool RefusesArchivingTwice => false;
+
+    // The ArchivedAt the class declares, as its build registered it: one Rask writes through its backing field.
+    private ArchivedAtAccess ArchiveStamp() =>
+        ConventionRegistry.ArchivedAtOf(GetType())
+        ?? throw new InvalidOperationException(
+            $"{GetType().Name} cannot be archived: it declares no 'public Timestamp? ArchivedAt {{ get; }}'.");
+
     private bool IsTransient => EqualityComparer<TId>.Default.Equals(Id, default!);
 
     // The key an insert was given, taken back when that insert's Db.Transaction attempt rolled back (AttemptUndo).

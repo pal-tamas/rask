@@ -33,19 +33,6 @@ public sealed class ModelFindTests : IDisposable
     }
 
     [Fact]
-    public async Task A_soft_deleted_row_is_not_found()
-    {
-        await using var database = await StartDatabaseAsync();
-        var (doomed, _) = await SeedAsync(database, Widget.Create("doomed"), Widget.Create("kept"));
-
-        database.Context.Remove(doomed);
-        await database.Context.SaveChangesAsync(TestContext.Current.CancellationToken);
-
-        Assert.Null(await database.Load<Widget>(doomed.Id, TestContext.Current.CancellationToken));
-        Assert.NotNull(await Widget.IgnoreQueryFilters().First(w => w.Id == doomed.Id, TestContext.Current.CancellationToken));
-    }
-
-    [Fact]
     public async Task A_strongly_typed_id_is_the_key_it_takes()
     {
         await using var database = await StartDatabaseAsync();

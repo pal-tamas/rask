@@ -96,7 +96,7 @@ public sealed class AuthDbContext(DbContextOptions<AuthDbContext> options) : DbC
         modelBuilder.AddRaskAuth();
         modelBuilder.AddRaskJobs(); // what runs Session's prune, when a test registers the queue
 
-        // Last, as in a scaffolded app: the soft-delete filter that hides an ended session, the concurrency token.
+        // Last, as in a scaffolded app: the stamps and the concurrency token.
         modelBuilder.ApplyRaskConventions();
     }
 }
@@ -145,7 +145,7 @@ public sealed class AuthHarness : IAsyncDisposable
             services.AddSingleton(clock);
         }
 
-        // The interceptors a scaffolded app runs, so an ended session is soft-deleted exactly as it is there. Domain
+        // The interceptors a scaffolded app runs, so a session is stamped exactly as it is there. Domain
         // events are not dispatched: nothing here has a dispatcher, and no test asserts on delivery.
         services.AddRaskData();
 

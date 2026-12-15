@@ -1,5 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Linq.Expressions;
+using System.Reflection;
 using Microsoft.EntityFrameworkCore;
 
 namespace Rask.Data;
@@ -28,6 +29,11 @@ internal sealed class CurrentRow<[DynamicallyAccessedMembers(DataTrimming.Entity
     where TRead : class, IReadModel
 {
     private readonly CurrentRowKey<TKey> _key = key ?? CurrentRowKey<TKey>.Plain;
+
+    // The face's ArchivedAt: every face of an aggregate that declares one carries it, whether or not the class opens
+    // Archive() or Restore() — so the row is archived by its column, never by what the class lets others call.
+    private readonly PropertyInfo? _archivedAt =
+        typeof(TRead).GetProperty(Columns.ArchivedAt, BindingFlags.Instance | BindingFlags.Public);
 
     /// <inheritdoc />
     internal override bool IsNumbered => _key.IsNumber;
@@ -58,13 +64,18 @@ internal sealed class CurrentRow<[DynamicallyAccessedMembers(DataTrimming.Entity
     }
 
     /// <inheritdoc />
+    internal override bool IsArchived(object row) => _archivedAt?.GetValue(row) is not null;
+
+    /// <inheritdoc />
     internal override async Task<IReadOnlyList<Guid>> Keys(CancellationToken cancellationToken)
     {
         var context = ReadDb.CreateContext();
         await using (context.ConfigureAwait(false))
         {
+            // An archived tenant is none to run for: nothing in it may be written. Told by the row's own ArchivedAt, as
+            // TenantArchived tells it — the tenant aggregate need not open Archive() or Restore() for it to be archived.
             var rows = await context.Set<TRead>().AsNoTracking().ToListAsync(cancellationToken).ConfigureAwait(false);
-            return [.. rows.Select(row => Carried(keyOf(row))).OfType<Guid>().Order()];
+            return [.. rows.Where(row => !IsArchived(row)).Select(row => Carried(keyOf(row))).OfType<Guid>().Order()];
         }
     }
 

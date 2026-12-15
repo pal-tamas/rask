@@ -1032,6 +1032,30 @@ public enum RaskString
     /// <summary>The button beside <see cref="FormChangedMeanwhile" /> that drops the reader's input for the record as stored now.</summary>
     FormReload,
 
+    /// <summary>What a write to an archived record says (one whose <c>ArchivedAt</c> is set): "Archived — read only."</summary>
+    ArchivedReadOnly = 310,
+
+    /// <summary>What signing in to an archived tenant's account says (Rask.Auth): "The account is archived."</summary>
+    TenantArchived = 311,
+
+    /// <summary>The banner over every page of an archived tenant an administrator entered: "Archived account — read only".</summary>
+    TenantArchivedBanner = 312,
+
+    /// <summary>A list row's archive item (<c>Ui.RowActions</c>): "Archive".</summary>
+    RowActionsArchive = 313,
+
+    /// <summary>A list row's restore item (<c>Ui.RowActions</c>): "Restore".</summary>
+    RowActionsRestore = 314,
+
+    /// <summary>What the archive item asks first: "Archive it? It is kept, read only, and can be restored."</summary>
+    ArchiveQuestion = 315,
+
+    /// <summary>What the restore item asks first: "Restore it?"</summary>
+    RestoreQuestion = 316,
+
+    /// <summary>A list's filter that shows the archived rows (<c>Ui.Filter.Archived</c>): "Archived".</summary>
+    FilterArchived = 317,
+
     /// <summary>What a value object declared from <c>TaxNumber</c> says of text that is no tax number. <c>{0}</c> is an example of one.</summary>
     ValidationTaxNumber = 325,
 

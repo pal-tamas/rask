@@ -129,13 +129,13 @@ internal static class KitChainChecker
     }
 
     // A step the kit writes by hand rather than the generator: a public method of the component (`Ui.Table.Of(query)`,
-    // `.Loading(…)`), or a public extension in the kit taking it (`Ui.DatePicker.WithInputs()`).
+    // `.Loading(…)`), or a public extension in the kit taking it or its entry seed (`Ui.DatePicker.WithInputs()`, `Ui.Switch.ShowsArchived(…)`).
     private static bool IsWrittenStep(Type component, string step) =>
         component.GetMethods(BindingFlags.Instance | BindingFlags.Public).Any(m => m.Name == step && m.DeclaringType == component)
         || component.Assembly.GetExportedTypes()
             .Where(t => t is { IsAbstract: true, IsSealed: true } && t.Name.StartsWith("Ui", StringComparison.Ordinal))
             .SelectMany(t => t.GetMethods(BindingFlags.Static | BindingFlags.Public))
-            .Any(m => m.Name == step && m.GetParameters() is [var self, ..] && self.ParameterType.IsAssignableFrom(component));
+            .Any(m => m.Name == step && m.GetParameters() is [var self, ..] && (self.ParameterType.IsAssignableFrom(component) || self.ParameterType.Name == "RaskSeed_" + component.Name));
 
     private static bool IsChainStep(PropertyInfo[] props, string step) =>
         ChainSteps.TryGetValue(step, out var needs) && (needs is null || Array.Exists(props, p => p.Name == needs));

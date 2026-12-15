@@ -153,8 +153,23 @@ public sealed partial class ModelRegistryGenerator : IIncrementalGenerator
             referenceValues,
             secrets,
             hashedValues,
-            InitializersOf(symbol, ctx.SemanticModel));
+            InitializersOf(symbol, ctx.SemanticModel),
+            ArchivedAtOwnerOf(symbol),
+            AggregateShape.ArchivedAtOf(symbol) is { } archivedAt && AggregateShape.BackingFieldOf(archivedAt) is not null,
+            AggregateShape.ArchivedAtOf(symbol) is { } declared
+                ? declared.Type.WithNullableAnnotation(NullableAnnotation.NotAnnotated).ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat) + "?"
+                : null);
     }
+
+    // The class that declares the entity's ArchivedAt, when Rask can write it — the auto-property's backing field
+    // (`public Timestamp? ArchivedAt { get; }`), else its setter — which Entity<TId>.Archive() and Restore() write
+    // through an [UnsafeAccessor] (no reflection). Null when the entity is no archive, its ArchivedAt has neither, or a
+    // generic class declares it, which an accessor cannot name.
+    private static string? ArchivedAtOwnerOf(INamedTypeSymbol symbol) =>
+        AggregateShape.ArchivedAtOf(symbol) is { ContainingType: { IsGenericType: false } owner } archivedAt &&
+        (archivedAt.SetMethod is not null || AggregateShape.BackingFieldOf(archivedAt) is not null)
+            ? owner.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)
+            : null;
 
     // The child entities this aggregate holds. Needed because tenancy is declared on the ROOT and a child
     // has to take its root's answer: a child is part of that aggregate, so it belongs to whichever tenant the
@@ -613,7 +628,7 @@ public sealed partial class ModelRegistryGenerator : IIncrementalGenerator
         var declared = distinct
             .Select(c => (Entity: c, Traits: c.Traits | (partitioned.Contains(c.FullyQualifiedName) ? AggregateShape.PerTenant : 0)))
             .Where(static d => d.Traits != 0 || d.Entity.Collections.Count > 0 || d.Entity.ChildFields.Count > 0 ||
-                               d.Entity.Initializers.Count > 0)
+                               d.Entity.Initializers.Count > 0 || d.Entity.ArchivedAtOwner is not null)
             .OrderBy(static d => d.Entity.FullyQualifiedName, StringComparer.Ordinal)
             .ToList();
 
@@ -640,7 +655,18 @@ public sealed partial class ModelRegistryGenerator : IIncrementalGenerator
             DeclareConventions(source, entity, traits);
         }
 
+        for (var i = 0; i < declared.Count; i++)
+        {
+            DeclareArchivedAt(source, declared[i].Entity, i);
+        }
+
         source.AppendLine("    }");
+
+        for (var i = 0; i < declared.Count; i++)
+        {
+            AppendArchivedAtSetter(source, declared[i].Entity, i);
+        }
+
         source.AppendLine("}");
 
         context.AddSource("__RaskConventions.g.cs", SourceText.From(source.ToString(), Encoding.UTF8));
@@ -685,6 +711,55 @@ public sealed partial class ModelRegistryGenerator : IIncrementalGenerator
                     Descend(next, depth + 1);
                 }
             }
+        }
+    }
+
+    // `ConventionRegistry.DeclareArchivedAt(typeof(Truck), …)`: how Entity<TId>.Archive() and Restore() read and write the
+    // ArchivedAt the app declares with a private setter — compiled, so nothing is reflected and nothing trimmed away.
+    private static void DeclareArchivedAt(StringBuilder source, Candidate entity, int index)
+    {
+        if (entity.ArchivedAtOwner is not { } owner)
+        {
+            return;
+        }
+
+        source.Append("        global::Rask.Data.ConventionRegistry.DeclareArchivedAt(typeof(").Append(entity.FullyQualifiedName)
+            .Append("), static row => __GetArchivedAt").Append(index.ToString(CultureInfo.InvariantCulture)).Append("((").Append(owner)
+            .Append(")row), static (row, at) => ");
+        if (entity.ArchivedAtByField)
+        {
+            source.Append("__ArchivedAtField").Append(index.ToString(CultureInfo.InvariantCulture)).Append("((").Append(owner)
+                .Append(")row) = (").Append(entity.ArchivedAtType).AppendLine(")at);");
+        }
+        else
+        {
+            source.Append("__SetArchivedAt").Append(index.ToString(CultureInfo.InvariantCulture)).Append("((").Append(owner)
+                .Append(")row, (").Append(entity.ArchivedAtType).AppendLine(")at));");
+        }
+    }
+
+    private static void AppendArchivedAtSetter(StringBuilder source, Candidate entity, int index)
+    {
+        if (entity.ArchivedAtOwner is not { } owner)
+        {
+            return;
+        }
+
+        var n = index.ToString(CultureInfo.InvariantCulture);
+        source.AppendLine();
+        source.AppendLine("    [global::System.Runtime.CompilerServices.UnsafeAccessor(global::System.Runtime.CompilerServices.UnsafeAccessorKind.Method, Name = \"get_ArchivedAt\")]");
+        source.Append("    private static extern ").Append(entity.ArchivedAtType).Append(" __GetArchivedAt").Append(n).Append('(').Append(owner).AppendLine(" row);");
+        source.AppendLine();
+        if (entity.ArchivedAtByField)
+        {
+            // `public Timestamp? ArchivedAt { get; }`: the auto-property's backing field, which EF Core maps as well.
+            source.AppendLine("    [global::System.Runtime.CompilerServices.UnsafeAccessor(global::System.Runtime.CompilerServices.UnsafeAccessorKind.Field, Name = \"<ArchivedAt>k__BackingField\")]");
+            source.Append("    private static extern ref ").Append(entity.ArchivedAtType).Append(" __ArchivedAtField").Append(n).Append('(').Append(owner).AppendLine(" row);");
+        }
+        else
+        {
+            source.AppendLine("    [global::System.Runtime.CompilerServices.UnsafeAccessor(global::System.Runtime.CompilerServices.UnsafeAccessorKind.Method, Name = \"set_ArchivedAt\")]");
+            source.Append("    private static extern void __SetArchivedAt").Append(n).Append('(').Append(owner).Append(" row, ").Append(entity.ArchivedAtType).AppendLine(" value);");
         }
     }
 
@@ -1130,5 +1205,8 @@ public sealed partial class ModelRegistryGenerator : IIncrementalGenerator
         EquatableArray<ReferenceValue> ReferenceValues,
         EquatableArray<string> Secrets,
         EquatableArray<string> HashedValues,
-        EquatableArray<InitializerSpec> Initializers);
+        EquatableArray<InitializerSpec> Initializers,
+        string? ArchivedAtOwner,
+        bool ArchivedAtByField,
+        string? ArchivedAtType);
 }

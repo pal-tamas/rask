@@ -5,7 +5,7 @@ namespace Rask.Data;
 /// <summary>Everything one read face is mapped from.</summary>
 /// <param name="readType">The generated read face — <c>OrderRead</c>.</param>
 /// <param name="writeType">The entity it reads — <c>Order</c>.</param>
-/// <param name="isRoot">Whether the entity is an aggregate root, which is what has a version and a soft delete.</param>
+/// <param name="isRoot">Whether the entity is an aggregate root, which is what has a version.</param>
 /// <param name="tableName">The table the convention says it lives in, overridden by the mirror.</param>
 /// <param name="columns">Its columns.</param>
 /// <param name="references">Its inferred navigations.</param>

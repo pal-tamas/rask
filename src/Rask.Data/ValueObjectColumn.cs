@@ -160,8 +160,7 @@ public static class ValueObjectColumn
 
     /// <summary>
     ///     Maps the stamps <paramref name="builder" />'s class says it has — <c>CreatedAt</c> for
-    ///     <see cref="IHasCreatedAt" />, <c>UpdatedAt</c> for <see cref="IHasUpdatedAt" />, <c>DeletedAt</c> for
-    ///     <see cref="ISoftDeletes" /> — as <see cref="Rask.Values.Timestamp" /> columns, whether or not the context calls
+    ///     <see cref="IHasCreatedAt" />, <c>UpdatedAt</c> for <see cref="IHasUpdatedAt" /> — as <see cref="Rask.Values.Timestamp" /> columns, whether or not the context calls
     ///     <c>ApplyRaskConventions</c>: what a table of Rask's own, which any context may map, calls from its configuration.
     /// </summary>
     /// <param name="builder">The entity's builder.</param>
@@ -179,11 +178,6 @@ public static class ValueObjectColumn
         if (typeof(IHasUpdatedAt).IsAssignableFrom(type))
         {
             TimestampColumn.Map(builder, Columns.UpdatedAt);
-        }
-
-        if (typeof(ISoftDeletes).IsAssignableFrom(type))
-        {
-            TimestampColumn.Map(builder, Columns.DeletedAt);
         }
 
         return builder;

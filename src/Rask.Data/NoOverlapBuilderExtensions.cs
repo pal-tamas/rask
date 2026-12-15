@@ -27,7 +27,7 @@ public static class NoOverlapBuilderExtensions
     /// <remarks>
     ///     <para>
     ///         The range is half-open, <c>[start, end)</c>: a row ending at 10:00 and one starting at 10:00 are neighbours,
-    ///         not a conflict, and an empty range (start = end) conflicts with nothing. A soft-deleted row frees its range.
+    ///         not a conflict, and an empty range (start = end) conflicts with nothing. An archived row keeps its range.
     ///     </para>
     ///     <para>
     ///         PostgreSQL holds it as an exclusion constraint (<c>btree_gist</c>), SQL Server and SQLite as triggers — all

@@ -48,7 +48,8 @@ belongs to and in the CHANGELOG's *Unreleased* section until the next release sh
 
 | Removed | Use instead |
 | --- | --- |
-| `ITimestamped`, `IVersioned`, `ISoftDeletable`, `IValueObject`, `[SkipModel]` | The traits a table carries are marker interfaces beside the aggregate's base (`ISoftDeletes`, `IVersioned`, …); the operations are public one-liners the aggregate writes (`Create`, `Update`, `Delete`), read like a sentence. See [Domain modelling](domain.md). |
+| `ITimestamped`, `IVersioned`, `IValueObject`, `[SkipModel]` | The traits a table carries are marker interfaces beside the aggregate's base (`IHasTimestamps`, `IVersioned`, …); the operations are public one-liners the aggregate writes (`Create`, `Update`, `Delete`), read like a sentence. See [Domain modelling](domain.md). |
+| `ISoftDeletes`, `ISoftDeletable` (and `DeletedAt`, `SoftDeleteInterceptor`, the query filter that hid deleted rows) | Every delete is a real delete: open it with `public new void Delete() => base.Delete();`. To keep the row, declare [`public Timestamp? ArchivedAt { get; }`](domain.md#archiving-archivedat) and open `Archive()` / `Restore()` — `X.Archive(id, version)` / `X.Restore(id, version)`, `x.ArchivedAt`, `X.Where(…).WithArchived()` for `IgnoreQueryFilters()`. Migrating: drop the `DeletedAt` column, or rename it to `ArchivedAt` (`rask db add`; rows already stamped are then archived, still hidden, and read-only), and delete what was only hidden with `X.DeleteWhere(…)`. `Rask.Auth`'s `Session` no longer soft-deletes: ending it sets `ExpiresAt` to now and the prune removes the row. |
 
 ## The UI kit
 

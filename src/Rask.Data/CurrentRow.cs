@@ -67,6 +67,43 @@ internal abstract class CurrentRow(CurrentRowKind kind, Type aggregate)
                ?? throw Missing(key);
     }
 
+    /// <summary>The row keyed <paramref name="key" />: held, or read by a synchronous query and kept; null when there is none.</summary>
+    internal object? Find(Guid key)
+    {
+        var database = ReadDb.IdentityFor(null);
+        if (TryHeld(database, key, out var held))
+        {
+            return held;
+        }
+
+        if (!Names(key))
+        {
+            return null;
+        }
+
+        var generation = Volatile.Read(ref _generation);
+        CurrentRows.CountQuery(kind);
+        return Keep(database, key, Load(key), generation);
+    }
+
+    /// <summary>The row keyed <paramref name="key" />: held, or read now and kept; null when there is none.</summary>
+    internal async ValueTask<object?> FindAsync(Guid key, CancellationToken cancellationToken)
+    {
+        var database = ReadDb.IdentityFor(null);
+        if (TryHeld(database, key, out var held))
+        {
+            return held;
+        }
+
+        if (!Names(key))
+        {
+            return null;
+        }
+
+        var generation = Volatile.Read(ref _generation);
+        return Keep(database, key, await LoadAsync(key, cancellationToken).ConfigureAwait(false), generation);
+    }
+
     /// <summary>
     ///     Whether a row keyed <paramref name="key" /> is held, and still trusted, for the database the work of
     ///     <paramref name="scope" /> reads — or the ambient work's, when null.
@@ -111,8 +148,14 @@ internal abstract class CurrentRow(CurrentRowKind kind, Type aggregate)
     }
 
     /// <summary>
+    ///     Whether <paramref name="row" />, one this row read, is archived: its <c>ArchivedAt</c> is set. False for a row
+    ///     that has none.
+    /// </summary>
+    internal virtual bool IsArchived(object row) => false;
+
+    /// <summary>
     ///     The key of every row the aggregate has — every tenant, for the tenant's aggregate — as the <see cref="Guid" /> the
-    ///     framework carries, read now through the read face (a soft-deleted row is not one).
+    ///     framework carries, read now through the read face (an archived row is one too).
     /// </summary>
     /// <param name="cancellationToken">Cancels the read.</param>
     /// <exception cref="NotSupportedException">This row cannot list its keys.</exception>

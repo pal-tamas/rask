@@ -61,6 +61,8 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
     // writes — a parameter named `aggregate` would otherwise be shadowed and handed the aggregate itself.
     private const string Self = "__aggregate";
     private const string DeleteName = "Delete";
+    private const string ArchiveName = "Archive";
+    private const string RestoreName = "Restore";
     private const string UpdateName = "Update";
     private const string CreateName = "Create";
     private const string EditorType = "Rask.UiAggregateEditors";
@@ -158,11 +160,12 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
 
         var editor = SharedEditorOf(symbol, operations);
         var delete = AggregateShape.IsAccount(symbol) ? null : DeleteOf(symbol, roles, operations);
+        var archive = AggregateShape.IsAccount(symbol) ? null : ArchiveOf(symbol, roles, operations);
         problems.AddRange(UnaskedRoles(symbol, roles, operations, problems).ToList());
         // An aggregate with no entry still tells its writes' rules — a base class's — to the saves
         // that are no entry and to Authorize(…); one whose writes are all open has nothing to tell.
-        var rules = RulesTable(symbol, roles, operations);
-        if (operations.Count == 0 && problems.Count == 0 && delete is null && account is null && defaults is null &&
+        var rules = WithArchive(RulesTable(symbol, roles, operations), archive);
+        if (operations.Count == 0 && problems.Count == 0 && delete is null && archive is null && account is null && defaults is null &&
             rules.All(static r => r.Rule is not { Grants.Count: > 0 }))
         {
             return null;
@@ -186,6 +189,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         {
             Editor = editor,
             Account = account?.Entry,
+            Archive = archive,
             Partial = IsPartial(symbol),
             TakenNames = TakenRequestNames(symbol),
             Mappings = defaults?.Mappings ?? new EquatableArray<DraftMapping>([]),
@@ -352,6 +356,59 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         return named is { Constant: false } ? null : new DeleteEntry(named?.Rule);
     }
 
+    // An archivable aggregate — it declares `public Timestamp? ArchivedAt { get; }` — is archived and
+    // restored through entries of its own, one for each of Archive() and Restore() it opens (`public new void Archive() =>
+    // base.Archive();`), unless it writes either itself as an operation that takes something. A tenant's own aggregate
+    // archives as it is updated — the rule of its Update, else of every write — and a shared one, or the tenant itself, by
+    // an administrator alone: it is every tenant's.
+    private static ArchiveEntry? ArchiveOf(INamedTypeSymbol symbol, DeclaredRoles roles, List<Operation> operations)
+    {
+        if (!AggregateShape.IsArchivable(symbol) || !AggregateShape.IsAggregate(symbol) ||
+            operations.Exists(static o => o.Name is ArchiveName or RestoreName))
+        {
+            return null;
+        }
+
+        var archive = AggregateShape.Opens(symbol, ArchiveName);
+        var restore = AggregateShape.Opens(symbol, RestoreName);
+        if (!archive && !restore)
+        {
+            return null;
+        }
+
+        return new ArchiveEntry(AggregateShape.Has(symbol, AggregateShape.PerTenant) ? roles.For(UpdateName) : AdministratorsOnly, archive, restore);
+    }
+
+    // A public, parameterless Archive() or Restore() opens Entity<TId>'s own: the opener the generated entry calls, never an
+    // operation of its own — and on a class that declares no ArchivedAt, no entry at all: it cannot be archived.
+    private static bool IsArchiveOpener(IMethodSymbol method) =>
+        method.Name is ArchiveName or RestoreName && AggregateShape.IsOpener(method);
+
+    // `[Authorize(Roles = "admin")]`: Rask.Wire's Role.Admin, which the administrator of every tenant holds.
+    private static readonly WriteRule AdministratorsOnly = new(new EquatableArray<Grant>([new Grant("admin", null)]));
+
+    // The archive's writes join the table every Authorize(…) and Current.IsAuthorized(…) read, under their names.
+    private static EquatableArray<NamedRule> WithArchive(EquatableArray<NamedRule> rules, ArchiveEntry? archive)
+    {
+        if (archive is null)
+        {
+            return rules;
+        }
+
+        var named = rules.Where(static r => r.Name is not (ArchiveName or RestoreName)).ToList();
+        if (archive.Archive)
+        {
+            named.Add(new NamedRule(ArchiveName, archive.Rule));
+        }
+
+        if (archive.Restore)
+        {
+            named.Add(new NamedRule(RestoreName, archive.Rule));
+        }
+
+        return new EquatableArray<NamedRule>(named.OrderBy(static r => r.Name, StringComparer.Ordinal).ToArray());
+    }
+
     internal static bool IsOperation(IMethodSymbol method, INamedTypeSymbol aggregate) =>
         method is { MethodKind: MethodKind.Ordinary, DeclaredAccessibility: Accessibility.Public, IsStatic: false }
         && !method.IsGenericMethod
@@ -359,6 +416,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         && !method.IsImplicitlyDeclared
         && !ReservedOperations.Contains(method.Name)
         && method.Parameters.All(static p => p.RefKind == RefKind.None)
+        && !IsArchiveOpener(method)
         && CallOf(method, aggregate) is not null;
 
     // A static method that returns the aggregate it is declared on: how it is born.
@@ -598,7 +656,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         s.AppendLine("[global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]");
         s.Append(aggregate.Accessibility).Append(" static class ").AppendLine(OperationsClass(aggregate));
         s.AppendLine("{");
-        if (aggregate.Operations.Count > 0 || aggregate.Delete is not null || aggregate.Account is not null)
+        if (aggregate.Operations.Count > 0 || aggregate.Delete is not null || aggregate.Archive is not null || aggregate.Account is not null)
         {
             s.Append("    extension(").Append(aggregate.FullyQualifiedName).AppendLine(")");
             s.AppendLine("    {");
@@ -649,6 +707,16 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         {
             AppendDelete(s, aggregate, delete);
             AppendAggregateDelete(s, aggregate);
+        }
+
+        if (aggregate.Archive is { Archive: true } archive)
+        {
+            AppendArchive(s, aggregate, archive, ArchiveName, "Archives", "archived: read-only, left out of lists and pickers");
+        }
+
+        if (aggregate.Archive is { Restore: true } restore)
+        {
+            AppendArchive(s, aggregate, restore, RestoreName, "Restores", "back in use, as it was before it was archived");
         }
 
         if (aggregate.Account is { } account)
@@ -814,6 +882,33 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
             .Append(given).Append(", ").Append(OwnDelete).AppendLine(", cancellationToken);");
         s.AppendLine();
 
+    }
+
+    // `await Vehicle.Archive(id, version)` / `Restore`: the rule of the archive asked, then loaded at that version, its own
+    // public Archive() (or Restore()) called — on the concrete type, so an opener that checks or records something first
+    // runs on every path — and saved in one transaction, as any operation.
+    private static void AppendArchive(StringBuilder s, OperatedAggregate aggregate, ArchiveEntry archive, string name, string verb, string what)
+    {
+        var version = aggregate.Versioned ? "int version, " : "";
+        var given = aggregate.Versioned ? "version" : "null";
+        s.Append("    /// <summary>").Append(verb).Append(" the <c>").Append(aggregate.Name).Append("</c> as one write — ").Append(what)
+            .AppendLine(".</summary>");
+        s.AppendLine("    /// <param name=\"id\">The id of the aggregate.</param>");
+        if (aggregate.Versioned)
+        {
+            s.AppendLine("    /// <param name=\"version\">The version the caller read: a save since is refused.</param>");
+        }
+
+        s.AppendLine("    /// <param name=\"cancellationToken\">Cancels the write.</param>");
+        s.AppendLine("    /// <returns>A task that completes once the write has committed.</returns>");
+        s.Append("    [global::System.CodeDom.Compiler.GeneratedCode(\"").Append(Tool).AppendLine("\", \"1\")]");
+        s.Append("    public static ").Append(TaskFqn).Append(' ').Append(name).Append('(').Append(aggregate.IdType).Append(" id, ").Append(version)
+            .AppendLine("global::System.Threading.CancellationToken cancellationToken = default) =>");
+        s.Append("        global::Rask.Data.GeneratedOperations.Run<").Append(aggregate.FullyQualifiedName).Append(">(\"").Append(name).Append("\", ")
+            .Append(RuleReference(aggregate, archive.Rule)).Append(", id!, ").Append(given)
+            .Append(", static ").Append(Self).Append(" => { ").Append(Self).Append('.').Append(name)
+            .Append("(); return ").Append(TaskFqn).AppendLine(".CompletedTask; }, cancellationToken);");
+        s.AppendLine();
     }
 
     // `Supply.New(…)`: the private Create run and nothing saved — Rails' `new` beside `create`; Save() inserts it.
@@ -1201,6 +1296,9 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         /// <summary>The app's user's own entries — <c>User.Create(name, password, …)</c> and the rest — or null for any other aggregate.</summary>
         public AccountEntry? Account { get; init; }
 
+        /// <summary>Its generated <c>Archive</c> and <c>Restore</c>, when it declares an <c>ArchivedAt</c> and opens either; null otherwise.</summary>
+        public ArchiveEntry? Archive { get; init; }
+
         /// <summary>Whether it is declared <c>partial</c>, so its entries' requests (<c>Supply.DistributeRequest</c>) nest in it.</summary>
         public bool Partial { get; init; }
 
@@ -1225,6 +1323,12 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
 
     /// <summary>The delete entry an aggregate that can be deleted gets, with the rule its delete asks.</summary>
     private sealed record DeleteEntry(WriteRule? Rule);
+
+    /// <summary>
+    ///     The archive and restore entries an archivable aggregate gets — one for each of <c>Archive()</c> and
+    ///     <c>Restore()</c> it opens — with the rule both ask.
+    /// </summary>
+    private sealed record ArchiveEntry(WriteRule? Rule, bool Archive, bool Restore);
 
     private sealed record Operation(
         string Name,

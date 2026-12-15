@@ -52,7 +52,7 @@ internal static class BulkCreateOrUpdate
             var winner = await BulkFindOrCreate.KeyAsync(match, write, cancellationToken).ConfigureAwait(false);
             if (winner is null)
             {
-                // The index holds a row the key does not find (soft-deleted, say): nobody won the race, so the refusal stands.
+                // The index holds a row the key does not find (another tenant's, say): nobody won the race, so the refusal stands.
                 throw;
             }
 

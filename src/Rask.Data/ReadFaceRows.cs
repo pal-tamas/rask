@@ -16,8 +16,8 @@ namespace Rask.Data;
 ///         names. A column the face does not have makes no condition, and the caller says its neutral sentence instead.
 ///     </para>
 ///     <para>
-///         Read through the face's own filters — the tenant's above all, so another tenant's row is never found — with the
-///         soft delete's lifted: a row only marked deleted still holds its value in the database's index, and still points.
+///         Read through the face's own filters — the tenant's above all, so another tenant's row is never found. An
+///         archived row is read too: it still holds its value in the database's index, and still points.
 ///     </para>
 /// </remarks>
 internal static class ReadFaceRows
@@ -85,7 +85,6 @@ internal static class ReadFaceRows
         where TRead : class =>
         read.Set<TRead>()
             .AsNoTracking()
-            .IgnoreQueryFilters([ModelBuilderExtensions.SoftDeleteFilter])
             .Where((Expression<Func<TRead, bool>>)where);
 
     /// <summary>The same, in the order of the face's key, so "the first" is the same row each time.</summary>

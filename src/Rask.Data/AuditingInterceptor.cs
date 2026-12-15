@@ -11,8 +11,7 @@ namespace Rask.Data;
 /// Maintains the framework-owned columns before every save: stamps <c>CreatedAt</c> /
 /// <c>UpdatedAt</c>, and bumps the <c>Version</c> concurrency token on
 /// each update so the stored value changes (SQLite has no native rowversion). Registered by
-/// <see cref="RaskDataServiceCollectionExtensions.AddRaskData"/> after the <see cref="SoftDeleteInterceptor"/>,
-/// so a soft delete (rewritten to <see cref="EntityState.Modified"/>) is stamped and versioned too. It also
+/// <see cref="RaskDataServiceCollectionExtensions.AddRaskData"/>. It also
 /// refuses an added <see cref="Aggregate{TId}"/> whose never-generated key is still at its default — see
 /// <see cref="ModelBuilderExtensions.ApplyRaskConventions(Microsoft.EntityFrameworkCore.ModelBuilder)"/>.
 /// </summary>
@@ -92,6 +91,7 @@ public sealed class AuditingInterceptor(TimeProvider timeProvider) : SaveChanges
         RefuseTenantWritesForNobody(context);
         RefuseUnassignedKeys(context);
         TouchRootsOfChangedChildren(context);
+        ArchivedWrite.Refuse(context);
         RefuseRowsOfAnotherTenant(context);
 
         var now = _timeProvider.GetUtcNow().UtcDateTime;
@@ -419,7 +419,7 @@ public sealed class AuditingInterceptor(TimeProvider timeProvider) : SaveChanges
     /// <para>
     /// Only those two columns are flagged, never <c>State = Modified</c>. Marking the entry modified marks EVERY
     /// property modified, so the UPDATE would write back every column this context had loaded and quietly revert a
-    /// change another writer made since (#1055). The same reasoning as <see cref="SoftDeleteInterceptor" />.
+    /// change another writer made since (#1055).
     /// </para>
     /// <para>
     /// Children are found by walking up their foreign key rather than down the root's collection, because a child

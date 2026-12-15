@@ -259,10 +259,21 @@ public class ModelInputGeneratorTests
         Assert.Equal((int)global::Rask.Data.TraitSet.CreateModel, global::Rask.Generators.Shared.AggregateShape.CreateModel);
         Assert.Equal((int)global::Rask.Data.TraitSet.UpdateModel, global::Rask.Generators.Shared.AggregateShape.UpdateModel);
         Assert.Equal((int)global::Rask.Data.TraitSet.Deletable, global::Rask.Generators.Shared.AggregateShape.Deletable);
-        Assert.Equal((int)global::Rask.Data.TraitSet.SoftDelete, global::Rask.Generators.Shared.AggregateShape.SoftDelete);
         Assert.Equal((int)global::Rask.Data.TraitSet.PerTenant, global::Rask.Generators.Shared.AggregateShape.PerTenant);
         Assert.Equal((int)global::Rask.Data.TraitSet.Broadcast, global::Rask.Generators.Shared.AggregateShape.Broadcast);
-        Assert.Equal((int)global::Rask.Data.TraitSet.SoftRemoved, global::Rask.Generators.Shared.AggregateShape.SoftRemoved);
+    }
+
+    [Fact]
+    public void The_generators_archive_bit_matches_the_registrys_and_is_no_TraitSet_member()
+    {
+        var registry = typeof(global::Rask.Data.ConventionRegistry)
+            .GetField("Archivable", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!;
+
+        var bit = (int)(global::Rask.Data.TraitSet)registry.GetValue(null)!;
+
+        Assert.Equal(bit, global::Rask.Generators.Shared.AggregateShape.Archivable);
+        Assert.False(System.Enum.IsDefined(typeof(global::Rask.Data.TraitSet), bit));
+        Assert.All(System.Enum.GetValues<global::Rask.Data.TraitSet>(), t => Assert.Equal(0, (int)t & bit));
     }
 
     [Fact]
@@ -301,17 +312,15 @@ public class ModelInputGeneratorTests
 
     // ---- A public Delete(): whether Delete is generated ----------------------------------------------
 
-    [Theory]
-    [InlineData("")]
-    [InlineData(", ISoftDeletes")]
-    public void A_deletable_aggregate_calls_its_own_Delete_and_Rask_Datas_one_Save_and_none_is_generated_for_it(string trait)
+    [Fact]
+    public void A_deletable_aggregate_calls_its_own_Delete_and_Rask_Datas_one_Save_and_none_is_generated_for_it()
     {
         var run = Run($$"""
             using System;
             using System.Threading.Tasks;
             using Rask.Data;
             namespace Shop;
-            public sealed class QueuedFile : Aggregate<Guid>{{trait}}
+            public sealed class QueuedFile : Aggregate<Guid>
             {
                 public bool Expired { get; private set; }
                 public new void Delete() => base.Delete();
@@ -341,7 +350,7 @@ public class ModelInputGeneratorTests
             using System;
             using Rask.Data;
             namespace Shop;
-            public sealed class Ledger : Aggregate<Guid>, ISoftDeletes
+            public sealed class Ledger : Aggregate<Guid>
             {
                 public decimal Total { get; private set; }
             }
@@ -380,16 +389,14 @@ public class ModelInputGeneratorTests
         Assert.DoesNotContain("InvoiceModel model", source, StringComparison.Ordinal);
     }
 
-    [Theory]
-    [InlineData("")]
-    [InlineData(", ISoftDeletes")]
-    public void A_class_that_declares_a_public_Delete_gets_a_generated_Delete_that_calls_it_first(string trait)
+    [Fact]
+    public void A_class_that_declares_a_public_Delete_gets_a_generated_Delete_that_calls_it_first()
     {
-        var run = Run($$"""
+        var run = Run("""
             using System;
             using Rask.Data;
             namespace Shop;
-            public sealed class Invoice : Aggregate<Guid>{{trait}}
+            public sealed class Invoice : Aggregate<Guid>
             {
                 public string Status { get; private set; } = "Open";
                 public new void Delete() => base.Delete();
@@ -403,26 +410,8 @@ public class ModelInputGeneratorTests
         Assert.Contains(".Delete<global::Shop.Invoice>(id!, null, static __x => __x.Delete(), db, cancellationToken);", source, StringComparison.Ordinal);
     }
 
-    [Fact]
-    public void A_soft_deleting_root_without_a_public_Delete_gets_no_generated_Delete()
-    {
-        var run = Run("""
-            using System;
-            using Rask.Data;
-            namespace Shop;
-            public sealed class Invoice : Aggregate<Guid>, ISoftDeletes
-            {
-                public string Status { get; private set; } = "Open";
-            }
-            """);
-
-        Assert.Empty(run.GeneratedCompileErrors());
-        Assert.DoesNotContain("Delete(", run.GeneratedSource("Shop.InvoiceModel"), StringComparison.Ordinal);
-    }
-
     [Theory]
     [InlineData("Aggregate<Guid>, IVersioned", true)]
-    [InlineData("Aggregate<Guid>, IVersioned, ISoftDeletes", true)]    // ISoftDeletes alone grants no delete
     [InlineData("Aggregate<Guid>, IVersioned", false, "public new void Delete() => base.Delete();")]   // the control: the call DOES bind when Delete exists
     public void Calling_Delete_on_an_aggregate_that_is_not_deletable_does_not_compile(string @base, bool refused, string member = "")
     {

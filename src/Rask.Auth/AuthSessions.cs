@@ -56,7 +56,7 @@ internal sealed class AuthSessions<TContext, TUser, TKey>(
     }
 
     // Compiled once: a live page resumes before every event, and translating the same LINQ each time was most of
-    // what a resume cost. Both query filters apply: an ended (soft-deleted) session and a deleted user are not found.
+    // what a resume cost. An ended session is past its expiry, and a deleted user is not found.
     // A Guid key joins the session to its user in one query, and so does a typed id over one where the store keeps a
     // Guid natively. A text key reads them one after the other, because the session holds the Guid the text carries and
     // turning one into the other inside SQL is spelled differently on every database — and so does a typed id kept as
@@ -200,6 +200,13 @@ internal sealed class AuthSessions<TContext, TUser, TKey>(
                 return null;
             }
 
+            // Its tenant archived since the sign-in, the session is over at its next request; an administrator who entered
+            // the tenant belongs to none, and still reads it.
+            if (found.User.CarriedTenant is { } tenant && await CurrentRows.TenantArchivedAsync(tenant, cancellationToken).ConfigureAwait(false))
+            {
+                return null;
+            }
+
             // A name is read through its column's mapping, so while the context is at hand; an address is the row's own.
             return AccountName<TUser, TKey>.IsEmail ? found : found with { Name = AccountName<TUser, TKey>.Of(db.Model, found.User) };
         }
@@ -268,7 +275,7 @@ internal sealed class AuthSessions<TContext, TUser, TKey>(
         var db = await contexts.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
         await using (db.ConfigureAwait(false))
         {
-            // The soft-delete filter applies, so an ended session is not given a tenant back.
+            // An ended session's expiry is behind it, so it is not given a tenant back.
             var session = await db.Set<Session>()
                 .FirstOrDefaultAsync(s => s.Id == sessionId && s.ExpiresAt > now, cancellationToken)
                 .ConfigureAwait(false);
@@ -296,7 +303,6 @@ internal sealed class AuthSessions<TContext, TUser, TKey>(
             }
 
             session.End(Timestamp.At(clock.GetUtcNow()));
-            db.Remove(session);
             await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         }
     }

@@ -48,7 +48,7 @@ internal static class BulkFindOrCreate
             var winner = await FindAsync(match, cancellationToken).ConfigureAwait(false);
             if (winner is null)
             {
-                // The index holds a row the match does not see (soft-deleted, or differing in a column the match also
+                // The index holds a row the match does not see (another tenant's, or differing in a column the match also
                 // names): nobody won the race, so the refusal is the answer.
                 throw;
             }

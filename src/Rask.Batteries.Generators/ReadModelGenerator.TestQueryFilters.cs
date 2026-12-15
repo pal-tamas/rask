@@ -10,7 +10,7 @@ using Rask.Generators.Shared;
 
 namespace Rask.Batteries.Generators;
 
-// X.IgnoreQueryFilters() — every row of the table, every tenant's and the soft-deleted ones — exists in a TEST project
+// X.IgnoreQueryFilters() — every row of the table, every tenant's and the archived ones — exists in a TEST project
 // only: one that references Rask.Testing.Data. It is emitted there, internal to the test assembly, for the read faces
 // this compilation makes and for those of the assemblies it references (the app under test, a battery), so the app's
 // own code never sees it. The chained form, X.Where(…).IgnoreQueryFilters(), is Rask.Testing.Data's own extension.
@@ -112,7 +112,7 @@ public sealed partial class ReadModelGenerator
             s.AppendLine("{");
             s.Append("    extension(").Append(face.Source).AppendLine(")");
             s.AppendLine("    {");
-            s.AppendLine("        /// <summary>Every row, with no query filter: every tenant's, the soft-deleted ones too, untracked.</summary>");
+            s.AppendLine("        /// <summary>Every row, with no query filter: every tenant's, the archived ones too, untracked.</summary>");
             s.Append("        public static global::Rask.Data.ModelQuery<").Append(face.Read).AppendLine("> IgnoreQueryFilters() =>");
             s.Append("            global::Rask.Testing.TestQueryFilters.Of<").Append(face.Read).AppendLine(">();");
             s.AppendLine("    }");

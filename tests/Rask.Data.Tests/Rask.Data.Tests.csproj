@@ -46,7 +46,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Rask.Data\Rask.Data.csproj"/>
-    <!-- X.IgnoreQueryFilters() in a test: every tenant's rows and the soft-deleted ones (generated when this is referenced). -->
+    <!-- X.IgnoreQueryFilters() in a test: every tenant's rows and the archived ones (generated when this is referenced). -->
     <ProjectReference Include="..\..\src\Rask.Testing.Data\Rask.Testing.Data.csproj"/>
     <ProjectReference Include="..\..\src\Rask.Cqrs\Rask.Cqrs.csproj"/>
     <!-- The FluentValidation rules an aggregate states (FluentDomainValidationTests) reach the save through it. -->

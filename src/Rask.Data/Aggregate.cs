@@ -16,10 +16,12 @@ namespace Rask.Data;
 /// </para>
 /// <para>
 /// A table carries only what the class says, read like a sentence: <see cref="IHasTimestamps" /> (or
-/// <see cref="IHasCreatedAt" /> / <see cref="IHasUpdatedAt" />), <see cref="IVersioned" />, <see cref="ISoftDeletes" />,
+/// <see cref="IHasCreatedAt" /> / <see cref="IHasUpdatedAt" />), <see cref="IVersioned" />,
 /// <see cref="IBelongsTo{TTenant}" />, <see cref="IBroadcasts" />. What it may be asked is what it declares: a public
 /// <c>Update(…)</c> gets <c>X.Update(id, version, …)</c>, and a public <c>Delete()</c> — <c>public new void Delete() =&gt;
-/// base.Delete();</c> — gets <c>X.Delete(id)</c> and an editor's Delete. Without one it is never deleted. Every aggregate has a domain-events buffer that the
+/// base.Delete();</c> — gets <c>X.Delete(id)</c> and an editor's Delete. Without one it is never deleted. One that may be
+/// archived declares when it was — <c>public Timestamp? ArchivedAt { get; }</c> — and opens
+/// <see cref="Entity{TId}.Archive" /> / <see cref="Entity{TId}.Restore" />. Every aggregate has a domain-events buffer that the
 /// <see cref="DomainEventInterceptor"/> publishes after the change commits.
 /// </para>
 /// <example>
@@ -54,15 +56,6 @@ public abstract class Aggregate<TId> : Entity<TId>, IAggregate, IHasDomainEvents
     /// </summary>
 #pragma warning disable S1144 // EF materializes and bumps the column through the setter
     public int Version { get; private set; }
-#pragma warning restore S1144
-
-    /// <summary>
-    /// When the aggregate was deleted — a <see cref="Rask.Values.Timestamp" />, stored as the UTC instant — or <c>null</c>. A delete stamps this instead of removing the row,
-    /// and a global query filter hides it from every read; a test's <c>X.IgnoreQueryFilters()</c> lists it again.
-    /// </summary>
-#pragma warning disable S1144 // EF materializes the column through the setter; SoftDeleteInterceptor stamps it
-    [System.ComponentModel.DataAnnotations.Schema.NotMapped]
-    public Rask.Values.Timestamp? DeletedAt { get; private set; }
 #pragma warning restore S1144
 
     /// <inheritdoc/>
@@ -205,6 +198,9 @@ public abstract class Aggregate<TId> : Entity<TId>, IAggregate, IHasDomainEvents
 
     /// <inheritdoc/>
     public void ClearDomainEvents() => _domainEvents?.Clear();
+
+    // An aggregate archived already is refused a second archive: the generated X.Archive(id) says so to the one who asked.
+    private protected override bool RefusesArchivingTwice => true;
 
     bool IStoredAggregate.IsStored => _stored;
 

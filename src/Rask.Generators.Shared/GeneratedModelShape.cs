@@ -71,7 +71,7 @@ internal static partial class GeneratedModelShape
         var key = AggregateShape.KeyProperty(entity);
 
         // The one framework column a form carries: the aggregate's Version, read into the model and sent back so a
-        // stale save is refused. CreatedAt, UpdatedAt and DeletedAt are the framework's and never on the model.
+        // stale save is refused. CreatedAt, UpdatedAt and ArchivedAt are the framework's and never on the model.
         // An aggregate that does not say IVersioned has no Version column, so its model
         // carries none and a save compares none.
         if (AggregateShape.HasVersion(entity) && VersionProperty(entity) is { } version)
@@ -382,13 +382,19 @@ internal static partial class GeneratedModelShape
     /// </summary>
     /// <remarks>
     ///     Derived members first, so a property re-declared lower down hides the base one by name. The walk stops at
-    ///     Rask's own bases, whose members (Id, the timestamps, Version, DeletedAt, the events) are the framework's —
+    ///     Rask's own bases, whose members (Id, the timestamps, Version, ArchivedAt, the events) are the framework's —
     ///     and so is a TenantId the entity declares, which a form must never carry.
     /// </remarks>
     /// <param name="entity">The entity to walk.</param>
     public static IEnumerable<IPropertySymbol> Properties(INamedTypeSymbol entity)
     {
         var seen = new HashSet<string>(StringComparer.Ordinal);
+
+        // The ArchivedAt the entity declares is the framework's column, as the stamps are: Archive() and Restore() write it.
+        if (AggregateShape.ArchivedAtOf(entity) is { } archivedAt)
+        {
+            seen.Add(archivedAt.Name);
+        }
 
         // Stops at the framework's bases: Rask.Data's (Id, the timestamps, Version). An account's credentials are generated
         // into it, where no generator reads them, so a form never writes them.

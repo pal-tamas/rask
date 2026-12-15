@@ -82,4 +82,10 @@ public enum AuthError
     /// wrong password, because anyone can reach that endpoint.
     /// </remarks>
     PasskeyRejected = 12,
+
+    /// <summary>
+    ///     The password (or passkey) was right, but the account's tenant is archived: nobody of it signs in until it is
+    ///     restored. Checked after the credentials, so a wrong password says nothing of it.
+    /// </summary>
+    AccountArchived = 13,
 }

@@ -1569,7 +1569,7 @@ public sealed class Product : Aggregate<Guid>
 
 `private`, `protected` and `internal` accessors are all fine, and `protected set` is the natural choice on an
 abstract base whose derived entities write the property. Members inherited from `Entity<TId>` and
-`Aggregate<TId>` (`Id`, `CreatedAt`, `UpdatedAt`, `Version`, `DeletedAt`) are never reported, and neither is
+`Aggregate<TId>` (`Id`, `CreatedAt`, `UpdatedAt`, `Version`, `ArchivedAt`) are never reported, and neither is
 an `override`: it cannot narrow what it overrides, so the base declaration is where it is reported.
 
 **Positional records are exempt.** The properties a positional record parameter declares get public
@@ -1651,7 +1651,7 @@ aggregate may hold another's *id* and nothing else: that is what makes crossing 
 impossible, because there is nothing to walk.
 
 A property whose type is another **`Aggregate<TId>`** — one of them, or a collection of them — is that border
-failing. That type has its own version, its own soft delete and its own reads and writes, so a form post on
+failing. That type has its own version, its own archiving and its own reads and writes, so a form post on
 this one must never add to it and must never delete from it.
 
 ```csharp
@@ -1668,7 +1668,7 @@ public sealed class Order : Aggregate<Guid>
 loaded, saved and deleted with its root ([data guide](domain.md#children)):
 
 ```csharp
-public sealed class OrderLine : Entity<Guid>   // ✓ a part: no version, no soft delete, no writes of its own
+public sealed class OrderLine : Entity<Guid>   // ✓ a part: no version, no archiving of its own, no writes of its own
 {
     public string Product { get; private set; } = "";
 }
@@ -3213,7 +3213,7 @@ not) holds whatever it is given, and every place that sets it has to remember th
 `DateTimeOffset` is [RASK147](#rask147)'s instead — one report, one fix, a `Moment` or a `Day` — wherever the app has
 `Rask.Values` to hold it; only a project without them gets RASK130 for one. A value object declared from a [base record](domain.md#declared-from-a-base-record) checks them as it is made,
 gives its column its length and a bound input its `maxlength`. The framework's own members (`Id`, `Version`,
-`CreatedAt`, `UpdatedAt`, `DeletedAt`, `TenantId`) are not reported, nor a `bool`, an enum, a strongly-typed id, a
+`CreatedAt`, `UpdatedAt`, `ArchivedAt`, `TenantId`) are not reported, nor a `bool`, an enum, a strongly-typed id, a
 value object, a collection, or a property computed from others.
 
 A suggestion by default, so it never fails a build; an app that sets `<RaskStrict>` gets it as a warning
@@ -3562,12 +3562,12 @@ the row is stored, or names the row by something the code already holds.
 **A trait the class cannot carry** · Error
 
 A trait is a marker interface on the class, read like a sentence — `Company : Aggregate<CompanyId>, IBelongsTo<Tenant>,
-ISoftDeletes` — and the build reads it. The compiler takes any interface on any class, so the shapes the old
+IHasTimestamps` — and the build reads it. The compiler takes any interface on any class, so the shapes the old
 type-argument traits refused (`Entity<TId, Versioned>` did not compile) are this error:
 
 - an aggregate root's trait on a child entity: `IVersioned`,
   `IBelongsTo<T>`, `IBroadcasts` (a child says `IHasTimestamps`,
-  `IHasCreatedAt`, `IHasUpdatedAt` and `ISoftDeletes`, and belongs to its root's tenant);
+  `IHasCreatedAt` and `IHasUpdatedAt`, may declare an `ArchivedAt`, and belongs to its root's tenant);
 - `IBelongsTo<T>` naming an aggregate other than the one that says `ITenant`.
 
 ```csharp
@@ -3592,7 +3592,7 @@ read on (the app's wall clock, UTC, the machine's), and PostgreSQL refuses a `Da
 row is saved. Reported for the state of an aggregate, an entity, a value object, a domain event (an `IEvent`) or a read
 model (an `IReadModel`): an auto-property, a property with a setter, a record's positional member, a field — nullable or
 not. A property computed from others, a static member and a constant are not. No name and no namespace is exempt:
-Rask's own stamps (`CreatedAt`, `UpdatedAt`, `DeletedAt`) and tables (jobs, the outbox, mail, sessions, the cache, stored
+Rask's own stamps (`CreatedAt`, `UpdatedAt`, `ArchivedAt`) and tables (jobs, the outbox, mail, sessions, the cache, stored
 files) hold their times as a `Timestamp`, the framework's own `Moment`, as an app's do.
 
 ```csharp

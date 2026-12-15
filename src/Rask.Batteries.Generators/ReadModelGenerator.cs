@@ -126,6 +126,9 @@ public sealed partial class ReadModelGenerator : IIncrementalGenerator
             "Include(navigation)"),
         ("Loads the navigation at <paramref name=\"navigationPropertyPath\" /> with each row.",
             "{Q} Include(string navigationPropertyPath)", "Include(navigationPropertyPath)"),
+        ("The archived rows alone.", "{Q} Archived()", "Archived()"),
+        ("The archived rows alone when <paramref name=\"only\" /> is true, the rows in use otherwise.", "{Q} Archived(bool only)", "Archived(only)"),
+        ("The rows in use and the archived ones together.", "{Q} WithArchived()", "WithArchived()"),
         ("Reads every tenant's rows; <paramref name=\"reason\" /> says why.", "{Q} Across(string reason)", "Across(reason)"),
         ("Reads the rows under an update lock, held to the end of the <c>Db.Transaction</c> the read runs in.",
             "{Q} ForUpdate()", "ForUpdate()"),
@@ -605,10 +608,16 @@ public sealed partial class ReadModelGenerator : IIncrementalGenerator
             s.AppendLine("#pragma warning disable CS0660, CS0661");
         }
 
+        var archives = shape.Archives && choices;
         s.Append(shape.Accessibility).Append(" sealed class ").Append(shape.Name)
-            .AppendLine(" : global::Rask.Data.IReadModel");
+            .AppendLine(archives ? " : global::Rask.Data.IReadModel, global::Rask.IArchivableRow" : " : global::Rask.Data.IReadModel");
         s.AppendLine("{");
         AppendFaceMembers(s, shape, navigations, inverses);
+        if (archives)
+        {
+            AppendArchivableRow(s, shape);
+        }
+
         if (named)
         {
             AppendIdComparison(s, shape);
@@ -765,6 +774,20 @@ public sealed partial class ReadModelGenerator : IIncrementalGenerator
         }
     }
 
+    // What a list row's ⋯ menu asks of an archivable aggregate's row: the aggregate's own entries, at the version read.
+    private static void AppendArchivableRow(StringBuilder s, ReadShape shape)
+    {
+        var version = shape.Versioned ? ", Version" : "";
+        s.AppendLine("    bool global::Rask.IArchivableRow.MayArchive => global::Rask.Data.GeneratedArchiving.Admits(typeof(" + shape.SourceTypeName + "));");
+        s.AppendLine();
+        s.AppendLine("    bool global::Rask.IArchivableRow.IsArchived => ArchivedAt is not null;");
+        s.AppendLine();
+        s.AppendLine("    global::System.Threading.Tasks.Task global::Rask.IArchivableRow.Archive() => " + shape.SourceTypeName + ".Archive(Id" + version + ");");
+        s.AppendLine();
+        s.AppendLine("    global::System.Threading.Tasks.Task global::Rask.IArchivableRow.Restore() => " + shape.SourceTypeName + ".Restore(Id" + version + ");");
+        s.AppendLine();
+    }
+
     private static void AppendReverses(StringBuilder s, List<(string Name, string SourceReadType, string ForeignKey)> reverses)
     {
         foreach (var (name, source, foreignKey) in reverses)
@@ -800,6 +823,12 @@ public sealed partial class ReadModelGenerator : IIncrementalGenerator
 
         foreach (var (summary, signature, call) in Forwarders)
         {
+            // Archived() and WithArchived() only where there is an archive to read.
+            if (!shape.Archivable && call.IndexOf("Archived(", StringComparison.Ordinal) >= 0)
+            {
+                continue;
+            }
+
             s.Append("        /// <summary>").Append(summary).AppendLine("</summary>");
             s.Append("        public static ").Append(signature.Replace("{Q}", query).Replace("{R}", read))
                 .Append(" =>").AppendLine();
@@ -914,7 +943,7 @@ public sealed partial class ReadModelGenerator : IIncrementalGenerator
     }
 
     // One row by the read face's own Id: `await Driver.Single(id)` throws NotFound naming the id, `SingleOrDefault(id)`
-    // answers null — through the tenant in flight and the soft delete, as every read is.
+    // answers null — through the tenant in flight, and without an archived row, as every read is.
     private static void AppendById(StringBuilder s, ReadShape shape, string read, string open)
     {
         if (!HasId(shape))
@@ -935,7 +964,7 @@ public sealed partial class ReadModelGenerator : IIncrementalGenerator
     }
 
     // A picker's rows (IChoiceSource), by the read face's own Id: an aggregate's, and a child's — read, as every read of
-    // a child is, through its parent's tenant and soft delete. Shown as a string, or as the text a value object holds.
+    // a child is, through its parent's tenant. Shown as a string, or as the text a value object holds.
     private static void AppendChoices(StringBuilder s, ReadShape shape, string read, string open)
     {
         if (!HasId(shape))

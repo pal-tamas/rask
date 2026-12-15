@@ -130,6 +130,9 @@ public sealed partial class AppFrameNamedHomePage : Component
 /// <summary><c>Ui.AppFrame</c>: the menu in Flux's sidebar, breadcrumbs from the menu, the user and sign-out, the page in the main.</summary>
 public sealed partial class UiAppFrameTests
 {
+    // Whether the test's own flow is in an archived tenant: an async local, so a test beside it draws no banner.
+    private static readonly AsyncLocal<bool> InArchivedTenant = new();
+
     [Fact]
     public void The_frame_draws_the_menu_in_the_sidebar_and_the_page_in_the_main()
     {
@@ -146,6 +149,20 @@ public sealed partial class UiAppFrameTests
         Assert.Equal("Drivers list", page.TextOf("[data-ui-main] #page"));
         Assert.DoesNotContain(main.DescendantsAndSelf(), node => node.Attributes.ContainsKey("data-ui-sidebar-nav"));
         Assert.Equal("2 running", page.TextOf("[data-ui-header] #notices"));
+    }
+
+    [Fact]
+    public void An_archived_tenants_every_page_says_it_is_read_only_above_the_page_and_another_tenants_none()
+    {
+        ArchivedTenant.IsCurrent = static () => InArchivedTenant.Value;
+
+        InArchivedTenant.Value = true;
+        var archived = Page.Visit("/ui-app-frame/drivers");
+        InArchivedTenant.Value = false;
+        var live = Page.Visit("/ui-app-frame/drivers");
+
+        Assert.Contains("Archived account — read only", archived.TextOf("main [data-ui-archived-tenant]"), StringComparison.Ordinal);
+        Assert.Empty(live.FindAll("[data-ui-archived-tenant]"));
     }
 
     [Fact]

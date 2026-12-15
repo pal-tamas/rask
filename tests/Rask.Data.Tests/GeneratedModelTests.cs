@@ -34,7 +34,7 @@ public sealed record Packaging
 
 // An entity, and nothing else: no DbContext, no DbSet property, no IEntityTypeConfiguration class, no
 // registration, no interface to implement. The generator finds it and RaskDbContext maps it.
-public sealed class Gadget : Aggregate<GadgetId>, IHasTimestamps, IVersioned, ISoftDeletes
+public sealed class Gadget : Aggregate<GadgetId>, IHasTimestamps, IVersioned
 {
     private Gadget() { } // EF materialization
 
@@ -66,7 +66,7 @@ public sealed class Gadget : Aggregate<GadgetId>, IHasTimestamps, IVersioned, IS
 }
 
 // A second entity with no configuration and no value objects, to pin that both are optional.
-public sealed class Doodad : Aggregate<Guid>, IHasTimestamps, IVersioned, ISoftDeletes
+public sealed class Doodad : Aggregate<Guid>, IHasTimestamps, IVersioned
 {
     private Doodad() { }
 
@@ -259,7 +259,8 @@ public sealed class GeneratedModelTests : IDisposable
         // Widget is an aggregate, so ApplyRaskConventions must have run over the model
         // ModelRegistry built — the conventions are not tied to a hand-written OnModelCreating.
         Assert.NotNull(widget);
-        Assert.NotEmpty(widget.GetDeclaredQueryFilters());
+        Assert.NotNull(widget.FindProperty(Columns.CreatedAt));
+        Assert.NotNull(widget.FindProperty(Columns.UpdatedAt));
         Assert.True(widget.FindProperty(nameof(Widget.Version))!.IsConcurrencyToken);
     }
 }

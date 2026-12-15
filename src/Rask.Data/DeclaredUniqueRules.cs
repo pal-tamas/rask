@@ -21,7 +21,7 @@ namespace Rask.Data;
 ///     <para>
 ///         The query is built from the INDEX and asks exactly its columns: an index that names <c>TenantId</c> is
 ///         asked about the row's tenant, one that does not about every tenant's rows — the database's own index
-///         would hold that way. Only the tenant filter is lifted for it; a soft-deleted row still counts. Three
+///         would hold that way. Only the tenant filter is lifted for it; an archived row still counts. Three
 ///         things follow the way a database treats a unique index:
 ///     </para>
 ///     <list type="bullet">
@@ -229,7 +229,7 @@ internal static partial class DeclaredUniqueRules
         (Task<bool>)ExistsMethod.MakeGenericMethod(clrType).Invoke(null, [context, taken, cancellationToken])!;
 
     // The index's own columns decide whose rows count — a TenantId among them pins the row's tenant — so the
-    // tenant filter is lifted; a soft-deleted row still counts the way the database's index counts it.
+    // tenant filter is lifted; an archived row still counts the way the database's index counts it.
     private static Task<bool> AnyOfAsync<[DynamicallyAccessedMembers(DataTrimming.Entity)] TEntity>(
         DbContext context, LambdaExpression taken, CancellationToken cancellationToken)
         where TEntity : class =>

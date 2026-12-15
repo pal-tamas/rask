@@ -249,7 +249,7 @@ public sealed partial class OperationGenerator
     // The rules as fields of the operations class, one per distinct rule: `__Rule0`.
     private static List<WriteRule> RuleFields(OperatedAggregate aggregate) =>
         aggregate.Operations.Select(static o => o.Rule)
-            .Concat([aggregate.Delete?.Rule])
+            .Concat([aggregate.Delete?.Rule, aggregate.Archive?.Rule])
             .Concat(aggregate.Rules.Select(static r => r.Rule))
             .OfType<WriteRule>()
             .Where(static r => r.Grants.Count > 0)

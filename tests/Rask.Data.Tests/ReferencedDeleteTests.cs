@@ -132,36 +132,6 @@ public sealed class Fence : Aggregate<int>, IHasTimestamps, IVersioned
     public new void Delete() => base.Delete();
 }
 
-/// <summary>Soft-deleted: the row stays, so the database is never asked.</summary>
-public sealed class Forwarder : Aggregate<int>, IHasTimestamps, IVersioned, ISoftDeletes
-{
-    public const string HasAnAgreement = "The forwarder still has an agreement.";
-
-    private Forwarder() { }
-
-    public string Name { get; private set; } = "";
-
-    public static Forwarder Named(string name) => new() { Name = name };
-
-    public static void Configure(EntityTypeBuilder<Forwarder> builder) =>
-        builder.HasMany<Agreement>().WithOne()
-            .HasForeignKey(a => a.ForwarderId)
-            .OnDelete(DeleteBehavior.Restrict, HasAnAgreement);
-
-    public new void Delete() => base.Delete();
-}
-
-public sealed class Agreement : Aggregate<int>, IHasTimestamps, IVersioned
-{
-    private Agreement() { }
-
-    public int ForwarderId { get; private set; }
-
-    public static Agreement With(int forwarderId) => new() { ForwarderId = forwarderId };
-
-    public new void Delete() => base.Delete();
-}
-
 /// <summary>
 /// A delete the database refuses because the row is still referenced fails with the sentence the model declared
 /// — an <see cref="InUse" /> about the delete as a whole, naming no field — instead of as the
@@ -476,20 +446,6 @@ public sealed class ReferencedDeleteTests : IDisposable
             () => Badge.Numbered("A-1").Save(cancellationToken: Cancellation));
 
         Assert.Equal([Badge.SerialTaken], refused.Errors["Serial"]);
-    }
-
-    [Fact]
-    public async Task A_soft_deleted_row_is_never_refused_because_the_database_is_not_asked()
-    {
-        await using var database = await StartDatabaseAsync();
-        var forwarder = Forwarder.Named("Acme");
-        await forwarder.Save(cancellationToken: Cancellation);
-        await Agreement.With(forwarder.Id).Save(cancellationToken: Cancellation);
-
-        await Forwarder.Delete(forwarder.Id, cancellationToken: Cancellation);
-
-        Assert.Equal(0, await Forwarder.Count(c => c.Name == "Acme", Cancellation));
-        Assert.Equal(1, await Agreement.Count(a => a.ForwarderId == forwarder.Id, Cancellation));
     }
 
     [Fact]

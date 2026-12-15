@@ -27,8 +27,8 @@ public sealed class Cart : Aggregate<Guid>, IHasTimestamps, IVersioned
     public new void Delete() => base.Delete();
 }
 
-// A part of the cart, so an Entity<Guid> rather than an Aggregate<Guid>: it has no version of its own, no soft
-// delete, and no reads or writes off its own type. A collection of aggregates here would be RASK087.
+// A part of the cart, so an Entity<Guid> rather than an Aggregate<Guid>: it has no version of its own, no
+// delete of its own, and no reads or writes off its own type. A collection of aggregates here would be RASK087.
 public sealed class CartLine : Entity<Guid>
 {
     private CartLine() { } // EF materialization

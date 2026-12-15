@@ -18,7 +18,7 @@ namespace Rask.Auth;
 ///     </para>
 ///     <para>
 ///         The accounts are asked for only by the keys the passkeys name, so the query is as small as the passkey table,
-///         and through the account type's query filters: an account an app's own soft delete hides counts as gone.
+///         and through the account type's query filters: an account an app's own filter hides counts as gone.
 ///     </para>
 /// </remarks>
 /// <typeparam name="TUser">The application's user aggregate.</typeparam>

@@ -29,12 +29,12 @@ public class TraitShapeAnalyzerTests
     }
 
     [Fact]
-    public async Task A_child_says_its_timestamps_and_its_soft_delete_with_nothing_reported()
+    public async Task A_child_says_its_timestamps_with_nothing_reported()
     {
         const string source = """
             using Rask.Data;
             namespace Yard;
-            public sealed class Line : Entity<int>, IHasTimestamps, ISoftDeletes, IInfrastructure { }
+            public sealed class Line : Entity<int>, IHasTimestamps, IInfrastructure { }
             """;
 
         var diagnostics = await ModelStateAnalyzerHarness.RunAsync(new TraitShapeAnalyzer(), source);

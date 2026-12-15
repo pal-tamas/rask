@@ -6,7 +6,7 @@ namespace Rask.Data.Tests;
 // An entity that writes two of its writes itself. Written wins: a factory takes the generated Create's place, and a
 // type's own Delete wins over the generated extension member of the same signature — while the Update it does not
 // write is still the generated one.
-public sealed partial class Ticket : Aggregate<Guid>, IHasTimestamps, IVersioned, ISoftDeletes
+public sealed partial class Ticket : Aggregate<Guid>, IHasTimestamps, IVersioned
 {
     private Ticket() { }
 

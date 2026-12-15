@@ -95,19 +95,6 @@ public sealed class PruneTests : IDisposable
     }
 
     [Fact]
-    public async Task A_prune_of_a_soft_deleted_aggregate_removes_the_stamped_rows_for_good_and_keeps_the_live_ones()
-    {
-        await using var database = await Start();
-        await Add(database, Draft.Named("kept"), Draft.Named("retired"));
-        await Draft.DeleteWhere(d => d.Name == "retired", Ct);
-
-        var deleted = await Declared<Draft>().Run(null, Ct);
-
-        Assert.Equal(1, deleted);
-        Assert.Equal(["kept"], await database.Context.Set<Draft>().IgnoreQueryFilters().Select(d => d.Name).ToListAsync(Ct));
-    }
-
-    [Fact]
     public async Task A_run_of_a_prune_the_model_no_longer_declares_deletes_nothing()
     {
         await using var database = await Start();

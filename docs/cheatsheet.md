@@ -81,7 +81,7 @@ builder.Services.AddRaskCqrs();                        // the mediator (IDispatc
 builder.Services.AddRaskData<ProductsDbContext>();     // interceptors + names the context models use
 builder.Services.AddDbContextFactory<ProductsDbContext>((sp, o) => o
     .UseSqlite("Data Source=app.db")
-    .AddInterceptors(sp.GetServices<ISaveChangesInterceptor>()));   // audit/soft-delete/events/outbox
+    .AddInterceptors(sp.GetServices<ISaveChangesInterceptor>()));   // audit/events/outbox
 
 var app = builder.Build();
 Db.Configure(app.Services);                            // Product.Where(…) now knows which database
@@ -136,11 +136,16 @@ public sealed partial class Product : Aggregate<Guid>, IHasTimestamps, IVersione
     public void Update(UpdateRequest r) => base.Update(r);                       // opens Product.Update(id, version, …)
     public new void Delete() => base.Delete();                                  // opens Product.Delete(id, version)
 }
-public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned, ISoftDeletes { public new void Delete() => base.Delete(); } // keep the row as DeletedAt
+public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned         // keep the row, read-only, out of lists:
+{                                                                                // Order.Archive / Order.Restore
+    public Timestamp? ArchivedAt { get; }
+    public new void Archive() => base.Archive();
+    public new void Restore() => base.Restore();
+}
 public sealed class Invoice : Aggregate<Guid>, IHasTimestamps, IVersioned { } // no openers: methods only, never deleted
 public sealed class Ticket : Aggregate<Guid>, IBelongsTo<Tenant> { }                // a TenantId on the root, a filter — docs/multi-tenancy.md
 public sealed class Product : Aggregate<ProductId> { }                          // no IBelongsTo: one row, every tenant reads it
-public sealed class OrderLine : Entity<Guid>, IHasTimestamps { }               // a child says only the timestamps (and ISoftDeletes)
+public sealed class OrderLine : Entity<Guid>, IHasTimestamps { }               // a child says only the timestamps (and may declare an ArchivedAt)
 
 // Who is signed in, from a static factory or anything with no constructor to inject into:
 OwnerId = User.Current!.Id,                         // User.Current is null when nobody is
@@ -155,7 +160,7 @@ b.HasMany<Note>().WithOne().HasForeignKey(n => n.TrailerId)
 // Which validation: one field → attribute on the aggregate; the store → IsUnique/OnDelete;
 // several fields → Form .Validate(…); needs a service → async rule in Saving() (docs/validation.md#which-one-do-i-write)
 
-// One row by id to SHOW it (a ProductRead), or the aggregate to CHANGE it — both skip soft-deleted rows:
+// One row by id to SHOW it (a ProductRead), or the aggregate to CHANGE it — the read skips archived rows:
 var one = await Product.SingleOrDefault(id);   // ProductRead?, no token: cancelled with the work it runs in — Single(id) throws NotFound on none
 var agg = await Product.Find(id);   // Product — whole, untracked; NotFound (→ not-found page, 404) when none; FindOrDefault → null
 agg.Rename("Anvil");

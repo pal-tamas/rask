@@ -4,8 +4,8 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Rask.Data.Tests;
 
-// End-to-end against a real SQLite file: the interceptors + conventions drive auditing, transparent soft
-// delete, optimistic concurrency, and after-commit domain-event publication.
+// End-to-end against a real SQLite file: the interceptors + conventions drive auditing,
+// optimistic concurrency, and after-commit domain-event publication.
 public sealed class RaskDataTests : IDisposable
 {
     private readonly InMemorySqlite _sqlite = new();
@@ -54,33 +54,6 @@ public sealed class RaskDataTests : IDisposable
             await db.SaveChangesAsync(TestContext.Current.CancellationToken);
             Assert.Equal(new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero).UtcDateTime, widget.CreatedAt.Utc.UtcDateTime);
             Assert.Equal(_clock.UtcNow.UtcDateTime, widget.UpdatedAt.Utc.UtcDateTime);
-        }
-    }
-
-    [Fact]
-    public async Task Soft_delete_stamps_DeletedAt_and_the_query_filter_hides_the_row()
-    {
-        Guid id;
-        await using (var db = NewContext())
-        {
-            var widget = Widget.Create("doomed");
-            db.Widgets.Add(widget);
-            await db.SaveChangesAsync(TestContext.Current.CancellationToken);
-            id = widget.Id;
-        }
-
-        await using (var db = NewContext())
-        {
-            var widget = await db.Widgets.SingleAsync(x => x.Id == id, cancellationToken: TestContext.Current.CancellationToken);
-            db.Widgets.Remove(widget);
-            await db.SaveChangesAsync(TestContext.Current.CancellationToken);
-        }
-
-        await using (var read = NewContext())
-        {
-            Assert.Empty(await read.Widgets.ToListAsync(cancellationToken: TestContext.Current.CancellationToken));                       // hidden by the filter
-            var raw = await read.Widgets.IgnoreQueryFilters().SingleAsync(x => x.Id == id, cancellationToken: TestContext.Current.CancellationToken);
-            Assert.NotNull(raw.DeletedAt);                                        // still there, soft-deleted
         }
     }
 

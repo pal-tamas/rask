@@ -31,8 +31,8 @@ public static class Columns
     /// <summary>When the row was last persisted. Added by <see cref="Entity{TId}" />.</summary>
     public const string UpdatedAt = "UpdatedAt";
 
-    /// <summary>When the row was soft-deleted, or <c>null</c> while it is live. Added by <see cref="Aggregate{TId}" />.</summary>
-    public const string DeletedAt = "DeletedAt";
+    /// <summary>When the row was archived, or <c>null</c> while it is in use. Added by <see cref="Aggregate{TId}" />.</summary>
+    public const string ArchivedAt = "ArchivedAt";
 
     /// <summary>The optimistic-concurrency token. Added by <see cref="Aggregate{TId}" />, which must declare it.</summary>
     public const string Version = "Version";
