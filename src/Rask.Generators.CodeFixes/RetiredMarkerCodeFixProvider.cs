@@ -250,10 +250,14 @@ public sealed class RetiredMarkerCodeFixProvider : RaskCodeFixProvider<SimpleBas
 
     // `class X : Aggregate<Guid>, IDeletable;`, or `{ }` on one line: a class whose body is written whole.
     private static bool Bodiless(ClassDeclarationSyntax declaration, SourceText text) =>
-        declaration.OpenBraceToken.IsMissing ||
+        NoBraces(declaration) ||
         (declaration.Members.Count == 0 &&
          text.Lines.GetLineFromPosition(declaration.OpenBraceToken.SpanStart).LineNumber ==
          text.Lines.GetLineFromPosition(declaration.CloseBraceToken.SpanStart).LineNumber);
+
+    // `class X : Aggregate<Guid>;`: no braces — a body-less declaration has no open brace at all, not a missing one.
+    private static bool NoBraces(ClassDeclarationSyntax declaration) =>
+        declaration.OpenBraceToken.IsMissing || declaration.OpenBraceToken.IsKind(SyntaxKind.None);
 
     // The body opened out under the declaration, holding the members, a blank line between each.
     private static TextChange NewBody(ClassDeclarationSyntax declaration, SourceText text, List<string> members)
@@ -262,7 +266,7 @@ public sealed class RetiredMarkerCodeFixProvider : RaskCodeFixProvider<SimpleBas
         var inner = indent + "    ";
         var newline = NewlineOf(declaration);
         var body = newline + indent + "{" + newline + string.Join(newline + newline, members.Select(m => inner + m)) + newline + indent + "}";
-        if (declaration.OpenBraceToken.IsMissing)
+        if (NoBraces(declaration))
         {
             return new TextChange(declaration.SemicolonToken.Span, body);
         }
