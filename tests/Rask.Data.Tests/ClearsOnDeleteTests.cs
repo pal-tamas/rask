@@ -1,5 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Metadata;
+using Rask.Data.Tests.Shapes;
 using Rask.Data.Tests.Shapes.Referenced;
 
 namespace Rask.Data.Tests;
