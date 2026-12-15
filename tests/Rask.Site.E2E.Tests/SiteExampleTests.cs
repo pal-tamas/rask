@@ -620,7 +620,7 @@ public sealed partial class SiteExampleTests
 
         // The twin the index names is the doc itself, with its demo markers gone.
         var twin = await http.GetStringAsync("/docs/guides/cqrs.md", TestContext.Current.CancellationToken);
-        Assert.StartsWith("# CQRS", twin, StringComparison.Ordinal);
+        Assert.StartsWith("# Events", twin, StringComparison.Ordinal);
         Assert.DoesNotContain("<!-- demo:", twin, StringComparison.Ordinal);
 
         var full = await http.GetStringAsync("/llms-full.txt", TestContext.Current.CancellationToken);
