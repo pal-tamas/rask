@@ -2233,8 +2233,8 @@ takes more than its options. Two saves at the same moment never both get through
 
 - **What stood may stand.** A rule asks a new row, and a changed row whose change is the rule's — its key, its range,
   or whether the rule holds it at all — in the dry run and in the database alike. On SQL Server and SQLite, overlaps a
-  table held before the rule was added stay, and an edit of another column of such a row goes through; moving its range
-  is asked. PostgreSQL's exclusion constraint cannot be added over an existing overlap at all (below): clean those first.
+  table held before the rule was added stay — two rows of one key and one start too, which a new row could never be —
+  and an edit of another column of such a row goes through; moving its range is asked. PostgreSQL's exclusion constraint cannot be added over an existing overlap at all (below): clean those first.
 - **A row with a still-empty tenant copy** (an older release wrote it during a deploy) conflicts with nothing until its
   aggregate saves it again.
 

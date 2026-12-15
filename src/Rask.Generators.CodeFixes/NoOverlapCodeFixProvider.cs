@@ -286,28 +286,6 @@ public sealed class NoOverlapCodeFixProvider : CodeFixProvider
         };
     }
 
-    // The first old rule in the document the fix can carry, or null when none is left.
-    private static async Task<(InvocationExpressionSyntax Call, FixPlan Plan)?> NextAsync(Document document, CancellationToken token)
-    {
-        var root = await document.GetSyntaxRootAsync(token).ConfigureAwait(false);
-        var model = await document.GetSemanticModelAsync(token).ConfigureAwait(false);
-        if (root is null || model is null)
-        {
-            return null;
-        }
-
-        foreach (var access in root.DescendantNodes().OfType<MemberAccessExpressionSyntax>())
-        {
-            if (access is { Name.Identifier.ValueText: Method, Parent: InvocationExpressionSyntax call } &&
-                Plan(access, call, model, token) is { } plan)
-            {
-                return (call, plan);
-            }
-        }
-
-        return null;
-    }
-
     // Fix all: every old rule of the scope the fix can carry, one after another, each over the solution the last one left —
     // two rules may mark one range, or sit in one Configure.
     private sealed class MoveAll : FixAllProvider
@@ -327,6 +305,28 @@ public sealed class NoOverlapCodeFixProvider : CodeFixProvider
             return Task.FromResult<CodeAction?>(documents.Count == 0
                 ? null
                 : CodeAction.Create("Say Exclusive<…> on every range", ct => FixAllAsync(fixAllContext.Solution, documents, ct), EquivalenceKey));
+        }
+
+        // The first old rule in the document the fix can carry, or null when none is left.
+        private static async Task<(InvocationExpressionSyntax Call, FixPlan Plan)?> NextAsync(Document document, CancellationToken token)
+        {
+            var root = await document.GetSyntaxRootAsync(token).ConfigureAwait(false);
+            var model = await document.GetSemanticModelAsync(token).ConfigureAwait(false);
+            if (root is null || model is null)
+            {
+                return null;
+            }
+
+            foreach (var access in root.DescendantNodes().OfType<MemberAccessExpressionSyntax>())
+            {
+                if (access is { Name.Identifier.ValueText: Method, Parent: InvocationExpressionSyntax call } &&
+                    Plan(access, call, model, token) is { } plan)
+                {
+                    return (call, plan);
+                }
+            }
+
+            return null;
         }
 
         private static async Task<Solution> FixAllAsync(Solution solution, List<DocumentId> documents, CancellationToken token)

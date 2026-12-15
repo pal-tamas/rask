@@ -463,17 +463,20 @@ them until tagged releases begin.
 
   Removed: `NoOverlap(…)` (all overloads, the generated read-face ones), `.Where(…)`, `.WithinRootTenant()`,
   `.AcrossTenants(…)` on it, analyzer RASK197 with its quick-fix. Migration: a quick-fix on the compiler's CS1061 at an old
-  `b.NoOverlap(key, x => x.Period, "…")` adds `Exclusive<…>` to the range record (a `BelongsTo<X>` key → `X`, `TenantId` →
-  the tenant, a value type held once; `.WithinRootTenant()` → the tenant first) and deletes the line. With `.Where(…)`, the
-  from/to overload, or a key whose type cannot say it (a string, an int foreign key) there is no fix: write it by hand,
-  wrapping the key in a value object.
+  `b.NoOverlap(key, x => x.Period)` — with a sentence, a `held => …` one, or none — adds `Exclusive<…>` to the range record
+  (a `BelongsTo<X>` key → `X`, `TenantId` → the tenant, a value type held once; `.WithinRootTenant()` → the tenant last,
+  a child's its root's: `b.NoOverlap(x => x.ChipCode, x => x.Period).WithinRootTenant()` → `Exclusive<ChipCode, Tenant>`)
+  and deletes the line; Fix all carries every rule of a document, project or solution. With `.Where(…)`, the from/to
+  overload, or a key whose type cannot say it (a string, an int foreign key) there is no fix: write it by hand, wrapping
+  the key in a value object ([upgrading.md](docs/upgrading.md#data)). The type arguments' order is free: the tenant is a
+  flag of the rule, not a column position.
 - **BREAKING: a unique value says so in its type — `Unique<…>` replaces `IsUnique("…")`** (Rask.Core,
   Rask.Data, Rask.Batteries.Generators). A value object says it of itself, keeping its own base:
   `public sealed partial record LicensePlate(string Value) : Text(Value, MaxLength: 20), Unique<Tenant>;` — every
   property of an aggregate or child holding it gets the index, its column unchanged, a null never clashing (`Unique`
   alone: across every tenant, a sign-in name; no reason string, no warning). There is no wrapper type on a
   property: a plain `string` or `int` cannot be unique, give it a value object first. The markers are named as what
-  the value is, with no `I` prefix (`Unique`, `Unique<…>`, `UniqueWhen<E>`); Rask's suppressor RASKSUP005 answers
+  the value is, with no `I` prefix (`Unique`, `Unique<…>`, `UniqueWhen<E>`, and an exclusive range's `Exclusive<…>`, `ExclusiveWhen<E>`); Rask's suppressor RASKSUP005 answers
   CA1715, Sonar's S101 and IDE1006 on them, so neither Rask nor the app writes a pragma or an `.editorconfig` line. The type arguments say the key:
   `Tenant` (the type the aggregate's `IBelongsTo<Tenant>` names, or any `ITenant`) per tenant — no tenant argument means
   global —, `Pump` within the parent (`record PistolNumber(int Value) : Integer(Value), Unique<Pump>;`),
