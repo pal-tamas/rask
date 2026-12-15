@@ -170,6 +170,53 @@ public partial class RaskStringsTests : IDisposable
         Assert.True(reader.ReadsAmbientStateInternal);
     }
 
+    [Fact]
+    [RestoreCulture]
+    public void A_sentence_of_the_models_names_is_read_in_the_apps_language_under_an_english_reader()
+    {
+        RaskCulture.IsEnabled = false;
+        RaskStrings.UseLibrarySource(CoreHungarian.Instance);
+        CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("en-US");
+        var before = AppLanguage.Started;
+        AppLanguage.Started = "hu";
+
+        string refused;
+        try
+        {
+            refused = RaskStrings.InAppLanguage(RaskString.ValidationInUseBy, "The {0} cannot be deleted: a {1} refers to it.", "partner", "felhasználó");
+        }
+        finally
+        {
+            AppLanguage.Started = before;
+        }
+
+        Assert.Equal(
+            "A partner nem törölhető, mert felhasználó hivatkozik rá. Előbb törölje a rá hivatkozó tételeket, vagy állítsa át őket máshová.",
+            refused);
+    }
+
+    [Fact]
+    [RestoreCulture]
+    public void A_sentence_of_the_models_names_follows_the_reader_when_the_app_names_no_language()
+    {
+        RaskStrings.UseLibrarySource(CoreHungarian.Instance);
+        CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("en-US");
+        var before = AppLanguage.Started;
+        AppLanguage.Started = null;
+
+        string refused;
+        try
+        {
+            refused = RaskStrings.InAppLanguage(RaskString.ValidationInUseBy, "The {0} cannot be deleted: a {1} refers to it.", "tank", "fueling");
+        }
+        finally
+        {
+            AppLanguage.Started = before;
+        }
+
+        Assert.Equal("The tank cannot be deleted: a fueling refers to it.", refused);
+    }
+
     private sealed class Table(string culture, params (RaskString Key, string Text)[] texts) : IRaskStringSource
     {
         public string? Get(RaskString key, string cultureTag) =>

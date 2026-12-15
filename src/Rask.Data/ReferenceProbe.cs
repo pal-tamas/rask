@@ -52,22 +52,86 @@ internal static class ReferenceProbe
 
         var connection = context.Database.GetDbConnection();
         var transaction = context.Database.CurrentTransaction?.GetDbTransaction();
-        return Ask(context, connection, transaction, keys, (command, key) => Rows(context, command, key, deleted));
+        var found = Ask(context, connection, transaction, [.. keys.Select(Link.Of)], (command, link) => Rows(context, command, link, deleted));
+        return (found.Asked, found.At is { } at ? keys[at] : null);
     }
 
     /// <summary>The same for an <c>ExecuteDelete</c>, whose rows are what <paramref name="failed" /> was deleting.</summary>
     internal static (bool Asked, IForeignKey? Key) Ask(
-        DbContext context, IReadOnlyList<IForeignKey> keys, DbCommand failed, BulkDelete delete) =>
-        keys.Count == 0 || failed.Connection is not { } connection
-            ? (false, null)
-            : Ask(context, connection, failed.Transaction, keys, (command, key) => Rows(context, command, key, failed, delete));
+        DbContext context, IReadOnlyList<IForeignKey> keys, DbCommand failed, BulkDelete delete)
+    {
+        if (keys.Count == 0 || failed.Connection is not { } connection)
+        {
+            return (false, null);
+        }
 
-    private static (bool Asked, IForeignKey? Key) Ask(
+        var found = Ask(context, connection, failed.Transaction, [.. keys.Select(Link.Of)], (command, link) => Rows(context, command, link, failed, delete));
+        return (found.Asked, found.At is { } at ? keys[at] : null);
+    }
+
+    /// <summary>
+    ///     The tables that refer to <paramref name="deleted" /> through Rask's own reference to the tenant
+    ///     (<see cref="TenantReference" />) — no relationship of the model, so <see cref="Refusing" /> never holds them —
+    ///     with the column each refers through and the tenant's key it refers to.
+    /// </summary>
+    internal static List<Link> TenantHolders(IEntityType deleted)
+    {
+        if (StoreOf(deleted) is not { } store || deleted.GetTableName() is not { } table)
+        {
+            return [];
+        }
+
+        var holders = new List<Link>();
+        foreach (var holder in deleted.Model.GetEntityTypes())
+        {
+            if (TenantReference.Parse(holder.FindAnnotation(TenantReference.Annotation)?.Value as string) is not { } reference ||
+                !string.Equals(reference.PrincipalTable, table, StringComparison.Ordinal) ||
+                (reference.PrincipalSchema is { } schema && deleted.GetSchema() is { } own && !string.Equals(schema, own, StringComparison.Ordinal)) ||
+                holder.FindProperty(global::Rask.Data.Columns.TenantId) is not { } column ||
+                StoreOf(holder) is null ||
+                deleted.GetProperties().FirstOrDefault(p => string.Equals(p.GetColumnName(store), reference.PrincipalColumn, StringComparison.Ordinal)) is not { } key)
+            {
+                continue;
+            }
+
+            holders.Add(new Link(holder, [column], deleted, [key], reference.Name));
+        }
+
+        return holders;
+    }
+
+    /// <summary>The first of <paramref name="links" /> whose table still holds a row onto one of <paramref name="deleted" />.</summary>
+    internal static (bool Asked, Link? Holder) Ask(DbContext context, IReadOnlyList<Link> links, IReadOnlyList<EntityEntry> deleted)
+    {
+        if (links.Count == 0)
+        {
+            return (false, null);
+        }
+
+        var connection = context.Database.GetDbConnection();
+        var transaction = context.Database.CurrentTransaction?.GetDbTransaction();
+        var found = Ask(context, connection, transaction, links, (command, link) => Rows(context, command, link, deleted));
+        return (found.Asked, found.At is { } at ? links[at] : null);
+    }
+
+    /// <summary>The same for an <c>ExecuteDelete</c>.</summary>
+    internal static (bool Asked, Link? Holder) Ask(DbContext context, IReadOnlyList<Link> links, DbCommand failed, BulkDelete delete)
+    {
+        if (links.Count == 0 || failed.Connection is not { } connection)
+        {
+            return (false, null);
+        }
+
+        var found = Ask(context, connection, failed.Transaction, links, (command, link) => Rows(context, command, link, failed, delete));
+        return (found.Asked, found.At is { } at ? links[at] : null);
+    }
+
+    private static (bool Asked, int? At) Ask(
         DbContext context,
         DbConnection connection,
         DbTransaction? transaction,
-        IReadOnlyList<IForeignKey> keys,
-        Func<DbCommand, IForeignKey, string?> rows)
+        IReadOnlyList<Link> keys,
+        Func<DbCommand, Link, string?> rows)
     {
         var sql = context.GetService<ISqlGenerationHelper>();
         var opened = connection.State != ConnectionState.Open;
@@ -85,8 +149,8 @@ internal static class ReferenceProbe
             }
 
             asked++;
-            text.Append(CultureInfo.InvariantCulture, $" WHEN EXISTS (SELECT 1 FROM {Table(sql, keys[i].DeclaringEntityType)} WHERE ")
-                .Append(Columns(sql, keys[i].Properties, StoreOf(keys[i].DeclaringEntityType)!.Value, qualifier: null))
+            text.Append(CultureInfo.InvariantCulture, $" WHEN EXISTS (SELECT 1 FROM {Table(sql, keys[i].Holder)} WHERE ")
+                .Append(Columns(sql, keys[i].Columns, StoreOf(keys[i].Holder)!.Value, qualifier: null))
                 .Append(CultureInfo.InvariantCulture, $" IN ({principal})) THEN {i}");
         }
 
@@ -109,7 +173,7 @@ internal static class ReferenceProbe
             }
 
             var found = Convert.ToInt32(command.ExecuteScalar(), CultureInfo.InvariantCulture);
-            return (true, found < 0 ? null : keys[found]);
+            return (true, found < 0 ? null : found);
         }
         finally
         {
@@ -121,13 +185,13 @@ internal static class ReferenceProbe
     }
 
     // VALUES (@rask_0, @rask_1), (…): the principal key of every deleted entry the relationship points at.
-    private static string? Rows(DbContext context, DbCommand command, IForeignKey key, IReadOnlyList<EntityEntry> deleted)
+    private static string? Rows(DbContext context, DbCommand command, Link key, IReadOnlyList<EntityEntry> deleted)
     {
         var sql = context.GetService<ISqlGenerationHelper>();
-        var principal = key.PrincipalKey.Properties;
+        var principal = key.PrincipalKey;
         var rows = new List<string>();
 
-        foreach (var entry in deleted.Where(entry => key.PrincipalEntityType.IsAssignableFrom(entry.Metadata)))
+        foreach (var entry in deleted.Where(entry => key.Principal.IsAssignableFrom(entry.Metadata)))
         {
             var row = new List<string>(principal.Count);
             foreach (var property in principal)
@@ -145,9 +209,9 @@ internal static class ReferenceProbe
     }
 
     // SELECT "t"."Id" FROM "Trailer" AS "t" WHERE …: the failed statement, selecting the keys it was deleting.
-    private static string? Rows(DbContext context, DbCommand command, IForeignKey key, DbCommand failed, BulkDelete delete)
+    private static string? Rows(DbContext context, DbCommand command, Link key, DbCommand failed, BulkDelete delete)
     {
-        if (StoreOf(key.PrincipalEntityType) is not { } store)
+        if (StoreOf(key.Principal) is not { } store)
         {
             return null;
         }
@@ -163,7 +227,7 @@ internal static class ReferenceProbe
         }
 
         var sql = context.GetService<ISqlGenerationHelper>();
-        return "SELECT " + Columns(sql, key.PrincipalKey.Properties, store, delete.Qualifier) + " " + delete.From;
+        return "SELECT " + Columns(sql, key.PrincipalKey, store, delete.Qualifier) + " " + delete.From;
     }
 
     internal static string Table(ISqlGenerationHelper sql, IEntityType type) =>
@@ -181,4 +245,17 @@ internal static class ReferenceProbe
 
     internal static StoreObjectIdentifier? StoreOf(IEntityType type) =>
         StoreObjectIdentifier.Create(type, StoreObjectType.Table);
+
+    /// <summary>
+    ///     A reference the database holds: <paramref name="Columns" /> of <paramref name="Holder" />'s table onto
+    ///     <paramref name="PrincipalKey" /> of <paramref name="Principal" />'s — a relationship of the model, or Rask's own
+    ///     reference to the tenant — and the constraint's name.
+    /// </summary>
+    internal sealed record Link(
+        IEntityType Holder, IReadOnlyList<IProperty> Columns, IEntityType Principal, IReadOnlyList<IProperty> PrincipalKey, string? Name)
+    {
+        /// <summary>The link a relationship of the model is.</summary>
+        internal static Link Of(IForeignKey key) =>
+            new(key.DeclaringEntityType, key.Properties, key.PrincipalEntityType, key.PrincipalKey.Properties, key.GetConstraintName());
+    }
 }

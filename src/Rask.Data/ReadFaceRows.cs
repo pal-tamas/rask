@@ -69,16 +69,44 @@ internal static class ReadFaceRows
         return Expression.Lambda(any, row);
     }
 
-    /// <summary>The first row <paramref name="where" /> keeps, by the face's key, or null.</summary>
+    /// <summary>
+    ///     The first row <paramref name="where" /> keeps, by the face's key, or null — with the rows its references name
+    ///     loaded (<c>held.Driver.Name</c>), in the same one query.
+    /// </summary>
     internal static TRead? First<[DynamicallyAccessedMembers(DataTrimming.Entity)] TRead>(DbContext read, LambdaExpression where)
         where TRead : class =>
-        Ordered<TRead>(read, where).FirstOrDefault();
+        WithReferences(read, Ordered<TRead>(read, where)).FirstOrDefault();
 
     /// <inheritdoc cref="First{TRead}(DbContext, LambdaExpression)" />
     internal static Task<TRead?> FirstAsync<[DynamicallyAccessedMembers(DataTrimming.Entity)] TRead>(
         DbContext read, LambdaExpression where, CancellationToken cancellationToken)
         where TRead : class =>
-        Ordered<TRead>(read, where).FirstOrDefaultAsync(cancellationToken);
+        WithReferences(read, Ordered<TRead>(read, where)).FirstOrDefaultAsync(cancellationToken);
+
+    /// <summary>
+    ///     <paramref name="rows" /> with each reference navigation of the read face <typeparamref name="TRead" /> loaded —
+    ///     the row a column points at, one level deep — joined into the same one query, so a sentence or a getter that
+    ///     reads <c>row.Driver.Name</c> finds it. A collection is left out: it would multiply the row, and the callers
+    ///     read one row; so is a <c>HasOne</c> getter, which EF Core maps nothing for.
+    /// </summary>
+    internal static IQueryable<TRead> WithReferences<TRead>(DbContext read, IQueryable<TRead> rows)
+        where TRead : class
+    {
+        if (read.Model.FindEntityType(typeof(TRead)) is not { } face)
+        {
+            return rows;
+        }
+
+        foreach (var navigation in face.GetNavigations())
+        {
+            if (!navigation.IsCollection)
+            {
+                rows = rows.Include(navigation.Name);
+            }
+        }
+
+        return rows;
+    }
 
     /// <summary>The rows <paramref name="where" /> keeps.</summary>
     internal static IQueryable<TRead> Rows<[DynamicallyAccessedMembers(DataTrimming.Entity)] TRead>(DbContext read, LambdaExpression where)

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Immutable;
 using System.Linq;
+using System.Threading;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
@@ -100,14 +101,111 @@ public sealed class RetiredConfigureLineAnalyzer : DiagnosticAnalyzer
             ParenthesizedLambdaExpressionSyntax { ParameterList.Parameters.Count: 0, ExpressionBody: { } body } => body,
             var given => given,
         };
-        var initializer = value.WithoutTrivia().ToString();
 
+        if (Skipped(value, property, context.SemanticModel, context.CancellationToken) is { } why)
+        {
+            context.ReportDiagnostic(Diagnostic.Create(Rule, call.GetLocation(), "Default(…)", why));
+            return;
+        }
+
+        var initializer = Initializer(value, property.Type, context.SemanticModel, context.CancellationToken);
         context.ReportDiagnostic(Diagnostic.Create(
             Rule,
             call.GetLocation(),
             new[] { declaration.GetLocation() },
             ImmutableDictionary<string, string?>.Empty.Add(InitializerProperty, initializer),
             "Default(…)", "is " + member + "'s initializer now: '" + member + " { … } = " + initializer + ";'"));
+    }
+
+    // Why the default writes no initializer and the line just goes — or null when it writes one:
+    // C#'s own default (`= false` is CA1805), a value object (its factory sets it; an initializer is RASK150's
+    // placeholder), or a value of a type the property cannot take.
+    private static string? Skipped(ExpressionSyntax value, IPropertySymbol property, SemanticModel model, CancellationToken cancellationToken)
+    {
+        if (IsDefaultOf(value, property.Type, model, cancellationToken))
+        {
+            return "is " + property.Name + "'s C# default already: delete it";
+        }
+
+        if (property.Type is INamedTypeSymbol named && AggregateShape.IsValueRecord(Underlying(named)))
+        {
+            return "starts value object " + property.Name + ", which its factory sets: delete it";
+        }
+
+        return model.GetTypeInfo(value, cancellationToken).Type is { TypeKind: not TypeKind.Error } given &&
+               !Converts(value, property.Type, model) && !IsMomentToDateTime(given, property.Type)
+            ? "is a '" + given.ToDisplayString() + "', which " + property.Name + " cannot hold: set it in the factory and delete it"
+            : null;
+    }
+
+    // The value as the property's type takes it: `Clock.Now` (a DateTimeOffset) on a DateTime is `Clock.Now.UtcDateTime`.
+    private static string Initializer(ExpressionSyntax value, ITypeSymbol property, SemanticModel model, CancellationToken cancellationToken)
+    {
+        var written = value.WithoutTrivia().ToString();
+        if (model.GetTypeInfo(value, cancellationToken).Type is not { } given || !IsMomentToDateTime(given, property) ||
+            Converts(value, property, model))
+        {
+            return written;
+        }
+
+        return value is IdentifierNameSyntax or MemberAccessExpressionSyntax or InvocationExpressionSyntax
+            ? written + ".UtcDateTime"
+            : "(" + written + ").UtcDateTime";
+    }
+
+    // As C# reads `= value` on the property: a constant fits a narrower number (`= 10` on a short).
+    private static bool Converts(ExpressionSyntax value, ITypeSymbol property, SemanticModel model) =>
+        model.ClassifyConversion(value, property).IsImplicit;
+
+    private static bool IsMomentToDateTime(ITypeSymbol given, ITypeSymbol property) =>
+        given.SpecialType == SpecialType.None && given is { Name: "DateTimeOffset", ContainingNamespace.Name: "System" } &&
+        (property is INamedTypeSymbol named ? Underlying(named) : property).SpecialType == SpecialType.System_DateTime;
+
+    // `int?` → `int`; any other type itself.
+    private static INamedTypeSymbol Underlying(INamedTypeSymbol type) =>
+        type is { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T, TypeArguments: [INamedTypeSymbol inner] } ? inner : type;
+
+    // `default`, `null` on a reference or nullable, `false`, a zero, '\0' on a value type that is not nullable: what C#
+    // starts the member with anyway.
+    private static bool IsDefaultOf(ExpressionSyntax value, ITypeSymbol property, SemanticModel model, CancellationToken cancellationToken)
+    {
+        if (value.IsKind(SyntaxKind.DefaultLiteralExpression) || value is DefaultExpressionSyntax)
+        {
+            return true;
+        }
+
+        if (model.GetConstantValue(value, cancellationToken) is not { HasValue: true } constant)
+        {
+            return false;
+        }
+
+        if (constant.Value is null)
+        {
+            return !property.IsValueType || property.OriginalDefinition.SpecialType == SpecialType.System_Nullable_T;
+        }
+
+        if (!property.IsValueType || property.OriginalDefinition.SpecialType == SpecialType.System_Nullable_T)
+        {
+            return false;
+        }
+
+        return constant.Value switch
+        {
+            bool flag => !flag,
+            char letter => letter == '\0',
+            int number => number == 0,
+            long number => number == 0,
+            uint number => number == 0,
+            ulong number => number == 0,
+            short number => number == 0,
+            ushort number => number == 0,
+            byte number => number == 0,
+            sbyte number => number == 0,
+            decimal number => number == 0m,
+            double number => number.Equals(0d),
+            float number => number.Equals(0f),
+            _ => false,
+        };
     }
 
     // Unbound (the method is gone), or Rask's own still bound where its internals are seen.

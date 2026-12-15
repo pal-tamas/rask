@@ -343,6 +343,25 @@ them until tagged releases begin.
   `ConfirmLeaveLeave` read "Elveti a módosításokat?", "Mégse" and "Elvetés" now.
 
 ### Fixed
+- **The row a refusal names comes with its references** (Rask.Data). `NoOverlap(…, held => …)` and `IsUnique(taken => …)`
+  read the colliding row as its read face with every navigation empty, so `held.Driver.Name` threw and the refusal fell
+  back to the neutral "already taken". The one read now joins the face's reference navigations (one level, same query —
+  no N+1), as docs/data.md promised.
+- **RASK303's fix writes only initializers that compile** (Rask.Batteries.Generators). `b.Default(x => x.Closed, false)`
+  became `= false` (CA1805), `() => Clock.Now` on a `DateTime` became `= Clock.Now` (CS0029), and a value object got an
+  initializer RASK150 reports. Now C#'s own default and a value-object property just lose the line, a `DateTimeOffset`
+  on a `DateTime` is written `.UtcDateTime`, and a value the property cannot hold is deleted for the factory to set.
+- **A refusal made of the model's names reads in one language** (Rask.Core, Rask.Data, Rask.Server). Under an English
+  reader a Hungarian app said "The cég cannot be deleted: a tartály refers to it.": the template followed the reader, the
+  `[DisplayName]`s are the app's. The sentences Rask builds from the model's names (`ValidationInUseBy`,
+  `ValidationInUse`, `ValidationNameTaken`, `ValidationValueTaken`, `ValidationTakenByAnother`, `ValidationNoSuch`,
+  `NoSuchKey`) are now read in the app's language (`RaskCulture.App`) whoever reads them; an app that names none keeps
+  the reader's.
+- **A tenant's refused delete names the table still holding its rows** (Rask.Data). Rask's own reference from every
+  table that belongs to the tenant is no relationship of the model, so the refusal said the neutral "This is still in
+  use" — TA's partner with user accounts. It now says the two types' names on every provider: SQLite is asked over the
+  tenant references, and a constraint or table PostgreSQL or SQL Server names is found among the model's entities. Only
+  a table no entity maps keeps the neutral sentence.
 - **A short toast matches Flux's look again** (Rask.Ui, #1260). The height cap that keeps a long toast from covering
   the page made every toast `overflow-y: auto`, where Flux's toast is `overflow: visible`, and `flux parity-toast` failed
   on every example. Only a toast whose heading and text pass 200 characters is now marked `data-ui-toast-long` and
