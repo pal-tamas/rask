@@ -343,6 +343,12 @@ them until tagged releases begin.
   `ConfirmLeaveLeave` read "Elveti a módosításokat?", "Mégse" and "Elvetés" now.
 
 ### Fixed
+- **A page closed while an event renders it no longer throws or leaves components mounted** (Rask.Core, Rask.Wasm,
+  Rask.DevTools). The browser session and the DevTools panel tore the component tree down without waiting for a render
+  in flight — a published event's render, on another thread in any host with more than one — so the teardown copied a
+  child map the render was rewriting (`ArgumentException: Destination array is not long enough` out of `Dispose`), and
+  a child the render mounted after the copy was never unmounted. The render walk and the teardown now take turns on
+  the tree, and a render that comes after the teardown walks nothing (`EventListenerTests`).
 - **A short toast matches Flux's look again** (Rask.Ui, #1260). The height cap that keeps a long toast from covering
   the page made every toast `overflow-y: auto`, where Flux's toast is `overflow: visible`, and `flux parity-toast` failed
   on every example. Only a toast whose heading and text pass 200 characters is now marked `data-ui-toast-long` and

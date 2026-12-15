@@ -86,8 +86,8 @@ public sealed class EventListenerTests : ResettingTestBase, IDisposable
         await WaitFor.True(() => log.Scoped[0].Disposed);
     }
 
-    // An event's render runs on a thread of its own, and the page can close from another while it walks: the render
-    // was writing the very child maps the teardown copied, and what it mounted after the copy was never torn down.
+    // An event's render runs on a thread of its own, and the page can close from another while it walks: the teardown
+    // copied the very child maps the render was writing ("Destination array is not long enough" out of Dispose).
     // The walk here stops halfway, with the page's children half written, until the page has had its chance to close.
     [Fact]
     public async Task A_page_closed_while_an_event_renders_it_tears_down_all_that_render_mounted()
@@ -115,8 +115,10 @@ public sealed class EventListenerTests : ResettingTestBase, IDisposable
         await closed.WaitAsync(WaitFor.HangCeiling, ct);
         await published.WaitAsync(WaitFor.HangCeiling, ct);
 
-        Assert.True(walk.LateMounted, "the event's render mounted the late part before the page closed");
-        Assert.True(walk.LateUnmounted, "the teardown reached the part the render had just mounted");
+        // Ungated, the teardown ran through the middle of the walk: the walk went on over a disposed page and the late
+        // part never came. Gated, the walk finishes its page first, and the teardown then takes down all of it.
+        Assert.True(walk.LateMounted, "the event's render finished its page before the teardown");
+        Assert.True(walk.LateUnmounted, "the teardown took down the part the render had just mounted");
     }
 
     private (WasmLiveSession Session, IServiceProvider Services) NewListeningSession()
