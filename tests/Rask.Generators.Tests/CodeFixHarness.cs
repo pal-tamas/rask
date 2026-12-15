@@ -263,6 +263,35 @@ internal static class CodeFixHarness
         return await ApplyAsync(provider, document, FirstOf(diagnostics, diagnosticId));
     }
 
+    // Applies the fix for an analyzer diagnostic reported only under some build properties (`build_property.RaskRender` =
+    // auto for RASK336).
+    public static async Task<string> ApplyAnalyzerFixUnderAsync(
+        DiagnosticAnalyzer analyzer, CodeFixProvider provider, string diagnosticId, string source,
+        IReadOnlyDictionary<string, string> properties)
+    {
+        var document = CreateDocument(source);
+        return await ApplyAsync(provider, document, FirstOf(await DiagnosticsUnderAsync(analyzer, document, properties), diagnosticId));
+    }
+
+    // True when the provider offers a fix for an analyzer diagnostic reported only under some build properties.
+    public static async Task<bool> IsAnalyzerFixOfferedUnderAsync(
+        DiagnosticAnalyzer analyzer, CodeFixProvider provider, string diagnosticId, string source,
+        IReadOnlyDictionary<string, string> properties)
+    {
+        var document = CreateDocument(source);
+        var diagnostic = FirstOf(await DiagnosticsUnderAsync(analyzer, document, properties), diagnosticId);
+        return (await CollectActionsAsync(provider, document, diagnostic)).Count > 0;
+    }
+
+    private static async Task<ImmutableArray<Diagnostic>> DiagnosticsUnderAsync(
+        DiagnosticAnalyzer analyzer, Document document, IReadOnlyDictionary<string, string> properties)
+    {
+        var compilation = (CSharpCompilation)(await document.Project.GetCompilationAsync())!;
+        compilation = (CSharpCompilation)GeneratorDriverFixture.WithBuilderSurface(compilation);
+        var options = new AnalyzerOptions([], new Rask.Generators.TestSupport.GeneratorHarness.FixedAnalyzerConfigOptionsProvider(properties));
+        return await compilation.WithAnalyzers(ImmutableArray.Create(analyzer), options).GetAnalyzerDiagnosticsAsync();
+    }
+
     // What an analyzer reports on a source — run over a fix's output, it proves the fix did not write a shape another rule
     // reports.
     public static async Task<ImmutableArray<Diagnostic>> AnalyzerDiagnosticsAsync(

@@ -1,4 +1,4 @@
-# Rask diagnostics (RASK001–RASK151, RASK165–RASK169, RASK171–RASK215, RASK227–RASK230, RASK238–RASK245, RASK260–RASK269, RASK295–RASK296, RASK298–RASK304, RASK308–RASK309, RASK316–RASK322, RASK326, RASK349–RASK350, RASK362, RASK364, RASKVAL001–RASKVAL002)
+# Rask diagnostics (RASK001–RASK151, RASK165–RASK169, RASK171–RASK215, RASK227–RASK230, RASK238–RASK245, RASK260–RASK269, RASK295–RASK296, RASK298–RASK304, RASK308–RASK309, RASK316–RASK322, RASK326, RASK331–RASK336, RASK349–RASK350, RASK362, RASK364, RASKVAL001–RASKVAL002)
 
 Every Rask diagnostic, what triggers it, and how to fix it. Errors block the build; warnings don't
 but flag a real problem; the hidden ones are informational, surfaced only as an IDE suggestion.
@@ -72,6 +72,8 @@ Some diagnostics ship an **IDE quick-fix** (the lightbulb / `Ctrl`+`.`):
 | **RASK303** | writes the initializer and deletes the line: `b.Default(x => x.Limit, 10000);` → `= 10000;` on the property (`b.Default(x => x.At, () => Clock.Now)` → `= Clock.Now`); deletes `b.WhenReferenced("…");`, `b.WhenMissing("…");` and `….WhenMissing("…")` in a chain (the whole line when nothing is left, else just the call); Fix all does a whole document, project or solution |
 | **RASK308** | compares with null: `t.Provider == default` → `t.Provider == null` |
 | **RASK326** | reads the id with `?.`: `f.Vehicle.Id` → `f.Vehicle?.Id` (Fix all supported: document, project, solution) |
+| **RASK332** | takes the service as a constructor parameter: `Current.Service<PumpTalk>().AtPump(id)` → `pumpTalk.AtPump(id)`, and the component's primary constructor gains `PumpTalk pumpTalk` (one already there of that type is used as named); offered on the render path only |
+| **RASK336** | makes a field built only from constructor parameters, and assigned nowhere else, read-only: `private InvoiceAttachment _attachment = new(uploads);` → `private readonly InvoiceAttachment _attachment = new(uploads);` |
 | **RASK349** | handles a job with its own interface: `ICommandHandler<SendReceipt>` → `IJobHandler<SendReceipt>` (`ICommandHandler<AtPump, bool>` → `IJobHandler<AtPump, bool>`), adding `using Rask.Jobs;` when it is missing; deletes a retired `[LocalOnly]` (Fix all supported) |
 | **RASK364** | rewrites the menu item that said `.SignOut()` as `Ui.MenuItem.Icon(Ui.IconName.ArrowRightStartOnRectangle).OnClick(() => User.SignOut())["Kijelentkezés"]`, keeping words it already had |
 | **CS0117** on `X.MayY` | the generated `MayY` is gone: writes `await Current.IsAuthorized<X>(nameof(X.Y))` where an `await` can be written (Fix all supported) |
@@ -288,6 +290,12 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK321](#rask321) | Error | A delete cascades across aggregates |
 | [RASK322](#rask322) | Error | A static method of one aggregate writes another |
 | [RASK326](#rask326) | Warning · quick-fix | The Id of an optional reference is read without proof it is set |
+| [RASK331](#rask331) | Error | A component is handed a `DbContext` |
+| [RASK332](#rask332) | Info · quick-fix | A component resolves a server-only service (Error under `wasm`, `auto`) |
+| [RASK333](#rask333) | Info | A component holds the service container (Error under `wasm`, `auto`) |
+| [RASK334](#rask334) | Info | A frozen call takes a value that cannot travel (Error under `wasm`, `auto`) |
+| [RASK335](#rask335) | Info | A frozen call takes a delegate (Error under `wasm`, `auto`) |
+| [RASK336](#rask336) | Error · quick-fix | A component field cannot move with the page (under `auto` only) |
 | [RASK349](#rask349) | Error · quick-fix | Rask.Cqrs is retired |
 | [RASK350](#rask350) | Warning | An `[OffThread]` method is taken as a delegate |
 | [RASK362](#rask362) | Error | `Ui.AppFrame` is retired |
@@ -5274,10 +5282,21 @@ Columns handed over as an array are checked as the list is read instead: an `Arg
 
 **Data is read in `Render`** · Error · quick-fix
 
-`Render`, or a member of the component `Render` calls, reads data: a read face (`Driver.Where(…).Page(…)`, `Count()`,
-`First()`), an aggregate's `Find`, or a call on a service the component was constructed with (`store.PageAsync(…)`).
+`Render`, a member of the component `Render` calls, or a lambda it runs in place (`pistols.Select(p => …)`, any LINQ
+operator) reads data: a read face (`Driver.Where(…).Page(…)`, `Count()`, `First()`), an aggregate's `Find`, or a call
+on a service the component was constructed with — awaited (`store.PageAsync(…)`) or not (`board.StatusOf(id)`).
 `Render` runs on every change and must not wait on the database. A `Query` reads once, keeps the rows, reads again when
-an aggregate it reads is saved or a value it reads changes, and `Render` shows the rows it has.
+an aggregate it reads is saved or a value it reads changes, and `Render` shows the rows it has. A service's own state is
+saved nowhere, so its query names the event the service publishes when it changes — the message says
+`Query(() => …).On<E>()` for one:
+
+```csharp
+Ui.TableCell[PumpBoard.Text(board.StatusOf(pistol.Id))]                              // ⛔ RASK260, inside a Select too
+
+private Query<Dictionary<PistolId, PumpBoard.Status>> Statuses =>
+    Query(() => board.Statuses()).On<PumpBoardChanged>();                          // ✓
+Ui.TableCell[PumpBoard.Text(Statuses.Data?.GetValueOrDefault(pistol.Id) ?? default)]
+```
 
 ```csharp
 protected override Component Render() =>
@@ -5916,6 +5935,134 @@ The message: *A Fueling static method writes only Fuelings; change a Chip throug
 
 **Fix:** move the write to a static method of `Chip` (`Chip.HandOver(chip, driver)`), and let the fuelings follow from
 the event it raises — a handler on `Fueling` that calls `Fueling.RematchFor(…)`.
+
+## RASK331
+
+**A component is handed a `DbContext`** · Error, on every host
+
+A component's constructor takes a `DbContext` or an `IDbContextFactory<T>`. A component runs where its page runs, and a
+page that moves to the browser ([render modes](render-modes.md#render-modes)) cannot take a database connection along.
+A read goes in a `Query` over the read face, a write through an entry or a service's method — both run on the server in
+every mode. Unlike the other readiness rules this one is an Error whatever `<RaskRender>` says.
+
+```csharp
+public sealed partial class PumpsPage(IDbContextFactory<TaDomain> contexts) : Component   // ⛔ RASK331
+{
+    private Query<Shown> Listed => Query(async () => await PumpStore.History(contexts, …));
+}
+
+public sealed partial class PumpsPage(PumpStore store) : Component                         // ✓ the service opens the context
+{
+    private Query<Shown> Listed => Query(() => store.History(…));
+}
+```
+
+**Fix:** read through the read face in a `Query`, or move the work into a service the component is handed (its methods
+run on the server) or an entry.
+
+## RASK332
+
+**A component resolves a server-only service** · Info under `server` · Error under `wasm`, `auto` · quick-fix
+
+`Current.Service<T>()` in a component's code resolves a [server-only](render-modes.md#server-only-code) service — one
+that holds a `DbContext`, a socket, … — where the component runs. A service the component is handed in its constructor
+is a stub in the browser, and every call on it runs on the server; `Current.Service<T>()` has nothing to give there.
+
+```csharp
+public Task Ping(PumpId id) => Current.Service<PumpTalk>().AtPump(id);   // ⛔ RASK332
+
+public sealed partial class Pumps(PumpTalk talk) : Component            // ✓
+{
+    public Task Ping(PumpId id) => talk.AtPump(id);
+}
+```
+
+**Fix:** take the service as a constructor parameter (**quick-fix available** — the primary constructor gains it, or
+the one already there of that type is used; withheld for a `DbContext`, which is RASK331, where a constructor is
+written out, and off the render path: only a call in `Render`, or in a member of the component `Render` calls
+synchronously, is moved. A handler (sync or async), a hook, a lambda, a local function or an initializer may resolve on
+purpose each time it runs, and moving it would change its scope silently; the diagnostic stays there).
+
+## RASK333
+
+**A component holds the service container** · Info under `server` · Error under `wasm`, `auto`
+
+An `IServiceProvider` (or `IServiceScopeFactory`, `IServiceScope`, `IKeyedServiceProvider`) is a component's constructor
+parameter, field, property or local, or is passed to a call in a component. The browser has its own container, which
+holds none of the server's services, so code that resolves from a container it was handed cannot move there.
+
+```csharp
+public sealed partial class LoaderPage(IServiceProvider services) : Component    // ⛔ RASK333
+{
+    private Task Load(Stream file) => Loader.Run(services, file);                 // ⛔ RASK333
+}
+
+public sealed partial class LoaderPage(LoaderService loader) : Component        // ✓
+{
+    private Task Load(Stream file) => loader.Run(file);
+}
+```
+
+**Fix:** take the services it resolves as constructor parameters.
+
+## RASK334
+
+**A frozen call takes a value that cannot travel** · Info under `server` · Error under `wasm`, `auto`
+
+A lambda in a component that reaches the server — a read, an entry, a call on a service the component was handed, a
+server-only type — is **frozen**: in the browser it is sent to the server and run there, with the values it takes from
+where it is written. One of those values has no wire shape: a server-only type, an interface, a stream, a task, a
+dictionary keyed by anything but a string. The message names it.
+
+```csharp
+Ui.Button("Refund").OnClick(async () => await refunds.Run(rows))   // ⛔ RASK334: 'rows' (IRefundRows)
+Ui.Button("Refund").OnClick(async () => await refunds.Run(ids))    // ✓ List<RefundId>
+```
+
+A lambda that reaches nothing on the server, one that runs in place (`pumps.Select(p => …)`), and a `Query`/`Command`
+lambda (RASK264's) are not frozen calls.
+
+**Fix:** pass what the server needs — an id, a value, a record of values.
+
+## RASK335
+
+**A frozen call takes a delegate** · Info under `server` · Error under `wasm`, `auto`
+
+A frozen lambda (see RASK334) takes a delegate along — a `Func`, an `Action`, any delegate. A delegate is code the
+browser holds, and the server cannot run it. A local the lambda **changes** is fine: it is copied back after the call.
+
+```csharp
+Task Ask(PumpId pump, Func<string, bool> answered) =>
+    Ui.Button("Ask").OnClick(async () => await talk.Ask(pump, answered));          // ⛔ RASK335: 'answered'
+
+Task Ask(PumpId pump, PumpQuestion question) =>
+    Ui.Button("Ask").OnClick(async () => await talk.Ask(pump, question));          // ✓ the choice as a value
+```
+
+**Fix:** hand the server the value the delegate would decide on — a record, an enum.
+
+## RASK336
+
+**A component field cannot move with the page** · Error under `auto` · not reported otherwise · quick-fix
+
+Under `<RaskRender>auto</RaskRender>` a live page moves into the browser once it is idle, and its fields go with it. A
+field written in the component has no [wire shape](render-modes.md#server-only-code) — a service, a task, a delegate, a
+`CancellationTokenSource`, an interface — or belongs to the page it was made on: an `EditContext`, an `ElementRef`. What
+travels is what the wire shapes say travels, and nothing else. Carried their own way and not asked about: a query or
+command field, a field holding a service the component was handed in its constructor, and a read-only field built only
+from the constructor's parameters (in its initializer or in the constructor) — the switch hands those again, and the
+constructor builds the field again.
+
+```csharp
+private IRefundRows? _rows;                                  // ⛔ RASK336
+private List<RefundRow> _rows = [];                          // ✓
+private readonly InvoiceAttachment _attachment = new(uploads);   // ✓ uploads is a constructor parameter
+```
+
+**Fix:** hold a value with a wire shape, or read what it holds in a `Query`. A field built only from constructor
+parameters that is not `readonly` gets a **quick-fix** making it `readonly`, offered when nothing but its initializer and
+the constructors assign it (not in a lambda there either), and not for a `volatile` or `required` field or a declaration
+of several fields.
 
 ## RASK350
 
