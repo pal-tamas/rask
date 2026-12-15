@@ -33,7 +33,8 @@ public sealed class PostgresRehearseTests : IAsyncLifetime
         _server = new PostgreSqlBuilder(ProviderServer.PostgresImage).WithDatabase("postgres").Build();
         await _server.StartAsync();
         _id = _server.Id[..12];
-        await Psql("postgres", "CREATE ROLE shop_app LOGIN PASSWORD 'x'; CREATE DATABASE shop OWNER shop_app;");
+        await Psql("postgres", "CREATE ROLE shop_app LOGIN PASSWORD 'x';");
+        await Psql("postgres", "CREATE DATABASE shop OWNER shop_app;"); // one -c string is one transaction, which CREATE DATABASE refuses
         await Psql("shop", "SET ROLE shop_app;"
             + "CREATE TABLE \"__EFMigrationsHistory\" (\"MigrationId\" varchar(150) PRIMARY KEY, \"ProductVersion\" varchar(32) NOT NULL);"
             + $"INSERT INTO \"__EFMigrationsHistory\" VALUES ('{Applied}', '11.0.0');"
