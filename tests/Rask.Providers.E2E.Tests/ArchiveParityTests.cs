@@ -21,6 +21,43 @@ public sealed class Crate : Aggregate<Guid>
     public void Relabel(string label) => Label = label;
 }
 
+/// <summary>When a shelf was taken out of use: a moment of the app's own.</summary>
+public sealed partial record ShelvedAt(DateTime Value) : Moment(Value);
+
+/// <summary>A shelf, archived under a moment of the app's own.</summary>
+public sealed class Shelf : Aggregate<Guid>
+{
+    private Shelf() { } // EF materialization
+
+    public ShelvedAt? ArchivedAt { get; }
+
+    public new void Archive() => base.Archive();
+
+    public new void Restore() => base.Restore();
+
+    public string Label { get; private set; } = "";
+
+    public static Shelf Labelled(string label) => new() { Label = label };
+}
+
+/// <summary>A locker that keeps its <c>ArchivedAt</c> to itself: archived, and left out of a list, all the same.</summary>
+public sealed class Locker : Aggregate<Guid>
+{
+    private Locker() { } // EF materialization
+
+#pragma warning disable S1144 // read by nothing in the class on purpose: Rask stamps it and filters on it, the test reads the column
+    private Moment? ArchivedAt { get; }
+#pragma warning restore S1144
+
+    public new void Archive() => base.Archive();
+
+    public new void Restore() => base.Restore();
+
+    public string Label { get; private set; } = "";
+
+    public static Locker Labelled(string label) => new() { Label = label };
+}
+
 public sealed class ArchiveDbContext(DbContextOptions<ArchiveDbContext> options) : DbContext(options)
 {
     public const string Schema = "rask_archive";
@@ -32,6 +69,8 @@ public sealed class ArchiveDbContext(DbContextOptions<ArchiveDbContext> options)
     {
         modelBuilder.HasDefaultSchema(Database.IsSqlite() ? null : Schema);
         modelBuilder.Entity<Crate>();
+        ValueObjectColumn.Map(modelBuilder.Entity<Shelf>().Property(s => s.ArchivedAt), (ShelvedAt v) => v.Utc.UtcDateTime);
+        modelBuilder.Entity<Locker>();
         modelBuilder.ApplyRaskConventions(this);
     }
 }
@@ -100,6 +139,35 @@ public abstract class ArchiveParityTests(ProviderLeg leg) : ParityTests<ArchiveD
         await using var db = Open();
         var labels = await db.Set<Crate>().AsNoTracking().OrderBy(c => c.Label).Select(c => c.Label).ToListAsync(Ct);
         Assert.Equal(["NEW-002!", "OLD-001"], labels);
+    }
+
+    [Fact]
+    public async Task A_moment_of_the_app_s_own_and_a_private_ArchivedAt_archive_and_leave_the_row_out_of_the_list_alike()
+    {
+        RequireServer();
+        Guid shelf;
+        Guid locker;
+        await using (var db = Open())
+        {
+            var oldShelf = Shelf.Labelled("S-OLD");
+            var oldLocker = Locker.Labelled("L-OLD");
+            db.AddRange(oldShelf, Shelf.Labelled("S-NEW"), oldLocker, Locker.Labelled("L-NEW"));
+            await db.SaveChangesAsync(Ct);
+            (shelf, locker) = (oldShelf.Id, oldLocker.Id);
+        }
+
+        using var bound = Bind();
+        using var admin = Current.UsePrincipal(Administrator());
+        await Shelf.Archive(shelf, new RowVersion(1), Ct);
+        await Locker.Archive(locker, new RowVersion(1), Ct);
+
+        Assert.Equal(["S-NEW"], await Shelf.Select(s => s.Label));
+        Assert.Equal(["S-OLD"], await Shelf.Where(s => s.Label != "").Archived(true).Select(s => s.Label));
+        Assert.Equal(["L-NEW"], await Locker.Select(l => l.Label));
+        Assert.Equal(["L-OLD"], await Locker.Where(l => l.Label != "").Archived(true).Select(l => l.Label));
+        await using var read = Open();
+        Assert.IsType<ShelvedAt>((await read.Set<Shelf>().AsNoTracking().SingleAsync(s => s.Id == shelf, Ct)).ArchivedAt);
+        Assert.NotNull(await read.Set<Locker>().Where(l => l.Id == locker).Select(l => EF.Property<Moment?>(l, "ArchivedAt")).SingleAsync(Ct));
     }
 
     private protected override ArchiveDbContext Open() => Leg.Open<ArchiveDbContext>(o => new ArchiveDbContext(o));

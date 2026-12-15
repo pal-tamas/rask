@@ -158,7 +158,26 @@ public sealed partial class ModelRegistryGenerator : IIncrementalGenerator
             AggregateShape.ArchivedAtOf(symbol) is { } archivedAt && AggregateShape.BackingFieldOf(archivedAt) is not null,
             AggregateShape.ArchivedAtOf(symbol) is { } declared
                 ? declared.Type.WithNullableAnnotation(NullableAnnotation.NotAnnotated).ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat) + "?"
-                : null);
+                : null,
+            AggregateShape.ArchivedAtOf(symbol) is { } stamped ? ArchivedAtValueOf(stamped.Type) : null);
+    }
+
+    // What Archive()'s moment — Moment.Now, a Moment — is written into the ArchivedAt as: itself for a Moment, and for a
+    // moment of the app's own, declared from it, that moment made from its instant through the constructor that takes one
+    // (`new ShelvedAt(at.Utc.UtcDateTime)`), never a cast a Moment would fail.
+    private static string ArchivedAtValueOf(ITypeSymbol type)
+    {
+        var moment = (INamedTypeSymbol)type.WithNullableAnnotation(NullableAnnotation.NotAnnotated);
+        var name = moment.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+        if (moment is { Name: "Moment", ContainingNamespace: { Name: "Values", ContainingNamespace: { Name: "Rask", ContainingNamespace.IsGlobalNamespace: true } } })
+        {
+            return "at";
+        }
+
+        return moment.InstanceConstructors.Any(static c => c.DeclaredAccessibility is Accessibility.Public or Accessibility.Internal &&
+                                                           c.Parameters is [{ Type.SpecialType: SpecialType.System_DateTime }])
+            ? "at is null ? null : new " + name + "(at.Utc.UtcDateTime)"
+            : "(" + name + "?)at";
     }
 
     // The class that declares the entity's ArchivedAt, when Rask can write it — the auto-property's backing field
@@ -733,12 +752,12 @@ public sealed partial class ModelRegistryGenerator : IIncrementalGenerator
         if (entity.ArchivedAtByField)
         {
             source.Append("__ArchivedAtField").Append(index.ToString(CultureInfo.InvariantCulture)).Append("((").Append(owner)
-                .Append(")row) = (").Append(entity.ArchivedAtType).AppendLine(")at);");
+                .Append(")row) = ").Append(entity.ArchivedAtValue).AppendLine(");");
         }
         else
         {
             source.Append("__SetArchivedAt").Append(index.ToString(CultureInfo.InvariantCulture)).Append("((").Append(owner)
-                .Append(")row, (").Append(entity.ArchivedAtType).AppendLine(")at));");
+                .Append(")row, ").Append(entity.ArchivedAtValue).AppendLine("));");
         }
     }
 
@@ -1212,5 +1231,6 @@ public sealed partial class ModelRegistryGenerator : IIncrementalGenerator
         EquatableArray<InitializerSpec> Initializers,
         string? ArchivedAtOwner,
         bool ArchivedAtByField,
-        string? ArchivedAtType);
+        string? ArchivedAtType,
+        string? ArchivedAtValue);
 }
