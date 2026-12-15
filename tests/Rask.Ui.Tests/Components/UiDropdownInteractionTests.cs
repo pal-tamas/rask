@@ -110,6 +110,27 @@ public partial class UiDropdownInteractionTests
     }
 
     [Fact]
+    public async Task The_sign_out_item_is_one_press_that_runs_its_handler_and_asks_nothing()
+    {
+        var signedOut = 0;
+        var page = Page.Render(Ui.Dropdown[
+            Button["Account"],
+            Ui.Menu[Ui.MenuItem.Icon(Ui.IconName.ArrowRightStartOnRectangle).OnClick(() => signedOut++)["Kijelentkezés"]]
+        ]);
+
+        var row = Regex.Match(page.Html, "<(?:button|a)\\b[^>]*role=\"menuitem\"[^>]*>").Value;
+
+        Assert.Contains("data-rask-on-click", row, StringComparison.Ordinal);
+        Assert.Contains("data-ui-menu-item-has-icon", row, StringComparison.Ordinal);
+        Assert.DoesNotContain("data-rask-confirm", row, StringComparison.Ordinal);
+        Assert.DoesNotContain("href=", row, StringComparison.Ordinal);
+
+        await page.On("[role=\"menuitem\"]").Click();
+
+        Assert.Equal(1, signedOut);
+    }
+
+    [Fact]
     public async Task A_controlled_dropdown_tells_the_page_what_the_reader_did_and_shows_what_the_page_says()
     {
         var heard = new List<bool>();

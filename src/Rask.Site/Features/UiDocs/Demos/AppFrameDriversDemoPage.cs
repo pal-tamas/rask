@@ -3,7 +3,7 @@ using Rask.Core.Routing;
 
 namespace Rask.Site.Features.UiDocs;
 
-/// <summary>The app frame demo's list: filtered by its address, each row a link to the page beneath it.</summary>
+/// <summary>The app layout demo's list: filtered by its address, each row a link to the page beneath it.</summary>
 [Route("drivers")]
 [ParentRoute(typeof(Examples.AppFrameExample))]
 public sealed partial class AppFrameDriversDemoPage(RouteState route) : Component
@@ -16,6 +16,10 @@ public sealed partial class AppFrameDriversDemoPage(RouteState route) : Componen
     {
         var active = route.Query.TryGetValue("status", out var status) && StringValues.Equals(status, "active");
         return Div.Key("drivers").Class("space-y-6")[
+            Ui.Breadcrumbs[
+                Ui.BreadcrumbsItem.Href(Routes.AppFrameHomeDemoPage())["Home"],
+                Ui.BreadcrumbsItem["Drivers"]
+            ],
             Ui.Heading.Level(1).Xl["Drivers"],
             Ui.Tabs.Segmented[
                 Ui.Tab.Key("all").Selected(!active).OnClick(() => Go.Without("status"))["All"],

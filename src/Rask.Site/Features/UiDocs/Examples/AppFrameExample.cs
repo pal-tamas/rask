@@ -2,19 +2,24 @@ using Rask.Core.Routing;
 
 namespace Rask.Site.Features.UiDocs.Examples;
 
-// An app's layout, whole: the route its pages nest under, and the frame they are drawn in. The menu is one sidebar nav,
-// and the frame lights the row of the page shown (or of the list it is beneath), opens its group, and writes the
-// breadcrumbs from it. The outlet is where each page goes, and the built-in 404 and 403 with them.
+// An app's layout, whole, written out of Flux's sidebar layout: the route its pages nest under. The sidebar holds the
+// brand, the menu and who is signed in, whose menu signs out; a phone gets a header with the menu's toggle and the same
+// profile; the main holds the page — the Outlet — with its own breadcrumbs. Ui.Toast, Ui.ConfirmLeave and Ui.Confirm are
+// placed once, here, for every page.
 [Route("demo/app-frame")]
 public sealed partial class AppFrameExample : Component
 {
-    protected override Component? HeadAssets => UiLayoutDemo.Meta("App frame", UiDocsCatalog.AppFrame);
+    protected override Component? HeadAssets => UiLayoutDemo.Meta("App layout", UiDocsCatalog.AppFrame);
 
-    // The wrapper stands in for the app's <body> (its Shell's min-h-screen bg-white dark:bg-zinc-800): the frame's grid.
+    // The wrapper stands in for the app's <body> (its Shell's min-h-screen bg-white dark:bg-zinc-800): the layout's grid.
     protected override Component? Render() =>
         Div.Class("min-h-screen bg-white antialiased dark:bg-zinc-800")[
-            Ui.AppFrame.Brand("Acme Fuels").Logo("/img/rask-mark.svg").Tenant("Northern depot").User("Mara Lind")
-                .SignOut(Routes.UiAppFramePage())[
+            Ui.Sidebar.Sticky(true).Collapsible(Ui.SidebarCollapsible.Mobile)
+                .Class("border-e border-zinc-200 bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900")[
+                Ui.SidebarHeader[
+                    Ui.SidebarBrand.Name("Acme Fuels").Logo("/img/rask-mark.svg").Href(Routes.AppFrameHomeDemoPage()),
+                    Ui.SidebarCollapse.Class("lg:hidden")
+                ],
                 Ui.SidebarNav[
                     Ui.SidebarItem.Key("home").Icon(Ui.IconName.Home).Href(Routes.AppFrameHomeDemoPage())["Home"],
                     Ui.SidebarItem.Key("drivers").Icon(Ui.IconName.Identification).Href(Routes.AppFrameDriversDemoPage())["Drivers"],
@@ -22,7 +27,31 @@ public sealed partial class AppFrameExample : Component
                         Ui.SidebarItem.Key("vehicles").Icon(Ui.IconName.Truck).Href(Routes.AppFrameVehiclesDemoPage())["Vehicles"]
                     ]
                 ],
-                Outlet
-            ]
+                Ui.SidebarSpacer,
+                Ui.Dropdown.Position(Ui.DropdownPosition.Top).Align(Ui.DropdownAlign.Start).Class("flex max-lg:hidden")[
+                    Ui.SidebarProfile.Name("Mara Lind"),
+                    Account()
+                ]
+            ],
+            Ui.Header.Class("border-b border-zinc-200 bg-white lg:hidden dark:border-zinc-700 dark:bg-zinc-900")[
+                Ui.SidebarToggle.Inset(Ui.Position.Left),
+                Ui.Spacer,
+                Ui.Dropdown.Position(Ui.DropdownPosition.Top).Align(Ui.DropdownAlign.End)[
+                    Ui.Profile.Initials("ML"),
+                    Account()
+                ]
+            ],
+            Ui.Main[Outlet],
+            Ui.Toast,
+            Ui.ConfirmLeave,
+            Ui.Confirm
+        ];
+
+    // In an app with Rask.Auth the item runs User.SignOut(): one press, and the reader lands on the sign-in page. This
+    // demo keeps no accounts, so it goes back to the page the demo is on.
+    private static Component Account() =>
+        Ui.Menu[
+            Ui.MenuItem.Key("sign-out").Icon(Ui.IconName.ArrowRightStartOnRectangle)
+                .OnClick(() => Go.To(Routes.UiAppFramePage()))["Sign out"]
         ];
 }
