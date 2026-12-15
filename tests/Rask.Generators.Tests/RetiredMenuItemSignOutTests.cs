@@ -36,7 +36,7 @@ public class RetiredMenuItemSignOutTests
         Assert.Equal("RASK364", d.Id);
         Assert.Equal(DiagnosticSeverity.Error, d.Severity);
         Assert.Contains("User.SignOut()", d.GetMessage(), StringComparison.Ordinal);
-        Assert.Equal("Ui.MenuItem.Href(\"/kilepes\").SignOut()", d.Location.SourceTree!.GetText().ToString(d.Location.SourceSpan));
+        Assert.Equal("Ui.MenuItem.Href(\"/kilepes\").SignOut()", d.Location.SourceTree!.GetText(TestContext.Current.CancellationToken).ToString(d.Location.SourceSpan));
     }
 
     [Fact]

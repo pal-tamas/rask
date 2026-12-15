@@ -53,7 +53,7 @@ public class RetiredAppFrameTests
         var d = Assert.Single(await Diagnostics(source));
 
         Assert.Equal("RASK362", d.Id);
-        Assert.Equal("Ui.AppFrame", d.Location.SourceTree!.GetText().ToString(d.Location.SourceSpan));
+        Assert.Equal("Ui.AppFrame", d.Location.SourceTree!.GetText(TestContext.Current.CancellationToken).ToString(d.Location.SourceSpan));
     }
 
     [Fact]
