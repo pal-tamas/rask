@@ -279,7 +279,7 @@ public sealed partial class ModelRegistryGenerator : IIncrementalGenerator
             // every aggregate deriving from it, which is the only place it has a table.
             var properties = prefix.Length > 0
                 ? AggregateShape.StoredProperties((INamedTypeSymbol)owner)
-                : GeneratedModelShape.Properties(entity).Where(IsEntityColumn);
+                : GeneratedModelShape.Properties(entity).Where(IsEntityColumn).Concat(OwnMomentStamps(entity));
 
             foreach (var property in properties)
             {
@@ -320,6 +320,33 @@ public sealed partial class ModelRegistryGenerator : IIncrementalGenerator
     }
 
     // A public instance property of the entity that holds state: a computed getter (`Total => new(…)`) is no column.
+    // The stamps and the ArchivedAt a class declares as a moment of its own (`public ShelvedAt? ArchivedAt { get; }`): Rask
+    // writes them, so no form reads them, but their column is the moment's instant, which only this model can say —
+    // StampColumn maps Rask's own Moment, and EF Core would take the record for an entity.
+    private static IEnumerable<IPropertySymbol> OwnMomentStamps(INamedTypeSymbol entity)
+    {
+        var archivedAt = AggregateShape.ArchivedAtOf(entity);
+        for (var type = entity; type is not null && type.SpecialType != SpecialType.System_Object; type = type.BaseType)
+        {
+            foreach (var property in type.GetMembers().OfType<IPropertySymbol>())
+            {
+                if ((AggregateShape.IsStamp(property) || SymbolEqualityComparer.Default.Equals(property, archivedAt)) &&
+                    IsEntityColumn(property) && IsOwnMoment(property.Type))
+                {
+                    yield return property;
+                }
+            }
+        }
+    }
+
+    // A moment declared from Rask's Moment, not Moment itself.
+    private static bool IsOwnMoment(ITypeSymbol type) =>
+        AggregateShape.IsMoment(type) &&
+        type.WithNullableAnnotation(NullableAnnotation.NotAnnotated) is not INamedTypeSymbol
+        {
+            Name: "Moment", ContainingNamespace: { Name: "Values", ContainingNamespace: { Name: "Rask", ContainingNamespace.IsGlobalNamespace: true } },
+        };
+
     private static bool IsEntityColumn(IPropertySymbol property) =>
         property is { IsStatic: false, IsIndexer: false, GetMethod: not null, DeclaredAccessibility: Accessibility.Public } &&
         !AggregateShape.IsComputed(property);

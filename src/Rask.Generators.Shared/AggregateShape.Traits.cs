@@ -349,8 +349,8 @@ internal static partial class AggregateShape
 
     private const string ArchivedAtMember = "ArchivedAt";
 
-    // Rask.Values.Moment or any record deriving from it — Moment among them.
-    private static bool IsMoment(ITypeSymbol type)
+    /// <summary>Whether <paramref name="type" /> is <c>Rask.Values.Moment</c> or a record deriving from it: an app's own moment.</summary>
+    public static bool IsMoment(ITypeSymbol type)
     {
         for (var at = type as INamedTypeSymbol; at is not null; at = at.BaseType)
         {
