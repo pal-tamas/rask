@@ -14,7 +14,7 @@ using Rask.Values;
 namespace Rask.Server.Tests.App;
 
 /// <summary>A jetty's name: a text of one value, unique within the tenant.</summary>
-public sealed partial record JettyName(string Value) : Text(Value, MaxLength: 100), IUnique<Mooring>;
+public sealed partial record JettyName(string Value) : Text(Value, MaxLength: 100), Unique<Mooring>;
 
 /// <summary>An existing table whose name is unique within the tenant, said by the property's type alone.</summary>
 public sealed class Jetty : Aggregate<int>, IDeletable, IBelongsTo<Mooring>
@@ -85,7 +85,7 @@ public sealed partial class JettyFormApp : Component
 }
 
 /// <summary>
-///     A <c>JettyName</c> saying <c>IUnique&lt;Tenant&gt;</c> held by a property on a form over the generated Create: bound as the value object,
+///     A <c>JettyName</c> saying <c>Unique&lt;Tenant&gt;</c> held by a property on a form over the generated Create: bound as the value object,
 ///     with the name's own rules, and a name the tenant already holds told under the field — in the sentence made of the
 ///     type's name — before the save; a name only another tenant holds saves.
 /// </summary>

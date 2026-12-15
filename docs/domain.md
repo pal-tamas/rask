@@ -732,8 +732,8 @@ public static void Configure(EntityTypeBuilder<Customer> builder)
 
 A value that no two rows may share says so in its type, and the type adds the index
 ([unique values](data.md#unique-values)): the value object says it of itself —
-`public sealed partial record Email(string Value) : Text(Value), IUnique<Tenant>;`, so every property holding an `Email`
-is unique within its tenant; the column is the same. A condition (unique among the waiting rows only) is the value object's `IUniqueWhen<TEntity>`, and
+`public sealed partial record Email(string Value) : Text(Value), Unique<Tenant>;`, so every property holding an `Email`
+is unique within its tenant; the column is the same. A condition (unique among the waiting rows only) is the value object's `UniqueWhen<TEntity>`, and
 only `TEntity` may hold it ([RASK327](diagnostics.md#rask327)).
 
 A unique one's failure names the field `Email` — the form's own name for it — not `Email.Value`. The value
@@ -1547,7 +1547,7 @@ form, so what its `Deleting()` says is told under the collection (`Parts`); a pa
 that delete as the aggregate's own `Deleting()` would. An aggregate has `Updating(changed)` too, asked when a save
 changes anything in a stored one; no rule asks which path it is on.
 
-**A unique value on a child holds among the rows of one save too.** `public PartName Name` (`PartName` says `IUnique<Supply>`: the aggregate
+**A unique value on a child holds among the rows of one save too.** `public PartName Name` (`PartName` says `Unique<Supply>`: the aggregate
 it sits under names the scope)
 refuses two rows of the form with one name before either is stored — a dry run as the field is left, and the save —
 compared as the database compares them (the app's collation, case aside), and **always under the later row**, the one
@@ -2209,7 +2209,7 @@ its transactions — is not a lock declared in `Configure` but state the held ag
 | What a delete announces | its generated `XDeleted` ([domain events](#domain-events)) | in the save that deletes it | — (raises events, refuses nothing) |
 | What one step allows | the step itself: `throw new AlreadyClosed()` (a `Conflict` of its own) in `Close()`, `Update(…)` | when the step runs, in an entry or on the aggregate in hand | its sentence above the form (409) |
 | Who may | `[Authorize]` — on the aggregate for every write, on a step or a factory for that one ([who may write it](#who-may-write-it)) | by every write — the entry, and the writes that are no entry: a save, `X.Update(id, x => …)`, `X.Delete(id)`; roles before anything is read, a policy of the aggregate itself | a `Forbidden` (403) |
-| What only the store knows — a name taken, a row missing, a row still referenced | a value object saying `IUnique<…>` ([data.md](data.md#unique-values)); a refused delete and a missing row say Rask's own sentence, nothing to write ([data.md](data.md#defaults-in-the-initializer-sentences-from-the-names)) — never a query in `Saving()`, which a second save could slip past | by the save (the database decides), and as queries by a dry run | under that field |
+| What only the store knows — a name taken, a row missing, a row still referenced | a value object saying `Unique<…>` ([data.md](data.md#unique-values)); a refused delete and a missing row say Rask's own sentence, nothing to write ([data.md](data.md#defaults-in-the-initializer-sentences-from-the-names)) — never a query in `Saving()`, which a second save could slip past | by the save (the database decides), and as queries by a dry run | under that field |
 | That a row named is there — a reference, an id handed to a step | nothing: Rask's own "No such vehicle." ([what a missing reference says](data.md#what-a-missing-reference-says)) | by the save's foreign key, no query before it; an id an entry is handed by one query per aggregate before the step; a dry run asks both | under the reference (`Vehicle`), the parameter (`Products[2]`, `Parts[1].Tank`) |
 | Closed by its parent's state, read under the save's lock — a note of a closed period | `b.LockedBy(…)` in `Configure` ([`LockedBy`](#a-row-closed-by-its-parent-lockedby)) | by every save and every set write, the parent read in the same transaction | under the parent field, or the whole form |
 
@@ -2575,7 +2575,7 @@ A rule asked on one path only goes in that path's hook, so no rule asks which pa
 **Why async, when a value object's `Rules()` is not:** a value object is pure — it knows only what it holds — while an
 aggregate's rule may have to ask the store; one shape serves both, and a body that awaits nothing needs no `await`
 (the compiler does not ask for one). One that awaits passes `Current.Cancellation`. **Whether a row
-exists, is taken or is still referenced is the store's to say** — a value object saying `IUnique<…>`, the foreign key's
+exists, is taken or is still referenced is the store's to say** — a value object saying `Unique<…>`, the foreign key's
 own refusal for the rest — where no second save can slip between the question and the write; a
 query in `Saving()` is for what cannot be said that way. A `Validate()` or `ValidateDelete()` found by its name is asked
 no more: [RASK203](diagnostics.md#rask203), an error whose quick-fix makes it the override, its body kept (Fix all).
@@ -3099,7 +3099,7 @@ public sealed partial class EditProductPage : Component
   route: `Create(ProjectId project, string title)` takes it as a parameter the page fills (`f.Project = ProjectId`),
   never a field the reader edits; or the page calls a step on the aggregate in hand.
 - **Every rule is the aggregate's.** As a field is committed, its value object's rules and the entry's dry run — the
-  attributes, `Saving()`, `IUnique`, the same-tenant reference check — are asked, each refusal under its field; on submit the
+  attributes, `Saving()`, `Unique`, the same-tenant reference check — are asked, each refusal under its field; on submit the
   entry runs, and a refusal is shown the same way. Nothing is checked twice by different code.
 
 ### What a form over an entry asks by itself
@@ -3108,7 +3108,7 @@ A form over an entry asks what the entry would ask, with nothing written on the 
 is committed, then the entry's dry run — the rules every save asks and the store's own.
 
 ```csharp
-public sealed partial record DestinationName(string Value) : Text(Value, MinLength: 2, MaxLength: 255), IUnique<Tenant>;
+public sealed partial record DestinationName(string Value) : Text(Value, MinLength: 2, MaxLength: 255), Unique<Tenant>;
 
 public sealed class Destination : Aggregate<DestinationId>, IUpdatable
 {
@@ -3162,12 +3162,12 @@ a `Conflict` the step throws, the validation attributes, the FluentValidation ru
 an id no row of the tenant's has (the reference check). A field typed into is committed as it is left, unless it says
 `.Live()`, `.Debounce(…)` or `.Defer()` ([bind timing](forms.md#bind-timing)).
 
-**The aggregate's unique rules.** Hold the value as a value object saying [`IUnique<…>`](data.md#unique-values): an index
+**The aggregate's unique rules.** Hold the value as a value object saying [`Unique<…>`](data.md#unique-values): an index
 declared in a helper method or an `IEntityTypeConfiguration`, a plain `IsUnique()`, and one on a row inside an aggregate
 without the type are enforced by the save and not asked beforehand. The sentence shows under the field:
 
-- over **exactly the index's columns**: an `IUnique<Tenant>` value about the current tenant's rows — the tenant is the
-  one in flight, never the form's to say — and an `IUnique` value about **every tenant's rows**
+- over **exactly the index's columns**: a `Unique<Tenant>` value about the current tenant's rows — the tenant is the
+  one in flight, never the form's to say — and a `Unique` value about **every tenant's rows**
   ([an index is what you write](multi-tenancy.md#an-index-is-what-you-write))
 - an edit form does not collide with **the row it was filled from**: its dry run runs over that stored aggregate, as
   its save does

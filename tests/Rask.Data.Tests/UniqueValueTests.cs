@@ -3,9 +3,9 @@ using Microsoft.EntityFrameworkCore;
 namespace Rask.Data.Tests.Uniques;
 
 /// <summary>
-///     A value no other row holds, said by a type — a value object saying <c>IUnique&lt;…&gt;</c> of itself — and refused by the database's index on save: under the property's field, in a
+///     A value no other row holds, said by a type — a value object saying <c>Unique&lt;…&gt;</c> of itself — and refused by the database's index on save: under the property's field, in a
 ///     sentence made of the [Display] names, within what the type arguments name (the tenant, the parent, a reference), among
-///     the rows a value's <c>IUniqueWhen&lt;T&gt;</c> keeps, or across every tenant when they name none.
+///     the rows a value's <c>UniqueWhen&lt;T&gt;</c> keeps, or across every tenant when they name none.
 /// </summary>
 /// <remarks>Each test that proves a scope writes rows for two tenants or two parents, so a key that left one out shows.</remarks>
 public sealed class UniqueValueTests : IDisposable
@@ -93,6 +93,37 @@ public sealed class UniqueValueTests : IDisposable
 
         Assert.Equal(["A courier with this name already exists."], Assert.IsAssignableFrom<UnprocessableContent>(refused).Errors["Name"]);
         Assert.Equal(["Ada", "Bob"], await NamesAsync(Acme));
+    }
+
+    [Fact]
+    public async Task A_row_saved_again_with_its_own_value_never_clashes_with_itself()
+    {
+        await using var database = await StartDatabaseAsync();
+        var ada = Rider.Named("Ada", badge: "B-7");
+        await SaveAsync(Acme, () => ada.Save(cancellationToken: Ct));
+
+        using (TenantInFlight.Use(Acme))
+        {
+            await Rider.Update(ada.Id, r => r.Rename("Ada"), cancellationToken: Ct);
+        }
+
+        Assert.Equal(["Ada"], await NamesAsync(Acme));
+    }
+
+    [Fact]
+    public async Task A_value_a_deleted_row_held_is_free_again()
+    {
+        await using var database = await StartDatabaseAsync();
+        var ada = Rider.Named("Ada", badge: "B-7");
+        await SaveAsync(Acme, () => ada.Save(cancellationToken: Ct));
+        using (TenantInFlight.Use(Acme))
+        {
+            await Rider.Delete(ada.Id, cancellationToken: Ct);
+        }
+
+        await SaveAsync(Acme, () => Rider.Named("Ada", badge: "B-7").Save(cancellationToken: Ct));
+
+        Assert.Equal(["Ada"], await NamesAsync(Acme));
     }
 
     [Fact]

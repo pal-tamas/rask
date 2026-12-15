@@ -12,8 +12,8 @@ using static Rask.Batteries.Generators.Analyzers.ConfigureCalls;
 namespace Rask.Batteries.Generators.Analyzers;
 
 /// <summary>
-///     RASK323 — a unique property whose type arguments do not say a key: an <c>IUnique&lt;…&gt;</c> value Rask cannot store
-///     as one column, or an aggregate the row does not name (or names twice). RASK324 — an <c>IUniqueWhen&lt;TEntity&gt;.When</c> no index filter
+///     RASK323 — a unique property whose type arguments do not say a key: a <c>Unique&lt;…&gt;</c> value Rask cannot store
+///     as one column, or an aggregate the row does not name (or names twice). RASK324 — a <c>UniqueWhen&lt;TEntity&gt;.When</c> no index filter
 ///     can hold. RASK327 — a value whose <c>When</c> reads another entity than the one holding it.
 /// </summary>
 /// <remarks>
@@ -39,7 +39,7 @@ public sealed class UniqueKeyAnalyzer : DiagnosticAnalyzer
         DiagnosticHelp.Category,
         DiagnosticSeverity.Error,
         isEnabledByDefault: true,
-        description: "IUnique<…> on a value object is unique within what its type arguments "
+        description: "Unique<…> on a value object is unique within what its type arguments "
                      + "name: the tenant, an aggregate the row belongs to or references (its one BelongsTo, its parent, or its "
                      + "{Aggregate}Id). A type argument that names neither, or one the row names twice, would make the index "
                      + "over something else. The value is one column.",
@@ -52,7 +52,7 @@ public sealed class UniqueKeyAnalyzer : DiagnosticAnalyzer
         DiagnosticHelp.Category,
         DiagnosticSeverity.Error,
         isEnabledByDefault: true,
-        description: "An IUniqueWhen<TEntity>'s When becomes the unique index's filter, which "
+        description: "A UniqueWhen<TEntity>'s When becomes the unique index's filter, which "
                      + "every database holds only as the row's own columns compared with constants, joined by &&: "
                      + "p => p.Api == Distribution && p.State == QueuedFileState.Waiting. A method call, a ||, or a value "
                      + "read from outside the row is not one.",
@@ -65,7 +65,7 @@ public sealed class UniqueKeyAnalyzer : DiagnosticAnalyzer
         DiagnosticHelp.Category,
         DiagnosticSeverity.Error,
         isEnabledByDefault: true,
-        description: "A value object saying IUniqueWhen<TEntity> is unique among the rows its When keeps, which are "
+        description: "A value object saying UniqueWhen<TEntity> is unique among the rows its When keeps, which are "
                      + "TEntity's: held by any other entity its index would have no filter to read. Hold it on TEntity only, "
                      + "or give the other entity a value of its own.",
         helpLinkUri: DiagnosticHelp.Link(HolderId));
@@ -78,7 +78,7 @@ public sealed class UniqueKeyAnalyzer : DiagnosticAnalyzer
         context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
         context.RegisterCompilationStartAction(static start =>
         {
-            if (start.Compilation.GetTypeByMetadataName("Rask.Values.IUnique") is null)
+            if (start.Compilation.GetTypeByMetadataName("Rask.Values.Unique") is null)
             {
                 return;
             }
@@ -146,7 +146,7 @@ public sealed class UniqueKeyAnalyzer : DiagnosticAnalyzer
         }
     }
 
-    // An IUniqueWhen<TEntity>'s static When.
+    // A UniqueWhen<TEntity>'s static When.
     private static void AnalyzeCondition(SyntaxNodeAnalysisContext context)
     {
         var declaration = (TypeDeclarationSyntax)context.Node;

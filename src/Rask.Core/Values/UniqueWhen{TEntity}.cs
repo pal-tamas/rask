@@ -5,7 +5,7 @@ namespace Rask.Values;
 /// <summary>
 ///     The rows a unique value is unique among — the index's filter:
 ///     <code>
-///     public sealed partial record LiveCompany(int Value) : Integer(Value), IUnique&lt;Tenant&gt;, IUniqueWhen&lt;QueuedFile&gt;
+///     public sealed partial record LiveCompany(int Value) : Integer(Value), Unique&lt;Tenant&gt;, UniqueWhen&lt;QueuedFile&gt;
 ///     {
 ///         public static Expression&lt;Func&lt;QueuedFile, bool&gt;&gt; When =&gt;
 ///             p =&gt; p.Api == QueuedFile.Distribution &amp;&amp; p.State == QueuedFileState.Waiting;
@@ -18,7 +18,7 @@ namespace Rask.Values;
 /// </remarks>
 /// <typeparam name="TEntity">The entity whose rows the condition reads.</typeparam>
 #pragma warning disable S2326 // the entity is the condition's, read by the generator
-public interface IUniqueWhen<TEntity>
+public interface UniqueWhen<TEntity>
 #pragma warning restore S2326
     where TEntity : class
 {

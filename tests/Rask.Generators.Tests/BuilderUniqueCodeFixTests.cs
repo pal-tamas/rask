@@ -6,7 +6,7 @@ namespace Rask.Generators.Tests;
 
 /// <summary>
 ///     The RASK325 quick-fix: a unique index over one property — and the tenant — declared through the builder becomes what
-///     the property's value object says of itself, <c>IUnique</c> or <c>IUnique&lt;Tenant&gt;</c> as the last of its base
+///     the property's value object says of itself, <c>Unique</c> or <c>Unique&lt;Tenant&gt;</c> as the last of its base
 ///     types, the line goes, and <c>Rask.Values</c> is imported. A property of a plain type gets no fix.
 /// </summary>
 public sealed class BuilderUniqueCodeFixTests
@@ -47,13 +47,13 @@ public sealed class BuilderUniqueCodeFixTests
         CodeFixHarness.ApplyAnalyzerFixAsync(new BuilderUniqueAnalyzer(), new BuilderUniqueCodeFixProvider(), "RASK325", source, Assemblies);
 
     [Fact]
-    public async Task The_RASK325_fix_says_IUnique_of_the_tenant_on_the_value_object_and_deletes_the_line()
+    public async Task The_RASK325_fix_says_Unique_of_the_tenant_on_the_value_object_and_deletes_the_line()
     {
         var source = Source("b.HasIndex(x => new { x.Name, x.TenantId }).IsUnique();");
 
         var fixed_ = await Fix(source);
 
-        Assert.Matches(@"record DriverName\(string Value\) : Rask\.Values\.Text\(Value\),\s*IUnique<Station>;", fixed_);
+        Assert.Matches(@"record DriverName\(string Value\) : Rask\.Values\.Text\(Value\),\s*Unique<Station>;", fixed_);
         Assert.Contains("public DriverName Name { get; private set; } = null!;", fixed_, StringComparison.Ordinal);
         Assert.DoesNotContain("HasIndex", fixed_, StringComparison.Ordinal);
         Assert.Contains("b.Property(x => x.Badge).HasMaxLength(9);", fixed_, StringComparison.Ordinal);
@@ -61,9 +61,9 @@ public sealed class BuilderUniqueCodeFixTests
     }
 
     [Theory]
-    [InlineData("b.HasIndex(x => x.Code).IsUnique();", @"record DriverCode\(string Value\) : Rask\.Values\.Text\(Value\),\s*IUnique;")]
-    [InlineData("b.HasIndex(x => x.Note).IsUnique().HasDatabaseName(\"ix_note\");", @"record DriverNote\(string Value\) : Rask\.Values\.Text\(Value\),\s*IUnique;")]
-    public async Task The_RASK325_fix_says_IUnique_on_the_value_object_when_the_index_has_no_tenant(string configure, string expected)
+    [InlineData("b.HasIndex(x => x.Code).IsUnique();", @"record DriverCode\(string Value\) : Rask\.Values\.Text\(Value\),\s*Unique;")]
+    [InlineData("b.HasIndex(x => x.Note).IsUnique().HasDatabaseName(\"ix_note\");", @"record DriverNote\(string Value\) : Rask\.Values\.Text\(Value\),\s*Unique;")]
+    public async Task The_RASK325_fix_says_Unique_on_the_value_object_when_the_index_has_no_tenant(string configure, string expected)
     {
         var source = Source(configure);
 
@@ -89,7 +89,7 @@ public sealed class BuilderUniqueCodeFixTests
     {
         var fixed_ = await Fix(Source("b.HasIndex(x => x.Code).IsUnique();"));
 
-        Assert.Matches(@"IUnique;\s*// the code", fixed_);
+        Assert.Matches(@"Unique;\s*// the code", fixed_);
     }
 
     [Fact]

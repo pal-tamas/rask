@@ -132,14 +132,14 @@ anything it cannot map faithfully throws and names the reason.
 ## Unique values
 
 A value no two rows may share says so in its type, and the type makes the unique index. A value object unique wherever
-it is held says `IUnique<…>` of itself:
+it is held says `Unique<…>` of itself:
 
 ```csharp
-public sealed partial record LicensePlate(string Value) : Text(Value, MaxLength: 20), IUnique<Tenant>;   // every holder: per tenant
-public sealed partial record UserName(string Value) : Text(Value, MaxLength: 60), IUnique;               // every holder: across tenants
+public sealed partial record LicensePlate(string Value) : Text(Value, MaxLength: 20), Unique<Tenant>;   // every holder: per tenant
+public sealed partial record UserName(string Value) : Text(Value, MaxLength: 60), Unique;               // every holder: across tenants
 ```
 
-A condition lives on the value object, `IUniqueWhen<QueuedFile>` with a static `When` (`p => p.State == Waiting`), and
+A condition lives on the value object, `UniqueWhen<QueuedFile>` with a static `When` (`p => p.State == Waiting`), and
 becomes the index's filter; held by another entity it is RASK327. A duplicate is refused under the field, in a sentence
 of the `[Display]` names, and `CreateOrUpdate` / `FindOrCreate` find by the value.
 

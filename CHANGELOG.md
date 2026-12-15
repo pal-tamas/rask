@@ -359,51 +359,39 @@ them until tagged releases begin.
     administration tenant as none. Rails: `before_action`; Laravel: the tenancy route middleware.
 
 ### Changed
-- **BREAKING: a unique value says so in its type — `IUnique<…>` replaces `IsUnique("…")`** (Rask.Core,
+- **BREAKING: a unique value says so in its type — `Unique<…>` replaces `IsUnique("…")`** (Rask.Core,
   Rask.Data, Rask.Batteries.Generators). A value object says it of itself, keeping its own base:
-  `public sealed partial record LicensePlate(string Value) : Text(Value, MaxLength: 20), IUnique<Tenant>;` — every
-  property of an aggregate or child holding it gets the index, its column unchanged, a null never clashing (`IUnique`
-  alone: across every tenant, a sign-in name; no reason string, no warning). There is no `Unique<T, …>` wrapper on a
-  property: a plain `string` or `int` cannot be unique, give it a value object first. The type arguments say the key:
+  `public sealed partial record LicensePlate(string Value) : Text(Value, MaxLength: 20), Unique<Tenant>;` — every
+  property of an aggregate or child holding it gets the index, its column unchanged, a null never clashing (`Unique`
+  alone: across every tenant, a sign-in name; no reason string, no warning). There is no wrapper type on a
+  property: a plain `string` or `int` cannot be unique, give it a value object first. The markers are named as what
+  the value is, with no `I` prefix (`Unique`, `Unique<…>`, `UniqueWhen<E>`); Rask's suppressor RASKSUP005 answers
+  CA1715, Sonar's S101 and IDE1006 on them, so neither Rask nor the app writes a pragma or an `.editorconfig` line. The type arguments say the key:
   `Tenant` (the type the aggregate's `IBelongsTo<Tenant>` names, or any `ITenant`) per tenant — no tenant argument means
-  global —, `Pump` within the parent (`record PistolNumber(int Value) : Integer(Value), IUnique<Pump>;`),
+  global —, `Pump` within the parent (`record PistolNumber(int Value) : Integer(Value), Unique<Pump>;`),
   `Provider, Country, Tenant` with the aggregates the row refers to. A condition lives on the value object:
-  `LiveCompany(int Value) : Integer(Value), IUnique<Tenant>, IUniqueWhen<QueuedFile>` with
+  `LiveCompany(int Value) : Integer(Value), Unique<Tenant>, UniqueWhen<QueuedFile>` with
   `public static Expression<Func<QueuedFile, bool>> When => p => …;` becomes the index's filter. A save that breaks the
   index is refused under the field with the catalog's sentence of the `[Display]` names ("Ilyen néven már létezik
   tartály."). `CreateOrUpdate` and `FindOrCreate` find by each unique property (the key parameter is the value object),
-  among the rows its condition keeps. A sign-in name (`[SignInName]`) whose value object says `IUnique` has that type's
+  among the rows its condition keeps. A sign-in name (`[SignInName]`) whose value object says `Unique` has that type's
   index, and Rask.Auth adds no `(TenantKey, name)` index of its own. New diagnostics: RASK323 (a type argument the key
   cannot read), RASK324 (a `When` no index filter holds), RASK325 (a unique index declared through the builder; its
-  quick-fix marks the value object `IUnique` / `IUnique<Tenant>` and deletes the line), RASK327 (an `IUniqueWhen<E>`
+  quick-fix marks the value object `Unique` / `Unique<Tenant>` and deletes the line), RASK327 (a `UniqueWhen<E>`
   value held by an entity other than `E`).
 
   | Before | After |
   |---|---|
-  | `b.HasIndex(x => new { x.TenantId, x.Name }).IsUnique("Ilyen név már van.");` | `record DriverName(string Value) : Text(Value), IUnique<Tenant>;` |
-  | `b.HasIndex(x => x.UserName).IsUnique("…").AcrossTenants("sign-in name");` | `record UserName(string Value) : Text(Value), IUnique;` |
-  | `b.HasIndex(x => new { x.PumpId, x.Number }).IsUnique("…").Field("Number");` | `record PistolNumber(int Value) : Integer(Value), IUnique<Pump>;` |
-  | `public PlateNumber Plate` + `b.HasIndex(x => new { x.TenantId, x.Plate }).IsUnique("…");` on every holder | `PlateNumber : Text(Value), IUnique<Tenant>` on the value object |
-  | `b.HasIndex(x => x.Company).HasFilter("…").IsUnique("…");` | `LiveCompany : Integer(Value), IUnique<Tenant>, IUniqueWhen<QueuedFile>` + `public LiveCompany? Company` |
+  | `b.HasIndex(x => new { x.TenantId, x.Name }).IsUnique("Ilyen név már van.");` | `record DriverName(string Value) : Text(Value), Unique<Tenant>;` |
+  | `b.HasIndex(x => x.UserName).IsUnique("…").AcrossTenants("sign-in name");` | `record UserName(string Value) : Text(Value), Unique;` |
+  | `b.HasIndex(x => new { x.PumpId, x.Number }).IsUnique("…").Field("Number");` | `record PistolNumber(int Value) : Integer(Value), Unique<Pump>;` |
+  | `public PlateNumber Plate` + `b.HasIndex(x => new { x.TenantId, x.Plate }).IsUnique("…");` on every holder | `PlateNumber : Text(Value), Unique<Tenant>` on the value object |
+  | `b.HasIndex(x => x.Company).HasFilter("…").IsUnique("…");` | `LiveCompany : Integer(Value), Unique<Tenant>, UniqueWhen<QueuedFile>` + `public LiveCompany? Company` |
   | `.IsUnique<Driver, DriverRead>(taken => $"{taken.Name} már …")` | gone: the sentence is the catalog's |
 
   Removed: `IsUnique(message)`, `IsUnique(taken => message)` (and the generated read-face overload), `IndexBuilder.Field(…)`,
   and `AcrossTenants(reason)` on an index or an alternate key (it stays on `NoOverlap`). EF Core's own `IsUnique()` stays;
   RASK197 now reads only `NoOverlap` rules.
-- **An entity's `Configure` shrinks to the rare cases: the rest is a convention or an attribute on the member**
-  (Rask.Data, Rask.Core, Rask.Ui, Rask.Batteries.Generators; owner, 2026-12-09).
-  - `[Unique]` / `[Unique("…")]` on a member is the unique index over it — and `TenantId` after it on a tenant's type —
-    exactly as `HasIndex(x => new { x.Name, x.TenantId }).IsUnique("…")` made it: no migration. `[Default(10000)]` is
-    `b.Default(…)`, the constant made the member's type through a value object's `Create`. `[InUse("…")]` on the class is
-    `WhenReferenced("…")`, `[Missing("…")]` on a `BelongsTo` (or the class) `WhenMissing("…")`. Like Rails'
-    `validates :name, uniqueness: true` and Laravel's `$attributes`.
-  - **Behaviour change:** with no sentence written, the refusals speak in the [DisplayName]/[Display] names, nominative
-    only, from the strings catalog (Hungarian built in): a `[Unique]` Name "Ilyen néven már létezik tartály." /
-    "A tank with this name already exists." (`ValidationNameTaken`), another member "Ilyen adószám már létezik:
-    beszállító." (`ValidationValueTaken`), a reference "A pisztoly már egy másik tartályé." (`ValidationTakenByAnother`);
-    and EVERY delete the database refuses through a mapped relationship is an `InUse` saying "A sofőr nem törölhető, mert
-    menetlevél hivatkozik rá." (`ValidationInUseBy`, the referring row's aggregate read off the key) where it used to keep
-    the provider's `DbUpdateException` (or EF Core's tracked-row `InvalidOperationException`) when nothing was worded.
 - **BREAKING: a stored password and a stored secret are value-object kinds, with no `Change<T>` plumbing** (Rask,
   Rask.Data, Rask.Batteries.Generators, Rask.Ui; owner, 2026-12-09).
   - A `Password` held by an aggregate is stored as its salted hash (Rask.Auth's hasher; existing bcrypt and Identity
@@ -503,9 +491,6 @@ them until tagged releases begin.
     `DeliveryNotes`); `c.DeleteBehavior(others: DeleteBehavior.Restrict)` states what every non-child key does once,
     keeping Rask's rule for children — no `Reference(x => x.Y).OnDelete(DeleteBehavior.Restrict)` per entity. A required
     `BelongsTo` refuses its row's delete (`NoAction`) with no line at all.
-  - **RASK303** (Warning, quick-fix, Fix all): a `Configure` line an attribute says (`HasIndex(…).IsUnique("…")`,
-    `Default(x => x.M, 10000)`, `WhenReferenced("…")`, `WhenMissing("…")`) moves onto the member or class as `[Unique]`,
-    `[Default]`, `[InUse]`, `[Missing]`; the model is unchanged. **RASK192** now holds a project to its own
   - **RASK303** (Warning, quick-fix, Fix all): a `Configure` line something else says — `b.Default(x => x.Limit, 10000);`
     becomes `= 10000;` on the property (a `() => Clock.Now` lambda `= Clock.Now`), `b.WhenReferenced("…");` /
     `b.WhenMissing("…");` / `….WhenMissing("…")` in a chain are deleted; reported from syntax, since the methods no

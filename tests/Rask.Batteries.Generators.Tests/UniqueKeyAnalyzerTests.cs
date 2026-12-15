@@ -4,8 +4,8 @@ using Rask.Batteries.Generators.Analyzers;
 namespace Rask.Batteries.Generators.Tests;
 
 /// <summary>
-///     RASK323: an <c>IUnique&lt;…&gt;</c> value whose type arguments say no key — a value of several columns, a type that
-///     is no tenant or aggregate, an aggregate the row does not name or names twice. RASK324: an <c>IUniqueWhen&lt;T&gt;.When</c> no index filter can hold — an
+///     RASK323: a <c>Unique&lt;…&gt;</c> value whose type arguments say no key — a value of several columns, a type that
+///     is no tenant or aggregate, an aggregate the row does not name or names twice. RASK324: a <c>UniqueWhen&lt;T&gt;.When</c> no index filter can hold — an
 ///     <c>||</c>, a method call, a column compared with no constant. RASK327: a conditioned value held by another entity.
 /// </summary>
 public sealed class UniqueKeyAnalyzerTests
@@ -17,7 +17,7 @@ public sealed class UniqueKeyAnalyzerTests
         using Rask.Values;
         namespace Fleet;
 
-        public sealed partial record DriverName(string Value) : Text(Value), IUnique<Shop>;
+        public sealed partial record DriverName(string Value) : Text(Value), Unique<Shop>;
         public sealed record Span(int From, int To);
         public enum FileState { Waiting, Done }
 
@@ -32,25 +32,25 @@ public sealed class UniqueKeyAnalyzerTests
             public ProviderCode? Code { get; private set; }
         }
 
-        public sealed partial record DriverPlate(string Value) : Text(Value), IUnique<Shop>;
-        public sealed partial record Login(string Value) : Text(Value), IUnique;
-        public sealed partial record ProviderBadge(string Value) : Text(Value), IUnique<Provider, Shop>;
-        public sealed partial record CountryCode(string Value) : Text(Value), IUnique<Country>;
-        public sealed record SpanKey(int From, int To) : IUnique<Shop>;
+        public sealed partial record DriverPlate(string Value) : Text(Value), Unique<Shop>;
+        public sealed partial record Login(string Value) : Text(Value), Unique;
+        public sealed partial record ProviderBadge(string Value) : Text(Value), Unique<Provider, Shop>;
+        public sealed partial record CountryCode(string Value) : Text(Value), Unique<Country>;
+        public sealed record SpanKey(int From, int To) : Unique<Shop>;
 
-        public sealed partial record WaitingCode(string Value) : Text(Value), IUnique<Shop>, IUniqueWhen<Driver>
+        public sealed partial record WaitingCode(string Value) : Text(Value), Unique<Shop>, UniqueWhen<Driver>
         {
             public static Expression<Func<Driver, bool>> When => {{condition}};
         }
 
-        public sealed partial record ProviderCode(string Value) : Text(Value), IUnique<Shop>, IUniqueWhen<Provider>
+        public sealed partial record ProviderCode(string Value) : Text(Value), Unique<Shop>, UniqueWhen<Provider>
         {
             public static Expression<Func<Provider, bool>> When => p => p.Name == "x";
         }
 
-        public sealed partial record SpanScoped(string Value) : Text(Value), IUnique<Span>;
-        public sealed partial record CountryNumber(int Value) : Integer(Value), IUnique<Country>;
-        public sealed partial record PistolNumber(int Value) : Integer(Value), IUnique<Pump>;
+        public sealed partial record SpanScoped(string Value) : Text(Value), Unique<Span>;
+        public sealed partial record CountryNumber(int Value) : Integer(Value), Unique<Country>;
+        public sealed partial record PistolNumber(int Value) : Integer(Value), Unique<Pump>;
 
         public sealed class Driver : Aggregate<Guid>, IBelongsTo<Shop>
         {

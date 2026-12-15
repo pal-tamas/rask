@@ -6,7 +6,7 @@ namespace Rask.Batteries.Generators.Tests;
 /// <summary>
 ///     RASK325: a unique index declared through EF Core's builder on an aggregate, where the value's type would say it. An
 ///     index over one property that holds a value object, and the tenant beside it, carries what the quick-fix needs to make
-///     the value object say <c>IUnique</c>; one over a plain string asks for a value object and offers no fix; a plain EF Core
+///     the value object say <c>Unique</c>; one over a plain string asks for a value object and offers no fix; a plain EF Core
 ///     entity is not Rask's to say anything about.
 /// </summary>
 public sealed class BuilderUniqueAnalyzerTests
@@ -58,7 +58,7 @@ public sealed class BuilderUniqueAnalyzerTests
             """);
 
     [Fact]
-    public async Task A_unique_index_over_a_value_object_and_the_tenant_is_RASK325_naming_the_value_object_to_say_IUnique_of_the_tenant()
+    public async Task A_unique_index_over_a_value_object_and_the_tenant_is_RASK325_naming_the_value_object_to_say_Unique_of_the_tenant()
     {
         var diagnostics = await Analyzed("b.HasIndex(x => new { x.Name, x.TenantId }).IsUnique();");
 
@@ -67,14 +67,14 @@ public sealed class BuilderUniqueAnalyzerTests
         Assert.Equal(BuilderUniqueAnalyzer.Id, diagnostic.Id);
         Assert.Equal(DiagnosticSeverity.Warning, diagnostic.Severity);
         Assert.Equal("b.HasIndex(x => new { x.Name, x.TenantId })", diagnostic.Flagged());
-        Assert.Contains("say IUnique<Shop> on DriverName instead", diagnostic.GetMessage(), StringComparison.Ordinal);
+        Assert.Contains("say Unique<Shop> on DriverName instead", diagnostic.GetMessage(), StringComparison.Ordinal);
         Assert.Equal("DriverName", diagnostic.Properties[BuilderUniqueAnalyzer.PropertyKey]);
         Assert.Equal("Shop", diagnostic.Properties[BuilderUniqueAnalyzer.TenantKey]);
         Assert.Equal("DriverName", Assert.Single(diagnostic.AdditionalLocations).SourceTree!.GetText(TestContext.Current.CancellationToken).ToString(diagnostic.AdditionalLocations[0].SourceSpan));
     }
 
     [Fact]
-    public async Task A_unique_index_over_a_value_object_alone_is_RASK325_naming_the_value_object_to_say_IUnique()
+    public async Task A_unique_index_over_a_value_object_alone_is_RASK325_naming_the_value_object_to_say_Unique()
     {
         var diagnostics = await Analyzed("b.HasIndex(x => x.Name).IsUnique().HasDatabaseName(\"ix_name\");");
 
@@ -82,7 +82,7 @@ public sealed class BuilderUniqueAnalyzerTests
 
         Assert.Equal(BuilderUniqueAnalyzer.Id, diagnostic.Id);
         Assert.Contains("The unique index over Name of 'Driver' is declared through the builder", diagnostic.GetMessage(), StringComparison.Ordinal);
-        Assert.Contains("say IUnique on DriverName instead", diagnostic.GetMessage(), StringComparison.Ordinal);
+        Assert.Contains("say Unique on DriverName instead", diagnostic.GetMessage(), StringComparison.Ordinal);
         Assert.Equal("DriverName", diagnostic.Properties[BuilderUniqueAnalyzer.PropertyKey]);
         Assert.False(diagnostic.Properties.ContainsKey(BuilderUniqueAnalyzer.TenantKey));
         Assert.Single(diagnostic.AdditionalLocations);
@@ -108,20 +108,20 @@ public sealed class BuilderUniqueAnalyzerTests
 
         Assert.Equal(BuilderUniqueAnalyzer.Id, diagnostic.Id);
         Assert.Contains("The unique index over Code of 'Driver'", diagnostic.GetMessage(), StringComparison.Ordinal);
-        Assert.Contains("hold Code in a value object that says IUnique instead — a string cannot say it", diagnostic.GetMessage(), StringComparison.Ordinal);
+        Assert.Contains("hold Code in a value object that says Unique instead — a string cannot say it", diagnostic.GetMessage(), StringComparison.Ordinal);
         Assert.False(diagnostic.Properties.ContainsKey(BuilderUniqueAnalyzer.PropertyKey));
         Assert.False(diagnostic.Properties.ContainsKey(BuilderUniqueAnalyzer.TenantKey));
         Assert.Empty(diagnostic.AdditionalLocations);
     }
 
     [Fact]
-    public async Task A_unique_index_over_a_plain_string_and_the_tenant_asks_for_a_value_object_saying_IUnique_of_the_tenant()
+    public async Task A_unique_index_over_a_plain_string_and_the_tenant_asks_for_a_value_object_saying_Unique_of_the_tenant()
     {
         var diagnostics = await Analyzed("b.HasIndex(x => new { x.Code, x.TenantId }).IsUnique();");
 
         var diagnostic = Assert.Single(diagnostics);
 
-        Assert.Contains("hold Code in a value object that says IUnique<Shop> instead — a string cannot say it", diagnostic.GetMessage(), StringComparison.Ordinal);
+        Assert.Contains("hold Code in a value object that says Unique<Shop> instead — a string cannot say it", diagnostic.GetMessage(), StringComparison.Ordinal);
         Assert.Empty(diagnostic.AdditionalLocations);
     }
 
@@ -133,7 +133,7 @@ public sealed class BuilderUniqueAnalyzerTests
         var diagnostic = Assert.Single(diagnostics);
 
         Assert.Equal(BuilderUniqueAnalyzer.Id, diagnostic.Id);
-        Assert.Contains("hold the value in a value object that says IUnique instead", diagnostic.GetMessage(), StringComparison.Ordinal);
+        Assert.Contains("hold the value in a value object that says Unique instead", diagnostic.GetMessage(), StringComparison.Ordinal);
         Assert.False(diagnostic.Properties.ContainsKey(BuilderUniqueAnalyzer.PropertyKey));
         Assert.Empty(diagnostic.AdditionalLocations);
     }

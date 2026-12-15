@@ -7,8 +7,8 @@ using Rask.Generators.Shared;
 
 namespace Rask.Batteries.Generators;
 
-// Each unique property — a value object saying IUnique<…> of itself: the declaration of its index — the tenant, the aggregates the type arguments name, the value's
-// IUniqueWhen condition — which the runtime makes once the model holds every relationship (UniqueIndexes). A type argument this cannot read is left out here and reported by RASK323/RASK324.
+// Each unique property — a value object saying Unique<…> of itself: the declaration of its index — the tenant, the aggregates the type arguments name, the value's
+// UniqueWhen condition — which the runtime makes once the model holds every relationship (UniqueIndexes). A type argument this cannot read is left out here and reported by RASK323/RASK324.
 public sealed partial class ModelRegistryGenerator
 {
     private const string DisplayAttribute = "System.ComponentModel.DataAnnotations.DisplayAttribute";

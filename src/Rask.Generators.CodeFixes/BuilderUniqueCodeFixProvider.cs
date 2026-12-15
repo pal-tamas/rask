@@ -16,7 +16,7 @@ namespace Rask.Generators.CodeFixes;
 ///     RASK325 — a unique index over one property (and the tenant) declared through the builder becomes what the property's
 ///     value object says of itself: <c>record DriverName(string Value) : Text(Value)</c> +
 ///     <c>b.HasIndex(x =&gt; new { x.Name, x.TenantId }).IsUnique();</c> → <c>record DriverName(string Value) : Text(Value),
-///     IUnique&lt;Tenant&gt;</c>, the line gone.
+///     Unique&lt;Tenant&gt;</c>, the line gone.
 /// </summary>
 [ExportCodeFixProvider(LanguageNames.CSharp, Name = nameof(BuilderUniqueCodeFixProvider))]
 [Shared]
@@ -41,7 +41,7 @@ public sealed class BuilderUniqueCodeFixProvider : CodeFixProvider
 
         diagnostic.Properties.TryGetValue(TenantKey, out var tenant);
         diagnostic.Properties.TryGetValue(PropertyKey, out var value);
-        var title = "Say " + (tenant is null ? "IUnique" : "IUnique<" + tenant + ">") + " on " + value;
+        var title = "Say " + (tenant is null ? "Unique" : "Unique<" + tenant + ">") + " on " + value;
         context.RegisterCodeFix(
             CodeAction.Create(title, token => FixAsync(context.Document, diagnostic, tenant, token), "RASK325_Unique"),
             diagnostic);
@@ -83,8 +83,8 @@ public sealed class BuilderUniqueCodeFixProvider : CodeFixProvider
         }
 
         TypeSyntax marker = tenant is null
-            ? IdentifierName("IUnique")
-            : GenericName(Identifier("IUnique")).WithTypeArgumentList(TypeArgumentList(SingletonSeparatedList(ParseTypeName(tenant))));
+            ? IdentifierName("Unique")
+            : GenericName(Identifier("Unique")).WithTypeArgumentList(TypeArgumentList(SingletonSeparatedList(ParseTypeName(tenant))));
         var fixedUnit = unit.ReplaceNode(declaration, Marked(declaration, marker));
         if (!fixedUnit.Usings.Any(static u => string.Equals(u.Name?.ToString(), ValuesNamespace, StringComparison.Ordinal)) && !InValues(fixedUnit))
         {
@@ -94,7 +94,7 @@ public sealed class BuilderUniqueCodeFixProvider : CodeFixProvider
         return solution.WithDocumentSyntaxRoot(propertyDocument.Id, fixedUnit);
     }
 
-    // The declaration with the marker last among its bases: `: Text(Value), IUnique<Tenant>`, the line's end kept after it.
+    // The declaration with the marker last among its bases: `: Text(Value), Unique<Tenant>`, the line's end kept after it.
     private static TypeDeclarationSyntax Marked(TypeDeclarationSyntax declaration, TypeSyntax marker)
     {
         if (declaration.BaseList is not { Types.Count: > 0 } bases)

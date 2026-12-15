@@ -71,7 +71,7 @@ Some diagnostics ship an **IDE quick-fix** (the lightbulb / `Ctrl`+`.`):
 | **RASK301** | drops the `.Value`: `d.Name.Value.Contains(typed)` → `d.Name.Contains(typed)`, `OrderBy(d => d.Name.Value)` → `OrderBy(d => d.Name)` (Fix all supported) |
 | **RASK303** | writes the initializer and deletes the line: `b.Default(x => x.Limit, 10000);` → `= 10000;` on the property (`b.Default(x => x.At, () => Clock.Now)` → `= Clock.Now`); deletes `b.WhenReferenced("…");`, `b.WhenMissing("…");` and `….WhenMissing("…")` in a chain (the whole line when nothing is left, else just the call); Fix all does a whole document, project or solution |
 | **RASK308** | compares with null: `t.Provider == default` → `t.Provider == null` |
-| **RASK325** | adds `IUnique<Tenant>` (or `IUnique`) to the value object and deletes the line: `b.HasIndex(x => new { x.Name, x.TenantId }).IsUnique();` → `record DriverName(string Value) : Text(Value), IUnique<Tenant>;`, the line gone — an index over one property (and the tenant) holding the app's own one-value value object only |
+| **RASK325** | adds `Unique<Tenant>` (or `Unique`) to the value object and deletes the line: `b.HasIndex(x => new { x.Name, x.TenantId }).IsUnique();` → `record DriverName(string Value) : Text(Value), Unique<Tenant>;`, the line gone — an index over one property (and the tenant) holding the app's own one-value value object only |
 | **RASK326** | reads the id with `?.`: `f.Vehicle.Id` → `f.Vehicle?.Id` (Fix all supported: document, project, solution) |
 | **RASK349** | handles a job with its own interface: `ICommandHandler<SendReceipt>` → `IJobHandler<SendReceipt>` (`ICommandHandler<AtPump, bool>` → `IJobHandler<AtPump, bool>`), adding `using Rask.Jobs;` when it is missing |
 | **CS0117** on `X.MayY` | the generated `MayY` is gone: writes `await Current.IsAuthorized<X>(nameof(X.Y))` where an `await` can be written (Fix all supported) |
@@ -3188,7 +3188,7 @@ Driver = DriverName.Create(name, nameof(Driver));
 ```
 
 A rule that awaits something — a lookup — is not a value's: it belongs on the field (`.Validate(async v => …)`), on
-the form, or in the value object's `IUnique<…>`, which a form over the aggregate's entry asks by itself.
+the form, or in the value object's `Unique<…>`, which a form over the aggregate's entry asks by itself.
 
 **Not reported:** a value object declared from a base record, whatever else it declares; an instance `Validate`, or
 one that implements an interface (`IValidatableObject`); a value object of several values; and any type that is
@@ -3336,7 +3336,7 @@ public sealed class Order : Aggregate<Guid>
 ```
 
 **Fix:** remove the attribute. A value that may not repeat is a value object saying so of itself
-(`record OrderNumber(string Value) : Text(Value), IUnique<Tenant>;`, see
+(`record OrderNumber(string Value) : Text(Value), Unique<Tenant>;`, see
 [unique values](data.md#unique-values)); a child keyed by the pair of
 aggregates it joins is [a key of several columns](domain.md#a-key-of-several-columns).
 
@@ -4014,7 +4014,7 @@ db.Drivers.OrderBy(d => d.Name);                                               /
 / `HasMaxLength`; `HasColumnType("date")` on a `DateTime` → a `DateOnly`, or a `Day` value object
 (`record InvoiceDay(DateOnly Value) : Day(Value)`), both `date` on SQL Server and PostgreSQL, so no migration; `SetContainerColumnType` → nothing (Rask keeps a JSON column `nvarchar(max)` on SQL Server at every level); `HasDefaultValueSql` → [the property's initializer](data.md#computed-columns-defaults-and-filtered-indexes-in-c) (`b.StoredDefault(…)` for a value the value object refuses, `= Clock.Now` for `GETUTCDATE()` — a `CURRENT_TIMESTAMP` local-time default has no Rask form: time is stored as UTC);
 `HasComputedColumnSql` → `b.Computed(…)`; `HasFilter` → `HasIndex(…).Where(x => …)`; `IncludeProperties` →
-`.Covering(…)`; a driver's exception → `IUnique<…>` on the value object and the
+`.Covering(…)`; a driver's exception → `Unique<…>` on the value object and the
 message on `OnDelete(…)`, which every database turns into the same `InUse` (a delete) or `UnprocessableContent` (a duplicate).
 
 **Not reported:** a migration — a type derived from `Migration` or `ModelSnapshot`, or any file under a `Migrations`
@@ -4494,7 +4494,7 @@ b.NoOverlap(x => new { x.TenantId, x.Room }, x => x.Period, "The room is booked 
 every tenant, say so with the reason: `.AcrossTenants("why")`.
 
 A unique value is not reported here: it says its tenant among its type arguments —
-`IUnique<Tenant>` on `DriverName` — and with none it is unique across every tenant on purpose ([RASK325](#rask325)).
+`Unique<Tenant>` on `DriverName` — and with none it is unique across every tenant on purpose ([RASK325](#rask325)).
 
 ## RASK198
 
@@ -5826,7 +5826,7 @@ is a part, derive it from `Entity<TId>`. For many of another aggregate, keep a l
 
 **A unique value's type arguments do not say its key** · Error
 
-A value object saying `IUnique<…>` of itself is unique within what its type arguments name (none: every tenant): the tenant (`Tenant`, the type the aggregate's `IBelongsTo<Tenant>` names, or any `ITenant`),
+A value object saying `Unique<…>` of itself is unique within what its type arguments name (none: every tenant): the tenant (`Tenant`, the type the aggregate's `IBelongsTo<Tenant>` names, or any `ITenant`),
 and an aggregate the row belongs to or refers to — its one `BelongsTo<X>`, its parent, or its `XId`. Reported when:
 
 - the value is not one column — a value object of several values, a `Moment`, an entity;
@@ -5839,10 +5839,10 @@ public sealed class Invoice : Aggregate<InvoiceId>, IBelongsTo<Tenant>
 {
     public BelongsTo<Provider> Seller { get; private set; }
     public BelongsTo<Provider> Buyer { get; private set; }
-    public InvoiceNumber Number { get; private set; }   // ❌ RASK323: InvoiceNumber says IUnique<Provider, Tenant>, the row names two Providers
+    public InvoiceNumber Number { get; private set; }   // ❌ RASK323: InvoiceNumber says Unique<Provider, Tenant>, the row names two Providers
 }
 
-public sealed partial record InvoiceNumber(string Value) : Text(Value), IUnique<Provider, Tenant>;
+public sealed partial record InvoiceNumber(string Value) : Text(Value), Unique<Provider, Tenant>;
 ```
 
 **Fix:** name what the row holds once, or declare the index in `Configure` when the key is not one the type can say.
@@ -5851,12 +5851,12 @@ public sealed partial record InvoiceNumber(string Value) : Text(Value), IUnique<
 
 **A unique value's condition is no index filter** · Error
 
-A value object's `IUniqueWhen<TEntity>.When` becomes the unique index's filter, which every database holds only as the
+A value object's `UniqueWhen<TEntity>.When` becomes the unique index's filter, which every database holds only as the
 row's own columns compared with constants, joined by `&&`. A method call, a `||`, or a value read from outside the row —
 a static property such as `DateTime.UtcNow` among them — is none:
 
 ```csharp
-public sealed partial record LiveCompany(int Value) : Integer(Value), IUnique<Tenant>, IUniqueWhen<QueuedFile>
+public sealed partial record LiveCompany(int Value) : Integer(Value), Unique<Tenant>, UniqueWhen<QueuedFile>
 {
     public static Expression<Func<QueuedFile, bool>> When =>
         p => p.Api == QueuedFile.Distribution && p.State == QueuedFileState.Waiting;          // ✓
@@ -5873,7 +5873,7 @@ public static Expression<Func<QueuedFile, bool>> When => p => p.State == Waiting
 **A unique index is declared through the builder** · Warning · quick-fix
 
 A unique index on an aggregate or one of its children declared with EF Core's `HasIndex(…).IsUnique()`. The value object
-of the property it is over says it, `IUnique<…>`: Rask then makes the index over the tenant, the parent and the references its type arguments
+of the property it is over says it, `Unique<…>`: Rask then makes the index over the tenant, the parent and the references its type arguments
 name, and a save that breaks it is refused under the field, in the reader's language, with a sentence made of the
 `[Display]` names ("Ilyen néven már létezik tartály.") — where the builder's index says the provider's error.
 
@@ -5882,15 +5882,15 @@ public DriverName Name { get; private set; }
 b.HasIndex(x => new { x.Name, x.TenantId }).IsUnique();   // ⚠ RASK325
 ```
 
-**Fix:** say `IUnique<…>` on the value object (**quick-fix available** for an index over one property, and the tenant,
-holding the app's own one-value value object: it adds `IUnique<Tenant>`, or `IUnique` for an index without the tenant,
+**Fix:** say `Unique<…>` on the value object (**quick-fix available** for an index over one property, and the tenant,
+holding the app's own one-value value object: it adds `Unique<Tenant>`, or `Unique` for an index without the tenant,
 and deletes the line):
 
 ```csharp
-public sealed partial record DriverName(string Value) : Text(Value, MaxLength: 60), IUnique<Tenant>;   // ✓ the line is gone
+public sealed partial record DriverName(string Value) : Text(Value, MaxLength: 60), Unique<Tenant>;   // ✓ the line is gone
 ```
 
-A property of a plain type (`string`, `int`) cannot be unique: hold it in a value object that says `IUnique`. The
+A property of a plain type (`string`, `int`) cannot be unique: hold it in a value object that says `Unique`. The
 message says so, and no fix is offered.
 
 A table that says `IInfrastructure` (a queue, a session, a lease) is plumbing no reader fills in: its builder index is
@@ -5898,17 +5898,17 @@ not flagged.
 
 The column, its type and its converter stay as they were; only the index's name and its filter (a null never clashes)
 may change in the next migration. An index over several properties of the row is written as the property holding the
-key's last part: `IUnique<Provider, Country, Tenant>` on `Number`.
+key's last part: `Unique<Provider, Country, Tenant>` on `Number`.
 
 ## RASK327
 
 **A unique value's condition reads another entity** · Error
 
-A value object saying `IUniqueWhen<TEntity>` is unique among the rows its `When` keeps, which are `TEntity`'s. Held by
+A value object saying `UniqueWhen<TEntity>` is unique among the rows its `When` keeps, which are `TEntity`'s. Held by
 any other entity (its `When` reads another entity than the one holding it), its index would have no filter to read:
 
 ```csharp
-public sealed partial record LiveCompany(int Value) : Integer(Value), IUnique<Tenant>, IUniqueWhen<QueuedFile> { … }
+public sealed partial record LiveCompany(int Value) : Integer(Value), Unique<Tenant>, UniqueWhen<QueuedFile> { … }
 
 public sealed class Upload : Aggregate<UploadId>, IBelongsTo<Tenant>
 {

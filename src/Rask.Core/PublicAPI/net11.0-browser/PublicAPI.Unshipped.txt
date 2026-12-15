@@ -21511,10 +21511,10 @@ static Rask.ProblemsRefused.When(params System.Collections.Generic.IEnumerable<R
 static Rask.ProblemsRefused.extension(Rask.UnprocessableContent!).When(params System.Collections.Generic.IEnumerable<Rask.Values.Problem>! problems) -> void
 static Rask.ProblemsRefused.Of(params System.Collections.Generic.IEnumerable<Rask.Values.Problem>! problems) -> Rask.UnprocessableContent!
 static Rask.ProblemsRefused.extension(Rask.UnprocessableContent!).Of(params System.Collections.Generic.IEnumerable<Rask.Values.Problem>! problems) -> Rask.UnprocessableContent!
-Rask.Values.IUnique
-Rask.Values.IUnique<T1>
-Rask.Values.IUnique<T1, T2>
-Rask.Values.IUnique<T1, T2, T3>
-Rask.Values.IUnique<T1, T2, T3, T4>
-Rask.Values.IUniqueWhen<TEntity>
-Rask.Values.IUniqueWhen<TEntity>.When.get -> System.Linq.Expressions.Expression<System.Func<TEntity!, bool>!>!
+Rask.Values.Unique
+Rask.Values.Unique<T1>
+Rask.Values.Unique<T1, T2>
+Rask.Values.Unique<T1, T2, T3>
+Rask.Values.Unique<T1, T2, T3, T4>
+Rask.Values.UniqueWhen<TEntity>
+Rask.Values.UniqueWhen<TEntity>.When.get -> System.Linq.Expressions.Expression<System.Func<TEntity!, bool>!>!

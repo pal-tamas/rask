@@ -12,12 +12,12 @@ namespace Rask.Batteries.Generators.Analyzers;
 
 /// <summary>
 ///     RASK325 — a unique index declared through EF Core's builder, <c>HasIndex(…).IsUnique()</c>, on an aggregate or one of its
-///     children: the value object it is over says it, <c>IUnique&lt;…&gt;</c>, and a save that breaks it is then refused under
+///     children: the value object it is over says it, <c>Unique&lt;…&gt;</c>, and a save that breaks it is then refused under
 ///     the field in the reader's language, rather than as the provider's error.
 /// </summary>
 /// <remarks>
 ///     A warning. The quick-fix, for an index over one property (and the tenant) that holds a value object of the app's,
-///     adds <c>IUnique</c> (<c>IUnique&lt;Tenant&gt;</c>) to that value object and deletes the line. A property of a plain
+///     adds <c>Unique</c> (<c>Unique&lt;Tenant&gt;</c>) to that value object and deletes the line. A property of a plain
 ///     type — a string, a number — needs a value object first, which the message says and no fix guesses.
 ///     A table that says <c>IInfrastructure</c> — a queue, a session — is plumbing no reader fills in, so its builder index stands.
 /// </remarks>
@@ -41,7 +41,7 @@ public sealed class BuilderUniqueAnalyzer : DiagnosticAnalyzer
         DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
         description: "A value no other row holds is said by its value object: record DriverName(string Value) : Text(Value), "
-                     + "IUnique<Tenant>. Rask makes the "
+                     + "Unique<Tenant>. Rask makes the "
                      + "index over the tenant, the parent and the references the type names, and a save that breaks it is "
                      + "refused under the field with a sentence built from its [Display] name. An index declared through "
                      + "EF Core's builder says none of that: its violation is the provider's error.",
@@ -55,7 +55,7 @@ public sealed class BuilderUniqueAnalyzer : DiagnosticAnalyzer
         context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
         context.RegisterCompilationStartAction(static start =>
         {
-            if (start.Compilation.GetTypeByMetadataName("Rask.Values.IUnique") is null)
+            if (start.Compilation.GetTypeByMetadataName("Rask.Values.Unique") is null)
             {
                 return;
             }
@@ -78,14 +78,14 @@ public sealed class BuilderUniqueAnalyzer : DiagnosticAnalyzer
         var columns = Columns(argument);
         var properties = ImmutableDictionary<string, string?>.Empty;
         var named = columns is null ? "its columns" : string.Join(", ", columns);
-        var suggestion = "hold the value in a value object that says IUnique instead";
+        var suggestion = "hold the value in a value object that says Unique instead";
         var additional = new List<Location>();
         var own = columns?.Where(static c => !string.Equals(c, AggregateShape.TenantColumn, StringComparison.Ordinal)).ToList();
         if (own is { Count: 1 } && own[0] is var single &&
             entity.GetMembers(single).OfType<IPropertySymbol>().FirstOrDefault() is { IsStatic: false } property && Whole(call))
         {
             var tenant = columns!.Contains(AggregateShape.TenantColumn) ? AggregateShape.TenantOf(entity) : null;
-            var marker = tenant is null ? "IUnique" : "IUnique<" + tenant.Name + ">";
+            var marker = tenant is null ? "Unique" : "Unique<" + tenant.Name + ">";
             if (Fixable(property) is { } value)
             {
                 suggestion = "say " + marker + " on " + value.Name + " instead";

@@ -7,13 +7,13 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 namespace Rask.Data;
 
 /// <summary>
-///     The unique index of each property holding a value object that says <c>IUnique&lt;…&gt;</c>: the generated model declares it, and it is made once every
+///     The unique index of each property holding a value object that says <c>Unique&lt;…&gt;</c>: the generated model declares it, and it is made once every
 ///     relationship and the tenant column are in the model, over what the type arguments name. Called by generated code.
 /// </summary>
 /// <remarks>
 ///     <para>
-///         The key is the tenant column (<c>IUnique&lt;Tenant&gt;</c>), each aggregate the row names — the parent a child is
-///         held by, or a reference — then the property itself. A condition (a value object's <c>IUniqueWhen&lt;T&gt;.When</c>) becomes the index's
+///         The key is the tenant column (<c>Unique&lt;Tenant&gt;</c>), each aggregate the row names — the parent a child is
+///         held by, or a reference — then the property itself. A condition (a value object's <c>UniqueWhen&lt;T&gt;.When</c>) becomes the index's
 ///         filter, written for the provider as <c>HasIndex(…).Where(…)</c> writes one.
 ///     </para>
 ///     <para>

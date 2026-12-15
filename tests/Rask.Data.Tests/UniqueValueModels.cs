@@ -4,20 +4,20 @@ using System.Linq.Expressions;
 
 namespace Rask.Data.Tests.Uniques;
 
-// The models of UniqueValueTests: each says what no other row may hold by a type — a value object saying IUnique<…>
-// (and IUniqueWhen<T>) of itself — and nothing in a Configure.
+// The models of UniqueValueTests: each says what no other row may hold by a type — a value object saying Unique<…>
+// (and UniqueWhen<T>) of itself — and nothing in a Configure.
 
 /// <summary>A rider's name: a text of one value, unique within the tenant.</summary>
-public sealed partial record RiderName(string Value) : Text(Value, MaxLength: 40), IUnique<GuidShop>;
+public sealed partial record RiderName(string Value) : Text(Value, MaxLength: 40), Unique<GuidShop>;
 
 /// <summary>A rider's nickname: the same text as the name, that is not unique.</summary>
 public sealed partial record RiderNickname(string Value) : Text(Value, MaxLength: 40);
 
 /// <summary>A rider's badge: unique within the tenant.</summary>
-public sealed partial record RiderBadge(string Value) : Text(Value, MaxLength: 40), IUnique<GuidShop>;
+public sealed partial record RiderBadge(string Value) : Text(Value, MaxLength: 40), Unique<GuidShop>;
 
 /// <summary>A rider's licence: unique across every tenant.</summary>
-public sealed partial record RiderLicence(string Value) : Text(Value, MaxLength: 40), IUnique;
+public sealed partial record RiderLicence(string Value) : Text(Value, MaxLength: 40), Unique;
 
 /// <summary>
 ///     A tenant's rider: its name unique within the tenant, its badge (optional) within the tenant, its licence (optional)
@@ -72,7 +72,7 @@ public sealed class Concourse : Aggregate<Guid>, IBelongsTo<GuidShop>
 }
 
 /// <summary>A gate's number: unique within the concourse that holds the gate.</summary>
-public sealed partial record GateNumber(int Value) : Integer(Value), IUnique<Concourse>;
+public sealed partial record GateNumber(int Value) : Integer(Value), Unique<Concourse>;
 
 /// <summary>A gate of a concourse: its number is unique within the concourse that holds it.</summary>
 public sealed class ConcourseGate : Entity<int>
@@ -95,7 +95,7 @@ public sealed class Biller : Aggregate<Guid>, IBelongsTo<GuidShop>
 }
 
 /// <summary>A bill's number, as its biller writes it.</summary>
-public sealed partial record BillNumber(string Value) : Text(Value, MaxLength: 20), IUnique<Biller, GuidShop>;
+public sealed partial record BillNumber(string Value) : Text(Value, MaxLength: 20), Unique<Biller, GuidShop>;
 
 /// <summary>A bill: its number is unique among its biller's bills of the tenant.</summary>
 public sealed class Bill : Aggregate<Guid>, IBelongsTo<GuidShop>
@@ -117,7 +117,7 @@ public enum DispatchState
 }
 
 /// <summary>The company a dispatch goes to: a company has one waiting dispatch at a time, within the tenant.</summary>
-public sealed partial record WaitingCompany(string Value) : Text(Value, MaxLength: 60), IUnique<GuidShop>, IUniqueWhen<Dispatch>
+public sealed partial record WaitingCompany(string Value) : Text(Value, MaxLength: 60), Unique<GuidShop>, UniqueWhen<Dispatch>
 {
     public static Expression<Func<Dispatch, bool>> When => d => d.State == DispatchState.Waiting;
 }
@@ -140,16 +140,16 @@ public sealed class Dispatch : Aggregate<Guid>, IUpdatable, IBelongsTo<GuidShop>
 public sealed partial record BaleCode(string Value) : Text(Value, MaxLength: 16);
 
 /// <summary>A bale's label: a value that says of itself it is unique within the tenant, wherever it is held.</summary>
-public sealed partial record BaleLabel(string Value) : Text(Value, MaxLength: 16), IUnique<GuidShop>;
+public sealed partial record BaleLabel(string Value) : Text(Value, MaxLength: 16), Unique<GuidShop>;
 
 /// <summary>A bale's seal: unique within the tenant among the bales still open.</summary>
-public sealed partial record OpenBaleSeal(string Value) : Text(Value, MaxLength: 16), IUnique<GuidShop>, IUniqueWhen<Bale>
+public sealed partial record OpenBaleSeal(string Value) : Text(Value, MaxLength: 16), Unique<GuidShop>, UniqueWhen<Bale>
 {
     public static Expression<Func<Bale, bool>> When => b => b.State == BaleState.Open;
 }
 
 /// <summary>A wagon's plate: unique across every tenant.</summary>
-public sealed partial record WagonPlate(string Value) : Text(Value, MaxLength: 16), IUnique;
+public sealed partial record WagonPlate(string Value) : Text(Value, MaxLength: 16), Unique;
 
 /// <summary>Whether a bale is still open.</summary>
 public enum BaleState

@@ -8,8 +8,8 @@ namespace Rask.Generators.Shared;
 internal static partial class UniqueShape
 {
     /// <summary>
-    ///     What makes a property of <paramref name="type" /> unique, or null: a value object that says <c>IUnique&lt;…&gt;</c> of
-    ///     itself, scoped by the marker's arguments and filtered by its <c>IUniqueWhen&lt;TEntity&gt;.When</c>.
+    ///     What makes a property of <paramref name="type" /> unique, or null: a value object that says <c>Unique&lt;…&gt;</c> of
+    ///     itself, scoped by the marker's arguments and filtered by its <c>UniqueWhen&lt;TEntity&gt;.When</c>.
     /// </summary>
     public static UniqueUse? UseOf(ITypeSymbol type)
     {
@@ -24,13 +24,13 @@ internal static partial class UniqueShape
         return new UniqueUse(named, [.. marker.TypeArguments], WhenOf(named));
     }
 
-    /// <summary>The <c>IUnique</c> a value object says of itself — the generic one when it says one — or null.</summary>
+    /// <summary>The <c>Unique</c> a value object says of itself — the generic one when it says one — or null.</summary>
     public static INamedTypeSymbol? MarkerOf(INamedTypeSymbol type)
     {
         INamedTypeSymbol? found = null;
         foreach (var contract in type.AllInterfaces)
         {
-            if (string.Equals(contract.Name, "IUnique", StringComparison.Ordinal) && IsRaskValues(contract) &&
+            if (string.Equals(contract.Name, "Unique", StringComparison.Ordinal) && IsRaskValues(contract) &&
                 (found is null || contract.Arity > found.Arity))
             {
                 found = contract;
@@ -40,9 +40,9 @@ internal static partial class UniqueShape
         return found;
     }
 
-    /// <summary>The entity of the <c>IUniqueWhen&lt;TEntity&gt;</c> <paramref name="type" /> says, or null.</summary>
+    /// <summary>The entity of the <c>UniqueWhen&lt;TEntity&gt;</c> <paramref name="type" /> says, or null.</summary>
     public static INamedTypeSymbol? WhenOf(INamedTypeSymbol type) =>
-        type.AllInterfaces.FirstOrDefault(static i => i is { Name: "IUniqueWhen", Arity: 1 } && IsRaskValues(i))?.TypeArguments[0] as INamedTypeSymbol;
+        type.AllInterfaces.FirstOrDefault(static i => i is { Name: "UniqueWhen", Arity: 1 } && IsRaskValues(i))?.TypeArguments[0] as INamedTypeSymbol;
 
     /// <summary>
     ///     Whether a unique value of <paramref name="value" /> is one column: a value object of one value (a typed id

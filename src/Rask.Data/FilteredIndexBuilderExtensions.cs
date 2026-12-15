@@ -6,7 +6,7 @@ namespace Rask.Data;
 /// <summary>
 ///     An index over some rows only, declared once in C# for every database:
 ///     <c>b.HasIndex(x =&gt; x.Partner).IsUnique().Where(x =&gt; x.RevokedAt == null)</c> (on an aggregate, a
-///     value object saying <c>IUnique&lt;…&gt;</c> says it, with its <c>IUniqueWhen&lt;T&gt;.When</c> as the filter).
+///     value object saying <c>Unique&lt;…&gt;</c> says it, with its <c>UniqueWhen&lt;T&gt;.When</c> as the filter).
 /// </summary>
 /// <remarks>
 ///     <para>

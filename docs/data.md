@@ -34,7 +34,7 @@ and no provider API — the same model, the same queries and the same tests run 
 | `.Covering(x => x.Amount)` | `IncludeProperties` | [an index that answers the query by itself](#an-index-that-answers-the-query-by-itself) |
 | `b.Computed(…)`, a property initializer (`= Clock.Now.UtcDateTime`), `b.StoredDefault(…)`, `HasIndex(…).Where(x => …)` | `HasComputedColumnSql`, `HasDefaultValueSql`, `HasFilter` | [computed columns, defaults and filtered indexes](#computed-columns-defaults-and-filtered-indexes-in-c) |
 | `end - start` | `EF.Functions.DateDiff*` | [how long between two dates](#how-long-between-two-dates-in-a-query) |
-| `IUnique`, `OnDelete(…)` with a message | catching a driver's `SqlException` | [unique values](#unique-values) |
+| `Unique`, `OnDelete(…)` with a message | catching a driver's `SqlException` | [unique values](#unique-values) |
 | `Db.Lock(name)`, `X.Where(…).ForUpdate()`, `LockRead.ForUpdate` | `sp_getapplock`, `UPDLOCK`, `FOR UPDATE` | [Db.Lock](#one-holder-at-a-time-across-hosts-dblock), [rows read for update](#rows-read-for-update-forupdate), [LockedBy](domain.md#a-row-closed-by-its-parent-lockedby) |
 | a LINQ query, a change through the aggregate | `FromSql`, `ExecuteSql*`, `SqlQuery` | [the read face](#reading-the-read-face), [operations](domain.md#operations-what-the-aggregate-does) |
 
@@ -807,7 +807,7 @@ var invoices = await Invoice.OrderByDescending(i => i.CreatedAt).Take(20);   // 
 
 That gives the table a `TenantId` column, a query filter no read can compose away and an index over `TenantId`
 when none of its own [starts with it](multi-tenancy.md#every-tenant-table-is-indexed-by-its-tenant). Its other
-indexes are [what you write](multi-tenancy.md#an-index-is-what-you-write): a unique one is a value object that says [`IUnique<Tenant>`](#unique-values) (`IUnique`, with no tenant, is unique across every tenant, like a sign-in name),
+indexes are [what you write](multi-tenancy.md#an-index-is-what-you-write): a unique one is a value object that says [`Unique<Tenant>`](#unique-values) (`Unique`, with no tenant, is unique across every tenant, like a sign-in name),
 and any other names `TenantId` or leaves it out as you write it. The column is a shadow one; an aggregate that reads its tenant declares
 `public Guid? TenantId { get; private set; }` — or `int?` / `long?` where tenants are numbered, and the declared
 type is then the column's; a table of an `int` or `long` tenant gets a numbered shadow column without declaring
@@ -829,7 +829,7 @@ and accounts, and how each provider behaves: **[Multi-tenancy](multi-tenancy.md)
 ## Mapping rules the conventions don't cover
 
 What a member says of itself — a default — is its initializer, and a refusal's wording is Rask's own
-([below](#defaults-in-the-initializer-sentences-from-the-names)); what makes it unique is its type, [`IUnique`](#unique-values). The rest — an index over several members, a relationship
+([below](#defaults-in-the-initializer-sentences-from-the-names)); what makes it unique is its type, [`Unique`](#unique-values). The rest — an index over several members, a relationship
 that is not a `BelongsTo`, a lock, an operation's roles — goes in a **static `Configure`** on the entity itself. No
 interface, no separate class. (A length, a scale or a required column is not here: the
 [value object](domain.md#value-objects) says it, and the column follows.)
@@ -837,7 +837,7 @@ interface, no separate class. (A length, a scale or a required column is not her
 ```csharp
 public sealed class Product : Aggregate<ProductId>
 {
-    public Sku Sku { get; private set; }                       // Sku says IUnique: unique across every product
+    public Sku Sku { get; private set; }                       // Sku says Unique: unique across every product
     public BelongsTo<Category> Category { get; private set; }
 
     public static void Configure(EntityTypeBuilder<Product> builder)
@@ -881,7 +881,7 @@ public sealed class Tank : Aggregate<TankId>, IBelongsTo<Partner>
 }
 ```
 
-- **Unique is the member's type**: a `TankName` that says `IUnique<Tenant>` of itself ([unique values](#unique-values))
+- **Unique is the member's type**: a `TankName` that says `Unique<Tenant>` of itself ([unique values](#unique-values))
   is the index over the member and `TenantId`, and a collision says a sentence made of the `[Display]` names ("Ilyen
   néven már létezik tartály." on `Name`, "Ilyen adószám már létezik: beszállító." on another member).
 - **The initializer is the column's default**, when the database can say it: a constant, a value object's
@@ -1185,13 +1185,13 @@ two assemblies each bringing one refuse the start, naming both.
 ### Unique values
 
 A value that no two rows may share says so in its type. The database is the only place that can enforce it without
-a race, so the type makes a unique index. The value object says it: `IUnique<…>` (namespace `Rask.Values`), and every
+a race, so the type makes a unique index. The value object says it: `Unique<…>` (namespace `Rask.Values`), and every
 property of an aggregate or a child that holds the type gets the index. A plain `string` or `int` cannot be unique:
 give it a value object first.
 
 ```csharp
-public sealed partial record LicensePlate(string Value) : Text(Value, MaxLength: 20), IUnique<Tenant>;   // unique per tenant, wherever held
-public sealed partial record UserName(string Value) : Text(Value, MaxLength: 60), IUnique;               // across every tenant
+public sealed partial record LicensePlate(string Value) : Text(Value, MaxLength: 20), Unique<Tenant>;   // unique per tenant, wherever held
+public sealed partial record UserName(string Value) : Text(Value, MaxLength: 60), Unique;               // across every tenant
 
 public sealed class Vehicle : Aggregate<VehicleId>, IBelongsTo<Tenant>
 {
@@ -1206,26 +1206,30 @@ public sealed class Driver : Aggregate<DriverId>, IBelongsTo<Tenant>
 await Driver.Named(model.Name).Save();   // nothing else at the call site
 ```
 
-The value object keeps its own base (`Text`, `Integer`, a typed id, …) and its column: `IUnique` adds the index and
+The value object keeps its own base (`Text`, `Integer`, a typed id, …) and its column: `Unique` adds the index and
 nothing else; a null never clashes. A trailer that also holds a `LicensePlate` gets an index of its own, over its own rows.
 
-What the type arguments of `IUnique<…>` say is the index's key, in any order. The tenant is explicit: no tenant
+`Unique` and `UniqueWhen<E>` are named as what the value is, with no `I` prefix, on purpose: Rask's suppressor
+RASKSUP005 answers CA1715 (and Sonar's S101, the IDE's IDE1006) on them, so the app writes no pragma and no
+`.editorconfig` line.
+
+What the type arguments of `Unique<…>` say is the index's key, in any order. The tenant is explicit: no tenant
 argument means global.
 
 | Type arguments | The index is over |
 |---|---|
-| `IUnique<Tenant>` | the column and the tenant. `Tenant` is the type the aggregate's `IBelongsTo<Tenant>` names, or any `ITenant` |
-| `IUnique` | the column alone: unique across every tenant — a sign-in name. It takes no reason string and raises no warning |
-| `IUnique<Pump>` (`record PistolNumber(int Value) : Integer(Value), IUnique<Pump>;`) on a child of the aggregate `Pump` | the column and the parent: unique within one pump. Among the rows of one save the later row is refused, as a stored one would be |
-| `IUnique<Provider, Country, Tenant>` | the column and the `Provider` and `Country` the row refers to — the entity's one `BelongsTo<Provider>` (or `ProviderId` property) and one `BelongsTo<Country>` join the key |
+| `Unique<Tenant>` | the column and the tenant. `Tenant` is the type the aggregate's `IBelongsTo<Tenant>` names, or any `ITenant` |
+| `Unique` | the column alone: unique across every tenant — a sign-in name. It takes no reason string and raises no warning |
+| `Unique<Pump>` (`record PistolNumber(int Value) : Integer(Value), Unique<Pump>;`) on a child of the aggregate `Pump` | the column and the parent: unique within one pump. Among the rows of one save the later row is refused, as a stored one would be |
+| `Unique<Provider, Country, Tenant>` | the column and the `Provider` and `Country` the row refers to — the entity's one `BelongsTo<Provider>` (or `ProviderId` property) and one `BelongsTo<Country>` join the key |
 
-**A condition** — unique among some rows only — lives on the value object too, as `IUniqueWhen<TEntity>`: its static
+**A condition** — unique among some rows only — lives on the value object too, as `UniqueWhen<TEntity>`: its static
 `When` becomes the index's filter, so it is the row's columns compared with constants, joined by `&&`; anything else
 is [RASK324](diagnostics.md#rask324). It reads `TEntity`'s rows, so only `TEntity` may hold the value; held by any
 other entity it is [RASK327](diagnostics.md#rask327):
 
 ```csharp
-public sealed partial record LiveCompany(int Value) : Integer(Value), IUnique<Tenant>, IUniqueWhen<QueuedFile>
+public sealed partial record LiveCompany(int Value) : Integer(Value), Unique<Tenant>, UniqueWhen<QueuedFile>
 {
     public static Expression<Func<QueuedFile, bool>> When =>
         p => p.Api == QueuedFile.Distribution && p.State == QueuedFileState.Waiting;
@@ -1239,10 +1243,10 @@ A type argument that does not say a key, and a value Rask cannot store as one co
 
 **`CreateOrUpdate` and `FindOrCreate` find by it.** Each unique property is a key the generated
 `X.CreateOrUpdate(key…, create, update)` and `X.FindOrCreate(key…, create)` take: the value (the value object), then each aggregate the key names — the tenant aside, which the ambient one pins. A
-value's `IUniqueWhen` condition keeps the search among the rows the index holds:
+value's `UniqueWhen` condition keeps the search among the rows the index holds:
 `QueuedFile.FindOrCreate(company, create: () => QueuedFile.For(company))` finds only a waiting one.
 
-**The column does not change.** `IUnique` changes only the index, so a model that already holds the value object owes
+**The column does not change.** `Unique` changes only the index, so a model that already holds the value object owes
 no column change — and the index is a filtered one, so a null never clashes on any provider, SQL Server included.
 
 **What a refusal says.** A save that breaks the index fails the way a [validator's rule](validation.md#a-rejected-request)
@@ -1257,16 +1261,16 @@ whose rows are no form's, so its failure is the root's.
 **An index a property cannot say** — over several columns, or a computed key — is EF Core's own
 `HasIndex(…).IsUnique()` in `Configure`. It keeps working, and a collision on it is refused with the neutral
 `ValidationTaken` ("This is already taken."). On an aggregate, [RASK325](diagnostics.md#rask325) suggests saying
-`IUnique<…>` on the value object instead (a plain `string` or `int` property first needs a value object), with a quick-fix for an index over one property (and `TenantId`).
+`Unique<…>` on the value object instead (a plain `string` or `int` property first needs a value object), with a quick-fix for an index over one property (and `TenantId`).
 
 A collision is ONE failure (`Failures`, the shape a form reads) whose source is the index's name; `Errors`, the shape
 that crosses the wire, carries it under the field:
 
 | The value is | `Failures` | `Errors` |
 |---|---|---|
-| `DriverName Name` (`IUnique<Tenant>`) | one, over `Name` | `"Name"` |
+| `DriverName Name` (`Unique<Tenant>`) | one, over `Name` | `"Name"` |
 | a unique `Start` in a complex property `Km` | one, over `Km.Start` | `"Km.Start"` |
-| `PistolNumber Number` (`IUnique<Pump>`) on a child row | one, over that row: `Pistols[1].Number` | `"Pistols[1].Number"` |
+| `PistolNumber Number` (`Unique<Pump>`) on a child row | one, over that row: `Pistols[1].Number` | `"Pistols[1].Number"` |
 
 - **The field is the form's name for it.** A member of a complex property is named by its path (`Km.Start`, not
   `Start`). A child row an aggregate holds is named by its place in the collection, as a form's list names its rows
@@ -1300,10 +1304,10 @@ the rule to hold — create it ([taking over an existing schema](#taking-over-an
 What DOES ask the rule as a query is a form, before anything is saved — a form's dry run as a field is left
 ([F-47](domain.md#where-each-rule-lives)) and a generated form's field check — so "already taken" shows at the field:
 
-- over exactly the index's columns: the row's tenant for an `IUnique<Tenant>` value, every
-  tenant's rows for an `IUnique` one ([an index is what you write](multi-tenancy.md#an-index-is-what-you-write))
+- over exactly the index's columns: the row's tenant for a `Unique<Tenant>` value, every
+  tenant's rows for a `Unique` one ([an index is what you write](multi-tenancy.md#an-index-is-what-you-write))
 - a NULL in one of the index's columns is not checked, as a database does not let NULLs collide
-- an index filter that only says its own columns are `NOT NULL` counts as no filter; an index filtered with a value's `IUniqueWhen<T>` condition or
+- an index filter that only says its own columns are `NOT NULL` counts as no filter; an index filtered with a value's `UniqueWhen<T>` condition or
   [`Where(…)`](#computed-columns-defaults-and-filtered-indexes-in-c) is asked over exactly the rows its C# keeps, and
   a row it leaves out (a revoked grant) is not checked at all; an index with any other filter is skipped, because its
   condition is SQL that Rask will not guess at
@@ -1355,7 +1359,7 @@ static void Configure(EntityTypeBuilder<Fueling> b)
 {
     b.Computed(f => f.Period, f => f.Year + "." + f.Month);            // a column the database computes
     b.StoredDefault(f => f.HardwareNumber, 0);                          // as the column stores it, past the value object
-    b.HasIndex(f => f.Partner).IsUnique().Where(f => f.RevokedAt == null);   // or a value object saying IUnique<Tenant>, IUniqueWhen<LiveGrant>
+    b.HasIndex(f => f.Partner).IsUnique().Where(f => f.RevokedAt == null);   // or a value object saying Unique<Tenant>, UniqueWhen<LiveGrant>
 }
 ```
 

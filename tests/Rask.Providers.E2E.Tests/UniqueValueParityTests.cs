@@ -5,10 +5,10 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 namespace Rask.Providers.E2E.Tests;
 
 /// <summary>A ferry's name: a text of one value, unique within the agency.</summary>
-public sealed partial record FerryName(string Value) : Text(Value, MaxLength: 40), IUnique<Agency>;
+public sealed partial record FerryName(string Value) : Text(Value, MaxLength: 40), Unique<Agency>;
 
 /// <summary>A ferry's callsign: unique within the agency too.</summary>
-public sealed partial record FerryCallsign(string Value) : Text(Value, MaxLength: 40), IUnique<Agency>;
+public sealed partial record FerryCallsign(string Value) : Text(Value, MaxLength: 40), Unique<Agency>;
 
 /// <summary>Whether a ferry is in port.</summary>
 public enum FerryState
@@ -18,7 +18,7 @@ public enum FerryState
 }
 
 /// <summary>The slip of the harbour a ferry is bound for: only the agency's ferries at sea hold one of their own.</summary>
-public sealed partial record SailingSlip(int Value) : Integer(Value), IUnique<Agency>, IUniqueWhen<Ferry>
+public sealed partial record SailingSlip(int Value) : Integer(Value), Unique<Agency>, UniqueWhen<Ferry>
 {
     public static Expression<Func<Ferry, bool>> When => f => f.State == FerryState.Sailing;
 }
@@ -50,7 +50,7 @@ public sealed class Ferry : Aggregate<Guid>, IBelongsTo<Agency>
 
 /// <summary>
 ///     The ferries alone, mapped as the generated model registry maps each unique property — a value object saying
-///     <c>IUnique&lt;…&gt;</c> as any value object's — then the index declared and made once the tenant column is in the model.
+///     <c>Unique&lt;…&gt;</c> as any value object's — then the index declared and made once the tenant column is in the model.
 /// </summary>
 public sealed class FerryDbContext(DbContextOptions<FerryDbContext> options) : DbContext(options), ITenantScoped
 {
@@ -82,9 +82,9 @@ public sealed class FerryDbContext(DbContextOptions<FerryDbContext> options) : D
 }
 
 /// <summary>
-///     An <c>IUnique&lt;Tenant&gt;</c> value holds on every provider as their types say: a
+///     A <c>Unique&lt;Tenant&gt;</c> value holds on every provider as their types say: a
 ///     value the tenant already has is refused under its field in the sentence of the type's name, another tenant's is free,
-///     a row holding none never clashes, and a value's <c>IUniqueWhen&lt;T&gt;</c> keeps the rows it does not hold out of the index.
+///     a row holding none never clashes, and a value's <c>UniqueWhen&lt;T&gt;</c> keeps the rows it does not hold out of the index.
 /// </summary>
 public abstract class UniqueValueParityTests(ProviderLeg leg) : ParityTests<FerryDbContext>(leg)
 {

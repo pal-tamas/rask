@@ -61,7 +61,7 @@ public sealed class NoOverlapBuilder<TEntity>
     /// <remarks>
     ///     A declaration and nothing else — the rule is exactly what it was — read by RASK197, which reports a rule on a
     ///     tenant's aggregate whose key leaves the tenant out. A unique value says it by naming no tenant:
-    ///     a value object saying <c>IUnique</c>.
+    ///     a value object saying <c>Unique</c>.
     /// </remarks>
     /// <exception cref="ArgumentException"><paramref name="reason" /> is null, empty or white space.</exception>
     public NoOverlapBuilder<TEntity> AcrossTenants(string reason)

@@ -10,7 +10,7 @@ using Rask.Generators.Shared;
 namespace Rask.Batteries.Generators;
 
 // The unique keys `X.CreateOrUpdate(key…, create, update)` and `X.FindOrCreate(key…, create)` find by: each property
-// holding a value object that says IUnique<…>, and each `b.HasIndex(…).IsUnique(…)` of the aggregate's own
+// holding a value object that says Unique<…>, and each `b.HasIndex(…).IsUnique(…)` of the aggregate's own
 // static Configure whose columns are properties the generated code can name — the tenant's column aside, which the ambient
 // tenant pins.
 public sealed partial class ModelInputGenerator
@@ -82,9 +82,9 @@ public sealed partial class ModelInputGenerator
         }
     }
 
-    // Each unique property — a value object saying IUnique<…>: the value first, then each aggregate
+    // Each unique property — a value object saying Unique<…>: the value first, then each aggregate
     // the type names by the member that refers to it — the tenant aside, which the ambient tenant pins — and the value's
-    // IUniqueWhen condition as the code that reads it. A key the type cannot say (RASK323, RASK327) is left out.
+    // UniqueWhen condition as the code that reads it. A key the type cannot say (RASK323, RASK327) is left out.
     private static IEnumerable<(List<string> Columns, string? Rows)> UniqueValueColumns(INamedTypeSymbol symbol)
     {
         foreach (var property in GeneratedModelShape.Properties(symbol).Where(static p => !p.IsStatic && !p.IsIndexer))

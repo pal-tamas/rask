@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore.Metadata;
 namespace Rask.Data.Tests.Uniques;
 
 /// <summary>
-///     A value object saying <c>IUnique&lt;…&gt;</c> is a value object everywhere but the index: a query reads it as its
+///     A value object saying <c>Unique&lt;…&gt;</c> is a value object everywhere but the index: a query reads it as its
 ///     column, the read face holds it, and the column is the one any value object has.
 /// </summary>
 public sealed class UniqueValueShapeTests : IDisposable

@@ -2,7 +2,7 @@ namespace Rask.Batteries.Generators.Tests;
 
 /// <summary>
 ///     <c>X.CreateOrUpdate(key…, create, update)</c> and <c>X.FindOrCreate(key…, create)</c>: one pair for each unique index
-///     the aggregate's <c>Configure</c> declares and each property of a value object saying <c>IUnique&lt;…&gt;</c>, its parameters typed and named after the
+///     the aggregate's <c>Configure</c> declares and each property of a value object saying <c>Unique&lt;…&gt;</c>, its parameters typed and named after the
 ///     index's columns, the tenant's aside.
 /// </summary>
 public class UniqueKeyWritesGeneratorTests
@@ -116,7 +116,7 @@ public class UniqueKeyWritesGeneratorTests
     public void A_value_saying_it_is_unique_is_a_key_of_its_own_type_the_tenant_aside()
     {
         var run = RunWithValues("""
-            public sealed partial record Plate(string Value) : Text(Value, MaxLength: 12), IUnique<Company>;
+            public sealed partial record Plate(string Value) : Text(Value, MaxLength: 12), Unique<Company>;
             public sealed class Truck : Aggregate<Guid>, IHasTimestamps, IVersioned, IBelongsTo<Company>
             {
                 private Truck() { }
@@ -138,7 +138,7 @@ public class UniqueKeyWritesGeneratorTests
     {
         var run = RunWithValues("""
             public enum FileState { Waiting, Done }
-            public sealed partial record LiveCompany(int Value) : Integer(Value), IUnique<Company>, IUniqueWhen<QueuedFile>
+            public sealed partial record LiveCompany(int Value) : Integer(Value), Unique<Company>, UniqueWhen<QueuedFile>
             {
                 public static Expression<Func<QueuedFile, bool>> When => p => p.State == FileState.Waiting;
             }
@@ -165,7 +165,7 @@ public class UniqueKeyWritesGeneratorTests
     {
         var run = RunWithValues("""
             public enum FileState { Waiting, Done }
-            public sealed partial record LiveCompany(int Value) : Integer(Value), IUnique<Company>, IUniqueWhen<QueuedFile>
+            public sealed partial record LiveCompany(int Value) : Integer(Value), Unique<Company>, UniqueWhen<QueuedFile>
             {
                 public static Expression<Func<QueuedFile, bool>> When => p => p.State == FileState.Waiting;
             }
