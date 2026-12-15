@@ -23,7 +23,6 @@ internal sealed class CoreHungarian : IRaskStringSource
     // A field's rule and a value object's words: the ValidationX keys.
     private static string? Validation(RaskString key) => key switch
     {
-        RaskString.ValidationBase64 => "Érvényes Base64-kódolású szöveget adjon meg.",
         RaskString.ValidationChangedSince => "Közben más módosította. Töltse be újra, és próbálja meg ismét.",
         RaskString.ValidationDecimals => "Legfeljebb {0} tizedesjegy adható meg.",
         RaskString.ValidationDeletedSince => "Közben más törölte.",

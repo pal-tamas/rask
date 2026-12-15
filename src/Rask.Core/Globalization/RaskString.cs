@@ -674,8 +674,6 @@ public enum RaskString
     ValidationPattern,
     /// <summary>What a <c>[FileExtensions]</c> says of a file of another kind. <c>{0}</c> lists the extensions it accepts.</summary>
     ValidationFileType,
-    /// <summary>What a <c>[Base64String]</c> says of text that is no Base64.</summary>
-    ValidationBase64,
     /// <summary>The question a form's <c>.ConfirmLeave()</c> asks when it is given none of its own.</summary>
     ConfirmLeaveQuestion,
 

@@ -25,7 +25,7 @@ them until tagged releases begin.
   and the RaskString keys only attribute messages used are gone (`ValidationLength`, `ValidationTooMany`,
   `ValidationTooFew`, `ValidationCount`, `ValidationBetween`, `ValidationUrl`, `ValidationCreditCard`, `ValidationMatch`,
   `ValidationNotAllowed`, `ValidationInvalid`, `ValidationAboveAndAtMost`, `ValidationAtLeastAndBelow`,
-  `ValidationAboveAndBelow`, `ValidationAbove`, `ValidationBelow`, `ValidationExactLength`). `[Display]`,
+  `ValidationAboveAndBelow`, `ValidationAbove`, `ValidationBelow`, `ValidationExactLength`, `ValidationBase64`). `[Display]`,
   `[DisplayFormat]`, `[Editable]`, `[UIHint]`, `[ScaffoldColumn]` and the schema attributes stay. **New: a save checks a
   bare column as a rule** — a string past its `HasMaxLength` (`Rules.TooLong`), a decimal with more whole digits than its
   `HasPrecision(p, s)` leaves (`ValidationDigits`, now worded for a column; digits past the scale are still rounded by the

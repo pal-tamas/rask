@@ -27,7 +27,7 @@ quick-fix, so the build lists every site; this table is what each one becomes.
 | `RaskValidation.RegisterRequiredFields` / `RegisterFieldRules` in an app's static constructor | A typed id or value object held without `?` on the model, and its rules in its type or `Rules()`. Still compiles, hidden: it is for generated code. |
 | A thrown `System.ComponentModel.DataAnnotations.ValidationException` turned into field failures | Throw `UnprocessableContent` / `FieldsRefused`. |
 | `AddValidation(o => o.LocalizerProvider = …)` resource keys (`RequiredAttribute_Error`, …) | Nothing to translate: the sentences are the value objects' and `Rules`' RaskString keys. |
-| RaskString `ValidationLength`, `ValidationTooMany`, `ValidationTooFew`, `ValidationCount`, `ValidationBetween`, `ValidationUrl`, `ValidationCreditCard`, `ValidationMatch`, `ValidationNotAllowed`, `ValidationInvalid`, `ValidationAboveAndAtMost`, `ValidationAtLeastAndBelow`, `ValidationAboveAndBelow`, `ValidationAbove`, `ValidationBelow`, `ValidationExactLength` | Delete the catalog entry; nothing says them now. |
+| RaskString `ValidationLength`, `ValidationTooMany`, `ValidationTooFew`, `ValidationCount`, `ValidationBetween`, `ValidationUrl`, `ValidationCreditCard`, `ValidationMatch`, `ValidationNotAllowed`, `ValidationInvalid`, `ValidationAboveAndAtMost`, `ValidationAtLeastAndBelow`, `ValidationAboveAndBelow`, `ValidationAbove`, `ValidationBelow`, `ValidationExactLength`, `ValidationBase64` | Delete the catalog entry; nothing says them now. |
 
 A save now checks a bare column too: a string past `HasMaxLength`, a decimal with more whole digits than
 `HasPrecision(p, s)` leaves, and a null in a NOT NULL string column are refused under the field before anything is
