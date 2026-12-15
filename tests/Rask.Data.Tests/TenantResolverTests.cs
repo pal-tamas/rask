@@ -521,7 +521,7 @@ public sealed class TenantResolverTests : IDisposable
         }
 
         await database.Context.Database.ExecuteSqlAsync(
-            $"INSERT INTO destinations (name, tenant_id) VALUES ('Nowhere', NULL)", TestContext.Current.CancellationToken);
+            $"INSERT INTO destinations (name, tenant_id, version) VALUES ('Nowhere', NULL, 1)", TestContext.Current.CancellationToken);
 
         return budapest.Id;
     }
