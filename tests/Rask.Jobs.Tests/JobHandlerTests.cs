@@ -25,8 +25,7 @@ public sealed class ExplicitJobHandlerJobHandler(Recorder recorder) : IJobHandle
 }
 
 /// <summary>
-/// <c>IJobHandler&lt;TJob&gt;</c> is found by the build and run by the processor exactly like the
-/// <c>ICommandHandler&lt;TJob&gt;</c> the other tests here use.
+/// <c>IJobHandler&lt;TJob&gt;</c> is found by the build and run by the processor, its <c>Handle</c> public or explicit.
 /// </summary>
 public sealed class JobHandlerTests
 {

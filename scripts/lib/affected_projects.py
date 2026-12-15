@@ -136,97 +136,100 @@ def owning_project(rel: str, project_dirs: dict[str, Path]) -> Path | None:
     return None
 
 
-def main() -> None:
-    root = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else Path.cwd()
+class Full(Exception):
+    """A change this script refuses to narrow; the message is the reason."""
 
-    changed = [line.strip().replace("\\", "/") for line in sys.stdin if line.strip()]
-    if not changed:
-        sys.stdout.write("FULL\tno changed files were supplied\n")
-        sys.exit(0)
 
-    for rel in changed:
+class Graph:
+    """The project graph of one checkout: who depends on whom, and who reads which file outside itself.
+
+    Built once; `reach` answers the question this script exists for, and scripts/lib/test_cache.py asks the
+    inverse of it (which files can reach a given project) without a second graph that could drift from this one.
+    """
+
+    def __init__(self, root: Path):
+        self.root = root
+        projects = find_projects(root)
+        if not projects:
+            raise Full("no projects were found to scope against")
+        self.projects = sorted(str(p.relative_to(root)).replace("\\", "/") for p in projects)
+
+        # dir (repo-relative, forward slashes) -> project path
+        self.project_dirs: dict[str, Path] = {}
+        for p in projects:
+            self.project_dirs[str(p.parent.relative_to(root)).replace("\\", "/")] = p
+
+        # Edges. referenced -> {projects that depend on it}
+        self.dependents: dict[str, set[str]] = {}
+        # A source directory linked into a project by <Compile Include="..\..."/>.
+        self.linked_dirs: list[tuple[str, str]] = []  # (directory, dependent project key)
+        # A file a test reads at runtime, declared by <RaskTestReads/>, matched exactly.
+        self.test_reads: list[tuple[re.Pattern[str], str]] = []
+
+        for p in projects:
+            key = str(p.relative_to(root)).replace("\\", "/")
+            try:
+                text = p.read_text(encoding="utf-8", errors="replace")
+            except OSError:
+                raise Full(f"{key} could not be read")
+
+            for inc in item_includes(text, "ProjectReference"):
+                target = (p.parent / inc.replace("\\", "/")).resolve()
+                try:
+                    tkey = str(target.relative_to(root)).replace("\\", "/")
+                except ValueError:
+                    continue
+                self.dependents.setdefault(tkey, set()).add(key)
+
+            project_dir = str(p.parent.relative_to(root)).replace("\\", "/")
+
+            for tag in ("Compile", "EmbeddedResource", "None", "Content", "AdditionalFiles"):
+                for inc in item_includes(text, tag):
+                    norm = inc.replace("\\", "/")
+                    if not norm.startswith(".."):
+                        continue  # a file inside the project itself; the owning-project rule covers it
+                    # Cut the glob off: everything before the first wildcard (or MSBuild property) segment.
+                    segments = norm.split("/")
+                    keep = []
+                    for s in segments:
+                        if "*" in s or "?" in s or "$(" in s:
+                            break
+                        keep.append(s)
+                    target = repo_relative(project_dir, "/".join(keep))
+                    if len(keep) == len(segments) and "." in keep[-1]:
+                        parent = os.path.dirname(target)
+                        # A concrete file: depend on its directory — unless that is the repo root, where
+                        # "its directory" would be every file there is; there, the file itself.
+                        target = parent if parent else target
+                    if target.startswith("../") or target == "..":
+                        continue
+                    self.linked_dirs.append((target, key))
+
+            for inc in item_includes(text, "RaskTestReads"):
+                target = repo_relative(project_dir, inc)
+                if not target.startswith("../"):
+                    self.test_reads.append((glob_regex(target), key))
+
+        # An edge no csproj names: Directory.Build.targets gives every test project the test-name analyzer (RASK116), so
+        # a change to its rule recompiles, and re-checks, every one of them.
+        test_names = "tests/Rask.TestNames.Analyzer/Rask.TestNames.Analyzer.csproj"
+        for key in self.projects:
+            if key.startswith("tests/") and key.endswith(".Tests.csproj"):
+                self.dependents.setdefault(test_names, set()).add(key)
+
+    def direct(self, rel: str) -> set[str]:
+        """The projects one changed file reaches before the closure; raises Full when it cannot be narrowed."""
         for pattern, reason in FULL_RUN_PATTERNS:
             if pattern.search(rel):
-                full(f"{rel} is {reason}")
+                raise Full(f"{rel} is {reason}")
 
-    projects = find_projects(root)
-    if not projects:
-        full("no projects were found to scope against")
-
-    # dir (repo-relative, forward slashes) -> project path
-    project_dirs: dict[str, Path] = {}
-    for p in projects:
-        project_dirs[str(p.parent.relative_to(root)).replace("\\", "/")] = p
-
-    # Edges. referenced -> {projects that depend on it}
-    dependents: dict[str, set[str]] = {}
-    # A source directory linked into a project by <Compile Include="..\..."/>.
-    linked_dirs: list[tuple[str, str]] = []  # (directory, dependent project key)
-    # A file a test reads at runtime, declared by <RaskTestReads/>, matched exactly.
-    test_reads: list[tuple[re.Pattern[str], str]] = []
-
-    for p in projects:
-        key = str(p.relative_to(root)).replace("\\", "/")
-        try:
-            text = p.read_text(encoding="utf-8", errors="replace")
-        except OSError:
-            full(f"{key} could not be read")
-
-        for inc in item_includes(text, "ProjectReference"):
-            target = (p.parent / inc.replace("\\", "/")).resolve()
-            try:
-                tkey = str(target.relative_to(root)).replace("\\", "/")
-            except ValueError:
-                continue
-            dependents.setdefault(tkey, set()).add(key)
-
-        project_dir = str(p.parent.relative_to(root)).replace("\\", "/")
-
-        for tag in ("Compile", "EmbeddedResource", "None", "Content", "AdditionalFiles"):
-            for inc in item_includes(text, tag):
-                norm = inc.replace("\\", "/")
-                if not norm.startswith(".."):
-                    continue  # a file inside the project itself; the owning-project rule covers it
-                # Cut the glob off: everything before the first wildcard (or MSBuild property) segment.
-                segments = norm.split("/")
-                keep = []
-                for s in segments:
-                    if "*" in s or "?" in s or "$(" in s:
-                        break
-                    keep.append(s)
-                target = repo_relative(project_dir, "/".join(keep))
-                if len(keep) == len(segments) and "." in keep[-1]:
-                    parent = os.path.dirname(target)
-                    # A concrete file: depend on its directory — unless that is the repo root, where
-                    # "its directory" would be every file there is; there, the file itself.
-                    target = parent if parent else target
-                if target.startswith("../") or target == "..":
-                    continue
-                linked_dirs.append((target, key))
-
-        for inc in item_includes(text, "RaskTestReads"):
-            target = repo_relative(project_dir, inc)
-            if not target.startswith("../"):
-                test_reads.append((glob_regex(target), key))
-
-    # An edge no csproj names: Directory.Build.targets gives every test project the test-name analyzer (RASK116), so
-    # a change to its rule recompiles, and re-checks, every one of them.
-    test_names = "tests/Rask.TestNames.Analyzer/Rask.TestNames.Analyzer.csproj"
-    for p in projects:
-        key = str(p.relative_to(root)).replace("\\", "/")
-        if key.startswith("tests/") and key.endswith(".Tests.csproj"):
-            dependents.setdefault(test_names, set()).add(key)
-
-    affected: set[str] = set()
-    for rel in changed:
-        readers = {dependent for tdir, dependent in linked_dirs if rel == tdir or rel.startswith(tdir + "/")}
-        readers |= {reader for pattern, reader in test_reads if pattern.match(rel)}
-        affected |= readers
+        readers = {dependent for tdir, dependent in self.linked_dirs if rel == tdir or rel.startswith(tdir + "/")}
+        readers |= {reader for pattern, reader in self.test_reads if pattern.match(rel)}
 
         if not rel.startswith(PROJECT_ROOTS):
             if readers:
-                continue  # CHANGELOG.md, docs/, llms.txt: exactly the projects that read it
-            full(f"{rel} is outside src/ and tests/, and no project declares reading it")
+                return readers  # CHANGELOG.md, docs/, llms.txt: exactly the projects that read it
+            raise Full(f"{rel} is outside src/ and tests/, and no project declares reading it")
 
         # The template trees hold no project of their own: they are embedded into the CLI, which is
         # what has to rebuild (and be retested) when one of them changes. Without this they map to
@@ -235,22 +238,50 @@ def main() -> None:
         if rel.startswith("src/Rask.Templates/"):
             # The csproj, not the directory: everything downstream passes these straight to MSBuild,
             # which answers MSB3202 ("project file was not found") for a directory.
-            affected.add("src/Rask.Cli/Rask.Cli.csproj")
-            continue
+            return readers | {"src/Rask.Cli/Rask.Cli.csproj"}
 
-        owner = owning_project(rel, project_dirs)
+        owner = owning_project(rel, self.project_dirs)
         if owner is None:
-            full(f"{rel} belongs to no project (a source-linked or shared file)")
-        affected.add(str(owner.relative_to(root)).replace("\\", "/"))
+            raise Full(f"{rel} belongs to no project (a source-linked or shared file)")
+        return readers | {str(owner.relative_to(self.root)).replace("\\", "/")}
 
-    # Transitive closure over "is depended upon by".
-    queue = list(affected)
-    while queue:
-        current = queue.pop()
-        for dep in dependents.get(current, ()):
-            if dep not in affected:
-                affected.add(dep)
-                queue.append(dep)
+    def closure(self, start: set[str]) -> set[str]:
+        """Transitive closure over "is depended upon by"."""
+        affected = set(start)
+        queue = list(affected)
+        while queue:
+            current = queue.pop()
+            for dep in self.dependents.get(current, ()):
+                if dep not in affected:
+                    affected.add(dep)
+                    queue.append(dep)
+        return affected
+
+    def reach(self, changed: list[str]) -> set[str]:
+        """Every project a change to these files can reach; raises Full when it cannot be narrowed."""
+        # Every FULL pattern first, as before: the reason printed names the import, not a later file.
+        for rel in changed:
+            for pattern, reason in FULL_RUN_PATTERNS:
+                if pattern.search(rel):
+                    raise Full(f"{rel} is {reason}")
+        affected: set[str] = set()
+        for rel in changed:
+            affected |= self.direct(rel)
+        return self.closure(affected)
+
+
+def main() -> None:
+    root = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else Path.cwd()
+
+    changed = [line.strip().replace("\\", "/") for line in sys.stdin if line.strip()]
+    if not changed:
+        sys.stdout.write("FULL\tno changed files were supplied\n")
+        sys.exit(0)
+
+    try:
+        affected = Graph(root).reach(changed)
+    except Full as reason:
+        full(str(reason))
 
     for key in sorted(affected):
         sys.stdout.write(key + "\n")

@@ -1,12 +1,14 @@
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Rask.Cqrs;
 
 namespace Rask.Wasm;
 
-// Points the app's [OffThread] messages at a worker, on a page in a browser. Anywhere else — the build's prerender pass,
-// this package's own tests — there is no worker, and the handlers run where they are, as they always did.
+// Points the app's [OffThread] calls at a worker, on a page in a browser. Anywhere else — the build's prerender pass,
+// this package's own tests — there is no worker, and the methods run where they are called, as they always did.
+//
+// The interceptor at each call site reads RemoteContractRegistry.OffThread when it is called, so the worker is reached
+// from the first page on, before the container (or any hosted service) exists.
 internal static class OffThreadWiring
 {
     internal static void Add(IServiceCollection services, OffThreadOptions options)
@@ -16,13 +18,13 @@ internal static class OffThreadWiring
             return;
         }
 
-        services.TryAddSingleton(static sp =>
-            new OffThreadDispatch(sp, BrowserOffThreadChannel.Instance, OffThreadDispatch.DefaultGrace));
-        OffThreadInvokers.Install();
+        var dispatch = RemoteContractRegistry.OffThread as OffThreadDispatch
+                       ?? new OffThreadDispatch(BrowserOffThreadChannel.Instance, OffThreadDispatch.DefaultGrace);
+        RemoteContractRegistry.OffThread = dispatch;
 
         if (options.Warm)
         {
-            services.AddHostedService<Warming>();
+            services.AddHostedService(_ => new Warming(dispatch));
         }
     }
 

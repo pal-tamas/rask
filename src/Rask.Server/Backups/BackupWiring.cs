@@ -18,10 +18,22 @@ internal static class BackupWiring
     /// <summary>SQL Server's own backup directory: where it writes unless told otherwise, and where the staging mount goes.</summary>
     internal const string SqlServerStaging = "/var/opt/mssql/backup";
 
-    /// <summary>Wires backups for <paramref name="provider"/>; nothing for a provider that has none yet.</summary>
+    /// <summary>
+    /// Wires backups for <paramref name="provider"/>: on SQL Server the app's own; on PostgreSQL only where the database is
+    /// (<see cref="DatabaseWhere"/>), since the box takes its backups — the cluster's WAL archive and the server's own tools
+    /// (<c>rask db backup --remote</c>, docs/database-backups.md); nothing on SQLite.
+    /// </summary>
     internal static void Add(IServiceCollection services, IConfiguration configuration, RaskDatabaseProvider provider)
     {
-        if (provider != RaskDatabaseProvider.SqlServer)
+        if (provider is not (RaskDatabaseProvider.SqlServer or RaskDatabaseProvider.Postgres))
+        {
+            return;
+        }
+
+        // Read when asked (rask db where, or a backup command answering that the box takes them), not at start: an app
+        // whose connection string names no server still starts, and says why only to the command that needs it.
+        services.TryAddSingleton(sp => DatabaseWhere.Of(provider, sp.GetRequiredService<IConfiguration>()["Rask:ConnectionStrings:App"]));
+        if (provider == RaskDatabaseProvider.Postgres)
         {
             return;
         }

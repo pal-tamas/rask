@@ -42,14 +42,21 @@ trap 'rm -f "$build_log"; rask_lane_release' EXIT
 
 project=tests/Rask.Wasm.E2E.Tests
 # Release for both, because the host serves the publish of the configuration its own assembly was built in.
-# WasmBuildNative=false for the reason run-e2e-local.sh gives: one WASM build mode, so the fingerprinted runtime assets
-# and the boot import map's hashes cannot drift apart in a shared obj/. Serial, because a WASM publish builds Rask.Core
-# twice. MinVerSkip=true like every other gate, and no analyzers like every other browser gate: the unit gate's `build`
-# part runs them (run-e2e-local.sh).
+# NATIVE-LINKED (no -p:WasmBuildNative=false, unlike run-e2e-local.sh): the fixture's Rask.Data page (DataPage.cs) runs
+# EF Core on SQLite, and without the relink e_sqlite3 is not in the bundle and every database call fails. That is also
+# the proof a trimmed Rask.Data publish runs in a browser. The fixture is the only thing this gate publishes, and the
+# journey project's build does not touch it, so there is one WASM build mode here and no fingerprint drift. Serial,
+# because a WASM publish builds Rask.Core twice. MinVerSkip=true like every other gate, and no analyzers like every
+# other browser gate: the unit gate's `build` part runs them (run-e2e-local.sh).
+if ! dotnet workload list 2>/dev/null | grep -q '^wasm-tools'; then
+  echo "run-wasm-e2e-local: the wasm-tools workload is not installed, and without it e_sqlite3 is not linked" >&2
+  echo "                    into the fixture. Install it: dotnet workload install wasm-tools" >&2
+  exit 1
+fi
 echo "==> Publish the WASM fixture the journeys serve (Release)"
 build_status=0
 dotnet publish tests/Rask.Wasm.Fixture.Wasm/Rask.Wasm.Fixture.Wasm.csproj -c Release -m:"${RASK_BUILD_SLOTS:-1}" \
-  -p:WasmBuildNative=false -p:MinVerSkip=true -p:RunAnalyzers=false --nologo 2>&1 \
+  -p:MinVerSkip=true -p:RunAnalyzers=false --nologo 2>&1 \
   | tee "$build_log" || build_status=$?
 
 if [ "$build_status" -eq 0 ]; then

@@ -22,19 +22,20 @@ public sealed class CqrsDispatchGenerator : IIncrementalGenerator
 {
     private const string Namespace = "Rask.Cqrs";
 
-    private static readonly DiagnosticDescriptor Rask028 = new(
+    internal static readonly DiagnosticDescriptor Rask028 = new(
         "RASK028",
         "Ambiguous request handler",
-        "Request type '{0}' is handled by more than one handler, and a query or command must have exactly one — keep one and delete the others, or give each its own request type",
+        "Request type '{0}' is handled by more than one handler, and a query, command or job must have exactly one — keep one and delete the others, or give each its own request type",
         DiagnosticHelp.Category,
         DiagnosticSeverity.Error,
         true,
-        description: "The dispatcher maps each request type to exactly one handler, so two handlers for the same query "
-                     + "or command would make dispatch non-deterministic. Reported on each competing handler. "
+        description: "The dispatcher maps each request type to exactly one handler, and the job processor each job type, so "
+                     + "two handlers for the same query, command or job would make it non-deterministic. Reported on each "
+                     + "competing handler. "
                      + "Events are exempt: an IEvent may have any number of handlers.",
         helpLinkUri: DiagnosticHelp.Link("RASK028"));
 
-    private static readonly DiagnosticDescriptor Rask029 = new(
+    internal static readonly DiagnosticDescriptor Rask029 = new(
         "RASK029",
         "Action cannot be registered",
         "Action '{0}' {1}; it is skipped, so dispatching its request will throw at runtime — {2}",
@@ -153,12 +154,19 @@ public sealed class CqrsDispatchGenerator : IIncrementalGenerator
 
     // RASK101: every authorization attribute on this handler that Declared() below — and the codec, for the wire —
     // will not read. A derived one on the class or a base class, and anything at all on Handle.
-    private static IEnumerable<IgnoredAuthorization> Ignored(INamedTypeSymbol handler, System.Threading.CancellationToken ct)
+    private static IEnumerable<IgnoredAuthorization> Ignored(INamedTypeSymbol handler, System.Threading.CancellationToken ct) =>
+        UnreadAuthorizationOf(handler, ct).Select(static u => new IgnoredAuthorization(u.Attribute, u.On, u.Why, LocationInfo.From(u.Where)));
+
+    /// <summary>
+    ///     RASK101's findings on <paramref name="handler" />: every authorization attribute nothing reads — a derived one on
+    ///     the class or a base class, and anything at all on <c>Handle</c> — with where it is written.
+    /// </summary>
+    internal static IEnumerable<(string Attribute, string On, string Why, Location? Where)> UnreadAuthorizationOf(
+        INamedTypeSymbol handler, System.Threading.CancellationToken ct)
     {
         foreach (var (attribute, on) in CqrsCodecGenerator.UnreadAuthorization(handler))
         {
-            yield return new IgnoredAuthorization(
-                attribute.AttributeClass!.Name, on.Name, CqrsCodecGenerator.NotReadable, Written(attribute, handler, ct));
+            yield return (attribute.AttributeClass!.Name, on.Name, CqrsCodecGenerator.NotReadable, Written(attribute, handler, ct));
         }
 
         for (var current = handler; current is not null; current = current.BaseType)
@@ -169,8 +177,7 @@ public sealed class CqrsDispatchGenerator : IIncrementalGenerator
                              CqrsCodecGenerator.IsReadAuthorization(a.AttributeClass) ||
                              CqrsCodecGenerator.IsUnreadAuthorization(a.AttributeClass)))
                 {
-                    yield return new IgnoredAuthorization(
-                        attribute.AttributeClass!.Name, current.Name + ".Handle", OnHandle, Written(attribute, handler, ct));
+                    yield return (attribute.AttributeClass!.Name, current.Name + ".Handle", OnHandle, Written(attribute, handler, ct));
                 }
             }
         }
@@ -179,8 +186,8 @@ public sealed class CqrsDispatchGenerator : IIncrementalGenerator
     private const string OnHandle = "authorization is read from the handler class, never from its Handle method — move it there";
 
     // Where the attribute is written; the handler itself when a base class in another assembly carries it.
-    private static LocationInfo? Written(AttributeData attribute, INamedTypeSymbol handler, System.Threading.CancellationToken ct) =>
-        LocationInfo.From(attribute.ApplicationSyntaxReference?.GetSyntax(ct).GetLocation()) ?? LocationInfo.From(handler);
+    private static Location? Written(AttributeData attribute, INamedTypeSymbol handler, System.Threading.CancellationToken ct) =>
+        attribute.ApplicationSyntaxReference?.GetSyntax(ct).GetLocation() ?? handler.Locations.FirstOrDefault(static l => l.IsInSource);
 
     private static HandlerModel? Handler(INamedTypeSymbol symbol, INamedTypeSymbol iface, Compilation compilation)
     {
@@ -200,6 +207,14 @@ public sealed class CqrsDispatchGenerator : IIncrementalGenerator
         }
 
         var args = iface.TypeArguments;
+
+        // A job is no command: ICommandHandler<TJob> does not compile (CS0311), and RASK349 says to write IJobHandler<TJob>.
+        // Registering it here would only add errors in generated code to the one that matters.
+        if (kind is HandlerKind.CommandVoid or HandlerKind.CommandResult && IsJob(args[0]))
+        {
+            return null;
+        }
+
         var requestFqn = Fqn(args[0], compilation);
         var resultFqn = kind switch
         {
@@ -224,13 +239,27 @@ public sealed class CqrsDispatchGenerator : IIncrementalGenerator
 
     // What the handler's [Authorize] asks, for local dispatch to hold a caller to. Nothing when it carries none, or
     // carries [AllowAnonymous], which is never checked.
-    private static AuthorizationModel? Declared(INamedTypeSymbol handler)
+    private static AuthorizationModel? Declared(INamedTypeSymbol handler) =>
+        DeclaredAuthorization(handler) is { } declared
+            ? new AuthorizationModel(new EquatableArray<string>(declared.RoleSets), new EquatableArray<string>(declared.Policies))
+            : null;
+
+    /// <summary>
+    ///     What <paramref name="handler" />'s <c>[Authorize]</c> asks — its role sets and policies — or null when it carries
+    ///     none, or carries <c>[AllowAnonymous]</c>, which is never checked.
+    /// </summary>
+    internal static (string[] RoleSets, string[] Policies)? DeclaredAuthorization(INamedTypeSymbol handler)
     {
         var declared = CqrsCodecGenerator.Authorization(handler);
         return declared.Authorize && !declared.AllowAnonymous
-            ? new AuthorizationModel(new EquatableArray<string>(declared.RoleSets.ToArray()), new EquatableArray<string>(declared.Policies.ToArray()))
+            ? (declared.RoleSets.ToArray(), declared.Policies.ToArray())
             : null;
     }
+
+    /// <summary>Whether <paramref name="type" /> is a <c>Rask.Jobs.IJob</c>.</summary>
+    internal static bool IsJob(ITypeSymbol type) =>
+        type.AllInterfaces.Any(static i => i is { Name: "IJob", Arity: 0 } &&
+                                           string.Equals(i.ContainingNamespace?.ToDisplayString(), "Rask.Jobs", StringComparison.Ordinal));
 
     private static readonly EquatableArray<HandlerModel> NoHandlers = new(Array.Empty<HandlerModel>());
 
@@ -253,7 +282,7 @@ public sealed class CqrsDispatchGenerator : IIncrementalGenerator
     // production failure — the handler is skipped, so dispatching its request throws — and a warning you
     // can miss, telling you a crash is coming and not how to avoid it, is the worst shape a diagnostic
     // has (#608).
-    private static (string Problem, string Remedy)? DescribeRegisterability(
+    internal static (string Problem, string Remedy)? DescribeRegisterability(
         INamedTypeSymbol symbol,
         ImmutableArray<ITypeSymbol> typeArguments)
     {
@@ -634,7 +663,7 @@ public sealed class CqrsDispatchGenerator : IIncrementalGenerator
     // Through GeneratedModelShape so a handler answering with a Rask.Data entity's generated model names it
     // in full. This generator cannot see that model — it is generated in the same compilation — so it is an
     // error type here, whose display string is the bare name that does not bind from the generated file.
-    private static string Fqn(ITypeSymbol symbol, Compilation compilation) =>
+    internal static string Fqn(ITypeSymbol symbol, Compilation compilation) =>
         GeneratedModelShape.DisplayName(symbol, FqnFormat, compilation);
 
     private enum HandlerKind

@@ -9,8 +9,9 @@ whole story for a Rask app: where they live, how they reach the server, and what
 > *names* of the variables your app needs and refuses to deploy without them.
 
 > **A secret the app stores** — a partner's API key a user types in, kept on a row — is a different thing: declare it
-> `Secret<T>` on the aggregate and it is stored encrypted with the host's key ring, never shown and never sent to a
-> browser. See [Secrets in the data model](domain.md#secrets-secrett).
+> `record PartnerKey(string Value) : Secret` and hold it on the aggregate: it is stored encrypted with the host's key
+> ring, never shown and never sent to a browser. See [Secrets the app stores](#secrets-the-app-stores) and
+> [Passwords and secrets in the data model](domain.md#passwords-and-secrets-password-and-secret).
 
 ## Reading a secret in your app
 
@@ -103,6 +104,40 @@ Being explicit, because "secret management" means a lot of different things:
 For a single-operator product this is usually the right amount of machinery. If you outgrow it, the
 environment-variable interface is the standard one — any secret store that can populate env vars at deploy
 time drops in without changing your app.
+
+## Secrets the app stores
+
+A key a person types into the app, or one the app hands a partner, lives in the database, not in the environment.
+Three values cover it, and the choice between them is a security decision:
+
+| | `Secret` | `Password` | `SecretToken` (Rask.Auth) |
+|---|---|---|---|
+| For | a key the app **sends on** (a partner's API key) | a password a **person** chooses | a token the app **hands out and checks** |
+| Stored as | ASP.NET Core Data Protection ciphertext | a salted, slow hash (PBKDF2) | SHA-256 of the token, 64 hex characters |
+| Read back | `key.Reveal()`, in the one place it is used | never: `password.Matches(typed)` | never: compared with `SecretToken.Of(presented)` |
+| Found by | never in a query ([RASK168](diagnostics.md#rask168)): every write is a new ciphertext | never | `Where(k => k.Token == SecretToken.Of(presented))` |
+
+None is ever printed or logged (`••••` everywhere), sent to a browser, or prefilled into a form; a `Secret` is written to
+JSON as `"••••"` and never read from it. Nothing here is home-made cryptography: the ciphertext is Data Protection's, the
+hashes .NET's, and every comparison of a secret's bytes constant-time.
+
+**The key ring.** A Rask server keeps its Data Protection keys on its volume (`rask deploy` persists them). Data
+Protection makes a new key every 90 days and keeps the old ones, so a rotation needs nothing: what an old key wrote still
+opens, and the next write uses the new key.
+
+- **Back the ring up with the database.** A ciphertext opens only with the key that wrote it: a restored database
+  without its ring has secrets nobody can read — the partners' keys must then be typed in again.
+- **Revoking a key** (a leaked ring): first make a new key and wait until the ring writes with it — Data Protection
+  keeps writing under the old default for a while, so every instance has the new key before it is used — then move
+  every secret to that key with a data step, `b.Data(() => Secrets.Reencrypt((Partner p) => p.ApiKey))`, and only then revoke — a ciphertext under a
+  revoked key no longer opens. A row that does not open stops the step before it writes anything.
+- **A column that held plain text** is moved in the migration that makes it a secret:
+  `b.Data(() => Secrets.Encrypt((Partner p) => p.ApiKey))` encrypts each row that does not open yet, so a second run
+  writes nothing, in the data step's transaction. A column of plain tokens that becomes a `SecretToken` is hashed the
+  same way, `b.Data(() => Secrets.Hash((ApiKey k) => k.Token))`: a row that already holds 64 lowercase hex characters
+  is taken for a hash and left (a token of that very shape cannot be told from its hash), and a token longer than the
+  64-character column does not fit it once the schema step has run. A secret inside a JSON column, or on a table keyed
+  by several columns, is moved by a data step of the app's own. Rehearse it on a copy of production first.
 
 ## See also
 

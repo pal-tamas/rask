@@ -307,12 +307,12 @@ public sealed class PruneTests : IDisposable
     [Fact]
     public async Task A_prune_of_an_aggregate_with_a_ValidateDelete_fails_the_boot()
     {
-        GeneratedDomainRules.Add<CheckedRow>([], Array.Empty<ValidationAttribute>(), validate: null, validateDelete: static _ => AsyncEnumerable.Empty<Problem>(), words: null);
+        GeneratedDomainRules.Add<CheckedRow>([], Array.Empty<ValidationAttribute>(), saving: null, creating: null, updating: null, deleting: static _ => AsyncEnumerable.Empty<Problem>(), words: null);
         await using var app = App<CheckedPruneContext>();
 
         var refused = await Assert.ThrowsAsync<InvalidOperationException>(() => Start(app));
 
-        Assert.Contains("CheckedRow overrides DeletionRules()", refused.Message, StringComparison.Ordinal);
+        Assert.Contains("CheckedRow overrides Deleting()", refused.Message, StringComparison.Ordinal);
     }
 
     [Fact]

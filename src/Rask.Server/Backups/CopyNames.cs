@@ -43,9 +43,15 @@ internal static partial class CopyNames
     /// <summary>Whether <paramref name="name"/> can be written into SQL inside brackets or quotes as it is.</summary>
     public static bool IsPlain(string name) => Plain().IsMatch(name);
 
+    /// <summary>Whether <paramref name="host"/> is a plain host name (a container on the box's network): one token a shell takes as it is.</summary>
+    public static bool IsPlainHost(string host) => PlainHost().IsMatch(host);
+
     [GeneratedRegex("^(?:rehearsal|verify|restore|before)_[0-9]{14}$", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 1000)]
     private static partial Regex Shape();
 
     [GeneratedRegex("^[A-Za-z_][A-Za-z0-9_]{0,99}$", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 1000)]
     private static partial Regex Plain();
+
+    [GeneratedRegex("^[A-Za-z0-9][A-Za-z0-9_.-]{0,99}$", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 1000)]
+    private static partial Regex PlainHost();
 }

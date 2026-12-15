@@ -131,7 +131,7 @@ internal static class ReadModelShape
         List<ReadValueCollection> valueCollections,
         CancellationToken cancellationToken)
     {
-        // A password is never read back (RASK175 refuses storing one), and a secret is stored but never shown: the face
+        // A password is never read back (it is stored as its hash), and a secret is stored but never shown: the face
         // leaves both out.
         if (AggregateShape.IsPassword(NullableShape.Underlying(property.Type)) || AggregateShape.IsSecret(property.Type))
         {

@@ -8,31 +8,40 @@ using Rask.Generators.Shared;
 namespace Rask.Batteries.Generators.Analyzers;
 
 /// <summary>
-///     RASK203 — an aggregate or an entity declares <c>Validate()</c> or <c>ValidateDelete()</c> yielding problems: the
-///     convention Rask asked by name before <c>Rules()</c> and <c>DeletionRules()</c> became overrides of its bases, and that
-///     no save asks any more.
+///     RASK203 — a rule method of an aggregate or an entity under a name Rask no longer asks: <c>Rules()</c> (or the older
+///     <c>Validate()</c>), now <c>Saving()</c>; <c>ChangeRules()</c>, now <c>Updating(Changes changed)</c>;
+///     <c>DeletionRules()</c> (or an aggregate's <c>ValidateDelete()</c>), now <c>Deleting()</c>. A value object's
+///     <c>Rules()</c> keeps its name: a value has no lifecycle.
 /// </summary>
 /// <remarks>
-///     An error, so no rule goes unasked in silence. The quick-fix makes it <c>protected override async
-///     IAsyncEnumerable&lt;Problem&gt; Rules()</c> (<c>DeletionRules()</c>) and keeps its body, sync or awaited (Fix all).
+///     The hooks are named as the lifecycle events are, <c>-ing</c> before the save and <c>-ed</c> after it. An error, so no
+///     rule goes unasked in silence. The quick-fix renames it and keeps its body, sync or awaited (Fix all): a
+///     <c>ChangeRules()</c>'s <c>IsChanged(…)</c> becomes a question of <c>changed</c>, and a <c>Rules()</c> that asks
+///     <c>IsNew</c> or <c>IsChanged(…)</c> is split into <c>Saving()</c>, <c>Creating()</c> and <c>Updating(changed)</c> where
+///     that is mechanical. What it cannot move is RASK230's.
 /// </remarks>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class RetiredRuleConventionAnalyzer : DiagnosticAnalyzer
 {
     internal const string Id = "RASK203";
 
+    /// <summary>The diagnostic property that names the hook the method becomes.</summary>
+    internal const string HookProperty = "Hook";
+
     private const string ProblemType = "Rask.Values.Problem";
 
     private static readonly DiagnosticDescriptor Rask203 = new(
         Id,
-        "A rule method no save asks any more",
-        "'{0}.{1}()' is no longer asked by a save — Rask asks the override '{2}' of its base; rename it to that override (the quick-fix keeps its body)",
+        "A rule method Rask no longer asks",
+        "'{0}.{1}()' is no longer asked — Rask asks the override '{2}'; rename it to that override (the quick-fix keeps its body)",
         DiagnosticHelp.Category,
         DiagnosticSeverity.Error,
         isEnabledByDefault: true,
-        description: "An aggregate's or an entity's rules are overrides of Rask's bases: Rules() for what every save asks, "
-                     + "DeletionRules() for what every delete asks, each an IAsyncEnumerable<Problem> that may ask the store "
-                     + "(a body with no await needs none). A Validate() or ValidateDelete() found by its name is not asked.",
+        description: "The rule hooks are named as the lifecycle events are, -ing before the save and -ed after it: an "
+                     + "aggregate's or an entity's Saving() on every save, Creating() on insert, Updating(Changes changed) "
+                     + "on a change of a stored one and Deleting() on delete, each an IAsyncEnumerable<Problem> that may ask "
+                     + "the store. Rules(), ChangeRules(), DeletionRules(), Validate() and ValidateDelete() on an aggregate "
+                     + "or an entity are not asked.",
         helpLinkUri: DiagnosticHelp.Link(Id));
 
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } = ImmutableArray.Create(Rask203);
@@ -44,47 +53,41 @@ public sealed class RetiredRuleConventionAnalyzer : DiagnosticAnalyzer
         context.RegisterSymbolAction(Analyze, SymbolKind.Method);
     }
 
-    /// <summary>The override a retired rule method becomes, or null for a method that is none.</summary>
-    internal static string? OverrideOf(IMethodSymbol method)
+    /// <summary>The hook a retired rule method becomes, or null for a method that is none.</summary>
+    internal static string? HookOf(IMethodSymbol method)
     {
         if (method is not { IsStatic: false, IsGenericMethod: false, Parameters.Length: 0, ReturnType: INamedTypeSymbol { TypeArguments.Length: 1 } sequence } ||
             !string.Equals(sequence.TypeArguments[0].ToDisplayString(), ProblemType, StringComparison.Ordinal) ||
+            sequence.OriginalDefinition.ToDisplayString() is not ("System.Collections.Generic.IEnumerable<T>" or "System.Collections.Generic.IAsyncEnumerable<T>") ||
             !AggregateShape.IsMappedEntity(method.ContainingType))
         {
             return null;
         }
 
-        var awaited = sequence.OriginalDefinition.ToDisplayString() switch
+        return method.Name switch
         {
-            "System.Collections.Generic.IEnumerable<T>" => false,
-            "System.Collections.Generic.IAsyncEnumerable<T>" => true,
-            _ => (bool?)null,
-        };
-
-        var name = method.Name switch
-        {
-            "Validate" => "Rules",
-            "ValidateDelete" when AggregateShape.IsAggregate(method.ContainingType) => "DeletionRules",
+            "Validate" or "Rules" => "Saving",
+            "ChangeRules" => "Updating",
+            "DeletionRules" => "Deleting",
+            "ValidateDelete" when AggregateShape.IsAggregate(method.ContainingType) => "Deleting",
             _ => null,
         };
-
-        if (awaited is null || name is null)
-        {
-            return null;
-        }
-
-        return "protected override async IAsyncEnumerable<Problem> " + name + "()";
     }
+
+    /// <summary>The signature the hook is declared with.</summary>
+    internal static string Signature(string hook) =>
+        "protected override async IAsyncEnumerable<Problem> " + (string.Equals(hook, "Updating", StringComparison.Ordinal) ? "Updating(Changes changed)" : hook + "()");
 
     private static void Analyze(SymbolAnalysisContext context)
     {
         var method = (IMethodSymbol)context.Symbol;
-        if (OverrideOf(method) is not { } replacement)
+        if (HookOf(method) is not { } hook)
         {
             return;
         }
 
+        var properties = ImmutableDictionary<string, string?>.Empty.Add(HookProperty, hook);
         context.ReportDiagnostic(Diagnostic.Create(
-            Rask203, method.Locations.FirstOrDefault(), method.ContainingType.Name, method.Name, replacement));
+            Rask203, method.Locations.FirstOrDefault(), properties, method.ContainingType.Name, method.Name, Signature(hook)));
     }
 }

@@ -13,8 +13,16 @@ internal static class BackupCommands
     /// <summary>What a command exits with on an app whose database has no server backups: SQLite's are the CLI's file copy.</summary>
     internal const int NotHere = 4;
 
+    /// <summary>
+    /// What a command exits with on an app on PostgreSQL: the box takes its backups (the cluster's WAL archive, the server's
+    /// own tools), so the app did nothing and answered only where its database is (<see cref="DatabaseWhere.Line"/>), for
+    /// <c>rask db … --remote</c> to go to the box with.
+    /// </summary>
+    internal const int OnTheBox = 5;
+
     internal const string Help =
-        "  rask db backup [--label L]  Take a backup now (COPY_ONLY: the schedule's chain goes on) and send it.\n"
+        "  rask db where               Where the database is: provider=… server=… database=… (never a password).\n"
+        + "  rask db backup [--label L]  Take a backup now (COPY_ONLY: the schedule's chain goes on) and send it.\n"
         + "  rask db backups             List the backups at the destination (needs Rask__Backups__ReadSas on Azure Blob).\n"
         + "  rask db restore [--at T]    Restore the newest backup, or the moment T (UTC), beside the database, check it, swap\n"
         + "                              it in and keep the one it replaces. --dry-run says the plan and stops.\n"
@@ -25,12 +33,17 @@ internal static class BackupCommands
     /// <summary>Whether <paramref name="command"/> (past <c>rask</c>) is one of these.</summary>
     internal static bool Names(IReadOnlyList<string> command) =>
         command.Count >= 2 && string.Equals(command[0], "db", StringComparison.Ordinal)
-        && command[1] is "backup" or "backups" or "restore" or "verify-backup" or "copy" or "drop-copy";
+        && command[1] is "where" or "backup" or "backups" or "restore" or "verify-backup" or "copy" or "drop-copy";
 
     /// <summary>Runs <paramref name="command"/> (past <c>rask</c>); the exit code.</summary>
     internal static async Task<int> RunAsync(
         IServiceProvider services, IReadOnlyList<string> command, TextWriter output, TextWriter error, CancellationToken cancellationToken)
     {
+        if (await Where(services, command, output, error, cancellationToken).ConfigureAwait(false) is { } answered)
+        {
+            return answered;
+        }
+
         if (services.GetService<BackupRestorer>() is not { } restorer || services.GetService<BackupRunner>() is not { } runner)
         {
             await Say(
@@ -65,6 +78,55 @@ internal static class BackupCommands
             await error.WriteLineAsync($"rask db {command[1]} failed: {e.Message}".AsMemory(), cancellationToken).ConfigureAwait(false);
             return 1;
         }
+    }
+
+    /// <summary>
+    /// <c>rask db where</c>, and any backup command on an app on PostgreSQL (<see cref="OnTheBox"/>); null for a command
+    /// the app's own backups run.
+    /// </summary>
+    private static async Task<int?> Where(
+        IServiceProvider services, IReadOnlyList<string> command, TextWriter output, TextWriter error, CancellationToken cancellationToken)
+    {
+        var asked = command[1] is "where";
+        var onTheBox = services.GetService<BackupRunner>() is null;
+        if (!asked && !onTheBox)
+        {
+            return null;
+        }
+
+        DatabaseWhere? where;
+        try
+        {
+            where = services.GetService<DatabaseWhere>();
+        }
+        catch (InvalidOperationException e)
+        {
+            await Say(error, $"rask db {command[1]} failed: {e.Message}", cancellationToken).ConfigureAwait(false);
+            return 1;
+        }
+
+        if (where is null)
+        {
+            return asked ? await NoServer(error, cancellationToken).ConfigureAwait(false) : null;
+        }
+
+        // The line alone on stdout: the CLI parses it. On PostgreSQL the command itself is the box's, so nothing was done.
+        await Say(output, where.Line, cancellationToken).ConfigureAwait(false);
+        if (asked)
+        {
+            return 0;
+        }
+
+        await Say(error, $"On PostgreSQL the box takes this database's backups: run 'rask db {command[1]} --remote' from the app's directory.", cancellationToken)
+            .ConfigureAwait(false);
+        return OnTheBox;
+    }
+
+    private static async Task<int> NoServer(TextWriter error, CancellationToken cancellationToken)
+    {
+        await Say(error, "This app's database is no database server's (SQLite, or the database battery is off): there is no server to name.", cancellationToken)
+            .ConfigureAwait(false);
+        return NotHere;
     }
 
     private static async Task<int> BackUp(BackupRunner runner, Options options, TextWriter output, TextWriter error, CancellationToken cancellationToken)

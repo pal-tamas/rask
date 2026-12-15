@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Rask.Data.Tests;
 
 // Children edited from a form, as Rails' accepts_nested_attributes_for: the generated Update writes each row onto the child
-// its Id names, adds the rest and lets go of the unnamed; a child's own ChangeRules() and DeletionRules() are asked as a
+// its Id names, adds the rest and lets go of the unnamed; a child's own Updating(changed) and Deleting() are asked as a
 // save changes or lets go of it, under its row; two rows of one save that a unique index keeps apart are told under the
 // later.
 public sealed class NestedChildrenTests : IDisposable

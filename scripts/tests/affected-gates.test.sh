@@ -69,7 +69,6 @@ expect_lacks "a site page does not pack the CLI feed"              packaging src
 expect_has   "a site page reaches the site journeys"               site      src/Rask.Site/Program.cs
 expect_lacks "a site page does not reach the Rask.Server journeys" server    src/Rask.Site/Program.cs
 expect_has   "a journey edit reaches its own suite"                site      tests/Rask.Site.E2E.Tests/WasmExampleTests.cs
-expect_has   "the data demo reaches its journeys"                  datademo  src/Rask.Site.DataDemo/Program.cs
 expect_has   "a devtools fixture reaches the devtools journeys"    devtools  tests/Rask.DevTools.Fixture.Wasm/Program.cs
 expect_has   "the browser host reaches its own journeys"           wasm      src/Rask.Wasm/WasmLiveSession.cs
 expect_lacks "a server change does not reach them"                 wasm      src/Rask.Server/LiveSession.cs
@@ -96,6 +95,8 @@ expect_lacks "the kit's Tailwind input does not pack the CLI feed" packaging src
 expect_has   "the data layer reaches the provider servers"          providers src/Rask.Data/Db.cs
 expect_has   "a provider package reaches them"                      providers src/Rask.Postgres/PostgresOptions.cs
 expect_has   "the provider suite reaches itself"                    providers tests/Rask.Providers.E2E.Tests/ProviderLeg.cs
+expect_has   "the accounts reach the provider servers"                providers src/Rask.Auth/AccountKey.cs
+expect_has   "an auth key suite reaches itself"                     providers tests/Rask.Auth.IntKey.E2E.Tests/IntServer.cs
 expect_lacks "an ordinary core change does not start them"          providers src/Rask.Core/Component.cs
 expect_lacks "a site page does not start them"                      providers src/Rask.Site/Program.cs
 
@@ -210,7 +211,7 @@ wired "nightly pushes only after the build passed"   nightly.yml "if: needs\.pre
 wired "nightly waits on the analyzer shards by name"  scripts/lib/nightly_wait.sh 'startswith\("gates / analyzers "\)'
 wired "the build reads the shards from the list"    Directory.Build.targets 'scripts/lib/analyzer-shards\.txt'
 wired "...and refuses a shard the list does not name" Directory.Build.targets '<Error Text="RaskAnalyzerShard must be a shard'
-wired "every shard formats"                          scripts/run-unit-local.sh 'if \[ "\$unit_part" = "analyzers" \] \|\| \[ -n "\$analyzer_shard" \]; then'
+wired "every shard formats, and a car's build job"   scripts/run-unit-local.sh 'if \[ "\$unit_part" = "analyzers" \] \|\| \[ -n "\$analyzer_shard" \] \|\| \[ "\$analyze_changed" = 1 \]; then'
 wired "...its own share of a rule change"            scripts/run-unit-local.sh '^      rask_start_shard_format$'
 wired "...dealt by the shared deal"                  scripts/run-unit-local.sh 'rask_format_share "\$format_deal" "\$analyzer_shard"'
 wired "...whitespace over the whole share"           scripts/run-unit-local.sh 'dotnet format whitespace Rask\.slnx --verify-no-changes -v diag --include \$format_dirs \$format_files'
@@ -240,11 +241,12 @@ wired "a ci/release/** branch is never scoped"       ci.yml      '"\$REF" != ref
 wired "the gates ask affected_gates.py"              gates.yml   'scripts/lib/affected_gates\.py'
 wired "...in the lane ci.yml chose"                  gates.yml   'affected_gates\.py \. --lane "\$\{LANE:-full\}"'
 wired "ci.yml hands the lane to the gates"           ci.yml      '^      lane: \$\{\{ needs\.base\.outputs\.lane \}\}$'
-wired "a fast-lane car measures no coverage"         gates.yml   "RASK_COVERAGE: \\$\\{\\{ needs\\.plan\\.outputs\\.coverage == 'true'"
+wired "a fast-lane car's analyzer shards measure no coverage" gates.yml   "RASK_COVERAGE: .*needs\\.plan\\.outputs\\.coverage == 'true' && startsWith\\(matrix\\.gate\\.part \\|\\| '', 'analyzers-'\\)"
+wired "...while every unit shard does, for the cache"  gates.yml   "RASK_COVERAGE: \\$\\{\\{ \\(startsWith\\(matrix\\.gate\\.part \\|\\| '', 'unit-'\\) \\|\\|"
 wired "...and starts no coverage job"                gates.yml   "needs\\.plan\\.outputs\\.coverage == 'true' && \\(contains"
 wired "a newer push cancels a car's or a train's run" ci.yml     "cancel-in-progress: \\$\\{\\{ github\\.ref != 'refs/heads/main' && !startsWith\\(github\\.ref, 'refs/heads/ci/release/'\\) \\}\\}"
 wired "main never takes a car's fast run for proof"  scripts/lib/proven_by.sh '\.title == "lane"'
-wired "a release is never scoped"                    release.yml '^      set: all$'
+wired "a release runs every gate its commit has not passed" release.yml "^      set: \\$\\{\\{ needs\\.verified\\.outputs\\.push_run != '' && 'release' \\|\\| 'all' \\}\\}$"
 
 checked=$((checked + 1))
 if grep -qE '^      scope:' "$root/.github/workflows/release.yml"; then
@@ -379,8 +381,8 @@ fi
 
 # The site is published once, by a job only the gates that drive it wait for: those are planned apart.
 plans "no gate that waits for nothing drives the site"     'all(.[]; (.site // false) | not) and any(.[]; .part == "analyzers-1")' push "" ""
-plans "the small browser suites are two jobs, each running its parts in turn" \
-  '[.[] | select(.parts)] | length == 2 and all(.[]; (.run | split(" && ") | length) == 2 and (.when | split(" ") | length) == 2)' push "" ""
+plans "the small browser suites are one job, running its parts in turn" \
+  '[.[] | select(.parts)] | length == 1 and all(.[]; (.run | split(" && ") | length) == 2 and (.when | split(" ") | length) == 2)' push "" ""
 PLAN_OUTPUT=site_gates plans "the browser shards drive the published site" \
   'length > 0 and all(.[]; .site == true and .suite == "site" and (.name | startswith("browser E2E")))' push "" ""
 

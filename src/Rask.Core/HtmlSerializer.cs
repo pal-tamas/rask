@@ -891,6 +891,7 @@ internal static class HtmlSerializer
         using (LiveRenderContext.PushBoundaryOrNone(live, boundary))
         {
             var saved = html.Length;
+            var route = live?.Route;
             try
             {
                 Serialize(boundary.RenderForLive(), html);
@@ -901,6 +902,16 @@ internal static class HtmlSerializer
                 // cleanly. The guard prevents recursive catching of a fallback that itself
                 // throws — that escape bubbles to the next outer boundary instead.
                 html.Length = saved;
+
+                // The route the failed walk published goes with it. A page that threw NotFound as it rendered is
+                // answered by the app's not-found page, drawn by a Router that is the first of this walk again: left
+                // as the failed walk set it, the Router would take itself for one inside a page, draw the page that
+                // threw, and the exception would leave the boundary (a 404 with no page).
+                if (live is not null)
+                {
+                    live.Route = route;
+                }
+
                 boundary.Trip(ex, HeldHookFault.SourceOf(ex));
                 Serialize(boundary.RenderForLive(), html);
             }

@@ -97,7 +97,7 @@ public sealed partial class ValueObjectFactoryGenerator : IIncrementalGenerator
             new EquatableArray<string>([.. containers]),
             type.IsGenericType,
             AggregateShape.IsDateRange(type) ? DateRangeShape.Parameters : ReadParameters(ctx.SemanticModel, node, token),
-            ReadFacets(ctx.SemanticModel, node, token),
+            KindFacets(AggregateShape.TextKindOf(type), ReadFacets(ctx.SemanticModel, node, token)),
             ReadShape(ctx.SemanticModel, node, token),
             DateRangeShape.Of(type, node),
             ctx.SemanticModel.Compilation.GetTypeByMetadataName("Rask.Core.Forms.FieldShape") is not null,
@@ -212,6 +212,16 @@ public sealed partial class ValueObjectFactoryGenerator : IIncrementalGenerator
 
         return new ColumnFacets(maxLength, precision, scale);
     }
+
+    // A kind of text kept in a form of its own sets its column's length, which no argument declares: a tax number is its
+    // country and its national number, 15 characters at most (a Romanian CNP), so 16; an IBAN is 34 at most (ISO 13616).
+    private static ColumnFacets KindFacets(string? textKind, ColumnFacets declared) =>
+        textKind switch
+        {
+            "TaxNumber" => declared with { MaxLength = 16 },
+            "Iban" => declared with { MaxLength = 34 },
+            _ => declared,
+        };
 
     // What the record hands its base, as constants by parameter name: the base constructor's own defaults first —
     // `Email(Value)` is 254 characters at most without saying so — then each argument the record writes, which wins.

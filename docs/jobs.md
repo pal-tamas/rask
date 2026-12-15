@@ -24,12 +24,24 @@ if the process restarts, the work isn't lost, and a transient failure is retried
 to run. A job is a record marked `IJob`, and the work is an `IJobHandler<TJob>` — one per job type, found at
 build time, nothing to register. The worker hands each job it takes off the table to its handler.
 
-> **Under the hood a job travels as a [Rask.Cqrs](cqrs.md) command.** `IJob` derives from `ICommand` and
-> `IJobHandler<TJob>` from `ICommandHandler<TJob>`, so a job gets the dispatcher's pipeline (validation,
-> behaviors, `[Authorize]`) and its one-handler-per-type rule ([RASK028](diagnostics.md#rask028)). That is
-> also why a handler written as `ICommandHandler<TJob>` keeps working — it is the same registration under
-> the older name. Write `IJobHandler`; it says what the class is for. A job is never reachable over HTTP:
-> `IJob` is `[LocalOnly]`.
+> **A job stands alone.** The build registers each `IJobHandler<TJob>` with the job registry, and the processor
+> hands a job straight to it — no dispatcher, no pipeline, no reflection. One handler per job type
+> ([RASK028](diagnostics.md#rask028)). A job is no command: an `ICommandHandler<TJob>` never runs it and is the
+> error [RASK349](diagnostics.md#rask349), whose quick-fix writes `IJobHandler<TJob>`. A job is never reachable
+> over HTTP — nothing but `Jobs.Enqueue` / `Jobs.Run` in the app's own code writes one.
+>
+> **Its payload is checked when it is enqueued.** A job's `DataAnnotations` attributes and any
+> `AbstractValidator<TJob>` run at `Jobs.Enqueue` and `Jobs.Run` — the same validators a request goes through —
+> and an invalid job throws `UnprocessableContent` at the call, field by field, with no row written:
+>
+> ```csharp
+> public sealed record PrintLabels([property: Range(1, 500)] int Quantity) : IJob;
+>
+> await Jobs.Enqueue(new PrintLabels(0));    // throws UnprocessableContent { Quantity: "…" } — nothing is queued
+> ```
+>
+> The handler's `[Authorize]` decides who sees the job's work on the bell; the job itself runs as the user who
+> enqueued it, with the rights they still hold, and is never refused for them.
 
 ## Use
 
@@ -43,7 +55,6 @@ public sealed class SendWelcomeEmailHandler : IJobHandler<SendWelcomeEmail>
 }
 
 // Program.cs
-builder.Services.AddRaskCqrs();
 builder.Services.AddRaskJobs<AppDbContext>(o =>
 {
     o.Run<PurgeStaleCarts>().Every(1.Hour);
@@ -245,7 +256,7 @@ app.Configure(c => c.Jobs.Configure(o => o.Prune["QueuedMail"].Keep = 60.Days));
 or `Rask:Jobs:Prune:QueuedMail:Keep=60.00:00:00`, with `…:At` (`04:00`), `…:Every` (`00:30:00`) and `…:Off`
 (`true`) beside it. `Keep` is read at each run, so an edited setting applies on the next one; the schedule and `Off`
 are read at start. A name no prune answers to, or a `Keep` for a prune that reads none, fails the start. What it
-deletes, what it refuses at boot (`DeletionRules()`, a heard `XDeleted`, `LockedBy`) and what it does to a soft-deleted
+deletes, what it refuses at boot (`Deleting()`, a heard `XDeleted`, `LockedBy`) and what it does to a soft-deleted
 aggregate: [Pruning old rows](data-writes.md#pruning-old-rows).
 
 ### Rask's own retention
@@ -470,7 +481,7 @@ Jobs.Note($"{kept:N0} rows kept");                 // a line under a job that is
 
 - **`.ByTenant()`** (on `Enqueue`, `Run` and a batch, after `.Shown(…)`) reports the job to its tenant's other users —
   those who may run it themselves: who passes its handler's `[Authorize(Roles = …)]` / `[Authorize(Policy = …)]`, the
-  same check a dispatch of it makes. Never to another tenant (the reader's tenant is always the one their session is
+  same rule a request's `[Authorize]` states. Never to another tenant (the reader's tenant is always the one their session is
   in, never `Tenant.Across()`), never to nobody signed in. Unmarked, a job stays its enqueuer's alone. With no tenant in
   flight `.ByTenant()` throws at the enqueue, naming the call — there would be nobody to share it with.
 - **`Jobs.Warn(detail)`** ends the job *warned*: done, with the words as its `Detail`.
@@ -512,7 +523,7 @@ write a job for work that may roll back.
   the host that enqueued it, time-ordered across hosts — never a number the database hands out, so "oldest first"
   and the tie between two jobs due at the same instant are the order they were enqueued in.
 - **`JobProcessor<TContext>`** — a hosted `BackgroundService` that polls on `PollInterval` for **due** jobs
-  (`RunAt <= now`, oldest first), dispatches each through `IDispatcher` to its `IJobHandler`, and stamps
+  (`RunAt <= now`, oldest first), hands each to its `IJobHandler`, and stamps
   `ProcessedAt`. On failure it records the error, increments the attempt count, and pushes `RunAt` out by an
   **exponential backoff** (`BaseRetryDelay × 2^(attempts-1)`, capped at `MaxRetryDelay`), retrying until
   `MaxAttempts` — after which the job is left as a **dead letter** for inspection. A failing job never crashes
@@ -727,28 +738,15 @@ again. The processor logs `Job {Id} ({Type}) is a dead letter: …` and counts i
 ## Notes
 
 - **It runs in the browser too, unchanged.** The processor is a hosted service and the store is your EF Core
-  database, and both of those now exist on the WASM host: `AddHostedService` starts what it registers (see
-  [lifecycle.md](lifecycle.md#hosted-services)), and [`Rask.SQLite.Browser`](sqlite.md#sqlite-in-the-browser-wasm)
-  gives a browser app a real SQLite database that survives a reload. So `AddRaskJobs<AppDbContext>()` is the
-  same line on both hosts, and a job plus its handler compiles and runs on either:
-
-  ```csharp
-  host.Services.AddRaskBrowserSqlite("app");                       // the only browser-specific line
-  host.Services.AddDbContextFactory<AppDbContext>(o => o.UseSqlite(BrowserSqlite.ConnectionString("app")));
-  host.Services.AddRaskCqrs();
-  host.Services.AddRaskJobs<AppDbContext>();
-  ```
-
-  What differs is what the guarantees are worth. The lease still makes a job run on exactly one *runner*, but
-  in a browser that means one tab: `Rask.SQLite.Browser` elects a single owner, and the other tabs are not
-  peers sharing a queue — they have their own, unpersisted database. Durability is bounded by the snapshot
-  interval rather than by `SaveChangesAsync`, so a force-closed tab loses jobs queued since the last one.
-  And shutdown is best-effort: the browser does not wait for `pagehide`, so `StopAsync`'s lease hand-back
-  often does not land and the lease expiry is what recovers the batch.
+  database, and both of those exist on the WASM host: `AddHostedService` starts what it registers (see
+  [lifecycle.md](lifecycle.md#hosted-services)), and EF Core runs over SQLite in the tab
+  ([SQLite in the browser](sqlite.md#sqlite-in-the-browser-wasm)). So `AddRaskJobs<AppDbContext>()` is the
+  same line on both hosts. What differs is what the guarantees are worth: the database lasts as long as the
+  tab, so a job queued there is gone on reload, and each tab has its own queue.
 - **A job type must be a concrete, non-generic type the generated registry can name** — that is how a stored
   job is rehydrated without reflection. Skipped shapes: generic (or nested inside a generic), `file`-local,
   and `private`/`protected` at any level of its containing chain. Each is reported at build time as
-  [RASK035](diagnostics.md#rask035), so a job that could never be dispatched fails the build instead of
+  [RASK035](diagnostics.md#rask035), so a job that could never be run fails the build instead of
   dead-lettering in production. An abstract base carrying `IJob` is skipped silently; its concrete
   derivatives register as usual. Nesting inside a plain `static class` is fine, and the usual way to group
   a feature's jobs.

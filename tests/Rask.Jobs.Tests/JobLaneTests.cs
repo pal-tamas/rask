@@ -26,7 +26,7 @@ public sealed class LaneGate
         latches.GetOrAdd(tag, _ => new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously));
 }
 
-public sealed class LaneJobHandler(LaneGate lanes, Recorder recorder) : ICommandHandler<LaneJob>
+public sealed class LaneJobHandler(LaneGate lanes, Recorder recorder) : IJobHandler<LaneJob>
 {
     public async Task Handle(LaneJob command)
     {

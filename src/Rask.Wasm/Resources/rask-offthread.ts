@@ -1,9 +1,9 @@
-// The page's end of [OffThread] (Rask.Cqrs): one Web Worker running a second .NET runtime, started the first time a
-// message is sent to it. .NET imports this module lazily — JSHost.ImportAsync("rask.offthread", "../rask-offthread.js")
+// The page's end of [OffThread] (Rask.Wasm): one Web Worker running a second .NET runtime, started the first time a
+// call is sent to it. .NET imports this module lazily — JSHost.ImportAsync("rask.offthread", "../rask-offthread.js")
 // — so a page that never sends one never downloads it.
 //
 // Frames are ArrayBuffers in both directions, transferred rather than copied: the encoding is .NET's
-// (Rask.Cqrs/OffThreading/OffThreadFrame.cs), and this module only carries them. An answer goes back into .NET through
+// (Rask.Wasm/OffThread/OffThreadFrame.cs), and this module only carries them. An answer goes back into .NET through
 // the BrowserOffThreadChannel exports.
 
 interface MemoryView {

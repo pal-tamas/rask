@@ -3,7 +3,7 @@ namespace Rask.Jobs.Tests;
 /// <summary>Enqueues a <see cref="RecordJob" /> through the static facade, with nothing injected.</summary>
 public sealed record ChainJob(string Value) : IJob;
 
-public sealed class ChainJobHandler : ICommandHandler<ChainJob>
+public sealed class ChainJobHandler : IJobHandler<ChainJob>
 {
     public async Task Handle(ChainJob command) => await Jobs.Enqueue(new RecordJob(command.Value));
 }
