@@ -147,7 +147,7 @@ public sealed class ProblemAnswerTests
     {
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = environment });
         builder.WebHost.UseTestServer();
-        builder.Services.AddRask();
+        builder.AddRask();
         var app = builder.Build();
         app.MapPost("/external/api/throws", () => Throw(thrown));
         app.MapGet("/external/api/throws", () => Throw(thrown));

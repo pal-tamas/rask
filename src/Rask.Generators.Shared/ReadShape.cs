@@ -40,6 +40,9 @@ internal sealed record ReadShape(
     EquatableArray<ReadRelationship> Relationships,
     SymbolLocation? Location)
 {
+    /// <summary>The expression-bodied getters a query reads as their bodies, which the face carries too.</summary>
+    public EquatableArray<ReadGetter> Getters { get; init; } = new([]);
+
     /// <summary>
     ///     The <c>HasOne</c> and <c>BelongsToThrough</c> it declares: one row of another entity each, read through a path
     ///     found at emit.

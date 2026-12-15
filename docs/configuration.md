@@ -764,7 +764,7 @@ ASP.NET app [moving onto Rask a page at a time](routing.md#moving-an-existing-ap
 
 ```csharp
 var builder = WebApplication.CreateBuilder(args);
-builder.Services.AddRask(live => live.MaxSessions = 1000, server => server.CompressPageHtml = false);
+builder.AddRask(live => live.MaxSessions = 1000, server => server.CompressPageHtml = false);
 
 var app = builder.Build();
 app.UseAuthentication();   // before MapRask, when the app has a scheme (RASK024)

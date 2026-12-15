@@ -996,8 +996,7 @@
   }
 
   /* A toast never blocks a click on the page. The region (the popover host, in the top layer over the page) takes
-     no pointer event; only a toast does. And a toast is a card of its own height up to a cap, then it scrolls
-     inside itself, so a long sentence stays in its corner gutter rather than spread down the page body. */
+     no pointer event; only a toast does. */
   [data-ui-toast],
   [data-ui-toast-group] {
     pointer-events: none;
@@ -1005,6 +1004,12 @@
 
   [data-ui-toast-dialog] {
     pointer-events: auto;
+  }
+
+  /* A toast whose words are too many for a corner (UiToast marks it data-ui-toast-long) is capped and scrolls inside
+     itself, so a long sentence stays in its corner gutter rather than spread down the page body. Only those: Flux's
+     toast is overflow: visible, and every toast Flux shows is a short one (#1260). */
+  [data-ui-toast-dialog][data-ui-toast-long] {
     max-height: min(24rem, 50dvh);
     overflow-y: auto;
   }

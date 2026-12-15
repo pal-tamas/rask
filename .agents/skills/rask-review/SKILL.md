@@ -72,7 +72,7 @@ a job or event handler that writes, or a doc/template/site snippet that shows an
   (`partial record X(string Value) : Text(Value, MaxLength: n)`, `Number(...)`, a several-value
   record with `Validate()`) or typed ids; only `bool`/`enum` stay primitive. Construction is
   `X.Create`/`TryCreate`/`CreateOptional`, never `new X(...)` that skips the rule; a rule stated twice
-  (attribute + base, or a FluentValidation rule over a VO) is RASK181/RASK183.
+  (an attribute + base, or a hand check repeating the VO's rule) is RASK181/RASK183.
 - **Typed ids.** `public readonly partial record struct OrderId(Guid Value);` — a raw `Guid`/`int`
   key or a foreign id held as a primitive is a finding.
 - **Aggregate shape.** `private set` only (RASK084), no constructor with arguments (it turns the generated creates off, RASK086 — a static factory instead),

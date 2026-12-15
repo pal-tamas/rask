@@ -26,7 +26,7 @@ A `configureCulture` callback on `AddRask` still works and runs after the sectio
 rather than replaced, so a language added in code joins the configured ones:
 
 ```csharp
-builder.Services.AddRask(configureCulture: c => c.SupportedCultures.Add("hu"));
+builder.AddRask(configureCulture: c => c.SupportedCultures.Add("hu"));
 ```
 
 An app written in **one** language lists only it — the language is the default, so every request renders in it
@@ -37,8 +37,8 @@ whatever the browser asks for, and the kit's texts and a form's validation messa
 "Rask": { "Cultures": [ "hu" ] }
 ```
 
-Program.cs says nothing (`RaskApp.Create(args).Run<App>()`, or `builder.Services.AddRask()` on a host wired by hand).
-Code can override it — `builder.Services.AddRask(culture: "hu")` joins the list and becomes the default, and on
+Program.cs says nothing (`RaskApp.Create(args).Run<App>()`, or `builder.AddRask()` on a host wired by hand).
+Code can override it — `builder.AddRask(culture: "hu")` joins the list and becomes the default, and on
 `RaskApp` `app.Configure(c => c.Cultures.Add("hu"))` does the same — but needs not.
 
 It leaves automatic validation as it is — always on — and a bare `[Required]`,
@@ -174,7 +174,7 @@ It works the same on both hosts:
 }
 ```
 
-or in code — `builder.Services.AddRask(configureCulture: c => c.UrlPrefix = true)` on a Server host wired by hand,
+or in code — `builder.AddRask(configureCulture: c => c.UrlPrefix = true)` on a Server host wired by hand,
 `host.UseCulture(c => c.UrlPrefix = true)` in a WebAssembly app's `Program.cs`.
 
 | Page | `hu` (the default) | `en` | `de` |

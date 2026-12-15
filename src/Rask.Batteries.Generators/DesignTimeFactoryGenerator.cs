@@ -65,6 +65,9 @@ public sealed class DesignTimeFactoryGenerator : IIncrementalGenerator
     private const string AddRaskDataHost = "Rask.Server.RaskDataHostExtensions";
     private const string WebApplicationName = "Microsoft.AspNetCore.Builder.WebApplication";
     private const string AddRaskHost = "Rask.Server.RaskEndpointExtensions";
+
+    // builder.AddRask(…), which takes the same arguments.
+    private const string AddRaskBuilderHost = "Rask.Server.RaskHostBuilderExtensions";
     private const string RaskAppOptionsName = "Rask.RaskAppOptions";
 
     /// <inheritdoc />
@@ -274,6 +277,8 @@ public sealed class DesignTimeFactoryGenerator : IIncrementalGenerator
     }
 
     // By metadata name, so a generic type is matched without spelling its type parameter.
+    private static bool IsAddRaskHost(INamedTypeSymbol host) => Is(host, AddRaskHost) || Is(host, AddRaskBuilderHost);
+
     private static bool Is(INamedTypeSymbol type, string metadataName)
     {
         var definition = type.OriginalDefinition;
@@ -329,7 +334,7 @@ public sealed class DesignTimeFactoryGenerator : IIncrementalGenerator
     {
         IOperation? value = ctx.SemanticModel.GetOperation(ctx.Node) switch
         {
-            IInvocationOperation { TargetMethod: { Name: "AddRask", ContainingType: { } host } } call when Is(host, AddRaskHost) =>
+            IInvocationOperation { TargetMethod: { Name: "AddRask", ContainingType: { } host } } call when IsAddRaskHost(host) =>
                 call.Arguments.FirstOrDefault(static a => a.ArgumentKind != ArgumentKind.DefaultValue && string.Equals(a.Parameter?.Name, "timeZone", StringComparison.Ordinal))?.Value,
             ISimpleAssignmentOperation { Target: IPropertyReferenceOperation { Property: { Name: "TimeZone", ContainingType: { } options } } } assignment
                 when Is(options, RaskAppOptionsName) => assignment.Value,
@@ -374,7 +379,7 @@ public sealed class DesignTimeFactoryGenerator : IIncrementalGenerator
     {
         IOperation? value = ctx.SemanticModel.GetOperation(ctx.Node) switch
         {
-            IInvocationOperation { TargetMethod: { Name: "AddRask", ContainingType: { } host } } call when Is(host, AddRaskHost) =>
+            IInvocationOperation { TargetMethod: { Name: "AddRask", ContainingType: { } host } } call when IsAddRaskHost(host) =>
                 call.Arguments.FirstOrDefault(static a => a.ArgumentKind != ArgumentKind.DefaultValue && string.Equals(a.Parameter?.Name, "storedTimes", StringComparison.Ordinal))?.Value,
             ISimpleAssignmentOperation { Target: IPropertyReferenceOperation { Property: { Name: "StoredTimes", ContainingType: { } options } } } assignment
                 when Is(options, RaskAppOptionsName) => assignment.Value,
@@ -437,7 +442,7 @@ public sealed class DesignTimeFactoryGenerator : IIncrementalGenerator
     {
         var (value, listed) = ctx.SemanticModel.GetOperation(ctx.Node) switch
         {
-            IInvocationOperation { TargetMethod: { Name: "AddRask", ContainingType: { } host } } call when Is(host, AddRaskHost) =>
+            IInvocationOperation { TargetMethod: { Name: "AddRask", ContainingType: { } host } } call when IsAddRaskHost(host) =>
                 (call.Arguments.FirstOrDefault(static a => a.ArgumentKind != ArgumentKind.DefaultValue && string.Equals(a.Parameter?.Name, "culture", StringComparison.Ordinal))?.Value, false),
             IInvocationOperation
             {

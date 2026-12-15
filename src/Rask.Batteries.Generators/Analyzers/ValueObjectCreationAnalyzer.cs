@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Diagnostics;
 using Microsoft.CodeAnalysis.Operations;
 using Rask.Generators.Shared;
@@ -15,7 +16,9 @@ namespace Rask.Batteries.Generators.Analyzers;
 ///     <c>record KmRange(int Start, int End) : Range(Start, End)</c> checks its rules in its constructor, so <c>new</c>
 ///     throws for a refused value without saying which field it came from, and <c>with</c> copies one past its rules
 ///     altogether. The generated <c>KmRange.Create(…, field)</c>, <c>TryCreate</c> and <c>CreateOptional</c> are the
-///     way in. Tests are analyzed too. Generated code is not: the generated half uses the constructor on purpose.
+///     way in. Tests are analyzed too. Generated code is not: the generated half uses the constructor on purpose. Nor is
+///     an entity's expression-bodied getter that is a <c>new(…)</c>: a query reads it as its body, where <c>Create</c>
+///     would be a method no database runs.
 /// </remarks>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class ValueObjectCreationAnalyzer : DiagnosticAnalyzer
@@ -49,6 +52,7 @@ public sealed class ValueObjectCreationAnalyzer : DiagnosticAnalyzer
     private static void AnalyzeNew(SyntaxNodeAnalysisContext context)
     {
         if (context.SemanticModel.GetTypeInfo(context.Node, context.CancellationToken).Type is INamedTypeSymbol created &&
+            !IsGetterBody(context.Node, context.ContainingSymbol) &&
             Outside(context.ContainingSymbol, created) is { } valueBase)
         {
             context.ReportDiagnostic(Diagnostic.Create(
@@ -65,6 +69,13 @@ public sealed class ValueObjectCreationAnalyzer : DiagnosticAnalyzer
                 Rask127, copy.Syntax.GetLocation(), copied.Name, valueBase, "make a new one with it instead of 'with'"));
         }
     }
+
+    // `public Litres Total => new(Parts.Sum(p => p.Litres.Value));` on an entity: a getter a query reads as its body
+    // (RASK297), where `Create` would be a method no database runs — the value is made of what the row already stored.
+    private static bool IsGetterBody(SyntaxNode node, ISymbol? where) =>
+        node.Parent is ArrowExpressionClauseSyntax { Parent: PropertyDeclarationSyntax } &&
+        where is IMethodSymbol { MethodKind: MethodKind.PropertyGet, ContainingType: { } owner } &&
+        AggregateShape.IsEntity(owner);
 
     // The base record the type is declared from, when the operation is outside the type; null otherwise.
     private static string? Outside(ISymbol? where, INamedTypeSymbol type)

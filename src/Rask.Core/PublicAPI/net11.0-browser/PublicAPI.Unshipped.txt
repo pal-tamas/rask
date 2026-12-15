@@ -21529,3 +21529,5 @@ Rask.Values.Exclusive<T1, T2, T3>
 Rask.Values.Exclusive<T1, T2, T3, T4>
 Rask.Values.ExclusiveWhen<TEntity>
 Rask.Values.ExclusiveWhen<TEntity>.When.get -> System.Linq.Expressions.Expression<System.Func<TEntity!, bool>!>!
+Rask.Core.AppServiceRegistry
+static Rask.Core.AppServiceRegistry.Replace(object! groupKey, System.Action<Microsoft.Extensions.DependencyInjection.IServiceCollection!>! register) -> void

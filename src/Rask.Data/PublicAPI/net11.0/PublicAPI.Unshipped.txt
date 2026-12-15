@@ -647,6 +647,7 @@ Rask.Data.ReadFacesOnlyAttribute
 Rask.Data.ReadFacesOnlyAttribute.ReadFacesOnlyAttribute() -> void
 static Rask.Data.ModelSet.Delete<TEntity>(this TEntity! entity) -> void
 static Rask.Data.ModelSet.Save<TEntity>(this TEntity! entity, Microsoft.EntityFrameworkCore.DbContext? db = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+static Rask.Data.ConventionRegistry.DeclareGetter<TEntity, TValue>(string! property, System.Linq.Expressions.Expression<System.Func<TEntity!, TValue>!>! body) -> void
 Rask.Data.ModelQuery<TEntity>.Paginate(int number, int size, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.RowPage<TEntity!>!>!
 Rask.Data.Projection<TEntity, TResult>.Paginate(int number, int size, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.RowPage<TResult>!>!
 Rask.Data.ListQueryableExtensions

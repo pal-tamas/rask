@@ -64,7 +64,7 @@ internal sealed class LiveServerHost : IAsyncDisposable
         builder.WebHost.UseUrls("http://127.0.0.1:0");
         builder.Logging.ClearProviders();
         builder.Services.AddRouting();
-        builder.Services.AddRask(live, o =>
+        builder.AddRask(live, o =>
         {
             o.ShutdownDrainTimeout = TimeSpan.FromMilliseconds(200);
             server?.Invoke(o);

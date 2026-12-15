@@ -29,7 +29,7 @@ A WebAssembly host normally runs no components at all: it serves the app and an 
 it exactly one server-rendered route chain, scoped so the client keeps everything else:
 
 ```csharp
-builder.Services.AddRask();             // the live runtime, for the dashboard's pages
+builder.AddRask();             // the live runtime, for the dashboard's pages
 builder.Services.AddRaskSpaHost();      // compression for the app's files
 
 // …

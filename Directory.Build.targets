@@ -172,6 +172,11 @@
       Markup class (RaskMarkupClass, Rask.Core.targets) would ship in its package with nothing reading it.
     -->
     <RaskMarkupClass Condition=" '$(RaskMarkupClass)' == '' AND '$(RaskPublicApiTracked)' == 'true' ">false</RaskMarkupClass>
+    <!--
+      Nor does a shipped library register its own classes for its components (RaskAppServices, Rask.Core.targets): what
+      the framework's components are handed, the framework registers itself, under the battery it belongs to.
+    -->
+    <RaskAppServices Condition=" '$(RaskAppServices)' == '' AND '$(RaskPublicApiTracked)' == 'true' ">false</RaskAppServices>
   </PropertyGroup>
 
   <ItemGroup Condition=" '$(RaskPublicApiTracked)' == 'true' ">

@@ -39,7 +39,7 @@ builder.Services.AddAuthentication()
 builder.Services.Configure<AuthenticationOptions>(
     o => o.DefaultChallengeScheme = OpenIdConnectDefaults.AuthenticationScheme);
 
-builder.Services.AddRask();   // the route guard challenges to /login (RouteAuthorizationGuard.ChallengePath, fixed)
+builder.AddRask();   // the route guard challenges to /login (RouteAuthorizationGuard.ChallengePath, fixed)
 // app: UseAuthentication(); UseAuthorization(); MapRask<App>();
 ```
 
