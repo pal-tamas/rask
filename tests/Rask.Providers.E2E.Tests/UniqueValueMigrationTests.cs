@@ -98,8 +98,9 @@ public abstract class UniqueValueMigrationTests(ProviderLeg leg) : IAsyncLifetim
         Assert.Equal(operations.Count, indexes.Count + operations.OfType<DropIndexOperation>().Count());
         Assert.Equal(3, indexes.Count(static i => i.IsUnique));
         Assert.All(indexes.Where(static i => i.IsUnique), static i => Assert.Equal(2, i.Columns.Length));
-        Assert.NotNull(Assert.Single(indexes, static i => i.IsUnique && i.Columns.Any(static c => c.Contains("slip", StringComparison.OrdinalIgnoreCase))).Filter);
-        Assert.Null(Assert.Single(indexes, static i => i.IsUnique && i.Columns.Any(static c => c.Contains("name", StringComparison.OrdinalIgnoreCase))).Filter);
+        // SQL Server filters a unique index over a nullable column by its not-null rows itself; only the slip's says more.
+        Assert.False(OnlyNotNull(Assert.Single(indexes, static i => i.IsUnique && i.Columns.Any(static c => c.Contains("slip", StringComparison.OrdinalIgnoreCase))).Filter));
+        Assert.True(OnlyNotNull(Assert.Single(indexes, static i => i.IsUnique && i.Columns.Any(static c => c.Contains("name", StringComparison.OrdinalIgnoreCase))).Filter));
         Assert.DoesNotContain(operations, static o => o is AlterColumnOperation or AddColumnOperation or DropColumnOperation);
     }
 
@@ -142,6 +143,11 @@ public abstract class UniqueValueMigrationTests(ProviderLeg leg) : IAsyncLifetim
             Assert.Equal(2, await before.Set<Ferry>().CountAsync(Ct));
         }
     }
+
+    // No filter, or one that only keeps the rows whose columns hold a value: "[tenant_id] IS NOT NULL AND …".
+    private static bool OnlyNotNull(string? filter) =>
+        filter is null ||
+        System.Text.RegularExpressions.Regex.IsMatch(filter, @"^\s*[\[""]?\w+[\]""]? IS NOT NULL(\s+AND\s+[\[""]?\w+[\]""]? IS NOT NULL)*\s*$", System.Text.RegularExpressions.RegexOptions.None, TimeSpan.FromSeconds(1));
 
     private IReadOnlyList<MigrationOperation> Differences()
     {
