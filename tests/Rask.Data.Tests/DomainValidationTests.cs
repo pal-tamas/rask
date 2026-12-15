@@ -153,7 +153,7 @@ public sealed class DomainValidationTests : IDisposable
     {
         await using var database = await StartDatabaseAsync();
         var voyage = Voyage.Plan("North", 2);
-        voyage.Mark(new VoyageCode("A code longer than any bare column here"));
+        voyage.Mark(VoyageCode.Create("A code longer than any bare column here", nameof(Voyage.Code)));
 
         await voyage.Save(cancellationToken: Token);
 
