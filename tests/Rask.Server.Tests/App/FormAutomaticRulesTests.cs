@@ -104,6 +104,9 @@ public sealed class LegacyTrailer
 {
     public int Id { get; set; }
 
+    // Every aggregate keeps a Version, which a new row starts at.
+    public int Version { get; set; } = 1;
+
     public int Weight { get; set; }
 
     public string Plate { get; set; } = "";
@@ -114,6 +117,9 @@ public sealed class LegacyTrailer
 public sealed class LegacyBerth
 {
     public int Id { get; set; }
+
+    // Every aggregate keeps a Version, which a new row starts at.
+    public int Version { get; set; } = 1;
 
     public string Name { get; set; } = "";
 

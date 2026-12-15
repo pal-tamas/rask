@@ -88,6 +88,9 @@ public sealed class LegacyCrane
 {
     public int Id { get; set; }
 
+    // Every aggregate keeps a Version, which a new row starts at.
+    public int Version { get; set; } = 1;
+
     public string Pier { get; set; } = "";
 
     public string Slot { get; set; } = "";
