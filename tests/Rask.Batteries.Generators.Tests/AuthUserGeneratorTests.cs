@@ -51,8 +51,8 @@ public class AuthUserGeneratorTests
         Assert.Contains("partial class User : global::Rask.Data.IHasTimestamps, global::Rask.Data.IVersioned, global::Rask.Data.IDeletable, global::Rask.Auth.IAccount", members, StringComparison.Ordinal);
         Assert.Contains("public string Email { get; private set; } = \"\";", members, StringComparison.Ordinal);
         Assert.Contains("public global::Rask.Auth.PasswordHash Password { get; private set; } = global::Rask.Auth.PasswordHash.None;", members, StringComparison.Ordinal);
-        Assert.Contains("public global::Rask.Values.Timestamp? EmailConfirmedAt { get; private set; }", members, StringComparison.Ordinal);
-        Assert.Contains("public global::Rask.Values.Timestamp? PasswordChangedAt { get; private set; }", members, StringComparison.Ordinal);
+        Assert.Contains("public global::Rask.Values.Moment? EmailConfirmedAt { get; private set; }", members, StringComparison.Ordinal);
+        Assert.Contains("public global::Rask.Values.Moment? PasswordChangedAt { get; private set; }", members, StringComparison.Ordinal);
         Assert.Contains("public global::System.Collections.Generic.IReadOnlyList<string> Roles { get; private set; } = [];", members, StringComparison.Ordinal);
         Assert.Contains("private global::System.Guid TenantKey { get; set; }", members, StringComparison.Ordinal);
         Assert.Contains("public void GrantRole(global::Rask.Role role)", members, StringComparison.Ordinal);

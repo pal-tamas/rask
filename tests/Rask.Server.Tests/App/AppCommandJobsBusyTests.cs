@@ -16,7 +16,7 @@ public sealed class AppCommandJobsBusyTests
     public async Task Running_uninterruptible_jobs_are_listed_one_a_line_and_exit_three()
     {
         var id = Guid.Parse("01937a2b-0000-7000-8000-000000000001");
-        var started = Timestamp.At(new DateTimeOffset(2026, 11, 28, 9, 14, 3, TimeSpan.Zero));
+        var started = Moment.At(new DateTimeOffset(2026, 11, 28, 9, 14, 3, TimeSpan.Zero));
         await using var services = With(new StaticWork([new UninterruptibleRun(id, "AtPump", "pump-7", started), new UninterruptibleRun(id, "Sweep", null, null)]));
         using var output = new StringWriter();
 

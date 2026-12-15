@@ -137,7 +137,7 @@ public sealed class JobBacklog<TContext>(
 
         await JobPayloads.Check(job, services, cancellationToken).ConfigureAwait(false);
         var (type, payload) = JobSerializerRegistry.Serialize(job);
-        var row = Job.ForAwaiting(type, payload, Timestamp.At(timeProvider.GetUtcNow()), lane);
+        var row = Job.ForAwaiting(type, payload, Moment.At(timeProvider.GetUtcNow()), lane);
         var db = await contextFactory.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
         await using (db.ConfigureAwait(false))
         {
@@ -182,7 +182,7 @@ public sealed class JobBacklog<TContext>(
         string.Equals(db.Database.ProviderName, "Microsoft.EntityFrameworkCore.SqlServer", StringComparison.Ordinal);
 
     /// <summary>The insert alone, as a host that lost the race between its look and its write makes it.</summary>
-    internal async Task<bool> Insert(IJob job, Timestamp due, string? lane, CancellationToken cancellationToken)
+    internal async Task<bool> Insert(IJob job, Moment due, string? lane, CancellationToken cancellationToken)
     {
         var (type, payload) = JobSerializerRegistry.Serialize(job);
         var db = await Open(cancellationToken).ConfigureAwait(false);
@@ -263,6 +263,6 @@ public sealed class JobBacklog<TContext>(
         Stale,
     }
 
-    private Timestamp Due(DateTimeOffset? at, TimeSpan? after) =>
-        Timestamp.At(at ?? timeProvider.GetUtcNow() + (after ?? TimeSpan.Zero));
+    private Moment Due(DateTimeOffset? at, TimeSpan? after) =>
+        Moment.At(at ?? timeProvider.GetUtcNow() + (after ?? TimeSpan.Zero));
 }

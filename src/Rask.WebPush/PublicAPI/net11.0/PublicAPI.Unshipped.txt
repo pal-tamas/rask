@@ -1,6 +1,6 @@
 #nullable enable
 Rask.WebPush.IWebPush
-Rask.WebPush.PushSubscriber.ExpiresAt.get -> Rask.Values.Timestamp?
+Rask.WebPush.PushSubscriber.ExpiresAt.get -> Rask.Values.Moment?
 Rask.WebPush.PushUrgency
 Rask.WebPush.PushUrgency.High = 3 -> Rask.WebPush.PushUrgency
 Rask.WebPush.PushUrgency.Low = 1 -> Rask.WebPush.PushUrgency
@@ -127,7 +127,7 @@ Rask.WebPush.PushSubscriber
 Rask.WebPush.PushSubscriber.Auth.get -> string!
 Rask.WebPush.PushSubscriber.Endpoint.get -> string!
 Rask.WebPush.PushSubscriber.P256dh.get -> string!
-Rask.WebPush.PushSubscriber.RefusedAt.get -> Rask.Values.Timestamp?
+Rask.WebPush.PushSubscriber.RefusedAt.get -> Rask.Values.Moment?
 Rask.WebPush.PushSubscriber.PushSubscriber() -> void
 Rask.WebPush.PushSubscriber.Subscription.get -> Rask.Wire.PushSubscription!
 Rask.WebPush.PushSubscriber.TenantId.get -> System.Guid?
@@ -139,7 +139,7 @@ Rask.WebPush.PushSubscriberRead.CreatedAt.init -> void
 Rask.WebPush.PushSubscriberRead.Endpoint.get -> string!
 Rask.WebPush.PushSubscriberRead.Endpoint.init -> void
 Rask.WebPush.PushSubscriberRead.ExpiresAt.init -> void
-Rask.WebPush.PushSubscriberRead.RefusedAt.get -> Rask.Values.Timestamp?
+Rask.WebPush.PushSubscriberRead.RefusedAt.get -> Rask.Values.Moment?
 Rask.WebPush.PushSubscriberRead.RefusedAt.init -> void
 Rask.WebPush.PushSubscriberRead.Id.get -> System.Guid
 Rask.WebPush.PushSubscriberRead.Id.init -> void
@@ -268,9 +268,9 @@ Rask.WebPush.PushTestDatabase
 Rask.WebPush.PushTestDatabase.extension(Rask.Data.TestDatabase!)
 Rask.WebPush.PushTestDatabase.extension(Rask.Data.TestDatabase!).Push.get -> Rask.WebPush.PushFake!
 static Rask.WebPush.PushTestDatabase.get_Push(Rask.Data.TestDatabase! database) -> Rask.WebPush.PushFake!
-Rask.WebPush.PushSubscriberRead.CreatedAt.get -> Rask.Values.Timestamp!
-Rask.WebPush.PushSubscriberRead.ExpiresAt.get -> Rask.Values.Timestamp?
-Rask.WebPush.PushSubscriberRead.UpdatedAt.get -> Rask.Values.Timestamp!
+Rask.WebPush.PushSubscriberRead.CreatedAt.get -> Rask.Values.Moment!
+Rask.WebPush.PushSubscriberRead.ExpiresAt.get -> Rask.Values.Moment?
+Rask.WebPush.PushSubscriberRead.UpdatedAt.get -> Rask.Values.Moment!
 static Rask.WebPush.PushSubscriberReadAccess.Average(System.Linq.Expressions.Expression<System.Func<Rask.WebPush.PushSubscriberRead!, decimal?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<decimal?>!
 static Rask.WebPush.PushSubscriberReadAccess.Average(System.Linq.Expressions.Expression<System.Func<Rask.WebPush.PushSubscriberRead!, double?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<double?>!
 static Rask.WebPush.PushSubscriberReadAccess.Average(System.Linq.Expressions.Expression<System.Func<Rask.WebPush.PushSubscriberRead!, int?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<double?>!

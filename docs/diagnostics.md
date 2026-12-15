@@ -73,6 +73,7 @@ Some diagnostics ship an **IDE quick-fix** (the lightbulb / `Ctrl`+`.`):
 | **RASK308** | compares with null: `t.Provider == default` → `t.Provider == null` |
 | **RASK326** | reads the id with `?.`: `f.Vehicle.Id` → `f.Vehicle?.Id` (Fix all supported: document, project, solution) |
 | **RASK349** | handles a job with its own interface: `ICommandHandler<SendReceipt>` → `IJobHandler<SendReceipt>` (`ICommandHandler<AtPump, bool>` → `IJobHandler<AtPump, bool>`), adding `using Rask.Jobs;` when it is missing |
+| **RASK368** | writes `Moment` in place of Rask's retired `Timestamp` — `public Timestamp CreatedAt` → `public Moment CreatedAt`, `Timestamp.Now` → `Moment.Now` (Fix all supported) |
 | **CS0117** on `X.MayY` | the generated `MayY` is gone: writes `await Current.IsAuthorized<X>(nameof(X.Y))` where an `await` can be written (Fix all supported) |
 
 These are delivered by `Rask.Generators.CodeFixes`, packed alongside the analyzers in the
@@ -290,6 +291,7 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK326](#rask326) | Warning · quick-fix | The Id of an optional reference is read without proof it is set |
 | [RASK349](#rask349) | Error · quick-fix | Rask.Cqrs is retired |
 | [RASK350](#rask350) | Warning | An `[OffThread]` method is taken as a delegate |
+| [RASK368](#rask368) | Error · quick-fix | `Timestamp` is `Moment` now |
 | [RASKVAL001](#raskval001) | Error | Two validators for the same model |
 | [RASKVAL002](#raskval002) | Warning | Validator cannot be constructed automatically |
 
@@ -3444,7 +3446,7 @@ row is saved. Reported for the state of an aggregate, an entity, a value object,
 model (an `IReadModel`): an auto-property, a property with a setter, a record's positional member, a field — nullable or
 not. A property computed from others, a static member and a constant are not. No name and no namespace is exempt:
 Rask's own stamps (`CreatedAt`, `UpdatedAt`, `DeletedAt`) and tables (jobs, the outbox, mail, sessions, the cache, stored
-files) hold their times as a `Timestamp`, the framework's own `Moment`, as an app's do.
+files) hold their times as a `Moment`, as an app's do.
 
 ```csharp
 public sealed class Delivery : Aggregate<DeliveryId>
@@ -5955,3 +5957,25 @@ Func<Task<string>> read = () => Workbooks.Ping();    // ✓ the call inside the 
 ```
 
 **Fix:** call the method inside a lambda. `nameof(Workbooks.Ping)` is no delegate and says nothing.
+
+## RASK368
+
+**`Timestamp` is `Moment` now** · Error · quick-fix
+
+Rask held its own times — `CreatedAt`, `UpdatedAt`, `DeletedAt`, a job's `RunAt`, a session's `ExpiresAt` — as a
+`Timestamp`, a `Moment` of its own. There is one instant type now: [`Moment`](domain.md#moment-and-day), held as it is and still
+derived from with rules of an app's own. It has the same members (`Now`, `At`, `Create`, `Parse`, `FromLocal`, `Utc`, …),
+its column is the same UTC instant on every database and its wire the same ISO 8601 text, so a model that held a
+`Timestamp` migrates to nothing. The name is not "Timestamp" because SQL Server's `timestamp` is a row version and
+Postgres's `timestamp` is a wall-clock time without a zone.
+
+```csharp
+public Timestamp CreatedAt { get; }          // ✗ RASK368
+var due = Timestamp.Now;                     // ✗ RASK368
+
+public Moment CreatedAt { get; }             // ✓
+var due = Moment.Now;                        // ✓
+```
+
+**Fix:** the quick-fix writes `Moment` in place of `Timestamp`; Fix all does a whole document, project or solution.
+An app's own type named `Timestamp`, and a member named so (`entry.Timestamp`), are left alone.

@@ -1,9 +1,9 @@
 #nullable enable
 Rask.Caching.Cache
 Rask.Caching.CacheEntry
-Rask.Caching.CacheEntry.AbsoluteExpiration.get -> Rask.Values.Timestamp?
+Rask.Caching.CacheEntry.AbsoluteExpiration.get -> Rask.Values.Moment?
 Rask.Caching.CacheEntry.CacheEntry() -> void
-Rask.Caching.CacheEntry.ExpiresAt.get -> Rask.Values.Timestamp!
+Rask.Caching.CacheEntry.ExpiresAt.get -> Rask.Values.Moment!
 Rask.Caching.CacheEntry.Key.get -> string!
 Rask.Caching.CacheEntry.SlidingSeconds.get -> double?
 Rask.Caching.CacheEntry.Value.get -> byte[]!
@@ -42,8 +42,8 @@ Rask.Caching.RaskDistributedCache<TContext>.Remove(string! key) -> void
 Rask.Caching.RaskDistributedCache<TContext>.RemoveAsync(string! key, System.Threading.CancellationToken token = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 Rask.Caching.RaskDistributedCache<TContext>.Set(string! key, byte[]! value, Microsoft.Extensions.Caching.Distributed.DistributedCacheEntryOptions! options) -> void
 Rask.Caching.RaskDistributedCache<TContext>.SetAsync(string! key, byte[]! value, Microsoft.Extensions.Caching.Distributed.DistributedCacheEntryOptions! options, System.Threading.CancellationToken token = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
-static Rask.Caching.CacheEntry.For(string! key, byte[]! value, Rask.Values.Timestamp! expiresAt, System.DateTime savedAt, Rask.Values.Timestamp? absoluteExpiration = null, double? slidingSeconds = null) -> Rask.Caching.CacheEntry!
-static Rask.Caching.CacheEntry.Never.get -> Rask.Values.Timestamp!
+static Rask.Caching.CacheEntry.For(string! key, byte[]! value, Rask.Values.Moment! expiresAt, System.DateTime savedAt, Rask.Values.Moment? absoluteExpiration = null, double? slidingSeconds = null) -> Rask.Caching.CacheEntry!
+static Rask.Caching.CacheEntry.Never.get -> Rask.Values.Moment!
 static Rask.Caching.CacheModelBuilderExtensions.AddRaskCache(this Microsoft.EntityFrameworkCore.ModelBuilder! modelBuilder) -> Microsoft.EntityFrameworkCore.ModelBuilder!
 static Rask.Caching.RaskCacheServiceCollectionExtensions.AddRaskCache<TContext>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, System.Action<Rask.Caching.CacheOptions!>? configure = null) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
 Rask.Caching.CacheExtensions
@@ -188,10 +188,10 @@ Rask.Caching.CacheTestDatabase
 Rask.Caching.CacheTestDatabase.extension(Rask.Data.TestDatabase!)
 Rask.Caching.CacheTestDatabase.extension(Rask.Data.TestDatabase!).Cache.get -> Rask.Caching.CacheFake!
 static Rask.Caching.CacheTestDatabase.get_Cache(Rask.Data.TestDatabase! database) -> Rask.Caching.CacheFake!
-Rask.Caching.CacheEntryRead.AbsoluteExpiration.get -> Rask.Values.Timestamp?
-Rask.Caching.CacheEntryRead.CreatedAt.get -> Rask.Values.Timestamp!
-Rask.Caching.CacheEntryRead.ExpiresAt.get -> Rask.Values.Timestamp!
-Rask.Caching.CacheEntryRead.UpdatedAt.get -> Rask.Values.Timestamp!
+Rask.Caching.CacheEntryRead.AbsoluteExpiration.get -> Rask.Values.Moment?
+Rask.Caching.CacheEntryRead.CreatedAt.get -> Rask.Values.Moment!
+Rask.Caching.CacheEntryRead.ExpiresAt.get -> Rask.Values.Moment!
+Rask.Caching.CacheEntryRead.UpdatedAt.get -> Rask.Values.Moment!
 static Rask.Caching.CacheEntryReadAccess.Average(System.Linq.Expressions.Expression<System.Func<Rask.Caching.CacheEntryRead!, decimal?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<decimal?>!
 static Rask.Caching.CacheEntryReadAccess.Average(System.Linq.Expressions.Expression<System.Func<Rask.Caching.CacheEntryRead!, double?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<double?>!
 static Rask.Caching.CacheEntryReadAccess.Average(System.Linq.Expressions.Expression<System.Func<Rask.Caching.CacheEntryRead!, int?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<double?>!

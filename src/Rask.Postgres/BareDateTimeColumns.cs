@@ -15,7 +15,7 @@ namespace Rask.Postgres;
 /// <remarks>
 ///     A property the app gave a converter of its own (<c>HasConversion(…)</c>) says how it is stored, and is left alone;
 ///     so is a table that is no aggregate or entity of the domain — a row an import stages. No namespace is exempt: Rask's
-///     own tables hold their times as a <c>Timestamp</c>, a moment, as an app's do.
+///     own tables hold their times as a <c>Moment</c>, as an app's do.
 /// </remarks>
 internal static class BareDateTimeColumns
 {

@@ -273,8 +273,8 @@ Rask.Storage.FilesTestDatabase
 Rask.Storage.FilesTestDatabase.extension(Rask.Data.TestDatabase!)
 Rask.Storage.FilesTestDatabase.extension(Rask.Data.TestDatabase!).Files.get -> Rask.Storage.FilesFake!
 static Rask.Storage.FilesTestDatabase.get_Files(Rask.Data.TestDatabase! database) -> Rask.Storage.FilesFake!
-Rask.Storage.StoredFileRead.CreatedAt.get -> Rask.Values.Timestamp!
-Rask.Storage.StoredFileRead.UpdatedAt.get -> Rask.Values.Timestamp!
+Rask.Storage.StoredFileRead.CreatedAt.get -> Rask.Values.Moment!
+Rask.Storage.StoredFileRead.UpdatedAt.get -> Rask.Values.Moment!
 static Rask.Storage.StoredFileReadAccess.Average(System.Linq.Expressions.Expression<System.Func<Rask.Storage.StoredFileRead!, decimal?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<decimal?>!
 static Rask.Storage.StoredFileReadAccess.Average(System.Linq.Expressions.Expression<System.Func<Rask.Storage.StoredFileRead!, double?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<double?>!
 static Rask.Storage.StoredFileReadAccess.Average(System.Linq.Expressions.Expression<System.Func<Rask.Storage.StoredFileRead!, int?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<double?>!

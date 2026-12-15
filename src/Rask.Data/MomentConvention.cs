@@ -7,7 +7,7 @@ using Rask.Values;
 namespace Rask.Data;
 
 /// <summary>
-///     Maps every <see cref="Timestamp" /> an entity declares as a column of the instant it holds, once the entity is added
+///     Maps every <see cref="Moment" /> an entity declares as a column of the instant it holds, once the entity is added
 ///     to the model — overriding EF Core's relationship discovery, which takes the record for an entity of its own — on every
 ///     context of a Rask provider, whether or not it calls <c>ApplyRaskConventions</c>.
 /// </summary>
@@ -16,7 +16,7 @@ namespace Rask.Data;
 ///     provider is not handed a type it cannot map; on a Rask one they are columns, as the <c>DateTime</c> stamps always
 ///     were, and <c>ApplyRaskConventions</c> keeps only those the class's traits ask for.
 /// </remarks>
-internal sealed class TimestampConvention : IEntityTypeAddedConvention, IModelFinalizingConvention
+internal sealed class MomentConvention : IEntityTypeAddedConvention, IModelFinalizingConvention
 {
     public void ProcessEntityTypeAdded(IConventionEntityTypeBuilder entityTypeBuilder, IConventionContext<IConventionEntityTypeBuilder> context) =>
         Map(entityTypeBuilder);
@@ -41,7 +41,7 @@ internal sealed class TimestampConvention : IEntityTypeAddedConvention, IModelFi
 
         foreach (var member in type.GetProperties(BindingFlags.Instance | BindingFlags.Public))
         {
-            if (member.PropertyType != typeof(Timestamp) || entityTypeBuilder.Metadata.FindProperty(member.Name) is { } mapped && mapped.DeclaringType != entityTypeBuilder.Metadata)
+            if (member.PropertyType != typeof(Moment) || entityTypeBuilder.Metadata.FindProperty(member.Name) is { } mapped && mapped.DeclaringType != entityTypeBuilder.Metadata)
             {
                 continue;
             }
@@ -61,7 +61,7 @@ internal sealed class TimestampConvention : IEntityTypeAddedConvention, IModelFi
 
             if (entityTypeBuilder.Property(member, fromDataAnnotation: true) is { } property && property.Metadata.GetValueConverter() is null)
             {
-                var (converter, comparer) = ValueObjectColumn.TimestampConversion();
+                var (converter, comparer) = ValueObjectColumn.MomentConversion();
                 property.HasConversion(converter, fromDataAnnotation: true);
                 property.HasValueComparer(comparer, fromDataAnnotation: true);
             }

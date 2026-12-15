@@ -154,7 +154,7 @@ public sealed partial class ValueObjectFactoryGenerator
         // With what its own static Rules (FluentValidation) state for its value, the tightest of both; a kind of text
         // adds what its input is told (Told).
         var init = Told(value, facets);
-        s.Append("    public static ").Append(FieldShapeType).Append(" __Field => global::Rask.Core.Forms.StatedRules.Shape(typeof(")
+        s.Append("    public static ").Append(Hides(value)).Append(FieldShapeType).Append(" __Field => global::Rask.Core.Forms.StatedRules.Shape(typeof(")
             .Append(value.Name).Append("), \"Value\", new ").Append(FieldShapeType).Append('(').Append(string.Join(", ", named))
             .AppendLine(init.Count > 0 ? ") { " + string.Join(", ", init) + " });" : "));");
     }

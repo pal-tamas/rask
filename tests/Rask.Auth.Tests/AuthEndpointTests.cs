@@ -197,7 +197,7 @@ public sealed class AuthEndpointTests
         await using (var confirming = app.NewContext())
         {
             // Only a confirmed address may add a passkey; the emailed link is not what this test is about.
-            (await confirming.Set<TestUser>().SingleAsync(u => u.Email == "owner@example.com", cancellationToken: TestContext.Current.CancellationToken)).ConfirmEmail(Timestamp.Now);
+            (await confirming.Set<TestUser>().SingleAsync(u => u.Email == "owner@example.com", cancellationToken: TestContext.Current.CancellationToken)).ConfirmEmail(Moment.Now);
             await confirming.SaveChangesAsync(TestContext.Current.CancellationToken);
         }
 

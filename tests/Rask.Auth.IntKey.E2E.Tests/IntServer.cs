@@ -111,7 +111,7 @@ internal static class IntServer
     {
         await using var db = harness.NewContext();
         var user = await db.Set<User>().SingleAsync(u => u.Email == AdminEmail, Cancel);
-        user.ConfirmEmail(Timestamp.Now);
+        user.ConfirmEmail(Moment.Now);
         await db.SaveChangesAsync(Cancel);
         return user;
     }

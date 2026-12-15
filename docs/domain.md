@@ -2812,13 +2812,22 @@ on every database — **and a `Day` for a calendar day** — a due date, a birth
 time of day and no zone. An aggregate, an entity, a value object, a domain event or a read model holds no bare
 `DateTime` or `DateTimeOffset`.
 
+Both are held as they are — `public Moment SignedAt { get; }`, `Moment.Now`, `new Moment(at)`, `public Day DueOn { get; }`,
+`new Day(date)` — and an app names its own after what they are, with the rules its domain says:
+
 ```csharp
 public sealed partial record FuelingMoment(DateTime Value) : Moment(Value, NotAfterNow: true);
 public sealed partial record DueDay(DateOnly Value) : Day(Value);
 
 public FuelingMoment FueledAt { get; private set; }
 public DueDay Due { get; private set; }
+public Moment SignedAt { get; private set; }   // no rules of its own: a Moment as it is
 ```
+
+Every one has the same members — `Create`, `TryCreate`, `Parse`, `FromLocal` (a moment's), `Check`, ordering — and is
+stored and sent the same way: a `Moment` is the UTC instant (`timestamptz` on PostgreSQL, `datetime2` on SQL Server),
+a `Day` a `date`. It is called a moment, not a timestamp, because SQL Server's `timestamp` is a row version and
+PostgreSQL's `timestamp` is a wall-clock time without a zone.
 
 **A moment is UTC; local time is for people and devices only.** Compute with `.Utc` (`b.At.Utc - a.At.Utc`, `<`, `>`),
 group by `.Day` (the day in `Clock.Zone`), show with `Format.Moment(m)` / `Format.Day(m)`, and send a device its local
@@ -2854,16 +2863,16 @@ offset reads it on the clocks of `Clock.Zone`, as `FromLocal` does.
 **On the wire and in JSON a moment is its instant.** The generated CQRS codec, the API client and System.Text.Json
 (a job's stored command, an outbox message, persisted state, an API body) all write it as the UTC instant with its
 `Z` — `"2026-10-25T00:30:00Z"` — so both `02:30`s of that October night arrive as the
-moments they were. The value object generator gives each record declared from `Moment` its own
+moments they were. The value object generator gives `Moment` and each record declared from it its own
 `[JsonConverter]` for that (System.Text.Json reads none off a base type); one the record names itself wins. Read, a
 text with `Z` or an offset is the instant it names, and one without is the form written before moments travelled as
 instants (a job stored then), a wall-clock time of `Clock.Zone`, read so. The object an older System.Text.Json wrote,
 `{"value":…,"instant":…}`, is still read for one release, through its instant. What the UI shows — a picker, `Format.Moment` — is in `Clock.Zone`.
 
 **Rask obeys the same rule.** The stamps it writes on every entity — `CreatedAt`, `UpdatedAt`, `DeletedAt` — and the
-times of its own tables (a job's `RunAt`, a session's `ExpiresAt`) are a `Timestamp`, the framework's own `Moment`:
-`order.CreatedAt.Utc`, `order.CreatedAt.Day`, `Timestamp.Now`. An app's moments stay its own types, with the bounds
-its domain says.
+times of its own tables (a job's `RunAt`, a session's `ExpiresAt`) are a `Moment`, held as it is:
+`order.CreatedAt.Utc`, `order.CreatedAt.Day`, `Moment.Now`. An app's own moments derive from it, with the bounds its
+domain says.
 
 ### Services stay outside the domain
 

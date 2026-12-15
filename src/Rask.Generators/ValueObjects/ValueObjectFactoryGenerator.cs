@@ -77,7 +77,8 @@ public sealed partial class ValueObjectFactoryGenerator : IIncrementalGenerator
         }
 
         var containers = new List<string>();
-        var problem = IsRaskDateRange(type) ? null : Lacks(type);
+        var heldBase = IsRaskHeldBase(type);
+        var problem = IsRaskDateRange(type) || heldBase ? null : Lacks(type);
         for (var outer = type.ContainingType; outer is not null; outer = outer.ContainingType)
         {
             if (!IsPartial(outer))
@@ -96,7 +97,9 @@ public sealed partial class ValueObjectFactoryGenerator : IIncrementalGenerator
             AggregateShape.TextKindOf(type),
             new EquatableArray<string>([.. containers]),
             type.IsGenericType,
-            AggregateShape.IsDateRange(type) ? DateRangeShape.Parameters : ReadParameters(ctx.SemanticModel, node, token),
+            AggregateShape.IsDateRange(type) ? DateRangeShape.Parameters
+            : heldBase ? HeldBaseParameters(type.Name)
+            : ReadParameters(ctx.SemanticModel, node, token),
             KindFacets(AggregateShape.TextKindOf(type), ReadFacets(ctx.SemanticModel, node, token)),
             ReadShape(ctx.SemanticModel, node, token),
             DateRangeShape.Of(type, node),
@@ -107,10 +110,45 @@ public sealed partial class ValueObjectFactoryGenerator : IIncrementalGenerator
             DeclaresNormalize(type),
             DeclaresContains(type),
             ValueObjectJson.Of(type),
-            IsOrdered(type, node.ParameterList, ctx.SemanticModel, token),
+            heldBase || IsOrdered(type, node.ParameterList, ctx.SemanticModel, token),
             type.IsReferenceType && IsReachable(type),
             problem,
-            SymbolLocation.From(type));
+            SymbolLocation.From(type),
+            heldBase ? HeldBase.Itself : RaskHeldBaseOf(type) is not null ? HeldBase.Derived : HeldBase.None);
+    }
+
+    // Rask's Moment and Day are value objects themselves — held as they are (`public Moment CreatedAt { get; }`) — and
+    // bases an app's own derive from with rules of their own, as DateRange is. Their generated half is written here too,
+    // over the one value each holds, and a record declared from one hides each of its static members it shares by
+    // signature, `new`.
+    private static bool IsRaskHeldBase(INamedTypeSymbol type) => AggregateShape.IsRaskHeldBase(type);
+
+    // The Moment or Day of Rask's a record is declared from, or null.
+    private static INamedTypeSymbol? RaskHeldBaseOf(INamedTypeSymbol type)
+    {
+        for (var current = type.BaseType; current is not null; current = current.BaseType)
+        {
+            if (IsRaskHeldBase(current))
+            {
+                return current;
+            }
+        }
+
+        return null;
+    }
+
+    // The one value Moment or Day holds, as a positional parameter of its would be: a DateTime or a DateOnly, `Value`.
+    private static EquatableArray<Parameter> HeldBaseParameters(string name) =>
+        string.Equals(name, "Moment", System.StringComparison.Ordinal)
+            ? new EquatableArray<Parameter>([new Parameter("Value", "global::System.DateTime", "global::System.DateTime?", false, true, false, true, "yyyy-MM-ddTHH:mm:ss")])
+            : new EquatableArray<Parameter>([new Parameter("Value", DateOnlyType, DateOnlyType + "?", false, true, false, true, "yyyy-MM-dd")]);
+
+    /// <summary>Whether a value object is Rask's Moment or Day itself, one declared from either, or neither.</summary>
+    private enum HeldBase
+    {
+        None,
+        Itself,
+        Derived,
     }
 
     // The bases themselves — Text, Email, Range in Rask.Values — are declared from Value too, and are abstract on
@@ -348,7 +386,8 @@ public sealed partial class ValueObjectFactoryGenerator : IIncrementalGenerator
         bool Ordered,
         bool Registrable,
         string? Problem,
-        SymbolLocation? Location)
+        SymbolLocation? Location,
+        HeldBase Held = HeldBase.None)
     {
         /// <summary>
         ///     Holds one value — Text, Number, Integer, Day, Moment or FileValue over one parameter, or Value over one member — which

@@ -24,9 +24,9 @@ public sealed class GuidUser<TShape> : Aggregate<Guid>, IHasTimestamps, IVersion
 
     public PasswordHash Password { get; private set; } = PasswordHash.None;
 
-    public Rask.Values.Timestamp? EmailConfirmedAt { get; private set; }
+    public Rask.Values.Moment? EmailConfirmedAt { get; private set; }
 
-    public Rask.Values.Timestamp? PasswordChangedAt { get; private set; }
+    public Rask.Values.Moment? PasswordChangedAt { get; private set; }
 
     public IReadOnlyList<string> Roles { get; private set; } = [];
 

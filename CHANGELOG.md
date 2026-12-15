@@ -8,6 +8,22 @@ them until tagged releases begin.
 ## [Unreleased]
 
 ### Changed
+- **BREAKING: one instant type — `Timestamp` is `Moment`, and `Moment` and `Day` are held as they are** (Rask.Core,
+  Rask.Data, Rask.Generators, Rask.Generators.CodeFixes, Rask.Batteries.Generators, Rask.Auth, Rask.Jobs, Rask.Mail,
+  Rask.Outbox, Rask.Cache, Rask.WebPush, Rask.Storage, Rask.Dashboard). `Moment` and `Day` are no longer abstract: a
+  `Moment` is constructed (`new Moment(utc)`, `Moment.Now`, `Moment.At(instant)`, `Moment.Create`, `Parse`, `FromLocal`),
+  stored, bound by a form and sent over the wire as it is, and so is a `Day` (`new Day(date)`); an app's own still derive
+  from either with rules (`record FuelingMoment(DateTime Value) : Moment(Value, NotAfterNow: true)`), their generated
+  members hiding the base's. `Timestamp` is deleted — every stamp and every time in Rask's own tables is a `Moment`
+  (`public Moment CreatedAt { get; }`, `UpdatedAt`, `Moment? DeletedAt`; a job's `RunAt`, a session's `ExpiresAt`, …),
+  and a stamp may be a moment declared from `Moment` too. Storage and wire are unchanged — the UTC instant
+  (`timestamptz` on PostgreSQL, `datetime2` on SQL Server, the same text on SQLite), so a model that held a `Timestamp`
+  migrates to nothing. Not called a timestamp because SQL Server's `timestamp` is a row version and PostgreSQL's a
+  wall-clock time without a zone. In Rask.Data `ValueObjectColumn.MapTimestamp` is `MapMoment`.
+  Before → after: `public Timestamp CreatedAt { get; }` → `public Moment CreatedAt { get; }`; `Timestamp.Now` →
+  `Moment.Now`; `Timestamp.Create(utc)` → `Moment.Create(utc)`; `ValueObjectColumn.MapTimestamp(b.Property(x => x.At))` →
+  `ValueObjectColumn.MapMoment(b.Property(x => x.At))`. New **RASK368** (error) names a `Timestamp` left in an app, and its
+  quick-fix writes `Moment` in its place (Fix all supported). See [Upgrading](docs/upgrading.md#values).
 - **RASK319/RASK320 name only what exists**: RASK319 no longer points to `BelongsToMany` (there is none; use `BelongsTo` on the
   side that belongs, or a link row holding the keys), and RASK320 now suggests first to split the type — one child type per
   parent — then an aggregate around a genuinely shared row, and `b.NoOverlap(...).WithinRootTenant()` for a rule across parents.

@@ -35,14 +35,14 @@ public sealed class PushSubscriber : Aggregate<Guid>, IHasTimestamps, IInfrastru
     public Guid? TenantId { get; private set; }
 
     /// <summary>When the push service will drop the subscription, when it said.</summary>
-    public Timestamp? ExpiresAt { get; internal set; }
+    public Moment? ExpiresAt { get; internal set; }
 
     /// <summary>
     /// When the push service refused this subscription (HTTP 404 or 410: the browser unsubscribed, or the app was
     /// uninstalled), or <see langword="null" /> while it is live. A refused one is never sent to again, and
     /// <c>Prune:PushSubscriber</c> deletes it; the browser subscribing again clears it.
     /// </summary>
-    public Timestamp? RefusedAt { get; internal set; }
+    public Moment? RefusedAt { get; internal set; }
 
     /// <summary>The wire shape a sender encrypts for.</summary>
     public PushSubscription Subscription => new(Endpoint, P256dh, Auth);
@@ -62,12 +62,12 @@ public sealed class PushSubscriber : Aggregate<Guid>, IHasTimestamps, IInfrastru
         UserId = userId;
         RefusedAt = null;
         ExpiresAt = subscription.ExpirationTime is { } ms
-            ? Timestamp.At(DateTimeOffset.UnixEpoch.AddMilliseconds(ms))
+            ? Moment.At(DateTimeOffset.UnixEpoch.AddMilliseconds(ms))
             : null;
 
         // This battery can be pointed at any DbContext, Rask interceptors or not, so the row records its own
         // time and tenant rather than hoping something else will.
-        Stamp(Timestamp.Create(now));
+        Stamp(Moment.Create(now));
         TenantId = TenantInFlight.Key;
     }
 }

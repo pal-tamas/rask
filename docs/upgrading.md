@@ -38,6 +38,12 @@ belongs to and in the CHANGELOG's *Unreleased* section until the next release sh
 | --- | --- |
 | `ITimestamped`, `IVersioned`, `ISoftDeletable`, `IValueObject`, `[SkipModel]` | The traits a table carries are marker interfaces beside the aggregate's base (`ISoftDeletes`, `IUpdatable`, …), read like a sentence. See [Domain modelling](domain.md). |
 
+## Values
+
+| Removed | Use instead |
+| --- | --- |
+| `Timestamp` (not yet in a release; on `main`) | `Moment`, held as it is: `public Moment CreatedAt { get; }`, `Moment.Now`, `Moment.At(instant)`, `Moment.Create(utc)` — the same members, the same UTC column (`timestamptz` on PostgreSQL, `datetime2` on SQL Server, the same text on SQLite) and the same wire, so the next migration is empty. [RASK368](diagnostics.md#rask368)'s quick-fix writes `Moment` in place of `Timestamp`, and Fix all does a whole solution. Not called a timestamp because SQL Server's `timestamp` is a row version and PostgreSQL's a wall-clock time without a zone. `Day` is held as it is the same way (`new Day(date)`). |
+
 ## The UI kit
 
 Each `Ui.*` component below was rebuilt as Flux UI's own, and nothing beyond Flux's surface stayed.

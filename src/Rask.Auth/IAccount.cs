@@ -34,10 +34,10 @@ public interface IAccount : IUser
     PasswordHash Password { get; }
 
     /// <summary>When the address was confirmed, or <see langword="null" /> while it has not been.</summary>
-    Timestamp? EmailConfirmedAt { get; }
+    Moment? EmailConfirmedAt { get; }
 
     /// <summary>When the password last changed, or <see langword="null" /> when it never has since registering.</summary>
-    Timestamp? PasswordChangedAt { get; }
+    Moment? PasswordChangedAt { get; }
 
     /// <summary>The roles this user holds, such as <c>admin</c>. The principal carries each one.</summary>
     IReadOnlyList<string> Roles { get; }

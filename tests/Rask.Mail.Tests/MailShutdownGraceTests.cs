@@ -54,7 +54,7 @@ public sealed class MailShutdownGraceTests
         await h.WaitUntilAsync(async () =>
         {
             await using var db = h.NewContext();
-            var now = Timestamp.At(h.Clock.GetUtcNow());
+            var now = Moment.At(h.Clock.GetUtcNow());
             return await db.Set<QueuedMail>().AnyAsync(m => m.Subject == "Second" && m.ClaimedUntil > now);
         });
         sender.Release!.SetResult();

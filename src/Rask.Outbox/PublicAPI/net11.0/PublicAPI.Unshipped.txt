@@ -2,14 +2,14 @@
 Rask.Outbox.OutboxInterceptor
 Rask.Outbox.OutboxMessage
 Rask.Outbox.OutboxMessage.Attempts.get -> int
-Rask.Outbox.OutboxMessage.ClaimedUntil.get -> Rask.Values.Timestamp?
+Rask.Outbox.OutboxMessage.ClaimedUntil.get -> Rask.Values.Moment?
 Rask.Outbox.OutboxMessage.ClaimToken.get -> System.Guid?
 Rask.Outbox.OutboxMessage.Error.get -> string?
 Rask.Outbox.OutboxMessage.Failed(string! error) -> void
-Rask.Outbox.OutboxMessage.OccurredAt.get -> Rask.Values.Timestamp!
+Rask.Outbox.OutboxMessage.OccurredAt.get -> Rask.Values.Moment!
 Rask.Outbox.OutboxMessage.Payload.get -> string!
-Rask.Outbox.OutboxMessage.ProcessedAt.get -> Rask.Values.Timestamp?
-Rask.Outbox.OutboxMessage.Published(Rask.Values.Timestamp! at) -> void
+Rask.Outbox.OutboxMessage.ProcessedAt.get -> Rask.Values.Moment?
+Rask.Outbox.OutboxMessage.Published(Rask.Values.Moment! at) -> void
 Rask.Outbox.OutboxMessage.Release() -> void
 Rask.Outbox.OutboxMessage.TenantId.get -> System.Guid?
 Rask.Outbox.OutboxMessage.Type.get -> string!
@@ -67,7 +67,7 @@ const Rask.Outbox.OutboxMetrics.MeterName = "Rask.Outbox" -> string!
 override Rask.Outbox.OutboxInterceptor.SavingChanges(Microsoft.EntityFrameworkCore.Diagnostics.DbContextEventData! eventData, Microsoft.EntityFrameworkCore.Diagnostics.InterceptionResult<int> result) -> Microsoft.EntityFrameworkCore.Diagnostics.InterceptionResult<int>
 override Rask.Outbox.OutboxInterceptor.SavingChangesAsync(Microsoft.EntityFrameworkCore.Diagnostics.DbContextEventData! eventData, Microsoft.EntityFrameworkCore.Diagnostics.InterceptionResult<int> result, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<Microsoft.EntityFrameworkCore.Diagnostics.InterceptionResult<int>>
 override Rask.Outbox.OutboxProcessor<TContext>.StopAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
-static Rask.Outbox.OutboxMessage.For(string! type, string! payload, string! handler, Rask.Values.Timestamp! occurredAt) -> Rask.Outbox.OutboxMessage!
+static Rask.Outbox.OutboxMessage.For(string! type, string! payload, string! handler, Rask.Values.Moment! occurredAt) -> Rask.Outbox.OutboxMessage!
 static Rask.Outbox.OutboxModelBuilderExtensions.AddRaskOutbox(this Microsoft.EntityFrameworkCore.ModelBuilder! modelBuilder) -> Microsoft.EntityFrameworkCore.ModelBuilder!
 static Rask.Outbox.OutboxSerializerRegistry.Deserialize(string! typeName, string! payload) -> Rask.Cqrs.IEvent?
 static Rask.Outbox.OutboxSerializerRegistry.RegisterEvent(string! typeName, System.Type! type) -> void
@@ -153,10 +153,10 @@ static Rask.Outbox.OutboxMessageReadAccess.Across(string! reason) -> Rask.Data.M
 static Rask.Outbox.OutboxMessageReadAccess.ForUpdate() -> Rask.Data.ModelQuery<Rask.Outbox.OutboxMessageRead!>!
 static Rask.Outbox.OutboxMessageReadAccess.extension(Rask.Outbox.OutboxMessage!).Across(string! reason) -> Rask.Data.ModelQuery<Rask.Outbox.OutboxMessageRead!>!
 static Rask.Outbox.OutboxMessageReadAccess.extension(Rask.Outbox.OutboxMessage!).ForUpdate() -> Rask.Data.ModelQuery<Rask.Outbox.OutboxMessageRead!>!
-Rask.Outbox.OutboxMessageRead.ClaimedUntil.get -> Rask.Values.Timestamp?
-Rask.Outbox.OutboxMessageRead.OccurredAt.get -> Rask.Values.Timestamp!
-Rask.Outbox.OutboxMessageRead.ProcessedAt.get -> Rask.Values.Timestamp?
-Rask.Outbox.OutboxMessageRead.UpdatedAt.get -> Rask.Values.Timestamp!
+Rask.Outbox.OutboxMessageRead.ClaimedUntil.get -> Rask.Values.Moment?
+Rask.Outbox.OutboxMessageRead.OccurredAt.get -> Rask.Values.Moment!
+Rask.Outbox.OutboxMessageRead.ProcessedAt.get -> Rask.Values.Moment?
+Rask.Outbox.OutboxMessageRead.UpdatedAt.get -> Rask.Values.Moment!
 static Rask.Outbox.OutboxMessageReadAccess.Average(System.Linq.Expressions.Expression<System.Func<Rask.Outbox.OutboxMessageRead!, decimal?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<decimal?>!
 static Rask.Outbox.OutboxMessageReadAccess.Average(System.Linq.Expressions.Expression<System.Func<Rask.Outbox.OutboxMessageRead!, double?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<double?>!
 static Rask.Outbox.OutboxMessageReadAccess.Average(System.Linq.Expressions.Expression<System.Func<Rask.Outbox.OutboxMessageRead!, int?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<double?>!
@@ -218,12 +218,12 @@ static Rask.Outbox.OutboxMessageReadAccess.extension(Rask.Outbox.OutboxMessage!)
 Rask.Outbox.OutboxFake.Stored<TEvent>() -> Rask.Batteries.Counting<TEvent>
 Rask.Outbox.OutboxMessageRead.Stream.get -> string?
 Rask.Outbox.OutboxMessageRead.Stream.init -> void
-Rask.Outbox.OutboxMessageRead.NextAttemptAt.get -> Rask.Values.Timestamp?
+Rask.Outbox.OutboxMessageRead.NextAttemptAt.get -> Rask.Values.Moment?
 Rask.Outbox.OutboxMessageRead.NextAttemptAt.init -> void
-static Rask.Outbox.OutboxMessage.For(string! type, string! payload, string! handler, string? stream, Rask.Values.Timestamp! occurredAt) -> Rask.Outbox.OutboxMessage!
-Rask.Outbox.OutboxMessage.Failed(string! error, Rask.Values.Timestamp! retryAt) -> void
+static Rask.Outbox.OutboxMessage.For(string! type, string! payload, string! handler, string? stream, Rask.Values.Moment! occurredAt) -> Rask.Outbox.OutboxMessage!
+Rask.Outbox.OutboxMessage.Failed(string! error, Rask.Values.Moment! retryAt) -> void
 Rask.Outbox.OutboxMessage.Stream.get -> string?
-Rask.Outbox.OutboxMessage.NextAttemptAt.get -> Rask.Values.Timestamp?
+Rask.Outbox.OutboxMessage.NextAttemptAt.get -> Rask.Values.Moment?
 Rask.Outbox.OutboxOptions.RetryDelay.get -> System.TimeSpan
 Rask.Outbox.OutboxOptions.RetryDelay.set -> void
 Rask.Outbox.OutboxOptions.MaxRetryDelay.get -> System.TimeSpan

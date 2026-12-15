@@ -160,7 +160,7 @@ public sealed class TenantAccountTests
         entry.Property(nameof(TestUser.Email)).CurrentValue = AccountCredentials.NormalizeEmail(email);
         entry.Property(nameof(TestUser.Password)).CurrentValue =
             PasswordHash.Stored(password is null ? "x" : new PasswordHasher().Hash(password));
-        entry.Property(nameof(TestUser.EmailConfirmedAt)).CurrentValue = Timestamp.Now;
+        entry.Property(nameof(TestUser.EmailConfirmedAt)).CurrentValue = Moment.Now;
 
         if (tenant is { } id)
         {

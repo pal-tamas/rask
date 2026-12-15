@@ -33,7 +33,7 @@ namespace Rask.Data;
 ///         <c>AddRask(storedTimes: …)</c> as the model is built) has each moment column stored through
 ///         <see cref="InstantOnTheWall" /> instead — on PostgreSQL in a <c>timestamp without time zone</c> — and marked for
 ///         no rewrite: its rows already hold the wall clock.
-///         A <see cref="Timestamp" /> and a column the app marks <c>b.StoredInUtc(…)</c> keep the instant, unmarked too.
+///         A <see cref="Moment" /> and a column the app marks <c>b.StoredInUtc(…)</c> keep the instant, unmarked too.
 ///     </para>
 /// </remarks>
 /// <param name="rewritesWallClock">Whether the provider kept moments as the wall clock before, so a migration rewrites them.</param>
@@ -78,9 +78,10 @@ internal sealed class UtcMomentConvention(bool rewritesWallClock, string? wallCo
                 continue;
             }
 
-            // A timestamp Rask writes was always the UTC instant, and a column the app marks StoredInUtc already holds it:
+            // A Moment held as it is (Rask's stamps, its own tables) was always the UTC instant, and a column the app marks
+            // StoredInUtc already holds it:
             // neither is kept as the wall clock, nor has anything to rewrite.
-            var asWritten = held == typeof(Timestamp) || property.FindAnnotation(MomentsInUtc.StoredInUtc)?.Value is true;
+            var asWritten = held == typeof(Moment) || property.FindAnnotation(MomentsInUtc.StoredInUtc)?.Value is true;
             if (!asWritten && AmbientClock.StoredTimes == StoredTimes.Local)
             {
                 var onTheWall = OneValueConverters.StoringWallClock(converter) ?? converter.ComposeWith(InstantOnTheWall.Converter);

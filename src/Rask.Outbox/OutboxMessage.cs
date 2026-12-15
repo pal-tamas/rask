@@ -17,7 +17,7 @@ namespace Rask.Outbox;
 /// <c>ExecuteUpdate</c>, which never maintains one.
 /// </para>
 /// <para>
-/// Nothing writes one of these from a form: it is made by <see cref="For(string, string, string, Timestamp)"/>, so no Create
+/// Nothing writes one of these from a form: it is made by <see cref="For(string, string, string, Moment)"/>, so no Create
 /// is generated, and it says no <c>IUpdatable</c>, so no Update is either.
 /// </para>
 /// </remarks>
@@ -48,7 +48,7 @@ public sealed class OutboxMessage : Aggregate<Guid>, IHasUpdatedAt, IInfrastruct
     ///     When a row whose last attempt failed is tried again — later after every failure (exponential backoff with
     ///     jitter, <see cref="OutboxOptions.RetryDelay" />) — or <c>null</c> when it may run now.
     /// </summary>
-    public Timestamp? NextAttemptAt { get; private set; }
+    public Moment? NextAttemptAt { get; private set; }
 
     /// <summary>The longest <see cref="Stream" /> stored; a longer one is cut, which only ever orders two streams as one.</summary>
     internal const int MaxStreamLength = 400;
@@ -57,10 +57,10 @@ public sealed class OutboxMessage : Aggregate<Guid>, IHasUpdatedAt, IInfrastruct
     public string Payload { get; private set; } = "";
 
     /// <summary>When the event was enqueued.</summary>
-    public Timestamp OccurredAt { get; private set; }
+    public Moment OccurredAt { get; private set; }
 
     /// <summary>When the event was successfully published, or <c>null</c> while it is pending.</summary>
-    public Timestamp? ProcessedAt { get; private set; }
+    public Moment? ProcessedAt { get; private set; }
 
     /// <summary>How many publish attempts have been made.</summary>
 #pragma warning disable S1144 // EF materializes the column through the setter; code only moves it with ExecuteUpdate
@@ -83,7 +83,7 @@ public sealed class OutboxMessage : Aggregate<Guid>, IHasUpdatedAt, IInfrastruct
     /// When the current claim expires. Null or in the past means the message is claimable — which is
     /// also how a processor that died mid-dispatch releases its work: the lease simply runs out.
     /// </summary>
-    public Timestamp? ClaimedUntil { get; private set; }
+    public Moment? ClaimedUntil { get; private set; }
 
     /// <summary>
     /// The user the event was raised for — the user in flight at the time — or <c>null</c> when it was
@@ -117,7 +117,7 @@ public sealed class OutboxMessage : Aggregate<Guid>, IHasUpdatedAt, IInfrastruct
     ///         and refusing to write it would be wrong.
     ///     </para>
     /// </remarks>
-    public static OutboxMessage For(string type, string payload, string handler, Timestamp occurredAt) =>
+    public static OutboxMessage For(string type, string payload, string handler, Moment occurredAt) =>
         For(type, payload, handler, stream: null, occurredAt);
 
     /// <summary>Enqueues <paramref name="payload" /> for publication, in the order of <paramref name="stream" />.</summary>
@@ -126,14 +126,14 @@ public sealed class OutboxMessage : Aggregate<Guid>, IHasUpdatedAt, IInfrastruct
     /// <param name="handler">The durable handler this row runs (see <see cref="Handler"/>).</param>
     /// <param name="stream">The aggregate that raised it (see <see cref="Stream"/>), or <c>null</c>.</param>
     /// <param name="occurredAt">When the event was raised.</param>
-    public static OutboxMessage For(string type, string payload, string handler, string? stream, Timestamp occurredAt) =>
+    public static OutboxMessage For(string type, string payload, string handler, string? stream, Moment occurredAt) =>
         For(type, payload, handler, stream, occurredAt, tenant: null);
 
     /// <summary>
     ///     Enqueues <paramref name="payload" /> for publication in <paramref name="tenant" /> — the tenant of the aggregate
     ///     that raised it — or, when that is null, in the tenant in flight.
     /// </summary>
-    internal static OutboxMessage For(string type, string payload, string handler, string? stream, Timestamp occurredAt, Guid? tenant)
+    internal static OutboxMessage For(string type, string payload, string handler, string? stream, Moment occurredAt, Guid? tenant)
     {
         return new OutboxMessage
         {
@@ -149,7 +149,7 @@ public sealed class OutboxMessage : Aggregate<Guid>, IHasUpdatedAt, IInfrastruct
 
     /// <summary>Records a successful publish, clearing any error from an earlier attempt.</summary>
     /// <param name="at">When it was published.</param>
-    public void Published(Timestamp at)
+    public void Published(Moment at)
     {
         ProcessedAt = at;
         Error = null;
@@ -162,7 +162,7 @@ public sealed class OutboxMessage : Aggregate<Guid>, IHasUpdatedAt, IInfrastruct
     /// </summary>
     /// <param name="sentence">What the refusal says.</param>
     /// <param name="at">When it was refused.</param>
-    internal void Refused(string sentence, Timestamp at)
+    internal void Refused(string sentence, Moment at)
     {
         ProcessedAt = at;
         Error = $"Refused: {sentence}";
@@ -176,7 +176,7 @@ public sealed class OutboxMessage : Aggregate<Guid>, IHasUpdatedAt, IInfrastruct
     /// <summary>Records why an attempt failed, and when the row is tried again.</summary>
     /// <param name="error">The failure message.</param>
     /// <param name="retryAt">When the next attempt may start.</param>
-    public void Failed(string error, Timestamp retryAt)
+    public void Failed(string error, Moment retryAt)
     {
         Error = error;
         NextAttemptAt = retryAt;

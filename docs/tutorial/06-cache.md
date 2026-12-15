@@ -95,7 +95,7 @@ it, and how to forget it — and the handler that forgets it:
 ```csharp
 namespace Shop.Features.Products;
 
-public sealed record ProductListItem(ProductId Id, string Name, decimal Price, long Stock, Timestamp UpdatedAt);
+public sealed record ProductListItem(ProductId Id, string Name, decimal Price, long Stock, Moment UpdatedAt);
 
 public static class CatalogCache
 {
@@ -128,7 +128,7 @@ public static class ForgetTheCatalog
   one of them forgets to drop it. A cache you can find every use of is one you can reason about.
 - **Project to a record.** Cache values round-trip as JSON; a `ProductListItem` does, and `Select` reads only the
   columns it names. Its members are what the value objects hold — `p.Name.Value` a `string`, `p.Price.Value` a
-  `decimal` — so the cached list sorts in memory as plain values; `UpdatedAt` stays the `Timestamp` it is.
+  `decimal` — so the cached list sorts in memory as plain values; `UpdatedAt` stays the `Moment` it is.
 - **`Remember(…).For(5.Minutes)`** returns the stored value, or runs `Load` and stores what it returns. Nothing is read
   until it is awaited, which is why `Get` is `async`.
 - **`[Immediate] private static Task On(CatalogChanged e)`** runs in memory, straight after the save that raised it commits —

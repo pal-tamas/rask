@@ -33,7 +33,7 @@ public sealed partial class ValueObjectFactoryGenerator
         s.AppendLine("    /// <returns>The value, its rules met.</returns>");
         s.Append("    /// <exception cref=\"global::System.FormatException\">The text is no ").Append(what).AppendLine(".</exception>");
         s.AppendLine("    /// <exception cref=\"global::Rask.UnprocessableContent\">A rule refuses it.</exception>");
-        s.Append("    public static ").Append(name).AppendLine(" Parse(string text, string? format = null, string? field = null) =>");
+        s.Append("    public static ").Append(Hides(value)).Append(name).AppendLine(" Parse(string text, string? format = null, string? field = null) =>");
         s.Append("        Create(").Append(Rules).Append(".Parse").Append(read).AppendLine("(text, format), field);");
 
         s.AppendLine();

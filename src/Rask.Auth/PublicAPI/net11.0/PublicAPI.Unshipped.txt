@@ -10,7 +10,7 @@ Rask.Auth.AuthInstanceClaim
 Rask.Auth.AuthInstanceClaim.AdminUserId.get -> System.Guid
 Rask.Auth.AuthInstanceClaim.AdminUserId.set -> void
 Rask.Auth.AuthInstanceClaim.AuthInstanceClaim() -> void
-Rask.Auth.AuthInstanceClaim.ClaimedUtc.get -> Rask.Values.Timestamp!
+Rask.Auth.AuthInstanceClaim.ClaimedUtc.get -> Rask.Values.Moment!
 Rask.Auth.AuthInstanceClaim.ClaimedUtc.set -> void
 Rask.Auth.AuthInstanceClaim.Id.get -> int
 Rask.Auth.AuthInstanceClaim.Id.set -> void
@@ -108,7 +108,7 @@ Rask.Auth.IAuthHostServices.Register<TUser, TKey>(Microsoft.Extensions.Dependenc
 Rask.Auth.Passkey
 Rask.Auth.Passkey.BackedUp.get -> bool
 Rask.Auth.Passkey.CredentialId.get -> byte[]!
-Rask.Auth.Passkey.LastUsedAt.get -> Rask.Values.Timestamp?
+Rask.Auth.Passkey.LastUsedAt.get -> Rask.Values.Moment?
 Rask.Auth.Passkey.Name.get -> string!
 Rask.Auth.Passkey.Passkey() -> void
 Rask.Auth.Passkey.Transports.get -> string?
@@ -170,9 +170,9 @@ Rask.Auth.RaskAuthDefaults
 Rask.Auth.RaskAuthEndpointExtensions
 Rask.Auth.RaskAuthServiceCollectionExtensions
 Rask.Auth.Session
-Rask.Auth.Session.ExpiresAt.get -> Rask.Values.Timestamp!
+Rask.Auth.Session.ExpiresAt.get -> Rask.Values.Moment!
 Rask.Auth.Session.IpAddress.get -> string?
-Rask.Auth.Session.LastSeenAt.get -> Rask.Values.Timestamp!
+Rask.Auth.Session.LastSeenAt.get -> Rask.Values.Moment!
 Rask.Auth.Session.Persistent.get -> bool
 Rask.Auth.Session.Session() -> void
 Rask.Auth.Session.UserAgent.get -> string?
@@ -447,14 +447,14 @@ Rask.Auth.BearerIssue.<Clone>$() -> Rask.Auth.BearerIssue!
 static Rask.Auth.AuthUser.Use<TUser, TKey>(System.Func<System.Guid, TKey>! wrap, System.Func<TKey, System.Guid>! unwrap) -> void
 static Rask.Auth.AuthUser.Use<TUser, TKey>(System.Func<int, TKey>! wrap, System.Func<TKey, int>! unwrap) -> void
 static Rask.Auth.AuthUser.Use<TUser, TKey>(System.Func<long, TKey>! wrap, System.Func<TKey, long>! unwrap) -> void
-Rask.Auth.PasskeyRead.CreatedAt.get -> Rask.Values.Timestamp!
-Rask.Auth.PasskeyRead.LastUsedAt.get -> Rask.Values.Timestamp?
-Rask.Auth.PasskeyRead.UpdatedAt.get -> Rask.Values.Timestamp!
-Rask.Auth.SessionRead.CreatedAt.get -> Rask.Values.Timestamp!
-Rask.Auth.SessionRead.DeletedAt.get -> Rask.Values.Timestamp?
-Rask.Auth.SessionRead.ExpiresAt.get -> Rask.Values.Timestamp!
-Rask.Auth.SessionRead.LastSeenAt.get -> Rask.Values.Timestamp!
-Rask.Auth.SessionRead.UpdatedAt.get -> Rask.Values.Timestamp!
+Rask.Auth.PasskeyRead.CreatedAt.get -> Rask.Values.Moment!
+Rask.Auth.PasskeyRead.LastUsedAt.get -> Rask.Values.Moment?
+Rask.Auth.PasskeyRead.UpdatedAt.get -> Rask.Values.Moment!
+Rask.Auth.SessionRead.CreatedAt.get -> Rask.Values.Moment!
+Rask.Auth.SessionRead.DeletedAt.get -> Rask.Values.Moment?
+Rask.Auth.SessionRead.ExpiresAt.get -> Rask.Values.Moment!
+Rask.Auth.SessionRead.LastSeenAt.get -> Rask.Values.Moment!
+Rask.Auth.SessionRead.UpdatedAt.get -> Rask.Values.Moment!
 override Rask.Auth.PasswordHash.Equals(object? obj) -> bool
 override Rask.Auth.PasswordHash.GetHashCode() -> int
 override Rask.Auth.PasswordHash.ToString() -> string!
@@ -593,30 +593,30 @@ static Rask.Auth.SessionReadAccess.extension(Rask.Auth.Session!).When<TValue>(TV
 static Rask.Auth.SessionReadAccess.extension(Rask.Auth.Session!).When<TValue>(TValue? value, System.Func<Rask.Data.ModelQuery<Rask.Auth.SessionRead!>!, TValue, Rask.Data.ModelQuery<Rask.Auth.SessionRead!>!>! apply) -> Rask.Data.ModelQuery<Rask.Auth.SessionRead!>!
 Rask.Auth.AccountColumns
 abstract Rask.Auth.AccountColumns.Email.get -> string!
-abstract Rask.Auth.AccountColumns.EmailConfirmedAt.get -> Rask.Values.Timestamp?
-abstract Rask.Auth.AccountColumns.PasswordChangedAt.get -> Rask.Values.Timestamp?
+abstract Rask.Auth.AccountColumns.EmailConfirmedAt.get -> Rask.Values.Moment?
+abstract Rask.Auth.AccountColumns.PasswordChangedAt.get -> Rask.Values.Moment?
 abstract Rask.Auth.AccountColumns.Roles.get -> System.Collections.Generic.IReadOnlyList<string!>!
 Rask.Auth.AccountKeys
 static Rask.Auth.AccountKeys.New<TKey>() -> TKey
 static Rask.Auth.AccountKeys.Of<TKey>(TKey key) -> System.Guid
 Rask.Auth.AccountWrite
 Rask.Auth.AccountWrite.Email.get -> string?
-Rask.Auth.AccountWrite.EmailConfirmedAt.get -> Rask.Values.Timestamp?
+Rask.Auth.AccountWrite.EmailConfirmedAt.get -> Rask.Values.Moment?
 Rask.Auth.AccountWrite.Event.get -> Rask.Cqrs.IEvent?
 Rask.Auth.AccountWrite.NewKey.get -> bool
 Rask.Auth.AccountWrite.Password.get -> Rask.Auth.PasswordHash?
-Rask.Auth.AccountWrite.PasswordChangedAt.get -> Rask.Values.Timestamp?
+Rask.Auth.AccountWrite.PasswordChangedAt.get -> Rask.Values.Moment?
 Rask.Auth.AccountWrite.Unconfirms.get -> bool
 Rask.Auth.IAccount
 Rask.Auth.IAccount.AccountId.get -> System.Guid
 Rask.Auth.IAccount.Claims() -> System.Collections.Generic.IEnumerable<System.Security.Claims.Claim!>!
 Rask.Auth.IAccount.Email.get -> string!
-Rask.Auth.IAccount.EmailConfirmedAt.get -> Rask.Values.Timestamp?
+Rask.Auth.IAccount.EmailConfirmedAt.get -> Rask.Values.Moment?
 Rask.Auth.IAccount.GrantRole(Rask.Role role) -> void
 Rask.Auth.IAccount.IsEmailConfirmed.get -> bool
 Rask.Auth.IAccount.IsInRole(Rask.Role role) -> bool
 Rask.Auth.IAccount.Password.get -> Rask.Auth.PasswordHash!
-Rask.Auth.IAccount.PasswordChangedAt.get -> Rask.Values.Timestamp?
+Rask.Auth.IAccount.PasswordChangedAt.get -> Rask.Values.Moment?
 Rask.Auth.IAccount.Roles.get -> System.Collections.Generic.IReadOnlyList<string!>!
 Rask.Auth.IAccount.TenantKey.get -> System.Guid
 Rask.Auth.IAccount.Write(Rask.Auth.AccountWrite! write) -> void

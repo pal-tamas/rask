@@ -179,7 +179,7 @@ public abstract class LongAccountServerTests<TDb>
         var resumed = await harness.Sessions.ResumeAsync(SessionOf(held), Cancel);
         var stored = await UserAsync(harness, "last@rask.test");
         await using var db = harness.NewContext();
-        db.Add(Passkey.Register(CurrentKey.ToGuid(stored.Id.Value), "Laptop", [1, 2, 3], [4, 5, 6], -7, 0, backedUp: false, null, Timestamp.Now));
+        db.Add(Passkey.Register(CurrentKey.ToGuid(stored.Id.Value), "Laptop", [1, 2, 3], [4, 5, 6], -7, 0, backedUp: false, null, Moment.Now));
         await db.SaveChangesAsync(Cancel);
 
         var sessions = await _leg.NumbersAsync(db, typeof(Session), nameof(Session.UserId));

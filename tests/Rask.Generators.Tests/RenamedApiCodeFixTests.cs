@@ -17,8 +17,8 @@ public class RenamedApiCodeFixTests
         namespace Fuel;
         public static class Readings
         {
-            public static Timestamp At(DateTime local) => Timestamp.FromWall(local);
-            public static DateTime Back(Timestamp at, TimeZoneInfo zone) => at.WallIn(zone);
+            public static Moment At(DateTime local) => Moment.FromWall(local);
+            public static DateTime Back(Moment at, TimeZoneInfo zone) => at.WallIn(zone);
         }
         """;
 
@@ -41,7 +41,7 @@ public class RenamedApiCodeFixTests
     {
         var fixedSource = await CodeFixHarness.ApplyCompilerFixAsync(new RenamedApiCodeFixProvider(), "CS0117", Times);
 
-        Assert.Contains("Timestamp.FromLocal(local)", fixedSource, StringComparison.Ordinal);
+        Assert.Contains("Moment.FromLocal(local)", fixedSource, StringComparison.Ordinal);
     }
 
     [Fact]

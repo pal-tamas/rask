@@ -19,10 +19,10 @@ public abstract class AccountColumns
     public abstract string Email { get; protected set; }
 
     /// <inheritdoc cref="IAccount.EmailConfirmedAt" />
-    public abstract Timestamp? EmailConfirmedAt { get; protected set; }
+    public abstract Moment? EmailConfirmedAt { get; protected set; }
 
     /// <inheritdoc cref="IAccount.PasswordChangedAt" />
-    public abstract Timestamp? PasswordChangedAt { get; protected set; }
+    public abstract Moment? PasswordChangedAt { get; protected set; }
 
     /// <inheritdoc cref="IAccount.Roles" />
     public abstract IReadOnlyList<string> Roles { get; protected set; }

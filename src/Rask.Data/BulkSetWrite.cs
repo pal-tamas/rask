@@ -55,7 +55,7 @@ internal static class BulkSetWrite
             // A soft delete is a stamp, as SoftDeleteInterceptor makes it: DeletedAt alone, and the rows stay.
             var written = type.FindProperty(Columns.DeletedAt) is not null
                 ? await rows.ExecuteUpdateAsync(
-                    s => s.SetProperty(e => EF.Property<Timestamp?>(e, Columns.DeletedAt), Timestamp.Create(Now(context))),
+                    s => s.SetProperty(e => EF.Property<Moment?>(e, Columns.DeletedAt), Moment.Create(Now(context))),
                     cancellationToken).ConfigureAwait(false)
                 : await rows.ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
 
@@ -120,9 +120,9 @@ internal static class BulkSetWrite
     {
         if (type.FindProperty(Columns.UpdatedAt) is { } updated)
         {
-            if (updated.ClrType == typeof(Timestamp))
+            if (updated.ClrType == typeof(Moment))
             {
-                setters.SetProperty(e => EF.Property<Timestamp>(e, Columns.UpdatedAt), Timestamp.Create(now));
+                setters.SetProperty(e => EF.Property<Moment>(e, Columns.UpdatedAt), Moment.Create(now));
             }
             else if (updated.ClrType == typeof(DateTime))
             {

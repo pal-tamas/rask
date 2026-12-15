@@ -138,7 +138,7 @@ public sealed class RenamedApiCodeFixProvider : CodeFixProvider
             : MemberEdit(model, node, cancellationToken);
     }
 
-    // `Timestamp.FromWall(local)` → `Timestamp.FromLocal(local)`, when the receiver is Rask's and has the new name.
+    // `Moment.FromWall(local)` → `Moment.FromLocal(local)`, when the receiver is Rask's and has the new name.
     private static Edit? MemberEdit(SemanticModel model, SyntaxNode node, CancellationToken cancellationToken)
     {
         var name = node switch

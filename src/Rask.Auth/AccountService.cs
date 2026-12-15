@@ -531,7 +531,7 @@ internal sealed partial class AccountService<TUser, TKey>(
                 return AuthResult.Fail(AuthError.WeakPassword, problem);
             }
 
-            var now = Timestamp.At(clock.GetUtcNow());
+            var now = Moment.At(clock.GetUtcNow());
             user.ResetPassword(hasher.Hash(password), now);
 
             // A completed reset is also a confirmation: holding this token proves what the confirmation link proves, that
@@ -592,7 +592,7 @@ internal sealed partial class AccountService<TUser, TKey>(
                 return AuthResult.Fail(AuthError.InvalidToken);
             }
 
-            user.ConfirmEmail(Timestamp.At(clock.GetUtcNow()));
+            user.ConfirmEmail(Moment.At(clock.GetUtcNow()));
             await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
             return AuthResult.Success;
@@ -783,7 +783,7 @@ internal sealed partial class AccountService<TUser, TKey>(
                 verified.SignCount,
                 verified.BackedUp,
                 JoinTransports(request.Transports),
-                Timestamp.At(clock.GetUtcNow()));
+                Moment.At(clock.GetUtcNow()));
 
             db.Add(passkey);
 
@@ -905,7 +905,7 @@ internal sealed partial class AccountService<TUser, TKey>(
                 return Fail(AuthError.EmailNotConfirmed);
             }
 
-            passkey.Used(verified.SignCount, Timestamp.At(clock.GetUtcNow()));
+            passkey.Used(verified.SignCount, Moment.At(clock.GetUtcNow()));
             await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
             return new AccountOutcome(AuthResult.Success, AuthPrincipal.For(user, AccountName<TUser, TKey>.Of(db.Model, user)));

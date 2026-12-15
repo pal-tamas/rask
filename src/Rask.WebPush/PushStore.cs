@@ -210,7 +210,7 @@ internal sealed partial class PushStore<TContext>(
     {
         if (!refused.IsEmpty)
         {
-            var at = (Rask.Values.Timestamp?)Rask.Values.Timestamp.At(time.GetUtcNow());
+            var at = (Rask.Values.Moment?)Rask.Values.Moment.At(time.GetUtcNow());
             await db.Set<PushSubscriber>()
                 .Where(s => refused.Contains(s.Id))
                 .ExecuteUpdateAsync(set => set.SetProperty(s => s.RefusedAt, at), cancellationToken)

@@ -24,7 +24,7 @@ namespace Rask.Batteries.Generators.Analyzers;
 ///         The marks are collected over the whole compilation, so the diagnostic is reported as the compilation ends: a
 ///         build shows it, the editor's live analysis may not. A write whose value names <c>Clock.Now</c> (or the
 ///         machine's <c>UtcNow</c>/<c>Now</c>) anywhere in its expression is flagged — <c>x.RecordedAt =
-///         RecordedAt.Create(Clock.Now.UtcDateTime)</c>, an object initializer's <c>RecordedAt = Timestamp.At(Clock.Now)</c>.
+///         RecordedAt.Create(Clock.Now.UtcDateTime)</c>, an object initializer's <c>RecordedAt = Moment.At(Clock.Now)</c>.
 ///     </para>
 /// </remarks>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]

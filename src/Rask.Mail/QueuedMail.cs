@@ -22,7 +22,7 @@ namespace Rask.Mailing;
 public sealed class QueuedMail : Aggregate<Guid>, IHasTimestamps, IInfrastructure
 {
     /// <summary>The row for <paramref name="email" />, sent from <paramref name="from" /> once <paramref name="runAt" /> comes.</summary>
-    internal static QueuedMail For(Mail.Message email, EmailAddress from, Timestamp runAt) => new()
+    internal static QueuedMail For(Mail.Message email, EmailAddress from, Moment runAt) => new()
     {
         From = MailSerializer.SerializeAddress(from),
         To = JsonSerializer.Serialize(email.ToRecipients, MailSerializer.Options),
@@ -69,10 +69,10 @@ public sealed class QueuedMail : Aggregate<Guid>, IHasTimestamps, IInfrastructur
     public string? Attachments { get; internal set; }
 
     /// <summary>The earliest moment the email is eligible to send — enqueue time, or later for a delayed send or a backed-off retry.</summary>
-    public Timestamp RunAt { get; internal set; }
+    public Moment RunAt { get; internal set; }
 
     /// <summary>When the email was sent successfully, or <c>null</c> while it is pending.</summary>
-    public Timestamp? ProcessedAt { get; internal set; }
+    public Moment? ProcessedAt { get; internal set; }
 
     /// <summary>How many times delivery has been attempted.</summary>
     public int Attempts { get; internal set; }
@@ -93,7 +93,7 @@ public sealed class QueuedMail : Aggregate<Guid>, IHasTimestamps, IInfrastructur
     /// When the current claim expires. Null or in the past means the email is claimable — which is
     /// also how a processor that died mid-send releases its work: the lease simply runs out.
     /// </summary>
-    public Timestamp? ClaimedUntil { get; internal set; }
+    public Moment? ClaimedUntil { get; internal set; }
 
     /// <summary>
     /// The user the email was queued for — the user in flight at the time — or <c>null</c> when it was

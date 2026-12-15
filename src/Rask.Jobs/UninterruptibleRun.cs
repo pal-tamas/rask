@@ -9,4 +9,4 @@ namespace Rask.Jobs;
 /// <param name="Lane">Its lane, or null for the default one.</param>
 /// <param name="StartedAt">When its run started (UTC).</param>
 [EditorBrowsable(EditorBrowsableState.Never)]
-public sealed record UninterruptibleRun(Guid Id, string Type, string? Lane, Timestamp? StartedAt);
+public sealed record UninterruptibleRun(Guid Id, string Type, string? Lane, Moment? StartedAt);

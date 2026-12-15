@@ -29,10 +29,10 @@ public sealed class AccountWrite
     public bool Unconfirms { get; private init; }
 
     /// <summary>When the address was confirmed, or <see langword="null" /> to keep what the account says.</summary>
-    public Timestamp? EmailConfirmedAt { get; private init; }
+    public Moment? EmailConfirmedAt { get; private init; }
 
     /// <summary>When the password changed, or <see langword="null" /> to keep what the account says.</summary>
-    public Timestamp? PasswordChangedAt { get; private init; }
+    public Moment? PasswordChangedAt { get; private init; }
 
     /// <summary>The domain event the change raises, or <see langword="null" />.</summary>
     public IEvent? Event { get; private init; }
@@ -42,12 +42,12 @@ public sealed class AccountWrite
 
     internal static AccountWrite Announcing(IEvent raised) => new() { Event = raised };
 
-    internal static AccountWrite PasswordChanged(PasswordHash password, Timestamp now, IEvent? raised = null) =>
+    internal static AccountWrite PasswordChanged(PasswordHash password, Moment now, IEvent? raised = null) =>
         new() { Password = password, PasswordChangedAt = now, Event = raised };
 
     internal static AccountWrite Rehashed(PasswordHash password) => new() { Password = password };
 
-    internal static AccountWrite Confirmed(Timestamp now, IEvent raised) => new() { EmailConfirmedAt = now, Event = raised };
+    internal static AccountWrite Confirmed(Moment now, IEvent raised) => new() { EmailConfirmedAt = now, Event = raised };
 
     internal static AccountWrite Readdressed(string email) => new() { Email = email, Unconfirms = true };
 }

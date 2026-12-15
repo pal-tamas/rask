@@ -3,7 +3,8 @@ using System.Globalization;
 namespace Rask.Values;
 
 /// <summary>
-///     The base of a value object that holds one calendar day:
+///     One calendar day. Hold one as it is — <c>public Day DueOn { get; }</c>, <c>new Day(date)</c> — or name it after what
+///     it is, with the rules your domain says:
 ///     <c>public sealed partial record InvoiceDay(DateOnly Value) : Day(Value, NotAfterToday: true);</c>
 /// </summary>
 /// <remarks>
@@ -12,8 +13,17 @@ namespace Rask.Values;
 ///     <see cref="Clock.Today" />, the day on the app's wall clock, so a test that sets the clock moves it. Two values
 ///     are equal when they are of the same type and hold the same day.
 /// </remarks>
-public abstract record Day : Value
+public partial record Day : Value
 {
+    /// <summary>Keeps <paramref name="Value" />: a day with no rules of its own.</summary>
+    /// <param name="Value">The day.</param>
+#pragma warning disable IDE1006 // PascalCase on purpose: the parameter is the positional Value of every day
+    public Day(DateOnly Value)
+#pragma warning restore IDE1006
+        : this(Value, null, null, false, null)
+    {
+    }
+
     /// <summary>Keeps <paramref name="Value" /> once the bounds the other arguments declare accept it.</summary>
     /// <param name="Value">The day as given; the derived record's own positional parameter.</param>
     /// <param name="NotBefore">The earliest day it may be, or null.</param>

@@ -116,9 +116,9 @@ public class ReadFaceValueObjectTests
     {
         var face = Run().GeneratedSource("Fleet_VehicleRead");
 
-        Assert.Contains("public global::Rask.Values.Timestamp CreatedAt { get; init; } = null!;", face, StringComparison.Ordinal);
-        Assert.Contains("public global::Rask.Values.Timestamp UpdatedAt { get; init; } = null!;", face, StringComparison.Ordinal);
-        Assert.Contains("public global::Rask.Values.Timestamp? DeletedAt { get; init; }", face, StringComparison.Ordinal);
+        Assert.Contains("public global::Rask.Values.Moment CreatedAt { get; init; } = null!;", face, StringComparison.Ordinal);
+        Assert.Contains("public global::Rask.Values.Moment UpdatedAt { get; init; } = null!;", face, StringComparison.Ordinal);
+        Assert.Contains("public global::Rask.Values.Moment? DeletedAt { get; init; }", face, StringComparison.Ordinal);
     }
 
     [Fact]

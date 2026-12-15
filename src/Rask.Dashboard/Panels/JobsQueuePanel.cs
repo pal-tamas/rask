@@ -43,13 +43,13 @@ internal sealed class JobsQueuePanel<TContext>(
 
     protected override Expression<Func<Job, bool>> ProcessedBefore(DateTime cutoff)
     {
-        var before = Timestamp.Create(cutoff);
+        var before = Moment.Create(cutoff);
         return j => j.ProcessedAt != null && j.ProcessedAt < before;
     }
 
     protected override Expression<Func<Job, bool>> RunsBy(DateTime now)
     {
-        var at = Timestamp.Create(now);
+        var at = Moment.Create(now);
         return j => j.RunAt <= at;
     }
 
@@ -57,18 +57,18 @@ internal sealed class JobsQueuePanel<TContext>(
         rows.OrderBy(j => j.RunAt).ThenBy(j => j.Id);
 
     protected override void Reschedule(UpdateSettersBuilder<Job> setters, DateTime now) =>
-        setters.SetProperty(j => j.RunAt, Timestamp.Create(now));
+        setters.SetProperty(j => j.RunAt, Moment.Create(now));
 
     // Running is what the processor's own lane check calls busy: claimed, unexpired, unprocessed.
     protected override IQueryable<Job> OnlyRunning(IQueryable<Job> rows, DateTime now)
     {
-        var at = Timestamp.Create(now);
+        var at = Moment.Create(now);
         return rows.Where(j => j.ProcessedAt == null && j.ClaimedUntil != null && j.ClaimedUntil > at);
     }
 
     protected override IQueryable<Job> WithoutRunning(IQueryable<Job> rows, DateTime now)
     {
-        var at = Timestamp.Create(now);
+        var at = Moment.Create(now);
         return rows.Where(j => j.ProcessedAt != null || j.ClaimedUntil == null || j.ClaimedUntil <= at);
     }
 

@@ -36,15 +36,15 @@ public sealed class OutboxMessageConfiguration : IEntityTypeConfiguration<Outbox
 
         // Short enough for an index on every provider (SQL Server's key is 900 bytes): an aggregate's type and key.
         builder.Property(x => x.Stream).HasMaxLength(OutboxMessage.MaxStreamLength);
-        ValueObjectColumn.MapTimestamp(builder.Property(x => x.NextAttemptAt));
+        ValueObjectColumn.MapMoment(builder.Property(x => x.NextAttemptAt));
         // Rask's own moments: each stored as the UTC instant it holds, on any context.
-        ValueObjectColumn.MapTimestamp(builder.Property(x => x.OccurredAt));
-        ValueObjectColumn.MapTimestamp(builder.Property(x => x.ProcessedAt));
+        ValueObjectColumn.MapMoment(builder.Property(x => x.OccurredAt));
+        ValueObjectColumn.MapMoment(builder.Property(x => x.ProcessedAt));
 
         // A published message is history, and a busy app writes them faster than anyone reads them: kept a week, then
         // pruned (Prune:OutboxMessage, daily at 03:00). A dead letter has no ProcessedAt, so it is never pruned.
-        builder.Prune((m, keep) => m.ProcessedAt != null && m.ProcessedAt < Timestamp.At(Clock.Now - keep), keep: Retention);
-        ValueObjectColumn.MapTimestamp(builder.Property(x => x.ClaimedUntil));
+        builder.Prune((m, keep) => m.ProcessedAt != null && m.ProcessedAt < Moment.At(Clock.Now - keep), keep: Retention);
+        ValueObjectColumn.MapMoment(builder.Property(x => x.ClaimedUntil));
 
         // Unbounded on purpose, and SAID so: an app-wide string length (IRaskModel's Conventions) applies to every column
         // that states none, and would otherwise cut these off.

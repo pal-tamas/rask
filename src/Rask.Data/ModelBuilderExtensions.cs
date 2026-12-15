@@ -15,10 +15,10 @@ namespace Rask.Data;
 /// </summary>
 public static class ModelBuilderExtensions
 {
-    // EF.Property<Timestamp?>(entity, name), captured from a real expression rather than through
+    // EF.Property<Moment?>(entity, name), captured from a real expression rather than through
     // MakeGenericMethod — no reflection for the trimmer to be unable to follow.
     private static readonly MethodInfo EfPropertyTimestamp =
-        ((MethodCallExpression)((Expression<Func<object, Timestamp?>>)(e => EF.Property<Timestamp?>(e, Columns.DeletedAt))).Body)
+        ((MethodCallExpression)((Expression<Func<object, Moment?>>)(e => EF.Property<Moment?>(e, Columns.DeletedAt))).Body)
         .Method;
 
     /// <summary>
@@ -93,7 +93,7 @@ public static class ModelBuilderExtensions
         }
 #pragma warning restore S3267
 
-        MapTimestamps(modelBuilder, entityTypes);
+        MapMoments(modelBuilder, entityTypes);
         UseChildFields(entityTypes);
         IgnoreComputedProperties(modelBuilder, entityTypes);
         MapValueCollections(modelBuilder, entityTypes);
@@ -106,11 +106,11 @@ public static class ModelBuilderExtensions
         return modelBuilder;
     }
 
-    // A Timestamp an entity declares — Rask's own tables' times, an account's EmailConfirmedAt — is a column of the
+    // A Moment an entity declares — Rask's own tables' times, an account's EmailConfirmedAt — is a column of the
     // instant it holds, whichever context maps the class: EF Core's convention would take the record for an entity of its
     // own. The stamps (CreatedAt, UpdatedAt, DeletedAt) are [NotMapped] and the traits map them; a property the entity's
     // own configuration already gave a converter keeps it.
-    private static void MapTimestamps(ModelBuilder modelBuilder, List<IMutableEntityType> entityTypes)
+    private static void MapMoments(ModelBuilder modelBuilder, List<IMutableEntityType> entityTypes)
     {
 #pragma warning disable S3267 // ClrType's trimmer annotation survives a local, not a Select projection
         foreach (var entityType in entityTypes)
@@ -123,13 +123,13 @@ public static class ModelBuilderExtensions
 
             foreach (var property in clrType.GetProperties(BindingFlags.Instance | BindingFlags.Public))
             {
-                if (property.PropertyType != typeof(Timestamp) || property.IsDefined(typeof(NotMappedAttribute), inherit: true) ||
+                if (property.PropertyType != typeof(Moment) || property.IsDefined(typeof(NotMappedAttribute), inherit: true) ||
                     entityType.IsIgnored(property.Name) || entityType.FindProperty(property.Name)?.GetValueConverter() is not null)
                 {
                     continue;
                 }
 
-                ValueObjectColumn.MapTimestamp(modelBuilder.Entity(clrType).Property(property.Name));
+                ValueObjectColumn.MapMoment(modelBuilder.Entity(clrType).Property(property.Name));
             }
         }
 #pragma warning restore S3267
@@ -245,7 +245,7 @@ public static class ModelBuilderExtensions
     {
         if (ConventionRegistry.Has(clrType, trait))
         {
-            TimestampColumn.Map(builder, column);
+            StampColumn.Map(builder, column);
         }
         else
         {
@@ -274,7 +274,7 @@ public static class ModelBuilderExtensions
         // whatever this does; declining one has to say so out loud.
         if (ConventionRegistry.Has(clrType, TraitSet.SoftDelete))
         {
-            TimestampColumn.Map(builder, Columns.DeletedAt);
+            StampColumn.Map(builder, Columns.DeletedAt);
 
             // NAMED, so Across("why") can lift the tenant's and leave this one standing.
             builder.HasQueryFilter(SoftDeleteFilter, BuildNotDeletedFilter(builder, clrType));
@@ -294,7 +294,7 @@ public static class ModelBuilderExtensions
             return;
         }
 
-        TimestampColumn.Map(builder, Columns.DeletedAt);
+        StampColumn.Map(builder, Columns.DeletedAt);
         builder.HasQueryFilter(SoftDeleteFilter, BuildNotDeletedFilter(builder, clrType));
     }
 
@@ -713,7 +713,7 @@ public static class ModelBuilderExtensions
             || underlying == typeof(ushort) || underlying == typeof(sbyte);
     }
 
-    // `e => e.DeletedAt == null`, or `e => EF.Property<Timestamp?>(e, "DeletedAt") == null` when the class
+    // `e => e.DeletedAt == null`, or `e => EF.Property<Moment?>(e, "DeletedAt") == null` when the class
     // does not declare the property and the column is a shadow one. EF's non-generic HasQueryFilter takes
     // a LambdaExpression, so the typed lambda is synthesized here either way.
     internal static LambdaExpression BuildNotDeletedFilter(EntityTypeBuilder builder, Type clrType)

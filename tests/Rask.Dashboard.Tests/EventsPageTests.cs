@@ -22,7 +22,7 @@ public sealed class EventsPageTests
         var stored = $"{CqrsRegistry.NameOf(typeof(CatalogueTicks))}:{CqrsRegistry.NameOf(typeof(CatalogueTicked))}";
         await using (var db = h.NewContext())
         {
-            db.Set<OutboxMessage>().Add(OutboxMessage.For("x", "{}", stored, Timestamp.At(h.Clock.GetUtcNow().AddMinutes(-5))));
+            db.Set<OutboxMessage>().Add(OutboxMessage.For("x", "{}", stored, Moment.At(h.Clock.GetUtcNow().AddMinutes(-5))));
             await db.SaveChangesAsync(TestContext.Current.CancellationToken);
         }
 

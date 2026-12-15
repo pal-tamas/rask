@@ -1659,7 +1659,7 @@ time does. An existing SQLite database with `DateTimeOffset` columns gets the co
 A `Moment` value object is the same instant on all three, **stored as UTC** (unless the app [keeps the wall clock](#how-moments-are-stored-utc-or-the-wall-clock)): the column holds `.Utc` — every
 tick of it, the two `02:30`s of an October night kept apart — and the row comes back as that instant, `.Utc`: time is
 always UTC, in the column and in the code. A query compares moments — `Where(f => f.At > since)` with a moment
-`since` (`FuelingMoment.Create(cutoff.UtcDateTime)`, `Timestamp.At(Clock.Now)`), or its `.Utc` with an instant —
+`since` (`FuelingMoment.Create(cutoff.UtcDateTime)`, `Moment.At(Clock.Now)`), or its `.Utc` with an instant —
 `Where(f => f.At.Utc > Clock.Now.AddDays(-7))`, `MinAsync(f => f.At.Utc)` — the column itself either way, an index
 seek; a local time typed by a
 person is made one first with `FromLocal` ([Moment and Day](domain.md#moment-and-day)). A moment's day reads the
@@ -1736,13 +1736,13 @@ says how it is stored with `HasConversion(…)`. A table that is no entity of th
 name and no namespace is exempt: Rask's own tables hold their times as moments too (see below).
 
 **Rask's own times are moments.** `CreatedAt`, `UpdatedAt` and `DeletedAt` on every entity, and the times of Rask's
-own tables — a job's `RunAt`, a session's `ExpiresAt`, a queued mail's `ProcessedAt` — are a `Timestamp`, the
-framework's own `Moment` (`Rask.Values.Timestamp`), stored as the UTC instant on every database: `.Utc` is the
+own tables — a job's `RunAt`, a session's `ExpiresAt`, a queued mail's `ProcessedAt` — are a `Moment`
+(`Rask.Values.Moment`, Rask's one instant type), stored as the UTC instant on every database: `.Utc` is the
 instant, `.Day` its day in `Clock.Zone`, `Format.Moment(stamp)` what a person reads. Rask always wrote these columns as UTC, so the upgrade changes
 the CLR type only: the next migration has no operation for them, and no row is rewritten. In a query they are moments
-like any other — `OrderByDescending(p => p.CreatedAt)`, `p.CreatedAt >= since` with a `Timestamp since`,
-`EF.Property<Timestamp>(p, Columns.CreatedAt)` for a shadow column, `.Day` for the day in `Clock.Zone`. A read face holds
-one as the `Timestamp` it is — UTC, never a wall-clock `DateTime` — as it holds any moment.
+like any other — `OrderByDescending(p => p.CreatedAt)`, `p.CreatedAt >= since` with a `Moment since`,
+`EF.Property<Moment>(p, Columns.CreatedAt)` for a shadow column, `.Day` for the day in `Clock.Zone`. A read face holds
+one as the `Moment` it is — UTC, never a wall-clock `DateTime` — as it holds any moment.
 
 ### How moments are stored: UTC or the wall clock
 
@@ -1781,8 +1781,8 @@ names two instants, and a row holding `02:30` that night reads back as the first
 everywhere ([`FromLocal`](domain.md#moment-and-day), SQL Server's `AT TIME ZONE`). Ordering by the column orders that
 hour's rows by wall time, so the second `02:30` sorts with the first.
 
-**`Timestamp`s are UTC under both.** `CreatedAt`, `UpdatedAt`, `DeletedAt` and every time in Rask's own tables (jobs,
-outbox, sessions, cache, logs, mail) are `Timestamp`s that Rask always wrote as UTC, so they stay UTC: no rewrite under
+**Rask's own moments are UTC under both.** `CreatedAt`, `UpdatedAt`, `DeletedAt` and every time in Rask's own tables (jobs,
+outbox, sessions, cache, logs, mail) are `Moment`s that Rask always wrote as UTC, so they stay UTC: no rewrite under
 either mode, and a job's `RunAt` stays monotonic across the October hour. A moment inside a JSON document keeps its
 instant with its `Z` under both.
 
@@ -2147,7 +2147,7 @@ the filter: **[Multi-tenancy](multi-tenancy.md#from-the-request-a-resolver)**.
   rules of the save ([what every save asks](domain.md#what-every-save-asks)) before any other interceptor touches a row.
 - **`ProjectionInterceptor`** — next: raises each [declared projection](domain.md#declared-projections-projects)'s event onto
   the rows the save changed, before soft-delete rewrites a removal and before the outbox and the publish read the events.
-- **`AuditingInterceptor`** — stamps `CreatedAt`/`UpdatedAt` (a `Timestamp` of now, from an injectable `TimeProvider`) and
+- **`AuditingInterceptor`** — stamps `CreatedAt`/`UpdatedAt` (a `Moment` of now, from an injectable `TimeProvider`) and
   increments each `IVersioned` aggregate's `Version` on update, so the stored token changes (SQLite has no rowversion).
 - **`SoftDeleteInterceptor`** — for an aggregate that says `ISoftDeletes`, rewrites a `Deleted`
   entry to `Modified` + sets `DeletedAt`. Your handler just calls `db.Remove(entity)`; the row stays and no read of the app's

@@ -30,7 +30,7 @@ internal static class ReadModelShape
     private const string NotMappedAttribute = "System.ComponentModel.DataAnnotations.Schema.NotMappedAttribute";
 
     // Rask's own moment, which every framework time column is.
-    private const string Timestamp = "global::Rask.Values.Timestamp";
+    private const string Moment = "global::Rask.Values.Moment";
 
     /// <summary>Whether a read face is generated for <paramref name="symbol" />.</summary>
     /// <remarks>
@@ -597,7 +597,7 @@ internal static class ReadModelShape
     /// </summary>
     private readonly record struct Prefixes(string Member, string Column, string Path, bool Optional = false);
 
-    // The framework columns the class says: CreatedAt / UpdatedAt, Version, DeletedAt — each time a Timestamp, as the
+    // The framework columns the class says: CreatedAt / UpdatedAt, Version, DeletedAt — each time a Moment, as the
     // entity holds it.
     private static void AddFrameworkColumns(INamedTypeSymbol entity, List<ReadMember> members)
     {
@@ -605,12 +605,12 @@ internal static class ReadModelShape
         // OrderBy(d => d.CreatedAt) — and fail at the first query, on a column that was never there.
         if (AggregateShape.StampsCreated(entity))
         {
-            members.Add(new ReadMember("CreatedAt", "CreatedAt", "CreatedAt", Timestamp, false, true));
+            members.Add(new ReadMember("CreatedAt", "CreatedAt", "CreatedAt", Moment, false, true));
         }
 
         if (AggregateShape.StampsUpdated(entity))
         {
-            members.Add(new ReadMember("UpdatedAt", "UpdatedAt", "UpdatedAt", Timestamp, false, true));
+            members.Add(new ReadMember("UpdatedAt", "UpdatedAt", "UpdatedAt", Moment, false, true));
         }
 
         if (AggregateShape.HasVersion(entity))
@@ -620,7 +620,7 @@ internal static class ReadModelShape
 
         if (AggregateShape.SoftDeletes(entity) || AggregateShape.SoftRemoves(entity))
         {
-            members.Add(new ReadMember("DeletedAt", "DeletedAt", "DeletedAt", Timestamp, true, true));
+            members.Add(new ReadMember("DeletedAt", "DeletedAt", "DeletedAt", Moment, true, true));
         }
     }
 

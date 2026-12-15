@@ -237,10 +237,10 @@ public sealed class AuthUserGenerator : IIncrementalGenerator
                 public global::Rask.Auth.PasswordHash Password { get; private set; } = global::Rask.Auth.PasswordHash.None;
 
                 /// <summary>When the address was confirmed, or null while it has not been.</summary>
-                public global::Rask.Values.Timestamp? EmailConfirmedAt { get; private set; }
+                public global::Rask.Values.Moment? EmailConfirmedAt { get; private set; }
 
                 /// <summary>When the password last changed, or null when it never has since registering.</summary>
-                public global::Rask.Values.Timestamp? PasswordChangedAt { get; private set; }
+                public global::Rask.Values.Moment? PasswordChangedAt { get; private set; }
 
                 /// <summary>The roles this user holds, such as <c>admin</c>. The principal carries each one.</summary>
                 public global::System.Collections.Generic.IReadOnlyList<string> Roles { get; private set; } = [];
