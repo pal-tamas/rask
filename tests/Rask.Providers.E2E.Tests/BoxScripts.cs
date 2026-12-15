@@ -25,9 +25,12 @@ internal static class BoxScripts
         var rendered = new StringBuilder("#!/usr/bin/env bash\n");
         foreach (var (key, value) in settings)
         {
-            rendered.Append(key).Append('=').Append(value is IEnumerable<string> list and not string
-                ? "(" + string.Join(' ', list.Select(Quote)) + ")"
-                : Quote(Convert.ToString(value, System.Globalization.CultureInfo.InvariantCulture) ?? "")).Append('\n');
+            rendered.Append(key).Append('=').Append(value switch
+            {
+                string single => Quote(single),
+                IEnumerable<string> list => "(" + string.Join(' ', list.Select(Quote)) + ")",
+                _ => Quote(Convert.ToString(value, System.Globalization.CultureInfo.InvariantCulture) ?? ""),
+            }).Append('\n');
         }
 
         return await RunAsync("sudo", ["-n", "bash", "-c", rendered.Append(text).ToString(), name, step, .. arguments]);

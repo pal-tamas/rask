@@ -154,11 +154,20 @@ internal sealed partial record RehearsalBox(
     /// The zone the newest row's moments are stored in, as PostgreSQL names it: an IANA name (<c>Europe/Budapest</c>) as it
     /// is, a Windows one (<c>Central Europe Standard Time</c>) converted; empty for UTC.
     /// </summary>
-    internal static string IanaZone(string? zone) =>
-        zone is null or "" ? string.Empty
-        : zone.Contains('/', StringComparison.Ordinal) ? zone
-        : TimeZoneInfo.TryConvertWindowsIdToIanaId(zone, out var iana) ? iana
-        : zone;
+    internal static string IanaZone(string? zone)
+    {
+        if (zone is null or "")
+        {
+            return string.Empty;
+        }
+
+        if (zone.Contains('/', StringComparison.Ordinal))
+        {
+            return zone;
+        }
+
+        return TimeZoneInfo.TryConvertWindowsIdToIanaId(zone, out var iana) ? iana : zone;
+    }
 
     /// <summary>A table's name as the regex the box matches counts against: <c>dbo\.Job</c>.</summary>
     internal static string Pattern(string table) => table.Replace(".", "\\.", StringComparison.Ordinal);
