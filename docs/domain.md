@@ -1123,8 +1123,8 @@ draws from through a link a `BelongsToThrough<Tank, TankPistol>`: read, never wr
 
 The border is guarded by the compiler and the tests, not by discipline. The words say which side a row is on:
 **inside** an aggregate are its parts, `HasMany<X>` — owned, loaded, saved and deleted with the root;
-**across** aggregates one holds the other's key, `BelongsTo<X>` (and `BelongsToMany<X>`), or reads it back without
-writing it (`HasOne<X>`, `BelongsToThrough`, `BelongsToManyThrough`).
+**across** aggregates one holds the other's key, `BelongsTo<X>` (many of them: a part of this aggregate that is a link row holding the other's
+key, or a list of ids), or reads it back without writing it (`HasOne<X>`, `BelongsToThrough`).
 
 | What crosses the border | What says no |
 |---|---|

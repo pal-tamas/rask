@@ -8,6 +8,9 @@ them until tagged releases begin.
 ## [Unreleased]
 
 ### Changed
+- **RASK319/RASK320 name only what exists**: RASK319 no longer points to `BelongsToMany` (there is none; use `BelongsTo` on the
+  side that belongs, or a link row holding the keys), and RASK320 now suggests first to split the type — one child type per
+  parent — then an aggregate around a genuinely shared row, and `b.NoOverlap(...).WithinRootTenant()` for a rule across parents.
 - **BREAKING: jobs stand alone — `IJob` is no `ICommand`, and `ICommandHandler<TJob>` no longer runs a job** (Rask.Jobs,
   Rask.Cqrs, Rask.Batteries.Generators, Rask.Generators.CodeFixes, Rask.Dashboard, Rask.Core; the first step of retiring
   Rask.Cqrs). `IJob` and `IJob<TResult>` derive from nothing of Rask.Cqrs, and `IJobHandler<TJob>` / `IJobHandler<TJob, TResult>`
