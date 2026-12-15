@@ -271,7 +271,7 @@ public sealed partial class UiAppFrameTests
     [Fact]
     public void An_editor_address_says_the_list_once_in_the_trail()
     {
-        var page = Page.Visit("/ui-app-frame/drivers/new");
+        var page = Rendered.Visit("/ui-app-frame/drivers/new");
 
         var steps = page.FindAll("[data-ui-header] [data-ui-breadcrumbs-item]");
 

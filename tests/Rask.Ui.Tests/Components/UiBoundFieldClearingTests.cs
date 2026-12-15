@@ -114,7 +114,7 @@ public sealed partial class UiBoundFieldClearingTests
     [Fact]
     public void A_stored_nullable_secret_shows_its_x_inside_the_box_and_a_password_shows_none()
     {
-        var page = Page.Visit("/ui-bound-field/stored-secret");
+        var page = Rendered.Visit("/ui-bound-field/stored-secret");
 
         var marks = page.FindAll("[data-ui-stored-clear]");
 
@@ -127,7 +127,7 @@ public sealed partial class UiBoundFieldClearingTests
     [Fact]
     public void Nothing_stored_shows_no_x()
     {
-        var page = Page.Visit("/ui-bound-field/no-secret");
+        var page = Rendered.Visit("/ui-bound-field/no-secret");
 
         var marks = page.FindAll("[data-ui-stored-clear]");
 
@@ -138,7 +138,7 @@ public sealed partial class UiBoundFieldClearingTests
     [Fact]
     public async Task Clicking_the_x_marks_the_key_cleared_on_save_and_undo_keeps_it()
     {
-        var page = Page.Visit("/ui-bound-field/stored-secret");
+        var page = Rendered.Visit("/ui-bound-field/stored-secret");
 
         await page.On("#key-clear").Change("true");
         var note = page.TextOf("[data-ui-stored-cleared]");
@@ -157,7 +157,7 @@ public sealed partial class UiBoundFieldClearingTests
     [Fact]
     public void A_secret_field_starts_empty_and_writes_no_value_into_the_page()
     {
-        var page = Page.Visit("/ui-bound-field/stored-secret");
+        var page = Rendered.Visit("/ui-bound-field/stored-secret");
 
         var key = page.Find("#key");
 
@@ -168,7 +168,7 @@ public sealed partial class UiBoundFieldClearingTests
     [Fact]
     public async Task Save_clears_the_key_after_the_x_and_keeps_it_after_the_undo()
     {
-        var page = Page.Render(new StoredSecretPage());
+        var page = Rendered.Render(new StoredSecretPage());
 
         await page.On("#key-clear").Change("true");
         var clearedThen = page.Instance.Input.ApiKeyCleared;
@@ -182,7 +182,7 @@ public sealed partial class UiBoundFieldClearingTests
     [Fact]
     public void Save_keeps_the_key_when_nothing_was_done_to_the_field()
     {
-        var page = Page.Render(new StoredSecretPage());
+        var page = Rendered.Render(new StoredSecretPage());
 
         Assert.False(page.Instance.Input.ApiKeyCleared);
         Assert.Null(page.Instance.Input.ApiKey);
@@ -192,7 +192,7 @@ public sealed partial class UiBoundFieldClearingTests
     [Fact]
     public async Task A_key_typed_in_is_what_a_save_sets_and_it_is_not_marked_cleared()
     {
-        var page = Page.Render(new StoredSecretPage());
+        var page = Rendered.Render(new StoredSecretPage());
 
         await page.On("#key").Change("new-key-1");
 
@@ -203,7 +203,7 @@ public sealed partial class UiBoundFieldClearingTests
     [Fact]
     public async Task The_cleared_key_leaves_the_password_field_alone()
     {
-        var page = Page.Render(new StoredSecretPage());
+        var page = Rendered.Render(new StoredSecretPage());
 
         await page.On("#key-clear").Change("true");
 

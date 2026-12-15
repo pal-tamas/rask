@@ -165,7 +165,7 @@ public sealed partial class UiAggregateEditorTests : IDisposable
     {
         await using var database = await StartAsync();
         using var toasts = Toast.Fake();
-        var page = Page.Visit("/ui-aggregate-editor/wide-crew/new");
+        var page = Rendered.Visit("/ui-aggregate-editor/wide-crew/new");
 
         await page.On("#name").Change("Grace");
         await page.On("form").Submit();
@@ -179,7 +179,7 @@ public sealed partial class UiAggregateEditorTests : IDisposable
     {
         await using var database = await StartAsync();
         using var toasts = Toast.Fake();
-        var page = Page.Visit(List + "/new");
+        var page = Rendered.Visit(List + "/new");
 
         await page.On("#name").Change("Grace");
         await page.On("form").Submit();
