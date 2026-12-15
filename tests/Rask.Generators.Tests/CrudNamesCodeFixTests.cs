@@ -3,7 +3,7 @@ using Rask.Generators.CodeFixes;
 
 namespace Rask.Generators.Tests;
 
-/// <summary>The fixes of RASK138 (rename to Create / Update) and RASK173 / RASK357 (make the factory the public opener).</summary>
+/// <summary>The fixes of RASK138 (rename to Create / Update) and RASK173 / RASK351 (make the factory the public opener).</summary>
 public class CrudNamesCodeFixTests
 {
     // An aggregate whose generated entries are written by hand, as the generator would write them for these names.
@@ -118,18 +118,18 @@ public class CrudNamesCodeFixTests
     }
 
     [Fact]
-    public async Task The_RASK357_fix_makes_a_sync_expression_bodied_factory_the_opener_of_the_same_name_and_parameters()
+    public async Task The_RASK351_fix_of_a_private_factory_makes_a_sync_expression_bodied_factory_the_opener_of_the_same_name_and_parameters()
     {
         var source = Source("private static Supply Create(string note) => new() { Note = note };", "", "await Task.CompletedTask;");
 
         var fixed_ = await CodeFixHarness.ApplyAnalyzerFixAsync(
-            new CrudNamesAnalyzer(), new PrivateFactoryCodeFixProvider(), "RASK357", source, "Rask.Data");
+            new CrudNamesAnalyzer(), new RetiredMarkerCodeFixProvider(), "RASK351", source, "Rask.Data");
 
         Assert.Contains("\npublic static Task<Supply> Create(string note) => Create<Supply>(() => new Supply() { Note = note });", fixed_, StringComparison.Ordinal);
     }
 
     [Fact]
-    public async Task The_RASK357_fix_wraps_a_sync_block_body_in_the_build_lambda()
+    public async Task The_RASK351_fix_of_a_private_factory_wraps_a_sync_block_body_in_the_build_lambda()
     {
         var source = Source(
             "private static Supply Create(string note)\n{\n    var made = new Supply { Note = note.Trim() };\n    return made;\n}",
@@ -137,7 +137,7 @@ public class CrudNamesCodeFixTests
             "await Task.CompletedTask;");
 
         var fixed_ = Normal(await CodeFixHarness.ApplyAnalyzerFixAsync(
-            new CrudNamesAnalyzer(), new PrivateFactoryCodeFixProvider(), "RASK357", source, "Rask.Data"));
+            new CrudNamesAnalyzer(), new RetiredMarkerCodeFixProvider(), "RASK351", source, "Rask.Data"));
 
         Assert.Contains(
             "public static Task<Supply> Create(string note) => Create<Supply>(() =>\n{\n    var made = new Supply { Note = note.Trim() };\n    return made;\n});",
@@ -145,7 +145,7 @@ public class CrudNamesCodeFixTests
     }
 
     [Fact]
-    public async Task The_RASK357_fix_keeps_an_async_factory_async_inside_the_lambda_and_its_extra_parameter()
+    public async Task The_RASK351_fix_of_a_private_factory_keeps_an_async_factory_async_inside_the_lambda_and_its_extra_parameter()
     {
         var source = Source(
             "private static async Task<Supply> Create(string note, int user)\n{\n    await Task.Yield();\n    return new() { Note = note + user };\n}",
@@ -153,7 +153,7 @@ public class CrudNamesCodeFixTests
             "await Task.CompletedTask;");
 
         var fixed_ = Normal(await CodeFixHarness.ApplyAnalyzerFixAsync(
-            new CrudNamesAnalyzer(), new PrivateFactoryCodeFixProvider(), "RASK357", source, "Rask.Data"));
+            new CrudNamesAnalyzer(), new RetiredMarkerCodeFixProvider(), "RASK351", source, "Rask.Data"));
 
         Assert.Contains(
             "public static Task<Supply> Create(string note, int user) => Create<Supply>(async () =>\n{\n    await Task.Yield();\n    return new Supply() { Note = note + user };\n});",
@@ -162,18 +162,18 @@ public class CrudNamesCodeFixTests
     }
 
     [Fact]
-    public async Task The_RASK357_fix_keeps_a_name_other_than_Create()
+    public async Task The_RASK351_fix_of_a_private_factory_keeps_a_name_other_than_Create()
     {
         var source = Source("private static Supply Register(string note) => new() { Note = note };", "", "await Task.CompletedTask;");
 
         var fixed_ = await CodeFixHarness.ApplyAnalyzerFixAsync(
-            new CrudNamesAnalyzer(), new PrivateFactoryCodeFixProvider(), "RASK357", source, "Rask.Data");
+            new CrudNamesAnalyzer(), new RetiredMarkerCodeFixProvider(), "RASK351", source, "Rask.Data");
 
         Assert.Contains("public static Task<Supply> Register(string note) => Create<Supply>(() => new Supply() { Note = note });", fixed_, StringComparison.Ordinal);
     }
 
     [Fact]
-    public async Task Fix_all_of_RASK357_makes_every_private_factory_an_opener()
+    public async Task Fix_all_of_RASK351_makes_every_private_factory_an_opener()
     {
         var source = Source(
             "private static Supply Create(string note) => new() { Note = note };\nprivate static Supply Create(string note, int count) => new() { Note = note + count };\nprivate static Supply Imported(int line) => new() { Note = \"line \" + line };",
@@ -181,7 +181,7 @@ public class CrudNamesCodeFixTests
             "await Task.CompletedTask;");
 
         var fixed_ = await CodeFixHarness.ApplyAnalyzerFixAllAsync(
-            new CrudNamesAnalyzer(), new PrivateFactoryCodeFixProvider(), "RASK357", source, "Rask.Data");
+            new CrudNamesAnalyzer(), new RetiredMarkerCodeFixProvider(), "RASK351", source, "Rask.Data");
 
         Assert.Contains("public static Task<Supply> Create(string note) => Create<Supply>(() => new Supply() { Note = note });", fixed_, StringComparison.Ordinal);
         Assert.Contains("public static Task<Supply> Create(string note, int count) => Create<Supply>(() => new Supply() { Note = note + count });", fixed_, StringComparison.Ordinal);

@@ -2163,7 +2163,7 @@ step and the save in one call, called by the type's name — and **several steps
   maps a draft, `public static Task<Supply> Create(CreateRequest r) => Create<Supply>(r);`
   ([Create and Update from a draft](#create-and-update-from-a-draft)), or builds the aggregate by hand,
   `public static Task<Supply> Create(string note) => Create<Supply>(() => new Supply { Note = note });`. A
-  `private static Supply Create(…)` is no entry any more ([RASK357](diagnostics.md#rask357); the quick-fix makes it
+  `private static Supply Create(…)` is no entry any more ([RASK351](diagnostics.md#rask351); the quick-fix makes it
   the opener, same name and parameters, so no call site changes). An aggregate with no opener has no `Supply.Create`.
 - **`Update`** is the aggregate's own `public void Update(…)` — the main edit, the one a form over the whole aggregate
   makes — written out, or the one-liner `public void Update(UpdateRequest r) => base.Update(r);`. A public `Update`
@@ -2283,7 +2283,7 @@ public static Task<DeliveryNote> Create(DeliveryNoteDraft d, int hours) => Creat
 
 Call sites stay `await DeliveryNote.Create(draft, hours)` and `Form.For(DeliveryNote.Create)`. Every overload runs as the
 entry and returns the saved aggregate; **a public `Create` is the entry**, and a `private static` factory is no entry any
-more ([RASK357](diagnostics.md#rask357) — its fix makes it the opener).
+more ([RASK351](diagnostics.md#rask351) — its fix makes it the opener).
 
 **An opener can say more.** Rask always calls the aggregate's own public `Delete()` — `X.Delete(id, version)`, the
 editor and the row menu alike — so `public new void Delete() { …checks…; base.Delete(); }` runs on every delete. A bare

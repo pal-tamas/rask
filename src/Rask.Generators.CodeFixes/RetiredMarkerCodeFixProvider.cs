@@ -14,7 +14,8 @@ using Microsoft.CodeAnalysis.Text;
 namespace Rask.Generators.CodeFixes;
 
 /// <summary>
-///     RASK351 — moves an aggregate off a retired write marker onto the public openers: <c>IUpdatable</c> is taken off for
+///     RASK351 — moves an aggregate off a retired write shape onto the public openers: a private factory becomes the public
+///     opener of the same name and parameters (<see cref="PrivateFactoryCodeFixProvider.OpenerAsync" />); <c>IUpdatable</c> is taken off for
 ///     <c>public void Update(UpdateRequest r) =&gt; base.Update(r);</c> (unless it writes a public <c>Update</c>);
 ///     <c>IDeletable</c> is taken off for <c>public new void Delete() =&gt; base.Delete();</c>; <c>ISoftDeletes</c> is taken
 ///     off for the archive that replaces it — <c>public Moment? ArchivedAt { get; }</c> with <c>public new void Archive()
@@ -33,7 +34,7 @@ namespace Rask.Generators.CodeFixes;
 /// </remarks>
 [ExportCodeFixProvider(LanguageNames.CSharp, Name = nameof(RetiredMarkerCodeFixProvider))]
 [Shared]
-public sealed class RetiredMarkerCodeFixProvider : RaskCodeFixProvider<SimpleBaseTypeSyntax>
+public sealed class RetiredMarkerCodeFixProvider : RaskCodeFixProvider<CSharpSyntaxNode>
 {
     private const string Updatable = "IUpdatable";
     private const string Deletable = "IDeletable";
@@ -52,7 +53,21 @@ public sealed class RetiredMarkerCodeFixProvider : RaskCodeFixProvider<SimpleBas
 
     protected override string EquivalenceKey => "RASK351_RetiredMarker";
 
-    protected override async Task<Document> FixAsync(Document document, SimpleBaseTypeSyntax node, CancellationToken cancellationToken)
+    // One provider for every shape RASK351 names, so Fix all moves an app in one pass: a retired marker in a base list, or
+    // a private factory (CrudNamesAnalyzer), which PrivateFactoryCodeFixProvider's fix makes the public opener.
+    protected override Task<Document> FixAsync(Document document, CSharpSyntaxNode node, CancellationToken cancellationToken)
+    {
+        if (node.FirstAncestorOrSelf<SimpleBaseTypeSyntax>() is { } marker)
+        {
+            return FixMarkerAsync(document, marker, cancellationToken);
+        }
+
+        return node.FirstAncestorOrSelf<MethodDeclarationSyntax>() is { } factory
+            ? PrivateFactoryCodeFixProvider.OpenerAsync(document, factory, cancellationToken)
+            : Task.FromResult(document);
+    }
+
+    private static async Task<Document> FixMarkerAsync(Document document, SimpleBaseTypeSyntax node, CancellationToken cancellationToken)
     {
         var text = await document.GetTextAsync(cancellationToken).ConfigureAwait(false);
         var model = await document.GetSemanticModelAsync(cancellationToken).ConfigureAwait(false);

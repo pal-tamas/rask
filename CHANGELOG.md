@@ -139,12 +139,12 @@ them until tagged releases begin.
 
   **Migration aid:** RASK351's quick-fix (**Fix all**) removes `IUpdatable` / `IDeletable` and writes the opener
   (`Update(UpdateRequest)`, `Delete()` — an existing public `Delete()` gets `new` — and `Create(CreateRequest)` for a class
-  that relied on the default create), adding `partial` where a request opener is written; it also turns `ISoftDeletes` into the archive (below). RASK357's quick-fix (Fix all) turns a private factory into the opener. An aggregate that had no
+  that relied on the default create), adding `partial` where a request opener is written; it also turns `ISoftDeletes` into the archive (below). RASK351 flags a private factory too (one id for every retired shape, so one Fix-all pass moves an app), and its quick-fix turns it into the opener. An aggregate that had no
   marker and no factory is not flagged: the compile error at its `X.Create(…)` call sites is the signal.
 
   Diagnostics: **new** RASK351 (retired markers: `IUpdatable`, `IDeletable`, `ISoftDeletes`), RASK352 (a draft names an
   unstored member), RASK353 (a draft member's type does not map), RASK354 (a create draft leaves out a required member),
-  RASK355 (the draft's type is unknown), RASK356 (a draft names something a draft never writes), RASK357 (a private factory
+  RASK355 (the draft's type is unknown), RASK356 (a draft names something a draft never writes), RASK351 again for a private factory (RASK357, folded into it, is retired: a private factory
   is no entry), RASK361 (a request opener on an aggregate that is not `partial`; its fix adds `partial`, Fix all);
   **retired** RASK136 and RASK137; **changed** RASK173 (a static method the caller sees hands back an aggregate it has not
   saved; its fix makes it an opener), RASK146 (no `IDeletable` cases), RASK207 (its fix only takes the trait off), RASK309
@@ -155,7 +155,7 @@ them until tagged releases begin.
   takes children only as rows of the generated `{Child}Row`; a list of a row type of the app's own is RASK353, whose
   message names the generated row to use.
 
-  Docs: `docs/domain.md#create-and-update-from-a-draft`, `docs/diagnostics.md#rask351`–`#rask357`, `#rask361`; llms.txt;
+  Docs: `docs/domain.md#create-and-update-from-a-draft`, `docs/diagnostics.md#rask351`–`#rask356`, `#rask361`; llms.txt;
   `docs/cheatsheet.md`.
 - **BREAKING: the storage markers retire — the property is the declaration** (Rask.Data, Rask.Batteries.Generators,
   Rask.Generators.CodeFixes, Rask.Generators.Shared, the batteries; owner, 2026-12-15). New error **RASK365 "A retired

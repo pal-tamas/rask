@@ -353,6 +353,32 @@ public class RetiredMarkerCodeFixTests
         Assert.Single(Normal(fixed_).Split("public new void Restore() => base.Restore();").Skip(1));
     }
 
+    [Fact]
+    public async Task One_fix_all_moves_a_retired_marker_and_a_private_factory_of_one_class_together()
+    {
+        const string source = """
+            using System;
+            using System.Threading.Tasks;
+            using Rask.Data;
+            namespace Shop;
+            public sealed class Supply : Aggregate<Guid>, IDeletable
+            {
+                private Supply() { }
+                public string Note { get; private set; } = "";
+                private static Supply Create(string note) => new() { Note = note };
+            }
+            """;
+
+        var fixed_ = Normal(await CodeFixHarness.ApplyAnalyzersFixAllAsync(
+            [new RetiredMarkerAnalyzer(), new CrudNamesAnalyzer()], new RetiredMarkerCodeFixProvider(), "RASK351", source, "Rask.Data"));
+
+        Assert.Contains("public sealed class Supply : Aggregate<Guid>\n", fixed_, StringComparison.Ordinal);
+        Assert.Contains("public static Task<Supply> Create(string note) => Create<Supply>(() => new Supply() { Note = note });", fixed_, StringComparison.Ordinal);
+        Assert.Contains("public new void Delete() => base.Delete();", fixed_, StringComparison.Ordinal);
+        Assert.DoesNotContain("private static Supply", fixed_, StringComparison.Ordinal);
+        Assert.DoesNotContain("Create(CreateRequest r)", fixed_, StringComparison.Ordinal);
+    }
+
     [Theory]
     [InlineData("public sealed class Session : Aggregate<Guid>, ISoftDeletes, IInfrastructure { }")]
     [InlineData("public sealed class Order : Aggregate<Guid>, ISoftDeletes { public new void Delete() => base.Delete(); }")]

@@ -27,18 +27,26 @@ public sealed class RetiredMarkerAnalyzer : DiagnosticAnalyzer
 {
     internal const string Id = "RASK351";
 
-    /// <summary>The marker the diagnostic names, for the quick-fix: <c>IUpdatable</c>, <c>IDeletable</c> or <c>ISoftDeletes</c>.</summary>
+    /// <summary>
+    ///     The shape the diagnostic names, for the quick-fix: <c>IUpdatable</c>, <c>IDeletable</c>, <c>ISoftDeletes</c>, or
+    ///     <see cref="PrivateFactory" />.
+    /// </summary>
     public const string MarkerProperty = "Marker";
 
     internal const string Updatable = "IUpdatable";
     internal const string Deletable = "IDeletable";
     internal const string SoftDeletes = "ISoftDeletes";
 
+    /// <summary>A private factory, which is no entry any more (CrudNamesAnalyzer reports it under this id).</summary>
+    internal const string PrivateFactory = "PrivateFactory";
+
     private const string RaskData = "Rask.Data";
 
-    private static readonly DiagnosticDescriptor Rask351 = new(
+    // One id for every retired write shape, so an app moves in one Fix-all pass: the markers here, and the private factory
+    // CrudNamesAnalyzer finds.
+    internal static readonly DiagnosticDescriptor Rask351 = new(
         Id,
-        "A retired write marker",
+        "A retired write marker or factory",
         "'{0}' says '{1}': {2}",
         DiagnosticHelp.Category,
         DiagnosticSeverity.Error,
@@ -47,7 +55,8 @@ public sealed class RetiredMarkerAnalyzer : DiagnosticAnalyzer
                      + "Update(…) gets X.Update(id, version, …); a public Delete() — 'public new void Delete() => "
                      + "base.Delete();' — gets X.Delete(id) and an editor's Delete, each of which calls that Delete() first. "
                      + "ISoftDeletes is retired too: archiving replaces soft delete — a row that must be kept declares "
-                     + "'public Moment? ArchivedAt { get; }' and opens Archive() and Restore().",
+                     + "'public Moment? ArchivedAt { get; }' and opens Archive() and Restore(). A private static factory "
+                     + "is no entry any more: the public opener is, under the same name and parameters.",
         helpLinkUri: DiagnosticHelp.Link(Id));
 
     /// <inheritdoc />

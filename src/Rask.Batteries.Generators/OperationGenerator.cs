@@ -36,7 +36,7 @@ namespace Rask.Batteries.Generators;
 /// <para>
 /// An opener, by convention: a public static method declared on the aggregate whose body calls the base <c>Create</c>
 /// (a draft, a draft and a <c>before</c>, or a build). A static method that returns the aggregate any other way is no
-/// entry (RASK173, RASK357).
+/// entry (RASK173, RASK351).
 /// </para>
 /// <para>
 /// Who may run a write is its <c>[Authorize]</c> — the method's, else the aggregate's — asked by the entry, and told at

@@ -50,14 +50,21 @@ internal static class CodeFixHarness
 
     // Applies the provider's Fix All over the document for every `diagnosticId` the analyzer reports — what the IDE's
     // "Fix all occurrences in document" runs, through the provider's own FixAllProvider.
-    public static async Task<string> ApplyAnalyzerFixAllAsync(
+    public static Task<string> ApplyAnalyzerFixAllAsync(
         DiagnosticAnalyzer analyzer, CodeFixProvider provider, string diagnosticId, string source,
+        params string[] extraAssemblies) =>
+        ApplyAnalyzersFixAllAsync([analyzer], provider, diagnosticId, source, extraAssemblies);
+
+    // The same over several analyzers that report one id — RASK351's retired markers and its private factory — so one
+    // Fix all is proved to move every shape the id names.
+    public static async Task<string> ApplyAnalyzersFixAllAsync(
+        DiagnosticAnalyzer[] analyzers, CodeFixProvider provider, string diagnosticId, string source,
         params string[] extraAssemblies)
     {
         var document = CreateDocument(source, extraAssemblies);
         var compilation = (CSharpCompilation)(await document.Project.GetCompilationAsync())!;
         compilation = (CSharpCompilation)GeneratorDriverFixture.WithBuilderSurface(compilation);
-        var diagnostics = (await compilation.WithAnalyzers(ImmutableArray.Create(analyzer)).GetAnalyzerDiagnosticsAsync())
+        var diagnostics = (await compilation.WithAnalyzers([.. analyzers]).GetAnalyzerDiagnosticsAsync())
             .Where(d => d.Id == diagnosticId).ToImmutableArray();
         var first = (await CollectActionsAsync(provider, document, FirstOf(diagnostics, diagnosticId)))[0];
         var context = new FixAllContext(

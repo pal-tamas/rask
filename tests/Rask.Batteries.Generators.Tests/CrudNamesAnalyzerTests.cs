@@ -3,7 +3,7 @@ using Rask.Batteries.Generators.Analyzers;
 
 namespace Rask.Batteries.Generators.Tests;
 
-/// <summary>RASK138, RASK173 and RASK357: an aggregate's writes carry the CRUD names, and its create is a public opener.</summary>
+/// <summary>RASK138, RASK173 and RASK351: an aggregate's writes carry the CRUD names, and its create is a public opener.</summary>
 public class CrudNamesAnalyzerTests
 {
     // An aggregate with the members given, its generated factory entry written by hand, and a form that takes it.
@@ -98,33 +98,33 @@ public class CrudNamesAnalyzerTests
     [Theory]
     [InlineData("public static Task<Supply> Create(string note) => Create<Supply>(() => new Supply { Note = note });")]
     [InlineData("public static Task<Supply> Create(string note) => Create<Supply>(async () => { await Task.Yield(); return new Supply { Note = note }; });")]
-    public async Task A_public_opener_is_neither_RASK173_nor_RASK357(string opener)
+    public async Task A_public_opener_is_neither_RASK173_nor_RASK351(string opener)
     {
         var diagnostics = await Analyze(Source("", opener));
 
-        Assert.DoesNotContain(diagnostics, static d => d.Id is "RASK173" or "RASK357");
+        Assert.DoesNotContain(diagnostics, static d => d.Id is "RASK173" or "RASK351");
     }
 
     [Fact]
-    public async Task A_private_factory_is_RASK357_as_it_is_no_entry_any_more()
+    public async Task A_private_factory_is_RASK351_as_it_is_no_entry_any_more()
     {
         var diagnostics = await Analyze(Source("", "private static Supply Create(string note) => new() { Note = note };"));
 
-        var diagnostic = Assert.Single(diagnostics, static d => d.Id == "RASK357");
+        var diagnostic = Assert.Single(diagnostics, static d => d.Id == "RASK351");
         Assert.Equal(DiagnosticSeverity.Error, diagnostic.Severity);
         Assert.Equal(
-            "'Supply.Create' is a private factory, which is no entry any more — make it the public opener: 'public static Task<Supply> Create(…) => Create<Supply>(() => …);'",
+            "'Supply' says 'private static Create': a private factory is no entry any more — make it the public opener: 'public static Task<Supply> Create(…) => Create<Supply>(() => …);'",
             diagnostic.GetMessage());
     }
 
     [Fact]
-    public async Task A_private_builder_the_opener_calls_is_a_helper_and_not_RASK357()
+    public async Task A_private_builder_the_opener_calls_is_a_helper_and_not_RASK351()
     {
         var diagnostics = await Analyze(Source("", """
             private static Supply Built(string note) => new() { Note = note };
                 public static Task<Supply> Create(string note) => Create<Supply>(() => Built(note));
             """));
 
-        Assert.DoesNotContain(diagnostics, static d => d.Id is "RASK173" or "RASK357");
+        Assert.DoesNotContain(diagnostics, static d => d.Id is "RASK173" or "RASK351");
     }
 }

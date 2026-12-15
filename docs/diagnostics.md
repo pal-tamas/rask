@@ -1,4 +1,4 @@
-# Rask diagnostics (RASK001–RASK151, RASK165–RASK169, RASK171–RASK215, RASK227–RASK230, RASK238–RASK245, RASK260–RASK269, RASK295–RASK296, RASK298–RASK304, RASK308–RASK309, RASK316–RASK322, RASK326, RASK349–RASK357, RASK361, RASK363, RASK365, RASKVAL001–RASKVAL002)
+# Rask diagnostics (RASK001–RASK151, RASK165–RASK169, RASK171–RASK215, RASK227–RASK230, RASK238–RASK245, RASK260–RASK269, RASK295–RASK296, RASK298–RASK304, RASK308–RASK309, RASK316–RASK322, RASK326, RASK349–RASK356, RASK361, RASK363, RASK365, RASKVAL001–RASKVAL002)
 
 Every Rask diagnostic, what triggers it, and how to fix it. Errors block the build; warnings don't
 but flag a real problem; the hidden ones are informational, surfaced only as an IDE suggestion.
@@ -73,8 +73,7 @@ Some diagnostics ship an **IDE quick-fix** (the lightbulb / `Ctrl`+`.`):
 | **RASK308** | compares with null: `t.Provider == default` → `t.Provider == null` |
 | **RASK326** | reads the id with `?.`: `f.Vehicle.Id` → `f.Vehicle?.Id` (Fix all supported: document, project, solution) |
 | **RASK349** | handles a job with its own interface: `ICommandHandler<SendReceipt>` → `IJobHandler<SendReceipt>` (`ICommandHandler<AtPump, bool>` → `IJobHandler<AtPump, bool>`), adding `using Rask.Jobs;` when it is missing; deletes a retired `[LocalOnly]` (Fix all supported) |
-| **RASK351** | removes the retired `IUpdatable` / `IDeletable` and writes the opener in its place — `public void Update(UpdateRequest r) => base.Update(r);`, `public new void Delete() => base.Delete();`, `public static Task<X> Create(CreateRequest r) => Create<X>(r);` for an aggregate that relied on the default Create (an existing public `Delete()` gets `new`); turns `ISoftDeletes` into `public Moment? ArchivedAt { get; }` with the `Archive()` / `Restore()` openers, and adds `partial` where a request opener is written (Fix all supported) |
-| **RASK357** | makes the `private static` factory the public opener: same name and parameters, `public static Task<X> Create(…) => Create<X>(() => …)` (Fix all supported) |
+| **RASK351** | removes the retired `IUpdatable` / `IDeletable` and writes the opener in its place — `public void Update(UpdateRequest r) => base.Update(r);`, `public new void Delete() => base.Delete();`, `public static Task<X> Create(CreateRequest r) => Create<X>(r);` for an aggregate that relied on the default Create (an existing public `Delete()` gets `new`); turns `ISoftDeletes` into `public Moment? ArchivedAt { get; }` with the `Archive()` / `Restore()` openers, adds `partial` where a request opener is written, and makes a `private static` factory the public opener — same name and parameters, `public static Task<X> Create(…) => Create<X>(() => …)` (Fix all supported: every shape in one pass) |
 | **RASK361** | declares the aggregate `partial`, so the `CreateRequest` / `UpdateRequest` its opener takes is generated into it (Fix all supported) |
 | **RASK368** | writes `Moment` in place of Rask's retired `Timestamp` — `public Timestamp CreatedAt` → `public Moment CreatedAt`, `Timestamp.Now` → `Moment.Now` (Fix all supported) |
 | **CS0117** on `X.MayY` | the generated `MayY` is gone: writes `await Current.IsAuthorized<X>(nameof(X.Y))` where an `await` can be written (Fix all supported) |
@@ -289,13 +288,12 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK321](#rask321) | Error | A delete cascades across aggregates |
 | [RASK322](#rask322) | Error | A static method of one aggregate writes another |
 | [RASK326](#rask326) | Warning · quick-fix | The Id of an optional reference is read without proof it is set |
-| [RASK351](#rask351) | Error · quick-fix | A retired `IUpdatable` / `IDeletable` / `ISoftDeletes` marker |
+| [RASK351](#rask351) | Error · quick-fix | A retired `IUpdatable` / `IDeletable` / `ISoftDeletes` marker, or a private factory |
 | [RASK352](#rask352) | Error | A draft names a member the aggregate does not store |
 | [RASK353](#rask353) | Error | A draft member's type does not map |
 | [RASK354](#rask354) | Error | A create draft leaves out a required stored member |
 | [RASK355](#rask355) | Error | A draft's type is unknown |
 | [RASK356](#rask356) | Error | A draft names something a draft never writes |
-| [RASK357](#rask357) | Error · quick-fix | A private factory is no entry any more |
 | [RASK361](#rask361) | Error · quick-fix | A request opener on an aggregate that is not partial |
 | [RASK349](#rask349) | Error · quick-fix | Rask.Cqrs is retired |
 | [RASK350](#rask350) | Warning | An `[OffThread]` method is taken as a delegate |
@@ -307,7 +305,7 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 
 **Retired, never recycled:** RASK005, RASK025, RASK027, RASK030, RASK032, RASK034, RASK042, RASK046, RASK047, RASK048,
 RASK049, RASK050, RASK054, RASK056, RASK057, RASK058, RASK059, RASK061, RASK062, RASK063, RASK064, RASK065, RASK066, RASK067, RASK068, RASK069, RASK070,
-RASK075, RASK076, RASK077, RASK078, RASK079, RASK080, RASK081, RASK082, RASK083, RASK086, RASK088, RASK091, RASK100, RASK102, RASK124, RASK125, RASK136, RASK137, RASK148, RASK170, RASK174, RASK175, RASK189,
+RASK075, RASK076, RASK077, RASK078, RASK079, RASK080, RASK081, RASK082, RASK083, RASK086, RASK088, RASK091, RASK100, RASK102, RASK124, RASK125, RASK136, RASK137, RASK148, RASK357, RASK170, RASK174, RASK175, RASK189,
 RASK190, RASK222, RASK223, RASK224 and RASK280–RASK286 (Rask's own HTTP API layer, removed), the islands build's
 RASKISLAND001–019, and the npm front-end build's RASKSPA001–005 and RASKSPA007. Each guarded a mistake that can no
 longer be written; a suppression that names one is dead and can be deleted.
@@ -2098,14 +2096,17 @@ read becomes nullable (`VehicleId?`); where a call site needs the id, prove the 
 
 ## RASK351
 
-**A retired `IUpdatable` / `IDeletable` / `ISoftDeletes` marker** · Error · quick-fix
+**A retired `IUpdatable` / `IDeletable` / `ISoftDeletes` marker, or a private factory** · Error · quick-fix
 
 `IUpdatable`, `IDeletable`, `IDeletes` and `ISoftDeletes` are gone. They bind to nothing now (matched by name, so an old
 class still parses), and an aggregate opens each operation with a public one-liner over the base's protected member —
 `Create`, `Update`, `Delete` ([Create and Update from a draft](domain.md#create-and-update-from-a-draft)). Soft delete is
 gone with `ISoftDeletes`: every `Delete` is a real delete, and a row that must be kept is
 [archived](domain.md#archiving-archivedat). This is reported for `IUpdatable`, `IDeletable` or `ISoftDeletes` in a base
-list, on a root or a child.
+list, on a root or a child, and for a `private static` factory: a public `Create` is the entry — the only one — so a
+private method that returns the aggregate, which used to get a generated entry of its name, gets none now (one id for
+every retired shape, so one Fix-all pass moves an app; it was RASK357). A private builder the opener calls itself —
+`Create<Supply>(() => Built(note))` — is a helper and is not flagged.
 
 ```csharp
 public sealed class Product : Aggregate<Guid>, IUpdatable, IDeletable                  // ⛔ RASK351
@@ -2137,6 +2138,15 @@ added where a request opener is written. The fix archives rather than deletes, s
 rename the `DeletedAt` column to `ArchivedAt` in the migration (`rask db add`), and rows deleted before are archived, still
 hidden. A call site of `X.Delete(…)` on a former soft-deleting aggregate no longer compiles: it is `X.Archive(…)` now, or
 open a real `Delete`.
+
+A private factory becomes the public opener: `public`, `Task<X>` as the return type, and the body wrapped in the base
+`Create<X>(() => …)` (`async () => …` where it awaits); an `[Authorize]` on it stays, where it guards the entry, and a
+target-typed `new()` it returns is given its type (`new Supply()`), so the build lambda binds one overload alone.
+
+```csharp
+private static Supply Create(string note) => new() { Note = note };                      // ⛔ RASK351
+public static Task<Supply> Create(string note) => Create<Supply>(() => new Supply { Note = note });   // ✓
+```
 
 An aggregate that carried **no** marker and no factory lost its default `Create` too, and nothing flags it: the compile
 error at its `X.Create(…)` call sites is the signal — write the `Create` opener. A bare `Delete()` inside an aggregate that
@@ -2227,27 +2237,8 @@ public sealed record UpdateTruck(string Plate, DateTimeOffset UpdatedAt);     //
 
 ## RASK357
 
-**A private factory is no entry any more** · Error · quick-fix
-
-```text
-'Supply.Create' is a private factory, which is no entry any more — make it the public opener:
-'public static Task<Supply> Create(…) => Create<Supply>(() => …);'
-```
-
-**A public `Create` is the entry** — the only one. A `private static` method that returns the aggregate used to get a
-generated entry of the same name; it gets none now, so `await Supply.Create(…)` would not compile (or would resolve to
-something else). The factory becomes the opener, with the same name and parameters, so call sites do not change.
-
-```csharp
-private static Supply Create(string note) => new() { Note = note };                      // ⛔ RASK357
-public static Task<Supply> Create(string note) => Create<Supply>(() => new Supply { Note = note });   // ✓
-```
-
-**Fix:** (**quick-fix available**, **Fix all** supported) it makes the factory the public opener: `public`,
-`Task<X>` as the return type, and the body wrapped in the base `Create<X>(() => …)` (`async () => …` where it awaits).
-An `[Authorize]` on the factory stays on the opener, where it guards the entry. A target-typed `new()` the factory returns
-is given its type (`new Supply()`), so the build lambda binds one overload alone. A private builder the aggregate calls
-itself — `Create<Supply>(() => Built(note))` — is a helper and is not flagged.
+**Retired**, folded into [RASK351](#rask351): an app moves off every retired write shape in one Fix-all pass, so a
+private factory is reported, and made the public opener, under the same id as the retired markers.
 
 ## RASK361
 
@@ -3915,7 +3906,7 @@ it in one write
 ```
 
 It fires on a static method the caller can see (public, internal, protected) that returns the aggregate, or a `Task` of
-it; a private one is [RASK357](#rask357). **A public `Create` is the entry** — the only one. It goes through the base `Create<X>(…)`, which runs it as one write
+it; a private one is [RASK351](#rask351). **A public `Create` is the entry** — the only one. It goes through the base `Create<X>(…)`, which runs it as one write
 (the opener's `[Authorize]`, the tenant, one `Db.Transaction`, `Creating()` and `Saving()`, the save, the events) and hands
 back the *saved* aggregate. A public static method that returns the aggregate some other way would hand back an unsaved
 one, past every rule of the entry, so it is refused.
