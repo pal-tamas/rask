@@ -40,7 +40,7 @@ public sealed partial class ModalDialogButtonsExample : Component
             Ui.Text[$"Last action: {_last}."]
         ];
 
-    private sealed class Merger : IRules
+    public sealed class Merger : IRules
     {
         public string? Name { get; set; }
 
