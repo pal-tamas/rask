@@ -13,17 +13,15 @@ using static Microsoft.CodeAnalysis.CSharp.SyntaxFactory;
 namespace Rask.Generators.CodeFixes;
 
 /// <summary>
-///     RASK130 — <c>[StringLength(200)] public string Name { get; private set; }</c>, or one ruled
-///     <c>rules.RuleFor(s =&gt; s.Name).NotEmpty().MaximumLength(200)</c> in its type's <c>Rules</c>, becomes
+///     RASK130 and RASK369 — <c>[Required, StringLength(200)] public string? Name { get; private set; }</c> becomes
 ///     <c>public SupplierName Name { get; private set; }</c> beside
 ///     <c>public sealed partial record SupplierName(string Value) : Text(Value, MaxLength: 200);</c>.
 /// </summary>
 /// <remarks>
 ///     The value object is named after its type and the property, declared from the base record for what the property
-///     holds (<c>Text</c>, <c>Number</c>, <c>Integer</c>, <c>Day</c>), and given the arguments its rules say; each rule a
-///     base argument now carries is taken off the property. A FluentValidation check no argument says (<c>Matches</c>,
-///     <c>Must</c>) is left where it is, for the author to move into the value object. What is not offered, and why, is
-///     <see cref="ValueObjectDraftReader" />'s to say.
+///     holds (<c>Text</c>, <c>Number</c>, <c>Integer</c>, <c>Day</c>), and given the arguments its attributes say; each
+///     attribute is taken off the property. What is not offered, and why, is <see cref="ValueObjectDraftReader" />'s to
+///     say.
 /// </remarks>
 [ExportCodeFixProvider(LanguageNames.CSharp, Name = nameof(ValueObjectFromRulesCodeFixProvider))]
 [Shared]
@@ -31,14 +29,41 @@ public sealed class ValueObjectFromRulesCodeFixProvider : RaskCodeFixProvider<Pr
 {
     private const string ValuesNamespace = "Rask.Values";
 
-    public override ImmutableArray<string> FixableDiagnosticIds { get; } = ["RASK130"];
+    public override ImmutableArray<string> FixableDiagnosticIds { get; } = ["RASK130", "RASK369"];
 
     protected override string Title => "Declare a value object from its rules";
 
     protected override string EquivalenceKey => "RASK130_DeclareValueObject";
 
-    protected override async Task<bool> CanFixAsync(CodeFixContext context, PropertyDeclarationSyntax node) =>
-        await DraftAsync(context.Document, node, context.CancellationToken).ConfigureAwait(false) is not null;
+    protected override async Task<bool> CanFixAsync(CodeFixContext context, PropertyDeclarationSyntax node)
+    {
+        // One value object for the property: of the RASK369s on its attributes, the first one's fix makes it, so a Fix
+        // all does not declare it once per attribute.
+        if (string.Equals(context.Diagnostics[0].Id, "RASK369", System.StringComparison.Ordinal) &&
+            node.AttributeLists.SelectMany(static list => list.Attributes).FirstOrDefault() is { } first &&
+            !first.Span.IntersectsWith(context.Diagnostics[0].Location.SourceSpan) &&
+            !await FirstReported(context, node).ConfigureAwait(false))
+        {
+            return false;
+        }
+
+        return await DraftAsync(context.Document, node, context.CancellationToken).ConfigureAwait(false) is not null;
+    }
+
+    // Whether the diagnostic is on the first of the property's validation attributes — a [Display] may stand before it.
+    private static async Task<bool> FirstReported(CodeFixContext context, PropertyDeclarationSyntax node)
+    {
+        var model = await context.Document.GetSemanticModelAsync(context.CancellationToken).ConfigureAwait(false);
+        if (model is null)
+        {
+            return false;
+        }
+
+        var first = node.AttributeLists
+            .SelectMany(static list => list.Attributes)
+            .FirstOrDefault(attribute => ValueObjectDraftReader.IsValidation(model.GetTypeInfo(attribute, context.CancellationToken).Type as INamedTypeSymbol));
+        return first is not null && first.Span.IntersectsWith(context.Diagnostics[0].Location.SourceSpan);
+    }
 
     protected override async Task<Document> FixAsync(Document document, PropertyDeclarationSyntax node, CancellationToken cancellationToken)
     {
@@ -49,11 +74,6 @@ public sealed class ValueObjectFromRulesCodeFixProvider : RaskCodeFixProvider<Pr
         }
 
         var editor = await DocumentEditor.CreateAsync(document, cancellationToken).ConfigureAwait(false);
-        foreach (var chain in draft.Chains)
-        {
-            Rewrite(editor, chain);
-        }
-
         var newLine = NewLine(await outermost.SyntaxTree.GetRootAsync(cancellationToken).ConfigureAwait(false));
         editor.ReplaceNode(node, Retyped(node, draft));
         editor.InsertAfter(outermost, Record(draft, outermost, newLine));
@@ -71,46 +91,6 @@ public sealed class ValueObjectFromRulesCodeFixProvider : RaskCodeFixProvider<Pr
     {
         var model = await document.GetSemanticModelAsync(cancellationToken).ConfigureAwait(false);
         return model is null ? null : ValueObjectDraftReader.Read(model, node, cancellationToken);
-    }
-
-    // The rule without the checks the value object now makes; gone, when it made nothing else.
-    private static void Rewrite(DocumentEditor editor, FluentChainEdit chain)
-    {
-        if (!chain.RemovesTheRule)
-        {
-            editor.ReplaceNode(chain.Outermost, Rebuilt(chain).WithTriviaFrom(chain.Outermost));
-            return;
-        }
-
-        switch (chain.Outermost.Parent)
-        {
-            case ExpressionStatementSyntax statement:
-                editor.RemoveNode(statement, SyntaxRemoveOptions.KeepNoTrivia);
-                break;
-            case ArrowExpressionClauseSyntax { Parent: MethodDeclarationSyntax method }:
-                editor.ReplaceNode(method, method
-                    .WithExpressionBody(null)
-                    .WithSemicolonToken(default)
-                    .WithBody(Block(Token(SyntaxKind.OpenBraceToken).WithTrailingTrivia(Space), default, Token(SyntaxKind.CloseBraceToken))
-                        .WithTrailingTrivia(method.SemicolonToken.TrailingTrivia)));
-                break;
-            default:
-                editor.ReplaceNode(chain.Outermost, chain.RuleFor.WithTriviaFrom(chain.Outermost));
-                break;
-        }
-    }
-
-    // `rules.RuleFor(s => s.Name)` and the calls kept on it, each with the trivia it was written with.
-    private static ExpressionSyntax Rebuilt(FluentChainEdit chain)
-    {
-        ExpressionSyntax current = chain.RuleFor;
-        foreach (var kept in chain.Kept)
-        {
-            var access = (MemberAccessExpressionSyntax)kept.Expression;
-            current = kept.WithExpression(access.WithExpression(current));
-        }
-
-        return current;
     }
 
     // The property typed as the value object, without the attributes it carries now, and initialized as one.
