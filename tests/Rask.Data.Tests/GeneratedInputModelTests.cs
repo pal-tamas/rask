@@ -172,7 +172,7 @@ public sealed class GeneratedInputModelTests : IDisposable
         await using var database = await StartDatabaseAsync();
 
         await Assert.ThrowsAnyAsync<NotFound>(() => Invoice.Update(
-            Guid.NewGuid(), 0, title: "March", balance: 1m, total: new InvoiceTotal(1m, "EUR"), views: 0, cancellationToken: Ct));
+            Guid.NewGuid(), new RowVersion(1), title: "March", balance: 1m, total: new InvoiceTotal(1m, "EUR"), views: 0, cancellationToken: Ct));
         await Assert.ThrowsAnyAsync<NotFound>(() => Invoice.Update(Guid.NewGuid(), i => i.Viewed(), cancellationToken: Ct));
     }
 

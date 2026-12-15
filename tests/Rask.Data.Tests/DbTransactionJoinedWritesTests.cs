@@ -161,7 +161,7 @@ public sealed class DbTransactionJoinedWritesTests : IDisposable
         await using var database = await StartAsync();
         var load = (await HayLoad.Deliver("North", 2, Token)).Id;
         await BalesAsync(database, load, "old-1");
-        var versionInside = -1;
+        var versionInside = new RowVersion(-1);
 
         await Assert.ThrowsAsync<InvalidOperationException>(() => Db.Transaction(async () =>
         {
@@ -171,8 +171,8 @@ public sealed class DbTransactionJoinedWritesTests : IDisposable
         }, cancellationToken: Token));
 
         var stored = await database.Context.Set<HayBale>().AsNoTracking().SingleAsync(Token);
-        Assert.Equal(1, versionInside);
-        Assert.Equal(("old-1", 0), (stored.Tag, stored.Version));
+        Assert.Equal(new RowVersion(2), versionInside);
+        Assert.Equal(("old-1", 1), (stored.Tag, stored.Version.Value));
     }
 
     [Fact]

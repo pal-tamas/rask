@@ -26,7 +26,7 @@ public sealed class CrudEntryTests : IDisposable
         await galleon.Save(cancellationToken: Token);
 
         var stored = await database.Load<Galleon>(galleon.Id, Token);
-        Assert.Equal((20, true, 1), (stored!.Guns, stored.Moored, stored.Version));
+        Assert.Equal((20, true, 2), (stored!.Guns, stored.Moored, stored.Version.Value));
         Assert.Equal(2, galleon.Version.Value);
     }
 
@@ -55,7 +55,7 @@ public sealed class CrudEntryTests : IDisposable
 
         var renamed = await Galleon.Rename(galleon, "Ranger", Token);
 
-        Assert.Equal(("Ranger", 1), (renamed.Name, renamed.Version));
+        Assert.Equal(("Ranger", 2), (renamed.Name, renamed.Version.Value));
         Assert.Equal("Ranger", (await database.Load<Galleon>(galleon.Id, Token))!.Name);
     }
 

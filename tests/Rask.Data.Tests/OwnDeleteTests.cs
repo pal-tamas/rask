@@ -112,7 +112,7 @@ public sealed class OwnDeleteTests : IDisposable
         await Ketch.Delete(reprieved.Id, reprieved.Version, Token);
 
         var stored = await database.Load<Ketch>(reprieved.Id, Token);
-        Assert.Equal(("reprieved", 1), (stored!.Note, stored.Version));
+        Assert.Equal(("reprieved", 2), (stored!.Note, stored.Version.Value));
     }
 
     [Fact]

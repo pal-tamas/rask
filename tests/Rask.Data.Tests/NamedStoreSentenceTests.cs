@@ -81,7 +81,7 @@ public sealed class NamedStoreSentenceTests : IDisposable
         await CardHolder.Open("Ada", "C-1", Token);
         var bob = (await CardHolder.Open("Bob", "C-2", Token)).Id;
 
-        var failures = await CardHolder.DryRunHand(bob, 0, "C-1", Token);
+        var failures = await CardHolder.DryRunHand(bob, new RowVersion(1), "C-1", Token);
 
         var failure = Assert.Single(failures);
         Assert.Equal("The card is Ada's.", failure.Message);

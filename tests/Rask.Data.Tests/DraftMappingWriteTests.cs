@@ -90,7 +90,7 @@ public sealed class DraftMappingWriteTests : IDisposable
         var saved = await Schooner.Update(schooner.Id, request, Token);
 
         var stored = (await database.Load<Schooner>(schooner.Id, Token))!;
-        Assert.Equal(("Swifter", 1), (saved.Name, saved.Version));
+        Assert.Equal(("Swifter", 2), (saved.Name, saved.Version.Value));
         Assert.Equal([("Rum", 60), ("Tea", 5)], stored.Hogsheads.Select(static h => (h.Contents!, h.Litres)).OrderBy(static h => h.Item1, StringComparer.Ordinal));
     }
 

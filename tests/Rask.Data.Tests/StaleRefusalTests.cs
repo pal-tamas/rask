@@ -42,7 +42,7 @@ public sealed class StaleRefusalTests : IDisposable
 
         Assert.Equal(ChangedMeanwhile, Assert.Single(refused.Failures).Message);
         var stored = await database.Load<Fiscal>(period.Id, Token);
-        Assert.Equal((false, 1), (stored!.Closed, stored.Version));
+        Assert.Equal((false, 2), (stored!.Closed, stored.Version.Value));
     }
 
     [Fact]

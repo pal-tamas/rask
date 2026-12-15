@@ -74,7 +74,7 @@ public sealed class OperationLockTests : IDisposable
         _reads.Locked.Clear();
         Caravan? loaded = null;
 
-        await Db.Transaction(async () => loaded = await caravan.Id.Load(0, forUpdate: true, Token), cancellationToken: Token);
+        await Db.Transaction(async () => loaded = await caravan.Id.Load(new RowVersion(1), forUpdate: true, Token), cancellationToken: Token);
 
         Assert.Equal("Ann", loaded!.Leader);
         Assert.Single(_reads.Locked);

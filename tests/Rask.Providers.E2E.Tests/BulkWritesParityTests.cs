@@ -208,7 +208,7 @@ public abstract class CreateOrUpdateParityTests(ProviderLeg leg) : SlipParityTes
             Slip.CreateOrUpdate("a1", create: () => Slip.Into(open, "a1", 2), update: s => s.Pour(5), Ct));
 
         await using var db = Open();
-        Assert.Equal((false, 1), (created, found.Version));
+        Assert.Equal((false, 2), (created, found.Version.Value));
         Assert.Equal(5, await db.Set<Slip>().Select(s => s.Litres).SingleAsync(Ct));
     }
 
