@@ -19,10 +19,17 @@
 #                                 copies pruned, the heartbeat pinged when nothing is left unsent and the archiver is well
 #   list <db> <file|->            the backups of <db> at the destination (the read SAS in <file>), and the archive's state
 #   verify <db> <file|->          the newest dump of <db> restored into <db>_verify_<stamp>, checked, dropped
+#   restore <db> <at|-> <plan|go> the newest base backup that ended before <at> (UTC, 2026-12-03T09:15:00Z; - for the
+#                                 newest archived moment) replayed through the archived WAL in a throwaway server of the
+#                                 same image, <db> taken out of it into <db>_restore_<stamp>, checked, swapped in; the one it
+#                                 replaces kept as <db>_before_<stamp>. plan says what it would do and changes nothing
+#   copy <db>                     a fresh copy of <db> as <db>_rehearsal_<stamp> (pg_dump | pg_restore), its name the last
+#                                 line: what a deploy rehearses its migrations on
+#   drop-copy <db> <name>         drops a copy these steps made: <db>_<rehearsal|verify|restore|before>_<14 digits>
 #
 # The box can add backups, never read, change or delete them: the SAS it keeps may only create (sp=c), every write says
 # If-None-Match: *. A read SAS is given for one command and removed after it. Nothing here ever names an app's database
-# to drop: only <db>_verify_<14 digits>.
+# to drop: only <db>_<rehearsal|verify|restore|before>_<14 digits>; a restore renames <db> only once its copy checked.
 set -euo pipefail
 
 die() { echo "pg-backup: $*" >&2; exit 2; }
@@ -47,6 +54,9 @@ BACKUP_URL="" BACKUP_SAS="" HEARTBEAT_URL="" DATABASES="" KEEP_DAYS=2 RETENTION_
 
 db_ok() { [[ "$1" =~ ^[A-Za-z_][A-Za-z0-9_]{0,62}$ ]] || die "'$1' is no database name backups handle"; }
 verify_ok() { [[ "$1" =~ ^[A-Za-z_][A-Za-z0-9_]{0,40}_verify_[0-9]{14}$ ]] || die "'$1' is no verification copy's name: refused"; }
+# <name> is a copy of <db> these steps make, and fits a database's name (63 bytes): else refused, before any DROP or rename.
+copy_ok() { [[ "$2" =~ ^${1}_(rehearsal|verify|restore|before)_[0-9]{14}$ && ${#2} -le 63 ]] || die "'$2' is no copy of $1 backups make: refused"; }
+at_ok() { [[ "$1" == - || "$1" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$ ]] || die "'$1' is no moment: 2026-12-03T09:15:00Z (UTC)"; }
 
 # psql as postgres over the server's own socket (trust inside the container): no password anywhere.
 pg() { docker exec -i -u postgres "$server" psql -X -q -At -v ON_ERROR_STOP=1 "$@"; }
@@ -470,7 +480,7 @@ create_like() {
   echo "$owner"
 }
 
-drop_copy() { verify_ok "$1"; pg -c "DROP DATABASE IF EXISTS \"$1\" WITH (FORCE)" >/dev/null; }
+drop_verify() { verify_ok "$1"; pg -c "DROP DATABASE IF EXISTS \"$1\" WITH (FORCE)" >/dev/null; }
 
 verify() {
   local db="$1"; db_ok "$db"; read_secrets "$2"
@@ -492,7 +502,7 @@ verify() {
     die "there is no dump of $db, on the box or at the destination"
   fi
   local copy owner t0; copy="${db}_verify_$(date -u +%Y%m%d%H%M%S)"; verify_ok "$copy"
-  trap 'drop_copy "'"$copy"'"; rm -f "'"$root/restore/$newest"'"' EXIT
+  trap 'drop_verify "'"$copy"'"; rm -f "'"$root/restore/$newest"'"' EXIT
   disk_guard $(( $(stat -c %s "$file") * 8 ))
   t0=$(date +%s)
   owner="$(create_like "$db" "$copy")"
@@ -504,6 +514,164 @@ verify() {
 }
 
 drill() { local db; for db in $DATABASES; do (verify "$db" -) || echo "!! the weekly drill of $db failed" >&2; done; }
+
+# ------------------------------------------------------------------------------------------ restore, to a moment; copies
+# A database's WAL is the whole server's, so a moment is reached in a throwaway server: the newest base backup that ended
+# before it, unpacked beside the backups, started from the server's own image with no network, replaying the archived WAL
+# up to the moment. <db> is taken out of it (pg_dump | pg_restore) into a new database beside the app's, checked, and only
+# then swapped in by name; the database it replaces is kept. Nothing is written over <db>.
+
+has_db() { [[ "$(pg -c "SELECT count(*) FROM pg_database WHERE datname = '$1'")" == 1 ]]; }
+room_for() {                                        # <bytes>: the server's databases live under docker's root
+  local free; free=$(df --output=avail -B1 "$(docker info -f '{{.DockerRootDir}}')" | tail -1 | tr -d '[:space:]')
+  (( free > $1 )) || die "only $((free / 1048576)) MB free for the server's databases, about $(($1 / 1048576)) MB wanted"
+}
+drop_named() { copy_ok "$1" "$2"; pg -c "DROP DATABASE IF EXISTS \"$2\" WITH (FORCE)" >/dev/null; }
+
+# The newest base backup on the box that ended before <epoch> (base.json is written once it verified), or nothing.
+base_before() {
+  local dir best=""
+  for dir in "$root"/base/*/; do
+    dir="${dir%/}"
+    [[ -f "$dir/base.json" && -f "$dir/base.tar.zst" ]] && (( $(stat -c %Y "$dir/base.json") < $1 )) && best="$dir"
+  done
+  echo "$best"
+}
+
+# The WAL written so far closed and archived, so a restore reaches the moment just past (archive_timeout is 15 minutes).
+switch_wal() {
+  local segment i; segment="$(pg -c "SELECT pg_walfile_name(pg_switch_wal())")"
+  for i in $(seq 1 120); do
+    [[ "$(pg -c "SELECT coalesce(last_archived_wal, '') >= '$segment' FROM pg_stat_archiver")" == t ]] && return 0
+    sleep 1
+  done
+  die "$segment was not archived in 120 s (rask db backups --remote says why)"
+}
+
+# The grants and settings <from> has, given to <to>, so the database swapped in is reached as the one it replaces.
+copy_grants() {
+  local from="$1" to="$2"
+  if [[ -z "$(pg -c "SELECT datacl FROM pg_database WHERE datname = '$from'")" ]]; then
+    pg -c "GRANT CONNECT, TEMPORARY ON DATABASE \"$to\" TO PUBLIC" >/dev/null   # no grants: the default, PUBLIC connects
+  else
+    printf '%s\n' "SELECT format('GRANT %s ON DATABASE %I TO %s', a.privilege_type, '$to', CASE WHEN a.grantee = 0 THEN 'PUBLIC' ELSE quote_ident(pg_get_userbyid(a.grantee)) END)
+      FROM pg_database d, aclexplode(d.datacl) a WHERE d.datname = '$from' \gexec" | pg >/dev/null
+  fi
+  printf '%s\n' "SELECT format('ALTER %s DATABASE %I SET %I = %s', CASE WHEN s.setrole = 0 THEN '' ELSE 'ROLE ' || quote_ident(pg_get_userbyid(s.setrole)) || ' IN' END, '$to',
+      split_part(c, '=', 1), CASE WHEN split_part(c, '=', 1) IN ('search_path', 'temp_tablespaces', 'local_preload_libraries', 'session_preload_libraries')
+        THEN substr(c, strpos(c, '=') + 1) ELSE quote_literal(substr(c, strpos(c, '=') + 1)) END)
+    FROM pg_db_role_setting s JOIN pg_database d ON d.oid = s.setdatabase, unnest(s.setconfig) c WHERE d.datname = '$from' \gexec" | pg >/dev/null
+}
+
+# <copy> takes <db>'s name and <db> is kept as <before>: no one may connect to <db> meanwhile, its sessions are ended, and
+# both renames are one transaction. False, with <db> as it was, when a session would not go.
+swap() {
+  local db="$1" copy="$2" before="$3" i
+  pg -c "ALTER DATABASE \"$db\" ALLOW_CONNECTIONS false" >/dev/null
+  for i in $(seq 1 30); do
+    [[ "$(pg -c "SELECT count(pg_terminate_backend(pid)) FROM pg_stat_activity WHERE datname = '$db' AND pid <> pg_backend_pid()")" == 0 ]] && break
+    sleep 1
+  done
+  if pg -c "BEGIN; ALTER DATABASE \"$db\" RENAME TO \"$before\"; ALTER DATABASE \"$copy\" RENAME TO \"$db\"; COMMIT;" >/dev/null; then
+    pg -c "ALTER DATABASE \"$before\" ALLOW_CONNECTIONS true" >/dev/null
+    return 0
+  fi
+  pg -c "ALTER DATABASE \"$db\" ALLOW_CONNECTIONS true" >/dev/null
+  return 1
+}
+
+# The restore's throwaway server and its files go, and its copy unless it was swapped in (then that name is gone).
+restore_cleanup() {
+  if [[ -n "${pitr:-}" ]]; then docker rm -f -v "$pitr" >/dev/null 2>&1 || true; fi
+  if [[ -n "${run:-}" ]]; then rm -rf "$run"; fi
+  if [[ -n "${restored:-}" ]]; then drop_named "$restore_db" "$restored"; fi
+}
+
+restore() {
+  restore_db="$1"; local db="$1" at="$2" mode="$3" now until base s stamp copy before
+  db_ok "$db"; at_ok "$at"
+  [[ "$mode" == plan || "$mode" == go ]] || die "a restore is plan or go"
+  has_db "$db" || die "$server has no database $db"
+  [[ "$(setting archive_mode)" == on ]] || die "$server does not archive its WAL, so there is no moment to restore to: rask db backup --remote --setup"
+  now=$(date -u +%s); until=$((now + 1))
+  if [[ "$at" != - ]]; then
+    until=$(date -u -d "$at" +%s) || die "'$at' is no moment"
+    (( until <= now )) || die "$at is ahead of the box's clock ($(date -u +%Y-%m-%dT%H:%M:%SZ))"
+  fi
+  base="$(base_before "$until")"
+  [[ -n "$base" ]] || die "no base backup on the box ended before ${at/#-/now}: the box keeps $KEEP_DAYS days of its own; older ones are at $(describe)/postgres-$server/base/"
+  s="$(basename "$base")"; stamp="$(date -u +%Y%m%d%H%M%S)"; copy="${db}_restore_$stamp"; before="${db}_before_$stamp"
+  copy_ok "$db" "$copy"; copy_ok "$db" "$before"
+  say "restore $db to ${at/#-/the newest archived moment}: the base backup $s (ended $(date -u -d "@$(stat -c %Y "$base/base.json")" +%Y-%m-%dT%H:%M:%SZ)), then the archived WAL on the box"
+  say "restored beside $db as $copy, checked, then swapped in; $db is kept as $before"
+  [[ "$mode" == go ]] || return 0
+
+  exec 8>"/run/rask-pg-restore-$server.lock"; flock -n 8 || die "another restore on $server is running"
+  local size all gid image owner had t0
+  size="$(pg -c "SELECT pg_database_size('$db')")"; all="$(pg -c "SELECT sum(pg_database_size(datname)) FROM pg_database")"
+  disk_guard $((all + size)); room_for $((size * 2))
+  switch_wal
+  gid="$(docker exec "$server" id -g postgres)"; image="$(docker inspect -f '{{.Image}}' "$server")"
+  run="$root/restore/pitr-$stamp"; pitr="rask-pitr-$server-$stamp"
+  trap restore_cleanup EXIT
+
+  # Unpacked under the backups' lock, the WAL linked beside it: the schedule's prune cannot take either away meanwhile.
+  lock
+  install -d -o "$pg_uid" -g "$gid" -m 700 "$run" "$run/data" "$run/wal"
+  [[ -z "$(find "$base" -maxdepth 1 -name '*.tar*' ! -name base.tar.zst ! -name '*.unsent')" ]] || die "$s holds tablespaces of their own, which a restore here does not handle"
+  zstd -q -dc "$base/base.tar.zst" | tar -x -C "$run/data" || die "the base backup $s did not unpack"
+  find "$root/wal" -maxdepth 1 -type f -regextype posix-extended -regex '.*/([0-9A-F]{24}|[0-9A-F]{8}\.history)' -exec cp -l -t "$run/wal" {} + 2>/dev/null \
+    || find "$root/wal" -maxdepth 1 -type f -regextype posix-extended -regex '.*/([0-9A-F]{24}|[0-9A-F]{8}\.history)' -exec cp -t "$run/wal" {} +
+  exec 9>&-
+  touch "$run/data/recovery.signal"; chown -R "$pg_uid:$gid" "$run"; chmod 700 "$run/data"
+
+  local target=()
+  [[ "$at" == - ]] || target=(-c "recovery_target_time=$at" -c recovery_target_action=promote)
+  t0=$(date +%s)
+  say "replaying the WAL in $pitr (no network, the image of $server)"
+  docker run -d --name "$pitr" --network none --user "$pg_uid:$gid" -v "$run:/pitr" --entrypoint postgres "$image" -D /pitr/data \
+    -c listen_addresses= -c unix_socket_directories=/pitr -c archive_mode=off -c hot_standby=off \
+    -c "restore_command=cp /pitr/wal/%f %p" "${target[@]}" >/dev/null || die "could not start $pitr"
+  until [[ "$(docker exec -u "$pg_uid" "$pitr" psql -h /pitr -U postgres -d postgres -X -At -c 'SELECT pg_is_in_recovery()' 2>/dev/null)" == f ]]; do
+    if [[ "$(docker inspect -f '{{.State.Running}}' "$pitr" 2>/dev/null)" != true ]] || (( $(date +%s) - t0 > 3600 )); then
+      echo "!! the WAL did not replay to ${at/#-/its end}:"; docker logs "$pitr" 2>&1 | tail -20 | sed 's/^/   /'; exit 1
+    fi
+    sleep 2
+  done
+  docker logs "$pitr" 2>&1 | grep -E 'recovery stopping|last completed transaction|redo done' | sed -E 's/^.*(LOG|FATAL): +/   /' || true
+  echo "   replayed in $(( $(date +%s) - t0 )) s"
+  [[ "$(docker exec -u "$pg_uid" "$pitr" psql -h /pitr -U postgres -d postgres -X -At -c "SELECT count(*) FROM pg_database WHERE datname = '$db'")" == 1 ]] \
+    || { echo "!! $db did not exist at ${at/#-/that moment}"; exit 1; }
+
+  restored="$copy"; owner="$(create_like "$db" "$copy")"
+  say "taking $db out of it into $copy (owned by $owner)"
+  docker exec -u "$pg_uid" "$pitr" pg_dump -h /pitr -U postgres -Fc -d "$db" \
+    | docker exec -i -u postgres "$server" pg_restore --no-owner --role="$owner" --exit-on-error -d "$copy" \
+    || { echo "!! $db did not restore into $copy"; exit 1; }
+  docker rm -f -v "$pitr" >/dev/null; rm -rf "$run"
+  had="$(pg -d "$copy" -c "SELECT count(*) FROM pg_extension WHERE extname = 'amcheck'")"
+  check "$copy" || { echo "The restored database failed its check, so it was dropped and $db was left as it was."; exit 1; }
+  (( had )) || pg -d "$copy" -c "DROP EXTENSION IF EXISTS amcheck" >/dev/null
+  copy_grants "$db" "$copy"
+  swap "$db" "$copy" "$before" || { echo "!! $db still had sessions after 30 s: nothing was swapped, $copy is dropped"; exit 1; }
+  restored=""
+  echo "Restored $db to ${at/#-/the newest archived moment}. The database it replaced is kept as $before; drop it when you no longer need it: sudo $installed $server drop-copy $db $before"
+}
+
+# A fresh copy of <db> beside it, for a deploy to rehearse its migrations on: its name alone on the last line.
+copy() {
+  local db="$1" name owner size; db_ok "$db"
+  has_db "$db" || die "$server has no database $db"
+  name="${db}_rehearsal_$(date -u +%Y%m%d%H%M%S)"; copy_ok "$db" "$name"
+  size="$(pg -c "SELECT pg_database_size('$db')")"; room_for $((size * 3))
+  owner="$(create_like "$db" "$name")"
+  if ! docker exec -u postgres "$server" bash -o pipefail -c "pg_dump -Fc -d '$db' | pg_restore --no-owner --role='$owner' --exit-on-error -d '$name'" >&2; then
+    drop_named "$db" "$name"; echo "the copy of $db did not restore (pg_dump | pg_restore): nothing is left" >&2; exit 1
+  fi
+  echo "$name"
+}
+
+drop_copy() { db_ok "$1"; drop_named "$1" "$2"; echo "Dropped $2."; }
 
 main() {
   local step="${1:?step}"; shift
@@ -521,6 +689,9 @@ main() {
     list) list "${1:?db}" "${2:?file|-}" ;;
     verify) verify "${1:?db}" "${2:?file|-}" ;;
     drill) drill ;;
+    restore) restore "${1:?db}" "${2:?at|-}" "${3:?plan|go}" ;;
+    copy) copy "${1:?db}" ;;
+    drop-copy) drop_copy "${1:?db}" "${2:?name}" ;;
     *) die "unknown step '$step'" ;;
   esac
 }

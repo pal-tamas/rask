@@ -644,8 +644,10 @@ minutes, sent off the box with a create-only SAS and a heartbeat, and `rask db b
 **rehearses** them on a throwaway copy of the database, migrating the real one only once they passed there. The server's
 backup directory is mounted into the app with `"volumes"` in `.rask/deploy.json`. **On PostgreSQL** the box backs the
 server up: `rask db backup --remote --setup --yes` turns the server's WAL archiving on and installs a cron schedule (a base
-backup and a dump of each database nightly, the WAL sent every 5 minutes), and `rask db backup|backups|verify-backup
---remote` run the CLI's own script on the box. See [Database backups](database-backups.md).
+backup and a dump of each database nightly, the WAL sent every 5 minutes), and `rask db backup|backups|restore [--at]|
+verify-backup --remote` run the CLI's own script on the box. A deploy that brings migrations protects them the same way
+there: the box takes a checked `pre-deploy` dump, then the migrations are rehearsed on a fresh copy beside the database. A
+box not set up for backups yet stops such a deploy, as a backup that fails does. See [Database backups](database-backups.md).
 
 ## What `rask deploy` sets on the container
 
