@@ -36,7 +36,7 @@ public partial class PageRequestBenchmarks
         // Nothing the pipeline logs belongs in a benchmark's numbers.
         builder.Logging.ClearProviders();
         builder.Services.AddRouting();
-        builder.Services.AddRask(configureServer: o =>
+        builder.AddRask(configureServer: o =>
             o.UnconnectedSessionGracePeriod = TimeSpan.FromMilliseconds(50));
 
         _app = builder.Build();

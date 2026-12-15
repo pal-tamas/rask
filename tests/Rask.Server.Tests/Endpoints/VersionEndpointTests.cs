@@ -161,7 +161,7 @@ public class VersionEndpointTests
             builder.Configuration.AddInMemoryCollection(settings);
         }
 
-        builder.Services.AddRask();
+        builder.AddRask();
         services?.Invoke(builder.Services);
         var app = builder.Build();
         app.UseAuthorization();

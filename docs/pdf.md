@@ -10,7 +10,7 @@ dotnet add package Rask.Pdf
 ```
 
 Referencing the package turns it on, with no code of your own, on both kinds of host: a `RaskApp`, and a
-hand-wired one (`builder.Services.AddRask()` + `app.MapRask<App>()`) — `AddRask()` finds Rask.Pdf beside it and
+hand-wired one (`builder.AddRask()` + `app.MapRask<App>()`) — `AddRask()` finds Rask.Pdf beside it and
 registers the printer. An explicit `builder.Services.AddRaskPdf()` is harmless (it registers once), and is only
 needed on a host that does not call `AddRask()` at all.
 

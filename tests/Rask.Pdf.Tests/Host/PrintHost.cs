@@ -53,7 +53,7 @@ internal sealed class PrintHost : IAsyncDisposable
         }
 
         builder.Services.AddAuthorization();
-        builder.Services.AddRask();
+        builder.AddRask();
 
         var app = builder.Build();
 

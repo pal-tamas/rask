@@ -1,4 +1,4 @@
-# Rask diagnostics (RASK001–RASK151, RASK165–RASK169, RASK171–RASK215, RASK227–RASK230, RASK238–RASK245, RASK260–RASK269, RASK295–RASK304, RASK308–RASK309, RASK316–RASK322, RASK326, RASK349–RASK350, RASKVAL001–RASKVAL002)
+# Rask diagnostics (RASK001–RASK151, RASK165–RASK169, RASK171–RASK215, RASK227–RASK230, RASK238–RASK245, RASK260–RASK269, RASK295–RASK304, RASK308–RASK309, RASK316–RASK322, RASK326, RASK349–RASK350, RASK367, RASK371–RASK372, RASKVAL001–RASKVAL002)
 
 Every Rask diagnostic, what triggers it, and how to fix it. Errors block the build; warnings don't
 but flag a real problem; the hidden ones are informational, surfaced only as an IDE suggestion.
@@ -74,6 +74,7 @@ Some diagnostics ship an **IDE quick-fix** (the lightbulb / `Ctrl`+`.`):
 | **RASK326** | reads the id with `?.`: `f.Vehicle.Id` → `f.Vehicle?.Id` (Fix all supported: document, project, solution) |
 | **RASK349** | handles a job with its own interface: `ICommandHandler<SendReceipt>` → `IJobHandler<SendReceipt>` (`ICommandHandler<AtPump, bool>` → `IJobHandler<AtPump, bool>`), adding `using Rask.Jobs;` when it is missing; deletes a retired `[LocalOnly]` (Fix all supported) |
 | **CS0117** on `X.MayY` | the generated `MayY` is gone: writes `await Current.IsAuthorized<X>(nameof(X.Y))` where an `await` can be written (Fix all supported) |
+| **RASK372** | rewrites `builder.Services.AddRask(…)` as `builder.AddRask(…)`, every argument kept |
 
 These are delivered by `Rask.Generators.CodeFixes`, packed alongside the analyzers in the
 `Rask.Server` / `Rask.Wasm` packages — no extra reference needed.
@@ -290,6 +291,9 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK326](#rask326) | Warning · quick-fix | The Id of an optional reference is read without proof it is set |
 | [RASK349](#rask349) | Error · quick-fix | Rask.Cqrs is retired |
 | [RASK350](#rask350) | Warning | An `[OffThread]` method is taken as a delegate |
+| [RASK367](#rask367) | Warning | A constructor asks for an interface nothing registers |
+| [RASK371](#rask371) | Error | The app's own classes ask for each other |
+| [RASK372](#rask372) | Warning · quick-fix | `AddRask` on the host builder's `Services` |
 | [RASKVAL001](#raskval001) | Error | Two validators for the same model |
 | [RASKVAL002](#raskval002) | Warning | Validator cannot be constructed automatically |
 
@@ -1326,10 +1330,10 @@ with **none**. It is worse than a plain no-op: `AddRaskCulture` still flips the 
 `RaskCulture.IsEnabled`, so culture negotiation turns on over an empty catalog.
 
 ```csharp
-// ✗ builder.Services.AddRask();
-//   builder.Services.AddRask(configureCulture: c => c.SupportedCultures.Add("hu"));   // silently dropped
+// ✗ builder.AddRask();
+//   builder.AddRask(configureCulture: c => c.SupportedCultures.Add("hu"));   // silently dropped
 
-// ✓ builder.Services.AddRask(configureCulture: c =>
+// ✓ builder.AddRask(configureCulture: c =>
 //   {
 //       c.SupportedCultures.Add("en");   // the first entry is the default
 //       c.SupportedCultures.Add("hu");
@@ -5957,3 +5961,70 @@ Func<Task<string>> read = () => Workbooks.Ping();    // ✓ the call inside the 
 ```
 
 **Fix:** call the method inside a lambda. `nameof(Workbooks.Ping)` is no delegate and says nothing.
+
+## RASK367
+
+**A constructor asks for an interface nothing registers** · Warning
+
+Rask registers the app's own concrete classes a page or a component asks for in its constructor, and what those ask for
+in turn ([app services](getting-started.md#app-services)), so `Program.cs` names none of them. An interface or an
+abstract class has no one class to register: a page asking for one gets nothing, and fails when it is built. Reported
+for the app's own interfaces and abstract classes only, and only when no `Add…`/`TryAdd…` call in the compilation names
+it — the framework's and packages' interfaces are registered by their owners.
+
+```csharp
+public interface IOpsSource { Task<OpsCounts> Read(CancellationToken ct); }
+
+public sealed partial class OpsPage(IOpsSource source) : Component   // ✗ RASK367
+```
+
+The message: *'Shop.Features.Ops.OpsPage' asks for 'Shop.Features.Ops.IOpsSource', an interface of the app that nothing
+registers, so Rask cannot build it — add app.Services.AddScoped<Shop.Features.Ops.IOpsSource, YourImplementation>() to
+Program.cs.*
+
+**Fix:** register the implementation in `Program.cs` — `app.Services.AddScoped<IOpsSource, SqlOpsSource>();` — or ask
+for the concrete class itself, which Rask registers for you.
+
+## RASK371
+
+**The app's own classes ask for each other** · Error
+
+The classes Rask registers for a page or a component ([app services](getting-started.md#app-services)) ask for each
+other in their constructors, so none of them can be built. The container would only say so when the page is first
+opened; the build sees every constructor and names every class in the cycle, in the order they ask.
+
+```csharp
+public sealed class Hen(Egg egg) { }    // ✗ RASK371
+public sealed class Egg(Hen hen) { }
+
+public sealed partial class FarmPage(Hen hen) : Component { … }
+```
+
+The message: *'Shop.Egg' cannot be built: its constructor's classes ask for each other (Shop.Egg -> Shop.Hen -> Shop.Egg) —
+take one of them as a method argument instead, or ask for an interface registered in Program.cs.*
+
+Not reported when something breaks the cycle: a class the app registers itself (its registration builds it as it likes),
+an interface in between, an optional parameter, or a class with more than one public constructor (the container picks
+the one it can build).
+
+**Fix:** pass one of them to the method that needs it (`hen.Lay(egg)`) rather than to the constructor, or have one ask
+for an interface that `Program.cs` registers.
+
+## RASK372
+
+**`AddRask` on the host builder's `Services`** · Warning · quick-fix
+
+A host wired by hand calls `AddRask` on its builder: `builder.AddRask(…)` registers the app's own classes its pages ask
+for ([app services](getting-started.md#app-services)) when the host is built, after everything `Program.cs` registered,
+so a class the app registers itself — before the call or after it — is registered once. `builder.Services.AddRask(…)`
+registers them at the call, so one registered after it sits beside a second registration. Reported only where the
+receiver is a host builder's `Services`; a bare service collection (a test's) keeps its `services.AddRask()`.
+
+```csharp
+var builder = WebApplication.CreateBuilder(args);
+builder.Services.AddRask(culture: "hu");   // ✗ RASK372
+builder.AddRask(culture: "hu");            // ✓
+```
+
+**Fix:** call it on the builder (**quick-fix available**, Fix All included — every argument is kept; offered where the
+call is a statement of its own, since the two return different things).

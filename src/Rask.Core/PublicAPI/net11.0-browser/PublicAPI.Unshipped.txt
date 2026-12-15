@@ -21511,3 +21511,5 @@ static Rask.ProblemsRefused.When(params System.Collections.Generic.IEnumerable<R
 static Rask.ProblemsRefused.extension(Rask.UnprocessableContent!).When(params System.Collections.Generic.IEnumerable<Rask.Values.Problem>! problems) -> void
 static Rask.ProblemsRefused.Of(params System.Collections.Generic.IEnumerable<Rask.Values.Problem>! problems) -> Rask.UnprocessableContent!
 static Rask.ProblemsRefused.extension(Rask.UnprocessableContent!).Of(params System.Collections.Generic.IEnumerable<Rask.Values.Problem>! problems) -> Rask.UnprocessableContent!
+Rask.Core.AppServiceRegistry
+static Rask.Core.AppServiceRegistry.Replace(object! groupKey, System.Action<Microsoft.Extensions.DependencyInjection.IServiceCollection!>! register) -> void
