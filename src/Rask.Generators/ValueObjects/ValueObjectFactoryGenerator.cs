@@ -97,9 +97,7 @@ public sealed partial class ValueObjectFactoryGenerator : IIncrementalGenerator
             AggregateShape.TextKindOf(type),
             new EquatableArray<string>([.. containers]),
             type.IsGenericType,
-            AggregateShape.IsDateRange(type) ? DateRangeShape.Parameters
-            : heldBase ? HeldBaseParameters(type.Name)
-            : ReadParameters(ctx.SemanticModel, node, token),
+            ParametersOf(type, heldBase, ctx.SemanticModel, node, token),
             KindFacets(AggregateShape.TextKindOf(type), ReadFacets(ctx.SemanticModel, node, token)),
             ReadShape(ctx.SemanticModel, node, token),
             DateRangeShape.Of(type, node),
@@ -114,7 +112,29 @@ public sealed partial class ValueObjectFactoryGenerator : IIncrementalGenerator
             type.IsReferenceType && IsReachable(type),
             problem,
             SymbolLocation.From(type),
-            heldBase ? HeldBase.Itself : RaskHeldBaseOf(type) is not null ? HeldBase.Derived : HeldBase.None);
+            HeldBaseOf(type, heldBase));
+    }
+
+    // What every generated member takes: a date range's two ends, Moment's or Day's one value, or the primary constructor's.
+    private static EquatableArray<Parameter> ParametersOf(
+        INamedTypeSymbol type, bool heldBase, SemanticModel model, RecordDeclarationSyntax node, CancellationToken token)
+    {
+        if (AggregateShape.IsDateRange(type))
+        {
+            return DateRangeShape.Parameters;
+        }
+
+        return heldBase ? HeldBaseParameters(type.Name) : ReadParameters(model, node, token);
+    }
+
+    private static HeldBase HeldBaseOf(INamedTypeSymbol type, bool heldBase)
+    {
+        if (heldBase)
+        {
+            return HeldBase.Itself;
+        }
+
+        return RaskHeldBaseOf(type) is not null ? HeldBase.Derived : HeldBase.None;
     }
 
     // Rask's Moment and Day are value objects themselves — held as they are (`public Moment CreatedAt { get; }`) — and

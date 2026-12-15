@@ -29,7 +29,7 @@ public sealed partial class ValueObjectFactoryGenerator
 
         // Moment and Day order themselves; a record declared from either takes an order of its own type all the same.
         var inherited = RaskHeldBaseOf(type) is { } heldBase ? heldBase.AllInterfaces : ImmutableArray<INamedTypeSymbol>.Empty;
-        return !type.AllInterfaces.Except(inherited, SymbolEqualityComparer.Default).Any(IsComparable) &&
+        return !type.AllInterfaces.Any(i => !inherited.Any(b => SymbolEqualityComparer.Default.Equals(b, i)) && IsComparable(i)) &&
                type.GetMembers("CompareTo").IsEmpty &&
                type.GetMembers("op_LessThan").IsEmpty;
     }
