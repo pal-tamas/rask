@@ -64,5 +64,9 @@ That is all: the matrix reads the registry. Something deliberately held (Lucide 
 boxes match Flux's) goes in `manual` with a `why`. Never make a build refresh anything: a build that writes a
 tracked file is how upstream data rode into unrelated commits.
 
+A dispatch of `upstream.yml` from any ref but main only measures and reports: every push to main or `upstream/`,
+issue write and `gh workflow run` sits behind `github.ref == 'refs/heads/main'` (`scripts/tests/upstream-ref-guard.test.sh`
+keeps it so). `-f parity_only=true` runs the flux-parity measurement alone, so a flux car proves parity in CI on its branch.
+
 Rask.Ui's generators (`scripts/flux/Flux`, the C# harness, and `scripts/tools/KitBundle`, the editor and phone
 engines) are changed through the `flux-component` skill.
