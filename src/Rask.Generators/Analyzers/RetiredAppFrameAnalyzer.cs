@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
@@ -46,7 +47,7 @@ public sealed class RetiredAppFrameAnalyzer : DiagnosticAnalyzer
     private static void Analyze(SyntaxNodeAnalysisContext context)
     {
         var access = (MemberAccessExpressionSyntax)context.Node;
-        if (access.Name.Identifier.ValueText != "AppFrame"
+        if (!string.Equals(access.Name.Identifier.ValueText, "AppFrame", StringComparison.Ordinal)
             || context.SemanticModel.GetSymbolInfo(access, context.CancellationToken).Symbol is not null
             || context.SemanticModel.GetSymbolInfo(access.Expression, context.CancellationToken).Symbol is not INamedTypeSymbol
             {
