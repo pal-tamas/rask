@@ -109,9 +109,13 @@ internal sealed class RenamedColumnContext(DbContextOptions options) : RuledCont
     }
 }
 
-// Every aggregate deletes for real, so the rule has nothing to filter on (#1131).
+// Every aggregate deletes for real, so the rule has nothing to filter on (#1131). Its stamps are declared, and saved
+// through a context without Rask's interceptors they hold the instant Rask starts them at, never NULL.
 internal sealed class Reservation : Aggregate<int>
 {
+    public global::Rask.Values.Moment CreatedAt { get; }
+    public global::Rask.Values.Moment UpdatedAt { get; }
+
     public int DeskId { get; private set; }
 
     public Stretch Period { get; private set; }

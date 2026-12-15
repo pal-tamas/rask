@@ -185,7 +185,10 @@ them until tagged releases begin.
     changes nothing touches neither). Any accessibility works; a private or protected stamp is stamped and shown on no
     read face. `Entity<TId>` no longer has `CreatedAt`, `UpdatedAt` or `Stamp(…)`: a class that declares none has none.
     A stamp written `{ get; private set; }` still works and is RASK365 as a suggestion, whose fix takes the setter off.
-    CS8618 on a declared stamp is suppressed (RASKSUP004). The schema does not change.
+    CS8618 on a declared stamp is suppressed (RASKSUP004). Until a save stamps it, a new entity's stamp holds the unset
+    instant (0001-01-01 UTC) Rask's own tables start at, never null, so a context without Rask's interceptors writes
+    that and no NULL. A stamp or `ArchivedAt` of a moment of the app's own is mapped at any accessibility. The schema
+    does not change.
     ```csharp
     // before
     public sealed class Order : Aggregate<OrderId>, IHasTimestamps { … }

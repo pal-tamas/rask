@@ -108,6 +108,18 @@ public sealed class ChildStampsTests : IDisposable
     }
 
     [Fact]
+    public void A_new_root_and_child_hold_their_declared_stamps_at_the_unset_instant_until_a_save_stamps_them()
+    {
+        var roster = Roster.Named("night", "gate", "bring keys", "lead");
+        var badge = Assert.Single(roster.Badges);
+
+        Assert.Equal(StampColumn.Unset, roster.CreatedAt);
+        Assert.Equal(StampColumn.Unset, roster.UpdatedAt);
+        Assert.Equal(StampColumn.Unset, badge.CreatedAt);
+        Assert.Equal(StampColumn.Unset, badge.UpdatedAt);
+    }
+
+    [Fact]
     public async Task A_child_that_declares_its_timestamps_keeps_and_stamps_them()
     {
         await using var database = await StartDatabaseAsync();

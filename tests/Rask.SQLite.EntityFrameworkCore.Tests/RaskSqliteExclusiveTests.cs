@@ -152,6 +152,22 @@ public sealed class RaskSqliteExclusiveTests : IDisposable
     }
 
     [Fact]
+    public async Task Declared_stamps_saved_without_Rasks_interceptors_hold_the_unset_instant_and_never_NULL()
+    {
+        await using (var context = Create<ReservationContext>())
+        {
+            CreateSchema(context);
+            context.Reservations.Add(Reservation.For(1, 1, 100, 200));
+            await context.SaveChangesAsync(TestContext.Current.CancellationToken);
+        }
+
+        await using var read = Create<ReservationContext>();
+        var stored = await read.Reservations.AsNoTracking().SingleAsync(TestContext.Current.CancellationToken);
+        Assert.Equal(0, stored.CreatedAt.Utc.UtcTicks);
+        Assert.Equal(0, stored.UpdatedAt.Utc.UtcTicks);
+    }
+
+    [Fact]
     public async Task Adding_the_rule_to_an_existing_table_is_a_migration_of_its_own()
     {
         // #1113: the rule lived only on the entity type, which the differ never compares, so adding it to a

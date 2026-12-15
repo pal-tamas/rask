@@ -6,10 +6,10 @@ namespace Rask.Data.Tests;
 // concurrency version — and it raises a domain event when renamed.
 public sealed class Widget : Aggregate<Guid>
 {
-    // Unset until a save stamps them, as Rask's own tables hold theirs: some suites save a widget through a context
-    // without Rask's interceptors.
-    public global::Rask.Values.Moment CreatedAt { get; } = StampColumn.Unset;
-    public global::Rask.Values.Moment UpdatedAt { get; } = StampColumn.Unset;
+    // Declared as an app declares them: Rask starts them at Unset, so a suite that saves a widget through a context
+    // without Rask's interceptors writes that instant, never NULL.
+    public global::Rask.Values.Moment CreatedAt { get; }
+    public global::Rask.Values.Moment UpdatedAt { get; }
 
     private Widget() { } // EF materialization
 

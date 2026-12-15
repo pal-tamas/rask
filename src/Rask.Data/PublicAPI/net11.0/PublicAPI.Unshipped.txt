@@ -661,6 +661,7 @@ static Rask.Data.ConventionRegistry.DeclareComputed<TEntity, TTarget, TKey>(stri
 Rask.Data.Entity<TId>.Archive() -> void
 Rask.Data.Entity<TId>.Restore() -> void
 static Rask.Data.ConventionRegistry.DeclareArchivedAt(System.Type! entity, System.Func<object!, Rask.Values.Moment?>! get, System.Action<object!, Rask.Values.Moment?>! set) -> void
+static Rask.Data.ConventionRegistry.DeclareUnsetStamps(System.Type! entity, System.Action<object!, Rask.Values.Moment!>! fill) -> void
 const Rask.Data.Columns.ArchivedAt = "ArchivedAt" -> string!
 Rask.Data.ModelQuery<TEntity>.Archived() -> Rask.Data.ModelQuery<TEntity!>!
 Rask.Data.ModelQuery<TEntity>.Archived(bool only) -> Rask.Data.ModelQuery<TEntity!>!

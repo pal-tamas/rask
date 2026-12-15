@@ -33,6 +33,7 @@ public static class ConventionRegistry
     private static readonly ConcurrentDictionary<Type, List<ChildField>> DeclaredChildFields = new();
     private static readonly ConcurrentDictionary<Type, Type> DeclaredTenants = new();
     private static readonly ConcurrentDictionary<Type, ArchivedAtAccess> DeclaredArchivedAt = new();
+    private static readonly ConcurrentDictionary<Type, Action<object, Moment>> DeclaredUnsetStamps = new();
     private static readonly ConcurrentDictionary<Type, ConcurrentDictionary<string, InitializerDefault>> DeclaredDefaults = new();
 
     /// <summary>Records the traits <paramref name="entity" /> named. Called by generated code.</summary>
@@ -222,6 +223,30 @@ public static class ConventionRegistry
         ArgumentNullException.ThrowIfNull(get);
         ArgumentNullException.ThrowIfNull(set);
         DeclaredArchivedAt[entity] = new ArchivedAtAccess(get, set);
+    }
+
+    /// <summary>
+    ///     Records how a new <paramref name="entity" /> starts the stamps it declares — <c>public Moment CreatedAt { get; }</c>
+    ///     — at <see cref="StampColumn.Unset" /> rather than null: written through their backing fields, each only when it
+    ///     still holds null. Called by generated code; run by <see cref="Entity{TId}" />'s constructor.
+    /// </summary>
+    /// <param name="entity">The entity type.</param>
+    /// <param name="fill">Writes the Unset instant it is handed into each stamp that holds null.</param>
+    public static void DeclareUnsetStamps(Type entity, Action<object, Moment> fill)
+    {
+        ArgumentNullException.ThrowIfNull(entity);
+        ArgumentNullException.ThrowIfNull(fill);
+        DeclaredUnsetStamps[entity] = fill;
+    }
+
+    /// <summary>Starts the stamps <paramref name="entity" />'s class declares at <see cref="StampColumn.Unset" />, as its build registered them.</summary>
+    /// <param name="entity">A new entity, from its base constructor.</param>
+    internal static void StartStamps(object entity)
+    {
+        if (DeclaredUnsetStamps.TryGetValue(entity.GetType(), out var fill))
+        {
+            fill(entity, StampColumn.Unset);
+        }
     }
 
     /// <summary>

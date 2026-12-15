@@ -58,6 +58,24 @@ public sealed class Locker : Aggregate<Guid>
     public static Locker Labelled(string label) => new() { Label = label };
 }
 
+/// <summary>A cabinet that keeps an <c>ArchivedAt</c> of the app's own moment to itself: mapped by its name, as its instant.</summary>
+public sealed class Cabinet : Aggregate<Guid>
+{
+    private Cabinet() { } // EF materialization
+
+#pragma warning disable S1144 // read by nothing in the class on purpose: Rask stamps it and filters on it, the test reads the column
+    private ShelvedAt? ArchivedAt { get; }
+#pragma warning restore S1144
+
+    public new void Archive() => base.Archive();
+
+    public new void Restore() => base.Restore();
+
+    public string Label { get; private set; } = "";
+
+    public static Cabinet Labelled(string label) => new() { Label = label };
+}
+
 public sealed class ArchiveDbContext(DbContextOptions<ArchiveDbContext> options) : DbContext(options)
 {
     public const string Schema = "rask_archive";
@@ -71,6 +89,7 @@ public sealed class ArchiveDbContext(DbContextOptions<ArchiveDbContext> options)
         modelBuilder.Entity<Crate>();
         ValueObjectColumn.Map(modelBuilder.Entity<Shelf>().Property(s => s.ArchivedAt), (ShelvedAt v) => v.Utc.UtcDateTime);
         modelBuilder.Entity<Locker>();
+        ValueObjectColumn.Map(modelBuilder.Entity<Cabinet>().Property<ShelvedAt?>("ArchivedAt"), (ShelvedAt v) => v.Utc.UtcDateTime);
         modelBuilder.ApplyRaskConventions(this);
     }
 }
@@ -139,6 +158,29 @@ public abstract class ArchiveParityTests(ProviderLeg leg) : ParityTests<ArchiveD
         await using var db = Open();
         var labels = await db.Set<Crate>().AsNoTracking().OrderBy(c => c.Label).Select(c => c.Label).ToListAsync(Ct);
         Assert.Equal(["NEW-002!", "OLD-001"], labels);
+    }
+
+    [Fact]
+    public async Task A_private_ArchivedAt_of_the_app_s_own_moment_archives_and_leaves_the_row_out_of_the_list()
+    {
+        RequireServer();
+        Guid cabinet;
+        await using (var db = Open())
+        {
+            var old = Cabinet.Labelled("C-OLD");
+            db.AddRange(old, Cabinet.Labelled("C-NEW"));
+            await db.SaveChangesAsync(Ct);
+            cabinet = old.Id;
+        }
+
+        using var bound = Bind();
+        using var admin = Current.UsePrincipal(Administrator());
+        await Cabinet.Archive(cabinet, new RowVersion(1), Ct);
+
+        Assert.Equal(["C-NEW"], await Cabinet.Select(c => c.Label));
+        Assert.Equal(["C-OLD"], await Cabinet.Where(c => c.Label != "").Archived(true).Select(c => c.Label));
+        await using var read = Open();
+        Assert.IsType<ShelvedAt>(await read.Set<Cabinet>().Where(c => c.Id == cabinet).Select(c => EF.Property<ShelvedAt?>(c, "ArchivedAt")).SingleAsync(Ct));
     }
 
     [Fact]
