@@ -93,6 +93,10 @@ form, which only that form asks, the rule is written once, on the type.
 
 <!-- demo:validation-model-rules -->
 
+A registration form whose model's `Rules()` say what each field needs, each message under its field:
+
+<!-- demo:validation-fields -->
+
 
 ### Rules in a value object
 

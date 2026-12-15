@@ -1328,7 +1328,7 @@ public abstract partial class SharedSmokeTests
         // controls themselves; docs/building-form-controls.md is the path for building one back.
         // ---- validation subpage (docs/forms-validation.md) ----
         await SideAsync("Forms — validation", "Forms — validation", "main .markdown-body h1");
-        await AssertGuideDemosAsync(12, "forms-validation");
+        await AssertGuideDemosAsync(13, "forms-validation");
 
         // The rule the page leads with: a value object's Validate, named from the field. A plain bound field
         // says nothing until Save: the message is the value object's own, it goes at the first key of the

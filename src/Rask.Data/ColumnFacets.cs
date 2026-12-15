@@ -8,8 +8,8 @@ namespace Rask.Data;
 
 // What a bare column says of the value a save writes to it, asked as a rule before the row is written: a text column's
 // length (HasMaxLength), a decimal column's whole digits (HasPrecision) and a NOT NULL text column's null. A value object's
-// column is its value object's to say, which refused a bad value as it was made, so only a column mapped straight from a
-// string or a decimal, with no converter, is asked here. Without it the database would refuse the row with a provider
+// column is its value object's to say, which refused a bad value as it was made, so only a property that holds a string
+// or a decimal itself is asked here. Without it the database would refuse the row with a provider
 // error naming no field, or (SQLite) keep it.
 internal static class ColumnFacets
 {
@@ -39,13 +39,12 @@ internal static class ColumnFacets
         }
     }
 
-    // A column of the row's own, mapped straight from its CLR value: no shadow, no key, no converter of the model's (the
-    // provider's own storage of a decimal — SQLite's text — is still that value).
+    // A column of the row's own holding a text or a decimal as such: no shadow, no key. A converter to the provider's own
+    // storage (SQLite's decimal) does not change the value it is asked about; a value object is no string or decimal.
     private static bool IsBare(IProperty property) =>
         !property.IsShadowProperty()
         && !property.IsKey()
-        && (property.ClrType == typeof(string) || (Nullable.GetUnderlyingType(property.ClrType) ?? property.ClrType) == typeof(decimal))
-        && property.GetValueConverter() is null;
+        && (property.ClrType == typeof(string) || (Nullable.GetUnderlyingType(property.ClrType) ?? property.ClrType) == typeof(decimal));
 
     private static string? Refusal(IProperty property, object? value) => value switch
     {
