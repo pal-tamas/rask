@@ -56,11 +56,22 @@ internal static class TypedIds
             return 0;
         }
 
-        return held == typeof(int) ? sizeof(int)
-            : held == typeof(long) ? sizeof(long)
-            : held == typeof(Guid) ? 16
-            : held == typeof(string) ? IntPtr.Size
-            : 0;
+        if (held == typeof(int))
+        {
+            return sizeof(int);
+        }
+
+        if (held == typeof(long))
+        {
+            return sizeof(long);
+        }
+
+        if (held == typeof(Guid))
+        {
+            return 16;
+        }
+
+        return held == typeof(string) ? IntPtr.Size : 0;
     }
 
     // Stands in for any boxed struct: its one field sits where the struct's data begins.
