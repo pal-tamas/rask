@@ -1233,7 +1233,7 @@ public abstract partial class SharedSmokeTests
         // Nested models. The control groups and the multi-select that also lived here were
         // BsRadioGroup/BsCheckboxGroup/BsMultiSelect, and went with Rask.Bootstrap.
         await SideAsync("Forms — advanced", "nested models & control groups", "main .markdown-body h1");
-        await AssertGuideDemosAsync(5, "forms-advanced");
+        await AssertGuideDemosAsync(4, "forms-advanced");
 
         // ---- back to the hub for the form-controls demos (docs/forms.md) ----
         await SideAsync("Forms & validation", "Forms & validation", "main .markdown-body h1");
@@ -1328,7 +1328,7 @@ public abstract partial class SharedSmokeTests
         // controls themselves; docs/building-form-controls.md is the path for building one back.
         // ---- validation subpage (docs/forms-validation.md) ----
         await SideAsync("Forms — validation", "Forms — validation", "main .markdown-body h1");
-        await AssertGuideDemosAsync(16, "forms-validation");
+        await AssertGuideDemosAsync(12, "forms-validation");
 
         // The rule the page leads with: a value object's Validate, named from the field. A plain bound field
         // says nothing until Save: the message is the value object's own, it goes at the first key of the

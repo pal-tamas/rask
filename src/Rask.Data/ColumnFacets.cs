@@ -39,13 +39,13 @@ internal static class ColumnFacets
         }
     }
 
-    // A column of the row's own, mapped straight from its CLR value: no shadow, no key, no converter.
+    // A column of the row's own, mapped straight from its CLR value: no shadow, no key, no converter of the model's (the
+    // provider's own storage of a decimal — SQLite's text — is still that value).
     private static bool IsBare(IProperty property) =>
         !property.IsShadowProperty()
         && !property.IsKey()
         && (property.ClrType == typeof(string) || (Nullable.GetUnderlyingType(property.ClrType) ?? property.ClrType) == typeof(decimal))
-        && property.GetValueConverter() is null
-        && property.FindTypeMapping()?.Converter is null;
+        && property.GetValueConverter() is null;
 
     private static string? Refusal(IProperty property, object? value) => value switch
     {
