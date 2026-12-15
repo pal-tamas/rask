@@ -93,7 +93,7 @@ public sealed class FirkinSlip : Aggregate<Guid>
 public sealed record FirkinLine(string Shelf, string Label, int Count);
 
 // A keg, labelled once and coded once, each behind a unique index with a message: what FindOrCreate races for.
-public sealed class Keg : Aggregate<int>, IHasTimestamps, IVersioned, IDeletable
+public sealed class Keg : Aggregate<int>, IHasTimestamps, IVersioned
 {
     public const string LabelTaken = "That label is taken.";
     public const string CodeTaken = "That code is taken.";

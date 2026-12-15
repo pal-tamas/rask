@@ -16,15 +16,18 @@ namespace Rask.Generators.CodeFixes;
 /// <summary>
 ///     RASK351 — moves an aggregate off a retired write marker onto the public openers: <c>IUpdatable</c> is taken off for
 ///     <c>public void Update(UpdateRequest r) =&gt; base.Update(r);</c> (unless it writes a public <c>Update</c>);
-///     <c>IDeletable</c> is taken off for <c>public new void Delete() =&gt; base.Delete();</c>; an <c>ISoftDeletes</c> root
-///     keeps its trait and gets the same member; an aggregate with no static factory at all, which relied on the retired
+///     <c>IDeletable</c> is taken off for <c>public new void Delete() =&gt; base.Delete();</c>; <c>ISoftDeletes</c> is taken
+///     off for the archive that replaces it — <c>public Timestamp? ArchivedAt { get; }</c> with <c>public new void Archive()
+///     =&gt; base.Archive();</c> and <c>Restore()</c> on a root, <c>internal new</c> ones on a child (what it declares already
+///     is kept); an aggregate with no static factory at all, which relied on the retired
 ///     default Create, gets <c>public static Task&lt;X&gt; Create(CreateRequest r) =&gt; Create&lt;X&gt;(r);</c>; and the class is
 ///     made <c>partial</c> where a request opener is written. A public <c>Delete()</c> already written is kept, given the
 ///     <c>new</c> it needs.
 /// </summary>
 /// <remarks>
 ///     Fix all: each marker's fix writes at a place of its own — the Create and Update openers after the class's opening
-///     brace (by the first marker the class says), the Delete before its closing brace (by the first deleting marker) — so
+///     brace (by the first marker the class says), the Delete and the archive before its closing brace (by the first of
+///     <c>IDeletable</c> and <c>ISoftDeletes</c> the class says) — so
 ///     the fixes of one class never touch the same text. A class with no body, or an empty one on one line, is given its
 ///     whole body by the first marker's fix alone.
 /// </remarks>
@@ -37,10 +40,11 @@ public sealed class RetiredMarkerCodeFixProvider : RaskCodeFixProvider<SimpleBas
     private const string SoftDeletes = "ISoftDeletes";
     private const string DeleteMember = "public new void Delete() => base.Delete();";
     private const string UpdateMember = "public void Update(UpdateRequest r) => base.Update(r);";
+    private const string ArchivedAtMember = "public Timestamp? ArchivedAt { get; }";
 
-    // The markers in the order their fixes take the openers, and the Delete.
+    // The markers in the order their fixes take the openers, and the members before the closing brace.
     private static readonly string[] OpenerMarkers = [Updatable, Deletable, SoftDeletes];
-    private static readonly string[] DeleteMarkers = [Deletable, SoftDeletes];
+    private static readonly string[] ClosingMarkers = [Deletable, SoftDeletes];
 
     public override ImmutableArray<string> FixableDiagnosticIds { get; } = ["RASK351"];
 
@@ -59,7 +63,7 @@ public sealed class RetiredMarkerCodeFixProvider : RaskCodeFixProvider<SimpleBas
 
         var plan = PlanOf(declaration, list, name, model?.GetDeclaredSymbol(declaration, cancellationToken));
         var changes = new List<TextChange>();
-        if (name is Updatable or Deletable)
+        if (name is Updatable or Deletable or SoftDeletes)
         {
             changes.Add(new TextChange(Removal(list, node), ""));
         }
@@ -93,8 +97,11 @@ public sealed class RetiredMarkerCodeFixProvider : RaskCodeFixProvider<SimpleBas
         return merged;
     }
 
-    /// <summary>What one marker's fix writes into the class: the openers, and whether it writes the Delete.</summary>
-    private sealed class Plan(List<string> openers, bool writesOpeners, bool deletes, bool writesDelete)
+    /// <summary>
+    ///     What one marker's fix writes into the class: the openers after the opening brace, and the members before the
+    ///     closing one — the Delete and the archive.
+    /// </summary>
+    private sealed class Plan(List<string> openers, bool writesOpeners, bool deletes, List<string> archive, bool writesClosing)
     {
         public List<string> Openers { get; } = openers;
 
@@ -102,7 +109,9 @@ public sealed class RetiredMarkerCodeFixProvider : RaskCodeFixProvider<SimpleBas
 
         public bool Deletes { get; } = deletes;
 
-        public bool WritesDelete { get; } = writesDelete;
+        public List<string> Archive { get; } = archive;
+
+        public bool WritesClosing { get; } = writesClosing;
     }
 
     // The first marker the class says writes the openers; the first deleting one writes the Delete — so the fixes of one
@@ -112,9 +121,10 @@ public sealed class RetiredMarkerCodeFixProvider : RaskCodeFixProvider<SimpleBas
         var symbol = declared as INamedTypeSymbol;
         var aggregate = IsAggregate(symbol);
         var markers = list.Types.Select(static t => NameOf(t.Type)).OfType<string>().ToList();
-        var deletes = aggregate && (markers.Contains(Deletable) || (markers.Contains(SoftDeletes) && !declaration.Members.OfType<MethodDeclarationSyntax>().Any(IsOwnDelete)));
+        var deletes = aggregate && markers.Contains(Deletable);
+        var archive = markers.Contains(SoftDeletes) ? ArchiveMembers(declaration, aggregate) : [];
         var first = Array.Find(OpenerMarkers, markers.Contains);
-        var deleter = Array.Find(DeleteMarkers, markers.Contains);
+        var closer = Array.Find(ClosingMarkers, markers.Contains);
         var writesOpeners = string.Equals(name, first, StringComparison.Ordinal);
 
         var openers = new List<string>();
@@ -128,7 +138,29 @@ public sealed class RetiredMarkerCodeFixProvider : RaskCodeFixProvider<SimpleBas
             openers.Add(UpdateMember);
         }
 
-        return new Plan(openers, writesOpeners, deletes, deletes && string.Equals(name, deleter, StringComparison.Ordinal));
+        return new Plan(openers, writesOpeners, deletes, archive, string.Equals(name, closer, StringComparison.Ordinal));
+    }
+
+    // What archiving needs that the class does not declare yet: the ArchivedAt and the two openers — public on a root,
+    // internal on a child, which its parent archives in a method of its own.
+    private static List<string> ArchiveMembers(ClassDeclarationSyntax declaration, bool aggregate)
+    {
+        var access = aggregate ? "public" : "internal";
+        var members = new List<string>();
+        if (!declaration.Members.OfType<PropertyDeclarationSyntax>().Any(static p => string.Equals(p.Identifier.ValueText, "ArchivedAt", StringComparison.Ordinal)))
+        {
+            members.Add(ArchivedAtMember);
+        }
+
+        foreach (var opener in new[] { "Archive", "Restore" })
+        {
+            if (!declaration.Members.OfType<MethodDeclarationSyntax>().Any(m => string.Equals(m.Identifier.ValueText, opener, StringComparison.Ordinal) && m.ParameterList.Parameters.Count == 0))
+            {
+                members.Add(access + " new void " + opener + "() => base." + opener + "();");
+            }
+        }
+
+        return members;
     }
 
     // The members the plan writes: the whole body of a class with none (by the first marker's fix alone), else the openers
@@ -143,6 +175,8 @@ public sealed class RetiredMarkerCodeFixProvider : RaskCodeFixProvider<SimpleBas
                 members.Add(DeleteMember);
             }
 
+            members.AddRange(plan.Archive);
+
             if (plan.WritesOpeners && members.Count > 0)
             {
                 yield return NewBody(declaration, text, members);
@@ -156,9 +190,9 @@ public sealed class RetiredMarkerCodeFixProvider : RaskCodeFixProvider<SimpleBas
             yield return OpenersAfterBrace(declaration, text, plan.Openers);
         }
 
-        if (plan.WritesDelete)
+        if (plan.WritesClosing)
         {
-            foreach (var change in OptIntoDelete(declaration, text))
+            foreach (var change in ClosingChanges(declaration, text, plan))
             {
                 yield return change;
             }
@@ -200,20 +234,37 @@ public sealed class RetiredMarkerCodeFixProvider : RaskCodeFixProvider<SimpleBas
         return false;
     }
 
-    // `public new void Delete() => base.Delete();` as the class's last member — or, for a Delete() it writes already, the
-    // `new` that one needs to hide the protected base.
-    private static IEnumerable<TextChange> OptIntoDelete(ClassDeclarationSyntax declaration, SourceText text)
+    // The class's last members: `public new void Delete() => base.Delete();` — or, for a Delete() it writes already, the
+    // `new` that one needs to hide the protected base — and the archive.
+    private static IEnumerable<TextChange> ClosingChanges(ClassDeclarationSyntax declaration, SourceText text, Plan plan)
     {
-        if (declaration.Members.OfType<MethodDeclarationSyntax>().FirstOrDefault(IsOwnDelete) is { } own)
+        var members = new List<string>();
+        if (plan.Deletes)
         {
-            if (!own.Modifiers.Any(SyntaxKind.NewKeyword))
+            if (declaration.Members.OfType<MethodDeclarationSyntax>().FirstOrDefault(IsOwnDelete) is { } own)
             {
-                var at = own.Modifiers.First(static m => m.IsKind(SyntaxKind.PublicKeyword)).Span.End;
-                yield return new TextChange(new TextSpan(at, 0), " new");
+                if (!own.Modifiers.Any(SyntaxKind.NewKeyword))
+                {
+                    var at = own.Modifiers.First(static m => m.IsKind(SyntaxKind.PublicKeyword)).Span.End;
+                    yield return new TextChange(new TextSpan(at, 0), " new");
+                }
             }
-
-            yield break;
+            else
+            {
+                members.Add(DeleteMember);
+            }
         }
+
+        members.AddRange(plan.Archive);
+        if (members.Count > 0)
+        {
+            yield return MembersBeforeBrace(declaration, text, members);
+        }
+    }
+
+    // The members on lines of their own before the closing brace, a blank line between each and before the first.
+    private static TextChange MembersBeforeBrace(ClassDeclarationSyntax declaration, SourceText text, List<string> members)
+    {
 
         var indent = IndentOf(declaration, text);
         var inner = indent + "    ";
@@ -221,20 +272,20 @@ public sealed class RetiredMarkerCodeFixProvider : RaskCodeFixProvider<SimpleBas
         var open = declaration.OpenBraceToken;
         var close = declaration.CloseBraceToken;
         var closeLine = text.Lines.GetLineFromPosition(close.SpanStart);
+        var written = string.Join(newline + newline, members.Select(m => inner + m));
 
         // The brace closing a member's line: the body opened out.
         if (text.Lines.GetLineFromPosition(open.SpanStart).LineNumber == closeLine.LineNumber ||
             text.ToString(TextSpan.FromBounds(closeLine.Start, close.SpanStart)).Trim().Length > 0)
         {
             var body = declaration.Members.Count == 0
-                ? newline + inner + DeleteMember + newline + indent
-                : text.ToString(TextSpan.FromBounds(open.Span.End, close.SpanStart)).TrimEnd() + newline + newline + inner + DeleteMember + newline + indent;
-            yield return new TextChange(TextSpan.FromBounds(open.Span.End, close.SpanStart), body);
-            yield break;
+                ? newline + written + newline + indent
+                : text.ToString(TextSpan.FromBounds(open.Span.End, close.SpanStart)).TrimEnd() + newline + newline + written + newline + indent;
+            return new TextChange(TextSpan.FromBounds(open.Span.End, close.SpanStart), body);
         }
 
         var lead = declaration.Members.Count == 0 ? "" : newline;
-        yield return new TextChange(new TextSpan(closeLine.Start, 0), lead + inner + DeleteMember + newline);
+        return new TextChange(new TextSpan(closeLine.Start, 0), lead + written + newline);
     }
 
     // The openers on the lines after the opening brace, a blank line before the members already there.

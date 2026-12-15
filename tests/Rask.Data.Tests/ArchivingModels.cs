@@ -7,7 +7,7 @@ namespace Rask.Data.QueryHeavy.Archiving;
 /// A fleet: the tenant the archive tests archive. This assembly says no ITenant, so each test names it to CurrentRows
 /// as the generated registration would — a shared aggregate otherwise, archived by an administrator alone.
 /// </summary>
-public sealed class Fleet : Aggregate<Guid>, IVersioned, IUpdatable
+public sealed class Fleet : Aggregate<Guid>, IVersioned
 {
     private Fleet() { }
 
@@ -86,7 +86,7 @@ public sealed class Errand : Aggregate<Guid>, IBelongsTo<Fleet>
 }
 
 /// <summary>A fuel grade every fleet shares: an administrator's to archive.</summary>
-public sealed class FuelGrade : Aggregate<Guid>, IVersioned, IUpdatable
+public sealed class FuelGrade : Aggregate<Guid>, IVersioned
 {
     private FuelGrade() { }
 

@@ -72,7 +72,7 @@ Some diagnostics ship an **IDE quick-fix** (the lightbulb / `Ctrl`+`.`):
 | **RASK308** | compares with null: `t.Provider == default` → `t.Provider == null` |
 | **RASK326** | reads the id with `?.`: `f.Vehicle.Id` → `f.Vehicle?.Id` (Fix all supported: document, project, solution) |
 | **RASK349** | handles a job with its own interface: `ICommandHandler<SendReceipt>` → `IJobHandler<SendReceipt>` (`ICommandHandler<AtPump, bool>` → `IJobHandler<AtPump, bool>`), adding `using Rask.Jobs;` when it is missing; deletes a retired `[LocalOnly]` (Fix all supported) |
-| **RASK351** | removes the retired `IUpdatable` / `IDeletable` and writes the opener in its place — `public void Update(UpdateRequest r) => base.Update(r);`, `public new void Delete() => base.Delete();`, `public static Task<X> Create(CreateRequest r) => Create<X>(r);` for an aggregate that relied on the default Create (an existing public `Delete()` gets `new`); adds `public new void Delete() => base.Delete();` to a soft-deleting root with none, and `partial` where a request opener is written (Fix all supported) |
+| **RASK351** | removes the retired `IUpdatable` / `IDeletable` and writes the opener in its place — `public void Update(UpdateRequest r) => base.Update(r);`, `public new void Delete() => base.Delete();`, `public static Task<X> Create(CreateRequest r) => Create<X>(r);` for an aggregate that relied on the default Create (an existing public `Delete()` gets `new`); turns `ISoftDeletes` into `public Timestamp? ArchivedAt { get; }` with the `Archive()` / `Restore()` openers, and adds `partial` where a request opener is written (Fix all supported) |
 | **RASK357** | makes the `private static` factory the public opener: same name and parameters, `public static Task<X> Create(…) => Create<X>(() => …)` (Fix all supported) |
 | **RASK361** | declares the aggregate `partial`, so the `CreateRequest` / `UpdateRequest` its opener takes is generated into it (Fix all supported) |
 | **CS0117** on `X.MayY` | the generated `MayY` is gone: writes `await Current.IsAuthorized<X>(nameof(X.Y))` where an `await` can be written (Fix all supported) |
@@ -287,7 +287,7 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK321](#rask321) | Error | A delete cascades across aggregates |
 | [RASK322](#rask322) | Error | A static method of one aggregate writes another |
 | [RASK326](#rask326) | Warning · quick-fix | The Id of an optional reference is read without proof it is set |
-| [RASK351](#rask351) | Error · quick-fix | A retired `IUpdatable` / `IDeletable` marker, or a soft-deleting root with no `Delete` opener |
+| [RASK351](#rask351) | Error · quick-fix | A retired `IUpdatable` / `IDeletable` / `ISoftDeletes` marker |
 | [RASK352](#rask352) | Error | A draft names a member the aggregate does not store |
 | [RASK353](#rask353) | Error | A draft member's type does not map |
 | [RASK354](#rask354) | Error | A create draft leaves out a required stored member |
@@ -2093,19 +2093,18 @@ read becomes nullable (`VehicleId?`); where a call site needs the id, prove the 
 
 ## RASK351
 
-**A retired `IUpdatable` / `IDeletable` marker, or a soft-deleting root with no `Delete` opener** · Error · quick-fix
+**A retired `IUpdatable` / `IDeletable` / `ISoftDeletes` marker** · Error · quick-fix
 
-`IUpdatable`, `IDeletable` and `IDeletes` are gone. They bind to nothing now (matched by name, so an old class still
-parses), and an aggregate opens each operation with a public one-liner over the base's protected member — `Create`,
-`Update`, `Delete` ([Create and Update from a draft](domain.md#create-and-update-from-a-draft)). This is reported for:
-
-- `IUpdatable` or `IDeletable` in a base list;
-- an `ISoftDeletes` root (not an `IInfrastructure` one, not the account) with no public `Delete()`: `ISoftDeletes` is a
-  storage trait now, and a soft-deleting root is deleted (stamped) only once it declares the `Delete` opener.
+`IUpdatable`, `IDeletable`, `IDeletes` and `ISoftDeletes` are gone. They bind to nothing now (matched by name, so an old
+class still parses), and an aggregate opens each operation with a public one-liner over the base's protected member —
+`Create`, `Update`, `Delete` ([Create and Update from a draft](domain.md#create-and-update-from-a-draft)). Soft delete is
+gone with `ISoftDeletes`: every `Delete` is a real delete, and a row that must be kept is
+[archived](domain.md#archiving-archivedat). This is reported for `IUpdatable`, `IDeletable` or `ISoftDeletes` in a base
+list, on a root or a child.
 
 ```csharp
 public sealed class Product : Aggregate<Guid>, IVersioned, IUpdatable, IDeletable      // ⛔ RASK351
-public sealed class Order : Aggregate<Guid>, IVersioned, ISoftDeletes { }              // ⛔ RASK351: no Delete opener
+public sealed class Order : Aggregate<Guid>, IVersioned, ISoftDeletes { }              // ⛔ RASK351
 
 public sealed partial class Product : Aggregate<Guid>, IVersioned                      // ✓
 {
@@ -2113,13 +2112,26 @@ public sealed partial class Product : Aggregate<Guid>, IVersioned               
     public void Update(UpdateRequest r) => base.Update(r);
     public new void Delete() => base.Delete();
 }
+
+public sealed partial class Order : Aggregate<Guid>, IVersioned                        // ✓ kept, read-only, out of lists
+{
+    public static Task<Order> Create(CreateRequest r) => Create<Order>(r);
+    public Timestamp? ArchivedAt { get; }
+    public new void Archive() => base.Archive();
+    public new void Restore() => base.Restore();
+}
 ```
 
 **Fix:** (**quick-fix available**, **Fix all** supported — the migration aid) it removes the marker and writes the
 opener: `IDeletable` becomes `public new void Delete() => base.Delete();` (an existing public `Delete()` gets `new`),
 `IUpdatable` with no public `Update` becomes `public void Update(UpdateRequest r) => base.Update(r);`, an aggregate that
-relied on the default `Create` gets `public static Task<X> Create(CreateRequest r) => Create<X>(r);`, an `ISoftDeletes`
-root gets the `Delete` opener, and `partial` is added where a request opener is written.
+relied on the default `Create` gets `public static Task<X> Create(CreateRequest r) => Create<X>(r);`, `ISoftDeletes`
+becomes the archive — `public Timestamp? ArchivedAt { get; }` with `public new void Archive() => base.Archive();` and
+`Restore()` on a root, `internal new` ones on a child (what the class declares of them already is kept) — and `partial` is
+added where a request opener is written. The fix archives rather than deletes, so no row a soft delete kept is lost:
+rename the `DeletedAt` column to `ArchivedAt` in the migration (`rask db add`), and rows deleted before are archived, still
+hidden. A call site of `X.Delete(…)` on a former soft-deleting aggregate no longer compiles: it is `X.Archive(…)` now, or
+open a real `Delete`.
 
 An aggregate that carried **no** marker and no factory lost its default `Create` too, and nothing flags it: the compile
 error at its `X.Create(…)` call sites is the signal — write the `Create` opener. A bare `Delete()` inside an aggregate that
@@ -2199,7 +2211,7 @@ public static Task<Truck> Create(CreateRequest d) => Create<Truck>(d);        //
 **A draft names something a draft never writes** · Error
 
 A draft never writes the `Id` (except a create whose key only the caller has), the `TenantId`, a framework column
-(`CreatedAt`, `UpdatedAt`, `Version`, `DeletedAt`), a secret or hashed value, or a computed (get-only) property. A draft
+(`CreatedAt`, `UpdatedAt`, `Version`, `ArchivedAt`), a secret or hashed value, or a computed (get-only) property. A draft
 member that names one would be ignored, so the build stops on it.
 
 ```csharp

@@ -16,7 +16,7 @@ public sealed class Outfit : Aggregate<string>, IBelongsTo<GuidShop>
 }
 
 /// <summary>A tenant's storage tank, holding its cells.</summary>
-public sealed class Cistern : Aggregate<string>, IDeletable, IBelongsTo<GuidShop>
+public sealed class Cistern : Aggregate<string>, IBelongsTo<GuidShop>
 {
     private readonly List<Cell> _cells = [];
 

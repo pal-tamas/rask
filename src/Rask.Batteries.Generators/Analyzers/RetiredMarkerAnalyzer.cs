@@ -10,17 +10,17 @@ using Rask.Generators.Shared;
 namespace Rask.Batteries.Generators.Analyzers;
 
 /// <summary>
-///     RASK351 — an aggregate says a retired marker: <c>IUpdatable</c> or <c>IDeletable</c>, or <c>ISoftDeletes</c> on a root
-///     that declares no public <c>Delete()</c>. What an aggregate may be asked is what it declares now: a public
-///     <c>Update(…)</c> gets <c>X.Update(id, version, …)</c>, and a public <c>Delete()</c> —
-///     <c>public new void Delete() =&gt; base.Delete();</c> — gets <c>X.Delete(id)</c> and an editor's Delete.
+///     RASK351 — an aggregate says a retired marker: <c>IUpdatable</c>, <c>IDeletable</c> or <c>ISoftDeletes</c>. What an
+///     aggregate may be asked is what it declares now: a public <c>Update(…)</c> gets <c>X.Update(id, version, …)</c>, a
+///     public <c>Delete()</c> — <c>public new void Delete() =&gt; base.Delete();</c> — gets <c>X.Delete(id)</c> and an
+///     editor's Delete, and a row that must be kept is archived, not soft-deleted.
 /// </summary>
 /// <remarks>
-///     The two retired interfaces are gone from Rask.Data, so the name binds to nothing (CS0246 beside this); it is matched
-///     by name. The quick-fix takes <c>IUpdatable</c> off, and takes <c>IDeletable</c> off for
+///     The retired interfaces are gone from Rask.Data, so the name binds to nothing (CS0246 beside this); it is matched
+///     by name. The quick-fix takes <c>IUpdatable</c> off, takes <c>IDeletable</c> off for
 ///     <c>public new void Delete() =&gt; base.Delete();</c> — a <c>Delete()</c> already written is kept, given the
-///     <c>new</c> it needs — and writes that member for an <c>ISoftDeletes</c> root, whose delete the trait no longer
-///     grants (Fix all).
+///     <c>new</c> it needs — and takes <c>ISoftDeletes</c> off for the archive: <c>public Timestamp? ArchivedAt { get; }</c>
+///     and its <c>Archive()</c> / <c>Restore()</c> openers (Fix all).
 /// </remarks>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class RetiredMarkerAnalyzer : DiagnosticAnalyzer
@@ -46,8 +46,8 @@ public sealed class RetiredMarkerAnalyzer : DiagnosticAnalyzer
         description: "IUpdatable and IDeletable are retired: what an aggregate may be asked is what it declares. A public "
                      + "Update(…) gets X.Update(id, version, …); a public Delete() — 'public new void Delete() => "
                      + "base.Delete();' — gets X.Delete(id) and an editor's Delete, each of which calls that Delete() first. "
-                     + "ISoftDeletes stays the storage trait (DeletedAt and the filter), and a root that says it is deleted "
-                     + "only once it declares the same public Delete().",
+                     + "ISoftDeletes is retired too: archiving replaces soft delete — a row that must be kept declares "
+                     + "'public Timestamp? ArchivedAt { get; }' and opens Archive() and Restore().",
         helpLinkUri: DiagnosticHelp.Link(Id));
 
     /// <inheritdoc />
@@ -87,11 +87,9 @@ public sealed class RetiredMarkerAnalyzer : DiagnosticAnalyzer
                 "IUpdatable is retired — a public 'Update(…)' gets 'X.Update(id, version, …)' by itself; take it off",
             Deletable when Retired(bound) =>
                 "IDeletable is retired — an aggregate opts into deletion with 'public new void Delete() => base.Delete();'",
-            // Beside IDeletable, that one's fix writes the Delete().
-            SoftDeletes when IsRaskData(bound) && SoftDeletingRootWithoutDelete(type) &&
-                             !declaration.BaseList!.Types.Any(static t => NameOf(t.Type) is Deletable) =>
-                "it declares no public 'Delete()', so it is never deleted: ISoftDeletes keeps the row when it is, and no longer "
-                + "grants the delete — opt in with 'public new void Delete() => base.Delete();'",
+            SoftDeletes when Retired(bound) =>
+                "ISoftDeletes is retired — archiving replaces soft delete: declare 'public Timestamp? ArchivedAt { get; }' and "
+                + "open 'Archive()' and 'Restore()'",
             _ => null,
         };
 
@@ -123,12 +121,4 @@ public sealed class RetiredMarkerAnalyzer : DiagnosticAnalyzer
 
     private static bool IsRaskData(ITypeSymbol? bound) =>
         string.Equals(bound?.ContainingNamespace?.ToDisplayString(), RaskData, StringComparison.Ordinal);
-
-    // A root that gets entries — no plumbing, which Rask deletes itself — says ISoftDeletes and declares no Delete().
-    private static bool SoftDeletingRootWithoutDelete(INamedTypeSymbol type) =>
-        type.ContainingType is null &&
-        AggregateShape.IsWritableAggregate(type) &&
-        !AggregateShape.IsInfrastructure(type) &&
-        !AggregateShape.IsAccount(type) &&
-        !AggregateShape.DeclaresDelete(type);
 }

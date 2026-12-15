@@ -475,7 +475,7 @@ A tenant that declares an `ArchivedAt` can be [archived](domain.md#archiving-arc
 deleted:
 
 ```csharp
-public sealed class Tenant : Aggregate<int>, IVersioned, IUpdatable, ITenant
+public sealed class Tenant : Aggregate<int>, IVersioned, ITenant
 {
     public Timestamp? ArchivedAt { get; }
     public new void Archive() => base.Archive();

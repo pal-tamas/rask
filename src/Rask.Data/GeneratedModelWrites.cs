@@ -191,7 +191,7 @@ public static partial class GeneratedModelWrites
 
     /// <summary>
     ///     Loads the row with <paramref name="key" />, calls the aggregate's own public <c>Delete()</c> on it and deletes it
-    ///     through the change tracker, so an <see cref="ISoftDeletes" /> aggregate is stamped rather than removed.
+    ///     through the change tracker: the row and its children.
     /// </summary>
     /// <param name="key">The primary key of the row to delete.</param>
     /// <param name="version">

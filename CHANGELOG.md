@@ -57,8 +57,8 @@ them until tagged releases begin.
   one transaction, `Creating()` / `Saving()`, the save, the events — and returns the saved aggregate. A public `Update(…)`
   always gets `X.Update(id, version, …)` (no marker); without the `Delete` opener there is no `X.Delete`, calling it is a
   compile error, and the editor and the row menu offer none. Rask always calls the aggregate's own public `Delete()`, so
-  `public new void Delete() { …checks…; base.Delete(); }` runs on `X.Delete`, the editor and the row menu. `ISoftDeletes`
-  stays a storage trait: a soft-deleting root is stamped only once it declares the `Delete` opener. A bare internal
+  `public new void Delete() { …checks…; base.Delete(); }` runs on `X.Delete`, the editor and the row menu (soft delete is
+  gone: archiving replaces it, below). A bare internal
   `Delete()` inside an aggregate that did not opt in binds to the protected base (it marks the aggregate; the save refuses:
   not deletable). `CreateRequest` / `UpdateRequest` are generated from the stored fields of every `partial` aggregate
   (the default drafts; a hand-written `Create` / `Update` with other parameters keeps its own request), and the draft is
@@ -84,14 +84,6 @@ them until tagged releases begin.
       public string Name { get; private set; } = "";
   }
 
-  // Before: a soft-deleting root (IDeletable was not allowed beside ISoftDeletes)
-  public sealed class Order : Aggregate<Guid>, IVersioned, ISoftDeletes { }
-  // After: ISoftDeletes is storage only; the opener stamps DeletedAt
-  public sealed class Order : Aggregate<Guid>, IVersioned, ISoftDeletes
-  {
-      public new void Delete() => base.Delete();
-  }
-
   // Before: a delete with a rule of its own had no place to run
   // After: the checks run on X.Delete, the editor and the row menu
   public new void Delete() { if (Shipped) throw new AlreadyShipped(); base.Delete(); }
@@ -105,11 +97,10 @@ them until tagged releases begin.
 
   **Migration aid:** RASK351's quick-fix (**Fix all**) removes `IUpdatable` / `IDeletable` and writes the opener
   (`Update(UpdateRequest)`, `Delete()` — an existing public `Delete()` gets `new` — and `Create(CreateRequest)` for a class
-  that relied on the default create), adding `partial` where a request opener is written; it also adds the `Delete` opener
-  to a soft-deleting root. RASK357's quick-fix (Fix all) turns a private factory into the opener. An aggregate that had no
+  that relied on the default create), adding `partial` where a request opener is written; it also turns `ISoftDeletes` into the archive (below). RASK357's quick-fix (Fix all) turns a private factory into the opener. An aggregate that had no
   marker and no factory is not flagged: the compile error at its `X.Create(…)` call sites is the signal.
 
-  Diagnostics: **new** RASK351 (retired markers; a soft-deleting root with no `Delete` opener), RASK352 (a draft names an
+  Diagnostics: **new** RASK351 (retired markers: `IUpdatable`, `IDeletable`, `ISoftDeletes`), RASK352 (a draft names an
   unstored member), RASK353 (a draft member's type does not map), RASK354 (a create draft leaves out a required member),
   RASK355 (the draft's type is unknown), RASK356 (a draft names something a draft never writes), RASK357 (a private factory
   is no entry), RASK361 (a request opener on an aggregate that is not `partial`; its fix adds `partial`, Fix all);
@@ -507,7 +498,9 @@ them until tagged releases begin.
   `SoftRemoved`, `SoftDeleteInterceptor`, and RASK146's soft-delete case. Rask.Auth's `Session` no longer soft-deletes:
   signing out sets `ExpiresAt` to now and the row stays until the prune.
   - `class X : Aggregate<Guid>, ISoftDeletes` → a declared `public Timestamp? ArchivedAt { get; }` with `Archive()` /
-    `Restore()` opened when the row must be kept, else `IDeletable`.
+    `Restore()` opened when the row must be kept, else the `Delete` opener (`public new void Delete() => base.Delete();`).
+    RASK351 flags `ISoftDeletes`, and its quick-fix (Fix all) writes the archive — `ArchivedAt` and the two openers, public on
+    a root, `internal` on a child — so no row a soft delete kept is lost by the migration pass.
   - `x.DeletedAt` → `x.ArchivedAt`; a `DeletedAt` column is dropped, or renamed to `ArchivedAt` in the migration (rows
     already stamped are then archived: hidden, read-only), and rows that were only hidden are deleted with `X.DeleteWhere(…)`.
   - `X.Delete(id)` on a soft-deleting aggregate → `X.Archive(id, version)` (`X.Restore(id, version)` brings it back).

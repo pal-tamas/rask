@@ -68,7 +68,7 @@ through the root; loading the root by id loads it whole. Many-to-many between ag
 
 ## Keep deleted rows, or forbid deleting
 
-`public new void Delete() => base.Delete();` on the class opens a delete that removes the row. Add `ISoftDeletes` to stamp `DeletedAt` instead, or leave the opener out to forbid it:
+`public new void Delete() => base.Delete();` on the class opens a delete that removes the row. Declare an `ArchivedAt` and open `Archive()` / `Restore()` to keep the row instead, or leave the opener out to forbid it:
 
 ```csharp
 public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned { public new void Delete() => base.Delete(); } // Order.Delete removes the row

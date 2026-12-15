@@ -29,7 +29,7 @@ public sealed class Courier : Aggregate<Guid>, IHasTimestamps, IVersioned
 
 public sealed record Freight(decimal Amount, string Currency);
 
-public sealed class Consignment : Aggregate<Guid>, IHasTimestamps, IVersioned, IDeletable
+public sealed class Consignment : Aggregate<Guid>, IHasTimestamps, IVersioned
 {
     private readonly List<ConsignmentLine> _lines = [];
 

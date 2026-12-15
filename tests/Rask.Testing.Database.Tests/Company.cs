@@ -4,7 +4,7 @@ using Rask.Cqrs;
 namespace Rask.Testing.Database.Tests;
 
 /// <summary>A company, which refuses to go while it still has contacts — and only the database knows whether it does.</summary>
-public sealed class Company : Aggregate<Guid>, IHasTimestamps, IVersioned, IDeletable
+public sealed class Company : Aggregate<Guid>, IHasTimestamps, IVersioned
 {
     public const string StillHasContacts = "A company that still has contacts is not removed.";
 

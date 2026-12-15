@@ -2264,8 +2264,9 @@ editor and the row menu alike — so `public new void Delete() { …checks…; b
 internal `Delete()` inside an aggregate that did not opt in binds to the protected base, which marks the aggregate; the
 save then refuses, as it is not deletable.
 
-**Migrating.** `IUpdatable` and `IDeletable` are gone and bind to nothing: [RASK351](diagnostics.md#rask351) flags them
-and its quick-fix (Fix all) removes the marker and writes the opener.
+**Migrating.** `IUpdatable`, `IDeletable` and `ISoftDeletes` are gone and bind to nothing: [RASK351](diagnostics.md#rask351)
+flags them and its quick-fix (Fix all) removes the marker and writes the opener — for `ISoftDeletes` the
+[archive](#archiving-archivedat) that replaced soft delete.
 
 ### Where each rule lives
 
@@ -3424,7 +3425,7 @@ aggregate or a child, and that property is its table's `ArchivedAt` column. `Ent
 the way, and restoring it brings it back as it was. Every delete is a real delete.
 
 ```csharp
-public sealed class Lorry : Aggregate<Guid>, IVersioned, IUpdatable, IBelongsTo<Haulier>
+public sealed class Lorry : Aggregate<Guid>, IVersioned, IBelongsTo<Haulier>
 {
     private readonly List<Trailer> _trailers = [];
     public IReadOnlyList<Trailer> Trailers => _trailers;

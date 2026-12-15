@@ -19,7 +19,7 @@ public sealed partial class OperationGenerator
     // The members a draft never writes: the key, the tenant, the framework's columns.
     private static readonly HashSet<string> NeverDrafted = new(StringComparer.Ordinal)
     {
-        "Id", "TenantId", "Version", "CreatedAt", "UpdatedAt", "DeletedAt",
+        "Id", "TenantId", "Version", "CreatedAt", "UpdatedAt", "ArchivedAt",
     };
 
     internal static readonly DiagnosticDescriptor Rask352 = new(
@@ -80,7 +80,7 @@ public sealed partial class OperationGenerator
         DiagnosticSeverity.Error,
         isEnabledByDefault: true,
         description: "A draft writes what a person enters. The Id (outside a create whose key the caller gives), TenantId, "
-                     + "Version, CreatedAt, UpdatedAt, DeletedAt, a Secret or a Hashed value and a computed property are "
+                     + "Version, CreatedAt, UpdatedAt, ArchivedAt, a Secret or a Hashed value and a computed property are "
                      + "Rask's or the aggregate's own, so a draft that names one is refused rather than ignored.",
         helpLinkUri: DiagnosticHelp.Link("RASK356"));
 

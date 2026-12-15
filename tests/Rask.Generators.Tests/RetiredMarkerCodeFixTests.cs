@@ -6,7 +6,8 @@ namespace Rask.Generators.Tests;
 /// <summary>
 ///     RASK351: an aggregate moved off a retired write marker onto the openers — IUpdatable taken off for
 ///     <c>public void Update(UpdateRequest r) =&gt; base.Update(r);</c>, IDeletable taken off for
-///     <c>public new void Delete() =&gt; base.Delete();</c>, an ISoftDeletes root given the same member, and an aggregate with
+///     <c>public new void Delete() =&gt; base.Delete();</c>, ISoftDeletes taken off for the archive that replaced soft delete
+///     (<c>ArchivedAt</c> with its <c>Archive()</c> / <c>Restore()</c> openers), and an aggregate with
 ///     no factory given <c>public static Task&lt;X&gt; Create(CreateRequest r) =&gt; Create&lt;X&gt;(r);</c>, made partial.
 /// </summary>
 public class RetiredMarkerCodeFixTests
@@ -110,7 +111,7 @@ public class RetiredMarkerCodeFixTests
     }
 
     [Fact]
-    public async Task A_soft_deleting_root_keeps_its_trait_and_gets_the_Delete_it_no_longer_has()
+    public async Task ISoftDeletes_on_a_root_becomes_the_archive_with_public_openers()
     {
         const string source = """
             using System;
@@ -124,8 +125,106 @@ public class RetiredMarkerCodeFixTests
 
         var fixed_ = Normal(await Fix(source));
 
-        Assert.Contains("public sealed partial class Order : Aggregate<Guid>, ISoftDeletes\n", fixed_, StringComparison.Ordinal);
-        Assert.Contains("    public new void Delete() => base.Delete();\n}", fixed_, StringComparison.Ordinal);
+        Assert.Equal("""
+            using System;
+            using Rask.Data;
+            namespace Shop;
+            public sealed partial class Order : Aggregate<Guid>
+            {
+                public static Task<Order> Create(CreateRequest r) => Create<Order>(r);
+
+                public string Note { get; private set; } = "";
+
+                public Timestamp? ArchivedAt { get; }
+
+                public new void Archive() => base.Archive();
+
+                public new void Restore() => base.Restore();
+            }
+            """, fixed_);
+    }
+
+    [Fact]
+    public async Task ISoftDeletes_on_a_child_becomes_the_archive_its_parent_opens_internally()
+    {
+        const string source = """
+            using System;
+            using Rask.Data;
+            namespace Shop;
+            public sealed class Line : Entity<Guid>, IHasTimestamps, ISoftDeletes
+            {
+                public string Note { get; private set; } = "";
+            }
+            """;
+
+        var fixed_ = Normal(await Fix(source));
+
+        Assert.Equal("""
+            using System;
+            using Rask.Data;
+            namespace Shop;
+            public sealed class Line : Entity<Guid>, IHasTimestamps
+            {
+                public string Note { get; private set; } = "";
+
+                public Timestamp? ArchivedAt { get; }
+
+                internal new void Archive() => base.Archive();
+
+                internal new void Restore() => base.Restore();
+            }
+            """, fixed_);
+    }
+
+    [Fact]
+    public async Task ISoftDeletes_keeps_what_the_class_declares_of_the_archive_and_writes_only_the_rest()
+    {
+        const string source = """
+            using System;
+            using Rask.Data;
+            namespace Shop;
+            public sealed class Order : Aggregate<Guid>, ISoftDeletes
+            {
+                public static Order Opened() => new();
+                private Timestamp? ArchivedAt { get; }
+                public new void Archive() => base.Archive();
+            }
+            """;
+
+        var fixed_ = Normal(await Fix(source));
+
+        Assert.Equal("""
+            using System;
+            using Rask.Data;
+            namespace Shop;
+            public sealed class Order : Aggregate<Guid>
+            {
+                public static Order Opened() => new();
+                private Timestamp? ArchivedAt { get; }
+                public new void Archive() => base.Archive();
+
+                public new void Restore() => base.Restore();
+            }
+            """, fixed_);
+    }
+
+    [Fact]
+    public async Task ISoftDeletes_on_a_bodiless_class_gets_the_whole_body()
+    {
+        const string source = """
+            using System;
+            using Rask.Data;
+            namespace Shop;
+            public sealed class Tag : Aggregate<int>, ISoftDeletes;
+            """;
+
+        var fixed_ = Normal(await Fix(source));
+
+        Assert.Contains(
+            "public sealed partial class Tag : Aggregate<int>\n{\n    public static Task<Tag> Create(CreateRequest r) => Create<Tag>(r);\n\n"
+            + "    public Timestamp? ArchivedAt { get; }\n\n    public new void Archive() => base.Archive();\n\n"
+            + "    public new void Restore() => base.Restore();\n}",
+            fixed_, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -250,13 +349,27 @@ public class RetiredMarkerCodeFixTests
         var again = await CodeFixHarness.AnalyzerDiagnosticsAsync(new RetiredMarkerAnalyzer(), fixed_, "Rask.Data");
         Assert.DoesNotContain(again, static d => d.Id == "RASK351");
         Assert.Single(Normal(fixed_).Split("public new void Delete() => base.Delete();").Skip(1));
+        Assert.Single(Normal(fixed_).Split("public Timestamp? ArchivedAt { get; }").Skip(1));
+        Assert.Single(Normal(fixed_).Split("public new void Restore() => base.Restore();").Skip(1));
     }
 
     [Theory]
     [InlineData("public sealed class Session : Aggregate<Guid>, ISoftDeletes, IInfrastructure { }")]
     [InlineData("public sealed class Order : Aggregate<Guid>, ISoftDeletes { public new void Delete() => base.Delete(); }")]
     [InlineData("public sealed class Line : Entity<Guid>, ISoftDeletes { }")]
+    public async Task ISoftDeletes_is_retired_wherever_it_is_said(string declaration)
+    {
+        var source = "using System;\nusing Rask.Data;\nnamespace Shop;\n" + declaration + "\n";
+
+        var diagnostics = await CodeFixHarness.AnalyzerDiagnosticsAsync(new RetiredMarkerAnalyzer(), source, "Rask.Data");
+
+        var diagnostic = Assert.Single(diagnostics, static d => d.Id == "RASK351");
+        Assert.Contains("archiving replaces soft delete", diagnostic.GetMessage(System.Globalization.CultureInfo.InvariantCulture), StringComparison.Ordinal);
+    }
+
+    [Theory]
     [InlineData("public sealed class Order : Aggregate<Guid>, IVersioned { }")]
+    [InlineData("public interface ISoftDeletes { } public sealed class Order : Entity<Guid>, ISoftDeletes { }")]
     public async Task What_is_no_retired_marker_is_told_nothing(string declaration)
     {
         var source = "using System;\nusing Rask.Data;\nnamespace Shop;\n" + declaration + "\n";

@@ -27,18 +27,6 @@ public sealed class Flagship : Aggregate<int>, IVersioned
     }
 }
 
-/// <summary>A brig keeps its row when it is deleted: <c>ISoftDeletes</c>, with the same opt-in.</summary>
-public sealed class Brig : Aggregate<int>, IVersioned, ISoftDeletes
-{
-    private Brig() { } // EF materialization
-
-    public string Name { get; private set; } = "";
-
-    public static Brig Named(string name) => new() { Name = name };
-
-    public new void Delete() => base.Delete();
-}
-
 /// <summary>What a pinned flagship's delete is refused with.</summary>
 public sealed class PinnedFlagship : Conflict
 {
@@ -55,14 +43,13 @@ public sealed class OwnDeleteDbContext(DbContextOptions<OwnDeleteDbContext> opti
     {
         modelBuilder.HasDefaultSchema(Database.IsSqlite() ? null : Schema);
         modelBuilder.Entity<Flagship>();
-        modelBuilder.Entity<Brig>();
         modelBuilder.ApplyRaskConventions(this);
     }
 }
 
 /// <summary>
 ///     The aggregate's own <c>Delete()</c> on every provider: the entry, the generated write and <c>Save()</c> after it each
-///     call it, a refusal it throws keeps the row, and under <c>ISoftDeletes</c> the delete stamps it.
+///     call it, and a refusal it throws keeps the row.
 /// </summary>
 public abstract class OwnDeleteParityTests(ProviderLeg leg) : ParityTests<OwnDeleteDbContext>(leg)
 {
@@ -125,29 +112,6 @@ public abstract class OwnDeleteParityTests(ProviderLeg leg) : ParityTests<OwnDel
 
         await using var db = Open();
         Assert.Equal(0, await db.Set<Flagship>().CountAsync(Ct));
-    }
-
-    [Fact]
-    public async Task A_soft_deleting_aggregates_delete_stamps_its_row_and_every_read_hides_it()
-    {
-        RequireServer();
-
-        await OnTheSurface(async () =>
-        {
-            var brig = Brig.Named("Swan");
-            var other = Brig.Named("Heron");
-            await brig.Save(cancellationToken: Ct);
-            await other.Save(cancellationToken: Ct);
-            await Brig.Delete(brig.Id, brig.Version, Ct);
-            var found = await Brig.Find(other.Id, Ct);
-            found.Delete();
-            await found.Save(cancellationToken: Ct);
-            return true;
-        });
-
-        await using var db = Open();
-        Assert.Equal(0, await db.Set<Brig>().CountAsync(Ct));
-        Assert.Equal(2, await db.Set<Brig>().IgnoreQueryFilters().CountAsync(b => b.DeletedAt != null, Ct));
     }
 }
 
