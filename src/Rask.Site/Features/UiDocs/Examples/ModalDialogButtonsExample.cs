@@ -1,4 +1,4 @@
-using System.ComponentModel.DataAnnotations;
+using Rask.Values;
 
 namespace Rask.Site.Features.UiDocs.Examples;
 
@@ -33,16 +33,23 @@ public sealed partial class ModalDialogButtonsExample : Component
                     _merging = false;
                 }).Class("space-y-6")[
                     Ui.Heading.Level(2).Lg["Merge two suppliers"],
-                    Ui.Input.Bind(() => _merger.Name).Label("Merged name"),
+                    Ui.Input.Bind(() => _merger.Name).Label("Merged name").AriaRequired(() => true),
                     Ui.DialogButtons.Submit().Save("Merge")
                 ]
             ],
             Ui.Text[$"Last action: {_last}."]
         ];
 
-    private sealed class Merger
+    private sealed class Merger : IRules
     {
-        [Required]
         public string? Name { get; set; }
+
+        public async IAsyncEnumerable<Problem> Rules()
+        {
+            if (string.IsNullOrWhiteSpace(Name))
+            {
+                yield return Problem.At(Name, "Name the merged supplier.");
+            }
+        }
     }
 }

@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using Rask.Core.Forms;
+using Rask.Values;
 
 namespace Rask.Site.Features.UiDocs.Examples;
 
@@ -11,8 +12,8 @@ public sealed partial class FieldAutoExample : Component
         Div.Class("space-y-4")[
             Form.Model(_booking)[
                 Div.Class("grid gap-4 sm:grid-cols-2")[
-                    // Label, help text and placeholder come off [Display]; the badge off [Required]; maxlength off
-                    // [StringLength]; the input type off [EmailAddress] and [Phone]; read-only off [Editable(false)].
+                    // Label, help text and placeholder come off [Display]; the badge off a value object held without `?`,
+                    // maxlength and the input type off the value object (Text, Email, Phone); read-only off [Editable(false)].
                     Ui.Field.Bind(() => _booking.Name).Live(),
                     Ui.Field.Bind(() => _booking.Email).Live(),
                     Ui.Field.Bind(() => _booking.Phone).Live(),
@@ -23,15 +24,15 @@ public sealed partial class FieldAutoExample : Component
                 Div.Class("mt-4 space-y-4")[
                     // The control picked and tuned by hand: the field still labels it from the member.
                     Ui.Field[Ui.Input.Bind(() => _booking.Plate).InputClass("uppercase").Live(), Ui.Error],
-                    // A textarea off [DataType(DataType.MultilineText)], a switch off [UIHint(FieldHints.Switch)].
+                    // A textarea off a Multiline value object, a switch off [UIHint(FieldHints.Switch)].
                     Ui.Field.Bind(() => _booking.Note).Live(),
                     Ui.Field.Bind(() => _booking.Newsletter).Live(),
                     Ui.Field.Bind(() => _booking.Agreed).Label("I agree to the terms").Live()
                 ]
             ],
             Ui.Text.Data("testid", "ui-field-auto-state")[
-                $"{_booking.Name} · {_booking.Email} · {_booking.Seats.ToString(System.Globalization.CultureInfo.InvariantCulture)} seats"
-                + $" · plate {_booking.Plate}"
+                $"{_booking.Name?.Value} · {_booking.Email?.Value} · {_booking.Seats.ToString(System.Globalization.CultureInfo.InvariantCulture)} seats"
+                + $" · plate {_booking.Plate?.Value}"
                 + $" · {_booking.Plan} · newsletter {(_booking.Newsletter ? "yes" : "no")} · agreed {(_booking.Agreed ? "yes" : "no")}"
             ]
         ];
@@ -43,21 +44,29 @@ public sealed partial class FieldAutoExample : Component
         Enterprise,
     }
 
-    // An ordinary model: the attributes say what each member is, and the field reads them.
+    // The value objects: each carries its rule and tells its field what it is — its length, its input type, a textarea.
+    public sealed partial record CardName(string Value) : Text(Value, MaxLength: 60);
+
+    public sealed partial record BookingEmail(string Value) : Email(Value);
+
+    public sealed partial record BookingPhone(string Value) : Phone(Value);
+
+    public sealed partial record LicencePlate(string Value) : Text(Value, MaxLength: 12);
+
+    public sealed partial record BookingNote(string Value) : Multiline(Value, MaxLength: 500);
+
+    // An ordinary model: each member's type says what it is, [Display] names it, and the field reads both. A value object
+    // held without `?` is required by its type.
     public sealed class Booking
     {
-        [Required]
-        [StringLength(60)]
         [Display(Name = "Name", Description = "As it is on your card.", Prompt = "Ada Lovelace")]
-        public string Name { get; set; } = "";
+        public CardName Name { get; set; } = null!;
 
-        [EmailAddress]
         [Display(Name = "Email", Prompt = "ada@example.com")]
-        public string? Email { get; set; }
+        public BookingEmail? Email { get; set; }
 
-        [Phone]
         [Display(Name = "Phone", Prompt = "+36 30 123 4567")]
-        public string? Phone { get; set; }
+        public BookingPhone? Phone { get; set; }
 
         [Editable(false)]
         [Display(Name = "Booking reference")]
@@ -69,13 +78,11 @@ public sealed partial class FieldAutoExample : Component
         [Display(Name = "Plan")]
         public Plan Plan { get; set; } = Plan.Team;
 
-        [Required]
         [Display(Name = "Licence plate", Description = "Shown in capitals.")]
-        public string Plate { get; set; } = "";
+        public LicencePlate Plate { get; set; } = null!;
 
-        [DataType(DataType.MultilineText)]
         [Display(Name = "Note", Description = "Anything we should know.")]
-        public string? Note { get; set; }
+        public BookingNote? Note { get; set; }
 
         [UIHint(FieldHints.Switch)]
         [Display(Name = "Send me the newsletter")]

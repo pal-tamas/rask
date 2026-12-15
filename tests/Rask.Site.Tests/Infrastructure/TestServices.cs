@@ -17,8 +17,7 @@ internal static class TestServices
         HttpClient? http = null,
         IJSRuntime? js = null,
         RouteState? routeState = null,
-        IDownloadSink? downloadSink = null,
-        IBannedWordService? bannedWords = null)
+        IDownloadSink? downloadSink = null)
     {
         var sc = new ServiceCollection();
 
@@ -43,7 +42,6 @@ internal static class TestServices
         sc.AddSingleton(http ?? FakeHttp.ServingSiteFiles());
         sc.AddSingleton<IJSRuntime>(js ?? new TestJSRuntime());
         sc.AddSingleton(downloadSink ?? new CapturingDownloadSink());
-        sc.AddSingleton(bannedWords ?? new BannedWordService());
         return sc.BuildServiceProvider();
     }
 }

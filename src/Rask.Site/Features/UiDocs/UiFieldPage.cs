@@ -35,15 +35,15 @@ public sealed partial class UiFieldPage : Component
                        + "and a bound int is a number field with nothing said at the call site."),
             UiDocsExample.Key("ui-field-auto").Heading("Auto field").File("FieldAutoExample.cs").Demo(FieldAutoExample).Testid("ui-field-auto")
                 .Blurb("Rask's own: Ui.Field.Bind draws the whole field from the member. The label, help text and "
-                       + "placeholder are its [Display], the badge its [Required], the maxlength its [StringLength], and "
-                       + "the control what it holds and what its attributes say: an email or a phone input, a read-only "
-                       + "one for [Editable(false)], a number, a select over an enum, a textarea for "
-                       + "[DataType(DataType.MultilineText)], a switch for [UIHint(FieldHints.Switch)], a checkbox. To pick "
-                       + "and tune the control yourself, put it in Ui.Field[…]: the member still labels it."),
+                       + "placeholder are its [Display], the badge a value object held without ?, the maxlength the value "
+                       + "object's, and the control what it holds: an email or a phone input for an Email or a Phone, a "
+                       + "read-only one for [Editable(false)], a number, a select over an enum, a textarea for a "
+                       + "Multiline, a switch for [UIHint(FieldHints.Switch)], a checkbox. To pick and tune the control "
+                       + "yourself, put it in Ui.Field[…]: the member still labels it."),
             UiDocsExample.Key("ui-field-kinds").Heading("Value-object fields").File("FieldKindsExample.cs").Demo(FieldKindsExample).Testid("ui-field-kinds")
-                .Blurb("Rask's own: the same fields said by value objects instead of attributes. A value object declared "
-                       + "from Email, Phone, Url, Password or Multiline carries its rule wherever it is made and tells its "
-                       + "input what the matching attribute would: type, autocomplete, the phone keyboard, a textarea. A "
+                .Blurb("Rask's own: a value object declared from Email, Phone, Url, Password or Multiline carries its "
+                       + "rule wherever it is made and tells its input what it is: type, autocomplete, the phone keyboard, a "
+                       + "textarea. A "
                        + "password asks for a new one and is never written back into the page."),
             UiFieldBehaviour
         ];

@@ -84,14 +84,9 @@ public static class DemoRegistry
                 .Result(BindTimingDemo),
             ["validation-fields"] = () => Markup.CodeSample
                 .Files(["ValidationFieldsDemo.cs"])
-                .Notes("Also supported: DataAnnotations attributes on the model, with a Validation.Message under "
-                + "each input — the message appears on submit and clears at the first keystroke of the correction.")
+                .Notes("The model's own Rules() (IRules), with a Validation.Message under each input — the message "
+                + "appears on submit and clears at the first keystroke of the correction.")
                 .Result(ValidationFieldsDemo),
-            ["validation-fluent"] = () => Markup.CodeSample
-                .Files(["FluentValidationDemo.cs", "OrderModel.cs", "OrderValidator.cs"])
-                .Notes("An AbstractValidator<TModel>, discovered at compile time and run by the form with nothing "
-                + "declared — the RuleFor chains drive the same Validation.Message/Validation.Summary UI.")
-                .Result(FluentValidationDemo),
 
             // --- Browser APIs guide: the typed wrappers over the platform, one live demo each (their
             //     standalone example pages folded into docs/browser-apis.md). ---
@@ -171,16 +166,7 @@ public static class DemoRegistry
             ["validation-inline-async"] = () => Markup.CodeSample.Files(["InlineAsyncValidateDemo.cs", "PromoModel.cs"]).Result(InlineAsyncValidateDemo),
             ["validation-refused-save"] = () => Markup.CodeSample.Files(["RefusedSaveDemo.cs", "RouteNameTakenException.cs", "RouteModel.cs"]).Result(RefusedSaveDemo),
             ["validation-save-fails"] = () => Markup.CodeSample.Files(["SaveFailsDemo.cs", "RouteModel.cs"]).Result(SaveFailsDemo),
-            ["validation-custom-attribute"] = () => Markup.CodeSample.Files(["CustomAttributeDemo.cs", "CustomAttributeModel.cs", "StrongPasswordAttribute.cs", "MatchesPropertyAttribute.cs", "NotBannedAttribute.cs"]).Result(CustomAttributeDemo),
-            ["validation-async-attribute"] = () => Markup.CodeSample.Files(["AsyncAttributeDemo.cs", "NewsletterModel.cs", "UniqueEmailAttribute.cs"]).Result(AsyncAttributeDemo),
-            ["validation-validatable-object"] = () => Markup.CodeSample.Files(["ValidatableObjectDemo.cs", "BookingModel.cs"]).Result(ValidatableObjectDemo),
-            ["validation-fluent-async"] = () => Markup.CodeSample.Files(["FluentValidationAsyncDemo.cs", "TicketModel.cs", "TicketValidator.cs"]).Result(FluentValidationAsyncDemo),
-            ["validation-fluent-in-type"] = () => Markup.CodeSample
-                .Files(["FluentRulesInTypeDemo.cs", "SupplierModel.cs"])
-                .Notes("The rules live in the model's own static Rules(InlineValidator<T>), found at compile time. "
-                + "They tell each field what an attribute would: Name its maxlength and the required badge, E-mail "
-                + "an email input, Rating its min and max.")
-                .Result(FluentRulesInTypeDemo),
+            ["validation-model-rules"] = () => Markup.CodeSample.Files(["ModelRulesDemo.cs", "BookingModel.cs"]).Result(ModelRulesDemo),
             ["validation-async"] = () => Markup.CodeSample.Files(["AsyncValidationDemo.cs", "SignupModel.cs", "UniqueUsernameValidator.cs"]).Result(AsyncValidationDemo),
             ["validation-programmatic"] = () => Markup.CodeSample.Files(["ProgrammaticValidateDemo.cs", "TaskModel.cs", "SlowTitleValidator.cs"]).Result(ProgrammaticValidateDemo),
             ["validation-first-error-wins"] = () => Markup.CodeSample.Files(["FirstErrorWinsDemo.cs", "LicenseModel.cs"]).Result(FirstErrorWinsDemo),
@@ -191,7 +177,6 @@ public static class DemoRegistry
             ["nested-subobject"] = () => Markup.CodeSample.Files(["NestedSubObjectDemo.cs", "CheckoutModel.cs", "AddressModel.cs"]).Result(NestedSubObjectDemo),
             ["nested-list-foreach"] = () => Markup.CodeSample.Files(["NestedListForeachDemo.cs", "CartModel.cs", "LineItem.cs"]).Result(NestedListForeachDemo),
             ["nested-list-indexer"] = () => Markup.CodeSample.Files(["NestedListIndexerDemo.cs", "InvoiceModel.cs", "SkuRow.cs"]).Result(NestedListIndexerDemo),
-            ["nested-fluent"] = () => Markup.CodeSample.Files(["NestedFluentValidationDemo.cs", "NestedOrderModel.cs", "NestedOrderAddress.cs", "NestedOrderLine.cs", "NestedOrderValidator.cs", "NestedOrderAddressValidator.cs", "NestedOrderLineValidator.cs"]).Result(NestedFluentValidationDemo),
 
             // --- Forms guide: radio/checkbox groups + multi-select example components. ---
 

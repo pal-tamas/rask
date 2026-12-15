@@ -1,14 +1,11 @@
-using System.ComponentModel.DataAnnotations;
 using Rask.Core.Forms;
 
 namespace Rask.Site.Features;
 
-// IValidatableObject parity with ASP.NET Core: BookingModel mixes attribute rules ([Required]
-// on Name) with an IValidatableObject.Validate method that yields both a per-field result
-// (MemberNames=[nameof(Departure)]) and a form-level result (no MemberNames). The BCL's own
-// Validator.TryValidateObject would silence Validate() once the attribute fails — Rask's
-// built-in pass calls IValidatableObject directly so all errors accumulate.
-public sealed partial class ValidatableObjectDemo : Component
+// The model's own rules: BookingModel implements IRules, and its Rules() yields every problem at once — one under the
+// field it names (Problem.At(Departure, …)) and one about the booking as a whole (Problem.Whole). Nothing on the form
+// names them: the form asks the model as a field is committed and on submit.
+public sealed partial class ModelRulesDemo : Component
 {
     private readonly BookingModel _model = new();
     private string? _submission;
@@ -32,7 +29,7 @@ public sealed partial class ValidatableObjectDemo : Component
         Form.Model(_model).OnSubmit(m => _submission = $"Booked: {m.Name} {m.Departure:yyyy-MM-dd} → {m.Arrival:yyyy-MM-dd}").Class("flex flex-col gap-3")[
             Validation.Summary.Template(SummaryAlert),
             Div[
-                Ui.Input.Bind(() => _model.Name).Label("Name").Id("v11-name").ShowValidation(false),
+                Ui.Input.Bind(() => _model.Name).Label("Name").Id("v11-name").AriaRequired(() => true).ShowValidation(false),
                 Validation.Message.Template(FieldError).For(() => _model.Name)
             ],
             Div[

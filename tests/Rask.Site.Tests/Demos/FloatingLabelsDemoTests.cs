@@ -1,7 +1,7 @@
-using System.ComponentModel.DataAnnotations;
 using Rask.Site.Features;
 using Rask.Site.Tests.Infrastructure;
 using Rask.UiTests;
+using Rask.Values;
 
 namespace Rask.Site.Tests.Demos;
 
@@ -98,35 +98,47 @@ public sealed partial class FloatingLabelsDemoTests
     }
 
     [Fact]
-    public void An_empty_AccountModel_fails_its_required_fields()
+    public async Task An_empty_AccountModel_names_its_required_fields()
     {
-        var errors = Validate(new AccountModel());
+        var model = new AccountModel();
 
-        Assert.Contains(errors, e => e.MemberNames.Contains("FullName"));
-        Assert.Contains(errors, e => e.MemberNames.Contains("Email"));
-        Assert.Contains(errors, e => e.MemberNames.Contains("Plan"));
+        var problems = await Problems.Of(model);
+
+        Assert.Equal(["FullName", "Email", "Plan"], problems.Select(static p => p.Field));
     }
 
     [Fact]
-    public void An_AccountModel_with_valid_values_has_no_errors()
+    public async Task An_AccountModel_with_valid_values_has_no_problems()
     {
-        var model = new AccountModel
-        {
-            FullName = "Pat Lee",
-            Email = "pat@example.com",
-            Age = 30,
-            Plan = "pro",
-            Bio = "Hello"
-        };
+        var model = new AccountModel { FullName = "Pat Lee", Email = "pat@example.com", Age = 30, Plan = "pro", Bio = "Hello" };
 
-        Assert.Empty(Validate(model));
+        var problems = await Problems.Of(model);
+
+        Assert.Empty(problems);
     }
 
-    private static List<ValidationResult> Validate(object instance)
+    [Theory]
+    [InlineData(17, "Age must be between 18 and 120.")]
+    [InlineData(121, "Age must be between 18 and 120.")]
+    public async Task An_AccountModel_age_outside_18_to_120_is_refused_and_none_is_let_through(int age, string said)
     {
-        var ctx = new ValidationContext(instance);
-        var results = new List<ValidationResult>();
-        Validator.TryValidateObject(instance, ctx, results, true);
-        return results;
+        var refused = new AccountModel { FullName = "Pat Lee", Email = "pat@example.com", Age = age, Plan = "pro" };
+        var none = new AccountModel { FullName = "Pat Lee", Email = "pat@example.com", Plan = "pro" };
+
+        var problems = await Problems.Of(refused);
+        var left = await Problems.Of(none);
+
+        Assert.Equal([new Problem("Age", said)], problems);
+        Assert.Empty(left);
+    }
+
+    [Fact]
+    public async Task An_AccountModel_bio_over_200_characters_is_refused()
+    {
+        var model = new AccountModel { FullName = "Pat Lee", Email = "pat@example.com", Plan = "pro", Bio = new string('x', 201) };
+
+        var problems = await Problems.Of(model);
+
+        Assert.Equal([new Problem("Bio", "Bio must be 200 characters or fewer.")], problems);
     }
 }

@@ -1,5 +1,3 @@
-using System.ComponentModel.DataAnnotations;
-
 namespace Rask.Site.Features;
 
 public sealed partial class FloatingLabelsDemo : Component
@@ -15,12 +13,12 @@ public sealed partial class FloatingLabelsDemo : Component
             // One line per field. A labelled kit text field floats its label by default: the caption sits in
             // the field until there is content, then rises out of the way. The label is the field's real
             // <label>, linked to the control, and each bound field shows its own validation message, fed by
-            // the [Required]/[Range]/etc. attributes through the built-in DataAnnotations pass. Every property
-            // is nullable — Rask clears to null.
-            Ui.Input.Bind(() => _model.FullName).Label("Full name").Id("ff-FullName"),
-            Ui.Input.Bind(() => _model.Email).Label("Email address").Type(InputType.Email).Id("ff-Email"),
+            // the model's own Rules(). Every property is nullable — Rask clears to null. AriaRequired says which
+            // fields the rules require, so they carry the Required badge.
+            Ui.Input.Bind(() => _model.FullName).Label("Full name").Id("ff-FullName").MaxLength(60).AriaRequired(() => true),
+            Ui.Input.Bind(() => _model.Email).Label("Email address").Type(InputType.Email).Id("ff-Email").AriaRequired(() => true),
             Ui.Input.Bind(() => _model.Age).Label("Age").Id("ff-Age"),
-            Ui.Select.Bind(() => _model.Plan).Listbox.Label("Plan").Placeholder("— choose —").Id("ff-Plan")[
+            Ui.Select.Bind(() => _model.Plan).Listbox.Label("Plan").Placeholder("— choose —").Id("ff-Plan").AriaRequired(() => true)[
                 Plans.Select(plan => Ui.SelectOption.Key(plan.Text).Value(plan.Value)[plan.Text])
             ],
             Ui.Textarea.Bind(() => _model.Bio).Label("Short bio").Id("ff-Bio"),

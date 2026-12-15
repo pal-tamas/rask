@@ -48,7 +48,7 @@ public sealed partial class TodoFormDialog : Component
                 Form.Model(Model).OnSubmit(OnSave).Class("flex flex-col gap-3")[
                     // The field has focus however the dialog is reached: the browser acts on autofocus
                     // for a deep link to /todos/new, and the runtime does for the button that goes there.
-                    Ui.Input.Bind(() => Model.Title).Label("Title").Id("todo-title").Autofocus().ShowValidation(false),
+                    Ui.Input.Bind(() => Model.Title).Label("Title").Id("todo-title").MaxLength(120).AriaRequired(() => true).Autofocus().ShowValidation(false),
                     Validation.Message.Template(FieldError).For(() => Model.Title),
                     Div.Class("flex justify-end gap-2")[
                         Ui.Button.OnClick(OnCancel)["Cancel"],

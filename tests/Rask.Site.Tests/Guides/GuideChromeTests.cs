@@ -164,7 +164,7 @@ public sealed class GuideChromeTests
         Assert.DoesNotContain("Unknown demo", html);
         Assert.Contains("guide-demo", html);
         Assert.Contains("sample-result-body", html);
-        Assert.Contains("FluentValidationDemo", html);
+        Assert.Contains("ModelRulesDemo", html);
     }
 
     [Fact]
