@@ -415,6 +415,7 @@ internal static partial class UiApi
             new("Invalid", typeof(bool?), "Error styling the form did not ask for."),
             new("Locale", typeof(string), "The culture the day is typed and the time written in. The app's culture when unset."),
             new("ShowValidation", typeof(bool?), "False leaves the member's message to a Ui.Error placed elsewhere."),
+            new("AriaRequired", typeof(Fn<bool>?), "Says it is required while the condition holds, asked at each draw: () => m.IsCompany. aria-required, and the Required badge in a field."),
         ]),
     ];
 
