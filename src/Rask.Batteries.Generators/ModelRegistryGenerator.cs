@@ -175,7 +175,7 @@ public sealed partial class ModelRegistryGenerator : IIncrementalGenerator
         }
 
         return moment.InstanceConstructors.Any(static c => c.DeclaredAccessibility is Accessibility.Public or Accessibility.Internal &&
-                                                           c.Parameters is [{ Type.SpecialType: SpecialType.System_DateTime }])
+                                                           c.Parameters.Length == 1 && c.Parameters[0].Type.SpecialType == SpecialType.System_DateTime)
             ? "at is null ? null : new " + name + "(at.Utc.UtcDateTime)"
             : "(" + name + "?)at";
     }
