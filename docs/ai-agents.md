@@ -61,6 +61,10 @@ An assistant writes every Rask app in one style ([domain modelling](domain.md)),
   (`FuelingMoment.FromLocal(local, zone)`, `moment.LocalIn(zone)`); a package's namespace is its name (`Rask.Jobs`,
   `Rask.Xlsx`, `Rask.Outbox`); a value object is a `record`, never a class.
 - **Reads answer the read face, writes the aggregate**: `X.Where(…)` gives `XRead` rows to show, `X.Find(id)` the `X` to change.
+- **A rule a query asks is a getter, written once**: `public bool Counts => MergedParentId == null && State == FuelingState.Normal;`
+  on the aggregate, then `Fueling.Where(f => f.Counts)`, `OrderBy(f => f.Quantity)`, `HasIndex(…).Where(f => f.Counts)` —
+  Rask writes the body into the SQL (a sum over children a correlated `SUM`, an `Any` an `EXISTS`). Never repeat the
+  condition in each query or in a helper; a body calling an app method is RASK297 where the query reads it.
 - **The one row that names this one is a `HasOne<X>`** (`public HasOne<Content> Content { get; }`), or a
   `BelongsToThrough<X, Via>` through a link (`public BelongsToThrough<Tank, TankPistol> Tank { get; }`) — never a hand-written
   `TankPistol.Where(l => l.Pistol == id).Select(l => l.Tank)`: the read face reads `pistol.Tank?.Name`, a query

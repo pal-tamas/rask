@@ -1,4 +1,4 @@
-# Rask diagnostics (RASK001–RASK151, RASK165–RASK169, RASK171–RASK215, RASK227–RASK230, RASK238–RASK245, RASK260–RASK269, RASK295–RASK296, RASK298–RASK304, RASK308–RASK309, RASK316–RASK322, RASK326, RASK349–RASK350, RASKVAL001–RASKVAL002)
+# Rask diagnostics (RASK001–RASK151, RASK165–RASK169, RASK171–RASK215, RASK227–RASK230, RASK238–RASK245, RASK260–RASK269, RASK295–RASK304, RASK308–RASK309, RASK316–RASK322, RASK326, RASK349–RASK350, RASKVAL001–RASKVAL002)
 
 Every Rask diagnostic, what triggers it, and how to fix it. Errors block the build; warnings don't
 but flag a real problem; the hidden ones are informational, surfaced only as an IDE suggestion.
@@ -270,6 +270,7 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK269](#rask269) | Error · quick-fix | Another aggregate's or its child's typed id stored by hand |
 | [RASK295](#rask295) | Error | A computed reference cannot be computed by the database |
 | [RASK296](#rask296) | Info · quick-fix | A computed reference declared with `Computed(…)` |
+| [RASK297](#rask297) | Error | A query reads a getter whose body no query can hold |
 | [RASK298](#rask298) | Warning (Error under `<RaskStrict>`) · quick-fix | A catch Rask's reads and writes never reach |
 | [RASK299](#rask299) | Info · quick-fix | A row read by its id through a filter |
 | [RASK300](#rask300) | Info · quick-fix | A read face's id column compared where its navigation says the same |
@@ -2978,7 +2979,9 @@ A value object declared from `Value`, `Text`, `Number`, `Integer`, `Day` or `Ran
 `Create`, `TryCreate` or `CreateOptional`, which check the rules it declares and name the field a refusal belongs to.
 `new KmRange(…)` throws without that field, and a `with` copies a value past its rules — its copy constructor asks
 none. Inside the value object's own type both are allowed, and tests are analyzed like any other code; EF Core loads
-stored values without asking the rules and is not affected.
+stored values without asking the rules and is not affected. An entity's expression-bodied getter that is a `new(…)` —
+`public Litres Total => new(Parts.Sum(p => p.Litres.Value));` — is allowed too: a query reads it as its body
+([a getter in a query](data.md#a-getter-in-a-query-is-its-body)), where `Create` would be a method no database runs.
 
 ```csharp
 public sealed partial record KmRange(int Start, int End) : Range(Start, End, Strict: true);
@@ -5538,6 +5541,29 @@ public BelongsTo<Pistol> CountedAt => ModifiedPistol ?? Pistol;     // ✓
 ```
 
 **Fix:** declare the getter (**quick-fix available**: it rewrites the property and deletes the `Computed(…)` line).
+
+## RASK297
+
+**A query reads a getter whose body no query can hold** · Error
+
+A query reads an expression-bodied getter of an entity as its body ([data.md](data.md#a-getter-in-a-query-is-its-body)):
+`Where(f => f.Counts)` is the comparisons `Counts` is written as, on the entity and on its read face. A body that calls
+a method of the app, reads a field, tests a pattern, reads through `?.`, formats text or is a block is one no database
+runs — the query would fail when it runs, and the read face carries no such getter. Reported where the query reads the
+getter (a query of LINQ, EF Core or Rask.Data, a filtered index's `Where` too, and any read of the read face), naming the
+getter and the part of its body:
+
+```csharp
+public string Display => Format(Plate);                  // an app method
+public bool Counts => MergedParentId == null && State == FuelingState.Normal;
+
+Fueling.Where(f => f.Display == "ABC-123");              // ⛔ RASK297: 'Format(Plate)' calls Fueling.Format(), …
+Fueling.Where(f => f.Counts);                            // ✓ the two comparisons, in SQL
+```
+
+**Fix:** write the body from the row's columns, its children and LINQ over them (`Parts.Sum(p => p.Litres.Value)`,
+`Filings.Any(f => f.UnfiledAt == null)`), or read the getter in C# once the rows are loaded. A getter marked
+`[NotMapped]` is kept to C# on purpose and is reported too when a query reads it.
 
 ## RASK298
 

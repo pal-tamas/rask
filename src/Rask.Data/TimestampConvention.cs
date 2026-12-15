@@ -41,7 +41,9 @@ internal sealed class TimestampConvention : IEntityTypeAddedConvention, IModelFi
 
         foreach (var member in type.GetProperties(BindingFlags.Instance | BindingFlags.Public))
         {
-            if (member.PropertyType != typeof(Timestamp) || entityTypeBuilder.Metadata.FindProperty(member.Name) is { } mapped && mapped.DeclaringType != entityTypeBuilder.Metadata)
+            // A getter a query reads as its body (`LastSeen => UpdatedAt`) is no column.
+            if (member.PropertyType != typeof(Timestamp) || QueriedGetters.IsGetter(type, member.Name) ||
+                entityTypeBuilder.Metadata.FindProperty(member.Name) is { } mapped && mapped.DeclaringType != entityTypeBuilder.Metadata)
             {
                 continue;
             }
