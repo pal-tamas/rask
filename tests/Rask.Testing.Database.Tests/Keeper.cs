@@ -40,9 +40,9 @@ public sealed class KeeperBadge : Entity<Guid>
 {
     private KeeperBadge() { } // EF materialization
 
-    public BadgeCode Code { get; private set; } = null!;
+    public BadgeCode Code { get; private set; }
 
-    public HoldPeriod Period { get; private set; } = null!;
+    public HoldPeriod Period { get; private set; }
 
     public string Note { get; private set; } = "";
 
@@ -80,9 +80,9 @@ public sealed class QuayLet : Entity<Guid>
 {
     private QuayLet() { } // EF materialization
 
-    public DockCode Dock { get; private set; } = null!;
+    public DockCode Dock { get; private set; }
 
-    public LetDays Days { get; private set; } = null!;
+    public LetDays Days { get; private set; }
 
     internal static QuayLet For(DockCode dock, LetDays days) => new() { Dock = dock, Days = days };
 }

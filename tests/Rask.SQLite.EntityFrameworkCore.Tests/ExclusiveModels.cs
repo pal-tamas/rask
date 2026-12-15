@@ -113,7 +113,7 @@ internal sealed class Lease : Aggregate<int>, IHasTimestamps, IVersioned, ISoftD
 {
     public int AssetId { get; private set; }
 
-    public Stretch Period { get; private set; } = null!;
+    public Stretch Period { get; private set; }
 
     public static Lease For(int id, int assetId, long startsAt, long endsAt) =>
         new() { Id = id, AssetId = assetId, Period = new Stretch(startsAt, endsAt) };
@@ -136,7 +136,7 @@ internal sealed class Reservation : Aggregate<int>, IHasTimestamps, IVersioned, 
 {
     public int DeskId { get; private set; }
 
-    public Stretch Period { get; private set; } = null!;
+    public Stretch Period { get; private set; }
 
     public static Reservation For(int id, int deskId, long startsAt, long endsAt) =>
         new() { Id = id, DeskId = deskId, Period = new Stretch(startsAt, endsAt) };

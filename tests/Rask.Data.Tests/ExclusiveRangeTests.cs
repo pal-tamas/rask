@@ -11,7 +11,7 @@ public sealed class OverlapLease : Aggregate<int>, IHasTimestamps, IVersioned, I
 {
     public int AssetId { get; private set; }
 
-    public OverlapSpan Span { get; private set; } = null!;
+    public OverlapSpan Span { get; private set; }
 }
 
 // The default aggregate: hard delete, so there is no DeletedAt for the rule to filter on.
@@ -19,7 +19,7 @@ public sealed class OverlapDesk : Aggregate<int>, IHasTimestamps, IVersioned, IU
 {
     public int RoomId { get; private set; }
 
-    public OverlapSpan Span { get; private set; } = null!;
+    public OverlapSpan Span { get; private set; }
 }
 
 // What an exclusive range (ExclusiveRanges.Declare, which the generated model calls) leaves on the model, resolved to
