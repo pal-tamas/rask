@@ -84,6 +84,10 @@ An assistant writes every Rask app in one style ([domain modelling](domain.md)),
   ([code written for one database](data.md#code-written-for-one-database)). A migration that must run alone says
   `b.Exclusive("why")`; an app's `int` keys move to Guid with the migration `rask db add` writes, nothing edited
   ([moving an app's int keys to Guid](data.md#moving-an-apps-int-keys-to-guid)).
+- **An app class a page or component asks for needs no registration**: `OpsPage(OpsStats stats) : Component` — the build
+  registers `OpsStats` scoped, and what it asks for in turn; never write `app.Services.AddScoped<OpsStats>()`. Only an
+  interface or abstract class is registered in `Program.cs` ([RASK367](diagnostics.md#rask367);
+  [app services](getting-started.md#app-services)).
 - **Tests run on SQLite in memory**: `TestDatabase.Start<AppDbContext>()`, `Test.Refuses(…).At("Field")`,
   `Test.Concurrently`; test data through the app's own entries ([testing the domain](testing.md#testing-the-domain)).
   The tenant is said once, `TestDatabase.Start<AppDbContext>(tenant: acme)` / `database.InTenant(globex)` — no

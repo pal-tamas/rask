@@ -84,7 +84,8 @@ public sealed partial class App : Component
 ```
 
 `Router` matches `RouteState.Path`, builds the route chain, instantiates each page via DI, binds URL pieces to
-properties, and fires the page lifecycle.
+properties, and fires the page lifecycle. A class of your own a page asks for in its constructor is registered for you
+([app services](getting-started.md#app-services)).
 
 ### Type-safe URLs — `Routes.SomePage(...)` and its `.Go()`
 

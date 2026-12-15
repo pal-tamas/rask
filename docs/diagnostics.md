@@ -1,4 +1,4 @@
-# Rask diagnostics (RASK001–RASK151, RASK165–RASK169, RASK171–RASK215, RASK227–RASK230, RASK238–RASK245, RASK260–RASK269, RASK295–RASK296, RASK298–RASK304, RASK308–RASK309, RASK316–RASK322, RASK326, RASK349–RASK350, RASKVAL001–RASKVAL002)
+# Rask diagnostics (RASK001–RASK151, RASK165–RASK169, RASK171–RASK215, RASK227–RASK230, RASK238–RASK245, RASK260–RASK269, RASK295–RASK296, RASK298–RASK304, RASK308–RASK309, RASK316–RASK322, RASK326, RASK349–RASK350, RASK367, RASKVAL001–RASKVAL002)
 
 Every Rask diagnostic, what triggers it, and how to fix it. Errors block the build; warnings don't
 but flag a real problem; the hidden ones are informational, surfaced only as an IDE suggestion.
@@ -289,6 +289,7 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK326](#rask326) | Warning · quick-fix | The Id of an optional reference is read without proof it is set |
 | [RASK349](#rask349) | Error · quick-fix | Rask.Cqrs is retired |
 | [RASK350](#rask350) | Warning | An `[OffThread]` method is taken as a delegate |
+| [RASK367](#rask367) | Warning | A constructor asks for an interface nothing registers |
 | [RASKVAL001](#raskval001) | Error | Two validators for the same model |
 | [RASKVAL002](#raskval002) | Warning | Validator cannot be constructed automatically |
 
@@ -5931,3 +5932,26 @@ Func<Task<string>> read = () => Workbooks.Ping();    // ✓ the call inside the 
 ```
 
 **Fix:** call the method inside a lambda. `nameof(Workbooks.Ping)` is no delegate and says nothing.
+
+## RASK367
+
+**A constructor asks for an interface nothing registers** · Warning
+
+Rask registers the app's own concrete classes a page or a component asks for in its constructor, and what those ask for
+in turn ([app services](getting-started.md#app-services)), so `Program.cs` names none of them. An interface or an
+abstract class has no one class to register: a page asking for one gets nothing, and fails when it is built. Reported
+for the app's own interfaces and abstract classes only, and only when no `Add…`/`TryAdd…` call in the compilation names
+it — the framework's and packages' interfaces are registered by their owners.
+
+```csharp
+public interface IOpsSource { Task<OpsCounts> Read(CancellationToken ct); }
+
+public sealed partial class OpsPage(IOpsSource source) : Component   // ✗ RASK367
+```
+
+The message: *'Shop.Features.Ops.OpsPage' asks for 'Shop.Features.Ops.IOpsSource', an interface of the app that nothing
+registers, so Rask cannot build it — add app.Services.AddScoped<Shop.Features.Ops.IOpsSource, YourImplementation>() to
+Program.cs.*
+
+**Fix:** register the implementation in `Program.cs` — `app.Services.AddScoped<IOpsSource, SqlOpsSource>();` — or ask
+for the concrete class itself, which Rask registers for you.

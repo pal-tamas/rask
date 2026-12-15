@@ -209,6 +209,10 @@ public static partial class RaskEndpointExtensions
         AddSessionServices(services, configureCulture);
         SessionScoped.Since(services, sessionServices, SessionForwards);
 
+        // The app's own classes its pages and components ask for (AppServiceRegistry): after the session's window, so each
+        // is scoped exactly as a Program.cs AddScoped would be, and by TryAdd, so one Program.cs registered itself wins.
+        AppServiceRegistry.AddTo(services);
+
         // Behind a proxy (Rask:BehindProxy, which `rask deploy` sets), its X-Forwarded-Proto/-For rewrite the request
         // FIRST — registered before every other startup filter, so a hand-wired host gets it as RaskApp does.
         Http.ProxyHeaders.Register(services);

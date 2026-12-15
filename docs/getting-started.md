@@ -311,6 +311,33 @@ public sealed partial class Weather(IWeatherForecastService service) : Component
 
 <!-- demo:components-di -->
 
+### App services
+
+A class of your own that a page or a component asks for in its constructor is registered for you — `Program.cs` says
+nothing about it:
+
+```csharp
+public sealed class OpsStats(IDbContextFactory<RaskAppDbContext> dbFactory)
+{
+    public async Task<int> Pending(CancellationToken ct) { /* … */ }
+}
+
+public sealed partial class OpsPage(OpsStats stats) : Component { /* … */ }   // nothing to register
+```
+
+Rask's generator writes `TryAddScoped<OpsStats>()` for it at build time — no reflection, so a trimmed or AOT publish
+keeps it — and the host applies it on the server, in the browser and in the prerender. It is **scoped**: one instance
+per live session (per request on a plain `GET`, per page in the prerender, one per tab in the browser). Its own
+constructor is resolved as usual, and an app class it asks for is registered the same way. A registration you write
+yourself wins: `app.Services.AddSingleton<OpsStats>()` in `Program.cs` is the one used.
+
+What is **not** registered for you: an interface or an abstract class (there is no one class to pick — register it, and
+[RASK367](diagnostics.md#rask367) says so when nothing does), a `record`, a struct, a generic or a static class (values
+and templates, not services), a class whose base chain leaves your app (a `DbContext`, an aggregate, a value object, a
+component, an exception — each is built its own way), a class implementing one of Rask's interfaces (its battery
+registers it), and anything from another assembly — the framework's, the BCL's, a package's. A missing dependency or a
+cycle among them is the container's own error, naming every type in the chain — when the host starts in Development (which validates every registration), else where the class is first built.
+
 `[SkipFactory]` keeps a property settable in code but off the chain — useful for seeding
 cached internal state the caller shouldn't pass. The counter below starts at 7 (its `Initial` is
 `[SkipFactory]`, seeded in `OnMount`) and keeps its state across re-renders like any private field:

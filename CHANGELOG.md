@@ -152,6 +152,21 @@ them until tagged releases begin.
 - **Rask.Ui's editor engine follows upstream: the tree re-resolved.** `ui-editor.js` grows by 235 bytes (455329 -> 455564), within the 2048 bytes the owner lets it grow unattended (`maxGrowthBytes`, `scripts/upstream/followers.json`).
 
 ### Added
+- **The app's own classes a page or a component asks for are registered for it** (Rask.Core, Rask.Generators, Rask.Server,
+  Rask.Wasm). `public sealed partial class OpsPage(OpsStats stats) : Component` needs nothing in `Program.cs`: the build
+  writes `TryAddScoped<OpsStats>()` into a per-assembly `[ModuleInitializer]` (`AppServiceRegistry`, no reflection —
+  AOT- and trim-safe), and the host applies it after everything `Program.cs` said — in `AddRask` on the server, and when
+  the browser builds its container, for the boot and the prerender alike — so a registration the app writes itself, of
+  any lifetime, wins. An app class such a class asks for is registered the same way. Not registered: interfaces and
+  abstract classes, records, structs, generics, static classes, a class whose base chain leaves the app (a `DbContext`, an
+  aggregate, a value object, a component), one implementing a Rask interface, and anything from another assembly; Rask's
+  own packages turn it off (`<RaskAppServices>false</RaskAppServices>`). **RASK367** (Warning) names an app interface or
+  abstract class a constructor asks for that nothing in the compilation registers.
+  ```csharp
+  // Before
+  app.Services.AddScoped<OpsStats>();
+  // After: nothing — OpsStats is the app's own class
+  ```
 - **PostgreSQL backups, taken by the box** (Rask.Cli, Rask.Server). `rask db backup --remote --setup [--yes]` sets a
   box up once per app. It turns the server's WAL archiving on (`ALTER SYSTEM`: `archive_mode`, `archive_library =
   basic_archive`, `archive_timeout = 15min`; the restart only with `--yes`) and writes `/etc/rask/pg-backup-<server>.env`

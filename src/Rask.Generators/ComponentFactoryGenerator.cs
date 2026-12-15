@@ -82,6 +82,9 @@ public sealed partial class ComponentFactoryGenerator : IIncrementalGenerator
         context.RegisterSourceOutput(grouped.Combine(builderEnabled).Combine(setterHost),
             static (spc, t) => EmitBuilderSetters(
                 spc, t.Left.Left, t.Left.Right.InjectEntries, t.Right));
+
+        // The app's own classes its pages and components ask for in their constructors (AppServiceRegistry, RASK367).
+        RegisterAppServices(context);
     }
 
     // Components in REFERENCED assemblies (Rask.Ui's Ui*, any third-party component library)
