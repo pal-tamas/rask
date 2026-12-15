@@ -271,8 +271,9 @@ public sealed class ClearsOnDeleteTests : IDisposable
         Assert.Contains("ExcavatorId", refused.Message, StringComparison.Ordinal);
     }
 
-    private async Task<TestDatabase> Start() =>
-        await TestDatabase.Start(o => o.UseSqlite(_sqlite.ConnectionString), cancellationToken: Token);
+    // Not an async helper: the database binds the test that starts it, and an async helper's binding ends when it returns.
+    private Task<TestDatabase> Start() =>
+        TestDatabase.Start(o => o.UseSqlite(_sqlite.ConnectionString), cancellationToken: Token);
 
     private static async Task<T> Seed<T>(TestDatabase database, T aggregate)
         where T : class
