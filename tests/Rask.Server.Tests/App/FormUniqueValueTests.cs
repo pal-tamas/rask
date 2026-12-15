@@ -59,7 +59,7 @@ public sealed class LegacyJettyContext(DbContextOptions<LegacyJettyContext> opti
         });
 }
 
-/// <summary>A form over the aggregate's generated Create: the unique name bound as the value object it is.</summary>
+/// <summary>A form over the aggregate's generated Create: the unique name bound as its text, made into the value object on commit.</summary>
 public sealed partial class JettyFormApp : Component
 {
     private int _saves;
@@ -85,7 +85,7 @@ public sealed partial class JettyFormApp : Component
 }
 
 /// <summary>
-///     A <c>JettyName</c> saying <c>Unique&lt;Tenant&gt;</c> held by a property on a form over the generated Create: bound as the value object,
+///     A <c>JettyName</c> saying <c>Unique&lt;Tenant&gt;</c> held by a property on a form over the generated Create: bound as its text,
 ///     with the name's own rules, and a name the tenant already holds told under the field — in the sentence made of the
 ///     type's name — before the save; a name only another tenant holds saves.
 /// </summary>
@@ -111,7 +111,9 @@ public sealed partial class FormUniqueValueTests : IDisposable
         var free = await CommitAsync(ws, taken, "name", "Szeged");
         var saved = await SubmitAsync(ws, free);
 
-        Assert.True(page.Contains($"bound={nameof(JettyName)}<", StringComparison.Ordinal), Body(page));
+        // The form model holds the name's text, as every value object's field is bound (Trailer's Plate); the value object
+        // is made, with its rules, when the field is committed.
+        Assert.True(page.Contains($"bound={nameof(String)}<", StringComparison.Ordinal), Body(page));
         Assert.Contains("aria-required=\"true\"", Field(page, "name"), StringComparison.Ordinal);
         Assert.Equal(Shown("A jetty with this name already exists."), NameError().Match(taken).Groups[1].Value);
         Assert.DoesNotContain("name-error", free, StringComparison.Ordinal);

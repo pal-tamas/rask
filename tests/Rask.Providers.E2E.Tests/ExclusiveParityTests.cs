@@ -170,7 +170,7 @@ public abstract class ExclusiveParityTests(ProviderLeg leg) : ParityTests<Exclus
         await Let(4, room: 7, 11, 20);
         await Let(5, room: 8, 10, 20);
 
-        var first = Format.Value(new Rask.Values.DateRange(Day.AddDays(1), Day.AddDays(10)));
+        var first = Format.Value(Rask.Values.DateRange.Create(Day.AddDays(1), Day.AddDays(10)));
         Assert.Equal([Met("Room let", first)], sharingTheTenth.Errors["Days"]);
         Assert.Equal([Met("Room let", first)], endingOnTheFirst.Errors["Days"]);
         Assert.Equal(3, await Count<RoomLet>());
@@ -342,7 +342,7 @@ public abstract class ExclusiveParityTests(ProviderLeg leg) : ParityTests<Exclus
     private async Task Let(int id, int room, int from, int to)
     {
         await using var db = Open();
-        db.Add(new RoomLet { Id = id, RoomNo = room, Days = new Rask.Values.DateRange(Day.AddDays(from), Day.AddDays(to)) });
+        db.Add(new RoomLet { Id = id, RoomNo = room, Days = Rask.Values.DateRange.Create(Day.AddDays(from), Day.AddDays(to)) });
         await db.SaveChangesAsync(Ct);
     }
 

@@ -27,7 +27,7 @@ public sealed class ExclusiveDaysTests
         var failures = await Quay.DryRunLet(south.Id, "D-1", Tenth, Tenth.AddDays(10), Ct);
 
         var failure = Assert.Single(failures);
-        Assert.Equal($"This period overlaps Quay, {Format.Value(new DateRange(First, Tenth))}.", failure.Message);
+        Assert.Equal($"This period overlaps Quay, {Format.Value(DateRange.Create(First, Tenth))}.", failure.Message);
         Assert.Equal(["Lets"], failure.Fields);
     }
 
@@ -42,7 +42,7 @@ public sealed class ExclusiveDaysTests
 
         var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => Quay.Let(south.Id, "D-1", Tenth, Tenth.AddDays(10), Ct));
 
-        Assert.Equal([$"This period overlaps Quay, {Format.Value(new DateRange(First, Tenth))}."], refused.Errors["Lets"]);
+        Assert.Equal([$"This period overlaps Quay, {Format.Value(DateRange.Create(First, Tenth))}."], refused.Errors["Lets"]);
         Assert.Empty((await Quay.Find(south.Id, cancellationToken: Ct)).Lets);
     }
 
