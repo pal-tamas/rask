@@ -1257,7 +1257,12 @@ a `Vehicle` navigation beside it, with or without the `HasOne<Vehicle>().WithMan
 is the same column, the same index and the same constraint, so EF Core's migration differ finds nothing between them on
 SQLite, SQL Server and PostgreSQL. Two things do move, and say so: a **required** reference whose relationship was left to
 EF Core's default deletes in cascade, and becomes `NoAction` (say `Reference(…).OnDelete(DeleteBehavior.Cascade)` to keep
-it); an id that had no relationship at all gains its foreign key and index. The read face keeps its `Vehicle` navigation
+it); an id that had no relationship at all gains its foreign key and index. **The column is always indexed:** EF Core's
+foreign-key index convention makes the index, and an app that removed that convention for its hand-written keys
+(`c.Conventions.Remove<ForeignKeyIndexConvention>()`, as TA does) gets it from Rask all the same — so the lone
+`HasIndex(x => x.VehicleId)` the RASK269 quick-fix deletes takes nothing with it. An index or key that already leads with
+the column (`HasIndex(x => new { x.Vehicle, x.Moment })`, a unique one) is the column's index, and nothing is added
+beside it; a lone `HasIndex(x => x.Vehicle)` says what Rask does anyway ([RASK192](diagnostics.md#rask192)). The read face keeps its `Vehicle` navigation
 and its `VehicleId` column as they were. **Every reference to another aggregate is a `BelongsTo`, and the build says so:**
 the typed id of another aggregate, or of [a child of another aggregate](#a-child-of-another-aggregate), stored on an
 aggregate or a child — `VehicleId? VehicleId`, `DriverId FilledBy`, `PistolId PistolId` (a `Pistol` held by a `Pump`),
