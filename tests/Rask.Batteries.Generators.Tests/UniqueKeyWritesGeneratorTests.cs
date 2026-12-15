@@ -18,7 +18,7 @@ public class UniqueKeyWritesGeneratorTests
             public enum Source { Ta, Mol }
 
             """ + source,
-            new ModelInputGenerator(), "Rask.Data", "Rask.Cqrs", "Microsoft.EntityFrameworkCore");
+            new ModelInputGenerator(), "Rask.Data", "Rask.Core", "Microsoft.EntityFrameworkCore");
 
     // With the value objects' generated half, which a Text of the app's needs to compile.
     private static GeneratorRun RunWithValues(string source) =>
@@ -32,7 +32,7 @@ public class UniqueKeyWritesGeneratorTests
             public sealed class Company : Aggregate<Guid>, IHasTimestamps, IVersioned { }
 
             """ + source,
-            [new ModelInputGenerator(), new ValueObjectFactoryGenerator()], "Rask.Data", "Rask.Cqrs", "Microsoft.EntityFrameworkCore");
+            [new ModelInputGenerator(), new ValueObjectFactoryGenerator()], "Rask.Data", "Rask.Core", "Microsoft.EntityFrameworkCore");
 
     [Fact]
     public void A_key_takes_its_columns_in_order_typed_and_named_after_them_and_the_tenant_from_the_ambient_one()

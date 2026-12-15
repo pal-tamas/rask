@@ -46,7 +46,6 @@
       a generated snippet compiles against has to be referenced here.
     -->
     <ProjectReference Include="..\..\src\Rask.Batteries.Generators\Rask.Batteries.Generators.csproj"/>
-    <ProjectReference Include="..\..\src\Rask.Cqrs\Rask.Cqrs.csproj"/>
 
     <ProjectReference Include="..\..\src\Rask.Data\Rask.Data.csproj"/>
     <!-- The component and routes generators, as a plain assembly, with the Rask.Core they generate against:

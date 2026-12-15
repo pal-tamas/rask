@@ -70,7 +70,7 @@ Some diagnostics ship an **IDE quick-fix** (the lightbulb / `Ctrl`+`.`):
 | **RASK326** | reads the id with `?.`: `f.Vehicle.Id` → `f.Vehicle?.Id` (Fix all supported: document, project, solution) |
 | **RASK332** | takes the service as a constructor parameter: `Current.Service<PumpTalk>().AtPump(id)` → `pumpTalk.AtPump(id)`, and the component's primary constructor gains `PumpTalk pumpTalk` (one already there of that type is used as named); offered on the render path only |
 | **RASK336** | makes a field built only from constructor parameters, and assigned nowhere else, read-only: `private InvoiceAttachment _attachment = new(uploads);` → `private readonly InvoiceAttachment _attachment = new(uploads);` |
-| **RASK349** | handles a job with its own interface: `ICommandHandler<SendReceipt>` → `IJobHandler<SendReceipt>` (`ICommandHandler<AtPump, bool>` → `IJobHandler<AtPump, bool>`), adding `using Rask.Jobs;` when it is missing; deletes a retired `[LocalOnly]` (Fix all supported) |
+| **RASK349** | handles a job with its own interface: `ICommandHandler<SendReceipt>` → `IJobHandler<SendReceipt>` (`ICommandHandler<AtPump, bool>` → `IJobHandler<AtPump, bool>`), adding `using Rask.Jobs;` when it is missing; deletes a retired `[LocalOnly]` (Fix all supported); a renamed name (`Dispatcher` → `Events`, `IDispatcher` → `IEvents`, `AddRaskCqrs` → `AddRaskEvents`, `using Rask.Cqrs;` deleted) is the renamed-API fix's, on the compiler's error |
 | **RASK364** | rewrites the menu item that said `.SignOut()` as `Ui.MenuItem.Icon(Ui.IconName.ArrowRightStartOnRectangle).OnClick(() => User.SignOut())["Kijelentkezés"]`, keeping words it already had |
 | **CS0117** on `X.MayY` | the generated `MayY` is gone: writes `await Current.IsAuthorized<X>(nameof(X.Y))` where an `await` can be written (Fix all supported) |
 | **RASK372** | rewrites `builder.Services.AddRask(…)` as `builder.AddRask(…)`, every argument kept |
@@ -2098,8 +2098,8 @@ read becomes nullable (`VehicleId?`); where a call site needs the id, prove the 
 
 **Rask.Cqrs is retired** · Error · quick-fix
 
-Rask.Cqrs is being retired, one shape at a time, and code written against a retired shape no longer compiles. Where the
-compiler alone would say only that a name does not exist (CS0246, CS0117, CS1061), this error names what replaces the
+Rask.Cqrs is retired, and code written against it no longer compiles. Where the compiler alone would say only that a
+name does not exist (CS0103, CS0234, CS0246, CS0117, CS1061), this error names what replaces the
 shape it found. Each shape is matched once its name binds to nothing, so a type or attribute of the app's own with the
 same name is never reported.
 
@@ -2113,6 +2113,9 @@ same name is never reported.
 | `[assembly: RaskCqrsTransport]` | a minimal API (`MapGet`, `MapPost`), called with an `HttpClient` |
 | `[LocalOnly]` | nothing: every message is local — the attribute is deleted (**quick-fix**) |
 | `[OffThread]` on a type | `[OffThread]` on a static method that returns a `Task` |
+| `Dispatcher`, `IDispatcher`, `CqrsRegistry`, `CqrsOptions`, `AddRaskCqrs` | `Events`, `IEvents`, `EventRegistry`, `EventOptions`, `AddRaskEvents` (**quick-fix** on the compiler's error) |
+| `using Rask.Cqrs;`, `Rask.Cqrs.IEvent` | nothing: the events are in `Rask`, which every app imports; `Rask.IEvent` (`DurableEvent` is `Rask.Outbox`'s) (**quick-fix** on CS0234) |
+| `c.Cqrs.Off()` on a WebAssembly host | nothing: events are always on — delete the line |
 
 ```csharp
 public sealed record SendReceipt(int Order) : IJob;
@@ -2133,7 +2136,9 @@ Query<Order?> Order => Query(() => Orders.Find(id));                    // ✓
 
 **Fix:** write what the message names. For a job handled as a command the **quick-fix** writes `IJobHandler<TJob>` (or
 `IJobHandler<TJob, TResult>`) and adds `using Rask.Jobs;` when the file has none; for `[LocalOnly]` it deletes the
-attribute. Both support Fix all. The full before → after list is in [upgrading.md](upgrading.md).
+attribute. Both support Fix all. A renamed name is put right by the renamed-API quick-fix on the compiler's own error
+(CS0103, CS0246, CS1061, CS0234), and Fix all migrates a whole solution. The full before → after list is in
+[upgrading.md](upgrading.md).
 
 ## RASKVAL001
 

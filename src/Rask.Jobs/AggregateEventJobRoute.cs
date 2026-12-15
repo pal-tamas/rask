@@ -1,4 +1,3 @@
-using Rask.Cqrs;
 
 namespace Rask.Jobs;
 

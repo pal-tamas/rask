@@ -1,6 +1,5 @@
 using System.Buffers;
 using System.Text.Json;
-using Rask.Cqrs;
 using Rask.Wire;
 
 namespace Rask.Wasm;

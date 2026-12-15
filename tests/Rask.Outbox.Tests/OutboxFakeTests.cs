@@ -20,7 +20,7 @@ public sealed class OutboxFakeTests : IDisposable
         var services = new ServiceCollection();
         services.AddLogging();
         services.AddSingleton(_log);
-        services.AddRaskCqrs();
+        services.AddRaskEvents();
         services.AddRaskOutbox<OutboxDbContext>();
         services.AddDbContextFactory<OutboxDbContext>((sp, o) => o
             .UseSqlite(_db.ConnectionString)
@@ -52,7 +52,7 @@ public sealed class OutboxFakeTests : IDisposable
     {
         using var outbox = Outbox.Fake();
 
-        await _provider.GetRequiredService<IDispatcher>().Publish(new Shipped(Guid.NewGuid()), TestContext.Current.CancellationToken);
+        await _provider.GetRequiredService<IEvents>().Publish(new Shipped(Guid.NewGuid()), TestContext.Current.CancellationToken);
 
         outbox.Stored<Shipped>().Once();
         Assert.Empty(await Rows());

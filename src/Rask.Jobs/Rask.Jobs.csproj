@@ -59,8 +59,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\Rask.Cqrs\Rask.Cqrs.csproj"/>
-
     <!-- The table is an Aggregate<TId> so it has a read face, which is what this brings. -->
     <ProjectReference Include="..\Rask.Data\Rask.Data.csproj"/>
   </ItemGroup>
@@ -97,8 +95,8 @@
 
   <!--
     This package deliberately does NOT pack the generator. The job registry generator shares an
-    assembly with the CQRS and outbox ones, and Rask.Cqrs — which this package depends on — is the one
-    place that ships it, so it arrives here transitively. Packing a second copy would put the same
+    assembly with the events and outbox ones, and the Rask package (Rask.Core) — which this package
+    depends on through Rask.Data — is the one place that ships it, so it arrives here transitively. Packing a second copy would put the same
     generator on a consumer's analyzer path twice and emit every registry type twice.
   -->
 

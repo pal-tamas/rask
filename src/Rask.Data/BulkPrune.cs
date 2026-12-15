@@ -95,7 +95,7 @@ internal static class BulkPrune
                 return $"{named} overrides Deleting()";
             }
 
-            if (LifecycleEvents.Of(held.ClrType)?.Deleted is { } deleted && Cqrs.CqrsRegistry.IsHandled(deleted))
+            if (LifecycleEvents.Of(held.ClrType)?.Deleted is { } deleted && EventRegistry.IsHandled(deleted))
             {
                 return $"{named}'s delete is heard (On({deleted.Name}))";
             }

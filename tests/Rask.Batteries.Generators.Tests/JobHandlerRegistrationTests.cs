@@ -31,7 +31,7 @@ public sealed class JobHandlerRegistrationTests
         Assert.Contains("global::Rask.Jobs.JobRegistry.Handler<global::Demo.SendReceipt, global::Demo.SendReceiptHandler>(),", source, StringComparison.Ordinal);
         Assert.Contains("global::Rask.Jobs.JobRegistry.Replace(typeof(__RaskJobHandlers), ", source, StringComparison.Ordinal);
         Assert.Contains("PublicConstructors, typeof(global::Demo.SendReceiptHandler))]", source, StringComparison.Ordinal);
-        Assert.DoesNotContain("Rask.Cqrs.GeneratedDispatch", source, StringComparison.Ordinal);
+        Assert.DoesNotContain("Rask.GeneratedDispatch", source, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -76,7 +76,7 @@ public sealed class JobHandlerRegistrationTests
             }
             """;
 
-        var run = GeneratorHarness.Run(source, new CqrsDispatchGenerator(), "Rask.Cqrs", "Rask.Jobs", "Microsoft.Extensions.DependencyInjection.Abstractions");
+        var run = GeneratorHarness.Run(source, new CqrsDispatchGenerator(), "Rask.Core", "Rask.Jobs", "Microsoft.Extensions.DependencyInjection.Abstractions");
 
         Assert.False(run.HasGeneratedSource("__RaskCqrsRegistry"));
     }
@@ -240,6 +240,6 @@ public sealed class JobHandlerRegistrationTests
             source,
             new JobRegistryGenerator(),
             "Rask.Jobs",
-            "Rask.Cqrs",
+            "Rask.Core",
             "Microsoft.Extensions.DependencyInjection.Abstractions");
 }

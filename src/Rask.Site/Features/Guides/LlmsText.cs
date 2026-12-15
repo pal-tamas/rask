@@ -270,7 +270,7 @@ public static partial class LlmsText
     private static partial Regex DemoMarker();
 
     // ](path#frag "title") — relative only: not a scheme, not rooted, not a bare fragment. Any target, not just
-    // Markdown: ../tests/Rask.Cqrs.Tests is as dead on the site as ../cli.md was.
+    // Markdown: ../tests/Rask.Tests is as dead on the site as ../cli.md was.
     [GeneratedRegex("""\]\((?<path>(?![a-zA-Z][a-zA-Z0-9+.-]*:|/|#)[^)\s#]+)(?<frag>#[^)\s]*)?(?<title>\s+"[^"]*")?\)""", RegexOptions.None, matchTimeoutMilliseconds: Timeout.Infinite)]
     private static partial Regex InlineLink();
 

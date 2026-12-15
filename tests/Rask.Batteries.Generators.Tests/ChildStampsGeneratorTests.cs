@@ -85,6 +85,6 @@ public class ChildStampsGeneratorTests
             """,
             [new ModelInputGenerator(), new ModelRegistryGenerator(), new ReadModelGenerator()],
             "Rask.Data",
-            "Rask.Cqrs",
+            "Rask.Core",
             "Microsoft.EntityFrameworkCore");
 }

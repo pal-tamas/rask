@@ -5,7 +5,6 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using Microsoft.Extensions.DependencyInjection;
 using Rask.Core.Live;
-using Rask.Cqrs;
 using Rask.Server.Tests.Infrastructure;
 
 namespace Rask.Server.Tests.WebSockets;
@@ -486,7 +485,7 @@ public sealed class HandlerWaitFramesTests(ITestOutputHelper output)
             var host = RaskTestHost.Create<HandlerWaitApp>(
                 configureServices: services =>
                 {
-                    services.AddRaskCqrs();
+                    services.AddRaskEvents();
                     services.AddSingleton<HandlerWaitStore>();
                     services.AddSingleton<HandlerWaitTicker>();
                 },

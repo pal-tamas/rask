@@ -72,7 +72,7 @@ public sealed class BrowserDataTests : IDisposable
             .UseSqlite(_sqlite.ConnectionString)
             .AddInterceptors(sp.GetServices<ISaveChangesInterceptor>()));
         services.AddDbContextFactory<RaskReadDbContext>(o => o.UseSqlite(_sqlite.ConnectionString));
-        services.AddRaskCqrs();
+        services.AddRaskEvents();
 
         // What AddRaskData adds on its browser build.
         BrowserData.Add(services);

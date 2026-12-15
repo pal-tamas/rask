@@ -1,10 +1,9 @@
-using Rask.Cqrs;
 
 namespace Rask.Data;
 
 /// <summary>
 /// An entity that records domain events for the <see cref="DomainEventInterceptor"/> to publish (via
-/// <c>Rask.Cqrs</c>) after the change commits. <see cref="Aggregate{TId}"/> implements this for free.
+/// <c>Events</c>) after the change commits. <see cref="Aggregate{TId}"/> implements this for free.
 /// </summary>
 public interface IHasDomainEvents
 {

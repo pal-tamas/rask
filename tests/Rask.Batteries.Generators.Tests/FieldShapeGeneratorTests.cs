@@ -67,13 +67,13 @@ public class FieldShapeGeneratorTests
         GeneratorHarness.Run(
             Source,
             [new ValueObjectFactoryGenerator(), new ModelInputGenerator()],
-            ["Rask.Data", "Rask.Cqrs", "Rask.Wire", "Microsoft.EntityFrameworkCore"]);
+            ["Rask.Data", "Rask.Core", "Rask.Wire", "Microsoft.EntityFrameworkCore"]);
 
     private static GeneratorRun RunWithReadFaces() =>
         GeneratorHarness.Run(
             Source,
             [new ValueObjectFactoryGenerator(), new ModelInputGenerator(), new ReadModelGenerator()],
-            ["Rask.Data", "Rask.Cqrs", "Rask.Wire", "Microsoft.EntityFrameworkCore"]);
+            ["Rask.Data", "Rask.Core", "Rask.Wire", "Microsoft.EntityFrameworkCore"]);
 
     [Theory]
     [InlineData("DriverName", Kind + ".Text, MaxLength: 100, MinLength: 2")]

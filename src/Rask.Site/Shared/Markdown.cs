@@ -17,7 +17,7 @@ namespace Rask.Site;
 // per source, so Markdig parses once. This is the showcase's prose component; it also rewrites the docs'
 // relative links so they work on the site: resolved against the doc's own folder (SourcePath), a link that
 // lands on another guide becomes a SPA-routed guide anchor (data-rask-nav), and any other relative link —
-// ../README.md, ../tests/Rask.Cqrs.Tests — points at that file on GitHub. See DocLinks.
+// ../README.md, ../tests/Rask.Tests — points at that file on GitHub. See DocLinks.
 //
 // Guides can also embed a live demo inline with an HTML-comment marker — `<!-- demo:key -->`. When any
 // marker is present the source is split at the markers: each prose run renders as its own Raw() HTML
@@ -250,7 +250,7 @@ public sealed partial class Markdown : Component
     // use too, so a page and its twin cannot disagree. It used to handle ".md" targets only, and read every
     // "../" as the repository root: the 51 "../browser-capabilities.md" links on the browser-API pages became
     // GitHub 404s, a benchmark's "../tests/…/README.md" became the repository's README, and a link to anything
-    // that was not Markdown — "../tests/Rask.Cqrs.Tests" — stayed relative and 404ed on the site. Dead links on
+    // that was not Markdown — "../tests/Rask.Tests" — stayed relative and 404ed on the site. Dead links on
     // the page, and the links between guides a crawler follows to find them sent off-site.
     private static string RewriteLinks(string html, string? sourcePath) =>
         DocLinkRegex().Replace(html, m =>

@@ -52,7 +52,7 @@ public class ImpliedTypedIdPipelineTests
                 new Rask.Generators.TypedIdGenerator(), new BelongsToGenerator(), new ModelInputGenerator(),
                 new ModelRegistryGenerator(), new ReadModelGenerator(), new OperationGenerator(), new ValueObjectFactoryGenerator(),
             ],
-            "Rask.Data", "Rask.Wire", "Rask.Cqrs", "Rask.Core", "Microsoft.EntityFrameworkCore", "Microsoft.EntityFrameworkCore.Relational");
+            "Rask.Data", "Rask.Wire", "Rask.Core", "Microsoft.EntityFrameworkCore", "Microsoft.EntityFrameworkCore.Relational");
 
     [Fact]
     public void Aggregates_children_and_references_keyed_by_ids_nobody_declared_compile_with_every_data_generator()
@@ -191,7 +191,7 @@ public class ImpliedTypedIdPipelineTests
                 new Rask.Generators.TypedIdGenerator(), new BelongsToGenerator(), new ModelInputGenerator(), new ModelRegistryGenerator(),
                 new ReadModelGenerator(), new OperationGenerator(), new ValueObjectFactoryGenerator(), new CurrentRowsGenerator(),
             ],
-            "Rask.Data", "Rask.Wire", "Rask.Cqrs", "Rask.Core", "Microsoft.EntityFrameworkCore", "Microsoft.EntityFrameworkCore.Relational");
+            "Rask.Data", "Rask.Wire", "Rask.Core", "Microsoft.EntityFrameworkCore", "Microsoft.EntityFrameworkCore.Relational");
 
         var errors = run.GeneratedCompileErrors();
         Assert.True(errors.Count == 0, string.Join('\n', errors.Take(20)));

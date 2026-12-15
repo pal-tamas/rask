@@ -1,6 +1,5 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using Rask.Cqrs;
 using Rask.Jobs;
 using Rask.Outbox;
 using Rask.Values;
@@ -8,7 +7,7 @@ using Rask.Values;
 namespace Rask.Dashboard.Panels;
 
 /// <summary>
-///     The event catalogue: every handler the build registered (<see cref="CqrsRegistry.Subscribers" />), and for each
+///     The event catalogue: every handler the build registered (<see cref="EventRegistry.Subscribers" />), and for each
 ///     durable one the outbox's rows of it — pending, backing off, dead — read in one grouped query.
 /// </summary>
 internal sealed class EventsPanel<TContext>(
@@ -21,7 +20,7 @@ internal sealed class EventsPanel<TContext>(
 
     public async Task<IReadOnlyList<EventHandlerRow>> Rows(CancellationToken cancellationToken)
     {
-        var subscribers = CqrsRegistry.Subscribers();
+        var subscribers = EventRegistry.Subscribers();
         var backlog = await Backlog(cancellationToken).ConfigureAwait(false);
         var now = timeProvider.GetUtcNow();
         return

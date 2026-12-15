@@ -16,7 +16,7 @@ public static partial class RaskDataServiceCollectionExtensions
     /// context with
     /// <c>o.AddInterceptors(sp.GetServices&lt;ISaveChangesInterceptor&gt;())</c> in your
     /// <c>AddDbContext(Factory)</c> callback, and call <c>modelBuilder.ApplyRaskConventions()</c> in
-    /// <c>OnModelCreating</c>. Idempotent. Domain-event dispatch needs <c>AddRaskCqrs()</c>.
+    /// <c>OnModelCreating</c>. Idempotent. Domain-event dispatch needs <c>AddRaskEvents()</c>.
     /// </summary>
     /// <remarks>
     /// A raised event reaches its <c>IEventHandler</c>s in memory after the save commits, and its

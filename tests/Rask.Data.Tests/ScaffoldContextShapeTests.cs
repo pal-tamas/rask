@@ -80,7 +80,7 @@ public sealed class ScaffoldContextShapeTests
     public async Task The_generic_overload_binds_it_and_a_read_opens_that_context()
     {
         var services = new ServiceCollection();
-        services.AddRaskCqrs();
+        services.AddRaskEvents();
         services.AddRaskData<RaskShapedContext>();
         services.AddDbContextFactory<RaskShapedContext>(o => o.UseSqlite("Data Source=:memory:"));
         services.AddDbContextFactory<RaskReadDbContext>(o => o.UseSqlite("Data Source=:memory:"));

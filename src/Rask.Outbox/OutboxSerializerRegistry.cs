@@ -1,13 +1,12 @@
 using System.Collections.Concurrent;
 using System.Text.Json;
-using Rask.Cqrs;
 
 namespace Rask.Outbox;
 
 /// <summary>
 /// Maps a persisted <see cref="OutboxMessage.Type"/> name back to its CLR type so the
 /// <see cref="OutboxProcessor{TContext}"/> can deserialize + run it. Every event with an
-/// <see cref="IDurableHandler{TEvent}"/> is known already — the Rask.Cqrs source generator records it beside the
+/// <see cref="IDurableHandler{TEvent}"/> is known already — the Rask batteries source generator records it beside the
 /// handler — so there is no runtime <c>Type.GetType</c> / assembly scanning. <see cref="RegisterEvent"/> adds a name
 /// by hand: the old name of a renamed event, whose stored rows still carry it.
 /// </summary>
@@ -36,7 +35,7 @@ public static class OutboxSerializerRegistry
     {
         ArgumentNullException.ThrowIfNull(e);
         var type = e.GetType();
-        return (CqrsRegistry.EventNameOf(type), JsonSerializer.Serialize(e, type, Json));
+        return (EventRegistry.EventNameOf(type), JsonSerializer.Serialize(e, type, Json));
     }
 
     /// <summary>Reads a stored event back, or <c>null</c> when no type is known by <paramref name="typeName"/>.</summary>
@@ -46,7 +45,7 @@ public static class OutboxSerializerRegistry
     {
         ArgumentNullException.ThrowIfNull(typeName);
         ArgumentNullException.ThrowIfNull(payload);
-        var type = _manual.TryGetValue(typeName, out var manual) ? manual : CqrsRegistry.FindDurableEvent(typeName);
+        var type = _manual.TryGetValue(typeName, out var manual) ? manual : EventRegistry.FindDurableEvent(typeName);
         return type is null ? null : JsonSerializer.Deserialize(payload, type, Json) as IEvent;
     }
 }

@@ -54,7 +54,7 @@ internal static class QueryStubs
             using System.Linq.Expressions;
             using System.Threading;
             using System.Threading.Tasks;
-            using Rask.Cqrs;
+            using Rask;
             using Rask.Data;
 
             public sealed partial class Company : Aggregate<int>

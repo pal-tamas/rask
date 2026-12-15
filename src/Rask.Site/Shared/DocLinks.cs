@@ -10,7 +10,7 @@ namespace Rask.Site;
 ///     <para>
 ///         The docs are written to be read on GitHub, so their links are relative to the file they sit in:
 ///         <c>routing.md</c>, <c>../browser-apis-reference.md</c> from <c>docs/apis/</c>,
-///         <c>../tests/Rask.Cqrs.Tests</c>. Served from <c>/docs/guides/{slug}/</c>, none of those resolve. A
+///         <c>../tests/Rask.Tests</c>. Served from <c>/docs/guides/{slug}/</c>, none of those resolve. A
 ///         link that lands on a guide becomes that guide; anything else becomes the file or folder on GitHub,
 ///         which is where it lives.
 ///     </para>
@@ -61,7 +61,7 @@ public static class DocLinks
     ///     The linking doc's path under <c>docs/</c>, e.g. <c>apis/geolocation.md</c>; <c>null</c> reads as a
     ///     doc at the top of <c>docs/</c>.
     /// </param>
-    /// <param name="link">A relative link without its fragment: <c>../cli.md</c>, <c>../tests/Rask.Cqrs.Tests</c>.</param>
+    /// <param name="link">A relative link without its fragment: <c>../cli.md</c>, <c>../tests/Rask.Tests</c>.</param>
     public static Target Resolve(string? sourcePath, string link)
     {
         var folder = sourcePath is null

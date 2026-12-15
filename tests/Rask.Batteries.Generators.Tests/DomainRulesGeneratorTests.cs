@@ -136,5 +136,5 @@ public class DomainRulesGeneratorTests
         GeneratorHarness.Run(
             source,
             [new DomainRulesGenerator()],
-            "Rask.Data", "Rask.Wire", "Rask.Cqrs", "Microsoft.EntityFrameworkCore");
+            "Rask.Data", "Rask.Wire", "Rask.Core", "Microsoft.EntityFrameworkCore");
 }

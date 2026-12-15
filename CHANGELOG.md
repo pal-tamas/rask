@@ -8,6 +8,35 @@ them until tagged releases begin.
 ## [Unreleased]
 
 ### Changed
+- **BREAKING: Rask.Cqrs is retired; events and the `[OffThread]` contract are Rask's own** (Rask.Core, Rask.Wire,
+  Rask.Outbox, Rask.Jobs, Rask.Data, Rask.Server, Rask.Wasm, Rask.Batteries.Generators, Rask.Generators.CodeFixes; the
+  fourth step of retiring Rask.Cqrs). The package is gone — drop its `PackageReference`; every type is in namespace `Rask`
+  in the `Rask` package (Rask.Core), which also ships the batteries generator now. Renamed: `Dispatcher` → `Events` (one
+  static class with `Events.Fake()`, `Events.Deliver()`), `IDispatcher` → `IEvents`, `CqrsRegistry` → `EventRegistry`,
+  `CqrsOptions` → `EventOptions`, `AddRaskCqrs` → `AddRaskEvents` (`CqrsServiceCollectionExtensions` →
+  `RaskEventsServiceCollectionExtensions`). The configuration section `Rask:Cqrs` is `Rask:Events`; a key left under
+  `Rask:Cqrs` refuses to start the app, naming where it goes. `DurableEvent` moved to `Rask.Outbox`.
+  `RemoteContract`, `RemoteContractRegistry`, `RemoteDispatchException` and the `Remote*` delegates are in `Rask`. A
+  browser app's `c.Cqrs.Off()` is gone: events are always on. The MSBuild switch `RaskCqrsCodec` is `RaskOffThreadCodec`.
+  RASK349 names the new name for each old one (and for `using Rask.Cqrs;`, `Rask.Cqrs.IEvent` and `c.Cqrs`), and the
+  renamed-API quick-fix answers the compiler's CS0103/CS0246/CS1061/CS0234 there — Fix all migrates a project.
+  ```csharp
+  // Before
+  using Rask.Cqrs;
+  if (Dispatcher.IsOn) await Dispatcher.Publish(new LoadMoved(id));
+  public sealed class Board(IDispatcher events) { … }
+  builder.Services.AddRaskCqrs(o => o.EventPublishStrategy = EventPublishStrategy.WhenAll);
+  Rask.Cqrs.DurableEvent.Current                         // "Rask": { "Cqrs": { "EventPublishStrategy": "WhenAll" } }
+
+  // After
+  if (Events.IsOn) await Events.Publish(new LoadMoved(id));
+  public sealed class Board(IEvents events) { … }
+  builder.Services.AddRaskEvents(o => o.EventPublishStrategy = EventPublishStrategy.WhenAll);
+  Rask.Outbox.DurableEvent.Current                       // "Rask": { "Events": { "EventPublishStrategy": "WhenAll" } }
+  ```
+- **BREAKING (wire shape): `WorkReported.At` is a `Timestamp`**, not a bare `DateTime` (Rask.Jobs): the moment a watched job
+  was so, held as Rask's own moments are. A handler reads `e.At.Utc` and shows it with `Format.Moment(e.At)`; `e.At` compared
+  to a `DateTime` becomes `e.At.Utc.UtcDateTime`.
 - **RASK319/RASK320 name only what exists**: RASK319 no longer points to `BelongsToMany` (there is none; use `BelongsTo` on the
   side that belongs, or a link row holding the keys), and RASK320 now suggests first to split the type — one child type per
   parent — then an aggregate around a genuinely shared row, and `b.NoOverlap(...).WithinRootTenant()` for a rule across parents.

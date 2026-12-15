@@ -6,7 +6,7 @@ namespace Rask.Generators.Tests;
 /// <summary>The RASK349 quick-fix for a retired <c>[LocalOnly]</c>: the attribute is deleted, and nothing else changes.</summary>
 public class LocalOnlyCodeFixTests
 {
-    private static readonly string[] Assemblies = ["Rask.Cqrs", "Rask.Wire"];
+    private static readonly string[] Assemblies = ["Rask.Wire"];
 
     private static Task<string> Fix(string source) =>
         CodeFixHarness.ApplyAnalyzerFixAsync(new CqrsRetiredAnalyzer(), new LocalOnlyCodeFixProvider(), "RASK349", source, Assemblies);
@@ -15,7 +15,7 @@ public class LocalOnlyCodeFixTests
     public async Task The_fix_deletes_an_attribute_list_that_held_only_LocalOnly()
     {
         var source = """
-            using Rask.Cqrs;
+            using Rask;
             namespace Shop;
             /// <summary>An order was placed.</summary>
             [LocalOnly]
@@ -33,7 +33,7 @@ public class LocalOnlyCodeFixTests
     {
         var source = """
             using System;
-            using Rask.Cqrs;
+            using Rask;
             namespace Shop;
             [Serializable, LocalOnly]
             public sealed record OrderPlaced(int Id) : IEvent;
@@ -50,10 +50,10 @@ public class LocalOnlyCodeFixTests
     {
         var source = """
             using System;
-            using Rask.Cqrs;
+            using Rask;
             namespace Shop;
             [Serializable]
-            [Rask.Cqrs.LocalOnlyAttribute]
+            [Rask.LocalOnlyAttribute]
             public sealed record OrderPlaced(int Id) : IEvent;
             """;
 
@@ -67,7 +67,7 @@ public class LocalOnlyCodeFixTests
     public async Task Fix_all_deletes_every_LocalOnly_in_the_document()
     {
         var source = """
-            using Rask.Cqrs;
+            using Rask;
             namespace Shop;
             [LocalOnly]
             public sealed record OrderPlaced(int Id) : IEvent;
@@ -87,7 +87,7 @@ public class LocalOnlyCodeFixTests
     {
         var source = """
             using System.Threading.Tasks;
-            using Rask.Cqrs;
+            using Rask;
             namespace Shop;
             public sealed record SendReceipt(int Order) : Rask.Jobs.IJob;
             public sealed class SendReceiptHandler : ICommandHandler<SendReceipt>
@@ -97,7 +97,7 @@ public class LocalOnlyCodeFixTests
             """;
 
         var offered = await CodeFixHarness.IsAnalyzerFixOfferedAsync(
-            new CqrsRetiredAnalyzer(), new LocalOnlyCodeFixProvider(), "RASK349", source, "Rask.Jobs", "Rask.Cqrs", "Rask.Wire", "Rask.Data");
+            new CqrsRetiredAnalyzer(), new LocalOnlyCodeFixProvider(), "RASK349", source, "Rask.Jobs", "Rask.Wire", "Rask.Data");
 
         Assert.False(offered);
     }

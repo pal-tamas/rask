@@ -186,24 +186,21 @@ public class PackageDependencyTests
     [Fact]
     public void Exactly_one_package_ships_the_batteries_analyzer()
     {
-        // Rask.Batteries.Generators holds the CQRS, jobs and outbox generators in ONE assembly, so unlike
-        // the days of three separate analyzer DLLs it must be packed from exactly one package. Analyzers
-        // reach a consumer once per package that carries them, and the same generator on the analyzer path
-        // twice emits every registry type twice: CS0101 "already contains a definition for
-        // '__RaskJobsRegistry'" in the CONSUMER's build, from a file they never wrote. Verified against
-        // real packages — an app referencing Rask.Cqrs + Rask.Jobs + Rask.Outbox builds clean with one
-        // copy and fails with six errors the moment a second package ships it.
+        // Rask.Batteries.Generators holds the events, jobs and outbox generators in ONE assembly, so it must be
+        // packed from exactly one package. Analyzers reach a consumer once per package that carries them, and the
+        // same generator on the analyzer path twice emits every registry type twice: CS0101 "already contains a
+        // definition for '__RaskJobsRegistry'" in the CONSUMER's build, from a file they never wrote.
         //
-        // Rask.Cqrs is the one that ships it because Rask.Jobs and Rask.Outbox both depend on it, so the
-        // analyzer still reaches an app that references only one of them. Moving the payload to either of
-        // those would leave the other's consumers with no generator at all — which does NOT fail the
-        // build: it compiles clean and dead-letters the first job or outbox event at runtime.
+        // The `Rask` package (Rask.Core) ships it, beside Rask.Generators, because every battery depends on it, so
+        // the analyzer reaches an app whichever of them it references. Moving the payload to a battery would leave
+        // the others' consumers with no generator at all — which does NOT fail the build: it compiles clean and
+        // dead-letters the first job or outbox event at runtime.
         const string analyzerDll = "Rask.Batteries.Generators.dll";
 
         var shippers = SourceProjects()
             .Where(p => IsPackable(p.Value))
-            .Where(p => XDocument.Load(p.Value)
-                .Descendants("None")
+            .Where(p => WithImports(p.Value)
+                .SelectMany(static doc => doc.Descendants("None"))
                 .Any(n =>
                     (n.Attribute("Include")?.Value ?? "").EndsWith(analyzerDll, StringComparison.OrdinalIgnoreCase)
                     && string.Equals(n.Attribute("Pack")?.Value, "true", StringComparison.OrdinalIgnoreCase)))
@@ -212,9 +209,25 @@ public class PackageDependencyTests
             .ToList();
 
         Assert.True(
-            shippers is ["Rask.Cqrs"],
-            $"{analyzerDll} must be packed by Rask.Cqrs and nothing else, but is packed by: "
+            shippers is ["Rask.Core"],
+            $"{analyzerDll} must be packed by Rask.Core (the Rask package) and nothing else, but is packed by: "
             + (shippers.Count == 0 ? "(nothing)" : string.Join(", ", shippers)));
+    }
+
+    // A project file and the repository files it imports — Rask.Core packs its analyzers through src/RaskAnalyzerPack.targets.
+    private static IEnumerable<XDocument> WithImports(string csprojPath)
+    {
+        var project = XDocument.Load(csprojPath);
+        yield return project;
+        foreach (var import in project.Descendants("Import"))
+        {
+            var imported = Path.GetFullPath(Path.Combine(
+                Path.GetDirectoryName(csprojPath)!, (import.Attribute("Project")?.Value ?? string.Empty).Replace('\\', Path.DirectorySeparatorChar)));
+            if (!imported.Contains("$(", StringComparison.Ordinal) && File.Exists(imported))
+            {
+                yield return XDocument.Load(imported);
+            }
+        }
     }
 
     private static Dictionary<string, string> SourceProjects() =>

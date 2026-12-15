@@ -581,7 +581,7 @@
       <!-- SourcePath is captured now because the conditions below batch on %(Filename), and a
            property assignment cannot reach %(FullPath) and %(Filename) of the same item otherwise. -->
       <_RaskAnalyzerCopy Include="@(Analyzer)"
-                         Condition=" '%(Filename)' == 'Rask.Generators' Or '%(Filename)' == 'Rask.Generators.CodeFixes' ">
+                         Condition=" '%(Filename)' == 'Rask.Generators' Or '%(Filename)' == 'Rask.Generators.CodeFixes' Or '%(Filename)' == 'Rask.Batteries.Generators' ">
         <SourcePath>%(FullPath)</SourcePath>
       </_RaskAnalyzerCopy>
     </ItemGroup>
@@ -597,6 +597,7 @@
     <PropertyGroup>
       <_RaskGeneratorPath Condition=" '$(_RaskGeneratorPath)' == '' And '%(_RaskAnalyzerCopy.Filename)' == 'Rask.Generators' ">%(_RaskAnalyzerCopy.SourcePath)</_RaskGeneratorPath>
       <_RaskCodeFixesPath Condition=" '$(_RaskCodeFixesPath)' == '' And '%(_RaskAnalyzerCopy.Filename)' == 'Rask.Generators.CodeFixes' ">%(_RaskAnalyzerCopy.SourcePath)</_RaskCodeFixesPath>
+      <_RaskBatteriesPath Condition=" '$(_RaskBatteriesPath)' == '' And '%(_RaskAnalyzerCopy.Filename)' == 'Rask.Batteries.Generators' ">%(_RaskAnalyzerCopy.SourcePath)</_RaskBatteriesPath>
     </PropertyGroup>
 
     <ItemGroup>
@@ -606,6 +607,7 @@
     <ItemGroup>
       <Analyzer Include="$(_RaskGeneratorPath)" Condition=" '$(_RaskGeneratorPath)' != '' "/>
       <Analyzer Include="$(_RaskCodeFixesPath)" Condition=" '$(_RaskCodeFixesPath)' != '' "/>
+      <Analyzer Include="$(_RaskBatteriesPath)" Condition=" '$(_RaskBatteriesPath)' != '' "/>
     </ItemGroup>
 
   </Target>

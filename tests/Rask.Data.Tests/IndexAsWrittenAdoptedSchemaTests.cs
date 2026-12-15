@@ -1,7 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
-using Rask.Cqrs;
 
 namespace Rask.Data.Tests;
 
@@ -29,7 +28,7 @@ public sealed class IndexAsWrittenAdoptedSchemaTests : IAsyncLifetime
     {
         var connection = _sqlite.ConnectionString;
         var services = new ServiceCollection();
-        services.AddRaskCqrs();
+        services.AddRaskEvents();
         services.AddRaskData<DomainContext>();
         services.AddDeclaredRuleChecks();
         services.AddDbContextFactory<DomainContext>((sp, o) => o

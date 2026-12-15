@@ -85,7 +85,7 @@ public partial class InverseCollectionNameTests
 
     private static GeneratorRun Run(string source) =>
         GeneratorHarness.Run(
-            source, new ReadModelGenerator(), "Rask.Data", "Rask.Cqrs", "Microsoft.EntityFrameworkCore");
+            source, new ReadModelGenerator(), "Rask.Data", "Rask.Core", "Microsoft.EntityFrameworkCore");
 
     private static List<string> Collections(string face) =>
         [.. CollectionProperty().Matches(face).Select(static m => m.Groups[1].Value)];

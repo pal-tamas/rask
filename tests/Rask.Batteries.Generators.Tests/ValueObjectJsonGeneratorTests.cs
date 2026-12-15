@@ -40,7 +40,7 @@ public sealed class ValueObjectJsonGeneratorTests
         """;
 
     private static readonly Lazy<GeneratorRun> Generated = new(static () =>
-        GeneratorHarness.Run(Values, [new ValueObjectFactoryGenerator()], "Rask.Data", "Rask.Cqrs", "Rask.Wire"));
+        GeneratorHarness.Run(Values, [new ValueObjectFactoryGenerator()], "Rask.Data", "Rask.Core", "Rask.Wire"));
 
     [Theory]
     [InlineData("DriverName", "string", "global::Rask.Wire.WireJson.ReadString(ref reader, property) ?? throw")]

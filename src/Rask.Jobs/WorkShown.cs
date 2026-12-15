@@ -17,7 +17,7 @@ internal static class WorkShown
         var all = work as IReadOnlyCollection<WorkReported> ?? [.. work];
         var running = all.Where(w => !w.HasEnded).OrderByDescending(w => w.Id).ToList();
         var open = running.Where(w => w.Batch is not null).Select(w => w.Batch!.Value).ToHashSet();
-        var ended = all.Where(w => w.HasEnded).OrderByDescending(w => w.At).ToList();
+        var ended = all.Where(w => w.HasEnded).OrderByDescending(w => w.At.Utc).ToList();
         var kept = ended
             .Where(w => w.Batch is not { } batch || !open.Contains(batch))
             .GroupBy(w => w.Batch is { } batch ? (object)batch : w.Id)

@@ -22,7 +22,7 @@ public class SystemClockCodeFixTests
 
     private static Task<string> Fix(string source) =>
         CodeFixHarness.ApplyAnalyzerFixAsync(
-            new SystemClockAnalyzer(), new SystemClockCodeFixProvider(), "RASK140", source, "Rask.Data", "Rask.Cqrs", "Rask.Wire");
+            new SystemClockAnalyzer(), new SystemClockCodeFixProvider(), "RASK140", source, "Rask.Data", "Rask.Wire");
 
     [Theory]
     [InlineData("public void Stamp() => Stamped = DateTime.Now;", "Stamped = Clock.Now.UtcDateTime;")]
@@ -58,7 +58,7 @@ public class SystemClockCodeFixTests
         var source = Source("public DateTime? Local(DateTime? at) => at?.ToLocalTime();");
 
         var offered = await CodeFixHarness.IsAnalyzerFixOfferedAsync(
-            new SystemClockAnalyzer(), new SystemClockCodeFixProvider(), "RASK140", source, "Rask.Data", "Rask.Cqrs", "Rask.Wire");
+            new SystemClockAnalyzer(), new SystemClockCodeFixProvider(), "RASK140", source, "Rask.Data", "Rask.Wire");
 
         Assert.False(offered);
     }

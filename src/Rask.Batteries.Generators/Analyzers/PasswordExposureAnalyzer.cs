@@ -20,7 +20,7 @@ namespace Rask.Batteries.Generators.Analyzers;
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class PasswordExposureAnalyzer : DiagnosticAnalyzer
 {
-    private const string Cqrs = "Rask.Cqrs";
+    private const string EventsNamespace = "Rask";
     private const int MaxDepth = 6;
 
     private static readonly DiagnosticDescriptor Rask176 = new(
@@ -64,7 +64,7 @@ public sealed class PasswordExposureAnalyzer : DiagnosticAnalyzer
     private static IEnumerable<(ITypeSymbol Outward, string Through)> Outward(INamedTypeSymbol type)
     {
         if (type.TypeKind != TypeKind.Interface &&
-            type.AllInterfaces.Any(static i => i.MetadataName is "IEvent" && i.ContainingNamespace?.ToDisplayString() is Cqrs))
+            type.AllInterfaces.Any(static i => i.MetadataName is "IEvent" && i.ContainingNamespace?.ToDisplayString() is EventsNamespace))
         {
             yield return (type, "IEvent");
         }

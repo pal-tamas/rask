@@ -1,23 +1,22 @@
 using BenchmarkDotNet.Attributes;
 using Microsoft.Extensions.DependencyInjection;
-using Rask.Cqrs;
 
 namespace Rask.Benchmarks;
 
-// Measures the per-publish cost of the reflection-free Rask.Cqrs event fan-out: one event to two handlers.
+// Measures the per-publish cost of the reflection-free event fan-out (Rask.Core's Events): one event to two handlers.
 // Allocations here are the registry lookup and the handlers' resolution; there is no reflection or MakeGenericType
 // on the path.
 [MemoryDiagnoser]
 public class CqrsDispatchBenchmarks
 {
-    private IDispatcher _dispatcher;
+    private IEvents _dispatcher;
 
     [GlobalSetup]
     public void Setup()
     {
         var services = new ServiceCollection();
-        services.AddRaskCqrs();
-        _dispatcher = services.BuildServiceProvider().GetRequiredService<IDispatcher>();
+        services.AddRaskEvents();
+        _dispatcher = services.BuildServiceProvider().GetRequiredService<IEvents>();
     }
 
     [Benchmark]

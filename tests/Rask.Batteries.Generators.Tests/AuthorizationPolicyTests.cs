@@ -152,7 +152,7 @@ public class AuthorizationPolicyTests
         GeneratorHarness.Run(
             source,
             [new AuthorizationPolicyGenerator(), new OperationGenerator()],
-            "Rask.Data", "Rask.Wire", "Rask.Cqrs", "Microsoft.EntityFrameworkCore", "Microsoft.EntityFrameworkCore.Relational",
+            "Rask.Data", "Rask.Wire", "Rask.Core", "Microsoft.EntityFrameworkCore", "Microsoft.EntityFrameworkCore.Relational",
             "Microsoft.AspNetCore.Authorization", "Microsoft.Extensions.Options", "Microsoft.Extensions.DependencyInjection.Abstractions");
 
     private static async Task<IReadOnlyList<Diagnostic>> Analyze(string source) =>

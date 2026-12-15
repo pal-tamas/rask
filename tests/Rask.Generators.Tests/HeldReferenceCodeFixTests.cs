@@ -75,16 +75,16 @@ public class HeldReferenceCodeFixTests
 
     private static Task<string> Fix(string id, string source) =>
         CodeFixHarness.ApplyAnalyzerFixAsync(
-            new HeldReferenceAnalyzer(), new HeldReferenceCodeFixProvider(), id, source, "Rask.Data", "Rask.Cqrs", "Rask.Wire");
+            new HeldReferenceAnalyzer(), new HeldReferenceCodeFixProvider(), id, source, "Rask.Data", "Rask.Wire");
 
     private static Task<string> FixAll(string id, string source) =>
         CodeFixHarness.ApplyAnalyzerFixAllAsync(
             new HeldReferenceAnalyzer(), new HeldReferenceCodeFixProvider(), id, source,
-            "Rask.Data", "Rask.Cqrs", "Rask.Wire", "Microsoft.EntityFrameworkCore", "Microsoft.EntityFrameworkCore.Relational");
+            "Rask.Data", "Rask.Wire", "Microsoft.EntityFrameworkCore", "Microsoft.EntityFrameworkCore.Relational");
 
     private static Task<bool> Offered(string id, string source) =>
         CodeFixHarness.IsAnalyzerFixOfferedAsync(
-            new HeldReferenceAnalyzer(), new HeldReferenceCodeFixProvider(), id, source, "Rask.Data", "Rask.Cqrs", "Rask.Wire");
+            new HeldReferenceAnalyzer(), new HeldReferenceCodeFixProvider(), id, source, "Rask.Data", "Rask.Wire");
 
     [Fact]
     public async Task The_RASK269_fix_turns_a_stored_typed_id_into_the_reference_its_assignments_and_its_reads_alike()

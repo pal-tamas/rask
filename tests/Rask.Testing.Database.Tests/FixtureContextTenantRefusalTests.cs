@@ -1,5 +1,4 @@
 using Microsoft.EntityFrameworkCore;
-using Rask.Cqrs;
 using Rask.Testing.Fixture.Pumps;
 
 namespace Rask.Testing.Database.Tests;

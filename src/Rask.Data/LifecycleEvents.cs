@@ -1,7 +1,6 @@
 using System.Collections.Concurrent;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
-using Rask.Cqrs;
 
 namespace Rask.Data;
 
@@ -73,7 +72,7 @@ public static class LifecycleEvents
             }
 
             var seen = _any;
-            var registry = CqrsRegistry.Version;
+            var registry = EventRegistry.Version;
             if (seen.Registry == registry && seen.Registered == ByAggregate.Count)
             {
                 return seen.Any;
@@ -87,9 +86,9 @@ public static class LifecycleEvents
 
     /// <summary>Whether <paramref name="lifecycleEvent" /> is heard: handled, or recorded by a test's fake.</summary>
     internal static bool Wanted(Type? lifecycleEvent) =>
-        lifecycleEvent is not null && (Events.Recording || CqrsRegistry.IsHandled(lifecycleEvent));
+        lifecycleEvent is not null && (Events.Recording || EventRegistry.IsHandled(lifecycleEvent));
 
-    private static bool Handled(Type? lifecycleEvent) => lifecycleEvent is not null && CqrsRegistry.IsHandled(lifecycleEvent);
+    private static bool Handled(Type? lifecycleEvent) => lifecycleEvent is not null && EventRegistry.IsHandled(lifecycleEvent);
 
     /// <summary>Records that <paramref name="e" /> was made before the store keyed <paramref name="aggregate" />.</summary>
     internal static void MadeBeforeKey(IEvent e, object aggregate, Func<object, IEvent> remake) =>

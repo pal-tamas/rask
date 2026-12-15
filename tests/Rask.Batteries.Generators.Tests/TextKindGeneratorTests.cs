@@ -42,7 +42,7 @@ public class TextKindGeneratorTests
         GeneratorHarness.Run(
             Source,
             [new ValueObjectFactoryGenerator(), new ModelInputGenerator()],
-            ["Rask.Data", "Rask.Cqrs", "Rask.Wire", "Microsoft.EntityFrameworkCore"]);
+            ["Rask.Data", "Rask.Core", "Rask.Wire", "Microsoft.EntityFrameworkCore"]);
 
     [Theory]
     [InlineData("ContactEmail", Kind + ".Text, MaxLength: 200) { Input = global::Rask.Core.InputType.Email, AutoComplete = \"email\" });")]
@@ -109,7 +109,7 @@ public class TextKindGeneratorTests
             public partial record Loose(string Value) : Email(Value);
             """,
             [new ValueObjectFactoryGenerator()],
-            ["Rask.Data", "Rask.Cqrs", "Rask.Wire"]);
+            ["Rask.Data", "Rask.Core", "Rask.Wire"]);
 
         var diagnostic = Assert.Single(run.Diagnostics, d => d.Id == "RASK129");
 
@@ -126,7 +126,7 @@ public class TextKindGeneratorTests
             public sealed record LooseTaxNumber(string Value) : TaxNumber(Value, Region: "HU");
             """,
             [new ValueObjectFactoryGenerator()],
-            ["Rask.Data", "Rask.Cqrs", "Rask.Wire"]);
+            ["Rask.Data", "Rask.Core", "Rask.Wire"]);
 
         var diagnostic = Assert.Single(run.Diagnostics, d => d.Id == "RASK129");
 
@@ -154,7 +154,7 @@ public class TextKindGeneratorTests
             public sealed record LooseAccount(string Value) : Iban(Value, Region: "HU");
             """,
             [new ValueObjectFactoryGenerator()],
-            ["Rask.Data", "Rask.Cqrs", "Rask.Wire"]);
+            ["Rask.Data", "Rask.Core", "Rask.Wire"]);
 
         var diagnostic = Assert.Single(run.Diagnostics, d => d.Id == "RASK129");
 

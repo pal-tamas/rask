@@ -157,7 +157,7 @@ public sealed class JobsHarness : IAsyncDisposable
     ///     the test keeps itself; null gives this harness a database of its own, in memory.
     /// </param>
     /// <param name="services">Extra registrations for the container.</param>
-    /// <param name="dispatcher">Whether the container has Rask.Cqrs' dispatcher; a job runs without it.</param>
+    /// <param name="dispatcher">Whether the container has Rask's events (AddRaskEvents); a job runs without them.</param>
     public JobsHarness(
         Action<JobsOptions>? configure = null, DateTimeOffset? start = null, string? connectionString = null,
         Action<IServiceCollection>? services = null, bool dispatcher = true)
@@ -189,7 +189,7 @@ public sealed class JobsHarness : IAsyncDisposable
         services.AddSingleton<TimeProvider>(Clock); // registered first so AddRaskJobs' TryAddSingleton keeps it
         if (dispatcher)
         {
-            services.AddRaskCqrs();
+            services.AddRaskEvents();
         }
 
         services.AddRaskJobs<JobsDbContext>(o =>

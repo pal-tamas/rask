@@ -19,7 +19,7 @@ public class DomainTimeCodeFixTests
 
     private static Task<string> Fix(string source, string key) =>
         CodeFixHarness.ApplyNamedAnalyzerFixAsync(
-            new DomainTimeAnalyzer(), new DomainTimeCodeFixProvider(), "RASK147", source, key, "Rask.Data", "Rask.Cqrs", "Rask.Wire");
+            new DomainTimeAnalyzer(), new DomainTimeCodeFixProvider(), "RASK147", source, key, "Rask.Data", "Rask.Wire");
 
     [Fact]
     public async Task The_RASK147_Moment_fix_declares_a_moment_record_and_types_the_member_as_it()
@@ -50,7 +50,7 @@ public class DomainTimeCodeFixTests
         var source = Source("public DateTime FueledAt { get; private set; }") + "\npublic sealed class DeliveryFueledAt;\n";
 
         var offered = await CodeFixHarness.IsAnalyzerFixOfferedAsync(
-            new DomainTimeAnalyzer(), new DomainTimeCodeFixProvider(), "RASK147", source, "Rask.Data", "Rask.Cqrs", "Rask.Wire");
+            new DomainTimeAnalyzer(), new DomainTimeCodeFixProvider(), "RASK147", source, "Rask.Data", "Rask.Wire");
 
         Assert.False(offered);
     }

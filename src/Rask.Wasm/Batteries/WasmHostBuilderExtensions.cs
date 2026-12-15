@@ -1,6 +1,5 @@
 using System.Runtime.CompilerServices;
 using Microsoft.Extensions.DependencyInjection;
-using Rask.Cqrs;
 using Rask.Wasm;
 
 namespace Rask;
@@ -58,12 +57,8 @@ public static class WasmHostBuilderExtensions
     {
         var options = Options.TryGetValue(host, out var configured) ? configured : new RaskWasmOptions();
 
-        if (!options.Cqrs.Enabled)
-        {
-            return;
-        }
-
-        services.AddRaskCqrs();
+        // Events are always on: a browser app publishes and hears them as a server app does.
+        services.AddRaskEvents();
 
         // [OffThread] calls go to a worker of their own; an app that makes none never starts it.
         OffThreadWiring.Add(services, options.OffThread);

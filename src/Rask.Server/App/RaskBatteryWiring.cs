@@ -16,7 +16,6 @@ using Rask.Caching;
 using Rask.Core.Browser;
 using Rask.Core.Forms;
 using Rask.Core.Live;
-using Rask.Cqrs;
 using Rask.Dashboard;
 using Rask.Data;
 using Rask.Jobs;
@@ -93,9 +92,9 @@ internal static class RaskBatteryWiring
         var services = builder.Services;
 
         var provider = ApplyConfiguration(builder, options);
-        WireMediator(services);
+        WireEvents(services);
 
-        // The mediator is always on, so whether there is a database is the Data battery's alone.
+        // Events are always on, so whether there is a database is the Data battery's alone.
         var data = options.Data.Enabled;
         RefuseOwnershipWithoutData(options, data);
         if (data)
@@ -150,7 +149,7 @@ internal static class RaskBatteryWiring
 
     private static RaskDatabaseProvider ApplyConfiguration(WebApplicationBuilder builder, RaskAppOptions options)
     {
-        // Read while services are registered, like Rask:Cqrs, because it decides which services exist: where the log is
+        // Read while services are registered, like Rask:Events, because it decides which services exist: where the log is
         // kept, whether snapshots run. Read before the defaults go in, which name no provider.
         var provider = RaskDatabase.Provider(builder.Configuration);
         if (options.Data.Enabled)
@@ -174,10 +173,10 @@ internal static class RaskBatteryWiring
         return provider;
     }
 
-    private static void WireMediator(IServiceCollection services)
+    private static void WireEvents(IServiceCollection services)
     {
         // Events, and the check a job's payload passes at Jobs.Enqueue: its DataAnnotations and its AbstractValidator<T>.
-        services.AddRaskCqrs();
+        services.AddRaskEvents();
         services.AddRaskPayloadValidation();
     }
 

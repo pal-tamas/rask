@@ -12,7 +12,7 @@ namespace Rask;
 // [ModuleInitializer] the generator emits into the app assembly, so nothing here scans assemblies and
 // nothing reflects — which is what lets a WebAssembly app keep this and still publish trimmed.
 //
-// Storage mirrors CqrsRegistry deliberately: a volatile dictionary rebuilt wholesale under a lock, so a
+// Storage mirrors EventRegistry deliberately: a volatile dictionary rebuilt wholesale under a lock, so a
 // lookup racing a hot-reload refresh sees either the old table or the new one and never a half-built
 // one; and Replace is keyed by a group object so re-running one assembly's registration REPLACES that
 // assembly's entries rather than appending to them, which is what makes deleting the last validator in
@@ -161,7 +161,7 @@ public static class RaskValidators
         return registry.States(modelType) && registry.Entries(modelType).Any(static e => e.Projection is not null);
     }
 
-    // Manual registrations are applied LAST so they replace the generated ones, the same ordering CqrsRegistry uses.
+    // Manual registrations are applied LAST so they replace the generated ones, the same ordering EventRegistry uses.
     private static void Rebuild()
     {
         _registry = Registry.Of(Groups.Values.SelectMany(static group => group), Manual);

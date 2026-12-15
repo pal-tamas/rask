@@ -8,8 +8,8 @@ Rask.Data.Aggregate<TId>
 Rask.Data.Aggregate<TId>.Aggregate() -> void
 Rask.Data.Aggregate<TId>.ClearDomainEvents() -> void
 Rask.Data.Aggregate<TId>.DeletedAt.get -> Rask.Values.Timestamp?
-Rask.Data.Aggregate<TId>.DomainEvents.get -> System.Collections.Generic.IReadOnlyList<Rask.Cqrs.IEvent!>!
-Rask.Data.Aggregate<TId>.Raise(Rask.Cqrs.IEvent! domainEvent) -> void
+Rask.Data.Aggregate<TId>.DomainEvents.get -> System.Collections.Generic.IReadOnlyList<Rask.IEvent!>!
+Rask.Data.Aggregate<TId>.Raise(Rask.IEvent! domainEvent) -> void
 Rask.Data.Aggregate<TId>.Version.get -> int
 Rask.Data.AggregatePolicy
 Rask.Data.AggregatePolicy.Off = 0 -> Rask.Data.AggregatePolicy
@@ -54,7 +54,7 @@ Rask.Data.IAggregate
 Rask.Data.IEntity
 Rask.Data.IHasDomainEvents
 Rask.Data.IHasDomainEvents.ClearDomainEvents() -> void
-Rask.Data.IHasDomainEvents.DomainEvents.get -> System.Collections.Generic.IReadOnlyList<Rask.Cqrs.IEvent!>!
+Rask.Data.IHasDomainEvents.DomainEvents.get -> System.Collections.Generic.IReadOnlyList<Rask.IEvent!>!
 Rask.Data.IPrincipalSource
 Rask.Data.IPrincipalSource.Current.get -> System.Security.Claims.ClaimsPrincipal?
 Rask.Data.IReadModel
@@ -612,8 +612,8 @@ Rask.Data.Changes<TAggregate>.Changes(System.Collections.Generic.IReadOnlyList<s
 Rask.Data.Changes<TAggregate>.Has(System.Linq.Expressions.Expression<System.Func<TAggregate!, object?>!>! member) -> bool
 Rask.Data.Changes<TAggregate>.Was<TValue>(System.Linq.Expressions.Expression<System.Func<TAggregate!, TValue>!>! member) -> TValue
 Rask.Data.LifecycleEvents
-static Rask.Data.LifecycleEvents.Keyed(Rask.Cqrs.IEvent! e) -> Rask.Cqrs.IEvent!
-static Rask.Data.LifecycleEvents.Register(System.Type! aggregate, System.Type? created, System.Func<object!, Rask.Cqrs.IEvent!>? create, System.Type? updated, System.Func<object!, System.Collections.Generic.IReadOnlyList<string!>!, System.Collections.Generic.IReadOnlyDictionary<string!, object?>!, Rask.Cqrs.IEvent!>? update, System.Type? deleted, System.Func<object!, object?, Rask.Cqrs.IEvent!>? delete) -> void
+static Rask.Data.LifecycleEvents.Keyed(Rask.IEvent! e) -> Rask.IEvent!
+static Rask.Data.LifecycleEvents.Register(System.Type! aggregate, System.Type? created, System.Func<object!, Rask.IEvent!>? create, System.Type? updated, System.Func<object!, System.Collections.Generic.IReadOnlyList<string!>!, System.Collections.Generic.IReadOnlyDictionary<string!, object?>!, Rask.IEvent!>? update, System.Type? deleted, System.Func<object!, object?, Rask.IEvent!>? delete) -> void
 static Rask.Data.GeneratedOperations.Build<TAggregate>(string! operation, Microsoft.AspNetCore.Authorization.IAuthorizeData![]? rule, string? manyAggregates, System.Func<System.Threading.Tasks.Task<TAggregate!>!>! build, Rask.Data.GivenIds? given, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TAggregate!>!
 static Rask.Data.GeneratedOperations.Authorized<TAggregate>(System.Collections.Generic.IReadOnlyDictionary<string!, Microsoft.AspNetCore.Authorization.IAuthorizeData![]!>! rules) -> void
 static Rask.Data.LifecycleEvents.AggregateOf(System.Type! eventType) -> System.Type?

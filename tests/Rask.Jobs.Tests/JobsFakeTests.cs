@@ -268,7 +268,7 @@ public sealed class JobsFakeTests
         var services = new ServiceCollection();
         services.AddSingleton(recorder);
         services.AddSingleton(new Gate());
-        services.AddRaskCqrs();
+        services.AddRaskEvents();
         return services.BuildServiceProvider();
     }
 }

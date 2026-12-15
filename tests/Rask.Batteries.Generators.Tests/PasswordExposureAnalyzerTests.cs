@@ -11,7 +11,7 @@ public class PasswordExposureAnalyzerTests
     private const string Values = """
         using System;
         using System.Collections.Generic;
-        using Rask.Cqrs;
+        using Rask;
         using Rask.Data;
         using Rask.Values;
         namespace Shop;

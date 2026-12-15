@@ -147,7 +147,7 @@ public sealed class JobOutcomeTests
     [Fact]
     public async Task The_fake_ends_a_refused_job_failed_without_a_throw_and_an_awaited_one_throws_its_words()
     {
-        await using var services = new ServiceCollection().AddRaskCqrs()
+        await using var services = new ServiceCollection().AddRaskEvents()
             .AddSingleton(new Recorder()).BuildServiceProvider();
         using var ambient = Ambient.Enter(services);
         using var jobs = Jobs.Fake();

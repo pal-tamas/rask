@@ -57,7 +57,7 @@ public sealed partial class LlmsTextTests
     {
         var twin = LlmsText.Twin(
             "See [routing](routing.md#route-parameters), [the readme](../README.md), [the index](README.md), "
-            + "[the tests](../tests/Rask.Cqrs.Tests \"the suite\"), [the kit](/docs/ui/actions) and "
+            + "[the tests](../tests/Rask.Tests \"the suite\"), [the kit](/docs/ui/actions) and "
             + "[elsewhere](https://example.com/x.md).\n"
             + "\n[ref]: cqrs.md#behaviors\n",
             "sqlite.md");
@@ -70,7 +70,7 @@ public sealed partial class LlmsTextTests
         Assert.Contains("](https://github.com/pal-tamas/rask/blob/main/README.md)", twin, StringComparison.Ordinal);
         Assert.Contains("](https://github.com/pal-tamas/rask/blob/main/docs/README.md)", twin, StringComparison.Ordinal);
         Assert.Contains(
-            "](https://github.com/pal-tamas/rask/blob/main/tests/Rask.Cqrs.Tests \"the suite\")",
+            "](https://github.com/pal-tamas/rask/blob/main/tests/Rask.Tests \"the suite\")",
             twin,
             StringComparison.Ordinal);
 
@@ -128,7 +128,7 @@ public sealed partial class LlmsTextTests
     public void No_published_twin_keeps_a_link_that_only_resolves_in_the_repository()
     {
         // Over the real docs rather than a sample, because the docs are where the link shapes nobody thought
-        // of live. It checked ".md" targets only, and so could not see ../tests/Rask.Cqrs.Tests and a dozen
+        // of live. It checked ".md" targets only, and so could not see ../tests/Rask.Tests and a dozen
         // links like it — served from /docs/guides/, every one of them 404s. Any relative or site-rooted link
         // left in prose is a failure; code is exempt, for the reason the twin leaves it alone.
         var leftovers = new List<string>();

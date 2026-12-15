@@ -13,6 +13,6 @@ internal static class CqrsGeneratorFixture
         GeneratorHarness.Run(
             source,
             new CqrsDispatchGenerator(),
-            "Rask.Cqrs",
+            "Rask.Core",
             "Microsoft.Extensions.DependencyInjection.Abstractions");
 }

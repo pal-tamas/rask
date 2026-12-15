@@ -5,7 +5,7 @@ public sealed class CqrsDispatchGeneratorTests
     private const string Preamble = """
         using System.Threading;
         using System.Threading.Tasks;
-        using Rask.Cqrs;
+        using Rask;
         namespace Demo;
         """;
 
@@ -23,10 +23,10 @@ public sealed class CqrsDispatchGeneratorTests
         Assert.Empty(run.GeneratedCompileErrors());
         var source = run.GeneratedSource("__RaskCqrsRegistry");
         Assert.Contains("[global::System.Runtime.CompilerServices.ModuleInitializer]", source);
-        Assert.Contains("(typeof(global::Demo.Placed), global::Rask.Cqrs.GeneratedDispatch.Publish<global::Demo.Placed>)", source);
+        Assert.Contains("(typeof(global::Demo.Placed), global::Rask.GeneratedDispatch.Publish<global::Demo.Placed>)", source);
         Assert.Contains("DynamicDependency", source);
         Assert.Contains("typeof(global::Demo.PlacedHandler)", source);
-        Assert.Contains("global::Rask.Cqrs.IEventHandler<global::Demo.Placed>", source);
+        Assert.Contains("global::Rask.IEventHandler<global::Demo.Placed>", source);
     }
 
     [Fact]
@@ -43,7 +43,7 @@ public sealed class CqrsDispatchGeneratorTests
         var source = run.GeneratedSource("__RaskCqrsRegistry");
 
         Assert.Empty(run.GeneratedCompileErrors());
-        Assert.Contains("global::Rask.Cqrs.GeneratedDispatch.Publish<global::Demo.Placed>", source, StringComparison.Ordinal);
+        Assert.Contains("global::Rask.GeneratedDispatch.Publish<global::Demo.Placed>", source, StringComparison.Ordinal);
         Assert.DoesNotContain("private static global::System.Threading.Tasks.Task __", source, StringComparison.Ordinal);
         Assert.DoesNotContain("ReplaceRequests", source, StringComparison.Ordinal);
         Assert.DoesNotContain("ReplaceAuthorization", source, StringComparison.Ordinal);
@@ -63,8 +63,8 @@ public sealed class CqrsDispatchGeneratorTests
         Assert.Empty(run.GeneratedCompileErrors());
         var source = run.GeneratedSource("__RaskCqrsRegistry");
         Assert.Contains("ReplaceDurableHandlers(typeof(__RaskCqrsRegistry)", source);
-        Assert.Contains("(typeof(global::Demo.Placed), typeof(global::Demo.Receipt), global::Rask.Cqrs.GeneratedDispatch.Durable<global::Demo.Placed, global::Demo.Receipt>)", source);
-        Assert.DoesNotContain("global::Rask.Cqrs.GeneratedDispatch.Publish<global::Demo.Placed>", source);
+        Assert.Contains("(typeof(global::Demo.Placed), typeof(global::Demo.Receipt), global::Rask.GeneratedDispatch.Durable<global::Demo.Placed, global::Demo.Receipt>)", source);
+        Assert.DoesNotContain("global::Rask.GeneratedDispatch.Publish<global::Demo.Placed>", source);
     }
 
     [Fact]
@@ -72,7 +72,7 @@ public sealed class CqrsDispatchGeneratorTests
     {
         var run = CqrsGeneratorFixture.Run("""
             using System.Threading.Tasks;
-            using Rask.Cqrs;
+            using Rask;
             namespace Rask.Core { public abstract class Component { } }
             namespace Demo
             {
@@ -93,7 +93,7 @@ public sealed class CqrsDispatchGeneratorTests
         Assert.Contains("ReplaceListeners(typeof(__RaskCqrsRegistry)", source);
         Assert.Contains("(typeof(global::Demo.OrdersPage), typeof(global::Demo.Placed), static (component, e) =>", source);
         Assert.Contains("typeof(global::Demo.Receipt)", source);
-        Assert.DoesNotContain("typeof(global::Rask.Cqrs.IEventHandler<global::Demo.Placed>), typeof(global::Demo.OrdersPage)", source);
+        Assert.DoesNotContain("typeof(global::Rask.IEventHandler<global::Demo.Placed>), typeof(global::Demo.OrdersPage)", source);
         Assert.DoesNotContain("DynamicallyAccessedMemberTypes.PublicConstructors, typeof(global::Demo.OrdersPage)", source);
     }
 
@@ -130,7 +130,7 @@ public sealed class CqrsDispatchGeneratorTests
 
         Assert.Empty(run.GeneratedCompileErrors());
         var source = run.GeneratedSource("__RaskCqrsRegistry");
-        Assert.Contains("(typeof(global::Demo.Ping), global::Rask.Cqrs.GeneratedDispatch.Publish<global::Demo.Ping>)", source);
+        Assert.Contains("(typeof(global::Demo.Ping), global::Rask.GeneratedDispatch.Publish<global::Demo.Ping>)", source);
         Assert.Contains("TryAddEnumerable", source);
     }
 
@@ -206,7 +206,7 @@ public sealed class CqrsDispatchGeneratorTests
 
         Assert.Empty(run.GeneratedCompileErrors());
         var source = run.GeneratedSource("__RaskCqrsRegistry");
-        Assert.Contains("(typeof(global::Demo.GetValue), global::Rask.Cqrs.GeneratedDispatch.Publish<global::Demo.GetValue>)", source);
+        Assert.Contains("(typeof(global::Demo.GetValue), global::Rask.GeneratedDispatch.Publish<global::Demo.GetValue>)", source);
         Assert.Contains("typeof(global::Demo.GetValueHandler)", source);
     }
 

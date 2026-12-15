@@ -23,7 +23,7 @@ internal static class TestServices
         var sc = new ServiceCollection();
 
         // The app's own registration, exactly as both real hosts call it, rather than a hand-maintained
-        // copy that drifts — a demo ctor-injecting DemoUserProvider/IDispatcher/ITodoStore can't be
+        // copy that drifts — a demo ctor-injecting DemoUserProvider/IEvents/ITodoStore can't be
         // constructed without it. It goes FIRST so every override below re-registers over it and wins
         // (last registration wins for a single resolve). The base address is replaced below too, so the
         // resolver here is never invoked.

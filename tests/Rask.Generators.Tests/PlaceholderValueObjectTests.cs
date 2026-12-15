@@ -78,7 +78,7 @@ public class PlaceholderValueObjectTests
         var source = Source("""public DriverName Driver { get; private set; } = DriverName.Create("Unknown");""");
 
         var fixed_ = await CodeFixHarness.ApplyAnalyzerFixAsync(
-            new PlaceholderValueObjectAnalyzer(), new PlaceholderValueObjectCodeFixProvider(), "RASK150", source, "Rask.Data", "Rask.Cqrs");
+            new PlaceholderValueObjectAnalyzer(), new PlaceholderValueObjectCodeFixProvider(), "RASK150", source, "Rask.Data");
 
         Assert.Contains("public DriverName Driver { get; private set; }\n", fixed_.ReplaceLineEndings("\n"), StringComparison.Ordinal);
         Assert.Contains("public DriverName Name { get; private set; } = DriverName.Create(\"Unknown\");", fixed_, StringComparison.Ordinal);
@@ -90,7 +90,7 @@ public class PlaceholderValueObjectTests
         var source = Source("""public DriverName Driver { get; set; } = DriverName.Create("Unknown");""");
 
         var fixed_ = await CodeFixHarness.ApplyAnalyzerFixAsync(
-            new PlaceholderValueObjectAnalyzer(), new PlaceholderValueObjectCodeFixProvider(), "RASK150", source, "Rask.Data", "Rask.Cqrs");
+            new PlaceholderValueObjectAnalyzer(), new PlaceholderValueObjectCodeFixProvider(), "RASK150", source, "Rask.Data");
 
         Assert.Contains("public DriverName Driver { get; set; } = null!;", fixed_, StringComparison.Ordinal);
     }

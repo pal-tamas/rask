@@ -1,6 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
 using Rask.Core;
-using Rask.Cqrs;
 using Rask.Server.E2E.Tests.Infrastructure;
 using Rask.Site.E2E.Tests.Infrastructure;
 using static Microsoft.Playwright.Assertions;
@@ -17,7 +16,7 @@ public sealed class LiveEventListenerTests(PlaywrightFixture playwright) : IClas
     public async Task An_event_a_timer_publishes_is_drawn_on_the_open_page()
     {
         await using var session = await HookSession.OpenAsync<TickerPage>(
-            playwright, services: static services => services.AddRaskCqrs(), journey: nameof(LiveEventListenerTests));
+            playwright, services: static services => services.AddRaskEvents(), journey: nameof(LiveEventListenerTests));
         var page = session.Page;
 
         await session.StepAsync("three ticks published from the thread pool are drawn with no click", async () =>
@@ -32,7 +31,7 @@ public sealed class LiveEventListenerTests(PlaywrightFixture playwright) : IClas
 public sealed record Ticked(int Number) : IEvent;
 
 /// <summary>Starts a timer that publishes three ticks from the thread pool, and counts the ticks it hears.</summary>
-public sealed partial class TickerPage(IDispatcher dispatcher) : Component, IEventHandler<Ticked>, IDisposable
+public sealed partial class TickerPage(IEvents dispatcher) : Component, IEventHandler<Ticked>, IDisposable
 {
     private Timer? _timer;
     private int _published;

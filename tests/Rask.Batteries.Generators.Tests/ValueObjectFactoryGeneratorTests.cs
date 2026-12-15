@@ -58,7 +58,7 @@ public class ValueObjectFactoryGeneratorTests
         GeneratorHarness.Run(
             Usings + source,
             [new ValueObjectFactoryGenerator(), new ModelInputGenerator()],
-            ["Rask.Data", "Rask.Cqrs", "Rask.Wire", "Microsoft.EntityFrameworkCore", .. extra]);
+            ["Rask.Data", "Rask.Core", "Rask.Wire", "Microsoft.EntityFrameworkCore", .. extra]);
 
     [Theory]
     [InlineData("DriverName")]
@@ -224,7 +224,7 @@ public class ValueObjectFactoryGeneratorTests
         var run = GeneratorHarness.Run(
             source,
             [new ValueObjectFactoryGenerator(), new ModelInputGenerator()],
-            ["Rask.Data", "Rask.Cqrs", "Rask.Wire", "Microsoft.EntityFrameworkCore"]);
+            ["Rask.Data", "Rask.Core", "Rask.Wire", "Microsoft.EntityFrameworkCore"]);
 
         Assert.Empty(run.GeneratedCompileErrors());
         Assert.Contains("__Draft", run.GeneratedSource("Window.Value.g.cs"), StringComparison.Ordinal);
@@ -311,7 +311,7 @@ public class ValueObjectFactoryGeneratorTests
         var run = GeneratorHarness.Run(
             Usings + ValueObjects + Holder,
             [new ValueObjectFactoryGenerator(), new ModelRegistryGenerator()],
-            ["Rask.Data", "Rask.Cqrs", "Rask.Wire", "Microsoft.EntityFrameworkCore"]);
+            ["Rask.Data", "Rask.Core", "Rask.Wire", "Microsoft.EntityFrameworkCore"]);
 
         var registry = run.GeneratedSource("ModelRegistry");
 
@@ -399,7 +399,7 @@ public class ValueObjectFactoryGeneratorTests
             }
             """,
             new ValueObjectFactoryGenerator(),
-            ["Rask.Data", "Rask.Cqrs"],
+            ["Rask.Data", "Rask.Core"],
             "Rask.Core", "Rask.Wire");
 
         var plate = run.GeneratedSource("Plate.Value.g.cs");
@@ -804,7 +804,7 @@ public class ValueObjectFactoryGeneratorTests
                 }
                 """,
             [new ValueObjectFactoryGenerator(), new ModelRegistryGenerator()],
-            ["Rask.Data", "Rask.Cqrs", "Rask.Wire", "Microsoft.EntityFrameworkCore"]);
+            ["Rask.Data", "Rask.Core", "Rask.Wire", "Microsoft.EntityFrameworkCore"]);
 
         var range = run.GeneratedSource("RefundPeriod.Value.g.cs");
         var registry = run.GeneratedSource("__RaskModelRegistry");

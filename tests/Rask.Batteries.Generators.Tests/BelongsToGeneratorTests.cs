@@ -61,7 +61,7 @@ public class BelongsToGeneratorTests
             source,
             [new BelongsToGenerator(), new ModelInputGenerator(), new ModelRegistryGenerator(), new ReadModelGenerator()],
             "Rask.Data",
-            "Rask.Cqrs",
+            "Rask.Core",
             "Microsoft.EntityFrameworkCore");
 
     private static IEnumerable<string> Rask194(GeneratorRun run) =>

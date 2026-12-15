@@ -40,7 +40,7 @@ public class FactoryEntryCodeFixTests
 
     private static Task<string> Fix(string source) =>
         CodeFixHarness.ApplyAnalyzerFixAsync(
-            new ContextWriteAnalyzer(), new FactoryEntryCodeFixProvider(), "RASK133", source, "Rask.Data", "Rask.Cqrs", "Rask.Wire",
+            new ContextWriteAnalyzer(), new FactoryEntryCodeFixProvider(), "RASK133", source, "Rask.Data", "Rask.Wire",
             "Microsoft.EntityFrameworkCore");
 
     [Theory]
@@ -65,7 +65,7 @@ public class FactoryEntryCodeFixTests
         var source = Source("using var db = new ShopDb(options);\n        db.Set<Product>();\n        db.Add(Product.Place(name));\n        await db.SaveChangesAsync();");
 
         var offered = await CodeFixHarness.IsAnalyzerFixOfferedAsync(
-            new ContextWriteAnalyzer(), new FactoryEntryCodeFixProvider(), "RASK133", source, "Rask.Data", "Rask.Cqrs", "Rask.Wire",
+            new ContextWriteAnalyzer(), new FactoryEntryCodeFixProvider(), "RASK133", source, "Rask.Data", "Rask.Wire",
             "Microsoft.EntityFrameworkCore");
 
         Assert.False(offered);

@@ -20,7 +20,7 @@
     <ProjectReference Include="..\..\src\Rask.Generators\Rask.Generators.csproj"
                       OutputItemType="Analyzer"
                       ReferenceOutputAssembly="false"/>
-    <!-- Writes what the code names into the app's assembly, as a packaged app gets it through Rask.Cqrs. -->
+    <!-- Writes what the code names into the app's assembly, as a packaged app gets it through the Rask package. -->
     <ProjectReference Include="..\..\src\Rask.Batteries.Generators\Rask.Batteries.Generators.csproj"
                       OutputItemType="Analyzer"
                       ReferenceOutputAssembly="false"/>

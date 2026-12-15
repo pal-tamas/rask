@@ -128,7 +128,6 @@
          net11.0;net11.0-browser, so this net11.0 suite gets the net11.0 face of the same API — which is
          also how the prerender companion compiles these files. -->
     <ProjectReference Include="..\..\src\Rask.Wasm\Rask.Wasm.csproj"/>
-    <ProjectReference Include="..\..\src\Rask.Cqrs\Rask.Cqrs.csproj"/>
     <ProjectReference Include="..\..\src\Rask.Validation.FluentValidation\Rask.Validation.FluentValidation.csproj"/>
     <!-- The event handler registry and the [OffThread] contracts are GENERATED, and this project compiles the
          demos' sources rather than referencing a built assembly — so without this analyzer the handlers exist

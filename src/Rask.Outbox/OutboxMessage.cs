@@ -31,7 +31,7 @@ public sealed class OutboxMessage : Aggregate<Guid>, IHasUpdatedAt, IInfrastruct
     public string Type { get; private set; } = "";
 
     /// <summary>
-    ///     The one durable handler this row runs, as <c>CqrsRegistry</c> names it. Every durable handler of an event
+    ///     The one durable handler this row runs, as <c>EventRegistry</c> names it. Every durable handler of an event
     ///     gets its own row, so each is retried, dead-lettered and counted on its own. <c>null</c> on a row written
     ///     before handlers chose durability, which runs every handler of its event.
     /// </summary>

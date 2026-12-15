@@ -119,9 +119,9 @@ public sealed class IgnoredAuthorizationTests
     public void An_event_handler_is_not_read_for_authorization_and_reports_nothing()
     {
         var run = Run("""
-            public sealed record Wiped(Guid Id) : Rask.Cqrs.IEvent;
+            public sealed record Wiped(Guid Id) : Rask.IEvent;
             [AdminOnly]
-            public sealed class WipedHandler : Rask.Cqrs.IEventHandler<Wiped>
+            public sealed class WipedHandler : Rask.IEventHandler<Wiped>
             {
                 public Task Handle(Wiped e) => Task.CompletedTask;
             }
@@ -137,7 +137,7 @@ public sealed class IgnoredAuthorizationTests
         GeneratorHarness.Run(
             Preamble + source,
             [new JobRegistryGenerator(), new CqrsDispatchGenerator()],
-            "Rask.Jobs", "Rask.Cqrs", "Rask.Wire", "Microsoft.Extensions.DependencyInjection.Abstractions");
+            "Rask.Jobs", "Rask.Core", "Rask.Wire", "Microsoft.Extensions.DependencyInjection.Abstractions");
 
     // The source text the diagnostic points at.
     private static string Written(GeneratorRun run, Diagnostic diagnostic) =>

@@ -27,7 +27,6 @@
     <Using Include="Xunit"/>
     <Using Include="Rask.Dashboard"/>
     <Using Include="Rask.Dashboard.Panels"/>
-    <Using Include="Rask.Cqrs"/>
   </ItemGroup>
 
   <ItemGroup>
@@ -35,9 +34,6 @@
     <!-- Rask.Core is PrivateAssets="all" from Rask.Dashboard (it ships transitively from a host
          package), so an in-repo consumer must reference it directly. -->
     <ProjectReference Include="..\..\src\Rask.Core\Rask.Core.csproj"/>
-    <!-- AddRaskCqrs: the jobs and outbox processors dispatch through the mediator, so registering
-         those batteries in the harness needs it. -->
-    <ProjectReference Include="..\..\src\Rask.Cqrs\Rask.Cqrs.csproj"/>
     <!-- The Logs page grows a store-backed History mode; these render it without a browser. -->
     <ProjectReference Include="..\..\src\Rask.Logging\Rask.Logging.csproj"/>
     <ProjectReference Include="..\..\src\Rask.Testing\Rask.Testing.csproj"/>

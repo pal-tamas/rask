@@ -2,7 +2,6 @@ using System.Collections.Immutable;
 using System.Reflection;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
-using Rask.Cqrs;
 
 namespace Rask.Batteries.Generators.Tests;
 
@@ -50,9 +49,9 @@ public sealed class OffThreadGeneratorTests
 
         var run = Run(source);
 
-        Assert.Contains("if (global::Rask.Cqrs.RemoteContractRegistry.HasWorker)", run.Generated, StringComparison.Ordinal);
+        Assert.Contains("if (global::Rask.RemoteContractRegistry.HasWorker)", run.Generated, StringComparison.Ordinal);
         Assert.Contains(
-            "return global::Rask.Cqrs.RemoteContractRegistry.SendToWorker<int>(__RaskOffThreadCalls.C2, new __RaskOffThreadCalls.A2(@workbook, @times), @cancellationToken);",
+            "return global::Rask.RemoteContractRegistry.SendToWorker<int>(__RaskOffThreadCalls.C2, new __RaskOffThreadCalls.A2(@workbook, @times), @cancellationToken);",
             run.Generated,
             StringComparison.Ordinal);
         Assert.Contains(
@@ -69,7 +68,7 @@ public sealed class OffThreadGeneratorTests
 
         var run = Run(source);
 
-        Assert.Contains("return global::Rask.Cqrs.RemoteContractRegistry.SendToWorker<string>(__RaskOffThreadCalls.C1, new __RaskOffThreadCalls.A1(), default);", run.Generated, StringComparison.Ordinal);
+        Assert.Contains("return global::Rask.RemoteContractRegistry.SendToWorker<string>(__RaskOffThreadCalls.C1, new __RaskOffThreadCalls.A1(), default);", run.Generated, StringComparison.Ordinal);
         Assert.Contains("global::Rask.OffThreadPool.Run<string>(__token => global::Demo.Workbooks.Ping(), default);", run.Generated, StringComparison.Ordinal);
     }
 
@@ -80,7 +79,7 @@ public sealed class OffThreadGeneratorTests
 
         var run = Run(source);
 
-        Assert.Contains("return global::Rask.Cqrs.RemoteContractRegistry.SendToWorker(__RaskOffThreadCalls.C0, new __RaskOffThreadCalls.A0(@name), default);", run.Generated, StringComparison.Ordinal);
+        Assert.Contains("return global::Rask.RemoteContractRegistry.SendToWorker(__RaskOffThreadCalls.C0, new __RaskOffThreadCalls.A0(@name), default);", run.Generated, StringComparison.Ordinal);
         Assert.Contains("ResultType = typeof(void),", run.Generated, StringComparison.Ordinal);
         Assert.DoesNotContain("Kind =", run.Generated, StringComparison.Ordinal);
     }
@@ -93,7 +92,7 @@ public sealed class OffThreadGeneratorTests
         var run = Run(source);
 
         Assert.Contains("Name = \"TestAssembly:Demo.Workbooks.Read(byte[], int, System.Threading.CancellationToken)\",", run.Generated, StringComparison.Ordinal);
-        Assert.Contains("global::Rask.Cqrs.RemoteContractRegistry.Replace(typeof(__RaskOffThreadCalls)", run.Generated, StringComparison.Ordinal);
+        Assert.Contains("global::Rask.RemoteContractRegistry.Replace(typeof(__RaskOffThreadCalls)", run.Generated, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -594,7 +593,7 @@ public sealed class OffThreadGeneratorTests
             [CSharpSyntaxTree.ParseText(source, options, "Source.cs")],
             References,
             new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable));
-        var properties = new Dictionary<string, string> { ["build_property.RaskCqrsCodec"] = codecs ? "true" : "false" };
+        var properties = new Dictionary<string, string> { ["build_property.RaskOffThreadCodec"] = codecs ? "true" : "false" };
 
         IIncrementalGenerator[] generators = extra is null
             ? [new ValueObjectFactoryGenerator(), new OffThreadGenerator()]
@@ -627,7 +626,7 @@ public sealed class OffThreadGeneratorTests
         return (RemoteContract)calls.GetField("C0", BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Static)!.GetValue(null)!;
     }
 
-    // The test host's assemblies — Rask.Core, Rask.Cqrs, Rask.Wire, Rask.Data among them — and the JavaScript bridge a
+    // The test host's assemblies — Rask.Core, Rask.Wire, Rask.Data among them — and the JavaScript bridge a
     // page-service case names.
     private static ImmutableArray<MetadataReference> BuildReferences()
     {

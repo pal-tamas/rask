@@ -400,9 +400,9 @@ public sealed class ProjectGeneratorTests
 
         var files = Index(result);
         Assert.DoesNotContain("c.Cqrs.Off()", files["Program.cs"], StringComparison.Ordinal);
-        Assert.DoesNotContain("Rask.Cqrs", result.Packages);
+        Assert.DoesNotContain("Rask.Core", result.Packages);
         Assert.DoesNotContain("Cqrs/GreetingQuery.cs", files.Keys);
-        Assert.Contains("global using Rask.Cqrs;", files["GlobalUsings.cs"], StringComparison.Ordinal);
+        Assert.Contains("global using Rask;", files["GlobalUsings.cs"], StringComparison.Ordinal);
     }
 
     [Fact]

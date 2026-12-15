@@ -19,7 +19,7 @@ public class CqrsRegistryRefreshTests
     private const string OneCommandOneNotification = """
         using System.Threading;
         using System.Threading.Tasks;
-        using Rask.Cqrs;
+        using Rask;
         namespace Demo;
 
         public sealed record Ping : IEvent;
@@ -47,8 +47,8 @@ public class CqrsRegistryRefreshTests
         Assert.Contains("internal static void RefreshAll()", source, StringComparison.Ordinal);
 
         var refresh = Body(source, "internal static void RefreshAll()");
-        Assert.Contains("global::Rask.Cqrs.GeneratedDispatch.Durable<global::Demo.Ping, global::Demo.Receipt>", refresh, StringComparison.Ordinal);
-        Assert.Contains("(typeof(global::Demo.Pinged), global::Rask.Cqrs.GeneratedDispatch.Publish<global::Demo.Pinged>)", refresh, StringComparison.Ordinal);
+        Assert.Contains("global::Rask.GeneratedDispatch.Durable<global::Demo.Ping, global::Demo.Receipt>", refresh, StringComparison.Ordinal);
+        Assert.Contains("(typeof(global::Demo.Pinged), global::Rask.GeneratedDispatch.Publish<global::Demo.Pinged>)", refresh, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -61,21 +61,21 @@ public class CqrsRegistryRefreshTests
         var source = CqrsGeneratorFixture.Run(OneCommandOneNotification).GeneratedSource(RefreshTargetTypeName);
 
         Assert.Contains(
-            "global::Rask.Cqrs.CqrsRegistry.ReplaceDurableHandlers(typeof(__RaskCqrsRegistry), ",
+            "global::Rask.EventRegistry.ReplaceDurableHandlers(typeof(__RaskCqrsRegistry), ",
             source,
             StringComparison.Ordinal);
         Assert.Contains(
-            "global::Rask.Cqrs.CqrsRegistry.ReplaceEvents(typeof(__RaskCqrsRegistry), ",
+            "global::Rask.EventRegistry.ReplaceEvents(typeof(__RaskCqrsRegistry), ",
             source,
             StringComparison.Ordinal);
         Assert.DoesNotContain("ReplaceRequests", source, StringComparison.Ordinal);
-        Assert.DoesNotContain("CqrsRegistry.RegisterEvent(", source, StringComparison.Ordinal);
+        Assert.DoesNotContain("EventRegistry.RegisterEvent(", source, StringComparison.Ordinal);
     }
 
     [Fact]
     public void RefreshAll_omits_service_registrations_so_hot_reload_cannot_leak_them()
     {
-        // CqrsRegistry.RegisterServices enqueues onto a ConcurrentQueue that is never drained —
+        // EventRegistry.RegisterServices enqueues onto a ConcurrentQueue that is never drained —
         // ApplyRegistrations only iterates it. Re-running those on every save would grow the queue
         // without bound for the life of the watch session, so they stay in Init() (which runs once)
         // while only the idempotent dictionary upserts move into RefreshAll().

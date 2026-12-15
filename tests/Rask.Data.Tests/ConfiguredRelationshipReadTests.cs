@@ -92,7 +92,7 @@ public sealed class ConfiguredRelationshipReadTests : IAsyncLifetime
     {
         var connection = _sqlite.ConnectionString;
         var services = new ServiceCollection();
-        services.AddRaskCqrs();
+        services.AddRaskEvents();
         services.AddRaskData<ExciseContext>();
         services.AddDbContextFactory<ExciseContext>((sp, o) => o
             .UseSqlite(connection)

@@ -1,7 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Rask.Core.Authentication;
-using Rask.Cqrs;
 using Rask.Site.Features;
 
 namespace Rask.Site;
@@ -41,9 +40,9 @@ public static class ExampleServiceCollectionExtensions
 
         // The query showcase's parcels (docs/query.md) are not registered here: ParcelStore is the site's own class, asked
         // for by QueryParcelsDemo's constructor, so the build registers it (scoped, each live session ships its own —
-        // docs/getting-started.md#app-services). One host-agnostic AddRaskCqrs call registers the source-generated
+        // docs/getting-started.md#app-services). One host-agnostic AddRaskEvents call registers the source-generated
         // handlers on both hosts.
-        services.AddRaskCqrs();
+        services.AddRaskEvents();
 
         // The Todos screen's persistence seam. Transient — a fresh seeded in-memory store per page, so
         // the Server/WASM showcase keeps its original transient behaviour. A host can register a durable

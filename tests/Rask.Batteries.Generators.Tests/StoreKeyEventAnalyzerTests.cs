@@ -10,7 +10,7 @@ public class StoreKeyEventAnalyzerTests
         using System;
         using Microsoft.EntityFrameworkCore;
         using Microsoft.EntityFrameworkCore.Metadata.Builders;
-        using Rask.Cqrs;
+        using Rask;
         using Rask.Data;
         namespace Shop;
         public readonly partial record struct PeriodId(int Value);
@@ -86,7 +86,7 @@ public class StoreKeyEventAnalyzerTests
             using System;
             using Microsoft.EntityFrameworkCore;
             using Microsoft.EntityFrameworkCore.Metadata.Builders;
-            using Rask.Cqrs;
+            using Rask;
             using Rask.Data;
             namespace Shop;
             public readonly partial record struct OrderId(Guid Value);

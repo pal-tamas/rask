@@ -108,7 +108,7 @@ public sealed class JobBatchTests
     [Fact]
     public async Task The_fake_records_a_batch_with_one_batch_and_runs_it()
     {
-        await using var services = new ServiceCollection().AddRaskCqrs().AddSingleton(new Recorder()).BuildServiceProvider();
+        await using var services = new ServiceCollection().AddRaskEvents().AddSingleton(new Recorder()).BuildServiceProvider();
         using var ambient = Ambient.Enter(services);
         using var jobs = Jobs.Fake();
 

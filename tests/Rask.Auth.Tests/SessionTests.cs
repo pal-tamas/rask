@@ -2,7 +2,6 @@ using System.Security.Claims;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
-using Rask.Cqrs;
 using Rask.Data;
 using Rask.Jobs;
 
@@ -124,7 +123,7 @@ public sealed class SessionTests
         using var ambient = AmbientClock.Use(clock);
         await using var harness = await ClaimedAsync(clock: clock, extraServices: s =>
         {
-            s.AddRaskCqrs();
+            s.AddRaskEvents();
             s.AddRaskData<AuthDbContext>();
             s.AddRaskJobs<AuthDbContext>();
         });

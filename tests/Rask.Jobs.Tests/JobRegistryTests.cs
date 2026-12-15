@@ -21,7 +21,7 @@ public sealed class JobRegistryTests
 
         await h.RunUntilAsync(() => h.Recorder.Values.Count == 1);
 
-        Assert.Null(h.Find<IDispatcher>());
+        Assert.Null(h.Find<IEvents>());
         Assert.Equal(["alone"], h.Recorder.Values);
     }
 

@@ -22,7 +22,7 @@ public sealed class OutboxFakeFailedSaveTests : IAsyncLifetime
         var services = new ServiceCollection();
         services.AddLogging();
         services.AddSingleton(new ShippingLog());
-        services.AddRaskCqrs();
+        services.AddRaskEvents();
         services.AddRaskOutbox<OutboxDbContext>();
         services.AddDbContextFactory<OutboxDbContext>((sp, o) => o
             .UseSqlite(_keeper.ConnectionString)

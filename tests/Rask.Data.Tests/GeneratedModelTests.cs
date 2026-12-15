@@ -85,7 +85,7 @@ public sealed class GeneratedModelTests : IDisposable
     public GeneratedModelTests()
     {
         var services = new ServiceCollection();
-        services.AddRaskCqrs();
+        services.AddRaskEvents();
         services.AddRaskData<RaskDbContext>();
         services.AddDbContextFactory<RaskDbContext>(o => o.UseSqlite(_sqlite.ConnectionString));
         services.AddDbContextFactory<RaskReadDbContext>(o => o.UseSqlite(_sqlite.ConnectionString));

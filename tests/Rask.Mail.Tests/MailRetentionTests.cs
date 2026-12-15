@@ -1,6 +1,5 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using Rask.Cqrs;
 using Rask.Data;
 using Rask.Jobs;
 using Rask.Values;
@@ -82,7 +81,7 @@ public sealed class MailRetentionTests : IDisposable
         var services = new ServiceCollection();
         services.AddLogging();
         services.AddSingleton<TimeProvider>(_clock);
-        services.AddRaskCqrs();
+        services.AddRaskEvents();
         services.AddRaskData<MailDbContext>();
         services.AddRaskMail<MailDbContext>(o => o.From = "from@example.com");
         services.AddRaskJobs<MailDbContext>(jobs);

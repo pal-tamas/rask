@@ -1,6 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
 using Rask.Batteries;
-using Rask.Cqrs;
 using Rask.Data;
 
 namespace Rask.Outbox;
@@ -59,7 +58,7 @@ public sealed class OutboxFake : IDisposable
                 // Work in progress, as the processor makes it: `Jobs.Enqueue` and `Mail.Send` reach the app from here.
                 using var work = Ambient.Enter(scope.ServiceProvider);
                 using var cancellation = Ambient.Enter(cancellationToken);
-                var handler = CqrsRegistry.FindDurableHandler(next.Handler)
+                var handler = EventRegistry.FindDurableHandler(next.Handler)
                     ?? throw new InvalidOperationException($"No durable handler '{next.Handler}'.");
                 await handler(scope.ServiceProvider, next.Event, cancellationToken).ConfigureAwait(false);
             }

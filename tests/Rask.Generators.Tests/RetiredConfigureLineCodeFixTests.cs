@@ -45,7 +45,7 @@ public class RetiredConfigureLineCodeFixTests
         """;
 
     private static readonly string[] Assemblies =
-        ["Rask.Data", "Rask.Cqrs", "Rask.Wire", "Microsoft.EntityFrameworkCore", "Microsoft.EntityFrameworkCore.Relational"];
+        ["Rask.Data", "Rask.Wire", "Microsoft.EntityFrameworkCore", "Microsoft.EntityFrameworkCore.Relational"];
 
     [Fact]
     public async Task The_RASK303_fix_makes_a_default_the_property_s_initializer()

@@ -9,7 +9,7 @@ public class ModelRegistryGeneratorTests
 {
     private static GeneratorRun Run(string source) =>
         GeneratorHarness.Run(
-            source, new ModelRegistryGenerator(), "Rask.Data", "Rask.Cqrs", "Microsoft.EntityFrameworkCore");
+            source, new ModelRegistryGenerator(), "Rask.Data", "Rask.Core", "Microsoft.EntityFrameworkCore");
 
     [Fact]
     public void Two_entities_sharing_a_simple_name_in_two_namespaces_still_compile()

@@ -1,5 +1,4 @@
 using Rask.Core;
-using Rask.Cqrs;
 using Rask.Server.E2E.Tests.Infrastructure;
 using Rask.Site.E2E.Tests.Infrastructure;
 using Rask.Wire;

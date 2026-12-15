@@ -11,7 +11,7 @@ public class QuerySiteGeneratorTests
         GeneratorHarness.Run(
             QueryStubs.Core + QueryStubs.Drivers + "\nnamespace Fleet\n{\n    using System.Threading.Tasks;\n    using Rask.Core;\n" + component + "\n}\n",
             [new QuerySiteGenerator()],
-            "Rask.Data", "Rask.Cqrs", "Microsoft.EntityFrameworkCore");
+            "Rask.Data", "Rask.Core", "Microsoft.EntityFrameworkCore");
 
     private const string DriversPage = """
         public sealed class DriversPage : Component
@@ -54,7 +54,7 @@ public class QuerySiteGeneratorTests
             """
             using System;
             using Rask.Core;
-            using Rask.Cqrs;
+            using Rask;
             using Rask.Data;
 
             namespace Notes;
@@ -81,7 +81,7 @@ public class QuerySiteGeneratorTests
             }
             """,
             [new ReadModelGenerator(), new QuerySiteGenerator()],
-            "Rask.Data", "Rask.Cqrs", "Microsoft.EntityFrameworkCore");
+            "Rask.Data", "Rask.Core", "Microsoft.EntityFrameworkCore");
 
         var registration = run.GeneratedSource("Notes.Search.Queries");
 
@@ -170,7 +170,7 @@ public class QuerySiteGeneratorTests
             using System.Collections.Generic;
             using System.Threading.Tasks;
             using Rask.Core;
-            using Rask.Cqrs;
+            using Rask;
             using Rask.Data;
 
             namespace Notes;
@@ -198,7 +198,7 @@ public class QuerySiteGeneratorTests
             }
             """,
             [new ReadModelGenerator(), new QuerySiteGenerator()],
-            "Rask.Data", "Rask.Cqrs", "Microsoft.EntityFrameworkCore");
+            "Rask.Data", "Rask.Core", "Microsoft.EntityFrameworkCore");
 
         var registration = run.GeneratedSource("Notes.Search.Queries");
 
@@ -266,7 +266,7 @@ public class QuerySiteGeneratorTests
 
         var registration = run.GeneratedSource("Fleet.DriversPage.Queries");
 
-        Assert.Contains("global::Rask.Cqrs.CqrsRegistry.ReplaceListeners(typeof(__DriversPageQueries),", registration, StringComparison.Ordinal);
+        Assert.Contains("global::Rask.EventRegistry.ReplaceListeners(typeof(__DriversPageQueries),", registration, StringComparison.Ordinal);
         Assert.Contains(
             "(typeof(global::Fleet.DriversPage), typeof(global::Fleet.DriversChanged), static (component, e) => ((global::Rask.Core.Component)component).ReloadOn(e)),",
             registration,
@@ -448,7 +448,7 @@ public class QuerySiteGeneratorTests
             """
             using System;
             using Rask.Core;
-            using Rask.Cqrs;
+            using Rask;
             using Rask.Data;
 
             namespace Notes;
@@ -471,7 +471,7 @@ public class QuerySiteGeneratorTests
             }
             """,
             [new ReadModelGenerator(), new QuerySiteGenerator()],
-            "Rask.Data", "Rask.Cqrs", "Microsoft.EntityFrameworkCore");
+            "Rask.Data", "Rask.Core", "Microsoft.EntityFrameworkCore");
 
         var registration = run.GeneratedSource("Notes.Search.Queries");
 
@@ -649,7 +649,7 @@ public class QuerySiteGeneratorTests
             }
             """,
             [new ReadModelGenerator(), new QuerySiteGenerator()],
-            "Rask.Data", "Rask.Cqrs", "Microsoft.EntityFrameworkCore");
+            "Rask.Data", "Rask.Core", "Microsoft.EntityFrameworkCore");
 
         var registration = run.GeneratedSource("Notes.Board.Queries");
 

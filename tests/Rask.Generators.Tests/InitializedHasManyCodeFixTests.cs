@@ -20,11 +20,11 @@ public class InitializedHasManyCodeFixTests
 
     private static Task<string> Fix(string source) =>
         CodeFixHarness.ApplyAnalyzerFixAsync(
-            new InitializedHasManyAnalyzer(), new InitializedHasManyCodeFixProvider(), "RASK201", source, "Rask.Data", "Rask.Cqrs", "Rask.Wire");
+            new InitializedHasManyAnalyzer(), new InitializedHasManyCodeFixProvider(), "RASK201", source, "Rask.Data", "Rask.Wire");
 
     private static Task<string> FixAll(string source) =>
         CodeFixHarness.ApplyAnalyzerFixAllAsync(
-            new InitializedHasManyAnalyzer(), new InitializedHasManyCodeFixProvider(), "RASK201", source, "Rask.Data", "Rask.Cqrs", "Rask.Wire");
+            new InitializedHasManyAnalyzer(), new InitializedHasManyCodeFixProvider(), "RASK201", source, "Rask.Data", "Rask.Wire");
 
     [Fact]
     public async Task The_fix_starts_the_children_with_an_empty_collection_expression_and_keeps_their_comments()

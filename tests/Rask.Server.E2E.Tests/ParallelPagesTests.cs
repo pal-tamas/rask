@@ -5,7 +5,6 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Playwright;
 using Rask.Core;
 using Rask.Core.Routing;
-using Rask.Cqrs;
 using Rask.Server.E2E.Tests.Infrastructure;
 using Rask.Site.E2E.Tests.Infrastructure;
 using static Microsoft.Playwright.Assertions;
@@ -49,7 +48,7 @@ public sealed class ParallelPagesTests(PlaywrightFixture playwright) : IClassFix
         var lifecycle = new LifecycleCounts();
         await using var host = await LiveServerHost.StartAsync<BusyDeskPage>(
             blockWebSockets: false,
-            services: services => services.AddRaskCqrs().AddSingleton<DeskLedger>().AddSingleton(board)
+            services: services => services.AddRaskEvents().AddSingleton<DeskLedger>().AddSingleton(board)
                 .AddLogging(logging => logging.AddProvider(lifecycle).AddFilter("Rask.Live", LogLevel.Debug)));
         using var stress = new BusyThreads(Stress);
         using var ticks = board.TickEvery(TimeSpan.FromMilliseconds(15));
@@ -356,7 +355,7 @@ public sealed partial class DeskList : Component
 public sealed record DeskJobDone(string Desk, int Round) : IEvent;
 
 /// <summary>A page as an app's is: rows loaded as it mounts, a save with a toast, and a job that reports back.</summary>
-public sealed partial class BusyDeskPage(IDispatcher dispatcher, DeskLedger ledger, RouteState route)
+public sealed partial class BusyDeskPage(IEvents dispatcher, DeskLedger ledger, RouteState route)
     : Component, IEventHandler<DeskJobDone>
 {
     private readonly string _desk = Guid.NewGuid().ToString("N");

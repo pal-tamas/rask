@@ -6,7 +6,7 @@ namespace Rask.Generators.Tests;
 /// <summary>The RASK149 quick-fix: an aggregate's or an entity's empty private constructor is deleted.</summary>
 public class NeedlessConstructorCodeFixTests
 {
-    private static readonly string[] Assemblies = ["Rask.Data", "Rask.Cqrs", "Rask.Wire"];
+    private static readonly string[] Assemblies = ["Rask.Data", "Rask.Wire"];
 
     [Fact]
     public async Task The_fix_deletes_the_first_member_constructor_with_its_comment_and_the_blank_line_after_it()
