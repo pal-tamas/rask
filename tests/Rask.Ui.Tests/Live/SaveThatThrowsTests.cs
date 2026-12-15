@@ -2,11 +2,11 @@ using System.Globalization;
 using Microsoft.Extensions.DependencyInjection;
 using Rask.Core;
 using Rask.Core.Messaging;
-using Page = Rask.Testing.Page;
+using Rendered = Rask.Testing.Rendered;
 
 namespace Rask.UiTests.Live;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     A kit form whose save throws, with <c>Ui.Toast</c> in the layout: the reader is told in a danger toast,
@@ -42,12 +42,12 @@ public partial class SaveThatThrowsTests
         Assert.DoesNotContain("disabled", page.Find("button[type=\"submit\"]").Attributes.Keys);
     }
 
-    private static Page Draw()
+    private static Rendered Draw()
     {
         var services = new ServiceCollection().AddSingleton<IToaster, Toaster>().BuildServiceProvider();
         var pistol = new Pistol();
 
-        return Page.Render(
+        return Rendered.Render(
             () => Div[
                 Main[
                     Form.Model(pistol).OnSubmit(Save)[

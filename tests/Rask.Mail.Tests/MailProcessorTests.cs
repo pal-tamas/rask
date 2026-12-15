@@ -78,13 +78,13 @@ public sealed partial class MailProcessorTests
     }
 
     [Fact]
-    public async Task Send_defaults_the_sender_from_options_and_renders_a_component_body()
+    public async Task Send_defaults_the_sender_from_options_and_renders_a_mails_body()
     {
         await using var harness = new MailHarness();
         await harness.Processor.StartAsync(CancellationToken.None);
         try
         {
-            await harness.Queue.Send(Mail.Message.To("ada@example.com").Subject("Hi").Body(Markup.GreetingEmail.Name("Ada")), TestContext.Current.CancellationToken);
+            await harness.Queue.Send(Mail.To("ada@example.com"), new GreetingMail("Ada"), TestContext.Current.CancellationToken);
             await harness.WaitUntilAsync(async () => harness.Sender.Sent.Count == 1);
 
             var sent = Assert.Single(harness.Sender.Sent);

@@ -59,7 +59,7 @@ public sealed class UiConfirmAskTests
         var error = await Assert.ThrowsAsync<InvalidOperationException>(() => Ui.Confirm.Ask("Save it anyway?"));
 
         Assert.Contains("found no Ui.Confirm on the page", error.Message, StringComparison.Ordinal);
-        Assert.Contains("Place Ui.Confirm in the layout", error.Message, StringComparison.Ordinal);
+        Assert.Contains("Place Ui.Confirm once in the layout", error.Message, StringComparison.Ordinal);
     }
 
     [Fact]

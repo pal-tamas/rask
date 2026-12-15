@@ -11,7 +11,7 @@ using Rask.Core.Messaging;
 
 namespace Rask.Core.Tests.Authorization;
 
-using static Rask.Core.Tests.Markup;
+using static Rask.Markup;
 
 // [Authorize] on the method an event runs: a person who does not meet it is told so in a toast, the method never
 // runs, and the page stays as it was. Whether the method was handed over as a method group or called from a

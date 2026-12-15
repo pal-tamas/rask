@@ -143,7 +143,9 @@ internal sealed class DevToolsPanelSession : LiveSessionBase
         // The culture service is the app's singleton and outlives this session; left subscribed, it would keep the
         // panel's tree reachable and re-render it after it closed.
         DetachCulture();
-        ComponentLifecycle.DisposeComponentTree(View);
+        // Under the tree gate: a handler may still hold this session's lock, and a render it runs on another thread
+        // must not be walking the tree as it is torn down.
+        DisposeTree();
         EndEvents();
     }
 
@@ -235,6 +237,13 @@ internal sealed class DevToolsPanelSession : LiveSessionBase
         await Task.Yield();
 
         var html = RenderTreeToHtml(publishOnly, out var frameWriter);
+
+        // Closed while the walk waited its turn: the tree is gone and nothing was walked.
+        if (IsDisposed)
+        {
+            return;
+        }
+
         var download = ConsumeDownload();
         var jsInvokes = JsInvokes.Drain();
         _lastBuildHadJsInvokes = jsInvokes is not null;

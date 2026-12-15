@@ -94,11 +94,13 @@ internal static class NoOverlapRulesOfSave
                 if (at >= 0)
                 {
                     var mate = rows[at].Row;
-                    said = Said(RowPath.RootOf(context, mate)?.Entity ?? mate.Entity, mate.ComplexProperty(rule.Field).CurrentValue, rule);
+                    said = await SaidAsync(
+                        store ?? context, RowPath.RootOf(context, mate)?.Entity ?? mate.Entity, mate.ComplexProperty(rule.Field).CurrentValue, rule, cancellationToken).ConfigureAwait(false);
                 }
                 else if (await TakenAsync(store ?? context, context, row, rule, held, cancellationToken).ConfigureAwait(false) is { } stored)
                 {
-                    said = Said(stored.Holder, row.Metadata.FindComplexProperty(rule.Field)?.GetGetter().GetClrValue(stored.Row), rule);
+                    said = await SaidAsync(
+                        store ?? context, stored.Holder, row.Metadata.FindComplexProperty(rule.Field)?.GetGetter().GetClrValue(stored.Row), rule, cancellationToken).ConfigureAwait(false);
                 }
 
                 if (said is not null)
@@ -188,8 +190,31 @@ internal static class NoOverlapRulesOfSave
     }
 
     // "This period overlaps Ada, 3/1/2026 – open-ended.": the row's title, and its period as the reader reads one.
-    private static string Said(object holder, object? range, NoOverlapRule rule) =>
-        ModelSentences.OverlapsWith(RowTitle.Of(holder), Period(range, rule));
+    private static async Task<string> SaidAsync(DbContext store, object holder, object? range, NoOverlapRule rule, CancellationToken cancellationToken) =>
+        ModelSentences.OverlapsWith(await TitleAsync(store, holder, cancellationToken).ConfigureAwait(false), Period(range, rule));
+
+    // The holder's title (RowTitle); a `[Title] BelongsTo<X>` names it by X's own title, X read once by its key through
+    // `store` and the tenant in flight. An id no row of X answers to — gone, another tenant's — says the holder's type name.
+    private static async Task<string> TitleAsync(DbContext store, object holder, CancellationToken cancellationToken)
+    {
+        if (RowTitle.Member(holder.GetType()) is not { } member || RowTitle.Referenced(member.PropertyType) is not { } target)
+        {
+            return RowTitle.Of(holder);
+        }
+
+        if (member.GetValue(holder) is not IHeldReference { Key: { } key } ||
+            store.Model.FindEntityType(target) is not { } type ||
+            type.FindPrimaryKey()?.Properties is not [{ } id] || id.IsShadowProperty())
+        {
+            return DisplayNames.Of(holder.GetType());
+        }
+
+        var x = Expression.Parameter(type.ClrType, "x");
+        var where = Expression.Lambda(Expression.Equal(StoredProperty.Of(x, id), QueryParameter.Of(key, id.ClrType)), x);
+        return await FirstAsync(store, type, where, cancellationToken).ConfigureAwait(false) is { } named
+            ? RowTitle.Of(named)
+            : DisplayNames.Of(holder.GetType());
+    }
 
     // A value object of Rask's as Format.Value writes it; any other range by the two ends the rule reads.
     [UnconditionalSuppressMessage("Trimming", "IL2075",

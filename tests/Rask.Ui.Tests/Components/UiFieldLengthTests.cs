@@ -2,7 +2,7 @@ using Rask.Core.Forms;
 
 namespace Rask.UiTests.Components;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     <c>Ui.Input</c> and <c>Ui.Textarea</c> bound to a field whose model registered its shape say its lengths as

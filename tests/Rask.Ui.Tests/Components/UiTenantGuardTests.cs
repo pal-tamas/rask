@@ -3,7 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Rask.Core;
 using Rask.Core.Authentication;
 using Rask.Core.Routing;
-using Page = Rask.Testing.Page;
+using Rendered = Rask.Testing.Rendered;
 
 namespace Rask.UiTests.Components;
 
@@ -35,7 +35,7 @@ public sealed class UiTenantGuardTests
     {
         var services = Services(hasTenant: false);
 
-        var page = Page.Visit("/ui-tenant-guard/partners", services);
+        var page = Rendered.Visit("/ui-tenant-guard/partners", services);
 
         page.Shows("Partners");
         page.DoesNotShow("Pumps");
@@ -47,7 +47,7 @@ public sealed class UiTenantGuardTests
     {
         var services = Services(hasTenant: true);
 
-        var page = Page.Visit("/ui-tenant-guard/partners", services);
+        var page = Rendered.Visit("/ui-tenant-guard/partners", services);
 
         page.Shows("Fuel");
         page.Shows("Pumps");
@@ -58,7 +58,7 @@ public sealed class UiTenantGuardTests
     {
         var services = Services(hasTenant: false);
 
-        var page = Page.Visit("/ui-tenant-guard/pumps", services);
+        var page = Rendered.Visit("/ui-tenant-guard/pumps", services);
 
         page.IsAt("/ui-tenant-guard/partners");
     }

@@ -2,7 +2,7 @@ using Rask.Core;
 
 namespace Rask.UiTests.Flux;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     One layout page's demos: each a whole document, as Flux UI's docs show a layout.

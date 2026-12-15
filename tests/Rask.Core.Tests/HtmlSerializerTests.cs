@@ -6,7 +6,7 @@ using Rask.Core.ScopedCss;
 
 namespace Rask.Core.Tests;
 
-using static Rask.Core.Tests.Markup;
+using static Rask.Markup;
 
 [Collection("ScopedAssets")]
 public partial class HtmlSerializerTests

@@ -33,5 +33,5 @@ public sealed class MasterDetailDemoTests
     }
 
     private static string Render() =>
-        Page.Render(new MasterDetailDemo(), TestServices.Default()).Html;
+        Rendered.Render(new MasterDetailDemo(), TestServices.Default()).Html;
 }

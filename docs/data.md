@@ -928,7 +928,8 @@ public sealed class Tank : Aggregate<TankId>, IBelongsTo<Partner>
 - **SQLite cannot add a column whose default is an expression** (the clock), so there a clock column must exist from
   the start; a migration that adds one to a table with rows needs the other two databases.
 - **A refused delete needs nothing.** Rask's own sentence is the two types' names, the referring one read off the
-  foreign key that refused: "A sofőr nem törölhető, mert menetlevél hivatkozik rá. Előbb törölje a rá hivatkozó tételeket, vagy állítsa át őket máshová." (`ValidationInUseBy`). A delete
+  foreign key that refused: "A sofőr nem törölhető, mert menetlevél hivatkozik rá. Előbb törölje a rá hivatkozó tételeket, vagy állítsa át őket máshová." (`ValidationInUseBy`), in the
+  app's language whoever reads it. A tenant refused by a table that belongs to it names that table's entity too. A delete
   refused by a table the model does not map says "This is still in use, so it cannot be deleted. Delete or change what refers to it first." (`ValidationInUse`).
 - **A missing reference needs nothing**: "Nincs ilyen tartály." / "No such tank." (`ValidationNoSuch`).
 - **A required `BelongsTo` refuses the delete of the row it names** (`NoAction`) with no line at all. A schema that has
@@ -1178,9 +1179,7 @@ public sealed class AppModel : IRaskModel
   .OrderBy(x => x.Name)
   ```
 
-  `OrderTextBy` is gone: there is one way to say it, the app's culture. `InTextOrder()` is obsolete — RASK200 says so
-  at each call, and its quick-fix (Fix all included) takes the calls out; until then it still writes the language's
-  collation.
+  `OrderTextBy` and `InTextOrder()` are gone: there is one way to say it, the app's culture.
 - **`x.Loosely()`** is the text compared **case and accents aside**, in no one language's order — what a search box
   wants beside the app's own order: `Driver.Where(d => d.Name.Loosely().Contains(typed))` finds `Kovács` for
   `"kovacs"`, and `"c"` in `Csaba`, which the Hungarian order (where `cs` is one letter) would not. It needs no
@@ -1575,13 +1574,22 @@ Which sentence, in this order:
 | The database says | The failure carries |
 |---|---|
 | which constraint (PostgreSQL, SQL Server), and it is a relationship in the model | that relationship's sentence, else the two types' names |
-| which constraint, and the model does not know it — a table that is not mapped | `ValidationInUse`: "This is still in use, so it cannot be deleted. Delete or change what refers to it first." |
+| which constraint, and it is no relationship onto the deleted type — Rask's own [reference to the tenant](multi-tenancy.md), another entity's key — or which table (PostgreSQL's `TableName`, SQL Server's message), and an entity is mapped to it | the two types' names, the referring one that table's entity |
+| which constraint, and no entity is mapped to its table — a table that is not mapped | `ValidationInUse`: "This is still in use, so it cannot be deleted. Delete or change what refers to it first." |
 | nothing (SQLite) — Rask asks which mapped relationship still holds a row, and one does | that relationship's sentence, else the two types' names |
-| nothing (SQLite), and no mapped relationship holds a row — a table that is not mapped | `ValidationInUse` |
+| nothing (SQLite), no mapped relationship holds a row, and a table's reference to the tenant does | the two types' names |
+| nothing (SQLite), and nothing mapped holds a row — a table that is not mapped | `ValidationInUse` |
 
 The two types' names: "The driver cannot be deleted: a delivery note refers to it. Delete or change that delivery note first." — "A sofőr nem törölhető, mert
 menetlevél hivatkozik rá." — the deleted type's `[DisplayName]` and the referring row's aggregate's, the catalog's
 `ValidationInUseBy`. So a mapped relationship never needs a sentence for the delete to be told.
+
+**The sentence is in the app's language**, as the names in it are: a `[DisplayName("Sofőr")]` is written once, in the
+language the app names (`AddRask(culture: "hu")`, `RaskCulture.App`), so the catalog's template around it is read in that
+language too — whoever reads it, a test under an English culture included — never "The sofőr cannot be deleted". The
+same holds for every sentence Rask makes of the model's names: `ValidationInUseBy`, `ValidationInUse`,
+`ValidationNameTaken`, `ValidationValueTaken`, `ValidationTakenByAnother`, `ValidationNoSuch` and `NoSuchKey`. An app
+that names no language leaves them to the visitor's.
 
 - **SQLite answers as SQL Server and PostgreSQL do**, so an app whose tests run on SQLite alone sees the same
   sentence and the same `Source` (the constraint's name). SQLite's `FOREIGN KEY constraint failed` names no
@@ -2310,6 +2318,11 @@ It composes with [`Rask:Sqlite:StrictTables`](sqlite.md#strict-tables--making-th
 What a sentence about one row calls it — the row an overlap meets — is its **title**: the member marked `[Title]`
 (`[Title] public Plate Plate { get; private set; }`), else a `Name` member, else the type's display name
 (`[Display(Name = "Sofőr")]`, else its name in words). A child row is named by its aggregate's title.
+
+A row named by what it belongs to says so: `[Title] public BelongsTo<WharfOperator> Operator { get; private set; }`
+names a shift by its operator's own title — "This period overlaps North Crew, …". Only a refusal pays for it: the
+operator is read once, by its id, through the tenant in flight. When no row answers to the id — deleted, or another
+tenant's — the shift is named by its type ("Dock shift"), never by the id and never by another tenant's name.
 
 ## Full-text search
 

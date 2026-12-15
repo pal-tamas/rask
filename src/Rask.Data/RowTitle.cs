@@ -16,11 +16,29 @@ internal static class RowTitle
     internal static string Of(object row)
     {
         var type = row.GetType();
-        var properties = type.GetProperties(BindingFlags.Public | BindingFlags.Instance);
-        var titled = Array.Find(properties, static p => p.IsDefined(typeof(TitleAttribute), inherit: true))
-                     ?? Array.Find(properties, static p => string.Equals(p.Name, "Name", StringComparison.Ordinal));
+        return Member(type)?.GetValue(row) is { } value && value is not IHeldReference && Written(value) is { Length: > 0 } title
+            ? title
+            : DisplayNames.Of(type);
+    }
 
-        return titled?.GetValue(row) is { } value && Written(value) is { Length: > 0 } title ? title : DisplayNames.Of(type);
+    /// <summary>
+    ///     The member that names a row of <paramref name="type" />: its <see cref="TitleAttribute" /> one, else its <c>Name</c>,
+    ///     else none. A <c>BelongsTo&lt;X&gt;</c> member names the row by X's own title, which only a read can find.
+    /// </summary>
+    [UnconditionalSuppressMessage("Trimming", "IL2070",
+        Justification = "A mapped entity's properties, which EF Core already keeps to materialise it.")]
+    internal static PropertyInfo? Member(Type type)
+    {
+        var properties = type.GetProperties(BindingFlags.Public | BindingFlags.Instance);
+        return Array.Find(properties, static p => p.IsDefined(typeof(TitleAttribute), inherit: true))
+               ?? Array.Find(properties, static p => string.Equals(p.Name, "Name", StringComparison.Ordinal));
+    }
+
+    /// <summary>The aggregate a <c>BelongsTo&lt;X&gt;</c> (or <c>BelongsTo&lt;X&gt;?</c>) member names: X; else null.</summary>
+    internal static Type? Referenced(Type member)
+    {
+        var held = Nullable.GetUnderlyingType(member) ?? member;
+        return held.IsGenericType && held.GetGenericTypeDefinition() == typeof(BelongsTo<>) ? held.GetGenericArguments()[0] : null;
     }
 
     /// <summary>

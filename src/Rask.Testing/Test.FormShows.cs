@@ -144,7 +144,7 @@ public static partial class Test
         where TModel : class
     {
         EditContext? form = null;
-        Page.Render(() => Markup.Form.Model(model)[EditContextProbe(c => form = c)]);
+        Rendered.Render(() => Markup.Form.Model(model)[EditContextProbe(c => form = c)]);
         return form ?? throw new InvalidOperationException($"The form over {typeof(TModel).Name} drew no fields.");
     }
 

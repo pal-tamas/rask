@@ -39,13 +39,18 @@ internal sealed class DoctorCommand(
 
     public override string Summary => "Check the environment and this project before a command needs them.";
 
-    public override string Usage => "rask doctor [--json]";
+    public override string Usage => "rask doctor [--render <mode>] [--json]";
 
-    public override IReadOnlyList<string> Examples => ["rask doctor", "rask doctor --json"];
+    public override IReadOnlyList<string> Examples => ["rask doctor", "rask doctor --render auto", "rask doctor --json"];
 
     public override ArgumentSchema? OptionSchema => CreateSchema();
 
-    private static ArgumentSchema CreateSchema() => new ArgumentSchema().WithJson();
+    private static ArgumentSchema CreateSchema() => new ArgumentSchema()
+        .Option(
+            "render", valueHint: "mode",
+            description: "Also list what in this app keeps its pages from running in that render mode (builds the project once).",
+            choices: RenderReadiness.Modes)
+        .WithJson();
 
     public override async Task<int> ExecuteAsync(IReadOnlyList<string> args, CancellationToken cancellationToken)
     {
@@ -63,6 +68,11 @@ internal sealed class DoctorCommand(
         var checks = new List<DoctorCheck>();
         checks.AddRange(await EnvironmentChecksAsync(cancellationToken).ConfigureAwait(false));
         checks.AddRange(ProjectChecks());
+        if (parsed.Option("render") is { } render)
+        {
+            checks.AddRange(await RenderReadiness.CheckAsync(_process, ProjectLocator.Locate(_fileSystem, _workingDirectory), render, cancellationToken)
+                .ConfigureAwait(false));
+        }
 
         // Warnings are not failures. Docker missing is fatal to `rask deploy` and irrelevant to everyone
         // else, so it cannot decide this command's exit code — only a genuinely broken thing does.

@@ -5,7 +5,7 @@ using System.Text.RegularExpressions;
 
 namespace Rask.Core.Tests.Forms;
 
-using static Rask.Core.Tests.Markup;
+using static Rask.Markup;
 
 // Any value a field can hold, bound to a TEXT field, comes back as it went out: what the field shows, typed back,
 // is the value again. That is what retired RASK025, which warned that a non-string value in a string-only input
@@ -42,10 +42,10 @@ public partial class TextFieldRoundTripTests
     {
         var shownFrom = new Values();
         set(shownFrom);
-        var shown = Shown(Page.Render(() => Form.Model(shownFrom)[field(shownFrom)]).Html);
+        var shown = Shown(Rendered.Render(() => Form.Model(shownFrom)[field(shownFrom)]).Html);
 
         var m = new Values();
-        var page = Page.Render(() => Form.Model(m)[field(m)]);
+        var page = Rendered.Render(() => Form.Model(m)[field(m)]);
         await page.On("input").Change(shown);
 
         Assert.Equal(read(shownFrom), read(m));

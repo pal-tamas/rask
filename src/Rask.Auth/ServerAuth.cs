@@ -27,7 +27,8 @@ internal sealed class ServerAuth<TUser, TKey>(
     IWebAuthn webAuthn,
     IHttpContextAccessor http,
     AuthOptions options,
-    IEnumerable<ISignOutStep> signOutSteps) : IAuth
+    IEnumerable<ISignOutStep> signOutSteps,
+    IAuthSessions sessions) : IAuth
     where TUser : Aggregate<TKey>, IAccount, new()
     where TKey : notnull
 {
@@ -70,6 +71,13 @@ internal sealed class ServerAuth<TUser, TKey>(
     public async Task SignOut(string? returnUrl = null)
     {
         await BeforeSignOutAsync().ConfigureAwait(false);
+        // The session ends here, now: the cookie goes only when the browser redeems the relay's ticket, and a browser that
+        // never does — closed, offline, a script that stops it — must not keep a cookie that still opens the session.
+        if (AuthPrincipal.SessionId(users.Current) is { } session)
+        {
+            await sessions.EndAsync(session).ConfigureAwait(false);
+        }
+
         await signIn.SignOut(returnUrl ?? options.LoginPath).ConfigureAwait(false);
     }
 

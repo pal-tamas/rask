@@ -7,7 +7,7 @@ using Rask.Core;
 
 namespace Rask.Benchmarks.VsBlazor.Reports;
 
-using static Rask.Benchmarks.VsBlazor.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     Deterministic one-shot report — no BDN measurement noise. Emits a CSV row per

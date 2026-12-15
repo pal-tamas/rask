@@ -21,7 +21,7 @@ internal sealed partial class UiConfirmBehaviour : Component
             "`Heading`, `No`, `Yes` and `.Primary()` set on that chain word this question alone; what it leaves unset is "
             + "the layout's dialog's. A second question asked while one is open waits its turn and opens once the first "
             + "is answered. Work that is cancelled while it asks (its component left the page, the session ended) gets "
-            + "false. A page with no `Ui.Confirm` throws, naming it: `Ui.AppFrame` places one.",
+            + "false. A page with no `Ui.Confirm` throws, naming it: the layout places one, beside its `Outlet`.",
         ]);
 
     private static UiDocsTopic Placing() =>

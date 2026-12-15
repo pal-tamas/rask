@@ -69,7 +69,7 @@ public class FormSubmitWrapTests
 {
     private static async Task<string> SubmitAsync(WrapAncestor ancestor)
     {
-        var page = Page.Render(ancestor);
+        var page = Rendered.Render(ancestor);
         Assert.Contains("<span>idle</span>", page.Html, StringComparison.Ordinal);
 
         await page.On("form").Submit("{\"form\":{\"Name\":\"Ada\"}}");

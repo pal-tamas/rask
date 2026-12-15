@@ -1,6 +1,6 @@
 namespace Rask.Core.Tests.Components;
 
-using static Rask.Core.Tests.Markup;
+using static Rask.Markup;
 
 // The SVG tags HTML also has (a, script, style, title), and path and text (System.IO.Path, Rask's Text), have
 // an Svg-prefixed entry that builds MDN's SVG type and renders the real tag. These pin both the rendering and the

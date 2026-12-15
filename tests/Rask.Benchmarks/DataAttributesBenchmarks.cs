@@ -3,7 +3,7 @@ using Rask.Core;
 
 namespace Rask.Benchmarks;
 
-using static Rask.Benchmarks.Markup;
+using static Rask.Markup;
 
 // Renders trees where every leaf carries a handful of data-* attributes. Isolates the
 // per-attribute allocation cost in Element.WriteAttributes — pre-change every data-*

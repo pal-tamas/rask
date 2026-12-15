@@ -30,7 +30,7 @@ public sealed class VisitAuthorizeTests
     {
         var services = TestServiceProvider.With<IUserProvider>(new SignedIn());
 
-        var page = Page.Visit("/visit-tests/orders/42", services);
+        var page = Rendered.Visit("/visit-tests/orders/42", services);
 
         page.Shows("Order 42");
         page.IsAt("/visit-tests/orders/42");
@@ -41,7 +41,7 @@ public sealed class VisitAuthorizeTests
     {
         var services = TestServiceProvider.With<IUserProvider>(new AnonymousUserProvider());
 
-        var page = Page.Visit("/visit-tests/orders/42", services);
+        var page = Rendered.Visit("/visit-tests/orders/42", services);
 
         page.IsAt("/login");
         page.DoesNotShow("Order 42");
@@ -52,7 +52,7 @@ public sealed class VisitAuthorizeTests
     {
         var services = TestServiceProvider.With<IUserProvider>(new SignedIn());
 
-        var page = Page.Visit("/visit-tests/audit", services);
+        var page = Rendered.Visit("/visit-tests/audit", services);
 
         page.DoesNotShow("Audit");
     }

@@ -5,7 +5,7 @@ using Rask.Core.Live;
 
 namespace Rask.Core.Tests.Components;
 
-using static Rask.Core.Tests.Markup;
+using static Rask.Markup;
 
 // A change on an Element-derived form control (Select/Input/Textarea) must re-render the CONSUMER
 // that owns the affected state, not just the control.

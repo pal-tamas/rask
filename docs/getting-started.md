@@ -332,6 +332,7 @@ constructor is resolved as usual, and an app class it asks for is registered the
 yourself wins: `app.Services.AddSingleton<OpsStats>()` in `Program.cs` is the one used, and the only one there. A host
 wired by hand calls `builder.AddRask(…)` on its builder, which registers the list when the host is built — so the same
 holds there, before the call or after it ([RASK372](diagnostics.md#rask372) moves an old `builder.Services.AddRask(…)`).
+A host that installs its own DI container (`UseServiceProviderFactory` and the like) after `builder.AddRask()` has to keep Rask's registrations in it, or the app's auto-registered classes and Rask's services are lost.
 
 What is **not** registered for you: an interface or an abstract class (there is no one class to pick — register it, and
 [RASK367](diagnostics.md#rask367) says so when nothing does), a `record`, a struct, a generic or a static class (values

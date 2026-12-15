@@ -325,12 +325,6 @@ dotnet_diagnostic.RASK147.severity = none
 dotnet_diagnostic.RASK173.severity = none
 dotnet_diagnostic.RASK137.severity = none
 
-[tests/**.cs]
-# The retired IEventHandler/IDurableHandler (RASK204) still run, so the suites that pin the dispatch beneath them — the
-# outbox's rows, the transport, the components' live delivery — keep them until the interfaces are deleted. App code meets
-# the error and its quick fix.
-dotnet_diagnostic.RASK204.severity = none
-
 # The IBAN Registry as SWIFT serves it: its bytes are the pin (scripts/upstream/iban-registry.py), so no editor rewrites them.
 [scripts/upstream/iban/IBAN_Registry.txt]
 charset = unset

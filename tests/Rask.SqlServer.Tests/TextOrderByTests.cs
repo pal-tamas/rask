@@ -142,19 +142,6 @@ public sealed class TextOrderByTests
     }
 
     [Fact]
-    public void The_obsolete_InTextOrder_is_written_with_the_language_s_collation_once()
-    {
-        using var context = Context("hu");
-
-#pragma warning disable RASK200 // What an app that has not taken it out yet still gets.
-        var sql = context.Speakers.OrderBy(s => s.Name.InTextOrder()).ToQueryString();
-#pragma warning restore RASK200
-
-        Assert.Contains("ORDER BY [s].[Name] COLLATE Hungarian_100_CI_AS_SC", sql, StringComparison.Ordinal);
-        Assert.Single(System.Text.RegularExpressions.Regex.Matches(sql, "COLLATE"));
-    }
-
-    [Fact]
     public void A_database_Rask_creates_is_created_in_the_language_s_collation()
     {
         using var context = Context("hu");

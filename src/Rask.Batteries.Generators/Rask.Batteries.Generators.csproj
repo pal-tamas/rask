@@ -84,6 +84,8 @@
     <Compile Include="..\Rask.Generators.Shared\ExclusiveShape.cs" Link="Shared\ExclusiveShape.cs"/>
     <Compile Include="..\Rask.Generators.Shared\HasOneShape.cs" Link="Shared\HasOneShape.cs"/>
     <Compile Include="..\Rask.Generators.Shared\AggregateShape.Traits.cs" Link="Shared\AggregateShape.Traits.cs"/>
+    <Compile Include="..\Rask.Generators.Shared\ServerOnlySymbols.cs" Link="Shared\ServerOnlySymbols.cs"/>
+    <Compile Include="..\Rask.Generators.Shared\SymbolReach.cs" Link="Shared\SymbolReach.cs"/>
     <Compile Include="..\Rask.Generators.Shared\AggregateShape.Codes.cs" Link="Shared\AggregateShape.Codes.cs"/>
     <Compile Include="..\Rask.Generators.Shared\ComponentFilledProperty.cs" Link="Shared\ComponentFilledProperty.cs"/>
     <Compile Include="..\Rask.Generators.Shared\ValueObjectJson.cs" Link="Shared\ValueObjectJson.cs"/>

@@ -4,7 +4,7 @@ using Rask.Core.Live;
 
 namespace Rask.Core.Tests.Live;
 
-using static Rask.Core.Tests.Markup;
+using static Rask.Markup;
 
 // Component.CancellationToken is the lifetime token by default, but reflects the per-dispatch token an
 // event handler runs under (so a handler timeout / socket close cancels the handler's async work).
