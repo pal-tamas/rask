@@ -32,6 +32,9 @@ public sealed class Destination : Aggregate<int>, IBelongsTo<Agency>
         builder.Property(d => d.Id).HasColumnName("Id");
         builder.Property(d => d.Name).HasColumnName("Name").IsRequired().HasMaxLength(255);
         builder.Property(d => d.TenantId).HasColumnName("TenantId");
+
+        // The table has no Version, and adopting it adds none: the configuration keeps the aggregate without one.
+        builder.Ignore(d => d.Version);
         builder.HasIndex(d => new { d.Name, d.TenantId })
             .HasDatabaseName("IX_Destinations_Name_TenantId")
             .IsUnique(NameTaken)
@@ -70,10 +73,14 @@ internal static class AdoptedSchemaScenario
         services.AddSingleton(tenant);
         services.AddRaskCqrs();
         services.AddRaskData<AdoptedDomainContext>();
+        // A service provider of its own, as an app has one: EF Core counts it beside every suite's in this process.
         services.AddDbContextFactory<AdoptedDomainContext>((sp, o) => o
             .UseSqlServer(connectionString)
+            .ConfigureWarnings(static w => w.Ignore(CoreEventId.ManyServiceProvidersCreatedWarning))
             .AddInterceptors(sp.GetServices<ISaveChangesInterceptor>()));
-        services.AddDbContextFactory<RaskReadDbContext>(o => o.UseSqlServer(connectionString));
+        services.AddDbContextFactory<RaskReadDbContext>(o => o
+            .UseSqlServer(connectionString)
+            .ConfigureWarnings(static w => w.Ignore(CoreEventId.ManyServiceProvidersCreatedWarning)));
         services.AddRaskTenant(sp => sp.GetRequiredService<ResolvedHere>().TenantId);
 
         await using var app = services.BuildServiceProvider(validateScopes: true);

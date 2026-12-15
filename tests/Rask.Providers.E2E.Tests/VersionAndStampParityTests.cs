@@ -211,12 +211,14 @@ public abstract class VersionAndStampParityTests(ProviderLeg leg) : ParityTests<
             await made.Save(cancellationToken: Ct);
             var fresh = await StampedCrate.Find(made.Id, Ct);
             await using var db = Open();
+            var seen = new System.Text.StringBuilder();
+            db.ChangeTracker.StateChanged += (_, e) => seen.Append(e.OldState).Append(" -> ").Append(e.NewState).Append(" | ")
+                .Append(string.Join("; ", e.Entry.Properties.Where(static p => p.IsModified)
+                    .Select(static p => $"{p.Metadata.Name}: {p.OriginalValue} -> {p.CurrentValue}")))
+                .Append(" | ").AppendLine(Environment.StackTrace);
             await AggregateSave.StageAsync(db, fresh, Ct);
-            db.ChangeTracker.DetectChanges();
-            var entry = db.Entry(fresh);
-            return entry.State + " | " + string.Join("; ", entry.Properties.Where(static p => p.IsModified)
-                .Select(static p => $"{p.Metadata.Name}: {p.OriginalValue} -> {p.CurrentValue} ({p.Metadata.GetValueComparer().GetType().Name})")) +
-                   " | " + db.ChangeTracker.DebugView.LongView;
+            await StaleWrite.SaveAsync(db, Ct);
+            return seen.ToString();
         });
 
         Assert.Fail(report);
