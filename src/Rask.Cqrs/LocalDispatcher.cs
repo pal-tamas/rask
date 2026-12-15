@@ -3,8 +3,8 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Rask.Cqrs;
 
 /// <summary>
-/// The default <see cref="IDispatcher"/>. Looks each request's concrete type up in
-/// <see cref="CqrsRegistry"/> and invokes the source-generated, closed-generic pipeline — no
+/// The default <see cref="IDispatcher"/>. Looks each event's concrete type up in
+/// <see cref="CqrsRegistry"/> and invokes the source-generated, closed-generic fan-out — no
 /// reflection. Registered transient so it captures whatever <see cref="IServiceProvider"/> constructs
 /// it: the per-session scope on the Rask Server host, or the single root scope on WASM.
 /// </summary>
@@ -21,43 +21,11 @@ internal sealed class LocalDispatcher : IDispatcher
         provider.GetService<DispatcherRoot>();
     }
 
-    // A handler takes no token — it reads Current.Cancellation. So the token a caller hands to a dispatch
-    // is only real if the dispatch OPENS it as the work in progress's: the job processor's grace deadline,
+    // A handler takes no token — it reads Current.Cancellation. So the token a caller hands to a publish
+    // is only real if the publish OPENS it as the work in progress's: the job processor's grace deadline,
     // an endpoint's RequestAborted. Without this the parameter compiles, travels one frame, and is dropped
     // where the handler looks for it — a shutdown that cancels nothing, with nothing to see at the call site.
-    // `Or` keeps an outer scope when the caller passed no token of its own — and the invoker is handed that SAME
-    // token: in a browser app it is the transport, which sends the request over HTTP with it, so the caller's empty
-    // one left the request running after the component that sent it was gone.
-    public async Task<TResult> Query<TResult>(IQuery<TResult> query, CancellationToken cancellationToken = default)
-    {
-        ArgumentNullException.ThrowIfNull(query);
-        var invoker = CqrsRegistry.GetRequestInvoker(query.GetType());
-
-        var token = Ambient.Or(cancellationToken);
-        using var cancellation = Ambient.Enter(token);
-        return await ((Task<TResult>)invoker(provider, query, token)).ConfigureAwait(false);
-    }
-
-    public async Task Send(ICommand command, CancellationToken cancellationToken = default)
-    {
-        ArgumentNullException.ThrowIfNull(command);
-        var invoker = CqrsRegistry.GetRequestInvoker(command.GetType());
-
-        var token = Ambient.Or(cancellationToken);
-        using var cancellation = Ambient.Enter(token);
-        await invoker(provider, command, token).ConfigureAwait(false); // Task<Unit> is a Task
-    }
-
-    public async Task<TResult> Send<TResult>(ICommand<TResult> command, CancellationToken cancellationToken = default)
-    {
-        ArgumentNullException.ThrowIfNull(command);
-        var invoker = CqrsRegistry.GetRequestInvoker(command.GetType());
-
-        var token = Ambient.Or(cancellationToken);
-        using var cancellation = Ambient.Enter(token);
-        return await ((Task<TResult>)invoker(provider, command, token)).ConfigureAwait(false);
-    }
-
+    // `Or` keeps an outer scope when the caller passed no token of its own.
     public async Task Publish<TEvent>(TEvent e, CancellationToken cancellationToken = default)
         where TEvent : IEvent
     {

@@ -18,11 +18,11 @@ namespace Rask.Batteries.Generators.Analyzers;
 ///         to write instead of only CS0246. While a type still exists, its shape checks the binding itself.
 ///     </para>
 ///     <para>
-///         Today one shape is live: <c>ICommandHandler&lt;TJob&gt;</c> over a job (<see cref="JobCommandHandlerShape" />).
-///         A later step of the retirement adds a shape to <see cref="Shapes" /> — an <c>IQuery</c>/<c>ICommand</c> base,
-///         an <c>IQueryHandler</c>, <c>IPipelineBehavior</c> or <c>IRequestValidator</c> base, a <c>.Query(</c> or
-///         <c>.Send(</c> on the dispatcher, <c>AddRaskCqrs</c>, <c>CqrsOptions</c>, <c>[RaskCqrsTransport]</c>,
-///         <c>[LocalOnly]</c>, <c>[OffThread]</c> on a type — each with its own message, and nothing here changes.
+///         The shapes, in the order they are tried — the first that matches a node reports it: a job handled as an
+///         <c>ICommandHandler</c>, a query, command or handler base, a <c>.Query(</c> or <c>.Send(</c> on the dispatcher,
+///         an <c>IPipelineBehavior</c> base and an <c>AddBehavior</c> call, an <c>IRequestValidator</c> base,
+///         <c>[RaskCqrsTransport]</c>, <c>[LocalOnly]</c> and <c>[OffThread]</c> on a type. A later step of the retirement
+///         adds its shapes to <see cref="Shapes" />, and nothing here changes.
 ///     </para>
 /// </remarks>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
@@ -40,13 +40,22 @@ public sealed class CqrsRetiredAnalyzer : DiagnosticAnalyzer
         DiagnosticHelp.Category,
         DiagnosticSeverity.Error,
         isEnabledByDefault: true,
-        description: "Rask.Cqrs is being retired: jobs stand alone (IJob, IJobHandler<TJob>), and the rest of its API follows. "
-                     + "Code written against a retired shape no longer runs; the message names what replaces it.",
+        description: "Rask.Cqrs is being retired: jobs stand alone (IJob, IJobHandler<TJob>), queries, commands, pipeline "
+                     + "behaviors, request validators and the transport are gone, and events follow. Code written against a "
+                     + "retired shape no longer compiles; the message names what replaces it.",
         helpLinkUri: DiagnosticHelp.Link(Id));
 
     /// <summary>Every retired shape this analyzer knows. A later step of the retirement adds one here.</summary>
     internal static readonly ImmutableArray<IRetiredCqrsShape> Shapes = ImmutableArray.Create<IRetiredCqrsShape>(
-        new JobCommandHandlerShape());
+        new JobCommandHandlerShape(),
+        new RequestBaseShape(),
+        new DispatchCallShape(),
+        new PipelineBehaviorShape(),
+        new AddBehaviorCallShape(),
+        new RequestValidatorShape(),
+        new CqrsTransportShape(),
+        new LocalOnlyShape(),
+        new OffThreadTypeShape());
 
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } = ImmutableArray.Create(Rask349);
 

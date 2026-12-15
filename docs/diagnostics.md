@@ -72,7 +72,7 @@ Some diagnostics ship an **IDE quick-fix** (the lightbulb / `Ctrl`+`.`):
 | **RASK303** | writes the initializer and deletes the line: `b.Default(x => x.Limit, 10000);` → `= 10000;` on the property (`b.Default(x => x.At, () => Clock.Now)` → `= Clock.Now`); deletes `b.WhenReferenced("…");`, `b.WhenMissing("…");` and `….WhenMissing("…")` in a chain (the whole line when nothing is left, else just the call); Fix all does a whole document, project or solution |
 | **RASK308** | compares with null: `t.Provider == default` → `t.Provider == null` |
 | **RASK326** | reads the id with `?.`: `f.Vehicle.Id` → `f.Vehicle?.Id` (Fix all supported: document, project, solution) |
-| **RASK349** | handles a job with its own interface: `ICommandHandler<SendReceipt>` → `IJobHandler<SendReceipt>` (`ICommandHandler<AtPump, bool>` → `IJobHandler<AtPump, bool>`), adding `using Rask.Jobs;` when it is missing |
+| **RASK349** | handles a job with its own interface: `ICommandHandler<SendReceipt>` → `IJobHandler<SendReceipt>` (`ICommandHandler<AtPump, bool>` → `IJobHandler<AtPump, bool>`), adding `using Rask.Jobs;` when it is missing; deletes a retired `[LocalOnly]` (Fix all supported) |
 | **CS0117** on `X.MayY` | the generated `MayY` is gone: writes `await Current.IsAuthorized<X>(nameof(X.Y))` where an `await` can be written (Fix all supported) |
 
 These are delivered by `Rask.Generators.CodeFixes`, packed alongside the analyzers in the
@@ -117,7 +117,7 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK023](#rask023) | Warning | `Img` is missing `Alt` text |
 | [RASK024](#rask024) | Warning | `UseAuthentication()` must precede `MapRask()` |
 | [RASK026](#rask026) | Warning | Redundant `StateHasChanged` in a Rask callback |
-| [RASK028](#rask028) | Error | Ambiguous request handler (more than one handler for a query/command) |
+| [RASK028](#rask028) | Error | Ambiguous job handler (more than one handler for a job) |
 | [RASK029](#rask029) | Warning | Handler cannot be registered (open generic, no public constructor, or unnameable) |
 | [RASK031](#rask031) | Warning | Two pages resolve to the same route |
 | [RASK033](#rask033) | Warning | Hardcoded path for internal navigation instead of the generated route URL |
@@ -133,7 +133,7 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK045](#rask045) | Warning | Component built by a chain is assigned to afterwards |
 | [RASK051](#rask051) | Error | Translation catalog is malformed |
 | [RASK052](#rask052) | Warning | Translation catalog disagrees with the neutral catalog |
-| [RASK053](#rask053) | Error | Remote message has no wire encoding |
+| [RASK053](#rask053) | Error | An `[OffThread]` call has no wire encoding |
 | [RASK055](#rask055) | Error | Scoped JavaScript is no longer supported |
 | [RASK060](#rask060) | Warning | `AddRask` is called twice on the same service collection |
 | [RASK071](#rask071) | Error | ASP.NET route attribute on a Rask component |
@@ -153,7 +153,7 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK097](#rask097) | Error | A route helper's name collides with a nested `Routes` class |
 | [RASK098](#rask098) | Warning | A web API member is missing from a browser `<RaskBrowserTargets>` names |
 | [RASK099](#rask099) | Warning | A `<RaskBrowserTargets>` entry is not `<browser> >= <version>` |
-| [RASK101](#rask101) | Error | An authorization attribute on a handler or event is not one Rask reads |
+| [RASK101](#rask101) | Error | An authorization attribute on a job handler is not one Rask reads |
 | [RASK103](#rask103) | Error | A constructor-built value object holds a value object of several values |
 | [RASK104](#rask104) | Warning | A static member keeps a component built from a chain entry, sharing one render's slot across pages |
 | [RASK105](#rask105) | Error | A value object compares by reference |
@@ -175,7 +175,6 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK121](#rask121) | Warning | A `[JSInvokable]` method is not `public` |
 | [RASK122](#rask122) | Warning | The signed-in user is kept without following `IUserProvider.Changed` |
 | [RASK123](#rask123) | Error | An `[OffThread]` method cannot run in a Web Worker |
-| [RASK124](#rask124) | Warning | An event's handlers disagree on who may publish it remotely |
 | [RASK126](#rask126) | Warning | Lazy-loading proxies on a context that does not allow lazy loading |
 | [RASK127](#rask127) | Error | A value object declared from a base record is made past its rules |
 | [RASK128](#rask128) | Warning | A column is configured differently from its value object |
@@ -212,7 +211,7 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK181](#rask181) | Warning | A FluentValidation rule rules a value object |
 | [RASK182](#rask182) | Warning | A FluentValidation rule disagrees with its column |
 | [RASK183](#rask183) | Error | A value object declares its rules twice |
-| [RASK176](#rask176) | Error | A password or a secret is sent back |
+| [RASK176](#rask176) | Error | An event carries a password or a secret |
 | [RASK177](#rask177) | Info | Code written for one database |
 | [RASK178](#rask178) | Info | A transaction writes two aggregates without saying why |
 | [RASK179](#rask179) | Error | An `On` is not an event handler |
@@ -296,7 +295,7 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 
 **Retired, never recycled:** RASK005, RASK025, RASK027, RASK030, RASK032, RASK034, RASK042, RASK046, RASK047, RASK048,
 RASK049, RASK050, RASK054, RASK056, RASK057, RASK058, RASK059, RASK061, RASK062, RASK063, RASK064, RASK065, RASK066, RASK067, RASK068, RASK069, RASK070,
-RASK075, RASK076, RASK077, RASK078, RASK079, RASK080, RASK081, RASK082, RASK083, RASK086, RASK088, RASK091, RASK100, RASK102, RASK125, RASK148, RASK170, RASK174, RASK175, RASK189,
+RASK075, RASK076, RASK077, RASK078, RASK079, RASK080, RASK081, RASK082, RASK083, RASK086, RASK088, RASK091, RASK100, RASK102, RASK124, RASK125, RASK148, RASK170, RASK174, RASK175, RASK189,
 RASK190, RASK222, RASK223, RASK224 and RASK280–RASK286 (Rask's own HTTP API layer, removed), the islands build's
 RASKISLAND001–019, and the npm front-end build's RASKSPA001–005 and RASKSPA007. Each guarded a mistake that can no
 longer be written; a suppression that names one is dead and can be deleted.
@@ -631,47 +630,40 @@ a lifecycle hook (that is [RASK119](#rask119)'s), async loop, or event subscript
 analyzer.
 
 ## RASK028
-**Ambiguous request handler** · Error
+**Ambiguous job handler** · Error
 
-A query (`IQuery<T>`) or command (`ICommand` / `ICommand<T>`) must have **exactly one** handler — the
-[`Rask.Cqrs`](cqrs.md) dispatcher maps each request type to a single handler, so two handlers for the
-same request would make dispatch non-deterministic. A job (`IJob`) likewise has exactly one
-`IJobHandler<TJob>`: the [job processor](jobs.md) runs it. The generator reports this on each competing
-handler.
+A job (`IJob`) has **exactly one** `IJobHandler<TJob>`: the [job processor](jobs.md) runs it, so two handlers for the
+same job would make it non-deterministic. The generator reports this on each competing handler.
 
 ```csharp
-public sealed record GetValue : IQuery<int>;
-public sealed class HandlerOne : IQueryHandler<GetValue, int> { /* ... */ } // ✗ RASK028
-public sealed class HandlerTwo : IQueryHandler<GetValue, int> { /* ... */ } // ✗ RASK028
+public sealed record SendReceipt(int Order) : IJob;
+public sealed class MailReceipt : IJobHandler<SendReceipt> { /* ... */ }   // ✗ RASK028
+public sealed class PrintReceipt : IJobHandler<SendReceipt> { /* ... */ }  // ✗ RASK028
 ```
 
-**Fix:** keep a single handler for the request type (merge the logic, or split into two distinct
-request types). Events are exempt — an `IEvent` may have any number of
-`IEventHandler`s.
+**Fix:** keep a single handler for the job type (merge the logic, or split into two distinct job types). Events are
+exempt — an `IEvent` may have any number of handlers.
 
 ## RASK029
 **Handler cannot be registered** · Warning
 
-A discovered handler can't be registered in DI, so it is skipped and dispatching its request would throw
-at runtime. The causes are an **open generic** handler (its type parameters can't be closed at
-registration time), a handler with **no public constructor** (the container can't build it), and a handler
-the generated registry can't **name** — one declared `file`-local, or `private`/`protected` at any level of
-its containing chain. That last group used to emit code that didn't compile (CS0234 / CS0122) instead of
-being skipped.
+A discovered job or event handler can't be registered in DI, so it is skipped: a job of its type finds no handler, and an
+event of its type never reaches it. The causes are an **open generic** handler (its type parameters can't be closed at
+registration time), a handler with **no public constructor** (the container can't build it), and a handler the
+generated registry can't **name** — one declared `file`-local, or `private`/`protected` at any level of its containing
+chain. That last group used to emit code that didn't compile (CS0234 / CS0122) instead of being skipped.
 
 ```csharp
-public sealed record GetValue : IQuery<int>;
-public sealed class PrivateHandler : IQueryHandler<GetValue, int>
+public sealed record SendReceipt(int Order) : IJob;
+public sealed class ReceiptHandler : IJobHandler<SendReceipt>
 {
-    private PrivateHandler() { }                                          // ✗ RASK029: no public ctor
-    public Task<int> Handle(GetValue query) => Task.FromResult(1);
+    private ReceiptHandler() { }                                          // ✗ RASK029: no public ctor
+    public Task Handle(SendReceipt job) => Task.CompletedTask;
 }
 ```
 
 **Fix:** give the handler a public constructor, make it a closed (non-generic) type, or raise its
-accessibility to at least `internal` and move it out of a `file`-local declaration. A request with
-*no* handler at all is not flagged (the handler may live in another assembly) — it throws a clear
-`InvalidOperationException` when dispatched.
+accessibility to at least `internal` and move it out of a `file`-local declaration.
 
 ## RASK031
 **Two pages resolve to the same route** · Warning
@@ -1236,27 +1228,19 @@ Or silence it while translation is in progress with `= none`.
 
 ## RASK053
 
-**Remote message has no wire encoding** · Error
+**An `[OffThread]` call has no wire encoding** · Error
 
-A message reaches a handler in another process by being *encoded*, and Rask generates that encoder at
-compile time rather than discovering it by reflection — which is what lets a remote dispatch publish
-clean under the WASM/AOT trimmer. The cost of that choice is that the set of shapes a message may take
-is fixed, and a shape outside it has to be reported now rather than failing on the wire.
-
-```csharp
-// ✗ RASK053 — an interface names no single concrete type, so the receiver cannot know what to build
-public sealed record Search(IFilter Filter) : IQuery<Hit[]>;
-
-// ✓ a concrete type has one shape, so both sides agree on it
-public sealed record Search(TextFilter Filter) : IQuery<Hit[]>;
-```
-
-The same holds for what an [`[OffThread]`](cqrs.md#off-the-pages-thread--offthread) call carries to its Web Worker:
-each carried parameter and the result.
+An [`[OffThread]`](spa.md#work-off-the-pages-thread) call reaches its Web Worker by being *encoded*, and Rask generates
+that encoder at compile time rather than discovering it by reflection — which is what lets it publish clean under the
+WASM/AOT trimmer. The cost of that choice is that the set of shapes a carried parameter or a result may take is fixed,
+and a shape outside it has to be reported now rather than failing on the wire.
 
 ```csharp
 [OffThread]
-public static Task<int> Count(ISheet sheet) => …;   // ✗ RASK053 — its parameter 'sheet' cannot be encoded
+public static Task<int> Count(ISheet sheet) => …;       // ✗ RASK053 — an interface names no single concrete type
+
+[OffThread]
+public static Task<int> Count(SheetRows rows) => …;     // ✓ a concrete type has one shape, so both sides agree on it
 ```
 
 A server-rendered app (no `Client/`) sends no `[OffThread]` call to a worker, so it builds no codec and meets no RASK053.
@@ -2104,10 +2088,21 @@ read becomes nullable (`VehicleId?`); where a call site needs the id, prove the 
 
 **Rask.Cqrs is retired** · Error · quick-fix
 
-Rask.Cqrs is being retired, one shape at a time, and code written against a retired shape no longer runs. The message names
-what replaces the shape it found. Today one shape is retired: **a job handled as a command**. A job (`IJob`) is no
-`ICommand` any more, and the job processor runs only the job's `IJobHandler<TJob>` — an `ICommandHandler<TJob>` is never
-called (and does not compile: CS0311, a job does not meet `ICommandHandler`'s constraint; this error says what to write).
+Rask.Cqrs is being retired, one shape at a time, and code written against a retired shape no longer compiles. Where the
+compiler alone would say only that a name does not exist (CS0246, CS0117, CS1061), this error names what replaces the
+shape it found. Each shape is matched once its name binds to nothing, so a type or attribute of the app's own with the
+same name is never reported.
+
+| Shape | What replaces it |
+|---|---|
+| a job handled as a command: `ICommandHandler<SendReceipt>` over an `IJob` | `IJobHandler<SendReceipt>` (**quick-fix**) |
+| `IQuery<T>`, `ICommand`, `ICommand<T>`, `IQueryHandler<,>`, `ICommandHandler<…>` in a base list | a read is a `Query(() => …)` at the call site or a read face; a write is the aggregate's entry or `Command(() => …)`; an outside caller uses a minimal API |
+| `Dispatcher.Query(…)` / `Dispatcher.Send(…)`, the same on an `IDispatcher` | the same |
+| `IPipelineBehavior<,>`, `o.AddBehavior<…>()`, `o.AddOpenBehavior(…)` | nothing: there is no request pipeline — delete them |
+| `IRequestValidator<T>`, `IRemoteRequestValidator` | the rule on the value object, the aggregate's `Rules()`, or a unique index |
+| `[assembly: RaskCqrsTransport]` | a minimal API (`MapGet`, `MapPost`), called with an `HttpClient` |
+| `[LocalOnly]` | nothing: every message is local — the attribute is deleted (**quick-fix**) |
+| `[OffThread]` on a type | `[OffThread]` on a static method that returns a `Task` |
 
 ```csharp
 public sealed record SendReceipt(int Order) : IJob;
@@ -2121,13 +2116,14 @@ public sealed class SendReceiptHandler : IJobHandler<SendReceipt>       // ✓
 {
     public Task Handle(SendReceipt job) => …;
 }
+
+var order = await Dispatcher.Query(new GetOrder(id));                   // ✗ RASK349
+Query<Order?> Order => Query(() => Orders.Find(id));                    // ✓
 ```
 
-The same for a job that answers: `ICommandHandler<AtPump, bool>` → `IJobHandler<AtPump, bool>`.
-
-**Fix:** write `IJobHandler<TJob>` (or `IJobHandler<TJob, TResult>`) — the `Handle` method already has its shape
-(**quick-fix available**; it adds `using Rask.Jobs;` when the file has none). The shape is matched while
-`ICommandHandler` is Rask.Cqrs', and by name once it no longer binds, so the build keeps naming the replacement.
+**Fix:** write what the message names. For a job handled as a command the **quick-fix** writes `IJobHandler<TJob>` (or
+`IJobHandler<TJob, TResult>`) and adds `using Rask.Jobs;` when the file has none; for `[LocalOnly]` it deletes the
+attribute. Both support Fix all. The full before → after list is in [upgrading.md](upgrading.md).
 
 ## RASKVAL001
 
@@ -2459,12 +2455,10 @@ once per build, since it would otherwise check nothing.
 
 **Authorization attribute is not read** · Error
 
-Who may send a [`Rask.Cqrs`](cqrs.md#who-may-send-it) message is read off its handler at compile time:
-`[Authorize]` and `[AllowAnonymous]` on the handler class or a base class, and on an event or subscription
-record for who may subscribe. An attribute that derives from `AuthorizeAttribute`, or implements
-`IAuthorizeData`, sets its roles and policy in code the build cannot run, and an attribute on the `Handle`
-method is never looked at. Either would leave the handler open while reading as protected, so both are
-refused.
+Who may see a job's work on the bell is read off its handler at compile time: `[Authorize]` and `[AllowAnonymous]` on
+the handler class or a base class ([jobs.md](jobs.md)). An attribute that derives from `AuthorizeAttribute`, or implements
+`IAuthorizeData`, sets its roles and policy in code the build cannot run, and an attribute on the `Handle` method is
+never looked at. Either would leave the work shown while reading as protected, so both are refused.
 
 ```csharp
 public sealed class AdminOnlyAttribute : AuthorizeAttribute
@@ -2473,14 +2467,14 @@ public sealed class AdminOnlyAttribute : AuthorizeAttribute
 }
 
 [AdminOnly]                                          // ✗ RASK101 — derives from AuthorizeAttribute
-public sealed class PurgeLogsHandler : ICommandHandler<PurgeLogs>
+public sealed class PurgeLogsHandler : IJobHandler<PurgeLogs>
 {
     [Authorize(Roles = "admin")]                     // ✗ RASK101 — on Handle, not on the class
-    public Task Handle(PurgeLogs command) => /* … */;
+    public Task Handle(PurgeLogs job) => /* … */;
 }
 
 [Authorize(Roles = "admin")]                         // ✅
-public sealed class PurgeLogsHandler : ICommandHandler<PurgeLogs> { /* … */ }
+public sealed class PurgeLogsHandler : IJobHandler<PurgeLogs> { /* … */ }
 ```
 
 **Fix:** write `[Authorize(Roles = …, Policy = …)]` on the handler class itself. To share one rule between
@@ -2948,24 +2942,8 @@ who may do it on the page before the call. Work that does not need to leave the 
 
 ## RASK124
 
-**An event's handlers disagree on who may publish it** · Warning
-
-Who may publish an event over the wire (`IRemoteDispatch`, a browser's `Publish`) is read off its handlers, and a
-publish runs every handler the event has. So the endpoint asks for what each of them asks — every policy, every roles
-set — and lets an anonymous caller in only when **all** of them are `[AllowAnonymous]`. Handlers that ask different
-things are reported, because one of them was usually written for a different caller than the others:
-
-```csharp
-public sealed record OrderPlaced(Guid OrderId) : IEvent;                // ⚠ RASK124
-
-[AllowAnonymous]
-public sealed class ThankYouMail : IEventHandler<OrderPlaced> { … }
-
-[Authorize(Roles = "admin")]
-public sealed class ReserveStock : IEventHandler<OrderPlaced> { … }     // a remote publish needs "admin"
-```
-
-**Fix:** give the handlers the same attributes, or split the event so each publisher raises the one meant for it.
+**Retired.** It said an event's handlers asked different things of a remote publisher. Nothing publishes an event
+over the wire any more — [RASK349](#rask349) names what replaced the transport — so there is no publisher to ask.
 
 ## RASK126
 
@@ -3972,19 +3950,17 @@ public sealed partial record SupplierName(string Value) : Text(Value, MaxLength:
 
 **A password or a secret is sent back** · Error
 
-A `Password` or a `Secret` value object comes in: a form or a command brings it to the server, and an aggregate stores
-it as a hash or as ciphertext ([passwords and secrets](domain.md#passwords-and-secrets-password-and-secret)). A query's
-result (`IQuery<T>`), a command's result (`ICommand<T>`), a subscription's item and an event (`IEvent`) are written
-outward — to the browser, a log, another service — so none of them may hold one, at any depth.
+A `Password` or a `Secret` value object comes in: a form brings it to the server, and an aggregate stores it as a hash
+or as ciphertext ([passwords and secrets](domain.md#passwords-and-secrets-password-and-secret)). An event (`IEvent`) is
+written outward — to every page that hears it, the outbox, a log — so it may not hold one, at any depth.
 
 ```csharp
-public sealed record SignIn(ContactEmail Email, SignInPassword Password) : ICommand<Token>;   // ✓ it comes in
-public sealed record Login(ContactEmail Email, SignInPassword Password);
-public sealed record FindLogin(Guid Id) : IQuery<Login>;                                      // ⛔ RASK176
+public sealed record SignIn(ContactEmail Email, SignInPassword Password);                    // ✓ it comes in
+public sealed record PasswordChanged(Guid User, SignInPassword Password) : IEvent;           // ⛔ RASK176
 ```
 
-**Fix:** leave the password or the secret out of what is sent back; send what the reader needs instead (a token, a
-flag such as whether a key is stored).
+**Fix:** leave the password or the secret out of the event; send what its handlers need instead (the user, a flag such
+as whether a key is stored).
 
 ## RASK177
 

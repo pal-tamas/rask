@@ -9,7 +9,6 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Rask.Core.Diagnostics;
-using Rask.Cqrs;
 using Rask.Server.Tests.App;
 using Rask.Wire;
 

@@ -1,30 +1,16 @@
 namespace Rask.Cqrs;
 
 /// <summary>
-/// The single entry point for Rask.Cqrs: dispatches queries and commands to their one handler and
-/// publishes events to every handler. Inject it and call
-/// <see cref="Query{TResult}(IQuery{TResult}, CancellationToken)"/> /
-/// <see cref="Send(ICommand, CancellationToken)"/> — the result type is inferred from the
-/// message — or <see cref="Publish{TEvent}"/>. Backed by a source-generated,
-/// reflection-free dispatch map.
+/// Publishes events to every handler. Inject it and call <see cref="Publish{TEvent}"/>, or call the static
+/// <see cref="Dispatcher.Publish{TEvent}"/> with nothing injected. Backed by a source-generated, reflection-free
+/// dispatch map.
 /// </summary>
+/// <remarks>
+/// A read is a <c>Query(() => …)</c> at the call site or a read face, and a write is the aggregate's entry or a
+/// <c>Command(() => …)</c>; nothing here dispatches either.
+/// </remarks>
 public interface IDispatcher
 {
-    /// <summary>
-    /// Dispatches a query to its <see cref="IQueryHandler{TQuery, TResult}"/>. The result type is
-    /// inferred from the query's <see cref="IQuery{TResult}"/> interface.
-    /// </summary>
-    Task<TResult> Query<TResult>(IQuery<TResult> query, CancellationToken cancellationToken = default);
-
-    /// <summary>Dispatches a void command to its <see cref="ICommandHandler{TCommand}"/>.</summary>
-    Task Send(ICommand command, CancellationToken cancellationToken = default);
-
-    /// <summary>
-    /// Dispatches a command to its <see cref="ICommandHandler{TCommand, TResult}"/>. The result type is
-    /// inferred from the command's <see cref="ICommand{TResult}"/> interface.
-    /// </summary>
-    Task<TResult> Send<TResult>(ICommand<TResult> command, CancellationToken cancellationToken = default);
-
     /// <summary>
     /// Publishes an event to every <see cref="IEventHandler{TEvent}"/> registered for
     /// its <b>concrete runtime type</b>, using the strategy configured on <see cref="CqrsOptions"/>, and to

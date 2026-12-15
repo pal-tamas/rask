@@ -239,13 +239,12 @@ one batched frame count as one.
 ```csharp
 builder.Services.AddScoped<IPricing, Pricing>();  // scoped: one per event, not one per open tab
 
-// A query handler that takes the service gets the event's own, and it is disposed after the click.
-public sealed class QuoteHandler(IPricing pricing) : IQueryHandler<GetQuote, Quote> { … }
+// A handler that asks for the service gets the event's own, and it is disposed after the click.
+private Command Quote => Command(() => Current.Service<IPricing>().Quote(cart));
 ```
 
 Everything scoped is one per event — your services, the batteries' (Rask.Data, Rask.Auth) and any package's —
-and so is every transient, which is how the CQRS dispatcher an event reaches, and the handler behind it, get the
-event's context. A few services are the **session's**, because they *are* the open page: its route and navigator,
+and so is every transient, which is how what an event's handler reaches gets the event's context. A few services are the **session's**, because they *are* the open page: its route and navigator,
 its connection (`IJSRuntime`), its user (`IUserProvider`), its toaster, its language, its query cache and the
 tenant its resolver named. A service made for the event that takes one of those is handed the session's own, so
 a scoped service of yours can inject `IToaster` or `IUserProvider` as it always could. The scope is opened only
@@ -278,8 +277,8 @@ Two rules follow:
 
 - **A component's constructor is the session's.** A component outlives every event, so what it takes in its
   constructor comes from the session, as before. Reach the event's own with `Current.Service<T>()` inside the
-  handler — or through the calls that take no service, `await Dispatcher.Send(command)`, `Cache.Remember(…)`, and the
-  handler they reach.
+  handler — or through the calls that take no service, `await Dispatcher.Publish(e)`, `Cache.Remember(…)`, and the
+  handlers they reach.
 - **Do not keep a scoped service past its event.** A field that holds a `DbContext` it was handed in one event
   finds it disposed in the next. This is a behaviour change: an app that kept scoped state across events (a
   scoped "unit of work" collecting changes over several clicks) now gets a fresh one per event — keep such state

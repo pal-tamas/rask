@@ -29,7 +29,7 @@ public sealed partial class QuerySiteGenerator
             "System.Random", "System.TimeProvider", "System.IServiceProvider", "System.Threading.Thread",
             "System.Threading.AsyncLocal`1", "System.Threading.ThreadLocal`1", "System.Environment",
             "System.Diagnostics.Process", "Rask.Clock", "Rask.WallClock", "Rask.Ambient", "Rask.Uuid", "Rask.ScopeUser",
-            "Rask.PrincipalAccess", "Rask.DispatchPrincipal", "Rask.ClaimsPrincipalSource", "Rask.Data.CurrentUser",
+            "Rask.PrincipalAccess", "Rask.ClaimsPrincipalSource", "Rask.Data.CurrentUser",
             "Rask.Data.CurrentAuthorization",
         ];
 

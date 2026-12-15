@@ -558,8 +558,8 @@ public Task The_km_end_comes_after_its_start_on_the_form() =>
 
 ```csharp
 Test.Refuses(() => KmRange.Create(10, 5, "Km")).At("Km.End");
-(await Test.Refuses(() => Dispatcher.Send(new AddSupply(form)))).At("Parts[2].Quantity");
-(await Test.Refuses(() => Dispatcher.Send(new Register("")))).Only("Number");
+(await Test.Refuses(() => Supply.Add(form))).At("Parts[2].Quantity");
+(await Test.Refuses(() => Meter.Register(""))).Only("Number");
 await Assert.ThrowsAsync<NotPaidYet>(() => Order.Ship(order, tracking));   // a step's own refusal: by its type
 ```
 
@@ -609,7 +609,7 @@ reason sets the policy back in its `services:` — `s => s.Configure<RaskDataOpt
 ```csharp
 using var events = Events.Fake();
 
-await Dispatcher.Send(new ChangeDriverChips(driver.Id, chips));
+await Driver.ChangeChips(driver.Id, chips);
 
 events.Raised<DriverChipsChanged>().Once();
 events.Raised<DriverChipsChanged>().Where(e => e.DriverId == driver.Id).Once();

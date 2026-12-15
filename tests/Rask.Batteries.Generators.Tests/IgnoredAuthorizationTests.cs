@@ -2,21 +2,22 @@ using Microsoft.CodeAnalysis;
 
 namespace Rask.Batteries.Generators.Tests;
 
-// #1187: a handler's authorization is read by name at compile time, so one the generators cannot read is refused.
+// #1187: a job handler's authorization is read by name at compile time — it decides who sees the job's work on the bell —
+// so one the generator cannot read is refused.
 public sealed class IgnoredAuthorizationTests
 {
     // The attributes are matched by name, so the test declares its own rather than pulling in ASP.NET.
     private const string Preamble = """
         using System;
         using System.Threading.Tasks;
-        using Rask.Cqrs;
+        using Rask.Jobs;
         namespace Demo;
 
         public interface IAuthorizeData;
         [AttributeUsage(AttributeTargets.All, AllowMultiple = true)] public class AuthorizeAttribute : Attribute, IAuthorizeData { public string? Policy { get; set; } public string? Roles { get; set; } }
         [AttributeUsage(AttributeTargets.All)] public sealed class AllowAnonymousAttribute : Attribute;
         public sealed class AdminOnlyAttribute : AuthorizeAttribute { public AdminOnlyAttribute() => Roles = "admin"; }
-        public sealed record Wipe : ICommand;
+        public sealed record Wipe : IJob;
 
         """;
 
@@ -25,9 +26,9 @@ public sealed class IgnoredAuthorizationTests
     {
         var run = Run("""
             [AdminOnly]
-            public sealed class WipeHandler : ICommandHandler<Wipe>
+            public sealed class WipeHandler : IJobHandler<Wipe>
             {
-                public Task Handle(Wipe command) => Task.CompletedTask;
+                public Task Handle(Wipe job) => Task.CompletedTask;
             }
             """);
 
@@ -44,9 +45,9 @@ public sealed class IgnoredAuthorizationTests
         var run = Run("""
             public sealed class StaffAttribute : Attribute, IAuthorizeData;
             [Staff]
-            public sealed class WipeHandler : ICommandHandler<Wipe>
+            public sealed class WipeHandler : IJobHandler<Wipe>
             {
-                public Task Handle(Wipe command) => Task.CompletedTask;
+                public Task Handle(Wipe job) => Task.CompletedTask;
             }
             """);
 
@@ -57,33 +58,19 @@ public sealed class IgnoredAuthorizationTests
     }
 
     [Fact]
-    public void An_event_record_carrying_a_derived_Authorize_is_a_compile_error()
+    public void A_derived_Authorize_on_a_handlers_base_class_is_reported_once()
     {
         var run = Run("""
-            [AdminOnly]
-            public sealed record Wiped(Guid Id) : IEvent;
-            """);
-
-        var error = Assert.Single(run.Diagnostics, d => d.Id == "RASK101");
-
-        Assert.Equal("AdminOnly", Written(run, error));
-        Assert.Contains("'AdminOnlyAttribute' on 'Wiped' is ignored", error.GetMessage(), StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void A_derived_Authorize_on_a_handlers_base_class_is_a_compile_error()
-    {
-        var run = Run("""
-            public sealed record Purge : ICommand;
+            public sealed record Purge : IJob;
             [AdminOnly]
             public abstract class AdminHandler;
-            public sealed class WipeHandler : AdminHandler, ICommandHandler<Wipe>
+            public sealed class WipeHandler : AdminHandler, IJobHandler<Wipe>
             {
-                public Task Handle(Wipe command) => Task.CompletedTask;
+                public Task Handle(Wipe job) => Task.CompletedTask;
             }
-            public sealed class PurgeHandler : AdminHandler, ICommandHandler<Purge>
+            public sealed class PurgeHandler : AdminHandler, IJobHandler<Purge>
             {
-                public Task Handle(Purge command) => Task.CompletedTask;
+                public Task Handle(Purge job) => Task.CompletedTask;
             }
             """);
 
@@ -97,10 +84,10 @@ public sealed class IgnoredAuthorizationTests
     public void An_Authorize_on_the_Handle_method_is_a_compile_error()
     {
         var run = Run("""
-            public sealed class WipeHandler : ICommandHandler<Wipe>
+            public sealed class WipeHandler : IJobHandler<Wipe>
             {
                 [Authorize(Roles = "admin")]
-                public Task Handle(Wipe command) => Task.CompletedTask;
+                public Task Handle(Wipe job) => Task.CompletedTask;
             }
             """);
 
@@ -116,12 +103,10 @@ public sealed class IgnoredAuthorizationTests
     {
         var run = Run("""
             [Authorize(Roles = "admin")]
-            public sealed class WipeHandler : ICommandHandler<Wipe>
+            public sealed class WipeHandler : IJobHandler<Wipe>
             {
-                public Task Handle(Wipe command) => Task.CompletedTask;
+                public Task Handle(Wipe job) => Task.CompletedTask;
             }
-            [Authorize, AllowAnonymous]
-            public sealed record Wiped(Guid Id) : IEvent;
             """);
 
         var reported = run.Diagnostics.Where(d => d.Id == "RASK101");
@@ -130,12 +115,29 @@ public sealed class IgnoredAuthorizationTests
         Assert.Empty(run.GeneratedCompileErrors());
     }
 
-    // Both generators in one driver, as a build with a transport runs them: an application is reported once, not once each.
+    [Fact]
+    public void An_event_handler_is_not_read_for_authorization_and_reports_nothing()
+    {
+        var run = Run("""
+            public sealed record Wiped(Guid Id) : Rask.Cqrs.IEvent;
+            [AdminOnly]
+            public sealed class WipedHandler : Rask.Cqrs.IEventHandler<Wiped>
+            {
+                public Task Handle(Wiped e) => Task.CompletedTask;
+            }
+            """);
+
+        var reported = run.Diagnostics.Where(d => d.Id == "RASK101");
+
+        Assert.Empty(reported);
+    }
+
+    // Both generators in one driver, as a build runs them: an application is reported once, not once each.
     private static GeneratorRun Run(string source) =>
         GeneratorHarness.Run(
             Preamble + source,
-            [new CqrsDispatchGenerator(), new CqrsCodecGenerator()],
-            "Rask.Cqrs", "Rask.Cqrs.TestTransport", "Rask.Wire", "Microsoft.Extensions.DependencyInjection.Abstractions");
+            [new JobRegistryGenerator(), new CqrsDispatchGenerator()],
+            "Rask.Jobs", "Rask.Cqrs", "Rask.Wire", "Microsoft.Extensions.DependencyInjection.Abstractions");
 
     // The source text the diagnostic points at.
     private static string Written(GeneratorRun run, Diagnostic diagnostic) =>

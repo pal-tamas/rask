@@ -176,11 +176,9 @@ internal static class RaskBatteryWiring
 
     private static void WireMediator(IServiceCollection services)
     {
-        // The mediator.
-        // Validation is always on: the behavior's default is on and Rask:Cqrs:ValidateRequests still decides, and a
-        // single form opts out with Form.Model(m).AutoValidate(false).
+        // Events, and the check a job's payload passes at Jobs.Enqueue: its DataAnnotations and its AbstractValidator<T>.
         services.AddRaskCqrs();
-        services.AddRaskRequestValidation();
+        services.AddRaskPayloadValidation();
     }
 
     // The session scope, the principal source and what a save tells the session — shared with a host wired by

@@ -153,7 +153,7 @@ internal static class OffThreadShape
                        + "generated code — declare the type yourself";
             }
 
-            if (CqrsCodecGenerator.PageOnly(parameter.Type) is { } service)
+            if (OffThreadWire.PageOnly(parameter.Type) is { } service)
             {
                 return $"its parameter '{parameter.Name}' is '{service}', which exists only on the page — pass what the "
                        + "method needs, and do the page's part with its result";
@@ -188,7 +188,7 @@ internal static class OffThreadShape
                        + "from it instead";
             }
 
-            if (attribute?.Name is "AuthorizeAttribute" || CqrsCodecGenerator.IsUnreadAuthorization(attribute))
+            if (attribute?.Name is "AuthorizeAttribute" || AuthorizationAttributes.IsUnread(attribute))
             {
                 return $"it carries [{Short(attribute!.Name)}], and the worker has no signed-in user to check — "
                        + "check on the page before the call";

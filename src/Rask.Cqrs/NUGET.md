@@ -1,9 +1,8 @@
 # Rask.Cqrs
 
-**Source-generated, reflection-free CQRS / mediator for .NET.** Structure your app as queries,
-commands and events, and dispatch them through a single injectable interface — with every
-handler wired at **compile time**, so there is no runtime reflection and no assembly scanning. It
-publishes clean under the WASM/AOT trimmer.
+**Source-generated, reflection-free events for .NET.** Publish an event and every handler of it runs —
+with every handler wired at **compile time**, so there is no runtime reflection and no assembly scanning.
+It publishes clean under the WASM/AOT trimmer.
 
 Standalone: the only dependency is `Microsoft.Extensions.DependencyInjection.Abstractions`. You do
 **not** need the rest of Rask to use it.
@@ -16,46 +15,40 @@ dotnet add package Rask.Cqrs
 
 ## Use
 
-Define messages and their handlers:
+Define an event and a handler:
 
 ```csharp
-public sealed record GetUser(int Id) : IQuery<User>;
+public sealed record OrderPlaced(int OrderId) : IEvent;
 
-public sealed class GetUserHandler(AppDb db) : IQueryHandler<GetUser, User>
+public sealed class EmailReceipt(Mailer mailer) : IEventHandler<OrderPlaced>
 {
-    public Task<User> Handle(GetUser q) => db.Users.FindAsync(q.Id, Current.Cancellation);
+    public Task Handle(OrderPlaced e) => mailer.SendReceipt(e.OrderId);
 }
 ```
 
-Register once, then dispatch — the response type is inferred:
+Register once, then publish — from a page, a handler, or a singleton (a `BackgroundService`, a timer), with
+nothing injected:
 
 ```csharp
 builder.Services.AddRaskCqrs();
 
 // ...
-var user = await dispatcher.Query(new GetUser(42));   // returns User
+await Dispatcher.Publish(new OrderPlaced(order.Id));
 ```
 
-`ICommand` / `ICommand<TResult>` dispatch the same way; `IEvent` fans out to every handler
-via `Publish`, and reloads every open query that names it.
+`Publish` fans out to every handler, and reloads every open query that names the event.
 
-Publishing from a singleton — a `BackgroundService`, a timer — takes no dispatcher and no scope of its own:
+## Reads and writes
 
-```csharp
-await Dispatcher.Publish(new ReportReady(reportId), stoppingToken);
-```
+Rask.Cqrs dispatches no queries or commands. A read is a `Query(() => …)` at the call site or a read face, a
+write is the aggregate's entry (or a `Command(() => …)` on a page), and an outside caller uses a minimal API
+— see the [upgrade guide](https://github.com/pal-tamas/rask/blob/main/docs/upgrading.md).
 
 ## Off the page's thread
 
-Long synchronous work leaves the page's thread with `[OffThread]` on a static method (Rask.Core), not on a message: in a
+Long synchronous work leaves the page's thread with `[OffThread]` on a static method (Rask.Core): in a
 Rask WebAssembly app the call runs in a Web Worker, on a server on the thread pool — see the
 [SPA guide](https://github.com/pal-tamas/rask/blob/main/docs/spa.md#work-off-the-pages-thread).
-
-## Pipeline behaviors
-
-Cross-cutting concerns (logging, validation, transactions, caching) are decorators — implement
-`IPipelineBehavior<TRequest, TResult>` and register it. Behaviors run in registration order, the
-first-registered wrapping outermost.
 
 ## Notes
 

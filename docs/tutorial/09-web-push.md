@@ -228,12 +228,10 @@ Add the event beside `OrderPlaced`, in `Features/Orders/OrderEvents.cs`:
 ```csharp
 namespace Shop.Features.Orders;
 
-[LocalOnly]
 public sealed record OrderPlaced(OrderId Order, IReadOnlyList<OrderedItem> Items) : IEvent;
 
 public sealed record OrderedItem(ProductId Product, long Quantity);
 
-[LocalOnly]
 public sealed record OrderShipped(OrderId Order) : IEvent;
 ```
 

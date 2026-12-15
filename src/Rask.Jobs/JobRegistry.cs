@@ -3,7 +3,6 @@ using System.ComponentModel;
 using System.Diagnostics.CodeAnalysis;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using Rask.Cqrs;
 
 namespace Rask.Jobs;
 
@@ -201,22 +200,17 @@ public static class JobRegistry
         where THandler : class, TService =>
         services.GetService<TService>() ?? ActivatorUtilities.CreateInstance<THandler>(services);
 
-    // Every validator registered for the job — its DataAnnotations, any AbstractValidator<TJob> — run, and all their
-    // failures kept: a caller fixing a job wants the whole list.
-    private static async ValueTask<List<RequestValidationError>?> Validated<TJob>(IServiceProvider services, IJob job)
-        where TJob : IJob
+    // The job's rules — its DataAnnotations, any AbstractValidator<TJob> — all asked, and every failure kept: a caller
+    // fixing a job wants the whole list. Nothing registered to ask (a hand-wired host, a test) checks nothing.
+    private static async ValueTask<List<RequestValidationError>?> Validated(IServiceProvider services, IJob job)
     {
-        List<RequestValidationError>? errors = null;
-        foreach (var validator in services.GetServices<IRequestValidator<TJob>>())
+        if (services.GetService<IPayloadValidator>() is not { } validator)
         {
-            var found = await validator.Validate((TJob)job).ConfigureAwait(false);
-            if (found is { Count: > 0 })
-            {
-                (errors ??= []).AddRange(found);
-            }
+            return null;
         }
 
-        return errors;
+        var found = await validator.Validate(job, services).ConfigureAwait(false);
+        return found.Count > 0 ? [.. found] : null;
     }
 
     // Caller holds _lock. False when the group's contribution is unchanged, so an unrelated hot reload — which re-runs every
@@ -274,7 +268,7 @@ public static class JobRegistry
                 await Resolve<IJobHandler<TJob>, THandler>(services).Handle((TJob)job).ConfigureAwait(false);
                 return null;
             },
-            Validated<TJob>,
+            Validated,
             static services => services.TryAddTransient<IJobHandler<TJob>, THandler>());
     }
 
@@ -288,7 +282,7 @@ public static class JobRegistry
             typeof(TResult),
             static async (services, job, _) =>
                 await Resolve<IJobHandler<TJob, TResult>, THandler>(services).Handle((TJob)job).ConfigureAwait(false),
-            Validated<TJob>,
+            Validated,
             static services => services.TryAddTransient<IJobHandler<TJob, TResult>, THandler>());
     }
 #pragma warning restore S2743

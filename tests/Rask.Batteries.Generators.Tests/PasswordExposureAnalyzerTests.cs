@@ -4,7 +4,7 @@ namespace Rask.Batteries.Generators.Tests;
 
 /// <summary>
 /// RASK176: a password or a secret value object comes in and is stored as its hash or its ciphertext — never carried
-/// outward by a result, a subscription's item or an event — and a command that takes one is what it is for.
+/// outward by an event — and a record that takes one in is what it is for.
 /// </summary>
 public class PasswordExposureAnalyzerTests
 {
@@ -63,43 +63,52 @@ public class PasswordExposureAnalyzerTests
     }
 
     [Fact]
-    public async Task A_command_that_takes_a_password_is_not_reported()
+    public async Task A_record_that_takes_a_password_in_is_not_reported()
     {
         var diagnostics = await Run("""
-            public sealed record SignIn(ContactEmail Email, SignInPassword Password) : ICommand<string>;
-            public sealed record ChangePassword(SignInPassword Old, SignInPassword New) : ICommand;
+            public sealed record SignIn(ContactEmail Email, SignInPassword Password);
+            public sealed record ChangePassword(SignInPassword Old, SignInPassword New);
             """);
 
         Assert.Empty(diagnostics);
     }
 
     [Fact]
-    public async Task A_result_an_item_or_an_event_that_carries_a_password_is_RASK176()
+    public async Task An_event_that_carries_a_password_however_deep_is_RASK176()
     {
         var diagnostics = await Run("""
             public sealed record Login(ContactEmail Email, SignInPassword Password);
-            public sealed record FindLogin(Guid Id) : IQuery<Login>;
-            public sealed record Reset(Guid Id) : ICommand<IReadOnlyList<SignInPassword>>;
             public sealed record PasswordChanged(SignInPassword Password) : IEvent;
+            public sealed record LoginsReset(IReadOnlyList<Login> Logins) : IEvent;
             """);
 
-        Assert.Equal(3, diagnostics.Count);
+        Assert.Equal(2, diagnostics.Count);
         Assert.All(diagnostics, d => Assert.Equal("RASK176", d.Id));
-        Assert.Contains("'FindLogin' sends 'SignInPassword' back through 'IQuery<Login>'", diagnostics[0].GetMessage(), StringComparison.Ordinal);
-        Assert.Contains("through 'IEvent'", diagnostics[2].GetMessage(), StringComparison.Ordinal);
+        Assert.Contains("'PasswordChanged' sends 'SignInPassword' outward through 'IEvent'", diagnostics[0].GetMessage(), StringComparison.Ordinal);
     }
 
     [Fact]
-    public async Task A_result_that_carries_a_secret_is_RASK176()
+    public async Task An_event_interface_of_the_apps_own_is_not_Rask_s_and_is_not_reported()
+    {
+        var diagnostics = await Run("""
+            public interface IEvent;
+            public sealed record PasswordNote(SignInPassword Password) : Shop.IEvent;
+            """);
+
+        Assert.Empty(diagnostics);
+    }
+
+    [Fact]
+    public async Task An_event_that_carries_a_secret_is_RASK176()
     {
         var diagnostics = await Run("""
             public sealed record Partner(string Name, PartnerKey Key);
-            public sealed record FindPartner(Guid Id) : IQuery<Partner>;
+            public sealed record PartnerRekeyed(Partner Partner) : IEvent;
             """);
 
         var diagnostic = Assert.Single(diagnostics);
 
         Assert.Equal("RASK176", diagnostic.Id);
-        Assert.Contains("'FindPartner' sends 'PartnerKey' back", diagnostic.GetMessage(), StringComparison.Ordinal);
+        Assert.Contains("'PartnerRekeyed' sends 'PartnerKey' outward", diagnostic.GetMessage(), StringComparison.Ordinal);
     }
 }

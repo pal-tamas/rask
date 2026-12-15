@@ -1,5 +1,4 @@
 using System.Globalization;
-using Rask.Cqrs;
 using Rask.Wire;
 
 namespace Rask.Wasm.Tests.Hosting;
@@ -111,15 +110,15 @@ public static class OffThreadSamples
     };
 }
 
-// The page's own validator: it refuses an applicant with no name before the call leaves the page.
-public sealed class NamesRequired : IRemoteRequestValidator
+// The page's own payload check: it refuses an applicant with no name before the call leaves the page.
+internal sealed class NamesRequired : IPayloadValidator
 {
     public int Asked { get; private set; }
 
-    public ValueTask<IReadOnlyList<RequestValidationError>> Validate(object request)
+    public ValueTask<IReadOnlyList<RequestValidationError>> Validate(object payload, IServiceProvider services)
     {
         Asked++;
-        IReadOnlyList<RequestValidationError> errors = request is Applicant { Name: "" }
+        IReadOnlyList<RequestValidationError> errors = payload is Applicant { Name: "" }
             ? [new RequestValidationError("Name", "Name them.")]
             : [];
         return ValueTask.FromResult(errors);

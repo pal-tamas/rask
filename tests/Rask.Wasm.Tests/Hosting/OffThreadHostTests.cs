@@ -32,6 +32,17 @@ public sealed class OffThreadHostTests
     }
 
     [Fact]
+    public async Task The_workers_container_holds_no_dispatcher_since_a_method_runs_by_its_contract()
+    {
+        await using var services = OffThreadHost.Services("https://shop.example/");
+
+        var dispatcher = services.GetService<IDispatcher>();
+
+        Assert.Null(dispatcher);
+        Assert.NotNull(services.GetService<HttpClient>());
+    }
+
+    [Fact]
     public void Off_the_browser_the_wiring_registers_nothing_and_leaves_the_methods_where_they_are()
     {
         var services = new ServiceCollection();

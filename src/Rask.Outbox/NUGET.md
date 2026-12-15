@@ -20,7 +20,6 @@ durably, on the app's own database, with no broker or Redis.
 ## Use
 
 ```csharp
-[LocalOnly]                                                    // only the server says a sale happened
 public sealed record OrderPlaced(Guid Id) : IEvent;           // raised on your aggregate
 
 public static class Receipts

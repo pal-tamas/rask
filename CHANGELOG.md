@@ -11,6 +11,42 @@ them until tagged releases begin.
 - **RASK319/RASK320 name only what exists**: RASK319 no longer points to `BelongsToMany` (there is none; use `BelongsTo` on the
   side that belongs, or a link row holding the keys), and RASK320 now suggests first to split the type — one child type per
   parent — then an aggregate around a genuinely shared row, and `b.NoOverlap(...).WithinRootTenant()` for a rule across parents.
+- **BREAKING: Rask.Cqrs' queries, commands, pipeline behaviors, request validators and transport are retired** (Rask.Cqrs,
+  Rask.Wire, Rask.Jobs, Rask.Server, Rask.Wasm, Rask.Auth, Rask.Testing, Rask.Batteries.Generators,
+  Rask.Generators.CodeFixes; the third step of retiring Rask.Cqrs — the package now holds events and the `[OffThread]`
+  contract only). Deleted with no shim: `IQuery<T>`, `ICommand`, `ICommand<T>`, `IQueryHandler<,>`, `ICommandHandler<>` /
+  `ICommandHandler<,>`, `IDispatcher.Query`/`Send` and `Dispatcher.Query`/`Send` (`Publish` and `IsOn` stay),
+  `IPipelineBehavior<,>`, `RequestHandler<T>`, `ValidationBehavior<,>`, `CqrsOptions.AddBehavior`/`AddOpenBehavior`/
+  `HandlerLifetime`/`ValidateRequests`, `IRequestValidator<T>`, `IRemoteRequestValidator`, `Unit`, `IPolicyEvaluator`,
+  `IDispatchPrincipal`, `[LocalOnly]`, `[RaskCqrsTransport]`, the public `IRemoteDispatch`, `RemoteMessageKind`, the
+  request half of `CqrsRegistry` and `GeneratedDispatch`, and the CQRS codec generator. `RequestValidationError` is
+  internal and in namespace `Rask`; `RequestAuthorization` moved to `Rask.Jobs`. `Rask:Cqrs:HandlerLifetime` and
+  `Rask:Cqrs:ValidateRequests` refuse to start the app. A job's payload is still checked at `Jobs.Enqueue` by its
+  DataAnnotations and `AbstractValidator<T>` (an internal validator now), and a job handler's `[Authorize]` still decides
+  who sees its work on the bell, through Rask.Core's own authorization. RASK124 (event handlers disagreeing on a remote
+  publisher) is retired. **RASK349** now names the replacement for every retired shape, and its quick-fix deletes a
+  `[LocalOnly]`.
+  ```csharp
+  // Before
+  public sealed record GetCounterState : IQuery<CounterState>;
+  public sealed class GetCounterStateHandler(CounterStore store) : IQueryHandler<GetCounterState, CounterState> { … }
+  var view = await dispatcher.Query(new GetCounterState(), CancellationToken);
+  await Dispatcher.Send(new AddSupply(form));
+  await Test.Refuses(() => Dispatcher.Send(new AddSupply(form)));
+  builder.Services.AddRaskCqrs(o => o.AddOpenBehavior(typeof(Logging<,>)));
+  public sealed class KnownCustomer : IRequestValidator<PlaceOrder> { … }
+  [LocalOnly] public sealed record OrderPlaced(OrderId Id) : IEvent;
+  [assembly: RaskCqrsTransport]
+
+  // After
+  Query<CounterState> View => Query(() => store.State());
+  await Supply.Add(form);                                   // on a page: Command(() => Supply.Add(form))
+  await Test.Refuses(() => Supply.Add(form));
+  builder.Services.AddRaskCqrs();                           // no behaviors: there is no request pipeline
+  protected override async IAsyncEnumerable<Problem> Saving() { … }   // the rule is the domain's
+  public sealed record OrderPlaced(OrderId Id) : IEvent;    // every event is local
+  app.MapPost("/api/supplies", (SupplyForm form) => Supply.Add(form));   // what another process calls
+  ```
 - **BREAKING: jobs stand alone — `IJob` is no `ICommand`, and `ICommandHandler<TJob>` no longer runs a job** (Rask.Jobs,
   Rask.Cqrs, Rask.Batteries.Generators, Rask.Generators.CodeFixes, Rask.Dashboard, Rask.Core; the first step of retiring
   Rask.Cqrs). `IJob` and `IJob<TResult>` derive from nothing of Rask.Cqrs, and `IJobHandler<TJob>` / `IJobHandler<TJob, TResult>`

@@ -223,7 +223,7 @@ and it runs after the commit (crash-safe, at-least-once). Raise the event from t
 choose. A `RaskApp` has the outbox on already:
 
 ```csharp
-[LocalOnly] public sealed record OrderCreated(Guid Id) : IEvent;   // then Raise(new OrderCreated(Id)) in Create
+public sealed record OrderCreated(Guid Id) : IEvent;   // then Raise(new OrderCreated(Id)) in Create
 
 public static class Warehouse
 {

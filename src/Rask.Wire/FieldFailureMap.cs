@@ -1,6 +1,6 @@
 using Rask.Wire;
 
-namespace Rask.Cqrs;
+namespace Rask;
 
 /// <summary>
 ///     Between the two shapes a rejected request has: the failures a form places under its fields, and the

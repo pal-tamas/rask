@@ -101,7 +101,6 @@ public class JobCommandHandlerCodeFixTests
             namespace Shop;
             public sealed record SendReceipt(int Order) : IJob;
             public sealed record AtPump(int Pump) : IJob<bool>;
-            public sealed record PlaceOrder(int Order) : ICommand;
             public sealed class SendReceiptHandler : ICommandHandler<SendReceipt>
             {
                 public Task Handle(SendReceipt command) => Task.CompletedTask;
@@ -110,10 +109,6 @@ public class JobCommandHandlerCodeFixTests
             {
                 public Task<bool> Handle(AtPump command) => Task.FromResult(true);
             }
-            public sealed class PlaceOrderHandler : ICommandHandler<PlaceOrder>
-            {
-                public Task Handle(PlaceOrder command) => Task.CompletedTask;
-            }
             """;
 
         var fixedSource = await CodeFixHarness.ApplyAnalyzerFixAllAsync(
@@ -121,6 +116,6 @@ public class JobCommandHandlerCodeFixTests
 
         Assert.Contains("SendReceiptHandler : IJobHandler<SendReceipt>", fixedSource, StringComparison.Ordinal);
         Assert.Contains("AtPumpHandler : IJobHandler<AtPump, bool>", fixedSource, StringComparison.Ordinal);
-        Assert.Contains("PlaceOrderHandler : ICommandHandler<PlaceOrder>", fixedSource, StringComparison.Ordinal);
+        Assert.DoesNotContain("ICommandHandler", fixedSource, StringComparison.Ordinal);
     }
 }

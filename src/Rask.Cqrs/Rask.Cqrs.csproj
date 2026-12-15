@@ -7,11 +7,11 @@
     <IsPackable>true</IsPackable>
 
     <PackageId>Rask.Cqrs</PackageId>
-    <Title>Rask.Cqrs — Source-Generated CQRS/Mediator</Title>
-    <Description>Source-generated, reflection-free CQRS/mediator for .NET. Define `IQuery&lt;T&gt;`, `ICommand`, `ICommand&lt;T&gt;` and `IEvent` messages with their handlers, then dispatch through `IDispatcher` with the response type inferred — no runtime reflection and no assembly scanning, so it publishes clean under the WASM/AOT trimmer. Pipeline behaviors provide the decorator hook for cross-cutting logging/validation/transactions. Standalone: depends only on Microsoft.Extensions.DependencyInjection.Abstractions.</Description>
+    <Title>Rask.Cqrs — Source-Generated Events</Title>
+    <Description>Source-generated, reflection-free events for .NET. Define `IEvent` records and their `IEventHandler&lt;T&gt;`, `IDurableHandler&lt;T&gt;` or `[Immediate]` handlers, then publish with `Dispatcher.Publish` — no runtime reflection and no assembly scanning, so it publishes clean under the WASM/AOT trimmer. Reads and writes are not here: a read is a `Query(() =&gt; …)` at the call site, a write is the aggregate's entry, and an outside caller uses the minimal API.</Description>
     <!-- Override the framework default tags (web/component/wasm) — Rask.Cqrs is a standalone,
-         host-agnostic mediator with no web/UI coupling. -->
-    <PackageTags>cqrs mediator dispatcher source-generator reflection-free aot trimming dotnet net11</PackageTags>
+         host-agnostic event publisher with no web/UI coupling. -->
+    <PackageTags>events event-handlers publish source-generator reflection-free aot trimming dotnet net11</PackageTags>
   </PropertyGroup>
 
   <!-- Ship a package-specific README (this project's NUGET.md) instead of the shared framework
@@ -29,9 +29,8 @@
   </ItemGroup>
 
   <!--
-    The event feed and the remote-subscription seam are internal: the packages that plug into them (the query
-    cache, the two transport halves) are Rask's own, and none of it is anything an app should call instead of
-    IDispatcher.
+    The event feed and the [OffThread] worker's seam are internal: the packages that plug into them are Rask's own,
+    and none of it is anything an app should call instead of Dispatcher.Publish.
   -->
   <ItemGroup>
     <InternalsVisibleTo Include="Rask.Data"/>
@@ -40,7 +39,7 @@
     <InternalsVisibleTo Include="Rask.Wasm.Tests"/>
     <InternalsVisibleTo Include="Rask.Cqrs.Tests"/>
     <InternalsVisibleTo Include="Rask.Providers.E2E.Tests"/>
-    <!-- Rask.Jobs reads a job handler's [Authorize] through RequestAccess, and runs aggregate events as jobs. -->
+    <!-- Rask.Jobs runs aggregate events as jobs. -->
     <InternalsVisibleTo Include="Rask.Jobs"/>
     <InternalsVisibleTo Include="Rask.Jobs.Tests"/>
     <InternalsVisibleTo Include="Rask.Site"/>

@@ -756,4 +756,8 @@ static Rask.Jobs.JobRegistry.Handler<TJob, THandler>() -> Rask.Jobs.JobRegistrat
 static Rask.Jobs.JobRegistry.Handler<TJob, TResult, THandler>() -> Rask.Jobs.JobRegistration!
 static Rask.Jobs.JobRegistry.JobOf(System.Type! handler, System.Type! eventType) -> Rask.Jobs.JobRoute?
 static Rask.Jobs.JobRegistry.Replace(object! groupKey, System.Collections.Generic.IEnumerable<Rask.Jobs.JobRegistration!>! handlers) -> void
-static Rask.Jobs.JobRegistry.ReplaceAuthorization(object! groupKey, System.Collections.Generic.IEnumerable<(System.Type! Type, Rask.Cqrs.RequestAuthorization! Declared)>! registrations) -> void
+static Rask.Jobs.JobRegistry.ReplaceAuthorization(object! groupKey, System.Collections.Generic.IEnumerable<(System.Type! Type, Rask.Jobs.RequestAuthorization! Declared)>! registrations) -> void
+Rask.Jobs.RequestAuthorization
+Rask.Jobs.RequestAuthorization.Policies.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Rask.Jobs.RequestAuthorization.RequestAuthorization(System.Collections.Generic.IReadOnlyList<string!>! roleSets, System.Collections.Generic.IReadOnlyList<string!>! policies) -> void
+Rask.Jobs.RequestAuthorization.RoleSets.get -> System.Collections.Generic.IReadOnlyList<string!>!

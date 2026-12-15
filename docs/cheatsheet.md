@@ -112,8 +112,9 @@ After any `modelBuilder.AddRask…` line: `rask db add <Name>`.
 ## Code idioms
 
 ```csharp
-// Dispatch a query or command — one method, result type inferred from the message:
-var view = await dispatcher.Query(new GetProducts(), CancellationToken);   // IDispatcher, ctor-injected
+// Read at the call site, write through the aggregate's entry — no dispatcher, no handler:
+Query<IReadOnlyList<Product>> Products => Query(() => Product.All());
+private Command Save => Command(() => Product.Create(form));
 
 // Type-safe URL for a routed page — never a string path:
 NavLink.Href(Routes.ProductsPage())["Catalog"];       // a routed page ends in Page: ProductsPage, NewProductPage
@@ -148,7 +149,7 @@ b.HasMany<Note>().WithOne().HasForeignKey(n => n.TrailerId)
 // no line for the rest: a delete refused by any other table says "This is still in use, so it cannot be deleted. Delete or change what refers to it first."
 
 // Which validation: one field → attribute on the aggregate; the store → IsUnique/OnDelete;
-// several fields → Form .Validate(…); needs a service → IRequestValidator<T> (docs/validation.md#which-one-do-i-write)
+// several fields → Form .Validate(…); needs a service → async rule in Saving() (docs/validation.md#which-one-do-i-write)
 
 // One row by id to SHOW it (a ProductRead), or the aggregate to CHANGE it — both skip soft-deleted rows:
 var one = await Product.SingleOrDefault(id);   // ProductRead?, no token: cancelled with the work it runs in — Single(id) throws NotFound on none

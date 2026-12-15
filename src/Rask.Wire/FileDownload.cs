@@ -1,16 +1,14 @@
 namespace Rask.Wire;
 
 /// <summary>
-///     A file returned <b>from</b> a message — the download direction. Declare it as a query's result
-///     (<c>IQuery&lt;FileDownload&gt;</c>) and the handler answers with bytes plus the metadata a
-///     browser needs to save them.
+///     A file handed back — the download direction: a page's <c>Download</c>, or an <c>[OffThread]</c> method's result
+///     (<c>Task&lt;FileDownload&gt;</c>), answers with bytes plus the metadata a browser needs to save them.
 /// </summary>
 /// <remarks>
 ///     <para>
 ///         The mirror of <see cref="RemoteFile" />, and transport-agnostic for the same reason. In a
-///         single process the instance travels straight back to the caller. Across a server boundary
-///         the transport streams it as the HTTP response body and rebuilds an equivalent instance over
-///         the response stream, so nothing is buffered on either side and the handler is unchanged.
+///         single process the instance travels straight back to the caller. From an <c>[OffThread]</c> worker its
+///         bytes cross beside the answer and an equivalent instance is rebuilt over them on the page.
 ///     </para>
 ///     <para>
 ///         Named <c>FileDownload</c> rather than <c>FileResult</c> deliberately: a handler in an

@@ -32,30 +32,9 @@ public sealed class RedundantRouteNameCodeFixProvider : RaskCodeFixProvider<Attr
             return ReplaceNodeAsync(document, node, node.WithArgumentList(null).WithTriviaFrom(node), cancellationToken);
         }
 
-        if (node.Parent is not AttributeListSyntax list)
-        {
-            return Task.FromResult(document);
-        }
-
-        if (list.Attributes.Count > 1)
-        {
-            return ReplaceNodeAsync(document, list, list.WithAttributes(list.Attributes.Remove(node)), cancellationToken);
-        }
-
-        // The whole list goes; what led it (indentation, a doc comment) leads what follows it instead.
-        if (list.Parent is not MemberDeclarationSyntax member)
-        {
-            return Task.FromResult(document);
-        }
-
-        var first = member.AttributeLists[0] == list;
-        var without = member.RemoveNode(list, Microsoft.CodeAnalysis.SyntaxRemoveOptions.KeepNoTrivia)!;
-        if (first)
-        {
-            without = without.WithLeadingTrivia(list.GetLeadingTrivia());
-        }
-
-        return ReplaceNodeAsync(document, member, without, cancellationToken);
+        return AttributeRemoval.Without(node) is { } removed
+            ? ReplaceNodeAsync(document, removed.Old, removed.New, cancellationToken)
+            : Task.FromResult(document);
     }
 
     private static bool IsRouteParam(AttributeSyntax node) => Named(node, "RouteParam");

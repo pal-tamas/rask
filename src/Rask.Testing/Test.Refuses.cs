@@ -6,7 +6,7 @@ public static partial class Test
 {
     /// <summary>
     ///     Runs <paramref name="act" /> and hands back the refusal it ended in, to say where it was refused:
-    ///     <c>(await Test.Refuses(() =&gt; Dispatcher.Send(new Rename(id, "")))).At("Name")</c>.
+    ///     <c>(await Test.Refuses(() =&gt; Supply.Add(form))).At("Name")</c>.
     /// </summary>
     /// <remarks>
     ///     A refusal is any exception that names the fields it is about — a failed rule, a step's own <c>Conflict</c>, a value

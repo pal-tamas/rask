@@ -43,9 +43,6 @@ internal sealed class OffThreadDispatch(IOffThreadChannel channel, TimeSpan grac
         OffThreadAnswer.Read<object?>(contract, answer);
     }
 
-    // [OffThread] carries a method's call. An event is published where it happened.
-    public Task Publish(RemoteContract contract, object e, CancellationToken cancellationToken) =>
-        throw new NotSupportedException("An event is published where it happened; [OffThread] carries a method's call.");
 
     // An empty token takes the work in progress's: leaving the page cancels a call its component made without one.
     private async Task<byte[]> Call(RemoteContract contract, object message, CancellationToken cancellationToken)
@@ -93,14 +90,15 @@ internal sealed class OffThreadDispatch(IOffThreadChannel channel, TimeSpan grac
     private async Task Admit(object message)
     {
         if (message is not IEnumerable<object> arguments
-            || (services ?? Ambient.Services)?.GetService<IRemoteRequestValidator>() is not { } validator)
+            || (services ?? Ambient.Services) is not { } scope
+            || scope.GetService<IPayloadValidator>() is not { } validator)
         {
             return;
         }
 
         foreach (var argument in arguments)
         {
-            var errors = await validator.Validate(argument).ConfigureAwait(false);
+            var errors = await validator.Validate(argument, scope).ConfigureAwait(false);
             if (errors.Count > 0)
             {
                 throw new FieldsRefused(errors);
