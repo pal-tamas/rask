@@ -20,7 +20,7 @@ namespace Rask.Auth;
 /// (and <c>appsettings.Test.json</c>) beside the tests and the environment's <c>Rask__Auth__…</c> — on the test database's
 /// clock, so <c>Clock.Fake</c> or the <c>timeProvider</c> a test hands <c>TestDatabase.Start</c> moves its throttle, its
 /// session expiry and its <c>ExpireDailyAt</c>. Only the browser is the test's: a sign-in starts its session row and signs
-/// the test in as it. A bearer key the tests cannot see turns bearer off, as Development does, rather than refusing.
+/// the test in as it.
 /// </remarks>
 internal static class AuthTestDatabase
 {
@@ -50,13 +50,6 @@ internal static class AuthTestDatabase
             .Build());
 
         services.AddRaskAuth<TContext, TUser, TKey>();
-        services.AddOptions<AuthOptions>().PostConfigure(static options =>
-        {
-            if (options.Bearer && BearerTokens.Reject(options) is not null)
-            {
-                options.Bearer = false;
-            }
-        });
 
         // The test is the browser: who signed in is kept in the database's services, where the principal is read.
         services.TryAddSingleton<TestSignedIn>();

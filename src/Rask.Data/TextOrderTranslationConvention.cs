@@ -3,7 +3,6 @@ using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Microsoft.EntityFrameworkCore.Metadata.Conventions;
-using Microsoft.EntityFrameworkCore.Query.SqlExpressions;
 using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -11,8 +10,7 @@ namespace Rask.Data;
 
 /// <summary>
 ///     Gives every text column of a model the app's language's comparison — case aside, accents kept apart — on a
-///     database that compares by a collation Rask provides, binary keys beside them, and teaches the model what the
-///     obsolete <see cref="TextOrderExtensions.InTextOrder" /> is written as in SQL.
+///     database that compares by a collation Rask provides, binary keys beside them.
 /// </summary>
 /// <remarks>
 ///     <para>
@@ -25,26 +23,21 @@ namespace Rask.Data;
 ///     <para>
 ///         SQL Server is not this convention's: no column there is given a collation — the columns of a database made
 ///         before keep theirs — and <c>UseRaskSqlServer</c> writes the language's collation into each text
-///         <c>ORDER BY</c> instead (and <c>InTextOrder()</c> itself). A plain <c>UseNpgsql</c> orders
-///         <c>InTextOrder()</c> by the language's ICU collation and leaves the columns alone. Read once, as the model is
-///         built.
+///         <c>ORDER BY</c> instead. A plain <c>UseNpgsql</c> leaves the columns alone. Read once, as the model is built.
 ///     </para>
 /// </remarks>
 internal sealed class TextOrderTranslationConvention : IModelInitializedConvention, IModelFinalizingConvention
 {
-    private readonly string? _orderedBy;
     private readonly string? _columns;
     private readonly string? _annotated;
     private readonly string? _keys;
 
     /// <summary>The convention, as <see cref="For" /> reads it off the provider.</summary>
-    /// <param name="orderedBy">The collation <c>InTextOrder()</c> writes, or null to order by the column as it is.</param>
     /// <param name="columns">The collation every text column gets, or null to leave the columns as they are.</param>
     /// <param name="annotated">The language the model carries for the connections that register the collation, or null.</param>
     /// <param name="keys">The collation a text key or foreign key column gets instead of <paramref name="columns" />, or null.</param>
-    private TextOrderTranslationConvention(string? orderedBy, string? columns, string? annotated, string? keys = null)
+    private TextOrderTranslationConvention(string? columns, string? annotated, string? keys = null)
     {
-        _orderedBy = orderedBy;
         _columns = columns;
         _annotated = annotated;
         _keys = keys;
@@ -60,13 +53,11 @@ internal sealed class TextOrderTranslationConvention : IModelInitializedConventi
             && (string.Equals(provider, ProviderNames.Postgres, StringComparison.Ordinal)
                 || string.Equals(provider, ProviderNames.Sqlite, StringComparison.Ordinal)))
         {
-            return new TextOrderTranslationConvention(enforcer.Collation, enforcer.Collation, collation.Culture.Name, enforcer.KeyCollation);
+            return new TextOrderTranslationConvention(enforcer.Collation, collation.Culture.Name, enforcer.KeyCollation);
         }
 
-        // A plain UseNpgsql: the language's ICU order where it is asked for, the columns as they are.
-        return string.Equals(provider, ProviderNames.Postgres, StringComparison.Ordinal)
-            ? new TextOrderTranslationConvention(collation.IcuCollation, columns: null, annotated: null)
-            : new TextOrderTranslationConvention(orderedBy: null, columns: null, annotated: null);
+        // A provider Rask does not give a collation to (a plain UseNpgsql, SQL Server): the columns as they are.
+        return new TextOrderTranslationConvention(columns: null, annotated: null);
     }
 
     private static ITextCollationEnforcer? Enforcer(IServiceProvider services) =>
@@ -74,15 +65,6 @@ internal sealed class TextOrderTranslationConvention : IModelInitializedConventi
 
     public void ProcessModelInitialized(IConventionModelBuilder modelBuilder, IConventionContext<IConventionModelBuilder> context)
     {
-        // The obsolete InTextOrder() still runs where an app has not taken it out yet (RASK200).
-#pragma warning disable RASK200
-        var function = modelBuilder.HasDbFunction(new Func<string, string>(TextOrderExtensions.InTextOrder).Method);
-#pragma warning restore RASK200
-
-        function?.HasTranslation(_orderedBy is { } name
-            ? arguments => new CollateExpression(arguments[0], name)
-            : static arguments => arguments[0]);
-
         if (_annotated is not null)
         {
             modelBuilder.HasAnnotation(TextCollation.Annotation, _annotated);

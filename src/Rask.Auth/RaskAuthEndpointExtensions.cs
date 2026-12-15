@@ -41,8 +41,8 @@ public static class RaskAuthEndpointExtensions
             // fetch and echo. The required header below is the same defence without the round-trip.
             .DisableAntiforgery();
 
-        // Rask's own inside routes answer only the app's own page; a program outside gets 404 here and uses the
-        // /external/ bearer route below. Scoped to this group: an app's own route at any address is never gated.
+        // Rask's own inside routes answer only the app's own page; a program outside gets 404 here.
+        // Scoped to this group: an app's own route at any address is never gated.
         OwnPage.Only(group);
 
         // Not mapped at all when registration is closed, rather than mapped to refuse: an unmapped path answers exactly
@@ -74,36 +74,7 @@ public static class RaskAuthEndpointExtensions
             group.MapPost(AuthApi.PasskeyRemove, PasskeyRemoveAsync);
         }
 
-        // A client outside the app — another service, a partner's integration — cannot be the app's own page, so the
-        // inside routes above answer it 404. When the app signs such clients in with tokens it gets one route of its own,
-        // under /external/: email and password in, a bearer token out, no cookie.
-        if (options.Bearer)
-        {
-            endpoints.MapPost(AuthApi.External, TokenSignInAsync).DisableAntiforgery();
-        }
-
         return endpoints;
-    }
-
-    private static async Task<IResult> TokenSignInAsync(
-        HttpContext context, LoginRequest request, IAccountFlows accounts, CancellationToken cancellationToken)
-    {
-        var outcome = await accounts
-            .ValidateAsync(request.Email, request.Password, Client(context), cancellationToken)
-            .ConfigureAwait(false);
-        if (outcome is not { Result.Succeeded: true, Principal: { } principal })
-        {
-            return Refuse(
-                outcome.Result,
-                outcome.Result.Error == AuthError.TooManyAttempts
-                    ? StatusCodes.Status429TooManyRequests
-                    : StatusCodes.Status401Unauthorized);
-        }
-
-        return Results.Ok(Bearer(
-            principal,
-            context.RequestServices.GetRequiredService<AuthOptions>(),
-            context.RequestServices.GetRequiredService<TimeProvider>()));
     }
 
     private static async Task<IResult> RegisterAsync(
@@ -371,7 +342,7 @@ public static class RaskAuthEndpointExtensions
             .CompletePasskeySignInAsync(request, Origin(context), Client(context), cancellationToken)
             .ConfigureAwait(false);
 
-        // Exactly the password path from here: the same cookie, the same session row, the same bearer option.
+        // Exactly the password path from here: the same cookie, the same session row.
         return await CompleteAsync(context, outcome, request.Remember).ConfigureAwait(false);
     }
 
@@ -448,47 +419,8 @@ public static class RaskAuthEndpointExtensions
         // Described from the principal just signed in, not from context.User: SignInAsync writes the
         // cookie for the NEXT request and leaves this request's User as it was, so reading it here would
         // answer 204 to the caller that just succeeded.
-        var described = Describe(principal);
-
-        // The cookie is written either way. A caller asking for a token gets one BESIDE it rather than
-        // instead of it: the two do not conflict, and a browser client that asked by accident is still
-        // signed in the safe way. The token is only ever in the response body — never a cookie, never a
-        // header — so nothing stores it on the caller's behalf.
-        return WantsBearer(context) && BearerFor(context) is { } options
-            ? Results.Ok(Bearer(principal, options, context.RequestServices.GetRequiredService<TimeProvider>()))
-            : described;
+        return Describe(principal);
     }
-
-    // The token and how long it lasts, both from one moment: expires_in is the token's own exp, daily expiry included.
-    private static BearerSession Bearer(ClaimsPrincipal principal, AuthOptions options, TimeProvider clock)
-    {
-        var now = clock.GetUtcNow().UtcDateTime;
-        var expiresIn = BearerTokens.ExpiresAt(options, now).UtcDateTime - now;
-        return new BearerSession(
-            BearerTokens.Issue(principal, options, now), "Bearer", (int)expiresIn.TotalSeconds, Principal(principal));
-    }
-
-    /// <summary>Whether the caller asked for a bearer token rather than relying on the cookie.</summary>
-    /// <remarks>
-    ///     A header rather than a body field, so every endpoint that completes a sign-in answers the same
-    ///     way without each request type growing a flag — and so a client sets it once, next to the
-    ///     request header it already has to send.
-    /// </remarks>
-    private static bool WantsBearer(HttpContext context) =>
-        string.Equals(
-            context.Request.Headers[AuthApi.AuthModeHeader].ToString(),
-            AuthApi.BearerMode,
-            StringComparison.OrdinalIgnoreCase);
-
-    // Null when the app never turned bearer on, which is the default. A caller that asks anyway gets the
-    // ordinary cookie answer rather than an error: it signed in, and saying otherwise would be a lie.
-    private static AuthOptions? BearerFor(HttpContext context) =>
-        context.RequestServices.GetService<AuthOptions>() is { Bearer: true } options ? options : null;
-
-    private static CurrentUser Principal(ClaimsPrincipal user) => new(
-        user.FindFirstValue(ClaimTypes.NameIdentifier),
-        user.Identity?.Name,
-        user.FindAll(ClaimTypes.Role).Select(c => c.Value).ToArray());
 
     /// <summary>A refusal, in the one shape every client already parses.</summary>
     private static IResult Refuse(AuthResult result, int statusCode) =>

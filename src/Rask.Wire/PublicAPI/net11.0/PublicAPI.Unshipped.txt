@@ -63,19 +63,6 @@ Rask.Wire.AuthResult.Message.get -> string?
 Rask.Wire.AuthResult.Message.init -> void
 Rask.Wire.AuthResult.Succeeded.get -> bool
 Rask.Wire.AuthResult.Succeeded.init -> void
-Rask.Wire.BearerSession
-Rask.Wire.BearerSession.<Clone>$() -> Rask.Wire.BearerSession!
-Rask.Wire.BearerSession.AccessToken.get -> string!
-Rask.Wire.BearerSession.AccessToken.init -> void
-Rask.Wire.BearerSession.BearerSession(string! AccessToken, string! TokenType, int ExpiresIn, Rask.Wire.CurrentUser! User) -> void
-Rask.Wire.BearerSession.Deconstruct(out string! AccessToken, out string! TokenType, out int ExpiresIn, out Rask.Wire.CurrentUser! User) -> void
-Rask.Wire.BearerSession.Equals(Rask.Wire.BearerSession? other) -> bool
-Rask.Wire.BearerSession.ExpiresIn.get -> int
-Rask.Wire.BearerSession.ExpiresIn.init -> void
-Rask.Wire.BearerSession.TokenType.get -> string!
-Rask.Wire.BearerSession.TokenType.init -> void
-Rask.Wire.BearerSession.User.get -> Rask.Wire.CurrentUser!
-Rask.Wire.BearerSession.User.init -> void
 Rask.Wire.ConfirmEmailRequest
 Rask.Wire.ConfirmEmailRequest.<Clone>$() -> Rask.Wire.ConfirmEmailRequest!
 Rask.Wire.ConfirmEmailRequest.ConfirmEmailRequest(string! UserId, string! Token) -> void
@@ -164,11 +151,8 @@ abstract Rask.Wire.RemoteFile.ContentType.get -> string!
 abstract Rask.Wire.RemoteFile.Name.get -> string!
 abstract Rask.Wire.RemoteFile.OpenReadStream(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.IO.Stream!
 abstract Rask.Wire.RemoteFile.Size.get -> long
-const Rask.Wire.AuthApi.AuthModeHeader = "X-Rask-Auth-Mode" -> string!
-const Rask.Wire.AuthApi.BearerMode = "bearer" -> string!
 const Rask.Wire.AuthApi.ConfirmEmail = "/confirm-email" -> string!
 const Rask.Wire.AuthApi.DefaultPrefix = "/api/auth" -> string!
-const Rask.Wire.AuthApi.External = "/external/api/auth" -> string!
 const Rask.Wire.AuthApi.ForgotPassword = "/forgot-password" -> string!
 const Rask.Wire.AuthApi.Login = "/login" -> string!
 const Rask.Wire.AuthApi.Logout = "/logout" -> string!
@@ -183,9 +167,6 @@ override Rask.Wire.AuthFailure.ToString() -> string!
 override Rask.Wire.AuthResult.Equals(object? obj) -> bool
 override Rask.Wire.AuthResult.GetHashCode() -> int
 override Rask.Wire.AuthResult.ToString() -> string!
-override Rask.Wire.BearerSession.Equals(object? obj) -> bool
-override Rask.Wire.BearerSession.GetHashCode() -> int
-override Rask.Wire.BearerSession.ToString() -> string!
 override Rask.Wire.ConfirmEmailRequest.Equals(object? obj) -> bool
 override Rask.Wire.ConfirmEmailRequest.GetHashCode() -> int
 override Rask.Wire.ConfirmEmailRequest.ToString() -> string!
@@ -232,8 +213,6 @@ static Rask.Wire.AuthResult.Fail(Rask.Wire.AuthError error, string? message = nu
 static Rask.Wire.AuthResult.Success.get -> Rask.Wire.AuthResult!
 static Rask.Wire.AuthResult.operator !=(Rask.Wire.AuthResult? left, Rask.Wire.AuthResult? right) -> bool
 static Rask.Wire.AuthResult.operator ==(Rask.Wire.AuthResult? left, Rask.Wire.AuthResult? right) -> bool
-static Rask.Wire.BearerSession.operator !=(Rask.Wire.BearerSession? left, Rask.Wire.BearerSession? right) -> bool
-static Rask.Wire.BearerSession.operator ==(Rask.Wire.BearerSession? left, Rask.Wire.BearerSession? right) -> bool
 static Rask.Wire.ConfirmEmailRequest.operator !=(Rask.Wire.ConfirmEmailRequest? left, Rask.Wire.ConfirmEmailRequest? right) -> bool
 static Rask.Wire.ConfirmEmailRequest.operator ==(Rask.Wire.ConfirmEmailRequest? left, Rask.Wire.ConfirmEmailRequest? right) -> bool
 static Rask.Wire.CurrentUser.operator !=(Rask.Wire.CurrentUser? left, Rask.Wire.CurrentUser? right) -> bool

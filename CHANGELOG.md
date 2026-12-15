@@ -596,6 +596,30 @@ them until tagged releases begin.
     controllers sets `Rask:Api:Controllers` to `true`; a program that called an inside `/api/…` moves to `/external/api/…`.
 
 ### Removed
+- **BREAKING: bearer-token sign-in is gone** (Rask.Auth, Rask.Wire; owner, 2026-12-15). No app used it, and no shims are
+  left: `IBearerSignIn`, `BearerIssue`, `Rask.Wire.BearerSession`, `AuthOptions.Bearer`, `BearerSigningKey`,
+  `BearerLifetime`, `BearerIssuer` and `BearerAudience`, `AuthApi.AuthModeHeader`, `AuthApi.BearerMode` and
+  `AuthApi.External` (`POST /external/api/auth`, no longer mapped). A login that sends `X-Rask-Auth-Mode: bearer` gets the
+  cookie answer, as it does for any header it does not know. `AddRaskAuth` no longer registers a JWT scheme, so
+  `Rask.Auth` no longer references `Microsoft.AspNetCore.Authentication.JwtBearer`: an app that wants its own JWT setup
+  calls `AddAuthentication().AddJwtBearer(…)` and references that package itself. `Rask:Auth:Bearer*` in configuration
+  is ignored. `ExpireDailyAt` now holds for the cookie and its session row only.
+- **BREAKING: `InTextOrder()` is gone** (Rask.Data, Rask.SqlServer, Rask.Generators.CodeFixes). Every text column and
+  `ORDER BY` is already in the app's language, so take the call out (`OrderBy(d => d.Name.InTextOrder())` →
+  `OrderBy(d => d.Name)`). RASK200 and its quick-fix are retired with it.
+- **Retired-migration diagnostics and quick-fixes are gone** (Rask.Batteries.Generators, Rask.Generators.CodeFixes), every
+  app having taken them: RASK204 (`IEventHandler`/`IDurableHandler`; `static Task On(E e, …)`), RASK206 (`OnDelete()`;
+  `On(XDeleted e)`) and RASK227 (the roles an operation's second argument once held; name `manyAggregates:`), with the
+  quick-fixes for CS1739, CS1061, CS0246 and CS0117 that moved retired `b.Operation(…, roles:)`, `b.Writes`,
+  `[WrittenBy]` and `X.May…` to `[Authorize]`/`Current.IsAuthorized`, and the gate's old entry (`Authorize.Role("admin")`, `.Authorizing(…)`) to `Authorize(Role.Admin)`/`.Checking[…]`. RASK205 and RASK208
+  stay. The ids join the retired list in `docs/diagnostics.md` and are never recycled. The renames
+  `RenamedApiCodeFix` once made (`FromWall`, `Jobs.Refuse`, `Rask.Background`, …) are dropped from its tables, which are
+  empty until the next rename; the tombstone sections of RASK124/148/170/222/223, `docs/domain.md` "Moving off
+  `IHasForm`" and `docs/outbox.md` "Upgrading" go too.
+- **The MSBuild switches `RaskServerUsing`, `RaskTestingTestRunHook` and `RaskDeduplicateAnalyzers` are gone**: what they
+  guarded is always on (Rask.Server's `using Rask.Server`, Rask.Testing's per-test run hook, the analyzer de-duplication).
+- Dead internals: `Rask.Data.ModelValue`, `Rask.Server.PrincipalFingerprint` and the `Rask.DevTools.Fixture.Server` test
+  project.
 - **BREAKING: `Rask.Signaling`, `Rask.SQLite.Browser` and the data demo (`Rask.Site.DataDemo`) are gone** (Rask.Core,
   Rask.Site; owner, 2026-12-11). Nothing used them, and no shims are left. Gone with them:
   - **Signaling.** `ISignaling`, `Signaling`, `ISignalingConnection`, `SignalingHandlers`, `SignalingInterop`,

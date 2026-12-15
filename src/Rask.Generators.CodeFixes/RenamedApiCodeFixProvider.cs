@@ -14,13 +14,8 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Rask.Generators.CodeFixes;
 
 /// <summary>
-///     A name Rask renamed before 1.0, put right where an app's code no longer compiles: <c>FromWall</c> is
-///     <c>FromLocal</c>, <c>WallIn</c> <c>LocalIn</c>, an Excel cell's <c>WallClock</c> its <c>Local</c>,
-///     <c>Jobs.Refuse</c> <c>Jobs.Fail</c>, <c>IJobs.Add</c>/<c>AddUnlessWaiting</c> <c>Enqueue</c>/<c>EnqueueUnlessWaiting</c>,
-///     <c>.Noticed(…)</c> <c>.Shown(…)</c>; the namespaces <c>Rask.Background</c>,
-///     <c>Rask.Workbooks</c> and <c>Rask.Printing</c> are <c>Rask.Jobs</c>, <c>Rask.Xlsx</c> and
-///     <c>Rask.Pdf</c>, and the outbox's test types
-///     moved from <c>Rask.Cqrs</c> to <c>Rask.Outbox</c>.
+///     A name Rask renamed before 1.0, put right where an app's code no longer compiles. Every rename the apps have taken
+///     is gone from the tables; the next rename (<c>Rask.Cqrs</c> into <c>Rask</c>) fills them again.
 /// </summary>
 /// <remarks>
 ///     The compiler's own errors are what it answers — CS0117 and CS1061 for a member, CS0234 for a namespace — so it needs
@@ -40,28 +35,16 @@ public sealed class RenamedApiCodeFixProvider : CodeFixProvider
 
     private static readonly SyntaxAnnotation Dropped = new("RaskRenamedApi.Dropped");
 
-    // A member renamed: its old name, its new one, and the namespace of the type it is declared (or inherited) on.
-    private static readonly Rename[] Members =
-    [
-        new("FromWall", "FromLocal", "Rask.Values"),
-        new("WallIn", "LocalIn", "Rask.Values"),
-        new("WallClock", "Local", "Rask.Xlsx"),
-        new("Refuse", "Fail", "Rask.Jobs"),
-        new("Add", "Enqueue", "Rask.Jobs"),
-        new("AddUnlessWaiting", "EnqueueUnlessWaiting", "Rask.Jobs"),
-        new("Noticed", "Shown", "Rask.Jobs"),
-    ];
+    // A member renamed: its old name, its new one, and the namespace of the type it is declared (or inherited) on. Empty
+    // until the next rename; the Rask.Cqrs → Rask car fills it.
+    private static readonly Rename[] Members = [];
 
-    // A namespace under Rask renamed after its package.
-    private static readonly Rename[] Namespaces =
-    [
-        new("Background", "Jobs", "Rask"),
-        new("Workbooks", "Xlsx", "Rask"),
-        new("Printing", "Pdf", "Rask"),
-    ];
+    // A namespace under Rask renamed after its package. Empty until the next rename.
+    private static readonly Rename[] Namespaces = [];
 
-    // The outbox's test types, moved from Rask.Cqrs to Rask.Outbox.
-    private static readonly string[] OutboxTypes = ["Outbox", "OutboxFake", "OutboxFakes"];
+    // Types moved from Rask.Cqrs to another namespace under Rask: the new segment is the rename's target. Empty until the
+    // next rename.
+    private static readonly string[] OutboxTypes = [];
 
     public override ImmutableArray<string> FixableDiagnosticIds { get; } = [MissingStatic, MissingMember, MissingInNamespace];
 

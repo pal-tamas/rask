@@ -571,7 +571,7 @@ nothing else to configure:
 | | The chosen tenant |
 |---|---|
 | the next request, the page's first `GET` | is `Tenant.Current` — the cookie resumes the session, and the session names it |
-| a reconnect, a bearer token of the same sign-in | still is: both resume the same session |
+| a reconnect of the same sign-in | still is: it resumes the same session |
 | the user's other open live pages | work in it from their **next event**, and render again for it (below) |
 | another device, a new sign-in | chooses for itself: the choice belongs to one session |
 | signing out | ends the session, and the choice with it |
