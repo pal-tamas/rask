@@ -52,6 +52,12 @@
     <CompilerVisibleProperty Include="RaskStrayScopedJs"/>
     <CompilerVisibleProperty Include="RaskBuilderEntryInjection"/>
     <!--
+      RaskAppServices (default true): whether the generator registers the app's own classes a page or a component asks
+      for in its constructor (AppServiceRegistry), so Program.cs does not have to. Rask's own shipped libraries turn it
+      off (Directory.Build.targets).
+    -->
+    <CompilerVisibleProperty Include="RaskAppServices"/>
+    <!--
       Whether this build carries the devtools (Debug only unless a project says otherwise — see
       Rask.DevTools.targets). The generator writes each component's DescribeProps override only when it is true, so a
       Release build emits no description of an app's own state and the devtools cost nothing there.

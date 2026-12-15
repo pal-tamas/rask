@@ -61,6 +61,10 @@ An assistant writes every Rask app in one style ([domain modelling](domain.md)),
   (`FuelingMoment.FromLocal(local, zone)`, `moment.LocalIn(zone)`); a package's namespace is its name (`Rask.Jobs`,
   `Rask.Xlsx`, `Rask.Outbox`); a value object is a `record`, never a class.
 - **Reads answer the read face, writes the aggregate**: `X.Where(…)` gives `XRead` rows to show, `X.Find(id)` the `X` to change.
+- **A rule a query asks is a getter, written once**: `public bool Counts => MergedParentId == null && State == FuelingState.Normal;`
+  on the aggregate, then `Fueling.Where(f => f.Counts)`, `OrderBy(f => f.Quantity)`, `HasIndex(…).Where(f => f.Counts)` —
+  Rask writes the body into the SQL (a sum over children a correlated `SUM`, an `Any` an `EXISTS`). Never repeat the
+  condition in each query or in a helper; a body calling an app method is RASK297 where the query reads it.
 - **The one row that names this one is a `HasOne<X>`** (`public HasOne<Content> Content { get; }`), or a
   `BelongsToThrough<X, Via>` through a link (`public BelongsToThrough<Tank, TankPistol> Tank { get; }`) — never a hand-written
   `TankPistol.Where(l => l.Pistol == id).Select(l => l.Tank)`: the read face reads `pistol.Tank?.Name`, a query
@@ -93,6 +97,11 @@ An assistant writes every Rask app in one style ([domain modelling](domain.md)),
   ([code written for one database](data.md#code-written-for-one-database)). A migration that must run alone says
   `b.Exclusive("why")`; an app's `int` keys move to Guid with the migration `rask db add` writes, nothing edited
   ([moving an app's int keys to Guid](data.md#moving-an-apps-int-keys-to-guid)).
+- **An app class a page or component asks for needs no registration**: `OpsPage(OpsStats stats) : Component` — the build
+  registers `OpsStats` scoped, and what it asks for in turn; never write `app.Services.AddScoped<OpsStats>()`. Only an
+  interface or abstract class is registered in `Program.cs` ([RASK367](diagnostics.md#rask367);
+  [app services](getting-started.md#app-services)). A host wired by hand calls `builder.AddRask(…)`, never
+  `builder.Services.AddRask(…)` ([RASK372](diagnostics.md#rask372)).
 - **Tests run on SQLite in memory**: `TestDatabase.Start<AppDbContext>()`, `Test.Refuses(…).At("Field")`,
   `Test.Concurrently`; test data through the app's own entries ([testing the domain](testing.md#testing-the-domain)).
   The tenant is said once, `TestDatabase.Start<AppDbContext>(tenant: acme)` / `database.InTenant(globex)` — no

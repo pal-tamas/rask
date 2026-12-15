@@ -785,9 +785,9 @@ query filters.
 
 Every read of a tenant-scoped table asks for the tenant in flight, so an aggregate that says `IBelongsTo<Tenant>`
 gets an index over `TenantId` with no line of yours — unless one of its indexes or keys already **starts** with
-`TenantId`: one you declared (`HasIndex(x => new { x.TenantId, x.Name })`, an `[Index]`, a filtered one), a
+`TenantId`: one you declared (`HasIndex(x => new { x.TenantId, x.Name })`, an `[Index]`), a
 [unique rule](data.md#what-a-unique-indexs-violation-says), a composite key, or one of Rask's own. Then it gets
-nothing more, and an app that has such an index owes no migration for it. The index is named by your
+nothing more, and an app that has such an index owes no migration for it. A **filtered** index (`HasFilter(…)`) does not count: it serves a part of the rows only, so the table still gets the full one. The index is named by your
 [`ConstraintNames`](data.md#names-rasks-own-in-postgresqls-style) rule like one you wrote (`ix_supplies_tenant_id` by
 Rask's), and a migration that adds it to a table the database has adds it only if the database lacks it
 ([keys and indexes the database has already](data.md#keys-and-indexes-the-database-has-already)).

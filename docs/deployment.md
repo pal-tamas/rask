@@ -763,7 +763,7 @@ saying loudly if it had to kill it — before it replaces the database, and star
 configure `HostOptions` **after** `AddRask`:
 
 ```csharp
-builder.Services.AddRask();
+builder.AddRask();
 builder.Services.Configure<HostOptions>(o => o.ShutdownTimeout = 45.Seconds);
 ```
 
@@ -802,7 +802,7 @@ To take it over completely, configure Data Protection **after** `AddRask` — op
 registration order, so yours is the last writer and wins:
 
 ```csharp
-builder.Services.AddRask();
+builder.AddRask();
 builder.Services.AddDataProtection()
     .PersistKeysToAzureBlobStorage(/* … */)
     .SetApplicationName("my-app");

@@ -9,6 +9,9 @@ public sealed partial class UiToast
     // countdown, and the runtime presses the close button when it is over.
     private const int LeaveMilliseconds = 350;
 
+    // How many characters of heading and text make a toast long (IsLong).
+    private const int LongCharacters = 200;
+
     private const string Card =
         "flex rounded-xl border border-zinc-200 border-b-zinc-300/80 bg-white p-2 shadow-lg "
         + "dark:border-zinc-600 dark:bg-zinc-700 "
@@ -61,6 +64,11 @@ public sealed partial class UiToast
             marks["invert"] = null;
         }
 
+        if (IsLong(message))
+        {
+            marks["ui-toast-long"] = null;
+        }
+
         var style = look.Stack is null ? null : Place(message.Id, ahead, behind);
         if (Shows(message, look.Duration) is { } milliseconds)
         {
@@ -94,6 +102,12 @@ public sealed partial class UiToast
         ahead is { } front
             ? string.Create(CultureInfo.InvariantCulture, $"--ui-toast-index:{behind};anchor-name:--ui-toast-{id};position-anchor:--ui-toast-{front};")
             : string.Create(CultureInfo.InvariantCulture, $"--ui-toast-index:0;anchor-name:--ui-toast-front,--ui-toast-{id};");
+
+    // Words enough to stand taller than a corner holds. ui.css caps such a toast and scrolls it inside itself, so it never
+    // covers the page; a shorter one keeps Flux's look, which is overflow: visible (#1260). 200 characters are about
+    // six lines in the narrowest toast, well under the cap even on a phone held sideways.
+    private static bool IsLong(ToastMessage message) =>
+        (message.Title?.Length ?? 0) + message.Message.Length > LongCharacters;
 
     // The toast's own .For(…), else the layout's; none for .UntilDismissed().
     private static long? Shows(ToastMessage message, TimeSpan fallback)

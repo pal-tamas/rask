@@ -298,7 +298,7 @@ makes the app installable and push-capable:
 using Rask.Core.Browser;
 using Rask.Server;
 
-builder.Services.AddRask();
+builder.AddRask();
 builder.Services.AddRaskPwa(new WebAppManifest
 {
     Name = "My Rask App",

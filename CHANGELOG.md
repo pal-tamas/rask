@@ -205,6 +205,26 @@ them until tagged releases begin.
   server-only classification (EF Core, ADO.NET drivers, Office/PDF libraries, sockets, processes, Rask's server packages, and
   the app types that reach them) is one shared helper, listed in docs/render-modes.md#server-only-code. `rask doctor
   --render auto` builds once in that mode and lists every finding as `file:line`.
+- **The app's own classes a page or a component asks for are registered for it** (Rask.Core, Rask.Generators, Rask.Server,
+  Rask.Wasm). `public sealed partial class OpsPage(OpsStats stats) : Component` needs nothing in `Program.cs`: the build
+  writes `TryAddScoped<OpsStats>()` into a per-assembly `[ModuleInitializer]` (`AppServiceRegistry`, no reflection —
+  AOT- and trim-safe), and the host applies it after everything `Program.cs` said — in `AddRask` on the server, and when
+  the browser builds its container, for the boot and the prerender alike — so a registration the app writes itself, of
+  any lifetime, wins. An app class such a class asks for is registered the same way. Not registered: interfaces and
+  abstract classes, records, structs, generics, static classes, a class whose base chain leaves the app (a `DbContext`, an
+  aggregate, a value object, a component), one implementing a Rask interface, and anything from another assembly; Rask's
+  own packages turn it off (`<RaskAppServices>false</RaskAppServices>`). **RASK367** (Warning) names an app interface or
+  abstract class a constructor asks for that nothing in the compilation registers, and **RASK371** (Error) names every
+  class of a constructor cycle among them at build time. A host wired by hand calls the new `builder.AddRask(…)`
+  (`RaskHostBuilderExtensions`, any `IHostApplicationBuilder`, the same arguments), which registers them when the host
+  is built, so a class `Program.cs` registers itself — before or after the call — is registered once.
+  **Migration:** `builder.Services.AddRask(…)` still works but is **RASK372** (Warning, quick-fix rewrites it to
+  `builder.AddRask(…)`, arguments kept).
+  ```csharp
+  // Before
+  app.Services.AddScoped<OpsStats>();
+  // After: nothing — OpsStats is the app's own class
+  ```
 - **PostgreSQL backups, taken by the box** (Rask.Cli, Rask.Server). `rask db backup --remote --setup [--yes]` sets a
   box up once per app. It turns the server's WAL archiving on (`ALTER SYSTEM`: `archive_mode`, `archive_library =
   basic_archive`, `archive_timeout = 15min`; the restart only with `--yes`) and writes `/etc/rask/pg-backup-<server>.env`
@@ -328,7 +348,7 @@ them until tagged releases begin.
   `public sealed partial class PumpsPage(IDbContextFactory<TaDomain> contexts) : Component { … PumpStore.History(contexts, ids) … }`
   → `public sealed partial class PumpsPage(PumpStore store) : Component { … store.History(ids) … }` — read in a `Query`
   over the read face, or through a service (it opens the context) or an entry. The tutorial's ops page (chapter 10) reads
-  the batteries' tables through an `OpsStats` service now, registered with `app.Services.AddScoped<OpsStats>();`.
+  the batteries' tables through an `OpsStats` service now, which needs no registration (the build registers the app's own class).
 - **BREAKING: RASK260 reads into the lambdas `Render` runs in place, and names `.On<E>()` for a service's own state**
   (Rask.Batteries.Generators; 2026-12-10). A read inside `pistols.Select(p => …)` (any LINQ operator, `List.ConvertAll`/
   `ForEach`/`Find`…) and the members it calls is now an Error like one written in `Render` itself, a synchronous service
@@ -388,6 +408,11 @@ them until tagged releases begin.
   `ConfirmLeaveLeave` read "Elveti a módosításokat?", "Mégse" and "Elvetés" now.
 
 ### Fixed
+- **A short toast matches Flux's look again** (Rask.Ui, #1260). The height cap that keeps a long toast from covering
+  the page made every toast `overflow-y: auto`, where Flux's toast is `overflow: visible`, and `flux parity-toast` failed
+  on every example. Only a toast whose heading and text pass 200 characters is now marked `data-ui-toast-long` and
+  capped at `min(24rem, 50dvh)`, scrolling inside itself; the region stays `pointer-events: none`, so no toast blocks
+  a click on the page (`TallToastClicksTests`, `UiToastClicksTests`).
 - **A `BelongsTo`'s column is indexed even when the app removed EF Core's `ForeignKeyIndexConvention`** (Rask.Data,
   Rask.Batteries.Generators). The index over a reference's column was EF Core's convention's alone, and the RASK269
   quick-fix deletes the lone `HasIndex(x => x.VehicleId)` the move to `BelongsTo` makes redundant — so an app that removed
@@ -408,6 +433,10 @@ them until tagged releases begin.
 - **The breadcrumb trail says the list once at an editor's address** (Rask.Ui). `Ui.AppFrame` wrote the list twice at
   `/drivers/new` and `/drivers/7/edit` (a link back to the list, then the page's own title, the same words). The editor's
   address is the list with its dialog open, so the trail is the list's: home › group › list.
+- **A filtered index led by `TenantId` no longer stands in for the tenant index** (Rask.Data). `TenantIndexConvention` counted
+  any index starting with the tenant, a filtered one too, so a table whose only such index had a `HasFilter` never got the
+  full index over `TenantId`, and reads through the tenant filter scanned the table. Only an unfiltered index or a key that
+  starts with `TenantId` counts now (an unnamed filtered index beside the full one is named with a `_filtered` suffix, so the two never share a name); a migration adds the full index (one `CreateIndex`) to a table that had the filtered one only.
 - **A save after EF Core built the model again is written, not refused** (Rask.Data). What a `Find` read is remembered
   for the next `Save` as values of the model it was read through. EF Core keeps the models of every context sharing
   its internal services in one cache of bounded size and builds one again once the cache lets it go, and its new
@@ -415,8 +444,8 @@ them until tagged releases begin.
   'Shop'" — failing the save. Such a save now goes over the row as it is now, as one whose read was never seen, its
   `Version` still the one read.
 - **A toast never blocks a click on the page** (Rask.Ui). The toast region (`[data-ui-toast]`, `[data-ui-toast-group]`) is
-  `pointer-events: none` and only each toast takes pointer events; a toast is capped at `min(24rem, 50dvh)` and scrolls
-  inside itself, so a long refusal sentence stays in its corner gutter. A tall error toast used to sit over a page button
+  `pointer-events: none` and only each toast takes pointer events; a long toast is capped at `min(24rem, 50dvh)` and
+  scrolls inside itself, so a long refusal sentence stays in its corner gutter. A tall error toast used to sit over a page button
   and Playwright waited 30 s on the click. Proven by `RefusedDeleteTests` (1000x700) and `UiToastClicksTests`.
 - **`page.Submit()` returns once the save's answer is on the page** (Rask.Testing.Playwright, Rask.Server runtime). A save
   that only redrew part of the page — no move, no dialog closed, no field message, no toast — met none of the ends
@@ -993,6 +1022,17 @@ them until tagged releases begin.
 - **Rask.Ui's editor engine follows upstream: @tiptap/core 3.35.1 -> 3.35.2, @tiptap/extension-highlight 3.35.1 -> 3.35.2, @tiptap/extension-link 3.35.1 -> 3.35.2, @tiptap/extension-subscript 3.35.1 -> 3.35.2, @tiptap/extension-superscript 3.35.1 -> 3.35.2, @tiptap/extension-table 3.35.1 -> 3.35.2, @tiptap/extension-text-align 3.35.1 -> 3.35.2, @tiptap/extension-underline 3.35.1 -> 3.35.2, @tiptap/extensions 3.35.1 -> 3.35.2, @tiptap/pm 3.35.1 -> 3.35.2, @tiptap/starter-kit 3.35.1 -> 3.35.2.** `ui-editor.js` grows by 1033 bytes (453048 -> 454081), within the 2048 bytes the owner lets it grow unattended (`maxGrowthBytes`, `scripts/upstream/followers.json`).
 
 ### Added
+- **An expression-bodied getter is usable in queries: Rask writes its body into the SQL** (Rask.Data, Rask.Cqrs
+  generators; owner, 2026-12-08). `public bool Counts => MergedParentId == null && State == FuelingState.Normal;` on an
+  aggregate or a child, then `Fueling.Where(f => f.Counts && f.IsFiled).OrderBy(f => f.Quantity)` — in `Where`,
+  `OrderBy`, `Select`, sums and `Any`, in nested lambdas and through navigations, a getter reading another inlined in
+  turn; `Parts.Sum(…)` is a correlated `SUM`, `Filings.Any(…)` an `EXISTS`. The read face carries the getter too, the
+  entity's own queries (`db.Fuelings`, bulk writes) read it the same way, and a filtered index takes it:
+  `b.HasIndex(f => f.Plate).Where(f => f.Counts)`. A getter is never a column — no `Ignore` (a `Timestamp` getter no
+  longer needs one either); one made of a one-value value object (`new(Parts.Sum(p => p.Litres.Value))`) is read as its
+  value in `.Value`, comparisons and `OrderBy`, and RASK127 lets such a getter's `new(…)` be. New **RASK297** (error): a query reads a getter whose body no query can
+  hold — an app method, a field, a pattern, `?.`, a block — naming the getter and the part, where the query reads it;
+  such a getter is left off the read face. `[NotMapped]` keeps a getter to C#.
 - **A value object's size is said once: RASK169 and RASK151** (Rask.Batteries.Generators, Rask.Generators.CodeFixes;
   owner, 2026-12-09). `Text(Value, MaxLength: 100)` and `Number(Value, Precision: 18, Scale: 4)` already sized every
   column of the type, its `Create`/`TryCreate`/`Check` (a too-long text, too many decimals — in the reader's language)

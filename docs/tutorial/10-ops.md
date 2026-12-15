@@ -219,16 +219,8 @@ public sealed partial class OpsPage(OpsStats stats) : Component, IDisposable
 }
 ```
 
-The page is handed `OpsStats` by the app's services, so the service is registered once, in `Program.cs`:
-
-```csharp
-using Shop.Features.Ops;
-using Shop.Features.Shared;
-
-var app = RaskApp.Create(args);
-app.Services.AddScoped<OpsStats>();
-app.Run<App>();
-```
+The page is handed `OpsStats` by the app's services, and there is nothing to register: `OpsStats` is the app's own
+class, so the build registers it, and what it asks for in turn, and `Program.cs` stays the one line it was.
 
 ## Verify
 

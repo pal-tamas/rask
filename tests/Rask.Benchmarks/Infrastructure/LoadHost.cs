@@ -46,7 +46,7 @@ internal sealed class LoadHost : IAsyncDisposable
         // The report's output is the only thing that should reach stdout.
         builder.Logging.ClearProviders();
         builder.Services.AddRouting();
-        builder.Services.AddRask(configureServer: o =>
+        builder.AddRask(configureServer: o =>
         {
             // Off for the measurement, and worth being explicit about why. MaxInboundFramesPerSecond
             // (1000 by default) is a per-connection DoS backstop, not a throughput setting — no human

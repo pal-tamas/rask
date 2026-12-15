@@ -164,6 +164,20 @@ public partial class UiToastTests
     }
 
     [Fact]
+    public void Only_a_toast_with_more_words_than_a_corner_holds_is_marked_long_and_a_short_one_keeps_Fluxs_look()
+    {
+        var sentence = string.Concat(Enumerable.Repeat("a törlés nem engedélyezett. ", 10));
+
+        var brief = One(Say("Saved"));
+        var wordy = One(Say(sentence, ToastLevel.Error));
+        var headed = One(new ToastMessage(0, ToastLevel.Info, sentence[..120], Title: sentence[..100]));
+
+        Assert.DoesNotContain("data-ui-toast-long", brief, StringComparison.Ordinal);
+        Assert.Contains("data-ui-toast-long", wordy, StringComparison.Ordinal);
+        Assert.Contains("data-ui-toast-long", headed, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void A_link_sits_under_the_text()
     {
         var html = One(Say("Invoice created.") with { Link = new ToastLink("View invoice", "/invoices/1") });
