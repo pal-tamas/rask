@@ -79,7 +79,7 @@ internal static class RefusalClasses
         {
             if (solution.GetDocument(document)?.Project is not { } project ||
                 await project.GetCompilationAsync(cancellationToken).ConfigureAwait(false) is not { } compilation ||
-                compilation.GetTypeByMetadataName(MetadataName(refusal)) is not { DeclaringSyntaxReferences: [var declared] } now)
+                compilation.GetTypeByMetadataName(MetadataName(refusal)) is not { DeclaringSyntaxReferences.Length: 1 } now)
             {
                 continue;
             }
@@ -87,7 +87,7 @@ internal static class RefusalClasses
             var references = await SymbolFinder.FindReferencesAsync(now, solution, cancellationToken).ConfigureAwait(false);
             if (!references.SelectMany(static r => r.Locations).Any())
             {
-                unused.Add(declared);
+                unused.Add(now.DeclaringSyntaxReferences[0]);
             }
         }
 

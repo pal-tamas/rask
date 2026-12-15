@@ -92,15 +92,16 @@ public sealed class RefusalWhenCodeFixProvider : CodeFixProvider
         if (solution.GetDocument(diagnostic.Location.SourceTree) is not { } document ||
             await document.GetSyntaxRootAsync(cancellationToken).ConfigureAwait(false) is not { } root ||
             root.FindNode(diagnostic.Location.SourceSpan, getInnermostNodeForTie: true).FirstAncestorOrSelf<IfStatementSyntax>() is not { } statement ||
-            (statement.Statement is BlockSyntax { Statements: [var only] } ? only : statement.Statement) is not ThrowStatementSyntax { Expression: ObjectCreationExpressionSyntax created } ||
+            (statement.Statement is BlockSyntax { Statements.Count: 1 } block ? block.Statements[0] : statement.Statement) is not ThrowStatementSyntax { Expression: ObjectCreationExpressionSyntax created } ||
             await document.GetSemanticModelAsync(cancellationToken).ConfigureAwait(false) is not { } model ||
             model.GetSymbolInfo(created.Type, cancellationToken).Symbol is not INamedTypeSymbol refusal ||
-            refusal.DeclaringSyntaxReferences is not [var declared] ||
-            solution.GetDocument(declared.SyntaxTree) is not { } declaring)
+            refusal.DeclaringSyntaxReferences.Length != 1 ||
+            solution.GetDocument(refusal.DeclaringSyntaxReferences[0].SyntaxTree) is not { } declaring)
         {
             return null;
         }
 
+        var declared = refusal.DeclaringSyntaxReferences[0];
         if (!fixable.TryGetValue(refusal, out var may))
         {
             may = await RefusalClasses.IsOnlyCreatedAsync(refusal, solution, cancellationToken).ConfigureAwait(false);
