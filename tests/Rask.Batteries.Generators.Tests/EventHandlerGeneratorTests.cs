@@ -30,7 +30,7 @@ public class EventHandlerGeneratorTests
         """;
 
     private static GeneratorRun Run(string source) =>
-        GeneratorHarness.Run(source, [new EventHandlerGenerator()], "Rask.Data", "Rask.Cqrs", "Microsoft.EntityFrameworkCore");
+        GeneratorHarness.Run(source, [new EventHandlerGenerator()], "Rask.Data", "Rask.Cqrs", "Rask.Jobs", "Microsoft.EntityFrameworkCore");
 
     private static IEnumerable<string> Messages(GeneratorRun run, string id) =>
         run.Diagnostics.Where(d => d.Id == id).Select(static d => d.GetMessage(CultureInfo.InvariantCulture));
@@ -158,7 +158,7 @@ public class EventHandlerGeneratorTests
     [Fact]
     public void Immediate_runs_in_memory_and_Job_hands_to_a_job()
     {
-        var run = Run(Fuelings + """
+        var run = Run(Fuelings.Replace("using Rask.Data;", "using Rask.Data;\nusing Rask.Jobs;", StringComparison.Ordinal) + """
 
             public static class ChipWork
             {
@@ -174,7 +174,7 @@ public class EventHandlerGeneratorTests
         Assert.Empty(run.GeneratedCompileErrors());
         Assert.Contains("ReplaceImmediateHandlers(typeof(global::Fuel.ChipWork)", registration, StringComparison.Ordinal);
         Assert.Contains("ReplaceDurableHandlers(typeof(global::Fuel.ChipWork)", registration, StringComparison.Ordinal);
-        Assert.Contains("DeclareJob(typeof(global::Fuel.ChipWork), typeof(global::Fuel.VehicleChipsChanged), new global::Rask.Cqrs.JobRoute(static _ => \"chips\", false,", registration, StringComparison.Ordinal);
+        Assert.Contains("global::Rask.Jobs.JobRegistry.DeclareJob(typeof(global::Fuel.ChipWork), typeof(global::Fuel.VehicleChipsChanged), new global::Rask.Jobs.JobRoute(static _ => \"chips\", false,", registration, StringComparison.Ordinal);
     }
 
     [Fact]

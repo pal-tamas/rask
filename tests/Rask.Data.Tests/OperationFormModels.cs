@@ -105,7 +105,7 @@ public sealed class ConvoyTruck : Entity<Guid>
 
     internal void Take(ConvoyTruckSpec spec) => (Plate, Load) = (spec.Plate, spec.Load.Value);
 
-    protected override async IAsyncEnumerable<Problem> Rules()
+    protected override async IAsyncEnumerable<Problem> Saving()
     {
         if (Plate.Length > 8)
         {

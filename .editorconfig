@@ -330,3 +330,10 @@ dotnet_diagnostic.RASK137.severity = none
 # outbox's rows, the transport, the components' live delivery — keep them until the interfaces are deleted. App code meets
 # the error and its quick fix.
 dotnet_diagnostic.RASK204.severity = none
+
+# The IBAN Registry as SWIFT serves it: its bytes are the pin (scripts/upstream/iban-registry.py), so no editor rewrites them.
+[scripts/upstream/iban/IBAN_Registry.txt]
+charset = unset
+end_of_line = unset
+trim_trailing_whitespace = false
+insert_final_newline = false

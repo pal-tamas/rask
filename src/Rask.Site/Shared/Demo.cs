@@ -123,7 +123,6 @@ public sealed partial class Demo : Component
             ["browser-webauthn"] = () => CodeSample.Files(["WebAuthnDemo.cs"]).Result(WebAuthnDemo),
             ["browser-broadcast-channel"] = () => CodeSample.Files(["BroadcastChannelDemo.cs"]).Result(BroadcastChannelDemo),
             ["browser-web-locks"] = () => CodeSample.Files(["WebLocksDemo.cs"]).Result(WebLocksDemo),
-            ["browser-signaling"] = () => CodeSample.Files(["SignalingDemo.cs"]).Result(SignalingDemo),
             ["browser-webrtc"] = () => CodeSample.Files(["WebRtcDemo.cs"]).Result(WebRtcDemo),
             ["browser-notifications"] = () => CodeSample.Files(["NotificationsDemo.cs"]).Result(NotificationsDemo),
             ["browser-share"] = () => CodeSample
@@ -251,7 +250,6 @@ public sealed partial class Demo : Component
 
             // --- Data, full-text search and query guides: the full stack in the browser. A separate app
             //     (src/Rask.Site.DataDemo) framed lazily, so EF Core and SQLite stay out of this bundle. ---
-            ["data-notes"] = () => DataNotesDemo,
             ["asset-basic-css"] = () => CodeSample
                 .Files(["BasicScopedCss.cs", "BasicScopedCss.css"])
                 .Result(BasicScopedCss),

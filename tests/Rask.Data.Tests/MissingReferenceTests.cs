@@ -44,17 +44,6 @@ public sealed class MissingReferenceTests : IDisposable
     }
 
     [Fact]
-    public async Task The_references_own_sentence_overrides_the_default()
-    {
-        await using var database = await Start();
-
-        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(
-            () => Vase.Thrown(backup: KilnId.Create()).Save(cancellationToken: Token));
-
-        Assert.Equal(["That kiln is gone."], refused.Errors["Backup"]);
-    }
-
-    [Fact]
     public async Task Every_reference_that_names_no_row_is_told_at_once()
     {
         await using var database = await Start();

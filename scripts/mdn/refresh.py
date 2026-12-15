@@ -15,7 +15,7 @@ webref's `curated` head and w3c/aria's `main` head. Each can be pinned:
     RASK_MDN_ARIA                                  w3c/aria commit for the ARIA roles and attributes
 
 Usage:  scripts/mdn/refresh.py [snapshot]   (scripts/mdn/follow.sh runs it; the snapshot defaults to Rask.Core's)
-Exit:   0 written, or upstream did not answer (nothing written) · 1 the data changed shape
+Exit:   0 written · 1 the data changed shape · 75 upstream did not answer (nothing written)
 """
 import copy
 import json

@@ -20,7 +20,7 @@ internal static class AnnotatedShapes
     internal static FieldKind KindOf(Type type)
     {
         var held = Nullable.GetUnderlyingType(type) ?? type;
-        if (held.IsEnum)
+        if (held.IsEnum || Rask.Values.CodeKinds.Is(held))
         {
             return FieldKind.Choice;
         }

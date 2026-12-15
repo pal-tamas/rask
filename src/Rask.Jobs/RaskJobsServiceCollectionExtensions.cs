@@ -16,8 +16,8 @@ public static class RaskJobsServiceCollectionExtensions
     /// <summary>
     /// Registers the <see cref="IJobs"/> and the background <see cref="JobProcessor{TContext}"/>. Map the
     /// tables with <c>modelBuilder.AddRaskJobs()</c> in <c>OnModelCreating</c>, register your context as an
-    /// <see cref="IDbContextFactory{TContext}"/>, and add <c>AddRaskCqrs()</c> (jobs dispatch to their
-    /// <see cref="IJobHandler{TJob}"/> through it). Idempotent.
+    /// <see cref="IDbContextFactory{TContext}"/>. Every <see cref="IJobHandler{TJob}"/> the build found is added too, unless
+    /// one is registered for its job already. Idempotent.
     /// </summary>
     /// <remarks>
     /// <see cref="JobsOptions"/> reads the <c>Rask:Jobs</c> configuration section first (so
@@ -40,6 +40,7 @@ public static class RaskJobsServiceCollectionExtensions
         services.TryAddSingleton(Clock.TimeProvider); // Rask's clock, so Clock.Fake moves this battery's time too
         services.TryAddSingleton<JobMetrics>();
         services.TryAddSingleton<IJobs, JobBacklog<TContext>>();
+        JobRegistry.AddHandlers(services);
         // What `dotnet App.dll rask jobs busy` answers, for the deploy that must not cut it.
         services.TryAddSingleton<IUninterruptibleWork, UninterruptibleWork<TContext>>();
 

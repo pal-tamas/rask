@@ -5,7 +5,7 @@ namespace Rask;
 
 /// <summary>
 ///     What was sent cannot be taken as it is — HTTP's <c>422 Unprocessable Content</c>: a value object's rule, an
-///     aggregate's <c>Rules()</c> over several fields, a unique index, a reference to a row that is not there.
+///     aggregate's <c>Saving()</c> over several fields, a unique index, a reference to a row that is not there.
 /// </summary>
 /// <remarks>
 ///     <para>

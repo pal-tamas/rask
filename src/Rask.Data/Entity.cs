@@ -1,5 +1,4 @@
 using System.ComponentModel.DataAnnotations.Schema;
-using System.Linq.Expressions;
 using System.Runtime.CompilerServices;
 using Rask.Values;
 
@@ -27,7 +26,7 @@ namespace Rask.Data;
 /// </remarks>
 /// <typeparam name="TId">The key type (e.g. <see cref="Guid"/>, <see cref="int"/>, a strongly-typed id).</typeparam>
 #pragma warning disable S4035 // a base by design: Equals compares GetType(), so a derived type never equals its base
-public abstract class Entity<TId> : IEntity, IEquatable<Entity<TId>>, IGeneratedKey, IKeyedEntity, IRuled, IDeletionRuled, IRuledEntity
+public abstract class Entity<TId> : IEntity, IEquatable<Entity<TId>>, IGeneratedKey, IKeyedEntity, IRuled
 #pragma warning restore S4035
 {
     // Taken once: an integer key is assigned on insert, and a set holding the entity must still find it after.
@@ -143,47 +142,74 @@ public abstract class Entity<TId> : IEntity, IEquatable<Entity<TId>>, IGenerated
     ///     <c>Problem.Whole("…")</c> for the form as a whole.
     /// </summary>
     /// <remarks>
-    ///     A value object's <c>Rules()</c> is pure and so synchronous; an entity's may ask the store, so it is an async
-    ///     sequence — a body with no <c>await</c> needs none, and one that awaits passes
-    ///     <c>Current.Cancellation</c>. Whether a row exists, is taken or is still referenced is the store's to say, in
-    ///     <c>Configure</c> (<c>IsUnique</c>, <c>WhenMissing</c>, <c>WhenReferenced</c>), with no race; ask here only
-    ///     what cannot be said that way.
+    ///     <para>
+    ///         The <c>-ing</c> hooks are the rules before a save, as the <c>-ed</c> events (<c>XCreated</c>, <c>XUpdated</c>,
+    ///         <c>XDeleted</c>) are what it did after: <c>Saving()</c> on every save that writes the entity, <c>Creating()</c>
+    ///         only when the save inserts it, <c>Updating(changed)</c> only when it changes a stored one — told what changes —
+    ///         and <c>Deleting()</c> when it goes. Each is asked after <c>Saving()</c>, and a rule asked on one path only goes
+    ///         in that path's hook, so no rule asks which path it is on.
+    ///     </para>
+    ///     <para>
+    ///         A value object's <c>Rules()</c> is pure and so synchronous; an entity's hooks may ask the store, so they are
+    ///         async sequences — a body with no <c>await</c> needs none, and one that awaits passes
+    ///         <c>Current.Cancellation</c>. Whether a row exists, is taken or is still referenced is the store's to say, in
+    ///         <c>Configure</c> (<c>IsUnique</c>, <c>WhenMissing</c>, <c>WhenReferenced</c>), with no race; ask here only
+    ///         what cannot be said that way.
+    ///     </para>
     /// </remarks>
     /// <returns>What the entity breaks; nothing by default.</returns>
 #pragma warning disable CS1998 // the default asks nothing
-    protected virtual async IAsyncEnumerable<Problem> Rules()
+    protected virtual async IAsyncEnumerable<Problem> Saving()
 #pragma warning restore CS1998
     {
         yield break;
     }
 
-    IAsyncEnumerable<Problem> IRuled.Rules() => Rules();
+    IAsyncEnumerable<Problem> IRuled.Saving() => Saving();
 
     /// <summary>
-    ///     The rules a stored entity is asked when a save changes it — not when it is made, nor when it goes: an aggregate
-    ///     whenever the save changes anything in it, a child when the save changes the child itself. Asked after
-    ///     <c>Rules()</c>, every problem at once, under the member it names — a child's under its row, <c>Parts[1].Quantity</c>.
+    ///     The rules a save that inserts the entity asks, after <c>Saving()</c> — an aggregate's when it is created, a child's
+    ///     when a save adds it. Every problem at once, as <c>Saving()</c> tells them, a child's under its row,
+    ///     <c>Parts[1].Quantity</c>.
     /// </summary>
-    /// <remarks>
-    ///     What a child may not have changed once something else rests on it is said here:
-    ///     <c>if (Distributed &amp;&amp; IsChanged(except: () =&gt; Start)) yield return Problem.Whole("…");</c>. What it is
-    ///     read as here is what the save writes; what it was is the store's, <c>await SupplyPart.Any(…)</c>.
-    /// </remarks>
-    /// <returns>Why the change may not be saved; nothing by default.</returns>
+    /// <returns>Why it may not be made so; nothing by default.</returns>
 #pragma warning disable CS1998 // the default asks nothing
-    protected virtual async IAsyncEnumerable<Problem> ChangeRules()
+    protected virtual async IAsyncEnumerable<Problem> Creating()
 #pragma warning restore CS1998
     {
         yield break;
     }
 
-    IAsyncEnumerable<Problem> IRuled.ChangeRules() => ChangeRules();
+    IAsyncEnumerable<Problem> IRuled.Creating() => Creating();
+
+    /// <summary>
+    ///     The rules a save that changes a stored entity asks, after <c>Saving()</c> — not when it is made, nor when it goes:
+    ///     an aggregate's whenever the save changes anything in it, a child's when the save changes the child itself. Told
+    ///     what changes: <c>changed.Has(() =&gt; Quantity)</c>, <c>changed.AnyExcept(() =&gt; HeldBy)</c>,
+    ///     <c>changed.Was(() =&gt; Price)</c>.
+    /// </summary>
+    /// <remarks>
+    ///     What may not change once something else rests on it is said here:
+    ///     <c>if (Distributed &amp;&amp; changed.AnyExcept(() =&gt; Start)) yield return Problem.Whole("…");</c>. An aggregate's
+    ///     <paramref name="changed" /> names its own members and each collection of children a row of which the save adds,
+    ///     changes or removes; a child's, its own members. What it is read as here is what the save writes.
+    /// </remarks>
+    /// <param name="changed">What the save changes of the entity.</param>
+    /// <returns>Why the change may not be saved; nothing by default.</returns>
+#pragma warning disable CS1998 // the default asks nothing
+    protected virtual async IAsyncEnumerable<Problem> Updating(Changes changed)
+#pragma warning restore CS1998
+    {
+        yield break;
+    }
+
+    IAsyncEnumerable<Problem> IRuled.Updating(Changes changed) => Updating(changed);
 
     /// <summary>
     ///     Whether the entity may go, asked by every delete of it — an aggregate's <c>X.Delete(id, version)</c>,
     ///     <c>x.Delete()</c> and the <c>Save()</c> after it, and an editor's Delete before it asks; a child's when a save lets
     ///     go of it (the generated <c>Update</c>'s rows leaving it out, <c>Parts.Remove(part)</c>) or deletes its aggregate. Every
-    ///     problem at once, as <c>Rules()</c> tells them, and async as they are. A row that still points at it is the
+    ///     problem at once, as <c>Saving()</c> tells them, and async as they are. A row that still points at it is the
     ///     store's to refuse (<c>WhenReferenced("…")</c> in <c>Configure</c>).
     /// </summary>
     /// <remarks>
@@ -192,57 +218,11 @@ public abstract class Entity<TId> : IEntity, IEquatable<Entity<TId>>, IGenerated
     /// </remarks>
     /// <returns>Why it may not go; nothing by default.</returns>
 #pragma warning disable CS1998 // the default asks nothing
-    protected virtual async IAsyncEnumerable<Problem> DeletionRules()
+    protected virtual async IAsyncEnumerable<Problem> Deleting()
 #pragma warning restore CS1998
     {
         yield break;
     }
 
-    IAsyncEnumerable<Problem> IDeletionRuled.DeletionRules() => DeletionRules();
-
-    /// <summary>
-    ///     Inside its rules (<c>Rules()</c>, <c>ChangeRules()</c>, <c>DeletionRules()</c>): whether the save asking them
-    ///     inserts the entity.
-    /// </summary>
-    /// <exception cref="InvalidOperationException">Read outside the rules a save asks.</exception>
-    protected bool IsNew => Asked.IsNew;
-
-    /// <summary>
-    ///     Inside its rules: whether the save asking them changes the entity at all — or, given members, a member other
-    ///     than those: <c>IsChanged(except: () =&gt; HeldBy)</c>. A new entity changes everything, a deleted one nothing.
-    /// </summary>
-    /// <param name="except">Members whose change does not count, each as <c>() =&gt; Member</c>.</param>
-    /// <returns><see langword="true" /> when the save changes a member not among <paramref name="except" />.</returns>
-    /// <remarks>
-    ///     A member is the entity's own: a column, a <c>BelongsTo</c>, a value object (<c>() =&gt; Total.Amount</c> names
-    ///     <c>Total</c>), or — of an aggregate — a collection of children, changed when a row of it is added, changed or
-    ///     removed. The key, the version, the stamps and the tenant are the save's bookkeeping, never a change.
-    /// </remarks>
-    /// <exception cref="InvalidOperationException">Asked outside the rules a save asks.</exception>
-    /// <exception cref="ArgumentException">A member is no member of the entity.</exception>
-    protected bool IsChanged(params Expression<Func<object?>>[] except) =>
-        Asked.ChangedExcept(RuledMember.All(except, GetType(), nameof(except)));
-
-    /// <summary>
-    ///     Inside its rules: whether the save asking them changes <paramref name="member" />, or any of
-    ///     <paramref name="more" />: <c>IsChanged(() =&gt; Quantity)</c>.
-    /// </summary>
-    /// <param name="member">The member, as <c>() =&gt; Member</c>.</param>
-    /// <param name="more">Further members, any of which counts.</param>
-    /// <returns><see langword="true" /> when the save changes one of them.</returns>
-    /// <exception cref="InvalidOperationException">Asked outside the rules a save asks.</exception>
-    /// <exception cref="ArgumentException">A member is no member of the entity.</exception>
-    protected bool IsChanged(Expression<Func<object?>> member, params Expression<Func<object?>>[] more)
-    {
-        var asked = Asked;
-        return asked.Changed(RuledMember.Of(member, GetType(), nameof(member))) ||
-               RuledMember.All(more, GetType(), nameof(more)).Any(asked.Changed);
-    }
-
-    private RulesAsked Asked => ((IRuledEntity)this).Asked ?? throw new InvalidOperationException(
-        $"{GetType().Name}.IsNew and IsChanged(…) tell what a save writes, so they are read inside the rules it asks — " +
-        "Rules(), ChangeRules() and DeletionRules() — and nowhere else.");
-
-    // What the save asking its rules writes of it: set only while its rules run.
-    RulesAsked? IRuledEntity.Asked { get; set; }
+    IAsyncEnumerable<Problem> IRuled.Deleting() => Deleting();
 }

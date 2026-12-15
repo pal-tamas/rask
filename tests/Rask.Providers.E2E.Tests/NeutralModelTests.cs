@@ -114,12 +114,12 @@ public sealed class NeutralDbContext(DbContextOptions<NeutralDbContext> options)
         modelBuilder.Entity<Cistern>(b =>
         {
             b.Property(c => c.Name).HasMaxLength(50);
-            b.Default(c => c.Size, 1000);
-            b.Default(c => c.CreatedAt, () => Clock.Now);
-            b.Default(c => c.CountedAt, () => Clock.Now.UtcDateTime);
-            b.Default(c => c.Sealed, true);
+            ConventionRegistry.DeclareDefault(typeof(Cistern), nameof(Cistern.Size), static () => 1000);
+            ConventionRegistry.DeclareClockDefault(typeof(Cistern), nameof(Cistern.CreatedAt), utcDateTime: false);
+            ConventionRegistry.DeclareClockDefault(typeof(Cistern), nameof(Cistern.CountedAt), utcDateTime: true);
+            ConventionRegistry.DeclareDefault(typeof(Cistern), nameof(Cistern.Sealed), static () => true);
             b.StoredDefault(c => c.Kind, 1);
-            b.Default(c => c.SeenAt, () => Clock.Now.UtcDateTime);
+            ConventionRegistry.DeclareClockDefault(typeof(Cistern), nameof(Cistern.SeenAt), utcDateTime: true);
         });
     }
 }

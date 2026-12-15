@@ -78,17 +78,24 @@ internal sealed partial class UiFileField : Component, IFormControl<Upload?>, IU
         var field = UiWithField.For(this, Label, Description, badge: Badge, invalid: _refused is not null, error: _refused);
         var shape = Shape;
 
+        // A file stored with the row, which the field never holds: a × takes it away on save (an operation's nullable Attachment).
+        var clear = current is null && Disabled != true ? UiStoredClear.Of(Bind, field.ControlId) : null;
         Component control = current is { } picked
             ? Ui.FileItem.Key("picked").Heading(picked.Name).Size(picked.Size).Invalid(_refused is not null).Actions(Removal(picked, accessor, context))
-            : Dropzone(field, shape, accessor, context);
+            : clear switch
+            {
+                { IsCleared: true } => Div[Dropzone(field, shape, accessor, context, locked: true), clear.Cleared()],
+                { } stored => Div.Class("flex items-start gap-2")[Div.Class("flex-1")[Dropzone(field, shape, accessor, context, locked: false)], stored.Clear()],
+                _ => Dropzone(field, shape, accessor, context, locked: false),
+            };
 
         return field.Wrap(Div.Data("ui-file-field", "")[control]);
     }
 
     // The upload says what the picker's member needs: it is bound to nothing itself.
-    private Component Dropzone(UiWithField field, FieldShape? shape, ExpressionAccessor.Accessor? accessor, EditContext? context) =>
+    private Component Dropzone(UiWithField field, FieldShape? shape, ExpressionAccessor.Accessor? accessor, EditContext? context, bool locked) =>
         Context.Provide(UiRequiredPart.Of(field.Required))[
-            Ui.FileUpload.Key("upload").Id(field.ControlId).Accept(shape?.Accept).Disabled(Disabled)
+            Ui.FileUpload.Key("upload").Id(field.ControlId).Accept(shape?.Accept).Disabled(Disabled == true || locked)
                 .OnFiles(files => Pick(files, shape, accessor, context))[
                 Ui.FileUploadDropzone.Inline(true)
             ]];

@@ -20,7 +20,7 @@ public sealed class AuthorizeAttribute : Attribute
 /// <summary>Records its tag: a kind with no <c>[Authorize]</c>.</summary>
 public sealed record OpenImport(string Tag) : IJob;
 
-public sealed class OpenImportHandler(Recorder recorder) : ICommandHandler<OpenImport>
+public sealed class OpenImportHandler(Recorder recorder) : IJobHandler<OpenImport>
 {
     public Task Handle(OpenImport command)
     {
@@ -33,7 +33,7 @@ public sealed class OpenImportHandler(Recorder recorder) : ICommandHandler<OpenI
 public sealed record LoaderImport(string Tag) : IJob;
 
 [Authorize(Roles = "loader")]
-public sealed class LoaderImportHandler(Recorder recorder) : ICommandHandler<LoaderImport>
+public sealed class LoaderImportHandler(Recorder recorder) : IJobHandler<LoaderImport>
 {
     public Task Handle(LoaderImport command)
     {
@@ -48,7 +48,7 @@ public sealed class LoaderImportHandler(Recorder recorder) : ICommandHandler<Loa
 /// </summary>
 public sealed record OutcomeJob(string Tag, string Say) : IJob;
 
-public sealed class OutcomeJobHandler(Recorder recorder) : ICommandHandler<OutcomeJob>
+public sealed class OutcomeJobHandler(Recorder recorder) : IJobHandler<OutcomeJob>
 {
     public Task Handle(OutcomeJob command)
     {

@@ -27,12 +27,12 @@ public class HotReloadPhaseTests
         var called = new List<string>();
         using (RefreshTargets.Arm(
                    () => called.Add("css"), () => called.Add("js"),
-                   () => called.Add("cqrs"), () => called.Add("jobs")))
+                   () => called.Add("cqrs"), () => called.Add("jobs"), () => called.Add("job handlers")))
         {
             await RunPhasesAndWaitForAppliedAsync();
         }
 
-        Assert.Equal(["css", "js", "cqrs", "jobs"], called);
+        Assert.Equal(["css", "js", "cqrs", "jobs", "job handlers"], called);
     }
 
     [Fact]
@@ -64,7 +64,8 @@ public class HotReloadPhaseTests
                 "__RaskRoutesRegistry",
                 "__RaskCqrsRegistry",
                 "__RaskValidatorRegistry",
-                "Rask.Jobs.Generated.__RaskJobsRegistry"
+                "Rask.Jobs.Generated.__RaskJobsRegistry",
+                "Rask.Jobs.Generated.__RaskJobHandlers"
             ],
             RaskHotReload.RefreshTargetTypeNames);
     }

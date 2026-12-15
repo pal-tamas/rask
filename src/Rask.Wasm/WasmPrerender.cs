@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.Extensions.DependencyInjection;
 using Rask.Core;
 using Rask.Core.Live;
@@ -90,6 +91,18 @@ public static class WasmPrerender
     public const string TrailingSlashVariable = "RASK_PRERENDER_TRAILING_SLASH";
 
     /// <summary>
+    ///     The moment the pass's <c>Clock.Now</c> and <c>Clock.Today</c> stand at, set by the build from
+    ///     <c>$(RaskPrerenderClock)</c> (the last commit's time by default). Empty or <c>none</c>: the real clock.
+    /// </summary>
+    /// <remarks>
+    ///     A page that bakes "today" or "now" would otherwise differ between two publishes of one commit. The
+    ///     pass reads the commit's time instead, so the same commit writes the same bytes on any day; a live
+    ///     render, in the browser or on a server, keeps the real clock. An ISO 8601 moment, for example
+    ///     <c>2026-12-11T14:15:11+01:00</c>.
+    /// </remarks>
+    public const string ClockVariable = "RASK_PRERENDER_CLOCK";
+
+    /// <summary>
     ///     Renders every prerenderable route into <paramref name="outputDirectory" />.
     /// </summary>
     /// <returns>How many pages were written.</returns>
@@ -102,6 +115,7 @@ public static class WasmPrerender
         where TApp : Component
     {
         ApplyPathBase();
+        using var pinned = PinClock(Environment.GetEnvironmentVariable(ClockVariable));
         WasmCultureSeeder.PinWhenUnconfigured(services);
         WasmCultureSeeder.PinSessionCulture(services);
 
@@ -309,6 +323,9 @@ public static class WasmPrerender
         // (a breadcrumb, a "path:" badge) visibly jumped the moment the runtime took over.
         route.Path = SiteUrlPath(path, trailingSlash);
 
+        // One deterministic id sequence for the page, opened before the app is constructed so a ref the root
+        // holds in a field counts with the rest: the same commit publishes the same bytes (ElementRefIds).
+        using var ids = ElementRefIds.Prerender(path);
         var app = ActivatorUtilities.CreateInstance<TApp>(scope.ServiceProvider);
         var result = await RaskPrerender
             .RenderDocument(app, scope.ServiceProvider, budget)
@@ -420,6 +437,53 @@ public static class WasmPrerender
 
         LiveOptions.PathBase = normalized;
         Console.WriteLine($"[Rask.Prerender] rendering under path base {normalized}");
+    }
+
+    /// <summary>
+    ///     Stands the app's clock at <paramref name="raw" /> until the returned scope is disposed: the commit's time, so a
+    ///     page baking "today" is the same on any day the same commit is published. The zone is UTC unless the app named one,
+    ///     so the day does not depend on the machine the pass runs on. Nothing is pinned for an empty value or <c>none</c>.
+    /// </summary>
+    /// <param name="raw">An ISO 8601 moment, empty, or <c>none</c>.</param>
+    /// <exception cref="InvalidOperationException"><paramref name="raw" /> is not a moment.</exception>
+    internal static IDisposable PinClock(string? raw)
+    {
+        raw = raw?.Trim();
+        if (string.IsNullOrEmpty(raw) || string.Equals(raw, "none", StringComparison.OrdinalIgnoreCase))
+        {
+            return new Unpin(null);
+        }
+
+        if (!DateTimeOffset.TryParse(raw, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var at))
+        {
+            throw new InvalidOperationException(
+                $"{ClockVariable} is \"{raw}\", which is not a moment. Name an ISO 8601 one, such as 2026-12-11T14:15:11+01:00 "
+                + "(the build sets it from git log -1 --format=%cI), or none for the real clock.");
+        }
+
+        var before = AmbientClock.Default;
+        AmbientClock.Default = new PinnedTimeProvider(at.ToUniversalTime());
+        Console.WriteLine($"[Rask.Prerender] clock pinned at {at.ToUniversalTime():yyyy-MM-dd'T'HH:mm:ss'Z'}");
+        return new Unpin(before);
+    }
+
+    private sealed class Unpin(TimeProvider? before) : IDisposable
+    {
+        public void Dispose()
+        {
+            if (before is not null)
+            {
+                AmbientClock.Default = before;
+            }
+        }
+    }
+
+    // Wall-clock time only; timers and elapsed time stay on the system's, which is what they measure.
+    private sealed class PinnedTimeProvider(DateTimeOffset at) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => at;
+
+        public override TimeZoneInfo LocalTimeZone => TimeZoneInfo.Utc;
     }
 
     /// <summary>

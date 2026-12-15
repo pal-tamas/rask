@@ -107,7 +107,7 @@ public sealed partial class Order : Aggregate<OrderId>, IHasTimestamps, IVersion
     }
 
 #pragma warning disable S1144 // found by convention: every delete asks it
-    protected override async IAsyncEnumerable<Problem> DeletionRules()
+    protected override async IAsyncEnumerable<Problem> Deleting()
     {
         if (Status == OrderStatus.Shipped)
         {
