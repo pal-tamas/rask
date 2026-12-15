@@ -47,19 +47,7 @@ internal sealed class ConstraintNameConvention(StoreNameConvention naming, bool 
                 Name(name, kind, table, store, key.Properties, key.GetName(), limit, key.Builder.HasName);
             }
 
-            foreach (var index in entityType.GetDeclaredIndexes())
-            {
-                // An index naming a complex property (EF Core 11) keeps the name EF gives it: it has no columns to name it by.
-                if (IndexProperties.Scalars<IConventionProperty>(index.Properties) is { } columns)
-                {
-                    var kind = index.IsUnique ? ConstraintKind.Unique : ConstraintKind.Index;
-                    // A filtered index beside an unfiltered one over the same columns (the tenant's own, say) would take the
-                    // same name: it is named after its columns and "filtered", the unfiltered one by its columns alone.
-                    var beside = index.GetFilter() is not null && entityType.GetDeclaredIndexes().Any(other =>
-                        other.GetFilter() is null && other.Properties.SequenceEqual(index.Properties));
-                    Name(name, kind, table, store, columns, index.GetDatabaseName(), limit, index.Builder.HasDatabaseName, beside ? "filtered" : null);
-                }
-            }
+            NameIndexes(name, entityType, table, store, limit);
 
             foreach (var foreignKey in entityType.GetDeclaredForeignKeys().Where(k => IsConstraint(k, table)))
             {
@@ -80,6 +68,28 @@ internal sealed class ConstraintNameConvention(StoreNameConvention naming, bool 
                 {
                     Name(name, ConstraintKind.Default, table, store, [property], property.GetDefaultConstraintName(), limit, property.SetDefaultConstraintName);
                 }
+            }
+        }
+    }
+
+    private static void NameIndexes(
+        Func<Constraint, string?> name,
+        IConventionEntityType entityType,
+        string table,
+        StoreObjectIdentifier store,
+        int? limit)
+    {
+        foreach (var index in entityType.GetDeclaredIndexes())
+        {
+            // An index naming a complex property (EF Core 11) keeps the name EF gives it: it has no columns to name it by.
+            if (IndexProperties.Scalars<IConventionProperty>(index.Properties) is { } columns)
+            {
+                var kind = index.IsUnique ? ConstraintKind.Unique : ConstraintKind.Index;
+                // A filtered index beside an unfiltered one over the same columns (the tenant's own, say) would take the
+                // same name: it is named after its columns and "filtered", the unfiltered one by its columns alone.
+                var beside = index.GetFilter() is not null && entityType.GetDeclaredIndexes().Any(other =>
+                    other.GetFilter() is null && other.Properties.SequenceEqual(index.Properties));
+                Name(name, kind, table, store, columns, index.GetDatabaseName(), limit, index.Builder.HasDatabaseName, beside ? "filtered" : null);
             }
         }
     }
