@@ -115,9 +115,12 @@ public sealed class ValidatableObjectCodeFixProvider : RaskCodeFixProvider<TypeD
 
     private static MethodDeclarationSyntax Rules(MethodDeclarationSyntax validate, bool entity, ImmutableHashSet<string> members)
     {
-        var body = validate.Body!.ReplaceNodes(
-            validate.Body.DescendantNodes().OfType<YieldStatementSyntax>().Where(static y => y.IsKind(SyntaxKind.YieldReturnStatement)),
-            (original, _) => Problem(original.Expression, members) is { } problem ? original.WithExpression(problem.WithTriviaFrom(original.Expression!)) : original);
+        var block = validate.Body ?? SyntaxFactory.Block();
+        var body = block.ReplaceNodes(
+            block.DescendantNodes().OfType<YieldStatementSyntax>().Where(static y => y.IsKind(SyntaxKind.YieldReturnStatement)),
+            (original, _) => original.Expression is { } said && Problem(said, members) is { } problem
+                ? original.WithExpression(problem.WithTriviaFrom(said))
+                : original);
 
         var modifiers = entity
             ? TokenList(Token(SyntaxKind.ProtectedKeyword), Token(SyntaxKind.OverrideKeyword), Token(SyntaxKind.AsyncKeyword))
@@ -167,9 +170,9 @@ public sealed class ValidatableObjectCodeFixProvider : RaskCodeFixProvider<TypeD
     // The one element of `[x]`, `new[] { x }` or `new string[] { x }`.
     private static ExpressionSyntax? Single(ExpressionSyntax names) => names switch
     {
-        CollectionExpressionSyntax { Elements: [ExpressionElementSyntax only] } => only.Expression,
-        ImplicitArrayCreationExpressionSyntax { Initializer.Expressions: [var only] } => only,
-        ArrayCreationExpressionSyntax { Initializer.Expressions: [var only] } => only,
+        CollectionExpressionSyntax { Elements.Count: 1 } collection when collection.Elements[0] is ExpressionElementSyntax only => only.Expression,
+        ImplicitArrayCreationExpressionSyntax { Initializer.Expressions.Count: 1 } array => array.Initializer.Expressions[0],
+        ArrayCreationExpressionSyntax { Initializer.Expressions.Count: 1 } array => array.Initializer!.Expressions[0],
         _ => null,
     };
 
@@ -178,8 +181,8 @@ public sealed class ValidatableObjectCodeFixProvider : RaskCodeFixProvider<TypeD
     {
         var name = element switch
         {
-            InvocationExpressionSyntax { Expression: IdentifierNameSyntax { Identifier.ValueText: "nameof" }, ArgumentList.Arguments: [{ Expression: IdentifierNameSyntax named }] } =>
-                named.Identifier.ValueText,
+            InvocationExpressionSyntax { Expression: IdentifierNameSyntax { Identifier.ValueText: "nameof" }, ArgumentList.Arguments.Count: 1 } call
+                when call.ArgumentList.Arguments[0].Expression is IdentifierNameSyntax named => named.Identifier.ValueText,
             LiteralExpressionSyntax literal when literal.IsKind(SyntaxKind.StringLiteralExpression) => literal.Token.ValueText,
             _ => null,
         };
