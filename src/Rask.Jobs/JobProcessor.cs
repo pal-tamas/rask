@@ -3,7 +3,6 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
-using Rask.Cqrs;
 using Rask.Data;
 using Rask.Hosting.Shared;
 using Rask.Values;
@@ -11,8 +10,8 @@ using Rask.Values;
 namespace Rask.Jobs;
 
 /// <summary>
-/// Polls the <see cref="Job"/> table on a schedule and runs each due job by dispatching it through
-/// <c>Rask.Cqrs</c>' <see cref="IDispatcher"/> to its <see cref="IJobHandler{TJob}"/>. At-least-once:
+/// Polls the <see cref="Job"/> table on a schedule and runs each due job by handing it to its
+/// <see cref="IJobHandler{TJob}"/>, as the build registered it. At-least-once:
 /// a job runs at least once and, on failure, is retried with exponential backoff up to
 /// <see cref="JobsOptions.MaxAttempts"/> (after which it is left as a dead letter). Also enqueues due
 /// interval-recurring jobs; completed ones are pruned by <c>Job</c>'s own <c>b.Prune(…)</c> (<c>Prune:Job</c>). A failing
@@ -600,7 +599,7 @@ public sealed partial class JobProcessor<TContext>(
                 return Stopped(job, run, asked);
             }
 
-            var (after, idleFor) = options.LimitsOf(job.Type, (IJob)command);
+            var (after, idleFor) = options.LimitsOf(job.Type, command);
             run.Limit(after, idleFor);
             var answer = await DispatchAsync(job, command, run).ConfigureAwait(false);
 
@@ -648,10 +647,10 @@ public sealed partial class JobProcessor<TContext>(
         }
     }
 
-    // The job's command, or the failed attempt it is when its type is not registered or its payload no longer reads (hand-edited,
+    // The job, or the failed attempt it is when its type is not registered or its payload no longer reads (hand-edited,
     // or a type whose shape changed). That is this job's failure, not the lane's: thrown from here it would end the lane with
     // every row still claimed.
-    private ICommand? Read(Job job, out Outcome unread)
+    private IJob? Read(Job job, out Outcome unread)
     {
         unread = Outcome.Ours;
         try
@@ -793,7 +792,7 @@ public sealed partial class JobProcessor<TContext>(
     }
 
     // Answers what the handler returned, as the JSON the row keeps for a caller awaiting it (Jobs.Run).
-    private async Task<string?> DispatchAsync(Job job, ICommand command, JobRun run)
+    private async Task<string?> DispatchAsync(Job job, IJob command, JobRun run)
     {
         // The job's own token: Current.Cancellation in its handler, cancelled by its stop or the end of the host's grace.
         var token = run.Token;
@@ -801,7 +800,6 @@ public sealed partial class JobProcessor<TContext>(
         // A fresh scope per job isolates scoped handler dependencies (e.g. a DbContext) between jobs.
         var scope = scopeFactory.CreateAsyncScope();
         await using var jobScope = scope.ConfigureAwait(false);
-        var dispatcher = scope.ServiceProvider.GetRequiredService<IDispatcher>();
 
         // A job is work in progress like a request: the static facades (`Mail.Send`, `Jobs.Enqueue`) and the
         // model's reads reach the app through this scope, with nothing injected into the handler — in the app's culture,
@@ -836,21 +834,15 @@ public sealed partial class JobProcessor<TContext>(
         using var inFlight = JobInFlight.Enter(run);
 
         // [EachTenant], found with no tenant: one job for every tenant, each in its own — this run only hands them out.
-        if (job.TenantId is null && command is IJob each && EachTenantJobs.Marks(command.GetType()))
+        if (job.TenantId is null && EachTenantJobs.Marks(command.GetType()))
         {
-            var tenants = await EachTenantJobs.HandOut(each, job.Lane, job.Uninterruptible, token).ConfigureAwait(false);
+            var tenants = await EachTenantJobs.HandOut(command, job.Lane, job.Uninterruptible, token).ConfigureAwait(false);
             HandedToEachTenant(logger, job.Id, job.Type, tenants);
             Jobs.Note(string.Create(System.Globalization.CultureInfo.InvariantCulture, $"Handed to {tenants} tenant(s)."));
             return null;
         }
 
-        if (command is IJob runnable)
-        {
-            return await runnable.SendThrough(dispatcher, token).ConfigureAwait(false);
-        }
-
-        await dispatcher.Send(command, token).ConfigureAwait(false);
-        return null;
+        return await JobRegistry.Run(command, scope.ServiceProvider, token).ConfigureAwait(false);
     }
 
     /// <summary>

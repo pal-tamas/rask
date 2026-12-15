@@ -3,37 +3,41 @@ using Rask.Cqrs;
 
 namespace Rask.Wasm.Tests.Hosting;
 
-[OffThread]
-public sealed record Shout(string Word, byte[] Echo) : IQuery<string>;
-
-public sealed class ShoutHandler(HttpClient http) : IQueryHandler<Shout, string>
-{
-    public Task<string> Handle(Shout query) =>
-        Task.FromResult($"{query.Word.ToUpperInvariant()} {query.Echo.Length} {http.BaseAddress}");
-}
-
 // The worker's .NET end, as rask-worker.ts drives it: Start with the app's assembly, then a frame in and a frame out.
 public sealed class OffThreadHostTests
 {
+    private const string ShoutKey = "Rask.Wasm.Tests.Hosting.OffThreadSamples.Shout(string, byte[], System.Net.Http.HttpClient)";
+
     [Fact]
-    public async Task A_started_worker_answers_a_frame_with_its_handlers_and_an_http_client_on_the_pages_origin()
+    public async Task A_started_worker_answers_a_frame_with_the_method_and_an_http_client_on_the_pages_origin()
     {
         await OffThreadHost.Start(typeof(OffThreadHostTests).Assembly.GetName().Name!, "en-US", "https://shop.example/");
-        Assert.True(RemoteContractRegistry.TryGet(typeof(Shout).FullName!, out var contract));
-        var frame = await OffThreadRequest.Write(contract!, new Shout("hi", [1, 2, 3]), TestContext.Current.CancellationToken);
+        Assert.True(RemoteContractRegistry.TryGet("Rask.Wasm.Tests:" + ShoutKey, out var contract));
+        var call = Activator.CreateInstance(contract!.MessageType, "hi", new byte[] { 1, 2, 3 })!;
+        var frame = await OffThreadRequest.Write(contract, call, TestContext.Current.CancellationToken);
 
         var answer = await OffThreadHost.Run(1, frame);
 
-        Assert.Equal("HI 3 https://shop.example/", OffThreadAnswer.Read<string>(contract!, answer));
+        Assert.Equal("HI 3 https://shop.example/", OffThreadAnswer.Read<string>(contract, answer));
     }
 
     [Fact]
-    public void Off_the_browser_the_wiring_leaves_the_handlers_where_they_are()
+    public void The_contract_of_a_call_is_named_after_the_calling_assembly_and_the_method()
+    {
+        var names = RemoteContractRegistry.All.Select(static c => c.Name);
+
+        var shout = names.Where(static n => n.EndsWith(ShoutKey, StringComparison.Ordinal));
+
+        Assert.Equal(["Rask.Wasm.Tests:" + ShoutKey], shout);
+    }
+
+    [Fact]
+    public void Off_the_browser_the_wiring_registers_nothing_and_leaves_the_methods_where_they_are()
     {
         var services = new ServiceCollection();
 
         OffThreadWiring.Add(services, new OffThreadOptions { Warm = true });
 
-        Assert.DoesNotContain(services, static d => d.ServiceType == typeof(OffThreadDispatch));
+        Assert.Empty(services);
     }
 }

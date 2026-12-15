@@ -77,10 +77,6 @@
     <InternalsVisibleTo Include="Rask.Auth.Client"/>
     <!-- For Navigator.EnterHandler: signing out ends in a navigation, which needs a handler scope. -->
     <InternalsVisibleTo Include="Rask.Auth.Client.Tests"/>
-    <!-- Rask.SQLite.Browser's hosted service makes its Rask.Web calls (the owner lock, persistent storage) at boot,
-         outside any event handler: it names the app's services as the current page around them
-         (DispatchServicesScope), as Rask.Web's CookieCulturePersistence does. -->
-    <InternalsVisibleTo Include="Rask.SQLite.Browser"/>
     <InternalsVisibleTo Include="Rask.Benchmarks"/>
     <InternalsVisibleTo Include="Rask.Benchmarks.VsBlazor"/>
     <InternalsVisibleTo Include="Rask.Site.Tests"/>
@@ -167,6 +163,8 @@
     <None Remove="$(MSBuildThisFileDirectory)..\..\NUGET.md"/>
     <None Remove="NUGET.md"/>
     <None Include="NUGET.md" Pack="true" PackagePath="" Visible="false"/>
+    <!-- The licences of the code ported into Core (stdnum-js's EU VAT checks), which MIT says must travel with it. -->
+    <None Include="$(MSBuildThisFileDirectory)..\..\THIRD-PARTY-NOTICES.txt" Pack="true" PackagePath="" Visible="false"/>
   </ItemGroup>
 
   <!--

@@ -22,6 +22,12 @@
 # ran 40 projects in 286 s against shard 3's 112, so Rask.Cli.Tests and Rask.Batteries.Tests (both on Rask.Server,
 # which shard 3 builds anyway) go there.
 
+# Re-dealt on 2026-12-10 by measured duration (owner): on train 19 (ci run 48507008535) unit 1 took 10.5 minutes
+# (151 s build, 397 s of 26 suites side by side) against unit 2's 3.5 and unit 3's 5.5. Its heaviest suites whose
+# closure another shard builds anyway move there: Rask.Batteries.Generators.Tests (362 s) and the four Auth.*Key
+# suites (~250 s each) to shard 2, beside Rask.Jobs and the data stack; Rask.SqlServer.Tests (277 s) to shard 3,
+# which builds Rask.Server and Rask.SqlServer for Rask.Auth.Tests.
+
 # Shard 0: tested by the analyzer shard that builds it, from that build (scripts/run-unit-local.sh,
 # analyzer_tests) — for a test project whose compile is the cost: Rask.Data.Tests compiled for 9.5 minutes in
 # unit 2 and again in analyzers 2 (ci run 46632121276).
@@ -31,6 +37,11 @@ Rask.Outbox.Tests 2
 Rask.SQLite.EntityFrameworkCore.Tests 2
 Rask.Testing.LocalTime.Tests 2
 Rask.Testing.CodedApp.Tests 2
+Rask.Batteries.Generators.Tests 2
+Rask.Auth.IntKey.Tests 2
+Rask.Auth.LongKey.Tests 2
+Rask.Auth.TypedId.Tests 2
+Rask.Auth.SignInName.Tests 2
 
 Rask.Server.Tests 3
 Rask.Auth.Tests 3
@@ -39,9 +50,21 @@ Rask.Server.HotReload.Tests 3
 Rask.Dashboard.Tests 3
 Rask.Cli.Tests 3
 Rask.Batteries.Tests 3
+Rask.SqlServer.Tests 3
+# Re-dealt on 2026-12-11 (owner, -6): unit 1 was the slowest shard on train 23 (ci run 48759523174: 445 s against
+# unit 3's 379) and on a car (ci run 48550477597: 523 s against 378), and its slowest suite was
+# Rask.Testing.Playwright.Tests (261 s and 318 s), whose first journey downloaded Chromium (1 m 45 s; the second took
+# 3 s). It goes to shard 3, which builds Rask.Server for Rask.Server.Tests anyway, and unit 3/4 restores the browser
+# cache the E2E gates keep ("browser" in gates.yml), so Chromium is no longer fetched inside a test.
+Rask.Testing.Playwright.Tests 3
 
-Rask.Site.Tests 4
-Rask.Ui.Tests 4
 Rask.Wasm.Tests 4
 Rask.Core.Tests 4
 Rask.Testing.Database.Tests 4
+
+# Shard 5, cut out of shard 4 on 2026-12-11 (owner, -6: no unit shard above about 300 s on a car): shard 4 took 441 s
+# (ci run 48763355794), 271 of them its build — the libraries for two minutes, then Rask.Ui.Tests and Rask.Site.Tests
+# compiling side by side for 2.4 more — and Rask.Site.Tests ran 158 s of tests. These two go together: both build
+# Rask.Ui, and the site's sources compile into Rask.Site.Tests.
+Rask.Site.Tests 5
+Rask.Ui.Tests 5

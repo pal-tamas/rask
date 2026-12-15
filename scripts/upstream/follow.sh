@@ -16,6 +16,8 @@
 #         scripts/upstream/follow.sh --list       # the names upstream.yml makes a job of
 #
 # Serial: every step writes the one tree, and MDN records the surface from a build of the new snapshot.
+# Exit 75 when an upstream did not answer and nothing else failed (the rest are still followed): nothing is known
+# about that upstream, which upstream-follow.yml keeps apart from "nothing moved" (scripts/upstream/upstream.py).
 set -euo pipefail
 
 root="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -44,6 +46,14 @@ fi
 if [ $# -eq 0 ]; then
   set -- $(names)
 fi
+unanswered=0
 for name in "$@"; do
-  follow "$name"
+  status=0
+  follow "$name" || status=$?
+  case "$status" in
+    0) ;;
+    75) unanswered=1 ;;
+    *) exit "$status" ;;
+  esac
 done
+[ "$unanswered" -eq 0 ] || exit 75

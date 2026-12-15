@@ -47,7 +47,7 @@ public class AggregateBoundaryAnalyzerTests
         Assert.Equal(AggregateBoundaryAnalyzer.AggregateHeldId, diagnostic.Id);
         Assert.Equal(DiagnosticSeverity.Error, diagnostic.Severity);
         Assert.Equal(
-            "'TransactionFile.Transactions' is a HasMany<Transaction>, and Transaction is its own aggregate: reference it with BelongsTo/BelongsToMany",
+            "'TransactionFile.Transactions' is a HasMany<Transaction>, and Transaction is its own aggregate: reference it with BelongsTo on the side that belongs, or hold its keys in a part (a link row)",
             diagnostic.GetMessage());
         Assert.Equal("Transactions", diagnostic.Flagged());
     }
@@ -82,6 +82,25 @@ public class AggregateBoundaryAnalyzerTests
             "'Chip' is held by 'Driver.Chips' and 'Vehicle.Chips' — an entity is the part of one parent",
             diagnostics[0].GetMessage(),
             StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Two_child_types_of_the_same_shape_under_two_parents_are_no_RASK320()
+    {
+        var diagnostics = await Run("""
+            public sealed class DriverChip : Entity<Guid> { }
+            public sealed class VehicleChip : Entity<Guid> { }
+            public sealed class Driver : Aggregate<Guid>
+            {
+                public HasMany<DriverChip> Chips { get; } = [];
+            }
+            public sealed class Vehicle : Aggregate<Guid>
+            {
+                public HasMany<VehicleChip> Chips { get; } = [];
+            }
+            """);
+
+        Assert.Empty(diagnostics);
     }
 
     [Fact]

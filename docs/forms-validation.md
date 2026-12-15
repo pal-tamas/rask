@@ -1,7 +1,7 @@
 # Forms — validation
 
 **A rule that decides what may be saved lives in the domain**, and a form that writes asks it there: a value object's
-own rule, the aggregate's `Rules()` and a unique index are shown under their field by
+own rule, the aggregate's `Saving()` and a unique index are shown under their field by
 [`Form.For(Aggregate.Operation, id)`](forms.md#a-form-over-an-operation) with nothing written on the form
 ([rules in a value object](#rules-in-a-value-object), [domain modelling](domain.md)); an operation's own refusal (a `Conflict` it throws) is shown above the form. This page is also how a form
 that writes nothing — a search box, a filter, a sign-in — says its rules: `.Validate(…)` on an input, or on the form
@@ -155,6 +155,13 @@ Untouched — or typed back to what it keeps — it stays a **Keep**, so a store
 tightened since; every member emptied, it is a **Clear** (a `Change<T>` of a value that may not be absent stays a
 Keep); a value its rules take is a **Set**.
 
+**A password, a secret or a file needs no `Change<T>`.** An operation parameter of a
+[`Password` or `Secret`](domain.md#passwords-and-secrets-password-and-secret) kind, or an `Attachment`, named after a
+property of the aggregate is a field that starts empty: left empty it keeps the stored value, typed (or picked) it
+replaces it, and the method gets the final value — `Update(UserName name, UserPassword password, AmnisApiKey? apiKey)`.
+`Ui.Input.Bind(() => _form.ApiKey)` is the same call as any field. A nullable one with a value stored draws Flux's ×
+inside the field; clicked, the field says "Cleared on save" with an Undo, and the save hands the method `null`.
+
 A model that holds the plain value instead names the value object's rules from the field. Every value object of one
 value — declared from `Text`, `Number`, `Integer`, `Day` or `Moment`, or `: Value` with one member — gets a generated
 `X.Check(value)`, which answers what `X.Create` would refuse with, in the shape of a field's rule:
@@ -289,7 +296,7 @@ A step written on the control wins over each of them — `.Type(…)`, `.MaxLeng
 `[Editable(false)]`, which a control cannot be talked out of.
 
 **Attribute or value object — the same field either way.** A field's kind can be said with an attribute on a plain
-`string`, or by declaring its value object from the [kind of text](domain.md#kinds-of-text-email-phone-url-password-multiline)
+`string`, or by declaring its value object from the [kind of text](domain.md#kinds-of-text-email-phone-url-password-multiline-taxnumber-iban)
 it holds. Both give the identical `FieldShape`, so the bound control is the same; the value object also carries the
 rule to every place the value is made, and gives its column the length:
 
@@ -514,7 +521,7 @@ index its `Configure` declares with a message, `IsUnique("…")`, is asked this 
 (the current tenant's when it names `TenantId`), and an edit form's dry run runs over the row it was filled from, so
 it never collides with itself. A tenant's aggregate also asks, as an id's field is left, whether the id names a row
 of the tenant in flight — the save's
-[reference check](multi-tenancy.md#a-reference-names-a-row-of-the-same-tenant), in its `WhenMissing("…")` sentence.
+[reference check](multi-tenancy.md#a-reference-names-a-row-of-the-same-tenant), in Rask's own "No such company." sentence.
 A model written by hand is not asked about; its save still is. See
 [what a form over an entry asks by itself](domain.md#what-a-form-over-an-entry-asks-by-itself).
 

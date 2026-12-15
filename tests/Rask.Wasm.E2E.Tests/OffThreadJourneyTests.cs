@@ -7,7 +7,7 @@ using static Microsoft.Playwright.Assertions;
 namespace Rask.Wasm.E2E.Tests;
 
 /// <summary>
-///     An <c>[OffThread]</c> query in a real browser: the worker starts a .NET runtime of its own and answers, a large
+///     An <c>[OffThread]</c> method in a real browser: the worker starts a .NET runtime of its own and answers, a large
 ///     workbook is read by <c>Xlsx.Read</c> in it while the page goes on painting, and a cancel stops a read that never
 ///     looks at its cancellation by restarting the worker. Only a browser has the worker, the second runtime and the
 ///     frame clock this needs.

@@ -160,6 +160,15 @@ public static class GeneratedValueRules
     /// <returns>The required message, worded like every other rule.</returns>
     public static IReadOnlyList<string> Required() => [ValueWords.Say(new ValueProblem(ValueProblemKind.Required))];
 
+    /// <summary>
+    ///     What a <see cref="Rask.Values.Secret" />'s generated <c>TryCreate</c> refuses: a value left empty, said about the whole
+    ///     value. A secret has no other rule — it is the partner's to say what it is.
+    /// </summary>
+    /// <param name="value">The value as typed or received.</param>
+    /// <returns>The one problem of an empty value; empty otherwise.</returns>
+    public static IReadOnlyList<Problem> Unfilled(string? value) =>
+        string.IsNullOrWhiteSpace(value) ? [Problem.Whole(ValueWords.Say(new ValueProblem(ValueProblemKind.Required)))] : [];
+
     /// <summary>The problem of a member <c>CreateOptional</c> was given nothing for while the others were filled.</summary>
     /// <param name="member">The member left empty.</param>
     /// <returns>The required message, under the member.</returns>

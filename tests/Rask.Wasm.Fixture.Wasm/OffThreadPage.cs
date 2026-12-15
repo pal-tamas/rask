@@ -1,6 +1,5 @@
 using Rask.Core;
 using Rask.Core.Routing;
-using Rask.Cqrs;
 using Rask.Xlsx;
 
 namespace Rask.Wasm.Fixture.Wasm;
@@ -48,7 +47,7 @@ public sealed partial class OffThreadPage(HttpClient http) : Component
     {
         try
         {
-            var rows = await Dispatcher.Query(new ReadWorkbook(_workbook, 1000), cancellationToken);
+            var rows = await Workbooks.Read(_workbook, 1000, cancellationToken);
             _status = $"read {rows}";
         }
         catch (OperationCanceledException)
@@ -67,31 +66,26 @@ public sealed partial class OffThreadPage(HttpClient http) : Component
         }
     }
 
-    private async Task Ping() => _status = await Dispatcher.Query(new Ping());
+    private async Task Ping() => _status = await Workbooks.Ping();
 }
 
-/// <summary>Reads the workbook <see cref="Times" /> times over, without once looking at its cancellation.</summary>
-[OffThread]
-public sealed record ReadWorkbook(byte[] Workbook, int Times) : IQuery<int>;
-
-public sealed class ReadWorkbookHandler : IQueryHandler<ReadWorkbook, int>
+/// <summary>The page's work, run in the <c>[OffThread]</c> worker.</summary>
+public static class Workbooks
 {
-    public Task<int> Handle(ReadWorkbook query)
+    /// <summary>Reads the workbook <paramref name="times" /> times over, without once looking at its cancellation.</summary>
+    [OffThread]
+    public static Task<int> Read(byte[] workbook, int times, CancellationToken cancellationToken = default)
     {
         var rows = 0;
-        for (var i = 0; i < query.Times; i++)
+        for (var i = 0; i < times; i++)
         {
-            rows += Xlsx.Read(query.Workbook).Rows.Count();
+            rows += Xlsx.Read(workbook).Rows.Count();
         }
 
         return Task.FromResult(rows);
     }
-}
 
-[OffThread]
-public sealed record Ping : IQuery<string>;
-
-public sealed class PingHandler : IQueryHandler<Ping, string>
-{
-    public Task<string> Handle(Ping query) => Task.FromResult("pong");
+    /// <summary>Something quick, to see the worker answer.</summary>
+    [OffThread]
+    public static Task<string> Ping() => Task.FromResult("pong");
 }

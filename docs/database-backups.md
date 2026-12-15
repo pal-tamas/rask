@@ -5,14 +5,15 @@ before a deploy migrates — and each database does it with what it has:
 
 | | SQLite | SQL Server | PostgreSQL |
 |---|---|---|---|
-| On demand | `rask db backup [--remote]`: a consistent copy of the file (Online Backup API / `VACUUM INTO`), pulled down | `rask db backup --remote`: a `COPY_ONLY` full backup, sent to the destination | not yet — the server's own tools |
-| Continuous | [Litestream](sqlite.md#continuous-backup-with-litestream) (`Rask:Litestream:ReplicaUrl`) + [snapshots](sqlite.md) | `Rask:Backups`: a full backup a day, the log every 15 minutes, by the app's own schedule | not yet |
-| Restore | `rask db restore <file> [--remote]` | `rask db restore --remote [--at <time>]`: restored beside the database, checked, swapped in; the replaced one kept | not yet |
-| List | your files | `rask db backups --remote` | — |
-| Verify | Litestream's [verification](sqlite.md) | `rask db verify-backup --remote`, or weekly with `Rask:Backups:VerifyEvery` | — |
+| On demand | `rask db backup [--remote]`: a consistent copy of the file (Online Backup API / `VACUUM INTO`), pulled down | `rask db backup --remote`: a `COPY_ONLY` full backup, sent to the destination | `rask db backup --remote`: a `pg_dump` of the app's database, sent to the destination |
+| Continuous | [Litestream](sqlite.md#continuous-backup-with-litestream) (`Rask:Litestream:ReplicaUrl`) + [snapshots](sqlite.md) | `Rask:Backups`: a full backup a day, the log every 15 minutes, by the app's own schedule | the box's: the server archives its WAL (15 minutes at most), a base backup and a dump of each database every night, by cron |
+| Set up | — | `Rask:Backups` and the staging mount | `rask db backup --remote --setup [--yes]`, once per app |
+| Restore | `rask db restore <file> [--remote]` | `rask db restore --remote [--at <time>]`: restored beside the database, checked, swapped in; the replaced one kept | not yet in the CLI: `pg_restore` a dump into a new database by hand |
+| List | your files | `rask db backups --remote` | `rask db backups --remote`, with the archive's health |
+| Verify | Litestream's [verification](sqlite.md) | `rask db verify-backup --remote`, or weekly with `Rask:Backups:VerifyEvery` | `rask db verify-backup --remote`, and every Sunday night by cron |
 | Before a deploy migrates | — | a `COPY_ONLY` backup, then the migrations **rehearsed** on a throwaway copy | — |
 
-The rest of this page is SQL Server's. SQLite's is in [the CLI's backup section](cli.md#backup-and-restore) and
+SQL Server's and PostgreSQL's follow. SQLite's is in [the CLI's backup section](cli.md#backup-and-restore) and
 [SQLite in production](sqlite.md).
 
 ## SQL Server
@@ -143,6 +144,86 @@ first: `rask db restore --remote --at <the deploy's start>`.
 
 ## PostgreSQL
 
-Not yet. Continuous protection on PostgreSQL is WAL archiving, and the archiver runs **in the server**
-(`archive_command`), which Rask does not provision; until it does, back PostgreSQL up with the server's own tools
-(`pg_dump`, or `wal-g`/`pgBackRest` configured on the server).
+On PostgreSQL **the box** takes the backups, not the app. Continuous protection is the server archiving its WAL, and the
+WAL is the whole server's: one server holds every app's database, so no one app can own it. The tools have to be the
+server's own version, and the app's image has none. So `rask db … --remote` asks the running app where its database is
+(`rask db where` in the container: `provider=postgres server=pg-rask database=shop`, never a password). It then runs the
+CLI's own `pg-backup.sh` as root on the box over ssh, one step a call, as `rask db rehearse` does. The tools run inside
+the server's container (`docker exec`), and the host sends what they wrote off the box.
+
+### Setting the box up
+
+```bash
+RASK_BACKUP_DESTINATION='https://youraccount.blob.core.windows.net/backups' \
+RASK_BACKUP_SAS='sv=…&sp=c&sig=…' RASK_BACKUP_HEARTBEAT='https://hc-ping.com/your-check' \
+  rask db backup --remote --setup --yes
+```
+
+Run it once per app, and again whenever you like: it changes only what is not right yet, and ends with the same checks
+`rask db backups --remote` prints. It does this:
+
+- **The server's archiving**, set with `ALTER SYSTEM`: `archive_mode = on`, `archive_library = basic_archive` (the
+  server's own crash-safe archiver, no shell in the path), `basic_archive.archive_directory = /backup/wal` and
+  `archive_timeout = 15min`, so a lost box costs at most a quarter of an hour, as on SQL Server. `wal_level`
+  (`replica`) and `data_checksums` are checked, not changed. `archive_mode` takes effect only when the server starts,
+  and every app on it reconnects then, so the restart happens only with `--yes`. Without it, setup says what is pending.
+- **Settings in `/etc/rask/pg-backup-<server>.env`** (root, 0600): the destination, the create-only SAS, the heartbeat
+  and the databases backed up (this app's is added). The secrets travel in an owner-only file copied with scp, which
+  the box removes once read. They never appear on a command line.
+- **The script and its schedule**: `/usr/local/lib/rask/pg-backup.sh` and `/etc/cron.d/rask-pg-backup`.
+
+The server's container needs the box's backup directory mounted at `/backup`. Rask does not create the server, so add
+the mount where the server is made (`install -d -o 999 -g 999 -m 750 /srv/postgres/backup`, then
+`docker run … -v /srv/postgres/backup:/backup postgres:19.x`). Setup refuses a server without it.
+
+### Cron, here and only here
+
+Rask's apps back themselves up on SQL Server, and a box should need no cron. PostgreSQL is the documented exception:
+what has to run on a schedule (sending the archived WAL, the nightly base backup) belongs to the server, and the server
+is shared by every app on it. No app's process can own it, and a deploy or a crashed app must not stop it. So cron does,
+the way `/etc/cron.d/rask-pg-backup` shows (host time):
+
+| When | Step | What |
+|---|---|---|
+| every 5 minutes | `ship` | the archived WAL compressed, everything not sent yet sent oldest first, the box's copies pruned, the heartbeat pinged |
+| 02:15 | `base` | a base backup of the whole server (`pg_basebackup`, tar, zstd on the server, the WAL it needs inside), checked with `pg_verifybackup` |
+| 02:35 | `dump-all` | a `pg_dump -Fc` of every registered database, checked with `pg_restore --list`; a dump waits at most a minute for a lock, so a migration never queues behind it |
+| Sunday 04:00 | `drill` | `verify` of every registered database |
+
+### Where it goes
+
+On the box, under `/srv/postgres/backup` (the server's `/backup`): `wal/`, `base/<stamp>/`, `dump/`, and `ship/` (the
+compressed WAL waiting to go). At the destination the same container and the same rules as SQL Server's: create-only,
+`If-None-Match: *`, oldest first, and one that cannot go stays on the box and goes with the next run. Files past
+256 MiB are uploaded in blocks.
+
+```
+<db>/<yyyy>/<MM>/<db>_{full|copy}_<yyyyMMddTHHmmssZ>[_<label>].dump
+postgres-<server>/base/<yyyy>/<MM>/<stamp>/{base.tar.zst, backup_manifest, base.json}
+postgres-<server>/wal/<timeline+log>/<segment>.zst      postgres-<server>/wal/history/<timeline>.history.zst
+```
+
+**Retention**: the box keeps two days of its own (and everything not sent yet). On Azure Blob the storage account's
+lifecycle rule deletes after 30 days, as for SQL Server; a directory destination is pruned after `RETENTION_DAYS` (30).
+There is no encryption beyond the storage account's own, as on SQL Server: the box's SAS can add a backup but never read one.
+
+**The heartbeat** is pinged only after a run that left nothing unsent **and** found the archiver well (its last attempt
+did not fail, at most ten segments waiting). A backup that stops, or an archive that stops, is noticed by its silence.
+
+### Taking, listing, verifying
+
+```bash
+rask db backup --remote                                          # a dump of the app's database now, sent
+RASK_BACKUP_READ_SAS='sv=…&sp=rl&sig=…' rask db backups --remote # its dumps at the destination, and the archive's health
+rask db verify-backup --remote                                   # the newest dump restored, checked, dropped
+```
+
+**`verify-backup`** restores the newest dump (the box's own, or the destination's when it is newer and the read SAS is
+given) as `<db>_verify_<stamp>`. It uses the database's own owner and locale, and the app's role owns every object. It
+counts every table's rows, refuses a constraint that no row was checked against (`NOT VALID`), runs `pg_amcheck
+--heapallindexed` (every page and every index entry), then drops the copy whatever happened. For a database of a few GB
+it takes about five minutes.
+
+Restoring a PostgreSQL database with `rask db restore --remote [--at <time>]`, through the WAL to a moment, is not in
+the CLI yet. Until it is, restore a dump by hand: `pg_restore --no-owner --role=<owner>` into a new database, then
+rename it.

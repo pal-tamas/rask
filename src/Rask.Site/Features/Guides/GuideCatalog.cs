@@ -220,7 +220,7 @@ public static class GuideCatalog
             SearchTitle = "Database-backed IDistributedCache for ASP.NET Core",
             Description = "A cache stored in your app's own database instead of Redis: it implements IDistributedCache and adds Cache.Remember(key, load).For(10.Minutes).",
         },
-        new("file-storage", "File storage", "Uploads kept on disk, S3, Azure or the database, with a row per file.", "Backend services")
+        new("file-storage", "File storage", "Uploads kept in the database, on disk, S3 or Azure, with a row per file.", "Backend services")
         {
             SearchTitle = "File uploads in ASP.NET Core on disk, S3 or Azure",
             Description = "Keep user uploads in .NET on disk, S3, R2 or Azure Blob with a row in your database: sniffed content types, size limits, public and signed temporary URLs.",
@@ -256,11 +256,6 @@ public static class GuideCatalog
         {
             SearchTitle = "WebRTC Data Channels in C# and .NET (IWebRtc)",
             Description = "Connect two browsers peer-to-peer from C# with IWebRtc: WebRTC data channels with batched messages plus camera, microphone and screen streams.",
-        },
-        new("signaling", "ISignaling", "Typed browser API: ISignaling.", "Realtime", "apis/signaling.md")
-        {
-            SearchTitle = "WebRTC Signaling Server in C# and .NET (ISignaling)",
-            Description = "Relay WebRTC offers, answers and ICE candidates between browsers with ISignaling and a WebSocket relay on any ASP.NET host. Authentication is on by default.",
         },
 
         // ---- Frontend ----

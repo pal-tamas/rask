@@ -1,11 +1,10 @@
 using System.Text.Json;
-using Rask.Cqrs;
 
 namespace Rask.Jobs;
 
 /// <summary>
 /// Maps a persisted <see cref="Job.Type"/> name back to its CLR type so the
-/// <see cref="JobProcessor{TContext}"/> can deserialize + dispatch it. Populated at module load by the
+/// <see cref="JobProcessor{TContext}"/> can deserialize and run it. Populated at module load by the
 /// <c>Rask.Jobs</c> source generator (one registration per <see cref="IJob"/> type it finds), so there is
 /// no runtime <c>Type.GetType</c> / assembly scanning.
 /// </summary>
@@ -142,18 +141,18 @@ public static class JobSerializerRegistry
     }
 
     /// <summary>What a job's handler answered, as the JSON its row keeps for the caller awaiting it.</summary>
-    internal static string SerializeResult<TResult>(TResult result) => JsonSerializer.Serialize(result, Json);
+    internal static string SerializeResult(object? result, Type type) => JsonSerializer.Serialize(result, type, Json);
 
     /// <summary>A kept answer, read back as the type the awaiting caller's job declares.</summary>
     internal static TResult DeserializeResult<TResult>(string result) => JsonSerializer.Deserialize<TResult>(result, Json)!;
 
-    /// <summary>Rehydrates a stored job as a dispatchable command, or <c>null</c> if its type isn't registered.</summary>
-    public static ICommand? Deserialize(string typeName, string payload)
+    /// <summary>Rehydrates a stored job, or <c>null</c> if its type isn't registered.</summary>
+    public static IJob? Deserialize(string typeName, string payload)
     {
         ArgumentNullException.ThrowIfNull(typeName);
         ArgumentNullException.ThrowIfNull(payload);
         return _types.TryGetValue(typeName, out var type)
-            ? JsonSerializer.Deserialize(payload, type, Json) as ICommand
+            ? JsonSerializer.Deserialize(payload, type, Json) as IJob
             : null;
     }
 }

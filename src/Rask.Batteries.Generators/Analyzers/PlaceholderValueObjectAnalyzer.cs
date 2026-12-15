@@ -54,6 +54,7 @@ public sealed class PlaceholderValueObjectAnalyzer : DiagnosticAnalyzer
     {
         var declaration = (PropertyDeclarationSyntax)context.Node;
         if (declaration.Initializer is not { } initializer || FactorySetMembers.IsNullForgiven(initializer.Value) ||
+            IsColumnDefault(initializer.Value, context.SemanticModel, context.CancellationToken) ||
             context.SemanticModel.GetDeclaredSymbol(declaration, context.CancellationToken) is not { } property ||
             property is { IsStatic: true } or { SetMethod: null } ||
             property.Type is not INamedTypeSymbol { IsReferenceType: true } held ||
@@ -73,5 +74,33 @@ public sealed class PlaceholderValueObjectAnalyzer : DiagnosticAnalyzer
             property.Name,
             property.ContainingType.Name,
             held.Name));
+    }
+
+    // `TankCapacity.Create(10000)`: made of numbers, flags or enum values only, it is the column's default (the model
+    // generator registers it), not a made-up name — a text placeholder ("Unknown") is still one.
+    private static bool IsColumnDefault(ExpressionSyntax value, SemanticModel model, System.Threading.CancellationToken cancellationToken)
+    {
+        var arguments = value switch
+        {
+            InvocationExpressionSyntax call => call.ArgumentList.Arguments,
+            BaseObjectCreationExpressionSyntax { ArgumentList: { } list } => list.Arguments,
+            _ => default,
+        };
+
+        if (arguments.Count == 0)
+        {
+            return false;
+        }
+
+        foreach (var argument in arguments)
+        {
+            if (model.GetConstantValue(argument.Expression, cancellationToken) is not { HasValue: true, Value: { } constant } ||
+                constant is string or char)
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 }

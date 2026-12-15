@@ -6,7 +6,7 @@ namespace Rask.Jobs.Tests;
 public sealed record TenantRowJob(string Tag) : IJob;
 
 /// <summary>Records the tenant row the handler sees, as the generated <c>Tenant.Current</c> reads it.</summary>
-public sealed class TenantRowJobHandler(Recorder recorder) : ICommandHandler<TenantRowJob>
+public sealed class TenantRowJobHandler(Recorder recorder) : IJobHandler<TenantRowJob>
 {
     public Task Handle(TenantRowJob command)
     {

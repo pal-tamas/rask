@@ -214,7 +214,7 @@ from a later page arrives. See `tests/Rask.Server.Tests/WebSockets/CaughtUpTests
 `StaleClickFromAKeptPageTests` and `ConfirmOnLivePageTests` (E2E).
 
 **Events across a reconnect.** The ack is also what tells the client an event arrived. Every
-frame carrying a seq that no ack has answered is kept (`rask-resend.ts`, at most 64) and sent
+frame carrying a seq that no ack has answered is kept (`Rask.Core/Resources/rask-resend.ts`, at most 64) and sent
 first on the next connection, in order, over either transport — so a click sent into a socket as
 it died is not lost. The session takes an event as run when its handler enters the session lock
 (`EnterSessionAsync` → `LiveSession.FirstSight`), not when it is read: one read just before its

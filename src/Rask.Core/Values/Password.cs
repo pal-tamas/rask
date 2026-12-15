@@ -1,23 +1,33 @@
 using System.Diagnostics;
+using System.Runtime.InteropServices;
+using System.Security.Cryptography;
 
 namespace Rask.Values;
 
 /// <summary>
-///     The base of a value object that holds a password as it is typed:
-///     <c>public sealed partial record SignInPassword(string Value) : Password(Value, MinLength: 8);</c>
+///     The base of a value object that holds a password — typed in, or stored as its hash:
+///     <c>public sealed partial record UserPassword(string Value) : Password(Value, MaxLength: 64, New: true);</c>
 /// </summary>
 /// <remarks>
 ///     <para>
-///         Input only. Its rules are its lengths, its pattern and its own <c>Rules()</c>; it is never trimmed unless
-///         declared <c>Trim: true</c>, since a blank is part of a password. A control bound to it is an
+///         Its rules are its lengths, its pattern and its own <c>Rules()</c>; it is never trimmed unless declared
+///         <c>Trim: true</c>, since a blank is part of a password. A control bound to it is an
 ///         <c>&lt;input type="password" autocomplete="current-password"&gt;</c>, or <c>autocomplete="new-password"</c>
 ///         for one declared <c>New: true</c> — the password a reader chooses rather than the one they sign in with.
 ///     </para>
 ///     <para>
+///         <b>Stored as its hash.</b> An aggregate holds one as it holds any value —
+///         <c>public UserPassword Password { get; private set; }</c> — and Rask.Data writes the hash to the column, never
+///         the password: the host's hasher (Rask.Auth's — PBKDF2, reading bcrypt and ASP.NET Core Identity's hashes too).
+///         One read back holds the hash alone, so <see cref="Matches" /> is the one question to ask of it:
+///         <c>public bool Accepts(string typed) =&gt; Password.Matches(typed);</c>. A form over an operation that takes one
+///         draws an empty password input; left empty it keeps the stored hash.
+///     </para>
+///     <para>
 ///         It never shows what it holds: <see cref="Text.ToString" /> and the debugger say <c>"••••"</c>, so a log line
-///         or an interpolation does not leak it. It is never stored either — an aggregate or an entity that holds one
-///         is RASK175 (store its hash) — nor sent back: a query's or a command's result, or an event, that carries
-///         one is RASK176. Read <see cref="Text.Value" /> where it is checked or hashed, and nowhere else.
+///         or an interpolation does not leak it, and the read face leaves it out. A query's or a command's result, or an
+///         event, that carries one is RASK176. Read <see cref="Text.Value" /> only where it is checked or hashed by
+///         hand — of one read back from the store it is the hash.
 ///     </para>
 /// </remarks>
 [DebuggerDisplay("••••")]
@@ -54,6 +64,43 @@ public abstract record Password : Text
         : base(Value, new TextDeclared(MaxLength, MinLength, Pattern, Message, Trim, Upper, Lower, Required, New ? TextKind.NewPassword : TextKind.Password))
     {
     }
+
+    // The hash the store holds, for a password read back from it; null for one as it was typed.
+    private string? _hash;
+
+    /// <summary>
+    ///     How a stored hash is checked against what was typed. Set by Rask.Data's column converter, the one maker of a
+    ///     password read back from the store, before it makes the first.
+    /// </summary>
+    internal static Func<string, string, bool>? Verifier { get; set; }
+
+    /// <summary>The hash a password read back from the store holds; null for one as it was typed, which is hashed when saved.</summary>
+    internal string? StoredHash => _hash;
+
+    /// <summary>
+    ///     Whether <paramref name="typed" /> is this password: checked against the stored hash for one read back from the
+    ///     store, compared in constant time for one as it was typed.
+    /// </summary>
+    /// <param name="typed">What was typed, as it was typed.</param>
+    /// <returns><see langword="true" /> when it is the password.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="typed" /> is null.</exception>
+    /// <exception cref="InvalidOperationException">A stored password is asked where no hasher was set up.</exception>
+    public bool Matches(string typed)
+    {
+        ArgumentNullException.ThrowIfNull(typed);
+        if (_hash is { } hash)
+        {
+            var verify = Verifier ?? throw new InvalidOperationException(
+                "A stored password was asked whether it matches, but no hasher is set up to check it: Rask.Data sets one as it reads the column.");
+            return verify(hash, typed);
+        }
+
+        return CryptographicOperations.FixedTimeEquals(MemoryMarshal.AsBytes(Value.AsSpan()), MemoryMarshal.AsBytes(typed.AsSpan()));
+    }
+
+    /// <summary>Marks this password, just made from the column, as the hash it is.</summary>
+    /// <param name="hash">The hash, as stored.</param>
+    internal void Keep(string hash) => _hash = hash;
 
     private protected sealed override string Shown() => Masked;
 

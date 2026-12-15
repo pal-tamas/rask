@@ -89,7 +89,7 @@ public class RaskDbContext : DbContext, ITenantScoped
     ///     </para>
     ///     <para>
     ///         Also keeps EF Core's Error entries for a save it refused out of the log, when the model words that
-    ///         refusal as a sentence (<c>IsUnique("…")</c>, <c>WhenReferenced("…")</c>). Every other failure is
+    ///         refusal as a sentence (<c>IsUnique("…")</c>, a refused delete). Every other failure is
     ///         logged as it always was.
     ///     </para>
     /// </remarks>

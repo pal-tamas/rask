@@ -29,7 +29,8 @@ namespace Rask.Core;
 ///     <para>
 ///         Wire format: an <see cref="ElementRef" /> serializes to <c>{"__raskRef__":"id"}</c>;
 ///         the runtime's JSON reviver swaps that for <c>document.querySelector('[data-rask-ref="id"]')</c>.
-///         Ids are GUID hex, so they are always selector-safe.
+///         Ids are GUID hex at runtime, and <c>p{seed}-{n}</c> in a static prerender, which writes the same id
+///         on every publish; both are always selector-safe.
 ///     </para>
 /// </remarks>
 // A reference type (not a struct): the only allocation is on ElementRef.New() — once per ref'd
@@ -54,7 +55,7 @@ public class ElementRef : IElementRef<Element>
     Element? IElementRef<Element>.Attached => Element;
 
     /// <summary>Mint a new ref with a unique, selector-safe id. Store it in a field for stability.</summary>
-    public static ElementRef New() => new(Guid.NewGuid().ToString("N"));
+    public static ElementRef New() => new(ElementRefIds.Next());
 
     public override string ToString() => Id;
 
@@ -121,7 +122,7 @@ public sealed class ElementRef<T> : ElementRef, IElementRef<T>
 {
     /// <summary>Mint a new ref with a unique, selector-safe id. Store it in a field for stability.</summary>
     public ElementRef()
-        : base(Guid.NewGuid().ToString("N"))
+        : base(ElementRefIds.Next())
     {
     }
 

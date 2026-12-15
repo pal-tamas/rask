@@ -68,7 +68,7 @@ public sealed class JobNumberedUserTests : IDisposable
 
 public sealed record NumberedUserJob(string Tag) : IJob;
 
-public sealed class NumberedUserJobHandler(Recorder recorder) : ICommandHandler<NumberedUserJob>
+public sealed class NumberedUserJobHandler(Recorder recorder) : IJobHandler<NumberedUserJob>
 {
     public Task Handle(NumberedUserJob command)
     {

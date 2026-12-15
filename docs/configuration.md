@@ -134,7 +134,6 @@ A few things to know:
 | `Rask:Cached` | `CachedOptions` | `Rask.Server` | `SizeLimit`, `MaxEntrySize`, `DefaultLifetime` for `Cached[…]` fragments. See [cached fragments](cached-fragments.md#where-it-is-kept). |
 | `Rask:DataProtection:KeyPath` | — | `Rask.Server` | Where the key ring persists. See [deployment](deployment.md#your-users-stay-signed-in-across-a-deploy). |
 | `Rask:Auth` | `AuthOptions` | `Rask.Auth` | `Bearer`, `BearerSigningKey`, `BearerLifetime`, `FirstRunToken`, `CookieName`, the page paths, password and lockout rules. Keep `BearerSigningKey` in user secrets or the environment. See [authentication](authentication.md). |
-| `Rask:Signaling` | `SignalingOptions` | `Rask.Signaling` | `Path`, `RequireAuthorization`, `AllowedOrigins` (other origins whose pages may connect; the host's own always may) and the relay limits. `AuthorizeRoom` is code-only. |
 | `Rask:Ops` | `OpsOptions` | `Rask.Dashboard` | `AllowAnonymousAccess` is honoured in Development only — see [below](#guard-the-environment-like-code). See [dashboard](dashboard.md). |
 | `Rask:Spa` | `SpaHostingOptions` | `Rask.Spa.Hosting` | Read when `MapRaskSpa` maps the app. `ImmutablePathPrefixes` is appended to; `ExcludeFromFallback` and `OnPrepareResponse` are code-only. See [serving a WebAssembly app](deployment.md#serving-a-webassembly-app). |
 | `Rask:Database:Provider` | — | `Rask.Server` | Which database the app opens at `Rask:ConnectionStrings:App`: `sqlite` (the default), `postgres` (add the `Rask.Postgres` package) or `sqlserver`. Read by `UseRaskDatabase(sp)`, and by `RaskApp` while services are registered. See [choosing the database](data.md#choosing-the-database). |
@@ -193,7 +192,7 @@ the boot: it stays inert, and the dashboard's **System** page lists it as **not 
 | --- | --- | --- | --- |
 | Mail | `c.Mail.Configure(o => …)` | `Rask:Mail` | no `Smtp:Host`: each message goes to `mail-pickup/` (or the log) — not configured |
 | Cache | `c.Cache.Configure(o => …)` | `Rask:Cache` | needs nothing else |
-| Storage | `c.Storage.Configure(o => …)` | `Rask:Storage` | S3/Azure without keys: files kept on disk — not configured |
+| Storage | `c.Storage.Configure(o => …)` | `Rask:Storage` | S3/Azure without keys: files kept in the database (the default) — not configured |
 | Push | `c.Push.Configure(o => …)` | `Rask:Push` | no VAPID pair: a send reaches nobody — not configured |
 | Auth | `c.Auth.Configure(o => …)` | `Rask:Auth` | no `User : IUser`: quiet, no tables or endpoints |
 | Logs | `c.Logs.Configure(o => …)` | `Rask:Logs` | needs nothing else; 30 days, at most 100,000 entries |

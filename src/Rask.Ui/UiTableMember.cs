@@ -75,6 +75,7 @@ internal sealed class UiTableMember
         {
             bool yes => yes ? RaskStrings.Get(RaskString.TableCellYes, "Yes") : RaskStrings.Get(RaskString.TableCellNo, "No"),
             Enum choice => Labelled(choice),
+            Rask.Values.ICode code => code.Name,
             DateOnly day => Format.Day(day),
             DateTime moment => _shape?.Kind == FieldKind.Day ? Format.Day(moment) : Format.Moment(moment),
             DateTimeOffset moment => _shape?.Kind == FieldKind.Day ? Format.Day(moment) : Format.Moment(moment),

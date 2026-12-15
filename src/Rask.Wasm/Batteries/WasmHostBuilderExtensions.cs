@@ -65,7 +65,7 @@ public static class WasmHostBuilderExtensions
 
         services.AddRaskCqrs();
 
-        // [OffThread] messages go to a worker of their own; an app with none never starts it.
+        // [OffThread] calls go to a worker of their own; an app that makes none never starts it.
         OffThreadWiring.Add(services, options.OffThread);
 
         // Validation runs in the BROWSER too, and the server still runs it again.

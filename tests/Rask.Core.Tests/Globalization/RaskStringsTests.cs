@@ -37,6 +37,32 @@ public partial class RaskStringsTests : IDisposable
 
     [Fact]
     [RestoreCulture]
+    public void A_key_pinned_above_a_gap_in_the_numbers_writes_its_english_with_its_values()
+    {
+        CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("en-US");
+
+        var heading = RaskStrings.Get(RaskString.EditorDeleteHeading, "Delete {0}", "tank");
+        var refused = RaskStrings.Get(RaskString.ValidationInUseBy, "The {0} cannot be deleted: a {1} refers to it.", "tank", "fueling");
+
+        Assert.Equal(324, (int)RaskString.EditorDeleteHeading);
+        Assert.Equal("Delete tank", heading);
+        Assert.Equal("The tank cannot be deleted: a fueling refers to it.", refused);
+    }
+
+    [Fact]
+    [RestoreCulture]
+    public void A_key_pinned_above_a_gap_in_the_numbers_is_written_in_english_with_its_value()
+    {
+        CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("en-US");
+
+        var text = RaskStrings.Get(RaskString.ValidationCodeRetired, "{0} is no longer in use.", "Leaded petrol");
+
+        Assert.True((int)RaskString.ValidationCodeRetired >= Enum.GetValues<RaskString>().Length, "the key is no longer above a gap");
+        Assert.Equal("Leaded petrol is no longer in use.", text);
+    }
+
+    [Fact]
+    [RestoreCulture]
     public void A_translation_puts_the_values_in_its_own_order()
     {
         CultureInfo.CurrentUICulture = Hungarian;
@@ -45,6 +71,16 @@ public partial class RaskStringsTests : IDisposable
         var text = RaskStrings.Get(RaskString.PaginationSummary, "Showing {0} to {1} of {2} results", 1, 10, 13);
 
         Assert.Equal("Összesen 13, ebből 1–10", text);
+    }
+
+    [Fact]
+    public void The_english_of_the_highest_pinned_key_is_written_with_its_value()
+    {
+        var highest = Enum.GetValues<RaskString>()[^1];
+
+        var text = RaskStrings.Get(highest, "Undo {0}", 3);
+
+        Assert.Equal("Undo 3", text);
     }
 
     [Fact]

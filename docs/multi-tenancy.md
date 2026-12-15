@@ -470,19 +470,14 @@ stored file still record it — and your code reads the row's `Id` instead.
 
 A tenant that still has rows should not be deletable, and only the database can refuse that for every table at
 once. There is nothing to say: a table that says `IBelongsTo<Partner>`, where `Partner` is the aggregate that says
-`ITenant`, refers to the partner's key. Give the tenant the sentence a refused delete says:
-
-```csharp
-public static void Configure(EntityTypeBuilder<Partner> b) =>
-    b.WhenReferenced("A partner that still has data is not removed.");   // what a refused delete says
-```
+`ITenant`, refers to the partner's key. A refused delete says Rask's own sentence — the two types' names ("The partner cannot be deleted: a driver refers to it. Delete or change that driver first."), read off the foreign key that refused. There is nothing to write.
 
 Every such table that keeps a `TenantId` column gets a foreign key to the tenant's key — `NO ACTION` on
 delete, named by your [`ConstraintNames`](data.md#app-wide-model-rules-one-iraskmodel) rule
 (`ConstraintKind.ForeignKey`, so `{Table}_{column}_fkey` gives `Driver_tenantId_fkey`) or else
 `FK_{table}_{tenant}_{column}`. The migrations make it on SQL Server and PostgreSQL, and a database made from the
 model makes it on all three — so `TestDatabase.Start<T>()`'s SQLite refuses `Partner.Delete` just as production
-does, and the refusal is the `WhenReferenced` sentence. A row written for a tenant that is not there is refused too,
+does, and the refusal is that same sentence. A row written for a tenant that is not there is refused too,
 so a test makes its tenant before its rows.
 
 It is the database's key and **not a relationship of the model**: EF Core relates only properties of one type, and
@@ -891,16 +886,10 @@ public async Task Change(int? companyId, …)
 public void Change(int? companyId, …) => CompanyId = companyId;
 ```
 
-- **The sentence** is the relationship's `WhenMissing("…")`, else the referenced entity's — `b.WhenMissing("No such
-  company.")` in `Company`'s `Configure` answers for every reference to a company — else "No such company.", named after
+- **The sentence** is Rask's own "No such company.", named after
   the referenced aggregate ([what a missing reference says](data.md#what-a-missing-reference-says)). A row of another
   tenant's and no row at all are told the same — here and by the foreign key of a reference to a table no tenant
   partitions — so the answer never says that somebody else has it.
-- **A function names the id**: `b.Reference(t => t.Company).WhenMissing(id => $"No such company: {id}.")`, or
-  `b.WhenMissing(id => …)` on the referenced entity. `id` is the referenced aggregate's own key type (`CompanyId`),
-  typed by the overload its read face generates. Nothing is read for it — the id is the one the person chose — so it
-  is told alike for a row that is not there and another tenant's. A function answers before a string at the same
-  level: the relationship's function, its string, the entity's function, its string, "No such company.".
 - **Only what the save sets is asked**: every reference of an added row, a changed row's only when its value
   changed, never a NULL. A row added in the same save — the company and the vehicle saved together — is the
   tenant's by construction and asks nothing. A row written inside `Tenant.Across()` keeps a reference across
@@ -1062,7 +1051,7 @@ Worth knowing exactly, because each is a place a review should look:
 | `Tenant.None()` | inserts a row with no `TenantId` as a row of no tenant (refused when the column is required); reads throw | an administrator, or any row that belongs to no tenant, said out loud |
 | `IgnoreQueryFilters()` on EF Core's own `IQueryable` | lifts every filter, the tenant's included | EF Core's meaning of the call. A model query has none in an app; a test's `Invoice.IgnoreQueryFilters()` (Rask.Testing.Data) lifts every filter too |
 | raw SQL — `FromSql`, `ExecuteSql`, `SqlQuery` | whatever the SQL says | Rask does not rewrite SQL; a `FromSql` composed over an entity set still gets the filter |
-| `BulkInsert` with `SkipChangeTracking` | stamps an unset tenant with the one in flight and refuses another tenant's row, as a save does — but asks no `Rules()` | it replaces the change tracker, and the interceptors with it; the writer stamps the tenant itself. A tenant table whose tenant is a shadow column is refused by the writer: declare `TenantId`, or use the default path |
+| `BulkInsert` with `SkipChangeTracking` | stamps an unset tenant with the one in flight and refuses another tenant's row, as a save does — but asks no `Saving()` | it replaces the change tracker, and the interceptors with it; the writer stamps the tenant itself. A tenant table whose tenant is a shadow column is refused by the writer: declare `TenantId`, or use the default path |
 | a row whose `TenantId` the entity set itself | is saved into that tenant — inside `Tenant.Across()`, or when it is the tenant in flight; refused otherwise | the stamp fills an unset tenant and leaves a set one alone; only the entity can set it, through its private setter |
 | a context of your own that does not call `ApplyRaskConventions(this)` | no filter, no stamp | the conventions are what add them |
 | a second mapping of the same table — a legacy `DbContext` beside Rask's | that context's own rules | Rask filters what goes through its contexts and nothing else |

@@ -49,7 +49,13 @@ internal static class OwnPage
     internal static bool IsHandedOut(IServiceProvider services) =>
         services.GetServices<IStartupFilter>().Any(static filter => string.Equals(filter.GetType().FullName, typeof(Startup).FullName, StringComparison.Ordinal));
 
-    internal static bool Allows(HttpRequest request)
+    internal static bool Allows(HttpRequest request) => Allows(request, request.Headers[Header].ToString());
+
+    /// <summary>
+    ///     The same check with the echo carried elsewhere than the header: a WebSocket's <c>hello</c> (an upgrade
+    ///     cannot carry a header a script sets) — the cookie and the origin are still the request's own.
+    /// </summary>
+    internal static bool Allows(HttpRequest request, string echoed)
     {
         var site = request.Headers["Sec-Fetch-Site"].ToString();
         if (site.Length > 0 && !string.Equals(site, "same-origin", StringComparison.OrdinalIgnoreCase))
@@ -62,7 +68,6 @@ internal static class OwnPage
             return false;
         }
 
-        var echoed = request.Headers[Header].ToString();
         return echoed.Length == cookie.Length
                && CryptographicOperations.FixedTimeEquals(Encoding.ASCII.GetBytes(echoed), Encoding.ASCII.GetBytes(cookie));
     }

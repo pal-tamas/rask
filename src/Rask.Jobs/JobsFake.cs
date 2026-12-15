@@ -80,7 +80,7 @@ public sealed class JobsFake : IJobs, IJobBatches, IDisposable
                 continue;
             }
 
-            await InTheApp(() => Noticed(next, () => Dispatcher.Send(next.Job, cancellationToken), cancellationToken)).ConfigureAwait(false);
+            await InTheApp(() => Noticed(next, () => Handle(next.Job, cancellationToken), cancellationToken)).ConfigureAwait(false);
         }
     }
 
@@ -108,23 +108,24 @@ public sealed class JobsFake : IJobs, IJobBatches, IDisposable
     /// <summary>Puts the real job queue back.</summary>
     public void Dispose() => Jobs.Faked.Value = _previous;
 
-    Task IJobs.Enqueue(IJob job, DateTimeOffset? at, TimeSpan? after, string? lane, CancellationToken cancellationToken)
+    // Checked as the queue checks it, so a test sees an invalid job refused at the call.
+    async Task IJobs.Enqueue(IJob job, DateTimeOffset? at, TimeSpan? after, string? lane, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(job);
+        await JobPayloads.Check(job, app: null, cancellationToken).ConfigureAwait(false);
         lock (_gate)
         {
             _enqueued.Add(Recorded(job, after, at, TenantInFlight.Key, lane));
         }
-
-        return Task.CompletedTask;
     }
 
     // A batch is recorded at once, every job of it with the same batch, as the queue writes it in one save.
-    Task<int> IJobBatches.AddAll(
+    async Task<int> IJobBatches.AddAll(
         IReadOnlyList<(IJob Job, string? Notice)> jobs, DateTimeOffset? at, TimeSpan? after, string? lane, bool shared,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(jobs);
+        await JobPayloads.Check(jobs.Select(static j => j.Job), app: null, cancellationToken).ConfigureAwait(false);
         var batch = Uuid.Create();
         var tenant = TenantInFlight.Key;
         var user = CurrentUser.Id;
@@ -134,13 +135,14 @@ public sealed class JobsFake : IJobs, IJobBatches, IDisposable
                 new EnqueuedJob(j.Job, after, at, tenant, user, lane, j.Notice) { Shared = shared, Batch = batch }));
         }
 
-        return Task.FromResult(jobs.Count);
+        return jobs.Count;
     }
 
     // Waiting here is "recorded and not yet run": the fake has no claim, and Run() is what takes a job off the list.
-    Task<bool> IJobs.EnqueueUnlessWaiting(IJob job, DateTimeOffset? at, TimeSpan? after, string? lane, CancellationToken cancellationToken)
+    async Task<bool> IJobs.EnqueueUnlessWaiting(IJob job, DateTimeOffset? at, TimeSpan? after, string? lane, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(job);
+        await JobPayloads.Check(job, app: null, cancellationToken).ConfigureAwait(false);
         var tenant = TenantInFlight.Key;
         var key = JobSameWork.Pending;
         lock (_gate)
@@ -149,30 +151,43 @@ public sealed class JobsFake : IJobs, IJobBatches, IDisposable
             {
                 if (string.Equals(waiting.Lane, lane, StringComparison.Ordinal) && waiting.Tenant == tenant && IsSameWork(waiting, job, key))
                 {
-                    return Task.FromResult(false);
+                    return false;
                 }
             }
 
             _enqueued.Add(Recorded(job, after, at, tenant, lane) with { SameWork = key });
         }
 
-        return Task.FromResult(true);
+        return true;
     }
 
     // An awaited job cannot wait for the test to say Run(): it is recorded, already run, and runs here through its real
     // handler - so the caller gets the handler's own answer, or its exception, as it would from the processor.
     async Task<TResult> IJobs.Run<TResult>(IJob<TResult> job, string? lane, TimeSpan? within, CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(job);
+        await JobPayloads.Check(job, app: null, cancellationToken).ConfigureAwait(false);
         var run = RecordRun(job, lane);
         TResult answer = default!;
         await InTheApp(() => Noticed(
-                run, async () => answer = await Dispatcher.Send<TResult>(job, cancellationToken).ConfigureAwait(false), cancellationToken))
+                run, async () => answer = (TResult)(await Handle(job, cancellationToken).ConfigureAwait(false))!, cancellationToken))
             .ConfigureAwait(false);
         return answer;
     }
 
-    Task IJobs.Run(IJob job, string? lane, TimeSpan? within, CancellationToken cancellationToken) =>
-        InTheApp(() => Noticed(RecordRun(job, lane), () => Dispatcher.Send(job, cancellationToken), cancellationToken));
+    async Task IJobs.Run(IJob job, string? lane, TimeSpan? within, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(job);
+        await JobPayloads.Check(job, app: null, cancellationToken).ConfigureAwait(false);
+        await InTheApp(() => Noticed(RecordRun(job, lane), () => Handle(job, cancellationToken), cancellationToken)).ConfigureAwait(false);
+    }
+
+    // Through its real handler, in the work in progress's services, as the processor runs it.
+    private static Task<object?> Handle(IJob job, CancellationToken cancellationToken) =>
+        JobRegistry.Answer(
+            job,
+            Ambient.Require("JobsFake.Run", "Run the fake inside the test's app, or with a TestDatabase."),
+            cancellationToken);
 
     // Runs a job where its handler is: the work in progress's, or — in a test with a TestDatabase and no host — that
     // database's services, which are the app such a test has (its saves publish their events through them too).

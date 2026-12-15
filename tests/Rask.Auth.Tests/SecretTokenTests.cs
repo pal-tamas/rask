@@ -69,4 +69,28 @@ public sealed class SecretTokenTests
         Assert.Equal("Issued ••••", logged.Line);
         Assert.DoesNotContain(stored.Hash, json + text + logged.Line, StringComparison.Ordinal);
     }
+
+    [Theory]
+    [InlineData("tok_plain", false)]
+    [InlineData("", false)]
+    [InlineData("0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef", true)]
+    [InlineData("0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF", false)]
+    [InlineData("0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcde", false)]
+    [InlineData("0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdeg", false)]
+    public void The_hash_data_step_takes_only_64_lowercase_hex_characters_for_a_stored_hash(string stored, bool isHash)
+    {
+        var told = IsStoredHash<SecretToken>(stored);
+
+        var hashed = HashOf<SecretToken>(stored);
+
+        Assert.Equal(isHash, told);
+        Assert.Equal(SecretToken.Of(stored).Hash, hashed);
+        Assert.True(IsStoredHash<SecretToken>(hashed));
+    }
+
+    private static bool IsStoredHash<T>(string stored)
+        where T : Rask.Data.IStoredHash => T.IsStoredHash(stored);
+
+    private static string HashOf<T>(string plain)
+        where T : Rask.Data.IStoredHash => T.HashOf(plain);
 }

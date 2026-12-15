@@ -96,9 +96,11 @@ internal sealed class GetOnlyPropertyConvention(ITypeMappingSource? typeMappings
             return;
         }
 
-        // A currency or a country is a class stored as its code (MoneyColumnsConvention's converters), as a money's is.
+        // A currency or a country is a class stored as its code (MoneyColumnsConvention's converters), as a money's is; a
+        // code declared in the app as its stored value (CodeColumnsConvention's).
         var mappedByType = typeMappings?.FindMapping(property.PropertyType) is not null ||
-                           MoneyColumnsConvention.IsCode(property.PropertyType);
+                           MoneyColumnsConvention.IsCode(property.PropertyType) ||
+                           CodeKinds.Is(property.PropertyType);
         if ((!mappedByType && !property.PropertyType.IsValueType) || builder.Property(property) is not { Metadata: var added })
         {
             return;

@@ -9,11 +9,14 @@ namespace Rask.Jobs;
 /// The default <see cref="IJobs"/>: writes one <see cref="Job"/> row through the app's
 /// <see cref="IDbContextFactory{TContext}"/>. The write is its own transaction — a job is explicitly
 /// enqueued, not derived from a business change — so if you need a job to commit atomically with that
-/// change, raise a domain event and deliver it with <c>Rask.Outbox</c> instead.
+/// change, raise a domain event and deliver it with <c>Rask.Outbox</c> instead. Every job is checked before its row is
+/// written — its <c>DataAnnotations</c> and any <c>AbstractValidator&lt;TJob&gt;</c> — and an invalid one throws
+/// <see cref="UnprocessableContent"/>, with nothing written.
 /// </summary>
 /// <typeparam name="TContext">The application <see cref="DbContext"/> that owns the jobs table.</typeparam>
 [EditorBrowsable(EditorBrowsableState.Never)]
-public sealed class JobBacklog<TContext>(IDbContextFactory<TContext> contextFactory, TimeProvider timeProvider, JobsOptions options)
+public sealed class JobBacklog<TContext>(
+    IDbContextFactory<TContext> contextFactory, TimeProvider timeProvider, JobsOptions options, IServiceProvider services)
     : IJobs, IJobBatches
     where TContext : DbContext
 {
@@ -25,6 +28,7 @@ public sealed class JobBacklog<TContext>(IDbContextFactory<TContext> contextFact
         IReadOnlyList<(IJob Job, string? Notice)> jobs, DateTimeOffset? at, TimeSpan? after, string? lane, bool shared,
         CancellationToken cancellationToken)
     {
+        await JobPayloads.Check(jobs.Select(static j => j.Job), services, cancellationToken).ConfigureAwait(false);
         var due = Due(at, after);
         var batch = Uuid.Create(timeProvider);
         var rows = new List<Job>(jobs.Count);
@@ -46,6 +50,7 @@ public sealed class JobBacklog<TContext>(IDbContextFactory<TContext> contextFact
     public async Task Enqueue(IJob job, DateTimeOffset? at, TimeSpan? after, string? lane, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(job);
+        await JobPayloads.Check(job, services, cancellationToken).ConfigureAwait(false);
         var (type, payload) = JobSerializerRegistry.Serialize(job);
         var db = await Open(cancellationToken).ConfigureAwait(false);
         await using var dbScope = db.ConfigureAwait(false);
@@ -62,6 +67,7 @@ public sealed class JobBacklog<TContext>(IDbContextFactory<TContext> contextFact
         IJob job, DateTimeOffset? at, TimeSpan? after, string? lane, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(job);
+        await JobPayloads.Check(job, services, cancellationToken).ConfigureAwait(false);
         var (type, payload) = JobSerializerRegistry.Serialize(job);
         var row = Job.Waiting(type, payload, Due(at, after), lane);
 
@@ -129,6 +135,7 @@ public sealed class JobBacklog<TContext>(IDbContextFactory<TContext> contextFact
                 + "wait for the job it has not let anyone see. Await it after the transaction, or Jobs.Enqueue(job) inside it.");
         }
 
+        await JobPayloads.Check(job, services, cancellationToken).ConfigureAwait(false);
         var (type, payload) = JobSerializerRegistry.Serialize(job);
         var row = Job.ForAwaiting(type, payload, Timestamp.At(timeProvider.GetUtcNow()), lane);
         var db = await contextFactory.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
