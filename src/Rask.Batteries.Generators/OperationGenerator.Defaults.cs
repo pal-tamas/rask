@@ -94,7 +94,7 @@ public sealed partial class OperationGenerator
                 Factory: false,
                 updateRoles?.ManyAggregates,
                 updateRoles?.ForUpdate,
-                AggregateShape.HasVersion(symbol) && ReadsOneWay(inputs, compilation),
+                AggregateShape.HasVersion(symbol),
                 location,
                 Synthesized: true,
                 ReturnsSelf: true);
@@ -109,10 +109,6 @@ public sealed partial class OperationGenerator
         inputs.Exists(i => taken.Contains(i.Value.Name, StringComparer.Ordinal));
 
     // As for a written operation: a first parameter that takes a number would read `X.Update(id, 3)` both ways.
-    private static bool ReadsOneWay(List<DefaultInput> inputs, Compilation compilation) =>
-        inputs.Count == 0 || inputs[0].Value.Rows is not null || inputs[0].Value.Ids is not null ||
-        !compilation.ClassifyConversion(compilation.GetSpecialType(SpecialType.System_Int32), inputs[0].Value.Type).IsImplicit;
-
     // `private static Supply __Create0(Supply? __type, …)`: the factory the entry, New and the dry run call, where a
     // written one would be reached through its accessor — made empty, keyed, and every value written.
     private static void AppendDefaultCreate(StringBuilder s, string fqn, DefaultBuilder builder, List<DefaultInput> inputs)

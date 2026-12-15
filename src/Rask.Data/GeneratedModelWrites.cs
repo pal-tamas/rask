@@ -298,7 +298,7 @@ public static partial class GeneratedModelWrites
     /// <returns>The aggregate and its children.</returns>
     /// <exception cref="NotFound">No row has that key, or it is soft-deleted or another tenant's.</exception>
     /// <exception cref="Stale">Somebody saved it since <paramref name="version" />.</exception>
-    /// <exception cref="InvalidOperationException">The aggregate does not say <see cref="IVersioned" />.</exception>
+    /// <exception cref="InvalidOperationException">The aggregate's configuration ignored its <c>Version</c>.</exception>
     public static async Task<TEntity> Find<[DynamicallyAccessedMembers(DataTrimming.Entity)] TEntity>(
         object key,
         int version,
@@ -474,8 +474,8 @@ public static partial class GeneratedModelWrites
         if (entry.Metadata.FindProperty(Columns.Version) is null)
         {
             throw new InvalidOperationException(
-                $"{entry.Metadata.ClrType.Name} does not say IVersioned, so it has no Version to compare " +
-                $"{expected} with. Call the write without a version, or remove the const to keep the check.");
+                $"{entry.Metadata.ClrType.Name}'s configuration ignores its Version, so it has none to compare " +
+                $"{expected} with. Take the Ignore(x => x.Version) out: every aggregate has a Version.");
         }
 
         return entry.Property(Columns.Version);

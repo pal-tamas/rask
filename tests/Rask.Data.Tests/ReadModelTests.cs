@@ -4,8 +4,11 @@ using Microsoft.EntityFrameworkCore.Metadata;
 namespace Rask.Data.Tests;
 
 // A supplier an order points at by id — never by navigation, which is the whole border.
-public sealed class Supplier : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdatable, ISoftDeletes
+public sealed class Supplier : Aggregate<Guid>, IUpdatable, ISoftDeletes
 {
+    public global::Rask.Values.Timestamp CreatedAt { get; }
+    public global::Rask.Values.Timestamp UpdatedAt { get; }
+
     private Supplier() { } // EF materialization
 
     public string Country { get; private set; } = "";
@@ -14,8 +17,11 @@ public sealed class Supplier : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpd
 }
 
 // The courier, to prove a SUFFIX match: PickedUpByCourierId -> Courier.
-public sealed class Courier : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdatable, ISoftDeletes
+public sealed class Courier : Aggregate<Guid>, IUpdatable, ISoftDeletes
 {
+    public global::Rask.Values.Timestamp CreatedAt { get; }
+    public global::Rask.Values.Timestamp UpdatedAt { get; }
+
     private Courier() { } // EF materialization
 
     public string Name { get; private set; } = "";
@@ -25,8 +31,11 @@ public sealed class Courier : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpda
 
 public sealed record Freight(decimal Amount, string Currency);
 
-public sealed class Consignment : Aggregate<Guid>, IHasTimestamps, IVersioned, ISoftDeletes
+public sealed class Consignment : Aggregate<Guid>, ISoftDeletes
 {
+    public global::Rask.Values.Timestamp CreatedAt { get; }
+    public global::Rask.Values.Timestamp UpdatedAt { get; }
+
     private readonly List<ConsignmentLine> _lines = [];
 
     private Consignment() { } // EF materialization

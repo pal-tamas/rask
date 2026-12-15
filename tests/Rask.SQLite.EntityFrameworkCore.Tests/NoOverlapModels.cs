@@ -94,8 +94,11 @@ internal sealed class RenamedColumnContext(DbContextOptions options) : RuledCont
     }
 }
 
-internal sealed class Lease : Aggregate<int>, IHasTimestamps, IVersioned, ISoftDeletes
+internal sealed class Lease : Aggregate<int>, ISoftDeletes
 {
+    public global::Rask.Values.Timestamp CreatedAt { get; }
+    public global::Rask.Values.Timestamp UpdatedAt { get; }
+
     public int AssetId { get; private set; }
 
     public long StartsAt { get; private set; }
@@ -120,8 +123,11 @@ internal sealed class LeaseContext(DbContextOptions options) : RuledContext(opti
 }
 
 // The default aggregate: hard delete, so DeletedAt is ignored and the rule has nothing to filter on (#1131).
-internal sealed class Reservation : Aggregate<int>, IHasTimestamps, IVersioned, IDeletable
+internal sealed class Reservation : Aggregate<int>, IDeletable
 {
+    public global::Rask.Values.Timestamp CreatedAt { get; }
+    public global::Rask.Values.Timestamp UpdatedAt { get; }
+
     public int DeskId { get; private set; }
 
     public long StartsAt { get; private set; }

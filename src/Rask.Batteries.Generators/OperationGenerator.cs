@@ -145,7 +145,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         var roles = DeclaredRolesOf(symbol, ctx.SemanticModel.Compilation, cancellationToken);
 
         var problems = new List<OperationProblem>();
-        var operations = WrittenOperations(symbol, roles, problems, ctx.SemanticModel.Compilation);
+        var operations = WrittenOperations(symbol, roles, problems);
 
         // An aggregate that writes no Create, or says IUpdatable and writes no Update, gets one of each; the user, its account's.
         var account = AccountWritesOf(symbol, roles, operations, ctx.SemanticModel.Compilation, cancellationToken);
@@ -223,7 +223,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
 
     // The operations and factories the aggregate writes, each with its entry; what keeps one from it recorded in problems.
     private static List<Operation> WrittenOperations(
-        INamedTypeSymbol symbol, DeclaredRoles roles, List<OperationProblem> problems, Compilation compilation)
+        INamedTypeSymbol symbol, DeclaredRoles roles, List<OperationProblem> problems)
     {
         var operations = new List<Operation>();
 
@@ -236,7 +236,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
                 continue;
             }
 
-            if (OperationOf(method, symbol, roles, problems, compilation) is { } operation)
+            if (OperationOf(method, symbol, roles, problems) is { } operation)
             {
                 operations.Add(operation);
             }
@@ -250,8 +250,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         IMethodSymbol method,
         INamedTypeSymbol symbol,
         DeclaredRoles roles,
-        List<OperationProblem> problems,
-        Compilation compilation)
+        List<OperationProblem> problems)
     {
         var location = SymbolLocation.From(method);
         var factory = method.IsStatic;
@@ -283,17 +282,11 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
             factory,
             named?.ManyAggregates,
             factory ? null : named?.ForUpdate,
-            !factory && AggregateShape.HasVersion(symbol) && ReadsOneWay(method, compilation),
+            !factory && AggregateShape.HasVersion(symbol),
             location,
             factory ? method.ReturnType.ToDisplayString(TypeFormat) : null,
             ReturnsSelf: !factory && HandsBackSelf(method, symbol));
     }
-
-    // Whether the entry without a version reads one way: `X.Book(id, 3)` would be the versioned entry given version 3
-    // AND this one given seats 3, so an operation whose first parameter takes a number gets none.
-    private static bool ReadsOneWay(IMethodSymbol method, Compilation compilation) =>
-        method.Parameters.FirstOrDefault() is not { } first ||
-        !compilation.ClassifyConversion(compilation.GetSpecialType(SpecialType.System_Int32), first.Type).IsImplicit;
 
     // An aggregate that can be deleted is deleted through an entry of its own, its roles named by nameof(Delete) —
     // roles that are no constant leave none rather than an open one (RASK172).
@@ -684,35 +677,44 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         var given = aggregate.Versioned ? "version" : "null";
         var rule = RuleReference(aggregate, delete.Rule);
 
-        s.Append("    /// <summary>Deletes the <c>").Append(aggregate.Name)
-            .AppendLine("</c> as one write: its roles asked, loaded and deleted — its Deleting() asked — in one transaction.</summary>");
-        s.AppendLine("    /// <param name=\"id\">The id of the aggregate.</param>");
         if (aggregate.Versioned)
         {
+            s.Append("    /// <summary>Deletes the <c>").Append(aggregate.Name)
+                .AppendLine("</c> as one write at the version the caller read: its roles asked, loaded and deleted — its Deleting() asked — in one transaction; a save since is refused.</summary>");
+            s.AppendLine("    /// <param name=\"id\">The id of the aggregate.</param>");
             s.AppendLine("    /// <param name=\"version\">The version the caller read: a save since is refused.</param>");
+            s.AppendLine("    /// <param name=\"cancellationToken\">Cancels the delete.</param>");
+            s.AppendLine("    /// <returns>A task that completes once the delete has committed.</returns>");
+            s.Append("    [global::System.CodeDom.Compiler.GeneratedCode(\"").Append(Tool).AppendLine("\", \"1\")]");
+            s.Append("    public static ").Append(TaskFqn).Append(" Delete(").Append(aggregate.IdType)
+                .AppendLine(" id, int version, global::System.Threading.CancellationToken cancellationToken = default) =>");
+            s.Append("        global::Rask.Data.GeneratedOperations.Remove<").Append(aggregate.FullyQualifiedName).Append(">(\"Delete\", ")
+                .Append(rule).AppendLine(", id!, version, cancellationToken);");
+            s.AppendLine();
         }
 
+        // Without a version: the aggregate deleted as it now stands — unchecked, for a job or an event handler, which read
+        // none. The token takes no default: the generated write's Delete(id, db = null, token = default) is as near a call
+        // of the id alone, which the overload below takes instead.
+        s.Append("    /// <summary>Deletes the <c>").Append(aggregate.Name)
+            .AppendLine("</c> as it now stands, as one write: its roles asked, loaded and deleted — its Deleting() asked — in one transaction. No version is compared: for a job or an event handler; a form deletes at the version it read.</summary>");
+        s.AppendLine("    /// <param name=\"id\">The id of the aggregate.</param>");
         s.AppendLine("    /// <param name=\"cancellationToken\">Cancels the delete.</param>");
         s.AppendLine("    /// <returns>A task that completes once the delete has committed.</returns>");
         s.Append("    [global::System.CodeDom.Compiler.GeneratedCode(\"").Append(Tool).AppendLine("\", \"1\")]");
-        // With no version the token takes no default: the generated write's Delete(id, db = null, token = default) is
-        // as near a call of the id alone, which the overload below takes instead.
-        s.Append("    public static ").Append(TaskFqn).Append(" Delete(").Append(aggregate.IdType).Append(" id, ").Append(version)
-            .Append("global::System.Threading.CancellationToken cancellationToken").AppendLine(aggregate.Versioned ? " = default) =>" : ") =>");
+        s.Append("    public static ").Append(TaskFqn).Append(" Delete(").Append(aggregate.IdType)
+            .AppendLine(" id, global::System.Threading.CancellationToken cancellationToken) =>");
         s.Append("        global::Rask.Data.GeneratedOperations.Remove<").Append(aggregate.FullyQualifiedName).Append(">(\"Delete\", ")
-            .Append(rule).Append(", id!, ").Append(given).AppendLine(", cancellationToken);");
+            .Append(rule).AppendLine(", id!, null, cancellationToken);");
         s.AppendLine();
-        if (!aggregate.Versioned)
-        {
-            s.Append("    /// <summary>Deletes the <c>").Append(aggregate.Name)
-                .AppendLine("</c> as one write: its roles asked, loaded and deleted — its Deleting() asked — in one transaction.</summary>");
-            s.AppendLine("    /// <param name=\"id\">The id of the aggregate.</param>");
-            s.AppendLine("    /// <returns>A task that completes once the delete has committed.</returns>");
-            s.Append("    [global::System.CodeDom.Compiler.GeneratedCode(\"").Append(Tool).AppendLine("\", \"1\")]");
-            s.Append("    public static ").Append(TaskFqn).Append(" Delete(").Append(aggregate.IdType).AppendLine(" id) =>");
-            s.Append("        ").Append(aggregate.FullyQualifiedName).AppendLine(".Delete(id, global::System.Threading.CancellationToken.None);");
-            s.AppendLine();
-        }
+        s.Append("    /// <summary>Deletes the <c>").Append(aggregate.Name)
+            .AppendLine("</c> as it now stands, as one write — no version compared: for a job or an event handler.</summary>");
+        s.AppendLine("    /// <param name=\"id\">The id of the aggregate.</param>");
+        s.AppendLine("    /// <returns>A task that completes once the delete has committed.</returns>");
+        s.Append("    [global::System.CodeDom.Compiler.GeneratedCode(\"").Append(Tool).AppendLine("\", \"1\")]");
+        s.Append("    public static ").Append(TaskFqn).Append(" Delete(").Append(aggregate.IdType).AppendLine(" id) =>");
+        s.Append("        ").Append(aggregate.FullyQualifiedName).AppendLine(".Delete(id, global::System.Threading.CancellationToken.None);");
+        s.AppendLine();
 
         s.AppendLine("    /// <summary>Tries the delete without doing it: what its Deleting() and a stale version would refuse.</summary>");
         s.AppendLine("    /// <param name=\"id\">The id of the aggregate.</param>");

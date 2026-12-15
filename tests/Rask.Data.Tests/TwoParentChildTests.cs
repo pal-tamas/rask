@@ -4,7 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Rask.Data.Tests;
 
 /// <summary>One parent of a boarding pass: a pass is held by a ferryman OR a ferry, never both.</summary>
-public sealed class Ferryman : Aggregate<string>, IVersioned, IDeletable
+public sealed class Ferryman : Aggregate<string>, IDeletable
 {
     private readonly List<BoardingPass> _passes = [];
 

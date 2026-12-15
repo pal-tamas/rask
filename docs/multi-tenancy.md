@@ -19,7 +19,7 @@ one that [says `ITenant`](#your-tenant-row-tenantcurrent)), one of the family th
 ```csharp
 public sealed class Tenant : Aggregate<Guid>, ITenant { … }
 
-public sealed class Invoice : Aggregate<Guid>, IHasTimestamps, IBelongsTo<Tenant>
+public sealed class Invoice : Aggregate<Guid>, IBelongsTo<Tenant>
 {
     public string Reference { get; private set; } = "";
 }
@@ -34,7 +34,7 @@ The column is the framework's, so the entity does not mention it. One that wants
 the property, and Rask maps the column to it:
 
 ```csharp
-public sealed class Invoice : Aggregate<Guid>, IHasTimestamps, IBelongsTo<Tenant>
+public sealed class Invoice : Aggregate<Guid>, IBelongsTo<Tenant>
 {
     public Guid? TenantId { get; private set; }
 }
@@ -240,7 +240,7 @@ An aggregate that is not held in a collection but points at a tenant's row — a
 of a fueling — is that tenant's too, and says so like any other: `IBelongsTo<Tenant>`, with a `TenantId` of its own.
 
 ```csharp
-public sealed class Distribution : Aggregate<DistributionId>, IVersioned, IBelongsTo<Tenant>
+public sealed class Distribution : Aggregate<DistributionId>, IBelongsTo<Tenant>
 {
     public BelongsTo<Supply> Supply { get; private set; }
 }

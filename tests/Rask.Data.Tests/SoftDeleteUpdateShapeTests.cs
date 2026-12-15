@@ -6,8 +6,11 @@ namespace Rask.Data.Tests;
 
 // Aggregates, so the conventions give them DeletedAt, the timestamps and Version. Namespace-level rather than nested:
 // the generated model registry maps every aggregate in the assembly, and cannot name a private nested one.
-public sealed class ShapeCard : Aggregate<string>, IHasTimestamps, IVersioned, IUpdatable, ISoftDeletes
+public sealed class ShapeCard : Aggregate<string>, IUpdatable, ISoftDeletes
 {
+    public global::Rask.Values.Timestamp CreatedAt { get; }
+    public global::Rask.Values.Timestamp UpdatedAt { get; }
+
     private ShapeCard() { }
 
     public string Title { get; private set; } = "";
@@ -17,8 +20,11 @@ public sealed class ShapeCard : Aggregate<string>, IHasTimestamps, IVersioned, I
     public void Retitle(string title) => Title = title;
 }
 
-public sealed class ShapeTicket : Aggregate<string>, IHasTimestamps, IVersioned, IUpdatable, ISoftDeletes
+public sealed class ShapeTicket : Aggregate<string>, IUpdatable, ISoftDeletes
 {
+    public global::Rask.Values.Timestamp CreatedAt { get; }
+    public global::Rask.Values.Timestamp UpdatedAt { get; }
+
     private ShapeTicket() { }
 
     public string Subject { get; private set; } = "";

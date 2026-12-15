@@ -15,8 +15,11 @@ public class GeneratedModelAcrossGeneratorsTests
 
         namespace Shop
         {
-            public sealed class Product : Aggregate<Guid>, IHasTimestamps, IVersioned, IDeletable
+            public sealed class Product : Aggregate<Guid>, IDeletable
             {
+                public global::Rask.Values.Timestamp CreatedAt { get; }
+                public global::Rask.Values.Timestamp UpdatedAt { get; }
+
                 private Product() { }
                 [Required, MaxLength(200)] public string Name { get; private set; } = "";
                 public string? Notes { get; private set; }

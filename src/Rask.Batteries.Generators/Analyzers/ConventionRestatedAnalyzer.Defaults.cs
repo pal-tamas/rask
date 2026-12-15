@@ -310,7 +310,7 @@ public sealed partial class ConventionRestatedAnalyzer
             .Any(static m => KeyGenerators.Contains(m.Name.Identifier.ValueText, System.StringComparer.Ordinal));
     }
 
-    // IsConcurrencyToken() on the Version of an aggregate that says IVersioned: Rask makes it the token.
+    // IsConcurrencyToken() on an aggregate's Version: Rask makes every aggregate's Version the token.
     private static Finding? ConcurrencyToken(IInvocationOperation call)
     {
         if (!Is(call.TargetMethod.ContainingType?.Name, PropertyBuilder) || !SaysTrue(call) ||
@@ -320,7 +320,7 @@ public sealed partial class ConventionRestatedAnalyzer
             return null;
         }
 
-        return new Finding(Restated.ConcurrencyToken, "an IVersioned aggregate's Version is its concurrency token");
+        return new Finding(Restated.ConcurrencyToken, "an aggregate's Version is its concurrency token");
     }
 
     // HasConversion(v => v.Value, v => new X(v)) on a typed id or a one-value value object, which Rask converts so already.

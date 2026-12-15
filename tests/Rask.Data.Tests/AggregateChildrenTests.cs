@@ -4,8 +4,11 @@ namespace Rask.Data.Tests;
 
 // The child shape Rask recommends: the line is an Entity<Guid>, NOT an Aggregate<Guid>. It has no version of its
 // own, no soft delete and no query surface — it is part of the invoice, and the invoice is what you load and save.
-public sealed class Basket : Aggregate<Guid>, IHasTimestamps, IVersioned, IDeletable
+public sealed class Basket : Aggregate<Guid>, IDeletable
 {
+    public global::Rask.Values.Timestamp CreatedAt { get; }
+    public global::Rask.Values.Timestamp UpdatedAt { get; }
+
     private readonly List<BasketLine> _lines = [];
 
     private Basket() { } // EF materialization

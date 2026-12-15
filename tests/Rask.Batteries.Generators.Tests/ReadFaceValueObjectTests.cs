@@ -24,8 +24,11 @@ public class ReadFaceValueObjectTests
         public sealed partial record VehicleKey(string Value) : Secret;
         public sealed record Access(string Login, VehicleKey Token);
         public readonly partial record struct VehicleId(int Value);
-        public sealed class Vehicle : Aggregate<VehicleId>, IHasTimestamps, IVersioned, ISoftDeletes
+        public sealed class Vehicle : Aggregate<VehicleId>, ISoftDeletes
         {
+            public Timestamp CreatedAt { get; }
+            public Timestamp UpdatedAt { get; }
+
             private Vehicle() { }
             public Plate Plate { get; private set; } = null!;
             public Litres? Tank { get; private set; }

@@ -11,8 +11,11 @@ public enum PuncheonSource
 
 // A puncheon a shop takes over from another system, keyed by where it came from and that system's id — a key only a puncheon with
 // an id still in service holds: what the generated CreateOrUpdate and FindOrCreate find by (CreateOrUpdateTests).
-public sealed class Puncheon : Aggregate<Guid>, IHasTimestamps, IVersioned, IDeletable, IBelongsTo<GuidShop>
+public sealed class Puncheon : Aggregate<Guid>, IDeletable, IBelongsTo<GuidShop>
 {
+    public global::Rask.Values.Timestamp CreatedAt { get; }
+    public global::Rask.Values.Timestamp UpdatedAt { get; }
+
     private Puncheon() { } // EF materialization
 
     public PuncheonSource Source { get; private set; }

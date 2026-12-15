@@ -20,18 +20,18 @@ public class RetiredFormTraitCodeFixTests
     public async Task IHasForm_becomes_IUpdatable_in_its_place()
     {
         var fixed_ = await CodeFixHarness.ApplyAnalyzerFixAsync(
-            new RetiredFormTraitAnalyzer(), new RetiredFormTraitCodeFixProvider(), "RASK207", Source(", IVersioned, IHasForm, IDeletable"), "Rask.Data");
+            new RetiredFormTraitAnalyzer(), new RetiredFormTraitCodeFixProvider(), "RASK207", Source(", IHasForm, IDeletable"), "Rask.Data");
 
-        Assert.Contains("public sealed class Supply : Aggregate<Guid>, IVersioned, IUpdatable, IDeletable", fixed_, StringComparison.Ordinal);
+        Assert.Contains("public sealed class Supply : Aggregate<Guid>, IUpdatable, IDeletable", fixed_, StringComparison.Ordinal);
     }
 
     [Fact]
     public async Task IHasCreateForm_is_taken_off_with_its_comma()
     {
         var fixed_ = await CodeFixHarness.ApplyAnalyzerFixAsync(
-            new RetiredFormTraitAnalyzer(), new RetiredFormTraitCodeFixProvider(), "RASK207", Source(", IVersioned, IHasCreateForm"), "Rask.Data");
+            new RetiredFormTraitAnalyzer(), new RetiredFormTraitCodeFixProvider(), "RASK207", Source(", IDeletable, IHasCreateForm"), "Rask.Data");
 
-        Assert.Contains("public sealed class Supply : Aggregate<Guid>, IVersioned\n", fixed_.Replace("\r\n", "\n", StringComparison.Ordinal), StringComparison.Ordinal);
+        Assert.Contains("public sealed class Supply : Aggregate<Guid>\n", fixed_.Replace("\r\n", "\n", StringComparison.Ordinal), StringComparison.Ordinal);
     }
 
     [Fact]

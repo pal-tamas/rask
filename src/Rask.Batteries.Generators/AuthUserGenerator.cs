@@ -95,6 +95,8 @@ public sealed class AuthUserGenerator : IIncrementalGenerator
             keyName,
             TypedValueOf(key),
             DeclaresOwnClaims(symbol),
+            Declares(symbol, AggregateShape.CreatedAtName),
+            Declares(symbol, AggregateShape.UpdatedAtName),
             SymbolLocation.From(symbol));
     }
 
@@ -134,6 +136,9 @@ public sealed class AuthUserGenerator : IIncrementalGenerator
 
         return type.TypeKind == TypeKind.Struct ? "partial struct" : "partial class";
     }
+
+    // A stamp the user declares itself, which the generated partial then leaves to it.
+    private static bool Declares(INamedTypeSymbol symbol, string stamp) => !symbol.GetMembers(stamp).IsEmpty;
 
     // A Claims() of the app's own — `private IEnumerable<Claim> Claims() => [new("plan", Plan)];` — which the principal carries.
     private static bool DeclaresOwnClaims(INamedTypeSymbol symbol) =>
@@ -203,6 +208,11 @@ public sealed class AuthUserGenerator : IIncrementalGenerator
         return source.ToString();
     }
 
+    // The stamps an account has, unless the user declares its own: Rask stamps them on save.
+    private static string Stamps(Candidate user) =>
+        (user.HasOwnCreatedAt ? "" : "    /// <summary>When the account was registered. Rask stamps it.</summary>\n    public global::Rask.Values.Timestamp CreatedAt { get; } = null!;\n\n") +
+        (user.HasOwnUpdatedAt ? "" : "    /// <summary>When the account last changed. Rask stamps it.</summary>\n    public global::Rask.Values.Timestamp UpdatedAt { get; } = null!;\n");
+
     // The account's members, in the user's own partial. Public where the app reads them, private where only the mapping
     // does (TenantKey), and the credentials changed through IAccount.Write alone.
     private static string Members(Candidate user)
@@ -225,8 +235,9 @@ public sealed class AuthUserGenerator : IIncrementalGenerator
 
         source.Append(
             $$"""
-            partial class {{user.Name}} : global::Rask.Data.IHasTimestamps, global::Rask.Data.IVersioned, global::Rask.Data.IDeletable, global::Rask.Auth.IAccount
+            partial class {{user.Name}} : global::Rask.Data.IDeletable, global::Rask.Auth.IAccount
             {
+            {{Stamps(user)}}
                 /// <summary>
                 /// The address, trimmed and lower-cased. What the account signs in with, and unique — unless a property says
                 /// [SignInName], when it is empty: such an account has no address.
@@ -442,5 +453,7 @@ public sealed class AuthUserGenerator : IIncrementalGenerator
         string Key,
         TypedIdValue TypedValue,
         bool HasOwnClaims,
+        bool HasOwnCreatedAt,
+        bool HasOwnUpdatedAt,
         SymbolLocation? Location);
 }

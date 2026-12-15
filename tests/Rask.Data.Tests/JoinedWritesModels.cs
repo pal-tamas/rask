@@ -6,8 +6,11 @@ public readonly partial record struct HayLoadId(int Value);
 
 // A load of hay brought in from a field, born through its factory's generated entry with a key the store makes — what a
 // Db.Transaction around several writes calls first, and whose id the rows added after it need (DbTransactionJoinedWritesTests).
-public sealed partial class HayLoad : Aggregate<HayLoadId>, IHasTimestamps, IVersioned, IDeletable
+public sealed partial class HayLoad : Aggregate<HayLoadId>, IDeletable
 {
+    public global::Rask.Values.Timestamp CreatedAt { get; }
+    public global::Rask.Values.Timestamp UpdatedAt { get; }
+
     private HayLoad() { } // EF materialization
 
     [Required, StringLength(20)]
@@ -20,8 +23,11 @@ public sealed partial class HayLoad : Aggregate<HayLoadId>, IHasTimestamps, IVer
 }
 
 // A bale of a load, tagged: the rows an app adds on its own context after the load's entry, or clears with DeleteWhere.
-public sealed class HayBale : Aggregate<Guid>, IHasTimestamps, IVersioned, IDeletable
+public sealed class HayBale : Aggregate<Guid>, IDeletable
 {
+    public global::Rask.Values.Timestamp CreatedAt { get; }
+    public global::Rask.Values.Timestamp UpdatedAt { get; }
+
     private HayBale() { } // EF materialization
 
 #pragma warning disable RASK269 // the rows an app adds by a hand-held id on its own context are what this shape tests

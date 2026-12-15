@@ -488,8 +488,11 @@ A filter several pages share — Rails' `scope :in_stock`, Laravel's `#[Scope]` 
 that returns the query, unrun. `Product.Where(…)` returns a `ModelQuery<ProductRead>`, so that is the type:
 
 ```csharp
-public sealed class Product : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdatable, IDeletable
+public sealed class Product : Aggregate<Guid>, IUpdatable, IDeletable
 {
+    public Timestamp CreatedAt { get; }
+    public Timestamp UpdatedAt { get; }
+
     public string Name { get; private set; } = "";
     public int Stock { get; private set; }
 
@@ -800,7 +803,7 @@ Rask template enforces. A `using` written *inside* a namespace is searched first
 One trait partitions a table by tenant. Opt-in, so a table that does not name it is one table for everybody:
 
 ```csharp
-public sealed class Invoice : Aggregate<Guid>, IHasTimestamps, IBelongsTo<Tenant> { }
+public sealed class Invoice : Aggregate<Guid>, IBelongsTo<Tenant> { public Timestamp CreatedAt { get; } }
 
 var invoices = await Invoice.OrderByDescending(i => i.CreatedAt).Take(20);   // this tenant's
 ```
@@ -1427,7 +1430,7 @@ refuse — a legacy schema's `0` for a `HardwareNumber(int Value) : Integer(Valu
 clock, in UTC**: `SYSUTCDATETIME()` on SQL Server (`TODATETIMEOFFSET(…, 0)` for a `DateTimeOffset`), `now()` on
 PostgreSQL, `strftime('%Y-%m-%d %H:%M:%f', 'now')` on SQLite — the text a `DateTime` is stored as there. It is the
 moment the database writes the row, on the database server; `Clock.Fake` does not move it. A row Rask writes takes
-its moment from the entity, which reads `Clock.Now` — an aggregate's `IHasTimestamps` are stamped that way.
+its moment from the entity, which reads `Clock.Now` — an aggregate's declared `CreatedAt` and `UpdatedAt` are stamped that way.
 
 There is no other clock default: a column of moments defaults to `Clock.Now` (or `Clock.Now.UtcDateTime`
 for a `DateTime`). Any other initializer is C#-only, with no column default ([RASK304](diagnostics.md#rask304)); `Clock.Today` too. SQLite cannot add a column whose default is an expression, so there the clock column must exist from the start. In an app that keeps moments as
@@ -1881,7 +1884,7 @@ not each name's. All or none: when one is not granted, the ones already taken ar
 
 ## Optimistic concurrency
 
-An `IVersioned` aggregate's `Version` is an EF Core concurrency token, bumped on every save that changes the
+Every aggregate's `Version` is an EF Core concurrency token, bumped on every save that changes the
 aggregate or any of its children. The writes check it for you, against the version the caller **read** — a freshly
 loaded row's version is whatever the database holds now, which would make every check pass:
 
@@ -2069,8 +2072,8 @@ public sealed class Destination : Aggregate<int>, IBelongsTo<Tenant>   // filter
 
 | What Rask can map | What an existing table usually has | How to say so |
 |---|---|---|
-| `CreatedAt` and `UpdatedAt` | neither, or one | say nothing, or `IHasCreatedAt` / `IHasUpdatedAt` for the one it has — on the root; a [child](domain.md#children) says it on its own class |
-| a `Version` concurrency token | none | say nothing — a write then takes no version, and the last writer wins |
+| `CreatedAt` and `UpdatedAt` | neither, or one | declare `Timestamp CreatedAt { get; }` / `UpdatedAt` for the one it has — on the root; a [child](domain.md#children) says it on its own class |
+| a `Version` concurrency token | none | nothing to say — every aggregate has one; the migration adds the column and seeds existing rows with 1. A write without a version is the [unchecked one](domain.md#the-version-on-every-aggregate) |
 | a delete | a hard one | `IDeletable`; `ISoftDeletes` only for a table with a `DeletedAt` column; neither, and there is no `Delete` |
 | a table named after the class | a plural, or a name of its own | `b.ToTable("Destinations")` in `Configure` |
 | an integer key the database numbers | a key the application numbers | `b.Property(d => d.Id).ValueGeneratedNever()` in `Configure` — the aggregate then takes its key as [`Create`'s first parameter, `id`](domain.md#a-generated-create-and-update) |
@@ -2148,7 +2151,7 @@ the filter: **[Multi-tenancy](multi-tenancy.md#from-the-request-a-resolver)**.
 - **`ProjectionInterceptor`** — next: raises each [declared projection](domain.md#declared-projections-projects)'s event onto
   the rows the save changed, before soft-delete rewrites a removal and before the outbox and the publish read the events.
 - **`AuditingInterceptor`** — stamps `CreatedAt`/`UpdatedAt` (a `Timestamp` of now, from an injectable `TimeProvider`) and
-  increments each `IVersioned` aggregate's `Version` on update, so the stored token changes (SQLite has no rowversion).
+  increments each aggregate's `Version` on update, so the stored token changes (SQLite has no rowversion).
 - **`SoftDeleteInterceptor`** — for an aggregate that says `ISoftDeletes`, rewrites a `Deleted`
   entry to `Modified` + sets `DeletedAt`. Your handler just calls `db.Remove(entity)`; the row stays and no read of the app's
   shows it again (a test reads it with `X.IgnoreQueryFilters()`, Rask.Testing.Data). Every other entity's delete removes the row.

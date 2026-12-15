@@ -80,7 +80,7 @@ public sealed partial class HeroCode : Component
     private static readonly HashSet<string> Types = new(StringComparer.Ordinal)
     {
         "Product", "ProductId", "ProductName", "UnitPrice", "Text", "Number", "Aggregate", "Guid",
-        "IHasTimestamps", "IVersioned", "IDeletable", "KeepsItsPrice", "Conflict", "PriceForm", "Component", "Form", "Ui",
+        "Timestamp", "IDeletable", "KeepsItsPrice", "Conflict", "PriceForm", "Component", "Form", "Ui",
         "ProductTests", "Fact", "Task", "TestDatabase", "Assert",
     };
 
@@ -101,8 +101,9 @@ public sealed partial class HeroCode : Component
 
         // The aggregate is the table, and each method is one write.
         public sealed class Product
-            : Aggregate<ProductId>, IHasTimestamps, IVersioned, IDeletable
+            : Aggregate<ProductId>, IDeletable
         {
+            public Timestamp CreatedAt { get; }  // stamped by Rask
             public ProductName Name { get; private set; }
             public UnitPrice Price { get; private set; }
             public bool Discontinued { get; private set; }

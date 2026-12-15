@@ -6,8 +6,11 @@ namespace Rask.Data.Tests;
 // An entity that writes two of its writes itself. Written wins: a factory takes the generated Create's place, and a
 // type's own Delete wins over the generated extension member of the same signature — while the Update it does not
 // write is still the generated one.
-public sealed class Ticket : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdatable, ISoftDeletes
+public sealed class Ticket : Aggregate<Guid>, IUpdatable, ISoftDeletes
 {
+    public global::Rask.Values.Timestamp CreatedAt { get; }
+    public global::Rask.Values.Timestamp UpdatedAt { get; }
+
     private Ticket() { }
 
     [Required]

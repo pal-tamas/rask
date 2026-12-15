@@ -5,12 +5,18 @@ namespace Rask.Storage;
 
 /// <summary>One stored file: what it is, where its bytes are, and whether it is public.</summary>
 /// <remarks>
-/// A class rather than a record: a record class can only derive from another record, and <c>Id</c>/<c>CreatedAt</c>
-/// come from the base. No <see cref="ISoftDeletes"/> and no <see cref="IVersioned"/>: the orphan sweep removes
+/// A class rather than a record: a record class can only derive from another record, and <c>Id</c> comes from
+/// the base. No <see cref="ISoftDeletes"/> and no <c>Version</c> (its configuration ignores it): the orphan sweep removes
 /// rows for real, and nothing edits one twice.
 /// </remarks>
-public sealed class StoredFile : Aggregate<Guid>, IHasTimestamps, IInfrastructure
+public sealed class StoredFile : Aggregate<Guid>, IInfrastructure
 {
+    /// <summary>When the row was added: stamped by Rask on save, or by this package where it writes the row itself.</summary>
+    public Timestamp CreatedAt { get; private set; } = TimestampColumn.Unset;
+
+    /// <summary>When the row last changed: stamped by Rask on every save that changes it.</summary>
+    public Timestamp UpdatedAt { get; private set; } = TimestampColumn.Unset;
+
     /// <summary>The display name the file was uploaded with, reduced to a safe leaf.</summary>
     public string Name { get; internal set; } = "";
 
@@ -69,7 +75,13 @@ public sealed class StoredFile : Aggregate<Guid>, IHasTimestamps, IInfrastructur
         // This package can be pointed at any DbContext, Rask interceptors or not, and CreatedAt is load
         // bearing here: it is the orphan sweep's cutoff and the Last-Modified of every file response. So the
         // row records its own time rather than hoping something else will.
-        Stamp(Timestamp.Create(savedAt));
+        var at = Timestamp.Create(savedAt);
+        if (TimestampColumn.IsUnset(CreatedAt))
+        {
+            CreatedAt = at;
+        }
+
+        UpdatedAt = at;
 
         // And which tenant it belongs to, for the same reason: the interceptors may not be there. Null when
         // there is none, which is an ordinary answer — a file saved by the host itself belongs to nobody.

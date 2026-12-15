@@ -23,7 +23,7 @@ public class OperationGeneratorTests
         {
             public static class Roles { public const string Admin = "Admin"; }
 
-            public sealed partial class Supply : Aggregate<System.Guid>, IVersioned
+            public sealed partial class Supply : Aggregate<System.Guid>
             {
                 public string Note { get; private set; } = "";
                 public int Opening { get; private set; }
@@ -150,7 +150,7 @@ public class OperationGeneratorTests
         using Rask.Data;
         namespace Shop
         {
-            public sealed class Supply : Aggregate<Guid>, IVersioned, IUpdatable, IDeletable
+            public sealed class Supply : Aggregate<Guid>, IUpdatable, IDeletable
             {
                 private Supply() { }
                 public string Note { get; private set; } = "";
@@ -213,7 +213,7 @@ public class OperationGeneratorTests
             using Rask.Data;
             namespace Shop
             {
-                public sealed class Supply : Aggregate<Guid>, IVersioned, {{markers}}
+                public sealed class Supply : Aggregate<Guid>, {{markers}}
                 {
                     public string Note { get; private set; } = "";
                     public void Update(string note) => Note = note;
@@ -247,7 +247,7 @@ public class OperationGeneratorTests
             using Rask.Data;
             namespace Shop
             {
-                public sealed class Supply : Aggregate<Guid>, IVersioned
+                public sealed class Supply : Aggregate<Guid>
                 {
                     public string Note { get; private set; } = "";
                     private static Supply Create(string note) => new() { Id = Guid.CreateVersion7(), Note = note };
@@ -284,7 +284,7 @@ public class OperationGeneratorTests
             {
                 public sealed record FuelFileRow(string Note);
 
-                public sealed class Supply : Aggregate<Guid>, IVersioned
+                public sealed class Supply : Aggregate<Guid>
                 {
                     public string Note { get; private set; } = "";
                     private static Supply Create(string note) => new() { Id = Guid.CreateVersion7(), Note = note };
@@ -311,7 +311,7 @@ public class OperationGeneratorTests
             using Rask.Data;
             namespace Shop
             {
-                public sealed class Claim : Aggregate<Guid>, IVersioned
+                public sealed class Claim : Aggregate<Guid>
                 {
                     public bool Submitted { get; private set; }
                     public void Submit() => Submitted = true;
@@ -365,33 +365,13 @@ public class OperationGeneratorTests
     }
 
     [Fact]
-    public void A_table_of_infrastructure_gets_no_entries()
-    {
-        var run = Run("""
-            using System;
-            using Rask.Data;
-            namespace Shop
-            {
-                public sealed class Queued : Aggregate<Guid>, IInfrastructure
-                {
-                    public int Tries { get; private set; }
-                    public static Queued Create() => new();
-                    public void Retry() => Tries++;
-                }
-            }
-            """);
-
-        Assert.False(run.HasGeneratedSource(".Operations"));
-    }
-
-    [Fact]
     public void An_operation_whose_parameter_takes_the_entrys_name_is_RASK171_and_gets_no_entry()
     {
         var run = Run("""
             using Rask.Data;
             namespace Shop
             {
-                public sealed partial class Tag : Aggregate<int>, IVersioned
+                public sealed partial class Tag : Aggregate<int>
                 {
                     public int Level { get; private set; }
                     public void Bump(int version) => Level = version;
@@ -576,7 +556,7 @@ public class OperationGeneratorTests
             public sealed partial record DriverName(string Value) : Text(Value, MaxLength: 40);
             public sealed partial record Nickname(string Value) : Text(Value, MaxLength: 10);
 
-            public sealed partial class Driver : Aggregate<Guid>, IVersioned
+            public sealed partial class Driver : Aggregate<Guid>
             {
                 public DriverName Name { get; private set; } = null!;
                 public Nickname? Nick { get; private set; }
@@ -601,7 +581,7 @@ public class OperationGeneratorTests
             {
                 public sealed partial record DriverName(string Value) : Text(Value, MaxLength: 40);
 
-                public sealed partial class Driver : Aggregate<Guid>, IVersioned
+                public sealed partial class Driver : Aggregate<Guid>
                 {
                     [Display(Name = "Név", Description = "Ahogy a papírjain áll.")]
                     public DriverName Name { get; private set; } = null!;
@@ -653,7 +633,7 @@ public class OperationGeneratorTests
 
         namespace Shop
         {
-            public sealed partial class Memo : Aggregate<Guid>, IVersioned
+            public sealed partial class Memo : Aggregate<Guid>
             {
                 public string Text { get; private set; } = "";
 
@@ -691,7 +671,7 @@ public class OperationGeneratorTests
 
             namespace Shop
             {
-                public sealed partial class Memo : Aggregate<Guid>, IVersioned
+                public sealed partial class Memo : Aggregate<Guid>
                 {
                     public string Text { get; private set; } = "";
 
@@ -764,7 +744,7 @@ public class OperationGeneratorTests
             {
                 public sealed partial record TankSize(int Value) : Value;
 
-                public sealed partial class Vehicle : Aggregate<Guid>, IVersioned
+                public sealed partial class Vehicle : Aggregate<Guid>
                 {
                     public TankSize Size { get; private set; } = null!;
                     public void ProbeA(TankSize size) => Size = size;
@@ -795,7 +775,7 @@ public class OperationGeneratorTests
             public sealed partial record Note(string Value) : Text(Value, MaxLength: 40);
             public sealed partial record WallMoment(DateTime Value) : Moment(Value);
 
-            public sealed partial class Supply : Aggregate<Guid>, IVersioned
+            public sealed partial class Supply : Aggregate<Guid>
             {
                 public Amount? TotalSum { get; private set; }
                 public Litres Volume { get; private set; } = null!;
@@ -942,7 +922,7 @@ public class OperationGeneratorTests
             namespace Shop
             {
                 [Microsoft.AspNetCore.Authorization.Authorize(Roles = "Admin")]
-                public sealed partial class Tag : Aggregate<System.Guid>, IVersioned, IDeletable
+                public sealed partial class Tag : Aggregate<System.Guid>, IDeletable
                 {
                     public string Name { get; private set; } = "";
                 }
@@ -995,7 +975,7 @@ public class OperationGeneratorTests
             namespace Shop
             {
                 [System.ComponentModel.DisplayName("Címke")]
-                public sealed partial class Tag : Rask.Data.Aggregate<System.Guid>, Rask.Data.IVersioned, Rask.Data.IUpdatable, Rask.Data.IDeletable
+                public sealed partial class Tag : Rask.Data.Aggregate<System.Guid>, Rask.Data.IUpdatable, Rask.Data.IDeletable
                 {
                     public string Name { get; private set; } = "";
                     public int Level { get; private set; }
@@ -1027,7 +1007,7 @@ public class OperationGeneratorTests
         var run = RunWithForms(EditorKit + """
             namespace Shop
             {
-                public sealed partial class Tag : Rask.Data.Aggregate<System.Guid>, Rask.Data.IVersioned, Rask.Data.IUpdatable
+                public sealed partial class Tag : Rask.Data.Aggregate<System.Guid>, Rask.Data.IUpdatable
                 {
                     public string Name { get; private set; } = "";
                     public int Level { get; private set; }
@@ -1055,7 +1035,7 @@ public class OperationGeneratorTests
         var run = RunWithForms("""
             namespace Shop
             {
-                public sealed partial class Tag : Rask.Data.Aggregate<System.Guid>, Rask.Data.IVersioned, Rask.Data.IUpdatable
+                public sealed partial class Tag : Rask.Data.Aggregate<System.Guid>, Rask.Data.IUpdatable
                 {
                     public string Name { get; private set; } = "";
                 }
@@ -1095,7 +1075,7 @@ public class OperationGeneratorTests
                 public sealed partial record Nickname(string Value) : Text(Value, MaxLength: 10);
                 public sealed partial record Pin(string Value) : Password(Value, MinLength: 8);
 
-                public sealed partial class Driver : Aggregate<Guid>, IVersioned
+                public sealed partial class Driver : Aggregate<Guid>
                 {
                     public Nickname? Nick { get; private set; }
                     public Pin Code { get; private set; } = null!;
@@ -1146,7 +1126,7 @@ public class OperationGeneratorTests
 
             namespace Shop
             {
-                public sealed partial class Vehicle : Aggregate<Guid>, IVersioned
+                public sealed partial class Vehicle : Aggregate<Guid>
                 {
                     public Rask.Storage.Attachment? Registration { get; private set; }
                     public Rask.Storage.Attachment? Photo { get; private set; }
@@ -1196,7 +1176,7 @@ public class OperationGeneratorTests
                 public sealed partial record UserPassword(string Value) : Password(Value, MaxLength: 64, New: true);
                 public sealed partial record AmnisApiKey(string Value) : Secret;
 
-                public sealed partial class User : Aggregate<Guid>, IVersioned
+                public sealed partial class User : Aggregate<Guid>
                 {
                     public UserName Name { get; private set; } = null!;
                     public UserPassword Password { get; private set; } = null!;
@@ -1244,7 +1224,7 @@ public class OperationGeneratorTests
             {
                 public sealed partial record InvoiceScan(Upload File) : FileValue(File, MaxSize: 10 * 1024 * 1024, Types: [".pdf", ".jpg"]);
 
-                public sealed partial class Invoice : Aggregate<Guid>, IVersioned
+                public sealed partial class Invoice : Aggregate<Guid>
                 {
                     public string? ScanName { get; private set; }
 
@@ -1277,7 +1257,7 @@ public class OperationGeneratorTests
             public sealed partial record Hold(string Value) : Text(Value, MaxLength: 8);
             public sealed record CargoPartSpec(Guid? Id, Hold Hold, Tonnage Tonnes, int Crates, bool Fragile);
 
-            public sealed partial class Cargo : Aggregate<Guid>, IVersioned
+            public sealed partial class Cargo : Aggregate<Guid>
             {
                 public HasMany<CargoPart> Parts { get; } = [];
                 public void Load(IReadOnlyList<CargoPartSpec> parts) => Parts.Add(parts.Select(CargoPart.For));
@@ -1351,7 +1331,7 @@ public class OperationGeneratorTests
                 }
             }
 
-            public sealed partial class Depot : Aggregate<Guid>, IVersioned
+            public sealed partial class Depot : Aggregate<Guid>
             {
                 public KmRange Km { get; private set; } = null!;
                 public Opening? Opening { get; private set; }
@@ -1412,7 +1392,7 @@ public class OperationGeneratorTests
                     public Opening Start { get; private set; } = null!;
                 }
 
-                public sealed partial class Vehicle : Aggregate<Guid>, IVersioned
+                public sealed partial class Vehicle : Aggregate<Guid>
                 {
                     private readonly List<Probe> _rows = [];
                     public IReadOnlyList<Probe> Rows => _rows;
@@ -1450,7 +1430,7 @@ public class OperationGeneratorTests
             {
                 public sealed partial record WallMoment({{held}} Value) : Value;
 
-                public sealed partial class Vehicle : Aggregate<Guid>, IVersioned
+                public sealed partial class Vehicle : Aggregate<Guid>
                 {
                     public void Stamp(WallMoment at) { }
                 }
@@ -1477,7 +1457,7 @@ public class OperationGeneratorTests
             {
                 public enum Module { Tachograph }
 
-                public sealed partial class Driver : Aggregate<Guid>, IVersioned
+                public sealed partial class Driver : Aggregate<Guid>
                 {
                     public string Name { get; private set; } = "";
                     public string? Card { get; private set; }
@@ -1508,7 +1488,7 @@ public class OperationGeneratorTests
             {
                 public enum Module { Fleet, Tachograph }
 
-                public sealed class Driver : Aggregate<Guid>, IVersioned
+                public sealed class Driver : Aggregate<Guid>
                 {
                     public string? Card { get; private set; }
                     public static void Configure(EntityTypeBuilder<Driver> b) => b.Gated(d => d.Card, Module.Tachograph);
@@ -1536,7 +1516,7 @@ public class OperationGeneratorTests
             {
                 public sealed partial record Secret(string Value) : Password(Value, MinLength: 8);
 
-                public sealed partial class Driver : Aggregate<Guid>, IVersioned
+                public sealed partial class Driver : Aggregate<Guid>
                 {
                     public Secret Code { get; private set; } = null!;
                     public void Recode(Secret code) => Code = code;
@@ -1669,7 +1649,7 @@ public class OperationGeneratorTests
         using Rask.Data;
         namespace Shop
         {
-            public sealed partial class Tag : Aggregate<Guid>, IVersioned
+            public sealed partial class Tag : Aggregate<Guid>
             {
         {{members}}
             }

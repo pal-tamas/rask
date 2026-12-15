@@ -7,10 +7,7 @@ namespace Rask.Batteries.Generators.Tests;
 public class TraitShapeAnalyzerTests
 {
     [Theory]
-    [InlineData("IVersioned")]
-    [InlineData("IHasForm")]
     [InlineData("IDeletable")]
-    [InlineData("IBroadcasts")]
     [InlineData("IBelongsTo<Shop>")]
     public async Task An_aggregates_trait_on_a_child_entity_is_RASK146(string trait)
     {
@@ -35,7 +32,7 @@ public class TraitShapeAnalyzerTests
         const string source = """
             using Rask.Data;
             namespace Yard;
-            public sealed class Line : Entity<int>, IHasTimestamps, ISoftDeletes, IInfrastructure { }
+            public sealed class Line : Entity<int>, ISoftDeletes { public global::Rask.Values.Timestamp CreatedAt { get; } public global::Rask.Values.Timestamp UpdatedAt { get; } }
             """;
 
         var diagnostics = await ModelStateAnalyzerHarness.RunAsync(new TraitShapeAnalyzer(), source);

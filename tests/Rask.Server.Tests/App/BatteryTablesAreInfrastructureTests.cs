@@ -3,7 +3,7 @@ using Rask.Data;
 namespace Rask.Server.Tests.App;
 
 /// <summary>
-/// Rask's own tables say <see cref="IInfrastructure" />: a transaction that writes a job, a mail or an outbox row beside
+/// Rask's own tables say its internal <see cref="IInfrastructure" /> — an app's cannot: a transaction that writes a job, a mail or an outbox row beside
 /// the app's aggregate is still about one aggregate (<c>OneAggregatePerTransaction</c>).
 /// </summary>
 public sealed class BatteryTablesAreInfrastructureTests

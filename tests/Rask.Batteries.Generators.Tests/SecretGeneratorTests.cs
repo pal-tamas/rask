@@ -26,8 +26,11 @@ public class SecretGeneratorTests
             public ValueList<Pair> Pairs { get; init; } = [];
         }
 
-        public sealed class Partner : Aggregate<Guid>, IHasTimestamps, IVersioned, IDeletable
+        public sealed class Partner : Aggregate<Guid>, IDeletable
         {
+            public Timestamp CreatedAt { get; }
+            public Timestamp UpdatedAt { get; }
+
             private Partner() { }
             public string Name { get; private set; } = "";
             public ApiKey? Token { get; private set; }

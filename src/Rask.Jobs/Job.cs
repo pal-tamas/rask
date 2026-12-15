@@ -9,12 +9,18 @@ namespace Rask.Jobs;
 /// and drained by the <see cref="JobProcessor{TContext}"/>.
 /// </summary>
 /// <remarks>
-/// Names neither <see cref="ISoftDeletes"/> nor <see cref="IVersioned"/>: a soft-delete query filter would hide rows
+/// Says no <see cref="ISoftDeletes"/>, and its configuration ignores the <c>Version</c> every other aggregate has: a soft-delete query filter would hide rows
 /// from the claim query and turn the dashboard's purge into a stamp, and a <c>Version</c> would be a second
 /// concurrency token beside <see cref="ClaimToken"/> that the processor's <c>ExecuteUpdate</c> never maintains.
 /// </remarks>
-public sealed class Job : Aggregate<Guid>, IHasTimestamps, IInfrastructure
+public sealed class Job : Aggregate<Guid>, IInfrastructure
 {
+    /// <summary>When the row was added: stamped by Rask on save, through its backing field.</summary>
+    public Timestamp CreatedAt { get; } = TimestampColumn.Unset;
+
+    /// <summary>When the row last changed: stamped by Rask on every save that changes it.</summary>
+    public Timestamp UpdatedAt { get; } = TimestampColumn.Unset;
+
     private Job()
     {
     }

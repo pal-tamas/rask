@@ -19,7 +19,7 @@ public class DefaultWritesGeneratorTests
                 public string Name { get; private set; } = "";
             }
 
-            public sealed class Truck : Aggregate<Guid>, IVersioned, IUpdatable
+            public sealed class Truck : Aggregate<Guid>, IUpdatable
             {
                 private Truck() { }
                 public string? Note { get; private set; }
@@ -118,7 +118,7 @@ public class DefaultWritesGeneratorTests
                 [AttributeUsage(AttributeTargets.Property)]
                 public sealed class PursersOnlyAttribute : AuthorizeAttribute;
 
-                public sealed class Brig : Aggregate<Guid>, IVersioned, IUpdatable
+                public sealed class Brig : Aggregate<Guid>, IUpdatable
                 {
                     private Brig() { }
                     public string Name { get; private set; } = "";

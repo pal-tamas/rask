@@ -1,4 +1,4 @@
-# Rask diagnostics (RASK001–RASK151, RASK165–RASK169, RASK171–RASK215, RASK227–RASK230, RASK238–RASK245, RASK260–RASK269, RASK295–RASK296, RASK298–RASK304, RASK308–RASK309, RASK316–RASK322, RASK326, RASK349–RASK350, RASKVAL001–RASKVAL002)
+# Rask diagnostics (RASK001–RASK151, RASK165–RASK169, RASK171–RASK215, RASK227–RASK230, RASK238–RASK245, RASK260–RASK269, RASK295–RASK296, RASK298–RASK304, RASK308–RASK309, RASK316–RASK322, RASK326, RASK349–RASK350, RASK365, RASKVAL001–RASKVAL002)
 
 Every Rask diagnostic, what triggers it, and how to fix it. Errors block the build; warnings don't
 but flag a real problem; the hidden ones are informational, surfaced only as an IDE suggestion.
@@ -53,6 +53,7 @@ Some diagnostics ship an **IDE quick-fix** (the lightbulb / `Ctrl`+`.`):
 | **RASK197** | puts the tenant column first in the index: `HasIndex(x => x.Name)` → `HasIndex(x => new { x.TenantId, x.Name })`, an anonymous type gets `TenantId` prepended, a list of names gets `"TenantId"` before them (Fix all supported) |
 | **RASK200** | takes `InTextOrder()` out: `OrderBy(d => d.Name.InTextOrder())` → `OrderBy(d => d.Name)`, `TextOrderExtensions.InTextOrder(d.Name)` → `d.Name` (Fix all supported) |
 | **RASK201** | declares the children the one way: `public HasMany<Chip> Chips { get; } = new();` (or `= new HasMany<Chip>()`, or `public partial HasMany<Chip> Chips { get; }`) → `public HasMany<Chip> Chips { get; } = [];` (Fix all supported) |
+| **RASK365** | takes a retired storage marker off: `IVersioned` and `IInfrastructure` removed; `IHasTimestamps` / `IHasCreatedAt` / `IHasUpdatedAt` removed and `public Timestamp CreatedAt { get; }` / `UpdatedAt { get; }` declared where the class has none; a stamp's setter taken off, `{ get; private set; }` → `{ get; }` (Fix all supported) |
 | **RASK207** | takes a retired form trait off: `IHasForm` / `IHasUpdateForm` → `IUpdatable` (unless it says it already), `IHasCreateForm` removed (Fix all supported) |
 | **RASK203** | makes a retired rule method the hook Rask asks: `Rules()` / `Validate()` → `protected override async IAsyncEnumerable<Problem> Saving()`, `ChangeRules()` → `Updating(Changes changed)` with its `IsChanged(…)` asked of `changed`, `DeletionRules()` / `ValidateDelete()` → `Deleting()`, the body kept; a `Rules()` that asks `IsNew` or `IsChanged(…)` split into `Saving()`, `Creating()` and `Updating(changed)` where that is mechanical (Fix all supported) |
 | **RASK227** | moves roles given in place to `[Authorize]` on the method; the same fix answers what the retired spellings meet now — `roles:` (CS1739), `b.Writes` (CS1061), `[WrittenBy]` (CS0246) — a step's or factory's roles onto the method, `"Delete"`'s onto `Deleting()`, `b.Writes`'s onto the aggregate (Fix all supported) |
@@ -239,7 +240,7 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK205](#rask205) | Error | An event handler changes another aggregate itself |
 | [RASK206](#rask206) | Error | `OnDelete()` is retired |
 | [RASK207](#rask207) | Error | A form trait that makes nothing any more |
-| [RASK208](#rask208) | Warning | `IBroadcasts` is retired |
+| [RASK208](#rask208) | Error | `IBroadcasts` is retired |
 | [RASK209](#rask209) | Info (Error under `<RaskStrict>`) | Raw SQL in app code |
 | [RASK210](#rask210) | Warning | An event in `events.manifest` is gone, and its rows may still wait |
 | [RASK211](#rask211) | Info | An event is not in `events.manifest` |
@@ -290,6 +291,7 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK326](#rask326) | Warning · quick-fix | The Id of an optional reference is read without proof it is set |
 | [RASK349](#rask349) | Error · quick-fix | Rask.Cqrs is retired |
 | [RASK350](#rask350) | Warning | An `[OffThread]` method is taken as a delegate |
+| [RASK365](#rask365) | Error | A retired storage marker: the property is the declaration |
 | [RASKVAL001](#raskval001) | Error | Two validators for the same model |
 | [RASKVAL002](#raskval002) | Warning | Validator cannot be constructed automatically |
 
@@ -1910,7 +1912,7 @@ public sealed class Money                       // ✗ RASK105: compares by refe
     public string Currency { get; private set; } = "";
 }
 
-public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdatable, IDeletable
+public sealed class Order : Aggregate<Guid>, IUpdatable, IDeletable
 {
     public Money Total { get; private set; }
 }
@@ -1988,7 +1990,7 @@ aggregate that writes none, the [generated `Create`](domain.md#a-generated-creat
 what a `private` parameterless constructor used to say, so that constructor need not be written.
 
 ```csharp
-public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdatable, IDeletable
+public sealed class Order : Aggregate<Guid>, IUpdatable, IDeletable
 {
     public string Reference { get; private set; } = "";
 
@@ -3415,9 +3417,8 @@ A trait is a marker interface on the class, read like a sentence — `Company : 
 ISoftDeletes, IUpdatable` — and the build reads it. The compiler takes any interface on any class, so the shapes the old
 type-argument traits refused (`Entity<TId, Versioned>` did not compile) are this error:
 
-- an aggregate root's trait on a child entity: `IVersioned`, `IUpdatable`,
-  `IDeletable`, `IBelongsTo<T>`, `IBroadcasts` (a child says `IHasTimestamps`,
-  `IHasCreatedAt`, `IHasUpdatedAt` and `ISoftDeletes`, and belongs to its root's tenant);
+- an aggregate root's trait on a child entity: `IUpdatable`, `IDeletable`, `IBelongsTo<T>` (a child says
+  `ISoftDeletes`, declares the stamps it keeps, and belongs to its root's tenant);
 - `IDeletable` beside `ISoftDeletes`, which is the generated `Delete` already;
 - `IBelongsTo<T>` naming an aggregate other than the one that says `ITenant`.
 
@@ -3834,7 +3835,7 @@ aggregate holds something a generated Update does not guess at — a secret or a
 no `HasMany`, a child that holds children of its own, a child keyed by the caller.
 
 ```csharp
-public sealed class Account : Aggregate<Guid>, IVersioned, IUpdatable   // ⛔ RASK136: a secret, and no Update(…)
+public sealed class Account : Aggregate<Guid>, IUpdatable   // ⛔ RASK136: a secret, and no Update(…)
 {
     public string Name { get; private set; } = "";
     public PartnerKey ApiKey { get; private set; } = null!;   // record PartnerKey(string Value) : Secret
@@ -3852,7 +3853,7 @@ aggregate that says `IUpdatable` — as `Supply.Delete(id, version)` exists only
 public step (`Distribute`, `Close`, `Submit`) gets its entry whatever the aggregate says.
 
 ```csharp
-public sealed class Supply : Aggregate<Guid>, IVersioned
+public sealed class Supply : Aggregate<Guid>
 {
     public void Update(SupplyDetails details) => …;   // ⚠ RASK137: no Supply.Update(id, version, details)
 }
@@ -4161,7 +4162,7 @@ default; a warning under `<RaskStrict>`.
 The work of a [`Db.Transaction(…)`](domain.md#a-check-and-the-writes-it-guards-dbtransaction) uses an aggregate held
 in a local declared before the block. That read was not part of the transaction: the isolation the block asks for
 does not cover it, so a check the work makes on the copy is a check on what was there before the transaction began —
-and on a retrying context the work runs again on the same copy, which on an `IVersioned` aggregate is a conflict no
+and on a retrying context the work runs again on the same copy, which — every aggregate having a Version — is a conflict no
 retry gets past. Loaded inside the block, every attempt reads what it changes. A local the work assigns itself is not
 reported, nor an aggregate a parameter hands in, nor a nested block's (it joins the outer one).
 
@@ -4201,8 +4202,8 @@ await Supply.Change(id, read, details);                           // ✓ its rol
 ```
 
 Reported only when the rewrite means the same: the lambda does nothing but call the operation on the aggregate it is
-handed, with arguments that do not read it; no `db:` is given; an `IVersioned` aggregate is given an `int` version (the
-entry takes no `null`); and the updated aggregate the update hands back is not used.
+handed, with arguments that do not read it; no `db:` is given; the version given is an `int` (the checked entry takes
+no `null`) or none (the unchecked one); and the updated aggregate the update hands back is not used.
 
 **Fix:** call the entry (**quick-fix available** — the id, the version, the operation's arguments and a
 `cancellationToken:` in that order). A suggestion by default; a warning under `<RaskStrict>`.
@@ -4328,7 +4329,7 @@ on, or the last step of a statement):
 | `IsRequired()` | the property cannot be null: a value type that is not `T?`, or a reference type not annotated `?` in a nullable context | `IsRequired(false)`; a `T?` or `string?` property; a generic one |
 | `HasKey(x => x.Id)` | a whole statement, on a Rask entity's own table, whose key is not composite | any other member; a `[Key]`, `[PrimaryKey]` or `[Keyless]` in the hierarchy; a chain going on (`.HasName("…")`) |
 | `ValueGeneratedNever()` | on the `Id` of an entity keyed by a `Guid`, a `string`, or a typed id over one — Rask leaves such a key to the entity | an `int`/`long` key or a typed id over one (Rask makes those identity columns); a default, generator or identity stated in the same method |
-| `IsConcurrencyToken()` | on the `Version` of an aggregate that says `IVersioned` | any other property; an aggregate without `IVersioned` |
+| `IsConcurrencyToken()` | on an aggregate's `Version` (every aggregate has one) | any other property |
 | `HasConversion(v => v.Value, v => new X(v))` | the property is a typed id or a one-value value object (`Text`, `Number`, `Integer`, `Value`) | another conversion; a nullable typed id; a moment, a day or a secret, which Rask stores its own way; a comparer passed with it |
 | `HasIndex(x => x.TenantId)` / `HasIndex("TenantId")` | a whole statement, on an aggregate that says `IBelongsTo<T>` — Rask [indexes every tenant's aggregate by its tenant](multi-tenancy.md#every-tenant-table-is-indexed-by-its-tenant), under the same name | a chain going on (`.IsUnique()`, `.HasFilter(…)`, `.HasDatabaseName(…)`) or a named index (`HasIndex(x => x.TenantId, "…")`); another index or key of the same method, or an `[Index]` on the class, that starts with `TenantId` — Rask counts that one and adds nothing, so the line is the only index over the tenant alone; a child |
 
@@ -4794,8 +4795,8 @@ and an aggregate that writes no `Create`, or says `IUpdatable` and writes no `Up
 [generated from what it stores](domain.md#a-generated-create-and-update).
 
 ```csharp
-public sealed class Product : Aggregate<ProductId>, IVersioned, IHasForm, IDeletable      // ⛔ RASK207
-public sealed class Product : Aggregate<ProductId>, IVersioned, IUpdatable, IDeletable    // ✓ Create and Update generated
+public sealed class Product : Aggregate<ProductId>, IHasForm, IDeletable      // ⛔ RASK207
+public sealed class Product : Aggregate<ProductId>, IUpdatable, IDeletable    // ✓ Create and Update generated
 ```
 
 **Fix:** take the trait off (**quick-fix available**: `IHasForm` and `IHasUpdateForm` become `IUpdatable`, so the edit
@@ -4804,10 +4805,12 @@ entry — the table in [moving off `IHasForm`](domain.md#moving-off-ihasform).
 
 ## RASK208
 
-**`IBroadcasts` is retired** · Warning
+**`IBroadcasts` is retired** · Error · quick-fix
 
-A save announces itself to every page whose live query reads the aggregate it wrote, and to nothing when no page does
-([staying fresh](query.md#a-query)), so there is nothing to declare.
+A committed save of any aggregate announces itself process-wide — to every page whose live query reads the aggregate it
+wrote, in every session, and to nothing when no page does ([staying fresh](query.md#a-query)) — so there is nothing to
+declare. The interface is gone from Rask.Data, so the name binds to nothing (CS0246 beside this); it is matched as
+written. What announcing costs a save is measured by `SaveAnnounceBenchmarks` (tests/Rask.Benchmarks).
 
 **Fix:** **quick-fix available**: it removes `IBroadcasts` from the base list.
 
@@ -4954,7 +4957,7 @@ stops:
 
 ```csharp
 [Authorize(Roles = Roles.Admin)]                        // ✓ every write of it
-public sealed class Supplier : Aggregate<SupplierId>, IVersioned, IUpdatable
+public sealed class Supplier : Aggregate<SupplierId>, IUpdatable
 {
     [Authorize(Roles = Roles.Admin)]                    // ⛔ RASK214 — a question gets no entry
     public bool IsActive() => …;
@@ -5129,7 +5132,7 @@ aggregate itself or on one of its children — would be shared by every tenant w
 ```csharp
 public sealed class Supply : Aggregate<SupplyId>, IBelongsTo<Tenant> { … }
 
-public sealed class Distribution : Aggregate<DistributionId>, IVersioned          // ⛔ RASK238
+public sealed class Distribution : Aggregate<DistributionId>          // ⛔ RASK238
 {
     public BelongsTo<Supply> Supply { get; private set; }
 }
@@ -5142,7 +5145,7 @@ public sealed class Distribution : Aggregate<DistributionId>, IVersioned        
 stamped, filtered and checked against the reference at the save like any tenant's row:
 
 ```csharp
-public sealed class Distribution : Aggregate<DistributionId>, IVersioned, IBelongsTo<Tenant>   // ✓
+public sealed class Distribution : Aggregate<DistributionId>, IBelongsTo<Tenant>   // ✓
 {
     public BelongsTo<Supply> Supply { get; private set; }
 }
@@ -5944,3 +5947,44 @@ Func<Task<string>> read = () => Workbooks.Ping();    // ✓ the call inside the 
 ```
 
 **Fix:** call the method inside a lambda. `nameof(Workbooks.Ping)` is no delegate and says nothing.
+
+## RASK365
+
+**A retired storage marker: the property is the declaration** · Error · quick-fix (Info for a stamp's setter)
+
+No marker interface says what a table stores any more:
+
+- **`IVersioned`** — every aggregate has a `Version` concurrency token. A migration adds it to a table that had none, its
+  rows starting at 1, as a new row does. An entry comes checked — `X.Rename(id, version, …)`, what a form calls — and
+  unchecked — `X.Rename(id, …)`, for a job or a handler, which saves the aggregate as it now stands.
+- **`IHasTimestamps`, `IHasCreatedAt`, `IHasUpdatedAt`** — a declared `public Timestamp CreatedAt { get; }` /
+  `public Timestamp UpdatedAt { get; }` is the column, and Rask stamps it on save: `CreatedAt` when the row is added,
+  `UpdatedAt` whenever a save changes it. Nothing is inherited from `Entity<TId>` any more. Any accessibility works; a
+  private or protected stamp is stamped all the same, and is on no read face.
+- **`IInfrastructure`** — Rask knows its own plumbing tables (outbox, jobs, mail, sessions, passkeys, stored files,
+  cache, push subscribers). A table of the app's that is truly plumbing is not an aggregate, so it needs no marker.
+
+The interfaces are gone from Rask.Data (`IInfrastructure` is internal to it), so the name binds to nothing — CS0246
+(CS0122) beside this — and is matched as written; an app's own interface of the same name is left alone.
+
+```csharp
+public sealed class Product : Aggregate<ProductId>, IHasTimestamps, IVersioned, IDeletable   // ⛔ RASK365 (twice)
+
+public sealed class Product : Aggregate<ProductId>, IDeletable                              // ✓
+{
+    public Timestamp CreatedAt { get; }
+    public Timestamp UpdatedAt { get; }
+}
+```
+
+A stamp declared with a setter is a suggestion (Info): Rask alone writes a stamp, through its backing field, so nothing
+else should be able to.
+
+```csharp
+public Timestamp CreatedAt { get; private set; }   // ℹ RASK365
+public Timestamp CreatedAt { get; }                // ✓
+```
+
+**Fix:** **quick-fix available** — takes the marker off, declares the stamps a timestamp marker asked for where the
+class has none (named `Timestamp`, or `Rask.Values.Timestamp` in a file with no `using Rask.Values;`), and takes a
+stamp's setter off; **Fix all** does a document, a project or the solution.

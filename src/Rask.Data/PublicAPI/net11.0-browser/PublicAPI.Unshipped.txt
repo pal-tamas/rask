@@ -34,13 +34,10 @@ Rask.Data.ConventionRegistry
 Rask.Data.Db
 Rask.Data.DomainEventInterceptor
 Rask.Data.Entity<TId>
-Rask.Data.Entity<TId>.CreatedAt.get -> Rask.Values.Timestamp!
 Rask.Data.Entity<TId>.Entity() -> void
 Rask.Data.Entity<TId>.Equals(Rask.Data.Entity<TId>? other) -> bool
 Rask.Data.Entity<TId>.Id.get -> TId
 Rask.Data.Entity<TId>.Id.set -> void
-Rask.Data.Entity<TId>.Stamp(Rask.Values.Timestamp! at) -> void
-Rask.Data.Entity<TId>.UpdatedAt.get -> Rask.Values.Timestamp!
 Rask.Data.FullText
 Rask.Data.FullTextQueryableExtensions
 Rask.Data.FullTextSearchBuilderExtensions
@@ -87,15 +84,12 @@ Rask.Data.RecordedTransaction.ManyAggregates.get -> string?
 Rask.Data.RecordedTransaction.ManyAggregates.init -> void
 Rask.Data.RecordedTransaction.RecordedTransaction(System.Collections.Generic.IReadOnlyList<string!>! Aggregates, string? ManyAggregates) -> void
 Rask.Data.TraitSet
-Rask.Data.TraitSet.Broadcast = 256 -> Rask.Data.TraitSet
 Rask.Data.TraitSet.Created = 1 -> Rask.Data.TraitSet
-Rask.Data.TraitSet.CreateModel = 8 -> Rask.Data.TraitSet
 Rask.Data.TraitSet.Deletable = 32 -> Rask.Data.TraitSet
 Rask.Data.TraitSet.None = 0 -> Rask.Data.TraitSet
 Rask.Data.TraitSet.PerTenant = 128 -> Rask.Data.TraitSet
 Rask.Data.TraitSet.SoftDelete = 64 -> Rask.Data.TraitSet
 Rask.Data.TraitSet.Updated = 2 -> Rask.Data.TraitSet
-Rask.Data.TraitSet.UpdateModel = 16 -> Rask.Data.TraitSet
 Rask.Data.TraitSet.Versioned = 4 -> Rask.Data.TraitSet
 Rask.Data.TransactionRecording
 Rask.Data.TransactionRecording.Dispose() -> void
@@ -536,17 +530,8 @@ Rask.Data.ModelQuery<TEntity>.Choices<TKey>(System.Linq.Expressions.Expression<S
 static Rask.Data.CurrentRows.UseTenant<TAggregate, TRead, TKey, TValue>(System.Func<TKey, System.Linq.Expressions.Expression<System.Func<TRead!, bool>!>!>! byKey, System.Func<TRead!, TKey>! keyOf, System.Func<TValue, TKey>! wrap, System.Func<TKey, TValue>! unwrap) -> void
 static Rask.Data.CurrentRows.UseUser<TAggregate, TRead, TKey, TValue>(System.Func<TKey, System.Linq.Expressions.Expression<System.Func<TRead!, bool>!>!>! byKey, System.Func<TRead!, TKey>! keyOf, System.Func<TValue, TKey>! wrap, System.Func<TKey, TValue>! unwrap) -> void
 Rask.Data.IBelongsTo<TTenant>
-Rask.Data.IBroadcasts
 Rask.Data.IDeletable
-Rask.Data.IHasCreateForm
-Rask.Data.IHasCreatedAt
-Rask.Data.IHasForm
-Rask.Data.IHasTimestamps
-Rask.Data.IHasUpdateForm
-Rask.Data.IHasUpdatedAt
-Rask.Data.IInfrastructure
 Rask.Data.ISoftDeletes
-Rask.Data.IVersioned
 static Rask.Data.ConventionRegistry.DeclareTenant(System.Type! entity, System.Type! tenant) -> void
 Rask.Data.HasMany<TChild>
 Rask.Data.HasMany<TChild>.HasMany() -> void

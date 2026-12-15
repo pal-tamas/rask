@@ -39,8 +39,11 @@ public sealed partial class DataPage(NotesReady ready) : Component
     }
 }
 
-public sealed class Note : Aggregate<Guid>, IHasTimestamps, IVersioned
+public sealed class Note : Aggregate<Guid>
 {
+    public Timestamp CreatedAt { get; }
+    public Timestamp UpdatedAt { get; }
+
     [MaxLength(120)]
     public string Title { get; private set; } = "";
 

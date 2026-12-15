@@ -7,9 +7,9 @@ richer than a create, an update or a delete is EF Core exactly as you know it.
 
 - **`Aggregate<TId>` and `Entity<TId>`**: domain-driven design's building blocks as base classes. An entity carries
   `Id`; an aggregate adds domain events. Everything else is a **trait** the class says, an interface beside the base read like a sentence, in any order —
-  `Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdatable, IDeletable` is the CRUD shape `rask new` scaffolds: `IHasTimestamps`
-  (or `IHasCreatedAt` / `IHasUpdatedAt`), `IVersioned`, `IUpdatable`, `IDeletable` or `ISoftDeletes`,
-  `IBelongsTo<Tenant>`. A bare `Aggregate<Guid>` has none of them. A source generator finds every one and
+  `Aggregate<Guid>, IUpdatable, IDeletable` is the CRUD shape `rask new` scaffolds: `IUpdatable`, `IDeletable` or
+  `ISoftDeletes`, `IBelongsTo<Tenant>`. The stamps are declared, not said (`public Timestamp CreatedAt { get; }`,
+  `UpdatedAt`, get-only), and every aggregate has a `Version`. A bare `Aggregate<Guid>` has no stamps and no `Delete`. A source generator finds every one and
   builds the model, so nothing is scanned or reflected and a trimmed publish cannot quietly drop a table.
 - **Value objects that compare by value**: a record, a record struct, or a class on `ValueObject` an entity holds maps as an
   EF **complex type**, columns on the owner's row. **Strongly-typed ids** get a generated value converter with
@@ -27,7 +27,7 @@ richer than a create, an update or a delete is EF Core exactly as you know it.
 - **Writes off the type**: `Product.Create(…)`, `Product.Update(id, version, …)`, `Product.Update(id, p => …)`, each
   operation's entry by its name, `Product.New(…)` then `product.Save()`, and `Product.Delete(id, version)`, which removes
   the row under `IDeletable` (or stamps `DeletedAt` under `ISoftDeletes`; with neither there is no delete at all). The
-  id is never a form's field; a stale `Version` is refused (`IVersioned`). Each takes an optional `DbContext` to join a
+  id is never a form's field; a stale `Version` is refused (each entry also has an unchecked overload without one, for jobs and event handlers). Each takes an optional `DbContext` to join a
   caller's transaction.
 - **Find, change, Save**: `var order = await Order.Find(id);` loads the aggregate whole (a filtered query by key,
   so a soft-deleted row is not found: `NotFound` (404), or `null` from `FindOrDefault(id)`), `order.Ship(…)` runs its rule, `await order.Save()` writes only what changed,
@@ -57,8 +57,11 @@ richer than a create, an update or a delete is EF Core exactly as you know it.
 ## Use
 
 ```csharp
-public sealed class Product : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdatable, IDeletable
+public sealed class Product : Aggregate<Guid>, IUpdatable, IDeletable
 {
+    public Timestamp CreatedAt { get; }
+    public Timestamp UpdatedAt { get; }
+
     [Required, MaxLength(200)]
     public string Name { get; private set; } = "";
     public Money Price { get; private set; } = new(0m, "EUR");
@@ -115,7 +118,7 @@ the whole of opting out at the app level.
 
 A delete, `db.Remove(product)`, removes the row — or, for an aggregate that names
 `ISoftDeletes`, stamps `DeletedAt` so the row drops out of queries (a test sees it with `X.IgnoreQueryFilters()`,
-Rask.Testing.Data); a save of an `IVersioned` aggregate against a stale `Version` throws
+Rask.Testing.Data); a save of an aggregate against a stale `Version` throws
 `DbUpdateConcurrencyException`; and any `IEvent` raised on the aggregate is published after the change
 commits.
 

@@ -11,8 +11,11 @@ namespace Rask.UiTests.Live;
 using static Rask.UiTests.Markup;
 
 /// <summary>Referenced by a table the model does not map, and says what a refused delete means.</summary>
-public sealed class Hitch : Aggregate<int>, IHasTimestamps, IVersioned, IDeletable
+public sealed class Hitch : Aggregate<int>, IDeletable
 {
+    public global::Rask.Values.Timestamp CreatedAt { get; }
+    public global::Rask.Values.Timestamp UpdatedAt { get; }
+
     public const string InUse = "This is still in use, so it cannot be deleted. Delete or change what refers to it first.";
 
     private Hitch() { }

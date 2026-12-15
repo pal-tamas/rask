@@ -36,8 +36,11 @@ public sealed partial record UnitPrice(decimal Value) : Number(Value, Min: 0, Ma
 
 public sealed partial record StockLevel(long Value) : Integer(Value, Min: 0);
 
-public sealed class Product : Aggregate<ProductId>, IHasTimestamps, IVersioned, IUpdatable, IDeletable
+public sealed class Product : Aggregate<ProductId>, IUpdatable, IDeletable
 {
+    public Timestamp CreatedAt { get; }
+    public Timestamp UpdatedAt { get; }
+
     public ProductName Name { get; private set; }
 
     public UnitPrice Price { get; private set; }
@@ -90,11 +93,16 @@ precision and the form's input its `maxlength`, `min` and `step`. Rask generates
 
 **The aggregate.** `Aggregate<ProductId, …>` comes from [Rask.Data](../domain.md). An **aggregate** is the unit your
 app loads, changes and saves as one. Deriving from it is all the mapping there is — no `DbSet`, no configuration
-class, no registration. The key comes first, and every name after it is a **trait** the table opts into:
+class, no registration. The key comes first, and every name after it is a **trait** the table opts into. Two things
+need no trait:
 
-- **`IHasTimestamps`** adds `CreatedAt` / `UpdatedAt`, stamped on every save.
-- **`IVersioned`** adds `Version`, a concurrency token bumped on every save. It is what stops two people editing the
+- **`CreatedAt` / `UpdatedAt`** are declared as properties (`public Timestamp CreatedAt { get; }`, with no setter) and
+  Rask stamps them when the row is added and on every save that changes it.
+- **`Version`** is on every aggregate: a concurrency token bumped on every save. It is what stops two people editing the
   same product from silently overwriting each other — section 5 proves it.
+
+The trait this one says:
+
 - **`IDeletable`** generates `Product.Delete(id, version)`. An aggregate whose deleted rows must stay recoverable names
   `ISoftDeletes` instead ([choosing what a table carries](../domain.md#choosing-what-a-table-carries)).
 

@@ -7,7 +7,7 @@ namespace Rask.Batteries.Generators.Tests;
 public class UpdateThroughOperationAnalyzerTests
 {
     // The generated surface, written by hand: the Update the model writes and the entry the operation generator gives.
-    internal static string Source(string work, string traits = ", IVersioned", string version = "int version, ") => $$"""
+    internal static string Source(string work, string traits = "", string version = "int version, ") => $$"""
         using System;
         using System.CodeDom.Compiler;
         using System.Threading;
@@ -87,15 +87,6 @@ public class UpdateThroughOperationAnalyzerTests
         Assert.Empty(diagnostics);
     }
 
-    [Fact]
-    public async Task An_aggregate_with_no_version_is_told_to_call_its_entry_with_none()
-    {
-        var source = Source("await Supply.Update(id, s => s.Rename(name));", traits: "", version: "");
-
-        var diagnostics = await ModelStateAnalyzerHarness.RunAsync(new UpdateThroughOperationAnalyzer(), source);
-
-        Assert.False(Assert.Single(diagnostics).Properties.ContainsKey(UpdateThroughOperationAnalyzer.VersionProperty));
-    }
 
     [Fact]
     public async Task An_app_that_sets_RaskStrict_is_warned_about_an_update_that_bypasses_an_entry()

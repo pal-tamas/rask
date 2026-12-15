@@ -11,8 +11,9 @@ public sealed partial record UnitPrice(decimal Value)
 
 // The aggregate is the table, and each method is one write.
 public sealed class Product
-    : Aggregate<ProductId>, IHasTimestamps, IVersioned, IDeletable
+    : Aggregate<ProductId>, IDeletable
 {
+    public Timestamp CreatedAt { get; }  // stamped by Rask
     public ProductName Name { get; private set; }
     public UnitPrice Price { get; private set; }
     public bool Discontinued { get; private set; }

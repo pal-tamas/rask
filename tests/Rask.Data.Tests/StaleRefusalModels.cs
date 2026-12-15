@@ -6,7 +6,7 @@ namespace Rask.Data.Tests;
 
 // An accounting period as Eszaf keeps one: closed once, kept once closed, soft-deleted (StaleRefusalTests). Two screens
 // read at the same version both press Close; the second is answered by the step itself on the fresh period.
-public sealed partial class Fiscal : Aggregate<Guid>, IVersioned, ISoftDeletes
+public sealed partial class Fiscal : Aggregate<Guid>, ISoftDeletes
 {
     private Fiscal() { } // EF materialization
 

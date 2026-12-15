@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 namespace Rask.Data.Tests;
 
 /// <summary>A tenant's driver, holding one card the tenant hands out once: its rule names the driver who holds it.</summary>
-public sealed partial class CardHolder : Aggregate<Guid>, IVersioned, IBelongsTo<GuidShop>
+public sealed partial class CardHolder : Aggregate<Guid>, IBelongsTo<GuidShop>
 {
     private CardHolder() { } // EF materialization
 

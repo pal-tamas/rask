@@ -17,8 +17,14 @@ namespace Rask.WebPush;
 /// (<see cref="WebPushResult.ShouldDelete" />), and deleted — refused or past <see cref="ExpiresAt" /> — by its own
 /// <c>b.Prune(…)</c>, <c>Prune:PushSubscriber</c>, daily at 03:00.
 /// </remarks>
-public sealed class PushSubscriber : Aggregate<Guid>, IHasTimestamps, IInfrastructure
+public sealed class PushSubscriber : Aggregate<Guid>, IInfrastructure
 {
+    /// <summary>When the row was added: stamped by Rask on save, or by this package where it writes the row itself.</summary>
+    public Timestamp CreatedAt { get; private set; } = TimestampColumn.Unset;
+
+    /// <summary>When the row last changed: stamped by Rask on every save that changes it.</summary>
+    public Timestamp UpdatedAt { get; private set; } = TimestampColumn.Unset;
+
     /// <summary>The push service URL a message is POSTed to. Unique: a browser that subscribes again replaces its row.</summary>
     public string Endpoint { get; internal set; } = "";
 
@@ -67,7 +73,13 @@ public sealed class PushSubscriber : Aggregate<Guid>, IHasTimestamps, IInfrastru
 
         // This battery can be pointed at any DbContext, Rask interceptors or not, so the row records its own
         // time and tenant rather than hoping something else will.
-        Stamp(Timestamp.Create(now));
+        var at = Timestamp.Create(now);
+        if (TimestampColumn.IsUnset(CreatedAt))
+        {
+            CreatedAt = at;
+        }
+
+        UpdatedAt = at;
         TenantId = TenantInFlight.Key;
     }
 }

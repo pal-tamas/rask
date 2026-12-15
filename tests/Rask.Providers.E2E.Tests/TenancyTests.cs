@@ -3,8 +3,11 @@ using Microsoft.EntityFrameworkCore;
 namespace Rask.Providers.E2E.Tests;
 
 /// <summary>A tenant-scoped aggregate: <c>IBelongsTo&lt;Agency&gt;</c>, nothing else configured.</summary>
-public sealed class Ledger : Aggregate<Guid>, IHasTimestamps, IVersioned, IDeletable, IBelongsTo<Agency>
+public sealed class Ledger : Aggregate<Guid>, IDeletable, IBelongsTo<Agency>
 {
+    public global::Rask.Values.Timestamp CreatedAt { get; }
+    public global::Rask.Values.Timestamp UpdatedAt { get; }
+
     private Ledger() { }
 
     public string Reference { get; private set; } = "";
@@ -13,8 +16,11 @@ public sealed class Ledger : Aggregate<Guid>, IHasTimestamps, IVersioned, IDelet
 }
 
 /// <summary>A table whose tenants are numbered: the declared property's type is the column's.</summary>
-public sealed class Depot : Aggregate<int>, IHasTimestamps, IVersioned, IDeletable, IBelongsTo<Agency>
+public sealed class Depot : Aggregate<int>, IDeletable, IBelongsTo<Agency>
 {
+    public global::Rask.Values.Timestamp CreatedAt { get; }
+    public global::Rask.Values.Timestamp UpdatedAt { get; }
+
     private Depot() { }
 
     public int? TenantId { get; private set; }
@@ -28,8 +34,11 @@ public sealed class Depot : Aggregate<int>, IHasTimestamps, IVersioned, IDeletab
 /// The shape the accounts table has: a NULLABLE tenant inside a unique index. This is the one the providers
 /// disagree about, so it is modelled here rather than only reasoned about.
 /// </summary>
-public sealed class Member : Aggregate<Guid>, IHasTimestamps, IVersioned, IDeletable
+public sealed class Member : Aggregate<Guid>, IDeletable
 {
+    public global::Rask.Values.Timestamp CreatedAt { get; }
+    public global::Rask.Values.Timestamp UpdatedAt { get; }
+
     private Member() { }
 
     public string Email { get; private set; } = "";

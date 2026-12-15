@@ -11,8 +11,11 @@ public class ChildOfTwoRootsGeneratorTests
         using Rask.Data;
         namespace Fleet;
 
-        public sealed class Driver : Aggregate<string>, IHasTimestamps, IVersioned, IDeletable, IBelongsTo<GuidTenant>
+        public sealed class Driver : Aggregate<string>, IDeletable, IBelongsTo<GuidTenant>
         {
+            public global::Rask.Values.Timestamp CreatedAt { get; }
+            public global::Rask.Values.Timestamp UpdatedAt { get; }
+
             private readonly List<Chip> _chips = [];
             private Driver() { }
             public Guid? TenantId { get; private set; }
@@ -20,8 +23,11 @@ public class ChildOfTwoRootsGeneratorTests
             public IReadOnlyList<Chip> Chips => _chips;
         }
 
-        public sealed class Vehicle : Aggregate<string>, IHasTimestamps, IVersioned, IDeletable
+        public sealed class Vehicle : Aggregate<string>, IDeletable
         {
+            public global::Rask.Values.Timestamp CreatedAt { get; }
+            public global::Rask.Values.Timestamp UpdatedAt { get; }
+
             private readonly List<Chip> _chips = [];
             private Vehicle() { }
             public string Plate { get; private set; } = "";
@@ -69,8 +75,11 @@ public class ChildOfTwoRootsGeneratorTests
             using Rask.Data;
             namespace Rounds;
 
-            public sealed class Tour : Aggregate<Guid>, IHasTimestamps, IVersioned, IDeletable, IBelongsTo<GuidTenant>
+            public sealed class Tour : Aggregate<Guid>, IDeletable, IBelongsTo<GuidTenant>
             {
+                public global::Rask.Values.Timestamp CreatedAt { get; }
+                public global::Rask.Values.Timestamp UpdatedAt { get; }
+
                 private readonly List<Drop> _drops = [];
                 private Tour() { }
                 public IReadOnlyList<Drop> Drops => _drops;

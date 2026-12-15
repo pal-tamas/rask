@@ -18,8 +18,14 @@ namespace Rask.Auth;
 /// creates and ends sessions; an app does not.
 /// </para>
 /// </remarks>
-public sealed class Session : Aggregate<Guid>, IHasTimestamps, IVersioned, ISoftDeletes, IInfrastructure
+public sealed class Session : Aggregate<Guid>, ISoftDeletes, IInfrastructure
 {
+    /// <summary>When the row was added: stamped by Rask on save, through its backing field.</summary>
+    public Timestamp CreatedAt { get; } = TimestampColumn.Unset;
+
+    /// <summary>When the row last changed: stamped by Rask on every save that changes it.</summary>
+    public Timestamp UpdatedAt { get; } = TimestampColumn.Unset;
+
     /// <summary>The signed-in user.</summary>
     public Guid UserId { get; private set; }
 

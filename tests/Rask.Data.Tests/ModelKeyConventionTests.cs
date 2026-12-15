@@ -5,8 +5,11 @@ namespace Rask.Data.Tests;
 
 // A Guid-keyed entity, given its id where it is built (RASK239), saved the way a domain operation saves — through a
 // context. A Guid key left empty is a state nothing can build any more, so no test asks for its refusal.
-public sealed class Voucher : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdatable, IDeletable
+public sealed class Voucher : Aggregate<Guid>, IUpdatable, IDeletable
 {
+    public global::Rask.Values.Timestamp CreatedAt { get; }
+    public global::Rask.Values.Timestamp UpdatedAt { get; }
+
     private Voucher() { }
 
     public string Code { get; private set; } = "";

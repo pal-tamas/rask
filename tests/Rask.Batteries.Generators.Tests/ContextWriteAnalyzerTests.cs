@@ -16,7 +16,7 @@ public class ContextWriteAnalyzerTests
         using Rask.Data;
         namespace Shop;
         public sealed class FactAttribute : Attribute;
-        public sealed partial class Product : Aggregate<Guid>, IVersioned
+        public sealed partial class Product : Aggregate<Guid>
         {
             private Product() { }
             public string Name { get; private set; } = "";

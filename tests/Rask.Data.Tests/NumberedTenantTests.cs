@@ -28,8 +28,11 @@ public sealed class Destination : Aggregate<int>, IUpdatable, IDeletable, IBelon
 }
 
 /// <summary>The same with a <c>long</c> tenant, and a child that keeps the tenant in its own column.</summary>
-public sealed class Waybill : Aggregate<long>, IHasTimestamps, IVersioned, IDeletable, IBelongsTo<GuidShop>
+public sealed class Waybill : Aggregate<long>, IDeletable, IBelongsTo<GuidShop>
 {
+    public global::Rask.Values.Timestamp CreatedAt { get; }
+    public global::Rask.Values.Timestamp UpdatedAt { get; }
+
     private readonly List<WaybillLine> _lines = [];
 
     private Waybill() { }

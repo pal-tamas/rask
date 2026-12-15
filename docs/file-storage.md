@@ -192,7 +192,7 @@ the aggregate as an **`Attachment`**, and the row and the file are one write wit
 ```csharp
 public sealed partial record RegistrationScan(Upload File) : FileValue(File, MaxSize: 10.Megabytes, Types: [".pdf", ".jpg"]);
 
-public sealed partial class Vehicle : Aggregate<VehicleId>, IBelongsTo<Tenant>, IVersioned
+public sealed partial class Vehicle : Aggregate<VehicleId>, IBelongsTo<Tenant>
 {
     public Attachment? Registration { get; private set; }
 

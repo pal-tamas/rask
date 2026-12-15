@@ -40,8 +40,11 @@ the save, the transaction, the check that a field is valid — is Rask's. There 
 public sealed partial record ProductName(string Value) : Text(Value, MaxLength: 200);    // a value object: one line
 public sealed partial record UnitPrice(decimal Value) : Number(Value, Min: 0, Scale: 2);
 
-public sealed class Product : Aggregate<ProductId>, IHasTimestamps, IVersioned, IDeletable   // ProductId: generated
+public sealed class Product : Aggregate<ProductId>, IDeletable   // ProductId: generated
 {
+    public Timestamp CreatedAt { get; }
+    public Timestamp UpdatedAt { get; }
+
     public ProductName Name { get; private set; }
     public UnitPrice Price { get; private set; }
     public bool Discontinued { get; private set; }
@@ -124,15 +127,15 @@ and one with no id yet (an integer key before its insert) is equal only to itsel
 | `Entity<TId>` | Something with identity inside an aggregate, such as an order's line | Its table, and the rows its parent's form carries ([below](#children)); it is loaded, saved and deleted with its aggregate |
 | a `record` or a `record struct` it holds | A value object: `Money`, `Address`, `Email` | Columns on the owner's row ([below](#value-objects)) |
 
-`Aggregate<TId>` derives from `Entity<TId>`, and the framework's columns are the ones the class says. They are
-real properties with private setters, so a screen can show them and a query can sort by them, while only the
-framework writes them:
+`Aggregate<TId>` derives from `Entity<TId>`, and the framework's columns are the ones the class declares (`Version`
+and the key are the exception: every aggregate has them). They are real properties with no public setter, so a
+screen can show them and a query can sort by them, while only the framework writes them:
 
 | Property | Declared on | Effect |
 |-----------|--------|--------|
 | `Id` | `Entity<TId>` | The key. A `Guid` (or a typed id over one) is assigned in the factory — [the default](#choosing-the-key-a-typed-id-over-a-guid); an integer (or a typed id over one) is the store's identity. A `[Key]` on another member is [RASK143](diagnostics.md#rask143). |
-| `CreatedAt`, `UpdatedAt` | `Entity<TId>` | **With [`IHasTimestamps`](#choosing-what-a-table-carries)** (or `IHasCreatedAt` / `IHasUpdatedAt` for one). Stamped (UTC) on insert and on every update. |
-| `Version` | `Aggregate<TId>` | **With [`IVersioned`](#choosing-what-a-table-carries).** The optimistic-concurrency token, bumped on every update. |
+| `CreatedAt`, `UpdatedAt` | declared on the class | **When you declare them:** `public Timestamp CreatedAt { get; }`. Stamped (UTC) when the row is added and on every save that changes it. Nothing is inherited. See [stamps](#timestamps-by-declaration). |
+| `Version` | `Aggregate<TId>` | **On every aggregate.** The optimistic-concurrency token, bumped on every save that changes the row. See [the version](#the-version-on-every-aggregate). |
 | `DeletedAt` | `Aggregate<TId>` | **With [`ISoftDeletes`](#choosing-what-a-table-carries).** The generated `Delete` stamps it instead of removing the row. |
 
 ```csharp
@@ -1030,8 +1033,11 @@ nothing declares `OrderId`. Nothing writes `Id = …`: `new Order { Reference = 
 the stored one over it when it loads a row.
 
 ```csharp
-public sealed class Order : Aggregate<OrderId>, IHasTimestamps, IVersioned
+public sealed class Order : Aggregate<OrderId>
 {
+    public Timestamp CreatedAt { get; }
+    public Timestamp UpdatedAt { get; }
+
     public static Order Place(string reference)
     {
         var order = new Order { Reference = reference };
@@ -1156,7 +1162,7 @@ the whole graph all cross the border freely; keeping one aggregate per transacti
 Declare the reference as a plain property with a private setter, on an entity — an aggregate or one of its children:
 
 ```csharp
-public sealed class Fueling : Aggregate<FuelingId>, IVersioned
+public sealed class Fueling : Aggregate<FuelingId>
 {
     public BelongsTo<Vehicle>? Vehicle { get; private set; }   // optional: the fueling may name no vehicle
     public BelongsTo<Driver> FilledBy { get; private set; }    // required
@@ -1407,8 +1413,11 @@ empty collection expression `= []` — nothing else is configured, and no EF `Ha
 generation is written anywhere:
 
 ```csharp
-public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdatable, IDeletable
+public sealed class Order : Aggregate<Guid>, IUpdatable, IDeletable
 {
+    public Timestamp CreatedAt { get; }
+    public Timestamp UpdatedAt { get; }
+
     public string Reference { get; private set; } = "";
 
     public HasMany<OrderLine> Lines { get; } = [];
@@ -1482,7 +1491,7 @@ generated one takes the children as rows of a generated `{Child}Row` and does th
 `accepts_nested_attributes_for` does ([a generated Create and Update](#a-generated-create-and-update)):
 
 ```csharp
-public sealed class Supply : Aggregate<SupplyId>, IVersioned, IUpdatable
+public sealed class Supply : Aggregate<SupplyId>, IUpdatable
 {
     public HasMany<SupplyPart> Parts { get; } = [];
 }
@@ -1561,7 +1570,7 @@ var heavy = await OrderLine.Where(l => l.Quantity > 10 && l.Order.Reference.Star
 ```
 
 **A change to any part is a change to the whole.** A line's quantity moving stamps the order's `UpdatedAt` and
-bumps its `Version` (it says `IHasTimestamps` and `IVersioned`), so the version a caller read stops being current — which is what makes the aggregate, and
+bumps its `Version` (it declares `UpdatedAt`; `Version` is on every aggregate), so the version a caller read stops being current — which is what makes the aggregate, and
 not the row, the unit of concurrency:
 
 ```csharp
@@ -1627,11 +1636,13 @@ await db.SaveChangesAsync(ct);   // ✗ 'OrderLine' was changed on its own … l
 **Timestamps are the aggregate's**, like its tenant. A child has no `CreatedAt` or `UpdatedAt` — not in its
 table, not on `OrderLineRead`, never stamped — and the root's `UpdatedAt` moves whenever any of its children is
 added, changed or removed, so it means "anything in this order changed". A child whose table does carry them
-says the trait, and keeps them — the timestamps and `ISoftDeletes` are the only traits an `Entity` says:
+declares them, and keeps them — the timestamps and `ISoftDeletes` are the only things an `Entity` says:
 
 ```csharp
-public sealed class OrderLine : Entity<Guid>, IHasTimestamps   // this child table has CreatedAt and UpdatedAt
+public sealed class OrderLine : Entity<Guid>   // this child table has CreatedAt and UpdatedAt
 {
+    public Timestamp CreatedAt { get; }
+    public Timestamp UpdatedAt { get; }
 }
 ```
 
@@ -1779,7 +1790,7 @@ Laravel's `$company->teaors()->sync($ids)` and Rails' `company.teaor_ids = ids`.
 ([RASK309](diagnostics.md#rask309)): the aggregate changes it one line at a time, through its own verbs:
 
 ```csharp
-public sealed class Report : Aggregate<int>, IVersioned
+public sealed class Report : Aggregate<int>
 {
     public HasMany<ReportLine> Lines { get; } = [];
 
@@ -1914,7 +1925,7 @@ elements, and anything holding the list can change it under the value object's f
 collection expression makes one, and a new list replaces it:
 
 ```csharp
-public sealed class Tenant : Aggregate<TenantId>, IVersioned
+public sealed class Tenant : Aggregate<TenantId>
 {
     public ValueList<CategoryCode> Codes { get; private set; } = [];     // a JSON column, as IReadOnlyList<T> is
 
@@ -1973,7 +1984,7 @@ encryption code in the app:
 public sealed partial record UserPassword(string Value) : Password(Value, MaxLength: 64, New: true);   // one-way hash
 public sealed partial record AmnisApiKey(string Value) : Secret;                                      // encrypted, readable by code
 
-public sealed partial class User : Aggregate<UserId>, IVersioned
+public sealed partial class User : Aggregate<UserId>
 {
     public UserName Name { get; private set; } = null!;
     public UserPassword Password { get; private set; } = null!;   // not nullable: can only be replaced
@@ -2024,7 +2035,7 @@ a **file value object**, declared like a `Text` with its rules as the base's arg
 ```csharp
 public sealed partial record InvoiceScan(Upload File) : FileValue(File, MaxSize: 10.Megabytes, Types: [".pdf", ".jpg", ".jpeg"]);
 
-public sealed partial class Invoice : Aggregate<InvoiceId>, IVersioned
+public sealed partial class Invoice : Aggregate<InvoiceId>
 {
     public Attachment? Scan { get; private set; }
 
@@ -2131,7 +2142,7 @@ that declares **no factory** gets a `Create`, and one that says **`IUpdatable`**
 `Update`, both generated from what it stores, and both entries like any other: `New`, the dry run, the aggregate's `[Authorize]` and `Form.For`.
 
 ```csharp
-public sealed class Truck : Aggregate<TruckId>, IVersioned, IUpdatable, IDeletable
+public sealed class Truck : Aggregate<TruckId>, IUpdatable, IDeletable
 {
     [Required, StringLength(20)] public string Plate { get; private set; } = "";
     public int Axles { get; }
@@ -2214,7 +2225,7 @@ Rask writes beside the aggregate (`SupplyOperations`), so the aggregate needs no
 
 ```csharp
 [Authorize(Roles = Roles.Admin)]                                                            // every write, unless one says otherwise
-public sealed class Supply : Aggregate<SupplyId>, IVersioned, IUpdatable, IDeletable, IBelongsTo<Tenant>
+public sealed class Supply : Aggregate<SupplyId>, IUpdatable, IDeletable, IBelongsTo<Tenant>
 {
     [Authorize(Roles = Roles.Buyer)]
     private static Supply Create(CompanyId company, SupplyDetails details, IReadOnlyList<SupplyPartSpec> parts) => …;   // the factory
@@ -2258,7 +2269,7 @@ if (await Current.IsAuthorized(supply, nameof(Supply.SetOpening))) { … }   // 
   `Find(id, version)` (a save since is refused as the form's whole-form failure), its policy asked of what was found,
   the method, and `Save()`, which asks the aggregate's [rules](#what-every-save-asks). A refusal
   anywhere — a stale version (`Stale`), a rule (`UnprocessableContent`), a `Conflict` the method throws — rolls the
-  whole operation back and reaches the caller as that exception, which a form shows. An aggregate that is not `IVersioned` takes no `version`.
+  whole operation back and reaches the caller as that exception, which a form shows. The checked entry takes the `version`; the [unchecked one](#the-version-on-every-aggregate) does not.
 - **The ids it is handed are asked first.** A parameter that is another aggregate's [typed id](#strongly-typed-ids) —
   `VehicleId vehicle`, `IReadOnlyList<ProductId> products`, the `TankId` of each row of a list — is asked before the step
   runs: one query per aggregate they name, through its tenant's and soft delete's filters, and a failure under the
@@ -2297,7 +2308,7 @@ if (await Current.IsAuthorized(supply, nameof(Supply.SetOpening))) { … }   // 
   stale-version refusal as `Find(id, version)`), and refuses a lock outside a `Db.Transaction`, which would hold
   nothing.
 - **A job or an event handler, which read no version:** `await Supply.Update(id, details, parts)` — the same entry
-  without the `version`, generated beside it for an `IVersioned` aggregate — loads the aggregate as it now stands and
+  without the `version`, generated beside it for every aggregate — loads the aggregate as it now stands and
   runs the operation on that, its roles and rules asked as ever. It is the system actor's call (a rematch, an
   ingest), never a form's: a person changes what they read. An operation whose first parameter takes a number
   (`Book(int seats)`) gets none, since `Supply.Book(id, 3)` would read both ways — pass the version it loaded.
@@ -2319,7 +2330,7 @@ comma-separated. A catalog row every tenant reads but only an administrator chan
 
 ```csharp
 [Authorize(Roles = Roles.Admin)]                    // Create, Update, Delete, every step, every save
-public sealed class Supplier : Aggregate<SupplierId>, IVersioned, IUpdatable, IDeletable
+public sealed class Supplier : Aggregate<SupplierId>, IUpdatable, IDeletable
 {
     [Authorize(Roles = Roles.Customer)]             // …but a customer rates it
     public void Rate(Stars stars) { … }
@@ -2475,11 +2486,10 @@ writes what changed since — it never reads the row again.
   insert too, refused by the key: `Find` it and change it instead.
 - **Children are written by id.** A child you added is inserted, one you removed is deleted, one you changed is
   updated.
-- **Changed underneath is refused, never written over.** The `Version` compared is the one `Find` read, so on a
-  `IVersioned` aggregate a save after someone else's — or after a soft delete, which bumps it — is refused with the
+- **Changed underneath is refused, never written over.** The `Version` compared is the one `Find` read, so on an
+  aggregate a save after someone else's — or after a soft delete, which bumps it — is refused with the
   whole-form `Stale` (a `Conflict`, 409). So is a save whose row, or a changed child's, has been deleted outright: nothing is
-  silently re-inserted. An aggregate with no `Version` that says `ISoftDeletes` is asked first whether its row is
-  still there (by its key alone — one small SELECT), and is `NotFound` when it is not.
+  silently re-inserted.
 - **The domain is asked first** — the changed properties' attributes, `Saving()`, `Creating()`, `Updating(changed)`, `Deleting()` — and a save
   it refuses is an `UnprocessableContent` (`Saving()`, `Creating()`, `Updating(changed)`) or an `InUse` (`Deleting()`) with nothing written, stamped or versioned
   ([what every save asks](#what-every-save-asks)).
@@ -2492,8 +2502,7 @@ writes what changed since — it never reads the row again.
   { file.Delete(); await file.Save(); }`. `Delete()` marks it and the save deletes it, its `Deleting()` asked then.
   Like Rails' `record.destroy` and Laravel's `$model->delete()` it works from what `Find` read, with no
   read first: an aggregate that says `ISoftDeletes` is stamped, any other has its row and its children removed. The
-  `Version` read is compared, so a row changed or deleted since is the same whole-form refusal (an unversioned
-  soft-deleting one is asked by its key first, `NotFound` when gone); one never saved is
+  `Version` read is compared, so a row changed or deleted since is the same whole-form refusal; one never saved is
   `InvalidOperationException`. It takes `db:` like `Save`, and inside `Db.Transaction` it is written in the
   transaction — a rollback leaves the row and its children, and its events go out after the commit. The static
   `QueuedFile.Delete(id)` stays, and loads the row first.
@@ -2509,7 +2518,7 @@ Every save — `Save()`, `Update(id, apply)`, an entry such as `Create(…)`, `D
 domain before anything is written. A rule is written once, on the aggregate, and holds however the row is changed:
 
 ```csharp
-public sealed class Voyage : Aggregate<Guid>, IVersioned, IDeletable
+public sealed class Voyage : Aggregate<Guid>, IDeletable
 {
     private readonly List<Leg> _legs = [];
 
@@ -2674,7 +2683,7 @@ not the database's. So the held aggregate carries it as state of its own, change
 rules hold to it:
 
 ```csharp
-public sealed partial class Transaction : Aggregate<TransactionId>, IVersioned, IDeletable
+public sealed partial class Transaction : Aggregate<TransactionId>, IDeletable
 {
     public decimal Litres { get; private set; }
     public BelongsTo<GasReturn>? HeldBy { get; private set; }
@@ -2727,8 +2736,11 @@ public enum OrderStatus { Placed, Paid, Shipped, Cancelled }
 public sealed partial record OrderReference(string Value) : Text(Value, MaxLength: 40, Upper: true);
 public sealed partial record TrackingNumber(string Value) : Text(Value, MaxLength: 60, Trim: true);
 
-public sealed partial class Order : Aggregate<OrderId>, IHasTimestamps, IVersioned   // a factory, no IUpdatable, no IDeletable: operations only
+public sealed partial class Order : Aggregate<OrderId>   // a factory, no IUpdatable, no IDeletable: operations only
 {
+    public Timestamp CreatedAt { get; }
+    public Timestamp UpdatedAt { get; }
+
     public OrderReference Reference { get; private set; }
     public OrderStatus Status { get; private set; }
     public TrackingNumber? Tracking { get; private set; }
@@ -3032,8 +3044,11 @@ stored product. The layout is the page's own markup — which fields, in what or
 that ask for different things are two entries: a second `Create` overload, a step of their own.
 
 ```csharp
-public sealed class Product : Aggregate<ProductId>, IHasTimestamps, IVersioned, IUpdatable, IDeletable
+public sealed class Product : Aggregate<ProductId>, IUpdatable, IDeletable
 {
+    public Timestamp CreatedAt { get; }
+    public Timestamp UpdatedAt { get; }
+
     [Required, StringLength(80)] public string Name { get; private set; } = "";
     public Money Price { get; private set; }
     public string? Notes { get; private set; }
@@ -3229,21 +3244,21 @@ edit):
 
 ### Choosing what a table carries
 
-A table carries only what the class says. Each trait is a marker interface beside the base, read like a sentence —
+A table carries what the class says. Each trait is a marker interface beside the base, read like a sentence —
 `Company : Aggregate<CompanyId>, IBelongsTo<Tenant>, ISoftDeletes, IUpdatable` — in any order, with nothing to
-implement: the build reads it. An aggregate that says none — `Aggregate<Guid>` — has no timestamps, no `Version`, no
-entry `Update` and no generated `Delete`: its own columns, its read face, its `Create`, `X.Update(id, x => …)`, and
-[`Find` and `Save`](#find-change-save).
+implement: the build reads it. The stamps are not markers but properties the class declares
+([below](#timestamps-by-declaration)). And every aggregate has a `Version`, whatever it says
+([below](#the-version-on-every-aggregate)). An aggregate that says nothing — `Aggregate<Guid>` — has no timestamps,
+no entry `Update` and no generated `Delete`: its own columns, its `Version`, its read face, its `Create`,
+`X.Update(id, x => …)`, and [`Find` and `Save`](#find-change-save).
 
 | the class says | what the table gets |
 |---|---|
-| `IHasTimestamps` — or `IHasCreatedAt` / `IHasUpdatedAt` for one | `CreatedAt` and `UpdatedAt`, stamped on save |
-| `IVersioned` | a `Version` concurrency token: a save from a stale copy is refused |
+| `public Timestamp CreatedAt { get; }` / `UpdatedAt` | the column, stamped on save — [below](#timestamps-by-declaration) |
 | `IUpdatable` | the entry `X.Update(id, version, …)` over its `Update` — written, or [generated](#a-generated-create-and-update) when it writes none — and `Form.For(X.Update, id)` |
-| `IDeletable` | a generated `X.Delete(id)` that removes the row |
+| `IDeletable` | a generated `X.Delete(id, version)` that removes the row |
 | `ISoftDeletes` | `DeletedAt` and a filter; on a root the generated `Delete` stamps it instead (no `IDeletable` beside it), on a child its aggregate's removal does — [below](#history-and-the-one-in-force) |
 | `IBelongsTo<Tenant>` | a `TenantId` in the tenant's key type, a filter, a stamp and a foreign key to the tenant — see [Multi-tenancy](multi-tenancy.md). Its children belong to the same tenant at any depth; an aggregate that names a tenant's row says it too ([RASK238](diagnostics.md#rask238)). One read past the tenant is `X.Across("why")` ([one read across tenants](multi-tenancy.md#one-read-across-tenants-xacrossreason)) |
-| `IInfrastructure` | plumbing beside the domain — a queue, a cache, a session — never counted as [a second aggregate](#one-aggregate-per-transaction-manyaggregates) |
 
 `IBelongsTo<Tenant>` names the app's tenant aggregate, the one that says `ITenant`, and the table keeps the tenant in
 that aggregate's key: a `Guid?` for a `Guid` (or `string`) tenant, an `int?` or a `long?` for a numbered one, the
@@ -3251,22 +3266,82 @@ typed id for a typed one. With neither `IDeletable` nor `ISoftDeletes` there is 
 compile error, which is what a [behaviour-rich aggregate](#behaviour-rich-aggregates) wants.
 
 ```csharp
-public sealed class Product : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdatable, IDeletable { }  // what rask new scaffolds
-public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdatable, ISoftDeletes { }   // keep the row when deleted
-public sealed class Invoice : Aggregate<Guid>, IHasTimestamps, IVersioned { }   // behaviour-rich: no Update, no Delete
-public sealed class Reading : Aggregate<Guid>, IHasCreatedAt { }                 // append-only: no UpdatedAt, no Version
+public sealed class Product : Aggregate<Guid>, IUpdatable, IDeletable { }  // edited and deleted
+public sealed class Order : Aggregate<Guid>, IUpdatable, ISoftDeletes { }   // keep the row when deleted
+public sealed class Invoice : Aggregate<Guid> { }   // behaviour-rich: no Update, no Delete
+public sealed class Reading : Aggregate<Guid> { public Timestamp CreatedAt { get; } }   // append-only: no UpdatedAt
 ```
 
-What the table does not carry, the generated types do not either. A `Reading` like the one above has no
-`Version`, and its read face has `CreatedAt` and nothing else of the framework's:
+What the table does not carry, the generated types do not either. A `Reading` like the one above has
+`CreatedAt` on its read face and nothing else of the framework's but its `Version`:
 `Reading.OrderBy(r => r.UpdatedAt)` is a compile error, not a query that fails. `DeletedAt` is on a read face
 only for a table that says `ISoftDeletes`.
 
-A child `Entity` says only the timestamps and `ISoftDeletes` — `OrderLine : Entity<Guid>, IHasTimestamps`,
-`VirtualTank : Entity<VirtualTankId>, IHasTimestamps, ISoftDeletes`. Tenancy, the version, the delete and the
+A child `Entity` says only its stamps and `ISoftDeletes` — `OrderLine : Entity<Guid>` with `CreatedAt` and
+`UpdatedAt` declared, `VirtualTank : Entity<VirtualTankId>, ISoftDeletes`. Tenancy, the version, the delete and the
 entries are the aggregate's. A trait the class cannot carry is [RASK146](diagnostics.md#rask146), an error: an
 aggregate's trait on a child, `IDeletable` beside
 `ISoftDeletes`, or `IBelongsTo<T>` of an aggregate other than the one that says `ITenant`.
+
+#### The version on every aggregate
+
+Every aggregate has a `Version`, an optimistic-concurrency token, with nothing to say. A new row starts at 1 and
+every save that changes the row bumps it; a save from a stale copy is refused. The `IVersioned` marker is retired:
+a migration adds the column to a table that had none and seeds its rows with 1. Rask's own plumbing tables (the
+outbox, jobs, mail, sessions, passkeys, stored files, the cache, push subscribers) are Rask's, and know themselves.
+An app table that is truly plumbing is not an aggregate, so it needs no marker either: `IInfrastructure` is no longer
+public.
+
+Every entry comes in two overloads:
+
+```csharp
+await Order.Ship(id, version, carrier);   // checked: refuses a stale save — what a form always uses
+await Order.Ship(id, carrier);            // unchecked: loads the aggregate as it now stands and saves it
+await Order.Delete(id, version);          // checked
+await Order.Delete(id);                   // unchecked
+```
+
+`Form.For(Order.Update, id)` carries the version, so a form is always checked. The one without a version is for a job
+or an event handler, which read no version. A direct call without a version is unchecked: say so in the code that
+makes it, since nothing refuses it when someone else saved first.
+
+#### Timestamps by declaration
+
+The declared property is the declaration. There is no marker to say:
+
+```csharp
+public Timestamp CreatedAt { get; }
+public Timestamp UpdatedAt { get; }
+```
+
+They are get-only: Rask writes them through the backing field. `{ get; private set; }` still works, but
+[RASK365](diagnostics.md#rask365) suggests `{ get; }`. Rask stamps `CreatedAt` when the row is added and `UpdatedAt`
+on every save that changes the row; a save that changes nothing touches neither. Nothing is inherited from
+`Entity<TId>`: a class that declares no stamp has no stamp column. It works on a child entity too.
+
+Any accessibility works: `public`, `protected`, `internal` or `private`. A non-public stamp is stamped all the same,
+but it cannot be queried or shown outside the class, and it is not on the read face. The type is `Timestamp`; a
+declared `DateTime` stays accepted.
+
+#### Every save is announced
+
+A committed save of any aggregate outdates every open live query that reads it, in the whole process, across
+sessions. There is nothing to declare: `IBroadcasts` is deleted ([RASK208](diagnostics.md#rask208), an error whose
+quick-fix removes it).
+
+#### Retired markers
+
+| Before | After |
+|---|---|
+| `IVersioned` | nothing: every aggregate has a `Version` |
+| `IHasTimestamps`, `IHasCreatedAt`, `IHasUpdatedAt` | `public Timestamp CreatedAt { get; }`, `public Timestamp UpdatedAt { get; }` |
+| `IInfrastructure` | nothing: Rask knows its own plumbing, and an app's plumbing table is not an aggregate |
+| `IBroadcasts` | nothing: every save is announced |
+| `IHasForm`, `IHasCreateForm`, `IHasUpdateForm` | `IUpdatable` and `Form.For(X.Create)` — [above](#moving-off-ihasform) |
+
+[RASK365](diagnostics.md#rask365) is an error on `IVersioned`, `IHasTimestamps`, `IHasCreatedAt`, `IHasUpdatedAt` and `IInfrastructure`, and its
+quick-fix (Fix all) removes the marker and declares the stamps it asked for. A stamp declared with a setter is an Info,
+and the quick-fix makes it `{ get; }`.
 
 #### History and the one in force
 
@@ -3281,7 +3356,7 @@ closings. The child says when one is, in its own `Configure`, and the aggregate 
 the next one in force and ends the last in one step:
 
 ```csharp
-public sealed class Period : Aggregate<PeriodId>, IVersioned
+public sealed class Period : Aggregate<PeriodId>
 {
     private readonly List<PeriodFiling> _filings = [];
     public IReadOnlyList<PeriodFiling> Filings => _filings;
@@ -3308,8 +3383,8 @@ message; never a check-then-insert. `InForce()`, `Put(…)` and `End(…)` ask t
 
 A save reads again every open page's query that reads what it wrote — the session that made it and every other: the
 save is announced to the process once it commits, while a page is reading that aggregate, and to nothing otherwise.
-Nothing is declared on the aggregate or in the component; see [queries](query.md#a-query). `IBroadcasts`, which once had to say it, is retired
-([RASK208](diagnostics.md#rask208)).
+Nothing is declared on the aggregate or in the component; see [queries](query.md#a-query). `IBroadcasts`, which once had to say it, is deleted
+([RASK208](diagnostics.md#rask208)): every save is announced.
 
 - **After the commit, never on a rollback** — the same rule the interceptors already follow.
 - **It needs no session.** A background job's write announces itself too.
@@ -3328,7 +3403,7 @@ it can actually be expressed.
 
 #### Why the scaffold checks the version and soft-deletes nothing
 
-Both are opt-in, and `rask new` says `IVersioned` and `IDeletable`. They look symmetrical and are not.
+The version is on every aggregate and a delete is opt-in: `rask new` says `IDeletable`. They look symmetrical and are not.
 
 Soft delete used to be the default and is not any more, because it costs an ordinary application more than the
 recovery is worth. A stamped row still occupies its UNIQUE constraints, so deleting the account `a@b.com` and
@@ -3336,14 +3411,14 @@ letting that person sign up again fails on a row nobody can see. "Delete my acco
 delete. And Rask already ships real recovery — [SQLite snapshots and Litestream](sqlite.md) — so keeping the
 row was solving that problem a second time, worse, while charging every query a predicate.
 
-The version check is scaffolded because **a lost delete is visible and a lost update is not**. A deleted row is
+The version check is automatic because **a lost delete is visible and a lost update is not**. A deleted row is
 gone and somebody notices; two people editing one form both see "Saved" and the second silently erases the
 first. The cost that would normally argue for turning it off — an unhandled concurrency exception — Rask already
 absorbs: a stale save is a `Stale` about the whole form, which the form shows at its top.
 
 #### An entity that knows its own time
 
-`CreatedAt` and `UpdatedAt` — on a table that says `IHasTimestamps` — are normally the framework's, stamped by
+`CreatedAt` and `UpdatedAt` — on a table that declares them — are normally the framework's, stamped by
 Rask's auditing interceptor on save. An
 entity in a package that does **not** own the `DbContext` cannot rely on that, and a column nobody stamped
 reads as `0001-01-01` — which is not obviously wrong anywhere it is used. Rask's own file store found this the
@@ -3371,7 +3446,7 @@ migrations and tests. A change that seems to need two aggregates is decided in t
    ```csharp
    public sealed record OrderPlaced(OrderId Order, StockItemId Stock, Quantity Quantity) : IEvent;
 
-   public sealed partial class Order : Aggregate<OrderId>, IVersioned
+   public sealed partial class Order : Aggregate<OrderId>
    {
        public BelongsTo<StockItem> Stock { get; private set; }
        public Quantity Quantity { get; private set; }
@@ -3379,7 +3454,7 @@ migrations and tests. A change that seems to need two aggregates is decided in t
        public void Confirm() => Raise(new OrderPlaced(Id, Stock.Id, Quantity));   // what happened, said once
    }
 
-   public sealed partial class StockItem : Aggregate<StockItemId>, IVersioned
+   public sealed partial class StockItem : Aggregate<StockItemId>
    {
        public void Reserve(Quantity quantity) { /* its own rules */ }
 
@@ -3451,7 +3526,7 @@ builder.Services.AddRaskData(o => o.OneAggregatePerTransaction = AggregatePolicy
 - **What counts** is what the transaction's saves wrote, each aggregate once: a child counts as its aggregate (a
   changed `SupplyPart` is its `Supply`), the same aggregate saved twice is one, and two rows of one type are two.
   Rask's own tables — outbox, jobs, mail, sessions, passkeys, stored files, cache, push subscribers — are no aggregate
-  of the app's and never count; an app table of the same kind says `IInfrastructure` on its class. A
+  of the app's and never count; an app table of the same kind is not an aggregate, so it never counts either. A
   [set write](data-writes.md#writes-over-many-rows) (`X.UpdateWhere`, `X.DeleteWhere`) counts once, as `Pairing (set)`,
   whatever rows it touched; a batch of `X.Import` counts each row as the aggregate it is, so a batch of more than one is
   refused as any save of two is (the batch is going), and `X.Where(…).ForEach(…)` saves each aggregate on its own. A raw `ExecuteUpdate` and a `BulkInsert` are not saves and are not counted

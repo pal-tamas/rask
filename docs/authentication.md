@@ -281,10 +281,10 @@ upper-case: lower-case the users' `Id` once (`UPDATE users SET id = lower(id)`) 
 regard to case. `Aggregate<Guid>` and `Aggregate<string>` work too, and so does a number — see
 [A users table numbered by the store](#a-users-table-numbered-by-the-store).
 
-**It is an [aggregate](data.md) like any other.** The generated part says `IHasTimestamps, IVersioned, IDeletable`,
+**It is an [aggregate](data.md) like any other.** The generated part says `IDeletable` and declares `CreatedAt` and `UpdatedAt`,
 so a `User` has the reads, the writes, a `Version` and domain events. In place of the [default Create and
 Update](domain.md#a-generated-create-and-update) it gets [account entries](#an-administrator-manages-accounts) —
-`User.Create(name, password, …)`, `User.Update(id, version, name, password, …)`, `User.Delete(id)` — that Rask.Auth
+`User.Create(name, password, …)`, `User.Update(id, version, name, password, …)`, `User.Delete(id, version)` — that Rask.Auth
 runs, its own columns as further parameters; a profile form a person fills in for themselves is a step of your own on
 `User` — `Rename(…)` — never with the credentials on it. It does **not**
 soft-delete: soft delete is [a trait it does not name](domain.md#choosing-what-a-table-carries),

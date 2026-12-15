@@ -7,7 +7,7 @@ namespace Rask.Data.Tests;
 ///     A tenant's slipway: its name unique within the tenant, and of a company of the tenant's — what only the store
 ///     refuses, which a dry run tells (DryRunStoreTests).
 /// </summary>
-public sealed partial class Slipway : Aggregate<Guid>, IVersioned, IDeletable, IBelongsTo<GuidShop>
+public sealed partial class Slipway : Aggregate<Guid>, IDeletable, IBelongsTo<GuidShop>
 {
     internal const string NameTaken = "Már van ilyen név.";
 

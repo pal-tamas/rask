@@ -1,6 +1,3 @@
-using System.ComponentModel.DataAnnotations.Schema;
-using System.Runtime.CompilerServices;
-using Rask.Values;
 
 namespace Rask.Data;
 
@@ -18,6 +15,11 @@ namespace Rask.Data;
 /// <para>
 /// Derive an aggregate root from <see cref="Aggregate{TId}" />. Derive from <see cref="Entity{TId}" /> directly
 /// for a child the aggregate holds, such as the lines of an order.
+/// </para>
+/// <para>
+/// A stamp is declared, not inherited: <c>public Timestamp CreatedAt { get; }</c> and
+/// <c>public Timestamp UpdatedAt { get; }</c> give the table those columns, and Rask stamps them on save —
+/// <c>CreatedAt</c> when the row is added, <c>UpdatedAt</c> whenever a save changes it.
 /// </para>
 /// <para>
 /// Two entities are equal when they are of the same type and have the same <see cref="Id" />, however they were
@@ -46,26 +48,6 @@ public abstract class Entity<TId> : IEntity, IEquatable<Entity<TId>>, IGenerated
     ///     stored one once EF Core loads the row.
     /// </summary>
     public TId Id { get; protected set; }
-
-    /// <summary>
-    ///     When the row was inserted — a <see cref="Timestamp" />, stored as the UTC instant. Stamped by the framework on
-    ///     insert; a column only where the class says <see cref="IHasCreatedAt" />. Until something stamps it, it holds
-    ///     <c>0001-01-01T00:00:00Z</c>, as an unstamped <c>DateTime</c> did.
-    /// </summary>
-    /// <remarks>
-    ///     Not mapped by EF Core's own conventions: <c>ApplyRaskConventions</c> maps it where the trait asks for it, so a
-    ///     context that does not call it has no such column, rather than a moment it cannot store.
-    /// </remarks>
-    [NotMapped]
-    public Timestamp CreatedAt { get; private set; } = TimestampColumn.Unset;
-
-    /// <summary>
-    ///     When the row last changed — a <see cref="Timestamp" />, stored as the UTC instant. Stamped by the framework on
-    ///     every insert and update; a column only where the class says <see cref="IHasUpdatedAt" />, and
-    ///     <c>0001-01-01T00:00:00Z</c> until something stamps it.
-    /// </summary>
-    [NotMapped]
-    public Timestamp UpdatedAt { get; private set; } = TimestampColumn.Unset;
 
     private bool IsTransient => EqualityComparer<TId>.Default.Equals(Id, default!);
 
@@ -104,36 +86,6 @@ public abstract class Entity<TId> : IEntity, IEquatable<Entity<TId>>, IGenerated
     public override int GetHashCode() =>
         _hash ??= IsTransient ? System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(this) : HashCode.Combine(GetType(), Id);
 #pragma warning restore S2328
-
-    /// <summary>
-    ///     Stamps this row's own times, for an entity whose package writes it and knows when.
-    /// </summary>
-    /// <param name="at">The moment to record.</param>
-    /// <remarks>
-    ///     <para>
-    ///         <c>CreatedAt</c> and <c>UpdatedAt</c> are normally the framework's: Rask's auditing interceptor
-    ///         fills them on save. An entity whose table lives in a package that does NOT own the DbContext
-    ///         cannot rely on that — the interceptor may simply not be installed — and a column nobody
-    ///         stamped reads as <c>0001-01-01</c>, which is not obviously wrong anywhere it is used. Rask's own
-    ///         file store found this the hard way: an unstamped <c>CreatedAt</c> became a
-    ///         <c>Last-Modified</c> header and the cutoff of an orphan sweep.
-    ///     </para>
-    ///     <para>
-    ///         So an entity that knows its own creation time says so, and the interceptor fills only what is
-    ///         still unset. <c>protected</c>, because forging an audit trail from outside is not a thing an
-    ///         application should be able to do.
-    ///     </para>
-    /// </remarks>
-    protected void Stamp(Timestamp at)
-    {
-        ArgumentNullException.ThrowIfNull(at);
-        if (TimestampColumn.IsUnset(CreatedAt))
-        {
-            CreatedAt = at;
-        }
-
-        UpdatedAt = at;
-    }
 
     /// <summary>
     ///     The rules across the entity's members, asked by every save before anything is written — an aggregate's

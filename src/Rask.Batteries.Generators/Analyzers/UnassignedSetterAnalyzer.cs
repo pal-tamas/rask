@@ -95,7 +95,8 @@ public sealed class UnassignedSetterAnalyzer : DiagnosticAnalyzer
         });
     }
 
-    // `public string Plate { get; private set; }`, declared here once.
+    // `public string Plate { get; private set; }`, declared here once. A stamp — `CreatedAt`, `UpdatedAt` — is Rask's to
+    // write on save, and keeps the shape the docs give it.
     private static bool IsCandidate(IPropertySymbol property, System.Threading.CancellationToken cancellationToken) =>
         property is
         {
@@ -103,6 +104,7 @@ public sealed class UnassignedSetterAnalyzer : DiagnosticAnalyzer
             ExplicitInterfaceImplementations.IsEmpty: true,
             SetMethod: { IsInitOnly: false, DeclaredAccessibility: Accessibility.Private },
         } &&
+        !AggregateShape.IsStamp(property) &&
         FactorySetMembers.Declaration(property, cancellationToken) is { } declaration &&
         !declaration.Modifiers.Any(SyntaxKind.PartialKeyword) &&
         declaration is { ExpressionBody: null, AccessorList.Accessors: { Count: 2 } accessors } &&

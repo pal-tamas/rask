@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Rask.Providers.E2E.Tests;
 
 /// <summary>A cask on a shelf, keyed by a plain Guid Rask gives it.</summary>
-public sealed class Cask : Aggregate<Guid>, IVersioned
+public sealed class Cask : Aggregate<Guid>
 {
     private Cask() { } // EF materialization
 
@@ -18,7 +18,7 @@ public sealed class Cask : Aggregate<Guid>, IVersioned
 public readonly partial record struct KegId(Guid Value);
 
 /// <summary>A keg on a shelf, keyed by its typed id.</summary>
-public sealed class Keg : Aggregate<KegId>, IVersioned
+public sealed class Keg : Aggregate<KegId>
 {
     private Keg() { } // EF materialization
 
@@ -30,7 +30,7 @@ public sealed class Keg : Aggregate<KegId>, IVersioned
 }
 
 /// <summary>A pail on a shelf, numbered by the store.</summary>
-public sealed class Pail : Aggregate<int>, IVersioned
+public sealed class Pail : Aggregate<int>
 {
     private Pail() { } // EF materialization
 

@@ -12,7 +12,7 @@ public sealed record MemoLineSpec(Litres Quantity);
 ///     An aggregate whose private factory has a generated entry beside it and a form of its own
 ///     (<c>MemoCreateInput</c>) that Test.FormShows fills in.
 /// </summary>
-public sealed class Memo : Aggregate<Guid>, IVersioned
+public sealed class Memo : Aggregate<Guid>
 {
     public const string NeedsATitle = "A memo needs a title.";
     public const string TooMuch = "At most a hundred litres a line.";

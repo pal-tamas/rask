@@ -7,8 +7,11 @@ using Rask.Tests.Shared;
 namespace Rask.Outbox.Tests;
 
 // An entity that raises an outbox event on creation.
-public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned, IDeletable
+public sealed class Order : Aggregate<Guid>, IDeletable
 {
+    public global::Rask.Values.Timestamp CreatedAt { get; }
+    public global::Rask.Values.Timestamp UpdatedAt { get; }
+
     private Order() { }
 
     public string Customer { get; private set; } = "";

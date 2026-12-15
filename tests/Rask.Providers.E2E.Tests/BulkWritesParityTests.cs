@@ -16,8 +16,11 @@ public sealed class SlipMonth : Aggregate<int>
 }
 
 /// <summary>A slip with a label of its own, filed into a month: what the writes over many rows are held to.</summary>
-public sealed class Slip : Aggregate<int>, IHasTimestamps, IVersioned, IDeletable
+public sealed class Slip : Aggregate<int>, IDeletable
 {
+    public global::Rask.Values.Timestamp CreatedAt { get; }
+    public global::Rask.Values.Timestamp UpdatedAt { get; }
+
     public const string LabelTaken = "That label is taken.";
 
     private Slip() { } // EF materialization

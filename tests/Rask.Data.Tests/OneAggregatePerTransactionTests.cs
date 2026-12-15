@@ -34,7 +34,7 @@ public sealed class CellarRack : Entity<int>
     internal static CellarRack Of(string grain) => new() { Grain = grain };
 }
 
-// Plumbing the app keeps beside its aggregates: it says so, and a transaction writing one is still about one aggregate.
+// Plumbing as Rask keeps its own (the internal IInfrastructure): a transaction writing one is still about one aggregate.
 public sealed class CellarNote : Aggregate<Guid>, IInfrastructure
 {
     private CellarNote() { }

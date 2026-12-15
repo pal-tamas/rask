@@ -544,7 +544,7 @@ member holding children assigned in a method, or the generated `Update`'s own li
 [RASK309](diagnostics.md#rask309). The aggregate's own verbs change one child at a time:
 
 ```csharp
-public sealed class Supply : Aggregate<SupplyId>, IVersioned, IUpdatable
+public sealed class Supply : Aggregate<SupplyId>, IUpdatable
 {
     public HasMany<SupplyPart> Parts { get; } = [];
 
@@ -569,7 +569,7 @@ the app's own that is one, as a trait's is:
 [AttributeUsage(AttributeTargets.Property)]
 public sealed class PursersOnlyAttribute : AuthorizeAttribute;
 
-public sealed class Brig : Aggregate<BrigId>, IVersioned, IUpdatable
+public sealed class Brig : Aggregate<BrigId>, IUpdatable
 {
     public string Name { get; private set; } = "";
 

@@ -221,7 +221,7 @@ public static class ModelBuilderExtensions
 
         if (aggregate)
         {
-            ApplyVersion(builder, clrType);
+            ApplyVersion(builder);
             ApplySoftDelete(builder, clrType);
         }
         else
@@ -230,48 +230,38 @@ public static class ModelBuilderExtensions
         }
     }
 
-    private static void ApplyTimestamps(EntityTypeBuilder builder, Type clrType)
+    // The stamps the class declares — `public Timestamp CreatedAt { get; }` — each a column of the instant it
+    // holds, which AuditingInterceptor stamps. A class that declares none has none: nothing is inherited.
+    private static void ApplyTimestamps(EntityTypeBuilder builder, [DynamicallyAccessedMembers(DataTrimming.Entity)] Type clrType)
     {
-        // Only what the class says — Aggregate<Guid>, IHasTimestamps or Entity<Guid>, IHasCreatedAt — read from the
-        // registry the generator filled at compile time, never reflected over.
-        //
-        // Ignore, not merely "do not add": both are real properties on Entity<TId>, so EF Core's own
-        // convention maps them whatever this does. Leaving one out has to say so out loud.
-        ApplyStamp(builder, clrType, TraitSet.Created, Columns.CreatedAt);
-        ApplyStamp(builder, clrType, TraitSet.Updated, Columns.UpdatedAt);
-    }
-
-    private static void ApplyStamp(EntityTypeBuilder builder, Type clrType, TraitSet trait, string column)
-    {
-        if (ConventionRegistry.Has(clrType, trait))
+        foreach (var column in Stamps)
         {
-            TimestampColumn.Map(builder, column);
-        }
-        else
-        {
-            builder.Ignore(column);
+            if (TimestampColumn.IsDeclared(clrType, column))
+            {
+                TimestampColumn.Map(builder, column);
+            }
         }
     }
 
-    // Only for an aggregate that says IVersioned.
-    private static void ApplyVersion(EntityTypeBuilder builder, Type clrType)
+    private static readonly string[] Stamps = [Columns.CreatedAt, Columns.UpdatedAt];
+
+    // Every aggregate: a save built from a stale copy is refused. A table of Rask's own plumbing whose configuration
+    // ignored Version (a queue, a cache) keeps none — a convention never overrules what a configuration said.
+    private static void ApplyVersion(EntityTypeBuilder builder)
     {
-        if (ConventionRegistry.Has(clrType, TraitSet.Versioned))
+        if (((IConventionEntityType)builder.Metadata).FindIgnoredConfigurationSource(Columns.Version) == ConfigurationSource.Explicit)
         {
-            builder.Property<int>(Columns.Version).IsConcurrencyToken();
+            return;
         }
-        else
-        {
-            builder.Ignore(Columns.Version);
-        }
+
+        builder.Property<int>(Columns.Version).IsConcurrencyToken();
     }
 
     // Only for an aggregate that says ISoftDeletes. A stamped row still occupies its UNIQUE constraints.
     private static void ApplySoftDelete(EntityTypeBuilder builder, Type clrType)
     {
-        // Ignore, not merely "do not add" — the same rule as the timestamps above. Version and
-        // DeletedAt are real properties on Aggregate<TId>, so EF Core maps them by its own convention
-        // whatever this does; declining one has to say so out loud.
+        // Ignore, not merely "do not add": DeletedAt is a real property on Aggregate<TId>, so EF Core maps it by
+        // its own convention whatever this does; declining it has to say so out loud.
         if (ConventionRegistry.Has(clrType, TraitSet.SoftDelete))
         {
             TimestampColumn.Map(builder, Columns.DeletedAt);

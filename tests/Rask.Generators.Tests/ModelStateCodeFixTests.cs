@@ -13,9 +13,12 @@ public class ModelStateCodeFixTests
         using System.Collections.Generic;
         using Rask.Data;
         namespace Shop;
-        public sealed class OrderLine : Aggregate<Guid>, IHasTimestamps, IVersioned, IDeletable { }
-        public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned, IDeletable
+        public sealed class OrderLine : Aggregate<Guid>, IDeletable { public global::Rask.Values.Timestamp CreatedAt { get; } public global::Rask.Values.Timestamp UpdatedAt { get; } }
+        public sealed class Order : Aggregate<Guid>, IDeletable
         {
+            public global::Rask.Values.Timestamp CreatedAt { get; }
+            public global::Rask.Values.Timestamp UpdatedAt { get; }
+
             {{members}}
         }
         """;
@@ -60,7 +63,7 @@ public class ModelStateCodeFixTests
             {
                 public string City { get; init; } = "";
             }
-            public sealed class Customer : Aggregate<System.Guid>, IHasTimestamps, IVersioned, IDeletable { public Address Home { get; private set; } = new(); }
+            public sealed class Customer : Aggregate<System.Guid>, IDeletable { public global::Rask.Values.Timestamp CreatedAt { get; } public global::Rask.Values.Timestamp UpdatedAt { get; } public Address Home { get; private set; } = new(); }
             """);
 
         Assert.Contains("public string City { get; private init; } = \"\";", fixed_, StringComparison.Ordinal);
@@ -112,7 +115,7 @@ public class ModelStateCodeFixTests
             using Rask.Data;
             namespace Shop;
             public record struct Weight(decimal Grams);
-            public sealed class Parcel : Aggregate<System.Guid>, IHasTimestamps, IVersioned, IDeletable { public Weight Weight { get; private set; } }
+            public sealed class Parcel : Aggregate<System.Guid>, IDeletable { public global::Rask.Values.Timestamp CreatedAt { get; } public global::Rask.Values.Timestamp UpdatedAt { get; } public Weight Weight { get; private set; } }
             """));
 
     // ---- RASK085 ----
@@ -172,9 +175,12 @@ public class ModelStateCodeFixTests
             using Microsoft.EntityFrameworkCore.Metadata.Builders;
             using Rask.Data;
             namespace Shop;
-            public sealed class OrderLine : Aggregate<Guid>, IHasTimestamps, IVersioned, IDeletable { }
-            public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned, IDeletable
+            public sealed class OrderLine : Aggregate<Guid>, IDeletable { public global::Rask.Values.Timestamp CreatedAt { get; } public global::Rask.Values.Timestamp UpdatedAt { get; } }
+            public sealed class Order : Aggregate<Guid>, IDeletable
             {
+                public global::Rask.Values.Timestamp CreatedAt { get; }
+                public global::Rask.Values.Timestamp UpdatedAt { get; }
+
                 public List<OrderLine> Lines { get; private set; } = new();
                 public void Add(OrderLine line) => Lines.Add(line);
                 public void AddExplicitly(OrderLine line) => this.Lines.Add(line);
@@ -231,9 +237,12 @@ public class ModelStateCodeFixTests
             using System;
             using Rask.Data;
             namespace Shop;
-            public sealed class OrderLine : Aggregate<Guid>, IHasTimestamps, IVersioned, IDeletable { }
-            public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned, IDeletable
+            public sealed class OrderLine : Aggregate<Guid>, IDeletable { public global::Rask.Values.Timestamp CreatedAt { get; } public global::Rask.Values.Timestamp UpdatedAt { get; } }
+            public sealed class Order : Aggregate<Guid>, IDeletable
             {
+                public global::Rask.Values.Timestamp CreatedAt { get; }
+                public global::Rask.Values.Timestamp UpdatedAt { get; }
+
                 public System.Collections.Generic.List<OrderLine> Lines { get; } = [];
             }
             """);

@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 namespace Rask.Data.Tests;
 
 /// <summary>A hangar whose stalls are let go of, never deleted: what a stall recorded stays, and its name stays taken.</summary>
-public sealed class Hangar : Aggregate<Guid>, IVersioned
+public sealed class Hangar : Aggregate<Guid>
 {
     private readonly List<Stall> _stalls = [];
 

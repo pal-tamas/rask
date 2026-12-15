@@ -125,8 +125,9 @@ internal static partial class ProjectGenerator
             steps.Append("configuration class, no registration, no id type: name one, and Rask generates it as a\n");
             steps.Append("typed id over a Guid, which Rask gives the row where it is built (time-ordered, version 7), before\n");
             steps.Append("the row is ever saved:\n");
-            steps.Append("\n  public sealed class Product : Aggregate<ProductId>, IHasTimestamps, IVersioned, IUpdatable, IDeletable\n");
+            steps.Append("\n  public sealed class Product : Aggregate<ProductId>, IUpdatable, IDeletable\n");
             steps.Append("  {\n");
+            steps.Append("      public Timestamp CreatedAt { get; }\n");
             steps.Append("      public string Name { get; private set; } = \"\";\n");
             steps.Append("  }\n");
             steps.Append("\nThen `rask db add <Name>`; the app applies the migration to app.db when it starts. Read it off\n");

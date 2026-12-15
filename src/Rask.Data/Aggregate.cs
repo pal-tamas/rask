@@ -14,17 +14,19 @@ namespace Rask.Data;
 /// of it: a property of another composite type is a value object, stored as columns on the aggregate's row.
 /// </para>
 /// <para>
-/// A table carries only what the class says, read like a sentence: <see cref="IHasTimestamps" /> (or
-/// <see cref="IHasCreatedAt" /> / <see cref="IHasUpdatedAt" />), <see cref="IVersioned" />, <see cref="IUpdatable" />,
-/// <see cref="IDeletable" /> or <see cref="ISoftDeletes" />, <see cref="IBelongsTo{TTenant}" />,
-/// <see cref="IBroadcasts" />. Every aggregate has a domain-events buffer that the
+/// Every aggregate has a <see cref="Version" />. A table carries the stamps the class declares —
+/// <c>public Timestamp CreatedAt { get; }</c>, <c>public Timestamp UpdatedAt { get; }</c>, which Rask writes on save — and
+/// what it says, read like a sentence: <see cref="IUpdatable" />, <see cref="IDeletable" /> or <see cref="ISoftDeletes" />,
+/// <see cref="IBelongsTo{TTenant}" />. Every aggregate has a domain-events buffer that the
 /// <see cref="DomainEventInterceptor"/> publishes after the change commits.
 /// </para>
 /// <example>
 /// <code>
-/// public sealed class Product : Aggregate&lt;Guid&gt;, IHasTimestamps, IVersioned, IUpdatable, IDeletable
+/// public sealed class Product : Aggregate&lt;Guid&gt;, IUpdatable, IDeletable
 /// {
 ///     private Product() { }
+///
+///     public Timestamp CreatedAt { get; }
 ///
 ///     public string Name { get; private set; } = "";
 ///     public Money Price { get; private set; } = new(0m, "EUR");   // value object: Price_Amount, Price_Currency
@@ -47,9 +49,10 @@ public abstract class Aggregate<TId> : Entity<TId>, IAggregate, IHasDomainEvents
     /// <summary>
     /// The optimistic-concurrency token: bumped on every save of the aggregate, and compared on the next one, so
     /// a save built from a stale copy is refused — "someone else changed this", a failure about the whole form.
+    /// Every aggregate has it; a new one starts at 1, and so do the rows a migration gives the column.
     /// </summary>
 #pragma warning disable S1144 // EF materializes and bumps the column through the setter
-    public int Version { get; private set; }
+    public int Version { get; private set; } = 1;
 #pragma warning restore S1144
 
     /// <summary>

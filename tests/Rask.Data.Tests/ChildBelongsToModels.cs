@@ -87,7 +87,7 @@ public enum HoseModule
 }
 
 /// <summary>A check of a hose's meter, the hose it was made at written only while calibration is open.</summary>
-public sealed class HoseCheck : Aggregate<Guid>, IVersioned
+public sealed class HoseCheck : Aggregate<Guid>
 {
     private HoseCheck() { } // EF materialization
 

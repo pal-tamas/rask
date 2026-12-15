@@ -47,7 +47,7 @@ A vertical slice under `Features/<Plural>/` is one aggregate and the components 
 
 | File | What it is |
 |---|---|
-| `Product.cs` | the aggregate — `Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdatable, IDeletable`, `private set` properties, validation attributes, no constructor, no factory: `Create` and `Update` are generated from what it stores |
+| `Product.cs` | the aggregate — `Aggregate<Guid>, IUpdatable, IDeletable` with `CreatedAt` / `UpdatedAt` declared, `private set` properties, validation attributes, no constructor, no factory: `Create` and `Update` are generated from what it stores |
 | `NewProductPage.cs` | `[Route("/products/new")]` — `Form.For(Product.Create)` — its fields are `Create`'s parameters, its layout the page's markup, and its submit `await Product.Create(…)` |
 | `EditProductPage.cs` | `[Route("/products/{id}/edit")]` — `Form.For(Product.Update, Id)` — filled from the stored product at its version, saved through `Product.Update(id, version, …)` |
 | `DeleteProductButton.cs` | a button per row — `Product.Delete(id, version)` behind a command |
@@ -127,15 +127,15 @@ Authorize(product, nameof(Product.Mark))[ MarkButton ] // exactly when the write
 await user.IsAuthorized(product, nameof(Product.Mark)) // the same question in code
 
 // Declare an aggregate: private setters, no constructor, a static factory (or none: one is generated); value objects need no marker (Rask.Data):
-public sealed class Product : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdatable, IDeletable { public string Name { get; private set; } = ""; }
+public sealed class Product : Aggregate<Guid>, IUpdatable, IDeletable { public string Name { get; private set; } = ""; }
 
-// What a table carries — traits the class says, in any order, each opt-in (Rask.Data):
-public sealed class Product : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdatable, IDeletable { }  // what rask new scaffolds
-public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdatable, ISoftDeletes { }   // keep the row as DeletedAt
-public sealed class Invoice : Aggregate<Guid>, IHasTimestamps, IVersioned { }   // no IUpdatable, no IDeletable: methods only, never deleted
+// What a table carries — traits the class says, in any order, each opt-in; stamps are declared properties, Version is automatic (Rask.Data):
+public sealed class Product : Aggregate<Guid>, IUpdatable, IDeletable { public Timestamp CreatedAt { get; } public Timestamp UpdatedAt { get; } }  // what rask new scaffolds; Version is on every aggregate
+public sealed class Order : Aggregate<Guid>, IUpdatable, ISoftDeletes { }   // keep the row as DeletedAt
+public sealed class Invoice : Aggregate<Guid> { }   // no IUpdatable, no IDeletable: methods only, never deleted
 public sealed class Ticket : Aggregate<Guid>, IBelongsTo<Tenant> { }                // a TenantId on the root, a filter — docs/multi-tenancy.md
 public sealed class Product : Aggregate<ProductId> { }                          // no IBelongsTo: one row, every tenant reads it
-public sealed class OrderLine : Entity<Guid>, IHasTimestamps { }               // a child says only the timestamps (and ISoftDeletes)
+public sealed class OrderLine : Entity<Guid> { }               // a child says only its stamps (declared) and ISoftDeletes
 
 // Who is signed in, from a static factory or anything with no constructor to inject into:
 OwnerId = User.Current!.Id,                         // User.Current is null when nobody is

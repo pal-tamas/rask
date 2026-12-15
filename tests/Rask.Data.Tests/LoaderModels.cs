@@ -11,7 +11,7 @@ public sealed record CaskLoaded(Guid Id, string Mark) : IEvent;
 // The aggregate a loader makes many of, carrying every rule a Create asks: its tenant (IBelongsTo), the role its Create
 // names, a value object made by the factory, a Validate() over its members, and an event the factory raises
 // (LoaderBatchTests, BulkRulesTests).
-public sealed class Cask : Aggregate<Guid>, IVersioned, IBelongsTo<GuidShop>
+public sealed class Cask : Aggregate<Guid>, IBelongsTo<GuidShop>
 {
     public const string TooHeavy = "A cask weighs at most 1000 kg.";
 

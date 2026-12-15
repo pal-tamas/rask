@@ -4,7 +4,7 @@ namespace Rask.Data.Tests;
 
 // An aggregate written the DataAnnotations way, with a rule of its own over its rows and one about its delete: what
 // every save of it is asked (DomainValidationTests).
-public sealed class Voyage : Aggregate<Guid>, IVersioned, IDeletable
+public sealed class Voyage : Aggregate<Guid>, IDeletable
 {
     private readonly List<VoyageLeg> _legs = [];
 

@@ -10,7 +10,7 @@ namespace Rask.Outbox;
 /// </summary>
 /// <remarks>
 /// <para>
-/// Names neither <see cref="ISoftDeletes"/> nor <see cref="IVersioned"/>, deliberately. Soft delete would bring a
+/// Says no <see cref="ISoftDeletes"/>, and its configuration ignores the <c>Version</c> every other aggregate has, deliberately. Soft delete would bring a
 /// global "not deleted" query filter, which would hide rows from the drain query and turn the dashboard's purge —
 /// an <c>ExecuteDelete</c> — into a stamp that leaves them in the table forever. A <c>Version</c> would be a
 /// second concurrency token beside <see cref="ClaimToken"/>, and the processor advances state with
@@ -21,8 +21,11 @@ namespace Rask.Outbox;
 /// is generated, and it says no <c>IUpdatable</c>, so no Update is either.
 /// </para>
 /// </remarks>
-public sealed class OutboxMessage : Aggregate<Guid>, IHasUpdatedAt, IInfrastructure
+public sealed class OutboxMessage : Aggregate<Guid>, IInfrastructure
 {
+    /// <summary>When the row last changed: stamped by Rask on every save that changes it.</summary>
+    public Timestamp UpdatedAt { get; } = TimestampColumn.Unset;
+
     private OutboxMessage()
     {
     }

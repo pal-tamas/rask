@@ -4,8 +4,11 @@ namespace Rask.Data.Tests;
 
 // Behaviour on the model, of the kind an application actually writes: a guard, a state change, an event
 // — and one method that has to ask the database something before it can decide.
-public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdatable, ISoftDeletes
+public sealed class Order : Aggregate<Guid>, IUpdatable, ISoftDeletes
 {
+    public global::Rask.Values.Timestamp CreatedAt { get; }
+    public global::Rask.Values.Timestamp UpdatedAt { get; }
+
     private Order() { } // EF materialization
 
     public string Reference { get; private set; } = "";
@@ -68,8 +71,11 @@ public enum OrderStatus
     Cancelled,
 }
 
-public sealed class Shipment : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdatable, ISoftDeletes
+public sealed class Shipment : Aggregate<Guid>, IUpdatable, ISoftDeletes
 {
+    public global::Rask.Values.Timestamp CreatedAt { get; }
+    public global::Rask.Values.Timestamp UpdatedAt { get; }
+
     private Shipment() { }
 
     public Guid OrderId { get; private set; }

@@ -10,8 +10,11 @@ public sealed record Waypoint(string City, int Day);
 /// An aggregate holding both shapes of value collection behind the encapsulation Rask recommends everywhere
 /// else: a private field, a read-only view, and a domain method as the only way in.
 /// </summary>
-public sealed class Journey : Aggregate<Guid>, IHasTimestamps, IVersioned, IDeletable
+public sealed class Journey : Aggregate<Guid>, IDeletable
 {
+    public global::Rask.Values.Timestamp CreatedAt { get; }
+    public global::Rask.Values.Timestamp UpdatedAt { get; }
+
     private readonly List<string> _tags = [];
     private readonly List<Waypoint> _waypoints = [];
 
@@ -35,8 +38,11 @@ public sealed class Journey : Aggregate<Guid>, IHasTimestamps, IVersioned, IDele
 }
 
 /// <summary>An aggregate that maps its own collection, to prove the convention does not overwrite it.</summary>
-public sealed class Itinerary : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdatable, IDeletable
+public sealed class Itinerary : Aggregate<Guid>, IUpdatable, IDeletable
 {
+    public global::Rask.Values.Timestamp CreatedAt { get; }
+    public global::Rask.Values.Timestamp UpdatedAt { get; }
+
     private Itinerary() { }
 
     public List<string> Legs { get; private set; } = [];

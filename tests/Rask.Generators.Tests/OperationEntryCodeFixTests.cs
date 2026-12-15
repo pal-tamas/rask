@@ -7,7 +7,7 @@ namespace Rask.Generators.Tests;
 public class OperationEntryCodeFixTests
 {
     // The generated surface, written by hand: the Update the model writes and the entry the operation generator gives.
-    private static string Source(string work, string traits = ", IVersioned", string version = "int version, ") => $$"""
+    private static string Source(string work, string traits = "", string version = "int version, ") => $$"""
         using System;
         using System.CodeDom.Compiler;
         using System.Threading;
@@ -71,15 +71,5 @@ public class OperationEntryCodeFixTests
 
         Assert.Contains(expected, fixed_, StringComparison.Ordinal);
         Assert.DoesNotContain("Supply.Update(id", fixed_, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public async Task The_RASK186_fix_passes_no_version_to_an_aggregate_that_has_none()
-    {
-        var source = Source("await Supply.Update(id, s => s.Rename(name, true));", traits: "", version: "");
-
-        var fixed_ = await Fix(source);
-
-        Assert.Contains("await Supply.Rename(id, name, true);", fixed_, StringComparison.Ordinal);
     }
 }

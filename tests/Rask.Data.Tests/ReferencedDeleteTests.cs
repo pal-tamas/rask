@@ -6,8 +6,11 @@ using Rask.Cqrs;
 namespace Rask.Data.Tests;
 
 /// <summary>Referenced by a row the model maps: the relationship says what a refused delete means.</summary>
-public sealed class Trailer : Aggregate<int>, IHasTimestamps, IVersioned, IUpdatable, IDeletable
+public sealed class Trailer : Aggregate<int>, IUpdatable, IDeletable
 {
+    public global::Rask.Values.Timestamp CreatedAt { get; }
+    public global::Rask.Values.Timestamp UpdatedAt { get; }
+
     public const string OnADocket = "A pótkocsi nem törölhető, mert szállítólevél hivatkozik rá. Előbb törölje a rá hivatkozó tételeket, vagy állítsa át őket máshová.";
 
     private Trailer() { }
@@ -22,8 +25,11 @@ public sealed class Trailer : Aggregate<int>, IHasTimestamps, IVersioned, IUpdat
             .OnDelete(DeleteBehavior.Restrict, OnADocket);
 }
 
-public sealed class Docket : Aggregate<int>, IHasTimestamps, IVersioned, IUpdatable, IDeletable
+public sealed class Docket : Aggregate<int>, IUpdatable, IDeletable
 {
+    public global::Rask.Values.Timestamp CreatedAt { get; }
+    public global::Rask.Values.Timestamp UpdatedAt { get; }
+
     private Docket() { }
 
     public int TrailerId { get; private set; }
@@ -32,8 +38,11 @@ public sealed class Docket : Aggregate<int>, IHasTimestamps, IVersioned, IUpdata
 }
 
 /// <summary>Referenced by a table the model does not map: no names to say, so the neutral sentence.</summary>
-public sealed class Tractor : Aggregate<int>, IHasTimestamps, IVersioned, IUpdatable, IDeletable
+public sealed class Tractor : Aggregate<int>, IUpdatable, IDeletable
 {
+    public global::Rask.Values.Timestamp CreatedAt { get; }
+    public global::Rask.Values.Timestamp UpdatedAt { get; }
+
     public const string InUse = ModelSentences.InUseMessage;
 
     private Tractor() { }
@@ -44,8 +53,11 @@ public sealed class Tractor : Aggregate<int>, IHasTimestamps, IVersioned, IUpdat
 }
 
 /// <summary>Referenced, and says nothing about it.</summary>
-public sealed class Garage : Aggregate<int>, IHasTimestamps, IVersioned, IUpdatable, IDeletable
+public sealed class Garage : Aggregate<int>, IUpdatable, IDeletable
 {
+    public global::Rask.Values.Timestamp CreatedAt { get; }
+    public global::Rask.Values.Timestamp UpdatedAt { get; }
+
     private Garage() { }
 
     public string Name { get; private set; } = "";
@@ -56,8 +68,11 @@ public sealed class Garage : Aggregate<int>, IHasTimestamps, IVersioned, IUpdata
         builder.HasMany<Bay>().WithOne().HasForeignKey(b => b.GarageId).OnDelete(DeleteBehavior.Restrict);
 }
 
-public sealed class Bay : Aggregate<int>, IHasTimestamps, IVersioned, IUpdatable, IDeletable
+public sealed class Bay : Aggregate<int>, IUpdatable, IDeletable
 {
+    public global::Rask.Values.Timestamp CreatedAt { get; }
+    public global::Rask.Values.Timestamp UpdatedAt { get; }
+
     private Bay() { }
 
     public int GarageId { get; private set; }
@@ -66,8 +81,11 @@ public sealed class Bay : Aggregate<int>, IHasTimestamps, IVersioned, IUpdatable
 }
 
 /// <summary>Two relationships with a sentence each, and one without: SQLite cannot say which refused.</summary>
-public sealed class Yard : Aggregate<int>, IHasTimestamps, IVersioned, IUpdatable, IDeletable
+public sealed class Yard : Aggregate<int>, IUpdatable, IDeletable
 {
+    public global::Rask.Values.Timestamp CreatedAt { get; }
+    public global::Rask.Values.Timestamp UpdatedAt { get; }
+
     public const string HasAGate = "The yard still has a gate.";
     public const string HasAFence = "The yard still has a fence.";
     public const string OnAShed = "The yard cannot be deleted: a shed refers to it. Delete or change that shed first.";
@@ -87,8 +105,11 @@ public sealed class Yard : Aggregate<int>, IHasTimestamps, IVersioned, IUpdatabl
 }
 
 /// <summary>On a yard through a relationship with no sentence of its own.</summary>
-public sealed class Shed : Aggregate<int>, IHasTimestamps, IVersioned, IUpdatable, IDeletable
+public sealed class Shed : Aggregate<int>, IUpdatable, IDeletable
 {
+    public global::Rask.Values.Timestamp CreatedAt { get; }
+    public global::Rask.Values.Timestamp UpdatedAt { get; }
+
     private Shed() { }
 
     public int YardId { get; private set; }
@@ -96,8 +117,11 @@ public sealed class Shed : Aggregate<int>, IHasTimestamps, IVersioned, IUpdatabl
     public static Shed Of(int yardId) => new() { YardId = yardId };
 }
 
-public sealed class Gate : Aggregate<int>, IHasTimestamps, IVersioned, IUpdatable, IDeletable
+public sealed class Gate : Aggregate<int>, IUpdatable, IDeletable
 {
+    public global::Rask.Values.Timestamp CreatedAt { get; }
+    public global::Rask.Values.Timestamp UpdatedAt { get; }
+
     private Gate() { }
 
     public int YardId { get; private set; }
@@ -105,8 +129,11 @@ public sealed class Gate : Aggregate<int>, IHasTimestamps, IVersioned, IUpdatabl
     public static Gate Of(int yardId) => new() { YardId = yardId };
 }
 
-public sealed class Fence : Aggregate<int>, IHasTimestamps, IVersioned, IUpdatable, IDeletable
+public sealed class Fence : Aggregate<int>, IUpdatable, IDeletable
 {
+    public global::Rask.Values.Timestamp CreatedAt { get; }
+    public global::Rask.Values.Timestamp UpdatedAt { get; }
+
     private Fence() { }
 
     public int YardId { get; private set; }
@@ -115,8 +142,11 @@ public sealed class Fence : Aggregate<int>, IHasTimestamps, IVersioned, IUpdatab
 }
 
 /// <summary>Soft-deleted: the row stays, so the database is never asked.</summary>
-public sealed class Forwarder : Aggregate<int>, IHasTimestamps, IVersioned, IUpdatable, ISoftDeletes
+public sealed class Forwarder : Aggregate<int>, IUpdatable, ISoftDeletes
 {
+    public global::Rask.Values.Timestamp CreatedAt { get; }
+    public global::Rask.Values.Timestamp UpdatedAt { get; }
+
     public const string HasAnAgreement = "The forwarder still has an agreement.";
 
     private Forwarder() { }
@@ -131,8 +161,11 @@ public sealed class Forwarder : Aggregate<int>, IHasTimestamps, IVersioned, IUpd
             .OnDelete(DeleteBehavior.Restrict, HasAnAgreement);
 }
 
-public sealed class Agreement : Aggregate<int>, IHasTimestamps, IVersioned, IUpdatable, IDeletable
+public sealed class Agreement : Aggregate<int>, IUpdatable, IDeletable
 {
+    public global::Rask.Values.Timestamp CreatedAt { get; }
+    public global::Rask.Values.Timestamp UpdatedAt { get; }
+
     private Agreement() { }
 
     public int ForwarderId { get; private set; }

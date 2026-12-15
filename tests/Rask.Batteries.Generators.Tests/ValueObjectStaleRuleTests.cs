@@ -28,8 +28,11 @@ public class ValueObjectStaleRuleTests
 
     private const string Holder = """
 
-        public sealed class Product : Aggregate<Guid>, IHasTimestamps, IVersioned, IDeletable
+        public sealed class Product : Aggregate<Guid>, IDeletable
         {
+            public Timestamp CreatedAt { get; }
+            public Timestamp UpdatedAt { get; }
+
             private Product() { }
             public Sku Sku { get; private set; } = new(default!);
         }
@@ -131,8 +134,11 @@ public class ValueObjectStaleRuleTests
 
         var diagnostics = Rask132(source, """
 
-            public sealed class Product : Aggregate<Guid>, IHasTimestamps, IVersioned, IDeletable
+            public sealed class Product : Aggregate<Guid>, IDeletable
             {
+                public Timestamp CreatedAt { get; }
+                public Timestamp UpdatedAt { get; }
+
                 private Product() { }
                 public Sku Sku { get; private set; } = Sku.Create("A-1");
             }
@@ -170,8 +176,11 @@ public class ValueObjectStaleRuleTests
             """,
             """
 
-            public sealed class Product : Aggregate<Guid>, IHasTimestamps, IVersioned, IDeletable
+            public sealed class Product : Aggregate<Guid>, IDeletable
             {
+                public Timestamp CreatedAt { get; }
+                public Timestamp UpdatedAt { get; }
+
                 private Product() { }
                 public Money Price { get; private set; } = new(0, "EUR");
                 public static string Validate(int value) => "";
@@ -202,16 +211,22 @@ public class ValueObjectStaleRuleTests
             """,
             """
 
-            public sealed class Product : Aggregate<Guid>, IHasTimestamps, IVersioned, IDeletable
+            public sealed class Product : Aggregate<Guid>, IDeletable
             {
+                public Timestamp CreatedAt { get; }
+                public Timestamp UpdatedAt { get; }
+
                 private readonly List<ProductLine> _lines = [];
                 private Product() { }
                 public Sku Sku { get; private set; } = new("");
                 public Size Size { get; private set; } = new(new(""), 0);
                 public IReadOnlyList<ProductLine> Lines => _lines;
             }
-            public sealed class Bundle : Aggregate<Guid>, IHasTimestamps, IVersioned, IDeletable
+            public sealed class Bundle : Aggregate<Guid>, IDeletable
             {
+                public Timestamp CreatedAt { get; }
+                public Timestamp UpdatedAt { get; }
+
                 private Bundle() { }
                 public Sku Sku { get; private set; } = new("");
             }

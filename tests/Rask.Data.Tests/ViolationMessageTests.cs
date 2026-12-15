@@ -59,8 +59,11 @@ public sealed class Lane : Aggregate<int>, IUpdatable, IDeletable, IBelongsTo<Gu
 }
 
 /// <summary>One table for everybody, with one unique column.</summary>
-public sealed class Badge : Aggregate<int>, IHasTimestamps, IVersioned, IUpdatable, IDeletable
+public sealed class Badge : Aggregate<int>, IUpdatable, IDeletable
 {
+    public global::Rask.Values.Timestamp CreatedAt { get; }
+    public global::Rask.Values.Timestamp UpdatedAt { get; }
+
     public const string SerialTaken = "That serial number is already registered.";
 
     private Badge() { }
