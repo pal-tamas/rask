@@ -97,7 +97,7 @@ internal sealed class ProviderServer : IAsyncDisposable
         return SqlServerBackupStaging;
     }
 
-    private static string PostgresImage =>
+    internal static string PostgresImage =>
         Environment.GetEnvironmentVariable(PostgresVersionVariable) switch
         {
             null or "" or "newest" => PostgresNewest,

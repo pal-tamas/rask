@@ -642,7 +642,10 @@ The replica URL is remembered by name like any other variable, so once set, a la
 minutes, sent off the box with a create-only SAS and a heartbeat, and `rask db backup|backups|restore [--at]|verify-backup
 --remote` run inside the deployed app. And when a deploy brings migrations, it first takes a `pre-deploy` backup and
 **rehearses** them on a throwaway copy of the database, migrating the real one only once they passed there. The server's
-backup directory is mounted into the app with `"volumes"` in `.rask/deploy.json`. See [Database backups](database-backups.md).
+backup directory is mounted into the app with `"volumes"` in `.rask/deploy.json`. **On PostgreSQL** the box backs the
+server up: `rask db backup --remote --setup --yes` turns the server's WAL archiving on and installs a cron schedule (a base
+backup and a dump of each database nightly, the WAL sent every 5 minutes), and `rask db backup|backups|verify-backup
+--remote` run the CLI's own script on the box. See [Database backups](database-backups.md).
 
 ## What `rask deploy` sets on the container
 
