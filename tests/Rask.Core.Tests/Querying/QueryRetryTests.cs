@@ -1,5 +1,5 @@
-using System.ComponentModel.DataAnnotations;
 using Rask.Core.Querying;
+using Rask.Wire;
 
 namespace Rask.Core.Tests.Querying;
 
@@ -34,7 +34,9 @@ public sealed class QueryRetryTests
     {
         "cancelled" => new OperationCanceledException(),
         "missing" => new KeyNotFoundException(),
-        "invalid" => new ValidationException("Name is required."),
-        _ => new AggregateException(new ValidationException("Name is required.")),
+        "invalid" => Refused(),
+        _ => new AggregateException(Refused()),
     };
+
+    private static FieldsRefused Refused() => new([new FieldFailure("Name is required.", ["Name"])]);
 }

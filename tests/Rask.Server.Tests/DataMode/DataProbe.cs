@@ -1,9 +1,9 @@
 using System.Collections.Concurrent;
-using System.ComponentModel.DataAnnotations;
 using System.Text;
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using Rask.Server.DataMode;
+using Rask.Values;
 
 namespace Rask.Server.Tests.DataMode;
 
@@ -64,7 +64,7 @@ internal sealed class DataProbe
             Trail.Enqueue("fast");
             return ValueTask.FromResult<DataReply>(DataReply.Done);
         })
-        .AddDataCall("Refuses", DataCallKind.Write, _ => throw new ValidationException("That name is taken."));
+        .AddDataCall("Refuses", DataCallKind.Write, _ => throw UnprocessableContent.Of(Problem.Whole("That name is taken.")));
 
     private static DataReply Json<T>(T value) => new DataReply.Ok(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(value)));
 

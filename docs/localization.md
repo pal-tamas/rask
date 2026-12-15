@@ -41,8 +41,8 @@ Program.cs says nothing (`RaskApp.Create(args).Run<App>()`, or `builder.AddRask(
 Code can override it — `builder.AddRask(culture: "hu")` joins the list and becomes the default, and on
 `RaskApp` `app.Configure(c => c.Cultures.Add("hu"))` does the same — but needs not.
 
-It leaves automatic validation as it is — always on — and a bare `[Required]`,
-`[StringLength(100)]` or `[Range(1, 10)]` speaks Hungarian too ([below](#a-models-validation-attributes)).
+A value object's rules, a field required by its type and a save past a column's length speak Hungarian too
+([below](#a-value-objects-messages)).
 
 A browser (WebAssembly) app lists them in the same section, read by its **build** — see
 [WebAssembly apps](#webassembly-apps).
@@ -734,37 +734,29 @@ the same generator. A component library of your own ships translations for the f
 same way — the file, and `<RaskStringsLibrary>true</RaskStringsLibrary>` in its project, which registers
 them a layer under the app's catalog instead of in its place.
 
-### A model's validation attributes
+### A value object's messages
 
-.NET writes the message of a DataAnnotations attribute in English only — it ships no Hungarian for
-`System.ComponentModel.Annotations` — so a `[Required]` with no `ErrorMessage` used to say "The Name field is
-required." to a Hungarian reader. Rask words those failures from this catalog instead, in the Server and the
-WebAssembly host alike, in a form and in a dispatched request's validation:
+A value object declared from a base record words what its rules refuse from this catalog, in the Server and the
+WebAssembly host alike — in a form, in a JSON body, in a save:
 
 ```csharp
-public sealed class Supplier
-{
-    [Required, StringLength(100)] public string Name { get; set; } = "";
-    [EmailAddress] public string? Email { get; set; }
-    [Range(1, 30)] public int PaymentDays { get; set; }
-}
+public sealed partial record SupplierName(string Value) : Text(Value, MaxLength: 100);
+public sealed partial record SupplierEmail(string Value) : Email(Value);
+public sealed partial record PaymentDays(int Value) : Integer(Value, Min: 1, Max: 30);
 // hu: "Kötelező kitölteni."  "Maximum 100 karakter hosszúnak kell lennie."
-//     "Érvényes e-mail-címet adjon meg."  "Az értéknek 1 és 30 között kell lennie."
+//     "Érvényes e-mail-címet adjon meg."
 ```
 
-- **Every built-in attribute** has a key: `[Required]`, `[StringLength]`, `[MaxLength]`, `[MinLength]`, `[Length]`,
-  `[Range]`, `[EmailAddress]`, `[Phone]`, `[Url]`, `[CreditCard]`, `[RegularExpression]`, `[Compare]`,
-  `[FileExtensions]`, `[AllowedValues]`, `[DeniedValues]`, `[Base64String]`, `[EnumDataType]` — the
-  `Validation…` rows of [the table below](#every-key). The attribute's numbers are the text's values, written in
-  the reader's culture. A `[Range]` with an exclusive bound keeps .NET's text.
-- **Your own words win.** An attribute with an `ErrorMessage` or an `ErrorMessageResourceType`, and an attribute
-  class of your own, says exactly what it said.
-- **Where no catalog has the key** — every English reader, and a language neither your app nor the kit
-  translates — .NET's own text stands, word for word.
-- **Your own resources come first.** An app that registers .NET 11's localized validation messages —
-  `AddLocalization()` and `AddValidation(o => o.LocalizerProvider = …)` — has them asked before this catalog, with
-  .NET's keys (`RequiredAttribute_Error`, `SignUp_Email_RequiredAttribute_Error`, …); see
-  [messages from your own resources](forms-validation.md#messages-from-your-own-resources).
+- **Every base's rule** has a key — the `Validation…` rows of [the table below](#every-key). The declared numbers are
+  the text's values, written in the reader's culture.
+- **Your own words win.** A value object's `Message:` argument, and a `Problem` of its own `Rules()`, say exactly what
+  they say.
+- **A save's own refusals** use the same keys: a bare text column past its `HasMaxLength` says `ValidationTooLong`, a
+  NOT NULL one left `null` `ValidationRequired`, a decimal past its `HasPrecision` `ValidationDigits`.
+
+Rask reads no DataAnnotations attribute message and no .NET validation resource (`AddValidation(o =>
+o.LocalizerProvider = …)` and its `RequiredAttribute_Error` keys): validation attributes are
+[RASK369](diagnostics.md#rask369).
 
 ### Every key
 
@@ -951,32 +943,15 @@ they say when you set nothing.
 | `ValidationRangeMax` | Validation — a range longer than its picker's `MaxRange` | `Choose a range of at most {0} days.` |
 | `ValidationTimeMin` | Validation — a time typed before its picker's earliest | `Choose a time at or after {0}.` |
 | `ValidationTimeMax` | Validation — a time typed after its picker's latest | `Choose a time at or before {0}.` |
-| `ValidationTooLong` | Validation — `Rules.TooLong`, `[StringLength]`, `[MaxLength]` on a text | `Enter at most {0} characters.` |
-| `ValidationTooShort` | Validation — `[MinLength]` on a text | `Enter at least {0} characters.` |
-| `ValidationLength` | Validation — `[StringLength]` with a `MinimumLength`, `[Length]` on a text | `Enter between {0} and {1} characters.` |
-| `ValidationExactLength` | Validation — FluentValidation's `Length(n)` | `Enter exactly {0} characters.` |
-| `ValidationTooMany` | Validation — `[MaxLength]` on a list | `Choose at most {0}.` |
-| `ValidationTooFew` | Validation — `[MinLength]` on a list | `Choose at least {0}.` |
-| `ValidationCount` | Validation — `[Length]` on a list | `Choose between {0} and {1}.` |
-| `ValidationBetween` | Validation — `[Range]` | `Enter a value between {0} and {1}.` |
-| `ValidationAboveAndAtMost` | Validation — `[Range]` with `MinimumIsExclusive = true` | `Enter a value greater than {0} and at most {1}.` |
-| `ValidationAtLeastAndBelow` | Validation — `[Range]` with `MaximumIsExclusive = true` | `Enter a value at least {0} and less than {1}.` |
-| `ValidationAboveAndBelow` | Validation — `[Range]` exclusive at both ends | `Enter a value greater than {0} and less than {1}.` |
-| `ValidationAbove` | Validation — FluentValidation's `GreaterThan` | `Enter a value greater than {0}.` |
-| `ValidationBelow` | Validation — FluentValidation's `LessThan` | `Enter a value less than {0}.` |
+| `ValidationTooLong` | Validation — `Rules.TooLong`, a value object's `MaxLength`, a save past a text column's `HasMaxLength` | `Enter at most {0} characters.` |
+| `ValidationTooShort` | Validation — a value object's `MinLength` | `Enter at least {0} characters.` |
 | `TableCellYes` | Table: a `Ui.TableCell.For` over a `bool` that is true | `Yes` |
 | `TableCellNo` | Table: a `Ui.TableCell.For` over a `bool` that is false | `No` |
-| `ValidationEmail` | Validation — `[EmailAddress]` | `Enter a valid email address.` |
-| `ValidationPhone` | Validation — `[Phone]` | `Enter a valid phone number.` |
-| `ValidationUrl` | Validation — `[Url]` | `Enter a valid http, https or ftp address.` |
+| `ValidationEmail` | Validation — a value object declared from `Email` | `Enter a valid email address.` |
+| `ValidationPhone` | Validation — a value object declared from `Phone` | `Enter a valid phone number.` |
 | `ValidationWebAddress` | Validation — a value object declared from `Url` | `Enter a valid http or https address.` |
-| `ValidationCreditCard` | Validation — `[CreditCard]` | `Enter a valid card number.` |
-| `ValidationPattern` | Validation — `[RegularExpression]` | `Enter a value in the expected format.` |
-| `ValidationMatch` | Validation — `[Compare]`; `{0}` is the other field | `Must match {0}.` |
-| `ValidationFileType` | Validation — `[FileExtensions]`, and an extension a `FileValue(Types: …)` does not name | `Choose a file of type {0}.` |
-| `ValidationNotAllowed` | Validation — `[AllowedValues]`, `[DeniedValues]` | `This value is not allowed.` |
-| `ValidationBase64` | Validation — `[Base64String]` | `Enter valid Base64 text.` |
-| `ValidationInvalid` | Validation — `[EnumDataType]` | `Enter a valid value.` |
+| `ValidationPattern` | Validation — a value object's `Pattern` with no `Message` | `Enter a value in the expected format.` |
+| `ValidationFileType` | Validation — an extension a `FileValue(Types: …)` does not name | `Choose a file of type {0}.` |
 | `FormSaveFailed` | Form | `The save failed. Please try again.` |
 | `FormChangedMeanwhile` | A form over a query (`Form.Model(query)`), when the record was saved meanwhile and the reader changed the copy | `Someone changed this meanwhile.` |
 | `FormReload` | Beside `FormChangedMeanwhile`: takes the record as stored now | `Reload` |
@@ -1030,7 +1005,7 @@ they say when you set nothing.
 | `ValidationNumberMin` | Validation — a number below a value object's `Number(Min: …)` / `Integer(Min: …)` | `Enter {0} or more.` |
 | `ValidationNumberMax` | Validation — a number above a value object's `Number(Max: …)` / `Integer(Max: …)` | `Enter {0} or less.` |
 | `ValidationDecimals` | Validation — more decimal places than a value object's `Number(Scale: …)` | `Enter at most {0} decimal places.` |
-| `ValidationDigits` | Validation — FluentValidation's `PrecisionScale` | `Enter at most {0} digits, at most {1} of them after the decimal point.` |
+| `ValidationDigits` | Validation — a save of a number with more digits before the point than its column's `HasPrecision(p, s)` leaves; `{0}` the precision, `{1}` the scale | `Enter at most {0} digits, at most {1} of them after the decimal point.` |
 | `ValidationRangeNotBefore` | Validation — a range's end before its start (`Range(Start, End)`) | `It cannot be before the start, {0}.` |
 | `ValidationRangeAfter` | Validation — a strict range's end not after its start (`Range(Start, End, Strict: true)`) | `It must be after the start, {0}.` |
 | `ValidationTaken` | Validation — an index of EF Core's own plain `HasIndex(…).IsUnique()`, which says no sentence of its own (Rask.Data) | `This is already taken.` |

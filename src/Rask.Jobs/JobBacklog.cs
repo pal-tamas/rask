@@ -10,7 +10,7 @@ namespace Rask.Jobs;
 /// <see cref="IDbContextFactory{TContext}"/>. The write is its own transaction — a job is explicitly
 /// enqueued, not derived from a business change — so if you need a job to commit atomically with that
 /// change, raise a domain event and deliver it with <c>Rask.Outbox</c> instead. Every job is checked before its row is
-/// written — its <c>DataAnnotations</c> and any <c>AbstractValidator&lt;TJob&gt;</c> — and an invalid one throws
+/// written — its own <c>IRules.Rules()</c> — and an invalid one throws
 /// <see cref="UnprocessableContent"/>, with nothing written.
 /// </summary>
 /// <typeparam name="TContext">The application <see cref="DbContext"/> that owns the jobs table.</typeparam>

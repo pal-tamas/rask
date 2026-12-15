@@ -1,5 +1,4 @@
 using System.ComponentModel;
-using System.ComponentModel.DataAnnotations;
 using Rask.Data;
 using Rask.Values;
 
@@ -19,11 +18,27 @@ public sealed partial class Crew : Aggregate<int>, IVersioned, IUpdatable, IDele
     /// <summary>What a refused delete says.</summary>
     public const string CaptainStays = "The captain stays.";
 
+    /// <summary>The one name the create request's own rules (<see cref="IRules" />) refuse.</summary>
+    public const string Mutineer = "Mutineer";
+
+    /// <summary>What a mutineer's name is told, under Name.</summary>
+    public const string NoMutineers = "No mutineers.";
+
     private Crew() { }
 
     /// <summary>The crew member's name.</summary>
-    [MaxLength(40)]
     public string Name { get; private set; } = "";
+
+    /// <summary>A name is at most 40 characters: what every save of a crew member asks.</summary>
+#pragma warning disable S1144 // found by convention: the generated domain rules reach it, as every save asks it
+    protected override async IAsyncEnumerable<Problem> Saving()
+    {
+        if (Name.Length > 40)
+        {
+            yield return Problem.At(Name, Rules.TooLong(40));
+        }
+    }
+#pragma warning restore S1144
 
     /// <summary>The captain stays: what the editor's Delete tries first and shows.</summary>
 #pragma warning disable S1144 // found by convention: the generated domain rules reach it, as every delete asks it
@@ -35,4 +50,17 @@ public sealed partial class Crew : Aggregate<int>, IVersioned, IUpdatable, IDele
         }
     }
 #pragma warning restore S1144
+
+    /// <summary>The generated create request, given rules of its own across its members beside the aggregate.</summary>
+    public sealed partial class CreateRequest : IRules
+    {
+        /// <inheritdoc />
+        public async IAsyncEnumerable<Problem> Rules()
+        {
+            if (string.Equals(Name, Mutineer, StringComparison.Ordinal))
+            {
+                yield return Problem.At(Name, NoMutineers);
+            }
+        }
+    }
 }

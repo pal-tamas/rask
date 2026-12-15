@@ -46,7 +46,7 @@ public static class TenantScopes
         ///         A tenant-scoped row inserted inside it with no <c>TenantId</c> of its own keeps none —
         ///         <c>using (Tenant.None()) await User.Create(name, password);</c> is an administrator. Every tenant's read
         ///         leaves such a row out and <c>Tenant.Across()</c> reads it. A table whose <c>TenantId</c> is required
-        ///         (<c>IsRequired()</c>, <c>[Required]</c>) refuses the insert (RASK267 where the build can see it).
+        ///         (<c>IsRequired()</c>) refuses the insert (RASK267 where the build can see it).
         ///     </para>
         /// </remarks>
         public static IDisposable None() => TenantInFlight.None();

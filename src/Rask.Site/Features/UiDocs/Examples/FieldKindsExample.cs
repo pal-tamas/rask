@@ -24,8 +24,8 @@ public sealed partial class FieldKindsExample : Component
             ]
         ];
 
-    // The value objects: each kind of text carries its rule and tells its input what it is — the same as
-    // [EmailAddress], [Phone], [Url], [DataType(DataType.Password)] and [DataType(DataType.MultilineText)] would.
+    // The value objects: each kind of text carries its rule and tells its input what it is — an email, a phone, an
+    // address, a new password, a textarea.
     public sealed partial record ContactEmail(string Value) : Email(Value, MaxLength: 120);
 
     public sealed partial record ContactPhone(string Value) : Phone(Value, Required: false);

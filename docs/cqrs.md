@@ -140,8 +140,8 @@ a service — `HttpClient` (on the page's origin), `ILogger<T>`, `ILoggerFactory
 value the page passed stays behind; every other parameter is **carried**. A trailing `CancellationToken` is the call's
 cancellation and is never carried. On the server, every argument is the one the caller passed.
 
-**Arguments are checked on both sides.** Before the call leaves the page, each record or class argument is checked by
-its DataAnnotations and its `AbstractValidator<T>` ([validation](validation.md#an-offthread-call-is-checked-before-it-leaves)); a
+**Arguments are checked on both sides.** Before the call leaves the page, each record or class argument is asked its
+own `IRules.Rules()` ([validation](validation.md#an-offthread-call-is-checked-before-it-leaves)); a
 value object argument is read in the worker through its `Create`, so one its rules refuse — or a non-`?` argument
 left `null` — never reaches the method: the call fails with an `UnprocessableContent` naming the parameter.
 

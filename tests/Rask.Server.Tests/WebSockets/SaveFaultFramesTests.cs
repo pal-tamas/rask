@@ -50,7 +50,7 @@ public sealed class SaveFaultFramesTests(ITestOutputHelper output)
         var toast = LiveFrames.Told(frames);
         Assert.Contains(SaveFaultApp.Sentence, toast, StringComparison.Ordinal);
         Assert.DoesNotContain(SaveFailed, toast, StringComparison.Ordinal);
-        Assert.DoesNotContain("ValidationException", toast, StringComparison.Ordinal);
+        Assert.DoesNotContain("UnprocessableContent", toast, StringComparison.Ordinal);
     }
 
     private async Task<OpenForm> Open(string environment)

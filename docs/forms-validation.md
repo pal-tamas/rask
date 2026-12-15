@@ -5,9 +5,10 @@ own rule, the aggregate's `Saving()` and a unique index are shown under their fi
 [`Form.For(Aggregate.Operation, id)`](forms.md#a-form-over-an-operation) with nothing written on the form
 ([rules in a value object](#rules-in-a-value-object), [domain modelling](domain.md)); an operation's own refusal (a `Conflict` it throws) is shown above the form. This page is also how a form
 that writes nothing — a search box, a filter, a sign-in — says its rules: `.Validate(…)` on an input, or on the form
-for a rule that spans fields. DataAnnotations and FluentValidation are [also supported](#also-supported-dataannotations).
+for a rule that spans fields, and `Rules()` on a model of its own. There are no validation attributes and no
+validator classes: a validation attribute left on a model is the compile error [RASK369](diagnostics.md#rask369).
 
-This is the **form side**. Which rule to write, and where a rule on a type runs beyond the form — a dispatched request,
+This is the **form side**. Which rule to write, and where a rule on a type runs beyond the form — a job's payload,
 an HTTP endpoint — and what a caller gets back when it fails, is the type side: [validation](validation.md).
 
 ‹ Back to [Forms & validation](forms.md)
@@ -53,6 +54,50 @@ Form.Model(_model)
 
 <!-- demo:validation-inline -->
 
+### Rules the model says itself (`IRules`)
+
+A form's own model — a filter, a search, a request an entry or an endpoint takes — says its rules across fields the
+way an aggregate does: it implements `IRules` (`Rask.Values`) and yields a `Problem` per broken rule, under the member
+it is about. A form over it asks them with nothing written on it — over a model of your own or an entry's
+request (`Company.CreateRequest`, declared `public sealed partial class CreateRequest : IRules` beside the aggregate): as a field is committed (with the next action, at a
+`.Live()` pause or on `.Blur()` — never per keystroke, since a rule may ask the store) and on submit. Each message lands
+under the member it names; `Problem.Whole("…")` is the form's own message, shown in `Validation.Summary`.
+
+```csharp
+public sealed class ShippingWindow : IRules
+{
+    public DateOnly Pickup { get; set; } = new(2026, 6, 1);
+    public DateOnly Delivery { get; set; } = new(2026, 6, 1);
+
+    public async IAsyncEnumerable<Problem> Rules()
+    {
+        if (Delivery <= Pickup)
+        {
+            yield return Problem.At(Delivery, "Delivery must be after pickup.");
+        }
+    }
+}
+
+Form.Model(_model).OnSubmit(m => Ship(m))[
+    Input.Bind(() => _model.Pickup),
+    Input.Bind(() => _model.Delivery),          // "Delivery must be after pickup." lands here
+    Validation.Message.For(() => _model.Delivery),
+    Button.Type(ButtonType.Submit)["Ship"]
+]
+```
+
+The same `Rules()` is asked wherever the model travels: by an entry called with it, by `Jobs.Enqueue` for a job's
+payload, and by a minimal API or a controller that binds it, which answer the [422 problem](validation.md#a-rejected-request) with each
+problem under its field ([a model's own rules](validation.md#a-models-own-rules-irules)). Unlike `.Validate(…)` on the
+form, which only that form asks, the rule is written once, on the type.
+
+<!-- demo:validation-model-rules -->
+
+A registration form whose model's `Rules()` say what each field needs, each message under its field:
+
+<!-- demo:validation-fields -->
+
+
 ### Rules in a value object
 
 A field's simple rules — required, length, format — belong to the value, not to one form. Declare the
@@ -93,8 +138,8 @@ It is a field of [`Form.For`](forms.md#a-form-over-an-operation), on a model you
   and what its rules refuse is said under the field, in their own words. The property is set only to a value they
   accept: until one arrives the model keeps what it held, and the form does not submit.
 - **Emptied, a nullable property is null**; one that may not be null keeps its value and says *This field is
-  required.* — on submit too, for one never filled in. `[Required]` on a nullable one asks the same.
-- The model's DataAnnotations, a FluentValidation validator and a `Validate` step of your own still run beside them.
+  required.* — on submit too, for one never filled in.
+- The model's own `Rules()` and a `Validate` step of your own still run beside them.
 
 **A value object of several values is held the same way, and bound a member at a time.** A `Range`, or a `: Value`
 record of two members or more, is a group of fields, one per member, each bound by its path:
@@ -226,7 +271,8 @@ Ui.Input.Bind(() => _model.Litres).Validate(Rules.Given)   // a decimal? that mu
 | `Rules.Required` | *This field is required.* | *Kötelező kitölteni.* |
 | `Rules.TooLong(max)` | *Enter at most 100 characters.* | *Maximum 100 karakter hosszúnak kell lennie.* |
 
-A `[Required]` or a `[StringLength(100)]` on a model says the same sentences ([below](#in-the-readers-language)).
+A value object's `MaxLength` and a field required by its type say the same sentences, and so does a save past a text
+column's `HasMaxLength` ([validation](validation.md#a-writes-rules-are-the-domains)).
 
 A model whose data layer has registered its properties' rules needs no step at all: the field runs the
 rule its property's type carries, first, and the steps written on the field run after it, only for a
@@ -243,7 +289,7 @@ as `Ui.Input` does.
 
 **A [form over an aggregate's entry](domain.md#what-a-form-over-an-entry-asks-by-itself) asks them by itself.**
 `Form.For(Delivery.Create)` holds each parameter as a field, and a value object of one value is required when the
-parameter cannot be null, with no `[Required]` and with the automatic validators on or off; a number, a day, an enum
+parameter cannot be null; a number, a day, an enum
 or an id the parameter cannot be null for is held empty until one is typed and refused as required when left so,
 in the framework's one sentence — *This field is required.*, in the reader's language.
 
@@ -265,7 +311,7 @@ names of its two ends and their kind). Each value object answers its own generat
 another aggregate's typed id is `FieldKind.Id`; an enum is `FieldKind.Choice` with its members and their labels
 (`[Display(Name = …)]`, else the member's name), written out at compile time so nothing reflects over the enum. A
 plain `string`, number, date or `bool` says what it is through its type, and is registered only when its
-DataAnnotations attributes say more (below). A range's ends whose
+display attributes say more (below). A range's ends whose
 type is not a whole number, a number or a `DateOnly` — a `DateTime` moment — have `Ends = null`. A bound text input
 or textarea is given the declared lengths as its `maxlength` and `minlength`, so the browser stops at 1000
 characters instead of the save refusing the 1001st; a `.MaxLength(…)`/`.MinLength(…)` written on the control wins.
@@ -277,43 +323,42 @@ field bound to it holds the tidied text once the reader leaves it (on the change
 next render shows it — the record's C# runs where the handler does, never in the browser.
 
 **What a member's attributes tell its control.** Beside the rules, a `FieldShape` carries the hints a property's
-attributes give, read at compile time for a form over an entry — off the parameter, or for a
+display attributes give, read at compile time for a form over an entry — off the parameter, or for a
 [generated `Create`/`Update`](domain.md#a-generated-create-and-update) the property it was made from — and off the
-property itself for a model written by hand (a model type that registered shapes answers for itself; a property it answers `null` for is read off its
-attributes):
+property itself for a model written by hand (a model type that registered shapes answers for itself; a property it
+answers `null` for is read off its attributes):
 
 | Attribute | `FieldShape` | A bound control |
 | --- | --- | --- |
-| `[StringLength]`, `[MaxLength]`, `[MinLength]`, `[Length]` | `MaxLength`, `MinLength` — the tightest they say, and on a value object's property the tighter of the attribute and the value object's facet | `maxlength`, `minlength` |
-| `[RegularExpression("^[A-Z]{2,3}$")]` | `Pattern` | the input's `pattern` where the browser reads the expression as .NET does — none for a lookbehind, a named group, an inline option, `\w`/`\b`/`\S`, a class subtraction or a counted run of anything (`.{2,10}`); `\d` is written `\p{Nd}` |
-| `[EmailAddress]`, `[Phone]`, `[Url]`, `[DataType(Password \| EmailAddress \| PhoneNumber \| Url \| ImageUrl \| Date \| Time \| DateTime)]` | `Input` | the input's `type`, where it fits what the member holds: any of them on a `string`, `Date` on a `DateTime` too (shown and read back as its day) |
 | `[Editable(false)]` | `ReadOnly` | `readonly` on an input or a textarea, which then wires no write; `Ui.Field.Bind` disables a control that cannot be read-only |
 | `[DisplayFormat(ConvertEmptyStringToNull = false)]` | `KeepEmpty` | an emptied `string?` is written `""`, not `null` |
-| `[UIHint("…")]`, `[DataType(DataType.MultilineText)]` | `Hint` | `Ui.Field.Bind` draws `Ui.Switch` for `FieldHints.Switch` on a `bool`, `Ui.RadioGroup` for `FieldHints.RadioGroup` on an enum, `Ui.Textarea` for `FieldHints.MultilineText` |
+| `[UIHint("…")]` | `Hint` | `Ui.Field.Bind` draws `Ui.Switch` for `FieldHints.Switch` on a `bool`, `Ui.RadioGroup` for `FieldHints.RadioGroup` on an enum, `Ui.Textarea` for `FieldHints.MultilineText` |
 
-A step written on the control wins over each of them — `.Type(…)`, `.MaxLength(…)`, `.MinLength(…)`, `.Pattern(…)`,
+A rule — a length, a pattern, the input a value is typed into — is never an attribute's: it is the value object's.
+A step written on the control wins over each hint — `.Type(…)`, `.MaxLength(…)`, `.MinLength(…)`, `.Pattern(…)`,
 `.Autocomplete(…)`, `.InputMode(…)`, `.Min(…)`/`.Max(…)`/`.Step(…)`, `Ui.Field.Bind(…).Multiline(false)` — except
 `[Editable(false)]`, which a control cannot be talked out of.
 
-**Attribute or value object — the same field either way.** A field's kind can be said with an attribute on a plain
-`string`, or by declaring its value object from the [kind of text](domain.md#kinds-of-text-email-phone-url-password-multiline-taxnumber-iban)
-it holds. Both give the identical `FieldShape`, so the bound control is the same; the value object also carries the
-rule to every place the value is made, and gives its column the length:
+**The value object says what its field is.** Declare it from the [kind of text](domain.md#kinds-of-text-email-phone-url-password-multiline-taxnumber-iban)
+or number it holds, and the bound control follows; the value object also carries the rule to every place the value is
+made, and gives its column the length. Each row says what replaces the DataAnnotations attribute an app may still
+have ([RASK369](diagnostics.md#rask369)'s quick-fix writes it):
 
-| DataAnnotations attribute | Value-object base | `FieldShape` | The bound control |
+| Was | Value-object base | `FieldShape` | The bound control |
 |---|---|---|---|
 | `[EmailAddress]` | `Email(Value, …)` — at most 254 unless declared | `Input = Email`, `AutoComplete = "email"` | `type="email" autocomplete="email"` |
 | `[Phone]` | `Phone(Value, …)` — at most 32 unless declared | `Input = Tel`, `InputMode = Tel`, `AutoComplete = "tel"` | `type="tel" inputmode="tel" autocomplete="tel"` |
 | `[Url]` | `Url(Value, …)` — at most 2048, absolute `http`/`https` only | `Input = Url` | `type="url"` |
 | `[DataType(DataType.Password)]` | `Password(Value, …)`, `New: true` for a chosen one; never trimmed, stored or sent back | `Input = Password`, `AutoComplete = "current-password"` / `"new-password"` | `type="password"`, its value never written |
-| `[DataType(DataType.MultilineText)]`, `[UIHint("MultilineText")]` | `Multiline(Value, …)` | `Hint = FieldHints.MultilineText` | `Ui.Field.Bind` draws a `Ui.Textarea` |
+| `[DataType(DataType.MultilineText)]` | `Multiline(Value, …)` | `Hint = FieldHints.MultilineText` | `Ui.Field.Bind` draws a `Ui.Textarea` |
 | `[StringLength(100, MinimumLength = 2)]`, `[MaxLength]`, `[MinLength]`, `[Length]` | `Text(Value, MaxLength: 100, MinLength: 2)` (and every kind above) | `MaxLength`, `MinLength` | `maxlength`, `minlength` |
-| `[RegularExpression("^[A-Z]{2,3}$")]` | `Text(Value, Pattern: "^[A-Z]{2,3}$")` — found anywhere in the trimmed text, so an unanchored one is told as `[\s\S]*(?:…)[\s\S]*`; none with `Upper: true` | `Pattern` | `pattern="[A-Z]{2,3}"` where the browser reads it alike |
-| `[Range]` — checked on submit, tells the input nothing | `Number(Value, Min: 1, Max: 999.5m, Scale: 2)` | `Min`, `Max`, `Scale` | `type="number" min="1" max="999.5" step="0.01"` |
-| `[Range]` — likewise | `Integer(Value, Min: 0, Max: 1000)` | `Min`, `Max` | `type="number" min="0" max="1000" step="1"` |
-| a `DateOnly` member; `[DataType(DataType.Date)]` on a `DateTime` | `Day(Value, …)` | `Kind = Day` (the attribute: `Input = Date`) | `type="date"`; `Ui.Field.Bind` a `Ui.DatePicker` (over a `DateTime`, keeping its time of day) |
-| a `DateTime` member | `Moment(Value, …)` | `Kind = Moment` | `type="datetime-local"`; `Ui.Field.Bind` a `Ui.DayAndTime` |
+| `[RegularExpression("^[A-Z]{2,3}$")]` | `Text(Value, Pattern: "^[A-Z]{2,3}$")` — found anywhere in the trimmed text, so an unanchored one is told as `[\s\S]*(?:…)[\s\S]*`; none with `Upper: true` | `Pattern` | `pattern="[A-Z]{2,3}"` where the browser reads the expression as .NET does — none for a lookbehind, a named group, an inline option, `\w`/`\b`/`\S`, a class subtraction or a counted run of anything; `\d` is written `\p{Nd}` |
+| `[Range]` | `Number(Value, Min: 1, Max: 999.5m, Scale: 2)` | `Min`, `Max`, `Scale` | `type="number" min="1" max="999.5" step="0.01"` |
+| `[Range]` | `Integer(Value, Min: 0, Max: 1000)` | `Min`, `Max` | `type="number" min="0" max="1000" step="1"` |
+| `[DataType(DataType.Date)]` on a `DateTime` | a `DateOnly` member, or `Day(Value, …)` | `Kind = Day` | `type="date"`; `Ui.Field.Bind` a `Ui.DatePicker` |
+| — (a `DateTime` member) | `Moment(Value, …)` | `Kind = Moment` | `type="datetime-local"`; `Ui.Field.Bind` a `Ui.DayAndTime` |
 | — | `Range(Start, End, …)` | `Kind = Range`, its ends | `Ui.Field.Bind` draws two controls under one label |
+| `[Required]` | hold the member without `?` | — | `aria-required`, and *required* when left empty |
 
 A number's bounds and step, the autocomplete and the keyboard are said by the bound input itself — Core's `Input`,
 and so `Ui.Input.Bind` and `Ui.Field.Bind` alike.
@@ -327,14 +372,17 @@ object and a row of a collection bring their own.
 
 A bound control announces a field that must be filled as `aria-required="true"`, so a screen reader says
 "required" on the way in rather than only once Save has refused. It asks one question, with the expression
-it is bound with — `RaskValidation.IsRequired(() => m.Name)` — which answers yes when any of these is true:
+it is bound with — `RaskValidation.IsRequired(() => m.Name)` — which answers yes when either is true:
 
-- the member carries `[Required]`;
-- the type that declares the property registered it:
-  `RaskValidation.RegisterRequiredFields(typeof(DestinationCreateInput), property => property is "Name")`, made once
-  per model type by the layer that generates it — a form over an entry registers its input this way. This is how a field that is required **by its type**,
-  with no attribute, still announces itself. A registration says a field is required and enforces nothing, so
-  register only what a rule refuses when it is left empty.
+- the member's type cannot be left empty: on a model written by hand, a value object, a typed id or a value type
+  (but a `bool`) held without `?` — `public LegDriver Driver { get; set; }`, `public CompanyId Company { get; set; }`,
+  `public DateOnly Due { get; set; }`. A typed id starts at its default (`CompanyId(0)`, `Guid.Empty`), which names no
+  row, so the form reads it as **unset**: its control shows nothing, the field says *required* until something is
+  picked, and an unset one is never submitted. Hold it `CompanyId?` for a field that may stay empty;
+- generated code registered it — a form over an entry registers its input this way, with
+  `RaskValidation.RegisterRequiredFields`, which is for generated code only (`[EditorBrowsable(Never)]`): a model
+  written by hand says what it requires by its types, as above. A registration says a field is required and enforces
+  nothing.
 
 **A field that must be filled says so when it is left empty, whatever control draws it.** A day never picked,
 a select never opened, a group with nothing ticked, a file never chosen: the field says *This field is required.*
@@ -345,8 +393,8 @@ Nothing has to be collected by hand in the submit handler:
 ```csharp
 public sealed class DeliveryNoteDraft
 {
-    [Required] public DateOnly? StartDay { get; set; }   // required: says so under the picker on Save
-    public DateOnly EndDay { get; set; }                 // required by its type: the unset day is no answer
+    public DateOnly StartDay { get; set; }               // required by its type: the unset day is no answer
+    public DateOnly EndDay { get; set; }                 // required too
     public DateOnly? CallDay { get; set; }               // optional: may stay empty
 }
 
@@ -359,9 +407,7 @@ Empty is nothing at all (`null`), blank text, no item in a collection, or the un
 runs before the field's own rules, so a `.Validate(…)` is not asked about an empty value — the field says it is
 required instead. A member that cannot hold nothing and is emptied — a number input cleared over `int Floor`, a
 day taken away over `DateTime Due` — keeps what it held and says it is required at once. A nullable member
-nobody requires stays optional: emptied, it is `null`, and nothing is said. Where `[Required]` (or a
-FluentValidation `NotEmpty()`) is on the member, its own sentence is said instead (*The Start field is
-required.*), except on a collection, which `[Required]` lets through empty.
+nobody requires stays optional: emptied, it is `null`, and nothing is said.
 
 A plain `Input`, `Select` and `Textarea` write `aria-required`, and so does every `Ui.*` control, on the element that
 carries its other `aria-*`. A typed date writes it on each of its parts (the group around them has no
@@ -386,8 +432,18 @@ a bound control asks with its own bind expression, so it answers for the place i
 filled in (not `null`, blank text or an unticked box). It relaxes what a form asks and enforces nothing: the
 save still says what a part that *was* given lacks.
 
-A field required only by a `Validate` step, a FluentValidation rule or a custom attribute is not visible to
-this question; say it on the control with `.AriaRequired()`.
+A field required only by a `Validate` step or a line of `Rules()` is not visible to this question; say it on the control with `.AriaRequired()`. A field required only in some cases — a VAT number for a
+company, not for a person — says so while its condition holds, with the rule itself in the model's
+[`Rules()`](#rules-the-model-says-itself-irules):
+
+```csharp
+Input.Bind(() => buyer.VatNumber).AriaRequired(() => buyer.IsCompany)
+```
+
+The condition is asked each time the control is drawn, so it follows the field it reads. A kit control takes the same
+step — `Ui.Input.Bind(() => buyer.VatNumber).Label("VAT number").AriaRequired(() => buyer.IsCompany)` — and its label
+shows the *Required* badge while the condition holds. It announces; the rule
+refuses. While it does not hold, nothing is written, and a field its own type requires still says so.
 
 ### An async rule
 
@@ -474,17 +530,6 @@ is a toast too: see [a handler that refuses](composition-lists.md#a-handler-that
 It is not logged as an error: the reader was told, and nothing is broken.
 
 <!-- demo:validation-refused-save -->
-
-A `System.ComponentModel.DataAnnotations.ValidationException` thrown by the save is a refusal too, with
-no interface to implement: its message goes under the fields its `ValidationResult.MemberNames` name,
-into `Validation.Summary` when it names none on the form, and into a toast when the form has no summary.
-
-```csharp
-throw new ValidationException(new ValidationResult("That name is taken.", [nameof(RouteModel.Name)]), null, null);
-throw new ValidationException("The month is closed.");   // no field: the summary, or a toast
-```
-
-That is the type itself. A class of your own derived from it is an exception like any other.
 
 #### …and it is checked before you save
 
@@ -578,29 +623,14 @@ async Task Save(RouteModel route)
 Every check walks the model's object graph — its properties, the items of its lists, the values of its
 dictionaries — so a rule on an address inside an order is heard with nothing declared. The walk never goes
 into a query (`IQueryable`, a `DbSet`), a delegate, a stream, a task or reflection's own objects, and stops at
-32 levels or 10,000 objects. Two more things are left alone:
-
-- **What you mark `[SkipValidation]`.** On a property, nothing under it is read or validated; on a class or a
-  struct, no object of that type is walked into (the form's own model is always validated). ASP.NET Core's
-  `[SkipValidation]` (`Microsoft.Extensions.Validation`) is honoured the same way.
-
-  ```csharp
-  public sealed class OrderForm
-  {
-      public List<OrderLine> Lines { get; set; } = [];
-
-      [SkipValidation]                 // the customer's whole history: not the form's to check
-      public Customer? Customer { get; set; }
-  }
-  ```
+32 levels or 10,000 objects. One more thing is left alone:
 
 - **An Entity Framework navigation that is not loaded.** Reading it would load it — a query per navigation per
   check. An entity that lazy-loads holds EF's `ILazyLoader` (a proxy, or the "injected loader" pattern), and the
   walk asks it `IsLoaded` before it reads a navigation; one not loaded is skipped, never loaded. Rask finds the
   loader by its type's name, so `Rask` takes no dependency on EF. The delegate pattern
-  (`Action<object, string>`) cannot be asked: mark such a navigation `[SkipValidation]`. A DataAnnotations
-  attribute on a navigation itself (`[Required] Customer`) is still read by .NET's validator when its object is
-  checked.
+  (`Action<object, string>`) cannot be asked, and is not detected: give a form its own model rather than an entity
+  that loads that way.
 
 ### When the rules run
 
@@ -679,8 +709,8 @@ overrides or translates them in `Resources/RaskStrings.{culture}.json` ([localiz
 input holding `1.5` when the step is whole, or over a date half typed, and says so in its own words and its
 own language; and it reports such a field's value as empty. Rask's runtime tells the page the field held
 something it would not hand over, calls the bubble off and lets the submit go, so the page refuses it with
-the sentence above. A `pattern` Rask wrote from the field's own rule (`[RegularExpression]`, a value object's
-`Pattern`, FluentValidation's `Matches`; marked `data-rask-pattern`) goes the same way: a mismatch is refused
+the sentence above. A `pattern` Rask wrote from the field's own rule (a value object's `Pattern`; marked
+`data-rask-pattern`) goes the same way: a mismatch is refused
 with that rule's message under the field, not the browser's generic one. That applies only to what Rask can
 speak for: a constraint you wrote yourself (`required`, a `.Pattern(…)` of your own, `min`, `max`, a `step`
 of your own) is still the browser's to enforce — and so is
@@ -712,320 +742,27 @@ press Save.
 
 ---
 
-## Also supported: DataAnnotations
+## From DataAnnotations and FluentValidation
 
-A model that already carries `[Required]` and its relatives is validated by them. There is no package
-to add and nothing to declare in the form: `HTMLFormElement<TModel>` registers the pass itself, and one
-registration covers the whole reachable model graph. Inline rules run first, and both can guard one form.
+Rask asks no validation attribute and no `AbstractValidator<T>`. A model that still carries one does not compile:
+a validation attribute or `[DataType]` is [RASK369](diagnostics.md#rask369), `IValidatableObject` is
+[RASK370](diagnostics.md#rask370), and each has a quick-fix. What each becomes:
 
-```csharp
-public sealed class SignupModel
-{
-    [Required, StringLength(20, MinimumLength = 3)] public string Username { get; set; } = "";
-    [Required, EmailAddress]                        public string Email    { get; set; } = "";
-}
+| Before | After |
+| --- | --- |
+| `[Required] public DateOnly? Due` | `public DateOnly Due` — required by its type |
+| `[StringLength(80)] public string Name` | `public DriverName Name`, with `record DriverName(string Value) : Text(Value, MaxLength: 80)` |
+| `[Range(1, 100)] public int Seats` | `public Seats Seats`, with `record Seats(int Value) : Integer(Value, Min: 1, Max: 100)` |
+| `[EmailAddress]`, `[Phone]`, `[Url]`, `[DataType(Password)]`, `[DataType(MultilineText)]` | a value object declared from `Email`, `Phone`, `Url`, `Password`, `Multiline` ([the table above](#rules-in-a-value-object)) |
+| `[DataType(DataType.Date)] DateTime` | `DateOnly`, or a value object declared from `Day` |
+| `IValidatableObject.Validate(…)` | `IRules.Rules()` ([above](#rules-the-model-says-itself-irules)); on an aggregate, `Saving()` |
+| `AbstractValidator<T>` with `RuleFor(…)` | each one-value rule into the member's value object, the rest into `Rules()` |
+| `MustAsync(…)` | an `async` line of `Rules()`, or `.Validate(async …)` on the field |
+| a localized attribute message (`AddValidation(o => o.LocalizerProvider = …)`) | a value object's `Message:` or the strings catalog ([localization](localization.md)) |
+| `[SkipValidation]` | nothing: the walk already skips what is not loaded |
 
-Form.Model(_model).OnSubmit(m => Console.WriteLine(m.Username))[
-    Input.Bind(() => _model.Username),
-    Validation.Message.Template(errs => Div.Class("err")[errs[0]]).For(() => _model.Username),
-    Input.Bind(() => _model.Email),
-    Validation.Message.Template(errs => Div.Class("err")[errs[0]]).For(() => _model.Email),
-    Button.Type(ButtonType.Submit)["Register"]
-]
-```
-
-<!-- demo:validation-fields -->
-
-Supports `[Required]`, `[EmailAddress]`, `[Range]`, `[StringLength]`, `[RegularExpression]`, custom
-`ValidationAttribute` subclasses, and `IValidatableObject`. Unlike the BCL's
-`Validator.TryValidateObject`, Rask invokes `IValidatableObject.Validate` even when attribute errors
-exist — so attribute and object-level errors surface together (ASP.NET Core MVC parity). The
-`ValidationContext` is built with the render-scoped `IServiceProvider`, so custom attributes can call
-`ctx.GetService<T>()`.
-
-A `ValidationResult` with empty `MemberNames` lands on the form-level slot (`Validation.Summary`); a
-populated one tags the named field.
-
-### The name a message gives the field
-
-A message's `{0}` — "The **Work email** field is required." — is the field's display name: its
-`[Display(Name = …)]` (through its `ResourceType` when it names one), else the member's own name. That is the ONE
-way Rask names a field — on the form, on a dispatched request, in an async pass, in a FluentValidation message and in
-a Rask.Data aggregate's generated server checks, in a `Form.For` over an entry (the generator copies the parameter's
-`[Display]`, else the aggregate property's, onto the form's field) and in a missing reference's "No such …".
-`System.ComponentModel.DisplayNameAttribute` is read nowhere; [RASK131](diagnostics.md#rask131) warns on one and its
-quick-fix rewrites it as `[Display(Name = …)]`. A field around a bound kit control — `Ui.Field[…]` with no `Ui.Label`, or `Ui.Field.Bind` — is labelled by the same name; a bare control is not — see [Labels](forms.md#controls-at-a-glance).
-
-```csharp
-public sealed class SignUp
-{
-    [Required, Display(Name = "Work email")] public string? Email { get; set; }   // "The Work email field is required."
-    [Required, Display(Name = "Given name")] public string? First { get; set; }  // "The Given name field is required."
-}
-```
-
-### An async attribute
-
-.NET 11's asynchronous rules work in a form with nothing declared: an `AsyncValidationAttribute` is awaited
-(`IsValidAsync`), and an `IAsyncValidatableObject`'s `ValidateAsync` runs in place of its `Validate`. A uniqueness
-check is an attribute on the model, its lookup the aggregate's read face:
-
-```csharp
-public sealed class SignUp
-{
-    [Required, EmailAddress, UniqueEmail] public string Email { get; set; } = "";
-}
-
-public sealed class UniqueEmailAttribute() : AsyncValidationAttribute("{0} is already registered.")
-{
-    protected override ValidationResult? IsValid(object? value, ValidationContext context) =>
-        throw new NotSupportedException("Looked up asynchronously.");
-
-    protected override async Task<ValidationResult?> IsValidAsync(object? value, ValidationContext context, CancellationToken ct) =>
-        await Member.Where(m => m.Email == (string)value!).Any(ct)
-            ? new ValidationResult(FormatErrorMessage((string)value!), [context.MemberName!])
-            : ValidationResult.Success;
-}
-```
-
-<!-- demo:validation-async-attribute -->
-
-- **Synchronous rules first.** `[Required]` and `[EmailAddress]` run as before; the lookup is asked only once
-  they pass, so an empty or malformed address never reaches the database.
-- **While it runs** the field reads `IsValidating` and the `Validation.Indicator` shows — the same as any
-  [async validator](#async-validators-and-the-validating-indicator). A field with no async rule stays synchronous.
-- **Latest wins.** The field checks when its [bind timing](forms.md#bind-timing) says — on change, or at a
-  `.Debounce(…)` pause — and a value changed again cancels the lookup in flight: its token is cancelled, and an
-  answer that arrives anyway is dropped.
-- **A lookup that throws is never a pass.** The field says *Validation could not be completed.*, the form will not
-  submit past it, and the exception goes to the [log](observability.md#structured-logging) with the model and member named.
-- **The server asks again.** A [job's payload](validation.md#a-writes-rules-are-the-domains) and a minimal API body await the
-  same attributes before the handler runs; only .NET's synchronous `Validator` calls `IsValid`.
-
-### In the reader's language
-
-An attribute with no `ErrorMessage` of its own speaks the reader's language: .NET ships its attributes' English
-only, so Rask words every built-in one — `[Required]`, `[StringLength]`, `[Range]`, `[EmailAddress]`,
-`[Compare]`, … — from the [strings catalog](localization.md#a-models-validation-attributes), with the attribute's
-numbers filled in. A `[Range]` with an exclusive end says so: `[Range(0, 10, MinimumIsExclusive = true)]` is
-*0 feletti, legfeljebb 10 értéket adjon meg.* (`ValidationAboveAndAtMost`; `ValidationAtLeastAndBelow` and
-`ValidationAboveAndBelow` for the other two). A `[Compare("X")]` naming no property of its model refuses every value, and is
-[RASK144](diagnostics.md#rask144): name it with `nameof(…)`. Under `AddRask(culture: "hu")` a bare `[StringLength(100)]` says *Maximum 100 karakter
-hosszúnak kell lennie.*; an English reader still reads .NET's own text, word for word. An `ErrorMessage`, an
-`ErrorMessageResourceType` and an attribute class of your own always say what they say. It holds on the Server
-and in the browser, in a form and in a request validated before its handler runs — so a Hungarian app has no
-reason to turn the automatic validators off.
-
-#### Messages from your own resources
-
-An app that keeps its own wording in resources says so the .NET 11 way — the platform's two calls, nothing of
-Rask's:
-
-```csharp
-builder.Services.AddLocalization();
-builder.Services.AddValidation(o => o.LocalizerProvider = (_, factory) => factory.Create(typeof(ValidationMessages)));
-```
-
-```xml
-<!-- Resources/ValidationMessages.hu.resx -->
-<data name="RequiredAttribute_Error"><value>A(z) {0} megadása kötelező.</value></data>
-<data name="SignUp_Email_UniqueEmailAttribute_Error"><value>Ezzel az e-mail-címmel már regisztráltak.</value></data>
-```
-
-A failed attribute is then looked up with .NET's own keys, in this order — the attribute's `ErrorMessage` itself,
-`{Type}_{Member}_{Attribute}_Error`, `{Type}_{Attribute}_Error`, `{Attribute}_Error` — and the template found is
-filled in by the attribute (`ValidationAttribute.FormatMessage`): `{0}` is the field's display name (its `[Display]`
-name, itself looked up in the same resources), and a `[Range]`'s `{1}` and `{2}` are its bounds. The
-same resources word a form, a dispatched request and a minimal API, on the Server and in the browser, in the
-reader's language. Without a `LocalizerProvider`, .NET's default applies: resources named after each model. In
-the browser a WASM app adds the `Microsoft.Extensions.Localization` package for `AddLocalization()`; Rask fetches
-the reader's language's resources before the first render, and the app's other languages right after it.
-
-Your resources are the app speaking, so they come first; the [strings catalog](localization.md#a-models-validation-attributes)
-words whatever they have no key for, and .NET's English the rest. An `ErrorMessageResourceType` keeps its own
-resource. As in .NET, an `ErrorMessage` of your own is only the FIRST key: where your resources have no entry
-for it, the convention keys still apply to it, so a `RequiredAttribute_Error` rewords every `[Required]`. With no `IStringLocalizerFactory` registered, nothing changes. Calling `AddValidation()` does not
-switch on .NET's own minimal-API filter for endpoints Rask validates: those keep the one
-[rejection shape](validation.md#a-rejected-request).
-
-A custom `ValidationAttribute` (with DI via `ctx.GetService<T>()`):
-
-<!-- demo:validation-custom-attribute -->
-
-`IValidatableObject` runs alongside the attributes, model-level:
-
-<!-- demo:validation-validatable-object -->
-
----
-
-## Also supported: FluentValidation
-
-Writing the validator is the registration — found at compile time, with no assembly scan, so a WebAssembly app
-publishes trimmed ([how it is discovered](validation.md#also-supported-rules-on-the-type), and what to do for a
-validator in a class library). A `HTMLFormElement<T>` asks for the one that validates its model, so there is nothing
-to declare in the form. It is wrapped as an `IAsyncFieldValidator`, so async `MustAsync` rules work exactly like
-synchronous ones.
-
-```csharp
-public sealed class OrderValidator : AbstractValidator<OrderModel>
-{
-    public OrderValidator()
-    {
-        RuleFor(x => x.Product).NotEmpty();
-        RuleFor(x => x.Quantity).GreaterThanOrEqualTo(1).WithMessage("Quantity must be at least 1.");
-    }
-}
-
-Form.Model(_model).OnSubmit(m => _submission = "Ordered")[
-    Input.Bind(() => _model.Product),
-    Validation.Message.Template(errs => Div.Class("err")[errs[0]]).For(() => _model.Product),
-    Input.Bind(() => _model.Quantity),
-    Validation.Message.Template(errs => Div.Class("err")[errs[0]]).For(() => _model.Quantity),
-    Button.Type(ButtonType.Submit)["Order"]
-]
-```
-
-<!-- demo:validation-fluent -->
-
-Validating one root-model field — when its value arrives — scopes FluentValidation to that single property
-(`MemberNameValidatorSelector`, fast path); submit runs every rule. FluentValidation's own
-`Cascade(CascadeMode.Stop)` mirrors Rask's first-error-wins gating.
-
-A FluentValidation message names the field by the same `[Display]` name its label and its
-DataAnnotations messages read ("'Given name' must not be empty."): Rask puts it behind FluentValidation's
-`ValidatorOptions.Global.DisplayNameResolver`. A rule's `.WithName(…)` still wins, and a resolver the app sets
-itself replaces Rask's.
-
-A built-in rule with no `.WithMessage(…)` says what the equivalent attribute says through Rask: `NotEmpty()` and
-`NotNull()` what `[Required]` says, `MaximumLength`/`MinimumLength`/`Length` what `[StringLength]`/`[MaxLength]`/
-`[MinLength]` say, `EmailAddress()`, `Matches(…)`, `CreditCard()`, `InclusiveBetween`/`ExclusiveBetween` (`[Range]`),
-`GreaterThanOrEqualTo`/`LessThanOrEqualTo` (a value object's least and greatest), `NotEqual` and `IsInEnum` — the
-`RaskStrings` catalog's sentence, Hungarian included, wherever the catalog speaks the reader's language. The rules no
-attribute has say sentences of their own: `GreaterThan`/`LessThan` (`ValidationAbove`/`ValidationBelow`, "Enter a
-value greater than 17."), `Length(n)` (`ValidationExactLength`, "Enter exactly 8 characters.") and `PrecisionScale`
-(`ValidationDigits`, "Enter at most 10 digits, at most 2 of them after the decimal point."). A rule the catalog has no
-sentence for (`Must`, `Equal`, `Empty`), and every language it does not speak, keeps FluentValidation's own translation. Rask puts this behind `ValidatorOptions.Global.LanguageManager`: a rule's
-`.WithMessage(…)` always wins, and a language manager the app sets itself replaces Rask's.
-
-An async `MustAsync` rule rides the same wrapper:
-
-<!-- demo:validation-fluent-async -->
-
-### Rules inside the type
-
-The rules can live in the type they guard, the way its `Configure` does: a `static void Rules(InlineValidator<T> rules)`
-of any accessibility on an aggregate, an entity, a model of your own or a value object. It is found at compile time and
-registered like an `AbstractValidator<T>` class — no class to write, no scan, trim-safe.
-
-```csharp
-public sealed partial class Supplier : Aggregate<SupplierId>, IUpdatable
-{
-    public string Name { get; private set; } = "";
-    public string? Email { get; private set; }
-
-    static void Rules(InlineValidator<Supplier> rules)
-    {
-        rules.RuleFor(s => s.Name).NotEmpty().MaximumLength(200);
-        rules.RuleFor(s => s.Email).EmailAddress().MaximumLength(254);
-    }
-}
-```
-
-<!-- demo:validation-fluent-in-type -->
-
-A private `Rules` is called only by the generated registry, so Sonar's S1144 and the IDE's IDE0051 would call it unused:
-Rask's analyzers suppress both on a method of exactly the convention's shape (`RASKSUP002`), and on nothing else.
-
-On a primitive member a rule works **exactly like the DataAnnotations attribute with the same rule**:
-
-- **The form.** `Form.For(Supplier.Create)` and `Form.For(Supplier.Update, id)` ask `Supplier`'s rules through the
-  entry's dry run, which saves nothing and asks what every save asks — as each field is committed and on submit,
-  `MustAsync` and the rules under `When`/`Unless` included — each failure under the field of the member's name
-  (`Name`); a child row's under its place (`Parts[1].Quantity`), and a row's controls are told the hints its rules
-  state.
-- **The save.** Every save asks a new row every rule and a stored row only the rules of the members it changes
-  (`MustAsync` included), and refuses with one `UnprocessableContent` — `Supplier.Create(…)`,
-  `Supplier.Update(…)` and `Test.Refuses(…)` see the same failures under the same fields.
-- **The wire.** A request a model of your own carries is checked by the rules stated for it (422 + field failures).
-- **Hints and columns.** Read off the validator's descriptor once per type: `NotEmpty()`/`NotNull()` is
-  `[Required]` (the required badge, `aria-required`, NOT NULL), `MaximumLength`/`Length` is `[MaxLength]`/`[StringLength]`
-  (`maxlength`/`minlength`, the column's length), `EmailAddress()` is `type="email"`, `Matches("^[A-Z]+$")` is
-  `[RegularExpression]` (the input's `pattern`, only where the browser reads it alike and the rule has no
-  `RegexOptions` but `CultureInvariant`/`Compiled`), `InclusiveBetween` and
-  `GreaterThanOrEqualTo`/`LessThanOrEqualTo` (and `GreaterThan`/`LessThan` of a whole number) are `min`/`max`,
-  `PrecisionScale(p, s)` is `step` and `decimal(p, s)`. A rule under `When`/`Unless` gives no hint. An attribute on the
-  same property wins for its column ([RASK182](diagnostics.md#rask182) says when they disagree).
-- **Messages.** The catalog's sentences, as above; `WithMessage` and `WithName` win.
-
-A separate `AbstractValidator<Supplier>` class does all of the same, so an existing validator moves over unchanged;
-the class and the in-type `Rules` may both be there, and both run. A validator that takes services gets them from the
-render or request scope (`RaskValidators.Service<T>`); it states no hints, because building it needs a scope.
-
-A value object may state its rules the same way — they run as it is made, after its base record's own, and never for a
-value loaded from a row:
-
-```csharp
-public sealed partial record Handle(string Value) : Text(Value, MaxLength: 30)
-{
-    static void Rules(InlineValidator<Handle> rules) =>
-        rules.RuleFor(h => h.Value).Must(v => !v.Contains(' ')).WithMessage("A handle has no spaces.");
-}
-```
-
-A failure about `Value` is the value's own, and names no field — the field's label says which ("The specified condition was not met."); one about another member (`Opening(DateOnly? Date, decimal? Quantity)`)
-is under that member. A record with its own `Rules()` override and a static `Rules` is [RASK183](diagnostics.md#rask183).
-
-### Three ways to say a rule
-
-The **value object is the recommended, DDD way**: the rule lives in the type, once, and holds wherever a value is made.
-DataAnnotations and FluentValidation are the familiar on-ramp — fully supported, so you can start the way you work
-today and move a member to a value object when it earns one ([RASK130](diagnostics.md#rask130)'s quick-fix writes the
-record from the attribute or the rule).
-
-| Rule | DataAnnotations | FluentValidation | Value object (recommended) | Value object + FluentValidation |
-|---|---|---|---|---|
-| Filled | `[Required]` | `RuleFor(s => s.Name).NotEmpty()` | `Text(Value)` (filled by default) | `Text(Value)` |
-| At most 200 characters | `[StringLength(200)]` | `.MaximumLength(200)` | `Text(Value, MaxLength: 200)` | `Text(Value, MaxLength: 200)` |
-| At least 2 characters | `[MinLength(2)]` | `.MinimumLength(2)` | `Text(Value, MinLength: 2)` | `.MinimumLength(2)` in its `Rules` |
-| An e-mail address | `[EmailAddress]` | `.EmailAddress()` | `Email(Value)` | `Email(Value)` + `.Must(…)` |
-| Between 1 and 5 | `[Range(1, 5)]` | `.InclusiveBetween(1, 5)` | `Integer(Value, Min: 1, Max: 5)` | `.InclusiveBetween(1, 5)` in its `Rules` |
-| Two decimals in ten digits | `[Precision(10, 2)]` | `.PrecisionScale(10, 2, false)` | `Number(Value, Precision: 10, Scale: 2)` | `Number(Value, Precision: 10, Scale: 2)` |
-| A pattern | `[RegularExpression("^[A-Z]+$")]` | `.Matches("^[A-Z]+$")` | `Text(Value, Pattern: "^[A-Z]+$")` | `.Matches(…)` in its `Rules` |
-| Anything else | `IValidatableObject` / a custom attribute | `.Must(…)` / `.MustAsync(…)` | `protected override IEnumerable<Problem> Rules()` | `.Must(…)` in its `Rules` |
-
-### A validator that needs services
-
-A uniqueness rule has to ask something. Declare the dependency on the constructor and it is resolved
-from the render scope — the generator reads the constructor and builds the validator for you:
-
-```csharp
-public sealed class OrderValidator : AbstractValidator<OrderModel>
-{
-    public OrderValidator(IProductCatalog catalog) =>
-        RuleFor(x => x.Product)
-            .MustAsync(async (sku, ct) => await catalog.Exists(sku, ct))
-            .WithMessage("No such product.");
-}
-```
-
-One public constructor is the rule. Several leaves no way to choose, which is
-[RASKVAL002](diagnostics.md#raskval002); two validators for one model is
-[RASKVAL001](diagnostics.md#raskval001).
-
-### Both passes run, attributes first
-
-A model can carry `[Required]` **and** have an `AbstractValidator<T>`. Both run: DataAnnotations is
-the sync stage and the discovered validator the async one, so the existing pipeline order already
-puts attributes first, and per-field first-error-wins means an attribute message shadows a
-FluentValidation one on the same field. Nothing was reordered to make this work.
-
-### The automatic validators are always on
-
-The attribute pass and the discovered validator run with nothing declared, on every form, every
-[job payload](validation.md#a-writes-rules-are-the-domains) and every minimal API body, and there is no switch to turn them off: a rule written on the model is
-a rule. A form that wants only its inline `.Validate(…)` rules binds a model that carries none.
-
----
+`[Display]` stays the one naming attribute — the label, and the name a message gives the field — and so do
+`[DisplayFormat]`, `[Editable]`, `[UIHint]` and `[ScaffoldColumn]`.
 
 ## Async validators and the validating indicator
 
@@ -1033,7 +770,9 @@ Three ways to validate asynchronously:
 
 1. **Inline async `.Validate(…)`** — `async v => …`, [above](#an-async-rule). The next change cancels
    the check in flight (latest wins).
-2. **`IAsyncFieldValidator`** — reach for this when the rule needs DI (an `HttpClient`, a
+2. **An async `Rules()`** on the model, [above](#rules-the-model-says-itself-irules), asked as a field is committed
+   and on submit.
+3. **`IAsyncFieldValidator`** — reach for this when the rule needs DI (an `HttpClient`, a
    repository) or you want to reuse it across forms. Add it to an `EditContext` you own:
 
    ```csharp
@@ -1055,9 +794,6 @@ Three ways to validate asynchronously:
    _ctx.AddValidator(new UniqueUsernameValidator());
    // Form.Model(_model).Context(_ctx)[ … ]
    ```
-3. **FluentValidation `MustAsync`** — async rules ride the discovered validator, which is wrapped as an `IAsyncFieldValidator`.
-4. **An `AsyncValidationAttribute` or an `IAsyncValidatableObject`** — .NET 11's DataAnnotations, awaited by the form
-   with nothing declared: [an async attribute](#an-async-attribute).
 
 Each `await` in a handler triggers a re-render, so a `Validation.Indicator` can surface while a
 check is in flight:

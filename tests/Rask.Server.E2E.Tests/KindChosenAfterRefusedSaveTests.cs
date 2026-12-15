@@ -95,7 +95,7 @@ public sealed partial class KindFormPage : Component
     protected override Component? Render() =>
         Main[
             Form.Model(_model).OnSubmit(Save)[
-                Ui.Field[Ui.Label["Name"], Ui.Input.Bind(() => _model.Name).ShowValidation(false), Ui.Error.Id("name-error")],
+                Ui.Field[Ui.Label["Name"], Ui.Input.Bind(() => _model.Name).Validate(name => string.IsNullOrWhiteSpace(name) ? [Rules.Required] : []).ShowValidation(false), Ui.Error.Id("name-error")],
                 Ui.RadioGroup.Bind(() => _model.Kind).Live().Label("Kind")[
                     Enum.GetValues<Kinds>().Select(kind => Ui.Radio.Key(kind.ToString()).Value((Kinds?)kind).Label(kind.ToString()))
                 ],
@@ -124,7 +124,6 @@ public sealed partial class KindFormPage : Component
 
     public sealed class Refund
     {
-        [System.ComponentModel.DataAnnotations.Required]
         public string? Name { get; set; }
 
         public Kinds? Kind { get; set; } = Kinds.Yearly;

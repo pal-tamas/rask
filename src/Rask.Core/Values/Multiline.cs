@@ -6,7 +6,7 @@ namespace Rask.Values;
 /// </summary>
 /// <remarks>
 ///     A <see cref="Text" /> in every rule; a field bound to it — <c>Ui.Field.Bind(() =&gt; m.Remark)</c> — draws a
-///     <c>Ui.Textarea</c>, as it does for a <c>[DataType(DataType.MultilineText)]</c> member.
+///     <c>Ui.Textarea</c>.
 /// </remarks>
 public abstract record Multiline : Text
 {

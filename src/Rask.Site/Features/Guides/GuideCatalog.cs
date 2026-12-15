@@ -310,10 +310,10 @@ public static class GuideCatalog
             SearchTitle = "Forms over domain operations and binding in C#",
             Description = "Bind a form to an aggregate's operation with Form.For: its fields are the parameters, checked by their value objects and Refuse as typed. Two-way binding too.",
         },
-        new("forms-validation", "Forms — validation", "Inline Validate rules, sync or async; attributes and FluentValidation too.", "Frontend")
+        new("forms-validation", "Forms — validation", "Inline Validate rules, sync or async, and a model's own Rules().", "Frontend")
         {
             SearchTitle = "Form validation with inline rules in C#",
-            Description = "Validate a form with inline rules on a field or the form, sync or async, or with DataAnnotations. A database unique-constraint error shows under its field.",
+            Description = "Validate a form with inline rules on a field or the form, sync or async, or with its model's Rules(). A unique-constraint error shows under its field.",
         },
         new("forms-advanced", "Forms — advanced", "Nested/complex models, radio & checkbox groups, custom controls.", "Frontend")
         {
@@ -323,7 +323,7 @@ public static class GuideCatalog
         new("validation", "Validation", "Rules on the type: which to write, on a form, a request and an endpoint.", "Frontend")
         {
             SearchTitle = "Model validation for forms and HTTP requests",
-            Description = "Built-in .NET validation: inline rules in a form, and DataAnnotations or FluentValidation rules that run again on the server before a request is handled.",
+            Description = "Built-in validation: inline form rules, value objects that refuse a bad value, and a model's own Rules() that run again on the server for a request.",
         },
         new("js-interop", "JavaScript interop", "Scoped CSS/TypeScript, element refs, IJSRuntime, typed APIs.", "Frontend")
         {

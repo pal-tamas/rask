@@ -7,7 +7,6 @@ namespace Rask.Jobs;
 /// </summary>
 /// <remarks>
 ///     A job whose handler answers a value is an <see cref="IJob{TResult}"/>, and <c>await Jobs.Run(job)</c> hands it back.
-///     Its <c>DataAnnotations</c> attributes and any <c>AbstractValidator&lt;TJob&gt;</c> are checked when it is enqueued or
-///     run: an invalid job throws <c>UnprocessableContent</c> at the call, and no row is written.
+///     Its own <c>IRules.Rules()</c> are checked when it is enqueued or run: an invalid job throws <c>UnprocessableContent</c> at the call, and no row is written.
 /// </remarks>
 public interface IJob;

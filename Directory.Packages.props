@@ -11,7 +11,6 @@
     <PackageVersion Include="CliWrap" Version="3.10.5" />
     <PackageVersion Include="ColorCode.HTML" Version="2.0.15" />
     <PackageVersion Include="coverlet.collector" Version="10.1.1" />
-    <PackageVersion Include="FluentValidation" Version="12.2.0" />
     <PackageVersion Include="Jint" Version="4.18.2" />
     <!--
       tests/Rask.Core.Tests only: the C# port of Google's libphonenumber, a differential oracle for Rask.Core's own phone

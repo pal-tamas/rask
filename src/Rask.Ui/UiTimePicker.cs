@@ -112,6 +112,9 @@ public sealed partial class UiTimePicker<T> : Component, IFormControl<T>, IUiFor
     /// <inheritdoc cref="IUiFormControl.ShowValidation" />
     public bool? ShowValidation { get; set; }
 
+    /// <inheritdoc cref="IUiFormControl.AriaRequired" />
+    public Fn<bool>? AriaRequired { get; set; }
+
     /// <inheritdoc cref="IFormControl{T}.Value" />
     public T? Value { get; set; }
 

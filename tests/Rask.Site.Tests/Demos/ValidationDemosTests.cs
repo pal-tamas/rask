@@ -1,8 +1,7 @@
-using System.ComponentModel.DataAnnotations;
-using System.Reflection;
 using Rask.Core.Forms;
 using Rask.Site.Features;
 using Rask.Site.Tests.Infrastructure;
+using Rask.Values;
 
 namespace Rask.Site.Tests.Demos;
 
@@ -151,9 +150,9 @@ public sealed partial class ValidationDemosTests : ComponentTest
     }
 
     [Fact]
-    public void ValidatableObjectDemo_renders_the_booking_fields()
+    public void ModelRulesDemo_renders_the_booking_fields()
     {
-        var html = new LiveHost(() => ValidatableObjectDemo, TestServices.Default()).RenderAsLiveRoot();
+        var html = new LiveHost(() => ModelRulesDemo, TestServices.Default()).RenderAsLiveRoot();
 
         Assert.Contains("v11-name", html);
         Assert.Contains("v11-departure", html);
@@ -171,15 +170,6 @@ public sealed partial class ValidationDemosTests : ComponentTest
     }
 
     [Fact]
-    public void FluentValidationDemo_renders_the_product_and_quantity_inputs()
-    {
-        var html = new LiveHost(() => FluentValidationDemo, TestServices.Default()).RenderAsLiveRoot();
-
-        Assert.Contains("v7-product", html);
-        Assert.Contains("v7-quantity", html);
-    }
-
-    [Fact]
     public void FirstErrorWinsDemo_renders_the_license_input()
     {
         var html = new LiveHost(() => FirstErrorWinsDemo, TestServices.Default()).RenderAsLiveRoot();
@@ -187,73 +177,7 @@ public sealed partial class ValidationDemosTests : ComponentTest
         Assert.Contains("v8-code", html);
     }
 
-    [Fact]
-    public void FluentValidationAsyncDemo_renders_the_ticket_input()
-    {
-        var html = new LiveHost(() => FluentValidationAsyncDemo, TestServices.Default()).RenderAsLiveRoot();
-
-        Assert.Contains("v9-code", html);
-    }
-
-    [Fact]
-    public void CustomAttributeDemo_renders_the_username_password_and_confirm_inputs()
-    {
-        var html = new LiveHost(() => CustomAttributeDemo, TestServices.Default()).RenderAsLiveRoot();
-
-        Assert.Contains("v12-username", html);
-        Assert.Contains("v12-password", html);
-        Assert.Contains("v12-confirm", html);
-    }
-
-    // --- Model attribute tests (RegistrationModel, SignupModel, etc.) ---
-
-    [Fact]
-    public void An_empty_RegistrationModel_fails_required_and_the_age_range()
-    {
-        var errors = Validate(new RegistrationModel());
-
-        Assert.Contains(errors, e => e.MemberNames.Contains("Name"));
-        Assert.Contains(errors, e => e.MemberNames.Contains("Email"));
-        Assert.Contains(errors, e => e.MemberNames.Contains("Age"));
-        Assert.Contains(errors, e => e.MemberNames.Contains("Plan"));
-    }
-
-    [Fact]
-    public void A_RegistrationModel_with_valid_values_has_no_errors()
-    {
-        var model = new RegistrationModel { Name = "Pat", Email = "a@b.co", Age = 30, Plan = "pro" };
-
-        Assert.Empty(Validate(model));
-    }
-
-    [Fact]
-    public void A_SignupModel_with_a_too_short_username_fails_the_string_length_minimum()
-    {
-        var errors = Validate(new SignupModel { Username = "ab" });
-
-        Assert.Contains(errors, e => e.ErrorMessage!.Contains("3–20"));
-    }
-
-    [Fact]
-    public void A_TaskModel_with_an_empty_title_fails_required()
-    {
-        var errors = Validate(new TaskModel { Title = "" });
-
-        Assert.Contains(errors, e => e.MemberNames.Contains("Title"));
-    }
-
-    [Fact]
-    public void A_LicenseModel_code_in_a_bad_format_fails_the_regex_but_an_empty_one_passes()
-    {
-        Assert.Empty(Validate(new LicenseModel { Code = "" }));
-
-        var errors = Validate(new LicenseModel { Code = "abc-123" });
-
-        Assert.Contains(errors, e => e.ErrorMessage!.Contains("ABC-123"));
-    }
-
-    [Fact]
-    public void A_LicenseModel_with_a_valid_code_has_no_errors() => Assert.Empty(Validate(new LicenseModel { Code = "RAS-001" }));
+    // --- Models ---
 
     [Fact]
     public void A_default_TripModel_is_the_edge_case_where_return_equals_depart()
@@ -265,278 +189,175 @@ public sealed partial class ValidationDemosTests : ComponentTest
         Assert.Equal(m.Depart, m.Return);
     }
 
+    // --- The models' own rules (IRules) ---
+
     [Fact]
-    public void A_BookingModel_with_a_past_departure_yields_a_departure_validation_result()
+    public async Task An_empty_RegistrationModel_names_its_name_email_age_and_plan()
     {
-        var m = new BookingModel
-        {
-            Name = "X",
-            Departure = new DateOnly(2020, 1, 1),
-            Arrival = new DateOnly(2020, 1, 5)
-        };
-        var ctx = new ValidationContext(m);
+        var model = new RegistrationModel();
 
-        var results = m.Validate(ctx).ToList();
+        var problems = await Problems.Of(model);
 
-        Assert.Contains(results, r => r.MemberNames.Contains("Departure")
-                                      && r.ErrorMessage!.Contains("past"));
+        Assert.Equal(["Name", "Email", "Age", "Plan"], problems.Select(static p => p.Field));
     }
 
     [Fact]
-    public void A_BookingModel_arriving_on_or_before_departure_yields_a_form_level_error()
+    public async Task A_RegistrationModel_with_valid_values_has_no_problems()
     {
-        var m = new BookingModel
-        {
-            Name = "X",
-            Departure = new DateOnly(2026, 8, 1),
-            Arrival = new DateOnly(2026, 8, 1)
-        };
-        var ctx = new ValidationContext(m);
+        var model = new RegistrationModel { Name = "Pat", Email = "a@b.co", Age = 30, Plan = "pro" };
 
-        var results = m.Validate(ctx).ToList();
+        var problems = await Problems.Of(model);
 
-        Assert.Contains(results, r => !r.MemberNames.Any()
-                                      && r.ErrorMessage!.Contains("after departure"));
+        Assert.Empty(problems);
+    }
+
+    [Theory]
+    [InlineData("P", "Name must be 2–40 characters.")]
+    [InlineData("Pat", null)]
+    public async Task A_RegistrationModel_name_is_held_to_its_length(string name, string? said)
+    {
+        var model = new RegistrationModel { Name = name, Email = "a@b.co", Age = 30, Plan = "pro" };
+
+        var problems = await Problems.Of(model);
+
+        string[] expected = said is null ? [] : [said];
+        Assert.Equal(expected, problems.Select(static p => p.Message));
+    }
+
+    [Theory]
+    [InlineData("nobody")]
+    [InlineData("@b.co")]
+    [InlineData("a@")]
+    [InlineData("a@b@c")]
+    public async Task A_RegistrationModel_with_an_address_that_is_not_one_says_so_under_email(string email)
+    {
+        var model = new RegistrationModel { Name = "Pat", Email = email, Age = 30, Plan = "pro" };
+
+        var problems = await Problems.Of(model);
+
+        Assert.Equal([new Problem("Email", "Enter a valid email address.")], problems);
+    }
+
+    [Theory]
+    [InlineData(12, true)]
+    [InlineData(13, false)]
+    [InlineData(120, false)]
+    [InlineData(121, true)]
+    public async Task A_RegistrationModel_age_is_held_between_13_and_120(int age, bool refused)
+    {
+        var model = new RegistrationModel { Name = "Pat", Email = "a@b.co", Age = age, Plan = "pro" };
+
+        var problems = await Problems.Of(model);
+
+        Assert.Equal(refused, problems.Any(static p => p.Field == "Age"));
+    }
+
+    [Theory]
+    [InlineData("", "Username is required.")]
+    [InlineData("ab", "Username must be 3–20 characters.")]
+    [InlineData("abcdefghijklmnopqrstu", "Username must be 3–20 characters.")]
+    public async Task A_SignupModel_says_what_is_wrong_with_its_username(string username, string said)
+    {
+        var model = new SignupModel { Username = username };
+
+        var problems = await Problems.Of(model);
+
+        Assert.Equal([new Problem("Username", said)], problems);
     }
 
     [Fact]
-    public void A_CustomAttributeModel_with_a_weak_password_fails_StrongPassword()
+    public async Task A_SignupModel_with_a_fitting_username_has_no_problems()
     {
-        var errors = Validate(new CustomAttributeModel
-        {
-            Username = "pat",
-            Password = "short",
-            ConfirmPassword = "short"
-        });
+        var model = new SignupModel { Username = "pat" };
 
-        Assert.Contains(errors, e => e.MemberNames.Contains("Password"));
+        var problems = await Problems.Of(model);
+
+        Assert.Empty(problems);
     }
 
     [Fact]
-    public void A_CustomAttributeModel_with_a_mismatched_confirm_fails()
+    public async Task A_TaskModel_with_an_empty_title_says_it_is_required()
     {
-        var errors = Validate(new CustomAttributeModel
-        {
-            Username = "pat",
-            Password = "Pass1word",
-            ConfirmPassword = "DIFFERENT"
-        });
+        var model = new TaskModel { Title = " " };
 
-        Assert.Contains(errors, e => e.MemberNames.Contains("ConfirmPassword"));
+        var problems = await Problems.Of(model);
+
+        Assert.Equal([new Problem("Title", "Title is required.")], problems);
     }
 
     [Fact]
-    public void A_CustomAttributeModel_with_all_valid_values_has_no_errors()
+    public async Task A_LicenseModel_code_in_a_bad_format_is_refused_but_an_empty_one_is_left_to_the_field()
     {
-        var errors = Validate(new CustomAttributeModel
-        {
-            Username = "pat",
-            Password = "Pass1word",
-            ConfirmPassword = "Pass1word"
-        });
+        var empty = new LicenseModel { Code = "" };
+        var lower = new LicenseModel { Code = "abc-123" };
 
-        Assert.Empty(errors);
-    }
+        var none = await Problems.Of(empty);
+        var refused = await Problems.Of(lower);
 
-    // --- Custom validator unit tests ---
-
-    [Fact]
-    public void StrongPasswordAttribute_rejects_a_short_password_or_one_missing_digits()
-    {
-        var attr = new StrongPasswordAttribute();
-
-        Assert.False(attr.IsValid("short"));
-        Assert.False(attr.IsValid("alllettersonly"));
-        Assert.False(attr.IsValid("12345678"));
-        Assert.False(attr.IsValid(null));
+        Assert.Empty(none);
+        Assert.Equal([new Problem("Code", "Use the ABC-123 format.")], refused);
     }
 
     [Fact]
-    public void StrongPasswordAttribute_accepts_a_mix_of_letters_and_digits()
+    public async Task A_LicenseModel_with_a_valid_code_has_no_problems()
     {
-        var attr = new StrongPasswordAttribute();
+        var model = new LicenseModel { Code = "RAS-001" };
 
-        Assert.True(attr.IsValid("Letters99"));
-        Assert.True(attr.IsValid("a1234567"));
+        var problems = await Problems.Of(model);
+
+        Assert.Empty(problems);
     }
 
     [Fact]
-    public void MatchesPropertyAttribute_succeeds_on_a_matching_value()
+    public async Task A_BookingModel_with_a_past_departure_names_the_departure()
     {
-        var attr = new MatchesPropertyAttribute("Other") { ErrorMessage = "no match" };
-        var model = new TwoFieldHolder { Value = "x", Other = "x" };
-        var ctx = new ValidationContext(model) { MemberName = "Value" };
+        var m = new BookingModel { Name = "X", Departure = new DateOnly(2020, 1, 1), Arrival = new DateOnly(2020, 1, 5) };
 
-        var result = InvokeIsValid(attr, model.Value, ctx);
+        var problems = await Problems.Of(m);
 
-        Assert.Equal(ValidationResult.Success, result);
+        Assert.Equal([new Problem("Departure", "Departure cannot be in the past.")], problems);
     }
 
     [Fact]
-    public void MatchesPropertyAttribute_errors_on_a_mismatched_value()
+    public async Task A_BookingModel_arriving_on_or_before_departure_is_refused_as_a_whole()
     {
-        var attr = new MatchesPropertyAttribute("Other") { ErrorMessage = "no match" };
-        var model = new TwoFieldHolder { Value = "x", Other = "y" };
-        var ctx = new ValidationContext(model) { MemberName = "Value" };
+        var m = new BookingModel { Name = "X", Departure = new DateOnly(2026, 8, 1), Arrival = new DateOnly(2026, 8, 1) };
 
-        var result = InvokeIsValid(attr, model.Value, ctx);
+        var problems = await Problems.Of(m);
 
-        Assert.NotNull(result);
-        Assert.Equal("no match", result!.ErrorMessage);
-        Assert.Contains("Value", result.MemberNames);
+        Assert.Equal([Problem.Whole("Arrival must be after departure.")], problems);
     }
 
     [Fact]
-    public void MatchesPropertyAttribute_returns_an_explanatory_error_for_an_unknown_property()
+    public async Task An_empty_BookingModel_name_is_said_with_every_other_problem_at_once()
     {
-        var attr = new MatchesPropertyAttribute("DoesNotExist");
-        var model = new TwoFieldHolder();
-        var ctx = new ValidationContext(model) { MemberName = "Value" };
+        var m = new BookingModel { Name = "", Departure = new DateOnly(2020, 1, 1), Arrival = new DateOnly(2020, 1, 1) };
 
-        var result = InvokeIsValid(attr, "x", ctx);
+        var problems = await Problems.Of(m);
 
-        Assert.NotNull(result);
-        Assert.Contains("DoesNotExist", result!.ErrorMessage);
+        Assert.Equal(["Name", "Departure", null], problems.Select(static p => p.Field));
     }
 
     [Fact]
-    public void NotBannedAttribute_without_a_service_returns_success()
+    public async Task ModelRulesDemo_refuses_an_empty_name_under_its_field_and_books_nothing()
     {
-        var attr = new NotBannedAttribute { ErrorMessage = "{0} no" };
-        var ctx = new ValidationContext(new object());
+        var page = Rask.Testing.Rendered.Render(() => ModelRulesDemo);
 
-        var result = InvokeIsValid(attr, "anything", ctx);
-
-        Assert.Equal(ValidationResult.Success, result);
-    }
-
-    [Fact]
-    public void NotBannedAttribute_with_a_service_fails_a_banned_word_with_a_formatted_message()
-    {
-        var attr = new NotBannedAttribute { ErrorMessage = "\"{0}\" isn't available." };
-        var sp = new ServiceContainer(new BannedWordService());
-        var ctx = new ValidationContext(new object(), sp, null) { MemberName = "Username" };
-
-        var result = InvokeIsValid(attr, "admin", ctx);
-
-        Assert.NotNull(result);
-        Assert.Equal("\"admin\" isn't available.", result!.ErrorMessage);
-        Assert.Contains("Username", result.MemberNames);
-    }
-
-    [Fact]
-    public void NotBannedAttribute_with_a_service_passes_a_word_that_is_not_banned()
-    {
-        var attr = new NotBannedAttribute();
-        var sp = new ServiceContainer(new BannedWordService());
-        var ctx = new ValidationContext(new object(), sp, null);
-
-        Assert.Equal(ValidationResult.Success, InvokeIsValid(attr, "pat", ctx));
-    }
-
-    [Fact]
-    public void NotBannedAttribute_always_passes_an_empty_string()
-    {
-        // [Required] handles emptiness; the attribute degrades to pass for "" so the
-        // user only sees one error message instead of two stacked.
-        var attr = new NotBannedAttribute();
-        var sp = new ServiceContainer(new BannedWordService());
-        var ctx = new ValidationContext(new object(), sp, null);
-
-        Assert.Equal(ValidationResult.Success, InvokeIsValid(attr, "", ctx));
-    }
-
-    [Fact]
-    public void BannedWordService_words_contain_the_seed_list()
-    {
-        var svc = new BannedWordService();
-
-        Assert.Contains("admin", svc.Words);
-        Assert.Contains("root", svc.Words);
-        Assert.Contains("test", svc.Words);
-    }
-
-    // --- FluentValidation tests ---
-
-    [Fact]
-    public async Task FluentRulesInTypeDemo_refuses_an_empty_name_and_a_bad_address_with_the_rules_own_words()
-    {
-        var page = Rask.Testing.Rendered.Render(() => FluentRulesInTypeDemo);
-
-        await page.On("input[type=\"email\"]").Change("nowhere");
         await page.On("form").Submit();
 
-        Assert.Contains("&#x27;Name&#x27; must not be empty.", page.Html, StringComparison.Ordinal);
-        Assert.Contains("That is not an e-mail address.", page.Html, StringComparison.Ordinal);
-        Assert.DoesNotContain("Saved ", page.Html, StringComparison.Ordinal);
+        Assert.Contains("Name is required.", page.Html, StringComparison.Ordinal);
+        Assert.DoesNotContain("Booked:", page.Html, StringComparison.Ordinal);
     }
 
     [Fact]
-    public async Task OrderValidator_fails_both_an_empty_product_and_a_zero_quantity()
+    public async Task ModelRulesDemo_books_a_named_trip_that_arrives_after_it_departs()
     {
-        var v = new OrderValidator();
+        var page = Rask.Testing.Rendered.Render(() => ModelRulesDemo);
 
-        var result = await v.ValidateAsync(new OrderModel(), TestContext.Current.CancellationToken);
+        await page.On("#v11-name").Change("Ada");
+        await page.On("form").Submit();
 
-        Assert.False(result.IsValid);
-        Assert.Contains(result.Errors, e => e.PropertyName == "Product");
-        Assert.Contains(result.Errors, e => e.PropertyName == "Quantity");
-    }
-
-    [Fact]
-    public async Task OrderValidator_passes_valid_values()
-    {
-        var v = new OrderValidator();
-
-        var result = await v.ValidateAsync(new OrderModel { Product = "Coffee", Quantity = 2 }, TestContext.Current.CancellationToken);
-
-        Assert.True(result.IsValid);
-    }
-
-    [Fact]
-    public async Task TicketValidator_fails_an_empty_code_on_NotEmpty_and_skips_Matches_and_the_async_rule()
-    {
-        var v = new TicketValidator();
-
-        var result = await v.ValidateAsync(new TicketModel { Code = "" }, TestContext.Current.CancellationToken);
-
-        Assert.False(result.IsValid);
-        Assert.Single(result.Errors);
-        Assert.Equal("Code is required.", result.Errors[0].ErrorMessage);
-    }
-
-    [Fact]
-    public async Task TicketValidator_fails_a_bad_format_on_Matches_and_skips_MustAsync()
-    {
-        var v = new TicketValidator();
-
-        var result = await v.ValidateAsync(new TicketModel { Code = "bad-code" }, TestContext.Current.CancellationToken);
-
-        Assert.False(result.IsValid);
-        Assert.Single(result.Errors);
-        Assert.Contains("TKT-123", result.Errors[0].ErrorMessage);
-    }
-
-    [Fact]
-    public async Task TicketValidator_fails_a_reserved_code_on_MustAsync()
-    {
-        var v = new TicketValidator();
-
-        var result = await v.ValidateAsync(new TicketModel { Code = "TKT-002" }, TestContext.Current.CancellationToken);
-
-        Assert.False(result.IsValid);
-        Assert.Single(result.Errors);
-        Assert.Equal("Code is already reserved.", result.Errors[0].ErrorMessage);
-    }
-
-    [Fact]
-    public async Task TicketValidator_passes_an_available_code()
-    {
-        var v = new TicketValidator();
-
-        var result = await v.ValidateAsync(new TicketModel { Code = "TKT-999" }, TestContext.Current.CancellationToken);
-
-        Assert.True(result.IsValid);
+        Assert.Contains("Booked: Ada 2026-07-01", page.Html, StringComparison.Ordinal);
     }
 
     // --- IAsyncFieldValidator tests ---
@@ -616,35 +437,5 @@ public sealed partial class ValidationDemosTests : ComponentTest
         // wall-clock bound to miss on a loaded machine (the < 200 ms this used to assert did).
         Assert.True(validation.IsCompletedSuccessfully);
         await validation;
-    }
-
-    // --- Helpers ---
-
-    private static List<ValidationResult> Validate(object instance)
-    {
-        var ctx = new ValidationContext(instance);
-        var results = new List<ValidationResult>();
-        Validator.TryValidateObject(instance, ctx, results, true);
-        return results;
-    }
-
-    private static ValidationResult? InvokeIsValid(ValidationAttribute attr, object? value, ValidationContext ctx)
-    {
-        var mi = typeof(ValidationAttribute).GetMethod("IsValid",
-            BindingFlags.Instance | BindingFlags.NonPublic,
-            null, [typeof(object), typeof(ValidationContext)], null);
-        return (ValidationResult?)mi!.Invoke(attr, [value, ctx]);
-    }
-
-    private sealed class TwoFieldHolder
-    {
-        public string Value { get; set; } = "";
-        public string Other { get; set; } = "";
-    }
-
-    private sealed class ServiceContainer(IBannedWordService svc) : IServiceProvider
-    {
-        public object? GetService(Type serviceType) =>
-            serviceType == typeof(IBannedWordService) ? svc : null;
     }
 }

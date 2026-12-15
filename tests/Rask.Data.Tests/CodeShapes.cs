@@ -76,7 +76,6 @@ namespace Rask.Data.Tests.Shapes.CodeTabled
 
         public BelongsTo<FuelTypeRow> FuelType { get; private set; }
 
-        [MaxLength(1)]
         public string? Correction { get; private set; }
 
         public int Pieces { get; private set; }
@@ -92,6 +91,7 @@ namespace Rask.Data.Tests.Shapes.CodeTabled
         {
             modelBuilder.Entity<FuelTypeRow>().ToTable("FuelTypeRows");
             modelBuilder.Entity<TabledTopUp>().ToTable("TopUps");
+            modelBuilder.Entity<TabledTopUp>().Property(t => t.Correction).HasMaxLength(1);
             modelBuilder.ApplyRaskConventions();
         }
     }

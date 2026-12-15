@@ -220,7 +220,7 @@ public class ModelGraphWalkerTests
             Settings = new Dictionary<string, ServerConfig> { ["smtp"] = new() { Host = "smtp.example.com" } }
         };
 
-        // FluentValidation's standard format for collection-indexed paths uses [N];
+        // A rule's path names a collection's item by [N];
         // dictionaries we expose accept either "key" (with quotes) or the bare key.
         var r = ModelGraphWalker.Resolve(p, "Settings[\"smtp\"].Host");
 

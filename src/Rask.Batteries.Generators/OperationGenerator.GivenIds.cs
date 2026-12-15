@@ -22,7 +22,7 @@ public sealed partial class OperationGenerator
         var field = Capitalised(value.Name);
         var name = Identifier(value.Name);
         var type = value.Type;
-        var said = ValidationAttributeSource.DisplayNameOf(value.Annotated) ?? ValidationAttributeSource.DisplayNameOf(PropertyNamed(aggregate, field));
+        var said = DisplaySource.DisplayNameOf(value.Annotated) ?? DisplaySource.DisplayNameOf(PropertyNamed(aggregate, field));
         var named = said is null ? "" : ".Named(" + Literal(field) + ", " + said + ")";
 
         if (IsTypedId(type))
@@ -60,8 +60,8 @@ public sealed partial class OperationGenerator
                      .Where(static p => p is { IsStatic: false, IsIndexer: false, DeclaredAccessibility: Accessibility.Public, GetMethod: not null }))
         {
             var member = "row." + Identifier(property.Name);
-            var said = ValidationAttributeSource.DisplayNameOf(property)
-                       ?? (child is null ? null : ValidationAttributeSource.DisplayNameOf(PropertyNamed(child, property.Name)));
+            var said = DisplaySource.DisplayNameOf(property)
+                       ?? (child is null ? null : DisplaySource.DisplayNameOf(PropertyNamed(child, property.Name)));
             var naming = said is null ? "" : ".Named(at + " + Literal(property.Name) + ", " + said + ")";
             if (IsTypedId(property.Type))
             {

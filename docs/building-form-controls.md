@@ -244,10 +244,10 @@ The helpers are built on the public `Rask.Core.Forms` API you can also use direc
   `Binding.DefaultInputType(type)` is the `<input type>` a bound property of that type gets.
 - **`Validation.Message.Template(template).For(Bind)`** — render the field's messages inside your control.
 - **`RaskValidation.IsRequired(Bind)` → `bool`** — whether the bound field must be filled: the
-  member is `[Required]`, or its model's type registered it with `RaskValidation.RegisterRequiredFields`, and
-  the bind expression walks through no part of the model that may be left empty. It
-  is the one question to ask before writing `aria-required="true"`; never read `RequiredAttribute` yourself,
-  or a field that is required by its type goes unannounced. A control that wraps a core `Input`, `Select` or
+  member's type cannot be left empty (a value object, a typed id or a value type held without `?`), or generated code
+  registered it with `RaskValidation.RegisterRequiredFields`, and the bind expression walks through no part of the
+  model that may be left empty. It is the one question to ask before writing `aria-required="true"`; never work it
+  out yourself, or a field that is required by its type goes unannounced. A control that wraps a core `Input`, `Select` or
   `Textarea` and passes `Bind` on gets the attribute from it. One that draws its own element asks with the
   bind expression it already has — `RaskValidation.IsRequired(Bind)`, which nothing evaluates — and writes
   it only on a role that has the state (a text box, a combobox, a checkbox, a radio group; not a slider or a

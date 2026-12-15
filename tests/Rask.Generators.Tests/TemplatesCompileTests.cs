@@ -4,7 +4,6 @@ using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.Diagnostics;
 using Rask.Batteries.Generators;
 using Rask.Cli.Scaffolding;
-using Rask.Generators.Validation;
 
 namespace Rask.Generators.Tests;
 
@@ -131,7 +130,6 @@ public class TemplatesCompileTests
                 new ValueObjectFactoryGenerator().AsSourceGenerator(),
                 // The scaffold's UserId(Guid) gets its Create() from here, and the form model's insert calls it.
                 new TypedIdGenerator().AsSourceGenerator(),
-                new ValidatorRegistryGenerator().AsSourceGenerator(),
                 new ReadModelGenerator().AsSourceGenerator(),
                 new ModelRegistryGenerator().AsSourceGenerator(),
                 new ModelInputGenerator().AsSourceGenerator(),

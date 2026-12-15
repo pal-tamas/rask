@@ -43,13 +43,13 @@ public partial class RequiredFieldTests
         var twoDownWhereItMayBeAbsent = RaskValidation.IsRequired(model, "Billing.Front.Number");
         var optionalInsideWhatMustBeThere = RaskValidation.IsRequired(model, "Shipping.Back.Number");
         var throughARow = RaskValidation.IsRequired(model, "Stops[1].Back.Number");
-        var attributedUnderOne = RaskValidation.IsRequired(model, "Billing.City");
+        var registeredUnderOne = RaskValidation.IsRequired(model, "Billing.City");
 
         Assert.True(twoDownWhereItMustBeThere);
         Assert.False(twoDownWhereItMayBeAbsent);
         Assert.False(optionalInsideWhatMustBeThere);
         Assert.False(throughARow);
-        Assert.False(attributedUnderOne);
+        Assert.False(registeredUnderOne);
     }
 
     [Fact]
@@ -151,7 +151,7 @@ public partial class RequiredFieldTests
 
         public string Street { get; set; } = "";
 
-        [System.ComponentModel.DataAnnotations.Required] public string City { get; set; } = "";
+        public string City { get; set; } = "";
 
         public bool? Lit { get; set; }
 
@@ -159,7 +159,7 @@ public partial class RequiredFieldTests
 
         public Door? Back { get; set; } = new();
 
-        internal static bool IsRequired(string property) => property == nameof(Street);
+        internal static bool IsRequired(string property) => property is nameof(Street) or nameof(City);
 
         internal static bool IsOptional(string property) => property == nameof(Back);
 

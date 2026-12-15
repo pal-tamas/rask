@@ -1,4 +1,3 @@
-using System.ComponentModel.DataAnnotations;
 using System.Globalization;
 using Microsoft.Playwright;
 using Rask.Core;
@@ -284,7 +283,6 @@ public sealed class EditorDialogClosesTests(PlaywrightFixture playwright) : ICla
 
 public sealed class EditorDialogRow
 {
-    [Required]
     public string Name { get; set; } = "";
 
     public string? Kind { get; set; }
@@ -391,7 +389,7 @@ public sealed partial class EditorDialogForm : Component
 
     protected override Component? Render() =>
         Form.Model(Row).OnSubmit(Save).ConfirmLeave("Discard?").Class("space-y-6")[
-            Ui.Input.Bind(() => Row.Name).Id("name").Label("Name"),
+            Ui.Input.Bind(() => Row.Name).Id("name").Label("Name").Validate(static name => string.IsNullOrWhiteSpace(name) ? [Rules.Required] : []),
             Div.Id("kind")[
                 Ui.Select.Bind(() => Row.Kind).Label("Kind").Listbox.Placeholder("Any")[
                     Ui.SelectOption.Value("a")["Alpha"],

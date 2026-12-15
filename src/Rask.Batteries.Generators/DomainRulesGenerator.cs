@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
-using System.Globalization;
 using System.Linq;
 using System.Text;
 using System.Threading;
@@ -14,32 +13,17 @@ namespace Rask.Batteries.Generators;
 
 /// <summary>
 /// Tells <c>Rask.Data.GeneratedDomainRules</c> what every aggregate and entity in the compilation is asked before a
-/// save writes it: the validation attributes on its properties and its type, whether it validates itself
-/// (<c>IValidatableObject</c>), and its own hooks: <c>Saving()</c> on every save, <c>Creating()</c> on insert,
-/// <c>Updating(changed)</c> on a change of a stored one and <c>Deleting()</c> on its delete.
+/// save writes it: its own hooks, <c>Saving()</c> on every save, <c>Creating()</c> on insert, <c>Updating(changed)</c>
+/// on a change of a stored one and <c>Deleting()</c> on its delete.
 /// </summary>
 /// <remarks>
-/// <para>
-/// The hooks are virtuals of Rask's <c>Entity</c> base, overridden
-/// where the entity has a rule: the base calls its own override, so the entity needs no <c>partial</c>, no accessor is
-/// written and nothing is found by reflection. One left alone is not registered at all.
-/// </para>
-/// <para>
-/// The attributes are built exactly as the generated form model's write builds them
-/// (<see cref="ValidationAttributeSource" />), so a save and a <c>Create(model)</c> ask the same thing.
-/// </para>
+/// The hooks are virtuals of Rask's <c>Entity</c> base, overridden where the entity has a rule: the base calls its own
+/// override, so the entity needs no <c>partial</c>, no accessor is written and nothing is found by reflection. One left
+/// alone is not registered at all.
 /// </remarks>
 [Generator]
 public sealed class DomainRulesGenerator : IIncrementalGenerator
 {
-    private const string WordsType = "Rask.Core.Forms.DataAnnotationsFieldValidator";
-
-    private static readonly string[] SelfValidating =
-    [
-        "System.ComponentModel.DataAnnotations.IValidatableObject",
-        "System.ComponentModel.DataAnnotations.IAsyncValidatableObject",
-    ];
-
     /// <inheritdoc />
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {
@@ -50,13 +34,7 @@ public sealed class DomainRulesGenerator : IIncrementalGenerator
             .Where(static entity => entity is not null)
             .Select(static (entity, _) => entity!);
 
-        // Rask.Core's catalog words a built-in attribute's failure in the reader's language, as the generated
-        // Create(model) does; an assembly without it keeps .NET's text.
-        var catalog = context.CompilationProvider.Select(static (compilation, _) =>
-            compilation.GetTypeByMetadataName(WordsType)?.GetMembers("Message").Length > 0);
-
-        context.RegisterSourceOutput(
-            entities.Collect().Combine(catalog), static (spc, pair) => Emit(spc, pair.Left, pair.Right));
+        context.RegisterSourceOutput(entities.Collect(), static (spc, all) => Emit(spc, all));
     }
 
     private static Ruled? GetRuled(GeneratorSyntaxContext ctx, CancellationToken cancellationToken)
@@ -69,29 +47,13 @@ public sealed class DomainRulesGenerator : IIncrementalGenerator
             return null;
         }
 
-        var properties = CheckedProperties(symbol).ToList();
-        var typeChecks = AppTypes(symbol)
-            .SelectMany(static t => t.GetAttributes())
-            .Where(ValidationAttributeSource.IsValidation)
-            .Select(ValidationAttributeSource.Construction)
-            .ToList();
         var hooks = new Hooks(
             Overrides(symbol, "Saving", 0),
             Overrides(symbol, "Creating", 0),
             Overrides(symbol, "Updating", 1),
             Overrides(symbol, "Deleting", 0));
-        var selfValidating = symbol.AllInterfaces.Any(static i => SelfValidating.Contains(i.ToDisplayString(), StringComparer.Ordinal));
 
-        if (properties.Count == 0 && typeChecks.Count == 0 && !hooks.Any && !selfValidating)
-        {
-            return null;
-        }
-
-        return new Ruled(
-            symbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
-            new EquatableArray<RuledProperty>(properties),
-            new EquatableArray<string>(typeChecks),
-            hooks);
+        return hooks.Any ? new Ruled(symbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat), hooks) : null;
     }
 
     // The entity and the app's own bases it derives from — never Rask.Data's, whose members are the framework's.
@@ -106,45 +68,6 @@ public sealed class DomainRulesGenerator : IIncrementalGenerator
         }
     }
 
-    // Every property, the derived declaration first, that carries an attribute the server can run.
-    private static IEnumerable<RuledProperty> CheckedProperties(INamedTypeSymbol symbol)
-    {
-        var seen = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var property in AppTypes(symbol).SelectMany(static t => t.GetMembers()).OfType<IPropertySymbol>())
-        {
-            if (property.IsStatic || property.IsIndexer || !seen.Add(property.Name))
-            {
-                continue;
-            }
-
-            var checks = property.GetAttributes().Where(ValidationAttributeSource.IsValidation).ToList();
-            if (checks.Count == 0)
-            {
-                continue;
-            }
-
-            yield return new RuledProperty(
-                property.Name,
-                ValidationAttributeSource.NameOf(property),
-                HeldValue(property.Type),
-                new EquatableArray<string>(checks.Select(ValidationAttributeSource.Construction)));
-        }
-    }
-
-    // A value object of one value is checked by that value, as its form model carries it: [MaxLength(5)] on a Code asks
-    // the text inside, not the record.
-    private static string? HeldValue(ITypeSymbol type)
-    {
-        if (AggregateShape.ValueObjectTypeOf(type) is not { } valueObject || !AggregateShape.HoldsOneValue(valueObject))
-        {
-            return null;
-        }
-
-        var held = AggregateShape.StoredProperties(valueObject).First();
-        return "static held => held is " + valueObject.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat) +
-               " value ? (object?)value." + held.Name + " : null";
-    }
-
     // `protected override … Saving()` (or another hook) on the entity or an app base of it: what the base asks. One the
     // app leaves alone asks nothing, so nothing is registered for it.
     private static bool Overrides(INamedTypeSymbol symbol, string name, int parameters) =>
@@ -152,7 +75,7 @@ public sealed class DomainRulesGenerator : IIncrementalGenerator
             .SelectMany(t => t.GetMembers(name).OfType<IMethodSymbol>())
             .Any(m => m is { IsOverride: true, IsStatic: false } && m.Parameters.Length == parameters);
 
-    private static void Emit(SourceProductionContext context, ImmutableArray<Ruled> candidates, bool fromCatalog)
+    private static void Emit(SourceProductionContext context, ImmutableArray<Ruled> candidates)
     {
         if (candidates.IsDefaultOrEmpty)
         {
@@ -176,7 +99,7 @@ public sealed class DomainRulesGenerator : IIncrementalGenerator
 
         for (var i = 0; i < ruled.Count; i++)
         {
-            AppendAdd(s, ruled[i], fromCatalog);
+            AppendAdd(s, ruled[i]);
         }
 
         s.AppendLine("    }");
@@ -185,49 +108,26 @@ public sealed class DomainRulesGenerator : IIncrementalGenerator
         context.AddSource("__RaskDomainRules.g.cs", SourceText.From(s.ToString(), Encoding.UTF8));
     }
 
-    private static void AppendAdd(StringBuilder s, Ruled entity, bool fromCatalog)
+    private static void AppendAdd(StringBuilder s, Ruled entity)
     {
         s.Append("        global::Rask.Data.GeneratedDomainRules.Add<").Append(entity.FullyQualifiedName).AppendLine(">(");
-        s.AppendLine("            [");
-        foreach (var property in entity.Properties)
-        {
-            s.Append("                new global::Rask.Data.CheckedProperty(\"").Append(property.Name).Append("\", static () => ")
-                .Append(property.Named).Append(", ").Append(property.Unwrap ?? "null");
-            foreach (var check in property.Checks)
-            {
-                s.Append(", ").Append(check);
-            }
-
-            s.AppendLine("),");
-        }
-
-        s.AppendLine("            ],");
-        s.Append("            [").Append(string.Join(", ", entity.TypeChecks)).AppendLine("],");
         s.Append("            ").Append(Rule(entity, entity.Hooks.Saving, "SavingOf")).AppendLine(",");
         s.Append("            ").Append(Rule(entity, entity.Hooks.Creating, "CreatingOf")).AppendLine(",");
         s.Append("            ").Append(entity.Hooks.Updating
             ? "static (" + entity.FullyQualifiedName + " entity, global::Rask.Data.Changes changed) => global::Rask.Data.GeneratedDomainRules.UpdatingOf(entity, changed)"
             : "null").AppendLine(",");
-        s.Append("            ").Append(Rule(entity, entity.Hooks.Deleting, "DeletingOf")).AppendLine(",");
-        s.Append("            ").Append(fromCatalog ? "global::" + WordsType + ".Message" : "null").AppendLine(");");
+        s.Append("            ").Append(Rule(entity, entity.Hooks.Deleting, "DeletingOf")).AppendLine(");");
     }
 
     // The delegate the registry keeps: the base's own call of the override, which is protected and so needs no accessor.
     private static string Rule(Ruled entity, bool overridden, string bridge) =>
         overridden ? "static (" + entity.FullyQualifiedName + " entity) => global::Rask.Data.GeneratedDomainRules." + bridge + "(entity)" : "null";
 
-    private sealed record Ruled(
-        string FullyQualifiedName,
-        EquatableArray<RuledProperty> Properties,
-        EquatableArray<string> TypeChecks,
-        Hooks Hooks);
+    private sealed record Ruled(string FullyQualifiedName, Hooks Hooks);
 
     /// <summary>Which of the base's hooks the entity overrides.</summary>
     private sealed record Hooks(bool Saving, bool Creating, bool Updating, bool Deleting)
     {
         public bool Any => Saving || Creating || Updating || Deleting;
     }
-
-    private sealed record RuledProperty(string Name, string Named, string? Unwrap, EquatableArray<string> Checks);
-
 }
