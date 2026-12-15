@@ -87,7 +87,7 @@ public sealed class Chip : Entity<string>
     public static void Configure(EntityTypeBuilder<Chip> builder)
     {
         builder.ToTable("Chip");
-        builder.HasIndex(c => c.Code).HasDatabaseName("Chip_code_key").IsUnique(Taken);
+        builder.HasIndex(c => c.Code).HasDatabaseName("Chip_code_key").IsUnique().HasAnnotation(UniqueViolation.MessageAnnotation, Taken);
     }
 }
 

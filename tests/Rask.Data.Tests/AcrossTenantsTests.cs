@@ -2,7 +2,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Rask.Data.Tests;
 
-/// <summary><c>AcrossTenants("why")</c>: a declaration the RASK197 analyzer reads, which changes nothing in the model.</summary>
+/// <summary><c>NoOverlap(…).AcrossTenants("why")</c>: a declaration the RASK197 analyzer reads, which changes nothing in the model.</summary>
 public sealed class AcrossTenantsTests
 {
     private sealed class Badge
@@ -17,20 +17,14 @@ public sealed class AcrossTenantsTests
     }
 
     [Fact]
-    public void AcrossTenants_leaves_the_index_and_the_key_exactly_as_they_were()
+    public void AcrossTenants_leaves_the_rule_exactly_as_it_was()
     {
-        var builder = new ModelBuilder();
-        var badge = builder.Entity<Badge>();
+        var badge = new ModelBuilder().Entity<Badge>();
+        var plain = badge.NoOverlap(b => b.Code, b => b.From, b => b.To, "Held.");
 
-        var index = badge.HasIndex(b => b.Code).IsUnique("Taken.").AcrossTenants("a badge is printed once, for every partner");
-        var key = badge.HasAlternateKey(b => b.Code).AcrossTenants("one code everywhere");
-        var rule = badge.NoOverlap(b => b.Code, b => b.From, b => b.To, "Held.").AcrossTenants("one card, one holder");
+        var rule = plain.AcrossTenants("one card, one holder");
 
-        Assert.True(index.Metadata.IsUnique);
-        Assert.Equal(["Code"], index.Metadata.Properties.Select(static p => p.Name));
-        Assert.Equal(["Code"], key.Metadata.Properties.Select(static p => p.Name));
-        Assert.NotNull(rule);
-        Assert.DoesNotContain(index.Metadata.GetAnnotations(), static a => a.Name.Contains("Tenant", StringComparison.Ordinal));
+        Assert.Same(plain, rule);
     }
 
     [Theory]
@@ -38,9 +32,9 @@ public sealed class AcrossTenantsTests
     [InlineData("  ")]
     public void AcrossTenants_without_a_reason_is_refused(string reason)
     {
-        var index = new ModelBuilder().Entity<Badge>().HasIndex(b => b.Code);
+        var rule = new ModelBuilder().Entity<Badge>().NoOverlap(b => b.Code, b => b.From, b => b.To, "Held.");
 
-        var refused = Record.Exception(() => index.AcrossTenants(reason));
+        var refused = Record.Exception(() => rule.AcrossTenants(reason));
 
         Assert.IsType<ArgumentException>(refused);
     }

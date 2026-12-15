@@ -129,6 +129,20 @@ entries at all. It is opt-in because it runs **no** `ISaveChangesInterceptor` �
 columns itself, but entities carrying domain events are rejected rather than silently losing them, and
 anything it cannot map faithfully throws and names the reason.
 
+## Unique values
+
+A value no two rows may share says so in its type, and the type makes the unique index. A value object unique wherever
+it is held says `Unique<…>` of itself:
+
+```csharp
+public sealed partial record LicensePlate(string Value) : Text(Value, MaxLength: 20), Unique<Tenant>;   // every holder: per tenant
+public sealed partial record UserName(string Value) : Text(Value, MaxLength: 60), Unique;               // every holder: across tenants
+```
+
+A condition lives on the value object, `UniqueWhen<QueuedFile>` with a static `When` (`p => p.State == Waiting`), and
+becomes the index's filter; held by another entity it is RASK327. A duplicate is refused under the field, in a sentence
+of the `[Display]` names, and `CreateOrUpdate` / `FindOrCreate` find by the value.
+
 ## Non-overlapping ranges
 
 A chip held by a driver, a room booked by the hour: two rows with the same key must not cover the same moment.
@@ -143,7 +157,7 @@ b.NoOverlap(x => x.RoomId, x => x.StartsAt, x => x.EndsAt, "The room is booked t
 Ranges are half-open (`[from, to)`), a null end is open, a null key part and an empty range conflict with nothing.
 PostgreSQL holds it as an exclusion constraint, SQL Server and SQLite as triggers — all written by the migrations of
 `UseRaskPostgres`, `UseRaskSqlServer` and `UseRaskSqlite` — and a violating save is refused with the rule's message
-under the range's field, as an `IsUnique("…")` duplicate is. On a provider that writes no such DDL the rule would be
+under the range's field, as a unique value's duplicate is. On a provider that writes no such DDL the rule would be
 silently ignored, so `AddRaskData<TContext>()` refuses to boot instead.
 
 ## Full-text search

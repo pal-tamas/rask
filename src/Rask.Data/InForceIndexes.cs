@@ -45,7 +45,7 @@ internal static class InForceIndexes
         // Named, so it stands beside the foreign key's own index rather than replacing it with one over some rows only.
         var index = modelBuilder.Entity(childType).HasIndex(
             [.. key.Properties.Select(static p => p.Name)], $"IX_{child.GetTableName() ?? childType.Name}_InForce");
-        index.IsUnique(declared.Message);
+        index.IsUnique().HasAnnotation(UniqueViolation.MessageAnnotation, declared.Message);
         index.Metadata.SetAnnotation(FilteredIndexConvention.Annotation, declared.Rows);
     }
 }

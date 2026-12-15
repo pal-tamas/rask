@@ -14,10 +14,10 @@ namespace Rask.Data;
 /// </remarks>
 internal static class ModelSentences
 {
-    /// <summary>The English of a unique Name's collision, its <c>{0}</c> the type.</summary>
+    /// <summary>The English of a <c>Unique</c> Name's collision, its <c>{0}</c> the type.</summary>
     internal const string NameTakenMessage = "A {0} with this name already exists.";
 
-    /// <summary>The English of any other unique member's collision, its <c>{0}</c> the member and <c>{1}</c> the type.</summary>
+    /// <summary>The English of any other <c>Unique</c> member's collision, its <c>{0}</c> the member and <c>{1}</c> the type.</summary>
     internal const string ValueTakenMessage = "A {1} with this {0} already exists.";
 
     /// <summary>The English of a unique reference's collision, its <c>{0}</c> the referenced row and <c>{1}</c> the holder.</summary>

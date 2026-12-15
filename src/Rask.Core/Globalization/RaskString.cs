@@ -955,8 +955,8 @@ public enum RaskString
     ValidationDeletedSince,
 
     /// <summary>
-    ///     What a unique rule declared with <c>IsUnique(taken =&gt; …)</c> says when the row the value collided with is not
-    ///     the reader's to name — another tenant's — or cannot be read (Rask.Data).
+    ///     What a unique index or a <c>NoOverlap(…, held =&gt; …)</c> rule says when there is no sentence to name the row the
+    ///     value collided with — another tenant's, or one that cannot be read (Rask.Data).
     /// </summary>
     ValidationTaken,
 

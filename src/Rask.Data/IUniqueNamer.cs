@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Rask.Data;
 
-/// <summary>What <c>IsUnique(taken =&gt; …)</c> says of the row a value collided with, read as its read face.</summary>
+/// <summary>What a unique rule says of the row a value collided with, read as its read face.</summary>
 internal interface IUniqueNamer
 {
     /// <summary>The read face the row is read as.</summary>

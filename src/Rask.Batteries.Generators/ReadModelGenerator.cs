@@ -869,25 +869,10 @@ public sealed partial class ReadModelGenerator : IIncrementalGenerator
         s.AppendLine("    }");
     }
 
-    // The store rules' sentences that name a row, typed by this face: IsUnique(taken => …) on an index of the entity, and
-    // NoOverlap(…, held => …). Each forwards to Rask.Data's generic overload, whose type arguments a lambda's untyped
-    // parameter could not supply.
-    private static void AppendStoreSentences(StringBuilder s, ReadShape shape, string read)
-    {
-        const string Builders = "global::Microsoft.EntityFrameworkCore.Metadata.Builders.";
-        const string Messages = "global::Rask.Data.ViolationMessageBuilderExtensions.";
-        var source = shape.SourceTypeName;
-        var index = Builders + "IndexBuilder<" + source + ">";
-
-        s.AppendLine();
-        s.Append("    extension(").Append(index).AppendLine(" index)");
-        s.AppendLine("    {");
-        s.AppendLine("        /// <summary>Makes the index unique, and names the row a value collided with in what a violating save fails with.</summary>");
-        s.Append("        public ").Append(index).Append(" IsUnique(global::System.Func<").Append(read).AppendLine(", string> message) =>");
-        s.Append("            ").Append(Messages).Append("IsUnique<").Append(source).Append(", ").Append(read).AppendLine(">(index, message);");
-        s.AppendLine("    }");
-        AppendNoOverlap(s, source, read);
-    }
+    // The store rules' sentences that name a row, typed by this face: NoOverlap(…, held => …). It forwards to Rask.Data's
+    // generic overload, whose type arguments a lambda's untyped parameter could not supply.
+    private static void AppendStoreSentences(StringBuilder s, ReadShape shape, string read) =>
+        AppendNoOverlap(s, shape.SourceTypeName, read);
 
     // NoOverlap(key, range, held => …) and NoOverlap(key, from, to, held => …) on the entity, `held` typed by this face.
     private static void AppendNoOverlap(StringBuilder s, string source, string read)
