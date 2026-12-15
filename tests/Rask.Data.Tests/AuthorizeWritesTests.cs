@@ -27,9 +27,9 @@ public sealed class AuthorizeWritesTests : IDisposable
         using var signedIn = Current.UsePrincipal(Signed("Sailor"));
 
         await Assert.ThrowsAnyAsync<Forbidden>(() => Lantern.Create("Pier", 1, Token));
-        await Assert.ThrowsAnyAsync<Forbidden>(() => Lantern.Update(lantern.Id, 0, "Pier", 1, Token));
-        await Assert.ThrowsAnyAsync<Forbidden>(() => Lantern.Polish(lantern.Id, 0, Token));
-        await Assert.ThrowsAnyAsync<Forbidden>(() => Lantern.Delete(lantern.Id, 0, Token));
+        await Assert.ThrowsAnyAsync<Forbidden>(() => Lantern.Update(lantern.Id, new RowVersion(1), "Pier", 1, Token));
+        await Assert.ThrowsAnyAsync<Forbidden>(() => Lantern.Polish(lantern.Id, new RowVersion(1), Token));
+        await Assert.ThrowsAnyAsync<Forbidden>(() => Lantern.Delete(lantern.Id, new RowVersion(1), Token));
         Assert.Equal(("Harbour", 0), await StoredAsync(database, lantern.Id));
     }
 
@@ -62,8 +62,8 @@ public sealed class AuthorizeWritesTests : IDisposable
         var lantern = await KeptAsync();
 
         using var signedIn = Current.UsePrincipal(Signed("Keeper"));
-        await Lantern.Polish(lantern.Id, 0, Token);
-        await Lantern.Update(lantern.Id, l => l.Light(3), version: 1, cancellationToken: Token);
+        await Lantern.Polish(lantern.Id, new RowVersion(1), Token);
+        await Lantern.Update(lantern.Id, l => l.Light(3), version: new RowVersion(2), cancellationToken: Token);
         var pier = Lantern.New("Pier", 1);
         await pier.Save(cancellationToken: Token);
         await Lantern.Delete(pier.Id, cancellationToken: Token);
@@ -79,7 +79,7 @@ public sealed class AuthorizeWritesTests : IDisposable
         var lantern = await KeptAsync();
 
         using var signedIn = Current.UsePrincipal(Signed("Lamplighter"));
-        await Lantern.Light(lantern.Id, 0, 6, Token);
+        await Lantern.Light(lantern.Id, new RowVersion(1), 6, Token);
         var found = (await Lantern.Find(lantern.Id, Token))!;
         found.Light(9);
 
@@ -93,7 +93,7 @@ public sealed class AuthorizeWritesTests : IDisposable
         await using var database = await StartDatabaseAsync();
         var lantern = await KeptAsync();
 
-        await Lantern.Report(lantern.Id, 0, Token);
+        await Lantern.Report(lantern.Id, new RowVersion(1), Token);
 
         Assert.Equal(("Harbour", 1), await StoredAsync(database, lantern.Id));
     }
@@ -104,7 +104,7 @@ public sealed class AuthorizeWritesTests : IDisposable
         await using var database = await StartDatabaseAsync();
         var lantern = await KeptAsync();
 
-        var refused = await Assert.ThrowsAsync<NotAdmitted>(() => Lantern.Polish(lantern.Id, 0, Token));
+        var refused = await Assert.ThrowsAsync<NotAdmitted>(() => Lantern.Polish(lantern.Id, new RowVersion(1), Token));
 
         Assert.False(refused.IsAuthenticated);
         Assert.Contains("Lantern.Polish needs one of the roles 'Keeper'", refused.Message, StringComparison.Ordinal);
@@ -117,7 +117,7 @@ public sealed class AuthorizeWritesTests : IDisposable
         var lantern = await KeptAsync();
 
         using var signedIn = Current.UsePrincipal(Signed("Sailor"));
-        var polish = await Lantern.DryRunPolish(lantern.Id, 0, Token);
+        var polish = await Lantern.DryRunPolish(lantern.Id, new RowVersion(1), Token);
         var create = await Lantern.DryRunCreate("Pier", 1, Token);
 
         Assert.Empty(polish);
@@ -171,7 +171,7 @@ public sealed class AuthorizeWritesTests : IDisposable
         using var signedIn = Current.UsePrincipal(Named("ann"));
 
         var log = await CaptainsLog.Create("ann", Token);
-        await CaptainsLog.Note(log.Id, 0, Token);
+        await CaptainsLog.Note(log.Id, new RowVersion(1), Token);
 
         Assert.Equal(1, (await database.Load<CaptainsLog>(log.Id, Token))!.Lines);
     }
@@ -190,7 +190,7 @@ public sealed class AuthorizeWritesTests : IDisposable
 
         using var signedIn = Current.UsePrincipal(Named("bob"));
 
-        await Assert.ThrowsAnyAsync<Forbidden>(() => CaptainsLog.Note(log.Id, 0, Token));
+        await Assert.ThrowsAnyAsync<Forbidden>(() => CaptainsLog.Note(log.Id, new RowVersion(1), Token));
         await Assert.ThrowsAnyAsync<Forbidden>(() => CaptainsLog.Create("ann", Token));
         Assert.Equal(0, (await database.Load<CaptainsLog>(log.Id, Token))!.Lines);
     }

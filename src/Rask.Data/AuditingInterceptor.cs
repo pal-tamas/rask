@@ -125,12 +125,12 @@ public sealed class AuditingInterceptor(TimeProvider timeProvider) : SaveChanges
 
         foreach (var entry in context.ChangeTracker.Entries<IAggregate>())
         {
-            // Only an aggregate that maps the token: one that does not say IVersioned has no Version,
+            // Only an aggregate that maps the token: a plumbing table whose configuration ignored it has no Version,
             // and asking an entry for a property that is not mapped throws rather than no-ops.
             if (entry.State == EntityState.Modified && entry.Metadata.FindProperty(Columns.Version) is not null)
             {
                 var version = entry.Property(Columns.Version);
-                version.CurrentValue = (int)(version.CurrentValue ?? 0) + 1;
+                version.CurrentValue = version.CurrentValue is RowVersion current ? current.Next() : RowVersion.First;
             }
         }
     }

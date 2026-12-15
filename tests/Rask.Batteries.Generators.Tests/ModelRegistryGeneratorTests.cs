@@ -69,8 +69,11 @@ public class ModelRegistryGeneratorTests
             using System.Collections.Generic;
             using Rask.Data;
             namespace Shop;
-            public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned
+            public sealed class Order : Aggregate<Guid>
             {
+                public global::Rask.Values.Timestamp CreatedAt { get; }
+                public global::Rask.Values.Timestamp UpdatedAt { get; }
+
                 private readonly List<OrderLine> _lines = [];
                 public IReadOnlyCollection<OrderLine> Lines => _lines;
 
@@ -160,8 +163,11 @@ public class ModelRegistryGeneratorTests
             using Microsoft.EntityFrameworkCore.Metadata.Builders;
             using Rask.Data;
             namespace Shop;
-            public sealed class Product : Aggregate<Guid>, IHasTimestamps, IVersioned
+            public sealed class Product : Aggregate<Guid>
             {
+                public global::Rask.Values.Timestamp CreatedAt { get; }
+                public global::Rask.Values.Timestamp UpdatedAt { get; }
+
                 public void Configure(EntityTypeBuilder<Product> builder) { }
 
                 public new void Delete() => base.Delete();
@@ -206,8 +212,11 @@ public class ModelRegistryGeneratorTests
                 public decimal Amount { get; private set; }
                 public Currency Currency { get; private set; } = null!;
             }
-            public sealed class Customer : global::Rask.Data.Aggregate<global::System.Guid>, global::Rask.Data.IHasTimestamps, global::Rask.Data.IVersioned
+            public sealed class Customer : global::Rask.Data.Aggregate<global::System.Guid>
             {
+                public global::Rask.Values.Timestamp CreatedAt { get; }
+                public global::Rask.Values.Timestamp UpdatedAt { get; }
+
                 private Customer() { }
                 public Money Limit { get; private set; } = null!;
 
@@ -233,8 +242,10 @@ public class ModelRegistryGeneratorTests
         var run = Run("""
             using Rask.Data;
             namespace Shop;
-            public sealed class Kiosk : Aggregate<int>, IHasCreatedAt, IBelongsTo<IntTenant>
+            public sealed class Kiosk : Aggregate<int>, IBelongsTo<IntTenant>
             {
+                public global::Rask.Values.Timestamp CreatedAt { get; }
+
                 private Kiosk() { }
                 public string Name { get; private set; } = "";
             }
@@ -269,7 +280,7 @@ public class ModelRegistryGeneratorTests
         var conventions = run.GeneratedSource("__RaskConventions");
 
         Assert.Empty(run.GeneratedCompileErrors());
-        // The account's generated IHasTimestamps, IVersioned and public Delete() (1 | 2 | 4 | 32), and no tenant partition.
+        // The account's generated CreatedAt and UpdatedAt, its Version and public Delete() (1 | 2 | 4 | 32), and no tenant partition.
         Assert.Contains("Declare(typeof(global::Shop.User), (global::Rask.Data.TraitSet)39);", conventions, StringComparison.Ordinal);
         Assert.Contains("DeclareTenant(typeof(global::Shop.User), typeof(global::Shop.Tenant));", conventions, StringComparison.Ordinal);
         Assert.Contains("DeclareTenantKey(typeof(global::Shop.User), typeof(global::Shop.TenantId));", conventions, StringComparison.Ordinal);
@@ -281,7 +292,7 @@ public class ModelRegistryGeneratorTests
         var run = Run("""
             using Rask.Data;
             namespace Shop;
-            public sealed class Ledger : Entity<long>, IHasTimestamps { private Ledger() { } }
+            public sealed class Ledger : Entity<long> { public global::Rask.Values.Timestamp CreatedAt { get; } public global::Rask.Values.Timestamp UpdatedAt { get; } private Ledger() { } }
             """);
 
         var conventions = run.GeneratedSource("__RaskConventions");
@@ -306,8 +317,11 @@ public class ModelRegistryGeneratorTests
                 public Label Label { get; private set; } = null!;
                 public string Carrier { get; private set; } = "";
             }
-            public sealed class Parcel : Aggregate<Guid>, IHasTimestamps, IVersioned
+            public sealed class Parcel : Aggregate<Guid>
             {
+                public global::Rask.Values.Timestamp CreatedAt { get; }
+                public global::Rask.Values.Timestamp UpdatedAt { get; }
+
                 private Parcel() { }
                 public Sku Sku { get; private set; } = new("");
                 public Label Label { get; private set; } = null!;
@@ -335,8 +349,11 @@ public class ModelRegistryGeneratorTests
             namespace Shop;
             public sealed record Email(string Value);
             public sealed record Money(decimal Amount, string Currency);
-            public sealed class Customer : global::Rask.Data.Aggregate<global::System.Guid>, global::Rask.Data.IHasTimestamps, global::Rask.Data.IVersioned
+            public sealed class Customer : global::Rask.Data.Aggregate<global::System.Guid>
             {
+                public global::Rask.Values.Timestamp CreatedAt { get; }
+                public global::Rask.Values.Timestamp UpdatedAt { get; }
+
                 private Customer() { }
                 public Email Contact { get; private set; } = null!;
                 public Email? Backup { get; private set; }

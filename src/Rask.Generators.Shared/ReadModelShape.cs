@@ -603,25 +603,26 @@ internal static class ReadModelShape
     /// </summary>
     private readonly record struct Prefixes(string Member, string Column, string Path, bool Optional = false);
 
-    // The framework columns the class says: CreatedAt / UpdatedAt, Version, ArchivedAt — each time a Timestamp, as the
-    // entity holds it.
+    // The framework columns the class has: the CreatedAt / UpdatedAt it declares, Version, ArchivedAt — each time a
+    // Timestamp, as the face shows it.
     private static void AddFrameworkColumns(INamedTypeSymbol entity, List<ReadMember> members)
     {
         // Only the columns the table has. A face that showed one the consts ruled out would compile —
         // OrderBy(d => d.CreatedAt) — and fail at the first query, on a column that was never there.
-        if (AggregateShape.StampsCreated(entity))
+        // A stamp the class keeps private or protected is stamped all the same, and shown nowhere outside it.
+        if (AggregateShape.ShowsStamp(entity, AggregateShape.CreatedAtName))
         {
             members.Add(new ReadMember("CreatedAt", "CreatedAt", "CreatedAt", Timestamp, false, true));
         }
 
-        if (AggregateShape.StampsUpdated(entity))
+        if (AggregateShape.ShowsStamp(entity, AggregateShape.UpdatedAtName))
         {
             members.Add(new ReadMember("UpdatedAt", "UpdatedAt", "UpdatedAt", Timestamp, false, true));
         }
 
         if (AggregateShape.HasVersion(entity))
         {
-            members.Add(new ReadMember("Version", "Version", "Version", "int", false, false));
+            members.Add(new ReadMember("Version", "Version", "Version", "global::Rask.Values.RowVersion", false, false));
         }
 
         // The app declares ArchivedAt itself, so its face usually has it already; a non-public one is still read.
@@ -676,7 +677,7 @@ internal static class ReadModelShape
                 if (property.IsStatic || property.IsIndexer ||
                     property.DeclaredAccessibility != Accessibility.Public ||
                     property.GetMethod is not { DeclaredAccessibility: Accessibility.Public } ||
-                    !seen.Add(property.Name) || HasOneShape.Is(property) ||
+                    !seen.Add(property.Name) || HasOneShape.Is(property) || AggregateShape.IsStamp(property) ||
                     string.Equals(property.Name, AggregateShape.TenantColumn, StringComparison.Ordinal))
                 {
                     continue;

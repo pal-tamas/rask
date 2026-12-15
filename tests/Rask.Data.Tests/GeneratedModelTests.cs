@@ -34,8 +34,11 @@ public sealed record Packaging
 
 // An entity, and nothing else: no DbContext, no DbSet property, no IEntityTypeConfiguration class, no
 // registration, no interface to implement. The generator finds it and RaskDbContext maps it.
-public sealed class Gadget : Aggregate<GadgetId>, IHasTimestamps, IVersioned
+public sealed class Gadget : Aggregate<GadgetId>
 {
+    public global::Rask.Values.Timestamp CreatedAt { get; }
+    public global::Rask.Values.Timestamp UpdatedAt { get; }
+
     private Gadget() { } // EF materialization
 
     public string Name { get; private set; } = "";
@@ -66,8 +69,11 @@ public sealed class Gadget : Aggregate<GadgetId>, IHasTimestamps, IVersioned
 }
 
 // A second entity with no configuration and no value objects, to pin that both are optional.
-public sealed class Doodad : Aggregate<Guid>, IHasTimestamps, IVersioned
+public sealed class Doodad : Aggregate<Guid>
 {
+    public global::Rask.Values.Timestamp CreatedAt { get; }
+    public global::Rask.Values.Timestamp UpdatedAt { get; }
+
     private Doodad() { }
 
     public string Label { get; private set; } = "";

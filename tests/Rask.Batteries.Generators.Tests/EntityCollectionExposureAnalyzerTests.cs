@@ -18,8 +18,11 @@ public class EntityCollectionExposureAnalyzerTests
                 public new void Delete() => base.Delete();
             }
             public sealed record Money(decimal Amount, string Currency);
-            public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned
+            public sealed class Order : Aggregate<Guid>
             {
+                public global::Rask.Values.Timestamp CreatedAt { get; }
+                public global::Rask.Values.Timestamp UpdatedAt { get; }
+
                 {{members}}
 
                 public new void Delete() => base.Delete();

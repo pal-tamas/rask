@@ -138,9 +138,12 @@ public enum OrderStatus
     Shipped,
 }
 
-public sealed partial class Order : Aggregate<OrderId>, IHasTimestamps, IVersioned
+public sealed partial class Order : Aggregate<OrderId>
 {
     public new void Delete() => base.Delete();
+
+    public Timestamp CreatedAt { get; }
+    public Timestamp UpdatedAt { get; }
 
     public CustomerEmail Customer { get; private set; }
 

@@ -24,9 +24,10 @@ public class EventShapeAnalyzerTests
         MEMBER
         """;
 
+    // CS0246: IBroadcasts is gone from Rask.Data, so a snippet that still says it binds it to nothing — as an app's would.
     private static async Task<IReadOnlyList<string>> Ids(string member)
     {
-        var compilation = ModelStateAnalyzerHarness.Compile(Fuel.Replace("MEMBER", member, StringComparison.Ordinal));
+        var compilation = ModelStateAnalyzerHarness.Compile(Fuel.Replace("MEMBER", member, StringComparison.Ordinal), unbound: "CS0246");
 
         var diagnostics = await compilation
             .WithAnalyzers(ImmutableArray.Create<DiagnosticAnalyzer>(new EventShapeAnalyzer()))

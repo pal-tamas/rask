@@ -42,8 +42,11 @@ public class ValueObjectFactoryGeneratorTests
         """;
 
     private const string Holder = """
-        public sealed class Delivery : Aggregate<Guid>, IHasTimestamps, IVersioned
+        public sealed class Delivery : Aggregate<Guid>
         {
+            public Timestamp CreatedAt { get; }
+            public Timestamp UpdatedAt { get; }
+
             private Delivery() { }
             public DriverName Driver { get; private set; } = DriverName.Create("x");
             public DriverName? Mate { get; private set; }
@@ -198,8 +201,11 @@ public class ValueObjectFactoryGeneratorTests
             using Rask.Values;
             namespace Shop;
 
-            public sealed class Reminder : Aggregate<System.Guid>, IHasTimestamps, IVersioned
+            public sealed class Reminder : Aggregate<System.Guid>
             {
+                public Timestamp CreatedAt { get; }
+                public Timestamp UpdatedAt { get; }
+
                 private Reminder() { }
                 public SentAt Sent { get; private set; } = SentAt.Create(new System.DateTime(2026, 1, 1));
                 public DueOn? Due { get; private set; }
@@ -659,8 +665,11 @@ public class ValueObjectFactoryGeneratorTests
         public enum Kind { A, B }
         public readonly record struct CustomerId(Guid Value);
         public sealed partial record DriverName(string Value) : Text(Value, MaxLength: 100);
-        public sealed class Delivery : Aggregate<Guid>, IHasTimestamps, IVersioned
+        public sealed class Delivery : Aggregate<Guid>
         {
+            public Timestamp CreatedAt { get; }
+            public Timestamp UpdatedAt { get; }
+
             private Delivery() { }
             public string Note { get; private set; } = "";
             public decimal? Litres { get; private set; }

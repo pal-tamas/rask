@@ -48,8 +48,10 @@ public class AuthUserGeneratorTests
 
         var members = run.GeneratedSource("User.Account");
         Assert.Empty(run.GeneratedCompileErrors());
-        Assert.Contains("partial class User : global::Rask.Data.IHasTimestamps, global::Rask.Data.IVersioned, global::Rask.Auth.IAccount", members, StringComparison.Ordinal);
+        Assert.Contains("partial class User : global::Rask.Auth.IAccount", members, StringComparison.Ordinal);
         Assert.Contains("public new void Delete() => base.Delete();", members, StringComparison.Ordinal);
+        Assert.Contains("public global::Rask.Values.Timestamp CreatedAt { get; } = null!;", members, StringComparison.Ordinal);
+        Assert.Contains("public global::Rask.Values.Timestamp UpdatedAt { get; } = null!;", members, StringComparison.Ordinal);
         Assert.Contains("public string Email { get; private set; } = \"\";", members, StringComparison.Ordinal);
         Assert.Contains("public global::Rask.Auth.PasswordHash Password { get; private set; } = global::Rask.Auth.PasswordHash.None;", members, StringComparison.Ordinal);
         Assert.Contains("public global::Rask.Values.Timestamp? EmailConfirmedAt { get; private set; }", members, StringComparison.Ordinal);
@@ -58,6 +60,27 @@ public class AuthUserGeneratorTests
         Assert.Contains("private global::System.Guid TenantKey { get; set; }", members, StringComparison.Ordinal);
         Assert.Contains("public void GrantRole(global::Rask.Role role)", members, StringComparison.Ordinal);
         Assert.Contains("void global::Rask.Auth.IAccount.Write(global::Rask.Auth.AccountWrite write)", members, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_user_that_declares_its_own_stamp_keeps_it_and_gets_only_the_other()
+    {
+        const string source = """
+            namespace Shop
+            {
+                public sealed partial class User : Rask.Data.Aggregate<System.Guid>, Rask.Data.IUser
+                {
+                    public Rask.Values.Timestamp CreatedAt { get; }
+                }
+            }
+            """;
+
+        var run = Run(source);
+
+        var members = run.GeneratedSource("User.Account");
+        Assert.Empty(run.GeneratedCompileErrors());
+        Assert.DoesNotContain(" CreatedAt {", members, StringComparison.Ordinal);
+        Assert.Contains("public global::Rask.Values.Timestamp UpdatedAt { get; } = null!;", members, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -205,7 +228,7 @@ public class AuthUserGeneratorTests
         const string source = """
             namespace Shop
             {
-                public sealed partial class Customer : Rask.Data.Aggregate<System.Guid>, Rask.Data.IHasTimestamps { }
+                public sealed partial class Customer : Rask.Data.Aggregate<System.Guid> { public global::Rask.Values.Timestamp CreatedAt { get; } public global::Rask.Values.Timestamp UpdatedAt { get; } }
                 public abstract partial class BaseUser : Rask.Data.Aggregate<System.Guid>, Rask.Data.IUser { }
             }
             """;

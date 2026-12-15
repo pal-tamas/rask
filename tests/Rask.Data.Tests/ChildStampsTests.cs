@@ -3,8 +3,11 @@ using Microsoft.EntityFrameworkCore;
 namespace Rask.Data.Tests;
 
 /// <summary>A root that names Timestamps, so it carries both — and its children carry none.</summary>
-public sealed class Roster : Aggregate<Guid>, IHasTimestamps, IVersioned
+public sealed class Roster : Aggregate<Guid>
 {
+    public global::Rask.Values.Timestamp CreatedAt { get; }
+    public global::Rask.Values.Timestamp UpdatedAt { get; }
+
     private readonly List<RosterSlot> _slots = [];
     private readonly List<RosterBadge> _badges = [];
 
@@ -63,8 +66,11 @@ public sealed class SlotNote : Entity<Guid>
 }
 
 /// <summary>A child that opts in, which it keeps.</summary>
-public sealed class RosterBadge : Entity<Guid>, IHasTimestamps
+public sealed class RosterBadge : Entity<Guid>
 {
+    public global::Rask.Values.Timestamp CreatedAt { get; }
+    public global::Rask.Values.Timestamp UpdatedAt { get; }
+
     private RosterBadge() { }
 
     public string Title { get; private set; } = "";

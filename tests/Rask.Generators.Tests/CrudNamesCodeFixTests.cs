@@ -14,7 +14,7 @@ public class CrudNamesCodeFixTests
         using System.Threading.Tasks;
         using Rask.Data;
         namespace Shop;
-        public sealed class Supply : Aggregate<Guid>, IVersioned{{traits}}
+        public sealed class Supply : Aggregate<Guid>{{traits}}
         {
             private Supply() { }
             public string Note { get; private set; } = "";
@@ -82,7 +82,7 @@ public class CrudNamesCodeFixTests
         var fixed_ = await CodeFixHarness.ApplyAnalyzerFixAsync(
             new CrudNamesAnalyzer(), new CrudRenameCodeFixProvider(), "RASK138", source, "Rask.Data");
 
-        Assert.Contains("public sealed class Supply : Aggregate<Guid>, IVersioned\n", fixed_.Replace("\r\n", "\n", StringComparison.Ordinal), StringComparison.Ordinal);
+        Assert.Contains("public sealed class Supply : Aggregate<Guid>\n", fixed_.Replace("\r\n", "\n", StringComparison.Ordinal), StringComparison.Ordinal);
         Assert.Contains("public void Update(string note) => Note = note;", fixed_, StringComparison.Ordinal);
         Assert.Contains("{ Update(note); this.Update(note); }", fixed_, StringComparison.Ordinal);
         Assert.Contains("_ = Form.For(Supply.Update, id);", fixed_, StringComparison.Ordinal);

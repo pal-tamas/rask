@@ -153,7 +153,7 @@ public class AuthorizeGeneratorTests
             using Rask.Data;
             namespace Shop
             {
-                public sealed class Tag : Aggregate<System.Guid>, IVersioned
+                public sealed class Tag : Aggregate<System.Guid>
                 {
                     public string Name { get; private set; } = "";
                     [Authorize(Roles = "Admin")] private void Deleting() { }
@@ -188,7 +188,7 @@ public class AuthorizeGeneratorTests
             {{traits}}
 
             {{classAttributes}}
-            public sealed class Shelf : {{baseType}}, IVersioned{{(trait is null ? "" : ", " + trait)}}
+            public sealed class Shelf : {{baseType}}{{(trait is null ? "" : ", " + trait)}}
             {
                 public string Name { get; private set; } = "";
                 public int Stars { get; private set; }

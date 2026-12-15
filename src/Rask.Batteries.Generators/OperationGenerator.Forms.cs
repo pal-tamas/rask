@@ -401,7 +401,7 @@ public sealed partial class OperationGenerator
             parameters.Add((aggregate.IdType, "id"));
             if (aggregate.Versioned)
             {
-                parameters.Add(("int", "version"));
+                parameters.Add(("global::Rask.Values.RowVersion", "version"));
             }
         }
 
@@ -430,7 +430,7 @@ public sealed partial class OperationGenerator
         return parameters;
     }
 
-    // `public delegate Task ChangeEntry(Guid id, int version, …, CancellationToken cancellationToken);`: the entry of an
+    // `public delegate Task ChangeEntry(Guid id, RowVersion version, …, CancellationToken cancellationToken);`: the entry of an
     // operation past Func's sixteen, which its method group converts to just as it would to a Func — or, with the mark
     // first, the one overload of an entry whose signature another shares that its method group alone converts to.
     private static void AppendEntryDelegate(StringBuilder s, OperatedAggregate aggregate, Operation operation, bool marked)
@@ -780,13 +780,13 @@ public sealed partial class OperationGenerator
             s.AppendLine("    /// <summary>Starts the fields of the aggregate with <paramref name=\"id\" />, read at <paramref name=\"version\" />.</summary>");
             s.AppendLine("    /// <param name=\"id\">The aggregate the form changes.</param>");
             s.AppendLine("    /// <param name=\"version\">The version it was read at.</param>");
-            s.Append("    public ").Append(input).Append('(').Append(aggregate.IdType).AppendLine(" id, int version) => (Id, Version) = (id, version);");
+            s.Append("    public ").Append(input).Append('(').Append(aggregate.IdType).AppendLine(" id, global::Rask.Values.RowVersion version) => (Id, Version) = (id, version);");
             s.AppendLine();
             s.AppendLine("    /// <summary>The aggregate the form changes: never a field.</summary>");
             s.Append("    public ").Append(aggregate.IdType).AppendLine(" Id { get; }");
             s.AppendLine();
             s.AppendLine("    /// <summary>The version the aggregate was read at: never a field.</summary>");
-            s.AppendLine("    public int Version { get; }");
+            s.AppendLine("    public global::Rask.Values.RowVersion Version { get; }");
             s.AppendLine();
             AppendOf(s, aggregate, operation);
         }
@@ -954,7 +954,7 @@ public sealed partial class OperationGenerator
             .Append(aggregate.IdType).Append(" id, ").Append(TokenFqn).AppendLine(" cancellationToken) =>");
         s.Append("        await global::Rask.Data.GeneratedModelWrites.FindOrDefault<").Append(aggregate.FullyQualifiedName)
             .Append(">(id!, cancellationToken) is { } aggregate ? new ")
-            .Append(input).Append("(id, ").Append(aggregate.Versioned ? "aggregate.Version" : "0").Append(')');
+            .Append(input).Append("(id, ").Append(aggregate.Versioned ? "aggregate.Version" : "default").Append(')');
         var fills = operation.Parameters.Where(static p => HeldField(p)!.Fill is not null)
             .Select(static p => HeldField(p)!.Property + " = " + HeldField(p)!.Fill)
             .Concat(operation.Parameters.Where(static p => HeldField(p)!.StoredFrom is not null)

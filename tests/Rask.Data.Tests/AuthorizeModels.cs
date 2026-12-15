@@ -6,7 +6,7 @@ namespace Rask.Data.Tests;
 // A harbour's lantern: only a keeper writes it — its generated Create and Update, its Delete, its steps and every save —
 // while a lamplighter lights it through its own entry, and anyone may report it (AuthorizeWritesTests).
 [Authorize(Roles = "Keeper")]
-public sealed partial class Lantern : Aggregate<Guid>, IVersioned
+public sealed partial class Lantern : Aggregate<Guid>
 {
     private Lantern() { } // EF materialization
 
@@ -53,7 +53,7 @@ public sealed partial class Buoy : Aggregate<Guid>, IHarbourOwned
 
 // A ship's log: written only by its own keeper, a resource policy asked of the log itself.
 [Authorize(Policy = nameof(KeepsCaptainsLog))]
-public sealed class CaptainsLog : Aggregate<Guid>, IVersioned
+public sealed class CaptainsLog : Aggregate<Guid>
 {
     private CaptainsLog() { } // EF materialization
 

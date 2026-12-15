@@ -115,6 +115,56 @@ them until tagged releases begin.
 
   Docs: `docs/domain.md#create-and-update-from-a-draft`, `docs/diagnostics.md#rask351`–`#rask357`, `#rask361`; llms.txt;
   `docs/cheatsheet.md`.
+- **BREAKING: the storage markers retire — the property is the declaration** (Rask.Data, Rask.Batteries.Generators,
+  Rask.Generators.CodeFixes, Rask.Generators.Shared, the batteries; owner, 2026-12-15). New error **RASK365 "A retired
+  storage marker: the property is the declaration"**, matched by the name written (the interfaces are gone), whose
+  quick-fix (Fix all) does each move below:
+  - **`IVersioned` is gone: every aggregate has a `Version`.** A save from a stale copy is refused (`Stale`) on every
+    aggregate. The migration an app gets adds `Version` to each aggregate table that had none, its rows starting at 1, as
+    a new row does now (it started at 0). An aggregate that said `IVersioned` sees no migration. Every entry comes in two
+    shapes: the checked one, as before — `X.Rename(id, version, name)`, `X.Delete(id, version)`, what every form calls —
+    and an unchecked one, `X.Rename(id, name)`, `X.Delete(id)`, which saves the aggregate as it now stands: for a job or a
+    handler. No call site that names no number breaks. `UpdateWhere` moves each row's version on in its statement, as
+    before. **The version is a value of its own**: `public RowVersion Version { get; }` (Rask.Wire, namespace
+    `Rask.Values`), compared and ordered, never computed. The checked entries, `X.Update(id, apply, version: row.Version)`,
+    `Find(id, version)`, an `XUpdateRequest`'s `Version` and the read face's carry a `RowVersion`; it is stored as an
+    `int` column and sent as a number, so no schema or message changes. It is not SQL Server's `rowversion` (`byte[]`).
+    An `int` passed as a version is CS1503, whose new quick-fix writes `new RowVersion(n)` (`X.Rename(id, 3, name)` →
+    `X.Rename(id, new RowVersion(3), name)`); pass the version a row was read at instead where you have it.
+    ```csharp
+    // before
+    public sealed class Product : Aggregate<ProductId>, IVersioned, IDeletable { … }
+    // after
+    public sealed class Product : Aggregate<ProductId>, IDeletable { … }
+    ```
+  - **`IHasTimestamps`, `IHasCreatedAt` and `IHasUpdatedAt` are gone: a declared stamp is the column.**
+    `public Timestamp CreatedAt { get; }` and `public Timestamp UpdatedAt { get; }` — get-only: Rask writes them through
+    the backing field, on save (`CreatedAt` when the row is added, `UpdatedAt` whenever a save changes it; a save that
+    changes nothing touches neither). Any accessibility works; a private or protected stamp is stamped and shown on no
+    read face. `Entity<TId>` no longer has `CreatedAt`, `UpdatedAt` or `Stamp(…)`: a class that declares none has none.
+    A stamp written `{ get; private set; }` still works and is RASK365 as a suggestion, whose fix takes the setter off.
+    CS8618 on a declared stamp is suppressed (RASKSUP004). The schema does not change.
+    ```csharp
+    // before
+    public sealed class Order : Aggregate<OrderId>, IHasTimestamps { … }
+    // after
+    public sealed class Order : Aggregate<OrderId>
+    {
+        public Timestamp CreatedAt { get; }
+        public Timestamp UpdatedAt { get; }
+        …
+    }
+    ```
+  - **`IInfrastructure` is no longer public.** Rask knows its own plumbing tables (outbox, jobs, mail, sessions,
+    passkeys, stored files, cache, push subscribers), which keep their shapes. A table of an app's that is truly plumbing
+    is not an aggregate: take the marker off (before: `class Note : Aggregate<Guid>, IInfrastructure`; after:
+    `class Note : Aggregate<Guid>`, one aggregate of its own in a transaction).
+  - **`IBroadcasts` is deleted** (RASK208, now an error matched by name; its quick-fix removes it). Every committed save
+    of any aggregate already outdates every open page reading it, in every session. What that costs a save (`SaveAnnounceBenchmarks`, SQLite in memory, Rask's whole interceptor chain, CI, 2026-12-15): no time a run tells apart from noise — 106 µs without the announcer (±8), 97–101 µs with it, about 10 000 saves a second either way — and +0.06 KB allocated with no page open, +0.8 KB with one reading another type, +1.5 KB (+2%) with one reading the saved type.
+  - **`IHasForm`, `IHasCreateForm` and `IHasUpdateForm` are deleted** (RASK207, matched by name; its quick-fix is
+    unchanged).
+  `TraitSet.CreateModel`, `UpdateModel` and `Broadcast` are gone. Docs: [domain.md](docs/domain.md),
+  [diagnostics.md#rask365](docs/diagnostics.md#rask365), [upgrading.md](docs/upgrading.md).
 - **BREAKING: jobs stand alone — `IJob` is no `ICommand`, and `ICommandHandler<TJob>` no longer runs a job** (Rask.Jobs,
   Rask.Cqrs, Rask.Batteries.Generators, Rask.Generators.CodeFixes, Rask.Dashboard, Rask.Core; the first step of retiring
   Rask.Cqrs). `IJob` and `IJob<TResult>` derive from nothing of Rask.Cqrs, and `IJobHandler<TJob>` / `IJobHandler<TJob, TResult>`

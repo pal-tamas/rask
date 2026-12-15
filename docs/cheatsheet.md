@@ -47,7 +47,7 @@ A vertical slice under `Features/<Plural>/` is one aggregate and the components 
 
 | File | What it is |
 |---|---|
-| `Product.cs` | the aggregate — `partial … : Aggregate<Guid>, IHasTimestamps, IVersioned`, `private set` properties, validation attributes, no constructor, and three public one-liners that open the operations: `public static Task<Product> Create(CreateRequest r) => Create<Product>(r);`, `public void Update(UpdateRequest r) => base.Update(r);`, `public new void Delete() => base.Delete();` — the mapping is generated from what it stores |
+| `Product.cs` | the aggregate — `partial … : Aggregate<Guid>` with `CreatedAt` / `UpdatedAt` declared, `private set` properties, validation attributes, no constructor, and three public one-liners that open the operations: `public static Task<Product> Create(CreateRequest r) => Create<Product>(r);`, `public void Update(UpdateRequest r) => base.Update(r);`, `public new void Delete() => base.Delete();` — the mapping is generated from what it stores |
 | `NewProductPage.cs` | `[Route("/products/new")]` — `Form.For(Product.Create)` — its fields are `Create`'s parameters, its layout the page's markup, and its submit `await Product.Create(…)` |
 | `EditProductPage.cs` | `[Route("/products/{id}/edit")]` — `Form.For(Product.Update, Id)` — filled from the stored product at its version, saved through `Product.Update(id, version, …)` |
 | `DeleteProductButton.cs` | a button per row — `Product.Delete(id, version)` behind a command |
@@ -128,24 +128,26 @@ Authorize(product, nameof(Product.Mark))[ MarkButton ] // exactly when the write
 await user.IsAuthorized(product, nameof(Product.Mark)) // the same question in code
 
 // Declare an aggregate: private setters, no constructor, a static factory (or the public `Create` one-liner over the generated mapping); value objects need no marker (Rask.Data):
-public sealed class Product : Aggregate<Guid>, IHasTimestamps, IVersioned { public string Name { get; private set; } = ""; }
+public sealed class Product : Aggregate<Guid> { public string Name { get; private set; } = ""; }
 
-// What a table carries — traits the class says, in any order, each opt-in (Rask.Data):
-public sealed partial class Product : Aggregate<Guid>, IHasTimestamps, IVersioned { // what rask new scaffolds
+// What a table carries — traits the class says, in any order, each opt-in; stamps are declared properties, Version is automatic (Rask.Data):
+public sealed partial class Product : Aggregate<Guid> { // what rask new scaffolds; Version is on every aggregate
+    public Timestamp CreatedAt { get; }
+    public Timestamp UpdatedAt { get; }
     public static Task<Product> Create(CreateRequest r) => Create<Product>(r);   // opens Product.Create(…)
     public void Update(UpdateRequest r) => base.Update(r);                       // opens Product.Update(id, version, …)
     public new void Delete() => base.Delete();                                  // opens Product.Delete(id, version)
 }
-public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned         // keep the row, read-only, out of lists:
+public sealed class Order : Aggregate<Guid>         // keep the row, read-only, out of lists:
 {                                                                                // Order.Archive / Order.Restore
     public Timestamp? ArchivedAt { get; }
     public new void Archive() => base.Archive();
     public new void Restore() => base.Restore();
 }
-public sealed class Invoice : Aggregate<Guid>, IHasTimestamps, IVersioned { } // no openers: methods only, never deleted
+public sealed class Invoice : Aggregate<Guid> { } // no openers: methods only, never deleted
 public sealed class Ticket : Aggregate<Guid>, IBelongsTo<Tenant> { }                // a TenantId on the root, a filter — docs/multi-tenancy.md
 public sealed class Product : Aggregate<ProductId> { }                          // no IBelongsTo: one row, every tenant reads it
-public sealed class OrderLine : Entity<Guid>, IHasTimestamps { }               // a child says only the timestamps (and may declare an ArchivedAt)
+public sealed class OrderLine : Entity<Guid> { }               // a child declares only its stamps (and may declare an ArchivedAt)
 
 // Who is signed in, from a static factory or anything with no constructor to inject into:
 OwnerId = User.Current!.Id,                         // User.Current is null when nobody is

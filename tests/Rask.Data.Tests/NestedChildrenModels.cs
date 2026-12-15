@@ -66,7 +66,7 @@ public sealed class CabinetShelf : Entity<Guid>
 
 // A pantry that writes no Create and no Update of its own: both are generated, its jars rows of each — and, declared
 // partial, it has the requests a form binds.
-public sealed partial class Pantry : Aggregate<Guid>, IVersioned
+public sealed partial class Pantry : Aggregate<Guid>
 {
     private Pantry() { } // EF materialization
 

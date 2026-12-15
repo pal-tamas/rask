@@ -228,3 +228,4 @@ Rask.Outbox.OutboxOptions.RetryDelay.get -> System.TimeSpan
 Rask.Outbox.OutboxOptions.RetryDelay.set -> void
 Rask.Outbox.OutboxOptions.MaxRetryDelay.get -> System.TimeSpan
 Rask.Outbox.OutboxOptions.MaxRetryDelay.set -> void
+Rask.Outbox.OutboxMessage.UpdatedAt.get -> Rask.Values.Timestamp!

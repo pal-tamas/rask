@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 namespace Rask.Data.Tests;
 
 /// <summary>A return that is filed, unfiled and filed again: its filings are the history, and one at most is in force.</summary>
-public sealed class TaxReturn : Aggregate<Guid>, IVersioned
+public sealed class TaxReturn : Aggregate<Guid>
 {
     private readonly List<ReturnFiled> _filings = [];
 

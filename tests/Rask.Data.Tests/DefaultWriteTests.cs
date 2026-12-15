@@ -55,7 +55,7 @@ public sealed class DefaultWriteTests : IDisposable
 
         Assert.Equal(("Swifter", 3, 1), (saved.Name, saved.Masts, saved.Version));
         Assert.Equal(("Swiftest", 2), (again.Name, again.Version));
-        Assert.Equal(2, (await database.Load<Schooner>(schooner.Id, Token))!.Version);
+        Assert.Equal(3, (await database.Load<Schooner>(schooner.Id, Token))!.Version.Value);
     }
 
     [Fact]

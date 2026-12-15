@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace Rask.Data.Tests;
 
-/// <summary>The shape of a table Rask did not create: an identity key, a name of its own, and no framework columns.</summary>
+/// <summary>An aggregate that declares nothing: an identity key, a name of its own, no stamps — and the Version every aggregate has.</summary>
 public sealed class Depot : Aggregate<int>
 {
     private readonly List<DepotBay> _bays = [];
@@ -47,24 +47,25 @@ public sealed class DepotBay : Entity<int>
 }
 
 /// <summary>
-/// An aggregate that declined its stamps and its version is created, changed and deleted like any other —
-/// the framework's interceptors skip the columns it does not map instead of asking the entry for them.
+/// An aggregate that declares no stamps is created, changed and deleted like any other — the interceptors skip the
+/// stamps it does not map — and has a Version all the same: a write that names a stale one is refused.
 /// </summary>
-public sealed class UnversionedAggregateTests : IDisposable
+public sealed class PlainAggregateTests : IDisposable
 {
     private readonly InMemorySqlite _sqlite = new();
 
     public void Dispose() => _sqlite.Dispose();
 
     [Fact]
-    public async Task The_table_carries_only_what_the_aggregate_declared()
+    public async Task The_table_carries_what_the_aggregate_declared_and_its_version()
     {
         await using var database = await StartDatabaseAsync();
 
         var depot = database.Context.Model.FindEntityType(typeof(Depot))!;
 
         Assert.Equal("Depots", depot.GetTableName());
-        Assert.Equal(["Id", "Name"], depot.GetProperties().Select(p => p.Name).Order(StringComparer.Ordinal));
+        Assert.Equal(["Id", "Name", "Version"], depot.GetProperties().Select(p => p.Name).Order(StringComparer.Ordinal));
+        Assert.True(depot.FindProperty("Version")!.IsConcurrencyToken);
     }
 
     [Fact]
@@ -79,7 +80,7 @@ public sealed class UnversionedAggregateTests : IDisposable
     }
 
     [Fact]
-    public async Task Update_writes_the_change_with_no_version_to_compare()
+    public async Task Update_without_a_version_writes_the_change()
     {
         await using var database = await StartDatabaseAsync();
         var depot = await SavedAsync("north");
@@ -92,7 +93,6 @@ public sealed class UnversionedAggregateTests : IDisposable
     [Theory]
     [InlineData("CreatedAt")]
     [InlineData("UpdatedAt")]
-    [InlineData("Version")]
     public void The_read_face_has_no_column_the_table_does_not(string column)
     {
         var face = typeof(DepotRead);
@@ -100,6 +100,16 @@ public sealed class UnversionedAggregateTests : IDisposable
         var property = face.GetProperty(column);
 
         Assert.Null(property);
+    }
+
+    [Fact]
+    public void The_read_face_has_the_version()
+    {
+        var face = typeof(DepotRead);
+
+        var property = face.GetProperty("Version");
+
+        Assert.Equal(typeof(RowVersion), property?.PropertyType);
     }
 
     [Fact]
@@ -114,7 +124,8 @@ public sealed class UnversionedAggregateTests : IDisposable
         depot.Rename("east");
         await depot.Save(cancellationToken: TestContext.Current.CancellationToken);
 
-        Assert.Equal("east", (await database.Load<Depot>(created.Id, TestContext.Current.CancellationToken))!.Name);
+        var stored = (await database.Load<Depot>(created.Id, TestContext.Current.CancellationToken))!;
+        Assert.Equal(("east", 3), (stored.Name, stored.Version.Value));
     }
 
     [Fact]
@@ -152,15 +163,15 @@ public sealed class UnversionedAggregateTests : IDisposable
     }
 
     [Fact]
-    public async Task A_write_that_names_a_version_is_refused_because_there_is_none_to_compare()
+    public async Task A_write_that_names_a_stale_version_is_refused()
     {
         await using var database = await StartDatabaseAsync();
         var depot = await SavedAsync("north");
 
-        var refused = await Assert.ThrowsAsync<InvalidOperationException>(() => GeneratedModelWrites.Update<Depot>(
-            depot.Id, version: 3, d => d.Rename("south"), cancellationToken: TestContext.Current.CancellationToken));
+        var refused = await Assert.ThrowsAsync<Stale>(() => GeneratedModelWrites.Update<Depot>(
+            depot.Id, version: new RowVersion(3), d => d.Rename("south"), cancellationToken: TestContext.Current.CancellationToken));
 
-        Assert.Contains("does not say IVersioned", refused.Message, StringComparison.Ordinal);
+        Assert.NotNull(refused);
         Assert.Equal("north", (await database.Load<Depot>(depot.Id, TestContext.Current.CancellationToken))!.Name);
     }
 

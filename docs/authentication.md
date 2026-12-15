@@ -281,7 +281,7 @@ upper-case: lower-case the users' `Id` once (`UPDATE users SET id = lower(id)`) 
 regard to case. `Aggregate<Guid>` and `Aggregate<string>` work too, and so does a number — see
 [A users table numbered by the store](#a-users-table-numbered-by-the-store).
 
-**It is an [aggregate](data.md) like any other.** The generated part says `IHasTimestamps, IVersioned` and opens `Delete`,
+**It is an [aggregate](data.md) like any other.** The generated part declares `CreatedAt` and `UpdatedAt` and opens `Delete`,
 so a `User` has the reads, the writes, a `Version` and domain events. In place of the [mapped Create and
 Update](domain.md#create-and-update-from-a-draft) it gets [account entries](#an-administrator-manages-accounts) —
 `User.Create(name, password, …)`, `User.Update(id, version, name, password, …)`, `User.Delete(id)` — that Rask.Auth

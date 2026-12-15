@@ -13,7 +13,7 @@ public class UniqueKeyWritesGeneratorTests
             using Microsoft.EntityFrameworkCore.Metadata.Builders;
             using Rask.Data;
             namespace Shop;
-            public sealed class Company : Aggregate<Guid>, IHasTimestamps, IVersioned { }
+            public sealed class Company : Aggregate<Guid> { public global::Rask.Values.Timestamp CreatedAt { get; } public global::Rask.Values.Timestamp UpdatedAt { get; } }
             public enum Source { Ta, Mol }
 
             """ + source,
@@ -23,8 +23,11 @@ public class UniqueKeyWritesGeneratorTests
     public void A_key_takes_its_columns_in_order_typed_and_named_after_them_and_the_tenant_from_the_ambient_one()
     {
         var run = Run("""
-            public sealed class Supply : Aggregate<Guid>, IHasTimestamps, IVersioned, IBelongsTo<Company>
+            public sealed class Supply : Aggregate<Guid>, IBelongsTo<Company>
             {
+                public global::Rask.Values.Timestamp CreatedAt { get; }
+                public global::Rask.Values.Timestamp UpdatedAt { get; }
+
                 private Supply() { }
                 public Guid TenantId { get; private set; }
                 public Source Source { get; private set; }
@@ -52,8 +55,11 @@ public class UniqueKeyWritesGeneratorTests
     public void Two_keys_of_the_same_parameter_types_are_named_by_their_columns()
     {
         var run = Run("""
-            public sealed class Keg : Aggregate<int>, IHasTimestamps, IVersioned
+            public sealed class Keg : Aggregate<int>
             {
+                public global::Rask.Values.Timestamp CreatedAt { get; }
+                public global::Rask.Values.Timestamp UpdatedAt { get; }
+
                 private Keg() { }
                 public string Label { get; private set; } = "";
                 public string Code { get; private set; } = "";
@@ -80,8 +86,11 @@ public class UniqueKeyWritesGeneratorTests
     public void An_index_that_is_not_unique_or_names_no_property_gets_none()
     {
         var run = Run("""
-            public sealed class Tag : Aggregate<int>, IHasTimestamps, IVersioned
+            public sealed class Tag : Aggregate<int>
             {
+                public global::Rask.Values.Timestamp CreatedAt { get; }
+                public global::Rask.Values.Timestamp UpdatedAt { get; }
+
                 private Tag() { }
                 public string Label { get; private set; } = "";
                 public static void Configure(EntityTypeBuilder<Tag> b)

@@ -42,7 +42,7 @@ public sealed class ClaimEntry : Entity<ClaimEntryId>
 }
 
 /// <summary>A tenant's fill, which a claim entry may hold: while held it changes nothing but its <c>HeldBy</c>.</summary>
-public sealed class ClaimedFill : Aggregate<Guid>, IBelongsTo<GuidShop>, IVersioned
+public sealed class ClaimedFill : Aggregate<Guid>, IBelongsTo<GuidShop>
 {
     public const string Kept = "A claim holds it: it cannot change.";
 

@@ -15,7 +15,7 @@ namespace Rask.Batteries.Generators.Analyzers;
 /// <remarks>
 ///     <para>
 ///         The traits are marker interfaces read like a sentence — <c>Company : Aggregate&lt;CompanyId&gt;,
-///         IBelongsTo&lt;Tenant&gt;, IHasForm</c> — so the compiler takes any of them on any class. The rules
+///         IBelongsTo&lt;Tenant&gt;</c> — so the compiler takes any of them on any class. The rules
 ///         they had as type arguments of the base (an aggregate's trait refused on <c>Entity&lt;TId, …&gt;</c>) are
 ///         this analyzer's: an error, because the model would otherwise quietly ignore what the class says.
 ///     </para>
@@ -33,7 +33,7 @@ public sealed class TraitShapeAnalyzer : DiagnosticAnalyzer
     // The traits only an aggregate root carries; a child or a plain entity has the timestamps (and may declare an ArchivedAt).
     private static readonly ImmutableHashSet<string> AggregateOnly = ImmutableHashSet.Create(
         StringComparer.Ordinal,
-        "IVersioned", "IHasForm", "IHasCreateForm", "IHasUpdateForm", BelongsTo, "IBroadcasts");
+        BelongsTo);
 
     private static readonly DiagnosticDescriptor Rask146 = new(
         "RASK146",

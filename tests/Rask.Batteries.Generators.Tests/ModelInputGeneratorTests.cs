@@ -26,8 +26,11 @@ public class ModelInputGeneratorTests
             using System;
             using Rask.Data;
             namespace Shop;
-            public sealed class Chip : Aggregate<Guid>, IHasTimestamps, IVersioned
+            public sealed class Chip : Aggregate<Guid>
             {
+                public global::Rask.Values.Timestamp CreatedAt { get; }
+                public global::Rask.Values.Timestamp UpdatedAt { get; }
+
                 private Chip() { }
                 public string Name { get; private set; } = "";
 
@@ -56,8 +59,11 @@ public class ModelInputGeneratorTests
             using System;
             using Rask.Data;
             namespace Shop;
-            public sealed class Tag : Aggregate<Guid>, IHasTimestamps, IVersioned
+            public sealed class Tag : Aggregate<Guid>
             {
+                public global::Rask.Values.Timestamp CreatedAt { get; }
+                public global::Rask.Values.Timestamp UpdatedAt { get; }
+
                 public string Label { get; private set; } = "";
 
                 public new void Delete() => base.Delete();
@@ -66,7 +72,7 @@ public class ModelInputGeneratorTests
 
         Assert.Empty(run.GeneratedCompileErrors());
         Assert.Contains(
-            "Delete(global::System.Guid id, int? version = null, global::Microsoft.EntityFrameworkCore.DbContext? db = null, ",
+            "Delete(global::System.Guid id, global::Rask.Values.RowVersion? version = null, global::Microsoft.EntityFrameworkCore.DbContext? db = null, ",
             run.GeneratedSource("Shop.TagModel"),
             StringComparison.Ordinal);
     }
@@ -76,8 +82,11 @@ public class ModelInputGeneratorTests
     {
         var run = Run("""
             using Rask.Data;
-            internal sealed class Note : Aggregate<int>, IHasTimestamps, IVersioned
+            internal sealed class Note : Aggregate<int>
             {
+                public global::Rask.Values.Timestamp CreatedAt { get; }
+                public global::Rask.Values.Timestamp UpdatedAt { get; }
+
                 private Note() { }
                 public string Text { get; private set; } = "";
 
@@ -106,8 +115,11 @@ public class ModelInputGeneratorTests
             using System.Threading.Tasks;
             using Rask.Data;
             namespace Shop;
-            public sealed class Product : Aggregate<Guid>, IHasTimestamps, IVersioned
+            public sealed class Product : Aggregate<Guid>
             {
+                public global::Rask.Values.Timestamp CreatedAt { get; }
+                public global::Rask.Values.Timestamp UpdatedAt { get; }
+
                 public string Name { get; private set; } = "";
 
                 public new void Delete() => base.Delete();
@@ -164,8 +176,11 @@ public class ModelInputGeneratorTests
             using System;
             using Rask.Data;
             namespace Rask.Auth;
-            public sealed class Session : Aggregate<Guid>, IHasTimestamps, IVersioned
+            public sealed class Session : Aggregate<Guid>
             {
+                public global::Rask.Values.Timestamp CreatedAt { get; }
+                public global::Rask.Values.Timestamp UpdatedAt { get; }
+
                 public Guid UserId { get; private set; }
 
                 public new void Delete() => base.Delete();
@@ -203,8 +218,11 @@ public class ModelInputGeneratorTests
             using System;
             using Rask.Data;
             namespace Shop;
-            public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned
+            public sealed class Order : Aggregate<Guid>
             {
+                public global::Rask.Values.Timestamp CreatedAt { get; }
+                public global::Rask.Values.Timestamp UpdatedAt { get; }
+
                 public string Reference { get; private set; } = "";
 
                 public new void Delete() => base.Delete();
@@ -256,11 +274,8 @@ public class ModelInputGeneratorTests
         Assert.Equal((int)global::Rask.Data.TraitSet.Created, global::Rask.Generators.Shared.AggregateShape.Created);
         Assert.Equal((int)global::Rask.Data.TraitSet.Updated, global::Rask.Generators.Shared.AggregateShape.Updated);
         Assert.Equal((int)global::Rask.Data.TraitSet.Versioned, global::Rask.Generators.Shared.AggregateShape.Versioned);
-        Assert.Equal((int)global::Rask.Data.TraitSet.CreateModel, global::Rask.Generators.Shared.AggregateShape.CreateModel);
-        Assert.Equal((int)global::Rask.Data.TraitSet.UpdateModel, global::Rask.Generators.Shared.AggregateShape.UpdateModel);
         Assert.Equal((int)global::Rask.Data.TraitSet.Deletable, global::Rask.Generators.Shared.AggregateShape.Deletable);
         Assert.Equal((int)global::Rask.Data.TraitSet.PerTenant, global::Rask.Generators.Shared.AggregateShape.PerTenant);
-        Assert.Equal((int)global::Rask.Data.TraitSet.Broadcast, global::Rask.Generators.Shared.AggregateShape.Broadcast);
     }
 
     [Fact]
@@ -283,8 +298,11 @@ public class ModelInputGeneratorTests
             using System;
             using Rask.Data;
             namespace Shop;
-            public sealed class Passkey : Aggregate<Guid>, IHasTimestamps, IVersioned
+            public sealed class Passkey : Aggregate<Guid>
             {
+                public global::Rask.Values.Timestamp CreatedAt { get; }
+                public global::Rask.Values.Timestamp UpdatedAt { get; }
+
                 public string Name { get; private set; } = "";
                 public void Rename(string name) => Name = name;
 
@@ -372,8 +390,11 @@ public class ModelInputGeneratorTests
             using System;
             using Rask.Data;
             namespace Shop;
-            public sealed class Invoice : Aggregate<Guid>, IHasTimestamps, IVersioned
+            public sealed class Invoice : Aggregate<Guid>
             {
+                public global::Rask.Values.Timestamp CreatedAt { get; }
+                public global::Rask.Values.Timestamp UpdatedAt { get; }
+
                 public string Status { get; private set; } = "Open";
                 public void Cancel() => Status = "Cancelled";
             }
@@ -411,8 +432,8 @@ public class ModelInputGeneratorTests
     }
 
     [Theory]
-    [InlineData("Aggregate<Guid>, IVersioned", true)]
-    [InlineData("Aggregate<Guid>, IVersioned", false, "public new void Delete() => base.Delete();")]   // the control: the call DOES bind when Delete exists
+    [InlineData("Aggregate<Guid>", true)]
+    [InlineData("Aggregate<Guid>", false, "public new void Delete() => base.Delete();")]   // the control: the call DOES bind when Delete exists
     public void Calling_Delete_on_an_aggregate_that_is_not_deletable_does_not_compile(string @base, bool refused, string member = "")
     {
         // The mistake is a build error at the call site, not a runtime surprise.
@@ -428,7 +449,7 @@ public class ModelInputGeneratorTests
             }
             public static class Caller
             {
-                public static Task Go(Guid id) => Invoice.Delete(id);
+                public static Task Go(Guid id) => Invoice.Delete(id, new Rask.Values.RowVersion(1));
             }
             """);
 
@@ -456,8 +477,11 @@ public class ModelInputGeneratorTests
             using System;
             using Rask.Data;
             namespace Shop;
-            public sealed class Passkey : Aggregate<Guid>, IHasTimestamps, IVersioned
+            public sealed class Passkey : Aggregate<Guid>
             {
+                public global::Rask.Values.Timestamp CreatedAt { get; }
+                public global::Rask.Values.Timestamp UpdatedAt { get; }
+
                 public string Name { get; private set; } = "";
 
                 public new void Delete() => base.Delete();
@@ -479,8 +503,11 @@ public class ModelInputGeneratorTests
             using System.Collections.Generic;
             using Rask.Data;
             namespace Shop;
-            public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned
+            public sealed class Order : Aggregate<Guid>
             {
+                public global::Rask.Values.Timestamp CreatedAt { get; }
+                public global::Rask.Values.Timestamp UpdatedAt { get; }
+
                 private readonly List<OrderLine> _lines = [];
                 public IReadOnlyCollection<OrderLine> Lines => _lines;
 
@@ -508,16 +535,22 @@ public class ModelInputGeneratorTests
             using System.Collections.Generic;
             using Rask.Data;
             namespace Shop;
-            public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned
+            public sealed class Order : Aggregate<Guid>
             {
+                public global::Rask.Values.Timestamp CreatedAt { get; }
+                public global::Rask.Values.Timestamp UpdatedAt { get; }
+
                 private readonly List<Shipment> _shipments = [];
                 private Order() { }
                 public IReadOnlyCollection<Shipment> Shipments => _shipments;
 
                 public new void Delete() => base.Delete();
             }
-            public sealed class Shipment : Aggregate<Guid>, IHasTimestamps, IVersioned
+            public sealed class Shipment : Aggregate<Guid>
             {
+                public global::Rask.Values.Timestamp CreatedAt { get; }
+                public global::Rask.Values.Timestamp UpdatedAt { get; }
+
                 private Shipment() { }
                 public string Carrier { get; private set; } = "";
 
@@ -551,15 +584,21 @@ public class ModelInputGeneratorTests
             using System;
             using Rask.Data;
             namespace Shop;
-            public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned
+            public sealed class Order : Aggregate<Guid>
             {
+                public global::Rask.Values.Timestamp CreatedAt { get; }
+                public global::Rask.Values.Timestamp UpdatedAt { get; }
+
                 private Order() { }
                 public Customer Customer { get; private set; } = null!;
 
                 public new void Delete() => base.Delete();
             }
-            public sealed class Customer : Aggregate<Guid>, IHasTimestamps, IVersioned
+            public sealed class Customer : Aggregate<Guid>
             {
+                public global::Rask.Values.Timestamp CreatedAt { get; }
+                public global::Rask.Values.Timestamp UpdatedAt { get; }
+
                 private Customer() { }
                 public string Name { get; private set; } = "";
 
@@ -590,8 +629,11 @@ public class ModelInputGeneratorTests
             using System;
             using Rask.Data;
             namespace Shop;
-            public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned
+            public sealed class Order : Aggregate<Guid>
             {
+                public global::Rask.Values.Timestamp CreatedAt { get; }
+                public global::Rask.Values.Timestamp UpdatedAt { get; }
+
                 private Order() { }
                 public OrderNote Note { get; private set; } = null!;
 
@@ -615,8 +657,11 @@ public class ModelInputGeneratorTests
             using System;
             using Rask.Data;
             namespace Shop;
-            public sealed class Depot : Aggregate<int>, IHasTimestamps
+            public sealed class Depot : Aggregate<int>
             {
+                public global::Rask.Values.Timestamp CreatedAt { get; }
+                public global::Rask.Values.Timestamp UpdatedAt { get; }
+
                 private Depot() { }
                 public string Name { get; private set; } = "";
 

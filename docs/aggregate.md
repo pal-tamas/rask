@@ -18,9 +18,12 @@ public enum OrderStatus { Open, Shipped }
 
 public sealed record OrderShipped(OrderId Id, CustomerId Customer) : IEvent;              // a business fact
 
-public sealed class Order : Aggregate<OrderId>, IHasTimestamps, IVersioned
+public sealed class Order : Aggregate<OrderId>
 {
     public new void Delete() => base.Delete();
+
+    public Timestamp CreatedAt { get; }
+    public Timestamp UpdatedAt { get; }
 
     public OrderNumber Number { get; private set; }                  // a step changes it: private set
     public OrderStatus Status { get; private set; }
@@ -161,7 +164,7 @@ public static class OrderSync
     static Task On(OrderDeleted e, IErp erp, CancellationToken ct) => erp.Cancel(e.Was.Number, ct);
 }
 
-public sealed class Customer : Aggregate<CustomerId>, IVersioned
+public sealed class Customer : Aggregate<CustomerId>
 {
     public CustomerName Name { get; private set; }
     public int Shipments { get; private set; }

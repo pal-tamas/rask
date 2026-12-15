@@ -18,6 +18,9 @@ public class ModelStateCodeFixTests
         }
         public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned
         {
+            public global::Rask.Values.Timestamp CreatedAt { get; }
+            public global::Rask.Values.Timestamp UpdatedAt { get; }
+
             {{members}}
 
             public new void Delete() => base.Delete();
@@ -187,6 +190,9 @@ public class ModelStateCodeFixTests
             }
             public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned
             {
+                public global::Rask.Values.Timestamp CreatedAt { get; }
+                public global::Rask.Values.Timestamp UpdatedAt { get; }
+
                 public List<OrderLine> Lines { get; private set; } = new();
                 public void Add(OrderLine line) => Lines.Add(line);
                 public void AddExplicitly(OrderLine line) => this.Lines.Add(line);
@@ -250,6 +256,9 @@ public class ModelStateCodeFixTests
             }
             public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned
             {
+                public global::Rask.Values.Timestamp CreatedAt { get; }
+                public global::Rask.Values.Timestamp UpdatedAt { get; }
+
                 public System.Collections.Generic.List<OrderLine> Lines { get; } = [];
 
                 public new void Delete() => base.Delete();

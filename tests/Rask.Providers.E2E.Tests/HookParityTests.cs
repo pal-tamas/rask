@@ -6,7 +6,7 @@ namespace Rask.Providers.E2E.Tests;
 ///     A tank: <c>Creating()</c> refuses a new one already sealed, <c>Updating(changed)</c> lets a sealed one only fill — read
 ///     against what the provider handed back as the stored litres — and <c>Deleting()</c> keeps one that still holds some.
 /// </summary>
-public sealed class HookTank : Aggregate<int>, IVersioned
+public sealed class HookTank : Aggregate<int>
 {
     public const string BornSealed = "A new tank is not sealed.";
     public const string OnlyFills = "A sealed tank only fills.";

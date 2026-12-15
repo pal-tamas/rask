@@ -23,7 +23,7 @@ public class OperationGeneratorTests
         {
             public static class Roles { public const string Admin = "Admin"; }
 
-            public sealed partial class Supply : Aggregate<System.Guid>, IVersioned
+            public sealed partial class Supply : Aggregate<System.Guid>
             {
                 public string Note { get; private set; } = "";
                 public int Opening { get; private set; }
@@ -47,11 +47,11 @@ public class OperationGeneratorTests
         var generated = run.GeneratedSource("Shop.Supply.Operations");
 
         Assert.Empty(run.GeneratedCompileErrors());
-        Assert.Contains("public static global::System.Threading.Tasks.Task Change(global::System.Guid id, int version, string note, global::System.Collections.Generic.IReadOnlyList<int> parts, global::System.Threading.CancellationToken cancellationToken = default) =>", generated, StringComparison.Ordinal);
+        Assert.Contains("public static global::System.Threading.Tasks.Task Change(global::System.Guid id, global::Rask.Values.RowVersion version, string note, global::System.Collections.Generic.IReadOnlyList<int> parts, global::System.Threading.CancellationToken cancellationToken = default) =>", generated, StringComparison.Ordinal);
         Assert.Contains("Run<global::Shop.Supply>(\"Change\", null, id!, version, __aggregate => { __aggregate.Change(note, parts); return global::System.Threading.Tasks.Task.CompletedTask; }, cancellationToken);", generated, StringComparison.Ordinal);
-        Assert.Contains("public static global::System.Threading.Tasks.Task<global::Shop.Supply> Rename(global::System.Guid id, int version, string note,", generated, StringComparison.Ordinal);
+        Assert.Contains("public static global::System.Threading.Tasks.Task<global::Shop.Supply> Rename(global::System.Guid id, global::Rask.Values.RowVersion version, string note,", generated, StringComparison.Ordinal);
         Assert.Contains("__aggregate => global::System.Threading.Tasks.Task.FromResult(__aggregate.Rename(note)), cancellationToken);", generated, StringComparison.Ordinal);
-        Assert.Contains("Distribute(global::System.Guid id, int version, int count = (int)3, global::System.Threading.CancellationToken", generated, StringComparison.Ordinal);
+        Assert.Contains("Distribute(global::System.Guid id, global::Rask.Values.RowVersion version, int count = (int)3, global::System.Threading.CancellationToken", generated, StringComparison.Ordinal);
         Assert.Contains("__aggregate => __aggregate.Distribute(count), cancellationToken);", generated, StringComparison.Ordinal);
     }
 
@@ -150,7 +150,7 @@ public class OperationGeneratorTests
         using Rask.Data;
         namespace Shop
         {
-            public sealed class Supply : Aggregate<Guid>, IVersioned
+            public sealed class Supply : Aggregate<Guid>
             {
                 private Supply() { }
                 public string Note { get; private set; } = "";
@@ -163,7 +163,7 @@ public class OperationGeneratorTests
 
             public static class Page
             {
-                public static async Task Run(Guid id, int version)
+                public static async Task Run(Guid id, Rask.Values.RowVersion version)
                 {
                     Supply made = await Supply.Create("first");
                     made.Distribute(2);
@@ -195,17 +195,17 @@ public class OperationGeneratorTests
 
         Assert.Empty(run.GeneratedCompileErrors());
         Assert.Contains("public static global::System.Threading.Tasks.Task<global::Shop.Supply> Create(string note, global::System.Threading.CancellationToken cancellationToken) =>", generated, StringComparison.Ordinal);
-        Assert.Contains("public static global::System.Threading.Tasks.Task Update(global::System.Guid id, int version, string note, global::System.Threading.CancellationToken cancellationToken = default) =>", generated, StringComparison.Ordinal);
-        Assert.Contains("public static global::System.Threading.Tasks.Task Delete(global::System.Guid id, int version, global::System.Threading.CancellationToken cancellationToken = default) =>", generated, StringComparison.Ordinal);
-        Assert.Contains("public static global::System.Threading.Tasks.Task Distribute(global::System.Guid id, int version, int parts,", generated, StringComparison.Ordinal);
+        Assert.Contains("public static global::System.Threading.Tasks.Task Update(global::System.Guid id, global::Rask.Values.RowVersion version, string note, global::System.Threading.CancellationToken cancellationToken = default) =>", generated, StringComparison.Ordinal);
+        Assert.Contains("public static global::System.Threading.Tasks.Task Delete(global::System.Guid id, global::Rask.Values.RowVersion version, global::System.Threading.CancellationToken cancellationToken = default) =>", generated, StringComparison.Ordinal);
+        Assert.Contains("public static global::System.Threading.Tasks.Task Distribute(global::System.Guid id, global::Rask.Values.RowVersion version, int parts,", generated, StringComparison.Ordinal);
         Assert.DoesNotContain(" New(", generated, StringComparison.Ordinal);
         Assert.Contains("public static global::System.Threading.Tasks.Task Update(global::Shop.Supply supply, string note, global::System.Threading.CancellationToken cancellationToken = default) =>", generated, StringComparison.Ordinal);
         Assert.Contains("public static global::System.Threading.Tasks.Task Delete(global::Shop.Supply supply, global::System.Threading.CancellationToken cancellationToken = default) =>", generated, StringComparison.Ordinal);
     }
 
     [Theory]
-    [InlineData("Update", "await Supply.Update(id, 1, \"x\");")]
-    [InlineData("Delete", "await Supply.Delete(id, 1);")]
+    [InlineData("Update", "await Supply.Update(id, new Rask.Values.RowVersion(1), \"x\");")]
+    [InlineData("Delete", "await Supply.Delete(id, new Rask.Values.RowVersion(1));")]
     public void Without_its_public_member_an_aggregate_has_no_entry_of_that_name_so_the_call_does_not_compile(string missing, string call)
     {
         var member = string.Equals(missing, "Update", StringComparison.Ordinal)
@@ -217,7 +217,7 @@ public class OperationGeneratorTests
             using Rask.Data;
             namespace Shop
             {
-                public sealed class Supply : Aggregate<Guid>, IVersioned
+                public sealed class Supply : Aggregate<Guid>
                 {
                     public string Note { get; private set; } = "";
                     {{member}}
@@ -228,7 +228,7 @@ public class OperationGeneratorTests
                 {
                     public static async Task Run(Guid id)
                     {
-                        await Supply.Submit(id, 1);
+                        await Supply.Submit(id, new Rask.Values.RowVersion(1));
                         {{call}}
                     }
                 }
@@ -237,7 +237,7 @@ public class OperationGeneratorTests
 
         var generated = run.GeneratedSource("Shop.Supply.Operations");
 
-        Assert.Contains(" Submit(global::System.Guid id, int version,", generated, StringComparison.Ordinal);
+        Assert.Contains(" Submit(global::System.Guid id, global::Rask.Values.RowVersion version,", generated, StringComparison.Ordinal);
         Assert.DoesNotContain(" " + missing + "(global::System.Guid id", generated, StringComparison.Ordinal);
         Assert.NotEmpty(run.GeneratedCompileErrors());
     }
@@ -251,7 +251,7 @@ public class OperationGeneratorTests
             using Rask.Data;
             namespace Shop
             {
-                public sealed class Supply : Aggregate<Guid>, IVersioned
+                public sealed class Supply : Aggregate<Guid>
                 {
                     public string Note { get; private set; } = "";
                     public static Task<Supply> Create(string note) => Create<Supply>(() => new Supply() { Id = Guid.CreateVersion7(), Note = note });
@@ -288,7 +288,7 @@ public class OperationGeneratorTests
             {
                 public sealed record FuelFileRow(string Note);
 
-                public sealed class Supply : Aggregate<Guid>, IVersioned
+                public sealed class Supply : Aggregate<Guid>
                 {
                     public string Note { get; private set; } = "";
                     public static System.Threading.Tasks.Task<Supply> Create(string note) => Create<Supply>(() => new Supply() { Id = Guid.CreateVersion7(), Note = note });
@@ -314,7 +314,7 @@ public class OperationGeneratorTests
             using Rask.Data;
             namespace Shop
             {
-                public sealed class Claim : Aggregate<Guid>, IVersioned
+                public sealed class Claim : Aggregate<Guid>
                 {
                     public bool Submitted { get; private set; }
                     public void Submit() => Submitted = true;
@@ -322,7 +322,7 @@ public class OperationGeneratorTests
 
                 public static class Page
                 {
-                    public static Task Run(Guid id, int version) => Claim.Submit(id, version);
+                    public static Task Run(Guid id, Rask.Values.RowVersion version) => Claim.Submit(id, version);
                 }
             }
             """);
@@ -330,7 +330,7 @@ public class OperationGeneratorTests
         var generated = run.GeneratedSource("Shop.Claim.Operations");
 
         Assert.Empty(run.GeneratedCompileErrors());
-        Assert.Contains("public static global::System.Threading.Tasks.Task Submit(global::System.Guid id, int version, global::System.Threading.CancellationToken cancellationToken = default) =>", generated, StringComparison.Ordinal);
+        Assert.Contains("public static global::System.Threading.Tasks.Task Submit(global::System.Guid id, global::Rask.Values.RowVersion version, global::System.Threading.CancellationToken cancellationToken = default) =>", generated, StringComparison.Ordinal);
         Assert.DoesNotContain(" Update(", generated, StringComparison.Ordinal);
     }
 
@@ -370,33 +370,13 @@ public class OperationGeneratorTests
     }
 
     [Fact]
-    public void A_table_of_infrastructure_gets_no_entries()
-    {
-        var run = Run("""
-            using System;
-            using Rask.Data;
-            namespace Shop
-            {
-                public sealed class Queued : Aggregate<Guid>, IInfrastructure
-                {
-                    public int Tries { get; private set; }
-                    public static Queued Create() => new();
-                    public void Retry() => Tries++;
-                }
-            }
-            """);
-
-        Assert.False(run.HasGeneratedSource(".Operations"));
-    }
-
-    [Fact]
     public void An_operation_whose_parameter_takes_the_entrys_name_is_RASK171_and_gets_no_entry()
     {
         var run = Run("""
             using Rask.Data;
             namespace Shop
             {
-                public sealed partial class Tag : Aggregate<int>, IVersioned
+                public sealed partial class Tag : Aggregate<int>
                 {
                     public int Level { get; private set; }
                     public void Bump(int version) => Level = version;
@@ -490,7 +470,7 @@ public class OperationGeneratorTests
         var generated = run.GeneratedSource("Shop.Tag.Operations");
 
         Assert.Empty(run.GeneratedCompileErrors());
-        Assert.Contains("DryRunBump(global::System.Guid id, int version, int level, global::System.Threading.CancellationToken cancellationToken = default) =>", generated, StringComparison.Ordinal);
+        Assert.Contains("DryRunBump(global::System.Guid id, global::Rask.Values.RowVersion version, int level, global::System.Threading.CancellationToken cancellationToken = default) =>", generated, StringComparison.Ordinal);
         Assert.Contains("GeneratedOperations.Try<global::Shop.Tag>(id!, version, __aggregate => { __aggregate.Bump(level); return", generated, StringComparison.Ordinal);
         Assert.Contains("GeneratedOperations.TryBuild<global::Shop.Tag>(() => global::Rask.Data.GeneratedDrafts.Unsaved(() => global::Shop.Tag.Open(level)), null, cancellationToken);", generated, StringComparison.Ordinal);
         Assert.Contains("EditorBrowsableState.Never", generated, StringComparison.Ordinal);
@@ -583,7 +563,7 @@ public class OperationGeneratorTests
             public sealed partial record DriverName(string Value) : Text(Value, MaxLength: 40);
             public sealed partial record Nickname(string Value) : Text(Value, MaxLength: 10);
 
-            public sealed partial class Driver : Aggregate<Guid>, IVersioned
+            public sealed partial class Driver : Aggregate<Guid>
             {
                 public DriverName Name { get; private set; } = null!;
                 public Nickname? Nick { get; private set; }
@@ -608,7 +588,7 @@ public class OperationGeneratorTests
             {
                 public sealed partial record DriverName(string Value) : Text(Value, MaxLength: 40);
 
-                public sealed partial class Driver : Aggregate<Guid>, IVersioned
+                public sealed partial class Driver : Aggregate<Guid>
                 {
                     [Display(Name = "Név", Description = "Ahogy a papírjain áll.")]
                     public DriverName Name { get; private set; } = null!;
@@ -660,7 +640,7 @@ public class OperationGeneratorTests
 
         namespace Shop
         {
-            public sealed partial class Memo : Aggregate<Guid>, IVersioned
+            public sealed partial class Memo : Aggregate<Guid>
             {
                 public string Text { get; private set; } = "";
 
@@ -698,7 +678,7 @@ public class OperationGeneratorTests
 
             namespace Shop
             {
-                public sealed partial class Memo : Aggregate<Guid>, IVersioned
+                public sealed partial class Memo : Aggregate<Guid>
                 {
                     public string Text { get; private set; } = "";
 
@@ -771,7 +751,7 @@ public class OperationGeneratorTests
             {
                 public sealed partial record TankSize(int Value) : Value;
 
-                public sealed partial class Vehicle : Aggregate<Guid>, IVersioned
+                public sealed partial class Vehicle : Aggregate<Guid>
                 {
                     public TankSize Size { get; private set; } = null!;
                     public void ProbeA(TankSize size) => Size = size;
@@ -802,7 +782,7 @@ public class OperationGeneratorTests
             public sealed partial record Note(string Value) : Text(Value, MaxLength: 40);
             public sealed partial record WallMoment(DateTime Value) : Moment(Value);
 
-            public sealed partial class Supply : Aggregate<Guid>, IVersioned
+            public sealed partial class Supply : Aggregate<Guid>
             {
                 public Amount? TotalSum { get; private set; }
                 public Litres Volume { get; private set; } = null!;
@@ -898,7 +878,7 @@ public class OperationGeneratorTests
 
         Assert.Empty(run.GeneratedCompileErrors());
         Assert.DoesNotContain(run.RunResult.Diagnostics, static d => d.Id == "RASK188");
-        Assert.Contains("public delegate global::System.Threading.Tasks.Task ChangeEntry(global::System.Guid id, int version, int p1, ", forms, StringComparison.Ordinal);
+        Assert.Contains("public delegate global::System.Threading.Tasks.Task ChangeEntry(global::System.Guid id, global::Rask.Values.RowVersion version, int p1, ", forms, StringComparison.Ordinal);
         Assert.Contains(", int p15, global::System.Threading.CancellationToken cancellationToken);", forms, StringComparison.Ordinal);
         Assert.Contains("For(this global::Rask.Core.RaskSeed_Form form, ChangeEntry operation, global::System.Guid id)", forms, StringComparison.Ordinal);
     }
@@ -922,9 +902,9 @@ public class OperationGeneratorTests
 
         Assert.Empty(run.GeneratedCompileErrors());
         Assert.Contains("public readonly struct StowMark { }", forms, StringComparison.Ordinal);
-        Assert.Contains("public delegate global::System.Threading.Tasks.Task StowEntry(TagOperationForms.StowMark __mark, global::System.Guid id, int version, global::System.Threading.CancellationToken cancellationToken);", forms, StringComparison.Ordinal);
+        Assert.Contains("public delegate global::System.Threading.Tasks.Task StowEntry(TagOperationForms.StowMark __mark, global::System.Guid id, global::Rask.Values.RowVersion version, global::System.Threading.CancellationToken cancellationToken);", forms, StringComparison.Ordinal);
         Assert.Contains("For(this global::Rask.Core.RaskSeed_Form form, UnstowEntry operation, global::System.Guid id)", forms, StringComparison.Ordinal);
-        Assert.Contains("public static global::System.Threading.Tasks.Task Lower(TagOperationForms.LowerMark __mark, global::System.Guid id, int version, int level, global::System.Threading.CancellationToken cancellationToken) =>", forms, StringComparison.Ordinal);
+        Assert.Contains("public static global::System.Threading.Tasks.Task Lower(TagOperationForms.LowerMark __mark, global::System.Guid id, global::Rask.Values.RowVersion version, int level, global::System.Threading.CancellationToken cancellationToken) =>", forms, StringComparison.Ordinal);
         Assert.Contains("await operation(default, input.Id, input.Version, __p_level, cancellationToken);", forms, StringComparison.Ordinal);
     }
 
@@ -953,7 +933,7 @@ public class OperationGeneratorTests
             namespace Shop
             {
                 [Microsoft.AspNetCore.Authorization.Authorize(Roles = "Admin")]
-                public sealed partial class Tag : Aggregate<System.Guid>, IVersioned
+                public sealed partial class Tag : Aggregate<System.Guid>
                 {
                     public string Name { get; private set; } = "";
 
@@ -965,7 +945,7 @@ public class OperationGeneratorTests
         var generated = run.GeneratedSource("Shop.Tag.Operations");
 
         Assert.Empty(run.GeneratedCompileErrors());
-        Assert.Contains("public static global::System.Threading.Tasks.Task Delete(global::System.Guid id, int version, global::System.Threading.CancellationToken cancellationToken = default) =>", generated, StringComparison.Ordinal);
+        Assert.Contains("public static global::System.Threading.Tasks.Task Delete(global::System.Guid id, global::Rask.Values.RowVersion version, global::System.Threading.CancellationToken cancellationToken = default) =>", generated, StringComparison.Ordinal);
         Assert.Contains("GeneratedOperations.Remove<global::Shop.Tag>(\"Delete\", TagOperations.__Rule0, id!, version, static __x => __x.Delete(), cancellationToken);", generated, StringComparison.Ordinal);
         Assert.Contains("GeneratedOperations.TryRemove<global::Shop.Tag>(id!, version, static __x => __x.Delete(), cancellationToken);", generated, StringComparison.Ordinal);
     }
@@ -1008,7 +988,7 @@ public class OperationGeneratorTests
             namespace Shop
             {
                 [System.ComponentModel.DisplayName("Címke")]
-                public sealed partial class Tag : Rask.Data.Aggregate<System.Guid>, Rask.Data.IVersioned
+                public sealed partial class Tag : Rask.Data.Aggregate<System.Guid>
                 {
                     public string Name { get; private set; } = "";
                     public int Level { get; private set; }
@@ -1046,7 +1026,7 @@ public class OperationGeneratorTests
         var run = RunWithForms(EditorKit + """
             namespace Shop
             {
-                public sealed partial class Tag : Rask.Data.Aggregate<System.Guid>, Rask.Data.IVersioned
+                public sealed partial class Tag : Rask.Data.Aggregate<System.Guid>
                 {
                     public string Name { get; private set; } = "";
                     public int Level { get; private set; }
@@ -1074,7 +1054,7 @@ public class OperationGeneratorTests
         var run = RunWithForms("""
             namespace Shop
             {
-                public sealed partial class Tag : Rask.Data.Aggregate<System.Guid>, Rask.Data.IVersioned
+                public sealed partial class Tag : Rask.Data.Aggregate<System.Guid>
                 {
                     public string Name { get; private set; } = "";
 
@@ -1116,7 +1096,7 @@ public class OperationGeneratorTests
                 public sealed partial record Nickname(string Value) : Text(Value, MaxLength: 10);
                 public sealed partial record Pin(string Value) : Password(Value, MinLength: 8);
 
-                public sealed partial class Driver : Aggregate<Guid>, IVersioned
+                public sealed partial class Driver : Aggregate<Guid>
                 {
                     public Nickname? Nick { get; private set; }
                     public Pin Code { get; private set; } = null!;
@@ -1167,7 +1147,7 @@ public class OperationGeneratorTests
 
             namespace Shop
             {
-                public sealed partial class Vehicle : Aggregate<Guid>, IVersioned
+                public sealed partial class Vehicle : Aggregate<Guid>
                 {
                     public Rask.Storage.Attachment? Registration { get; private set; }
                     public Rask.Storage.Attachment? Photo { get; private set; }
@@ -1217,7 +1197,7 @@ public class OperationGeneratorTests
                 public sealed partial record UserPassword(string Value) : Password(Value, MaxLength: 64, New: true);
                 public sealed partial record AmnisApiKey(string Value) : Secret;
 
-                public sealed partial class User : Aggregate<Guid>, IVersioned
+                public sealed partial class User : Aggregate<Guid>
                 {
                     public UserName Name { get; private set; } = null!;
                     public UserPassword Password { get; private set; } = null!;
@@ -1265,7 +1245,7 @@ public class OperationGeneratorTests
             {
                 public sealed partial record InvoiceScan(Upload File) : FileValue(File, MaxSize: 10 * 1024 * 1024, Types: [".pdf", ".jpg"]);
 
-                public sealed partial class Invoice : Aggregate<Guid>, IVersioned
+                public sealed partial class Invoice : Aggregate<Guid>
                 {
                     public string? ScanName { get; private set; }
 
@@ -1298,7 +1278,7 @@ public class OperationGeneratorTests
             public sealed partial record Hold(string Value) : Text(Value, MaxLength: 8);
             public sealed record CargoPartSpec(Guid? Id, Hold Hold, Tonnage Tonnes, int Crates, bool Fragile);
 
-            public sealed partial class Cargo : Aggregate<Guid>, IVersioned
+            public sealed partial class Cargo : Aggregate<Guid>
             {
                 public HasMany<CargoPart> Parts { get; } = [];
                 public void Load(IReadOnlyList<CargoPartSpec> parts) => Parts.Add(parts.Select(CargoPart.For));
@@ -1372,7 +1352,7 @@ public class OperationGeneratorTests
                 }
             }
 
-            public sealed partial class Depot : Aggregate<Guid>, IVersioned
+            public sealed partial class Depot : Aggregate<Guid>
             {
                 public KmRange Km { get; private set; } = null!;
                 public Opening? Opening { get; private set; }
@@ -1433,7 +1413,7 @@ public class OperationGeneratorTests
                     public Opening Start { get; private set; } = null!;
                 }
 
-                public sealed partial class Vehicle : Aggregate<Guid>, IVersioned
+                public sealed partial class Vehicle : Aggregate<Guid>
                 {
                     private readonly List<Probe> _rows = [];
                     public IReadOnlyList<Probe> Rows => _rows;
@@ -1471,7 +1451,7 @@ public class OperationGeneratorTests
             {
                 public sealed partial record WallMoment({{held}} Value) : Value;
 
-                public sealed partial class Vehicle : Aggregate<Guid>, IVersioned
+                public sealed partial class Vehicle : Aggregate<Guid>
                 {
                     public void Stamp(WallMoment at) { }
                 }
@@ -1498,7 +1478,7 @@ public class OperationGeneratorTests
             {
                 public enum Module { Tachograph }
 
-                public sealed partial class Driver : Aggregate<Guid>, IVersioned
+                public sealed partial class Driver : Aggregate<Guid>
                 {
                     public string Name { get; private set; } = "";
                     public string? Card { get; private set; }
@@ -1529,7 +1509,7 @@ public class OperationGeneratorTests
             {
                 public enum Module { Fleet, Tachograph }
 
-                public sealed class Driver : Aggregate<Guid>, IVersioned
+                public sealed class Driver : Aggregate<Guid>
                 {
                     public string? Card { get; private set; }
                     public static void Configure(EntityTypeBuilder<Driver> b) => b.Gated(d => d.Card, Module.Tachograph);
@@ -1557,7 +1537,7 @@ public class OperationGeneratorTests
             {
                 public sealed partial record Secret(string Value) : Password(Value, MinLength: 8);
 
-                public sealed partial class Driver : Aggregate<Guid>, IVersioned
+                public sealed partial class Driver : Aggregate<Guid>
                 {
                     public Secret Code { get; private set; } = null!;
                     public void Recode(Secret code) => Code = code;
@@ -1791,7 +1771,7 @@ public class OperationGeneratorTests
         using Rask.Data;
         namespace Shop
         {
-            public sealed partial class Tag : Aggregate<Guid>, IVersioned
+            public sealed partial class Tag : Aggregate<Guid>
             {
         {{members}}
             }

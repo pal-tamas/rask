@@ -67,7 +67,7 @@ public sealed class RaskDataTests : IDisposable
             db.Widgets.Add(widget);
             await db.SaveChangesAsync(TestContext.Current.CancellationToken);
             id = widget.Id;
-            Assert.Equal(0, widget.Version);
+            Assert.Equal(1, widget.Version.Value);
         }
 
         await using var first = NewContext();
@@ -77,7 +77,7 @@ public sealed class RaskDataTests : IDisposable
 
         a.Rename("a");
         await first.SaveChangesAsync(TestContext.Current.CancellationToken);
-        Assert.Equal(1, a.Version); // bumped by the interceptor
+        Assert.Equal(2, a.Version.Value); // bumped by the interceptor
 
         b.Rename("b"); // b still holds Version 0
         await Assert.ThrowsAsync<DbUpdateConcurrencyException>(() => second.SaveChangesAsync(TestContext.Current.CancellationToken));

@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using Microsoft.AspNetCore.Authorization;
 using Rask.Data;
+using Rask.Values;
 using Rask.Wire;
 
 namespace Rask.Auth;
@@ -95,7 +96,7 @@ public static class AccountEntries
     public static Task<TUser> Update<TUser, TKey>(
         IAuthorizeData[]? rule,
         TKey id,
-        int? version,
+        RowVersion? version,
         string name,
         string? password,
         Action<TUser>? apply,

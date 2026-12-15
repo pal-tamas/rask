@@ -72,8 +72,7 @@ internal static partial class GeneratedModelShape
 
         // The one framework column a form carries: the aggregate's Version, read into the model and sent back so a
         // stale save is refused. CreatedAt, UpdatedAt and ArchivedAt are the framework's and never on the model.
-        // An aggregate that does not say IVersioned has no Version column, so its model
-        // carries none and a save compares none.
+        // Every aggregate has one; Rask's own plumbing tables, which get no model, aside.
         if (AggregateShape.HasVersion(entity) && VersionProperty(entity) is { } version)
         {
             members.Add(new ModelMember(version, ModelMemberRole.Version, null, null));
@@ -396,13 +395,14 @@ internal static partial class GeneratedModelShape
             seen.Add(archivedAt.Name);
         }
 
-        // Stops at the framework's bases: Rask.Data's (Id, the timestamps, Version). An account's credentials are generated
+        // Stops at the framework's bases: Rask.Data's (Id, Version), and leaves out the stamps a class declares (CreatedAt,
+        // UpdatedAt), which Rask writes on save. An account's credentials are generated
         // into it, where no generator reads them, so a form never writes them.
         for (var type = entity; type is not null && !IsRaskDataType(type); type = type.BaseType)
         {
             foreach (var property in type.GetMembers().OfType<IPropertySymbol>().Where(p =>
                          seen.Add(p.Name) && !string.Equals(p.Name, AggregateShape.TenantColumn, StringComparison.Ordinal) &&
-                         !HasOneShape.Is(p)))
+                         !HasOneShape.Is(p) && !AggregateShape.IsStamp(p)))
             {
                 yield return property;
             }

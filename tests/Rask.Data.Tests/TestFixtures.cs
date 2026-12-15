@@ -4,8 +4,11 @@ namespace Rask.Data.Tests;
 
 // A test entity exercising the opt-ins: audit stamps (via the base), delete, and a
 // concurrency version — and it raises a domain event when renamed.
-public sealed class Widget : Aggregate<Guid>, IHasTimestamps, IVersioned
+public sealed class Widget : Aggregate<Guid>
 {
+    public global::Rask.Values.Timestamp CreatedAt { get; }
+    public global::Rask.Values.Timestamp UpdatedAt { get; }
+
     private Widget() { } // EF materialization
 
     public string Name { get; private set; } = "";

@@ -3,8 +3,11 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 namespace Rask.Data.Tests;
 
 // A firkin on a shelf, labelled once: what the writes over many rows load, stamp, match and import (BulkWritesTests).
-public sealed class Firkin : Aggregate<int>, IHasTimestamps, IVersioned
+public sealed class Firkin : Aggregate<int>
 {
+    public global::Rask.Values.Timestamp CreatedAt { get; }
+    public global::Rask.Values.Timestamp UpdatedAt { get; }
+
     public const string Negative = "A firkin cannot hold fewer than none.";
 
     private Firkin() { } // EF materialization
@@ -33,8 +36,11 @@ public sealed class Firkin : Aggregate<int>, IHasTimestamps, IVersioned
 }
 
 // A tun: a firkin with no rule of its own, so a set statement may change it (UpdateWhere refuses a ruled aggregate).
-public sealed class Tun : Aggregate<int>, IHasTimestamps, IVersioned
+public sealed class Tun : Aggregate<int>
 {
+    public global::Rask.Values.Timestamp CreatedAt { get; }
+    public global::Rask.Values.Timestamp UpdatedAt { get; }
+
     private Tun() { } // EF materialization
 
     public string Shelf { get; private set; } = "";
@@ -47,8 +53,11 @@ public sealed class Tun : Aggregate<int>, IHasTimestamps, IVersioned
 }
 
 // A pin whose only rule is about a change of a stored one: a set statement would write past it too.
-public sealed class Pin : Aggregate<int>, IHasTimestamps, IVersioned
+public sealed class Pin : Aggregate<int>
 {
+    public global::Rask.Values.Timestamp CreatedAt { get; }
+    public global::Rask.Values.Timestamp UpdatedAt { get; }
+
     public const string Sealed = "A tapped pin keeps its shelf.";
 
     private Pin() { } // EF materialization
@@ -93,8 +102,11 @@ public sealed class FirkinSlip : Aggregate<Guid>
 public sealed record FirkinLine(string Shelf, string Label, int Count);
 
 // A keg, labelled once and coded once, each behind a unique index with a message: what FindOrCreate races for.
-public sealed class Keg : Aggregate<int>, IHasTimestamps, IVersioned
+public sealed class Keg : Aggregate<int>
 {
+    public global::Rask.Values.Timestamp CreatedAt { get; }
+    public global::Rask.Values.Timestamp UpdatedAt { get; }
+
     public const string LabelTaken = "That label is taken.";
     public const string CodeTaken = "That code is taken.";
 

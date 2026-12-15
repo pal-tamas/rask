@@ -14,7 +14,7 @@ public class SetWriteCodeFixTests
         using Microsoft.EntityFrameworkCore;
         using Rask.Data;
         namespace Shop;
-        public sealed class Pairing : Aggregate<Guid>, IVersioned
+        public sealed class Pairing : Aggregate<Guid>
         {
             private Pairing() { }
             public int Pump { get; private set; }

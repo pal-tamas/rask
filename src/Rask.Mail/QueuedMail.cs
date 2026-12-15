@@ -13,13 +13,19 @@ namespace Rask.Mailing;
 /// since this package ships a global <c>using Rask.Mailing</c>.)
 /// </summary>
 /// <remarks>
-/// Names no <see cref="IVersioned"/>: a <c>Version</c> would be a second
+/// Its configuration ignores the <c>Version</c> every other aggregate has: a <c>Version</c> would be a second
 /// concurrency token beside <see cref="ClaimToken"/> that the processor's <c>ExecuteUpdate</c> never maintains.
 /// The setters are <c>internal</c>: this package writes its own rows through <see cref="MailSerializer"/>,
 /// and nothing outside it should.
 /// </remarks>
-public sealed class QueuedMail : Aggregate<Guid>, IHasTimestamps, IInfrastructure
+public sealed class QueuedMail : Aggregate<Guid>, IInfrastructure
 {
+    /// <summary>When the row was added: stamped by Rask on save, through its backing field.</summary>
+    public Timestamp CreatedAt { get; } = TimestampColumn.Unset;
+
+    /// <summary>When the row last changed: stamped by Rask on every save that changes it.</summary>
+    public Timestamp UpdatedAt { get; } = TimestampColumn.Unset;
+
     /// <summary>The row for <paramref name="email" />, sent from <paramref name="from" /> once <paramref name="runAt" /> comes.</summary>
     internal static QueuedMail For(Mail.Message email, EmailAddress from, Timestamp runAt) => new()
     {

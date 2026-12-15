@@ -1,3 +1,5 @@
+using System.Diagnostics.CodeAnalysis;
+using System.Reflection;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Rask.Values;
 
@@ -30,13 +32,39 @@ internal static class TimestampColumn
     /// <param name="column">The stamp's column, one of <see cref="Columns" />.</param>
     internal static void Map(EntityTypeBuilder builder, string column)
     {
-        var type = builder.Metadata.ClrType.GetProperty(column)?.PropertyType ?? typeof(Timestamp);
+        var type = Declared(builder.Metadata.ClrType, column)?.PropertyType ?? typeof(Timestamp);
         var property = builder.Property(type, column);
         if (type == typeof(Timestamp))
         {
             ValueObjectColumn.MapTimestamp(property);
         }
     }
+
+    /// <summary>
+    ///     Whether <paramref name="clrType" /> declares the stamp <paramref name="column" />: an instance property of that
+    ///     name, at any accessibility, holding a <see cref="Timestamp" /> or a <see cref="DateTime" />. The declaration is what
+    ///     gives a table the column; nothing inherits one. A private or protected stamp is stamped all the same — only code
+    ///     outside the aggregate cannot read it.
+    /// </summary>
+    /// <param name="clrType">The entity's type.</param>
+    /// <param name="column"><see cref="Columns.CreatedAt" /> or <see cref="Columns.UpdatedAt" />.</param>
+    /// <returns>True when the class declares it.</returns>
+    internal static bool IsDeclared(
+        [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties | DynamicallyAccessedMemberTypes.NonPublicProperties)] Type clrType,
+        string column) =>
+        Declared(clrType, column) is { } property &&
+        (Nullable.GetUnderlyingType(property.PropertyType) ?? property.PropertyType) is var type &&
+        (type == typeof(Timestamp) || type == typeof(DateTime));
+
+    // The property of that name the class or a base declares, at any accessibility — the most derived one. Read, never
+    // set: a private stamp is the class's own declaration, which EF Core then writes through its backing field.
+#pragma warning disable S3011 // reading a non-public declaration is the point: a stamp may be declared at any accessibility
+    private static PropertyInfo? Declared(
+        [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties | DynamicallyAccessedMemberTypes.NonPublicProperties)] Type clrType,
+        string column) =>
+        clrType.GetProperties(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)
+            .FirstOrDefault(p => string.Equals(p.Name, column, StringComparison.Ordinal));
+#pragma warning restore S3011
 
     /// <summary>What a stamp of <paramref name="clrType" /> is set to at <paramref name="utcNow" />.</summary>
     /// <param name="clrType">The stamp's type: <see cref="Timestamp" />, or a <see cref="DateTime" /> a class declared.</param>

@@ -1,6 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
 using Rask.Cqrs;
+using Rask.Values;
 
 namespace Rask.Data;
 
@@ -15,9 +16,9 @@ namespace Rask.Data;
 /// of it: a property of another composite type is a value object, stored as columns on the aggregate's row.
 /// </para>
 /// <para>
-/// A table carries only what the class says, read like a sentence: <see cref="IHasTimestamps" /> (or
-/// <see cref="IHasCreatedAt" /> / <see cref="IHasUpdatedAt" />), <see cref="IVersioned" />,
-/// <see cref="IBelongsTo{TTenant}" />, <see cref="IBroadcasts" />. What it may be asked is what it declares: a public
+/// Every aggregate has a <see cref="Version" />. A table carries the stamps the class declares —
+/// <c>public Timestamp CreatedAt { get; }</c>, <c>public Timestamp UpdatedAt { get; }</c>, which Rask writes on save — and
+/// what it says, read like a sentence: <see cref="IBelongsTo{TTenant}" />. What it may be asked is what it declares: a public
 /// <c>Update(…)</c> gets <c>X.Update(id, version, …)</c>, and a public <c>Delete()</c> — <c>public new void Delete() =&gt;
 /// base.Delete();</c> — gets <c>X.Delete(id)</c> and an editor's Delete. Without one it is never deleted. One that may be
 /// archived declares when it was — <c>public Timestamp? ArchivedAt { get; }</c> — and opens
@@ -26,11 +27,13 @@ namespace Rask.Data;
 /// </para>
 /// <example>
 /// <code>
-/// public sealed class Product : Aggregate&lt;Guid&gt;, IHasTimestamps, IVersioned
+/// public sealed class Product : Aggregate&lt;Guid&gt;
 /// {
 ///     private Product() { }
 ///
 ///     public new void Delete() =&gt; base.Delete();   // it may be deleted: X.Delete(id), the editor's Delete
+///
+///     public Timestamp CreatedAt { get; }
 ///
 ///     public string Name { get; private set; } = "";
 ///     public Money Price { get; private set; } = new(0m, "EUR");   // value object: Price_Amount, Price_Currency
@@ -53,9 +56,10 @@ public abstract class Aggregate<TId> : Entity<TId>, IAggregate, IHasDomainEvents
     /// <summary>
     /// The optimistic-concurrency token: bumped on every save of the aggregate, and compared on the next one, so
     /// a save built from a stale copy is refused — "someone else changed this", a failure about the whole form.
+    /// Every aggregate has it; a new one starts at 1, and so do the rows a migration gives the column.
     /// </summary>
 #pragma warning disable S1144 // EF materializes and bumps the column through the setter
-    public int Version { get; private set; }
+    public RowVersion Version { get; private set; } = RowVersion.First;
 #pragma warning restore S1144
 
     /// <inheritdoc/>

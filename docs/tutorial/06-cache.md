@@ -26,9 +26,12 @@ public sealed partial record StockLevel(long Value) : Integer(Value, Min: 0);
 
 public sealed record CatalogChanged(ProductId Product) : IEvent;
 
-public sealed partial class Product : Aggregate<ProductId>, IHasTimestamps, IVersioned
+public sealed partial class Product : Aggregate<ProductId>
 {
     public new void Delete() => base.Delete();
+
+    public Timestamp CreatedAt { get; }
+    public Timestamp UpdatedAt { get; }
 
     public ProductName Name { get; private set; }
 

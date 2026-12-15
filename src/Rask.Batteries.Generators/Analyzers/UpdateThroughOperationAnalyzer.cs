@@ -74,13 +74,14 @@ public sealed class UpdateThroughOperationAnalyzer : DiagnosticAnalyzer
             Argument(call, "apply") is not { } apply ||
             Argument(call, "id") is not { } id ||
             OperationCall(apply) is not { } operation ||
-            Entry(aggregate, operation.TargetMethod) is null)
+            Entry(aggregate, operation.TargetMethod, Argument(call, "version") is not null) is null)
         {
             return;
         }
 
         var version = Argument(call, "version");
-        if (AggregateShape.HasVersion(aggregate) != version is not null || (version is not null && !IsInt(version)))
+        // Given a version, the checked entry takes it — a RowVersion, never a nullable one; given none, the unchecked one.
+        if ((version is not null && !AggregateShape.HasVersion(aggregate)) || (version is not null && !IsRowVersion(version)))
         {
             return;
         }
@@ -116,7 +117,11 @@ public sealed class UpdateThroughOperationAnalyzer : DiagnosticAnalyzer
         return argument?.Value is IConversionOperation { IsImplicit: true, Operand: var operand } ? operand : argument?.Value;
     }
 
-    private static bool IsInt(IOperation version) => version.Type?.SpecialType == SpecialType.System_Int32;
+    private static bool IsRowVersion(IOperation version) =>
+        (version is IConversionOperation { IsImplicit: true } conversion ? conversion.Operand.Type : version.Type) is INamedTypeSymbol
+        {
+            Name: "RowVersion", Arity: 0, ContainingType: null,
+        } named && string.Equals(named.ContainingNamespace?.ToDisplayString(), "Rask.Values", StringComparison.Ordinal);
 
     // `await X.Update(…);` as a statement, `X.Update(…);`, or the task handed on as a plain Task: what the entry
     // returns. A caller that reads the updated aggregate keeps its update.
@@ -181,10 +186,11 @@ public sealed class UpdateThroughOperationAnalyzer : DiagnosticAnalyzer
             .Any(reference => SymbolEqualityComparer.Default.Equals(reference.Parameter, handed));
 
     // The generated entry of `operation`: a static extension of the same name, written by the operation
-    // generator, taking the id, the version when there is one, the operation's own parameters and a token.
-    private static IMethodSymbol? Entry(INamedTypeSymbol aggregate, IMethodSymbol operation)
+    // generator, taking the id, the version when the call gives one (the checked entry; the unchecked one takes none), the
+    // operation's own parameters and a token.
+    private static IMethodSymbol? Entry(INamedTypeSymbol aggregate, IMethodSymbol operation, bool versioned)
     {
-        var lead = AggregateShape.HasVersion(aggregate) ? 2 : 1;
+        var lead = versioned ? 2 : 1;
         return OperationEntries.Named(aggregate, operation.Name)
             .FirstOrDefault(entry =>
                 entry.Parameters.Length == lead + operation.Parameters.Length + 1 &&

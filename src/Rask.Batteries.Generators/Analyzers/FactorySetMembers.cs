@@ -60,11 +60,15 @@ internal static class FactorySetMembers
         !IsNotMapped(property) &&
         Declaration(property, cancellationToken) is { } declaration && IsAuto(declaration);
 
-    /// <summary>The members of <paramref name="type" /> that start without a value: no initializer, so a factory sets them.</summary>
+    /// <summary>
+    ///     The members of <paramref name="type" /> that start without a value: no initializer, so a factory sets them. A
+    ///     stamp (<c>CreatedAt</c>, <c>UpdatedAt</c>) is not one: Rask writes it on save.
+    /// </summary>
     public static IEnumerable<IPropertySymbol> Unset(INamedTypeSymbol type, Holders holders, CancellationToken cancellationToken) =>
         type.GetMembers()
             .OfType<IPropertySymbol>()
-            .Where(p => IsMember(p, holders, cancellationToken) && Declaration(p, cancellationToken) is { Initializer: null });
+            .Where(p => IsMember(p, holders, cancellationToken) && !AggregateShape.IsStamp(p) &&
+                        Declaration(p, cancellationToken) is { Initializer: null });
 
     /// <summary>
     ///     Whether <paramref name="property" /> holds another aggregate or entity, or a collection of them: a navigation

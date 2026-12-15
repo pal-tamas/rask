@@ -16,7 +16,7 @@ public class RequestGeneratorTests
         {
             public sealed partial record ShipName(string Value) : Text(Value, MaxLength: 20);
 
-            public sealed partial class Galleon : Aggregate<Guid>, IVersioned
+            public sealed partial class Galleon : Aggregate<Guid>
             {
                 private Galleon() { }
                 public string Name { get; private set; } = "";
@@ -128,7 +128,7 @@ public class RequestGeneratorTests
                 public sealed partial record Tonnage(decimal Value) : Number(Value, Min: 0.1m, Scale: 2);
                 public sealed record CargoPartSpec(Guid? Id, Tonnage Tonnes, int Crates);
 
-                public sealed partial class Cargo : Aggregate<Guid>, IVersioned
+                public sealed partial class Cargo : Aggregate<Guid>
                 {
                     public HasMany<CargoPart> Parts { get; } = [];
                     public void Load(IReadOnlyList<CargoPartSpec> parts) => Parts.Add(parts.Select(CargoPart.For));

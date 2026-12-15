@@ -6,8 +6,11 @@ namespace Rask.Data.Tests;
 
 // Rask.Data's key convention leaves an integer key to the store's identity and marks every other key never
 // generated, so the generated Create (or New) is what assigns it. Saved the way every write is — through a context.
-public sealed partial class Coupon : Aggregate<int>, IHasTimestamps, IVersioned
+public sealed partial class Coupon : Aggregate<int>
 {
+    public global::Rask.Values.Timestamp CreatedAt { get; }
+    public global::Rask.Values.Timestamp UpdatedAt { get; }
+
     private Coupon() { }
 
     public string Code { get; private set; } = "";
@@ -18,8 +21,11 @@ public sealed partial class Coupon : Aggregate<int>, IHasTimestamps, IVersioned
 }
 
 // An integer key the application assigns — a table numbered by something other than the store's identity.
-public sealed partial class Chit : Aggregate<int>, IHasTimestamps, IVersioned
+public sealed partial class Chit : Aggregate<int>
 {
+    public global::Rask.Values.Timestamp CreatedAt { get; }
+    public global::Rask.Values.Timestamp UpdatedAt { get; }
+
     private Chit() { }
 
     public string Code { get; private set; } = "";
@@ -37,8 +43,11 @@ public readonly record struct ParcelId(Guid Value);
 
 public readonly record struct LockerCode(string Value);
 
-public sealed partial class Locker : Aggregate<LockerCode>, IHasTimestamps, IVersioned
+public sealed partial class Locker : Aggregate<LockerCode>
 {
+    public global::Rask.Values.Timestamp CreatedAt { get; }
+    public global::Rask.Values.Timestamp UpdatedAt { get; }
+
     private Locker() { }
 
     public string Site { get; private set; } = "";
@@ -52,8 +61,11 @@ public sealed partial class Locker : Aggregate<LockerCode>, IHasTimestamps, IVer
 
 // Value objects the way RASK084 wants them — no public setters — so EF Core has to materialise them through
 // private members; only a round trip shows it can.
-public sealed partial class Parcel : Aggregate<ParcelId>, IHasTimestamps, IVersioned
+public sealed partial class Parcel : Aggregate<ParcelId>
 {
+    public global::Rask.Values.Timestamp CreatedAt { get; }
+    public global::Rask.Values.Timestamp UpdatedAt { get; }
+
     private Parcel() { }
 
     public string Label { get; private set; } = "";

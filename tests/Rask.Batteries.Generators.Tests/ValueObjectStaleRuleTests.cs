@@ -28,8 +28,11 @@ public class ValueObjectStaleRuleTests
 
     private const string Holder = """
 
-        public sealed class Product : Aggregate<Guid>, IHasTimestamps, IVersioned
+        public sealed class Product : Aggregate<Guid>
         {
+            public Timestamp CreatedAt { get; }
+            public Timestamp UpdatedAt { get; }
+
             private Product() { }
             public Sku Sku { get; private set; } = new(default!);
 
@@ -133,8 +136,11 @@ public class ValueObjectStaleRuleTests
 
         var diagnostics = Rask132(source, """
 
-            public sealed class Product : Aggregate<Guid>, IHasTimestamps, IVersioned
+            public sealed class Product : Aggregate<Guid>
             {
+                public Timestamp CreatedAt { get; }
+                public Timestamp UpdatedAt { get; }
+
                 private Product() { }
                 public Sku Sku { get; private set; } = Sku.Create("A-1");
 
@@ -174,8 +180,11 @@ public class ValueObjectStaleRuleTests
             """,
             """
 
-            public sealed class Product : Aggregate<Guid>, IHasTimestamps, IVersioned
+            public sealed class Product : Aggregate<Guid>
             {
+                public Timestamp CreatedAt { get; }
+                public Timestamp UpdatedAt { get; }
+
                 private Product() { }
                 public Money Price { get; private set; } = new(0, "EUR");
                 public static string Validate(int value) => "";
@@ -208,8 +217,11 @@ public class ValueObjectStaleRuleTests
             """,
             """
 
-            public sealed class Product : Aggregate<Guid>, IHasTimestamps, IVersioned
+            public sealed class Product : Aggregate<Guid>
             {
+                public Timestamp CreatedAt { get; }
+                public Timestamp UpdatedAt { get; }
+
                 private readonly List<ProductLine> _lines = [];
                 private Product() { }
                 public Sku Sku { get; private set; } = new("");
@@ -218,8 +230,11 @@ public class ValueObjectStaleRuleTests
 
                 public new void Delete() => base.Delete();
             }
-            public sealed class Bundle : Aggregate<Guid>, IHasTimestamps, IVersioned
+            public sealed class Bundle : Aggregate<Guid>
             {
+                public Timestamp CreatedAt { get; }
+                public Timestamp UpdatedAt { get; }
+
                 private Bundle() { }
                 public Sku Sku { get; private set; } = new("");
 

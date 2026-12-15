@@ -761,3 +761,7 @@ Rask.Jobs.RequestAuthorization
 Rask.Jobs.RequestAuthorization.Policies.get -> System.Collections.Generic.IReadOnlyList<string!>!
 Rask.Jobs.RequestAuthorization.RequestAuthorization(System.Collections.Generic.IReadOnlyList<string!>! roleSets, System.Collections.Generic.IReadOnlyList<string!>! policies) -> void
 Rask.Jobs.RequestAuthorization.RoleSets.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Rask.Jobs.Job.CreatedAt.get -> Rask.Values.Timestamp!
+Rask.Jobs.Job.UpdatedAt.get -> Rask.Values.Timestamp!
+Rask.Jobs.RecurringJobState.CreatedAt.get -> Rask.Values.Timestamp!
+Rask.Jobs.RecurringJobState.UpdatedAt.get -> Rask.Values.Timestamp!

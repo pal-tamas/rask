@@ -60,7 +60,7 @@ public sealed class DomainValidationTests : IDisposable
 
         var saved = await database.Load<Voyage>(voyage.Id, Token);
         Assert.Equal(50, saved!.Seats);
-        Assert.Equal(1, saved.Version);
+        Assert.Equal(2, saved.Version.Value);
     }
 
     [Fact]

@@ -1037,7 +1037,7 @@ nested in it, built from its parameters, and an overload of the entry that takes
 `Supply.Distribute(id, request)`. A form binds the request's members and hands it over in its submit:
 
 ```csharp
-public sealed partial class Company : Aggregate<CompanyId>, IVersioned // partial: the requests nest in it
+public sealed partial class Company : Aggregate<CompanyId> // partial: the requests nest in it
 {
     public static Task<Company> Create(CreateRequest r) => Create<Company>(r);
     public void Update(UpdateRequest r) => base.Update(r);
@@ -1214,7 +1214,7 @@ name:
 ```csharp
 public sealed partial record NoteTitle(string Value) : Text(Value, MaxLength: 120);
 
-public sealed class Note : Aggregate<Guid>, IVersioned
+public sealed class Note : Aggregate<Guid>
 {
     public string Title { get; private set; } = "";
 
@@ -1289,7 +1289,7 @@ Form.For(Note.Rename, id)[f => [
   taken away with `f.Parts.Remove(row)`:
 
   ```csharp
-  public sealed partial class Supply : Aggregate<SupplyId>, IVersioned
+  public sealed partial class Supply : Aggregate<SupplyId>
   {
       public static Task<Supply> Create(CreateRequest r) => Create<Supply>(r);
       public void Update(UpdateRequest r) => base.Update(r);

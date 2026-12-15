@@ -228,6 +228,7 @@ public sealed partial class OperationGenerator
             Factory: false,
             roles?.ManyAggregates,
             roles?.ForUpdate,
+            Unversioned: AggregateShape.HasVersion(writing.Symbol),
             Location: openers.AnyUpdateRequest is { } call ? SymbolLocation.From(call.Call.GetLocation()) : writing.Location,
             Synthesized: true,
             ReturnsSelf: true,

@@ -4,7 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Rask.Data.Tests;
 
 /// <summary>One parent of a boarding pass: a pass is held by a ferryman OR a ferry, never both.</summary>
-public sealed class Ferryman : Aggregate<string>, IVersioned
+public sealed class Ferryman : Aggregate<string>
 {
     private readonly List<BoardingPass> _passes = [];
 
@@ -181,7 +181,7 @@ public sealed class TwoParentChildTests : IDisposable
         await GeneratedModelWrites.Save(ferryman, cancellationToken: Token);
 
         Assert.Equal([typeof(Ferryman)], _saved.Types);
-        Assert.Equal(1, (await GeneratedModelWrites.Find<Ferryman>("m1", Token))!.Version);
+        Assert.Equal(2, (await GeneratedModelWrites.Find<Ferryman>("m1", Token))!.Version.Value);
     }
 
     private Task<TestDatabase> StartAsync() =>

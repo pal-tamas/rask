@@ -12,8 +12,14 @@ namespace Rask.Caching;
 /// this row up by primary key — every read is <c>Where(e =&gt; e.Key == key)</c> — and nothing holds a foreign
 /// key to it, so the surrogate changes no lookup; it is what lets the row have a read face.
 /// </remarks>
-public sealed class CacheEntry : Aggregate<Guid>, IHasTimestamps, IInfrastructure
+public sealed class CacheEntry : Aggregate<Guid>, IInfrastructure
 {
+    /// <summary>When the row was added: stamped by Rask on save, or by this package where it writes the row itself.</summary>
+    public Timestamp CreatedAt { get; private set; } = TimestampColumn.Unset;
+
+    /// <summary>When the row last changed: stamped by Rask on every save that changes it.</summary>
+    public Timestamp UpdatedAt { get; private set; } = TimestampColumn.Unset;
+
     /// <summary>The cache key.</summary>
     public string Key { get; internal set; } = "";
 
@@ -43,7 +49,7 @@ public sealed class CacheEntry : Aggregate<Guid>, IHasTimestamps, IInfrastructur
 
         // This package writes its own rows and may be pointed at a DbContext that carries none of Rask's
         // interceptors, so the row times itself rather than hoping somebody else will.
-        entry.Stamp(Timestamp.Create(savedAt));
+        entry.CreatedAt = entry.UpdatedAt = Timestamp.Create(savedAt);
         return entry;
     }
 

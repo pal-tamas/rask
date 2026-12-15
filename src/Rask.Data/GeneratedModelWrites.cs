@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Diagnostics.CodeAnalysis;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
+using Rask.Values;
 
 namespace Rask.Data;
 
@@ -123,7 +124,7 @@ public static partial class GeneratedModelWrites
     /// <exception cref="UnprocessableContent">The row's version is no longer <paramref name="version" />.</exception>
     public static Task<TEntity> Update<[DynamicallyAccessedMembers(DataTrimming.Entity)] TEntity>(
         object key,
-        int? version,
+        RowVersion? version,
         Action<TEntity> apply,
         DbContext? db = null,
         CancellationToken cancellationToken = default)
@@ -140,7 +141,7 @@ public static partial class GeneratedModelWrites
 
     /// <summary>
     ///     Loads the row with <paramref name="key" />, awaits <paramref name="apply" /> on it and saves — the form of
-    ///     <see cref="Update{TEntity}(object, int?, Action{TEntity}, DbContext?, CancellationToken)" /> for a change that
+    ///     <see cref="Update{TEntity}(object, RowVersion?, Action{TEntity}, DbContext?, CancellationToken)" /> for a change that
     ///     reads first: <c>Supply.Update(id, async s =&gt; await s.Distribute(…), version: m.Version)</c>.
     /// </summary>
     /// <param name="key">The primary key of the row to update.</param>
@@ -159,7 +160,7 @@ public static partial class GeneratedModelWrites
     /// <exception cref="UnprocessableContent">The row's version is no longer <paramref name="version" />.</exception>
     public static Task<TEntity> Update<[DynamicallyAccessedMembers(DataTrimming.Entity)] TEntity>(
         object key,
-        int? version,
+        RowVersion? version,
         Func<TEntity, Task> apply,
         DbContext? db = null,
         CancellationToken cancellationToken = default)
@@ -209,7 +210,7 @@ public static partial class GeneratedModelWrites
     /// <exception cref="InvalidOperationException">The aggregate declares no public <c>Delete()</c>.</exception>
     public static async Task Delete<[DynamicallyAccessedMembers(DataTrimming.Entity)] TEntity>(
         object key,
-        int? version,
+        RowVersion? version,
         Action<TEntity> delete,
         DbContext? db = null,
         CancellationToken cancellationToken = default)
@@ -308,10 +309,10 @@ public static partial class GeneratedModelWrites
     /// <returns>The aggregate and its children.</returns>
     /// <exception cref="NotFound">No row has that key, or another tenant's.</exception>
     /// <exception cref="Stale">Somebody saved it since <paramref name="version" />.</exception>
-    /// <exception cref="InvalidOperationException">The aggregate does not say <see cref="IVersioned" />.</exception>
+    /// <exception cref="InvalidOperationException">The aggregate's configuration ignored its <c>Version</c>.</exception>
     public static async Task<TEntity> Find<[DynamicallyAccessedMembers(DataTrimming.Entity)] TEntity>(
         object key,
-        int version,
+        RowVersion version,
         CancellationToken cancellationToken = default)
         where TEntity : class, IAggregate =>
         await FindOrDefault<TEntity>(key, version, cancellationToken).ConfigureAwait(false) ?? throw Missing<TEntity>(key);
@@ -348,7 +349,7 @@ public static partial class GeneratedModelWrites
     // Find(key, version) with null for no row: the operations' entries say a row missing at a version as deleted since.
     internal static async Task<TEntity?> FindOrDefault<[DynamicallyAccessedMembers(DataTrimming.Entity)] TEntity>(
         object key,
-        int version,
+        RowVersion version,
         CancellationToken cancellationToken = default)
         where TEntity : class, IAggregate
     {
@@ -365,7 +366,7 @@ public static partial class GeneratedModelWrites
             return null;
         }
 
-        if (VersionToken(context, found, version).CurrentValue is not int read || read != version)
+        if (VersionToken(context, found, version).CurrentValue is not RowVersion read || read != version)
         {
             throw StaleWrite.Refusal();
         }
@@ -391,7 +392,7 @@ public static partial class GeneratedModelWrites
     /// <exception cref="InvalidOperationException"><paramref name="forUpdate" /> outside a <c>Db.Transaction</c>.</exception>
     public static async Task<TEntity> Load<[DynamicallyAccessedMembers(DataTrimming.Entity)] TEntity>(
         object key,
-        int? version = null,
+        RowVersion? version = null,
         bool forUpdate = false,
         CancellationToken cancellationToken = default)
         where TEntity : class, IAggregate
@@ -468,7 +469,7 @@ public static partial class GeneratedModelWrites
     // The save's WHERE clause compares against the ORIGINAL value of a concurrency token, and a freshly
     // loaded row's original is whatever the database holds now — which would make every check pass. Pinning
     // the original to the version the caller read is what turns "someone saved since" into an exception.
-    private static void ExpectVersion(DbContext context, IAggregate entity, int? version)
+    private static void ExpectVersion(DbContext context, IAggregate entity, RowVersion? version)
     {
         if (version is not { } expected)
         {
@@ -478,15 +479,15 @@ public static partial class GeneratedModelWrites
         VersionToken(context, entity, expected).OriginalValue = expected;
     }
 
-    private static PropertyEntry VersionToken(DbContext context, IAggregate entity, int expected)
+    private static PropertyEntry VersionToken(DbContext context, IAggregate entity, RowVersion expected)
     {
         var entry = context.Entry(entity);
 
         if (entry.Metadata.FindProperty(Columns.Version) is null)
         {
             throw new InvalidOperationException(
-                $"{entry.Metadata.ClrType.Name} does not say IVersioned, so it has no Version to compare " +
-                $"{expected} with. Call the write without a version, or remove the const to keep the check.");
+                $"{entry.Metadata.ClrType.Name}'s configuration ignores its Version, so it has none to compare " +
+                $"{expected} with. Take the Ignore(x => x.Version) out: every aggregate has a Version.");
         }
 
         return entry.Property(Columns.Version);

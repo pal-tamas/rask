@@ -19,16 +19,22 @@ public class ReadModelGeneratorTests
         using Rask.Data;
         namespace Shop;
 
-        public sealed class Customer : Aggregate<Guid>, IHasTimestamps, IVersioned
+        public sealed class Customer : Aggregate<Guid>
         {
+            public global::Rask.Values.Timestamp CreatedAt { get; }
+            public global::Rask.Values.Timestamp UpdatedAt { get; }
+
             private Customer() { }
             public string Country { get; private set; } = "";
 
             public new void Delete() => base.Delete();
         }
 
-        public sealed class User : Aggregate<Guid>, IHasTimestamps, IVersioned
+        public sealed class User : Aggregate<Guid>
         {
+            public global::Rask.Values.Timestamp CreatedAt { get; }
+            public global::Rask.Values.Timestamp UpdatedAt { get; }
+
             private User() { }
             public string Name { get; private set; } = "";
 
@@ -37,8 +43,11 @@ public class ReadModelGeneratorTests
 
         public sealed record Money(decimal Amount, string Currency);
 
-        public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned
+        public sealed class Order : Aggregate<Guid>
         {
+            public global::Rask.Values.Timestamp CreatedAt { get; }
+            public global::Rask.Values.Timestamp UpdatedAt { get; }
+
             private readonly List<OrderLine> _lines = [];
             private Order() { }
             public Guid CustomerId { get; private set; }
@@ -75,7 +84,7 @@ public class ReadModelGeneratorTests
 
         // The framework's own column: Version, because this is a root.
         Assert.Contains("public global::System.Guid Id { get; init; }", source, StringComparison.Ordinal);
-        Assert.Contains("public int Version { get; init; }", source, StringComparison.Ordinal);
+        Assert.Contains("public global::Rask.Values.RowVersion Version { get; init; }", source, StringComparison.Ordinal);
 
         // Computed — no column on the write side, so no member here either.
         Assert.DoesNotContain("IsEmpty", source, StringComparison.Ordinal);
@@ -424,14 +433,20 @@ public class ReadModelGeneratorTests
             using System;
             using Rask.Data;
             namespace Shop;
-            public sealed class Customer : Aggregate<Guid>, IHasTimestamps, IVersioned
+            public sealed class Customer : Aggregate<Guid>
             {
+                public global::Rask.Values.Timestamp CreatedAt { get; }
+                public global::Rask.Values.Timestamp UpdatedAt { get; }
+
                 private Customer() { }
 
                 public new void Delete() => base.Delete();
             }
-            public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned
+            public sealed class Order : Aggregate<Guid>
             {
+                public global::Rask.Values.Timestamp CreatedAt { get; }
+                public global::Rask.Values.Timestamp UpdatedAt { get; }
+
                 private Order() { }
                 public int CustomerId { get; private set; }
 
@@ -618,8 +633,11 @@ public class ReadModelGeneratorTests
             using System;
             using Rask.Data;
             namespace Shop;
-            public sealed class Category : Aggregate<Guid>, IHasTimestamps, IVersioned
+            public sealed class Category : Aggregate<Guid>
             {
+                public global::Rask.Values.Timestamp CreatedAt { get; }
+                public global::Rask.Values.Timestamp UpdatedAt { get; }
+
                 private Category() { }
                 public Guid? ParentId { get; private set; }
                 public Guid? CategoryId { get; private set; }
@@ -642,8 +660,11 @@ public class ReadModelGeneratorTests
             using System;
             using Rask.Data;
             namespace Shop;
-            public sealed class Supply : Aggregate<int>, IHasTimestamps, IVersioned
+            public sealed class Supply : Aggregate<int>
             {
+                public global::Rask.Values.Timestamp CreatedAt { get; }
+                public global::Rask.Values.Timestamp UpdatedAt { get; }
+
                 private Supply() { }
                 public int? SumSupplyId { get; private set; }
 
@@ -665,16 +686,22 @@ public class ReadModelGeneratorTests
         using Rask.Data;
         namespace Shop;
 
-        public sealed class Invoice : Aggregate<Guid>, IHasTimestamps, IVersioned, IBelongsTo<GuidTenant>
+        public sealed class Invoice : Aggregate<Guid>, IBelongsTo<GuidTenant>
         {
+            public global::Rask.Values.Timestamp CreatedAt { get; }
+            public global::Rask.Values.Timestamp UpdatedAt { get; }
+
             private Invoice() { }
             public string Number { get; private set; } = "";
 
             public new void Delete() => base.Delete();
         }
 
-        public sealed class Receipt : Aggregate<Guid>, IHasTimestamps, IVersioned, IBelongsTo<GuidTenant>
+        public sealed class Receipt : Aggregate<Guid>, IBelongsTo<GuidTenant>
         {
+            public global::Rask.Values.Timestamp CreatedAt { get; }
+            public global::Rask.Values.Timestamp UpdatedAt { get; }
+
             private Receipt() { }
             public Guid? TenantId { get; private set; }
             public string Number { get; private set; } = "";
@@ -682,8 +709,11 @@ public class ReadModelGeneratorTests
             public new void Delete() => base.Delete();
         }
 
-        public sealed class Delivery : Aggregate<Guid>, IHasTimestamps, IVersioned
+        public sealed class Delivery : Aggregate<Guid>
         {
+            public global::Rask.Values.Timestamp CreatedAt { get; }
+            public global::Rask.Values.Timestamp UpdatedAt { get; }
+
             private Delivery() { }
             public Guid? TenantId { get; set; }
             public string Number { get; private set; } = "";
@@ -804,22 +834,23 @@ public class ReadModelGeneratorTests
     [Theory]
     [InlineData("", "CreatedAt")]
     [InlineData("", "UpdatedAt")]
-    [InlineData("IHasCreatedAt", "UpdatedAt")]
-    [InlineData("IHasUpdatedAt", "CreatedAt")]
-    [InlineData("IHasTimestamps", "Version")]
-    [InlineData("IHasTimestamps, IVersioned", "DeletedAt")]
-    [InlineData("IHasTimestamps, IVersioned", "DeletedAt", "public new void Delete() => base.Delete();")]
-    public void A_column_the_class_does_not_say_is_not_on_the_read_face(string traits, string column, string member = "")
+    [InlineData("public Timestamp CreatedAt { get; }", "UpdatedAt")]
+    [InlineData("public Timestamp UpdatedAt { get; }", "CreatedAt")]
+    [InlineData("private Timestamp CreatedAt { get; }", "CreatedAt")]
+    [InlineData("protected Timestamp UpdatedAt { get; }", "UpdatedAt")]
+    [InlineData("", "DeletedAt")]
+    public void A_stamp_the_class_does_not_declare_public_is_not_on_the_read_face(string members, string column)
     {
         var run = Run($$"""
             using System;
             using Rask.Data;
+            using Rask.Values;
             namespace Shop;
-            public sealed class Depot : {{DepotBase(traits)}}
+            public class Depot : Aggregate<int>
             {
                 private Depot() { }
                 public string Name { get; private set; } = "";
-                {{member}}
+                {{members}}
             }
             """);
 
@@ -830,20 +861,23 @@ public class ReadModelGeneratorTests
     }
 
     [Theory]
-    [InlineData("IHasTimestamps", "CreatedAt")]
-    [InlineData("IHasTimestamps", "UpdatedAt")]
-    [InlineData("IVersioned", "Version")]
-    [InlineData("IHasCreatedAt", "CreatedAt")]
-    public void A_column_the_class_says_stays_on_the_read_face(string traits, string column)
+    [InlineData("", "public Timestamp CreatedAt { get; }", "CreatedAt")]
+    [InlineData("", "public Timestamp UpdatedAt { get; }", "UpdatedAt")]
+    [InlineData("", "public Timestamp CreatedAt { get; private set; }", "CreatedAt")]
+    [InlineData("", "", "Version")]
+    [InlineData("", "public Timestamp? ArchivedAt { get; }", "ArchivedAt")]
+    public void A_column_the_class_has_stays_on_the_read_face(string traits, string members, string column)
     {
         var run = Run($$"""
             using System;
             using Rask.Data;
+            using Rask.Values;
             namespace Shop;
             public sealed class Depot : {{DepotBase(traits)}}
             {
                 private Depot() { }
                 public string Name { get; private set; } = "";
+                {{members}}
             }
             """);
 

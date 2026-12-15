@@ -3,8 +3,11 @@ using Microsoft.EntityFrameworkCore;
 namespace Rask.Data.Tests;
 
 // A row that points at another row of its OWN table: SumTotalizerId -> Totalizer.
-public sealed class Totalizer : Aggregate<int>, IHasTimestamps
+public sealed class Totalizer : Aggregate<int>
 {
+    public global::Rask.Values.Timestamp CreatedAt { get; }
+    public global::Rask.Values.Timestamp UpdatedAt { get; }
+
     private Totalizer() { } // EF materialization
 
     public string Number { get; private set; } = "";

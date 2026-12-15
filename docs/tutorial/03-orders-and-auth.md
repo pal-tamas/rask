@@ -37,9 +37,12 @@ public enum OrderStatus
     Shipped,
 }
 
-public sealed partial class Order : Aggregate<OrderId>, IHasTimestamps, IVersioned
+public sealed partial class Order : Aggregate<OrderId>
 {
     public new void Delete() => base.Delete();
+
+    public Timestamp CreatedAt { get; }
+    public Timestamp UpdatedAt { get; }
 
     public CustomerEmail Customer { get; private set; }
 
@@ -316,9 +319,12 @@ public sealed partial record UnitPrice(decimal Value) : Number(Value, Min: 0, Ma
 
 public sealed partial record StockLevel(long Value) : Integer(Value, Min: 0);
 
-public sealed class Product : Aggregate<ProductId>, IHasTimestamps, IVersioned
+public sealed class Product : Aggregate<ProductId>
 {
     public new void Delete() => base.Delete();
+
+    public Timestamp CreatedAt { get; }
+    public Timestamp UpdatedAt { get; }
 
     public ProductName Name { get; private set; }
 

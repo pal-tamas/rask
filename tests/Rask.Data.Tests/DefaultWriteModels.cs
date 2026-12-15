@@ -5,7 +5,7 @@ namespace Rask.Data.Tests;
 
 // An aggregate that writes no Create and no Update of its own (DefaultWriteTests): both are generated from what it
 // stores — its values, a reference to another aggregate as that one's id, and its cargo as rows synced by id.
-public sealed partial class Schooner : Aggregate<Guid>, IVersioned
+public sealed partial class Schooner : Aggregate<Guid>
 {
     private Schooner() { } // EF materialization
 
@@ -49,7 +49,7 @@ public sealed class PursersOnlyAttribute : AuthorizeAttribute;
 
 // A brig whose crew's pay only a purser writes: its generated Update keeps the stored pay for anyone else, and writes the
 // rest (DefaultWriteTests).
-public sealed partial class Brig : Aggregate<Guid>, IVersioned
+public sealed partial class Brig : Aggregate<Guid>
 {
     private Brig() { } // EF materialization
 

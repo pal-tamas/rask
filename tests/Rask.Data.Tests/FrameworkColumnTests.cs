@@ -2,9 +2,12 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Rask.Data.Tests;
 
-// An aggregate that names every column trait: the framework's columns come from the bases.
-public sealed class Memo : Aggregate<Guid>, IHasTimestamps, IVersioned
+// An aggregate that has every framework column: the stamps it declares, the Version and DeletedAt of its base.
+public sealed class Memo : Aggregate<Guid>
 {
+    public global::Rask.Values.Timestamp CreatedAt { get; }
+    public global::Rask.Values.Timestamp UpdatedAt { get; }
+
     private Memo() { } // EF materialization
 
     public string Text { get; private set; } = "";
@@ -16,8 +19,8 @@ public sealed class Memo : Aggregate<Guid>, IHasTimestamps, IVersioned
     public new void Delete() => base.Delete();
 }
 
-// Every Entity<TId> has CreatedAt/UpdatedAt, and every Aggregate<TId> also Version — declared on the
-// bases, readable, and written only by the framework.
+// An entity has the CreatedAt/UpdatedAt it declares, get-only; every Aggregate<TId> has a Version — readable, and
+// written only by the framework.
 public sealed class FrameworkColumnTests : IDisposable
 {
     private readonly InMemorySqlite _sqlite = new();
@@ -96,7 +99,7 @@ public sealed class FrameworkColumnTests : IDisposable
 
         Assert.Equal(start.UtcDateTime, memo.CreatedAt.Utc.UtcDateTime);
         Assert.Equal(start.UtcDateTime, memo.UpdatedAt.Utc.UtcDateTime);
-        Assert.Equal(0, memo.Version);
+        Assert.Equal(1, memo.Version.Value);
 
         clock.UtcNow = start.AddHours(1);
         memo.Edit("twice");
@@ -106,23 +109,83 @@ public sealed class FrameworkColumnTests : IDisposable
         Assert.Equal("twice", stored.Text);
         Assert.Equal(start.UtcDateTime, stored.CreatedAt.Utc.UtcDateTime);
         Assert.Equal(start.AddHours(1).UtcDateTime, stored.UpdatedAt.Utc.UtcDateTime);
-        Assert.Equal(1, stored.Version);
+        Assert.Equal(2, stored.Version.Value);
+    }
+
+    [Fact]
+    public async Task A_save_that_changes_nothing_touches_neither_the_stamps_nor_the_version()
+    {
+        var start = new DateTimeOffset(2026, 3, 1, 12, 0, 0, TimeSpan.Zero);
+        var clock = new ManualClock(start);
+        await using var database = await StartDatabaseAsync(clock);
+        var memo = Memo.Write("once");
+        database.Context.Add(memo);
+        await database.Context.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+        clock.UtcNow = start.AddHours(1);
+        memo.Edit("once");
+        await database.Context.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+        var stored = (await database.Load<Memo>(memo.Id, TestContext.Current.CancellationToken))!;
+        Assert.Equal((start.UtcDateTime, start.UtcDateTime, 1), (stored.CreatedAt.Utc.UtcDateTime, stored.UpdatedAt.Utc.UtcDateTime, stored.Version.Value));
+    }
+
+    [Fact]
+    public async Task A_protected_and_a_private_stamp_are_columns_stamped_like_public_ones()
+    {
+        var start = new DateTimeOffset(2026, 3, 1, 12, 0, 0, TimeSpan.Zero);
+        var clock = new ManualClock(start);
+        await using var database = await StartDatabaseAsync(clock);
+        var note = KeptNote.Saying("once");
+        database.Context.Add(note);
+        await database.Context.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+        clock.UtcNow = start.AddHours(1);
+        note.Say("twice");
+        await database.Context.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+        var entry = database.Context.Entry(note);
+        Assert.Equal(start.UtcDateTime, ((Rask.Values.Timestamp)entry.Property(Columns.CreatedAt).CurrentValue!).Utc.UtcDateTime);
+        Assert.Equal(start.AddHours(1).UtcDateTime, ((Rask.Values.Timestamp)entry.Property(Columns.UpdatedAt).CurrentValue!).Utc.UtcDateTime);
     }
 
     private Task<TestDatabase> StartDatabaseAsync(TimeProvider? clock = null) =>
         TestDatabase.Start(o => o.UseSqlite(_sqlite.ConnectionString), clock);
 }
 
-/// <summary>An append-only table: written once, never changed, so it declines <c>UpdatedAt</c>.</summary>
-public sealed class AppendOnlyLedger : Entity<long>, IHasCreatedAt
+/// <summary>A note that keeps its stamps to itself: protected and private, columns all the same.</summary>
+public class KeptNote : Aggregate<Guid>
 {
+    protected KeptNote() { } // EF materialization
+
+    protected global::Rask.Values.Timestamp CreatedAt { get; }
+
+#pragma warning disable S1144 // nothing in the class reads it: Rask stamps it, the test reads the column
+    private global::Rask.Values.Timestamp UpdatedAt { get; }
+#pragma warning restore S1144
+
+    public string Text { get; private set; } = "";
+
+    public static KeptNote Saying(string text) => new() { Text = text };
+
+    public void Say(string text) => Text = text;
+}
+
+/// <summary>An append-only table: written once, never changed, so it declares no <c>UpdatedAt</c>.</summary>
+public sealed class AppendOnlyLedger : Entity<long>
+{
+    public global::Rask.Values.Timestamp CreatedAt { get; }
+
     /// <summary>What was recorded.</summary>
     public string Line { get; private set; } = "";
 }
 
 /// <summary>An aggregate that names what a CRUD table carries: timestamps, a version, a model, a delete.</summary>
-public sealed class Receipt : Aggregate<Guid>, IHasTimestamps, IVersioned
+public sealed class Receipt : Aggregate<Guid>
 {
+    public global::Rask.Values.Timestamp CreatedAt { get; }
+    public global::Rask.Values.Timestamp UpdatedAt { get; }
+
     /// <summary>What the receipt says.</summary>
     public string Text { get; private set; } = "";
 

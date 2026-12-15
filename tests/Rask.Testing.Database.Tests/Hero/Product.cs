@@ -13,6 +13,7 @@ public sealed partial record UnitPrice(decimal Value)
 public sealed class Product
     : Aggregate<ProductId>, IHasTimestamps, IVersioned
 {
+    public Timestamp CreatedAt { get; }  // stamped by Rask
     public ProductName Name { get; private set; }
     public UnitPrice Price { get; private set; }
     public bool Discontinued { get; private set; }

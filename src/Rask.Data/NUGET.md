@@ -7,10 +7,11 @@ richer than a create, an update or a delete is EF Core exactly as you know it.
 
 - **`Aggregate<TId>` and `Entity<TId>`**: domain-driven design's building blocks as base classes. An entity carries
   `Id`; an aggregate adds domain events. Everything else is a **trait** the class says, an interface beside the base read like a sentence, in any order —
-  `Aggregate<Guid>, IHasTimestamps, IVersioned` plus three public one-liners (`Create`, `Update`, `Delete`) is the CRUD shape `rask new` scaffolds: `IHasTimestamps`
-  (or `IHasCreatedAt` / `IHasUpdatedAt`), `IVersioned`, `IBelongsTo<Tenant>`. A bare `Aggregate<Guid>` has none of them. A row that may be archived declares when it was —
-  `public Timestamp? ArchivedAt { get; }` — and opens `public new void Archive() => base.Archive();` /
-  `Restore()`. A source generator finds every one and
+  `Aggregate<Guid>` plus three public one-liners (`Create`, `Update`, `Delete`) is the CRUD shape `rask new` scaffolds; it
+  says `IBelongsTo<Tenant>` when it is a tenant's. The stamps are declared, not said (`public Timestamp CreatedAt { get; }`,
+  `UpdatedAt`, get-only), and every aggregate has a `Version`. A bare `Aggregate<Guid>` has no stamps and no `Delete`. A row
+  that may be archived declares when it was — `public Timestamp? ArchivedAt { get; }` — and opens
+  `public new void Archive() => base.Archive();` / `Restore()`. A source generator finds every one and
   builds the model, so nothing is scanned or reflected and a trimmed publish cannot quietly drop a table.
 - **Value objects that compare by value**: a record, a record struct, or a class on `ValueObject` an entity holds maps as an
   EF **complex type**, columns on the owner's row. **Strongly-typed ids** get a generated value converter with
@@ -28,7 +29,7 @@ richer than a create, an update or a delete is EF Core exactly as you know it.
 - **Writes off the type**: `Product.Create(…)`, `Product.Update(id, version, …)`, `Product.Update(id, p => …)`, each
   operation's entry by its name, `Product.New(…)` then `product.Save()`, and `Product.Delete(id, version)`, which removes
   the row once the aggregate opens `Delete`; without the opener there is no delete at all (an `ArchivedAt` with an opened `Archive()` / `Restore()` gives `Product.Archive(id, version)` / `Restore` instead, for an administrator, and an archived row is read-only). The
-  id is never a form's field; a stale `Version` is refused (`IVersioned`). Each takes an optional `DbContext` to join a
+  id is never a form's field; a stale `Version` is refused (each entry also has an unchecked overload without one, for jobs and event handlers). Each takes an optional `DbContext` to join a
   caller's transaction.
 - **Find, change, Save**: `var order = await Order.Find(id);` loads the aggregate whole (a filtered query by key,
   so an archived row is still found, but not by `Where`: `NotFound` (404), or `null` from `FindOrDefault(id)`), `order.Ship(…)` runs its rule, `await order.Save()` writes only what changed,
@@ -57,11 +58,14 @@ richer than a create, an update or a delete is EF Core exactly as you know it.
 ## Use
 
 ```csharp
-public sealed partial class Product : Aggregate<Guid>, IHasTimestamps, IVersioned
+public sealed partial class Product : Aggregate<Guid>
 {
     public static Task<Product> Create(CreateRequest r) => Create<Product>(r);
     public void Update(UpdateRequest r) => base.Update(r);
     public new void Delete() => base.Delete();
+
+    public Timestamp CreatedAt { get; }
+    public Timestamp UpdatedAt { get; }
 
     [Required, MaxLength(200)]
     public string Name { get; private set; } = "";
@@ -118,7 +122,7 @@ and configurations and use them exactly as before. Registering an `IDbContextFac
 the whole of opting out at the app level.
 
 A delete, `db.Remove(product)`, removes the row (an aggregate that declares `Timestamp? ArchivedAt` is archived, not deleted, and
-`Where(…).WithArchived()` brings archived rows back into a read); a save of an `IVersioned` aggregate against a stale `Version` throws
+`Where(…).WithArchived()` brings archived rows back into a read); a save of an aggregate against a stale `Version` throws
 `DbUpdateConcurrencyException`; and any `IEvent` raised on the aggregate is published after the change
 commits.
 

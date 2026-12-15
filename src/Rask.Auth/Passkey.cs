@@ -17,10 +17,16 @@ namespace Rask.Auth;
 /// removes them; an app does not.
 /// </para>
 /// </remarks>
-public sealed class Passkey : Aggregate<Guid>, IHasTimestamps, IVersioned, IInfrastructure
+public sealed class Passkey : Aggregate<Guid>, IInfrastructure
 {
     /// <summary>Marks the passkey deleted: its next <c>Save()</c> deletes it.</summary>
     public new void Delete() => base.Delete();
+
+    /// <summary>When the row was added: stamped by Rask on save, through its backing field.</summary>
+    public Timestamp CreatedAt { get; } = TimestampColumn.Unset;
+
+    /// <summary>When the row last changed: stamped by Rask on every save that changes it.</summary>
+    public Timestamp UpdatedAt { get; } = TimestampColumn.Unset;
 
     /// <summary>The user this passkey signs in.</summary>
     public Guid UserId { get; private set; }

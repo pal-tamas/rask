@@ -545,7 +545,7 @@ member holding children assigned in a method, or a child list written by hand ar
 [RASK309](diagnostics.md#rask309). The aggregate's own verbs change one child at a time:
 
 ```csharp
-public sealed partial class Supply : Aggregate<SupplyId>, IVersioned
+public sealed partial class Supply : Aggregate<SupplyId>
 {
     public static Task<Supply> Create(CreateRequest r) => Create<Supply>(r);
     public void Update(UpdateRequest r) => base.Update(r);
@@ -573,7 +573,7 @@ the app's own that is one, as a trait's is:
 [AttributeUsage(AttributeTargets.Property)]
 public sealed class PursersOnlyAttribute : AuthorizeAttribute;
 
-public sealed partial class Brig : Aggregate<BrigId>, IVersioned
+public sealed partial class Brig : Aggregate<BrigId>
 {
     public static Task<Brig> Create(CreateRequest r) => Create<Brig>(r);
     public void Update(UpdateRequest r) => base.Update(r);

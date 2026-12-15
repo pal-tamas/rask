@@ -6,8 +6,11 @@ namespace Rask.Data.Tests;
 
 /// <summary>A tenant-scoped table whose indexes are declared every way an index can be.</summary>
 [Index(nameof(Region))]
-public sealed class Carrier : Aggregate<Guid>, IHasTimestamps, IVersioned, IBelongsTo<GuidShop>
+public sealed class Carrier : Aggregate<Guid>, IBelongsTo<GuidShop>
 {
+    public global::Rask.Values.Timestamp CreatedAt { get; }
+    public global::Rask.Values.Timestamp UpdatedAt { get; }
+
     private Carrier() { }
 
     public Guid? TenantId { get; private set; }

@@ -10,7 +10,7 @@ namespace Rask.Outbox;
 /// </summary>
 /// <remarks>
 /// <para>
-/// Names no <see cref="IVersioned"/>, deliberately. A <c>Version</c> would be a
+/// Its configuration ignores the <c>Version</c> every other aggregate has, deliberately. A <c>Version</c> would be a
 /// second concurrency token beside <see cref="ClaimToken"/>, and the processor advances state with
 /// <c>ExecuteUpdate</c>, which never maintains one.
 /// </para>
@@ -19,8 +19,11 @@ namespace Rask.Outbox;
 /// is generated, and it declares no public <c>Update</c>, so no Update entry is either.
 /// </para>
 /// </remarks>
-public sealed class OutboxMessage : Aggregate<Guid>, IHasUpdatedAt, IInfrastructure
+public sealed class OutboxMessage : Aggregate<Guid>, IInfrastructure
 {
+    /// <summary>When the row last changed: stamped by Rask on every save that changes it.</summary>
+    public Timestamp UpdatedAt { get; } = TimestampColumn.Unset;
+
     private OutboxMessage()
     {
     }

@@ -159,8 +159,9 @@ public static class ValueObjectColumn
     });
 
     /// <summary>
-    ///     Maps the stamps <paramref name="builder" />'s class says it has — <c>CreatedAt</c> for
-    ///     <see cref="IHasCreatedAt" />, <c>UpdatedAt</c> for <see cref="IHasUpdatedAt" /> — as <see cref="Rask.Values.Timestamp" /> columns, whether or not the context calls
+    ///     Maps the stamps <paramref name="builder" />'s class has — the <c>CreatedAt</c> and <c>UpdatedAt</c> it declares —
+    ///     as <see cref="Rask.Values.Timestamp" /> columns, and an aggregate's <c>Version</c> as its
+    ///     <see cref="Rask.Values.RowVersion" /> token, whether or not the context calls
     ///     <c>ApplyRaskConventions</c>: what a table of Rask's own, which any context may map, calls from its configuration.
     /// </summary>
     /// <param name="builder">The entity's builder.</param>
@@ -170,14 +171,20 @@ public static class ValueObjectColumn
         ArgumentNullException.ThrowIfNull(builder);
 
         var type = builder.Metadata.ClrType;
-        if (typeof(IHasCreatedAt).IsAssignableFrom(type))
+        if (TimestampColumn.IsDeclared(type, Columns.CreatedAt))
         {
             TimestampColumn.Map(builder, Columns.CreatedAt);
         }
 
-        if (typeof(IHasUpdatedAt).IsAssignableFrom(type))
+        if (TimestampColumn.IsDeclared(type, Columns.UpdatedAt))
         {
             TimestampColumn.Map(builder, Columns.UpdatedAt);
+        }
+
+        // Every aggregate's Version, as a RowVersion over an int — a configuration that keeps none ignores it after this.
+        if (typeof(IAggregate).IsAssignableFrom(type))
+        {
+            RowVersionColumn.Map(builder);
         }
 
         return builder;

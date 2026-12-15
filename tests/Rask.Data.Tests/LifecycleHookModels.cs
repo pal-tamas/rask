@@ -2,7 +2,7 @@ namespace Rask.Data.Tests;
 
 // A crate with slots: each of its hooks writes down when it is asked, and refuses what its path forbids
 // (LifecycleHookTests).
-public sealed class HookCrate : Aggregate<Guid>, IVersioned
+public sealed class HookCrate : Aggregate<Guid>
 {
     public const string NeedsLabel = "A crate needs a label.";
     public const string TooBig = "A new crate holds 100 at most.";

@@ -6,8 +6,11 @@ namespace Rask.Data.Tests;
 public sealed record SkiffSize(int Width, int Height);
 
 /// <summary>A tenant-scoped aggregate holding a multi-value value object (a complex type).</summary>
-public sealed class Skiff : Aggregate<int>, IHasTimestamps, IVersioned, IBelongsTo<GuidShop>
+public sealed class Skiff : Aggregate<int>, IBelongsTo<GuidShop>
 {
+    public global::Rask.Values.Timestamp CreatedAt { get; }
+    public global::Rask.Values.Timestamp UpdatedAt { get; }
+
     private Skiff() { }
 
     public SkiffSize Size { get; private set; } = new(0, 0);

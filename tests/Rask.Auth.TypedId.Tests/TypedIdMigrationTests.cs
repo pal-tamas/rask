@@ -14,8 +14,11 @@ namespace Rask.Auth.TypedId.Tests;
 ///     Generic, so no generator takes it for this project's user or a second tenant.
 /// </summary>
 /// <typeparam name="TShape">Unused: what keeps the type out of the generators.</typeparam>
-public sealed class GuidUser<TShape> : Aggregate<Guid>, IHasTimestamps, IVersioned, IAccount
+public sealed class GuidUser<TShape> : Aggregate<Guid>, IAccount
 {
+    public global::Rask.Values.Timestamp CreatedAt { get; }
+    public global::Rask.Values.Timestamp UpdatedAt { get; }
+
     /// <summary>The column the app kept the tenant in.</summary>
     public Guid? TenantId { get; private set; }
 
@@ -89,8 +92,8 @@ internal sealed class BeforeTypedIds(DbContextOptions<BeforeTypedIds> options) :
 /// </summary>
 public sealed class TypedIdMigrationTests
 {
-    // What the generated registration of a non-generic account says: the account's IHasTimestamps, IVersioned and its
-    // public Delete().
+    // What the generated registration of a non-generic account says: the account's generated CreatedAt and UpdatedAt,
+    // its Version and its public Delete().
     static TypedIdMigrationTests() =>
         ConventionRegistry.Declare(
             typeof(GuidUser<BeforeTypedIds>),

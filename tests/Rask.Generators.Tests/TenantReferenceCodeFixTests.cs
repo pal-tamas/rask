@@ -19,7 +19,7 @@ public class TenantReferenceCodeFixTests
             public sealed record SupplyId(Guid Value);
             public sealed class Partner : Aggregate<Guid>, ITenant { }
             public sealed class Supply : Aggregate<SupplyId>, IBelongsTo<Partner> { }
-            public sealed class Distribution : Aggregate<Guid>, IVersioned
+            public sealed class Distribution : Aggregate<Guid>
             {
                 public BelongsTo<Supply> Supply { get; private set; }
             }
@@ -28,6 +28,6 @@ public class TenantReferenceCodeFixTests
         var fixed_ = await CodeFixHarness.ApplyAnalyzerFixAsync(
             new TenantReferenceAnalyzer(), new TenantReferenceCodeFixProvider(), "RASK238", source, Assemblies);
 
-        Assert.Contains("public sealed class Distribution : Aggregate<Guid>, IVersioned, IBelongsTo<Partner>", fixed_, StringComparison.Ordinal);
+        Assert.Contains("public sealed class Distribution : Aggregate<Guid>, IBelongsTo<Partner>", fixed_, StringComparison.Ordinal);
     }
 }

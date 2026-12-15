@@ -24,7 +24,7 @@ public class AuthorizeMigrationCodeFixTests
         namespace Shop;
         public static class Roles { public const string Admin = "Admin"; }
         {{attributes}}
-        public sealed class Shelf : Aggregate<Guid>, IVersioned
+        public sealed class Shelf : Aggregate<Guid>
         {
             public string Name { get; private set; } = "";
             public void Empty() => Name = "";

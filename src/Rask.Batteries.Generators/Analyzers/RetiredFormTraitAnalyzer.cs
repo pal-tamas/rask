@@ -49,27 +49,35 @@ public sealed class RetiredFormTraitAnalyzer : DiagnosticAnalyzer
     {
         context.EnableConcurrentExecution();
         context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
-        context.RegisterSyntaxNodeAction(Analyze, Microsoft.CodeAnalysis.CSharp.SyntaxKind.SimpleBaseType);
+        context.RegisterCompilationStartAction(static start =>
+        {
+            // Only where Rask.Data is referenced: an app of its own may well name an IHasForm of its own.
+            if (RetiredMarkerName.ReferencesRaskData(start.Compilation))
+            {
+                start.RegisterSyntaxNodeAction(Analyze, Microsoft.CodeAnalysis.CSharp.SyntaxKind.SimpleBaseType);
+            }
+        });
     }
 
     private static void Analyze(SyntaxNodeAnalysisContext context)
     {
+        // The traits are gone from Rask.Data, so the name binds to nothing: it is matched as written.
         var baseType = (SimpleBaseTypeSyntax)context.Node;
-        if (context.SemanticModel.GetTypeInfo(baseType.Type, context.CancellationToken).Type is not INamedTypeSymbol { TypeKind: TypeKind.Interface } trait ||
-            !Traits.Contains(trait.Name, StringComparer.Ordinal) ||
-            !string.Equals(trait.ContainingNamespace?.ToDisplayString(), "Rask.Data", StringComparison.Ordinal) ||
-            baseType.Parent?.Parent is not TypeDeclarationSyntax declaration)
+        if (RetiredMarkerName.Of(baseType.Type) is not { } name ||
+            !Traits.Contains(name, StringComparer.Ordinal) ||
+            baseType.Parent?.Parent is not TypeDeclarationSyntax declaration ||
+            !RetiredMarkerName.IsRetired(context.SemanticModel, baseType.Type, context.Compilation, context.CancellationToken))
         {
             return;
         }
 
-        var edits = !string.Equals(trait.Name, "IHasCreateForm", StringComparison.Ordinal);
+        var edits = !string.Equals(name, "IHasCreateForm", StringComparison.Ordinal);
         context.ReportDiagnostic(Diagnostic.Create(
             Rask204,
             baseType.GetLocation(),
-            ImmutableDictionary<string, string?>.Empty.Add(TraitProperty, trait.Name),
+            ImmutableDictionary<string, string?>.Empty.Add(TraitProperty, name),
             declaration.Identifier.ValueText,
-            trait.Name,
+            name,
             edits ? ", and its edit is a public 'Update(…)' of its own" : ""));
     }
 }

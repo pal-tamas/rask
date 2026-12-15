@@ -6,8 +6,11 @@ namespace Rask.Data.Tests;
 // An aggregate shaped the way the guide shows one — no constructor, no factory, private setters, a validation
 // attribute, a value object, an optional note, a counter the application owns — so these drive the Create and Update
 // the source generator really emitted for it in this compilation, not the hook underneath them.
-public sealed partial class Invoice : Aggregate<Guid>, IHasTimestamps, IVersioned
+public sealed partial class Invoice : Aggregate<Guid>
 {
+    public global::Rask.Values.Timestamp CreatedAt { get; }
+    public global::Rask.Values.Timestamp UpdatedAt { get; }
+
     [Required]
     [MaxLength(40)]
     public string Title { get; private set; } = "";
@@ -118,7 +121,7 @@ public sealed class GeneratedInputModelTests : IDisposable
         var stored = await database.Load<Invoice>(created.Id, Ct);
         Assert.Equal("April", stored!.Title);
         Assert.Equal(new InvoiceTotal(150m, "HUF"), stored.Total);
-        Assert.Equal(1, stored.Version);
+        Assert.Equal(2, stored.Version.Value);
     }
 
     [Fact]
@@ -140,9 +143,9 @@ public sealed class GeneratedInputModelTests : IDisposable
     {
         await using var database = await StartDatabaseAsync();
         var created = await CreateMarch();
-        await Invoice.Update(created.Id, 0, title: "First", balance: 120.5m, total: new InvoiceTotal(99m, "HUF"), views: 0, cancellationToken: Ct);
+        await Invoice.Update(created.Id, new RowVersion(1), title: "First", balance: 120.5m, total: new InvoiceTotal(99m, "HUF"), views: 0, cancellationToken: Ct);
 
-        var stale = Invoice.Update(created.Id, 0, title: "Second", balance: 120.5m, total: new InvoiceTotal(99m, "HUF"), views: 0, cancellationToken: Ct);
+        var stale = Invoice.Update(created.Id, new RowVersion(1), title: "Second", balance: 120.5m, total: new InvoiceTotal(99m, "HUF"), views: 0, cancellationToken: Ct);
 
         await Assert.ThrowsAsync<Stale>(() => stale);
         Assert.Equal("First", (await database.Load<Invoice>(created.Id, Ct))!.Title);
@@ -156,10 +159,10 @@ public sealed class GeneratedInputModelTests : IDisposable
 
         var updated = await Invoice.Update(created.Id, invoice => invoice.Viewed(), cancellationToken: Ct);        // version 0 -> 1
         Assert.Equal(1, updated.Views);
-        Assert.Equal(1, updated.Version);
+        Assert.Equal(2, updated.Version.Value);
 
         await Assert.ThrowsAsync<Stale>(() =>
-            Invoice.Update(created.Id, invoice => invoice.Viewed(), version: 0, cancellationToken: Ct));
+            Invoice.Update(created.Id, invoice => invoice.Viewed(), version: new RowVersion(1), cancellationToken: Ct));
         Assert.Equal(1, (await database.Load<Invoice>(created.Id, Ct))!.Views);
     }
 
@@ -183,7 +186,7 @@ public sealed class GeneratedInputModelTests : IDisposable
         // A real edit: an update that changes nothing writes nothing, and would leave the version at 0.
         await Invoice.Update(created.Id, invoice => invoice.Viewed(), cancellationToken: Ct);         // version 0 -> 1
 
-        await Assert.ThrowsAsync<Stale>(() => Invoice.Delete(created.Id, version: 0, cancellationToken: Ct));
+        await Assert.ThrowsAsync<Stale>(() => Invoice.Delete(created.Id, version: new RowVersion(1), cancellationToken: Ct));
         Assert.NotNull(await database.Load<Invoice>(created.Id, Ct));
 
         await Invoice.Delete(created.Id, cancellationToken: Ct);

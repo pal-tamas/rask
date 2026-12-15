@@ -131,10 +131,11 @@ internal static class BulkSetWrite
             }
         }
 
+        // "Version" + 1 in the statement (RowVersionTranslatorPlugin): a RowVersion has no arithmetic of its own.
         if (typeof(IAggregate).IsAssignableFrom(type.ClrType) && type.FindProperty(Columns.Version) is { ClrType: var version } &&
-            version == typeof(int))
+            version == typeof(RowVersion))
         {
-            setters.SetProperty(e => EF.Property<int>(e, Columns.Version), e => EF.Property<int>(e, Columns.Version) + 1);
+            setters.SetProperty(e => EF.Property<RowVersion>(e, Columns.Version), e => EF.Property<RowVersion>(e, Columns.Version).Next());
         }
     }
 

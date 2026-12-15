@@ -14,7 +14,7 @@ public class ImpliedTypedIdPipelineTests
 
         namespace Fleet.Garage
         {
-            public sealed partial class Vehicle : Aggregate<VehicleId>, IVersioned
+            public sealed partial class Vehicle : Aggregate<VehicleId>
             {
                 private Vehicle() { }
                 public string Plate { get; private set; } = "";

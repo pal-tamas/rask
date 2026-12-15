@@ -14,7 +14,7 @@ public class CrudNamesAnalyzerTests
         using System.Threading.Tasks;
         using Rask.Data;
         namespace Shop;
-        public sealed class Supply : Aggregate<Guid>, IVersioned{{traits}}
+        public sealed class Supply : Aggregate<Guid>{{traits}}
         {
             private Supply() { }
             public string Note { get; private set; } = "";
@@ -126,13 +126,5 @@ public class CrudNamesAnalyzerTests
             """));
 
         Assert.DoesNotContain(diagnostics, static d => d.Id is "RASK173" or "RASK357");
-    }
-
-    [Fact]
-    public async Task A_table_of_infrastructure_is_left_alone()
-    {
-        var diagnostics = await Analyze(Source(", IInfrastructure", "public static Supply Create(string note) => new() { Note = note };\n    public void Update(string note) => Note = note;"));
-
-        Assert.Empty(diagnostics);
     }
 }
