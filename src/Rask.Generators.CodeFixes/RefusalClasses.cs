@@ -57,7 +57,8 @@ internal static class RefusalClasses
         }
 
         var model = await declaring.GetSemanticModelAsync(cancellationToken).ConfigureAwait(false);
-        if (model?.GetSymbolInfo(sentence, cancellationToken).Symbol is not ({ IsStatic: true } and (IFieldSymbol or IPropertySymbol)) member)
+        if (model?.GetSymbolInfo(sentence, cancellationToken).Symbol is not { IsStatic: true } member ||
+            member is not (IFieldSymbol or IPropertySymbol))
         {
             return null;
         }
