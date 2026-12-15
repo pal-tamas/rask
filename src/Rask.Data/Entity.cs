@@ -89,7 +89,7 @@ public abstract class Entity<TId> : IEntity, IEquatable<Entity<TId>>, IGenerated
         {
             archivedAt.Set(this, Timestamp.Now);
         }
-        else if (this is IAggregate)
+        else if (RefusesArchivingTwice)
         {
             throw ArchivedWrite.Refusal();
         }
@@ -102,6 +102,9 @@ public abstract class Entity<TId> : IEntity, IEquatable<Entity<TId>>, IGenerated
     /// </summary>
     /// <exception cref="InvalidOperationException">The class declares no auto-property <c>Timestamp? ArchivedAt</c>.</exception>
     protected void Restore() => ArchiveStamp().Set(this, null);
+
+    // Whether archiving this row once it is archived is refused, not ignored: an aggregate's is, a child's changes nothing.
+    private protected virtual bool RefusesArchivingTwice => false;
 
     // The ArchivedAt the class declares, as its build registered it: one Rask writes through its backing field.
     private ArchivedAtAccess ArchiveStamp() =>

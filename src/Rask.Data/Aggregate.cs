@@ -66,6 +66,9 @@ public abstract class Aggregate<TId> : Entity<TId>, IAggregate, IHasDomainEvents
     /// <inheritdoc/>
     public void ClearDomainEvents() => _domainEvents?.Clear();
 
+    // An aggregate archived already is refused a second archive: the generated X.Archive(id) says so to the one who asked.
+    private protected override bool RefusesArchivingTwice => true;
+
     bool IStoredAggregate.IsStored => _stored;
 
     void IStoredAggregate.MarkStored() => _stored = true;

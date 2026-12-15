@@ -33,7 +33,7 @@ internal sealed class CurrentRow<[DynamicallyAccessedMembers(DataTrimming.Entity
     // The face's ArchivedAt: every face of an aggregate that declares one carries it, whether or not the class opens
     // Archive() or Restore() — so the row is archived by its column, never by what the class lets others call.
     private readonly PropertyInfo? _archivedAt =
-        typeof(TRead).GetProperty(Columns.ArchivedAt, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+        typeof(TRead).GetProperty(Columns.ArchivedAt, BindingFlags.Instance | BindingFlags.Public);
 
     /// <inheritdoc />
     internal override bool IsNumbered => _key.IsNumber;
