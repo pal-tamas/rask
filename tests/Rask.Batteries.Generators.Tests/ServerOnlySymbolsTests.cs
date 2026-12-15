@@ -59,25 +59,25 @@ public class ServerOnlySymbolsTests
     }
 
     [Theory]
-    [InlineData("Fleet.FleetDb", SymbolReach.ServerOnly)]
-    [InlineData("Fleet.Exports", SymbolReach.ServerOnly)]
-    [InlineData("Fleet.Talk", SymbolReach.ServerOnly)]
-    [InlineData("Fleet.Lanes", SymbolReach.ServerOnly)]
-    [InlineData("Fleet.Sockets", SymbolReach.ServerOnly)]
-    [InlineData("Fleet.Board", SymbolReach.Service)]
-    [InlineData("Fleet.IRows", SymbolReach.Service)]
-    [InlineData("Fleet.Row", SymbolReach.Browser)]
-    [InlineData("Fleet.Driver", SymbolReach.Browser)]
-    [InlineData("Microsoft.EntityFrameworkCore.DbContext", SymbolReach.ServerOnly)]
-    [InlineData("System.Net.Sockets.TcpClient", SymbolReach.ServerOnly)]
-    [InlineData("System.String", SymbolReach.Browser)]
-    public void A_type_is_server_only_a_service_or_compiled_for_the_browser(string type, SymbolReach expected)
+    [InlineData("Fleet.FleetDb", nameof(SymbolReach.ServerOnly))]
+    [InlineData("Fleet.Exports", nameof(SymbolReach.ServerOnly))]
+    [InlineData("Fleet.Talk", nameof(SymbolReach.ServerOnly))]
+    [InlineData("Fleet.Lanes", nameof(SymbolReach.ServerOnly))]
+    [InlineData("Fleet.Sockets", nameof(SymbolReach.ServerOnly))]
+    [InlineData("Fleet.Board", nameof(SymbolReach.Service))]
+    [InlineData("Fleet.IRows", nameof(SymbolReach.Service))]
+    [InlineData("Fleet.Row", nameof(SymbolReach.Browser))]
+    [InlineData("Fleet.Driver", nameof(SymbolReach.Browser))]
+    [InlineData("Microsoft.EntityFrameworkCore.DbContext", nameof(SymbolReach.ServerOnly))]
+    [InlineData("System.Net.Sockets.TcpClient", nameof(SymbolReach.ServerOnly))]
+    [InlineData("System.String", nameof(SymbolReach.Browser))]
+    public void A_type_is_server_only_a_service_or_compiled_for_the_browser(string type, string expected)
     {
         var (symbols, compilation) = Classify();
 
         var reach = symbols.Classify(compilation.GetTypeByMetadataName(type));
 
-        Assert.Equal(expected, reach);
+        Assert.Equal(expected, reach.ToString());
     }
 
     [Theory]
