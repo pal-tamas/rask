@@ -58,7 +58,7 @@ public sealed class AppServicesGeneratorTests
     }
 
     [Fact]
-    public void A_cycle_is_walked_once_and_left_to_the_container_to_name()
+    public void Two_classes_that_ask_for_each_other_are_RASK371_naming_both()
     {
         var source = Page("Hen hen") + """
                                        public sealed class Hen(Egg egg) { }
@@ -67,8 +67,73 @@ public sealed class AppServicesGeneratorTests
 
         var run = BuilderGeneratorHarness.Run(source);
 
+        var diagnostic = Assert.Single(run.WithId("RASK371"));
+        Assert.Equal(DiagnosticSeverity.Error, diagnostic.Severity);
+        Assert.Equal(
+            "'Shop.Egg' cannot be built: its constructor's classes ask for each other (Shop.Egg -> Shop.Hen -> Shop.Egg) — "
+            + "take one of them as a method argument instead, or ask for an interface registered in Program.cs",
+            diagnostic.GetMessage(System.Globalization.CultureInfo.InvariantCulture));
         Assert.Contains(Registered("Shop.Hen"), run.Source(Hint), StringComparison.Ordinal);
-        Assert.Contains(Registered("Shop.Egg"), run.Source(Hint), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_cycle_of_three_names_all_three_in_the_order_they_ask()
+    {
+        var source = Page("Alpha alpha") + """
+                                           public sealed class Alpha(Beta beta) { }
+                                           public sealed class Beta(Gamma gamma) { }
+                                           public sealed class Gamma(Alpha alpha) { }
+                                           """;
+
+        var run = BuilderGeneratorHarness.Run(source);
+
+        var diagnostic = Assert.Single(run.WithId("RASK371"));
+        Assert.Contains("(Shop.Alpha -> Shop.Beta -> Shop.Gamma -> Shop.Alpha)",
+            diagnostic.GetMessage(System.Globalization.CultureInfo.InvariantCulture), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_class_that_asks_for_itself_is_RASK371()
+    {
+        var source = Page("Node node") + "public sealed class Node(Node next) { }";
+
+        var run = BuilderGeneratorHarness.Run(source);
+
+        var diagnostic = Assert.Single(run.WithId("RASK371"));
+        Assert.Contains("(Shop.Node -> Shop.Node)", diagnostic.GetMessage(System.Globalization.CultureInfo.InvariantCulture), StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("public sealed class Hen(IEgg egg) { } public interface IEgg { } public sealed class Egg(Hen hen) : IEgg { }"
+                + " public static class Coop { public static void Add(Microsoft.Extensions.DependencyInjection.IServiceCollection s) =>"
+                + " Microsoft.Extensions.DependencyInjection.ServiceCollectionServiceExtensions.AddScoped<IEgg, Egg>(s); }")]
+    [InlineData("public sealed class Hen(Egg egg) { } public sealed class Egg(Hen hen) { }"
+                + " public static class Coop { public static void Add(Microsoft.Extensions.DependencyInjection.IServiceCollection s) =>"
+                + " Microsoft.Extensions.DependencyInjection.ServiceCollectionServiceExtensions.AddScoped<Egg>(s, _ => new Egg(null!)); }")]
+    [InlineData("public sealed class Hen(Egg egg) { } public sealed class Egg { public Egg() { } public Egg(Hen hen) { } }")]
+    [InlineData("public sealed class Hen(Egg egg) { } public sealed class Egg(Hen? hen = null) { }")]
+    public void A_cycle_an_interface_a_registration_or_a_choice_of_constructors_breaks_is_not_reported(string declarations)
+    {
+        var source = Page("Hen hen") + declarations;
+
+        var run = BuilderGeneratorHarness.Run(source);
+
+        Assert.Empty(run.WithId("RASK371"));
+    }
+
+    [Fact]
+    public void Two_cycles_are_two_errors()
+    {
+        var source = Page("Hen hen, Alpha alpha") + """
+                                                    public sealed class Hen(Egg egg) { }
+                                                    public sealed class Egg(Hen hen) { }
+                                                    public sealed class Alpha(Beta beta) { }
+                                                    public sealed class Beta(Alpha alpha) { }
+                                                    """;
+
+        var run = BuilderGeneratorHarness.Run(source);
+
+        Assert.Equal(2, run.WithId("RASK371").Count());
     }
 
     [Fact]

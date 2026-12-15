@@ -72,7 +72,7 @@ public sealed class AppServicesTests
     }
 
     [Fact]
-    public async Task A_registration_written_before_AddRask_wins()
+    public async Task A_registration_written_before_AddRask_wins_and_is_the_only_one()
     {
         var own = new AutoTally(new AutoClock()) { Name = "own" };
         var builder = WebApplication.CreateBuilder();
@@ -88,7 +88,7 @@ public sealed class AppServicesTests
         var html = await app.GetTestClient().GetStringAsync("/", TestContext.Current.CancellationToken);
 
         Assert.Contains("page=own:" + own.Id.ToString("N"), html, StringComparison.Ordinal);
-        Assert.Single(app.Services.GetServices<AutoTally>());
+        Assert.Same(own, Assert.Single(app.Services.GetServices<AutoTally>()));
     }
 
     [Fact]
@@ -143,9 +143,12 @@ public sealed class RaskAppServicesTests
         var own = new AutoTally(new AutoClock()) { Name = "own" };
         var rask = RaskApp.Create([], static b => b.WebHost.UseSetting("urls", "http://127.0.0.1:0"));
         rask.Services.AddSingleton(own);
+        var built = rask.Build<AutoServicesApp>();
 
-        var html = await PageAsync(rask.Build<AutoServicesApp>());
+        var all = built.Services.GetServices<AutoTally>().ToList();
+        var html = await PageAsync(built);
 
+        Assert.Same(own, Assert.Single(all));
         Assert.Contains("page=own:" + own.Id.ToString("N"), html, StringComparison.Ordinal);
     }
 

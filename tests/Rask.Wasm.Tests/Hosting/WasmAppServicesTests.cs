@@ -30,7 +30,7 @@ public class WasmAppServicesTests
     }
 
     [Fact]
-    public void A_registration_written_in_Program_cs_wins_in_the_browser()
+    public void A_registration_written_in_Program_cs_wins_in_the_browser_and_is_the_only_one()
     {
         var host = WasmHostBuilder.CreateDefault();
         var own = new BrowserTally { Name = "own" };
@@ -39,6 +39,7 @@ public class WasmAppServicesTests
         using var provider = host.BuildServices();
 
         Assert.Same(own, provider.GetRequiredService<BrowserTally>());
+        Assert.Same(own, Assert.Single(provider.GetServices<BrowserTally>()));
         Assert.Single(host.Services, static d => d.ServiceType == typeof(BrowserTally));
     }
 

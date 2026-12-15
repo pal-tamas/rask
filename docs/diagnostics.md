@@ -1,4 +1,4 @@
-# Rask diagnostics (RASK001–RASK151, RASK165–RASK169, RASK171–RASK215, RASK227–RASK230, RASK238–RASK245, RASK260–RASK269, RASK295–RASK296, RASK298–RASK304, RASK308–RASK309, RASK316–RASK322, RASK326, RASK349–RASK350, RASK367, RASKVAL001–RASKVAL002)
+# Rask diagnostics (RASK001–RASK151, RASK165–RASK169, RASK171–RASK215, RASK227–RASK230, RASK238–RASK245, RASK260–RASK269, RASK295–RASK296, RASK298–RASK304, RASK308–RASK309, RASK316–RASK322, RASK326, RASK349–RASK350, RASK367, RASK371, RASKVAL001–RASKVAL002)
 
 Every Rask diagnostic, what triggers it, and how to fix it. Errors block the build; warnings don't
 but flag a real problem; the hidden ones are informational, surfaced only as an IDE suggestion.
@@ -290,6 +290,7 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK349](#rask349) | Error · quick-fix | Rask.Cqrs is retired |
 | [RASK350](#rask350) | Warning | An `[OffThread]` method is taken as a delegate |
 | [RASK367](#rask367) | Warning | A constructor asks for an interface nothing registers |
+| [RASK371](#rask371) | Error | The app's own classes ask for each other |
 | [RASKVAL001](#raskval001) | Error | Two validators for the same model |
 | [RASKVAL002](#raskval002) | Warning | Validator cannot be constructed automatically |
 
@@ -5955,3 +5956,28 @@ Program.cs.*
 
 **Fix:** register the implementation in `Program.cs` — `app.Services.AddScoped<IOpsSource, SqlOpsSource>();` — or ask
 for the concrete class itself, which Rask registers for you.
+
+## RASK371
+
+**The app's own classes ask for each other** · Error
+
+The classes Rask registers for a page or a component ([app services](getting-started.md#app-services)) ask for each
+other in their constructors, so none of them can be built. The container would only say so when the page is first
+opened; the build sees every constructor and names every class in the cycle, in the order they ask.
+
+```csharp
+public sealed class Hen(Egg egg) { }    // ✗ RASK371
+public sealed class Egg(Hen hen) { }
+
+public sealed partial class FarmPage(Hen hen) : Component { … }
+```
+
+The message: *'Shop.Egg' cannot be built: its constructor's classes ask for each other (Shop.Egg -> Shop.Hen -> Shop.Egg) —
+take one of them as a method argument instead, or ask for an interface registered in Program.cs.*
+
+Not reported when something breaks the cycle: a class the app registers itself (its registration builds it as it likes),
+an interface in between, an optional parameter, or a class with more than one public constructor (the container picks
+the one it can build).
+
+**Fix:** pass one of them to the method that needs it (`hen.Lay(egg)`) rather than to the constructor, or have one ask
+for an interface that `Program.cs` registers.

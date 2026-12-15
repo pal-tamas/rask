@@ -49,7 +49,11 @@ public sealed partial class ComponentFactoryGenerator
 
     // What one class declaration asks for: the classes to register, and the interfaces to report when nothing registers
     // them. Strings and locations only, so the incremental cache compares by value.
-    private sealed record ServiceRequests(EquatableArray<string> Register, EquatableArray<AbstractRequest> Abstract);
+    private sealed record ServiceRequests(EquatableArray<ServiceNode> Register, EquatableArray<AbstractRequest> Abstract);
+
+    // One class to register, and the app classes its constructor asks for — the edges RASK371 walks for a cycle. Left
+    // empty for a class with more than one public constructor: which one the container takes is its call, not ours.
+    private sealed record ServiceNode(string Fqn, string Name, SymbolLocation? Location, EquatableArray<string> Dependencies);
 
     private sealed record AbstractRequest(string TypeFqn, string DefinitionFqn, string Type, string Kind, string Requester,
         SymbolLocation? Location);
@@ -100,18 +104,18 @@ public sealed partial class ComponentFactoryGenerator
         }
 
         var app = ctx.SemanticModel.Compilation.Assembly;
-        var register = new List<string>();
+        var register = new List<ServiceNode>();
         var abstracts = new List<AbstractRequest>();
         var seen = new HashSet<ITypeSymbol>(SymbolEqualityComparer.Default);
         Walk(symbol, app, register, abstracts, seen, ct);
         return register.Count == 0 && abstracts.Count == 0
             ? null
-            : new ServiceRequests(new EquatableArray<string>(register), new EquatableArray<AbstractRequest>(abstracts));
+            : new ServiceRequests(new EquatableArray<ServiceNode>(register), new EquatableArray<AbstractRequest>(abstracts));
     }
 
     // Every parameter of every public constructor of `requester`; an app class found there is registered and walked in
-    // its turn. `seen` stops a cycle — which the container reports by name when it is asked for one.
-    private static void Walk(INamedTypeSymbol requester, IAssemblySymbol app, List<string> register,
+    // its turn. `seen` stops a cycle — which RASK371 reports, and the container too should one get past it.
+    private static void Walk(INamedTypeSymbol requester, IAssemblySymbol app, List<ServiceNode> register,
         List<AbstractRequest> abstracts, HashSet<ITypeSymbol> seen, System.Threading.CancellationToken ct)
     {
         foreach (var ctor in requester.InstanceConstructors)
@@ -133,7 +137,11 @@ public sealed partial class ComponentFactoryGenerator
                 {
                     if (seen.Add(type))
                     {
-                        register.Add(type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat));
+                        register.Add(new ServiceNode(
+                            type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
+                            type.ToDisplayString(),
+                            SymbolLocation.From(type),
+                            DependenciesOf(type, app)));
                         Walk(type, app, register, abstracts, seen, ct);
                     }
                 }
@@ -149,6 +157,18 @@ public sealed partial class ComponentFactoryGenerator
                 }
             }
         }
+    }
+
+    // The app classes `type` asks for, when it has the one public constructor the container must take.
+    private static EquatableArray<string> DependenciesOf(INamedTypeSymbol type, IAssemblySymbol app)
+    {
+        var constructors = type.InstanceConstructors.Where(static c => c.DeclaredAccessibility == Accessibility.Public).ToList();
+        return constructors.Count != 1
+            ? new EquatableArray<string>([])
+            : new EquatableArray<string>(constructors[0].Parameters
+                .Where(p => !p.HasExplicitDefaultValue && !IsKeyed(p) && p.Type is INamedTypeSymbol named && IsAppService(named, app))
+                .Select(static p => p.Type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat))
+                .Distinct(StringComparer.Ordinal));
     }
 
     // [FromKeyedServices] or [ServiceKey]: the container answers it from a key, which is the app's to register.
@@ -285,7 +305,10 @@ public sealed partial class ComponentFactoryGenerator
                 request.Requester, request.Type, request.Kind));
         }
 
-        var register = requests.SelectMany(static r => r!.Register).Distinct(StringComparer.Ordinal)
+        var nodes = requests.SelectMany(static r => r!.Register).ToList();
+        ReportCycles(spc, nodes, named);
+
+        var register = nodes.Select(static n => n.Fqn).Distinct(StringComparer.Ordinal)
             .OrderBy(static t => t, StringComparer.Ordinal).ToList();
         if (register.Count == 0)
         {

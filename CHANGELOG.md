@@ -161,7 +161,8 @@ them until tagged releases begin.
   abstract classes, records, structs, generics, static classes, a class whose base chain leaves the app (a `DbContext`, an
   aggregate, a value object, a component), one implementing a Rask interface, and anything from another assembly; Rask's
   own packages turn it off (`<RaskAppServices>false</RaskAppServices>`). **RASK367** (Warning) names an app interface or
-  abstract class a constructor asks for that nothing in the compilation registers.
+  abstract class a constructor asks for that nothing in the compilation registers, and **RASK371** (Error) names every
+  class of a constructor cycle among them at build time. A hand-wired host registers its own class before `AddRask`.
   ```csharp
   // Before
   app.Services.AddScoped<OpsStats>();
