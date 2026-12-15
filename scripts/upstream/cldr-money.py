@@ -18,11 +18,12 @@ of the same version, each read in memory and checked against the registry's inte
                                             into the app, so a server and its browser half write the same.
     src/Rask.Core/build/cldr/LICENSE.txt   that release's licence
     src/Rask.Core/Globalization/HomeRegions.g.cs
-                                            the app's home region and its zone (RaskCulture.HomeRegion, Clock.Zone): each
-                                            covered language's likely region (supplemental likelySubtags: hu → HU,
-                                            en → US), and each country's IANA zones (supplemental windowsZones, named
-                                            as IANA names them today through cldr-bcp47's timezone key), or the one
-                                            CLDR calls its primary zone (primaryZones: DE → Europe/Berlin)
+                                            the zones of the app's home region (RaskCulture.HomeRegion, Clock.Zone):
+                                            each country's IANA zones (supplemental windowsZones, named as IANA names
+                                            them today through cldr-bcp47's timezone key), or the one CLDR calls its
+                                            primary zone (primaryZones: DE → Europe/Berlin). A language's likely
+                                            region (hu → HU, en → US) is CldrLikelySubtags.g.cs, the one likely-subtags
+                                            table, which cldr-supplemental.py writes (cldr_common.likely_subtags)
     src/Rask.Wasm/build/Rask.Wasm.HomeZones.g.props
                                             the same, for a browser app's build: the languages whose likely region has
                                             several zones, and those regions' zones, so a missing "TimeZone" is a
@@ -40,7 +41,9 @@ import re
 import sys
 import xml.etree.ElementTree as ElementTree
 
+import cldr_common
 import npm
+from cldr_common import COVERAGE, PARENTS, literal
 from upstream import ROOT, ShapeChanged, fetch, follow
 
 CORE, NUMBERS, NAMES, BCP47 = "cldr-core", "cldr-numbers-full", "cldr-localenames-full", "cldr-bcp47"
@@ -59,18 +62,11 @@ WINDOWS_ZONES = "package/supplemental/windowsZones.json"
 PRIMARY_ZONES = "package/supplemental/primaryZones.json"
 TIME_ZONE_KEY = "package/bcp47/timezone.json"
 CURRENCY_DATA = "package/supplemental/currencyData.json"
-PARENTS = "package/supplemental/parentLocales.json"
-COVERAGE = "package/coverageLevels.json"
 NUMBERS_FILE = re.compile(r"package/main/([^/]+)/currencies\.json")
 NAMES_FILE = re.compile(r"package/main/([^/]+)/territories\.json")
 # Regions CLDR names that are no country: the EU, the eurozone, the UN, outlying Oceania, the unknown region and the
 # pseudo-locales' two.
 NOT_COUNTRIES = {"EU", "EZ", "UN", "QO", "ZZ", "XA", "XB"}
-COVERED = {"modern", "moderate"}
-
-
-def literal(value):
-    return json.dumps(value, ensure_ascii=False)
 
 
 def currencies_source(version, iso, codes, minor, places):
@@ -155,25 +151,14 @@ def data_file(document):
             + ",".join(locales) + "}\n}\n")
 
 
-def language_of(locale):
-    return locale.split("-")[0]
-
-
-def region_of(tag):
-    last = tag.split("-")[-1]
-    return last if re.fullmatch(r"[A-Z]{2}", last) else None
-
-
 def home_data(likely_subtags, windows_zones, primary_zones, time_zone_key, coverage, countries):
-    """Each covered language's likely country, and each country's zones (its primary one alone where CLDR names one)."""
-    languages = {l.split("-")[0] for l in coverage} - {"root", "und"}
+    """Each covered language's likely country — read off the one likely-subtags table (cldr_common.likely_subtags, which
+    cldr-supplemental writes as CldrLikelySubtags.g.cs) — and each country's zones (its primary one alone where CLDR
+    names one)."""
     likely = {}
-    for tag, full in likely_subtags.items():
-        parts = tag.split("-")
-        if parts[0] not in languages or len(parts) > 2 or (len(parts) == 2 and not re.fullmatch(r"[A-Z][a-z]{3}", parts[1])):
-            continue
-        region = region_of(full)
-        if region in countries:
+    for tag, full in cldr_common.likely_subtags(likely_subtags, coverage).items():
+        region = cldr_common.region_of(full)
+        if not tag.startswith("und") and region in countries:
             likely[tag] = region
 
     iana = {}
@@ -190,11 +175,10 @@ def home_data(likely_subtags, windows_zones, primary_zones, time_zone_key, cover
     for region, zone in primary_zones.items():
         if region in zones:
             zones[region] = {iana.get(zone, zone)}
-    return dict(sorted(likely.items())), {r: sorted(z) for r, z in sorted(zones.items())}
+    return likely, {r: sorted(z) for r, z in sorted(zones.items())}
 
 
-def home_regions_source(version, likely, zones):
-    languages = "\n".join(f"        [\"{tag}\"] = \"{region}\"," for tag, region in likely.items())
+def home_regions_source(version, zones):
     known = "\n".join(f"        [\"{region}\"] = [{', '.join(literal(z) for z in names)}]," for region, names in zones.items())
     return f"""// <auto-generated>
 // Generated by {GENERATOR} from Unicode CLDR {version} ({CORE}, {BCP47}; Unicode License v3: build/cldr/LICENSE.txt).
@@ -207,17 +191,11 @@ namespace Rask.Core.Globalization;
 
 internal static partial class HomeRegions
 {{
-    /// <summary>The CLDR release the regions and zones come from.</summary>
+    /// <summary>The CLDR release the zones come from.</summary>
     internal const string CldrVersion = {literal(version)};
 
-    // Each language CLDR covers (and its script forms), to the country it is most likely written in: likelySubtags.
-    private static readonly global::System.Collections.Frozen.FrozenDictionary<string, string> LikelyRegions =
-        global::System.Collections.Frozen.FrozenDictionary.ToFrozenDictionary(new global::System.Collections.Generic.Dictionary<string, string>(global::System.StringComparer.OrdinalIgnoreCase)
-    {{
-{languages}
-    }}, global::System.StringComparer.OrdinalIgnoreCase);
-
-    // Each country's IANA zones — the one CLDR calls its primary zone, where it names one.
+    // Each country's IANA zones — the one CLDR calls its primary zone, where it names one. A language's likely country
+    // is CldrLikelySubtags' (cldr-supplemental.py), the one likely-subtags table Rask carries.
     private static readonly global::System.Collections.Frozen.FrozenDictionary<string, string[]> ZonesOf =
         global::System.Collections.Frozen.FrozenDictionary.ToFrozenDictionary(new global::System.Collections.Generic.Dictionary<string, string[]>(global::System.StringComparer.OrdinalIgnoreCase)
     {{
@@ -263,8 +241,7 @@ def step(check):
         raise ShapeChanged(f"no {TIME_ZONE_KEY} in {BCP47} {version}")
 
     currency_data = json.loads(core_files[CURRENCY_DATA])["supplemental"]["currencyData"]
-    parents = json.loads(core_files[PARENTS])["supplemental"]["parentLocales"]["parentLocale"]
-    coverage = json.loads(core_files[COVERAGE])["effectiveCoverageLevels"]
+    parents, coverage = cldr_common.core_base(core_files, version)
 
     def read(files, pattern, path):
         out = {}
@@ -327,34 +304,12 @@ def step(check):
         ts = {code: name for code, name in regions.get(locale, {}).items() if code in countries}
         return cs, ts
 
-    def parent(locale):
-        if locale in parents:
-            return parents[locale]
-        return locale[:locale.rfind("-")] if "-" in locale else "root"
-
-    languages = sorted({language_of(l) for l, level in coverage.items() if level in COVERED and "-" not in l})
+    languages = cldr_common.covered_languages(coverage, signs)
     outputs = {}
     for language in languages:
-        locales = sorted(l for l in signs if language_of(l) == language and (l == language or coverage.get(l) in COVERED or l in regions))
-        if language not in locales:
-            continue
-        written = {}
-        for locale in locales:
-            cs, ts = own(locale)
-            up = parent(locale)
-            if locale != language and up in locales:
-                pc, pt = own(up)
-                cs = {k: v for k, v in cs.items() if pc.get(k) != v}
-                ts = {k: v for k, v in ts.items() if pt.get(k) != v}
-                entry = {"parent": up}
-            else:
-                entry = {}
-            if locale != language and not cs and not ts and "parent" in entry:
-                written[locale] = entry
-                continue
-            entry["currencies"] = dict(sorted(cs.items()))
-            entry["countries"] = dict(sorted(ts.items()))
-            written[locale] = entry
+        locales = cldr_common.locales_of(language, signs, coverage, regions)
+        written = cldr_common.locale_entries(
+            language, locales, lambda l: dict(zip(("currencies", "countries"), own(l))), parents, ("currencies", "countries"))
         document = {
             "_": f"Generated by {GENERATOR} from Unicode CLDR {version} ({NUMBERS}, {NAMES}; Unicode License v3: LICENSE.txt). Do not edit.",
             "release": version,
@@ -380,7 +335,7 @@ def step(check):
             raise ShapeChanged(f"{region} keeps the zones {zones.get(region)}, not {expected}: CLDR's shape moved")
     if len(zones.get("US", [])) < 2 or "America/New_York" not in zones["US"]:
         raise ShapeChanged(f"the United States keep the zones {zones.get('US')}: CLDR's shape moved")
-    outputs[HOME_REGIONS] = home_regions_source(version, likely, zones)
+    outputs[HOME_REGIONS] = home_regions_source(version, zones)
     outputs[HOME_ZONES] = home_zones_props(version, likely, zones)
 
     outputs[CURRENCIES] = currencies_source(version, iso, codes, minor, places)
@@ -389,17 +344,7 @@ def step(check):
                         f"Currency.g.cs, Country.g.cs, HomeRegions.g.cs, Rask.Wasm.HomeZones.g.props and the per-language files here are derived from it. Generated by {GENERATOR}.\n\n"
                         + core_files["package/LICENSE"].decode("utf-8"))
 
-    stale_languages = [p for p in DATA.glob("*.json") if p not in outputs] if DATA.exists() else []
-    if check:
-        stale = sum(1 for path, text in outputs.items() if not path.exists() or path.read_text(encoding="utf-8") != text)
-        if stale or stale_languages:
-            raise ShapeChanged(f"{stale + len(stale_languages)} generated file(s) are stale — run: {GENERATOR}")
-    else:
-        DATA.mkdir(parents=True, exist_ok=True)
-        for path in stale_languages:
-            path.unlink()
-        for path, text in outputs.items():
-            path.write_text(text, encoding="utf-8")
+    cldr_common.write_outputs(outputs, check, cldr_common.stale_files(DATA, r"[a-z]+\.json", outputs), GENERATOR)
     return (f"CLDR {version}, ISO 4217 {iso} — {len(codes)} currencies, {len(countries)} countries, {len(languages)} languages, "
             f"{len(likely)} likely regions, {len(zones)} countries' zones")
 

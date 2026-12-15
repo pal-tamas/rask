@@ -114,8 +114,9 @@ on, and a start with none named still fails:
 Naming the zone in appsettings.json (`"TimeZone"`) instead needs no switch, and is what `Program.cs holds no
 configuration` asks for.
 
-The region and zone tables are CLDR's (`likelySubtags`, `windowsZones`, `primaryZones`, the `bcp47` time zone ids for
-today's IANA names), followed daily by `scripts/upstream/cldr-money.py`.
+The region and zone tables are CLDR's: the zones (`windowsZones`, `primaryZones`, the `bcp47` time zone ids for today's
+IANA names) followed daily by `scripts/upstream/cldr-money.py`, a language's likely country by the one likely-subtags
+table `CldrData` reads too (`likelySubtags`, `scripts/upstream/cldr-supplemental.py`).
 
 ## How a visitor's language is chosen
 
@@ -416,6 +417,13 @@ languages only — the languages of `Rask:Cultures`, or `<RaskCldrLanguages>en;h
 embedded into the app at build, so a server and its browser half write the same text and a browser downloads only its
 own languages. A language with no data writes the code (`EUR 5.00`). CLDR follows its upstream by itself
 (`scripts/upstream/cldr-money.py`).
+
+The same languages carry CLDR's words around values, embedded beside the money data as `<language>.text.json`
+(`scripts/upstream/cldr-text.py`): list patterns, relative times, compact numbers, date intervals, unit names, language
+names and quotation marks; and the supplemental tables every app can trim (`Cldr*.g.cs`, `scripts/upstream/cldr-supplemental.py`):
+week data, territory containment (the EU), likely subtags, measurement systems and unit preferences, currency cash
+rounding and Latin-ASCII folding. The framework reads them through one internal loader; formatting APIs on top of them
+arrive one at a time.
 
 A UTC moment — a `DateTimeOffset`, or a `DateTime` of kind `Utc` — is written as the wall clock showed it; an
 unspecified `DateTime` is a wall-clock time already and is written as it is.

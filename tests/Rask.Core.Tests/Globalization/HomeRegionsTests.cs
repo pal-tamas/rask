@@ -15,6 +15,7 @@ public sealed class HomeRegionsTests
     [InlineData("fr", "FR")]
     [InlineData("ja", "JP")]
     [InlineData("HU", "HU")]
+    [InlineData("agq", "CM")]
     public void A_bare_language_lands_in_the_country_CLDR_most_likely_writes_it_in(string language, string country)
     {
         var tag = language;
@@ -47,6 +48,7 @@ public sealed class HomeRegionsTests
     [InlineData("hu-Latn", "HU")]
     [InlineData("es-419", "ES")]
     [InlineData("en-001", "US")]
+    [InlineData("az-Arab", "IR")]
     public void A_script_or_an_area_reads_the_likely_country_of_the_language_it_belongs_to(string language, string country)
     {
         var tag = language;
@@ -60,6 +62,9 @@ public sealed class HomeRegionsTests
     [InlineData("xx")]
     [InlineData("tlh")]
     [InlineData("")]
+    [InlineData("und")]
+    [InlineData("und-Latn")]
+    [InlineData("eo")]
     public void A_language_CLDR_knows_no_country_of_is_refused_asking_for_one(string language)
     {
         var tag = language;
@@ -119,6 +124,21 @@ public sealed class HomeRegionsTests
         Assert.Contains(oneOfThem, refused.Message, StringComparison.Ordinal);
         Assert.Contains("\"TimeZone\"", refused.Message, StringComparison.Ordinal);
         Assert.Contains("never takes the machine's zone", refused.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_home_region_reads_the_one_likely_subtags_table_CldrData_reads()
+    {
+        var languages = CldrLikelySubtags.Tags.Where(t => !t.Key.StartsWith("und", StringComparison.Ordinal)).ToList();
+
+        var disagree = languages
+            .Where(t => t.Value.Split('-')[^1] is { Length: 2 } country && Country.TryOf(country, out _))
+            .Where(t => !HomeRegions.TryRegionOf(t.Key, out var region) || region.Code != t.Value.Split('-')[^1])
+            .Select(t => t.Key)
+            .ToList();
+
+        Assert.True(languages.Count > 250, $"only {languages.Count} languages in the likely subtags");
+        Assert.Empty(disagree);
     }
 
     [Fact]

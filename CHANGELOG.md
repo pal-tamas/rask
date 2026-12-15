@@ -122,7 +122,20 @@ them until tagged releases begin.
   same on the server, in a browser app and in tests (adopted from the appsettings.json beside them). One declaration
   drives everything: display follows the visitor's language, data defaults (the time zone now; the Phone/TaxNumber
   region next) the home region. A first language CLDR knows no country for (`"xx"`) fails the start asking for one.
-  `scripts/upstream/cldr-money.py` follows the tables (`HomeRegions.g.cs`, `Rask.Wasm.HomeZones.g.props`).
+  `scripts/upstream/cldr-money.py` follows the zone tables (`HomeRegions.g.cs`, `Rask.Wasm.HomeZones.g.props`); a
+  language's likely country is read off `CldrLikelySubtags.g.cs`, the one likely-subtags table `cldr-supplemental` writes
+  (`cldr_common.likely_subtags` picks its entries for both), which now carries every language CLDR's coverage names and
+  its script forms (`az-Arab`, `zh-Hant`).
+- **CLDR text and supplemental data follow upstream: `cldr-text` and `cldr-supplemental`, one `CldrData` loader** (Rask.Core;
+  owner, 2026-12-10). `scripts/upstream/cldr-text.py` writes `build/cldr/<lang>.text.json` for the languages `cldr-money`
+  covers (list patterns, relative times, compact numbers, date intervals, unit names, language names, quotation marks),
+  embedded beside the money file for `Rask:Cultures` as `Rask.Cldr.<lang>.text.json`. `scripts/upstream/cldr-supplemental.py`
+  writes `Cldr*.g.cs` (week data, territory containment with the EU, likely subtags, measurement systems and unit
+  preferences, currency cash digits and rounding, Latin-ASCII folding), trimmable. `CldrMoneyNames` became `CldrData`,
+  one internal per-language loader; `cldr_common.py` holds the languages, parent and diff logic `cldr-money` shares
+  (its output is byte-identical). Both new followers stop and open an issue when an update grows their files by more than
+  20 KB packed (`maxGrowthBytes`), and exit 75 when upstream does not answer. `THIRD-PARTY-NOTICES.txt` carries
+  the Unicode CLDR notice (Unicode License v3). No public formatting API yet.
 - **PostgreSQL backups, taken by the box** (Rask.Cli, Rask.Server). `rask db backup --remote --setup [--yes]` sets a
   box up once per app. It turns the server's WAL archiving on (`ALTER SYSTEM`: `archive_mode`, `archive_library =
   basic_archive`, `archive_timeout = 15min`; the restart only with `--yes`) and writes `/etc/rask/pg-backup-<server>.env`

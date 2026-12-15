@@ -37,14 +37,15 @@ bad_setup="$(jq -r '.followers[] | select((.setup // "dotnet") != "dotnet") | .n
 [ -z "$bad_setup" ] || fail "setup is neither absent nor dotnet (upstream-follow.yml knows no other): $bad_setup"
 
 # The bytes a follower's output may grow by and still land unattended (scripts/tools/KitBundle/GrowthBudget.cs, and
-# the Python followers that read it themselves): a whole, non-negative number, on a follower that runs KitBundle or
-# whose script reads maxGrowthBytes — anywhere else nothing reads it.
+# the Python followers that read it themselves, the CLDR data followers through cldr_common.budget_of): a whole,
+# non-negative number, on a follower that runs KitBundle or whose script reads maxGrowthBytes — anywhere else nothing
+# reads it.
 bad_growth="$(jq -r '.followers[] | select(has("maxGrowthBytes")) | select((.maxGrowthBytes | type) != "number" or .maxGrowthBytes < 0 or (.maxGrowthBytes | floor) != .maxGrowthBytes) | .name' "$registry")"
 [ -z "$bad_growth" ] || fail "maxGrowthBytes is not a whole number of bytes: $bad_growth"
 while IFS=$'\t' read -r name run; do
   case "$run" in
     scripts/tools/KitBundle/follow.sh\ *) ;;
-    *) grep -q maxGrowthBytes "${run#python3 }" 2>/dev/null || fail "$name has a maxGrowthBytes nothing reads (neither KitBundle nor its script)" ;;
+    *) grep -qE 'maxGrowthBytes|cldr_common\.budget_of\(' "${run#python3 }" 2>/dev/null || fail "$name has a maxGrowthBytes nothing reads (neither KitBundle nor its script)" ;;
   esac
 done < <(jq -r '.followers[] | select(has("maxGrowthBytes")) | [.name, .run] | @tsv' "$registry")
 

@@ -5,7 +5,9 @@ namespace Rask.Core.Globalization;
 
 /// <summary>
 ///     The app's home region — the country of the first language it names — and the time zone that region keeps, out of
-///     Unicode CLDR (<c>HomeRegions.g.cs</c>, which <c>scripts/upstream/cldr-money.py</c> follows).
+///     Unicode CLDR: a language's likely country from <c>CldrLikelySubtags.g.cs</c>, the one likely-subtags table
+///     (<c>scripts/upstream/cldr-supplemental.py</c>), and each country's zones from <c>HomeRegions.g.cs</c>
+///     (<c>scripts/upstream/cldr-money.py</c>).
 /// </summary>
 /// <remarks>
 ///     A tag that names its region (<c>hu-HU</c>, <c>en-GB</c>) is that region; a bare language (<c>hu</c>, <c>de</c>,
@@ -35,10 +37,24 @@ internal static partial class HomeRegions
             return true;
         }
 
-        // A numeric region (es-419, en-001) is an area, not a country: the language's likely one stands for it.
-        return (script is not null && LikelyRegions.TryGetValue(parts[0] + "-" + script, out var likely)
-                || LikelyRegions.TryGetValue(parts[0], out likely))
-               && Country.TryOf(likely, out region);
+        // A numeric region (es-419, en-001) is an area, not a country: the language's likely one stands for it. "und" is
+        // no language, so it has no country, though CLDR's table writes it in English.
+        if (parts[0].Equals("und", StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        return (script is not null && CldrLikelySubtags.Tags.TryGetValue(parts[0] + "-" + script, out var likely)
+                || CldrLikelySubtags.Tags.TryGetValue(parts[0], out likely))
+               && LikelyCountry(likely) is { } country
+               && Country.TryOf(country, out region);
+    }
+
+    // The region of a full tag (hu-Latn-HU → HU), or null where it ends in an area (eo-Latn-001).
+    private static string? LikelyCountry(string tag)
+    {
+        var last = tag[(tag.LastIndexOf('-') + 1)..];
+        return last.Length == 2 && last.All(char.IsAsciiLetterUpper) ? last : null;
     }
 
     /// <summary>The country <paramref name="language" /> names, else the one its language is most likely written in.</summary>
