@@ -239,7 +239,7 @@ public class BrowserReadinessAnalyzerTests
     [InlineData("server")]
     [InlineData("wasm")]
     [InlineData("auto")]
-    public async Task A_form_over_a_request_or_a_query_raises_no_readiness_rule(string? render)
+    public async Task A_plain_form_or_one_over_a_request_or_a_query_raises_no_readiness_rule(string? render)
     {
         var source = """
             public static class Ui
@@ -251,6 +251,7 @@ public class BrowserReadinessAnalyzerTests
             {
                 public UiForm<T> Model<T>(T model) where T : class => new();
                 public UiForm<T> Model<T>(Query<T> query) where T : class => new();
+                public UiForm<object> OnSubmit(Func<Task> submit) => new();
             }
 
             public sealed class UiForm<T> : Component where T : class
@@ -273,9 +274,11 @@ public class BrowserReadinessAnalyzerTests
                 public Component? Body()
                 {
                     var id = Id;
+                    var name = _note;
+                    Component plain = Ui.Form.OnSubmit(() => Driver.Rename(id, name))[f => null];
                     Component overRequest = Ui.Form.Model(_request).OnSubmit(r => Driver.Rename(id, r.Name))[r => null];
                     Component overQuery = Ui.Form.Model(Loaded).OnSubmit(async r => { await Driver.Rename(id, r.Name); _note = r.Name; })[r => null];
-                    return _note.Length > 0 ? overRequest : overQuery;
+                    return _note.Length > 1 ? plain : _note.Length > 0 ? overRequest : overQuery;
                 }
             }
             """;
