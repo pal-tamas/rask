@@ -87,8 +87,8 @@ internal sealed class ConstraintNameConvention(StoreNameConvention naming, bool 
                 var kind = index.IsUnique ? ConstraintKind.Unique : ConstraintKind.Index;
                 // A filtered index beside an unfiltered one over the same columns (the tenant's own, say) would take the
                 // same name: it is named after its columns and "filtered", the unfiltered one by its columns alone.
-                var beside = index.GetFilter() is not null && entityType.GetDeclaredIndexes().Any(other =>
-                    other.GetFilter() is null && other.Properties.SequenceEqual(index.Properties));
+                var beside = TenantIndexConvention.IsFiltered(index) && entityType.GetDeclaredIndexes().Any(other =>
+                    !TenantIndexConvention.IsFiltered(other) && other.Properties.SequenceEqual(index.Properties));
                 Name(name, kind, table, store, columns, index.GetDatabaseName(), limit, index.Builder.HasDatabaseName, beside ? "filtered" : null);
             }
         }
