@@ -5839,7 +5839,7 @@ await Transaction.Where(t => t.File == fileId).Count();   // ✓ the file's tran
 ```
 
 **Fix:** reference it with `BelongsTo<X>` on the side that belongs, and read the other way as a query. Where `X` really
-is a part, derive it from `Entity<TId>`.
+is a part, derive it from `Entity<TId>`. For many of another aggregate, keep a link row as a part that holds its key.
 
 ## RASK320
 
@@ -5854,8 +5854,20 @@ public sealed class Driver : Aggregate<DriverId>  { public HasMany<Chip> Chips {
 public sealed class Vehicle : Aggregate<VehicleId> { public HasMany<Chip> Chips { get; } = []; }   // ✗ RASK320
 ```
 
-**Fix: build the aggregate around the invariant.** What the two parents shared is a thing of its own — the chip, its
-code unique in the tenant — so it becomes the aggregate, and who holds it becomes its part, naming the others by key:
+**Fix: split the type — one child type per parent.** Rows that each have one parent are two kinds of row that happen to
+look alike: give each parent its own child type.
+
+```csharp
+public sealed class Driver : Aggregate<DriverId>   { public HasMany<DriverChip> Chips { get; } = []; }    // ✓ one parent
+public sealed class Vehicle : Aggregate<VehicleId> { public HasMany<VehicleChip> Chips { get; } = []; }   // ✓ one parent
+```
+
+A rule that spans the parents (a chip is held by one holder at a time) is not a reason to share the type: declare it on
+each child with `b.NoOverlap(...).WithinRootTenant()` ([Non-overlapping ranges](data.md#non-overlapping-ranges)).
+
+**Or build the aggregate around the invariant** — for a row that is genuinely shared. What the two parents shared is a
+thing of its own — the chip, its code unique in the tenant — so it becomes the aggregate, and who holds it becomes its
+part, naming the others by key:
 
 ```csharp
 public sealed class Chip : Aggregate<ChipId, Tenant>
@@ -5869,8 +5881,6 @@ public sealed class ChipHolding : Entity<ChipHoldingId>
     public BelongsTo<Vehicle>? Vehicle { get; private set; }
 }
 ```
-
-Where the entity really belongs to one of them, keep it in that one parent and let the other name it by `BelongsTo`.
 
 ## RASK321
 
