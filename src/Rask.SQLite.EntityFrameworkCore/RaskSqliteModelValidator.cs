@@ -20,6 +20,11 @@ internal sealed class RaskSqliteModelValidator(
     ModelValidatorDependencies dependencies, RelationalModelValidatorDependencies relationalDependencies)
     : SqliteModelValidator(dependencies, relationalDependencies)
 {
+    /// <inheritdoc />
+    /// <remarks>An aggregate's <c>Version</c> the context left unmapped is refused with the fix (<see cref="UnmappedVersion" />).</remarks>
+    public override void Validate(IModel model, IDiagnosticsLogger<DbLoggerCategory.Model.Validation> logger) =>
+        UnmappedVersion.Validate(model, () => base.Validate(model, logger));
+
     protected override void ValidatePropertyMapping(
         IComplexProperty complexProperty, IDiagnosticsLogger<DbLoggerCategory.Model.Validation> logger) =>
         OptionalComplexValues.Validate(complexProperty, () => base.ValidatePropertyMapping(complexProperty, logger));

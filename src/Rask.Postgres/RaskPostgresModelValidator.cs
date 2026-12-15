@@ -24,7 +24,7 @@ internal sealed class RaskPostgresModelValidator(
 {
     public override void Validate(IModel model, IDiagnosticsLogger<DbLoggerCategory.Model.Validation> logger)
     {
-        base.Validate(model, logger);
+        UnmappedVersion.Validate(model, () => base.Validate(model, logger));
         BareDateTimeColumns.Refuse(model);
     }
 
