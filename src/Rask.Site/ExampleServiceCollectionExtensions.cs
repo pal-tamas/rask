@@ -23,9 +23,10 @@ public static class ExampleServiceCollectionExtensions
     {
         services.AddSingleton(sp => new HttpClient { BaseAddress = httpBaseAddress(sp) });
 
-        // The clock the HTTP demo's retry delays and per-attempt deadline run on: the system clock here. A
-        // test hands the demo a clock it advances itself, rather than sleeping through the delays (#1067).
-        services.TryAddSingleton(TimeProvider.System);
+        // The clock the HTTP demo's retry delays and per-attempt deadline run on: the app's (Clock), which is the system
+        // clock live and the commit's time while the publish prerenders (the pickers' "today" reads this one too). Its timers
+        // are the system's. A test hands the demo a clock it advances itself, rather than sleeping through the delays (#1067).
+        services.TryAddSingleton(Clock.TimeProvider);
         services.AddSingleton<IBannedWordService, BannedWordService>();
 
         // Toggleable demo auth for the User-gating showcase (/user). Registered as the concrete
