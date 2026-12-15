@@ -428,7 +428,7 @@ public class ModelInputGeneratorTests
 
         Assert.Empty(run.GeneratedCompileErrors());
         Assert.Contains("Delete(global::System.Guid id", source, StringComparison.Ordinal);
-        Assert.Contains(".Delete<global::Shop.Invoice>(id!, null, static __x => __x.Delete(), db, cancellationToken);", source, StringComparison.Ordinal);
+        Assert.Contains(".Delete<global::Shop.Invoice>(id!, version, static __x => __x.Delete(), db, cancellationToken);", source, StringComparison.Ordinal);
     }
 
     [Theory]

@@ -18,10 +18,12 @@ public class ModelRegistryGeneratorTests
         var run = Run("""
             using System;
             using Rask.Data;
-            namespace Shop.Catalog { public global::Rask.Values.Moment CreatedAt { get; } public global::Rask.Values.Moment UpdatedAt { get; } public sealed class Product : Aggregate<Guid> {
+            namespace Shop.Catalog { public sealed class Product : Aggregate<Guid> {
+                public global::Rask.Values.Moment CreatedAt { get; } public global::Rask.Values.Moment UpdatedAt { get; }
                 public new void Delete() => base.Delete();
             } }
-            namespace Shop.Archive { public global::Rask.Values.Moment CreatedAt { get; } public global::Rask.Values.Moment UpdatedAt { get; } public sealed class Product : Aggregate<Guid> {
+            namespace Shop.Archive { public sealed class Product : Aggregate<Guid> {
+                public global::Rask.Values.Moment CreatedAt { get; } public global::Rask.Values.Moment UpdatedAt { get; }
                 public new void Delete() => base.Delete();
             } }
             """);
@@ -264,7 +266,7 @@ public class ModelRegistryGeneratorTests
         var conventions = run.GeneratedSource("__RaskConventions");
 
         Assert.Empty(run.GeneratedCompileErrors());
-        Assert.Contains("Declare(typeof(global::Shop.Kiosk), (global::Rask.Data.TraitSet)129);", conventions, StringComparison.Ordinal);
+        Assert.Contains("Declare(typeof(global::Shop.Kiosk), (global::Rask.Data.TraitSet)133);", conventions, StringComparison.Ordinal);
         Assert.Contains("DeclareTenantKey(typeof(global::Shop.Kiosk), typeof(int));", conventions, StringComparison.Ordinal);
     }
 
@@ -399,7 +401,7 @@ public class ModelRegistryGeneratorTests
         var conventions = run.GeneratedSource("__RaskConventions");
 
         Assert.Empty(run.GeneratedCompileErrors());
-        Assert.Contains("ConventionRegistry.Declare(typeof(global::Shop.Bay), (global::Rask.Data.TraitSet)1024);", conventions, StringComparison.Ordinal);
+        Assert.Contains("ConventionRegistry.Declare(typeof(global::Shop.Bay), (global::Rask.Data.TraitSet)1028);", conventions, StringComparison.Ordinal);
         Assert.Contains("ConventionRegistry.DeclareArchivedAt(typeof(global::Shop.Bay),", conventions, StringComparison.Ordinal);
         Assert.Contains("Name = \"<ArchivedAt>k__BackingField\")]", conventions, StringComparison.Ordinal);
     }
@@ -441,7 +443,7 @@ public class ModelRegistryGeneratorTests
         var conventions = run.GeneratedSource("__RaskConventions");
 
         Assert.Empty(run.GeneratedCompileErrors());
-        Assert.Contains("ConventionRegistry.Declare(typeof(global::Shop.Bay), (global::Rask.Data.TraitSet)1024);", conventions, StringComparison.Ordinal);
+        Assert.Contains("ConventionRegistry.Declare(typeof(global::Shop.Bay), (global::Rask.Data.TraitSet)1028);", conventions, StringComparison.Ordinal);
         Assert.Contains("private static extern ref global::Rask.Values.Moment? __ArchivedAtField", conventions, StringComparison.Ordinal);
     }
 

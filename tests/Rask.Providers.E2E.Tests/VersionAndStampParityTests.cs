@@ -210,7 +210,8 @@ public abstract class VersionAndStampParityTests(ProviderLeg leg) : ParityTests<
             var made = StampedCrate.Labelled("A");
             await made.Save(cancellationToken: Ct);
             var fresh = await StampedCrate.Find(made.Id, Ct);
-            await using var db = Open();
+            await using var db = Db.CreateContext();
+            var remembered = AggregateSave.ReadOf(fresh) is null ? "nothing remembered" : "remembered";
             var seen = new System.Text.StringBuilder();
             db.ChangeTracker.StateChanged += (_, e) => seen.Append(e.OldState).Append(" -> ").Append(e.NewState).Append(" | ")
                 .Append(string.Join("; ", e.Entry.Properties.Where(static p => p.IsModified)
@@ -218,7 +219,7 @@ public abstract class VersionAndStampParityTests(ProviderLeg leg) : ParityTests<
                 .Append(" | ").AppendLine(Environment.StackTrace);
             await AggregateSave.StageAsync(db, fresh, Ct);
             await StaleWrite.SaveAsync(db, Ct);
-            return seen.ToString();
+            return remembered + " | " + seen;
         });
 
         Assert.Fail(report);
