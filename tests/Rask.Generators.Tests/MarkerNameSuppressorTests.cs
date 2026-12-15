@@ -184,7 +184,7 @@ public class MarkerNameSuppressorTests
         return (raw.Any(d => d.Id == id), all.Any(d => d.Id == id && !d.IsSuppressed));
     }
 
-#pragma warning disable RS1001, RS1036, RS1038, RS1041 // a test double standing in for CA1715, Sonar's S101 and the IDE's IDE1006
+#pragma warning disable RS1001, RS1017, RS1036, RS1038, RS1041 // a test double standing in for CA1715, Sonar's S101 and the IDE's IDE1006
     private sealed class NoPrefix(string id) : DiagnosticAnalyzer
     {
         private readonly DiagnosticDescriptor _descriptor =
@@ -222,5 +222,5 @@ public class MarkerNameSuppressorTests
 
         private static bool StartsWithI(string name) => name.Length > 1 && name[0] == 'I' && char.IsUpper(name[1]);
     }
-#pragma warning restore RS1001, RS1036, RS1038, RS1041
+#pragma warning restore RS1001, RS1017, RS1036, RS1038, RS1041
 }
