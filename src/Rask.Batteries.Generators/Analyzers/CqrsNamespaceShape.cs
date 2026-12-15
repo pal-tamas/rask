@@ -1,3 +1,4 @@
+using System.Linq;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
@@ -64,18 +65,13 @@ internal sealed class CqrsNamespaceShape : IRetiredCqrsShape
         var written = next.Identifier.ValueText;
         var now = RenamedEventNameShape.NowOf(written) ?? written;
         var arity = next is GenericNameSyntax generic ? "`" + generic.TypeArgumentList.Arguments.Count : string.Empty;
-        foreach (var ns in new[] { "Rask", "Rask.Outbox" })
-        {
-            if (compilation.GetTypeByMetadataName(ns + "." + now + arity) is not null)
-            {
-                return ns + "." + now;
-            }
-        }
-
-        return null;
+        return new[] { "Rask", "Rask.Outbox" }
+            .Where(ns => compilation.GetTypeByMetadataName(ns + "." + now + arity) is not null)
+            .Select(ns => ns + "." + now)
+            .FirstOrDefault();
     }
 
-    private static SyntaxNode? Left(IdentifierNameSyntax name) =>
+    private static ExpressionSyntax? Left(IdentifierNameSyntax name) =>
         name.Parent switch
         {
             QualifiedNameSyntax qualified when qualified.Right == name => qualified.Left,
