@@ -9,7 +9,7 @@ public sealed class WatchCrew : Aggregate<Guid>, ISoftDeletes
 
     public string Name { get; private set; } = "";
 
-    public static WatchCrew Named(string name) => new() { Id = Guid.NewGuid(), Name = name };
+    public static WatchCrew Named(string name) => new() { Name = name };
 }
 
 /// <summary>The days a watch is kept: from a day, to the day it is handed over (that day no longer its), or open.</summary>
@@ -25,10 +25,10 @@ public sealed class BerthWatch : Aggregate<Guid>, IDeletable
 
     public string Berth { get; private set; } = "";
 
-    public required WatchDays Days { get; set; }
+    public WatchDays Days { get; private set; }
 
     public static BerthWatch Of(WatchCrew crew, string berth, DateOnly from, DateOnly? to) =>
-        new() { Id = Guid.NewGuid(), Crew = crew, Berth = berth, Days = new WatchDays(from, to) };
+        new() { Crew = crew, Berth = berth, Days = new WatchDays(from, to) };
 }
 
 public sealed class BerthWatchDbContext(DbContextOptions<BerthWatchDbContext> options) : DbContext(options)
