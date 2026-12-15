@@ -20,8 +20,10 @@ public static class Clock
 
     /// <summary>
     ///     The zone people read time in — what <c>Format.Moment</c>, the <c>Ui</c> pickers, <see cref="Today" /> and a
-    ///     moment's <c>Day</c> show it in: the one the app named — <c>AddRask(timeZone: "Europe/Budapest")</c>, or
-    ///     <c>c.TimeZone</c> on a <c>RaskApp</c> — and otherwise the machine's (in a browser app, the browser's).
+    ///     moment's <c>Day</c> show it in: the one the app named — <c>"Rask": { "TimeZone": "Europe/Budapest" }</c>,
+    ///     <c>AddRask(timeZone: …)</c>, <c>c.TimeZone</c> on a <c>RaskApp</c>, <c>UseTimeZone</c> in a browser app — else the
+    ///     one zone of the app's home region (<c>RaskCulture.HomeRegion</c>: <c>"Cultures": [ "hu" ]</c> is Europe/Budapest),
+    ///     else, for an app that names no language, UTC. Never the machine's, nor the browser's.
     /// </summary>
     public static TimeZoneInfo Zone => AmbientClock.Zone;
 

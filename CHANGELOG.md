@@ -152,6 +152,26 @@ them until tagged releases begin.
 - **Rask.Ui's editor engine follows upstream: the tree re-resolved.** `ui-editor.js` grows by 235 bytes (455329 -> 455564), within the 2048 bytes the owner lets it grow unattended (`maxGrowthBytes`, `scripts/upstream/followers.json`).
 
 ### Added
+- **The app home region: `RaskCulture.HomeRegion`** (Rask.Core; owner, 2026-12-10). A `Country`: the country of the first
+  `Rask:Cultures` entry (`hu-HU` → HU; a bare language through Unicode CLDR's likely subtags: `hu` → HU, `de` → DE,
+  `en` → US, `zh-Hant` → TW), the app's and never the visitor's — a request rendered in English still reads HU. The
+  same on the server, in a browser app and in tests (adopted from the appsettings.json beside them). One declaration
+  drives everything: display follows the visitor's language, data defaults (the time zone now; the Phone/TaxNumber
+  region next) the home region. A first language CLDR knows no country for (`"xx"`) fails the start asking for one.
+  `scripts/upstream/cldr-money.py` follows the zone tables (`HomeRegions.g.cs`, `Rask.Wasm.HomeZones.g.props`); a
+  language's likely country is read off `CldrLikelySubtags.g.cs`, the one likely-subtags table `cldr-supplemental` writes
+  (`cldr_common.likely_subtags` picks its entries for both), which now carries every language CLDR's coverage names and
+  its script forms (`az-Arab`, `zh-Hant`).
+- **CLDR text and supplemental data follow upstream: `cldr-text` and `cldr-supplemental`, one `CldrData` loader** (Rask.Core;
+  owner, 2026-12-10). `scripts/upstream/cldr-text.py` writes `build/cldr/<lang>.text.json` for the languages `cldr-money`
+  covers (list patterns, relative times, compact numbers, date intervals, unit names, language names, quotation marks),
+  embedded beside the money file for `Rask:Cultures` as `Rask.Cldr.<lang>.text.json`. `scripts/upstream/cldr-supplemental.py`
+  writes `Cldr*.g.cs` (week data, territory containment with the EU, likely subtags, measurement systems and unit
+  preferences, currency cash digits and rounding, Latin-ASCII folding), trimmable. `CldrMoneyNames` became `CldrData`,
+  one internal per-language loader; `cldr_common.py` holds the languages, parent and diff logic `cldr-money` shares
+  (its output is byte-identical). Both new followers stop and open an issue when an update grows their files by more than
+  20 KB packed (`maxGrowthBytes`), and exit 75 when upstream does not answer. `THIRD-PARTY-NOTICES.txt` carries
+  the Unicode CLDR notice (Unicode License v3). No public formatting API yet.
 - **PostgreSQL backups, taken by the box** (Rask.Cli, Rask.Server). `rask db backup --remote --setup [--yes]` sets a
   box up once per app. It turns the server's WAL archiving on (`ALTER SYSTEM`: `archive_mode`, `archive_library =
   basic_archive`, `archive_timeout = 15min`; the restart only with `--yes`) and writes `/etc/rask/pg-backup-<server>.env`
@@ -269,6 +289,21 @@ them until tagged releases begin.
   weekly `upstream.yml` job holds it to libphonenumber-csharp and opens an issue when they disagree. The public `Phone`
   value object moves onto it next.
 ### Changed
+- **BREAKING: the time zone comes from the app's home region, never the machine's** (Rask.Wire, Rask.Server, Rask.Wasm,
+  Rask.Testing; owner decision K1, 2026-12-10). With no zone named, `Clock.Zone` is the one zone of
+  `RaskCulture.HomeRegion` (`"Cultures": [ "hu" ]` → Europe/Budapest, `de` → Europe/Berlin, CLDR's primary zone where a
+  country names one), so `"StoredTimes": "Local"` needs no `"TimeZone"` beside a single-zone language. A region of
+  several zones (US, RU, BR, AU, CA, MX…; `en` is the US) with no zone named fails the server's start, listing its zones
+  and asking for `"TimeZone"`, and a browser app's **build** (`<RaskHomeZoneCheck>false</RaskHomeZoneCheck>` for a zone
+  named only in `UseTimeZone`). The machine-zone fallback is removed: an app that names no language runs on UTC, and
+  a browser app no longer shows the browser's zone — it reads `"TimeZone"` from its settings file (baked by the build)
+  like a server. An explicit zone still wins at every level (`Rask:TimeZone`, `AddRask(timeZone:)`, `c.TimeZone`,
+  `UseTimeZone`). `rask new` no longer writes the scaffolding machine's zone: it writes `"Cultures"`, and `"TimeZone"`
+  only for a region of several zones (`en`, so `America/New_York`, or what `rask new --time-zone <IANA>` names). A
+  server's `configureCulture` (and a RaskApp's `c.Cultures`) now runs once: the options the host uses are the ones the
+  home region was read from. **Upgrade:** an app listing `en` (or `pt`, `ru`…)
+  first that named no zone adds `"TimeZone"`; one that relied on the machine's zone names it; TA/Eszaf drop
+  `timeZone:` in code, their `hu` brings Europe/Budapest.
 - **CI never runs again what already passed** (internal; owner, 2026-12-10). A TEST-RESULT CACHE keys every unit test
   project on every input that can change its result — its files and its references' (analyzers and generators
   included), what it declares reading, the repo-root MSBuild imports, the package pins, `global.json`, the workflows and

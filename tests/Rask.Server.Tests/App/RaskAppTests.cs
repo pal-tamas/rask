@@ -534,6 +534,7 @@ public sealed class RaskAppTests
         {
             c.Cultures.Add("en");
             c.Cultures.Add("hu");
+            c.TimeZone = "Etc/UTC"; // English first: its home region, US, keeps several zones
         })).Build<MinimalApp>();
 
         var cultures = app.Services.GetRequiredService<RaskCultureOptions>().SupportedCultures;
