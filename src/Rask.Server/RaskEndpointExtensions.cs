@@ -204,14 +204,7 @@ public static partial class RaskEndpointExtensions
 
         AddOptionsAndKeyRing(services, configure, configureServer);
         AddSessionHosting(services);
-        // What the host registers for a session is the session's; every other scoped service is made per event.
-        var sessionServices = services.Count;
-        AddSessionServices(services, configureCulture);
-        SessionScoped.Since(services, sessionServices, SessionForwards);
-
-        // The app's own classes its pages and components ask for (AppServiceRegistry): after the session's window, so each
-        // is scoped exactly as a Program.cs AddScoped would be, and by TryAdd, so one Program.cs registered itself wins.
-        AppServiceRegistry.AddTo(services);
+        AddSessionAndAppServices(services, configureCulture);
 
         // Behind a proxy (Rask:BehindProxy, which `rask deploy` sets), its X-Forwarded-Proto/-For rewrite the request
         // FIRST — registered before every other startup filter, so a hand-wired host gets it as RaskApp does.
@@ -250,6 +243,18 @@ public static partial class RaskEndpointExtensions
         }
 
         return services;
+    }
+
+    private static void AddSessionAndAppServices(IServiceCollection services, Action<RaskCultureOptions>? configureCulture)
+    {
+        // What the host registers for a session is the session's; every other scoped service is made per event.
+        var sessionServices = services.Count;
+        AddSessionServices(services, configureCulture);
+        SessionScoped.Since(services, sessionServices, SessionForwards);
+
+        // The app's own classes its pages and components ask for (AppServiceRegistry): after the session's window, so each
+        // is scoped exactly as a Program.cs AddScoped would be, and by TryAdd, so one Program.cs registered itself wins.
+        AppServiceRegistry.AddTo(services);
     }
 
     // The app's wall clock and how its database keeps moments: the zone first, which keeping the wall clock needs. What
