@@ -41,6 +41,9 @@ internal static class ReferencedDelete
     private const string SqlServerErrorNumber = "HelpLink.EvtID";
     private const string PostgresConstraintName = "ConstraintName";
     private const string SqliteMarker = "FOREIGN KEY constraint failed";
+    private const string PostgresTableName = "TableName";
+    private const string PostgresSchemaName = "SchemaName";
+    private const string SqlServerTable = "table \"";
 
     private static readonly char[] Quotes = ['\'', '"'];
 
@@ -63,8 +66,10 @@ internal static class ReferencedDelete
         var deleted = entries.Select(static entry => entry.Metadata).Distinct().ToList();
         Func<List<IForeignKey>, (bool Asked, IForeignKey? Key)>? ask =
             context is null ? null : keys => Asking(() => ReferenceProbe.Ask(context, keys, entries));
+        Func<List<ReferenceProbe.Link>, ReferenceProbe.Link?>? askLinks =
+            context is null ? null : links => Asking(() => ReferenceProbe.Ask(context, links, entries)).Key;
 
-        return deleted.Count > 0 && Refusal(provider, deleted, ask) is { } refusal
+        return deleted.Count > 0 && Refusal(provider, deleted, ask, askLinks) is { } refusal
             ? new InUse([refusal], failure)
             : null;
     }
@@ -86,13 +91,18 @@ internal static class ReferencedDelete
         var deleted = delete.TypesIn(context.Model);
 
         return deleted.Count > 0 &&
-               Refusal(provider, deleted, keys => Asking(() => ReferenceProbe.Ask(context, keys, command, delete))) is { } refusal
+               Refusal(
+                   provider,
+                   deleted,
+                   keys => Asking(() => ReferenceProbe.Ask(context, keys, command, delete)),
+                   links => Asking(() => ReferenceProbe.Ask(context, links, command, delete)).Key) is { } refusal
             ? new InUse([refusal], failure)
             : null;
     }
 
     // A question that fails leaves the refusal as it would have been without it: never a second error over the first.
-    private static (bool Asked, IForeignKey? Key) Asking(Func<(bool Asked, IForeignKey? Key)> ask)
+    private static (bool Asked, T? Key) Asking<T>(Func<(bool Asked, T? Key)> ask)
+        where T : class
     {
         try
         {
@@ -121,7 +131,8 @@ internal static class ReferencedDelete
     private static FieldFailure? Refusal(
         DbException provider,
         List<IEntityType> deleted,
-        Func<List<IForeignKey>, (bool Asked, IForeignKey? Key)>? ask)
+        Func<List<IForeignKey>, (bool Asked, IForeignKey? Key)>? ask,
+        Func<List<ReferenceProbe.Link>, ReferenceProbe.Link?>? askLinks)
     {
         var referencing = deleted.SelectMany(static type => type.GetReferencingForeignKeys()).Distinct().ToList();
         var reported = provider.Data[PostgresConstraintName] as string;
@@ -150,9 +161,83 @@ internal static class ReferencedDelete
             }
         }
 
-        // A table the model does not map still holds a row: no names to say, so the neutral sentence.
-        return deleted is [var one] ? About(ModelSentences.InUse(), reported ?? one.ShortName()) : null;
+        if (deleted is not [var one])
+        {
+            return null;
+        }
+
+        // A table no relationship of the model's points from — Rask's own reference to the tenant, or a key the database
+        // names that the deleted type's relationships do not hold — is named by the entity mapped to it. Only a table the
+        // model does not map at all leaves no names to say, and the neutral sentence.
+        return Holder(provider, reported, one, askLinks) is { } holder
+            ? About(InUseBy(one, holder), reported ?? one.ShortName())
+            : About(ModelSentences.InUse(), reported ?? one.ShortName());
     }
+
+    // The entity whose table still holds a row onto the deleted one, where its relationships did not say: by the
+    // constraint the database named, by the table it named, or — SQLite naming none — asked over the tenant references.
+    private static IReadOnlyEntityType? Holder(
+        DbException provider, string? reported, IEntityType deleted, Func<List<ReferenceProbe.Link>, ReferenceProbe.Link?>? askLinks)
+    {
+        var tenants = ReferenceProbe.TenantHolders(deleted);
+        if (!NamesItsConstraint(provider))
+        {
+            return tenants.Count > 0 ? askLinks?.Invoke(tenants)?.Holder : null;
+        }
+
+        string[] names = reported is null ? provider.Message.Split(Quotes) : [reported];
+        foreach (var name in names)
+        {
+            if (tenants.Find(link => string.Equals(link.Name, name, StringComparison.Ordinal)) is { } tenant)
+            {
+                return tenant.Holder;
+            }
+
+            if (deleted.Model.GetEntityTypes().SelectMany(static type => type.GetDeclaredForeignKeys()).FirstOrDefault(key => Named(key, name)) is { } key)
+            {
+                return key.DeclaringEntityType;
+            }
+        }
+
+        return TableOf(provider) is { } table ? MappedTo(deleted.Model, table.Name, table.Schema) : null;
+    }
+
+    // The table the database says holds the row: PostgreSQL's TableName; SQL Server's `table "dbo.Voyage"` in its message.
+    private static (string Name, string? Schema)? TableOf(DbException provider)
+    {
+        if (provider.Data[PostgresTableName] is string table)
+        {
+            return (table, provider.Data[PostgresSchemaName] as string);
+        }
+
+        var at = provider.Message.IndexOf(SqlServerTable, StringComparison.Ordinal);
+        if (at < 0)
+        {
+            return null;
+        }
+
+        var start = at + SqlServerTable.Length;
+        var end = provider.Message.IndexOf('"', start);
+        if (end <= start)
+        {
+            return null;
+        }
+
+        var qualified = provider.Message[start..end];
+        var dot = qualified.LastIndexOf('.');
+        return dot < 0 ? (qualified, null) : (qualified[(dot + 1)..], qualified[..dot]);
+    }
+
+    private static IEntityType? MappedTo(IModel model, string table, string? schema) =>
+        model.GetEntityTypes().FirstOrDefault(type =>
+            string.Equals(type.GetTableName(), table, StringComparison.Ordinal) &&
+            (schema is null || type.GetSchema() is not { } own || string.Equals(own, schema, StringComparison.Ordinal)));
+
+    // "The partner cannot be deleted: a user refers to it." — of the two types' names.
+    private static string InUseBy(IReadOnlyEntityType deleted, IReadOnlyEntityType holder) =>
+        ModelSentences.InUseBy(
+            DisplayNames.Lowered(DisplayNames.Of(deleted.ClrType)),
+            DisplayNames.Lowered(DisplayNames.Of(AggregateOf(holder).ClrType)));
 
     // The database said — or was asked — which relationship: its sentence, never another's.
     private static FieldFailure Answer(IForeignKey violated) => About(SentenceFor(violated), violated.GetConstraintName());
@@ -196,10 +281,7 @@ internal static class ReferencedDelete
     ///     first.", the referring row named after the aggregate it is part of.
     /// </summary>
     internal static string SentenceFor(IReadOnlyForeignKey key) =>
-        SentenceOf(key) ??
-        ModelSentences.InUseBy(
-            DisplayNames.Lowered(DisplayNames.Of(key.PrincipalEntityType.ClrType)),
-            DisplayNames.Lowered(DisplayNames.Of(AggregateOf(key.DeclaringEntityType).ClrType)));
+        SentenceOf(key) ?? InUseBy(key.PrincipalEntityType, key.DeclaringEntityType);
 
     // A child's row is the aggregate's it is part of: a delivery note's line is the delivery note's.
     private static IReadOnlyEntityType AggregateOf(IReadOnlyEntityType type)

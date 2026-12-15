@@ -926,7 +926,8 @@ public sealed class Tank : Aggregate<TankId>, IBelongsTo<Partner>
 - **SQLite cannot add a column whose default is an expression** (the clock), so there a clock column must exist from
   the start; a migration that adds one to a table with rows needs the other two databases.
 - **A refused delete needs nothing.** Rask's own sentence is the two types' names, the referring one read off the
-  foreign key that refused: "A sofőr nem törölhető, mert menetlevél hivatkozik rá. Előbb törölje a rá hivatkozó tételeket, vagy állítsa át őket máshová." (`ValidationInUseBy`). A delete
+  foreign key that refused: "A sofőr nem törölhető, mert menetlevél hivatkozik rá. Előbb törölje a rá hivatkozó tételeket, vagy állítsa át őket máshová." (`ValidationInUseBy`), in the
+  app's language whoever reads it. A tenant refused by a table that belongs to it names that table's entity too. A delete
   refused by a table the model does not map says "This is still in use, so it cannot be deleted. Delete or change what refers to it first." (`ValidationInUse`).
 - **A missing reference needs nothing**: "Nincs ilyen tartály." / "No such tank." (`ValidationNoSuch`).
 - **A required `BelongsTo` refuses the delete of the row it names** (`NoAction`) with no line at all. A schema that has
@@ -1285,7 +1286,9 @@ b.HasIndex(p => new { p.TenantId, p.Year, p.Number }).IsUnique(taken => $"{taken
 ```
 
 `taken` is the conflicting row as its [read face](#what-the-read-face-is) — `DriverRead` for `Driver`, columns,
-value objects and navigations alike — typed by the overload the read face generates beside `Driver.Where(…)`.
+value objects and navigations alike — typed by the overload the read face generates beside `Driver.Where(…)`. Its
+reference navigations come loaded, one level deep and in the same one read (`taken.Vehicle.Plate`); a collection
+(`taken.Lines`) and a [`HasOne`/`BelongsToThrough`](#the-one-row-that-belongs-here-hasone-and-belongstothrough) getter do not.
 
 - **The database still decides.** Nothing is read before the save, so there is no pre-query to race: the index refuses,
   and only THEN does Rask make ONE read — the row holding the index's values (a [filtered index](#computed-columns-defaults-and-filtered-indexes-in-c)'s
@@ -1555,13 +1558,22 @@ Which sentence, in this order:
 | The database says | The failure carries |
 |---|---|
 | which constraint (PostgreSQL, SQL Server), and it is a relationship in the model | that relationship's sentence, else the two types' names |
-| which constraint, and the model does not know it — a table that is not mapped | `ValidationInUse`: "This is still in use, so it cannot be deleted. Delete or change what refers to it first." |
+| which constraint, and it is no relationship onto the deleted type — Rask's own [reference to the tenant](multi-tenancy.md), another entity's key — or which table (PostgreSQL's `TableName`, SQL Server's message), and an entity is mapped to it | the two types' names, the referring one that table's entity |
+| which constraint, and no entity is mapped to its table — a table that is not mapped | `ValidationInUse`: "This is still in use, so it cannot be deleted. Delete or change what refers to it first." |
 | nothing (SQLite) — Rask asks which mapped relationship still holds a row, and one does | that relationship's sentence, else the two types' names |
-| nothing (SQLite), and no mapped relationship holds a row — a table that is not mapped | `ValidationInUse` |
+| nothing (SQLite), no mapped relationship holds a row, and a table's reference to the tenant does | the two types' names |
+| nothing (SQLite), and nothing mapped holds a row — a table that is not mapped | `ValidationInUse` |
 
 The two types' names: "The driver cannot be deleted: a delivery note refers to it. Delete or change that delivery note first." — "A sofőr nem törölhető, mert
 menetlevél hivatkozik rá." — the deleted type's `[DisplayName]` and the referring row's aggregate's, the catalog's
 `ValidationInUseBy`. So a mapped relationship never needs a sentence for the delete to be told.
+
+**The sentence is in the app's language**, as the names in it are: a `[DisplayName("Sofőr")]` is written once, in the
+language the app names (`AddRask(culture: "hu")`, `RaskCulture.App`), so the catalog's template around it is read in that
+language too — whoever reads it, a test under an English culture included — never "The sofőr cannot be deleted". The
+same holds for every sentence Rask makes of the model's names: `ValidationInUseBy`, `ValidationInUse`,
+`ValidationNameTaken`, `ValidationValueTaken`, `ValidationTakenByAnother`, `ValidationNoSuch` and `NoSuchKey`. An app
+that names no language leaves them to the visitor's.
 
 - **SQLite answers as SQL Server and PostgreSQL do**, so an app whose tests run on SQLite alone sees the same
   sentence and the same `Source` (the constraint's name). SQLite's `FOREIGN KEY constraint failed` names no
@@ -2224,7 +2236,8 @@ b.NoOverlap(chip => chip.Code, chip => chip.Period, held => ChipTexts.CodeHeldBy
 ```
 
 - **`held` is the row the refused one overlaps**, as its [read face](#what-the-read-face-is) (`ChipRead`), typed by the
-  overload the read face generates — as `IsUnique(taken => …)` names [the row a value collided with](#naming-the-row-it-collided-with).
+  overload the read face generates — as `IsUnique(taken => …)` names [the row a value collided with](#naming-the-row-it-collided-with),
+  with its reference navigations loaded in the same read (`held.Driver.Name`).
   Only a refusal pays for the ONE read, through the tenant in flight; when no row is the reader's to see, the read
   fails, or the row it overlaps is another of the same save (not stored yet), the failure says the catalog's neutral
   `ValidationTaken` instead. The form's dry run names it the same way.

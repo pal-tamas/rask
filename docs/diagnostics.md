@@ -64,7 +64,7 @@ Some diagnostics ship an **IDE quick-fix** (the lightbulb / `Ctrl`+`.`):
 | **RASK299** | reads the row by its id off the read face: `await Driver.Where(d => d.Id == id).First()` → `await Driver.Single(id)`, `(await Driver.Where(d => d.Id == id)).SingleOrDefault()` → `await Driver.SingleOrDefault(id)` (Fix all supported) |
 | **RASK300** | compares the navigation: `t.ProviderId == id` → `t.Provider == id` (Fix all supported) |
 | **RASK301** | drops the `.Value`: `d.Name.Value.Contains(typed)` → `d.Name.Contains(typed)`, `OrderBy(d => d.Name.Value)` → `OrderBy(d => d.Name)` (Fix all supported) |
-| **RASK303** | writes the initializer and deletes the line: `b.Default(x => x.Limit, 10000);` → `= 10000;` on the property (`b.Default(x => x.At, () => Clock.Now)` → `= Clock.Now`); deletes `b.WhenReferenced("…");`, `b.WhenMissing("…");` and `….WhenMissing("…")` in a chain (the whole line when nothing is left, else just the call); Fix all does a whole document, project or solution |
+| **RASK303** | writes the initializer and deletes the line: `b.Default(x => x.Limit, 10000);` → `= 10000;` on the property (`b.Default(x => x.At, () => Clock.Now)` → `= Clock.Now.UtcDateTime` on a `DateTime`; C#'s own default, a value object, or a value the property cannot hold: the line just goes); deletes `b.WhenReferenced("…");`, `b.WhenMissing("…");` and `….WhenMissing("…")` in a chain (the whole line when nothing is left, else just the call); Fix all does a whole document, project or solution |
 | **RASK308** | compares with null: `t.Provider == default` → `t.Provider == null` |
 | **RASK326** | reads the id with `?.`: `f.Vehicle.Id` → `f.Vehicle?.Id` (Fix all supported: document, project, solution) |
 | **RASK332** | takes the service as a constructor parameter: `Current.Service<PumpTalk>().AtPump(id)` → `pumpTalk.AtPump(id)`, and the component's primary constructor gains `PumpTalk pumpTalk` (one already there of that type is used as named); offered on the render path only |
@@ -5612,7 +5612,11 @@ public DateTime At { get; private set; } = Clock.Now.UtcDateTime;
 ```
 
 **Fix:** (**quick-fix available**) `b.Default(x => x.Limit, 10000);` becomes `= 10000;` on the property and the line
-goes (a `() => Clock.Now` lambda becomes `= Clock.Now`); `b.WhenReferenced("…");`, `b.WhenMissing("…");` and a
+goes (a `() => Clock.Now` lambda on a `DateTime` becomes `= Clock.Now.UtcDateTime`). The fix writes only an initializer
+that compiles under the analyzers: C#'s own default (`false`, `0`, `null`, `default`) is just deleted (an initializer
+would be CA1805), a value-object property gets none (it would be [RASK150](#rask150)'s placeholder — its factory sets
+it), and a value of a type the property cannot hold is deleted too, for you to set in the factory; the warning's
+message says which. `b.WhenReferenced("…");`, `b.WhenMissing("…");` and a
 `….WhenMissing("…")` in a chain are deleted — the whole line when nothing is left, else just the call. **Fix all** does a
 whole document, project or solution. A refused delete then says the two types' names, a missing reference
 "No such tank.".

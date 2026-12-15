@@ -33,10 +33,10 @@ public sealed class Lorry : Aggregate<string>, IBelongsTo<Firm>
         builder.Property(lorry => lorry.TenantId).HasConversion<string>();
 }
 
-/// <summary>A tenant keyed by the text of a Guid, whose generated <c>Delete</c> says the neutral sentence when refused.</summary>
+/// <summary>A tenant keyed by the text of a Guid, whose generated <c>Delete</c> names the table still holding its rows when refused.</summary>
 public sealed class Guild : Aggregate<string>, IDeletable
 {
-    public const string InUse = ModelSentences.InUseMessage;
+    public const string InUse = "The guild cannot be deleted: a wagon refers to it. Delete or change that wagon first.";
 
     private Guild() { }
 
@@ -136,7 +136,7 @@ public sealed class TenantReferencesTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task The_generated_delete_of_a_tenant_that_still_has_rows_is_refused_with_the_neutral_sentence_and_the_tenant_stays()
+    public async Task The_generated_delete_of_a_tenant_that_still_has_rows_is_refused_naming_the_table_that_holds_them_and_the_tenant_stays()
     {
         TheTenantIsGuild();
         await using var database = await TestDatabase.Start<GuildsContext>(o => o.UseRaskSqliteAt(_keeper.ConnectionString), cancellationToken: Ct);
