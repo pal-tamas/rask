@@ -297,6 +297,45 @@
   </Target>
 
   <!--
+    The app's zone, out of the same file: Rask:TimeZone, baked as [assembly: AssemblyMetadata("Rask.TimeZone", …)] for
+    WasmHostBuilder, which takes it where Program.cs calls no UseTimeZone — as a server reads Rask:TimeZone. Named
+    nowhere, the app's home region keeps it (RaskCulture.HomeRegion: the first of Rask:Cultures, "hu" is
+    Europe/Budapest), never the browser's.
+
+    A home region of several zones (US, RU, BR, AU, CA, MX…, "en" being US) has no zone to take, so naming none there is
+    a build error rather than a browser app that fails as it boots: Rask.Wasm.HomeZones.g.props (out of Unicode CLDR,
+    scripts/upstream/cldr-money.py) lists those regions, and the languages whose likely region is one. A zone named
+    only in code (UseTimeZone) still wins as the app runs; such an app sets RaskHomeZoneCheck to false.
+  -->
+  <Import Project="$(MSBuildThisFileDirectory)Rask.Wasm.HomeZones.g.props"
+          Condition=" Exists('$(MSBuildThisFileDirectory)Rask.Wasm.HomeZones.g.props') "/>
+  <PropertyGroup Condition=" '$(RaskWasm)' == 'true' ">
+    <_RaskTimeZone Condition=" '$(_RaskAppSettingsText)' != '' ">$([System.Text.RegularExpressions.Regex]::Match($(_RaskAppSettingsText), '(?i)"TimeZone"\s*:\s*"([^"]+)"').Groups.get_Item(1).Value)</_RaskTimeZone>
+    <_RaskHomeLanguage>$([System.Text.RegularExpressions.Regex]::Match($(_RaskCultures), '^[^,]+').Value.Replace('_', '-'))</_RaskHomeLanguage>
+    <_RaskHomeScripted>$([System.Text.RegularExpressions.Regex]::Match($(_RaskHomeLanguage), '^[A-Za-z]{2,3}(-[A-Za-z]{4})?').Value)</_RaskHomeScripted>
+    <_RaskHomeBare>$([System.Text.RegularExpressions.Regex]::Match($(_RaskHomeLanguage), '^[A-Za-z]{2,3}').Value)</_RaskHomeBare>
+    <!-- The region the tag names (hu-HU, en-GB), else its likely one where that keeps several zones (en → US, zh-Hant). -->
+    <_RaskHomeRegion>$([System.Text.RegularExpressions.Regex]::Match($(_RaskHomeLanguage), '^[A-Za-z]{2,3}(?:-[A-Za-z]{4})?-([A-Za-z]{2})(?:-|$)').Groups.get_Item(1).Value.ToUpperInvariant())</_RaskHomeRegion>
+    <_RaskHomeRegion Condition=" '$(_RaskHomeRegion)' == '' AND '$(_RaskHomeScripted)' != '' ">$([System.Text.RegularExpressions.Regex]::Match($(_RaskManyZoneLanguages), '(?i);$(_RaskHomeScripted)=([A-Z]{2});').Groups.get_Item(1).Value)</_RaskHomeRegion>
+    <_RaskHomeRegion Condition=" '$(_RaskHomeRegion)' == '' AND '$(_RaskHomeBare)' != '' ">$([System.Text.RegularExpressions.Regex]::Match($(_RaskManyZoneLanguages), '(?i);$(_RaskHomeBare)=([A-Z]{2});').Groups.get_Item(1).Value)</_RaskHomeRegion>
+    <_RaskHomeZones Condition=" '$(_RaskHomeRegion)' != '' ">$([System.Text.RegularExpressions.Regex]::Match($(_RaskManyZoneRegions), ';$(_RaskHomeRegion)=([^;]+);').Groups.get_Item(1).Value)</_RaskHomeZones>
+    <_RaskHomeZoneExample Condition=" '$(_RaskHomeZones)' != '' ">$([System.Text.RegularExpressions.Regex]::Match($(_RaskHomeZones), '^\S+').Value)</_RaskHomeZoneExample>
+    <_RaskHomeZoneMissing Condition=" '$(_RaskHomeZones)' != '' AND '$(_RaskTimeZone)' == '' AND '$(RaskHomeZoneCheck)' != 'false' ">true</_RaskHomeZoneMissing>
+  </PropertyGroup>
+
+  <Target Name="_RaskTimeZoneMetadata" BeforeTargets="GetAssemblyAttributes"
+          Condition=" '$(RaskWasm)' == 'true' AND '$(_RaskTimeZone)' != '' ">
+    <ItemGroup>
+      <AssemblyMetadata Include="Rask.TimeZone" Value="$(_RaskTimeZone)"/>
+    </ItemGroup>
+  </Target>
+
+  <Target Name="_RaskHomeZoneCheck" BeforeTargets="PrepareForBuild"
+          Condition=" '$(RaskWasm)' == 'true' AND '$(_RaskHomeZoneMissing)' == 'true' ">
+    <Error Text="Rask: Rask:Cultures in $(RaskAppSettings) starts with &quot;$(_RaskHomeLanguage)&quot;, so the app's home region is $(_RaskHomeRegion), which keeps several time zones ($(_RaskHomeZones)), and the file names none. Add the one the app's users live by beside &quot;Cultures&quot; — &quot;TimeZone&quot;: &quot;$(_RaskHomeZoneExample)&quot;, say — or a first language whose region keeps one zone (&quot;en-GB&quot;). Rask never takes the browser's zone. docs/localization.md#the-app-home-region"/>
+  </Target>
+
+  <!--
     Globalization for a WASM app: RaskGlobalization decides whether ICU ships.
 
     By default it follows Rask:Cultures above: ON when a language other than English is listed, OFF

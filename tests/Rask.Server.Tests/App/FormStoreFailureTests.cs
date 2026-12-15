@@ -37,7 +37,7 @@ public sealed class Wharf : Aggregate<int>, IDeletable, IBelongsTo<Mooring>
         builder.Property(w => w.TenantId).HasColumnName("TenantId");
         builder.HasIndex(w => new { w.Name, w.TenantId })
             .HasDatabaseName("IX_Wharves_Name_TenantId")
-            .IsUnique(NameTaken)
+            .IsUnique().HasAnnotation("Rask:ViolationMessage", NameTaken)
             .HasFilter("[TenantId] IS NOT NULL");
     }
 }
@@ -67,7 +67,7 @@ public sealed class Crane : Aggregate<int>, IDeletable, IBelongsTo<Mooring>
         builder.Property(c => c.TenantId).HasColumnName("TenantId");
         builder.HasIndex(c => new { c.Pier, c.Slot, c.TenantId })
             .HasDatabaseName("IX_Cranes_Pier_Slot_TenantId")
-            .IsUnique(PlaceTaken);
+            .IsUnique().HasAnnotation("Rask:ViolationMessage", PlaceTaken);
     }
 }
 

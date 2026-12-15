@@ -122,7 +122,7 @@ public sealed class NeutralContext(DbContextOptions<NeutralContext> options) : R
         });
         modelBuilder.Entity<PartnerGrant>(b =>
         {
-            b.HasIndex(g => g.Partner).IsUnique("This partner already has a live grant.").Where(g => g.RevokedAt == null);
+            b.HasIndex(g => g.Partner).IsUnique().HasAnnotation(UniqueViolation.MessageAnnotation, "This partner already has a live grant.").Where(g => g.RevokedAt == null);
             b.HasIndex(g => g.Kind).Where(g => g.Active && g.Kind == PumpKind.Pump);
             b.HasIndex(g => g.Level).Where(g => !g.Active && g.Level != null && g.Level != 3);
         });

@@ -60,6 +60,10 @@ An assistant writes every Rask app in one style ([domain modelling](domain.md)),
   `.Shown(title)`; **Local** is a clock reading in the app's zone, `Clock.Zone`, never the server's
   (`FuelingMoment.FromLocal(local, zone)`, `moment.LocalIn(zone)`); a package's namespace is its name (`Rask.Jobs`,
   `Rask.Xlsx`, `Rask.Outbox`); a value object is a `record`, never a class.
+- **One declaration, `"Rask": { "Cultures": [ "hu", "en" ] }`, drives everything**: display (text, formats,
+  `<html lang>`) follows the visitor's language; data defaults follow the app's home region, `RaskCulture.HomeRegion`
+  (the first entry's country, `hu` → HU) — its zone is `Clock.Zone` with no `"TimeZone"` written (named only for a
+  country of several zones, `en` → US), never the machine's. No `timeZone:` in code, no `GetCultureInfo("hu-HU")`.
 - **Reads answer the read face, writes the aggregate**: `X.Where(…)` gives `XRead` rows to show, `X.Find(id)` the `X` to change.
 - **A rule a query asks is a getter, written once**: `public bool Counts => MergedParentId == null && State == FuelingState.Normal;`
   on the aggregate, then `Fueling.Where(f => f.Counts)`, `OrderBy(f => f.Quantity)`, `HasIndex(…).Where(f => f.Counts)` —

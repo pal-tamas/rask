@@ -27,8 +27,8 @@ public sealed class BerthContext(DbContextOptions<BerthContext> options) : DbCon
     protected override void OnModelCreating(ModelBuilder modelBuilder) =>
         modelBuilder.Entity<Berth>(b =>
         {
-            b.HasIndex(x => new { x.Code, x.TenantId }).IsUnique("code").HasFilter("([TenantId] IS NOT NULL)");
-            b.HasIndex(x => x.Pier).IsUnique("pier").HasFilter("[Active] = 1");
+            b.HasIndex(x => new { x.Code, x.TenantId }).IsUnique().HasAnnotation(UniqueViolation.MessageAnnotation, "code").HasFilter("([TenantId] IS NOT NULL)");
+            b.HasIndex(x => x.Pier).IsUnique().HasAnnotation(UniqueViolation.MessageAnnotation, "pier").HasFilter("[Active] = 1");
             b.HasIndex(x => x.Label).IsUnique();
         });
 }

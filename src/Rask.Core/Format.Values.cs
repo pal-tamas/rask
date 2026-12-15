@@ -76,7 +76,9 @@ public static partial class Format
     ///     <see cref="Rask.Values.Number" />, an <see cref="Integer" />, a <see cref="Rask.Values.TaxNumber" /> as the overloads above write it, an <see cref="Rask.Values.Iban" /> of its own
     ///     region in the form its country writes it (a Hungarian account's GIRO number, <c>11773016-11111018</c>) and any other in
     ///     groups of four, a
-    ///     <see cref="Rask.Values.Text" /> as its text, and one of several values as its own <see cref="object.ToString" />.
+    ///     <see cref="Rask.Values.Text" /> as its text, a <see cref="DateRange" /> or a <see cref="Rask.Values.Range" /> as
+    ///     its two ends — "3/1/2026 – 3/10/2026", "3/1/2026 – open-ended" (the catalog's <c>RangeOpenEnded</c>) — and one of
+    ///     several values as its own <see cref="object.ToString" />.
     /// </summary>
     /// <param name="value">The value object, or null.</param>
     /// <returns>The value as the visitor reads it; empty for none.</returns>
@@ -89,6 +91,24 @@ public static partial class Format
         Integer whole => Number(whole),
         Rask.Values.TaxNumber taxNumber => TaxNumber(taxNumber),
         Rask.Values.Iban iban => iban.HasDomesticForm && iban.Country == iban.Region ? iban.Domestic : Iban(iban),
+        DateRange days => Span(days.From, days.To),
+        Rask.Values.Range range when range.Ends() is { } ends => Span(ends.Start, ends.End),
         _ => value.ToString(),
+    };
+
+    // A range's two ends, each as its own kind is written; an open end in the catalog's words.
+    private static string Span(object start, object? end) =>
+        end is null
+            ? Rask.Core.Globalization.RaskStrings.Get(Rask.Core.Globalization.RaskString.RangeOpenEnded, "{0} – open-ended", End(start))
+            : End(start) + " – " + End(end);
+
+    private static string End(object end) => end switch
+    {
+        Value value => Value(value),
+        DateOnly day => Day(day),
+        DateTime moment => Moment(moment),
+        DateTimeOffset moment => Moment(moment),
+        IFormattable formattable => formattable.ToString(null, Culture),
+        _ => end.ToString() ?? "",
     };
 }

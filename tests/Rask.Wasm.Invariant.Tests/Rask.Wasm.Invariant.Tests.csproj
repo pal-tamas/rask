@@ -26,6 +26,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Compile Include="..\Rask.Core.Tests\Globalization\CultureProbe.cs" Link="CultureProbe.cs"/>
+  </ItemGroup>
+
+  <ItemGroup>
     <Using Include="Xunit"/>
   </ItemGroup>
 

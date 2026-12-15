@@ -27,8 +27,8 @@ public sealed class NamedSubscriberDbContext(DbContextOptions<NamedSubscriberDbC
         modelBuilder.Entity<Subscriber>(b =>
         {
             b.ToTable(Table, "named");
-            b.HasIndex(s => s.Email).IsUnique(Subscriber.EmailTaken);
-            b.HasIndex(s => s.Nickname).HasDatabaseName("subscriber_nickname_as_written").IsUnique(NicknameTaken);
+            b.HasIndex(s => s.Email).IsUnique().HasAnnotation("Rask:ViolationMessage", Subscriber.EmailTaken);
+            b.HasIndex(s => s.Nickname).HasDatabaseName("subscriber_nickname_as_written").IsUnique().HasAnnotation("Rask:ViolationMessage", NicknameTaken);
             b.Property(s => s.Room).HasDefaultValue("lobby");
         });
 }

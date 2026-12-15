@@ -45,13 +45,13 @@ public sealed class Lane : Aggregate<int>, IUpdatable, IDeletable, IBelongsTo<Gu
     public static void Configure(EntityTypeBuilder<Lane> builder)
     {
         // Names the tenant, one column of its own: the message belongs under that field.
-        builder.HasIndex(l => new { l.Name, l.TenantId }).IsUnique(NameTaken);
+        builder.HasIndex(l => new { l.Name, l.TenantId }).IsUnique().HasAnnotation(UniqueViolation.MessageAnnotation, NameTaken);
 
         // The tenant first, as a per-tenant index is written: the message still belongs under Code alone.
-        builder.HasIndex(l => new { l.TenantId, l.Code }).IsUnique(CodeTaken);
+        builder.HasIndex(l => new { l.TenantId, l.Code }).IsUnique().HasAnnotation(UniqueViolation.MessageAnnotation, CodeTaken);
 
         // Two columns of its own: a rule about the row, not about either field.
-        builder.HasIndex(l => new { l.TenantId, l.Origin, l.Target }).IsUnique(RouteTaken);
+        builder.HasIndex(l => new { l.TenantId, l.Origin, l.Target }).IsUnique().HasAnnotation(UniqueViolation.MessageAnnotation, RouteTaken);
 
         // No message: the provider's error, as it always was.
         builder.HasIndex(l => new { l.TenantId, l.Slug }).IsUnique();
@@ -70,7 +70,7 @@ public sealed class Badge : Aggregate<int>, IHasTimestamps, IVersioned, IUpdatab
     public static Badge Numbered(string serial) => new() { Serial = serial };
 
     public static void Configure(EntityTypeBuilder<Badge> builder) =>
-        builder.HasIndex(b => b.Serial).IsUnique(SerialTaken);
+        builder.HasIndex(b => b.Serial).IsUnique().HasAnnotation(UniqueViolation.MessageAnnotation, SerialTaken);
 }
 
 /// <summary>
