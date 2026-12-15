@@ -81,6 +81,9 @@ public sealed class LegacyFilingRow
     public List<string> Labels { get; set; } = [];
 
     public List<string>? Aliases { get; set; }
+
+    // The version the adopting app kept by hand: the int column Rask's RowVersion is.
+    public int Version { get; set; } = 1;
 }
 
 /// <summary>The legacy table, as the adopting app's own context maps it.</summary>

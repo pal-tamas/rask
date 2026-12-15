@@ -38,6 +38,7 @@ public sealed class ValueCollectionNullabilityTests : IDisposable
                 "Files TEXT NOT NULL default=-",
                 "Id INTEGER NOT NULL default=-",
                 "Labels TEXT NOT NULL default=-",
+                "Version INTEGER NOT NULL default=-",
             ],
             columns);
     }
@@ -223,7 +224,7 @@ public sealed class ValueCollectionNullabilityTests : IDisposable
         await owned.Database.OpenConnectionAsync(TestContext.Current.CancellationToken);
         await using (var insert = owned.Database.GetDbConnection().CreateCommand())
         {
-            insert.CommandText = "INSERT INTO \"ReturnFilings\" (\"Files\", \"Labels\") VALUES (NULL, '[]')";
+            insert.CommandText = "INSERT INTO \"ReturnFilings\" (\"Files\", \"Labels\", \"Version\") VALUES (NULL, '[]', 1)";
             await insert.ExecuteNonQueryAsync(TestContext.Current.CancellationToken);
         }
 
