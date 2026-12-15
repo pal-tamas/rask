@@ -30,7 +30,7 @@ public sealed partial class AppFrameExample : Component
                 Ui.SidebarSpacer,
                 Ui.Dropdown.Position(Ui.DropdownPosition.Top).Align(Ui.DropdownAlign.Start).Class("flex max-lg:hidden")[
                     Ui.SidebarProfile.Name("Mara Lind"),
-                    Account()
+                    Account("sidebar-sign-out")
                 ]
             ],
             Ui.Header.Class("border-b border-zinc-200 bg-white lg:hidden dark:border-zinc-700 dark:bg-zinc-900")[
@@ -38,7 +38,7 @@ public sealed partial class AppFrameExample : Component
                 Ui.Spacer,
                 Ui.Dropdown.Position(Ui.DropdownPosition.Top).Align(Ui.DropdownAlign.End)[
                     Ui.Profile.Initials("ML"),
-                    Account()
+                    Account("header-sign-out")
                 ]
             ],
             Ui.Main[Outlet],
@@ -48,10 +48,11 @@ public sealed partial class AppFrameExample : Component
         ];
 
     // In an app with Rask.Auth the item runs User.SignOut(): one press, and the reader lands on the sign-in page. This
-    // demo keeps no accounts, so it goes back to the page the demo is on.
-    private static Component Account() =>
+    // demo keeps no accounts, so it goes back to the page the demo is on. The sidebar and the phone's header each draw
+    // the menu, so each names its item with a key of its own.
+    private static Component Account(string key) =>
         Ui.Menu[
-            Ui.MenuItem.Key("sign-out").Icon(Ui.IconName.ArrowRightStartOnRectangle)
+            Ui.MenuItem.Key(key).Icon(Ui.IconName.ArrowRightStartOnRectangle)
                 .OnClick(() => Go.To(Routes.UiAppFramePage()))["Sign out"]
         ];
 }
