@@ -2,7 +2,6 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using Rask.Auth.Client;
-using Rask.Cqrs;
 using Rask.Data;
 using Rask.Wasm;
 using Rask.Wasm.Fixture.Wasm;
@@ -30,7 +29,6 @@ host.Services.AddDbContextFactory<NotesDb>((sp, o) => o
     .UseSqlite(Database)
     .AddInterceptors(sp.GetServices<ISaveChangesInterceptor>()));
 host.Services.AddDbContextFactory<RaskReadDbContext>(o => o.UseSqlite(Database));
-host.Services.AddRaskCqrs();
 host.Services.AddSingleton<NotesReady>();
 host.Services.AddHostedService<NotesDatabase>();
 

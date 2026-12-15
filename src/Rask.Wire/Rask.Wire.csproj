@@ -36,7 +36,6 @@
     <InternalsVisibleTo Include="Rask.Data.Tests"/>
     <InternalsVisibleTo Include="Rask.Auth.SignInName.Tests"/>
     <InternalsVisibleTo Include="Rask.Cqrs.Tests"/>
-    <InternalsVisibleTo Include="Rask.Cqrs.Codecs.Tests"/>
     <InternalsVisibleTo Include="Rask.Testing.Database.Tests"/>
     <InternalsVisibleTo Include="Rask.Wasm.Tests"/>
     <InternalsVisibleTo Include="Rask.Auth"/>

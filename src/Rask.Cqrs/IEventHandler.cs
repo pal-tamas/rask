@@ -5,7 +5,7 @@ namespace Rask.Cqrs;
 /// all of them run when it is published.
 /// </summary>
 /// <typeparam name="TEvent">The event type.</typeparam>
-#pragma warning disable CA1711 // an interface, not a delegate: the name pairs with ICommandHandler/IQueryHandler (owner's call)
+#pragma warning disable CA1711 // an interface, not a delegate: the name pairs with IDurableHandler and IJobHandler (owner's call)
 public interface IEventHandler<in TEvent>
 #pragma warning restore CA1711
     where TEvent : IEvent

@@ -45,29 +45,6 @@ public class ImpliedTypedIdPipelineTests
         }
         """;
 
-    private const string Contracts = """
-        using Rask.Cqrs;
-        using Rask.Data;
-
-        namespace Fleet.Garage
-        {
-            public sealed class Vehicle : Aggregate<VehicleId>
-            {
-                private Vehicle() { }
-            }
-        }
-
-        namespace Fleet.Contracts
-        {
-            using Fleet.Garage;
-
-            public sealed record Assign(
-                VehicleId Vehicle,
-                VehicleId? Spare,
-                System.Collections.Generic.List<VehicleId> Fleet) : ICommand<VehicleId>;
-        }
-        """;
-
     private static GeneratorRun RunData(string source) =>
         GeneratorHarness.Run(
             source,
@@ -111,21 +88,6 @@ public class ImpliedTypedIdPipelineTests
 
         Assert.Contains("configurationBuilder.Properties<global::Fleet.Garage.VehicleId>()", registry, StringComparison.Ordinal);
         Assert.Contains("ValueConverter<global::Fleet.Garage.VehicleId, global::System.Guid>", registry, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void A_command_carrying_an_implied_id_has_a_codec_that_compiles()
-    {
-        var run = GeneratorHarness.Run(
-            Contracts,
-            [new Rask.Generators.TypedIdGenerator(), new ValueObjectFactoryGenerator(), new CqrsCodecGenerator()],
-            new Dictionary<string, string> { ["build_property.RaskCqrsCodec"] = "true" },
-            "Rask.Cqrs", "Rask.Cqrs.TestTransport", "Rask.Data", "Rask.Wire", "Microsoft.Extensions.DependencyInjection.Abstractions");
-
-        var errors = run.GeneratedCompileErrors();
-
-        Assert.DoesNotContain(run.Diagnostics, static d => d.Id == "RASK053");
-        Assert.True(errors.Count == 0, string.Join('\n', errors.Take(20)) + "\n" + run.GeneratedSource("__RaskCqrsCodecs"));
     }
 
     [Fact]

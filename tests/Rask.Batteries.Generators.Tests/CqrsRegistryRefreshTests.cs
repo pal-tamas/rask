@@ -22,10 +22,10 @@ public class CqrsRegistryRefreshTests
         using Rask.Cqrs;
         namespace Demo;
 
-        public sealed record Ping : ICommand;
-        public sealed class PingHandler : ICommandHandler<Ping>
+        public sealed record Ping : IEvent;
+        public sealed class Receipt : IDurableHandler<Ping>
         {
-            public Task Handle(Ping command) => Task.CompletedTask;
+            public Task Handle(Ping e) => Task.CompletedTask;
         }
 
         public sealed record Pinged : IEvent;
@@ -47,28 +47,28 @@ public class CqrsRegistryRefreshTests
         Assert.Contains("internal static void RefreshAll()", source, StringComparison.Ordinal);
 
         var refresh = Body(source, "internal static void RefreshAll()");
-        Assert.Contains("(typeof(global::Demo.Ping), global::Rask.Cqrs.GeneratedDispatch.Command<global::Demo.Ping>)", refresh, StringComparison.Ordinal);
+        Assert.Contains("global::Rask.Cqrs.GeneratedDispatch.Durable<global::Demo.Ping, global::Demo.Receipt>", refresh, StringComparison.Ordinal);
         Assert.Contains("(typeof(global::Demo.Pinged), global::Rask.Cqrs.GeneratedDispatch.Publish<global::Demo.Pinged>)", refresh, StringComparison.Ordinal);
     }
 
     [Fact]
-    public void RefreshAll_replaces_both_dispatch_tables_rather_than_upserting_into_them()
+    public void RefreshAll_replaces_both_event_tables_rather_than_upserting_into_them()
     {
         // Sibling of #537 in the two serializer registries, and the same shape of bug: upserts only ever
-        // add or overwrite, so deleting the last handler for a request left its invoker in the table and
-        // dispatch kept succeeding through IL that no longer had a handler behind it. Replacing this
-        // assembly's whole contribution makes a deletion take effect under `rask dev`.
+        // add or overwrite, so deleting the last handler of an event left its invoker in the table and
+        // publishing kept running IL that no longer had a handler behind it. Replacing this assembly's
+        // whole contribution makes a deletion take effect under `rask dev`.
         var source = CqrsGeneratorFixture.Run(OneCommandOneNotification).GeneratedSource(RefreshTargetTypeName);
 
         Assert.Contains(
-            "global::Rask.Cqrs.CqrsRegistry.ReplaceRequests(typeof(__RaskCqrsRegistry), ",
+            "global::Rask.Cqrs.CqrsRegistry.ReplaceDurableHandlers(typeof(__RaskCqrsRegistry), ",
             source,
             StringComparison.Ordinal);
         Assert.Contains(
             "global::Rask.Cqrs.CqrsRegistry.ReplaceEvents(typeof(__RaskCqrsRegistry), ",
             source,
             StringComparison.Ordinal);
-        Assert.DoesNotContain("CqrsRegistry.RegisterRequest(", source, StringComparison.Ordinal);
+        Assert.DoesNotContain("ReplaceRequests", source, StringComparison.Ordinal);
         Assert.DoesNotContain("CqrsRegistry.RegisterEvent(", source, StringComparison.Ordinal);
     }
 

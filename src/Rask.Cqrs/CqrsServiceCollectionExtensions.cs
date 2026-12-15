@@ -10,24 +10,22 @@ namespace Rask.Cqrs;
 public static class CqrsServiceCollectionExtensions
 {
     /// <summary>
-    /// Registers the <see cref="IDispatcher"/> and every source-generated handler discovered in the
-    /// loaded assemblies, plus any pipeline behaviors configured on <see cref="CqrsOptions"/>. Call
-    /// once at startup. Host-agnostic — the same call works on the Rask Server and WASM hosts.
+    /// Registers the <see cref="IDispatcher"/> and every source-generated event handler discovered in the
+    /// loaded assemblies. Call once at startup. Host-agnostic — the same call works on the Rask Server and WASM hosts.
     /// </summary>
     /// <remarks>
     /// <see cref="CqrsOptions"/> reads the <c>Rask:Cqrs</c> configuration section first and then
     /// <paramref name="configure"/>, so code wins. Unlike every other Rask section it is read <b>here, while
-    /// registering</b>: the handler lifetime and the validation switch decide which services exist, and that cannot
-    /// change once the container is built. It comes from the host builder's configuration as it stands at this call —
+    /// registering</b>, like the handlers it adds, which cannot change once the container is built. It comes from the host builder's configuration as it stands at this call —
     /// appsettings, environment variables and user secrets are all loaded by then — and a container that is not a
-    /// host (a test, a browser app) reads none. Pipeline behaviors can only be added in code.
+    /// host (a test, a browser app) reads none.
     /// </remarks>
     public static IServiceCollection AddRaskCqrs(this IServiceCollection services, Action<CqrsOptions>? configure = null)
     {
         ArgumentNullException.ThrowIfNull(services);
 
         // Idempotent: a second call (e.g. a shared library and the app host both register) is a no-op,
-        // so behaviors aren't double-registered and the first call's options win consistently. The
+        // so handlers aren't double-registered and the first call's options win consistently. The
         // execution snapshot is registered by this method alone, so it doubles as the marker.
         if (services.Any(static d => d.ServiceType == typeof(CqrsExecutionOptions)))
         {
@@ -46,10 +44,9 @@ public static class CqrsServiceCollectionExtensions
 
         AddEvents(services, options);
 
-        // Apply the generated handler registrations (populated by [ModuleInitializer]s at module load).
-        CqrsRegistry.ApplyRegistrations(services, options.HandlerLifetime);
-
-        AddBehaviors(services, options);
+        // Apply the generated handler registrations (populated by [ModuleInitializer]s at module load). A handler is
+        // cheap and stateless, so each is transient.
+        CqrsRegistry.ApplyRegistrations(services, ServiceLifetime.Transient);
 
         return services;
     }
@@ -71,35 +68,10 @@ public static class CqrsServiceCollectionExtensions
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IHostedService, DispatcherStart>());
     }
 
-    private static void AddBehaviors(IServiceCollection services, CqrsOptions options)
-    {
-        // Authorization goes on FIRST, so it is the outermost wrapper: a caller who may not send a request
-        // should not learn what is wrong with it.
-        services.Add(new ServiceDescriptor(
-            typeof(IPipelineBehavior<,>), typeof(AuthorizationBehavior<,>), options.HandlerLifetime));
-
-        // Then validation: a request that is not valid should not reach a transaction, a log line saying
-        // it was handled, or the handler. An app that has configured its own behaviors still gets them
-        // inside these, which is the order they would have chosen anyway.
-        if (options.ValidateRequests)
-        {
-            services.Add(new ServiceDescriptor(
-                typeof(IPipelineBehavior<,>), typeof(ValidationBehavior<,>), options.HandlerLifetime));
-        }
-
-        // Apply user-configured behaviors in registration order (first-registered runs outermost).
-        // BehaviorRegistration keeps the [DynamicallyAccessedMembers] annotation on the implementation
-        // type, so this stays trim-safe (no IL2077 on the WASM publish).
-        foreach (var behavior in options.Behaviors)
-        {
-            services.Add(new ServiceDescriptor(behavior.ServiceType, behavior.ImplementationType, options.HandlerLifetime));
-        }
-    }
-
     /// <summary>Reads the <c>Rask:Cqrs</c> section onto <paramref name="options"/>, key by key.</summary>
     /// <remarks>
-    /// Parsed by hand rather than bound: this package runs in the browser too, and four scalars do not warrant putting
-    /// the configuration binder into every WASM bundle that dispatches a message.
+    /// Parsed by hand rather than bound: this package runs in the browser too, and two scalars do not warrant putting
+    /// the configuration binder into every WASM bundle that publishes an event.
     /// </remarks>
     internal static void ApplyConfiguration(CqrsOptions options, IConfiguration? configuration)
     {
@@ -109,11 +81,8 @@ public static class CqrsServiceCollectionExtensions
         }
 
         var section = configuration.GetSection("Rask:Cqrs");
-
-        if (section[nameof(CqrsOptions.HandlerLifetime)] is { Length: > 0 } lifetime)
-        {
-            options.HandlerLifetime = ParseName<ServiceLifetime>(lifetime, nameof(CqrsOptions.HandlerLifetime));
-        }
+        Retired(section, "HandlerLifetime");
+        Retired(section, "ValidateRequests");
 
         if (section[nameof(CqrsOptions.EventPublishStrategy)] is { Length: > 0 } strategy)
         {
@@ -125,10 +94,16 @@ public static class CqrsServiceCollectionExtensions
         {
             options.StopOnFirstEventException = ParseBool(stop, nameof(CqrsOptions.StopOnFirstEventException));
         }
+    }
 
-        if (section[nameof(CqrsOptions.ValidateRequests)] is { Length: > 0 } validate)
+    // A key the retired queries and commands read: left in place it would read as if it still decided something.
+    private static void Retired(IConfigurationSection section, string key)
+    {
+        if (section[key] is { Length: > 0 })
         {
-            options.ValidateRequests = ParseBool(validate, nameof(CqrsOptions.ValidateRequests));
+            throw new InvalidOperationException(
+                $"Rask:Cqrs:{key} is retired with Rask.Cqrs' queries and commands, and nothing reads it any more; delete it "
+                + "from the configuration.");
         }
     }
 

@@ -12,9 +12,9 @@ namespace Rask.Batteries.Generators;
 /// </summary>
 /// <remarks>
 ///     <para>
-///         An interceptor asks <c>RemoteContractRegistry.OffThread</c> where the call goes. On a page in a browser that
+///         An interceptor asks <c>RemoteContractRegistry.HasWorker</c> where the call goes. On a page in a browser that
 ///         is the worker: the carried arguments are put into the method's carrier and sent with its contract. Anywhere
-///         else it is null, and the method runs on the thread pool (<c>OffThreadPool</c>).
+///         else there is none, and the method runs on the thread pool (<c>OffThreadPool</c>).
 ///     </para>
 ///     <para>
 ///         The contract is generated in the calling compilation and named after it, so a library's method called from
@@ -100,10 +100,10 @@ internal static class OffThreadEmitter
         if (codecs)
         {
             var carried = parameters.Where(static p => p.Role == OffThreadRole.Carried).Select(static p => p.Name);
-            sb.AppendLine("            var __worker = global::Rask.Cqrs.RemoteContractRegistry.OffThread;");
-            sb.AppendLine("            if (__worker is not null)");
+            sb.AppendLine("            if (global::Rask.Cqrs.RemoteContractRegistry.HasWorker)");
             sb.AppendLine("            {");
-            sb.Append("                return __worker.Send").Append(typeArgument).Append('(').Append(Calls).Append(".C").Append(index)
+            sb.Append("                return global::Rask.Cqrs.RemoteContractRegistry.SendToWorker").Append(typeArgument).Append('(')
+                .Append(Calls).Append(".C").Append(index)
                 .Append(", new ").Append(Calls).Append(".A").Append(index).Append('(').Append(string.Join(", ", carried)).Append("), ")
                 .Append(token).AppendLine(");");
             sb.AppendLine("            }");
@@ -121,7 +121,7 @@ internal static class OffThreadEmitter
         if (methods.Any(static m => m.CarriesFiles))
         {
             var adapter = new StringBuilder();
-            CqrsCodecGenerator.AppendUploadedFileAdapter(adapter, FileAdapter);
+            OffThreadWire.AppendUploadedFileAdapter(adapter, FileAdapter);
             Indent(sb, adapter.ToString());
         }
 
@@ -212,7 +212,7 @@ internal static class OffThreadEmitter
         {
             { ReturnsFile: true } => "global::Rask.Wire.FileDownload",
             { ResultTypeOf: { } result } => result,
-            _ => "global::Rask.Cqrs.Unit",
+            _ => "void",
         };
 
         sb.Append("internal static readonly global::Rask.Cqrs.RemoteContract C").Append(index).AppendLine(" =");
@@ -220,7 +220,7 @@ internal static class OffThreadEmitter
         sb.AppendLine("    {");
         sb.Append("        MessageType = typeof(").Append(carrier).AppendLine("),");
         sb.Append("        Name = ").Append(wireName).AppendLine(",");
-        sb.Append("        Kind = global::Rask.Cqrs.RemoteMessageKind.").Append(method.ResultType is null ? "VoidCommand" : "Query").AppendLine(",");
+
         sb.Append("        ResultType = typeof(").Append(resultType).AppendLine("),");
         sb.Append("        WriteMessage = static (writer, message, files) => W").Append(messageId).Append("(writer, (").Append(carrier)
             .AppendLine(")message, files),");

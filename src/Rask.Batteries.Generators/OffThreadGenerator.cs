@@ -74,7 +74,7 @@ public sealed class OffThreadGenerator : IIncrementalGenerator
             .Where(static call => call is not null)
             .Collect();
         var naming = context.CompilationProvider.Select(static (compilation, _) =>
-            (Assembly: compilation.AssemblyName ?? "App", Required: CqrsCodecGenerator.RequiredSentence(compilation)));
+            (Assembly: compilation.AssemblyName ?? "App", Required: OffThreadWire.RequiredSentence(compilation)));
         context.RegisterSourceOutput(
             calls.Combine(codecs).Combine(naming),
             static (spc, input) => Emit(spc, input.Left.Left!, input.Left.Right, input.Right.Assembly, input.Right.Required));
@@ -113,7 +113,7 @@ public sealed class OffThreadGenerator : IIncrementalGenerator
             }
             else if (codecs && declaration.WireProblem is { } wire)
             {
-                spc.ReportDiagnostic(Diagnostic.Create(CqrsCodecGenerator.Rask053, declaration.Location, declaration.Key, wire));
+                spc.ReportDiagnostic(Diagnostic.Create(OffThreadWire.Rask053, declaration.Location, declaration.Key, wire));
             }
         }
     }
@@ -219,7 +219,7 @@ public sealed class OffThreadGenerator : IIncrementalGenerator
         }
 
         return codecs && call.Method.WireProblem is { } wire
-            ? Diagnostic.Create(CqrsCodecGenerator.Rask053, call.Location, call.Method.Key, wire)
+            ? Diagnostic.Create(OffThreadWire.Rask053, call.Location, call.Method.Key, wire)
             : null;
     }
 

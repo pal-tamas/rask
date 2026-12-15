@@ -1,21 +1,11 @@
-using System.Diagnostics.CodeAnalysis;
-using Microsoft.Extensions.DependencyInjection;
-
 namespace Rask.Cqrs;
 
 /// <summary>
-/// Configures <c>AddRaskCqrs</c>: the lifetime discovered handlers are registered at, how
-/// events fan out, and the pipeline behaviors (decorators) to apply. Handlers themselves are
-/// discovered by the source generator — you never list them here.
+/// Configures <c>AddRaskCqrs</c>: how an event's handlers run. Handlers themselves are discovered by the source
+/// generator — you never list them here.
 /// </summary>
 public sealed class CqrsOptions
 {
-    /// <summary>
-    /// The <see cref="ServiceLifetime"/> the source-generated handler and the registered behaviors are
-    /// added at. Defaults to <see cref="ServiceLifetime.Transient"/> (handlers are cheap and stateless).
-    /// </summary>
-    public ServiceLifetime HandlerLifetime { get; set; } = ServiceLifetime.Transient;
-
     /// <summary>How an event's handlers are run. Defaults to <see cref="EventPublishStrategy.Sequential"/>.</summary>
     public EventPublishStrategy EventPublishStrategy { get; set; } = EventPublishStrategy.Sequential;
 
@@ -26,87 +16,12 @@ public sealed class CqrsOptions
     /// </summary>
     public bool StopOnFirstEventException { get; set; } = true;
 
-    /// <summary>
-    ///     Whether every dispatched request is validated before its handler runs — its
-    ///     <c>System.ComponentModel.DataAnnotations</c> attributes, any <c>AbstractValidator&lt;T&gt;</c>
-    ///     written for it, and any <see cref="IRequestValidator{TRequest}" /> registered for it.
-    ///     <see langword="true" /> by default.
-    ///     <para>
-    ///         An app hosted by the <c>Rask</c> package says this as
-    ///         <c>Rask:Cqrs:ValidateRequests=false</c>.
-    ///     </para>
-    /// </summary>
-    public bool ValidateRequests { get; set; } = true;
-
-    internal List<BehaviorRegistration> Behaviors { get; } = [];
-
-    /// <summary>
-    /// Registers an <b>open-generic</b> <see cref="IPipelineBehavior{TRequest, TResult}"/> that wraps
-    /// every request — the common case for cross-cutting logging/validation. Behaviors run in
-    /// registration order (first-registered is outermost).
-    /// </summary>
-    /// <param name="openBehaviorType">An open generic type definition implementing <c>IPipelineBehavior&lt;,&gt;</c>.</param>
-    public CqrsOptions AddOpenBehavior(
-        [DynamicallyAccessedMembers(
-            DynamicallyAccessedMemberTypes.Interfaces | DynamicallyAccessedMemberTypes.PublicConstructors)]
-        Type openBehaviorType)
-    {
-        ArgumentNullException.ThrowIfNull(openBehaviorType);
-        if (!openBehaviorType.IsGenericTypeDefinition || openBehaviorType.GetGenericArguments().Length != 2)
-        {
-            throw new ArgumentException(
-                $"'{openBehaviorType}' must be an open generic type with two type parameters, e.g. typeof(MyBehavior<,>).",
-                nameof(openBehaviorType));
-        }
-
-        if (!ImplementsOpenPipelineBehavior(openBehaviorType))
-        {
-            throw new ArgumentException(
-                $"'{openBehaviorType}' must implement IPipelineBehavior<TRequest, TResult>.",
-                nameof(openBehaviorType));
-        }
-
-        Behaviors.Add(new BehaviorRegistration(typeof(IPipelineBehavior<,>), openBehaviorType));
-        return this;
-    }
-
-    /// <summary>
-    /// Registers a <b>closed</b> <see cref="IPipelineBehavior{TRequest, TResult}"/> that wraps only the
-    /// given request/result pair. Behaviors run in registration order (first-registered is outermost).
-    /// </summary>
-    public CqrsOptions AddBehavior<TRequest, TResult,
-        [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] TImplementation>()
-        where TImplementation : class, IPipelineBehavior<TRequest, TResult>
-    {
-        Behaviors.Add(new BehaviorRegistration(typeof(IPipelineBehavior<TRequest, TResult>), typeof(TImplementation)));
-        return this;
-    }
-
     internal void Validate()
     {
-        if (!Enum.IsDefined(HandlerLifetime))
-        {
-            throw new InvalidOperationException($"{nameof(HandlerLifetime)} has an invalid value: {HandlerLifetime}.");
-        }
-
         if (!Enum.IsDefined(EventPublishStrategy))
         {
             throw new InvalidOperationException(
                 $"{nameof(EventPublishStrategy)} has an invalid value: {EventPublishStrategy}.");
         }
-    }
-
-    private static bool ImplementsOpenPipelineBehavior(
-        [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.Interfaces)] Type openBehaviorType)
-    {
-        foreach (var i in openBehaviorType.GetInterfaces())
-        {
-            if (i.IsGenericType && i.GetGenericTypeDefinition() == typeof(IPipelineBehavior<,>))
-            {
-                return true;
-            }
-        }
-
-        return false;
     }
 }

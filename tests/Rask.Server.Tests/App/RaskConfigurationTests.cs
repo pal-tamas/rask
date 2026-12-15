@@ -59,12 +59,24 @@ public sealed class RaskConfigurationTests
     }
 
     [Fact]
-    public void Request_validation_can_be_turned_off_in_configuration_while_the_battery_is_on()
+    public void The_check_a_jobs_payload_passes_at_enqueue_is_wired()
     {
-        // The wiring used to assign ValidateRequests from the battery in a callback, and a callback is code, which
-        // beats configuration — so the setting was read and then silently overwritten.
-        Assert.True(HasValidationBehavior(settings: null));
-        Assert.False(HasValidationBehavior(new() { ["Rask:Cqrs:ValidateRequests"] = "false" }));
+        var app = CreateApp(settings: null);
+
+        Build(app);
+
+        Assert.Contains(app.Services, static d => d.ServiceType == typeof(IPayloadValidator));
+    }
+
+    [Fact]
+    public void A_key_only_the_retired_request_validation_read_refuses_the_app_naming_it()
+    {
+        var app = CreateApp(new() { ["Rask:Cqrs:ValidateRequests"] = "false" });
+
+        var refused = Record.Exception(() => Build(app));
+
+        Assert.NotNull(refused);
+        Assert.Contains("Rask:Cqrs:ValidateRequests is retired", refused.ToString(), StringComparison.Ordinal);
     }
 
     private static Microsoft.EntityFrameworkCore.Migrations.IMigrationsSqlGenerator AppMigrationsSqlGenerator(
@@ -78,14 +90,10 @@ public sealed class RaskConfigurationTests
             .GetService<Microsoft.EntityFrameworkCore.Migrations.IMigrationsSqlGenerator>(db);
     }
 
-    private static bool HasValidationBehavior(Dictionary<string, string?>? settings)
+    private static void Build(RaskApp app)
     {
-        var app = CreateApp(settings);
         app.Services.AddDbContextFactory<ConfiguredDbContext>(o => o.UseSqlite("Data Source=:memory:"));
         app.Build<MinimalApp>();
-
-        return app.Services.Any(d => d.ServiceType == typeof(Rask.Cqrs.IPipelineBehavior<,>)
-            && d.ImplementationType is { Name: "ValidationBehavior`2" });
     }
 
     private static RaskApp CreateApp(Dictionary<string, string?>? settings) =>

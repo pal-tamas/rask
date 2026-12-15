@@ -31,6 +31,18 @@ belongs to and in the CHANGELOG's *Unreleased* section until the next release sh
 | `Notify` | Inject `IDispatcher` where one is to hand. |
 | `IBroadcast` / `Topic<T>` | An event is the message: `IDispatcher.Publish(event)` runs its `IEventHandler`s and reads again every open query that hears it (`.On<T>()`). See [Queries and commands](query.md#a-query). |
 | `IOutboxEvent`, `RaskDataOptions.DispatchDomainEventsInProcess` | `IEventHandler<T>` runs in memory after the commit; `IDurableHandler<T>` gets its own outbox row in the same transaction. See [the outbox](outbox.md). |
+| `IQuery<T>` + `IQueryHandler<TQuery, T>`, `dispatcher.Query(…)` / `Dispatcher.Query(…)` | A read at the call site: `Query<Order?> Order => Query(() => Orders.Find(id));`, or the aggregate's read face. See [queries](query.md). |
+| `ICommand` / `ICommand<T>` + `ICommandHandler<…>`, `dispatcher.Send(…)` / `Dispatcher.Send(…)` | The aggregate's entry: `await Supply.Add(form);` (on a page `Command(() => Supply.Add(form))`). An outside caller posts to a plain [minimal API](http-endpoints.md) that calls the entry. |
+| `ICommandHandler<TJob>` over a job | `IJobHandler<TJob>` (RASK349's quick-fix writes it). See [jobs](jobs.md). |
+| `IPipelineBehavior<,>`, `RequestHandler<T>`, `CqrsOptions.AddBehavior` / `AddOpenBehavior` | Nothing: there is no request pipeline. Delete them. |
+| `ValidationBehavior`, `IRequestValidator<T>`, `IRemoteRequestValidator`, `CqrsOptions.ValidateRequests`, `Rask:Cqrs:ValidateRequests` | The rule on the value object, the aggregate's `Saving()` or a unique index — every save asks it. A job's payload is still checked at `Jobs.Enqueue` by its attributes and `AbstractValidator<T>`. See [validation](validation.md#a-writes-rules-are-the-domains). |
+| `CqrsOptions.HandlerLifetime`, `Rask:Cqrs:HandlerLifetime` | Nothing: an event handler is transient. The key refuses to start the app — delete it. |
+| `RequestValidationError` (public) | Internal; `UnprocessableContent.Failures` / `Errors` carry what was refused. |
+| `Unit` | Nothing: a method that answers nothing returns `Task`. |
+| `IPolicyEvaluator`, `IDispatchPrincipal` | Rask.Core's authorization: `user.IsAuthorized(…)`, `[Authorize]` on an entry. A job handler's `[Authorize]` still decides who sees its work on the bell. |
+| `[RaskCqrsTransport]`, `IRemoteDispatch`, remote publish | A plain minimal API (`MapGet`/`MapPost`), called with an `HttpClient`. |
+| `[LocalOnly]` | Nothing: nothing crosses a process, every event is local. RASK349's quick-fix deletes the attribute. |
+| `Test.Refuses(() => Dispatcher.Send(new AddSupply(form)))` | `Test.Refuses(() => Supply.Add(form))` |
 
 ## Data
 

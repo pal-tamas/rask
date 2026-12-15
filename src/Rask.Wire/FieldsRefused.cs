@@ -1,4 +1,3 @@
-using Rask.Cqrs;
 using Rask.Wire;
 
 namespace Rask;

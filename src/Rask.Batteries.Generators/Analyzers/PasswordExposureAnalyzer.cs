@@ -8,14 +8,14 @@ using Rask.Generators.Shared;
 namespace Rask.Batteries.Generators.Analyzers;
 
 /// <summary>
-///     RASK176 — a query's or a command's result, a subscription's item or an event carries a value object declared from
-///     <c>Rask.Values.Password</c> or <c>Rask.Values.Secret</c> outward.
+///     RASK176 — an event carries a value object declared from <c>Rask.Values.Password</c> or <c>Rask.Values.Secret</c>
+///     outward.
 /// </summary>
 /// <remarks>
-///     A password or a secret comes in — from a form, a command — and is stored as its hash or its ciphertext; it is never
-///     sent back. Found however deep it sits — a nested record of the result, a list of them. A command that takes one
-///     (<c>record SignIn(SignInPassword Password) : ICommand&lt;Token&gt;</c>) is what it is for, and not reported. An
-///     aggregate that holds one stores it as its hash or ciphertext (RASK175, which refused that, is retired).
+///     A password or a secret comes in — from a form, an entry's argument — and is stored as its hash or its ciphertext;
+///     it is never sent on. Found however deep it sits — a nested record of the event, a list of them. A record that takes
+///     one in is what it is for, and not reported. An aggregate that holds one stores it as its hash or ciphertext
+///     (RASK175, which refused that, is retired).
 /// </remarks>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class PasswordExposureAnalyzer : DiagnosticAnalyzer
@@ -25,14 +25,14 @@ public sealed class PasswordExposureAnalyzer : DiagnosticAnalyzer
 
     private static readonly DiagnosticDescriptor Rask176 = new(
         "RASK176",
-        "A password or a secret is sent back",
-        "'{0}' sends '{1}' back through '{2}' — a password or a secret comes in, and is never part of a result, an item or an event",
+        "An event carries a password or a secret",
+        "'{0}' sends '{1}' outward through '{2}' — a password or a secret comes in, and is never part of an event",
         DiagnosticHelp.Category,
         DiagnosticSeverity.Error,
         isEnabledByDefault: true,
-        description: "A value object declared from Rask.Values.Password or Rask.Values.Secret comes in: a form or a command "
-                     + "brings it to the server, which stores its hash or its ciphertext. A query's or a command's result, a subscription's item and an event are written "
-                     + "outward — to the browser, a log, another service — so none of them may hold one.",
+        description: "A value object declared from Rask.Values.Password or Rask.Values.Secret comes in: a form brings it to "
+                     + "the server, which stores its hash or its ciphertext. An event is written outward — to every page that "
+                     + "hears it, the outbox, a log — so it may not hold one.",
         helpLinkUri: DiagnosticHelp.Link("RASK176"));
 
     /// <inheritdoc />
@@ -46,7 +46,7 @@ public sealed class PasswordExposureAnalyzer : DiagnosticAnalyzer
         context.RegisterSymbolAction(AnalyzeMessage, SymbolKind.NamedType);
     }
 
-    // RASK176: what a message sends outward — a result, an item, an event itself — that reaches a password.
+    // RASK176: an event, which is sent outward, that reaches a password or a secret.
     private static void AnalyzeMessage(SymbolAnalysisContext context)
     {
         var type = (INamedTypeSymbol)context.Symbol;
@@ -60,30 +60,13 @@ public sealed class PasswordExposureAnalyzer : DiagnosticAnalyzer
         }
     }
 
-    // The types a message writes outward, with the interface that says so.
+    // The type an event writes outward — itself — with the interface that says so.
     private static IEnumerable<(ITypeSymbol Outward, string Through)> Outward(INamedTypeSymbol type)
     {
-        if (type.TypeKind == TypeKind.Interface)
+        if (type.TypeKind != TypeKind.Interface &&
+            type.AllInterfaces.Any(static i => i.MetadataName is "IEvent" && i.ContainingNamespace?.ToDisplayString() is Cqrs))
         {
-            yield break;
-        }
-
-        foreach (var @interface in type.AllInterfaces)
-        {
-            if (@interface.ContainingNamespace?.ToDisplayString() is not Cqrs)
-            {
-                continue;
-            }
-
-            switch (@interface.MetadataName)
-            {
-                case "IQuery`1" or "ICommand`1":
-                    yield return (@interface.TypeArguments[0], @interface.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat));
-                    break;
-                case "IEvent":
-                    yield return (type, "IEvent");
-                    break;
-            }
+            yield return (type, "IEvent");
         }
     }
 

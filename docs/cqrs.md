@@ -1,16 +1,15 @@
-# CQRS (`Rask.Cqrs`)
+# Events (`Rask.Cqrs`)
 
-`Rask.Cqrs` is an opt-in, **source-generated** CQRS/mediator. You define messages — queries, commands
-and events — and their handlers, then dispatch through `IDispatcher`. The generator wires every
-handler at compile time, so dispatch does **no runtime reflection and no assembly scanning**. That is
-the whole point: it publishes clean under the WASM/AOT trimmer, where a reflection-based mediator
-cannot. It is standalone — it depends only on the `Microsoft.Extensions` DI, configuration and hosting
-abstractions plus `Rask.Wire` (the codec primitives), and works in any .NET app, not just Rask.
+`Rask.Cqrs` publishes **events**: you define an `IEvent` record and the code that hears it, and every handler is
+wired by a source generator at compile time, so publishing does **no runtime reflection and no assembly scanning**.
+It publishes clean under the WASM/AOT trimmer. It is standalone — it depends only on the `Microsoft.Extensions` DI,
+configuration and hosting abstractions plus `Rask.Wire` — and works in any .NET app, not just Rask.
 
-> **A write is an aggregate's own operation** ([domain modelling](domain.md)): a page calls its entry
-> (`Supply.Update(id, version, …)`), and a domain event is `Raise`d by the aggregate and published by its save. A
-> command is what an outside caller sends for it ([a minimal API](http-endpoints.md)), and its handler is one line —
-> it calls the operation and decides nothing. There is no service layer in between.
+> **Queries and commands are retired.** A read is a `Query(() => …)` at the call site or a read face
+> ([queries](query.md)); a write is the aggregate's entry (`Supply.Add(form)`, [domain modelling](domain.md)), or a
+> page's `Command(() => …)`; an outside caller uses a plain [minimal API](http-endpoints.md). `IQuery`, `ICommand`,
+> their handlers, `Dispatcher.Query`/`Send`, pipeline behaviors and request validators are gone, and RASK349 names
+> the replacement wherever the old shape is still written ([upgrading.md](upgrading.md)).
 
 > Included in [`Rask.Server`](../README.md) and [`Rask.Wasm`](../README.md) — nothing to install. A `RaskApp` always has
 > it; a WebAssembly host that does without it says so:
@@ -19,55 +18,20 @@ abstractions plus `Rask.Wire` (the codec primitives), and works in any .NET app,
 > host.Configure(c => c.Cqrs.Off());
 > ```
 
-## The four message shapes
+## Register and publish
 
-| Interface | Meaning | Handler | Returns |
-| --- | --- | --- | --- |
-| `IQuery<TResult>` | read, no side effects | `IQueryHandler<TQuery, TResult>` | `TResult` |
-| `ICommand` | write, no value | `ICommandHandler<TCommand>` | — |
-| `ICommand<TResult>` | write, returns a value | `ICommandHandler<TCommand, TResult>` | `TResult` |
-| `IEvent` | event, fanned out to many | `static Task On(TEvent e, …)` | — |
-
-```csharp
-public sealed record GetCounterState : IQuery<CounterState>;
-
-public sealed class GetCounterStateHandler(CounterStore store)
-    : IQueryHandler<GetCounterState, CounterState>
-{
-    public Task<CounterState> Handle(GetCounterState query) =>
-        Task.FromResult(new CounterState(store.Count, store.Log));
-}
-```
-
-## Register and dispatch
-
-Call `AddRaskCqrs` once at startup. It is **host-agnostic** — the same call works on the Rask Server
-and WASM hosts (the dispatcher captures the per-session scope on Server, the root scope on WASM), so
-you never split registration per host. All discovered handlers are registered for you; you never list
-them.
+Call `AddRaskCqrs` once at startup. It is **host-agnostic** — the same call works on the Rask Server and WASM hosts —
+and every discovered handler is registered for you; you never list them.
 
 ```csharp
 builder.Services.AddRaskCqrs();
 ```
 
-Inject `IDispatcher` and say which of the three things you are doing: `Query` asks for data,
-`Send` tells the system to do something, `Publish` announces that something happened. The
-result type is inferred from the message, so you never state it.
+`Dispatcher.Publish` announces that something happened, from anywhere — a page, a handler, a hosted service — with
+nothing injected:
 
 ```csharp
-public sealed partial class CounterView(IDispatcher dispatcher) : Component
-{
-    private CounterState _view = new(0, []);
-
-    protected override async Task OnMount() =>
-        _view = await dispatcher.Query(new GetCounterState(), CancellationToken);
-
-    private async Task Increment()
-    {
-        await dispatcher.Send(new IncrementCounter(1), CancellationToken); // ICommand<int>
-        _view = await dispatcher.Query(new GetCounterState(), CancellationToken);
-    }
-}
+await Dispatcher.Publish(new CounterIncremented(value));
 ```
 
 ## Events
@@ -81,14 +45,12 @@ order, so don't depend on it, and an event with no handlers reaches only the ope
 ([below](#refreshing-a-page-on-an-event)).
 
 ```csharp
-public sealed class IncrementCounterHandler(CounterStore store, IDispatcher dispatcher)
-    : ICommandHandler<IncrementCounter, int>
+public static class CounterLog
 {
-    public async Task<int> Handle(IncrementCounter command)
+    static Task On(CounterIncremented e, ILogger<CounterIncremented> log)
     {
-        var value = store.IncrementBy(command.By);
-        await dispatcher.Publish(new CounterIncremented(value));
-        return value;
+        log.LogInformation("counter at {Value}", e.Value);
+        return Task.CompletedTask;
     }
 }
 ```
@@ -141,64 +103,12 @@ a durable handler runs in memory like any other.
 A page does not subscribe to an event: the query it reads names the events it reloads on (`.On<E>()`), and
 `Publish` reloads every open query that does. See [Queries and commands](query.md).
 
-## Who may send it
+## Configuration
 
-`[Authorize]` on a handler holds wherever the request comes from: a page's in-process dispatch or a job.
-
-```csharp
-[Authorize(Roles = "admin")]
-public sealed class PurgeLogsHandler : ICommandHandler<PurgeLogs> { /* … */ }
-
-try
-{
-    await Dispatcher.Send(new PurgeLogs());
-}
-catch (Forbidden) when (User.Current is null)
-{
-    Routes.LoginPage().Go();
-}
-```
-
-A caller the handler does not admit gets a `Forbidden` before validation runs — an endpoint answers 403, or 401 when
-nobody was signed in, and a page's handler shows the forbidden sentence in a toast — so they do not learn so they do not learn
-what was wrong with a request they could not send. `[AllowAnonymous]` is never checked. Work that is nobody's —
-a job, a durable handler, a hosted service — runs as the system and is not checked either; the check that
-matters there was made when the user's own request enqueued it.
-
-The attribute is read at compile time, so it has to be `[Authorize]` itself, on the handler class or a base
-class. One that derives from `AuthorizeAttribute`, or sits on the `Handle` method, is a build error
-([RASK101](diagnostics.md#rask101)) rather than a check that silently never runs.
-
-## Pipeline behaviors (decorators)
-
-Behaviors are the extension point for cross-cutting concerns — logging, transactions, caching. You
-implement `IPipelineBehavior<TRequest, TResult>` and register it.
-
-`Rask.Cqrs` ships **one**: a `ValidationBehavior` registered outermost, which rejects an invalid
-request before its handler runs. See [validation.md](validation.md#requests). Behaviors run as an onion in **registration order** (first-registered is outermost); call `next`
-to continue or return without it to short-circuit. A void `ICommand` flows through as `TResult = Unit`,
-so one behavior shape covers everything.
-
-```csharp
-public sealed class DispatchLogBehavior<TRequest, TResult>(ILogger<DispatchLogBehavior<TRequest, TResult>> log)
-    : IPipelineBehavior<TRequest, TResult>
-{
-    public Task<TResult> Handle(TRequest request, RequestHandler<TResult> next)
-    {
-        log.LogInformation("dispatch {Request}", typeof(TRequest).Name);
-        return next();
-    }
-}
-
-// register: open-generic wraps every request, closed wraps one request/result pair
-builder.Services.AddRaskCqrs(o => o.AddOpenBehavior(typeof(DispatchLogBehavior<,>)));
-```
-
-Behaviors are code. The dispatcher's plain switches — `HandlerLifetime`, `EventPublishStrategy`,
-`StopOnFirstEventException`, `ValidateRequests` — can also be set in `Rask:Cqrs` in
-`appsettings.json`, and the callback runs after them. Unlike every other Rask section, `Rask:Cqrs` is read
-while `AddRaskCqrs` itself runs, because those switches decide which services get registered; it comes from
-the host builder's configuration, so a container that is not a host reads none.
+`EventPublishStrategy` and `StopOnFirstEventException` can also be set in `Rask:Cqrs` in `appsettings.json`, and the
+`AddRaskCqrs(o => …)` callback runs after them. `Rask:Cqrs` is read while `AddRaskCqrs` itself runs; it comes from the
+host builder's configuration, so a container that is not a host reads none. `Rask:Cqrs:HandlerLifetime` and
+`Rask:Cqrs:ValidateRequests` are retired with the requests and refuse to start the app — delete them.
 
 ## Off the page's thread — `[OffThread]`
 
@@ -230,8 +140,8 @@ a service — `HttpClient` (on the page's origin), `ILogger<T>`, `ILoggerFactory
 value the page passed stays behind; every other parameter is **carried**. A trailing `CancellationToken` is the call's
 cancellation and is never carried. On the server, every argument is the one the caller passed.
 
-**Arguments are checked on both sides.** Before the call leaves the page, each record or class argument goes to the
-page's validators, as a request would ([validation](validation.md#an-offthread-call-is-checked-before-it-leaves)); a
+**Arguments are checked on both sides.** Before the call leaves the page, each record or class argument is checked by
+its DataAnnotations and its `AbstractValidator<T>` ([validation](validation.md#an-offthread-call-is-checked-before-it-leaves)); a
 value object argument is read in the worker through its `Create`, so one its rules refuse — or a non-`?` argument
 left `null` — never reaches the method: the call fails with an `UnprocessableContent` naming the parameter.
 
@@ -269,20 +179,12 @@ What it costs, measured on a Release publish in Chromium: the two scripts are 1.
 when the first `[OffThread]` call is made; the worker answers its first call about 229 ms later and holds about 38 MB
 of WebAssembly memory beside the page's 46 MB — [`docs/spa.md`](spa.md#work-off-the-pages-thread).
 
-### `[LocalOnly]`
-
-Keeps a message off the wire entirely, and on an **interface** covers a whole family of messages at once. A domain event
-that only its own process may publish is marked `[LocalOnly]`. A job needs none: `IJob` is no `ICommand`
-([jobs.md](jobs.md)), so it never had a wire codec to keep it from.
-
 ### Wire codecs, and RASK053
 
-What an [`[OffThread]`](#off-the-pages-thread--offthread) call carries to its worker, or a third-party transport
-(an assembly marked `[assembly: RaskCqrsTransport]`) to another process, is written by **source-generated**
+What an [`[OffThread]`](#off-the-pages-thread--offthread) call carries to its worker is written by **source-generated**
 `Utf8JsonWriter`/`Utf8JsonReader` codecs, not reflection, so it publishes clean under the WASM/AOT trimmer.
-**RASK053** reports a message, argument or result shape that has no wire encoding. Codecs are generated only for an
-`[OffThread]` call or for a compilation that references a transport, so an app using `Rask.Cqrs` in-process is
-unconstrained. Rask ships no HTTP transport: a browser front end or an outside caller uses the
+**RASK053** reports an argument or result shape that has no wire encoding. Codecs are generated only for an
+`[OffThread]` call. Nothing else crosses a process through Rask.Cqrs: an outside caller uses a
 [minimal API](http-endpoints.md).
 
 **A contract carries what the domain holds.** A `record struct` is a member like a record class. A one-value
@@ -293,7 +195,8 @@ data, not like its wrappers:
 public sealed partial record DriverName(string Value) : Text(Value, MaxLength: 1000);
 public readonly partial record struct VehicleId(int Value);
 
-public sealed record AssignDriver(VehicleId Vehicle, DriverName Driver, KmRange Km) : ICommand<VehicleId>;
+[OffThread]
+public static Task<VehicleId> Assign(VehicleId vehicle, DriverName driver, KmRange km) => …;
 // {"vehicle":42,"driver":"ABC-123","km":{"start":10,"end":20}}
 ```
 
@@ -302,15 +205,12 @@ public sealed record AssignDriver(VehicleId Vehicle, DriverName Driver, KmRange 
   a `string`, a number, an enum, …) are their value. A record struct of several values, a `Range`, and a value
   object of several members are an object of their members.
 - **A value object is read through its generated `Create`, and the receiving side checks it.** What arrives is
-  untrusted, so the codec reads every value object in a command, query or event through its rules:
-  one they refuse never reaches the handler — the request is answered `422` ("Validation failed") with every
-  refusal under the field it was read at (`Driver.Name`, `Seats[1].Driver`, `Reserves[night]`), which a form shows
-  where it belongs. A member declared without `?` — a value object, a record, a `string`, a list — that the
-  message leaves out or sends as `null` is refused the same way, with the sentence a form's required field says;
-  a member declared `?` stays null. A handler is never given a value its rules refuse, so it need not ask them again. The
-  **sending side** reads what comes back — a result — inside the loading scope a row read
-  from the database is built in: a value stored before a rule was tightened still reaches the page. A typed id is
-  built with its constructor.
+  untrusted, so the worker reads every value object in the arguments through its rules: one they refuse never reaches
+  the method — the call fails with an `UnprocessableContent` with every refusal under the field it was read at
+  (`Driver.Name`, `Seats[1].Driver`, `Reserves[night]`). A member declared without `?` that is left out or sent as
+  `null` is refused the same way, with the sentence a form's required field says; a member declared `?` stays null.
+  The page reads what comes back — a result — inside the loading scope a row read from the database is built in.
+  A typed id is built with its constructor.
 - A one-value record **class** that is not a value object keeps its object shape (`{"text":"…"}`), as before.
 
 An app's own [HTTP endpoint](http-endpoints.md) reads and writes with System.Text.Json: a one-value value object is
@@ -320,16 +220,11 @@ a `Password` keeps its object form.
 
 ## Diagnostics
 
-The generator validates your handlers at compile time:
-
-- **RASK028** (error) — a query or command has more than one handler; dispatch would be ambiguous.
-- **RASK029** (warning) — a handler is an open generic or has no public constructor, so it can't be
+- **RASK029** (warning) — an event handler is an open generic or has no public constructor, so it can't be
   registered and is skipped.
 - **RASK123** (error) — an `[OffThread]` method cannot run in a Web Worker (see
   [above](#off-the-pages-thread--offthread)).
-
-A request with **no** handler is not a compile error (the handler may live in another assembly) — it
-throws a clear `InvalidOperationException` at dispatch time.
+- **RASK349** (error) — a retired query, command, pipeline or transport shape; the message names what replaces it.
 
 ## Limitations
 
@@ -341,21 +236,18 @@ trim-safe:
   separate library that nothing touches before `AddRaskCqrs()`, they won't be registered. In practice a
   Rask app already uses types from its handler assemblies at startup; if yours doesn't, reference
   any type from that assembly (or keep handlers in the app assembly).
-- **One handler per query/command, app-wide.** RASK028 catches duplicates within a compilation. Two
-  handlers for the *same* request type in *different* assemblies aren't diagnosed (no whole-program
-  view) — keep each query/command's handler unique across the whole app.
 - **Events match the concrete published type.** There is no base-type/polymorphic fan-out
   (that would need runtime type-hierarchy reflection). Declare a handler for the exact `IEvent`
   type you publish.
 
 ## Trimming
 
-Every handler's constructor is preserved with a generated `[DynamicDependency]`, and dispatch is a
+Every handler's constructor is preserved with a generated `[DynamicDependency]`, and publishing is a
 compile-time closed-generic map, so a WASM app using `Rask.Cqrs` publishes with **zero IL warnings**.
 
 ## Testing
 
-Handlers are plain classes — unit-test them directly, no dispatcher required. To test wiring, register
-`AddRaskCqrs` into a `ServiceCollection`, build the provider, and dispatch. See
+Handlers are plain code — unit-test them directly. To test wiring, register `AddRaskCqrs` into a `ServiceCollection`,
+build the provider, and publish; `Events.Fake()` records what a test published instead ([testing.md](testing.md)). See
 [`tests/Rask.Cqrs.Tests`](../tests/Rask.Cqrs.Tests) and the generator tests in
 [`tests/Rask.Batteries.Generators.Tests`](../tests/Rask.Batteries.Generators.Tests).

@@ -10,39 +10,29 @@ public sealed class CqrsDispatchGeneratorTests
         """;
 
     [Fact]
-    public void Emits_registry_and_invoker_for_a_query_handler()
+    public void Emits_registry_and_invoker_for_an_event_handler()
     {
         var run = CqrsGeneratorFixture.Run(Preamble + """
-            public sealed record GetValue(int Id) : IQuery<string>;
-            public sealed class GetValueHandler : IQueryHandler<GetValue, string>
+            public sealed record Placed(int Id) : IEvent;
+            public sealed class PlacedHandler : IEventHandler<Placed>
             {
-                public Task<string> Handle(GetValue query) => Task.FromResult("v");
+                public Task Handle(Placed e) => Task.CompletedTask;
             }
             """);
 
         Assert.Empty(run.GeneratedCompileErrors());
         var source = run.GeneratedSource("__RaskCqrsRegistry");
         Assert.Contains("[global::System.Runtime.CompilerServices.ModuleInitializer]", source);
-        Assert.Contains("(typeof(global::Demo.GetValue), global::Rask.Cqrs.GeneratedDispatch.Query<global::Demo.GetValue, string>)", source);
+        Assert.Contains("(typeof(global::Demo.Placed), global::Rask.Cqrs.GeneratedDispatch.Publish<global::Demo.Placed>)", source);
         Assert.Contains("DynamicDependency", source);
-        Assert.Contains("typeof(global::Demo.GetValueHandler)", source);
-        Assert.Contains("global::Rask.Cqrs.IQueryHandler<global::Demo.GetValue, string>", source);
+        Assert.Contains("typeof(global::Demo.PlacedHandler)", source);
+        Assert.Contains("global::Rask.Cqrs.IEventHandler<global::Demo.Placed>", source);
     }
 
     [Fact]
-    public void Every_handler_is_registered_as_a_library_method_group_and_no_invoker_body_is_written()
+    public void Every_handler_is_registered_as_a_library_method_group_and_no_request_table_is_written()
     {
         var run = CqrsGeneratorFixture.Run(Preamble + """
-            public sealed record GetValue(int Id) : IQuery<string?>;
-            public sealed class GetValueHandler : IQueryHandler<GetValue, string?>
-            {
-                public Task<string?> Handle(GetValue query) => Task.FromResult<string?>("v");
-            }
-            public sealed record Rename(string Name) : ICommand<int>;
-            public sealed class RenameHandler : ICommandHandler<Rename, int>
-            {
-                public Task<int> Handle(Rename command) => Task.FromResult(1);
-            }
             public sealed record Placed(int Id) : IEvent;
             public sealed class PlacedHandler : IEventHandler<Placed>
             {
@@ -53,10 +43,10 @@ public sealed class CqrsDispatchGeneratorTests
         var source = run.GeneratedSource("__RaskCqrsRegistry");
 
         Assert.Empty(run.GeneratedCompileErrors());
-        Assert.Contains("global::Rask.Cqrs.GeneratedDispatch.Query<global::Demo.GetValue, string?>", source, StringComparison.Ordinal);
-        Assert.Contains("global::Rask.Cqrs.GeneratedDispatch.Command<global::Demo.Rename, int>", source, StringComparison.Ordinal);
         Assert.Contains("global::Rask.Cqrs.GeneratedDispatch.Publish<global::Demo.Placed>", source, StringComparison.Ordinal);
         Assert.DoesNotContain("private static global::System.Threading.Tasks.Task __", source, StringComparison.Ordinal);
+        Assert.DoesNotContain("ReplaceRequests", source, StringComparison.Ordinal);
+        Assert.DoesNotContain("ReplaceAuthorization", source, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -124,48 +114,6 @@ public sealed class CqrsDispatchGeneratorTests
     }
 
     [Fact]
-    public void A_handlers_authorize_is_recorded_for_local_dispatch_and_allow_anonymous_is_not()
-    {
-        var run = CqrsGeneratorFixture.Run(Preamble + """
-            public sealed class AuthorizeAttribute : System.Attribute { public string? Roles { get; set; } }
-            public sealed class AllowAnonymousAttribute : System.Attribute;
-            public sealed record Wipe : ICommand;
-            [Authorize(Roles = "admin")]
-            public sealed class WipeHandler : ICommandHandler<Wipe>
-            {
-                public Task Handle(Wipe command) => Task.CompletedTask;
-            }
-            public sealed record Peek : ICommand;
-            [Authorize, AllowAnonymous]
-            public sealed class PeekHandler : ICommandHandler<Peek>
-            {
-                public Task Handle(Peek command) => Task.CompletedTask;
-            }
-            """);
-
-        Assert.Empty(run.GeneratedCompileErrors());
-        var source = run.GeneratedSource("__RaskCqrsRegistry");
-        Assert.Contains("(typeof(global::Demo.Wipe), new global::Rask.Cqrs.RequestAuthorization(new string[] { \"admin\" }, new string[] {  })),", source);
-        Assert.DoesNotContain("(typeof(global::Demo.Peek), new global::Rask.Cqrs.RequestAuthorization", source);
-    }
-
-    [Fact]
-    public void Emits_unit_result_for_a_void_command()
-    {
-        var run = CqrsGeneratorFixture.Run(Preamble + """
-            public sealed record DoIt : ICommand;
-            public sealed class DoItHandler : ICommandHandler<DoIt>
-            {
-                public Task Handle(DoIt command) => Task.CompletedTask;
-            }
-            """);
-
-        Assert.Empty(run.GeneratedCompileErrors());
-        var source = run.GeneratedSource("__RaskCqrsRegistry");
-        Assert.Contains("(typeof(global::Demo.DoIt), global::Rask.Cqrs.GeneratedDispatch.Command<global::Demo.DoIt>)", source);
-    }
-
-    [Fact]
     public void Emits_notification_fanout()
     {
         var run = CqrsGeneratorFixture.Run(Preamble + """
@@ -187,32 +135,14 @@ public sealed class CqrsDispatchGeneratorTests
     }
 
     [Fact]
-    public void RASK028_reports_ambiguous_handler()
-    {
-        var run = CqrsGeneratorFixture.Run(Preamble + """
-            public sealed record GetValue : IQuery<int>;
-            public sealed class HandlerOne : IQueryHandler<GetValue, int>
-            {
-                public Task<int> Handle(GetValue query) => Task.FromResult(1);
-            }
-            public sealed class HandlerTwo : IQueryHandler<GetValue, int>
-            {
-                public Task<int> Handle(GetValue query) => Task.FromResult(2);
-            }
-            """);
-
-        Assert.Contains(run.Diagnostics, d => d.Id == "RASK028");
-    }
-
-    [Fact]
     public void RASK029_reports_handler_without_public_constructor()
     {
         var run = CqrsGeneratorFixture.Run(Preamble + """
-            public sealed record GetValue : IQuery<int>;
-            public sealed class PrivateHandler : IQueryHandler<GetValue, int>
+            public sealed record GetValue : IEvent;
+            public sealed class PrivateHandler : IEventHandler<GetValue>
             {
                 private PrivateHandler() { }
-                public Task<int> Handle(GetValue query) => Task.FromResult(1);
+                public Task Handle(GetValue e) => Task.CompletedTask;
             }
             """);
 
@@ -220,8 +150,8 @@ public sealed class CqrsDispatchGeneratorTests
     }
 
     /// <summary>
-    ///     RASK029 is a <em>Warning</em> that says production will throw: the handler is skipped, so
-    ///     dispatching its request fails at runtime. A warning you can miss, announcing a crash and not how
+    ///     RASK029 is a <em>Warning</em> that says production will misbehave: the handler is skipped, so
+    ///     its event never reaches it. A warning you can miss, announcing a crash and not how
     ///     to avoid it, is the worst shape a diagnostic has — so the remedy is part of the contract (#608).
     /// </summary>
     [Theory]
@@ -230,11 +160,11 @@ public sealed class CqrsDispatchGeneratorTests
     public void RASK029_says_how_to_fix_it(string body, string remedy)
     {
         var run = CqrsGeneratorFixture.Run(Preamble + $$"""
-            public sealed record GetValue : IQuery<int>;
-            public sealed class PrivateHandler : IQueryHandler<GetValue, int>
+            public sealed record GetValue : IEvent;
+            public sealed class PrivateHandler : IEventHandler<GetValue>
             {
                 {{body}}
-                public Task<int> Handle(GetValue query) => Task.FromResult(1);
+                public Task Handle(GetValue e) => Task.CompletedTask;
             }
             """);
 
@@ -248,12 +178,12 @@ public sealed class CqrsDispatchGeneratorTests
     public void RASK029_on_an_inaccessible_handler_says_how_to_fix_it()
     {
         var run = CqrsGeneratorFixture.Run(Preamble + """
-            public sealed record GetValue : IQuery<string>;
+            public sealed record GetValue : IEvent;
             public class Outer
             {
-                private sealed class Action : IQueryHandler<GetValue, string>
+                private sealed class Action : IEventHandler<GetValue>
                 {
-                    public Task<string> Handle(GetValue query) => Task.FromResult("v");
+                    public Task Handle(GetValue e) => Task.CompletedTask;
                 }
             }
             """);
@@ -267,27 +197,27 @@ public sealed class CqrsDispatchGeneratorTests
     public void Discovers_a_record_handler()
     {
         var run = CqrsGeneratorFixture.Run(Preamble + """
-            public sealed record GetValue(int Id) : IQuery<string>;
-            public sealed record GetValueHandler : IQueryHandler<GetValue, string>
+            public sealed record GetValue(int Id) : IEvent;
+            public sealed record GetValueHandler : IEventHandler<GetValue>
             {
-                public Task<string> Handle(GetValue query) => Task.FromResult("v");
+                public Task Handle(GetValue e) => Task.CompletedTask;
             }
             """);
 
         Assert.Empty(run.GeneratedCompileErrors());
         var source = run.GeneratedSource("__RaskCqrsRegistry");
-        Assert.Contains("(typeof(global::Demo.GetValue), global::Rask.Cqrs.GeneratedDispatch.Query<global::Demo.GetValue, string>)", source);
+        Assert.Contains("(typeof(global::Demo.GetValue), global::Rask.Cqrs.GeneratedDispatch.Publish<global::Demo.GetValue>)", source);
         Assert.Contains("typeof(global::Demo.GetValueHandler)", source);
     }
 
     [Fact]
-    public void Partial_handler_is_not_reported_as_ambiguous()
+    public void A_partial_handler_is_registered_once()
     {
         var run = CqrsGeneratorFixture.Run(Preamble + """
-            public sealed record GetValue : IQuery<int>;
-            public partial class SplitHandler : IQueryHandler<GetValue, int>
+            public sealed record GetValue : IEvent;
+            public partial class SplitHandler : IEventHandler<GetValue>
             {
-                public Task<int> Handle(GetValue query) => Task.FromResult(1);
+                public Task Handle(GetValue e) => Task.CompletedTask;
             }
             public partial class SplitHandler : System.IDisposable
             {
@@ -295,8 +225,8 @@ public sealed class CqrsDispatchGeneratorTests
             }
             """);
 
-        Assert.DoesNotContain(run.Diagnostics, d => d.Id == "RASK028");
         Assert.Empty(run.GeneratedCompileErrors());
+        Assert.Single(run.GeneratedSource("__RaskCqrsRegistry").Split('\n'), static l => l.Contains("RegisterServices(", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -316,12 +246,12 @@ public sealed class CqrsDispatchGeneratorTests
         // Regression: a private nested handler used to be emitted as typeof(global::Demo.Outer.H), which
         // fails with CS0122 — the assembly stopped building rather than the handler being skipped.
         var run = CqrsGeneratorFixture.Run(Preamble + """
-            public sealed record GetValue : IQuery<string>;
+            public sealed record GetValue : IEvent;
             public class Outer
             {
-                private sealed class Action : IQueryHandler<GetValue, string>
+                private sealed class Action : IEventHandler<GetValue>
                 {
-                    public Task<string> Handle(GetValue query) => Task.FromResult("v");
+                    public Task Handle(GetValue e) => Task.CompletedTask;
                 }
             }
             """);
@@ -336,10 +266,10 @@ public sealed class CqrsDispatchGeneratorTests
         // Regression: the generated registry is a separate file, so naming a file-local handler in it
         // fails with CS0234.
         var run = CqrsGeneratorFixture.Run(Preamble + """
-            public sealed record GetValue : IQuery<string>;
-            file sealed class Action : IQueryHandler<GetValue, string>
+            public sealed record GetValue : IEvent;
+            file sealed class Action : IEventHandler<GetValue>
             {
-                public Task<string> Handle(GetValue query) => Task.FromResult("v");
+                public Task Handle(GetValue e) => Task.CompletedTask;
             }
             """);
 
@@ -348,15 +278,15 @@ public sealed class CqrsDispatchGeneratorTests
     }
 
     [Fact]
-    public void A_handler_for_a_closed_generic_request_is_still_registered()
+    public void A_handler_for_a_closed_generic_event_is_still_registered()
     {
         // The guard rejects unsubstituted type parameters, not generics as such — a closed construction
         // is perfectly nameable and must keep working.
         var run = CqrsGeneratorFixture.Run(Preamble + """
-            public sealed record Page<T>(int Number) : IQuery<string>;
-            public sealed class PageHandler : IQueryHandler<Page<int>, string>
+            public sealed record Page<T>(int Number) : IEvent;
+            public sealed class PageHandler : IEventHandler<Page<int>>
             {
-                public Task<string> Handle(Page<int> query) => Task.FromResult("v");
+                public Task Handle(Page<int> e) => Task.CompletedTask;
             }
             """);
 

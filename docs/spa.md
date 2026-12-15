@@ -120,5 +120,5 @@ runtime's start, from the browser's cache), and the worker's WebAssembly memory 
 ## See also
 
 - [Deployment](deployment.md#serving-a-webassembly-app) — the published layout, cache table and Dockerfile.
-- [Remote messages](cqrs.md) — the API a WebAssembly client dispatches to.
+- [Events and `[OffThread]`](cqrs.md) — what a page publishes, and the work it sends off its thread.
 - [PWA](pwa.md) — making the browser app installable and offline.

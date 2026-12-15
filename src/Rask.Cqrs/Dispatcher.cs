@@ -3,17 +3,15 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Rask.Cqrs;
 
 /// <summary>
-///     Queries, commands and events, with nothing injected — from anywhere:
+///     Events, with nothing injected — from anywhere:
 /// </summary>
 /// <remarks>
 ///     <code>
-///     var products = await Dispatcher.Query(new GetProducts());
-///     await Dispatcher.Send(new PlaceOrder(cart.Id));
 ///     await Dispatcher.Publish(new OrderPlaced(order.Id));
 ///     </code>
 ///     <para>
 ///         Inside work in progress — a handler, a render, a request, a job — each call reaches the
-///         <see cref="IDispatcher" /> of that work, and the handler it reaches is cancelled with it.
+///         <see cref="IDispatcher" /> of that work, and the handlers it reaches are cancelled with it.
 ///     </para>
 ///     <para>
 ///         Outside any — a <c>BackgroundService</c>, a timer, a webhook — the call opens a scope of its own and
@@ -26,24 +24,6 @@ public static class Dispatcher
 
     /// <summary>Whether a call has an app to reach: work is in progress, or the app has started.</summary>
     public static bool IsOn => _root is not null || Ambient.Services?.GetService<IDispatcher>() is not null;
-
-    /// <summary>Runs <paramref name="query" /> through its handler and hands back what it answers.</summary>
-    public static Task<TResult> Query<TResult>(IQuery<TResult> query, CancellationToken cancellationToken = default) =>
-        Ambient.Needed is { } work
-            ? Of(work).Query(query, cancellationToken)
-            : Alone(query, static (d, q, ct) => d.Query(q, ct), cancellationToken);
-
-    /// <summary>Sends <paramref name="command" /> to its handler.</summary>
-    public static Task Send(ICommand command, CancellationToken cancellationToken = default) =>
-        Ambient.Needed is { } work
-            ? Of(work).Send(command, cancellationToken)
-            : Alone(command, static (d, c, ct) => d.Send(c, ct), cancellationToken);
-
-    /// <summary>Sends <paramref name="command" /> to its handler and hands back what it answers.</summary>
-    public static Task<TResult> Send<TResult>(ICommand<TResult> command, CancellationToken cancellationToken = default) =>
-        Ambient.Needed is { } work
-            ? Of(work).Send(command, cancellationToken)
-            : Alone(command, static (d, c, ct) => d.Send(c, ct), cancellationToken);
 
     /// <summary>Publishes <paramref name="e" />: every subscription watching it is told, and every handler of it runs.</summary>
     public static Task Publish<TEvent>(TEvent e, CancellationToken cancellationToken = default)
@@ -83,19 +63,6 @@ public static class Dispatcher
         {
             using var work = Ambient.Enter(scope.ServiceProvider);
             await call(Of(scope.ServiceProvider), message, cancellationToken).ConfigureAwait(false);
-        }
-    }
-
-    private static async Task<TResult> Alone<TMessage, TResult>(
-        TMessage message,
-        Func<IDispatcher, TMessage, CancellationToken, Task<TResult>> call,
-        CancellationToken cancellationToken)
-    {
-        var scope = Root().CreateAsyncScope();
-        await using (scope.ConfigureAwait(false))
-        {
-            using var work = Ambient.Enter(scope.ServiceProvider);
-            return await call(Of(scope.ServiceProvider), message, cancellationToken).ConfigureAwait(false);
         }
     }
 

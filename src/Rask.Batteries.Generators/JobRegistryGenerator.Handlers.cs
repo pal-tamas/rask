@@ -66,7 +66,7 @@ public sealed partial class JobRegistryGenerator
             ? null
             : new HandlerCandidate(
                 new EquatableArray<JobHandlerModel>([.. models]),
-                new EquatableArray<UnreadAuthorization>([.. CqrsDispatchGenerator.UnreadAuthorizationOf(symbol, ct)
+                new EquatableArray<UnreadAuthorization>([.. AuthorizationAttributes.Unread(symbol, ct)
                     .Select(static u => new UnreadAuthorization(u.Attribute, u.On, u.Why, SymbolLocation.From(u.Where)))]));
     }
 
@@ -80,7 +80,7 @@ public sealed partial class JobRegistryGenerator
 
         var args = iface.TypeArguments;
         var registerability = CqrsDispatchGenerator.DescribeRegisterability(symbol, args);
-        var authorization = CqrsDispatchGenerator.DeclaredAuthorization(symbol);
+        var authorization = AuthorizationAttributes.Declared(symbol);
         return new JobHandlerModel(
             CqrsDispatchGenerator.Fqn(symbol, compilation),
             CqrsDispatchGenerator.Fqn(args[0], compilation),
@@ -98,7 +98,7 @@ public sealed partial class JobRegistryGenerator
         foreach (var unread in candidates.SelectMany(static c => c.Unread).Distinct())
         {
             spc.ReportDiagnostic(Diagnostic.Create(
-                CqrsCodecGenerator.Rask101, unread.Location?.ToLocation(), unread.Attribute, unread.On, unread.Why));
+                AuthorizationAttributes.Rask101, unread.Location?.ToLocation(), unread.Attribute, unread.On, unread.Why));
         }
 
         // Deduped by (handler, job): a handler split across partial declarations that each carry a base list is visited once
@@ -175,11 +175,11 @@ public sealed partial class JobRegistryGenerator
         // Before the handlers, so a job is never on the board ahead of who may see it. Always, so a hot reload that deletes
         // the last [Authorize] takes it away.
         sb.Append("            global::Rask.Jobs.JobRegistry.ReplaceAuthorization(typeof(").Append(HandlersClass)
-            .AppendLine("), new (global::System.Type, global::Rask.Cqrs.RequestAuthorization)[]");
+            .AppendLine("), new (global::System.Type, global::Rask.Jobs.RequestAuthorization)[]");
         sb.AppendLine("            {");
         foreach (var handler in handlers.Where(static h => h.RoleSets is not null))
         {
-            sb.Append("                (typeof(").Append(handler.JobFqn).Append("), new global::Rask.Cqrs.RequestAuthorization(")
+            sb.Append("                (typeof(").Append(handler.JobFqn).Append("), new global::Rask.Jobs.RequestAuthorization(")
                 .Append(Literals(handler.RoleSets!.Value)).Append(", ").Append(Literals(handler.Policies!.Value)).AppendLine(")),");
         }
 

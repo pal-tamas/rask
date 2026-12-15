@@ -130,11 +130,9 @@
     <ProjectReference Include="..\..\src\Rask.Wasm\Rask.Wasm.csproj"/>
     <ProjectReference Include="..\..\src\Rask.Cqrs\Rask.Cqrs.csproj"/>
     <ProjectReference Include="..\..\src\Rask.Validation.FluentValidation\Rask.Validation.FluentValidation.csproj"/>
-    <!-- The CQRS handler registry is GENERATED, and this project compiles the handlers' sources rather
-         than referencing a built assembly — so without this analyzer the handlers exist and nothing
-         registers them. It fails a long way from here: dispatcher.QueryAsync throws inside OnMountAsync,
-         the component keeps its initial empty state, and the demo renders its "Loading…" placeholder
-         forever. The golden caught it as a <ul> turning into a <p>. -->
+    <!-- The event handler registry and the [OffThread] contracts are GENERATED, and this project compiles the
+         demos' sources rather than referencing a built assembly — so without this analyzer the handlers exist
+         and nothing registers them, and a demo that waits on one renders its placeholder forever. -->
     <ProjectReference Include="..\..\src\Rask.Batteries.Generators\Rask.Batteries.Generators.csproj"
                       OutputItemType="Analyzer"
                       ReferenceOutputAssembly="false"/>

@@ -11,12 +11,15 @@ using Rask.Generators.Shared;
 namespace Rask.Batteries.Generators;
 
 /// <summary>
-/// Emits a reflection-free dispatch table for Rask.Cqrs. For every handler
-/// (<c>IQueryHandler</c>/<c>ICommandHandler</c>/<c>IEventHandler</c>) it generates a
-/// closed-generic invoker and a per-assembly <c>[ModuleInitializer]</c> that registers the invoker
-/// and the handler's DI descriptor into <c>CqrsRegistry</c>. No runtime reflection or assembly
-/// scanning — the trimmer keeps handler constructors alive via <c>[DynamicDependency]</c>.
+/// Emits a reflection-free event table for Rask.Cqrs. For every event handler (<c>IEventHandler</c>,
+/// <c>IDurableHandler</c>, and a component that hears an event) it registers a closed-generic invoker and the
+/// handler's DI descriptor into <c>CqrsRegistry</c> from a per-assembly <c>[ModuleInitializer]</c>. No runtime
+/// reflection or assembly scanning — the trimmer keeps handler constructors alive via <c>[DynamicDependency]</c>.
 /// </summary>
+/// <remarks>
+/// RASK028 and RASK029 are declared here and reported for job handlers by <see cref="JobRegistryGenerator" />; this
+/// generator reports RASK029 for an event handler it cannot register.
+/// </remarks>
 [Generator(LanguageNames.CSharp)]
 public sealed class CqrsDispatchGenerator : IIncrementalGenerator
 {
@@ -24,27 +27,26 @@ public sealed class CqrsDispatchGenerator : IIncrementalGenerator
 
     internal static readonly DiagnosticDescriptor Rask028 = new(
         "RASK028",
-        "Ambiguous request handler",
-        "Request type '{0}' is handled by more than one handler, and a query, command or job must have exactly one — keep one and delete the others, or give each its own request type",
+        "Ambiguous job handler",
+        "Job type '{0}' is handled by more than one handler, and a job must have exactly one — keep one and delete the others, or give each its own job type",
         DiagnosticHelp.Category,
         DiagnosticSeverity.Error,
         true,
-        description: "The dispatcher maps each request type to exactly one handler, and the job processor each job type, so "
-                     + "two handlers for the same query, command or job would make it non-deterministic. Reported on each "
-                     + "competing handler. "
+        description: "The job processor maps each job type to exactly one handler, so two handlers for the same job would make "
+                     + "it non-deterministic. Reported on each competing handler. "
                      + "Events are exempt: an IEvent may have any number of handlers.",
         helpLinkUri: DiagnosticHelp.Link("RASK028"));
 
     internal static readonly DiagnosticDescriptor Rask029 = new(
         "RASK029",
         "Action cannot be registered",
-        "Action '{0}' {1}; it is skipped, so dispatching its request will throw at runtime — {2}",
+        "Handler '{0}' {1}; it is skipped, so what it handles never reaches it at runtime — {2}",
         DiagnosticHelp.Category,
         DiagnosticSeverity.Warning,
         true,
         description: "A Warning rather than an Error because the rest of the assembly still builds — but the handler "
-                     + "is left out of the generated dispatch table, so the first dispatch of its request throws at "
-                     + "runtime. It is worth not ignoring.",
+                     + "is left out of the generated table, so a job of its type finds no handler and an event of its type "
+                     + "never reaches it. It is worth not ignoring.",
         helpLinkUri: DiagnosticHelp.Link("RASK029"));
 
     public void Initialize(IncrementalGeneratorInitializationContext context)
@@ -102,7 +104,6 @@ public sealed class CqrsDispatchGenerator : IIncrementalGenerator
         return new Candidate(
             new EquatableArray<HandlerModel>(handlers),
             LocationInfo.From(symbol),
-            handlers.Count == 0 ? NoIgnored : new EquatableArray<IgnoredAuthorization>(Ignored(symbol, ct)),
             NoListeners);
     }
 
@@ -115,7 +116,7 @@ public sealed class CqrsDispatchGenerator : IIncrementalGenerator
             : [];
         return listeners.Count == 0
             ? null
-            : new Candidate(NoHandlers, null, NoIgnored, new EquatableArray<ListenerModel>(listeners));
+            : new Candidate(NoHandlers, null, new EquatableArray<ListenerModel>(listeners));
     }
 
     internal static bool IsComponent(INamedTypeSymbol symbol)
@@ -152,51 +153,11 @@ public sealed class CqrsDispatchGenerator : IIncrementalGenerator
         return listeners;
     }
 
-    // RASK101: every authorization attribute on this handler that Declared() below — and the codec, for the wire —
-    // will not read. A derived one on the class or a base class, and anything at all on Handle.
-    private static IEnumerable<IgnoredAuthorization> Ignored(INamedTypeSymbol handler, System.Threading.CancellationToken ct) =>
-        UnreadAuthorizationOf(handler, ct).Select(static u => new IgnoredAuthorization(u.Attribute, u.On, u.Why, LocationInfo.From(u.Where)));
-
-    /// <summary>
-    ///     RASK101's findings on <paramref name="handler" />: every authorization attribute nothing reads — a derived one on
-    ///     the class or a base class, and anything at all on <c>Handle</c> — with where it is written.
-    /// </summary>
-    internal static IEnumerable<(string Attribute, string On, string Why, Location? Where)> UnreadAuthorizationOf(
-        INamedTypeSymbol handler, System.Threading.CancellationToken ct)
-    {
-        foreach (var (attribute, on) in CqrsCodecGenerator.UnreadAuthorization(handler))
-        {
-            yield return (attribute.AttributeClass!.Name, on.Name, CqrsCodecGenerator.NotReadable, Written(attribute, handler, ct));
-        }
-
-        for (var current = handler; current is not null; current = current.BaseType)
-        {
-            foreach (var handle in current.GetMembers("Handle").OfType<IMethodSymbol>())
-            {
-                foreach (var attribute in handle.GetAttributes().Where(static a =>
-                             CqrsCodecGenerator.IsReadAuthorization(a.AttributeClass) ||
-                             CqrsCodecGenerator.IsUnreadAuthorization(a.AttributeClass)))
-                {
-                    yield return (attribute.AttributeClass!.Name, current.Name + ".Handle", OnHandle, Written(attribute, handler, ct));
-                }
-            }
-        }
-    }
-
-    private const string OnHandle = "authorization is read from the handler class, never from its Handle method — move it there";
-
-    // Where the attribute is written; the handler itself when a base class in another assembly carries it.
-    private static Location? Written(AttributeData attribute, INamedTypeSymbol handler, System.Threading.CancellationToken ct) =>
-        attribute.ApplicationSyntaxReference?.GetSyntax(ct).GetLocation() ?? handler.Locations.FirstOrDefault(static l => l.IsInSource);
-
     private static HandlerModel? Handler(INamedTypeSymbol symbol, INamedTypeSymbol iface, Compilation compilation)
     {
         var kind = iface.MetadataName switch
         {
-            "IQueryHandler`2" => (HandlerKind?)HandlerKind.Query,
-            "ICommandHandler`1" => HandlerKind.CommandVoid,
-            "ICommandHandler`2" => HandlerKind.CommandResult,
-            "IEventHandler`1" => HandlerKind.Event,
+            "IEventHandler`1" => (HandlerKind?)HandlerKind.Event,
             "IDurableHandler`1" => HandlerKind.Durable,
             _ => null,
         };
@@ -207,53 +168,15 @@ public sealed class CqrsDispatchGenerator : IIncrementalGenerator
         }
 
         var args = iface.TypeArguments;
-
-        // A job is no command: ICommandHandler<TJob> does not compile (CS0311), and RASK349 says to write IJobHandler<TJob>.
-        // Registering it here would only add errors in generated code to the one that matters.
-        if (kind is HandlerKind.CommandVoid or HandlerKind.CommandResult && IsJob(args[0]))
-        {
-            return null;
-        }
-
-        var requestFqn = Fqn(args[0], compilation);
-        var resultFqn = kind switch
-        {
-            HandlerKind.Query => Fqn(args[1], compilation),
-            HandlerKind.CommandResult => Fqn(args[1], compilation),
-            HandlerKind.CommandVoid => "global::Rask.Cqrs.Unit",
-            _ => string.Empty,
-        };
-
         var registerability = DescribeRegisterability(symbol, args);
         return new HandlerModel(
             kind.Value,
             Fqn(symbol, compilation),
-            requestFqn,
-            resultFqn,
+            Fqn(args[0], compilation),
             // A durable handler is resolved by its own type: the outbox runs ONE handler per row, not the set.
             kind == HandlerKind.Durable ? Fqn(symbol, compilation) : Fqn(iface, compilation),
             registerability?.Problem,
-            registerability?.Remedy,
-            kind is HandlerKind.Event or HandlerKind.Durable ? null : Declared(symbol));
-    }
-
-    // What the handler's [Authorize] asks, for local dispatch to hold a caller to. Nothing when it carries none, or
-    // carries [AllowAnonymous], which is never checked.
-    private static AuthorizationModel? Declared(INamedTypeSymbol handler) =>
-        DeclaredAuthorization(handler) is { } declared
-            ? new AuthorizationModel(new EquatableArray<string>(declared.RoleSets), new EquatableArray<string>(declared.Policies))
-            : null;
-
-    /// <summary>
-    ///     What <paramref name="handler" />'s <c>[Authorize]</c> asks — its role sets and policies — or null when it carries
-    ///     none, or carries <c>[AllowAnonymous]</c>, which is never checked.
-    /// </summary>
-    internal static (string[] RoleSets, string[] Policies)? DeclaredAuthorization(INamedTypeSymbol handler)
-    {
-        var declared = CqrsCodecGenerator.Authorization(handler);
-        return declared.Authorize && !declared.AllowAnonymous
-            ? (declared.RoleSets.ToArray(), declared.Policies.ToArray())
-            : null;
+            registerability?.Remedy);
     }
 
     /// <summary>Whether <paramref name="type" /> is a <c>Rask.Jobs.IJob</c>.</summary>
@@ -263,7 +186,6 @@ public sealed class CqrsDispatchGenerator : IIncrementalGenerator
 
     private static readonly EquatableArray<HandlerModel> NoHandlers = new(Array.Empty<HandlerModel>());
 
-    private static readonly EquatableArray<IgnoredAuthorization> NoIgnored = new(Array.Empty<IgnoredAuthorization>());
 
     private static readonly EquatableArray<ListenerModel> NoListeners = new(Array.Empty<ListenerModel>());
 
@@ -273,13 +195,13 @@ public sealed class CqrsDispatchGenerator : IIncrementalGenerator
     // private/protected at any level of its containing chain — would emit code that doesn't compile
     // (CS0234 / CS0122) instead of being skipped.
     //
-    // The request/result types are checked too because they are emitted alongside the handler, as
+    // The handled types are checked too because they are emitted alongside the handler, as
     // typeof(...) operands and generic arguments. That check is defensive rather than a known break:
-    // C# already rejects a handler that exposes a less-accessible request through its public
-    // Handle (CS0051), so in practice an unnameable request comes with an unnameable handler.
+    // C# already rejects a handler that exposes a less-accessible type through its public
+    // Handle (CS0051), so in practice an unnameable type comes with an unnameable handler.
     //
     // Each reason comes back with what to do about it. RASK029 is a *Warning* announcing a guaranteed
-    // production failure — the handler is skipped, so dispatching its request throws — and a warning you
+    // production failure — the handler is skipped, so what it handles never reaches it — and a warning you
     // can miss, telling you a crash is coming and not how to avoid it, is the worst shape a diagnostic
     // has (#608).
     internal static (string Problem, string Remedy)? DescribeRegisterability(
@@ -318,9 +240,8 @@ public sealed class CqrsDispatchGenerator : IIncrementalGenerator
     private static void Emit(SourceProductionContext spc, IEnumerable<Candidate> candidates)
     {
         // Dedup by (handler type, service interface): a handler split across partial declarations that
-        // each carry a base list is visited once per partial and would otherwise be counted twice —
-        // which would (a) misfire RASK028 (ambiguous) against a single legitimate handler and
-        // (b) emit duplicate registrations. A genuine second handler has a different type FQN.
+        // each carry a base list is visited once per partial and would otherwise emit duplicate
+        // registrations. A genuine second handler has a different type FQN.
         var models = new List<(HandlerModel Model, LocationInfo? Location)>();
         var seen = new HashSet<(string, string)>();
         var listeners = new SortedSet<(string ComponentFqn, string EventFqn)>();
@@ -336,8 +257,6 @@ public sealed class CqrsDispatchGenerator : IIncrementalGenerator
                 .Select(handler => (handler, candidate.Location)));
         }
 
-        ReportIgnoredAuthorization(spc, candidates);
-
         if (models.Count == 0 && listeners.Count == 0)
         {
             return;
@@ -345,13 +264,8 @@ public sealed class CqrsDispatchGenerator : IIncrementalGenerator
 
         var registerable = Registerable(spc, models);
 
-        var requests = registerable
-            .Where(e => e.Model.Kind is not (HandlerKind.Event or HandlerKind.Durable))
-            .ToList();
-
         spc.AddSource("__RaskCqrsRegistry.g.cs", SourceText.From(
             Build(
-                UniqueRequests(spc, requests),
                 EventTypes(registerable),
                 DurableHandlers(registerable),
                 HandlerImplementations(registerable),
@@ -360,21 +274,10 @@ public sealed class CqrsDispatchGenerator : IIncrementalGenerator
             Encoding.UTF8));
     }
 
-    // Once per application: a partial handler is a candidate per declaration, and a base class is walked from
-    // every handler that derives from it.
-    private static void ReportIgnoredAuthorization(SourceProductionContext spc, IEnumerable<Candidate> candidates)
-    {
-        foreach (var ignored in candidates.SelectMany(static c => c.IgnoredAuthorization).Distinct())
-        {
-            spc.ReportDiagnostic(Diagnostic.Create(
-                CqrsCodecGenerator.Rask101, ignored.Location?.ToLocation(), ignored.Attribute, ignored.On, ignored.Why));
-        }
-    }
-
     private static List<string> EventTypes(List<(HandlerModel Model, LocationInfo? Location)> registerable) =>
         registerable
             .Where(e => e.Model.Kind == HandlerKind.Event)
-            .Select(e => e.Model.RequestTypeFqn)
+            .Select(e => e.Model.EventTypeFqn)
             .Distinct(StringComparer.Ordinal)
             .OrderBy(t => t, StringComparer.Ordinal)
             .ToList();
@@ -384,7 +287,7 @@ public sealed class CqrsDispatchGenerator : IIncrementalGenerator
         List<(HandlerModel Model, LocationInfo? Location)> registerable) =>
         registerable
             .Where(e => e.Model.Kind == HandlerKind.Durable)
-            .Select(e => (EventFqn: e.Model.RequestTypeFqn, HandlerFqn: e.Model.HandlerTypeFqn))
+            .Select(e => (EventFqn: e.Model.EventTypeFqn, HandlerFqn: e.Model.HandlerTypeFqn))
             .Distinct()
             .OrderBy(t => t.EventFqn, StringComparer.Ordinal)
             .ThenBy(t => t.HandlerFqn, StringComparer.Ordinal)
@@ -431,36 +334,7 @@ public sealed class CqrsDispatchGenerator : IIncrementalGenerator
         return registerable;
     }
 
-    // RASK028: a query/command must have exactly one handler.
-    private static List<HandlerModel> UniqueRequests(
-        SourceProductionContext spc, List<(HandlerModel Model, LocationInfo? Location)> requests)
-    {
-        var requestGroups = requests
-            .GroupBy(e => e.Model.RequestTypeFqn, StringComparer.Ordinal)
-            .OrderBy(g => g.Key, StringComparer.Ordinal)
-            .ToList();
-
-        var uniqueRequests = new List<HandlerModel>();
-        foreach (var group in requestGroups)
-        {
-            var members = group.ToList();
-            if (members.Count > 1)
-            {
-                foreach (var member in members)
-                {
-                    spc.ReportDiagnostic(Diagnostic.Create(
-                        Rask028, member.Location?.ToLocation(), member.Model.RequestTypeFqn));
-                }
-            }
-
-            uniqueRequests.Add(members[0].Model);
-        }
-
-        return uniqueRequests;
-    }
-
     private static string Build(
-        List<HandlerModel> requests,
         List<string> eventTypes,
         List<(string EventFqn, string HandlerFqn)> durables,
         List<(string ServiceInterfaceFqn, string HandlerTypeFqn, bool IsEvent)> handlerImpls,
@@ -484,7 +358,7 @@ public sealed class CqrsDispatchGenerator : IIncrementalGenerator
         }
 
         AppendInit(sb, handlerImpls);
-        AppendRefreshAll(sb, requests, eventTypes, durables, listeners);
+        AppendRefreshAll(sb, eventTypes, durables, listeners);
 
         sb.AppendLine("}");
         return sb.ToString();
@@ -492,8 +366,8 @@ public sealed class CqrsDispatchGenerator : IIncrementalGenerator
 
     // Init() runs once, at module load. RefreshAll() is the re-invocable half the hot-reload
     // coordinator calls after a metadata update (see RaskHotReload.RefreshTargetTypeNames) —
-    // so it must hold ONLY idempotent work. The dispatch tables qualify: ReplaceRequests /
-    // ReplaceEvents install this assembly's whole contribution, so re-running them swaps in
+    // so it must hold ONLY idempotent work. The event tables qualify: ReplaceEvents /
+    // ReplaceDurableHandlers install this assembly's whole contribution, so re-running them swaps in
     // the invokers built from the new IL and drops handlers that no longer exist. The DI
     // registrations below deliberately do NOT belong there: RegisterServices
     // enqueues onto a queue that is never drained, so refreshing it on every save would grow
@@ -524,36 +398,12 @@ public sealed class CqrsDispatchGenerator : IIncrementalGenerator
     }
 
     private static void AppendRefreshAll(
-        StringBuilder sb, List<HandlerModel> requests, List<string> eventTypes, List<(string EventFqn, string HandlerFqn)> durables, List<(string ComponentFqn, string EventFqn)> listeners)
+        StringBuilder sb, List<string> eventTypes, List<(string EventFqn, string HandlerFqn)> durables, List<(string ComponentFqn, string EventFqn)> listeners)
     {
         sb.AppendLine("    internal static void RefreshAll()");
         sb.AppendLine("    {");
 
         AppendListeners(sb, listeners);
-
-        // Before the invokers, so a request is never dispatchable ahead of what its handler asks of the caller.
-        // Only when there is something to install.
-        if (requests.Any(static r => r.Authorization is not null))
-        {
-            AppendAuthorization(sb, requests);
-        }
-
-        // One Replace per table, keyed on this class, rather than a run of upserts. An upsert only ever
-        // adds or overwrites, so deleting the last handler for a request left its invoker in the table and
-        // dispatch kept succeeding through IL that no longer had a handler behind it. Replacing this
-        // assembly's whole contribution makes a deletion take effect, while leaving other assemblies alone.
-        sb.AppendLine(
-            "        global::Rask.Cqrs.CqrsRegistry.ReplaceRequests(typeof(__RaskCqrsRegistry), " +
-            "new (global::System.Type, global::Rask.Cqrs.CqrsRegistry.RequestInvoker)[]");
-        sb.AppendLine("        {");
-        for (var i = 0; i < requests.Count; i++)
-        {
-            sb.Append("            (typeof(")
-                .Append(requests[i].RequestTypeFqn).Append("), ").Append(RequestInvoker(requests[i])).AppendLine("),");
-        }
-
-        sb.AppendLine("        });");
-        sb.AppendLine();
 
         sb.AppendLine(
             "        global::Rask.Cqrs.CqrsRegistry.ReplaceEvents(typeof(__RaskCqrsRegistry), " +
@@ -598,40 +448,11 @@ public sealed class CqrsDispatchGenerator : IIncrementalGenerator
         sb.AppendLine();
     }
 
-    private static void AppendAuthorization(StringBuilder sb, List<HandlerModel> requests)
-    {
-        sb.AppendLine(
-            "        global::Rask.Cqrs.CqrsRegistry.ReplaceAuthorization(typeof(__RaskCqrsRegistry), " +
-            "new (global::System.Type, global::Rask.Cqrs.RequestAuthorization)[]");
-        sb.AppendLine("        {");
-        foreach (var request in requests)
-        {
-            if (request.Authorization is { } declared)
-            {
-                sb.Append("            (typeof(").Append(request.RequestTypeFqn)
-                    .Append("), new global::Rask.Cqrs.RequestAuthorization(")
-                    .Append(Literals(declared.RoleSets)).Append(", ").Append(Literals(declared.Policies)).AppendLine(")),");
-            }
-        }
-
-        sb.AppendLine("        });");
-        sb.AppendLine();
-    }
-
-    private static string Literals(EquatableArray<string> values) =>
-        "new string[] { " + string.Join(", ", values.Select(static v => Microsoft.CodeAnalysis.CSharp.SymbolDisplay.FormatLiteral(v, quote: true))) + " }";
-
-    // The invokers are the library's (Rask.Cqrs.GeneratedDispatch), closed over the message's types: the table names a
+    // One Replace per table, keyed on this class, rather than a run of upserts: an upsert only ever adds or overwrites,
+    // so deleting the last handler of an event would leave its invoker in the table. The invokers are the library's
+    // (Rask.Cqrs.GeneratedDispatch), closed over the event's types: the table names a
     // method group, so nothing per handler is written here but the one line that registers it.
     private const string Dispatch = "global::Rask.Cqrs.GeneratedDispatch.";
-
-    private static string RequestInvoker(HandlerModel model) =>
-        model.Kind switch
-        {
-            HandlerKind.Query => Dispatch + "Query<" + model.RequestTypeFqn + ", " + model.ResultTypeFqn + ">",
-            HandlerKind.CommandVoid => Dispatch + "Command<" + model.RequestTypeFqn + ">",
-            _ => Dispatch + "Command<" + model.RequestTypeFqn + ", " + model.ResultTypeFqn + ">",
-        };
 
     private static void AppendDurableHandlers(StringBuilder sb, List<(string EventFqn, string HandlerFqn)> durables)
     {
@@ -651,10 +472,8 @@ public sealed class CqrsDispatchGenerator : IIncrementalGenerator
         sb.AppendLine("        });");
     }
 
-    // FullyQualifiedFormat drops nullable reference annotations, so a handler for IQuery<string?>
-    // would be registered as IQueryHandler<TQuery, string> — whose `where TQuery : IQuery<TResult>`
-    // constraint then mismatches the query's IQuery<string?> and warns CS8631 at the typeof(...) site.
-    // Preserve the `?` so the emitted service type matches the declared handler exactly.
+    // FullyQualifiedFormat drops nullable reference annotations; keep the `?` so an emitted service type matches the
+    // declared handler exactly, as the job registry's do (JobRegistryGenerator names its types through Fqn too).
     private static readonly SymbolDisplayFormat FqnFormat =
         SymbolDisplayFormat.FullyQualifiedFormat.WithMiscellaneousOptions(
             SymbolDisplayFormat.FullyQualifiedFormat.MiscellaneousOptions
@@ -668,9 +487,6 @@ public sealed class CqrsDispatchGenerator : IIncrementalGenerator
 
     private enum HandlerKind
     {
-        Query,
-        CommandVoid,
-        CommandResult,
         Event,
         Durable,
     }
@@ -678,24 +494,17 @@ public sealed class CqrsDispatchGenerator : IIncrementalGenerator
     private sealed record HandlerModel(
         HandlerKind Kind,
         string HandlerTypeFqn,
-        string RequestTypeFqn,
-        string ResultTypeFqn,
+        string EventTypeFqn,
         string ServiceInterfaceFqn,
         string? RegisterabilityProblem,
-        string? RegisterabilityRemedy,
-        AuthorizationModel? Authorization) : IEquatable<HandlerModel>;
-
-    private sealed record AuthorizationModel(EquatableArray<string> RoleSets, EquatableArray<string> Policies);
+        string? RegisterabilityRemedy) : IEquatable<HandlerModel>;
 
     private sealed record Candidate(
         EquatableArray<HandlerModel> Handlers,
         LocationInfo? Location,
-        EquatableArray<IgnoredAuthorization> IgnoredAuthorization,
         EquatableArray<ListenerModel> PageListeners);
 
     private sealed record ListenerModel(string ComponentFqn, string EventFqn);
-
-    private sealed record IgnoredAuthorization(string Attribute, string On, string Why, LocationInfo? Location);
 
     private sealed record LocationInfo(
         string FilePath, int Start, int Length, int StartLine, int StartChar, int EndLine, int EndChar)

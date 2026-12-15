@@ -4,7 +4,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Rask.Core;
 using Rask.Core.Live;
 using Rask.Core.Routing;
-using Rask.Cqrs;
 using Rask.Server.Tests.Infrastructure;
 
 #pragma warning disable RASK019 // test-infra app predates framework-managed <head>
@@ -58,7 +57,6 @@ public class CommandRunsToCompletionTests
         RaskTestHost.Create<NotesApp>(
             services =>
             {
-                services.AddRaskCqrs();
                 services.AddSingleton<NoteLedger>();
                 services.AddScoped<NoteDb>();
             },
@@ -116,7 +114,6 @@ public class CommandRunsToCompletionTests
     }
 }
 
-public sealed record SaveNote(string Text) : ICommand;
 
 /// <summary>What the save writes, held at one point the test opens.</summary>
 public sealed class NoteLedger
@@ -168,10 +165,6 @@ public sealed class NoteDb : IDisposable
     public void Dispose() => _disposed = true;
 }
 
-public sealed class SaveNoteHandler(NoteLedger ledger, NoteDb db) : ICommandHandler<SaveNote>
-{
-    public Task Handle(SaveNote command) => ledger.Write(db, command.Text);
-}
 
 public sealed partial class NotesApp : Component
 {
@@ -181,20 +174,20 @@ public sealed partial class NotesApp : Component
 }
 
 [Route("/notes")]
-public sealed partial class NotesHome(IDispatcher dispatcher) : Component
+public sealed partial class NotesHome(NoteLedger ledger, NoteDb db) : Component
 {
-    private Command Save => Command(() => dispatcher.Send(new SaveNote("clicked")));
+    private Command Save => Command(() => ledger.Write(db, "clicked"));
 
     protected override Component? Render() => Button.OnClick(Save)["save"];
 }
 
 // Saves a draft as it opens, and is left while the save is still on its way.
 [Route("/notes/draft")]
-public sealed partial class NotesDraft(IDispatcher dispatcher, NoteLedger ledger) : Component
+public sealed partial class NotesDraft(NoteLedger ledger, NoteDb db) : Component
 {
     private bool _sent;
 
-    private Command Save => Command(() => dispatcher.Send(new SaveNote("draft")));
+    private Command Save => Command(() => ledger.Write(db, "draft"));
 
     protected override async Task OnUpdated()
     {

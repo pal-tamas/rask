@@ -12,7 +12,7 @@
 </div>
 
 UI, data, auth, background work, realtime and deploy — **all in C#, in one codebase**, on standard
-ASP.NET Core and EF Core. [Rask.Data](docs/data.md) and source-generated [CQRS](docs/cqrs.md) with a
+ASP.NET Core and EF Core. [Rask.Data](docs/data.md) and source-generated [events](docs/cqrs.md) with a
 cached [query layer](docs/query.md); accounts, [jobs](docs/jobs.md), [email](docs/mail.md), an
 [outbox](docs/outbox.md), [cache](docs/cache.md) and [file storage](docs/file-storage.md) on your own
 database; [multi-tenancy](docs/multi-tenancy.md) and
@@ -95,7 +95,7 @@ and reset their password with no auth code written.
 - **[Cache](docs/cache.md)** — the standard `IDistributedCache` plus `Cache.Remember(key, load).For(10.Minutes)`
   and `Cache.Forget(key)`.
 - **[Data](docs/data.md)** · **[CQRS](docs/cqrs.md)** — audit stamps, opt-in soft delete, optimistic
-  concurrency and domain events on EF Core, and a source-generated, reflection-free mediator.
+  concurrency and domain events on EF Core, published through a source-generated, reflection-free fan-out.
 - **[Production SQLite](docs/sqlite.md)** — WAL and busy-timeout pragmas, continuous Litestream backup,
   scheduled snapshots.
 - **[Logging](docs/logging.md)** — the `ILogger` pipeline kept in a SQLite file of its own, with

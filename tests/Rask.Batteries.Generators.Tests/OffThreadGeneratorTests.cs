@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 using System.Reflection;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
+using Rask.Cqrs;
 
 namespace Rask.Batteries.Generators.Tests;
 
@@ -49,9 +50,9 @@ public sealed class OffThreadGeneratorTests
 
         var run = Run(source);
 
-        Assert.Contains("var __worker = global::Rask.Cqrs.RemoteContractRegistry.OffThread;", run.Generated, StringComparison.Ordinal);
+        Assert.Contains("if (global::Rask.Cqrs.RemoteContractRegistry.HasWorker)", run.Generated, StringComparison.Ordinal);
         Assert.Contains(
-            "return __worker.Send<int>(__RaskOffThreadCalls.C2, new __RaskOffThreadCalls.A2(@workbook, @times), @cancellationToken);",
+            "return global::Rask.Cqrs.RemoteContractRegistry.SendToWorker<int>(__RaskOffThreadCalls.C2, new __RaskOffThreadCalls.A2(@workbook, @times), @cancellationToken);",
             run.Generated,
             StringComparison.Ordinal);
         Assert.Contains(
@@ -68,7 +69,7 @@ public sealed class OffThreadGeneratorTests
 
         var run = Run(source);
 
-        Assert.Contains("return __worker.Send<string>(__RaskOffThreadCalls.C1, new __RaskOffThreadCalls.A1(), default);", run.Generated, StringComparison.Ordinal);
+        Assert.Contains("return global::Rask.Cqrs.RemoteContractRegistry.SendToWorker<string>(__RaskOffThreadCalls.C1, new __RaskOffThreadCalls.A1(), default);", run.Generated, StringComparison.Ordinal);
         Assert.Contains("global::Rask.OffThreadPool.Run<string>(__token => global::Demo.Workbooks.Ping(), default);", run.Generated, StringComparison.Ordinal);
     }
 
@@ -79,9 +80,9 @@ public sealed class OffThreadGeneratorTests
 
         var run = Run(source);
 
-        Assert.Contains("return __worker.Send(__RaskOffThreadCalls.C0, new __RaskOffThreadCalls.A0(@name), default);", run.Generated, StringComparison.Ordinal);
-        Assert.Contains("Kind = global::Rask.Cqrs.RemoteMessageKind.VoidCommand,", run.Generated, StringComparison.Ordinal);
-        Assert.Contains("ResultType = typeof(global::Rask.Cqrs.Unit),", run.Generated, StringComparison.Ordinal);
+        Assert.Contains("return global::Rask.Cqrs.RemoteContractRegistry.SendToWorker(__RaskOffThreadCalls.C0, new __RaskOffThreadCalls.A0(@name), default);", run.Generated, StringComparison.Ordinal);
+        Assert.Contains("ResultType = typeof(void),", run.Generated, StringComparison.Ordinal);
+        Assert.DoesNotContain("Kind =", run.Generated, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -361,6 +362,89 @@ public sealed class OffThreadGeneratorTests
         Assert.Contains("expression tree", reported.GetMessage(System.Globalization.CultureInfo.InvariantCulture), StringComparison.Ordinal);
     }
 
+    // A moment travels as the UTC instant it holds, not as its wall-clock Value: the hour Europe/Budapest shows twice in
+    // autumn (02:30 is 00:30Z, then 01:30Z) comes back as the instant it was, and the wall-clock form an older page still
+    // sends is read as a wall time of Clock.Zone. Run for real: the generated codec, compiled and loaded.
+    private const string Refuelling = """
+        using System.Threading.Tasks;
+        using Rask;
+        using Rask.Values;
+        namespace Fleet;
+
+        public sealed partial record FueledAt(System.DateTime Value) : Moment(Value);
+
+        public static class Pumps
+        {
+            [OffThread]
+            public static Task<FueledAt> Refuel(FueledAt at) => Task.FromResult(at);
+        }
+
+        public static class Page
+        {
+            public static Task<FueledAt> Clicked(FueledAt at) => Pumps.Refuel(at);
+        }
+        """;
+
+    private static readonly TimeZoneInfo Budapest = TimeZoneInfo.FindSystemTimeZoneById("Europe/Budapest");
+
+    private static readonly Lazy<RemoteContract> Refuel = new(static () => FirstContract(Run(Refuelling)));
+
+    [Theory]
+    [InlineData("2026-10-25T00:30:00Z")]
+    [InlineData("2026-10-25T01:30:00Z")]
+    public void Both_occurrences_of_the_autumn_double_hour_round_trip_through_the_generated_codec(string instant)
+    {
+        using var zone = AmbientClock.UseZone(Budapest);
+
+        var written = WriteMoment(ReadMoment(Quoted(instant)));
+
+        Assert.Equal(Quoted(instant), written);
+    }
+
+    [Theory]
+    [InlineData("2026-10-25T02:30:00", "2026-10-25T00:30:00Z")] // the old wall-clock form: its first occurrence
+    [InlineData("2026-10-25T02:30:00+01:00", "2026-10-25T01:30:00Z")] // an offset names the instant exactly
+    public void A_moment_read_in_another_form_is_written_back_as_the_instant_it_names(string sent, string instant)
+    {
+        using var zone = AmbientClock.UseZone(Budapest);
+
+        var written = WriteMoment(ReadMoment(Quoted(sent)));
+
+        Assert.Equal(Quoted(instant), written);
+    }
+
+    [Fact]
+    public void A_moment_is_written_by_its_instant()
+    {
+        var source = Refuelling;
+
+        var run = Run(source);
+
+        Assert.Contains("writer.WriteStringValue(value.Utc.UtcDateTime);", run.Generated, StringComparison.Ordinal);
+        Assert.Contains("global::Rask.Wire.WireJson.ReadMoment(ref reader, property);", run.Generated, StringComparison.Ordinal);
+        Assert.Empty(run.Errors);
+    }
+
+    private static string Quoted(string text) => "\"" + text + "\"";
+
+    private static object ReadMoment(string json)
+    {
+        var reader = new System.Text.Json.Utf8JsonReader(System.Text.Encoding.UTF8.GetBytes(json));
+        reader.Read();
+        return Refuel.Value.ReadResult!(ref reader)!;
+    }
+
+    private static string WriteMoment(object moment)
+    {
+        using var buffer = new MemoryStream();
+        using (var writer = new System.Text.Json.Utf8JsonWriter(buffer))
+        {
+            Refuel.Value.WriteResult!(writer, moment);
+        }
+
+        return System.Text.Encoding.UTF8.GetString(buffer.ToArray());
+    }
+
     [Fact]
     public void The_message_form_of_before_no_longer_compiles_and_says_where_the_attribute_goes()
     {
@@ -377,7 +461,131 @@ public sealed class OffThreadGeneratorTests
         Assert.Contains(run.Errors, static d => d.Id == "CS0592");
     }
 
-    private static OffThreadRun Run(string source, bool codecs = true)
+    // What a domain holds, carried as it is: a one-value value object, a typed id, a record nested in a list and a map.
+    private const string Crews = """
+        using System.Collections.Generic;
+        using System.Threading.Tasks;
+        using Rask;
+        using Rask.Values;
+        namespace Fleet;
+
+        public sealed partial record DriverName(string Value) : Text(Value, MaxLength: 10);
+        public readonly partial record struct VehicleId(int Value);
+        public sealed record Seat(DriverName Driver);
+        public sealed record Crew(VehicleId Vehicle, VehicleId? Spare, List<Seat> Seats, Dictionary<string, DriverName> Reserves);
+
+        public static class Crews
+        {
+            [OffThread]
+            public static Task<int> Assign(Crew crew) => Task.FromResult(crew.Seats.Count);
+        }
+
+        public static class Page
+        {
+            public static Task<int> Clicked(Crew crew) => Crews.Assign(crew);
+        }
+        """;
+
+    private static readonly Lazy<RemoteContract> Assign = new(static () => FirstContract(Run(Crews)));
+
+    [Fact]
+    public void A_value_object_and_a_typed_id_in_a_carried_record_travel_as_their_bare_values()
+    {
+        const string sent = """{"crew":{"vehicle":7,"spare":null,"seats":[{"driver":"ABC"}],"reserves":{"night":"XYZ"}}}""";
+
+        var written = WriteCall(ReadCall(sent));
+
+        Assert.Contains("\"vehicle\":7", written, StringComparison.Ordinal);
+        Assert.Contains("\"spare\":null", written, StringComparison.Ordinal);
+        Assert.Contains("\"seats\":[{\"driver\":\"ABC\"}]", written, StringComparison.Ordinal);
+        Assert.Contains("\"reserves\":{\"night\":\"XYZ\"}", written, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_value_object_is_read_through_its_rules_as_create_makes_it()
+    {
+        const string sent = """{"crew":{"vehicle":7,"seats":[{"driver":"  ABC  "}],"reserves":{}}}""";
+
+        var written = WriteCall(ReadCall(sent));
+
+        Assert.Contains("\"driver\":\"ABC\"", written, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_refusal_inside_a_list_or_a_map_is_named_by_where_it_sits()
+    {
+        const string sent = """{"crew":{"vehicle":7,"seats":[{"driver":"ABC"},{"driver":"far too long a name"}],"reserves":{"night":"also far too long"}}}""";
+
+        var refused = Assert.ThrowsAny<UnprocessableContent>(() => ReadCall(sent));
+
+        Assert.Equal(2, refused.Failures.Count);
+        Assert.Contains(refused.Errors.Keys, static key => key.EndsWith("Seats[1].Driver", StringComparison.Ordinal));
+        Assert.Contains(refused.Errors.Keys, static key => key.EndsWith("Reserves[night]", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void A_member_declared_without_a_question_mark_and_left_out_is_refused_as_required()
+    {
+        const string sent = """{"crew":{"vehicle":7,"reserves":{}}}""";
+
+        var refused = Assert.ThrowsAny<UnprocessableContent>(() => ReadCall(sent));
+
+        Assert.Contains(refused.Errors.Keys, static key => key.EndsWith("Seats", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void An_id_nobody_declared_is_refused_as_a_type_another_generator_makes()
+    {
+        var source = """
+            using System.Collections.Generic;
+            using System.Threading.Tasks;
+            using Rask;
+            using Rask.Data;
+            namespace Fleet;
+
+            public sealed class Vehicle : Aggregate<VehicleId>
+            {
+                private Vehicle() { }
+            }
+
+            public static class Vehicles
+            {
+                [OffThread]
+                public static Task<VehicleId> Pick(VehicleId vehicle, VehicleId? spare, List<VehicleId> fleet) => Task.FromResult(vehicle);
+            }
+
+            public static class Page
+            {
+                public static Task<VehicleId> Clicked(VehicleId vehicle) => Vehicles.Pick(vehicle, null, [vehicle]);
+            }
+            """;
+
+        var run = Run(source, extra: new Rask.Generators.TypedIdGenerator());
+
+        var refused = Assert.Single(run.Reported, static d => d.Id == "RASK123");
+        Assert.Contains("made by another generator", refused.GetMessage(System.Globalization.CultureInfo.InvariantCulture), StringComparison.Ordinal);
+        Assert.DoesNotContain(run.Reported, static d => d.Id == "RASK053");
+    }
+
+    private static object ReadCall(string json)
+    {
+        var reader = new System.Text.Json.Utf8JsonReader(System.Text.Encoding.UTF8.GetBytes(json));
+        reader.Read();
+        return Assign.Value.ReadMessage(ref reader, []);
+    }
+
+    private static string WriteCall(object call)
+    {
+        using var buffer = new MemoryStream();
+        using (var writer = new System.Text.Json.Utf8JsonWriter(buffer))
+        {
+            Assign.Value.WriteMessage(writer, call, new List<Rask.Wire.RemoteFile>());
+        }
+
+        return System.Text.Encoding.UTF8.GetString(buffer.ToArray());
+    }
+
+    private static OffThreadRun Run(string source, bool codecs = true, IIncrementalGenerator? extra = null)
     {
         var options = new CSharpParseOptions(LanguageVersion.Latest)
             .WithFeatures([new KeyValuePair<string, string>("InterceptorsNamespaces", OffThreadEmitter.Namespace)]);
@@ -388,7 +596,9 @@ public sealed class OffThreadGeneratorTests
             new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable));
         var properties = new Dictionary<string, string> { ["build_property.RaskCqrsCodec"] = codecs ? "true" : "false" };
 
-        IIncrementalGenerator[] generators = [new ValueObjectFactoryGenerator(), new OffThreadGenerator()];
+        IIncrementalGenerator[] generators = extra is null
+            ? [new ValueObjectFactoryGenerator(), new OffThreadGenerator()]
+            : [extra, new ValueObjectFactoryGenerator(), new OffThreadGenerator()];
         var driver = CSharpGeneratorDriver.Create(
                 generators.Select(GeneratorExtensions.AsSourceGenerator),
                 parseOptions: options,
@@ -401,7 +611,20 @@ public sealed class OffThreadGeneratorTests
         var errors = output.GetDiagnostics(TestContext.Current.CancellationToken)
             .Where(static d => d.Severity == DiagnosticSeverity.Error)
             .ToList();
-        return new OffThreadRun(generated, errors, driver.GetRunResult().Diagnostics);
+        return new OffThreadRun(generated, errors, driver.GetRunResult().Diagnostics, output);
+    }
+
+    // The run's output compiled and loaded, and the contract of its first [OffThread] call read off the generated class.
+    private static RemoteContract FirstContract(OffThreadRun run)
+    {
+        using var image = new MemoryStream();
+        var emitted = run.Output.Emit(image, cancellationToken: TestContext.Current.CancellationToken);
+        Assert.True(emitted.Success, string.Join(Environment.NewLine, emitted.Diagnostics));
+
+        image.Position = 0;
+        var assembly = new System.Runtime.Loader.AssemblyLoadContext("off-thread-codec", isCollectible: true).LoadFromStream(image);
+        var calls = assembly.GetType(OffThreadEmitter.Namespace + ".__RaskOffThreadCalls", throwOnError: true)!;
+        return (RemoteContract)calls.GetField("C0", BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Static)!.GetValue(null)!;
     }
 
     // The test host's assemblies — Rask.Core, Rask.Cqrs, Rask.Wire, Rask.Data among them — and the JavaScript bridge a
@@ -420,5 +643,5 @@ public sealed class OffThreadGeneratorTests
         return [.. paths.Select(static path => (MetadataReference)MetadataReference.CreateFromFile(path))];
     }
 
-    private sealed record OffThreadRun(string Generated, IReadOnlyList<Diagnostic> Errors, ImmutableArray<Diagnostic> Reported);
+    private sealed record OffThreadRun(string Generated, IReadOnlyList<Diagnostic> Errors, ImmutableArray<Diagnostic> Reported, Compilation Output);
 }

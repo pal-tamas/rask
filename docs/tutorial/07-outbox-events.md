@@ -18,14 +18,13 @@ succeeds.
 ```csharp
 namespace Shop.Features.Orders;
 
-[LocalOnly]
 public sealed record OrderPlaced(OrderId Order, IReadOnlyList<OrderedItem> Items) : IEvent;
 
 public sealed record OrderedItem(ProductId Product, long Quantity);
 ```
 
-`[LocalOnly]` keeps it on the server: without it, a signed-in browser could publish an `OrderPlaced` for an order
-nobody placed. Only `Order.Create` should ever say a sale happened. The event carries what its handlers need — the
+An event is published only where it happened — nothing carries one in from a browser — so only `Order.Create` ever
+says a sale happened. The event carries what its handlers need — the
 products and how many — so none of them has to read the order back.
 
 **Raising it.** The factory raises it on the order it builds, so an order can never be placed without saying so. Here

@@ -1,10 +1,9 @@
-using Microsoft.Extensions.DependencyInjection;
 using Rask.Wire;
 
 namespace Rask.Cqrs.Tests;
 
 /// <summary>
-/// A request refused at its fields (<see cref="UnprocessableContent" />, 422) names the fields it is about (<see cref="IFieldFailures" />), which is what lets a form
+/// A payload refused at its fields (<see cref="UnprocessableContent" />, 422) names the fields it is about (<see cref="IFieldFailures" />), which is what lets a form
 /// show each message under its field — and it keeps the <c>Errors</c> dictionary that crosses the wire.
 /// </summary>
 public sealed class FieldsRefusedTests
@@ -98,25 +97,4 @@ public sealed class FieldsRefusedTests
         Assert.Empty(failure.Fields);
     }
 
-    [Fact]
-    public async Task A_request_the_pipeline_rejects_carries_its_validators_fields_as_failures()
-    {
-        var services = new ServiceCollection();
-        services.AddRaskCqrs();
-        services.AddSingleton<IRequestValidator<Add>, NoNegatives>();
-        await using var sp = services.BuildServiceProvider();
-
-        var rejected = await Assert.ThrowsAnyAsync<UnprocessableContent>(
-            () => sp.GetRequiredService<IDispatcher>().Query(new Add(-1, 3), TestContext.Current.CancellationToken));
-
-        var failure = Assert.Single(rejected.Failures);
-        Assert.Equal(("A must not be negative.", "A"), (failure.Message, failure.Fields.Single()));
-    }
-
-    private sealed class NoNegatives : IRequestValidator<Add>
-    {
-        public ValueTask<IReadOnlyList<RequestValidationError>> Validate(Add request) =>
-            ValueTask.FromResult<IReadOnlyList<RequestValidationError>>(
-                request.A < 0 ? [new RequestValidationError("A", "A must not be negative.")] : []);
-    }
 }
