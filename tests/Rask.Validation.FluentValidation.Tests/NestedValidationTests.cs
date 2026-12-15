@@ -5,7 +5,7 @@ using Rask.Core.Forms;
 
 namespace Rask.FluentValidationTests;
 
-using static Rask.FluentValidationTests.Markup;
+using static Rask.Markup;
 
 // FluentValidation walks nested rules itself via .SetValidator(...) and RuleForEach(...). These
 // tests prove our routing layer translates the dotted PropertyName paths back to the right
@@ -151,7 +151,7 @@ public partial class NestedValidationTests
         // test has already pointed Person at a validator — and fails, or asserts against the wrong
         // rules, depending on the order they run in.
         RaskValidators.Register(typeof(Person), _ => new PersonValidator());
-        var page = Page.Render(() => Form.Model(p)[
+        var page = Rendered.Render(() => Form.Model(p)[
             Input.Bind(() => p.Address!.Street),
             Test.EditContextProbe(ctx => captured = ctx)
         ]);

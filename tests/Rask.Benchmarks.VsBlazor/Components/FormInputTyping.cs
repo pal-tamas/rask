@@ -4,7 +4,7 @@ using Rask.Core;
 
 namespace Rask.Benchmarks.VsBlazor.Components;
 
-using static Rask.Benchmarks.VsBlazor.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     A realistic small form: three labelled text inputs and a submit button. The

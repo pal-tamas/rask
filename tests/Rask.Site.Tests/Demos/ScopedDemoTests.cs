@@ -2,9 +2,9 @@ using Rask.Site.Tests.Infrastructure;
 
 namespace Rask.Site.Tests.Demos;
 
-using static Rask.Site.Markup;
+using static Rask.Markup;
 
-public sealed partial class ScopedDemoTests
+public sealed partial class ScopedDemoTests : ComponentTest
 {
     [Fact]
     public void ScopedRed_renders_the_box_class_and_a_dot_child()

@@ -1176,9 +1176,7 @@ public sealed class AppModel : IRaskModel
   .OrderBy(x => x.Name)
   ```
 
-  `OrderTextBy` is gone: there is one way to say it, the app's culture. `InTextOrder()` is obsolete — RASK200 says so
-  at each call, and its quick-fix (Fix all included) takes the calls out; until then it still writes the language's
-  collation.
+  `OrderTextBy` and `InTextOrder()` are gone: there is one way to say it, the app's culture.
 - **`x.Loosely()`** is the text compared **case and accents aside**, in no one language's order — what a search box
   wants beside the app's own order: `Driver.Where(d => d.Name.Loosely().Contains(typed))` finds `Kovács` for
   `"kovacs"`, and `"c"` in `Csaba`, which the Hungarian order (where `cs` is one letter) would not. It needs no

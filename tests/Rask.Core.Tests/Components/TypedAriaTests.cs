@@ -6,7 +6,7 @@ using Rask.Core.Live;
 
 namespace Rask.Core.Tests.Components;
 
-using static Rask.Core.Tests.Markup;
+using static Rask.Markup;
 
 // A chain that names aria-expanded on one render and not the next: the typed Aria* properties share one pending bit, so
 // this is the reset path that bit drives (Component.AriaAttrs.ResetUnwritten).

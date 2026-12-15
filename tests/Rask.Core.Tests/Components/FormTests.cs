@@ -6,7 +6,7 @@ using Rask.Core.Forms;
 
 namespace Rask.Core.Tests.Components;
 
-using static Rask.Core.Tests.Markup;
+using static Rask.Markup;
 
 public partial class FormTests
 {

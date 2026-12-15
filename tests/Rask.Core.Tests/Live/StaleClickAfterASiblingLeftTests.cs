@@ -5,7 +5,7 @@ using Rask.Core.Live;
 
 namespace Rask.Core.Tests.Live;
 
-using static Rask.Core.Tests.Markup;
+using static Rask.Markup;
 
 // A handler id is the handler's slot in its component's walk order, so when the Cancel button leaves, Delete is
 // given Cancel's id. A click on Cancel that was already on its way arrives with that id — and with the number

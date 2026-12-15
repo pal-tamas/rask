@@ -2,7 +2,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace Rask.UiTests.Components;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary><c>Ui.Input</c> bound to a <c>[RegularExpression]</c> member says it as the input's <c>pattern</c>.</summary>
 public partial class UiFieldPatternTests

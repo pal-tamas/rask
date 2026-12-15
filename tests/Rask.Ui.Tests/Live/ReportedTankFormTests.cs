@@ -1,27 +1,28 @@
 using Microsoft.Extensions.DependencyInjection;
 using Rask.Core;
 using Rask.Core.Messaging;
-using Page = Rask.Testing.Page;
+using Rask.Testing;
+using Rendered = Rask.Testing.Rendered;
 
 namespace Rask.UiTests.Live;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     The form an app reported whole-page replies from, as that app writes it: an editor that is a child of its
 ///     page, a fragment of the form and a confirmation, a multiple listbox over a table of rows whose cells are
 ///     unkeyed but for the last, and a button in that cell only while there are two rows.
 /// </summary>
-public partial class ReportedTankFormTests
+public partial class ReportedTankFormTests : ComponentTest
 {
-    private static Page Draw()
+    private static Rendered Draw()
     {
         var services = new ServiceCollection().AddSingleton<IToaster, Toaster>().BuildServiceProvider();
 
-        return Page.Render(
+        return Rendered.Render(
             () => Div[
                 Header[Nav[A.Href("/")["Home"]]],
-                Main[H1["Új tartály"], Markup.TankEditorShape],
+                Main[H1["Új tartály"], TankEditorShape],
                 Ui.Toast,
                 Ui.ConfirmLeave.Stay("Nem").Leave("Igen")
             ],

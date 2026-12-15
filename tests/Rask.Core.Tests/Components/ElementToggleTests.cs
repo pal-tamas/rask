@@ -5,7 +5,7 @@ using Rask.Core.Live;
 
 namespace Rask.Core.Tests.Components;
 
-using static Rask.Core.Tests.Markup;
+using static Rask.Markup;
 
 // OnToggle / OnBeforeToggle on Element: the open-state transition of a popover or <details>,
 // dispatched into a typed ToggleEvent.

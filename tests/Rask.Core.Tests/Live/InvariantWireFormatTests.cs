@@ -6,7 +6,7 @@ using Rask.Core.Live;
 
 namespace Rask.Core.Tests.Live;
 
-using static Rask.Core.Tests.Markup;
+using static Rask.Markup;
 
 // Everything Rask puts on the wire — reconciliation keys, DOM event payloads, field-path indices —
 // is culture-neutral by contract, because the two ends are Rask and the browser rather than Rask and

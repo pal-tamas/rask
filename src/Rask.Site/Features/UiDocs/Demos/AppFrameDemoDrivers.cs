@@ -1,6 +1,6 @@
 namespace Rask.Site.Features.UiDocs;
 
-/// <summary>The app frame demo's drivers.</summary>
+/// <summary>The app layout demo's drivers.</summary>
 internal static class AppFrameDemoDrivers
 {
     public static IReadOnlyList<AppFrameDemoDriver> All { get; } =

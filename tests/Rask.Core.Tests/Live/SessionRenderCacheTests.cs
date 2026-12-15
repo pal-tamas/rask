@@ -3,7 +3,7 @@ using Rask.Core.Live;
 
 namespace Rask.Core.Tests.Live;
 
-using static Rask.Core.Tests.Markup;
+using static Rask.Markup;
 
 // Verifies the round-trip: first render is "no diff" (full HTML), subsequent renders
 // produce edit ops. The buffer rotation is steady-state allocation-free after warmup.

@@ -2,7 +2,7 @@ using Rask.Core.Routing;
 
 namespace Rask.Site.Features.UiDocs;
 
-/// <summary>The app frame demo's page beneath its list: one driver, its name the trail's last step.</summary>
+/// <summary>The app layout demo's page beneath its list: one driver, its name its own trail's last step.</summary>
 [Route("drivers/{Id}")]
 [ParentRoute(typeof(Examples.AppFrameExample))]
 public sealed partial class AppFrameDriverDemoPage : Component
@@ -21,6 +21,12 @@ public sealed partial class AppFrameDriverDemoPage : Component
 
     private static Component Details(AppFrameDemoDriver driver) =>
         Div.Key("driver").Class("space-y-4")[
+            // The page's own trail, as in Flux: its list step leads back to the list as the reader left it.
+            Ui.Breadcrumbs[
+                Ui.BreadcrumbsItem.Href(Routes.AppFrameHomeDemoPage())["Home"],
+                Ui.BreadcrumbsItem.Href(Routes.AppFrameDriversDemoPage().AsLeft())["Drivers"],
+                Ui.BreadcrumbsItem[driver.Name]
+            ],
             Ui.Heading.Level(1).Xl[driver.Name],
             Ui.Text["Licence " + driver.Licence],
             driver.Active ? Ui.Badge.Color(Ui.Color.Lime)["Driving this week"] : null,

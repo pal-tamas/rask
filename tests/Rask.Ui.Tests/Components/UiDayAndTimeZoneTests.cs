@@ -3,7 +3,7 @@ using Rask.Values;
 
 namespace Rask.UiTests.Components;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     <c>Ui.DayAndTime</c> holds a moment in UTC and shows and takes it on the clocks of <c>Clock.Zone</c>: over a

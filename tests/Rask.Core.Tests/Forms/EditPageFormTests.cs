@@ -6,7 +6,7 @@ using Entries = RaskEntriesRask_Core_Tests;
 
 namespace Rask.Core.Tests.Forms;
 
-using static Rask.Core.Tests.Markup;
+using static Rask.Markup;
 
 // An edit page reads its record in a hook and draws the form once the record is there. Two things have to
 // hold for that to be the whole recipe: the page ends on the form however the read was awaited, and a form
@@ -57,7 +57,7 @@ public partial class EditPageFormTests
     public void A_form_component_that_reads_its_model_in_Render_shows_the_model_it_is_handed_later()
     {
         var host = new TrailerFormHost();
-        var page = Page.Render(host);
+        var page = Rendered.Render(host);
         var empty = page.Html;
 
         host.Show(new Trailer { Name = "Trailer 7", Axles = 2 });
@@ -74,7 +74,7 @@ public partial class EditPageFormTests
         var first = new Trailer { Name = "Trailer 7", Axles = 2 };
         var second = new Trailer { Name = "Trailer 8", Axles = 3 };
         var host = new TrailerFormHost();
-        var page = Page.Render(host);
+        var page = Rendered.Render(host);
         host.Show(first);
         page.Render();
         await page.On("#name").Change("typed over seven");

@@ -1,6 +1,6 @@
 namespace Rask.Core;
 
-// How Rask.Testing's Page.Visit runs an app as written: it runs the app's own entry point while a capture is open, and
+// How Rask.Testing's Rendered.Visit runs an app as written: it runs the app's own entry point while a capture is open, and
 // the host — AddRask, which every Rask server app calls, seeing the capture — serves nothing and, once started, hands
 // its services back here along with a way to stop it. The app's Program.cs is the composition under test, not a copy.
 internal static class AppCapture

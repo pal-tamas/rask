@@ -4,7 +4,7 @@ using Rask.Core.Live;
 
 namespace Rask.Core.Tests.Live;
 
-using static Rask.Core.Tests.Markup;
+using static Rask.Markup;
 
 // Eszaf, nightly .425: keyed rows whose buttons swap a row with the one before it. Clicking the second row's
 // button left the page showing the old order, or the old row's text under the new handlers, so the next click

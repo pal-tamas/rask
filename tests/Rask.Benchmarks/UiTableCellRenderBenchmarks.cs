@@ -3,7 +3,7 @@ using Rask.Core;
 
 namespace Rask.Benchmarks;
 
-using static Rask.Benchmarks.Markup;
+using static Rask.Markup;
 
 // A body of kit table cells rendered to HTML: 100 rows of 14 cells, so Allocated / 1,400 is the cost of one cell.
 //

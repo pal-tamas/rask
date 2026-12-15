@@ -77,7 +77,7 @@ public sealed class MailSpy : IMail
             throw new InvalidOperationException("mail battery is misconfigured");
         }
 
-        // Mail.Message.Body(Component) has already rendered to HTML by the time it is queued, so this is the
+        // A mail's Body() has already rendered to HTML by the time it is queued, so this is the
         // same string a real send would hand to the SMTP transport.
         _sent.Add(new SentMail(
             email.ToRecipients[0].Address,
