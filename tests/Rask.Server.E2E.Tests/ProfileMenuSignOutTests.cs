@@ -96,7 +96,7 @@ public sealed partial class SignOutDeskPage(IUserProvider users) : Component
     protected override Component? Render() =>
         Div.Class("min-h-screen")[
             Ui.Sidebar.Sticky(true)[
-                Ui.SidebarNav[Ui.SidebarItem.Key("desk").Href("/profile-desk")["Desk"]],
+                Ui.SidebarNav[Ui.SidebarItem.Key("desk").Href(Routes.SignOutDeskPage())["Desk"]],
                 Ui.SidebarSpacer,
                 Ui.Dropdown.Position(Ui.DropdownPosition.Top).Align(Ui.DropdownAlign.Start)[
                     Ui.SidebarProfile.Name(users.Current.Identity?.Name ?? ""),
