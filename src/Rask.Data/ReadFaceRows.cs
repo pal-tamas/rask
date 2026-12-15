@@ -89,7 +89,7 @@ internal static class ReadFaceRows
     ///     reads <c>row.Driver.Name</c> finds it. A collection is left out: it would multiply the row, and the callers
     ///     read one row; so is a <c>HasOne</c> getter, which EF Core maps nothing for.
     /// </summary>
-    internal static IQueryable<TRead> WithReferences<TRead>(DbContext read, IQueryable<TRead> rows)
+    internal static IQueryable<TRead> WithReferences<[DynamicallyAccessedMembers(DataTrimming.Entity)] TRead>(DbContext read, IQueryable<TRead> rows)
         where TRead : class
     {
         if (read.Model.FindEntityType(typeof(TRead)) is not { } face)

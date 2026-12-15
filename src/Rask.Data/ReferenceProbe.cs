@@ -69,37 +69,6 @@ internal static class ReferenceProbe
         return (found.Asked, found.At is { } at ? keys[at] : null);
     }
 
-    /// <summary>
-    ///     The tables that refer to <paramref name="deleted" /> through Rask's own reference to the tenant
-    ///     (<see cref="TenantReference" />) — no relationship of the model, so <see cref="Refusing" /> never holds them —
-    ///     with the column each refers through and the tenant's key it refers to.
-    /// </summary>
-    internal static List<Link> TenantHolders(IEntityType deleted)
-    {
-        if (StoreOf(deleted) is not { } store || deleted.GetTableName() is not { } table)
-        {
-            return [];
-        }
-
-        var holders = new List<Link>();
-        foreach (var holder in deleted.Model.GetEntityTypes())
-        {
-            if (TenantReference.Parse(holder.FindAnnotation(TenantReference.Annotation)?.Value as string) is not { } reference ||
-                !string.Equals(reference.PrincipalTable, table, StringComparison.Ordinal) ||
-                (reference.PrincipalSchema is { } schema && deleted.GetSchema() is { } own && !string.Equals(schema, own, StringComparison.Ordinal)) ||
-                holder.FindProperty(global::Rask.Data.Columns.TenantId) is not { } column ||
-                StoreOf(holder) is null ||
-                deleted.GetProperties().FirstOrDefault(p => string.Equals(p.GetColumnName(store), reference.PrincipalColumn, StringComparison.Ordinal)) is not { } key)
-            {
-                continue;
-            }
-
-            holders.Add(new Link(holder, [column], deleted, [key], reference.Name));
-        }
-
-        return holders;
-    }
-
     /// <summary>The first of <paramref name="links" /> whose table still holds a row onto one of <paramref name="deleted" />.</summary>
     internal static (bool Asked, Link? Holder) Ask(DbContext context, IReadOnlyList<Link> links, IReadOnlyList<EntityEntry> deleted)
     {
@@ -150,7 +119,7 @@ internal static class ReferenceProbe
 
             asked++;
             text.Append(CultureInfo.InvariantCulture, $" WHEN EXISTS (SELECT 1 FROM {Table(sql, keys[i].Holder)} WHERE ")
-                .Append(Columns(sql, keys[i].Columns, StoreOf(keys[i].Holder)!.Value, qualifier: null))
+                .Append(Columns(sql, keys[i].HolderColumns, StoreOf(keys[i].Holder)!.Value, qualifier: null))
                 .Append(CultureInfo.InvariantCulture, $" IN ({principal})) THEN {i}");
         }
 
@@ -182,6 +151,37 @@ internal static class ReferenceProbe
                 connection.Close();
             }
         }
+    }
+
+    /// <summary>
+    ///     The tables that refer to <paramref name="deleted" /> through Rask's own reference to the tenant
+    ///     (<see cref="TenantReference" />) — no relationship of the model, so <see cref="Refusing" /> never holds them —
+    ///     with the column each refers through and the tenant's key it refers to.
+    /// </summary>
+    internal static List<Link> TenantHolders(IEntityType deleted)
+    {
+        if (StoreOf(deleted) is not { } store || deleted.GetTableName() is not { } table)
+        {
+            return [];
+        }
+
+        var holders = new List<Link>();
+        foreach (var holder in deleted.Model.GetEntityTypes())
+        {
+            if (TenantReference.Parse(holder.FindAnnotation(TenantReference.Annotation)?.Value as string) is not { } reference ||
+                !string.Equals(reference.PrincipalTable, table, StringComparison.Ordinal) ||
+                (reference.PrincipalSchema is { } schema && deleted.GetSchema() is { } own && !string.Equals(schema, own, StringComparison.Ordinal)) ||
+                holder.FindProperty(global::Rask.Data.Columns.TenantId) is not { } column ||
+                StoreOf(holder) is null ||
+                deleted.GetProperties().FirstOrDefault(p => string.Equals(p.GetColumnName(store), reference.PrincipalColumn, StringComparison.Ordinal)) is not { } key)
+            {
+                continue;
+            }
+
+            holders.Add(new Link(holder, [column], deleted, [key], reference.Name));
+        }
+
+        return holders;
     }
 
     // VALUES (@rask_0, @rask_1), (…): the principal key of every deleted entry the relationship points at.
@@ -247,12 +247,12 @@ internal static class ReferenceProbe
         StoreObjectIdentifier.Create(type, StoreObjectType.Table);
 
     /// <summary>
-    ///     A reference the database holds: <paramref name="Columns" /> of <paramref name="Holder" />'s table onto
+    ///     A reference the database holds: <paramref name="HolderColumns" /> of <paramref name="Holder" />'s table onto
     ///     <paramref name="PrincipalKey" /> of <paramref name="Principal" />'s — a relationship of the model, or Rask's own
     ///     reference to the tenant — and the constraint's name.
     /// </summary>
     internal sealed record Link(
-        IEntityType Holder, IReadOnlyList<IProperty> Columns, IEntityType Principal, IReadOnlyList<IProperty> PrincipalKey, string? Name)
+        IEntityType Holder, IReadOnlyList<IProperty> HolderColumns, IEntityType Principal, IReadOnlyList<IProperty> PrincipalKey, string? Name)
     {
         /// <summary>The link a relationship of the model is.</summary>
         internal static Link Of(IForeignKey key) =>
