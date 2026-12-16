@@ -197,6 +197,21 @@ public sealed class DbRehearseTests
         Assert.Equal(exit, code);
     }
 
+    [Fact]
+    public void Each_servers_snapshots_keep_apart_from_another_servers_copy_of_the_same_name()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "the box script is bash");
+        var dir = Directory.CreateTempSubdirectory("rask-rehearse-state-").FullName;
+        var script = BoxScript.Load("rehearse.sh");
+        var start = script.IndexOf("state() {", StringComparison.Ordinal);
+        var function = script[start..(script.IndexOf('\n', start) + 1)];
+
+        var (code, output) = RunBash($"set -euo pipefail; prefix=ta\n{function}server=mssql-ta; state ta_rehearsal_7_1; server=mssql-staging; state ta_rehearsal_7_1", dir);
+
+        Assert.Equal(0, code);
+        Assert.Equal(["/var/tmp/ta-rehearsal/mssql-ta-ta_rehearsal_7_1", "/var/tmp/ta-rehearsal/mssql-staging-ta_rehearsal_7_1"], output.Split('\n', StringSplitOptions.RemoveEmptyEntries));
+    }
+
     private static (int Exit, string Output) RunBash(string script, string dir)
     {
         var start = new System.Diagnostics.ProcessStartInfo("bash") { RedirectStandardOutput = true, RedirectStandardError = true };
