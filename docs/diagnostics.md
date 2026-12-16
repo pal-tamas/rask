@@ -271,7 +271,7 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK299](#rask299) | Info · quick-fix | A row read by its id through a filter |
 | [RASK300](#rask300) | Info · quick-fix | A read face's id column compared where its navigation says the same |
 | [RASK301](#rask301) | Info · quick-fix | A query reads `.Value` where the value object says it |
-| [RASK302](#rask302) | Error | A `HasOne` or `BelongsToThrough` cannot be read: no path, two, or a setter |
+| [RASK302](#rask302) | Retired | Was: a `HasOne` or `BelongsToThrough` that cannot be read; the number stays unused |
 | [RASK303](#rask303) | Warning · quick-fix | A `Configure` line something else says |
 | [RASK304](#rask304) | Info | An initializer the database cannot default to |
 | [RASK308](#rask308) | Error · quick-fix | A read face's navigation compared with the default id |
@@ -318,7 +318,7 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 **Retired, never recycled:** RASK005, RASK025, RASK027, RASK030, RASK032, RASK034, RASK042, RASK046, RASK047, RASK048,
 RASK049, RASK050, RASK054, RASK056, RASK057, RASK058, RASK059, RASK061, RASK062, RASK063, RASK064, RASK065, RASK066, RASK067, RASK068, RASK069, RASK070,
 RASK075, RASK076, RASK077, RASK078, RASK079, RASK080, RASK081, RASK082, RASK083, RASK086, RASK088, RASK091, RASK100, RASK102, RASK124, RASK125, RASK136, RASK137, RASK139, RASK144, RASK148, RASK170, RASK174, RASK175, RASK181, RASK182, RASK183, RASK189,
-RASK190, RASK200, RASK204, RASK206, RASK222, RASK223, RASK224, RASK280–RASK286 (Rask's own HTTP API layer, removed), RASK357
+RASK190, RASK200, RASK204, RASK206, RASK222, RASK223, RASK224, RASK280–RASK286 (Rask's own HTTP API layer, removed), RASK302, RASK357
 (folded into RASK351), the islands build's
 RASKISLAND001–019, the npm front-end build's RASKSPA001–005 and RASKSPA007, and the FluentValidation integration's
 RASKVAL001–002. Each guarded a mistake that can no
@@ -5567,29 +5567,10 @@ await Driver.Where(d => d.Name.Contains(typed)).OrderBy(d => d.Name);           
 
 ## RASK302
 
-**A `HasOne` or `BelongsToThrough` cannot be read** · Error
+**Retired** — the number stays unused.
 
-A [`HasOne<X>`](data.md#the-one-row-that-belongs-here-hasone-and-belongstothrough) reads the one row of `X` whose
-reference to the entity a unique index covers alone — `HasIndex(c => c.File).IsUnique()`,
-`[Index(nameof(FileId), IsUnique = true)]` or the dependent end of a one-to-one. A `BelongsToThrough<X, Via>` reads `X`
-through `Via`, which holds a reference to the entity and one to `X` (or is a child of `X`). The build refuses one it
-cannot read:
-
-- a `HasOne` whose target holds no such uniquely indexed reference, or two;
-- a `BelongsToThrough` whose link holds no reference to the entity and to the target, or two pairs;
-- either declared with a setter — nothing writes it — or named like a member the read face already has;
-- a path whose rows the entity's read face has no collection of ([RASK108](#rask108)).
-
-```csharp
-public sealed class TransactionFile : Aggregate<TransactionFileId> { public HasOne<TransactionFileContent> Content { get; } }
-// ❌ RASK302 while TransactionFileContent's reference to the file is not unique:
-b.HasIndex(c => c.File);
-// ✓
-b.HasIndex(c => c.File).IsUnique();
-```
-
-**Fix:** index the reference unique (one row at most may name the entity), read it through a link with
-`BelongsToThrough<X, Via>`, keep one reference where there are two, or declare it `{ get; }`.
+It reported a `HasOne<X>` or `BelongsToThrough<X, Via>` the build could not read: no path, two, or a setter. Both are
+gone: the one row that names this one is held by that row's own `References<X>` — use a query or a read face instead.
 
 ## RASK303
 
@@ -5948,7 +5929,7 @@ public sealed class ChipHolding : Entity<ChipHoldingId>
 two aggregates — `b.Reference(x => x.Y)`, `b.HasOne<Y>().WithMany()`, `b.HasMany(…).WithOne()` — deletes another
 aggregate's rows behind its back: none of its rules are asked, none of its events raised, its version not checked. Inside
 one aggregate the cascade stays: it is how the parts go with their root. An entity's aggregate is the one whose
-`HasMany`/`HasOne` holds it; one no part holds is left alone. Reported as the build ends.
+`HasMany` holds it; one no part holds is left alone. Reported as the build ends.
 
 ```csharp
 public sealed class GasRefundClaim : Entity<GasRefundClaimId>   // a part of GasRefund

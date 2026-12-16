@@ -238,7 +238,7 @@ internal static partial class AggregateShape
 
     private static IEnumerable<IPropertySymbol> OwnStoredProperties(INamedTypeSymbol type) =>
         type.GetMembers().OfType<IPropertySymbol>()
-            .Where(p => !p.IsStatic && !p.IsIndexer && !HasOneShape.Is(p) &&
+            .Where(p => !p.IsStatic && !p.IsIndexer &&
                         p.DeclaredAccessibility == Accessibility.Public &&
                         p.GetMethod is { DeclaredAccessibility: Accessibility.Public } &&
                         (p.SetMethod is not null || HasBackingField(p) || IsReferencedPositional(type, p)));

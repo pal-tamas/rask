@@ -84,9 +84,7 @@ internal sealed class ReferencesQueryRewrite : ExpressionVisitor, IQueryExpressi
 
     public Expression QueryCompilationStarting(Expression queryExpression, QueryExpressionEventData eventData)
     {
-        // A read face's HasOne first: what it stands for is navigations the rest then reads as any other.
-        var read = HasOneQueryRewrite.Instance.Rewritten(queryExpression);
-        var rewritten = ReferencesKeys.Any ? Visit(read) : read;
+        var rewritten = ReferencesKeys.Any ? Visit(queryExpression) : queryExpression;
 
         // A read face's `t.Provider == id` is its reference's column; `d.Name.Contains(typed)` the text's value.
         rewritten = ReadReferenceQueryRewrite.Rewrite(rewritten, eventData.Context?.Model);

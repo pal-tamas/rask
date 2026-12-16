@@ -1173,6 +1173,24 @@ them until tagged releases begin.
     controllers sets `Rask:Api:Controllers` to `true`; a program that called an inside `/api/…` moves to `/external/api/…`.
 
 ### Removed
+- **BREAKING: `HasOne<X>` and `BelongsToThrough<X, Via>` are removed** (owner, 2026-12-16). No app used either, and no
+  shims are left: `Rask.Data.HasOne<TTarget>`, `Rask.Data.BelongsToThrough<TTarget, TVia>` and `Rask.Data.HasOnePaths`
+  are gone, the read face no longer carries their navigations, and RASK302 is retired. The relationship members left are
+  `HasMany<X>` and `References<X>`. The read is a query of the other side, or a read face's navigation over the
+  `References<X>` that the other side already holds:
+
+  ```csharp
+  // Before
+  public sealed class TransactionFile : Aggregate<TransactionFileId> { public HasOne<TransactionFileContent> Content { get; } }
+  var content = (await TransactionFile.Where(f => f.Id == id).Include(f => f.Content).FirstOrDefault())?.Content;
+
+  // After: TransactionFileContent holds References<TransactionFile> File, and the file's side asks for it
+  var content = await TransactionFileContent.Where(c => c.File == id).FirstOrDefault();
+
+  // Before: Pistol declared public BelongsToThrough<Tank, TankPistol> Tank { get; }
+  // After: the link's read face navigates its own References<Tank>
+  var tank = await TankPistol.Where(l => l.Pistol == id).Select(l => l.Tank).FirstOrDefault();
+  ```
 - **BREAKING: bearer-token sign-in is gone** (Rask.Auth, Rask.Wire; owner, 2026-12-15). No app used it, and no shims are
   left: `IBearerSignIn`, `BearerIssue`, `Rask.Wire.BearerSession`, `AuthOptions.Bearer`, `BearerSigningKey`,
   `BearerLifetime`, `BearerIssuer` and `BearerAudience`, `AuthApi.AuthModeHeader`, `AuthApi.BearerMode` and

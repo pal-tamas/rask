@@ -20,8 +20,7 @@ namespace Rask.Batteries.Generators.Analyzers;
 ///     <para>
 ///         Inside an aggregate the root holds its parts — <c>HasMany&lt;X&gt;</c> — and saves and deletes them with
 ///         itself. Across aggregates one only holds the other's key (<c>References&lt;X&gt;</c>): it never lists it, and
-///         never deletes it. A <c>HasOne&lt;X&gt;</c> only reads the one row that names this one, so it is no part and
-///         may be of another aggregate.
+///         never deletes it.
 ///     </para>
 ///     <para>
 ///         RASK320 and RASK321 need every parent of the compilation, so they are reported as it ends: a build shows them,
@@ -136,7 +135,7 @@ public sealed class AggregateBoundaryAnalyzer : DiagnosticAnalyzer
         }
     }
 
-    // HasMany<X> of Rask.Data, and its X — an entity. A HasOne<X> only reads the row that names this one: no part.
+    // HasMany<X> of Rask.Data, and its X — an entity.
     private static (string Kind, INamedTypeSymbol Held)? PartOf(ITypeSymbol type) =>
         type is INamedTypeSymbol { Name: "HasMany", TypeArguments.Length: 1 } part &&
         string.Equals(part.ContainingNamespace?.ToDisplayString(), DataNamespace, StringComparison.Ordinal) &&

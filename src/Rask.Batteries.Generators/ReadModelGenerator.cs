@@ -252,8 +252,6 @@ public sealed partial class ReadModelGenerator : IIncrementalGenerator
                 token) is { } shape
             ? shape with
             {
-                HasOne = ConfiguredHasOne.Of(symbol),
-                UniqueKeys = ConfiguredHasOne.UniqueKeysOf(symbol, compilation, token),
                 Getters = GettersOf(symbol, compilation, token),
             }
             : null;
@@ -309,13 +307,12 @@ public sealed partial class ReadModelGenerator : IIncrementalGenerator
         }
 
         var reverses = Reverses(context, mappings, inverses);
-        var hasOne = HasOneNavigations(context, mappings, inverses, reverses);
 
         foreach (var (shape, navigations) in mappings)
         {
             context.AddSource(
                 HintName(shape),
-                SourceText.From(EmitFace(shape, navigations, inverses, reverses, hasOne, choices), Encoding.UTF8));
+                SourceText.From(EmitFace(shape, navigations, inverses, reverses, choices), Encoding.UTF8));
         }
 
         context.AddSource("__RaskReadModelRegistry.g.cs", SourceText.From(EmitRegistry(mappings), Encoding.UTF8));
@@ -586,7 +583,6 @@ public sealed partial class ReadModelGenerator : IIncrementalGenerator
         List<ReadNavigation> navigations,
         Dictionary<string, List<(string RootReadType, string Name)>> inverses,
         Dictionary<string, List<(string Name, string SourceReadType, string ForeignKey)>> reverses,
-        Dictionary<string, List<HasOneNavigation>> hasOne,
         bool choices)
     {
         var s = FaceFile(shape);
@@ -624,8 +620,6 @@ public sealed partial class ReadModelGenerator : IIncrementalGenerator
             AppendReverses(s, pointing);
         }
 
-        hasOne.TryGetValue(shape.FullyQualifiedName, out var ones);
-        AppendHasOne(s, ones);
         var getters = FaceGetters(shape, navigations, inverses, pointing);
         AppendGetters(s, shape, getters);
 
@@ -639,7 +633,6 @@ public sealed partial class ReadModelGenerator : IIncrementalGenerator
         AppendReadAccess(s, shape, choices);
         AppendFieldShapes(s, shape);
         AppendGetterBodies(s, shape, getters);
-        AppendHasOnePaths(s, shape, ones);
 
         return s.ToString();
     }

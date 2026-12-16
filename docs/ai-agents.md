@@ -76,10 +76,9 @@ An assistant writes every Rask app in one style ([domain modelling](domain.md)),
   on the aggregate, then `Fueling.Where(f => f.Counts)`, `OrderBy(f => f.Quantity)`, `HasIndex(…).Where(f => f.Counts)` —
   Rask writes the body into the SQL (a sum over children a correlated `SUM`, an `Any` an `EXISTS`). Never repeat the
   condition in each query or in a helper; a body calling an app method is RASK297 where the query reads it.
-- **The one row that names this one is a `HasOne<X>`** (`public HasOne<Content> Content { get; }`), or a
-  `BelongsToThrough<X, Via>` through a link (`public BelongsToThrough<Tank, TankPistol> Tank { get; }`) — never a hand-written
-  `TankPistol.Where(l => l.Pistol == id).Select(l => l.Tank)`: the read face reads `pistol.Tank?.Name`, a query
-  `f.Pistol.Tank` ([the one row that belongs here](data.md#the-one-row-that-belongs-here-hasone-and-belongstothrough)).
+- **The one row that names this one is held by that row**: it declares `References<X>` to this one, and nothing is
+  declared here. Use a query or a read face instead — `await TransactionFileContent.Where(c => c.File == id).FirstOrDefault()`,
+  or the read face's navigation over the reference the other side holds.
 - **Never ask whether a referenced row exists first.** A reference to no row — or to another tenant's — is refused by
   the save under the reference ("No such vehicle."), and an id an entry is handed is asked by the entry, one query per
   aggregate ([what a missing reference says](data.md#what-a-missing-reference-says));
