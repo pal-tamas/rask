@@ -90,6 +90,7 @@ internal sealed class RaskMigrationsModelDiffer(
     private const string EmptyArray = "[]";
     private const int FirstVersion = 1;
     private const string VersionColumn = "Version";
+    private const string TenantIdProperty = "TenantId";
     private const string RegisteredKey = "Rask:MigrationsModelDiffer";
     private const string OldJobsNamespace = "Rask.Background.";
     private const string NewJobsNamespace = "Rask.Jobs.";
@@ -399,8 +400,8 @@ internal sealed class RaskMigrationsModelDiffer(
         public override int GetHashCode() => HashCode.Combine(Table, string.Concat(Create));
     }
 
-    // The defaults EF Core would give wrong: an empty JSON collection is "[]", not "{}"; and the Version every aggregate has
-    // starts the rows of a table that had none at 1, as a new row does.
+    // The defaults EF Core would give wrong: an empty JSON collection is "[]", not "{}"; the Version every aggregate has
+    // starts the rows of a table that had none at 1, as a new row does; and a tenant column made required gets none.
     private static void SetDefaults(IReadOnlyList<MigrationOperation> operations, IRelationalModel target)
     {
         foreach (var operation in operations)
@@ -416,6 +417,10 @@ internal sealed class RaskMigrationsModelDiffer(
                 case AddColumnOperation versioned when IsAggregateVersion(target, versioned.Table, versioned.Schema, versioned.Name):
                     versioned.DefaultValue = FirstVersion;
                     break;
+                case AlterColumnOperation { IsNullable: false, OldColumn.IsNullable: true, DefaultValue: not null } tightened
+                    when IsTenantColumn(target, tightened.Table, tightened.Schema, tightened.Name):
+                    tightened.DefaultValue = null;
+                    break;
             }
         }
     }
@@ -428,6 +433,13 @@ internal sealed class RaskMigrationsModelDiffer(
         model.FindTable(table, schema) is { } found &&
         found.EntityTypeMappings.Any(static m => m.TypeBase is IEntityType entity &&
             entity.FindProperty(VersionColumn) is { IsConcurrencyToken: true });
+
+    // A row's tenant: the column of the TenantId Rask stamps. EF Core gives a column made required its type's default to
+    // fill the rows of none with (an empty Guid, 0, ""), which would put them in a tenant nobody is and stay on the column
+    // for every insert that names none. Without it the database refuses the migration while such a row is left.
+    private static bool IsTenantColumn(IRelationalModel model, string table, string? schema, string column) =>
+        model.FindTable(table, schema)?.FindColumn(column)?.PropertyMappings
+            .Any(static m => string.Equals(m.Property.Name, TenantIdProperty, StringComparison.Ordinal)) == true;
 
     // Whether the column holds a collection of value objects as JSON: a complex collection whose container it is, on
     // an entity the table maps or inside one of its complex properties.

@@ -597,3 +597,36 @@ Rask.Auth.Session.UpdatedAt.get -> Rask.Values.Moment!
 Rask.Auth.Passkey.CreatedAt.get -> Rask.Values.Moment!
 Rask.Auth.Passkey.UpdatedAt.get -> Rask.Values.Moment!
 Rask.Auth.Passkey.Delete() -> void
+Rask.Auth.UserAggregate<TKey>
+Rask.Auth.UserAggregate<TKey>.UserAggregate() -> void
+Rask.Auth.UserAggregate<TKey>.CreatedAt.get -> Rask.Values.Moment!
+Rask.Auth.UserAggregate<TKey>.UpdatedAt.get -> Rask.Values.Moment!
+Rask.Auth.UserAggregate<TKey>.Email.get -> string!
+Rask.Auth.UserAggregate<TKey>.Password.get -> Rask.Auth.PasswordHash!
+Rask.Auth.UserAggregate<TKey>.EmailConfirmedAt.get -> Rask.Values.Moment?
+Rask.Auth.UserAggregate<TKey>.PasswordChangedAt.get -> Rask.Values.Moment?
+Rask.Auth.UserAggregate<TKey>.Roles.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Rask.Auth.UserAggregate<TKey>.IsEmailConfirmed.get -> bool
+Rask.Auth.UserAggregate<TKey>.IsInRole(Rask.Role role) -> bool
+Rask.Auth.UserAggregate<TKey>.GrantRole(Rask.Role role) -> void
+Rask.Auth.UserAggregate<TKey>.RevokeRole(Rask.Role role) -> void
+virtual Rask.Auth.UserAggregate<TKey>.Delete() -> void
+virtual Rask.Auth.UserAggregate<TKey>.Claims() -> System.Collections.Generic.IEnumerable<System.Security.Claims.Claim!>!
+static Rask.Auth.UserAggregate<TKey>.Register(string! email, string! password, string? returnUrl = null, string? firstRunToken = null) -> System.Threading.Tasks.Task<Rask.Wire.AuthResult!>!
+static Rask.Auth.UserAggregate<TKey>.SignIn(string! email, string! password, bool remember = false, string? returnUrl = null) -> System.Threading.Tasks.Task<Rask.Wire.AuthResult!>!
+static Rask.Auth.UserAggregate<TKey>.SignInWithPasskey(bool remember = false, string? returnUrl = null) -> System.Threading.Tasks.Task<Rask.Wire.AuthResult!>!
+static Rask.Auth.UserAggregate<TKey>.SignOut(string? returnUrl = null) -> System.Threading.Tasks.Task!
+static Rask.Auth.UserAggregate<TKey>.SignOutOtherDevices() -> System.Threading.Tasks.Task!
+static Rask.Auth.UserAggregate<TKey>.SignOutEverywhere(string? returnUrl = null) -> System.Threading.Tasks.Task!
+static Rask.Auth.UserAggregate<TKey>.SendPasswordReset(string! email) -> System.Threading.Tasks.Task<Rask.Wire.AuthResult!>!
+static Rask.Auth.UserAggregate<TKey>.ResetPassword(string! userId, string! token, string! password) -> System.Threading.Tasks.Task<Rask.Wire.AuthResult!>!
+static Rask.Auth.UserAggregate<TKey>.ConfirmEmail(string! userId, string! token) -> System.Threading.Tasks.Task<Rask.Wire.AuthResult!>!
+static Rask.Auth.UserAggregate<TKey>.AddPasskey(string? name = null) -> System.Threading.Tasks.Task<Rask.Wire.AuthResult!>!
+static Rask.Auth.UserAggregate<TKey>.RemovePasskey(System.Guid id) -> System.Threading.Tasks.Task<Rask.Wire.AuthResult!>!
+static Rask.Auth.UserAggregate<TKey>.ActInTenant(System.Guid tenant, string? returnUrl = null) -> System.Threading.Tasks.Task<Rask.Wire.AuthResult!>!
+static Rask.Auth.UserAggregate<TKey>.ActInTenant(long tenant, string? returnUrl = null) -> System.Threading.Tasks.Task<Rask.Wire.AuthResult!>!
+static Rask.Auth.UserAggregate<TKey>.LeaveTenant(string? returnUrl = null) -> System.Threading.Tasks.Task<Rask.Wire.AuthResult!>!
+Rask.Auth.UserAggregateExtensions
+Rask.Auth.UserAggregateExtensions.extension<TUser>(TUser!)
+static Rask.Auth.UserAggregateExtensions.Register<TUser>(string! email, string! password, System.Action<TUser!>! apply, string? returnUrl = null, string? firstRunToken = null) -> System.Threading.Tasks.Task<Rask.Wire.AuthResult!>!
+static Rask.Auth.UserAggregateExtensions.extension<TUser>(TUser!).Register(string! email, string! password, System.Action<TUser!>! apply, string? returnUrl = null, string? firstRunToken = null) -> System.Threading.Tasks.Task<Rask.Wire.AuthResult!>!

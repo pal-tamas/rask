@@ -11,20 +11,19 @@ using static Microsoft.CodeAnalysis.CSharp.SyntaxFactory;
 namespace Rask.Generators.CodeFixes;
 
 /// <summary>
-///     RASK240 — the app's user gains the <c>partial</c> its generated sign-in members need:
-///     <c>public sealed class User : Aggregate&lt;UserId&gt;, IUser</c> becomes <c>public sealed partial class User : …</c>.
 ///     RASK361 — an aggregate whose opener takes the generated <c>CreateRequest</c> or <c>UpdateRequest</c> gains the
-///     <c>partial</c> the request is nested in by (Fix all).
+///     <c>partial</c> the request is nested in by (Fix all). It once made the app's user partial too (RASK240, retired:
+///     the user's account is Rask.Auth's <c>UserAggregate&lt;TKey&gt;</c>, and nothing is generated into it).
 /// </summary>
 [ExportCodeFixProvider(LanguageNames.CSharp, Name = nameof(PartialUserCodeFixProvider))]
 [Shared]
 public sealed class PartialUserCodeFixProvider : RaskCodeFixProvider<ClassDeclarationSyntax>
 {
-    public override ImmutableArray<string> FixableDiagnosticIds { get; } = ["RASK240", "RASK361"];
+    public override ImmutableArray<string> FixableDiagnosticIds { get; } = ["RASK361"];
 
     protected override string Title => "Make it partial";
 
-    protected override string EquivalenceKey => "RASK240_Partial";
+    protected override string EquivalenceKey => "RASK361_Partial";
 
     protected override Task<bool> CanFixAsync(CodeFixContext context, ClassDeclarationSyntax node) =>
         Task.FromResult(!node.Modifiers.Any(SyntaxKind.PartialKeyword));

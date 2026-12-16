@@ -10,7 +10,7 @@ public readonly record struct Username(string Value);
 ///     The account of an app whose users table another framework made: keyed by a Guid kept as text, signing in by
 ///     user name, its passwords hashed with bcrypt.
 /// </summary>
-public sealed partial class User : Aggregate<string>, IUser
+public sealed class User : UserAggregate<string>
 {
     /// <summary>What the user signs in with.</summary>
     [SignInName]

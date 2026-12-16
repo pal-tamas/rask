@@ -7,7 +7,7 @@ using System.Text.Json.Serialization;
 namespace Rask.Auth;
 
 /// <summary>
-/// The user's password as it is stored: its hash, never the password — the <c>Password</c> the build generates into the
+/// The user's password as it is stored: its hash, never the password — the <c>Password</c> <see cref="UserAggregate{TKey}" /> gives the
 /// app's <c>User</c>. Sealed: only Rask.Auth makes one, checks one or reads its text.
 /// </summary>
 /// <remarks>

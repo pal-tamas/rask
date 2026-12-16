@@ -3,8 +3,8 @@ using System.ComponentModel;
 namespace Rask.Auth;
 
 /// <summary>
-/// The <see cref="Guid" /> an account's key carries, and a new account's key: what the members the build generates into
-/// the app's <c>User</c> read. Machinery; the app never calls it.
+/// The <see cref="Guid" /> an account's key carries, and a new account's key: what <see cref="UserAggregate{TKey}" />
+/// reads. Machinery; the app never calls it.
 /// </summary>
 [EditorBrowsable(EditorBrowsableState.Never)]
 public static class AccountKeys

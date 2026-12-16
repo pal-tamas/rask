@@ -6,7 +6,7 @@ using Rask.Wire;
 namespace Rask.Auth.LongKey.Tests;
 
 /// <summary>
-///     An account keyed by a typed id over a <see cref="long" /> the store numbers — <c>User : Aggregate&lt;UserId&gt;, IUser</c>
+///     An account keyed by a typed id over a <see cref="long" /> the store numbers — <c>User : UserAggregate&lt;UserId&gt;</c>
 ///     with <c>UserId(long Value)</c> — through sign-in, its sessions, a password reset and the throttle.
 /// </summary>
 public sealed class LongAccountTests

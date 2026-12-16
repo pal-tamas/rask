@@ -7,8 +7,8 @@ using Rask.Wire;
 namespace Rask.Auth.IntKey.Tests;
 
 /// <summary>
-///     An account keyed by an <see cref="int" /> the store numbers — <c>User : Aggregate&lt;int&gt;, IUser,
-///     IBelongsTo&lt;Tenant&gt;</c> — through sign-in, its sessions, a password reset, the throttle, an administrator of no
+///     An account keyed by an <see cref="int" /> the store numbers — <c>User : UserAggregate&lt;int&gt;</c>
+///     with a <c>BelongsTo&lt;Tenant&gt;? Tenant</c> — through sign-in, its sessions, a password reset, the throttle, an administrator of no
 ///     tenant, the tenants it is found across, and the bcrypt hashes its old sign-in wrote.
 /// </summary>
 public sealed class IntAccountTests
@@ -98,7 +98,7 @@ public sealed class IntAccountTests
         var chosen = await harness.Accounts.ActInTenantAsync(held, CurrentKey.ToGuid(acme), Cancel);
         var acting = await harness.Sessions.RevalidateAsync(SessionOf(held), held, used: true, Cancel);
 
-        Assert.Null((await harness.UserAsync(Admin)).TenantId);
+        Assert.Null((await harness.UserAsync(Admin)).Tenant);
         Assert.Null(held.FindFirstValue(TenantInFlight.ClaimType));
         Assert.True(chosen.Succeeded, $"{chosen.Error} {chosen.Message}");
         Assert.Equal(CurrentKey.ToGuid(acme).ToString(), acting!.FindFirstValue(TenantInFlight.ClaimType));
@@ -161,7 +161,7 @@ public sealed class IntAccountTests
 
         var stored = await harness.UserAsync("kiss@rask.test");
         Assert.True(created.Succeeded, $"{created.Error} {created.Message}");
-        Assert.Equal(acme, stored.TenantId);
+        Assert.Equal(acme, stored.Tenant?.Id);
         Assert.True(stored.Id > admin);
     }
 

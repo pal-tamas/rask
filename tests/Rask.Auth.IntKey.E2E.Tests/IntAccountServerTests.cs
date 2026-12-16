@@ -15,8 +15,8 @@ using static Rask.Auth.IntKey.E2E.Tests.IntServer;
 namespace Rask.Auth.IntKey.E2E.Tests;
 
 /// <summary>
-///     An account keyed by an <see cref="int" /> the database numbers — <c>User : Aggregate&lt;int&gt;, IUser,
-///     IBelongsTo&lt;Tenant&gt;</c> — on a real SQL Server and a real PostgreSQL: its identity numbering, sign-in, its
+///     An account keyed by an <see cref="int" /> the database numbers — <c>User : UserAggregate&lt;int&gt;</c>
+///     with a <c>BelongsTo&lt;Tenant&gt;? Tenant</c> — on a real SQL Server and a real PostgreSQL: its identity numbering, sign-in, its
 ///     sessions and passkeys in columns of the key's own type, a reset, the throttle, an administrator of no tenant, the
 ///     name found across tenants, and the last number an int holds.
 /// </summary>
@@ -137,7 +137,7 @@ public abstract class IntAccountServerTests<TDb>
         var held = await harness.SignedInAsync(AdminEmail, AdminPassword);
 
         var stored = await UserAsync(harness, AdminEmail);
-        Assert.Null(stored.TenantId);
+        Assert.Null(stored.Tenant);
         Assert.Null(held.FindFirstValue(TenantInFlight.ClaimType));
         Assert.True(stored.IsInRole(Role.Admin));
     }

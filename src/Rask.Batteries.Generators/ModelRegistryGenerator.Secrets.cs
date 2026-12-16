@@ -82,7 +82,7 @@ public sealed partial class ModelRegistryGenerator
         }
     }
 
-    // The app's user holds the PasswordHash generated into it, where these symbols do not show it.
+    // The app's user holds UserAggregate's PasswordHash, which the walk over its own members does not reach.
     private static void AddAccountPassword(INamedTypeSymbol entity, SortedSet<string> hashed)
     {
         if (AggregateShape.IsAccount(entity))

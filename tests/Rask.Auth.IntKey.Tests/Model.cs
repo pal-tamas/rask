@@ -3,7 +3,7 @@ using Rask.Data;
 namespace Rask.Auth.IntKey.Tests;
 
 /// <summary>A company the app keeps apart from the others, numbered by the store.</summary>
-public sealed class Tenant : Aggregate<int>, ITenant
+public sealed class Tenant : TenantAggregate<int>
 {
     /// <summary>The company's name.</summary>
     public string Name { get; private set; } = "";
@@ -13,15 +13,14 @@ public sealed class Tenant : Aggregate<int>, ITenant
     public static Tenant Blank() => new();
 }
 
-/// <summary>A users table older than Rask: <c>User : Aggregate&lt;int&gt;, IUser, IBelongsTo&lt;Tenant&gt;</c>.</summary>
-public sealed partial class User : Aggregate<int>, IUser, IBelongsTo<Tenant>
+/// <summary>
+///     A users table older than Rask: <c>User : UserAggregate&lt;int&gt;</c> with
+///     <c>public BelongsTo&lt;Tenant&gt;? Tenant { get; }</c>.
+/// </summary>
+public sealed class User : UserAggregate<int>
 {
-    /// <summary>The company the user works for, or none for an administrator.</summary>
-    public int? TenantId { get; private set; }
-
-    /// <summary>Moves the user into <paramref name="tenant" />.</summary>
-    /// <param name="tenant">The company.</param>
-    public void JoinTenant(int tenant) => TenantId = tenant;
+    /// <summary>The company the user works for, or none for an administrator. Rask writes it.</summary>
+    public BelongsTo<Tenant>? Tenant { get; }
 
     /// <summary>An empty row, for a test that writes one as the app's own users table held it.</summary>
     /// <returns>A user with nothing set.</returns>

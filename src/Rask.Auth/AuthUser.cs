@@ -10,7 +10,7 @@ namespace Rask.Auth;
 /// <remarks>
 /// <para>
 /// Rask ships no user class of its own. An app declares one — <c>rask new</c> writes
-/// <c>public sealed partial class User : Aggregate&lt;UserId&gt;, IUser</c> into <c>Features/Shared</c> — and a source generator emits a
+/// <c>public sealed class User : UserAggregate&lt;UserId&gt;</c> into <c>Features/Shared</c> — and a source generator emits a
 /// <c>[ModuleInitializer]</c> calling <see cref="Use{TUser,TKey}()" />, so <c>AddRaskAuth()</c> and
 /// <c>modelBuilder.AddRaskAuth()</c> work with no type argument and no registration.
 /// </para>
@@ -34,7 +34,7 @@ public static class AuthUser
     internal static IAuthUserBinding? Binding { get; private set; }
 
     /// <summary>Names the application's user type and its key. Called by generated code.</summary>
-    /// <typeparam name="TUser">The application's user: the aggregate that says <see cref="Rask.Data.IUser" />.</typeparam>
+    /// <typeparam name="TUser">The application's user: the aggregate that derives from <see cref="UserAggregate{TKey}" />.</typeparam>
     /// <typeparam name="TKey">
     /// Its key: a <see cref="Guid" />, an <see cref="int" />, a <see cref="long" />, or a <see cref="string" /> holding a
     /// <see cref="Guid" />. A typed id is named with <see cref="Use{TUser,TKey}(Func{Guid,TKey},Func{TKey,Guid})" />, or its
@@ -49,7 +49,7 @@ public static class AuthUser
     }
 
     /// <summary>Names the application's user type keyed by a typed id over a <see cref="Guid" />. Called by generated code.</summary>
-    /// <typeparam name="TUser">The application's user: the aggregate that says <see cref="Rask.Data.IUser" />.</typeparam>
+    /// <typeparam name="TUser">The application's user: the aggregate that derives from <see cref="UserAggregate{TKey}" />.</typeparam>
     /// <typeparam name="TKey">Its key: a typed id over a <see cref="Guid" /> — <c>UserId(Guid Value)</c>.</typeparam>
     /// <param name="wrap">The id holding a value: <c>value =&gt; new UserId(value)</c>.</param>
     /// <param name="unwrap">The value an id holds: <c>id =&gt; id.Value</c>.</param>
@@ -69,7 +69,7 @@ public static class AuthUser
     }
 
     /// <summary>Names the application's user type keyed by a typed id over an <see cref="int" />. Called by generated code.</summary>
-    /// <typeparam name="TUser">The application's user: the aggregate that says <see cref="Rask.Data.IUser" />.</typeparam>
+    /// <typeparam name="TUser">The application's user: the aggregate that derives from <see cref="UserAggregate{TKey}" />.</typeparam>
     /// <typeparam name="TKey">Its key: a typed id over an <see cref="int" /> — <c>UserId(int Value)</c>.</typeparam>
     /// <param name="wrap">The id holding a value: <c>(int value) =&gt; new UserId(value)</c>.</param>
     /// <param name="unwrap">The value an id holds: <c>id =&gt; id.Value</c>.</param>
@@ -88,7 +88,7 @@ public static class AuthUser
     }
 
     /// <summary>Names the application's user type keyed by a typed id over a <see cref="long" />. Called by generated code.</summary>
-    /// <typeparam name="TUser">The application's user: the aggregate that says <see cref="Rask.Data.IUser" />.</typeparam>
+    /// <typeparam name="TUser">The application's user: the aggregate that derives from <see cref="UserAggregate{TKey}" />.</typeparam>
     /// <typeparam name="TKey">Its key: a typed id over a <see cref="long" /> — <c>UserId(long Value)</c>.</typeparam>
     /// <param name="wrap">The id holding a value: <c>(long value) =&gt; new UserId(value)</c>.</param>
     /// <param name="unwrap">The value an id holds: <c>id =&gt; id.Value</c>.</param>

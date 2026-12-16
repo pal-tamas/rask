@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- An app whose users are keyed by a typed id over a long the store numbers: User : Aggregate<UserId>, IUser with
+  <!-- An app whose users are keyed by a typed id over a long the store numbers: User : UserAggregate<UserId> with
        UserId(long Value), and no tenants. Its own project, because an app declares ONE user type: beside Rask.Auth.Tests'
        TestUser a second one is RASK074 and leaves both unwired. -->
   <PropertyGroup>

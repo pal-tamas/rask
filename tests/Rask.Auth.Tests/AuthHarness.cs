@@ -13,7 +13,7 @@ namespace Rask.Auth.Tests;
 ///     The account type these tests run on. Rask ships none — an app declares its own and the generator
 ///     finds it — so the suite declares one exactly as a scaffolded app does.
 /// </summary>
-public sealed partial class TestUser : Aggregate<Guid>, IUser
+public sealed class TestUser : UserAggregate<Guid>
 {
     public string DisplayName { get; private set; } = "";
 
@@ -31,7 +31,7 @@ public sealed partial class TestUser : Aggregate<Guid>, IUser
 
     public void Wear(string type, string value) => (BadgeType, Badge) = (type, value);
 
-    private IEnumerable<System.Security.Claims.Claim> Claims() =>
+    protected override IEnumerable<System.Security.Claims.Claim> Claims() =>
         BadgeType.Length == 0 ? [] : [new(BadgeType, Badge)];
 }
 

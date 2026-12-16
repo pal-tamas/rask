@@ -215,7 +215,7 @@ public sealed class AuditingInterceptor(TimeProvider timeProvider) : SaveChanges
 
         var inFlight = TenantColumn.ValueFor(tenant, column.Metadata.ClrType, table);
 
-        if (!Equals(rows, inFlight))
+        if (!TenantColumn.Same(rows, inFlight))
         {
             throw new InvalidOperationException(
                 $"'{table}' belongs to tenant {rows ?? "none"} and is being saved in tenant {inFlight}. A row " +
@@ -328,7 +328,7 @@ public sealed class AuditingInterceptor(TimeProvider timeProvider) : SaveChanges
             return;
         }
 
-        if (!Equals(property.CurrentValue, TenantColumn.ValueFor(rootTenant, property.Metadata.ClrType, table)))
+        if (!TenantColumn.Same(property.CurrentValue, TenantColumn.ValueFor(rootTenant, property.Metadata.ClrType, table)))
         {
             throw new InvalidOperationException(
                 $"'{table}' is saved with tenant {property.CurrentValue ?? "none"}, and the aggregate it is part of " +

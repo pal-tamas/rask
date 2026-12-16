@@ -6,8 +6,8 @@ using Rask.Values;
 namespace Rask.Auth;
 
 /// <summary>
-/// What Rask.Auth reads and writes on the application's <c>User</c>: the members the build generates into it because it
-/// says <see cref="IUser" /> — <c>public sealed partial class User : Aggregate&lt;UserId&gt;, IUser</c>.
+/// What Rask.Auth reads and writes on the application's <c>User</c>: the members <see cref="UserAggregate{TKey}" /> gives
+/// it — <c>public sealed class User : UserAggregate&lt;UserId&gt;</c>.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -64,16 +64,16 @@ public interface IAccount : IUser
     void GrantRole(Role role);
 
     /// <summary>
-    /// Claims of the user's own, carried by the principal Rask.Auth issues: what the app's <c>private IEnumerable&lt;Claim&gt;
-    /// Claims()</c> returns, none when it declares none.
+    /// Claims of the user's own, carried by the principal Rask.Auth issues: what the app's <c>protected override
+    /// IEnumerable&lt;Claim&gt; Claims()</c> returns, none when it overrides none.
     /// </summary>
     /// <returns>The extra claims.</returns>
     IEnumerable<Claim> Claims();
 
     /// <summary>
-    /// Marks the account deleted — the user's own public <c>Delete()</c>, generated as <c>public new void Delete() =&gt;
-    /// base.Delete();</c> unless the app writes one — called by <c>User.Delete(id)</c> before the account, its sessions and
-    /// its passkeys go, so a <c>Delete()</c> of the app's that checks or records something runs first.
+    /// Marks the account deleted — the user's own public <c>Delete()</c>, <see cref="UserAggregate{TKey}.Delete" /> or the
+    /// app's override of it — called by <c>User.Delete(id)</c> before the account, its sessions and its passkeys go, so a
+    /// <c>Delete()</c> of the app's that checks or records something runs first.
     /// </summary>
     void Delete();
 

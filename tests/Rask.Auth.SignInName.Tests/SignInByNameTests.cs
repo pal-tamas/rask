@@ -8,7 +8,7 @@ using Rask.Wire;
 namespace Rask.Auth.SignInName.Tests;
 
 /// <summary>
-///     An account keyed by text that signs in by user name (#1279): <c>User : Aggregate&lt;string&gt;, IUser</c> with
+///     An account keyed by text that signs in by user name (#1279): <c>User : UserAggregate&lt;string&gt;</c> with
 ///     <c>[SignInName] Username</c>.
 /// </summary>
 public sealed class SignInByNameTests

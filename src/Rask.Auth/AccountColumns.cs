@@ -4,8 +4,9 @@ using Rask.Values;
 namespace Rask.Auth;
 
 /// <summary>
-/// The account columns the build generates into the app's <c>User</c> and shows on its read face (<c>UserRead</c>): a shape
-/// for the generators to read, which cannot see what another generator writes. Nothing derives from it.
+/// The account columns <see cref="UserAggregate{TKey}" /> gives the app's <c>User</c> and its read face (<c>UserRead</c>)
+/// shows: a shape for the generators to read, which see the base's private setters no more than its private members.
+/// Nothing derives from it.
 /// </summary>
 [EditorBrowsable(EditorBrowsableState.Never)]
 public abstract class AccountColumns

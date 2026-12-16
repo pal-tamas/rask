@@ -78,7 +78,7 @@ public static class AuthModelBuilderExtensions
         where TUser : Aggregate<TKey>, IAccount
         where TKey : notnull
     {
-        // Its generated stamps and its Version, mapped here too: a context that maps Rask's tables outside its migrations
+        // Its stamps (UserAggregate's) and its Version, mapped here too: a context that maps Rask's tables outside its migrations
         // need not call ApplyRaskConventions.
         ValueObjectColumn.MapStamps(b);
 
@@ -98,7 +98,7 @@ public static class AuthModelBuilderExtensions
         // Guid.Empty (kept in step by Rask.Data's auditing interceptor), which is one ordinary index that
         // behaves the same on all three.
         AccountTenant.Map<TUser, TKey>(b);
-        // By name: the account's columns are generated into the app's User, and its TenantKey is private there.
+        // By name: the account's columns are UserAggregate's, and its TenantKey is private there.
         b.Property<string>(nameof(IAccount.Email)).HasMaxLength(256).IsRequired();
 
         // An account that signs in by name holds the same guarantee on its name instead, and has no address: every row's

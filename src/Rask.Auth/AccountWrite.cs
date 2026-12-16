@@ -5,7 +5,7 @@ using Rask.Values;
 namespace Rask.Auth;
 
 /// <summary>
-/// A change of an account's credentials that Rask.Auth decided on, applied by the user's generated
+/// A change of an account's credentials that Rask.Auth decided on, applied by the user's
 /// <see cref="IAccount.Write" />. Only Rask.Auth makes one, so nothing else can change a password, an address or its
 /// confirmation.
 /// </summary>

@@ -158,7 +158,7 @@ internal static class ParentTenantCheck
             child, parent.Metadata.ClrType.Name, $"which belongs to tenant {rows}, with no tenant in flight");
         var inFlight = TenantColumn.ValueFor(tenant, column.Metadata.ClrType, child.Metadata.ClrType.Name);
 
-        if (!Equals(rows, inFlight))
+        if (!TenantColumn.Same(rows, inFlight))
         {
             throw Refusal(
                 child, parent.Metadata.ClrType.Name, $"which belongs to tenant {rows}, in tenant {inFlight}");

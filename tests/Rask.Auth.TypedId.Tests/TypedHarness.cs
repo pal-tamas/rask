@@ -127,6 +127,18 @@ internal sealed class TypedHarness : IAsyncDisposable
         await db.SaveChangesAsync(TestContext.Current.CancellationToken);
     }
 
+    /// <summary>
+    ///     Moves the user signing in with <paramref name="email" /> into <paramref name="tenant" />, as a data step would: the
+    ///     app's code never sets a user's <c>Tenant</c>.
+    /// </summary>
+    public async Task MoveAsync(string email, TenantId tenant)
+    {
+        await using var db = NewContext();
+        var user = await db.Set<User>().SingleAsync(u => u.Email == email, TestContext.Current.CancellationToken);
+        db.Entry(user).Property(Columns.TenantId).CurrentValue = tenant;
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+    }
+
     public async ValueTask DisposeAsync()
     {
         await _provider.DisposeAsync();

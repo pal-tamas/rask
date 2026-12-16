@@ -118,12 +118,13 @@ internal sealed class IntHarness : IAsyncDisposable
         var user = User.Blank();
         AccountCredentials.Register(user, email, hash);
         user.GrantRole(Role.User);
+        db.Add(user);
         if (tenant is { } member)
         {
-            user.JoinTenant(member);
+            // The old table's tenant, written as the import would: the app's code never sets a user's Tenant.
+            db.Entry(user).Property(Columns.TenantId).CurrentValue = member;
         }
 
-        db.Add(user);
         await db.SaveChangesAsync(TestContext.Current.CancellationToken);
         return user.Id;
     }

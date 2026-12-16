@@ -5086,9 +5086,17 @@ caller's, and are not reported.
 
 **Retired** — the number stays unused.
 
-It reported a user that was not `partial`. The user derives from `UserAggregate<TKey>`, which carries the account's
-members — `Email`, `Password`, `EmailConfirmedAt`, `PasswordChangedAt`, `Roles`, `GrantRole` — so nothing is generated
-into the user and it need not be `partial`.
+It reported an app's user that was not `partial`, when the build generated the account — `Email`, `Password`, the
+roles, the stamps, the delete — into a `partial` declaration of the user's own. The account is now Rask.Auth's base
+class, `UserAggregate<TKey>`, so nothing is generated into the user and it need not be `partial`:
+
+```csharp
+public sealed class User : UserAggregate<UserId> { }   // ✓
+```
+
+An `IUser` user moves onto the base with [RASK351](#rask351)'s quick-fix. A `private IEnumerable<Claim> Claims()` of the
+user's own becomes `protected override IEnumerable<Claim> Claims()`, and a `public new void Delete()` becomes
+`public override void Delete()` (the base's is virtual, so Rask.Auth calls the override).
 
 ## RASK241
 

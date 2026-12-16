@@ -34,8 +34,8 @@ internal static partial class AggregateShape
     /// <remarks>
     ///     Read off the class's properties and every interface it has, its bases' included. Rask's own plumbing tables have no
     ///     <c>Version</c> of the generator's: their configurations decide it. The app's user (<see cref="IsAccount" />) carries
-    ///     timestamps and a delete as well: the build generates them into it beside its credentials, in a partial this
-    ///     generator cannot see. Read at compile time and carried out as an int, since an ISymbol must not cross an
+    ///     timestamps and a delete as well: Rask.Auth's <c>UserAggregate&lt;TKey&gt;</c> declares them beside its credentials.
+    ///     Read at compile time and carried out as an int, since an ISymbol must not cross an
     ///     incremental-generator step.
     /// </remarks>
     public static int TraitsOf(INamedTypeSymbol symbol)
@@ -78,22 +78,25 @@ internal static partial class AggregateShape
         return IsAccount(symbol) ? (traits | AccountTraits) & ~PerTenant : traits;
     }
 
-    // What the generated account partial has: CreatedAt and UpdatedAt, a Version, and the public Delete() it declares.
+    // What Rask.Auth's UserAggregate gives the user: CreatedAt and UpdatedAt, a Version, and a public Delete().
     private const int AccountTraits = Created | Updated | Versioned | Deletable;
 
     /// <summary>
-    ///     Whether <paramref name="symbol" /> is the app's user signing in through Rask.Auth: a partial class that says
-    ///     <c>Rask.Data.IUser</c> where Rask.Auth is referenced, so the build generates its credentials into it.
+    ///     Whether <paramref name="symbol" /> is the app's user signing in through Rask.Auth: it derives from
+    ///     <c>Rask.Auth.UserAggregate&lt;TKey&gt;</c> (or implements its <c>IAccount</c>) and is keyed the way an account is.
     /// </summary>
     public static bool IsAccount(INamedTypeSymbol symbol) => AccountOf(symbol) is not null;
 
     /// <summary>
-    ///     Rask.Auth's <c>IAccount</c> — the credentials the build generates into the app's user — when
-    ///     <paramref name="symbol" /> is that user (<see cref="IsAccount" />); otherwise null. A user that is not partial
-    ///     gets none (RASK240), so it is not one here either.
+    ///     Rask.Auth's <c>IAccount</c> — what <c>UserAggregate&lt;TKey&gt;</c> implements — when <paramref name="symbol" /> is
+    ///     the app's user (<see cref="IsAccount" />); otherwise null. Partial or not: nothing is generated into it.
     /// </summary>
     public static INamedTypeSymbol? AccountOf(INamedTypeSymbol symbol) =>
-        IsPartialClass(symbol) ? WantedAccountOf(symbol) : null;
+        IsAccountKeyed(symbol)
+            ? symbol.AllInterfaces.FirstOrDefault(static i =>
+                string.Equals(i.Name, "IAccount", StringComparison.Ordinal) &&
+                string.Equals(i.ContainingNamespace?.ToDisplayString(), "Rask.Auth", StringComparison.Ordinal))
+            : null;
 
     /// <summary>Whether every declaration of <paramref name="symbol" /> in source says <c>partial</c>.</summary>
     public static bool IsPartialClass(INamedTypeSymbol symbol) =>
@@ -103,44 +106,12 @@ internal static partial class AggregateShape
             c.Modifiers.Any(static m => m.IsKind(Microsoft.CodeAnalysis.CSharp.SyntaxKind.PartialKeyword)));
 
     /// <summary>
-    ///     Rask.Auth's <c>IAccount</c> when <paramref name="symbol" /> says <c>Rask.Data.IUser</c>, is keyed the way an
-    ///     account is and Rask.Auth is referenced — partial or not; otherwise null.
+    ///     Whether <paramref name="type" /> is Rask.Auth's <c>UserAggregate&lt;TKey&gt;</c> itself: the base whose account
+    ///     members a read face takes from <c>AccountColumns</c>, as their private setters are not in its metadata.
     /// </summary>
-    public static INamedTypeSymbol? WantedAccountOf(INamedTypeSymbol symbol)
-    {
-        if (!symbol.AllInterfaces.Any(static i => string.Equals(i.Name, "IUser", StringComparison.Ordinal) && IsRaskDataType(i)) || !IsAccountKeyed(symbol))
-        {
-            return null;
-        }
-
-        if (symbol.AllInterfaces.FirstOrDefault(static i =>
-                string.Equals(i.Name, "IAccount", StringComparison.Ordinal) && string.Equals(i.ContainingNamespace?.ToDisplayString(), "Rask.Auth", StringComparison.Ordinal)) is { } said)
-        {
-            return said;
-        }
-
-        if (symbol.ContainingAssembly?.GetTypeByMetadataName(AccountInterface) is { } own)
-        {
-            return own;
-        }
-
-        if (symbol.ContainingModule is not { } module)
-        {
-            return null;
-        }
-
-        foreach (var assembly in module.ReferencedAssemblySymbols)
-        {
-            if (assembly.GetTypeByMetadataName(AccountInterface) is { } account)
-            {
-                return account;
-            }
-        }
-
-        return null;
-    }
-
-    private const string AccountInterface = "Rask.Auth.IAccount";
+    public static bool IsUserAggregateBase(INamedTypeSymbol type) =>
+        type is { Name: "UserAggregate", TypeArguments.Length: 1 } &&
+        string.Equals(type.ContainingNamespace?.ToDisplayString(), "Rask.Auth", StringComparison.Ordinal);
 
     // Keyed the way Rask.Auth carries an account: a Guid, an int or a long, a string holding a Guid, or a typed id over a
     // Guid, an int or a long. A text typed id is no account's key.

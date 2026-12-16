@@ -26,5 +26,8 @@ public sealed class SignInTests
     }
 }
 
-/// <summary>This suite's user: the account a test signs in as.</summary>
-public sealed partial class Visitor : Aggregate<Guid>, IUser;
+/// <summary>
+///     This suite's user: the account a test signs in as. Rask.Auth reaches this project through Rask.Server (the
+///     UnsetApp fixture), so it is named to the accounts as an app's user is.
+/// </summary>
+public sealed class Visitor : Rask.Auth.UserAggregate<Guid>;

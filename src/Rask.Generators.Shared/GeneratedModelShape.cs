@@ -395,10 +395,10 @@ internal static partial class GeneratedModelShape
             seen.Add(archivedAt.Name);
         }
 
-        // Stops at the framework's bases: Rask.Data's (Id, Version), and leaves out the stamps a class declares (CreatedAt,
-        // UpdatedAt), which Rask writes on save. An account's credentials are generated
-        // into it, where no generator reads them, so a form never writes them.
-        for (var type = entity; type is not null && !IsRaskDataType(type); type = type.BaseType)
+        // Stops at the framework's bases: Rask.Data's (Id, Version) and Rask.Auth's UserAggregate (an account's credentials,
+        // which only Rask.Auth's flows write, so a form never does), and leaves out the stamps a class declares (CreatedAt,
+        // UpdatedAt), which Rask writes on save.
+        for (var type = entity; type is not null && !IsRaskDataType(type) && !AggregateShape.IsUserAggregateBase(type); type = type.BaseType)
         {
             foreach (var property in type.GetMembers().OfType<IPropertySymbol>().Where(p =>
                          seen.Add(p.Name) && !string.Equals(p.Name, AggregateShape.TenantColumn, StringComparison.Ordinal) &&

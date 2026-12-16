@@ -10,7 +10,7 @@ namespace Rask.Auth;
 /// <c>Admin</c> and <c>admin</c> are one name.
 /// </para>
 /// <code>
-/// public sealed partial class User : Aggregate&lt;string&gt;, IUser
+/// public sealed class User : UserAggregate&lt;string&gt;
 /// {
 ///     [SignInName] public Username Username { get; private set; }
 /// }

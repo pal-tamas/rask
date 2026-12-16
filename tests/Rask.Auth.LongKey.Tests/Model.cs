@@ -6,7 +6,5 @@ namespace Rask.Auth.LongKey.Tests;
 /// <param name="Value">The number it holds.</param>
 public readonly partial record struct UserId(long Value);
 
-/// <summary>An account keyed by a typed id over a <see cref="long" />: <c>User : Aggregate&lt;UserId&gt;, IUser</c>.</summary>
-public sealed partial class User : Aggregate<UserId>, IUser
-{
-}
+/// <summary>An account keyed by a typed id over a <see cref="long" />: <c>User : UserAggregate&lt;UserId&gt;</c>.</summary>
+public sealed class User : UserAggregate<UserId>;

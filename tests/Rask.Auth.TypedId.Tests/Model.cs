@@ -11,7 +11,7 @@ public readonly partial record struct TenantId(Guid Value);
 public readonly partial record struct UserId(Guid Value);
 
 /// <summary>A company the app keeps apart from the others — and archives once it leaves.</summary>
-public sealed class Tenant : Aggregate<TenantId>, ITenant
+public sealed class Tenant : TenantAggregate<TenantId>
 {
     /// <summary>When the company left, or none while it is with us.</summary>
     public Rask.Values.Moment? ArchivedAt { get; }
@@ -30,13 +30,12 @@ public sealed class Tenant : Aggregate<TenantId>, ITenant
     public static Tenant Blank() => new();
 }
 
-/// <summary>The owner-approved shape: <c>User : Aggregate&lt;UserId&gt;, IUser, IBelongsTo&lt;Tenant&gt;</c>.</summary>
-public sealed partial class User : Aggregate<UserId>, IUser, IBelongsTo<Tenant>
+/// <summary>
+///     The owner-approved shape: <c>User : UserAggregate&lt;UserId&gt;</c> with
+///     <c>public BelongsTo&lt;Tenant&gt;? Tenant { get; }</c>.
+/// </summary>
+public sealed class User : UserAggregate<UserId>
 {
-    /// <summary>The company the user works for, or none for an administrator.</summary>
-    public TenantId? TenantId { get; private set; }
-
-    /// <summary>Moves the user into <paramref name="tenant" />.</summary>
-    /// <param name="tenant">The company.</param>
-    public void JoinTenant(TenantId tenant) => TenantId = tenant;
+    /// <summary>The company the user works for, or none for an administrator. Rask writes it.</summary>
+    public BelongsTo<Tenant>? Tenant { get; }
 }

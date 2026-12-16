@@ -8,14 +8,14 @@ using Rask.Generators.Shared;
 
 namespace Rask.Batteries.Generators;
 
-// The app's user — the aggregate that says IUser, whose credentials Rask.Auth generates into it — is written through
+// The app's user — the aggregate that derives from Rask.Auth's UserAggregate, which holds its credentials — is written through
 // entries of its own rather than the default Create, Update and Delete: an account is made, renamed, re-passworded and
 // removed by Rask.Auth (Rask.Auth.AccountEntries), which hashes the password, checks the name, joins the tenant in flight
 // and ends the sign-ins a new password ends. The app's own stored members ride along as further parameters —
 // `User.Create(name, password, fullName)`, `User.Update(id, version, name, password, fullName)` (or without the
 // version, and a blank password keeps it) and `User.Delete(id)`.
 //
-// The default writes cannot see the generated Password, so without this a user would get a Create that makes an account
+// The default writes never take the base's Password, so without this a user would get a Create that makes an account
 // with no password around Rask.Auth.
 public sealed partial class OperationGenerator
 {

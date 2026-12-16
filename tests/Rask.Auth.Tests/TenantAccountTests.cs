@@ -12,9 +12,9 @@ namespace Rask.Auth.Tests;
 /// </summary>
 /// <remarks>
 /// <para>
-/// The accounts table maps its tenant itself rather than naming <c>IBelongsTo&lt;Tenant&gt;</c>. It has
+/// The accounts table maps its tenant itself rather than as a tenant's table does. It has
 /// to: a tenant-scoped row is stamped from the ambient tenant and refused without one, and an administrator
-/// legitimately has none — a <c>IBelongsTo&lt;Tenant&gt;</c> accounts table could not have an admin inserted into it at all.
+/// legitimately has none — a tenant-scoped accounts table could not have an admin inserted into it at all.
 /// </para>
 /// <para>
 /// The unique index is on <c>TenantKey</c>, not <c>TenantId</c>, because NULL in a unique index is not

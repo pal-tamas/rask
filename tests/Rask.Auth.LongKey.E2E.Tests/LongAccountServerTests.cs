@@ -15,8 +15,8 @@ using static Rask.Auth.LongKey.E2E.Tests.LongServer;
 namespace Rask.Auth.LongKey.E2E.Tests;
 
 /// <summary>
-///     An account keyed by a typed id over a <see cref="long" /> the database numbers — <c>User : Aggregate&lt;UserId&gt;,
-///     IUser</c> with <c>UserId(long Value)</c> — on a real SQL Server and a real PostgreSQL: its identity numbering,
+///     An account keyed by a typed id over a <see cref="long" /> the database numbers — <c>User : UserAggregate&lt;UserId&gt;</c>
+///     with <c>UserId(long Value)</c> — on a real SQL Server and a real PostgreSQL: its identity numbering,
 ///     sign-in, its sessions and passkeys in columns of a bigint, a reset, the throttle, a duplicate, and the numbers past
 ///     the int range up to the last a long holds.
 /// </summary>

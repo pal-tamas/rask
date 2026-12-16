@@ -7,7 +7,7 @@ using Rask.Wire;
 namespace Rask.Auth.TypedId.Tests;
 
 /// <summary>
-///     The owner-approved account: <c>User : Aggregate&lt;UserId&gt;, IUser, IBelongsTo&lt;Tenant&gt;</c>, both ids typed
+///     The owner-approved account: <c>User : UserAggregate&lt;UserId&gt;</c> with a <c>BelongsTo&lt;Tenant&gt;? Tenant</c>, both ids typed
 ///     over a Guid — its key, its sessions, its claims and its tenant.
 /// </summary>
 public sealed class TypedAccountTests
@@ -55,8 +55,8 @@ public sealed class TypedAccountTests
         var created = await AsAdminAsync(harness, () => Tenant.Use(acme), () => Accounts.Create("kovacs@rask.test", Password, Cancel));
 
         Assert.True(created.Succeeded, $"{created.Error} {created.Message}");
-        Assert.Equal(acme, (await harness.UserAsync("kovacs@rask.test")).TenantId);
-        Assert.Null((await harness.UserAsync("admin@rask.test")).TenantId);
+        Assert.Equal(acme, (await harness.UserAsync("kovacs@rask.test")).Tenant?.Id);
+        Assert.Null((await harness.UserAsync("admin@rask.test")).Tenant);
     }
 
     [Fact]
@@ -69,7 +69,7 @@ public sealed class TypedAccountTests
         var outcome = await harness.Accounts.ValidateAsync("second@rask.test", Password, client: null, Cancel);
 
         Assert.True(created.Succeeded, $"{created.Error} {created.Message}");
-        Assert.Null((await harness.UserAsync("second@rask.test")).TenantId);
+        Assert.Null((await harness.UserAsync("second@rask.test")).Tenant);
         Assert.True(outcome.Result.Succeeded, $"{outcome.Result.Error} {outcome.Result.Message}");
         Assert.Null(outcome.Principal!.FindFirstValue(Rask.Data.TenantInFlight.ClaimType));
     }
@@ -84,7 +84,7 @@ public sealed class TypedAccountTests
 
         var stored = await harness.UserAsync("second@rask.test");
         Assert.Equal(made.Id, stored.Id);
-        Assert.Null(stored.TenantId);
+        Assert.Null(stored.Tenant);
         Assert.True((await harness.Accounts.ValidateAsync("second@rask.test", Password, client: null, Cancel)).Result.Succeeded);
     }
 
@@ -133,7 +133,7 @@ public sealed class TypedAccountTests
         using var read = harness.BindReadFaces();   // a tenant's sign-in reads whether the tenant is archived
         var held = await SignedInAsync(harness, "kovacs@rask.test");
 
-        await harness.ChangeAsync("kovacs@rask.test", user => user.JoinTenant(globex));
+        await harness.MoveAsync("kovacs@rask.test", globex);
         var moved = await harness.Sessions.RevalidateAsync(SessionOf(held), held, used: true, Cancel);
 
         Assert.Equal(acme.Value.ToString(), held.FindFirstValue(Rask.Data.TenantInFlight.ClaimType));
@@ -209,6 +209,64 @@ public sealed class TypedAccountTests
 
         Assert.NotNull(refused);
         Assert.True((await harness.Accounts.ValidateAsync("kovacs@rask.test", Password, client: null, Cancel)).Result.Succeeded);
+    }
+
+    [Fact]
+    public async Task A_role_granted_on_the_user_is_held_after_a_reload_and_carried_by_the_next_sign_in()
+    {
+        await using var harness = await OwnedAsync("admin@rask.test");
+        var billing = new Role("billing");
+
+        await harness.ChangeAsync("admin@rask.test", user => user.GrantRole(billing));
+        var reloaded = await harness.UserAsync("admin@rask.test");
+        var principal = await SignedInAsync(harness, "admin@rask.test");
+
+        Assert.True(reloaded.IsInRole(billing));
+        Assert.True(reloaded.IsInRole(Role.Admin));
+        Assert.True(principal.IsInRole("billing"));
+    }
+
+    [Fact]
+    public async Task A_role_revoked_on_the_user_is_gone_after_a_reload_and_granting_one_twice_keeps_it_once()
+    {
+        await using var harness = await OwnedAsync("admin@rask.test");
+        var billing = new Role("billing");
+        await harness.ChangeAsync("admin@rask.test", user =>
+        {
+            user.GrantRole(billing);
+            user.GrantRole(billing);
+        });
+        var granted = await harness.UserAsync("admin@rask.test");
+
+        await harness.ChangeAsync("admin@rask.test", user => user.RevokeRole(billing));
+        var revoked = await harness.UserAsync("admin@rask.test");
+
+        Assert.Single(granted.Roles, r => r == "billing");
+        Assert.False(revoked.IsInRole(billing));
+        Assert.True(revoked.IsInRole(Role.Admin));
+    }
+
+    // An app moving onto Rask.Auth brings its role data with it as a data step: the Roles column holds the names as a JSON
+    // array, so an UPDATE from its own roles table is all it takes.
+    [Fact]
+    public async Task Roles_written_into_the_column_by_a_data_step_are_the_roles_the_user_holds()
+    {
+        await using var harness = await OwnedAsync("admin@rask.test");
+        await AsAdminAsync(harness, () => Tenant.None(), () => Accounts.Create("kovacs@rask.test", Password, Cancel));
+        await using (var db = harness.NewContext())
+        {
+            var users = db.Model.FindEntityType(typeof(User))!;
+            var update = "UPDATE \"" + users.GetTableName() + "\" SET \"" + users.FindProperty(nameof(User.Roles))!.GetColumnName() +
+                         "\" = '[\"user\",\"billing\"]' WHERE \"" + users.FindProperty(nameof(User.Email))!.GetColumnName() +
+                         "\" = 'kovacs@rask.test'";
+            await db.Database.ExecuteSqlRawAsync(update, Cancel);
+        }
+
+        var stored = await harness.UserAsync("kovacs@rask.test");
+        var principal = await SignedInAsync(harness, "kovacs@rask.test");
+
+        Assert.True(stored.IsInRole(new Role("billing")));
+        Assert.True(principal.IsInRole("billing"));
     }
 
     // A write of whoever holds the principal, outside any tenant, as an administrator's page over the tenants is.

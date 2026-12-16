@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- An app whose users table is older than Rask and numbered by the store: User : Aggregate<int>, IUser,
-       IBelongsTo<Tenant>, its tenant numbered too — Eszaf's shape. Its own project, because an app declares ONE user type:
+  <!-- An app whose users table is older than Rask and numbered by the store: User : UserAggregate<int>
+       with a BelongsTo<Tenant>? Tenant, its tenant numbered too — Eszaf's shape. Its own project, because an app declares ONE user type:
        beside Rask.Auth.Tests' TestUser a second one is RASK074 and leaves both unwired. -->
   <PropertyGroup>
     <TargetFramework>$(RaskTestTarget)</TargetFramework>

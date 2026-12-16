@@ -707,8 +707,8 @@ internal static class ReadModelShape
             }
         }
 
-        // The app's user: its credentials are generated into it, where this generator cannot read them, so their shape is
-        // read off Rask.Auth's AccountColumns — the address, its confirmation, the password's change and the roles.
+        // The app's user: its credentials are UserAggregate's, whose private setters this generator cannot read, so their
+        // shape is read off Rask.Auth's AccountColumns — the address, its confirmation, the password's change and the roles.
         if (AggregateShape.AccountColumnsOf(entity) is { } account)
         {
             foreach (var property in account.GetMembers().OfType<IPropertySymbol>().Where(p => seen.Add(p.Name)))
@@ -718,9 +718,12 @@ internal static class ReadModelShape
         }
     }
 
+    // Rask's own bases: Entity<TId> and Aggregate<TId>, and Rask.Auth's UserAggregate<TKey>, whose account members come
+    // from AccountColumns below — its private setters are not in the metadata a referencing compilation reads.
     private static bool IsEntityOrAggregateBase(INamedTypeSymbol type) =>
-        type is { Name: "Entity" or "Aggregate", TypeArguments.Length: 1 } &&
-        string.Equals(type.ContainingNamespace?.ToDisplayString(), "Rask.Data", StringComparison.Ordinal);
+        AggregateShape.IsUserAggregateBase(type) ||
+        (type is { Name: "Entity" or "Aggregate", TypeArguments.Length: 1 } &&
+         string.Equals(type.ContainingNamespace?.ToDisplayString(), "Rask.Data", StringComparison.Ordinal));
 
     private static bool HasBackingField(IPropertySymbol property) =>
         property.ContainingType.GetMembers().OfType<IFieldSymbol>()

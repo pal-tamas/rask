@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- Rask.Auth.IntKey.Tests' app — User : Aggregate<int>, IUser, IBelongsTo<Tenant>, its tenant numbered too — on a real
+  <!-- Rask.Auth.IntKey.Tests' app — User : UserAggregate<int> with a BelongsTo<Tenant>? Tenant, its tenant numbered too — on a real
        SQL Server and a real PostgreSQL, started by the suite itself on Testcontainers (Rask.Providers.E2E.Tests'
        ProviderServer.cs, linked): in CI, or where RASK_PROVIDERS_LOCAL=1 says Docker may be used; anywhere else the facts
        report SKIPPED. The .E2E.Tests suffix keeps it out of the unit gate; scripts/run-providers-local.sh runs it. Its own

@@ -1,8 +1,9 @@
-using Rask.Batteries.Generators.Analyzers;
-
 namespace Rask.Batteries.Generators.Tests;
 
-/// <summary>Finding the app's user — the aggregate that says IUser — and generating its account into it.</summary>
+/// <summary>
+///     Finding the app's user — the aggregate that derives from Rask.Auth's <c>UserAggregate&lt;TKey&gt;</c> — and naming it
+///     to the accounts. The account is the base class's, so nothing is generated into the user.
+/// </summary>
 public class AuthUserGeneratorTests
 {
     private static readonly string[] References = ["Rask.Wire", "Rask.Data", "Rask.Cqrs", "Rask.Core", "Rask.Auth", "Microsoft.EntityFrameworkCore"];
@@ -15,7 +16,7 @@ public class AuthUserGeneratorTests
         const string source = """
             namespace Shop
             {
-                public sealed partial class User : Rask.Data.Aggregate<System.Guid>, Rask.Data.IUser
+                public sealed class User : Rask.Auth.UserAggregate<System.Guid>
                 {
                     public string DisplayName { get; private set; } = "";
                 }
@@ -33,79 +34,73 @@ public class AuthUserGeneratorTests
     }
 
     [Fact]
-    public void The_user_gets_the_account_s_members_and_traits_in_its_own_partial()
+    public void A_user_that_is_not_partial_gets_nothing_generated_into_it_and_has_the_whole_account()
     {
         const string source = """
             namespace Shop
             {
-                public sealed partial class User : Rask.Data.Aggregate<System.Guid>, Rask.Data.IUser
+                public sealed class User : Rask.Auth.UserAggregate<System.Guid>
                 {
+                    public string DisplayName { get; private set; } = "";
+
+                    public void Rename(string name) => DisplayName = name;
+                }
+
+                public static class Uses
+                {
+                    public static bool Reads(User user)
+                    {
+                        user.GrantRole(Rask.Role.Admin);
+                        user.RevokeRole(new Rask.Role("billing"));
+                        return user.IsInRole(Rask.Role.Admin) && user.Email.Length > 0 && user.IsEmailConfirmed &&
+                               user.Roles.Count > 0 && user.PasswordChangedAt is null;
+                    }
+
+                    public static System.Threading.Tasks.Task<Rask.Wire.AuthResult> Registers() =>
+                        User.Register("ann@rask.test", "correct horse", u => u.Rename("Ann"));
+
+                    public static System.Threading.Tasks.Task<Rask.Wire.AuthResult> SignsIn() => User.SignIn("ann@rask.test", "correct horse");
                 }
             }
             """;
 
         var run = Run(source);
 
-        var members = run.GeneratedSource("User.Account");
         Assert.Empty(run.GeneratedCompileErrors());
-        Assert.Contains("partial class User : global::Rask.Auth.IAccount", members, StringComparison.Ordinal);
-        Assert.Contains("public new void Delete() => base.Delete();", members, StringComparison.Ordinal);
-        Assert.Contains("public global::Rask.Values.Moment CreatedAt { get; } = null!;", members, StringComparison.Ordinal);
-        Assert.Contains("public global::Rask.Values.Moment UpdatedAt { get; } = null!;", members, StringComparison.Ordinal);
-        Assert.Contains("public string Email { get; private set; } = \"\";", members, StringComparison.Ordinal);
-        Assert.Contains("public global::Rask.Auth.PasswordHash Password { get; private set; } = global::Rask.Auth.PasswordHash.None;", members, StringComparison.Ordinal);
-        Assert.Contains("public global::Rask.Values.Moment? EmailConfirmedAt { get; private set; }", members, StringComparison.Ordinal);
-        Assert.Contains("public global::Rask.Values.Moment? PasswordChangedAt { get; private set; }", members, StringComparison.Ordinal);
-        Assert.Contains("public global::System.Collections.Generic.IReadOnlyList<string> Roles { get; private set; } = [];", members, StringComparison.Ordinal);
-        Assert.Contains("private global::System.Guid TenantKey { get; set; }", members, StringComparison.Ordinal);
-        Assert.Contains("public void GrantRole(global::Rask.Role role)", members, StringComparison.Ordinal);
-        Assert.Contains("void global::Rask.Auth.IAccount.Write(global::Rask.Auth.AccountWrite write)", members, StringComparison.Ordinal);
+        Assert.False(run.HasGeneratedSource("User.Account"));
+        Assert.True(run.HasGeneratedSource("__RaskAuthUser"));
     }
 
     [Fact]
-    public void A_user_that_declares_its_own_stamp_keeps_it_and_gets_only_the_other()
-    {
-        const string source = """
-            namespace Shop
-            {
-                public sealed partial class User : Rask.Data.Aggregate<System.Guid>, Rask.Data.IUser
-                {
-                    public Rask.Values.Moment CreatedAt { get; }
-                }
-            }
-            """;
-
-        var run = Run(source);
-
-        var members = run.GeneratedSource("User.Account");
-        Assert.Empty(run.GeneratedCompileErrors());
-        Assert.DoesNotContain(" CreatedAt {", members, StringComparison.Ordinal);
-        Assert.Contains("public global::Rask.Values.Moment UpdatedAt { get; } = null!;", members, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void A_claims_method_of_the_user_s_own_is_what_the_principal_carries()
+    public void A_user_s_own_claims_and_delete_override_the_base_s()
     {
         const string source = """
             using System.Collections.Generic;
             using System.Security.Claims;
             namespace Shop
             {
-                public sealed partial class User : Rask.Data.Aggregate<System.Guid>, Rask.Data.IUser
+                public sealed class User : Rask.Auth.UserAggregate<System.Guid>
                 {
                     public string Plan { get; private set; } = "free";
-                    private IEnumerable<Claim> Claims() => [new("plan", Plan)];
-                }
-                public sealed partial class Member : Rask.Data.Aggregate<System.Guid>
-                {
+
+                    public bool Closed { get; private set; }
+
+                    protected override IEnumerable<Claim> Claims() => [new("plan", Plan)];
+
+                    public override void Delete()
+                    {
+                        Closed = true;
+                        base.Delete();
+                    }
                 }
             }
             """;
 
         var run = Run(source);
 
+        Assert.Empty(run.Diagnostics);
         Assert.Empty(run.GeneratedCompileErrors());
-        Assert.Contains("global::Rask.Auth.IAccount.Claims() => Claims();", run.GeneratedSource("User.Account"), StringComparison.Ordinal);
+        Assert.True(run.HasGeneratedSource("__RaskAuthUser"));
     }
 
     [Fact]
@@ -116,7 +111,7 @@ public class AuthUserGeneratorTests
             {
                 public readonly record struct Username(string Value);
 
-                public sealed partial class User : Rask.Data.Aggregate<string>, Rask.Data.IUser
+                public sealed class User : Rask.Auth.UserAggregate<string>
                 {
                     [Rask.Auth.SignInName] public Username Username { get; private set; }
                 }
@@ -138,7 +133,7 @@ public class AuthUserGeneratorTests
             {
                 public readonly partial record struct UserId(System.Guid Value);
 
-                public sealed partial class User : Rask.Data.Aggregate<UserId>, Rask.Data.IUser
+                public sealed class User : Rask.Auth.UserAggregate<UserId>
                 {
                 }
             }
@@ -151,11 +146,10 @@ public class AuthUserGeneratorTests
             "global::Rask.Auth.AuthUser.Use<global::Shop.User, global::Shop.UserId>(static value => new global::Shop.UserId(value), static id => id.Value);",
             run.GeneratedSource("__RaskAuthUser"),
             StringComparison.Ordinal);
-        Assert.Contains("Id = global::Rask.Auth.AccountKeys.New<global::Shop.UserId>();", run.GeneratedSource("User.Account"), StringComparison.Ordinal);
     }
 
-    // A user keyed by a number — a users table older than Rask — is an account too: the store numbers it, a new one is
-    // left at zero for the identity column, and a typed id over a number is named with the overload of its value.
+    // A user keyed by a number — a users table older than Rask — is an account too: the store numbers it, and a typed id
+    // over a number is named with the overload of its value.
     [Theory]
     [InlineData("int", "", "global::Rask.Auth.AuthUser.Use<global::Shop.User, int>();")]
     [InlineData("long", "", "global::Rask.Auth.AuthUser.Use<global::Shop.User, long>();")]
@@ -174,7 +168,7 @@ public class AuthUserGeneratorTests
             {
                 {{declaration}}
 
-                public sealed partial class User : Rask.Data.Aggregate<{{key}}>, Rask.Data.IUser { }
+                public sealed class User : Rask.Auth.UserAggregate<{{key}}> { }
             }
             """;
 
@@ -183,26 +177,6 @@ public class AuthUserGeneratorTests
         Assert.Empty(run.Diagnostics);
         Assert.Empty(run.GeneratedCompileErrors());
         Assert.Contains(binding, run.GeneratedSource("__RaskAuthUser"), StringComparison.Ordinal);
-        Assert.True(run.HasGeneratedSource("User.Account"));
-    }
-
-    [Theory]
-    [InlineData("int", "")]
-    [InlineData("UserId", "public readonly partial record struct UserId(long Value);")]
-    public async Task A_numbered_user_that_is_not_partial_is_RASK240(string key, string declaration)
-    {
-        var source = $$"""
-            namespace Shop
-            {
-                {{declaration}}
-
-                public sealed class User : Rask.Data.Aggregate<{{key}}>, Rask.Data.IUser { }
-            }
-            """;
-
-        var diagnostics = await ModelStateAnalyzerHarness.RunAsync(new PartialUserAnalyzer(), source);
-
-        Assert.Contains(diagnostics, d => d.Id == "RASK240");
     }
 
     [Fact]
@@ -211,8 +185,8 @@ public class AuthUserGeneratorTests
         const string source = """
             namespace Shop
             {
-                public sealed partial class User : Rask.Data.Aggregate<System.Guid>, Rask.Data.IUser { }
-                public sealed partial class Admin : Rask.Data.Aggregate<System.Guid>, Rask.Data.IUser { }
+                public sealed class User : Rask.Auth.UserAggregate<System.Guid> { }
+                public sealed class Admin : Rask.Auth.UserAggregate<System.Guid> { }
             }
             """;
 
@@ -223,13 +197,14 @@ public class AuthUserGeneratorTests
     }
 
     [Fact]
-    public void An_aggregate_that_does_not_say_IUser_is_not_a_user()
+    public void An_aggregate_that_does_not_derive_from_UserAggregate_is_not_a_user()
     {
         const string source = """
             namespace Shop
             {
-                public sealed partial class Customer : Rask.Data.Aggregate<System.Guid> { public global::Rask.Values.Moment CreatedAt { get; } public global::Rask.Values.Moment UpdatedAt { get; } }
-                public abstract partial class BaseUser : Rask.Data.Aggregate<System.Guid>, Rask.Data.IUser { }
+                public sealed class Customer : Rask.Data.Aggregate<System.Guid> { public global::Rask.Values.Moment CreatedAt { get; } public global::Rask.Values.Moment UpdatedAt { get; } }
+                public sealed class Member : Rask.Data.Aggregate<System.Guid>, Rask.Data.IUser { }
+                public abstract class BaseUser : Rask.Auth.UserAggregate<System.Guid> { }
             }
             """;
 
@@ -237,26 +212,5 @@ public class AuthUserGeneratorTests
 
         Assert.Empty(run.Diagnostics);
         Assert.False(run.HasGeneratedSource("__RaskAuthUser"));
-    }
-
-    [Fact]
-    public async Task A_user_that_is_not_partial_is_a_RASK240_error_and_gets_nothing()
-    {
-        const string source = """
-            namespace Shop
-            {
-                public sealed class User : Rask.Data.Aggregate<System.Guid>, Rask.Data.IUser { }
-                public sealed class Customer : Rask.Data.Aggregate<System.Guid> { }
-            }
-            """;
-
-        var run = Run(source);
-        var diagnostics = await ModelStateAnalyzerHarness.RunAsync(new PartialUserAnalyzer(), source);
-
-        Assert.False(run.HasGeneratedSource("__RaskAuthUser"));
-        var reported = Assert.Single(diagnostics);
-        Assert.Equal("RASK240", reported.Id);
-        Assert.Equal(Microsoft.CodeAnalysis.DiagnosticSeverity.Error, reported.Severity);
-        Assert.StartsWith("'User' says IUser", reported.GetMessage(), StringComparison.Ordinal);
     }
 }

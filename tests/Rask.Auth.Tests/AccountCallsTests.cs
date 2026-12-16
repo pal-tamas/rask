@@ -51,6 +51,19 @@ public sealed class AccountCallsTests
             auth.Calls);
     }
 
+    [Fact]
+    public async Task Registering_with_values_of_the_user_s_own_hands_them_to_the_auth_typed_as_the_user()
+    {
+        var auth = new RecordingAuth();
+        using var services = new ServiceCollection().AddSingleton<IAuth>(auth).BuildServiceProvider();
+        using var work = Ambient.Enter(services);
+
+        var result = await TestUser.Register("ada@example.com", "secret", u => u.Rename("Ada"), returnUrl: "/welcome");
+
+        Assert.Same(RecordingAuth.Ok, result);
+        Assert.Equal(["Register ada@example.com secret Ada /welcome"], auth.Calls);
+    }
+
     private sealed class RecordingAuth : IAuth
     {
         public static readonly AuthResult Ok = AuthResult.Success;
@@ -59,6 +72,15 @@ public sealed class AccountCallsTests
 
         public Task<AuthResult> Register(string email, string password, string? returnUrl = null, string? firstRunToken = null) =>
             Record($"Register {email} {password}");
+
+        public Task<AuthResult> Register<TUser>(
+            string email, string password, Action<TUser> apply, string? returnUrl = null, string? firstRunToken = null)
+            where TUser : class
+        {
+            var user = TestUser.Blank();
+            ((Action<TestUser>)(object)apply)(user);
+            return Record($"Register {email} {password} {user.DisplayName} {returnUrl}");
+        }
 
         public Task SignOutOtherDevices() => Record("SignOutOtherDevices");
 

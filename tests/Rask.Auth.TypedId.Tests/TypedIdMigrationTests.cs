@@ -14,42 +14,10 @@ namespace Rask.Auth.TypedId.Tests;
 ///     Generic, so no generator takes it for this project's user or a second tenant.
 /// </summary>
 /// <typeparam name="TShape">Unused: what keeps the type out of the generators.</typeparam>
-public sealed class GuidUser<TShape> : Aggregate<Guid>, IAccount
+public sealed class GuidUser<TShape> : UserAggregate<Guid>
 {
-    public global::Rask.Values.Moment CreatedAt { get; }
-    public global::Rask.Values.Moment UpdatedAt { get; }
-
     /// <summary>The column the app kept the tenant in.</summary>
     public Guid? TenantId { get; private set; }
-
-    // The account's members as the build generates them into a user: a generic class gets none, so they are written here.
-    public string Email { get; private set; } = "";
-
-    public PasswordHash Password { get; private set; } = PasswordHash.None;
-
-    public Rask.Values.Moment? EmailConfirmedAt { get; private set; }
-
-    public Rask.Values.Moment? PasswordChangedAt { get; private set; }
-
-    public IReadOnlyList<string> Roles { get; private set; } = [];
-
-    public bool IsEmailConfirmed => EmailConfirmedAt is not null;
-
-    private Guid TenantKey { get; set; }
-
-    Guid IAccount.TenantKey => TenantKey;
-
-    Guid IAccount.AccountId => Id;
-
-    public bool IsInRole(Role role) => Roles.Contains(role.Name, StringComparer.Ordinal);
-
-    public void GrantRole(Role role) => Roles = [.. Roles, role.Name];
-
-    IEnumerable<System.Security.Claims.Claim> IAccount.Claims() => [];
-
-    void IAccount.Write(AccountWrite write) => Email = write.Email ?? Email;
-
-    public new void Delete() => base.Delete();
 }
 
 /// <summary>The tenant as the app had it: keyed by a Guid.</summary>
@@ -86,7 +54,7 @@ internal sealed class BeforeTypedIds(DbContextOptions<BeforeTypedIds> options) :
 }
 
 /// <summary>
-///     Moving <c>User : Aggregate&lt;Guid&gt;, IUser</c> to <c>User : Aggregate&lt;UserId&gt;, IUser, IBelongsTo&lt;Tenant&gt;</c> (and the
+///     Moving <c>User : UserAggregate&lt;Guid&gt;</c> to <c>User : UserAggregate&lt;UserId&gt;</c> with a <c>BelongsTo&lt;Tenant&gt;? Tenant</c> (and the
 ///     tenant to a <c>TenantId</c>) changes no column: a typed id over a Guid is stored as that Guid, so the account's key,
 ///     its sessions' and passkeys' <c>UserId</c> and its <c>TenantId</c> keep their store types.
 /// </summary>

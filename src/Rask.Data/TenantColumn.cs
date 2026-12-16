@@ -369,6 +369,15 @@ internal static class TenantColumn
     /// </remarks>
     internal static string TextOf(Guid tenant) => tenant.ToString("D", CultureInfo.InvariantCulture);
 
+    /// <summary>
+    ///     Whether a stored <c>TenantId</c> is <paramref name="inFlight" />, the tenant's value in the column's type: equal,
+    ///     or — in a column keeping the Guid's text — the same <see cref="Guid" /> in another casing, which SQL Server's
+    ///     case-insensitive collation reads as the tenant's row, so a save in that tenant is not refused.
+    /// </summary>
+    internal static bool Same(object? stored, object inFlight) =>
+        Equals(stored, inFlight) ||
+        (stored is string text && inFlight is string expected && Text(text) is { } tenant && tenant == Text(expected));
+
     // A stored text tenant as the Guid it names, or null for text that names none.
     private static Guid? Text(string text) => Guid.TryParse(text, out var tenant) ? tenant : null;
 

@@ -222,7 +222,7 @@ public sealed class User : UserAggregate<UserId>
 {
     public int LegacyId { get; private set; }
 
-    private IEnumerable<Claim> Claims() =>
+    protected override IEnumerable<Claim> Claims() =>
         [new("legacy_id", LegacyId.ToString(CultureInfo.InvariantCulture))];
 }
 ```
