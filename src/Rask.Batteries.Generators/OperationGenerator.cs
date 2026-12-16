@@ -207,12 +207,17 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
     }
 
     // The names ending in Request the aggregate declares — a member's, or a nested type's (`record CreateRequest(…)`), which
-    // MemberNames is not sure to list — so no generated request takes one.
-    private static EquatableArray<string> TakenRequestNames(INamedTypeSymbol symbol) =>
-        new(symbol.MemberNames.Concat(symbol.GetTypeMembers().Select(static t => t.Name))
+    // MemberNames is not sure to list — so no generated request takes one. A nested partial class is the app's half of the
+    // generated request (`public sealed partial class CreateRequest : IRules { … }`), so it takes no name.
+    private static EquatableArray<string> TakenRequestNames(INamedTypeSymbol symbol)
+    {
+        var halves = symbol.GetTypeMembers().Where(static t => t.TypeKind == TypeKind.Class && IsPartial(t)).Select(static t => t.Name).ToList();
+        return new(symbol.MemberNames.Concat(symbol.GetTypeMembers().Select(static t => t.Name))
             .Where(static n => n.EndsWith("Request", StringComparison.Ordinal))
+            .Where(n => !halves.Contains(n, StringComparer.Ordinal))
             .Distinct(StringComparer.Ordinal)
             .ToList());
+    }
 
     // The reason each create opener gives in Configure for writing more than one aggregate, by its name — the run of the
     // base Create reads it (GeneratedDrafts.Declare).

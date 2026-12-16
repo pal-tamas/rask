@@ -276,13 +276,56 @@ public class DraftMappingGeneratorTests
 
         Assert.Empty(run.GeneratedCompileErrors());
         Assert.DoesNotContain(run.Diagnostics, static d => d.Id.StartsWith("RASK35", StringComparison.Ordinal));
-        Assert.Contains("public sealed class CreateRequest", forms, StringComparison.Ordinal);
-        Assert.Contains("public sealed class UpdateRequest", forms, StringComparison.Ordinal);
+        Assert.Contains("public sealed partial class CreateRequest", forms, StringComparison.Ordinal);
+        Assert.Contains("public sealed partial class UpdateRequest", forms, StringComparison.Ordinal);
         Assert.Contains("public global::Billing.Total? Sum { get; set; }", forms, StringComparison.Ordinal);
         Assert.Contains("public global::Billing.Total? Discount { get; set; }", forms, StringComparison.Ordinal);
         Assert.Contains("input.Sum ?? throw", forms, StringComparison.Ordinal);
         Assert.Contains("Sum = aggregate.Sum", forms, StringComparison.Ordinal);
         Assert.DoesNotContain("InvoiceCreateInput", forms, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_apps_partial_half_of_the_generated_request_gives_it_rules_and_takes_no_name()
+    {
+        const string source = """
+            using System;
+            using System.Collections.Generic;
+            using System.Threading.Tasks;
+            using Rask.Data;
+            using Rask.Values;
+
+            namespace Fleet
+            {
+                public sealed partial class Crew : Aggregate<int>
+                {
+                    private Crew() { }
+                    public string Name { get; private set; } = "";
+
+                    public static Task<Crew> Create(CreateRequest r) => Create<Crew>(r);
+
+                    public sealed partial class CreateRequest : IRules
+                    {
+                        public async IAsyncEnumerable<Problem> Rules()
+                        {
+                            await Task.Yield();
+                            if (Name == "Mutineer")
+                            {
+                                yield return Problem.At(Name, "No mutineers.");
+                            }
+                        }
+                    }
+                }
+            }
+            """;
+
+        var run = Run(source);
+
+        var forms = run.GeneratedSource("Fleet.Crew.OperationForms");
+
+        Assert.Empty(run.GeneratedCompileErrors());
+        Assert.DoesNotContain(run.Diagnostics, static d => d.Id == "RASK353");
+        Assert.Contains("public sealed partial class CreateRequest", forms, StringComparison.Ordinal);
     }
 
     // The text of the generated method that starts at `name`, through its closing brace.

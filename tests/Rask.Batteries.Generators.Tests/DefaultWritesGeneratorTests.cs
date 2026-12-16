@@ -69,7 +69,7 @@ public class DefaultWritesGeneratorTests
         var forms = run.GeneratedSource("Fleet.Truck.OperationForms");
 
         Assert.Empty(run.GeneratedCompileErrors());
-        Assert.Contains("public sealed class CreateRequest", forms, StringComparison.Ordinal);
+        Assert.Contains("public sealed partial class CreateRequest", forms, StringComparison.Ordinal);
         Assert.DoesNotContain("Create(global::Fleet.Truck.CreateRequest request", forms, StringComparison.Ordinal);
         Assert.Contains(
             "internal static global::System.Threading.Tasks.Task<global::Fleet.Truck> __CreateDrafted(global::Fleet.Truck.CreateRequest request, global::System.Threading.CancellationToken cancellationToken)",
@@ -310,8 +310,8 @@ public class DefaultWritesGeneratorTests
         var generated = run.GeneratedSource("Fleet.Crate.Operations");
 
         Assert.Empty(run.GeneratedCompileErrors());
-        Assert.Contains("public sealed class CreateRequest", forms, StringComparison.Ordinal);
-        Assert.Contains("public sealed class UpdateRequest", forms, StringComparison.Ordinal);
+        Assert.Contains("public sealed partial class CreateRequest", forms, StringComparison.Ordinal);
+        Assert.Contains("public sealed partial class UpdateRequest", forms, StringComparison.Ordinal);
         Assert.Contains("public int Count { get => __Count ?? default; set => __Count = value; }", forms, StringComparison.Ordinal);
         Assert.DoesNotContain(" Create(", generated, StringComparison.Ordinal);
         Assert.DoesNotContain(" Update(", generated, StringComparison.Ordinal);
@@ -343,8 +343,8 @@ public class DefaultWritesGeneratorTests
         var forms = run.GeneratedSource("Fleet.Crate.OperationForms");
 
         Assert.Empty(run.GeneratedCompileErrors());
-        Assert.Single(forms.Split("public sealed class CreateRequest").Skip(1));
-        Assert.Single(forms.Split("public sealed class UpdateRequest").Skip(1));
+        Assert.Single(forms.Split("public sealed partial class CreateRequest").Skip(1));
+        Assert.Single(forms.Split("public sealed partial class UpdateRequest").Skip(1));
         Assert.DoesNotContain("Count { get", forms, StringComparison.Ordinal);
     }
 
