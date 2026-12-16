@@ -14,6 +14,9 @@ public sealed class Bake
     public decimal Kilos { get; set; }
 
     public OvenTrayId? TrayId { get; set; }
+
+    // The version an aggregate has, written by hand: its column is not what moves.
+    public RowVersion Version { get; set; } = new(1);
 }
 
 /// <summary>The hand-written model: the bake's tray id with the relationship TA writes for its pistol.</summary>
