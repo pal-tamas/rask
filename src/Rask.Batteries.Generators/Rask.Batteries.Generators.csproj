@@ -82,7 +82,6 @@
     <Compile Include="..\Rask.Generators.Shared\UniqueUse.cs" Link="Shared\UniqueUse.cs"/>
     <Compile Include="..\Rask.Generators.Shared\UniquePartKind.cs" Link="Shared\UniquePartKind.cs"/>
     <Compile Include="..\Rask.Generators.Shared\ExclusiveShape.cs" Link="Shared\ExclusiveShape.cs"/>
-    <Compile Include="..\Rask.Generators.Shared\HasOneShape.cs" Link="Shared\HasOneShape.cs"/>
     <Compile Include="..\Rask.Generators.Shared\AggregateShape.Traits.cs" Link="Shared\AggregateShape.Traits.cs"/>
     <Compile Include="..\Rask.Generators.Shared\ServerOnlySymbols.cs" Link="Shared\ServerOnlySymbols.cs"/>
     <Compile Include="..\Rask.Generators.Shared\SymbolReach.cs" Link="Shared\SymbolReach.cs"/>
@@ -115,7 +114,6 @@
     <Compile Include="..\Rask.Generators.Shared\ReadChildCollection.cs" Link="Shared\ReadChildCollection.cs"/>
     <Compile Include="..\Rask.Generators.Shared\ReadValueCollection.cs" Link="Shared\ReadValueCollection.cs"/>
     <Compile Include="..\Rask.Generators.Shared\ReadShape.cs" Link="Shared\ReadShape.cs"/>
-    <Compile Include="..\Rask.Generators.Shared\ReadHasOne.cs" Link="Shared\ReadHasOne.cs"/>
   </ItemGroup>
 
 </Project>

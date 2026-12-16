@@ -402,7 +402,7 @@ internal static partial class GeneratedModelShape
         {
             foreach (var property in type.GetMembers().OfType<IPropertySymbol>().Where(p =>
                          seen.Add(p.Name) && !string.Equals(p.Name, AggregateShape.TenantColumn, StringComparison.Ordinal) &&
-                         !HasOneShape.Is(p) && !AggregateShape.IsStamp(p)))
+                         !AggregateShape.IsStamp(p)))
             {
                 yield return property;
             }

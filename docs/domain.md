@@ -1110,7 +1110,7 @@ on SQL Server's usual `_CI_` collations it does; [a key is binary](sqlite.md#tex
 (`BINARY`) and PostgreSQL (`"C"`), and there it does not, so lower-case such a column once. A column that
 stores a `Guid` natively (`uniqueidentifier`, `uuid`) is untouched.
 
-## Relationships: `HasMany`, `References` and `HasOne`
+## Relationships: `HasMany`, `References` and `ReferencesMany`
 
 A relationship says which side of the border the other row is on. Inside the boundary are the aggregate's own parts,
 loaded and saved with it; across it is another aggregate, which this one only names. Rask has one word for each, and
@@ -1128,23 +1128,21 @@ they read as the Rails and Laravel ones do:
 | `fueling.vehicle.plate` | `$fueling->vehicle->plate` | `Fueling.Include(f => f.Vehicle)` on the read face | read, never loaded with the aggregate |
 | `belongs_to :vehicle, optional: true` | `->nullable()` foreign key | `References<Vehicle>?` — required without the `?` | — |
 | `has_one :address` | `hasOne(Address::class)` | a [value object](#value-objects) (`Address Address`), its columns on the row | a part with no identity of its own |
-| `has_one :content` | `hasOne(Content::class)` | `public HasOne<TransactionFileContent> Content { get; }` | **the one row of another entity that names this one**, its reference uniquely indexed: read on the read face, never written from here ([data.md](data.md#the-one-row-that-belongs-here-hasone-and-belongstothrough)) |
-| `belongs_to_through :tank, through: :tank_pistol` (gem) | `belongsToThrough(Tank::class, TankPistol::class)` (staudenmeir/belongs-to-through) | `public BelongsToThrough<Tank, TankPistol> Tank { get; }` | **another aggregate's row, reached through a link entity**: across the boundary, read-only, read the same way |
+| `has_one :content` | `hasOne(Content::class)` | no member here: the content holds `References<TransactionFile>`, and the file's side reads it with a query — `TransactionFileContent.Where(c => c.File == id)` — or a read face's navigation over that reference | **the one row of another entity that names this one**: use a query or a read face instead |
 | `has_many :through`, `has_and_belongs_to_many` | `belongsToMany(...)` | a link child — `HasMany<DriverVehicle>` on ONE side, the generated `Update`'s `vehicleIds` ([Children](#children)) | the other side reads it on its read face |
 
 The difference from Rails and Laravel is the border. There, `fueling.vehicle` hands back a live `Vehicle` you can change
 and save along with the fueling; here an aggregate is a consistency boundary, so the other one is **read** — from its read
 face, explicitly — and changed only by its own write. There is no lazy loading behind a property and no graph save across
 aggregates. A one-to-one part is a value object; the one row of another entity that names this one — a file's
-content — is a [`HasOne<X>`](data.md#the-one-row-that-belongs-here-hasone-and-belongstothrough), and the tank a pistol
-draws from through a link a `BelongsToThrough<Tank, TankPistol>`: read, never written from here.
+content — is held by that row's own `References<X>`: use a query or a read face instead, never a member written here.
 
 ### Aggregate boundaries
 
 The border is guarded by the compiler and the tests, not by discipline. The words say which side a row is on:
 **inside** an aggregate are its parts, `HasMany<X>` — owned, loaded, saved and deleted with the root;
 **across** aggregates one holds the other's key, `References<X>` (many of them: a part of this aggregate that is a link row holding the other's
-key, or a list of ids), or reads it back without writing it (`HasOne<X>`, `BelongsToThrough`).
+key, or a list of ids).
 
 | What crosses the border | What says no |
 |---|---|
