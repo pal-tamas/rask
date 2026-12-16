@@ -1,4 +1,5 @@
 using System.Reflection;
+using Microsoft.EntityFrameworkCore;
 using Rask.Core;
 using Rask.Core.Messaging;
 using Rask.Testing;
@@ -9,16 +10,40 @@ namespace Rask.Providers.E2E.Tests;
 
 using static Rask.Markup;
 
+/// <summary>A crate two pages show: relabelled by a custom step, and deleted.</summary>
+public sealed class ShownCrate : Aggregate<int>
+{
+    public string Label { get; private set; } = "";
+
+    public static ShownCrate Labelled(string label) => new() { Label = label };
+
+    public void Relabel(string label) => Label = label;
+
+    public new void Delete() => base.Delete();
+}
+
+public sealed class ShownCrateDbContext(DbContextOptions<ShownCrateDbContext> options) : DbContext(options)
+{
+    public const string Schema = "rask_shown_versions";
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        modelBuilder.HasDefaultSchema(Database.IsSqlite() ? null : Schema);
+        modelBuilder.Entity<ShownCrate>();
+        modelBuilder.ApplyRaskConventions(this);
+    }
+}
+
 /// <summary>
 ///     A page checks what it showed: an entry its event calls with no version is checked against the version the page
 ///     showed — two pages over one crate, the second save refused and its page reading the crate again — on every provider.
 ///     An id the page never showed, a version the call gave, and a write made on no page are as they always were.
 /// </summary>
-public abstract class ShownVersionParityTests(ProviderLeg leg) : ParityTests<StampedCrateDbContext>(leg)
+public abstract class ShownVersionParityTests(ProviderLeg leg) : ParityTests<ShownCrateDbContext>(leg)
 {
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(10);
 
-    private protected override StampedCrateDbContext Open() => Leg.Open<StampedCrateDbContext>(o => new StampedCrateDbContext(o));
+    private protected override ShownCrateDbContext Open() => Leg.Open<ShownCrateDbContext>(o => new ShownCrateDbContext(o));
 
     [Fact]
     public async Task Of_two_pages_over_one_crate_the_second_save_is_refused_with_the_formal_sentence_and_its_page_reads_it_again()
@@ -37,10 +62,10 @@ public abstract class ShownVersionParityTests(ProviderLeg leg) : ParityTests<Sta
             await first.Click("Relabel");
             await second.Click("Relabel");
             var refused = toasts.Shown(ShownWrites.Message).Count;
-            var label = (await StampedCrate.Find(id, Ct)).Label;
+            var label = (await ShownCrate.Find(id, Ct)).Label;
             await Until(second, "first");
             await second.Click("Relabel");
-            return (refused, label, second.Html, (await StampedCrate.Find(id, Ct)).Label);
+            return (refused, label, second.Html, (await ShownCrate.Find(id, Ct)).Label);
         });
 
         Assert.Equal(1, refusedOnce);
@@ -61,7 +86,7 @@ public abstract class ShownVersionParityTests(ProviderLeg leg) : ParityTests<Sta
             var editor = new CrateEditor(id);
             var page = Rendered.Render(editor);
             await Until(page, () => editor.Label == "A");
-            await StampedCrate.Relabel(id, "elsewhere", Ct);
+            await ShownCrate.Relabel(id, "elsewhere", Ct);
 
             await page.Click("Save");
             var kept = editor.Label;
@@ -69,7 +94,7 @@ public abstract class ShownVersionParityTests(ProviderLeg leg) : ParityTests<Sta
             await toast.Action!.Run.Invoke();
             await Until(page, () => editor.Label == "elsewhere");
             await page.Click("Save");
-            return (kept, toast.Message, editor.Label, (await StampedCrate.Find(id, Ct)).Label);
+            return (kept, toast.Message, editor.Label, (await ShownCrate.Find(id, Ct)).Label);
         });
 
         Assert.Equal("A", keptLabel);
@@ -90,11 +115,11 @@ public abstract class ShownVersionParityTests(ProviderLeg leg) : ParityTests<Sta
             var other = await Made("B");
             var page = Rendered.Render(new CratePage(shown, "page", other));
             await Until(page, "A");
-            await StampedCrate.Relabel(other, "moved on", Ct);
+            await ShownCrate.Relabel(other, "moved on", Ct);
 
             await page.Click("Relabel");
 
-            return (await StampedCrate.Find(other, Ct)).Label;
+            return (await ShownCrate.Find(other, Ct)).Label;
         });
 
         Assert.Equal("page", label);
@@ -110,13 +135,13 @@ public abstract class ShownVersionParityTests(ProviderLeg leg) : ParityTests<Sta
         var label = await OnTheSurface(async () =>
         {
             var id = await Made("A");
-            await StampedCrate.Relabel(id, "B", Ct);
+            await ShownCrate.Relabel(id, "B", Ct);
             var page = Rendered.Render(new CratePage(id, "page", given: new RowVersion(1)));
             await Until(page, "B");
 
             await page.Click("Relabel");
 
-            return (await StampedCrate.Find(id, Ct)).Label;
+            return (await ShownCrate.Find(id, Ct)).Label;
         });
 
         Assert.Equal("B", label);
@@ -132,13 +157,13 @@ public abstract class ShownVersionParityTests(ProviderLeg leg) : ParityTests<Sta
         var (refused, label) = await OnTheSurface(async () =>
         {
             var id = await Made("A");
-            var loaded = await StampedCrate.Find(id, Ct);
-            await StampedCrate.Relabel(id, "meanwhile", Ct);
+            var loaded = await ShownCrate.Find(id, Ct);
+            await ShownCrate.Relabel(id, "meanwhile", Ct);
             loaded.Relabel("job");
 
             var stale = await Assert.ThrowsAsync<Stale>(() => loaded.Save(cancellationToken: Ct));
 
-            return (stale, (await StampedCrate.Find(id, Ct)).Label);
+            return (stale, (await ShownCrate.Find(id, Ct)).Label);
         });
 
         Assert.False(refused.Reread);
@@ -155,19 +180,89 @@ public abstract class ShownVersionParityTests(ProviderLeg leg) : ParityTests<Sta
             var id = await Made("A");
             var page = Rendered.Render(new CratePage(id, "page"));
             await Until(page, "A");
-            await StampedCrate.Relabel(id, "B", Ct);
+            await ShownCrate.Relabel(id, "B", Ct);
 
-            await StampedCrate.Relabel(id, "test", Ct);
+            await ShownCrate.Relabel(id, "test", Ct);
 
-            return (await StampedCrate.Find(id, Ct)).Label;
+            return (await ShownCrate.Find(id, Ct)).Label;
         });
 
         Assert.Equal("test", label);
     }
 
+    [Fact]
+    public async Task A_delete_from_a_page_after_another_page_deleted_the_crate_says_so_and_the_page_shows_it_gone()
+    {
+        RequireServer();
+        using var toasts = Toast.Fake();
+
+        var (said, shown) = await OnTheSurface(async () =>
+        {
+            var id = await Made("A");
+            var first = Rendered.Render(new CratePage(id, "first"));
+            var second = Rendered.Render(new CratePage(id, "second"));
+            await Until(first, "A");
+            await Until(second, "A");
+
+            await first.Click("Delete");
+            await second.Click("Delete");
+            await Until(second, "gone");
+
+            return (toasts.Shown(ShownWrites.DeletedAlreadyMessage).Count, second.Html);
+        });
+
+        Assert.Equal(1, said);
+        Assert.Contains(">gone<", shown, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_change_from_a_page_after_another_page_deleted_the_crate_says_so_and_the_page_shows_it_gone()
+    {
+        RequireServer();
+        using var toasts = Toast.Fake();
+
+        var (said, shown) = await OnTheSurface(async () =>
+        {
+            var id = await Made("A");
+            var first = Rendered.Render(new CratePage(id, "first"));
+            var second = Rendered.Render(new CratePage(id, "second"));
+            await Until(first, "A");
+            await Until(second, "A");
+
+            await first.Click("Delete");
+            await second.Click("Relabel");
+            await Until(second, "gone");
+
+            return (toasts.Shown(ShownWrites.DeletedMeanwhileMessage).Count, second.Html);
+        });
+
+        Assert.Equal(1, said);
+        Assert.Contains(">gone<", shown, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_delete_or_a_change_on_no_page_of_a_crate_deleted_already_is_refused_as_not_found_as_before()
+    {
+        RequireServer();
+
+        var (deleted, changed) = await OnTheSurface(async () =>
+        {
+            var id = await Made("A");
+            await ShownCrate.Delete(id);
+
+            var delete = await Assert.ThrowsAnyAsync<NotFound>(() => ShownCrate.Delete(id, Ct));
+            var change = await Assert.ThrowsAnyAsync<NotFound>(() => ShownCrate.Relabel(id, "B", Ct));
+
+            return (delete, change);
+        });
+
+        Assert.False(deleted is RowMissing { Reread: true });
+        Assert.False(changed is RowMissing { Reread: true });
+    }
+
     private static async Task<int> Made(string label)
     {
-        var crate = StampedCrate.Labelled(label);
+        var crate = ShownCrate.Labelled(label);
         await crate.Save(cancellationToken: Ct);
         return crate.Id;
     }
@@ -196,23 +291,26 @@ public abstract class ShownVersionParityTests(ProviderLeg leg) : ParityTests<Sta
     private static ToastMessage LastToast(ToastFake toasts) =>
         ((List<ToastMessage>)typeof(ToastFake).GetField("_shown", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(toasts)!)[^1];
 
-    /// <summary>A crate shown by a query, and a button that relabels a crate by the version-less entry.</summary>
+    /// <summary>A crate shown by a query, and buttons that relabel or delete it by the version-less entries.</summary>
     private sealed class CratePage(int id, string label, int? relabels = null, RowVersion? given = null) : Component
     {
-        private Query<StampedCrate> Crate => Query(() => StampedCrate.Find(id));
+        private Query<ShownCrate?> Crate => Query(() => ShownCrate.FindOrDefault(id));
 
         protected override Component? Render() =>
-            Crate.Data is { } crate
-                ? Div[
-                    P[crate.Label],
-                    Button.OnClick(Relabel)["Relabel"]
-                ]
-                : P["loading"];
+            Crate.IsLoading
+                ? P["loading"]
+                : Crate.Data is { } crate
+                    ? Div[
+                        P[crate.Label],
+                        Button.OnClick(Relabel)["Relabel"],
+                        Button.OnClick(() => ShownCrate.Delete(id))["Delete"]
+                    ]
+                    : P["gone"];
 
         private Task Relabel() =>
             given is { } version
-                ? StampedCrate.Relabel(relabels ?? id, version, label)
-                : StampedCrate.Relabel(relabels ?? id, label);
+                ? ShownCrate.Relabel(relabels ?? id, version, label)
+                : ShownCrate.Relabel(relabels ?? id, label);
     }
 
     /// <summary>A form-like page that loads its crate by hand into a field of its own.</summary>
@@ -220,9 +318,9 @@ public abstract class ShownVersionParityTests(ProviderLeg leg) : ParityTests<Sta
     {
         internal string Label { get; private set; } = "";
 
-        protected override async Task OnMount() => Label = (await StampedCrate.Find(id)).Label;
+        protected override async Task OnMount() => Label = (await ShownCrate.Find(id)).Label;
 
-        protected override Component? Render() => Button.OnClick(() => StampedCrate.Relabel(id, Label + "!"))["Save"];
+        protected override Component? Render() => Button.OnClick(() => ShownCrate.Relabel(id, Label + "!"))["Save"];
     }
 }
 
@@ -233,4 +331,4 @@ public sealed class SqliteShownVersionParityTests() : ShownVersionParityTests(Pr
 public sealed class SqlServerShownVersionParityTests() : ShownVersionParityTests(ProviderLeg.SqlServer("rask_e2e_shown_versions"));
 
 [Collection(PostgresCollection.Name)]
-public sealed class PostgresShownVersionParityTests() : ShownVersionParityTests(ProviderLeg.Postgres(StampedCrateDbContext.Schema));
+public sealed class PostgresShownVersionParityTests() : ShownVersionParityTests(ProviderLeg.Postgres(ShownCrateDbContext.Schema));

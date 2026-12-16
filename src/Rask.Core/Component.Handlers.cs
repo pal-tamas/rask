@@ -384,8 +384,14 @@ public abstract partial class Component
         }
 
         // What the handler was about is gone — deleted meanwhile: nothing to say, and the page renders without it.
+        // Unless the page's own write found it gone: the page read it again, and the reader is told it was deleted meanwhile.
         if (Refusal.Of<NotFound>(ex) is { } missing)
         {
+            if (missing is RowMissing { Reread: true })
+            {
+                _ = Toast.TryError(missing.Sentence);
+            }
+
             ReportRefused(owner, missing.Failures);
             return true;
         }

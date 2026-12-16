@@ -2051,6 +2051,11 @@ that shows 5 is refused. Nothing is copied as the page renders; the rows are sea
   that read the aggregate read it again at once, and a form over one keeps the reader's input. What a component loaded
   by hand into its own fields is never written over: the toast carries a **Reload** that runs that component's loads
   again, on the reader's word. The next try is checked against the version stored now.
+- **Someone deleted it meanwhile**: the page says so itself — a delete *Someone deleted this in the meantime.*
+  (`RaskString.DeletedAlready`; *Ezt közben valaki már törölte.*), a change *Someone deleted this meanwhile.*
+  (`RaskString.DeletedMeanwhile`; *Ezt közben valaki törölte.*) — and its queries read it again, so the row leaves the
+  list. Nothing reaches the app to catch: no `try`/`catch` around the entry. On no page it stays the `NotFound` (404)
+  it always was.
 - **The page's own save** is remembered (the last 256 per page) until it shows that version or a later one: a second
   click before the list has read the first save again is not refused.
 - **A version the call gives wins**: `Supply.Close(id, version)` is checked against that one, as it always was.

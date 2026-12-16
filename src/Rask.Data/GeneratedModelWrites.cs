@@ -187,7 +187,7 @@ public static partial class GeneratedModelWrites
             var checkedAt = ShownWrites.Checked<TEntity>(page, key, version);
             TEntity? saved = null;
             return ShownWrites.Written<TEntity, TEntity>(
-                page, key, version is null && checkedAt is not null,
+                page, key, version is null && checkedAt is not null, deletes: false,
                 async () => saved = await UpdatedOnce(key, checkedAt, apply, db, cancellationToken).ConfigureAwait(false),
                 () => saved, cancellationToken);
         }
@@ -256,7 +256,7 @@ public static partial class GeneratedModelWrites
         {
             var checkedAt = ShownWrites.Checked<TEntity>(page, key, version);
             await ShownWrites.Written<TEntity, bool>(
-                page, key, version is null && checkedAt is not null,
+                page, key, version is null && checkedAt is not null, deletes: true,
                 async () =>
                 {
                     await DeletedOnce(key, checkedAt, delete, db, cancellationToken).ConfigureAwait(false);

@@ -22,7 +22,10 @@ them until tagged releases begin.
   a request, a live-event handler, a hook's write and a test's own call are checked from their own load to their own
   save, unchanged. Nothing is copied per render: a query keeps one reference to the rows its render drew, searched only
   when an entry asks. Not yet: projections (`.Select` to a type of your own) and WebAssembly pages
-  ([data.md](docs/data.md#the-page-checks-what-it-showed)).
+  ([data.md](docs/data.md#the-page-checks-what-it-showed)). A delete or a change from a page whose row somebody
+  deleted meanwhile is said by Rask itself — *Someone deleted this in the meantime.* (`RaskString.DeletedAlready`) /
+  *Someone deleted this meanwhile.* (`RaskString.DeletedMeanwhile`), Hungarian built in — and the page's queries read it
+  again; the app catches nothing. On no page (a job, an API call, a test's own call) it stays a `NotFound`.
 
 ### Changed
 - **BREAKING: a nullable cross-aggregate reference refuses its target's delete, also when the context tracks the

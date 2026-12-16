@@ -199,7 +199,7 @@ public static class GeneratedOperations
         var checkedAt = ShownWrites.Checked<TAggregate>(page, key, version);
         var saved = new TAggregate?[1];
         return ShownWrites.Written<TAggregate, TResult>(
-            page, key, version is null && checkedAt is not null,
+            page, key, version is null && checkedAt is not null, deletes: false,
             () => RanOnce(operation, rule, manyAggregates, forUpdate, key, checkedAt, apply, given, saved, cancellationToken),
             () => saved[0], cancellationToken);
     }
@@ -344,7 +344,7 @@ public static class GeneratedOperations
 
         var checkedAt = ShownWrites.Checked<TAggregate>(page, key, version);
         return ShownWrites.Written<TAggregate, bool>(
-            page, key, version is null && checkedAt is not null,
+            page, key, version is null && checkedAt is not null, deletes: true,
             async () =>
             {
                 await Removed(operation, rule, key, checkedAt, delete, cancellationToken).ConfigureAwait(false);
