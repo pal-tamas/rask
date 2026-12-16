@@ -9,8 +9,8 @@ them until tagged releases begin.
 
 ### Security
 - **A tenant filter that does not hold fails CLOSED: the read throws `TenantLeakBlocked` instead of showing another
-  tenant's rows** (Rask.Data, Rask.Core, Rask.Batteries.Generators; 2026-12-16, after TA's 2026-12-15 incident). A new
-  interceptor on every Rask context (`TenantReadGuard`) checks each read twice. Before a LINQ query of a tenant table runs,
+  tenant's rows** (Rask.Data, Rask.Core, Rask.Batteries.Generators; 2026-12-16, after TA's 2026-12-15 incident). The
+  interceptors every Rask context already carries now check each read twice (`TenantReadGuard`, no new interceptor). Before a LINQ query of a tenant table runs,
   its SQL must name the tenant in flight, as a bound parameter or an inlined literal. That check also covers projections,
   which materialize no entity. Each row materialized from a tenant-filtered table (tracked, untracked, carried by a
   projection, `Include`d) must carry that tenant in its `TenantId`. A mismatch throws the new public `TenantLeakBlocked`

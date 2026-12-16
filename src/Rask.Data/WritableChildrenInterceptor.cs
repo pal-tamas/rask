@@ -34,6 +34,8 @@ internal sealed class WritableChildrenInterceptor
     /// </remarks>
     public InterceptionResult<object> CreatingInstance(MaterializationInterceptionData materializationData, InterceptionResult<object> result)
     {
+        // A row of another tenant stops the read before anything is built for it (TenantReadGuard).
+        TenantReadGuard.Check(materializationData);
         RowLoading.Enter();
         return result;
     }
@@ -139,6 +141,7 @@ internal sealed class WritableChildrenInterceptor
         DbCommand command, CommandEventData eventData, InterceptionResult<DbDataReader> result)
     {
         ForUpdateSql.Apply(command, eventData.Context);
+        TenantReadGuard.Expect(command, eventData);
         return result;
     }
 
@@ -148,6 +151,7 @@ internal sealed class WritableChildrenInterceptor
         DbCommand command, CommandEventData eventData, InterceptionResult<DbDataReader> result, CancellationToken cancellationToken)
     {
         ForUpdateSql.Apply(command, eventData.Context);
+        TenantReadGuard.Expect(command, eventData);
         return ValueTask.FromResult(result);
     }
 
@@ -156,7 +160,7 @@ internal sealed class WritableChildrenInterceptor
     Expression IQueryExpressionInterceptor.QueryCompilationStarting(Expression queryExpression, QueryExpressionEventData eventData)
     {
         ForUpdateSql.RefuseAggregate(queryExpression);
-        return queryExpression;
+        return TenantReadGuard.Mark(queryExpression);
     }
 
     /// <inheritdoc />

@@ -129,8 +129,7 @@ public class RaskDbContext : DbContext, ITenantScoped, ITenantReadGuarded
         && options.FindExtension<JoinedTransactionGuardOptionsExtension>() is not null
         && options.FindExtension<CoreOptionsExtension>() is { } core
         && core.WarningsConfiguration.GetBehavior(CoreEventId.NoEntityTypeConfigurationsWarning) == WarningBehavior.Ignore
-        && core.Interceptors?.Contains(WritableChildrenInterceptor.Instance) == true
-        && core.Interceptors.Contains(TenantReadGuard.Instance);
+        && core.Interceptors?.Contains(WritableChildrenInterceptor.Instance) == true;
 
     private static void Configure(DbContextOptionsBuilder optionsBuilder)
     {
@@ -168,19 +167,7 @@ public class RaskDbContext : DbContext, ITenantScoped, ITenantReadGuarded
 
         // `t.Quantity.Value` in a query reads the value object's column.
         ValueObjectQueryOptionsExtension.Add(optionsBuilder);
-
-        // A row of another tenant stops the read that met it (TenantReadGuard): the tenant filter fails closed.
-        AddTenantReadGuard(optionsBuilder);
         return optionsBuilder;
-    }
-
-    /// <summary>Adds <see cref="TenantReadGuard" /> to <paramref name="optionsBuilder" /> once.</summary>
-    internal static void AddTenantReadGuard(DbContextOptionsBuilder optionsBuilder)
-    {
-        if (optionsBuilder.Options.FindExtension<CoreOptionsExtension>()?.Interceptors?.Contains(TenantReadGuard.Instance) != true)
-        {
-            optionsBuilder.AddInterceptors(TenantReadGuard.Instance);
-        }
     }
 
     /// <inheritdoc />

@@ -9,7 +9,8 @@ using Rask.Data;
 namespace Rask.Benchmarks;
 
 // What the tenant read guard adds to a read of a tenant's rows: one Guid comparison per row and a check of the command,
-// against the same read with the interceptors a Rask context carried before it.
+// against the same read through a materialization interceptor that does nothing — the cost EF Core's interceptor path has
+// in every Rask context already, so the difference is the guard's alone.
 [MemoryDiagnoser]
 public class TenantReadGuardBenchmarks
 {
@@ -25,8 +26,8 @@ public class TenantReadGuardBenchmarks
     {
         _connection = new SqliteConnection("Data Source=:memory:");
         _connection.Open();
-        _unguarded = Options(WritableChildrenInterceptor.Instance);
-        _guarded = Options(WritableChildrenInterceptor.Instance, TenantReadGuard.Instance);
+        _unguarded = Options(Unguarded.Instance);
+        _guarded = Options(Guarded.Instance);
 
         using var inShop = TenantInFlight.Use(Shop);
         using var db = new GuardedRowsContext(_unguarded);
@@ -115,6 +116,39 @@ public class TenantReadGuardBenchmarks
 
     private DbContextOptions<GuardedRowsContext> Options(params IInterceptor[] interceptors) =>
         new DbContextOptionsBuilder<GuardedRowsContext>().UseSqlite(_connection).AddInterceptors(interceptors).Options;
+}
+
+// The guard as Rask's contexts call it, on its own.
+internal sealed class Guarded : DbCommandInterceptor, IMaterializationInterceptor, IQueryExpressionInterceptor
+{
+    internal static readonly Guarded Instance = new();
+
+    public override InterceptionResult<System.Data.Common.DbDataReader> ReaderExecuting(
+        System.Data.Common.DbCommand command, CommandEventData eventData, InterceptionResult<System.Data.Common.DbDataReader> result)
+    {
+        TenantReadGuard.Expect(command, eventData);
+        return result;
+    }
+
+    public InterceptionResult<object> CreatingInstance(MaterializationInterceptionData materializationData, InterceptionResult<object> result)
+    {
+        TenantReadGuard.Check(materializationData);
+        return result;
+    }
+
+    public System.Linq.Expressions.Expression QueryCompilationStarting(System.Linq.Expressions.Expression queryExpression, QueryExpressionEventData eventData) =>
+        TenantReadGuard.Mark(queryExpression);
+}
+
+// The same interceptor path, doing nothing.
+internal sealed class Unguarded : DbCommandInterceptor, IMaterializationInterceptor, IQueryExpressionInterceptor
+{
+    internal static readonly Unguarded Instance = new();
+
+    public InterceptionResult<object> CreatingInstance(MaterializationInterceptionData materializationData, InterceptionResult<object> result) => result;
+
+    public System.Linq.Expressions.Expression QueryCompilationStarting(System.Linq.Expressions.Expression queryExpression, QueryExpressionEventData eventData) =>
+        queryExpression;
 }
 
 public sealed class GuardedShop : Aggregate<Guid>

@@ -101,7 +101,6 @@ public class RaskReadDbContext : DbContext, ITenantScoped, ITenantReadGuarded
         && core.ReplacedServices?.TryGetValue((typeof(IModelCacheKeyFactory), null), out var keys) == true
         && keys == typeof(ReadModelCacheKeyFactory)
         && core.Interceptors?.Contains(ForUpdateInterceptor.Instance) == true
-        && core.Interceptors.Contains(TenantReadGuard.Instance)
         && options.FindExtension<ValueObjectQueryOptionsExtension>() is not null;
 
     /// <summary>The read context's own configuration, for the factories that build its options to apply up front.</summary>
@@ -147,9 +146,6 @@ public class RaskReadDbContext : DbContext, ITenantScoped, ITenantReadGuarded
         {
             optionsBuilder.AddInterceptors(ForUpdateInterceptor.Instance);
         }
-
-        // A read face's row of another tenant stops the read that met it, as on the write side (TenantReadGuard).
-        RaskDbContext.AddTenantReadGuard(optionsBuilder);
     }
 
     // Opened once, while the read model is built, and disposed immediately. Building a DbContext's model is

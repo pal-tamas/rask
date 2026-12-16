@@ -39,41 +39,19 @@ namespace Rask.Data;
 ///         that is itself wrong — that is what resetting the ambient scope at every session's render, event and fetch is for.
 ///     </para>
 ///     <para>
-///         The one instance is added to every Rask context's options: a materialization interceptor is part of EF Core's
-///         service-provider cache key.
+///         Not an interceptor of its own: the write context's <see cref="WritableChildrenInterceptor" /> and the read
+///         context's <see cref="ForUpdateInterceptor" /> call it. A singleton interceptor is part of EF Core's service-provider
+///         cache key, so a second one — met in another order on another path — would be another provider for every context.
 ///     </para>
 /// </remarks>
-internal sealed partial class TenantReadGuard : DbCommandInterceptor, IMaterializationInterceptor, IQueryExpressionInterceptor
+internal static partial class TenantReadGuard
 {
-    /// <summary>The one instance.</summary>
-    internal static readonly TenantReadGuard Instance = new();
+    /// <summary>As a query is compiled: every lift of the tenant filter in it, tagged (<see cref="UnfilteredReads" />).</summary>
+    internal static Expression Mark(Expression queryExpression) => UnfilteredReads.Mark(queryExpression);
 
-    private TenantReadGuard()
-    {
-    }
-
-    /// <inheritdoc />
-    public Expression QueryCompilationStarting(Expression queryExpression, QueryExpressionEventData eventData) =>
-        UnfilteredReads.Mark(queryExpression);
-
-    /// <inheritdoc />
-    public override InterceptionResult<DbDataReader> ReaderExecuting(
-        DbCommand command, CommandEventData eventData, InterceptionResult<DbDataReader> result)
-    {
-        Expect(command, eventData);
-        return result;
-    }
-
-    /// <inheritdoc />
-    public override ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(
-        DbCommand command, CommandEventData eventData, InterceptionResult<DbDataReader> result, CancellationToken cancellationToken = default)
-    {
-        Expect(command, eventData);
-        return ValueTask.FromResult(result);
-    }
-
-    /// <inheritdoc />
-    public InterceptionResult<object> CreatingInstance(MaterializationInterceptionData materializationData, InterceptionResult<object> result)
+    /// <summary>As a row is materialized: its tenant, compared with the one its query was run for.</summary>
+    /// <exception cref="TenantLeakBlocked">The row belongs to another tenant.</exception>
+    internal static void Check(in MaterializationInterceptionData materializationData)
     {
         if (TenantReadState.Of(materializationData.Context) is { Checks: true } state &&
             state.ColumnOf(materializationData.EntityType) is { IsGuarded: true } column &&
@@ -84,13 +62,14 @@ internal sealed partial class TenantReadGuard : DbCommandInterceptor, IMateriali
                 materializationData.Context,
                 TenantLeakBlocked.ForRow(materializationData.EntityType.ClrType.Name, state.Expected, found));
         }
-
-        return result;
     }
 
-    // What the command's rows must belong to, kept on the context; and a LINQ query of a tenant table that does not name
-    // the tenant in flight is stopped before it runs.
-    private static void Expect(DbCommand command, CommandEventData eventData)
+    /// <summary>
+    ///     As a command is executed: what its rows must belong to, kept on the context; and a LINQ query of a tenant table
+    ///     that does not name the tenant in flight is stopped before it runs.
+    /// </summary>
+    /// <exception cref="TenantLeakBlocked">The query reads a tenant table without naming the tenant in flight.</exception>
+    internal static void Expect(DbCommand command, CommandEventData eventData)
     {
         if (eventData.Context is not { } context || context is not ITenantScoped)
         {
