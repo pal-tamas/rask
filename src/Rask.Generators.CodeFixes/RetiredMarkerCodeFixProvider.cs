@@ -324,11 +324,13 @@ public sealed class RetiredMarkerCodeFixProvider : RaskCodeFixProvider<CSharpSyn
     // the HasForeignKey call's end, and what replaces it.
     private static (TextSpan Span, string Text)? HandWrittenTenantKey(InvocationExpressionSyntax call, string tenant)
     {
-        if (call is not { Expression: MemberAccessExpressionSyntax { Name.Identifier.ValueText: "HasForeignKey", Expression: InvocationExpressionSyntax withMany }, ArgumentList.Arguments: [{ Expression: LambdaExpressionSyntax key }] } ||
+        // No list patterns: this assembly targets netstandard2.0, which has no System.Index.
+        if (call is not { Expression: MemberAccessExpressionSyntax { Name.Identifier.ValueText: "HasForeignKey", Expression: InvocationExpressionSyntax withMany }, ArgumentList.Arguments.Count: 1 } ||
+            call.ArgumentList.Arguments[0].Expression is not LambdaExpressionSyntax key ||
             withMany is not { Expression: MemberAccessExpressionSyntax { Name.Identifier.ValueText: "WithMany", Expression: InvocationExpressionSyntax hasOne }, ArgumentList.Arguments.Count: 0 } ||
             hasOne is not { ArgumentList.Arguments.Count: 0 } ||
-            HasOneName(hasOne.Expression) is not { TypeArgumentList.Arguments: [var target] } name ||
-            !string.Equals(Last(target.ToString()), Last(tenant), StringComparison.Ordinal) ||
+            HasOneName(hasOne.Expression) is not { TypeArgumentList.Arguments.Count: 1 } name ||
+            !string.Equals(Last(name.TypeArgumentList.Arguments[0].ToString()), Last(tenant), StringComparison.Ordinal) ||
             key.Body is not MemberAccessExpressionSyntax { Name.Identifier.ValueText: TenantId } body)
         {
             return null;
