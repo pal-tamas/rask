@@ -11,7 +11,8 @@ namespace Rask.Data;
 /// <remarks>
 ///     A price's amounts are columns of no currency (<see cref="PricingColumns" />): the price's getter gives a loaded one
 ///     its currency, and this does the same where a query reads an amount on its own instead of the price. An amount's
-///     <c>.Amount</c> is left as it is: that is the column itself, which a filter, a sum and an order read.
+///     <c>.Amount</c> is left as it is: that is the column itself, which a filter, a sum and an order read; its
+///     <c>.Currency</c> is the price's currency column.
 /// </remarks>
 internal sealed class PricingQueryRewrite : ExpressionVisitor
 {
@@ -23,6 +24,8 @@ internal sealed class PricingQueryRewrite : ExpressionVisitor
 
     private static readonly PropertyInfo CurrencyOf = typeof(Pricing).GetProperty(nameof(Pricing.Currency))!;
 
+    private static readonly PropertyInfo MoneyCurrency = typeof(Money).GetProperty(nameof(Money.Currency))!;
+
     private PricingQueryRewrite()
     {
     }
@@ -33,6 +36,12 @@ internal sealed class PricingQueryRewrite : ExpressionVisitor
         if (node.Member == AmountOf && node.Expression is MemberExpression amount && IsAmount(amount))
         {
             return node.Update(amount.Update(Visit(amount.Expression)));
+        }
+
+        // t.Supplier.Vat.Currency: the price's currency column, the one its amounts are in.
+        if (node.Member == MoneyCurrency && node.Expression is MemberExpression priced && IsAmount(priced))
+        {
+            return Expression.Property(Visit(priced.Expression)!, CurrencyOf);
         }
 
         // t.Supplier.Vat: the column's amount, in the price's currency.

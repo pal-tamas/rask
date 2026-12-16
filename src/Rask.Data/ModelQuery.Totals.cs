@@ -4,7 +4,8 @@ using Microsoft.EntityFrameworkCore;
 namespace Rask.Data;
 
 // A list's totals, worked out in the database: SUM, AVG, MIN and MAX of one column, the rows never read.
-// A value object's number is its .Value — `f => f.Litres.Value` — which a query reads straight from its column.
+// A value object's number is its .Value — `f => f.Litres.Value` — which a query reads straight from its column; money is
+// totalled in its currency — `t => t.Local.Gross` — the amount column and the currency column read in one statement.
 public partial class ModelQuery<TEntity>
 {
     /// <summary>The sum of <paramref name="value" /> over the rows; 0 when there are none. Nulls are left out.</summary>
@@ -73,6 +74,47 @@ public partial class ModelQuery<TEntity>
         where TValue : struct =>
         Total(nameof(Max), value, static (q, v, ct) => q.MaxAsync(v, ct), cancellationToken);
 
+    /// <summary>
+    ///     The sum of <paramref name="value" /> over the rows, in its currency: SQL's <c>SUM</c> of the amount column, and
+    ///     the currency column read in the same statement. Null when no row holds any. Nulls are left out.
+    /// </summary>
+    /// <param name="value">
+    ///     The money each row adds: <c>t =&gt; t.Local.Gross</c> (a value object's money), <c>t =&gt; t.Supplier.Vat</c>
+    ///     (a price's amount, in the price's currency), <c>t =&gt; t.TotalEur</c> (money of one currency).
+    /// </param>
+    /// <param name="cancellationToken">Cancels the read; the work in progress's when left out.</param>
+    /// <exception cref="CurrencyMismatch">
+    ///     The rows hold money of two currencies, which no one amount can say — total each currency on its own, grouped by
+    ///     it.
+    /// </exception>
+    /// <exception cref="InvalidOperationException">The query is read <c>ForUpdate()</c>, whose total would lock nothing.</exception>
+    public Task<Money?> Sum(Expression<Func<TEntity, Money?>> value, CancellationToken cancellationToken = default) =>
+        Total(nameof(Sum), value, MoneyTotal.Sum, cancellationToken);
+
+    /// <summary>The mean of <paramref name="value" /> over the rows, in its currency; null when no row holds any. Nulls are left out.</summary>
+    /// <param name="value">Each row's money: <c>t =&gt; t.Local.Gross</c>.</param>
+    /// <param name="cancellationToken">Cancels the read; the work in progress's when left out.</param>
+    /// <exception cref="CurrencyMismatch">The rows hold money of two currencies.</exception>
+    /// <exception cref="InvalidOperationException">The query is read <c>ForUpdate()</c>, whose total would lock nothing.</exception>
+    public Task<Money?> Average(Expression<Func<TEntity, Money?>> value, CancellationToken cancellationToken = default) =>
+        Total(nameof(Average), value, MoneyTotal.Average, cancellationToken);
+
+    /// <summary>The least <paramref name="value" /> of the rows, in its currency; null when no row holds any.</summary>
+    /// <param name="value">Each row's money: <c>t =&gt; t.Local.Gross</c>.</param>
+    /// <param name="cancellationToken">Cancels the read; the work in progress's when left out.</param>
+    /// <exception cref="CurrencyMismatch">The rows hold money of two currencies, which do not compare.</exception>
+    /// <exception cref="InvalidOperationException">The query is read <c>ForUpdate()</c>, whose total would lock nothing.</exception>
+    public Task<Money?> Min(Expression<Func<TEntity, Money?>> value, CancellationToken cancellationToken = default) =>
+        Total(nameof(Min), value, MoneyTotal.Min, cancellationToken);
+
+    /// <summary>The greatest <paramref name="value" /> of the rows, in its currency; null when no row holds any.</summary>
+    /// <param name="value">Each row's money: <c>t =&gt; t.Local.Gross</c>.</param>
+    /// <param name="cancellationToken">Cancels the read; the work in progress's when left out.</param>
+    /// <exception cref="CurrencyMismatch">The rows hold money of two currencies, which do not compare.</exception>
+    /// <exception cref="InvalidOperationException">The query is read <c>ForUpdate()</c>, whose total would lock nothing.</exception>
+    public Task<Money?> Max(Expression<Func<TEntity, Money?>> value, CancellationToken cancellationToken = default) =>
+        Total(nameof(Max), value, MoneyTotal.Max, cancellationToken);
+
     // `row => (TValue?)value`: SQL's MIN and MAX of no rows is NULL, which only a nullable value can hand back.
     private static Expression<Func<TEntity, TValue?>> AsNullable<TValue>(Expression<Func<TEntity, TValue>> value)
         where TValue : struct
@@ -91,5 +133,13 @@ public partial class ModelQuery<TEntity>
         ArgumentNullException.ThrowIfNull(value);
         RefuseAggregate(terminal);
         return Read((_, rows, token) => total(rows, value, token), cancellationToken);
+    }
+
+    // One aggregate of money: its amount column and its currency, on a context of its own; refused for a locked read.
+    private Task<Money?> Total(string terminal, Expression<Func<TEntity, Money?>> value, MoneyTotal total, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(value);
+        RefuseAggregate(terminal);
+        return Read((context, rows, token) => MoneyTotals<TEntity>.Of(context.Model, rows, value, total, token), cancellationToken);
     }
 }

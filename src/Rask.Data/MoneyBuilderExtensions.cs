@@ -47,6 +47,7 @@ public static class MoneyBuilderExtensions
         var converter = OneValueConverters.Part<Money, decimal>(
             money => Checked(money, currency).Amount, amount => new Money(amount, currency), typeof(Money).GetProperty(nameof(Values.Money.Amount)));
         builder.Property<Money>(name).HasConversion(converter, comparer);
+        FixedMoneyColumns.Fix(converter, currency);
 
         // A form's field over this member shows the currency as text, with no select to pick another.
         FixedCurrencies.Fix(typeof(TEntity), name, currency);

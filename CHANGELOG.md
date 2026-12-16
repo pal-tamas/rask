@@ -236,6 +236,13 @@ them until tagged releases begin.
 - **Rask.Ui's editor engine follows upstream: the tree re-resolved.** `ui-editor.js` grows by 235 bytes (455329 -> 455564), within the 2048 bytes the owner lets it grow unattended (`maxGrowthBytes`, `scripts/upstream/followers.json`).
 
 ### Added
+- **A model query totals money in its currency, in SQL** (`Rask.Data`): `Transaction.Where(…).Sum(t => t.Local.Gross)`,
+  and `Average`, `Min` and `Max`, take a `Money` — inside a value object (`Prices.Gross` → `local_gross_amount`), a
+  `Pricing`'s amount (in the price's currency) or a `builder.Money(…)` column of one currency — and hand back a
+  `Money?`: one statement reads `SUM`/`AVG`/`MIN`/`MAX` of the amount column with `MIN` and `MAX` of the currency column.
+  No rows, or none holding money, is `null` (there is no currency to give a zero); a null money is left out; money of
+  two currencies throws `CurrencyMismatch`, as adding them does: group by the currency to total each. A `Pricing`
+  amount's `.Currency` in a query (`t.Supplier.Vat.Currency`) is now the price's currency column.
 - **`rask db restore --remote [--at <time>]` on PostgreSQL** (Rask.Cli). It restores from the box's own backups: the
   newest base backup that ended before the moment, replayed through the archived WAL. The WAL written so far is closed
   and archived first, so the moment just past is in it. The replay runs in a throwaway container of the server's own

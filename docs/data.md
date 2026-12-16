@@ -583,6 +583,15 @@ IReadOnlyDictionary<int, string> names = await Company.ToDictionary(c => c.Id, c
   the mean, least and greatest of no rows are `null`. A value object's number is its `.Value` — `f => f.Litres.Value`,
   read straight from its column; `Min` and `Max` take any value the database orders (a `DateOnly`, a `DateTime`). Like
   `Count`, they are refused on a query read `ForUpdate()`.
+- **Money is totalled in its currency.** `Sum`, `Average`, `Min` and `Max` take a `Money` and hand back a `Money?`:
+  `await Transaction.Where(t => t.Day >= from).Sum(t => t.Local.Gross)` is one statement — `SUM` of the amount column
+  (`local_gross_amount`, a money inside a value object) with `MIN` and `MAX` of its currency column. A `Pricing`'s amount
+  (`t => t.Supplier.Vat`) is in the price's currency column; a `builder.Money(…)` column of one currency asks no
+  currency of the database. A null money is left out; **no rows, or none holding money, is `null`** — there is no
+  currency to give a zero, so write `?? Money.Zero(Currency.HUF)` where you know it. **Money of two currencies throws
+  `CurrencyMismatch`**, as adding them does: total each currency on its own, grouped by it —
+  `await Transaction.All.Query((q, ct) => q.GroupBy(t => t.Local.Gross.Currency).Select(g => new Money(g.Sum(t => t.Local.Gross.Amount), g.Key)).ToListAsync(ct))`.
+  A bare amount (`t => t.Local.Gross.Amount`) is still a `decimal` total, with no currency check.
 
 From Rails or Laravel:
 
@@ -594,6 +603,7 @@ From Rails or Laravel:
 | `.pluck(:id, :name).to_h` | `->pluck('name', 'id')` | `.ToDictionary(c => c.Id, c => c.Name)` |
 | `.sum(:total)`, `.maximum(:day)` | `->sum('total')`, `->max('day')` | `.Sum(o => o.Total.Value)`, `.Max(o => o.Day.Value)` |
 | `.average(:x)`, `.minimum(:x)` | `->avg('x')`, `->min('x')` | `.Average(…)`, `.Min(…)` |
+| `.sum(:total_cents)` + the currency by hand (money-rails) | `->sum('total')` + the currency by hand | `.Sum(t => t.Total)` → `Money?` in its currency |
 | `.left_joins(:orders).group(:id).count` | `->withCount('orders')` | `.Select(c => new { c.Name, Orders = c.Orders.Count })` — the read face's [collection of the rows that point here](#the-rows-that-point-here) |
 | `.where(...).sum` through an association | `->withSum('orders', 'total')` | `.Select(c => new { c.Name, Owed = c.Orders.Sum(o => o.Total.Value) })` |
 | `.includes(:lines).where(lines: …)` | `->with(['lines' => fn ($q) => $q->where(…)])` | `.Include(o => o.Lines.Where(l => l.Open))` — EF Core's filtered include |
