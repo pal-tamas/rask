@@ -1,33 +1,8 @@
 using System.Collections.Concurrent;
-using System.Diagnostics.CodeAnalysis;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata;
 
 namespace Rask.Data;
-
-/// <summary>
-///     One <see cref="ReferencesMany{TTarget}" /> as its generated code declared it: the owner, the property, the target,
-///     the row type Rask generated for it, the two key types and the hidden navigation EF Core maps the rows through.
-/// </summary>
-internal sealed record ReferencesManyDeclaration(
-    [property: DynamicallyAccessedMembers(DataTrimming.Entity)] Type Owner,
-    string Property,
-    [property: DynamicallyAccessedMembers(DataTrimming.Entity)] Type Target,
-    [property: DynamicallyAccessedMembers(DataTrimming.Entity)] Type Row,
-    [property: DynamicallyAccessedMembers(DataTrimming.Entity)] Type OwnerKey,
-    [property: DynamicallyAccessedMembers(DataTrimming.Entity)] Type TargetKey,
-    string Navigation,
-    Func<object, IEnumerable<object>> Read)
-{
-    /// <summary>The owner's column, by default: <c>ReportId</c>.</summary>
-    public string OwnerProperty => Owner.Name + ReferencesDeclaration.KeySuffix;
-
-    /// <summary>The target's column, by default: <c>CardId</c>.</summary>
-    public string TargetProperty => Target.Name + ReferencesDeclaration.KeySuffix;
-
-    /// <summary>The table, by default: <c>ReportCards</c>.</summary>
-    public string Table => Owner.Name + Property;
-}
 
 /// <summary>Every <see cref="ReferencesMany{TTarget}" /> the loaded assemblies declared, by owner and by row type.</summary>
 internal static class ReferencesManyRows
@@ -50,9 +25,6 @@ internal static class ReferencesManyRows
 
     public static ReferencesManyDeclaration? Find(Type row) => ByRow.GetValueOrDefault(row);
 
-    public static IEnumerable<ReferencesManyDeclaration> DeclaredBy(Type owner) =>
-        ByOwner.TryGetValue(owner, out var declarations) ? declarations : [];
-
     public static ReferencesManyDeclaration? Find(Type owner, string property)
     {
         for (var type = owner; type is not null; type = type.BaseType)
@@ -65,6 +37,9 @@ internal static class ReferencesManyRows
 
         return null;
     }
+
+    public static IEnumerable<ReferencesManyDeclaration> DeclaredBy(Type owner) =>
+        ByOwner.TryGetValue(owner, out var declarations) ? declarations : [];
 
     /// <summary>The owner of a set's row type, whose tenancy the row has; null for any other type.</summary>
     public static Type? OwnerOf(Type row) => Any ? Find(row)?.Owner : null;

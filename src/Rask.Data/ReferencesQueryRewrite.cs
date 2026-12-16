@@ -148,7 +148,9 @@ internal sealed class ReferencesQueryRewrite : ExpressionVisitor, IQueryExpressi
     [UnconditionalSuppressMessage("Trimming", "IL2060",
         Justification = "Closed over a set's generated row type and a mapped key type, which the model already roots.")]
     [UnconditionalSuppressMessage("AOT", "IL3050", Justification = "As above: the type arguments are a mapped row's and key's.")]
-    private Expression? SetContains(MethodCallExpression node)
+    [UnconditionalSuppressMessage("Trimming", "IL2026",
+        Justification = "References<T>.Key is public and read by the set itself, so trimming keeps it on every closed References<T>.")]
+    private MethodCallExpression? SetContains(MethodCallExpression node)
     {
         if (node is not { Method.Name: nameof(ReferencesMany<IEntity>.Contains), Object: MemberExpression { Expression: { } row, Member: PropertyInfo property }, Arguments: [var argument] } ||
             !ReferencesManyRows.Any ||

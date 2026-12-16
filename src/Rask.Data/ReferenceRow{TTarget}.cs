@@ -8,7 +8,9 @@ namespace Rask.Data;
 /// </summary>
 /// <typeparam name="TTarget">The aggregate the set refers to.</typeparam>
 [EditorBrowsable(EditorBrowsableState.Never)]
+#pragma warning disable S2326 // TTarget types the row for EF Core and the generated navigation: one row base per target, never read here
 public abstract class ReferenceRow<TTarget> : IEntity
+#pragma warning restore S2326
     where TTarget : class, IEntity
 {
     /// <summary>The owner's id, as EF Core writes it back from the owner.</summary>
