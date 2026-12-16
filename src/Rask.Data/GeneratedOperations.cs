@@ -335,7 +335,7 @@ public static class GeneratedOperations
 
     /// <summary>
     ///     Tries the delete of one aggregate without doing it — what a generated <c>Supply.DryRunDelete(id, version)</c>
-    ///     does, and an editor's delete asks before it confirms: its <c>Deleting()</c> and a stale version, with
+    ///     does: its <c>Deleting()</c> and a stale version, with
     ///     nothing deleted.
     /// </summary>
     /// <typeparam name="TAggregate">The aggregate to try the delete of.</typeparam>
@@ -363,26 +363,8 @@ public static class GeneratedOperations
     }
 
     /// <summary>
-    ///     Tries the delete of one aggregate as it is stored now — what the editor dialog's Delete asks before it confirms:
-    ///     its <c>Deleting()</c>, and a row somebody deleted since the dialog opened, with
-    ///     nothing deleted.
-    /// </summary>
-    /// <typeparam name="TAggregate">The aggregate to try the delete of.</typeparam>
-    /// <param name="key">The id of the aggregate.</param>
-    /// <param name="cancellationToken">Cancels the try; unset, the work this call belongs to does.</param>
-    /// <returns>Every failure the delete would be refused for — a row gone among them; empty when it would go through.</returns>
-    public static Task<IReadOnlyList<FieldFailure>> TryRemoveAsStored<[DynamicallyAccessedMembers(DataTrimming.Entity)] TAggregate>(
-        object key,
-        CancellationToken cancellationToken = default)
-        where TAggregate : class, IAggregate
-    {
-        ArgumentNullException.ThrowIfNull(key);
-        return StaleExplanation.Deletion<TAggregate>(key, Ambient.Or(cancellationToken));
-    }
-
-    /// <summary>
     ///     Loads one aggregate as it is stored now, refusing a row deleted meanwhile with the whole-form sentence a form
-    ///     shows — what the editor dialog's Delete reads the version to delete at with.
+    ///     shows.
     /// </summary>
     /// <typeparam name="TAggregate">The aggregate.</typeparam>
     /// <param name="key">The id of the aggregate.</param>
@@ -490,22 +472,22 @@ public static class GeneratedOperations
     }
 
     /// <summary>
-    ///     What an aggregate's editor throws for an address whose id no row has, or one it cannot read: the page answers
-    ///     404 with the app's not-found page. Written by generated code only.
+    ///     What a generated request's <c>Of(id)</c> throws for an id no row has, or one it cannot read: a page answers 404
+    ///     with the app's not-found page. Written by generated code only.
     /// </summary>
-    /// <typeparam name="TAggregate">The aggregate the editor is over.</typeparam>
+    /// <typeparam name="TAggregate">The aggregate read.</typeparam>
     /// <param name="key">The id as the address gave it.</param>
     /// <returns>The <see cref="NotFound" /> <c>Find(id)</c> throws for it: "No such driver: 7."</returns>
     public static NotFound Missing<TAggregate>(object key) => GeneratedModelWrites.Missing<TAggregate>(key);
 
-    /// <summary>The refusal a generated form throws for the fields it could not read. Written by generated code only.</summary>
+    /// <summary>The refusal a generated request's entry throws for the members it could not read. Written by generated code only.</summary>
     /// <param name="failures">Every field it could not read, each under its own name.</param>
     /// <returns>An <see cref="UnprocessableContent" /> naming them.</returns>
     public static UnprocessableContent Refused(IReadOnlyList<FieldFailure> failures) => new FieldsRefused(failures);
 
     /// <summary>
-    ///     Makes one argument of an operation from a form's field, keeping what its rules refuse instead of throwing it,
-    ///     so a form hears every field it got wrong at once — what a generated <c>Form.For</c> reads its fields with.
+    ///     Makes one argument of an operation from a request's member, keeping what its rules refuse instead of throwing
+    ///     it, so a form hears every field it got wrong at once — what a generated request's reader reads its members with.
     /// </summary>
     /// <typeparam name="T">The argument: a value object made through its rules, or a value as given.</typeparam>
     /// <param name="make">Makes it: <c>() =&gt; DriverName.Create(input.Name, "Name")</c>.</param>
@@ -531,8 +513,8 @@ public static class GeneratedOperations
 
     /// <summary>
     ///     Whether the principal of the work in flight meets the roles and the sign-in of <paramref name="rule" />, the
-    ///     half answered without the aggregate — what a generated <c>Form.For</c> draws its controls enabled by, the entry
-    ///     asking the policy, if any, when it is submitted.
+    ///     half answered without the aggregate — what a generated write asks before it writes a member its rule guards, the
+    ///     entry asking the policy, if any, when it runs.
     /// </summary>
     /// <param name="rule">What the write's <c>[Authorize]</c> asks; <see langword="null" /> or empty admits anyone.</param>
     /// <returns>True when the principal may.</returns>

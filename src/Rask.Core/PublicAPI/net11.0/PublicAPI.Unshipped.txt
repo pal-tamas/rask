@@ -3935,9 +3935,6 @@ Rask.Core.Forms.FieldIdentifier.FieldName.get -> string!
 Rask.Core.Forms.FieldIdentifier.Model.get -> object!
 Rask.Core.Forms.FieldShape.Pattern.get -> string?
 Rask.Core.Forms.FieldShape.Pattern.init -> void
-Rask.Core.Forms.FormOverAttribute
-Rask.Core.Forms.FormOverAttribute.Aggregate.get -> System.Type!
-Rask.Core.Forms.FormOverAttribute.FormOverAttribute(System.Type! aggregate) -> void
 Rask.Core.Forms.HtmlPattern
 Rask.Core.Forms.IAsyncFieldValidator
 Rask.Core.Forms.IAsyncFieldValidator.Validate(Rask.Core.Forms.EditContext! context, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask
@@ -4639,8 +4636,6 @@ Rask.Core.Routing.RouteUrl.QueryString.init -> void
 Rask.Core.Routing.RouteUrl.RouteUrl() -> void
 Rask.Core.Routing.RouteUrl.RouteUrl(string! Path, string? QueryString = null, System.Type? PageType = null) -> void
 Rask.Core.Routing.RouteUrl.With(string! key, string? value) -> Rask.Core.Routing.RouteUrl
-Rask.Core.Routing.RouteUrl.New() -> Rask.Core.Routing.RouteUrl
-Rask.Core.Routing.RouteUrl.Edit<TId>(TId id) -> Rask.Core.Routing.RouteUrl
 Rask.Core.Routing.RouteValueFormatter
 Rask.Core.Routing.Router
 Rask.Core.Routing.Router.Router(Rask.Core.Routing.RouteState! state) -> void
@@ -20949,32 +20944,6 @@ Rask.Core.Forms.FieldShape.Listed.get -> bool
 Rask.Core.Forms.FieldShape.Listed.init -> void
 Rask.Core.Globalization.RaskString.TableCellYes = 271 -> Rask.Core.Globalization.RaskString
 Rask.Core.Globalization.RaskString.TableCellNo = 272 -> Rask.Core.Globalization.RaskString
-Rask.Core.Forms.OperationForm<TInput>
-Rask.Core.Forms.OperationForm<TInput>.this[System.Func<TInput!, System.Collections.Generic.IEnumerable<Rask.Core.Component?>!>! fields].get -> Rask.Core.Forms.OperationForm<TInput!>!
-Rask.Core.Forms.OperationForm<TInput>.Missing(Rask.Core.Component? missing) -> Rask.Core.Forms.OperationForm<TInput!>!
-Rask.Core.Forms.OperationForm<TInput>.OnSaved(System.Func<System.Threading.Tasks.Task!>! saved) -> Rask.Core.Forms.OperationForm<TInput!>!
-Rask.Core.Forms.OperationForm<TInput>.Attributes(params System.ReadOnlySpan<(string! Name, string? Value)> pairs) -> Rask.Core.Forms.OperationForm<TInput!>!
-Rask.Core.Forms.OperationForm<TInput>.Attributes(string! name, string? value) -> Rask.Core.Forms.OperationForm<TInput!>!
-Rask.Core.Forms.OperationForm<TInput>.Class(params System.ReadOnlySpan<string?> parts) -> Rask.Core.Forms.OperationForm<TInput!>!
-Rask.Core.Forms.OperationForm<TInput>.ConfirmLeave(string? message) -> Rask.Core.Forms.OperationForm<TInput!>!
-Rask.Core.Forms.OperationForm<TInput>.Data(params System.ReadOnlySpan<(string! Name, string? Value)> pairs) -> Rask.Core.Forms.OperationForm<TInput!>!
-Rask.Core.Forms.OperationForm<TInput>.Data(string! name, string? value) -> Rask.Core.Forms.OperationForm<TInput!>!
-Rask.Core.Forms.OperationForm<TInput>.Id(string? id) -> Rask.Core.Forms.OperationForm<TInput!>!
-Rask.Core.Forms.OperationForm<TInput>.OnInvalidSubmit(System.Func<TInput!, System.Threading.Tasks.Task!>! invalid) -> Rask.Core.Forms.OperationForm<TInput!>!
-Rask.Core.Forms.OperationForm<TInput>.Saved(string! message) -> Rask.Core.Forms.OperationForm<TInput!>!
-Rask.Core.Forms.OperationForm<TInput>.Starting(System.Action<TInput!>! starting) -> Rask.Core.Forms.OperationForm<TInput!>!
-Rask.Core.Forms.OperationForm<TInput>.Style(string? style) -> Rask.Core.Forms.OperationForm<TInput!>!
-Rask.Core.Forms.OperationForms
-static Rask.Core.Forms.OperationForms.Of<TInput>(object? identity, System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task<TInput?>!>! load, System.Func<TInput!, System.Threading.CancellationToken, System.Threading.Tasks.Task!>! submit, System.Func<bool>! may) -> Rask.Core.Forms.OperationForm<TInput!>!
-static Rask.Core.Forms.OperationForms.Of<TInput>(object? identity, System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task<TInput?>!>! load, System.Func<TInput!, System.Threading.CancellationToken, System.Threading.Tasks.Task<object?>!>! submit, System.Func<bool>! may) -> Rask.Core.Forms.OperationForm<TInput!>!
-Rask.Core.Forms.IOperationFormHost
-Rask.Core.Forms.IOperationFormHost.Missing.get -> Rask.Core.Component?
-Rask.Core.Forms.IOperationFormHost.Saved(object? saved) -> System.Threading.Tasks.Task!
-Rask.Core.Globalization.RaskString.EditorNew = 275 -> Rask.Core.Globalization.RaskString
-Rask.Core.Globalization.RaskString.EditorEdit = 276 -> Rask.Core.Globalization.RaskString
-Rask.Core.Globalization.RaskString.EditorNotFound = 277 -> Rask.Core.Globalization.RaskString
-Rask.Core.Globalization.RaskString.EditorDelete = 278 -> Rask.Core.Globalization.RaskString
-Rask.Core.Globalization.RaskString.EditorDeleteQuestion = 279 -> Rask.Core.Globalization.RaskString
 Rask.Values.Change<T>
 Rask.Values.Change<T>.Applied(T? current) -> T?
 Rask.Values.Change<T>.Change() -> void
@@ -21029,14 +20998,6 @@ static Rask.Values.Upload.Read(Rask.Core.Forms.IRaskFile! file, long maxSize = 5
 Rask.Core.Globalization.RaskString.FileTooLarge = 281 -> Rask.Core.Globalization.RaskString
 static Rask.Values.Problem.At<T>(System.Linq.Expressions.Expression<System.Func<T>!>! member, string! message) -> Rask.Values.Problem
 static Rask.Core.Forms.RaskValidation.RegisterHiddenFields(System.Type! modelType, System.Func<string!, bool>! isHidden) -> void
-Rask.Core.HTMLInputElement<T>.Defer.get -> bool?
-Rask.Core.HTMLInputElement<T>.Defer.set -> void
-Rask.Core.HTMLTextAreaElement<T>.Defer.get -> bool?
-Rask.Core.HTMLTextAreaElement<T>.Defer.set -> void
-static RaskBuilderSettersRask_Core.Defer<T>(this Rask.Core.HTMLInputElement<T>! __b) -> Rask.Core.HTMLInputElement<T>!
-static RaskBuilderSettersRask_Core.Defer<T>(this Rask.Core.HTMLInputElement<T>! __b, bool? value) -> Rask.Core.HTMLInputElement<T>!
-static RaskBuilderSettersRask_Core.Defer<T>(this Rask.Core.HTMLTextAreaElement<T>! __b, bool? value) -> Rask.Core.HTMLTextAreaElement<T>!
-static RaskBuilderSettersRask_Core.Defer<T>(this Rask.Core.HTMLTextAreaElement<T>! __b) -> Rask.Core.HTMLTextAreaElement<T>!
 Rask.Values.ValueMaker<TValue, THeld>
 virtual Rask.Values.ValueMaker<TValue, THeld>.Invoke(THeld value, out TValue? result, out System.Collections.Generic.IReadOnlyList<Rask.Values.Problem>! problems) -> bool
 static Rask.Values.GeneratedValueRules.Field<TValue, THeld>(System.Func<TValue!, THeld>! held, Rask.Values.ValueMaker<TValue!, THeld>! make, System.Func<Rask.Core.Forms.FieldShape!>? shape) -> void
@@ -21396,9 +21357,6 @@ Rask.Core.Globalization.RaskString.ValidationNameTaken = 318 -> Rask.Core.Global
 Rask.Core.Globalization.RaskString.ValidationValueTaken = 319 -> Rask.Core.Globalization.RaskString
 Rask.Core.Globalization.RaskString.ValidationTakenByAnother = 320 -> Rask.Core.Globalization.RaskString
 Rask.Core.Globalization.RaskString.ValidationInUseBy = 321 -> Rask.Core.Globalization.RaskString
-Rask.Core.Globalization.RaskString.EditorSaved = 322 -> Rask.Core.Globalization.RaskString
-Rask.Core.Globalization.RaskString.EditorDeleted = 323 -> Rask.Core.Globalization.RaskString
-Rask.Core.Globalization.RaskString.EditorDeleteHeading = 324 -> Rask.Core.Globalization.RaskString
 Rask.OffThreadAttribute
 Rask.OffThreadAttribute.OffThreadAttribute() -> void
 Rask.OffThreadPool

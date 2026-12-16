@@ -193,12 +193,10 @@ public class DefaultWritesGeneratorTests
             """);
 
         var generated = run.GeneratedSource("Fleet.Brig.Operations");
-        var forms = run.GeneratedSource("Fleet.Brig.OperationForms");
 
         Assert.Empty(run.GeneratedCompileErrors());
         Assert.Contains("internal static readonly global::Microsoft.AspNetCore.Authorization.IAuthorizeData[] __Brig_PayRule = [new global::Microsoft.AspNetCore.Authorization.AuthorizeAttribute { Roles = \"Purser\" }];", generated, StringComparison.Ordinal);
         Assert.Contains("if (global::Rask.Data.GeneratedOperations.Admits(__Brig_PayRule)) {", generated, StringComparison.Ordinal);
-        Assert.Contains("\"Pay\" => !global::Rask.Data.GeneratedOperations.Admits(BrigOperations.__Brig_PayRule)", forms, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -243,20 +241,20 @@ public class DefaultWritesGeneratorTests
     }
 
     [Fact]
-    public void A_form_over_the_mapped_Create_and_Update_is_made_from_their_parameters_and_compiles()
+    public void A_request_over_the_mapped_Create_and_Update_is_made_from_their_parameters_and_compiles()
     {
         var run = Run(Fleet);
 
         var forms = run.GeneratedSource("Fleet.Truck.OperationForms");
 
         Assert.Empty(run.GeneratedCompileErrors());
-        Assert.Contains("public sealed class TruckInput", forms, StringComparison.Ordinal);
+        Assert.Contains("public sealed partial class UpdateRequest", forms, StringComparison.Ordinal);
         Assert.Contains("public global::System.Collections.Generic.List<WheelsRow> Wheels { get; set; } = [];", forms, StringComparison.Ordinal);
-        Assert.Contains("Depot = (global::System.Guid?)aggregate.Depot?.Key", forms, StringComparison.Ordinal);
+        Assert.Contains("(global::System.Guid?)aggregate.Depot?.Key", forms, StringComparison.Ordinal);
     }
 
     [Fact]
-    public void An_internal_aggregate_keyed_by_a_typed_id_gets_entries_and_a_form_no_more_public_than_itself()
+    public void An_internal_aggregate_keyed_by_a_typed_id_gets_entries_and_requests_no_more_public_than_itself()
     {
         var run = Run("""
             using System;
@@ -279,7 +277,7 @@ public class DefaultWritesGeneratorTests
 
         Assert.Empty(run.GeneratedCompileErrors());
         Assert.Contains("internal static class BinOperationForms", forms, StringComparison.Ordinal);
-        Assert.Contains("internal sealed class BinCreateInput", forms, StringComparison.Ordinal);
+        Assert.Contains("public sealed partial class CreateRequest", forms, StringComparison.Ordinal);
         Assert.Contains("new global::Fleet.BinId(global::Rask.Uuid.Create())", run.GeneratedSource("Fleet.Bin.Operations"), StringComparison.Ordinal);
     }
 

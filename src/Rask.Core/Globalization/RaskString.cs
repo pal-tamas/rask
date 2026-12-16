@@ -833,29 +833,11 @@ public enum RaskString
     /// </summary>
     ValidationDigits,
 
-    /// <summary>
-    ///     The heading of an aggregate's editor over a record not yet saved (<c>Driver.Editor(…)</c>): "New driver". <c>{0}</c>
-    ///     is the aggregate's name, lowered; the heading starts with a capital.
-    /// </summary>
-    EditorNew,
-
-    /// <summary>
-    ///     The heading of an aggregate's editor over a stored record (<c>Driver.Editor(…)</c>): "Edit driver". <c>{0}</c> is
-    ///     the aggregate's name, lowered; the heading starts with a capital.
-    /// </summary>
-    EditorEdit,
-
-    /// <summary>What an aggregate's editor shows for a record deleted since it was opened (<c>Driver.Editor(…)</c>).</summary>
-    EditorNotFound,
-
-    /// <summary>The label of an aggregate's editor's delete button (<c>Driver.Editor(…)</c>).</summary>
-    EditorDelete,
-
-    /// <summary>What an aggregate's editor asks before it deletes its record (<c>Driver.Editor(…)</c>).</summary>
-    EditorDeleteQuestion,
+    // 275 to 279 were EditorNew, EditorEdit, EditorNotFound, EditorDelete and EditorDeleteQuestion, the retired aggregate
+    // editor's (X.Editor): never reused.
 
     /// <summary>The Clear beside a field whose value may be taken away rather than kept (<c>Change&lt;T&gt;</c>, <c>Ui.Field.Bind</c>).</summary>
-    ChangeClear,
+    ChangeClear = 280,
 
     /// <summary>What a bound file field says of a file larger than it takes (<c>Ui.Field.Bind</c> over an <c>Upload</c>).</summary>
     FileTooLarge,
@@ -952,7 +934,7 @@ public enum RaskString
 
     /// <summary>
     ///     What a form over a record says when the record was saved by someone else while the reader was changing it
-    ///     (<c>Ui.Form.Model(query)</c>): "Someone changed this meanwhile." Their own input is kept.
+    ///     (<c>Form.Model(query)</c>): "Someone changed this meanwhile." Their own input is kept.
     /// </summary>
     FormChangedMeanwhile,
 
@@ -1014,14 +996,8 @@ public enum RaskString
     /// </summary>
     ValidationInUseBy = 321,
 
-    /// <summary>What an aggregate's editor says once it saved its record: "Tank saved.", its <c>{0}</c> the aggregate's name.</summary>
-    EditorSaved = 322,
-
-    /// <summary>What an aggregate's editor says once it deleted its record: "Tank deleted.", its <c>{0}</c> the aggregate's name.</summary>
-    EditorDeleted = 323,
-
-    /// <summary>The heading of the question an aggregate's editor asks before a delete: "Delete tank", its <c>{0}</c> the aggregate's name.</summary>
-    EditorDeleteHeading = 324,
+    // 322 to 324 were EditorSaved, EditorDeleted and EditorDeleteHeading, the retired aggregate editor's (X.Editor): never
+    // reused.
 
     /// <summary>
     ///     What a phone number says that carries its national prefix after its calling code (<c>+36 06 30…</c>).

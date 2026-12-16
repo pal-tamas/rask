@@ -18,8 +18,7 @@ namespace Rask.Core.Forms;
 ///     </para>
 ///     <para>
 ///         Until the query has answered the form draws <see cref="Loading" />, and a query that failed draws
-///         <see cref="Failed" /> — nothing, unless given. The kit's <c>Ui.Form.Model(query)</c> is this form with its
-///         own look in those places.
+///         <see cref="Failed" /> — nothing, unless given.
 ///     </para>
 /// </remarks>
 /// <typeparam name="T">What the query reads: the form's model.</typeparam>

@@ -66,35 +66,32 @@ public sealed class LegacyJettyContext(DbContextOptions<LegacyJettyContext> opti
         });
 }
 
-/// <summary>A form over the aggregate's generated Create: the unique name bound as its text, made into the value object on commit.</summary>
+/// <summary>A plain form over the aggregate's generated Create: the unique name a member of the page's own, saved through the entry.</summary>
 public sealed partial class JettyFormApp : Component
 {
     private int _saves;
 
+    private JettyName? Name;
+
     protected override Component? Render() =>
-        Form.For(Jetty.Create).OnSaved(Saved)[f =>
-        [
+        Form.Model(this).OnSubmit(Save)[
             Markup.P[$"saves={_saves}"],
-            Markup.P[$"bound={TypeOf(() => f.Name)}"],
-            Input.Bind(() => f.Name).Id("name"),
-            Validation.Message.Template(messages => Markup.P.Class("name-error")[string.Join(" + ", messages)]).For(() => f.Name),
+            Input.Bind(() => Name).Id("name"),
+            Validation.Message.Template(messages => Markup.P.Class("name-error")[string.Join(" + ", messages)]).For(() => Name),
             Button["save"],
-        ]];
+        ];
 
-    // The type the form's field holds, as the compiler sees it.
-    private static string TypeOf<T>(System.Linq.Expressions.Expression<Func<T>> field) => field.Body.Type.Name;
-
-    private Task Saved()
+    private async Task Save()
     {
+        await Jetty.Create(Name!);
         _saves++;
-        return Task.CompletedTask;
     }
 }
 
 /// <summary>
-///     A <c>JettyName</c> saying <c>Unique&lt;Tenant&gt;</c> held by a property on a form over the generated Create: bound as its text,
-///     with the name's own rules, and a name the tenant already holds told under the field — in the sentence made of the
-///     type's name — before the save; a name only another tenant holds saves.
+///     A <c>JettyName</c> saying <c>Unique&lt;Tenant&gt;</c> held by a member of a plain form over the generated Create: a name
+///     the tenant already holds refused by the save and told under the field — in the sentence made of the type's name —
+///     and a name only another tenant holds saves.
 /// </summary>
 [Collection(RaskAppCollection.Name)]
 public sealed partial class FormUniqueValueTests : IDisposable
@@ -108,28 +105,21 @@ public sealed partial class FormUniqueValueTests : IDisposable
     }
 
     [Fact]
-    public async Task A_unique_name_is_bound_as_the_name_and_one_the_tenant_holds_is_told_under_its_field()
+    public async Task A_unique_name_the_tenant_holds_is_told_under_its_field_and_one_only_another_tenant_holds_saves()
     {
         using var host = await StartAsync();
         var page = await OpenAsync(host);
         using var ws = await AttachAsync(host, page);
 
-        var taken = await CommitAsync(ws, page, "name", "Budapest");
-        var free = await CommitAsync(ws, taken, "name", "Szeged");
-        var saved = await SubmitAsync(ws, free);
+        var taken = await SubmitAsync(ws, await CommitAsync(ws, page, "name", "Budapest"));
+        var saved = await SubmitAsync(ws, await CommitAsync(ws, taken, "name", "Szeged"));
 
-        // The form model holds the name's text, as every value object's field is bound (Trailer's Plate); the value object
-        // is made, with its rules, when the field is committed.
-        Assert.True(page.Contains($"bound={nameof(String)}<", StringComparison.Ordinal), Body(page));
-        Assert.Contains("aria-required=\"true\"", Field(page, "name"), StringComparison.Ordinal);
         Assert.Equal(Shown("A jetty with this name already exists."), NameError().Match(taken).Groups[1].Value);
-        Assert.DoesNotContain("name-error", free, StringComparison.Ordinal);
+        Assert.Contains("saves=0<", taken, StringComparison.Ordinal);
+        Assert.DoesNotContain("name-error", saved, StringComparison.Ordinal);
         Assert.Contains("saves=1<", saved, StringComparison.Ordinal);
         Assert.Equal(["Budapest|7", "Szeged|7", "Szeged|8"], await JettiesAsync(host));
     }
-
-    // The page's body, which is what a failed look at it has to show.
-    private static string Body(string page) => page[Math.Max(0, page.IndexOf("<body", StringComparison.Ordinal))..];
 
     // The message as the page carries it: text is encoded on its way into markup.
     private static string Shown(string message) => System.Text.Encodings.Web.HtmlEncoder.Default.Encode(message);

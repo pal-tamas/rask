@@ -101,12 +101,12 @@ public sealed partial class UiTabs : Component
 
         // The field takes only the name of a tab this render drew enabled, filled in as the tabs take their places.
         var offered = new OfferedOptions("tabs", bound?.PropertyName);
-        // On its own — outside a tab group and a dialog's form — the row switches the list beneath it.
+        // On its own — outside a tab group — the row switches the list beneath it.
         var group = Context.Get<UiTabGroupScope>();
         var scope = new UiTabScope(variant, Size ?? Ui.TabsSize.Base, chosen, chosen is null && AnyTabSaysSelected())
         {
             Offered = offered,
-            SwitchesList = group is null && !Context.Has<IOperationFormHost>(),
+            SwitchesList = group is null,
         };
 
         if (group is not null)

@@ -6,14 +6,14 @@ using Rask.Generators.Shared;
 
 namespace Rask.Batteries.Generators;
 
-// The entries beside a public opener. The opener IS the entry — `Product.Create(request)` runs it, and Form.For binds to
-// it — so nothing of its name is generated over it; what is generated is what reaches it from elsewhere: the flattened
+// The entries beside a public opener. The opener IS the entry — `Product.Create(request)` runs it — so nothing of its
+// name is generated over it; what is generated is what reaches it from elsewhere: the flattened
 // `Product.Create(name, price)` that builds the CreateRequest and calls the opener, `Product.Update(id, version, …)` over
-// the update opener, the token-taking overload a form's delegate converts to, the dry run a form's rules ask, and the
+// the update opener, the token-taking overload the request's entry calls, the dry run a request's rules ask, and the
 // start-up declaration of the draft mappings the base Create and Update run (GeneratedDrafts).
 public sealed partial class OperationGenerator
 {
-    // Whether the operation's request (`Product.CreateRequest`) is generated: a partial aggregate with forms, a field for
+    // Whether the operation's request (`Product.CreateRequest`) is generated: a partial aggregate with forms, a member for
     // every parameter, the first operation of its name, and the name free — as Requested picks them.
     private static bool RequestReady(OperatedAggregate aggregate, Operation operation) => WhyNoRequest(aggregate, operation) is null;
 
@@ -30,7 +30,7 @@ public sealed partial class OperationGenerator
             return "the aggregate is not declared partial, so no request can be nested in it (RASK361)";
         }
 
-        if (operation.Account || aggregate.TakenNames.Contains(operation.Name + "Request", StringComparer.Ordinal))
+        if (aggregate.TakenNames.Contains(operation.Name + "Request", StringComparer.Ordinal))
         {
             return "a member of its own takes the name " + operation.Name + "Request";
         }
@@ -58,7 +58,7 @@ public sealed partial class OperationGenerator
         }
 
         var unwritten = aggregate.Operations.Concat(aggregate.Requests)
-            .Where(static o => o is { Synthesized: true, Mapped: true, Account: false })
+            .Where(static o => o is { Synthesized: true, Mapped: true })
             .Select(o => (Operation: o, Why: WhyNoRequest(aggregate, o)))
             .Where(static u => u.Why is not null)
             .Select(static u => new OperationProblem(Rask353.Id, u.Operation.Opener ?? u.Operation.Name,
@@ -76,7 +76,7 @@ public sealed partial class OperationGenerator
     {
         aggregate = WithUnwrittenRequests(aggregate);
         var operations = aggregate.Operations.ToList();
-        var index = operations.FindIndex(static o => o is { Synthesized: true, Factory: false, Account: false, Opener: not null });
+        var index = operations.FindIndex(static o => o is { Synthesized: true, Factory: false, Opener: not null });
         if (index < 0)
         {
             return aggregate;
@@ -117,11 +117,11 @@ public sealed partial class OperationGenerator
         s.AppendLine();
     }
 
-    // `Product.Create(title, urgent, cancellationToken)`: the opener as the delegate a form converts its method group to —
-    // the token is the last parameter every entry takes. Hidden: a call names the opener itself.
+    // `Product.Create(title, urgent, cancellationToken)`: the opener as the request's entry calls it — the token is the
+    // last parameter every entry takes. Hidden: a call names the opener itself.
     private static void AppendOpenerEntry(StringBuilder s, OperatedAggregate aggregate, Operation operation)
     {
-        s.Append("    /// <summary>Runs the opener <c>").Append(operation.Name).AppendLine("(…)</c>: what Form.For converts it to.</summary>");
+        s.Append("    /// <summary>Runs the opener <c>").Append(operation.Name).AppendLine("(…)</c>, taking the token every entry takes.</summary>");
         AppendParameterDocs(s, operation);
         s.AppendLine("    /// <param name=\"cancellationToken\">Not read: the opener runs under the work in flight.</param>");
         s.AppendLine("    /// <returns>The saved aggregate, once committed.</returns>");
@@ -196,14 +196,14 @@ public sealed partial class OperationGenerator
         }
     }
 
-    // Each draft type the aggregate maps, beside the C# that maps it: the requests' (in the forms class), then the app's own.
+    // Each draft type the aggregate maps, beside the C# that maps it: the requests' (in the requests' class), then the app's own.
     private static (List<(string Draft, string Map)> Creates, List<(string Draft, string Map)> Updates) DraftCases(OperatedAggregate aggregate)
     {
         var creates = new List<(string Draft, string Map)>();
         var updates = new List<(string Draft, string Map)>();
         var forms = aggregate.Name + "OperationForms";
         foreach (var operation in aggregate.Operations.Concat(aggregate.Requests)
-                     .Where(o => o is { Synthesized: true, Account: false, Mapped: true } && RequestReady(aggregate, o)))
+                     .Where(o => o is { Synthesized: true, Mapped: true } && RequestReady(aggregate, o)))
         {
             var request = RequestName(aggregate, operation);
             if (operation.Factory)
@@ -277,10 +277,10 @@ public sealed partial class OperationGenerator
         s.AppendLine("        },");
     }
 
-    // `__CreateDrafted`, `__UpdateDrafted`: the forms-class member that maps the operation's request.
+    // `__CreateDrafted`, `__UpdateDrafted`: the requests-class member that maps the operation's request.
     private static string DraftedName(Operation operation) => "__" + operation.Name + "Drafted";
 
-    // In the forms class, the mapping of each default request an opener takes: read as the request entry reads it — every
+    // In the requests' class, the mapping of each default request an opener takes: read as the request entry reads it — every
     // refusal under its member at once, the token unread — then built (`__Create0`) or written onto the aggregate (`__DefaultUpdate`).
     private static void AppendRequestMappings(StringBuilder s, OperatedAggregate aggregate, List<Operation> requested)
     {

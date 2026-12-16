@@ -6,11 +6,11 @@ namespace Rask.Values;
 /// </summary>
 /// <remarks>
 ///     <para>
-///         A form over the operation (<c>Form.For</c>) shows its field empty, and an empty field keeps the stored value. A
-///         value typed in is <see cref="Set" />, checked through its value object's rules. A parameter over a value that
-///         may be absent — <c>Change&lt;Nickname?&gt;</c> — also gets a clear control, and clicked it is
-///         <see cref="Clear" />. A <c>Password</c>, a <c>Secret</c> or an <c>Attachment</c> needs none of this: an
-///         operation takes it as it is, and its form keeps the stored one the same way.
+///         The operation's generated request (<c>Supply.UpdateRequest</c>) holds its member empty, and an empty member
+///         keeps the stored value. A value typed in is <see cref="Set" />, checked through its value object's rules. A
+///         parameter over a value that may be absent — <c>Change&lt;Nickname?&gt;</c> — also gets a clear control, and
+///         clicked it is <see cref="Clear" />. A <c>Password</c>, a <c>Secret</c> or an <c>Attachment</c> needs none of
+///         this: an operation takes it as it is, and its request keeps the stored one the same way.
 ///     </para>
 ///     <para>
 ///         The default is <see cref="Keep" />, so an operation called from code without it changes nothing.

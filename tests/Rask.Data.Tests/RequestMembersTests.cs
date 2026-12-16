@@ -4,11 +4,9 @@ using Rask.Wire;
 
 namespace Rask.Data.Tests;
 
-using static Rask.Markup;
-
-// The generated Form.For of an operation that takes rows for its HasMany and value objects of several values: read
-// from what is stored, each row and each member a field, refused under its place, and saved through the entry.
-public sealed class OperationFormEntryTests : IDisposable
+// The generated request of an operation that takes rows for its HasMany and value objects of several values: read from
+// what is stored, each row and each member its own, refused under its place, and saved through the entry.
+public sealed class RequestMembersTests : IDisposable
 {
     private readonly InMemorySqlite _sqlite = new();
     private readonly ManualClock _clock = new(new DateTimeOffset(2026, 11, 24, 9, 0, 0, TimeSpan.Zero));
@@ -22,15 +20,14 @@ public sealed class OperationFormEntryTests : IDisposable
     {
         await using var database = await StartDatabaseAsync();
         var convoy = await StoredAsync(new ConvoyTruckSpec(null, "AAA-111", ConvoyLoad.Create(10)), new ConvoyTruckSpec(null, "BBB-222", ConvoyLoad.Create(20)));
-        var form = Form.For(Convoy.Line, convoy.Id);
+        var request = await Convoy.LineRequest.Of(convoy.Id, Token);
 
         // The trucks are a HasMany with no InOrder, so no order is promised: each is found by its plate.
-        var input = (await form.Read(Token))!;
-        var read = input.Trucks.Select(static t => (t.Plate, t.Load)).OrderBy(static t => t.Plate).ToList();
-        input.Trucks.RemoveAll(static t => t.Plate == "AAA-111");
-        input.Trucks.Single(static t => t.Plate == "BBB-222").Load = 25;
-        input.Trucks.Add(new() { Plate = "CCC-333", Load = 5 });
-        await form.Submit(input, Token);
+        var read = request.Trucks.Select(static t => (t.Plate, t.Load)).OrderBy(static t => t.Plate).ToList();
+        request.Trucks.RemoveAll(static t => t.Plate == "AAA-111");
+        request.Trucks.Single(static t => t.Plate == "BBB-222").Load = 25;
+        request.Trucks.Add(new() { Plate = "CCC-333", Load = 5 });
+        await Convoy.Line(convoy.Id, request, Token);
         var stored = (await database.Load<Convoy>(convoy.Id, Token))!;
 
         Assert.Equal([("AAA-111", 10m), ("BBB-222", 20m)], read);
@@ -39,15 +36,15 @@ public sealed class OperationFormEntryTests : IDisposable
     }
 
     [Fact]
-    public async Task A_rows_field_left_empty_is_required_under_its_place()
+    public async Task A_rows_member_left_unset_is_required_under_its_place()
     {
         await using var database = await StartDatabaseAsync();
         var convoy = await StoredAsync(new ConvoyTruckSpec(null, "AAA-111", ConvoyLoad.Create(10)));
-        var input = (await Form.For(Convoy.Line, convoy.Id).Read(Token))!;
+        var request = await Convoy.LineRequest.Of(convoy.Id, Token);
 
-        input.Trucks.Add(new() { Plate = "CCC-333" });
-        input.Trucks[0].Load = 0.5m;
-        var failures = await StoreRules<ConvoyLineInput>(input);
+        request.Trucks.Add(new() { Plate = "CCC-333" });
+        request.Trucks[0].Load = 0.5m;
+        var failures = await StoreRules(request);
 
         Assert.Contains("Trucks[0].Load", Fields(failures));
         Assert.Contains("Trucks[1].Load", Fields(failures));
@@ -58,12 +55,12 @@ public sealed class OperationFormEntryTests : IDisposable
     {
         await using var database = await StartDatabaseAsync();
         var convoy = await StoredAsync(new ConvoyTruckSpec(null, "AAA-111", ConvoyLoad.Create(10)));
-        var input = (await Form.For(Convoy.Line, convoy.Id).Read(Token))!;
+        var request = await Convoy.LineRequest.Of(convoy.Id, Token);
 
-        input.Trucks.Add(new() { Plate = Convoy.Banned, Load = 3 });
-        var banned = await StoreRules<ConvoyLineInput>(input);
-        input.Trucks[1].Plate = "LONGER-THAN-8";
-        var tooLong = await StoreRules<ConvoyLineInput>(input);
+        request.Trucks.Add(new() { Plate = Convoy.Banned, Load = 3 });
+        var banned = await StoreRules(request);
+        request.Trucks[1].Plate = "LONGER-THAN-8";
+        var tooLong = await StoreRules(request);
 
         Assert.Equal(["Trucks[1].Plate"], Fields(banned));
         Assert.Equal(["Trucks[1].Plate"], Fields(tooLong));
@@ -76,9 +73,9 @@ public sealed class OperationFormEntryTests : IDisposable
         var convoy = await StoredAsync();
         await Convoy.Charge(convoy.Id, new RowVersion(1), 12.5m, ConvoyToll.Create(3m), Token);
 
-        var input = (await Form.For(Convoy.Charge, convoy.Id).Read(Token))!;
+        var request = await Convoy.ChargeRequest.Of(convoy.Id, Token);
 
-        Assert.Equal((12.5m, 3m), (input.Toll, input.Fee));
+        Assert.Equal((12.5m, 3m), (request.Toll, request.Fee));
     }
 
     [Fact]
@@ -87,9 +84,9 @@ public sealed class OperationFormEntryTests : IDisposable
         await using var database = await StartDatabaseAsync();
         var convoy = await StoredAsync();
 
-        var input = (await Form.For(Convoy.Charge, convoy.Id).Read(Token))!;
+        var request = await Convoy.ChargeRequest.Of(convoy.Id, Token);
 
-        Assert.Equal((null, null), (input.Toll, input.Fee));
+        Assert.Equal((null, null), (request.Toll, request.Fee));
     }
 
     [Fact]
@@ -98,12 +95,11 @@ public sealed class OperationFormEntryTests : IDisposable
         await using var database = await StartDatabaseAsync();
         var convoy = await StoredAsync();
         await Convoy.Open(convoy.Id, new RowVersion(1), RigOpening.Create(new DateOnly(2026, 3, 1), 7.5m), Token);
-        var form = Form.For(Convoy.Open, convoy.Id);
 
-        var input = (await form.Read(Token))!;
-        var read = (input.Opening.Date, input.Opening.Quantity);
-        input.Opening.Date = null;
-        var refused = await StoreRules<ConvoyOpenInput>(input);
+        var request = await Convoy.OpenRequest.Of(convoy.Id, Token);
+        var read = (request.Opening.Date, request.Opening.Quantity);
+        request.Opening.Date = null;
+        var refused = await StoreRules(request);
 
         Assert.Equal((new DateOnly(2026, 3, 1), 7.5m), read);
         Assert.Equal(["Opening.Quantity"], Fields(refused));
@@ -115,15 +111,13 @@ public sealed class OperationFormEntryTests : IDisposable
         await using var database = await StartDatabaseAsync();
         var convoy = await StoredAsync();
         await Convoy.Plan(convoy.Id, new RowVersion(1), ConvoyWindow.Create(new DateOnly(2026, 3, 1), 3), Token);
-        var form = Form.For(Convoy.Plan, convoy.Id);
 
-        var input = (await form.Read(Token))!;
-        var read = (input.Window.From, input.Window.Days);
-        input.Window.From = null;
-        input.Window.Days = null;
-        await form.Submit(input, Token);
+        var request = await Convoy.PlanRequest.Of(convoy.Id, Token);
+        var read = (request.Window.From, request.Window.Days);
+        request.Window = new();
+        await Convoy.Plan(convoy.Id, request, Token);
 
-        Assert.Equal((new DateOnly(2026, 3, 1), 3), read);
+        Assert.Equal((new DateOnly(2026, 3, 1), (int?)3), read);
         Assert.Null((await database.Load<Convoy>(convoy.Id, Token))!.Window);
     }
 
@@ -132,12 +126,12 @@ public sealed class OperationFormEntryTests : IDisposable
     {
         await using var database = await StartDatabaseAsync();
         var convoy = await StoredAsync();
-        var input = (await Form.For(Convoy.Plan, convoy.Id).Read(Token))!;
+        var request = await Convoy.PlanRequest.Of(convoy.Id, Token);
 
-        input.Window.Days = 0;
-        var lacking = await StoreRules<ConvoyPlanInput>(input);
-        input.Window.From = new DateOnly(2026, 3, 1);
-        var refused = await StoreRules<ConvoyPlanInput>(input);
+        request.Window.Days = 0;
+        var lacking = await StoreRules(request);
+        request.Window.From = new DateOnly(2026, 3, 1);
+        var refused = await StoreRules(request);
 
         Assert.Equal(["Window.From"], Fields(lacking));
         Assert.Equal(["Window.Days"], Fields(refused));
@@ -148,12 +142,12 @@ public sealed class OperationFormEntryTests : IDisposable
     {
         await using var database = await StartDatabaseAsync();
         var convoy = await StoredAsync();
-        var input = (await Form.For(Convoy.Measure, convoy.Id).Read(Token))!;
+        var request = await Convoy.MeasureRequest.Of(convoy.Id, Token);
 
-        input.Km.Start = 20;
-        var backwards = await StoreRules<ConvoyMeasureInput>(input);
-        input.Km.End = null;
-        var missing = await StoreRules<ConvoyMeasureInput>(input);
+        request.Km.Start = 20;
+        var backwards = await StoreRules(request);
+        request.Km = new() { Start = 20 };
+        var missing = await StoreRules(request);
 
         Assert.Equal(["Km.End"], Fields(backwards));
         Assert.Equal(["Km.End"], Fields(missing));
@@ -166,14 +160,15 @@ public sealed class OperationFormEntryTests : IDisposable
         await using var database = await StartDatabaseAsync();
         var convoy = await StoredAsync();
 
-        var input = (await Form.For(Convoy.Rest, convoy.Id).Read(Token))!;
+        var request = await Convoy.RestRequest.Of(convoy.Id, Token);
 
-        Assert.Equal(2, input.Days);
-        Assert.Null(input.From);
+        Assert.Equal(2, request.Days);
+        Assert.Null(request.From);
     }
 
-    private static async Task<IReadOnlyList<FieldFailure>> StoreRules<TInput>(TInput input) where TInput : class =>
-        await RaskValidation.ResolveStoreRules(typeof(TInput), null)!.Check(input, null, Token);
+    // The request's rules, as a form asks them as each field is left: its members made, then the operation tried.
+    private static async Task<IReadOnlyList<FieldFailure>> StoreRules<TRequest>(TRequest request) where TRequest : class =>
+        await RaskValidation.ResolveStoreRules(typeof(TRequest), null)!.Check(request, null, Token);
 
     private static List<string> Fields(IReadOnlyList<FieldFailure> failures) => [.. failures.SelectMany(static f => f.Fields)];
 

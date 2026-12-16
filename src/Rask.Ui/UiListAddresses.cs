@@ -6,7 +6,7 @@ namespace Rask;
 
 /// <summary>
 ///     Where each page was last shown in this session, its query kept — a list's filters, its sort, its page — so the
-///     way back to a list — Cancel, an editor's close, a breadcrumb written with <c>.AsLeft()</c> — leads to it as the reader left it, not to the bare list.
+///     way back to a list — Cancel, a dialog's close, a breadcrumb written with <c>.AsLeft()</c> — leads to it as the reader left it, not to the bare list.
 /// </summary>
 /// <remarks>
 ///     One per session: keyed by the session's <see cref="RouteState" />, noted on every move of the address, and gone with
@@ -81,15 +81,9 @@ internal sealed class UiListAddresses
     private void Note()
     {
         var query = _route.Query.ToArray();
-        // An editor's address (/drivers/7/edit) keeps its list's query: the list stands there as the reader left it.
-        var editor = EditorRoutes.Read(_route);
         lock (_gate)
         {
             _last[Key(_route.Path)] = query;
-            if (editor.Open)
-            {
-                _last[Key(editor.List)] = query;
-            }
         }
     }
 

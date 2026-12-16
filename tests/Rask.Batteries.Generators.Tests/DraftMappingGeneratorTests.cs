@@ -282,7 +282,6 @@ public class DraftMappingGeneratorTests
         Assert.Contains("public global::Billing.Total? Discount { get; set; }", forms, StringComparison.Ordinal);
         Assert.Contains("input.Sum ?? throw", forms, StringComparison.Ordinal);
         Assert.Contains("Sum = aggregate.Sum", forms, StringComparison.Ordinal);
-        Assert.DoesNotContain("InvoiceCreateInput", forms, StringComparison.Ordinal);
     }
 
     [Fact]

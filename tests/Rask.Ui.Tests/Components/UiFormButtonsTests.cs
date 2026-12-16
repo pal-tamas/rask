@@ -6,7 +6,7 @@ namespace Rask.UiTests.Components;
 
 using static Rask.Markup;
 
-/// <summary>A list keeping its sort and page in the address, its editor over it, and a way to one of its records.</summary>
+/// <summary>A list keeping its sort and page in the address, and a way to one of its records.</summary>
 [Route("/ui-form-buttons/suppliers")]
 public sealed partial class FormButtonsSuppliersPage : Component
 {
@@ -19,8 +19,7 @@ public sealed partial class FormButtonsSuppliersPage : Component
             Ui.Table.SortIn(Dir).PageIn("page", 9, perPage: 2)[
                 Ui.TableColumns[Ui.TableColumn.Sortable()["Name"]],
                 Ui.TableRows[Ui.TableRow.Key("aminoff")[Ui.TableCell["Aminoff"]]]
-            ],
-            Crew.Editor()[f => [P["Editor"]]]
+            ]
         ];
 }
 
@@ -131,9 +130,9 @@ public partial class UiFormButtonsTests
     }
 
     [Fact]
-    public async Task Cancel_returns_to_the_list_as_the_reader_left_it_with_its_dialog_closed()
+    public async Task Cancel_returns_to_the_list_as_the_reader_left_it()
     {
-        var page = Rendered.Visit("/ui-form-buttons/suppliers/new?q=amin&sort=name&dir=descending&page=2");
+        var page = Rendered.Visit("/ui-form-buttons/suppliers?q=amin&sort=name&dir=descending&page=2");
 
         await page.On("#open-7").Click();
         var cancel = page.Find("[data-ui-form-buttons] a[data-rask-key=\"cancel\"]");

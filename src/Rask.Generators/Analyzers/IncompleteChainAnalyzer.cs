@@ -107,9 +107,9 @@ public sealed class IncompleteChainAnalyzer : DiagnosticAnalyzer
                 return;
             }
 
-            // A call to such an opening that does not bind — `Form.For(Supply.Change, id)` for an operation no form is
-            // generated for — is the compiler's to explain (and the generator's diagnostic that says why): the step
-            // owed is the opening itself, so saying the chain skips one would only point away from the real error.
+            // A call to such an opening that does not bind — `Ui.Filter.Range(…)` handed what no overload takes — is the
+            // compiler's to explain (or a diagnostic that says why): the step owed is the opening itself, so saying the
+            // chain skips one would only point away from the real error.
             if (step is null
                 && operation.SemanticModel?.GetSymbolInfo(access, context.CancellationToken).CandidateSymbols is { Length: > 0 } candidates
                 && candidates.OfType<IMethodSymbol>().Any(candidate => IsOpeningOf(candidate, state)))

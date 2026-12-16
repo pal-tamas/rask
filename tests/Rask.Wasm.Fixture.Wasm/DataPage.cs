@@ -15,6 +15,9 @@ namespace Rask.Wasm.Fixture.Wasm;
 [Route("/data")]
 public sealed partial class DataPage(NotesReady ready) : Component
 {
+    // The title the reader types: a plain form's own member, made into the note's title as the entry is called.
+    private string Title = "";
+
     // Every note, by title: a save of a note reads it again.
     private Query<List<NoteRead>> Notes => Query(async () =>
     {
@@ -28,10 +31,10 @@ public sealed partial class DataPage(NotesReady ready) : Component
         return Section[
             notes.Error is { } failed ? P.Id("data-error")[failed.ToString()] : null,
             P.Id("db-status")[$"db={ready.Task.Status} {ready.Task.Exception?.GetBaseException()}"],
-            Form.For(Note.Create)[f => [
-                Ui.Field.Bind(() => f.Title).Label("Title"),
+            Ui.Form.OnSubmit(() => Note.Create(NoteTitle.Create(Title, nameof(Title))))[
+                Ui.Input.Bind(() => Title).Label("Title").Id("f-title"),
                 Ui.Button.Id("add-note").Type(Ui.ButtonType.Submit)["Add note"]
-            ]],
+            ],
             P.Id("note-count")[$"notes={notes.Data?.Count.ToString() ?? "loading"}"],
             Ul.Id("notes")[(notes.Data ?? []).Select(n => Li.Key(n.Id)[n.Title])]
         ];

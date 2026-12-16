@@ -587,7 +587,6 @@ static Rask.Data.LifecycleEvents.Register(System.Type! aggregate, System.Type? c
 static Rask.Data.GeneratedOperations.Build<TAggregate>(string! operation, Microsoft.AspNetCore.Authorization.IAuthorizeData![]? rule, string? manyAggregates, System.Func<System.Threading.Tasks.Task<TAggregate!>!>! build, Rask.Data.GivenIds? given, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TAggregate!>!
 static Rask.Data.GeneratedOperations.Authorized<TAggregate>(System.Collections.Generic.IReadOnlyDictionary<string!, Microsoft.AspNetCore.Authorization.IAuthorizeData![]!>! rules) -> void
 static Rask.Data.LifecycleEvents.AggregateOf(System.Type! eventType) -> System.Type?
-static Rask.Data.GeneratedOperations.TryRemoveAsStored<TAggregate>(object! key, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Rask.Wire.FieldFailure!>!>!
 static Rask.Data.GeneratedOperations.Stored<TAggregate>(object! key, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TAggregate!>!
 Rask.Data.GivenIds
 Rask.Data.GivenIds.GivenIds() -> void

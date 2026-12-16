@@ -10,7 +10,7 @@ namespace Rask.Data.Tests;
 /// <summary>
 ///     <c>public HasMany&lt;Shelf&gt; Shelves { get; } = [];</c> under <c>InOrder</c>: its children are inserted, load back,
 ///     and a child let go leaves the rack — on SQLite, through the same field as <c>= new()</c>. (The order an aggregate's
-///     save keeps is OperationFormEntryTests', over Convoy's HasMany.)
+///     save keeps is RequestMembersTests', over Convoy's HasMany.)
 /// </summary>
 public sealed class DeclaredHasManyTests : IDisposable
 {

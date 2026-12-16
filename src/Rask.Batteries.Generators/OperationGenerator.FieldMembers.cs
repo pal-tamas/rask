@@ -5,7 +5,7 @@ using Rask.Generators.Shared;
 
 namespace Rask.Batteries.Generators;
 
-// One value a field of an operation's form holds — a parameter, a member of a value object of several values, a member
+// One value a member of an operation's request holds — a parameter, a member of a value object of several values, a member
 // of a row — and how it is made back into what the operation takes: held as it is, or a value object of one value held
 // as that value and made through its Create, every refusal under the field's path.
 public sealed partial class OperationGenerator
@@ -55,7 +55,7 @@ public sealed partial class OperationGenerator
         var declared = type.ToDisplayString(TypeFormat);
         var fieldType = lifted ? declared + "?" : declared;
         // A plain value is the domain's to refuse (its Refuse, its attributes), told by the dry run: no required rule of
-        // the form's own, unless it is held lifted and so may be left empty.
+        // the request's own, unless it is held lifted and so may be left empty.
         return new FormField(
             property,
             fieldType,
@@ -81,7 +81,7 @@ public sealed partial class OperationGenerator
 
         var path = owner + "." + held.Name;
         // A BelongsTo is filled as the id it holds, null for none: read off its Key, as the generated `Id` does, since that
-        // extension lives in the referenced aggregate's namespace, which this form's file does not import.
+        // extension lives in the referenced aggregate's namespace, which this request's file does not import.
         if (BelongsToShape.Is(held))
         {
             return BelongsToShape.KeyTypeOf(held) is { } key && inner is null && Same(Bare(type), key)

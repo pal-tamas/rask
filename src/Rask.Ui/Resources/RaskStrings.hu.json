@@ -268,11 +268,6 @@
 
   "TableCellYes": "Igen",
   "TableCellNo": "Nem",
-  "EditorNew": "Új {0}",
-  "EditorEdit": "{0} módosítása",
-  "EditorNotFound": "Ez már nem létezik.",
-  "EditorDelete": "Törlés",
-  "EditorDeleteQuestion": "Biztosan törli? Ez nem vonható vissza.",
   "ChangeClear": "Törlés",
   "SelectAll": "Mind",
   "FormChangedMeanwhile": "Közben valaki módosította.",
@@ -284,8 +279,5 @@
   "RestoreQuestion": "Biztosan visszaállítja?",
   "FilterArchived": "Archiváltak",
   "ClearedOnSave": "Törölve a mentéskor",
-  "ClearUndo": "Visszavonás",
-  "EditorSaved": "{0} sikeresen mentve.",
-  "EditorDeleted": "{0} sikeresen törölve.",
-  "EditorDeleteHeading": "{0} törlése"
+  "ClearUndo": "Visszavonás"
 }

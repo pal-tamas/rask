@@ -65,7 +65,6 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
     private const string RestoreName = "Restore";
     private const string UpdateName = "Update";
     private const string CreateName = "Create";
-    private const string EditorType = "Rask.UiAggregateEditors";
     private const string ManyAggregatesParameter = "manyAggregates";
     private const string ForUpdateParameter = "forUpdate";
     private const string TaskFqn = "global::System.Threading.Tasks.Task";
@@ -164,9 +163,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         var account = AccountWritesOf(symbol, roles, operations, compilation, cancellationToken);
         var defaults = AggregateShape.IsAccount(symbol) ? null : DefaultsOf(symbol, roles, openers, operations, problems, compilation, cancellationToken);
         AddDefaults(operations, defaults);
-        operations.AddRange(account?.Forms ?? new EquatableArray<Operation>([]));
 
-        var editor = SharedEditorOf(symbol, operations);
         var delete = AggregateShape.IsAccount(symbol) ? null : DeleteOf(symbol, roles, operations);
         var archive = AggregateShape.IsAccount(symbol) ? null : ArchiveOf(symbol, roles, operations);
         problems.AddRange(UnaskedRoles(symbol, roles, operations, problems).ToList());
@@ -187,15 +184,13 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
             AggregateShape.HasVersion(symbol),
             new EquatableArray<Operation>(operations),
             new EquatableArray<OperationProblem>(problems),
-            compilation.GetTypeByMetadataName(OperationFormType) is not null,
+            compilation.GetTypeByMetadataName(UnsetMembersType) is not null,
             delete,
-            compilation.GetTypeByMetadataName(EditorType) is not null,
             symbol.DeclaredAccessibility == Accessibility.Public ? "public" : "internal",
             defaults?.Members ?? account?.Members,
             defaults?.Rows ?? account?.Rows ?? new EquatableArray<RowType>([]),
             rules)
         {
-            Editor = editor,
             Account = account?.Entry,
             Archive = archive,
             Partial = IsPartial(symbol),
@@ -235,7 +230,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         return reasons;
     }
 
-    // The Create and Update the draft openers add go first, so their forms are the ones Form.For and the editor take.
+    // The Create and Update the draft openers add go first, so theirs are the requests the first operation of a name has.
     // A request with no public opener is no write: it is kept apart (RequestsOf), its request generated alone.
     private static void AddDefaults(List<Operation> operations, DefaultWrites? defaults)
     {
@@ -269,20 +264,6 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
     private static bool IsPartial(INamedTypeSymbol symbol) =>
         symbol.TypeParameters.Length == 0 &&
         symbol.DeclaringSyntaxReferences.Any(static r => r.GetSyntax() is ClassDeclarationSyntax c && c.Modifiers.Any(SyntaxKind.PartialKeyword));
-
-    // The editor's shape; when Create and Update share their fields, the update is renamed to fill the shared model.
-    private static EditorShape SharedEditorOf(INamedTypeSymbol symbol, List<Operation> operations)
-    {
-        var editor = EditorShapeOf(symbol, operations);
-        if (editor is { Shared: true, Update: { } shared })
-        {
-            // The update's fields name the model they fill (`new DriverUpdateInput.PartsRow { … }`): it is the shared one.
-            var index = operations.FindIndex(o => !o.Factory && string.Equals(o.Name, shared, StringComparison.Ordinal));
-            operations[index] = Renamed(operations[index], InputName(symbol.Name, shared), symbol.Name + "Input");
-        }
-
-        return editor;
-    }
 
     // The operations and factories the aggregate writes, each with its entry; what keeps one from it recorded in problems.
     private static List<Operation> WrittenOperations(
@@ -617,7 +598,6 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
 
     private static void Emit(SourceProductionContext context, ImmutableArray<OperatedAggregate> all)
     {
-        var signatures = SignatureCounts(all.Distinct());
         var rows = new HashSet<string>(StringComparer.Ordinal);
         foreach (var aggregate in all.Distinct())
         {
@@ -635,16 +615,9 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
             var hint = aggregate.FullyQualifiedName.Replace("global::", "") + ".Operations.g.cs";
             context.AddSource(hint, SourceText.From(Render(aggregate), Encoding.UTF8));
 
-            var unformed = new List<Unformed>();
-            if (aggregate.Forms && (aggregate.Operations.Count > 0 || aggregate.Delete is not null || aggregate.Requests.Count > 0) &&
-                RenderForms(aggregate, signatures, unformed) is { } forms)
+            if (aggregate.Forms && RenderRequests(aggregate) is { } requests)
             {
-                context.AddSource(aggregate.FullyQualifiedName.Replace("global::", "") + ".OperationForms.g.cs", SourceText.From(forms, Encoding.UTF8));
-            }
-
-            foreach (var skipped in unformed)
-            {
-                context.ReportDiagnostic(Diagnostic.Create(Rask188, skipped.Location?.ToLocation(), skipped.Aggregate, skipped.Operation, skipped.Why));
+                context.AddSource(aggregate.FullyQualifiedName.Replace("global::", "") + ".OperationForms.g.cs", SourceText.From(requests, Encoding.UTF8));
             }
         }
     }
@@ -695,13 +668,6 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         var factories = 0;
         foreach (var operation in aggregate.Operations)
         {
-            // The account's Create and Update are written by AppendAccountEntries; here only what their forms ask.
-            if (operation.Account)
-            {
-                AppendAccountDryRun(s, aggregate, operation);
-                continue;
-            }
-
             if (operation.Factory)
             {
                 AppendFactoryEntries(s, aggregate, operation, factories++);
@@ -736,7 +702,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         return s.ToString().TrimEnd();
     }
 
-    // A factory's entries: a public opener is its own entry, so beside it only what Form.For, a form's rules and New ask; a
+    // A factory's entries: a public opener is its own entry, so beside it only what its request's rules and New ask; a
     // synthesized Create gets the flattened entry, its dry run and New.
     private static void AppendFactoryEntries(StringBuilder s, OperatedAggregate aggregate, Operation operation, int index)
     {
@@ -1168,7 +1134,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         s.AppendLine();
     }
 
-    // A parameter as the entry hands it on: a kept one is the form's Change applied over what is stored.
+    // A parameter as the entry hands it on: a kept one is the request's Change applied over what is stored.
     private static string FinalArgument(OperationParameter p)
     {
         if (p.Field is not { Kept: { } kept } field)
@@ -1179,9 +1145,9 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         return p.Name + ".Applied(" + Self + "." + kept + ")" + (field.Clearable ? "" : "!");
     }
 
-    // A form over a step that takes a secret, a password or a file it keeps unread hands its entry a Change of that value:
-    // `Update(id, version, name, Change<UserPassword> password)`, hidden, which makes the final value off the aggregate it
-    // loaded — the stored one kept, the new one set, null for a clear — and runs the step with it, as its dry run does.
+    // A request over a step that takes a secret, a password or a file it keeps unread holds a Change of that value: its
+    // rules try `DryRunUpdate(id, version, name, Change<UserPassword> password)`, hidden, which makes the final value off the
+    // aggregate it loaded — the stored one kept, the new one set, null for a clear — and tries the step with it.
     private static void AppendKeptEntries(StringBuilder s, OperatedAggregate aggregate, Operation operation)
     {
         if (!operation.Parameters.Any(static p => p.Field?.Kept is not null))
@@ -1193,19 +1159,8 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         var call = operation.Call.Replace("{0}", operation.Name + "(" + final + ")");
         var version = aggregate.Versioned ? "version" : "null";
 
-        s.Append("    /// <summary>Runs <c>").Append(operation.Name)
-            .AppendLine("(…)</c> as its form asks: a value it keeps unread is a change of the stored one, made final off the loaded aggregate.</summary>");
-        AppendKeptParameterDocs(s, aggregate, operation);
-        AppendEntryReturns(s, operation);
-        AppendHidden(s);
-        s.Append("    public static ").Append(EntryTask(aggregate, operation)).Append(' ').Append(operation.Name).Append('(');
-        AppendKeptParameters(s, aggregate, operation);
-        s.AppendLine("global::System.Threading.CancellationToken cancellationToken = default) =>");
-        s.Append("        ").Append(RunCall(aggregate, operation, version, final)).AppendLine(";");
-        s.AppendLine();
-
         s.Append("    /// <summary>Tries <c>").Append(operation.Name)
-            .AppendLine("(…)</c> as its form asks, on a copy of the aggregate: what it would be refused for.</summary>");
+            .AppendLine("(…)</c> as its request asks, on a copy of the aggregate: what it would be refused for.</summary>");
         AppendKeptParameterDocs(s, aggregate, operation);
         s.AppendLine("    /// <returns>Every failure under the field it names; empty when the operation would go through.</returns>");
         AppendHidden(s);
@@ -1218,7 +1173,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         s.AppendLine();
     }
 
-    // The id, the version, then each parameter as the form holds it — a Change of a value it keeps unread — with no default.
+    // The id, the version, then each parameter as the request holds it — a Change of a value it keeps unread — with no default.
     private static void AppendKeptParameters(StringBuilder s, OperatedAggregate aggregate, Operation operation)
     {
         s.Append(aggregate.IdType).Append(" id, ");
@@ -1244,13 +1199,13 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         foreach (var parameter in operation.Parameters)
         {
             var bare = parameter.Name.TrimStart('@');
-            s.Append("    /// <param name=\"").Append(bare).Append("\">What the form gives as <c>").Append(bare).AppendLine("</c>.</param>");
+            s.Append("    /// <param name=\"").Append(bare).Append("\">What the request gives as <c>").Append(bare).AppendLine("</c>.</param>");
         }
 
         s.AppendLine("    /// <param name=\"cancellationToken\">Cancels the operation.</param>");
     }
 
-    // What a form asks while it is filled in: the operation run on a copy, nothing saved (GeneratedOperations.Try).
+    // What a request's rules ask while a form is filled in: the operation run on a copy, nothing saved (GeneratedOperations.Try).
     private static void AppendDryRun(StringBuilder s, OperatedAggregate aggregate, Operation operation, bool versioned = true)
     {
         // The unchecked try beside the unchecked entry: as the aggregate now stands, no version compared.
@@ -1354,15 +1309,11 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         EquatableArray<OperationProblem> Problems,
         bool Forms,
         DeleteEntry? Delete,
-        bool Dialog,
         string Accessibility,
         string? Defaults,
         EquatableArray<RowType> Rows,
         EquatableArray<NamedRule> Rules)
     {
-        /// <summary>The create and update its editor (<c>Driver.Editor(…)</c>) draws, and whether they share one model.</summary>
-        public EditorShape Editor { get; init; } = new("", null, null, false);
-
         /// <summary>The app's user's own entries — <c>User.Create(name, password, …)</c> and the rest — or null for any other aggregate.</summary>
         public AccountEntry? Account { get; init; }
 
@@ -1413,7 +1364,6 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         string? ReturnType = null,
         bool Synthesized = false,
         bool ReturnsSelf = false,
-        bool Account = false,
         string? Opener = null,
         string? Mapping = null,
         bool RequestOnly = false,
@@ -1434,7 +1384,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
     private static string Guarded(OperationParameter p) =>
         p.NeverNull ? "global::Rask.Data.GeneratedOperations.Required(" + p.Name + ", \"" + Capitalised(p.Name.TrimStart('@')) + "\")" : p.Name;
 
-    // What the operation's request holds for the parameter: its form field, or — for a value no form field holds, such as a
+    // What the operation's request holds for the parameter: its field, or — for a value no field holds, such as a
     // record of several values that derives from no Value — the value as it is (FormField.Plain), so the request is still made.
     private static FormField? HeldField(OperationParameter parameter) => parameter.Field ?? parameter.Plain;
 

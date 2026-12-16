@@ -10,14 +10,13 @@ namespace Rask.Batteries.Generators;
 
 // Every entry of a partial aggregate gets a request: a type nested in the aggregate, a member per parameter of the entry —
 // `Company.CreateRequest`, `Company.UpdateRequest`, `Supply.DistributeRequest` — and an overload of the entry that takes it:
-// `Company.Create(request)`, `Company.Update(id, request)`. A plain form binds the request's members and submits it through
-// that overload, so its submit is a typed call in the page's own code: `Ui.Form.Model(Model).OnSubmit(r => Company.Create(r))`.
+// `Company.Create(request)`, `Company.Update(id, request)`. The flattened entries build one and hand it on, so a plain form's
+// submit is a typed call in the page's own code: `Ui.Form.OnSubmit(() => Company.Update(Id, Name))`.
 //
 // A number, a day, an enum or an id the entry may not be without is a plain member (`decimal CreditLimit`), held empty
 // behind it until it is set: a control bound to it shows nothing (IUnsetMembers), and the overload refuses it as required
 // under its name. A value object of one value is its value, made through its rules by the overload, every refusal under its
-// member; a value object of several values is a group, a list of rows a list of the request's own row type — as the
-// fields of Form.For hold them, whose readers the overload shares.
+// member; a value object of several values is a group, a list of rows a list of the request's own row type.
 public sealed partial class OperationGenerator
 {
     private const string UnsetFqn = "global::Rask.Core.Forms.IUnsetMembers";
@@ -29,21 +28,80 @@ public sealed partial class OperationGenerator
         RequestName(aggregate.FullyQualifiedName, operation.Name);
 
     // What a reader reads a field off: its member, or for a number or an id held empty its nullable store (`input.__Guns`).
-    private static string Held(string owner, FormField field, bool request) =>
-        owner + "." + (request && field.Lifted ? "__" : "") + field.Property;
+    private static string Held(string owner, FormField field) =>
+        owner + "." + (field.Lifted ? "__" : "") + field.Property;
 
     // A request's members as an object initializer fills them from what the aggregate holds.
     private static IEnumerable<string> RequestAssignments(IEnumerable<FormField> fields) =>
-        fields.Where(static f => (f.RequestFill ?? f.Fill) is not null)
-            .Select(static f => (f.Lifted ? "__" : "") + f.Property + " = " + (f.RequestFill ?? f.Fill));
+        fields.Where(static f => f.Fill is not null)
+            .Select(static f => (f.Lifted ? "__" : "") + f.Property + " = " + f.Fill);
 
-    // The operations a request is made for: those with a form, on an aggregate declared partial that names no member alike.
-    private static List<Operation> Requested(OperatedAggregate aggregate, List<(Operation Operation, bool Marked)> formed) =>
+    // The operations a request is made for: those whose every parameter a member holds, on an aggregate declared partial
+    // that names no member alike.
+    private static List<Operation> Requested(OperatedAggregate aggregate, List<Operation> held) =>
         aggregate.Partial
-            ? formed.Select(static f => f.Operation)
-                .Where(o => !o.Account && !aggregate.TakenNames.Contains(o.Name + "Request", StringComparer.Ordinal))
-                .ToList()
+            ? held.Where(o => !aggregate.TakenNames.Contains(o.Name + "Request", StringComparer.Ordinal)).ToList()
             : [];
+
+    // The operations every parameter of which a member holds. Overloads share a request's names (its readers, its rules):
+    // the first declared has it.
+    private static List<Operation> HeldOperations(OperatedAggregate aggregate)
+    {
+        var held = new List<Operation>();
+        var named = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var operation in aggregate.Operations)
+        {
+            if (operation.Parameters.All(static p => p.Field is not null) && named.Add(operation.Name))
+            {
+                held.Add(operation);
+            }
+        }
+
+        return held;
+    }
+
+    // `Supply.OperationForms.g.cs`: the requests nested in the aggregate, and the hidden class of their readers, rules,
+    // loaders, registrations and entries over them. Null when the aggregate has none.
+    private static string? RenderRequests(OperatedAggregate aggregate)
+    {
+        var held = HeldOperations(aggregate);
+        // A request written alone, and a generated Create's or Update's whose member no field holds: requests of their own.
+        var alone = aggregate.Requests
+            .Concat(aggregate.Operations.Where(o => o is { Synthesized: true, Mapped: true } && !held.Contains(o)))
+            .Where(o => RequestReady(aggregate, o))
+            .Distinct()
+            .ToList();
+        var requested = Requested(aggregate, held).Concat(alone).Distinct().ToList();
+        if (requested.Count == 0)
+        {
+            return null;
+        }
+
+        var s = new StringBuilder();
+        s.AppendLine("// <auto-generated/>");
+        s.AppendLine("#nullable enable");
+        if (aggregate.Namespace is { } ns)
+        {
+            s.Append("namespace ").Append(ns).AppendLine(";");
+        }
+
+        s.AppendLine();
+        AppendRequests(s, aggregate, requested);
+        s.Append("/// <summary>The requests of the operations of <c>").Append(aggregate.Name).AppendLine("</c>: their readers, rules and loaders.</summary>");
+        s.AppendLine(HiddenFqn);
+        s.Append(aggregate.Accessibility).Append(" static class ").Append(aggregate.Name).AppendLine("OperationForms");
+        s.AppendLine("{");
+        AppendRegistrations(s, aggregate, requested);
+        foreach (var operation in requested)
+        {
+            AppendShapesAndRequired(s, operation);
+        }
+
+        AppendShapeHelpers(s, requested);
+        AppendRequestMembers(s, aggregate, requested);
+        s.AppendLine("}");
+        return s.ToString();
+    }
 
     // `partial class Supply { public sealed class DistributeRequest { … } }`: the requests, nested in the aggregate.
     private static void AppendRequests(StringBuilder s, OperatedAggregate aggregate, List<Operation> requested)
@@ -241,7 +299,7 @@ public sealed partial class OperationGenerator
         foreach (var operation in requested)
         {
             AppendRequestLoader(s, aggregate, operation);
-            AppendReader(s, aggregate, operation, RequestName(aggregate, operation), request: true);
+            AppendReader(s, aggregate, operation, RequestName(aggregate, operation));
             AppendRequestRules(s, aggregate, operation);
         }
 
@@ -290,7 +348,7 @@ public sealed partial class OperationGenerator
         s.AppendLine();
     }
 
-    // The entry's dry run over its request, asked as Form.For's is: as each field is left and once more on submit — every
+    // The entry's dry run over its request, asked as each field is left and once more on submit — every
     // value object made through its rules, each parameter's attributes, the aggregate's rules and its validators. An update
     // not read with Of has no aggregate to try it on: its members are still made.
     private static void AppendRequestRules(StringBuilder s, OperatedAggregate aggregate, Operation operation)
