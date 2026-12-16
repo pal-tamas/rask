@@ -102,7 +102,7 @@ public sealed class RetiredMarkerCodeFixProvider : RaskCodeFixProvider<CSharpSyn
         if (name is Tenant or User && BaseOf(list) is { } aggregate)
         {
             changes.Add(new TextChange(Removal(list, node), ""));
-            changes.Add(new TextChange(aggregate.Identifier.Span, BaseFor(name, model)));
+            changes.Add(new TextChange(aggregate.Identifier.Span, BaseFor(name)));
         }
 
         if (plan.Openers.Count > 0 && !declaration.Modifiers.Any(SyntaxKind.PartialKeyword))
@@ -266,12 +266,8 @@ public sealed class RetiredMarkerCodeFixProvider : RaskCodeFixProvider<CSharpSyn
         list.Types.Select(static t => t.Type is QualifiedNameSyntax { Right: GenericNameSyntax right } ? right : t.Type as GenericNameSyntax)
             .FirstOrDefault(static g => g is { Identifier.ValueText: "Aggregate", TypeArgumentList.Arguments.Count: 1 });
 
-    // The base the marker becomes: the tenant's, or the user's — the account's where the project signs people in with
-    // Rask.Auth, whose AccountAggregate carries the account's members.
-    private static string BaseFor(string marker, SemanticModel? model) =>
-        marker is Tenant ? "TenantAggregate"
-        : model?.Compilation.GetTypeByMetadataName("Rask.Auth.AccountAggregate`1") is not null ? "AccountAggregate"
-        : "UserAggregate";
+    // The base the marker becomes: the tenant's, or the user's — Rask.Auth's UserAggregate, which carries the account.
+    private static string BaseFor(string marker) => marker is Tenant ? "TenantAggregate" : "UserAggregate";
 
     // The tenant `IBelongsTo<Tenant>` names in the base list, as written: `Tenant`, `Tenants.Tenant`.
     private static string? TenantOf(BaseListSyntax list) =>

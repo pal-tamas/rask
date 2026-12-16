@@ -116,7 +116,7 @@ public sealed class RetiredMarkerAnalyzer : DiagnosticAnalyzer
             Tenant when Retired(bound) =>
                 "ITenant is retired — the tenant derives from 'TenantAggregate<TKey>' instead of 'Aggregate<TKey>'",
             User when Retired(bound) =>
-                "IUser is retired — the user derives from 'UserAggregate<TKey>' instead of 'Aggregate<TKey>', and declares "
+                "IUser is retired — the user derives from 'UserAggregate<TKey>' (Rask.Auth) instead of 'Aggregate<TKey>', which carries the account, and declares "
                 + "'public BelongsTo<Tenant>? Tenant { get; }' when the app has tenants",
             _ => null,
         };

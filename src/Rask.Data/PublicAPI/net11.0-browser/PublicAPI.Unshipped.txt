@@ -767,5 +767,3 @@ Rask.Data.TitleAttribute
 Rask.Data.TitleAttribute.TitleAttribute() -> void
 Rask.Data.TenantAggregate<TKey>
 Rask.Data.TenantAggregate<TKey>.TenantAggregate() -> void
-Rask.Data.UserAggregate<TKey>
-Rask.Data.UserAggregate<TKey>.UserAggregate() -> void
