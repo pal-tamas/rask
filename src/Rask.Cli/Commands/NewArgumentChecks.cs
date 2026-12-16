@@ -176,7 +176,9 @@ internal static class NewArgumentChecks
         if (Array.IndexOf(AlwaysOnBatteries, battery) >= 0)
         {
             // The events took Rask.Cqrs' place, and their section is Rask:Events.
-            var area = battery == "cqrs" ? "Events" : char.ToUpperInvariant(battery[0]) + battery[1..];
+            var area = string.Equals(battery, "cqrs", StringComparison.Ordinal)
+                ? "Events"
+                : char.ToUpperInvariant(battery[0]) + battery[1..];
             return AlwaysOnMessage(name, area);
         }
 
