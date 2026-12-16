@@ -73,7 +73,9 @@ public sealed class TenantLeakBlocked : Exception
     /// <summary>A query of <paramref name="table" /> was about to run without naming <paramref name="expected" />.</summary>
     internal static TenantLeakBlocked ForQuery(string table, Guid? expected) =>
         new(table, expected, null,
-            $"A query of the tenant table {table} was about to run without the tenant filter naming {Named(expected)}, " +
+            (expected is { } tenant
+                ? $"A query of the tenant table {table} for tenant {tenant} was about to run without its tenant filter naming it, "
+                : $"A query of the tenant table {table} was about to run with no tenant in flight and no tenant filter, ") +
             "so it was stopped before it reached the database. This is a bug to report, never one to catch. Work that " +
             $"deliberately spans tenants says {TenantInFlight.Named}.Across().");
 

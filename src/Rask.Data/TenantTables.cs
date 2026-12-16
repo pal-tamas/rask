@@ -33,14 +33,17 @@ internal sealed class TenantTables
     private TenantTables(DbContext context)
     {
         var sql = context.GetService<ISqlGenerationHelper>();
+
+        // A table as a query reads it: after FROM or JOIN, and named by an alias — ` "fuelings" AS "f"`. A column of the
+        // same name is written after its alias and a dot ("f"."fuelings"), so it is never taken for the table.
         _names =
         [
             .. context.Model.GetEntityTypes()
                 .Where(static type => type.GetRootType().FindDeclaredQueryFilter(ModelBuilderExtensions.TenantFilter) is not null)
-                .SelectMany(static type => new[] { type.GetTableName(), type.GetViewName() })
-                .OfType<string>()
-                .Distinct(StringComparer.Ordinal)
-                .Select(name => sql.DelimitIdentifier(name)),
+                .SelectMany(static type => new[] { (Name: type.GetTableName(), Schema: type.GetSchema()), (Name: type.GetViewName(), Schema: type.GetViewSchema()) })
+                .Where(static table => table.Name is not null)
+                .Select(table => " " + sql.DelimitIdentifier(table.Name!, table.Schema) + " AS ")
+                .Distinct(StringComparer.Ordinal),
         ];
         _search = _names.Length == 0 ? null : SearchValues.Create(_names, StringComparison.Ordinal);
     }
@@ -53,7 +56,7 @@ internal sealed class TenantTables
     internal string? ReadBy(string sql)
     {
         var at = _search is null ? -1 : sql.AsSpan().IndexOfAny(_search);
-        return at < 0 ? null : Array.Find(_names, name => sql.AsSpan(at).StartsWith(name, StringComparison.Ordinal));
+        return at < 0 ? null : Array.Find(_names, name => sql.AsSpan(at).StartsWith(name, StringComparison.Ordinal))?.Trim()[..^3];
     }
 
     /// <summary>
