@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Options;
@@ -44,7 +45,8 @@ public sealed class UseRaskPostgresTests
         // trip on every query EF runs.
         var options = new DbContextOptionsBuilder().UseRaskPostgres(Services).Options;
 
-        Assert.Empty(options.FindExtension<CoreOptionsExtension>()?.Interceptors ?? []);
+        // (The tenant read guard is a command interceptor of every Rask context, and opens nothing.)
+        Assert.Empty((options.FindExtension<CoreOptionsExtension>()?.Interceptors ?? []).OfType<IDbConnectionInterceptor>());
     }
 
     [Fact]
