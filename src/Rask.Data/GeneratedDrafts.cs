@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.ComponentModel;
 using System.Diagnostics.CodeAnalysis;
 using Rask.Core.Authorization;
+using Rask.Core.Forms;
 
 namespace Rask.Data;
 
@@ -68,12 +69,14 @@ public static class GeneratedDrafts
         new($"{typeof(TAggregate).Name} has no generated mapping for a draft of type '{draft?.GetType().Name ?? "null"}': "
             + "the opener's draft must be statically typed (RASK355).");
 
-    // One opener's run: the roles of the write its name says, then built — the draft mapped, its before run — and saved in
-    // one Db.Transaction, as the entry of a factory runs (GeneratedOperations.Build).
+    // One opener's run: the draft's own rules (IRules) asked — the ones its form asked as it was filled in, every refusal
+    // under its member at once — then the roles of the write its name says, then built — the draft mapped, its before run —
+    // and saved in one Db.Transaction, as the entry of a factory runs (GeneratedOperations.Build).
     internal static async Task<TAggregate> Open<[DynamicallyAccessedMembers(DataTrimming.Entity)] TAggregate>(
         string operation,
         Func<CancellationToken, Task<TAggregate>> build,
-        Func<TAggregate, Task>? before)
+        Func<TAggregate, Task>? before,
+        object? draft = null)
         where TAggregate : class, IAggregate
     {
         ArgumentNullException.ThrowIfNull(build);
@@ -83,6 +86,15 @@ public static class GeneratedDrafts
             // Only the opener the flag was set for: whatever it builds inside is saved as it would be.
             UnsavedFlow.Value = false;
             return await Built(build, before, cancellationToken).ConfigureAwait(false);
+        }
+
+        if (draft is not null)
+        {
+            var failures = await RequestRules.Check(draft, cancellationToken).ConfigureAwait(false);
+            if (failures.Count > 0)
+            {
+                throw GeneratedOperations.Refused(failures);
+            }
         }
 
         var name = string.IsNullOrEmpty(operation) ? "Create" : operation;

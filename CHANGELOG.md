@@ -166,7 +166,8 @@ them until tagged releases begin.
   before)`, `Create<TSelf>(Func<TSelf>)`, `Create<TSelf>(Func<Task<TSelf>>)`), `Update(draft)`, `Delete()` — and the aggregate
   makes public the ones it should have. **A public `Create` is the entry**, and the only one: the private-factory →
   generated-entry path is retired, so a `private static X Create(…)` becomes the public opener with the same name and
-  parameters (call sites do not change). Each `Create` overload runs as the entry — the opener's `[Authorize]`, the tenant,
+  parameters (call sites do not change). Each `Create` overload runs as the entry — a draft's own `IRules` (refused as
+  `UnprocessableContent`, as its form refuses it), the opener's `[Authorize]`, the tenant,
   one transaction, `Creating()` / `Saving()`, the save, the events — and returns the saved aggregate. A public `Update(…)`
   always gets `X.Update(id, version, …)` (no marker); without the `Delete` opener there is no `X.Delete`, calling it is a
   compile error, and the editor and the row menu offer none. Rask always calls the aggregate's own public `Delete()`, so

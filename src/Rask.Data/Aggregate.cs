@@ -91,8 +91,9 @@ public abstract class Aggregate<TId> : Entity<TId>, IAggregate, IHasDomainEvents
 #pragma warning disable CA1000 // an opener calls Create<Product>(r) bare, which only a member of its own base offers, and Aggregate<TId> derives from the generic Entity<TId>: no non-generic base can hold it
     /// <summary>
     ///     Creates a <typeparamref name="TSelf" /> from <paramref name="draft" /> through the mapping the generator writes, and
-    ///     saves it as one write: the opener's roles asked, then in one <c>Db.Transaction</c> the draft mapped, its rules asked
-    ///     and the aggregate saved — its <c>Creating()</c> and <c>Saving()</c> asked — and handed back.
+    ///     saves it as one write: the draft's own rules (<c>IRules</c>) and the opener's roles asked, then in one
+    ///     <c>Db.Transaction</c> the draft mapped, its rules asked and the aggregate saved — its <c>Creating()</c> and
+    ///     <c>Saving()</c> asked — and handed back.
     /// </summary>
     /// <remarks>
     ///     An aggregate opens its create with a public one-liner, which is then its entry: <c>public static Task&lt;Product&gt;
@@ -105,7 +106,7 @@ public abstract class Aggregate<TId> : Entity<TId>, IAggregate, IHasDomainEvents
     protected static Task<TSelf> Create<[DynamicallyAccessedMembers(DataTrimming.Entity)] TSelf>(
         object draft, [CallerMemberName] string operation = "")
         where TSelf : Aggregate<TId> =>
-        GeneratedDrafts.Open<TSelf>(operation, cancellationToken => GeneratedDrafts.Map<TSelf>(draft, cancellationToken), before: null);
+        GeneratedDrafts.Open<TSelf>(operation, cancellationToken => GeneratedDrafts.Map<TSelf>(draft, cancellationToken), before: null, draft);
 
     /// <summary>
     ///     Creates a <typeparamref name="TSelf" /> from <paramref name="draft" />, runs <paramref name="before" /> on it, and
@@ -125,7 +126,7 @@ public abstract class Aggregate<TId> : Entity<TId>, IAggregate, IHasDomainEvents
         {
             before(made);
             return Task.CompletedTask;
-        });
+        }, draft);
     }
 
     /// <summary>
@@ -142,7 +143,7 @@ public abstract class Aggregate<TId> : Entity<TId>, IAggregate, IHasDomainEvents
         where TSelf : Aggregate<TId>
     {
         ArgumentNullException.ThrowIfNull(before);
-        return GeneratedDrafts.Open(operation, cancellationToken => GeneratedDrafts.Map<TSelf>(draft, cancellationToken), before);
+        return GeneratedDrafts.Open(operation, cancellationToken => GeneratedDrafts.Map<TSelf>(draft, cancellationToken), before, draft);
     }
 
     /// <summary>
