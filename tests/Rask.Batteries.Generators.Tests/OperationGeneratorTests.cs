@@ -68,14 +68,16 @@ public class OperationGeneratorTests
     }
 
     [Fact]
-    public void An_operation_whose_first_parameter_takes_a_number_gets_no_entry_without_a_version()
+    public void An_operation_whose_first_parameter_takes_a_number_gets_an_entry_without_a_version_too()
     {
+        // A version is a RowVersion, never a number, so a number first is no version an entry could mistake it for.
         var run = Run(Supply);
 
         var generated = run.GeneratedSource("Shop.Supply.Operations");
 
-        Assert.DoesNotContain("Distribute(global::System.Guid id, int count", generated, StringComparison.Ordinal);
-        Assert.DoesNotContain("SetOpening(global::System.Guid id, int opening", generated, StringComparison.Ordinal);
+        Assert.Empty(run.GeneratedCompileErrors());
+        Assert.Contains("Distribute(global::System.Guid id, int count", generated, StringComparison.Ordinal);
+        Assert.Contains("SetOpening(global::System.Guid id, int opening", generated, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -624,7 +626,7 @@ public class OperationGeneratorTests
         Assert.Contains("public string? Name { get; set; }", forms, StringComparison.Ordinal);
         Assert.Contains("public int? Seats { get; set; }", forms, StringComparison.Ordinal);
         Assert.Contains("__p_seats = global::Rask.Data.GeneratedOperations.Given(() => input.Seats is { } __given ? __given : throw", forms, StringComparison.Ordinal);
-        Assert.Contains("For(this global::Rask.Core.RaskSeed_Form form, global::System.Func<global::System.Guid, int, global::Shop.DriverName, global::Shop.Nickname?, int, global::System.Threading.CancellationToken, global::System.Threading.Tasks.Task> operation, global::System.Guid id)", forms, StringComparison.Ordinal);
+        Assert.Contains("For(this global::Rask.Core.RaskSeed_Form form, global::System.Func<global::System.Guid, global::Rask.Values.RowVersion, global::Shop.DriverName, global::Shop.Nickname?, int, global::System.Threading.CancellationToken, global::System.Threading.Tasks.Task> operation, global::System.Guid id)", forms, StringComparison.Ordinal);
         Assert.Contains("Name = aggregate.Name.Value, Nick = aggregate.Nick?.Value, Seats = aggregate.Seats", forms, StringComparison.Ordinal);
         Assert.Contains("\"Name\" => global::Shop.DriverName.__Field,", forms, StringComparison.Ordinal);
         Assert.Contains("property is \"Name\" or \"Seats\";", forms, StringComparison.Ordinal);
@@ -922,7 +924,7 @@ public class OperationGeneratorTests
 
         Assert.Empty(run.GeneratedCompileErrors());
         Assert.DoesNotContain("Mark __mark", forms, StringComparison.Ordinal);
-        Assert.Contains("For(this global::Rask.Core.RaskSeed_Form form, global::System.Func<global::System.Guid, int, global::System.Threading.CancellationToken, global::System.Threading.Tasks.Task> operation, global::System.Guid id)", forms, StringComparison.Ordinal);
+        Assert.Contains("For(this global::Rask.Core.RaskSeed_Form form, global::System.Func<global::System.Guid, global::Rask.Values.RowVersion, global::System.Threading.CancellationToken, global::System.Threading.Tasks.Task> operation, global::System.Guid id)", forms, StringComparison.Ordinal);
     }
 
     [Fact]

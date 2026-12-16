@@ -211,7 +211,7 @@ public sealed class NestedOneValueValueObjectTests : IDisposable
                 "label_weight INTEGER NOT NULL",
                 "route_carrier TEXT NOT NULL", "route_label_alias TEXT NULL", "route_label_code TEXT NOT NULL",
                 "route_label_copies INTEGER NOT NULL", "route_label_tare INTEGER NULL", "route_label_weight INTEGER NOT NULL",
-                "spot_code TEXT NOT NULL", "spot_row INTEGER NOT NULL",
+                "spot_code TEXT NOT NULL", "spot_row INTEGER NOT NULL", "version INTEGER NOT NULL",
             ],
             columns);
     }
