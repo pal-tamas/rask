@@ -847,8 +847,8 @@ public sealed partial class ModelRegistryGenerator : IIncrementalGenerator
         }
     }
 
-    // `ConventionRegistry.DeclareUnsetStamps(typeof(Crate), static (row, unset) => { __Stamp0_CreatedAt((Crate)row) ??= unset; … })`:
-    // what Entity<TId>'s constructor runs, so a stamp a save has not written yet holds StampColumn.Unset, never null.
+    // Registers with ConventionRegistry.DeclareUnsetStamps a fill that writes the unset instant into each declared stamp's
+    // backing field still holding null: what Entity<TId>'s constructor runs, so a stamp no save has written is never null.
     private static void DeclareUnsetStamps(StringBuilder source, Candidate entity, int index)
     {
         if (entity.UnsetStamps.Count == 0)
