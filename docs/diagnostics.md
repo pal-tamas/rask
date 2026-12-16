@@ -43,7 +43,7 @@ Some diagnostics ship an **IDE quick-fix** (the lightbulb / `Ctrl`+`.`):
 | **RASK187** | calls the aggregate's own set write: `db.Pairings.Where(p => …).ExecuteDeleteAsync()` → `Pairing.DeleteWhere(p => …)`, `ExecuteUpdateAsync(s => …)` → `Pairing.UpdateWhere(p => …, s => …)` |
 | **RASK192** | deletes the line that says what Rask does anyway — `.ToTable("fuelings")`, `.HasColumnName("pistol_id")` (or the name the app's `ColumnNames(n => n.CamelCase)` gives), `.HasDatabaseName("ix_fuelings_created_at")`, `[Table("fuelings")]`, a `b.Reference(x => x.Pistol).OnDelete(DeleteBehavior.NoAction);` (statement and all), an `OnDelete`/`HasMaxLength`/`HasPrecision`/`IsRequired()`/`HasKey(x => x.Id)`/`ValueGeneratedNever()`/`IsConcurrencyToken()`/`HasConversion` equal to the default, a tenant's aggregate's `HasIndex(x => x.TenantId)`, a lone `HasIndex(x => x.Vehicle)` over a `BelongsTo` — and a statement left saying nothing with it; Fix all does a whole document, project or solution |
 | **RASK193** | declares the children as one `HasMany<X>`: `private readonly List<Pistol> _pistols = []; public IReadOnlyList<Pistol> Pistols => _pistols;` → `public HasMany<Pistol> Pistols { get; } = [];`, and `_pistols.Add(p)` / `_pistols.AddRange(ps)` in the aggregate → `Pistols.Add(p)` / `Pistols.Add(ps)` |
-| **RASK194** | declares a `partial` or setter-less `BelongsTo` as `public BelongsTo<X>? X { get; private set; }` (Fix all supported) |
+| **RASK194** | declares a `partial` or setter-less `BelongsTo` as `public BelongsTo<X>? X { get; private set; }`; takes the setter off a `Tenant` reference, `{ get; private set; }` → `{ get; }` (Fix all supported) |
 | **RASK269**, **RASK196** | declares the reference as one `BelongsTo<X>`: `public VehicleId? VehicleId { get; private set; }` (and a hand-written `Vehicle` navigation beside it) → `public BelongsTo<Vehicle>? Vehicle { get; private set; }`, and every use follows — `Vehicle = id`, `x.Vehicle?.Id`, `Where(x => x.Vehicle == id)`, the index and column name the reference's, the `HasOne…HasForeignKey` line gone or `Reference(x => x.Vehicle).OnDelete(…)` (Fix all converts a whole app) |
 | **RASK199** | replaces a `= null!` (or `= default!`) by what is true: deleted on a Rask domain member (`public ChipValidity Valid { get; private set; }`); elsewhere *Make it 'required'* (`public required string Plate { get; init; }`), *Make it nullable* (`string?`), *Make it a positional record* (`public sealed record ExportRow(string Plate, string Company);`, every `new ExportRow { … }` rewritten), or on an options class *Start it as ""* / *Start it as []* (Fix all for each but the record) |
 | **RASK197** | puts the tenant column first in the index: `HasIndex(x => x.Name)` → `HasIndex(x => new { x.TenantId, x.Name })`, an anonymous type gets `TenantId` prepended, a list of names gets `"TenantId"` before them (Fix all supported) |
@@ -51,7 +51,7 @@ Some diagnostics ship an **IDE quick-fix** (the lightbulb / `Ctrl`+`.`):
 | **RASK365** | takes a retired storage marker off: `IVersioned` and `IInfrastructure` removed; `IHasTimestamps` / `IHasCreatedAt` / `IHasUpdatedAt` removed and `public Moment CreatedAt { get; }` / `UpdatedAt { get; }` declared where the class has none; a stamp's setter taken off, `{ get; private set; }` → `{ get; }` (Fix all supported) |
 | **RASK207** | takes a retired form trait off: `IHasForm` / `IHasCreateForm` / `IHasUpdateForm` taken off the class (Fix all supported) |
 | **RASK203** | makes a retired rule method the hook Rask asks: `Rules()` / `Validate()` → `protected override async IAsyncEnumerable<Problem> Saving()`, `ChangeRules()` → `Updating(Changes changed)` with its `IsChanged(…)` asked of `changed`, `DeletionRules()` / `ValidateDelete()` → `Deleting()`, the body kept; a `Rules()` that asks `IsNew` or `IsChanged(…)` split into `Saving()`, `Creating()` and `Updating(changed)` where that is mechanical (Fix all supported) |
-| **RASK238** | adds `IBelongsTo<Tenant>` after the last base type, naming the referenced aggregate's tenant: `Distribution : Aggregate<DistributionId>` → `Distribution : Aggregate<DistributionId>, IBelongsTo<Tenant>` (Fix all supported) |
+| **RASK238** | inserts the tenant property, naming the referenced aggregate's tenant: `Distribution : Aggregate<DistributionId>` gets `public BelongsTo<Tenant> Tenant { get; }` (Fix all supported) |
 | **RASK239** | deletes a key written by hand: `new() { Id = OrderId.Create(), Reference = r }` → `new() { Reference = r }`, `new Line { Id = Uuid.Create() }` → `new Line()`, a statement `Id = …;` removed (Fix all supported) |
 | **RASK241** | drops the segment's constraint: `[Route("/drivers/{id:guid}")]` → `[Route("/drivers/{id}")]` (Fix all supported) |
 | **RASK242** | drops the name a segment or a query key is read under anyway: `[RouteParam("Id")]` (and a bare `[RouteParam]`, CS7036) goes, `[QueryParam("dir")]` → `[QueryParam]` (Fix all supported) |
@@ -71,7 +71,7 @@ Some diagnostics ship an **IDE quick-fix** (the lightbulb / `Ctrl`+`.`):
 | **RASK332** | takes the service as a constructor parameter: `Current.Service<PumpTalk>().AtPump(id)` → `pumpTalk.AtPump(id)`, and the component's primary constructor gains `PumpTalk pumpTalk` (one already there of that type is used as named); offered on the render path only |
 | **RASK336** | makes a field built only from constructor parameters, and assigned nowhere else, read-only: `private InvoiceAttachment _attachment = new(uploads);` → `private readonly InvoiceAttachment _attachment = new(uploads);` |
 | **RASK349** | handles a job with its own interface: `ICommandHandler<SendReceipt>` → `IJobHandler<SendReceipt>` (`ICommandHandler<AtPump, bool>` → `IJobHandler<AtPump, bool>`), adding `using Rask.Jobs;` when it is missing; deletes a retired `[LocalOnly]` (Fix all supported) |
-| **RASK351** | removes the retired `IUpdatable` / `IDeletable` and writes the opener in its place — `public void Update(UpdateRequest r) => base.Update(r);`, `public new void Delete() => base.Delete();`, `public static Task<X> Create(CreateRequest r) => Create<X>(r);` for an aggregate that relied on the default Create (an existing public `Delete()` gets `new`); turns `ISoftDeletes` into `public Moment? ArchivedAt { get; }` with the `Archive()` / `Restore()` openers, adds `partial` where a request opener is written, and makes a `private static` factory the public opener — same name and parameters, `public static Task<X> Create(…) => Create<X>(() => …)` (Fix all supported: every shape in one pass) |
+| **RASK351** | removes the retired `IUpdatable` / `IDeletable` and writes the opener in its place — `public void Update(UpdateRequest r) => base.Update(r);`, `public new void Delete() => base.Delete();`, `public static Task<X> Create(CreateRequest r) => Create<X>(r);` for an aggregate that relied on the default Create (an existing public `Delete()` gets `new`); turns `ISoftDeletes` into `public Moment? ArchivedAt { get; }` with the `Archive()` / `Restore()` openers, adds `partial` where a request opener is written, and makes a `private static` factory the public opener — same name and parameters, `public static Task<X> Create(…) => Create<X>(() => …)`; moves `IBelongsTo<Tenant>` to the `Tenant` property (`public BelongsTo<Tenant> Tenant { get; }`, the declared `TenantId` removed, the class's own `Configure` uses rewritten), `: Aggregate<X>, ITenant` to `: TenantAggregate<X>` and `: Aggregate<X>, IUser` to `: UserAggregate<X>` (Fix all supported: every shape in one pass) |
 | **RASK361** | declares the aggregate `partial`, so the `CreateRequest` / `UpdateRequest` its opener takes is generated into it (Fix all supported) |
 | **RASK364** | rewrites the menu item that said `.SignOut()` as `Ui.MenuItem.Icon(Ui.IconName.ArrowRightStartOnRectangle).OnClick(() => User.SignOut())["Kijelentkezés"]`, keeping words it already had |
 | **RASK368** | writes `Moment` in place of Rask's retired `Timestamp` — `public Timestamp CreatedAt` → `public Moment CreatedAt`, `Timestamp.Now` → `Moment.Now` (Fix all supported) |
@@ -169,7 +169,7 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK110](#rask110) | Error | More than one class implements `IRaskModel` |
 | [RASK111](#rask111) | Warning | A collection of value objects with no list behind it is a NULL column |
 | [RASK112](#rask112) | Error | A relationship configured in `Configure` has no free name for its read navigation |
-| [RASK113](#rask113) | Error | More than one aggregate says `ITenant` or `IUser` |
+| [RASK113](#rask113) | Error | More than one aggregate derives from `TenantAggregate` or `IUser` |
 | [RASK114](#rask114) | Error | The tenant's or the user's key cannot be the current one |
 | [RASK115](#rask115) | Warning | Tenant-scoped tables and no tenant aggregate |
 | [RASK116](#rask116) | Warning (off unless `<RaskStrict>`) | Test is not named as a sentence |
@@ -196,7 +196,7 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK142](#rask142) | Info | Database work run side by side inside a transaction |
 | [RASK143](#rask143) | Info | `[Key]` on an aggregate or an entity |
 | [RASK145](#rask145) | Warning (Error under `<RaskStrict>`) | An event reads a key the database has not produced yet |
-| [RASK146](#rask146) | Error | A trait the class cannot carry |
+| [RASK146](#rask146) | Error | A `Tenant` property the class cannot carry |
 | [RASK147](#rask147) | Warning (Error under `<RaskStrict>`) | The domain holds a bare `DateTime` |
 | [RASK149](#rask149) | Info | A constructor Rask does not need |
 | [RASK150](#rask150) | Warning | A required value object starts from a placeholder |
@@ -247,7 +247,7 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK230](#rask230) | Error | `IsNew` and `IsChanged(…)` are retired: the hooks say which save it is |
 | [RASK238](#rask238) | Error | An aggregate names a tenant's aggregate but belongs to no tenant |
 | [RASK239](#rask239) | Error · quick-fix | An entity's key is written by hand |
-| [RASK240](#rask240) | Error · quick-fix | The user is not `partial` |
+| [RASK240](#rask240) | Retired | Was: the user is not `partial`; the number stays unused |
 | [RASK241](#rask241) | Error · quick-fix | Route segment carries a constraint |
 | [RASK242](#rask242) | Error · quick-fix | Route or query name repeats the property's |
 | [RASK243](#rask243) | Error · quick-fix | A route is gone to by its own `Go()` |
@@ -260,7 +260,7 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK264](#rask264) | Error | A query or command reads a local |
 | [RASK265](#rask265) | Error | A query listens for what is not an event |
 | [RASK266](#rask266) | Error | An aggregate's editor drawn outside its list page's own code |
-| [RASK267](#rask267) | Error | A row whose `TenantId` is required is written inside `Tenant.None()` |
+| [RASK267](#rask267) | Error | A row whose `Tenant` is required is written inside `Tenant.None()` |
 | [RASK268](#rask268) | Error | A page over a list has an address outside the list's |
 | [RASK269](#rask269) | Error · quick-fix | Another aggregate's or its child's typed id stored by hand |
 | [RASK295](#rask295) | Error | A computed reference cannot be computed by the database |
@@ -295,7 +295,7 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK336](#rask336) | Error · quick-fix | A component field cannot move with the page (under `auto` only) |
 | [RASK349](#rask349) | Error · quick-fix | Rask.Cqrs is retired |
 | [RASK350](#rask350) | Warning | An `[OffThread]` method is taken as a delegate |
-| [RASK351](#rask351) | Error · quick-fix | A retired `IUpdatable` / `IDeletable` / `ISoftDeletes` marker, or a private factory |
+| [RASK351](#rask351) | Error · quick-fix | A retired `IUpdatable` / `IDeletable` / `ISoftDeletes` / `IBelongsTo<Tenant>` / `ITenant` / `IUser` marker, or a private factory |
 | [RASK352](#rask352) | Error | A draft names a member the aggregate does not store |
 | [RASK353](#rask353) | Error | A draft member's type does not map |
 | [RASK354](#rask354) | Error | A create draft leaves out a required stored member |
@@ -316,7 +316,7 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 **Retired, never recycled:** RASK005, RASK025, RASK027, RASK030, RASK032, RASK034, RASK042, RASK046, RASK047, RASK048,
 RASK049, RASK050, RASK054, RASK056, RASK057, RASK058, RASK059, RASK061, RASK062, RASK063, RASK064, RASK065, RASK066, RASK067, RASK068, RASK069, RASK070,
 RASK075, RASK076, RASK077, RASK078, RASK079, RASK080, RASK081, RASK082, RASK083, RASK086, RASK088, RASK091, RASK100, RASK102, RASK124, RASK125, RASK136, RASK137, RASK139, RASK144, RASK148, RASK170, RASK174, RASK175, RASK181, RASK182, RASK183, RASK189,
-RASK190, RASK200, RASK204, RASK206, RASK222, RASK223, RASK224, RASK280–RASK286 (Rask's own HTTP API layer, removed), RASK357
+RASK190, RASK200, RASK204, RASK206, RASK222, RASK223, RASK224, RASK240, RASK280–RASK286 (Rask's own HTTP API layer, removed), RASK357
 (folded into RASK351), the islands build's
 RASKISLAND001–019, the npm front-end build's RASKSPA001–005 and RASKSPA007, and the FluentValidation integration's
 RASKVAL001–002. Each guarded a mistake that can no
@@ -1505,21 +1505,21 @@ Ids that need no converter are not reported. Anything the provider already maps 
 
 **More than one user type** · Warning
 
-Rask ships no user class. The user type is the one aggregate in your project that says `IUser`, found at compile time:
-the build generates the account into it (RASK240) and names it to the accounts by a generated `[ModuleInitializer]` —
+Rask ships no user class. The user type is the one aggregate in your project that derives from `UserAggregate`, found at compile time:
+the build names it to the accounts by a generated `[ModuleInitializer]` —
 which is what lets `AddRaskAuth()` and `modelBuilder.AddRaskAuth()` take no type argument.
 
 That needs there to be *one*. With two, picking either would map one users table and silently strand the other,
 and the app would look wired until the first sign-in.
 
 ```csharp
-public sealed partial class User : Aggregate<UserId>, IUser { }
+public sealed class User : UserAggregate<UserId> { }
 
 // ✗ RASK074 — which of these is the user?
-public sealed partial class LegacyUser : Aggregate<Guid>, IUser { }
+public sealed partial class LegacyUser : UserAggregate<Guid> { }
 ```
 
-**Fix:** keep one. A second user-shaped type does not need `IUser` to be mapped — it is an aggregate like any other,
+**Fix:** keep one. A second user-shaped type does not need to derive from `UserAggregate` to be mapped — it is an aggregate like any other,
 and if it is genuinely a second account store it belongs behind its own `AddRaskAuth<TContext, TUser, TKey>()` call
 rather than the convention.
 
@@ -1966,8 +1966,9 @@ written through a method of the aggregate that holds it — a generated `Create`
 ([link tables and child rows on the form](domain.md#link-tables-and-child-rows-on-the-form)):
 
 ```csharp
-public sealed class Report : Aggregate<int>, IBelongsTo<Tenant>
+public sealed class Report : Aggregate<int>
 {
+    public BelongsTo<Tenant> Tenant { get; }
     private readonly List<ReportColumn> _layout = [];
 
     public IReadOnlyList<ReportColumn> Layout => _layout;
@@ -2106,7 +2107,7 @@ read becomes nullable (`VehicleId?`); where a call site needs the id, prove the 
 
 ## RASK351
 
-**A retired `IUpdatable` / `IDeletable` / `ISoftDeletes` marker, or a private factory** · Error · quick-fix
+**A retired `IUpdatable` / `IDeletable` / `ISoftDeletes` / `IBelongsTo<Tenant>` / `ITenant` / `IUser` marker, or a private factory** · Error · quick-fix
 
 `IUpdatable`, `IDeletable`, `IDeletes` and `ISoftDeletes` are gone. They bind to nothing now (matched by name, so an old
 class still parses), and an aggregate opens each operation with a public one-liner over the base's protected member —
@@ -2117,6 +2118,21 @@ list, on a root or a child, and for a `private static` factory: a public `Create
 private method that returns the aggregate, which used to get a generated entry of its name, gets none now (one id for
 every retired shape, so one Fix-all pass moves an app; it was RASK357). A private builder the opener calls itself —
 `Create<Supply>(() => Built(note))` — is a helper and is not flagged.
+
+The tenant and user markers are gone the same way. A row declares its tenant with a property, `public BelongsTo<Tenant> Tenant { get; }`
+— get-only, because Rask writes it — and the app's tenant and user derive from a base: `TenantAggregate<TKey>` for the tenant,
+`UserAggregate<TKey>` for the user. `IBelongsTo<Tenant>`, `ITenant` and `IUser` are reported in a base list; the shapes are
+the same ones, so one Fix-all pass moves them with the rest (it also reports a `Tenant` property with a setter as [RASK194](#rask194)).
+
+```csharp
+public sealed class Tenant : Aggregate<Guid>, ITenant { }                              // ⛔ RASK351
+public sealed class Invoice : Aggregate<Guid>, IBelongsTo<Tenant> { public Guid? TenantId { get; private set; } }   // ⛔ RASK351
+public sealed class User : Aggregate<UserId>, IUser { }                                // ⛔ RASK351
+
+public sealed class Tenant : TenantAggregate<Guid> { }                                 // ✓
+public sealed class Invoice : Aggregate<Guid> { public BelongsTo<Tenant> Tenant { get; } }   // ✓ column TenantId, NOT NULL
+public sealed class User : UserAggregate<UserId> { public BelongsTo<Tenant>? Tenant { get; } }   // ✓ an admin has no tenant
+```
 
 ```csharp
 public sealed class Product : Aggregate<Guid>, IUpdatable, IDeletable                  // ⛔ RASK351
@@ -2148,6 +2164,14 @@ added where a request opener is written. The fix archives rather than deletes, s
 rename the `DeletedAt` column to `ArchivedAt` in the migration (`rask db add`), and rows deleted before are archived, still
 hidden. A call site of `X.Delete(…)` on a former soft-deleting aggregate no longer compiles: it is `X.Archive(…)` now, or
 open a real `Delete`.
+
+For the tenant: `IBelongsTo<Tenant>` becomes `public BelongsTo<Tenant> Tenant { get; }` (non-null, a `NOT NULL` column), the declared
+`TenantId` property is removed, and the class's own `Configure` is rewritten to match — `x.TenantId` becomes `x.Tenant`,
+`HasOne<Tenant>().WithMany().HasForeignKey(x => x.TenantId)` becomes `Reference(x => x.Tenant)`. A use in another file is
+the app's to fix: `x.Tenant.Id` reads it, `Where(x => x.Tenant == id)` queries it. `ITenant` and `IUser` become the bases. A
+table whose column was nullable and stays so is `BelongsTo<Tenant>?`; tightening a nullable `Tenant` to non-null makes a
+migration that alters `TenantId` to `NOT NULL`, and it fails on a table that still has `NULL` rows — check first:
+`SELECT COUNT(*) FROM <table> WHERE TenantId IS NULL`.
 
 A private factory becomes the public opener: `public`, `Task<X>` as the return type, and the body wrapped in the base
 `Create<X>(() => …)` (`async () => …` where it awaits); an `[Authorize]` on it stays, where it guards the entry, and a
@@ -2735,22 +2759,22 @@ The relationship configured on 'Note.Owner' gets no navigation on 'NoteRead': 'U
 
 ## RASK113
 
-**More than one aggregate says `ITenant` or `IUser`** · Error
+**More than one aggregate derives from `TenantAggregate` or `UserAggregate`** · Error
 
-`Tenant.Current` and `User.Current` are found from the aggregate that says `ITenant` or `IUser`, which needs there to be
+`Tenant.Current` and `User.Current` are found from the aggregate that derives from `TenantAggregate` or `UserAggregate`, which needs there to be
 one, and typed as its read face ([your tenant row](multi-tenancy.md#your-tenant-row-tenantcurrent)). With two, either
 answer would be a guess at which row the work is for, so nothing is generated and the build stops.
 
 ```csharp
-public sealed class Tenant : Aggregate<int>, ITenant { }    // ✗ RASK113
-public sealed class Partner : Aggregate<int>, ITenant { }   // ✗ RASK113
+public sealed class Tenant : TenantAggregate<int> { }    // ✗ RASK113
+public sealed class Partner : TenantAggregate<int> { }   // ✗ RASK113
 ```
 
 ```text
-'global::Shop.Partner' and 'global::Shop.Tenant' both say ITenant, so Rask cannot tell which one is this app's tenant, and neither gets a generated Tenant.Current. Say ITenant on one of them.
+'global::Shop.Partner' and 'global::Shop.Tenant' both derive from TenantAggregate, so Rask cannot tell which one is this app's tenant, and neither gets a generated Tenant.Current. Derive only one of them from TenantAggregate.
 ```
 
-**Fix:** keep the interface on the aggregate that IS the tenant.
+**Fix:** keep the base on the aggregate that IS the tenant.
 
 ## RASK114
 
@@ -2759,50 +2783,47 @@ public sealed class Partner : Aggregate<int>, ITenant { }   // ✗ RASK113
 The framework carries the current tenant and user as a `Guid` and reads the row back by the key that `Guid` stands for:
 a `Guid`, a `string` holding one, the `int` or `long` it carries (`Tenant.Use(42)`), or a typed id holding a `Guid`, an
 `int` or a `long` (`Aggregate<TenantId>`). The marked type must be an aggregate with one such key. The tenant's key must
-also be the one its tables keep in `TenantId` — a table that says `IBelongsTo<Tenant>` keeps the tenant's key, so this is
-a `TenantId` the table declares in another type: a `Guid` (or `string`) tenant for `Guid?` columns, the same number type
-for number columns, the same typed id for a typed tenant (`TenantId? TenantId`) — or a filter and the row would name
+also be the one its tables keep in `TenantId` — a table with a `Tenant` property keeps the tenant's key, so this is
+a `TenantId` a child declares of its own in another type: a `Guid` (or `string`) tenant for `Guid?` columns, the same number type
+for number columns, the same typed id for a typed tenant — or a filter and the row would name
 different tenants.
 
 ```csharp
-public sealed class Tenant : Aggregate<Guid>, ITenant { }                         // ✗ RASK114
-public sealed class Invoice : Aggregate<int>, IBelongsTo<Tenant>
+public sealed class Tenant : TenantAggregate<Guid> { }                         // ✗ RASK114
+public sealed class Invoice : Aggregate<int>
 {
-    public int? TenantId { get; private set; }                                    //   keeps its tenant as int
+    public BelongsTo<Tenant> Tenant { get; }
+    public IReadOnlyList<Line> Lines => _lines;      // Line keeps its root's tenant as an int TenantId of its own
 }
 ```
 
 ```text
-'Tenant' says ITenant, but its key is Guid and 'Invoice' keeps its tenant as int; give the tenant the key its tables keep, or the tables the tenant's
+'Tenant' derives from TenantAggregate, but its key is Guid and 'Invoice' keeps its tenant as int; give the tenant the key its tables keep, or the tables the tenant's
 ```
 
-A typed tenant holds its tables to the id itself, so a `Guid? TenantId` beside it is the same error:
+A typed tenant holds a child's own `TenantId` to the id itself, so a `Guid? TenantId` beside it is the same error.
 
-```text
-'Tenant' says ITenant, but its key is TenantId and 'Invoice' keeps its tenant as Guid; give the tables the tenant's key: TenantId? TenantId, or leave it to IBelongsTo<Tenant>
-```
-
-**Fix:** key the tenant like its tables (`Aggregate<int>` here), or declare the tables' `TenantId` in the tenant's key —
-or leave it out, and `IBelongsTo<Tenant>` gives them the tenant's.
+**Fix:** key the tenant like its tables, or declare the child's `TenantId` in the tenant's key — or leave it out: the
+`Tenant` property gives the table the tenant's own key.
 
 ## RASK115
 
 **Tenant-scoped tables and no tenant aggregate** · Warning
 
-A project with tables that belong to a tenant (`IBelongsTo<Tenant>`) and no aggregate that says `ITenant` has no
-`Tenant.Current`. `Tenant.Current` is the app's own tenant row, generated once one aggregate says `ITenant`; the
+A project with tables that belong to a tenant (a `Tenant` property) and no aggregate that derives from `TenantAggregate` has no
+`Tenant.Current`. `Tenant.Current` is the app's own tenant row, generated once one aggregate derives from `TenantAggregate`; the
 framework's own readers keep the tenant's `Guid`, and an app reads the row.
 
 ```csharp
 public sealed class Tenant : Aggregate<int> { }
-public sealed class Invoice : Aggregate<int>, IBelongsTo<Tenant> { }   // ⚠ RASK115
+public sealed class Invoice : Aggregate<int> { public BelongsTo<Tenant> Tenant { get; } }   // ⚠ RASK115
 ```
 
 ```text
-'Invoice' says IBelongsTo<Tenant>, but no aggregate in this project says ITenant, so there is no Tenant.Current. Say it on the tenant aggregate: public sealed class Tenant : Aggregate<…>, ITenant.
+'Invoice' declares a Tenant property, but no aggregate in this project derives from TenantAggregate, so there is no Tenant.Current. Derive the tenant aggregate from the base: public sealed class Tenant : TenantAggregate<…>.
 ```
 
-**Fix:** say `ITenant` on the tenant aggregate. A project whose tenant lives in another assembly (a feature library)
+**Fix:** derive from `TenantAggregate` on the tenant aggregate. A project whose tenant lives in another assembly (a feature library)
 silences it with `<NoWarn>$(NoWarn);RASK115</NoWarn>`.
 
 ## RASK116
@@ -3230,7 +3251,7 @@ fix answers [RASK369](#rask369).
 signed-in user's — is told to take a [strongly-typed id](domain.md#strongly-typed-ids) instead, and the quick-fix is
 not offered: `public readonly partial record struct AccountId(Guid Value);`, held as `public AccountId? Account { get;
 private set; }` and made with `new AccountId(id)`. A typed id over the key of an aggregate keyed by a bare `Guid` —
-a `User : Aggregate<Guid>, IUser` — is how another aggregate names it.
+a `User : UserAggregate<Guid>` — is how another aggregate names it.
 
 To keep a bare value on purpose, set `dotnet_diagnostic.RASK130.severity = none` for the file or the project.
 
@@ -3514,27 +3535,27 @@ the row is stored, or names the row by something the code already holds.
 
 ## RASK146
 
-**A trait the class cannot carry** · Error
+**A `Tenant` property the class cannot carry** · Error
 
-A trait is a marker interface on the class, read like a sentence — `Company : Aggregate<CompanyId>, IBelongsTo<Tenant>`
-— and the build reads it. The compiler takes any interface on any class, so the shapes the old
-type-argument traits refused (`Entity<TId, Versioned>` did not compile) are this error:
+A trait is what the class declares — the stamps, `ArchivedAt`, and the tenant, `public BelongsTo<Tenant> Tenant { get; }` — and the build reads it.
+The compiler takes any member on any class, so the shapes the old type-argument traits refused (`Entity<TId, Versioned>` did not
+compile) are this error:
 
-- an aggregate root's trait on a child entity: `IBelongsTo<T>` (a child declares the stamps it keeps, may declare an
+- a `Tenant` property on a child entity (a child declares the stamps it keeps, may declare an
   `ArchivedAt`, and belongs to its root's tenant);
-- `IBelongsTo<T>` naming an aggregate other than the one that says `ITenant`.
+- a `Tenant` property naming an aggregate that is not the app's tenant, the one that derives from `TenantAggregate`.
 
 ```csharp
-public sealed class Tenant : Aggregate<int>, ITenant { }
+public sealed class Tenant : TenantAggregate<int> { }
 public sealed class Branch : Aggregate<int> { }
-public sealed class Invoice : Aggregate<int>, IBelongsTo<Branch> { }   // ✗ RASK146
+public sealed class Invoice : Aggregate<int> { public BelongsTo<Branch> Tenant { get; } }   // ✗ RASK146
 ```
 
 ```text
-'Invoice' says IBelongsTo<Branch>, but 'Tenant' is the app's tenant, the aggregate that says ITenant; say IBelongsTo<Tenant>
+'Invoice' names 'Branch' as its Tenant, but 'Tenant' is the app's tenant, the aggregate that derives from TenantAggregate; declare BelongsTo<Tenant> Tenant
 ```
 
-**Fix:** say the trait where it belongs — on the aggregate, once, and `IBelongsTo<T>` of the app's tenant.
+**Fix:** declare it where it belongs — on the aggregate root, once, as `BelongsTo<Tenant>` of the app's tenant.
 
 ## RASK147
 
@@ -4331,7 +4352,7 @@ on, or the last step of a statement):
 | `ValueGeneratedNever()` | on the `Id` of an entity keyed by a `Guid`, a `string`, or a typed id over one — Rask leaves such a key to the entity | an `int`/`long` key or a typed id over one (Rask makes those identity columns); a default, generator or identity stated in the same method |
 | `IsConcurrencyToken()` | on an aggregate's `Version` (every aggregate has one) | any other property |
 | `HasConversion(v => v.Value, v => new X(v))` | the property is a typed id or a one-value value object (`Text`, `Number`, `Integer`, `Value`) | another conversion; a nullable typed id; a moment, a day or a secret, which Rask stores its own way; a comparer passed with it |
-| `HasIndex(x => x.TenantId)` / `HasIndex("TenantId")` | a whole statement, on an aggregate that says `IBelongsTo<T>` — Rask [indexes every tenant's aggregate by its tenant](multi-tenancy.md#every-tenant-table-is-indexed-by-its-tenant), under the same name | a chain going on (`.IsUnique()`, `.HasFilter(…)`, `.HasDatabaseName(…)`) or a named index (`HasIndex(x => x.TenantId, "…")`); another index or key of the same method, or an `[Index]` on the class, that starts with `TenantId` — Rask counts that one and adds nothing, so the line is the only index over the tenant alone; a child |
+| `HasIndex(x => x.TenantId)` / `HasIndex("TenantId")` | a whole statement, on an aggregate with a `Tenant` property — Rask [indexes every tenant's aggregate by its tenant](multi-tenancy.md#every-tenant-table-is-indexed-by-its-tenant), under the same name | a chain going on (`.IsUnique()`, `.HasFilter(…)`, `.HasDatabaseName(…)`) or a named index (`HasIndex(x => x.TenantId, "…")`); another index or key of the same method, or an `[Index]` on the class, that starts with `TenantId` — Rask counts that one and adds nothing, so the line is the only index over the tenant alone; a child |
 | `HasIndex(x => x.Vehicle)` | a whole statement, over a `BelongsTo` of the entity — Rask [indexes every reference's column](domain.md#another-aggregate-belongsto), with or without EF Core's `ForeignKeyIndexConvention`, under the same name | a chain going on (`.IsUnique()`, `.HasFilter(…)`, `.HasDatabaseName(…)`) or a named index; another index or key of the same method, or an `[Index]` on the class, that starts with the reference — Rask counts that one and adds nothing; a computed reference (`Pistol => ModifiedPistol ?? OriginalPistol`), which is no foreign key |
 
 A relationship line — `b.HasOne<Tank>().WithMany().HasForeignKey(x => x.TankId)` — is **not** reported: Rask infers the
@@ -4395,7 +4416,8 @@ when:
 - the class is no entity, is generic, or is nested where generated code cannot see it;
 - the target is no entity — an aggregate, or a child of another aggregate ([a child of another
   aggregate](domain.md#a-child-of-another-aggregate)), is what a reference names;
-- the target is the tenant, which `IBelongsTo<Tenant>` keeps;
+- the target is the tenant and the reference is not the row's `Tenant` property, which Rask keeps itself;
+- the tenant reference has a setter: **Rask writes the row's tenant**, so declare it get-only (`public BelongsTo<Tenant> Tenant { get; }`);
 - a child refers to the root that holds it, or an aggregate to a child it holds itself — each reaches the other already;
 - the entity already has a member named like the column (`VehicleId`) — remove it, the `BelongsTo` is mapped to that column.
 
@@ -5000,7 +5022,7 @@ use: nothing of a row that goes changes.
 
 **An aggregate names a tenant's aggregate but belongs to no tenant** · Error
 
-Tenant ownership is `IBelongsTo<Tenant>` on the aggregate, and only there: its children belong to the same tenant at
+Tenant ownership is the `Tenant` property on the aggregate, and only there: its children belong to the same tenant at
 any depth, and an aggregate that says nothing is shared by every tenant
 ([multi-tenancy.md](multi-tenancy.md#an-aggregate-that-names-a-tenants-row-belongs-to-the-tenant)). An aggregate that
 names a tenant-owned aggregate — its typed id, a `BelongsTo<T>` of it, or a key named `{T}Id` of its key type, on the
@@ -5008,7 +5030,7 @@ aggregate itself or on one of its children — would be shared by every tenant w
 `HasMany` of another aggregate's rows is not a reference: those rows name this one.
 
 ```csharp
-public sealed class Supply : Aggregate<SupplyId>, IBelongsTo<Tenant> { … }
+public sealed class Supply : Aggregate<SupplyId> { public BelongsTo<Tenant> Tenant { get; } … }
 
 public sealed class Distribution : Aggregate<DistributionId>          // ⛔ RASK238
 {
@@ -5016,15 +5038,16 @@ public sealed class Distribution : Aggregate<DistributionId>          // ⛔ RAS
 }
 ```
 
-> 'Distribution' names 'Supply' (Supply), which belongs to a tenant, but 'Distribution' says no IBelongsTo<Tenant>:
-> unmarked, it is shared by every tenant. Say IBelongsTo<Tenant> on 'Distribution'.
+> 'Distribution' names 'Supply' (Supply), which belongs to a tenant, but 'Distribution' declares no Tenant property:
+> without one, it is shared by every tenant. Declare BelongsTo<Tenant> Tenant on 'Distribution'.
 
-**Fix:** say the tenant on the aggregate (**quick-fix available**, Fix all included) — it gets its own `TenantId`,
+**Fix:** declare the tenant on the aggregate (**quick-fix available**, Fix all included: it inserts the property) — Rask writes it,
 stamped, filtered and checked against the reference at the save like any tenant's row:
 
 ```csharp
-public sealed class Distribution : Aggregate<DistributionId>, IBelongsTo<Tenant>   // ✓
+public sealed class Distribution : Aggregate<DistributionId>   // ✓
 {
+    public BelongsTo<Tenant> Tenant { get; }
     public BelongsTo<Supply> Supply { get; private set; }
 }
 ```
@@ -5061,23 +5084,11 @@ caller's, and are not reported.
 
 ## RASK240
 
-**The user is not `partial`** · Error · quick-fix
+**Retired** — the number stays unused.
 
-In an app that signs people in with Rask.Auth, the aggregate that says `IUser` is the account, and the build generates
-what signing in needs into it: `Email`, `Password` (its `PasswordHash`, which app code can neither make nor read),
-`EmailConfirmedAt`, `PasswordChangedAt`, `Roles`, `IsInRole` / `GrantRole` / `RevokeRole`, and its timestamps, version
-and delete. They go into a `partial` declaration of the user's own, so the user has to be declared `partial`.
-
-```csharp
-public sealed class User : Aggregate<UserId>, IUser { }          // ⛔ RASK240
-public sealed partial class User : Aggregate<UserId>, IUser { }  // ✓
-```
-
-The columns are those the former `Authenticatable` base class had — `PasswordHash` included — so a users table made
-under it needs no migration. A user keyed by an `int` or a `long` (or a typed id over one) is an account too, and is
-numbered by the store.
-
-**Fix:** add `partial`. The quick-fix does.
+It reported a user that was not `partial`. The user derives from `UserAggregate<TKey>`, which carries the account's
+members — `Email`, `Password`, `EmailConfirmedAt`, `PasswordChangedAt`, `Roles`, `GrantRole` — so nothing is generated
+into the user and it need not be `partial`.
 
 ## RASK241
 
@@ -5318,17 +5329,17 @@ See [the editor over its list](ui-kit.md#the-editor-over-its-list).
 
 ## RASK267
 
-**A row whose `TenantId` is required is written inside `Tenant.None()`** · Error
+**A row whose `Tenant` is required is written inside `Tenant.None()`** · Error
 
-Inside `Tenant.None()` a new row of a tenant's table keeps a `NULL` `TenantId`: it belongs to no tenant, as an
-administrator does ([multi-tenancy.md](multi-tenancy.md#a-row-of-no-tenant-tenantnone)). An aggregate whose `TenantId`
-is required — `IsRequired()` in its `Configure`, `[Required]` on the property, or a `TenantId` declared not nullable —
+Inside `Tenant.None()` a new row of a tenant's table keeps no tenant (a `NULL` `TenantId`): it belongs to no tenant, as an
+administrator does ([multi-tenancy.md](multi-tenancy.md#a-row-of-no-tenant-tenantnone)). An aggregate whose `Tenant`
+is required — `BelongsTo<Tenant>` without the `?`, or `IsRequired()` in its `Configure` —
 cannot hold that row, so its write is reported where it is made: the factory's entry (`Driver.Create(…)`),
 `Driver.Create(driver)` and `driver.Save()`, inside a `using (Tenant.None())` block or after `using var _ =
 Tenant.None();`, with no nearer `Tenant.Use(id)` or `Tenant.Across()` between them.
 
 ```csharp
-public static void Configure(EntityTypeBuilder<Driver> b) => b.Property(d => d.TenantId).IsRequired();
+public static void Configure(EntityTypeBuilder<Driver> b) => b.Property(d => d.Tenant).IsRequired();
 
 using (Tenant.None())
 {
@@ -5337,14 +5348,14 @@ using (Tenant.None())
 ```
 
 ```text
-'Driver' is written inside Tenant.None(), which gives a new row no tenant, and its TenantId is required (IsRequired() in its Configure) — open Tenant.Use(id) around the write, or leave TenantId optional when a row of no tenant is one it holds
+'Driver' is written inside Tenant.None(), which gives a new row no tenant, and its Tenant is required (BelongsTo<Tenant> without the ?) — open Tenant.Use(id) around the write, or make Tenant optional (BelongsTo<Tenant>?) when a row of no tenant is one it holds
 ```
 
 What the build cannot see — a write in a method the block calls, a `Configure` in a class of its own — is refused at
 run time with an `InvalidOperationException` saying the same.
 
 **Fix:** open the tenant the row belongs to (`Tenant.Use(id)`), or — when a row of no tenant is one the table holds —
-leave `TenantId` optional.
+make `Tenant` optional (`BelongsTo<Tenant>?`).
 
 ## RASK268
 
@@ -5402,7 +5413,7 @@ public sealed class Fueling : Aggregate<FuelingId>
 'Fueling.PistolId' stores the id of the child entity 'Pistol' — store a reference to another aggregate, or to a child of one, as BelongsTo<Pistol>: declare 'public BelongsTo<Pistol> Pistol { get; private set; }'
 ```
 
-Not reported for the row's own `Id`, a part of a key of several columns, the tenant's (`IBelongsTo<Tenant>` keeps it), a
+Not reported for the row's own `Id`, a part of a key of several columns, the tenant's (the `Tenant` property keeps it), a
 child's id of the root that holds it, an aggregate's id of a child it holds itself (each reaches the other already —
 [RASK194](#rask194) refuses a `BelongsTo` there), an id inside a value object, a computed, `[NotMapped]`, static or
 non-public property, a request, a row or a read face (none is an entity), a parameter or a local.
@@ -5765,7 +5776,7 @@ is a part, derive it from `Entity<TId>`. For many of another aggregate, keep a l
 
 **A unique value's or exclusive range's type arguments do not say its key** · Error
 
-A value object saying `Unique<…>` of itself is unique within what its type arguments name (none: every tenant): the tenant (`Tenant`, the type the aggregate's `IBelongsTo<Tenant>` names, or any `ITenant`),
+A value object saying `Unique<…>` of itself is unique within what its type arguments name (none: every tenant): the tenant (`Tenant`, the type aggregate's `Tenant` property names, or any `TenantAggregate`),
 and an aggregate the row belongs to or refers to — its one `BelongsTo<X>`, its parent, or its `XId`. Reported when:
 
 - the value is not one column — a value object of several values, a `Moment`, an entity;
@@ -5774,8 +5785,9 @@ and an aggregate the row belongs to or refers to — its one `BelongsTo<X>`, its
   ambiguous — or not at all.
 
 ```csharp
-public sealed class Invoice : Aggregate<InvoiceId>, IBelongsTo<Tenant>
+public sealed class Invoice : Aggregate<InvoiceId>
 {
+    public BelongsTo<Tenant> Tenant { get; }
     public BelongsTo<Provider> Seller { get; private set; }
     public BelongsTo<Provider> Buyer { get; private set; }
     public InvoiceNumber Number { get; private set; }   // ❌ RASK323: InvoiceNumber says Unique<Provider, Tenant>, the row names two Providers
@@ -5794,8 +5806,9 @@ the row holds it twice:
 ```csharp
 public sealed partial record ChipPeriod(DateTime From, DateTime? To) : Range(From, To), Exclusive<ChipCode, Tenant>;
 
-public sealed class Chip : Aggregate<ChipId>, IBelongsTo<Tenant>
+public sealed class Chip : Aggregate<ChipId>
 {
+    public BelongsTo<Tenant> Tenant { get; }
     public ChipCode Code { get; private set; }
     public ChipCode Replaces { get; private set; }     // ❌ RASK323: ChipCode is held twice
     public ChipPeriod Period { get; private set; }
@@ -5847,7 +5860,7 @@ name, and a save that breaks it is refused under the field, in the reader's lang
 
 ```csharp
 public DriverName Name { get; private set; }
-b.HasIndex(x => new { x.Name, x.TenantId }).IsUnique();   // ⚠ RASK325
+b.HasIndex(x => new { x.Name, x.Tenant }).IsUnique();   // ⚠ RASK325
 ```
 
 **Fix:** say `Unique<…>` on the value object (**quick-fix available** for an index over one property, and the tenant,
@@ -5878,8 +5891,9 @@ any other entity (its `When` reads another entity than the one holding it), its 
 ```csharp
 public sealed partial record LiveCompany(int Value) : Integer(Value), Unique<Tenant>, UniqueWhen<QueuedFile> { … }
 
-public sealed class Upload : Aggregate<UploadId>, IBelongsTo<Tenant>
+public sealed class Upload : Aggregate<UploadId>
 {
+    public BelongsTo<Tenant> Tenant { get; }
     public LiveCompany Company { get; private set; }   // ❌ RASK327: LiveCompany's When reads QueuedFile
 }
 ```

@@ -287,8 +287,9 @@ apply only to an id nothing is configured on. (Laravel's `belongsTo(Category::cl
 `belongs_to :x, class_name:, foreign_key:` work the same way.)
 
 ```csharp
-public sealed class Product : Aggregate<int>, IBelongsTo<Tenant>
+public sealed class Product : Aggregate<int>
 {
+    public BelongsTo<Tenant> Tenant { get; }
     public int? ProductCategoryId { get; private set; }
     public int? ForeignTaxProductCategoryId { get; private set; }
 
@@ -373,7 +374,7 @@ behind it, and an aggregate holds ids, not navigations.
 
 The collection is an `IReadOnlyList<DistributionRead>`, and it exists exactly when the navigation it mirrors does,
 inferred by the same rules. **Its rows go through their own filters**: an archived distribution is not in it, and
-when the referencing aggregate says `IBelongsTo<Tenant>`, only the current tenant's rows are, even if the target is shared by
+when the referencing aggregate declares `BelongsTo<Tenant> Tenant`, only the current tenant's rows are, even if the target is shared by
 every tenant. The target keeps its own filters too, so another tenant's fueling and the rows pointing at it never
 appear. A name the target's face already uses — a column, a navigation, a child collection — or one that two ids
 would both claim with no words of their own to tell them apart gets no collection and a
@@ -785,9 +786,9 @@ public sealed class Product : Aggregate<Guid>
 
 | Member | What it answers |
 |---|---|
-| `User.Current` | the signed-in user's own row — your `User`'s read face (`UserRead?`) — or `null` when the work is for nobody, once your user aggregate says `IUser` (below) |
+| `User.Current` | the signed-in user's own row — your `User`'s read face (`UserRead?`) — or `null` when the work is for nobody, once your user aggregate derives from `UserAggregate` (below) |
 | `User.Current?.Id` | the signed-in user's id, in your user's key — its typed id (`UserId`, as `rask new` writes it), a `Guid`, or its own number ([`int` / `long`](#an-app-whose-users-are-numbered)) |
-| `Tenant.Current` | the tenant's own row, once your tenant aggregate says `ITenant` — see [your tenant row](multi-tenancy.md#your-tenant-row-tenantcurrent) |
+| `Tenant.Current` | the tenant's own row, once your tenant aggregate derives from `TenantAggregate` — see [your tenant row](multi-tenancy.md#your-tenant-row-tenantcurrent) |
 | `Current.Principal` | the session's or request's `ClaimsPrincipal` — roles, email, any claim |
 | `Current.Claim(type)` | the value of the principal's first `type` claim (`string?`), or `null` when it has none or nobody is signed in |
 | `Current.IsInRole(role)` | whether the signed-in user holds `role`; `false` when nobody is signed in |
@@ -801,11 +802,11 @@ job row records `UserId` and the runner re-enters it. Anywhere else (a hosted se
 signed-in one.
 
 **The user's own row is `User.Current`.** Say which aggregate is your user — `rask new`'s
-`public sealed partial class User : Aggregate<UserId>, IUser` already does — and the build generates `User.Current` (its read face,
+`public sealed class User : UserAggregate<UserId>` already does — and the build generates `User.Current` (its read face,
 `UserRead?`) on that type — `Member.Current` for the one below:
 
 ```csharp
-public sealed class Member : Aggregate<Guid>, IUser { … }   // an app that keeps its users itself
+public sealed class Member : UserAggregate<Guid> { … }   // an app that keeps its users itself
 
 var greeting = $"Hello, {Member.Current!.DisplayName}";
 ```
@@ -815,7 +816,7 @@ job starts, and held per user for the process (per database: two apps or test da
 share a row) — a save of the user drops it, and another server sees the change
 within 60 seconds. A signed-in user whose row is gone throws rather than reading as nobody — a deleted user's
 sign-in should end with them. It is read-only — to change the user, load the aggregate:
-`var me = await User.Find(User.Current!.Id);`. Two aggregates that say `IUser` are
+`var me = await User.Find(User.Current!.Id);`. Two aggregates that derive from `UserAggregate` are
 [RASK113](diagnostics.md#rask113).
 
 Inside a component, inject `IUserProvider` as before — it also raises `Changed` so the UI re-renders on sign-in.
@@ -824,13 +825,13 @@ Inside a component, inject `IUserProvider` as before — it also raises `Changed
 ### An app whose users are numbered
 
 Users keyed by an `int` or a `long` — an app that kept its own users table long before Rask — need no new line:
-the key on the aggregate that says `IUser` is the declaration, and `User.Current?.Id` is that number.
+the key on the aggregate that derives from `UserAggregate` is the declaration, and `User.Current?.Id` is that number.
 
 ```csharp
-public sealed class User : Aggregate<int>, IBelongsTo<Tenant>, IUser { … }
+public sealed class User : UserAggregate<int> { public BelongsTo<Tenant>? Tenant { get; } … }
 ```
 
-| Member | With `User : Aggregate<int>, IUser` |
+| Member | With `User : UserAggregate<int>` |
 |---|---|
 | `User.Current?.Id` | `int?` — the signed-in user's number, or `null` for nobody |
 | `User.Current!.Id` | `int`, or a throw when nobody is signed in |
@@ -856,7 +857,7 @@ user is the account itself — declared `partial`, signed in by Rask, the claim 
 ([a users table numbered by the store](authentication.md#a-users-table-numbered-by-the-store)).
 
 `User.Current` reads the user's row across tenants: it is found by the user's own key, so an administrator working
-in another tenant (`Tenant.Use(other)`) is still themselves, even when the users table says `IBelongsTo<Tenant>`.
+in another tenant (`Tenant.Use(other)`) is still themselves, even when the users table declares `BelongsTo<Tenant> Tenant`.
 
 The generated `Current.UseUser(12)` lives in the global namespace, which C# searches before the namespaces a file
 imports — so it wins over Rask.Data's `Guid?` one wherever `using Rask.Data;` sits at the top of the file, the placement every
@@ -867,7 +868,7 @@ Rask template enforces. A `using` written *inside* a namespace is searched first
 One trait partitions a table by tenant. Opt-in, so a table that does not name it is one table for everybody:
 
 ```csharp
-public sealed class Invoice : Aggregate<Guid>, IBelongsTo<Tenant> { public Moment CreatedAt { get; } }
+public sealed class Invoice : Aggregate<Guid> { public BelongsTo<Tenant> Tenant { get; } public Moment CreatedAt { get; } }
 
 var invoices = await Invoice.OrderByDescending(i => i.CreatedAt).Take(20);   // this tenant's
 ```
@@ -875,10 +876,9 @@ var invoices = await Invoice.OrderByDescending(i => i.CreatedAt).Take(20);   // 
 That gives the table a `TenantId` column, a query filter no read can compose away and an index over `TenantId`
 when none of its own [starts with it](multi-tenancy.md#every-tenant-table-is-indexed-by-its-tenant). Its other
 indexes are [what you write](multi-tenancy.md#an-index-is-what-you-write): a unique one is a value object that says [`Unique<Tenant>`](#unique-values) (`Unique`, with no tenant, is unique across every tenant, like a sign-in name),
-and any other names `TenantId` or leaves it out as you write it. The column is a shadow one; an aggregate that reads its tenant declares
-`public Guid? TenantId { get; private set; }` — or `int?` / `long?` where tenants are numbered, and the declared
-type is then the column's; a table of an `int` or `long` tenant gets a numbered shadow column without declaring
-one, and a declared `TenantId` must match it. The tenant is the signed-in user's — it rides on the principal as the `rask:tenant`
+and any other names the tenant (`x.Tenant`) or leaves it out as you write it. The `Tenant` property is the column: an aggregate
+declares no `TenantId` beside it, reads the tenant as `row.Tenant.Id`, and a table of an `int` or `long` tenant gets a numbered column
+without saying so. The tenant is the signed-in user's — it rides on the principal as the `rask:tenant`
 claim — or whatever a resolver you register returns (`services.AddRaskTenant(sp => …)`), asked once by a request
 and [at every event by a live page](multi-tenancy.md#from-the-request-a-resolver), so the read above
 filters with nothing passed to it and a page follows its user into the tenant they chose; `Tenant.Use(id)` and `Tenant.Across()` say otherwise explicitly.
@@ -940,8 +940,9 @@ What a column says of itself goes where C# already says it: the property's initi
 rare things (an index over several members, `HasData`, `Computed`, `Numbered`, an operation's roles):
 
 ```csharp
-public sealed class Tank : Aggregate<TankId>, IBelongsTo<Partner>
+public sealed class Tank : Aggregate<TankId>
 {
+    public BelongsTo<Partner> Tenant { get; }
     public TankCapacity Size { get; private set; } = TankCapacity.Create(10000);   // column DEFAULT 10000
     public DateTime OpenedAt { get; private set; } = Clock.Now.UtcDateTime;        // the database's own UTC clock
     public BelongsTo<Site> Site { get; private set; }
@@ -1259,13 +1260,15 @@ give it a value object first.
 public sealed partial record LicensePlate(string Value) : Text(Value, MaxLength: 20), Unique<Tenant>;   // unique per tenant, wherever held
 public sealed partial record UserName(string Value) : Text(Value, MaxLength: 60), Unique;               // across every tenant
 
-public sealed class Vehicle : Aggregate<VehicleId>, IBelongsTo<Tenant>
+public sealed class Vehicle : Aggregate<VehicleId>
 {
+    public BelongsTo<Tenant> Tenant { get; }
     public LicensePlate Plate { get; private set; }               // one index over (TenantId, Plate)
 }
 
-public sealed class Driver : Aggregate<DriverId>, IBelongsTo<Tenant>
+public sealed class Driver : Aggregate<DriverId>
 {
+    public BelongsTo<Tenant> Tenant { get; }
     public UserName Login { get; private set; }                   // one index over Login alone
 }
 
@@ -1284,7 +1287,7 @@ argument means global.
 
 | Type arguments | The index is over |
 |---|---|
-| `Unique<Tenant>` | the column and the tenant. `Tenant` is the type the aggregate's `IBelongsTo<Tenant>` names, or any `ITenant` |
+| `Unique<Tenant>` | the column and the tenant. `Tenant` is the type aggregate's `Tenant` property names, or any `TenantAggregate` |
 | `Unique` | the column alone: unique across every tenant — a sign-in name. It takes no reason string and raises no warning |
 | `Unique<Pump>` (`record PistolNumber(int Value) : Integer(Value), Unique<Pump>;`) on a child of the aggregate `Pump` | the column and the parent: unique within one pump. Among the rows of one save the later row is refused, as a stored one would be |
 | `Unique<Provider, Country, Tenant>` | the column and the `Provider` and `Country` the row refers to — the entity's one `BelongsTo<Provider>` (or `ProviderId` property) and one `BelongsTo<Country>` join the key |
@@ -2149,9 +2152,9 @@ its domain with aggregates over the tables it has, with **no migration**. A bare
 the framework's, so the work is naming only the traits the table really has, on the entity that maps it.
 
 ```csharp
-public sealed class Destination : Aggregate<int>, IBelongsTo<Tenant>   // filtered and stamped by TenantId — nothing else
+public sealed class Destination : Aggregate<int>   // filtered and stamped by TenantId — nothing else
 {
-    public int? TenantId { get; private set; }                // the column's own type: int?, long? or Guid?
+    public BelongsTo<Tenant> Tenant { get; }
     public string Name   { get; private set; } = "";
 
     public static Destination Named(string name) => new() { Name = name };
@@ -2161,7 +2164,7 @@ public sealed class Destination : Aggregate<int>, IBelongsTo<Tenant>   // filter
     {
         b.ToTable("Destinations");                                // the default would be the class name
         b.Property(d => d.Name).IsRequired().HasMaxLength(255);
-        b.HasIndex(d => new { d.Name, d.TenantId }).IsUnique();   // names the tenant, so it stays as written
+        b.HasIndex(d => new { d.Name, d.Tenant }).IsUnique();   // names the tenant, so it stays as written
     }
 }
 ```
@@ -2173,7 +2176,7 @@ public sealed class Destination : Aggregate<int>, IBelongsTo<Tenant>   // filter
 | a delete | a hard one | the `Delete` opener (`public new void Delete() => base.Delete();`); no opener, and there is no `Delete` — a declared `Moment? ArchivedAt` to keep the row |
 | a table named after the class | a plural, or a name of its own | `b.ToTable("Destinations")` in `Configure` |
 | an integer key the database numbers | a key the application numbers | `b.Property(d => d.Id).ValueGeneratedNever()` in `Configure` — the aggregate then takes its key as [`Create`'s first parameter, `id`](domain.md#create-and-update-from-a-draft) |
-| a `Guid?` tenant column | an `int` one | an `int` tenant (`Tenant : Aggregate<int>, ITenant`), `IBelongsTo<Tenant>`, and declare `public int? TenantId { get; private set; }` to read it — see [numbered tenants](multi-tenancy.md#tenants-that-are-numbered) |
+| a `Guid?` tenant column | an `int` one | an `int` tenant (`Tenant : TenantAggregate<int>`), `public BelongsTo<Tenant> Tenant { get; }`, read as `row.Tenant.Id` — see [numbered tenants](multi-tenancy.md#tenants-that-are-numbered) |
 | — | `TenantId` in a per-tenant index | write it into the index: it is [left exactly as written](multi-tenancy.md#an-index-is-what-you-write) |
 
 Column names, lengths, precision, conversions and relationships are ordinary EF Core in the same `Configure`.
@@ -2270,7 +2273,7 @@ public sealed partial record Booking(DateTime From, DateTime? To) : Range(From, 
 
 No two rows that share what the type arguments name may share a moment of the range. The arguments (up to four) are:
 
-- **the tenant** — the type the aggregate's `IBelongsTo<Tenant>` names. On a child it is its root's tenant, the
+- **the tenant** — the type the aggregate's `Tenant` property names. On a child it is its root's tenant, the
   [copy of `TenantId`](multi-tenancy.md#the-childs-copy-of-the-tenant) every child row keeps;
 - **an aggregate the row references** (its one `BelongsTo<X>` / `XId`) or **a child's parent** — `Exclusive<Room>`;
 - **a value type the row holds in exactly one property** — `ChipCode` held by `Chip.Code`.
@@ -2906,16 +2909,16 @@ them to Guid keys **in place**, every row kept, with one migration and no SQL of
 
 ```csharp
 // Before
-public sealed class Tenant : Aggregate<int>, ITenant { … }
-public sealed partial class User : Aggregate<int>, IUser, IBelongsTo<Tenant> { public int? TenantId { get; private set; } … }
-public sealed class DeliveryNote : Aggregate<int>, IBelongsTo<Tenant> { public int UserId { get; private set; } … }
-public sealed class QueuedFile : Aggregate<Guid>, IBelongsTo<Tenant> { public int? UserId { get; private set; } … }   // no foreign key
+public sealed class Tenant : TenantAggregate<int> { … }
+public sealed class User : UserAggregate<int> { public BelongsTo<Tenant>? Tenant { get; } … }
+public sealed class DeliveryNote : Aggregate<int> { public BelongsTo<Tenant> Tenant { get; } public int UserId { get; private set; } … }
+public sealed class QueuedFile : Aggregate<Guid> { public BelongsTo<Tenant> Tenant { get; } public int? UserId { get; private set; } … }   // no foreign key
 
 // After: the keys are Guids, typed or not, and every column that holds one of their numbers says so
-public sealed class Tenant : Aggregate<TenantId>, ITenant { … }
-public sealed partial class User : Aggregate<UserId>, IUser, IBelongsTo<Tenant> { public TenantId? TenantId { get; private set; } … }
-public sealed class DeliveryNote : Aggregate<int>, IBelongsTo<Tenant> { public BelongsTo<User> User { get; private set; } … }
-public sealed class QueuedFile : Aggregate<Guid>, IBelongsTo<Tenant> { public BelongsTo<User>? User { get; private set; } … }   // a real reference now
+public sealed class Tenant : TenantAggregate<TenantId> { … }
+public sealed class User : UserAggregate<UserId> { public BelongsTo<Tenant>? Tenant { get; } … }
+public sealed class DeliveryNote : Aggregate<int> { public BelongsTo<Tenant> Tenant { get; } public BelongsTo<User> User { get; private set; } … }
+public sealed class QueuedFile : Aggregate<Guid> { public BelongsTo<Tenant> Tenant { get; } public BelongsTo<User>? User { get; private set; } … }   // a real reference now
 ```
 
 ```bash
@@ -2931,7 +2934,7 @@ numbers, each marked `.Annotation("Rask:NumberToGuid", true)` — and nothing is
   same tenant and the same user after it, with nothing rewritten. It needs no lookup table, and "which number was
   this?" is answered by eye. The moved ids are not time-ordered; every new row gets a version-7 Guid.
 - **Every column that holds one of the numbers moves with the key**: the key itself, every foreign key to it, the
-  tenant's references Rask writes for `IBelongsTo<Tenant>`, Rask's own tables' tenant columns, and a column that held
+  tenant's references Rask writes for a `Tenant` property, Rask's own tables' tenant columns, and a column that held
   a number with no foreign key at all — typed now (`UserId?`), it becomes a real reference, its foreign key added once
   its values are Guids. A column you leave an `int` is left alone.
 - **SQL Server and PostgreSQL** move each column through one of its own, in the migration's transaction: the keys,

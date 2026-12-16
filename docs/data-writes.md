@@ -191,8 +191,9 @@ public sealed class LoginSession : Aggregate<Guid>
         b.Prune(s => s.ExpiresAt < Clock.Now).Daily.At(3, 0);
 }
 
-public sealed class QueuedFile : Aggregate<int>, IBelongsTo<Company>
+public sealed class QueuedFile : Aggregate<int>
 {
+    public BelongsTo<Company> Tenant { get; }
     public static void Configure(EntityTypeBuilder<QueuedFile> b) =>
         b.Prune((f, keep) => f.Done && f.DoneAt < Clock.Now - keep, keep: 30.Days, batchSize: 500);
 }

@@ -161,7 +161,7 @@ o.Run<SendDigest>().Daily.At(7, 0);   // enqueued by nobody, so it runs in every
 ```
 
 Enqueued with no tenant in flight (a schedule, startup, `Tenant.Across()`), the job enqueues itself once in every
-tenant of the app's `ITenant` aggregate — each its own job, retried and dead-lettered on its own, so one tenant's
+tenant of the app's tenant aggregate — each its own job, retried and dead-lettered on its own, so one tenant's
 failure stops no other — and is done; enqueued in a tenant it runs there alone. See
 [work for every tenant](multi-tenancy.md#work-for-every-tenant-eachtenant). Rails: a loop of
 `ActsAsTenant.with_tenant` + `perform_later` · Laravel: `tenancy()->runForMultiple(null, …)`.

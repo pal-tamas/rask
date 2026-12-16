@@ -12,33 +12,31 @@ table has nothing to configure.
 
 ## Declaring a tenant-scoped table
 
-One trait on the class partitions a table by tenant — `IBelongsTo<Tenant>`, naming the app's tenant aggregate (the
-one that [says `ITenant`](#your-tenant-row-tenantcurrent)), one of the family that
-[chooses what a table carries](domain.md#choosing-what-a-table-carries):
+One property on the class partitions a table by tenant — `public BelongsTo<Tenant> Tenant { get; }`, naming the app's tenant aggregate (the
+one that [derives from `TenantAggregate`](#your-tenant-row-tenantcurrent)). It is get-only: Rask writes it, stamped from
+the tenant in flight on an insert, and a row moved to another tenant is refused. It is one of the things that
+[choose what a table carries](domain.md#choosing-what-a-table-carries):
 
 ```csharp
-public sealed class Tenant : Aggregate<Guid>, ITenant { … }
+public sealed class Tenant : TenantAggregate<Guid> { … }
 
-public sealed class Invoice : Aggregate<Guid>, IBelongsTo<Tenant>
+public sealed class Invoice : Aggregate<Guid>
 {
+    public BelongsTo<Tenant> Tenant { get; }
     public string Reference { get; private set; } = "";
 }
 ```
 
-That gives the table a `TenantId` column, a query filter no read can compose away and
+That gives the table a `TenantId` column (the tenant's key type; read it as `row.Tenant.Id`, query `Where(x => x.Tenant == id)`), a query filter no read can compose away and
 [an index over `TenantId`](#every-tenant-table-is-indexed-by-its-tenant) unless one of its own starts with it; every
 other index is [what you write](#an-index-is-what-you-write). A table that does not say it is shared. A child entity
 takes its root's answer: Rask keeps a copy of the root's tenant on it and you write nothing — see [A child belongs to its root's tenant](#a-child-belongs-to-its-roots-tenant).
 
-The column is the framework's, so the entity does not mention it. One that wants to read its tenant declares
-the property, and Rask maps the column to it:
-
-```csharp
-public sealed class Invoice : Aggregate<Guid>, IBelongsTo<Tenant>
-{
-    public Guid? TenantId { get; private set; }
-}
-```
+The `Tenant` property owns the column, so the aggregate declares no `TenantId` of its own: a `TenantId` property on an
+aggregate goes. Read the tenant as `row.Tenant.Id`, query it as `Where(x => x.Tenant == id)`, configure it as
+`b.Property(x => x.Tenant)`, index it as `HasIndex(x => new { x.Name, x.Tenant })`, and set its delete behavior with
+`b.Reference(x => x.Tenant).OnDelete(…)`. Non-null (`BelongsTo<Tenant>`) is a `NOT NULL` column; `BelongsTo<Tenant>?`
+is a nullable one — the app's choice.
 
 A read needs no declaration: the read face of a tenant-scoped ROOT carries `TenantId`, read-only and in the
 column's own type (`Guid?`, or `int?`/`long?` for [numbered tenants](#tenants-that-are-numbered)), so a read
@@ -51,23 +49,22 @@ using (Tenant.Across())
 }
 ```
 
-**Why an interface the build reads.** Like the other traits, it is read at compile time rather than reflected over,
+**Why a property the build reads.** Like the other traits, it is read at compile time rather than reflected over,
 so a trimmed publish cannot lose it and quietly fall back to "shared". The column's type is not written at all: it
 is the tenant aggregate's key, so the tables and the tenant cannot disagree.
 
 ### Tenants that are numbered
 
-An app whose tenants are rows with an integer key — `Tenant : Aggregate<int>, ITenant` (or `long`) — keeps that type
-in every table that belongs to it: it is the column's, the filter's and the stamp's. The column is a shadow `int?`
-until the aggregate declares it, and a declared `TenantId` must have the same type:
+An app whose tenants are rows with an integer key — `Tenant : TenantAggregate<int>` (or `long`) — keeps that type
+in every table that belongs to it: it is the column's, the filter's and the stamp's. The column is an `int`
+(a `long` for a `long` tenant), whatever the property says nothing of:
 
 ```csharp
-public sealed class Tenant : Aggregate<int>, ITenant { … }
+public sealed class Tenant : TenantAggregate<int> { … }
 
-public sealed class Destination : Aggregate<int>, IBelongsTo<Tenant>
+public sealed class Destination : Aggregate<int>
 {
-    public int? TenantId { get; private set; }     // optional — to read it; long? for a long tenant
-
+    public BelongsTo<Tenant> Tenant { get; }
     public string Name { get; private set; } = "";
 }
 
@@ -78,20 +75,19 @@ using (Tenant.Use(42))
 }
 ```
 
-`Guid?`, `int?` and `long?` are the three types a tenant is kept in — nullable, because a row has none until
-it is saved — plus the tenant's own typed id over one of them, and any other is refused when the model is built.
-A table of a `Guid` tenant (or a `string` one holding a `Guid`) that declares nothing keeps a shadow `Guid?`.
+`Guid`, `int` and `long` are the three types a tenant is kept in, plus the tenant's own typed id over one of them, and any other is refused when the model is built.
+A table of a `Guid` tenant (or a `string` one holding a `Guid`) keeps a `Guid`.
 
-A tenant keyed by a typed id keeps it in its tables too — `TenantId? TenantId`, or no property at all — and the build
-holds every table to it (RASK114 for a `Guid? TenantId` beside a typed tenant):
+A tenant keyed by a typed id keeps it in its tables too, and the build
+holds every table to it:
 
 ```csharp
 public readonly partial record struct ShopId(int Value);
 
-public sealed class Shop : Aggregate<ShopId>, ITenant { … }
-public sealed class Stall : Aggregate<int>, IBelongsTo<Shop>
+public sealed class Shop : TenantAggregate<ShopId> { … }
+public sealed class Stall : Aggregate<int>
 {
-    public ShopId? TenantId { get; private set; }     // optional — to read it
+    public BelongsTo<Shop> Tenant { get; }
 }
 
 using (Shop.Use(new ShopId(42)))                     // on the tenant type, in its own key
@@ -119,29 +115,30 @@ so a real identifier is never taken for a number. Two consequences:
 
 ### Tenants kept as text
 
-A table made by another tool may keep its tenant — still a `Guid` — as TEXT, in a column of its own name. Declare
-the `Guid?` and say how it is stored; Rask filters and stamps in the column's own text, on the entity and on its
-read face alike:
+A tenant whose key is the text of a `Guid` (`TenantAggregate<string>`) keeps its tables' tenant as TEXT — the `Guid`'s
+lower-case "D" form. The `Tenant` property is all there is to say: no `Guid? TenantId`, no `HasConversion<string>()`.
+Rask filters and stamps in the column's own text, on the entity and on its read face alike:
 
 ```csharp
-public sealed class Partner : Aggregate<string>, ITenant { … }     // its key the text of a Guid
+public sealed class Partner : TenantAggregate<string> { … }     // its key the text of a Guid
 
-public sealed class Company : Aggregate<string>, IBelongsTo<Partner>
+public sealed class Company : Aggregate<string>
 {
-    public Guid? TenantId { get; private set; }
+    public BelongsTo<Partner> Tenant { get; }
 
     public static void Configure(EntityTypeBuilder<Company> builder)
     {
         builder.ToTable("Company");
-        builder.Property(c => c.TenantId).HasColumnName("tenantId").HasMaxLength(1000).HasConversion<string>();
+        builder.Property(c => c.Tenant).HasColumnName("tenantId");
     }
 }
 ```
 
-The text is the `Guid`'s lower-case form (`0f9d5a3c-7c1e-4d52-9a54-2b6f1f0c8e11`). A column that already holds
-upper-case text is found only where text compares without regard to case — SQL Server's default collation does;
-on SQLite or PostgreSQL either make the column's collation say so or store the lower-case form. The filter binds
-the text as a parameter, so an index on the column is used.
+The text is the `Guid`'s lower-case form (`0f9d5a3c-7c1e-4d52-9a54-2b6f1f0c8e11`), and the filter compares the text as stored.
+**A row stored with an UPPER-case `Guid` is not read on SQLite or PostgreSQL** (their comparison is case-sensitive), **but is on
+SQL Server** under its default case-insensitive collation. Rask hides such a row rather than guess: lower-case them once,
+`UPDATE t SET TenantId = LOWER(TenantId)`, for each table. The filter binds the text as a parameter, so an index on the column is used.
+A table that already declared a `Guid? TenantId` stored as text becomes the `Tenant` property with no migration: the column is the same text.
 
 ### A child belongs to its root's tenant
 
@@ -153,15 +150,15 @@ tenant, one per level for a grandchild. Rask also keeps the root's tenant on eve
 column of its own ([below](#the-childs-copy-of-the-tenant)), which a later release reads instead of the parents.
 
 ```csharp
-public sealed class Driver : Aggregate<string>, IBelongsTo<Partner>
+public sealed class Driver : Aggregate<string>
 {
-    public Guid? TenantId { get; private set; }                   // tenantId, text
+    public BelongsTo<Partner> Tenant { get; }
     public IReadOnlyList<Chip> Chips => _chips;                   // by driverId
 }
 
-public sealed class Vehicle : Aggregate<string>, IBelongsTo<Partner>
+public sealed class Vehicle : Aggregate<string>
 {
-    public Guid? TenantId { get; private set; }
+    public BelongsTo<Partner> Tenant { get; }
     public IReadOnlyList<Chip> Chips => _chips;                   // by vehicleId
 }
 
@@ -232,22 +229,22 @@ write nothing for it:
   `d.TenantId = @tenant`.
 
 **A member's name never turns tenant filtering on** — public or internal, declared or shadow, a `TenantId` on a
-child is the root's copy; only `IBelongsTo<Tenant>` on the aggregate root partitions.
+child is the root's copy; only a `Tenant` property on the aggregate root partitions.
 
 ### An aggregate that names a tenant's row belongs to the tenant
 
 An aggregate that is not held in a collection but points at a tenant's row — a distribution of a supply, a pairing
-of a fueling — is that tenant's too, and says so like any other: `IBelongsTo<Tenant>`, with a `TenantId` of its own.
+of a fueling — is that tenant's too, and says so like any other: a `Tenant` property.
 
 ```csharp
-public sealed class Distribution : Aggregate<DistributionId>, IBelongsTo<Tenant>
+public sealed class Distribution : Aggregate<DistributionId>
 {
+    public BelongsTo<Tenant> Tenant { get; }
     public BelongsTo<Supply> Supply { get; private set; }
 }
 ```
 
-An aggregate that names a tenant-owned aggregate — by its typed id or a `BelongsTo<T>` — and does not say
-`IBelongsTo<Tenant>` itself is [RASK238](diagnostics.md#rask238), an error: unmarked, it would be shared by every
+An aggregate that names a tenant-owned aggregate — by its typed id or a `BelongsTo<T>` — and has no `Tenant` property itself is [RASK238](diagnostics.md#rask238), an error: unmarked, it would be shared by every
 tenant while pointing at one tenant's row. The save checks the reference as [any other](#a-reference-names-a-row-of-the-same-tenant).
 
 ### One read across tenants: `X.Across(reason)`
@@ -290,26 +287,25 @@ user it answers alongside.
 ### Putting a user in a tenant
 
 Rask.Auth records the tenant on the account row but does not decide it — your app does, usually when an
-invitation is accepted or a company signs up. The `User` says `IBelongsTo<Tenant>` like any table of the tenant's,
-declares the column in the tenant's key, and says what joining means; the registration lambda sets it in the same
-insert:
+invitation is accepted or a company signs up. The `User` declares `BelongsTo<Tenant>? Tenant` — optional, since an administrator has no tenant — and Rask writes it:
+an account registered inside a tenant joins that tenant.
 
 ```csharp
-public sealed partial class User : Aggregate<UserId>, IUser, IBelongsTo<Tenant>
+public sealed class User : UserAggregate<UserId>
 {
-    public TenantId? TenantId { get; private set; }
-
-    public void JoinTenant(TenantId tenant) => TenantId = tenant;
+    public BelongsTo<Tenant>? Tenant { get; }
 }
 
-await auth.Register(model.Email, model.Password, (User user) => user.JoinTenant(invite.TenantId), ReturnUrl);
+using (Tenant.Use(invite.TenantId))
+{
+    await auth.Register(model.Email, model.Password, ReturnUrl);
+}
 ```
 
-On an account the trait types the column and makes it a foreign key to the tenant. Rask.Auth's own reads and writes
+On an account the `Tenant` property types the column and makes it a foreign key to the tenant. Rask.Auth's own reads and writes
 span tenants — an administrator's row has no tenant, and sign-in finds an account before it knows its tenant — but the
 user's read face is filtered like any table of the tenant: `User.Where(…)` inside a partner reads that partner's users,
-`Tenant.Across()` everyone, and `Tenant.None()` the users of no tenant (no refusal), with `UserRead.TenantId` when
-`User` declares it. An account an administrator creates with `User.Create` joins the tenant they act in.
+`Tenant.Across()` everyone, and `Tenant.None()` the users of no tenant (no refusal), with `UserRead.TenantId` on its read face. An account an administrator creates with `User.Create` joins the tenant they act in.
 
 A user with no tenant — an administrator — carries no claim, and is covered [below](#administrators).
 
@@ -401,7 +397,7 @@ Say which of your aggregates is the tenant, once, and `Tenant.Current` is that t
 `Current.tenant` and Laravel's `tenant()` are:
 
 ```csharp
-public sealed partial class Tenant : Aggregate<int>, ITenant
+public sealed partial class Tenant : TenantAggregate<int>
 {
     public static Task<Tenant> Create(CreateRequest r) => Create<Tenant>(r);
     public new void Delete() => base.Delete();
@@ -436,12 +432,12 @@ var tenant = Tenant.Current!.Id;
 A numbered tenant's claim may hold the number written out (`"12"`) or the `Guid` that carries it; both name
 tenant 12.
 
-The build generates both from the `ITenant` declaration. Its key is a `Guid`, an `int`, a `long`, or a `string`
+The build generates both from the `TenantAggregate` declaration. Its key is a `Guid`, an `int`, a `long`, or a `string`
 holding a `Guid` ([kept as text](#tenants-kept-as-text)), or a typed id over a `Guid`, an `int` or a `long`, and it is
-the key the tables that say `IBelongsTo<Tenant>` keep in `TenantId` — a `TenantId` one declares in another type is
-[RASK114](diagnostics.md#rask114). Two aggregates that say `ITenant` are [RASK113](diagnostics.md#rask113); a table
+the key the tables with a `Tenant` property keep in the tenant column — a `TenantId` one declares in another type is
+[RASK114](diagnostics.md#rask114). Two aggregates that derive from `TenantAggregate` are [RASK113](diagnostics.md#rask113); a table
 that belongs to an aggregate other than the one that says it is [RASK146](diagnostics.md#rask146); a project with
-tables that belong to a tenant and no `ITenant` is warned with the line to add ([RASK115](diagnostics.md#rask115)).
+tables that belong to a tenant and no `TenantAggregate` is warned with the line to add ([RASK115](diagnostics.md#rask115)).
 
 **It is not a query.** The row is read once per tenant and held for the whole process — per database, so two apps
 in one process (two tests side by side, each on its own `TestDatabase`, both with a tenant 2) never read each
@@ -475,7 +471,7 @@ A tenant that declares an `ArchivedAt` can be [archived](domain.md#archiving-arc
 deleted:
 
 ```csharp
-public sealed class Tenant : Aggregate<int>, ITenant
+public sealed class Tenant : TenantAggregate<int>
 {
     public Moment? ArchivedAt { get; }
     public new void Archive() => base.Archive();
@@ -498,14 +494,14 @@ While it is archived:
   olvasható" over every page.
 - **A job every tenant gets passes it by**: [`[EachTenant]`](#work-for-every-tenant-eachtenant) hands out no run to
   it until it is restored.
-- **Shared rows are unaffected**: an aggregate with no `IBelongsTo<Tenant>` is no tenant's to close, and a prune
+- **Shared rows are unaffected**: an aggregate with no `Tenant` property is no tenant's to close, and a prune
   (housekeeping) still runs.
 
 ### Every table points at its tenant
 
 A tenant that still has rows should not be deletable, and only the database can refuse that for every table at
-once. There is nothing to say: a table that says `IBelongsTo<Partner>`, where `Partner` is the aggregate that says
-`ITenant`, refers to the partner's key. A refused delete says Rask's own sentence — the two types' names ("The partner cannot be deleted: a driver refers to it. Delete or change that driver first."), read off the foreign key that refused. There is nothing to write.
+once. There is nothing to say: a table with `BelongsTo<Partner> Tenant`, where `Partner` is the aggregate that derives from `TenantAggregate`,
+refers to the partner's key. A refused delete says Rask's own sentence — the two types' names ("The partner cannot be deleted: a driver refers to it. Delete or change that driver first."), read off the foreign key that refused. There is nothing to write.
 
 Every such table that keeps a `TenantId` column gets a foreign key to the tenant's key — `NO ACTION` on
 delete, named by your [`ConstraintNames`](data.md#app-wide-model-rules-one-iraskmodel) rule
@@ -529,7 +525,7 @@ declaration) and the migrations agree with the database from then on.
 
 ## Saying which tenant explicitly
 
-The scopes are on your tenant type — the aggregate that says `ITenant` — so they read as the tenant they open:
+The scopes are on your tenant type — the aggregate that derives from `TenantAggregate` — so they read as the tenant they open:
 
 ```csharp
 using (Tenant.Use(acmeId))          // work as this tenant, by its own key (an int, a Guid, a TenantId…)
@@ -558,12 +554,12 @@ no tenant, a test, or code that has to find a user before it can know their tena
 ### A row of no tenant: `Tenant.None()`
 
 A tenant-scoped row inserted inside `Tenant.None()` keeps no tenant: its `TenantId` stays `NULL`. That is how an
-administrator is made when a users table the app keeps itself belongs to the tenant, with a nullable `TenantId`:
+administrator is made when a users table the app keeps itself belongs to the tenant, with a nullable `Tenant`:
 
 ```csharp
-public sealed class User : Aggregate<string>, IBelongsTo<Tenant>
+public sealed class User : Aggregate<string>
 {
-    public Guid? TenantId { get; private set; }   // null for an administrator
+    public BelongsTo<Tenant>? Tenant { get; }   // null for an administrator
     …
 }
 
@@ -576,12 +572,12 @@ using (Tenant.None())
 Every tenant's read leaves the row out — the filter asks `TenantId = @tenant` — and `Tenant.Across()` reads it.
 A read inside `Tenant.None()` still throws: the scope says the work is for no tenant, not for every one.
 
-A table whose `TenantId` is required — `IsRequired()` in its `Configure`, or a `TenantId` held without `?` — cannot hold such a row, so the
+A table whose `Tenant` is required — `BelongsTo<Tenant>` without the `?`, or `IsRequired()` in its `Configure` — cannot hold such a row, so the
 insert is refused with an `InvalidOperationException` that says so; where the build sees the write inside the
-`using` it is [RASK267](diagnostics.md#rask267). `Tenant.Across()` keeps refusing an insert with no `TenantId`: "across"
+`using` it is [RASK267](diagnostics.md#rask267). `Tenant.Across()` keeps refusing an insert with no tenant: "across"
 names no tenant, and its refusal points at `Tenant.None()` for a row that belongs to none.
 
-Rask.Auth's own accounts (`User : IUser`) are never stamped, so an account an administrator creates inside
+Rask.Auth's own accounts (`User : UserAggregate<…>`) are never stamped, so an account an administrator creates inside
 `Tenant.None()` — `Accounts.Create(name, password)` — has no tenant either and signs in with no tenant claim.
 
 ## Administrators
@@ -619,7 +615,7 @@ and from any other client it is `POST /api/auth/tenant` with `{ "tenant": "…" 
 needs the `X-Rask-Auth` header and is refused (`403`) when the browser says another site sent it
 (`Sec-Fetch-Site` other than `same-origin`).
 
-**Only a tenant the app has.** With a tenant aggregate (the one that says `ITenant`), a choice of an id it has no row
+**Only a tenant the app has.** With a tenant aggregate (the one that derives from `TenantAggregate`), a choice of an id it has no row
 for — deleted, or never written — is refused with `AuthError.NotAllowed` ("No tenant has that id."), `400` from the
 endpoint, and the sign-in keeps acting where it was. The row is read the way `Tenant.Current` reads it, and only for
 somebody who may choose, so nobody else learns which tenants exist. An app with no tenant aggregate has no rows to ask,
@@ -783,7 +779,7 @@ An administrator who acts in a tenant — chosen for the sign-in, named by the r
 // Before: an administrator's note was saved across tenants, stamped by hand, so the author's reference passed.
 public async Task SaveNew()
 {
-    TenantId = Tenant.Current?.Id;
+    Tenant = Tenant.Current;
     using (Tenant.Across())
     {
         await this.Save();
@@ -818,9 +814,9 @@ lift every filter (the tenant's, the app's own) and bring the archived rows in, 
 
 ## Every tenant table is indexed by its tenant
 
-Every read of a tenant-scoped table asks for the tenant in flight, so an aggregate that says `IBelongsTo<Tenant>`
+Every read of a tenant-scoped table asks for the tenant in flight, so an aggregate that declares `BelongsTo<Tenant> Tenant`
 gets an index over `TenantId` with no line of yours — unless one of its indexes or keys already **starts** with
-`TenantId`: one you declared (`HasIndex(x => new { x.TenantId, x.Name })`, an `[Index]`), a
+`TenantId`: one you declared (`HasIndex(x => new { x.Tenant, x.Name })`, an `[Index]`), a
 [`Unique<Tenant>`](data.md#unique-values) value, a composite key, or one of Rask's own. Then it gets
 nothing more, and an app that has such an index owes no migration for it. A **filtered** index (`HasFilter(…)`) does not count: it serves a part of the rows only, so the table still gets the full one. The index is named by your
 [`ConstraintNames`](data.md#names-rasks-own-in-postgresqls-style) rule like one you wrote (`ix_supplies_tenant_id` by
@@ -831,7 +827,7 @@ Rask's), and a migration that adds it to a table the database has adds it only i
 // Before — every tenant aggregate's Configure said it by hand:
 public static void Configure(EntityTypeBuilder<Vehicle> builder)
 {
-    builder.HasIndex(vehicle => vehicle.TenantId);
+    builder.HasIndex(vehicle => vehicle.Tenant);
     builder.HasIndex(vehicle => new { vehicle.Brand, vehicle.Model });
 }
 
@@ -840,7 +836,7 @@ public static void Configure(EntityTypeBuilder<Vehicle> builder) =>
     builder.HasIndex(vehicle => new { vehicle.Brand, vehicle.Model });
 ```
 
-A `HasIndex(x => x.TenantId)` left alone on its line is [RASK192](diagnostics.md#rask192) — a suggestion, faded
+A `HasIndex(x => x.Tenant)` left alone on its line is [RASK192](diagnostics.md#rask192) — a suggestion, faded
 as unneeded, whose quick-fix deletes it. It is not reported where another index of the same `Configure` starts with
 `TenantId`: Rask counts that one and adds nothing, so the line is the only index over the tenant alone. Only the
 root of an aggregate is indexed — a child is [read through its root](#a-child-belongs-to-its-roots-tenant).
@@ -850,13 +846,14 @@ root of an aggregate is indexed — a child is [read through its root](#a-child-
 Rask adds nothing to an index you write, and no index beyond the [tenant's own](#every-tenant-table-is-indexed-by-its-tenant).
 A value that is unique is not an index you write: its type says it ([`Unique<…>`](data.md#unique-values) on the
 value object, for every property that holds it), and the tenant is a type argument —
-`Tenant`, the type the aggregate's `IBelongsTo<Tenant>` names. A value that is unique
+`Tenant`, the type the aggregate's `Tenant` property names. A value that is unique
 **within a tenant** names it; a value that is unique **across every tenant** — a sign-in name, an external reference —
 leaves it out. Neither needs a reason string or raises a warning, because the type states what it means:
 
 ```csharp
-public sealed class User : Aggregate<UserId>, IBelongsTo<Tenant>
+public sealed class User : Aggregate<UserId>
 {
+    public BelongsTo<Tenant> Tenant { get; }
     public UserName UserName { get; private set; }     // every tenant's rows: a sign-in name
     public BadgeNumber Badge { get; private set; }     // one tenant's rows
 }
@@ -870,7 +867,7 @@ public sealed partial record Plate(string Value) : Text(Value, MaxLength: 20), U
 so one partner's `"kovacs"` refuses another's — and the refusal never tells the second partner whose it is. Because
 the crossing is in the type, a reviewer reads it where the property is declared.
 
-A unique index or a `HasAlternateKey` written through the builder on an aggregate that says `IBelongsTo<Tenant>` and
+A unique index or a `HasAlternateKey` written through the builder on an aggregate that declares `BelongsTo<Tenant> Tenant` and
 leaves `TenantId` out holds across all tenants too. A unique index through the builder is
 [RASK325](diagnostics.md#rask325): say `Unique<Tenant>` on the value object.
 
@@ -880,9 +877,8 @@ and on a child the tenant is [the copy of the root's tenant](#the-childs-copy-of
 [data.md](data.md#non-overlapping-ranges)). With no tenant argument the range holds across tenants, on purpose — nothing
 is warned, because the type says it where it is declared.
 
-Put `TenantId` first in an index of your own that holds per tenant: the filtered query reads it from the front. A declared
-`TenantId` is what `new { u.TenantId, u.Badge }` needs; for a shadow one, name it as a string —
-`builder.HasIndex(Columns.TenantId, "Badge")`. An index is kept exactly as written, wherever it was declared —
+Put the tenant first in an index of your own that holds per tenant: the filtered query reads it from the front.
+`new { u.Tenant, u.Badge }` names it; `Columns.TenantId` is the column's name for a string form. An index is kept exactly as written, wherever it was declared —
 `Configure`, an `[Index]` attribute, a context of your own — with its `HasDatabaseName("…")` and its filter, so a
 violation is recognised by the name the database reports.
 
@@ -952,16 +948,15 @@ public void Change(int? companyId, …) => CompanyId = companyId;
 ## Rows every tenant shares
 
 A row is one tenant's or everybody's — there is no third state. The products a fuel card can buy, the providers that
-sell them, the countries a toll is paid in: a table whose aggregate says no `IBelongsTo<Tenant>` is one table, read by
+sell them, the countries a toll is paid in: a table whose aggregate declares no `Tenant` is one table, read by
 every tenant, with no tenant column and no filter. A tenant's row may name a shared one freely; a reference the other
 way — a shared aggregate naming a tenant's row — would hand one tenant's row to everybody, and is
 [RASK238](diagnostics.md#rask238).
 
 ### What the build refuses
 
-`IBelongsTo<T>` on a child entity is [RASK146](diagnostics.md#rask146), an error — a child belongs to its root's
-tenant — as is any trait the class cannot carry. An aggregate that names a tenant-owned aggregate without saying
-`IBelongsTo<Tenant>` itself is [RASK238](diagnostics.md#rask238).
+A `Tenant` property on a child entity is [RASK146](diagnostics.md#rask146), an error — a child belongs to its root's
+tenant — as is a `Tenant` property naming an aggregate that is not the app's tenant. An aggregate that names a tenant-owned aggregate without a `Tenant` property itself is [RASK238](diagnostics.md#rask238).
 
 ## The batteries
 
@@ -1037,13 +1032,13 @@ o.Run<RematchAll>().Daily.At(2, 0);   // a recurring job is enqueued by nobody: 
 ```
 
 - **Enqueued with no tenant** — by a schedule, at startup, or under `Tenant.Across()` — the job does not run its
-  handler: it enqueues itself once for every row of the app's `ITenant` aggregate (an archived tenant is none), each
+  handler: it enqueues itself once for every row of the app's tenant aggregate (an archived tenant is none), each
   in that tenant and in the same lane, and is done (`Handed to 3 tenant(s).` on its row and in the log). **Enqueued in a
   tenant** it runs there alone, as any job does.
 - **Each tenant's run is a job of its own**: retried, dead-lettered and shown on the dashboard on its own, and its
   failure is logged with its tenant (`Job … of tenant … failed (attempt 1).`) while every other tenant's runs. A hand-out
   that runs again after a crash adds nothing twice: each copy is enqueued `UnlessWaiting()`.
-- `[EachTenant]` may sit on the job instead of its handler; the two mean the same. An app with no `ITenant` aggregate has
+- `[EachTenant]` may sit on the job instead of its handler; the two mean the same. An app with no `TenantAggregate` aggregate has
   no tenants to list, and the hand-out fails saying so.
 - `Jobs.Fake()` hands out the same way: `await jobs.Run()` enqueues the copies and runs each in its tenant.
 

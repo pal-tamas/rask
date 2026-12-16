@@ -105,7 +105,7 @@ constructor, a background thread) they throw and say to inject `IAuth` there ins
 an app *without* accounts calls — `Auth.SignIn(principal)`, `Auth.SignInWithToken(token)`, and its session-only
 `Auth.SignOut()` — and refuses its sign-out and tenant calls in an app that has a `User`, pointing at `User.SignOut()`.
 
-It is always registered, and quiet in an app that declares no `User : IUser`: no tables, no sign-in
+It is always registered, and quiet in an app that declares no `User : UserAggregate<…>`: no tables, no sign-in
 endpoints or pages, and nothing said at start — declaring the user type is what turns accounts on, so there is no
 `c.Auth.Off()` (a hand-wired host drops its `AddRaskAuth` line instead). Bringing your own store or an external provider
 (Keycloak/OIDC, an existing users table) is still supported: the pages, the guards and the
@@ -150,7 +150,7 @@ Rask ships no user class. Your app declares one — `rask new` writes it into `F
 that is the account:
 
 ```csharp
-public sealed partial class User : Aggregate<UserId>, IUser
+public sealed class User : UserAggregate<UserId>
 {
     // None until the person gives one: an account an administrator invites is made without it.
     public UserDisplayName? DisplayName { get; private set; }
@@ -165,7 +165,7 @@ public sealed partial record UserDisplayName(string Value) : Text(Value, MaxLeng
 }
 ```
 
-**It says `IUser`, so the build generates what a sign-in needs into it** — that is why it is `partial`
+**It derives from `UserAggregate`, so the build generates what a sign-in needs into it** — that is why it is `partial`
 ([RASK240](diagnostics.md#rask240) and its quick-fix say so otherwise): `Email` (stored trimmed and lower-cased,
 unique — within a tenant, when the app [has tenants](#accounts-and-tenants)), `EmailConfirmedAt`, `PasswordChangedAt`,
 `Roles` with `IsInRole` / `GrantRole` / `RevokeRole`, and `Password` — a `PasswordHash` your code can neither make nor
@@ -218,7 +218,7 @@ await User.Register(model.Email, model.Password, user => user.Rename(model.Displ
 the tenant. Anything else your pages or policies read off the signed-in user, the user says itself:
 
 ```csharp
-public sealed partial class User : Aggregate<UserId>, IUser
+public sealed class User : UserAggregate<UserId>
 {
     public int LegacyId { get; private set; }
 
@@ -232,7 +232,7 @@ so a live page still has them after a reconnect, and a change to the row reaches
 a minute. A claim the account issues itself is not yours to give: returning a role, the id or the tenant
 throws, naming it. Roles go through `GrantRole`.
 
-**Nothing has to name it.** A source generator finds the one aggregate saying `IUser` in your project, so
+**Nothing has to name it.** A source generator finds the one aggregate derives from `UserAggregate` in your project, so
 `AddRaskAuth<AppDbContext>()` and `modelBuilder.AddRaskAuth()` take no user type argument. Two user types is
 [RASK074](diagnostics.md#rask074). Declare none and you have no accounts, and auth is not wired. An app that
 would rather be explicit can be: `AddRaskAuth<AppDbContext, User, UserId>()` and `modelBuilder.AddRaskAuth<User, UserId>()`.
@@ -243,9 +243,9 @@ A users table older than Rask is often keyed by an `int` or a `long` the databas
 `Aggregate<int>`, `Aggregate<long>`, or a typed id over either (`UserId(int Value)`, `UserId(long Value)`).
 
 ```csharp
-public sealed partial class User : Aggregate<int>, IUser, IBelongsTo<Tenant>
+public sealed class User : UserAggregate<int>
 {
-    public int? TenantId { get; private set; }   // null for an administrator of no tenant
+    public BelongsTo<Tenant>? Tenant { get; }
 }
 ```
 
@@ -282,7 +282,7 @@ public sealed partial class User : Aggregate<string>
 // After: Rask.Auth's accounts, keyed by the same text, signing in by the same name.
 public sealed record Username(string Value);
 
-public sealed partial class User : Aggregate<string>, IUser
+public sealed class User : UserAggregate<string>
 {
     [SignInName] public Username Username { get; private set; }
 }
@@ -751,7 +751,7 @@ sealed: no public constructor or factory, the hash text internal, `ToString()`, 
 cannot make one, check one or read its hash — Rask.Auth hashes with its own hasher (Rask's PBKDF2, bcrypt
 `$2a$`/`$2b$`/`$2y$` and Identity V3 read; new hashes under `o.PasswordHashing`), checks on sign-in in constant time and
 renews an outdated hash on the sign-in that proves the password. An app with a users table of its own moves it onto
-Rask.Auth: key it as it is keyed, say `IUser`, and mark the name people sign in with
+Rask.Auth: key it as it is keyed, derive from `UserAggregate`, and mark the name people sign in with
 [`[SignInName]`](#signing-in-by-user-name-on-a-table-keyed-by-text); a column of bcrypt hashes named `PasswordHash` is
 read as it stands.
 
@@ -851,7 +851,7 @@ app.Configure(c => c.Auth.Configure(o => o.Passkeys = false));
 | `IAuth` | The flows: `Register` / `SignIn` / `SignOut`, `SignOutOtherDevices` / `SignOutEverywhere`, `AddPasskey` / `SignInWithPasskey` / `RemovePasskey`, `ActInTenant` / `LeaveTenant`, plus `SendPasswordReset` / `ResetPassword` / `ConfirmEmail`. The same injected type on every host, or the static `Auth` facade with nothing injected (`await Auth.SignIn(email, password)`) — the server implementation validates against the account store and drives the handshake below; the browser one posts to `/api/auth`. |
 | `IUserProvider` | Scoped source of the current `ClaimsPrincipal` (`Current`), a `Changed` event, `EnsureLoaded`/`Refresh`, and `IsLoading`. Server: `SessionUserProvider` (seeded from `HttpContext.User`). WASM: `HttpUserProvider`, from `AddRaskAuthClient()`. |
 | Injecting `IUserProvider` | Inject it via the constructor and read `.Current` — the never-null `ClaimsPrincipal` for the active render scope. Gate in `Render()` on `provider.Current.Identity?.IsAuthenticated` / `provider.Current.IsInRole(...)`. |
-| `Current` (Rask.Data) | The signed-in user with nothing injected — `User.Current`, the user's own row (its read face, `UserRead`), which `IUser` gives your `User` with no line of its own, and its `Id` (your user's own number in an app whose users are [numbered](data.md#an-app-whose-users-are-numbered)); `Current.Principal`, `Current.Claim("department")` (the first such claim's value, or `null`) and `Current.IsInRole(Role.Admin)` (`false` when nobody is signed in) — answered the same on the first GET and inside a live event, from the principal the session revalidated for it — for code with no constructor to inject into, like a `Product.Create(…)` factory. Set for a live session, every HTTP request and a background job (which runs for the user who enqueued it). See [data.md](data.md#the-current-user--current). |
+| `Current` (Rask.Data) | The signed-in user with nothing injected — `User.Current`, the user's own row (its read face, `UserRead`), which `UserAggregate` gives your `User` with no line of its own, and its `Id` (your user's own number in an app whose users are [numbered](data.md#an-app-whose-users-are-numbered)); `Current.Principal`, `Current.Claim("department")` (the first such claim's value, or `null`) and `Current.IsInRole(Role.Admin)` (`false` when nobody is signed in) — answered the same on the first GET and inside a live event, from the principal the session revalidated for it — for code with no constructor to inject into, like a `Product.Create(…)` factory. Set for a live session, every HTTP request and a background job (which runs for the user who enqueued it). See [data.md](data.md#the-current-user--current). |
 | `Authorize(…)` gate | Headless declarative gate — `Authorize()`, `Authorize(Roles.Admin)`, `Authorize(product, nameof(Product.Mark))` — with `Authorized` / `NotSignedIn` / `Forbidden` / `Checking` slots (see below). |
 | `user.IsAuthorized(…)` | The same question in code: `await user.IsAuthorized(Roles.Admin)`, `await user.IsAuthorized(product, nameof(Product.Mark))`, `await user.IsAuthorized<Supplier>(nameof(Supplier.Create))` — `Task<bool>`, the rule the gate and the write ask. |
 | `ClaimsPrincipal.UserId()` / `SessionId()` | The signed-in user's id (to load the row: `User.Where(u => u.Id == id)`) and the session's id (to mark "this device"). |
@@ -920,32 +920,32 @@ which tenant it belongs to, sign-in puts that on the principal as the `rask:tena
 tenant-scoped read filters by it with nothing passed. A restored session carries the claim too, so a
 reconnect comes back in the same tenant.
 
-**The user says which tenant it belongs to as any table does**, with `IBelongsTo<Tenant>` naming the app's tenant
-aggregate — and declares the column to read and set it, in the tenant's own key:
+**The user says which tenant it belongs to as any table does**, with a `BelongsTo<Tenant>? Tenant` property naming the app's tenant
+aggregate. Rask writes it; the account joins the tenant in flight:
 
 ```csharp
-public sealed partial class Tenant : Aggregate<TenantId>, ITenant { … }
+public sealed partial class Tenant : TenantAggregate<TenantId> { … }
 
-public sealed partial class User : Aggregate<UserId>, IUser, IBelongsTo<Tenant>
+public sealed class User : UserAggregate<UserId>
 {
-    public TenantId? TenantId { get; private set; }           // none for an administrator
-
-    public void JoinTenant(TenantId tenant) => TenantId = tenant;
+    public BelongsTo<Tenant>? Tenant { get; }
 }
 
-await User.Register(model.Email, model.Password, user => user.JoinTenant(invite.Tenant), ReturnUrl);
+using (Tenant.Use(invite.Tenant))
+{
+    await User.Register(model.Email, model.Password, ReturnUrl);
+}
 ```
 
-That is the one place the tenant lives: `TenantId` is a foreign key to the tenant's table (a migration adds it), it
-is optional, and the principal carries the `Guid` it holds. Without `IBelongsTo<…>` the column is a `Guid?` — the
-one an app with no tenant aggregate declares as `public Guid? TenantId { get; private set; }` to set it.
+That is the one place the tenant lives: the `TenantId` column is a foreign key to the tenant's table (a migration adds it), it
+is optional, and the principal carries the `Guid` it holds. Without a `Tenant` property the column is a `Guid?` Rask.Auth keeps itself.
 
 The accounts table carries a tenant without being partitioned by one: an administrator belongs to no tenant, and
 sign-in finds an account before it knows its tenant, so Rask.Auth's own reads and writes span tenants. The user's
 **read face** follows the tenant in flight like every table of the tenant: `User.OrderBy(…)` / `User.Where(…)` inside
 a partner lists that partner's users, `Tenant.Across()` lists everyone (the administrators of no tenant included),
 and `Tenant.None()` lists the users of no tenant — where a table of the tenant refuses. `UserRead.TenantId` reads the
-column when `User` declares it. A new account joins the tenant in flight. That shapes three rules:
+column. A new account joins the tenant in flight. That shapes three rules:
 
 - **An address is unique within a tenant**, not across all of them, so the same person can hold an account at
   two companies. With no tenants in play every account has none and the address is simply unique. The index
@@ -958,11 +958,11 @@ column when `User` declares it. A new account joins the tenant in flight. That s
   they are acting in. `await User.ActInTenant(partnerId)` says it for the whole sign-in: the choice is kept on
   the session row, so the next request, a reconnect and the user's other live pages carry it as the claim, and
   signing out drops it — see [acting in a tenant](multi-tenancy.md#acting-in-a-tenant). Only a user of no
-  tenant who holds `AuthOptions.ActInTenantRole` (`admin`) may; `null` turns it off. A tenant the app's `ITenant`
+  tenant who holds `AuthOptions.ActInTenantRole` (`admin`) may; `null` turns it off. A tenant the app's tenant
   aggregate has no row for is refused (`AuthError.NotAllowed`, `400` from the endpoint). `Tenant.Use(id)` scopes
   one piece of work instead, and reading across every tenant is a deliberate `Tenant.Across()`.
 
-**An archived tenant** (its `ITenant` aggregate declares an [`ArchivedAt`](domain.md#archiving-archivedat)) cannot be signed
+**An archived tenant** (its tenant aggregate declares an [`ArchivedAt`](domain.md#archiving-archivedat)) cannot be signed
 in to: its users get `AuthError.AccountArchived` ("A fiók archiválva."), and a live session of theirs is signed out at its
 next request. An administrator can still act in it, read-only —
 [an archived tenant](multi-tenancy.md#an-archived-tenant).
@@ -971,7 +971,7 @@ next request. An administrator can still act in it, read-only —
 
 `IAuth.Register` signs the new account in, which is right for somebody signing up and wrong for an administrator
 adding a colleague. An admin page creates, changes and removes accounts with the user's own **account entries** — the
-build generates them onto the `User` that says `IUser`, as it generates every aggregate's entries, with the app's own
+build generates them onto the `User` that derives from `UserAggregate`, as it generates every aggregate's entries, with the app's own
 columns as further parameters:
 
 ```csharp

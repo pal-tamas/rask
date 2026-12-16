@@ -192,8 +192,9 @@ the aggregate as an **`Attachment`**, and the row and the file are one write wit
 ```csharp
 public sealed partial record RegistrationScan(Upload File) : FileValue(File, MaxSize: 10.Megabytes, Types: [".pdf", ".jpg"]);
 
-public sealed partial class Vehicle : Aggregate<VehicleId>, IBelongsTo<Tenant>
+public sealed partial class Vehicle : Aggregate<VehicleId>
 {
+    public BelongsTo<Tenant> Tenant { get; }
     public Attachment? Registration { get; private set; }
 
     public void Attach(RegistrationScan scan) => Registration = Attachment.Of(scan);
@@ -510,7 +511,7 @@ missing from the model, the boot stops and names the line to add.
 #### An adopted database: the tables by hand
 
 An app that keeps its own schema and runs no Rask migrations creates the two tables itself. On SQL Server, in
-`dbo` with plain names — for an app whose tenants are numbered (`IBelongsTo<Tenant>`):
+`dbo` with plain names — for an app whose tenants are numbered (`Tenant : TenantAggregate<int>`):
 
 <!-- ddl:sqlserver-int -->
 ```sql
@@ -607,8 +608,8 @@ them — leaving other tenants' files on disk for ever while the sweep reported 
 
 **The tenant column follows your tenants.** `StoredFile.TenantId` is a `Guid?` in C#, the type the framework carries a tenant in. Its
 column is a `uniqueidentifier` (a `uuid`, SQLite text) — unless every tenant-scoped table in the model numbers its
-tenants (`IBelongsTo<Tenant>`, or a declared `int? TenantId`): then it is an `int` column holding the number itself,
-`42` for `Tenant.Use(42)` — or a `bigint` for `IBelongsTo<Tenant>`. A model with no tenant-scoped table, or with tables
+tenants (`Tenant : TenantAggregate<int>`): then it is an `int` column holding the number itself,
+`42` for `Tenant.Use(42)` — or a `bigint` for a `long` tenant. A model with no tenant-scoped table, or with tables
 of more than one kind, keeps the `Guid` column. `modelBuilder.AddRaskStorage()` reads this off the model, before or
 after `ApplyRaskConventions`. In a numbered app, a tenant in flight that is not a number is refused rather than
 compared.

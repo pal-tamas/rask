@@ -124,7 +124,7 @@ One trait partitions a table by tenant; every read filters to the signed-in user
 stamps it:
 
 ```csharp
-public sealed class Invoice : Aggregate<Guid>, IBelongsTo<Tenant> { }
+public sealed class Invoice : Aggregate<Guid> { public BelongsTo<Tenant> Tenant { get; } }
 
 using (Tenant.Use(tenantId)) { /* an admin working in one tenant */ }
 ```

@@ -8,7 +8,7 @@ richer than a create, an update or a delete is EF Core exactly as you know it.
 - **`Aggregate<TId>` and `Entity<TId>`**: domain-driven design's building blocks as base classes. An entity carries
   `Id`; an aggregate adds domain events. Everything else is a **trait** the class says, an interface beside the base read like a sentence, in any order —
   `Aggregate<Guid>` plus three public one-liners (`Create`, `Update`, `Delete`) is the CRUD shape `rask new` scaffolds; it
-  says `IBelongsTo<Tenant>` when it is a tenant's. The stamps are declared, not said (`public Moment CreatedAt { get; }`,
+  declares `BelongsTo<Tenant> Tenant` when it is a tenant's. The stamps are declared, not said (`public Moment CreatedAt { get; }`,
   `UpdatedAt`, get-only), and every aggregate has a `Version`. A bare `Aggregate<Guid>` has no stamps and no `Delete`. A row
   that may be archived declares when it was — `public Moment? ArchivedAt { get; }` — and opens
   `public new void Archive() => base.Archive();` / `Restore()`. A source generator finds every one and
@@ -50,7 +50,7 @@ richer than a create, an update or a delete is EF Core exactly as you know it.
   through [Rask.Cqrs](https://www.nuget.org/packages/Rask.Cqrs).
 - **`Current` and multi-tenancy**: `Current.Principal`, `Current.Claim(type)` and `Current.IsInRole(role)` answer from a static factory or anywhere
   else with no constructor to inject into, and `Tenant.Current` / `User.Current` are your own tenant and user rows
-  once those aggregates say `ITenant` / `IUser` — read ahead, held, never a query. `IBelongsTo<Tenant>` on the class gives a table a `TenantId` and a query filter no read can compose away, and an entity under
+  once those aggregates derive from `TenantAggregate` / `UserAggregate` — read ahead, held, never a query. a `Tenant` property on the class gives a table a `TenantId` and a query filter no read can compose away, and an entity under
   it is read through its root; the tenant comes from the signed-in user.
 - **`BulkInsert`**: the bulk insert EF Core leaves out (`ExecuteUpdate`/`ExecuteDelete` exist; inserts
   are out of its scope). Batched, with the change tracker cleared as it goes so memory stays flat.

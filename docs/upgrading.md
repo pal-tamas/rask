@@ -109,7 +109,7 @@ and Eszaf's `SignInNetworksTests.cs:80` and `HansaSignInTests.cs:75`.
 
 | Removed | Use instead |
 | --- | --- |
-| `ITimestamped`, `IVersioned`, `IValueObject`, `[SkipModel]` | The traits a table carries are marker interfaces beside the aggregate's base (`IBelongsTo<T>`, …); the operations are public one-liners the aggregate writes (`Create`, `Update`, `Delete`), read like a sentence. See [Domain modelling](domain.md). |
+| `ITimestamped`, `IVersioned`, `IValueObject`, `[SkipModel]` | The tenant is a declared property (below); the other traits a table carries are declared on the aggregate; the operations are public one-liners the aggregate writes (`Create`, `Update`, `Delete`), read like a sentence. See [Domain modelling](domain.md). |
 | `ISoftDeletes`, `ISoftDeletable` (and `DeletedAt`, `SoftDeleteInterceptor`, the query filter that hid deleted rows) | Every delete is a real delete: open it with `public new void Delete() => base.Delete();`. To keep the row, declare [`public Moment? ArchivedAt { get; }`](domain.md#archiving-archivedat) and open `Archive()` / `Restore()` — `X.Archive(id, version)` / `X.Restore(id, version)`, `x.ArchivedAt`, `X.Where(…).WithArchived()` for `IgnoreQueryFilters()`. Migrating: the next `rask db add` renames the `DeletedAt` column to `ArchivedAt` by itself (`deleted_at` to `archived_at`), so rows already stamped are archived after it — still hidden, read-only, kept; an aggregate that declares no `ArchivedAt` sees the column dropped. Delete what was only hidden with `X.DeleteWhere(…)`. `Rask.Auth`'s `Session` no longer soft-deletes: ending it sets `ExpiresAt` to now and the prune removes the row. |
 | `IVersioned` | Nothing: every aggregate has a `Version`. Every entry comes in two overloads, `X.Op(id, version, …)` (refuses a stale save, what a form uses) and `X.Op(id, …)` (loads the aggregate as it now stands; a direct call without a version is unchecked). |
 | `IHasTimestamps`, `IHasCreatedAt`, `IHasUpdatedAt` | Declare the stamps: `public Moment CreatedAt { get; }` and `public Moment UpdatedAt { get; }`, get-only. Rask stamps `CreatedAt` on add and `UpdatedAt` on every save that changes the row. Nothing is inherited from `Entity<TId>` any more: a class that declares no stamp has no stamp column. |
@@ -127,6 +127,64 @@ asked for. A stamp declared with a setter is an Info, and the quick-fix makes it
 it produces one migration that adds `Version` (default 1) to each aggregate table that lacked it, so existing rows
 start at 1 and new rows start at 1. A call that passed no version before (an aggregate that was not `IVersioned`) now
 binds the unchecked overload and behaves as it did.
+
+## Tenant and user (next release; on `main`)
+
+**BREAKING.** `IBelongsTo<Tenant>`, `ITenant` and `IUser` are gone. A row declares its tenant with a property, and the
+app's tenant and user derive from a base class. RASK351's quick-fix (Fix all) moves an app: the declaring class is
+rewritten (the `TenantId` it declared removed, its own `Configure` uses rewritten); a use in another file is the app's to
+fix, and the compiler lists each.
+
+| Removed | Use instead |
+| --- | --- |
+| `Invoice : Aggregate<Guid>, IBelongsTo<Tenant>` | `public BelongsTo<Tenant> Tenant { get; }` on the aggregate. It is get-only: Rask writes it, stamped from the tenant in flight on an insert, and a row moved to another tenant is refused. The column stays `TenantId`, of the tenant's key type. |
+| `IBelongsTo<Tenant>` with a nullable column | `public BelongsTo<Tenant>? Tenant { get; }`. Non-null is a `NOT NULL` column; `?` is nullable — the app's choice. |
+| A declared `TenantId` on an aggregate (`public Guid? TenantId { get; private set; }`) | Nothing: the `Tenant` property owns the column. Read it as `row.Tenant.Id`. A child that keeps its own `TenantId` column keeps it. |
+| `x.TenantId == id` in a query | `Where(x => x.Tenant == id)` |
+| `b.Property(x => x.TenantId)`, `HasIndex(x => new { x.Name, x.TenantId })` | `b.Property(x => x.Tenant)`, `HasIndex(x => new { x.Name, x.Tenant })` |
+| `b.HasOne<Tenant>().WithMany().HasForeignKey(x => x.TenantId).OnDelete(…)` | `b.Reference(x => x.Tenant).OnDelete(…)` |
+| `Tenant : Aggregate<TKey>, ITenant` | `Tenant : TenantAggregate<TKey>` |
+| `User : Aggregate<TKey>, IUser` (Rask.Data only) | `User : UserAggregate<TKey>`, with `public BelongsTo<Tenant>? Tenant { get; }` in an app with tenants (an administrator has no tenant) |
+| `User : Aggregate<TKey>, IUser` with Rask.Auth | `User : UserAggregate<TKey>` — it carries `Email`, `Password`, `Roles`, `GrantRole` and the rest, and the user need not be `partial` ([RASK240](diagnostics.md#rask240) is retired) |
+
+```csharp
+// Before
+public sealed class Tenant : Aggregate<Guid>, ITenant { … }
+public sealed class Invoice : Aggregate<Guid>, IBelongsTo<Tenant>
+{
+    public Guid? TenantId { get; private set; }
+    public static void Configure(EntityTypeBuilder<Invoice> b) => b.HasIndex(x => new { x.Reference, x.TenantId }).IsUnique();
+}
+var mine = await Invoice.Where(x => x.TenantId == id);
+
+// After
+public sealed class Tenant : TenantAggregate<Guid> { … }
+public sealed class Invoice : Aggregate<Guid>
+{
+    public BelongsTo<Tenant> Tenant { get; }
+    public static void Configure(EntityTypeBuilder<Invoice> b) => b.HasIndex(x => new { x.Reference, x.Tenant }).IsUnique();
+}
+var mine = await Invoice.Where(x => x.Tenant == id);
+```
+
+**No migration** for the shapes below: the column keeps its name, its type and its keys.
+
+- **A `Guid? TenantId` stored as text** (`HasConversion<string>()`, a string-keyed tenant, the TA shape): it becomes the
+  `Tenant` property, and the declared property and its conversion go. A string-keyed tenant keeps the tenant as the
+  `Guid`'s lower-case "D" text, and the filter compares the text as stored. A row stored with an UPPER-case `Guid` is not
+  read on SQLite or PostgreSQL (case-sensitive), but is on SQL Server under its default case-insensitive collation. Rask
+  hides such a row rather than guess; lower-case them once: `UPDATE t SET TenantId = LOWER(TenantId)`.
+- **An `int? TenantId` with `HasOne<Tenant>().WithMany().HasForeignKey(x => x.TenantId)`** (a numbered tenant, the Eszaf
+  shape): it becomes `public BelongsTo<Tenant>? Tenant { get; }` and `b.Reference(x => x.Tenant).OnDelete(…)`; the column
+  and its foreign key are the same.
+
+**Tightening a nullable `Tenant` to non-null** makes a migration that alters `TenantId` to `NOT NULL`. It fails on a table
+that still has `NULL` rows, so check first: `SELECT COUNT(*) FROM <table> WHERE TenantId IS NULL`. The quick-fix writes
+the non-null form; make a table with such rows `BelongsTo<Tenant>?`, or give the rows a tenant, before `rask db add`.
+
+Two diagnostics change with it. [RASK146](diagnostics.md#rask146) is now a `Tenant` property on a child entity, or one
+naming an aggregate that is not the app's tenant. [RASK194](diagnostics.md#rask194) also refuses a `Tenant` reference with
+a setter: Rask writes the row's tenant, so declare it get-only.
 
 ## Values
 

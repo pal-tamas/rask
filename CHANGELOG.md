@@ -8,6 +8,57 @@ them until tagged releases begin.
 ## [Unreleased]
 
 ### Changed
+- **BREAKING: the tenant is a property, and the app's tenant and user are base classes — `IBelongsTo<Tenant>`, `ITenant`
+  and `IUser` are retired** (Rask.Data, Rask.Auth, Rask.Generators, Rask.Generators.CodeFixes, Rask.Batteries.Generators;
+  owner, 2026-12-16). A row declares its tenant with `public BelongsTo<Tenant> Tenant { get; }`: get-only, because Rask
+  writes it (stamped from the tenant in flight on an insert; a row moved to another tenant is refused). The column stays
+  `TenantId`, of the tenant's key type; non-null is a `NOT NULL` column, `BelongsTo<Tenant>?` a nullable one — the app's
+  choice. A declared `TenantId` on an aggregate goes: the `Tenant` property owns the column (a child that keeps its own
+  `TenantId` keeps it). The tenant is `TenantAggregate<TKey>`; the user is `UserAggregate<TKey>`, which carries the
+  account's `Email`, `Password`, `EmailConfirmedAt`, `PasswordChangedAt`, `Roles` and `GrantRole` and need not be
+  `partial` (**RASK240** is retired). A user declares `public BelongsTo<Tenant>? Tenant { get; }` — an administrator has
+  no tenant.
+  ```csharp
+  // before
+  public sealed class Tenant : Aggregate<Guid>, ITenant { … }
+  public sealed class Invoice : Aggregate<Guid>, IBelongsTo<Tenant>
+  {
+      public Guid? TenantId { get; private set; }
+      public static void Configure(EntityTypeBuilder<Invoice> b)
+      {
+          b.HasOne<Tenant>().WithMany().HasForeignKey(x => x.TenantId).OnDelete(DeleteBehavior.Restrict);
+          b.HasIndex(x => new { x.Reference, x.TenantId }).IsUnique();
+      }
+  }
+  public sealed class User : Aggregate<UserId>, IUser, IBelongsTo<Tenant> { … }
+  var mine = await Invoice.Where(x => x.TenantId == id);
+
+  // after
+  public sealed class Tenant : TenantAggregate<Guid> { … }
+  public sealed class Invoice : Aggregate<Guid>
+  {
+      public BelongsTo<Tenant> Tenant { get; }
+      public static void Configure(EntityTypeBuilder<Invoice> b)
+      {
+          b.Reference(x => x.Tenant).OnDelete(DeleteBehavior.Restrict);
+          b.HasIndex(x => new { x.Reference, x.Tenant }).IsUnique();
+      }
+  }
+  public sealed class User : UserAggregate<UserId> { public BelongsTo<Tenant>? Tenant { get; } … }
+  var mine = await Invoice.Where(x => x.Tenant == id);       // row.Tenant.Id reads it
+  ```
+  **RASK351**'s quick-fix (Fix all) moves an app: `IBelongsTo<Tenant>` → the `Tenant` property (the declared `TenantId`
+  removed, the class's own `Configure` uses rewritten; uses in other files are the app's to fix), `ITenant` / `IUser` →
+  the bases. **RASK238**'s fix inserts the `Tenant` property. **RASK146** is now a `Tenant` property on a child entity, or
+  one naming an aggregate that is not the app's tenant. **RASK194** also refuses a `Tenant` reference with a setter ("Rask
+  writes the row's tenant: declare it get-only"). **No migration** for a `Guid? TenantId` stored as text with
+  `HasConversion<string>()` (a string-keyed tenant) or an `int? TenantId` with `HasOne<Tenant>().WithMany().HasForeignKey(…)`:
+  both just become the property. A string-keyed tenant keeps its tables' tenant as the `Guid`'s lower-case "D" text and
+  the filter compares text as stored: a row stored with an UPPER-case `Guid` is not read on SQLite or PostgreSQL
+  (case-sensitive) but is on SQL Server (case-insensitive collation) — hidden rather than guessed; lower-case such rows
+  once, `UPDATE t SET TenantId = LOWER(TenantId)`. Tightening a nullable `Tenant` to non-null makes a migration that
+  alters `TenantId` to `NOT NULL`; it fails on a table that still has `NULL` rows, so check first:
+  `SELECT COUNT(*) FROM <table> WHERE TenantId IS NULL`. See [Upgrading](docs/upgrading.md#tenant-and-user-next-release-on-main).
 - **BREAKING: a nullable cross-aggregate reference refuses its target's delete, also when the context tracks the
   referencing row; `ClearsOnDelete()` lets it go instead** (Rask.Data, Rask.Batteries.Generators; owner, 2026-12-15).
   Every `BelongsTo<X>` and `BelongsTo<X>?` refuses `X`'s delete while it names the row, as an `InUse` in Rask's sentence

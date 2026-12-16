@@ -1310,7 +1310,7 @@ or becomes `Reference(x => x.Vehicle)` where it said more than Rask does by itse
 **What it cannot be**, each [RASK194](diagnostics.md#rask194), an error: a reference that is `partial` (the retired
 form, with a quick-fix to `{ get; private set; }`) or has neither a setter nor a backing field (`{ get; }` set by a constructor is fine), on a type that is no entity, is generic or is
 nested where generated code cannot see it; to something that is no entity, to the tenant (that is
-[`IBelongsTo<Tenant>`](#choosing-what-a-table-carries)), from a child to the root that holds it, or from an aggregate to a
+[`BelongsTo<Tenant> Tenant`](#choosing-what-a-table-carries)), from a child to the root that holds it, or from an aggregate to a
 child it holds itself — each reaches the other already; and a column name the entity already uses for a member of its own.
 
 #### A child of another aggregate
@@ -1698,8 +1698,9 @@ A child that is the meeting of two aggregates (which transactions fuelled which 
 not by an `Id` of its own. Declare the key as a tuple of the **types** it joins, and make the class `partial`:
 
 ```csharp
-public sealed class DeliveryNote : Aggregate<int>, IBelongsTo<Tenant>
+public sealed class DeliveryNote : Aggregate<int>
 {
+    public BelongsTo<Tenant> Tenant { get; }
     private readonly List<DeliveryNoteTransaction> _fuellings = [];
 
     public IReadOnlyList<DeliveryNoteTransaction> Fuellings => _fuellings;
@@ -1800,8 +1801,9 @@ Both shapes reach a form through an entry, and are saved in the aggregate's one 
 company and the activities it does, a report and its columns:
 
 ```csharp
-public sealed partial class Company : Aggregate<int>, IBelongsTo<Tenant> // Tenant : Aggregate<int>, ITenant
+public sealed partial class Company : Aggregate<int> // Tenant : TenantAggregate<int>
 {
+    public BelongsTo<Tenant> Tenant { get; }
     public static Task<Company> Create(CreateRequest r) => Create<Company>(r);
     public void Update(UpdateRequest r) => base.Update(r);
 
@@ -2338,8 +2340,9 @@ Rask writes beside the aggregate (`SupplyOperations`), so the aggregate needs no
 
 ```csharp
 [Authorize(Roles = Roles.Admin)]                                                            // every write, unless one says otherwise
-public sealed class Supply : Aggregate<SupplyId>, IBelongsTo<Tenant>
+public sealed class Supply : Aggregate<SupplyId>
 {
+    public BelongsTo<Tenant> Tenant { get; }
     public new void Delete() => base.Delete();
 
     [Authorize(Roles = Roles.Buyer)]
@@ -3369,22 +3372,22 @@ make nothing now ([RASK207](diagnostics.md#rask207), whose quick-fix takes the t
 
 ### Choosing what a table carries
 
-A table carries what the class says. Each trait is a marker interface beside the base, read like a sentence —
-`Company : Aggregate<CompanyId>, IBelongsTo<Tenant>` — with nothing to implement: the build reads it. The stamps are
-not markers but properties the class declares ([below](#timestamps-by-declaration)). And every aggregate has a
+A table carries what the class says. The tenant is a property it declares — `Company : Aggregate<CompanyId>` with a
+`public BelongsTo<Tenant> Tenant { get; }` — nothing to implement: the build reads it. The stamps are
+also properties the class declares ([below](#timestamps-by-declaration)). And every aggregate has a
 `Version`, whatever it says ([below](#the-version-on-every-aggregate)). An aggregate that says nothing —
 `Aggregate<Guid>` — has no timestamps, no entry `Update` and no `Delete`: its own columns, its `Version`, its read
 face, the operations it opens, `X.Update(id, x => …)`, and [`Find` and `Save`](#find-change-save).
 
-| the class says | what the table gets |
+| the class declares | what the table gets |
 |---|---|
 | `public Moment CreatedAt { get; }` / `UpdatedAt` | the column, stamped on save — [below](#timestamps-by-declaration) |
-| `IBelongsTo<Tenant>` | a `TenantId` in the tenant's key type, a filter, a stamp and a foreign key to the tenant — see [Multi-tenancy](multi-tenancy.md). Its children belong to the same tenant at any depth; an aggregate that names a tenant's row says it too ([RASK238](diagnostics.md#rask238)). One read past the tenant is `X.Across("why")` ([one read across tenants](multi-tenancy.md#one-read-across-tenants-xacrossreason)) |
+| `public BelongsTo<Tenant> Tenant { get; }` | a `TenantId` in the tenant's key type, a filter, a stamp and a foreign key to the tenant — see [Multi-tenancy](multi-tenancy.md). Its children belong to the same tenant at any depth; an aggregate that names a tenant's row says it too ([RASK238](diagnostics.md#rask238)). One read past the tenant is `X.Across("why")` ([one read across tenants](multi-tenancy.md#one-read-across-tenants-xacrossreason)) |
 
 Archiving is no trait: the class declares `public Moment? ArchivedAt { get; }` and opens `Archive()` / `Restore()` — see [Archiving](#archiving-archivedat).
 
-`IBelongsTo<Tenant>` names the app's tenant aggregate, the one that says `ITenant`, and the table keeps the tenant in
-that aggregate's key: a `Guid?` for a `Guid` (or `string`) tenant, an `int?` or a `long?` for a numbered one, the
+The `Tenant` property names the app's tenant aggregate, the one that derives from `TenantAggregate`, and the table keeps the tenant in
+that aggregate's key: a `Guid` for a `Guid` tenant (`string` ids hold its lower-case text), an `int` or a `long` for a numbered one, the
 typed id for a typed one. The operations are not traits: `Create`, `Update` and `Delete` are each a public one-liner the aggregate writes
 ([above](#create-and-update-from-a-draft)). Without the `Delete` opener there is no `Delete` at all — calling it is a
 compile error, and the editor and the row menu offer none — which is what a [behaviour-rich aggregate](#behaviour-rich-aggregates) wants.
@@ -3416,8 +3419,7 @@ only for a table that declares one.
 
 A child `Entity` declares only its stamps — `OrderLine : Entity<Guid>` with `CreatedAt` and `UpdatedAt` declared — and
 may declare an `ArchivedAt` as an aggregate does. Tenancy, the version, the delete and the
-entries are the aggregate's. A trait the class cannot carry is [RASK146](diagnostics.md#rask146), an error: an
-aggregate's trait on a child, or `IBelongsTo<T>` of an aggregate other than the one that says `ITenant`.
+entries are the aggregate's. A `Tenant` property the class cannot carry is [RASK146](diagnostics.md#rask146), an error: one on a child, or a `Tenant` property naming an aggregate other than the one that derives from `TenantAggregate`.
 
 #### The version on every aggregate
 
@@ -3525,8 +3527,9 @@ aggregate or a child, and that property is its table's `ArchivedAt` column. `Ent
 the way, and restoring it brings it back as it was. Every delete is a real delete.
 
 ```csharp
-public sealed class Lorry : Aggregate<Guid>, IBelongsTo<Haulier>
+public sealed class Lorry : Aggregate<Guid>
 {
+    public BelongsTo<Haulier> Tenant { get; }
     private readonly List<Trailer> _trailers = [];
     public IReadOnlyList<Trailer> Trailers => _trailers;
 
@@ -3559,8 +3562,8 @@ with a private setter, `{ get; private set; }`, is recognised too.
 
 **An aggregate** gets the generated `X.Archive(id, version)` and `X.Restore(id, version)` (and the unchecked
 `X.Archive(id)` / `X.Restore(id)`, as every entry has) — one for each of `Archive()` / `Restore()` it opens, which the entry calls; a class without an
-`ArchivedAt` gets neither, and calling its `Archive()` throws. Who may run them: on a tenant's own aggregate (`IBelongsTo<…>`) the same `[Authorize]` as `Update`;
-on a shared aggregate and on the tenant (`ITenant`) administrators only (`Role.Admin`).
+`ArchivedAt` gets neither, and calling its `Archive()` throws. Who may run them: on a tenant's own aggregate (one with a `Tenant` property) the same `[Authorize]` as `Update`;
+on a shared aggregate and on the tenant (`TenantAggregate`) administrators only (`Role.Admin`).
 
 - **Hidden from reads.** An archived row is not in `X.Where(…)`, `Select` or a read by id, nor in a picker
   (`Choices`, `ChoicePage`), so nothing new can pick it. `.Archived()` lists the archived rows alone, `.Archived(bool only)`
@@ -3602,7 +3605,7 @@ protected override Component? Render() => [
 The words are Rask's localisation strings with Hungarian defaults — `RowActionsArchive`, `RowActionsRestore`,
 `ArchiveQuestion`, `RestoreQuestion`, `FilterArchived`, `ArchivedReadOnly` ([localization](localization.md)).
 
-**The tenant.** When the app's `ITenant` aggregate declares an `ArchivedAt`, archiving a tenant closes the whole of it:
+**The tenant.** When the app's tenant aggregate declares an `ArchivedAt`, archiving a tenant closes the whole of it:
 its users cannot sign in, a live session of theirs is signed out at its next request, and every write in it is refused,
 whichever way it comes. Rask's tenant guard does it, so nothing is copied onto the rows and restoring the tenant brings
 everything back exactly as before. See [an archived tenant](multi-tenancy.md#an-archived-tenant).
