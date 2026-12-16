@@ -13,7 +13,7 @@ public sealed class UiRefusedWhenTests
     private const string Taken = "That name is taken.";
 
     [Fact]
-    public async Task A_field_refused_with_When_is_told_under_the_input_bound_to_that_field()
+    public async Task A_field_refused_in_one_line_is_told_under_the_input_bound_to_that_field()
     {
         var trip = new Trip();
         var page = Rendered.Render(() => Booking(trip));

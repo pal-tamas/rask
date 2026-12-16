@@ -81,7 +81,7 @@ public class RefusalWhenCodeFixTests
         GeneratorDriverFixture.BuildReferences().Add(GeneratorDriverFixture.AssemblyReference("Rask.Wire"));
 
     [Fact]
-    public async Task The_fix_calls_Conflict_When_with_the_classes_sentence_and_deletes_the_class_left_unused()
+    public async Task The_fix_refuses_the_row_in_one_line_with_the_classes_sentence_and_deletes_the_class_left_unused()
     {
         var solution = SolutionOf(("Parcel.cs", Parcel), ("Refusals.cs", Refusals));
 

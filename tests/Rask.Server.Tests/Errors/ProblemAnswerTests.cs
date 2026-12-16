@@ -69,7 +69,7 @@ public sealed class ProblemAnswerTests
     }
 
     [Fact]
-    public async Task A_field_refused_with_When_is_a_422_problem_with_its_sentence_under_that_field()
+    public async Task A_field_refused_in_one_line_is_a_422_problem_with_its_sentence_under_that_field()
     {
         await using var app = await HandWired(Running(static () => Renumber(number: 7)));
 
@@ -83,7 +83,7 @@ public sealed class ProblemAnswerTests
     }
 
     [Fact]
-    public async Task A_row_refused_with_When_is_a_409_problem_whose_detail_is_its_sentence()
+    public async Task A_row_refused_in_one_line_is_a_409_problem_whose_detail_is_its_sentence()
     {
         await using var app = await HandWired(Running(static () => Conflict.When(true, Closed)));
 
