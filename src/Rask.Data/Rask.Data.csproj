@@ -108,6 +108,8 @@
     <InternalsVisibleTo Include="Rask.Cache"/>
     <InternalsVisibleTo Include="Rask.WebPush"/>
     <InternalsVisibleTo Include="Rask.Server.Tests"/>
+    <!-- The allocation gate reads the same rows with and without the tenant read guard (TenantReadGuard). -->
+    <InternalsVisibleTo Include="Rask.Benchmarks"/>
     <InternalsVisibleTo Include="Rask.Storage.Tests"/>
     <!-- The app's tenant named for one test's flow (CurrentRows.Use), as the generated registration of ITenant names it. -->
     <InternalsVisibleTo Include="Rask.SQLite.EntityFrameworkCore.Tests"/>
