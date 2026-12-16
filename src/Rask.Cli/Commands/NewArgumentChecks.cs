@@ -175,7 +175,9 @@ internal static class NewArgumentChecks
         var battery = name.StartsWith("no-", StringComparison.Ordinal) ? name[3..] : name;
         if (Array.IndexOf(AlwaysOnBatteries, battery) >= 0)
         {
-            return AlwaysOnMessage(name, char.ToUpperInvariant(battery[0]) + battery[1..]);
+            // The events took Rask.Cqrs' place, and their section is Rask:Events.
+            var area = battery == "cqrs" ? "Events" : char.ToUpperInvariant(battery[0]) + battery[1..];
+            return AlwaysOnMessage(name, area);
         }
 
         if (Array.IndexOf(BatteryFlags, name) >= 0)
