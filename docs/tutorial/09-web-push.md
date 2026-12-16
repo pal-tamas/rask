@@ -140,6 +140,10 @@ public enum OrderStatus
 
 public sealed partial class Order : Aggregate<OrderId>, IHasTimestamps, IVersioned, IUpdatable, IDeletable
 {
+    // What the order's refusals say: each carries nothing but its sentence.
+    public const string AlreadyShipped = "This order has already shipped.";
+    public const string NoLines = "An order has at least one line.";
+
     public CustomerEmail Customer { get; private set; }
 
     public ShippingAddress ShipTo { get; private set; }
@@ -164,29 +168,20 @@ public sealed partial class Order : Aggregate<OrderId>, IHasTimestamps, IVersion
 
     public void Update(ShippingAddress shipTo, Change<GiftNote?> gift)
     {
-        if (Status != OrderStatus.Placed)
-        {
-            throw new AlreadyShipped();
-        }
+        Conflict.When(Status != OrderStatus.Placed, AlreadyShipped);
         (ShipTo, Gift) = (shipTo, gift.Applied(Gift));
     }
 
     public void Ship(TrackingNumber tracking)
     {
-        if (Status != OrderStatus.Placed)
-        {
-            throw new AlreadyShipped();
-        }
+        Conflict.When(Status != OrderStatus.Placed, AlreadyShipped);
         (Status, Tracking) = (OrderStatus.Shipped, tracking);
         Raise(new OrderShipped(Id));
     }
 
     private void Take(IReadOnlyList<OrderLineSpec> lines)
     {
-        if (lines.Count == 0)
-        {
-            throw new NoLines();
-        }
+        Conflict.When(lines.Count == 0, NoLines);
         Lines.Add(lines.Select(OrderLine.For));
     }
 
@@ -205,15 +200,7 @@ public sealed partial class Order : Aggregate<OrderId>, IHasTimestamps, IVersion
     public void MarkReceiptSent() => ReceiptSent = true;
 }
 
-public sealed class AlreadyShipped : Conflict
-{
-    public override string Sentence => "This order has already shipped.";
-}
 
-public sealed class NoLines : Conflict
-{
-    public override string Sentence => "An order has at least one line.";
-}
 ```
 
 - **`BelongsTo<User>`** is how the order names the account that placed it: the scaffold's own `User`
