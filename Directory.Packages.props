@@ -8,7 +8,7 @@
     <PackageVersion Include="BenchmarkDotNet" Version="0.15.8" />
     <!-- Rask.Auth's bcrypt option. .NET has no bcrypt of its own and a hasher is the last place to write one. -->
     <PackageVersion Include="BCrypt.Net-Next" Version="4.2.0" />
-    <PackageVersion Include="CliWrap" Version="3.10.5" />
+    <PackageVersion Include="CliWrap" Version="3.12.0" />
     <PackageVersion Include="ColorCode.HTML" Version="2.0.15" />
     <PackageVersion Include="coverlet.collector" Version="10.1.1" />
     <PackageVersion Include="Jint" Version="4.18.2" />
@@ -19,12 +19,12 @@
       release of either side that moves first never turns a gate red.
     -->
     <PackageVersion Include="libphonenumber-csharp" Version="9.0.45" />
-    <PackageVersion Include="MailKit" Version="5.0.0" />
+    <PackageVersion Include="MailKit" Version="5.1.0" />
     <PackageVersion Include="Markdig" Version="1.6.0" />
-    <PackageVersion Include="Meziantou.Analyzer" Version="3.0.344" />
+    <PackageVersion Include="Meziantou.Analyzer" Version="3.0.357" />
     <PackageVersion Include="Microsoft.AspNetCore.Authorization" Version="11.0.1" />
     <PackageVersion Include="Microsoft.AspNetCore.TestHost" Version="11.0.1" />
-    <PackageVersion Include="Microsoft.Build.Utilities.Core" Version="18.12.2" />
+    <PackageVersion Include="Microsoft.Build.Utilities.Core" Version="18.13.1" />
     <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="5.3.0" />
     <PackageVersion Include="Microsoft.CodeAnalysis.CSharp.Workspaces" Version="5.3.0" />
     <PackageVersion Include="Microsoft.CodeAnalysis.BannedApiAnalyzers" Version="5.6.0" />
