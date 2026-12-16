@@ -48,8 +48,8 @@ A vertical slice under `Features/<Plural>/` is one aggregate and the components 
 | File | What it is |
 |---|---|
 | `Product.cs` | the aggregate — `partial … : Aggregate<Guid>` with `CreatedAt` / `UpdatedAt` declared, `private set` properties, validation attributes, no constructor, and three public one-liners that open the operations: `public static Task<Product> Create(CreateRequest r) => Create<Product>(r);`, `public void Update(UpdateRequest r) => base.Update(r);`, `public new void Delete() => base.Delete();` — the mapping is generated from what it stores |
-| `NewProductPage.cs` | `[Route("/products/new")]` — `Form.For(Product.Create)` — its fields are `Create`'s parameters, its layout the page's markup, and its submit `await Product.Create(…)` |
-| `EditProductPage.cs` | `[Route("/products/{id}/edit")]` — `Form.For(Product.Update, Id)` — filled from the stored product at its version, saved through `Product.Update(id, version, …)` |
+| `ProductCreate.cs` | `[Route("/products/create"), Over<ProductsPage>]` — `Ui.Dialog.Flyout()` with `Ui.Form.OnSubmit(() => Product.Create(Name!, Price))` — its fields the page's own members, its submit the entry's call |
+| `ProductUpdate.cs` | `[Route("/products/{Id}/update"), Over<ProductsPage>]` — the members read in `OnMount` from `await Product.Find(Id)`, saved through `Product.Update(Id, Name!, Price)` |
 | `DeleteProductButton.cs` | a button per row — `Product.Delete(id, version)` behind a command |
 | `ProductsPage.cs` | `[Route("/products")]` — a `Ui.Table` with a `Ui.Pagination` under it, one page of `Product.OrderBy(…).Skip(…).Take(…)` at a time |
 
@@ -183,7 +183,7 @@ public sealed class KeepsItsPrice : Conflict { public override string Sentence =
 var products = await Product.Where(p => p.Price > 0).OrderBy(p => p.Name);
 Product product = await Product.Create(name, price);      // the public Create opener, saved and handed back
 await Product.Reprice(id, version, price);                // Find(id, version) → Reprice → Save()
-Form.For(Product.Reprice, id)[f => [Ui.Field.Bind(() => f.Price), Ui.Button.Primary.Submit["Save"]]]
+Ui.Form.OnSubmit(() => Product.Reprice(Id, Price!))[Ui.Field.Bind(() => Price), Ui.Button.Primary.Submit["Save"]]   // UnitPrice? Price, a member
 await Product.Delete(id, version);                        // its Deleting() asked
 var page     = await Product.OrderBy(p => p.Name).Skip(20).Take(20);  // a table's page, in SQL
 

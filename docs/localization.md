@@ -1024,12 +1024,12 @@ they say when you set nothing.
 | `ValidationInUseBy` | Validation — a delete the database refuses with no sentence written; `{0}` the deleted type's name, `{1}` the referring row's aggregate's (Rask.Data) | `The {0} cannot be deleted: a {1} refers to it. Delete or change that {1} first.` |
 | `NoSuchKey` | Not found — what `Find(id)` throws (`NotFound`; the sentence lives in Rask's core, Hungarian included) for a key no row has, `{0}` the aggregate's name, `{1}` the key (Rask.Data) | `No such {0}: {1}.` |
 | `ValidationChangedSince` | Validation — a save over an aggregate somebody else saved since it was read, about the whole form (`Find(id, version)`, `Update`, `Save()`; Rask.Data) | `Someone else changed this in the meantime. Reload it and try again.` |
-| `ValidationDeletedSince` | Validation — a write over a row somebody else deleted since it was read, about the whole form (a versioned entry, an editor's Delete; Rask.Data) | `Someone else deleted this in the meantime.` |
-| `EditorNew` | Editor: the heading of an aggregate's editor over a record not yet saved (`Driver.Editor(…)`), `{0}` the aggregate's name, lowered | `New {0}` |
-| `EditorEdit` | Editor: the heading of an aggregate's editor over a stored record (`Driver.Editor(…)`), `{0}` the aggregate's name, lowered | `Edit {0}` |
-| `EditorNotFound` | Editor: what an aggregate's editor shows for a record deleted since it was opened (`Driver.Editor(…)`) | `It is not there any more.` |
-| `EditorDelete` | Editor: the label of an aggregate's editor's delete button (`Driver.Editor(…)`) | `Delete` |
-| `EditorDeleteQuestion` | Editor: what an aggregate's editor asks before it deletes its record (`Driver.Editor(…)`) | `Delete it? This cannot be undone.` |
+| `ValidationDeletedSince` | Validation — a write over a row somebody else deleted since it was read, about the whole form (a versioned entry; Rask.Data) | `Someone else deleted this in the meantime.` |
+| `EditorNew` | Editor: the heading of an aggregate's editor over a record not yet saved, `{0}` the aggregate's name, lowered | `New {0}` |
+| `EditorEdit` | Editor: the heading of an aggregate's editor over a stored record, `{0}` the aggregate's name, lowered | `Edit {0}` |
+| `EditorNotFound` | Editor: what an aggregate's editor shows for a record deleted since it was opened | `It is not there any more.` |
+| `EditorDelete` | Editor: the label of an aggregate's editor's delete button | `Delete` |
+| `EditorDeleteQuestion` | Editor: what an aggregate's editor asks before it deletes its record | `Delete it? This cannot be undone.` |
 | `EditorDeleteHeading` | Editor: the heading of the question an aggregate's editor asks before it deletes its record, `{0}` the aggregate's name, lowered | `Delete {0}` |
 | `ValidationOverlaps` | Validation — a range saying `Exclusive` that overlaps another row's (Rask.Data), when the row it met cannot be named (two saves at once, an `ExecuteUpdate`); shown under the range's field | `This period overlaps another one.` |
 | `ValidationOverlapsWith` | Validation — the same, naming the row it overlaps (asked by a dry run, or looked up once the database refused the save): `{0}` the row's title (`[Title]`, else its `Name`, else its type's name — a child's root's), `{1}` its period | `This period overlaps {0}, {1}.` |

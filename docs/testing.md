@@ -507,50 +507,36 @@ await database.ArrangeGone<User>(u => u.Id == anna);                            
 - It runs on `database.Context`, which reads what the database has afterwards: a row it tracks takes the arranged
   values on its next read.
 
-### The form says what the domain says: `Test.FormShows`
+### The form says what the domain says
 
-One line per feature proves the reader is told a rule where they type it — the rule's own test proves the domain
-refuses, this one that the form shows it:
+A form's rules are its entry's, and a refusal names the member the form shows it under — so the line that proves the
+reader is told is a line on the entry: what it refuses, and under which name.
 
 ```csharp
 [Fact]
-public Task A_part_of_no_litres_is_refused_on_the_form() =>
-    Test.FormShows<SupplyRegisterInput>(m => m.Parts[0].Quantity, 0m, Litres.TooLittle);
+public async Task A_part_of_no_litres_is_refused_under_its_row()
+{
+    await using var database = await TestDatabase.Start();
+
+    var refusal = await Test.Refuses(() => Supply.Create(company, Delivered, [new SupplyPartSpec(tank, Litres.Create(0))]));
+
+    refusal.Only("Parts[0].Quantity");
+}
 
 [Fact]
-public Task The_km_end_comes_after_its_start_on_the_form() =>
-    Test.FormShows<DeliveryNoteCreateInput>(m => m.Km.End, value: 5, given: m => m.Km.Start = 10, KmRange.EndNotPastStart);
+public void The_km_end_comes_after_its_start() =>
+    Test.Refuses(() => KmRange.Create(10, 5, "Km")).At("Km.End");
 ```
 
-- **A real form.** The model is put in a `Form.Model(model)`, so the rules asked are the ones the page asks: the
-  attributes, the validators found for the model, and the store's rules — on an operation's form
-  ([`Form.For`](forms.md#a-form-over-an-operation)) that is the operation's dry run, its `Saving()` among
-  it, so it needs the test's database (`TestDatabase.Start`).
-- **The value is put in, then the field is left** — its rules asked as a control's commit asks them — and, when that
-  showed nothing of the kind, the form is **submitted**, so a rule over several fields counts too.
-- **The path is reached as a form reaches it**: a row the list does not have yet is added (`m.Parts[1]` adds two), a
-  sub-object nobody filled is made, and a number is converted to the field's type (`0` for a `decimal?`).
-- **A value object is typed in, as the reader types it.** On a hand model that holds one as it is
-  ([value objects on a form](forms-validation.md)), the value given is what the reader types — the primitive a value
-  object of one value holds, or a member of one of several values — and it goes through the binding a control's goes
-  through: made through the value object's `TryCreate`, its refusal said under the field, the property left as it was:
-
-  ```csharp
-  Test.FormShows<TankForm>(m => m.Size, 50, "Enter 100 or more.");              // TankCapacity? Size
-  Test.FormShows<TankForm>(m => m.Start!.Quantity, 0m, TankOpening.AtLeastALitre); // TankOpening? Start
-  Test.FormShows<TankRow>(m => m.Start.Value!.Quantity, 0m, TankOpening.AtLeastALitre); // Change<TankOpening?> Start
-  ```
-
-  A member of one of several values is typed into the form's draft of it, so a rule about the member is said under it
-  and one about the whole under the property; `null` empties the field (a property that may not be empty says it is
-  required).
-- A model given as it is goes first: `Test.FormShows(model, m => m.Name, "", Texts.NameNeeded)`. For an operation's
-  form, start it the way the page does — `await SupplyUpdateInput.Of(id)` reads it from the stored aggregate, at its
-  version, every field filled as `Form.For(Supply.Update, id)` fills it (and throws when nothing is stored under the
-  id) — so a rule that reads what is stored is asked against it, and only the field under test changes. A
-  hand-built `new SupplyUpdateInput(id, version)` starts every field empty.
-- The message not shown fails the test with a `FormAssertionException` that says what the field showed instead, what
-  the top of the form showed, and why the store's rules could not be asked when they threw.
+- **The name is the place.** A [plain form](forms.md#a-form-that-writes) says a refusal under the field bound to the
+  member of the name it gives, case aside — `Parts[0].Quantity` under the first row's `Quantity`, `Km.End` under the
+  range's end — so `.Only(…)` and `.At(…)` prove where the reader reads it.
+- **A value object's own rule** is proved on the value object (`Test.Refuses(() => Litres.Create(0, "Quantity"))`):
+  the form's control is told the same rule, through the value object's generated field shape.
+- **The form itself**, when a page does more than bind and call — a row added by a button, a value worked out from two
+  fields — is rendered in process and driven as a reader drives it (`Rendered.Render(new SupplyCreate())`, then
+  `page.On("#quantity").Change("0")`, `page.On("form").Submit()` and `page.TextOf("#quantity-error")`): see
+  [forms and validation](#5-forms-and-validation).
 
 ### Asserting a refusal: `Test.Refuses`
 

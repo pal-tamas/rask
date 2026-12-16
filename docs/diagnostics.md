@@ -1,4 +1,4 @@
-# Rask diagnostics (RASK001–RASK151, RASK165–RASK169, RASK171–RASK199, RASK201–RASK203, RASK205, RASK207–RASK215, RASK227–RASK230, RASK238–RASK245, RASK260–RASK269, RASK295–RASK304, RASK308–RASK309, RASK316–RASK327, RASK331–RASK336, RASK349–RASK356, RASK361–RASK365, RASK367–RASK372)
+# Rask diagnostics (RASK001–RASK151, RASK165–RASK169, RASK171–RASK199, RASK201–RASK203, RASK205, RASK207–RASK215, RASK227–RASK230, RASK238–RASK245, RASK260–RASK269, RASK295–RASK304, RASK308–RASK309, RASK316–RASK327, RASK331–RASK337, RASK349–RASK356, RASK361–RASK365, RASK367–RASK372)
 
 Every Rask diagnostic, what triggers it, and how to fix it. Errors block the build; warnings don't
 but flag a real problem; the hidden ones are informational, surfaced only as an IDE suggestion.
@@ -30,7 +30,7 @@ Some diagnostics ship an **IDE quick-fix** (the lightbulb / `Ctrl`+`.`):
 | **RASK130** | declares a value object from the property's attributes (`[StringLength(200)]` → `public sealed partial record SupplierName(string Value) : Text(Value, MaxLength: 200);`), types the property as it, and takes off the attributes its base arguments now say |
 | **RASK131** | rewrites `[DisplayName("X")]` as `[Display(Name = "X")]`, adding `using System.ComponentModel.DataAnnotations;` where it is missing |
 | **RASK133** | calls the factory's generated entry: `await using var db = …; db.Add(Product.Place(n)); await db.SaveChangesAsync(t);` → `await Product.Place(n, cancellationToken: t);` |
-| **RASK138** | renames a form's write to its CRUD name — a factory to `Create`, a `Change` to `Update` — with its generated entries, `DryRun…`, `May…`, the form's input and every call, `Form.For(X.Register)` → `Form.For(X.Create)` included (Fix all supported) |
+| **RASK138** | renames a write to its CRUD name — a factory to `Create`, a `Change` to `Update` — with its generated entries, `DryRun…`, `May…` and every call, `Supply.Register(…)` → `Supply.Create(…)` included (Fix all supported) |
 | **RASK169** | moves a column's size from `Configure` into the value object — `b.Property(x => x.Driver).HasMaxLength(100)` over `DriverName(string Value) : Text(Value)` → `Text(Value, MaxLength: 100)`, `HasPrecision(18, 4)` → `Number(Value, Precision: 18, Scale: 4)`, a constant kept as the call wrote it — and deletes the call (Fix all supported) |
 | **RASK173** | makes a public static method that returns the aggregate an opener: its body goes through the base `Create<X>(…)`, the return type becomes `Task<X>` (Fix all supported) |
 | **RASK140** | reads Rask's `Clock` instead of the machine's: `DateTime.Now` and `DateTime.UtcNow` → `Clock.Now.UtcDateTime` (time is always UTC), `DateTime.Today` → `Clock.Today.ToDateTime(TimeOnly.MinValue)`, `x.ToLocalTime()` → `TimeZoneInfo.ConvertTimeFromUtc(x, Clock.Zone)` |
@@ -49,7 +49,6 @@ Some diagnostics ship an **IDE quick-fix** (the lightbulb / `Ctrl`+`.`):
 | **RASK197** | puts the tenant column first in the index: `HasIndex(x => x.Name)` → `HasIndex(x => new { x.TenantId, x.Name })`, an anonymous type gets `TenantId` prepended, a list of names gets `"TenantId"` before them (Fix all supported) |
 | **RASK201** | declares the children the one way: `public HasMany<Chip> Chips { get; } = new();` (or `= new HasMany<Chip>()`, or `public partial HasMany<Chip> Chips { get; }`) → `public HasMany<Chip> Chips { get; } = [];` (Fix all supported) |
 | **RASK365** | takes a retired storage marker off: `IVersioned` and `IInfrastructure` removed; `IHasTimestamps` / `IHasCreatedAt` / `IHasUpdatedAt` removed and `public Moment CreatedAt { get; }` / `UpdatedAt { get; }` declared where the class has none; a stamp's setter taken off, `{ get; private set; }` → `{ get; }` (Fix all supported) |
-| **RASK207** | takes a retired form trait off: `IHasForm` / `IHasCreateForm` / `IHasUpdateForm` taken off the class (Fix all supported) |
 | **RASK203** | makes a retired rule method the hook Rask asks: `Rules()` / `Validate()` → `protected override async IAsyncEnumerable<Problem> Saving()`, `ChangeRules()` → `Updating(Changes changed)` with its `IsChanged(…)` asked of `changed`, `DeletionRules()` / `ValidateDelete()` → `Deleting()`, the body kept; a `Rules()` that asks `IsNew` or `IsChanged(…)` split into `Saving()`, `Creating()` and `Updating(changed)` where that is mechanical (Fix all supported) |
 | **RASK238** | adds `IBelongsTo<Tenant>` after the last base type, naming the referenced aggregate's tenant: `Distribution : Aggregate<DistributionId>` → `Distribution : Aggregate<DistributionId>, IBelongsTo<Tenant>` (Fix all supported) |
 | **RASK239** | deletes a key written by hand: `new() { Id = OrderId.Create(), Reference = r }` → `new() { Reference = r }`, `new Line { Id = Uuid.Create() }` → `new Line()`, a statement `Id = …;` removed (Fix all supported) |
@@ -70,6 +69,7 @@ Some diagnostics ship an **IDE quick-fix** (the lightbulb / `Ctrl`+`.`):
 | **RASK326** | reads the id with `?.`: `f.Vehicle.Id` → `f.Vehicle?.Id` (Fix all supported: document, project, solution) |
 | **RASK332** | takes the service as a constructor parameter: `Current.Service<PumpTalk>().AtPump(id)` → `pumpTalk.AtPump(id)`, and the component's primary constructor gains `PumpTalk pumpTalk` (one already there of that type is used as named); offered on the render path only |
 | **RASK336** | makes a field built only from constructor parameters, and assigned nowhere else, read-only: `private InvoiceAttachment _attachment = new(uploads);` → `private readonly InvoiceAttachment _attachment = new(uploads);` |
+| **RASK337** | writes a retired `Form.For(X.Op, id)[f => …]` as the plain form: a field on the component per value the entry takes (`private DriverName? Name;`, `private int Seats;`, `private List<ChipSpec> Chips = [];`), `Ui.Form.OnSubmit(async () => { await Driver.Change(id, Name!, Seats, Chips); Toast.Success("…"); })` with the body's controls bound to those fields, and for an edit the values read in `OnMount` (Fix all supported: a document, a project or the solution) |
 | **RASK349** | handles a job with its own interface: `ICommandHandler<SendReceipt>` → `IJobHandler<SendReceipt>` (`ICommandHandler<AtPump, bool>` → `IJobHandler<AtPump, bool>`), adding `using Rask.Jobs;` when it is missing; deletes a retired `[LocalOnly]` (Fix all supported) |
 | **RASK351** | removes the retired `IUpdatable` / `IDeletable` and writes the opener in its place — `public void Update(UpdateRequest r) => base.Update(r);`, `public new void Delete() => base.Delete();`, `public static Task<X> Create(CreateRequest r) => Create<X>(r);` for an aggregate that relied on the default Create (an existing public `Delete()` gets `new`); turns `ISoftDeletes` into `public Moment? ArchivedAt { get; }` with the `Archive()` / `Restore()` openers, adds `partial` where a request opener is written, and makes a `private static` factory the public opener — same name and parameters, `public static Task<X> Create(…) => Create<X>(() => …)` (Fix all supported: every shape in one pass) |
 | **RASK361** | declares the aggregate `partial`, so the `CreateRequest` / `UpdateRequest` its opener takes is generated into it (Fix all supported) |
@@ -218,7 +218,7 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK185](#rask185) | Info | An aggregate is loaded outside the transaction that changes it |
 | [RASK186](#rask186) | Info | An update runs an operation that has a generated entry |
 | [RASK187](#rask187) | Info | A raw ExecuteUpdate or ExecuteDelete writes an aggregate's rows |
-| [RASK188](#rask188) | Info | An operation gets no Form.For, as one of its parameters is no field a form holds |
+| [RASK188](#rask188) | Retired | Was: an operation got no generated form; the number stays unused |
 | [RASK191](#rask191) | Error | An event handler cannot be registered |
 | [RASK192](#rask192) | Info | The configuration says what Rask's conventions already say |
 | [RASK193](#rask193) | Info (Error under `<RaskStrict>`) | A child list exposed by hand |
@@ -232,7 +232,7 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK202](#rask202) | Info | A type takes the name of an aggregate's lifecycle event |
 | [RASK203](#rask203) | Error · quick-fix | A rule method Rask no longer asks: `Rules()`, `ChangeRules()`, `DeletionRules()`, `Validate()`, `ValidateDelete()` |
 | [RASK205](#rask205) | Error | An event handler changes another aggregate itself |
-| [RASK207](#rask207) | Error | A form trait that makes nothing any more |
+| [RASK207](#rask207) | Retired | Was: a form trait that made nothing any more; the number stays unused |
 | [RASK208](#rask208) | Error | `IBroadcasts` is retired |
 | [RASK209](#rask209) | Info (Error under `<RaskStrict>`) | Raw SQL in app code |
 | [RASK210](#rask210) | Warning | An event in `events.manifest` is gone, and its rows may still wait |
@@ -259,7 +259,7 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK263](#rask263) | Error · quick-fix | An `On` only reloads a query |
 | [RASK264](#rask264) | Error | A query or command reads a local |
 | [RASK265](#rask265) | Error | A query listens for what is not an event |
-| [RASK266](#rask266) | Error | An aggregate's editor drawn outside its list page's own code |
+| [RASK266](#rask266) | Retired | Was: an aggregate's editor drawn outside its list page; the number stays unused |
 | [RASK267](#rask267) | Error | A row whose `TenantId` is required is written inside `Tenant.None()` |
 | [RASK268](#rask268) | Error | A page over a list has an address outside the list's |
 | [RASK269](#rask269) | Error · quick-fix | Another aggregate's or its child's typed id stored by hand |
@@ -293,6 +293,7 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK334](#rask334) | Info | A frozen call takes a value that cannot travel (Error under `wasm`, `auto`) |
 | [RASK335](#rask335) | Info | A frozen call takes a delegate (Error under `wasm`, `auto`) |
 | [RASK336](#rask336) | Error · quick-fix | A component field cannot move with the page (under `auto` only) |
+| [RASK337](#rask337) | Error · quick-fix | `Form.For` is retired |
 | [RASK349](#rask349) | Error · quick-fix | Rask.Cqrs is retired |
 | [RASK350](#rask350) | Warning | An `[OffThread]` method is taken as a delegate |
 | [RASK351](#rask351) | Error · quick-fix | A retired `IUpdatable` / `IDeletable` / `ISoftDeletes` marker, or a private factory |
@@ -315,8 +316,8 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 
 **Retired, never recycled:** RASK005, RASK025, RASK027, RASK030, RASK032, RASK034, RASK042, RASK046, RASK047, RASK048,
 RASK049, RASK050, RASK054, RASK056, RASK057, RASK058, RASK059, RASK061, RASK062, RASK063, RASK064, RASK065, RASK066, RASK067, RASK068, RASK069, RASK070,
-RASK075, RASK076, RASK077, RASK078, RASK079, RASK080, RASK081, RASK082, RASK083, RASK086, RASK088, RASK091, RASK100, RASK102, RASK124, RASK125, RASK136, RASK137, RASK139, RASK144, RASK148, RASK170, RASK174, RASK175, RASK181, RASK182, RASK183, RASK189,
-RASK190, RASK200, RASK204, RASK206, RASK222, RASK223, RASK224, RASK280–RASK286 (Rask's own HTTP API layer, removed), RASK357
+RASK075, RASK076, RASK077, RASK078, RASK079, RASK080, RASK081, RASK082, RASK083, RASK086, RASK088, RASK091, RASK100, RASK102, RASK124, RASK125, RASK136, RASK137, RASK139, RASK144, RASK148, RASK170, RASK174, RASK175, RASK181, RASK182, RASK183, RASK188, RASK189,
+RASK190, RASK200, RASK204, RASK206, RASK207, RASK222, RASK223, RASK224, RASK266, RASK280–RASK286 (Rask's own HTTP API layer, removed), RASK357
 (folded into RASK351), the islands build's
 RASKISLAND001–019, the npm front-end build's RASKSPA001–005 and RASKSPA007, and the FluentValidation integration's
 RASKVAL001–002. Each guarded a mistake that can no
@@ -2063,7 +2064,7 @@ too — by an interceptor the build writes. An interceptor cannot be written for
 generic component, a call through `base`, a method whose signature names a private type, or a call inside an
 expression tree; such a call would run the method unchecked, and this warning names it.
 
-A type another source generator makes — a Rask.Data read face (`CompanyRead`), a form's generated input (`ProductCreateInput`), a strongly-typed
+A type another source generator makes — a Rask.Data read face (`CompanyRead`), an entry's request (`Product.CreateRequest`), a strongly-typed
 id — is named exactly as the method's own file names it. One case cannot be: a nullable parameter of a non-Rask
 generated type (`CompanyId?`), which generated code cannot tell from a nullable struct; that call is reported here.
 
@@ -2487,9 +2488,8 @@ Card.Note("x").Title("Q3")      →  Card.Title("Q3").Body("").Note("x")
 
 The fix is not offered when a missing step is overloaded or generic, where a placeholder would be
 ambiguous. A form control's bare entry (`Input`, owing `Bind` *or* `Value`) is not reported: its openings are
-alternatives, not a list of steps to take. Nor is a call to an opening written onto the seed that does not bind —
-`Form.For(Supply.Weigh, id)` for an operation no form is generated for ([RASK188](#rask188)): the compiler's error
-on the call, and the generator's diagnostic that says why, are the ones that explain it.
+alternatives, not a list of steps to take. Nor is a call to an opening written onto the seed that does not bind: the
+compiler's error on the call is the one that explains it.
 
 ## RASK096
 
@@ -3933,22 +3933,19 @@ always gets its entry `X.Update(id, version, …)` now; there is no marker to fo
 
 ## RASK138
 
-**A form's write is not named `Create` or `Update`** · Info (Error under `<RaskStrict>`)
+**A write is not named `Create` or `Update`** · Info (Error under `<RaskStrict>`)
 
-An aggregate's writes carry the CRUD names Rails and Laravel use: the factory a form fills is `Create`, the main edit
-`Update`, the removal `Delete`. A factory a `Form.For` takes under another name, and a main edit named `Change`, are
-reported.
+An aggregate's writes carry the CRUD names Rails and Laravel use: the factory is `Create`, the main edit `Update`, the
+removal `Delete`. A factory under another name, and a main edit named `Change`, are reported.
 
 ```csharp
-public static Task<Supply> Register(CompanyId company, SupplyDetails details) => Create<Supply>(() => …);
-Form.For(Supply.Register)                              // ℹ RASK138: name it Create
+public static Task<Supply> Register(CompanyId company, SupplyDetails details) => Create<Supply>(() => …);   // ℹ RASK138: name it Create
 public void Change(SupplyDetails details) => …;        // ℹ RASK138: name it Update
 ```
 
 **Fix:** the quick-fix renames the method, its generated entries (`Supply.Register`, `DryRunRegister`,
-`MayRegister`), the form's input (`SupplyRegisterInput`) and every call — `Form.For(Supply.Register)` becomes
-`Form.For(Supply.Create)`; a `Change` becomes `Update`. Fix all renames every
-aggregate at once.
+`MayRegister`) and every call — `Supply.Register(…)` becomes `Supply.Create(…)`; a `Change` becomes `Update`. Fix all
+renames every aggregate at once.
 
 ## RASK139
 
@@ -4243,21 +4240,11 @@ that context joins the block's transaction, so `await Pairing.DeleteWhere(…)` 
 
 ## RASK188
 
-**An operation gets no Form.For, as one of its parameters is no field a form holds** · Info
+**Retired** — the number stays unused.
 
-`Form.For(Supply.Change, id)` is a form whose fields are the [operation](domain.md#an-operation-run-as-one-write)'s
-parameters: a value (text, number, day, bool, enum, id), a value object of one value — declared from `Text`, `Number`,
-`Integer`, `Day`, `Moment`, or a one-member `record TankSize(int Value) : Value` — a value object of several values, or a
-list of rows. An operation that takes anything else gets no form, and this names the parameter that keeps it from one
-rather than leaving the form silently missing. How many parameters it takes never does: an entry past the sixteen a
-`Func` holds is given as a delegate the form declares (`ChangeEntry`), which its method group converts to just the same.
-
-```csharp
-public void Weigh(Stream scale) { … }          // ℹ RASK188: 'scale' (System.IO.Stream) is no field a form holds
-public void Resize(TankSize size) { … }        // ✓ a field held as its int, made through TankSize.Create
-```
-
-**Fix:** take a value object of what the parameter means, or a value; the operation's entry is generated either way.
+It reported an operation no form was generated for, naming the parameter no field could hold. Generated forms are gone
+([RASK337](#rask337)): a form's fields are the component's own members and its submit calls the entry, so every operation
+with an entry can be called from a form, whatever it takes.
 
 ## RASK191
 
@@ -4688,22 +4675,13 @@ aggregate.
 
 ## RASK207
 
-**A form trait that makes nothing any more** · Error · quick-fix
+**Retired** — the number stays unused.
 
-`IHasForm`, `IHasCreateForm` and `IHasUpdateForm` made a form model of every property an aggregate stored —
-`ProductModel`, `Product.Create(model)`, `Product.Update(id, model)`, `Product.Model(id)`, `product.ToModel()`. None of
-that is generated any more: a form's fields are an entry's parameters and its layout is the page's markup —
-`Form.For(Product.Create)`, `Form.For(Product.Update, id)` ([forms over an aggregate's entries](domain.md#forms-over-an-aggregates-entries)) —
-and an aggregate opens `Create` and `Update` with one-liners that
-[map from what it stores](domain.md#create-and-update-from-a-draft).
-
-```csharp
-public sealed class Product : Aggregate<ProductId>, IHasForm      // ⛔ RASK207
-public sealed partial class Product : Aggregate<ProductId>    // ✓ with the Create and Update openers
-```
-
-**Fix:** take the trait off (**quick-fix available**: it takes the trait off; **Fix all** does a document, a project or the solution). Then write the `Create` and `Update` openers and move each page to its
-entry — the table in [moving off `IHasForm`](domain.md#moving-off-ihasform).
+It reported `IHasForm`, `IHasCreateForm` and `IHasUpdateForm`, which once made a form model of every property an
+aggregate stored. The three interfaces are gone from Rask.Data, so an old one is the compiler's CS0246: take it off the
+base list, open `Create` and `Update` with the one-liners that
+[map from what it stores](domain.md#create-and-update-from-a-draft), and write the page's form as a
+[plain form](forms.md#a-form-that-writes).
 
 ## RASK208
 
@@ -4850,7 +4828,7 @@ suggestion by default; an error under `<RaskStrict>`. No quick-fix: a data step 
 **A rule is given to a write the aggregate does not have, so nothing asks it** · Error
 
 `[Authorize]` on a method of an aggregate is asked by the write of that name: a step's entry, a factory's, `Create` (its
-generated entry — `X.Create(…)`, `Form.For(X.Create)` — or `[Authorize]` on `Creating()`; an insert the app's own code
+generated entry `X.Create(…)` — or `[Authorize]` on `Creating()`; an insert the app's own code
 makes, `X.New(…)` then `Save()` or `X.Create(x)`, asks the aggregate's own rule instead), `Update`
 (`X.Update(id, version, …)` and `X.Update(id, x => …)`, or on `Updating()`) or `Delete` (an aggregate with the `Delete` opener — `X.Delete(id, version)`, `X.Delete(id)`, `x.Delete()` then `Save()` — on `Deleting()`). On
 anything else the rule is asked by nothing, and the write it was meant to close stays open to everyone — so the build
@@ -5290,31 +5268,11 @@ Query<List<PumpStatus>> Statuses => Query(() => board.Statuses()).On<PumpStatus>
 
 ## RASK266
 
-**An aggregate's editor drawn outside its list page's own code** · Error
+**Retired** — the number stays unused.
 
-`Driver.Editor(…)` opens at the list's `/drivers/new` and `/drivers/{id}/edit`. The routes generator registers those
-addresses for the `[Route]` page whose own declaration calls `X.Editor(…)` — it reads the page's code, not what the page
-draws — so a call in another component, even one the list page renders, gives no page those addresses, and the editor
-never opens.
-
-```csharp
-public sealed partial class DriverEditor : Component
-{
-    protected override Component? Render() => Driver.Editor()[f => [Ui.Field.Bind(() => f.Name)]];   // ⛔ RASK266
-}
-```
-
-**Fix:** call it in the list page's own `Render` (or a member of the page):
-
-```csharp
-[Route("/drivers")]
-public sealed partial class DriversPage : Component
-{
-    protected override Component? Render() => [/* the list */, Driver.Editor()[f => [Ui.Field.Bind(() => f.Name)]]];   // ✓
-}
-```
-
-See [the editor over its list](ui-kit.md#the-editor-over-its-list).
+It reported an aggregate's generated editor drawn outside its list page's own code. The editor is
+gone: a create or an edit is a page of its own over the list, `[Route("/drivers/{Id}/update"), Over<DriversPage>]`,
+drawing `Ui.Dialog.Flyout()` ([a dialog over its list](ui-kit.md#a-dialog-over-its-list)).
 
 ## RASK267
 
@@ -5350,7 +5308,7 @@ leave `TenantId` optional.
 
 **A page over a list has an address outside the list's** · Error
 
-A page that opens over a list — `[Over<CompaniesPage>]`, an entry's form in a [flyout](forms.md#an-entrys-form-in-a-flyout)
+A page that opens over a list — `[Over<CompaniesPage>]`, a form in a [flyout](forms.md#a-form-in-a-flyout-over-its-list)
 — is drawn with the list under it, and closing it goes back to the list's address. So its address is the list's with
 the entry's part after it.
 
@@ -6124,6 +6082,57 @@ private readonly InvoiceAttachment _attachment = new(uploads);   // ✓ uploads 
 parameters that is not `readonly` gets a **quick-fix** making it `readonly`, offered when nothing but its initializer and
 the constructors assign it (not in a lambda there either), and not for a `volatile` or `required` field or a declaration
 of several fields.
+
+## RASK337
+
+**`Form.For` is retired** · Error · quick-fix
+
+`Form.For(X.Op, id)[f => …]` made a form out of an entry's parameters, with a generated input model (`XInput`,
+`XCreateInput`, `XUpdateInput`), its own read of the record and a dry run as each field was left. It is gone, with
+`X.Editor(…)`, `Test.FormShows` and `XInput.Of(id)`. A form that writes is now the plain form: its fields are the
+component's own members, and its submit is the visible call of the entry
+([a form that writes](forms.md#a-form-that-writes)).
+
+```text
+Form.For(Company.Update, Id)[f => [Ui.Field.Bind(() => f.Name), Ui.Button.Submit["Mentés"]]]   // ⛔ RASK337
+```
+
+```csharp
+[Route("/companies/{Id}/update"), Over<CompaniesPage>]
+public sealed partial class CompanyUpdate : Component
+{
+    public CompanyId Id { get; set; }
+
+    CompanyName? Name;
+
+    protected override async Task OnMount() => Name = (await Company.Find(Id)).Name;
+
+    protected override Component? Render() =>
+        Ui.Dialog.Flyout()[
+            Ui.Heading["Cég módosítása"],
+            Ui.Form.OnSubmit(() => Company.Update(Id, Name!))[
+                Ui.Field.Bind(() => Name),
+                Ui.Button.Submit["Mentés"],
+            ]
+        ];
+}
+```
+
+**Fix:** **quick-fix available**: it writes the plain form in place of the call.
+
+- A field on the component for each value the entry takes, typed as the form holds it: `private DriverName? Name;`,
+  `private int Seats;`, `private List<ChipSpec> Chips = [];`. The body's `f.Name` becomes `Name`.
+- `Ui.Form.OnSubmit(async () => { await Driver.Change(id, Name!, Seats, Chips); Toast.Success("…"); })`, always the
+  entry without a version. `.Saved("…")` and `.OnSaved(…)` become statements after the call.
+- `.Class`, `.Id`, `.Style`, `.Data`, `.Attributes`, `.ConfirmLeave` and `.Name` stay on the form. `.Missing(…)`,
+  `.Starting(…)` and the bind-timing steps are dropped.
+- For an edit, `protected override async Task OnMount()` is added, or the one there is extended, with
+  `if (DriverId is { } __id && await Driver.Find(__id) is { } __stored) { Name = __stored.Name; … }`. Rows are not read
+  back: write that read yourself.
+
+**Fix all** does a document, a project or the solution in one pass. The plain form drops two things on purpose, and the
+fix does not write them back: the dry run as each field is left, and controls disabled for a reader the roles do not
+admit. The entry still refuses both on submit.
 
 ## RASK350
 

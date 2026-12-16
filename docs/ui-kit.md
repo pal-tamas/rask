@@ -732,10 +732,9 @@ _lists.Back(Routes.SuppliersPage()).Go().Replacing();
 // After: Rask remembers it.
 Ui.Button.Ghost.Href(Routes.LandParcelsPage().AsLeft())["Mégse"]
 Routes.SuppliersPage().AsLeft().Go().Replacing();
-Routes.DriversPage().AsLeft().Edit(id).Go().Replacing();           // an old form address, on to the editor
 ```
 
-`Ui.FormButtons`' Cancel and a closing [`Driver.Editor(…)`](#the-editor-over-its-list) go there by themselves.
+`Ui.FormButtons`' Cancel goes there by itself.
 
 ```csharp
 // Before: each app kept a FormButtons, a RowActions and a ListTable of its own.
@@ -891,21 +890,15 @@ Ui.TableRow.Key(pump.Id + "-detail")[Ui.TableCell.ColSpan(3)[Details(pump)]]
 Live: **[rask.sh/ui/empty](https://rask.sh/ui/empty/)**, **[rask.sh/ui/page-header](https://rask.sh/ui/page-header/)** and the
 fold-out row on **[rask.sh/ui/table](https://rask.sh/ui/table/)**.
 
-### A plain form: `Ui.Form.Model`
+### A plain form: `Ui.Form.OnSubmit`
 
-**A form over an entry's request, its submit the visible call** (not Flux's, which leaves the form to the page: the
-owner's, 2026-12-07). `Ui.Form.Model(Model).OnSubmit(r => Company.Create(r))[r => [Ui.Field.Bind(() => r.Name), Ui.Button.Submit["Mentés"]]]`
-— a required number left unset is refused under its field, the entry's refusals land under the fields bound to the
-members they name, rows included. See [an entry's request and `Ui.Form.Model`](forms.md#an-entrys-request-and-uiformmodel).
-
-### A form over a query: `Ui.Form.Model(query)`
-
-`Ui.Form.Model(Model).OnSubmit(r => Company.Update(Id, r))[r => […]]` over a `Query<Company.UpdateRequest> Model` edits a working copy of what a query reads:
-skeleton rows while it loads, a re-read taken in silently while the copy is untouched, and — once the reader changed
-something — their input kept under "Közben valaki módosította." with an Újratöltés button (not Flux's: the owner's,
-2026-12-07). What it does is Core's `Form.Model(query)` ([a form over a query](forms.md#a-form-over-a-query)); the kit
-gives it the skeleton rows, a callout for the change made meanwhile and one for a failed read. See [an entry's form in a
-flyout](forms.md#an-entrys-form-in-a-flyout).
+**A form over the component that draws it, its submit the visible call of an entry** (not Flux's, which leaves the form
+to the page: the owner's, 2026-12-07).
+`Ui.Form.OnSubmit(() => Company.Update(Id, Name!, City))[Ui.Field.Bind(() => Name), Ui.Select.Bind(() => City).Choices(cities), Ui.Button.Submit["Mentés"]]`
+— its fields the component's own members, a number, an id, a day or an enum left unset refused as required under its
+field, the entry's refusals under the fields bound to the members they name, rows included, and a question before
+unsaved changes are lost (`.ConfirmLeave(null)` turns it off). It is Core's `Form.Model` over the component, so every
+step of that follows. See [a form that writes](forms.md#a-form-that-writes).
 
 ### A page over its list: `[Over<T>]`
 
@@ -918,73 +911,59 @@ itself, and closing it — the cross, Escape, a press outside, a submit the entr
 `Ui.Dialog.Flyout().Wide()` — the whole width on a phone, up to 84rem from md — is for a form with rows of fields
 (not Flux's, whose flyout is narrow: the owner's, 2026-12-07). Unset, a flyout keeps Flux's width.
 
-### The editor over its list
+### A dialog over its list
 
-**A list's record is added or changed in a dialog over the list, at the list's own addresses** (not Flux's: an
-addition the owner approved, 2026-12-07, R6a, made of `Ui.Dialog`). The editor is the aggregate's own, generated as
-its entries are: `Driver.Editor(saved: d => …, deleted: () => …)[f => …]`. The page that draws it answers
-`/drivers/new` for a record not yet saved and `/drivers/{id}/edit` for a stored one — the routes generator adds both
-beside the page's own route — and `Routes.DriversPage().New()` and `.Edit(driver.Id)` write them, the page's query
-kept. A link, a reload and Back open and close it, and the list keeps its search, sort, page and its own state behind
-it. Open it from a link — a row's Edit, a New button — never a row's double-click.
-
-```csharp
-// Before (Ui.EditorDialog, now deleted): a query key, the heading and the two forms by hand, the dialog toasting itself.
-// [QueryParam] public string? Edit { get; set; }
-// Ui.Button.Primary.Href(route.With("edit", UiEditorDialog.New))["New driver"]
-// Ui.RowActions.Edit(route.With("edit", driver.Id.ToString(CultureInfo.InvariantCulture)))
-// Ui.EditorDialog.In("edit").Heading(Edit == UiEditorDialog.New ? "New driver" : "Edit driver").Flyout()[
-//     Edit == UiEditorDialog.New
-//         ? Form.For(Driver.Create)[f => [Ui.Field.Bind(() => f.Name), Ui.FormButtons.Back(Routes.DriversPage())]]
-//         : Form.For(Driver.Update, DriverId.Parse(Edit!))[f => [Ui.Field.Bind(() => f.Name), Ui.FormButtons.Back(Routes.DriversPage())]]
-// ].Delete(Driver.Delete)
-
-// After: the fields once, over the model Create and Update share (DriverInput); the address picks the form.
-Ui.Button.Primary.Href(Routes.DriversPage().New())["New driver"]
-Ui.RowActions.Edit(Routes.DriversPage().Edit(driver.Id))
-Driver.Editor(saved: d => Toast.Success($"{d.Name} saved.")).Flyout()[f => [
-    Ui.Field.Bind(() => f.Name).Label("Name"),
-    Ui.FormButtons.Back(Routes.DriversPage())
-]]
-```
-
-**One model, when the two take the same fields.** The `Create` (the aggregate's factory, or its public `Create` opener) and `Update` (the public `Update` opener, or its own method named `Update`) that take the same fields fill
-one model, `DriverInput` — in place of `DriverCreateInput` and `DriverUpdateInput` — and the editor draws its fields
-at both addresses: `Form.For(Driver.Create)` at `/new`, `Form.For(Driver.Update, id)` at `/{id}/edit`, each checked by
-its own rules. An aggregate whose two take different fields writes both forms; the editor still gives the addresses,
-the heading, the Delete and the closing:
+**A list's record is added or changed in a dialog over the list, at an address of its own** (not Flux's: an addition
+the owner approved, 2026-12-07, R6a, made of `Ui.Dialog`). The create and the edit are each a plain page over the list —
+`[Route("/drivers/create"), Over<DriversPage>]` and `[Route("/drivers/{Id}/update"), Over<DriversPage>]` — that draws
+`Ui.Dialog.Flyout()` with a [plain form](forms.md#a-form-that-writes) in it. `Routes.DriverCreate()` and
+`Routes.DriverUpdate(driver.Id)` write their addresses, the list's query kept. A link, a reload and Back open and close
+it, and the list keeps its search, sort, page and its own state behind it. Open it from a link — a row's Edit, a New
+button — never a row's double-click.
 
 ```csharp
-Order.Editor(saved: o => Toast.Success("Saved."))
-    .New(Form.For(Order.Create)[f => [ … ]])
-    .Edit(id => [Form.For(Order.Update, id)[f => [ … ]], Form.For(Order.Ship, id)[f => [ … ]]])
+// The list: a New button and a row's Edit are links to the dialog's address.
+Ui.Button.Primary.Href(Routes.DriverCreate())["New driver"]
+Ui.RowActions.Edit(Routes.DriverUpdate(driver.Id)).Remove(() => Driver.Delete(driver.Id))
+
+// The edit: a page over the list, its heading and its toast written where they are said.
+[Route("/drivers/{Id}/update"), Over<DriversPage>]
+public sealed partial class DriverUpdate : Component
+{
+    public DriverId Id { get; set; }
+
+    DriverName? Name;
+
+    protected override async Task OnMount() => Name = (await Driver.Find(Id)).Name;
+
+    protected override Component? Render() =>
+        Ui.Dialog.Flyout()[
+            Ui.Heading["Edit driver"],
+            Ui.Form.OnSubmit(Save)[
+                Ui.Field.Bind(() => Name).Label("Name"),
+                Ui.FormButtons.Back(Routes.DriversPage())
+            ]
+        ];
+
+    async Task Save()
+    {
+        await Driver.Update(Id, Name!);
+        Toast.Success($"{Name} saved.");
+    }
+}
 ```
 
-**The heading is the aggregate's name** — "New driver" and "Edit driver" (`RaskString.EditorNew`, `EditorEdit`; "Új
-sofőr" and "Sofőr módosítása" in Hungarian), its `[DisplayName("Sofőr")]` where it has one, else its type name in
-words — and `.Heading("…")` says another. `.Flyout()` opens a form with rows of its own as a sheet from the right, as
-wide as the screen allows (84rem at most); `.ConfirmLeave("…")` asks before the cross or Escape leaves it changed and
-unsaved (a form's Cancel discards without asking); `.Starting(m => …)` sets what a form starts with.
-
-**Saved and deleted say so in a toast.** A save closes the editor and toasts "Driver saved." ("Sofőr sikeresen
-mentve.", `RaskString.EditorSaved`); a delete closes it and toasts "Driver deleted." ("Sofőr sikeresen törölve.",
-`EditorDeleted`) — the aggregate's name as the heading says it. An app that hands `saved:` (the saved aggregate) or
-`deleted:` says its own in their place, and the default toast is not raised. A stored record of an aggregate that can be deleted
-has a Delete button when its roles admit the reader (the roles of its delete's `[Authorize]`,
-[who may write it](domain.md#who-may-write-it)). Pressed, it first tries the delete on the record as it is stored now
-(its `Deleting()`, or "Someone else deleted this in the meantime." for one deleted since the editor opened) and
-shows what that refuses in place of asking; otherwise it asks in the page's `Ui.Confirm`, headed "Delete driver"
-("Sofőr törlése", `EditorDeleteHeading`): "Delete it? This cannot be undone.", then deletes through `Driver.Delete(id, version)` and closes. A delete refused after the question shows its
-refusal the same way and leaves the editor open
-([a stale save says why](data.md#a-stale-save-says-why-when-the-step-itself-would-refuse)).
-
-**Closing goes back to the list in the editor's place.** The cross, Escape, a press outside, a save and a delete go
-to the list's address with the query the editor's address kept, replacing the editor's history entry; Back closes it
-the same way. An id no record has, or one the aggregate's id cannot read (`/drivers/seven/edit`), is the app's 404.
-Draw `Driver.Editor(…)` in the list page's own code — not in a component it draws — since that is where the routes
-generator looks for it; anywhere else the build stops with [RASK266](diagnostics.md#rask266). An old form address keeps
-working when its page sends the reader on: `Routes.DriversPage().AsLeft().Edit(id).Go().Replacing()` in its
-`OnMount`.
+- **The dialog opens by itself and closes back to the list.** The cross, Escape, a press outside and a submit that went
+  through go to the list's address with the query the dialog's address kept, replacing its history entry; Back closes
+  it the same way. A refused submit leaves it open, the refusal under its field.
+- **The list reads again by itself**: its rows are a `Query`, which reads again after any save of what it reads.
+- **The heading and the toast are the page's**, written where they are said: `Ui.Heading["Edit driver"]`, a
+  `Toast.Success("…")` in the submit.
+- **A form with rows** opens wide: `Ui.Dialog.Flyout().Wide()` ([wide flyouts](#wide-flyouts)).
+- **A delete** is a row action, `Ui.RowActions.Edit(…).Remove(() => Driver.Delete(driver.Id))`, which asks first, or
+  `Ui.FormButtons.Back(…).Remove(() => Driver.Delete(Id), …)` in the dialog's footer: Cancel, Save and a Delete that asks
+  in `Ui.Confirm`. A refusal is a toast.
+- **An id no record has** is the app's 404: `await Driver.Find(Id)` in `OnMount` throws `NotFound`.
 
 ## A day and a time
 
@@ -1726,7 +1705,7 @@ and the message the form holds for the control, and tells each part which contro
 `<label for>`, and `Ui.Error` reads the form (bare inside a field, `For(() => m.Email)` anywhere, `Message("…")` for
 your own words) from a live region that is always in the page. Every control's `Label` and `Description` draw the same
 field around it. A field that must be filled (the answer `aria-required` comes from: a member whose type cannot be left
-empty, a non-nullable parameter of the entry a `Form.For` is over, or `.AriaRequired(() => …)` while its condition
+empty — a plain form's number, id, day or enum member among them — or `.AriaRequired(() => …)` while its condition
 holds) says so beside its label with Flux's badge — *Required*, from the strings catalog
 (`FieldRequired`, *Kötelező* in Hungarian), `aria-hidden` because `aria-required` already says it; a control's own
 `.Badge(…)` wins and `.Badge("")` says nothing. Every example, the error's rules and the reference: **[rask.sh/ui/field](https://rask.sh/ui/field/)**.
@@ -1815,9 +1794,9 @@ a long one, as `.Choices(…)` would.
 ```csharp
 public enum AccountOwnerType { [Display(Name = "Kérelmező")] Kerelmezo, [Display(Name = "Képviselő")] Kepviselo }
 
-Ui.Select.Bind(() => f.AccountOwnerType)          // Kérelmező, Képviselő — the native <select>
-Ui.Select.Bind(() => f.AccountOwnerType).Listbox  // the same members in the drawn list
-Ui.RadioGroup.Bind(() => f.AccountOwnerType)      // a radio each
+Ui.Select.Bind(() => AccountOwner)          // Kérelmező, Képviselő — the native <select>
+Ui.Select.Bind(() => AccountOwner).Listbox  // the same members in the drawn list
+Ui.RadioGroup.Bind(() => AccountOwner)      // a radio each
 ```
 
 **Rows of another table** — a company, a driver, a vehicle — are `.Choices(…)` rather than options (the owner's
@@ -1899,7 +1878,7 @@ Ui.Select.Bind(() => model.CompanyId)
 Ui.Select.Bind(() => model.CompanyId).Choices(Company.Choices(c => c.Name))
 Ui.Select.Bind(() => model.DriverId).Choices(Driver.Where(d => d.Active).Choices(d => d.Id, d => d.Name, d => d.Licence))
 Ui.Pillbox.Bind(() => model.VehicleIds).Choices(Vehicle.Choices(v => v.Plate))
-Ui.Field.Bind(() => f.SupplierId).Choices(Supplier.Choices(s => s.Name))
+Ui.Field.Bind(() => SupplierId).Choices(Supplier.Choices(s => s.Name))
 ```
 
 **Rows pinned first** — "No company" above the companies — are `.Leading(…)` after `.Choices(…)`, on `Ui.Select` (a
@@ -2116,12 +2095,10 @@ would have exactly one legal argument.
 that takes files clicked, reached by keyboard or dropped, and a `Ui.FileItem` per file with a `Ui.FileItemRemove`.
 The files reach the page through `OnFiles`, and the page draws the list from its own state. Every example, dragging,
 progress, previews and the reference: **[rask.sh/ui/file-upload](https://rask.sh/ui/file-upload/)**.
-**One file bound to a form** is `Ui.Field.Bind(() => f.Scan)` over an `Upload?` member — Flux's upload while it
-is empty, the file and its remove button once picked, read as it is picked and refused under the field above 50 MB;
-it is what an operation's file value object or `Attachment` parameter is drawn as. Over a file value
-object (`FileValue(File, MaxSize: 10.Megabytes, Types: [".pdf"])`) it is told the rules: `accept` is the types, and a
-file too large or of another type is refused before it is uploaded, in the value object's words
-([a file the row holds](domain.md#a-file-the-row-holds-attachment)).
+**One file bound to a form** is `Ui.Field.Bind(() => Scan)` over an `Upload?` member — Flux's upload while it
+is empty, the file and its remove button once picked, read as it is picked and refused under the field above 50 MB.
+The submit makes the entry's file value object from it (`InvoiceScan.Create(Scan!, "Scan")`), whose refusal is said
+under the field ([a file the row holds](domain.md#a-file-the-row-holds-attachment)).
 
 **A field with no value yet opens on its type alone**: `Ui.Input.Of<string>().Label("Search")`. A form
 control's openings are its mode pins, so a step like `Label` never gets to pin `T` — without

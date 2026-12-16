@@ -1,6 +1,6 @@
 # Upgrading an app to the domain way
 
-> **The target:** [domain modelling](domain.md) · [a form over an operation](forms.md#a-form-over-an-operation) ·
+> **The target:** [domain modelling](domain.md) · [a form that writes](forms.md#a-form-that-writes) ·
 > [testing the domain](testing.md#testing-the-domain) · [writing many rows](data-writes.md).
 
 An app written before Rask.Data had aggregates reads and writes the database through an injected
@@ -253,22 +253,23 @@ Form.Model(_form).OnSubmit(async f =>
 ]
 
 // After
-Form.For(Supplier.Rename, Id)[f => [
-    Ui.Field.Bind(() => f.Name).Label("Name"),          // maxlength, required and KeepsItsName, from the domain
+SupplierName? Name;
+
+Ui.Form.OnSubmit(async () => { await Supplier.Rename(Id, Name!); Toast.Success("Saved"); })[
+    Ui.Field.Bind(() => Name).Label("Name"),            // maxlength and required from SupplierName; KeepsItsName from the entry
     Ui.Button.Primary.Submit["Save"],
-]]
+]
 ```
 
-- The fields are the operation's parameters, filled from the aggregate, checked by its rules as they are typed (the
-  operation's dry run), and saved through the entry at the version the form was read at.
-- A list parameter is an editable list of rows, a value object of several values a group of fields, a `Change<T>` a
-  field that keeps the stored value when left empty, an `Attachment` a file picker
-  ([a form over an operation](forms.md#a-form-over-an-operation)).
-- A list's create and edit pages move into the aggregate's editor over the list,
-  [`Supplier.Editor(…)[f => …]`](ui-kit.md#the-editor-over-its-list) at `/suppliers/new` and `/suppliers/{id}/edit`,
-  its Delete asking `Deleting()` first.
-- `Test.FormShows(…)` is the one line per feature that proves the form says what the domain says
-  ([`Test.FormShows`](testing.md#the-form-says-what-the-domain-says-testformshows)).
+- The fields are the page's own members, read from the aggregate in `OnMount`; a value object's rule is said on its
+  control, and the entry's refusals under the field bound to the member they name ([a form that writes](forms.md#a-form-that-writes)).
+- A list of rows is a `List<Row>` field mapped in the submit ([rows](forms.md#rows-a-list-field)), a value object of
+  several values a member bound a part at a time.
+- A list's create and edit pages become pages over the list, `[Route("/suppliers/create"), Over<SuppliersPage>]` and
+  `[Route("/suppliers/{Id}/update"), Over<SuppliersPage>]`, each drawing `Ui.Dialog.Flyout()`
+  ([a dialog over its list](ui-kit.md#a-dialog-over-its-list)).
+- `await Test.Refuses(() => Supplier.Rename(id, …))` with `.Only("Name")` proves the entry refuses under the field the
+  form shows it under ([the form says what the domain says](testing.md#the-form-says-what-the-domain-says)).
 
 A hand form stays only where there is no domain behind it — a search box, a filter.
 
