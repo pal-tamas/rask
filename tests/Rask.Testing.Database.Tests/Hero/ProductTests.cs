@@ -17,7 +17,9 @@ public sealed class ProductTests
         await product.Save();
 
         var cheaper = UnitPrice.Create(5m);
-        await Assert.ThrowsAsync<KeepsItsPrice>(() =>
+        var refusal = await Assert.ThrowsAnyAsync<Conflict>(() =>
             Product.Reprice(product, cheaper));
+
+        Assert.Equal(Product.KeepsItsPrice, refusal.Sentence);
     }
 }
