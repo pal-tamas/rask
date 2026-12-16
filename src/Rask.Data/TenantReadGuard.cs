@@ -109,7 +109,8 @@ internal sealed partial class TenantReadGuard : DbCommandInterceptor, IMateriali
         }
 
         var sql = command.CommandText;
-        if (TenantTables.Of(context).ReadBy(sql) is not { } table || UnfilteredReads.IsMarked(sql))
+        var tables = TenantTables.Of(context);
+        if (tables.ReadBy(sql) is not { } table || UnfilteredReads.IsMarked(sql))
         {
             return;
         }
@@ -119,7 +120,7 @@ internal sealed partial class TenantReadGuard : DbCommandInterceptor, IMateriali
         state.Checks = true;
 
         // A resolver that named no tenant makes the filter match nothing, and binds no tenant to look for.
-        if (query && !unresolved && (expected is not { } tenant || !TenantTables.Names(command, tenant)))
+        if (query && !unresolved && (expected is not { } tenant || !tables.NamesStored(command, tenant)))
         {
             throw Blocked(context, TenantLeakBlocked.ForQuery(table, expected));
         }

@@ -105,8 +105,14 @@ public abstract class ProviderLeg
 
         public override Task Drop(DbContext db) => db.Database.EnsureDeletedAsync();
 
-        private protected override DbContextOptionsBuilder<TContext> Provider<TContext>(DbContextOptionsBuilder<TContext> options) =>
+        // With the tenant read guard a host's RaskDatabase options carry (UseRaskSqlServer knows nothing of Rask.Data), as
+        // UseRaskSqlite and UseRaskPostgres carry it themselves: one options shape per context, as before.
+        private protected override DbContextOptionsBuilder<TContext> Provider<TContext>(DbContextOptionsBuilder<TContext> options)
+        {
             options.UseRaskSqlServerAt(Tests.SqlServer.Database(database));
+            RaskDbContext.AddTenantReadGuard(options);
+            return options;
+        }
     }
 
     private sealed class PostgresLeg(string schema) : ProviderLeg

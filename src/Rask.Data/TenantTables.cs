@@ -3,6 +3,7 @@ using System.Data.Common;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Storage;
+using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 namespace Rask.Data;
 
@@ -30,6 +31,9 @@ internal sealed class TenantTables
     private readonly string[] _names;
     private readonly SearchValues<string>? _search;
 
+    // How the tenant columns hand a Guid tenant to the database, when not as it is: SQL Server's time-ordered layout, text.
+    private readonly ValueConverter[] _stored;
+
     private TenantTables(DbContext context)
     {
         var sql = context.GetService<ISqlGenerationHelper>();
@@ -46,6 +50,15 @@ internal sealed class TenantTables
                 .Distinct(StringComparer.Ordinal),
         ];
         _search = _names.Length == 0 ? null : SearchValues.Create(_names, StringComparison.Ordinal);
+        _stored =
+        [
+            .. context.Model.GetEntityTypes()
+                .Where(static type => type.GetRootType().FindDeclaredQueryFilter(ModelBuilderExtensions.TenantFilter) is not null)
+                .Select(static type => type.FindProperty(Columns.TenantId)?.GetTypeMapping().Converter)
+                .OfType<ValueConverter>()
+                .Where(static converter => (Nullable.GetUnderlyingType(converter.ModelClrType) ?? converter.ModelClrType) == typeof(Guid))
+                .Distinct(),
+        ];
     }
 
     /// <summary>The tenant tables of <paramref name="context" />'s model, worked out once and kept on it.</summary>
@@ -63,19 +76,37 @@ internal sealed class TenantTables
     ///     Whether <paramref name="command" /> names <paramref name="tenant" />: a parameter holding it, in any type a tenant
     ///     is bound as — a <see cref="Guid" />, its text, its bytes, the number it carries — or its literal in the SQL.
     /// </summary>
-    internal static bool Names(DbCommand command, Guid tenant)
+    internal static bool Names(DbCommand command, Guid tenant) => Names(command, tenant, []);
+
+    /// <summary><see cref="Names(DbCommand, Guid)" />, the tenant also as this model's tenant columns store it.</summary>
+    internal bool NamesStored(DbCommand command, Guid tenant) =>
+        Names(command, tenant, _stored.Length == 0 ? [] : [.. _stored.Select(converter => converter.ConvertToProvider(tenant))]);
+
+    private static bool Names(DbCommand command, Guid tenant, object?[] stored)
     {
         foreach (DbParameter parameter in command.Parameters)
         {
-            if (Holds(parameter.Value, tenant))
+            if (Holds(parameter.Value, tenant) || Array.Exists(stored, value => Same(parameter.Value, value)))
             {
                 return true;
             }
         }
 
+        if (Array.Exists(stored, value => value is Guid guid && command.CommandText.Contains(guid.ToString("D"), StringComparison.OrdinalIgnoreCase)))
+        {
+            return true;
+        }
+
         return command.CommandText.Contains(tenant.ToString("D"), StringComparison.OrdinalIgnoreCase)
                || (TenantNumber.TryRead(tenant, out var number) && ContainsNumber(command.CommandText, number));
     }
+
+    private static bool Same(object? bound, object? stored) => (bound, stored) switch
+    {
+        (byte[] left, byte[] right) => left.AsSpan().SequenceEqual(right),
+        (string left, string right) => string.Equals(left, right, StringComparison.OrdinalIgnoreCase),
+        _ => bound is not null && bound.Equals(stored),
+    };
 
     private static bool Holds(object? value, Guid tenant) => value switch
     {
