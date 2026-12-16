@@ -9,9 +9,9 @@ namespace Rask.Site.E2E.Tests;
 // project that walks through every page and tests every feature, plus every unusual user activity").
 //
 // The fine-grained framework/component LOGIC the old per-feature facts asserted (every validation
-// attribute message, every nullable binding case, lifecycle hook ordering, diff codec, route-value
+// message, every nullable binding case, lifecycle hook ordering, diff codec, route-value
 // parsing, …) is covered in-process by the unit suites (Rask.Core.Tests/Forms, Rask.Server.Tests,
-// Rask.Validation.*.Tests, Rask.Site.Tests). What only a browser can prove — real DOM
+// Rask.Site.Tests). What only a browser can prove — real DOM
 // rendering, the live morph, scoped-CSS computed styles, JS interop, focus, drag events, history,
 // reconnect, slow links — lives here, exercised once end-to-end against each host.
 public abstract partial class SharedSmokeTests
@@ -1233,7 +1233,7 @@ public abstract partial class SharedSmokeTests
         // Nested models. The control groups and the multi-select that also lived here were
         // BsRadioGroup/BsCheckboxGroup/BsMultiSelect, and went with Rask.Bootstrap.
         await SideAsync("Forms — advanced", "nested models & control groups", "main .markdown-body h1");
-        await AssertGuideDemosAsync(5, "forms-advanced");
+        await AssertGuideDemosAsync(4, "forms-advanced");
 
         // ---- back to the hub for the form-controls demos (docs/forms.md) ----
         await SideAsync("Forms & validation", "Forms & validation", "main .markdown-body h1");
@@ -1328,7 +1328,7 @@ public abstract partial class SharedSmokeTests
         // controls themselves; docs/building-form-controls.md is the path for building one back.
         // ---- validation subpage (docs/forms-validation.md) ----
         await SideAsync("Forms — validation", "Forms — validation", "main .markdown-body h1");
-        await AssertGuideDemosAsync(16, "forms-validation");
+        await AssertGuideDemosAsync(13, "forms-validation");
 
         // The rule the page leads with: a value object's Validate, named from the field. A plain bound field
         // says nothing until Save: the message is the value object's own, it goes at the first key of the
@@ -1385,13 +1385,9 @@ public abstract partial class SharedSmokeTests
         await Expect(booked).ToContainTextAsync("Inside this quarter: yes.");
         await Expect(holidayEnd).ToBeEmptyAsync();
 
-        // A [RegularExpression] is the input's pattern too, marked as the framework's: the browser does not refuse
-        // the mismatch in its own words, the page does in the attribute's.
+        // The inline rule lets a filled code through; the model's own Rules() then refuses its format, under the field.
         var license = Page.Locator("form:has(#v8-code)");
-        await Expect(license.Locator("#v8-code")).ToHaveAttributeAsync("data-rask-pattern", "");
         await license.Locator("#v8-code").FillAsync("abc-123");
-        Assert.True(await license.Locator("#v8-code").EvaluateAsync<bool>("el => el.validity.patternMismatch"),
-            "the browser did not read the field's pattern, so the step below proves nothing about its bubble.");
         await license.Locator("button[type=submit]").ClickAsync();
         await Expect(license.GetByText("Use the ABC-123 format."))
             .ToBeVisibleAsync(new LocatorAssertionsToBeVisibleOptions { Timeout = 10_000 });
@@ -1468,10 +1464,9 @@ public abstract partial class SharedSmokeTests
             .ToBeVisibleAsync(new LocatorAssertionsToBeVisibleOptions { Timeout = 10_000 });
         await Expect(itinerary.Locator("#bt-choices")).ToHaveTextAsync("Cabin “Business”, insured: yes.");
 
-        // Validation: an empty submit surfaces [Required]; a valid submit reaches the success banner;
-        // the async validator answers "taken" as the name is typed — its field is Live, so nothing is
-        // pressed and the field is not left. (Attribute-specific messages and the latest-wins
-        // cancellation are unit-tested in Rask.Validation.DataAnnotations.Tests.)
+        // Validation: an empty submit surfaces the model's own Rules(); the async validator answers "taken" as
+        // the name is typed — its field is Live, so nothing is pressed and the field is not left. (The rules'
+        // messages are unit-tested in Rask.Site.Tests, and the latest-wins cancellation in Rask.Core.Tests.)
         await Page.Locator("form:has(#v1-name) button[type=submit]").ClickAsync();
         await Expect(Page.Locator("form:has(#v1-name) .text-danger").First)
             .ToContainTextAsync("required",
@@ -1591,7 +1586,7 @@ public abstract partial class SharedSmokeTests
         await Page.Locator("button:has-text('New todo')").ClickAsync();
         await Expect(Page).ToHaveURLAsync(new Regex(".*/todos/new$"),
             new PageAssertionsToHaveURLOptions { Timeout = 15_000 });
-        // Empty submit → [Required].
+        // Empty submit → the form's own Rules().
         await Page.Locator("button:has-text('Add')").ClickAsync();
         await Expect(Page.Locator(".field-error")).ToContainTextAsync("Title is required",
             new LocatorAssertionsToContainTextOptions { Timeout = 15_000 });

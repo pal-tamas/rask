@@ -27,21 +27,6 @@ public sealed class ProgramTests
     }
 
     [Fact]
-    public void AddExampleServices_registers_the_BannedWordService_as_a_singleton()
-    {
-        var sp = new ServiceCollection()
-            .AddExampleServices(_ => new Uri("http://localhost/"))
-            .BuildServiceProvider();
-
-        var a = sp.GetService<IBannedWordService>();
-        var b = sp.GetService<IBannedWordService>();
-
-        Assert.NotNull(a);
-        Assert.Same(a, b);
-        Assert.IsType<BannedWordService>(a);
-    }
-
-    [Fact]
     public void AddExampleServices_registers_the_apps_clock_but_keeps_one_already_registered()
     {
         // HttpFetchDemo injects the TimeProvider its retry delays and attempt deadline run on (#1067), so

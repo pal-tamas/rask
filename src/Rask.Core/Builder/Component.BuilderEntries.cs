@@ -88,9 +88,8 @@ public abstract partial class Component
     ///     <para>
     ///         <see cref="Entry{T}" /> in every respect but one: it does not carry the <c>new()</c>
     ///         constraint, because a type with a required member does not satisfy it (CS9040). That single
-    ///         constraint used to withhold an entry outright from <c>BsToast</c>, <c>BsStat</c> and
-    ///         <c>FluentValidationValidator</c> — components that would simply cease to exist the day the
-    ///         factory is deleted.
+    ///         constraint used to withhold an entry outright from components like <c>BsToast</c> and
+    ///         <c>BsStat</c> — components that would simply cease to exist the day the factory is deleted.
     ///     </para>
     ///     <para>
     ///         Requiredness is a compile-time check with no runtime enforcement, so

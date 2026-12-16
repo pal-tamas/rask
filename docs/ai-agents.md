@@ -86,7 +86,7 @@ An assistant writes every Rask app in one style ([domain modelling](domain.md)),
   there is no other wording to write.
 - **Name a member once, with `[Display(Name = "…")]`** on the aggregate property or the entry's parameter (a reference
   too: `[Display(Name = "Jármű")] public BelongsTo<Vehicle>? Vehicle`). The `Form.For` field's label, the read face's
-  column header, a DataAnnotations message and "Nincs ilyen jármű." all read it — write no `.Label(…)` that repeats it,
+  column header and "Nincs ilyen jármű." all read it — write no `.Label(…)` that repeats it,
   and never `[DisplayName]` (read nowhere, RASK131).
 - **The form is the operation's**: `Form.For(Supply.Update, id)`, with no rule repeated on the form.
 - **The layout is Flux's sidebar layout, written out** ([an app's layout](ui-kit.md#an-apps-layout)): `Ui.Sidebar`
@@ -196,7 +196,7 @@ a value refused under one field of a form is a rule (`Problem.At(() => Parts[i].
 ## Rules live on the aggregate
 
 An assistant should not re-check a rule in a page or a handler before saving. A value object's rule, the aggregate's
-`Saving()`, `Creating()`, `Updating(changed)` and `Deleting()` (and a property's DataAnnotations attribute, where an app has one) are asked
+`Saving()`, `Creating()`, `Updating(changed)` and `Deleting()` (and a bare column's length, digits and NOT NULL) are asked
 by **every** save — an operation's entry, `Save()`, `New(…)` then `Save()`, `Delete` — and a refusal reaches the form as an
 `UnprocessableContent` with each message under its field (`Deleting()`: an `InUse`). A stored row is asked only about the properties the
 save changes, so old data that a rule tightened since still saves for its other fields. See

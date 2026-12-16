@@ -3,8 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Rask.Jobs;
 
 /// <summary>
-///     Checks a job before its row is written: its <c>DataAnnotations</c> attributes and any <c>AbstractValidator&lt;TJob&gt;</c>,
-///     the rules the app wrote for it. An invalid job throws <see cref="UnprocessableContent" /> at
+///     Checks a job before its row is written: its own <c>IRules.Rules()</c>, the rules the app wrote for it. An invalid job throws <see cref="UnprocessableContent" /> at
 ///     <c>Jobs.Enqueue</c> or <c>Jobs.Run</c> — the caller learns now, not when the processor gets to it — and nothing is written.
 /// </summary>
 /// <remarks>

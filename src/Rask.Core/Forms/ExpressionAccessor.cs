@@ -288,10 +288,19 @@ public static partial class ExpressionAccessor
         ///     <c>Property</c> — and building it cost a display class and two delegates on <b>every
         ///     Parse</b>, which is every render of every bound control. Every call site reads
         ///     <c>acc.Getter()</c> either way (#793). A member an <see cref="IUnsetMembers" /> model holds empty reads as
-        ///     null until it is set, so a control shows it empty and a required one is refused.
+        ///     null until it is set, so a control shows it empty and a required one is refused — and so does a typed id
+        ///     another model holds without <c>?</c> while it is at its default, which names no row (<see cref="TypedIds" />).
         /// </remarks>
-        public object? Getter() =>
-            Target is IUnsetMembers unset && unset.IsUnset(Property.Name) ? null : Property.GetValue(Target);
+        public object? Getter()
+        {
+            if (Target is IUnsetMembers unset)
+            {
+                return unset.IsUnset(Property.Name) ? null : Property.GetValue(Target);
+            }
+
+            var value = Property.GetValue(Target);
+            return value is not null && TypedIds.Is(Property.PropertyType) && TypedIds.IsUnset(value) ? null : value;
+        }
 
         /// <summary>Writes the terminal property on <see cref="Target" />.</summary>
         /// <remarks>See <see cref="Getter" /> for why this is a method and not an <c>Action</c>.</remarks>

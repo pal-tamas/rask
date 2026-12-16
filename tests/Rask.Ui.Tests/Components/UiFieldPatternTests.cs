@@ -1,12 +1,18 @@
-using System.ComponentModel.DataAnnotations;
+using Rask.Core.Forms;
 
 namespace Rask.UiTests.Components;
 
 using static Rask.Markup;
 
-/// <summary><c>Ui.Input</c> bound to a <c>[RegularExpression]</c> member says it as the input's <c>pattern</c>.</summary>
+/// <summary><c>Ui.Input</c> bound to a member whose shape has a pattern says it as the input's <c>pattern</c>.</summary>
 public partial class UiFieldPatternTests
 {
+    // What a value object declared Text(Value, Pattern: …) registers for the member that holds it.
+    static UiFieldPatternTests() =>
+        RaskValidation.RegisterFieldShapes(typeof(Vehicle), static name => name == nameof(Vehicle.Plate)
+            ? new FieldShape(FieldKind.Text) { Pattern = @"^[A-Z]{3}\d{3}$" }
+            : null);
+
     [Fact]
     public void A_bound_input_says_the_pattern_its_field_must_match()
     {
@@ -20,7 +26,6 @@ public partial class UiFieldPatternTests
 
     private sealed class Vehicle
     {
-        [RegularExpression(@"^[A-Z]{3}\d{3}$")]
         public string? Plate { get; set; }
     }
 }

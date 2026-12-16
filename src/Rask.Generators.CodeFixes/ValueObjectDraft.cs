@@ -4,14 +4,13 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Rask.Generators.CodeFixes;
 
 // The value object RASK130's fix declares for a bare property, and what it takes off the property for it: the record's
-// declaration as written, the attributes it makes redundant, and each FluentValidation chain with the calls it keeps.
+// declaration as written, and the attributes it makes redundant.
 internal sealed class ValueObjectDraft(
     string name,
     string declaration,
     bool nullable,
     bool needsUsing,
-    IReadOnlyList<AttributeSyntax> redundantAttributes,
-    IReadOnlyList<FluentChainEdit> chains)
+    IReadOnlyList<AttributeSyntax> redundantAttributes)
 {
     // SupplierName: the containing type's name, then the property's.
     public string Name { get; } = name;
@@ -26,6 +25,4 @@ internal sealed class ValueObjectDraft(
     public bool NeedsUsing { get; } = needsUsing;
 
     public IReadOnlyList<AttributeSyntax> RedundantAttributes { get; } = redundantAttributes;
-
-    public IReadOnlyList<FluentChainEdit> Chains { get; } = chains;
 }

@@ -52,9 +52,9 @@ public class RequestGeneratorTests
 
         Assert.Empty(run.GeneratedCompileErrors());
         Assert.Contains("partial class Galleon", forms, StringComparison.Ordinal);
-        Assert.Contains("public sealed class CreateRequest : global::Rask.Core.Forms.IUnsetMembers", forms, StringComparison.Ordinal);
-        Assert.Contains("public sealed class UpdateRequest : global::Rask.Core.Forms.IUnsetMembers", forms, StringComparison.Ordinal);
-        Assert.Contains("public sealed class ArmRequest : global::Rask.Core.Forms.IUnsetMembers", forms, StringComparison.Ordinal);
+        Assert.Contains("public sealed partial class CreateRequest : global::Rask.Core.Forms.IUnsetMembers", forms, StringComparison.Ordinal);
+        Assert.Contains("public sealed partial class UpdateRequest : global::Rask.Core.Forms.IUnsetMembers", forms, StringComparison.Ordinal);
+        Assert.Contains("public sealed partial class ArmRequest : global::Rask.Core.Forms.IUnsetMembers", forms, StringComparison.Ordinal);
         Assert.Contains("public static async global::System.Threading.Tasks.Task<global::Shop.Galleon> Create(global::Shop.Galleon.CreateRequest request, global::System.Threading.CancellationToken cancellationToken = default)", forms, StringComparison.Ordinal);
         Assert.Contains("public static async global::System.Threading.Tasks.Task Update(global::System.Guid id, global::Shop.Galleon.UpdateRequest request, global::System.Threading.CancellationToken cancellationToken = default)", forms, StringComparison.Ordinal);
         Assert.Contains("id!, request.Version, __aggregate => { __aggregate.Update(name, guns, tonnage);", forms, StringComparison.Ordinal);

@@ -1,4 +1,4 @@
-using System.ComponentModel.DataAnnotations;
+using Rask.Core.Forms;
 using Rask.Wire;
 
 #pragma warning disable RASK014 // test-defined Component subclasses have no generated factories
@@ -9,10 +9,12 @@ using static Rask.Markup;
 
 internal sealed class Shipment
 {
-    [Required]
+    // What a generated model registers: both must be filled.
+    static Shipment() =>
+        RaskValidation.RegisterRequiredFields(typeof(Shipment), static name => name is nameof(Reference) or nameof(Carrier));
+
     public string Reference { get; set; } = "";
 
-    [Required]
     public string Carrier { get; set; } = "";
 }
 

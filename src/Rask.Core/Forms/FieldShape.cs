@@ -5,7 +5,7 @@ namespace Rask.Core.Forms;
 ///     MaxLength: 100)</c>, <c>Range(Start, End, Strict: true)</c>), told to the controls bound to it — a text input
 ///     is given its <c>maxlength</c> and <c>minlength</c> — instead of found out on submit. Registered per model type
 ///     through <see cref="RaskValidation.RegisterFieldShapes" />, which a generated model does for every field it holds;
-///     a member of a model that registered nothing is read off its DataAnnotations attributes instead.
+///     a member of a model that registered nothing is read off its value object and its display attributes instead.
 /// </summary>
 /// <remarks>
 ///     Beyond the rules, the hints the member's attributes give a control — <see cref="Input" />, <see cref="Pattern" />, <see cref="ReadOnly" />,
@@ -67,7 +67,7 @@ public sealed record FieldShape(
 
     /// <summary>
     ///     A .NET regular expression the whole text must match — <c>[RegularExpression]</c>'s, a value object's
-    ///     <c>Text(Value, Pattern: …)</c>, FluentValidation's <c>Matches</c> — told to a text input as its <c>pattern</c>
+    ///     <c>Text(Value, Pattern: …)</c> — told to a text input as its <c>pattern</c>
     ///     where the browser reads it the same way, and to none where it would not. Null for none; a <c>Pattern</c> the
     ///     author sets wins.
     /// </summary>
@@ -103,8 +103,7 @@ public sealed record FieldShape(
 
     /// <summary>
     ///     The control the member names — its <c>[UIHint]</c>, or <c>"MultilineText"</c> for a value object declared from
-    ///     <c>Multiline</c> and for
-    ///     <c>[DataType(DataType.MultilineText)]</c> — or null. A bound field draws the kit control of that name where
+    ///     <c>Multiline</c> — or null. A bound field draws the kit control of that name where
     ///     one fits what the member holds (<see cref="FieldHints" />), and its usual control otherwise.
     /// </summary>
     public string? Hint { get; init; }

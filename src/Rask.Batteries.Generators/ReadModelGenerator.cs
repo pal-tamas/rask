@@ -717,11 +717,6 @@ public sealed partial class ReadModelGenerator : IIncrementalGenerator
 
         s.AppendLine("            _ => null,");
         s.AppendLine("        };");
-        if (FieldShapeHints.UseWithin(shaped.Select(static m => m.Shape!)))
-        {
-            FieldShapeHints.AppendWithin(s);
-        }
-
         s.AppendLine("}");
     }
 

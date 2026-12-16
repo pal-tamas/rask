@@ -1,124 +1,27 @@
 using System.Collections.Concurrent;
+using System.ComponentModel;
 using System.Linq.Expressions;
 using System.Reflection;
 
 namespace Rask.Core.Forms;
 
-// The built-in validation switchboard.
-//
-// Two jobs, and the second one is why this type exists at all:
-//
-//   1. Validation is always on: a Form validates its model, and a field as it is left.
-//   2. Validator sources — the inversion that lets Core use FluentValidation without referencing it.
-//      Rask.Core cannot take a dependency on the FluentValidation package (Core is bundled into every
-//      host and must stay third-party-free), so the dependency runs the other way: the
-//      Rask.Validation.FluentValidation assembly announces itself with a [ModuleInitializer] that calls
-//      RegisterSource, exactly the handshake src/Rask/Browser/WasmHostBuilderExtensions.cs uses for the
-//      WASM batteries. Nothing here knows what FluentValidation is.
-//
-// A source answers TWO questions, and the split is load-bearing. "Is there a validator for this type?"
-// is asked on every render and must not build anything: constructing eagerly meant a validator with
-// constructor dependencies threw out of Render() when there was no scope to resolve them from, and it
-// froze the rules at first render so editing a RuleFor and hot-reloading changed nothing.
 /// <summary>
-///     Controls Rask's built-in validation.
-///     <para>
-///         Validation is on by default: a <c>Form</c> validates its model's
-///         <c>System.ComponentModel.DataAnnotations</c> attributes, and any validator discovered for the
-///         model type, with nothing declared, and each field as it is left. There is no switch to turn it off.
-///     </para>
+///     The registrations a form's controls are told their fields' rules through: what generated code says of a model's
+///     members (its value objects' rules, which fields must be filled, which are hidden or read-only) and the rules a
+///     store keeps. A model written by hand says the same by its types — a value object, a typed id or a value type held
+///     without <c>?</c> — and its own <c>IRules.Rules()</c>.
 /// </summary>
 public static class RaskValidation
 {
     private static readonly Lock Gate = new();
-    private static volatile ValidatorSource[] _sources = [];
     private static volatile Dictionary<Type, Func<IServiceProvider?, IStoreRules?>> _storeRules = [];
     private static volatile Dictionary<Type, Func<string, Delegate?>> _fieldRules = [];
     private static volatile RequiredFields _requiredFields = RequiredFields.None;
     private static volatile FieldShapes _fieldShapes = FieldShapes.None;
 
-    private static readonly System.Collections.Concurrent.ConcurrentDictionary<Type, Func<string, string?>> Clearing = new();
-    private static readonly System.Collections.Concurrent.ConcurrentDictionary<Type, Func<string, bool>> Hidden = new();
-    private static readonly System.Collections.Concurrent.ConcurrentDictionary<Type, Func<string, bool>> Locked = new();
-    private static volatile ConcurrentDictionary<(Type Owner, string Name), FieldShape?> _statedShapes = new();
-
-    /// <summary>
-    ///     Registers a source of validators for model types — the seam an integration package plugs into
-    ///     so Core can use it without referencing it.
-    ///     <para>
-    ///         Sources are consulted in registration order and the first answer wins. Registering the
-    ///         same source twice registers it twice; call this once, from a <c>[ModuleInitializer]</c>.
-    ///     </para>
-    /// </summary>
-    /// <param name="has">
-    ///     Whether this source has a validator for the type. Asked on every render, so it must not build
-    ///     one.
-    /// </param>
-    /// <param name="resolve">
-    ///     Builds the validator, given the scope its own constructor dependencies come from. Asked once
-    ///     per validation run, not per render.
-    /// </param>
-    public static void RegisterSource(
-        Func<Type, bool> has,
-        Func<Type, IServiceProvider?, IAsyncFieldValidator?> resolve)
-    {
-        ArgumentNullException.ThrowIfNull(has);
-        ArgumentNullException.ThrowIfNull(resolve);
-
-        // Copy-on-write: the readers below take no lock, so they must never see a half-built array.
-        lock (Gate)
-        {
-            var next = new ValidatorSource[_sources.Length + 1];
-            Array.Copy(_sources, next, _sources.Length);
-            next[^1] = new ValidatorSource(has, resolve);
-            _sources = next;
-        }
-    }
-
-    /// <summary>
-    ///     Whether anything has a validator for <paramref name="modelType" />. Answers without building
-    ///     one, so a form can ask on every render.
-    /// </summary>
-    /// <param name="modelType">The form model's type.</param>
-    /// <returns><see langword="true" /> when some source can supply a validator.</returns>
-    internal static bool HasValidatorFor(Type modelType)
-    {
-        ArgumentNullException.ThrowIfNull(modelType);
-
-#pragma warning disable S3267 // hot path: no enumerator/closure allocation
-        foreach (var source in _sources)
-#pragma warning restore S3267
-        {
-            if (source.Has(modelType))
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    /// <summary>
-    ///     Builds the validator for <paramref name="modelType" />, or <see langword="null" /> when
-    ///     nothing validates it.
-    /// </summary>
-    /// <param name="modelType">The form model's type.</param>
-    /// <param name="services">The scope a validator's constructor dependencies come from.</param>
-    /// <returns>A validator for the model, or <see langword="null" />.</returns>
-    public static IAsyncFieldValidator? Resolve(Type modelType, IServiceProvider? services)
-    {
-        ArgumentNullException.ThrowIfNull(modelType);
-
-        foreach (var source in _sources)
-        {
-            if (source.Create(modelType, services) is { } validator)
-            {
-                return validator;
-            }
-        }
-
-        return null;
-    }
+    private static readonly ConcurrentDictionary<Type, Func<string, string?>> Clearing = new();
+    private static readonly ConcurrentDictionary<Type, Func<string, bool>> Hidden = new();
+    private static readonly ConcurrentDictionary<Type, Func<string, bool>> Locked = new();
 
     /// <summary>
     ///     Registers the rules the properties of one model type carry in their own types — a value object's
@@ -207,13 +110,17 @@ public static class RaskValidation
 
     /// <summary>
     ///     Registers which properties of one model type must be filled because a rule the type carries says
-    ///     so — a property that is required by its own type, with no <c>[Required]</c> written on it — so a
+    ///     so — a property that is required by its own type — so a
     ///     control bound to one announces it. The seam a data layer's generator plugs into; call it once per
     ///     model type, from a <c>[ModuleInitializer]</c>.
     ///     <para>
     ///         It says a field is required and enforces nothing: register only a property a rule refuses when
     ///         it is left empty, the one <see cref="RegisterFieldRules" /> hands a rule back for. Registering a
     ///         type again replaces what it had.
+    ///     </para>
+    ///     <para>
+    ///         For generated code only. A model written by hand says what it requires by its types: a typed id or a
+    ///         value object held without <c>?</c> is required, starts unset and is never submitted unset.
     ///     </para>
     /// </summary>
     /// <param name="modelType">
@@ -225,6 +132,7 @@ public static class RaskValidation
     ///     until a type is registered again, so it answers the same every time and may be asked from any
     ///     thread.
     /// </param>
+    [EditorBrowsable(EditorBrowsableState.Never)]
     public static void RegisterRequiredFields(Type modelType, Func<string, bool> isRequired)
     {
         ArgumentNullException.ThrowIfNull(modelType);
@@ -273,8 +181,7 @@ public static class RaskValidation
 
     /// <summary>
     ///     Whether a field must be filled: its type registered it through
-    ///     <see cref="RegisterRequiredFields" />, or the member carries
-    ///     <see cref="System.ComponentModel.DataAnnotations.RequiredAttribute" />. The one question a form
+    ///     <see cref="RegisterRequiredFields" />, or the member's own type cannot be left empty. The one question a form
     ///     control asks to announce a required field, as <c>aria-required</c>; cheap enough to ask on every
     ///     render.
     /// </summary>
@@ -301,8 +208,8 @@ public static class RaskValidation
     }
 
     /// <summary>
-    ///     Whether the field a bind expression ends in must be filled: its last property carries
-    ///     <c>[Required]</c> or was registered (<see cref="RegisterRequiredFields" />), unless the expression walks
+    ///     Whether the field a bind expression ends in must be filled: its last property's type cannot be left empty or
+    ///     it was registered (<see cref="RegisterRequiredFields" />), unless the expression walks
     ///     through an object that may be left wholly empty (<see cref="RegisterOptionalFields" />). The
     ///     question a control that draws itself asks with the expression it was bound with; nothing is
     ///     evaluated and nothing is built, so it is cheap enough to ask on every render.
@@ -350,8 +257,8 @@ public static class RaskValidation
     ///     Given a property's name, its shape, or <see langword="null" /> for a property that has none to tell — one whose
     ///     own type says all there is. Asked once per property and the answer kept until a type is registered again. A
     ///     shape given is the whole answer, the hints of the property's attributes included (a generated model writes
-    ///     them in); a property answered null is read off its DataAnnotations attributes instead, as a model that
-    ///     registered nothing is.
+    ///     them in); a property answered null is read off its display attributes instead, as a model that registered
+    ///     nothing is.
     /// </param>
     public static void RegisterFieldShapes(Type modelType, Func<string, FieldShape?> shapeOf)
     {
@@ -426,8 +333,8 @@ public static class RaskValidation
     internal static string? ClearedByOf(ExpressionAccessor.Accessor bound) =>
         Clearing.TryGetValue(bound.Target.GetType(), out var clearedBy) ? clearedBy(bound.Property.Name) : null;
 
-    // The shape of the field a control is bound to: what its model registered, else what the member's DataAnnotations
-    // attributes say (a hand-written model), else null.
+    // The shape of the field a control is bound to: what its model registered, else what its value object or its
+    // display attributes say (a hand-written model), else null.
     // A field read-only for the work in flight (RegisterReadOnlyFields) is shaped so, as an [Editable(false)] one is.
     internal static FieldShape? ShapeOf(ExpressionAccessor.Accessor bound)
     {
@@ -435,32 +342,12 @@ public static class RaskValidation
         return shape is { ReadOnly: false } && IsReadOnly(bound) ? shape with { ReadOnly = true } : shape;
     }
 
-    // The same for a member of a type with no instance in hand: a list's column, named by `r => r.Plate`. What rules
-    // stated in code (StatedRules) add is merged in last, once per property and kept until they change.
-    internal static FieldShape? ShapeOf(Type owner, PropertyInfo property)
-    {
-        var shape = _fieldShapes.ShapeOf(owner, property.Name)
-                    ?? Rask.Values.ValueFields.Of(property.PropertyType)?.Shape
-                    ?? DraftShapes.Of(owner, property)
-                    ?? AnnotatedShapes.Of(property);
-        return StatedRules.Source is null
-            ? shape
-            : _statedShapes.GetOrAdd(
-                (owner, property.Name),
-                static (field, given) => StatedRules.Shape(field.Owner, field.Name, given.Property.PropertyType, given.Shape),
-                (Property: property, Shape: shape));
-    }
-
-    // Everything worked out from registrations and stated rules, asked again: a hot reload changed what is stated.
-    internal static void ForgetAnswers()
-    {
-        lock (Gate)
-        {
-            _fieldShapes = _fieldShapes.Fresh();
-            _requiredFields = _requiredFields.Fresh();
-            _statedShapes = new();
-        }
-    }
+    // The same for a member of a type with no instance in hand: a list's column, named by `r => r.Plate`.
+    internal static FieldShape? ShapeOf(Type owner, PropertyInfo property) =>
+        _fieldShapes.ShapeOf(owner, property.Name)
+        ?? Rask.Values.ValueFields.Of(property.PropertyType)?.Shape
+        ?? DraftShapes.Of(owner, property)
+        ?? AnnotatedShapes.Of(property);
 
     // The most characters the field a control is bound to may hold, or null: what its maxlength says.
     internal static int? MaxLengthOf(ExpressionAccessor.Accessor bound) => ShapeOf(bound)?.MaxLength;
@@ -490,7 +377,7 @@ public static class RaskValidation
         ArgumentNullException.ThrowIfNull(modelType);
         ArgumentNullException.ThrowIfNull(resolve);
 
-        // Copy-on-write, as the sources above: a form asks on every render and takes no lock.
+        // Copy-on-write: a form asks on every render and takes no lock.
         lock (Gate)
         {
             _storeRules = new Dictionary<Type, Func<IServiceProvider?, IStoreRules?>>(_storeRules) { [modelType] = resolve };
@@ -512,8 +399,4 @@ public static class RaskValidation
 
     internal static IStoreRules? ResolveStoreRules(Type modelType, IServiceProvider? services) =>
         _storeRules.TryGetValue(modelType, out var resolve) ? resolve(services) : null;
-
-    private readonly record struct ValidatorSource(
-        Func<Type, bool> Has,
-        Func<Type, IServiceProvider?, IAsyncFieldValidator?> Create);
 }

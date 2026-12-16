@@ -22,9 +22,8 @@ namespace Rask.Server.Tests.App;
 ///     </para>
 ///     <para>
 ///         The asynchronous rule gets the same treatment twice over. <c>OrderRules.Runs</c> counts the
-///         <c>MustAsync</c> body's own executions, so "a 400 came back" and "the async rule ran" are two
-///         separate assertions — a synchronous <c>[Required]</c> failure can produce the first without
-///         the second, and that difference is the whole issue.
+///         body's own <c>Rules()</c> runs, so "a 422 came back" and "the async rule ran" are two separate
+///         assertions.
 ///     </para>
 /// </remarks>
 [Collection(RaskAppCollection.Name)]
@@ -58,8 +57,8 @@ public sealed class ApiValidationTests
 
             endpoints.MapPost("/external/api/minimal-orders", (Order body) => TypedResults.Ok(body.Reference));
 
-            // The guard for "a service is not a body": Ledger has a [Required] member that is never set,
-            // so an endpoint injecting it answers 400 the moment the container's objects get validated.
+            // The guard for "a service is not a body": Ledger's rules always refuse, so an endpoint injecting it
+            // answers 422 the moment the container's objects get asked.
             endpoints.MapPost(
                 "/external/api/minimal-orders-with-service",
                 (Order body, Ledger ledger) => TypedResults.Ok(body.Reference));
@@ -155,8 +154,7 @@ public sealed class ApiValidationTests
     [Fact]
     public async Task A_minimal_api_endpoint_rejects_an_invalid_body_with_the_documented_problem_document()
     {
-        // The half that had NOTHING before: a minimal API ran no validation at all, so a [Required] on a
-        // body was silently unenforced there while the identical controller rejected it.
+        // A minimal API runs no rules of its own: the body's Rules() is asked here as on the controller.
         var app = await StartAsync();
 
         try
@@ -222,11 +220,10 @@ public sealed class ApiValidationTests
                 app, "/external/api/orders", $$"""{"reference":"{{OrderRules.TakenReference}}","quantity":1}""");
             var problem = await ProblemAsync(response);
 
-            Assert.Contains("That reference is already used.", MessagesFor(problem, nameof(Order.Reference)));
+            Assert.Contains(Order.Taken, MessagesFor(problem, nameof(Order.Reference)));
 
-            // Not merely "a 400 came back": the MustAsync body itself executed. ModelState could never
-            // have produced this, which is why the filter had to be asynchronous.
-            Assert.True(OrderRules.Runs > before, "the MustAsync rule never ran");
+            // Not merely "a 422 came back": the asynchronous rule itself executed.
+            Assert.True(OrderRules.Runs > before, "the asynchronous rule never ran");
         }
         finally
         {
@@ -248,8 +245,8 @@ public sealed class ApiValidationTests
                 $$"""{"reference":"{{OrderRules.TakenReference}}","quantity":1}""");
             var problem = await ProblemAsync(response);
 
-            Assert.Contains("That reference is already used.", MessagesFor(problem, nameof(Order.Reference)));
-            Assert.True(OrderRules.Runs > before, "the MustAsync rule never ran");
+            Assert.Contains(Order.Taken, MessagesFor(problem, nameof(Order.Reference)));
+            Assert.True(OrderRules.Runs > before, "the asynchronous rule never ran");
         }
         finally
         {
@@ -258,40 +255,27 @@ public sealed class ApiValidationTests
     }
 
     [Fact]
-    public async Task The_validator_a_form_runs_is_the_one_the_endpoint_runs()
+    public async Task The_rules_a_form_asks_are_the_ones_the_endpoint_asks()
     {
-        // Written once, enforced in three places. The form half goes through the very validator a
-        // Form<Order> registers — RaskValidation.Resolve is what DiscoveredFieldValidator calls — so this
-        // is the seam, not a re-implementation of it.
+        // Written once, asked in both places: the validator a form over an IRules model registers by itself.
         var app = await StartAsync();
 
         try
         {
-            using var scope = app.Services.CreateScope();
-            var validator = RaskValidation.Resolve(typeof(Order), scope.ServiceProvider);
-
-            Assert.NotNull(validator);
-
-            var context = new EditContext(new Order
-            {
-                Reference = OrderRules.TakenReference,
-                Quantity = 1,
-            });
-            context.AddValidator(validator!);
+            var context = new EditContext(new Order { Reference = OrderRules.TakenReference, Quantity = 1 });
+            context.AddValidator(new RulesFieldValidator());
             await context.Validate(TestContext.Current.CancellationToken);
-
             var fromForm = context.GetValidationEntries()
                 .Where(entry => entry.Field == nameof(Order.Reference))
                 .Select(entry => entry.Message)
                 .ToArray();
-
-            Assert.Contains("That reference is already used.", fromForm);
 
             var problem = await ProblemAsync(await PostAsync(
                 app,
                 "/external/api/minimal-orders",
                 $$"""{"reference":"{{OrderRules.TakenReference}}","quantity":1}"""));
 
+            Assert.Equal([Order.Taken], fromForm);
             Assert.Equal(fromForm, MessagesFor(problem, nameof(Order.Reference)));
         }
         finally
@@ -327,8 +311,7 @@ public sealed class ApiValidationTests
     [Fact]
     public async Task An_injected_service_is_not_mistaken_for_a_body()
     {
-        // Ledger has an unset [Required] member, so if the filter validated the container's objects this
-        // answers 400 — and, worse, a DbContext would have its whole object graph walked per request.
+        // Ledger's rules always refuse, so if the filter asked the container's objects this answers 422.
         var app = await StartAsync();
 
         try

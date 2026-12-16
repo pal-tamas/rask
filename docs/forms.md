@@ -22,7 +22,7 @@ For the analyzer IDs referenced here (`RASK001`, `RASK022`, …) see [diagnostic
 
 ## On this page
 
-- [Validation](forms-validation.md) — inline `.Validate(…)` on a field or the form, async rules, rules in a value object; then DataAnnotations (async attributes and messages from your own resources included) and FluentValidation.
+- [Validation](forms-validation.md) — inline `.Validate(…)` on a field or the form, async rules, rules in a value object, a model's own `Rules()`; and what replaces DataAnnotations and FluentValidation.
 - [Nested models & control groups](forms-advanced.md) — complex models, radio/checkbox groups, custom controls.
 
 ---
@@ -554,8 +554,7 @@ async Task Save(SignUp model)
 ```
 
 A handler that names the fields it is about — the store refusing a duplicate — is shown
-[under those fields](forms-validation.md#the-database-said-no) and is not an error at all; a
-DataAnnotations `ValidationException` is treated the same way. A refusal that names no field shows its
+[under those fields](forms-validation.md#the-database-said-no) and is not an error at all. A refusal that names no field shows its
 own sentence — in `Validation.Summary`, or as the error toast when the form has none — in place of
 *The save failed*. A cancelled save says nothing. See
 [a save that fails](forms-validation.md#a-save-that-fails).
@@ -949,11 +948,10 @@ Ui.TableCell[Ui.Input.Bind(() => row.Size).Type(InputType.Number), Ui.Error.For(
 **The whole field from the member.** `Ui.Field.Bind(() => m.X)` picks the control as well: its label, help
 text and placeholder are the member's `[Display(Name, Description, Prompt)]`, its badge the automatic
 *Required*, and the control what the member holds — its [field shape](forms-validation.md) on a generated
-model, else its type. Text is a `Ui.Input` (`email`/`tel`/`url`/`password` from `[EmailAddress]`, `[Phone]`,
-`[Url]`, `[DataType(DataType.Password)]`; its `maxlength`/`minlength` from `[StringLength]`, `[MaxLength]`,
-`[MinLength]`, `[Length]`; drawn in capitals for a value object declared `Upper: true` (small letters for `Lower: true`); `.Multiline()` or
-`[DataType(DataType.MultilineText)]` a `Ui.Textarea`), a `DateTime` its shape says is a day (`[DataType(DataType.Date)]`,
-a `FieldKind.Day` shape) a `Ui.DatePicker` alone — a day picked keeps the time of day the value had, a first one is
+model, else its type. Text is a `Ui.Input` (`email`/`tel`/`url`/`password` for a value object declared from `Email`,
+`Phone`, `Url`, `Password`; its `maxlength`/`minlength` from the value object's `MaxLength`/`MinLength`; drawn in
+capitals for a value object declared `Upper: true` (small letters for `Lower: true`); `.Multiline()` or a `Multiline`
+value object a `Ui.Textarea`), a `DateTime` its shape says is a day (a `FieldKind.Day` shape) a `Ui.DatePicker` alone — a day picked keeps the time of day the value had, a first one is
 midnight —
 `[UIHint(FieldHints.Switch)]` on a `bool` a `Ui.Switch` and `[UIHint(FieldHints.RadioGroup)]` on an enum a
 `Ui.RadioGroup` ([what a member's attributes tell its control](forms-validation.md)), a number an input with its
@@ -1083,20 +1081,27 @@ the form asks the same rules, at the same moments:
 
 - **As each field is left, and once more on submit**, the entry is tried on what the request holds (its dry run): each
   value object made through its rules (a `Text`'s length, a `Number`'s range and scale, an `Email`'s format, a
-  `DateRange` whose end comes before its start — under the second — and a `Rules()` of its own), each parameter's
-  attributes (`[Required]`, `[Range]`, `[StringLength]`, `[EmailAddress]`, …), and the aggregate's own rules and
-  validators. An update's request is tried on the stored aggregate it was read off with `Of`.
+  `DateRange` whose end comes before its start — under the second — and a `Rules()` of its own), each required
+  parameter, and the aggregate's own rules. An update's request is tried on the stored aggregate it was read off with `Of`.
 - **Its controls are told the same rules** up front: `maxlength`, `min`/`max`/`step`, `type="email"`/`tel`/`url`,
   `autocomplete`, the required mark — and a required number or id starts empty.
-- **A validator written for the request itself** runs per field and on submit, `MustAsync` included, in the visitor's
-  language like every validator's — and again when the entry is called with the request, so a request that never saw a
-  form is refused the same way:
+- **Rules written for the request itself** — the request is `partial`, so it can implement `IRules` — run as a field
+  is committed and on submit, an async line included, and again when the entry is called with the request, so a
+  request that never saw a form is refused the same way:
 
 ```csharp
-public sealed class CompanyCreateRules : AbstractValidator<Company.CreateRequest>
+public sealed partial class Company
 {
-    public CompanyCreateRules(ICompanyNames names) =>
-        RuleFor(r => r.Name).MustAsync(names.IsFree).WithMessage("Ilyen nevű cég már van.");
+    public sealed partial class CreateRequest : IRules
+    {
+        public async IAsyncEnumerable<Problem> Rules()
+        {
+            if (await CompanyNames.IsTaken(Name, Current.Cancellation))
+            {
+                yield return Problem.At(Name, "Ilyen nevű cég már van.");
+            }
+        }
+    }
 }
 ```
 
@@ -1236,13 +1241,13 @@ Form.For(Note.Rename, id)[f => [
   chose — and refused as required when left so. An operation's form still starts from what the aggregate holds; only
   a factory's, or a parameter the aggregate has nothing alike for, starts from the parameter's declared default
   (`int count = 3` shows 3) — or empty, when it declares none or a null one.
-- **A parameter's attributes tell its field**, as a model property's do: `[DataType(DataType.Date)] WallMoment? deliveredAt`
-  (a `Moment` value object, or a plain `DateTime?`) is drawn by `Ui.Field.Bind` as a `Ui.DatePicker` alone, not a
-  day and a time.
+- **A parameter's type tells its field**, as a model property's does: a day alone is a `DateOnly` or a `Day` value
+  object, drawn by `Ui.Field.Bind` as a `Ui.DatePicker`; a `Moment` or a `DateTime` is a day and a time. Its display
+  attributes (`[Display]`, `[Editable]`, `[UIHint]`) tell the field what a model property's do.
 - **The domain's rules are the form's.** As each field is committed — a field typed into commits as it is left
   here, unless it says `.Live()`, `.Debounce(…)` or `.Defer()` ([bind timing](#bind-timing)) — the operation is tried
   (`Note.DryRunRename(…)`, [nothing written](domain.md#an-operation-run-as-one-write)) and what it would be refused for —
-  a `Conflict` the step throws (at the top), an attribute, `Saving()`, and what only the store refuses: a name a unique value finds taken, an
+  a `Conflict` the step throws (at the top), a bare column's limit, `Saving()`, and what only the store refuses: a name a unique value finds taken, an
   id that names no row of the tenant's (the reference check) — is shown under its field before the save is tried. Those
   are asked as queries of the columns the operation changes, never by writing. The submit calls the
   entry `Note.Rename(id, version, title)` at the version the form was read at, so a save somebody made meanwhile is
@@ -1312,8 +1317,7 @@ Form.For(Note.Rename, id)[f => [
   A member is held as a field is: a one-value value object as its value, made through its `Create`; a number, a day,
   an enum or an id held empty until one is typed, and refused as required when left so; a `bool` as it is. Each row
   is made into its spec, and every refusal is shown under that row — what a value object says, what the child's own rules say as the dry run saves it — as
-  `Parts[1].Quantity`, the row's place. The child's attributes and the rules stated for it (`[MaxLength]`,
-  FluentValidation's `RuleFor`) tell the row's controls (`maxlength`, `min`). A spec is built through a public
+  `Parts[1].Quantity`, the row's place. The child's value objects tell the row's controls (`maxlength`, `min`). A spec is built through a public
   constructor naming every member (a positional record), else a public parameterless one and setters.
 - **A value object of several values** — `Range`, `record Opening(DateOnly? Date, decimal? Quantity) : Value` — is a
   group of fields, one per member: `Ui.Field.Bind(() => f.Opening.Date)`. It is made through its `Create`, so its

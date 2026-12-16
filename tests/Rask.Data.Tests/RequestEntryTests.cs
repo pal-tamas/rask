@@ -1,5 +1,4 @@
 using System.Security.Claims;
-using FluentValidation;
 using Microsoft.EntityFrameworkCore;
 using Rask.Core.Forms;
 using Rask.Wire;
@@ -43,17 +42,17 @@ public sealed class RequestEntryTests : IDisposable
     }
 
     [Fact]
-    public async Task A_validator_written_for_the_request_refuses_it_under_its_member_when_the_entry_is_called_with_it()
+    public async Task The_requests_own_rules_refuse_it_under_its_member_when_the_entry_is_called_with_it()
     {
         await using var database = await StartDatabaseAsync();
         using var signedIn = Current.UsePrincipal(Quartermaster());
-        RaskValidators.Register(typeof(Galleon.CreateRequest), static _ => new NoKraken());
 
         var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => Galleon.Create(new Galleon.CreateRequest { Name = "Kraken", Guns = 2 }, Token));
 
         var failure = Assert.Single(refused.Failures);
         Assert.Equal(["Name"], failure.Fields);
-        Assert.Equal(NoKraken.Said, failure.Message);
+        Assert.Equal(Galleon.NoKraken, failure.Message);
+        Assert.Empty(await database.Context.Set<Galleon>().ToListAsync(Token));
     }
 
     [Fact]
@@ -119,17 +118,4 @@ public sealed class RequestEntryTests : IDisposable
         new(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, Guid.NewGuid().ToString()), new Claim(ClaimTypes.Role, "Quartermaster")], "Test"));
 
     private Task<TestDatabase> StartDatabaseAsync() => TestDatabase.Start(o => o.UseSqlite(_sqlite.ConnectionString));
-
-    // An app's own rule for the request, asynchronous as a lookup would be: no galleon is named Kraken.
-    private sealed class NoKraken : AbstractValidator<Galleon.CreateRequest>
-    {
-        public const string Said = "No galleon is named Kraken.";
-
-        public NoKraken() =>
-            RuleFor(static r => r.Name).MustAsync(static async (name, cancellationToken) =>
-            {
-                await Task.Yield();
-                return !string.Equals(name, "Kraken", StringComparison.Ordinal);
-            }).WithMessage(Said);
-    }
 }

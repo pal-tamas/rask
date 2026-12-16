@@ -1,4 +1,3 @@
-using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Authorization;
 
 namespace Rask.Data.Tests;
@@ -10,7 +9,6 @@ public sealed partial class Lantern : Aggregate<Guid>
 {
     private Lantern() { } // EF materialization
 
-    [Required, StringLength(20)]
     public string Name { get; private set; } = "";
 
     public int Hours { get; private set; }
@@ -45,7 +43,6 @@ public sealed partial class Buoy : Aggregate<Guid>, IHarbourOwned
 {
     private Buoy() { } // EF materialization
 
-    [Required, StringLength(20)]
     public string Name { get; private set; } = "";
 
     public static Task<Buoy> Create(CreateRequest r) => Create<Buoy>(r);
@@ -57,7 +54,6 @@ public sealed class CaptainsLog : Aggregate<Guid>
 {
     private CaptainsLog() { } // EF materialization
 
-    [Required, StringLength(20)]
     public string Keeper { get; private set; } = "";
 
     public int Lines { get; private set; }

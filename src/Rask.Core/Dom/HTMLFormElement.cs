@@ -22,10 +22,11 @@ namespace Rask.Core;
 // and an async validator could each be a required, correctly-typed PARAMETER, and as two setters they
 // simply coexist.
 //
-// TModel is DAM-annotated because the built-in DataAnnotations pass reflects over the model's public
-// properties, and so does the graph walk that reaches its sub-objects. Without the annotation the
-// trimmer removes those properties from a published WebAssembly build and the form validates NOTHING —
-// silently, with a green build and no IL warning. The annotation has to travel through the generated
+// TModel is DAM-annotated because the form reflects over the model's public properties — a rule's
+// problem is placed by walking its path (Lines[2].Quantity) to the object that holds the member, and a
+// bound field's shape is read off its property. Without the annotation the trimmer removes those
+// properties from a published WebAssembly build and a problem lands under no field — silently, with a
+// green build and no IL warning. The annotation has to travel through the generated
 // chain, which is why ComponentFactoryGenerator repeats it on every declaration it emits.
 /// <summary>
 ///     A form over a model of type <c>TModel</c>. Submission is handled in-process — the bound fields
@@ -274,18 +275,12 @@ public sealed partial class HTMLFormElement<[DynamicallyAccessedMembers(Dynamica
         return ctx;
     }
 
-    // The built-in pass. This is what replaced writing `DataAnnotationsValidator,` inside every form:
-    // the attributes are already on the model, so there was never anything for that line to say that
-    // the model had not said already.
+    // The built-in rules, registered by the form itself: a store's (a unique index, a range that must not overlap) and the
+    // model's own IRules.Rules(). A value's own rule is its value object's, run by the bound control.
     //
     // Registering on every render is deliberate and free — EditContext.AddValidator dedups by runtime
-    // type, so the second and later calls are discarded. That is the same property the old component
-    // relied on to survive re-rendering.
-    //
-    // Order matters and is the decided one: DataAnnotations is an IFieldValidator (the sync stage) and a
-    // discovered validator is an IAsyncFieldValidator (the async stage), so EditContext's existing
-    // pipeline order already runs attributes first, and its per-field first-error-wins gating means an
-    // attribute message shadows a discovered one on the same field. Nothing here reorders anything.
+    // type, and each is asked whether it applies before anything is built, so a form over a plain model
+    // allocates nothing here.
     private static void RegisterBuiltInValidators(EditContext ctx)
     {
         // Asked before anything is built, so a form over a model no store knows pays one lookup, and gains no
@@ -295,41 +290,10 @@ public sealed partial class HTMLFormElement<[DynamicallyAccessedMembers(Dynamica
             ctx.AddValidator(new StoreRuleValidator(ctx, typeof(TModel), LiveRenderContext.CurrentSync?.Services));
         }
 
-        var services = LiveRenderContext.CurrentSync?.Services;
-
-        // Ask before building. AddValidator would dedup either way, but only after this method had
-        // allocated on every render of every form, and a form re-renders on every keystroke.
-        //
-        // The two passes are checked SEPARATELY rather than letting the first answer for both: a
-        // validator can appear after the first render (hot reload, or a RaskValidators.Register at
-        // runtime), and a single combined check would leave an already-mounted form permanently
-        // without it.
-        if (!ctx.HasValidator(typeof(DataAnnotationsFieldValidator)))
+        // A model with rules of its own (IRules) has them asked as a field is committed and on submit.
+        if (!ctx.HasAsyncValidator(typeof(RulesFieldValidator)) && RulesFieldValidator.Applies(ctx.Model))
         {
-            ctx.AddValidator(new DataAnnotationsFieldValidator(services));
-        }
-
-        // .NET 11's async rules — an AsyncValidationAttribute, an IAsyncValidatableObject — are awaited by a second
-        // half, registered only for a model that reaches one (a cached answer per type), and BEFORE a discovered
-        // validator, so an attribute's message shadows a discovered one on the same field as it always has.
-        if (!ctx.HasAsyncValidator(typeof(DataAnnotationsAsyncValidator))
-            && AsyncAnnotationRules.Reached(ctx.Model.GetType()))
-        {
-            ctx.AddValidator(new DataAnnotationsAsyncValidator(services));
-        }
-
-        // Ask whether one EXISTS; do not build it. Building here threw out of Render() for a validator
-        // with constructor dependencies when the render had no scope, and it froze the rules at the
-        // first render — the registered instance survived every later render, so a hot-reloaded RuleFor
-        // repainted the page with the old rules while the pill said it applied.
-        //
-        // Registering only when one exists also matters: a DiscoveredFieldValidator is an
-        // IAsyncFieldValidator, and one of those on the context makes the synchronous
-        // EditContext.Validate() throw. Every form would have paid that for a validator it never had.
-        if (!ctx.HasAsyncValidator(typeof(DiscoveredFieldValidator))
-            && RaskValidation.HasValidatorFor(typeof(TModel)))
-        {
-            ctx.AddValidator(new DiscoveredFieldValidator(typeof(TModel), services));
+            ctx.AddValidator(new RulesFieldValidator());
         }
     }
 

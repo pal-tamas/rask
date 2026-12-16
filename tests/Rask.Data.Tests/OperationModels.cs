@@ -1,4 +1,3 @@
-using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Authorization;
 using Rask.Values;
 
@@ -10,15 +9,12 @@ public sealed partial class Expedition : Aggregate<Guid>
 {
     private Expedition() { } // EF materialization
 
-    [Required, StringLength(10)]
     public string Title { get; private set; } = "";
 
-    [Range(1, 100)]
     public int Seats { get; private set; }
 
     public bool Sealed { get; private set; }
 
-    [StringLength(20)]
     public string? Remark { get; private set; }
 
     public void Book(int seats) => Seats = seats;
@@ -44,6 +40,11 @@ public sealed partial class Expedition : Aggregate<Guid>
     protected override async IAsyncEnumerable<Problem> Saving()
     {
         await using var turn = await Db.Lock(Lock).For(TimeSpan.Zero);
+        if (Seats is < 1 or > 100)
+        {
+            yield return Problem.At(Seats, "An expedition takes 1 to 100 seats.");
+        }
+
         if (Sealed && Seats > 50)
         {
             yield return Problem.At(Seats, "A sealed expedition takes at most 50.");
@@ -69,4 +70,10 @@ public sealed partial class Expedition : Aggregate<Guid>
     internal static Expedition Planned(string title, int seats) => new() { Title = title, Seats = seats };
 
     public new void Delete() => base.Delete();
+
+    public static void Configure(Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<Expedition> builder)
+    {
+        builder.Property(e => e.Title).HasMaxLength(10);
+        builder.Property(e => e.Remark).HasMaxLength(20);
+    }
 }

@@ -22,7 +22,7 @@ public sealed partial class AsyncValidationDemo : Component, IDisposable
             // Live, so the name is checked as it is typed. A bound kit field shows "Checking…" while the
             // async validator is out, then the message it records — no Validation.Indicator or
             // Validation.Message to place beside it.
-            Ui.Input.Bind(() => _model.Username).Live().Label("Username").Id("v3-username"),
+            Ui.Input.Bind(() => _model.Username).Live().Label("Username").Id("v3-username").MaxLength(20).AriaRequired(() => true),
             Div[
                 Ui.Button.Primary.Icon(Ui.IconName.CheckCircle).Submit["Sign up"]
             ]

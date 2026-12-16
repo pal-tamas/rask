@@ -1,5 +1,5 @@
-using System.ComponentModel.DataAnnotations;
 using System.Globalization;
+using Rask.Values;
 
 namespace Rask.Site.Features.UiDocs.Examples;
 
@@ -12,7 +12,7 @@ public sealed partial class DayAndTimeSecondsExample : Component
     protected override Component? Render() =>
         Div.Class("space-y-3")[
             Form.Model(_reading).OnSubmit(Save).Id("udt-seconds-form").Class("max-w-md space-y-6")[
-                Ui.DayAndTime.Bind(() => _reading.Taken).Locale("hu-HU").Label("Leolvasva").Id("udt-taken"),
+                Ui.DayAndTime.Bind(() => _reading.Taken).Locale("hu-HU").Label("Leolvasva").Id("udt-taken").AriaRequired(() => true),
                 Ui.Button.Type(Ui.ButtonType.Submit).Primary["Mentés"]
             ],
             Ui.Text.Id("udt-seconds-said")[_said]
@@ -21,9 +21,16 @@ public sealed partial class DayAndTimeSecondsExample : Component
     private void Save(Reading reading) =>
         _said = "Saved " + reading.Taken?.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture) + ".";
 
-    public sealed class Reading
+    public sealed class Reading : IRules
     {
-        [Required]
         public DateTime? Taken { get; set; } = new DateTime(2026, 11, 6, 14, 35, 42, DateTimeKind.Unspecified);
+
+        public async IAsyncEnumerable<Problem> Rules()
+        {
+            if (Taken is null)
+            {
+                yield return Problem.At(Taken, "Adja meg, mikor olvasta le.");
+            }
+        }
     }
 }

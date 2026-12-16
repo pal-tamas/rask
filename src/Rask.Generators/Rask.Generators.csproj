@@ -34,7 +34,6 @@
     <Compile Include="..\Rask.Generators.Shared\CodeText.cs" Link="Shared\CodeText.cs"/>
     <Compile Include="..\Rask.Generators.Shared\BareJson.cs" Link="Shared\BareJson.cs"/>
     <Compile Include="..\Rask.Generators.Shared\WireScalars.cs" Link="Shared\WireScalars.cs"/>
-    <Compile Include="..\Rask.Generators.Shared\FluentRules.cs" Link="Shared\FluentRules.cs"/>
     <Compile Include="..\Rask.Generators.Shared\FifteenDigits.cs" Link="Shared\FifteenDigits.cs"/>
     <Compile Include="..\Rask.Generators.Shared\WriteKind.cs" Link="Shared\WriteKind.cs"/>
     <Compile Include="..\Rask.Generators.Shared\TypedIdShape.cs" Link="Shared\TypedIdShape.cs"/>

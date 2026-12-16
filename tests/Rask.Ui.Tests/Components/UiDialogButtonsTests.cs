@@ -1,6 +1,6 @@
-using System.ComponentModel.DataAnnotations;
 using System.Text.RegularExpressions;
 using Rask.Core;
+using Rask.Core.Forms;
 using Rendered = Rask.Testing.Rendered;
 
 namespace Rask.UiTests.Components;
@@ -279,9 +279,11 @@ public partial class UiDialogButtonsTests
         public int Quantity { get; set; }
     }
 
+    // What a generated model registers: the name must be filled.
     private sealed class Merger
     {
-        [Required]
+        static Merger() => RaskValidation.RegisterRequiredFields(typeof(Merger), static name => name == nameof(Name));
+
         public string? Name { get; set; }
     }
 }

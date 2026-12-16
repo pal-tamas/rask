@@ -10,3 +10,6 @@ M:System.Threading.Thread.Sleep(System.TimeSpan);Blocks a thread-pool thread; aw
 M:System.Environment.Exit(System.Int32);A library never ends the process; throw, or return an exit code to the caller
 M:System.GC.Collect;Let the runtime decide when to collect; a forced GC is a latency spike for every request
 M:System.GC.Collect(System.Int32);Let the runtime decide when to collect; a forced GC is a latency spike for every request
+T:System.ComponentModel.DataAnnotations.Validator;Rask asks no validation attribute: a value's rule is its value object's, a model's its IRules.Rules(), an aggregate's its Saving()
+T:System.ComponentModel.DataAnnotations.ValidationContext;Rask asks no validation attribute: a value's rule is its value object's, a model's its IRules.Rules(), an aggregate's its Saving()
+T:System.ComponentModel.DataAnnotations.IValidatableObject;Write the rules in IRules.Rules() (or an aggregate's Saving()); RASK370 says so in an app

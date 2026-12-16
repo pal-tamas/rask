@@ -191,23 +191,20 @@
     <_RaskInRepoImplicitUsings Condition=" $(_RaskUsingsName.StartsWith('Rask.Site')) AND !$(_RaskUsingsName.Contains('.E2E')) ">true</_RaskInRepoImplicitUsings>
 
     <!--
-      FluentValidation and Rask.Cqrs each inject their own global using (imported below). A downstream
-      consumer gets those from the NuGet package's build/*.props; an in-repo ProjectReference does not,
-      so they are imported by hand for the projects that actually reference the libraries.
-      DataAnnotations is NOT in here any more — it moved into Rask.Core, which every host already
-      carries, so there is no package to reference and no using to inject.
+      Rask.Cqrs injects its own global using (imported below). A downstream consumer gets it from the
+      NuGet package's build/*.props; an in-repo ProjectReference does not, so it is imported by hand for
+      the projects that actually reference the library.
 
-      Both are keyed to the same set as the consumer usings today, because src/Rask.Site references
-      both. They stay separate properties rather than collapsing into _RaskInRepoImplicitUsings: an
-      in-repo app that drops either ProjectReference has to be able to drop the using with it, and a
-      global using naming an assembly the project does not have is a CS0246 with no obvious cause.
+      It is keyed to the same set as the consumer usings today, because src/Rask.Site references it. It
+      stays a separate property rather than collapsing into _RaskInRepoImplicitUsings: an in-repo app
+      that drops the ProjectReference has to be able to drop the using with it, and a global using naming
+      an assembly the project does not have is a CS0246 with no obvious cause.
 
       The DB-backed pillars (Rask.Data, Outbox, Jobs, Mail, Cache, Logging) had a third property here
       that only the Shop sample set. Nothing in the repo references them by project any more, so it
       could never be true and its six imports could never fire; they are gone rather than left as
       machinery that reads like it does something.
     -->
-    <_RaskInRepoValidationUsings>$(_RaskInRepoImplicitUsings)</_RaskInRepoValidationUsings>
     <_RaskInRepoCqrsUsings>$(_RaskInRepoImplicitUsings)</_RaskInRepoCqrsUsings>
   </PropertyGroup>
 
@@ -227,8 +224,6 @@
        automatically from the package's build/ folder. -->
   <Import Project="$(MSBuildThisFileDirectory)src\Rask.Spa.Hosting\build\Rask.Spa.Hosting.props"
           Condition=" Exists('$(MSBuildThisFileDirectory)src\Rask.Spa.Hosting\build\Rask.Spa.Hosting.props') "/>
-  <Import Project="$(MSBuildThisFileDirectory)src\Rask.Validation.FluentValidation\build\Rask.Validation.FluentValidation.props"
-          Condition=" '$(_RaskInRepoValidationUsings)' == 'true' AND Exists('$(MSBuildThisFileDirectory)src\Rask.Validation.FluentValidation\build\Rask.Validation.FluentValidation.props') "/>
   <Import Project="$(MSBuildThisFileDirectory)src\Rask.Cqrs\build\Rask.Cqrs.props"
           Condition=" '$(_RaskInRepoCqrsUsings)' == 'true' AND Exists('$(MSBuildThisFileDirectory)src\Rask.Cqrs\build\Rask.Cqrs.props') "/>
 

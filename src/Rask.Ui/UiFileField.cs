@@ -41,6 +41,9 @@ internal sealed partial class UiFileField : Component, IFormControl<Upload?>, IU
     /// <summary>False: the message under it is left to a <c>Ui.Error</c> of your own.</summary>
     public bool? ShowValidation { get; set; }
 
+    /// <inheritdoc cref="IUiFormControl.AriaRequired" />
+    public Fn<bool>? AriaRequired { get; set; }
+
     /// <summary>Takes no file and draws the upload muted.</summary>
     public bool? Disabled { get; set; }
 

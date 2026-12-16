@@ -1,11 +1,9 @@
-using System.ComponentModel.DataAnnotations;
-
 namespace Rask.Site.Features;
 
-// First-error-wins: an inline per-field rule and a DataAnnotations rule both target the
+// First-error-wins: an inline per-field rule and the model's own Rules() both target the
 // same field. EditContext gates later stages once any earlier stage has flagged the field,
 // so the inline "Required." message appears while the input is empty, and ONLY after that
-// rule passes does the [RegularExpression] format error surface.
+// rule passes does the model's format error surface.
 public sealed partial class FirstErrorWinsDemo : Component
 {
     private readonly LicenseModel _model = new();

@@ -1,18 +1,15 @@
-using System.ComponentModel.DataAnnotations;
 using Microsoft.EntityFrameworkCore;
 
 namespace Rask.Data.Tests;
 
-// An aggregate shaped the way the guide shows one — no constructor, no factory, private setters, a validation
-// attribute, a value object, an optional note, a counter the application owns — so these drive the Create and Update
+// An aggregate shaped the way the guide shows one — no constructor, no factory, private setters, a column its
+// Configure limits, a value object, an optional note, a counter the application owns — so these drive the Create and Update
 // the source generator really emitted for it in this compilation, not the hook underneath them.
 public sealed partial class Invoice : Aggregate<Guid>
 {
     public global::Rask.Values.Moment CreatedAt { get; }
     public global::Rask.Values.Moment UpdatedAt { get; }
 
-    [Required]
-    [MaxLength(40)]
     public string Title { get; private set; } = "";
 
     public decimal Balance { get; private set; }
@@ -29,6 +26,9 @@ public sealed partial class Invoice : Aggregate<Guid>
     public void Viewed() => Views++;
 
     public new void Delete() => base.Delete();
+
+    public static void Configure(Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<Invoice> builder) =>
+        builder.Property(i => i.Title).HasMaxLength(40);
 }
 
 public sealed record InvoiceTotal(decimal Amount, string Currency);
@@ -84,7 +84,7 @@ public sealed class GeneratedInputModelTests : IDisposable
     }
 
     [Fact]
-    public async Task The_entity_validation_attributes_are_checked_by_the_create_under_the_parameters_field()
+    public async Task A_column_the_entity_limits_is_checked_by_the_create_under_the_parameters_field()
     {
         await using var database = await StartDatabaseAsync();
 

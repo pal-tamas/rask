@@ -50,6 +50,48 @@ them until tagged releases begin.
   `Moment.Now`; `Timestamp.Create(utc)` → `Moment.Create(utc)`; `ValueObjectColumn.MapTimestamp(b.Property(x => x.At))` →
   `ValueObjectColumn.MapMoment(b.Property(x => x.At))`. New **RASK368** (error) names a `Timestamp` left in an app, and its
   quick-fix writes `Moment` in its place (Fix all supported). See [Upgrading](docs/upgrading.md#values).
+- **BREAKING: DataAnnotations validation and FluentValidation are gone — rules live in value objects, `Rules()` and
+  `Saving()`** (every package; owner, 2026-12-10, V1–V11). The `Rask.Validation.FluentValidation` package and its
+  `FluentValidation` dependency are deleted: no `AbstractValidator<T>` discovery, no in-type `static Rules`, no facets read
+  off `RuleFor` (RASK139, RASK181, RASK182, RASK183, RASKVAL001, RASKVAL002 and RASKSUP002 are retired, and RASK144 with
+  the `[Compare]` it checked). Rask no longer asks a validation attribute anywhere — not on a form's model, an entry's
+  request, a job's payload, an `[OffThread]` argument, a posted body or an aggregate's save: `[Required]`, `[StringLength]`,
+  `[MaxLength]`, `[MinLength]`, `[Length]`, `[Range]`, `[RegularExpression]`, `[EmailAddress]`, `[Phone]`, `[Url]`,
+  `[Compare]`, `[CreditCard]`, `[AllowedValues]`, `[DeniedValues]`, a custom `ValidationAttribute` and `[DataType]` are
+  now the compile error **RASK369**, and `IValidatableObject`/`IAsyncValidatableObject` **RASK370**, each with a quick-fix
+  (Fix all). `[SkipValidation]` is removed. Deleted public API: `DataAnnotationsFieldValidator`,
+  `SkipValidationAttribute`, `IStatedRules`, `StatedRules`, `StatedFacets`, `RaskValidation.RegisterSource`/`Resolve`,
+  `CheckedProperty`, and the `properties`/`typeChecks`/`words` parameters of the generated-code hook
+  `GeneratedDomainRules.Add`. A `ValidationException` thrown by app code is no longer turned into field failures; throw
+  `UnprocessableContent`/`FieldsRefused`. .NET's `AddValidation(o => o.LocalizerProvider = …)` keys are no longer read,
+  and the RaskString keys only attribute messages used are gone (`ValidationLength`, `ValidationTooMany`,
+  `ValidationTooFew`, `ValidationCount`, `ValidationBetween`, `ValidationUrl`, `ValidationCreditCard`, `ValidationMatch`,
+  `ValidationNotAllowed`, `ValidationInvalid`, `ValidationAboveAndAtMost`, `ValidationAtLeastAndBelow`,
+  `ValidationAboveAndBelow`, `ValidationAbove`, `ValidationBelow`, `ValidationExactLength`, `ValidationBase64`). `[Display]`,
+  `[DisplayFormat]`, `[Editable]`, `[UIHint]`, `[ScaffoldColumn]` and the schema attributes stay. **New: a save checks a
+  bare column as a rule** — a string past its `HasMaxLength` (`Rules.TooLong`), a decimal with more whole digits than its
+  `HasPrecision(p, s)` leaves (`ValidationDigits`, now worded for a column; digits past the scale are still rounded by the
+  provider) and a null in a NOT NULL string column (`Rules.Required`) are refused under the field before anything is
+  written (V3) — on SQLite, which stored such a value before, this is a new refusal; a value object's column stays its value object's. docs/upgrading.md
+  "Validation" lists each change an app makes.
+  ```csharp
+  // Before
+  public sealed class SupplyForm { [Required] public DateTime? Delivered { get; set; } }
+  public sealed class VehicleDetails { [StringLength(17, MinimumLength = 17)] public string? Vin { get; set; } }
+  public sealed class Trip : IValidatableObject { public IEnumerable<ValidationResult> Validate(ValidationContext c) { … } }
+  public sealed class TripValidator : AbstractValidator<Trip> { … }
+  RaskValidation.RegisterRequiredFields(typeof(LoaderPage), name => name is nameof(LoaderPage.Provider));
+  [DataType(DataType.Date)] public DateTime Invoiced { get; private set; }
+
+  // After
+  public sealed class SupplyForm { public DeliveryMoment Delivered { get; set; } = DeliveryMoment.Create(LocalTime.NowToTheMinute()); }
+  public sealed partial record FullVin(string Value) : Text(Value, MinLength: 17, MaxLength: 17, Upper: true, Message: "Az alvázszám 17 karakter.");
+  public sealed class VehicleDetails { public FullVin? Vin { get; set; } }
+  public sealed class Trip : IRules { public async IAsyncEnumerable<Problem> Rules() { … } }
+  public ProviderId Provider { get; set; }   // required by its type; no registration
+  public sealed partial record InvoiceDay(DateOnly Value) : Day(Value);
+  public InvoiceDay Invoiced { get; private set; }
+  ```
 - **RASK319/RASK320 name only what exists**: RASK319 no longer points to `BelongsToMany` (there is none; use `BelongsTo` on the
   side that belongs, or a link row holding the keys), and RASK320 now suggests first to split the type — one child type per
   parent — then an aggregate around a genuinely shared row, and `b.NoOverlap(...).WithinRootTenant()` for a rule across parents.
@@ -516,6 +558,30 @@ them until tagged releases begin.
   2026-12-10). The typed `.Id` of a `BelongsTo<X>?` throws when the reference is unset; `f.Vehicle.Id` with no `?.` and
   nothing the compiler's nullable flow analysis takes as proof (`is not null` / `!= null` branch, `!`, a pattern) is a
   warning, with a quick-fix to `f.Vehicle?.Id` (Fix all across documents, projects and the solution).
+- **`IRules`: a plain model says its rules across members, as an aggregate says its own in `Saving()`** (Rask; owner,
+  2026-12-10, V4). `public sealed class Shipment : IRules { … public async IAsyncEnumerable<Problem> Rules() { if (Delivery
+  <= Pickup) yield return Problem.At(Delivery, "…"); } }` — nothing registered. Asked by a form over the model as a field
+  is committed and on submit (each message under the member it names, `Problem.Whole` in `Validation.Summary`), by an
+  entry's generated overload (the generated request is now `partial`, so `public sealed partial class CreateRequest :
+  IRules { … }` beside the aggregate gives it rules), by `Jobs.Enqueue`/`Jobs.Run` for a payload, in the browser before an
+  `[OffThread]` call leaves, and by a minimal API or a controller that binds it (the documented 422 with
+  `errors.<Field>`). Rails' `ActiveModel::Validations` `validate` and Laravel's `FormRequest` `after()`, on the type.
+  docs/validation.md "A model's own rules".
+- **`.AriaRequired(() => m.IsCompany)`: a control required only in some cases announces it while its condition holds**
+  (Rask, Rask.Ui; 2026-12-10). Asked each time the control is drawn: `aria-required` on a plain `Input`/`Select`/
+  `Textarea`, and on every bound `Ui.*` field control also the *Required* badge beside its label. The rule stays in
+  `Rules()`.
+- **A value object refused while a JSON body is read answers 422 under its field** (Rask, Rask.Server; 2026-12-10).
+  `{"seats":0}` for a `Seats` with `Min: 1` is `errors.Seats` (a row's `errors["Lines[1].Seats"]`) on every endpoint —
+  a controller, and a minimal API mapped through `MapEndpoints` or not — in the same problem document as every other refusal, never the serializer's own words. The field is the C# member, found through the serializer's metadata for the body's type (`[JsonPropertyName("return_seats")] ReturnSeats` is `errors.ReturnSeats`, the key its `Problem.At` uses). The value
+  object's JSON converter now throws a `JsonException` carrying the refusal (it threw the bare `UnprocessableContent`).
+  A minimal API's own 400 validation problem for such a body (ASP.NET writes it before the pipeline sees the status) is
+  reworded as it is written — through `ProblemDetailsOptions.CustomizeProblemDetails` — into that 422; any other 400 (a
+  body that is no JSON of the type) stays ASP.NET's 400.
+- **A typed id or a value object a hand-written model holds without `?` is required by its type** (Rask; 2026-12-10). A
+  typed id at its default (`CompanyId(0)`, `Guid.Empty`) names no row: its control shows nothing, the field says
+  *required*, and the form is not submitted until one is picked — no `int?` plus a static registration.
+  `RaskValidation.RegisterRequiredFields` is `[EditorBrowsable(Never)]`, for generated code only.
 - **`page.Rows` / `page.RowOf` wait for a loading table, and `RaskSite.Patience` is the one timeout** (Rask.Testing.Playwright;
   owner, 2026-12-09). `Rows(columns)`, `RowOf(text)` and `NextPage()` first wait until the page has settled and the
   table's skeleton rows are gone, then read the data rows — of the open dialog's or flyout's table when one is open. New
@@ -645,6 +711,11 @@ them until tagged releases begin.
   `ConfirmLeaveLeave` read "Elveti a módosításokat?", "Mégse" and "Elvetés" now.
 
 ### Fixed
+- **A session's render is made as the session, never as the flow that asked for it** (Rask.Core, Rask.Wire, Rask.Data;
+  2026-12-16). A save outdates the queries of every open page from the saver's flow; a job saving inside
+  `Tenant.Use(other)` or `Tenant.Across()` made other sessions render, and read, in that tenant or across all of them
+  (TA, 2026-12-15). `RequestRender`/`RequestPublishRender` now run for the tenant scope, `Current.UseUser` and
+  `Current.UsePrincipal` the session began with (none in an app: its principal decides).
 - **A page closed while an event renders it no longer throws or leaves components mounted** (Rask.Core, Rask.Wasm,
   Rask.DevTools). The browser session and the DevTools panel tore the component tree down without waiting for a render
   in flight — a published event's render, on another thread in any host with more than one — so the teardown copied a

@@ -200,7 +200,7 @@ public static class JobRegistry
         where THandler : class, TService =>
         services.GetService<TService>() ?? ActivatorUtilities.CreateInstance<THandler>(services);
 
-    // The job's rules — its DataAnnotations, any AbstractValidator<TJob> — all asked, and every failure kept: a caller
+    // The job's own rules (IRules) all asked, and every failure kept: a caller
     // fixing a job wants the whole list. Nothing registered to ask (a hand-wired host, a test) checks nothing.
     private static async ValueTask<List<RequestValidationError>?> Validated(IServiceProvider services, IJob job)
     {
