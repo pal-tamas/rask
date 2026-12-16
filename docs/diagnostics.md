@@ -1,4 +1,4 @@
-# Rask diagnostics (RASK001–RASK151, RASK165–RASK169, RASK171–RASK199, RASK201–RASK203, RASK205, RASK207–RASK215, RASK227–RASK230, RASK238–RASK245, RASK260–RASK269, RASK295–RASK304, RASK308–RASK309, RASK316–RASK327, RASK331–RASK336, RASK349–RASK350, RASK362, RASK364, RASK367, RASK369–RASK372)
+# Rask diagnostics (RASK001–RASK151, RASK165–RASK169, RASK171–RASK199, RASK201–RASK203, RASK205, RASK207–RASK215, RASK227–RASK230, RASK238–RASK245, RASK260–RASK269, RASK295–RASK304, RASK308–RASK309, RASK316–RASK327, RASK331–RASK336, RASK349–RASK350, RASK362, RASK364, RASK367, RASK369–RASK372, RASK374)
 
 Every Rask diagnostic, what triggers it, and how to fix it. Errors block the build; warnings don't
 but flag a real problem; the hidden ones are informational, surfaced only as an IDE suggestion.
@@ -301,6 +301,7 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK370](#rask370) | Error · quick-fix | `IValidatableObject`, which Rask no longer asks |
 | [RASK371](#rask371) | Error | The app's own classes ask for each other |
 | [RASK372](#rask372) | Warning · quick-fix | `AddRask` on the host builder's `Services` |
+| [RASK374](#rask374) | Error | A tenant scope can outlive the work it was opened for |
 
 **Retired, never recycled:** RASK005, RASK025, RASK027, RASK030, RASK032, RASK034, RASK042, RASK046, RASK047, RASK048,
 RASK049, RASK050, RASK054, RASK056, RASK057, RASK058, RASK059, RASK061, RASK062, RASK063, RASK064, RASK065, RASK066, RASK067, RASK068, RASK069, RASK070,
@@ -6101,6 +6102,38 @@ builder.AddRask(culture: "hu");            // ✓
 
 **Fix:** call it on the builder (**quick-fix available**, Fix All included — every argument is kept; offered where the
 call is a statement of its own, since the two return different things).
+
+## RASK374
+
+**A tenant scope can outlive the work it was opened for** · Error
+
+`Tenant.Use(id)`, `tenant.Use()`, `Tenant.Across()` and `Tenant.None()` set the tenant for everything that runs in the
+flow until they are disposed, including work started inside them. A scope that is stored, returned or passed on
+ends wherever its holder disposes it, or never. Work started inside one and not awaited keeps it after the block ends.
+Either way a job's `Tenant.Across()` can reach a user's page and show another customer's rows
+([multi-tenancy.md](multi-tenancy.md#fails-closed)).
+
+So the scope is the resource of a `using` block or a `using` declaration (through a `?:` or a `??` when it is
+conditional), and nothing inside it is started and dropped: `_ = Send();`, an un-awaited `Task`, a `Task.Run` left
+running, `ThreadPool.QueueUserWorkItem`.
+
+```csharp
+using (Tenant.Across()) { await Report.Build(); }        // ✓
+using var scope = partner is { } p ? Tenant.Use(p) : null; // ✓
+var scope = Tenant.Across();                             // ✗ RASK374: stored in a variable
+public IDisposable In(Guid id) => Tenant.Use(id);        // ✗ RASK374: returned
+using (Tenant.Across()) { _ = Mail.SendAll(); }          // ✗ RASK374: started and not awaited
+```
+
+```text
+'Tenant.Across()' is stored in a variable — a tenant scope rides the flow, so it is opened in a using block or a using declaration and ends with the work it scopes
+```
+
+What the build cannot see (a method the block calls that fires and forgets) is reset at run time: every live
+session's render, event and query fetch runs as the session.
+
+**Fix:** open the scope in a `using` where the work is, and await the work inside it. A test helper that handed a
+scope out is inlined at its call sites as `using var _ = Tenant.Use(id);`.
 
 ## RASK369
 

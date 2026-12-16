@@ -24,8 +24,10 @@ namespace Rask.Data;
 ///         itself, rather than on a second derivation of them that could drift.
 ///     </para>
 /// </remarks>
-public class RaskReadDbContext : DbContext, ITenantScoped
+public class RaskReadDbContext : DbContext, ITenantScoped, ITenantReadGuarded
 {
+    private TenantReadState? _tenantReads;
+
     /// <summary>Creates the context with the options the host registered.</summary>
     [RequiresUnreferencedCode(DataTrimming.EfCoreUnreferencedCode)]
     public RaskReadDbContext(DbContextOptions<RaskReadDbContext> options)
@@ -39,6 +41,9 @@ public class RaskReadDbContext : DbContext, ITenantScoped
         : base(Prepared(options))
     {
     }
+
+    /// <inheritdoc />
+    TenantReadState ITenantReadGuarded.TenantReads => _tenantReads ??= new TenantReadState();
 
     /// <inheritdoc />
     protected override void OnModelCreating(ModelBuilder modelBuilder)

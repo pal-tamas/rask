@@ -335,8 +335,36 @@ internal abstract class LiveSessionBase : IRenderHandle, ILiveJsHost, IDisposabl
     ///     on that path alone; wrap something that outlives the work and it bleeds into the next session, which
     ///     for a tenant filter means reading somebody else's rows. Nesting is fine — a dispatch renders, so
     ///     this is entered inside itself, and each disposal restores exactly what it replaced.
+    ///     It also makes the work the session's own (<see cref="SpawnedWork.ActAs" />): whatever tenant scope or user the
+    ///     flow carried in — a job's <c>Tenant.Across()</c> that published the event, a handler's <c>Tenant.Use(other)</c>
+    ///     around the render — is set aside for who the session began as, so a page never reads as anyone else.
     /// </remarks>
-    internal IDisposable? EnterWorkScope() => _workScope?.Enter(EventServices);
+    internal IDisposable? EnterWorkScope()
+    {
+        var acting = SpawnedWork.ActAs?.Invoke(_who);
+        IDisposable? scope;
+        try
+        {
+            scope = _workScope?.Enter(EventServices);
+        }
+        catch
+        {
+            acting?.Dispose();
+            throw;
+        }
+
+        return acting is null ? scope : new SessionWork(acting, scope);
+    }
+
+    // Who the session is, then its services, closed in the reverse order.
+    private sealed class SessionWork(IDisposable acting, IDisposable? scope) : IDisposable
+    {
+        public void Dispose()
+        {
+            scope?.Dispose();
+            acting.Dispose();
+        }
+    }
 
     // Null until something asks for the event's services, and for a host that registered no catalog (a bare test
     // store), where the session's own services answer for every event, as they always did.

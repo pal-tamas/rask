@@ -22,7 +22,7 @@ A fragment is stored under its name plus everything it varies by. Three things a
 
 | Always | Why |
 |---|---|
-| The tenant (the `rask:tenant` claim) | No tenant ever sees another's markup — and there is no step that turns this off. |
+| The tenant (the `rask:tenant` claim, and the tenant the data layer reads in, such as a resolver's) | No tenant ever sees another's markup, an anonymous visitor's included, and there is no step that turns this off. |
 | The signed-in user | One user's markup is never served to another, unless the fragment says `.AcrossUsers()`. |
 | The culture and UI culture | Numbers, dates and words are formatted in them. |
 

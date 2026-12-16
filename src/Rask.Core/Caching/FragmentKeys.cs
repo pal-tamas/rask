@@ -17,7 +17,8 @@ namespace Rask.Core.Caching;
 ///         <b>What is always in it.</b> The tenant (the <c>rask:tenant</c> claim, so an administrator acting in a
 ///         tenant is keyed by it too), the visitor's culture and UI culture — what a fragment formats is in them — and,
 ///         unless the fragment says <c>.AcrossUsers()</c>, the signed-in user. None of those can be left out by
-///         accident: sharing across users is a step someone wrote, and across tenants is not offered at all.
+///         accident: sharing across users is a step someone wrote, and across tenants is not offered at all. The tenant the data
+///         layer reads in goes in beside the claim — a resolver's, for a visitor who carries none.
 ///     </para>
 ///     <para>
 ///         <b>When there is no safe key, there is no key.</b> A user whose principal is still loading, a signed-in
@@ -88,6 +89,10 @@ internal static class FragmentKeys
 
         var principal = users?.Current;
         Append(parts, "t", principal?.FindFirst(TenantClaim)?.Value ?? string.Empty);
+
+        // And the tenant the data layer reads in, which the claim alone misses: a resolver's (a host per tenant, where an
+        // anonymous visitor carries no claim), an explicit Tenant.Use(id). Empty without a data layer or a tenant.
+        Append(parts, "tf", Querying.SharedQueries.Tenant()?.ToString("N") ?? string.Empty);
         if (fragment.AcrossUsers)
         {
             Append(parts, "u", "*");
