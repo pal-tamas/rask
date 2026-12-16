@@ -132,8 +132,7 @@ internal static class BelongsToShape
         {
             problems.Add($"'{target.Name}' is the tenant, which the table's 'Tenant' says: name it 'Tenant' — 'public BelongsTo<{target.Name}> Tenant {{ get; }}'");
         }
-        else if (string.Equals(property.Name, AggregateShape.TenantMember, StringComparison.Ordinal) && AggregateShape.IsTenantAggregate(target) &&
-                 property.SetMethod is not null)
+        else if (string.Equals(property.Name, AggregateShape.TenantMember, StringComparison.Ordinal) && property.SetMethod is not null)
         {
             // Rask stamps the tenant from the one in flight on insert and refuses a row moved to another; a setter would
             // let the row's own code write some other tenant into it.

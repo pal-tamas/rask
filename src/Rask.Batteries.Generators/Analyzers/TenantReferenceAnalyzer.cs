@@ -13,14 +13,14 @@ namespace Rask.Batteries.Generators.Analyzers;
 /// </summary>
 /// <remarks>
 ///     <para>
-///         Tenant ownership is <c>IBelongsTo&lt;TTenant&gt;</c> on the aggregate, and nothing else: its children belong
+///         Tenant ownership is <c>public BelongsTo&lt;Tenant&gt; Tenant { get; }</c> on the aggregate, and nothing else: its children belong
 ///         to the same tenant at any depth, and an aggregate that says nothing is shared by every tenant. One that holds
 ///         a tenant-owned aggregate's typed id, a <c>BelongsTo&lt;X&gt;</c> of it, or a key named <c>{X}Id</c> of its
 ///         key type — itself or in one of its children — would be shared while pointing at one tenant's row.
 ///     </para>
 ///     <para>
 ///         A <c>HasMany</c> of another aggregate's rows (dependents) is not a reference: those rows name this one. The
-///         tenant aggregate itself (<c>ITenant</c>) is not asked.
+///         tenant aggregate itself (<c>TenantAggregate&lt;TKey&gt;</c>) is not asked.
 ///     </para>
 /// </remarks>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
@@ -32,12 +32,12 @@ public sealed class TenantReferenceAnalyzer : DiagnosticAnalyzer
     private static readonly DiagnosticDescriptor Rask238 = new(
         "RASK238",
         "An aggregate names a tenant's aggregate but belongs to no tenant",
-        "'{0}' names '{1}' ({2}), which belongs to a tenant, but '{0}' says no IBelongsTo<{3}>: unmarked, it is shared by every tenant. Say IBelongsTo<{3}> on '{0}'.",
+        "'{0}' names '{1}' ({2}), which belongs to a tenant, but '{0}' declares no Tenant: without one, it is shared by every tenant. Declare 'public BelongsTo<{3}> Tenant {{ get; }}' on '{0}'.",
         DiagnosticHelp.Category,
         DiagnosticSeverity.Error,
         isEnabledByDefault: true,
-        description: "Tenant ownership is IBelongsTo<Tenant> on the aggregate: its children belong to the same tenant, and an "
-                     + "aggregate with no marker is shared by every tenant. An aggregate that names a tenant-owned aggregate "
+        description: "Tenant ownership is 'public BelongsTo<Tenant> Tenant { get; }' on the aggregate: its children belong to the "
+                     + "same tenant, and an aggregate with no Tenant is shared by every tenant. An aggregate that names a tenant-owned aggregate "
                      + "by its typed id, a BelongsTo<T> or a foreign key belongs to that tenant too, and says so.",
         helpLinkUri: DiagnosticHelp.Link("RASK238"));
 
@@ -200,8 +200,7 @@ public sealed class TenantReferenceAnalyzer : DiagnosticAnalyzer
         return found;
     }
 
-    private static bool SaysTenant(INamedTypeSymbol type) =>
-        type.AllInterfaces.Any(static face => string.Equals(face.Name, "ITenant", StringComparison.Ordinal) && IsRaskData(face));
+    private static bool SaysTenant(INamedTypeSymbol type) => AggregateShape.IsTenantAggregate(type);
 
     private static bool IsRaskData(ISymbol symbol) =>
         string.Equals(symbol.ContainingNamespace?.ToDisplayString(), "Rask.Data", StringComparison.Ordinal);

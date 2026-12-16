@@ -23,7 +23,7 @@ namespace Rask.Batteries.Generators;
 /// <para>
 /// The tenant's key must be the one its tables keep in <c>TenantId</c>: a <c>Guid</c> (or a
 /// <c>string</c> holding one) for a <c>Guid</c> column, the same number type for a number, the same typed id for a
-/// typed-id column (<c>TenantId? TenantId</c>, or none and <c>IBelongsTo&lt;Tenant&gt;</c>). A project with
+/// typed-id column — which <c>public BelongsTo&lt;Tenant&gt; Tenant { get; }</c> gives its tables. A project with
 /// tables that belong to a tenant and no <c>ITenant</c> is told how to say it.
 /// </para>
 /// </remarks>
@@ -57,13 +57,13 @@ public sealed class CurrentRowsGenerator : IIncrementalGenerator
         description: "The framework carries the current tenant and user as a Guid, and reads the row back by the key "
                      + "that Guid stands for: a Guid, a string holding one, the int or long it carries, or a typed id "
                      + "holding a Guid, an int or a long. The tenant's key must also be the one its tables keep "
-                     + "(IBelongsTo<Tenant>), or a filter and the row would name different tenants.",
+                     + "(their 'BelongsTo<Tenant> Tenant'), or a filter and the row would name different tenants.",
         helpLinkUri: DiagnosticHelp.Link("RASK114"));
 
     private static readonly DiagnosticDescriptor Rask115 = new(
         "RASK115",
         "Tenant-scoped tables and no tenant aggregate",
-        "'{0}' says IBelongsTo<{1}>, but no aggregate in this project says ITenant, so there is no {1}.Current. Say "
+        "'{0}' declares 'BelongsTo<{1}> Tenant', but no aggregate in this project says ITenant, so there is no {1}.Current. Say "
         + "it on the tenant aggregate: public sealed class {1} : Aggregate<…>, ITenant.",
         DiagnosticHelp.Category,
         DiagnosticSeverity.Warning,
@@ -266,7 +266,7 @@ public sealed class CurrentRowsGenerator : IIncrementalGenerator
         if (tables.FirstOrDefault(t => !string.Equals(t.TenantColumn, agreeing, StringComparison.Ordinal)) is { } other)
         {
             var fix = marked.KeyValue is not null
-                ? $"give the tables the tenant's key: {marked.KeyName}? TenantId, or leave it to IBelongsTo<{marked.Name}>"
+                ? $"give the tables the tenant's key: drop their TenantId and declare 'BelongsTo<{marked.Name}> Tenant'"
                 : "give the tenant the key its tables keep, or the tables the tenant's";
             context.ReportDiagnostic(Diagnostic.Create(
                 Rask114, marked.Location?.ToLocation(), marked.Name, marked.Marker,

@@ -1,20 +1,17 @@
 using System.Collections.Immutable;
 using System.Composition;
-using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CodeActions;
 using Microsoft.CodeAnalysis.CodeFixes;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
-using Microsoft.CodeAnalysis.Text;
 
 namespace Rask.Generators.CodeFixes;
 
 /// <summary>
-///     RASK238 — an aggregate that names a tenant's aggregate gets <c>IBelongsTo&lt;TTenant&gt;</c> after its last base
-///     type: <c>Distribution : Aggregate&lt;DistributionId&gt;</c> → <c>Distribution : Aggregate&lt;DistributionId&gt;,
-///     IBelongsTo&lt;Tenant&gt;</c>.
+///     RASK238 — an aggregate that names a tenant's aggregate declares its tenant first in its body:
+///     <c>public BelongsTo&lt;Tenant&gt; Tenant { get; }</c>.
 /// </summary>
 [ExportCodeFixProvider(LanguageNames.CSharp, Name = nameof(TenantReferenceCodeFixProvider))]
 [Shared]
@@ -32,13 +29,13 @@ public sealed class TenantReferenceCodeFixProvider : CodeFixProvider
     {
         var root = await context.Document.GetSyntaxRootAsync(context.CancellationToken).ConfigureAwait(false);
         var diagnostic = context.Diagnostics[0];
-        if (root?.FindNode(diagnostic.Location.SourceSpan).FirstAncestorOrSelf<ClassDeclarationSyntax>() is not { BaseList.Types.Count: > 0 } type ||
+        if (root?.FindNode(diagnostic.Location.SourceSpan).FirstAncestorOrSelf<ClassDeclarationSyntax>() is not { } type ||
             !diagnostic.Properties.TryGetValue(TenantProperty, out var tenant) || tenant is null)
         {
             return;
         }
 
-        var title = "Add IBelongsTo<" + tenant.Substring(tenant.LastIndexOfAny(['.', '+']) + 1) + ">";
+        var title = "Declare 'BelongsTo<" + tenant.Substring(tenant.LastIndexOfAny(['.', '+']) + 1) + "> Tenant'";
         context.RegisterCodeFix(CodeAction.Create(title, ct => AddAsync(context.Document, type, tenant, ct), Id), diagnostic);
     }
 
@@ -46,14 +43,16 @@ public sealed class TenantReferenceCodeFixProvider : CodeFixProvider
     {
         var model = await document.GetSemanticModelAsync(cancellationToken).ConfigureAwait(false);
         if (model?.Compilation.GetTypeByMetadataName(tenantName) is not { } tenant ||
-            model.Compilation.GetTypeByMetadataName("Rask.Data.IBelongsTo`1") is not { } belongsTo)
+            model.Compilation.GetTypeByMetadataName("Rask.Data.BelongsTo`1") is not { } belongsTo)
         {
             return document;
         }
 
-        var end = type.BaseList!.Types.Last().Span.End;
-        var marker = belongsTo.Construct(tenant).ToMinimalDisplayString(model, end);
         var text = await document.GetTextAsync(cancellationToken).ConfigureAwait(false);
-        return document.WithText(text.WithChanges(new TextChange(new TextSpan(end, 0), ", " + marker)));
+        var member = "public " + belongsTo.Construct(tenant).ToMinimalDisplayString(model, type.SpanStart) + " Tenant { get; }";
+        var change = ClassBody.Bodiless(type, text)
+            ? ClassBody.NewBody(type, text, [member])
+            : ClassBody.MembersAfterBrace(type, text, [member]);
+        return document.WithText(text.WithChanges(change));
     }
 }

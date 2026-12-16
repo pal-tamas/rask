@@ -23,7 +23,7 @@ namespace Rask.Generators.CodeFixes;
 ///     for <c>NoOverlap(key, range)</c> and <c>NoOverlap(key, range, message)</c> (a sentence or a <c>held =&gt; …</c>, which the
 ///     catalog's <c>ValidationOverlapsWith</c> now says) over a range record of the app's, whose key names properties the row
 ///     holds by a type of their own — a <c>BelongsTo&lt;X&gt;</c> (<c>X</c>), the tenant column (the tenant the row's
-///     <c>IBelongsTo&lt;T&gt;</c> names), or a value no other property of the row holds — with at most
+///     <c>BelongsTo&lt;T&gt; Tenant</c> names), or a value no other property of the row holds — with at most
 ///     <c>.WithinRootTenant()</c> (the tenant last: the row's own, or on a child its root's) or <c>.AcrossTenants("…")</c>
 ///     after it. A <c>.Where(…)</c>, the two-ends overload, or a key the type cannot say is left to the hand: the rule's
 ///     meaning would change. Fix all carries every rule of the scope it can, one after another.
@@ -174,8 +174,20 @@ public sealed class NoOverlapCodeFixProvider : CodeFixProvider
         return holders == 1 && type.SpecialType == SpecialType.None && type is INamedTypeSymbol { TypeKind: TypeKind.Class or TypeKind.Struct } ? type : null;
     }
 
-    private static INamedTypeSymbol? TenantOf(INamedTypeSymbol entity) =>
-        entity.AllInterfaces.FirstOrDefault(static i => i is { Name: "IBelongsTo", TypeArguments.Length: 1 })?.TypeArguments[0] as INamedTypeSymbol;
+    // The tenant the row's `BelongsTo<Tenant> Tenant` names, declared on it or a base of its own.
+    private static INamedTypeSymbol? TenantOf(INamedTypeSymbol entity)
+    {
+        for (var type = entity; type is not null; type = type.BaseType)
+        {
+            if (type.GetMembers("Tenant").OfType<IPropertySymbol>().FirstOrDefault(static p => !p.IsStatic)?.Type is { } held &&
+                Held(held) is INamedTypeSymbol { Name: "BelongsTo", TypeArguments.Length: 1 } reference)
+            {
+                return reference.TypeArguments[0] as INamedTypeSymbol;
+            }
+        }
+
+        return null;
+    }
 
     // A child has no tenant of its own: it keeps its root's, the tenant of the one aggregate of the app's that holds it.
     private static INamedTypeSymbol? RootTenantOf(INamedTypeSymbol child, Compilation compilation)

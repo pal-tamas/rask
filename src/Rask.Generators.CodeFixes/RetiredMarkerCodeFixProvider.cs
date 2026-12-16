@@ -181,7 +181,7 @@ public sealed class RetiredMarkerCodeFixProvider : RaskCodeFixProvider<CSharpSyn
     // after the opening brace and the Delete before the closing one.
     private static IEnumerable<TextChange> BodyChanges(ClassDeclarationSyntax declaration, SourceText text, Plan plan)
     {
-        if (Bodiless(declaration, text))
+        if (ClassBody.Bodiless(declaration, text))
         {
             var members = new List<string>(plan.Openers);
             if (plan.Deletes)
@@ -193,7 +193,7 @@ public sealed class RetiredMarkerCodeFixProvider : RaskCodeFixProvider<CSharpSyn
 
             if (plan.WritesOpeners && members.Count > 0)
             {
-                yield return NewBody(declaration, text, members);
+                yield return ClassBody.NewBody(declaration, text, members);
             }
 
             yield break;
@@ -201,7 +201,7 @@ public sealed class RetiredMarkerCodeFixProvider : RaskCodeFixProvider<CSharpSyn
 
         if (plan.Openers.Count > 0)
         {
-            yield return OpenersAfterBrace(declaration, text, plan.Openers);
+            yield return ClassBody.MembersAfterBrace(declaration, text, plan.Openers);
         }
 
         if (plan.WritesClosing)
@@ -272,83 +272,8 @@ public sealed class RetiredMarkerCodeFixProvider : RaskCodeFixProvider<CSharpSyn
         members.AddRange(plan.Archive);
         if (members.Count > 0)
         {
-            yield return MembersBeforeBrace(declaration, text, members);
+            yield return ClassBody.MembersBeforeBrace(declaration, text, members);
         }
-    }
-
-    // The members on lines of their own before the closing brace, a blank line between each and before the first.
-    private static TextChange MembersBeforeBrace(ClassDeclarationSyntax declaration, SourceText text, List<string> members)
-    {
-
-        var indent = IndentOf(declaration, text);
-        var inner = indent + "    ";
-        var newline = NewlineOf(declaration);
-        var open = declaration.OpenBraceToken;
-        var close = declaration.CloseBraceToken;
-        var closeLine = text.Lines.GetLineFromPosition(close.SpanStart);
-        var written = string.Join(newline + newline, members.Select(m => inner + m));
-
-        // The brace closing a member's line: the body opened out.
-        if (text.Lines.GetLineFromPosition(open.SpanStart).LineNumber == closeLine.LineNumber ||
-            text.ToString(TextSpan.FromBounds(closeLine.Start, close.SpanStart)).Trim().Length > 0)
-        {
-            var body = declaration.Members.Count == 0
-                ? newline + written + newline + indent
-                : text.ToString(TextSpan.FromBounds(open.Span.End, close.SpanStart)).TrimEnd() + newline + newline + written + newline + indent;
-            return new TextChange(TextSpan.FromBounds(open.Span.End, close.SpanStart), body);
-        }
-
-        var lead = declaration.Members.Count == 0 ? "" : newline;
-        return new TextChange(new TextSpan(closeLine.Start, 0), lead + written + newline);
-    }
-
-    // The openers on the lines after the opening brace, a blank line before the members already there.
-    private static TextChange OpenersAfterBrace(ClassDeclarationSyntax declaration, SourceText text, List<string> openers)
-    {
-        var inner = IndentOf(declaration, text) + "    ";
-        var newline = NewlineOf(declaration);
-        var openLine = text.Lines.GetLineFromPosition(declaration.OpenBraceToken.SpanStart);
-        var written = string.Concat(openers.Select((o, i) => (i > 0 ? newline : "") + inner + o + newline));
-        var tail = declaration.Members.Count > 0 ? newline : "";
-        return new TextChange(new TextSpan(openLine.EndIncludingLineBreak, 0), written + tail);
-    }
-
-    // `class X : Aggregate<Guid>, IDeletable;`, or `{ }` on one line: a class whose body is written whole.
-    private static bool Bodiless(ClassDeclarationSyntax declaration, SourceText text) =>
-        NoBraces(declaration) ||
-        (declaration.Members.Count == 0 &&
-         text.Lines.GetLineFromPosition(declaration.OpenBraceToken.SpanStart).LineNumber ==
-         text.Lines.GetLineFromPosition(declaration.CloseBraceToken.SpanStart).LineNumber);
-
-    // `class X : Aggregate<Guid>;`: no braces — a body-less declaration has no open brace at all, not a missing one.
-    private static bool NoBraces(ClassDeclarationSyntax declaration) =>
-        declaration.OpenBraceToken.IsMissing || declaration.OpenBraceToken.IsKind(SyntaxKind.None);
-
-    // The body opened out under the declaration, holding the members, a blank line between each.
-    private static TextChange NewBody(ClassDeclarationSyntax declaration, SourceText text, List<string> members)
-    {
-        var indent = IndentOf(declaration, text);
-        var inner = indent + "    ";
-        var newline = NewlineOf(declaration);
-        var body = newline + indent + "{" + newline + string.Join(newline + newline, members.Select(m => inner + m)) + newline + indent + "}";
-        if (NoBraces(declaration))
-        {
-            return new TextChange(declaration.SemicolonToken.Span, body);
-        }
-
-        var start = declaration.OpenBraceToken.SpanStart;
-        while (start > 0 && text[start - 1] is ' ' or '\t')
-        {
-            start--;
-        }
-
-        return new TextChange(TextSpan.FromBounds(start, declaration.CloseBraceToken.Span.End), body);
-    }
-
-    private static string NewlineOf(ClassDeclarationSyntax declaration)
-    {
-        var newline = declaration.SyntaxTree.GetRoot().DescendantTrivia().FirstOrDefault(static t => t.IsKind(SyntaxKind.EndOfLineTrivia)).ToString();
-        return newline.Length == 0 ? "\n" : newline;
     }
 
     // A public instance Update of its own: the main edit is written, so no opener is.
@@ -372,12 +297,4 @@ public sealed class RetiredMarkerCodeFixProvider : RaskCodeFixProvider<CSharpSyn
         method is { Identifier.ValueText: "Delete", ParameterList.Parameters.Count: 0, TypeParameterList: null } &&
         method.Modifiers.Any(SyntaxKind.PublicKeyword) &&
         !method.Modifiers.Any(SyntaxKind.StaticKeyword);
-
-    // The whitespace the class's own line starts with.
-    private static string IndentOf(ClassDeclarationSyntax declaration, SourceText text)
-    {
-        var line = text.Lines.GetLineFromPosition(declaration.SpanStart);
-        var content = text.ToString(line.Span);
-        return content.Substring(0, content.Length - content.TrimStart().Length);
-    }
 }

@@ -9,43 +9,26 @@ using Rask.Generators.Shared;
 namespace Rask.Batteries.Generators.Analyzers;
 
 /// <summary>
-///     RASK146 — a trait the class cannot carry: an aggregate's on a child entity, two that contradict each other, or a
-///     tenant that is not the app's.
+///     RASK146 — a <c>Tenant</c> reference the class cannot carry: on a child entity, or naming an aggregate that is not the
+///     app's tenant.
 /// </summary>
 /// <remarks>
-///     <para>
-///         The traits are marker interfaces read like a sentence — <c>Company : Aggregate&lt;CompanyId&gt;,
-///         IBelongsTo&lt;Tenant&gt;</c> — so the compiler takes any of them on any class. The rules
-///         they had as type arguments of the base (an aggregate's trait refused on <c>Entity&lt;TId, …&gt;</c>) are
-///         this analyzer's: an error, because the model would otherwise quietly ignore what the class says.
-///     </para>
-///     <para>
-///         <c>IBelongsTo&lt;T&gt;</c> names the tenant aggregate, and the one that says <c>ITenant</c> is the app's: a
-///         table belonging to another aggregate would be filtered by a key that names no tenant.
-///     </para>
+///     A child belongs to its root's tenant, and a table belonging to another aggregate would be filtered by a key that
+///     names no tenant: an error, because the model would otherwise quietly build what the class does not read.
 /// </remarks>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class TraitShapeAnalyzer : DiagnosticAnalyzer
 {
-    private const string RaskData = "Rask.Data";
-    private const string BelongsTo = "IBelongsTo";
-
-    // The traits only an aggregate root carries; a child or a plain entity has the timestamps (and may declare an ArchivedAt).
-    private static readonly ImmutableHashSet<string> AggregateOnly = ImmutableHashSet.Create(
-        StringComparer.Ordinal,
-        BelongsTo);
-
     private static readonly DiagnosticDescriptor Rask146 = new(
         "RASK146",
-        "A trait the class cannot carry",
+        "A Tenant the class cannot carry",
         "'{0}' says {1}, but {2}",
         DiagnosticHelp.Category,
         DiagnosticSeverity.Error,
         isEnabledByDefault: true,
-        description: "A trait is a marker interface on the class, read by the build. An aggregate's trait on a child entity "
-                     + "and IBelongsTo<T> naming "
-                     + "an aggregate other than the one that says ITenant are each a table the model would build otherwise "
-                     + "than the class reads.",
+        description: "A row declares its tenant with 'public BelongsTo<Tenant> Tenant { get; }' on its aggregate. On a "
+                     + "child entity, which belongs to its root's tenant, or naming an aggregate other than the app's tenant "
+                     + "(the one deriving from TenantAggregate), it is a table the model would build otherwise than the class reads.",
         helpLinkUri: DiagnosticHelp.Link("RASK146"));
 
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } = ImmutableArray.Create(Rask146);
@@ -71,23 +54,29 @@ public sealed class TraitShapeAnalyzer : DiagnosticAnalyzer
             return;
         }
 
-        var traits = type.AllInterfaces.Where(static face => IsRaskData(face)).ToList();
-        var names = new HashSet<string>(traits.Select(static face => face.Name), StringComparer.Ordinal);
-        var location = type.Locations.FirstOrDefault();
-
-        if (AggregateShape.IsEntity(type) && !AggregateShape.IsAggregate(type) &&
-            names.FirstOrDefault(AggregateOnly.Contains) is { } aggregateOnly)
+        if (AggregateShape.TenantPropertyOf(type) is not { } property || AggregateShape.TenantOf(type) is not { } tenant)
         {
-            context.ReportDiagnostic(Diagnostic.Create(Rask146, location, type.Name, aggregateOnly,
-                "it is a child entity, and only an aggregate root carries that; say it on its aggregate"));
+            return;
         }
 
-        if (traits.FirstOrDefault(static face => IsNamed(face, BelongsTo) && face.TypeArguments.Length == 1)?.TypeArguments[0] is INamedTypeSymbol tenant &&
-            !SaysTenant(tenant) &&
-            theTenant.Value is { } appTenant)
+        // On the class that declares it, not on each one deriving from it.
+        if (!SymbolEqualityComparer.Default.Equals(property.ContainingType, type))
         {
-            context.ReportDiagnostic(Diagnostic.Create(Rask146, location, type.Name, $"IBelongsTo<{tenant.Name}>",
-                $"'{appTenant.Name}' is the app's tenant, the aggregate that says ITenant; say IBelongsTo<{appTenant.Name}>"));
+            return;
+        }
+
+        var location = property.Locations.FirstOrDefault() ?? type.Locations.FirstOrDefault();
+        var said = $"'{property.Type.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat)} Tenant'";
+        if (AggregateShape.IsEntity(type) && !AggregateShape.IsAggregate(type))
+        {
+            context.ReportDiagnostic(Diagnostic.Create(Rask146, location, type.Name, said,
+                "it is a child entity, which belongs to its root's tenant; declare the Tenant on its aggregate"));
+        }
+
+        if (!AggregateShape.IsTenantAggregate(tenant) && theTenant.Value is { } appTenant)
+        {
+            context.ReportDiagnostic(Diagnostic.Create(Rask146, location, type.Name, said,
+                $"'{appTenant.Name}' is the app's tenant; declare 'public BelongsTo<{appTenant.Name}> Tenant {{ get; }}'"));
         }
     }
 
@@ -121,11 +110,5 @@ public sealed class TraitShapeAnalyzer : DiagnosticAnalyzer
         return found;
     }
 
-    private static bool SaysTenant(INamedTypeSymbol type) =>
-        type.AllInterfaces.Any(static face => IsNamed(face, "ITenant") && IsRaskData(face));
-
-    private static bool IsNamed(INamedTypeSymbol face, string name) => string.Equals(face.Name, name, StringComparison.Ordinal);
-
-    private static bool IsRaskData(INamedTypeSymbol face) =>
-        string.Equals(face.ContainingNamespace?.ToDisplayString(), RaskData, StringComparison.Ordinal);
+    private static bool SaysTenant(INamedTypeSymbol type) => AggregateShape.IsTenantAggregate(type);
 }
