@@ -123,9 +123,16 @@ public sealed partial class AddressedCountriesPage : Component
                     Ui.TableColumn.Key("code").Sortable().OnSort(() => Go.With("sort", "code"))["Code"]
                 ],
                 Ui.TableRows[AddressedSuppliers.Names.Where(name => Status is null).Select(name => Ui.TableRow.Key(name)[Ui.TableCell[name], Ui.TableCell[name]])]
-            ],
-            Crew.Editor()[f => [P["Editor"]]]
+            ]
         ];
+}
+
+/// <summary>A new country, in a flyout over the countries list at its own address.</summary>
+[Route("/ui-table-address/countries/create"), Over<AddressedCountriesPage>]
+public sealed partial class AddressedCountryCreatePage : Component
+{
+    /// <inheritdoc />
+    protected override Component? Render() => Ui.Dialog.Flyout()[P["New country"]];
 }
 
 /// <summary>What the suppliers page lists: a test's own rows, put back before each test.</summary>
@@ -378,22 +385,22 @@ public sealed partial class UiTableAddressTests
     }
 
     [Fact]
-    public void An_empty_list_under_an_open_editor_dialog_says_nothing_is_in_it_yet()
+    public void An_empty_list_under_a_flyout_over_it_says_nothing_is_in_it_yet()
     {
         AddressedSuppliers.Names.Clear();
 
-        var page = Rendered.Visit("/ui-table-address/countries/new");
+        var page = Rendered.Visit("/ui-table-address/countries/create");
 
         Assert.Contains("role=\"status\">No countries yet.</div></td>", page.Html, StringComparison.Ordinal);
         Assert.DoesNotContain("No country matches.", page.Html, StringComparison.Ordinal);
     }
 
     [Fact]
-    public void An_empty_list_under_an_open_editor_dialog_with_a_filter_set_says_nothing_matches()
+    public void An_empty_list_under_a_flyout_over_it_with_a_filter_set_says_nothing_matches()
     {
         AddressedSuppliers.Names.Clear();
 
-        var page = Rendered.Visit("/ui-table-address/countries/new?status=closed");
+        var page = Rendered.Visit("/ui-table-address/countries/create?status=closed");
 
         Assert.Contains("role=\"status\">No country matches.</div></td>", page.Html, StringComparison.Ordinal);
         Assert.DoesNotContain("No countries yet.", page.Html, StringComparison.Ordinal);

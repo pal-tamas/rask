@@ -58,7 +58,6 @@ internal static class UiBoundControl
             .Live(look.Timing.Live)
             .Blur(look.Timing.Blur)
             .Debounce(look.Timing.Debounce)
-            .Defer(look.Timing.Defer)
             .Badged(look.Badge);
 
     /// <summary>
@@ -99,7 +98,6 @@ internal static class UiBoundControl
                 .Live(look.Timing.Live)
                 .Blur(look.Timing.Blur)
                 .Debounce(look.Timing.Debounce)
-            .Defer(look.Timing.Defer)
             : Input(bind, look);
 
     private static UiInput<T> Number<T>(Expression<Func<T>> bind, FieldShape shape, UiBoundLook look) =>

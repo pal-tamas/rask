@@ -9298,26 +9298,6 @@ static Rask.UiBoundFieldChoices.Choices<T>(this Rask.UiBoundField<T?>! field, Sy
 static Rask.UiBoundFieldChoices.Choices<T>(this Rask.UiBoundField<T?>! field, System.Func<string!, System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Rask.Ui.Choice<T>>!>!>! find, Rask.Ui.Choice<T>? held = null) -> Rask.UiBoundField<T?>!
 Rask.UiTableCell.For<T>(System.Linq.Expressions.Expression<System.Func<T>!>! member) -> Rask.UiTableCell!
 Rask.UiTableColumn.For<TRow>(System.Linq.Expressions.Expression<System.Func<TRow, object?>!>! member) -> Rask.UiTableColumn!
-static RaskBuilderSettersRask_Ui.Defer<T>(this Rask.UiBoundField<T>! __b) -> Rask.UiBoundField<T>!
-static RaskBuilderSettersRask_Ui.Defer<T>(this Rask.UiBoundField<T>! __b, bool? value) -> Rask.UiBoundField<T>!
-Rask.UiTextarea<T>.Defer.get -> bool?
-Rask.UiTextarea<T>.Defer.set -> void
-Rask.UiInput<T>.Defer.get -> bool?
-Rask.UiInput<T>.Defer.set -> void
-Rask.UiBoundField<T>.Defer.get -> bool?
-Rask.UiBoundField<T>.Defer.set -> void
-static RaskBuilderSettersRask_Ui.Defer<T>(this Rask.UiInput<T>! __b) -> Rask.UiInput<T>!
-static RaskBuilderSettersRask_Ui.Defer<T>(this Rask.UiInput<T>! __b, bool? value) -> Rask.UiInput<T>!
-static RaskBuilderSettersRask_Ui.Defer<T>(this Rask.UiTextarea<T>! __b) -> Rask.UiTextarea<T>!
-static RaskBuilderSettersRask_Ui.Defer<T>(this Rask.UiTextarea<T>! __b, bool? value) -> Rask.UiTextarea<T>!
-Rask.UiPhone.Defer.get -> bool?
-Rask.UiPhone.Defer.set -> void
-Rask.UiComposer<T>.Defer.set -> void
-Rask.UiComposer<T>.Defer.get -> bool?
-static RaskBuilderSettersRask_Ui.Defer<T>(this Rask.UiComposer<T>! __b) -> Rask.UiComposer<T>!
-static RaskBuilderSettersRask_Ui.Defer<T>(this Rask.UiComposer<T>! __b, bool? value) -> Rask.UiComposer<T>!
-static RaskBuilderSettersRask_Ui.Defer(this Rask.UiPhone! __b, bool? value) -> Rask.UiPhone!
-static RaskBuilderSettersRask_Ui.Defer(this Rask.UiPhone! __b) -> Rask.UiPhone!
 Rask.UiDatePickerDays
 Rask.UiDatePickerDays.extension(Rask.RaskSeed_UiDatePicker)
 Rask.UiDatePickerDays.extension(Rask.RaskSeed_UiDatePicker).Bind<TDay>(System.Linq.Expressions.Expression<System.Func<TDay?>!>! bind) -> Rask.UiDatePicker!
@@ -9393,20 +9373,6 @@ static RaskBuilderSettersRask_Ui.__RaskResetPending_Rask_UiDialog(Rask.Core.Comp
 static RaskBuilderSettersRask_Ui.__RaskResetPending_Rask_UiDialogTrigger(Rask.Core.Component! __c0, ulong __p) -> void
 static RaskBuilderSettersRask_Ui.get_Ascending(Rask.UiTableColumn! __b) -> Rask.UiTableColumn!
 static RaskBuilderSettersRask_Ui.get_Descending(Rask.UiTableColumn! __b) -> Rask.UiTableColumn!
-Rask.UiAggregateEditor<TAggregate, TId, TInput>
-Rask.UiAggregateEditor<TAggregate, TId, TInput>.Class(params System.ReadOnlySpan<string?> parts) -> Rask.UiAggregateEditor<TAggregate!, TId, TInput!>!
-Rask.UiAggregateEditor<TAggregate, TId, TInput>.ConfirmLeave(bool asks) -> Rask.UiAggregateEditor<TAggregate!, TId, TInput!>!
-Rask.UiAggregateEditor<TAggregate, TId, TInput>.ConfirmLeave(string? message) -> Rask.UiAggregateEditor<TAggregate!, TId, TInput!>!
-Rask.UiAggregateEditor<TAggregate, TId, TInput>.Edit(System.Func<TId, Rask.Core.Component?>! form) -> Rask.UiAggregateEditor<TAggregate!, TId, TInput!>!
-Rask.UiAggregateEditor<TAggregate, TId, TInput>.Flyout(bool flyout = true) -> Rask.UiAggregateEditor<TAggregate!, TId, TInput!>!
-Rask.UiAggregateEditor<TAggregate, TId, TInput>.Heading(string? heading) -> Rask.UiAggregateEditor<TAggregate!, TId, TInput!>!
-Rask.UiAggregateEditor<TAggregate, TId, TInput>.New(Rask.Core.Component! form) -> Rask.UiAggregateEditor<TAggregate!, TId, TInput!>!
-Rask.UiAggregateEditor<TAggregate, TId, TInput>.Starting(System.Action<TInput!>! starting) -> Rask.UiAggregateEditor<TAggregate!, TId, TInput!>!
-Rask.UiAggregateEditor<TAggregate, TId, TInput>.this[System.Func<TInput!, System.Collections.Generic.IEnumerable<Rask.Core.Component?>!>! fields].get -> Rask.UiAggregateEditor<TAggregate!, TId, TInput!>!
-Rask.UiAggregateEditorWiring<TAggregate, TId, TInput>
-Rask.UiAggregateEditorWiring<TAggregate, TId, TInput>.UiAggregateEditorWiring(string! name, System.Func<string!, TId>! id, System.Func<TId, System.Exception!>! missing, System.Func<TId, System.Threading.CancellationToken, System.Threading.Tasks.Task<TAggregate!>!>! stored, System.Func<Rask.Core.Forms.OperationForm<TInput!>!>? create, System.Func<TId, Rask.Core.Forms.OperationForm<TInput!>!>? update, System.Func<TId, System.Threading.CancellationToken, System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Rask.Wire.FieldFailure!>!>!>? check, System.Func<TId, System.Threading.CancellationToken, System.Threading.Tasks.Task!>? delete, System.Func<bool>! mayDelete, System.Action<TAggregate!>? saved, System.Action? deleted) -> void
-Rask.UiAggregateEditors
-static Rask.UiAggregateEditors.Of<TAggregate, TId, TInput>(Rask.UiAggregateEditorWiring<TAggregate!, TId, TInput!>! wiring) -> Rask.UiAggregateEditor<TAggregate!, TId, TInput!>!
 Rask.UiDialog.Wide.get -> bool?
 Rask.UiDialog.Wide.set -> void
 static RaskBuilderSettersRask_Ui.Wide(this Rask.UiDialog! __b) -> Rask.UiDialog!

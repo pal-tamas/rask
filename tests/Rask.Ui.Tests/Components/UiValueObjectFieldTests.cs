@@ -20,7 +20,7 @@ public sealed partial record FilledOn(DateOnly Value) : Day(Value, NotAfterToday
 /// <summary>
 ///     A form's model of its own that holds value objects as they are — no primitive beside them, no <c>.Validate(…)</c>
 ///     on the field: the control shows and is typed into the value each holds, and the value object's rules say what is
-///     wrong, as a field of <c>Form.For</c> does.
+///     wrong, as a member of a plain form does.
 /// </summary>
 public sealed partial class UiValueObjectFieldTests
 {

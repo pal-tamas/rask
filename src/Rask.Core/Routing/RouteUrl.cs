@@ -52,59 +52,6 @@ public readonly record struct RouteUrl(string Path, string? QueryString = null, 
     }
 
     /// <summary>
-    ///     Where the list's editor opens a new record — <c>Routes.DriversPage().New()</c> is <c>/drivers/new</c> — the
-    ///     list's query kept, so closing the editor finds the list as the reader left it.
-    /// </summary>
-    /// <remarks>
-    ///     The page has the address once it calls its aggregate's editor (<c>Driver.Editor(…)</c>) in its own code: the
-    ///     routes generator registers <c>/drivers/new</c> and <c>/drivers/{id}/edit</c> beside its own templates.
-    /// </remarks>
-    /// <returns>The editor's address for a new record.</returns>
-    /// <exception cref="InvalidOperationException">The page draws no editor of its own.</exception>
-    public RouteUrl New() => Below(EditorRoutes.New);
-
-    /// <summary>
-    ///     Where the list's editor opens the record <paramref name="id" /> — <c>Routes.DriversPage().Edit(driver.Id)</c> is
-    ///     <c>/drivers/7/edit</c> — the list's query kept, so closing the editor finds the list as the reader left it.
-    /// </summary>
-    /// <remarks>An id no row has, or one the aggregate cannot read, answers 404 with the app's not-found page.</remarks>
-    /// <typeparam name="TId">The aggregate's id type.</typeparam>
-    /// <param name="id">The record's id.</param>
-    /// <returns>The editor's address for the record.</returns>
-    /// <exception cref="InvalidOperationException">The page draws no editor of its own.</exception>
-    public RouteUrl Edit<TId>(TId id)
-        where TId : notnull =>
-        Below(RouteValueFormatter.Format(id), EditorRoutes.Edit);
-
-    // The path with segments added under it, the query and the page kept: an editor's address under its list.
-    private RouteUrl Below(params ReadOnlySpan<string> segments)
-    {
-        if (PageType is { } page && !EditorRoutes.Has(page))
-        {
-            throw new InvalidOperationException(
-                $"{page.Name} has no editor to open: call the aggregate's editor in its own code — " +
-                "Driver.Editor(saved: d => …)[f => …] — and Rask registers its /new and /{id}/edit addresses.");
-        }
-
-        return this with { Path = string.Join('/', [Path.TrimEnd('/'), .. segments]), QueryString = QueryString ?? StandingQuery() };
-    }
-
-    // Written on the list itself with no query of its own, the editor's address keeps the query the list stands at: it opens
-    // over the list as the reader sees it, and closing finds the list so again.
-    private string? StandingQuery()
-    {
-        if ((LiveRenderContext.Current?.Services?.GetService(typeof(RouteState)) as RouteState ?? Navigator.Current?.Route) is not { } route
-            || !string.Equals(route.Path.TrimEnd('/'), Path.TrimEnd('/'), StringComparison.OrdinalIgnoreCase))
-        {
-            return null;
-        }
-
-        // The query moves with the address, so what is drawn from it is drawn again whenever it moves.
-        LiveRenderContext.CurrentSync?.MarkCurrentReadsAmbientState();
-        return Changed(route.Query, []);
-    }
-
-    /// <summary>
     ///     <paramref name="query" /> with <paramref name="changes" /> written into it — a pair with no value takes its key
     ///     out, every other key stays — as a query string (<c>?a=1&amp;b=2</c>), or <c>null</c> when nothing is left.
     /// </summary>

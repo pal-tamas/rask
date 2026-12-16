@@ -41,11 +41,11 @@ public partial class RaskStringsTests : IDisposable
     {
         CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("en-US");
 
-        var heading = RaskStrings.Get(RaskString.EditorDeleteHeading, "Delete {0}", "tank");
+        var taken = RaskStrings.Get(RaskString.ValidationNameTaken, "A {0} with this name already exists.", "tank");
         var refused = RaskStrings.Get(RaskString.ValidationInUseBy, "The {0} cannot be deleted: a {1} refers to it.", "tank", "fueling");
 
-        Assert.Equal(324, (int)RaskString.EditorDeleteHeading);
-        Assert.Equal("Delete tank", heading);
+        Assert.Equal(318, (int)RaskString.ValidationNameTaken);
+        Assert.Equal("A tank with this name already exists.", taken);
         Assert.Equal("The tank cannot be deleted: a fueling refers to it.", refused);
     }
 

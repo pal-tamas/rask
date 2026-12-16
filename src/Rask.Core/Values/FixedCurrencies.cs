@@ -1,6 +1,4 @@
 using System.Collections.Concurrent;
-using System.Reflection;
-using Rask.Core.Forms;
 
 namespace Rask.Values;
 
@@ -16,7 +14,7 @@ internal static class FixedCurrencies
 
     /// <summary>
     ///     The one currency a field of <paramref name="model" /> named <paramref name="member" /> is always in: the
-    ///     model's own member's, or the member of that name on the aggregate a form over an entry is over.
+    ///     member's of that name on the model or a type it derives from.
     /// </summary>
     internal static Currency? Of(Type model, string member)
     {
@@ -33,8 +31,6 @@ internal static class FixedCurrencies
             }
         }
 
-        return model.GetCustomAttribute<FormOverAttribute>() is { Aggregate: var aggregate } && aggregate != model
-            ? Of(aggregate, member)
-            : null;
+        return null;
     }
 }

@@ -56,7 +56,7 @@ internal static class OverRoutes
             return;
         }
 
-        // In the flyout's place, as the editor's close is: back from the list goes where the reader was before it.
+        // In the flyout's place, as a dialog's close is: back from the list goes where the reader was before it.
         new RouteUrl(ListPath(page, route.RoutePath), RouteUrl.Changed(route.Query, []), ListOf(page)).Go().Replacing();
     }
 

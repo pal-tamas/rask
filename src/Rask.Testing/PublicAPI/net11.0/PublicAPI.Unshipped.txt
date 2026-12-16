@@ -211,13 +211,6 @@ Rask.Testing.RefusalAssertionException.RefusalAssertionException(string! message
 static Rask.Testing.Test.Refuses(System.Action! act) -> Rask.Testing.RefusalAssertion!
 static Rask.Testing.Test.Refuses(System.Func<System.Threading.Tasks.Task!>! act) -> System.Threading.Tasks.Task<Rask.Testing.RefusalAssertion!>!
 static Rask.Testing.Test.Concurrently(System.Func<System.Threading.Tasks.Task!>! first, System.Func<System.Threading.Tasks.Task!>! second) -> System.Threading.Tasks.Task<Rask.Testing.RefusalAssertion!>!
-Rask.Testing.FormAssertionException
-Rask.Testing.FormAssertionException.FormAssertionException() -> void
-Rask.Testing.FormAssertionException.FormAssertionException(string! message) -> void
-Rask.Testing.FormAssertionException.FormAssertionException(string! message, System.Exception! innerException) -> void
-static Rask.Testing.Test.FormShows<TModel>(System.Linq.Expressions.Expression<System.Func<TModel!, object?>!>! field, object? value, string! message) -> System.Threading.Tasks.Task!
-static Rask.Testing.Test.FormShows<TModel>(System.Linq.Expressions.Expression<System.Func<TModel!, object?>!>! field, object? value, System.Action<TModel!>! given, string! message) -> System.Threading.Tasks.Task!
-static Rask.Testing.Test.FormShows<TModel>(TModel! model, System.Linq.Expressions.Expression<System.Func<TModel!, object?>!>! field, object? value, string! message) -> System.Threading.Tasks.Task!
 Rask.Testing.ComponentTest
 Rask.Testing.ComponentTest.ComponentTest() -> void
 static Rask.Testing.ComponentTest.Render(System.Func<Rask.Core.Component?>! factory, System.IServiceProvider? services = null) -> Rask.Testing.Rendered!

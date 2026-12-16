@@ -65,7 +65,7 @@ public static class RouteResolver
 
     /// <summary>
     ///     Match <paramref name="path" /> against <paramref name="roots" />, reporting the winning leaf's segment values
-    ///     and full template: what an editor reads to tell its own addresses from its list's.
+    ///     and full template: what a page over a list reads to tell its own address from its list's.
     /// </summary>
     internal static bool TryMatch(
         IReadOnlyList<Route> roots,

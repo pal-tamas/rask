@@ -20,11 +20,11 @@ public sealed partial record ConvoyWindow(DateOnly From, int? Days) : Value
     }
 }
 
-/// <summary>A row of the convoy form's trucks; <paramref name="Id" /> names a stored one, none a new one.</summary>
+/// <summary>A row of the convoy's trucks; <paramref name="Id" /> names a stored one, none a new one.</summary>
 public sealed record ConvoyTruckSpec(Guid? Id, string Plate, ConvoyLoad Load);
 
 // A partial aggregate whose operations take a list of rows for its HasMany and value objects of several values: what
-// the generated Form.For of each holds (OperationFormEntryTests).
+// the generated request of each holds (RequestMembersTests, RequestEntryTests).
 public sealed partial class Convoy : Aggregate<Guid>
 {
     internal const string Banned = "BANNED";
@@ -35,7 +35,7 @@ public sealed partial class Convoy : Aggregate<Guid>
 
     public HasMany<ConvoyTruck> Trucks { get; } = [];
 
-    // The trucks are the form's row list, edited by place and saved in the order its rows give: that order is the data, so
+    // The trucks are the request's row list, edited by place and saved in the order its rows give: that order is the data, so
     // it is stored. Left out, they load in the store's order — for two trucks made in one millisecond, whichever of their
     // version-7 ids (random below the millisecond) sorts first.
     public static void Configure(EntityTypeBuilder<Convoy> builder) => builder.InOrder(c => c.Trucks);
@@ -56,7 +56,7 @@ public sealed partial class Convoy : Aggregate<Guid>
             }
         }
 
-        // The write the generated Update makes of a list, reached through the tests' internals: what a form over an
+        // The write the generated Update makes of a list, reached through the tests' internals: what a request of an
         // operation that takes rows is read from and saved through (an app's operation adds and removes one at a time).
         Trucks.Set(trucks, s => s.Id, ConvoyTruck.For, (t, s) => t.Take(s));
     }
@@ -76,7 +76,7 @@ public sealed partial class Convoy : Aggregate<Guid>
 
     public int RestDays { get; private set; }
 
-    // Nothing on the convoy is called Days, so its form starts from the declared default.
+    // Nothing on the convoy is called Days, so its request starts from the declared default.
     public void Rest(int days = 2, DateOnly? from = null) => RestDays = from is null ? days : days + 1;
 
     // The tests' own way to a stored convoy.

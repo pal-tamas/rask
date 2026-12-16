@@ -62,10 +62,6 @@ public sealed partial class EditContext : IDisposable
     /// <summary>The object being edited — the model this context was created for.</summary>
     public object Model { get; }
 
-    // Whether a typed field that names no timing of its own commits as it is left rather than with the next action:
-    // a form over an operation (Form.For) says so, so the domain's dry run answers as each field is left.
-    internal bool CommitsOnLeave { get; set; }
-
     // The key form-level messages are recorded under: the model itself, with no field name.
     private FieldIdentifier FormField => new(Model, string.Empty);
 
@@ -574,7 +570,7 @@ public sealed partial class EditContext : IDisposable
         }
     }
 
-    // Whether the reader changed any field of the form: a working copy edited is not refreshed under them (Ui.Form.Model over a query).
+    // Whether the reader changed any field of the form: a working copy edited is not refreshed under them (Form.Model over a query).
     internal bool AnyModified => _states.Values.Any(static state => state.Modified);
 
     // The fields a message stands on, with the object each belongs to: a request's checks place a row's under its index.

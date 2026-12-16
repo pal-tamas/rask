@@ -5,8 +5,8 @@ using Rask.Values;
 namespace Rask.UiTests.Components;
 
 /// <summary>
-///     A crew member: the aggregate the editor tests edit. Its generated <c>Create</c> and <c>Update</c> take the same
-///     field, so <c>Crew.Editor()</c> draws one form over <c>CrewInput</c>; its name in a heading is its
+///     A crew member: the aggregate the flyout and opener tests write. Its generated <c>Create</c> and <c>Update</c> take
+///     the same field, through <c>Crew.CreateRequest</c> and <c>Crew.UpdateRequest</c>; its name in a heading is its
 ///     <c>[DisplayName]</c>.
 /// </summary>
 [DisplayName("Crew member")]
@@ -52,7 +52,7 @@ public sealed partial class Crew : Aggregate<int>
     }
 #pragma warning restore S1144
 
-    /// <summary>The captain stays: what the editor's Delete tries first and shows.</summary>
+    /// <summary>The captain stays: what every delete of a crew member asks first.</summary>
 #pragma warning disable S1144 // found by convention: the generated domain rules reach it, as every delete asks it
     protected override async IAsyncEnumerable<Problem> Deleting()
     {
