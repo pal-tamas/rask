@@ -33,7 +33,7 @@ internal static class UnfilteredReads
         .Method.GetGenericMethodDefinition();
 
     /// <summary><paramref name="query" />, with every lift of the tenant filter in it followed by the tag.</summary>
-    internal static Expression Mark(Expression query) => new Marker().Visit(query);
+    internal static Expression Mark(Expression query) => new Tagger().Visit(query);
 
     /// <summary>Whether <paramref name="sql" />'s leading comment lines carry the tag.</summary>
     internal static bool IsMarked(string sql)
@@ -66,7 +66,7 @@ internal static class UnfilteredReads
             || call.Arguments[1] is not ConstantExpression { Value: IEnumerable<string> keys }
             || keys.Contains(ModelBuilderExtensions.TenantFilter, StringComparer.Ordinal));
 
-    private sealed class Marker : ExpressionVisitor
+    private sealed class Tagger : ExpressionVisitor
     {
         protected override Expression VisitMethodCall(MethodCallExpression node)
         {

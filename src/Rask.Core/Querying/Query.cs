@@ -264,8 +264,16 @@ public sealed class Query<T> : IQueryState, ILiveQuery
             return Task.CompletedTask;
         }
 
-        using var work = _session?.EnterWorkScope();
-        return SpawnedWork.Start(static state => state.Cell.Begin(state.Query.Read, state.Query._owner.LifetimeTokenInternal), (Cell: cell, Query: this));
+        // Ambient only while the read starts: what it runs after its first wait keeps the flow it was started in.
+        var work = _session?.EnterWorkScope();
+        try
+        {
+            return SpawnedWork.Start(static state => state.Cell.Begin(state.Query.Read, state.Query._owner.LifetimeTokenInternal), (Cell: cell, Query: this));
+        }
+        finally
+        {
+            work?.Dispose();
+        }
     }
 
     // Up to three attempts for a fault the next attempt may not meet; a refusal or a cancellation is the answer.
@@ -317,7 +325,7 @@ public sealed class Query<T> : IQueryState, ILiveQuery
     // share it with, else this session's own read. With when the read that brought the rows began.
     private async Task<(T Rows, DateTimeOffset ReadSince)> ReadOnce(bool again, CancellationToken token)
     {
-        if (_site.Shared is { } shared && SharedQueries.KeyNow() is { } key)
+        if (_site.Shared is { } shared && SharedQueries.KeyNow(shared.Reads) is { } key)
         {
             var (value, since) = await Held(shared, key).Get(Boxed, again, token).ConfigureAwait(false);
             return ((T)value!, since);

@@ -17,6 +17,12 @@ internal static class SharedQueries
     /// </summary>
     internal static Func<Guid?> Tenant { get; set; } = static () => null;
 
+    /// <summary>
+    ///     Whether what a read of these types hands back can differ from one user of a tenant to the next — a member a gate
+    ///     hides from some of them — so it is never shared. Set by Rask.Data; false without it.
+    /// </summary>
+    internal static Func<Type[], bool> Personal { get; set; } = static _ => false;
+
     internal static void Add(SharedQuery query)
     {
         lock (Gate)
@@ -29,8 +35,10 @@ internal static class SharedQueries
     ///     What a read in flight now shares its result under: the tenant, and the cultures it formats and orders text in.
     ///     Null when there is no tenant to share it with.
     /// </summary>
-    internal static SharedKey? KeyNow() =>
-        Tenant() is { } tenant ? new SharedKey(tenant, CultureInfo.CurrentCulture.Name, CultureInfo.CurrentUICulture.Name) : null;
+    internal static SharedKey? KeyNow(Type[] reads) =>
+        !Personal(reads) && Tenant() is { } tenant
+            ? new SharedKey(tenant, CultureInfo.CurrentCulture.Name, CultureInfo.CurrentUICulture.Name)
+            : null;
 
     /// <summary>A save of <paramref name="types" /> committed at <paramref name="at" />: the shared results over them are out of date.</summary>
     internal static void Saved(IReadOnlyCollection<Type> types, DateTimeOffset at)

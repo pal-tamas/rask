@@ -30,8 +30,7 @@ public sealed partial class RaskDistributedCache<TContext>(
     // Scoping the key instead makes the isolation exact rather than enforced: a tenant cannot form another
     // tenant's key, so there is nothing to get wrong. With no tenant in flight the key is untouched, which is
     // what keeps anonymous and framework caching working exactly as before.
-    private static string Scoped(string key) =>
-        TenantInFlight.Key is { } tenant ? string.Concat(tenant.ToString("N"), ":", key) : key;
+    private static string Scoped(string key) => CacheTenant.Scoped(key);
 
     /// <inheritdoc/>
     public byte[]? Get(string key) => GetAsync(key).GetAwaiter().GetResult();
