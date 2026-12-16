@@ -164,13 +164,41 @@ public static partial class GeneratedModelWrites
         Func<TEntity, Task> apply,
         DbContext? db = null,
         CancellationToken cancellationToken = default)
+        where TEntity : class, IAggregate =>
+        Updated(key, version, apply, db, db is null ? Rask.Wire.PageVersions.Page : null, cancellationToken);
+
+    // Update(…) for a page's event — checked against what the page showed when no version is given — or, with no page
+    // (a job, a request, the bulk writes), from its own load to its own save.
+    internal static Task<TEntity> Updated<[DynamicallyAccessedMembers(DataTrimming.Entity)] TEntity>(
+        object key,
+        RowVersion? version,
+        Func<TEntity, Task> apply,
+        DbContext? db,
+        Rask.Wire.IPageVersions? page,
+        CancellationToken cancellationToken)
         where TEntity : class, IAggregate
     {
         cancellationToken = Ambient.Or(cancellationToken);
         ArgumentNullException.ThrowIfNull(key);
         ArgumentNullException.ThrowIfNull(apply);
         WriteAuthorization.DemandNow(typeof(TEntity), aggregate: null, WriteAuthorization.Update);
+        if (page is not null)
+        {
+            var checkedAt = ShownWrites.Checked<TEntity>(page, key, version);
+            TEntity? saved = null;
+            return ShownWrites.Written<TEntity, TEntity>(
+                page, key, version is null && checkedAt is not null,
+                async () => saved = await UpdatedOnce(key, checkedAt, apply, db, cancellationToken).ConfigureAwait(false),
+                () => saved, cancellationToken);
+        }
 
+        return UpdatedOnce(key, version, apply, db, cancellationToken);
+    }
+
+    private static Task<TEntity> UpdatedOnce<[DynamicallyAccessedMembers(DataTrimming.Entity)] TEntity>(
+        object key, RowVersion? version, Func<TEntity, Task> apply, DbContext? db, CancellationToken cancellationToken)
+        where TEntity : class, IAggregate
+    {
         // Saved here, a stale version is answered by the change itself on the fresh row when it refuses there; staged on
         // the caller's context, the caller's save throws EF's exception, which is theirs.
         return StaleExplanation.Explained(db is null ? version : null, () => InContextAsync(db, async context =>
@@ -223,7 +251,28 @@ public static partial class GeneratedModelWrites
         RefuseUndeletable<TEntity>();
         WriteAuthorization.DemandNow(typeof(TEntity), aggregate: null, WriteAuthorization.Delete);
 
-        await StaleExplanation.Explained(db is null ? version : null, () => InContextAsync(db, async context =>
+        // From a page's event with no version, the one the page showed is checked (ShownWrites).
+        if ((db is null ? Rask.Wire.PageVersions.Page : null) is { } page)
+        {
+            var checkedAt = ShownWrites.Checked<TEntity>(page, key, version);
+            await ShownWrites.Written<TEntity, bool>(
+                page, key, version is null && checkedAt is not null,
+                async () =>
+                {
+                    await DeletedOnce(key, checkedAt, delete, db, cancellationToken).ConfigureAwait(false);
+                    return true;
+                },
+                static () => null, cancellationToken).ConfigureAwait(false);
+            return;
+        }
+
+        await DeletedOnce(key, version, delete, db, cancellationToken).ConfigureAwait(false);
+    }
+
+    private static Task DeletedOnce<[DynamicallyAccessedMembers(DataTrimming.Entity)] TEntity>(
+        object key, RowVersion? version, Action<TEntity> delete, DbContext? db, CancellationToken cancellationToken)
+        where TEntity : class, IAggregate =>
+        StaleExplanation.Explained(db is null ? version : null, () => InContextAsync(db, async context =>
         {
             var entity = await LoadAsync<TEntity>(context, key, cancellationToken).ConfigureAwait(false);
 
@@ -239,8 +288,7 @@ public static partial class GeneratedModelWrites
             }
 
             return entity;
-        }, cancellationToken), () => StaleExplanation.Deletion<TEntity>(key, cancellationToken)).ConfigureAwait(false);
-    }
+        }, cancellationToken), () => StaleExplanation.Deletion<TEntity>(key, cancellationToken));
 
     /// <summary>
     ///     Deletes the aggregate the caller holds — what <c>product.Delete(); await product.Save();</c> does — from what <c>Find</c> read,
@@ -324,7 +372,42 @@ public static partial class GeneratedModelWrites
     /// <param name="key">The primary key of the row to load.</param>
     /// <param name="cancellationToken">Cancels the load; unset, the work this call belongs to does.</param>
     /// <returns>The aggregate and its children, or <c>null</c> when no row has that key.</returns>
-    public static async Task<TEntity?> FindOrDefault<[DynamicallyAccessedMembers(DataTrimming.Entity)] TEntity>(
+    /// <remarks>
+    ///     Loaded for a page — in its hook, its handler or a query of it — the version it was read at is noted for the page,
+    ///     so an entry its event calls with no version is checked against it (<see cref="ShownWrites" />).
+    /// </remarks>
+    public static Task<TEntity?> FindOrDefault<[DynamicallyAccessedMembers(DataTrimming.Entity)] TEntity>(
+        object key,
+        CancellationToken cancellationToken = default)
+        where TEntity : class, IAggregate
+    {
+        // Read here, while the flow is still the caller's: the hook's context is gone after the first await.
+        var page = Rask.Wire.PageVersions.Page;
+        return page is null ? FindUnnoted<TEntity>(key, cancellationToken) : FoundFor(page, key, cancellationToken);
+    }
+
+    // The load a page's code made by hand, noted for that page at the version it read.
+    private static async Task<TEntity?> FoundFor<[DynamicallyAccessedMembers(DataTrimming.Entity)] TEntity>(
+        Rask.Wire.IPageVersions page, object key, CancellationToken cancellationToken)
+        where TEntity : class, IAggregate
+    {
+        var found = await FindUnnoted<TEntity>(key, cancellationToken).ConfigureAwait(false);
+        if (found is IStoredAggregate stored)
+        {
+            page.Loaded(typeof(TEntity), key, stored.Version);
+        }
+
+        return found;
+    }
+
+    // Find(key) as a write reads its own aggregate: noted for no page.
+    internal static async Task<TEntity> FindUnnotedOrMissing<[DynamicallyAccessedMembers(DataTrimming.Entity)] TEntity>(
+        object key, CancellationToken cancellationToken)
+        where TEntity : class, IAggregate =>
+        await FindUnnoted<TEntity>(key, cancellationToken).ConfigureAwait(false) ?? throw Missing<TEntity>(key);
+
+    // FindOrDefault(key) as a write reads its own aggregate: noted for no page, which it would otherwise check itself against.
+    internal static async Task<TEntity?> FindUnnoted<[DynamicallyAccessedMembers(DataTrimming.Entity)] TEntity>(
         object key,
         CancellationToken cancellationToken = default)
         where TEntity : class, IAggregate

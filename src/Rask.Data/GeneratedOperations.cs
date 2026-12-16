@@ -190,8 +190,35 @@ public static class GeneratedOperations
     {
         WriteAuthorization.DemandNow(typeof(TAggregate), rule, operation);
 
-        // A stale version is answered by the step itself on the fresh aggregate when it refuses there (StaleExplanation).
-        return StaleExplanation.Explained(version, () => InTransaction(manyAggregates, async () =>
+        // Called from a page's event with no version, the one the page showed is checked (ShownWrites).
+        if (PageVersions.Page is not { } page)
+        {
+            return RanOnce(operation, rule, manyAggregates, forUpdate, key, version, apply, given, saved: null, cancellationToken);
+        }
+
+        var checkedAt = ShownWrites.Checked<TAggregate>(page, key, version);
+        var saved = new TAggregate?[1];
+        return ShownWrites.Written<TAggregate, TResult>(
+            page, key, version is null && checkedAt is not null,
+            () => RanOnce(operation, rule, manyAggregates, forUpdate, key, checkedAt, apply, given, saved, cancellationToken),
+            () => saved[0], cancellationToken);
+    }
+
+    // One run of the entry, at `version`; `saved` is handed the aggregate it saved, for the page that called it. A stale
+    // version is answered by the step itself on the fresh aggregate when it refuses there (StaleExplanation).
+    private static Task<TResult> RanOnce<[DynamicallyAccessedMembers(DataTrimming.Entity)] TAggregate, TResult>(
+        string operation,
+        IAuthorizeData[]? rule,
+        string? manyAggregates,
+        Func<object, CancellationToken, Task>? forUpdate,
+        object key,
+        RowVersion? version,
+        Func<TAggregate, Task<TResult>> apply,
+        GivenIds? given,
+        TAggregate?[]? saved,
+        CancellationToken cancellationToken)
+        where TAggregate : class, IAggregate =>
+        StaleExplanation.Explained(version, () => InTransaction(manyAggregates, async () =>
         {
             if (forUpdate is not null)
             {
@@ -204,9 +231,13 @@ public static class GeneratedOperations
             WriteAuthorization.Admit(aggregate);
             var result = await apply(aggregate).ConfigureAwait(false);
             await GeneratedModelWrites.Save(aggregate, cancellationToken: cancellationToken).ConfigureAwait(false);
+            if (saved is not null)
+            {
+                saved[0] = aggregate;
+            }
+
             return result;
         }, cancellationToken), () => StaleExplanation.Step<TAggregate>(key, apply, cancellationToken));
-    }
 
     /// <summary>
     ///     Builds a new <typeparamref name="TAggregate" /> and saves it as one write — what a generated
@@ -305,8 +336,30 @@ public static class GeneratedOperations
 
         WriteAuthorization.DemandNow(typeof(TAggregate), rule, operation);
 
-        // A parent of dependents asks their rules in this transaction, then deletes its row, which the database cascades.
-        return StaleExplanation.Explained(version, () => Db.Transaction(async () =>
+        // Called from a page's event with no version, the one the page showed is checked (ShownWrites).
+        if (PageVersions.Page is not { } page)
+        {
+            return Removed(operation, rule, key, version, delete, cancellationToken);
+        }
+
+        var checkedAt = ShownWrites.Checked<TAggregate>(page, key, version);
+        return ShownWrites.Written<TAggregate, bool>(
+            page, key, version is null && checkedAt is not null,
+            async () =>
+            {
+                await Removed(operation, rule, key, checkedAt, delete, cancellationToken).ConfigureAwait(false);
+                return true;
+            },
+            static () => null, cancellationToken);
+    }
+
+    // One delete of the aggregate, at `version`. A parent of dependents asks their rules in this transaction, then deletes
+    // its row, which the database cascades.
+    private static Task Removed<[DynamicallyAccessedMembers(DataTrimming.Entity)] TAggregate>(
+        string operation, IAuthorizeData[]? rule, object key, RowVersion? version, Action<TAggregate> delete,
+        CancellationToken cancellationToken)
+        where TAggregate : class, IAggregate =>
+        StaleExplanation.Explained(version, () => Db.Transaction(async () =>
         {
             var aggregate = await Found<TAggregate>(key, version, cancellationToken).ConfigureAwait(false);
             await WriteAuthorization.Demand(typeof(TAggregate), rule, aggregate, operation, cancellationToken).ConfigureAwait(false);
@@ -318,7 +371,6 @@ public static class GeneratedOperations
             await GeneratedModelWrites.Save(aggregate, cancellationToken: cancellationToken).ConfigureAwait(false);
             return true;
         }, cancellationToken: cancellationToken), () => StaleExplanation.Deletion<TAggregate>(key, cancellationToken));
-    }
 
     /// <summary>
     ///     Tries the delete of one aggregate without doing it — what a generated <c>Supply.DryRunDelete(id, version)</c>
@@ -383,7 +435,7 @@ public static class GeneratedOperations
     {
         ArgumentNullException.ThrowIfNull(key);
         TenantInFlight.DemandForWrite(typeof(TAggregate));
-        return await GeneratedModelWrites.FindOrDefault<TAggregate>(key, Ambient.Or(cancellationToken)).ConfigureAwait(false)
+        return await GeneratedModelWrites.FindUnnoted<TAggregate>(key, Ambient.Or(cancellationToken)).ConfigureAwait(false)
                ?? throw StaleWrite.Gone();
     }
 
@@ -396,7 +448,7 @@ public static class GeneratedOperations
         TenantInFlight.DemandForWrite(typeof(TAggregate));
         if (version is not { } read)
         {
-            return await GeneratedModelWrites.Find<TAggregate>(key, cancellationToken).ConfigureAwait(false);
+            return await GeneratedModelWrites.FindUnnotedOrMissing<TAggregate>(key, cancellationToken).ConfigureAwait(false);
         }
 
         return await GeneratedModelWrites.FindOrDefault<TAggregate>(key, read, cancellationToken).ConfigureAwait(false)

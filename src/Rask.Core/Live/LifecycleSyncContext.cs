@@ -37,6 +37,7 @@ internal sealed class LifecycleSyncContext : SynchronizationContext
     public LifecycleSyncContext(Component component, QuiescenceScope? quiescence)
     {
         Ambient.FallbackToken ??= HookToken;
+        PageReads.Register();
         _component = component;
         _quiescence = quiescence;
     }

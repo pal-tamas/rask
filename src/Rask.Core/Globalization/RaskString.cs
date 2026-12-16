@@ -1065,4 +1065,10 @@ public enum RaskString
 
     /// <summary>A range with no end, as <c>Format.Value</c> writes it: "3/1/2026 – open-ended", its <c>{0}</c> the start.</summary>
     RangeOpenEnded = 330,
+
+    /// <summary>
+    ///     What a write from a page says when someone saved the record since the page showed it, and the page has read it
+    ///     again: "Someone changed this meanwhile. We reloaded it — review it and try again." (Rask.Data).
+    /// </summary>
+    ChangedMeanwhileReread = 391,
 }

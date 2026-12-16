@@ -24,6 +24,7 @@ internal sealed class CoreHungarian : IRaskStringSource
     private static string? Validation(RaskString key) => key switch
     {
         RaskString.ValidationChangedSince => "Közben más módosította. Töltse be újra, és próbálja meg ismét.",
+        RaskString.ChangedMeanwhileReread => "Közben valaki módosította. Frissítettük – nézze át, és próbálja újra.",
         RaskString.ValidationDecimals => "Legfeljebb {0} tizedesjegy adható meg.",
         RaskString.ValidationDeletedSince => "Közben más törölte.",
         RaskString.ValidationDigits => "Legfeljebb {0} számjegy adható meg, ebből legfeljebb {1} tizedesjegy.",

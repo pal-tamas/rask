@@ -19,4 +19,7 @@ internal interface IStoredAggregate
 
     /// <summary>Whether its <c>Delete()</c> was called: its next <c>Save()</c> deletes it.</summary>
     bool DeleteMarked { get; }
+
+    /// <summary>The version it was read or saved at — <see cref="Aggregate{TId}.Version" />.</summary>
+    Rask.Values.RowVersion Version { get; }
 }

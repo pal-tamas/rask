@@ -20,4 +20,10 @@ public sealed class Stale : Conflict
 
     /// <inheritdoc />
     public override string Sentence => _sentence;
+
+    /// <summary>
+    ///     Whether the version checked was the one the page showed rather than one the caller gave: the page has read the
+    ///     aggregate again, and the reader may reload what they loaded by hand.
+    /// </summary>
+    internal bool Reread { get; init; }
 }

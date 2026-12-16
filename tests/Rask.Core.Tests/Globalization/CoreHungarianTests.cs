@@ -22,6 +22,7 @@ public sealed class CoreHungarianTests
     [InlineData(RaskString.PhoneNationalPrefixAfterCountryCode, "A +{0} után ne írja be a {1} előhívót: {2}.")]
     [InlineData(RaskString.ValidationOverlapsWith, "Ütközik ezzel: {0}, {1}.")]
     [InlineData(RaskString.RangeOpenEnded, "{0} – határozatlan ideig")]
+    [InlineData(RaskString.ChangedMeanwhileReread, "Közben valaki módosította. Frissítettük – nézze át, és próbálja újra.")]
     public void A_refusal_sentence_is_hungarian_with_no_kit(RaskString key, string hungarian)
     {
         var said = CoreHungarian.Instance.Get(key, "hu-HU");

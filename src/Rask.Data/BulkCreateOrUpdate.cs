@@ -64,8 +64,8 @@ internal static class BulkCreateOrUpdate
         object id, Func<T, Task>? update, CancellationToken cancellationToken)
         where T : class, IAggregate =>
         update is null
-            ? GeneratedModelWrites.Find<T>(id, cancellationToken)
-            : GeneratedModelWrites.Update(id, version: null, update, db: null, cancellationToken);
+            ? GeneratedModelWrites.FindUnnotedOrMissing<T>(id, cancellationToken)
+            : GeneratedModelWrites.Updated(id, version: null, update, db: null, page: null, cancellationToken);
 
     // The key, narrowed to the rows its index holds: a filtered index's `.Where(…)` keeps a row out of the key, so a row it
     // leaves out is never the one found.

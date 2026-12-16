@@ -2025,6 +2025,46 @@ aggregate's `Save()`: what has to happen elsewhere is an event's handler, after 
 form's as it is filled in) refuses a save tried inside it with an `InvalidOperationException`, takes no `Db.Lock`, and
 publishes no event, so it cannot write an outbox row; but it cannot stop a call out of the process.
 
+### The page checks what it showed
+
+A page needs no version in any call. An entry its event calls **without one** — `Supply.Close(id)`, `Supply.Update(id,
+name, …)`, `Supply.Delete(id)`, a custom step's version-less overload, the model writes `Update(id, p => …)` and
+`Delete(id)` — is checked against **the version the page showed**, as if the reader had passed it:
+
+```csharp
+Ui.Form.OnSubmit(() => Supply.Rename(Id, Name))          // checked against the Supply this page showed
+Ui.Button.OnClick(() => Supply.Close(row.Id))["Close"]   // the row the reader saw, at the version they saw
+```
+
+What the page showed is what it read for the reader: the rows its queries drew — aggregates, read faces, a list or a
+page of them, a row of your own holding them — and the aggregates its code loaded by hand: `Find`, `Load`,
+`UpdateRequest.Of` in a hook (`OnMount`, `OnUpdated`), in a query's lambda, or in a handler. A load inside a handler is
+noted when the handler ends, so an entry called after it in the same handler still checks what the reader saw. When
+the page shows one aggregate twice — a dialog over the list it was opened from — the handler's own component and its
+ancestors answer first, then the rest of the page, the latest read first: a dialog opened at version 4 over a list
+that shows 5 is refused. Nothing is copied as the page renders; the rows are searched only when an entry asks.
+
+- **Someone saved it since**: the entry is refused as a `Stale` saying *Someone changed this meanwhile. We reloaded
+  it — review it and try again.* (`RaskString.ChangedMeanwhileReread`; *Közben valaki módosította. Frissítettük – nézze
+  át, és próbálja újra.*), unless the step itself refuses on the aggregate as it now stands
+  ([above](#a-stale-save-says-why-when-the-step-itself-would-refuse)), whose sentence says more. The page's queries
+  that read the aggregate read it again at once, and a form over one keeps the reader's input. What a component loaded
+  by hand into its own fields is never written over: the toast carries a **Reload** that runs that component's loads
+  again, on the reader's word. The next try is checked against the version stored now.
+- **The page's own save** is remembered (the last 256 per page) until it shows that version or a later one: a second
+  click before the list has read the first save again is not refused.
+- **A version the call gives wins**: `Supply.Close(id, version)` is checked against that one, as it always was.
+- **An id the page never showed** is written unchecked, and Development logs it (`Rask.Data`): show it — a query's
+  rows, or a `Find` in a hook — for the write to be checked.
+- **No page, no change.** A job, an HTTP request, a live-event handler (`static Task On(E e)`), a test's own call, a
+  lifecycle hook's write and work a handler started without awaiting are checked from their own load to their own
+  save, as before: `var s = await Supply.Find(id); s.Close(); await s.Save();` is refused when someone saved it in
+  between.
+
+Not yet: rows a query projects to a type of your own (`.Select(r => new Row(…))`) carry no version, so an entry over
+them is unchecked; a WebAssembly page is checked from load to save. Code that holds the aggregate itself in a handler
+(`Find`, change, `Save()`) compares the version it loaded.
+
 ## Using EF Core the usual way
 
 An app that already has a `DbContext` of its own — a schema another tool made, tables a library maps — keeps it,

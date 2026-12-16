@@ -61,7 +61,7 @@ internal static class BulkFindOrCreate
         Expression<Func<T, bool>> match, CancellationToken cancellationToken)
         where T : class, IAggregate =>
         await KeyAsync(match, "FindOrCreate", cancellationToken).ConfigureAwait(false) is { } key
-            ? await GeneratedModelWrites.Find<T>(key, cancellationToken).ConfigureAwait(false)
+            ? await GeneratedModelWrites.FindUnnotedOrMissing<T>(key, cancellationToken).ConfigureAwait(false)
             : null;
 
     // The key of the one row the match finds, or null when none does; two are refused, naming the write.

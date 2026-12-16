@@ -1,0 +1,98 @@
+using System.Globalization;
+using Rask.Core.Diagnostics;
+using Rask.Core.Forms;
+using Rask.Core.Querying;
+using Rask.Values;
+using Rask.Wire;
+
+namespace Rask.Core.Live;
+
+/// <summary>
+///     The page a write or a load is made for, read where the flow is still the caller's: a query's read, a lifecycle hook,
+///     or a handler the browser raised — and only a handler's entries are checked against what the page showed.
+/// </summary>
+/// <remarks>
+///     Hooks, live-event handlers (<c>On(E)</c>) and work a handler started without awaiting it note what they load and check
+///     nothing; a job, a request or a test's own call is on no page at all.
+/// </remarks>
+internal sealed class PageReads : IPageVersions
+{
+    private static readonly Func<IPageVersions?> Resolver = Resolve;
+
+    private readonly Component _component;
+    private readonly ILiveQuery? _query;
+    private readonly DispatchServicesScope.Frame? _handler;
+
+    private PageReads(Component component, ILiveQuery? query, DispatchServicesScope.Frame? handler)
+    {
+        _component = component;
+        _query = query;
+        _handler = handler;
+    }
+
+    /// <summary>Makes Rask.Data's writes ask the page (<see cref="PageVersions.Resolve" />): once, as the first page comes up.</summary>
+    internal static void Register() => PageVersions.Resolve ??= Resolver;
+
+    /// <inheritdoc />
+    public RowVersion? Shown(Type aggregate, Type? face, object key)
+    {
+        if (_handler is null)
+        {
+            return null;
+        }
+
+        var shown = ShownVersions.Of(_component).Shown(_component, _handler.Root, aggregate, face, key);
+        if (shown is null && (_component.RenderHandle?.IsDevelopment ?? HostMode.IsDevelopmentInScope))
+        {
+            RaskDiagnostics.Report(
+                RaskLogLevel.Information, "Rask.Data",
+                string.Create(CultureInfo.InvariantCulture,
+                    $"Rask: a handler on {_component.GetType().Name} wrote {aggregate.Name} {key} unchecked — the page never showed that id, so there is no version to check it against. Show it (a query's rows, or Find in a hook) for the write to be checked — see https://rask.sh/docs/guides/data#the-page-checks-what-it-showed"));
+        }
+
+        return shown;
+    }
+
+    /// <inheritdoc />
+    public void Loaded(Type aggregate, object key, RowVersion version)
+    {
+        var note = new ShownNote(aggregate, key, version, System.Diagnostics.Stopwatch.GetTimestamp());
+        if (_query is not null)
+        {
+            _query.Note(note);
+        }
+        else if (_handler is not null)
+        {
+            // Staged until the handler ends: an entry it calls after its own Find still checks what the reader saw.
+            _handler.Stage(note);
+        }
+        else
+        {
+            ShownVersions.Note(_component, note);
+        }
+    }
+
+    /// <inheritdoc />
+    public void Saved(Type aggregate, object key, RowVersion version) =>
+        ShownVersions.Of(_component).Saved(aggregate, key, version);
+
+    /// <inheritdoc />
+    public void Refused(Type aggregate, object key, RowVersion? current) =>
+        ShownVersions.Of(_component).Refused(_component, aggregate, key, current);
+
+    // A query's read first — it may run inside a handler's flow — then a hook's own context, then the handler in progress.
+    private static PageReads? Resolve()
+    {
+        if (QueryReads.Current is { } query)
+        {
+            return new PageReads(query.Owner, query, handler: null);
+        }
+
+        if (SynchronizationContext.Current is LifecycleSyncContext hook)
+        {
+            return new PageReads(hook.Component, query: null, handler: null);
+        }
+
+        return DispatchServicesScope.Dispatching is { Owner: { } owner } frame ? new PageReads(owner, query: null, frame) : null;
+    }
+}

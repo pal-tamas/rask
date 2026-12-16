@@ -1,0 +1,239 @@
+using System.Runtime.CompilerServices;
+using Rask.Core.Querying;
+using Rask.Values;
+
+namespace Rask.Core.Live;
+
+/// <summary>
+///     What one page showed of the aggregates it reads: the rows its queries handed their components, the aggregates its
+///     hooks and handlers loaded by hand, and the versions its own writes saved at — the version an entry its event calls
+///     with no version is checked against.
+/// </summary>
+/// <remarks>
+///     <para>
+///         Nothing is copied as the page renders: a query keeps a reference to the rows its last render drew, and the walk
+///         that finds a version (<see cref="ShownScan" />) runs only when an entry asks. When the page shows one aggregate
+///         twice — a dialog over the list it was opened from — the handler's own component and its ancestors are asked
+///         first, then the rest of the page, the latest read first: a dialog opened at version 4 over a list that shows 5
+///         is refused.
+///     </para>
+///     <para>
+///         The page's own writes are remembered (at most <see cref="OwnWrites" />) until a render shows that version or a
+///         later one, so a second click before the list has read the first save again is not refused.
+///     </para>
+/// </remarks>
+internal sealed class ShownVersions
+{
+    /// <summary>How many of its own writes a page remembers.</summary>
+    internal const int OwnWrites = 256;
+
+    // The most aggregates one component's notes hold: a component that loads in a loop keeps its latest.
+    private const int NotesPerComponent = 64;
+
+    // A page is its render handle — a live session, a test's page; components rendered with none share one.
+    private static readonly ConditionalWeakTable<object, ShownVersions> Pages = new();
+    private static readonly object NoHandle = new();
+
+    private readonly Lock _gate = new();
+
+    // What each component of the page loaded by hand — in a hook, or in a handler once it ended.
+    private readonly ConditionalWeakTable<Component, List<ShownNote>> _notes = new();
+
+    // The page's own writes, oldest first.
+    private readonly Dictionary<(Type, object), RowVersion> _own = [];
+    private readonly Queue<(Type, object)> _ownOrder = new();
+
+    // The components whose loads the last refusal found stale: what the reader may reload.
+    private List<Component>? _reread;
+
+    /// <summary>The page <paramref name="component" /> is on.</summary>
+    internal static ShownVersions Of(Component component) => Pages.GetValue(PageOf(component), static _ => new ShownVersions());
+
+    /// <summary>Notes a load <paramref name="component" /> made by hand.</summary>
+    internal static void Note(Component component, ShownNote note) => Of(component).Noted(component, note);
+
+    /// <summary>The components whose loads the last refusal on <paramref name="component" />'s page found stale, taken once.</summary>
+    internal static List<Component>? TakeReread(Component component)
+    {
+        var page = Of(component);
+        lock (page._gate)
+        {
+            (var reread, page._reread) = (page._reread, null);
+            return reread;
+        }
+    }
+
+    /// <summary>
+    ///     The version of the aggregate keyed <paramref name="key" /> the page showed, asked by a handler of
+    ///     <paramref name="owner" /> on the page rooted at <paramref name="root" />; null when it never showed it.
+    /// </summary>
+    internal RowVersion? Shown(Component owner, Component? root, Type aggregate, Type? face, object key)
+    {
+        var handle = PageOf(owner);
+        var queries = LiveQueries.Reading([aggregate]).Where(q => ReferenceEquals(PageOf(q.Owner), handle)).ToList();
+        var parents = new Dictionary<Component, Component>(ReferenceEqualityComparer.Instance);
+        root?.MapParents(parents);
+
+        var found = FromOwnerUp(owner, parents, queries, aggregate, face, key) ?? Latest(queries, null, aggregate, face, key);
+        return WithOwnWrites(aggregate, key, found?.Version);
+    }
+
+    /// <summary>The page's own write committed the aggregate at <paramref name="version" />.</summary>
+    internal void Saved(Type aggregate, object key, RowVersion version)
+    {
+        lock (_gate)
+        {
+            Own(aggregate, key, version);
+        }
+    }
+
+    /// <summary>
+    ///     A write checked against what the page showed was refused: every query of the page reading the aggregate reads it
+    ///     again, its next try is checked against <paramref name="current" />, and the components that loaded it by hand
+    ///     are kept for the reader's reload.
+    /// </summary>
+    internal void Refused(Component on, Type aggregate, object key, RowVersion? current)
+    {
+        var handle = PageOf(on);
+        List<Component> loaded = [];
+        lock (_gate)
+        {
+            if (current is { } now)
+            {
+                Own(aggregate, key, now);
+            }
+
+            foreach (var (component, notes) in _notes)
+            {
+                if (notes.Exists(n => n.Is(aggregate, key)))
+                {
+                    loaded.Add(component);
+                }
+            }
+
+            _reread = loaded;
+        }
+
+        foreach (var query in LiveQueries.Reading([aggregate]))
+        {
+            if (ReferenceEquals(PageOf(query.Owner), handle))
+            {
+                _ = query.Reload();
+            }
+        }
+    }
+
+    private static object PageOf(Component component) => component.RenderHandle ?? NoHandle;
+
+    private void Noted(Component component, ShownNote note)
+    {
+        lock (_gate)
+        {
+            var notes = _notes.GetValue(component, static _ => []);
+            notes.RemoveAll(n => n.Is(note.Aggregate, note.Key));
+            if (notes.Count >= NotesPerComponent)
+            {
+                notes.RemoveAt(0);
+            }
+
+            notes.Add(note);
+        }
+    }
+
+    // The handler's component, then each ancestor: the first that shows the aggregate answers, its latest read.
+    private ShownNote? FromOwnerUp(
+        Component owner, Dictionary<Component, Component> parents, List<ILiveQuery> queries, Type aggregate, Type? face,
+        object key)
+    {
+        for (Component? at = owner; at is not null; at = parents.GetValueOrDefault(at))
+        {
+            if (Latest(queries, at, aggregate, face, key) is { } found)
+            {
+                return found;
+            }
+        }
+
+        return null;
+    }
+
+    // The latest the page — or only `of`, when given — shows of the aggregate: in its queries' rows, the loads their reads
+    // made, and the loads its components made by hand.
+    private ShownNote? Latest(List<ILiveQuery> queries, Component? of, Type aggregate, Type? face, object key)
+    {
+        ShownNote? latest = null;
+        foreach (var query in queries)
+        {
+            if (of is not null && !ReferenceEquals(query.Owner, of))
+            {
+                continue;
+            }
+
+            if (ShownScan.Find(query.Shown, aggregate, face, key) is { } version)
+            {
+                latest = Later(latest, new ShownNote(aggregate, key, version, query.ShownAt));
+            }
+
+            foreach (var note in query.Notes ?? [])
+            {
+                latest = note.Is(aggregate, key) ? Later(latest, note) : latest;
+            }
+        }
+
+        lock (_gate)
+        {
+            foreach (var (component, notes) in _notes)
+            {
+                if (of is not null && !ReferenceEquals(component, of))
+                {
+                    continue;
+                }
+
+                foreach (var note in notes)
+                {
+                    latest = note.Is(aggregate, key) ? Later(latest, note) : latest;
+                }
+            }
+        }
+
+        return latest;
+    }
+
+    private static ShownNote Later(ShownNote? best, ShownNote candidate) =>
+        best is { } held && held.At >= candidate.At ? held : candidate;
+
+    // The page's own write wins until the page shows that version or a later one.
+    private RowVersion? WithOwnWrites(Type aggregate, object key, RowVersion? shown)
+    {
+        lock (_gate)
+        {
+            if (!_own.TryGetValue((aggregate, key), out var own))
+            {
+                return shown;
+            }
+
+            if (shown is { } seen && seen >= own)
+            {
+                _own.Remove((aggregate, key));
+                return seen;
+            }
+
+            return own;
+        }
+    }
+
+    private void Own(Type aggregate, object key, RowVersion version)
+    {
+        if (_own.TryAdd((aggregate, key), version))
+        {
+            _ownOrder.Enqueue((aggregate, key));
+            while (_ownOrder.Count > OwnWrites && _ownOrder.TryDequeue(out var oldest))
+            {
+                _own.Remove(oldest);
+            }
+
+            return;
+        }
+
+        _own[(aggregate, key)] = version;
+    }
+}
