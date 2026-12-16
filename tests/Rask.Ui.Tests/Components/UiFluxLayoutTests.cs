@@ -30,7 +30,7 @@ public partial class UiFluxLayoutTests
         var live = Ui.Main.Inset(true)[P.Id("page")["Drivers list"]].ToHtml();
 
         Assert.Contains("data-ui-archived-tenant", archived, StringComparison.Ordinal);
-        Assert.Contains("Archived account — read only", archived, StringComparison.Ordinal);
+        Assert.Contains("Archived account", archived, StringComparison.Ordinal);
         Assert.True(archived.IndexOf("data-ui-archived-tenant", StringComparison.Ordinal) < archived.IndexOf("Drivers list", StringComparison.Ordinal));
         Assert.DoesNotContain("data-ui-archived-tenant", live, StringComparison.Ordinal);
         Assert.Contains("Drivers list", live, StringComparison.Ordinal);

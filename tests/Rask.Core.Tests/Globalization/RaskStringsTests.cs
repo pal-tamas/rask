@@ -51,14 +51,15 @@ public partial class RaskStringsTests : IDisposable
 
     [Fact]
     [RestoreCulture]
-    public void A_key_pinned_above_a_gap_in_the_numbers_is_written_in_english_with_its_value()
+    public void A_key_pinned_above_a_gap_in_the_numbers_is_written_in_english()
     {
         CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("en-US");
 
-        var text = RaskStrings.Get(RaskString.ValidationCodeRetired, "{0} is no longer in use.", "Leaded petrol");
+        // The highest number, above as many keys as there are while 232 and 233 stay retired.
+        var text = RaskStrings.Get(RaskString.ClearUndo, "Undo");
 
-        Assert.True((int)RaskString.ValidationCodeRetired >= Enum.GetValues<RaskString>().Length, "the key is no longer above a gap");
-        Assert.Equal("Leaded petrol is no longer in use.", text);
+        Assert.True((int)RaskString.ClearUndo >= Enum.GetValues<RaskString>().Length, "the key is no longer above a gap");
+        Assert.Equal("Undo", text);
     }
 
     [Fact]

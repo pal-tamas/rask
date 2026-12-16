@@ -651,7 +651,7 @@ public class ModelInputGeneratorTests
     }
 
     [Fact]
-    public void An_aggregate_that_declined_its_version_gets_an_update_that_compares_none()
+    public void An_aggregate_that_says_nothing_of_a_version_gets_an_update_that_compares_the_one_it_is_given()
     {
         var run = Run("""
             using System;
@@ -673,7 +673,7 @@ public class ModelInputGeneratorTests
 
         Assert.Empty(run.Diagnostics);
         Assert.Empty(run.GeneratedCompileErrors());
-        Assert.DoesNotContain("Version", source, StringComparison.Ordinal);
-        Assert.Contains(".Update<global::Shop.Depot>(id!, null, apply, db, cancellationToken);", source, StringComparison.Ordinal);
+        Assert.Contains("global::Rask.Values.RowVersion? version = null, ", source, StringComparison.Ordinal);
+        Assert.Contains(".Update<global::Shop.Depot>(id!, version, apply, db, cancellationToken);", source, StringComparison.Ordinal);
     }
 }
