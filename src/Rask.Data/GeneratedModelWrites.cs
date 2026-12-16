@@ -383,7 +383,7 @@ public static partial class GeneratedModelWrites
     {
         // Read here, while the flow is still the caller's: the hook's context is gone after the first await.
         var page = Rask.Wire.PageVersions.Page;
-        return page is null ? FindUnnoted<TEntity>(key, cancellationToken) : FoundFor(page, key, cancellationToken);
+        return page is null ? FindUnnoted<TEntity>(key, cancellationToken) : FoundFor<TEntity>(page, key, cancellationToken);
     }
 
     // The load a page's code made by hand, noted for that page at the version it read.
