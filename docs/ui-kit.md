@@ -712,7 +712,7 @@ The delete asks in the layout's [`Ui.Confirm`](https://rask.sh/ui/confirm/) and 
 none. `Ui.FormButtons.Back(listUrl).Remove(delete, heading, question)` is a form's footer as Flux draws
 one: Delete at the start (asking first), then Cancel — a link back to the list, so `.ConfirmLeave()` asks before it
 drops what was typed — and Save, the form's submit; `.Save("Create")` and `.Cancel("Back")` name them. Cancel returns to
-the list **as the reader left it** — its filters, sort and page, never an editor's `/new` or `/7/edit` — once the session has
+the list **as the reader left it** — its filters, sort and page, never a flyout's `/create` or `/7/update` over it — once the session has
 shown it (a `Ui.Table` keeps its sort or page in the address), as a breadcrumb written with `.AsLeft()` does;
 `Back(Routes.SuppliersPage())` names only the list. In a dialog the app draws itself over the list, whose key the kit
 does not know, Cancel is the list as given: a way back never leads to where the reader stands. Their words come from the `RaskStrings` catalog (`FormButtons*`,
@@ -720,7 +720,7 @@ does not know, Cancel is the list as given: a way back never leads to where the 
 
 **The app's own way back to a list is `.AsLeft()`** on the list's route (`UiListRoutes`): Rask notes every address a
 session moves to, so `Routes.SuppliersPage().AsLeft()` is the list as this reader last saw it — its filters, sort, page
-and search, never an editor's address — and the route as given when the session has not shown it. A save on a
+and search, never a flyout's address over it — and the route as given when the session has not shown it. A save on a
 page of its own, a "Cancel" the page draws itself, and an old form address sending the reader on write it, with no
 list-address service of the app's own:
 
@@ -1377,8 +1377,8 @@ public sealed partial class Layout : Component
   every session of the user (after a password change), `User.SignOutOtherDevices()` every one but this. An app with
   its own sign-in runs its own sign-out from the item's handler (`Auth.SignOut()` clears the session cookie).
 - **Breadcrumbs are the page's own, as in Flux:** `Ui.Breadcrumbs` at the top of the page. A step back to a list
-  written `Routes.DriversPage().AsLeft()` returns to it **as it was left** — its filters, sort and page, never an
-  editor's address — as a form's `Ui.FormButtons` Cancel does.
+  written `Routes.DriversPage().AsLeft()` returns to it **as it was left** — its filters, sort and page, never a
+  flyout's address over it — as a form's `Ui.FormButtons` Cancel does.
 - **A row is lit** while its page is shown; `.Current(…)` lights it by hand, for a page beneath it (a record under its
   list).
 - **Placed once, beside the `Outlet`:** `Ui.Toast`, `Ui.ConfirmLeave` and `Ui.Confirm`. Every page's toast,

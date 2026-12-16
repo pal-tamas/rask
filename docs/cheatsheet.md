@@ -50,10 +50,9 @@ A vertical slice under `Features/<Plural>/` is one aggregate and the components 
 | `Product.cs` | the aggregate — `partial … : Aggregate<Guid>` with `CreatedAt` / `UpdatedAt` declared, `private set` properties, validation attributes, no constructor, and three public one-liners that open the operations: `public static Task<Product> Create(CreateRequest r) => Create<Product>(r);`, `public void Update(UpdateRequest r) => base.Update(r);`, `public new void Delete() => base.Delete();` — the mapping is generated from what it stores |
 | `ProductCreate.cs` | `[Route("/products/create"), Over<ProductsPage>]` — `Ui.Dialog.Flyout()` with `Ui.Form.OnSubmit(() => Product.Create(Name!, Price))` — its fields the page's own members, its submit the entry's call |
 | `ProductUpdate.cs` | `[Route("/products/{Id}/update"), Over<ProductsPage>]` — the members read in `OnMount` from `await Product.Find(Id)`, saved through `Product.Update(Id, Name!, Price)` |
-| `DeleteProductButton.cs` | a button per row — `Product.Delete(id, version)` behind a command |
-| `ProductsPage.cs` | `[Route("/products")]` — a `Ui.Table` with a `Ui.Pagination` under it, one page of `Product.OrderBy(…).Skip(…).Take(…)` at a time |
+| `ProductsPage.cs` | `[Route("/products")]` — a `Ui.Table` with a `Ui.Pagination` under it, one page of `Product.OrderBy(…).Skip(…).Take(…)` at a time, each row's `Ui.RowActions.Edit(Routes.ProductUpdate(p.Id)).Remove(() => Product.Delete(p.Id))` |
 
-Nothing else is written: the build generates the mapping behind the openers, the entries `Product.Create(…)` / `Product.Update(…)` and their forms, the queries off the type (`Product.Where(…)`,
+Nothing else is written: the build generates the mapping behind the openers, the entries `Product.Create(…)` / `Product.Update(…)`, the queries off the type (`Product.Where(…)`,
 rows of `ProductRead`), `Product.Find(id)` + `product.Save()`, and the writes, `RaskDbContext` maps the aggregate, and a save reads every open query that
 reads `Product` again by itself. Then `rask db add AddProducts` — the app applies it when it starts.
 [Chapter 2](tutorial/02-first-feature.md) writes all of it out.
