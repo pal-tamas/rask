@@ -36,6 +36,20 @@ internal static class UnfilteredReads
     /// <summary><paramref name="query" />, with every lift of the tenant filter in it followed by the tag.</summary>
     internal static Expression Mark(Expression query) => new Tagger().Visit(query);
 
+    /// <summary><paramref name="sql" /> without the tag's line, for SQL written out rather than run (a migration's).</summary>
+    internal static string Untagged(string sql)
+    {
+        var at = sql.IndexOf(Marker, StringComparison.Ordinal);
+        if (at < 0)
+        {
+            return sql;
+        }
+
+        var end = sql.IndexOf('\n', at);
+        var cut = end < 0 ? sql[..at] : sql.Remove(at, end + 1 - at);
+        return at == 0 ? cut.TrimStart('\r', '\n') : cut;
+    }
+
     /// <summary>Whether <paramref name="sql" />'s leading comment lines carry the tag.</summary>
     internal static bool IsMarked(string sql)
     {

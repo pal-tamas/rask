@@ -1,3 +1,4 @@
+#pragma warning disable RASK014 // the key is asked of a fragment built here, with no render to name it in
 using System.Security.Claims;
 using Microsoft.Extensions.DependencyInjection;
 using Rask.Core.Authentication;
@@ -21,7 +22,7 @@ public sealed class CacheKeyTenantTests
     public void Two_tenants_of_one_anonymous_visitor_never_share_a_cached_fragment()
     {
         using var services = Anonymous();
-        var fragment = Cached.Name("board");
+        var fragment = new Cached { Name = "board" };
 
         string? acme;
         string? globex;
@@ -44,7 +45,7 @@ public sealed class CacheKeyTenantTests
     public void One_tenant_keys_a_cached_fragment_the_same_every_time()
     {
         using var services = Anonymous();
-        var fragment = Cached.Name("board");
+        var fragment = new Cached { Name = "board" };
         using var inAcme = TenantInFlight.Use(Acme);
 
         var first = FragmentKeys.For(fragment, services);
