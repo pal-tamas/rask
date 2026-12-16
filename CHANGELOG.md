@@ -13,8 +13,8 @@ them until tagged releases begin.
   mapping is unchanged — the same column, key and index — so the rename writes no migration. RASK374 reports the old
   name and its quick-fix writes the new one; Fix all in solution moves an app in one pass (or
   `dotnet format analyzers --diagnostics RASK374`). No `[Obsolete]` alias is kept: a second type of the old name would
-  not be recognised by the generators, and the codefix moves every use. The tenant trait `IBelongsTo<Tenant>` keeps its
-  name — a row does belong to its tenant.
+  not be recognised by the generators, and the codefix moves every use. The tenant trait `IBelongsTo<Tenant>` is not part of
+  this change.
   ```csharp
   public BelongsTo<Vehicle>? Vehicle { get; private set; }        // before
   Quarry = BelongsTo.Of<Quarry, Guid>(quarryId);
