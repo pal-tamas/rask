@@ -1,11 +1,11 @@
-using Rask.Core.Forms;
 using Rask.Testing;
 
 namespace Rask.UiTests.Components;
 
 /// <summary>
-///     <c>Ui.Form.Model(request)</c>: a form over the request a component holds, its submit a visible call — a number left unset shown
-///     empty and refused as required, and the entry's refusals said under the field bound to the member they name.
+///     <c>Ui.Form.OnSubmit(() =&gt; …)</c>: a plain form over the component that draws it, its fields the component's own
+///     members — a number left unset shown empty and refused as required, and the entry's refusals said under the field
+///     bound to the member they name.
 /// </summary>
 public sealed class UiFormTests
 {
@@ -24,10 +24,50 @@ public sealed class UiFormTests
     }
 
     [Fact]
+    public async Task A_number_the_reader_typed_reaches_the_submit_as_its_member()
+    {
+        var form = new ChargeForm();
+        var page = Rendered.Render(form);
+
+        await page.On("#amount").Change("12.5");
+        await page.On("form").Submit();
+
+        Assert.Equal(1, form.Submits);
+        Assert.Equal(12.5m, form.Sent);
+    }
+
+    [Fact]
+    public async Task A_zero_the_reader_typed_is_a_value_and_not_left_unset()
+    {
+        var form = new ChargeForm();
+        var page = Rendered.Render(form);
+
+        await page.On("#amount").Change("0");
+        await page.On("form").Submit();
+
+        Assert.Equal(1, form.Submits);
+        Assert.Equal(0m, form.Sent);
+    }
+
+    [Fact]
+    public async Task A_value_set_from_code_before_the_render_shows_and_is_submitted()
+    {
+        var form = new ChargeForm();
+        form.Load(900);
+        var page = Rendered.Render(form);
+
+        var shown = page.Find("#amount").Attribute("value");
+        await page.On("form").Submit();
+
+        Assert.Equal("900", shown);
+        Assert.Equal(900m, form.Sent);
+    }
+
+    [Fact]
     public async Task A_refusal_naming_a_parameter_is_said_under_the_field_bound_to_the_member_of_that_name()
     {
         var form = new ChargeForm { Thrown = new TestRefusal("Too much.", "amount") };
-        form.R.Amount = 900;
+        form.Load(900);
         var page = Rendered.Render(form);
 
         await page.On("form").Submit();
@@ -40,14 +80,38 @@ public sealed class UiFormTests
     public async Task A_refusal_naming_a_row_is_said_under_that_rows_field()
     {
         var form = new ChargeForm { Thrown = new TestRefusal("Not that many.", "Lines[1].Quantity") };
-        form.R.Amount = 10;
-        form.R.Lines.AddRange([new() { Quantity = 1 }, new() { Quantity = 99 }]);
+        form.Load(10, new Line { Quantity = 1 }, new Line { Quantity = 99 });
         var page = Rendered.Render(form);
 
         await page.On("form").Submit();
 
         Assert.Equal("", page.TextOf("#line-0-error"));
         Assert.Contains("Not that many.", page.TextOf("#line-1-error"), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_refusal_naming_no_bound_member_is_said_at_the_form()
+    {
+        var form = new ChargeForm { Thrown = new TestRefusal("Closed for the day.", "Till") };
+        form.Load(10);
+        var page = Rendered.Render(form);
+
+        await page.On("form").Submit();
+
+        Assert.Equal("", page.TextOf("#amount-error"));
+        Assert.Contains("Closed for the day.", page.Markup, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_private_property_binds_as_a_field_does()
+    {
+        var form = new NoteForm();
+        var page = Rendered.Render(form);
+
+        await page.On("#title").Change("Groceries");
+        await page.On("form").Submit();
+
+        Assert.Equal("Groceries", form.Sent);
     }
 
     [Fact]
@@ -60,23 +124,6 @@ public sealed class UiFormTests
 
         Assert.Contains("md:w-[min(84rem,100vw)]", wideDialog, StringComparison.Ordinal);
         Assert.DoesNotContain("84rem", plainDialog, StringComparison.Ordinal);
-    }
-
-    // What an entry's generated request is to a form: a number held empty until it is set, and rows of its own.
-    private sealed class Charge : IUnsetMembers
-    {
-        private decimal? _amount;
-
-        public decimal Amount { get => _amount ?? default; set => _amount = value; }
-
-        public List<Line> Lines { get; } = [];
-
-        bool IUnsetMembers.IsUnset(string member) => member == nameof(Amount) && _amount is null;
-    }
-
-    private sealed class Line
-    {
-        public decimal? Quantity { get; set; }
     }
 
     [Fact]
@@ -92,33 +139,57 @@ public sealed class UiFormTests
         Assert.Null(none);
     }
 
+    private sealed class Line
+    {
+        public decimal? Quantity { get; set; }
+    }
+
     private sealed class GuardedCharge(bool asks) : Rask.Core.Component
     {
-        private readonly Charge _r = new();
+        private decimal _amount;
 
         protected override Rask.Core.Component? Render() =>
-            Ui.Form.Model(_r).OnSubmit(() => Task.CompletedTask).ConfirmLeave(asks)[r => [Ui.Input.Bind(() => r.Amount).Id("amount")]];
+            asks
+                ? Ui.Form.OnSubmit(() => Task.CompletedTask)[Ui.Input.Bind(() => _amount).Id("amount")]
+                : Ui.Form.OnSubmit(() => Task.CompletedTask).ConfirmLeave(null)[Ui.Input.Bind(() => _amount).Id("amount")];
     }
 
     private sealed class ChargeForm : Rask.Core.Component
     {
-        internal Charge R { get; } = new();
+        private decimal Amount;
+        private List<Line> Lines = [];
 
         internal Exception? Thrown { get; init; }
 
         internal int Submits { get; private set; }
 
-        protected override Rask.Core.Component? Render() =>
-            Ui.Form.Model(R).OnSubmit(Save)[r => [
-                Ui.Input.Bind(() => r.Amount).Label("Amount").Id("amount"),
-                .. r.Lines.Select((line, at) => Ui.Input.Key(line).Bind(() => line.Quantity).Label("Quantity").Id($"line-{at}")),
-                Ui.Button.Submit["Save"]
-            ]];
+        internal decimal? Sent { get; private set; }
 
-        private Task Save()
+        internal void Load(decimal amount, params Line[] lines) => (Amount, Lines) = (amount, [.. lines]);
+
+        protected override Rask.Core.Component? Render() =>
+            Ui.Form.OnSubmit(() => Charge(Amount))[
+                Ui.Input.Bind(() => Amount).Label("Amount").Id("amount"),
+                .. Lines.Select((line, at) => Ui.Input.Key(line).Bind(() => line.Quantity).Label("Quantity").Id($"line-{at}")),
+                Ui.Button.Submit["Save"]
+            ];
+
+        // What an entry is to the form: called with the members, refusing with what it throws.
+        private Task Charge(decimal amount)
         {
             Submits++;
+            Sent = amount;
             return Thrown is null ? Task.CompletedTask : Task.FromException(Thrown);
         }
+    }
+
+    private sealed class NoteForm : Rask.Core.Component
+    {
+        private string? Title { get; set; }
+
+        internal string? Sent { get; private set; }
+
+        protected override Rask.Core.Component? Render() =>
+            Ui.Form.OnSubmit(() => Sent = Title)[Ui.Input.Bind(() => Title).Id("title"), Ui.Button.Submit["Save"]];
     }
 }

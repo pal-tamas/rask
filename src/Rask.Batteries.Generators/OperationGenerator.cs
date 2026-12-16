@@ -499,7 +499,10 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
     private static OperationParameter Parameter(EntryValue value, INamedTypeSymbol aggregate)
     {
         var field = FieldOf(value, aggregate);
-        return new(value.Declared, Identifier(value.Name), value.EntryDefault, field, GivenOf(value, aggregate), field is null ? PlainFieldOf(value, aggregate) : null);
+        return new(value.Declared, Identifier(value.Name), value.EntryDefault, field, GivenOf(value, aggregate), field is null ? PlainFieldOf(value, aggregate) : null)
+        {
+            NeverNull = value.Type is { IsReferenceType: true, NullableAnnotation: NullableAnnotation.NotAnnotated } && value.EntryDefault is null,
+        };
     }
 
     private static string Identifier(string name) =>
@@ -1076,7 +1079,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
     // one write, its arguments named as the operation's parameters and its version given as `version`.
     private static string RunCall(OperatedAggregate aggregate, Operation operation, string version, string? given = null)
     {
-        var arguments = given ?? string.Join(", ", operation.Parameters.Select(static p => p.Name));
+        var arguments = given ?? string.Join(", ", operation.Parameters.Select(Guarded));
         var call = operation.Call.Replace("{0}", operation.Name + "(" + arguments + ")");
         var s = new StringBuilder();
         s.Append("global::Rask.Data.GeneratedOperations.Run<").Append(RunArguments(aggregate, operation)).Append(">(\"")
@@ -1092,7 +1095,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
     // aggregate loaded as it now stands, so the system actor changes the latest, never a copy a person held.
     private static void AppendUnversionedEntry(StringBuilder s, OperatedAggregate aggregate, Operation operation)
     {
-        var arguments = string.Join(", ", operation.Parameters.Select(static p => p.Name));
+        var arguments = string.Join(", ", operation.Parameters.Select(Guarded));
         var call = operation.Call.Replace("{0}", operation.Name + "(" + arguments + ")");
 
         s.Append("    /// <summary>Runs <c>").Append(operation.Name)
@@ -1143,7 +1146,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
     // The private factory called through its accessor: `SupplyOperations.__Create0(null, a, b)`.
     private static string FactoryCall(OperatedAggregate aggregate, Operation operation, string accessor) =>
         operation.Call.Replace("{0}", OperationsClass(aggregate) + "." + accessor + "(null" +
-                                      string.Concat(operation.Parameters.Select(static p => ", " + p.Name)) + ")");
+                                      string.Concat(operation.Parameters.Select(static p => ", " + Guarded(p))) + ")");
 
     private static void AppendFactoryEntry(StringBuilder s, OperatedAggregate aggregate, Operation operation, string accessor)
     {
@@ -1420,7 +1423,16 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
     private sealed record RowLock(string? Navigation, string? Child);
 
     /// <summary>One parameter of an operation: <paramref name="Given" /> is what it adds to the entry's GivenIds, or null.</summary>
-    private sealed record OperationParameter(string Type, string Name, string? Default, FormField? Field, string? Given = null, FormField? Plain = null);
+    private sealed record OperationParameter(string Type, string Name, string? Default, FormField? Field, string? Given = null, FormField? Plain = null)
+    {
+        /// <summary>A reference the entry may not be handed as null: refused as required under its member's name.</summary>
+        public bool NeverNull { get; init; }
+    }
+
+    // `GeneratedOperations.Required(name, "Name")`: a null where the method takes none is the caller's empty field, said
+    // under it, not a NullReferenceException inside the aggregate.
+    private static string Guarded(OperationParameter p) =>
+        p.NeverNull ? "global::Rask.Data.GeneratedOperations.Required(" + p.Name + ", \"" + Capitalised(p.Name.TrimStart('@')) + "\")" : p.Name;
 
     // What the operation's request holds for the parameter: its form field, or — for a value no form field holds, such as a
     // record of several values that derives from no Value — the value as it is (FormField.Plain), so the request is still made.

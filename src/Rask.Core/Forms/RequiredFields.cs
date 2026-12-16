@@ -229,7 +229,8 @@ internal sealed class RequiredFields
             }
         }
 
-        return null;
+        // A plain form's component: its own field or non-public property.
+        return typeof(Component).IsAssignableFrom(owner) ? ComponentMembers.Find(owner, name, ignoreCase: false) : null;
     }
 
     [UnconditionalSuppressMessage("Trimming", "IL2070",

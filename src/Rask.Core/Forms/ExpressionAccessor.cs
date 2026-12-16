@@ -9,7 +9,7 @@ namespace Rask.Core.Forms;
 // accessor. This is the entry point consumers use to build their own form-bound controls (see the
 // MultiSelect sample) — it pairs with Binding.ResolveBindingContext to wire a control to the
 // ambient EditContext.
-// The body must end in a *property* access — anything that produces a value via a property
+// The body must end in a *property* access (or, on a plain form's component, a field of its own) — anything that produces a value via a property
 // getter/setter. The expression *under* that terminal access can be arbitrary: a parameter
 // reference, a foreach-captured local, a chain of member accesses, an array indexer, a
 // list/dictionary indexer (compiled as MethodCallExpression on get_Item), …
@@ -107,7 +107,12 @@ public static partial class ExpressionAccessor
                 nameof(expression));
         }
 
-        if (body is not MemberExpression me || me.Member is not PropertyInfo prop)
+        // A plain form's field (`decimal Amount;` on the component) binds as a property does.
+        var member = body is MemberExpression { Member: FieldInfo { IsStatic: false, IsInitOnly: false } field, Expression: not null } fe
+                     && IsComponentMember(fe)
+            ? ComponentMembers.Of(field)
+            : (body as MemberExpression)?.Member as PropertyInfo;
+        if (body is not MemberExpression me || member is not { } prop)
         {
             throw new ArgumentException(
                 $"Bind expression must end in a property access. Supported shapes include simple " +
@@ -126,6 +131,12 @@ public static partial class ExpressionAccessor
         // A member of a value object of several values the model holds as it is: bound to the member of its draft.
         return DraftOf(me, expression) ?? Plain(me, prop, expression);
     }
+
+    // A field the component itself holds, not one of a closure the compiler made: `() => Amount` reaches it through `this`.
+    private static bool IsComponentMember(MemberExpression field) =>
+        field.Expression is ConstantExpression { Value: Component }
+        || (field.Expression is MemberExpression { Member: FieldInfo } closure
+            && TryEvaluate(closure, out var owner) && owner is Component);
 
     private static Accessor Plain(MemberExpression me, PropertyInfo prop, LambdaExpression expression)
     {
@@ -299,6 +310,11 @@ public static partial class ExpressionAccessor
             }
 
             var value = Property.GetValue(Target);
+            if (ComponentMembers.IsUnset(Target, Property, value))
+            {
+                return null;
+            }
+
             return value is not null && TypedIds.Is(Property.PropertyType) && TypedIds.IsUnset(value) ? null : value;
         }
 

@@ -9411,15 +9411,10 @@ Rask.UiDialog.Wide.get -> bool?
 Rask.UiDialog.Wide.set -> void
 static RaskBuilderSettersRask_Ui.Wide(this Rask.UiDialog! __b) -> Rask.UiDialog!
 static RaskBuilderSettersRask_Ui.Wide(this Rask.UiDialog! __b, bool? value) -> Rask.UiDialog!
-Rask.UiForm<T>
-Rask.UiForm<T>.ConfirmLeave(bool asks) -> Rask.UiForm<T!>!
-Rask.UiForm<T>.OnSubmit(System.Func<T!, System.Threading.Tasks.Task!>! submit) -> Rask.UiForm<T!>!
-Rask.UiForm<T>.OnSubmit(System.Func<System.Threading.Tasks.Task!>! submit) -> Rask.UiForm<T!>!
-Rask.UiForm<T>.this[System.Func<T!, Rask.Core.Component?>! body].get -> Rask.UiForm<T!>!
 Rask.UiFormStart
+Rask.UiFormStart.OnSubmit(System.Action! submit) -> Rask.Core.HTMLFormElement<Rask.Core.Component!>!
+Rask.UiFormStart.OnSubmit(System.Func<System.Threading.Tasks.Task!>! submit) -> Rask.Core.HTMLFormElement<Rask.Core.Component!>!
 Rask.UiFormStart.UiFormStart() -> void
-Rask.UiFormStart.Model<T>(T! model) -> Rask.UiForm<T!>!
-Rask.UiFormStart.Model<T>(Rask.Core.Query<T!>! query) -> Rask.UiForm<T!>!
 static Rask.Ui.Form.get -> Rask.UiFormStart
 Rask.UiRowActions.Row.get -> Rask.IArchivableRow?
 Rask.UiRowActions.Row.set -> void

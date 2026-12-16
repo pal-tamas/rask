@@ -293,7 +293,7 @@ internal static class UiFormCommit
         // Checked FIRST, not as a fallback: assigning over a settable property is fine either way, while
         // calling a setter that does not exist is not. (BoundFieldHandlers.TrySetSelection makes the same call
         // for the same reason.)
-        if (accessor.Property.SetMethod is null)
+        if (!accessor.Property.CanWrite)
         {
             if (accessor.Getter() is not ICollection<T> existing || existing.IsReadOnly)
             {

@@ -44,7 +44,7 @@ internal static class UiTimePickerValue
     /// </summary>
     internal static bool TryWrite(ExpressionAccessor.Accessor accessor, List<TimeOnly> picked)
     {
-        if (accessor.Property.SetMethod is not null)
+        if (accessor.Property.CanWrite)
         {
             accessor.Setter(Shaped(accessor.PropertyType, picked));
             return true;

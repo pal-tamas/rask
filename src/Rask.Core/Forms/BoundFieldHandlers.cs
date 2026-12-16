@@ -186,7 +186,7 @@ internal static class BoundFieldHandlers
         // has no setter — so refill the collection the model already owns. Checked first, not as a
         // fallback, because assigning over a settable property is fine either way while calling a
         // missing setter is not.
-        if (acc.Property.SetMethod is null)
+        if (!acc.Property.CanWrite)
         {
             if (acc.Getter() is not ICollection<string> existing || existing.IsReadOnly)
             {
@@ -467,7 +467,7 @@ internal static class BoundFieldHandlers
         {
             lock (_nullabilityCtx)
             {
-                return _nullabilityCtx.Create(p).WriteState == NullabilityState.Nullable;
+                return (p is FieldProperty f ? _nullabilityCtx.Create(f.Field) : _nullabilityCtx.Create(p)).WriteState == NullabilityState.Nullable;
             }
         });
     }
@@ -477,7 +477,7 @@ internal static class BoundFieldHandlers
     {
         lock (_nullabilityCtx)
         {
-            return _nullabilityCtx.Create(prop).GenericTypeArguments is [{ ReadState: NullabilityState.Nullable }];
+            return (prop is FieldProperty f ? _nullabilityCtx.Create(f.Field) : _nullabilityCtx.Create(prop)).GenericTypeArguments is [{ ReadState: NullabilityState.Nullable }];
         }
     }
 }

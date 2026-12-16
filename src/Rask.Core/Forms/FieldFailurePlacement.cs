@@ -51,7 +51,7 @@ internal static class FieldFailurePlacement
 
     // An entry's request names its member as the entry's parameter (`amount`) or its property (`Amount`): matched case aside.
     private static FieldIdentifier? BoundAt(EditContext form, string path) =>
-        ModelGraphWalker.Resolve(form.Model, path, ignoreCase: form.Model is IUnsetMembers) is var (owner, property)
+        ModelGraphWalker.Resolve(form.Model, path, ignoreCase: form.Model is IUnsetMembers or Component) is var (owner, property)
         && new FieldIdentifier(owner, property) is var field
         && form.IsBound(field)
             ? field

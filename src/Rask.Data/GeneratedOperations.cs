@@ -27,6 +27,19 @@ namespace Rask.Data;
 [EditorBrowsable(EditorBrowsableState.Never)]
 public static class GeneratedOperations
 {
+    /// <summary>
+    ///     A non-nullable argument an entry was handed as null — a plain form's <c>Name!</c> left empty — refused as
+    ///     required under its member's name, never a <see cref="NullReferenceException" /> inside the aggregate.
+    /// </summary>
+    /// <typeparam name="T">The parameter's type.</typeparam>
+    /// <param name="value">The argument.</param>
+    /// <param name="field">The member the refusal names: the parameter, capitalised.</param>
+    /// <returns>The argument, when it is there.</returns>
+    /// <exception cref="UnprocessableContent">It is null.</exception>
+    public static T Required<T>(T? value, string field)
+        where T : class =>
+        value ?? throw new FieldsRefused([new FieldFailure(Rules.Required, [field])]);
+
     /// <summary>Runs one operation of <typeparamref name="TAggregate" /> as one write.</summary>
     /// <typeparam name="TAggregate">The aggregate the operation belongs to.</typeparam>
     /// <param name="operation">The method's name, for the refusal a principal the rule does not admit gets.</param>

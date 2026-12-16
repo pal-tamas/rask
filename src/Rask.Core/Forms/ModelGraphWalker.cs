@@ -131,9 +131,17 @@ public static class ModelGraphWalker
             return null;
         }
 
-        var prop = current.GetType().GetProperty(last.Name, Members(ignoreCase));
+        var prop = Member(current, last.Name, ignoreCase);
         return prop is null ? null : (current, prop.Name);
     }
+
+    // A plain form's component answers with its own members, any accessibility, case aside: a refusal names the entry's parameter.
+    [UnconditionalSuppressMessage("Trimming", "IL2075",
+        Justification = "GetProperty on the resolved owner's runtime type — see Walk.")]
+    private static PropertyInfo? Member(object current, string name, bool ignoreCase) =>
+        current is Component component
+            ? ComponentMembers.Find(component, name)
+            : current.GetType().GetProperty(name, Members(ignoreCase));
 
     private static BindingFlags Members(bool ignoreCase) =>
         ignoreCase ? BindingFlags.Instance | BindingFlags.Public | BindingFlags.IgnoreCase : BindingFlags.Instance | BindingFlags.Public;
@@ -168,6 +176,17 @@ public static class ModelGraphWalker
             foreach (var item in seq)
             {
                 yield return item;
+            }
+
+            yield break;
+        }
+
+        // A plain form's component: the rows and models it holds, never its props, services or children.
+        if (instance is Component component)
+        {
+            foreach (var held in ComponentMembers.Children(component))
+            {
+                yield return held;
             }
 
             yield break;
@@ -239,7 +258,7 @@ public static class ModelGraphWalker
             return draft;
         }
 
-        var prop = current.GetType().GetProperty(seg.Name, Members(ignoreCase));
+        var prop = Member(current, seg.Name, ignoreCase);
         if (prop is null)
         {
             return null;
