@@ -9,6 +9,9 @@ public sealed class Cab
     public Guid Id { get; set; }
 
     public ExcavatorId? ExcavatorId { get; set; }
+
+    // The version an aggregate has, written by hand: its column is not what moves.
+    public RowVersion Version { get; set; } = new(1);
 }
 
 /// <summary>The hand-written model: <c>HasOne&lt;Excavator&gt;().WithOne().HasForeignKey&lt;Cab&gt;(…)</c>.</summary>

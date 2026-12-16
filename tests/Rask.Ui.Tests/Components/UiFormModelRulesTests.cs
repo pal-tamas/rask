@@ -53,7 +53,7 @@ public sealed class UiFormModelRulesTests : IDisposable
         await using var database = await StartAsync();
 
         var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(
-            () => Crew.Create(new Crew.CreateRequest { Name = Crew.Mutineer }, TestContext.Current.CancellationToken));
+            () => Crew.Create(new Crew.CreateRequest { Name = Crew.Mutineer }));
 
         Assert.Equal([Crew.NoMutineers], refused.Errors["Name"]);
         Assert.Empty(await database.Context.Set<Crew>().ToListAsync(TestContext.Current.CancellationToken));
