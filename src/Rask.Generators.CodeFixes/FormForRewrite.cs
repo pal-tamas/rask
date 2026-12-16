@@ -308,30 +308,53 @@ internal sealed class FormForRewrite
 
     private static bool IsCancellation(ITypeSymbol type) => type.Name == "CancellationToken";
 
-    private sealed record Step(string Name, string Arguments, SeparatedSyntaxList<ArgumentSyntax> Values);
+    // Classes, not records: netstandard2.0 has no IsExternalInit for a record's init accessors.
+    private sealed class Step(string name, string arguments, SeparatedSyntaxList<ArgumentSyntax> values)
+    {
+        internal string Name { get; } = name;
 
-    private sealed record LambdaParts(string Parameter, ExpressionSyntax Body);
+        internal string Arguments { get; } = arguments;
+
+        internal SeparatedSyntaxList<ArgumentSyntax> Values { get; } = values;
+    }
+
+    private sealed class LambdaParts(string parameter, ExpressionSyntax body)
+    {
+        internal string Parameter { get; } = parameter;
+
+        internal ExpressionSyntax Body { get; } = body;
+    }
 
     // One entry parameter as the component's member: `name` is `Name`, a value the entry may not be handed as null held
     // nullable and handed on with `!`, a number or an id held as it is (empty until set), a list as a List of its rows.
-    private sealed record Member(string Name, ITypeSymbol Type, string Declaration, string Argument, bool IsRows)
+    private sealed class Member(string name, ITypeSymbol type, string declaration, string argument, bool isRows)
     {
+        internal string Name { get; } = name;
+
+        internal ITypeSymbol Type { get; } = type;
+
+        internal string Declaration { get; } = declaration;
+
+        internal string Argument { get; } = argument;
+
+        internal bool IsRows { get; } = isRows;
+
         internal static Member Of(IParameterSymbol parameter, SemanticModel model, int position)
         {
-            var name = char.ToUpperInvariant(parameter.Name[0]) + parameter.Name.Substring(1);
+            var member = char.ToUpperInvariant(parameter.Name[0]) + parameter.Name.Substring(1);
             if (Rows(parameter.Type) is { } row)
             {
                 var list = "List<" + row.ToMinimalDisplayString(model, position) + ">";
-                return new(name, parameter.Type, "private " + list + " " + name + " = [];", name, IsRows: true);
+                return new(member, parameter.Type, "private " + list + " " + member + " = [];", member, isRows: true);
             }
 
-            var type = parameter.Type.ToMinimalDisplayString(model, position);
+            var display = parameter.Type.ToMinimalDisplayString(model, position);
             if (parameter.Type.IsReferenceType && parameter.Type.NullableAnnotation != NullableAnnotation.Annotated)
             {
-                return new(name, parameter.Type, "private " + type + "? " + name + ";", name + "!", IsRows: false);
+                return new(member, parameter.Type, "private " + display + "? " + member + ";", member + "!", isRows: false);
             }
 
-            return new(name, parameter.Type, "private " + type + " " + name + ";", name, IsRows: false);
+            return new(member, parameter.Type, "private " + display + " " + member + ";", member, isRows: false);
         }
 
         // `IReadOnlyList<PartSpec>`, `IEnumerable<PartSpec>`, `List<PartSpec>`, `PartSpec[]`: the row type, else null.
