@@ -89,7 +89,7 @@ public sealed class KeepsItsPrice : Conflict
 - **A delete needs nothing written**: every save that deletes a product raises the generated `ProductDeleted`
   ([domain events](../domain.md#domain-events)), which the handler below hears beside `CatalogChanged`.
 
-Every write the catalog will ever have — the editor's forms, its *Delete*, a job, the stock an order takes in
+Every write the catalog will ever have — the flyouts' forms, a row's *Delete*, a job, the stock an order takes in
 chapter 7 — now says so, and none of them knows the cache exists.
 
 ## 2. The cache accessor
@@ -172,7 +172,7 @@ public sealed partial class ProductsPage : Component
             Div.Class("flex flex-wrap items-center gap-3")[
                 Ui.Heading.Level(1).Xl[$"Products ({items.Count})"],
                 Ui.Spacer,
-                Authorize<Product>("Create")[Ui.Button.Primary.Href(Routes.ProductsPage().New())["New product"]]
+                Authorize<Product>("Create")[Ui.Button.Primary.Href(Routes.ProductCreate())["New product"]]
             ],
             Ui.Table.Class("w-full")
                 .Paginate(Ui.Pagination
@@ -191,32 +191,12 @@ public sealed partial class ProductsPage : Component
                         Ui.TableCell[Format.Money(p.Price)],
                         Ui.TableCell[Format.Number(p.Stock)],
                         Ui.TableCell[p.UpdatedAt],
-                        Authorize<Product>(nameof(Product.Update)).Forbidden[Ui.TableCell][Ui.RowActions.Edit(Routes.ProductsPage().Edit(p.Id))]
+                        Authorize<Product>(nameof(Product.Update)).Forbidden[Ui.TableCell][Ui.RowActions.Edit(Routes.ProductUpdate(p.Id)).Remove(() => Product.Delete(p.Id))]
                     ])
                 ]
-            ],
-            Product.Editor(saved: p => Toast.Success($"{p.Name.Value} saved."))
-                .New(Form.For(Product.Create)[f => [Details(f), Ui.Button.Primary.Submit["Add"]]])
-                .Edit(id => [
-                    Form.For(Product.Update, id)[f => [Details(f), Ui.Button.Primary.Submit["Save"]]],
-                    Form.For(Product.Picture, id)[f => [
-                        Ui.Field.Bind(() => f.Photo).Label("Photo"),
-                        Ui.Button.Submit["Upload"]
-                    ]],
-                    Form.For(Product.Discontinue, id)[f => [
-                        Ui.Button.Danger.Submit["Discontinue"]
-                    ]],
-                ])
+            ]
         ];
     }
-
-    // What a product is: Create and Update take the same fields, so both forms fill one model, ProductInput.
-    private static Component Details(ProductInput f) =>
-    [
-        Ui.Field.Bind(() => f.Name).Label("Name"),
-        Ui.Field.Bind(() => f.Price).Label("Price").Description("What a customer pays, before tax."),
-        Ui.Field.Bind(() => f.Stock).Label("In stock"),
-    ];
 
     private Component Sortable(string column, string label, string? width = null) =>
         Ui.TableColumn

@@ -257,7 +257,7 @@ SupplierName? Name;
 
 Ui.Form.OnSubmit(async () => { await Supplier.Rename(Id, Name!); Toast.Success("Saved"); })[
     Ui.Field.Bind(() => Name).Label("Name"),            // maxlength and required from SupplierName; KeepsItsName from the entry
-    Ui.Button.Primary.Submit["Save"],
+    Ui.Button.Primary.Submit["Save"]
 ]
 ```
 

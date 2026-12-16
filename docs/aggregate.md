@@ -138,7 +138,7 @@ CustomerId Customer;
 Ui.Form.OnSubmit(() => Order.Create(Number!, Customer))[
     Ui.Field.Bind(() => Number).Label("Number"),
     Ui.Select.Bind(() => Customer).Choices(customers),
-    Ui.Button.Primary.Submit["Create"],
+    Ui.Button.Primary.Submit["Create"]
 ]
 
 // The edit: the same members, read in OnMount, and Order.Update(Id, Number!, Customer) in the submit.

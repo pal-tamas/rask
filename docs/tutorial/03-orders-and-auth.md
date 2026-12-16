@@ -151,29 +151,24 @@ What is new since chapter 2:
 - **Another aggregate, by id.** A line holds a `BelongsTo<Product>`, never a `Product`: only the product's id, set from the
   spec's `ProductId` and read back as `line.Product.Id`. Each aggregate is loaded and saved on its own, so an order never
   drags a product along with it.
-- **Keep, clear or set: `Change<GiftNote?>`.** `Change` takes the gift note as a `Change<T>`: an empty field keeps
-  the note the order already has, a typed one sets it, and the form draws a *Clear* beside it that takes it away.
+- **Keep, clear or set: `Change<GiftNote?>`.** `Update` takes the gift note as a `Change<T>`: `Change<GiftNote?>.Keep`
+  leaves the note the order already has, `Set(note)` replaces it and `Clear` takes it away.
   `gift.Applied(Gift)` is the one line that does all three.
 - **A rule about deleting: `Deleting()`.** An override of the aggregate base, asked by every delete. A shipped
-  order stays; the editor's *Delete* tries it first and shows the reason instead of asking
+  order stays; a row's *Delete* is refused with the reason
   ([what every save asks](../domain.md#what-every-save-asks)).
 - **Refusals are types.** `AlreadyShipped` and `NoLines` derive `Conflict`; each says its sentence at the top of
   the form, and a test asserts it by its type.
 - **An enum stays an enum.** `OrderStatus` is a column of its own, read and compared as it is.
 
-`Ship` takes a `TrackingNumber`, so it is an operation of its own shape. `Form.For` tells two forms apart by the
-operation's method group, even when two operations take the same parameters ([forms](../forms.md)).
+`Ship` takes a `TrackingNumber`, so it is an operation of its own, with a form of its own.
 
-## 2. The orders page
+## 2. The orders pages
 
-`Features/Orders/OrdersPage.cs` is chapter 2's shape — a list, and the editor over it — this time as a flyout from
-the right, as wide as the screen allows, because an order has rows of its own. An order's `Create` takes the
-customer and its `Update` does not, so the two share no model: the editor is handed the two forms, `.New(…)` and
-`.Edit(id => …)`:
+`Features/Orders/OrdersPage.cs` is chapter 2's list:
 
 ```csharp
 using Microsoft.AspNetCore.Authorization;
-using Shop.Features.Products;
 
 namespace Shop.Features.Orders;
 
@@ -183,22 +178,18 @@ public sealed partial class OrdersPage : Component
 {
     private Query<List<OrderRead>> Orders => Query(() => Order.OrderByDescending(o => o.CreatedAt).Take(50));
 
-    private Query<List<Ui.Choice<ProductId>>> Products => Query(async () =>
-        (await Product.OrderBy(p => p.Name)).Select(p => new Ui.Choice<ProductId>(p.Id, p.Name.Value)).ToList());
-
     protected override string? PageTitle => "Orders";
 
     protected override Component? Render()
     {
         var orders = Orders;
-        var products = Products;
 
         return
         [
             Div.Class("flex flex-wrap items-center gap-3")[
                 Ui.Heading.Level(1).Xl["Orders"],
                 Ui.Spacer,
-                Ui.Button.Primary.Href(Routes.OrdersPage().New())["New order"]
+                Ui.Button.Primary.Href(Routes.OrderCreate())["New order"]
             ],
             Ui.Table.Class("w-full")[
                 Ui.TableColumns[
@@ -214,83 +205,173 @@ public sealed partial class OrdersPage : Component
                         Ui.TableCell[o.ShipTo.City],
                         Ui.TableCell[$"{o.Status}"],
                         Ui.TableCell[o.CreatedAt],
-                        Ui.RowActions.Edit(Routes.OrdersPage().Edit(o.Id))
+                        Ui.RowActions.Edit(Routes.OrderUpdate(o.Id)).Remove(() => Order.Delete(o.Id))
                     ])
                 ]
-            ],
-            Editor(products.Data ?? [])
+            ]
         ];
     }
-
-    // Create takes the customer, Update does not: two forms of their own, the editor told which is which.
-    private static UiAggregateEditor<Order, OrderId, object> Editor(List<Ui.Choice<ProductId>> products) =>
-        Order.Editor(saved: o => Toast.Success($"Order for {o.Customer.Value} saved."))
-            .Flyout()
-            .New(NewOrder(products))
-            .Edit(id => EditOrder(id, products));
-
-    private static OperationForm<OrderCreateInput> NewOrder(List<Ui.Choice<ProductId>> products) =>
-        Form.For(Order.Create)[f => [
-            Ui.Field.Bind(() => f.Customer).Label("Customer's email"),
-            Ui.Field.Bind(() => f.ShipTo.Street).Label("Street"),
-            Ui.Field.Bind(() => f.ShipTo.City).Label("City"),
-            Ui.Field.Bind(() => f.ShipTo.PostCode).Label("Post code"),
-            Ui.Field.Bind(() => f.Gift).Label("Gift note"),
-            Lines(f.Lines,
-                row => Ui.Select.Bind(() => row.Product).Choices(products),
-                row => Ui.Field.Bind(() => row.Quantity)),
-            Ui.Button.Primary.Submit["Place the order"]
-        ]];
-
-    // Two operations, a form each: what the order holds, and shipping it.
-    private static Component EditOrder(OrderId id, List<Ui.Choice<ProductId>> products) =>
-    [
-        Form.For(Order.Update, id)[f => [
-            Ui.Field.Bind(() => f.ShipTo.Street).Label("Street"),
-            Ui.Field.Bind(() => f.ShipTo.City).Label("City"),
-            Ui.Field.Bind(() => f.ShipTo.PostCode).Label("Post code"),
-            Ui.Field.Bind(() => f.Gift).Label("Gift note"),
-            Ui.Button.Primary.Submit["Save"]
-        ]],
-        Form.For(Order.Ship, id)[f => [
-            Ui.Field.Bind(() => f.Tracking).Label("Tracking number"),
-            Ui.Button.Submit["Ship it"]
-        ]],
-    ];
-
-    // The lines of a new order, a row each; the form says how a row's two controls bind.
-    private static Component Lines<TRow>(List<TRow> rows, Func<TRow, Component> product, Func<TRow, Component> quantity)
-        where TRow : new() =>
-        Div[
-            Ui.Table[
-                Ui.TableColumns[Ui.TableColumn["Product"], Ui.TableColumn.Class("w-28")["Quantity"], Ui.TableColumn.End[""]],
-                Ui.TableRows[rows.Select((row, i) => Ui.TableRow.Key(i)[
-                    Ui.TableCell[product(row)],
-                    Ui.TableCell[quantity(row)],
-                    Ui.TableCell.End[Ui.Button.Ghost.Sm.OnClick(() => rows.Remove(row))["Remove"]]
-                ])]
-            ],
-            Ui.Button.Sm.OnClick(() => rows.Add(new()))["Add a line"]
-        ];
 }
 ```
 
-- **A group of fields.** `f.ShipTo.Street`, `f.ShipTo.City` and `f.ShipTo.PostCode` are one value object's fields. It is
-  made through `ShippingAddress.Create` as they are filled, so its `Rules()` refuse under `ShipTo.PostCode` as the
-  field is left.
-- **Rows.** `f.Lines` is an editable list, a row per line of the new order. `rows.Add(new())` adds one and
-  `rows.Remove(row)` takes it away; every refusal is shown under its row — `Lines[1].Quantity`. The rows are a type of
-  their own (`OrderCreateInput.LinesRow`), so the `Lines` table is handed how a row's controls bind.
+A new order, `Features/Orders/OrderCreate.cs` — a wide flyout, because an order has rows of its own:
+
+```csharp
+using Microsoft.AspNetCore.Authorization;
+using Shop.Features.Products;
+
+namespace Shop.Features.Orders;
+
+[Authorize]
+[Route("/orders/create"), Over<OrdersPage>]
+public sealed partial class OrderCreate : Component
+{
+    CustomerEmail? Customer;
+    ShippingAddress? ShipTo;
+    GiftNote? Gift;
+    List<LineRow> Lines = [new()];
+
+    private Query<List<Ui.Choice<ProductId>>> Products => Query(async () =>
+        (await Product.OrderBy(p => p.Name)).Select(p => new Ui.Choice<ProductId>(p.Id, p.Name.Value)).ToList());
+
+    protected override Component? Render()
+    {
+        var products = Products.Data ?? [];
+
+        return Ui.Dialog.Flyout().Wide()[
+            Ui.Heading["New order"],
+            Ui.Form.OnSubmit(Place)[
+                Ui.Field.Bind(() => Customer).Label("Customer's email"),
+                Ui.Input.Bind(() => ShipTo!.Street).Label("Street"),
+                Ui.Input.Bind(() => ShipTo!.City).Label("City"),
+                Ui.Input.Bind(() => ShipTo!.PostCode).Label("Post code"),
+                Ui.Field.Bind(() => Gift).Label("Gift note"),
+                Ui.Table[
+                    Ui.TableColumns[Ui.TableColumn["Product"], Ui.TableColumn.Class("w-28")["Quantity"], Ui.TableColumn.End[""]],
+                    Ui.TableRows[Lines.Select(row => Ui.TableRow.Key(row)[
+                        Ui.TableCell[Ui.Select.Bind(() => row.Product).Choices(products), Ui.Error.For(() => row.Product)],
+                        Ui.TableCell[Ui.Input.Bind(() => row.Quantity), Ui.Error.For(() => row.Quantity)],
+                        Ui.TableCell.End[Ui.Button.Ghost.Sm.OnClick(() => Lines.Remove(row))["Remove"]]
+                    ])]
+                ],
+                Ui.Button.Sm.OnClick(() => Lines.Add(new()))["Add a line"],
+                Ui.Button.Primary.Submit["Place the order"]
+            ]
+        ];
+    }
+
+    async Task Place()
+    {
+        var order = await Order.Create(Customer!, ShipTo!, Gift, Lines.Select(l => new OrderLineSpec(l.Product, l.Quantity!)).ToList());
+        Toast.Success($"Order for {order.Customer.Value} placed.");
+    }
+
+    // One line of the new order, as the form holds it.
+    private sealed class LineRow
+    {
+        public ProductId Product { get; set; }
+
+        public Quantity? Quantity { get; set; }
+    }
+}
+```
+
+An order as it stands, `Features/Orders/OrderUpdate.cs`:
+
+```csharp
+using Microsoft.AspNetCore.Authorization;
+
+namespace Shop.Features.Orders;
+
+[Authorize]
+[Route("/orders/{Id}/update"), Over<OrdersPage>]
+public sealed partial class OrderUpdate : Component
+{
+    public OrderId Id { get; set; }
+
+    ShippingAddress? ShipTo;
+    GiftNote? Gift;
+
+    protected override async Task OnMount()
+    {
+        var order = await Order.Find(Id);
+        (ShipTo, Gift) = (order.ShipTo, order.Gift);
+    }
+
+    protected override Component? Render() =>
+        Ui.Dialog.Flyout()[
+            Ui.Heading["Edit order"],
+            Ui.Form.OnSubmit(Save)[
+                Ui.Input.Bind(() => ShipTo!.Street).Label("Street"),
+                Ui.Input.Bind(() => ShipTo!.City).Label("City"),
+                Ui.Input.Bind(() => ShipTo!.PostCode).Label("Post code"),
+                Ui.Field.Bind(() => Gift).Label("Gift note"),
+                Ui.Button.Primary.Submit["Save"]
+            ],
+            Ui.Button.Href(Routes.OrderShip(Id))["Ship it…"]
+        ];
+
+    async Task Save()
+    {
+        await Order.Update(Id, ShipTo!, Gift is null ? Change<GiftNote?>.Clear : Change<GiftNote?>.Set(Gift));
+        Toast.Success("Order saved.");
+    }
+}
+```
+
+And shipping it, `Features/Orders/OrderShip.cs` — an operation of its own, at an address named after it:
+
+```csharp
+using Microsoft.AspNetCore.Authorization;
+
+namespace Shop.Features.Orders;
+
+[Authorize]
+[Route("/orders/{Id}/ship"), Over<OrdersPage>]
+public sealed partial class OrderShip : Component
+{
+    public OrderId Id { get; set; }
+
+    TrackingNumber? Tracking;
+
+    protected override Component? Render() =>
+        Ui.Dialog.Flyout()[
+            Ui.Heading["Ship the order"],
+            Ui.Form.OnSubmit(Ship)[
+                Ui.Field.Bind(() => Tracking).Label("Tracking number"),
+                Ui.Button.Primary.Submit["Ship it"]
+            ]
+        ];
+
+    async Task Ship()
+    {
+        await Order.Ship(Id, Tracking!);
+        Toast.Success("Order shipped.");
+    }
+}
+```
+
+- **A value object of several values.** `ShipTo!.Street`, `ShipTo!.City` and `ShipTo!.PostCode` are one value
+  object's members, bound a member at a time through a draft the form keeps. It is made through
+  `ShippingAddress.Create` once all three are there, so its `Rules()` refuse under `ShipTo.PostCode`, and `ShipTo` is
+  set only when the whole address is valid.
+- **Rows.** `Lines` is a `List<LineRow>` field, a row per line of the new order. `Lines.Add(new())` adds one and
+  `Lines.Remove(row)` takes it away; the submit maps the rows to what `Create` takes,
+  `Lines.Select(l => new OrderLineSpec(…)).ToList()`. A refusal of a line is shown under its row — `Lines[1].Quantity`
+  under the second row's quantity — and `Key(row)` keeps each row's control as the rows before it are removed.
 - **A picker.** `Ui.Select.Bind(() => row.Product).Choices(products)` is a searchable list of every product, in the
-  reader's alphabet. A `Ui.Choice<ProductId>` pairs an id with the words shown for it.
-- **Two operations, two forms.** The edit holds `Form.For(Order.Update, id)` and `Form.For(Order.Ship, id)`. Either
-  one saves, hands the saved order to `saved:` and closes the editor.
+  reader's alphabet. A `Ui.Choice<ProductId>` pairs an id with the words shown for it. A typed id with no `?` shows
+  nothing until one is picked, and is refused as required when left so.
+- **Keep, clear or set, from the form.** The gift note's field starts with the note the order holds; the submit hands
+  `Update` a `Set` of what the field holds, or a `Clear` when it was emptied.
+- **One operation, one page.** `Update` and `Ship` are two operations, so they are two forms on two pages over the list:
+  `/orders/<id>/update` and `/orders/<id>/ship`. Each saves, says so in a toast and closes back to the list.
 - **The read face keeps the value objects.** On `OrderRead` the address is the `ShippingAddress` itself — `o.ShipTo.City`,
   read from its own column — and `o.Customer` the `CustomerEmail`; a cell shows either as it is, and a moment such as
   `o.CreatedAt` on the wall clock of `Clock.Zone`. Reach for `.Value` only where an API wants the bare value, as the
   picker's words do: `p.Name.Value`.
 
-`[Authorize]` on the page sends an anonymous visitor to `/login`: staff take orders here.
+`[Authorize]` on the pages sends an anonymous visitor to `/login`: staff take orders here.
 
 ### Migrate
 
@@ -375,20 +456,20 @@ public sealed class KeepsItsPrice : Conflict
   once on the class instead, it would close every write of a product — a `Save()` included, which a later chapter's
   handler needs open.
 - **`Authorize<Product>("Create")[…]`** draws what is inside only for someone that write would let through — the very
-  rule the write asks, so what a page offers and what it refuses never disagree. A form over an operation the reader
-  may not run draws every control disabled, and the editor's *Delete* is not drawn at all.
+  rule the write asks, so what a page offers and what it refuses never disagree. A form the reader may not submit is
+  still drawn; its submit is refused with a `Forbidden`, so a page hides what it should not offer.
 
 In `ProductsPage`, the *New product* button and each row's *Edit* follow the roles. The button becomes:
 
 ```csharp
-Authorize<Product>("Create")[Ui.Button.Primary.Href(Routes.ProductsPage().New())["New product"]]
+Authorize<Product>("Create")[Ui.Button.Primary.Href(Routes.ProductCreate())["New product"]]
 ```
 
 (the opener is a public static method, so it is named by its name), and the row's last cell — an empty cell for a reader who may
 not edit:
 
 ```csharp
-Authorize<Product>(nameof(Product.Update)).Forbidden[Ui.TableCell][Ui.RowActions.Edit(Routes.ProductsPage().Edit(p.Id))]
+Authorize<Product>(nameof(Product.Update)).Forbidden[Ui.TableCell][Ui.RowActions.Edit(Routes.ProductUpdate(p.Id)).Remove(() => Product.Delete(p.Id))]
 ```
 
 The first account to register is the administrator, so sign in as that one to see them. For markup that is no
@@ -452,8 +533,12 @@ public sealed class ProductTests
     }
 
     [Fact]
-    public Task The_new_product_form_says_a_name_is_too_long() =>
-        Test.FormShows<ProductInput>(m => m.Name, new string('x', 201), "Enter at most 200 characters.");
+    public void A_name_longer_than_200_characters_is_refused()
+    {
+        var refusal = Test.Refuses(() => ProductName.Create(new string('x', 201), "Name"));
+
+        refusal.Only("Name");
+    }
 
     [Fact]
     public async Task Two_edits_of_one_version_keep_one_and_refuse_the_other()
@@ -524,12 +609,20 @@ public sealed class OrderTests
     }
 
     [Fact]
-    public Task A_line_of_no_items_is_refused_on_the_form() =>
-        Test.FormShows<OrderCreateInput>(m => m.Lines[0].Quantity, 0, "Enter 1 or more.");
+    public void A_line_of_no_items_is_refused()
+    {
+        var refusal = Test.Refuses(() => Quantity.Create(0, "Lines[0].Quantity"));
+
+        refusal.Only("Lines[0].Quantity");
+    }
 
     [Fact]
-    public Task A_short_post_code_is_refused_on_the_form() =>
-        Test.FormShows<OrderCreateInput>(m => m.ShipTo.PostCode, "1", "A post code is 3 to 10 characters.");
+    public void A_short_post_code_is_refused_under_the_post_code()
+    {
+        var refusal = Test.Refuses(() => ShippingAddress.Create("1 Main Street", "Springfield", "1", "ShipTo"));
+
+        refusal.Only("ShipTo.PostCode");
+    }
 
     // An order of one anvil, placed as a shopper places one; the anvil is made by an admin, as the app's roles ask.
     private static async Task<Order> Placed()
@@ -546,15 +639,16 @@ public sealed class OrderTests
 ```
 
 `Placed()` makes what an order needs the way the app does — the product first, through `Product.Create` as an admin,
-then the order through `Order.Create` — with the values written out, and `m.Lines[0].Quantity` adds the row the form
-does not have yet ([test data](../testing.md#test-data-written-out-through-the-apps-own-entries)).
+then the order through `Order.Create` — with the values written out
+([test data](../testing.md#test-data-written-out-through-the-apps-own-entries)). The two value tests name the place the
+form says each refusal: `Lines[0].Quantity` under the first row's quantity, `ShipTo.PostCode` under the post code.
 
 ## Verify
 
 - `/orders` renders, and a new order with two lines persists in the same `app.db` as the products.
-- A post code of one character is refused under *Post code* as you leave it; an order with no lines is refused under
-  its lines.
-- Ship an order, then press *Delete* in its editor: it says *A shipped order stays on the books.* instead of asking.
+- A post code of one character is refused under *Post code*; an order with no lines says *An order has at least one
+  line.* at the top of the form.
+- Ship an order, then press *Delete* in its row's menu: it says *A shipped order stays on the books.*
 - Signed in as a second, non-admin account, `/products` shows no *New product* and no *Edit*.
 - `dotnet test` passes.
 

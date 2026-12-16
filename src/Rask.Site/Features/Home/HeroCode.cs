@@ -144,7 +144,7 @@ public sealed partial class HeroCode : Component
             protected override Component? Render() =>
                 Ui.Form.OnSubmit(() => Product.Reprice(Id, Price!))[
                     Ui.Field.Bind(() => Price).Label("Price"),
-                    Ui.Button.Primary.Submit["Save"],
+                    Ui.Button.Primary.Submit["Save"]
                 ];
         }
         """,

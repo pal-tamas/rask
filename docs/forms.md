@@ -1013,7 +1013,7 @@ public sealed partial class CompanyUpdate : Component
                 Ui.Field.Bind(() => Name),
                 Ui.Select.Bind(() => City).Choices(cities),
                 Ui.Field.Bind(() => CreditLimit),
-                Ui.Button.Submit["Mentés"],
+                Ui.Button.Submit["Mentés"]
             ]
         ];
 }
@@ -1089,7 +1089,7 @@ protected override Component? Render() =>
                 ])]
             ],
             Ui.Button.OnClick(() => Parts.Add(new()))["Add a part"],
-            Ui.Button.Primary.Submit["Save"],
+            Ui.Button.Primary.Submit["Save"]
         ]
     ];
 ```

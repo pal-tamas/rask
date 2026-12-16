@@ -1023,7 +1023,7 @@ private Task Remove() => User.Delete(UserId!.Value);       // with their session
   Ui.Form.OnSubmit(() => User.Update(Id, Name!, Password))[
       Ui.Input.Bind(() => Name).Label("Username"),
       Ui.Input.Bind(() => Password).Type(InputType.Password).Label("Password"),
-      Ui.Button.Submit["Save"],
+      Ui.Button.Submit["Save"]
   ]
   ```
 - **Inside `Tenant.None()`** `User.Create` makes an account of no tenant — an administrator; grant it the role with

@@ -94,7 +94,7 @@ HAVING COUNT(*) > 1;
 ```
 
 Each row it returns is a group of products sharing a name. Rename the duplicates through the product's
-operation — the editor, as ever — then `rask db add UniqueProductName` and deploy. A change whose old rows are moved by a rule rather
+operation — the edit flyout, as ever — then `rask db add UniqueProductName` and deploy. A change whose old rows are moved by a rule rather
 than by hand — a value split in two, a column filled from another — is a data step in its migration, written in C#
 through the aggregates (`b.Data(…)`, [data a migration moves](../data-writes.md#data-a-migration-moves)).
 

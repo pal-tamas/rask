@@ -6112,7 +6112,7 @@ public sealed partial class CompanyUpdate : Component
             Ui.Heading["Cég módosítása"],
             Ui.Form.OnSubmit(() => Company.Update(Id, Name!))[
                 Ui.Field.Bind(() => Name),
-                Ui.Button.Submit["Mentés"],
+                Ui.Button.Submit["Mentés"]
             ]
         ];
 }

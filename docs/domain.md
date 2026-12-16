@@ -88,7 +88,7 @@ UnitPrice? Price;
 
 Ui.Form.OnSubmit(() => Product.Reprice(Id, Price!))[
     Ui.Field.Bind(() => Price).Label("Price"),
-    Ui.Button.Primary.Submit["Save"],
+    Ui.Button.Primary.Submit["Save"]
 ]
 ```
 
@@ -1390,7 +1390,7 @@ VehicleId? Vehicle;
 
 Ui.Form.OnSubmit(() => Fueling.Update(Id, Vehicle))[
     Ui.Select.Bind(() => Vehicle).Choices(plates),   // the vehicles' choices, read by the page
-    Ui.Button.Submit["Save"],
+    Ui.Button.Submit["Save"]
 ]
 ```
 
@@ -1833,7 +1833,7 @@ List<TeaorId> ActivityIds = [];
 Ui.Form.OnSubmit(() => Company.Update(Id, Name!, activityIds: ActivityIds))[
     Ui.Input.Bind(() => Name).Label("Name"),
     Ui.Pillbox.Bind(() => ActivityIds).Choices(Teaor.Choices(t => t.Name)).Label("Activities"),
-    Ui.Button.Submit["Save"],
+    Ui.Button.Submit["Save"]
 ]
 
 await Company.Update(id, version, "Acme", activityIds: [teaorA.Id, teaorB.Id]);   // INSERT the new link, DELETE the dropped one
@@ -2109,7 +2109,7 @@ public sealed partial class Invoice : Aggregate<InvoiceId>
 // The page: an Upload? Scan member holds the picked file; the submit makes the value object.
 Ui.Form.OnSubmit(() => Invoice.Attach(Id, InvoiceScan.Create(Scan!, "Scan")))[
     Ui.Field.Bind(() => Scan).Label("Számla"),
-    Ui.Button.Submit["Feltöltés"],
+    Ui.Button.Submit["Feltöltés"]
 ]
 ```
 
@@ -3220,7 +3220,7 @@ public sealed partial class ProductUpdate : Component
                 Ui.Field.Bind(() => Name).Label("Name"),
                 Ui.Field.Bind(() => Price).Label("Price"),
                 Ui.Textarea.Bind(() => Notes).Label("Notes"),
-                Ui.Button.Submit["Save"],
+                Ui.Button.Submit["Save"]
             ]
         ];
 }

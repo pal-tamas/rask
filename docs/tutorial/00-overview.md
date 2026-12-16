@@ -36,7 +36,7 @@ whole product.
 | # | Chapter | Pillar | You'll build |
 |---|---------|--------|-----------|
 | 1 | [Scaffold the app](01-scaffold.md) | CLI · Auth | `rask new Shop` |
-| 2 | [Your first feature](02-first-feature.md) | Data · SQLite | a `Product` aggregate · `Form.For` · its tests |
+| 2 | [Your first feature](02-first-feature.md) | Data · SQLite | a `Product` aggregate · plain forms over it · its tests |
 | 3 | [A second feature + locking it down](03-orders-and-auth.md) | Auth | an `Order` with lines · operation roles |
 | 4 | [Background jobs](04-background-jobs.md) | Jobs | an `IJob` whose handler calls an operation |
 | 5 | [Transactional email](05-email.md) | Mail | an email component + `IMail` |
@@ -73,7 +73,7 @@ detail: [Installing Rask](../installation.md).
 This tutorial assumes you're comfortable with C#. It does **not** assume you know EF Core, domain-driven design or
 Rask — each idea is introduced where it first appears. There is one way to write a feature, and every chapter uses
 it: the business is an **aggregate** whose properties are **value objects**, every write is one of its
-**operations**, a form is the operation's (`Form.For`), and a test proves the rule on SQLite in memory. The
+**operations**, a form calls the operation's entry (`Ui.Form.OnSubmit`), and a test proves the rule on SQLite in memory. The
 [domain modelling guide](../domain.md) is the reference for all of it. If you've never built a Rask UI, skim
 [Getting started](../getting-started.md) first; we won't re-teach components here.
 
