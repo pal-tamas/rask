@@ -5,7 +5,8 @@ using Rask.Cli.Scaffolding;
 namespace Rask.Cli.Commands;
 
 /// <summary>
-/// <c>rask db backup|backups|verify-backup --remote</c> for an app on PostgreSQL: the box takes its backups, not the app —
+/// <c>rask db backup|backups|restore|verify-backup --remote</c> for an app on PostgreSQL, and a deploy's backup and rehearsal
+/// copy before it migrates one: the box takes its backups, not the app —
 /// the WAL is the whole server's (one server holds every app's database) and the tools must be the server's own version —
 /// so each one is a step of the CLI's <c>pg-backup.sh</c> run as root on the box over ssh (as <c>rehearse.sh</c> is), the
 /// tools inside the server's container. <c>--setup</c> sets the server's archiving up and installs the script and its cron
@@ -29,7 +30,7 @@ internal sealed class PostgresBox(
 
     private readonly SshTarget _target = SshTarget.Parse(host);
 
-    /// <summary>Runs <paramref name="subcommand"/>; the exit code.</summary>
+    /// <summary>Runs <paramref name="subcommand"/> (<c>backup</c>, <c>backups</c> or <c>verify-backup</c>); the exit code.</summary>
     public async Task<int> RunAsync(string subcommand, bool setup, bool yes, string? readSas, CancellationToken cancellationToken)
     {
         if (setup)
@@ -39,20 +40,34 @@ internal sealed class PostgresBox(
 
         return subcommand switch
         {
-            "backup" => await StepAsync("dump", [where.Database, "copy", "-"], secrets: null, withScript: false, cancellationToken).ConfigureAwait(false),
+            "backup" => await BackUpAsync(label: null, cancellationToken).ConfigureAwait(false),
             "backups" => await StepAsync("list", [where.Database], ReadSecrets(readSas), withScript: false, cancellationToken).ConfigureAwait(false),
             "verify-backup" => await StepAsync("verify", [where.Database], ReadSecrets(readSas), withScript: false, cancellationToken).ConfigureAwait(false),
-            _ => NotYet(subcommand),
+            _ => throw new ArgumentOutOfRangeException(nameof(subcommand), subcommand, "Not a backup command the box runs this way."),
         };
     }
 
-    private int NotYet(string subcommand)
-    {
-        console.WriteErrorLine(
-            $"'rask db {subcommand} --remote' on PostgreSQL is not in this Rask yet: restore by hand from the dumps 'rask db backups --remote' lists (pg_restore into a new database, then rename).",
-            ConsoleStyle.Error);
-        return 1;
-    }
+    /// <summary>A dump of the database now, checked and sent (labelled <paramref name="label"/>, e.g. <c>pre-deploy</c>); the exit code.</summary>
+    public Task<int> BackUpAsync(string? label, CancellationToken cancellationToken) =>
+        StepAsync("dump", [where.Database, "copy", label ?? "-"], secrets: null, withScript: false, cancellationToken);
+
+    /// <summary>
+    /// What a restore to <paramref name="at"/> (null: the newest archived moment) would do, said and nothing changed
+    /// (<paramref name="plan"/>), or the restore itself: the moment reached in a throwaway server from the box's base
+    /// backup and archived WAL, the database restored beside the app's, checked, swapped in, the replaced one kept.
+    /// </summary>
+    public Task<int> RestoreAsync(DateTimeOffset? at, bool plan, CancellationToken cancellationToken) =>
+        StepAsync("restore", [where.Database, Moment(at), plan ? "plan" : "go"], secrets: null, withScript: false, cancellationToken);
+
+    /// <summary>A fresh copy of the database beside it, for a deploy to rehearse its migrations on; its name is the output's last line.</summary>
+    public Task<ProcessResult> CopyAsync(CancellationToken cancellationToken) => CaptureAsync("copy", [where.Database], cancellationToken);
+
+    /// <summary>Drops <paramref name="name"/>, a copy these steps made (the box refuses any other name).</summary>
+    public Task<ProcessResult> DropCopyAsync(string name, CancellationToken cancellationToken) => CaptureAsync("drop-copy", [where.Database, name], cancellationToken);
+
+    /// <summary>The moment as the box takes it: UTC, to the second, or <c>-</c> for none.</summary>
+    internal static string Moment(DateTimeOffset? at) =>
+        at is { } moment ? moment.UtcDateTime.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture) : "-";
 
     private Task<int> SetupAsync(bool yes, CancellationToken cancellationToken)
     {
@@ -97,9 +112,9 @@ internal sealed class PostgresBox(
                 }
             }
 
-            // every step but a dump takes the uploaded file's name, or "-" for none
+            // the steps that may read a secret take the uploaded file's name, or "-" for none
             List<string> line = [step, .. arguments];
-            if (step is not "dump")
+            if (step is "setup" or "list" or "verify")
             {
                 line.Add(uploaded ?? "-");
             }
@@ -123,6 +138,10 @@ internal sealed class PostgresBox(
             }
         }
     }
+
+    // One step whose output the caller reads (a copy's name): captured, not streamed.
+    private Task<ProcessResult> CaptureAsync(string step, IReadOnlyList<string> arguments, CancellationToken cancellationToken) =>
+        process.CaptureAsync("ssh", BoxScript.SshArguments(_target, Render(withScript: false), ScriptName, [step, .. arguments]), null, cancellationToken);
 
     /// <summary>The scp arguments copying <paramref name="local"/> into the ssh user's home on the box as <paramref name="name"/>, mode kept (0600).</summary>
     internal static IReadOnlyList<string> ScpArguments(SshTarget target, string local, string name)

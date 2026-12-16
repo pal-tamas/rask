@@ -13,11 +13,17 @@ namespace Rask.Cli.Commands;
 /// </summary>
 /// <remarks>
 /// An app on SQLite, or one whose Rask predates these commands, answers that it has none: the deploy says so and goes on
-/// as before. A backup or a rehearsal that FAILS stops the deploy with nothing of the running version touched.
+/// as before. An app on PostgreSQL answers only where its database is: the box takes its backups, so the same two steps
+/// run there (<see cref="PostgresBox"/>: a checked dump labelled <c>pre-deploy</c>, sent off the box, then a fresh copy by
+/// <c>pg_dump | pg_restore</c> beside the database). A backup or a rehearsal that FAILS stops the deploy with nothing of
+/// the running version touched.
 /// </remarks>
 internal sealed partial class DeployCommand
 {
     private const string ConnectionStringKey = "Rask__ConnectionStrings__App";
+
+    // The label of the backup a deploy takes before it migrates.
+    private const string PreDeploy = "pre-deploy";
 
     // What a connection string names its database by: SQL Server's two spellings, PostgreSQL's one.
     private static readonly string[] DatabaseKeys = ["Database", "Initial Catalog"];
@@ -32,7 +38,13 @@ internal sealed partial class DeployCommand
             return true; // nothing serves yet: there is nothing to back up or copy
         }
 
-        var backup = await exec.CaptureAsync(host, running, ["db", "backup", "--label", "pre-deploy"], [], cancellationToken).ConfigureAwait(false);
+        var backup = await exec.CaptureAsync(host, running, ["db", "backup", "--label", PreDeploy], [], cancellationToken).ConfigureAwait(false);
+        if (backup.ExitCode == AppExec.OnTheBox && BoxDatabase.TryParse(backup.StandardOutput, out var where) && where.OnTheBox)
+        {
+            return await ProtectOnTheBoxAsync(new PostgresBox(Console, _process, _fileSystem, host, where, static _ => null), host, slug, domain, env, tag, pending, cancellationToken)
+                .ConfigureAwait(false);
+        }
+
         if (backup.ExitCode == AppExec.NotHere || AppExec.Predates(backup))
         {
             if (AppExec.Predates(backup))
@@ -50,13 +62,34 @@ internal sealed partial class DeployCommand
         }
 
         Console.WriteLine($"  {LastLine(backup)}", ConsoleStyle.Dim);
-        return await RehearseAsync(exec, running, host, slug, domain, env, tag, pending, cancellationToken).ConfigureAwait(false);
+        var copies = new Copies(
+            token => exec.CaptureAsync(host, running, ["db", "copy"], [], token),
+            (copy, token) => exec.CaptureAsync(host, running, ["db", "drop-copy", copy], [], token));
+        return await RehearseAsync(copies, host, slug, domain, env, tag, pending, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// <see cref="ProtectMigrationsAsync"/> for an app on PostgreSQL: the box's checked dump, then the rehearsal on the box's
+    /// fresh copy. Its output streams into the deploy's; a box not set up for backups fails it, as a backup that fails does.
+    /// </summary>
+    private async Task<bool> ProtectOnTheBoxAsync(
+        PostgresBox box, string host, string slug, string? domain, IReadOnlyList<string> env, string tag, PendingMigrations pending, CancellationToken cancellationToken)
+    {
+        if (await box.BackUpAsync(PreDeploy, cancellationToken).ConfigureAwait(false) != 0)
+        {
+            Console.WriteErrorLine(
+                $"Could not back {slug} up before migrating — nothing was changed (the box said why above; a box not set up yet: rask db backup --remote --setup).",
+                ConsoleStyle.Error);
+            return false;
+        }
+
+        var copies = new Copies(box.CopyAsync, box.DropCopyAsync);
+        return await RehearseAsync(copies, host, slug, domain, env, tag, pending, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>The new image's migrations run against a fresh copy of the database; true when they passed there.</summary>
     private async Task<bool> RehearseAsync(
-        AppExec exec, AppExec.Target running, string host, string slug, string? domain, IReadOnlyList<string> env, string tag, PendingMigrations pending,
-        CancellationToken cancellationToken)
+        Copies copies, string host, string slug, string? domain, IReadOnlyList<string> env, string tag, PendingMigrations pending, CancellationToken cancellationToken)
     {
         if (!env.Any(static entry => entry.StartsWith(ConnectionStringKey + "=", StringComparison.Ordinal)))
         {
@@ -65,7 +98,7 @@ internal sealed partial class DeployCommand
         }
 
         await Console.Out.WriteLineAsync($"Rehearsing {string.Join(", ", pending.All)} on a fresh copy of {slug}'s database…".AsMemory(), cancellationToken).ConfigureAwait(false);
-        var copied = await exec.CaptureAsync(host, running, ["db", "copy"], [], cancellationToken).ConfigureAwait(false);
+        var copied = await copies.Copy(cancellationToken).ConfigureAwait(false);
         var copy = copied.ExitCode == 0 ? LastLine(copied) : null;
         if (copy is null || !CopyName().IsMatch(copy))
         {
@@ -92,7 +125,7 @@ internal sealed partial class DeployCommand
         }
         finally
         {
-            var dropped = await exec.CaptureAsync(host, running, ["db", "drop-copy", copy], [], CancellationToken.None).ConfigureAwait(false);
+            var dropped = await copies.Drop(copy, CancellationToken.None).ConfigureAwait(false);
             if (dropped.ExitCode != 0)
             {
                 Console.WriteErrorLine($"  ! Could not drop the rehearsal copy {copy}: {LastLine(dropped)}", ConsoleStyle.Warning);
@@ -143,6 +176,9 @@ internal sealed partial class DeployCommand
         var text = string.IsNullOrWhiteSpace(result.StandardOutput) || result.ExitCode != 0 ? result.StandardError : result.StandardOutput;
         return text.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).LastOrDefault() ?? $"exit {result.ExitCode}";
     }
+
+    /// <summary>Who makes and drops the rehearsal's copy: the running app (SQL Server) or the box (PostgreSQL).</summary>
+    private sealed record Copies(Func<CancellationToken, Task<ProcessResult>> Copy, Func<string, CancellationToken, Task<ProcessResult>> Drop);
 
     [GeneratedRegex("^[A-Za-z_][A-Za-z0-9_]*_rehearsal_[0-9]{14}$", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 1000)]
     private static partial Regex CopyName();
