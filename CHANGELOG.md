@@ -10,9 +10,9 @@ them until tagged releases begin.
 ### Changed
 - **BREAKING: `BelongsTo<X>` is `References<X>`** (Rask.Data, Rask.Batteries.Generators; owner, 2026-12-16). A
   reference to another aggregate says what it is: the row references the other one, it does not belong to it. The
-  mapping is unchanged — the same column, key and index — so the rename writes no migration. RASK374 reports the old
+  mapping is unchanged — the same column, key and index — so the rename writes no migration. RASK375 reports the old
   name and its quick-fix writes the new one; Fix all in solution moves an app in one pass (or
-  `dotnet format analyzers --diagnostics RASK374`). No `[Obsolete]` alias is kept: a second type of the old name would
+  `dotnet format analyzers --diagnostics RASK375`). No `[Obsolete]` alias is kept: a second type of the old name would
   not be recognised by the generators, and the codefix moves every use. The tenant trait `IBelongsTo<Tenant>` is not part of
   this change.
   ```csharp

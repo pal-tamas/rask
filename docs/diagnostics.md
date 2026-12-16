@@ -1,4 +1,4 @@
-# Rask diagnostics (RASK001–RASK151, RASK165–RASK169, RASK171–RASK199, RASK201–RASK203, RASK205, RASK207–RASK215, RASK227–RASK230, RASK238–RASK245, RASK260–RASK269, RASK295–RASK304, RASK308–RASK309, RASK316–RASK327, RASK331–RASK336, RASK349–RASK356, RASK361–RASK365, RASK367–RASK372)
+# Rask diagnostics (RASK001–RASK151, RASK165–RASK169, RASK171–RASK199, RASK201–RASK203, RASK205, RASK207–RASK215, RASK227–RASK230, RASK238–RASK245, RASK260–RASK269, RASK295–RASK304, RASK308–RASK309, RASK316–RASK327, RASK331–RASK336, RASK349–RASK356, RASK361–RASK365, RASK367–RASK372, RASK375)
 
 Every Rask diagnostic, what triggers it, and how to fix it. Errors block the build; warnings don't
 but flag a real problem; the hidden ones are informational, surfaced only as an IDE suggestion.
@@ -79,7 +79,7 @@ Some diagnostics ship an **IDE quick-fix** (the lightbulb / `Ctrl`+`.`):
 | **RASK370** | `IValidatableObject` → `IRules`, `Validate(ValidationContext)` → `public async IAsyncEnumerable<Problem> Rules()` (on an aggregate or entity: `protected override … Saving()`), `new ValidationResult("…", [nameof(X)])` → `Problem.At(X, "…")` (Fix all supported) |
 | **CS0117** on `X.MayY` | the generated `MayY` is gone: writes `await Current.IsAuthorized<X>(nameof(X.Y))` where an `await` can be written (Fix all supported) |
 | **RASK372** | rewrites `builder.Services.AddRask(…)` as `builder.AddRask(…)`, every argument kept |
-| **RASK374** | writes `References` over the retired `BelongsTo` — `BelongsTo<Vehicle>?` → `References<Vehicle>?`, `BelongsTo.Of<Vehicle, Guid>(id)` → `References.Of<Vehicle, Guid>(id)` (Fix all supported, to the whole solution: an app moves in one pass) |
+| **RASK375** | writes `References` over the retired `BelongsTo` — `BelongsTo<Vehicle>?` → `References<Vehicle>?`, `BelongsTo.Of<Vehicle, Guid>(id)` → `References.Of<Vehicle, Guid>(id)` (Fix all supported, to the whole solution: an app moves in one pass) |
 
 These are delivered by `Rask.Generators.CodeFixes`, packed alongside the analyzers in the
 `Rask.Server` / `Rask.Wasm` packages — no extra reference needed.
@@ -313,7 +313,7 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK370](#rask370) | Error · quick-fix | `IValidatableObject`, which Rask no longer asks |
 | [RASK371](#rask371) | Error | The app's own classes ask for each other |
 | [RASK372](#rask372) | Warning · quick-fix | `AddRask` on the host builder's `Services` |
-| [RASK374](#rask374) | Error · quick-fix | `BelongsTo<X>` is `References<X>` now |
+| [RASK375](#rask375) | Error · quick-fix | `BelongsTo<X>` is `References<X>` now |
 
 **Retired, never recycled:** RASK005, RASK025, RASK027, RASK030, RASK032, RASK034, RASK042, RASK046, RASK047, RASK048,
 RASK049, RASK050, RASK054, RASK056, RASK057, RASK058, RASK059, RASK061, RASK062, RASK063, RASK064, RASK065, RASK066, RASK067, RASK068, RASK069, RASK070,
@@ -6414,7 +6414,7 @@ payload and an endpoint, each problem under the member it names — or, on an ag
 [nameof(X)])` becomes `Problem.At(X, "…")`, one naming no member `Problem.Whole("…")`; a result naming several members
 is left as written. `using Rask.Values;` is added where it is missing. Fix all supported.
 
-## RASK374
+## RASK375
 
 **`BelongsTo<X>` is `References<X>` now** · Error · quick-fix
 
@@ -6425,12 +6425,12 @@ type called `BelongsTo` still binds and is not reported. Its set form is the new
 [`ReferencesMany<X>`](domain.md#a-set-of-another-aggregates-ids-referencesmany).
 
 ```csharp
-public BelongsTo<Vehicle>? Vehicle { get; private set; }                // ⛔ RASK374
-Quarry = BelongsTo.Of<Quarry, Guid>(quarryId);                          // ⛔ RASK374
+public BelongsTo<Vehicle>? Vehicle { get; private set; }                // ⛔ RASK375
+Quarry = BelongsTo.Of<Quarry, Guid>(quarryId);                          // ⛔ RASK375
 
 public References<Vehicle>? Vehicle { get; private set; }               // ✓
 Quarry = References.Of<Quarry, Guid>(quarryId);                         // ✓
 ```
 
 **Fix:** write `References` for `BelongsTo` (**quick-fix available**; Fix all in solution renames every document in one
-pass — or `dotnet format analyzers --diagnostics RASK374` from the command line).
+pass — or `dotnet format analyzers --diagnostics RASK375` from the command line).

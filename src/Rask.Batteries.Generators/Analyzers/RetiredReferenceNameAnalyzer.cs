@@ -9,7 +9,7 @@ using Rask.Generators.Shared;
 namespace Rask.Batteries.Generators.Analyzers;
 
 /// <summary>
-///     RASK374 — <c>BelongsTo&lt;X&gt;</c> is <c>References&lt;X&gt;</c> now, and <c>BelongsTo.Of&lt;X, TId&gt;(id)</c> is
+///     RASK375 — <c>BelongsTo&lt;X&gt;</c> is <c>References&lt;X&gt;</c> now, and <c>BelongsTo.Of&lt;X, TId&gt;(id)</c> is
 ///     <c>References.Of&lt;X, TId&gt;(id)</c>: the same reference to another aggregate, under the name that says it.
 /// </summary>
 /// <remarks>
@@ -20,7 +20,7 @@ namespace Rask.Batteries.Generators.Analyzers;
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class RetiredReferenceNameAnalyzer : DiagnosticAnalyzer
 {
-    internal const string Id = "RASK374";
+    internal const string Id = "RASK375";
 
     private const string Retired = "BelongsTo";
 

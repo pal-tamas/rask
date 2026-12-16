@@ -11,7 +11,7 @@ using Microsoft.CodeAnalysis.Text;
 namespace Rask.Generators.CodeFixes;
 
 /// <summary>
-///     RASK374 — <c>BelongsTo&lt;X&gt;</c> becomes <c>References&lt;X&gt;</c>, and <c>BelongsTo.Of&lt;X, TId&gt;(id)</c>
+///     RASK375 — <c>BelongsTo&lt;X&gt;</c> becomes <c>References&lt;X&gt;</c>, and <c>BelongsTo.Of&lt;X, TId&gt;(id)</c>
 ///     <c>References.Of&lt;X, TId&gt;(id)</c>.
 /// </summary>
 /// <remarks>
@@ -23,7 +23,7 @@ namespace Rask.Generators.CodeFixes;
 [Shared]
 public sealed class RetiredReferenceNameCodeFixProvider : CodeFixProvider
 {
-    private const string Id = "RASK374";
+    private const string Id = "RASK375";
     private const string NewName = "References";
 
     public override ImmutableArray<string> FixableDiagnosticIds { get; } = [Id];

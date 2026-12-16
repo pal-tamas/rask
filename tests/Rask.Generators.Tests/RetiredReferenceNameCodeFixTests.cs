@@ -4,7 +4,7 @@ using Rask.Generators.CodeFixes;
 namespace Rask.Generators.Tests;
 
 /// <summary>
-///     RASK374: <c>BelongsTo&lt;X&gt;</c> is <c>References&lt;X&gt;</c> now, and <c>BelongsTo.Of&lt;X, TId&gt;(id)</c>
+///     RASK375: <c>BelongsTo&lt;X&gt;</c> is <c>References&lt;X&gt;</c> now, and <c>BelongsTo.Of&lt;X, TId&gt;(id)</c>
 ///     <c>References.Of&lt;X, TId&gt;(id)</c> — reported where the old name binds to nothing, fixed one by one or with Fix all
 ///     across every document of the solution.
 /// </summary>
@@ -23,10 +23,10 @@ public class RetiredReferenceNameCodeFixTests
     private static string Normal(string text) => text.Replace("\r\n", "\n", StringComparison.Ordinal);
 
     private static Task<string> Fix(string source) =>
-        CodeFixHarness.ApplyAnalyzerFixAsync(new RetiredReferenceNameAnalyzer(), new RetiredReferenceNameCodeFixProvider(), "RASK374", source, "Rask.Data");
+        CodeFixHarness.ApplyAnalyzerFixAsync(new RetiredReferenceNameAnalyzer(), new RetiredReferenceNameCodeFixProvider(), "RASK375", source, "Rask.Data");
 
     private static Task<string> FixAll(string source) =>
-        CodeFixHarness.ApplyAnalyzerFixAllAsync(new RetiredReferenceNameAnalyzer(), new RetiredReferenceNameCodeFixProvider(), "RASK374", source, "Rask.Data");
+        CodeFixHarness.ApplyAnalyzerFixAllAsync(new RetiredReferenceNameAnalyzer(), new RetiredReferenceNameCodeFixProvider(), "RASK375", source, "Rask.Data");
 
     [Fact]
     public async Task An_optional_BelongsTo_property_becomes_an_optional_References()
@@ -93,7 +93,7 @@ public class RetiredReferenceNameCodeFixTests
             """;
 
         var fixed_ = await CodeFixHarness.ApplyAnalyzerFixAllInSolutionAsync(
-            new RetiredReferenceNameAnalyzer(), new RetiredReferenceNameCodeFixProvider(), "RASK374", [fueling, trip, Vehicle], "Rask.Data");
+            new RetiredReferenceNameAnalyzer(), new RetiredReferenceNameCodeFixProvider(), "RASK375", [fueling, trip, Vehicle], "Rask.Data");
 
         Assert.Contains("public References<Vehicle>? Vehicle { get; private set; }", fixed_[0], StringComparison.Ordinal);
         Assert.Contains("public References<Vehicle> Vehicle { get; private set; }", fixed_[1], StringComparison.Ordinal);
@@ -117,7 +117,7 @@ public class RetiredReferenceNameCodeFixTests
 
         var diagnostics = await CodeFixHarness.AnalyzerDiagnosticsAsync(new RetiredReferenceNameAnalyzer(), source, "Rask.Data");
 
-        Assert.DoesNotContain(diagnostics, d => d.Id == "RASK374");
+        Assert.DoesNotContain(diagnostics, d => d.Id == "RASK375");
     }
 
     [Fact]
@@ -133,7 +133,7 @@ public class RetiredReferenceNameCodeFixTests
 
         var diagnostics = await CodeFixHarness.AnalyzerDiagnosticsAsync(new RetiredReferenceNameAnalyzer(), source, "Rask.Data");
 
-        var reported = Assert.Single(diagnostics, d => d.Id == "RASK374");
+        var reported = Assert.Single(diagnostics, d => d.Id == "RASK375");
         Assert.Equal("'BelongsTo<Vehicle>' is 'References<Vehicle>' now", reported.GetMessage(System.Globalization.CultureInfo.InvariantCulture));
     }
 }
