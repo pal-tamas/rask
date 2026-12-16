@@ -84,7 +84,10 @@ internal sealed class TenantTables
         _ => false,
     };
 
-    // The number as a literal of its own, not inside a longer one or a name.
+    // Where a literal may start or end: not inside a longer number or a name.
+    private static bool Edge(char next) => !char.IsLetterOrDigit(next) && next != '_';
+
+    // The number as a literal of its own, not inside a longer one, a name or a parameter.
     private static bool ContainsNumber(string sql, long number)
     {
         var literal = number.ToString(System.Globalization.CultureInfo.InvariantCulture);
@@ -92,7 +95,7 @@ internal sealed class TenantTables
         {
             var before = at == 0 ? ' ' : sql[at - 1];
             var after = at + literal.Length >= sql.Length ? ' ' : sql[at + literal.Length];
-            if (!char.IsLetterOrDigit(before) && before is not ('_' or '@' or '$' or ':') && !char.IsLetterOrDigit(after) && after != '_')
+            if (Edge(before) && before is not ('@' or '$' or ':') && Edge(after))
             {
                 return true;
             }

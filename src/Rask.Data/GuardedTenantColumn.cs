@@ -66,11 +66,21 @@ internal sealed class GuardedTenantColumn
             return None;
         }
 
-        var clr = property.ClrType;
-        var kind = clr == typeof(Guid?) ? Kind.Guid
-            : clr == typeof(int?) ? Kind.Int32
-            : clr == typeof(long?) ? Kind.Int64
-            : Kind.Other;
-        return new GuardedTenantColumn(property, kind);
+        return new GuardedTenantColumn(property, KindOf(property.ClrType));
+    }
+
+    private static Kind KindOf(Type clr)
+    {
+        if (clr == typeof(Guid?))
+        {
+            return Kind.Guid;
+        }
+
+        if (clr == typeof(int?))
+        {
+            return Kind.Int32;
+        }
+
+        return clr == typeof(long?) ? Kind.Int64 : Kind.Other;
     }
 }

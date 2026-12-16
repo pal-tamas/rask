@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Linq.Expressions;
 using System.Reflection;
 using Microsoft.EntityFrameworkCore;
@@ -59,15 +60,18 @@ internal static class UnfilteredReads
         return false;
     }
 
-    private static bool LiftsTheTenant(MethodCallExpression call) =>
-        call.Method.DeclaringType == typeof(EntityFrameworkQueryableExtensions)
-        && string.Equals(call.Method.Name, nameof(EntityFrameworkQueryableExtensions.IgnoreQueryFilters), StringComparison.Ordinal)
-        && (call.Arguments.Count == 1
-            || call.Arguments[1] is not ConstantExpression { Value: IEnumerable<string> keys }
-            || keys.Contains(ModelBuilderExtensions.TenantFilter, StringComparer.Ordinal));
-
     private sealed class Tagger : ExpressionVisitor
     {
+        private static bool LiftsTheTenant(MethodCallExpression call) =>
+            call.Method.DeclaringType == typeof(EntityFrameworkQueryableExtensions)
+            && string.Equals(call.Method.Name, nameof(EntityFrameworkQueryableExtensions.IgnoreQueryFilters), StringComparison.Ordinal)
+            && (call.Arguments.Count == 1
+                || call.Arguments[1] is not ConstantExpression { Value: IEnumerable<string> keys }
+                || keys.Contains(ModelBuilderExtensions.TenantFilter, StringComparer.Ordinal));
+
+        // TagWith<T> asks nothing of T, and T is the element type the query already reads.
+        [UnconditionalSuppressMessage("Trimming", "IL2060", Justification = "TagWith<T> has no requirements on T; T is the query's own element type.")]
+        [UnconditionalSuppressMessage("AOT", "IL3050", Justification = "As above: T is the query's own element type, already instantiated by the query.")]
         protected override Expression VisitMethodCall(MethodCallExpression node)
         {
             var visited = base.VisitMethodCall(node);
