@@ -27,6 +27,23 @@ public partial class ModelQuery<TEntity>
     public async Task<double> Sum(Expression<Func<TEntity, double?>> value, CancellationToken cancellationToken = default) =>
         await Total(nameof(Sum), value, static (q, v, ct) => q.SumAsync(v, ct), cancellationToken).ConfigureAwait(false) ?? 0;
 
+    /// <summary>
+    ///     The sum of <paramref name="value" /> over the rows, in its currency: SQL's <c>SUM</c> of the amount column, and
+    ///     the currency column read in the same statement. Null when no row holds any. Nulls are left out.
+    /// </summary>
+    /// <param name="value">
+    ///     The money each row adds: <c>t =&gt; t.Local.Gross</c> (a value object's money), <c>t =&gt; t.Supplier.Vat</c>
+    ///     (a price's amount, in the price's currency), <c>t =&gt; t.TotalEur</c> (money of one currency).
+    /// </param>
+    /// <param name="cancellationToken">Cancels the read; the work in progress's when left out.</param>
+    /// <exception cref="CurrencyMismatch">
+    ///     The rows hold money of two currencies, which no one amount can say — total each currency on its own, grouped by
+    ///     it.
+    /// </exception>
+    /// <exception cref="InvalidOperationException">The query is read <c>ForUpdate()</c>, whose total would lock nothing.</exception>
+    public Task<Money?> Sum(Expression<Func<TEntity, Money?>> value, CancellationToken cancellationToken = default) =>
+        Total(nameof(Sum), value, MoneyTotal.Sum, cancellationToken);
+
     /// <summary>The mean of <paramref name="value" /> over the rows; null when there are none. Nulls are left out.</summary>
     /// <param name="value">Each row's number: <c>o =&gt; o.Quantity</c>, <c>f =&gt; f.Litres.Value</c>.</param>
     /// <param name="cancellationToken">Cancels the read; the work in progress's when left out.</param>
@@ -46,6 +63,14 @@ public partial class ModelQuery<TEntity>
     public Task<double?> Average(Expression<Func<TEntity, double?>> value, CancellationToken cancellationToken = default) =>
         Total(nameof(Average), value, static (q, v, ct) => q.AverageAsync(v, ct), cancellationToken);
 
+    /// <summary>The mean of <paramref name="value" /> over the rows, in its currency; null when no row holds any. Nulls are left out.</summary>
+    /// <param name="value">Each row's money: <c>t =&gt; t.Local.Gross</c>.</param>
+    /// <param name="cancellationToken">Cancels the read; the work in progress's when left out.</param>
+    /// <exception cref="CurrencyMismatch">The rows hold money of two currencies.</exception>
+    /// <exception cref="InvalidOperationException">The query is read <c>ForUpdate()</c>, whose total would lock nothing.</exception>
+    public Task<Money?> Average(Expression<Func<TEntity, Money?>> value, CancellationToken cancellationToken = default) =>
+        Total(nameof(Average), value, MoneyTotal.Average, cancellationToken);
+
     /// <summary>The least <paramref name="value" /> of the rows; null when there are none.</summary>
     /// <typeparam name="TValue">A number, a date, a moment: anything the database orders.</typeparam>
     /// <param name="value">Each row's value: <c>f =&gt; f.Day</c>, <c>f =&gt; f.Litres.Value</c>.</param>
@@ -60,6 +85,14 @@ public partial class ModelQuery<TEntity>
         where TValue : struct =>
         Total(nameof(Min), value, static (q, v, ct) => q.MinAsync(v, ct), cancellationToken);
 
+    /// <summary>The least <paramref name="value" /> of the rows, in its currency; null when no row holds any.</summary>
+    /// <param name="value">Each row's money: <c>t =&gt; t.Local.Gross</c>.</param>
+    /// <param name="cancellationToken">Cancels the read; the work in progress's when left out.</param>
+    /// <exception cref="CurrencyMismatch">The rows hold money of two currencies, which do not compare.</exception>
+    /// <exception cref="InvalidOperationException">The query is read <c>ForUpdate()</c>, whose total would lock nothing.</exception>
+    public Task<Money?> Min(Expression<Func<TEntity, Money?>> value, CancellationToken cancellationToken = default) =>
+        Total(nameof(Min), value, MoneyTotal.Min, cancellationToken);
+
     /// <summary>The greatest <paramref name="value" /> of the rows; null when there are none.</summary>
     /// <typeparam name="TValue">A number, a date, a moment: anything the database orders.</typeparam>
     /// <param name="value">Each row's value: <c>f =&gt; f.Day</c>, <c>f =&gt; f.Litres.Value</c>.</param>
@@ -73,39 +106,6 @@ public partial class ModelQuery<TEntity>
     public Task<TValue?> Max<TValue>(Expression<Func<TEntity, TValue?>> value, CancellationToken cancellationToken = default)
         where TValue : struct =>
         Total(nameof(Max), value, static (q, v, ct) => q.MaxAsync(v, ct), cancellationToken);
-
-    /// <summary>
-    ///     The sum of <paramref name="value" /> over the rows, in its currency: SQL's <c>SUM</c> of the amount column, and
-    ///     the currency column read in the same statement. Null when no row holds any. Nulls are left out.
-    /// </summary>
-    /// <param name="value">
-    ///     The money each row adds: <c>t =&gt; t.Local.Gross</c> (a value object's money), <c>t =&gt; t.Supplier.Vat</c>
-    ///     (a price's amount, in the price's currency), <c>t =&gt; t.TotalEur</c> (money of one currency).
-    /// </param>
-    /// <param name="cancellationToken">Cancels the read; the work in progress's when left out.</param>
-    /// <exception cref="CurrencyMismatch">
-    ///     The rows hold money of two currencies, which no one amount can say — total each currency on its own, grouped by
-    ///     it.
-    /// </exception>
-    /// <exception cref="InvalidOperationException">The query is read <c>ForUpdate()</c>, whose total would lock nothing.</exception>
-    public Task<Money?> Sum(Expression<Func<TEntity, Money?>> value, CancellationToken cancellationToken = default) =>
-        Total(nameof(Sum), value, MoneyTotal.Sum, cancellationToken);
-
-    /// <summary>The mean of <paramref name="value" /> over the rows, in its currency; null when no row holds any. Nulls are left out.</summary>
-    /// <param name="value">Each row's money: <c>t =&gt; t.Local.Gross</c>.</param>
-    /// <param name="cancellationToken">Cancels the read; the work in progress's when left out.</param>
-    /// <exception cref="CurrencyMismatch">The rows hold money of two currencies.</exception>
-    /// <exception cref="InvalidOperationException">The query is read <c>ForUpdate()</c>, whose total would lock nothing.</exception>
-    public Task<Money?> Average(Expression<Func<TEntity, Money?>> value, CancellationToken cancellationToken = default) =>
-        Total(nameof(Average), value, MoneyTotal.Average, cancellationToken);
-
-    /// <summary>The least <paramref name="value" /> of the rows, in its currency; null when no row holds any.</summary>
-    /// <param name="value">Each row's money: <c>t =&gt; t.Local.Gross</c>.</param>
-    /// <param name="cancellationToken">Cancels the read; the work in progress's when left out.</param>
-    /// <exception cref="CurrencyMismatch">The rows hold money of two currencies, which do not compare.</exception>
-    /// <exception cref="InvalidOperationException">The query is read <c>ForUpdate()</c>, whose total would lock nothing.</exception>
-    public Task<Money?> Min(Expression<Func<TEntity, Money?>> value, CancellationToken cancellationToken = default) =>
-        Total(nameof(Min), value, MoneyTotal.Min, cancellationToken);
 
     /// <summary>The greatest <paramref name="value" /> of the rows, in its currency; null when no row holds any.</summary>
     /// <param name="value">Each row's money: <c>t =&gt; t.Local.Gross</c>.</param>

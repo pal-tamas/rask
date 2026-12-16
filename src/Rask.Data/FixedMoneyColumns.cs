@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Linq.Expressions;
 using System.Runtime.CompilerServices;
 using Microsoft.EntityFrameworkCore.Metadata;
@@ -21,6 +22,8 @@ internal static class FixedMoneyColumns
     ///     The one currency <paramref name="money" /> — a property of the row, <c>s =&gt; s.TotalEur</c> — is always in, or
     ///     null when it is stored with a currency of its own (a <see cref="Money" />'s two columns, a price's amount).
     /// </summary>
+    [UnconditionalSuppressMessage("Trimming", "IL2072",
+        Justification = "The row type is a parameter's type of an expression over a model entity, which the model keeps; this runs server-side in EF paths only.")]
     internal static Currency? Of(IModel model, Expression money) =>
         money is MemberExpression { Expression: ParameterExpression row, Member: var member }
         && model.FindEntityType(row.Type)?.FindProperty(member.Name)?.GetValueConverter() is { } converter
