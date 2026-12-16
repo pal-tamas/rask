@@ -748,3 +748,23 @@ Rask.Data.ExclusiveRanges
 static Rask.Data.ExclusiveRanges.Declare(Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder! entity, string! range, bool tenant, System.Type![]! by, string![]! values, System.Linq.Expressions.LambdaExpression? rows, string? condition) -> Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder!
 Rask.Data.TitleAttribute
 Rask.Data.TitleAttribute.TitleAttribute() -> void
+Rask.Data.ReferencesMany<TTarget>
+Rask.Data.ReferencesMany<TTarget>.ReferencesMany() -> void
+Rask.Data.ReferencesMany<TTarget>.Add(Rask.Data.References<TTarget!> target) -> bool
+Rask.Data.ReferencesMany<TTarget>.Clear() -> void
+Rask.Data.ReferencesMany<TTarget>.Contains(Rask.Data.References<TTarget!> target) -> bool
+Rask.Data.ReferencesMany<TTarget>.Count.get -> int
+Rask.Data.ReferencesMany<TTarget>.GetEnumerator() -> System.Collections.Generic.IEnumerator<Rask.Data.References<TTarget!>>!
+Rask.Data.ReferencesMany<TTarget>.Remove(Rask.Data.References<TTarget!> target) -> bool
+Rask.Data.ReferencesMany<TTarget>.Rows(System.Func<Rask.Data.ReferenceRow<TTarget!>!>! make) -> System.Collections.Generic.ICollection<Rask.Data.ReferenceRow<TTarget!>!>!
+Rask.Data.ReferencesMany<TTarget>.Set(System.Collections.Generic.IEnumerable<Rask.Data.References<TTarget!>>! targets) -> void
+Rask.Data.ReferencesMany<TTarget>.Set<TId>(System.Collections.Generic.IEnumerable<TId>! ids) -> void
+Rask.Data.ReferenceRow<TTarget>
+Rask.Data.ReferenceRow<TTarget>.ReferenceRow() -> void
+Rask.Data.ReferencesManyBuilder
+Rask.Data.ReferencesManyBuilder.Metadata.get -> Microsoft.EntityFrameworkCore.Metadata.IMutableEntityType!
+Rask.Data.ReferencesManyBuilder.ToTable(string! name, string? ownerColumn = null, string? targetColumn = null) -> Rask.Data.ReferencesManyBuilder!
+Rask.Data.ReferencesManyBuilderExtensions
+static Rask.Data.ReferencesManyBuilderExtensions.ReferencesMany<TOwner, TTarget>(this Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<TOwner!>! builder, System.Linq.Expressions.Expression<System.Func<TOwner!, Rask.Data.ReferencesMany<TTarget!>!>!>! set) -> Rask.Data.ReferencesManyBuilder!
+static Rask.Data.ReferencesManyBuilderExtensions.Seed<TOwner, TTarget, TId>(this Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<TOwner!>! builder, object! ownerId, System.Linq.Expressions.Expression<System.Func<TOwner!, Rask.Data.ReferencesMany<TTarget!>!>!>! set, params TId[]! targets) -> Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<TOwner!>!
+static Rask.Data.ConventionRegistry.DeclareReferencesMany<TOwner, TTarget, TRow, TOwnerKey, TTargetKey>(string! property, string! navigation, System.Func<TOwner!, Rask.Data.ReferencesMany<TTarget!>!>! read) -> void

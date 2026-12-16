@@ -25,8 +25,8 @@ public sealed class RefDepot : Aggregate<Guid>, IBelongsTo<GuidShop>
     public static RefDepot Named(string name) => new() { Name = name };
 }
 
-/// <summary>A tenant's truck: of a company, parked at a depot, its axles each serviced at a depot.</summary>
-public sealed class RefTruck : Aggregate<Guid>, IBelongsTo<GuidShop>
+/// <summary>A tenant's truck: of a company, parked at a depot, its axles each serviced at a depot, stopping at a set of depots.</summary>
+public sealed partial class RefTruck : Aggregate<Guid>, IBelongsTo<GuidShop>
 {
     private RefTruck() { }
 
@@ -38,6 +38,8 @@ public sealed class RefTruck : Aggregate<Guid>, IBelongsTo<GuidShop>
 
     public IReadOnlyList<RefAxle> Axles { get; private set; } = [];
 
+    public ReferencesMany<RefDepot> Stops { get; } = [];
+
     public static RefTruck Of(string plate, Guid? company = null, Guid? depot = null) =>
         new() { Plate = plate, RefCompanyId = company, RefDepotId = depot };
 
@@ -46,6 +48,8 @@ public sealed class RefTruck : Aggregate<Guid>, IBelongsTo<GuidShop>
     public void MovedTo(Guid? company) => RefCompanyId = company;
 
     public void ServicedAt(Guid depot) => Axles = [.. Axles, RefAxle.At(depot)];
+
+    public void StopsAt(Guid depot) => Stops.Add(References.Of<RefDepot, Guid>(depot));
 
     public static void Configure(EntityTypeBuilder<RefTruck> builder)
     {
@@ -422,6 +426,55 @@ public sealed class ReferencedTenantTests : IDisposable
             database.Context.ChangeTracker.Clear();
             return truck.Id;
         }
+    }
+
+    [Fact]
+    public async Task A_set_of_ids_holding_another_tenants_depot_is_refused_under_the_sets_name()
+    {
+        await using var database = await Start();
+        var acmeDepot = await Depot(Acme, "south");
+        var globexDepot = await Depot(Globex, "north");
+
+        using (TenantInFlight.Use(Acme))
+        {
+            var truck = RefTruck.Of("ABC-1");
+            truck.StopsAt(acmeDepot);
+            truck.StopsAt(globexDepot);
+
+            var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => truck.Save(cancellationToken: Token));
+
+            Assert.Equal(["No such ref depot."], refused.Errors["Stops"]);
+            Assert.Equal(0, await RefTruck.Count(cancellationToken: Token));
+        }
+    }
+
+    [Fact]
+    public async Task A_set_of_the_tenants_own_depots_saves()
+    {
+        await using var database = await Start();
+        var south = await Depot(Acme, "south");
+        var east = await Depot(Acme, "east");
+
+        using (TenantInFlight.Use(Acme))
+        {
+            var truck = RefTruck.Of("ABC-1");
+            truck.StopsAt(south);
+            truck.StopsAt(east);
+            await truck.Save(cancellationToken: Token);
+
+            Assert.Equal(1, await RefTruck.Count(cancellationToken: Token));
+        }
+    }
+
+    [Fact]
+    public async Task A_set_of_ids_on_a_tenants_row_is_partitioned_with_it()
+    {
+        await using var database = await Start();
+
+        var rows = database.Context.Model.GetEntityTypes().Single(t => t.ClrType.Name == "__StopsRow");
+
+        Assert.True(TenantParents.IsThroughParent(rows));
+        Assert.NotNull(rows.FindProperty(Columns.TenantId));
     }
 
     private static async Task<(Guid Acme, Guid Globex)> Companies() =>

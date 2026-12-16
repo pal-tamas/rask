@@ -151,6 +151,38 @@ public static class ConventionRegistry
     }
 
     /// <summary>
+    ///     Records a <see cref="ReferencesMany{TTarget}" /> property: <paramref name="property" /> on <typeparamref name="TOwner" />,
+    ///     mapped as the table <c>{Owner}{property}</c> of <typeparamref name="TRow" />, keyed by the owner's id of
+    ///     <typeparamref name="TOwnerKey" /> and the target's of <typeparamref name="TTargetKey" />, and reached through the
+    ///     hidden navigation <paramref name="navigation" />. Called by generated code.
+    /// </summary>
+    /// <typeparam name="TOwner">The aggregate declaring the set.</typeparam>
+    /// <typeparam name="TTarget">The aggregate the set refers to.</typeparam>
+    /// <typeparam name="TRow">The row type Rask generated for the set.</typeparam>
+    /// <typeparam name="TOwnerKey">The owner's key type.</typeparam>
+    /// <typeparam name="TTargetKey">The target's key type.</typeparam>
+    /// <param name="property">The set's name — <c>Cards</c>.</param>
+    /// <param name="navigation">The generated property that hands EF Core the rows.</param>
+    /// <param name="read">Reads the set.</param>
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public static void DeclareReferencesMany<
+        [DynamicallyAccessedMembers(DataTrimming.Entity)] TOwner,
+        [DynamicallyAccessedMembers(DataTrimming.Entity)] TTarget,
+        [DynamicallyAccessedMembers(DataTrimming.Entity)] TRow,
+        [DynamicallyAccessedMembers(DataTrimming.Entity)] TOwnerKey,
+        [DynamicallyAccessedMembers(DataTrimming.Entity)] TTargetKey>(
+        string property, string navigation, Func<TOwner, ReferencesMany<TTarget>> read)
+        where TOwner : class
+        where TTarget : class, IEntity
+        where TRow : ReferenceRow<TTarget>
+    {
+        ArgumentException.ThrowIfNullOrEmpty(property);
+        ArgumentException.ThrowIfNullOrEmpty(navigation);
+        ArgumentNullException.ThrowIfNull(read);
+        ReferencesManyRelationships.Declare<TOwner, TTarget, TRow, TOwnerKey, TTargetKey>(property, navigation, read);
+    }
+
+    /// <summary>
     ///     Records a computed <see cref="References{TTarget}" /> — an expression-bodied getter,
     ///     <c>Pistol =&gt; ModifiedPistol ?? OriginalPistol</c>: <paramref name="property" /> on <typeparamref name="TEntity" />,
     ///     mapped as the stored computed column <c>{property}Id</c> of <typeparamref name="TKey" />, which the database computes
@@ -289,7 +321,8 @@ public static class ConventionRegistry
 
     /// <summary>Whether <paramref name="entity" /> is partitioned by tenant, on its own base or through its root.</summary>
     /// <param name="entity">The entity type.</param>
-    internal static bool IsPerTenant(Type entity) => Has(entity, TraitSet.PerTenant);
+    internal static bool IsPerTenant(Type entity) =>
+        Has(entity, TraitSet.PerTenant) || (ReferencesManyRows.OwnerOf(entity) is { } owner && Has(owner, TraitSet.PerTenant));
 
     /// <summary>Whether <paramref name="entity" /> can be deleted: it declares a public <c>Delete()</c>.</summary>
     /// <param name="entity">The entity type.</param>

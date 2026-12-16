@@ -64,8 +64,25 @@ public sealed class ReferencesGenerator : IIncrementalGenerator
             .Where(static reference => reference is not null)
             .Select(static (reference, _) => reference!);
 
-        context.RegisterSourceOutput(references.Collect(), static (spc, all) => Emit(spc, all));
+        // A ReferencesMany<Card>'s target gets what a References<Card>'s does — `report.Cards.Contains(cardId)` converts the id —
+        // generated once, whichever of the two names it.
+        var setTargets = context.SyntaxProvider
+            .CreateSyntaxProvider(
+                static (node, _) => node is PropertyDeclarationSyntax { Type: var type } && ReferencesManyShape.Names(type),
+                static (ctx, token) => SetTarget(ctx, token))
+            .Where(static target => target is not null)
+            .Select(static (target, _) => target!);
+
+        context.RegisterSourceOutput(references.Collect().Combine(setTargets.Collect()), static (spc, all) => Emit(spc, all.Left, all.Right));
     }
+
+    private static Target? SetTarget(GeneratorSyntaxContext ctx, CancellationToken token) =>
+        ctx.Node is PropertyDeclarationSyntax declaration &&
+        ctx.SemanticModel.GetDeclaredSymbol(declaration, token) is { } property &&
+        ReferencesManyShape.TargetOf(property.Type) is { } target &&
+        AggregateShape.TryGetIdType(target, out var key)
+            ? Target.Of(target, key, ctx.SemanticModel.Compilation)
+            : null;
 
     // References<X>, References<X>?, Rask.Data.References<X>: the syntax alone, before any symbol is asked for.
     private static bool Names(TypeSyntax type) => type switch
@@ -127,7 +144,7 @@ public sealed class ReferencesGenerator : IIncrementalGenerator
         };
     }
 
-    private static void Emit(SourceProductionContext context, ImmutableArray<Reference> all)
+    private static void Emit(SourceProductionContext context, ImmutableArray<Reference> all, ImmutableArray<Target> setTargets)
     {
         foreach (var entity in all.Distinct().GroupBy(static r => r.EntityTypeName, System.StringComparer.Ordinal).OrderBy(static g => g.Key, System.StringComparer.Ordinal))
         {
@@ -154,6 +171,7 @@ public sealed class ReferencesGenerator : IIncrementalGenerator
         // What every aggregate a reference names gets in its own compilation: the typed Id, and its id's conversion.
         foreach (var target in all.Where(static r => r.Problems.Count == 0 && r.Target is not null)
                      .Select(static r => r.Target!)
+                     .Concat(setTargets)
                      .Distinct()
                      .OrderBy(static t => t.TypeName, System.StringComparer.Ordinal))
         {

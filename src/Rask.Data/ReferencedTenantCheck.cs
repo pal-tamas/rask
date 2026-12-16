@@ -297,6 +297,12 @@ internal static class ReferencedTenantCheck
     // The form's fields for the reference: its properties, under the row's place on its aggregate's form.
     internal static List<string> FieldsOf(DbContext context, EntityEntry entry, IForeignKey key)
     {
+        // A row of a ReferencesMany is its owner's set, under the set's own name: the field a form binds it as.
+        if (ReferencesManyRows.Any && ReferencesManyRows.Find(entry.Metadata.ClrType) is { } set)
+        {
+            return [set.Property];
+        }
+
         var row = RowPath.Of(context, entry);
         return [.. key.Properties.Select(p => row + ReferencesRelationships.FieldOf(p))];
     }

@@ -28,6 +28,8 @@
     <!-- Another aggregate held by a hand-written id and navigation, and as a References: no migration between them on every provider. -->
     <Compile Include="..\Rask.Data.Tests\HandReferencedShapes.cs" Link="HandReferencedShapes.cs"/>
     <Compile Include="..\Rask.Data.Tests\ReferencedShapes.cs" Link="ReferencedShapes.cs"/>
+    <Compile Include="..\Rask.Data.Tests\ReferencesManyShapes.cs" Link="ReferencesManyShapes.cs"/>
+    <Compile Include="..\Rask.Data.Tests\HandLinkedShapes.cs" Link="HandLinkedShapes.cs"/>
     <!-- An aggregate's values { get; } and { get; private set; }: no migration between them on every provider. -->
     <Compile Include="..\Rask.Data.Tests\GetOnlyShapes.cs" Link="GetOnlyShapes.cs"/>
     <!-- An aggregate holding a value object of each kind: the read face's columns and queries on every provider. -->
