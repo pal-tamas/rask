@@ -21539,7 +21539,7 @@ Rask.IEvents.Publish<TEvent>(TEvent e, System.Threading.CancellationToken cancel
 Rask.IEventHandler<TEvent>.Handle(TEvent e) -> System.Threading.Tasks.Task!
 static Rask.Events.IsOn.get -> bool
 static Rask.Events.Publish<TEvent>(TEvent e, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
-Rask.Outbox.DurableEvents
+Rask.DurableEvents
 Rask.IDurableEventStore
 Rask.IDurableEventStore.Store(Rask.IEvent! e, System.Collections.Generic.IReadOnlyList<string!>! handlers, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
 Rask.IDurableHandler<TEvent>
@@ -21549,7 +21549,7 @@ static Rask.EventRegistry.FindDurableEvent(string! name) -> System.Type?
 static Rask.EventRegistry.FindDurableHandler(string! handler) -> Rask.EventRegistry.EventInvoker?
 static Rask.EventRegistry.NameOf(System.Type! type) -> string!
 static Rask.EventRegistry.ReplaceDurableHandlers(object! groupKey, System.Collections.Generic.IEnumerable<(System.Type! EventType, System.Type! HandlerType, Rask.EventRegistry.EventInvoker! Invoker)>! registrations) -> void
-static Rask.Outbox.DurableEvents.MarkStored(Rask.IEvent! e) -> void
+static Rask.DurableEvents.MarkStored(Rask.IEvent! e) -> void
 static Rask.EventRegistry.HasDurableHandlers.get -> bool
 static Rask.EventRegistry.ReplaceListeners(object! groupKey, System.Collections.Generic.IEnumerable<(System.Type! Component, System.Type! Event, System.Func<object!, Rask.IEvent!, System.Threading.Tasks.Task!>! Handle)>! listeners) -> void
 Rask.EventsFake
