@@ -33,7 +33,6 @@ internal static class CliBuildE2E
         "Rask.Server",                      // server template: the host and every battery, RaskApp included
         "Rask.Wasm",                        // the wasm template
         "Rask.Web",                         // Rask.Server and Rask.Wasm depend on it: MDN's web APIs, its WASM-only ones extending them
-        "Rask.Core",                        // server template --cqrs, and every generated feature
         "Rask.Wire",                        // Rask depends on it: the wire primitives its codecs call
         "Rask.Spa.Hosting",                 // Rask.Server depends on it: MapRaskSpa serves a browser half
         "Rask.Auth",                        // --data: the scaffolded context maps the account tables
