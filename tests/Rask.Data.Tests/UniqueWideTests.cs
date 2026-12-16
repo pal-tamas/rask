@@ -33,7 +33,7 @@ public sealed class UniqueWideTests : IDisposable
     public async Task A_record_the_pump_already_holds_is_refused_under_the_values_fields()
     {
         await using var database = await StartDatabaseAsync();
-        var pump = Dispenser.Named("P1");
+        var pump = UwDispenser.Named("P1");
         await SaveAsync(Acme, () => pump.Save(cancellationToken: Ct));
         await SaveAsync(Acme, () => Dispensing.Of(pump, 7, Noon, "AB12", note: 3).Save(cancellationToken: Ct));
 
@@ -46,8 +46,8 @@ public sealed class UniqueWideTests : IDisposable
     public async Task A_record_that_differs_in_one_member_or_another_pump_is_saved()
     {
         await using var database = await StartDatabaseAsync();
-        var first = Dispenser.Named("P1");
-        var second = Dispenser.Named("P2");
+        var first = UwDispenser.Named("P1");
+        var second = UwDispenser.Named("P2");
         await SaveAsync(Acme, () => first.Save(cancellationToken: Ct));
         await SaveAsync(Acme, () => second.Save(cancellationToken: Ct));
         await SaveAsync(Acme, () => Dispensing.Of(first, 7, Noon, "AB12").Save(cancellationToken: Ct));
@@ -63,8 +63,8 @@ public sealed class UniqueWideTests : IDisposable
     public async Task The_same_record_of_another_tenant_is_saved()
     {
         await using var database = await StartDatabaseAsync();
-        var acmes = Dispenser.Named("P1");
-        var globexs = Dispenser.Named("P1");
+        var acmes = UwDispenser.Named("P1");
+        var globexs = UwDispenser.Named("P1");
         await SaveAsync(Acme, () => acmes.Save(cancellationToken: Ct));
         await SaveAsync(Globex, () => globexs.Save(cancellationToken: Ct));
         await SaveAsync(Acme, () => Dispensing.Of(acmes, 7, Noon, "AB12").Save(cancellationToken: Ct));
@@ -79,7 +79,7 @@ public sealed class UniqueWideTests : IDisposable
     {
         await using var database = await StartDatabaseAsync();
 
-        var index = UniqueIndexOf<Transfer>(database);
+        var index = UniqueIndexOf<UwTransfer>(database);
 
         Assert.Equal(["FromId", "ToId", "ShipmentId"], index.Properties.Select(static p => p.Name));
     }
@@ -88,13 +88,13 @@ public sealed class UniqueWideTests : IDisposable
     public async Task A_second_share_between_the_same_tanks_of_one_shipment_is_refused_and_the_reverse_one_is_saved()
     {
         await using var database = await StartDatabaseAsync();
-        var a = Cistern.Named("A");
-        var b = Cistern.Named("B");
+        var a = UwCistern.Named("A");
+        var b = UwCistern.Named("B");
         await SaveAsync(Acme, () => a.Save(cancellationToken: Ct));
         await SaveAsync(Acme, () => b.Save(cancellationToken: Ct));
 
-        await SaveAsync(Acme, () => Shipment.Named("S1").Moving(a, b).Moving(b, a).Save(cancellationToken: Ct));
-        var refused = await RefusedAsync(Acme, () => Shipment.Named("S2").Moving(a, b).Moving(a, b).Save(cancellationToken: Ct));
+        await SaveAsync(Acme, () => UwShipment.Named("S1").Moving(a, b).Moving(b, a).Save(cancellationToken: Ct));
+        var refused = await RefusedAsync(Acme, () => UwShipment.Named("S2").Moving(a, b).Moving(a, b).Save(cancellationToken: Ct));
 
         Assert.NotEmpty(refused.Failures);
         Assert.Equal(1, await ShipmentsAsync(Acme));
@@ -105,8 +105,8 @@ public sealed class UniqueWideTests : IDisposable
     {
         await using var database = await StartDatabaseAsync();
 
-        await SaveAsync(Acme, () => Shipment.Named("S1").Filed(inForce: false).Filed(inForce: false).Filed(inForce: true).Save(cancellationToken: Ct));
-        var refused = await RefusedAsync(Acme, () => Shipment.Named("S2").Filed(inForce: true).Filed(inForce: true).Save(cancellationToken: Ct));
+        await SaveAsync(Acme, () => UwShipment.Named("S1").Filed(inForce: false).Filed(inForce: false).Filed(inForce: true).Save(cancellationToken: Ct));
+        var refused = await RefusedAsync(Acme, () => UwShipment.Named("S2").Filed(inForce: true).Filed(inForce: true).Save(cancellationToken: Ct));
 
         Assert.NotEmpty(refused.Failures);
         Assert.NotNull(UniqueIndexOf<ShipmentFiling>(database).GetFilter());
@@ -116,7 +116,7 @@ public sealed class UniqueWideTests : IDisposable
     public async Task A_second_claim_on_a_tank_is_refused_under_the_reference()
     {
         await using var database = await StartDatabaseAsync();
-        var tank = Cistern.Named("A");
+        var tank = UwCistern.Named("A");
         await SaveAsync(Acme, () => tank.Save(cancellationToken: Ct));
         await SaveAsync(Acme, () => CisternClaim.On(tank).Save(cancellationToken: Ct));
 
@@ -159,7 +159,7 @@ public sealed class UniqueWideTests : IDisposable
     {
         using (TenantInFlight.Use(tenant))
         {
-            return await Shipment.Count(cancellationToken: Ct);
+            return await UwShipment.Count(cancellationToken: Ct);
         }
     }
 
