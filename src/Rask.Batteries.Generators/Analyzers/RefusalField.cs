@@ -29,6 +29,8 @@ internal static class RefusalField
     public static string? Written(SemanticModel model, int position, string field, CancellationToken cancellationToken)
     {
         var names = field.Split('.');
+        // Asked of the model itself: a speculative one does not answer GetEnclosingSymbol for the original tree.
+        var inStruct = model.GetEnclosingSymbol(position, cancellationToken)?.ContainingType is { TypeKind: TypeKind.Struct };
         foreach (var head in Heads(names[0]))
         {
             var body = string.Join(".", new[] { head }.Concat(names.Skip(1)));
@@ -38,7 +40,7 @@ internal static class RefusalField
                 continue;
             }
 
-            if (string.Equals(PathOf(named, bound.Speculative, position, cancellationToken), field, System.StringComparison.Ordinal))
+            if (string.Equals(PathOf(named, bound.Speculative, position, inStruct, cancellationToken), field, System.StringComparison.Ordinal))
             {
                 return body;
             }
@@ -92,7 +94,7 @@ internal static class RefusalField
     }
 
     // The path Rask's FieldPath reads off the lambda at run time, or null for a chain it would not read as one.
-    private static string? PathOf(ExpressionSyntax body, SemanticModel model, int position, CancellationToken cancellationToken)
+    private static string? PathOf(ExpressionSyntax body, SemanticModel model, int position, bool inStruct, CancellationToken cancellationToken)
     {
         var names = new List<string>();
         var node = body;
@@ -108,7 +110,7 @@ internal static class RefusalField
             node = access.Expression;
         }
 
-        if (node is not IdentifierNameSyntax head || Head(model.GetSymbolInfo(head, cancellationToken).Symbol, model, position) is not { } first)
+        if (node is not IdentifierNameSyntax head || Head(model.GetSymbolInfo(head, cancellationToken).Symbol, position, inStruct) is not { } first)
         {
             return null;
         }
@@ -120,20 +122,17 @@ internal static class RefusalField
 
     // The first name: a local or a parameter is captured and capitalised, a member of `this` (or a static one) kept as
     // it is. A struct's `this`, a ref, a ref struct or a local declared later cannot be captured, so none is a field.
-    private static string? Head(ISymbol? symbol, SemanticModel model, int position) => symbol switch
+    private static string? Head(ISymbol? symbol, int position, bool inStruct) => symbol switch
     {
         ILocalSymbol { IsConst: false, IsRef: false } local when !local.Type.IsRefLikeType && DeclaredBefore(local, position) => FormName(local.Name),
         IParameterSymbol { RefKind: RefKind.None } parameter when !parameter.Type.IsRefLikeType => FormName(parameter.Name),
-        IPropertySymbol { IsIndexer: false } property when Reachable(property, model, position) => property.Name,
-        IFieldSymbol { IsConst: false } field when field.ContainingType.TypeKind != TypeKind.Enum && Reachable(field, model, position) => field.Name,
+        IPropertySymbol { IsIndexer: false } property when property.IsStatic || !inStruct => property.Name,
+        IFieldSymbol { IsConst: false } field when field.ContainingType.TypeKind != TypeKind.Enum && (field.IsStatic || !inStruct) => field.Name,
         _ => null,
     };
 
     private static bool DeclaredBefore(ILocalSymbol local, int position) =>
         local.DeclaringSyntaxReferences.Length > 0 && local.DeclaringSyntaxReferences[0].Span.Start < position;
-
-    private static bool Reachable(ISymbol member, SemanticModel model, int position) =>
-        member.IsStatic || model.GetEnclosingSymbol(position)?.ContainingType is not { TypeKind: TypeKind.Struct };
 
     private static string FormName(string name) =>
         name.Length == 0 || char.IsUpper(name[0]) ? name : char.ToUpperInvariant(name[0]) + name.Substring(1);
