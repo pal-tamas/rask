@@ -1,4 +1,4 @@
-# Rask diagnostics (RASK001–RASK151, RASK165–RASK169, RASK171–RASK199, RASK201–RASK203, RASK205, RASK207–RASK215, RASK227–RASK230, RASK238–RASK245, RASK260–RASK269, RASK295–RASK304, RASK308–RASK309, RASK316–RASK327, RASK331–RASK336, RASK349–RASK350, RASK362, RASK364, RASK367, RASK369–RASK372, RASK374)
+# Rask diagnostics (RASK001–RASK151, RASK165–RASK169, RASK171–RASK199, RASK201–RASK203, RASK205, RASK207–RASK215, RASK227–RASK230, RASK238–RASK245, RASK260–RASK269, RASK295–RASK304, RASK308–RASK309, RASK316–RASK327, RASK331–RASK336, RASK349–RASK350, RASK362, RASK364, RASK367, RASK369–RASK374)
 
 Every Rask diagnostic, what triggers it, and how to fix it. Errors block the build; warnings don't
 but flag a real problem; the hidden ones are informational, surfaced only as an IDE suggestion.
@@ -76,6 +76,7 @@ Some diagnostics ship an **IDE quick-fix** (the lightbulb / `Ctrl`+`.`):
 | **RASK370** | `IValidatableObject` → `IRules`, `Validate(ValidationContext)` → `public async IAsyncEnumerable<Problem> Rules()` (on an aggregate or entity: `protected override … Saving()`), `new ValidationResult("…", [nameof(X)])` → `Problem.At(X, "…")` (Fix all supported) |
 | **CS0117** on `X.MayY` | the generated `MayY` is gone: writes `await Current.IsAuthorized<X>(nameof(X.Y))` where an `await` can be written (Fix all supported) |
 | **RASK372** | rewrites `builder.Services.AddRask(…)` as `builder.AddRask(…)`, every argument kept |
+| **RASK373** | says the refusal in one line: `if (closed) throw new PeriodClosed();` → `Conflict.When(closed, Texts.Closed);`, `if (lastDay < firstDay) throw new EndsBeforeStart();` → `UnprocessableContent.When(lastDay < firstDay, () => lastDay, Texts.EndsBeforeStart);`, and deletes the class (its file too, when nothing else is left in it) once nothing uses it (Fix all: document, project, solution) |
 
 These are delivered by `Rask.Generators.CodeFixes`, packed alongside the analyzers in the
 `Rask.Server` / `Rask.Wasm` packages — no extra reference needed.
@@ -301,6 +302,7 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK370](#rask370) | Error · quick-fix | `IValidatableObject`, which Rask no longer asks |
 | [RASK371](#rask371) | Error | The app's own classes ask for each other |
 | [RASK372](#rask372) | Warning · quick-fix | `AddRask` on the host builder's `Services` |
+| [RASK373](#rask373) | Info · quick-fix | A refusal class that says nothing but its sentence |
 | [RASK374](#rask374) | Error | A tenant scope can outlive the work it was opened for |
 
 **Retired, never recycled:** RASK005, RASK025, RASK027, RASK030, RASK032, RASK034, RASK042, RASK046, RASK047, RASK048,
@@ -6209,3 +6211,43 @@ payload and an endpoint, each problem under the member it names — or, on an ag
 `protected override async IAsyncEnumerable<Problem> Saving()`), and each `yield return new ValidationResult("…",
 [nameof(X)])` becomes `Problem.At(X, "…")`, one naming no member `Problem.Whole("…")`; a result naming several members
 is left as written. `using Rask.Values;` is added where it is missing. Fix all supported.
+
+## RASK373
+
+**A refusal class that says nothing but its sentence** · Info (Warning under `<RaskStrict>`) · quick-fix
+
+`if (cond) throw new X();` where `X` is a refusal of the app's own that carries nothing but its sentence. One line says the
+same, with no class to name: `Conflict.When(cond, sentence)` refuses the request as a whole (`409`, a toast, the form's
+own message), `UnprocessableContent.When(cond, () => field, sentence)` refuses it under one field (`422`, the message
+under that input) — [refusing in one line](domain.md#refusing-in-one-line-conflictwhen-and-unprocessablecontentwhen).
+
+```csharp
+public sealed class PeriodClosed : Conflict
+{
+    public override string Sentence => Texts.Closed;
+}
+
+public sealed class EndsBeforeStart() : UnprocessableContent([new FieldFailure(Texts.EndsBeforeStart, [nameof(LastDay)])])
+{
+    public override string Sentence => Texts.EndsBeforeStart;
+}
+
+if (Closed) throw new PeriodClosed();                                                  // ℹ RASK373
+Conflict.When(Closed, Texts.Closed);                                                   // ✓
+
+if (lastDay < firstDay) throw new EndsBeforeStart();                                   // ℹ RASK373
+UnprocessableContent.When(lastDay < firstDay, () => lastDay, Texts.EndsBeforeStart);   // ✓ under LastDay
+```
+
+Reported for exactly those two shapes of `X` — sealed, no member but `public override string Sentence => S;`, `S` a
+string literal or a static member the throw site may read; the field one with no parameter and one `FieldFailure` saying
+the same `S` under one field — and only where the field has a name at the throw site that the form names it by (a
+parameter or local `lastDay`, or a member `LastDay`, is the field `LastDay`). Not reported: an `if` with an `else`; a
+condition that declares a variable (`x is Foo f`, `out var n`), which only the `throw` leaves assigned after the `if`; a
+class the compilation uses as a type — a `catch (X)`, a `typeof(X)`, an `is X`, a test's `Assert.Throws<X>` — which the
+call would no longer throw. A `null` check still narrows after the call: both are `[DoesNotReturnIf(true)]`.
+
+**Fix:** call it (**quick-fix available**, Fix all over a document, a project or the solution). The class is deleted once
+nothing uses it — its file too when nothing else is left in it, and a `using` of a namespace it leaves empty — and kept
+while another use still creates it (`x ?? throw new X()`). No fix is offered for a class another project of the solution
+asks by its type: assert the sentence there (`Assert.Equal(Texts.Closed, refusal.Sentence)`), then fix.

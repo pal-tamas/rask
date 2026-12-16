@@ -80,7 +80,7 @@ public sealed partial class HeroCode : Component
     private static readonly HashSet<string> Types = new(StringComparer.Ordinal)
     {
         "Product", "ProductId", "ProductName", "UnitPrice", "Text", "Number", "Aggregate", "Guid",
-        "IHasTimestamps", "IVersioned", "IDeletable", "KeepsItsPrice", "Conflict", "PriceForm", "Component", "Form", "Ui",
+        "IHasTimestamps", "IVersioned", "IDeletable", "Conflict", "PriceForm", "Component", "Form", "Ui",
         "ProductTests", "Fact", "Task", "TestDatabase", "Assert",
     };
 
@@ -103,6 +103,10 @@ public sealed partial class HeroCode : Component
         public sealed class Product
             : Aggregate<ProductId>, IHasTimestamps, IVersioned, IDeletable
         {
+            // A refusal says its sentence, with its HTTP kind (409).
+            public const string KeepsItsPrice =
+                "A discontinued product keeps its price.";
+
             public ProductName Name { get; private set; }
             public UnitPrice Price { get; private set; }
             public bool Discontinued { get; private set; }
@@ -113,18 +117,11 @@ public sealed partial class HeroCode : Component
 
             public void Reprice(UnitPrice price)
             {
-                if (Discontinued) throw new KeepsItsPrice();
+                Conflict.When(Discontinued, KeepsItsPrice);
                 Price = price;
             }
 
             public void Discontinue() => Discontinued = true;
-        }
-
-        // A refusal is a type: its sentence, and its HTTP kind (409).
-        public sealed class KeepsItsPrice : Conflict
-        {
-            public override string Sentence =>
-                "A discontinued product keeps its price.";
         }
         """,
         """
@@ -156,8 +153,10 @@ public sealed partial class HeroCode : Component
                 await product.Save();
 
                 var cheaper = UnitPrice.Create(5m);
-                await Assert.ThrowsAsync<KeepsItsPrice>(() =>
+                var refusal = await Assert.ThrowsAnyAsync<Conflict>(() =>
                     Product.Reprice(product, cheaper));
+
+                Assert.Equal(Product.KeepsItsPrice, refusal.Sentence);
             }
         }
         """,

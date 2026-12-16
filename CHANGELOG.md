@@ -265,6 +265,18 @@ them until tagged releases begin.
 - **Rask.Ui's editor engine follows upstream: the tree re-resolved.** `ui-editor.js` grows by 235 bytes (455329 -> 455564), within the 2048 bytes the owner lets it grow unattended (`maxGrowthBytes`, `scripts/upstream/followers.json`).
 
 ### Added
+- **A refusal in one line: `Conflict.When` and `UnprocessableContent.When`, with RASK373 and its quick-fix** (Rask.Core,
+  Rask.Batteries.Generators, Rask.Generators.CodeFixes). `Conflict.When(closed, Texts.Closed);` refuses the request as a
+  whole while the condition holds (409, the form's own message, a toast) and lets the step go on otherwise;
+  `UnprocessableContent.When(lastDay < firstDay, () => lastDay, Texts.EndsBeforeStart);` refuses it under the field the
+  lambda names (422 with `errors` under `LastDay`, the message under that input), named as `Problem.At` names one. Both are
+  `[DoesNotReturnIf(true)]`, so a null check narrows after the call; a blank sentence is an `ArgumentException`. RASK373
+  (Info; a warning under `<RaskStrict>`) points at `if (cond) throw new X();` over a sealed `Conflict` whose only member is
+  `Sentence => S`, or a parameterless `UnprocessableContent([new FieldFailure(S, [F])])` saying the same `S`, and its
+  quick-fix writes the call and deletes `X` once nothing uses it — its file too when nothing else is left, and a `using`
+  of a namespace it leaves empty; Fix all works over a document, a project or the solution. A class caught or asserted by
+  its type (`catch (X)`, `Assert.Throws<X>`) is not rewritten ([domain.md](docs/domain.md#refusing-in-one-line-conflictwhen-and-unprocessablecontentwhen),
+  [RASK373](docs/diagnostics.md#rask373)).
 - **`rask db restore --remote [--at <time>]` on PostgreSQL** (Rask.Cli). It restores from the box's own backups: the
   newest base backup that ended before the moment, replayed through the archived WAL. The WAL written so far is closed
   and archived first, so the moment just past is in it. The replay runs in a throwaway container of the server's own
