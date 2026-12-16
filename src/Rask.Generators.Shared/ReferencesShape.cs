@@ -23,8 +23,8 @@ internal static class ReferencesShape
     /// <summary>The suffix of the column's name: <c>Vehicle</c> → <c>VehicleId</c>.</summary>
     public const string KeySuffix = "Id";
 
-    /// <summary>The end of the name of the file a reference's registration is generated into: <c>Shop.Contract.References.g.cs</c>.</summary>
-    public const string GeneratedFileSuffix = ".References.g.cs";
+    /// <summary>The end of the name of the file a reference's registration is generated into: <c>Shop.Contract.Referencing.g.cs</c>.</summary>
+    public const string GeneratedFileSuffix = ".Referencing.g.cs";
 
     /// <summary>The aggregate (or child of one) <paramref name="type" /> refers to — <c>Vehicle</c> of <c>References&lt;Vehicle&gt;?</c> — or null for another type.</summary>
     public static INamedTypeSymbol? TargetOf(ITypeSymbol type) =>
