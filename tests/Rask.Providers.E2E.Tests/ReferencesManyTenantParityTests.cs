@@ -107,7 +107,7 @@ public abstract class ReferencesManyTenantParityTests(ProviderLeg leg) : ParityT
         using (TenantInFlight.Use(Acme))
         {
             var liner = await read.Set<TenantLiner>().Include("__CallsRows").SingleAsync(l => l.Id == id, Ct);
-            Assert.Equal([east, south].Order(), liner.Calls.Select(static held => (Guid)held.Key!).Order());
+            Assert.Equal(new Guid[] { east, south }.Order(), liner.Calls.Select(static held => (Guid)held.Key!).Order());
         }
 
         using (TenantInFlight.Use(Globex))
