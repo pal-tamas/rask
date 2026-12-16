@@ -106,10 +106,9 @@ public class RequestGeneratorTests
             .Replace("public static class Page", "public static class Unused", StringComparison.Ordinal)
             .Replace("Galleon.CreateRequest made = new() { Name = \"Hind\", Guns = 4 };", "", StringComparison.Ordinal));
 
-        var forms = run.GeneratedSource("Shop.Galleon.OperationForms");
+        var generated = run.HasGeneratedSource("Shop.Galleon.OperationForms");
 
-        Assert.DoesNotContain("CreateRequest", forms, StringComparison.Ordinal);
-        Assert.DoesNotContain("partial class Galleon", forms, StringComparison.Ordinal);
+        Assert.False(generated);
     }
 
     [Fact]

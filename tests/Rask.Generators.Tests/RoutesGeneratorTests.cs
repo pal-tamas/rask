@@ -490,7 +490,7 @@ public class RoutesGeneratorTests
     }
 
     [Fact]
-    public void A_page_whose_own_code_draws_an_aggregates_editor_answers_its_new_and_edit_addresses_after_its_own()
+    public void A_page_whose_own_code_calls_an_aggregates_static_Editor_answers_only_its_own_addresses()
     {
         var src = """
                   using Rask.Core;
@@ -508,11 +508,9 @@ public class RoutesGeneratorTests
         var run = GeneratorDriverFixture.RunRoutes(src);
         var output = run.GeneratedSource("__RaskRoutesRegistry.g.cs");
 
-        var own = output.IndexOf("new(typeof(global::Demo.TagsPage), \"/tags\", null)", StringComparison.Ordinal);
-        var created = output.IndexOf("new(typeof(global::Demo.TagsPage), \"/tags/new\", null)", StringComparison.Ordinal);
-        var edited = output.IndexOf("new(typeof(global::Demo.TagsPage), \"/tags/{EditorId}/edit\", null)", StringComparison.Ordinal);
-        Assert.True(own >= 0 && created > own && edited > created, output);
-        Assert.DoesNotContain("/notes/new", output, StringComparison.Ordinal);
+        Assert.Contains("new(typeof(global::Demo.TagsPage), \"/tags\", null)", output, StringComparison.Ordinal);
+        Assert.DoesNotContain("/tags/new", output, StringComparison.Ordinal);
+        Assert.DoesNotContain("EditorId", output, StringComparison.Ordinal);
     }
 
     [Fact]

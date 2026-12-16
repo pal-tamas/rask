@@ -136,52 +136,15 @@ public class AccountEntriesGeneratorTests
     }
 
     [Fact]
-    public void The_user_gets_an_editor_over_its_name_its_password_and_its_own_members_saved_through_its_account_entries()
+    public void The_user_gets_its_account_entries_and_no_form_model_of_its_own()
     {
-        var run = RunWithEditor(Shop + OperationGeneratorTests.EditorKit);
+        var run = RunWithValues(Shop);
 
-        var forms = run.GeneratedSource("Shop.User.OperationForms");
+        var forms = run.HasGeneratedSource("Shop.User.OperationForms");
 
         Assert.Empty(run.GeneratedCompileErrors());
-        Assert.Contains("public sealed class UserInput", forms, StringComparison.Ordinal);
-        Assert.Contains("public string Name { get; set; } = \"\";", forms, StringComparison.Ordinal);
-        Assert.Contains("public string Password { get; set; } = \"\";", forms, StringComparison.Ordinal);
-        Assert.Contains("public string FullName { get; set; }", forms, StringComparison.Ordinal);
-        Assert.Contains("Name = aggregate.Email", forms, StringComparison.Ordinal);
-        Assert.Contains("public static global::Rask.UiAggregateEditor<global::Shop.User, global::System.Guid, UserInput> Editor(", forms, StringComparison.Ordinal);
-        Assert.Contains("UserOperationForms.For(default(global::Rask.Core.RaskSeed_Form), global::Shop.User.Create)", forms, StringComparison.Ordinal);
-        Assert.Contains("UserOperationForms.For(default(global::Rask.Core.RaskSeed_Form), global::Shop.User.Update, id)", forms, StringComparison.Ordinal);
-        Assert.Contains("static (id, cancellationToken) => global::Shop.User.Delete(id, cancellationToken),", forms, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void An_editor_of_a_user_that_signs_in_with_a_name_starts_an_update_from_that_name_and_labels_it_as_the_member()
-    {
-        var run = RunWithEditor("""
-            using System;
-            using System.ComponentModel.DataAnnotations;
-            using Rask.Data;
-            using Rask.Values;
-
-            namespace Shop
-            {
-                public sealed partial record Username(string Value) : Text(Value, MaxLength: 100);
-
-                public sealed partial class User : Aggregate<string>, IUser
-                {
-                    [Display(Name = "Felhasználónév")]
-                    [Rask.Auth.SignInName]
-                    public Username Username { get; private set; } = null!;
-                }
-            }
-            """ + OperationGeneratorTests.EditorKit);
-
-        var forms = run.GeneratedSource("Shop.User.OperationForms");
-
-        Assert.Empty(run.GeneratedCompileErrors());
-        Assert.Contains("Felhasználónév", forms, StringComparison.Ordinal);
-        Assert.Contains("Name = (aggregate.Username", forms, StringComparison.Ordinal);
-        Assert.DoesNotContain("UserRequest", forms, StringComparison.Ordinal);
+        Assert.False(forms);
+        Assert.Contains("AccountEntries.Create<", run.GeneratedSource("Shop.User.Operations"), StringComparison.Ordinal);
     }
 
     // As an app builds: the entries, the account the user is given, and the generated writes beside them.
@@ -192,8 +155,8 @@ public class AccountEntriesGeneratorTests
             "Rask.Data", "Rask.Wire", "Rask.Cqrs", "Rask.Core", "Rask.Auth",
             "Microsoft.EntityFrameworkCore", "Microsoft.EntityFrameworkCore.Relational");
 
-    // The same with Rask.Ui's editor and the value objects' factories, as an app with forms builds.
-    private static GeneratorRun RunWithEditor(string source) =>
+    // The same with the value objects' factories, as an app with value objects builds.
+    private static GeneratorRun RunWithValues(string source) =>
         GeneratorHarness.Run(
             source,
             [new OperationGenerator(), new AuthUserGenerator(), new ModelInputGenerator(), new ValueObjectFactoryGenerator()],

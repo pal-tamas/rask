@@ -6,8 +6,8 @@ namespace Rask.Batteries.Generators.Tests;
 /// <summary>RASK138, RASK173 and RASK351: an aggregate's writes carry the CRUD names, and its create is a public opener.</summary>
 public class CrudNamesAnalyzerTests
 {
-    // An aggregate with the members given, its generated factory entry written by hand, and a form that takes it.
-    private static string Source(string traits, string members, string form = "") => $$"""
+    // An aggregate with the members given, and its generated factory entry written by hand.
+    private static string Source(string traits, string members) => $$"""
         using System;
         using System.CodeDom.Compiler;
         using System.Threading;
@@ -27,14 +27,6 @@ public class CrudNamesAnalyzerTests
                 [GeneratedCode("Rask.Operations", "1")]
                 public static Task<Guid> Register(string note, CancellationToken cancellationToken = default) => Task.FromResult(Guid.Empty);
             }
-        }
-        public static class Form
-        {
-            public static int For(Func<string, CancellationToken, Task<Guid>> operation) => 0;
-        }
-        public static class Page
-        {
-            public static int Run() => {{(form.Length == 0 ? "0" : form)}};
         }
         """;
 
@@ -60,23 +52,11 @@ public class CrudNamesAnalyzerTests
         Assert.Equal(DiagnosticSeverity.Info, diagnostic.Severity);
         Assert.Equal("Change", diagnostic.Flagged());
         Assert.Equal("Update", diagnostic.Properties[CrudNamesAnalyzer.NewNameProperty]);
-        Assert.Contains("'Supply.Change' is the main edit a form makes — name it 'Update'", diagnostic.GetMessage(), StringComparison.Ordinal);
+        Assert.Contains("'Supply.Change' is the main edit — name it 'Update'", diagnostic.GetMessage(), StringComparison.Ordinal);
     }
 
     [Fact]
-    public async Task A_factory_a_form_takes_under_another_name_is_RASK138_renamed_to_Create()
-    {
-        var diagnostics = await Analyze(Source(
-            "", "public static Task<Supply> Register(string note) => Create<Supply>(() => new Supply { Note = note });", "Form.For(Supply.Register)"));
-
-        var diagnostic = Assert.Single(diagnostics, static d => d.Id == "RASK138");
-        Assert.Equal("Supply.Register", diagnostic.Flagged());
-        Assert.Equal("Register", diagnostic.Properties[CrudNamesAnalyzer.OldNameProperty]);
-        Assert.Equal("Create", diagnostic.Properties[CrudNamesAnalyzer.NewNameProperty]);
-    }
-
-    [Fact]
-    public async Task A_factory_no_form_takes_keeps_its_name()
+    public async Task A_factory_under_another_name_than_Create_keeps_its_name()
     {
         var diagnostics = await Analyze(Source("", "public static Task<Supply> Register(string note) => Create<Supply>(() => new Supply { Note = note });"));
 

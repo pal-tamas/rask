@@ -13,7 +13,7 @@ public sealed partial class OperationGenerator
     /// <param name="Type">What it is: the parameter's or the member's type.</param>
     /// <param name="Optional">Whether it may be null.</param>
     /// <param name="Annotated">What its attributes are read off: the parameter, or the property it was made from.</param>
-    /// <param name="Operation">The operation it is given to, which names the form's model (<c>SupplyCreateInput</c>).</param>
+    /// <param name="Operation">The operation it is given to, which names its request (<c>Supply.CreateRequest</c>).</param>
     private sealed record EntryValue(string Name, ITypeSymbol Type, bool Optional, ISymbol Annotated, string Operation)
     {
         /// <summary>The C# of the type the entry declares it as: the symbol's, or a generated row list's.</summary>

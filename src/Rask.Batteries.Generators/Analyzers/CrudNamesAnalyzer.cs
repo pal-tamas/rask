@@ -3,7 +3,6 @@ using System.Collections.Immutable;
 using System.Linq;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Diagnostics;
-using Microsoft.CodeAnalysis.Operations;
 using Rask.Generators.Shared;
 
 namespace Rask.Batteries.Generators.Analyzers;
@@ -14,8 +13,7 @@ namespace Rask.Batteries.Generators.Analyzers;
 /// </summary>
 /// <remarks>
 ///     <list type="bullet">
-///         <item>RASK138 — a form's write named otherwise: a factory a form takes named other than <c>Create</c>, or the main
-///         edit named <c>Change</c>.</item>
+///         <item>RASK138 — the main edit named <c>Change</c> where it writes no <c>Update</c>.</item>
 ///         <item>RASK173 — a static method the caller can see that hands back the aggregate without going through the base
 ///         <c>Create</c>, so unsaved.</item>
 ///         <item>RASK351 — a private factory, which is no entry any more: the public opener is (one id with the retired
@@ -31,21 +29,19 @@ public sealed class CrudNamesAnalyzer : DiagnosticAnalyzer
     /// <summary>The name RASK138's fix renames from.</summary>
     public const string OldNameProperty = "OldName";
 
-    internal const string CreateName = "Create";
     internal const string UpdateName = "Update";
     internal const string ChangeName = "Change";
 
     internal static readonly DiagnosticDescriptor Rask138 = new(
         "RASK138",
-        "A form's write is not named Create or Update",
-        "'{0}.{1}' is the {2} a form makes — name it '{3}', as Rails and Laravel do",
+        "An aggregate's main edit is not named Update",
+        "'{0}.{1}' is the {2} — name it '{3}', as Rails and Laravel do",
         DiagnosticHelp.Category,
         DiagnosticSeverity.Info,
         isEnabledByDefault: true,
-        description: "An aggregate's writes carry the CRUD names: the factory a form fills is Create, the main edit Update, "
-                     + "the removal Delete. A factory a Form.For takes under another name (Register, For, New) and a main "
-                     + "edit named Change are renamed by the quick-fix — the method, its entries and every call, Form.For "
-                     + "included. A suggestion everywhere else; an error under <RaskStrict>.",
+        description: "An aggregate's writes carry the CRUD names: the factory is Create, the main edit Update, the removal "
+                     + "Delete. A main edit named Change is renamed by the quick-fix — the method, its entries and every "
+                     + "call. A suggestion everywhere else; an error under <RaskStrict>.",
         helpLinkUri: DiagnosticHelp.Link("RASK138"));
 
     /// <inheritdoc />
@@ -58,7 +54,6 @@ public sealed class CrudNamesAnalyzer : DiagnosticAnalyzer
         context.EnableConcurrentExecution();
         context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
         context.RegisterSymbolAction(AnalyzeAggregate, SymbolKind.NamedType);
-        context.RegisterOperationAction(AnalyzeFormFactory, OperationKind.MethodReference);
     }
 
     /// <summary>Whether <paramref name="type" /> gets operation entries: a writable aggregate root, not plumbing.</summary>
@@ -118,48 +113,6 @@ public sealed class CrudNamesAnalyzer : DiagnosticAnalyzer
                 Microsoft.CodeAnalysis.CSharp.Syntax.MemberAccessExpressionSyntax member => string.Equals(member.Name.Identifier.ValueText, factory.Name, StringComparison.Ordinal),
                 _ => false,
             } && !factory.DeclaringSyntaxReferences.Any(d => d.Span.Contains(call.Span) && d.SyntaxTree == call.SyntaxTree)));
-
-    // `Form.For(Supply.Register)`: a factory's entry handed to a form under a name other than Create.
-    private static void AnalyzeFormFactory(OperationAnalysisContext context)
-    {
-        var reference = (IMethodReferenceOperation)context.Operation;
-        if (reference.Method is not { Name: var name } entry ||
-            string.Equals(name, CreateName, StringComparison.Ordinal) ||
-            OperationEntries.AggregateOf(entry) is not { } aggregate ||
-            !IsFormArgument(reference))
-        {
-            return;
-        }
-
-        var factories = aggregate.GetMembers(name).OfType<IMethodSymbol>().Where(m => OperationGenerator.IsFactory(m, aggregate)).ToList();
-        if (factories.Count == 0 ||
-            aggregate.GetMembers(CreateName).OfType<IMethodSymbol>().Any(m => OperationGenerator.IsFactory(m, aggregate)))
-        {
-            return;
-        }
-
-        context.ReportDiagnostic(Diagnostic.Create(
-            Rask138, reference.Syntax.GetLocation(), Renaming(name, CreateName), aggregate.Name, name, "factory", CreateName));
-    }
-
-    // The method group is an argument of a `For(…)`: what a form is made over.
-    private static bool IsFormArgument(IOperation reference)
-    {
-        for (var current = reference.Parent; current is not null; current = current.Parent)
-        {
-            if (current is IInvocationOperation { TargetMethod.Name: "For" })
-            {
-                return true;
-            }
-
-            if (current is not (IDelegateCreationOperation or IConversionOperation or IArgumentOperation))
-            {
-                return false;
-            }
-        }
-
-        return false;
-    }
 
     private static ImmutableDictionary<string, string?> Renaming(string from, string to) =>
         ImmutableDictionary<string, string?>.Empty.Add(OldNameProperty, from).Add(NewNameProperty, to);
