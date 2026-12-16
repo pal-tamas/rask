@@ -1,4 +1,3 @@
-using System.ComponentModel.DataAnnotations;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Hosting;
 using Rask.Core;
@@ -41,8 +40,10 @@ public sealed partial class DataPage(NotesReady ready) : Component
 
 public sealed class Note : Aggregate<Guid>, IHasTimestamps, IVersioned
 {
-    [MaxLength(120)]
     public string Title { get; private set; } = "";
+
+    public static void Configure(Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<Note> builder) =>
+        builder.Property(n => n.Title).HasMaxLength(120);
 
 #pragma warning disable S1144 // reached by its generated entry Note.Create(…) through an [UnsafeAccessor], which Sonar does not see
     private static Note Create(NoteTitle title) => new() { Title = title.Value };

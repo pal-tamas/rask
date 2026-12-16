@@ -318,7 +318,7 @@ Period = RefundPeriod.Create(from, to, nameof(Period));            // From ≤ T
 Seven bases are a `Text` that also knows what kind of text it holds — its format rule and the input it is typed into.
 Each takes `Text`'s arguments (`MaxLength`, `MinLength`, `Message`, `Trim`, `Upper`, `Lower`, `Required`; `Password` and
 `Multiline` a `Pattern` too), is made, stored and asked exactly as a `Text`, and gives the control bound to it in a
-[form over an entry](#forms-over-an-aggregates-entries) what the matching DataAnnotations attribute would give a plain `string`:
+[form over an entry](#forms-over-an-aggregates-entries) its input type, autocomplete and keyboard:
 
 ```csharp
 public sealed partial record ContactEmail(string Value) : Email(Value, MaxLength: 200);
@@ -331,15 +331,18 @@ public sealed partial record Remark(string Value) : Multiline(Value, MaxLength: 
 Ui.Field.Bind(() => m.Email)    // <input type="email" maxlength="200" autocomplete="email">, the email rule on change, on submit, on save
 ```
 
-| Base | Its rule | Column | A bound control | Attribute path |
+| Base | Its rule | Column | A bound control | Replaces |
 |---|---|---|---|---|
-| `Email` | `[EmailAddress]`'s own check: one `@`, neither first nor last | 254 unless declared | `type="email"`, `autocomplete="email"` | `[EmailAddress]` |
-| `Phone` | `[Phone]`'s own check | 32 unless declared | `type="tel"`, `inputmode="tel"`, `autocomplete="tel"` | `[Phone]` |
-| `Url` | an absolute `http` or `https` address (`[Url]` also lets `ftp` and anything that only starts like one through) | 2048 unless declared | `type="url"` | `[Url]` |
+| `Email` | one `@`, neither first nor last | 254 unless declared | `type="email"`, `autocomplete="email"` | `[EmailAddress]` |
+| `Phone` | a telephone number's characters | 32 unless declared | `type="tel"`, `inputmode="tel"`, `autocomplete="tel"` | `[Phone]` |
+| `Url` | an absolute `http` or `https` address | 2048 unless declared | `type="url"` | `[Url]` |
 | `Password` | its lengths, its pattern and its `Rules()`; not trimmed unless `Trim: true` | — never stored | `type="password"`, `autocomplete="current-password"` (`New: true`: `"new-password"`), its value never written by the server | `[DataType(DataType.Password)]` |
-| `Multiline` | as `Text` | as declared | `Ui.Field.Bind` draws a `Ui.Textarea` | `[DataType(DataType.MultilineText)]`, `[UIHint("MultilineText")]` |
+| `Multiline` | as `Text` | as declared | `Ui.Field.Bind` draws a `Ui.Textarea` | `[DataType(DataType.MultilineText)]` |
 | `TaxNumber` | an EU-27 tax number's form and check digits ([below](#tax-numbers-taxnumber)) | 16 | drawn in capitals, no `maxlength` (separators may be typed) | — |
 | `Iban` | an IBAN's country form and check digits; in Hungary a GIRO number too ([below](#bank-accounts-iban)) | 34 | drawn in capitals, no `maxlength` (spaces may be typed) | — |
+
+The attributes in the last column are no longer asked by Rask: one left on a property is
+[RASK369](diagnostics.md#rask369), and its quick-fix declares the value object.
 
 The two paths give the identical `FieldShape` (`Input`, `AutoComplete`, `InputMode`, `Hint`, the lengths), so a
 control cannot tell them apart; the value-object path also checks the rule wherever the value is made — a command,
@@ -586,12 +589,10 @@ a `Moment` is [its instant](#moment-and-day).
 constants included (`Text(Value, MaxLength: Limits.Name)`), and without building an instance: a `Text(Value,
 MaxLength: 1000)` is `HasMaxLength(1000)`, a `Number(Value, Scale: 2, Precision: 9)` is `HasPrecision(9, 2)` (a
 scale alone keeps EF Core's precision of 18). A one-value record is one column; a `Range` or `Value` record is a
-complex type, one column per member. An attribute on the property — `[MaxLength]`, `[StringLength]`,
-`[Precision]` — is the app's word for that one column and wins over the value object's, and the entity's own
-`Configure` runs after both and has the last word. [RASK128](diagnostics.md#rask128) warns when either gives the
-column a length or precision other than the value object's, since a value the rule accepts would then not fit.
-Every save asks the attribute like any other (`[Required]` included, which also makes the column `NOT NULL`), so a
-form's dry run and every entry ask it beside the value object's rule: the tighter of the two refuses.
+complex type, one column per member. EF's `[Precision]` on the property is the app's word for that one column and
+wins over the value object's, and the entity's own `Configure` runs after both and has the last word.
+[RASK128](diagnostics.md#rask128) warns when either gives the column a length or precision other than the value
+object's, since a value the rule accepts would then not fit.
 
 **Say the size once, in the value object.** A `HasMaxLength(100)` or `HasPrecision(18, 4)` in `Configure` for a value
 object that declares none is [RASK169](diagnostics.md#rask169): its quick fix writes `MaxLength: 100` (or `Precision:
@@ -2146,16 +2147,16 @@ that declares **no factory** gets a `Create`, and one that says **`IUpdatable`**
 ```csharp
 public sealed class Truck : Aggregate<TruckId>, IVersioned, IUpdatable, IDeletable
 {
-    [Required, StringLength(20)] public string Plate { get; private set; } = "";
+    public Plate Plate { get; private set; } = null!;     // record Plate(string Value) : Text(Value, MaxLength: 20)
     public int Axles { get; }
     public string? Note { get; private set; }
     public BelongsTo<Depot>? Depot { get; private set; }
     public HasMany<Wheel> Wheels { get; } = [];
 }
 
-var truck = await Truck.Create("ABC-123", 3, note: "spare", depot: depotId, wheels: [new WheelRow(Pressure: 2.4m)]);
-await Truck.Update(truck.Id, truck.Version, "ABC-124", 3, wheels: [new WheelRow(2.6m, Id: wheelId)]);
-var draft = Truck.New("XYZ-1", 2);                      // the generated Create, nothing saved
+var truck = await Truck.Create(Plate.Create("ABC-123"), 3, note: "spare", depot: depotId, wheels: [new WheelRow(Pressure: 2.4m)]);
+await Truck.Update(truck.Id, truck.Version, Plate.Create("ABC-124"), 3, wheels: [new WheelRow(2.6m, Id: wheelId)]);
+var draft = Truck.New(Plate.Create("XYZ-1"), 2);                      // the generated Create, nothing saved
 ```
 
 - **One parameter per stored property** — a `{ get; }` or `{ get; private set; }` one, in declaration order: one that
@@ -2182,7 +2183,7 @@ var draft = Truck.New("XYZ-1", 2);                      // the generated Create,
   a `string`, or an integer `Configure` says is never generated — is the create's first parameter, `id`.
 - **The update is the whole state**, as a form posts it: an optional value left out is written `null`. To change one
   thing from code, write the step that says so.
-- **Every rule is asked** as for a written one — the value objects as they are made, the attributes, `Saving()` and `Creating()`, the
+- **Every rule is asked** as for a written one — the value objects as they are made, the bare columns' limits, `Saving()` and `Creating()`, the
   store's rules — and a refusal is under the parameter's field. Who may run it is the aggregate's `[Authorize]`, or
   one on `Creating()` / `Updating()`, as there is no method of its own to carry it.
 - **What a default cannot set, it does not guess at**: an aggregate holding a secret, a child collection that is no
@@ -2285,7 +2286,7 @@ if (await Current.IsAuthorized(supply, nameof(Supply.SetOpening))) { … }   // 
   the concurrency refusal. So a step must be pure: it changes its own aggregate and calls nothing outside it
   ([optimistic concurrency](data.md#a-stale-save-says-why-when-the-step-itself-would-refuse)).
 - **Tried, not done: `Supply.DryRunUpdate(id, version, …)`** (hidden; a factory's is `DryRunCreate(…)`) runs the
-  operation on a fresh copy of the aggregate and asks the rules a save would — the changed properties' attributes,
+  operation on a fresh copy of the aggregate and asks the rules a save would — the changed bare columns' limits,
   `Saving()`, a `Conflict` or `NotFound` the method throws, a stale version — and hands back every `FieldFailure` under the field it
   names, empty when it would go through. It asks what only the store would refuse too, as queries and never as a
   write: each unique value a new or changed column touches (one query per rule, none for a column the
@@ -2522,7 +2523,7 @@ writes what changed since — it never reads the row again.
   whole-form `Stale` (a `Conflict`, 409). So is a save whose row, or a changed child's, has been deleted outright: nothing is
   silently re-inserted. An aggregate with no `Version` that says `ISoftDeletes` is asked first whether its row is
   still there (by its key alone — one small SELECT), and is `NotFound` when it is not.
-- **The domain is asked first** — the changed properties' attributes, `Saving()`, `Creating()`, `Updating(changed)`, `Deleting()` — and a save
+- **The domain is asked first** — the changed bare columns' limits, `Saving()`, `Creating()`, `Updating(changed)`, `Deleting()` — and a save
   it refuses is an `UnprocessableContent` (`Saving()`, `Creating()`, `Updating(changed)`) or an `InUse` (`Deleting()`) with nothing written, stamped or versioned
   ([what every save asks](#what-every-save-asks)).
 - **The interceptors run** as for any write: times stamped, `Version` bumped, tenant checked, domain events
@@ -2555,7 +2556,7 @@ public sealed class Voyage : Aggregate<Guid>, IVersioned, IDeletable
 {
     private readonly List<Leg> _legs = [];
 
-    [Required, StringLength(80)] public string Title { get; private set; } = "";   // a DataAnnotations rule
+    public string Title { get; private set; } = "";      // a bare column: HasMaxLength(80) in Configure
     public bool Sealed { get; private set; }
     public IReadOnlyCollection<Leg> Legs => _legs;
 
@@ -2586,15 +2587,14 @@ public sealed class Voyage : Aggregate<Guid>, IVersioned, IDeletable
 
 For every row the save adds or changes, in this order:
 
-1. **The validation attributes of its properties** — every one on a new row, but on a stored row only the properties
-   this save changes. A row stored before a rule was tightened still opens, and still saves for another field; the
-   rule is asked again once that field is touched. A one-value value object is checked by the value it holds, as its
-   form field is.
-   The rules it states in code — a FluentValidation `RuleFor` in its own `static void Rules(InlineValidator<T> rules)`
-   or in an `AbstractValidator<T>` class ([forms validation](forms-validation.md#rules-inside-the-type)) — are asked the
-   same way, `MustAsync` included: every rule of a new row, only the changed members' of a stored one.
-2. **Its type's attributes, and `IValidatableObject` / `IAsyncValidatableObject`** when it implements one.
-3. **Its hooks** — `Saving()` first, always; then `Creating()` when the save inserts the row, or `Updating(changed)`
+1. **Its bare columns** — a `string` or a `decimal` property with no value object around it, against what `Configure`
+   says of its column: longer than `HasMaxLength(n)` is `Rules.TooLong(n)`, more digits before the point than
+   `HasPrecision(p, s)` leaves is *"Enter at most p digits, s of them after the decimal point."*, and `null` in a NOT
+   NULL text column is `Rules.Required`, each under the field. Every column of a new row, but of a stored row only the
+   columns this save changes: a row stored before a limit was tightened still opens, and still saves for another
+   field. Digits past the scale are not refused; the database rounds them as it stores. A value object's column is its
+   value object's to say: it refused a bad value as it was made, so the save does not ask it again.
+2. **Its hooks** — `Saving()` first, always; then `Creating()` when the save inserts the row, or `Updating(changed)`
    when it changes a stored one. The root's whenever anything in the aggregate changes, a removed row included, because
    a rule over the rows is the root's.
 
@@ -2643,10 +2643,11 @@ was read is no change; the key, `Version`, the stamps and the tenant are the sav
 `Has` is what a rule asks of them. A child's `changed` names its own members.
 
 What they refuse is ONE `UnprocessableContent` (422) — an `InUse` (409) for `Deleting()` — with every failure under the field a form over the entry names —
-`Title`, `Legs`, `Legs[2].Port` — and a built-in attribute worded as DataAnnotations words it, so a form that
-lets the exception through shows each message under its field. It is asked first of every save step, so a refused
-save has been stamped and versioned by nothing: fix the value and `Save()` again. A rule resolves services from the
-request, live session, handler or job in progress (`validationContext.GetService<T>()`). `BulkInsert` is not a
+`Title`, `Legs`, `Legs[2].Port` — so a form that lets the exception through shows each message under its field. It is
+asked first of every save step, so a refused save has been stamped and versioned by nothing: fix the value and
+`Save()` again. A validation attribute or `IValidatableObject` on an aggregate is asked no more — it is the compile
+error [RASK369](diagnostics.md#rask369) or [RASK370](diagnostics.md#rask370), whose quick-fixes move it into a value
+object or `Saving()`. `BulkInsert` is not a
 `Create`: it never asks `Create`'s roles, and its fast path (`SkipChangeTracking`) runs no interceptor, so it asks no
 `Saving()` either ([what bulk insert asks](data-writes.md#what-it-asks--and-what-it-does-not)).
 
@@ -3075,7 +3076,7 @@ that ask for different things are two entries: a second `Create` overload, a ste
 ```csharp
 public sealed class Product : Aggregate<ProductId>, IHasTimestamps, IVersioned, IUpdatable, IDeletable
 {
-    [Required, StringLength(80)] public string Name { get; private set; } = "";
+    public ProductName Name { get; private set; } = null!;    // record ProductName(string Value) : Text(Value, MaxLength: 80)
     public Money Price { get; private set; }
     public string? Notes { get; private set; }
 }
@@ -3129,7 +3130,7 @@ public sealed partial class EditProductPage : Component
   route: `Create(ProjectId project, string title)` takes it as a parameter the page fills (`f.Project = ProjectId`),
   never a field the reader edits; or the page calls a step on the aggregate in hand.
 - **Every rule is the aggregate's.** As a field is committed, its value object's rules and the entry's dry run — the
-  attributes, `Saving()`, `Unique`, the same-tenant reference check — are asked, each refusal under its field; on submit the
+  bare columns' limits, `Saving()`, `Unique`, the same-tenant reference check — are asked, each refusal under its field; on submit the
   entry runs, and a refusal is shown the same way. Nothing is checked twice by different code.
 
 ### What a form over an entry asks by itself
@@ -3176,18 +3177,17 @@ is filled. A `Range` is one field: `Ui.Field.Bind(() => f.Km)` draws both ends u
   an empty field (text: only blanks) is not put to the rule and is handed over as `null`
 - a non-nullable **number, day, enum or id** (`int axles`, `DateOnly built`, `VehicleId vehicle`) is held empty until
   one is typed — never a `0` nobody chose — and refused as required when left so; a `bool` is never empty
-- a plain **`string`** is the entry's to refuse — a `[Required]` on it, or a `Conflict` the factory throws — told by the dry
-  run under its field
+- a plain **`string`** is the entry's to refuse — a NOT NULL column the save checks, or a `Conflict` the factory
+  throws — told by the dry run under its field
 
 The one sentence is the strings catalog's `ValidationRequired` — *This field is required.*, with the kit's built-in
 translations — so it follows the reader's language, and [a catalog of your own](localization.md) can reword it. A
 control bound to a field the form requires says `aria-required="true"`
-([how a control knows](forms-validation.md#how-a-control-knows-a-field-is-required)). These are not attribute
-validation, so nothing switches them off.
+([how a control knows](forms-validation.md#how-a-control-knows-a-field-is-required)). Nothing switches them off.
 
 **The entry's dry run.** Once every field makes its value, the entry is tried (`Destination.DryRunCreate(…)`, nothing
 written) as each field is committed and again on submit, and what it would be refused for is shown under its field —
-a `Conflict` the step throws, the validation attributes, the FluentValidation rules and `Saving()` that
+a `Conflict` the step throws, the bare columns' limits and `Saving()` that
 [every save asks](#what-every-save-asks), and what only the store refuses: a name a unique value finds taken,
 an id no row of the tenant's has (the reference check). A field typed into is committed as it is left, unless it says
 `.Live()`, `.Debounce(…)` or `.Defer()` ([bind timing](forms.md#bind-timing)).
@@ -3209,36 +3209,24 @@ save never pre-queries — still refuses the second, shown the same way. A model
 by hand ([`Form.Model(…)`](forms.md#binding-a-data-model)) gets none of this — write the rule on the field
 (`.Validate(…)`) and let the save report the index.
 
-**Attributes.** A field is told what the attributes say — on the parameter of a written `Create` or step, and on the
-property a [generated `Create` or `Update`](#a-generated-create-and-update) made the parameter from:
+**Attributes.** A field is told what its display attributes say — on the parameter of a written `Create` or step, and
+on the property a [generated `Create` or `Update`](#a-generated-create-and-update) made the parameter from. A rule is
+never an attribute: a validation attribute or `[DataType]` is [RASK369](diagnostics.md#rask369), and its quick-fix
+moves the rule into a value object.
 
 | Attribute | The form's control | Every save — so the entry and its dry run | The column |
 | --- | --- | --- | --- |
-| `[Required]` | – (on a plain `string`, the dry run's refusal) | checked, on the aggregate's property | `NOT NULL` (EF Core's) |
-| `[StringLength]`, `[MaxLength]`, `[MinLength]`, `[Length]` | a text input's `maxlength`/`minlength` — over a value object, the tighter of the attribute and the value object's own | checked | `[MaxLength]`/`[StringLength]` the length (RASK128 when it and the value object disagree) |
-| `[RegularExpression]` | a text input's `pattern` when the browser reads the expression the same way | checked | – |
-| `[EmailAddress]`, `[Phone]`, `[Url]` | the input's `type` (`email`, `tel`, `url`) | checked | – |
-| `[Range]`, `[Compare]`, `[AllowedValues]`, your own `ValidationAttribute`… | – | checked | – |
-| `[DataType]` | the input's `type`: `Password`, `EmailAddress`, `PhoneNumber`, `Url`; `Date` on a `DateTime` or a `Moment` (a day alone); `MultilineText` a textarea | – | – |
 | `[Editable(false)]` | a read-only input, which wires no write | – | – |
 | `[UIHint]` | the kit control `Ui.Field.Bind` draws where one fits (`FieldHints.Switch`, `FieldHints.RadioGroup`, `FieldHints.MultilineText`) | – | – |
-| `[Display]` | the label (`Name`), help text (`Description`) and placeholder (`Prompt`) `Ui.Field.Bind` and a `Ui.Field` holding a bound control draw — a `.Label(…)` still wins | the `{0}` of its messages, and the name a [missing reference](data.md#what-a-missing-reference-says) is called by | – |
+| `[Display]` | the label (`Name`), help text (`Description`) and placeholder (`Prompt`) `Ui.Field.Bind` and a `Ui.Field` holding a bound control draw — a `.Label(…)` still wins | the name a [missing reference](data.md#what-a-missing-reference-says) is called by | – |
 
 **One name, written once.** `[Display(Name = "Jármű")]` on the parameter — else on the aggregate property of its name,
 which the entry writes (`VehicleId vehicle` → `Vehicle`) — is copied onto the form's field, so
-`Ui.Field.Bind(() => f.Vehicle)` is labelled "Jármű" with no `.Label(…)`, a DataAnnotations message's `{0}` says it, an id
+`Ui.Field.Bind(() => f.Vehicle)` is labelled "Jármű" with no `.Label(…)`, an id
 that names no row says "Nincs ilyen jármű.", and the read face's column (`VehicleId` for a `BelongsTo<Vehicle>`) is
 headed by it. A row's member and a value object's member are named by their own `[Display]` the same way. Rask's own
 field messages ("This field is required.", a value object's refusals, a store rule's sentence) name no field: they are
 shown under it.
-
-A rule on the aggregate's property is asked by the dry run whether or not the entry's parameter carries it; the
-control is told only what the parameter (or, for a generated entry, the property) says. FluentValidation rules — the
-aggregate's own `static void Rules(InlineValidator<T> rules)`, or an `AbstractValidator<T>` — are asked by every save
-and so by the dry run, `MustAsync` included, each under the field of its property's name; a row's controls are told
-what is stated for the child (`maxlength`, `min`), and `NotEmpty()`, `MaximumLength`, `PrecisionScale(p, s)` give the
-column what their attribute twin gives. The value object stays the recommended way: see
-[three ways to say a rule](forms-validation.md#three-ways-to-say-a-rule).
 
 `[Editable(false)]` keeps the reader from changing the field; it does not stop the aggregate's own method from changing
 the property. The read face (`ProductRead`) carries `[Display]`, `[DisplayFormat]` and `[ScaffoldColumn]` from the

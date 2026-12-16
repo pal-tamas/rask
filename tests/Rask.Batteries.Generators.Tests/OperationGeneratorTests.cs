@@ -807,7 +807,7 @@ public class OperationGeneratorTests
                 public void Change(decimal? totalSum, decimal volume, string remark, string title, Amount? paid) =>
                     (TotalSum, Volume, Remark, Title, Paid) = (totalSum is { } sum ? Amount.Create(sum) : null, Litres.Create(volume), Note.Create(remark), Note.Create(title), paid?.Value);
 
-                public void Deliver([DataType(DataType.Date)] WallMoment? deliveredAt, [DataType(DataType.Date)] DateTime? invoicedAt) =>
+                public void Deliver(WallMoment? deliveredAt, DateTime? invoicedAt) =>
                     DeliveredAt = deliveredAt ?? (invoicedAt is { } on ? WallMoment.Create(on) : null);
             }
         }
@@ -826,15 +826,16 @@ public class OperationGeneratorTests
     }
 
     [Fact]
-    public void A_parameter_declared_a_date_tells_its_field_so_over_a_moment_value_object_and_a_plain_moment()
+    public void A_moment_value_object_parameter_tells_its_field_its_kind_and_a_plain_moment_is_told_nothing_more()
     {
         var run = RunWithForms(Delivering);
 
         var forms = run.GeneratedSource("Shop.Supply.OperationForms");
 
         Assert.Empty(run.GeneratedCompileErrors());
-        Assert.Contains("\"DeliveredAt\" => global::Shop.WallMoment.__Field with { Input = global::Rask.Core.InputType.Date },", forms, StringComparison.Ordinal);
-        Assert.Contains("\"InvoicedAt\" => new global::Rask.Core.Forms.FieldShape(global::Rask.Core.Forms.FieldKind.Moment) { Input = global::Rask.Core.InputType.Date },", forms, StringComparison.Ordinal);
+        Assert.Contains("\"DeliveredAt\" => global::Shop.WallMoment.__Field,", forms, StringComparison.Ordinal);
+        Assert.DoesNotContain("\"InvoicedAt\" => new", forms, StringComparison.Ordinal);
+        Assert.DoesNotContain("InputType.Date", forms, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -1313,7 +1314,7 @@ public class OperationGeneratorTests
         Assert.Contains("__made.Add(new global::Shop.CargoPartSpec(Id: __m_Id, Hold: __m_Hold, Tonnes: __m_Tonnes, Crates: __m_Crates, Fragile: __m_Fragile));", forms, StringComparison.Ordinal);
         Assert.Contains("RegisterFieldShapes(typeof(CargoLoadInput.PartsRow), LoadPartsShapeOf);", forms, StringComparison.Ordinal);
         Assert.Contains("property is \"Hold\" or \"Tonnes\" or \"Crates\";", forms, StringComparison.Ordinal);
-        Assert.Contains("\"Crates\" => global::Rask.Core.Forms.StatedRules.Shape(typeof(global::Shop.CargoPart), \"Crates\", new global::Rask.Core.Forms.FieldShape(global::Rask.Core.Forms.FieldKind.Integer)),", forms, StringComparison.Ordinal);
+        Assert.Contains("\"Crates\" => new global::Rask.Core.Forms.FieldShape(global::Rask.Core.Forms.FieldKind.Integer),", forms, StringComparison.Ordinal);
         Assert.Contains("DynamicDependency(global::System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicProperties, typeof(CargoLoadInput.PartsRow))", forms, StringComparison.Ordinal);
     }
 
@@ -1389,7 +1390,7 @@ public class OperationGeneratorTests
         Assert.Contains("opening = OpenOpeningMade(input.Opening, \"Opening\", failures);", forms, StringComparison.Ordinal);
         Assert.Contains("if (given.Date is null && given.Quantity is null)", forms, StringComparison.Ordinal);
         Assert.Contains("RegisterOptionalFields(typeof(DepotOpenInput), static property => property is \"Opening\");", forms, StringComparison.Ordinal);
-        Assert.Contains("\"Quantity\" => global::Rask.Core.Forms.StatedRules.Shape(typeof(global::Shop.Opening), \"Quantity\", new global::Rask.Core.Forms.FieldShape(global::Rask.Core.Forms.FieldKind.Number)),", forms, StringComparison.Ordinal);
+        Assert.Contains("\"Quantity\" => new global::Rask.Core.Forms.FieldShape(global::Rask.Core.Forms.FieldKind.Number),", forms, StringComparison.Ordinal);
     }
 
     [Fact]

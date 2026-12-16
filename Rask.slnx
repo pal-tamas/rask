@@ -32,7 +32,6 @@
         <Project Path="src/Rask.SQLite.EntityFrameworkCore/Rask.SQLite.EntityFrameworkCore.csproj" />
         <Project Path="src/Rask.SQLite.Litestream/Rask.SQLite.Litestream.csproj" />
         <Project Path="src/Rask.SQLite.Snapshots/Rask.SQLite.Snapshots.csproj" />
-        <Project Path="src/Rask.Validation.FluentValidation/Rask.Validation.FluentValidation.csproj" />
         <Project Path="src/Rask.Testing/Rask.Testing.csproj" />
         <Project Path="src/Rask.Testing.Data/Rask.Testing.Data.csproj" />
         <Project Path="src/Rask.Testing.Playwright/Rask.Testing.Playwright.csproj" />
@@ -96,8 +95,6 @@
         <Project Path="tests/Rask.SQLite.Snapshots.Tests/Rask.SQLite.Snapshots.Tests.csproj" />
         <Project Path="tests/Rask.TestSupport/Rask.TestSupport.csproj" />
         <Project Path="tests/Rask.TestNames.Analyzer/Rask.TestNames.Analyzer.csproj" />
-        <Project Path="tests/Rask.Validation.Tests/Rask.Validation.Tests.csproj" />
-        <Project Path="tests/Rask.Validation.FluentValidation.Tests/Rask.Validation.FluentValidation.Tests.csproj" />
         <Project Path="tests/Rask.Testing.Tests/Rask.Testing.Tests.csproj" />
         <Project Path="tests/Rask.Testing.Host.Tests/Rask.Testing.Host.Tests.csproj" />
         <Project Path="tests/Rask.Testing.Playwright.Tests/Rask.Testing.Playwright.Tests.csproj" />

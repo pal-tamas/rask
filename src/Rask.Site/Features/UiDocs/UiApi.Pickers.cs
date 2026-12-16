@@ -88,6 +88,7 @@ internal static partial class UiApi
             new("Invalid", typeof(bool?), "Error styling the form did not ask for."),
             new("Locale", typeof(string), "The locale the names, the week and the shown date follow. The app's culture when unset."),
             new("ShowValidation", typeof(bool?), "False leaves the member's message to a Ui.Error placed elsewhere."),
+            new("AriaRequired", typeof(Fn<bool>?), "Says it is required while the condition holds, asked at each draw: () => m.IsCompany. aria-required, and the Required badge in a field."),
         ]),
         new("Ui.DatePickerInput", typeof(UiDatePickerInput), "flux:date-picker.input",
             "A field in a picker's Trigger to type its date into, which also opens the calendar. Native is the browser's own date field.",
@@ -154,6 +155,7 @@ internal static partial class UiApi
             new("Invalid", typeof(bool?), "Error styling the form did not ask for."),
             new("Locale", typeof(string), "The locale the names, the week, the dates and the clock follow. The app's culture when unset."),
             new("ShowValidation", typeof(bool?), "False leaves the member's message to a Ui.Error placed elsewhere."),
+            new("AriaRequired", typeof(Fn<bool>?), "Says it is required while the condition holds, asked at each draw: () => m.IsCompany. aria-required, and the Required badge in a field."),
         ]),
         new("Ui.DatetimePickerButton", typeof(UiDatetimePickerButton), "flux:datetime-picker.button",
             "The field-shaped button in a picker's Trigger, for what the picker's own steps do not reach.",
@@ -195,6 +197,7 @@ internal static partial class UiApi
             new("Invalid", typeof(bool?), "Error styling the form did not ask for."),
             new("Locale", typeof(string), "The culture the times are written in: \"ja-JP\". The app's culture when unset."),
             new("ShowValidation", typeof(bool?), "False leaves the member's message to a Ui.Error placed elsewhere."),
+            new("AriaRequired", typeof(Fn<bool>?), "Says it is required while the condition holds, asked at each draw: () => m.IsCompany. aria-required, and the Required badge in a field."),
         ]),
     ];
 

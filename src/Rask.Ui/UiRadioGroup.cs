@@ -57,6 +57,9 @@ public sealed partial class UiRadioGroup<T> : Component, IFormControl<T>, IUiFor
     /// <inheritdoc cref="IUiFormControl.ShowValidation" />
     public bool? ShowValidation { get; set; }
 
+    /// <inheritdoc cref="IUiFormControl.AriaRequired" />
+    public Fn<bool>? AriaRequired { get; set; }
+
     /// <summary>Classes for the group: <c>flex-col</c> stacks cards, <c>max-sm:flex-col</c> only on a phone.</summary>
     public string? Class { get; set; }
 

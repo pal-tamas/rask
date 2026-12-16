@@ -291,7 +291,7 @@ public sealed partial class EditContext : IDisposable
     // Convenience overload for callers that don't have a getter handy (tests, direct API
     // use). Uses reflection over the model's runtime type to resolve the value.
     [UnconditionalSuppressMessage("Trimming", "IL2075",
-        Justification = "GetProperty on the model's runtime type — same constraint as DataAnnotations: " +
+        Justification = "GetProperty on the model's runtime type — same constraint as a form's model: " +
                         "the user-owned model's public properties are preserved by their binding setup.")]
     public void RegisterFieldValidator(FieldIdentifier field, Delegate? validate) =>
         RegisterFieldValidator(field, validate, () =>

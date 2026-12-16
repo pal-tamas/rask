@@ -70,9 +70,10 @@ a job or event handler that writes, or a doc/template/site snippet that shows an
   `catch (KeyNotFoundException)`/`catch (InvalidOperationException)` around a Rask read or write (RASK298).
 - **Value objects carry the rule, built through `Create`.** Properties are value objects
   (`partial record X(string Value) : Text(Value, MaxLength: n)`, `Number(...)`, a several-value
-  record with `Validate()`) or typed ids; only `bool`/`enum` stay primitive. Construction is
-  `X.Create`/`TryCreate`/`CreateOptional`, never `new X(...)` that skips the rule; a rule stated twice
-  (an attribute + base, or a hand check repeating the VO's rule) is RASK181/RASK183.
+  record with `Rules()`) or typed ids; only `bool`/`enum` stay primitive. Construction is
+  `X.Create`/`TryCreate`/`CreateOptional`, never `new X(...)` that skips the rule. A validation attribute,
+  `[DataType]` or `IValidatableObject` is RASK369/RASK370 — the rule belongs in a value object, `Saving()` or
+  `IRules.Rules()`; there is no FluentValidation and no `[SkipValidation]`.
 - **Typed ids.** `public readonly partial record struct OrderId(Guid Value);` — a raw `Guid`/`int`
   key or a foreign id held as a primitive is a finding.
 - **Aggregate shape.** `private set` only (RASK084), no constructor with arguments (it turns the generated creates off, RASK086 — a static factory instead),

@@ -1040,7 +1040,7 @@ Ui.DayAndTime.Bind(() => _note.Day, () => _note.Time).Label("Delivered")
 ```
 
 - **Messages per part**: the day's member's under the day (`#{id}-error`), the time's under the time
-  (`#{id}-time-error`) — its attributes, a FluentValidation rule or a rule of the day on either member, a part half
+  (`#{id}-time-error`) — a value object's rule, the model's `Rules()` or a rule of the day on either member, a part half
   typed — so a save can be refused with two. The label and description stay the pair's.
 - **The time waits for a day**: disabled until a day is given. **A day taken away empties the time** (both members
   `null`, written together) and disables it again; a day alone leaves the time `null` — no first minute is invented.
@@ -1726,8 +1726,9 @@ trip and the page hears no toggle.
 and the message the form holds for the control, and tells each part which control it belongs to. The label is a real
 `<label for>`, and `Ui.Error` reads the form (bare inside a field, `For(() => m.Email)` anywhere, `Message("…")` for
 your own words) from a live region that is always in the page. Every control's `Label` and `Description` draw the same
-field around it. A field that must be filled (the answer `aria-required` comes from: `[Required]`, or a non-nullable
-parameter of the entry a `Form.For` is over) says so beside its label with Flux's badge — *Required*, from the strings catalog
+field around it. A field that must be filled (the answer `aria-required` comes from: a member whose type cannot be left
+empty, a non-nullable parameter of the entry a `Form.For` is over, or `.AriaRequired(() => …)` while its condition
+holds) says so beside its label with Flux's badge — *Required*, from the strings catalog
 (`FieldRequired`, *Kötelező* in Hungarian), `aria-hidden` because `aria-required` already says it; a control's own
 `.Badge(…)` wins and `.Badge("")` says nothing. Every example, the error's rules and the reference: **[rask.sh/ui/field](https://rask.sh/ui/field/)**.
 

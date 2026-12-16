@@ -1,5 +1,5 @@
-using System.ComponentModel.DataAnnotations;
 using Rask.Testing;
+using Rask.Values;
 
 namespace Rask.UiTests.Components;
 
@@ -65,8 +65,8 @@ public sealed partial class UiDayAndTimePartsTests
 
         await page.On("form").Submit();
 
-        Assert.Equal("No deliveries on a Sunday.", page.TextOf("#at-error"));
-        Assert.Equal("The Time field is required.", page.TextOf("#at-time-error"));
+        Assert.Equal(Ruled.Sunday, page.TextOf("#at-error"));
+        Assert.Equal(Ruled.NoTime, page.TextOf("#at-time-error"));
         Assert.Equal("true", page.Find("#at").Attribute("aria-invalid"));
         Assert.Equal(0, saves);
     }
@@ -147,21 +147,27 @@ public sealed partial class UiDayAndTimePartsTests
         public TimeOnly? Time { get; set; }
     }
 
-    private sealed class Ruled
+    // Its own rules, one about each member: no deliveries on a Sunday, and a time must be said.
+    private sealed class Ruled : IRules
     {
-        [NoSunday]
+        public const string Sunday = "No deliveries on a Sunday.";
+        public const string NoTime = "Say the time of the delivery.";
+
         public DateOnly? Day { get; set; }
 
-        [Required]
         public TimeOnly? Time { get; set; }
-    }
 
-    // A rule of the day alone, as a delivery note's: no deliveries on a Sunday.
-    [AttributeUsage(AttributeTargets.Property)]
-    private sealed class NoSundayAttribute : ValidationAttribute
-    {
-        public override bool IsValid(object? value) => value is not DateOnly { DayOfWeek: DayOfWeek.Sunday };
+        public async IAsyncEnumerable<Problem> Rules()
+        {
+            if (Day is { DayOfWeek: DayOfWeek.Sunday })
+            {
+                yield return Problem.At(Day, Sunday);
+            }
 
-        public override string FormatErrorMessage(string name) => "No deliveries on a Sunday.";
+            if (Time is null)
+            {
+                yield return Problem.At(Time, NoTime);
+            }
+        }
     }
 }

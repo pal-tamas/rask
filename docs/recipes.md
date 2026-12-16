@@ -35,8 +35,7 @@ from the traits the class says — its read face (`OrderRead`, queried as `Order
 ```csharp
 public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdatable, IDeletable
 {
-    [MaxLength(40)]
-    public string Reference { get; private set; } = "";
+    public OrderReference Reference { get; private set; } = null!;   // record OrderReference(string Value) : Text(Value, MaxLength: 40)
 }
 ```
 

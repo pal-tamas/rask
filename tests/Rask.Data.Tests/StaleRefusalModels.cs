@@ -1,4 +1,3 @@
-using System.ComponentModel.DataAnnotations;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Rask.Values;
 
@@ -10,7 +9,6 @@ public sealed partial class Fiscal : Aggregate<Guid>, IVersioned, ISoftDeletes
 {
     private Fiscal() { } // EF materialization
 
-    [Required, StringLength(20)]
     public string Name { get; private set; } = "";
 
     public bool Closed { get; private set; }

@@ -55,11 +55,11 @@ public sealed partial class OperationGenerator
             var optional = member.Optional;
             if (MemberField(member.Name, member.Type, optional, kept, held, lift: true) is { } field)
             {
-                var display = ValidationAttributeSource.DisplayOf(member.Annotated) ?? ValidationAttributeSource.DisplayOf(kept);
+                var display = DisplaySource.DisplayOf(member.Annotated) ?? DisplaySource.DisplayOf(kept);
                 fields.Add(field with
                 {
                     Shape = StatedShape(field, member.Type, kept is null ? null : owner, (ISymbol?)kept ?? member.Annotated),
-                    Naming = display is null ? null : ValidationAttributeSource.Written(display),
+                    Naming = display is null ? null : DisplaySource.Written(display),
                 });
                 continue;
             }

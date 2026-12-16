@@ -129,8 +129,8 @@ A prop that looks sensitive is never read. It shows as `••••` instead. T
 the value never reaches the panel. A prop is treated as sensitive when:
 
 - its name contains `password`, `passcode`, `secret`, `token`, `apikey` or `credential`, or is exactly `pin` or `ssn`;
-- or it carries `[DataType(DataType.Password)]`, `[PasswordPropertyText]`, `[PersonalData]` or
-  `[ProtectedPersonalData]`.
+- or it holds a `Password` or `Secret` value object;
+- or it carries `[PasswordPropertyText]`, `[PersonalData]` or `[ProtectedPersonalData]`.
 
 A provided context value follows the same words, matched against its name and its type's name:
 `Context.Provide(key, Name: "api-token")` shows as `••••`. Its value is never formatted, so its `ToString` never runs.

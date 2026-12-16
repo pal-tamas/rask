@@ -27,7 +27,7 @@ public static class HtmlPattern
 
     /// <summary>
     ///     A pattern a match of which is FOUND somewhere in the text — what <c>Regex.IsMatch</c> asks, a value object's
-    ///     <c>Text(Value, Pattern: …)</c> and FluentValidation's <c>Matches</c> — as one the WHOLE text must match, what
+    ///     <c>Text(Value, Pattern: …)</c> — as one the WHOLE text must match, what
     ///     <see cref="FieldShape.Pattern" /> holds.
     /// </summary>
     /// <param name="pattern">The .NET regular expression.</param>

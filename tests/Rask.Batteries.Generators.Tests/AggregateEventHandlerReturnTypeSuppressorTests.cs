@@ -59,7 +59,7 @@ public class AggregateEventHandlerReturnTypeSuppressorTests
     {
         var compilation = ModelStateAnalyzerHarness.Compile(source);
 
-        // Two-sided, as InlineRulesUnusedSuppressorTests: the rule alone reports it, and the suppressor's run drops it.
+        // Two-sided: the rule alone reports it, and the suppressor's run drops it.
         var raw = await compilation
             .WithAnalyzers(ImmutableArray.Create<DiagnosticAnalyzer>(new ConcreteReturnType()))
             .GetAnalyzerDiagnosticsAsync(TestContext.Current.CancellationToken);

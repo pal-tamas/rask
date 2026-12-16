@@ -129,7 +129,6 @@
          also how the prerender companion compiles these files. -->
     <ProjectReference Include="..\..\src\Rask.Wasm\Rask.Wasm.csproj"/>
     <ProjectReference Include="..\..\src\Rask.Cqrs\Rask.Cqrs.csproj"/>
-    <ProjectReference Include="..\..\src\Rask.Validation.FluentValidation\Rask.Validation.FluentValidation.csproj"/>
     <!-- The event handler registry and the [OffThread] contracts are GENERATED, and this project compiles the
          demos' sources rather than referencing a built assembly — so without this analyzer the handlers exist
          and nothing registers them, and a demo that waits on one renders its placeholder forever. -->

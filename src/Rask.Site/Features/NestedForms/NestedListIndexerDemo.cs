@@ -25,7 +25,7 @@ public sealed partial class NestedListIndexerDemo : Component
             rows.Add(Ui.TableRow.Key(_model.Skus[i].Id)[
                 Ui.TableCell.Class("text-zinc-500 dark:text-white/70! text-sm")[$"#{i + 1}"],
                 Ui.TableCell[
-                    Ui.Input.Bind(() => _model.Skus[i].Code).Label("SKU").ShowValidation(false),
+                    Ui.Input.Bind(() => _model.Skus[i].Code).Label("SKU").AriaRequired(() => true).ShowValidation(false),
                     Validation.Message.Template(FieldError).For(() => _model.Skus[i].Code)
                 ],
                 Ui.TableCell.Style("width: 7rem;")[

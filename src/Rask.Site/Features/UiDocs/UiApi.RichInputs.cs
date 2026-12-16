@@ -45,6 +45,7 @@ internal static partial class UiApi
             new("ContainerClass", typeof(string), "Classes for the open list: a height, such as max-h-80."),
             new("InputClass", typeof(string), "Classes for the <input> itself rather than the box around it."),
             new("ShowValidation", typeof(bool?), "False leaves the member's message to a Ui.Error placed elsewhere."),
+            new("AriaRequired", typeof(Fn<bool>?), "Says it is required while the condition holds, asked at each draw: () => m.IsCompany. aria-required, and the Required badge in a field."),
         ]),
         new("Ui.AutocompleteItem", typeof(UiAutocompleteItem), "flux:autocomplete.item", "One suggestion. Its children are its words.",
         [
@@ -79,6 +80,7 @@ internal static partial class UiApi
             new("Disabled", typeof(bool?), "A pillbox that cannot be opened or changed."),
             new("Invalid", typeof(bool?), "Error styling the form did not ask for."),
             new("ShowValidation", typeof(bool?), "False leaves the member's message to a Ui.Error placed elsewhere."),
+            new("AriaRequired", typeof(Fn<bool>?), "Says it is required while the condition holds, asked at each draw: () => m.IsCompany. aria-required, and the Required badge in a field."),
         ]),
         new("Ui.PillboxOption", typeof(UiPillboxOption), "flux:pillbox.option", "One answer. Its children are its words, or content of your own.",
         [
@@ -136,6 +138,7 @@ internal static partial class UiApi
             new("Error", typeof(string), "A message under the upload, which also marks it invalid."),
             new("Name", typeof(string), "The input's name, for a form that is posted."),
             new("Disabled", typeof(bool?), "Takes no click, no key and no drop, and draws the dropzone muted."),
+            new("AriaRequired", typeof(Fn<bool>?), "Says it is required while the condition holds, asked at each draw: () => m.IsCompany. aria-required, and the Required badge in a field."),
         ]),
         new("Ui.FileUploadDropzone", typeof(UiFileUploadDropzone), "flux:file-upload.dropzone", "The dashed area that says what to drop, and shows that an upload runs.",
         [
@@ -188,6 +191,7 @@ internal static partial class UiApi
             new("ReadOnly", typeof(bool?), "Shows its number and takes the focus; the number cannot be edited."),
             new("Invalid", typeof(bool?), "Error styling the form did not ask for."),
             new("ShowValidation", typeof(bool?), "False leaves the member's message to a Ui.Error placed elsewhere."),
+            new("AriaRequired", typeof(Fn<bool>?), "Says it is required while the condition holds, asked at each draw: () => m.IsCompany. aria-required, and the Required badge in a field."),
         ]),
     ];
 
@@ -273,6 +277,7 @@ internal static partial class UiApi
             new("Disabled", typeof(bool?), "Locks the box and every button in it."),
             new("Invalid", typeof(bool?), "Error styling the form did not ask for."),
             new("ShowValidation", typeof(bool?), "False leaves the member's message to a Ui.Error placed elsewhere."),
+            new("AriaRequired", typeof(Fn<bool>?), "Says it is required while the condition holds, asked at each draw: () => m.IsCompany. aria-required, and the Required badge in a field."),
         ]),
     ];
 

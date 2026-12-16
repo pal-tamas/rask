@@ -1,4 +1,3 @@
-using System.ComponentModel.DataAnnotations;
 using Microsoft.Playwright;
 using Rask.Core;
 using Rask.Server.E2E.Tests.Infrastructure;
@@ -101,7 +100,7 @@ public sealed class PickerUnreadTests(PlaywrightFixture playwright) : IClassFixt
             await EraseAsync(page, "#leaves", "year");
             await page.ClickAsync("#save");
 
-            await Expect(page.Locator("#leaves-error")).ToHaveTextAsync("The Leaves field is required.");
+            await Expect(page.Locator("#leaves-error")).ToHaveTextAsync("This field is required.");
             await Expect(page.Locator("#saved")).ToHaveTextAsync(Stored);
         });
         await session.StepAsync("a picker nobody touched saves what it held", async () =>
@@ -143,8 +142,8 @@ public sealed partial class PickerEditPage : Component
 
     private sealed class Trip
     {
-        [Required]
-        public DateOnly? Leaves { get; set; } = new(2026, 3, 15);
+        // Required by its type: a day held without `?`.
+        public DateOnly Leaves { get; set; } = new(2026, 3, 15);
 
         public TimeOnly? At { get; set; } = new(9, 30);
 

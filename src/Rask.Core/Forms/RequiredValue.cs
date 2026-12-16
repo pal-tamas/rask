@@ -28,8 +28,8 @@ internal static class RequiredValue
         return rule is null ? Alone : Kept.GetValue(rule, static rule => Before(rule));
     }
 
-    // Nothing, blank text, no item, or the unset day or moment a date control shows as empty. A number at zero is a
-    // number, and a box left unticked is false: neither is empty.
+    // Nothing, blank text, no item, the unset day or moment a date control shows as empty, or a typed id at its default,
+    // which names no row. A number at zero is a number, and a box left unticked is false: neither is empty.
     internal static bool IsEmpty(object? value) => value switch
     {
         null => true,
@@ -39,6 +39,7 @@ internal static class RequiredValue
         DateTimeOffset moment => moment == default,
         ICollection items => items.Count == 0,
         IEnumerable items => !Any(items),
+        ValueType => TypedIds.IsUnset(value),
         _ => false,
     };
 

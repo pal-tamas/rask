@@ -146,10 +146,6 @@ public sealed partial class ComponentFactoryGenerator
         return quote < 0 ? null : xml.Substring(start, quote - start);
     }
 
-    // DataType.Password. The enum member's VALUE is what reaches metadata, so that is what an attribute argument
-    // compares against; naming the member here is for the reader.
-    private const int PasswordDataType = 11;
-
     // Words that say "secret" wherever they appear in a name: Password, ApiToken, ClientSecret, ApiKeyHeader.
     private static readonly string[] SensitiveWords =
         ["password", "passcode", "secret", "token", "apikey", "credential"];
@@ -159,7 +155,7 @@ public sealed partial class ComponentFactoryGenerator
     private static readonly string[] SensitiveNames = ["pin", "ssn"];
 
     // Whether the devtools must never show a property's value. Decided from what the code says about it: the name
-    // developers already use for a secret, or an attribute that declares one — DataAnnotations' password field,
+    // developers already use for a secret, a Rask Password or Secret value object, or an attribute that declares one —
     // WinForms' PasswordPropertyText (which an app may carry for a designer), and Identity's personal-data pair,
     // whose whole purpose is to mark what must not be handed around.
     //
@@ -175,19 +171,24 @@ public sealed partial class ComponentFactoryGenerator
             {
                 return true;
             }
+        }
 
-            // [DataType(DataType.Password)] — the enum member's value, not its name, survives to metadata.
-            // Written without a slice pattern: this generator targets netstandard2.0, which has no System.Index.
-            if (string.Equals(name, "DataTypeAttribute", StringComparison.Ordinal)
-                && attribute.ConstructorArguments.Length > 0
-                && attribute.ConstructorArguments[0].Value is int dataType
-                && dataType == PasswordDataType)
+        return HoldsSecretValue(prop.Type)
+               || SensitiveWords.Any(word => prop.Name.Contains(word, StringComparison.OrdinalIgnoreCase))
+               || SensitiveNames.Any(name => string.Equals(prop.Name, name, StringComparison.OrdinalIgnoreCase));
+    }
+
+    // A value object declared from Rask's Password (a password field), or a Secret: what it holds is never shown.
+    private static bool HoldsSecretValue(ITypeSymbol type)
+    {
+        for (var current = (type as INamedTypeSymbol)?.BaseType; current is not null; current = current.BaseType)
+        {
+            if (current is { Name: "Password" or "Secret", ContainingNamespace: { Name: "Values", ContainingNamespace.Name: "Rask" } })
             {
                 return true;
             }
         }
 
-        return SensitiveWords.Any(word => prop.Name.Contains(word, StringComparison.OrdinalIgnoreCase))
-               || SensitiveNames.Any(name => string.Equals(prop.Name, name, StringComparison.OrdinalIgnoreCase));
+        return false;
     }
 }

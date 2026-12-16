@@ -28,7 +28,7 @@ New to Rask entirely? Start with [getting started](getting-started.md).
 | `<EditForm>` + `InputText`/`InputNumber` | `Form.Model(model).OnSubmit(…)` + `Input.Bind(() => model.X)` |
 | `InputDate` / `InputSelect` | the kit's `Ui.DatePicker.Bind(() => model.Day)` / `Ui.Select.Bind(() => model.Plan).Listbox[…]` ([UI kit](ui-kit.md#select)) |
 | `@bind` (writes on `change`) / `@bind:event="oninput"` | `.Bind(…)` writes with the next action; `.Blur()` on leaving the field; `.Live()` as it is typed |
-| `<DataAnnotationsValidator>` | nothing — a `Form` validates its model itself |
+| `<DataAnnotationsValidator>` + `[Required]`/`[StringLength]` | nothing on the form — the rule moves into a value object (`Text(Value, MaxLength: …)`) or the model's `Rules()` (`IRules`); a validation attribute is [RASK369](diagnostics.md#rask369) |
 | `<AuthorizeView>` (+ `Context="user"` / `@context.User`) | headless `Authorize()` / `Authorize(roles)` — its `.Authorized(user => …)` slot receives the `ClaimsPrincipal`, like `@context.User`; `.NotSignedIn[…]` / `.Forbidden[…]` / `.Checking[…]` for the rest |
 | `AuthenticationStateProvider` | inject `IUserProvider` and read `.Current` |
 | `[Inject] T Svc { get; set; }` | constructor injection — `partial class Page(T svc) : Component` |
@@ -158,7 +158,7 @@ NavLink.Href(Routes.UserPage(42))["View user"]
 ```csharp
 // Rask
 Form.Model(_model).OnSubmit(m => Save(m))[
-    // no validator declared -- the attributes on _model are enforced by the Form itself
+    // no validator declared -- _model's value objects and its Rules() are asked by the Form itself
     Input.Bind(() => _model.Name),              // input type inferred from the CLR type
     Validation.Message.Template(errs => Div.Class("field-error")[errs[0]]).For(() => _model.Name),
     Button.Type(ButtonType.Submit)["Sign up"]

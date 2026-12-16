@@ -15,7 +15,10 @@ public partial class UiFieldBindTests
 {
     private static readonly FieldOption[] Levels = [new(Level.Low, "Kicsi"), new(Level.High, "Nagy")];
 
-    static UiFieldBindTests() =>
+    static UiFieldBindTests()
+    {
+        // What a generated model registers: the driver's name must be filled, and its mode is required by its type.
+        RaskValidation.RegisterRequiredFields(typeof(Leg), static name => name is nameof(Leg.Name) or nameof(Leg.Mode));
         RaskValidation.RegisterFieldShapes(typeof(Leg), static name => name switch
         {
             nameof(Leg.Tank) => new FieldShape(FieldKind.Number, Min: 1, Max: 500, Scale: 2),
@@ -28,8 +31,11 @@ public partial class UiFieldBindTests
             nameof(Leg.Vin) => new FieldShape(FieldKind.Text, MaxLength: 17) { Upper = true },
             nameof(Leg.Vehicle) => new FieldShape(FieldKind.Id),
             nameof(Leg.Km) => new FieldShape(FieldKind.Range, Min: 0, Start: "Start", End: "End", Ends: FieldKind.Integer),
+            nameof(Leg.Email) => new FieldShape(FieldKind.Text) { Input = global::Rask.Core.InputType.Email },
+            nameof(Leg.Story) => new FieldShape(FieldKind.Text) { Hint = FieldHints.MultilineText },
             _ => null,
         });
+    }
 
     [Fact]
     public void A_text_field_takes_its_label_help_text_and_placeholder_from_the_members_display()
@@ -234,7 +240,7 @@ public partial class UiFieldBindTests
     }
 
     [Fact]
-    public void Text_typed_as_multiline_is_a_textarea_unless_the_step_says_otherwise()
+    public void Text_its_shape_says_is_multiline_is_a_textarea_unless_the_step_says_otherwise()
     {
         var leg = new Leg();
 
@@ -281,11 +287,9 @@ public partial class UiFieldBindTests
 
     private sealed class Leg
     {
-        [Required]
         [Display(Name = "Driver", Description = "Who drives", Prompt = "Full name")]
         public string Name { get; set; } = "";
 
-        [EmailAddress]
         public string? Email { get; set; }
 
         public decimal? Tank { get; set; }
@@ -319,7 +323,6 @@ public partial class UiFieldBindTests
 
         public Level Mode { get; set; }
 
-        [DataType(DataType.MultilineText)]
         public string? Story { get; set; }
 
         public string? Vin { get; set; }

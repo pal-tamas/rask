@@ -1,4 +1,4 @@
-using System.ComponentModel.DataAnnotations;
+using Rask.Values;
 
 namespace Rask.Testing.Tests;
 
@@ -9,39 +9,52 @@ public sealed class TestFormShowsTests
     private const string NameNeeded = "A supply needs a name.";
     private const string EndBeforeStart = "The end comes after the start.";
 
-    public sealed class SupplyModel
+    // The model's own rules, every one asked of the model it is about, each under the member it names.
+    public sealed class SupplyModel : IRules
     {
-        [Required(ErrorMessage = NameNeeded)]
         public string? Name { get; set; }
 
         public List<PartModel> Parts { get; set; } = [];
 
         public KmModel Km { get; set; } = new();
-    }
 
-    public sealed class PartModel
-    {
-        [Range(1, 1000, ErrorMessage = TooLittle)]
-        public decimal Quantity { get; set; } = 1;
-    }
-
-    public sealed class KmModel : IValidatableObject
-    {
-        public int Start { get; set; }
-
-        public int End { get; set; }
-
-        public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
+        public async IAsyncEnumerable<Problem> Rules()
         {
-            if (End <= Start)
+            if (string.IsNullOrWhiteSpace(Name))
             {
-                yield return new ValidationResult(EndBeforeStart, [nameof(End)]);
+                yield return Problem.At(Name, NameNeeded);
+            }
+
+            for (var i = 0; i < Parts.Count; i++)
+            {
+                var row = i;
+                if (Parts[row].Quantity is < 1 or > 1000)
+                {
+                    yield return Problem.At(() => Parts[row].Quantity, TooLittle);
+                }
+            }
+
+            if (Km.End <= Km.Start)
+            {
+                yield return Problem.At(() => Km.End, EndBeforeStart);
             }
         }
     }
 
+    public sealed class PartModel
+    {
+        public decimal Quantity { get; set; } = 1;
+    }
+
+    public sealed class KmModel
+    {
+        public int Start { get; set; }
+
+        public int End { get; set; }
+    }
+
     [Fact]
-    public async Task A_field_shows_its_attributes_message_for_a_value_it_refuses()
+    public async Task A_field_shows_its_rules_message_for_a_value_it_refuses()
     {
         var shows = Test.FormShows<SupplyModel>(m => m.Name, "", NameNeeded);
 

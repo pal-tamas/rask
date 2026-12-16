@@ -14,12 +14,16 @@ using static Rask.Markup;
 /// </summary>
 public partial class UiFieldNamesItsControlTests
 {
-    static UiFieldNamesItsControlTests() =>
+    static UiFieldNamesItsControlTests()
+    {
+        // What a generated model registers: the driver must be filled.
+        RaskValidation.RegisterRequiredFields(typeof(Trip), static name => name == nameof(Trip.Driver));
         RaskValidation.RegisterFieldShapes(typeof(Trip), static name => name switch
         {
             nameof(Trip.Km) => new FieldShape(FieldKind.Range, Min: 0, Start: "Start", End: "End", Ends: FieldKind.Integer),
             _ => null,
         });
+    }
 
     [Fact]
     public void A_field_with_no_label_is_labelled_by_its_controls_member()
@@ -144,7 +148,6 @@ public partial class UiFieldNamesItsControlTests
 
     private sealed class Trip
     {
-        [Required]
         [Display(Name = "Sofőr", Description = "Aki vezet")]
         public string Driver { get; set; } = "";
 

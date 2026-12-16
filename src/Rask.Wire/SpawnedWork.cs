@@ -27,6 +27,46 @@ internal static class SpawnedWork
     internal static Func<IDisposable?>? Leave { get; set; }
 
     /// <summary>
+    ///     Who the work in flight is done for — the explicit tenant scope (<c>Tenant.Use</c>, <c>Tenant.Across</c>,
+    ///     <c>Tenant.None</c>), <c>Current.UseUser</c> and <c>Current.UsePrincipal</c> — as an opaque value
+    ///     <see cref="ActAs" /> puts back; null when none is open. Set by Rask.Data.
+    /// </summary>
+    internal static Func<object?>? Who { get; set; }
+
+    /// <summary>
+    ///     Makes the value <see cref="Who" /> gave (or null for nobody explicit) who the flow works for
+    ///     until the returned scope is disposed; <see langword="null" /> when it already is. Set by Rask.Data.
+    /// </summary>
+    internal static Func<object?, IDisposable?>? ActAs { get; set; }
+
+    /// <summary>
+    ///     Starts <paramref name="start" /> as <see cref="Start{TState}" /> does, for <paramref name="who" /> — what
+    ///     <see cref="Who" /> gave where the work's owner began — rather than for whoever asked for it.
+    /// </summary>
+    /// <remarks>
+    ///     A session's render may be asked for from ANY flow: a save anywhere outdates the queries of every open page,
+    ///     and that save may be a job's inside <c>Tenant.Use(other)</c> or <c>Tenant.Across()</c>. Those scopes win over
+    ///     the session's own principal, so a render started in the saver's flow read another tenant's rows, or every
+    ///     tenant's, into the session's page. Started for the session's own who, it reads as the session does.
+    /// </remarks>
+    /// <param name="who">Who the work is for.</param>
+    /// <param name="start">What to start.</param>
+    /// <param name="state">What it is started with.</param>
+    /// <returns>The started work.</returns>
+    internal static Task StartFor<TState>(object? who, Func<TState, Task> start, TState state)
+    {
+        var acting = ActAs?.Invoke(who);
+        try
+        {
+            return Start(start, state);
+        }
+        finally
+        {
+            acting?.Dispose();
+        }
+    }
+
+    /// <summary>
     ///     Starts <paramref name="start" /> outside the unit of work in progress. What it runs after its first wait
     ///     keeps the flow it was started in, so it stays outside too.
     /// </summary>

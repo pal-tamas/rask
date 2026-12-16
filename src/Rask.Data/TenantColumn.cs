@@ -258,7 +258,7 @@ internal static class TenantColumn
                     $"'{table}' is being inserted inside {TenantInFlight.Named}.None(), which says it belongs to no tenant, " +
                     "and its TenantId is required. Open " +
                     $"{TenantInFlight.Named}.Use(id) around the insert to give it its tenant, or leave the column optional " +
-                    "(no IsRequired(), no [Required]) when a row of no tenant is one it holds.");
+                    "(no IsRequired()) when a row of no tenant is one it holds.");
             }
 
             return null;

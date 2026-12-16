@@ -1,4 +1,3 @@
-using System.ComponentModel.DataAnnotations;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Rask.Core.Forms;
@@ -13,11 +12,10 @@ namespace Rask.Data;
 /// </summary>
 /// <remarks>
 ///     <para>
-///         For each row the save adds or changes, in this order: the validation attributes of its properties — of
-///         every property on a new row, but of an existing row only the properties this save changes, so an old row
-///         that a rule tightened since can still be opened and saved for another field — then its type's attributes
-///         and its <see cref="IValidatableObject" /> (or <see cref="IAsyncValidatableObject" />), then its
-///         <c>Saving()</c>, then — a row the save inserts — its <c>Creating()</c>, or — a stored one it changes — its
+///         For each row the save adds or changes, in this order: its bare columns — a text column's length, a decimal
+///         column's digits, a NOT NULL text column's null (<see cref="ColumnFacets" />) — of every column on a new row,
+///         but of an existing row only the columns this save changes, so an old row that a rule tightened since can
+///         still be opened and saved for another field; then its <c>Saving()</c>, then — a row the save inserts — its <c>Creating()</c>, or — a stored one it changes — its
 ///         <c>Updating(changed)</c>, told what changes. The root of an aggregate is asked whenever anything in it changes,
 ///         a child removed included, because a rule over the rows is the root's.
 ///         An aggregate the save deletes is asked its <c>Deleting()</c> instead, and so is a child the save lets go
@@ -27,25 +25,16 @@ namespace Rask.Data;
 ///     <para>
 ///         The failures are named as the aggregate's form model names its fields — <c>Title</c>, <c>Lines[2].Quantity</c>
 ///         — and worded as its generated <c>Create(model)</c> words them, so a form shows them under the same fields.
-///         A rule resolves services from the work in progress (<c>validationContext.GetService&lt;T&gt;()</c>).
 ///     </para>
 /// </remarks>
 internal static class DomainValidation
 {
-    // What a rule that said nothing of its own is shown as: the words Rask.Core's forms use.
-    private const string Invalid = "Invalid value.";
-
     /// <summary>Asks every rule of the save <paramref name="context" /> is about to run.</summary>
     /// <param name="context">The context being saved.</param>
     /// <param name="cancellationToken">Cancels the rules in flight.</param>
     /// <exception cref="UnprocessableContent">A rule refused what the save would write.</exception>
     internal static async Task CheckAsync(DbContext context, CancellationToken cancellationToken)
     {
-        if (!GeneratedDomainRules.Any && !ParentLocks.Any && StatedRules.Source is null && !CodeColumnsConvention.Mapped)
-        {
-            return;
-        }
-
         var changed = context.ChangeTracker.Entries()
             .Where(static e => e.Entity is IEntity &&
                                e.State is EntityState.Added or EntityState.Modified or EntityState.Deleted)
@@ -56,7 +45,7 @@ internal static class DomainValidation
         }
 
         using var principals = TrackedPrincipals.During(context);
-        var save = new Save(context, Ambient.Services, cancellationToken);
+        var save = new Save(context, cancellationToken);
         foreach (var entry in changed)
         {
             await save.Row(entry).ConfigureAwait(false);
@@ -78,7 +67,7 @@ internal static class DomainValidation
         }
     }
 
-    private sealed class Save(DbContext context, IServiceProvider? services, CancellationToken cancellationToken)
+    private sealed class Save(DbContext context, CancellationToken cancellationToken)
     {
         // Each root the save touches, once, in the order it was first touched.
         private readonly List<EntityEntry> _roots = [];
@@ -107,7 +96,6 @@ internal static class DomainValidation
             }
 
             var rules = GeneratedDomainRules.Of(entry.Entity.GetType());
-            var stated = StatedRules.States(entry.Entity.GetType());
             if (entry.State == EntityState.Deleted)
             {
                 // A root's Deleting() is asked with its other rules, below; a child's here, as it is let go.
@@ -121,23 +109,12 @@ internal static class DomainValidation
 
             var at = root is null || ReferenceEquals(root.Entity, entry.Entity) ? null : root;
             RefuseNewCodes(entry, at);
-            if (rules is null && !stated)
-            {
-                return;
-            }
-
             var path = at is null ? "" : PathOf(at, entry.Entity);
-            if (stated)
-            {
-                await Stated(entry, path).ConfigureAwait(false);
-            }
-
+            Columns(entry, path);
             if (rules is null)
             {
                 return;
             }
-
-            await Properties(entry, rules, path).ConfigureAwait(false);
 
             // A root's own rules are asked once, below, however many of its rows changed; a child's are its own — its
             // Creating() when the save adds it, its Updating(changed) when it changes a stored one.
@@ -307,119 +284,22 @@ internal static class DomainValidation
             return paths.Of(row);
         }
 
-        // The rules a validation library states for the row (FluentValidation's RuleFor), asked as its attributes are:
-        // every one of a new row, and of a stored one only those of the members this save changes.
-        private async Task Stated(EntityEntry entry, string path)
+        // What the row's bare columns refuse of the values it writes (ColumnFacets).
+        private void Columns(EntityEntry entry, string path)
         {
-            IReadOnlyCollection<string>? members = entry.State == EntityState.Added
-                ? null
-                : [.. entry.Members.Where(static m => m.IsModified).Select(static m => m.Metadata.Name)];
-
-            foreach (var failure in await StatedRules.Check(entry.Entity, members, services, cancellationToken).ConfigureAwait(false))
+            foreach (var (property, message) in ColumnFacets.Refused(entry))
             {
-                Failures.Add(failure with { Fields = failure.Fields.Count > 0 ? [.. failure.Fields.Select(f => path + f)] : Row(path) });
+                Failures.Add(new FieldFailure(message, [path + property]));
             }
         }
 
-        // Every property of a new row; of a stored one, only what this save changes.
-        private async Task Properties(EntityEntry entry, DomainRules rules, string path)
-        {
-            foreach (var property in rules.Properties)
-            {
-                if (MemberOf(entry, property.Name) is not { } member ||
-                    (entry.State == EntityState.Modified && !member.IsModified))
-                {
-                    continue;
-                }
-
-                var value = property.ValueOf is { } unwrap ? unwrap(member.CurrentValue) : member.CurrentValue;
-                var validation = new ValidationContext(entry.Entity, property.DisplayName(), services, null) { MemberName = property.Name };
-                var failed = false;
-
-                foreach (var check in property.Checks.Where(static c => c is not AsyncValidationAttribute))
-                {
-                    failed |= Add(rules, check, check.GetValidationResult(value, validation), value, path + property.Name);
-                }
-
-                // As .NET's asynchronous Validator: an awaited rule is asked only of a value the others let through.
-                if (failed)
-                {
-                    continue;
-                }
-
-                foreach (var check in property.Checks.OfType<AsyncValidationAttribute>())
-                {
-                    var result = await check.GetValidationResultAsync(value, validation, cancellationToken).ConfigureAwait(false);
-                    if (Add(rules, check, result, value, path + property.Name))
-                    {
-                        break;
-                    }
-                }
-            }
-        }
-
-        // The rules about the row as a whole: its type's attributes, its IValidatableObject, then its Saving().
+        // The rule about the row as a whole: its Saving().
         private async Task Whole(object entity, DomainRules rules, string path)
         {
-            var validation = new ValidationContext(entity, entity.GetType().Name, services, null);
-
-            foreach (var check in rules.TypeChecks)
-            {
-                var result = check is AsyncValidationAttribute awaited
-                    ? await awaited.GetValidationResultAsync(entity, validation, cancellationToken).ConfigureAwait(false)
-                    : check.GetValidationResult(entity, validation);
-                if (result is not null && result != ValidationResult.Success)
-                {
-                    Told(result, rules.Worded(check, entity, result.ErrorMessage ?? Invalid), path);
-                }
-            }
-
-            switch (entity)
-            {
-                case IAsyncValidatableObject awaited:
-                    await foreach (var result in awaited.ValidateAsync(validation, cancellationToken).ConfigureAwait(false))
-                    {
-                        Told(result, result?.ErrorMessage, path);
-                    }
-
-                    break;
-                case IValidatableObject validatable:
-                    foreach (var result in validatable.Validate(validation) ?? [])
-                    {
-                        Told(result, result?.ErrorMessage, path);
-                    }
-
-                    break;
-            }
-
             if (rules.Saving is { } saving)
             {
                 await Told(saving(entity), path).ConfigureAwait(false);
             }
-        }
-
-        private bool Add(DomainRules rules, ValidationAttribute check, ValidationResult? result, object? value, string field)
-        {
-            if (result is null || result == ValidationResult.Success)
-            {
-                return false;
-            }
-
-            var said = result.ErrorMessage ?? Invalid;
-            Failures.Add(new FieldFailure(rules.Worded(check, value, said), [field]));
-            return true;
-        }
-
-        // ValidationResult.Success is null, and an object is free to yield it for "this one is fine".
-        private void Told(ValidationResult? result, string? message, string path)
-        {
-            if (result is null || result == ValidationResult.Success)
-            {
-                return;
-            }
-
-            var members = result.MemberNames.Where(static m => !string.IsNullOrEmpty(m)).Select(m => path + m).ToList();
-            Failures.Add(new FieldFailure(message ?? Invalid, members.Count > 0 ? members : Row(path)));
         }
 
         private async Task Told(IAsyncEnumerable<Problem> problems, string path)
@@ -438,14 +318,5 @@ internal static class DomainValidation
 
         // A failure about a row as a whole is shown under the row; one about the root, under no field.
         private static string[] Row(string path) => path.Length == 0 ? [] : [path.TrimEnd('.')];
-
-        // What EF Core holds now, not a getter (a property may be read through a private one); null for a property
-        // that is not stored, which no save writes and so none is asked about.
-        private static MemberEntry? MemberOf(EntityEntry entry, string name) =>
-            entry.Metadata.FindProperty(name) is not null ||
-            entry.Metadata.FindComplexProperty(name) is not null ||
-            entry.Metadata.FindNavigation(name) is not null
-                ? entry.Member(name)
-                : null;
     }
 }

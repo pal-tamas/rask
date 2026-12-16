@@ -26,11 +26,12 @@ public sealed partial class ValidationSummaryDemo : Component
             // ShowValidation(false) on every field: the errors belong to the summary above, which is what this
             // demo is showing, and a field that also said its own would say each one twice.
             Div[
-                Ui.Input.Bind(() => _model.Name).Label("Name").Id("v2-name").ShowValidation(false)
+                Ui.Input.Bind(() => _model.Name).Label("Name").Id("v2-name").MaxLength(40).AriaRequired(() => true).ShowValidation(false)
             ],
             Div[
                 Ui.Input.Bind(() => _model.Email).Label("Email")
                     .Id("v2-email")
+                    .AriaRequired(() => true)
                     .Type(InputType.Email)
                     .ShowValidation(false)
             ],
@@ -42,6 +43,7 @@ public sealed partial class ValidationSummaryDemo : Component
                     .Placeholder("— choose —")
                     .Label("Plan")
                     .Id("v2-plan")
+                    .AriaRequired(() => true)
                     .ShowValidation(false)[
                     Plans.Select(plan => Ui.SelectOption.Key(plan.Text).Value(plan.Value)[plan.Text])
                 ]

@@ -1,6 +1,6 @@
-using System.ComponentModel.DataAnnotations;
 using Rask.Core;
 using Rask.Core.Forms;
+using Rask.Values;
 
 #pragma warning disable RASK019 // a small test app; its <head> is not what is under test
 
@@ -39,7 +39,7 @@ public sealed partial class SaveFaultApp : Component
         throw destination.Name switch
         {
             "tenant" => new MissingTenantException(),
-            "rule" => new ValidationException(Sentence),
+            "rule" => UnprocessableContent.Of(Problem.Whole(Sentence)),
             _ => new InvalidOperationException("Login failed for user 'sa' with password 'hunter2'."),
         };
     }

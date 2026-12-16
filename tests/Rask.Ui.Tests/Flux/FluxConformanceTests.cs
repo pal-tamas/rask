@@ -417,6 +417,23 @@ public sealed class FluxConformanceTests
     /// </summary>
     private static readonly Dictionary<string, string> Translations = new(StringComparer.Ordinal)
     {
+        ["flux:autocomplete/AriaRequired"] = "`required`, the attribute Flux forwards to the control, asked at each draw for a field required only in some cases",
+        ["flux:checkbox.group/AriaRequired"] = "`required`, the attribute Flux forwards to the control, asked at each draw for a field required only in some cases",
+        ["flux:checkbox/AriaRequired"] = "`required`, the attribute Flux forwards to the control, asked at each draw for a field required only in some cases",
+        ["flux:composer/AriaRequired"] = "`required`, the attribute Flux forwards to the control, asked at each draw for a field required only in some cases",
+        ["flux:date-picker/AriaRequired"] = "`required`, the attribute Flux forwards to the control, asked at each draw for a field required only in some cases",
+        ["flux:datetime-picker/AriaRequired"] = "`required`, the attribute Flux forwards to the control, asked at each draw for a field required only in some cases",
+        ["flux:file-upload/AriaRequired"] = "`required`, the attribute Flux forwards to the control, asked at each draw for a field required only in some cases",
+        ["flux:input/AriaRequired"] = "`required`, the attribute Flux forwards to the control, asked at each draw for a field required only in some cases",
+        ["flux:otp/AriaRequired"] = "`required`, the attribute Flux forwards to the control, asked at each draw for a field required only in some cases",
+        ["flux:phone/AriaRequired"] = "`required`, the attribute Flux forwards to the control, asked at each draw for a field required only in some cases",
+        ["flux:pillbox/AriaRequired"] = "`required`, the attribute Flux forwards to the control, asked at each draw for a field required only in some cases",
+        ["flux:radio.group/AriaRequired"] = "`required`, the attribute Flux forwards to the control, asked at each draw for a field required only in some cases",
+        ["flux:select/AriaRequired"] = "`required`, the attribute Flux forwards to the control, asked at each draw for a field required only in some cases",
+        ["flux:slider/AriaRequired"] = "`required`, the attribute Flux forwards to the control, asked at each draw for a field required only in some cases",
+        ["flux:switch/AriaRequired"] = "`required`, the attribute Flux forwards to the control, asked at each draw for a field required only in some cases",
+        ["flux:textarea/AriaRequired"] = "`required`, the attribute Flux forwards to the control, asked at each draw for a field required only in some cases",
+        ["flux:time-picker/AriaRequired"] = "`required`, the attribute Flux forwards to the control, asked at each draw for a field required only in some cases",
         ["flux:tabs/Value"] = "`wire:model`, held by the page: Ui.Tabs.Value(tab).OnChange(...)",
         ["flux:tabs/Bind"] = "`wire:model`, two-way: Ui.Tabs.Bind(() => Tab)",
         ["flux:tabs/OnChange"] = "`wire:model`'s write, as the event a Rask control raises",

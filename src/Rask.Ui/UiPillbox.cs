@@ -107,6 +107,9 @@ public sealed partial class UiPillbox<T> : Component, IFormControl<ICollection<T
     /// <summary>False to leave the bound member's message to a <c>Ui.Error</c> placed elsewhere.</summary>
     public bool? ShowValidation { get; set; }
 
+    /// <inheritdoc cref="IUiFormControl.AriaRequired" />
+    public Fn<bool>? AriaRequired { get; set; }
+
     /// <inheritdoc />
     protected override Component? Render()
     {
@@ -154,6 +157,7 @@ public sealed partial class UiPillbox<T> : Component, IFormControl<ICollection<T
             .Invalid(Invalid)
             .Id(Id)
             .ShowValidation(ShowValidation)
+            .AriaRequired(AriaRequired)
             .Class(Class)
             .AsPillbox(new UiPillboxFace
             {

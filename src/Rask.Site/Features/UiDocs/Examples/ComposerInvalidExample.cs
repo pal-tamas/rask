@@ -1,4 +1,4 @@
-using System.ComponentModel.DataAnnotations;
+using Rask.Values;
 
 namespace Rask.Site.Features.UiDocs.Examples;
 
@@ -21,9 +21,16 @@ public sealed partial class ComposerInvalidExample : Component
                 ])
         ];
 
-    public sealed class Chat
+    public sealed class Chat : IRules
     {
-        [Required(ErrorMessage = "Write a prompt first.")]
         public string Prompt { get; set; } = "";
+
+        public async IAsyncEnumerable<Problem> Rules()
+        {
+            if (string.IsNullOrWhiteSpace(Prompt))
+            {
+                yield return Problem.At(Prompt, "Write a prompt first.");
+            }
+        }
     }
 }

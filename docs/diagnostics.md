@@ -1,4 +1,4 @@
-# Rask diagnostics (RASK001–RASK151, RASK165–RASK169, RASK171–RASK199, RASK201–RASK203, RASK205, RASK207–RASK215, RASK227–RASK230, RASK238–RASK245, RASK260–RASK269, RASK295–RASK304, RASK308–RASK309, RASK316–RASK327, RASK331–RASK336, RASK349–RASK350, RASK362, RASK364, RASK367, RASK371–RASK373, RASKVAL001–RASKVAL002)
+# Rask diagnostics (RASK001–RASK151, RASK165–RASK169, RASK171–RASK199, RASK201–RASK203, RASK205, RASK207–RASK215, RASK227–RASK230, RASK238–RASK245, RASK260–RASK269, RASK295–RASK304, RASK308–RASK309, RASK316–RASK327, RASK331–RASK336, RASK349–RASK350, RASK362, RASK364, RASK367, RASK369–RASK373)
 
 Every Rask diagnostic, what triggers it, and how to fix it. Errors block the build; warnings don't
 but flag a real problem; the hidden ones are informational, surfaced only as an IDE suggestion.
@@ -27,7 +27,7 @@ Some diagnostics ship an **IDE quick-fix** (the lightbulb / `Ctrl`+`.`):
 | **RASK121** | makes the `[JSInvokable]` method `public` |
 | **RASK127** | rewrites `new KmRange(a, b)` into `KmRange.Create(a, b)`, and `km with { End = 5 }` into `KmRange.Create(km.Start, 5)` |
 | **RASK129** | adds the missing `sealed` / `partial` to the value object's declaration |
-| **RASK130** | declares a value object from the property's rules (`[StringLength(200)]` or `RuleFor(s => s.Name).MaximumLength(200)` → `public sealed partial record SupplierName(string Value) : Text(Value, MaxLength: 200);`), types the property as it, and takes off the rules its base arguments now say |
+| **RASK130** | declares a value object from the property's attributes (`[StringLength(200)]` → `public sealed partial record SupplierName(string Value) : Text(Value, MaxLength: 200);`), types the property as it, and takes off the attributes its base arguments now say |
 | **RASK131** | rewrites `[DisplayName("X")]` as `[Display(Name = "X")]`, adding `using System.ComponentModel.DataAnnotations;` where it is missing |
 | **RASK133** | calls the factory's generated entry: `await using var db = …; db.Add(Product.Place(n)); await db.SaveChangesAsync(t);` → `await Product.Place(n, cancellationToken: t);` |
 | **RASK137** | adds `IUpdatable` to the aggregate, so its `Update(…)` gets `X.Update(id, version, …)` |
@@ -72,6 +72,8 @@ Some diagnostics ship an **IDE quick-fix** (the lightbulb / `Ctrl`+`.`):
 | **RASK336** | makes a field built only from constructor parameters, and assigned nowhere else, read-only: `private InvoiceAttachment _attachment = new(uploads);` → `private readonly InvoiceAttachment _attachment = new(uploads);` |
 | **RASK349** | handles a job with its own interface: `ICommandHandler<SendReceipt>` → `IJobHandler<SendReceipt>` (`ICommandHandler<AtPump, bool>` → `IJobHandler<AtPump, bool>`), adding `using Rask.Jobs;` when it is missing; deletes a retired `[LocalOnly]` (Fix all supported) |
 | **RASK364** | rewrites the menu item that said `.SignOut()` as `Ui.MenuItem.Icon(Ui.IconName.ArrowRightStartOnRectangle).OnClick(() => User.SignOut())["Kijelentkezés"]`, keeping words it already had |
+| **RASK369** | declares a value object from the property's validation attributes (`[Required, StringLength(200)] string? Name` → `SupplierName Name` beside `record SupplierName(string Value) : Text(Value, MaxLength: 200)`); takes a `[Required]` off (`[Required] CompanyId? Company` → `CompanyId Company`) or a `[DataType]` (Fix all supported) |
+| **RASK370** | `IValidatableObject` → `IRules`, `Validate(ValidationContext)` → `public async IAsyncEnumerable<Problem> Rules()` (on an aggregate or entity: `protected override … Saving()`), `new ValidationResult("…", [nameof(X)])` → `Problem.At(X, "…")` (Fix all supported) |
 | **CS0117** on `X.MayY` | the generated `MayY` is gone: writes `await Current.IsAuthorized<X>(nameof(X.Y))` where an `await` can be written (Fix all supported) |
 | **RASK372** | rewrites `builder.Services.AddRask(…)` as `builder.AddRask(…)`, every argument kept |
 | **RASK373** | says the refusal in one line: `if (closed) throw new PeriodClosed();` → `Conflict.When(closed, Texts.Closed);`, `if (lastDay < firstDay) throw new EndsBeforeStart();` → `UnprocessableContent.When(lastDay < firstDay, () => lastDay, Texts.EndsBeforeStart);`, and deletes the class (its file too, when nothing else is left in it) once nothing uses it (Fix all: document, project, solution) |
@@ -189,12 +191,10 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK136](#rask136) | Error | An aggregate says `IUpdatable` but has no `Update` |
 | [RASK137](#rask137) | Warning | An aggregate's `Update` has no entry, as it does not say `IUpdatable` |
 | [RASK138](#rask138) | Info (Error under `<RaskStrict>`) | A form's write is not named `Create` or `Update` |
-| [RASK139](#rask139) | Warning | A `Rules` method is not the in-type FluentValidation convention |
 | [RASK140](#rask140) | Info | Domain code reads the machine's clock |
 | [RASK141](#rask141) | Info | Domain code looks up a service |
 | [RASK142](#rask142) | Info | Database work run side by side inside a transaction |
 | [RASK143](#rask143) | Info | `[Key]` on an aggregate or an entity |
-| [RASK144](#rask144) | Info | `[Compare]` names a property the model does not have |
 | [RASK145](#rask145) | Warning (Error under `<RaskStrict>`) | An event reads a key the database has not produced yet |
 | [RASK146](#rask146) | Error | A trait the class cannot carry |
 | [RASK147](#rask147) | Warning (Error under `<RaskStrict>`) | The domain holds a bare `DateTime` |
@@ -209,9 +209,6 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK171](#rask171) | Warning | An operation's parameter takes a name its generated entry needs |
 | [RASK172](#rask172) | Error | How an operation runs is written where its generated entry cannot read it |
 | [RASK173](#rask173) | Error | A factory is not private, so its generated entry cannot be called |
-| [RASK181](#rask181) | Warning | A FluentValidation rule rules a value object |
-| [RASK182](#rask182) | Warning | A FluentValidation rule disagrees with its column |
-| [RASK183](#rask183) | Error | A value object declares its rules twice |
 | [RASK176](#rask176) | Error | An event carries a password or a secret |
 | [RASK177](#rask177) | Info | Code written for one database |
 | [RASK178](#rask178) | Info | A transaction writes two aggregates without saying why |
@@ -301,17 +298,18 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK362](#rask362) | Error | `Ui.AppFrame` is retired |
 | [RASK364](#rask364) | Error · quick-fix | A menu item's `.SignOut()` is retired |
 | [RASK367](#rask367) | Warning | A constructor asks for an interface nothing registers |
+| [RASK369](#rask369) | Error · quick-fix | A validation attribute Rask no longer asks |
+| [RASK370](#rask370) | Error · quick-fix | `IValidatableObject`, which Rask no longer asks |
 | [RASK371](#rask371) | Error | The app's own classes ask for each other |
 | [RASK372](#rask372) | Warning · quick-fix | `AddRask` on the host builder's `Services` |
 | [RASK373](#rask373) | Info · quick-fix | A refusal class that says nothing but its sentence |
-| [RASKVAL001](#raskval001) | Error | Two validators for the same model |
-| [RASKVAL002](#raskval002) | Warning | Validator cannot be constructed automatically |
 
 **Retired, never recycled:** RASK005, RASK025, RASK027, RASK030, RASK032, RASK034, RASK042, RASK046, RASK047, RASK048,
 RASK049, RASK050, RASK054, RASK056, RASK057, RASK058, RASK059, RASK061, RASK062, RASK063, RASK064, RASK065, RASK066, RASK067, RASK068, RASK069, RASK070,
-RASK075, RASK076, RASK077, RASK078, RASK079, RASK080, RASK081, RASK082, RASK083, RASK086, RASK088, RASK091, RASK100, RASK102, RASK124, RASK125, RASK148, RASK170, RASK174, RASK175, RASK189,
+RASK075, RASK076, RASK077, RASK078, RASK079, RASK080, RASK081, RASK082, RASK083, RASK086, RASK088, RASK091, RASK100, RASK102, RASK124, RASK125, RASK139, RASK144, RASK148, RASK170, RASK174, RASK175, RASK181, RASK182, RASK183, RASK189,
 RASK190, RASK200, RASK204, RASK206, RASK222, RASK223, RASK224 and RASK280–RASK286 (Rask's own HTTP API layer, removed), the islands build's
-RASKISLAND001–019, and the npm front-end build's RASKSPA001–005 and RASKSPA007. Each guarded a mistake that can no
+RASKISLAND001–019, the npm front-end build's RASKSPA001–005 and RASKSPA007, and the FluentValidation integration's
+RASKVAL001–002. Each guarded a mistake that can no
 longer be written; a suppression that names one is dead and can be deleted.
 
 ---
@@ -2139,52 +2137,12 @@ attribute. Both support Fix all. The full before → after list is in [upgrading
 
 ## RASKVAL001
 
-**Two validators for the same model** · Error
-
-A form asks for the validator of its model type and gets exactly one, so two
-`AbstractValidator<T>` for the same `T` in one compilation is ambiguous. Which one ran would depend
-on compilation order, and the rules in the other would silently never run — which reads as a
-validator that does not work rather than one that was never reached.
-
-```csharp
-public sealed class OrderValidator     : AbstractValidator<Order> { }   // ✗ RASKVAL001
-public sealed class OrderRulesValidator : AbstractValidator<Order> { }
-```
-
-**Fix:** combine the rules into one `AbstractValidator<Order>`. To switch between sets of rules, use
-FluentValidation's own rule sets inside that single validator rather than two validator classes.
-
-A `private` or `protected` validator is never discovered in the first place, so it does not collide —
-declaring it that way is itself the statement that nothing outside constructs it, and it has to be
-registered by hand with `RaskValidators.Register`.
-
----
+**Retired.** It said two `AbstractValidator<T>` were written for one model. Rask no longer discovers FluentValidation
+validators: a model's rules are its value objects and its `Rules()` ([RASK369](#rask369), [RASK370](#rask370)).
 
 ## RASKVAL002
 
-**Validator cannot be constructed automatically** · Warning
-
-Registration builds the validator for you: a parameterless constructor is called directly, and one
-taking parameters has each resolved from the render scope. Several public constructors leave no way
-to choose, so nothing is generated.
-
-```csharp
-public sealed class OrderValidator : AbstractValidator<Order>   // ⚠ RASKVAL002
-{
-    public OrderValidator() { }
-    public OrderValidator(IProductRepo repo) { }
-}
-```
-
-**Fix:** leave one public constructor, or register it yourself:
-
-```csharp
-RaskValidators.Register(typeof(Order), sp => new OrderValidator(Pick(sp)));
-```
-
-This is a warning rather than an error because the validator is still usable by hand — but until it
-is registered its rules never run, and a validator that silently does nothing is the failure worth
-naming.
+**Retired** with RASKVAL001: no validator is built for a model any more.
 
 ## RASK092
 
@@ -3069,29 +3027,25 @@ public sealed class Delivery : Aggregate<Guid>
 **Fix:** declare a value object for the property and store that (**quick-fix available** — "Declare a value object
 from its rules"). The lightbulb names the record after the type and the property, declares it from the base for what
 the property holds — `Text` for a `string`, `Number` for a `decimal`, `Integer` for an `int` or a `long`, `Day` for a
-`DateOnly` — with the arguments the rules already written for it say, types the property as it, and takes those rules
-off the property:
+`DateOnly` — with the arguments the attributes already written on it say, types the property as it, and takes those
+attributes off the property:
 
 ```csharp
 // before
 [StringLength(200)] public string Name { get; private set; } = "";
-static void Rules(InlineValidator<Supplier> rules) => rules.RuleFor(s => s.Code).NotEmpty().Length(3).Matches("^[A-Z]+$");
 
 // after
-public SupplierName Name { get; private set; }
+public SupplierName Name { get; private set; } = null!;
 public sealed partial record SupplierName(string Value) : Text(Value, MaxLength: 200, Required: false);
-// …and for Code: Text(Value, MaxLength: 3, MinLength: 3), the rule left as RuleFor(s => s.Code).Matches("^[A-Z]+$")
 ```
 
-`[StringLength]`, `[MaxLength]`, `[MinLength]` and FluentValidation's `MaximumLength`, `MinimumLength` and `Length`
-become `MaxLength`/`MinLength`; `[Range]`, `InclusiveBetween`, `GreaterThanOrEqualTo` and `LessThanOrEqualTo` become
-`Min`/`Max`; `PrecisionScale(p, s, …)` becomes `Precision`/`Scale`. A text no rule says must be filled (`[Required]`,
-`NotEmpty`, a minimum length) gets `Required: false`, so it still accepts an empty one; an optional property becomes an
-optional value object and keeps its `NotEmpty`. A FluentValidation check no base argument says (`Matches`,
-`EmailAddress`, `Must`) stays on the rule, for you to move into the value object. The fix is not offered where the
-value object would not say what was written: a type no base record holds, a name already taken, two rules that
-disagree, a conditional (`When`/`Unless`) rule, a rule in another file, or a DataAnnotations attribute no argument
-carries (`[EmailAddress]`, one with its own `ErrorMessage`), which on a value object would refuse every value. Nor is it offered while an `AbstractValidator<T>` class rules the same property: that rule would not compile once the property holds a value object.
+`[StringLength]`, `[MaxLength]` and `[MinLength]` become `MaxLength`/`MinLength`; `[Range]` becomes `Min`/`Max`. A
+text no attribute says must be filled (`[Required]`, a minimum length) gets `Required: false`, so it still accepts an
+empty one; a `[Required]` comes off and makes an optional property a required value object; an optional property
+otherwise becomes an optional value object. The fix is not offered where the value object would not say what was
+written: a type no base record holds, a name already taken, two attributes that disagree, an attribute in another
+file, or a DataAnnotations attribute no argument carries (`[EmailAddress]`, one with its own `ErrorMessage`). The same
+fix answers [RASK369](#rask369).
 
 **A `Guid` is a reference, not a value.** No base record holds one, so a bare `Guid` — the id of another row, the
 signed-in user's — is told to take a [strongly-typed id](domain.md#strongly-typed-ids) instead, and the quick-fix is
@@ -3106,9 +3060,8 @@ To keep a bare value on purpose, set `dotnet_diagnostic.RASK130.severity = none`
 **A property is named by `[DisplayName]`, which Rask never reads** · Warning
 
 Rask has ONE way to name a field for its readers — a control's label, a `Ui.Filters` chip, a column header, the `{0}`
-of a validation message, a FluentValidation message and a Rask.Data model's generated server checks — and it is
-`[Display(Name = …)]` from `System.ComponentModel.DataAnnotations`, through its `ResourceType` for a translated name.
-That is the attribute .NET's own `Validator` reads too. `System.ComponentModel.DisplayNameAttribute` (or a subclass
+of a message and a Rask.Data model's generated server checks — and it is `[Display(Name = …)]` from
+`System.ComponentModel.DataAnnotations`, through its `ResourceType` for a translated name. `System.ComponentModel.DisplayNameAttribute` (or a subclass
 of it) is read by none of them, so a property carrying only that one is shown by its member name. Reported in any
 project that references Rask, on any property.
 
@@ -3325,23 +3278,8 @@ aggregates it joins is [a key of several columns](domain.md#a-key-of-several-col
 
 ## RASK144
 
-**`[Compare]` names a property the model does not have** · Info (Warning under `<RaskStrict>`)
-
-`[Compare("X")]` on a property, where neither the type it is written on nor its bases has a property named exactly
-`X`. `CompareAttribute` looks the other property up by name when it validates, and a name it does not find refuses
-every value ("Could not find a property named X") — a form nobody can send. It matches properties only, by exact
-case, as the attribute does at run time. Reported on any type.
-
-```csharp
-public sealed class SignUp
-{
-    public string Password { get; set; } = "";
-    [Compare("password")] public string Again { get; set; } = "";          // ℹ RASK144 — the case differs
-    [Compare(nameof(Password))] public string Again2 { get; set; } = "";   // ✓
-}
-```
-
-**Fix:** name the property with `nameof(…)`, which the compiler checks.
+**Retired.** It said a `[Compare]` named no property. Rask no longer asks `[Compare]` or any other validation attribute
+([RASK369](#rask369)); two members that must agree are a rule of the model's `Rules()`.
 
 ## RASK145
 
@@ -3858,89 +3796,21 @@ aggregate at once.
 
 ## RASK139
 
-**A `Rules` method is not the in-type FluentValidation convention** · Warning
-
-FluentValidation rules written inside a type — an aggregate, an entity, a hand-written form model or a value object — are found by
-their shape alone: `static void Rules(InlineValidator<T> rules)`, any accessibility, where `T` is the type the method is
-declared in and neither the method nor the type is generic (the registration could not name it). A `Rules` method that
-takes an `InlineValidator` in any other shape reads like rules and is never registered, so they never run. Reported
-only when the app references FluentValidation.
-
-```csharp
-public sealed partial class Supplier : Aggregate<SupplierId>
-{
-    void Rules(InlineValidator<Supplier> rules) { … }                     // ⚠ RASK139 — not static
-    static void Rules(InlineValidator<Order> rules) { … }                 // ⚠ RASK139 — validates another type
-    static void Rules(InlineValidator<Supplier> rules) =>                 // ✓
-        rules.RuleFor(s => s.Name).NotEmpty().MaximumLength(200);
-}
-```
-
-**Fix:** declare it `static void Rules(InlineValidator<T> rules)` on the type it validates, or, for a generic type, write
-an `AbstractValidator<T>` for each closed type instead.
+**Retired.** It said a `Rules(InlineValidator<T>)` was not the in-type FluentValidation convention. Rask no longer reads
+FluentValidation rules: a single value's rule is its value object's, a rule over several members the type's `Rules()`.
 
 ## RASK181
 
-**A FluentValidation rule rules a value object** · Warning
-
-A value object declared from a `Rask.Values` base record checks its own rules as it is made, wherever that is. A
-FluentValidation rule on an aggregate's or entity's value-object member — in its in-type `Rules` or in an
-`AbstractValidator<T>` — restates them on that one owner: the two drift apart, and a value made anywhere else is never
-asked. `NotNull` and `NotEmpty`, which say only that the member is given, are the owner's to say and are not reported.
-
-```csharp
-public sealed partial record SupplierName(string Value) : Text(Value, MaxLength: 200);
-
-static void Rules(InlineValidator<Supplier> rules)
-{
-    rules.RuleFor(s => s.Name).Must(n => !n.Value.Contains('@'));   // ⚠ RASK181
-    rules.RuleFor(s => s.Contact).NotNull();                         // ✓ — whether it is given is the aggregate's
-}
-```
-
-**Fix:** move the rule into the value object — an argument of its base record, its `Rules()` override, or its own static
-`Rules(InlineValidator<SupplierName> rules)`.
+**Retired** with RASK139: no FluentValidation rule is read, on a value object or anywhere else.
 
 ## RASK182
 
-**A FluentValidation rule disagrees with its column** · Warning
-
-The FluentValidation analogue of [RASK128](#rask128). A `[MaxLength]`, `[StringLength]` or `[Precision]` on a property —
-and, inside a value object, the `MaxLength`, `Precision` and `Scale` it hands its `Text` or `Number` base — gives the
-column its length and precision. A `MaximumLength`, `Length` or `PrecisionScale` that says otherwise leaves the rule and
-the column disagreeing: a value the rule accepts does not fit, or one that fits is refused. Only constants are
-compared, on both sides.
-
-```csharp
-[MaxLength(100)] public string Name { get; private set; } = "";
-rules.RuleFor(s => s.Name).MaximumLength(200);                      // ⚠ RASK182 — the column holds 100
-
-public sealed partial record SupplierName(string Value) : Text(Value, MaxLength: 100)
-{
-    static void Rules(InlineValidator<SupplierName> rules) =>
-        rules.RuleFor(n => n.Value).MaximumLength(200);             // ⚠ RASK182 — its base says 100
-}
-```
-
-**Fix:** make the two agree — or drop one: the attribute (or the base argument) already gives the rule the column has.
+**Retired** with RASK139: a column's length and precision come from the value object or `Configure` alone
+([RASK128](#rask128)).
 
 ## RASK183
 
-**A value object declares its rules twice** · Error
-
-A value object states the rules its base record cannot in one of two ways: a hand-written
-`protected override IEnumerable<Problem> Rules()`, or FluentValidation's `static void Rules(InlineValidator<T> rules)`,
-whose generated half overrides `Rules()` to run them. With both, the record would override `Rules()` twice.
-
-```csharp
-public sealed partial record SupplierName(string Value) : Text(Value, MaxLength: 200)
-{
-    protected override IEnumerable<Problem> Rules() { … }
-    static void Rules(InlineValidator<SupplierName> rules) { … }    // ⛔ RASK183
-}
-```
-
-**Fix:** keep one. A hand-written `Rules()` is first-class; FluentValidation needs `Rask.Validation.FluentValidation`.
+**Retired** with RASK139: a value object states its rules in one place, its `Rules()` override.
 
 ## RASK176
 
@@ -6233,6 +6103,81 @@ builder.AddRask(culture: "hu");            // ✓
 
 **Fix:** call it on the builder (**quick-fix available**, Fix All included — every argument is kept; offered where the
 call is a statement of its own, since the two return different things).
+
+## RASK369
+
+**A validation attribute Rask no longer asks** · Error · quick-fix
+
+A DataAnnotations validation attribute — `[Required]`, `[StringLength]`, `[MaxLength]`, `[MinLength]`, `[Length]`,
+`[Range]`, `[RegularExpression]`, `[EmailAddress]`, `[Phone]`, `[Url]`, `[Compare]`, `[CreditCard]`, `[AllowedValues]`,
+a custom `ValidationAttribute` — or a `[DataType]`, on a property, a field, a parameter or a type. Rask asks none of
+them any more: not a form, an entry, a save, a job's payload or an endpoint, so one left in place says a rule nothing
+keeps. Only `System.ComponentModel.DataAnnotations` attributes are reported; MSBuild's `[Required]` and the display
+attributes (`[Display]`, `[DisplayFormat]`, `[Editable]`, `[UIHint]`, `[ScaffoldColumn]`) are not validation.
+
+```csharp
+public sealed class Supplier : Aggregate<SupplierId>
+{
+    [Required, StringLength(200)] public string? Name { get; private set; }   // ✗ RASK369 (twice)
+    [DataType(DataType.MultilineText)] public string Note { get; private set; } = "";   // ✗ RASK369
+}
+
+public sealed class Supplier : Aggregate<SupplierId>
+{
+    public SupplierName Name { get; private set; } = null!;                   // ✓ required by its type
+    public SupplierNote Note { get; private set; } = null!;
+}
+public sealed partial record SupplierName(string Value) : Text(Value, MaxLength: 200);
+public sealed partial record SupplierNote(string Value) : Multiline(Value, Required: false);
+```
+
+**Fix:** a single value's rule belongs to its value object — `Text(Value, MaxLength: …, MinLength: …, Pattern: …)`,
+`Number(Value, Min: …, Max: …)`, `Integer`, `Day`, `Email`, `Phone`, `Url`, `Multiline`, `Password` — which refuses
+a bad value as it is made, wherever it is made, and tells a bound control its `maxlength`, `pattern` and input type. A
+value object, a typed id or a value type held without `?` is required by its type, so `[Required]` becomes the missing
+`?`. A rule over several members is the type's `Rules()` (`IRules`, [RASK370](#rask370)) or an aggregate's
+`Saving()`. **Quick-fixes:** on a property whose length, range and `[Required]` a base record says, *Declare a value
+object from its rules* writes the record and retypes the property (the same fix as [RASK130](#rask130)); a `[Required]`
+or a `[DataType]` is taken off — a `[Required] CompanyId? Company` becomes `CompanyId Company`. Fix all supported.
+
+## RASK370
+
+**IValidatableObject, which Rask no longer asks** · Error · quick-fix
+
+A type that implements `IValidatableObject` or `IAsyncValidatableObject`. Rask asks neither any more: not a form, an
+entry, a save, a job's payload or an endpoint.
+
+```csharp
+public sealed class Shipment : IValidatableObject                         // ✗ RASK370
+{
+    public DateOnly Pickup { get; set; }
+    public DateOnly Delivery { get; set; }
+
+    public IEnumerable<ValidationResult> Validate(ValidationContext context)
+    {
+        if (Delivery <= Pickup) yield return new ValidationResult("Delivery is after pickup.", [nameof(Delivery)]);
+    }
+}
+
+public sealed class Shipment : IRules                                     // ✓
+{
+    public DateOnly Pickup { get; set; }
+    public DateOnly Delivery { get; set; }
+
+    public async IAsyncEnumerable<Problem> Rules()
+    {
+        if (Delivery <= Pickup) yield return Problem.At(Delivery, "Delivery is after pickup.");
+    }
+}
+```
+
+**Fix:** write the rules in `Rules()` of `IRules` (`Rask.Values`) — asked by a form over the model, an entry, a job's
+payload and an endpoint, each problem under the member it names — or, on an aggregate or an entity, in an override of
+`Saving()`, asked by every save. The **quick-fix** does it for an iterator `Validate` that does not read its
+`ValidationContext`: the interface becomes `IRules` (on an aggregate or entity it goes and the method becomes
+`protected override async IAsyncEnumerable<Problem> Saving()`), and each `yield return new ValidationResult("…",
+[nameof(X)])` becomes `Problem.At(X, "…")`, one naming no member `Problem.Whole("…")`; a result naming several members
+is left as written. `using Rask.Values;` is added where it is missing. Fix all supported.
 
 ## RASK373
 

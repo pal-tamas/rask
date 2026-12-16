@@ -1,9 +1,16 @@
-using System.ComponentModel.DataAnnotations;
+using Rask.Values;
 
 namespace Rask.Site.Features;
 
-public sealed class TaskModel
+public sealed class TaskModel : IRules
 {
-    [Required(ErrorMessage = "Title is required.")]
     public string Title { get; set; } = "";
+
+    public async IAsyncEnumerable<Problem> Rules()
+    {
+        if (string.IsNullOrWhiteSpace(Title))
+        {
+            yield return Problem.At(Title, "Title is required.");
+        }
+    }
 }

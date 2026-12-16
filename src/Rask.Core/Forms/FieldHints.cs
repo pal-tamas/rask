@@ -7,7 +7,7 @@ namespace Rask.Core.Forms;
 /// </summary>
 public static class FieldHints
 {
-    /// <summary>A text drawn as a textarea — also what <c>[DataType(DataType.MultilineText)]</c> asks for.</summary>
+    /// <summary>A text drawn as a textarea: what a <c>Multiline</c> value object asks for.</summary>
     public const string MultilineText = "MultilineText";
 
     /// <summary>A <c>bool</c> drawn as a switch rather than a checkbox.</summary>
