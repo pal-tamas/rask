@@ -81,7 +81,7 @@ public sealed class UniqueWideTests : IDisposable
 
         var index = UniqueIndexOf<UwTransfer>(database);
 
-        Assert.Equal(["FromId", "ToId", "ShipmentId"], index.Properties.Select(static p => p.Name));
+        Assert.Equal(["FromId", "ToId", "UwShipmentId"], index.Properties.Select(static p => p.Name));
     }
 
     [Fact]

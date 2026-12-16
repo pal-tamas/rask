@@ -167,7 +167,7 @@ public sealed class UniqueValueTests : IDisposable
         var refused = await RefusedAsync(Acme, () => Bill.Of(north, "B-1").Save(cancellationToken: Ct));
 
         var failure = Assert.Single(refused.Failures);
-        Assert.Equal(["Biller", "Number"], failure.Fields);
+        Assert.Equal(["Number", "Biller"], failure.Fields);
         Assert.Equal("A bill with this number already exists.", failure.Message);
     }
 
