@@ -32,7 +32,7 @@ public sealed class Dispensing : Aggregate<Guid>, IBelongsTo<GuidShop>
 
     public BelongsTo<Dispenser> Dispenser { get; private set; }
 
-    public PumpRecord Recorded { get; private set; } = null!;
+    public PumpRecord Recorded { get; private set; }
 
     public static Dispensing Of(Dispenser dispenser, int number, DateTime at, string chip, int? note = null) => new()
     {

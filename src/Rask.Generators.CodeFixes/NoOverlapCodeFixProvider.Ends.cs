@@ -116,7 +116,7 @@ public sealed partial class NoOverlapCodeFixProvider
         editor.RemoveNode(plan.EndColumn, SyntaxRemoveOptions.KeepNoTrivia);
 
         // The ends are read as before, through the range; the range is the one stored property.
-        var held = ParseMemberDeclaration("public " + plan.RangeType + " " + RangeProperty + " { get; private set; } = null!;")!
+        var held = ParseMemberDeclaration("public " + plan.RangeType + " " + RangeProperty + " { get; private set; }")!
             .WithLeadingTrivia(start.GetLeadingTrivia())
             .WithTrailingTrivia(ElasticCarriageReturnLineFeed);
         editor.InsertBefore(start, held);

@@ -196,7 +196,7 @@ public sealed class NoOverlapCodeFixTests
             """), Assemblies);
 
         Assert.Contains("public sealed partial record BookingPeriod(DateTime StartsAt, DateTime? EndsAt) : Range(StartsAt, EndsAt), Exclusive<Room>;", fixed_, StringComparison.Ordinal);
-        Assert.Contains("public BookingPeriod Period { get; private set; } = null!;", fixed_, StringComparison.Ordinal);
+        Assert.Contains("public BookingPeriod Period { get; private set; }", fixed_, StringComparison.Ordinal);
         Assert.Contains("public DateTime StartsAt => Period.StartsAt;", fixed_, StringComparison.Ordinal);
         Assert.Contains("public DateTime? EndsAt => Period.EndsAt;", fixed_, StringComparison.Ordinal);
         Assert.Contains("b.ComplexProperty(x => x.Period, r =>", fixed_, StringComparison.Ordinal);

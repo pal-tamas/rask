@@ -42,7 +42,7 @@ public sealed class NozzleRow
 
     public Guid? TenantId { get; private set; }
 
-    public NozzleRecord Recorded { get; private set; } = null!;
+    public NozzleRecord Recorded { get; private set; } = new(0, default, "");
 
     public Guid NozzleId { get; private set; }
 
@@ -94,19 +94,17 @@ public sealed class NozzleAfterContext(DbContextOptions<NozzleAfterContext> opti
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasDefaultSchema(Database.IsSqlite() ? null : NozzleNames.Schema);
-        var row = modelBuilder.Entity<NozzleRow>(b =>
+        var row = modelBuilder.Entity<NozzleRow>();
+        row.ToTable("nozzle_rows");
+        row.Property(r => r.TenantId).HasColumnName("tenantId");
+        row.ComplexProperty(r => r.Recorded, recorded =>
         {
-            b.ToTable("nozzle_rows");
-            b.Property(r => r.TenantId).HasColumnName("tenantId");
-            b.ComplexProperty(r => r.Recorded, recorded =>
-            {
-                recorded.Property(v => v.Number).HasColumnName("number");
-                recorded.Property(v => v.At).HasColumnName("dateTime");
-                recorded.Property(v => v.Chip).HasColumnName("driverChip").HasMaxLength(40);
-            });
-            b.Property(r => r.NozzleId).HasColumnName("nozzleId");
-            b.Property(r => r.Host).HasColumnName("host").HasMaxLength(40);
+            recorded.Property(v => v.Number).HasColumnName("number");
+            recorded.Property(v => v.At).HasColumnName("dateTime");
+            recorded.Property(v => v.Chip).HasColumnName("driverChip").HasMaxLength(40);
         });
+        row.Property(r => r.NozzleId).HasColumnName("nozzleId");
+        row.Property(r => r.Host).HasColumnName("host").HasMaxLength(40);
 
         // As the generated registry declares `record NozzleRecord(…) : Unique<Nozzle, Tenant>` and a host that says UniqueAcrossTenants.
         UniqueIndexes.Declare(row, nameof(NozzleRow.Recorded), display: null, members: ["Number", "At", "Chip"], within: [typeof(Nozzle), typeof(ITenant)], rows: null, condition: null);
