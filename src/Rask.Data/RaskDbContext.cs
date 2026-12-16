@@ -31,8 +31,10 @@ namespace Rask.Data;
 ///         the generated model too) from its <c>OnModelCreating</c>.
 ///     </para>
 /// </remarks>
-public class RaskDbContext : DbContext, ITenantScoped
+public class RaskDbContext : DbContext, ITenantScoped, ITenantReadGuarded
 {
+    private TenantReadState? _tenantReads;
+
     /// <summary>Creates the context with the options the host registered.</summary>
     [RequiresUnreferencedCode(DataTrimming.EfCoreUnreferencedCode)]
     public RaskDbContext(DbContextOptions<RaskDbContext> options)
@@ -54,6 +56,9 @@ public class RaskDbContext : DbContext, ITenantScoped
     ///     anything being passed to it.
     /// </remarks>
     public Guid? CurrentTenant => TenantInFlight.Resolve();
+
+    /// <inheritdoc />
+    TenantReadState ITenantReadGuarded.TenantReads => _tenantReads ??= new TenantReadState();
 
     /// <inheritdoc />
     protected override void OnModelCreating(ModelBuilder modelBuilder)

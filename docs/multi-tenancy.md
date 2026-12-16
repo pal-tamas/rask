@@ -794,6 +794,66 @@ public async Task SaveNew()
 await note.Save();
 ```
 
+## Fails closed
+
+The filter is the first line. Behind it, every Rask context carries a read guard (`TenantReadGuard`). If the filter
+ever fails to hold, the read **throws** instead of showing a row of another tenant. A bug of that class becomes a
+loud failure, never a leak.
+
+```csharp
+await Invoice.All;   // TenantLeakBlocked, when a row of another tenant reached the read
+```
+
+It checks each read twice, both cheaply:
+
+- **The query, before it runs.** A LINQ query that reads a tenant table must name the tenant in flight in its SQL,
+  either as the parameter the filter bound or as a literal a provider inlined. A query bound to another tenant, or to
+  none, is stopped before it reaches the database. This check covers projections too
+  (`Select(i => new { i.Total })`), which materialize no entity and so have no `TenantId` to compare.
+- **Each row, as it is materialized.** A row of a tenant-filtered table (tracked or untracked, the entity a projection
+  carries, an `Include`d child) must carry the tenant in flight in its `TenantId`. This costs one comparison per row
+  and no allocation. The tenant is read once per command, not per row.
+
+`TenantLeakBlocked` carries the `Table`, the `Expected` tenant and the `Found` one. It is logged at `Critical` under
+`Rask.Data.TenantReadGuard` with the table, both tenant ids and the call site, and never a value of the row. It is a
+bug to report, never one to catch.
+
+The guard stands aside where crossing is deliberate:
+
+- inside `Tenant.Across()` and `Tenant.None()`;
+- in `Invoice.Across("why")`;
+- in a query that says `IgnoreQueryFilters()` (a test's, or a framework check's), which is tagged
+  `-- rask:tenant-unfiltered` as it is compiled, so the guard skips exactly that query.
+
+`IgnoreQueryFilters([…])` of another filter alone (the soft delete's) is still guarded.
+
+**What it cannot see.** The guard compares with the tenant in flight. A tenant in flight that is itself wrong, such as
+a job's `Tenant.Use(other)` carried into a user's page, passes it. That is the second defence: every live session's
+render, event and query fetch runs as the session (its own principal and the scope it began in), whatever flow asked
+for it, and **RASK374** refuses a scope that can outlive its work. Two more gaps are known. A tenant kept as a *number*
+is matched against every number the command carries, so a query that lost its filter can still pass when another
+parameter holds the same number. A raw `ExecuteSql` or `SqlQuery` of scalars is your own SQL and is not checked.
+
+**Before you upgrade.** A child stamped with a tenant other than its root's (a row an older bug wrote) used to be read
+through its root. It now throws as it is read. Find such rows first:
+
+```sql
+SELECT c.id FROM invoice_lines c JOIN invoices p ON p.id = c.invoice_id WHERE c.tenant_id <> p.tenant_id;
+```
+
+## A scope ends with its work (RASK374)
+
+A tenant scope rides the flow, so everything started inside it inherits it. Open it as the resource of a `using`, a
+block or a declaration, and await what you start inside it:
+
+```csharp
+using (Tenant.Across()) { await Report.Build(); }        // ✓
+using var scope = Tenant.Use(partner);                   // ✓
+var scope = Tenant.Across();                             // ⛔ RASK374: stored
+public IDisposable In() => Tenant.Use(id);               // ⛔ RASK374: returned
+using (Tenant.Across()) { _ = Mail.SendAll(); }          // ⛔ RASK374: started and not awaited
+```
+
 ## A read with no tenant throws
 
 ```csharp
@@ -1097,6 +1157,9 @@ Worth knowing exactly, because each is a place a review should look:
 | a row whose `TenantId` the entity set itself | is saved into that tenant — inside `Tenant.Across()`, or when it is the tenant in flight; refused otherwise | the stamp fills an unset tenant and leaves a set one alone; only the entity can set it, through its private setter |
 | a context of your own that does not call `ApplyRaskConventions(this)` | no filter, no stamp | the conventions are what add them |
 | a second mapping of the same table — a legacy `DbContext` beside Rask's | that context's own rules | Rask filters what goes through its contexts and nothing else |
+
+Every path above that reads entities through a Rask context is still guarded ([Fails closed](#fails-closed)), except
+inside `Tenant.Across()`, `Tenant.None()`, `Invoice.Across("why")` and `IgnoreQueryFilters()`.
 
 Everything else — `Where`, `Find`, `Count`, `Update`, `Delete`, `Save`, `AsQueryable()`, a child's own read
 face, an `Include`, `ExecuteUpdate`/`ExecuteDelete` over a set — goes through the filter.

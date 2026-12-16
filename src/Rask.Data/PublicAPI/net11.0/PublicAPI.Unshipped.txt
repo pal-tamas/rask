@@ -766,3 +766,10 @@ Rask.Data.ExclusiveRanges
 static Rask.Data.ExclusiveRanges.Declare(Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder! entity, string! range, bool tenant, System.Type![]! by, string![]! values, System.Linq.Expressions.LambdaExpression? rows, string? condition) -> Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder!
 Rask.Data.TitleAttribute
 Rask.Data.TitleAttribute.TitleAttribute() -> void
+Rask.Data.TenantLeakBlocked
+Rask.Data.TenantLeakBlocked.Expected.get -> System.Guid?
+Rask.Data.TenantLeakBlocked.Found.get -> System.Guid?
+Rask.Data.TenantLeakBlocked.Table.get -> string?
+Rask.Data.TenantLeakBlocked.TenantLeakBlocked() -> void
+Rask.Data.TenantLeakBlocked.TenantLeakBlocked(string! message) -> void
+Rask.Data.TenantLeakBlocked.TenantLeakBlocked(string! message, System.Exception? innerException) -> void

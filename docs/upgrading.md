@@ -120,6 +120,7 @@ and Eszaf's `SignInNetworksTests.cs:80` and `HansaSignInTests.cs:75`.
 | `b.NoOverlap(…).Where(x => …)` (unreleased) | No quick-fix: the condition moves onto the range as `ExclusiveWhen<TEntity>` with `public static Expression<Func<TEntity, bool>> When => x => …;` beside the `Exclusive<…>`. |
 | `b.NoOverlap(key, x => x.StartsAt, x => x.EndsAt, …)`, the two-ends overload (unreleased) | No quick-fix: hold the two columns as one range value object (`record Booked(DateTime From, DateTime? To) : Range(From, To), Exclusive<Room>`, mapped onto the old columns), then say `Exclusive<…>` on it. |
 | A `NoOverlap` key the type cannot say — a `string`, an `int` foreign key (unreleased) | No quick-fix: wrap the key in a value object of its own (or hold the reference as `BelongsTo<X>`), then say it as a type argument. |
+| Rows that already overlap when `Exclusive<…>` first reaches a table (unreleased) | Clean the overlaps first. On PostgreSQL the migration refuses: the exclusion constraint cannot be added over rows that break it, so it fails and leaves the table as it was. SQL Server and SQLite let existing rows stand and refuse only a new or moved overlap. |
 
 The markers `IVersioned`, `IHasTimestamps`, `IHasCreatedAt`, `IHasUpdatedAt` and `IInfrastructure` are
 [RASK365](diagnostics.md#rask365), an error; its quick-fix (Fix all) removes the marker and declares the stamps it

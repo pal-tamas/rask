@@ -8,10 +8,10 @@ before a deploy migrates — and each database does it with what it has:
 | On demand | `rask db backup [--remote]`: a consistent copy of the file (Online Backup API / `VACUUM INTO`), pulled down | `rask db backup --remote`: a `COPY_ONLY` full backup, sent to the destination | `rask db backup --remote`: a `pg_dump` of the app's database, sent to the destination |
 | Continuous | [Litestream](sqlite.md#continuous-backup-with-litestream) (`Rask:Litestream:ReplicaUrl`) + [snapshots](sqlite.md) | `Rask:Backups`: a full backup a day, the log every 15 minutes, by the app's own schedule | the box's: the server archives its WAL (15 minutes at most), a base backup and a dump of each database every night, by cron |
 | Set up | — | `Rask:Backups` and the staging mount | `rask db backup --remote --setup [--yes]`, once per app |
-| Restore | `rask db restore <file> [--remote]` | `rask db restore --remote [--at <time>]`: restored beside the database, checked, swapped in; the replaced one kept | not yet in the CLI: `pg_restore` a dump into a new database by hand |
+| Restore | `rask db restore <file> [--remote]` | `rask db restore --remote [--at <time>]`: restored beside the database, checked, swapped in; the replaced one kept | `rask db restore --remote [--at <time>]`: the base backup replayed through the archived WAL, restored beside the database, checked, swapped in; the replaced one kept |
 | List | your files | `rask db backups --remote` | `rask db backups --remote`, with the archive's health |
 | Verify | Litestream's [verification](sqlite.md) | `rask db verify-backup --remote`, or weekly with `Rask:Backups:VerifyEvery` | `rask db verify-backup --remote`, and every Sunday night by cron |
-| Before a deploy migrates | — | a `COPY_ONLY` backup, then the migrations **rehearsed** on a throwaway copy | — |
+| Before a deploy migrates | — | a `COPY_ONLY` backup, then the migrations **rehearsed** on a throwaway copy | a checked `pre-deploy` dump, then the migrations **rehearsed** on a throwaway copy |
 
 SQL Server's and PostgreSQL's follow. SQLite's is in [the CLI's backup section](cli.md#backup-and-restore) and
 [SQLite in production](sqlite.md).
@@ -210,11 +210,13 @@ There is no encryption beyond the storage account's own, as on SQL Server: the b
 **The heartbeat** is pinged only after a run that left nothing unsent **and** found the archiver well (its last attempt
 did not fail, at most ten segments waiting). A backup that stops, or an archive that stops, is noticed by its silence.
 
-### Taking, listing, verifying
+### Taking, listing, restoring, verifying
 
 ```bash
 rask db backup --remote                                          # a dump of the app's database now, sent
 RASK_BACKUP_READ_SAS='sv=…&sp=rl&sig=…' rask db backups --remote # its dumps at the destination, and the archive's health
+rask db restore --remote                                         # the newest archived moment
+rask db restore --remote --at 2026-12-03T09:15:00Z               # to a moment, through the archived WAL
 rask db verify-backup --remote                                   # the newest dump restored, checked, dropped
 ```
 
@@ -224,6 +226,31 @@ counts every table's rows, refuses a constraint that no row was checked against 
 --heapallindexed` (every page and every index entry), then drops the copy whatever happened. For a database of a few GB
 it takes about five minutes.
 
-Restoring a PostgreSQL database with `rask db restore --remote [--at <time>]`, through the WAL to a moment, is not in
-the CLI yet. Until it is, restore a dump by hand: `pg_restore --no-owner --role=<owner>` into a new database, then
-rename it.
+A **restore** never writes over the database, as on SQL Server. The WAL is the whole server's, so a moment is reached in a
+throwaway server: `restore` says its plan first (the newest base backup on the box that ended before the moment, then
+the archived WAL) and asks, unless `--yes`. It then closes the WAL written so far and waits until it is archived, so the
+moment just past is in it. The base backup is unpacked beside the backups, and the archived WAL linked beside it. A
+container of the server's own image, with no network and no archiving, replays it up to the moment (`recovery_target_time`,
+on the server's clock), or to its end without `--at`. The app's database is taken out of that server (`pg_dump |
+pg_restore`) into `<db>_restore_<stamp>` beside it, with the database's owner, locale, grants and settings. It gets the
+same check as `verify-backup`, and only then is it swapped in. Connections to the database are closed, its sessions
+ended, and both renames are one transaction. The app reconnects to the restored one, and **the database it replaced is
+kept** as `<db>_before_<stamp>`. Drop that one on the box when you no longer need it: `sudo
+/usr/local/lib/rask/pg-backup.sh <server> drop-copy <db> <db>_before_<stamp>`. A restore that fails its check is
+dropped, and nothing is swapped. The throwaway server and its files are removed whatever happened.
+
+The restore reads **the box's own** base backups and WAL: two days of them (`KEEP_DAYS`). An older moment, or a box that
+is gone, restores from the destination by hand: its `postgres-<server>/base/…` and `postgres-<server>/wal/…` are the same
+files, compressed. A restore needs room beside the backups for the whole server's databases, and room for the restored
+copy beside the database. It refuses a database name or a moment that is not plainly one before anything runs. The only
+names it drops or renames are `<db>_<rehearsal|verify|restore|before>_<14 digits>`, and `<db>` itself only once its copy
+checked.
+
+### Before a deploy migrates
+
+The same two steps as SQL Server's, done by the box. The running app answers where its database is. The box then takes a
+`pg_dump` labelled `pre-deploy`, checked with `pg_restore --list` and sent like any other. Then it makes a fresh copy,
+`<db>_rehearsal_<stamp>`, beside the database (`pg_dump | pg_restore`, owned by the app's role). The new image's `rask db
+migrate` runs against that copy, and the copy is dropped either way. Production is migrated only once the migrations
+passed on the copy. A dump, a copy or a rehearsal that fails stops the deploy, with nothing of the running version touched,
+and so does a box not set up for backups yet (`rask db backup --remote --setup`).

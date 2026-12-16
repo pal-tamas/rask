@@ -82,8 +82,10 @@ public sealed partial class Numbering<TEntity>
             rows = Where(rows, row, NumberingRules.Inlined(condition));
         }
 
-        var query = rows.Select(Expression.Lambda<Func<TEntity, object>>(Expression.Convert(StoredProperty.Of(row, key), typeof(object)), row))
-            .ToQueryString();
+        // Without the tag the read guard marks a query that lifts the tenant filter with: this SQL runs in a migration.
+        var query = UnfilteredReads.Untagged(
+            rows.Select(Expression.Lambda<Func<TEntity, object>>(Expression.Convert(StoredProperty.Of(row, key), typeof(object)), row))
+                .ToQueryString());
         return query.StartsWith("DECLARE ", StringComparison.Ordinal) || query.StartsWith(".param ", StringComparison.Ordinal) ||
                query.StartsWith("-- ", StringComparison.Ordinal)
             ? throw new NotSupportedException(

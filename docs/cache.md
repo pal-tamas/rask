@@ -110,8 +110,11 @@ table would only grow. And a tenant-partitioned table refuses a row with no tena
 output caching would fail the moment tenancy was switched on. Scoping the key also makes the isolation exact:
 a tenant cannot form another tenant's key, so there is nothing to get wrong in code written by hand.
 
-The scoping lives in the database-backed store. An `ICache` over [Redis](#if-you-already-run-redis) or another
-`IDistributedCache` stores the key as given, so put the tenant into it yourself there.
+`Cache` scopes the key over any store. An `ICache` over [Redis](#if-you-already-run-redis) or another
+`IDistributedCache` is handed the key with the tenant in front, as the database-backed store writes it. Two callers
+that miss the same key together share one load only when they are in the same tenant. An app that writes to
+`IDistributedCache` directly, past `Cache`, puts the tenant into the key itself. Neither store adds the user: a value
+that differs per user carries the user in its key.
 
 ## Trim / AOT
 

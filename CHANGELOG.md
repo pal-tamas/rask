@@ -7,6 +7,35 @@ them until tagged releases begin.
 
 ## [Unreleased]
 
+### Security
+- **A tenant filter that does not hold fails CLOSED: the read throws `TenantLeakBlocked` instead of showing another
+  tenant's rows** (Rask.Data, Rask.Core, Rask.Batteries.Generators; 2026-12-16, after TA's 2026-12-15 incident). The
+  interceptors every Rask context already carries now check each read twice (`TenantReadGuard`, no new interceptor). Before a LINQ query of a tenant table runs,
+  its SQL must name the tenant in flight, as a bound parameter or an inlined literal. That check also covers projections,
+  which materialize no entity. Each row materialized from a tenant-filtered table (tracked, untracked, carried by a
+  projection, `Include`d) must carry that tenant in its `TenantId`. A mismatch throws the new public `TenantLeakBlocked`
+  (`Table`, `Expected`, `Found`) before the row can reach a page, an export or a cache. It is logged at `Critical` with
+  the table, both tenant ids and the call site, never a row value. The guard stands aside inside `Tenant.Across()`,
+  `Tenant.None()`, `Query.Across(reason)` and a query that says `IgnoreQueryFilters()` (tagged
+  `-- rask:tenant-unfiltered` as it is compiled). A child whose own stamped `TenantId` disagrees with its root now
+  throws as it is read: check an existing database before upgrading (`docs/multi-tenancy.md#fails-closed`).
+- **Every piece of a live session's work runs as the session** (Rask.Core). `EnterWorkScope`, the bracket around each
+  render entry and event dispatch on both hosts, now also sets aside the tenant scope and user the flow carried in, for
+  the ones the session began with. A `Query`'s fetch enters its session's work scope wherever it was asked for: a render,
+  a save's notice in a job's `Tenant.Use(other)`, a `Reload()` inside a handler's `Tenant.Across()`. So it reads, and keys
+  its shared entry, in the session's tenant.
+- **Two tenants never share a cache entry** (Rask.Cache, Rask.Core). `Cache.Remember`'s single-flight (the one load
+  callers that miss together share) was keyed by the app's key alone. A tenant that missed a moment after another
+  tenant was handed the other's value. It is now keyed in the tenant in flight. `AddRaskCache()` over an app's own
+  store (Redis) now scopes every key to the tenant, as Rask's own store already did. A `Cached` fragment's key now
+  carries the tenant the data layer reads in beside the `rask:tenant` claim, so a resolver's anonymous visitors of two
+  tenants no longer share fragments. A shared `Query` of a type with a gated member is never shared, because a gate
+  answers each user differently. Existing entries of an app's own store are read as misses once.
+- **RASK374 (error): a tenant scope that can outlive its work.** `Tenant.Use(id)`, `tenant.Use()`, `Tenant.Across()`
+  and `Tenant.None()` must be the resource of a `using` block or declaration (a `?:` or `??` inside is fine). Storing one,
+  returning one, passing one on, or starting work inside one that is not awaited (`_ = Send();`, a `Task.Run` left
+  running, `ThreadPool.QueueUserWorkItem`) is an error.
+
 ### Changed
 - **BREAKING: a nullable cross-aggregate reference refuses its target's delete, also when the context tracks the
   referencing row; `ClearsOnDelete()` lets it go instead** (Rask.Data, Rask.Batteries.Generators; owner, 2026-12-15).
@@ -428,6 +457,21 @@ them until tagged releases begin.
     write in it is refused — UI entries, loaders, jobs, outbox handlers, data steps — by Rask's tenant guard, nothing
     copied onto rows. An administrator can still enter it read-only (`Ui.Main` shows "Archivált fiók — csak
     olvasható"); shared aggregates are unaffected; restoring brings everything back as it was.
+- **`rask db restore --remote [--at <time>]` on PostgreSQL** (Rask.Cli). It restores from the box's own backups: the
+  newest base backup that ended before the moment, replayed through the archived WAL. The WAL written so far is closed
+  and archived first, so the moment just past is in it. The replay runs in a throwaway container of the server's own
+  image, with no network and no archiving, stopping at `recovery_target_time` or at the WAL's end. The app's database is
+  taken out of it (`pg_dump | pg_restore`) into `<db>_restore_<stamp>`, with the database's owner, locale, grants and
+  settings, and checked as `verify-backup` checks. Only then is it swapped in (connections closed, both renames one
+  transaction). The replaced database is kept as `<db>_before_<stamp>`. As on SQL Server, the plan is said first and
+  the restore asks unless `--yes`. A moment before the box's oldest base backup, a name or a moment that is not plainly
+  one, and any DROP or rename of a name that is not `<db>_<rehearsal|verify|restore|before>_<14 digits>` are refused
+  (exit 2). New `pg-backup.sh` steps: `restore <db> <at|-> <plan|go>`, `copy <db>`, `drop-copy <db> <name>`.
+- **A deploy protects its migrations on PostgreSQL** (Rask.Cli). Before, an app on PostgreSQL answered the pre-deploy
+  backup with "the box takes it" and the deploy stopped. Now the box takes the checked `pre-deploy` dump, and the
+  migrations are rehearsed on a fresh `<db>_rehearsal_<stamp>` copy the box makes beside the database and drops after,
+  as on SQL Server. A dump, a copy or a rehearsal that fails stops the deploy with nothing touched, and so does a box
+  that is not set up for backups yet.
 - **`rask db rehearse` on PostgreSQL** (Rask.Cli). The release's migrations say the provider: Npgsql's model in a
   `*.Designer.cs`. The running app says where production's database is (`rask db where`); without one,
   `rehearsal.server`/`database` say it. The same steps, report and exit codes run through the new `rehearse-postgres.sh`:
@@ -711,6 +755,10 @@ them until tagged releases begin.
   `ConfirmLeaveLeave` read "Elveti a módosításokat?", "Mégse" and "Elvetés" now.
 
 ### Fixed
+- **Each SQL Server's rehearsal snapshots keep apart** (Rask.Cli). `rehearse.sh` kept them in
+  `/var/tmp/<db>-rehearsal/<copy>`, whatever the server, so two SQL Server containers on one host with a copy of the same
+  name read each other's "before" and deleted each other's snapshots. The directory is now `<server>-<copy>`, as
+  `rehearse-postgres.sh`'s is.
 - **A session's render is made as the session, never as the flow that asked for it** (Rask.Core, Rask.Wire, Rask.Data;
   2026-12-16). A save outdates the queries of every open page from the saver's flow; a job saving inside
   `Tenant.Use(other)` or `Tenant.Across()` made other sessions render, and read, in that tenant or across all of them

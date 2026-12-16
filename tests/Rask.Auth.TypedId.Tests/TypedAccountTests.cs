@@ -52,7 +52,7 @@ public sealed class TypedAccountTests
         await using var harness = await OwnedAsync("admin@rask.test");
         var acme = await harness.AddTenantAsync("Acme");
 
-        var created = await AsAdminAsync(harness, () => Tenant.Use(acme), () => Accounts.Create("kovacs@rask.test", Password, Cancel));
+        var created = await AsAdminAsync(harness, acme, () => Accounts.Create("kovacs@rask.test", Password, Cancel));
 
         Assert.True(created.Succeeded, $"{created.Error} {created.Message}");
         Assert.Equal(acme, (await harness.UserAsync("kovacs@rask.test")).TenantId);
@@ -65,7 +65,7 @@ public sealed class TypedAccountTests
         await using var harness = await OwnedAsync("admin@rask.test");
         await harness.AddTenantAsync("Acme");
 
-        var created = await AsAdminAsync(harness, () => Tenant.None(), () => Accounts.Create("second@rask.test", Password, Cancel));
+        var created = await AsAdminAsync(harness, tenant: null, () => Accounts.Create("second@rask.test", Password, Cancel));
         var outcome = await harness.Accounts.ValidateAsync("second@rask.test", Password, client: null, Cancel);
 
         Assert.True(created.Succeeded, $"{created.Error} {created.Message}");
@@ -80,7 +80,7 @@ public sealed class TypedAccountTests
         await using var harness = await OwnedAsync("admin@rask.test");
         await harness.AddTenantAsync("Acme");
 
-        var made = await AsAdminAsync(harness, () => Tenant.None(), () => User.Create("second@rask.test", Password, Cancel));
+        var made = await AsAdminAsync(harness, tenant: null, () => User.Create("second@rask.test", Password, Cancel));
 
         var stored = await harness.UserAsync("second@rask.test");
         Assert.Equal(made.Id, stored.Id);
@@ -94,8 +94,8 @@ public sealed class TypedAccountTests
         await using var harness = await OwnedAsync("admin@rask.test");
         var acme = await harness.AddTenantAsync("Acme");
         var globex = await harness.AddTenantAsync("Globex");
-        await AsAdminAsync(harness, () => Tenant.Use(acme), () => User.Create("kovacs@rask.test", Password, Cancel));
-        await AsAdminAsync(harness, () => Tenant.Use(globex), () => User.Create("nagy@rask.test", Password, Cancel));
+        await AsAdminAsync(harness, acme, () => User.Create("kovacs@rask.test", Password, Cancel));
+        await AsAdminAsync(harness, globex, () => User.Create("nagy@rask.test", Password, Cancel));
         var admin = (await harness.UserAsync("admin@rask.test")).Id;
         using var read = harness.BindReadFaces();
 
@@ -129,7 +129,7 @@ public sealed class TypedAccountTests
         await using var harness = await OwnedAsync("admin@rask.test");
         var acme = await harness.AddTenantAsync("Acme");
         var globex = await harness.AddTenantAsync("Globex");
-        await AsAdminAsync(harness, () => Tenant.Use(acme), () => Accounts.Create("kovacs@rask.test", Password, Cancel));
+        await AsAdminAsync(harness, acme, () => Accounts.Create("kovacs@rask.test", Password, Cancel));
         using var read = harness.BindReadFaces();   // a tenant's sign-in reads whether the tenant is archived
         var held = await SignedInAsync(harness, "kovacs@rask.test");
 
@@ -178,7 +178,7 @@ public sealed class TypedAccountTests
     {
         await using var harness = await OwnedAsync("admin@rask.test");
         var acme = await harness.AddTenantAsync("Acme");
-        await AsAdminAsync(harness, () => Tenant.Use(acme), () => Accounts.Create("kovacs@rask.test", Password, Cancel));
+        await AsAdminAsync(harness, acme, () => Accounts.Create("kovacs@rask.test", Password, Cancel));
         using var read = harness.BindReadFaces();   // a tenant's sign-in reads whether the tenant is archived
         var held = await SignedInAsync(harness, "kovacs@rask.test");
         var admin = await SignedInAsync(harness, "admin@rask.test");
@@ -201,7 +201,7 @@ public sealed class TypedAccountTests
     {
         await using var harness = await OwnedAsync("admin@rask.test");
         var acme = await harness.AddTenantAsync("Acme");
-        await AsAdminAsync(harness, () => Tenant.Use(acme), () => Accounts.Create("kovacs@rask.test", Password, Cancel));
+        await AsAdminAsync(harness, acme, () => Accounts.Create("kovacs@rask.test", Password, Cancel));
         using var read = harness.BindReadFaces();   // a tenant's sign-in reads whether the tenant is archived
         var user = await SignedInAsync(harness, "kovacs@rask.test");
 
@@ -234,13 +234,14 @@ public sealed class TypedAccountTests
     }
 
     // The administrator at work in a tenant — or in none — as a page of theirs is.
-    private static async Task<T> AsAdminAsync<T>(TypedHarness harness, Func<IDisposable> tenant, Func<Task<T>> act)
+    // tenant null: inside Tenant.None()
+    private static async Task<T> AsAdminAsync<T>(TypedHarness harness, TenantId? tenant, Func<Task<T>> act)
     {
         var admin = (await harness.UserAsync("admin@rask.test")).Id;
         await using var scope = harness.Services.CreateAsyncScope();
         using (Db.UseScope(scope.ServiceProvider))
         using (Current.UseUser(admin))
-        using (tenant())
+        using (tenant is { } held ? Tenant.Use(held) : Tenant.None())
         {
             return await act();
         }

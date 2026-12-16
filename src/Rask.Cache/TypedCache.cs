@@ -15,40 +15,47 @@ internal sealed class TypedCache(IDistributedCache store, IOptions<CacheOptions>
 {
     private readonly JsonSerializerOptions _json = JsonFor(options.Value.Json);
 
-    // The loads in flight, by key: callers that miss the same key together wait for one load instead of each running it
-    // against the database the cache stands in front of. In this process; another instance loads its own.
+    // The loads in flight, by key in the tenant in flight: callers OF ONE TENANT that miss the same key together wait for
+    // one load instead of each running it against the database the cache stands in front of. Keyed without the tenant,
+    // a tenant that missed a moment after another was handed the other's rows. In this process; another instance loads
+    // its own.
     private readonly ConcurrentDictionary<string, Task> _loading = new(StringComparer.Ordinal);
+
+    // Rask's own store scopes its keys to the tenant itself; any other (an app's Redis) is handed them scoped here.
+    private readonly bool _storeScopes = store.GetType() is { IsGenericType: true } type && type.GetGenericTypeDefinition() == typeof(RaskDistributedCache<>);
 
     public async Task<T?> Get<T>(string key, CancellationToken cancellationToken = default)
     {
-        var bytes = await store.GetAsync(key, cancellationToken).ConfigureAwait(false);
+        var bytes = await store.GetAsync(Stored(key), cancellationToken).ConfigureAwait(false);
         return bytes is null ? default : JsonSerializer.Deserialize(bytes, TypeInfo<T>());
     }
 
     public Task Forget(string key, CancellationToken cancellationToken = default) =>
-        store.RemoveAsync(key, cancellationToken);
+        store.RemoveAsync(Stored(key), cancellationToken);
 
     public async Task<T> Remember<T>(
         string key, Func<CancellationToken, Task<T>> load, CacheLifetime lifetime, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(load);
         var typeInfo = TypeInfo<T>();
-        var bytes = await store.GetAsync(key, cancellationToken).ConfigureAwait(false);
+        var stored = Stored(key);
+        var bytes = await store.GetAsync(stored, cancellationToken).ConfigureAwait(false);
         if (bytes is not null)
         {
             return JsonSerializer.Deserialize(bytes, typeInfo)!;
         }
 
+        var flightKey = CacheTenant.Scoped(key);
         var mine = new TaskCompletionSource<T>(TaskCreationOptions.RunContinuationsAsynchronously);
-        if (_loading.GetOrAdd(key, mine.Task) is var flight && !ReferenceEquals(flight, mine.Task))
+        if (_loading.GetOrAdd(flightKey, mine.Task) is var flight && !ReferenceEquals(flight, mine.Task))
         {
-            return await AwaitOrLoadAsync(flight, () => LoadAsync(key, load, lifetime, typeInfo, cancellationToken), cancellationToken)
+            return await AwaitOrLoadAsync(flight, () => LoadAsync(stored, load, lifetime, typeInfo, cancellationToken), cancellationToken)
                 .ConfigureAwait(false);
         }
 
         try
         {
-            var loaded = await LoadAsync(key, load, lifetime, typeInfo, cancellationToken).ConfigureAwait(false);
+            var loaded = await LoadAsync(stored, load, lifetime, typeInfo, cancellationToken).ConfigureAwait(false);
             mine.SetResult(loaded);
             return loaded;
         }
@@ -60,7 +67,7 @@ internal sealed class TypedCache(IDistributedCache store, IOptions<CacheOptions>
         }
         finally
         {
-            _loading.TryRemove(new KeyValuePair<string, Task>(key, mine.Task));
+            _loading.TryRemove(new KeyValuePair<string, Task>(flightKey, mine.Task));
         }
     }
 
@@ -94,7 +101,10 @@ internal sealed class TypedCache(IDistributedCache store, IOptions<CacheOptions>
     }
 
     public Task Set<T>(string key, T value, CacheLifetime lifetime, CancellationToken cancellationToken) =>
-        store.SetAsync(key, JsonSerializer.SerializeToUtf8Bytes(value, TypeInfo<T>()), Entry(lifetime), cancellationToken);
+        store.SetAsync(Stored(key), JsonSerializer.SerializeToUtf8Bytes(value, TypeInfo<T>()), Entry(lifetime), cancellationToken);
+
+    // The key as the store is handed it: in the tenant in flight, unless the store scopes it itself.
+    private string Stored(string key) => _storeScopes ? key : CacheTenant.Scoped(key);
 
     // A lifetime nobody said is the app's default, never "for as long as the table exists".
     private Microsoft.Extensions.Caching.Distributed.DistributedCacheEntryOptions Entry(CacheLifetime lifetime) =>

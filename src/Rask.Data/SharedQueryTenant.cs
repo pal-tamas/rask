@@ -14,7 +14,16 @@ internal static class SharedQueryTenant
 #pragma warning disable CA2255
     [ModuleInitializer]
 #pragma warning restore CA2255
-    internal static void Register() => SharedQueries.Tenant = InFlight;
+    internal static void Register()
+    {
+        SharedQueries.Tenant = InFlight;
+        SharedQueries.Personal = Gated;
+    }
+
+    // A read of a type with a gated member answers each user as their gates allow, so the first reader's answer is not
+    // every user's: it is read as the session's own.
+    private static bool Gated(Type[] reads) =>
+        GatedMembers.Any && (reads.Length == 0 || reads.Any(static type => GatedMembers.Of(type).Any()));
 
     // No tenant, a deliberate Across, or one that cannot be told (the user's claim and the resolver disagree): the
     // query reads as the session's own.
