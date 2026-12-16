@@ -71,12 +71,12 @@ public sealed class RaskConfigurationTests
     [Fact]
     public void A_key_only_the_retired_request_validation_read_refuses_the_app_naming_it()
     {
-        var app = CreateApp(new() { ["Rask:Events:ValidateRequests"] = "false" });
+        var app = CreateApp(new() { ["Rask:Cqrs:ValidateRequests"] = "false" });
 
         var refused = Record.Exception(() => Build(app));
 
         Assert.NotNull(refused);
-        Assert.Contains("Rask:Events:ValidateRequests is retired", refused.ToString(), StringComparison.Ordinal);
+        Assert.Contains("Rask:Cqrs:ValidateRequests is retired", refused.ToString(), StringComparison.Ordinal);
     }
 
     private static Microsoft.EntityFrameworkCore.Migrations.IMigrationsSqlGenerator AppMigrationsSqlGenerator(
