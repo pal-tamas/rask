@@ -24,6 +24,13 @@ them until tagged releases begin.
   the ones the session began with. A `Query`'s fetch enters its session's work scope wherever it was asked for: a render,
   a save's notice in a job's `Tenant.Use(other)`, a `Reload()` inside a handler's `Tenant.Across()`. So it reads, and keys
   its shared entry, in the session's tenant.
+- **Two tenants never share a cache entry** (Rask.Cache, Rask.Core). `Cache.Remember`'s single-flight (the one load
+  callers that miss together share) was keyed by the app's key alone. A tenant that missed a moment after another
+  tenant was handed the other's value. It is now keyed in the tenant in flight. `AddRaskCache()` over an app's own
+  store (Redis) now scopes every key to the tenant, as Rask's own store already did. A `Cached` fragment's key now
+  carries the tenant the data layer reads in beside the `rask:tenant` claim, so a resolver's anonymous visitors of two
+  tenants no longer share fragments. A shared `Query` of a type with a gated member is never shared, because a gate
+  answers each user differently. Existing entries of an app's own store are read as misses once.
 - **RASK374 (error): a tenant scope that can outlive its work.** `Tenant.Use(id)`, `tenant.Use()`, `Tenant.Across()`
   and `Tenant.None()` must be the resource of a `using` block or declaration (a `?:` or `??` inside is fine). Storing one,
   returning one, passing one on, or starting work inside one that is not awaited (`_ = Send();`, a `Task.Run` left

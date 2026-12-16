@@ -16,7 +16,7 @@ public sealed class SharedQueryTenantTests
 
         using (TenantInFlight.Use(acme))
         {
-            shared = SharedQueries.KeyNow()?.Tenant;
+            shared = SharedQueries.KeyNow([typeof(SharedQueryTenantTests)])?.Tenant;
         }
 
         Assert.Equal(acme, shared);
@@ -35,7 +35,7 @@ public sealed class SharedQueryTenantTests
             _ => null,
         };
 
-        var key = SharedQueries.KeyNow();
+        var key = SharedQueries.KeyNow([typeof(SharedQueryTenantTests)]);
 
         Assert.Null(key);
     }
