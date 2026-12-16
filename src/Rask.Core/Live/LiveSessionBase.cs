@@ -179,6 +179,10 @@ internal abstract class LiveSessionBase : IRenderHandle, ILiveJsHost, IDisposabl
         DiffMode = diffMode;
         view.RenderHandle = this;
         _workScope = services.GetService<ISessionWorkScope>();
+
+        // Who the session works for as it begins — in an app, nobody explicit: its scope's principal decides. Every
+        // render it is asked for is made for this, never for the flow that asked (SpawnedWork.StartFor).
+        _who = SpawnedWork.Who?.Invoke();
         _clock = services.GetService<TimeProvider>() ?? TimeProvider.System;
         _pace = new RenderPace(_clock);
 
@@ -508,11 +512,16 @@ internal abstract class LiveSessionBase : IRenderHandle, ILiveJsHost, IDisposabl
 
     // Every render is the session's, never the work that asked for it: a StateHasChanged said inside a Db.Transaction
     // must not render, and read, on that transaction's connection (SpawnedWork).
+    // Nor the asker's tenant or user: a save in a job's Tenant.Use(other) or Tenant.Across() outdates this session's
+    // queries from that job's flow, and a render made there read the other tenant's rows into this page.
     public Task RequestRender() =>
-        SpawnedWork.Start(static session => session.RequestRenderInternalAsync(false), this);
+        SpawnedWork.StartFor(_who, static session => session.RequestRenderInternalAsync(false), this);
 
     public Task RequestPublishRender() =>
-        SpawnedWork.Start(static session => session.RequestRenderInternalAsync(true), this);
+        SpawnedWork.StartFor(_who, static session => session.RequestRenderInternalAsync(true), this);
+
+    // Who the session works for, as it began (SpawnedWork.Who): what each render it is asked for is made for.
+    private readonly object? _who;
 
     // A StateHasChanged that lands while the scope is held and is not drawn inside it: after the coalescing loop has
     // settled — during the noop guard, the frame emit, the commit — or past the loop's budget. The in-scope branch

@@ -538,6 +538,11 @@ them until tagged releases begin.
   `/var/tmp/<db>-rehearsal/<copy>`, whatever the server, so two SQL Server containers on one host with a copy of the same
   name read each other's "before" and deleted each other's snapshots. The directory is now `<server>-<copy>`, as
   `rehearse-postgres.sh`'s is.
+- **A session's render is made as the session, never as the flow that asked for it** (Rask.Core, Rask.Wire, Rask.Data;
+  2026-12-16). A save outdates the queries of every open page from the saver's flow; a job saving inside
+  `Tenant.Use(other)` or `Tenant.Across()` made other sessions render, and read, in that tenant or across all of them
+  (TA, 2026-12-15). `RequestRender`/`RequestPublishRender` now run for the tenant scope, `Current.UseUser` and
+  `Current.UsePrincipal` the session began with (none in an app: its principal decides).
 - **A page closed while an event renders it no longer throws or leaves components mounted** (Rask.Core, Rask.Wasm,
   Rask.DevTools). The browser session and the DevTools panel tore the component tree down without waiting for a render
   in flight — a published event's render, on another thread in any host with more than one — so the teardown copied a

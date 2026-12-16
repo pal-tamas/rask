@@ -265,6 +265,20 @@ internal static class TenantInFlight
                 nameof(tenant))
             : tenant;
 
+    /// <summary>The explicit scope open in this flow — Use, Across or None — as an opaque value, or null when none is.</summary>
+    /// <remarks>What <see cref="ActAs" /> puts back: a session's renders are made for the scope it began in (SpawnedWork.Who).</remarks>
+    internal static object? Held => Ambient.Value == default ? null : Ambient.Value;
+
+    /// <summary>
+    ///     Makes <paramref name="held" /> (from <see cref="Held" />; null for no explicit scope) the flow's scope until
+    ///     disposed, or <see langword="null" /> when it already is.
+    /// </summary>
+    internal static IDisposable? ActAs(object? held)
+    {
+        var state = held is State named ? named : default;
+        return Ambient.Value == state ? null : new Scope(state);
+    }
+
     // Cleared is None's: default(State) is "nothing explicit", which still lets the principal say which tenant.
     private readonly record struct State(Guid? Tenant, bool AllTenants, bool Cleared);
 
