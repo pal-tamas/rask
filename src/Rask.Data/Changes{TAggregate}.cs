@@ -17,7 +17,7 @@ namespace Rask.Data;
 ///     </para>
 ///     <para>
 ///         <see cref="Was{TValue}(Expression{Func{TAggregate, TValue}})" /> reads what a column, a value object or a collection
-///         of values held before the save. Children and a <c>BelongsTo</c> carry no old value — what changed among them is
+///         of values held before the save. Children and a <c>References</c> carry no old value — what changed among them is
 ///         the child rows' own business, and a handler reloads what it needs.
 ///     </para>
 ///     <para>Stored with the event, so it travels through the outbox like any other event's fields.</para>
@@ -51,7 +51,7 @@ public sealed class Changes<TAggregate> : Changes
     /// <typeparam name="TValue">The member's type.</typeparam>
     /// <param name="member">The member, as a lambda over the aggregate.</param>
     /// <returns>The value before the save.</returns>
-    /// <exception cref="InvalidOperationException">The save did not change it, or it is a collection of children or a <c>BelongsTo</c>.</exception>
+    /// <exception cref="InvalidOperationException">The save did not change it, or it is a collection of children or a <c>References</c>.</exception>
     public TValue Was<TValue>(Expression<Func<TAggregate, TValue>> member)
     {
         ArgumentNullException.ThrowIfNull(member);

@@ -10,8 +10,8 @@ using Rask.Generators.Shared;
 namespace Rask.Batteries.Generators.Analyzers;
 
 /// <summary>
-///     RASK135 — a query compares one <c>BelongsTo</c> with another held outside it: <c>Where(f =&gt; f.Vehicle == other.Vehicle)</c>,
-///     <c>f.Vehicle == (BelongsTo&lt;Vehicle&gt;)id</c>. Two references of the query's rows — <c>t.Vehicle == o.Vehicle</c> — are
+///     RASK135 — a query compares one <c>References</c> with another held outside it: <c>Where(f =&gt; f.Vehicle == other.Vehicle)</c>,
+///     <c>f.Vehicle == (References&lt;Vehicle&gt;)id</c>. Two references of the query's rows — <c>t.Vehicle == o.Vehicle</c> — are
 ///     two columns, and are not reported.
 /// </summary>
 /// <remarks>
@@ -24,13 +24,13 @@ public sealed class ReferenceComparisonAnalyzer : DiagnosticAnalyzer
 {
     private static readonly DiagnosticDescriptor Rask135 = new(
         "RASK135",
-        "A query compares a BelongsTo with another reference",
+        "A query compares a References with another reference",
         "'{0}' compares two references in a query, which no database can translate — compare the reference with the id, "
         + "either side first: '{1} == {2}Id'",
         DiagnosticHelp.Category,
         DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
-        description: "In a query a BelongsTo is read as its column only where it is compared with an id (or null): "
+        description: "In a query a References is read as its column only where it is compared with an id (or null): "
                      + "Where(f => f.Vehicle == vehicleId). Compared with another reference, the other side reaches the "
                      + "query as an object no database holds, and the query fails when it runs. Compare with the id the "
                      + "reference holds — other.Vehicle?.Id, read before the query — instead.",
@@ -44,7 +44,7 @@ public sealed class ReferenceComparisonAnalyzer : DiagnosticAnalyzer
         context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
         context.RegisterCompilationStartAction(static start =>
         {
-            if (start.Compilation.GetTypeByMetadataName(BelongsToShape.MetadataName) is not null)
+            if (start.Compilation.GetTypeByMetadataName(ReferencesShape.MetadataName) is not null)
             {
                 start.RegisterSyntaxNodeAction(Analyze, SyntaxKind.EqualsExpression, SyntaxKind.NotEqualsExpression);
             }
@@ -70,11 +70,11 @@ public sealed class ReferenceComparisonAnalyzer : DiagnosticAnalyzer
 
     private static bool Held(ExpressionSyntax side, SyntaxNodeAnalysisContext context) =>
         side is not CastExpressionSyntax &&
-        context.SemanticModel.GetTypeInfo(side, context.CancellationToken).Type is { } type && BelongsToShape.TargetOf(type) is not null;
+        context.SemanticModel.GetTypeInfo(side, context.CancellationToken).Type is { } type && ReferencesShape.TargetOf(type) is not null;
 
     private static INamedTypeSymbol? Reference(ExpressionSyntax side, SyntaxNodeAnalysisContext context) =>
         context.SemanticModel.GetTypeInfo(side, context.CancellationToken) is { Type: { } type } info
-            ? BelongsToShape.TargetOf(info.ConvertedType ?? type) ?? BelongsToShape.TargetOf(type)
+            ? ReferencesShape.TargetOf(info.ConvertedType ?? type) ?? ReferencesShape.TargetOf(type)
             : null;
 
     // `t.Vehicle`, `o.Vehicle`: a reference read off a row of the query — a lambda's parameter — which the query reads as

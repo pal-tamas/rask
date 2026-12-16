@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 namespace Rask.Data;
 
 /// <summary>
-///     How each <see cref="BelongsTo{TTarget}" /> is mapped: one column of the referenced row's key type —
+///     How each <see cref="References{TTarget}" /> is mapped: one column of the referenced row's key type —
 ///     <c>VehicleId</c> — read and written through the entity's indexer, so the reference is the one place the id is held;
 ///     the relationship to that row's key — an aggregate's, or a child's of another aggregate — with no navigation on either side and no cascade;
 ///     an index over the column, unless an index or key already leads with it — whether or not the app kept EF Core's
@@ -17,7 +17,7 @@ namespace Rask.Data;
 /// <remarks>
 ///     <para>
 ///         Mapped as <c>b.HasOne&lt;Vehicle&gt;().WithMany().HasForeignKey("VehicleId")</c> is, with the column the
-///         hand-written <c>VehicleId</c> had — which is what makes a move from that hand-written pair to a <c>BelongsTo</c>
+///         hand-written <c>VehicleId</c> had — which is what makes a move from that hand-written pair to a <c>References</c>
 ///         no migration. <c>b.Reference(f =&gt; f.Vehicle)</c> hands that relationship out, and its <c>OnDelete</c> wins.
 ///     </para>
 ///     <para>
@@ -28,7 +28,7 @@ namespace Rask.Data;
 ///     </para>
 ///     <para>A context that maps the entity but not the aggregate it names keeps the id as a plain column.</para>
 /// </remarks>
-internal static class BelongsToRelationships
+internal static class ReferencesRelationships
 {
     // EF Core's own annotations of a property's type, which the key column has of its own and never takes from the
     // reference's.
@@ -38,7 +38,7 @@ internal static class BelongsToRelationships
         "ProviderValueComparer", "ProviderValueComparerType", "TypeMapping", "ElementType", "JsonValueReaderWriterType",
     };
 
-    /// <summary>Records one <c>BelongsTo</c>: its entity, the aggregate it names, its key type and how its id is held.</summary>
+    /// <summary>Records one <c>References</c>: its entity, the aggregate it names, its key type and how its id is held.</summary>
     /// <typeparam name="TEntity">The entity declaring the reference.</typeparam>
     /// <typeparam name="TTarget">The aggregate, or the entity inside another aggregate, referred to.</typeparam>
     /// <typeparam name="TKey">The column's type: the aggregate's key, nullable when the reference is optional.</typeparam>
@@ -52,38 +52,38 @@ internal static class BelongsToRelationships
         [DynamicallyAccessedMembers(DataTrimming.Entity)] TKey>(
         string property,
         bool optional,
-        Func<TEntity, BelongsTo<TTarget>?> read,
-        Action<TEntity, BelongsTo<TTarget>?> write)
+        Func<TEntity, References<TTarget>?> read,
+        Action<TEntity, References<TTarget>?> write)
         where TEntity : class
         where TTarget : class, IEntity
     {
-        var keyName = property + BelongsToDeclaration.KeySuffix;
+        var keyName = property + ReferencesDeclaration.KeySuffix;
 
         // A required reference never set reads as its key type's default, which EF Core can hold, never as null.
-        BelongsToKeys.Declare(new BelongsToDeclaration(
+        ReferencesKeys.Declare(new ReferencesDeclaration(
             typeof(TEntity),
             typeof(TTarget),
             typeof(TKey),
             property,
             optional,
             entity => read((TEntity)entity)?.Key ?? default(TKey),
-            (entity, key) => write((TEntity)entity, BelongsTo.FromKey<TTarget>(key)),
+            (entity, key) => write((TEntity)entity, References.FromKey<TTarget>(key)),
             (builder, relate) => Map<TTarget>(builder, typeof(TKey), property, keyName, optional, relate)));
     }
 
     /// <summary>
-    ///     The field a generated form model holds <paramref name="property" /> under: a <c>BelongsTo</c>'s column
+    ///     The field a generated form model holds <paramref name="property" /> under: a <c>References</c>'s column
     ///     <c>VehicleId</c> is its <c>Vehicle</c>, anything else its own name.
     /// </summary>
     /// <param name="property">A property of a mapped entity.</param>
     /// <returns>The model's name for it.</returns>
     public static string FieldOf(IReadOnlyPropertyBase property)
     {
-        if (BelongsToKeys.Any && property.DeclaringType is IReadOnlyEntityType)
+        if (ReferencesKeys.Any && property.DeclaringType is IReadOnlyEntityType)
         {
             for (var type = property.DeclaringType.ClrType; type is not null; type = type.BaseType)
             {
-                if (BelongsToKeys.DeclaredBy(type).FirstOrDefault(d => string.Equals(d.KeyName, property.Name, StringComparison.Ordinal)) is { } declaration)
+                if (ReferencesKeys.DeclaredBy(type).FirstOrDefault(d => string.Equals(d.KeyName, property.Name, StringComparison.Ordinal)) is { } declaration)
                 {
                     return declaration.Property;
                 }
@@ -93,12 +93,12 @@ internal static class BelongsToRelationships
         return property.Name;
     }
 
-    /// <summary>Maps every <c>BelongsTo</c> of the entities <paramref name="entityTypes" /> lists.</summary>
+    /// <summary>Maps every <c>References</c> of the entities <paramref name="entityTypes" /> lists.</summary>
     /// <param name="modelBuilder">The model being built.</param>
     /// <param name="entityTypes">The entity types the model holds, before the conventions added any.</param>
     public static void Apply(ModelBuilder modelBuilder, IEnumerable<IMutableEntityType> entityTypes)
     {
-        if (!BelongsToKeys.Any)
+        if (!ReferencesKeys.Any)
         {
             return;
         }
@@ -107,7 +107,7 @@ internal static class BelongsToRelationships
         foreach (var entityType in entityTypes)
         {
             var clrType = entityType.ClrType;
-            foreach (var declaration in BelongsToKeys.DeclaredBy(clrType))
+            foreach (var declaration in ReferencesKeys.DeclaredBy(clrType))
             {
                 declaration.Map(modelBuilder.Entity(clrType), modelBuilder.Model.FindEntityType(declaration.Aggregate) is not null);
             }
@@ -122,12 +122,12 @@ internal static class BelongsToRelationships
     /// <param name="builder">The entity's builder.</param>
     /// <param name="property">The reference's name.</param>
     /// <returns>The relationship to the aggregate it names.</returns>
-    /// <exception cref="InvalidOperationException">Rask generated nothing for the property: it is no <c>BelongsTo</c>.</exception>
+    /// <exception cref="InvalidOperationException">Rask generated nothing for the property: it is no <c>References</c>.</exception>
     public static ReferenceCollectionBuilder Reference(EntityTypeBuilder builder, string property)
     {
-        var declaration = BelongsToKeys.Find(builder.Metadata.ClrType, property)
+        var declaration = ReferencesKeys.Find(builder.Metadata.ClrType, property)
                           ?? throw new InvalidOperationException(
-                              $"'{builder.Metadata.ClrType.Name}.{property}' is no BelongsTo Rask has mapped: declare it 'public BelongsTo<T>? {property} {{ get; private set; }}' on an entity of a project Rask's generators run in.");
+                              $"'{builder.Metadata.ClrType.Name}.{property}' is no References Rask has mapped: declare it 'public References<T>? {property} {{ get; private set; }}' on an entity of a project Rask's generators run in.");
 
         if (declaration.IsComputed)
         {
@@ -144,22 +144,22 @@ internal static class BelongsToRelationships
     ///     whose references were never mapped at all.
     /// </summary>
     /// <param name="model">The model being finalized.</param>
-    /// <exception cref="InvalidOperationException">An entity holds a <c>BelongsTo</c> the model has no column for.</exception>
+    /// <exception cref="InvalidOperationException">An entity holds a <c>References</c> the model has no column for.</exception>
     public static void Settle(IMutableModel model)
     {
-        if (!BelongsToKeys.Any)
+        if (!ReferencesKeys.Any)
         {
             return;
         }
 
         foreach (var entityType in model.GetEntityTypes())
         {
-            foreach (var declaration in BelongsToKeys.DeclaredBy(entityType.ClrType))
+            foreach (var declaration in ReferencesKeys.DeclaredBy(entityType.ClrType))
             {
                 if (entityType.FindProperty(declaration.KeyName) is not { } key)
                 {
                     throw new InvalidOperationException(
-                        $"'{entityType.ClrType.Name}.{declaration.Property}' is a BelongsTo, and nothing mapped its column '{declaration.KeyName}': call modelBuilder.ApplyRaskConventions() at the end of OnModelCreating — RaskDbContext does.");
+                        $"'{entityType.ClrType.Name}.{declaration.Property}' is a References, and nothing mapped its column '{declaration.KeyName}': call modelBuilder.ApplyRaskConventions() at the end of OnModelCreating — RaskDbContext does.");
                 }
 
                 MoveOnto(entityType, declaration, key);
@@ -172,7 +172,7 @@ internal static class BelongsToRelationships
         {
             foreach (var entityType in model.GetEntityTypes())
             {
-                foreach (var declaration in BelongsToKeys.DeclaredBy(entityType.ClrType))
+                foreach (var declaration in ReferencesKeys.DeclaredBy(entityType.ClrType))
                 {
                     IndexColumn(entityType, declaration);
                 }
@@ -184,7 +184,7 @@ internal static class BelongsToRelationships
     ///     Gives the column of <paramref name="declaration" /> its index, unless an index or key of the table already leads
     ///     with it: EF Core's <c>ForeignKeyIndexConvention</c> makes that index, and an app that removed the convention
     ///     (<c>c.Conventions.Remove&lt;ForeignKeyIndexConvention&gt;()</c>, for the foreign keys it writes by hand) still
-    ///     gets it — a reference is looked up by its column, and the move from a hand-written id to a <c>BelongsTo</c>
+    ///     gets it — a reference is looked up by its column, and the move from a hand-written id to a <c>References</c>
     ///     (RASK269) drops the <c>HasIndex</c> line it had.
     /// </summary>
     /// <remarks>
@@ -193,7 +193,7 @@ internal static class BelongsToRelationships
     ///     a computed one, or one whose aggregate the context does not map, is a plain column. A read model is left alone:
     ///     the schema is the write model's.
     /// </remarks>
-    private static void IndexColumn(IMutableEntityType entityType, BelongsToDeclaration declaration)
+    private static void IndexColumn(IMutableEntityType entityType, ReferencesDeclaration declaration)
     {
         if (declaration.IsComputed || entityType.FindProperty(declaration.KeyName) is not { } key)
         {
@@ -240,7 +240,7 @@ internal static class BelongsToRelationships
         return relationship;
     }
 
-    private static void MoveOnto(IMutableEntityType entityType, BelongsToDeclaration declaration, IMutableProperty key) =>
+    private static void MoveOnto(IMutableEntityType entityType, ReferencesDeclaration declaration, IMutableProperty key) =>
         MoveOnto(entityType, declaration.Property, key);
 
     // The reference as the configuration wrote it — Property(f => f.Vehicle).HasColumnName(…), HasIndex(f => f.Vehicle),

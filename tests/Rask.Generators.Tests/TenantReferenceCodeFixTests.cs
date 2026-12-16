@@ -21,7 +21,7 @@ public class TenantReferenceCodeFixTests
             public sealed class Supply : Aggregate<SupplyId>, IBelongsTo<Partner> { }
             public sealed class Distribution : Aggregate<Guid>
             {
-                public BelongsTo<Supply> Supply { get; private set; }
+                public References<Supply> Supply { get; private set; }
             }
             """;
 

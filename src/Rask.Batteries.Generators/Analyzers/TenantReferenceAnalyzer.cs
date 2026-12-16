@@ -15,7 +15,7 @@ namespace Rask.Batteries.Generators.Analyzers;
 ///     <para>
 ///         Tenant ownership is <c>IBelongsTo&lt;TTenant&gt;</c> on the aggregate, and nothing else: its children belong
 ///         to the same tenant at any depth, and an aggregate that says nothing is shared by every tenant. One that holds
-///         a tenant-owned aggregate's typed id, a <c>BelongsTo&lt;X&gt;</c> of it, or a key named <c>{X}Id</c> of its
+///         a tenant-owned aggregate's typed id, a <c>References&lt;X&gt;</c> of it, or a key named <c>{X}Id</c> of its
 ///         key type — itself or in one of its children — would be shared while pointing at one tenant's row.
 ///     </para>
 ///     <para>
@@ -38,7 +38,7 @@ public sealed class TenantReferenceAnalyzer : DiagnosticAnalyzer
         isEnabledByDefault: true,
         description: "Tenant ownership is IBelongsTo<Tenant> on the aggregate: its children belong to the same tenant, and an "
                      + "aggregate with no marker is shared by every tenant. An aggregate that names a tenant-owned aggregate "
-                     + "by its typed id, a BelongsTo<T> or a foreign key belongs to that tenant too, and says so.",
+                     + "by its typed id, a References<T> or a foreign key belongs to that tenant too, and says so.",
         helpLinkUri: DiagnosticHelp.Link("RASK238"));
 
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } = ImmutableArray.Create(Rask238);
@@ -110,10 +110,10 @@ public sealed class TenantReferenceAnalyzer : DiagnosticAnalyzer
         }
     }
 
-    // BelongsTo<X>, X's typed id, or {X}Id of X's key type.
+    // References<X>, X's typed id, or {X}Id of X's key type.
     private static INamedTypeSymbol? Target(string name, ITypeSymbol held, Lazy<List<INamedTypeSymbol>> owned)
     {
-        if (held is INamedTypeSymbol { Name: "BelongsTo", TypeArguments.Length: 1 } belongsTo && IsRaskData(belongsTo))
+        if (held is INamedTypeSymbol { Name: "References", TypeArguments.Length: 1 } belongsTo && IsRaskData(belongsTo))
         {
             return belongsTo.TypeArguments[0] as INamedTypeSymbol;
         }
@@ -144,7 +144,7 @@ public sealed class TenantReferenceAnalyzer : DiagnosticAnalyzer
     private static INamedTypeSymbol? Child(ITypeSymbol type) =>
         type is INamedTypeSymbol { IsGenericType: true, TypeArguments.Length: 1 } collection &&
         collection.TypeArguments[0] is INamedTypeSymbol element &&
-        !string.Equals(collection.Name, "BelongsTo", StringComparison.Ordinal) &&
+        !string.Equals(collection.Name, "References", StringComparison.Ordinal) &&
         collection.OriginalDefinition.SpecialType != SpecialType.System_Nullable_T &&
         AggregateShape.IsEntity(element) && !AggregateShape.IsAggregate(element)
             ? element

@@ -115,7 +115,7 @@ internal static class ReadModelShape
             return null;
         }
 
-        AddBelongsToKeys(entity, members);
+        AddReferencesKeys(entity, members);
         AddKey(entity, members, references, keyParts);
         AddFrameworkColumns(entity, members);
         AddTenantColumn(entity, members);
@@ -219,20 +219,20 @@ internal static class ReadModelShape
             .Select(static p => new ReadReference(p.Name, p.Aggregate!.Name, TypeOf(p.Type), false)));
     }
 
-    // The key each BelongsTo generates, which no symbol here shows: a column of the target's key type, nullable as the
+    // The key each References generates, which no symbol here shows: a column of the target's key type, nullable as the
     // reference is, named and shown as the reference says (its [Display] the column's header). Its navigation is the
     // declaration's, as a relationship (ConfiguredRelationships), never a guess.
-    private static void AddBelongsToKeys(INamedTypeSymbol entity, List<ReadMember> members)
+    private static void AddReferencesKeys(INamedTypeSymbol entity, List<ReadMember> members)
     {
-        foreach (var reference in BelongsToShape.Of(entity))
+        foreach (var reference in ReferencesShape.Of(entity))
         {
-            var name = BelongsToShape.KeyName(reference);
-            if (BelongsToShape.KeyTypeOf(reference) is not { } key || members.Exists(m => string.Equals(m.Name, name, StringComparison.Ordinal)))
+            var name = ReferencesShape.KeyName(reference);
+            if (ReferencesShape.KeyTypeOf(reference) is not { } key || members.Exists(m => string.Equals(m.Name, name, StringComparison.Ordinal)))
             {
                 continue;
             }
 
-            members.Add(new ReadMember(name, name, name, TypeOf(key), BelongsToShape.IsOptional(reference), IsReferenceType(key))
+            members.Add(new ReadMember(name, name, name, TypeOf(key), ReferencesShape.IsOptional(reference), IsReferenceType(key))
             {
                 Shown = FieldShapeHints.ShownAttributes(reference) is { Length: > 0 } shown ? shown : null,
             });
@@ -721,9 +721,9 @@ internal static class ReadModelShape
         property.ContainingType.GetMembers().OfType<IFieldSymbol>()
             .Any(f => SymbolEqualityComparer.Default.Equals(f.AssociatedSymbol, property));
 
-    // [NotMapped], or a BelongsTo: the face holds its column and its navigation (AddBelongsToKeys), never the reference.
+    // [NotMapped], or a References: the face holds its column and its navigation (AddReferencesKeys), never the reference.
     private static bool IsIgnored(IPropertySymbol property) =>
-        BelongsToShape.Is(property) ||
+        ReferencesShape.Is(property) ||
         property.GetAttributes().Any(static a => string.Equals(a.AttributeClass?.ToDisplayString(), NotMappedAttribute, StringComparison.Ordinal));
 
     private static bool IsCollectionOfEntities(ITypeSymbol type) =>

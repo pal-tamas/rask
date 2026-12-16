@@ -8,7 +8,7 @@ namespace Rask.Batteries.Generators.Analyzers;
 
 /// <summary>
 ///     What a delete does to a relationship the model leaves to convention, as RASK192 reads it off a compilation: Rask's
-///     own rule (a child cascades from its aggregate, a <c>BelongsTo</c> refuses with <c>NoAction</c>, every other key is
+///     own rule (a child cascades from its aggregate, a <c>References</c> refuses with <c>NoAction</c>, every other key is
 ///     EF Core's), or the app's <c>c.DeleteBehavior(children: …, others: …)</c> or <c>c.DeleteBehavior(others: …)</c> where
 ///     it says one.
 /// </summary>
@@ -16,7 +16,7 @@ namespace Rask.Batteries.Generators.Analyzers;
 /// <param name="Others">What every other key does, when the app says; null leaves it to EF Core (<see cref="Cascade" /> for a required key, <see cref="ClientSetNull" /> for an optional one).</param>
 /// <param name="Cascade"><c>DeleteBehavior.Cascade</c>'s value.</param>
 /// <param name="ClientSetNull"><c>DeleteBehavior.ClientSetNull</c>'s value.</param>
-/// <param name="NoAction"><c>DeleteBehavior.NoAction</c>'s value: what a <c>BelongsTo</c> does unless the app says <see cref="Others" />.</param>
+/// <param name="NoAction"><c>DeleteBehavior.NoAction</c>'s value: what a <c>References</c> does unless the app says <see cref="Others" />.</param>
 internal sealed record DeleteRule(int Children, int? Others, int Cascade, int ClientSetNull, int NoAction)
 {
     private const string DeleteBehavior = "DeleteBehavior";

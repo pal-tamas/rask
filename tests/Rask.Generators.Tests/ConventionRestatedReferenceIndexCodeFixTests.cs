@@ -22,7 +22,7 @@ public sealed class ConventionRestatedReferenceIndexCodeFixTests
             public sealed class Supply : Aggregate<Guid>
             {
                 private Supply() { }
-                public BelongsTo<Station>? Station { get; private set; }
+                public References<Station>? Station { get; private set; }
                 public string Label { get; private set; } = "";
                 public static void Configure(EntityTypeBuilder<Supply> b)
                 {

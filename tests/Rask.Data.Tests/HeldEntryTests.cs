@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Rask.Data.Tests;
 
 /// <summary>
-///     A <c>BelongsTo</c> to an entity inside another aggregate — a fill held by one entry of a claim: a typed-id column with a
+///     A <c>References</c> to an entity inside another aggregate — a fill held by one entry of a claim: a typed-id column with a
 ///     foreign key to the child's table that never cascades and is indexed, saved and read like a reference to an aggregate,
 ///     asked about by the tenant check, named by the rules and the lifecycle event, and read through the read face.
 /// </summary>

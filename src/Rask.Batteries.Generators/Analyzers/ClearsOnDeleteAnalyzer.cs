@@ -11,7 +11,7 @@ namespace Rask.Batteries.Generators.Analyzers;
 
 /// <summary>
 ///     RASK363 — <c>b.Reference(x =&gt; x.Vehicle).ClearsOnDelete()</c> on a reference that cannot be empty
-///     (<c>BelongsTo&lt;Vehicle&gt;</c>): a delete has nothing to clear it to. The model refuses it as it is built too.
+///     (<c>References&lt;Vehicle&gt;</c>): a delete has nothing to clear it to. The model refuses it as it is built too.
 /// </summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class ClearsOnDeleteAnalyzer : DiagnosticAnalyzer
@@ -23,11 +23,11 @@ public sealed class ClearsOnDeleteAnalyzer : DiagnosticAnalyzer
     private static readonly DiagnosticDescriptor Rask363 = new(
         Id,
         "ClearsOnDelete on a reference that cannot be empty",
-        "'{0}' cannot be empty, so a delete has nothing to clear it to — declare it BelongsTo<{1}>?, or drop ClearsOnDelete() and let the delete be refused while it is named",
+        "'{0}' cannot be empty, so a delete has nothing to clear it to — declare it References<{1}>?, or drop ClearsOnDelete() and let the delete be refused while it is named",
         DiagnosticHelp.Category,
         DiagnosticSeverity.Error,
         isEnabledByDefault: true,
-        description: "ClearsOnDelete() sets a reference to null when the row it names is deleted. A required BelongsTo<X> holds "
+        description: "ClearsOnDelete() sets a reference to null when the row it names is deleted. A required References<X> holds "
                      + "no null: its target's delete is refused while it is named, naming who uses it.",
         helpLinkUri: DiagnosticHelp.Link(Id));
 
@@ -73,7 +73,7 @@ public sealed class ClearsOnDeleteAnalyzer : DiagnosticAnalyzer
         string.Equals(method.Name, name, StringComparison.Ordinal) &&
         string.Equals((method.ReducedFrom ?? method).ContainingType?.ToDisplayString(), Extensions, StringComparison.Ordinal);
 
-    // Expression<Func<TEntity, BelongsTo<X>>> → BelongsTo<X>; the nullable overload's → BelongsTo<X>?.
+    // Expression<Func<TEntity, References<X>>> → References<X>; the nullable overload's → References<X>?.
     private static ITypeSymbol? Held(IMethodSymbol reference)
     {
         var parameter = (reference.ReducedFrom is null ? reference.Parameters.LastOrDefault() : reference.Parameters.FirstOrDefault())?.Type;

@@ -6,7 +6,7 @@ namespace Rask.Batteries.Generators.Tests;
 /// <summary>RASK326: the typed <c>Id</c> of an optional reference read where nothing proves it is set.</summary>
 public class OptionalReferenceIdAnalyzerTests
 {
-    // No generator runs here, so the typed Id the BelongsTo generator writes is declared as it writes it.
+    // No generator runs here, so the typed Id the References generator writes is declared as it writes it.
     private const string Fleet = """
         using System;
         using Rask.Data;
@@ -18,18 +18,18 @@ public class OptionalReferenceIdAnalyzerTests
 
         public sealed class Fueling : Aggregate<Guid>
         {
-            public BelongsTo<Vehicle>? Vehicle { get; private set; }
-            public BelongsTo<Vehicle> Required { get; private set; }
+            public References<Vehicle>? Vehicle { get; private set; }
+            public References<Vehicle> Required { get; private set; }
         }
 
         public static class VehicleReferences
         {
-            extension(BelongsTo<Vehicle> reference)
+            extension(References<Vehicle> reference)
             {
                 public VehicleId Id => (VehicleId)reference.Key!;
             }
 
-            extension(BelongsTo<Vehicle>? reference)
+            extension(References<Vehicle>? reference)
             {
                 public VehicleId Id => (VehicleId)reference!.Value.Key!;
             }

@@ -4,7 +4,7 @@ using Rask.Generators.CodeFixes;
 namespace Rask.Generators.Tests;
 
 /// <summary>
-///     The RASK192 quick-fix on what a <c>BelongsTo</c> and the app's rules say anyway: <c>Reference(…).OnDelete(…)</c>
+///     The RASK192 quick-fix on what a <c>References</c> and the app's rules say anyway: <c>Reference(…).OnDelete(…)</c>
 ///     goes with its statement, and a <c>HasColumnName</c> the app's <c>ColumnNames</c> gives comes out of its chain.
 /// </summary>
 public class ConventionRestatedReferenceCodeFixTests
@@ -22,7 +22,7 @@ public class ConventionRestatedReferenceCodeFixTests
         public sealed class Card : Aggregate<Guid>
         {
             private Card() { }
-            public BelongsTo<Company> Provider { get; private set; }
+            public References<Company> Provider { get; private set; }
             public string Number { get; private set; } = "";
             public static void Configure(EntityTypeBuilder<Card> builder)
             {

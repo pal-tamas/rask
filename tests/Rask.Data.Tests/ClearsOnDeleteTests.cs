@@ -291,7 +291,7 @@ public sealed class ClearsOnDeleteTests : IDisposable
     // The sentence the model says for the reference of T to the deleted row: Rask's own, naming T.
     private static string SentenceOf<T>(TestDatabase database) =>
         ReferencedDelete.SentenceFor(database.Context.Model.FindEntityType(typeof(T))!.GetForeignKeys()
-            .Single(static k => BelongsToKeys.IsReference(k)));
+            .Single(static k => ReferencesKeys.IsReference(k)));
 
     /// <summary>The quarry's model with a dig's nullable dump site said to clear, as an app opts in.</summary>
     private sealed class ClearingQuarryContext(DbContextOptions<ClearingQuarryContext> options) : DbContext(options)

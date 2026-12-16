@@ -298,7 +298,7 @@ internal static class ReferencedTenantCheck
     internal static List<string> FieldsOf(DbContext context, EntityEntry entry, IForeignKey key)
     {
         var row = RowPath.Of(context, entry);
-        return [.. key.Properties.Select(p => row + BelongsToRelationships.FieldOf(p))];
+        return [.. key.Properties.Select(p => row + ReferencesRelationships.FieldOf(p))];
     }
 
     /// <summary>What a reference through <paramref name="key" /> that names no row says: "No such vehicle."</summary>

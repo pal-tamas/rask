@@ -25,7 +25,7 @@ namespace Rask.Batteries.Generators;
 ///     <para>
 ///         The body is written out with every name in full — a type, an enum's member, a constant, an extension method
 ///         called as the static method it is — so it compiles in a generated file that has none of the app's usings.
-///         A <c>BelongsTo</c> the read face holds as its column is read there as <c>VehicleId</c>.
+///         A <c>References</c> the read face holds as its column is read there as <c>VehicleId</c>.
 ///     </para>
 /// </remarks>
 internal sealed class QueriedGetterBody
@@ -70,14 +70,14 @@ internal sealed class QueriedGetterBody
 
     /// <summary>
     ///     Whether <paramref name="property" /> is a getter a query inlines: a public, expression-bodied getter of no stored
-    ///     state — not a child collection behind a field, not a <c>BelongsTo</c> (a computed one is a column), not an entity,
+    ///     state — not a child collection behind a field, not a <c>References</c> (a computed one is a column), not an entity,
     ///     and not <c>[NotMapped]</c>, which keeps a getter to C#.
     /// </summary>
     public static bool IsCandidate(IPropertySymbol property) =>
         property is { IsStatic: false, IsIndexer: false, IsAbstract: false, SetMethod: null, DeclaredAccessibility: Accessibility.Public } &&
         property.GetMethod is { DeclaredAccessibility: Accessibility.Public } &&
         property.ExplicitInterfaceImplementations.Length == 0 &&
-        !BelongsToShape.Is(property) &&
+        !ReferencesShape.Is(property) &&
         !IsNotMapped(property) &&
         !HoldsEntities(property.Type) &&
         !HasBackingField(property) &&
@@ -91,7 +91,7 @@ internal sealed class QueriedGetterBody
     public static string? Unqueryable(IPropertySymbol property, INamedTypeSymbol entity, Compilation compilation, CancellationToken token)
     {
         if (property is not { IsStatic: false, IsIndexer: false, SetMethod: null } || HasBackingField(property) ||
-            HoldsEntities(property.Type) || BelongsToShape.Is(property) || IsFramework(property.ContainingType) ||
+            HoldsEntities(property.Type) || ReferencesShape.Is(property) || IsFramework(property.ContainingType) ||
             GeneratedModelShape.DescribeValueCollection(property.ContainingType, property) is not null)
         {
             return null;
@@ -253,7 +253,7 @@ internal sealed class QueriedGetterBody
         }
 
         var held = _model.GetTypeInfo(access.Expression, _token).Type;
-        if (held is not null && BelongsToShape.Reference(held) is not null)
+        if (held is not null && ReferencesShape.Reference(held) is not null)
         {
             return Refuse(access, $"reads {access.Name} of a reference, which is its id already: compare the reference itself");
         }
@@ -301,13 +301,13 @@ internal sealed class QueriedGetterBody
             }
         }
         else if (property.SetMethod is null && !HasBackingField(property) && !HoldsEntities(property.Type) &&
-                 !BelongsToShape.Is(property) && !IsFramework(property.ContainingType) &&
+                 !ReferencesShape.Is(property) && !IsFramework(property.ContainingType) &&
                  GeneratedModelShape.DescribeValueCollection(property.ContainingType, property) is null)
         {
             return Refuse(at, $"reads {property.Name}, which C# computes in a block body, so no query can");
         }
 
-        return receiver + "." + (_read && BelongsToShape.Is(property) ? BelongsToShape.KeyName(property) : property.Name);
+        return receiver + "." + (_read && ReferencesShape.Is(property) ? ReferencesShape.KeyName(property) : property.Name);
     }
 
     // Another getter: inlined in turn, so its body must hold too.

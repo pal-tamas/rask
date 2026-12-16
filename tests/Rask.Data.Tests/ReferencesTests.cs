@@ -3,9 +3,9 @@ using Rask.Data.Tests.Shapes.Referenced;
 
 namespace Rask.Data.Tests;
 
-// BelongsTo<T>: a reference to another aggregate the row holds by id — one column, read and written through the entity's
+// References<T>: a reference to another aggregate the row holds by id — one column, read and written through the entity's
 // indexer, read through the other aggregate's read face by Include, and never loaded, tracked or saved as part of this one.
-public sealed class BelongsToTests : IDisposable
+public sealed class ReferencesTests : IDisposable
 {
     private readonly InMemorySqlite _sqlite = new();
 
@@ -33,11 +33,11 @@ public sealed class BelongsToTests : IDisposable
         ExcavatorId? none = null;
         Excavator? nobody = null;
 
-        BelongsTo<Excavator> fromId = excavator.Id;
-        BelongsTo<Excavator>? fromNullableId = (ExcavatorId?)excavator.Id;
-        BelongsTo<Excavator> fromAggregate = excavator;
-        BelongsTo<Excavator>? fromNone = none;
-        BelongsTo<Excavator>? fromNobody = nobody;
+        References<Excavator> fromId = excavator.Id;
+        References<Excavator>? fromNullableId = (ExcavatorId?)excavator.Id;
+        References<Excavator> fromAggregate = excavator;
+        References<Excavator>? fromNone = none;
+        References<Excavator>? fromNobody = nobody;
 
         Assert.Equal(excavator.Id, fromId.Id);
         Assert.Equal(excavator.Id, fromNullableId?.Id);

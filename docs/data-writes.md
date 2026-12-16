@@ -394,13 +394,13 @@ static void Configure(EntityTypeBuilder<Fueling> b)
     b.Numbered(f => f.Sequence, within: f => f.CountedAt, by: f => new { f.Moment, f.Number, f.Id },
             skip: f => f.MergedParent != null)
         .Same(f => f.Parent)                                                        // a split part has its whole one's number
-        .SkipWhen<Distribution, BelongsTo<Fueling>>((f, shares) => shares.Any(s => s.FromFueling == f.Id), s => s.FromFueling);
+        .SkipWhen<Distribution, References<Fueling>>((f, shares) => shares.Any(s => s.FromFueling == f.Id), s => s.FromFueling);
 }
 ```
 
 - **What it keeps.** Each row of a group is numbered 1, 2, 3 … in the order `by` says, the first member first; a row
   `skip` leaves out has none (null), and the rows after it close up. A row whose group is null has none. A group (or a
-  member of `by`) that is a [`BelongsTo`](domain.md#a-child-of-another-aggregate) — `within: f => f.CountedAt`, to an
+  member of `by`) that is a [`References`](domain.md#a-child-of-another-aggregate) — `within: f => f.CountedAt`, to an
   aggregate or to a child of one — is its column: the rows are grouped by the id. So is a reference in `skip`, `Same`
   and `SkipWhen`'s `row`.
 - **When.** A save that adds, deletes or moves a row — changes its group, a member of `by`, `skip` or `Same` — numbers

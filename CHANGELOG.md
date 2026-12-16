@@ -8,6 +8,19 @@ them until tagged releases begin.
 ## [Unreleased]
 
 ### Changed
+- **BREAKING: `BelongsTo<X>` is `References<X>`** (Rask.Data, Rask.Batteries.Generators; owner, 2026-12-16). A
+  reference to another aggregate says what it is: the row references the other one, it does not belong to it. The
+  mapping is unchanged — the same column, key and index — so the rename writes no migration. RASK374 reports the old
+  name and its quick-fix writes the new one; Fix all in solution moves an app in one pass (or
+  `dotnet format analyzers --diagnostics RASK374`). No `[Obsolete]` alias is kept: a second type of the old name would
+  not be recognised by the generators, and the codefix moves every use. The tenant trait `IBelongsTo<Tenant>` keeps its
+  name — a row does belong to its tenant.
+  ```csharp
+  public BelongsTo<Vehicle>? Vehicle { get; private set; }        // before
+  Quarry = BelongsTo.Of<Quarry, Guid>(quarryId);
+  public References<Vehicle>? Vehicle { get; private set; }       // after
+  Quarry = References.Of<Quarry, Guid>(quarryId);
+  ```
 - **BREAKING: a nullable cross-aggregate reference refuses its target's delete, also when the context tracks the
   referencing row; `ClearsOnDelete()` lets it go instead** (Rask.Data, Rask.Batteries.Generators; owner, 2026-12-15).
   Every `BelongsTo<X>` and `BelongsTo<X>?` refuses `X`'s delete while it names the row, as an `InUse` in Rask's sentence

@@ -4,7 +4,7 @@ namespace Rask.Data;
 
 /// <summary>
 ///     The columns by which a row names an aggregate a type argument of <c>Unique&lt;T, …&gt;</c> or <c>Exclusive&lt;…&gt;</c>
-///     names: the key to the parent that holds it in a collection, or its one reference to it — a <c>BelongsTo</c>, a
+///     names: the key to the parent that holds it in a collection, or its one reference to it — a <c>References</c>, a
 ///     <c>HasOne</c> — or else a property named for it (<c>ProviderId</c>).
 /// </summary>
 internal static class RowKeys

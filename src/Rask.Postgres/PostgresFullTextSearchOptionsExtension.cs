@@ -48,7 +48,7 @@ internal sealed class PostgresFullTextSearchOptionsExtension : IDbContextOptions
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IInterceptor, PostgresFullTextSearchQueryInterceptor>());
 
         // `f.Vehicle == vehicleId` compares the reference's column, as RaskDbContext's own extension makes it.
-        services.TryAddEnumerable(ServiceDescriptor.Singleton<IInterceptor>(BelongsToQueryRewrite.Instance));
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IInterceptor>(ReferencesQueryRewrite.Instance));
 
         // Min and Max of a uuid, which PostgreSQL has no aggregate for.
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IAggregateMethodCallTranslatorPlugin, PostgresUuidAggregatePlugin>());

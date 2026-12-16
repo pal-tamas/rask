@@ -11,10 +11,10 @@ namespace Rask.Data.Tests;
 
 /// <summary>
 /// An app moving a hand-written id and navigation to another aggregate — or the id and its configured
-/// <c>HasOne&lt;T&gt;().WithMany()</c> — to one <c>BelongsTo&lt;T&gt;</c> writes no migration: the generated key keeps
+/// <c>HasOne&lt;T&gt;().WithMany()</c> — to one <c>References&lt;T&gt;</c> writes no migration: the generated key keeps
 /// the column's name, type and nullability, and the relationship its constraint, its index and its delete.
 /// </summary>
-public sealed class BelongsToMappingDiffTests
+public sealed class ReferencesMappingDiffTests
 {
     private const string Sqlite = "Data Source=:memory:";
 
@@ -22,7 +22,7 @@ public sealed class BelongsToMappingDiffTests
     private const string OfflineSqlServer = "Server=localhost;Database=rask;User Id=sa;Password=x;TrustServerCertificate=true";
 
     [Fact]
-    public void On_sqlite_a_hand_written_reference_and_a_BelongsTo_create_the_same_schema()
+    public void On_sqlite_a_hand_written_reference_and_a_References_create_the_same_schema()
     {
         using var hand = HandOn(o => o.UseSqlite(Sqlite));
         using var referenced = ReferencedOn(o => o.UseSqlite(Sqlite));
@@ -46,7 +46,7 @@ public sealed class BelongsToMappingDiffTests
     }
 
     [Fact]
-    public void On_sql_server_offline_a_hand_written_reference_and_a_BelongsTo_create_the_same_schema()
+    public void On_sql_server_offline_a_hand_written_reference_and_a_References_create_the_same_schema()
     {
         using var hand = HandOn(o => o.UseSqlServer(OfflineSqlServer));
         using var referenced = ReferencedOn(o => o.UseSqlServer(OfflineSqlServer));
@@ -59,7 +59,7 @@ public sealed class BelongsToMappingDiffTests
     }
 
     [Fact]
-    public void On_sqlite_an_app_without_EF_Core_s_foreign_key_index_convention_moves_to_BelongsTo_with_no_migration()
+    public void On_sqlite_an_app_without_EF_Core_s_foreign_key_index_convention_moves_to_References_with_no_migration()
     {
         using var hand = new Hand.OwnIndexesQuarryContext(OptionsLayout.LikeAddDbContext<Hand.OwnIndexesQuarryContext>().UseSqlite(Sqlite).Options);
         using var referenced = new Referenced.OwnIndexesQuarryContext(OptionsLayout.LikeAddDbContext<Referenced.OwnIndexesQuarryContext>().UseSqlite(Sqlite).Options);
@@ -72,7 +72,7 @@ public sealed class BelongsToMappingDiffTests
     }
 
     [Fact]
-    public void On_sql_server_offline_an_app_without_EF_Core_s_foreign_key_index_convention_moves_to_BelongsTo_with_no_migration()
+    public void On_sql_server_offline_an_app_without_EF_Core_s_foreign_key_index_convention_moves_to_References_with_no_migration()
     {
         using var hand = new Hand.OwnIndexesQuarryContext(OptionsLayout.LikeAddDbContext<Hand.OwnIndexesQuarryContext>().UseSqlServer(OfflineSqlServer).Options);
         using var referenced = new Referenced.OwnIndexesQuarryContext(OptionsLayout.LikeAddDbContext<Referenced.OwnIndexesQuarryContext>().UseSqlServer(OfflineSqlServer).Options);
@@ -84,7 +84,7 @@ public sealed class BelongsToMappingDiffTests
     }
 
     [Fact]
-    public void A_BelongsTo_maps_its_key_and_never_a_navigation_to_the_other_aggregate_nor_a_cascade()
+    public void A_References_maps_its_key_and_never_a_navigation_to_the_other_aggregate_nor_a_cascade()
     {
         using var referenced = ReferencedOn(o => o.UseSqlite(Sqlite));
 
@@ -100,7 +100,7 @@ public sealed class BelongsToMappingDiffTests
     }
 
     [Fact]
-    public void An_OnDelete_the_entitys_own_configuration_states_wins_over_the_BelongsTo_restrict()
+    public void An_OnDelete_the_entitys_own_configuration_states_wins_over_the_References_restrict()
     {
         using var referenced = new CascadingQuarryContext(
             OptionsLayout.LikeAddDbContext<CascadingQuarryContext>().UseSqlite(Sqlite).Options);
@@ -111,7 +111,7 @@ public sealed class BelongsToMappingDiffTests
     }
 
     [Fact]
-    public void On_sqlite_a_hand_written_child_id_and_a_BelongsTo_to_the_child_create_the_same_schema_and_no_migration()
+    public void On_sqlite_a_hand_written_child_id_and_a_References_to_the_child_create_the_same_schema_and_no_migration()
     {
         using var hand = new HandChildReferencedContext(
             OptionsLayout.LikeAddDbContext<HandChildReferencedContext>().UseSqlite(Sqlite).Options);
@@ -126,7 +126,7 @@ public sealed class BelongsToMappingDiffTests
     }
 
     [Fact]
-    public void On_sql_server_offline_a_hand_written_child_id_and_a_BelongsTo_to_the_child_are_no_migration()
+    public void On_sql_server_offline_a_hand_written_child_id_and_a_References_to_the_child_are_no_migration()
     {
         using var hand = new HandChildReferencedContext(
             OptionsLayout.LikeAddDbContext<HandChildReferencedContext>().UseSqlServer(OfflineSqlServer).Options);
@@ -140,7 +140,7 @@ public sealed class BelongsToMappingDiffTests
     }
 
     [Fact]
-    public void A_BelongsTo_to_a_child_is_an_indexed_key_to_the_childs_table_that_never_cascades()
+    public void A_References_to_a_child_is_an_indexed_key_to_the_childs_table_that_never_cascades()
     {
         using var referenced = new ChildReferencedContext(
             OptionsLayout.LikeAddDbContext<ChildReferencedContext>().UseSqlite(Sqlite).Options);

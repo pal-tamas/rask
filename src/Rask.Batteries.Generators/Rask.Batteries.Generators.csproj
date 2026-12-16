@@ -101,7 +101,7 @@
     <Compile Include="..\Rask.Generators.Shared\KeyPart.cs" Link="Shared\KeyPart.cs"/>
     <Compile Include="..\Rask.Generators.Shared\WriteKind.cs" Link="Shared\WriteKind.cs"/>
     <Compile Include="..\Rask.Generators.Shared\ReadModelShape.cs" Link="Shared\ReadModelShape.cs"/>
-    <Compile Include="..\Rask.Generators.Shared\BelongsToShape.cs" Link="Shared\BelongsToShape.cs"/>
+    <Compile Include="..\Rask.Generators.Shared\ReferencesShape.cs" Link="Shared\ReferencesShape.cs"/>
     <Compile Include="..\Rask.Generators.Shared\OpenerShape.cs" Link="Shared\OpenerShape.cs"/>
     <Compile Include="..\Rask.Generators.Shared\Opener.cs" Link="Shared\Opener.cs"/>
     <Compile Include="..\Rask.Generators.Shared\OpenerKind.cs" Link="Shared\OpenerKind.cs"/>

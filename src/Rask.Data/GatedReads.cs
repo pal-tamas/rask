@@ -9,7 +9,7 @@ namespace Rask.Data;
 /// <summary>
 ///     A read face's members that carry a gated member of the aggregate behind it (<c>b.Gated(…)</c>): emptied on every row
 ///     a query hands back while the gate is shut, so a page — and the wire to a browser — never sees what the work in
-///     flight may not write. A gated <c>BelongsTo</c> is emptied as its column (<c>CheckedAtId</c>) and as the navigation
+///     flight may not write. A gated <c>References</c> is emptied as its column (<c>CheckedAtId</c>) and as the navigation
 ///     the face joins through it (<c>CheckedAt</c>), to an aggregate or to a child of one.
 /// </summary>
 /// <remarks>Rows a query projects with <c>Select</c> are its own shape, and are not touched.</remarks>
@@ -87,7 +87,7 @@ internal static class GatedReads
     }
 
     // The read face's members whose write path starts at a gated member: `Card`, or `Card.Value` held as `Card`; a gated
-    // BelongsTo's column (`CheckedAtId`) and the navigation the face joins through it (`CheckedAt`).
+    // References's column (`CheckedAtId`) and the navigation the face joins through it (`CheckedAt`).
     private static (Type Entity, string Member, string Gated)[] Of(Type read)
     {
         if (ReadModelRegistry.MappingOf(read) is not { } mapping)
@@ -96,7 +96,7 @@ internal static class GatedReads
         }
 
         var gated = GatedMembers.Of(mapping.WriteType)
-            .Select(g => (Name: g.Key, Path: BelongsToKeys.Find(mapping.WriteType, g.Key)?.KeyName ?? g.Key))
+            .Select(g => (Name: g.Key, Path: ReferencesKeys.Find(mapping.WriteType, g.Key)?.KeyName ?? g.Key))
             .ToList();
         var columns = mapping.Columns.Select(c => (c.Member, Gated: GatedAt(gated, c.Path, nested: true)));
         var navigations = mapping.References.Select(r => (Member: r.Navigation, Gated: GatedAt(gated, r.ForeignKey, nested: false)));

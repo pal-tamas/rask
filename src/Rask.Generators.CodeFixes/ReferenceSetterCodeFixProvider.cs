@@ -11,8 +11,8 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace Rask.Generators.CodeFixes;
 
-// Quick-fix for RASK194 where what stands in the way is the declaration itself: `public partial BelongsTo<Vehicle>? Vehicle
-// { get; }` — the retired form — or a reference with no setter becomes `public BelongsTo<Vehicle>? Vehicle { get; private
+// Quick-fix for RASK194 where what stands in the way is the declaration itself: `public partial References<Vehicle>? Vehicle
+// { get; }` — the retired form — or a reference with no setter becomes `public References<Vehicle>? Vehicle { get; private
 // set; }`, which the row's id is written back through. Offered only for a partial or setter-less auto-property; the
 // refusal's other reasons (a target that is no entity, a column name taken) are the author's to settle. Fix all
 // rewrites every one at once.

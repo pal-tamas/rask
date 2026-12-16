@@ -12,14 +12,14 @@ using Rask.Generators.Shared;
 namespace Rask.Batteries.Generators;
 
 /// <summary>
-///     The body of a computed reference — <c>public BelongsTo&lt;Pistol&gt; Pistol =&gt; ModifiedPistol ?? OriginalPistol;</c> —
+///     The body of a computed reference — <c>public References&lt;Pistol&gt; Pistol =&gt; ModifiedPistol ?? OriginalPistol;</c> —
 ///     read at compile time:
 ///     what of it the database cannot compute (RASK295), and otherwise the same body as a lambda of the row, which generated
 ///     code hands Rask so it writes the column's SQL.
 /// </summary>
 /// <remarks>
 ///     The subset is what <c>b.Computed(…)</c> takes, checked here where the compiler can point at the part: the row's own
-///     mapped members (its <c>BelongsTo</c>s among them), constants, <c>??</c>, <c>?:</c>, arithmetic, comparisons,
+///     mapped members (its <c>References</c>s among them), constants, <c>??</c>, <c>?:</c>, arithmetic, comparisons,
 ///     <c>&amp;&amp;</c>, <c>||</c>, <c>!</c>, casts, <c>HasValue</c>, <c>GetValueOrDefault</c>, <c>Math.Abs</c> and
 ///     <c>string.Concat</c>. What is left — a <c>decimal</c> computed on, a <c>double</c> joined into text — is refused as the
 ///     model is built, naming it, as for <c>b.Computed(…)</c>.
@@ -183,7 +183,7 @@ internal sealed class ComputedReferenceBody
             return;
         }
 
-        if (held is not null && BelongsToShape.Reference(held) is not null)
+        if (held is not null && ReferencesShape.Reference(held) is not null)
         {
             Refuse(access, $"reads {access.Name} of a reference, which is its id already: write the reference itself");
             return;
@@ -246,14 +246,14 @@ internal sealed class ComputedReferenceBody
             _ => null,
         };
 
-        if (member is IPropertySymbol computed && BelongsToShape.IsComputed(computed))
+        if (member is IPropertySymbol computed && ReferencesShape.IsComputed(computed))
         {
             return $"reads {member.Name}, another computed column, which a database computes nothing from";
         }
 
         if (type is not null && (AggregateShape.IsEntity(type.WithNullableAnnotation(NullableAnnotation.NotAnnotated)) || IsCollection(type)))
         {
-            return $"reads {member.Name}, another entity, which is a row of its own: refer to it with a BelongsTo";
+            return $"reads {member.Name}, another entity, which is a row of its own: refer to it with a References";
         }
 
         if (member is IFieldSymbol)
@@ -262,7 +262,7 @@ internal sealed class ComputedReferenceBody
         }
 
         var property = (IPropertySymbol)member;
-        if (BelongsToShape.Reference(property.Type) is null && property.SetMethod is null && !HasBackingField(property))
+        if (ReferencesShape.Reference(property.Type) is null && property.SetMethod is null && !HasBackingField(property))
         {
             return $"reads {member.Name}, which C# computes and no column holds";
         }

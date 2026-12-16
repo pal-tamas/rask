@@ -30,8 +30,8 @@ public class TenantReferenceAnalyzerTests
     [Theory]
     [InlineData("public SupplyId Supply { get; private set; }")]
     [InlineData("public SupplyId? Supply { get; private set; }")]
-    [InlineData("public BelongsTo<Supply> Supply { get; private set; }")]
-    [InlineData("public BelongsTo<Truck>? Truck { get; private set; }")]
+    [InlineData("public References<Supply> Supply { get; private set; }")]
+    [InlineData("public References<Truck>? Truck { get; private set; }")]
     [InlineData("public int? TruckId { get; private set; }")]
     public async Task An_unmarked_aggregate_naming_a_tenants_aggregate_is_RASK238(string reference)
     {
@@ -56,7 +56,7 @@ public class TenantReferenceAnalyzerTests
 
     [Theory]
     [InlineData("Aggregate<Guid>, IBelongsTo<Shop>", "public SupplyId Supply { get; private set; }")]
-    [InlineData("Aggregate<Guid>", "public BelongsTo<Fuel> Fuel { get; private set; }")]
+    [InlineData("Aggregate<Guid>", "public References<Fuel> Fuel { get; private set; }")]
     [InlineData("Aggregate<Guid>", "public int TruckNumber { get; private set; }")]
     [InlineData("Aggregate<Guid>", "public Guid ShopId { get; private set; }")]
     public async Task An_aggregate_that_says_its_tenant_or_names_only_shared_rows_is_not_reported(string distribution, string held)

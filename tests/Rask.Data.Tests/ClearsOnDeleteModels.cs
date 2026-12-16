@@ -21,7 +21,7 @@ public sealed class CdBarge : Aggregate<Guid>
 
     public string Name { get; private set; } = "";
 
-    public BelongsTo<CdBerth>? MooredAt { get; private set; }
+    public References<CdBerth>? MooredAt { get; private set; }
 
     // How often Updating(changed) was told the berth changed: a cleared barge is asked as an update is.
     internal static int UpdatingAsked { get; set; }
@@ -73,7 +73,7 @@ public sealed class CdTugLine : Entity<Guid>
 {
     private CdTugLine() { } // EF materialization
 
-    public BelongsTo<CdBerth>? TiedTo { get; private set; }
+    public References<CdBerth>? TiedTo { get; private set; }
 
     internal static CdTugLine To(CdBerth berth) => new() { TiedTo = berth };
 
@@ -85,7 +85,7 @@ public sealed class CdCrane : Aggregate<Guid>
 {
     private CdCrane() { } // EF materialization
 
-    public BelongsTo<CdBerth>? StandsAt { get; private set; }
+    public References<CdBerth>? StandsAt { get; private set; }
 
     public static CdCrane At(CdBerth berth) => new() { StandsAt = berth };
 
@@ -97,7 +97,7 @@ public sealed class CdDock : Aggregate<Guid>
 {
     private CdDock() { } // EF materialization
 
-    public BelongsTo<CdBerth> Berth { get; private set; }
+    public References<CdBerth> Berth { get; private set; }
 
     public static CdDock Of(CdBerth berth) => new() { Berth = berth };
 
@@ -121,7 +121,7 @@ public sealed class CdSkiff : Aggregate<Guid>, IBelongsTo<GuidShop>
 {
     private CdSkiff() { } // EF materialization
 
-    public BelongsTo<CdHarbour>? KeptAt { get; private set; }
+    public References<CdHarbour>? KeptAt { get; private set; }
 
     public static CdSkiff At(CdHarbour harbour) => new() { KeptAt = harbour };
 
@@ -137,7 +137,7 @@ public sealed class CdBollard : Aggregate<Guid>
 {
     private CdBollard() { } // EF materialization
 
-    public BelongsTo<CdTugLine>? Holds { get; private set; }
+    public References<CdTugLine>? Holds { get; private set; }
 
     public static CdBollard Holding(CdTugLine line) => new() { Holds = line };
 
@@ -149,7 +149,7 @@ public sealed class CdCleat : Aggregate<Guid>
 {
     private CdCleat() { } // EF materialization
 
-    public BelongsTo<CdTugLine> Line { get; private set; }
+    public References<CdTugLine> Line { get; private set; }
 
     public static CdCleat On(CdTugLine line) => new() { Line = line };
 

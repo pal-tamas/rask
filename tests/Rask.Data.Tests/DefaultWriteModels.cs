@@ -14,7 +14,7 @@ public sealed partial class Schooner : Aggregate<Guid>
 
     public string? Motto { get; private set; }
 
-    public BelongsTo<Roadstead>? Roadstead { get; private set; }
+    public References<Roadstead>? Roadstead { get; private set; }
 
     public HasMany<Hogshead> Hogsheads { get; } = [];
 

@@ -9,7 +9,7 @@ using Correction = Rask.Data.Tests.Shapes.Coded.Correction;
 namespace Rask.Data.Tests;
 
 /// <summary>
-///     A code declared in code is a column of its stored value: an id named and indexed as a <c>BelongsTo</c> names its
+///     A code declared in code is a column of its stored value: an id named and indexed as a <c>References</c> names its
 ///     own, compared in SQL, a retired value refused for a new write and a value no longer declared read as unknown.
 /// </summary>
 public sealed class CodeColumnTests : IDisposable
@@ -38,7 +38,7 @@ public sealed class CodeColumnTests : IDisposable
     }
 
     [Fact]
-    public void An_id_code_is_an_indexed_int_column_named_as_a_BelongsTo_and_a_text_code_is_as_long_as_its_longest_value()
+    public void An_id_code_is_an_indexed_int_column_named_as_a_References_and_a_text_code_is_as_long_as_its_longest_value()
     {
         using var coded = CodedOn(o => o.UseSqlite(Sqlite));
 
@@ -124,7 +124,7 @@ public sealed class CodeColumnTests : IDisposable
     }
 
     [Fact]
-    public void On_sqlite_moving_a_BelongsTo_to_a_code_only_drops_the_foreign_key_and_the_table()
+    public void On_sqlite_moving_a_References_to_a_code_only_drops_the_foreign_key_and_the_table()
     {
         using var tabled = TabledOn(o => o.UseSqlite(Sqlite));
         using var coded = CodedOn(o => o.UseSqlite(Sqlite));
@@ -135,7 +135,7 @@ public sealed class CodeColumnTests : IDisposable
     }
 
     [Fact]
-    public void On_sql_server_offline_moving_a_BelongsTo_to_a_code_only_drops_the_foreign_key_and_the_table()
+    public void On_sql_server_offline_moving_a_References_to_a_code_only_drops_the_foreign_key_and_the_table()
     {
         using var tabled = TabledOn(o => o.UseSqlServer(OfflineSqlServer));
         using var coded = CodedOn(o => o.UseSqlServer(OfflineSqlServer));

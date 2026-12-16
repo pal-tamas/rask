@@ -20,24 +20,24 @@ internal sealed class ModelMember(IPropertySymbol property, ModelMemberRole role
 
     /// <summary>
     ///     The type the model holds the member as, before the model makes it nullable: the property's own, or for a
-    ///     <c>BelongsTo&lt;Vehicle&gt;</c> the vehicle's key type.
+    ///     <c>References&lt;Vehicle&gt;</c> the vehicle's key type.
     /// </summary>
     public ITypeSymbol Type { get; private init; } = property.Type;
 
     /// <summary>
-    ///     The name the store knows the member by: the property itself, or for a <c>BelongsTo&lt;Vehicle&gt; Vehicle</c> the
+    ///     The name the store knows the member by: the property itself, or for a <c>References&lt;Vehicle&gt; Vehicle</c> the
     ///     column <c>VehicleId</c> it is mapped to.
     /// </summary>
     public string Stored { get; private init; } = property.Name;
 
-    /// <summary>Whether it is a <c>BelongsTo</c>, carried as the id of the row it names.</summary>
+    /// <summary>Whether it is a <c>References</c>, carried as the id of the row it names.</summary>
     public bool IsReference { get; private init; }
 
     /// <summary>Whether the property is declared nullable (<c>?</c>).</summary>
     public bool Nullable => Property.Type.NullableAnnotation == NullableAnnotation.Annotated;
 
     /// <summary>
-    ///     A <c>public BelongsTo&lt;Vehicle&gt;? Vehicle { get; private set; }</c>, carried as <paramref name="key" /> — the
+    ///     A <c>public References&lt;Vehicle&gt;? Vehicle { get; private set; }</c>, carried as <paramref name="key" /> — the
     ///     vehicle's key type — under the reference's own name, and written back as the reference that id makes.
     /// </summary>
     /// <param name="property">The declared reference.</param>
@@ -47,7 +47,7 @@ internal sealed class ModelMember(IPropertySymbol property, ModelMemberRole role
         new(property, ModelMemberRole.Value, write, null)
         {
             Type = key,
-            Stored = BelongsToShape.KeyName(property),
+            Stored = ReferencesShape.KeyName(property),
             IsReference = true,
         };
 }

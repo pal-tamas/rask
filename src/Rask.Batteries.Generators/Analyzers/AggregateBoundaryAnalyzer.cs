@@ -19,7 +19,7 @@ namespace Rask.Batteries.Generators.Analyzers;
 /// <remarks>
 ///     <para>
 ///         Inside an aggregate the root holds its parts — <c>HasMany&lt;X&gt;</c> — and saves and deletes them with
-///         itself. Across aggregates one only holds the other's key (<c>BelongsTo&lt;X&gt;</c>): it never lists it, and
+///         itself. Across aggregates one only holds the other's key (<c>References&lt;X&gt;</c>): it never lists it, and
 ///         never deletes it. A <c>HasOne&lt;X&gt;</c> only reads the one row that names this one, so it is no part and
 ///         may be of another aggregate.
 ///     </para>
@@ -46,13 +46,13 @@ public sealed class AggregateBoundaryAnalyzer : DiagnosticAnalyzer
     private static readonly DiagnosticDescriptor AggregateHeld = new(
         AggregateHeldId,
         "An aggregate holds another aggregate as its part",
-        "'{0}.{1}' is a {2}<{3}>, and {3} is its own aggregate: reference it with BelongsTo on the side that belongs, or hold its keys in a part (a link row)",
+        "'{0}.{1}' is a {2}<{3}>, and {3} is its own aggregate: reference it with References on the side that belongs, or hold its keys in a part (a link row)",
         DiagnosticHelp.Category,
         DiagnosticSeverity.Error,
         isEnabledByDefault: true,
         description: "HasMany<X> lists the aggregate's own parts: loaded, saved and deleted with it. An "
                      + "aggregate has its own version, rules and writes, so another one is never a part — the side that "
-                     + "belongs holds the key (BelongsTo<X>), and the other reads it back through a query.",
+                     + "belongs holds the key (References<X>), and the other reads it back through a query.",
         helpLinkUri: DiagnosticHelp.Link(AggregateHeldId));
 
     private static readonly DiagnosticDescriptor ManyParents = new(
@@ -60,7 +60,7 @@ public sealed class AggregateBoundaryAnalyzer : DiagnosticAnalyzer
         "An entity is the part of more than one parent",
         "'{0}' is held by {1} — an entity is the part of one parent: split the type, one child type per parent (rows "
         + "that each have one parent); or, for a row that is really shared, build an aggregate around it that the "
-        + "others reference with BelongsTo; a rule across parents is a range saying Exclusive<…, Tenant>",
+        + "others reference with References; a rule across parents is a range saying Exclusive<…, Tenant>",
         DiagnosticHelp.Category,
         DiagnosticSeverity.Error,
         isEnabledByDefault: true,

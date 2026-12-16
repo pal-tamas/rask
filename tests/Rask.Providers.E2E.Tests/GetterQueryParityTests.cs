@@ -105,7 +105,7 @@ public sealed class OfftakeRun : Aggregate<Guid>
 
     public string Driver { get; private set; } = "";
 
-    public BelongsTo<Offtake>? Draw { get; private set; }
+    public References<Offtake>? Draw { get; private set; }
 
     /// <summary>Whether it names the draw it carries: a reference compared with null.</summary>
     public bool Drawn => Draw != null;

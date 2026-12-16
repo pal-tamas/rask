@@ -55,7 +55,7 @@ public sealed class UniqueKeyAnalyzerTests
         public sealed class Driver : Aggregate<Guid>, IBelongsTo<Shop>
         {
             private Driver() { }
-            public BelongsTo<Provider> Provider { get; private set; }
+            public References<Provider> Provider { get; private set; }
             public FileState State { get; private set; }
             public int Count { get; private set; }
             public int Limit { get; private set; }
@@ -106,7 +106,7 @@ public sealed class UniqueKeyAnalyzerTests
 
     [Theory]
     [InlineData("public SpanScoped Badge { get; private set; }", "Badge", "Span is neither the tenant nor an aggregate")]
-    [InlineData("public BelongsTo<Provider>? Backup { get; private set; } public ProviderBadge Badge { get; private set; }", "Badge", "refers to Provider 2 times")]
+    [InlineData("public References<Provider>? Backup { get; private set; } public ProviderBadge Badge { get; private set; }", "Badge", "refers to Provider 2 times")]
     [InlineData("public SpanKey Period { get; private set; }", "Period", "unique over SpanKey")]
     [InlineData("public CountryCode Badge { get; private set; }", "Badge", "Driver neither belongs to nor refers to Country")]
     public async Task A_type_argument_that_says_no_key_of_the_row_is_RASK323_on_the_property(string member, string flagged, string why)

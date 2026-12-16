@@ -7,10 +7,10 @@ using Rask.Data.Tests.Shapes.Referenced;
 namespace Rask.Data.Tests;
 
 /// <summary>
-///     A <c>BelongsTo</c>'s column is indexed — by EF Core's foreign-key index convention, or by Rask when the app removed
+///     A <c>References</c>'s column is indexed — by EF Core's foreign-key index convention, or by Rask when the app removed
 ///     that convention, as TA does — and gets no second index when an index the app wrote already leads with it.
 /// </summary>
-public sealed class BelongsToIndexTests
+public sealed class ReferencesIndexTests
 {
     private const string Sqlite = "Data Source=:memory:";
 

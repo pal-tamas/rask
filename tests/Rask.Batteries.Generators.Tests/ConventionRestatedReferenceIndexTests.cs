@@ -4,7 +4,7 @@ using Rask.Batteries.Generators.Analyzers;
 namespace Rask.Batteries.Generators.Tests;
 
 /// <summary>
-///     RASK192 over a <c>BelongsTo</c>: an index over the reference alone is the one Rask gives its column, so the line says
+///     RASK192 over a <c>References</c>: an index over the reference alone is the one Rask gives its column, so the line says
 ///     nothing — unless it says more, another index of the same <c>Configure</c> leads with the reference, which Rask then
 ///     counts instead of adding its own, or the reference is computed, which is no foreign key.
 /// </summary>
@@ -24,8 +24,8 @@ public sealed class ConventionRestatedReferenceIndexTests
             public sealed class Tank : Aggregate<Guid>
             {
                 private Tank() { }
-                public BelongsTo<Station>? Station { get; private set; }
-                public BelongsTo<Station>? Spare => Station;
+                public References<Station>? Station { get; private set; }
+                public References<Station>? Spare => Station;
                 public string Label { get; private set; } = "";
                 public static void Configure(EntityTypeBuilder<Tank> b)
                 {
@@ -44,7 +44,7 @@ public sealed class ConventionRestatedReferenceIndexTests
         Assert.Equal("RASK192", diagnostic.Id);
         Assert.Equal(DiagnosticSeverity.Info, diagnostic.Severity);
         Assert.Equal(".HasIndex(x => x.Station)", diagnostic.Flagged());
-        Assert.Contains("every BelongsTo's column gets an index", diagnostic.GetMessage(), StringComparison.Ordinal);
+        Assert.Contains("every References's column gets an index", diagnostic.GetMessage(), StringComparison.Ordinal);
     }
 
     [Theory]

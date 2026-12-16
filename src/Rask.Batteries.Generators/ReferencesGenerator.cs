@@ -12,8 +12,8 @@ using Rask.Generators.Shared;
 namespace Rask.Batteries.Generators;
 
 /// <summary>
-///     Maps <c>public BelongsTo&lt;Vehicle&gt;? Vehicle { get; private set; }</c> — and a computed one,
-///     <c>public BelongsTo&lt;Pistol&gt; Pistol =&gt; ModifiedPistol ?? OriginalPistol;</c>, as a stored computed column (RASK295):
+///     Maps <c>public References&lt;Vehicle&gt;? Vehicle { get; private set; }</c> — and a computed one,
+///     <c>public References&lt;Pistol&gt; Pistol =&gt; ModifiedPistol ?? OriginalPistol;</c>, as a stored computed column (RASK295):
 ///     registers the reference — its column <c>VehicleId</c>, of the vehicle's key type, and how the id is read off it and
 ///     written back — and, for the aggregate (or the child of another aggregate) it names, the typed <c>Id</c> of a reference
 ///     and the conversion of its typed id: <c>Vehicle = vehicleId</c>.
@@ -24,16 +24,16 @@ namespace Rask.Batteries.Generators;
 ///     writes a private setter through an <c>UnsafeAccessor</c>.
 /// </remarks>
 [Generator]
-public sealed class BelongsToGenerator : IIncrementalGenerator
+public sealed class ReferencesGenerator : IIncrementalGenerator
 {
     internal static readonly DiagnosticDescriptor Rask194 = new(
         "RASK194",
-        "A BelongsTo cannot be mapped",
-        "'{0}.{1}' cannot be a BelongsTo: {2}",
+        "A References cannot be mapped",
+        "'{0}.{1}' cannot be a References: {2}",
         DiagnosticHelp.Category,
         DiagnosticSeverity.Error,
         true,
-        description: "public BelongsTo<Vehicle>? Vehicle { get; private set; } on an entity is mapped as the column VehicleId, "
+        description: "public References<Vehicle>? Vehicle { get; private set; } on an entity is mapped as the column VehicleId, "
                      + "of Vehicle's key type, and as a relationship that never cascades. That needs a plain property the "
                      + "row's id is written back through — a setter, or { get; } and its backing field — on an entity Rask's generated code can name, an aggregate "
                      + "(or a child of another aggregate) to refer to that is neither the tenant, nor the root holding this row, nor "
@@ -48,8 +48,8 @@ public sealed class BelongsToGenerator : IIncrementalGenerator
         DiagnosticHelp.Category,
         DiagnosticSeverity.Error,
         true,
-        description: "public BelongsTo<Pistol> Pistol => ModifiedPistol ?? OriginalPistol; is mapped as the stored computed column PistolId, "
-                     + "whose SQL is the getter's body. The body may read the row's own mapped members — its BelongsTo references among "
+        description: "public References<Pistol> Pistol => ModifiedPistol ?? OriginalPistol; is mapped as the stored computed column PistolId, "
+                     + "whose SQL is the getter's body. The body may read the row's own mapped members — its References references among "
                      + "them — constants, ??, ?:, arithmetic, comparisons, &&, ||, !, casts, HasValue, GetValueOrDefault, Math.Abs and "
                      + "string.Concat; a method call, another entity, a navigation, a pattern or ?. is something the database cannot compute.",
         helpLinkUri: DiagnosticHelp.Link("RASK295"));
@@ -67,13 +67,13 @@ public sealed class BelongsToGenerator : IIncrementalGenerator
         context.RegisterSourceOutput(references.Collect(), static (spc, all) => Emit(spc, all));
     }
 
-    // BelongsTo<X>, BelongsTo<X>?, Rask.Data.BelongsTo<X>: the syntax alone, before any symbol is asked for.
+    // References<X>, References<X>?, Rask.Data.References<X>: the syntax alone, before any symbol is asked for.
     private static bool Names(TypeSyntax type) => type switch
     {
         NullableTypeSyntax nullable => Names(nullable.ElementType),
         QualifiedNameSyntax qualified => Names(qualified.Right),
         AliasQualifiedNameSyntax alias => Names(alias.Name),
-        GenericNameSyntax { Identifier.ValueText: "BelongsTo", TypeArgumentList.Arguments.Count: 1 } => true,
+        GenericNameSyntax { Identifier.ValueText: "References", TypeArgumentList.Arguments.Count: 1 } => true,
         _ => false,
     };
 
@@ -85,24 +85,24 @@ public sealed class BelongsToGenerator : IIncrementalGenerator
             return null;
         }
 
-        if (BelongsToShape.TargetOf(property.Type) is not { } target)
+        if (ReferencesShape.TargetOf(property.Type) is not { } target)
         {
             return null;
         }
 
         var entity = property.ContainingType;
-        var key = BelongsToShape.KeyTypeOf(property);
-        var optional = BelongsToShape.IsOptional(property);
+        var key = ReferencesShape.KeyTypeOf(property);
+        var optional = ReferencesShape.IsOptional(property);
         // An id nobody declared is a struct this generator sees only as the unresolved name: named and nulled as one.
         var implied = TypedIdShape.IsImplied(key);
         var keyName = implied
             ? ImpliedTypedId.FqnOf(key!, ctx.SemanticModel.Compilation) ?? key!.Name
             : key?.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat) ?? "";
 
-        var problems = BelongsToShape.ProblemsOf(property, declaration);
-        var computed = BelongsToShape.IsComputed(property);
+        var problems = ReferencesShape.ProblemsOf(property, declaration);
+        var computed = ReferencesShape.IsComputed(property);
         string? value = null;
-        if (computed && BelongsToShape.ComputedBodyOf(declaration) is { } body)
+        if (computed && ReferencesShape.ComputedBodyOf(declaration) is { } body)
         {
             var read = ComputedReferenceBody.Read(body, entity, ctx.SemanticModel, token);
             problems.AddRange(read.Problems);
@@ -146,7 +146,7 @@ public sealed class BelongsToGenerator : IIncrementalGenerator
             if (mapped.Count > 0)
             {
                 context.AddSource(
-                    PartialPropertySource.HintName(entity.Key, BelongsToShape.GeneratedFileSuffix),
+                    PartialPropertySource.HintName(entity.Key, ReferencesShape.GeneratedFileSuffix),
                     SourceText.From(RenderRegistration(mapped), Encoding.UTF8));
             }
         }
@@ -171,7 +171,7 @@ public sealed class BelongsToGenerator : IIncrementalGenerator
         s.AppendLine("// <auto-generated/>");
         s.AppendLine("#nullable enable");
         s.AppendLine();
-        s.Append("file static class __").Append(first.EntityName).AppendLine("BelongsTo");
+        s.Append("file static class __").Append(first.EntityName).AppendLine("References");
         s.AppendLine("{");
         s.AppendLine("    [global::System.Runtime.CompilerServices.ModuleInitializer]");
         s.AppendLine("    internal static void Register()");
@@ -185,7 +185,7 @@ public sealed class BelongsToGenerator : IIncrementalGenerator
             }
 
             var set = "__Set" + reference.Property;
-            s.Append("        global::Rask.Data.ConventionRegistry.").Append("DeclareBelongsTo<")
+            s.Append("        global::Rask.Data.ConventionRegistry.").Append("DeclareReferences<")
                 .Append(reference.EntityTypeName).Append(", ")
                 .Append(reference.TargetTypeName).Append(", ").Append(reference.ColumnTypeName).AppendLine(">(");
             s.Append("            \"").Append(reference.Property).Append('"')
@@ -198,7 +198,7 @@ public sealed class BelongsToGenerator : IIncrementalGenerator
         s.AppendLine("    }");
         foreach (var reference in references.Where(static r => !r.IsComputed))
         {
-            var type = "global::Rask.Data." + "BelongsTo<" + reference.TargetTypeName + ">" +
+            var type = "global::Rask.Data." + "References<" + reference.TargetTypeName + ">" +
                        (reference.Optional ? "?" : "");
             s.AppendLine();
             if (reference.GetOnly)
@@ -238,13 +238,13 @@ public sealed class BelongsToGenerator : IIncrementalGenerator
 
     private static string RenderTarget(Target target)
     {
-        var kinds = new List<string> { "global::Rask.Data.BelongsTo<" + target.TypeName + ">" };
+        var kinds = new List<string> { "global::Rask.Data.References<" + target.TypeName + ">" };
 
         var s = new StringBuilder();
         s.AppendLine("// <auto-generated/>");
         s.AppendLine("#nullable enable");
 
-        // The typed `.Id` sits beside BelongsTo itself, so a call site needs no using for the target's namespace.
+        // The typed `.Id` sits beside References itself, so a call site needs no using for the target's namespace.
         var referencesIndent = OpenNamespace(s, ReferencesNamespace);
         AppendReferences(s, target, kinds, referencesIndent);
         CloseNamespace(s, ReferencesNamespace);

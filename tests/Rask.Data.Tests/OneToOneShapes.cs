@@ -3,15 +3,15 @@ using Rask.Data.Tests.Shapes.Referenced;
 
 namespace Rask.Data.Tests.Shapes.OneToOne;
 
-/// <summary>The same cab holding its excavator as a <c>BelongsTo</c>.</summary>
+/// <summary>The same cab holding its excavator as a <c>References</c>.</summary>
 public sealed class Cab : Aggregate<Guid>
 {
     private Cab() { } // EF materialization
 
-    public BelongsTo<Excavator>? Excavator { get; private set; }
+    public References<Excavator>? Excavator { get; private set; }
 }
 
-/// <summary>The <c>BelongsTo</c> model: the reference's unique index is what made the hand-written one one-to-one.</summary>
+/// <summary>The <c>References</c> model: the reference's unique index is what made the hand-written one one-to-one.</summary>
 public sealed class OneToOneContext(DbContextOptions<OneToOneContext> options) : DbContext(options)
 {
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder) =>

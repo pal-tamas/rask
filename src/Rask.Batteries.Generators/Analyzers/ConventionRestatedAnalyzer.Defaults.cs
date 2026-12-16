@@ -63,7 +63,7 @@ public sealed partial class ConventionRestatedAnalyzer
             }
 
             var why = rule.Others is null
-                ? "a BelongsTo refuses the delete of the row it names (NoAction)"
+                ? "a References refuses the delete of the row it names (NoAction)"
                 : "what a delete does to every other key, the app's DeleteBehavior(others: …)";
             return new Finding(Restated.DeleteBehavior, why);
         }
@@ -91,7 +91,7 @@ public sealed partial class ConventionRestatedAnalyzer
         return new Finding(Restated.DeleteBehavior, said);
     }
 
-    // `b.Reference(x => x.Pistol)` on an entity's own builder: the relationship of a BelongsTo that holds no dependent of a
+    // `b.Reference(x => x.Pistol)` on an entity's own builder: the relationship of a References that holds no dependent of a
     // HasMany on the other side (those cascade with their parent) — null for anything else.
     private static IInvocationOperation? Reference(IOperation? receiver)
     {
@@ -375,7 +375,7 @@ public sealed partial class ConventionRestatedAnalyzer
         return new Finding(Restated.TenantIndex, "every aggregate of a tenant gets an index over its TenantId");
     }
 
-    // HasIndex(x => x.Vehicle), the whole statement, over a BelongsTo of the entity: Rask indexes every reference's column,
+    // HasIndex(x => x.Vehicle), the whole statement, over a References of the entity: Rask indexes every reference's column,
     // whether or not the app kept EF Core's ForeignKeyIndexConvention — unless another index or key of the same Configure
     // starts with it, which Rask then counts, and the line would take the index away. A computed reference is no foreign
     // key: its index is the app's.
@@ -384,13 +384,13 @@ public sealed partial class ConventionRestatedAnalyzer
         if (call.Parent is not IExpressionStatementOperation || call.TargetMethod.Parameters.Length != ReceiverCount(call) + 1 ||
             Builder(Receiver(call)) is not { } entity || !IsRootEntity(entity) ||
             Unwrapped(Returned(Lambda(Unwrapped(Argument(call, 0))))) is not IPropertyReferenceOperation { Instance: IParameterReferenceOperation, Property: var reference } ||
-            !BelongsToShape.Is(reference) || BelongsToShape.IsComputed(reference))
+            !ReferencesShape.Is(reference) || ReferencesShape.IsComputed(reference))
         {
             return null;
         }
 
-        string[] names = [reference.Name, BelongsToShape.KeyName(reference)];
-        return LedElsewhere(call, entity, names) ? null : new Finding(Restated.ReferenceIndex, "every BelongsTo's column gets an index");
+        string[] names = [reference.Name, ReferencesShape.KeyName(reference)];
+        return LedElsewhere(call, entity, names) ? null : new Finding(Restated.ReferenceIndex, "every References's column gets an index");
     }
 
     // Whether the index, key or alternate key names one of the members first — alone, when `alone` says so.

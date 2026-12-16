@@ -9,26 +9,26 @@ using Rask.Generators.Shared;
 namespace Rask.Batteries.Generators.Analyzers;
 
 /// <summary>
-///     RASK195 — EF Core is asked to load a <c>BelongsTo</c> with the aggregate that holds it:
+///     RASK195 — EF Core is asked to load a <c>References</c> with the aggregate that holds it:
 ///     <c>db.Fuelings.Include(f =&gt; f.Vehicle)</c>, a <c>ThenInclude</c> onto one, or <c>Entry(f).Reference(f =&gt; f.Vehicle)</c>.
 /// </summary>
 /// <remarks>
-///     A <c>BelongsTo</c> is no navigation of the write model: the other aggregate is never loaded, tracked or saved as part
+///     A <c>References</c> is no navigation of the write model: the other aggregate is never loaded, tracked or saved as part
 ///     of this one, which is the whole of the border. EF Core would refuse the call when it runs; this says so where it is
 ///     written, and where to read the other aggregate instead — its read face, through the query's <c>Include</c>.
 /// </remarks>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
-public sealed class BelongsToLoadAnalyzer : DiagnosticAnalyzer
+public sealed class ReferencesLoadAnalyzer : DiagnosticAnalyzer
 {
     private static readonly DiagnosticDescriptor Rask195 = new(
         "RASK195",
-        "A BelongsTo is loaded with the aggregate that holds it",
-        "'{0}' loads '{1}.{2}' with '{1}', but a BelongsTo is another aggregate's, never loaded as part of this one — read it "
+        "A References is loaded with the aggregate that holds it",
+        "'{0}' loads '{1}.{2}' with '{1}', but a References is another aggregate's, never loaded as part of this one — read it "
         + "through its read face: '{1}.Include({3} => {3}.{2})'",
         DiagnosticHelp.Category,
         DiagnosticSeverity.Error,
         isEnabledByDefault: true,
-        description: "A BelongsTo<T> holds only T's id. EF Core maps the id and no navigation, so an Include, a ThenInclude or "
+        description: "A References<T> holds only T's id. EF Core maps the id and no navigation, so an Include, a ThenInclude or "
                      + "an Entry(…).Reference(…) over it fails when it runs — and would load the other aggregate into this one's "
                      + "context, where a save could change it. Read it from its read face: the query's Include, which is the "
                      + "read face's navigation of the same name.",
@@ -42,7 +42,7 @@ public sealed class BelongsToLoadAnalyzer : DiagnosticAnalyzer
         context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
         context.RegisterCompilationStartAction(static start =>
         {
-            if (start.Compilation.GetTypeByMetadataName(BelongsToShape.MetadataName) is not null)
+            if (start.Compilation.GetTypeByMetadataName(ReferencesShape.MetadataName) is not null)
             {
                 start.RegisterOperationAction(Analyze, OperationKind.Invocation);
             }
@@ -56,7 +56,7 @@ public sealed class BelongsToLoadAnalyzer : DiagnosticAnalyzer
         if (method.Name is not ("Include" or "ThenInclude" or "Reference") ||
             method.TypeArguments.Length == 0 ||
             !IsEntityFramework(method.ContainingType) ||
-            BelongsToShape.TargetOf(method.TypeArguments[method.TypeArguments.Length - 1]) is null ||
+            ReferencesShape.TargetOf(method.TypeArguments[method.TypeArguments.Length - 1]) is null ||
             Navigation(call) is not { } navigation)
         {
             return;

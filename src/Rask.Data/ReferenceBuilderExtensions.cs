@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace Rask.Data;
 
-/// <summary>Configures the relationship a <see cref="BelongsTo{TTarget}" /> stands for.</summary>
+/// <summary>Configures the relationship a <see cref="References{TTarget}" /> stands for.</summary>
 public static class ReferenceBuilderExtensions
 {
     /// <summary>
@@ -23,11 +23,11 @@ public static class ReferenceBuilderExtensions
     ///     is the reference's own to configure — <c>b.Property(f =&gt; f.Vehicle).HasColumnName("vehicle")</c> — and so are
     ///     its indexes: <c>b.HasIndex(f =&gt; new { f.Pump, f.Vehicle })</c>.
     /// </remarks>
-    /// <exception cref="InvalidOperationException">The property is no <c>BelongsTo</c> Rask generated anything for.</exception>
+    /// <exception cref="InvalidOperationException">The property is no <c>References</c> Rask generated anything for.</exception>
     public static ReferenceCollectionBuilder<TTarget, TEntity> Reference<
         [DynamicallyAccessedMembers(DataTrimming.Entity)] TEntity,
         [DynamicallyAccessedMembers(DataTrimming.Entity)] TTarget>(
-        this EntityTypeBuilder<TEntity> builder, Expression<Func<TEntity, BelongsTo<TTarget>?>> reference)
+        this EntityTypeBuilder<TEntity> builder, Expression<Func<TEntity, References<TTarget>?>> reference)
         where TEntity : class
         where TTarget : class, IEntity
     {
@@ -38,18 +38,18 @@ public static class ReferenceBuilderExtensions
 
     /// <summary>
     ///     The relationship the required <paramref name="reference" /> stands for: see
-    ///     <see cref="Reference{TEntity, TTarget}(EntityTypeBuilder{TEntity}, Expression{Func{TEntity, BelongsTo{TTarget}?}})" />.
+    ///     <see cref="Reference{TEntity, TTarget}(EntityTypeBuilder{TEntity}, Expression{Func{TEntity, References{TTarget}?}})" />.
     /// </summary>
     /// <typeparam name="TEntity">The entity holding the reference.</typeparam>
     /// <typeparam name="TTarget">The aggregate, or the entity inside another aggregate, it names.</typeparam>
     /// <param name="builder">The entity's builder.</param>
     /// <param name="reference">The reference: <c>f =&gt; f.Pump</c>.</param>
     /// <returns>The relationship, with no navigation on either side.</returns>
-    /// <exception cref="InvalidOperationException">The property is no <c>BelongsTo</c> Rask generated anything for.</exception>
+    /// <exception cref="InvalidOperationException">The property is no <c>References</c> Rask generated anything for.</exception>
     public static ReferenceCollectionBuilder<TTarget, TEntity> Reference<
         [DynamicallyAccessedMembers(DataTrimming.Entity)] TEntity,
         [DynamicallyAccessedMembers(DataTrimming.Entity)] TTarget>(
-        this EntityTypeBuilder<TEntity> builder, Expression<Func<TEntity, BelongsTo<TTarget>>> reference)
+        this EntityTypeBuilder<TEntity> builder, Expression<Func<TEntity, References<TTarget>>> reference)
         where TEntity : class
         where TTarget : class, IEntity
     {
@@ -69,7 +69,7 @@ public static class ReferenceBuilderExtensions
     /// <param name="relationship">The relationship <c>b.Reference(f =&gt; f.Vehicle)</c> handed out.</param>
     /// <returns>The same relationship.</returns>
     /// <remarks>
-    ///     Only for a reference that may be empty (<c>BelongsTo&lt;Vehicle&gt;?</c>); on a required one it is the error
+    ///     Only for a reference that may be empty (<c>References&lt;Vehicle&gt;?</c>); on a required one it is the error
     ///     RASK363. The database key stays <c>NoAction</c> — no migration — so a row the save did not clear, one of another
     ///     tenant or one written meanwhile, still refuses the delete. Without it, a delete of a row still named is refused
     ///     with the sentence naming who uses it. The delete's permission covers the cleared references: clearing does not
@@ -87,7 +87,7 @@ public static class ReferenceBuilderExtensions
         {
             throw new InvalidOperationException(
                 $"'{key.DeclaringEntityType.ClrType.Name}.{string.Join(", ", key.Properties.Select(static p => p.Name))}' cannot be empty, " +
-                "so a delete has nothing to clear it to (RASK363): declare the reference BelongsTo<T>?, or drop ClearsOnDelete() " +
+                "so a delete has nothing to clear it to (RASK363): declare the reference References<T>?, or drop ClearsOnDelete() " +
                 "and let the delete be refused while it is named.");
         }
 
@@ -101,7 +101,7 @@ public static class ReferenceBuilderExtensions
         where TEntity : class
         where TTarget : class, IEntity
     {
-        var mapped = BelongsToRelationships.Reference(builder, property);
+        var mapped = ReferencesRelationships.Reference(builder, property);
         return builder.HasOne<TTarget>().WithMany().HasForeignKey(mapped.Metadata.Properties.Select(static p => p.Name).ToArray());
     }
 

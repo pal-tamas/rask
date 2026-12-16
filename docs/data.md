@@ -174,7 +174,7 @@ from a form.
 | `OrderStatus Status` (enum) | `OrderStatus Status` — one column, unchanged |
 | `Guid CustomerId` | `Guid CustomerId`, **and** `CustomerRead Customer` — the navigation, inferred |
 | `ProductId? ProductId` (a [typed id](domain.md#strongly-typed-ids) some entity is keyed by) | `ProductId? ProductId` — **kept typed**, nullable as declared, with its `ProductRead? Product` navigation |
-| `BelongsTo<Vehicle>? Vehicle` ([another aggregate](domain.md#another-aggregate-belongsto)) | `VehicleId? VehicleId` — its column — and `VehicleRead? Vehicle`, named by the declaration, never guessed |
+| `References<Vehicle>? Vehicle` ([another aggregate](domain.md#another-aggregate-references)) | `VehicleId? VehicleId` — its column — and `VehicleRead? Vehicle`, named by the declaration, never guessed |
 | `IReadOnlyCollection<OrderLine> Lines` | `IReadOnlyList<OrderLineRead> Lines` |
 | *another aggregate's* `Guid OrderId`, on `Invoice` | `IReadOnlyList<InvoiceRead> Invoices` — the rows that point here, [below](#the-rows-that-point-here) |
 | `HasOne<FileContent> Content`, `BelongsToThrough<Tank, TankPistol> Tank` ([the one row that belongs here](#the-one-row-that-belongs-here-hasone-and-belongstothrough)) | `FileContentRead? Content`, `TankRead? Tank` — one navigation each, read through its path |
@@ -182,7 +182,7 @@ from a form.
 | `[NotMapped] string Display` | *dropped* |
 | every method, every domain event | *dropped* — there is nothing here to change or save |
 
-**A navigation compares with an id, as the aggregate's `BelongsTo` does.** `Transaction.Where(t => t.Provider == id)`
+**A navigation compares with an id, as the aggregate's `References` does.** `Transaction.Where(t => t.Provider == id)`
 is the reference's own column — the same SQL as `t.ProviderId == id`, no join — and `!=`, `== null` and the id first
 (`id == t.Provider`) alike; a
 navigation reached through another row (`f.Pistol.Tank == tankId`) compares that row's `Id` through the join. It works
@@ -277,7 +277,7 @@ b.HasIndex(f => f.Plate).IsUnique("…").Where(f => f.Counts);                //
   `??`, LINQ with expression lambdas, and methods of .NET, EF Core and Rask. A method of the app, a field, a pattern,
   `?.`, a block lambda or a block-bodied getter is reported where the query reads the getter —
   [RASK297](diagnostics.md#rask297) — and such a getter is left off the read face. `[NotMapped]` keeps a getter to C#.
-- A getter of a `BelongsTo<T>` is no getter of this kind: it is a reference, mapped as [`BelongsTo`](domain.md#another-aggregate-belongsto) maps one.
+- A getter of a `References<T>` is no getter of this kind: it is a reference, mapped as [`References`](domain.md#another-aggregate-references) maps one.
 
 ### Configured relationships win
 
@@ -387,13 +387,13 @@ The words that say how another row relates to this one read as Rails' and Larave
 
 | Rails | Laravel | Rask | The other row |
 |---|---|---|---|
-| `belongs_to :vehicle` | `belongsTo(Vehicle::class)` | `public BelongsTo<Vehicle>? Vehicle { get; private set; }` | this row holds its id ([domain.md](domain.md#another-aggregate-belongsto)) |
-| `has_many :lines` | `hasMany(Line::class)` | `public HasMany<OrderLine> Lines { get; } = [];` | children, or another aggregate's rows that belong here ([domain.md](domain.md#relationships-hasmany-belongsto-and-hasone)) |
+| `belongs_to :vehicle` | `belongsTo(Vehicle::class)` | `public References<Vehicle>? Vehicle { get; private set; }` | this row holds its id ([domain.md](domain.md#another-aggregate-references)) |
+| `has_many :lines` | `hasMany(Line::class)` | `public HasMany<OrderLine> Lines { get; } = [];` | children, or another aggregate's rows that belong here ([domain.md](domain.md#relationships-hasmany-references-and-hasone)) |
 | `has_one :content` | `hasOne(Content::class)` | `public HasOne<TransactionFileContent> Content { get; }` | the one child inside this aggregate whose reference names this one |
 | `belongs_to_through :tank, through: :tank_pistol` (the `belongs_to_through` gem) | `belongsToThrough(Tank::class, TankPistol::class)` ([staudenmeir/belongs-to-through](https://github.com/staudenmeir/belongs-to-through)) | `public BelongsToThrough<Tank, TankPistol> Tank { get; }` | another aggregate's row, reached read-only through a link entity |
 
-The first word names the aggregate boundary: `Has…` is inside this aggregate (owned), `BelongsTo…` reaches across to
-another one — `BelongsTo<X>` through a key this row holds, `BelongsToThrough<X, Via>` read-only through a link.
+The first word names the aggregate boundary: `Has…` is inside this aggregate (owned), `References…` reaches across to
+another one — `References<X>` through a key this row holds, `BelongsToThrough<X, Via>` read-only through a link.
 
 ```csharp
 public sealed class TransactionFile : Aggregate<TransactionFileId> { public HasOne<TransactionFileContent> Content { get; } }   // Eszaf
@@ -407,7 +407,7 @@ await TransactionFile.Where(f => f.Content == null).Select(f => f.Name);
 
 **It is read, never written.** Either is declared `{ get; }` — no initializer, no setter (a setter is
 [RASK302](diagnostics.md#rask302)) — holds nothing and maps no column; a save writes nothing of it. The link stays with
-whoever owns it — the content's own `BelongsTo<TransactionFile>`, the tank's `TankPistol` rows — and changes there.
+whoever owns it — the content's own `References<TransactionFile>`, the tank's `TankPistol` rows — and changes there.
 
 **The path:**
 
@@ -773,7 +773,7 @@ public sealed class Product : Aggregate<Guid>
 {
     public string Name { get; private set; } = "";
 
-    public BelongsTo<User> Owner { get; private set; }
+    public References<User> Owner { get; private set; }
 
     public static Product Create(string name) => new()
     {
@@ -897,7 +897,7 @@ and accounts, and how each provider behaves: **[Multi-tenancy](multi-tenancy.md)
 
 What a member says of itself — a default — is its initializer, and a refusal's wording is Rask's own
 ([below](#defaults-in-the-initializer-sentences-from-the-names)); what makes it unique is its type, [`Unique`](#unique-values). The rest — an index over several members, a relationship
-that is not a `BelongsTo`, a lock, an operation's roles — goes in a **static `Configure`** on the entity itself. No
+that is not a `References`, a lock, an operation's roles — goes in a **static `Configure`** on the entity itself. No
 interface, no separate class. (A length, a scale or a required column is not here: the
 [value object](domain.md#value-objects) says it, and the column follows.)
 
@@ -905,7 +905,7 @@ interface, no separate class. (A length, a scale or a required column is not her
 public sealed class Product : Aggregate<ProductId>
 {
     public Sku Sku { get; private set; }                       // Sku says Unique: unique across every product
-    public BelongsTo<Category> Category { get; private set; }
+    public References<Category> Category { get; private set; }
 
     public static void Configure(EntityTypeBuilder<Product> builder)
     {
@@ -927,7 +927,7 @@ mapped by convention. An index declared here is kept exactly as written — on a
 
 **Reference data in code.** A fixed set of values that ships with the app — fuel types, kinds, modules — is a
 [`Code`](domain.md#a-fixed-set-in-code-code), not a table: its column is its stored value (`fuel_type_id` for a `Code`,
-indexed, as a `BelongsTo` names it; a text column as long as its longest value for a `Code<string>`), with no foreign
+indexed, as a `References` names it; a text column as long as its longest value for a `Code<string>`), with no foreign
 key and no seed. `==`, `!=`, `Contains` and ordering by the code translate on every provider; a value the code no
 longer declares reads as unknown rather than failing the read.
 
@@ -944,7 +944,7 @@ public sealed class Tank : Aggregate<TankId>, IBelongsTo<Partner>
 {
     public TankCapacity Size { get; private set; } = TankCapacity.Create(10000);   // column DEFAULT 10000
     public DateTime OpenedAt { get; private set; } = Clock.Now.UtcDateTime;        // the database's own UTC clock
-    public BelongsTo<Site> Site { get; private set; }
+    public References<Site> Site { get; private set; }
 }
 ```
 
@@ -968,7 +968,7 @@ public sealed class Tank : Aggregate<TankId>, IBelongsTo<Partner>
   app's language whoever reads it. A tenant refused by a table that belongs to it names that table's entity too. A delete
   refused by a table the model does not map says "This is still in use, so it cannot be deleted. Delete or change what refers to it first." (`ValidationInUse`).
 - **A missing reference needs nothing**: "Nincs ilyen tartály." / "No such tank." (`ValidationNoSuch`).
-- **A required `BelongsTo` refuses the delete of the row it names** (`NoAction`) with no line at all. A schema that has
+- **A required `References` refuses the delete of the row it names** (`NoAction`) with no line at all. A schema that has
   always said `RESTRICT` states it once: `c.DeleteBehavior(others: DeleteBehavior.Restrict)` — not
   `Reference(x => x.Y).OnDelete(DeleteBehavior.Restrict)` per entity.
 
@@ -1054,7 +1054,7 @@ public sealed class AppModel : IRaskModel
     {
         c.Properties<string>().HaveMaxLength(1000);
         c.Properties<decimal>().HavePrecision(32, 16);
-        c.Conventions.Remove(typeof(ForeignKeyIndexConvention)); // a BelongsTo's column is indexed all the same
+        c.Conventions.Remove(typeof(ForeignKeyIndexConvention)); // a References's column is indexed all the same
         c.ConstraintNames(n => n.Kind switch
         {
             ConstraintKind.PrimaryKey => $"{n.Table}_pkey",
@@ -1124,10 +1124,10 @@ public sealed class AppModel : IRaskModel
   ([testing](testing.md#time-and-text-as-the-app-keeps-them)) — so no app writes `TextOrder.In("hu")`. `"KOVÁCS"` equals `Kovács` and `kovács`, `Contains("kovács")` and
   `StartsWith("kov")` find them, `"kovacs"` does not, and a unique index refuses `KOVÁCS` beside `Kovács`.
   **Identifiers compare binary, text in the app's language** — decided by the column's type, never its name: a
-  primary or alternate key, a foreign key (a `BelongsTo` among them), the tenant column and every column of a
+  primary or alternate key, a foreign key (a `References` among them), the tenant column and every column of a
   [typed id](domain.md#strongly-typed-ids) (`ProductId? Product`, with or without a foreign key) compare byte for byte
   (SQL Server aside, below). A bare `string` holding an id is text, in the language — so comparing it with a key on
-  PostgreSQL is refused (two collations, `42P22`); make it a typed id (RASK130) or a `BelongsTo`. What each database does:
+  PostgreSQL is refused (two collations, `42P22`); make it a typed id (RASK130) or a `References`. What each database does:
 
   | | every text column | an identifier column of text | a bare `OrderBy(x => x.Name)` |
   |---|---|---|---|
@@ -1287,7 +1287,7 @@ argument means global.
 | `Unique<Tenant>` | the column and the tenant. `Tenant` is the type the aggregate's `IBelongsTo<Tenant>` names, or any `ITenant` |
 | `Unique` | the column alone: unique across every tenant — a sign-in name. It takes no reason string and raises no warning |
 | `Unique<Pump>` (`record PistolNumber(int Value) : Integer(Value), Unique<Pump>;`) on a child of the aggregate `Pump` | the column and the parent: unique within one pump. Among the rows of one save the later row is refused, as a stored one would be |
-| `Unique<Provider, Country, Tenant>` | the column and the `Provider` and `Country` the row refers to — the entity's one `BelongsTo<Provider>` (or `ProviderId` property) and one `BelongsTo<Country>` join the key |
+| `Unique<Provider, Country, Tenant>` | the column and the `Provider` and `Country` the row refers to — the entity's one `References<Provider>` (or `ProviderId` property) and one `References<Country>` join the key |
 
 **A condition** — unique among some rows only — lives on the value object too, as `UniqueWhen<TEntity>`: its static
 `When` becomes the index's filter, so it is the row's columns compared with constants, joined by `&&`; anything else
@@ -1405,7 +1405,7 @@ builder.HasIndex(p => p.PayeeId).Covering(p => new { p.Amount, p.Note });   // o
   `Covering(l => l.Km)` over a `KmRange(int Start, int End)` named `StartKm` and `EndKm` writes
   `INCLUDE ([EndKm], [StartKm])` — the columns as they are named, `Columns(…)` patterns included. One member of it
   is `Covering(l => l.Km.Start)`, or `Covering("Km.Start")`.
-- A `BelongsTo` is covered by its column: `Covering(f => f.Vehicle)` carries `VehicleId`.
+- A `References` is covered by its column: `Covering(f => f.Vehicle)` carries `VehicleId`.
 - A covered member that is not a mapped property of the entity (a navigation, a value object stored as JSON, an
   ignored member), or one that is already a key of the index, fails the model build with its name.
 
@@ -1455,28 +1455,28 @@ nullable one whatever it holds — so a required `int` computed as `ModifiedPist
 as on PostgreSQL and SQLite. Text and `decimal` stay `COALESCE`: `ISNULL` would cut the result to the first side's
 length or scale.
 
-#### A reference the database computes: an expression-bodied `BelongsTo` getter
+#### A reference the database computes: an expression-bodied `References` getter
 
 A reference that is one of the row's other references — the pistol a fueling counts at is the one it was moved to, or
 the one it was taken at — is a getter, and nothing else:
 
 ```csharp
-public BelongsTo<Pistol> OriginalPistol { get; private set; }       // column OriginalPistolId
-public BelongsTo<Pistol>? ModifiedPistol { get; private set; }      // column ModifiedPistolId
-public BelongsTo<Pistol> Pistol => ModifiedPistol ?? OriginalPistol; // column PistolId, computed by the database
+public References<Pistol> OriginalPistol { get; private set; }       // column OriginalPistolId
+public References<Pistol>? ModifiedPistol { get; private set; }      // column ModifiedPistolId
+public References<Pistol> Pistol => ModifiedPistol ?? OriginalPistol; // column PistolId, computed by the database
 ```
 
-**Only an expression-bodied getter whose type is `BelongsTo<T>` or `BelongsTo<T>?` becomes a column**; every other
+**Only an expression-bodied getter whose type is `References<T>` or `References<T>?` becomes a column**; every other
 getter stays C# alone, as before. Its column is `{Name}Id` in the target's key type, a stored computed column written
-from the body with the rules above, `NOT NULL` when the type is `BelongsTo<T>` (on SQL Server the body must then come
+from the body with the rules above, `NOT NULL` when the type is `References<T>` (on SQL Server the body must then come
 out as `ISNULL` — two references to the same aggregate always do; one stored otherwise fails the model build, naming
-the getter) and nullable for `BelongsTo<T>?`. It is never written and has no foreign key — a computed column cannot be
-one; the references it is computed from have theirs. It reads like any `BelongsTo`: `f.Pistol.Id`, `Where(f =>
+the getter) and nullable for `References<T>?`. It is never written and has no foreign key — a computed column cannot be
+one; the references it is computed from have theirs. It reads like any `References`: `f.Pistol.Id`, `Where(f =>
 f.Pistol == pistolId)`, `OrderBy(f => f.Pistol)`, `HasIndex(f => f.Pistol).Covering(f => new { f.Litres })`,
 `Property(f => f.Pistol).HasColumnName("countedAt")`. In C# the getter is computed as it is written, so a fueling
 moved in memory counts at its new pistol before it is saved.
 
-The body is read at compile time: the row's own mapped members (its `BelongsTo` references among them), constants and
+The body is read at compile time: the row's own mapped members (its `References` references among them), constants and
 enum members, `??`, `?:`, arithmetic, comparisons, `&&`, `||`, `!`, casts, `HasValue`, `GetValueOrDefault`,
 `Math.Abs` and `string.Concat`. A method call, another entity or a navigation, a pattern (`is null`), `?.`, a member C#
 computes with no column behind it, a private member or another computed reference is
@@ -1485,10 +1485,10 @@ computes with no column behind it, a private member or another computed referenc
 
 ```csharp
 // before
-public BelongsTo<Pistol> CountedAt { get; private set; }
+public References<Pistol> CountedAt { get; private set; }
 b.Computed(f => f.CountedAt, f => f.ModifiedPistol ?? f.Pistol);
 // after (RASK296's quick-fix)
-public BelongsTo<Pistol> CountedAt => ModifiedPistol ?? Pistol;
+public References<Pistol> CountedAt => ModifiedPistol ?? Pistol;
 ```
 
 **A property's initializer** (`public TankCapacity Size { get; private set; } = TankCapacity.Create(1000);`) is the database's default: it fills a row written by something other than Rask — a
@@ -1526,7 +1526,7 @@ one holds among the rows the filter keeps — one live grant per partner, howeve
 plainest condition, because SQL Server's filtered index takes no other:
 
 - columns compared with constants or `null`, joined by `&&`; a boolean column as itself (`x => x.Active`) or with `!`
-- a `BelongsTo` is its column: `f => f.MergedParent == null` and `f => f.Vehicle == vehicleId` compare `MergedParentId`
+- a `References` is its column: `f => f.MergedParent == null` and `f => f.Vehicle == vehicleId` compare `MergedParentId`
   and `VehicleId`
 - a one-value value object is its column: `x => x.Number.Value > 0` compares the number it holds, and
   `x => x.Number != FuelingNumber.Unset` writes the constant as the column stores it — both `[Number] > 0`-shaped, the
@@ -1566,7 +1566,7 @@ A screen that hides a field from someone without the module must not clear what 
 gate shut for the work in flight, every save — a generated `Update(…)`, an operation, an import — leaves a
 gated member as it was stored, and a row added then stores nothing there; the rest of the row is written as usual.
 Only an optional member can be gated — a value, a value object, or a reference (`b.Gated(f => f.CountedAt, …)` keeps
-the id a `BelongsTo` holds, to an aggregate or to a child of one). Whether a gate is open is the app's to say, once, per kind of gate; a save
+the id a `References` holds, to an aggregate or to a child of one). Whether a gate is open is the app's to say, once, per kind of gate; a save
 that writes a gated member with no rule for its kind is refused rather than guessed at.
 
 The generated forms leave it out too. While the gate is shut, `Ui.Field.Bind(() => m.Card)` draws nothing — on a
@@ -1644,7 +1644,7 @@ that names no language leaves them to the visitor's.
   **optional** reference EF Core does not refuse: it would null the tracked row's key and save it, writing another
   aggregate behind its back — so `Trailer.Delete(…)` refuses that row too, with the same sentence, as the database
   refuses the rows the context does not track.
-- **A nullable `BelongsTo` that says `ClearsOnDelete()` is cleared instead of refusing** — in the same save, each
+- **A nullable `References` that says `ClearsOnDelete()` is cleared instead of refusing** — in the same save, each
   referencing aggregate loaded whole, its rules asked and its `XUpdated` raised
   ([deleting across the border](domain.md#aggregate-boundaries)); a row it did not clear (another tenant's) still refuses.
 - **`OnDelete(behavior)` with no string is still EF Core's own**, and such a relationship has no sentence of its own. The
@@ -1662,7 +1662,7 @@ that names no language leaves them to the visitor's.
 
 ### What a missing reference says
 
-**Every reference is checked by default**, with nothing to declare: a `BelongsTo<Vehicle>`, a typed-id foreign key, a
+**Every reference is checked by default**, with nothing to declare: a `References<Vehicle>`, a typed-id foreign key, a
 relationship `Configure` maps with `HasOne(…).HasForeignKey(…)`. A save that sets one to a row that is not there is
 refused by the database's own foreign key, and Rask turns that refusal into a field error **under the reference** — no
 query is asked before the save, so a save whose rows are all there costs nothing more:
@@ -1674,7 +1674,7 @@ await fueling.Save();                           // UnprocessableContent: Vehicle
 
 - **The sentence is the referenced aggregate's name**: "No such vehicle." — "Nincs ilyen jármű." in Hungarian, the
   strings catalog's `ValidationNoSuch` ([localization](localization.md#every-key)). The name is the referencing
-  member's `[Display(Name = "Jármű")]` — on the `BelongsTo<Vehicle>`, the typed-id key, or the entry's parameter (else
+  member's `[Display(Name = "Jármű")]` — on the `References<Vehicle>`, the typed-id key, or the entry's parameter (else
   the aggregate property of its name the entry writes): the label the reader picked the row under, so the form and the
   sentence say one word — else the type's name in words (`VehicleCategory` → "vehicle category"), lowered to read
   mid-sentence. The aggregate names nothing itself: a `[DisplayName]` on it is not read, since one aggregate is
@@ -2272,7 +2272,7 @@ No two rows that share what the type arguments name may share a moment of the ra
 
 - **the tenant** — the type the aggregate's `IBelongsTo<Tenant>` names. On a child it is its root's tenant, the
   [copy of `TenantId`](multi-tenancy.md#the-childs-copy-of-the-tenant) every child row keeps;
-- **an aggregate the row references** (its one `BelongsTo<X>` / `XId`) or **a child's parent** — `Exclusive<Room>`;
+- **an aggregate the row references** (its one `References<X>` / `XId`) or **a child's parent** — `Exclusive<Room>`;
 - **a value type the row holds in exactly one property** — `ChipCode` held by `Chip.Code`.
 
 The tenant is explicit: with no tenant argument the rule holds **across tenants**, on purpose and with no warning;
@@ -2357,7 +2357,7 @@ What a sentence about one row calls it — the row an overlap meets — is its *
 (`[Title] public Plate Plate { get; private set; }`), else a `Name` member, else the type's display name
 (`[Display(Name = "Sofőr")]`, else its name in words). A child row is named by its aggregate's title.
 
-A row named by what it belongs to says so: `[Title] public BelongsTo<WharfOperator> Operator { get; private set; }`
+A row named by what it belongs to says so: `[Title] public References<WharfOperator> Operator { get; private set; }`
 names a shift by its operator's own title — "This period overlaps North Crew, …". Only a refusal pays for it: the
 operator is read once, by its id, through the tenant in flight. When no row answers to the id — deleted, or another
 tenant's — the shift is named by its type ("Dock shift"), never by the id and never by another tenant's name.
@@ -2481,7 +2481,7 @@ and drop it later. Raw SQL, views and reports that name the old tables and colum
 
 A migration snapshot can lose an object the database still has — one an older Rask did not write down, or a snapshot
 merged by hand — and the next migration then adds it again. For the keys and indexes Rask's own conventions make, that
-is no error: the tenant's key (`TenantId → Tenant`), a `BelongsTo`'s key, the index over either's columns, and the
+is no error: the tenant's key (`TenantId → Tenant`), a `References`'s key, the index over either's columns, and the
 [index every tenant's aggregate gets](multi-tenancy.md#every-tenant-table-is-indexed-by-its-tenant), added to a table
 already there, carry `.Annotation("Rask:IfMissing", true)` in the migration file, and each provider adds them
 only when the database has none of that name:
@@ -2914,8 +2914,8 @@ public sealed class QueuedFile : Aggregate<Guid>, IBelongsTo<Tenant> { public in
 // After: the keys are Guids, typed or not, and every column that holds one of their numbers says so
 public sealed class Tenant : Aggregate<TenantId>, ITenant { … }
 public sealed partial class User : Aggregate<UserId>, IUser, IBelongsTo<Tenant> { public TenantId? TenantId { get; private set; } … }
-public sealed class DeliveryNote : Aggregate<int>, IBelongsTo<Tenant> { public BelongsTo<User> User { get; private set; } … }
-public sealed class QueuedFile : Aggregate<Guid>, IBelongsTo<Tenant> { public BelongsTo<User>? User { get; private set; } … }   // a real reference now
+public sealed class DeliveryNote : Aggregate<int>, IBelongsTo<Tenant> { public References<User> User { get; private set; } … }
+public sealed class QueuedFile : Aggregate<Guid>, IBelongsTo<Tenant> { public References<User>? User { get; private set; } … }   // a real reference now
 ```
 
 ```bash

@@ -61,7 +61,7 @@ public sealed partial class Meter : Aggregate<MeterId>
 
     public MeterBounds Bounds { get; }
 
-    public BelongsTo<Referenced.Quarry>? Site { get; }
+    public References<Referenced.Quarry>? Site { get; }
 
     public static Task<Meter> Create(CreateRequest r) => Create<Meter>(r);
     public void Update(UpdateRequest r) => base.Update(r);
@@ -97,7 +97,7 @@ public sealed class SettableMeter : Aggregate<MeterId>
 
     public SettableBounds Bounds { get; private set; } = new(0, 0);
 
-    public BelongsTo<Referenced.Quarry>? Site { get; private set; }
+    public References<Referenced.Quarry>? Site { get; private set; }
 
     public string Display => Serial + " (" + Kind + ")";
 }

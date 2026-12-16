@@ -25,7 +25,7 @@ public sealed class HeldFill : Aggregate<Guid>
 
     public decimal Litres { get; private set; }
 
-    public BelongsTo<LedgerReturn>? HeldBy { get; private set; }
+    public References<LedgerReturn>? HeldBy { get; private set; }
 
     public IReadOnlyCollection<HeldFillPart> Parts => _parts;
 

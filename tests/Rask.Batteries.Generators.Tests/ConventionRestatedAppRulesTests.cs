@@ -6,7 +6,7 @@ namespace Rask.Batteries.Generators.Tests;
 /// <summary>
 ///     RASK192 under the app's own rules: a <c>ToTable</c> or <c>HasColumnName</c> equal to what its
 ///     <c>c.TableNames(…)</c> / <c>c.ColumnNames(…)</c> name, and a <c>Reference(x =&gt; x.Y).OnDelete(…)</c> equal to what a
-///     <c>BelongsTo</c> does by itself (<c>NoAction</c>, or the app's <c>DeleteBehavior(others: …)</c>).
+///     <c>References</c> does by itself (<c>NoAction</c>, or the app's <c>DeleteBehavior(others: …)</c>).
 /// </summary>
 public sealed class ConventionRestatedAppRulesTests
 {
@@ -30,8 +30,8 @@ public sealed class ConventionRestatedAppRulesTests
                 public DateTime CountedAt { get; private set; }
                 public string VATNumber { get; private set; } = "";
                 public Odometer Km { get; private set; } = null!;
-                public BelongsTo<Company>? Company { get; private set; }
-                public BelongsTo<Company> Payer { get; private set; }
+                public References<Company>? Company { get; private set; }
+                public References<Company> Payer { get; private set; }
                 public static void Configure(EntityTypeBuilder<DeliveryNote> b)
                 {
                     {{configure}}

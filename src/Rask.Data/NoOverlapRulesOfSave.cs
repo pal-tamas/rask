@@ -195,7 +195,7 @@ internal static class NoOverlapRulesOfSave
     private static async Task<string> SaidAsync(DbContext store, object holder, object? range, NoOverlapRule rule, CancellationToken cancellationToken) =>
         ModelSentences.OverlapsWith(await TitleAsync(store, holder, cancellationToken).ConfigureAwait(false), Period(range, rule));
 
-    // The holder's title (RowTitle); a `[Title] BelongsTo<X>` names it by X's own title, X read once by its key through
+    // The holder's title (RowTitle); a `[Title] References<X>` names it by X's own title, X read once by its key through
     // `store` and the tenant in flight. An id no row of X answers to — gone, another tenant's — says the holder's type name.
     [UnconditionalSuppressMessage("Trimming", "IL2060",
         Justification = "The type argument is an entity type of the context's model, which EF Core already roots.")]

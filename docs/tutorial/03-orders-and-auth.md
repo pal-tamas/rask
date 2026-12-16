@@ -125,7 +125,7 @@ public sealed record OrderLineSpec(ProductId Product, Quantity Quantity);
 
 public sealed class OrderLine : Entity<OrderLineId>
 {
-    public BelongsTo<Product> Product { get; private set; }
+    public References<Product> Product { get; private set; }
 
     public Quantity Quantity { get; private set; }
 
@@ -148,7 +148,7 @@ What is new since chapter 2:
   and save with the order, so a change to a line bumps the order's `Version` ([children](../domain.md#children)).
   A whole list is written only by a generated `Update` (its rows name each child by `Id`); this `Update` is the
   order's own — it refuses a shipped order — so it changes the address and the note, and the lines stay as placed.
-- **Another aggregate, by id.** A line holds a `BelongsTo<Product>`, never a `Product`: only the product's id, set from the
+- **Another aggregate, by id.** A line holds a `References<Product>`, never a `Product`: only the product's id, set from the
   spec's `ProductId` and read back as `line.Product.Id`. Each aggregate is loaded and saved on its own, so an order never
   drags a product along with it.
 - **Keep, clear or set: `Change<GiftNote?>`.** `Change` takes the gift note as a `Change<T>`: an empty field keeps

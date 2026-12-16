@@ -26,12 +26,12 @@ public sealed class Vase : Aggregate<VaseId>
 {
     private Vase() { }
 
-    public BelongsTo<Kiln>? FiredIn { get; private set; }
+    public References<Kiln>? FiredIn { get; private set; }
 
-    public BelongsTo<Kiln>? Backup { get; private set; }
+    public References<Kiln>? Backup { get; private set; }
 
     [Display(Name = "Égető")]
-    public BelongsTo<Kiln>? Kept { get; private set; }
+    public References<Kiln>? Kept { get; private set; }
 
     public int Firings { get; private set; }
 
@@ -74,7 +74,7 @@ public sealed class Glaze : Aggregate<GlazeId>, IBelongsTo<GuidShop>
 {
     private Glaze() { }
 
-    public BelongsTo<Studio>? MixedAt { get; private set; }
+    public References<Studio>? MixedAt { get; private set; }
 
     internal static Glaze Mixed() => new();
 

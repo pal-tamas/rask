@@ -9,7 +9,7 @@ namespace Rask.Data;
 ///     <c>Changed</c> of its <c>XUpdated</c> carries (<see cref="ChangedMembers" />).
 /// </summary>
 /// <remarks>
-///     A member is the aggregate's own, by the name it is written with: a column, a <c>BelongsTo</c> (<c>HeldBy</c>, not its
+///     A member is the aggregate's own, by the name it is written with: a column, a <c>References</c> (<c>HeldBy</c>, not its
 ///     column <c>HeldById</c>), a value object, or a collection of children — changed when a row of it is added, changed or
 ///     removed. The key, the version, the stamps and the tenant are the save's own bookkeeping, never a change, and a value
 ///     set back to what was read is no change either.
@@ -25,7 +25,7 @@ internal static class MemberDiff
     /// <summary>The root's own changed columns, each under its member's name.</summary>
     internal static IEnumerable<(string Member, PropertyEntry Property)> Properties(EntityEntry root) =>
         root.State == EntityState.Modified
-            ? root.Properties.Where(Changed).Select(static p => (BelongsToRelationships.FieldOf(p.Metadata), p))
+            ? root.Properties.Where(Changed).Select(static p => (ReferencesRelationships.FieldOf(p.Metadata), p))
             : [];
 
     /// <summary>The root's own changed value objects of several values.</summary>

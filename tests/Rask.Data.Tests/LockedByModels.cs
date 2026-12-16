@@ -27,7 +27,7 @@ public sealed class TallyNote : Aggregate<Guid>
 
     private TallyNote() { } // EF materialization
 
-#pragma warning disable RASK269 // the hand-held typed id is what this note locks by: TallyClaim locks by a BelongsTo
+#pragma warning disable RASK269 // the hand-held typed id is what this note locks by: TallyClaim locks by a References
     public TallyPeriodId Period { get; private set; }
 #pragma warning restore RASK269
 
@@ -71,7 +71,7 @@ public sealed class TallyClaim : Aggregate<Guid>
 {
     private TallyClaim() { } // EF materialization
 
-    public BelongsTo<TallyPeriod>? Period { get; private set; }
+    public References<TallyPeriod>? Period { get; private set; }
 
     public static TallyClaim Unfiled() => new();
 

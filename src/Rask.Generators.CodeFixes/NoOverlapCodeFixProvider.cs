@@ -22,7 +22,7 @@ namespace Rask.Generators.CodeFixes;
 ///     There is no RASK id to hang this on: the method no longer exists, so the old call meets the compiler's CS1061. Offered
 ///     for <c>NoOverlap(key, range)</c> and <c>NoOverlap(key, range, message)</c> (a sentence or a <c>held =&gt; …</c>, which the
 ///     catalog's <c>ValidationOverlapsWith</c> now says) over a range record of the app's, whose key names properties the row
-///     holds by a type of their own — a <c>BelongsTo&lt;X&gt;</c> (<c>X</c>), the tenant column (the tenant the row's
+///     holds by a type of their own — a <c>References&lt;X&gt;</c> (<c>X</c>), the tenant column (the tenant the row's
 ///     <c>IBelongsTo&lt;T&gt;</c> names), or a value no other property of the row holds — with at most
 ///     <c>.WithinRootTenant()</c> (the tenant last: the row's own, or on a child its root's) or <c>.AcrossTenants("…")</c>
 ///     after it. A <c>.Where(…)</c>, the two-ends overload, or a key the type cannot say is left to the hand: the rule's
@@ -149,7 +149,7 @@ public sealed class NoOverlapCodeFixProvider : CodeFixProvider
         return names;
     }
 
-    // What a key part is as a type argument: a BelongsTo<X>'s X, the tenant of the tenant column, or a value type no other
+    // What a key part is as a type argument: a References<X>'s X, the tenant of the tenant column, or a value type no other
     // property of the row holds.
     private static ITypeSymbol? ScopeOf(INamedTypeSymbol entity, string key)
     {
@@ -164,7 +164,7 @@ public sealed class NoOverlapCodeFixProvider : CodeFixProvider
         }
 
         var type = Held(property.Type);
-        if (type is INamedTypeSymbol { Name: "BelongsTo", TypeArguments.Length: 1 } reference)
+        if (type is INamedTypeSymbol { Name: "References", TypeArguments.Length: 1 } reference)
         {
             return reference.TypeArguments[0];
         }

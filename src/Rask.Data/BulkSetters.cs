@@ -46,7 +46,7 @@ internal static class BulkSetters
             {
                 if (body is MemberExpression { Expression: ParameterExpression row } member)
                 {
-                    Properties.Add(BelongsToColumns.ColumnOf(row.Type, member.Member.Name) ?? member.Member.Name);
+                    Properties.Add(ReferencesColumns.ColumnOf(row.Type, member.Member.Name) ?? member.Member.Name);
                 }
                 else if (body is MethodCallExpression { Method.Name: nameof(EF.Property), Arguments: [_, ConstantExpression { Value: string name }] })
                 {

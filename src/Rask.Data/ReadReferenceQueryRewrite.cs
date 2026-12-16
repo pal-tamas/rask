@@ -7,7 +7,7 @@ namespace Rask.Data;
 
 /// <summary>
 ///     Reads a read face's navigation compared with an id — <c>Transaction.Where(t =&gt; t.Provider == providerId)</c>, the
-///     same words as the aggregate's <c>BelongsTo</c> — as the reference's own column, <c>t.ProviderId == providerId</c>.
+///     same words as the aggregate's <c>References</c> — as the reference's own column, <c>t.ProviderId == providerId</c>.
 /// </summary>
 /// <remarks>
 ///     Every read face keyed by an id of a value type is generated with <c>==</c> and <c>!=</c> against that id, which no

@@ -14,14 +14,14 @@ namespace Rask.Data;
 /// </summary>
 /// <remarks>
 ///     <para>
-///         A member is the aggregate's own, by the name it is written with: a column, a <c>BelongsTo</c> (<c>HeldBy</c>, not
+///         A member is the aggregate's own, by the name it is written with: a column, a <c>References</c> (<c>HeldBy</c>, not
 ///         its column <c>HeldById</c>), a value object (<c>() =&gt; Total.Amount</c> asks about <c>Total</c>), or a collection
 ///         of children, changed when a row of it is added, changed or removed. The key, the version, the stamps and the
 ///         tenant are the save's own bookkeeping, never a change, and a value set back to what was read is no change either.
 ///     </para>
 ///     <para>
 ///         <see cref="Was{TValue}(Expression{Func{TValue}})" /> reads what a column, a value object or a collection of values
-///         held before. Children and a <c>BelongsTo</c> carry no old value: the old rows are the children's business, the
+///         held before. Children and a <c>References</c> carry no old value: the old rows are the children's business, the
 ///         old target another aggregate's.
 ///     </para>
 /// </remarks>
@@ -88,7 +88,7 @@ public class Changes
     /// <typeparam name="TValue">The member's type.</typeparam>
     /// <param name="member">The aggregate's own member, as <c>() =&gt; Member</c>.</param>
     /// <returns>The value before the save.</returns>
-    /// <exception cref="InvalidOperationException">The save does not change it, or it is a collection of children or a <c>BelongsTo</c>.</exception>
+    /// <exception cref="InvalidOperationException">The save does not change it, or it is a collection of children or a <c>References</c>.</exception>
     public TValue Was<TValue>(Expression<Func<TValue>> member)
     {
         ArgumentNullException.ThrowIfNull(member);
@@ -111,7 +111,7 @@ public class Changes
         if (!Before.TryGetValue(top.Name, out var old))
         {
             throw new InvalidOperationException(
-                $"{_aggregate.Name}.{top.Name} is a collection of children or a BelongsTo, which carries no old value: reload what you need.");
+                $"{_aggregate.Name}.{top.Name} is a collection of children or a References, which carries no old value: reload what you need.");
         }
 
         var value = Read(old, Type(top));

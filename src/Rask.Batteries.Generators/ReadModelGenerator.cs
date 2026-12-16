@@ -667,7 +667,7 @@ public sealed partial class ReadModelGenerator : IIncrementalGenerator
     private static bool NamedById(ReadShape shape) =>
         shape.Members.Any(static m => string.Equals(m.Name, "Id", StringComparison.Ordinal) && !m.IsReferenceType);
 
-    // `t.Provider == id`, the same words as the aggregate's `BelongsTo`: true for the row the id names. In a query it is
+    // `t.Provider == id`, the same words as the aggregate's `References`: true for the row the id names. In a query it is
     // the reference's column compared with the id (ReadReferenceQueryRewrite); in memory, the loaded row's id.
     private static void AppendIdComparison(StringBuilder s, ReadShape shape)
     {

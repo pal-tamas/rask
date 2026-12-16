@@ -110,8 +110,8 @@ public static class ModelRegistry
         // ConstraintNames below may replace.
         StoreNameConvention.Defaults(configurationBuilder);
 
-        // A BelongsTo's index or rule written after ApplyRaskConventions moves onto its column; one never mapped is refused.
-        configurationBuilder.Conventions.Add(static _ => new BelongsToConvention());
+        // A References's index or rule written after ApplyRaskConventions moves onto its column; one never mapped is refused.
+        configurationBuilder.Conventions.Add(static _ => new ReferencesConvention());
 
         AddValueColumns(configurationBuilder);
         // A `{ get; }` auto-property of an entity is a column, written through the compiler's backing field.

@@ -101,7 +101,7 @@ internal sealed class TextOrderTranslationConvention : IModelInitializedConventi
         }
     }
 
-    // An identifier: a key (the row's own or an alternate one), a foreign key — a BelongsTo's column among them — the
+    // An identifier: a key (the row's own or an alternate one), a foreign key — a References's column among them — the
     // tenant column Rask's tenant reference ties to the tenant's key outside EF Core's model, or a column of a typed id.
     private static bool IsIdentifier(IConventionProperty property, IReadOnlySet<Type> identifiers) =>
         property.IsKey()

@@ -96,7 +96,7 @@ public sealed class BuilderUniqueAnalyzer : DiagnosticAnalyzer
                     properties = properties.Add(TenantKey, tenant.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat));
                 }
             }
-            else if (!BelongsToShape.Is(property) && ValueOf(property.Type) is var plain && !AggregateShape.IsValueObjectType(plain))
+            else if (!ReferencesShape.Is(property) && ValueOf(property.Type) is var plain && !AggregateShape.IsValueObjectType(plain))
             {
                 suggestion = "hold " + single + " in a value object that says " + marker + " instead — a " +
                              plain.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat) + " cannot say it";
@@ -108,7 +108,7 @@ public sealed class BuilderUniqueAnalyzer : DiagnosticAnalyzer
 
     // The value object of the app's the property holds, when the quick-fix can mark it: one value, in source, not unique yet.
     private static INamedTypeSymbol? Fixable(IPropertySymbol property) =>
-        !BelongsToShape.Is(property) && ValueOf(property.Type) is INamedTypeSymbol value && AggregateShape.IsValueObjectType(value) &&
+        !ReferencesShape.Is(property) && ValueOf(property.Type) is INamedTypeSymbol value && AggregateShape.IsValueObjectType(value) &&
         UniqueShape.MarkerOf(value) is null && UniqueShape.StoredAsOneColumn(value) &&
         value.DeclaringSyntaxReferences.Length >= 1 && value.Locations.Any(static l => l.IsInSource)
             ? value

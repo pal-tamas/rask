@@ -28,12 +28,12 @@ namespace Rask.Batteries.Generators.Analyzers;
 public sealed class TraitShapeAnalyzer : DiagnosticAnalyzer
 {
     private const string RaskData = "Rask.Data";
-    private const string BelongsTo = "IBelongsTo";
+    private const string TenantTrait = "IBelongsTo";
 
     // The traits only an aggregate root carries; a child or a plain entity has the timestamps (and may declare an ArchivedAt).
     private static readonly ImmutableHashSet<string> AggregateOnly = ImmutableHashSet.Create(
         StringComparer.Ordinal,
-        BelongsTo);
+        TenantTrait);
 
     private static readonly DiagnosticDescriptor Rask146 = new(
         "RASK146",
@@ -82,7 +82,7 @@ public sealed class TraitShapeAnalyzer : DiagnosticAnalyzer
                 "it is a child entity, and only an aggregate root carries that; say it on its aggregate"));
         }
 
-        if (traits.FirstOrDefault(static face => IsNamed(face, BelongsTo) && face.TypeArguments.Length == 1)?.TypeArguments[0] is INamedTypeSymbol tenant &&
+        if (traits.FirstOrDefault(static face => IsNamed(face, TenantTrait) && face.TypeArguments.Length == 1)?.TypeArguments[0] is INamedTypeSymbol tenant &&
             !SaysTenant(tenant) &&
             theTenant.Value is { } appTenant)
         {

@@ -74,12 +74,12 @@ internal static partial class UniqueShape
 
     /// <summary>
     ///     The members of <paramref name="entity" /> that name a row of <paramref name="aggregate" />: its references to it
-    ///     (<c>BelongsTo&lt;Provider&gt;</c>), the parent holding it in a collection, else a property named for it (<c>ProviderId</c>).
+    ///     (<c>References&lt;Provider&gt;</c>), the parent holding it in a collection, else a property named for it (<c>ProviderId</c>).
     /// </summary>
     public static List<string> KeysTo(INamedTypeSymbol entity, INamedTypeSymbol aggregate)
     {
-        var references = BelongsToShape.Of(entity)
-            .Where(p => SymbolEqualityComparer.Default.Equals(BelongsToShape.TargetOf(p.Type), aggregate))
+        var references = ReferencesShape.Of(entity)
+            .Where(p => SymbolEqualityComparer.Default.Equals(ReferencesShape.TargetOf(p.Type), aggregate))
             .Select(static p => p.Name)
             .ToList();
 

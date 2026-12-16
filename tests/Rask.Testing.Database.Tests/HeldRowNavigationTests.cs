@@ -4,7 +4,7 @@ using Rask.Testing.Fixture.Pumps;
 namespace Rask.Testing.Database.Tests;
 
 /// <summary>
-///     The row an exclusive range's refusal names is named by its title — and a <c>[Title] BelongsTo&lt;X&gt;</c> by the
+///     The row an exclusive range's refusal names is named by its title — and a <c>[Title] References&lt;X&gt;</c> by the
 ///     row it points at, read by its key through the tenant in flight: "This period overlaps North Crew, …".
 /// </summary>
 public sealed class HeldRowNavigationTests

@@ -49,7 +49,7 @@ namespace Rask.Data;
 ///     </para>
 ///     <para>
 ///         Only the aggregate's own parts: a <c>HasMany</c> of another aggregate is RASK319, and one entity in two parents'
-///         <c>HasMany</c> is RASK320 — across aggregates the side that belongs holds the key, <c>BelongsTo&lt;X&gt;</c>.
+///         <c>HasMany</c> is RASK320 — across aggregates the side that belongs holds the key, <c>References&lt;X&gt;</c>.
 ///     </para>
 /// </remarks>
 /// <typeparam name="TChild">The child: an <see cref="Entity{TId}" /> that is not an aggregate.</typeparam>

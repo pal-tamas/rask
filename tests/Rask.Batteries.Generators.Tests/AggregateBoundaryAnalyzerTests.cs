@@ -33,7 +33,7 @@ public class AggregateBoundaryAnalyzerTests
         """;
 
     [Fact]
-    public async Task A_HasMany_of_another_aggregate_is_a_RASK319_error_naming_BelongsTo()
+    public async Task A_HasMany_of_another_aggregate_is_a_RASK319_error_naming_References()
     {
         var diagnostics = await Run("""
             public sealed class Transaction : Aggregate<Guid> { }
@@ -47,7 +47,7 @@ public class AggregateBoundaryAnalyzerTests
         Assert.Equal(AggregateBoundaryAnalyzer.AggregateHeldId, diagnostic.Id);
         Assert.Equal(DiagnosticSeverity.Error, diagnostic.Severity);
         Assert.Equal(
-            "'TransactionFile.Transactions' is a HasMany<Transaction>, and Transaction is its own aggregate: reference it with BelongsTo on the side that belongs, or hold its keys in a part (a link row)",
+            "'TransactionFile.Transactions' is a HasMany<Transaction>, and Transaction is its own aggregate: reference it with References on the side that belongs, or hold its keys in a part (a link row)",
             diagnostic.GetMessage());
         Assert.Equal("Transactions", diagnostic.Flagged());
     }
@@ -110,7 +110,7 @@ public class AggregateBoundaryAnalyzerTests
             public sealed class Transaction : Aggregate<Guid> { }
             public sealed class GasRefundClaim : Entity<Guid>
             {
-                public BelongsTo<Transaction> Transaction { get; private set; }
+                public References<Transaction> Transaction { get; private set; }
                 public static void Configure(EntityTypeBuilder<GasRefundClaim> b) =>
                     b.Reference(c => c.Transaction).OnDelete(DeleteBehavior.Cascade);
             }
@@ -158,7 +158,7 @@ public class AggregateBoundaryAnalyzerTests
             public sealed class Transaction : Aggregate<Guid> { }
             public sealed class Invoice : Aggregate<Guid>
             {
-                public BelongsTo<Transaction> Transaction { get; private set; }
+                public References<Transaction> Transaction { get; private set; }
                 public static void Configure(EntityTypeBuilder<Invoice> b) =>
                     b.Reference(i => i.Transaction).OnDelete(DeleteBehavior.NoAction);
             }
@@ -177,7 +177,7 @@ public class AggregateBoundaryAnalyzerTests
             }
             public sealed class FolioScan : Aggregate<Guid>
             {
-                public BelongsTo<Folio> Folio { get; private set; }
+                public References<Folio> Folio { get; private set; }
             }
             """);
 

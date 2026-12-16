@@ -45,7 +45,7 @@ internal sealed class TextCollationOptionsExtension(string culture) : IDbContext
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IInterceptor>(SqliteCollationInterceptor.Instance));
 
         // `f.Vehicle == vehicleId` compares the reference's column, as RaskDbContext's own extension makes it.
-        services.TryAddEnumerable(ServiceDescriptor.Singleton<IInterceptor>(BelongsToQueryRewrite.Instance));
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IInterceptor>(ReferencesQueryRewrite.Instance));
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IMethodCallTranslatorPlugin, SqliteSearchTranslatorPlugin>());
 
         // A moment's day on the wall calendar, read in a query off a column that keeps it as UTC (MomentDayTranslator).

@@ -27,7 +27,7 @@ internal sealed record NoOverlapDeclaration(IReadOnlyList<string> Keys, string R
     internal DeclaredExpression? Rows { get; init; }
 
     /// <summary>
-    ///     Renames a key of every rule <paramref name="entityType" /> declares — a <c>BelongsTo</c> named by its reference,
+    ///     Renames a key of every rule <paramref name="entityType" /> declares — a <c>References</c> named by its reference,
     ///     <c>Vehicle</c>, is its column, <c>VehicleId</c>.
     /// </summary>
     internal static void Rename(Microsoft.EntityFrameworkCore.Metadata.IMutableEntityType entityType, string from, string to)

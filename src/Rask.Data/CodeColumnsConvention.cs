@@ -16,7 +16,7 @@ namespace Rask.Data;
 /// </summary>
 /// <remarks>
 ///     <para>
-///         A <see cref="Code" /> is an id: its column is named as a <c>BelongsTo</c> of the same name names its own —
+///         A <see cref="Code" /> is an id: its column is named as a <c>References</c> of the same name names its own —
 ///         <c>FuelType</c> is <c>fuel_type_id</c> — and indexed as one is, so a reference to a table of these rows becomes a
 ///         code with no column changed, and the migration only drops the foreign key (and the table, when the app drops it).
 ///         A <see cref="Code{TValue}" /> of text is as long as its longest value.

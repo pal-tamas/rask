@@ -80,11 +80,11 @@ public sealed partial class OperationGenerator
         }
 
         var path = owner + "." + held.Name;
-        // A BelongsTo is filled as the id it holds, null for none: read off its Key, as the generated `Id` does, since that
+        // A References is filled as the id it holds, null for none: read off its Key, as the generated `Id` does, since that
         // extension lives in the referenced aggregate's namespace, which this form's file does not import.
-        if (BelongsToShape.Is(held))
+        if (ReferencesShape.Is(held))
         {
-            return BelongsToShape.KeyTypeOf(held) is { } key && inner is null && Same(Bare(type), key)
+            return ReferencesShape.KeyTypeOf(held) is { } key && inner is null && Same(Bare(type), key)
                 ? KeyOf(held, key, path)
                 : null;
         }
@@ -128,7 +128,7 @@ public sealed partial class OperationGenerator
     private static string KeyOf(IPropertySymbol held, ITypeSymbol key, string path)
     {
         var name = TypedIdShape.IsImplied(key) ? key.Name : key.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
-        return BelongsToShape.IsOptional(held)
+        return ReferencesShape.IsOptional(held)
             ? "(" + name + "?)" + path + "?.Key"
             : "(" + name + ")" + path + ".Key!";
     }

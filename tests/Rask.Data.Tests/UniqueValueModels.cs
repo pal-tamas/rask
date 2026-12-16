@@ -104,7 +104,7 @@ public sealed class Bill : Aggregate<Guid>, IBelongsTo<GuidShop>
 {
     private Bill() { }
 
-    public BelongsTo<Biller> Biller { get; private set; }
+    public References<Biller> Biller { get; private set; }
 
     public BillNumber Number { get; private set; }
 

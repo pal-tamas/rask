@@ -11,7 +11,7 @@ namespace Rask.Batteries.Generators;
 // A draft of the app's own — `public static Task<Product> Create(ProductDraft d) => Create<Product>(d);`, `public void
 // Update(ProductEdit e) => base.Update(e);` — mapped at compile time onto what the aggregate stores: each settable member
 // onto the stored member of its name, straight-line generated code, no reflection. A `T?` for a required `T` is refused
-// as required under the member at run time; a value object is made from its one value through its rules; a BelongsTo is
+// as required under the member at run time; a value object is made from its one value through its rules; a References is
 // given as the id it holds (`DepotId` or `Depot`); child rows as a list of the generated `{Child}Row`; links as the list
 // of ids. What does not map is a compile error at the draft member (RASK352–RASK356).
 public sealed partial class OperationGenerator
@@ -42,7 +42,7 @@ public sealed partial class OperationGenerator
         DiagnosticSeverity.Error,
         isEnabledByDefault: true,
         description: "A draft member maps when its type is the stored member's, or its nullable twin (a null refused as "
-                     + "required at run time), a value object's one value (made through its rules), the id a BelongsTo "
+                     + "required at run time), a value object's one value (made through its rules), the id a References "
                      + "holds, a list of the generated {Child}Row for children, or a list of ids for links. Anything else "
                      + "has no mapping the generator can write.",
         helpLinkUri: DiagnosticHelp.Link("RASK353"));
@@ -239,7 +239,7 @@ public sealed partial class OperationGenerator
         }
     }
 
-    // Whether the draft member `name` is what the input takes: its own name, or for a BelongsTo also the id's (`DepotId`).
+    // Whether the draft member `name` is what the input takes: its own name, or for a References also the id's (`DepotId`).
     private static bool Names(DefaultInput input, string name)
     {
         var own = Capitalised(input.Value.Name);
@@ -248,7 +248,7 @@ public sealed partial class OperationGenerator
             return true;
         }
 
-        return input.Value.Annotated is IPropertySymbol property && BelongsToShape.TargetOf(property.Type) is not null &&
+        return input.Value.Annotated is IPropertySymbol property && ReferencesShape.TargetOf(property.Type) is not null &&
                string.Equals(own + "Id", name, StringComparison.Ordinal);
     }
 

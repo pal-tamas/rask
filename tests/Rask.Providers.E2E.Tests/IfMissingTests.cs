@@ -50,7 +50,7 @@ public sealed class IfMissingModelTests
     }
 
     [Fact]
-    public void A_BelongsTo_key_and_its_index_are_marked_and_a_hand_written_one_is_not()
+    public void A_References_key_and_its_index_are_marked_and_a_hand_written_one_is_not()
     {
         using var referenced = new Referenced.ReferencedQuarryContext(
             new DbContextOptionsBuilder<Referenced.ReferencedQuarryContext>().UseSqlServer(OfflineSqlServer).Options);

@@ -3,7 +3,7 @@ namespace Rask.Batteries.Generators.Tests;
 /// <summary>
 ///     The writes an aggregate opens with the generated requests — <c>Create(CreateRequest r) =&gt; Create&lt;X&gt;(r)</c> and
 ///     <c>Update(UpdateRequest r) =&gt; base.Update(r)</c> — are mapped from what it stores: required parameters for what cannot
-///     be null, optional ones for what can, a BelongsTo as its id, children as rows of a generated row type. An aggregate that
+///     be null, optional ones for what can, a References as its id, children as rows of a generated row type. An aggregate that
 ///     opens no Create gets none.
 /// </summary>
 public class DefaultWritesGeneratorTests
@@ -27,7 +27,7 @@ public class DefaultWritesGeneratorTests
                 public string? Note { get; private set; }
                 public string Plate { get; private set; } = "";
                 public int Axles { get; }
-                public BelongsTo<Depot>? Depot { get; private set; }
+                public References<Depot>? Depot { get; private set; }
                 public HasMany<Wheel> Wheels { get; } = [];
                 public string Shown => Plate + "!";
 
@@ -376,13 +376,13 @@ public class DefaultWritesGeneratorTests
     private static GeneratorRun Run(string source) =>
         GeneratorHarness.Run(
             source,
-            [new OperationGenerator(), new BelongsToGenerator(), new ValueObjectFactoryGenerator()],
+            [new OperationGenerator(), new ReferencesGenerator(), new ValueObjectFactoryGenerator()],
             "Rask.Data", "Rask.Wire", "Rask.Cqrs", "Rask.Core", "Microsoft.EntityFrameworkCore", "Microsoft.EntityFrameworkCore.Relational");
 
     private static GeneratorRun RunAuthorized(string source) =>
         GeneratorHarness.Run(
             source,
-            [new OperationGenerator(), new BelongsToGenerator(), new ValueObjectFactoryGenerator()],
+            [new OperationGenerator(), new ReferencesGenerator(), new ValueObjectFactoryGenerator()],
             "Rask.Data", "Rask.Wire", "Rask.Cqrs", "Rask.Core", "Microsoft.EntityFrameworkCore", "Microsoft.EntityFrameworkCore.Relational",
             "Microsoft.AspNetCore.Authorization");
 }

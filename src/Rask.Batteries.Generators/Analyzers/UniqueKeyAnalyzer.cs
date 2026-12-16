@@ -42,7 +42,7 @@ public sealed class UniqueKeyAnalyzer : DiagnosticAnalyzer
         DiagnosticSeverity.Error,
         isEnabledByDefault: true,
         description: "Unique<…> on a value object is unique within what its type arguments "
-                     + "name: the tenant, an aggregate the row belongs to or references (its one BelongsTo, its parent, or its "
+                     + "name: the tenant, an aggregate the row belongs to or references (its one References, its parent, or its "
                      + "{Aggregate}Id). A type argument that names neither, or one the row names twice, would make the index "
                      + "over something else. The value is one column. Exclusive<…> on a range value object reads its type "
                      + "arguments alike, and a value type among them names the one property of the row that holds it.",
@@ -188,7 +188,7 @@ public sealed class UniqueKeyAnalyzer : DiagnosticAnalyzer
         if (keys.Count == 0)
         {
             report(within + argument.Name,
-                entity.Name + " neither belongs to nor refers to " + argument.Name + " — give it a BelongsTo<" + argument.Name + ">");
+                entity.Name + " neither belongs to nor refers to " + argument.Name + " — give it a References<" + argument.Name + ">");
         }
         else if (keys.Count > 1)
         {

@@ -217,7 +217,7 @@ internal sealed class ModelExpressionSql
             return null;
         }
 
-        // A BelongsTo of the row is the column it is mapped to: ModifiedPistol is ModifiedPistolId.
+        // A References of the row is the column it is mapped to: ModifiedPistol is ModifiedPistolId.
         if (path.Count == 1 && Reference(path.Peek().Name) is { } key)
         {
             return new Fragment(_sql.Column(key.GetColumnName()), key.IsNullable, _sql.Mapping(key), key.ClrType);
@@ -246,7 +246,7 @@ internal sealed class ModelExpressionSql
     }
 
     private IReadOnlyProperty? Reference(string member) =>
-        BelongsToKeys.Any && BelongsToKeys.Find(_entity.ClrType, member) is { } declaration
+        ReferencesKeys.Any && ReferencesKeys.Find(_entity.ClrType, member) is { } declaration
             ? _entity.FindProperty(declaration.KeyName)
             : null;
 

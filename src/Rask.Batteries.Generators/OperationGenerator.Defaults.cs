@@ -11,7 +11,7 @@ namespace Rask.Batteries.Generators;
 
 // The writes an aggregate opens with a draft: `public static Task<Product> Create(CreateRequest r) => Create<Product>(r);`
 // and `public void Update(UpdateRequest r) => base.Update(r);`. Each is mapped here from what the aggregate stores — one
-// value per stored property, a BelongsTo as the id it holds, children with fields of their own as a list of rows of a
+// value per stored property, a References as the id it holds, children with fields of their own as a list of rows of a
 // generated `{Child}Row`, links as the list of ids they name — and the entries beside the opener are generated: the
 // flattened `X.Create(name, price)` that builds the CreateRequest and calls the opener, `X.New(…)`, the dry run, Form.For,
 // and `X.Update(id, version, …)` over the update. Nothing is generated for an aggregate that opens no write: there is no
@@ -508,12 +508,12 @@ public sealed partial class OperationGenerator
             return new EntryValue(name, property.Type, optional, property, "") { EntryDefault = optional ? "default" : null };
         }
 
-        // A BelongsTo is given as the id it holds: `VehicleId? vehicle`, an aggregate of it accepted as its id.
+        // A References is given as the id it holds: `VehicleId? vehicle`, an aggregate of it accepted as its id.
         private EntryValue? ReferenceValue(ModelMember member, string name)
         {
-            var optional = BelongsToShape.IsOptional(member.Property);
+            var optional = ReferencesShape.IsOptional(member.Property);
             var type = optional ? Nullable(member.Type) : member.Type;
-            if (BelongsToShape.TargetOf(member.Property.Type) is null)
+            if (ReferencesShape.TargetOf(member.Property.Type) is null)
             {
                 return null;
             }
@@ -524,14 +524,14 @@ public sealed partial class OperationGenerator
         // The reference an id makes, or the value as it is.
         private static string ReferenceOf(ModelMember member, string value)
         {
-            if (!member.IsReference || BelongsToShape.TargetOf(member.Property.Type) is not { } target)
+            if (!member.IsReference || ReferencesShape.TargetOf(member.Property.Type) is not { } target)
             {
                 return value;
             }
 
-            const string kind = "global::Rask.Data.BelongsTo";
+            const string kind = "global::Rask.Data.References";
             var reference = kind + ".Of<" + Fqn(target) + ", " + member.Type.ToDisplayString(TypeFormat) + ">";
-            if (!BelongsToShape.IsOptional(member.Property))
+            if (!ReferencesShape.IsOptional(member.Property))
             {
                 return reference + "(" + value + ")";
             }

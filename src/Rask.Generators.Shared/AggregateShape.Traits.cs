@@ -10,7 +10,7 @@ namespace Rask.Generators.Shared;
 // for value objects and keys) carries none of it.
 internal static partial class AggregateShape
 {
-    private const string BelongsTo = "IBelongsTo";
+    private const string TenantTrait = "IBelongsTo";
 
     // Mirrors Rask.Data.TraitSet. A generator targets netstandard2.0 and never loads the runtime assembly, so the
     // values are restated here and pinned against the enum by a test.
@@ -211,7 +211,7 @@ internal static partial class AggregateShape
     }
 
     /// <summary>The tenant aggregate <c>IBelongsTo&lt;TTenant&gt;</c> names, or null when the class names none.</summary>
-    public static INamedTypeSymbol? TenantOf(INamedTypeSymbol symbol) => TypeArgumentOf(symbol, BelongsTo).FirstOrDefault();
+    public static INamedTypeSymbol? TenantOf(INamedTypeSymbol symbol) => TypeArgumentOf(symbol, TenantTrait).FirstOrDefault();
 
     private static IEnumerable<INamedTypeSymbol> TypeArgumentOf(INamedTypeSymbol symbol, string trait) =>
         Traits(symbol)
@@ -411,7 +411,7 @@ internal static partial class AggregateShape
 
         return trait.Name switch
         {
-            BelongsTo => PerTenant,
+            TenantTrait => PerTenant,
             _ => 0,
         };
     }

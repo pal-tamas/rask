@@ -5,20 +5,20 @@ using Microsoft.EntityFrameworkCore.Query;
 namespace Rask.Data;
 
 /// <summary>
-///     An <c>UpdateWhere</c>'s setters with each <see cref="BelongsTo{TTarget}" /> written as its column:
+///     An <c>UpdateWhere</c>'s setters with each <see cref="References{TTarget}" /> written as its column:
 ///     <c>s.SetProperty(t =&gt; t.Vehicle, vehicleId)</c> sets <c>VehicleId</c> to the id, and
 ///     <c>s.SetProperty(t =&gt; t.Vehicle, t =&gt; t.Previous)</c> copies the other reference's column.
 /// </summary>
-internal static class BelongsToSetters
+internal static class ReferencesSetters
 {
     private static readonly MethodInfo AsStoredMethod =
-        ((Func<object?, object?>)BelongsToKeys.AsStored).Method;
+        ((Func<object?, object?>)ReferencesKeys.AsStored).Method;
 
     /// <summary><paramref name="set" />, run into <paramref name="into" /> — a reference's setter as its column's.</summary>
     internal static void Apply<T>(Action<UpdateSettersBuilder<T>> set, UpdateSettersBuilder<T> into)
         where T : class
     {
-        if (!BelongsToKeys.Any)
+        if (!ReferencesKeys.Any)
         {
             set(into);
             return;
@@ -30,7 +30,7 @@ internal static class BelongsToSetters
         foreach (var (property, value) in written.BuildSettersExpression().Expressions.Cast<NewExpression>()
                      .Select(static setter => ((LambdaExpression)setter.Arguments[0], setter.Arguments[1])))
         {
-            var column = BelongsToColumns.AsColumn(property);
+            var column = ReferencesColumns.AsColumn(property);
             if (column == property)
             {
                 _ = value is LambdaExpression computed ? into.SetProperty(property, computed) : into.SetProperty(property, value);
@@ -41,7 +41,7 @@ internal static class BelongsToSetters
             }
             else
             {
-                into.SetProperty(column, Expression.Constant(BelongsToKeys.AsStored(Constant(value)), column.ReturnType));
+                into.SetProperty(column, Expression.Constant(ReferencesKeys.AsStored(Constant(value)), column.ReturnType));
             }
         }
 #pragma warning restore EF1001
@@ -55,7 +55,7 @@ internal static class BelongsToSetters
         if (body is MemberExpression { Expression: ParameterExpression row } member)
         {
             var read = Expression.Lambda(member, row);
-            if (BelongsToColumns.AsColumn(read) is var column && column != read)
+            if (ReferencesColumns.AsColumn(read) is var column && column != read)
             {
                 return column.Body.Type == key ? column.Body : Expression.Convert(column.Body, key);
             }

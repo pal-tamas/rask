@@ -63,7 +63,7 @@ internal sealed class ValueObjectQueryOptionsExtension : IDbContextOptionsExtens
             .TryAdd<IMethodCallTranslatorPlugin, RowVersionTranslatorPlugin>();
 
         // `f.Vehicle == vehicleId` compares the reference's column.
-        services.TryAddEnumerable(ServiceDescriptor.Singleton<IInterceptor>(BelongsToQueryRewrite.Instance));
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IInterceptor>(ReferencesQueryRewrite.Instance));
 
         // `f.Vehicle.Refund!.Contains(f.At)` compares the range's two columns, and `report.Period.Contains(f.At)` hands
         // the period's two ends: the compiler reads the range before EF Core makes parameters of what the query was handed.

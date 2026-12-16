@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Conventions;
 
 namespace Rask.Data.Tests.Shapes.Referenced;
 
-// Linked into Rask.Providers.E2E.Tests as well: Shapes.HandReferenced's quarry, its references now BelongsTo.
+// Linked into Rask.Providers.E2E.Tests as well: Shapes.HandReferenced's quarry, its references now References.
 
 /// <summary>An excavator's key, a typed id over a <see cref="Guid" />.</summary>
 public readonly partial record struct ExcavatorId(Guid Value);
@@ -25,7 +25,7 @@ public sealed class Excavator : Aggregate<ExcavatorId>
 
     public string Make { get; private set; } = "";
 
-    public BelongsTo<Quarry>? Quarry { get; private set; }
+    public References<Quarry>? Quarry { get; private set; }
 
     internal static Excavator Made(string make, Quarry? quarry) =>
         new() { Make = make, Quarry = quarry };
@@ -38,9 +38,9 @@ public sealed class Dig : Aggregate<Guid>
 
     public decimal Tonnes { get; private set; }
 
-    public BelongsTo<Excavator> Excavator { get; private set; }
+    public References<Excavator> Excavator { get; private set; }
 
-    public BelongsTo<Quarry>? DumpedAt { get; private set; }
+    public References<Quarry>? DumpedAt { get; private set; }
 
     internal static Dig By(ExcavatorId excavator, decimal tonnes) =>
         new() { Excavator = excavator, Tonnes = tonnes };
@@ -49,7 +49,7 @@ public sealed class Dig : Aggregate<Guid>
 }
 
 /// <summary>
-///     The quarry's model under Rask's conventions: each BelongsTo mapped as the relationship it stands for, the dig's
+///     The quarry's model under Rask's conventions: each References mapped as the relationship it stands for, the dig's
 ///     excavator keeping the <c>OnDelete(Restrict)</c> its hand-written model stated, as an app keeps that line.
 /// </summary>
 public sealed class ReferencedQuarryContext(DbContextOptions<ReferencedQuarryContext> options) : DbContext(options)
@@ -69,7 +69,7 @@ public sealed class ReferencedQuarryContext(DbContextOptions<ReferencedQuarryCon
 
 /// <summary>
 ///     <see cref="ReferencedQuarryContext" /> under TA's rule — EF Core's foreign-key index convention removed for the whole
-///     model — after the move to <c>BelongsTo</c> (RASK269) deleted each lone <c>HasIndex(x =&gt; x.ExcavatorId)</c>: the
+///     model — after the move to <c>References</c> (RASK269) deleted each lone <c>HasIndex(x =&gt; x.ExcavatorId)</c>: the
 ///     references' columns are indexed all the same.
 /// </summary>
 public sealed class OwnIndexesQuarryContext(DbContextOptions<OwnIndexesQuarryContext> options) : DbContext(options)

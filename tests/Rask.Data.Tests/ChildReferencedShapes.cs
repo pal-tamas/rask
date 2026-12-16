@@ -4,7 +4,7 @@ namespace Rask.Data.Tests.Shapes.ChildReferenced;
 
 // A reference to a child of another aggregate, before and after: a bake held its tray's id and the relationship TA's
 // fueling configures for its pistol — HasOne<Pistol>().WithMany().HasForeignKey(…).OnDelete(NoAction) — and now holds one
-// BelongsTo<OvenTray>. The oven and its trays are the same on both sides.
+// References<OvenTray>. The oven and its trays are the same on both sides.
 
 /// <summary>An oven tray's key, a typed id over a <see cref="Guid" />.</summary>
 public readonly partial record struct OvenTrayId(Guid Value);
@@ -47,12 +47,12 @@ public sealed class Bake : Aggregate<Guid>
 
     public decimal Kilos { get; private set; }
 
-    public BelongsTo<OvenTray>? Tray { get; private set; }
+    public References<OvenTray>? Tray { get; private set; }
 
     internal static Bake On(OvenTrayId tray, decimal kilos) => new() { Tray = tray, Kilos = kilos };
 }
 
-/// <summary>The same model with the tray a <c>BelongsTo</c>: nothing configured.</summary>
+/// <summary>The same model with the tray a <c>References</c>: nothing configured.</summary>
 public sealed class ChildReferencedContext(DbContextOptions<ChildReferencedContext> options) : DbContext(options)
 {
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder) =>

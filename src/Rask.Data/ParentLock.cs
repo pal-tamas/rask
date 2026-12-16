@@ -8,7 +8,7 @@ using Rask.Wire;
 namespace Rask.Data;
 
 /// <summary>One declared lock (<see cref="LockedByBuilderExtensions" />): the property holding the parent, and what locks it.</summary>
-/// <param name="property">The row's property holding its parent's key: a typed id, a plain key, or a <c>BelongsTo</c>.</param>
+/// <param name="property">The row's property holding its parent's key: a typed id, a plain key, or a <c>References</c>.</param>
 internal abstract class ParentLock(string property)
 {
     /// <summary>The row's property holding its parent's key — the field a refusal is told under.</summary>
@@ -49,10 +49,10 @@ internal sealed class ParentLock<T, [DynamicallyAccessedMembers(DataTrimming.Ent
     internal HashSet<string> Excepted { get; } = new(StringComparer.Ordinal);
 
     /// <summary>
-    ///     The column holding the parent's key: the property itself, or a <c>BelongsTo&lt;Period&gt; Period</c>'s
+    ///     The column holding the parent's key: the property itself, or a <c>References&lt;Period&gt; Period</c>'s
     ///     <c>PeriodId</c>. Asked at the save, when every reference the row's assembly declares is registered.
     /// </summary>
-    private string Column => _column ??= BelongsToKeys.Find(typeof(T), Property)?.KeyName ?? Property;
+    private string Column => _column ??= ReferencesKeys.Find(typeof(T), Property)?.KeyName ?? Property;
 
     /// <summary>Loads a navigation of each locked parent, for the message to read.</summary>
     internal void Include(Func<IQueryable<TParent>, IQueryable<TParent>> include) => _includes.Add(include);
@@ -182,10 +182,10 @@ internal sealed class ParentLock<T, [DynamicallyAccessedMembers(DataTrimming.Ent
             .Concat(entry.ComplexProperties.Where(static p => p.IsModified).Select(static p => p.Metadata.Name))
             .All(IsExcepted);
 
-    // A column Except named — by itself, or by the BelongsTo it is the key of.
+    // A column Except named — by itself, or by the References it is the key of.
     private bool IsExcepted(string column) =>
         Excepted.Contains(column) ||
-        Excepted.Any(e => string.Equals(BelongsToKeys.Find(typeof(T), e)?.KeyName, column, StringComparison.Ordinal));
+        Excepted.Any(e => string.Equals(ReferencesKeys.Find(typeof(T), e)?.KeyName, column, StringComparison.Ordinal));
 
     // The parent the row was read with and the one it holds now: a move out of a locked parent is a write to it too. A
     // new row has none before; a key the store has not handed out yet is no stored parent's.

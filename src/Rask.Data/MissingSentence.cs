@@ -13,7 +13,7 @@ namespace Rask.Data;
 /// </summary>
 /// <remarks>
 ///     <para>
-///         The name is the referencing member's <c>[Display(Name = "…")]</c> — the <c>BelongsTo&lt;Vehicle&gt;</c>, the
+///         The name is the referencing member's <c>[Display(Name = "…")]</c> — the <c>References&lt;Vehicle&gt;</c>, the
 ///         typed-id key, the entry's parameter: the label the reader picked the row under, so the form and the sentence
 ///         say one word — else the aggregate's type name in words (<c>VehicleCategory</c> → "vehicle category"). The
 ///         aggregate itself names nothing: one aggregate is referenced under many names. It is written into the running
@@ -74,13 +74,13 @@ internal static class MissingSentence
     internal static string NameOf(Type aggregate, MemberInfo? member) =>
         Lowered(member?.GetCustomAttribute<DisplayAttribute>(inherit: true)?.GetName() is { Length: > 0 } label ? label : Words(aggregate.Name));
 
-    // The member a reading of one column stands for: the BelongsTo<T> property, or the hand-written id itself. Public, as
+    // The member a reading of one column stands for: the References<T> property, or the hand-written id itself. Public, as
     // an entity's members are; one the trimmer took leaves the name to the aggregate's.
     [UnconditionalSuppressMessage("Trimming", "IL2075",
         Justification = "A mapped entity's public properties, which EF Core roots; a member trimmed away falls back to the aggregate's name.")]
     private static PropertyInfo? MemberOf(IReadOnlyForeignKey key) =>
         key.Properties is [var only]
-            ? key.DeclaringEntityType.ClrType.GetProperty(BelongsToRelationships.FieldOf(only), BindingFlags.Public | BindingFlags.Instance)
+            ? key.DeclaringEntityType.ClrType.GetProperty(ReferencesRelationships.FieldOf(only), BindingFlags.Public | BindingFlags.Instance)
             : null;
 
     private static string Words(string name) => DisplayNames.Words(name);

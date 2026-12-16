@@ -49,8 +49,8 @@ public sealed partial class Numbering<TEntity>
         {
             MemberExpression { Expression: ParameterExpression } read => read.Member.Name,
 
-            // A reference, read as its column (BelongsToColumns.AsColumn).
-            MethodCallExpression { Arguments: [ParameterExpression, _] } call => BelongsToColumns.PropertyCalled(call),
+            // A reference, read as its column (ReferencesColumns.AsColumn).
+            MethodCallExpression { Arguments: [ParameterExpression, _] } call => ReferencesColumns.PropertyCalled(call),
             _ => null,
         };
         return name is not null && entity.FindProperty(name) is { } property

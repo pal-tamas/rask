@@ -35,7 +35,7 @@ public sealed class NoOverlapCodeFixTests
             private Chip() { }
             public Guid? TenantId { get; private set; }
             public ChipCode Code { get; private set; } = null!;
-            public BelongsTo<Vehicle> Vehicle { get; private set; }
+            public References<Vehicle> Vehicle { get; private set; }
             public HeldPeriod Period { get; private set; } = null!;
             public SparePeriod Spare { get; private set; } = null!;
             public string Note { get; private set; } = "";

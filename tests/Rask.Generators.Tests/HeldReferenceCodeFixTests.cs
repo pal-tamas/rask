@@ -5,7 +5,7 @@ namespace Rask.Generators.Tests;
 
 /// <summary>
 ///     The RASK269 / RASK196 quick-fix: another aggregate's id held by hand — a typed id (RASK269) or a plain key (RASK196) —
-///     becomes one <c>BelongsTo&lt;X&gt;</c>, and every use of the id follows it — Fix all converts a whole model in one pass.
+///     becomes one <c>References&lt;X&gt;</c>, and every use of the id follows it — Fix all converts a whole model in one pass.
 /// </summary>
 public class HeldReferenceCodeFixTests
 {
@@ -101,7 +101,7 @@ public class HeldReferenceCodeFixTests
 
         var fixed_ = await Fix("RASK269", source);
 
-        Assert.Contains("public BelongsTo<Vehicle>? Vehicle { get; private set; }", fixed_, StringComparison.Ordinal);
+        Assert.Contains("public References<Vehicle>? Vehicle { get; private set; }", fixed_, StringComparison.Ordinal);
         Assert.Contains("public void Take(VehicleId vehicle) => Vehicle = vehicle;", fixed_, StringComparison.Ordinal);
         Assert.Contains("public void Drop() => Vehicle = null;", fixed_, StringComparison.Ordinal);
         Assert.Contains("public VehicleId? Taken() => Vehicle?.Id;", fixed_, StringComparison.Ordinal);
@@ -122,7 +122,7 @@ public class HeldReferenceCodeFixTests
     }
 
     [Fact]
-    public async Task The_fix_turns_a_nullable_id_into_an_optional_BelongsTo_and_its_assignment_into_the_references()
+    public async Task The_fix_turns_a_nullable_id_into_an_optional_References_and_its_assignment_into_the_references()
     {
         var source = Source("""
             /// <summary>The car on the shift.</summary>
@@ -135,13 +135,13 @@ public class HeldReferenceCodeFixTests
 
         Assert.Contains("public sealed class Shift : Aggregate<Guid>", fixed_, StringComparison.Ordinal);
         Assert.Contains("/// <summary>The car on the shift.</summary>", fixed_, StringComparison.Ordinal);
-        Assert.Contains("public BelongsTo<Vehicle>? Car { get; private set; }", fixed_, StringComparison.Ordinal);
+        Assert.Contains("public References<Vehicle>? Car { get; private set; }", fixed_, StringComparison.Ordinal);
         Assert.Contains("public void Take(VehicleId car) => Car = car;", fixed_, StringComparison.Ordinal);
         Assert.DoesNotContain("CarId", fixed_, StringComparison.Ordinal);
     }
 
     [Fact]
-    public async Task The_fix_turns_a_required_plain_key_and_its_navigation_into_one_required_BelongsTo_made_with_Of()
+    public async Task The_fix_turns_a_required_plain_key_and_its_navigation_into_one_required_References_made_with_Of()
     {
         var source = Source("""
             public int DriverId { get; private set; }
@@ -151,8 +151,8 @@ public class HeldReferenceCodeFixTests
 
         var fixed_ = await Fix("RASK196", source);
 
-        Assert.Contains("public BelongsTo<Driver> Driver { get; private set; }", fixed_, StringComparison.Ordinal);
-        Assert.Contains("Driver = BelongsTo.Of<Driver, int>(driver);", fixed_, StringComparison.Ordinal);
+        Assert.Contains("public References<Driver> Driver { get; private set; }", fixed_, StringComparison.Ordinal);
+        Assert.Contains("Driver = References.Of<Driver, int>(driver);", fixed_, StringComparison.Ordinal);
         Assert.DoesNotContain("Driver? Driver", fixed_, StringComparison.Ordinal);
         Assert.DoesNotContain("DriverId", fixed_, StringComparison.Ordinal);
     }
@@ -162,8 +162,8 @@ public class HeldReferenceCodeFixTests
     {
         var fixed_ = await FixAll("RASK269", Pairing);
 
-        Assert.Contains("public BelongsTo<Pump>? Pump { get; private set; }", fixed_, StringComparison.Ordinal);
-        Assert.Contains("public BelongsTo<Vehicle>? Vehicle { get; private set; }", fixed_, StringComparison.Ordinal);
+        Assert.Contains("public References<Pump>? Pump { get; private set; }", fixed_, StringComparison.Ordinal);
+        Assert.Contains("public References<Vehicle>? Vehicle { get; private set; }", fixed_, StringComparison.Ordinal);
         Assert.Contains("Pump = pump;", fixed_, StringComparison.Ordinal);
         Assert.Contains("Vehicle = vehicle;", fixed_, StringComparison.Ordinal);
         Assert.Contains("public void Unpair() => Vehicle = null;", fixed_, StringComparison.Ordinal);
@@ -183,7 +183,7 @@ public class HeldReferenceCodeFixTests
     }
 
     [Fact]
-    public async Task The_RASK269_fix_turns_a_stored_id_of_another_aggregates_child_into_a_BelongsTo_to_the_child()
+    public async Task The_RASK269_fix_turns_a_stored_id_of_another_aggregates_child_into_a_References_to_the_child()
     {
         const string source = """
             using System;
@@ -215,7 +215,7 @@ public class HeldReferenceCodeFixTests
 
         var fixed_ = await FixAll("RASK269", source);
 
-        Assert.Contains("public BelongsTo<Pistol> Pistol { get; private set; }", fixed_, StringComparison.Ordinal);
+        Assert.Contains("public References<Pistol> Pistol { get; private set; }", fixed_, StringComparison.Ordinal);
         Assert.Contains("public void CountAt(PistolId pistol) => Pistol = pistol;", fixed_, StringComparison.Ordinal);
         Assert.DoesNotContain("HasOne", fixed_, StringComparison.Ordinal);
         Assert.DoesNotContain("PistolId PistolId", fixed_, StringComparison.Ordinal);

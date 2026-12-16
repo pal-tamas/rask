@@ -12,10 +12,10 @@ namespace Rask.Batteries.Generators.Analyzers;
 /// <summary>
 ///     RASK296 — <c>b.Computed(f =&gt; f.CountedAt, f =&gt; f.ModifiedPistol ?? f.Pistol)</c> over a
 ///     <c>{ get; private set; }</c> property computes a reference, which the getter says by itself:
-///     <c>public BelongsTo&lt;Pistol&gt; CountedAt =&gt; ModifiedPistol ?? Pistol;</c>.
+///     <c>public References&lt;Pistol&gt; CountedAt =&gt; ModifiedPistol ?? Pistol;</c>.
 /// </summary>
 /// <remarks>
-///     Reported where the value is made of the row's <c>BelongsTo</c> references — what a computed reference's getter
+///     Reported where the value is made of the row's <c>References</c> references — what a computed reference's getter
 ///     reads — and the property is an auto-property of the same compilation whose setter is not public: nothing but the
 ///     database writes it, so the getter is the same column without the second line. The quick-fix makes the move.
 /// </remarks>
@@ -27,12 +27,12 @@ public sealed class ComputedReferenceAnalyzer : DiagnosticAnalyzer
     private static readonly DiagnosticDescriptor Rask296 = new(
         Id,
         "A computed reference can be its getter",
-        "'{0}' computes a reference to {1}, which the getter says by itself: 'public BelongsTo<{1}>{2} {3} => {4};'",
+        "'{0}' computes a reference to {1}, which the getter says by itself: 'public References<{1}>{2} {3} => {4};'",
         DiagnosticHelp.Category,
         DiagnosticSeverity.Info,
         isEnabledByDefault: true,
         description: "b.Computed(f => f.CountedAt, f => f.ModifiedPistol ?? f.Pistol) over { get; private set; } is said once by "
-                     + "public BelongsTo<Pistol> CountedAt => ModifiedPistol ?? Pistol;, the same stored computed column (named "
+                     + "public References<Pistol> CountedAt => ModifiedPistol ?? Pistol;, the same stored computed column (named "
                      + "CountedAtId unless the configuration names it), computed in C# on every read rather than read back after a save.",
         helpLinkUri: DiagnosticHelp.Link(Id));
 
@@ -44,7 +44,7 @@ public sealed class ComputedReferenceAnalyzer : DiagnosticAnalyzer
         context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
         context.RegisterCompilationStartAction(static start =>
         {
-            if (start.Compilation.GetTypeByMetadataName(BelongsToShape.MetadataName) is not null)
+            if (start.Compilation.GetTypeByMetadataName(ReferencesShape.MetadataName) is not null)
             {
                 start.RegisterSyntaxNodeAction(Analyze, SyntaxKind.InvocationExpression);
             }
@@ -69,7 +69,7 @@ public sealed class ComputedReferenceAnalyzer : DiagnosticAnalyzer
             property.SetMethod is not { DeclaredAccessibility: not Accessibility.Public } ||
             !property.DeclaringSyntaxReferences.Any() ||
             model.GetTypeInfo(value, cancellationToken).Type is not { } type ||
-            BelongsToShape.Reference(type) is not { Name: "BelongsTo" } reference ||
+            ReferencesShape.Reference(type) is not { Name: "References" } reference ||
             reference.TypeArguments[0] is not INamedTypeSymbol target)
         {
             return null;

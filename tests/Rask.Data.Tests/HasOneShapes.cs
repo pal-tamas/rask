@@ -53,7 +53,7 @@ public sealed class VatFaucet : Entity<Guid>
 {
     private VatFaucet() { } // EF materialization
 
-    public BelongsTo<Faucet> Faucet { get; private set; }
+    public References<Faucet> Faucet { get; private set; }
 
     internal static VatFaucet Of(Faucet faucet) => new() { Faucet = faucet };
 }
@@ -75,7 +75,7 @@ public sealed class FolioScan : Aggregate<Guid>
 {
     private FolioScan() { } // EF materialization
 
-    public BelongsTo<Folio> Folio { get; private set; }
+    public References<Folio> Folio { get; private set; }
 
     public int Pages { get; private set; }
 

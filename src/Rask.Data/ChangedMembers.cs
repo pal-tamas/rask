@@ -8,7 +8,7 @@ namespace Rask.Data;
 ///     <see cref="Changes{TAggregate}" />.
 /// </summary>
 /// <remarks>
-///     A <c>BelongsTo</c> and a child collection are named as changed and carry no old value: the reference's old target and
+///     A <c>References</c> and a child collection are named as changed and carry no old value: the reference's old target and
 ///     the old rows are another aggregate's and the children's business, which a handler reloads.
 /// </remarks>
 internal static class ChangedMembers
@@ -25,7 +25,7 @@ internal static class ChangedMembers
         {
             members.Add(member);
 
-            // A column under its own name; a BelongsTo is named for its reference, whose key is no value of it.
+            // A column under its own name; a References is named for its reference, whose key is no value of it.
             if (string.Equals(member, property.Metadata.Name, StringComparison.Ordinal))
             {
                 before[member] = property.OriginalValue;

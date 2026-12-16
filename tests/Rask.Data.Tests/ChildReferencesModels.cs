@@ -2,7 +2,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace Rask.Data.Tests;
 
-// A BelongsTo to a child of another aggregate in TA's fueling shape (ChildBelongsToTests): a dispense counted at one hose
+// A References to a child of another aggregate in TA's fueling shape (ChildReferencesTests): a dispense counted at one hose
 // of a pump island, the hose a child its island holds in order — numbered within that hose, locked by it, gated.
 
 /// <summary>A hose's key, a typed id over a <see cref="Guid" />.</summary>
@@ -60,7 +60,7 @@ public sealed class Dispense : Aggregate<Guid>
 
     private Dispense() { } // EF materialization
 
-    public BelongsTo<Hose>? CountedAt { get; private set; }
+    public References<Hose>? CountedAt { get; private set; }
 
     public int Hour { get; private set; }
 
@@ -95,7 +95,7 @@ public sealed class HoseCheck : Aggregate<Guid>
 
     public string Note { get; private set; } = "";
 
-    public BelongsTo<Hose>? CheckedAt { get; private set; }
+    public References<Hose>? CheckedAt { get; private set; }
 
     public static HoseCheck Of(string note, HoseId? at) => new() { Note = note, CheckedAt = at };
 
@@ -116,12 +116,12 @@ public sealed class Reckoning : Aggregate<Guid>
 {
     private Reckoning() { } // EF materialization
 
-    public BelongsTo<Hose> OriginalHose { get; private set; }
+    public References<Hose> OriginalHose { get; private set; }
 
-    public BelongsTo<Hose>? ModifiedHose { get; private set; }
+    public References<Hose>? ModifiedHose { get; private set; }
 
     /// <summary>Where it counts: computed by the database, no foreign key of its own.</summary>
-    public BelongsTo<Hose> CountedAt => ModifiedHose ?? OriginalHose;
+    public References<Hose> CountedAt => ModifiedHose ?? OriginalHose;
 
     public int Hour { get; private set; }
 

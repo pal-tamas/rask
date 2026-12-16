@@ -437,7 +437,7 @@ internal static partial class GeneratedModelShape
             property, ModelMemberRole.Value, write, valueObjects.Of(property.Type, 0, ImmutableHashSet<string>.Empty));
     }
 
-    // The plain members, in declaration order. A BelongsTo is carried as the id it holds, under its own name; a member
+    // The plain members, in declaration order. A References is carried as the id it holds, under its own name; a member
     // named like its column (RASK194 refuses one) is that same field and is not carried twice.
     private static List<ModelMember> MembersOf(
         INamedTypeSymbol entity, ValueObjectCollector valueObjects, CancellationToken cancellationToken)
@@ -454,7 +454,7 @@ internal static partial class GeneratedModelShape
             {
                 members.Add(reference);
             }
-            else if (!BelongsToShape.Is(property) && !keys.Contains(property.Name) &&
+            else if (!ReferencesShape.Is(property) && !keys.Contains(property.Name) &&
                      DescribeMember(property, valueObjects) is { } member)
             {
                 members.Add(member);
@@ -464,12 +464,12 @@ internal static partial class GeneratedModelShape
         return members;
     }
 
-    // Every BelongsTo the model carries, by the reference's name: one Rask maps, so its id can be read and written. One
+    // Every References the model carries, by the reference's name: one Rask maps, so its id can be read and written. One
     // RASK194 refuses is not mapped, and the model leaves it out rather than add errors to that one.
     private static Dictionary<string, ModelMember> ReferencesOf(INamedTypeSymbol entity)
     {
         var references = new Dictionary<string, ModelMember>(StringComparer.Ordinal);
-        foreach (var property in BelongsToShape.Of(entity))
+        foreach (var property in ReferencesShape.Of(entity))
         {
             if (ReferenceOf(property) is { } reference)
             {
@@ -484,7 +484,7 @@ internal static partial class GeneratedModelShape
     {
         if (property.DeclaredAccessibility != Accessibility.Public ||
             !IsNameableFromGeneratedCode(property.ContainingType) ||
-            BelongsToShape.KeyTypeOf(property) is not { } key ||
+            ReferencesShape.KeyTypeOf(property) is not { } key ||
             Refused(property))
         {
             return null;
@@ -497,7 +497,7 @@ internal static partial class GeneratedModelShape
     private static bool Refused(IPropertySymbol property) =>
         property.DeclaringSyntaxReferences.Select(static r => r.GetSyntax()).OfType<PropertyDeclarationSyntax>().FirstOrDefault()
             is { } declaration &&
-        BelongsToShape.ProblemsOf(property, declaration).Count > 0;
+        ReferencesShape.ProblemsOf(property, declaration).Count > 0;
 
     // Aggregate<TId>.Version as the aggregate inherits it.
     private static IPropertySymbol? VersionProperty(INamedTypeSymbol entity)

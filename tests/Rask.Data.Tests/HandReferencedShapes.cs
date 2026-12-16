@@ -4,7 +4,7 @@ using ExcavatorId = Rask.Data.Tests.Shapes.Referenced.ExcavatorId;
 
 namespace Rask.Data.Tests.Shapes.HandReferenced;
 
-// Linked into Rask.Providers.E2E.Tests as well, so the move to BelongsTo is compared on every provider. The same names as
+// Linked into Rask.Providers.E2E.Tests as well, so the move to References is compared on every provider. The same names as
 // Shapes.Referenced, in a namespace of their own: the tables, the keys and the constraints are named after them.
 
 /// <summary>A quarry, as an app writes it by hand.</summary>

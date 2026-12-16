@@ -19,7 +19,7 @@ namespace Rask.Batteries.Generators.Analyzers;
 ///     <c>[Column("pistol_id")]</c> that names it exactly as Rask would — and an <c>OnDelete</c>, <c>HasMaxLength</c>,
 ///     <c>HasPrecision</c>, <c>IsRequired()</c>, <c>HasKey(x =&gt; x.Id)</c>, <c>ValueGeneratedNever()</c>,
 ///     <c>IsConcurrencyToken()</c> or <c>HasConversion</c> equal to the default, a <c>HasIndex(x =&gt; x.TenantId)</c> on a
-///     tenant's aggregate and a <c>HasIndex(x =&gt; x.Vehicle)</c> over a <c>BelongsTo</c>, which Rask indexes itself
+///     tenant's aggregate and a <c>HasIndex(x =&gt; x.Vehicle)</c> over a <c>References</c>, which Rask indexes itself
 ///     (<c>ConventionRestatedAnalyzer.Defaults.cs</c>). Deleting it changes nothing.
 /// </summary>
 /// <remarks>
@@ -206,9 +206,9 @@ public sealed partial class ConventionRestatedAnalyzer : DiagnosticAnalyzer
         return new Expected(Restated.Column, column);
     }
 
-    // The name a property's column is named from: a BelongsTo's is its key's, Vehicle → VehicleId.
+    // The name a property's column is named from: a References's is its key's, Vehicle → VehicleId.
     private static string ColumnOf(IPropertySymbol property) =>
-        BelongsToShape.Is(property) ? BelongsToShape.KeyName(property) : property.Name;
+        ReferencesShape.Is(property) ? ReferencesShape.KeyName(property) : property.Name;
 
     private static Expected? Index(IInvocationOperation call)
     {

@@ -68,7 +68,7 @@ public sealed partial class ModelRegistryGenerator
         return new EquatableArray<InitializerSpec>(found);
     }
 
-    // A property that is a column of its own: not a collection, not Rask's BelongsTo/HasMany, not [NotMapped].
+    // A property that is a column of its own: not a collection, not Rask's References/HasMany, not [NotMapped].
     private static bool IsColumn(IPropertySymbol property)
     {
         var type = property.Type;

@@ -7,10 +7,10 @@ using Rask.Data.Tests.Shapes.Referenced;
 namespace Rask.Data.Tests;
 
 /// <summary>
-///     A <c>BelongsTo</c> is configured through the reference, never by a string: its column name, its indexes and its
+///     A <c>References</c> is configured through the reference, never by a string: its column name, its indexes and its
 ///     relationship's delete land on the column it is mapped to, whether written before <c>ApplyRaskConventions</c> or after.
 /// </summary>
-public sealed class BelongsToConfigurationTests
+public sealed class ReferencesConfigurationTests
 {
     private const string Sqlite = "Data Source=:memory:";
 
@@ -49,7 +49,7 @@ public sealed class BelongsToConfigurationTests
         var refusal = Assert.Throws<InvalidOperationException>(() => context.GetService<IDesignTimeModel>().Model);
 
         Assert.Contains("ApplyRaskConventions()", refusal.Message, StringComparison.Ordinal);
-        Assert.Contains("'Excavator.Quarry' is a BelongsTo", refusal.Message, StringComparison.Ordinal);
+        Assert.Contains("'Excavator.Quarry' is a References", refusal.Message, StringComparison.Ordinal);
     }
 
     /// <summary>The quarry's model, its dig's references configured through themselves on both sides of the conventions.</summary>

@@ -16,8 +16,8 @@ public class ClearsOnDeleteAnalyzerTests
 
         public sealed class Fueling : Aggregate<Guid>
         {
-            public BelongsTo<Vehicle>? Vehicle { get; private set; }
-            public BelongsTo<Vehicle> Required { get; private set; }
+            public References<Vehicle>? Vehicle { get; private set; }
+            public References<Vehicle> Required { get; private set; }
 
         """;
 
@@ -36,7 +36,7 @@ public class ClearsOnDeleteAnalyzerTests
         Assert.Equal(DiagnosticSeverity.Error, diagnostic.Severity);
         Assert.Equal("ClearsOnDelete", diagnostic.Flagged());
         Assert.Contains("'f.Required' cannot be empty", diagnostic.GetMessage(), StringComparison.Ordinal);
-        Assert.Contains("BelongsTo<Vehicle>?", diagnostic.GetMessage(), StringComparison.Ordinal);
+        Assert.Contains("References<Vehicle>?", diagnostic.GetMessage(), StringComparison.Ordinal);
     }
 
     [Fact]

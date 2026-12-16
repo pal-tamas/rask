@@ -83,7 +83,7 @@ public sealed partial class Numbering<[DynamicallyAccessedMembers(DataTrimming.E
     ///     A row that <paramref name="row" /> names takes that row's number instead of a place of its own: an IBC tank's
     ///     part has its fill's — <c>.Same(f =&gt; f.Parent)</c>.
     /// </summary>
-    /// <typeparam name="TRow">The type of the reference: a <c>BelongsTo&lt;T&gt;?</c>, read as its column, or a key's nullable.</typeparam>
+    /// <typeparam name="TRow">The type of the reference: a <c>References&lt;T&gt;?</c>, read as its column, or a key's nullable.</typeparam>
     /// <param name="row">The row whose number this one takes, or null for a row of its own place.</param>
     /// <returns>The same numbering.</returns>
     public Numbering<TEntity> Same<TRow>(Expression<Func<TEntity, TRow>> row)
@@ -95,7 +95,7 @@ public sealed partial class Numbering<[DynamicallyAccessedMembers(DataTrimming.E
         }
 
         // A reference is its column, as within and by are: the query asks for the ids it holds.
-        var column = BelongsToColumns.AsColumn(row);
+        var column = ReferencesColumns.AsColumn(row);
         Notice(column);
         SameAs = new SameRows(column, NumberingPlace<TEntity>.Read(column), (rows, keys) =>
         {
@@ -108,10 +108,10 @@ public sealed partial class Numbering<[DynamicallyAccessedMembers(DataTrimming.E
 
     /// <summary>
     ///     Leaves out a row when another table's rows say so — a fueling distributed from is not counted:
-    ///     <c>.SkipWhen&lt;Distribution, BelongsTo&lt;Fueling&gt;&gt;((f, shares) =&gt; shares.Any(s =&gt; s.FromFueling == f.Id), s =&gt; s.FromFueling)</c>.
+    ///     <c>.SkipWhen&lt;Distribution, References&lt;Fueling&gt;&gt;((f, shares) =&gt; shares.Any(s =&gt; s.FromFueling == f.Id), s =&gt; s.FromFueling)</c>.
     /// </summary>
     /// <typeparam name="TOther">The other table's entity.</typeparam>
-    /// <typeparam name="TRow">The type of its reference to the numbered row: a <c>BelongsTo</c>, read as the id it holds, or a key.</typeparam>
+    /// <typeparam name="TRow">The type of its reference to the numbered row: a <c>References</c>, read as the id it holds, or a key.</typeparam>
     /// <param name="when">Whether the row is left out, asked of the other table.</param>
     /// <param name="row">The numbered row an <typeparamref name="TOther" /> row speaks of: a save that adds, changes or deletes one numbers that row's group anew.</param>
     /// <returns>The same numbering.</returns>
@@ -124,7 +124,7 @@ public sealed partial class Numbering<[DynamicallyAccessedMembers(DataTrimming.E
         Notice(when);
 
         // A reference to the numbered row is read as the id its column holds: the key the row is found by.
-        var column = BelongsToColumns.InMemory(BelongsToColumns.AsColumn(row));
+        var column = ReferencesColumns.InMemory(ReferencesColumns.AsColumn(row));
         var compiled = Expression.Lambda<Func<TOther, object?>>(Expression.Convert(column.Body, typeof(object)), column.Parameters[0]).Compile();
         _followers.Add(new Follower(
             typeof(TOther),
@@ -184,7 +184,7 @@ public sealed partial class Numbering<[DynamicallyAccessedMembers(DataTrimming.E
                 names.Add(node.Member.Name);
 
                 // A reference moves the row by its column: CountedAt is CountedAtId.
-                if (BelongsToColumns.ColumnOf(row.Type, node.Member.Name) is { } column)
+                if (ReferencesColumns.ColumnOf(row.Type, node.Member.Name) is { } column)
                 {
                     names.Add(column);
                 }
@@ -193,10 +193,10 @@ public sealed partial class Numbering<[DynamicallyAccessedMembers(DataTrimming.E
             return base.VisitMember(node);
         }
 
-        // A reference read as its column (BelongsToColumns.AsColumn): EF.Property<PistolId?>(row, "CountedAtId").
+        // A reference read as its column (ReferencesColumns.AsColumn): EF.Property<PistolId?>(row, "CountedAtId").
         protected override Expression VisitMethodCall(MethodCallExpression node)
         {
-            if (node.Arguments is [var on, _] && on == row && BelongsToColumns.PropertyCalled(node) is { } column)
+            if (node.Arguments is [var on, _] && on == row && ReferencesColumns.PropertyCalled(node) is { } column)
             {
                 names.Add(column);
             }

@@ -7,7 +7,7 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Rask.Generators.Shared;
 
 /// <summary>
-///     What a <c>public BelongsTo&lt;Vehicle&gt;? Vehicle { get; private set; }</c> declares: the aggregate it names (or the
+///     What a <c>public References&lt;Vehicle&gt;? Vehicle { get; private set; }</c> declares: the aggregate it names (or the
 ///     child of another aggregate), the column it is mapped to (<c>VehicleId</c>, of the vehicle's key type) and whether
 ///     that column is required.
 /// </summary>
@@ -15,22 +15,22 @@ namespace Rask.Generators.Shared;
 ///     Shared as source because the column is no member of the entity: the read face, the form model and the analyzers each
 ///     reconstruct it from here.
 /// </remarks>
-internal static class BelongsToShape
+internal static class ReferencesShape
 {
-    /// <summary>The metadata name of <c>Rask.Data.BelongsTo&lt;TTarget&gt;</c>.</summary>
-    public const string MetadataName = "Rask.Data.BelongsTo`1";
+    /// <summary>The metadata name of <c>Rask.Data.References&lt;TTarget&gt;</c>.</summary>
+    public const string MetadataName = "Rask.Data.References`1";
 
     /// <summary>The suffix of the column's name: <c>Vehicle</c> → <c>VehicleId</c>.</summary>
     public const string KeySuffix = "Id";
 
-    /// <summary>The end of the name of the file a reference's registration is generated into: <c>Shop.Contract.BelongsTo.g.cs</c>.</summary>
-    public const string GeneratedFileSuffix = ".BelongsTo.g.cs";
+    /// <summary>The end of the name of the file a reference's registration is generated into: <c>Shop.Contract.References.g.cs</c>.</summary>
+    public const string GeneratedFileSuffix = ".References.g.cs";
 
-    /// <summary>The aggregate (or child of one) <paramref name="type" /> refers to — <c>Vehicle</c> of <c>BelongsTo&lt;Vehicle&gt;?</c> — or null for another type.</summary>
+    /// <summary>The aggregate (or child of one) <paramref name="type" /> refers to — <c>Vehicle</c> of <c>References&lt;Vehicle&gt;?</c> — or null for another type.</summary>
     public static INamedTypeSymbol? TargetOf(ITypeSymbol type) =>
         Reference(type) is { } named && named.TypeArguments[0] is INamedTypeSymbol target ? target : null;
 
-    /// <summary><c>BelongsTo&lt;Vehicle&gt;</c> itself, whether <paramref name="type" /> is it or its nullable form; null for another type.</summary>
+    /// <summary><c>References&lt;Vehicle&gt;</c> itself, whether <paramref name="type" /> is it or its nullable form; null for another type.</summary>
     public static INamedTypeSymbol? Reference(ITypeSymbol type)
     {
         if (type is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T } nullable)
@@ -38,20 +38,20 @@ internal static class BelongsToShape
             type = nullable.TypeArguments[0];
         }
 
-        return type is INamedTypeSymbol { Name: "BelongsTo", TypeArguments.Length: 1 } named &&
+        return type is INamedTypeSymbol { Name: "References", TypeArguments.Length: 1 } named &&
                string.Equals(named.ContainingNamespace?.ToDisplayString(), "Rask.Data", StringComparison.Ordinal)
             ? named
             : null;
     }
 
     /// <summary>
-    ///     Whether <paramref name="property" /> is a <c>BelongsTo</c> reference — one the row holds or one its getter computes:
+    ///     Whether <paramref name="property" /> is a <c>References</c> reference — one the row holds or one its getter computes:
     ///     both are mapped to the column <c>{Name}Id</c> and read the same way.
     /// </summary>
     public static bool Is(IPropertySymbol property) => !property.IsStatic && TargetOf(property.Type) is not null;
 
     /// <summary>
-    ///     Whether <paramref name="property" /> is a computed reference — <c>public BelongsTo&lt;Pistol&gt; Pistol =&gt;
+    ///     Whether <paramref name="property" /> is a computed reference — <c>public References&lt;Pistol&gt; Pistol =&gt;
     ///     ModifiedPistol ?? OriginalPistol;</c>: an expression-bodied getter, with no setter, which the database computes as a
     ///     stored column. A getter with a block body is none: it stays RASK194's.
     /// </summary>
@@ -63,7 +63,7 @@ internal static class BelongsToShape
     /// <summary>The column <paramref name="property" /> is mapped to: <c>VehicleId</c>.</summary>
     public static string KeyName(IPropertySymbol property) => property.Name + KeySuffix;
 
-    /// <summary>Whether the reference is optional — <c>BelongsTo&lt;Vehicle&gt;?</c> — which makes its column nullable.</summary>
+    /// <summary>Whether the reference is optional — <c>References&lt;Vehicle&gt;?</c> — which makes its column nullable.</summary>
     public static bool IsOptional(IPropertySymbol property) =>
         property.Type is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T };
 
@@ -72,7 +72,7 @@ internal static class BelongsToShape
         TargetOf(property.Type) is { } target && AggregateShape.TryGetIdType(target, out var key) ? key : null;
 
     /// <summary>
-    ///     Every <c>BelongsTo</c> <paramref name="entity" /> declares, its bases' included up to Rask's own, derived first.
+    ///     Every <c>References</c> <paramref name="entity" /> declares, its bases' included up to Rask's own, derived first.
     /// </summary>
     public static IEnumerable<IPropertySymbol> Of(INamedTypeSymbol entity)
     {
@@ -143,7 +143,7 @@ internal static class BelongsToShape
 
         if (HasMember(entity, KeyName(property)))
         {
-            problems.Add($"'{entity.Name}' already has a '{KeyName(property)}' — remove it: the BelongsTo is mapped to that column");
+            problems.Add($"'{entity.Name}' already has a '{KeyName(property)}' — remove it: the References is mapped to that column");
         }
 
         return problems;
@@ -169,7 +169,7 @@ internal static class BelongsToShape
             ? accessors[0].ExpressionBody?.Expression
             : null);
 
-    /// <summary>The type as the declaration spells it, for a message: <c>BelongsTo&lt;Vehicle&gt;?</c>.</summary>
+    /// <summary>The type as the declaration spells it, for a message: <c>References&lt;Vehicle&gt;?</c>.</summary>
     public static string Display(IPropertySymbol property) =>
         property.Type.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat
             .AddMiscellaneousOptions(SymbolDisplayMiscellaneousOptions.IncludeNullableReferenceTypeModifier));

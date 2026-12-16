@@ -29,16 +29,16 @@ public sealed partial class Anchorage : Aggregate<int>
     public new void Delete() => base.Delete();
 }
 
-/// <summary>An aggregate whose references are <c>BelongsTo</c>s: one required, one optional.</summary>
+/// <summary>An aggregate whose references are <c>References</c>s: one required, one optional.</summary>
 public sealed partial class Lighter : Aggregate<Guid>
 {
     private Lighter() { }
 
     public string Name { get; private set; } = "";
 
-    public BelongsTo<Tugboat> Tugboat { get; private set; }
+    public References<Tugboat> Tugboat { get; private set; }
 
-    public BelongsTo<Anchorage>? Anchorage { get; private set; }
+    public References<Anchorage>? Anchorage { get; private set; }
 
     public static Task<Lighter> Create(CreateRequest r) => Create<Lighter>(r);
     public void Update(UpdateRequest r) => base.Update(r);
@@ -47,10 +47,10 @@ public sealed partial class Lighter : Aggregate<Guid>
 }
 
 /// <summary>
-///     The generated writes take an aggregate's <c>BelongsTo</c> as the id of the row it names: a create writes it, an
+///     The generated writes take an aggregate's <c>References</c> as the id of the row it names: a create writes it, an
 ///     update changes it, and an optional one left out is cleared — all through the generated key.
 /// </summary>
-public sealed class BelongsToFormTests : IDisposable
+public sealed class ReferencesFormTests : IDisposable
 {
     private readonly InMemorySqlite _sqlite = new();
 
@@ -90,9 +90,9 @@ public sealed class BelongsToFormTests : IDisposable
         await using var database = await StartDatabaseAsync();
         var lighter = database.Context.Model.FindEntityType(typeof(Lighter))!;
 
-        var fields = (BelongsToRelationships.FieldOf(lighter.FindProperty("TugboatId")!),
-            BelongsToRelationships.FieldOf(lighter.FindProperty("AnchorageId")!),
-            BelongsToRelationships.FieldOf(lighter.FindProperty(nameof(Lighter.Name))!));
+        var fields = (ReferencesRelationships.FieldOf(lighter.FindProperty("TugboatId")!),
+            ReferencesRelationships.FieldOf(lighter.FindProperty("AnchorageId")!),
+            ReferencesRelationships.FieldOf(lighter.FindProperty(nameof(Lighter.Name))!));
 
         Assert.Equal(("Tugboat", "Anchorage", "Name"), fields);
     }

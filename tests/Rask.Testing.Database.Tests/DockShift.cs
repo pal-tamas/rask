@@ -8,7 +8,7 @@ public sealed partial record ShiftHours(DateTime From, DateTime? To) : Range(Fro
 
 /// <summary>
 ///     An operator's shift at a dock — one operator per dock at a time: the refusal names the shift it overlaps by its
-///     title, the operator it belongs to (<c>[Title] BelongsTo&lt;WharfOperator&gt;</c>), read by its key
+///     title, the operator it belongs to (<c>[Title] References&lt;WharfOperator&gt;</c>), read by its key
 ///     (HeldRowNavigationTests).
 /// </summary>
 public sealed class DockShift : Aggregate<Guid>, IBelongsTo<Ledger>
@@ -16,7 +16,7 @@ public sealed class DockShift : Aggregate<Guid>, IBelongsTo<Ledger>
     private DockShift() { } // EF materialization
 
     [Title]
-    public BelongsTo<WharfOperator> Operator { get; private set; }
+    public References<WharfOperator> Operator { get; private set; }
 
     public ShiftDock Dock { get; private set; }
 

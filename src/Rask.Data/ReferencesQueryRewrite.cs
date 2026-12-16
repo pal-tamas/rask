@@ -9,7 +9,7 @@ using Microsoft.EntityFrameworkCore.Metadata;
 namespace Rask.Data;
 
 /// <summary>
-///     Reads a <see cref="BelongsTo{TTarget}" /> — one the row holds or one its getter computes — in a query of its
+///     Reads a <see cref="References{TTarget}" /> — one the row holds or one its getter computes — in a query of its
 ///     aggregate as the column it is mapped to: <c>Where(f =&gt; f.Vehicle == vehicleId)</c> and <c>f.Vehicle == null</c> compare
 ///     <c>VehicleId</c>, and <c>OrderBy(f =&gt; f.Vehicle)</c> orders by it.
 /// </summary>
@@ -22,10 +22,10 @@ namespace Rask.Data;
 ///     reference value held outside the query is left as written, which EF Core cannot translate: RASK135 says to compare
 ///     the id.
 /// </remarks>
-internal sealed class BelongsToQueryRewrite : ExpressionVisitor, IQueryExpressionInterceptor
+internal sealed class ReferencesQueryRewrite : ExpressionVisitor, IQueryExpressionInterceptor
 {
     /// <summary>The one instance: it holds nothing.</summary>
-    public static readonly BelongsToQueryRewrite Instance = new();
+    public static readonly ReferencesQueryRewrite Instance = new();
 
     // EF.Property<object?>(e, ""), captured from a real expression and opened to its definition, so the trimmer can follow it.
     private static readonly MethodInfo EfProperty =
@@ -40,7 +40,7 @@ internal sealed class BelongsToQueryRewrite : ExpressionVisitor, IQueryExpressio
 
     private static readonly FieldInfo BoxedValue = typeof(StrongBox<object?>).GetField(nameof(StrongBox<object?>.Value))!;
 
-    private BelongsToQueryRewrite()
+    private ReferencesQueryRewrite()
     {
     }
 
@@ -52,7 +52,7 @@ internal sealed class BelongsToQueryRewrite : ExpressionVisitor, IQueryExpressio
     /// <param name="declaration">The reference.</param>
     /// <param name="key">The key of the row named, read as a parameter so every key shares one query plan.</param>
     /// <returns>The predicate.</returns>
-    internal static Expression<Func<T, bool>> Naming<T>(BelongsToDeclaration declaration, object key)
+    internal static Expression<Func<T, bool>> Naming<T>(ReferencesDeclaration declaration, object key)
     {
         var row = Expression.Parameter(typeof(T), "row");
         var type = Nullable(declaration.Key);
@@ -71,7 +71,7 @@ internal sealed class BelongsToQueryRewrite : ExpressionVisitor, IQueryExpressio
     /// <param name="parentKey">The parents' key.</param>
     /// <returns>The predicate.</returns>
     internal static Expression<Func<T, bool>> NamingAny<T, TParent>(
-        BelongsToDeclaration declaration, IQueryable<TParent> parents, IReadOnlyProperty parentKey)
+        ReferencesDeclaration declaration, IQueryable<TParent> parents, IReadOnlyProperty parentKey)
     {
         var row = Expression.Parameter(typeof(T), "row");
         var parent = Expression.Parameter(typeof(TParent), "parent");
@@ -86,7 +86,7 @@ internal sealed class BelongsToQueryRewrite : ExpressionVisitor, IQueryExpressio
     {
         // A read face's HasOne first: what it stands for is navigations the rest then reads as any other.
         var read = HasOneQueryRewrite.Instance.Rewritten(queryExpression);
-        var rewritten = BelongsToKeys.Any ? Visit(read) : read;
+        var rewritten = ReferencesKeys.Any ? Visit(read) : read;
 
         // A read face's `t.Provider == id` is its reference's column; `d.Name.Contains(typed)` the text's value.
         rewritten = ReadReferenceQueryRewrite.Rewrite(rewritten, eventData.Context?.Model);
@@ -174,9 +174,9 @@ internal sealed class BelongsToQueryRewrite : ExpressionVisitor, IQueryExpressio
     }
 
     // `f.Vehicle`, a reference of a row of the query: the row and the reference's declaration.
-    private static (Expression Row, BelongsToDeclaration Declaration)? Column(Expression expression) =>
+    private static (Expression Row, ReferencesDeclaration Declaration)? Column(Expression expression) =>
         Stripped(expression) is MemberExpression { Expression: { } row, Member: PropertyInfo property } &&
-        BelongsToKeys.Find(row.Type, property.Name) is { } declaration
+        ReferencesKeys.Find(row.Type, property.Name) is { } declaration
             ? (row, declaration)
             : null;
 
@@ -184,7 +184,7 @@ internal sealed class BelongsToQueryRewrite : ExpressionVisitor, IQueryExpressio
         Justification = "EF.Property<T> is closed over a mapped column's own type, which the model already roots.")]
     [UnconditionalSuppressMessage("AOT", "IL3050",
         Justification = "As above: the type argument is a mapped column's type.")]
-    private static MethodCallExpression Key(Expression row, BelongsToDeclaration declaration) =>
+    private static MethodCallExpression Key(Expression row, ReferencesDeclaration declaration) =>
         Expression.Call(EfProperty.MakeGenericMethod(declaration.Key), row, Expression.Constant(declaration.KeyName));
 
     private static Expression Stripped(Expression expression)

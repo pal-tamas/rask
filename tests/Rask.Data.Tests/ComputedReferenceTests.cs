@@ -5,8 +5,8 @@ using Hand = Rask.Data.Tests.Shapes.HandCounted;
 
 namespace Rask.Data.Tests;
 
-// public BelongsTo<Tap> Tap => ModifiedTap ?? OriginalTap;: a reference the database computes — one stored
-// computed column, TapId, compared with an id, ordered by, indexed and covered like any BelongsTo, and the same schema
+// public References<Tap> Tap => ModifiedTap ?? OriginalTap;: a reference the database computes — one stored
+// computed column, TapId, compared with an id, ordered by, indexed and covered like any References, and the same schema
 // an app declaring it by hand with b.Computed has today.
 public sealed class ComputedReferenceTests : IDisposable
 {

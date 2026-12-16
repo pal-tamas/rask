@@ -89,7 +89,7 @@ public static class UniqueIndexes
             key.AddRange(columns);
             if (!isParent)
             {
-                fields.AddRange(columns.Select(c => BelongsToRelationships.FieldOf(entityType.FindProperty(c)!)));
+                fields.AddRange(columns.Select(c => ReferencesRelationships.FieldOf(entityType.FindProperty(c)!)));
             }
         }
 

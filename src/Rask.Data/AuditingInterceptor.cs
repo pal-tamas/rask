@@ -470,7 +470,7 @@ public sealed class AuditingInterceptor(TimeProvider timeProvider) : SaveChanges
         // between them names the new one. A deleted row's keys as read: it has had them cleared.
         foreach (var (foreignKey, values) in HeldBy.Of(entry, KeysToEntities.GetValue(entry.Metadata, static type =>
                      [.. type.GetForeignKeys().Where(static key =>
-                         typeof(IEntity).IsAssignableFrom(key.PrincipalEntityType.ClrType) && !BelongsToKeys.IsReference(key))])))
+                         typeof(IEntity).IsAssignableFrom(key.PrincipalEntityType.ClrType) && !ReferencesKeys.IsReference(key))])))
         {
             // By key values rather than through a navigation: a child mapped with a shadow foreign key and no inverse
             // navigation — which is the shape Rask recommends — has no reference to read.

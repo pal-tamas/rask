@@ -12,14 +12,14 @@ using Microsoft.CodeAnalysis.Simplification;
 namespace Rask.Generators.CodeFixes;
 
 /// <summary>
-///     The edits that turn one id held by hand into a <c>BelongsTo</c>, across the solution — or none, when one use of the
+///     The edits that turn one id held by hand into a <c>References</c>, across the solution — or none, when one use of the
 ///     id could not keep its meaning.
 /// </summary>
 /// <remarks>
 ///     <para>Each use of the id, by what it is:</para>
 ///     <list type="bullet">
 ///         <item><c>VehicleId = id</c> (or in an initializer) — <c>Vehicle = id</c>: a typed id converts by itself; a plain
-///         key is made one with <c>BelongsTo.Of</c>.</item>
+///         key is made one with <c>References.Of</c>.</item>
 ///         <item><c>x.VehicleId == id</c>, <c>!= null</c> — <c>x.Vehicle == id</c>, which a query reads as the column.</item>
 ///         <item><c>HasOne&lt;Vehicle&gt;().WithMany().HasForeignKey(x =&gt; x.VehicleId)</c> — gone, or
 ///         <c>Reference(x =&gt; x.Vehicle)</c> keeping what follows it (an <c>OnDelete</c> other than NoAction, a constraint
@@ -50,7 +50,7 @@ internal sealed class HeldReferencePlan
         var model = await document.GetSemanticModelAsync(cancellationToken).ConfigureAwait(false);
         if (model?.GetDeclaredSymbol(node, cancellationToken) is not { } property ||
             property.ContainingType.DeclaringSyntaxReferences.Length > 1 ||
-            model.Compilation.GetTypeByMetadataName("Rask.Data.BelongsTo`1") is null ||
+            model.Compilation.GetTypeByMetadataName("Rask.Data.References`1") is null ||
             model.Compilation.GetTypeByMetadataName(target) is not { } aggregate ||
             !IsPlainId(node))
         {
@@ -257,11 +257,11 @@ internal sealed class HeldReferencePlan
             return assignment.Right.IsKind(SyntaxKind.NullLiteralExpression) && move.Optional;
         }
 
-        // `BelongsTo.Of<Driver, int>(driver)`, named as the file can name it.
+        // `References.Of<Driver, int>(driver)`, named as the file can name it.
         var at = assignment.SpanStart;
-        var of = use.Model.Compilation.GetTypeByMetadataName("Rask.Data.BelongsTo") is { } factory
+        var of = use.Model.Compilation.GetTypeByMetadataName("Rask.Data.References") is { } factory
             ? factory.ToMinimalDisplayString(use.Model, at)
-            : "global::Rask.Data.BelongsTo";
+            : "global::Rask.Data.References";
         var made = SyntaxFactory.ParseExpression(
                 of + ".Of<" + move.Aggregate.ToMinimalDisplayString(use.Model, at) + ", " + move.Key.ToMinimalDisplayString(use.Model, at) + ">(" +
                 assignment.Right.WithoutTrivia() + ")")
@@ -295,9 +295,9 @@ internal sealed class HeldReferencePlan
 
     private static PropertyDeclarationSyntax Declaration(PropertyDeclarationSyntax node, Move move)
     {
-        // `global::Rask.Data.BelongsTo<global::Fleet.Vehicle>`, reduced by the simplifier where the namespaces are imported.
+        // `global::Rask.Data.References<global::Fleet.Vehicle>`, reduced by the simplifier where the namespaces are imported.
         TypeSyntax type = SyntaxFactory.ParseTypeName(
-                "global::Rask.Data.BelongsTo<" + move.Aggregate.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat) + ">")
+                "global::Rask.Data.References<" + move.Aggregate.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat) + ">")
             .WithAdditionalAnnotations(Simplifier.Annotation);
         if (move.Optional)
         {

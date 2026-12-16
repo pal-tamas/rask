@@ -72,7 +72,7 @@ public sealed partial class ModelInputGenerator
                     ? $"let each '{target}' hold {entity.Name}'s id and read them back through "
                       + $"{target}.Where(…), whose navigation those ids infer, or derive '{target}' from "
                       + $"Entity<TId> if they are genuinely part of {entity.Name}"
-                    : $"hold a reference to it instead — 'BelongsTo<{target}> {property}', which stores only its "
+                    : $"hold a reference to it instead — 'References<{target}> {property}', which stores only its "
                       + $"{idType} id — and read the join through {entity.Name}.Where(…), where it is included back as "
                       + $"'{property}', or derive '{target}' from Entity<TId> if it is genuinely part of {entity.Name}"));
         }

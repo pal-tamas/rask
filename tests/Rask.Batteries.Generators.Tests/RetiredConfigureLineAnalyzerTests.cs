@@ -31,7 +31,7 @@ public sealed class RetiredConfigureLineAnalyzerTests
                 public DateTime OpenedAt { get; private set; }
                 public bool Closed { get; private set; }
                 public string Code { get; private set; } = "";
-                public BelongsTo<Station>? Station { get; private set; }
+                public References<Station>? Station { get; private set; }
                 public static void Configure(EntityTypeBuilder<Tank> b)
                 {
                     {{configure}}

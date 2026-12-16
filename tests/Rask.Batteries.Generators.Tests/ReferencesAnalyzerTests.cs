@@ -4,11 +4,11 @@ using Rask.Batteries.Generators.Analyzers;
 namespace Rask.Batteries.Generators.Tests;
 
 /// <summary>
-///     RASK195: a BelongsTo loaded with the aggregate holding it. RASK269: another aggregate's typed id stored by hand, an
-///     error. RASK196: another aggregate's plain key held by hand, where one BelongsTo says the same. RASK135: a query
+///     RASK195: a References loaded with the aggregate holding it. RASK269: another aggregate's typed id stored by hand, an
+///     error. RASK196: another aggregate's plain key held by hand, where one References says the same. RASK135: a query
 ///     comparing one reference with another.
 /// </summary>
-public class BelongsToAnalyzerTests
+public class ReferencesAnalyzerTests
 {
     // No generator runs here: a reference is the plain property it is declared as.
     private const string Fleet = """
@@ -39,7 +39,7 @@ public class BelongsToAnalyzerTests
 
         public sealed class Fueling : Aggregate<Guid>
         {
-            public BelongsTo<Vehicle>? Vehicle { get; private set; }
+            public References<Vehicle>? Vehicle { get; private set; }
         }
         """;
 
@@ -51,7 +51,7 @@ public class BelongsToAnalyzerTests
         var source = Fleet.Replace("public HasMany<Leg> Legs", "public HasMany<LegWith> Legs", StringComparison.Ordinal) + $$"""
             public sealed class LegWith : Entity<Guid>
             {
-                public BelongsTo<Vehicle> Vehicle { get; private set; }
+                public References<Vehicle> Vehicle { get; private set; }
             }
             public static class Reads
             {
@@ -59,7 +59,7 @@ public class BelongsToAnalyzerTests
             }
             """;
 
-        var diagnostics = await ModelStateAnalyzerHarness.RunAsync(new BelongsToLoadAnalyzer(), source);
+        var diagnostics = await ModelStateAnalyzerHarness.RunAsync(new ReferencesLoadAnalyzer(), source);
 
         var diagnostic = Assert.Single(diagnostics);
         Assert.Equal("RASK195", diagnostic.Id);
@@ -79,15 +79,15 @@ public class BelongsToAnalyzerTests
             }
             """;
 
-        var diagnostics = await ModelStateAnalyzerHarness.RunAsync(new BelongsToLoadAnalyzer(), source);
+        var diagnostics = await ModelStateAnalyzerHarness.RunAsync(new ReferencesLoadAnalyzer(), source);
 
         Assert.Empty(diagnostics);
     }
 
     [Theory]
-    [InlineData("public int DriverId { get; private set; }", "'Shift.DriverId' holds the id of a 'Driver' by hand — declare 'public BelongsTo<Driver> Driver { get; private set; }'")]
-    [InlineData("public int? RelieverDriverId { get; private set; }", "declare 'public BelongsTo<Driver>? RelieverDriver { get; private set; }'")]
-    [InlineData("public int DriverId { get; private set; } public Driver? Driver { get; private set; }", "declare 'public BelongsTo<Driver> Driver { get; private set; }'")]
+    [InlineData("public int DriverId { get; private set; }", "'Shift.DriverId' holds the id of a 'Driver' by hand — declare 'public References<Driver> Driver { get; private set; }'")]
+    [InlineData("public int? RelieverDriverId { get; private set; }", "declare 'public References<Driver>? RelieverDriver { get; private set; }'")]
+    [InlineData("public int DriverId { get; private set; } public Driver? Driver { get; private set; }", "declare 'public References<Driver> Driver { get; private set; }'")]
     public async Task Another_aggregates_id_held_by_hand_is_RASK196(string members, string message)
     {
         var diagnostics = await ModelStateAnalyzerHarness.RunAsync(new HeldReferenceAnalyzer(), Fleet + $$"""
@@ -115,11 +115,11 @@ public class BelongsToAnalyzerTests
     }
 
     [Theory]
-    [InlineData("public VehicleId? CarId { get; private set; }", "'Shift.CarId' stores the id of the aggregate 'Vehicle' — store a reference to another aggregate, or to a child of one, as BelongsTo<Vehicle>: declare 'public BelongsTo<Vehicle>? Car { get; private set; }'")]
-    [InlineData("public VehicleId VehicleId { get; }", "declare 'public BelongsTo<Vehicle> Vehicle { get; private set; }'")]
-    [InlineData("public VehicleId VehicleId { get; init; }", "declare 'public BelongsTo<Vehicle> Vehicle { get; private set; }'")]
-    [InlineData("public VehicleId? Truck { get; private set; }", "declare 'public BelongsTo<Vehicle>? Truck { get; private set; }', and keep its column with b.Property(x => x.Truck).HasColumnName(\"Truck\")")]
-    [InlineData("public VehicleId? VehicleId { get; private set; } public string Vehicle => \"\";", "declare 'public BelongsTo<Vehicle>? Vehicle { get; private set; }'")]
+    [InlineData("public VehicleId? CarId { get; private set; }", "'Shift.CarId' stores the id of the aggregate 'Vehicle' — store a reference to another aggregate, or to a child of one, as References<Vehicle>: declare 'public References<Vehicle>? Car { get; private set; }'")]
+    [InlineData("public VehicleId VehicleId { get; }", "declare 'public References<Vehicle> Vehicle { get; private set; }'")]
+    [InlineData("public VehicleId VehicleId { get; init; }", "declare 'public References<Vehicle> Vehicle { get; private set; }'")]
+    [InlineData("public VehicleId? Truck { get; private set; }", "declare 'public References<Vehicle>? Truck { get; private set; }', and keep its column with b.Property(x => x.Truck).HasColumnName(\"Truck\")")]
+    [InlineData("public VehicleId? VehicleId { get; private set; } public string Vehicle => \"\";", "declare 'public References<Vehicle>? Vehicle { get; private set; }'")]
     public async Task Another_aggregates_typed_id_stored_on_an_aggregate_is_the_error_RASK269_whatever_it_is_called(string members, string message)
     {
         var diagnostics = await ModelStateAnalyzerHarness.RunAsync(new HeldReferenceAnalyzer(), Fleet + $$"""
@@ -182,7 +182,7 @@ public class BelongsToAnalyzerTests
     [InlineData("public Route Route { get; private set; } = new(default, 0);")]
     [InlineData("public System.Collections.Generic.List<VehicleId> Spares { get; } = [];")]
     [InlineData("public void Take(VehicleId vehicle) { var taken = vehicle; _ = taken; }")]
-    [InlineData("public BelongsTo<Vehicle>? Vehicle { get; private set; }")]
+    [InlineData("public References<Vehicle>? Vehicle { get; private set; }")]
     [InlineData("public ShopId? HomeShopId { get; private set; }")]
     public async Task Computed_unmapped_static_and_value_object_members_parameters_and_the_tenant_are_not_RASK269(string members)
     {
@@ -206,8 +206,8 @@ public class BelongsToAnalyzerTests
     }
 
     [Theory]
-    [InlineData("public PistolId? PistolId { get; private set; }", "'Shift.PistolId' stores the id of the child entity 'Pistol' — store a reference to another aggregate, or to a child of one, as BelongsTo<Pistol>: declare 'public BelongsTo<Pistol>? Pistol { get; private set; }'", true)]
-    [InlineData("public PistolId CountedAt { get; private set; }", "declare 'public BelongsTo<Pistol> CountedAt { get; private set; }', and keep its column with b.Property(x => x.CountedAt).HasColumnName(\"CountedAt\")", false)]
+    [InlineData("public PistolId? PistolId { get; private set; }", "'Shift.PistolId' stores the id of the child entity 'Pistol' — store a reference to another aggregate, or to a child of one, as References<Pistol>: declare 'public References<Pistol>? Pistol { get; private set; }'", true)]
+    [InlineData("public PistolId CountedAt { get; private set; }", "declare 'public References<Pistol> CountedAt { get; private set; }', and keep its column with b.Property(x => x.CountedAt).HasColumnName(\"CountedAt\")", false)]
     public async Task Another_aggregates_childs_typed_id_is_the_error_RASK269_too(string members, string message, bool carried)
     {
         var diagnostics = await ModelStateAnalyzerHarness.RunAsync(new HeldReferenceAnalyzer(), Fleet + $$"""
@@ -307,7 +307,7 @@ public class BelongsToAnalyzerTests
     }
 
     [Fact]
-    public async Task An_entity_with_a_form_is_RASK196_as_its_form_carries_a_BelongsTo_as_its_id()
+    public async Task An_entity_with_a_form_is_RASK196_as_its_form_carries_a_References_as_its_id()
     {
         var diagnostics = await ModelStateAnalyzerHarness.RunAsync(new HeldReferenceAnalyzer(), Fleet + """
             public sealed class Shift : Aggregate<Guid>
@@ -321,7 +321,7 @@ public class BelongsToAnalyzerTests
 
     [Theory]
     [InlineData("q.Where(f => f.Vehicle == other.Vehicle)")]
-    [InlineData("q.Where(f => f.Vehicle != (BelongsTo<Vehicle>?)other.Vehicle)")]
+    [InlineData("q.Where(f => f.Vehicle != (References<Vehicle>?)other.Vehicle)")]
     public async Task A_query_comparing_two_references_is_RASK135(string query)
     {
         var source = Fleet + $$"""
@@ -345,7 +345,7 @@ public class BelongsToAnalyzerTests
         var source = Fleet + """
             public static class Reads
             {
-                public static object Load(IQueryable<Fueling> q, Fueling other) => q.Where(f => (BelongsTo<Vehicle>?)other.Vehicle == f.Vehicle);
+                public static object Load(IQueryable<Fueling> q, Fueling other) => q.Where(f => (References<Vehicle>?)other.Vehicle == f.Vehicle);
             }
             """;
 

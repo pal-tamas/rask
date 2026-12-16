@@ -98,7 +98,7 @@ public sealed partial class Pickup : Aggregate<Guid>
 
     public string Driver { get; private set; } = "";
 
-    public BelongsTo<Topup>? Source { get; private set; }
+    public References<Topup>? Source { get; private set; }
 
     /// <summary>Whether it names the refill it came from: a reference compared with null.</summary>
     public bool Sourced => Source != null;

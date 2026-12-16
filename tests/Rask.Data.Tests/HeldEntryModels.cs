@@ -2,7 +2,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace Rask.Data.Tests;
 
-// A BelongsTo to an entity inside another aggregate (HeldEntryTests) — the Eszaf shape: a fill held by one gas-refund entry
+// A References to an entity inside another aggregate (HeldEntryTests) — the Eszaf shape: a fill held by one gas-refund entry
 // of a claim, the entry a child its claim holds, never an aggregate of its own.
 
 /// <summary>A claim entry's key, a typed id over a <see cref="Guid" />.</summary>
@@ -50,7 +50,7 @@ public sealed class ClaimedFill : Aggregate<Guid>, IBelongsTo<GuidShop>
 
     public decimal Litres { get; private set; }
 
-    public BelongsTo<ClaimEntry>? HeldBy { get; private set; }
+    public References<ClaimEntry>? HeldBy { get; private set; }
 
     public static ClaimedFill Of(decimal litres) => new() { Litres = litres };
 

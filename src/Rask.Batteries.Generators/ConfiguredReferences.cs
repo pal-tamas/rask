@@ -71,7 +71,7 @@ internal sealed class ConfiguredReferences
         var candidates = Of(shape).Select(r => Candidate(shape, r)).OfType<Navigable>().ToList();
         var names = new Dictionary<Navigable, string>();
 
-        // A name the declaration gives — a BelongsTo's — is the navigation's or nothing: never another one.
+        // A name the declaration gives — a References's — is the navigation's or nothing: never another one.
         foreach (var candidate in candidates.Where(c => c.Declared is not null && taken.Add(c.Declared)))
         {
             names[candidate] = candidate.Declared!;

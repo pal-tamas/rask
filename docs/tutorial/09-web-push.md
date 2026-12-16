@@ -155,7 +155,7 @@ public sealed partial class Order : Aggregate<OrderId>
 
     public TrackingNumber? Tracking { get; private set; }
 
-    public BelongsTo<User>? Account { get; private set; }
+    public References<User>? Account { get; private set; }
 
     public HasMany<OrderLine> Lines { get; } = [];
 
@@ -221,7 +221,7 @@ public sealed class NoLines : Conflict
 }
 ```
 
-- **`BelongsTo<User>`** is how the order names the account that placed it: the scaffold's own `User`
+- **`References<User>`** is how the order names the account that placed it: the scaffold's own `User`
   (`Features/Shared/User.cs`) by its id — never a bare `Guid` ([RASK130](../diagnostics.md#rask130)) and never a stored
   `UserId` ([RASK269](../diagnostics.md#rask269)) — so it can never be handed where an `OrderId` belongs. The column is
   `AccountId`, which is what the handler reads off the order. `User.Current?.Id` is the signed-in user, or `null` for

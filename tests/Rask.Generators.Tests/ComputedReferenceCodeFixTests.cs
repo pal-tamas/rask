@@ -19,12 +19,12 @@ public class ComputedReferenceCodeFixTests
 
         public sealed class Fueling : Aggregate<Guid>
         {
-            public BelongsTo<Pistol> Pistol { get; private set; }
+            public References<Pistol> Pistol { get; private set; }
 
-            public BelongsTo<Pistol>? ModifiedPistol { get; private set; }
+            public References<Pistol>? ModifiedPistol { get; private set; }
 
             /// <summary>Where it counts.</summary>
-            public BelongsTo<Pistol>? CountedAt { get; private set; }
+            public References<Pistol>? CountedAt { get; private set; }
 
             public static void Configure(EntityTypeBuilder<Fueling> b)
             {
@@ -42,7 +42,7 @@ public class ComputedReferenceCodeFixTests
             "Rask.Data", "Microsoft.EntityFrameworkCore", "Microsoft.EntityFrameworkCore.Relational");
 
         Assert.Contains("/// <summary>Where it counts.</summary>", fixed_, StringComparison.Ordinal);
-        Assert.Contains("public BelongsTo<Pistol> CountedAt => ModifiedPistol ?? Pistol;", fixed_, StringComparison.Ordinal);
+        Assert.Contains("public References<Pistol> CountedAt => ModifiedPistol ?? Pistol;", fixed_, StringComparison.Ordinal);
         Assert.DoesNotContain("b.Computed(", fixed_, StringComparison.Ordinal);
         Assert.Contains("b.Property(f => f.CountedAt).HasColumnName(\"countedAt\");", fixed_, StringComparison.Ordinal);
     }

@@ -13,7 +13,7 @@ namespace Rask.Batteries.Generators.Analyzers;
 ///     RASK269 — an entity stores the typed id of another aggregate, or of a child of another aggregate —
 ///     <c>public VehicleId? VehicleId { get; private set; }</c>, <c>public VehicleId? Truck { get; private set; }</c>,
 ///     <c>public PistolId PistolId { get; private set; }</c> — where a reference to either is one
-///     <c>public BelongsTo&lt;Vehicle&gt;? Vehicle { get; private set; }</c>: an error. RASK196 — an entity holds another
+///     <c>public References&lt;Vehicle&gt;? Vehicle { get; private set; }</c>: an error. RASK196 — an entity holds another
 ///     aggregate's plain key by hand (<c>public int DriverId</c>), the aggregate found by its name or by the relationship
 ///     <c>Configure</c> writes out: a suggestion.
 /// </summary>
@@ -27,7 +27,7 @@ namespace Rask.Batteries.Generators.Analyzers;
 ///     <para>
 ///         Neither is reported for the row's own id, a part of a key of several columns, a computed or <c>[NotMapped]</c>
 ///         property, the tenant's (<c>IBelongsTo&lt;Tenant&gt;</c>), a child's way back to the root holding it, or an
-///         aggregate's id of a child it holds itself — what RASK194 refuses a <c>BelongsTo</c> for. Both carry what the
+///         aggregate's id of a child it holds itself — what RASK194 refuses a <c>References</c> for. Both carry what the
 ///         quick-fix needs — the reference's name and the aggregate — only where the move is no migration and leaves the
 ///         read face as it was: an id named <c>{X}Id</c>, whose reference <c>X</c> is mapped to the same column, and a
 ///         free name for it.
@@ -48,12 +48,12 @@ public sealed class HeldReferenceAnalyzer : DiagnosticAnalyzer
         "RASK269",
         "Another aggregate's or its child's typed id stored by hand",
         "'{0}.{1}' stores the id of the {6} '{2}' — store a reference to another aggregate, or to a child of one, as "
-        + "BelongsTo<{2}>: declare 'public {3} {4} {{ get; private set; }}'{5}",
+        + "References<{2}>: declare 'public {3} {4} {{ get; private set; }}'{5}",
         DiagnosticHelp.Category,
         DiagnosticSeverity.Error,
         isEnabledByDefault: true,
         description: "Every reference an aggregate or one of its children stores to another aggregate, or to a child of "
-                     + "another aggregate, is a BelongsTo<X>, never X's typed id: public BelongsTo<X>? X { get; private set; } "
+                     + "another aggregate, is a References<X>, never X's typed id: public References<X>? X { get; private set; } "
                      + "is mapped to the column XId "
                      + "— the same name, type and constraint a hand-written XId had, so the move is no migration — as a "
                      + "relationship that never cascades, read through the read face (Include(x => x.X)), compared in a query "
@@ -70,7 +70,7 @@ public sealed class HeldReferenceAnalyzer : DiagnosticAnalyzer
         DiagnosticSeverity.Info,
         isEnabledByDefault: true,
         description: "An id of another aggregate, written by hand, is a reference no one can read but by hand. "
-                     + "public BelongsTo<X>? X { get; private set; } is mapped to the same column — same name, type and "
+                     + "public References<X>? X { get; private set; } is mapped to the same column — same name, type and "
                      + "constraint, so the move is no migration — as a relationship that never cascades, with no "
                      + "HasOne/WithMany/HasForeignKey to write; the X is read through its read face: Include(x => x.X). "
                      + "A hand-written X navigation beside the id goes too.",
@@ -84,7 +84,7 @@ public sealed class HeldReferenceAnalyzer : DiagnosticAnalyzer
         context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
         context.RegisterCompilationStartAction(static start =>
         {
-            if (start.Compilation.GetTypeByMetadataName(BelongsToShape.MetadataName) is null)
+            if (start.Compilation.GetTypeByMetadataName(ReferencesShape.MetadataName) is null)
             {
                 return;
             }
@@ -136,8 +136,8 @@ public sealed class HeldReferenceAnalyzer : DiagnosticAnalyzer
         PropertyDeclarationSyntax declaration, INamedTypeSymbol target)
     {
         var suffixed = EndsInKeySuffix(property);
-        var navigation = suffixed ? property.Name.Substring(0, property.Name.Length - BelongsToShape.KeySuffix.Length) : property.Name;
-        var type = "BelongsTo<" + target.Name + ">" + (NullableShape.IsNullable(property.Type) ? "?" : "");
+        var navigation = suffixed ? property.Name.Substring(0, property.Name.Length - ReferencesShape.KeySuffix.Length) : property.Name;
+        var type = "References<" + target.Name + ">" + (NullableShape.IsNullable(property.Type) ? "?" : "");
         var properties = suffixed && HasFreeName(entity, target, property)
             ? ImmutableDictionary<string, string?>.Empty.Add(NavigationProperty, navigation).Add(TargetProperty, MetadataName(target))
             : ImmutableDictionary<string, string?>.Empty;
@@ -154,7 +154,7 @@ public sealed class HeldReferenceAnalyzer : DiagnosticAnalyzer
     private static bool IsStored(IPropertySymbol property, PropertyDeclarationSyntax declaration) =>
         property is { IsStatic: false, IsIndexer: false, IsOverride: false, DeclaredAccessibility: Accessibility.Public } &&
         property.GetMethod is { DeclaredAccessibility: Accessibility.Public } &&
-        (property.SetMethod is not null || BelongsToShape.IsGetOnlyAuto(declaration)) &&
+        (property.SetMethod is not null || ReferencesShape.IsGetOnlyAuto(declaration)) &&
         !string.Equals(property.Name, AggregateShape.TenantColumn, StringComparison.Ordinal) &&
         !property.GetAttributes().Any(static a => string.Equals(a.AttributeClass?.ToDisplayString(), NotMappedAttribute, StringComparison.Ordinal));
 
@@ -169,7 +169,7 @@ public sealed class HeldReferenceAnalyzer : DiagnosticAnalyzer
         !string.Equals(property.Name, AggregateShape.TenantColumn, StringComparison.Ordinal);
 
     private static bool EndsInKeySuffix(IPropertySymbol property) =>
-        property.Name.Length > BelongsToShape.KeySuffix.Length && property.Name.EndsWith(BelongsToShape.KeySuffix, StringComparison.Ordinal);
+        property.Name.Length > ReferencesShape.KeySuffix.Length && property.Name.EndsWith(ReferencesShape.KeySuffix, StringComparison.Ordinal);
 
     // The aggregate a plain key names, as the read face would settle it: Configure, then its name. A typed id is RASK269's,
     // to a child of another aggregate too; a plain key names only an aggregate here, a child's name being no convention.
@@ -177,7 +177,7 @@ public sealed class HeldReferenceAnalyzer : DiagnosticAnalyzer
         INamedTypeSymbol entity, IPropertySymbol property, IReadOnlyList<ReadRelationship> configured, Aggregates aggregates)
     {
         var key = NullableShape.Underlying(property.Type);
-        var navigation = property.Name.Substring(0, property.Name.Length - BelongsToShape.KeySuffix.Length);
+        var navigation = property.Name.Substring(0, property.Name.Length - ReferencesShape.KeySuffix.Length);
 
         var stated = configured.FirstOrDefault(r =>
             r.Navigation is null && r.ForeignKeys.Count == 1 && string.Equals(r.ForeignKeys[0], property.Name, StringComparison.Ordinal));
@@ -194,17 +194,17 @@ public sealed class HeldReferenceAnalyzer : DiagnosticAnalyzer
         return aggregates.ByName(navigation) is { } named && SameKey(named, key) && !IsOwnId(entity, named, navigation) ? named : null;
     }
 
-    // A target a BelongsTo may name from here (RASK194): not the tenant (IBelongsTo<Tenant> keeps that), not the root
+    // A target a References may name from here (RASK194): not the tenant (IBelongsTo<Tenant> keeps that), not the root
     // holding this row, and not a child this row holds itself — each reaches the other already.
     private static bool MayName(INamedTypeSymbol entity, INamedTypeSymbol target) =>
         !target.AllInterfaces.Any(static i => string.Equals(i.Name, "ITenant", StringComparison.Ordinal)) &&
-        !BelongsToShape.HoldsAsChild(target, entity) &&
-        (AggregateShape.IsAggregate(target) || !BelongsToShape.HoldsAsChild(entity, target));
+        !ReferencesShape.HoldsAsChild(target, entity) &&
+        (AggregateShape.IsAggregate(target) || !ReferencesShape.HoldsAsChild(entity, target));
 
     // A member of the reference's name is only the hand-written navigation to the same aggregate, which the move replaces.
     private static bool HasFreeName(INamedTypeSymbol entity, INamedTypeSymbol target, IPropertySymbol property)
     {
-        var navigation = property.Name.Substring(0, property.Name.Length - BelongsToShape.KeySuffix.Length);
+        var navigation = property.Name.Substring(0, property.Name.Length - ReferencesShape.KeySuffix.Length);
         return entity.GetMembers(navigation).All(m =>
             m is IPropertySymbol held && SymbolEqualityComparer.Default.Equals(NullableShape.Underlying(held.Type), target));
     }

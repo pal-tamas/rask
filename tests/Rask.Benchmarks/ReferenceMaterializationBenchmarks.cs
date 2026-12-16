@@ -6,7 +6,7 @@ using Rask.Data;
 namespace Rask.Benchmarks;
 
 // What a reference to another aggregate costs per row, held by hand (`VehicleId? VehicleId`, the shape an app moves from)
-// and as a BelongsTo (its column read and written through the entity's indexer): a list page's untracked read, and a
+// and as a References (its column read and written through the entity's indexer): a list page's untracked read, and a
 // tracked read saved with nothing changed — the change detection every save runs over the rows it holds.
 [MemoryDiagnoser]
 public class ReferenceMaterializationBenchmarks
@@ -44,7 +44,7 @@ public class ReferenceMaterializationBenchmarks
     }
 
     [Benchmark]
-    public int LoadBelongsTo()
+    public int LoadReferences()
     {
         using var db = new HaulContext(_options);
         return db.Set<Haul>().AsNoTracking().ToList().Count;
@@ -59,7 +59,7 @@ public class ReferenceMaterializationBenchmarks
     }
 
     [Benchmark]
-    public int SaveUnchangedBelongsTo()
+    public int SaveUnchangedReferences()
     {
         using var db = new HaulContext(_options);
         db.Set<Haul>().ToList();
@@ -80,7 +80,7 @@ public sealed class HandHaul : Aggregate<Guid>
 {
     private HandHaul() { }
 
-#pragma warning disable RASK269 // the hand-held id is the baseline the BelongsTo is measured against
+#pragma warning disable RASK269 // the hand-held id is the baseline the References is measured against
     public TruckId? TruckId { get; private set; }
 #pragma warning restore RASK269
 
@@ -91,7 +91,7 @@ public sealed class Haul : Aggregate<Guid>
 {
     private Haul() { }
 
-    public BelongsTo<Truck>? Truck { get; private set; }
+    public References<Truck>? Truck { get; private set; }
 
     public static Haul Of(TruckId truck) => new() { Truck = truck };
 }

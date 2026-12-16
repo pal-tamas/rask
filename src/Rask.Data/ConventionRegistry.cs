@@ -121,7 +121,7 @@ public static class ConventionRegistry
     }
 
     /// <summary>
-    ///     Records a <see cref="BelongsTo{TTarget}" /> property: <paramref name="property" /> on
+    ///     Records a <see cref="References{TTarget}" /> property: <paramref name="property" /> on
     ///     <typeparamref name="TEntity" />, mapped as the column <c>{property}Id</c> of <typeparamref name="TKey" /> and the
     ///     relationship to <typeparamref name="TTarget" />'s key. Called by generated code.
     /// </summary>
@@ -133,25 +133,25 @@ public static class ConventionRegistry
     /// <param name="read">Reads the reference.</param>
     /// <param name="write">Writes it, through its setter whatever its access.</param>
     [EditorBrowsable(EditorBrowsableState.Never)]
-    public static void DeclareBelongsTo<
+    public static void DeclareReferences<
         [DynamicallyAccessedMembers(DataTrimming.Entity)] TEntity,
         [DynamicallyAccessedMembers(DataTrimming.Entity)] TTarget,
         [DynamicallyAccessedMembers(DataTrimming.Entity)] TKey>(
         string property,
         bool optional,
-        Func<TEntity, BelongsTo<TTarget>?> read,
-        Action<TEntity, BelongsTo<TTarget>?> write)
+        Func<TEntity, References<TTarget>?> read,
+        Action<TEntity, References<TTarget>?> write)
         where TEntity : class
         where TTarget : class, IEntity
     {
         ArgumentException.ThrowIfNullOrEmpty(property);
         ArgumentNullException.ThrowIfNull(read);
         ArgumentNullException.ThrowIfNull(write);
-        BelongsToRelationships.Declare<TEntity, TTarget, TKey>(property, optional, read, write);
+        ReferencesRelationships.Declare<TEntity, TTarget, TKey>(property, optional, read, write);
     }
 
     /// <summary>
-    ///     Records a computed <see cref="BelongsTo{TTarget}" /> — an expression-bodied getter,
+    ///     Records a computed <see cref="References{TTarget}" /> — an expression-bodied getter,
     ///     <c>Pistol =&gt; ModifiedPistol ?? OriginalPistol</c>: <paramref name="property" /> on <typeparamref name="TEntity" />,
     ///     mapped as the stored computed column <c>{property}Id</c> of <typeparamref name="TKey" />, which the database computes
     ///     as <paramref name="value" /> says. Called by generated code.
@@ -160,7 +160,7 @@ public static class ConventionRegistry
     /// <typeparam name="TTarget">The aggregate, or the child of one, referred to.</typeparam>
     /// <typeparam name="TKey">The column's type: the aggregate's key, nullable when the getter is.</typeparam>
     /// <param name="property">The getter's name — <c>Pistol</c>.</param>
-    /// <param name="optional">Whether the getter may name no row: <c>BelongsTo&lt;Pistol&gt;?</c>.</param>
+    /// <param name="optional">Whether the getter may name no row: <c>References&lt;Pistol&gt;?</c>.</param>
     /// <param name="read">Reads the getter.</param>
     /// <param name="value">The getter's body, as an expression of the row.</param>
     [EditorBrowsable(EditorBrowsableState.Never)]
@@ -170,8 +170,8 @@ public static class ConventionRegistry
         [DynamicallyAccessedMembers(DataTrimming.Entity)] TKey>(
         string property,
         bool optional,
-        Func<TEntity, BelongsTo<TTarget>?> read,
-        System.Linq.Expressions.Expression<Func<TEntity, BelongsTo<TTarget>?>> value)
+        Func<TEntity, References<TTarget>?> read,
+        System.Linq.Expressions.Expression<Func<TEntity, References<TTarget>?>> value)
         where TEntity : class
         where TTarget : class, IEntity
     {

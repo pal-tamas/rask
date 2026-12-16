@@ -1,8 +1,8 @@
 namespace Rask.Data;
 
 /// <summary>
-///     A <see cref="BelongsTo{TTarget}" /> of any target, read for the id it holds — what its column holds
-///     (<see cref="BelongsToKeys.AsStored" />).
+///     A <see cref="References{TTarget}" /> of any target, read for the id it holds — what its column holds
+///     (<see cref="ReferencesKeys.AsStored" />).
 /// </summary>
 internal interface IHeldReference
 {

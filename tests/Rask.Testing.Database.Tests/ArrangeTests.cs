@@ -60,7 +60,7 @@ public sealed class ArrangeTests
         await berth.Save(cancellationToken: Ct);
 
         var changed = await database.Arrange<Berth>(b => b.Id == berth.Id,
-            set => set.SetProperty<BelongsTo<WharfOperator>?>(b => b.Operator, runner), Ct);
+            set => set.SetProperty<References<WharfOperator>?>(b => b.Operator, runner), Ct);
 
         await using var fresh = database.Factory.CreateDbContext();
         Assert.Equal(1, changed);

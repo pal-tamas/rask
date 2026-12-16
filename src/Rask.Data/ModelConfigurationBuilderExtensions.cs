@@ -70,7 +70,7 @@ public static class ModelConfigurationBuilderExtensions
     /// <param name="others">For every foreign key but a child's to its aggregate, which keeps Rask's own rule.</param>
     /// <returns>The same builder.</returns>
     /// <remarks>
-    ///     Without it a <c>BelongsTo</c> refuses the delete of the row it names as <c>NoAction</c>; <c>Restrict</c> refuses it
+    ///     Without it a <c>References</c> refuses the delete of the row it names as <c>NoAction</c>; <c>Restrict</c> refuses it
     ///     the same way, with the same sentence. An <c>OnDelete</c> in an entity's own <c>Configure</c> wins.
     /// </remarks>
     public static ModelConfigurationBuilder DeleteBehavior(this ModelConfigurationBuilder configurationBuilder, DeleteBehavior others)

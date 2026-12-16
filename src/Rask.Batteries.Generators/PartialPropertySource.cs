@@ -9,7 +9,7 @@ using Rask.Generators.Shared;
 namespace Rask.Batteries.Generators;
 
 /// <summary>
-///     Writes the half of a partial property Rask completes — a <c>BelongsTo</c>'s key — into the types the declaration
+///     Writes the half of a partial property Rask completes — a <c>References</c>'s key — into the types the declaration
 ///     sits in: the namespace, each containing type re-opened as <c>partial</c>, the declaration's own access.
 /// </summary>
 internal static class PartialPropertySource

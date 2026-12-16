@@ -35,7 +35,7 @@ public sealed class ExclusiveKeyAnalyzerTests
         {
             private Chip() { }
             public ChipCode Code { get; private set; } = null!;
-            public BelongsTo<Vehicle> Vehicle { get; private set; }
+            public References<Vehicle> Vehicle { get; private set; }
             public bool Active { get; private set; }
             {{member}}
         }

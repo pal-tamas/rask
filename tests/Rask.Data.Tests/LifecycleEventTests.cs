@@ -129,7 +129,7 @@ public sealed class LifecycleEventTests : IDisposable
     }
 
     [Fact]
-    public async Task A_BelongsTo_changed_is_named_as_the_rules_name_it_and_carries_no_old_value()
+    public async Task A_References_changed_is_named_as_the_rules_name_it_and_carries_no_old_value()
     {
         await using var database = await Start();
         var filed = LedgerReturn.Named("Q3");

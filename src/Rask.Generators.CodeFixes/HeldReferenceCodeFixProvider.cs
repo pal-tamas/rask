@@ -11,7 +11,7 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Rask.Generators.CodeFixes;
 
 // Quick-fix for RASK269 (another aggregate's or its child's typed id stored by hand, an error) and RASK196 (its plain key, a suggestion). `public VehicleId? VehicleId { get; private set; }` becomes
-// `public BelongsTo<Vehicle>? Vehicle { get; private set; }` — optional when the id was nullable, required when it was not —
+// `public References<Vehicle>? Vehicle { get; private set; }` — optional when the id was nullable, required when it was not —
 // and every use of the id across the solution follows (HeldReferencePlan): `VehicleId = id` is `Vehicle = id`, a read is
 // `Vehicle?.Id`, a comparison `Vehicle == id`, an index or a column name is the reference's, and the hand-written
 // `HasOne<Vehicle>().WithMany().HasForeignKey(…)` goes — or becomes `Reference(f => f.Vehicle)` where it says more than
@@ -28,7 +28,7 @@ public sealed class HeldReferenceCodeFixProvider : CodeFixProvider
     private const string NavigationProperty = "Navigation";
     private const string TargetProperty = "Target";
 
-    private const string Title = "Declare the reference as a BelongsTo";
+    private const string Title = "Declare the reference as a References";
 
     public override ImmutableArray<string> FixableDiagnosticIds { get; } = ["RASK269", "RASK196"];
 
@@ -47,7 +47,7 @@ public sealed class HeldReferenceCodeFixProvider : CodeFixProvider
         }
 
         context.RegisterCodeFix(
-            CodeAction.Create(Title, ct => FixAsync(context.Document, node, navigation, target, ct), diagnostic.Id + "_BelongsTo"),
+            CodeAction.Create(Title, ct => FixAsync(context.Document, node, navigation, target, ct), diagnostic.Id + "_References"),
             diagnostic);
     }
 

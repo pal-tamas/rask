@@ -34,7 +34,7 @@ public class DraftMappingGeneratorTests
                 public PlateNumber Plate { get; private set; } = null!;
                 public int Axles { get; private set; }
                 public string? Note { get; private set; }
-                public BelongsTo<Depot>? Depot { get; private set; }
+                public References<Depot>? Depot { get; private set; }
                 public HasMany<Wheel> Wheels { get; } = [];
                 public string Shown => Note + "!";
 
@@ -86,7 +86,7 @@ public class DraftMappingGeneratorTests
     }
 
     [Fact]
-    public void A_BelongsTo_is_given_as_the_id_it_holds_and_children_as_rows_of_the_generated_row_type()
+    public void A_References_is_given_as_the_id_it_holds_and_children_as_rows_of_the_generated_row_type()
     {
         var run = Run(Fleet(CreateOpener, GoodDraft));
 
@@ -339,6 +339,6 @@ public class DraftMappingGeneratorTests
     private static GeneratorRun Run(string source) =>
         GeneratorHarness.Run(
             source,
-            [new OperationGenerator(), new BelongsToGenerator(), new ValueObjectFactoryGenerator()],
+            [new OperationGenerator(), new ReferencesGenerator(), new ValueObjectFactoryGenerator()],
             "Rask.Data", "Rask.Wire", "Rask.Cqrs", "Rask.Core", "Microsoft.EntityFrameworkCore", "Microsoft.EntityFrameworkCore.Relational");
 }

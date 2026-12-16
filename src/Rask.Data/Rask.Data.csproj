@@ -93,7 +93,7 @@
     <!-- A list's page (ModelQuery.Window) is written as SQL on each server database offline: its order made total by the key. -->
     <InternalsVisibleTo Include="Rask.Providers.E2E.Tests"/>
     <InternalsVisibleTo Include="Rask.Auth.Tests"/>
-    <!-- A test's Arrange sets a BelongsTo as its column, as UpdateWhere does (BelongsToSetters). -->
+    <!-- A test's Arrange sets a References as its column, as UpdateWhere does (ReferencesSetters). -->
     <InternalsVisibleTo Include="Rask.Testing.Data"/>
     <!-- A stored file records its tenant in the column type the app's tenant-scoped tables use
          (TenantColumnFollowers), which is model plumbing no app should have to name. -->

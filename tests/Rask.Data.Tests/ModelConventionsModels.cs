@@ -31,7 +31,7 @@ public sealed class InitializedCrate : Aggregate<Guid>
 
     public int Slots { get; private set; } = 12;
 
-    public BelongsTo<Trolley> Trolley { get; private set; }
+    public References<Trolley> Trolley { get; private set; }
 
     public new void Delete() => base.Delete();
 }
@@ -47,7 +47,7 @@ public sealed class ConfiguredCrate : Aggregate<Guid>
 
     public int Slots { get; private set; }
 
-    public BelongsTo<Trolley> Trolley { get; private set; }
+    public References<Trolley> Trolley { get; private set; }
 
 #pragma warning disable RASK177 // the hand-written SQL the initializer is compared with
     public static void Configure(EntityTypeBuilder<ConfiguredCrate> builder) =>

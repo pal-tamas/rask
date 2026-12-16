@@ -29,8 +29,8 @@ internal abstract class DeclaredProjection(Type eventType, string[] watched)
 
     private static bool Changed(EntityEntry entry, string name)
     {
-        // A BelongsTo is watched through its column: Vehicle is VehicleId.
-        name = BelongsToColumns.ColumnOf(entry.Metadata.ClrType, name) ?? name;
+        // A References is watched through its column: Vehicle is VehicleId.
+        name = ReferencesColumns.ColumnOf(entry.Metadata.ClrType, name) ?? name;
         if (entry.Metadata.FindProperty(name) is { } property)
         {
             var value = entry.Property(property);

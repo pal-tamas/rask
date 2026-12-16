@@ -36,8 +36,8 @@ public class ImpliedTypedIdPipelineTests
                 public void Update(UpdateRequest r) => base.Update(r);
 
                 public decimal Litres { get; private set; }
-                public BelongsTo<Vehicle>? Vehicle { get; private set; }
-                public BelongsTo<Vehicle> Tanker { get; private set; }
+                public References<Vehicle>? Vehicle { get; private set; }
+                public References<Vehicle> Tanker { get; private set; }
                 public HasMany<Reading> Readings { get; } = [];
 
                 public void Move(VehicleId? vehicle) => Vehicle = vehicle;
@@ -57,7 +57,7 @@ public class ImpliedTypedIdPipelineTests
         GeneratorHarness.Run(
             source,
             [
-                new Rask.Generators.TypedIdGenerator(), new BelongsToGenerator(), new ModelInputGenerator(),
+                new Rask.Generators.TypedIdGenerator(), new ReferencesGenerator(), new ModelInputGenerator(),
                 new ModelRegistryGenerator(), new ReadModelGenerator(), new OperationGenerator(), new ValueObjectFactoryGenerator(),
             ],
             "Rask.Data", "Rask.Wire", "Rask.Cqrs", "Rask.Core", "Microsoft.EntityFrameworkCore", "Microsoft.EntityFrameworkCore.Relational");
@@ -81,7 +81,7 @@ public class ImpliedTypedIdPipelineTests
     {
         var run = RunData(Fleet);
 
-        var registration = run.GeneratedSource("Fleet.Pumps.Fueling.BelongsTo");
+        var registration = run.GeneratedSource("Fleet.Pumps.Fueling.References");
 
         Assert.Contains("global::Fleet.Pumps.Fueling, global::Fleet.Garage.Vehicle, global::Fleet.Garage.VehicleId?>", registration, StringComparison.Ordinal);
         Assert.Contains("global::Fleet.Pumps.Fueling, global::Fleet.Garage.Vehicle, global::Fleet.Garage.VehicleId>", registration, StringComparison.Ordinal);
@@ -123,7 +123,7 @@ public class ImpliedTypedIdPipelineTests
 
                     public static System.Threading.Tasks.Task<Card> Create(CreateRequest r) => Create<Card>(r);
 
-                    public BelongsTo<Fleet.Stations.Station>? Home { get; private set; }
+                    public References<Fleet.Stations.Station>? Home { get; private set; }
                     public HasMany<Swipe> Swipes { get; } = [];
 
                     public bool HomeIs(StationId station) => Home == station;
@@ -144,7 +144,7 @@ public class ImpliedTypedIdPipelineTests
         Assert.DoesNotContain(run.Diagnostics, static d => d.Severity == Microsoft.CodeAnalysis.DiagnosticSeverity.Error || d.Id is "RASK073");
         Assert.Contains("ValueConverter<global::Fleet.Stations.StationId, global::System.Guid>", run.GeneratedSource("__RaskModelRegistry"), StringComparison.Ordinal);
         Assert.Contains("global::Fleet.Cards.Card, global::Fleet.Stations.Station, global::Fleet.Stations.StationId?>",
-            run.GeneratedSource("Fleet.Cards.Card.BelongsTo"), StringComparison.Ordinal);
+            run.GeneratedSource("Fleet.Cards.Card.References"), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -201,7 +201,7 @@ public class ImpliedTypedIdPipelineTests
         var run = GeneratorHarness.Run(
             src,
             [
-                new Rask.Generators.TypedIdGenerator(), new BelongsToGenerator(), new ModelInputGenerator(), new ModelRegistryGenerator(),
+                new Rask.Generators.TypedIdGenerator(), new ReferencesGenerator(), new ModelInputGenerator(), new ModelRegistryGenerator(),
                 new ReadModelGenerator(), new OperationGenerator(), new ValueObjectFactoryGenerator(), new CurrentRowsGenerator(),
             ],
             "Rask.Data", "Rask.Wire", "Rask.Cqrs", "Rask.Core", "Microsoft.EntityFrameworkCore", "Microsoft.EntityFrameworkCore.Relational");

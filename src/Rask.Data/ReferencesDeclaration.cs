@@ -4,12 +4,12 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 namespace Rask.Data;
 
 /// <summary>
-///     One <see cref="BelongsTo{TTarget}" /> property, as generated code declared it: the entity holding it, its name, the
+///     One <see cref="References{TTarget}" /> property, as generated code declared it: the entity holding it, its name, the
 ///     column it is mapped to (<c>VehicleId</c>, of the referenced aggregate's key type) and how that column's value is read
 ///     off the reference and written back into it — or one computed reference, an expression-bodied getter whose column the
 ///     database computes from <see cref="Value" /> and nothing writes.
 /// </summary>
-internal sealed class BelongsToDeclaration(
+internal sealed class ReferencesDeclaration(
     Type entity,
     Type aggregate,
     Type key,

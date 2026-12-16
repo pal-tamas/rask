@@ -20,7 +20,7 @@ public sealed class Hull : Aggregate<Guid>
 {
     private Hull() { }
 
-    public BelongsTo<Slipway>? On { get; private set; }
+    public References<Slipway>? On { get; private set; }
 
     public static Hull Laid(Slipway slipway) => new() { On = slipway };
 
@@ -34,7 +34,7 @@ public sealed class Winch : Aggregate<Guid>
 {
     private Winch() { }
 
-    public BelongsTo<Slipway>? At { get; private set; }
+    public References<Slipway>? At { get; private set; }
 
     public static Winch Bolted(Slipway slipway) => new() { At = slipway };
 

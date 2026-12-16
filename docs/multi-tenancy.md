@@ -242,11 +242,11 @@ of a fueling — is that tenant's too, and says so like any other: `IBelongsTo<T
 ```csharp
 public sealed class Distribution : Aggregate<DistributionId>, IBelongsTo<Tenant>
 {
-    public BelongsTo<Supply> Supply { get; private set; }
+    public References<Supply> Supply { get; private set; }
 }
 ```
 
-An aggregate that names a tenant-owned aggregate — by its typed id or a `BelongsTo<T>` — and does not say
+An aggregate that names a tenant-owned aggregate — by its typed id or a `References<T>` — and does not say
 `IBelongsTo<Tenant>` itself is [RASK238](diagnostics.md#rask238), an error: unmarked, it would be shared by every
 tenant while pointing at one tenant's row. The save checks the reference as [any other](#a-reference-names-a-row-of-the-same-tenant).
 

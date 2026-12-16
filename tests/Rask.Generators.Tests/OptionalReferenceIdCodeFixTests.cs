@@ -17,11 +17,11 @@ public class OptionalReferenceIdCodeFixTests
         public sealed class Vehicle : Aggregate<VehicleId>;
         public sealed class Fueling : Aggregate<Guid>
         {
-            public BelongsTo<Vehicle>? Vehicle { get; private set; }
+            public References<Vehicle>? Vehicle { get; private set; }
         }
         public static class VehicleReferences
         {
-            extension(BelongsTo<Vehicle>? reference)
+            extension(References<Vehicle>? reference)
             {
                 public VehicleId Id => (VehicleId)reference!.Value.Key!;
             }

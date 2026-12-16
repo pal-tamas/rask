@@ -74,7 +74,7 @@ namespace Rask.Data.Tests.Shapes.CodeTabled
     {
         private TabledTopUp() { } // EF materialization
 
-        public BelongsTo<FuelTypeRow> FuelType { get; private set; }
+        public References<FuelTypeRow> FuelType { get; private set; }
 
         public string? Correction { get; private set; }
 

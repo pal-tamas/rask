@@ -28,8 +28,8 @@ public sealed class Order : Aggregate<OrderId>
     public OrderNumber Number { get; private set; }                  // OrderNumber says Unique: no two orders share it; a step changes it: private set
     public OrderStatus Status { get; private set; }
     public TrackingNumber? Tracking { get; private set; }
-    public BelongsTo<Customer> Customer { get; private set; }        // another aggregate: its id, nothing more
-    public BelongsTo<Courier>? Courier { get; private set; }         // optional
+    public References<Customer> Customer { get; private set; }        // another aggregate: its id, nothing more
+    public References<Courier>? Courier { get; private set; }         // optional
     public HasMany<OrderLine> Lines { get; } = [];                   // children: loaded and saved with the order
 
     public static Task<Order> Create(OrderNumber number, CustomerId customer) =>         // the opener IS the entry: Order.Create(…)
@@ -91,7 +91,7 @@ public sealed class OrderLine : Entity<Guid>
 **State.** Every property is a [value object](domain.md#value-objects) carrying its own rule, a typed id, a `bool` or an
 enum. `{ get; private set; }` is what a step of the type changes; `{ get; }` is what nothing changes once built — a
 `HasMany<X> Xs { get; } = []`, or the fields of a data-shaped aggregate that only its
-[mapped `Create`](domain.md#create-and-update-from-a-draft) sets. A [`BelongsTo<X>`](domain.md#another-aggregate-belongsto)
+[mapped `Create`](domain.md#create-and-update-from-a-draft) sets. A [`References<X>`](domain.md#another-aggregate-references)
 is set from `X = xId` or `X = x`, read back as `X?.Id`, and never loads the other aggregate. No `partial`, no
 constructor, no `= null!`: the build says so for each ([RASK107](diagnostics.md#rask107),
 [RASK150](diagnostics.md#rask150)).

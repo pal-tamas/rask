@@ -32,7 +32,7 @@ public sealed class BerthWatch : Aggregate<Guid>
     private BerthWatch() { } // EF materialization
 
     [Title]
-    public BelongsTo<WatchCrew> Crew { get; private set; }
+    public References<WatchCrew> Crew { get; private set; }
 
     public string Berth { get; private set; } = "";
 
@@ -73,7 +73,7 @@ public sealed class BerthWatchDbContext(DbContextOptions<BerthWatchDbContext> op
 }
 
 /// <summary>
-///     The row an exclusive range's refusal names, on every provider: a <c>[Title] BelongsTo&lt;X&gt;</c> names it by the
+///     The row an exclusive range's refusal names, on every provider: a <c>[Title] References&lt;X&gt;</c> names it by the
 ///     row it points at — "This period overlaps North Crew, …" — read once by its key, an archived crew too; and a refusal
 ///     whose title row cannot be read (a crew the context's filter hides) names the row by its type instead, with no exception.
 /// </summary>

@@ -16,7 +16,7 @@ namespace Rask.Values;
 /// </summary>
 /// <remarks>
 ///     <para>
-///         A column holds the id, in the column a <c>BelongsTo</c> of the same name has — <c>fuel_type_id</c> — with its
+///         A column holds the id, in the column a <c>References</c> of the same name has — <c>fuel_type_id</c> — with its
 ///         index, so a reference to a table of these rows becomes one with no column changed: the migration drops the
 ///         foreign key, and the table once nothing else needs it. Everything else is <see cref="Code{TValue}" />'s.
 ///     </para>

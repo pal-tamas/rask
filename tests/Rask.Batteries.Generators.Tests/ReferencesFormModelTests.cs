@@ -1,9 +1,9 @@
 namespace Rask.Batteries.Generators.Tests;
 
 /// <summary>
-///     An aggregate holding <c>public BelongsTo&lt;Vehicle&gt;? Vehicle { get; private set; }</c> beside the generated writes.
+///     An aggregate holding <c>public References&lt;Vehicle&gt;? Vehicle { get; private set; }</c> beside the generated writes.
 /// </summary>
-public class BelongsToFormModelTests
+public class ReferencesFormModelTests
 {
     private const string Source = """
         using System;
@@ -30,16 +30,16 @@ public class BelongsToFormModelTests
             public decimal Litres { get; private set; }
 
             [Display(Name = "Jármű")]
-            public BelongsTo<Vehicle> Vehicle { get; private set; }
+            public References<Vehicle> Vehicle { get; private set; }
 
-            public BelongsTo<Driver>? FilledBy { get; private set; }
+            public References<Driver>? FilledBy { get; private set; }
         }
         """;
 
     private static GeneratorRun Run() =>
         GeneratorHarness.Run(
             Source,
-            [new BelongsToGenerator(), new ModelInputGenerator(), new ModelRegistryGenerator(), new ReadModelGenerator()],
+            [new ReferencesGenerator(), new ModelInputGenerator(), new ModelRegistryGenerator(), new ReadModelGenerator()],
             "Rask.Data",
             "Rask.Cqrs",
             "Microsoft.EntityFrameworkCore");
@@ -52,7 +52,7 @@ public class BelongsToFormModelTests
         var refused = run.Diagnostics.Where(static d => d.Id == "RASK194");
 
         Assert.Empty(refused);
-        Assert.True(run.HasGeneratedSource("Fleet.Fueling.BelongsTo"));
+        Assert.True(run.HasGeneratedSource("Fleet.Fueling.References"));
     }
 
     [Fact]

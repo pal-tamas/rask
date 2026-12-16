@@ -24,18 +24,18 @@ public sealed class Tapline : Aggregate<TaplineId>
 }
 
 /// <summary>
-///     A draw, every rule of its model over a <see cref="BelongsTo{TAggregate}" />: numbered at its tapline, a merged one not
+///     A draw, every rule of its model over a <see cref="References{TAggregate}" />: numbered at its tapline, a merged one not
 ///     counted, a top-up taking its fill's number; an index over the tapline carrying the fill and leaving the merged out.
 /// </summary>
 public sealed class Draw : Aggregate<DrawId>
 {
     private Draw() { } // EF materialization
 
-    public BelongsTo<Tapline>? Tapline { get; private set; }
+    public References<Tapline>? Tapline { get; private set; }
 
-    public BelongsTo<Draw>? Fill { get; private set; }
+    public References<Draw>? Fill { get; private set; }
 
-    public BelongsTo<Draw>? MergedInto { get; private set; }
+    public References<Draw>? MergedInto { get; private set; }
 
     public DateTime Moment { get; private set; }
 
@@ -67,7 +67,7 @@ public sealed class Draw : Aggregate<DrawId>
     public new void Delete() => base.Delete();
 }
 
-public sealed class BelongsToHelpersDbContext(DbContextOptions<BelongsToHelpersDbContext> options) : DbContext(options)
+public sealed class ReferencesHelpersDbContext(DbContextOptions<ReferencesHelpersDbContext> options) : DbContext(options)
 {
     public const string Schema = "rask_belongs_helpers";
 
@@ -87,10 +87,10 @@ public sealed class BelongsToHelpersDbContext(DbContextOptions<BelongsToHelpersD
 }
 
 /// <summary>
-///     Rask's model helpers handed a <see cref="BelongsTo{TAggregate}" /> on every provider: a covering index carries its
+///     Rask's model helpers handed a <see cref="References{TAggregate}" /> on every provider: a covering index carries its
 ///     column, a filtered index compares it, and a numbering is counted within it, skips by it and numbers a part by it.
 /// </summary>
-public abstract class BelongsToHelpersParityTests(ProviderLeg leg) : ParityTests<BelongsToHelpersDbContext>(leg)
+public abstract class ReferencesHelpersParityTests(ProviderLeg leg) : ParityTests<ReferencesHelpersDbContext>(leg)
 {
     [Fact]
     public async Task The_index_over_a_reference_covers_another_reference_s_column_and_filters_by_a_third()
@@ -199,7 +199,7 @@ public abstract class BelongsToHelpersParityTests(ProviderLeg leg) : ParityTests
         Assert.Equal(2, await db.Set<Draw>().CountAsync(d => d.Tapline == b.Id, Ct));
     }
 
-    private protected override BelongsToHelpersDbContext Open() => Leg.Open<BelongsToHelpersDbContext>(o => new BelongsToHelpersDbContext(o));
+    private protected override ReferencesHelpersDbContext Open() => Leg.Open<ReferencesHelpersDbContext>(o => new ReferencesHelpersDbContext(o));
 
     private async Task SaveAsync(Tapline[] taplines, params Draw[] draws)
     {
@@ -219,10 +219,10 @@ public abstract class BelongsToHelpersParityTests(ProviderLeg leg) : ParityTests
 
 // Db.Configure is process-wide (UpdateWhere), so the SQLite leg runs in a collection that runs alone, as the servers' do.
 [Collection(SqlServerCollection.Name)]
-public sealed class SqliteBelongsToHelpersParityTests() : BelongsToHelpersParityTests(ProviderLeg.Sqlite("belongs-helpers"));
+public sealed class SqliteReferencesHelpersParityTests() : ReferencesHelpersParityTests(ProviderLeg.Sqlite("belongs-helpers"));
 
 [Collection(SqlServerCollection.Name)]
-public sealed class SqlServerBelongsToHelpersParityTests() : BelongsToHelpersParityTests(ProviderLeg.SqlServer("rask_e2e_belongs_helpers"));
+public sealed class SqlServerReferencesHelpersParityTests() : ReferencesHelpersParityTests(ProviderLeg.SqlServer("rask_e2e_belongs_helpers"));
 
 [Collection(PostgresCollection.Name)]
-public sealed class PostgresBelongsToHelpersParityTests() : BelongsToHelpersParityTests(ProviderLeg.Postgres(BelongsToHelpersDbContext.Schema));
+public sealed class PostgresReferencesHelpersParityTests() : ReferencesHelpersParityTests(ProviderLeg.Postgres(ReferencesHelpersDbContext.Schema));

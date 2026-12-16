@@ -76,6 +76,59 @@ internal static class CodeFixHarness
         return (await applied.ChangedSolution.GetDocument(document.Id)!.GetTextAsync()).ToString();
     }
 
+    // Fix all at SOLUTION scope over several documents — what the IDE's "Fix all occurrences in solution" runs — through the
+    // provider's own FixAllProvider; returns every document's text, in the order given.
+    public static async Task<string[]> ApplyAnalyzerFixAllInSolutionAsync(
+        DiagnosticAnalyzer analyzer, CodeFixProvider provider, string diagnosticId, string[] sources,
+        params string[] extraAssemblies)
+    {
+        var first = CreateDocument(sources[0], extraAssemblies);
+        var project = first.Project;
+        var ids = new List<DocumentId> { first.Id };
+        for (var i = 1; i < sources.Length; i++)
+        {
+            var added = project.AddDocument("Test" + i + ".cs", SourceText.From(sources[i]));
+            project = added.Project;
+            ids.Add(added.Id);
+        }
+
+        var compilation = (CSharpCompilation)(await project.GetCompilationAsync())!;
+        var diagnostics = (await compilation.WithAnalyzers([analyzer]).GetAnalyzerDiagnosticsAsync())
+            .Where(d => d.Id == diagnosticId).ToImmutableArray();
+        var document = project.GetDocument(ids[0])!;
+        var tree = await document.GetSyntaxTreeAsync();
+        var action = (await CollectActionsAsync(provider, document, diagnostics.First(d => d.Location.SourceTree == tree)))[0];
+        var context = new FixAllContext(
+            project, provider, FixAllScope.Solution, action.EquivalenceKey, [diagnosticId],
+            new PerDocumentDiagnostics(diagnostics), CancellationToken.None);
+
+        var fix = await provider.GetFixAllProvider()!.GetFixAsync(context);
+        var applied = (await fix!.GetOperationsAsync(CancellationToken.None)).OfType<ApplyChangesOperation>().Single();
+        var texts = new string[ids.Count];
+        for (var i = 0; i < ids.Count; i++)
+        {
+            texts[i] = (await applied.ChangedSolution.GetDocument(ids[i])!.GetTextAsync()).ToString();
+        }
+
+        return texts;
+    }
+
+    // Each document's own diagnostics, as an IDE hands them to a Fix all over a solution.
+    private sealed class PerDocumentDiagnostics(ImmutableArray<Diagnostic> diagnostics) : FixAllContext.DiagnosticProvider
+    {
+        public override async Task<IEnumerable<Diagnostic>> GetDocumentDiagnosticsAsync(Document document, CancellationToken cancellationToken)
+        {
+            var tree = await document.GetSyntaxTreeAsync(cancellationToken);
+            return diagnostics.Where(d => d.Location.SourceTree == tree).ToList();
+        }
+
+        public override Task<IEnumerable<Diagnostic>> GetProjectDiagnosticsAsync(Project project, CancellationToken cancellationToken) =>
+            Task.FromResult(Enumerable.Empty<Diagnostic>());
+
+        public override Task<IEnumerable<Diagnostic>> GetAllDiagnosticsAsync(Project project, CancellationToken cancellationToken) =>
+            Task.FromResult<IEnumerable<Diagnostic>>(diagnostics);
+    }
+
     // Applies the fix for a diagnostic the COMPILER reports — CS0117 on a name that was renamed, say.
     public static async Task<string> ApplyCompilerFixAsync(
         CodeFixProvider provider, string diagnosticId, string source, params string[] extraAssemblies)

@@ -41,10 +41,10 @@ Some diagnostics ship an **IDE quick-fix** (the lightbulb / `Ctrl`+`.`):
 | **RASK185** | moves the aggregate's load into the `Db.Transaction` block, as its first statement |
 | **RASK186** | calls the operation's generated entry: `Supply.Update(id, s => s.Change(d), version: v)` → `Supply.Change(id, v, d)` |
 | **RASK187** | calls the aggregate's own set write: `db.Pairings.Where(p => …).ExecuteDeleteAsync()` → `Pairing.DeleteWhere(p => …)`, `ExecuteUpdateAsync(s => …)` → `Pairing.UpdateWhere(p => …, s => …)` |
-| **RASK192** | deletes the line that says what Rask does anyway — `.ToTable("fuelings")`, `.HasColumnName("pistol_id")` (or the name the app's `ColumnNames(n => n.CamelCase)` gives), `.HasDatabaseName("ix_fuelings_created_at")`, `[Table("fuelings")]`, a `b.Reference(x => x.Pistol).OnDelete(DeleteBehavior.NoAction);` (statement and all), an `OnDelete`/`HasMaxLength`/`HasPrecision`/`IsRequired()`/`HasKey(x => x.Id)`/`ValueGeneratedNever()`/`IsConcurrencyToken()`/`HasConversion` equal to the default, a tenant's aggregate's `HasIndex(x => x.TenantId)`, a lone `HasIndex(x => x.Vehicle)` over a `BelongsTo` — and a statement left saying nothing with it; Fix all does a whole document, project or solution |
+| **RASK192** | deletes the line that says what Rask does anyway — `.ToTable("fuelings")`, `.HasColumnName("pistol_id")` (or the name the app's `ColumnNames(n => n.CamelCase)` gives), `.HasDatabaseName("ix_fuelings_created_at")`, `[Table("fuelings")]`, a `b.Reference(x => x.Pistol).OnDelete(DeleteBehavior.NoAction);` (statement and all), an `OnDelete`/`HasMaxLength`/`HasPrecision`/`IsRequired()`/`HasKey(x => x.Id)`/`ValueGeneratedNever()`/`IsConcurrencyToken()`/`HasConversion` equal to the default, a tenant's aggregate's `HasIndex(x => x.TenantId)`, a lone `HasIndex(x => x.Vehicle)` over a `References` — and a statement left saying nothing with it; Fix all does a whole document, project or solution |
 | **RASK193** | declares the children as one `HasMany<X>`: `private readonly List<Pistol> _pistols = []; public IReadOnlyList<Pistol> Pistols => _pistols;` → `public HasMany<Pistol> Pistols { get; } = [];`, and `_pistols.Add(p)` / `_pistols.AddRange(ps)` in the aggregate → `Pistols.Add(p)` / `Pistols.Add(ps)` |
-| **RASK194** | declares a `partial` or setter-less `BelongsTo` as `public BelongsTo<X>? X { get; private set; }` (Fix all supported) |
-| **RASK269**, **RASK196** | declares the reference as one `BelongsTo<X>`: `public VehicleId? VehicleId { get; private set; }` (and a hand-written `Vehicle` navigation beside it) → `public BelongsTo<Vehicle>? Vehicle { get; private set; }`, and every use follows — `Vehicle = id`, `x.Vehicle?.Id`, `Where(x => x.Vehicle == id)`, the index and column name the reference's, the `HasOne…HasForeignKey` line gone or `Reference(x => x.Vehicle).OnDelete(…)` (Fix all converts a whole app) |
+| **RASK194** | declares a `partial` or setter-less `References` as `public References<X>? X { get; private set; }` (Fix all supported) |
+| **RASK269**, **RASK196** | declares the reference as one `References<X>`: `public VehicleId? VehicleId { get; private set; }` (and a hand-written `Vehicle` navigation beside it) → `public References<Vehicle>? Vehicle { get; private set; }`, and every use follows — `Vehicle = id`, `x.Vehicle?.Id`, `Where(x => x.Vehicle == id)`, the index and column name the reference's, the `HasOne…HasForeignKey` line gone or `Reference(x => x.Vehicle).OnDelete(…)` (Fix all converts a whole app) |
 | **RASK199** | replaces a `= null!` (or `= default!`) by what is true: deleted on a Rask domain member (`public ChipValidity Valid { get; private set; }`); elsewhere *Make it 'required'* (`public required string Plate { get; init; }`), *Make it nullable* (`string?`), *Make it a positional record* (`public sealed record ExportRow(string Plate, string Company);`, every `new ExportRow { … }` rewritten), or on an options class *Start it as ""* / *Start it as []* (Fix all for each but the record) |
 | **RASK197** | puts the tenant column first in the index: `HasIndex(x => x.Name)` → `HasIndex(x => new { x.TenantId, x.Name })`, an anonymous type gets `TenantId` prepended, a list of names gets `"TenantId"` before them (Fix all supported) |
 | **RASK201** | declares the children the one way: `public HasMany<Chip> Chips { get; } = new();` (or `= new HasMany<Chip>()`, or `public partial HasMany<Chip> Chips { get; }`) → `public HasMany<Chip> Chips { get; } = [];` (Fix all supported) |
@@ -59,7 +59,7 @@ Some diagnostics ship an **IDE quick-fix** (the lightbulb / `Ctrl`+`.`):
 | **RASK260** | extracts the read into a query: `await Driver.Where(d => d.Active).Count()` in `Render` → `DriverCount.Data`, and `private Query<int> DriverCount => Query(() => Driver.Where(d => d.Active).Count());` before the member |
 | **RASK261** | writes through the entry: `driver.Rename(name);` → `await Driver.Rename(driver.Id, driver.Version, name);` (the version only when the entry takes one; in an async method or lambda) |
 | **RASK263** | deletes the `On(E)` and says it on the query: `Statuses => Query(() => board.Statuses())` → `Statuses => Query(() => board.Statuses()).On<PumpBoardChanged>()` |
-| **RASK296** | makes the property the getter and drops the line: `public BelongsTo<Pistol> CountedAt { get; private set; }` + `b.Computed(f => f.CountedAt, f => f.ModifiedPistol ?? f.Pistol);` → `public BelongsTo<Pistol> CountedAt => ModifiedPistol ?? Pistol;` — the same column, no migration |
+| **RASK296** | makes the property the getter and drops the line: `public References<Pistol> CountedAt { get; private set; }` + `b.Computed(f => f.CountedAt, f => f.ModifiedPistol ?? f.Pistol);` → `public References<Pistol> CountedAt => ModifiedPistol ?? Pistol;` — the same column, no migration |
 | **RASK298** | deletes an empty dead catch — `try { await Company.Delete(id); Toast.Success("…"); } catch (KeyNotFoundException) { }` → `await Company.Delete(id); Toast.Success("…");`, the try kept when it has another catch or a `finally` — and catches `NotFound` where the catch has a body (Fix all supported) |
 | **RASK299** | reads the row by its id off the read face: `await Driver.Where(d => d.Id == id).First()` → `await Driver.Single(id)`, `(await Driver.Where(d => d.Id == id)).SingleOrDefault()` → `await Driver.SingleOrDefault(id)` (Fix all supported) |
 | **RASK300** | compares the navigation: `t.ProviderId == id` → `t.Provider == id` (Fix all supported) |
@@ -79,6 +79,7 @@ Some diagnostics ship an **IDE quick-fix** (the lightbulb / `Ctrl`+`.`):
 | **RASK370** | `IValidatableObject` → `IRules`, `Validate(ValidationContext)` → `public async IAsyncEnumerable<Problem> Rules()` (on an aggregate or entity: `protected override … Saving()`), `new ValidationResult("…", [nameof(X)])` → `Problem.At(X, "…")` (Fix all supported) |
 | **CS0117** on `X.MayY` | the generated `MayY` is gone: writes `await Current.IsAuthorized<X>(nameof(X.Y))` where an `await` can be written (Fix all supported) |
 | **RASK372** | rewrites `builder.Services.AddRask(…)` as `builder.AddRask(…)`, every argument kept |
+| **RASK374** | writes `References` over the retired `BelongsTo` — `BelongsTo<Vehicle>?` → `References<Vehicle>?`, `BelongsTo.Of<Vehicle, Guid>(id)` → `References.Of<Vehicle, Guid>(id)` (Fix all supported, to the whole solution: an app moves in one pass) |
 
 These are delivered by `Rask.Generators.CodeFixes`, packed alongside the analyzers in the
 `Rask.Server` / `Rask.Wasm` packages — no extra reference needed.
@@ -189,7 +190,7 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK132](#rask132) | Warning | A value object's `Validate` is never asked: declare it from a base record |
 | [RASK133](#rask133) | Info | An aggregate is written on a DbContext around its own operations |
 | [RASK134](#rask134) | Error | Markup is written in a component |
-| [RASK135](#rask135) | Warning | A query compares a `BelongsTo` with another reference |
+| [RASK135](#rask135) | Warning | A query compares a `References` with another reference |
 | [RASK138](#rask138) | Info (Error under `<RaskStrict>`) | A form's write is not named `Create` or `Update` |
 | [RASK140](#rask140) | Info | Domain code reads the machine's clock |
 | [RASK141](#rask141) | Info | Domain code looks up a service |
@@ -222,8 +223,8 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK191](#rask191) | Error | An event handler cannot be registered |
 | [RASK192](#rask192) | Info | The configuration says what Rask's conventions already say |
 | [RASK193](#rask193) | Info (Error under `<RaskStrict>`) | A child list exposed by hand |
-| [RASK194](#rask194) | Error | A `BelongsTo` cannot be mapped |
-| [RASK195](#rask195) | Error | A `BelongsTo` is loaded with the aggregate that holds it |
+| [RASK194](#rask194) | Error | A `References` cannot be mapped |
+| [RASK195](#rask195) | Error | A `References` is loaded with the aggregate that holds it |
 | [RASK196](#rask196) | Info | Another aggregate's plain key held by hand |
 | [RASK197](#rask197) | Retired | Was: a `NoOverlap` rule leaving the tenant out; the number stays unused |
 | [RASK198](#rask198) | Warning (Error under `<RaskStrict>`) | A factory leaves a member unset |
@@ -312,6 +313,7 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK370](#rask370) | Error · quick-fix | `IValidatableObject`, which Rask no longer asks |
 | [RASK371](#rask371) | Error | The app's own classes ask for each other |
 | [RASK372](#rask372) | Warning · quick-fix | `AddRask` on the host builder's `Services` |
+| [RASK374](#rask374) | Error · quick-fix | `BelongsTo<X>` is `References<X>` now |
 
 **Retired, never recycled:** RASK005, RASK025, RASK027, RASK030, RASK032, RASK034, RASK042, RASK046, RASK047, RASK048,
 RASK049, RASK050, RASK054, RASK056, RASK057, RASK058, RASK059, RASK061, RASK062, RASK063, RASK064, RASK065, RASK066, RASK067, RASK068, RASK069, RASK070,
@@ -1688,23 +1690,23 @@ public sealed class OrderLine : Entity<Guid>   // ✓ a part: no version, no arc
 ```
 
 **Fix, when it is its own aggregate** — hold a reference, which stores the id and nothing else
-([`BelongsTo`](domain.md#another-aggregate-belongsto)), on whichever side owns it: a single reference becomes a column on
+([`References`](domain.md#another-aggregate-references)), on whichever side owns it: a single reference becomes a column on
 *this* aggregate, and a collection becomes a column on the *other* one.
 
 ```csharp
 public sealed class Order : Aggregate<Guid>
 {
-    public BelongsTo<Customer> Customer { get; private set; }   // ✓ one customer: its id, CustomerId, lives here
+    public References<Customer> Customer { get; private set; }   // ✓ one customer: its id, CustomerId, lives here
 }
 
 public sealed class Shipment : Aggregate<Guid>
 {
-    public BelongsTo<Order> Order { get; private set; }         // ✓ many shipments: the id lives there
+    public References<Order> Order { get; private set; }         // ✓ many shipments: the id lives there
 }
 ```
 
 **Fix, when the shipments belong to the order and go with it** — keep the reference on the shipment
-(`public BelongsTo<Order>? Order { get; private set; }`), read them as a query (`Shipment.Where(s => s.Order == id)`), and
+(`public References<Order>? Order { get; private set; }`), read them as a query (`Shipment.Where(s => s.Order == id)`), and
 delete them from the order's `OrderDeleted` event — a durable handler on `Shipment`
 ([aggregate boundaries](domain.md#aggregate-boundaries)).
 
@@ -2091,7 +2093,7 @@ parameter non-nullable or pass the method group.
 
 **The Id of an optional reference is read without proof it is set** · Warning · quick-fix
 
-The typed `Id` of a `BelongsTo<X>?` throws when the reference is not set. A read that nothing proves set — no `?.`, no
+The typed `Id` of a `References<X>?` throws when the reference is not set. A read that nothing proves set — no `?.`, no
 `is not null` / `!= null` branch, no `!`, no pattern — is reported: it is the exception waiting for the first row with no
 reference. "Proves" is the compiler's own nullable flow analysis, so a project with nullable annotations off reports nothing.
 
@@ -2182,7 +2184,7 @@ public static Task<Truck> Create(CreateTruck d) => Create<Truck>(d);
 **A draft member's type does not map** · Error
 
 The draft's member and the stored one must be the same type, or `T?` for `T`; a value object may be held by the draft as
-itself or, for a one-value one, as its value; a `BelongsTo<X>` is the id; a `HasMany` is rows; a link list is ids. Any
+itself or, for a one-value one, as its value; a `References<X>` is the id; a `HasMany` is rows; a link list is ids. Any
 other pairing has no mapping, so the build stops on the draft member.
 
 ```csharp
@@ -3900,11 +3902,11 @@ reported in Rask.Core, a friend assembly of it, or Rask's own packages.
 
 ## RASK135
 
-**A query compares a `BelongsTo` with another reference** · Warning
+**A query compares a `References` with another reference** · Warning
 
-In a query of an aggregate a `BelongsTo` is read as its column only where it is compared with an id, or with `null`:
+In a query of an aggregate a `References` is read as its column only where it is compared with an id, or with `null`:
 the typed id's generated `==` keeps the id an id, which the query takes as a parameter of the column's type. Compared with
-another reference — `other.Vehicle`, a cast `(BelongsTo<Vehicle>)id` — the other side reaches the query as an object no
+another reference — `other.Vehicle`, a cast `(References<Vehicle>)id` — the other side reaches the query as an object no
 database holds, and the query fails when it runs.
 
 ```csharp
@@ -4296,7 +4298,7 @@ b.HasOne<Pistol>().WithMany().HasForeignKey(x => x.PistolId)
 b.ToTable("Fueling");                                                   // ✓ a name that is not Rask's
 ```
 
-It compares `ToTable`, `HasColumnName` (a property, a value object's member, or a `BelongsTo`, whose column is its key's:
+It compares `ToTable`, `HasColumnName` (a property, a value object's member, or a `References`, whose column is its key's:
 `Vehicle` → `vehicle_id`), `HasDatabaseName` (an index, `uq_` when it is unique), `HasName` (a primary or alternate key),
 `HasConstraintName` (a foreign key held by the entity being configured), and `[Table]`/`[Column]`, each with Rask's own
 name for it — on an entity's own table (not a hierarchy's derived type, not an owned type), against the table the same
@@ -4313,7 +4315,7 @@ nothing is reported; with any rule of the app's — `ConstraintNames` too — no
 ```csharp
 c.ColumnNames(n => n.CamelCase);                                            // in the app's IRaskModel
 b.Property(x => x.CountedAt).HasColumnName("countedAt");                  // ✗ RASK192
-b.Property(x => x.Company).HasColumnName("companyId");                    // ✗ RASK192: a BelongsTo's key
+b.Property(x => x.Company).HasColumnName("companyId");                    // ✗ RASK192: a References's key
 b.Property(x => x.Company).HasColumnName("company");                      // ✓ not the rule's name
 ```
 
@@ -4323,7 +4325,7 @@ on, or the last step of a statement):
 
 | Restated | Reported when | Left alone when |
 |---|---|---|
-| `b.Reference(x => x.Y).OnDelete(…)` | the behavior is what a `BelongsTo` does by itself: `NoAction`, or the `others:` of the app's `c.DeleteBehavior(…)` / `c.DeleteBehavior(others: …)` — for a reference that can be null too | another behavior; `OnDelete(behavior, "sentence")`, which says a sentence; a reference whose aggregate holds a collection of the entity (its dependents, which cascade); a `DeleteBehavior(…)` the analyzer cannot read |
+| `b.Reference(x => x.Y).OnDelete(…)` | the behavior is what a `References` does by itself: `NoAction`, or the `others:` of the app's `c.DeleteBehavior(…)` / `c.DeleteBehavior(others: …)` — for a reference that can be null too | another behavior; `OnDelete(behavior, "sentence")`, which says a sentence; a reference whose aggregate holds a collection of the entity (its dependents, which cascade); a `DeleteBehavior(…)` the analyzer cannot read |
 | `OnDelete(…)` | a child's key to its aggregate (`b.HasMany(x => x.Lines).WithOne()`, or `HasOne(…).WithMany(o => o.Lines)` from the child) says the children rule — `Cascade`, or the `children:` of the app's `c.DeleteBehavior(…)`; any other key (`HasOne<T>().WithMany().HasForeignKey(x => x.TId)`) says the `others:` rule, or with none EF Core's own: `Cascade` for a key that cannot be null, `ClientSetNull` for one that can | another behavior; a `DeleteBehavior(…)` whose arguments are not `DeleteBehavior.X` constants (or two that differ); a one-to-one; a principal that holds a collection of the dependent the line does not name; no `HasForeignKey` to read and no `others:` rule; any other step in the chain (`IsRequired`, `HasPrincipalKey`) |
 | `HasMaxLength(n)` / `HasPrecision(p[, s])` | the property holds a `Text`/`Number` value object declaring that `MaxLength` / `Precision` (and `Scale`, `0` when it declares none) | another size; a `[MaxLength]`, `[StringLength]` or `[Precision]` on the property (the column follows it, not the value object); a size that is not a constant |
 | `IsRequired()` | the property cannot be null: a value type that is not `T?`, or a reference type not annotated `?` in a nullable context | `IsRequired(false)`; a `T?` or `string?` property; a generic one |
@@ -4332,7 +4334,7 @@ on, or the last step of a statement):
 | `IsConcurrencyToken()` | on an aggregate's `Version` (every aggregate has one) | any other property |
 | `HasConversion(v => v.Value, v => new X(v))` | the property is a typed id or a one-value value object (`Text`, `Number`, `Integer`, `Value`) | another conversion; a nullable typed id; a moment, a day or a secret, which Rask stores its own way; a comparer passed with it |
 | `HasIndex(x => x.TenantId)` / `HasIndex("TenantId")` | a whole statement, on an aggregate that says `IBelongsTo<T>` — Rask [indexes every tenant's aggregate by its tenant](multi-tenancy.md#every-tenant-table-is-indexed-by-its-tenant), under the same name | a chain going on (`.IsUnique()`, `.HasFilter(…)`, `.HasDatabaseName(…)`) or a named index (`HasIndex(x => x.TenantId, "…")`); another index or key of the same method, or an `[Index]` on the class, that starts with `TenantId` — Rask counts that one and adds nothing, so the line is the only index over the tenant alone; a child |
-| `HasIndex(x => x.Vehicle)` | a whole statement, over a `BelongsTo` of the entity — Rask [indexes every reference's column](domain.md#another-aggregate-belongsto), with or without EF Core's `ForeignKeyIndexConvention`, under the same name | a chain going on (`.IsUnique()`, `.HasFilter(…)`, `.HasDatabaseName(…)`) or a named index; another index or key of the same method, or an `[Index]` on the class, that starts with the reference — Rask counts that one and adds nothing; a computed reference (`Pistol => ModifiedPistol ?? OriginalPistol`), which is no foreign key |
+| `HasIndex(x => x.Vehicle)` | a whole statement, over a `References` of the entity — Rask [indexes every reference's column](domain.md#another-aggregate-references), with or without EF Core's `ForeignKeyIndexConvention`, under the same name | a chain going on (`.IsUnique()`, `.HasFilter(…)`, `.HasDatabaseName(…)`) or a named index; another index or key of the same method, or an `[Index]` on the class, that starts with the reference — Rask counts that one and adds nothing; a computed reference (`Pistol => ModifiedPistol ?? OriginalPistol`), which is no foreign key |
 
 A relationship line — `b.HasOne<Tank>().WithMany().HasForeignKey(x => x.TankId)` — is **not** reported: Rask infers the
 navigation for the [read face](data.md#what-the-read-face-is) only, so in the write model that line is the foreign key
@@ -4341,7 +4343,7 @@ constraint, and deleting it would drop it.
 **Fix:** delete it — the quick fix does, taking the call out of its chain (`.HasColumnName("pistol_id").HasMaxLength(9)`
 → `.HasMaxLength(9)`, `.HasMany(x => x.Lines).WithOne().OnDelete(DeleteBehavior.Cascade)` → `.HasMany(x => x.Lines).WithOne()`)
 and a statement left saying nothing with it (`b.HasKey(x => x.Id);`, `b.Property(x => x.Version).IsConcurrencyToken();`,
-`b.Reference(x => x.Pistol);` once its `OnDelete` is out — the `BelongsTo` maps the same relationship by itself);
+`b.Reference(x => x.Pistol);` once its `OnDelete` is out — the `References` maps the same relationship by itself);
 **Fix all** does every one at once.
 
 ## RASK193
@@ -4384,11 +4386,11 @@ order is the data, add `b.InOrder(r => r.Pistols)` to the aggregate's `Configure
 
 ## RASK194
 
-**A `BelongsTo` cannot be mapped** · Error · quick-fix
+**A `References` cannot be mapped** · Error · quick-fix
 
-`public BelongsTo<Vehicle>? Vehicle { get; private set; }` is mapped by Rask as the column `VehicleId` — of `Vehicle`'s
+`public References<Vehicle>? Vehicle { get; private set; }` is mapped by Rask as the column `VehicleId` — of `Vehicle`'s
 key type, nullable exactly when the reference is — and as a relationship that never cascades
-([another aggregate: `BelongsTo`](domain.md#another-aggregate-belongsto)). It is reported, and nothing is registered,
+([another aggregate: `References`](domain.md#another-aggregate-references)). It is reported, and nothing is registered,
 when:
 
 - the property is `partial` (the retired form), has neither a setter nor a backing field of its own (a getter with a block body, or only an `init`), or is static — a `{ get; }` auto-property its constructors set is fine, written back through its backing field, and an expression-bodied getter is a reference the database computes ([RASK295](#rask295));
@@ -4397,7 +4399,7 @@ when:
   aggregate](domain.md#a-child-of-another-aggregate)), is what a reference names;
 - the target is the tenant, which `IBelongsTo<Tenant>` keeps;
 - a child refers to the root that holds it, or an aggregate to a child it holds itself — each reaches the other already;
-- the entity already has a member named like the column (`VehicleId`) — remove it, the `BelongsTo` is mapped to that column.
+- the entity already has a member named like the column (`VehicleId`) — remove it, the `References` is mapped to that column.
 
 An aggregate with a generated `Create` or `Update` may declare one: the entry takes it as the id it holds,
 `VehicleId? vehicle`, and a form over it holds that id ([Create and Update from a draft](domain.md#create-and-update-from-a-draft)).
@@ -4405,9 +4407,9 @@ An aggregate with a generated `Create` or `Update` may declare one: the entry ta
 ```csharp
 public sealed class Fueling : Aggregate<FuelingId>
 {
-    public partial BelongsTo<Vehicle>? Vehicle { get; }           // ✗ RASK194: partial
-    public BelongsTo<Vehicle>? Vehicle { get; }                   // ✗ RASK194: no setter
-    public BelongsTo<Vehicle>? Vehicle { get; private set; }      // ✓ mapped to VehicleId
+    public partial References<Vehicle>? Vehicle { get; }           // ✗ RASK194: partial
+    public References<Vehicle>? Vehicle { get; }                   // ✗ RASK194: no setter
+    public References<Vehicle>? Vehicle { get; private set; }      // ✓ mapped to VehicleId
 }
 ```
 
@@ -4416,9 +4418,9 @@ it `{ get; private set; }`; Fix all does every one).
 
 ## RASK195
 
-**A `BelongsTo` is loaded with the aggregate that holds it** · Error
+**A `References` is loaded with the aggregate that holds it** · Error
 
-A `BelongsTo<T>` is another aggregate's, never loaded, tracked or saved as part of this one: EF Core maps its id and no
+A `References<T>` is another aggregate's, never loaded, tracked or saved as part of this one: EF Core maps its id and no
 navigation. `Include(f => f.Vehicle)` or `ThenInclude(…)` over one on an EF Core query of the write model would fail when
 it runs — and would bring the other aggregate into this one's context.
 
@@ -4435,7 +4437,7 @@ var rows = await Fueling.Include(f => f.Vehicle);                     // ✓ the
 
 An entity holds the key of another aggregate keyed by a plain `int`, `Guid` or `string` — `public int? DriverId { get;
 private set; }`, perhaps beside a hand-written `Driver` navigation and the `HasOne<Driver>().WithMany().HasForeignKey(…)`
-that configures it — where one `BelongsTo` says the same with nothing to configure. A plain key names its aggregate only
+that configures it — where one `References` says the same with nothing to configure. A plain key names its aggregate only
 by a convention, so this is a suggestion; the aggregate is found as the read face finds it: a relationship `Configure`
 writes out by its `HasOne<T>()` (when the id ends in the target's last word, so the read face keeps its navigation's
 name), any other id by its name — exactly, or the longest aggregate name it ends in. Not reported for the row's own id, a
@@ -4450,17 +4452,17 @@ public sealed class Fueling : Aggregate<FuelingId>
 
 public sealed class Fueling : Aggregate<FuelingId>
 {
-    public BelongsTo<Driver>? Driver { get; private set; }        // ✓ the same column
+    public References<Driver>? Driver { get; private set; }        // ✓ the same column
 }
 ```
 
 **Fix:** declare the reference (**quick-fix available**, and **Fix all converts a whole app in one pass**). It replaces
-the id with `public BelongsTo<X>? X { get; private set; }` — optional when the id was nullable — and makes every use of the
+the id with `public References<X>? X { get; private set; }` — optional when the id was nullable — and makes every use of the
 id across the solution follow:
 
 | Was | Becomes |
 |---|---|
-| `VehicleId = id;`, `new Fueling { VehicleId = id }` | `Vehicle = id;` — a plain key: `Vehicle = BelongsTo.Of<Vehicle, int>(id);` |
+| `VehicleId = id;`, `new Fueling { VehicleId = id }` | `Vehicle = id;` — a plain key: `Vehicle = References.Of<Vehicle, int>(id);` |
 | `x.VehicleId == id`, `!= null` (in a query too) | `x.Vehicle == id`, `!= null` |
 | any other read of `x.VehicleId` | `x.Vehicle?.Id` (`x.Vehicle.Id` for a required one) |
 | `b.Property(x => x.VehicleId).HasColumnName("vehicleId")`, `b.HasIndex(x => new { x.PumpId, x.VehicleId })` | `b.Property(x => x.Vehicle)…`, `b.HasIndex(x => new { x.Pump, x.Vehicle })` |
@@ -5003,7 +5005,7 @@ use: nothing of a row that goes changes.
 Tenant ownership is `IBelongsTo<Tenant>` on the aggregate, and only there: its children belong to the same tenant at
 any depth, and an aggregate that says nothing is shared by every tenant
 ([multi-tenancy.md](multi-tenancy.md#an-aggregate-that-names-a-tenants-row-belongs-to-the-tenant)). An aggregate that
-names a tenant-owned aggregate — its typed id, a `BelongsTo<T>` of it, or a key named `{T}Id` of its key type, on the
+names a tenant-owned aggregate — its typed id, a `References<T>` of it, or a key named `{T}Id` of its key type, on the
 aggregate itself or on one of its children — would be shared by every tenant while pointing at one tenant's row. A
 `HasMany` of another aggregate's rows is not a reference: those rows name this one.
 
@@ -5012,7 +5014,7 @@ public sealed class Supply : Aggregate<SupplyId>, IBelongsTo<Tenant> { … }
 
 public sealed class Distribution : Aggregate<DistributionId>          // ⛔ RASK238
 {
-    public BelongsTo<Supply> Supply { get; private set; }
+    public References<Supply> Supply { get; private set; }
 }
 ```
 
@@ -5025,7 +5027,7 @@ stamped, filtered and checked against the reference at the save like any tenant'
 ```csharp
 public sealed class Distribution : Aggregate<DistributionId>, IBelongsTo<Tenant>   // ✓
 {
-    public BelongsTo<Supply> Supply { get; private set; }
+    public References<Supply> Supply { get; private set; }
 }
 ```
 
@@ -5372,8 +5374,8 @@ public sealed partial class CompanyCreate : Component { … }
 **Another aggregate's or its child's typed id stored by hand** · Error
 
 Every reference an aggregate or one of its children stores to another aggregate — or to a child of another aggregate
-([a child of another aggregate](domain.md#a-child-of-another-aggregate)) — is a `BelongsTo<X>`
-([domain.md](domain.md#another-aggregate-belongsto)), never `X`'s typed id. Reported for a stored property of an entity —
+([a child of another aggregate](domain.md#a-child-of-another-aggregate)) — is a `References<X>`
+([domain.md](domain.md#another-aggregate-references)), never `X`'s typed id. Reported for a stored property of an entity —
 public to read, with a setter or `{ get; }`'s own field, not computed, not `[NotMapped]` — whose type is the typed id of
 an aggregate or of a child (or its nullable form), whatever the property is called. The entity is the one keyed by that
 type: a typed id that keys two entities names none.
@@ -5388,9 +5390,9 @@ public sealed class Fueling : Aggregate<FuelingId>
 
 public sealed class Fueling : Aggregate<FuelingId>
 {
-    public BelongsTo<Vehicle>? Vehicle { get; private set; }      // ✓ the column VehicleId, as before
-    public BelongsTo<Driver> FilledBy { get; private set; }       // ✓ the column FilledById…
-    public BelongsTo<Pistol> Pistol { get; private set; }         // ✓ the column PistolId, to the pump's pistol
+    public References<Vehicle>? Vehicle { get; private set; }      // ✓ the column VehicleId, as before
+    public References<Driver> FilledBy { get; private set; }       // ✓ the column FilledById…
+    public References<Pistol> Pistol { get; private set; }         // ✓ the column PistolId, to the pump's pistol
 
     public static void Configure(EntityTypeBuilder<Fueling> b) =>
         b.Property(f => f.FilledBy).HasColumnName("FilledBy");   // …or the column it had
@@ -5398,20 +5400,20 @@ public sealed class Fueling : Aggregate<FuelingId>
 ```
 
 ```text
-'Fueling.VehicleId' stores the id of the aggregate 'Vehicle' — store a reference to another aggregate, or to a child of one, as BelongsTo<Vehicle>: declare 'public BelongsTo<Vehicle>? Vehicle { get; private set; }'
-'Fueling.PistolId' stores the id of the child entity 'Pistol' — store a reference to another aggregate, or to a child of one, as BelongsTo<Pistol>: declare 'public BelongsTo<Pistol> Pistol { get; private set; }'
+'Fueling.VehicleId' stores the id of the aggregate 'Vehicle' — store a reference to another aggregate, or to a child of one, as References<Vehicle>: declare 'public References<Vehicle>? Vehicle { get; private set; }'
+'Fueling.PistolId' stores the id of the child entity 'Pistol' — store a reference to another aggregate, or to a child of one, as References<Pistol>: declare 'public References<Pistol> Pistol { get; private set; }'
 ```
 
 Not reported for the row's own `Id`, a part of a key of several columns, the tenant's (`IBelongsTo<Tenant>` keeps it), a
 child's id of the root that holds it, an aggregate's id of a child it holds itself (each reaches the other already —
-[RASK194](#rask194) refuses a `BelongsTo` there), an id inside a value object, a computed, `[NotMapped]`, static or
+[RASK194](#rask194) refuses a `References` there), an id inside a value object, a computed, `[NotMapped]`, static or
 non-public property, a request, a row or a read face (none is an entity), a parameter or a local.
 
 **Fix:** declare the reference (**quick-fix available**, **Fix all converts a whole app in one pass**) — the
-[RASK196](#rask196) quick-fix: the id becomes `public BelongsTo<X>? X { get; private set; }`, `XId = id` becomes `X = id`,
+[RASK196](#rask196) quick-fix: the id becomes `public References<X>? X { get; private set; }`, `XId = id` becomes `X = id`,
 a read `x.X?.Id`, a comparison, an index, a column name and the `HasOne…HasForeignKey` line follow. It is offered for an id
 named `{X}Id`, whose reference `X` keeps the very column, its index and its foreign key, so the move is no migration
-(`BelongsToMappingDiffTests` compares the two models on SQLite, SQL Server and PostgreSQL). An id of another name (`FilledBy`)
+(`ReferencesMappingDiffTests` compares the two models on SQLite, SQL Server and PostgreSQL). An id of another name (`FilledBy`)
 is moved by hand: the reference keeps its column with `b.Property(x => x.FilledBy).HasColumnName("FilledBy")`. An id that
 had no relationship configured gains its foreign key and index — a migration that fails on a row naming a missing
 aggregate, so look for those first. `LockedBy(n => n.Period, …)` takes the reference as it took the id.
@@ -5422,17 +5424,17 @@ aggregate, so look for those first. `LockedBy(n => n.Period, …)` takes the ref
 
 **A computed reference cannot be computed by the database** · Error
 
-An expression-bodied getter of type `BelongsTo<T>` or `BelongsTo<T>?` is a reference the database computes: one stored
+An expression-bodied getter of type `References<T>` or `References<T>?` is a reference the database computes: one stored
 computed column, `{Name}Id`, written from the getter's body
-([a reference the database computes](data.md#a-reference-the-database-computes-an-expression-bodied-belongsto-getter)).
+([a reference the database computes](data.md#a-reference-the-database-computes-an-expression-bodied-references-getter)).
 The body is read at compile time, and reported — naming the part — when it holds what no database computes: a method
 call, another entity or a navigation, a pattern (`is null`), `?.`, `.Value` off a nullable, a static property, a member
 C# computes with no column behind it, a private member, or another computed reference.
 
 ```csharp
-public BelongsTo<Pistol> Pistol => ModifiedPistol ?? OriginalPistol;                    // ✓ column PistolId
-public BelongsTo<Pistol> Pistol => ModifiedPistol is null ? OriginalPistol : ModifiedPistol.Value; // ✗ a pattern, .Value
-public BelongsTo<Pistol> Pistol => Pick(ModifiedPistol, OriginalPistol);               // ✗ a method call
+public References<Pistol> Pistol => ModifiedPistol ?? OriginalPistol;                    // ✓ column PistolId
+public References<Pistol> Pistol => ModifiedPistol is null ? OriginalPistol : ModifiedPistol.Value; // ✗ a pattern, .Value
+public References<Pistol> Pistol => Pick(ModifiedPistol, OriginalPistol);               // ✗ a method call
 ```
 
 **Fix:** say it with `??`, `?:` and `== null`, over the row's own mapped members.
@@ -5446,10 +5448,10 @@ from the row's other references — which the getter says by itself, in the clas
 column under the same name, so moving costs no migration.
 
 ```csharp
-public BelongsTo<Pistol> CountedAt { get; private set; }
+public References<Pistol> CountedAt { get; private set; }
 b.Computed(f => f.CountedAt, f => f.ModifiedPistol ?? f.Pistol);   // ℹ RASK296
 
-public BelongsTo<Pistol> CountedAt => ModifiedPistol ?? Pistol;     // ✓
+public References<Pistol> CountedAt => ModifiedPistol ?? Pistol;     // ✓
 ```
 
 **Fix:** declare the getter (**quick-fix available**: it rewrites the property and deletes the `Computed(…)` line).
@@ -5539,7 +5541,7 @@ if (await Driver.SingleOrDefault(id) is not { } row)                         // 
 **A read face's id column compared where its navigation says the same** · Info · quick-fix
 
 In a query, a read face's navigation compares with an id as its reference's column — the same word the aggregate's
-`BelongsTo` is compared by — so `t.ProviderId == id` reads the same column under a second name. Nothing changes in
+`References` is compared by — so `t.ProviderId == id` reads the same column under a second name. Nothing changes in
 SQL; `t.ProviderId == id` keeps working.
 
 ```csharp
@@ -5752,13 +5754,13 @@ public sealed class TransactionFile : Aggregate<TransactionFileId>
 
 public sealed class Transaction : Aggregate<TransactionId>
 {
-    public BelongsTo<TransactionFile>? File { get; private set; }   // ✓ the side that belongs holds the key
+    public References<TransactionFile>? File { get; private set; }   // ✓ the side that belongs holds the key
 }
 
 await Transaction.Where(t => t.File == fileId).Count();   // ✓ the file's transactions, read as a query
 ```
 
-**Fix:** reference it with `BelongsTo<X>` on the side that belongs, and read the other way as a query. Where `X` really
+**Fix:** reference it with `References<X>` on the side that belongs, and read the other way as a query. Where `X` really
 is a part, derive it from `Entity<TId>`. For many of another aggregate, keep a link row as a part that holds its key.
 
 ## RASK323
@@ -5766,18 +5768,18 @@ is a part, derive it from `Entity<TId>`. For many of another aggregate, keep a l
 **A unique value's or exclusive range's type arguments do not say its key** · Error
 
 A value object saying `Unique<…>` of itself is unique within what its type arguments name (none: every tenant): the tenant (`Tenant`, the type the aggregate's `IBelongsTo<Tenant>` names, or any `ITenant`),
-and an aggregate the row belongs to or refers to — its one `BelongsTo<X>`, its parent, or its `XId`. Reported when:
+and an aggregate the row belongs to or refers to — its one `References<X>`, its parent, or its `XId`. Reported when:
 
 - the value is not one column — a value object of several values, a `Moment`, an entity;
 - a type argument is neither the tenant nor an aggregate the row names;
-- the row names the aggregate twice (`BelongsTo<Provider> Seller` and `BelongsTo<Provider> Buyer`), so the key is
+- the row names the aggregate twice (`References<Provider> Seller` and `References<Provider> Buyer`), so the key is
   ambiguous — or not at all.
 
 ```csharp
 public sealed class Invoice : Aggregate<InvoiceId>, IBelongsTo<Tenant>
 {
-    public BelongsTo<Provider> Seller { get; private set; }
-    public BelongsTo<Provider> Buyer { get; private set; }
+    public References<Provider> Seller { get; private set; }
+    public References<Provider> Buyer { get; private set; }
     public InvoiceNumber Number { get; private set; }   // ❌ RASK323: InvoiceNumber says Unique<Provider, Tenant>, the row names two Providers
 }
 
@@ -5933,8 +5935,8 @@ public sealed class Chip : Aggregate<ChipId, Tenant>
 
 public sealed class ChipHolding : Entity<ChipHoldingId>
 {
-    public BelongsTo<Driver>? Driver { get; private set; }     // ✓ across the border: the key only
-    public BelongsTo<Vehicle>? Vehicle { get; private set; }
+    public References<Driver>? Driver { get; private set; }     // ✓ across the border: the key only
+    public References<Vehicle>? Vehicle { get; private set; }
 }
 ```
 
@@ -5951,7 +5953,7 @@ one aggregate the cascade stays: it is how the parts go with their root. An enti
 ```csharp
 public sealed class GasRefundClaim : Entity<GasRefundClaimId>   // a part of GasRefund
 {
-    public BelongsTo<Transaction> Transaction { get; private set; }
+    public References<Transaction> Transaction { get; private set; }
 
     public static void Configure(EntityTypeBuilder<GasRefundClaim> b) =>
         b.Reference(c => c.Transaction).OnDelete(DeleteBehavior.Cascade);   // ✗ RASK321: GasRefund → Transaction
@@ -6189,14 +6191,14 @@ stamp's setter off; **Fix all** does a document, a project or the solution.
 **`ClearsOnDelete()` on a reference that cannot be empty** · Error
 
 `b.Reference(x => x.Y).ClearsOnDelete()` sets the reference to null when the row it names is deleted, so it is only for
-a reference that may be empty, `BelongsTo<Y>?`. On a required `BelongsTo<Y>` there is nothing to clear it to. The model
+a reference that may be empty, `References<Y>?`. On a required `References<Y>` there is nothing to clear it to. The model
 refuses the line as it is built too, with the same words.
 
 ```csharp
 public sealed class Fueling : Aggregate<FuelingId>
 {
-    public BelongsTo<Vehicle> Vehicle { get; private set; }
-    public BelongsTo<Pump>? Pump { get; private set; }
+    public References<Vehicle> Vehicle { get; private set; }
+    public References<Pump>? Pump { get; private set; }
 
     public static void Configure(EntityTypeBuilder<Fueling> b)
     {
@@ -6206,7 +6208,7 @@ public sealed class Fueling : Aggregate<FuelingId>
 }
 ```
 
-The message: *'f.Vehicle' cannot be empty, so a delete has nothing to clear it to — declare it BelongsTo<Vehicle>?,
+The message: *'f.Vehicle' cannot be empty, so a delete has nothing to clear it to — declare it References<Vehicle>?,
 or drop ClearsOnDelete() and let the delete be refused while it is named.*
 
 **Fix:** declare the reference nullable when a fueling may outlive its vehicle, or drop `ClearsOnDelete()`: the vehicle's
@@ -6430,3 +6432,24 @@ payload and an endpoint, each problem under the member it names — or, on an ag
 `protected override async IAsyncEnumerable<Problem> Saving()`), and each `yield return new ValidationResult("…",
 [nameof(X)])` becomes `Problem.At(X, "…")`, one naming no member `Problem.Whole("…")`; a result naming several members
 is left as written. `using Rask.Values;` is added where it is missing. Fix all supported.
+
+## RASK374
+
+**`BelongsTo<X>` is `References<X>` now** · Error · quick-fix
+
+`BelongsTo<X>` was renamed [`References<X>`](domain.md#another-aggregate-references), and `BelongsTo.Of<X, TId>(id)`
+`References.Of<X, TId>(id)`: the same reference to another aggregate, mapped exactly as before, so the rename writes no
+migration. The old type is gone, so the name binds to nothing (CS0246 beside this) and is matched by name; an app's own
+type called `BelongsTo` still binds and is not reported. Its set form is the new
+[`ReferencesMany<X>`](domain.md#a-set-of-another-aggregates-ids-referencesmany).
+
+```csharp
+public BelongsTo<Vehicle>? Vehicle { get; private set; }                // ⛔ RASK374
+Quarry = BelongsTo.Of<Quarry, Guid>(quarryId);                          // ⛔ RASK374
+
+public References<Vehicle>? Vehicle { get; private set; }               // ✓
+Quarry = References.Of<Quarry, Guid>(quarryId);                         // ✓
+```
+
+**Fix:** write `References` for `BelongsTo` (**quick-fix available**; Fix all in solution renames every document in one
+pass — or `dotnet format analyzers --diagnostics RASK374` from the command line).

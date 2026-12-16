@@ -7,7 +7,7 @@ public sealed class Berth : Aggregate<Guid>, IBelongsTo<Ledger>
 
     public string Name { get; private set; } = "";
 
-    public BelongsTo<WharfOperator>? Operator { get; private set; }
+    public References<WharfOperator>? Operator { get; private set; }
 
     internal static Berth Named(string name) => new() { Name = name };
 }

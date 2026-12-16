@@ -3,12 +3,12 @@ using Microsoft.EntityFrameworkCore;
 namespace Rask.Data.Tests;
 
 /// <summary>
-///     A <c>BelongsTo</c> to a child of another aggregate, through the store's declarations as TA's fueling uses them: a
+///     A <c>References</c> to a child of another aggregate, through the store's declarations as TA's fueling uses them: a
 ///     dispense counted at one hose of an island is numbered within that hose (<c>Numbered</c>), refused while the hose is
 ///     sealed (<c>LockedBy</c>), compared and joined in a query, and keeps its hose while the island's hoses are reordered or
 ///     removed around it; a hose removed while a dispense names it is refused, as a referenced aggregate's delete is.
 /// </summary>
-public sealed class ChildBelongsToTests : IDisposable
+public sealed class ChildReferencesTests : IDisposable
 {
     private readonly InMemorySqlite _sqlite = new();
 

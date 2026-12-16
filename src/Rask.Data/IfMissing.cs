@@ -6,7 +6,7 @@ namespace Rask.Data;
 
 /// <summary>
 ///     The foreign keys and indexes Rask's own conventions put on a table that is already there — the key to the tenant
-///     (<see cref="TenantReference" />), a <c>BelongsTo</c>'s key, and the index over either's columns — which a migration
+///     (<see cref="TenantReference" />), a <c>References</c>'s key, and the index over either's columns — which a migration
 ///     adds only when the database does not have them yet.
 /// </summary>
 /// <remarks>
@@ -72,7 +72,7 @@ internal static class IfMissing
         tenants.TryGetValue((key.Table, key.Schema), out var tenant) &&
         string.Equals(tenant.Reference.Name, key.Name, StringComparison.Ordinal);
 
-    // The column lists of the keys Rask owns on the table: its tenant's, and each BelongsTo's.
+    // The column lists of the keys Rask owns on the table: its tenant's, and each References's.
     private static IEnumerable<string[]> OwnedColumns(
         IRelationalModel target,
         Dictionary<(string Table, string? Schema), (string Column, TenantReference Reference)> tenants,
@@ -90,11 +90,11 @@ internal static class IfMissing
         }
     }
 
-    // The table's foreign keys that are BelongsTo references: Rask maps each over an indexer property of its own
-    // (BelongsToRelationships), where a key the app wrote is over a property of the class.
+    // The table's foreign keys that are References references: Rask maps each over an indexer property of its own
+    // (ReferencesRelationships), where a key the app wrote is over a property of the class.
     private static IEnumerable<IForeignKeyConstraint> OwnedKeys(IRelationalModel target, string table, string? schema) =>
-        target.FindTable(table, schema)?.ForeignKeyConstraints.Where(static c => c.MappedForeignKeys.All(IsBelongsTo)) ?? [];
+        target.FindTable(table, schema)?.ForeignKeyConstraints.Where(static c => c.MappedForeignKeys.All(IsReferences)) ?? [];
 
-    private static bool IsBelongsTo(IForeignKey key) =>
+    private static bool IsReferences(IForeignKey key) =>
         !key.DeclaringEntityType.IsPropertyBag && key.Properties.All(static p => p.IsIndexerProperty());
 }

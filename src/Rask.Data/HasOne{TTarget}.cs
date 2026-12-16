@@ -16,7 +16,7 @@ namespace Rask.Data;
 ///     </code>
 ///     <para>
 ///         It holds nothing and adds no column, and a save never writes it: the content names the file by its own
-///         <c>BelongsTo&lt;TransactionFile&gt;</c>, and that reference — covered by a unique index alone, so one content at
+///         <c>References&lt;TransactionFile&gt;</c>, and that reference — covered by a unique index alone, so one content at
 ///         most names a file — is the path the build reads it through. No such reference, or two, is RASK302.
 ///     </para>
 ///     <para>

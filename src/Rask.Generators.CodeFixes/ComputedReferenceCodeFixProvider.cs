@@ -13,8 +13,8 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Rask.Generators.CodeFixes;
 
 // Quick-fix for RASK296: `b.Computed(f => f.CountedAt, f => f.ModifiedPistol ?? f.Pistol);` over
-// `public BelongsTo<Pistol> CountedAt { get; private set; }` becomes the getter
-// `public BelongsTo<Pistol> CountedAt => ModifiedPistol ?? Pistol;`, and the line goes. Offered where the declaration is a
+// `public References<Pistol> CountedAt { get; private set; }` becomes the getter
+// `public References<Pistol> CountedAt => ModifiedPistol ?? Pistol;`, and the line goes. Offered where the declaration is a
 // statement of its own and the property an auto-property of this solution; a chained declaration is the author's to split.
 [ExportCodeFixProvider(LanguageNames.CSharp, Name = nameof(ComputedReferenceCodeFixProvider))]
 [Shared]
@@ -63,7 +63,7 @@ public sealed class ComputedReferenceCodeFixProvider : CodeFixProvider
 
         var optional = type.OriginalDefinition.SpecialType == SpecialType.System_Nullable_T;
         var reference = optional ? (INamedTypeSymbol)type.TypeArguments[0] : type;
-        if (reference is not { Name: "BelongsTo", TypeArguments.Length: 1 })
+        if (reference is not { Name: "References", TypeArguments.Length: 1 })
         {
             return null;
         }
@@ -73,7 +73,7 @@ public sealed class ComputedReferenceCodeFixProvider : CodeFixProvider
             value.DescendantNodesAndSelf().OfType<MemberAccessExpressionSyntax>()
                 .Where(m => m.Expression is IdentifierNameSyntax { Identifier.ValueText: var name } && string.Equals(name, parameter, StringComparison.Ordinal)),
             static (original, _) => original.Name.WithTriviaFrom(original));
-        var typeName = "BelongsTo<" + reference.TypeArguments[0].Name + ">" + (optional ? "?" : "");
+        var typeName = "References<" + reference.TypeArguments[0].Name + ">" + (optional ? "?" : "");
 
         return new FixPlan(declared, declaration, statement, body.WithoutTrivia(), typeName);
     }

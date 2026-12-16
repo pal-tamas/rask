@@ -578,7 +578,7 @@ public class ModelInputGeneratorTests
     }
 
     [Fact]
-    public void A_reference_to_one_aggregate_is_RASK087_and_names_the_BelongsTo_that_replaces_it()
+    public void A_reference_to_one_aggregate_is_RASK087_and_names_the_References_that_replaces_it()
     {
         var run = Run("""
             using System;
@@ -613,7 +613,7 @@ public class ModelInputGeneratorTests
         // The fix is a reference on THIS side, holding the target's own key type, and the reader is told
         // where the join went rather than being left to wonder.
         var message = diagnostic.GetMessage(CultureInfo.InvariantCulture);
-        Assert.Contains("'BelongsTo<Customer> Customer'", message, StringComparison.Ordinal);
+        Assert.Contains("'References<Customer> Customer'", message, StringComparison.Ordinal);
         Assert.Contains("stores only its Guid id", message, StringComparison.Ordinal);
         Assert.Contains("Order.Where(…)", message, StringComparison.Ordinal);
         Assert.Contains("included back as 'Customer'", message, StringComparison.Ordinal);

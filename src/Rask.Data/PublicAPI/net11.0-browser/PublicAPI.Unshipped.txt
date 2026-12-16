@@ -528,15 +528,15 @@ Rask.Data.Constraint.AsDeclared.get -> string?
 Rask.Data.Constraint.Prefixed.get -> string!
 Rask.Data.ConstraintKind.Check = 5 -> Rask.Data.ConstraintKind
 Rask.Data.TableName.SnakeCasePlural.get -> string!
-Rask.Data.BelongsTo
-Rask.Data.BelongsTo<TTarget>
+Rask.Data.References
+Rask.Data.References<TTarget>
 Rask.Data.ModelQuery<TEntity, TIncluded>
 Rask.Data.ModelQuery<TEntity, TIncluded>.ThenInclude<TNext>(System.Linq.Expressions.Expression<System.Func<TIncluded, TNext>!>! navigation) -> Rask.Data.ModelQuery<TEntity!, TNext>!
 Rask.Data.ModelQuery<TEntity>.Include<TProperty>(System.Linq.Expressions.Expression<System.Func<TEntity!, TProperty>!>! navigation) -> Rask.Data.ModelQuery<TEntity!, TProperty>!
 Rask.Data.ModelQueryIncludeExtensions
-override Rask.Data.BelongsTo<TTarget>.Equals(object? obj) -> bool
-override Rask.Data.BelongsTo<TTarget>.GetHashCode() -> int
-override Rask.Data.BelongsTo<TTarget>.ToString() -> string!
+override Rask.Data.References<TTarget>.Equals(object? obj) -> bool
+override Rask.Data.References<TTarget>.GetHashCode() -> int
+override Rask.Data.References<TTarget>.ToString() -> string!
 static Rask.Data.ModelQueryIncludeExtensions.ThenInclude<TEntity, TElement, TNext>(this Rask.Data.ModelQuery<TEntity!, System.Collections.Generic.IReadOnlyList<TElement>!>! query, System.Linq.Expressions.Expression<System.Func<TElement, TNext>!>! navigation) -> Rask.Data.ModelQuery<TEntity!, TNext>!
 static Rask.Data.ModelQueryIncludeExtensions.ThenInclude<TEntity, TElement, TNext>(this Rask.Data.ModelQuery<TEntity!, System.Collections.Generic.List<TElement>!>! query, System.Linq.Expressions.Expression<System.Func<TElement, TNext>!>! navigation) -> Rask.Data.ModelQuery<TEntity!, TNext>!
 Rask.Data.ModelQuery<TEntity>.Average(System.Linq.Expressions.Expression<System.Func<TEntity!, decimal?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<decimal?>!
@@ -563,20 +563,20 @@ static Rask.Data.BulkWrites.extension<T>(T!).FindOrCreate(System.Linq.Expression
 static Rask.Data.BulkWrites.extension<T>(T!).FindOrCreate(System.Linq.Expressions.Expression<System.Func<T!, bool>!>! match, System.Func<T!>! create, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<(T! Row, bool Created)>!
 static Rask.Data.BulkWrites.FindOrCreate<T>(System.Linq.Expressions.Expression<System.Func<T!, bool>!>! match, System.Func<System.Threading.Tasks.Task<T!>!>! create, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<(T! Row, bool Created)>!
 static Rask.Data.BulkWrites.FindOrCreate<T>(System.Linq.Expressions.Expression<System.Func<T!, bool>!>! match, System.Func<T!>! create, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<(T! Row, bool Created)>!
-Rask.Data.BelongsTo<TTarget>.BelongsTo() -> void
-Rask.Data.BelongsTo<TTarget>.Equals(Rask.Data.BelongsTo<TTarget!> other) -> bool
-Rask.Data.BelongsTo<TTarget>.Key.get -> object?
+Rask.Data.References<TTarget>.References() -> void
+Rask.Data.References<TTarget>.Equals(Rask.Data.References<TTarget!> other) -> bool
+Rask.Data.References<TTarget>.Key.get -> object?
 Rask.Data.ReferenceBuilderExtensions
-static Rask.Data.BelongsTo.FromKey<TTarget>(object? key) -> Rask.Data.BelongsTo<TTarget!>?
-static Rask.Data.BelongsTo.Of<TTarget, TId>(TId id) -> Rask.Data.BelongsTo<TTarget!>
-static Rask.Data.BelongsTo<TTarget>.implicit operator Rask.Data.BelongsTo<TTarget!>(TTarget! target) -> Rask.Data.BelongsTo<TTarget!>
-static Rask.Data.BelongsTo<TTarget>.implicit operator Rask.Data.BelongsTo<TTarget!>?(TTarget? target) -> Rask.Data.BelongsTo<TTarget!>?
-static Rask.Data.BelongsTo<TTarget>.operator !=(Rask.Data.BelongsTo<TTarget!> left, Rask.Data.BelongsTo<TTarget!> right) -> bool
-static Rask.Data.BelongsTo<TTarget>.operator ==(Rask.Data.BelongsTo<TTarget!> left, Rask.Data.BelongsTo<TTarget!> right) -> bool
-static Rask.Data.ConventionRegistry.DeclareBelongsTo<TEntity, TTarget, TKey>(string! property, bool optional, System.Func<TEntity!, Rask.Data.BelongsTo<TTarget!>?>! read, System.Action<TEntity!, Rask.Data.BelongsTo<TTarget!>?>! write) -> void
+static Rask.Data.References.FromKey<TTarget>(object? key) -> Rask.Data.References<TTarget!>?
+static Rask.Data.References.Of<TTarget, TId>(TId id) -> Rask.Data.References<TTarget!>
+static Rask.Data.References<TTarget>.implicit operator Rask.Data.References<TTarget!>(TTarget! target) -> Rask.Data.References<TTarget!>
+static Rask.Data.References<TTarget>.implicit operator Rask.Data.References<TTarget!>?(TTarget? target) -> Rask.Data.References<TTarget!>?
+static Rask.Data.References<TTarget>.operator !=(Rask.Data.References<TTarget!> left, Rask.Data.References<TTarget!> right) -> bool
+static Rask.Data.References<TTarget>.operator ==(Rask.Data.References<TTarget!> left, Rask.Data.References<TTarget!> right) -> bool
+static Rask.Data.ConventionRegistry.DeclareReferences<TEntity, TTarget, TKey>(string! property, bool optional, System.Func<TEntity!, Rask.Data.References<TTarget!>?>! read, System.Action<TEntity!, Rask.Data.References<TTarget!>?>! write) -> void
 static Rask.Data.ReferenceBuilderExtensions.ClearsOnDelete<TTarget, TEntity>(this Microsoft.EntityFrameworkCore.Metadata.Builders.ReferenceCollectionBuilder<TTarget!, TEntity!>! relationship) -> Microsoft.EntityFrameworkCore.Metadata.Builders.ReferenceCollectionBuilder<TTarget!, TEntity!>!
-static Rask.Data.ReferenceBuilderExtensions.Reference<TEntity, TTarget>(this Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<TEntity!>! builder, System.Linq.Expressions.Expression<System.Func<TEntity!, Rask.Data.BelongsTo<TTarget!>>!>! reference) -> Microsoft.EntityFrameworkCore.Metadata.Builders.ReferenceCollectionBuilder<TTarget!, TEntity!>!
-static Rask.Data.ReferenceBuilderExtensions.Reference<TEntity, TTarget>(this Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<TEntity!>! builder, System.Linq.Expressions.Expression<System.Func<TEntity!, Rask.Data.BelongsTo<TTarget!>?>!>! reference) -> Microsoft.EntityFrameworkCore.Metadata.Builders.ReferenceCollectionBuilder<TTarget!, TEntity!>!
+static Rask.Data.ReferenceBuilderExtensions.Reference<TEntity, TTarget>(this Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<TEntity!>! builder, System.Linq.Expressions.Expression<System.Func<TEntity!, Rask.Data.References<TTarget!>>!>! reference) -> Microsoft.EntityFrameworkCore.Metadata.Builders.ReferenceCollectionBuilder<TTarget!, TEntity!>!
+static Rask.Data.ReferenceBuilderExtensions.Reference<TEntity, TTarget>(this Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<TEntity!>! builder, System.Linq.Expressions.Expression<System.Func<TEntity!, Rask.Data.References<TTarget!>?>!>! reference) -> Microsoft.EntityFrameworkCore.Metadata.Builders.ReferenceCollectionBuilder<TTarget!, TEntity!>!
 Rask.Data.Changes<TAggregate>
 Rask.Data.Changes<TAggregate>.Changes(System.Collections.Generic.IReadOnlyList<string!>! members, System.Collections.Generic.IReadOnlyDictionary<string!, object?>! before) -> void
 Rask.Data.Changes<TAggregate>.Has(System.Linq.Expressions.Expression<System.Func<TAggregate!, object?>!>! member) -> bool
@@ -651,7 +651,7 @@ Rask.Data.NewKeys
 static Rask.Data.NewKeys.Use<TId>(System.Func<TId>! create) -> void
 Rask.Data.ExclusiveMigrationExtensions
 static Rask.Data.ExclusiveMigrationExtensions.Exclusive(this Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder! migrationBuilder, string! why) -> void
-static Rask.Data.ConventionRegistry.DeclareComputed<TEntity, TTarget, TKey>(string! property, bool optional, System.Func<TEntity!, Rask.Data.BelongsTo<TTarget!>?>! read, System.Linq.Expressions.Expression<System.Func<TEntity!, Rask.Data.BelongsTo<TTarget!>?>!>! value) -> void
+static Rask.Data.ConventionRegistry.DeclareComputed<TEntity, TTarget, TKey>(string! property, bool optional, System.Func<TEntity!, Rask.Data.References<TTarget!>?>! read, System.Linq.Expressions.Expression<System.Func<TEntity!, Rask.Data.References<TTarget!>?>!>! value) -> void
 Rask.Data.Entity<TId>.Archive() -> void
 Rask.Data.Entity<TId>.Restore() -> void
 static Rask.Data.ConventionRegistry.DeclareArchivedAt(System.Type! entity, System.Func<object!, Rask.Values.Moment?>! get, System.Action<object!, Rask.Values.Moment?>! set) -> void
@@ -674,9 +674,9 @@ Rask.Data.TableName.Plural.get -> string!
 static Rask.Data.ModelConfigurationBuilderExtensions.DeleteBehavior(this Microsoft.EntityFrameworkCore.ModelConfigurationBuilder! configurationBuilder, Microsoft.EntityFrameworkCore.DeleteBehavior others) -> Microsoft.EntityFrameworkCore.ModelConfigurationBuilder!
 static Rask.Data.ConventionRegistry.DeclareDefault(System.Type! entity, string! property, System.Func<object?>! initializer) -> void
 static Rask.Data.ConventionRegistry.DeclareClockDefault(System.Type! entity, string! property, bool utcDateTime) -> void
-Rask.Data.BelongsToPropertyBuilderExtensions
-static Rask.Data.BelongsToPropertyBuilderExtensions.HasDefaultValue<TTarget>(this Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder<Rask.Data.BelongsTo<TTarget!>?>! property, object? value) -> Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder<Rask.Data.BelongsTo<TTarget!>?>!
-static Rask.Data.BelongsToPropertyBuilderExtensions.HasDefaultValue<TTarget>(this Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder<Rask.Data.BelongsTo<TTarget!>>! property, object? value) -> Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder<Rask.Data.BelongsTo<TTarget!>>!
+Rask.Data.ReferencesPropertyBuilderExtensions
+static Rask.Data.ReferencesPropertyBuilderExtensions.HasDefaultValue<TTarget>(this Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder<Rask.Data.References<TTarget!>?>! property, object? value) -> Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder<Rask.Data.References<TTarget!>?>!
+static Rask.Data.ReferencesPropertyBuilderExtensions.HasDefaultValue<TTarget>(this Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder<Rask.Data.References<TTarget!>>! property, object? value) -> Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder<Rask.Data.References<TTarget!>>!
 Rask.Data.HasOne<TTarget>
 Rask.Data.HasOne<TTarget>.HasOne() -> void
 Rask.Data.HasOne<TTarget>.Equals(Rask.Data.HasOne<TTarget!> other) -> bool

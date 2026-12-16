@@ -37,7 +37,7 @@ public sealed class ReadReferenceIdAnalyzer : DiagnosticAnalyzer
         DiagnosticSeverity.Info,
         isEnabledByDefault: true,
         description: "A read face compares a navigation with an id — Transaction.Where(t => t.Provider == id) — as the reference's "
-                     + "column, the same word the aggregate's BelongsTo is compared by. t.ProviderId == id reads the same "
+                     + "column, the same word the aggregate's References is compared by. t.ProviderId == id reads the same "
                      + "column under a second name.",
         helpLinkUri: DiagnosticHelp.Link(Id));
 

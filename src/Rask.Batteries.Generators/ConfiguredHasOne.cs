@@ -145,9 +145,9 @@ internal static class ConfiguredHasOne
         model.GetSymbolInfo(call, cancellationToken).Symbol is IMethodSymbol { ContainingType.Name: "ReferenceReferenceBuilder", TypeArguments.Length: 1 } method &&
         SymbolEqualityComparer.Default.Equals(method.TypeArguments[0], entity);
 
-    // A BelongsTo is indexed by its own name and stored as its key: `Pistol` is `PistolId`.
+    // A References is indexed by its own name and stored as its key: `Pistol` is `PistolId`.
     private static string KeyOf(INamedTypeSymbol entity, string member) =>
-        BelongsToShape.Of(entity).FirstOrDefault(r => string.Equals(r.Name, member, StringComparison.Ordinal)) is { } reference
-            ? BelongsToShape.KeyName(reference)
+        ReferencesShape.Of(entity).FirstOrDefault(r => string.Equals(r.Name, member, StringComparison.Ordinal)) is { } reference
+            ? ReferencesShape.KeyName(reference)
             : member;
 }

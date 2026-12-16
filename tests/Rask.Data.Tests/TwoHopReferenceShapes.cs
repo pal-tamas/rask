@@ -23,7 +23,7 @@ public sealed class Spigot : Aggregate<SpigotId>
 
     public string Number { get; private set; } = "";
 
-    public BelongsTo<Sluice> Sluice { get; private set; }
+    public References<Sluice> Sluice { get; private set; }
 
     internal static Spigot On(Sluice sluice, string number) => new() { Sluice = sluice, Number = number };
 }
@@ -33,7 +33,7 @@ public sealed class Decant : Aggregate<Guid>
 {
     private Decant() { } // EF materialization
 
-    public BelongsTo<Spigot> Spigot { get; private set; }
+    public References<Spigot> Spigot { get; private set; }
 
     public int Litres { get; private set; }
 

@@ -23,7 +23,7 @@ public sealed class ExclusiveRegistryTests
         {
             private Chip() { }
             public ChipCode Code { get; private set; } = null!;
-            public BelongsTo<Vehicle> Vehicle { get; private set; }
+            public References<Vehicle> Vehicle { get; private set; }
             public bool Active { get; private set; }
             public HeldPeriod Period { get; private set; } = null!;
         }
