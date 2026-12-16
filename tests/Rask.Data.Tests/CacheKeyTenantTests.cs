@@ -21,7 +21,7 @@ public sealed class CacheKeyTenantTests
     public void Two_tenants_of_one_anonymous_visitor_never_share_a_cached_fragment()
     {
         using var services = Anonymous();
-        var fragment = new Cached { Name = "board" };
+        var fragment = Cached.Name("board");
 
         string? acme;
         string? globex;
@@ -44,7 +44,7 @@ public sealed class CacheKeyTenantTests
     public void One_tenant_keys_a_cached_fragment_the_same_every_time()
     {
         using var services = Anonymous();
-        var fragment = new Cached { Name = "board" };
+        var fragment = Cached.Name("board");
         using var inAcme = TenantInFlight.Use(Acme);
 
         var first = FragmentKeys.For(fragment, services);
