@@ -6,6 +6,9 @@ namespace Rask.Batteries.Generators.Tests;
 /// <summary>RASK267: an aggregate whose TenantId is required, written inside <c>Tenant.None()</c>.</summary>
 public sealed class TenantlessInsertAnalyzerTests
 {
+    // TODO(rm4): the source below still declares a TenantId property beside the Tenant reference, because the analyzer reads
+    // "required" off the declared TenantId (Configure line, [Required], not nullable). Once a non-null Tenant reference is the
+    // "required" signal, these cases become a `BelongsTo<Tenant>` / `BelongsTo<Tenant>?` Tenant and the TenantId lines go.
     private const string Nullable = "public Guid? TenantId { get; private set; }";
     private const string Required = "b.Property(x => x.TenantId).IsRequired();";
 
@@ -16,12 +19,14 @@ public sealed class TenantlessInsertAnalyzerTests
         using Microsoft.EntityFrameworkCore.Metadata.Builders;
         using Rask.Data;
         namespace Fleet;
-        public sealed class Tenant : Aggregate<Guid>, ITenant
+        public sealed class Tenant : TenantAggregate<Guid>
         {
             private Tenant() { }
         }
-        public sealed class Driver : Aggregate<Guid>, IBelongsTo<Tenant>
+        public sealed class Driver : Aggregate<Guid>
         {
+            public BelongsTo<Tenant> Tenant { get; }
+
             private Driver() { }
             {{tenantId}}
             public string Name { get; private set; } = "";

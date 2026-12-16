@@ -16,8 +16,10 @@ public sealed class CrateDepot : Aggregate<Guid>
 }
 
 /// <summary>A tenant's parcel, which says when it is sent.</summary>
-public sealed class Crate : Aggregate<Guid>, IBelongsTo<CrateDepot>
+public sealed class Crate : Aggregate<Guid>
 {
+    public BelongsTo<CrateDepot>? Tenant { get; }
+
     private Crate() { }
 
     public string Label { get; private set; } = "";

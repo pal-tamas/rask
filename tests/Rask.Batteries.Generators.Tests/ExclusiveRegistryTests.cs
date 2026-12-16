@@ -14,13 +14,15 @@ public sealed class ExclusiveRegistryTests
         namespace Fuel;
         public sealed partial record ChipCode(string Value) : Text(Value);
         public sealed class Shop : Aggregate<Guid>;
-        public sealed class Vehicle : Aggregate<Guid>, IBelongsTo<Shop>;
+        public sealed class Vehicle : Aggregate<Guid> { public BelongsTo<Shop> Tenant { get; } }
         public sealed partial record HeldPeriod(DateTime From, DateTime? To) : Rask.Values.Range(From, To), Exclusive<ChipCode, Vehicle, Shop>, ExclusiveWhen<Chip>
         {
             public static Expression<Func<Chip, bool>> When => c => c.Active;
         }
-        public sealed class Chip : Aggregate<Guid>, IBelongsTo<Shop>
+        public sealed class Chip : Aggregate<Guid>
         {
+            public BelongsTo<Shop> Tenant { get; }
+
             private Chip() { }
             public ChipCode Code { get; private set; } = null!;
             public BelongsTo<Vehicle> Vehicle { get; private set; }

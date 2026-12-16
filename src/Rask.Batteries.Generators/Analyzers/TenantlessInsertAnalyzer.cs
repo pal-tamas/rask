@@ -20,7 +20,7 @@ namespace Rask.Batteries.Generators.Analyzers;
 ///     <para>
 ///         Inside <c>Tenant.None()</c> a new row of a tenant's table keeps a NULL <c>TenantId</c> — an administrator, a
 ///         row that belongs to no tenant. A table that requires the column (<c>IsRequired()</c> in its <c>Configure</c>,
-///         <c>[Required]</c> on the property, or a <c>TenantId</c> declared not nullable) cannot hold one, so the write is
+///         <c>[Required]</c> on the property, or a <c>Tenant</c> declared not nullable) cannot hold one, so the write is
 ///         reported where it is made: the factory entry (<c>Driver.Create(…)</c>), <c>X.Create(x)</c> and <c>x.Save()</c>,
 ///         lexically inside a <c>using (Tenant.None())</c> block or after a <c>using var _ = Tenant.None();</c>, with no
 ///         nearer <c>Tenant.Use(id)</c> or <c>Tenant.Across()</c> between them.
@@ -44,13 +44,13 @@ public sealed class TenantlessInsertAnalyzer : DiagnosticAnalyzer
         Id,
         "A row whose TenantId is required is written inside Tenant.None()",
         "'{0}' is written inside {1}.None(), which gives a new row no tenant, and its TenantId is required ({2}) — open "
-        + "{1}.Use(id) around the write, or leave TenantId optional when a row of no tenant is one it holds",
+        + "{1}.Use(id) around the write, or declare BelongsTo<Tenant>? when a row of no tenant is one it holds",
         DiagnosticHelp.Category,
         DiagnosticSeverity.Error,
         isEnabledByDefault: true,
         description: "Inside Tenant.None() a new row of a tenant's table keeps a NULL TenantId: it belongs to no tenant, as an "
                      + "administrator does. A table whose TenantId is required — IsRequired() in its Configure, [Required], or "
-                     + "a TenantId that is not nullable — cannot hold such a row, and the save is refused at run time.",
+                     + "a Tenant that is not nullable (BelongsTo<Tenant>, not BelongsTo<Tenant>?) — cannot hold such a row, and the save is refused at run time.",
         helpLinkUri: DiagnosticHelp.Link(Id));
 
     /// <inheritdoc />
@@ -134,6 +134,13 @@ public sealed class TenantlessInsertAnalyzer : DiagnosticAnalyzer
     // Why the aggregate's TenantId cannot hold NULL, or "" when it can.
     private static string RequiredBecause(INamedTypeSymbol aggregate, CancellationToken cancellationToken)
     {
+        // The Tenant reference says it: `BelongsTo<Tenant> Tenant`, not `BelongsTo<Tenant>?`, is a NOT NULL column.
+        if (AggregateShape.TenantPropertyOf(aggregate) is { } tenant && !BelongsToShape.IsOptional(tenant))
+        {
+            return "its Tenant is declared 'BelongsTo<" + AggregateShape.TenantOf(aggregate)!.Name + ">', not 'BelongsTo<"
+                   + AggregateShape.TenantOf(aggregate)!.Name + ">?'";
+        }
+
         for (var type = aggregate; type is not null; type = type.BaseType)
         {
             if (type.GetMembers(AggregateShape.TenantColumn).OfType<IPropertySymbol>().FirstOrDefault() is not { } declared)

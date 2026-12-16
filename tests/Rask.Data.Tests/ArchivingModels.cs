@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.Authorization;
 namespace Rask.Data.QueryHeavy.Archiving;
 
 /// <summary>
-/// A fleet: the tenant the archive tests archive. This assembly says no ITenant, so each test names it to CurrentRows
+/// A fleet: the tenant the archive tests archive. This assembly derives no TenantAggregate, so each test names it to CurrentRows
 /// as the generated registration would — a shared aggregate otherwise, archived by an administrator alone.
 /// </summary>
 public sealed class Fleet : Aggregate<Guid>
@@ -26,8 +26,10 @@ public sealed class Fleet : Aggregate<Guid>
 
 /// <summary>A fleet's freighter, written by its dispatchers — who archive and restore it as they update it.</summary>
 [Authorize(Roles = "Dispatcher")]
-public sealed class Freighter : Aggregate<Guid>, IBelongsTo<Fleet>
+public sealed class Freighter : Aggregate<Guid>
 {
+    public BelongsTo<Fleet>? Tenant { get; }
+
     private readonly List<Dolly> _dollies = [];
 
     private Freighter() { }
@@ -74,8 +76,10 @@ public sealed class Dolly : Entity<Guid>
 }
 
 /// <summary>A fleet's trip, made by one freighter: the old record that still names it once it is archived.</summary>
-public sealed class Errand : Aggregate<Guid>, IBelongsTo<Fleet>
+public sealed class Errand : Aggregate<Guid>
 {
+    public BelongsTo<Fleet>? Tenant { get; }
+
     private Errand() { }
 
     public Guid FreighterId { get; private set; }
@@ -157,8 +161,10 @@ public sealed class Seaport : Aggregate<Guid>
 }
 
 /// <summary>A seaport's pontoon: written in its seaport, so refused once the seaport is closed.</summary>
-public sealed class Pontoon : Aggregate<Guid>, IBelongsTo<Seaport>
+public sealed class Pontoon : Aggregate<Guid>
 {
+    public BelongsTo<Seaport>? Tenant { get; }
+
     private Pontoon() { }
 
     public string Label { get; private set; } = "";

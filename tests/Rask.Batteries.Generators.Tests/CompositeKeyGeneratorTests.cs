@@ -14,14 +14,18 @@ public class CompositeKeyGeneratorTests
         using Rask.Data;
         namespace Fuel;
 
-        public sealed class DeliveryNote : Aggregate<int>, IBelongsTo<GuidTenant>
+        public sealed class DeliveryNote : Aggregate<int>
         {
+            public BelongsTo<GuidTenant> Tenant { get; }
+
             public string Number { get; private set; } = "";
             public IReadOnlyList<DeliveryNoteTransaction> Fuellings { get; private set; } = [];
         }
 
-        public sealed class Transaction : Aggregate<int>, IBelongsTo<GuidTenant>
+        public sealed class Transaction : Aggregate<int>
         {
+            public BelongsTo<GuidTenant> Tenant { get; }
+
             public int ProductId { get; private set; }
         }
 
@@ -42,8 +46,10 @@ public class CompositeKeyGeneratorTests
         using Rask.Data;
         namespace Reports;
 
-        public sealed class Report : Aggregate<int>, IBelongsTo<IntTenant>
+        public sealed class Report : Aggregate<int>
         {
+            public BelongsTo<IntTenant> Tenant { get; }
+
             public IReadOnlyList<ReportColumn> Layout { get; private set; } = [];
         }
 

@@ -4,17 +4,15 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 namespace Rask.Data.Tests;
 
 /// <summary>A tenant's gate keeper, whose table keeps its tenant in a required column: every row has one.</summary>
-public sealed class Warden : Aggregate<Guid>, IBelongsTo<GuidShop>
+public sealed class Warden : Aggregate<Guid>
 {
     private Warden() { }
 
-    public Guid? TenantId { get; private set; }
+    public BelongsTo<GuidShop> Tenant { get; }
 
     public string Name { get; private set; } = "";
 
     public static Warden Named(string name) => new() { Name = name };
-
-    public static void Configure(EntityTypeBuilder<Warden> builder) => builder.Property(w => w.TenantId).IsRequired();
 }
 
 /// <summary>
@@ -48,7 +46,7 @@ public sealed class TenantlessRowTests : IDisposable
 
         using (TenantInFlight.Across())
         {
-            Assert.Null(Assert.Single(await Clerk.Where(c => c.Username == "admin").Select(c => c.TenantId)));
+            Assert.Null(Assert.Single(await Clerk.Where(c => c.Username == "admin").Select(c => EF.Property<Guid?>(c, Columns.TenantId))));
         }
 
         using (TenantInFlight.Use(Acme))
@@ -68,7 +66,7 @@ public sealed class TenantlessRowTests : IDisposable
             created = await Clerk.Create(Clerk.Named("root"), cancellationToken: Cancel);
         }
 
-        Assert.Null(created.TenantId);
+        Assert.Null(created.Tenant);
         using (TenantInFlight.Across())
         {
             Assert.Equal(["root"], await Clerk.Select(c => c.Username));
@@ -87,7 +85,7 @@ public sealed class TenantlessRowTests : IDisposable
 
         using (TenantInFlight.Across())
         {
-            Assert.Null(Assert.Single(await Vault.Where(v => v.Code == "V-HOST").Select(v => v.TenantId)));
+            Assert.Null(Assert.Single(await Vault.Where(v => v.Code == "V-HOST").Select(v => EF.Property<Guid?>(v, Columns.TenantId))));
         }
     }
 
@@ -122,7 +120,7 @@ public sealed class TenantlessRowTests : IDisposable
 
         using (TenantInFlight.Use(Acme))
         {
-            Assert.Equal([(Guid?)Acme], await Warden.Select(w => w.TenantId));
+            Assert.Equal([(Guid?)Acme], await Warden.Select(w => EF.Property<Guid?>(w, Columns.TenantId)));
         }
     }
 

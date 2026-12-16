@@ -6,14 +6,14 @@ namespace Rask.Data.Tests;
 
 /// <summary>A tenant-scoped table whose indexes are declared every way an index can be.</summary>
 [Index(nameof(Region))]
-public sealed class Carrier : Aggregate<Guid>, IBelongsTo<GuidShop>
+public sealed class Carrier : Aggregate<Guid>
 {
     public global::Rask.Values.Moment CreatedAt { get; }
     public global::Rask.Values.Moment UpdatedAt { get; }
 
     private Carrier() { }
 
-    public Guid? TenantId { get; private set; }
+    public BelongsTo<GuidShop>? Tenant { get; }
 
     public string Name { get; private set; } = "";
 
@@ -29,14 +29,14 @@ public sealed class Carrier : Aggregate<Guid>, IBelongsTo<GuidShop>
     public static void Configure(EntityTypeBuilder<Carrier> builder)
     {
         // Names the tenant itself, in the order an existing table has it: left exactly as written.
-        builder.HasIndex(c => new { c.Name, c.TenantId }).IsUnique();
+        builder.HasIndex(c => new { c.Name, c.Tenant }).IsUnique();
 
         // Do not name it: unique among every tenant's rows, as written.
         builder.HasIndex(c => c.Code).IsUnique();
         builder.HasIndex(c => c.Country);
 
         // The tenant alone — what a foreign key to a tenants table leaves behind.
-        builder.HasIndex(c => c.TenantId);
+        builder.HasIndex(c => c.Tenant);
     }
 
     public new void Delete() => base.Delete();

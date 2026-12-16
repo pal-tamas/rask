@@ -14,14 +14,14 @@ using Rask.Values;
 namespace Rask.Server.Tests.App;
 
 /// <summary>A jetty's name: a text of one value, unique within the tenant.</summary>
-public sealed partial record JettyName(string Value) : Text(Value, MaxLength: 100), Unique<Mooring>;
+public sealed partial record JettyName(string Value) : Text(Value, MaxLength: 100), Unique<NumberedMooring>;
 
 /// <summary>An existing table whose name is unique within the tenant, said by the property's type alone.</summary>
-public sealed partial class Jetty : Aggregate<int>, IBelongsTo<Mooring>
+public sealed partial class Jetty : Aggregate<int>
 {
     private Jetty() { }
 
-    public int? TenantId { get; private set; }
+    public BelongsTo<NumberedMooring>? Tenant { get; }
 
     public JettyName Name { get; private set; }
 

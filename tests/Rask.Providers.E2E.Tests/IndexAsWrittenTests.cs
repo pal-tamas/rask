@@ -6,7 +6,7 @@ using Rask.Cqrs;
 namespace Rask.Providers.E2E.Tests;
 
 /// <summary>A tenant's sign-ins: a name unique among every tenant, a badge unique within one, as the app wrote them.</summary>
-public sealed class Login : Aggregate<string>, IBelongsTo<Agency>
+public sealed class Login : Aggregate<string>
 {
     public const string UsernameTaken = "Ez a felhasználónév foglalt.";
     public const string BadgeTaken = "This badge is already handed out.";
@@ -15,7 +15,7 @@ public sealed class Login : Aggregate<string>, IBelongsTo<Agency>
 
     private Login() { }
 
-    public Guid? TenantId { get; private set; }
+    public BelongsTo<Agency>? Tenant { get; }
 
     public string Username { get; private set; } = "";
 
@@ -37,12 +37,12 @@ public sealed class LoginDbContext(DbContextOptions<LoginDbContext> options) : D
         modelBuilder.Entity<Login>(b =>
         {
             b.ToTable("Login", Schema);
-            b.Property(l => l.TenantId).HasConversion<string>().HasMaxLength(64);
+            b.Property(l => l.Tenant).HasMaxLength(64);
             b.Property(l => l.Username).HasMaxLength(255);
             b.Property(l => l.Badge).HasMaxLength(32);
 #pragma warning disable RASK165 // written in OnModelCreating as TA writes it: the save's violation message is what is tested, not a form's pre-check
             b.HasIndex(l => l.Username).HasDatabaseName(Login.UsernameKey).IsUnique().HasAnnotation("Rask:ViolationMessage", Login.UsernameTaken);
-            b.HasIndex(l => new { l.TenantId, l.Badge }).HasDatabaseName(Login.BadgeKey).IsUnique().HasAnnotation("Rask:ViolationMessage", Login.BadgeTaken);
+            b.HasIndex(l => new { l.Tenant, l.Badge }).HasDatabaseName(Login.BadgeKey).IsUnique().HasAnnotation("Rask:ViolationMessage", Login.BadgeTaken);
 #pragma warning restore RASK165
         });
 

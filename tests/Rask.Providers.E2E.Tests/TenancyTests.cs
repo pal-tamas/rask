@@ -2,9 +2,11 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Rask.Providers.E2E.Tests;
 
-/// <summary>A tenant-scoped aggregate: <c>IBelongsTo&lt;Agency&gt;</c>, nothing else configured.</summary>
-public sealed class Ledger : Aggregate<Guid>, IBelongsTo<Agency>
+/// <summary>A tenant-scoped aggregate: a <c>BelongsTo&lt;Agency&gt; Tenant</c>, nothing else configured.</summary>
+public sealed class Ledger : Aggregate<Guid>
 {
+    public BelongsTo<Agency>? Tenant { get; }
+
     public global::Rask.Values.Moment CreatedAt { get; }
     public global::Rask.Values.Moment UpdatedAt { get; }
 
@@ -17,15 +19,15 @@ public sealed class Ledger : Aggregate<Guid>, IBelongsTo<Agency>
     public new void Delete() => base.Delete();
 }
 
-/// <summary>A table whose tenants are numbered: the declared property's type is the column's.</summary>
-public sealed class Depot : Aggregate<int>, IBelongsTo<Agency>
+/// <summary>A table whose tenants are numbered: the tenant's key type is the column's.</summary>
+public sealed class Depot : Aggregate<int>
 {
     public global::Rask.Values.Moment CreatedAt { get; }
     public global::Rask.Values.Moment UpdatedAt { get; }
 
     private Depot() { }
 
-    public int? TenantId { get; private set; }
+    public BelongsTo<SlipMonth>? Tenant { get; }
 
     public string Name { get; private set; } = "";
 

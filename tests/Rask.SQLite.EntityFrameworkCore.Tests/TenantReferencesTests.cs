@@ -21,16 +21,18 @@ public sealed class Firm : Aggregate<string>
 }
 
 /// <summary>A firm's row, its tenant a Guid kept as text.</summary>
-public sealed class Lorry : Aggregate<string>, IBelongsTo<Firm>
+public sealed class Lorry : Aggregate<string>
 {
     private Lorry() { }
 
-    public Guid? TenantId { get; private set; }
+    private Lorry(Guid firm) => Tenant = Firm.Named(firm, "");
 
-    public static Lorry Of(Guid firm) => new() { Id = Guid.NewGuid().ToString(), TenantId = firm };
+    public BelongsTo<Firm>? Tenant { get; }
+
+    public static Lorry Of(Guid firm) => new(firm) { Id = Guid.NewGuid().ToString() };
 
     public static void Configure(EntityTypeBuilder<Lorry> builder) =>
-        builder.Property(lorry => lorry.TenantId).HasConversion<string>();
+        builder.Property(lorry => lorry.Tenant);
 }
 
 /// <summary>A tenant keyed by the text of a Guid, whose generated <c>Delete</c> names the table still holding its rows when refused.</summary>
@@ -48,18 +50,18 @@ public sealed class Guild : Aggregate<string>
 }
 
 /// <summary>A guild's row, its tenant a Guid kept as text against the guild's text key.</summary>
-public sealed class Wagon : Aggregate<string>, IBelongsTo<Guild>
+public sealed class Wagon : Aggregate<string>
 {
     private Wagon() { }
 
-    public Guid? TenantId { get; private set; }
+    public BelongsTo<Guild>? Tenant { get; }
 
     public string Name { get; private set; } = "";
 
     public static Wagon Named(string name) => new() { Id = Guid.NewGuid().ToString(), Name = name };
 
     public static void Configure(EntityTypeBuilder<Wagon> builder) =>
-        builder.Property(wagon => wagon.TenantId).HasConversion<string>();
+        builder.Property(wagon => wagon.Tenant);
 }
 
 /// <summary>The app's context: every table that belongs to the guild refers to it once the guild is the app's tenant.</summary>
@@ -221,7 +223,7 @@ public sealed class TenantReferencesTests : IAsyncLifetime
         Assert.Empty(create.ForeignKeys);
     }
 
-    // The app's tenant, as the generated registration of the aggregate that says ITenant names it, for this test alone.
+    // The app's tenant, as the generated registration of the aggregate that derives TenantAggregate names it, for this test alone.
     private static void TheTenantIsFirm() =>
         CurrentRows.Use(new CurrentRow<FirmRead, string>(
             CurrentRowKind.Tenant, typeof(Firm), static key => row => row.Id == key, static row => row.Id));

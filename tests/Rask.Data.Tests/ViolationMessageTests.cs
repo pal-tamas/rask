@@ -5,7 +5,7 @@ using Rask.Cqrs;
 namespace Rask.Data.Tests;
 
 /// <summary>A tenant-scoped table whose unique indexes say what a collision means — and one that does not.</summary>
-public sealed class Lane : Aggregate<int>, IBelongsTo<GuidShop>
+public sealed class Lane : Aggregate<int>
 {
     public const string NameTaken = "Ilyen néven már létezik viszonylat.";
     public const string CodeTaken = "This code is already in use.";
@@ -13,7 +13,7 @@ public sealed class Lane : Aggregate<int>, IBelongsTo<GuidShop>
 
     private Lane() { }
 
-    public int? TenantId { get; private set; }
+    public BelongsTo<GuidShop>? Tenant { get; }
 
     public string Name { get; private set; } = "";
 
@@ -45,16 +45,16 @@ public sealed class Lane : Aggregate<int>, IBelongsTo<GuidShop>
     public static void Configure(EntityTypeBuilder<Lane> builder)
     {
         // Names the tenant, one column of its own: the message belongs under that field.
-        builder.HasIndex(l => new { l.Name, l.TenantId }).IsUnique().HasAnnotation(UniqueViolation.MessageAnnotation, NameTaken);
+        builder.HasIndex(l => new { l.Name, l.Tenant }).IsUnique().HasAnnotation(UniqueViolation.MessageAnnotation, NameTaken);
 
         // The tenant first, as a per-tenant index is written: the message still belongs under Code alone.
-        builder.HasIndex(l => new { l.TenantId, l.Code }).IsUnique().HasAnnotation(UniqueViolation.MessageAnnotation, CodeTaken);
+        builder.HasIndex(l => new { l.Tenant, l.Code }).IsUnique().HasAnnotation(UniqueViolation.MessageAnnotation, CodeTaken);
 
         // Two columns of its own: a rule about the row, not about either field.
-        builder.HasIndex(l => new { l.TenantId, l.Origin, l.Target }).IsUnique().HasAnnotation(UniqueViolation.MessageAnnotation, RouteTaken);
+        builder.HasIndex(l => new { l.Tenant, l.Origin, l.Target }).IsUnique().HasAnnotation(UniqueViolation.MessageAnnotation, RouteTaken);
 
         // No message: the provider's error, as it always was.
-        builder.HasIndex(l => new { l.TenantId, l.Slug }).IsUnique();
+        builder.HasIndex(l => new { l.Tenant, l.Slug }).IsUnique();
     }
 
     public new void Delete() => base.Delete();

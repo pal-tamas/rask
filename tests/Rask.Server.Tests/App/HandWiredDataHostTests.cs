@@ -19,11 +19,11 @@ using Rask.Tests.Shared;
 namespace Rask.Server.Tests.App;
 
 /// <summary>A table that already exists, mapped as it is: an identity key and a tenant numbered by an int.</summary>
-public sealed class Terminal : Aggregate<int>, IBelongsTo<Mooring>
+public sealed class Terminal : Aggregate<int>
 {
     private Terminal() { }
 
-    public int? TenantId { get; private set; }
+    public BelongsTo<NumberedMooring>? Tenant { get; }
 
     public string Name { get; private set; } = "";
 
@@ -37,8 +37,8 @@ public sealed class Terminal : Aggregate<int>, IBelongsTo<Mooring>
         builder.ToTable("Terminals");
         builder.Property(t => t.Id).HasColumnName("Id");
         builder.Property(t => t.Name).HasColumnName("Name");
-        builder.Property(t => t.TenantId).HasColumnName("TenantId");
-        builder.HasIndex(t => new { t.Name, t.TenantId }).HasDatabaseName("IX_Terminals_Name_TenantId").IsUnique().HasAnnotation("Rask:ViolationMessage", NameTaken);
+        builder.Property(t => t.Tenant).HasColumnName("TenantId");
+        builder.HasIndex(t => new { t.Name, t.Tenant }).HasDatabaseName("IX_Terminals_Name_TenantId").IsUnique().HasAnnotation("Rask:ViolationMessage", NameTaken);
     }
 
     public new void Delete() => base.Delete();

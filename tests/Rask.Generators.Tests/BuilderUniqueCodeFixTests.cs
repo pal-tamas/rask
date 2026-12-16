@@ -27,10 +27,11 @@ public sealed class BuilderUniqueCodeFixTests
         {
             private Station() { }
         }
-        public sealed class Driver : Aggregate<Guid>, IBelongsTo<Station>
+        public sealed class Driver : Aggregate<Guid>
         {
+            public BelongsTo<Station>? Tenant { get; }
+
             private Driver() { }
-            public Guid? TenantId { get; private set; }
             public DriverName Name { get; private set; } = null!;
             public DriverCode Code { get; private set; } = null!;
             public DriverNote? Note { get; private set; }
@@ -49,7 +50,7 @@ public sealed class BuilderUniqueCodeFixTests
     [Fact]
     public async Task The_RASK325_fix_says_Unique_of_the_tenant_on_the_value_object_and_deletes_the_line()
     {
-        var source = Source("b.HasIndex(x => new { x.Name, x.TenantId }).IsUnique();");
+        var source = Source("b.HasIndex(x => new { x.Name, x.Tenant }).IsUnique();");
 
         var fixed_ = await Fix(source);
 
@@ -77,7 +78,7 @@ public sealed class BuilderUniqueCodeFixTests
     [Fact]
     public async Task The_fixed_source_is_no_longer_RASK325()
     {
-        var fixed_ = await Fix(Source("b.HasIndex(x => new { x.Name, x.TenantId }).IsUnique();"));
+        var fixed_ = await Fix(Source("b.HasIndex(x => new { x.Name, x.Tenant }).IsUnique();"));
 
         var diagnostics = await CodeFixHarness.AnalyzerDiagnosticsAsync(new BuilderUniqueAnalyzer(), fixed_, Assemblies);
 

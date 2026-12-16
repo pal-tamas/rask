@@ -4,28 +4,28 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 namespace Rask.Data.Tests.Shapes.TenantIndexed;
 
 /// <summary>A tenant's aggregate whose configuration names no index: Rask gives it the one over its tenant.</summary>
-public sealed class Corncrib : Aggregate<Guid>, IBelongsTo<GuidShop>
+public sealed class Corncrib : Aggregate<Guid>
 {
     private Corncrib() { }
 
-    public Guid? TenantId { get; private set; }
+    public BelongsTo<GuidShop>? Tenant { get; }
 
     public string Name { get; private set; } = "";
 }
 
 /// <summary>A tenant's aggregate with a unique rule that leads with its tenant: that index serves the filter already.</summary>
-public sealed class Tannery : Aggregate<Guid>, IBelongsTo<GuidShop>
+public sealed class Tannery : Aggregate<Guid>
 {
     public const string NameTaken = "A tannery of that name is there already.";
 
     private Tannery() { }
 
-    public Guid? TenantId { get; private set; }
+    public BelongsTo<GuidShop>? Tenant { get; }
 
     public string Name { get; private set; } = "";
 
     public static void Configure(EntityTypeBuilder<Tannery> builder) =>
-        builder.HasIndex(tannery => new { tannery.TenantId, tannery.Name }).IsUnique().HasAnnotation(UniqueViolation.MessageAnnotation, NameTaken);
+        builder.HasIndex(tannery => new { tannery.Tenant, tannery.Name }).IsUnique().HasAnnotation(UniqueViolation.MessageAnnotation, NameTaken);
 }
 
 /// <summary>The corncrib's table as an older release mapped it, with no index at all.</summary>
@@ -73,7 +73,7 @@ public class YardContext(DbContextOptions options) : DbContext(options), ITenant
 public sealed class HandIndexedYardContext(DbContextOptions options) : YardContext(options)
 {
     protected override void Configure(ModelBuilder modelBuilder) =>
-        modelBuilder.Entity<Corncrib>().HasIndex(corncrib => corncrib.TenantId);
+        modelBuilder.Entity<Corncrib>().HasIndex(corncrib => corncrib.Tenant);
 }
 
 /// <summary>The same app with its own name for an index, stated after Rask's conventions.</summary>

@@ -7,8 +7,10 @@ namespace Rask.Data.Tests.Companies;
 /// A company of an existing app, written through its generated Create and Update: the activities it does are a link
 /// table, taken as the list of the activities' ids.
 /// </summary>
-public sealed partial class Company : Aggregate<int>, IBelongsTo<NumberShop>
+public sealed partial class Company : Aggregate<int>
 {
+    public BelongsTo<NumberShop>? Tenant { get; }
+
     public string Name { get; private set; } = "";
 
     public HasMany<CompanyActivity> Activities { get; } = [];

@@ -25,8 +25,10 @@ public sealed class UniqueKeyAnalyzerTests
 
         public sealed class Country : Aggregate<Guid>;
 
-        public sealed class Provider : Aggregate<Guid>, IBelongsTo<Shop>
+        public sealed class Provider : Aggregate<Guid>
         {
+            public BelongsTo<Shop> Tenant { get; }
+
             private Provider() { }
             public string Name { get; private set; } = "";
             public ProviderCode? Code { get; private set; }
@@ -52,8 +54,10 @@ public sealed class UniqueKeyAnalyzerTests
         public sealed partial record CountryNumber(int Value) : Integer(Value), Unique<Country>;
         public sealed partial record PistolNumber(int Value) : Integer(Value), Unique<Pump>;
 
-        public sealed class Driver : Aggregate<Guid>, IBelongsTo<Shop>
+        public sealed class Driver : Aggregate<Guid>
         {
+            public BelongsTo<Shop> Tenant { get; }
+
             private Driver() { }
             public BelongsTo<Provider> Provider { get; private set; }
             public FileState State { get; private set; }

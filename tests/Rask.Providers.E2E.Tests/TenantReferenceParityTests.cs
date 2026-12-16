@@ -21,16 +21,18 @@ public sealed class Agency : Aggregate<string>
 }
 
 /// <summary>One of an agency's rows: its tenant a Guid, kept as text in the column.</summary>
-public sealed class Voyage : Aggregate<Guid>, IBelongsTo<Agency>
+public sealed class Voyage : Aggregate<Guid>
 {
     private Voyage() { }
 
-    public Guid? TenantId { get; private set; }
+    public BelongsTo<Agency>? Tenant { get; }
 
-    public static Voyage Of(Guid agency) => new() { TenantId = agency };
+    private Voyage(Guid agency) => Tenant = Agency.Opened(agency);
+
+    public static Voyage Of(Guid agency) => new(agency);
 
     public static void Configure(EntityTypeBuilder<Voyage> builder) =>
-        builder.Property(voyage => voyage.TenantId).HasConversion<string>().HasMaxLength(64);
+        builder.Property(voyage => voyage.Tenant).HasMaxLength(64);
 
     public new void Delete() => base.Delete();
 }
@@ -109,7 +111,7 @@ public abstract class TenantReferenceParityTests(ProviderLeg leg) : ParityTests<
         await Assert.ThrowsAnyAsync<DbUpdateException>(() => db.SaveChangesAsync(Ct));
     }
 
-    // The agency is the app's tenant, as the generated registration of the aggregate that says ITenant names it.
+    // The agency is the app's tenant, as the generated registration of the aggregate that derives TenantAggregate names it.
     private protected override AgencyDbContext Open()
     {
         CurrentRows.Use(new CurrentRow<AgencyRead, string>(

@@ -11,8 +11,10 @@ public sealed partial record BadgeCode(string Value) : Text(Value, MaxLength: 20
 public sealed partial record HoldPeriod(DateTime From, DateTime? To) : Range(From, To), Exclusive<BadgeCode, Ledger>;
 
 /// <summary>A tenant's keeper of badges — TA's driver and its chips.</summary>
-public sealed class Keeper : Aggregate<Guid>, IBelongsTo<Ledger>
+public sealed class Keeper : Aggregate<Guid>
 {
+    public BelongsTo<Ledger>? Tenant { get; }
+
     private readonly List<KeeperBadge> _badges = [];
 
     private Keeper() { } // EF materialization
@@ -61,8 +63,10 @@ public sealed partial record DockCode(string Value) : Text(Value, MaxLength: 20)
 public sealed partial record LetDays : DateRange, Exclusive<DockCode, Ledger>;
 
 /// <summary>A quay that lets its docks by the day: a root with no <c>[Title]</c> and no <c>Name</c>, named by its type.</summary>
-public sealed class Quay : Aggregate<Guid>, IBelongsTo<Ledger>
+public sealed class Quay : Aggregate<Guid>
 {
+    public BelongsTo<Ledger>? Tenant { get; }
+
     private readonly List<QuayLet> _lets = [];
 
     private Quay() { } // EF materialization

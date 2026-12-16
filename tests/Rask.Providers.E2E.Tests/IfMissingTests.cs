@@ -147,7 +147,7 @@ public abstract class IfMissingParityTests(ProviderLeg leg) : ParityTests<Agency
         Assert.True(IfMissing.IsMarked(index));
     }
 
-    /// <summary>The agency is the app's tenant, as the generated registration of the aggregate that says ITenant names it.</summary>
+    /// <summary>The agency is the app's tenant, as the generated registration of the aggregate that derives TenantAggregate names it.</summary>
     internal static void TheTenantIsTheAgency() =>
         CurrentRows.Use(new CurrentRow<AgencyRead, string>(
             CurrentRowKind.Tenant, typeof(Agency), static key => row => row.Id == key, static row => row.Id));

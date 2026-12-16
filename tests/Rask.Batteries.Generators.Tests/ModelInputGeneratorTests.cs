@@ -246,8 +246,10 @@ public class ModelInputGeneratorTests
             using System.Collections.Generic;
             using Rask.Data;
             namespace Club;
-            public sealed class Shooter : Aggregate<int>, IBelongsTo<IntTenant>
+            public sealed class Shooter : Aggregate<int>
             {
+                public BelongsTo<IntTenant> Tenant { get; }
+
                 private readonly List<Pistol> _pistols = [];
                 public IReadOnlyList<Pistol> Pistols => _pistols;
             }

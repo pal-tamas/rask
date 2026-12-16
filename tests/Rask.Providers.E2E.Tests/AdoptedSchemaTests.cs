@@ -11,13 +11,13 @@ namespace Rask.Providers.E2E.Tests;
 /// A table that already exists, mapped as it is: <c>Destinations (Id int IDENTITY, Name nvarchar(255) NOT NULL,
 /// TenantId int NULL)</c> with a unique index over <c>(Name, TenantId)</c>, and none of Rask's own columns.
 /// </summary>
-public sealed class Destination : Aggregate<int>, IBelongsTo<Agency>
+public sealed class Destination : Aggregate<int>
 {
     public const string NameTaken = "Ilyen néven már létezik viszonylat.";
 
     private Destination() { }
 
-    public int? TenantId { get; private set; }
+    public BelongsTo<SlipMonth>? Tenant { get; }
 
     public DestinationName Name { get; private set; } = new("");
 
@@ -31,11 +31,11 @@ public sealed class Destination : Aggregate<int>, IBelongsTo<Agency>
         builder.ToTable("Destinations");
         builder.Property(d => d.Id).HasColumnName("Id");
         builder.Property(d => d.Name).HasColumnName("Name").IsRequired().HasMaxLength(255);
-        builder.Property(d => d.TenantId).HasColumnName("TenantId");
+        builder.Property(d => d.Tenant).HasColumnName("TenantId");
 
         // The table has no Version, and adopting it adds none: the configuration keeps the aggregate without one.
         builder.Ignore(d => d.Version);
-        builder.HasIndex(d => new { d.Name, d.TenantId })
+        builder.HasIndex(d => new { d.Name, d.Tenant })
             .HasDatabaseName("IX_Destinations_Name_TenantId")
             .IsUnique().HasAnnotation("Rask:ViolationMessage", NameTaken)
             .HasFilter("[TenantId] IS NOT NULL");
@@ -112,7 +112,7 @@ internal static class AdoptedSchemaScenario
             });
             var stamped = await ScalarAsync(connectionString, "SELECT TenantId FROM dbo.Destinations WHERE Id = @p", saved.Id);
             Assert.Equal(first, stamped);
-            Assert.Equal(first, saved.TenantId);
+            Assert.Equal(first, saved.Tenant?.Id);
             log($"insert: row {saved.Id} stamped TenantId = {stamped}");
 
             var renamed = name + "-renamed";
@@ -132,7 +132,7 @@ internal static class AdoptedSchemaScenario
                 await destination.Save();
                 return destination;
             });
-            Assert.Equal(second, theirs.TenantId);
+            Assert.Equal(second, theirs.Tenant?.Id);
             Assert.Null(await As(app, tenant, second, () => Destination.FindOrDefault(saved.Id)));
             log($"tenant {second} holds the same name as row {theirs.Id}, and cannot find row {saved.Id}");
 

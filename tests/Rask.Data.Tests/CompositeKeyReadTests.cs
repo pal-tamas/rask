@@ -6,11 +6,11 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Rask.Data.Tests.Fuel;
 
 /// <summary>A delivery note of an existing app: numbered tenants, no framework columns.</summary>
-public sealed class DeliveryNote : Aggregate<int>, IBelongsTo<GuidShop>
+public sealed class DeliveryNote : Aggregate<int>
 {
     private readonly List<DeliveryNoteTransaction> _fuellings = [];
 
-    public int? TenantId { get; private set; }
+    public BelongsTo<GuidShop>? Tenant { get; }
 
     public string Number { get; private set; } = "";
 
@@ -34,9 +34,9 @@ public sealed class DeliveryNote : Aggregate<int>, IBelongsTo<GuidShop>
 }
 
 /// <summary>A fuel transaction of the same app.</summary>
-public sealed class Transaction : Aggregate<int>, IBelongsTo<GuidShop>
+public sealed class Transaction : Aggregate<int>
 {
-    public int? TenantId { get; private set; }
+    public BelongsTo<GuidShop>? Tenant { get; }
 
     public int ProductId { get; private set; }
 

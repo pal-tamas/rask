@@ -117,8 +117,10 @@ public sealed class CdHarbour : Aggregate<Guid>
 }
 
 /// <summary>A tenant's skiff, kept at a shared harbour or none: the harbour's delete clears it — the tenant's own only.</summary>
-public sealed class CdSkiff : Aggregate<Guid>, IBelongsTo<GuidShop>
+public sealed class CdSkiff : Aggregate<Guid>
 {
+    public BelongsTo<GuidShop>? Tenant { get; }
+
     private CdSkiff() { } // EF materialization
 
     public BelongsTo<CdHarbour>? KeptAt { get; private set; }

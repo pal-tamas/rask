@@ -15,11 +15,10 @@ public class AccountEntriesGeneratorTests
         namespace Shop
         {
             [Authorize(Roles = "admin")]
-            public sealed partial class User : Aggregate<Guid>, IUser
+            public sealed partial class User : Rask.Auth.UserAggregate<Guid>
             {
                 public string FullName { get; private set; } = "";
                 public string? Phone { get; private set; }
-                public Guid? TenantId { get; private set; }
             }
 
             public static class Calls
@@ -86,10 +85,9 @@ public class AccountEntriesGeneratorTests
             {
                 public readonly record struct Username(string Value);
 
-                public sealed partial class User : Aggregate<string>, IUser
+                public sealed partial class User : Rask.Auth.UserAggregate<string>
                 {
                     [Rask.Auth.SignInName] public Username Username { get; private set; }
-                    public Guid? TenantId { get; private set; }
                 }
 
                 public static class Calls
@@ -118,7 +116,7 @@ public class AccountEntriesGeneratorTests
 
             namespace Shop
             {
-                public sealed partial class User : Aggregate<Guid>, IUser
+                public sealed partial class User : Rask.Auth.UserAggregate<Guid>
                 {
                     public string FullName { get; private set; } = "";
 
@@ -167,7 +165,7 @@ public class AccountEntriesGeneratorTests
             {
                 public sealed partial record Username(string Value) : Text(Value, MaxLength: 100);
 
-                public sealed partial class User : Aggregate<string>, IUser
+                public sealed partial class User : Rask.Auth.UserAggregate<string>
                 {
                     [Display(Name = "Felhasználónév")]
                     [Rask.Auth.SignInName]

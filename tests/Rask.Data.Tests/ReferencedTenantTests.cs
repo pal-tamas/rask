@@ -6,8 +6,10 @@ using Rask.Cqrs;
 namespace Rask.Data.Tests;
 
 /// <summary>A tenant's company: a reference to one that names none says "No such ref company."</summary>
-public sealed class RefCompany : Aggregate<Guid>, IBelongsTo<GuidShop>
+public sealed class RefCompany : Aggregate<Guid>
 {
+    public BelongsTo<GuidShop>? Tenant { get; }
+
     private RefCompany() { }
 
     public string Name { get; private set; } = "";
@@ -16,8 +18,10 @@ public sealed class RefCompany : Aggregate<Guid>, IBelongsTo<GuidShop>
 }
 
 /// <summary>A tenant's depot.</summary>
-public sealed class RefDepot : Aggregate<Guid>, IBelongsTo<GuidShop>
+public sealed class RefDepot : Aggregate<Guid>
 {
+    public BelongsTo<GuidShop>? Tenant { get; }
+
     private RefDepot() { }
 
     public string Name { get; private set; } = "";
@@ -26,8 +30,10 @@ public sealed class RefDepot : Aggregate<Guid>, IBelongsTo<GuidShop>
 }
 
 /// <summary>A tenant's truck: of a company, parked at a depot, its axles each serviced at a depot.</summary>
-public sealed class RefTruck : Aggregate<Guid>, IBelongsTo<GuidShop>
+public sealed class RefTruck : Aggregate<Guid>
 {
+    public BelongsTo<GuidShop>? Tenant { get; }
+
     private RefTruck() { }
 
     public string Plate { get; private set; } = "";
@@ -67,8 +73,10 @@ public sealed class RefAxle : Entity<Guid>
 }
 
 /// <summary>A tenant's load, on one of the tenant's trucks.</summary>
-public sealed class RefLoad : Aggregate<Guid>, IBelongsTo<GuidShop>
+public sealed class RefLoad : Aggregate<Guid>
 {
+    public BelongsTo<GuidShop>? Tenant { get; }
+
     private RefLoad() { }
 
     public Guid RefTruckId { get; private set; }
@@ -83,8 +91,10 @@ public sealed class RefLoad : Aggregate<Guid>, IBelongsTo<GuidShop>
 public readonly partial record struct RefClerkId(Guid Value);
 
 /// <summary>A tenant's clerk — or, with no tenant, the administrator's own account.</summary>
-public sealed class RefClerk : Aggregate<RefClerkId>, IBelongsTo<GuidShop>
+public sealed class RefClerk : Aggregate<RefClerkId>
 {
+    public BelongsTo<GuidShop>? Tenant { get; }
+
     private RefClerk() { }
 
     public string Name { get; private set; } = "";
@@ -93,8 +103,10 @@ public sealed class RefClerk : Aggregate<RefClerkId>, IBelongsTo<GuidShop>
 }
 
 /// <summary>A tenant's slip, signed under the typed id of the clerk who wrote it.</summary>
-public sealed class RefSlip : Aggregate<Guid>, IBelongsTo<GuidShop>
+public sealed class RefSlip : Aggregate<Guid>
 {
+    public BelongsTo<GuidShop>? Tenant { get; }
+
     private RefSlip() { }
 
 #pragma warning disable RASK269 // a hand-held typed id under a configured relationship is the tenant check this shape tests
@@ -108,7 +120,7 @@ public sealed class RefSlip : Aggregate<Guid>, IBelongsTo<GuidShop>
 }
 
 /// <summary>
-///     A save of a <see cref="IBelongsTo{TTenant}" /> row refuses a reference it sets to another tenant-scoped table that names no
+///     A save of a <see cref="BelongsTo{TTarget}" /> row refuses a reference it sets to another tenant-scoped table that names no
 ///     row the tenant in flight reads — another tenant's, or none — under the reference's field.
 /// </summary>
 public sealed class ReferencedTenantTests : IDisposable
@@ -325,7 +337,7 @@ public sealed class ReferencedTenantTests : IDisposable
 
         using (TenantInFlight.Across())
         {
-            Assert.Equal(Acme, (await RefTruck.First(t => t.Id == id, Token)).TenantId);
+            Assert.Equal(Acme, (await RefTruck.First(t => t.Id == id, Token)).Tenant.Id);
         }
     }
 

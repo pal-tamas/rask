@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Rask.Data.Tests;
 
 // A tenant keyed by a typed id over a number, and a table that keeps its tenant as that id. The tenant does not say
-// ITenant (see NumberShop); the registration below is the half of the generated CurrentRows.UseTenant that the model
+// TenantAggregate (see NumberShop); the registration below is the half of the generated CurrentRows.UseTenant that the model
 // needs, made as the assembly loads because every test here shares the one model.
 public readonly partial record struct BoothShopId(int Value);
 
@@ -17,11 +17,11 @@ public sealed class BoothShop : Aggregate<BoothShopId>
     public static BoothShop Open(int id, string name) => new() { Id = new BoothShopId(id), Name = name };
 }
 
-public sealed class Booth : Aggregate<int>, IBelongsTo<BoothShop>
+public sealed class Booth : Aggregate<int>
 {
     private Booth() { }
 
-    public BoothShopId? TenantId { get; private set; }
+    public BelongsTo<BoothShop>? Tenant { get; }
 
     public string Name { get; private set; } = "";
 
@@ -71,7 +71,7 @@ public sealed class TypedTenantIdTests : IDisposable
         }
 
         var only = Assert.Single(seven);
-        Assert.Equal(("Fish", new BoothShopId(7)), (only.Name, only.TenantId));
+        Assert.Equal(("Fish", new BoothShopId(7)), (only.Name, only.Tenant?.Id));
         Assert.Equal(["Fish", "Bread"], every);
     }
 

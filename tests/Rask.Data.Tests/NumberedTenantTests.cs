@@ -7,11 +7,11 @@ namespace Rask.Data.Tests;
 /// A table that already exists, mapped as it is: an identity key, a tenant numbered by an <c>int</c>, a name
 /// unique within the tenant, and none of the framework's columns.
 /// </summary>
-public sealed class Destination : Aggregate<int>, IBelongsTo<GuidShop>
+public sealed class Destination : Aggregate<int>
 {
     private Destination() { }
 
-    public int? TenantId { get; private set; }
+    public BelongsTo<NumberShop>? Tenant { get; }
 
     public string Name { get; private set; } = "";
 
@@ -23,14 +23,14 @@ public sealed class Destination : Aggregate<int>, IBelongsTo<GuidShop>
     {
         builder.ToTable("Destinations");
         builder.Property(d => d.Name).IsRequired().HasMaxLength(255);
-        builder.HasIndex(d => new { d.Name, d.TenantId }).IsUnique();
+        builder.HasIndex(d => new { d.Name, d.Tenant }).IsUnique();
     }
 
     public new void Delete() => base.Delete();
 }
 
 /// <summary>The same with a <c>long</c> tenant, and a child that keeps the tenant in its own column.</summary>
-public sealed class Waybill : Aggregate<long>, IBelongsTo<GuidShop>
+public sealed class Waybill : Aggregate<long>
 {
     public global::Rask.Values.Moment CreatedAt { get; }
     public global::Rask.Values.Moment UpdatedAt { get; }
@@ -39,7 +39,7 @@ public sealed class Waybill : Aggregate<long>, IBelongsTo<GuidShop>
 
     private Waybill() { }
 
-    public long? TenantId { get; private set; }
+    public BelongsTo<BigShop>? Tenant { get; }
 
     public string Reference { get; private set; } = "";
 
@@ -162,7 +162,7 @@ public sealed class NumberedTenantTests : IDisposable
             await destination.Save(cancellationToken: TestContext.Current.CancellationToken);
         }
 
-        Assert.Equal(Acme, destination.TenantId);
+        Assert.Equal(Acme, destination.Tenant?.Id);
     }
 
     [Fact]
@@ -193,7 +193,7 @@ public sealed class NumberedTenantTests : IDisposable
         IReadOnlyList<DestinationOwner> owners;
         using (TenantInFlight.Across())
         {
-            owners = await Destination.OrderBy(d => d.Name).Select(d => new DestinationOwner(d.Name, d.TenantId));
+            owners = await Destination.OrderBy(d => d.Name).Select(d => new DestinationOwner(d.Name, EF.Property<int?>(d, Columns.TenantId)));
         }
 
         Assert.Equal([new DestinationOwner("Budapest", Acme), new DestinationOwner("Vienna", Globex)], owners);
@@ -552,7 +552,7 @@ public sealed class NumberedTenantTests : IDisposable
         using (TenantInFlight.Use(Acme))
         {
             var tracked = await database.Context.Set<Destination>().SingleAsync(TestContext.Current.CancellationToken);
-            database.Context.Entry(tracked).Property(d => d.TenantId).CurrentValue = Globex;
+            database.Context.Entry(tracked).Property(Columns.TenantId).CurrentValue = Globex;
 
             await Assert.ThrowsAsync<InvalidOperationException>(
                 () => database.Context.SaveChangesAsync(TestContext.Current.CancellationToken));

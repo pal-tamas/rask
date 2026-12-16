@@ -7,7 +7,7 @@ namespace Rask.Data.Tests;
 ///     A tenant's slipway: its name unique within the tenant, and of a company of the tenant's — what only the store
 ///     refuses, which a dry run tells (DryRunStoreTests).
 /// </summary>
-public sealed partial class Slipway : Aggregate<Guid>, IBelongsTo<GuidShop>
+public sealed partial class Slipway : Aggregate<Guid>
 {
     internal const string NameTaken = "Már van ilyen név.";
 
@@ -15,7 +15,7 @@ public sealed partial class Slipway : Aggregate<Guid>, IBelongsTo<GuidShop>
 
     private Slipway() { } // EF materialization
 
-    public Guid? TenantId { get; private set; }
+    public BelongsTo<GuidShop>? Tenant { get; }
 
     public string Name { get; private set; } = "";
 
@@ -27,7 +27,7 @@ public sealed partial class Slipway : Aggregate<Guid>, IBelongsTo<GuidShop>
 
     public static void Configure(EntityTypeBuilder<Slipway> b)
     {
-        b.HasIndex(x => new { x.TenantId, x.Name }).IsUnique().HasAnnotation(UniqueViolation.MessageAnnotation, NameTaken);
+        b.HasIndex(x => new { x.Tenant, x.Name }).IsUnique().HasAnnotation(UniqueViolation.MessageAnnotation, NameTaken);
         b.HasOne<RefCompany>().WithMany().HasForeignKey(x => x.RefCompanyId);
     }
 
@@ -37,8 +37,10 @@ public sealed partial class Slipway : Aggregate<Guid>, IBelongsTo<GuidShop>
 }
 
 /// <summary>A boat moored at a slipway, which keeps the slipway from being deleted.</summary>
-public sealed class Hawser : Aggregate<Guid>, IBelongsTo<GuidShop>
+public sealed class Hawser : Aggregate<Guid>
 {
+    public BelongsTo<GuidShop>? Tenant { get; }
+
     private Hawser() { } // EF materialization
 
     public Guid SlipwayId { get; private set; }

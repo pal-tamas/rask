@@ -29,9 +29,11 @@ public sealed class FormerCrate : FormerAggregate
     public string Reference { get; private set; } = "";
 }
 
-/// <summary>Tenant-scoped, and silent about the column: it is a shadow one.</summary>
-public sealed class Pallet : Aggregate<Guid>, IBelongsTo<GuidShop>
+/// <summary>Tenant-scoped (TODO(rm4): it used to be silent about the column, a shadow one; both now name the Tenant reference).</summary>
+public sealed class Pallet : Aggregate<Guid>
 {
+    public BelongsTo<GuidShop>? Tenant { get; }
+
     public global::Rask.Values.Moment CreatedAt { get; }
     public global::Rask.Values.Moment UpdatedAt { get; }
 
@@ -43,14 +45,14 @@ public sealed class Pallet : Aggregate<Guid>, IBelongsTo<GuidShop>
 }
 
 /// <summary>Tenant-scoped, and it declares the column because it reads it.</summary>
-public sealed class Crate : Aggregate<Guid>, IBelongsTo<GuidShop>
+public sealed class Crate : Aggregate<Guid>
 {
     public global::Rask.Values.Moment CreatedAt { get; }
     public global::Rask.Values.Moment UpdatedAt { get; }
 
     private Crate() { }
 
-    public Guid? TenantId { get; private set; }
+    public BelongsTo<GuidShop>? Tenant { get; }
 
     public string Reference { get; private set; } = "";
 
@@ -86,10 +88,9 @@ public sealed class TenantColumnMigrationTests
     {
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
-            // Per tenant, as the app writes it: the tenant named in the index, shadow column or declared.
-            modelBuilder.Entity<Pallet>().Property<Guid?>(Columns.TenantId);
-            modelBuilder.Entity<Pallet>().HasIndex(Columns.TenantId, nameof(Pallet.Reference)).IsUnique();
-            modelBuilder.Entity<Crate>().HasIndex(c => new { c.TenantId, c.Reference }).IsUnique();
+            // Per tenant, as the app writes it: the tenant named in the index.
+            modelBuilder.Entity<Pallet>().HasIndex(p => new { p.Tenant, p.Reference }).IsUnique();
+            modelBuilder.Entity<Crate>().HasIndex(c => new { c.Tenant, c.Reference }).IsUnique();
             modelBuilder.ApplyRaskConventions(this);
         }
     }

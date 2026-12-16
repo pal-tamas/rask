@@ -6,8 +6,10 @@ using Microsoft.EntityFrameworkCore.Query;
 namespace Rask.Data.Tests;
 
 /// <summary>A tenant's operating company — the aggregate the children below only point at.</summary>
-public sealed class Outfit : Aggregate<string>, IBelongsTo<GuidShop>
+public sealed class Outfit : Aggregate<string>
 {
+    public BelongsTo<GuidShop>? Tenant { get; }
+
     private Outfit() { }
 
     public static Outfit Named(string id) => new() { Id = id };
@@ -16,8 +18,10 @@ public sealed class Outfit : Aggregate<string>, IBelongsTo<GuidShop>
 }
 
 /// <summary>A tenant's storage tank, holding its cells.</summary>
-public sealed class Cistern : Aggregate<string>, IBelongsTo<GuidShop>
+public sealed class Cistern : Aggregate<string>
 {
+    public BelongsTo<GuidShop>? Tenant { get; }
+
     private readonly List<Cell> _cells = [];
 
     private Cistern() { }
@@ -45,8 +49,10 @@ public sealed class Cell : Entity<string>
 }
 
 /// <summary>A tenant's pump, holding its spouts.</summary>
-public sealed class Bowser : Aggregate<string>, IBelongsTo<GuidShop>
+public sealed class Bowser : Aggregate<string>
 {
+    public BelongsTo<GuidShop>? Tenant { get; }
+
     private readonly List<Spout> _spouts = [];
 
     private Bowser() { }
@@ -74,8 +80,10 @@ public sealed class Spout : Entity<string>
 }
 
 /// <summary>A tenant's delivery, holding its lines.</summary>
-public sealed class Dropoff : Aggregate<string>, IBelongsTo<GuidShop>
+public sealed class Dropoff : Aggregate<string>
 {
+    public BelongsTo<GuidShop>? Tenant { get; }
+
     private readonly List<DropoffLine> _lines = [];
 
     private Dropoff() { }
@@ -103,8 +111,10 @@ public sealed class DropoffLine : Entity<string>
 }
 
 /// <summary>One parent of a fob.</summary>
-public sealed class Chauffeur : Aggregate<string>, IBelongsTo<GuidShop>
+public sealed class Chauffeur : Aggregate<string>
 {
+    public BelongsTo<GuidShop>? Tenant { get; }
+
     private readonly List<Fob> _fobs = [];
 
     private Chauffeur() { }
@@ -122,8 +132,10 @@ public sealed class Chauffeur : Aggregate<string>, IBelongsTo<GuidShop>
 }
 
 /// <summary>The other parent of a fob.</summary>
-public sealed class Lorry : Aggregate<string>, IBelongsTo<GuidShop>
+public sealed class Lorry : Aggregate<string>
 {
+    public BelongsTo<GuidShop>? Tenant { get; }
+
     private readonly List<Fob> _fobs = [];
 
     private Lorry() { }

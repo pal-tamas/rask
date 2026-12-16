@@ -1,8 +1,10 @@
 namespace Rask.Data.Tests.Reports;
 
 /// <summary>A report of an existing app: numbered tenants, links to what it covers and a layout of columns.</summary>
-public sealed class Report : Aggregate<int>, IBelongsTo<NumberShop>
+public sealed class Report : Aggregate<int>
 {
+    public BelongsTo<NumberShop>? Tenant { get; }
+
     private readonly List<ReportSite> _sites = [];
     private readonly List<ReportColumn> _layout = [];
 
@@ -34,8 +36,10 @@ public sealed class Report : Aggregate<int>, IBelongsTo<NumberShop>
 }
 
 /// <summary>A site a report can cover.</summary>
-public sealed class Site : Aggregate<int>, IBelongsTo<NumberShop>
+public sealed class Site : Aggregate<int>
 {
+    public BelongsTo<NumberShop>? Tenant { get; }
+
     public string Name { get; private set; } = "";
 }
 

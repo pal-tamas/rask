@@ -3,26 +3,25 @@ using Rask.Batteries.Generators.Analyzers;
 
 namespace Rask.Batteries.Generators.Tests;
 
-/// <summary>RASK146: a trait the class cannot carry — where the base's type arguments had the compiler refuse it.</summary>
+/// <summary>RASK146: a Tenant reference the class cannot carry — on a child, or naming an aggregate that is not the app's tenant.</summary>
 public class TraitShapeAnalyzerTests
 {
-    [Theory]
-    [InlineData("IBelongsTo<Shop>")]
-    public async Task An_aggregates_trait_on_a_child_entity_is_RASK146(string trait)
+    [Fact]
+    public async Task A_Tenant_reference_on_a_child_entity_is_RASK146()
     {
-        var source = $$"""
+        const string source = """
             using Rask.Data;
             namespace Yard;
             public sealed class Shop : Aggregate<int> { }
-            public sealed class Line : Entity<int>, {{trait}} { }
+            public sealed class Line : Entity<int> { public BelongsTo<Shop> Tenant { get; } }
             """;
 
         var diagnostics = await ModelStateAnalyzerHarness.RunAsync(new TraitShapeAnalyzer(), source);
 
         var error = Assert.Single(diagnostics, d => d.Id == "RASK146");
         Assert.Equal(DiagnosticSeverity.Error, error.Severity);
-        Assert.Contains("'Line' says", error.GetMessage(System.Globalization.CultureInfo.InvariantCulture), StringComparison.Ordinal);
-        Assert.Contains("only an aggregate root carries that", error.GetMessage(System.Globalization.CultureInfo.InvariantCulture), StringComparison.Ordinal);
+        Assert.Contains("'Line' says 'BelongsTo<Shop> Tenant'", error.GetMessage(System.Globalization.CultureInfo.InvariantCulture), StringComparison.Ordinal);
+        Assert.Contains("it is a child entity, which belongs to its root's tenant; declare the Tenant on its aggregate", error.GetMessage(System.Globalization.CultureInfo.InvariantCulture), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -45,17 +44,17 @@ public class TraitShapeAnalyzerTests
         const string source = """
             using Rask.Data;
             namespace Yard;
-            public sealed class Tenant : Aggregate<int>, ITenant { }
+            public sealed class Tenant : TenantAggregate<int> { }
             public sealed class Branch : Aggregate<int> { }
-            public sealed class Invoice : Aggregate<int>, IBelongsTo<Branch> { }
-            public sealed class Receipt : Aggregate<int>, IBelongsTo<Tenant> { }
+            public sealed class Invoice : Aggregate<int> { public BelongsTo<Branch> Tenant { get; } }
+            public sealed class Receipt : Aggregate<int> { public BelongsTo<Tenant> Tenant { get; } }
             """;
 
         var diagnostics = await ModelStateAnalyzerHarness.RunAsync(new TraitShapeAnalyzer(), source);
 
         var error = Assert.Single(diagnostics, d => d.Id == "RASK146");
-        Assert.Contains("'Invoice' says IBelongsTo<Branch>", error.GetMessage(System.Globalization.CultureInfo.InvariantCulture), StringComparison.Ordinal);
-        Assert.Contains("say IBelongsTo<Tenant>", error.GetMessage(System.Globalization.CultureInfo.InvariantCulture), StringComparison.Ordinal);
+        Assert.Contains("'Invoice' says 'BelongsTo<Branch> Tenant'", error.GetMessage(System.Globalization.CultureInfo.InvariantCulture), StringComparison.Ordinal);
+        Assert.Contains("'Tenant' is the app's tenant; declare 'public BelongsTo<Tenant> Tenant { get; }'", error.GetMessage(System.Globalization.CultureInfo.InvariantCulture), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -66,8 +65,8 @@ public class TraitShapeAnalyzerTests
             namespace Yard;
             public sealed class GuidShop : Aggregate<System.Guid> { }
             public sealed class NumberShop : Aggregate<int> { }
-            public sealed class Invoice : Aggregate<int>, IBelongsTo<GuidShop> { }
-            public sealed class Receipt : Aggregate<int>, IBelongsTo<NumberShop> { }
+            public sealed class Invoice : Aggregate<int> { public BelongsTo<GuidShop> Tenant { get; } }
+            public sealed class Receipt : Aggregate<int> { public BelongsTo<NumberShop> Tenant { get; } }
             """;
 
         var diagnostics = await ModelStateAnalyzerHarness.RunAsync(new TraitShapeAnalyzer(), source);

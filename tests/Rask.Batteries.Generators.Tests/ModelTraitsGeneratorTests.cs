@@ -37,8 +37,10 @@ public class ModelTraitsGeneratorTests
             using Rask.Data;
             namespace Yard;
 
-            public sealed class Port : Aggregate<Guid>, IBelongsTo<GuidTenant>
+            public sealed class Port : Aggregate<Guid>
             {
+                public BelongsTo<GuidTenant> Tenant { get; }
+
                 private readonly List<Stall> _stalls = [];
                 private readonly List<Filing> _filings = [];
                 private Port() { }

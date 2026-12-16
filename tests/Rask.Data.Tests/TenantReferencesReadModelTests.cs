@@ -77,7 +77,7 @@ public sealed class TenantReferencesReadModelTests : IAsyncLifetime
         Assert.EndsWith("-> guid_shops(id)", reference, StringComparison.Ordinal);
     }
 
-    // GuidShop is the app's tenant here, as the generated registration of the aggregate that says ITenant names it.
+    // GuidShop is the app's tenant here, as the generated registration of the aggregate that derives TenantAggregate names it.
     // Registered for the calling flow alone (CurrentRows.Use): the model is built under it, and a model EF Core builds
     // again in the test's own flow must be built under it too, or the next test is handed one without the reference.
     private static void NameTheTenant() =>

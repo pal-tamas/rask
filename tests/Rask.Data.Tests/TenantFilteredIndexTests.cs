@@ -8,26 +8,26 @@ using Microsoft.EntityFrameworkCore.Migrations.Operations;
 namespace Rask.Data.Tests;
 
 /// <summary>A tenant's aggregate whose only index over its tenant is a filtered one: it serves a part of the rows only.</summary>
-public sealed class TfSilo : Aggregate<Guid>, IBelongsTo<GuidShop>
+public sealed class TfSilo : Aggregate<Guid>
 {
     private TfSilo() { }
 
-    public Guid? TenantId { get; private set; }
+    public BelongsTo<GuidShop>? Tenant { get; }
 
     public string Name { get; private set; } = "";
 
     public bool Open { get; private set; }
 
     public static void Configure(EntityTypeBuilder<TfSilo> builder) =>
-        builder.HasIndex(silo => silo.TenantId).HasFilter("open = 1").HasDatabaseName("ix_silos_open");
+        builder.HasIndex(silo => silo.Tenant).HasFilter("open = 1").HasDatabaseName("ix_silos_open");
 }
 
 /// <summary>A tenant's aggregate with a filtered tenant index and an unfiltered composite one led by the tenant.</summary>
-public sealed class TfMill : Aggregate<Guid>, IBelongsTo<GuidShop>
+public sealed class TfMill : Aggregate<Guid>
 {
     private TfMill() { }
 
-    public Guid? TenantId { get; private set; }
+    public BelongsTo<GuidShop>? Tenant { get; }
 
     public string Name { get; private set; } = "";
 
@@ -35,22 +35,22 @@ public sealed class TfMill : Aggregate<Guid>, IBelongsTo<GuidShop>
 
     public static void Configure(EntityTypeBuilder<TfMill> builder)
     {
-        builder.HasIndex(mill => mill.TenantId).HasFilter("open = 1").HasDatabaseName("ix_mills_open");
-        builder.HasIndex(mill => new { mill.TenantId, mill.Name });
+        builder.HasIndex(mill => mill.Tenant).HasFilter("open = 1").HasDatabaseName("ix_mills_open");
+        builder.HasIndex(mill => new { mill.Tenant, mill.Name });
     }
 }
 
 /// <summary>A tenant's aggregate with an alternate key that starts with the tenant.</summary>
-public sealed class TfPress : Aggregate<Guid>, IBelongsTo<GuidShop>
+public sealed class TfPress : Aggregate<Guid>
 {
     private TfPress() { }
 
-    public Guid? TenantId { get; private set; }
+    public BelongsTo<GuidShop>? Tenant { get; }
 
     public string Code { get; private set; } = "";
 
     public static void Configure(EntityTypeBuilder<TfPress> builder) =>
-        builder.HasAlternateKey(press => new { press.TenantId, press.Code });
+        builder.HasAlternateKey(press => new { press.Tenant, press.Code });
 }
 
 /// <summary>The app's context: a silo, a mill and a press, by Rask's conventions.</summary>
@@ -69,11 +69,11 @@ public sealed class TfGranaryContext(DbContextOptions options) : DbContext(optio
 }
 
 /// <summary>A tenant's aggregate whose filtered tenant index is left unnamed.</summary>
-public sealed class TfBarn : Aggregate<Guid>, IBelongsTo<GuidShop>
+public sealed class TfBarn : Aggregate<Guid>
 {
     private TfBarn() { }
 
-    public Guid? TenantId { get; private set; }
+    public BelongsTo<GuidShop>? Tenant { get; }
 
     public bool Open { get; private set; }
 }
@@ -86,7 +86,7 @@ public sealed class TfUnnamedGranaryContext(DbContextOptions options) : DbContex
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
-        modelBuilder.Entity<TfBarn>().HasIndex(barn => barn.TenantId).HasFilter("open = 1");
+        modelBuilder.Entity<TfBarn>().HasIndex(barn => barn.Tenant).HasFilter("open = 1");
         modelBuilder.ApplyRaskConventions(this);
     }
 }

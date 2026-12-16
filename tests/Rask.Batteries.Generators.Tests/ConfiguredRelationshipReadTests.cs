@@ -20,10 +20,11 @@ public class ConfiguredRelationshipReadTests
                 private ProductCategory() { }
                 public string Name { get; private set; } = "";
             }
-            public sealed class Product : Aggregate<int>, IBelongsTo<GuidTenant>
+            public sealed class Product : Aggregate<int>
             {
+                public BelongsTo<GuidTenant>? Tenant { get; }
+
                 private Product() { }
-                public int? TenantId { get; private set; }
                 public int? ProductCategoryId { get; private set; }
                 public int? ForeignTaxProductCategoryId { get; private set; }
                 public static void Configure(EntityTypeBuilder<Product> b) =>
@@ -50,10 +51,11 @@ public class ConfiguredRelationshipReadTests
         {
             private Country() { }
         }
-        public sealed class Provider : Aggregate<int>, IBelongsTo<GuidTenant>
+        public sealed class Provider : Aggregate<int>
         {
+            public BelongsTo<GuidTenant>? Tenant { get; }
+
             private Provider() { }
-            public int? TenantId { get; private set; }
         }
         public sealed partial class ProviderCountry : Entity<(int TransactionTypeId, Country)>
         {
@@ -129,8 +131,8 @@ public class ConfiguredRelationshipReadTests
         var run = Run(Providers
             .Replace("b.HasOne<Provider>().WithMany().HasForeignKey(c => c.TransactionTypeId);", "b.ToTable(\"Pc\");", StringComparison.Ordinal)
             .Replace(
-                "public int? TenantId { get; private set; }\n}",
-                "public int? TenantId { get; private set; }\n    public static void Configure(EntityTypeBuilder<Provider> b) =>\n        b.HasMany<ProviderCountry>().WithOne().HasForeignKey(c => c.TransactionTypeId);\n}",
+                "private Provider() { }\n}",
+                "private Provider() { }\n    public static void Configure(EntityTypeBuilder<Provider> b) =>\n        b.HasMany<ProviderCountry>().WithOne().HasForeignKey(c => c.TransactionTypeId);\n}",
                 StringComparison.Ordinal));
 
         var face = run.GeneratedSource("Excise_ProviderCountryRead");

@@ -9,8 +9,10 @@ namespace Rask.Data.Tests;
 public readonly partial record struct ClaimEntryId(Guid Value);
 
 /// <summary>A tenant's claim: the aggregate holding its entries.</summary>
-public sealed class ClaimFile : Aggregate<Guid>, IBelongsTo<GuidShop>
+public sealed class ClaimFile : Aggregate<Guid>
 {
+    public BelongsTo<GuidShop>? Tenant { get; }
+
     private ClaimFile() { } // EF materialization
 
     public string Period { get; private set; } = "";
@@ -42,8 +44,10 @@ public sealed class ClaimEntry : Entity<ClaimEntryId>
 }
 
 /// <summary>A tenant's fill, which a claim entry may hold: while held it changes nothing but its <c>HeldBy</c>.</summary>
-public sealed class ClaimedFill : Aggregate<Guid>, IBelongsTo<GuidShop>
+public sealed class ClaimedFill : Aggregate<Guid>
 {
+    public BelongsTo<GuidShop>? Tenant { get; }
+
     public const string Kept = "A claim holds it: it cannot change.";
 
     private ClaimedFill() { } // EF materialization

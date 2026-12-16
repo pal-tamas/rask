@@ -37,13 +37,13 @@ public sealed class CurrentRowsGenerator : IIncrementalGenerator
 
     private static readonly DiagnosticDescriptor Rask113 = new(
         "RASK113",
-        "More than one aggregate says ITenant or IUser",
+        "More than one tenant or user aggregate",
         "'{0}' and '{1}' both say {2}, so Rask cannot tell which one is this app's {3}, and neither gets a "
         + "generated {4}.Current. Say {2} on one of them.",
         DiagnosticHelp.Category,
         DiagnosticSeverity.Error,
         true,
-        description: "Tenant.Current and User.Current are found from the aggregate that says ITenant or IUser, which "
+        description: "Tenant.Current and User.Current are found from the aggregate deriving from TenantAggregate or UserAggregate, which "
                      + "needs there to be one. With two, either answer would be a guess at which row the work is for.",
         helpLinkUri: DiagnosticHelp.Link("RASK113"));
 
@@ -63,12 +63,12 @@ public sealed class CurrentRowsGenerator : IIncrementalGenerator
     private static readonly DiagnosticDescriptor Rask115 = new(
         "RASK115",
         "Tenant-scoped tables and no tenant aggregate",
-        "'{0}' declares 'BelongsTo<{1}> Tenant', but no aggregate in this project says ITenant, so there is no {1}.Current. Say "
-        + "it on the tenant aggregate: public sealed class {1} : Aggregate<…>, ITenant.",
+        "'{0}' declares 'BelongsTo<{1}> Tenant', but no aggregate in this project derives from TenantAggregate, so there is no {1}.Current. "
+        + "Derive the tenant aggregate from it: public sealed class {1} : TenantAggregate<…>.",
         DiagnosticHelp.Category,
         DiagnosticSeverity.Warning,
         true,
-        description: "Tenant.Current is the app's own tenant row, generated once one aggregate says ITenant; the "
+        description: "Tenant.Current is the app's own tenant row, generated once one aggregate derives from TenantAggregate; the "
                      + "framework's own readers keep the tenant's Guid, and an app reads the row.",
         helpLinkUri: DiagnosticHelp.Link("RASK115"));
 

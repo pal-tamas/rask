@@ -201,8 +201,8 @@ public static class CurrentRows
     /// <exception cref="InvalidOperationException">No aggregate says <see cref="ITenant" />, so there are no tenants to list.</exception>
     internal static Task<IReadOnlyList<Guid>> TenantKeys(CancellationToken cancellationToken) =>
         (TenantRow ?? throw new InvalidOperationException(
-            "No aggregate says ITenant, so there are no tenants to run for. Say it on the app's tenant: " +
-            "public sealed class Tenant : Aggregate<int>, ITenant.")).Keys(cancellationToken);
+            "No aggregate derives from TenantAggregate, so there are no tenants to run for. Derive the app's tenant from it: " +
+            "public sealed class Tenant : TenantAggregate<int>.")).Keys(cancellationToken);
 
     private static async ValueTask<bool?> Answer(ValueTask<bool> exists) => await exists.ConfigureAwait(false);
 
@@ -379,8 +379,8 @@ public static class CurrentRows
     private static CurrentRow Registered(CurrentRow? row, CurrentRowKind kind) =>
         row ?? throw new InvalidOperationException(
             kind is CurrentRowKind.Tenant
-                ? "No aggregate says ITenant, so there is no tenant row to read. Say it on the app's tenant: " +
-                  "public sealed class Tenant : Aggregate<int>, ITenant."
-                : "No aggregate says IUser, so there is no user row to read. Say it on the app's user — " +
-                  "public sealed partial class User : Aggregate<Guid>, IUser.");
+                ? "No aggregate is the app's tenant, so there is no tenant row to read. Derive the app's tenant from " +
+                  "TenantAggregate: public sealed class Tenant : TenantAggregate<int>."
+                : "No aggregate is the app's user, so there is no user row to read. Derive the app's user from Rask.Auth's " +
+                  "UserAggregate: public sealed class User : UserAggregate<UserId>.");
 }

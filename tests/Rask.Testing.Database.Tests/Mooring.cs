@@ -4,7 +4,7 @@ namespace Rask.Testing.Database.Tests;
 ///     A tenant's mooring, kept when archived — what a test started in a tenant writes, and what <c>Mooring.IgnoreQueryFilters()</c> reads
 ///     back across tenants and archived rows (TestTenantTests).
 /// </summary>
-public sealed class Mooring : Aggregate<Guid>, IBelongsTo<Ledger>
+public sealed class Mooring : Aggregate<Guid>
 {
     private Mooring() { } // EF materialization
 
@@ -14,7 +14,7 @@ public sealed class Mooring : Aggregate<Guid>, IBelongsTo<Ledger>
 
     public new void Restore() => base.Restore();
 
-    public Guid? TenantId { get; private set; }
+    public BelongsTo<Ledger>? Tenant { get; }
 
     public string Name { get; private set; } = "";
 

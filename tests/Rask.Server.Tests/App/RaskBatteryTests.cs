@@ -19,11 +19,11 @@ using Rask.WebPush;
 namespace Rask.Server.Tests.App;
 
 /// <summary>
-///     The user type this app declares. Rask ships none — a generator finds the one aggregate saying
-///     <see cref="IUser" /> in the project, gives it the account and wires the accounts to it — so a test app that asserts
+///     The user type this app declares. Rask ships none — a generator finds the one aggregate deriving
+///     <see cref="UserAggregate{TKey}" /> in the project and wires the accounts to it — so a test app that asserts
 ///     "auth is on by default" has to be an app that has one, the same way a scaffolded app does.
 /// </summary>
-public sealed partial class TestUser : Aggregate<Guid>, IUser;
+public sealed class TestUser : UserAggregate<Guid>;
 
 /// <summary>Collects log messages so a test can assert on what the host said at startup.</summary>
 internal sealed class CapturingLoggerProvider : Microsoft.Extensions.Logging.ILoggerProvider
@@ -165,7 +165,7 @@ public sealed class RaskBatteryTests
     [Fact]
     public void An_app_with_no_account_type_has_auth_registered_but_quiet()
     {
-        // Always registered, never a switch: an app that declares no User : IUser gets no account services,
+        // Always registered, never a switch: an app that declares no User : UserAggregate<Guid> gets no account services,
         // no tables and no endpoints — and nothing said at start, because that is an app without accounts, not a mistake.
         //
         // AuthUser is process-wide and this assembly declares TestUser, so the "no account type" state

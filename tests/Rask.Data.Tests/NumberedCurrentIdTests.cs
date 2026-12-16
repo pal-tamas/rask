@@ -4,10 +4,12 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Rask.Data.Tests;
 
-// A user numbered by the app and kept per tenant — Eszaf's shape. It does not say IUser: the test names it to
+// A user numbered by the app and kept per tenant — Eszaf's shape. It does not derive UserAggregate: the test names it to
 // CurrentRows exactly as the generated code would.
-public sealed class Teller : Aggregate<int>, IBelongsTo<NumberShop>
+public sealed class Teller : Aggregate<int>
 {
+    public BelongsTo<NumberShop>? Tenant { get; }
+
     private Teller() { }
 
     public string Name { get; private set; } = "";

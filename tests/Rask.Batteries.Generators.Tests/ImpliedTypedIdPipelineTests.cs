@@ -155,7 +155,7 @@ public class ImpliedTypedIdPipelineTests
 
             namespace Shop.Tenants
             {
-                public sealed class Tenant : Aggregate<TenantId>, ITenant
+                public sealed class Tenant : TenantAggregate<TenantId>
                 {
                     private Tenant() { }
                     public string Name { get; private set; } = "";
@@ -164,16 +164,17 @@ public class ImpliedTypedIdPipelineTests
 
             namespace Shop.Companies
             {
-                public sealed class Company : Aggregate<CompanyId>, IBelongsTo<Shop.Tenants.Tenant>
+                public sealed class Company : Aggregate<CompanyId>
                 {
+                    public BelongsTo<Shop.Tenants.Tenant>? Tenant { get; }
+
                     private Company() { }
-                    public Tenants.TenantId? TenantId { get; private set; }
                 }
             }
 
             namespace Shop.Users
             {
-                public sealed class User : Aggregate<UserId>, IUser
+                public sealed class User : Rask.Auth.UserAggregate<UserId>
                 {
                     private User() { }
                 }

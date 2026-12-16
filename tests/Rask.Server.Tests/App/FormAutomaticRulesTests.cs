@@ -46,13 +46,13 @@ public sealed partial record BerthName(string Value) : Text(Value)
 }
 
 /// <summary>An existing table whose unique rule is over a value object's column.</summary>
-public sealed partial class Berth : Aggregate<int>, IBelongsTo<Mooring>
+public sealed partial class Berth : Aggregate<int>
 {
     public const string NameTaken = "Ilyen néven már létezik kikötőhely.";
 
     private Berth() { }
 
-    public int? TenantId { get; private set; }
+    public BelongsTo<NumberedMooring>? Tenant { get; }
 
     public BerthName Name { get; private set; }
 
@@ -67,8 +67,8 @@ public sealed partial class Berth : Aggregate<int>, IBelongsTo<Mooring>
 #pragma warning disable RASK169 // the name's length is its own Rules()' word here (its own TooLong sentence); the column is the adopted table's
         builder.Property(b => b.Name).HasColumnName("Name").HasMaxLength(255);
 #pragma warning restore RASK169
-        builder.Property(b => b.TenantId).HasColumnName("TenantId");
-        builder.HasIndex(b => new { b.Name, b.TenantId }).HasDatabaseName("IX_Berths_Name_TenantId").IsUnique().HasAnnotation("Rask:ViolationMessage", NameTaken);
+        builder.Property(b => b.Tenant).HasColumnName("TenantId");
+        builder.HasIndex(b => new { b.Name, b.Tenant }).HasDatabaseName("IX_Berths_Name_TenantId").IsUnique().HasAnnotation("Rask:ViolationMessage", NameTaken);
     }
 
     public new void Delete() => base.Delete();

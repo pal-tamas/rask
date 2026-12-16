@@ -24,8 +24,10 @@ public sealed partial record RiderLicence(string Value) : Text(Value, MaxLength:
 ///     across every tenant — and a nickname of the same text that is not unique, for the columns to be compared with.
 /// </summary>
 [DisplayName("Courier")]
-public sealed class Rider : Aggregate<Guid>, IBelongsTo<GuidShop>
+public sealed class Rider : Aggregate<Guid>
 {
+    public BelongsTo<GuidShop>? Tenant { get; }
+
     private Rider() { }
 
     public RiderName Name { get; private set; }
@@ -54,8 +56,10 @@ public sealed class Rider : Aggregate<Guid>, IBelongsTo<GuidShop>
 }
 
 /// <summary>A tenant's concourse, whose gates are numbered within it.</summary>
-public sealed class Concourse : Aggregate<Guid>, IBelongsTo<GuidShop>
+public sealed class Concourse : Aggregate<Guid>
 {
+    public BelongsTo<GuidShop>? Tenant { get; }
+
     private readonly List<ConcourseGate> _gates = [];
 
     private Concourse() { }
@@ -87,8 +91,10 @@ public sealed class ConcourseGate : Entity<int>
 }
 
 /// <summary>A tenant's biller.</summary>
-public sealed class Biller : Aggregate<Guid>, IBelongsTo<GuidShop>
+public sealed class Biller : Aggregate<Guid>
 {
+    public BelongsTo<GuidShop>? Tenant { get; }
+
     private Biller() { }
 
     public string Name { get; private set; } = "";
@@ -100,8 +106,10 @@ public sealed class Biller : Aggregate<Guid>, IBelongsTo<GuidShop>
 public sealed partial record BillNumber(string Value) : Text(Value, MaxLength: 20), Unique<Biller, GuidShop>;
 
 /// <summary>A bill: its number is unique among its biller's bills of the tenant.</summary>
-public sealed class Bill : Aggregate<Guid>, IBelongsTo<GuidShop>
+public sealed class Bill : Aggregate<Guid>
 {
+    public BelongsTo<GuidShop>? Tenant { get; }
+
     private Bill() { }
 
     public BelongsTo<Biller> Biller { get; private set; }
@@ -125,8 +133,10 @@ public sealed partial record WaitingCompany(string Value) : Text(Value, MaxLengt
 }
 
 /// <summary>A dispatch to a company, which waits until it is sent.</summary>
-public sealed class Dispatch : Aggregate<Guid>, IBelongsTo<GuidShop>
+public sealed class Dispatch : Aggregate<Guid>
 {
+    public BelongsTo<GuidShop>? Tenant { get; }
+
     private Dispatch() { }
 
     public WaitingCompany Company { get; private set; }
@@ -161,8 +171,10 @@ public enum BaleState
 }
 
 /// <summary>A tenant's bale, labelled and sealed.</summary>
-public sealed class Bale : Aggregate<Guid>, IBelongsTo<GuidShop>
+public sealed class Bale : Aggregate<Guid>
 {
+    public BelongsTo<GuidShop>? Tenant { get; }
+
     private Bale() { }
 
     public BaleLabel Label { get; private set; }
@@ -178,8 +190,10 @@ public sealed class Bale : Aggregate<Guid>, IBelongsTo<GuidShop>
 }
 
 /// <summary>A tenant's wagon: the label of its load is a bale label, unique among the tenant's wagons too; its plate everywhere.</summary>
-public sealed class Wagon : Aggregate<Guid>, IBelongsTo<GuidShop>
+public sealed class Wagon : Aggregate<Guid>
 {
+    public BelongsTo<GuidShop>? Tenant { get; }
+
     private Wagon() { }
 
     public BaleLabel Load { get; private set; }

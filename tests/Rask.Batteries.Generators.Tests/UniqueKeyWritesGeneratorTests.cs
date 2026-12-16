@@ -38,17 +38,18 @@ public class UniqueKeyWritesGeneratorTests
     public void A_key_takes_its_columns_in_order_typed_and_named_after_them_and_the_tenant_from_the_ambient_one()
     {
         var run = Run("""
-            public sealed class Supply : Aggregate<Guid>, IBelongsTo<Company>
+            public sealed class Supply : Aggregate<Guid>
             {
+                public BelongsTo<Company> Tenant { get; }
+
                 public global::Rask.Values.Moment CreatedAt { get; }
                 public global::Rask.Values.Moment UpdatedAt { get; }
 
                 private Supply() { }
-                public Guid TenantId { get; private set; }
                 public Source Source { get; private set; }
                 public string? ExternalId { get; private set; }
                 public static void Configure(EntityTypeBuilder<Supply> b) =>
-                    b.HasIndex(s => new { s.TenantId, s.Source, s.ExternalId }).IsUnique().Where(s => s.ExternalId != null);
+                    b.HasIndex(s => new { s.Tenant, s.Source, s.ExternalId }).IsUnique().Where(s => s.ExternalId != null);
             }
             """);
 
@@ -126,8 +127,10 @@ public class UniqueKeyWritesGeneratorTests
     {
         var run = RunWithValues("""
             public sealed partial record Plate(string Value) : Text(Value, MaxLength: 12), Unique<Company>;
-            public sealed class Truck : Aggregate<Guid>, IBelongsTo<Company>
+            public sealed class Truck : Aggregate<Guid>
             {
+                public BelongsTo<Company> Tenant { get; }
+
                 public global::Rask.Values.Moment CreatedAt { get; }
                 public global::Rask.Values.Moment UpdatedAt { get; }
                 private Truck() { }
@@ -153,8 +156,10 @@ public class UniqueKeyWritesGeneratorTests
             {
                 public static Expression<Func<QueuedFile, bool>> When => p => p.State == FileState.Waiting;
             }
-            public sealed class QueuedFile : Aggregate<Guid>, IBelongsTo<Company>
+            public sealed class QueuedFile : Aggregate<Guid>
             {
+                public BelongsTo<Company> Tenant { get; }
+
                 public global::Rask.Values.Moment CreatedAt { get; }
                 public global::Rask.Values.Moment UpdatedAt { get; }
                 private QueuedFile() { }
@@ -182,15 +187,19 @@ public class UniqueKeyWritesGeneratorTests
             {
                 public static Expression<Func<QueuedFile, bool>> When => p => p.State == FileState.Waiting;
             }
-            public sealed class QueuedFile : Aggregate<Guid>, IBelongsTo<Company>
+            public sealed class QueuedFile : Aggregate<Guid>
             {
+                public BelongsTo<Company> Tenant { get; }
+
                 public global::Rask.Values.Moment CreatedAt { get; }
                 public global::Rask.Values.Moment UpdatedAt { get; }
                 private QueuedFile() { }
                 public FileState State { get; private set; }
             }
-            public sealed class Upload : Aggregate<Guid>, IBelongsTo<Company>
+            public sealed class Upload : Aggregate<Guid>
             {
+                public BelongsTo<Company> Tenant { get; }
+
                 public global::Rask.Values.Moment CreatedAt { get; }
                 public global::Rask.Values.Moment UpdatedAt { get; }
                 private Upload() { }

@@ -686,8 +686,10 @@ public class ReadModelGeneratorTests
         using Rask.Data;
         namespace Shop;
 
-        public sealed class Invoice : Aggregate<Guid>, IBelongsTo<GuidTenant>
+        public sealed class Invoice : Aggregate<Guid>
         {
+            public BelongsTo<GuidTenant> Tenant { get; }
+
             public global::Rask.Values.Moment CreatedAt { get; }
             public global::Rask.Values.Moment UpdatedAt { get; }
 
@@ -697,13 +699,14 @@ public class ReadModelGeneratorTests
             public new void Delete() => base.Delete();
         }
 
-        public sealed class Receipt : Aggregate<Guid>, IBelongsTo<GuidTenant>
+        public sealed class Receipt : Aggregate<Guid>
         {
+            public BelongsTo<GuidTenant>? Tenant { get; }
+
             public global::Rask.Values.Moment CreatedAt { get; }
             public global::Rask.Values.Moment UpdatedAt { get; }
 
             private Receipt() { }
-            public Guid? TenantId { get; private set; }
             public string Number { get; private set; } = "";
 
             public new void Delete() => base.Delete();
@@ -721,8 +724,10 @@ public class ReadModelGeneratorTests
             public new void Delete() => base.Delete();
         }
 
-        public sealed class Tank : Aggregate<int>, IBelongsTo<IntTenant>
+        public sealed class Tank : Aggregate<int>
         {
+            public BelongsTo<IntTenant> Tenant { get; }
+
             private readonly System.Collections.Generic.List<Compartment> _compartments = new();
             private Tank() { }
             public string Number { get; private set; } = "";
@@ -735,14 +740,16 @@ public class ReadModelGeneratorTests
             public string Number { get; private set; } = "";
         }
 
-        public sealed class Crate : Aggregate<long>, IBelongsTo<GuidTenant>
+        public sealed class Crate : Aggregate<long>
         {
+            public BelongsTo<LongTenant>? Tenant { get; }
+
             private Crate() { }
-            public long? TenantId { get; private set; }
             public string Number { get; private set; } = "";
         }
         public sealed class GuidTenant : Rask.Data.Aggregate<System.Guid> { }
         public sealed class IntTenant : Rask.Data.Aggregate<int> { }
+        public sealed class LongTenant : Rask.Data.Aggregate<long> { }
         """;
 
     [Theory]

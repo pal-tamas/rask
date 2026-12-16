@@ -3,8 +3,10 @@ using Microsoft.EntityFrameworkCore;
 namespace Rask.Data.Tests;
 
 /// <summary>A tenant's delivery round: only the root carries the tenant.</summary>
-public sealed class Tour : Aggregate<Guid>, IBelongsTo<GuidShop>
+public sealed class Tour : Aggregate<Guid>
 {
+    public BelongsTo<GuidShop>? Tenant { get; }
+
     public global::Rask.Values.Moment CreatedAt { get; }
     public global::Rask.Values.Moment UpdatedAt { get; }
 

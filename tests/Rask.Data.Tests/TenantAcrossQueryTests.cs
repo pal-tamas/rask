@@ -3,8 +3,10 @@ using Microsoft.EntityFrameworkCore;
 namespace Rask.Data.Tests;
 
 /// <summary>A tenant's port.</summary>
-public sealed class AcrossPort : Aggregate<Guid>, IBelongsTo<GuidShop>
+public sealed class AcrossPort : Aggregate<Guid>
 {
+    public BelongsTo<GuidShop>? Tenant { get; }
+
     private AcrossPort() { }
 
     public string Name { get; private set; } = "";

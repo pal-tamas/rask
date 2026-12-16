@@ -4,8 +4,10 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 namespace Rask.Data.Tests.ChildTenants;
 
 /// <summary>A numbered tenant's supply: the root carries the tenant.</summary>
-public sealed class Supply : Aggregate<int>, IBelongsTo<NumberShop>
+public sealed class Supply : Aggregate<int>
 {
+    public BelongsTo<NumberShop>? Tenant { get; }
+
     private readonly List<SupplyLine> _lines = [];
 
     private Supply() { }
@@ -44,8 +46,10 @@ public sealed class SupplyLine : Entity<int>
 }
 
 /// <summary>A Guid tenant's hopper: the root carries the tenant.</summary>
-public sealed class Hopper : Aggregate<Guid>, IBelongsTo<GuidShop>
+public sealed class Hopper : Aggregate<Guid>
 {
+    public BelongsTo<GuidShop>? Tenant { get; }
+
     private readonly List<HopperBin> _bins = [];
 
     private Hopper() { }
@@ -78,7 +82,7 @@ public sealed class HopperBin : Entity<Guid>
 
 /// <summary>
 /// A child is partitioned THROUGH its root: a <c>TenantId</c> member on it — internal or public, int or Guid — is
-/// a column it keeps, never a filter of its own. Only a type that names <see cref="IBelongsTo{TTenant}" /> itself — an
+/// a column it keeps, never a filter of its own. Only a type that names <see cref="BelongsTo{TTarget}" /> itself — an
 /// aggregate root, the one base that takes the trait — is filtered by its own column.
 /// </summary>
 public sealed class ChildTenantMemberTests : IDisposable

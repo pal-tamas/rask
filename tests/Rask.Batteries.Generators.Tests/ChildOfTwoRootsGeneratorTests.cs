@@ -11,14 +11,15 @@ public class ChildOfTwoRootsGeneratorTests
         using Rask.Data;
         namespace Fleet;
 
-        public sealed class Driver : Aggregate<string>, IBelongsTo<GuidTenant>
+        public sealed class Driver : Aggregate<string>
         {
+            public BelongsTo<GuidTenant> Tenant { get; }
+
             public global::Rask.Values.Moment CreatedAt { get; }
             public global::Rask.Values.Moment UpdatedAt { get; }
 
             private readonly List<Chip> _chips = [];
             private Driver() { }
-            public Guid? TenantId { get; private set; }
             public string Name { get; private set; } = "";
             public IReadOnlyList<Chip> Chips => _chips;
 
@@ -79,8 +80,10 @@ public class ChildOfTwoRootsGeneratorTests
             using Rask.Data;
             namespace Rounds;
 
-            public sealed class Tour : Aggregate<Guid>, IBelongsTo<GuidTenant>
+            public sealed class Tour : Aggregate<Guid>
             {
+                public BelongsTo<GuidTenant> Tenant { get; }
+
                 public global::Rask.Values.Moment CreatedAt { get; }
                 public global::Rask.Values.Moment UpdatedAt { get; }
 

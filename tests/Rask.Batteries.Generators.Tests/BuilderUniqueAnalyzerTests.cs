@@ -24,10 +24,11 @@ public sealed class BuilderUniqueAnalyzerTests
 
             public sealed class Shop : Aggregate<Guid>;
 
-            public sealed class Driver : Aggregate<Guid>, IBelongsTo<Shop>
+            public sealed class Driver : Aggregate<Guid>
             {
+                public BelongsTo<Shop>? Tenant { get; }
+
                 private Driver() { }
-                public Guid? TenantId { get; private set; }
                 public DriverName Name { get; private set; } = null!;
                 public string Code { get; private set; } = "";
                 public string Badge { get; private set; } = "";
@@ -53,13 +54,13 @@ public sealed class BuilderUniqueAnalyzerTests
     [Fact]
     public async Task A_unique_index_over_a_value_object_and_the_tenant_is_RASK325_naming_the_value_object_to_say_Unique_of_the_tenant()
     {
-        var diagnostics = await Analyzed("b.HasIndex(x => new { x.Name, x.TenantId }).IsUnique();");
+        var diagnostics = await Analyzed("b.HasIndex(x => new { x.Name, x.Tenant }).IsUnique();");
 
         var diagnostic = Assert.Single(diagnostics);
 
         Assert.Equal(BuilderUniqueAnalyzer.Id, diagnostic.Id);
         Assert.Equal(DiagnosticSeverity.Warning, diagnostic.Severity);
-        Assert.Equal("b.HasIndex(x => new { x.Name, x.TenantId })", diagnostic.Flagged());
+        Assert.Equal("b.HasIndex(x => new { x.Name, x.Tenant })", diagnostic.Flagged());
         Assert.Contains("say Unique<Shop> on DriverName instead", diagnostic.GetMessage(), StringComparison.Ordinal);
         Assert.Equal("DriverName", diagnostic.Properties[BuilderUniqueAnalyzer.PropertyKey]);
         Assert.Equal("Shop", diagnostic.Properties[BuilderUniqueAnalyzer.TenantKey]);
@@ -102,7 +103,7 @@ public sealed class BuilderUniqueAnalyzerTests
     [Fact]
     public async Task A_unique_index_over_a_plain_string_and_the_tenant_asks_for_a_value_object_saying_Unique_of_the_tenant()
     {
-        var diagnostics = await Analyzed("b.HasIndex(x => new { x.Code, x.TenantId }).IsUnique();");
+        var diagnostics = await Analyzed("b.HasIndex(x => new { x.Code, x.Tenant }).IsUnique();");
 
         var diagnostic = Assert.Single(diagnostics);
 
@@ -126,7 +127,7 @@ public sealed class BuilderUniqueAnalyzerTests
     [Theory]
     [InlineData("b.HasIndex(x => x.Code);")]
     [InlineData("b.HasIndex(x => x.Code).IsUnique(false);")]
-    [InlineData("b.HasIndex(x => new { x.TenantId, x.Code });")]
+    [InlineData("b.HasIndex(x => new { x.Tenant, x.Code });")]
     public async Task An_index_that_is_not_unique_and_a_plain_ef_core_entitys_unique_index_are_left_alone(string configure)
     {
         var diagnostics = await Analyzed(configure);

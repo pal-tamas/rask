@@ -9,11 +9,11 @@ using Rask.Data;
 namespace Rask.SQLite.EntityFrameworkCore.Tests;
 
 /// <summary>A firm's aggregate that names no index: Rask indexes it by its tenant.</summary>
-public sealed class Chandlery : Aggregate<Guid>, IBelongsTo<Firm>
+public sealed class Chandlery : Aggregate<Guid>
 {
     private Chandlery() { }
 
-    public Guid? TenantId { get; private set; }
+    public BelongsTo<Firm>? Tenant { get; }
 
     public string Name { get; private set; } = "";
 }

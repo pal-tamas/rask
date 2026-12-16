@@ -3,8 +3,10 @@ using Microsoft.EntityFrameworkCore;
 namespace Rask.Data.Tests.Arrays;
 
 /// <summary>A note of numbered tenants whose rows are an auto-property set to an empty collection expression.</summary>
-public sealed class Tanker : Aggregate<int>, IBelongsTo<NumberShop>
+public sealed class Tanker : Aggregate<int>
 {
+    public BelongsTo<NumberShop>? Tenant { get; }
+
     public string Number { get; private set; } = "";
 
     public IReadOnlyList<TankerFill> Fuellings { get; private set; } = [];
@@ -61,8 +63,10 @@ public sealed partial class FillReading : Entity<(TankerFill, int Litres)>
 }
 
 /// <summary>A tote of <see cref="Guid" /> tenants whose items have keys the store hands out.</summary>
-public sealed class Tote : Aggregate<Guid>, IBelongsTo<GuidShop>
+public sealed class Tote : Aggregate<Guid>
 {
+    public BelongsTo<GuidShop>? Tenant { get; }
+
     public string Label { get; private set; } = "";
 
     public IEnumerable<ToteItem> Items { get; private set; } = [];

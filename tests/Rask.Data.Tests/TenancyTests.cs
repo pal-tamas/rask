@@ -3,9 +3,11 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Rask.Data.Tests;
 
-/// <summary>A tenant-scoped aggregate: <c>IBelongsTo&lt;GuidShop&gt;</c> on the class, and it never mentions the tenant again.</summary>
-public sealed class Ledger : Aggregate<Guid>, IBelongsTo<GuidShop>
+/// <summary>A tenant-scoped aggregate: a <c>Tenant</c> property naming the tenant, and it never mentions the tenant again.</summary>
+public sealed class Ledger : Aggregate<Guid>
 {
+    public BelongsTo<GuidShop>? Tenant { get; }
+
     public global::Rask.Values.Moment CreatedAt { get; }
     public global::Rask.Values.Moment UpdatedAt { get; }
 
@@ -40,15 +42,15 @@ public sealed class LedgerEntry : Entity<Guid>
         new() { Description = description };
 }
 
-/// <summary>A tenant-scoped aggregate that READS its tenant, so it declares the column itself.</summary>
-public sealed class Vault : Aggregate<Guid>, IBelongsTo<GuidShop>
+/// <summary>A tenant-scoped aggregate that READS its tenant, so it reads the reference.</summary>
+public sealed class Vault : Aggregate<Guid>
 {
     public global::Rask.Values.Moment CreatedAt { get; }
     public global::Rask.Values.Moment UpdatedAt { get; }
 
     private Vault() { }
 
-    public Guid? TenantId { get; private set; }
+    public BelongsTo<GuidShop>? Tenant { get; }
 
     public string Code { get; private set; } = "";
 
@@ -77,7 +79,7 @@ public sealed class Haulier : Aggregate<Guid>
 /// <summary>A ledger's reference and the tenant it belongs to, read across tenants.</summary>
 public sealed record LedgerOwner(string Reference, Guid? Tenant);
 
-/// <summary>An aggregate that does not say <c>IBelongsTo</c>, so it is one table for everybody.</summary>
+/// <summary>An aggregate that has no <c>Tenant</c> property, so it is one table for everybody.</summary>
 public sealed class RateCard : Aggregate<Guid>
 {
     public global::Rask.Values.Moment CreatedAt { get; }
@@ -93,7 +95,7 @@ public sealed class RateCard : Aggregate<Guid>
 }
 
 /// <summary>
-/// <c>IBelongsTo</c> on the class partitions a table by tenant: a <c>TenantId</c> column, a query filter no read can
+/// A <c>Tenant</c> property on the class partitions a table by tenant: a <c>TenantId</c> column, a query filter no read can
 /// compose away, and a stamp on insert.
 /// </summary>
 /// <remarks>
@@ -209,7 +211,7 @@ public sealed class TenancyTests : IDisposable
         IReadOnlyList<LedgerOwner> owners;
         using (TenantInFlight.Across())
         {
-            owners = await Ledger.OrderBy(l => l.Reference).Select(l => new LedgerOwner(l.Reference, l.TenantId));
+            owners = await Ledger.OrderBy(l => l.Reference).Select(l => new LedgerOwner(l.Reference, EF.Property<Guid?>(l, Columns.TenantId)));
         }
 
         Assert.Equal([new LedgerOwner("ACME-1", _acme), new LedgerOwner("GLOBEX-1", _globex)], owners);
@@ -340,25 +342,25 @@ public sealed class TenancyTests : IDisposable
     }
 
     [Fact]
-    public async Task A_table_that_does_not_declare_its_tenant_keeps_it_as_a_shadow_column()
+    public async Task A_table_names_its_tenant_by_a_reference_mapped_to_the_tenant_id_column()
     {
         await using var database = await StartDatabaseAsync();
 
         var column = database.Context.Model.FindEntityType(typeof(Ledger))!.FindProperty(Columns.TenantId)!;
 
-        Assert.True(column.IsShadowProperty());
+        // TODO(rm4): "shadow or declared" no longer exists: the Tenant reference owns the column in both cases.
         Assert.Equal(typeof(Guid?), column.ClrType);
         Assert.Equal("tenant_id", column.GetColumnName());
     }
 
     [Fact]
-    public async Task A_table_that_declares_its_tenant_maps_that_property_to_the_same_column()
+    public async Task A_table_that_reads_its_tenant_maps_the_reference_to_the_same_column()
     {
         await using var database = await StartDatabaseAsync();
 
         var column = database.Context.Model.FindEntityType(typeof(Vault))!.FindProperty(Columns.TenantId)!;
 
-        Assert.False(column.IsShadowProperty());
+        // TODO(rm4): "shadow or declared" no longer exists: the Tenant reference owns the column in both cases.
         Assert.Equal(typeof(Guid?), column.ClrType);
         Assert.Equal("tenant_id", column.GetColumnName());
     }
@@ -376,8 +378,8 @@ public sealed class TenancyTests : IDisposable
             database.Context.ChangeTracker.Clear();
             var loaded = await database.Context.Set<Vault>().SingleAsync(TestContext.Current.CancellationToken);
 
-            Assert.Equal(_acme, vault.TenantId);
-            Assert.Equal(_acme, loaded.TenantId);
+            Assert.Equal(_acme, vault.Tenant?.Id);
+            Assert.Equal(_acme, loaded.Tenant?.Id);
         }
     }
 
@@ -397,7 +399,7 @@ public sealed class TenancyTests : IDisposable
             Assert.Equal(["V-1", "V-2"], (await Vault.Select(v => v.Code)).Order(StringComparer.Ordinal));
         }
 
-        Assert.All(vaults, v => Assert.Equal(_acme, v.TenantId));
+        Assert.All(vaults, v => Assert.Equal(_acme, v.Tenant?.Id));
     }
 
     [Fact]
@@ -445,7 +447,7 @@ public sealed class TenancyTests : IDisposable
         {
             database.Context.Add(vault);
             await database.Context.SaveChangesAsync(TestContext.Current.CancellationToken);
-            database.Context.Entry(vault).Property(v => v.TenantId).CurrentValue = _globex;
+            database.Context.Entry(vault).Property(Columns.TenantId).CurrentValue = _globex;
 
             await Assert.ThrowsAsync<InvalidOperationException>(() => database.Context.SaveChangesAsync(TestContext.Current.CancellationToken));
         }
@@ -465,7 +467,7 @@ public sealed class TenancyTests : IDisposable
         using (TenantInFlight.Use(_acme))
         {
             refused = await Assert.ThrowsAsync<InvalidOperationException>(() =>
-                Vault.UpdateWhere(v => v.Code == "V-1", s => s.SetProperty(v => v.TenantId, _globex), TestContext.Current.CancellationToken));
+                Vault.UpdateWhere(v => v.Code == "V-1", s => s.SetProperty(v => EF.Property<Guid?>(v, Columns.TenantId), (Guid?)_globex), TestContext.Current.CancellationToken));
         }
 
         Assert.Contains("would move rows to another tenant", refused.Message, StringComparison.Ordinal);
@@ -529,7 +531,7 @@ public sealed class TenancyTests : IDisposable
     {
         var vault = Vault.For(code);
         database.Context.Add(vault);
-        database.Context.Entry(vault).Property(v => v.TenantId).CurrentValue = _acme;
+        database.Context.Entry(vault).Property(Columns.TenantId).CurrentValue = _acme;
     }
 
     // Its TenantId is its own data: no tenant in flight says anything about who may change it.

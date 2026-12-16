@@ -11,8 +11,10 @@ public enum PuncheonSource
 
 // A puncheon a shop takes over from another system, keyed by where it came from and that system's id — a key only a puncheon with
 // an id still in service holds: what the generated CreateOrUpdate and FindOrCreate find by (CreateOrUpdateTests).
-public sealed class Puncheon : Aggregate<Guid>, IBelongsTo<GuidShop>
+public sealed class Puncheon : Aggregate<Guid>
 {
+    public BelongsTo<GuidShop>? Tenant { get; }
+
     public global::Rask.Values.Moment CreatedAt { get; }
     public global::Rask.Values.Moment UpdatedAt { get; }
 

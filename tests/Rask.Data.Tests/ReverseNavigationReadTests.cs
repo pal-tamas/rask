@@ -9,8 +9,10 @@ using SqlCommandLog = Rask.Data.Tests.SqlCommandLog;
 namespace Rask.Data.QueryHeavy.ReverseNavigation;
 
 /// <summary>A tenant's silo, and the gauges fitted to it.</summary>
-public sealed class Silo : Aggregate<string>, IBelongsTo<GuidShop>
+public sealed class Silo : Aggregate<string>
 {
+    public BelongsTo<GuidShop>? Tenant { get; }
+
     private readonly List<Gauge> _gauges = [];
 
     private Silo() { }
@@ -74,8 +76,10 @@ public sealed class Grade : Aggregate<string>
 }
 
 /// <summary>A tenant's reading of a shared grade.</summary>
-public sealed class Reading : Aggregate<string>, IBelongsTo<GuidShop>
+public sealed class Reading : Aggregate<string>
 {
+    public BelongsTo<GuidShop>? Tenant { get; }
+
     private Reading() { }
 
     public string GradeId { get; private set; } = "";

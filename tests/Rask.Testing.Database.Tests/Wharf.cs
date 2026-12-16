@@ -7,7 +7,7 @@ namespace Rask.Testing.Database.Tests;
 ///     A tenant's wharf: its name unique within the tenant, its operator a company of the tenant's — what only the store
 ///     refuses, which a form tells as the field is left (FormShowsStoreTests).
 /// </summary>
-public sealed partial class Wharf : Aggregate<Guid>, IBelongsTo<Ledger>
+public sealed partial class Wharf : Aggregate<Guid>
 {
     public const string NameTaken = "Már van ilyen név.";
 
@@ -15,7 +15,7 @@ public sealed partial class Wharf : Aggregate<Guid>, IBelongsTo<Ledger>
 
     private Wharf() { } // EF materialization
 
-    public Guid? TenantId { get; private set; }
+    public BelongsTo<Ledger>? Tenant { get; }
 
     public string Name { get; private set; } = "";
 
@@ -27,7 +27,7 @@ public sealed partial class Wharf : Aggregate<Guid>, IBelongsTo<Ledger>
 
     public static void Configure(EntityTypeBuilder<Wharf> b)
     {
-        b.HasIndex(x => new { x.TenantId, x.Name }).IsUnique().HasAnnotation("Rask:ViolationMessage", NameTaken);
+        b.HasIndex(x => new { x.Tenant, x.Name }).IsUnique().HasAnnotation("Rask:ViolationMessage", NameTaken);
         b.HasOne<WharfOperator>().WithMany().HasForeignKey(x => x.WharfOperatorId);
     }
 
@@ -35,8 +35,10 @@ public sealed partial class Wharf : Aggregate<Guid>, IBelongsTo<Ledger>
 }
 
 /// <summary>A tenant's company that runs wharves.</summary>
-public sealed class WharfOperator : Aggregate<Guid>, IBelongsTo<Ledger>
+public sealed class WharfOperator : Aggregate<Guid>
 {
+    public BelongsTo<Ledger>? Tenant { get; }
+
     private WharfOperator() { } // EF materialization
 
     public string Name { get; private set; } = "";

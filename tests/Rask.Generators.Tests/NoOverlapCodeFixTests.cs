@@ -30,10 +30,11 @@ public sealed class NoOverlapCodeFixTests
         {
             private Vehicle() { }
         }
-        public sealed class Chip : Aggregate<Guid>, IBelongsTo<Station>
+        public sealed class Chip : Aggregate<Guid>
         {
+            public BelongsTo<Station>? Tenant { get; }
+
             private Chip() { }
-            public Guid? TenantId { get; private set; }
             public ChipCode Code { get; private set; } = null!;
             public BelongsTo<Vehicle> Vehicle { get; private set; }
             public HeldPeriod Period { get; private set; } = null!;
@@ -96,14 +97,16 @@ public sealed class NoOverlapCodeFixTests
             using Microsoft.EntityFrameworkCore.Metadata.Builders;
             using Rask.Data;
             namespace Fuel;
-            public sealed class Tenant : Aggregate<Guid>
+            public sealed class Tenant : TenantAggregate<Guid>
             {
                 private Tenant() { }
             }
             public sealed partial record ChipCode(string Value) : Rask.Values.Text(Value);
             public sealed partial record ChipPeriod(DateTime From, DateTime? To) : Rask.Values.Range(From, To);
-            public sealed class Driver : Aggregate<Guid>, IBelongsTo<Tenant>
+            public sealed class Driver : Aggregate<Guid>
             {
+                public BelongsTo<Tenant> Tenant { get; }
+
                 private Driver() { }
                 public HasMany<DriverChip> Chips { get; } = [];
             }
@@ -147,7 +150,7 @@ public sealed class NoOverlapCodeFixTests
     [Fact]
     public async Task The_tenant_column_is_the_tenant()
     {
-        var fixed_ = await Fix("b.NoOverlap(x => new { x.TenantId, x.Code }, x => x.Period, \"Held then.\").AcrossTenants(\"no\");");
+        var fixed_ = await Fix("b.NoOverlap(x => new { x.Tenant, x.Code }, x => x.Period, \"Held then.\").AcrossTenants(\"no\");");
 
         Assert.Contains("Exclusive<Station, ChipCode>", fixed_, StringComparison.Ordinal);
     }

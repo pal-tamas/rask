@@ -5,7 +5,7 @@ using Rask.Data;
 namespace Rask.Jobs.Tests;
 
 /// <summary>
-/// A job enqueued by a user an app numbers — <c>User : Aggregate&lt;int&gt;, IUser</c> — records that user as the Guid
+/// A job enqueued by a user an app numbers — <c>User : UserAggregate&lt;int&gt;</c> — records that user as the Guid
 /// that carries the number, and runs as the same number: the user the handler runs for is 12 again.
 /// </summary>
 public sealed class JobNumberedUserTests : IDisposable

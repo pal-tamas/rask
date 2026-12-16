@@ -32,8 +32,10 @@ public sealed class PruneShop : Aggregate<Guid>
 }
 
 /// <summary>A tenant's row, pruned across every tenant.</summary>
-public sealed class Visit : Aggregate<Guid>, IBelongsTo<PruneShop>
+public sealed class Visit : Aggregate<Guid>
 {
+    public BelongsTo<PruneShop>? Tenant { get; }
+
     private Visit() { }
 
     public bool Old { get; private set; }

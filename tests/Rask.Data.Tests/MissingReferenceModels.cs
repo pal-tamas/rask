@@ -60,8 +60,10 @@ public sealed class Vase : Aggregate<VaseId>
 public sealed record FiringRow(KilnId Kiln, int Hours);
 
 /// <summary>A tenant's studio.</summary>
-public sealed class Studio : Aggregate<StudioId>, IBelongsTo<GuidShop>
+public sealed class Studio : Aggregate<StudioId>
 {
+    public BelongsTo<GuidShop>? Tenant { get; }
+
     private Studio() { }
 
     public string Name { get; private set; } = "";
@@ -70,8 +72,10 @@ public sealed class Studio : Aggregate<StudioId>, IBelongsTo<GuidShop>
 }
 
 /// <summary>A tenant's glaze, mixed at one of its studios.</summary>
-public sealed class Glaze : Aggregate<GlazeId>, IBelongsTo<GuidShop>
+public sealed class Glaze : Aggregate<GlazeId>
 {
+    public BelongsTo<GuidShop>? Tenant { get; }
+
     private Glaze() { }
 
     public BelongsTo<Studio>? MixedAt { get; private set; }

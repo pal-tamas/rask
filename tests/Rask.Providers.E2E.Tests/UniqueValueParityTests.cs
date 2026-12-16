@@ -27,11 +27,11 @@ public sealed partial record SailingSlip(int Value) : Integer(Value), Unique<Age
 ///     An agency's ferry: its name unique within the agency, its callsign (optional) too, and its slip among the agency's
 ///     ferries at sea.
 /// </summary>
-public sealed class Ferry : Aggregate<Guid>, IBelongsTo<Agency>
+public sealed class Ferry : Aggregate<Guid>
 {
     private Ferry() { }
 
-    public Guid? TenantId { get; private set; }
+    public BelongsTo<Agency>? Tenant { get; }
 
     public FerryName Name { get; private set; }
 
@@ -45,7 +45,7 @@ public sealed class Ferry : Aggregate<Guid>, IBelongsTo<Agency>
         new() { Name = FerryName.Create(name), Slip = SailingSlip.Create(slip), State = state, Callsign = callsign is null ? null : FerryCallsign.Create(callsign) };
 
     public static void Configure(EntityTypeBuilder<Ferry> builder) =>
-        builder.Property(ferry => ferry.TenantId).HasConversion<string>().HasMaxLength(64);
+        builder.Property(ferry => ferry.Tenant).HasMaxLength(64);
 }
 
 /// <summary>

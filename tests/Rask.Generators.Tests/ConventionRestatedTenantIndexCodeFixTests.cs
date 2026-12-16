@@ -7,7 +7,7 @@ namespace Rask.Generators.Tests;
 public sealed class ConventionRestatedTenantIndexCodeFixTests
 {
     [Theory]
-    [InlineData("b.HasIndex(x => x.TenantId);")]
+    [InlineData("b.HasIndex(x => x.Tenant);")]
     [InlineData("b.HasIndex(\"TenantId\");")]
     public async Task The_RASK192_fix_deletes_the_index_over_the_tenant_alone(string configure)
     {
@@ -21,10 +21,11 @@ public sealed class ConventionRestatedTenantIndexCodeFixTests
             {
                 private Station() { }
             }
-            public sealed class Supply : Aggregate<Guid>, IBelongsTo<Station>
+            public sealed class Supply : Aggregate<Guid>
             {
+                public BelongsTo<Station>? Tenant { get; }
+
                 private Supply() { }
-                public Guid? TenantId { get; private set; }
                 public string Label { get; private set; } = "";
                 public static void Configure(EntityTypeBuilder<Supply> b)
                 {

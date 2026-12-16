@@ -21,10 +21,11 @@ public sealed class ConventionRestatedTenantIndexTests
             {
                 private Station() { }
             }
-            public sealed class Tank : Aggregate<Guid>, IBelongsTo<Station>
+            public sealed class Tank : Aggregate<Guid>
             {
+                public BelongsTo<Station>? Tenant { get; }
+
                 private Tank() { }
-                public Guid? TenantId { get; private set; }
                 public string Label { get; private set; } = "";
                 public static void Configure(EntityTypeBuilder<Tank> b)
                 {
@@ -43,7 +44,7 @@ public sealed class ConventionRestatedTenantIndexTests
             """);
 
     [Theory]
-    [InlineData("b.HasIndex(x => x.TenantId);", ".HasIndex(x => x.TenantId)")]
+    [InlineData("b.HasIndex(x => x.Tenant);", ".HasIndex(x => x.Tenant)")]
     [InlineData("b.HasIndex(\"TenantId\");", ".HasIndex(\"TenantId\")")]
     public async Task An_index_over_the_tenant_alone_on_a_tenants_aggregate_is_RASK192(string tank, string flagged)
     {
@@ -58,11 +59,11 @@ public sealed class ConventionRestatedTenantIndexTests
     }
 
     [Theory]
-    [InlineData("b.HasIndex(x => x.TenantId).IsUnique();")]
-    [InlineData("b.HasIndex(x => x.TenantId, \"by tenant\");")]
-    [InlineData("b.HasIndex(x => new { x.TenantId, x.Label });")]
-    [InlineData("b.HasIndex(x => x.TenantId); b.HasIndex(x => new { x.TenantId, x.Label }).IsUnique();")]
-    [InlineData("b.HasIndex(x => x.TenantId); b.HasAlternateKey(x => new { x.TenantId, x.Label });")]
+    [InlineData("b.HasIndex(x => x.Tenant).IsUnique();")]
+    [InlineData("b.HasIndex(x => x.Tenant, \"by tenant\");")]
+    [InlineData("b.HasIndex(x => new { x.Tenant, x.Label });")]
+    [InlineData("b.HasIndex(x => x.Tenant); b.HasIndex(x => new { x.Tenant, x.Label }).IsUnique();")]
+    [InlineData("b.HasIndex(x => x.Tenant); b.HasAlternateKey(x => new { x.Tenant, x.Label });")]
     public async Task An_index_that_says_more_or_beside_another_led_by_the_tenant_is_left_alone(string tank)
     {
         var diagnostics = await Analyzed(tank);

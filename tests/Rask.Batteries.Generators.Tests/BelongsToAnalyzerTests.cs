@@ -24,7 +24,7 @@ public class BelongsToAnalyzerTests
 
         public sealed class Driver : Aggregate<int>;
 
-        public sealed class Depot : Aggregate<Guid>, ITenant;
+        public sealed class Depot : TenantAggregate<Guid>;
 
         public sealed class Trip : Aggregate<Guid>
         {
@@ -195,7 +195,7 @@ public class BelongsToAnalyzerTests
             }
             public sealed class Pistol : Entity<PistolId>;
             public readonly partial record struct ShopId(int Value);
-            public sealed class Shop : Aggregate<ShopId>, ITenant;
+            public sealed class Shop : TenantAggregate<ShopId>;
             public sealed class Shift : Aggregate<Guid>
             {
                 {{members}}

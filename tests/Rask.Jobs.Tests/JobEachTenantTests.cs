@@ -27,7 +27,7 @@ public sealed class NightlyRoundHandler(Recorder recorder) : IJobHandler<Nightly
 
 /// <summary>
 ///     A depot: the tenant <see cref="JobEachTenantTests.An_archived_tenant_gets_no_run_of_a_round_and_restored_gets_the_next" />
-///     archives. This assembly says no ITenant, so the test names it to CurrentRows as the generated registration would.
+///     archives. This assembly derives no TenantAggregate, so the test names it to CurrentRows as the generated registration would.
 /// </summary>
 public sealed class Depot : Aggregate<Guid>
 {

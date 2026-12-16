@@ -38,14 +38,14 @@ public sealed record ContactCode
 public readonly record struct ContactRank(int Value);
 
 /// <summary>An adopted table whose name is a value object — and is what the unique rule is over.</summary>
-public sealed partial class Contact : Aggregate<int>, IBelongsTo<GuidShop>
+public sealed partial class Contact : Aggregate<int>
 {
     public const string NameTaken = "Ilyen néven már van névjegy.";
     public const string CodeTaken = "This code is already in use.";
 
     private Contact() { }
 
-    public int? TenantId { get; private set; }
+    public BelongsTo<GuidShop>? Tenant { get; }
 
     public ContactName Name { get; private set; }
 
@@ -66,7 +66,7 @@ public sealed partial class Contact : Aggregate<int>, IBelongsTo<GuidShop>
 #pragma warning disable RASK169 // compared column for column with the hand-mapped complex shape below, which says 255 in Configure too
         builder.Property(c => c.Name).IsRequired().HasMaxLength(255);
 #pragma warning restore RASK169
-        builder.HasIndex(c => new { c.Name, c.TenantId }).IsUnique().HasAnnotation(UniqueViolation.MessageAnnotation, NameTaken);
+        builder.HasIndex(c => new { c.Name, c.Tenant }).IsUnique().HasAnnotation(UniqueViolation.MessageAnnotation, NameTaken);
         builder.HasIndex(c => c.Code).IsUnique().HasAnnotation(UniqueViolation.MessageAnnotation, CodeTaken);
     }
 

@@ -253,8 +253,10 @@ public class ModelRegistryGeneratorTests
         var run = Run("""
             using Rask.Data;
             namespace Shop;
-            public sealed class Kiosk : Aggregate<int>, IBelongsTo<IntTenant>
+            public sealed class Kiosk : Aggregate<int>
             {
+                public BelongsTo<IntTenant> Tenant { get; }
+
                 public global::Rask.Values.Moment CreatedAt { get; }
 
                 private Kiosk() { }
@@ -280,10 +282,10 @@ public class ModelRegistryGeneratorTests
             {
                 public readonly partial record struct TenantId(Guid Value);
                 public readonly partial record struct UserId(Guid Value);
-                public sealed class Tenant : Aggregate<TenantId>, ITenant { }
-                public sealed partial class User : Aggregate<UserId>, IUser, IBelongsTo<Tenant>
+                public sealed class Tenant : TenantAggregate<TenantId> { }
+                public sealed partial class User : Rask.Auth.UserAggregate<UserId>
                 {
-                    public TenantId? TenantId { get; private set; }
+                    public BelongsTo<Tenant>? Tenant { get; }
                 }
             }
             """);

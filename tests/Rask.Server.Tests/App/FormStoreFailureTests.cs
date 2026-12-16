@@ -15,14 +15,17 @@ using Rask.Tests.Shared;
 
 namespace Rask.Server.Tests.App;
 
+/// <summary>A tenant numbered by an <c>int</c>, as the existing tables of these tests keep theirs.</summary>
+public sealed class NumberedMooring : Aggregate<int>;
+
 /// <summary>An existing table with one unique rule, filtered the way the real one is.</summary>
-public sealed class Wharf : Aggregate<int>, IBelongsTo<Mooring>
+public sealed class Wharf : Aggregate<int>
 {
     public const string NameTaken = "Ilyen néven már létezik rakpart.";
 
     private Wharf() { }
 
-    public int? TenantId { get; private set; }
+    public BelongsTo<NumberedMooring>? Tenant { get; }
 
     public string Name { get; private set; } = "";
 
@@ -34,8 +37,8 @@ public sealed class Wharf : Aggregate<int>, IBelongsTo<Mooring>
         builder.ToTable("Wharves");
         builder.Property(w => w.Id).HasColumnName("Id");
         builder.Property(w => w.Name).HasColumnName("Name");
-        builder.Property(w => w.TenantId).HasColumnName("TenantId");
-        builder.HasIndex(w => new { w.Name, w.TenantId })
+        builder.Property(w => w.Tenant).HasColumnName("TenantId");
+        builder.HasIndex(w => new { w.Name, w.Tenant })
             .HasDatabaseName("IX_Wharves_Name_TenantId")
             .IsUnique().HasAnnotation("Rask:ViolationMessage", NameTaken)
             .HasFilter("[TenantId] IS NOT NULL");
@@ -45,13 +48,13 @@ public sealed class Wharf : Aggregate<int>, IBelongsTo<Mooring>
 }
 
 /// <summary>An existing table whose unique rule is over two columns the form binds.</summary>
-public sealed class Crane : Aggregate<int>, IBelongsTo<Mooring>
+public sealed class Crane : Aggregate<int>
 {
     public const string PlaceTaken = "Ezen a rakparton már áll daru ezen a helyen.";
 
     private Crane() { }
 
-    public int? TenantId { get; private set; }
+    public BelongsTo<NumberedMooring>? Tenant { get; }
 
     public string Pier { get; private set; } = "";
 
@@ -66,8 +69,8 @@ public sealed class Crane : Aggregate<int>, IBelongsTo<Mooring>
         builder.Property(c => c.Id).HasColumnName("Id");
         builder.Property(c => c.Pier).HasColumnName("Pier");
         builder.Property(c => c.Slot).HasColumnName("Slot");
-        builder.Property(c => c.TenantId).HasColumnName("TenantId");
-        builder.HasIndex(c => new { c.Pier, c.Slot, c.TenantId })
+        builder.Property(c => c.Tenant).HasColumnName("TenantId");
+        builder.HasIndex(c => new { c.Pier, c.Slot, c.Tenant })
             .HasDatabaseName("IX_Cranes_Pier_Slot_TenantId")
             .IsUnique().HasAnnotation("Rask:ViolationMessage", PlaceTaken);
     }

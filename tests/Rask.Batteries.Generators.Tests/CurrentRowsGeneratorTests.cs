@@ -1,7 +1,7 @@
 namespace Rask.Batteries.Generators.Tests;
 
 /// <summary>
-/// <c>Tenant.Current</c> and <c>User.Current</c>, generated from the aggregate that says <c>ITenant</c> or <c>IUser</c>,
+/// <c>Tenant.Current</c> and <c>User.Current</c>, generated from the aggregate that derives <c>TenantAggregate</c> or <c>UserAggregate</c>,
 /// typed as its read face, and the build errors that keep the answer from being a guess.
 /// </summary>
 public class CurrentRowsGeneratorTests
@@ -18,7 +18,7 @@ public class CurrentRowsGeneratorTests
 
             namespace Shop
             {
-                public sealed class Tenant : Aggregate<{{key}}>, ITenant
+                public sealed class Tenant : TenantAggregate<{{key}}>
                 {
                     public string Name { get; private set; } = "";
                     public new void Delete() => base.Delete();
@@ -49,9 +49,8 @@ public class CurrentRowsGeneratorTests
 
             namespace Shop
             {
-                public sealed class Member : Aggregate<System.Guid>, IUser
+                public sealed class Member : Rask.Auth.UserAggregate<System.Guid>
                 {
-                    public string Email { get; private set; } = "";
                 }
 
                 public static class Reads
@@ -68,17 +67,15 @@ public class CurrentRowsGeneratorTests
     }
 
     [Fact]
-    public void A_user_deriving_from_a_base_that_says_IUser_is_the_current_user_with_no_line_of_its_own()
+    public void A_user_deriving_from_a_base_that_derives_UserAggregate_is_the_current_user_with_no_line_of_its_own()
     {
         var run = Run("""
             using Rask.Data;
 
             namespace Shop.Accounts
             {
-                public abstract class Account : Rask.Data.Aggregate<System.Guid>, Rask.Data.IUser
+                public abstract class Account : Rask.Auth.UserAggregate<System.Guid>
                 {
-                    public string Email { get; private set; } = "";
-
                     public new void Delete() => base.Delete();
                 }
             }
@@ -113,9 +110,8 @@ public class CurrentRowsGeneratorTests
 
             namespace Shop
             {
-                public sealed class User : Aggregate<{{key}}>, IUser
+                public sealed class User : Rask.Auth.UserAggregate<{{key}}>
                 {
-                    public string Email { get; private set; } = "";
                 }
 
                 public static class Reads
@@ -146,7 +142,7 @@ public class CurrentRowsGeneratorTests
     public void The_generated_number_UseUser_beats_the_Guid_one_a_using_imports(string head)
     {
         var source = head + """
-            public sealed class User : Aggregate<int>, IUser { }
+            public sealed class User : Rask.Auth.UserAggregate<int> { }
 
             public static class Reads
             {
@@ -171,7 +167,7 @@ public class CurrentRowsGeneratorTests
 
             namespace Shop
             {
-                public sealed class User : Aggregate<{{key}}>, IUser { }
+                public sealed class User : Rask.Auth.UserAggregate<{{key}}> { }
 
                 public static class Reads
                 {
@@ -198,7 +194,7 @@ public class CurrentRowsGeneratorTests
 
             namespace Shop
             {
-                public sealed class Tenant : Aggregate<{{key}}>, ITenant { }
+                public sealed class Tenant : TenantAggregate<{{key}}> { }
 
                 public static class Reads
                 {
@@ -225,8 +221,8 @@ public class CurrentRowsGeneratorTests
 
             namespace Shop
             {
-                public sealed class User : Aggregate<System.Guid>, IUser { }
-                public sealed class Admin : Aggregate<System.Guid>, IUser { }
+                public sealed class User : Rask.Auth.UserAggregate<System.Guid> { }
+                public sealed class Admin : Rask.Auth.UserAggregate<System.Guid> { }
             }
             """);
 
@@ -242,8 +238,8 @@ public class CurrentRowsGeneratorTests
 
             namespace Shop
             {
-                public sealed class Tenant : Aggregate<int>, ITenant { }
-                public sealed class Partner : Aggregate<int>, ITenant { }
+                public sealed class Tenant : TenantAggregate<int> { }
+                public sealed class Partner : TenantAggregate<int> { }
             }
             """);
 
@@ -259,7 +255,7 @@ public class CurrentRowsGeneratorTests
 
             namespace Shop
             {
-                public sealed class Tenant : Aggregate<short>, ITenant { }
+                public sealed class Tenant : TenantAggregate<short> { }
             }
             """);
 
@@ -275,8 +271,9 @@ public class CurrentRowsGeneratorTests
 
             namespace Shop
             {
-                public sealed class Tenant : Aggregate<System.Guid>, ITenant { }
-                public sealed class Invoice : Aggregate<int>, IBelongsTo<Tenant> { public int? TenantId { get; private set; } }
+                public sealed class Tenant : TenantAggregate<System.Guid> { }
+                public sealed class Branch : Aggregate<int> { }
+                public sealed class Invoice : Aggregate<int> { public BelongsTo<Branch> Tenant { get; } }
             }
             """);
 
@@ -285,19 +282,19 @@ public class CurrentRowsGeneratorTests
     }
 
     [Theory]
-    [InlineData("int", "")]
-    [InlineData("string", "")]
-    [InlineData("System.Guid", "public System.Guid? TenantId { get; private set; }")]
-    [InlineData("long", "public long? TenantId { get; private set; }")]
-    public void A_tenant_keyed_like_its_tables_is_accepted(string key, string column)
+    [InlineData("int")]
+    [InlineData("string")]
+    [InlineData("System.Guid")]
+    [InlineData("long")]
+    public void A_tenant_keyed_like_its_tables_is_accepted(string key)
     {
         var run = Run($$"""
             using Rask.Data;
 
             namespace Shop
             {
-                public sealed class Tenant : Aggregate<{{key}}>, ITenant { }
-                public sealed class Invoice : Aggregate<int>, IBelongsTo<Tenant> { {{column}} }
+                public sealed class Tenant : TenantAggregate<{{key}}> { }
+                public sealed class Invoice : Aggregate<int> { public BelongsTo<Tenant> Tenant { get; } }
             }
             """);
 
@@ -314,14 +311,14 @@ public class CurrentRowsGeneratorTests
             namespace Shop
             {
                 public sealed class Shop : Aggregate<int> { }
-                public sealed class Invoice : Aggregate<int>, IBelongsTo<Shop> { }
+                public sealed class Invoice : Aggregate<int> { public BelongsTo<Shop> Tenant { get; } }
             }
             """);
 
         var warning = Assert.Single(run.Diagnostics, d => d.Id == "RASK115");
         Assert.Equal(Microsoft.CodeAnalysis.DiagnosticSeverity.Warning, warning.Severity);
-        Assert.Contains("'Invoice' says IBelongsTo<Shop>", warning.GetMessage(System.Globalization.CultureInfo.InvariantCulture), StringComparison.Ordinal);
-        Assert.Contains("public sealed class Shop : Aggregate<…>, ITenant", warning.GetMessage(System.Globalization.CultureInfo.InvariantCulture), StringComparison.Ordinal);
+        Assert.Contains("'Invoice' declares 'BelongsTo<Shop> Tenant'", warning.GetMessage(System.Globalization.CultureInfo.InvariantCulture), StringComparison.Ordinal);
+        Assert.Contains("Say it on the tenant aggregate", warning.GetMessage(System.Globalization.CultureInfo.InvariantCulture), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -355,9 +352,9 @@ public class CurrentRowsGeneratorTests
             {
                 public readonly partial record struct TenantId({{value}} Value);
 
-                public sealed class Tenant : Aggregate<TenantId>, ITenant { }
-                public sealed class Invoice : Aggregate<int>, IBelongsTo<Tenant> { }
-                public sealed class Payment : Aggregate<int>, IBelongsTo<Tenant> { public TenantId? TenantId { get; private set; } }
+                public sealed class Tenant : TenantAggregate<TenantId> { }
+                public sealed class Invoice : Aggregate<int> { public BelongsTo<Tenant>? Tenant { get; } }
+                public sealed class Payment : Aggregate<int> { public BelongsTo<Tenant>? Tenant { get; } }
 
                 public static class Reads
                 {
@@ -393,7 +390,7 @@ public class CurrentRowsGeneratorTests
             {
                 public readonly partial record struct UserId({{value}} Value);
 
-                public sealed class User : Aggregate<UserId>, IUser { }
+                public sealed class User : Rask.Auth.UserAggregate<UserId> { }
 
                 public static class Reads
                 {
@@ -415,30 +412,28 @@ public class CurrentRowsGeneratorTests
             run.GeneratedSource("__RaskCurrentUser.g"), StringComparison.Ordinal);
     }
 
-    [Theory]
-    [InlineData("Tenant", "public System.Guid? TenantId { get; private set; }", "keeps its tenant as Guid")]
-    [InlineData("Tenant", "public int? TenantId { get; private set; }", "keeps its tenant as int")]
-    [InlineData("Branch", "", "keeps its tenant as Guid")]
-    public void A_typed_tenant_whose_table_keeps_another_column_is_RASK114_naming_the_tenants_key(
-        string tenant, string column, string kept)
+    [Fact]
+    public void A_typed_tenant_whose_table_keeps_another_column_is_RASK114_naming_the_tenants_key()
     {
-        var run = Run($$"""
+        // TODO(rm4): a table can no longer declare a TenantId of its own beside its Tenant reference, so the cases that
+        // kept a Guid or an int TenantId are gone; what is left is a table naming a non-tenant as its tenant.
+        var run = Run("""
             using Rask.Data;
 
             namespace Shop
             {
                 public readonly partial record struct TenantId(System.Guid Value);
 
-                public sealed class Tenant : Aggregate<TenantId>, ITenant { }
+                public sealed class Tenant : TenantAggregate<TenantId> { }
                 public sealed class Branch : Aggregate<System.Guid> { }
-                public sealed class Invoice : Aggregate<int>, IBelongsTo<{{tenant}}> { {{column}} }
+                public sealed class Invoice : Aggregate<int> { public BelongsTo<Branch> Tenant { get; } }
             }
             """);
 
         var error = Assert.Single(run.Diagnostics, d => d.Id == "RASK114");
         var message = error.GetMessage(System.Globalization.CultureInfo.InvariantCulture);
-        Assert.Contains($"'Invoice' {kept}", message, StringComparison.Ordinal);
-        Assert.Contains("give the tables the tenant's key: TenantId? TenantId, or leave it to IBelongsTo<Tenant>", message, StringComparison.Ordinal);
+        Assert.Contains("'Invoice' keeps its tenant as Guid", message, StringComparison.Ordinal);
+        Assert.Contains("give the tables the tenant's key: drop their TenantId and declare 'BelongsTo<Tenant> Tenant'", message, StringComparison.Ordinal);
         Assert.False(run.HasGeneratedSource("__RaskCurrentTenant"));
     }
 
@@ -452,7 +447,7 @@ public class CurrentRowsGeneratorTests
             {
                 public readonly partial record struct TenantId(string Value);
 
-                public sealed class Tenant : Aggregate<TenantId>, ITenant { }
+                public sealed class Tenant : TenantAggregate<TenantId> { }
             }
             """);
 

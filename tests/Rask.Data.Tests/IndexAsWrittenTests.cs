@@ -8,7 +8,7 @@ namespace Rask.Data.Tests;
 /// A tenant's users, the way an existing app has them: a text key, a <see cref="Guid" /> tenant kept as text, a
 /// sign-in name that is one user's among EVERY tenant, and a badge number that is unique within one.
 /// </summary>
-public sealed class Clerk : Aggregate<string>, IBelongsTo<GuidShop>
+public sealed class Clerk : Aggregate<string>
 {
     public const string UsernameTaken = "Ez a felhasználónév foglalt.";
     public const string BadgeTaken = "This badge is already handed out.";
@@ -17,7 +17,7 @@ public sealed class Clerk : Aggregate<string>, IBelongsTo<GuidShop>
 
     private Clerk() { }
 
-    public Guid? TenantId { get; private set; }
+    public BelongsTo<GuidShop>? Tenant { get; }
 
     public string Username { get; private set; } = "";
 
@@ -29,11 +29,10 @@ public sealed class Clerk : Aggregate<string>, IBelongsTo<GuidShop>
     public static void Configure(EntityTypeBuilder<Clerk> builder)
     {
         builder.ToTable("Clerk");
-        builder.Property(c => c.TenantId).HasConversion<string>().HasMaxLength(64);
         builder.Property(c => c.Username).HasMaxLength(255);
 
         builder.HasIndex(c => c.Username).HasDatabaseName(UsernameKey).IsUnique().HasAnnotation(UniqueViolation.MessageAnnotation, UsernameTaken);
-        builder.HasIndex(c => new { c.TenantId, c.Badge }).HasDatabaseName(BadgeKey).IsUnique().HasAnnotation(UniqueViolation.MessageAnnotation, BadgeTaken);
+        builder.HasIndex(c => new { c.Tenant, c.Badge }).HasDatabaseName(BadgeKey).IsUnique().HasAnnotation(UniqueViolation.MessageAnnotation, BadgeTaken);
     }
 
     public new void Delete() => base.Delete();

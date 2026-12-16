@@ -11,8 +11,10 @@ public sealed partial record ShiftHours(DateTime From, DateTime? To) : Range(Fro
 ///     title, the operator it belongs to (<c>[Title] BelongsTo&lt;WharfOperator&gt;</c>), read by its key
 ///     (HeldRowNavigationTests).
 /// </summary>
-public sealed class DockShift : Aggregate<Guid>, IBelongsTo<Ledger>
+public sealed class DockShift : Aggregate<Guid>
 {
+    public BelongsTo<Ledger>? Tenant { get; }
+
     private DockShift() { } // EF materialization
 
     [Title]

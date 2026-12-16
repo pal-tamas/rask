@@ -12,23 +12,27 @@ public sealed class LongBank : Aggregate<long>;
 /// <summary>A tenant keyed by a <c>Guid</c>.</summary>
 public sealed class GuidBank : Aggregate<Guid>;
 
-/// <summary>A tenant-scoped table whose tenants are numbered: <c>IBelongsTo&lt;NumberedBank&gt;</c>, with no declared column.</summary>
-public sealed class NumberedLedger : Aggregate<Guid>, IBelongsTo<NumberedBank>
+/// <summary>A tenant-scoped table whose tenants are numbered: <c>BelongsTo&lt;NumberedBank&gt; Tenant</c>.</summary>
+public sealed class NumberedLedger : Aggregate<Guid>
 {
+    public BelongsTo<NumberedBank>? Tenant { get; }
+
     public string Name { get; private set; } = "";
 }
 
 /// <summary>The same numbered by <c>long</c>, declaring its column.</summary>
-public sealed class LongLedger : Aggregate<Guid>, IBelongsTo<LongBank>
+public sealed class LongLedger : Aggregate<Guid>
 {
-    public long? TenantId { get; private set; }
+    public BelongsTo<LongBank>? Tenant { get; }
 
     public string Name { get; private set; } = "";
 }
 
 /// <summary>A tenant-scoped table whose tenants are Guids.</summary>
-public sealed class GuidLedger : Aggregate<Guid>, IBelongsTo<GuidBank>
+public sealed class GuidLedger : Aggregate<Guid>
 {
+    public BelongsTo<GuidBank>? Tenant { get; }
+
     public string Name { get; private set; } = "";
 }
 

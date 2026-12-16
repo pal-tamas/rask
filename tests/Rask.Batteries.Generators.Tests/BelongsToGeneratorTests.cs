@@ -267,11 +267,11 @@ public class BelongsToGeneratorTests
     [Theory]
     [InlineData("public sealed class Fueling", "BelongsTo<Vehicle>", "'Fueling' is no entity")]
     [InlineData("public sealed class Fueling<T> : Aggregate<Guid>", "BelongsTo<Vehicle>", "'Fueling' is generic")]
-    [InlineData("public sealed class Fueling : Aggregate<Guid>", "BelongsTo<Depot>", "'Depot' is the tenant, which IBelongsTo<Depot> keeps")]
+    [InlineData("public sealed class Fueling : Aggregate<Guid>", "BelongsTo<Depot>", "'Depot' is the tenant, which the table's 'Tenant' says")]
     public void A_reference_its_type_or_target_cannot_carry_is_RASK194(string declaration, string type, string reason)
     {
         var run = Run(Fleet + $$"""
-            public sealed class Depot : Aggregate<Guid>, ITenant;
+            public sealed class Depot : TenantAggregate<Guid>;
             public sealed class Pump : Aggregate<Guid>
             {
                 public HasMany<Nozzle> Nozzles { get; } = [];
