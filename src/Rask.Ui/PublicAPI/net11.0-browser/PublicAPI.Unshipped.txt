@@ -9499,3 +9499,8 @@ Rask.UiFileUpload.AriaRequired.get -> Rask.Core.Fn<bool>?
 Rask.UiFileUpload.AriaRequired.set -> void
 static RaskBuilderSettersRask_Ui.AriaRequired(this Rask.UiFileUpload! __b, Rask.Core.Fn<bool>? value) -> Rask.UiFileUpload!
 static RaskBuilderSettersRask_Ui.AriaRequired(this Rask.UiFileUpload! __b, System.Func<bool>? value) -> Rask.UiFileUpload!
+Rask.UiDatetimePickerModeEntry.Bind<TMoment>(System.Linq.Expressions.Expression<System.Func<TMoment?>!>! bind) -> Rask.UiDatetimePicker!
+Rask.UiDatetimePickerMoments
+Rask.UiDatetimePickerMoments.extension(Rask.RaskSeed_UiDatetimePicker)
+Rask.UiDatetimePickerMoments.extension(Rask.RaskSeed_UiDatetimePicker).Bind<TMoment>(System.Linq.Expressions.Expression<System.Func<TMoment?>!>! bind) -> Rask.UiDatetimePicker!
+static Rask.UiDatetimePickerMoments.Bind<TMoment>(this Rask.RaskSeed_UiDatetimePicker entry, System.Linq.Expressions.Expression<System.Func<TMoment?>!>! bind) -> Rask.UiDatetimePicker!

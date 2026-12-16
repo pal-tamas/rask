@@ -165,6 +165,21 @@ public sealed partial class UiDatePickerBindTests
     }
 
     [Fact]
+    public async Task A_day_value_object_declared_without_a_question_mark_emptied_is_refused_as_required_on_submit()
+    {
+        using var clock = Clock.Fake(at: new DateTimeOffset(2025, 3, 14, 9, 0, 0, TimeSpan.Zero));
+        var bill = new Bill { Day = InvoiceDay.Create(new DateOnly(2025, 3, 10)) };
+        var saves = 0;
+        var page = Picker(() => Ui.DatePicker.Bind(() => bill.Day).Locale("en-US").Label("Day").Id("at"), bill, () => saves++);
+
+        await page.On(Typed).Change(string.Empty);
+        await page.On("form").Submit();
+
+        Assert.Equal("This field is required.", page.TextOf("#at-error"));
+        Assert.Equal(0, saves);
+    }
+
+    [Fact]
     public async Task A_moment_value_object_keeps_its_time_of_day_on_the_day_picked()
     {
         var fueling = new Fueling { At = FueledAt.Create(new DateTime(2025, 3, 10, 14, 35, 20)) };
@@ -211,6 +226,11 @@ public sealed partial class UiDatePickerBindTests
     private sealed class Invoice
     {
         public InvoiceDay? Day { get; set; }
+    }
+
+    private sealed class Bill
+    {
+        public InvoiceDay Day { get; set; } = null!;
     }
 
     private sealed class Fueling

@@ -90,9 +90,9 @@ public abstract partial class UiDatetimePickerControl<T> : Component, IFormContr
     public DateTime? Max { get; set; }
 
     // The limits as the clocks of Clock.Zone show them, which is how the calendar draws and the browser reads them.
-    private DateTime? ShownMin => UiZone.Shown(Min);
+    private DateTime? ShownMin => UiZone.Shown(Min ?? Binding.Moments.Min);
 
-    private DateTime? ShownMax => UiZone.Shown(Max);
+    private DateTime? ShownMax => UiZone.Shown(Max ?? Binding.Moments.Max);
 
     /// <summary>The earliest time of day listed, on every day.</summary>
     public TimeOnly? MinTime { get; set; }
@@ -199,11 +199,11 @@ public abstract partial class UiDatetimePickerControl<T> : Component, IFormContr
     /// <summary>The time "now" is, for the list a picker with nothing chosen opens on; the system clock's while unset.</summary>
     internal TimeOnly? Now { get; set; }
 
-    string IUiFieldControl.ControlId => Id is null && Bind is null && Label is null
+    string IUiFieldControl.ControlId => Id is null && BoundMember is null && Label is null
         ? _ownId ??= UiFieldId.Own(UiInstanceCounter.Next())
-        : UiFieldId.Derive(this, Id, Bind, Label);
+        : UiFieldId.Derive(this, Id, BoundMember, Label);
 
-    LambdaExpression? IUiFieldControl.Bound => Bind;
+    LambdaExpression? IUiFieldControl.Bound => BoundMember;
 
     // A choice the picker keeps itself is a FIELD, which the render cache cannot see.
     /// <inheritdoc />
@@ -211,6 +211,12 @@ public abstract partial class UiDatetimePickerControl<T> : Component, IFormContr
 
     /// <summary>Two months for a range, as Flux defaults.</summary>
     private protected virtual int DefaultMonths => 1;
+
+    /// <summary>How the picker reads and writes what it is bound to: its own <c>Bind</c> unless it says otherwise.</summary>
+    private protected virtual UiPickerBinding<T> Binding => UiPickerBinding<T>.Own;
+
+    // The member the picker is bound to — its Bind, or a member that holds the moment as something else — for the field.
+    private LambdaExpression? BoundMember => Binding.Bound(this);
 
     /// <summary>The mode this picker's bound type is.</summary>
     private protected abstract Ui.DatetimePickerMode Bound { get; }
@@ -227,9 +233,9 @@ public abstract partial class UiDatetimePickerControl<T> : Component, IFormContr
     {
         var field = UiWithField.For(this);
         UiDatetimePickerModes.Check(Mode, Bound);
-        var (acc, ctx, bound) = UiFormCommit.Resolve<T>(this);
+        var (acc, ctx, bound) = Binding.Resolve(this);
         // The model holds the moment in UTC; the picker draws and reads it on the clocks of Clock.Zone.
-        var committed = Shown(Bind is null && _own.Held && EqualityComparer<T?>.Default.Equals(Value, _own.Given) ? _own.Value : bound);
+        var committed = Shown(BoundMember is null && _own.Held && EqualityComparer<T?>.Default.Equals(Value, _own.Given) ? _own.Value : bound);
         var culture = Locale is { } locale ? CultureInfo.GetCultureInfo(locale) : CultureInfo.CurrentCulture;
         var options = Options(culture);
         var times = Times(culture);
@@ -244,8 +250,8 @@ public abstract partial class UiDatetimePickerControl<T> : Component, IFormContr
             }
 
             var held = Held(value);
-            _own = (Bind is null, held, Value);
-            return UiFormCommit.CommitAsync(this, acc, ctx, held);
+            _own = (BoundMember is null, held, Value);
+            return Binding.CommitAsync(this, acc, ctx, held);
         }
 
         var scope = new UiDatetimePickerScope
@@ -298,18 +304,18 @@ public abstract partial class UiDatetimePickerControl<T> : Component, IFormContr
     private HTMLInputElement<string> FieldOf(T? committed)
     {
         var input = Input.Value(Written(committed)).Type(InputType.Hidden);
-        if (Bind is null && !OnChange.HasValue)
+        if (BoundMember is null && !OnChange.HasValue)
         {
             return input;
         }
 
-        if (Bind is not null && Live == true)
+        if (BoundMember is not null && Live == true)
         {
             return input.OnInput(ChangedAsync);
         }
 
         input = input.OnChange(ChangedAsync);
-        return UiDraws.Waits(this, Bind is not null) ? input.Attributes(UiRuntimeMarks.WaitsForAction) : input;
+        return UiDraws.Waits(this, BoundMember is not null) ? input.Attributes(UiRuntimeMarks.WaitsForAction) : input;
     }
 
     private Drawn Latest => _drawn ?? throw new InvalidOperationException("The datetime picker has not been drawn.");
@@ -334,7 +340,7 @@ public abstract partial class UiDatetimePickerControl<T> : Component, IFormContr
         // A time typed outside the picker's time limits, or a range outside MinRange/MaxRange, can be the reader's:
         // neither is taken, and the field says why (#1273).
         return (TimeRefusal(value, drawn.Times) ?? picks.LengthRefusal(drawn.Options)) is { } said
-            ? UiFormCommit.UnreadAsync(this, drawn.Accessor, drawn.Context, Held(drawn.Committed!), said)
+            ? Binding.UnreadAsync(this, drawn.Accessor, drawn.Context, Held(drawn.Committed!), said)
             : drawn.Commit(value);
     }
 
@@ -372,8 +378,8 @@ public abstract partial class UiDatetimePickerControl<T> : Component, IFormContr
             return Task.CompletedTask;
         }
 
-        _own = (Bind is null, default, Value);
-        return UiFormCommit.ClearAsync(this, Latest.Accessor, Latest.Context);
+        _own = (BoundMember is null, default, Value);
+        return Binding.ClearAsync(this, Latest.Accessor, Latest.Context);
     }
 
     // The caller's own trigger opens the popup as Flux's does: its button names the dialog it opens.

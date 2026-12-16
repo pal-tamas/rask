@@ -2163,7 +2163,9 @@ emptied a `DateTime?` is `null` and a `DateTime` says "This field is required." 
 are asked as it is made: a day they refuse is said under the picker and never written, and the calendar offers no
 day past the bounds its base declares (`NotBefore`, `NotAfter`, `NotAfterToday`/`NotAfterNow`); emptied, it is
 `null`. The bound member is the field: its label, the model's attributes and rules and their messages stand under the
-picker, and `.Validate(…)` is asked of the day it holds. `.Value(day).OnChange(…)` stays the `DateOnly`'s.
+picker, and `.Validate(…)` is asked of the day it holds. `.Value(day).OnChange(…)` stays the `DateOnly`'s. A member
+declared without `?` (`public InvoiceDay Day { get; set; }`) is required by its type: emptied, it is `null`, and the
+save is refused with "This field is required." under the picker.
 
 ```csharp
 // before: a DateOnly? copy of a DateTime, written back by hand
@@ -2185,7 +2187,15 @@ time from one field — the calendar with a list of times beside it, or the time
 as a `datetime-local` field holds them: nothing is converted between time zones. `Min`/`Max`, `MinTime`/`MaxTime`,
 `Unavailable` days and times (`UiDatetimeSlot`), `DefaultTime`, `WithConfirmation()`, `Clearable()`, a trigger of
 your own and the date picker's calendar options; a sheet on a phone.
-`Ui.DatetimePicker.Bind(() => m.StartsAt).MinTime(new(9, 0)).MaxTime(new(17, 0))`. A time outside those limits, or in
+`Ui.DatetimePicker.Bind(() => m.StartsAt).MinTime(new(9, 0)).MaxTime(new(17, 0))`.
+
+**`Bind` takes a `Rask.Values.Moment` value object too** (`UiDatetimePickerMoments`), nullable or not:
+`Ui.DatetimePicker.Bind(() => m.Delivered)` over `public sealed partial record DeliveryMoment(DateTime Value) : Moment(Value, NotAfterNow: true)`.
+The moment is held in UTC and shown and picked on the clocks of `Clock.Zone`; the one picked is made with the record's
+generated `TryCreate`, so its rules — its base's bounds and its own `Rules()` — are asked: a moment they refuse is said
+under the picker and never written, and the calendar and the times offer nothing past `NotBefore`, `NotAfter` or
+`NotAfterNow`. Emptied, it is `null`; a member declared without `?` is then refused as required at the save. The
+member is the field: its label, the model's rules and their messages stand under the picker. A time outside those limits, or in
 an unavailable slot, is not taken and the field says why ("Choose a time at or after 9:00 AM."). Every example, the keyboard and the
 reference: **[rask.sh/ui/datetime-picker](https://rask.sh/ui/datetime-picker/)**.
 

@@ -28,6 +28,13 @@ public readonly struct UiDatetimePickerModeEntry
     /// <param name="bind">The model's property.</param>
     public UiDatetimePicker Bind(Expression<Func<DateTime?>> bind) => Ui.DatetimePicker.Bind(bind).Mode(_mode);
 
+    /// <summary>Binds a moment value object, which may be unset (<see cref="UiDatetimePickerMoments" />).</summary>
+    /// <param name="bind">The model's property.</param>
+    /// <typeparam name="TMoment">The value object.</typeparam>
+    public UiDatetimePicker Bind<TMoment>(Expression<Func<TMoment?>> bind)
+        where TMoment : Rask.Values.Moment =>
+        Ui.DatetimePicker.Bind(bind).Mode(_mode);
+
     /// <summary>Binds a range.</summary>
     /// <param name="bind">The model's property.</param>
     public UiDatetimePickerRange Bind(Expression<Func<UiDateTimeRange>> bind) => Ui.DatetimePicker.Range.Bind(bind).Mode(_mode);

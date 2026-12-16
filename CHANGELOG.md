@@ -236,6 +236,12 @@ them until tagged releases begin.
 - **Rask.Ui's editor engine follows upstream: the tree re-resolved.** `ui-editor.js` grows by 235 bytes (455329 -> 455564), within the 2048 bytes the owner lets it grow unattended (`maxGrowthBytes`, `scripts/upstream/followers.json`).
 
 ### Added
+- **`Ui.DatetimePicker.Bind(() => m.StartsAt)` binds a `Moment` value object** (`UiDatetimePickerMoments`, and
+  `Ui.DatetimePicker.Mode(…).Bind(…)`), as `Ui.DatePicker` already binds `Day` and `Moment` records. The moment is held
+  in UTC and shown and picked in `Clock.Zone`; the one picked is made with the record's generated `TryCreate`, so a
+  moment its rules refuse is said under the picker and never written, and the calendar and the times stop at its
+  `NotBefore`/`NotAfter`/`NotAfterNow`. Emptied, it is `null`; one declared without `?` is refused as required at the
+  save. `DateTime`/`DateTime?` binding is unchanged.
 - **`rask db restore --remote [--at <time>]` on PostgreSQL** (Rask.Cli). It restores from the box's own backups: the
   newest base backup that ended before the moment, replayed through the archived WAL. The WAL written so far is closed
   and archived first, so the moment just past is in it. The replay runs in a throwaway container of the server's own

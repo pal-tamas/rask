@@ -6,8 +6,9 @@ namespace Rask;
 /// </summary>
 /// <remarks>
 /// <para>
-/// <c>Ui.DatetimePicker.Bind(() =&gt; model.StartsAt)</c> two-way binds a <c>DateTime</c> (or a <c>DateTime?</c>), held in
-/// UTC as every moment is and shown and picked on the clocks of <see cref="Clock.Zone" />;
+/// <c>Ui.DatetimePicker.Bind(() =&gt; model.StartsAt)</c> two-way binds a <c>DateTime</c> (or a <c>DateTime?</c>, or a
+/// <see cref="Rask.Values.Moment" /> value object — <see cref="UiDatetimePickerMoments" />), held in UTC as every moment is
+/// and shown and picked on the clocks of <see cref="Clock.Zone" />;
 /// <c>.Value(moment).OnChange(…)</c> leaves it with the parent. The button reads "Oct 27, 2026 at 10:30 AM".
 /// </para>
 /// <para>

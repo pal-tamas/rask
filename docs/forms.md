@@ -288,7 +288,8 @@ Textarea.Bind(() => _model.Notes).Rows(3)
 
 Those are the browser's own controls. An app normally writes the [UI kit](ui-kit.md)'s, which bind the same
 way: `Ui.DatePicker` for a date (typed in the reader's own order or picked; `Bind` takes a `DateOnly`, a `DateTime` held
-as its day — keeping its time — or a `Day`/`Moment` value object), `Ui.TimePicker`
+as its day — keeping its time — or a `Day`/`Moment` value object), `Ui.DatetimePicker` for a date and a time from one
+field (a `DateTime`, or a `Moment` value object made through its `TryCreate`), `Ui.TimePicker`
 for a time, `Ui.DayAndTime.Bind(() => m.At)` for a date and a time in one row bound to ONE moment (a `Moment` record such as `OpeningMoment`, made through its `TryCreate`, or a UTC `DateTime?` or
 `DateTime`), held in UTC and shown and typed in `Clock.Zone` — or `Ui.DayAndTime.Bind(() => m.Day, () => m.Time)` over a `DateOnly?` and a `TimeOnly?` the model keeps
 apart, each part saying its own member's messages under itself —, `Ui.Select.Bind(…).Listbox[…]` for a choice, `Ui.Select.Bind(() => m.CompanyId).Choices(companies)` for a row of

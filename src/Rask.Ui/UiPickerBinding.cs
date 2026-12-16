@@ -5,8 +5,8 @@ namespace Rask;
 
 /// <summary>
 ///     How a date picker reads and writes what it is bound to. This one is its own <c>Bind</c>, a member of the
-///     picker's own type, through <see cref="UiFormCommit" />; <see cref="UiDayMember{TMember}" /> is a member that
-///     holds the day as something else — a <c>DateTime</c>, a value object.
+///     picker's own type, through <see cref="UiFormCommit" />; <see cref="UiHeldMember{TMember, T}" /> is a member that
+///     holds the choice as something else — a <c>DateTime</c>, a value object.
 /// </summary>
 /// <typeparam name="T">What the picker chooses.</typeparam>
 internal class UiPickerBinding<T>
@@ -19,6 +19,9 @@ internal class UiPickerBinding<T>
 
     /// <summary>The earliest and the latest day the member's own rules take; nothing for the picker's own <c>Bind</c>.</summary>
     internal virtual (DateOnly? Min, DateOnly? Max) Bounds => default;
+
+    /// <summary>The earliest and the latest moment, in UTC, the member's own rules take; nothing for the picker's own <c>Bind</c>.</summary>
+    internal virtual (DateTime? Min, DateTime? Max) Moments => default;
 
     /// <inheritdoc cref="UiFormCommit.Resolve{T}(IFormControl{T})" />
     internal virtual (ExpressionAccessor.Accessor? Accessor, EditContext? Context, T? Current) Resolve(IFormControl<T> control) =>
