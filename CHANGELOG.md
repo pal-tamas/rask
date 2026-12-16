@@ -248,6 +248,21 @@ them until tagged releases begin.
   of a namespace it leaves empty; Fix all works over a document, a project or the solution. A class caught or asserted by
   its type (`catch (X)`, `Assert.Throws<X>`) is not rewritten ([domain.md](docs/domain.md#refusing-in-one-line-conflictwhen-and-unprocessablecontentwhen),
   [RASK373](docs/diagnostics.md#rask373)).
+- **`rask db restore --remote [--at <time>]` on PostgreSQL** (Rask.Cli). It restores from the box's own backups: the
+  newest base backup that ended before the moment, replayed through the archived WAL. The WAL written so far is closed
+  and archived first, so the moment just past is in it. The replay runs in a throwaway container of the server's own
+  image, with no network and no archiving, stopping at `recovery_target_time` or at the WAL's end. The app's database is
+  taken out of it (`pg_dump | pg_restore`) into `<db>_restore_<stamp>`, with the database's owner, locale, grants and
+  settings, and checked as `verify-backup` checks. Only then is it swapped in (connections closed, both renames one
+  transaction). The replaced database is kept as `<db>_before_<stamp>`. As on SQL Server, the plan is said first and
+  the restore asks unless `--yes`. A moment before the box's oldest base backup, a name or a moment that is not plainly
+  one, and any DROP or rename of a name that is not `<db>_<rehearsal|verify|restore|before>_<14 digits>` are refused
+  (exit 2). New `pg-backup.sh` steps: `restore <db> <at|-> <plan|go>`, `copy <db>`, `drop-copy <db> <name>`.
+- **A deploy protects its migrations on PostgreSQL** (Rask.Cli). Before, an app on PostgreSQL answered the pre-deploy
+  backup with "the box takes it" and the deploy stopped. Now the box takes the checked `pre-deploy` dump, and the
+  migrations are rehearsed on a fresh `<db>_rehearsal_<stamp>` copy the box makes beside the database and drops after,
+  as on SQL Server. A dump, a copy or a rehearsal that fails stops the deploy with nothing touched, and so does a box
+  that is not set up for backups yet.
 - **`rask db rehearse` on PostgreSQL** (Rask.Cli). The release's migrations say the provider: Npgsql's model in a
   `*.Designer.cs`. The running app says where production's database is (`rask db where`); without one,
   `rehearsal.server`/`database` say it. The same steps, report and exit codes run through the new `rehearse-postgres.sh`:
@@ -531,6 +546,10 @@ them until tagged releases begin.
   `ConfirmLeaveLeave` read "Elveti a módosításokat?", "Mégse" and "Elvetés" now.
 
 ### Fixed
+- **Each SQL Server's rehearsal snapshots keep apart** (Rask.Cli). `rehearse.sh` kept them in
+  `/var/tmp/<db>-rehearsal/<copy>`, whatever the server, so two SQL Server containers on one host with a copy of the same
+  name read each other's "before" and deleted each other's snapshots. The directory is now `<server>-<copy>`, as
+  `rehearse-postgres.sh`'s is.
 - **A session's render is made as the session, never as the flow that asked for it** (Rask.Core, Rask.Wire, Rask.Data;
   2026-12-16). A save outdates the queries of every open page from the saver's flow; a job saving inside
   `Tenant.Use(other)` or `Tenant.Across()` made other sessions render, and read, in that tenant or across all of them

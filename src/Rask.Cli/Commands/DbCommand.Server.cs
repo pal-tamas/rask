@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace Rask.Cli.Commands;
 
 /// <summary>
@@ -6,7 +8,7 @@ namespace Rask.Cli.Commands;
 /// string and backup settings. The backup goes where the app sends its scheduled ones; a restore reads them back with the
 /// read SAS given here as <c>RASK_BACKUP_READ_SAS</c> — the box never holds it — restores beside the database, checks
 /// it, and swaps it in, keeping the database it replaces. On PostgreSQL the app answers only where its database is
-/// (<see cref="AppExec.OnTheBox"/>): the box takes its backups, through <see cref="PostgresBox"/>.
+/// (<see cref="AppExec.OnTheBox"/>): the box takes its backups and restores them, through <see cref="PostgresBox"/>.
 /// </summary>
 internal sealed partial class DbCommand
 {
@@ -59,7 +61,7 @@ internal sealed partial class DbCommand
         var plan = await exec.CaptureAsync(host, running, ["db", "restore", "--dry-run", .. when], secrets, cancellationToken).ConfigureAwait(false);
         if (OnTheBox(plan) is { } onBox)
         {
-            return await Box(host, onBox).RunAsync(subcommand, setup: false, force, readSas, cancellationToken).ConfigureAwait(false);
+            return await RestoreOnTheBoxAsync(Box(host, onBox), host, slug, at, force, cancellationToken).ConfigureAwait(false);
         }
 
         if (!Answered(plan))
@@ -79,6 +81,38 @@ internal sealed partial class DbCommand
 
         var restored = await exec.CaptureAsync(host, running, ["db", "restore", .. when], secrets, cancellationToken).ConfigureAwait(false);
         return Relay(restored);
+    }
+
+    /// <summary>
+    /// A restore on PostgreSQL, as SQL Server's goes: the plan said, the question asked, then the box restores the moment
+    /// beside the database from its base backup and archived WAL, checks it, swaps it in and keeps the one it replaced.
+    /// </summary>
+    private async Task<int> RestoreOnTheBoxAsync(PostgresBox box, string host, string slug, string? at, bool force, CancellationToken cancellationToken)
+    {
+        DateTimeOffset? moment = null;
+        if (at is not null)
+        {
+            if (!DateTimeOffset.TryParse(at, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out var parsed))
+            {
+                Console.WriteErrorLine($"--at '{at}' is not a moment: 2026-12-03T09:15:00Z (UTC unless it says otherwise).", ConsoleStyle.Error);
+                return 2;
+            }
+
+            moment = parsed;
+        }
+
+        var plan = await box.RestoreAsync(moment, plan: true, cancellationToken).ConfigureAwait(false);
+        if (plan != 0)
+        {
+            return plan;
+        }
+
+        if (!TryConfirm($"Restore {slug}'s database on {host} to the plan above? It is restored beside the database, checked, and swapped in; the database it replaces is kept.", force, out var declined))
+        {
+            return declined;
+        }
+
+        return await box.RestoreAsync(moment, plan: false, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
