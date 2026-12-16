@@ -77,10 +77,17 @@ public sealed class ReferencesManyGenerator : IIncrementalGenerator
     }
 
     // An id nobody declared is generated into its aggregate's namespace: unresolved here, named all the same.
-    private static string KeyName(ITypeSymbol? key, Compilation compilation) =>
-        key is null ? ""
-        : TypedIdShape.IsImplied(key) ? ImpliedTypedId.FqnOf(key, compilation) ?? key.Name
-        : key.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+    private static string KeyName(ITypeSymbol? key, Compilation compilation)
+    {
+        if (key is null)
+        {
+            return "";
+        }
+
+        return TypedIdShape.IsImplied(key)
+            ? ImpliedTypedId.FqnOf(key, compilation) ?? key.Name
+            : key.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+    }
 
     private static void Emit(SourceProductionContext context, ImmutableArray<Set> all)
     {

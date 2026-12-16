@@ -96,7 +96,7 @@ internal static class ReferencesManyRelationships
         return row.Metadata;
     }
 
-    /// <summary>The set's row entity type in <paramref name="model" />: what <c>b.ReferencesMany(…)</c> configures.</summary>
+    /// <summary>The set <paramref name="property" />'s row entity type in <paramref name="owner" />'s model: what <c>b.ReferencesMany(…)</c> configures.</summary>
     /// <exception cref="InvalidOperationException">The property is no set Rask has mapped in this model.</exception>
     public static (ReferencesManyDeclaration Declaration, IMutableEntityType Row) RowOf(IMutableEntityType owner, string property)
     {
