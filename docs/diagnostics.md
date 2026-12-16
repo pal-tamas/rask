@@ -30,7 +30,7 @@ Some diagnostics ship an **IDE quick-fix** (the lightbulb / `Ctrl`+`.`):
 | **RASK130** | declares a value object from the property's attributes (`[StringLength(200)]` → `public sealed partial record SupplierName(string Value) : Text(Value, MaxLength: 200);`), types the property as it, and takes off the attributes its base arguments now say |
 | **RASK131** | rewrites `[DisplayName("X")]` as `[Display(Name = "X")]`, adding `using System.ComponentModel.DataAnnotations;` where it is missing |
 | **RASK133** | calls the factory's generated entry: `await using var db = …; db.Add(Product.Place(n)); await db.SaveChangesAsync(t);` → `await Product.Place(n, cancellationToken: t);` |
-| **RASK138** | renames a write to its CRUD name — a factory to `Create`, a `Change` to `Update` — with its generated entries, `DryRun…`, `May…` and every call, `Supply.Register(…)` → `Supply.Create(…)` included (Fix all supported) |
+| **RASK138** | renames an aggregate's main edit `Change` to `Update`, with its generated entries, `DryRun…`, `May…` and every call (Fix all supported) |
 | **RASK169** | moves a column's size from `Configure` into the value object — `b.Property(x => x.Driver).HasMaxLength(100)` over `DriverName(string Value) : Text(Value)` → `Text(Value, MaxLength: 100)`, `HasPrecision(18, 4)` → `Number(Value, Precision: 18, Scale: 4)`, a constant kept as the call wrote it — and deletes the call (Fix all supported) |
 | **RASK173** | makes a public static method that returns the aggregate an opener: its body goes through the base `Create<X>(…)`, the return type becomes `Task<X>` (Fix all supported) |
 | **RASK140** | reads Rask's `Clock` instead of the machine's: `DateTime.Now` and `DateTime.UtcNow` → `Clock.Now.UtcDateTime` (time is always UTC), `DateTime.Today` → `Clock.Today.ToDateTime(TimeOnly.MinValue)`, `x.ToLocalTime()` → `TimeZoneInfo.ConvertTimeFromUtc(x, Clock.Zone)` |
@@ -190,7 +190,7 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK133](#rask133) | Info | An aggregate is written on a DbContext around its own operations |
 | [RASK134](#rask134) | Error | Markup is written in a component |
 | [RASK135](#rask135) | Warning | A query compares a `BelongsTo` with another reference |
-| [RASK138](#rask138) | Info (Error under `<RaskStrict>`) | A form's write is not named `Create` or `Update` |
+| [RASK138](#rask138) | Info (Error under `<RaskStrict>`) | An aggregate's main edit is not named `Update` |
 | [RASK140](#rask140) | Info | Domain code reads the machine's clock |
 | [RASK141](#rask141) | Info | Domain code looks up a service |
 | [RASK142](#rask142) | Info | Database work run side by side inside a transaction |
@@ -3933,19 +3933,17 @@ always gets its entry `X.Update(id, version, …)` now; there is no marker to fo
 
 ## RASK138
 
-**A write is not named `Create` or `Update`** · Info (Error under `<RaskStrict>`)
+**An aggregate's main edit is not named `Update`** · Info (Error under `<RaskStrict>`)
 
-An aggregate's writes carry the CRUD names Rails and Laravel use: the factory is `Create`, the main edit `Update`, the
-removal `Delete`. A factory under another name, and a main edit named `Change`, are reported.
+An aggregate's writes carry the CRUD names Rails and Laravel use: the main edit is `Update`, the removal `Delete`. A main
+edit named `Change` is reported.
 
-```csharp
-public static Task<Supply> Register(CompanyId company, SupplyDetails details) => Create<Supply>(() => …);   // ℹ RASK138: name it Create
+```text
 public void Change(SupplyDetails details) => …;        // ℹ RASK138: name it Update
 ```
 
-**Fix:** the quick-fix renames the method, its generated entries (`Supply.Register`, `DryRunRegister`,
-`MayRegister`) and every call — `Supply.Register(…)` becomes `Supply.Create(…)`; a `Change` becomes `Update`. Fix all
-renames every aggregate at once.
+**Fix:** the quick-fix renames the method, its generated entries (`Supply.Change`, `DryRunChange`, `MayChange`) and every
+call — `Supply.Change(…)` becomes `Supply.Update(…)`. Fix all renames every aggregate at once.
 
 ## RASK139
 

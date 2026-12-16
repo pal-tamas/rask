@@ -1025,17 +1025,9 @@ they say when you set nothing.
 | `NoSuchKey` | Not found — what `Find(id)` throws (`NotFound`; the sentence lives in Rask's core, Hungarian included) for a key no row has, `{0}` the aggregate's name, `{1}` the key (Rask.Data) | `No such {0}: {1}.` |
 | `ValidationChangedSince` | Validation — a save over an aggregate somebody else saved since it was read, about the whole form (`Find(id, version)`, `Update`, `Save()`; Rask.Data) | `Someone else changed this in the meantime. Reload it and try again.` |
 | `ValidationDeletedSince` | Validation — a write over a row somebody else deleted since it was read, about the whole form (a versioned entry; Rask.Data) | `Someone else deleted this in the meantime.` |
-| `EditorNew` | Editor: the heading of an aggregate's editor over a record not yet saved, `{0}` the aggregate's name, lowered | `New {0}` |
-| `EditorEdit` | Editor: the heading of an aggregate's editor over a stored record, `{0}` the aggregate's name, lowered | `Edit {0}` |
-| `EditorNotFound` | Editor: what an aggregate's editor shows for a record deleted since it was opened | `It is not there any more.` |
-| `EditorDelete` | Editor: the label of an aggregate's editor's delete button | `Delete` |
-| `EditorDeleteQuestion` | Editor: what an aggregate's editor asks before it deletes its record | `Delete it? This cannot be undone.` |
-| `EditorDeleteHeading` | Editor: the heading of the question an aggregate's editor asks before it deletes its record, `{0}` the aggregate's name, lowered | `Delete {0}` |
 | `ValidationOverlaps` | Validation — a range saying `Exclusive` that overlaps another row's (Rask.Data), when the row it met cannot be named (two saves at once, an `ExecuteUpdate`); shown under the range's field | `This period overlaps another one.` |
 | `ValidationOverlapsWith` | Validation — the same, naming the row it overlaps (asked by a dry run, or looked up once the database refused the save): `{0}` the row's title (`[Title]`, else its `Name`, else its type's name — a child's root's), `{1}` its period | `This period overlaps {0}, {1}.` |
 | `RangeOpenEnded` | Format — a range with no end (`Format.Value`), `{0}` its start | `{0} – open-ended` |
-| `EditorSaved` | Editor: the toast once an aggregate's editor saved its record and the app handed no `saved:`, `{0}` the aggregate's name, lowered | `{0} saved.` |
-| `EditorDeleted` | Editor: the toast once an aggregate's editor deleted its record and the app handed no `deleted:`, `{0}` the aggregate's name, lowered | `{0} deleted.` |
 | `ChangeClear` | Change: the Clear beside a field whose value may be taken away rather than kept (`Change<T>`, `Ui.Field.Bind`) | `Clear` |
 | `ClearedOnSave` | The note under a field whose stored value its × was clicked to take away (`Secret`, `Attachment`, `Change<T?>`) | `Cleared on save` |
 | `ClearUndo` | Beside `ClearedOnSave`: puts the stored value back | `Undo` |
