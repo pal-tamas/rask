@@ -1428,7 +1428,7 @@ foreach (var card in report.Cards) { CardId id = card.Id; }         // the ids, 
   changes it ([RASK180](diagnostics.md#rask180)). An id of another tenant's row is refused at the save under the set's
   name — *No such card.* — and the rows are read through the owner's tenant.
 - **Two sets of one target** — `IssuerCurrencies` and `SupplierCurrencies` — are two tables. The aggregate is
-  `partial`: Rask generates each set's row type into it. What cannot be a set is [RASK194](diagnostics.md#rask194).
+  `partial`: Rask generates each set's row type into it. What cannot be a set is [RASK376](diagnostics.md#rask376).
 
 **From a link child, no migration.** A `HasMany<ReportCardFilter>` of `Entity<(Report, Card)>` over the same table —
 `builder.ToTable("ReportCards")` and `HasOne<Card>().WithMany().HasForeignKey(f => f.CardId).OnDelete(DeleteBehavior.Restrict)`

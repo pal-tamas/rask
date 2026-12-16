@@ -5,7 +5,7 @@ namespace Rask.Batteries.Generators.Tests;
 /// <summary>
 ///     <c>public ReferencesMany&lt;Card&gt; Cards { get; } = [];</c>: the row type and the hidden navigation generated into the
 ///     aggregate, its registration, the target's typed id converting to a reference, and the declarations that cannot be a
-///     set (RASK194).
+///     set (RASK376).
 /// </summary>
 public class ReferencesManyGeneratorTests
 {
@@ -86,8 +86,8 @@ public class ReferencesManyGeneratorTests
             "Rask.Cqrs",
             "Microsoft.EntityFrameworkCore");
 
-    private static IEnumerable<string> Rask194(GeneratorRun run) =>
-        run.Diagnostics.Where(static d => d.Id == "RASK194").Select(static d => d.GetMessage(System.Globalization.CultureInfo.InvariantCulture));
+    private static IEnumerable<string> Rask376(GeneratorRun run) =>
+        run.Diagnostics.Where(static d => d.Id == "RASK376").Select(static d => d.GetMessage(System.Globalization.CultureInfo.InvariantCulture));
 
     [Fact]
     public void A_set_compiles_with_a_typed_id_added_checked_and_set()
@@ -97,7 +97,7 @@ public class ReferencesManyGeneratorTests
         var errors = run.GeneratedCompileErrors();
 
         Assert.Empty(errors);
-        Assert.Empty(Rask194(run));
+        Assert.Empty(Rask376(run));
     }
 
     [Fact]
@@ -137,13 +137,19 @@ public class ReferencesManyGeneratorTests
     [InlineData("public sealed partial class Report : Aggregate<int> { public ReferencesMany<Card> Cards { get; } }", "is declared one way")]
     [InlineData("public sealed partial class Line : Entity<int> { public ReferencesMany<Card> Cards { get; } = []; }", "is no aggregate, and only an aggregate holds")]
     [InlineData("public sealed partial class Report : Aggregate<int> { public ReferencesMany<Line> Lines { get; } = []; } public sealed class Line : Entity<int> { }", "'Line' is no aggregate")]
-    public void A_set_Rask_cannot_map_is_RASK194_saying_why(string declaration, string reason)
+    [InlineData("public sealed partial class Report : Aggregate<int> { public ReferencesMany<Pair> Pairs { get; } = []; } public sealed class Pair : Aggregate<(int Left, int Right)> { }", "'Pair' is keyed by several columns")]
+    [InlineData("public sealed partial class Report : Aggregate<int> { public ReferencesMany<Shop> Shops { get; } = []; } public sealed class Shop : Aggregate<int>, ITenant { }", "'Shop' is the tenant")]
+    public void A_set_Rask_cannot_map_is_RASK376_saying_why(string declaration, string reason)
     {
         var run = Run(Cards + declaration);
 
-        var messages = Rask194(run).ToList();
+        var refusals = run.Diagnostics.Where(static d => d.Id == "RASK376").ToList();
+        var messages = Rask376(run).ToList();
 
         Assert.Contains(messages, m => m.Contains(reason, StringComparison.Ordinal));
+        Assert.All(messages, static m => Assert.Contains("cannot be a ReferencesMany:", m, StringComparison.Ordinal));
+        Assert.All(refusals, static d => Assert.Equal(DiagnosticSeverity.Error, d.Severity));
+        Assert.DoesNotContain(run.Diagnostics, static d => d.Id == "RASK194");
         Assert.False(run.HasGeneratedSource("Fuel.Report.ReferencesMany"));
     }
 

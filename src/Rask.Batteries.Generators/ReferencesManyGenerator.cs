@@ -18,12 +18,24 @@ namespace Rask.Batteries.Generators;
 /// </summary>
 /// <remarks>
 ///     The row type and the navigation are generated into the aggregate's partial, nested, so two sets of one target —
-///     <c>IssuerCurrencies</c> and <c>SupplierCurrencies</c> — are two tables. What the set cannot be is RASK194's, as a
-///     <c>References</c>'s is.
+///     <c>IssuerCurrencies</c> and <c>SupplierCurrencies</c> — are two tables. What the set cannot be is RASK376's.
 /// </remarks>
 [Generator]
 public sealed class ReferencesManyGenerator : IIncrementalGenerator
 {
+    internal static readonly DiagnosticDescriptor Rask376 = new(
+        "RASK376",
+        "A ReferencesMany cannot be mapped",
+        "'{0}.{1}' cannot be a ReferencesMany: {2}",
+        DiagnosticHelp.Category,
+        DiagnosticSeverity.Error,
+        true,
+        description: "public ReferencesMany<Card> Cards { get; } = []; on an aggregate is mapped as a table of its own, one row "
+                     + "per id it holds, keyed by the owner's id and the target's. That needs the set declared that one way, on "
+                     + "a partial, non-generic, top-level aggregate keyed by one column — Rask generates the set's row type into "
+                     + "it — and a target that is another aggregate, keyed by one column, and not the tenant.",
+        helpLinkUri: DiagnosticHelp.Link("RASK376"));
+
     /// <inheritdoc />
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {
@@ -80,7 +92,7 @@ public sealed class ReferencesManyGenerator : IIncrementalGenerator
                 foreach (var problem in set.Problems)
                 {
                     context.ReportDiagnostic(Diagnostic.Create(
-                        ReferencesGenerator.Rask194, set.Location?.ToLocation(), set.OwnerName, set.Property, problem));
+                        Rask376, set.Location?.ToLocation(), set.OwnerName, set.Property, problem));
                 }
             }
 

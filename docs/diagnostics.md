@@ -1,4 +1,4 @@
-# Rask diagnostics (RASK001–RASK151, RASK165–RASK169, RASK171–RASK199, RASK201–RASK203, RASK205, RASK207–RASK215, RASK227–RASK230, RASK238–RASK245, RASK260–RASK269, RASK295–RASK304, RASK308–RASK309, RASK316–RASK327, RASK331–RASK336, RASK349–RASK356, RASK361–RASK365, RASK367–RASK372, RASK375)
+# Rask diagnostics (RASK001–RASK151, RASK165–RASK169, RASK171–RASK199, RASK201–RASK203, RASK205, RASK207–RASK215, RASK227–RASK230, RASK238–RASK245, RASK260–RASK269, RASK295–RASK304, RASK308–RASK309, RASK316–RASK327, RASK331–RASK336, RASK349–RASK356, RASK361–RASK365, RASK367–RASK372, RASK375–RASK376)
 
 Every Rask diagnostic, what triggers it, and how to fix it. Errors block the build; warnings don't
 but flag a real problem; the hidden ones are informational, surfaced only as an IDE suggestion.
@@ -80,6 +80,7 @@ Some diagnostics ship an **IDE quick-fix** (the lightbulb / `Ctrl`+`.`):
 | **CS0117** on `X.MayY` | the generated `MayY` is gone: writes `await Current.IsAuthorized<X>(nameof(X.Y))` where an `await` can be written (Fix all supported) |
 | **RASK372** | rewrites `builder.Services.AddRask(…)` as `builder.AddRask(…)`, every argument kept |
 | **RASK375** | writes `References` over the retired `BelongsTo` — `BelongsTo<Vehicle>?` → `References<Vehicle>?`, `BelongsTo.Of<Vehicle, Guid>(id)` → `References.Of<Vehicle, Guid>(id)` (Fix all supported, to the whole solution: an app moves in one pass) |
+| **RASK376** | declares the aggregate holding a `ReferencesMany` `partial`, where the set's row type is generated (Fix all supported) |
 
 These are delivered by `Rask.Generators.CodeFixes`, packed alongside the analyzers in the
 `Rask.Server` / `Rask.Wasm` packages — no extra reference needed.
@@ -314,6 +315,7 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK371](#rask371) | Error | The app's own classes ask for each other |
 | [RASK372](#rask372) | Warning · quick-fix | `AddRask` on the host builder's `Services` |
 | [RASK375](#rask375) | Error · quick-fix | `BelongsTo<X>` is `References<X>` now |
+| [RASK376](#rask376) | Error · quick-fix | A `ReferencesMany` cannot be mapped |
 
 **Retired, never recycled:** RASK005, RASK025, RASK027, RASK030, RASK032, RASK034, RASK042, RASK046, RASK047, RASK048,
 RASK049, RASK050, RASK054, RASK056, RASK057, RASK058, RASK059, RASK061, RASK062, RASK063, RASK064, RASK065, RASK066, RASK067, RASK068, RASK069, RASK070,
@@ -6434,3 +6436,31 @@ Quarry = References.Of<Quarry, Guid>(quarryId);                         // ✓
 
 **Fix:** write `References` for `BelongsTo` (**quick-fix available**; Fix all in solution renames every document in one
 pass — or `dotnet format analyzers --diagnostics RASK375` from the command line).
+
+## RASK376
+
+**A `ReferencesMany` cannot be mapped** · Error · quick-fix
+
+`public ReferencesMany<Card> Cards { get; } = [];` on an aggregate is mapped by Rask as a table of its own, one row per id
+the set holds, keyed by the owner's id and the target's
+([a set of another aggregate's ids](domain.md#a-set-of-another-aggregates-ids-referencesmany)). Rask generates the set's
+row type into the aggregate. It is reported, and nothing is generated for the set, when:
+
+- the set is declared any other way than `{ get; } = [];`, or is static;
+- the owner is no aggregate, is generic or nested, is not `partial`, or is keyed by several columns;
+- the target is no aggregate, is the tenant (which `IBelongsTo<Tenant>` keeps), or is keyed by several columns.
+
+```csharp
+public sealed class Report : Aggregate<ReportId>                 // ✗ RASK376: not partial
+{
+    public ReferencesMany<Card> Cards { get; private set; } = [];  // ✗ RASK376: declared another way
+}
+
+public sealed partial class Report : Aggregate<ReportId>
+{
+    public ReferencesMany<Card> Cards { get; } = [];               // ✓ the table ReportCards
+}
+```
+
+**Fix:** declare it as the message says (**quick-fix available** for an owner that is not `partial`: it declares the
+aggregate `partial`; Fix all does every one).

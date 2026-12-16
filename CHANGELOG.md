@@ -424,7 +424,10 @@ them until tagged releases begin.
   `b.ReferencesMany(r => r.Cards).ToTable(…, ownerColumn:, targetColumn:)` names another table or column and
   `b.Seed(ownerId, r => r.Cards, ids…)` is its `HasData`. A per-tenant owner's rows are partitioned with it, and an id of
   another tenant's row is refused at the save under the set's name. Its writes are the aggregate's own (RASK180); what
-  cannot be a set is RASK194 ([domain.md](docs/domain.md#a-set-of-another-aggregates-ids-referencesmany)).
+  cannot be a set is the new error RASK376, whose quick-fix declares an owner that is not yet `partial` so (Fix all
+  too); RASK194 stays the `References`'s alone. A hand-written link child — its own owner-key delete rule, say
+  `ClientCascade`, included — keeps compiling and working beside a set
+  ([domain.md](docs/domain.md#a-set-of-another-aggregates-ids-referencesmany)).
 - **Archiving: keep a row, read-only and out of the way** (Rask.Data, Rask.Core, Rask.Wire, Rask.Ui, Rask.Auth,
   Rask.Auth.Api; owner, 2026-12-09, property design 2026-12-15). No marker: an aggregate or a child declares
   `public Moment? ArchivedAt { get; }` — recognised by name and type at any accessibility (a private one is stamped and
