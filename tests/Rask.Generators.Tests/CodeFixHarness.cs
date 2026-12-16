@@ -48,6 +48,16 @@ internal static class CodeFixHarness
         return await ApplyAsync(provider, document, FirstOf(diagnostics, diagnosticId));
     }
 
+    // Whether the analyzer reports `diagnosticId` at all — to pin a shape it deliberately leaves alone.
+    public static async Task<bool> AnalyzerReportsAsync(DiagnosticAnalyzer analyzer, string diagnosticId, string source)
+    {
+        var document = CreateDocument(source);
+        var compilation = (CSharpCompilation)(await document.Project.GetCompilationAsync())!;
+        compilation = (CSharpCompilation)GeneratorDriverFixture.WithBuilderSurface(compilation);
+        var diagnostics = await compilation.WithAnalyzers(ImmutableArray.Create(analyzer)).GetAnalyzerDiagnosticsAsync();
+        return diagnostics.Any(d => d.Id == diagnosticId);
+    }
+
     // Applies the provider's Fix All over the document for every `diagnosticId` the analyzer reports — what the IDE's
     // "Fix all occurrences in document" runs, through the provider's own FixAllProvider.
     public static Task<string> ApplyAnalyzerFixAllAsync(

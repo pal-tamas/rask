@@ -239,7 +239,7 @@ public class BrowserReadinessAnalyzerTests
     [InlineData("server")]
     [InlineData("wasm")]
     [InlineData("auto")]
-    public async Task A_plain_form_or_one_over_a_request_or_a_query_raises_no_readiness_rule(string? render)
+    public async Task A_plain_form_over_the_components_own_members_raises_no_readiness_rule(string? render)
     {
         var source = """
             public static class Ui
@@ -249,36 +249,27 @@ public class BrowserReadinessAnalyzerTests
 
             public sealed class UiFormStart
             {
-                public UiForm<T> Model<T>(T model) where T : class => new();
-                public UiForm<T> Model<T>(Query<T> query) where T : class => new();
-                public UiForm<object> OnSubmit(Func<Task> submit) => new();
+                public PlainForm OnSubmit(Func<Task> submit) => new();
             }
 
-            public sealed class UiForm<T> : Component where T : class
+            public sealed class PlainForm : Component
             {
-                public UiForm<T> OnSubmit(Func<T, Task> submit) => this;
-                public UiForm<T> this[Func<T, Component?> body] => this;
+                public PlainForm this[params Component?[] fields] => this;
             }
-
-            public sealed record RenameRequest(string Name);
 
             public sealed class RenameDriver : Component
             {
-                private readonly RenameRequest _request = new("");
+                private string? Name;
                 private string _note = "";
 
                 public int Id { get; set; }
 
-                private Query<RenameRequest> Loaded => Query(() => new RenameRequest("Anna"));
-
                 public Component? Body()
                 {
                     var id = Id;
-                    var name = _note;
-                    Component plain = Ui.Form.OnSubmit(() => Driver.Rename(id, name))[f => null];
-                    Component overRequest = Ui.Form.Model(_request).OnSubmit(r => Driver.Rename(id, r.Name))[r => null];
-                    Component overQuery = Ui.Form.Model(Loaded).OnSubmit(async r => { await Driver.Rename(id, r.Name); _note = r.Name; })[r => null];
-                    return _note.Length > 1 ? plain : _note.Length > 0 ? overRequest : overQuery;
+                    Component local = Ui.Form.OnSubmit(() => Driver.Rename(id, _note))[null];
+                    Component members = Ui.Form.OnSubmit(async () => { await Driver.Rename(Id, Name!); _note = Name!; })[null];
+                    return _note.Length > 0 ? local : members;
                 }
             }
             """;

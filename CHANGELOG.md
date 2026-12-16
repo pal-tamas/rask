@@ -8,6 +8,46 @@ them until tagged releases begin.
 ## [Unreleased]
 
 ### Changed
+- **BREAKING: `Form.For`, `X.Editor`, `Ui.Form.Model` and the generated form models are gone; a form that writes is a
+  plain form over the component's own members** (Rask.Core, Rask.Ui, Rask.Data, Rask.Batteries.Generators,
+  Rask.Generators, Rask.Testing; owner, 2026-12-07 and 2026-12-15). `Ui.Form.OnSubmit(() => X.Update(Id, Name, Price))[…]`
+  draws a form whose model is the component that renders it: a control binds a field (`decimal Price;`) or a member of any
+  accessibility, a row a member of a `List<Row>` it holds, and the submit is the entry's version-less call, visible where
+  it is written. The entry's refusals land under the field bound to the member of the name they give, case aside
+  (`amount` → `Amount`, `Parts[1].Quantity` → that row's control); the rest at the form or in a toast. A number, a day or
+  an enum member nobody typed shows empty and is refused as required — no `?`, no `!`, no attribute (a `0` the reader
+  typed is a value). A generated entry handed `null` for a non-nullable reference (`Name!` left empty) refuses it as
+  required under its member, never a `NullReferenceException` inside the aggregate. A field only a `.Bind(() => …)`
+  writes hears no CS0649 / IDE0044 / S2933 (RASKSUP006). The form asks before unsaved changes are lost;
+  `.ConfirmLeave(null)` turns that off. Create and edit dialogs are `[Route("/x/create"), Over<XPage>]` pages drawing
+  `Ui.Dialog.Flyout()` (`.Wide()` for rows); an edit reads its members in `OnMount`. Dropped on purpose: the dry run as a
+  field is left, controls disabled for a principal no role admits, the `.Blur()` default, `.Missing`/`.Starting`/`.Saved`/
+  `.OnSaved` (a toast and a navigation in the submit, visibly), `Test.FormShows` (call the entry and assert its refusal).
+  `Company.CreateRequest` / `UpdateRequest.Of(id)` and the entries' request overloads stay as plumbing; Core
+  `Form.Model(m)` and `Form.Model(query)` stay. **RASK337** (Error) names a leftover `Form.For` and its quick-fix rewrites
+  it — Fix all over the solution: the entry's values become members, `.Saved`/`.OnSaved` statements after the call, and an
+  edit gets an `OnMount` that reads its members off the stored aggregate. RASK188, RASK207 and RASK266 are retired.
+  ```text
+  // before
+  DriverId is { } id
+      ? Form.For(Driver.Change, id).ConfirmLeave(Layout.UnsavedChanges).Saved("Saved.")[f => [Ui.Field.Bind(() => f.Name)]]
+      : Form.For(Driver.Register).Saved("Saved.")[f => [Ui.Field.Bind(() => f.Name)]]
+  ```
+  ```csharp
+  // after
+  private DriverName? Name;
+
+  protected override async Task OnMount()
+  {
+      if (DriverId is { } id && await Driver.Find(id) is { } stored) { Name = stored.Name; }
+  }
+
+  Ui.Form.OnSubmit(async () =>
+  {
+      await (DriverId is { } id ? Driver.Change(id, Name!) : Driver.Register(Name!));
+      Toast.Success("Saved.");
+  }).ConfirmLeave(Layout.UnsavedChanges)[Ui.Field.Bind(() => Name)]
+  ```
 - **BREAKING: a nullable cross-aggregate reference refuses its target's delete, also when the context tracks the
   referencing row; `ClearsOnDelete()` lets it go instead** (Rask.Data, Rask.Batteries.Generators; owner, 2026-12-15).
   Every `BelongsTo<X>` and `BelongsTo<X>?` refuses `X`'s delete while it names the row, as an `InUse` in Rask's sentence

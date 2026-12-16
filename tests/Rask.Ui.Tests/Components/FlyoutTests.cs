@@ -30,36 +30,46 @@ public sealed partial class FlyoutCrewPage(RouteState route) : Component
 [Route("/ui-flyout/crew/create"), Over<FlyoutCrewPage>]
 public sealed partial class FlyoutCrewCreate : Component
 {
-    private readonly Crew.CreateRequest Model = new();
+    private string? Name;
 
     /// <inheritdoc />
     protected override Component? Render() =>
         Ui.Dialog.Flyout()[
             Ui.Heading.Level(2)["New crew member"],
-            Ui.Form.Model(Model).OnSubmit(r => Crew.Create(r))[r => [
-                Ui.Input.Bind(() => r.Name).Label("Name").Id("name"),
+            Ui.Form.OnSubmit(() => Crew.Create(Name!))[
+                Ui.Input.Bind(() => Name).Label("Name").Id("name"),
                 Ui.Button.Submit["Save"]
-            ]]
+            ]
         ];
 }
 
-/// <summary>A stored crew member's update, its request read by a query into the form's working copy, in a wide flyout.</summary>
+/// <summary>A stored crew member's update, its members read off the record as it mounts, in a wide flyout.</summary>
 [Route("/ui-flyout/crew/{Id}/update"), Over<FlyoutCrewPage>]
 public sealed partial class FlyoutCrewUpdate : Component
 {
+    private string? Name;
+    private string _heading = "";
+
     /// <summary>The crew member's id.</summary>
     public int Id { get; set; }
 
-    private Query<Crew.UpdateRequest> Model => Query(() => Crew.UpdateRequest.Of(Id));
+    /// <inheritdoc />
+    protected override async Task OnMount()
+    {
+        if (await Crew.Find(Id) is { } crew)
+        {
+            (Name, _heading) = (crew.Name, crew.Name);
+        }
+    }
 
     /// <inheritdoc />
     protected override Component? Render() =>
         Ui.Dialog.Flyout().Wide()[
-            Ui.Form.Model(Model).OnSubmit(r => Crew.Update(Id, r))[r => [
-                Ui.Heading.Level(2)[$"Edit {r.Name}"],
-                Ui.Input.Bind(() => r.Name).Label("Name").Id("name"),
+            Ui.Heading.Level(2)[$"Edit {_heading}"],
+            Ui.Form.OnSubmit(() => Crew.Update(Id, Name!))[
+                Ui.Input.Bind(() => Name).Label("Name").Id("name"),
                 Ui.Button.Submit["Save"]
-            ]]
+            ]
         ];
 }
 
@@ -127,7 +137,7 @@ public sealed class FlyoutTests : IDisposable
     }
 
     [Fact]
-    public async Task An_update_opens_with_the_request_read_off_the_record_in_a_wide_flyout_and_saves_it()
+    public async Task An_update_opens_with_its_members_read_off_the_record_in_a_wide_flyout_and_saves_it()
     {
         await using var database = await StartAsync();
         var ada = await Crew.Create("Ada", TestContext.Current.CancellationToken);
@@ -155,6 +165,19 @@ public sealed class FlyoutTests : IDisposable
 
         Assert.True(page.Exists("#name"));
         Assert.NotEqual("", page.TextOf("#name-error"));
+        Assert.Empty(await database.Context.Set<Crew>().ToListAsync(TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task A_name_left_empty_is_refused_as_required_by_the_entry_under_its_field()
+    {
+        await using var database = await StartAsync();
+        var page = Rendered.Visit(List + "/create");
+
+        await page.On("form").Submit();
+
+        Assert.True(page.Exists("#name"));
+        Assert.Contains(Rules.Required, page.TextOf("#name-error"), StringComparison.Ordinal);
         Assert.Empty(await database.Context.Set<Crew>().ToListAsync(TestContext.Current.CancellationToken));
     }
 

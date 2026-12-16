@@ -100,10 +100,10 @@ public sealed class ConfirmLeaveDefaultTests(PlaywrightFixture playwright) : ICl
     }
 }
 
-/// <summary>A <c>Ui.Form</c> with nothing said about leaving, a second with <c>.ConfirmLeave(false)</c>, and the kit's dialog beside them.</summary>
+/// <summary>A <c>Ui.Form</c> with nothing said about leaving, a second with <c>.ConfirmLeave(null)</c>, and the kit's dialog beside them.</summary>
 public sealed partial class DefaultGuardPage(RouteState route) : Component
 {
-    private readonly Minutes _minutes = new();
+    private string _title = "";
     private string _saved = "";
 
     protected override Component? HeadAssets => Markup.Title["default guard"];
@@ -119,18 +119,18 @@ public sealed partial class DefaultGuardPage(RouteState route) : Component
         NavLink.Href("/off").Id("to-off")["off"],
         route.Path switch
         {
-            "/" => Ui.Form.Model(_minutes).OnSubmit(Save)[
-                m => Div[Input.Bind(() => m.Title).Id("title"), Button.Type(ButtonType.Submit).Id("save")["save"]]],
-            "/off" => Ui.Form.Model(_minutes).OnSubmit(Save).ConfirmLeave(false)[
-                m => Div[Input.Bind(() => m.Title).Id("title"), Button.Type(ButtonType.Submit).Id("save")["save"]]],
+            "/" => Ui.Form.OnSubmit(Save)[
+                Div[Input.Bind(() => _title).Id("title"), Button.Type(ButtonType.Submit).Id("save")["save"]]],
+            "/off" => Ui.Form.OnSubmit(Save).ConfirmLeave(null)[
+                Div[Input.Bind(() => _title).Id("title"), Button.Type(ButtonType.Submit).Id("save")["save"]]],
             _ => null,
         },
         Ui.ConfirmLeave
     ];
 
-    private Task Save(Minutes minutes)
+    private Task Save()
     {
-        _saved = minutes.Title;
+        _saved = _title;
         return Task.CompletedTask;
     }
 }

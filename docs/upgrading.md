@@ -10,6 +10,25 @@ answer written from one — finds its way to the current API. The guides describ
 Everything below was gone by **0.24.0**. A removal still on `main` and not yet in a release is noted in the guide it
 belongs to and in the CHANGELOG's *Unreleased* section until the next release ships it.
 
+## Forms (next release; on `main`)
+
+`Form.For`, `X.Editor`, `Ui.Form.Model` and the generated form models are gone (CHANGELOG *Unreleased*). A leftover
+`Form.For` is RASK337 with a quick-fix (Fix all over the solution); the rest is a compile error this table answers.
+
+| Removed | Use instead |
+| --- | --- |
+| `Form.For(X.Op, id)[f => [Ui.Field.Bind(() => f.Name)]]` | `Ui.Form.OnSubmit(() => X.Op(id, Name!))[Ui.Field.Bind(() => Name)]` with `private XName? Name;` on the component, read in `OnMount` for an edit. RASK337's fix writes it. |
+| `Form.For(X.Create)` / `Form.For(X.Register)` | `Ui.Form.OnSubmit(() => X.Create(Name!, …))[…]` — the members start empty. |
+| `.Saved("…")`, `.OnSaved(…)` | Statements after the call in the submit: `await X.Op(…); Toast.Success("…"); await OnDone();` |
+| `.Missing(…)` | `if (await X.Find(Id) is not { } stored) { _missing = true; return; }` in `OnMount`, and a `Ui.Callout` for `_missing`. |
+| `.Starting(m => m.Parts = [new()])` | The member's initialiser: `private List<PartRow> Parts = [new()];` |
+| `.Blur()` / `.Live()` / `.Defer()` on a `Form.For`, the dry run as a field is left | Nothing: the entry's refusals are said on submit. |
+| `X.Editor(saved:, deleted:)`, `RouteUrl.New()` / `.Edit(id)` | `[Route("/x/create"), Over<XPage>]` and `[Route("/x/{Id}/update"), Over<XPage>]` pages drawing `Ui.Dialog.Flyout()`; a `Ui.RowActions.Edit(Routes.XUpdate(x.Id)).Remove(() => X.Delete(x.Id))` row. |
+| `Ui.Form.Model(Model).OnSubmit(r => X.Create(r))[r => …]`, `Ui.Form.Model(query)` | The plain form over members; `Form.Model(m)` / `Form.Model(query)` in Core for a form that writes no entry. |
+| `XInput`, `XCreateInput`, `XUpdateInput`, `XInput.Of(id)`, `XOperationForms` | Members on the component; `X.UpdateRequest.Of(id)` where a request is wanted. |
+| `Test.FormShows<XInput>(…)` | Call the entry and assert its refusal: `await Assert.ThrowsAsync<UnprocessableContent>(() => X.Op(id, …))`. |
+| `IHasForm`, `IHasCreateForm`, `IHasUpdateForm` (RASK207), RASK188, RASK266 | Nothing: retired. |
+
 ## Validation (next release; on `main`)
 
 DataAnnotations validation and FluentValidation are gone (CHANGELOG *Unreleased*). A leftover is a compile error with a
