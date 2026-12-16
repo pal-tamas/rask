@@ -83,7 +83,7 @@ public sealed partial class OperationGenerator
         }
 
         var update = operations[index];
-        var arguments = string.Join(", ", update.Parameters.Select(static p => p.Name));
+        var arguments = string.Join(", ", update.Parameters.Select(Guarded));
         var written = "aggregate." + DefaultUpdateMethod + "(" + arguments + ");";
         var saved = " return " + TaskFqn + ".FromResult(aggregate); }";
         var call = RequestReady(aggregate, update)
@@ -98,7 +98,7 @@ public sealed partial class OperationGenerator
     // opener called with that — its `before` and its roles run as for a request from a form.
     private static void AppendRequestedCreate(StringBuilder s, OperatedAggregate aggregate, Operation operation, string accessor)
     {
-        var arguments = string.Concat(operation.Parameters.Select(static p => ", " + p.Name));
+        var arguments = string.Concat(operation.Parameters.Select(static p => ", " + Guarded(p)));
         s.Append("    /// <summary>Creates a <c>").Append(aggregate.Name).Append("</c> through its opener <c>").Append(operation.Opener)
             .AppendLine("(CreateRequest)</c>, the request made of the values given.</summary>");
         AppendParameterDocs(s, operation);
