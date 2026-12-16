@@ -2145,8 +2145,9 @@ host.Services.AddRaskCqrs();
 ## Mapping tables that already exist
 
 An app that already has a database — its own `DbContext`, its own classes, its own migrations — can model
-its domain with aggregates over the tables it has, with **no migration**. A bare aggregate carries no column of
-the framework's, so the work is naming only the traits the table really has, on the entity that maps it.
+its domain with aggregates over the tables it has. A bare aggregate carries one column of the framework's — its
+`Version`, which one migration adds — so the rest of the work is naming only the traits the table really has, on the
+entity that maps it.
 
 ```csharp
 public sealed class Destination : Aggregate<int>, IBelongsTo<Tenant>   // filtered and stamped by TenantId — nothing else
