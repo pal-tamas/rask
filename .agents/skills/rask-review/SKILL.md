@@ -86,13 +86,15 @@ a job or event handler that writes, or a doc/template/site snippet that shows an
   PostgreSQL (RASK177; raw SQL RASK209 and a new migration's `Sql(…)` RASK213, errors under strict). A raw `ExecuteUpdate/Delete` over aggregate rows is `UpdateWhere`/`DeleteWhere`
   (RASK187); an `X.Update(id, x => x.M(…))` is the generated entry (RASK186); no `IDbContextFactory`
   in a page, job or handler around an aggregate's own writes (RASK133).
-- **The form is the operation's.** A form that saves an aggregate is `Form.For(X.Operation, id)` (rows
-  for a list parameter, a field group for a several-value VO, `Change<T>` for keep/clear/set); a hand
-  model class that copies the aggregate's fields plus a hand `.Validate(...)` repeating its rules is a
-  finding. `X.Editor(saved: …)[f => …]` (at `/x/new`, `/x/{id}/edit`) for create/edit/delete over a list.
+- **A form that writes is the plain form.** `Ui.Form.OnSubmit(() => X.Op(Id, Name!, …))` over the component's own
+  members (a `List<Row>` field for rows, mapped in the submit; a number/id/day/enum member with no `?` and no `!`),
+  read in `OnMount`, a toast written in the submit. A model class that copies the aggregate's fields, a hand
+  `.Validate(...)` repeating a value object's rule, or a `catch` that toasts a refusal the form would place under its
+  field is a finding. Create/edit over a list is a page `[Route("/x/{Id}/update"), Over<XPage>]` drawing
+  `Ui.Dialog.Flyout()`. A retired generated form is RASK337.
 - **Tested on SQLite in memory.** Each new rule or operation has a test on `TestDatabase.Start()`
   (a database per test, parallel-safe), refusals asserted at their field path
-  (`Test.Refuses(...).At("Parts[1].Quantity")` / `.Only(...)`), form parity with `Test.FormShows`,
+  (`Test.Refuses(...).At("Parts[1].Quantity")` / `.Only(...)`), form parity on the entry (`await Test.Refuses(() => X.Op(…))` at the member's name),
   test data through the app's own entries (no test-only factory), races with `Test.Concurrently`. No SQL Server fixture for a unit
   test, no mocked read face or `X.Find`.
 - **Data changes are migrations.** Moving stored data is `b.Data(…)` in the migration

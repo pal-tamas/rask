@@ -163,7 +163,7 @@ public sealed class PageMetaTests
             Assert.DoesNotContain("BreadcrumbList", types);
             var features = Assert.Single(graph, node => node.GetProperty("@type").GetString() == "SoftwareApplication")
                 .GetProperty("featureList").EnumerateArray().Select(f => f.GetString()).ToList();
-            Assert.Contains(features, f => f!.Contains("Form.For", StringComparison.Ordinal));
+            Assert.Contains(features, f => f!.Contains("Ui.Form.OnSubmit", StringComparison.Ordinal));
             return;
         }
 

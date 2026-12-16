@@ -43,7 +43,7 @@ An assistant writes every Rask app in one style ([domain modelling](domain.md)),
   Create(CreateRequest r) => Create<Product>(r);`, `public void Update(UpdateRequest r) => base.Update(r);`,
   `public new void Delete() => base.Delete();` — only the ones it should have. A hand-built create is
   `public static Task<X> Create(string note) => Create<X>(() => new X { Note = note });`. Call sites stay
-  `X.Create(name, price)`, `X.Update(id, version, …)`, `X.Delete(id, version)`, `Form.For(X.Create)`
+  `X.Create(name, price)`, `X.Update(id, version, …)`, `X.Update(id, …)`, `X.Delete(id, version)`
   ([Create and Update from a draft](domain.md#create-and-update-from-a-draft)).
 - **Every property is a value object or a typed id**: `public sealed partial record DriverName(string Value) : Text(Value, MaxLength: 200);`,
   a typed id Rask generates from the key that names it (`Vehicle : Aggregate<VehicleId>` with no `VehicleId` declared is
@@ -84,11 +84,21 @@ An assistant writes every Rask app in one style ([domain modelling](domain.md)),
   the save under the reference ("No such vehicle."), and an id an entry is handed is asked by the entry, one query per
   aggregate ([what a missing reference says](data.md#what-a-missing-reference-says));
   there is no other wording to write.
-- **Name a member once, with `[Display(Name = "…")]`** on the aggregate property or the entry's parameter (a reference
-  too: `[Display(Name = "Jármű")] public BelongsTo<Vehicle>? Vehicle`). The `Form.For` field's label, the read face's
+- **Name a member once, with `[Display(Name = "…")]`** on the aggregate property (a reference
+  too: `[Display(Name = "Jármű")] public BelongsTo<Vehicle>? Vehicle`), or on a form's member. The field's label, the read face's
   column header and "Nincs ilyen jármű." all read it — write no `.Label(…)` that repeats it,
   and never `[DisplayName]` (read nowhere, RASK131).
-- **The form is the operation's**: `Form.For(Supply.Update, id)`, with no rule repeated on the form.
+- **A form that writes is a plain form** ([a form that writes](forms.md#a-form-that-writes)): its fields are the
+  component's own members (`CompanyName? Name;`, `CityId City;`, `decimal CreditLimit;` — a number, id, day or enum with no
+  `?` and no `!`, shown empty and refused as required until set), read in `OnMount` (`await Company.Find(Id)`), and its
+  submit is the visible call of the entry: `Ui.Form.OnSubmit(() => Company.Update(Id, Name!, City, CreditLimit))[Ui.Field.Bind(() => Name), …]`.
+  The entry's refusals land under the field bound to the member of the name they give, case aside (`Parts[1].Quantity`
+  under that row of a `List<PartRow> Parts` field); a toast is written in the submit (`Toast.Success("…")`). No rule is
+  repeated on the form. A create or an edit is a page over its list, `[Route("/companies/{Id}/update"), Over<CompaniesPage>]`,
+  drawing `Ui.Dialog.Flyout()` (`.Wide()` for rows); the list's `Query` reads again by itself. The generated form,
+  editor and form assertion are retired ([RASK337](diagnostics.md#rask337)); a form test is
+  `await Test.Refuses(() => X.Update(…))` with `.Only("Name")`. `Form.Model(m)` stays for a form that writes no entry (a
+  search, a sign-up).
 - **The layout is Flux's sidebar layout, written out** ([an app's layout](ui-kit.md#an-apps-layout)): `Ui.Sidebar`
   with its brand, `Ui.SidebarNav` and a `Ui.Dropdown` profile menu, `Ui.Header` for a phone, `Ui.Main[Outlet]`, and
   `Ui.Toast`, `Ui.ConfirmLeave`, `Ui.Confirm` placed once. Breadcrumbs are each page's own `Ui.Breadcrumbs`. Signing out

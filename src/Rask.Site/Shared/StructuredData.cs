@@ -117,7 +117,7 @@ public static class StructuredData
     internal static readonly string[] Features =
     [
         "Domain models in C#: one-line value objects that carry their rules, typed ids, and aggregates whose methods are their writes",
-        "Forms over an aggregate's operation (Form.For), checked by its rules as they are typed",
+        "Plain forms over the page's own fields (Ui.Form.OnSubmit) that call an aggregate's entry, its refusals said under them",
         "Domain tests on SQLite in memory, a database per test",
         "EF Core data on SQLite, PostgreSQL or SQL Server with no SQL and no provider API",
         "Authentication, background jobs, email, an outbox, cache, file storage and realtime subscriptions on the app's own database",

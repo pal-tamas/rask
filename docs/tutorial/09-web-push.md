@@ -334,7 +334,7 @@ in line, and the fake saw the push.
 - `GET /_rask/push/key` returns your public key as JSON — and an empty string before you configure one,
   rather than failing.
 - Clicking **Notify me** prompts, then a row appears in the `PushSubscriber` table, with your user id on it.
-- Shipping an order from its editor shows a system notification, with the app closed.
+- Shipping an order from its ship flyout shows a system notification, with the app closed.
 - `dotnet test` passes.
 - Real delivery needs a browser push service, so a local run can only take you as far as the subscription.
 

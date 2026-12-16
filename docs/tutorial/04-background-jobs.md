@@ -110,14 +110,14 @@ public sealed partial class SendReceiptButton : Component
 job moments later. It goes through the component's **command**, so a failed enqueue lands on `Send.Error`, and `IsPending`
 greys the button meanwhile ([queries and commands](../query.md)).
 
-Put it in the order's editor, under the ship form, in `OrdersPage.EditOrder`:
+Put it in the ship flyout, under the ship form, in `OrderShip`:
 
 ```csharp
-        Form.For(Order.Ship, id)[f => [
-            Ui.Field.Bind(() => f.Tracking).Label("Tracking number"),
-            Ui.Button.Submit["Ship it"]
-        ]],
-        SendReceiptButton.Order(id),
+            Ui.Form.OnSubmit(Ship)[
+                Ui.Field.Bind(() => Tracking).Label("Tracking number"),
+                Ui.Button.Primary.Submit["Ship it"]
+            ],
+            SendReceiptButton.Order(Id)
 ```
 
 Need it *later*? `Jobs.Enqueue(job).In(24.Hours)`, or `.At(aMoment)`. Need it *repeatedly*? That is code, in

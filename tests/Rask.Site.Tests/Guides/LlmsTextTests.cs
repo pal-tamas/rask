@@ -35,7 +35,7 @@ public sealed partial class LlmsTextTests
         var firstGuide = index.IndexOf("\n## ", StringComparison.Ordinal);
 
         Assert.True(style > 0 && style < firstGuide, "the style paragraph is missing, or comes after the guides");
-        Assert.Contains("Form.For(Product.Reprice, id)", index, StringComparison.Ordinal);
+        Assert.Contains("Ui.Form.OnSubmit(() => Product.Reprice(Id, Price!))", index, StringComparison.Ordinal);
         Assert.Contains("TestDatabase.Start()", index, StringComparison.Ordinal);
     }
 

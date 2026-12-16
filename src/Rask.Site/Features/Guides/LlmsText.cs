@@ -61,11 +61,12 @@ public static partial class LlmsText
         + "(`public sealed partial record ProductName(string Value) : Text(Value, MaxLength: 200);`) or a typed id, "
         + "generated from the key it names (`Product : Aggregate<ProductId>` writes `ProductId(Guid Value)`; declare one only "
         + "for an `int` key or its documentation). A domain refusal is a type of its own deriving `Conflict` "
-        + "(`if (Discontinued) throw new KeepsItsPrice();`), its `Sentence` said by Rask. A form is the operation's own: "
-        + "`Form.For(Product.Reprice, id)`, and the list's editor is the aggregate's own (`Product.Editor(saved: p => …)[f => …]`, at `/products/new` and `/products/7/edit`). Another aggregate changes from a domain "
+        + "(`if (Discontinued) throw new KeepsItsPrice();`), its `Sentence` said by Rask. A form is a plain form over the page's own "
+        + "fields that calls the entry (`Ui.Form.OnSubmit(() => Product.Reprice(Id, Price!))`), and a create or an edit is a page "
+        + "over its list (`[Route(\"/products/{Id}/update\"), Over<ProductsPage>]`) drawing `Ui.Dialog.Flyout()`. Another aggregate changes from a domain "
         + "event (`On(E)`), never from the same save. No SQL and no provider API. Tests run on SQLite in memory, a "
         + "database per test (`TestDatabase.Start()`, `Assert.ThrowsAsync<KeepsItsPrice>(…)`, "
-        + "`Test.FormShows`, `Test.Concurrently`).";
+        + "`Test.Refuses`, `Test.Concurrently`).";
 
     private static string Root => PageMeta.Origin + LiveOptions.PathBase;
 

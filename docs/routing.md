@@ -351,8 +351,8 @@ way: every page declares `[ParentRoute(typeof(ShowcaseLayout))]` and the layout 
 
 ### A page over a list — `Over`
 
-An entry's form opens in a flyout over its list at an address of its own — a plain page that draws
-`Ui.Dialog.Flyout()` ([forms](forms.md#an-entrys-form-in-a-flyout)). `[Over<CompaniesPage>]` says which list it opens over:
+A create or an edit form opens in a flyout over its list at an address of its own — a plain page that draws
+`Ui.Dialog.Flyout()` ([forms](forms.md#a-form-in-a-flyout-over-its-list)). `[Over<CompaniesPage>]` says which list it opens over:
 
 ```csharp
 [Route("/companies"), ParentRoute(typeof(Layout))]
@@ -609,10 +609,6 @@ Key behaviours:
 - A LINK to a page with one key changed is `route.With("tab", "archived")` on the injected `RouteState` (this page,
   every other key kept — the filters a reader set) or `Routes.DriversPage().With("tab", "archived")` on any `RouteUrl`; a
   `null` value takes the key out. A component that writes `route.With(...)` renders again when the address moves.
-- AN EDITOR'S ADDRESSES: a page whose own code draws an aggregate's editor (`Driver.Editor(…)`) also answers
-  `/drivers/new` and `/drivers/{id}/edit` — the routes generator registers both beside the page's route, after it, so
-  `Routes.DriversPage()` is still the list. `Routes.DriversPage().New()` and `.Edit(driver.Id)` write them, the URL's
-  query kept; on a page with no editor they throw. See [the editor over its list](ui-kit.md#the-editor-over-its-list).
 - `Go.With` / `Go.Without` operate on the **current** path and leave it unchanged — they're for
   partial query updates (`?page=2&sort=asc`). A move that changes only the query **replaces** the current history
   entry, as Livewire's `#[Url]` does, so a live search adds no Back stop at every pause; follow it with `.Pushing()`

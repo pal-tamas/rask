@@ -1010,18 +1010,21 @@ private Task Remove() => User.Delete(UserId!.Value);       // with their session
   with the defaults the [draft mapping](domain.md#create-and-update-from-a-draft) gives them. A user that writes its own
   `Create` or `Update` keeps it and gets no account entry of that name; one with a member named `name`, `password`,
   `id` or `version` gets no Create or Update (rename the member).
-- **The users page gets the editor every aggregate gets.** `User.Editor(saved: …, deleted: …)[f => …]` over the list
-  opens at `/users/new` and `/users/{id}/edit` (routing.md), its fields one shared model, `UserInput`: `Name` (what it
-  signs in with, labelled as the `[SignInName]` member's `[Display]`, started from it on an edit), `Password` (empty on
-  an edit; left empty, the password stays) and each own member. It saves through `User.Create` / `User.Update` and
-  deletes through `User.Delete`, so each refusal shows under its field. `Form.For(User.Create)` and
-  `Form.For(User.Update, id)` are there too.
+- **The users page is a list like any other.** Its create and edit are pages over it —
+  `[Route("/users/create"), Over<UsersPage>]` and `[Route("/users/{Id}/update"), Over<UsersPage>]` — whose plain form
+  calls `User.Create` / `User.Update`: `Name` (what it signs in with, labelled as the `[SignInName]` member's
+  `[Display]`), `Password` (left empty on an edit, the password stays) and each own member. A row's delete calls
+  `User.Delete`. Each refusal shows under the field bound to the member it names.
 
   ```csharp
-  User.Editor(saved: _ => Toast.Success("Saved."))[f => Div[
-      Ui.Input.Bind(() => f.Name).Label("Username"),
-      Ui.Input.Bind(() => f.Password).Type(InputType.Password).Label("Password")
-  ]]
+  string? Name;
+  string? Password;
+
+  Ui.Form.OnSubmit(() => User.Update(Id, Name!, Password))[
+      Ui.Input.Bind(() => Name).Label("Username"),
+      Ui.Input.Bind(() => Password).Type(InputType.Password).Label("Password"),
+      Ui.Button.Submit["Save"]
+  ]
   ```
 - **Inside `Tenant.None()`** `User.Create` makes an account of no tenant — an administrator; grant it the role with
   `GrantRole`.

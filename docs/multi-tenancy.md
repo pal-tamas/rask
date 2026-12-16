@@ -768,14 +768,14 @@ An administrator who acts in a tenant — chosen for the sign-in, named by the r
 `Tenant.Use(partner)` — writes in it exactly as one of its own users does, with nothing crossed:
 
 - **Every write is that tenant's.** A generated entry (`await Note.Write(…)`, `Note.Change(id, version, …)`), a
-  `Save()` and a `Form.For` submit stamp a new row with the tenant in flight, and every read — the operation's own
+  `Save()` and a form's submit stamp a new row with the tenant in flight, and every read — the operation's own
   load, a rule's `Where(…)` — sees that tenant's rows alone.
 - **The references are checked against it.** A reference the save sets must name a row of that tenant
   ([below](#a-reference-names-a-row-of-the-same-tenant)) — or a row of **no** tenant, whose `TenantId` is NULL: the
   administrator's own account, seeded with none, is nobody's to keep apart, so a note that names its author saves.
   Another tenant's row is still refused.
-- **A form works in the tenant of the request.** A `Form.For` asks its dry run as each field is left and runs the
-  entry on submit, each in an event of its own, so the tenant it works in is the one each event resolves — the
+- **A form works in the tenant of the request.** A plain form runs the entry on submit, in an event of its own, so
+  the tenant it works in is the one that event resolves — the
   sign-in's choice or the resolver's answer. A `Tenant.Use` a page opened around its own read does not reach them:
   choose the tenant for the sign-in, or let the resolver name it.
 

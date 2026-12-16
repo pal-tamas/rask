@@ -30,7 +30,7 @@ open alongside.
 
 Declare the aggregate under `Features/Orders/` and its pages beside it. Nothing goes on the context — no
 `DbSet`, no configuration class: `RaskDbContext` maps every aggregate you declare, and the build generates —
-from the traits the class says — its read face (`OrderRead`, queried as `Order.Where(…)`), `Order.Find(id)` + `order.Save()`, and, from the two one-liners that open them, `Order.Create(reference)` and `Order.Update(id, version, reference)` — the entries `Form.For(Order.Create)` and `Form.For(Order.Update, id)` take ([Create and Update from a draft](domain.md#create-and-update-from-a-draft)).
+from the traits the class says — its read face (`OrderRead`, queried as `Order.Where(…)`), `Order.Find(id)` + `order.Save()`, and, from the two one-liners that open them, `Order.Create(reference)` and `Order.Update(id, version, reference)` — the entries a form's submit calls ([Create and Update from a draft](domain.md#create-and-update-from-a-draft)).
 
 ```csharp
 public sealed partial class Order : Aggregate<Guid>

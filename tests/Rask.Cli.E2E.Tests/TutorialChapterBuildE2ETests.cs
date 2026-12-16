@@ -12,11 +12,11 @@ namespace Rask.Cli.E2E.Tests;
 /// <remarks>
 /// <para>
 /// The chapters are the framework's teaching code, and every one of them is compiled here: the aggregates, their value
-/// objects and typed ids, the pages whose forms are generated from the aggregates' operations (<c>Form.For</c>), the
-/// jobs, handlers and events — and, since the tutorial teaches that a rule is proved where it lives, the tests each
-/// chapter writes into <c>Shop.Tests</c>. A <c>Form.For(Order.Ship, id)</c> only exists once the operation generator
-/// has run over the chapter's <c>Order</c>, and <c>Test.FormShows&lt;ProductInput&gt;</c> only once it has written
-/// that input, so this walk is what proves the generated surface the chapters type against.
+/// objects and typed ids, the pages over the lists whose plain forms call the aggregates' entries
+/// (<c>Ui.Form.OnSubmit(() =&gt; Order.Ship(Id, Tracking!))</c>), the jobs, handlers and events — and, since the tutorial
+/// teaches that a rule is proved where it lives, the tests each chapter writes into <c>Shop.Tests</c>. An
+/// <c>Order.Ship(id, tracking)</c> entry and a <c>Routes.OrderShip(id)</c> only exist once the generators have run over
+/// the chapter's <c>Order</c> and its pages, so this walk is what proves the generated surface the chapters type against.
 /// </para>
 /// <para>
 /// The chapters build on each other — chapter 4's job calls an operation chapter 3's <c>Order</c> gains, chapter 7's
@@ -27,7 +27,7 @@ namespace Rask.Cli.E2E.Tests;
 /// </para>
 /// <para>
 /// Rewriting the tutorial to aggregates found, on the way in: a scaffold whose <c>App</c> mounted no <c>Ui.Confirm</c>,
-/// so an editor's Delete had nowhere to ask (the templates mount it now); and that a test database has no cache or job
+/// so a row's Delete had nowhere to ask (the templates mount it now); and that a test database has no cache or job
 /// battery, so a save whose in-memory handler reaches <c>Cache</c> fails the test (chapter 6 fakes them).
 /// </para>
 /// <para>
@@ -81,26 +81,31 @@ public sealed partial class TutorialChapterBuildE2ETests
             var productTests = Path.Combine(tests, "Features", "Products");
             var orderTests = Path.Combine(tests, "Features", "Orders");
 
-            // --- Chapter 2: the Product aggregate, the one page over it, the tests ---
+            // --- Chapter 2: the Product aggregate, its list and the two flyouts over it, the tests ---
             Write(fs, products, "Product.cs", Pick(ch2, "class Product : Aggregate<ProductId", "2"));
             Write(fs, products, "ProductsPage.cs", Pick(ch2, "class ProductsPage", "2"));
+            Write(fs, products, "ProductCreate.cs", Pick(ch2, "class ProductCreate", "2"));
+            Write(fs, products, "ProductUpdate.cs", Pick(ch2, "class ProductUpdate", "2"));
             Write(fs, productTests, "ProductTests.cs", Pick(ch2, "class ProductTests", "2"));
 
             await Build(testsCsproj, "chapter 2");
 
-            // --- Chapter 3: Order with its lines, its page, the [Authorize] on Product, the tests that sign in (User.SignIn) ---
+            // --- Chapter 3: Order with its lines, its list and flyouts, the [Authorize] on Product, the tests that sign in ---
             Write(fs, products, "Product.cs", Pick(ch3, "AsyncEnumerable.Empty<Problem>()", "3"));
             Replace(
                 fs, Path.Combine(products, "ProductsPage.cs"),
-                """Ui.Button.Primary.Href(Routes.ProductsPage().New())["New product"]""",
+                """Ui.Button.Primary.Href(Routes.ProductCreate())["New product"]""",
                 Pick(ch3, "Authorize<Product>(\"Create\")", "3").Trim());
             Replace(
                 fs, Path.Combine(products, "ProductsPage.cs"),
-                """Ui.RowActions.Edit(Routes.ProductsPage().Edit(p.Id))""",
+                """Ui.RowActions.Edit(Routes.ProductUpdate(p.Id)).Remove(() => Product.Delete(p.Id))""",
                 Pick(ch3, "Authorize<Product>(nameof(Product.Update))", "3").Trim());
             Write(fs, orders, "Order.cs", Pick(ch3, "class Order : Aggregate<OrderId", "3"));
             Write(fs, orders, "OrderLine.cs", Pick(ch3, "class OrderLine : Entity<OrderLineId>", "3"));
             Write(fs, orders, "OrdersPage.cs", Pick(ch3, "class OrdersPage", "3"));
+            Write(fs, orders, "OrderCreate.cs", Pick(ch3, "class OrderCreate", "3"));
+            Write(fs, orders, "OrderUpdate.cs", Pick(ch3, "class OrderUpdate", "3"));
+            Write(fs, orders, "OrderShip.cs", Pick(ch3, "class OrderShip", "3"));
             Write(fs, productTests, "ProductTests.cs", Pick(ch3, "class ProductTests", "3"));
             Write(fs, orderTests, "OrderTests.cs", Pick(ch3, "class OrderTests", "3"));
 
@@ -111,12 +116,12 @@ public sealed partial class TutorialChapterBuildE2ETests
             Write(fs, orders, "SendOrderReceipt.cs", Pick(ch4, "record SendOrderReceipt(OrderId Order)", "4"));
             Write(fs, orders, "SendReceiptButton.cs", Pick(ch4, "class SendReceiptButton", "4"));
 
-            // "Put it in the order's editor, under the ship form": the fence is the ship form and the new line.
-            var underShip = Pick(ch4, "SendReceiptButton.Order(id),", "4");
+            // "Put it in the ship flyout, under the ship form": the fence is the ship form, a comma, and the new line.
+            var underShip = Pick(ch4, "SendReceiptButton.Order(Id)", "4");
             Replace(
-                fs, Path.Combine(orders, "OrdersPage.cs"),
-                underShip[..underShip.IndexOf("        SendReceiptButton.Order(id),", StringComparison.Ordinal)],
-                underShip);
+                fs, Path.Combine(orders, "OrderShip.cs"),
+                underShip[..underShip.IndexOf(",\n            SendReceiptButton.Order(Id)", StringComparison.Ordinal)],
+                underShip.TrimEnd('\n'));
             Write(fs, orderTests, "ReceiptTests.cs", Pick(ch4, "class ReceiptTests", "4"));
 
             await Build(testsCsproj, "chapter 4");

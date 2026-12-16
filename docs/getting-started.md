@@ -122,7 +122,7 @@ WASM templates differ mainly in `Program.cs`):
   work every app repeats: health checks at `/health`, the exception handler and HSTS outside Development,
   HTTPS redirection, static assets, authentication, `App` mounted as the whole site, and the document
   around it — charset, viewport, the UI kit's stylesheet and theme, your `Styles/app.css` — so `App.cs` is a
-  title and `Render() => [Router, Ui.Confirm]` (the page, and the dialog `Ui.Confirm.Ask` and an editor's Delete ask in). A battery
+  title and `Render() => [Router, Ui.Confirm]` (the page, and the dialog `Ui.Confirm.Ask` and a row's Delete ask in). A battery
   is configured here or in `appsettings.json`, and the database is the one an app can do without: a scaffold
   made with `--no-data` ([`rask new`](cli.md#rask-new--scaffold-a-project)) has that line written for it:
 
@@ -482,7 +482,7 @@ Read **[the doctrine](one-person-framework.md)** for the why. Reference guides f
 
 - **Model the business** → [domain modelling](domain.md) — aggregates, one-line value objects that carry their
   rules, typed ids, operations as the aggregate's methods, one aggregate per transaction, no service layer.
-- **Build a form** → [forms](forms.md) — `Form.For(Product.Reprice, id)` over an operation, `Ui.Field.Bind(() => f.Price)`.
+- **Build a form** → [forms](forms.md) — `Ui.Form.OnSubmit(() => Product.Reprice(Id, Price!))`, its field the page's own `Price` member, `Ui.Field.Bind(() => Price)`.
 - **Add more routes / layouts** → [routing](routing.md) — nested layouts, route/query params, `Go`.
 - **Query and store it** → [Rask.Data — storage](data.md) — the read face, mapping rules, indexes, migrations, the
   same model on SQLite, SQL Server and PostgreSQL.

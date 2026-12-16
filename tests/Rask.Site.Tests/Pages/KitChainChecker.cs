@@ -83,9 +83,15 @@ internal static class KitChainChecker
                 yield return problem;
             }
 
-            // A start's step moves the chain onto what it makes: `Ui.Form.Model(…)` is a UiForm<T>.
+            // A start's step moves the chain onto what it makes: `Ui.Form.OnSubmit(…)` is Core's HTMLFormElement<Component>,
+            // whose steps are Core's — the kit's checks end there.
             if (MovedTo(component, step.Name.Identifier.ValueText) is { } moved)
             {
+                if (moved.Assembly != Kit)
+                {
+                    yield break;
+                }
+
                 component = moved;
                 props = component.GetProperties(BindingFlags.Instance | BindingFlags.Public | BindingFlags.FlattenHierarchy);
             }
@@ -107,7 +113,7 @@ internal static class KitChainChecker
             .Select(m => m.ReturnType.IsGenericType ? m.ReturnType.GetGenericTypeDefinition() : m.ReturnType)
             .Distinct()
             .ToList();
-        return returned is [var type] && type != component && type.Assembly == Kit ? type : null;
+        return returned is [var type] && type != component && (type.Assembly == Kit || type.Assembly == typeof(Component).Assembly) ? type : null;
     }
 
     private static string? StepProblem(
@@ -156,7 +162,7 @@ internal static class KitChainChecker
         typeof(Ui).GetNestedType(name, BindingFlags.Public) is { IsEnum: true } values ? values : null;
 
     // `Ui.Input` is UiInput<T>: a generic component keeps its entry's name, so the arity is not part of the match.
-    // An entry the kit writes as a start, not a component — `Ui.Form` is a UiFormStart whose `.Model(…)` makes the form —
+    // An entry the kit writes as a start, not a component — `Ui.Form` is a UiFormStart whose `.OnSubmit(…)` makes the form —
     // is its own type. A generated seed (RaskSeed_UiSelect) is not: its chain is checked on the component it makes.
     private static Type? KitComponent(string name) =>
         typeof(Ui).GetProperty(name, BindingFlags.Public | BindingFlags.Static)?.PropertyType is { IsValueType: true } start

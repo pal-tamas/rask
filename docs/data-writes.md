@@ -587,6 +587,6 @@ public sealed partial class Brig : Aggregate<BrigId>
 await Brig.Update(id, version, "Walrus", 99);   // a sailor: Name written, Pay kept; a purser: both written
 ```
 
-It is the generated `Update`'s — the editor's `Form.For(Brig.Update, id)` and the entry — and asks the roles and the
+It is the generated `Update`'s — the entry a form's submit calls — and asks the roles and the
 sign-in of the principal in flight (`GeneratedOperations.Admits`); a step written by hand checks its own parameters.
 A job or a seed has no principal, so its `Update` keeps the member too: write it through a step of the aggregate.

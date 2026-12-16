@@ -1,6 +1,6 @@
 # An aggregate, all in one
 
-> **The long form:** [domain modelling](domain.md) · [storage and the read face](data.md) · [forms over an entry](forms.md#a-form-over-an-operation) · [outbox](outbox.md) · [testing the domain](testing.md#testing-the-domain).
+> **The long form:** [domain modelling](domain.md) · [storage and the read face](data.md) · [a form that writes](forms.md#a-form-that-writes) · [outbox](outbox.md) · [testing the domain](testing.md#testing-the-domain).
 
 One aggregate, written the way a Rask app writes every aggregate: its state, its rules, its behaviour, the form
 over it, its events, its reads and its test. Every line below is the current API; each part links to the chapter
@@ -127,17 +127,21 @@ await found.Save();
 
 ## The form
 
-The form is the entry's: its fields are the parameters, checked by the same rules as they are typed. The layout is
-the page's ([forms over an entry](domain.md#forms-over-an-aggregates-entries)):
+A form is a plain form over the page's own members, and its submit calls the entry; the entry's refusals land under
+the fields bound to the members they name. The layout is the page's
+([forms over an entry](domain.md#forms-over-an-aggregates-entries), [a form that writes](forms.md#a-form-that-writes)):
 
 ```csharp
-Form.For(Order.Create)[f => [
-    Ui.Field.Bind(() => f.Number).Label("Number"),
-    Ui.Select.Bind(() => f.Customer).Choices(Customer.Choices(c => c.Name)),
-    Ui.Button.Primary.Submit["Create"],
-]]
+OrderNumber? Number;
+CustomerId Customer;
 
-Form.For(Order.Update, id)[f => [ /* the same fields, filled from the stored order */ ]]
+Ui.Form.OnSubmit(() => Order.Create(Number!, Customer))[
+    Ui.Field.Bind(() => Number).Label("Number"),
+    Ui.Select.Bind(() => Customer).Choices(customers),
+    Ui.Button.Primary.Submit["Create"]
+]
+
+// The edit: the same members, read in OnMount, and Order.Update(Id, Number!, Customer) in the submit.
 ```
 
 ## Events

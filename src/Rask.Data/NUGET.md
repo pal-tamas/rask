@@ -24,8 +24,8 @@ richer than a create, an update or a delete is EF Core exactly as you know it.
   context per execution: hand it to a data grid and it sorts and pages in the database.
 - **`Create`, `Update` and `Delete` opened by one-liners**: `public static Task<Product> Create(CreateRequest r) => Create<Product>(r);`, `public void Update(UpdateRequest r) => base.Update(r);` and `public new void Delete() => base.Delete();` give `Product.Create(…)` (and `Product.New(…)`),
   one parameter per stored property, `Product.Update(id, version, …)` and `Product.Delete(id, version)`; the mapping is generated at compile time, and an aggregate without an opener has no such entry.
-  A form is over an entry — `Form.For(Product.Create)`, `Form.For(Product.Update, id)` — its fields the entry's
-  parameters, the edit form filled from the stored aggregate, every rule the aggregate's asked as a field is left.
+  A form calls an entry — `Ui.Form.OnSubmit(() => Product.Update(Id, Name!, Price))` — its fields the page's own
+  members, the edit's read in `OnMount`, every refusal of the entry said under the field bound to the member it names.
 - **Writes off the type**: `Product.Create(…)`, `Product.Update(id, version, …)`, `Product.Update(id, p => …)`, each
   operation's entry by its name, `Product.New(…)` then `product.Save()`, and `Product.Delete(id, version)`, which removes
   the row once the aggregate opens `Delete`; without the opener there is no delete at all (an `ArchivedAt` with an opened `Archive()` / `Restore()` gives `Product.Archive(id, version)` / `Restore` instead, for an administrator, and an archived row is read-only). The
@@ -82,7 +82,7 @@ var page = await Product.When(search, (q, s) => q.Where(p => p.Name.Contains(s))
     .OrderBy(p => p.Name, Dir).Paginate(number, 15);  // Dir: the page's [QueryParam] SortDirection; RowPage: Rows, Total, Number, Size
 var stock = await Product.Sum(p => p.Stock);
 
-// write: off the type too — or Form.For(Product.Create) / Form.For(Product.Update, id) on a page
+// write: off the type too — or from a page's plain form, Ui.Form.OnSubmit(() => Product.Update(Id, Name!, Price))
 var product = await Product.Create("Anvil", new Money(9.90m, "EUR"));
 await Product.Update(id, version, "Anvil", new Money(8m, "EUR"));   // at the version read: only changed columns; a stale one throws
 await Product.Delete(id, version);                                   // removes the row
