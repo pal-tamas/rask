@@ -26,8 +26,8 @@ public class TenantReadGuardBenchmarks
     {
         _connection = new SqliteConnection("Data Source=:memory:");
         _connection.Open();
-        _unguarded = Options(Unguarded.Instance);
-        _guarded = Options(Guarded.Instance);
+        _unguarded = Options(NoGuardInterceptor.Instance);
+        _guarded = Options(GuardInterceptor.Instance);
 
         using var inShop = TenantInFlight.Use(Shop);
         using var db = new GuardedRowsContext(_unguarded);
@@ -119,9 +119,9 @@ public class TenantReadGuardBenchmarks
 }
 
 // The guard as Rask's contexts call it, on its own.
-internal sealed class Guarded : DbCommandInterceptor, IMaterializationInterceptor, IQueryExpressionInterceptor
+internal sealed class GuardInterceptor : DbCommandInterceptor, IMaterializationInterceptor, IQueryExpressionInterceptor
 {
-    internal static readonly Guarded Instance = new();
+    internal static readonly GuardInterceptor Instance = new();
 
     public override InterceptionResult<System.Data.Common.DbDataReader> ReaderExecuting(
         System.Data.Common.DbCommand command, CommandEventData eventData, InterceptionResult<System.Data.Common.DbDataReader> result)
@@ -141,9 +141,9 @@ internal sealed class Guarded : DbCommandInterceptor, IMaterializationIntercepto
 }
 
 // The same interceptor path, doing nothing.
-internal sealed class Unguarded : DbCommandInterceptor, IMaterializationInterceptor, IQueryExpressionInterceptor
+internal sealed class NoGuardInterceptor : DbCommandInterceptor, IMaterializationInterceptor, IQueryExpressionInterceptor
 {
-    internal static readonly Unguarded Instance = new();
+    internal static readonly NoGuardInterceptor Instance = new();
 
     public InterceptionResult<object> CreatingInstance(MaterializationInterceptionData materializationData, InterceptionResult<object> result) => result;
 
