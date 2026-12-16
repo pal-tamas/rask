@@ -7,6 +7,28 @@ them until tagged releases begin.
 
 ## [Unreleased]
 
+### Security
+- **A tenant filter that does not hold fails CLOSED: the read throws `TenantLeakBlocked` instead of showing another
+  tenant's rows** (Rask.Data, Rask.Core, Rask.Batteries.Generators; 2026-12-16, after TA's 2026-12-15 incident). A new
+  interceptor on every Rask context (`TenantReadGuard`) checks each read twice. Before a LINQ query of a tenant table runs,
+  its SQL must name the tenant in flight, as a bound parameter or an inlined literal. That check also covers projections,
+  which materialize no entity. Each row materialized from a tenant-filtered table (tracked, untracked, carried by a
+  projection, `Include`d) must carry that tenant in its `TenantId`. A mismatch throws the new public `TenantLeakBlocked`
+  (`Table`, `Expected`, `Found`) before the row can reach a page, an export or a cache. It is logged at `Critical` with
+  the table, both tenant ids and the call site, never a row value. The guard stands aside inside `Tenant.Across()`,
+  `Tenant.None()`, `Query.Across(reason)` and a query that says `IgnoreQueryFilters()` (tagged
+  `-- rask:tenant-unfiltered` as it is compiled). A child whose own stamped `TenantId` disagrees with its root now
+  throws as it is read: check an existing database before upgrading (`docs/multi-tenancy.md#fails-closed`).
+- **Every piece of a live session's work runs as the session** (Rask.Core). `EnterWorkScope`, the bracket around each
+  render entry and event dispatch on both hosts, now also sets aside the tenant scope and user the flow carried in, for
+  the ones the session began with. A `Query`'s fetch enters its session's work scope wherever it was asked for: a render,
+  a save's notice in a job's `Tenant.Use(other)`, a `Reload()` inside a handler's `Tenant.Across()`. So it reads, and keys
+  its shared entry, in the session's tenant.
+- **RASK374 (error): a tenant scope that can outlive its work.** `Tenant.Use(id)`, `tenant.Use()`, `Tenant.Across()`
+  and `Tenant.None()` must be the resource of a `using` block or declaration (a `?:` or `??` inside is fine). Storing one,
+  returning one, passing one on, or starting work inside one that is not awaited (`_ = Send();`, a `Task.Run` left
+  running, `ThreadPool.QueueUserWorkItem`) is an error.
+
 ### Changed
 - **BREAKING: DataAnnotations validation and FluentValidation are gone — rules live in value objects, `Rules()` and
   `Saving()`** (every package; owner, 2026-12-10, V1–V11). The `Rask.Validation.FluentValidation` package and its

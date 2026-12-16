@@ -24,6 +24,9 @@ public sealed class Query<T> : IQueryState, ILiveQuery
     private const int Attempts = 3;
 
     private readonly Component _owner;
+
+    // The live session the query was made in, whose work its reads are: null outside one.
+    private readonly LiveSessionBase? _session;
     private readonly QuerySite _site;
     private readonly Func<CancellationToken, Task<T>> _read;
     private readonly QueryReaders _readers = new();
@@ -38,6 +41,7 @@ public sealed class Query<T> : IQueryState, ILiveQuery
     internal Query(Component owner, QuerySite site, Func<CancellationToken, Task<T>> read)
     {
         _owner = owner;
+        _session = (LiveRenderContext.CurrentSync ?? LiveRenderContext.Current)?.Handle as LiveSessionBase;
         _site = site;
         _read = read;
         _cell = new QueryCell(site.KeyOf(owner));
@@ -251,8 +255,18 @@ public sealed class Query<T> : IQueryState, ILiveQuery
         return _cell;
     }
 
-    private Task Fetch(QueryCell cell) =>
-        _gone ? Task.CompletedTask : SpawnedWork.Start(static state => state.Cell.Begin(state.Query.Read, state.Query._owner.LifetimeTokenInternal), (Cell: cell, Query: this));
+    // A read is the session's work wherever it was asked for — a render, a save's notice in a job's Tenant.Use(other), a
+    // Reload from a handler inside Tenant.Across() — so it starts as the session and in its services (EnterWorkScope).
+    private Task Fetch(QueryCell cell)
+    {
+        if (_gone)
+        {
+            return Task.CompletedTask;
+        }
+
+        using var work = _session?.EnterWorkScope();
+        return SpawnedWork.Start(static state => state.Cell.Begin(state.Query.Read, state.Query._owner.LifetimeTokenInternal), (Cell: cell, Query: this));
+    }
 
     // Up to three attempts for a fault the next attempt may not meet; a refusal or a cancellation is the answer.
     [System.Diagnostics.CodeAnalysis.SuppressMessage(
