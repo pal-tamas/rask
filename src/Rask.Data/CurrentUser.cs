@@ -160,6 +160,21 @@ public static class CurrentUser
         }
     }
 
+    /// <summary>The user <c>Current.UseUser</c> opened in this flow, as an opaque value, or null.</summary>
+    internal static object? HeldUser => AmbientUser.Value;
+
+    /// <summary>
+    ///     Makes <paramref name="user" /> (from <see cref="HeldUser" />) and <paramref name="principal" /> the flow's
+    ///     explicit user and principal until disposed, or <see langword="null" /> when they already are.
+    /// </summary>
+    internal static IDisposable? ActAs(object? user, ClaimsPrincipal? principal)
+    {
+        var named = user as UserScope;
+        return ReferenceEquals(AmbientUser.Value, named) && ReferenceEquals(AmbientPrincipal.Value, principal)
+            ? null
+            : new Acting(named, principal);
+    }
+
     /// <summary>The principal <c>Current.UsePrincipal</c> opened in this flow, or null.</summary>
     internal static ClaimsPrincipal? ExplicitPrincipal => AmbientPrincipal.Value;
 
@@ -226,6 +241,29 @@ public static class CurrentUser
             : string.Equals(claimType, ClaimTypes.NameIdentifier, StringComparison.Ordinal) && CurrentRows.NumberedUser;
 
     private sealed record UserScope(Guid? UserId);
+
+    // Both explicit slots set at once, and both put back on dispose: what ActAs opens.
+    private sealed class Acting : IDisposable
+    {
+        private readonly UserScope? _user;
+        private readonly ClaimsPrincipal? _principal;
+        private bool _disposed;
+
+        internal Acting(UserScope? user, ClaimsPrincipal? principal)
+        {
+            (_user, _principal) = (AmbientUser.Value, AmbientPrincipal.Value);
+            (AmbientUser.Value, AmbientPrincipal.Value) = (user, principal);
+        }
+
+        public void Dispose()
+        {
+            if (!_disposed)
+            {
+                _disposed = true;
+                (AmbientUser.Value, AmbientPrincipal.Value) = (_user, _principal);
+            }
+        }
+    }
 
     // One value of one flow's slot, until disposed: what UseUser and UsePrincipal open, each over its own slot.
     private sealed class Scope<T> : IDisposable
