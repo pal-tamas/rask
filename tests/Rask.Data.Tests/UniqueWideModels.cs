@@ -36,7 +36,7 @@ public sealed class Dispensing : Aggregate<Guid>, IBelongsTo<GuidShop>
 
     public static Dispensing Of(UwDispenser dispenser, int number, DateTime at, string chip, int? note = null) => new()
     {
-        UwDispenser = dispenser,
+        Dispenser = dispenser,
         Recorded = PumpRecord.Create(number, DispensedAt.Create(at), chip, note is null ? null : DispensedNote.Create(note.Value)),
     };
 }
@@ -111,5 +111,5 @@ public sealed class CisternClaim : Aggregate<Guid>, IBelongsTo<GuidShop>, Unique
 
     public BelongsTo<UwCistern> Cistern { get; private set; }
 
-    public static CisternClaim On(UwCistern cistern) => new() { UwCistern = cistern };
+    public static CisternClaim On(UwCistern cistern) => new() { Cistern = cistern };
 }
