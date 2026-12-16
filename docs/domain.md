@@ -1129,7 +1129,8 @@ they read as the Rails and Laravel ones do:
 | `belongs_to :vehicle, optional: true` | `->nullable()` foreign key | `References<Vehicle>?` — required without the `?` | — |
 | `has_one :address` | `hasOne(Address::class)` | a [value object](#value-objects) (`Address Address`), its columns on the row | a part with no identity of its own |
 | `has_one :content` | `hasOne(Content::class)` | no member here: the content holds `References<TransactionFile>`, and the file's side reads it with a query — `TransactionFileContent.Where(c => c.File == id)` — or a read face's navigation over that reference | **the one row of another entity that names this one**: use a query or a read face instead |
-| `has_many :through`, `has_and_belongs_to_many` | `belongsToMany(...)` | a link child — `HasMany<DriverVehicle>` on ONE side, the generated `Update`'s `vehicleIds` ([Children](#children)) | the other side reads it on its read face |
+| `has_and_belongs_to_many :cards` | `belongsToMany(Card::class)` | `public ReferencesMany<Card> Cards { get; } = [];` | **a set of another aggregate's ids**, in a table of its own: `report.Cards.Contains(cardId)`, the generated `Update`'s `cards` ([below](#a-set-of-another-aggregates-ids-referencesmany)) |
+| `has_many :cards, through: :report_cards` | `belongsToMany(Card::class)->using(ReportCard::class)` | the same `ReferencesMany<Card>`; a link row with columns of its own is a child, `HasMany<ReportCard>` ([Children](#children)) | the other side reads it with a query or on its read face |
 
 The difference from Rails and Laravel is the border. There, `fueling.vehicle` hands back a live `Vehicle` you can change
 and save along with the fueling; here an aggregate is a consistency boundary, so the other one is **read** — from its read
@@ -1392,6 +1393,49 @@ object. A required reference (`References<Driver> FilledBy`) is a required field
 create form starts with nothing picked; an optional one left empty clears the reference. A query string parses it
 through the key's own `IParsable`, and a check the store asks as the field is left — a unique rule over the column, or a
 tenant's reference — is told under `Vehicle`, not `VehicleId`.
+
+### A set of another aggregate's ids: ReferencesMany
+
+A report that filters by fuel cards holds their ids, not the cards: a set of another aggregate's ids, in a table of its
+own.
+
+```csharp
+public sealed partial class Report : Aggregate<ReportId>
+{
+    public ReferencesMany<Card> Cards { get; } = [];
+
+    public void Update(UpdateRequest r) => base.Update(r);   // r.Cards: IReadOnlyList<CardId>?, written as the difference
+
+    public void Watch(CardId card) => Cards.Add(card);        // false when it is held already: an id is held once
+}
+
+bool watched = report.Cards.Contains(cardId);                       // no query
+var reports = await Report.Where(r => r.Cards.Contains(cardId));    // EXISTS over the table
+foreach (var card in report.Cards) { CardId id = card.Id; }         // the ids, typed
+```
+
+- **The table** is `{Owner}{Property}` — `ReportCards` — keyed by (`ReportId`, `CardId`), in that order. Its key to the
+  owner is a child's: the rows go with the report. Its key to the card never cascades: deleting a card a report still
+  names is refused with Rask's sentence naming both — *The card cannot be deleted: a report refers to it. Delete or change
+  that report first.* (`Restrict`, the key a hand-written link child states.)
+- **Another table or column** is the owner's `Configure`:
+  `b.ReferencesMany(c => c.Activities).ToTable("CompanyTeaors")`, and `ownerColumn:` / `targetColumn:` for the columns —
+  `.ToTable("ForeignTaxProductCategoryCountries", ownerColumn: "ForeignTaxProductCategoryId")`.
+- **Rows it starts with**: `b.Seed(1, t => t.Modules, new ModuleId(26), new ModuleId(27))` — the `HasData` a
+  hand-written link child had, as the same data.
+- **A set**: `Add`, `Remove`, `Contains`, `Count`, and `Set(ids)` — what a form's ids say, writing only the difference:
+  a row kept stays as it is, one added is inserted, one let go is deleted, in the aggregate's save. Only the aggregate
+  changes it ([RASK180](diagnostics.md#rask180)). An id of another tenant's row is refused at the save under the set's
+  name — *No such card.* — and the rows are read through the owner's tenant.
+- **Two sets of one target** — `IssuerCurrencies` and `SupplierCurrencies` — are two tables. The aggregate is
+  `partial`: Rask generates each set's row type into it. What cannot be a set is [RASK194](diagnostics.md#rask194).
+
+**From a link child, no migration.** A `HasMany<ReportCardFilter>` of `Entity<(Report, Card)>` over the same table —
+`builder.ToTable("ReportCards")` and `HasOne<Card>().WithMany().HasForeignKey(f => f.CardId).OnDelete(DeleteBehavior.Restrict)`
+— converts to `public ReferencesMany<Card> Cards { get; } = [];` with no migration: delete the link class, its
+`HasMany`, and its `HasData` (now `b.Seed(…)`). The one difference a migration would show is a delete the app stated by
+hand on the owner's key — Eszaf's `.OnDelete(DeleteBehavior.ClientCascade)` — where Rask's own is a child's `Cascade`;
+`c.DeleteBehavior(children: DeleteBehavior.ClientCascade, others: …)` keeps `NO ACTION` for every child.
 
 ### Another aggregate's rows that belong to this one: deleted first, through their own type
 
@@ -2243,6 +2287,7 @@ parameter; a get-only computed member is ignored.
   writes a whole child list ([RASK309](diagnostics.md#rask309)). `UpdateRequest.Of(id)` reads the request off the
   stored children, so `Ui.Form.Model(Model).OnSubmit(r => Truck.Update(id, r))` edits them with nothing written by hand.
 - **Links** — a child that is only the other aggregate's key — are `IEnumerable<ActivityId>? ActivityIds`, written as a set.
+- **A `ReferencesMany<Card> Cards`** is `IReadOnlyList<CardId>? cards`, written as the difference; null leaves it as it is.
 - **Null on an update** — an optional member the draft carries as `null` is written `null`: the update is the whole
   state, as a form posts it. A member the draft does not have at all is left as it is. A required stored member a
   create draft leaves out is [RASK354](diagnostics.md#rask354).

@@ -292,7 +292,9 @@ as its day — keeping its time — or a `Day`/`Moment` value object), `Ui.TimeP
 for a time, `Ui.DayAndTime.Bind(() => m.At)` for a date and a time in one row bound to ONE moment (a `Moment` record such as `OpeningMoment`, made through its `TryCreate`, or a UTC `DateTime?` or
 `DateTime`), held in UTC and shown and typed in `Clock.Zone` — or `Ui.DayAndTime.Bind(() => m.Day, () => m.Time)` over a `DateOnly?` and a `TimeOnly?` the model keeps
 apart, each part saying its own member's messages under itself —, `Ui.Select.Bind(…).Listbox[…]` for a choice, `Ui.Select.Bind(() => m.CompanyId).Choices(companies)` for a row of
-another table (`Ui.Pillbox…Choices(…)` for several — [rows of another table](ui-kit.md#select)) and `Ui.Input` for
+another table (`Ui.Pillbox…Choices(…)` for several — [rows of another table](ui-kit.md#select); a
+[`ReferencesMany<Card> Cards`](domain.md#a-set-of-another-aggregates-ids-referencesmany) binds as
+`Ui.Pillbox.Bind(() => f.Cards).Choices(Card.Choices(c => c.Name))`) and `Ui.Input` for
 text and numbers.
 
 <!-- demo:binding-multi -->

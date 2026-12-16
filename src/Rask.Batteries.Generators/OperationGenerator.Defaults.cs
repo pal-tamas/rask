@@ -395,6 +395,16 @@ public sealed partial class OperationGenerator
                 children.Add(input);
             }
 
+            foreach (var set in GeneratedModelShape.Properties(aggregate).Where(static p => ReferencesManyShape.Is(p) && p.DeclaredAccessibility == Accessibility.Public))
+            {
+                if (SetOf(set) is not { } input)
+                {
+                    return false;
+                }
+
+                children.Add(input);
+            }
+
             // Required first, as C# asks; the optional ones after, each its default.
             Inputs.AddRange(values.Where(static v => !v.Value.Optional));
             Inputs.AddRange(values.Where(static v => v.Value.Optional));
@@ -643,6 +653,29 @@ public sealed partial class OperationGenerator
                 "if (" + parameter + " is not null) { foreach (var __id in global::System.Linq.Enumerable.Distinct(" + parameter + ")) { " + Fresh + "." + child.Name + ".Add(" + link + "(__id)); } }",
                 Guarded(child.Property, prefix + "Ids",
                     "global::Rask.Data.GeneratedModelWrites.Links(" + Fresh + "." + child.Name + ", " + parameter + ", static __c => __c." + part.Name + ", " + link + ");"));
+        }
+
+        // `ReferencesMany<Card> Cards`: `IReadOnlyList<CardId>? cards`, written as the difference; null leaves the set as it is.
+        private DefaultInput? SetOf(IPropertySymbol property)
+        {
+            if (ReferencesManyShape.TargetOf(property.Type) is not { } target ||
+                !AggregateShape.TryGetIdType(target, out var key) || key is null ||
+                compilation.GetTypeByMetadataName("System.Collections.Generic.IReadOnlyList`1") is not { } list)
+            {
+                return null;
+            }
+
+            var element = key.ToDisplayString(TypeFormat);
+            var name = Camel(property.Name);
+            var parameter = Identifier(name);
+            var value = new EntryValue(name, list.Construct(key), true, property, "")
+            {
+                DisplayType = "global::System.Collections.Generic.IReadOnlyList<" + element + ">?",
+                EntryDefault = "default",
+                Ids = new IdList(element, "[.. global::System.Linq.Enumerable.Select(aggregate." + property.Name + ", static __c => (" + element + ")__c.Key!)]"),
+            };
+            var write = "if (" + parameter + " is not null) { " + Fresh + "." + property.Name + ".Set(" + parameter + "); }";
+            return new DefaultInput(value, write, Guarded(property, "__" + aggregate.Name + "_" + property.Name + "_Set", write));
         }
 
         // `public sealed record SupplyPartRow(string Name, decimal Quantity, string? Note = null, SupplyPartId? Id = null)`:

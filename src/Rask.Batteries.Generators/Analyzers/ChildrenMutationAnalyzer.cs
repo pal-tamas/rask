@@ -8,7 +8,8 @@ using Rask.Generators.Shared;
 namespace Rask.Batteries.Generators.Analyzers;
 
 /// <summary>
-///     RASK180 — a <c>HasMany&lt;TChild&gt;</c> is changed (<c>Add</c>, <c>Remove</c>, <c>RemoveAll</c>, <c>Clear</c>),
+///     RASK180 — a <c>HasMany&lt;TChild&gt;</c> (or a <c>ReferencesMany&lt;T&gt;</c>, by <c>Add</c>, <c>Remove</c>,
+///     <c>Clear</c> or <c>Set</c>) is changed (<c>Add</c>, <c>Remove</c>, <c>RemoveAll</c>, <c>Clear</c>),
 ///     cast to <c>ICollection&lt;T&gt;</c> or started from a collection expression with children in it
 ///     outside the type that declares the property holding it.
 /// </summary>
@@ -144,8 +145,14 @@ public sealed class ChildrenMutationAnalyzer : DiagnosticAnalyzer
             _ => null,
         };
 
+    // A ReferencesMany's ids are the aggregate's as much as its children are: Add, Remove, Clear and Set are its own.
     private static bool IsMutator(IMethodSymbol method) =>
-        method.Name is "Add" or "Remove" or "RemoveAll" or "Clear" && IsHasMany(method.ContainingType);
+        (method.Name is "Add" or "Remove" or "RemoveAll" or "Clear" && IsHasMany(method.ContainingType)) ||
+        (method.Name is "Add" or "Remove" or "Clear" or "Set" && IsReferencesMany(method.ContainingType));
+
+    private static bool IsReferencesMany(INamedTypeSymbol? type) =>
+        type is { Name: "ReferencesMany", Arity: 1 } &&
+        string.Equals(type.ContainingNamespace?.ToDisplayString(), "Rask.Data", StringComparison.Ordinal);
 
     private static bool IsHasMany(INamedTypeSymbol? type) =>
         type is { Name: "HasMany", Arity: 1 } &&

@@ -85,6 +85,8 @@ public static class ModelBuilderExtensions
         }
 #pragma warning restore S3267
 
+        // Each ReferencesMany's row joins the list here, so the tenancy and the children's rules below treat it as a child.
+        ReferencesManyRelationships.Apply(modelBuilder, entityTypes);
         MapMoments(modelBuilder, entityTypes);
         UseChildFields(entityTypes);
         IgnoreComputedProperties(modelBuilder, entityTypes);

@@ -412,6 +412,19 @@ them until tagged releases begin.
 - **Rask.Ui's editor engine follows upstream: the tree re-resolved.** `ui-editor.js` grows by 235 bytes (455329 -> 455564), within the 2048 bytes the owner lets it grow unattended (`maxGrowthBytes`, `scripts/upstream/followers.json`).
 
 ### Added
+
+- **`ReferencesMany<T>`: a set of another aggregate's ids, in a table of its own.** `public ReferencesMany<Card> Cards
+  { get; } = [];` on a `partial` aggregate is mapped as the table a hand-written link child had — `{Owner}{Property}`
+  (`ReportCards`), keyed by (`ReportId`, `CardId`) in that order, a child's cascade to the owner and a `Restrict` key to
+  the card, so deleting a card a report names is refused with *The card cannot be deleted: a report refers to it.* A
+  link child `HasMany<X>` of `Entity<(Owner, Target)>` over the same table converts to it with **no migration**
+  (tested on SQL Server, PostgreSQL and SQLite). `Add`/`Remove`/`Contains`/`Count` take the typed id, `Set(ids)` writes
+  only the difference, an id is held once; `x.Cards.Contains(id)` in a query is an `EXISTS` over the table; the
+  generated `Create`/`Update` take `IReadOnlyList<CardId>? cards` and a form holds `List<CardId> Cards`;
+  `b.ReferencesMany(r => r.Cards).ToTable(…, ownerColumn:, targetColumn:)` names another table or column and
+  `b.Seed(ownerId, r => r.Cards, ids…)` is its `HasData`. A per-tenant owner's rows are partitioned with it, and an id of
+  another tenant's row is refused at the save under the set's name. Its writes are the aggregate's own (RASK180); what
+  cannot be a set is RASK194 ([domain.md](docs/domain.md#a-set-of-another-aggregates-ids-referencesmany)).
 - **Archiving: keep a row, read-only and out of the way** (Rask.Data, Rask.Core, Rask.Wire, Rask.Ui, Rask.Auth,
   Rask.Auth.Api; owner, 2026-12-09, property design 2026-12-15). No marker: an aggregate or a child declares
   `public Moment? ArchivedAt { get; }` — recognised by name and type at any accessibility (a private one is stamped and

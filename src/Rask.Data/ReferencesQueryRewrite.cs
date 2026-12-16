@@ -38,6 +38,9 @@ internal sealed class ReferencesQueryRewrite : ExpressionVisitor, IQueryExpressi
     private static readonly MethodInfo EnumerableContains =
         ((MethodCallExpression)((Expression<Func<IEnumerable<int>, bool>>)(q => q.Contains(0))).Body).Method.GetGenericMethodDefinition();
 
+    private static readonly MethodInfo EnumerableAny =
+        ((MethodCallExpression)((Expression<Func<IEnumerable<int>, bool>>)(q => q.Any(_ => true))).Body).Method.GetGenericMethodDefinition();
+
     private static readonly FieldInfo BoxedValue = typeof(StrongBox<object?>).GetField(nameof(StrongBox<object?>.Value))!;
 
     private ReferencesQueryRewrite()
@@ -84,7 +87,7 @@ internal sealed class ReferencesQueryRewrite : ExpressionVisitor, IQueryExpressi
 
     public Expression QueryCompilationStarting(Expression queryExpression, QueryExpressionEventData eventData)
     {
-        var rewritten = ReferencesKeys.Any ? Visit(queryExpression) : queryExpression;
+        var rewritten = ReferencesKeys.Any || ReferencesManyRows.Any ? Visit(queryExpression) : queryExpression;
 
         // A read face's `t.Provider == id` is its reference's column; `d.Name.Contains(typed)` the text's value.
         rewritten = ReadReferenceQueryRewrite.Rewrite(rewritten, eventData.Context?.Model);
@@ -132,7 +135,47 @@ internal sealed class ReferencesQueryRewrite : ExpressionVisitor, IQueryExpressi
             return Expression.Call(contains, Visit(ids), Lift(Key(referring, referred), id));
         }
 
+        // `r.Cards.Contains(cardId)`, a ReferencesMany of a row of the query: an EXISTS over the set's table.
+        if (SetContains(node) is { } exists)
+        {
+            return exists;
+        }
+
         return base.VisitMethodCall(node);
+    }
+
+    // `r.Cards.Contains(id)` as `EF.Property<IEnumerable<Row>>(r, "<nav>").Any(c => EF.Property<CardId>(c, "CardId") == id)`.
+    [UnconditionalSuppressMessage("Trimming", "IL2060",
+        Justification = "Closed over a set's generated row type and a mapped key type, which the model already roots.")]
+    [UnconditionalSuppressMessage("AOT", "IL3050", Justification = "As above: the type arguments are a mapped row's and key's.")]
+    private Expression? SetContains(MethodCallExpression node)
+    {
+        if (node is not { Method.Name: nameof(ReferencesMany<IEntity>.Contains), Object: MemberExpression { Expression: { } row, Member: PropertyInfo property }, Arguments: [var argument] } ||
+            !ReferencesManyRows.Any ||
+            node.Method.DeclaringType is not { IsGenericType: true } declaring ||
+            declaring.GetGenericTypeDefinition() != typeof(ReferencesMany<>) ||
+            ReferencesManyRows.Find(row.Type, property.Name) is not { } declaration)
+        {
+            return null;
+        }
+
+        var key = declaration.TargetKey;
+        var id = Stripped(argument) is UnaryExpression { NodeType: ExpressionType.Convert, Method: not null, Operand: var inner } &&
+                 Nullable(inner.Type) == Nullable(key)
+            ? Lift(Visit(inner), key)
+            : Expression.Convert(Expression.Property(Visit(argument), nameof(References<IEntity>.Key)), key);
+
+        var element = Expression.Parameter(declaration.Row, "held");
+        var same = Expression.Lambda(
+            Expression.Equal(
+                Expression.Call(EfProperty.MakeGenericMethod(key), element, Expression.Constant(declaration.TargetProperty)),
+                id),
+            element);
+        var rows = Expression.Call(
+            EfProperty.MakeGenericMethod(typeof(IEnumerable<>).MakeGenericType(declaration.Row)),
+            Visit(row),
+            Expression.Constant(declaration.Navigation));
+        return Expression.Call(EnumerableAny.MakeGenericMethod(declaration.Row), rows, same);
     }
 
     // `(VehicleId?)t.Vehicle`, the typed id's generated conversion of a reference: the id it holds, which is its column —
