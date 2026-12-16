@@ -26,7 +26,7 @@ public sealed class SessionRenderTenantTests
         using (Current.UseUser(JobUser))
         {
             session.Page.StateHasChanged();
-            await session.Rendered.WaitAsync(TimeSpan.FromSeconds(30));
+            await session.Rendered.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
         }
 
         var drawn = Assert.Single(session.Renders);
