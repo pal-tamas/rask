@@ -1,20 +1,21 @@
 // The rask.sh hero's second file, compiled here (see Product.cs). An app's global usings bring these.
 using Rask;
 using Rask.Core;
-using Rask.Core.Forms;
 
 namespace Rask.Testing.Database.Tests.Hero;
 
-// A form over the operation: its field is Reprice's price,
-// checked by UnitPrice as it is typed and by Reprice, then
-// saved through Product.Reprice(id, version, price).
+// A plain form: its field is the page's own, told UnitPrice's
+// rule as it is typed. The submit calls the entry, and what
+// Reprice refuses is said on the form.
 public sealed partial class PriceForm : Component
 {
     public ProductId Id { get; set; }
 
+    UnitPrice? Price;
+
     protected override Component? Render() =>
-        Form.For(Product.Reprice, Id)[f => [
-            Ui.Field.Bind(() => f.Price).Label("Price"),
-            Ui.Button.Primary.Submit["Save"],
-        ]];
+        Ui.Form.OnSubmit(() => Product.Reprice(Id, Price!))[
+            Ui.Field.Bind(() => Price).Label("Price"),
+            Ui.Button.Primary.Submit["Save"]
+        ];
 }
