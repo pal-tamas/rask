@@ -16,9 +16,9 @@ public class TenantReadGuardBenchmarks
     private const int Rows = 1000;
     private static readonly Guid Shop = Guid.NewGuid();
 
-    private SqliteConnection _connection = null!;
-    private DbContextOptions<GuardedRowsContext> _unguarded = null!;
-    private DbContextOptions<GuardedRowsContext> _guarded = null!;
+    private SqliteConnection _connection;
+    private DbContextOptions<GuardedRowsContext> _unguarded;
+    private DbContextOptions<GuardedRowsContext> _guarded;
 
     [GlobalSetup]
     public void Setup()

@@ -249,12 +249,12 @@ public abstract class TenantReadGuardParityTests(ProviderLeg leg) : ParityTests<
         var table = StoreObjectIdentifier.Table(type.GetTableName()!, type.GetSchema());
         var sql = db.GetService<ISqlGenerationHelper>();
         var value = column.GetTypeMapping().Converter?.ConvertToProvider(tenant) ?? tenant;
+        // Names from the model, delimited by the provider; the value is a parameter.
+        var update = "UPDATE " + sql.DelimitIdentifier(table.Name, table.Schema) + " SET " +
+                     sql.DelimitIdentifier(column.GetColumnName(table)!) + " = {0}";
         using var across = TenantInFlight.Across();
 
-        await db.Database.ExecuteSqlRawAsync(
-            $"UPDATE {sql.DelimitIdentifier(table.Name, table.Schema)} SET {sql.DelimitIdentifier(column.GetColumnName(table)!)} = {{0}}",
-            [value],
-            Ct);
+        await db.Database.ExecuteSqlRawAsync(update, [value], Ct);
     }
 }
 
