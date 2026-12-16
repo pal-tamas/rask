@@ -1,17 +1,15 @@
 using System.Collections.Concurrent;
 using Microsoft.Playwright;
-using Rask.Testing;
 
-namespace Rask.Server.E2E.Tests;
+namespace Rask.Testing.Playwright.Tests;
 
 /// <summary>
 ///     Rask.Testing.Playwright's <see cref="RaskSite{TProgram}" /> over a real app: Rask.Testing.Fixture.App, referenced the
 ///     way an app's own E2E project references its app, started as a process of its own, its pages walked in Chromium.
 /// </summary>
 /// <remarks>
-///     The pages are named rather than listed with <c>RaskSite.Pages&lt;Program&gt;()</c>: listing them runs the fixture's
-///     route registry, which would register its pages into this process's route table, where this suite's own hosts
-///     route. Rask.Testing.Playwright.Tests lists them, in a process of its own.
+///     Here, not with the server journeys: referencing the fixture app puts its pages (its own <c>/login</c> among them)
+///     into the route table of every process that loads it, where they would answer for a journey's own host.
 /// </remarks>
 public sealed class RaskSiteWalkTests(RaskSiteWalkTests.FixtureSite site) : IClassFixture<RaskSiteWalkTests.FixtureSite>
 {
