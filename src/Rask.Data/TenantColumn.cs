@@ -449,7 +449,7 @@ internal static class TenantColumn
                 "gives the column the tenant's key.");
     }
 
-    // The tenant's key names the column a table with no TenantId property gets; a Guid or string tenant keeps a Guid?.
+    // The column a Tenant reference keeps: the tenant's key, nullable — a Guid?, a number, the text of a string tenant.
     private static Type ShadowColumnFor(Type entity) =>
         ConventionRegistry.TenantKeyFor(entity) switch
         {

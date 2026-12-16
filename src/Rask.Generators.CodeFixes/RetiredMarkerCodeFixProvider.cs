@@ -105,7 +105,9 @@ public sealed class RetiredMarkerCodeFixProvider : RaskCodeFixProvider<CSharpSyn
             changes.Add(new TextChange(aggregate.Identifier.Span, BaseFor(name)));
         }
 
-        if (plan.Openers.Count > 0 && !declaration.Modifiers.Any(SyntaxKind.PartialKeyword))
+        // A request opener needs the generated half; the Tenant property alone does not.
+        if (plan.Openers.Exists(static o => !o.EndsWith(" Tenant { get; }", StringComparison.Ordinal)) &&
+            !declaration.Modifiers.Any(SyntaxKind.PartialKeyword))
         {
             changes.Add(new TextChange(new TextSpan(declaration.Keyword.SpanStart, 0), "partial "));
         }
