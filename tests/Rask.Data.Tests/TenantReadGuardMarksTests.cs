@@ -51,7 +51,7 @@ public sealed class TenantReadGuardMarksTests
         using var command = new SqliteCommand("SELECT * FROM \"safes\" AS s WHERE s.\"TenantId\" = @t");
         command.Parameters.AddWithValue("@t", form switch
         {
-            "guid" => Acme,
+            "guid" => (object)Acme,
             "text" => Acme.ToString(),
             "upper" => Acme.ToString().ToUpperInvariant(),
             _ => Acme.ToByteArray(),
@@ -105,7 +105,7 @@ public sealed class TenantReadGuardMarksTests
     private static Expression Ignoring(Expression rows, params string[] keys)
     {
         var method = typeof(EntityFrameworkQueryableExtensions).GetMethods()
-            .Single(m => m.Name == nameof(EntityFrameworkQueryableExtensions.IgnoreQueryFilters) && m.GetParameters().Length == (keys.Length == 0 ? 1 : 2))
+            .Single(m => string.Equals(m.Name, nameof(EntityFrameworkQueryableExtensions.IgnoreQueryFilters), StringComparison.Ordinal) && m.GetParameters().Length == (keys.Length == 0 ? 1 : 2))
             .MakeGenericMethod(typeof(string));
         return keys.Length == 0
             ? Expression.Call(method, rows)

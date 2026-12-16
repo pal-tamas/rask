@@ -92,7 +92,7 @@ internal sealed partial class TenantReadGuard : DbCommandInterceptor, IMateriali
     // the tenant in flight is stopped before it runs.
     private static void Expect(DbCommand command, CommandEventData eventData)
     {
-        if (eventData.Context is not ITenantScoped || eventData.Context is not { } context)
+        if (eventData.Context is not { } context || context is not ITenantScoped)
         {
             return;
         }

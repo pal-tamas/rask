@@ -2,7 +2,6 @@ using System.Buffers;
 using System.Data.Common;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
-using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.EntityFrameworkCore.Storage;
 
 namespace Rask.Data;
@@ -53,12 +52,8 @@ internal sealed class TenantTables
     /// <summary>The first tenant table <paramref name="sql" /> reads, as written there, or null for none.</summary>
     internal string? ReadBy(string sql)
     {
-        if (_search is null || sql.AsSpan().IndexOfAny(_search) is var at and < 0)
-        {
-            return null;
-        }
-
-        return Array.Find(_names, name => sql.AsSpan(at).StartsWith(name, StringComparison.Ordinal));
+        var at = _search is null ? -1 : sql.AsSpan().IndexOfAny(_search);
+        return at < 0 ? null : Array.Find(_names, name => sql.AsSpan(at).StartsWith(name, StringComparison.Ordinal));
     }
 
     /// <summary>
