@@ -142,11 +142,11 @@ public static class RaskStrings
     private static string? AppTranslation(RaskString key) =>
         global::Rask.AppLanguage.Named is { } language ? Translation(key, culture: null, language) : Translation(key);
 
-    /// <summary>Test-only: forgets every registered source.</summary>
+    /// <summary>Test-only: forgets every registered source, but Core's own Hungarian, which ships with the framework.</summary>
     internal static void ResetForTests()
     {
         Source = null;
-        _libraries = [];
+        _libraries = [CoreHungarian.Instance];
     }
 
     // The app's translation, else the first library's, else nothing, in culture's language — the visitor's when
