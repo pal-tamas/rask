@@ -382,7 +382,7 @@ public sealed class RaskAppTests
         var builder = WebApplication.CreateBuilder();
         builder.WebHost.UseSetting("urls", "http://127.0.0.1:0");
         builder.WebHost.UseSetting("Rask:BehindProxy", "true");
-        builder.Services.AddRask();
+        builder.AddRask();
         var app = builder.Build();
         app.MapGet("/scheme", (HttpContext ctx) => scheme = ctx.Request.Scheme);
         await app.StartAsync(TestContext.Current.CancellationToken);
@@ -534,6 +534,7 @@ public sealed class RaskAppTests
         {
             c.Cultures.Add("en");
             c.Cultures.Add("hu");
+            c.TimeZone = "Etc/UTC"; // English first: its home region, US, keeps several zones
         })).Build<MinimalApp>();
 
         var cultures = app.Services.GetRequiredService<RaskCultureOptions>().SupportedCultures;

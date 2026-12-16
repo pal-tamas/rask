@@ -156,24 +156,24 @@ public sealed class ConfirmWasmTests(WasmExampleAppFixture app, PlaywrightFixtur
             }
         });
 
-        await StepAsync("a sign-out link asks in the catalog's words and is followed only after a yes", async () =>
+        await StepAsync("a menu item's link asks in its own words and is followed only after a yes", async () =>
         {
-            // Last on this page: a yes moves the address to #signed-out.
-            var signOut = Page.GetByTestId("ui-confirm-sign-out").GetByRole(AriaRole.Menuitem, new() { Name = "Sign out" });
+            // Last on this page: a yes moves the address to #old-app.
+            var link = Page.GetByTestId("ui-confirm-link").GetByRole(AriaRole.Menuitem, new() { Name = "Old app" });
 
             await Page.ClickAsync("#uc-account");
-            await signOut.ClickAsync();
-            await Expect(Page.Locator(Heading)).ToHaveTextAsync("Sign out");
-            await Expect(Page.Locator(Message)).ToHaveTextAsync("Are you sure you want to sign out?");
+            await link.ClickAsync();
+            await Expect(Page.Locator(Heading)).ToHaveTextAsync("Old app");
+            await Expect(Page.Locator(Message)).ToHaveTextAsync("Leave for the old app? It keeps nothing you change here.");
             await Page.ClickAsync(No);
             await Expect(Page.Locator(Dialog)).ToBeHiddenAsync();
             var stayed = Page.Url;
             await Page.ClickAsync("#uc-account");
-            await signOut.ClickAsync();
+            await link.ClickAsync();
             await Page.ClickAsync(Yes);
 
-            await Expect(Page).ToHaveURLAsync(new Regex("#signed-out$"), new() { Timeout = 10_000 });
-            Assert.DoesNotContain("#signed-out", stayed, StringComparison.Ordinal);
+            await Expect(Page).ToHaveURLAsync(new Regex("#old-app$"), new() { Timeout = 10_000 });
+            Assert.DoesNotContain("#old-app", stayed, StringComparison.Ordinal);
             Assert.Empty(browserDialogs);
         });
 

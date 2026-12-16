@@ -157,8 +157,8 @@ public sealed partial class OperationGenerator
         return null;
     }
 
-    // What a plain member's field is told: its kind, and what the rules stated for it on `owner` add (FluentValidation's
-    // RuleFor), tightened by what its attributes say. A value object of one value tells its own (`X.__Field`).
+    // What a plain member's field is told: its kind, with what its display attributes say. A value object of one value
+    // tells its own (`X.__Field`).
     private static string? StatedShape(FormField field, ITypeSymbol type, string? owner, ISymbol? annotated)
     {
         if (field.Shape is { } own)
@@ -167,8 +167,7 @@ public sealed partial class OperationGenerator
         }
 
         var shaped = owner is not null && FieldShapeHints.KnownKindOf(type) is { } kind
-            ? "global::Rask.Core.Forms.StatedRules.Shape(typeof(" + owner + "), " + SymbolDisplay.FormatLiteral(field.Property, quote: true) +
-              ", new " + FieldShapeFqn + "(" + FieldKindFqn + "." + kind + "))"
+            ? "new " + FieldShapeFqn + "(" + FieldKindFqn + "." + kind + ")"
             : null;
         return annotated is null ? shaped : FieldShapeHints.Annotated(annotated, TypeOf(annotated), shaped);
     }

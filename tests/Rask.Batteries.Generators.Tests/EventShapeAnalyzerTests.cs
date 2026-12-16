@@ -5,7 +5,7 @@ using Rask.Batteries.Generators.Analyzers;
 
 namespace Rask.Batteries.Generators.Tests;
 
-/// <summary>RASK206, RASK204, RASK205 and RASK208: the one subscription shape, held.</summary>
+/// <summary>RASK205 and RASK208: the one subscription shape, held.</summary>
 public class EventShapeAnalyzerTests
 {
     private const string Fuel = """
@@ -104,20 +104,15 @@ public class EventShapeAnalyzerTests
     }
 
     [Fact]
-    public async Task A_retired_handler_class_and_IBroadcasts_are_named()
+    public async Task IBroadcasts_is_named()
     {
         var ids = await Ids("""
-            public sealed class Refill : IDurableHandler<ChipsChanged>
-            {
-                public Task Handle(ChipsChanged e) => Task.CompletedTask;
-            }
-
             public sealed class Pump : Aggregate<int>, IBroadcasts
             {
                 private void OnDelete() { }
             }
             """);
 
-        Assert.Equal(["RASK204", "RASK206", "RASK208"], ids.Order(StringComparer.Ordinal));
+        Assert.Equal(["RASK208"], ids);
     }
 }

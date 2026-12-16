@@ -1,9 +1,10 @@
 using System.ComponentModel.DataAnnotations;
 using Rask.Core;
+using Rask.Core.Forms;
 
 namespace Rask.UiTests.Components;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     A labelled kit control whose field must be filled says so beside its label, as Flux's badge does — from the same
@@ -66,9 +67,12 @@ public partial class UiRequiredBadgeTests
         Assert.Contains(">Required</span>", html, StringComparison.Ordinal);
     }
 
+    // What a generated model registers: its email must be filled.
     private sealed class Signup
     {
-        [Required, Display(Name = "Work email")] public string Email { get; set; } = "";
+        static Signup() => RaskValidation.RegisterRequiredFields(typeof(Signup), static name => name == nameof(Email));
+
+        [Display(Name = "Work email")] public string Email { get; set; } = "";
 
         public string? Nickname { get; set; }
     }

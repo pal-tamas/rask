@@ -912,7 +912,7 @@ tests hold. The rules for working in the repository are in the root `AGENTS.md`.
   There is NO meta-package any more: `Rask` = shared core, `Rask.Server`/`Rask.Wasm` = host + batteries.
 - `src/Rask.Spa.Hosting` — `AddRaskSpaHost()`/`MapRaskSpa()`: serves a Rask WASM app from its ASP.NET host (WASM is a SPA, never a render mode; `docs/spa.md`). `src/Rask.Wasm.Tasks` — `BakeScopedAssetsTask`.
 - **ZERO Node/npm** for users, maintainers and CI: tsgo, esbuild and Tailwind are native binaries the build fetches and verifies; browser automation is Microsoft.Playwright (.NET).
-- `src/Rask.Validation.FluentValidation` — opt-in validator (DataAnnotations is in Core). `src/Rask.Cli` — the `rask` CLI (owns all scaffolding via `rask new`).
+- `src/Rask.Cli` — the `rask` CLI (owns all scaffolding via `rask new`).
 - `src/Rask.Web` — every web API from MDN (generated at build from the Core snapshot by `src/Rask.Dom.Tasks`'s WebEmitter): globals in `Rask.Web`, MDN interfaces in `Rask.Web.Types`, each chain one `__raskWeb.run` round trip, kept objects as `IJSObjectReference` handles. Imported for every Server/WASM app by its own `build/Rask.Web.props` (buildTransitive): `global using Rask.Web;` + `global using Types = Rask.Web.Types;` — never the `Types` namespace itself (CS0104 with the globals); Rask's `EditContext`/`FormData`/`DataTransfer`/`EventTarget`/`Touch` keep the bare name by global alias there; a library on `Rask` alone gets none of it.
 - `src/Rask.WebPush` — opt-in server-side Web Push sender (VAPID + RFC 8291; browsers subscribe via MDN's `PushManager`). Zero external deps.
 - `src/Rask.Xlsx` — an Excel workbook from headings and rows (`Xlsx.Write(...)`, namespace `Rask.Xlsx`): zero deps, `net11.0` + `net11.0-browser`.
@@ -948,10 +948,12 @@ tests hold. The rules for working in the repository are in the root `AGENTS.md`.
   chain steps taken first (any order); `Bind` vs `Value` are mutually exclusive openings — both live on
   the ENTRY, so taking one leaves the other unreachable; type arguments are inferred from the opening
   step, or stated with `.Of<T>()`, which hands back the state still owing any required steps. See `docs/building-components.md`.
-- **Names:** elements + markup primitives are BARE (inherited by components; ELSEWHERE — tests, mail/job handlers,
-  helpers — `using static <Root>.Markup;` BELOW the namespace line: the generated per-project class with the tags, the
-  project's own components and referenced libraries'; `Markup.X` for a component of the file's own namespace; `: RaskMarkup`
-  / `[RaskMarkup]` hosts are retired, RASK134; `Markup.Footer` when a member hides one; `<html>` is `Html`). Families are GROUPED, never bare — `Ui.Button`/`Ui.Tone`
+- **Names:** elements + markup primitives are BARE (inherited by components). Markup is written in a component, a test
+  or a mail — `partial class X : ComponentTest` (Rask.Testing) and `partial class X : Mail` (Rask.Mail) get the same
+  entries (the tags, the project's own components, referenced libraries'); any class whose base chain reaches
+  `RaskMarkup` is a host and needs `partial` (RASK036). A static helper or job handler writes no markup (RASK043/RASK118);
+  `: RaskMarkup` / `[RaskMarkup]` on other classes is retired, RASK134; `Markup.Footer` (the framework's `Rask.Markup`)
+  when a member hides a tag; `<html>` is `Html`). Families are GROUPED, never bare — `Ui.Button`/`Ui.Tone`
   (kit, namespace `Rask`), `Trigger.*`, `Validation.*` — via `[RaskChainGroup]`.
 - **The chain's receiver IS the component** — one shape, and a step hands back exactly what it was called
   on. `Build<T>`, the mode-carrying `Build<T, TMode>`, `FormBuild<T>` and `GridBuild<T, TKey>` are gone.

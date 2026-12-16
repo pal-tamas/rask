@@ -1,4 +1,3 @@
-using System.ComponentModel.DataAnnotations;
 
 namespace Rask.Data.Tests;
 
@@ -13,15 +12,24 @@ public sealed partial class HayLoad : Aggregate<HayLoadId>
 
     private HayLoad() { } // EF materialization
 
-    [Required, StringLength(20)]
     public string Field { get; private set; } = "";
 
-    [Range(1, 100)]
     public int Bales { get; private set; }
 
     public static Task<HayLoad> Deliver(string meadow, int bales) => Create<HayLoad>(() => new HayLoad { Field = meadow, Bales = bales });
 
     public new void Delete() => base.Delete();
+
+    public static void Configure(Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<HayLoad> builder) =>
+        builder.Property(h => h.Field).HasMaxLength(20);
+
+    protected override async IAsyncEnumerable<Problem> Saving()
+    {
+        if (Bales is < 1 or > 100)
+        {
+            yield return Problem.At(Bales, "A load is 1 to 100 bales.");
+        }
+    }
 }
 
 // A bale of a load, tagged: the rows an app adds on its own context after the load's entry, or clears with DeleteWhere.

@@ -1,12 +1,12 @@
-using System.ComponentModel.DataAnnotations;
 using Rask.Site.Features;
 using Rask.Site.Tests.Infrastructure;
+using Rask.Values;
 
 namespace Rask.Site.Tests.Demos;
 
-using static Rask.Site.Markup;
+using static Rask.Markup;
 
-public sealed partial class NestedFormDemosTests
+public sealed partial class NestedFormDemosTests : ComponentTest
 {
     [Fact]
     public void NestedSubObjectDemo_renders_all_fields_and_the_shipping_fieldset()
@@ -42,125 +42,115 @@ public sealed partial class NestedFormDemosTests
     }
 
     [Fact]
-    public void NestedFluentValidationDemo_starts_with_a_seeded_line()
+    public async Task NestedSubObjectDemo_says_an_address_problem_under_the_nested_field_it_names()
     {
-        var html = new LiveHost(() => NestedFluentValidationDemo, TestServices.Default()).RenderAsLiveRoot();
+        var page = Rask.Testing.Rendered.Render(() => NestedSubObjectDemo);
 
-        Assert.Contains("BOX-1", html);
-        Assert.Contains("nf-fv-add", html);
-        Assert.Contains("nf-fv-submit", html);
+        await page.On("#nf-name").Change("Pat");
+        await page.On("#nf-email").Change("pat@example.com");
+        await page.On("#nf-country").Change("us");
+        await page.On("form").Submit();
+
+        Assert.Contains("Street is required.", page.Html, StringComparison.Ordinal);
+        Assert.Contains("City is required.", page.Html, StringComparison.Ordinal);
+        Assert.Contains("Use the ISO 2-letter code.", page.Html, StringComparison.Ordinal);
+        Assert.DoesNotContain("Name is required.", page.Html, StringComparison.Ordinal);
+        Assert.DoesNotContain("Checked out as", page.Html, StringComparison.Ordinal);
     }
 
-    // --- Model & validator unit tests (no rendering required) ---
+    // --- The models' own rules (IRules), asked without rendering ---
 
     [Fact]
-    public void An_empty_CheckoutModel_fails_required_for_the_name_email_and_address_fields()
+    public async Task An_empty_CheckoutModel_names_the_name_email_and_each_address_field()
     {
-        var errors = Validate(new CheckoutModel());
+        var model = new CheckoutModel();
 
-        Assert.Contains(errors, e => e.MemberNames.Contains("Name"));
-        Assert.Contains(errors, e => e.MemberNames.Contains("Email"));
-        // Nested AddressModel is validated when explicitly walked. The example uses
-        // DataAnnotationsValidator with cross-graph walk; we just spot the surface here.
-        Assert.NotEmpty(errors);
-    }
+        var problems = await Problems.Of(model);
 
-    [Fact]
-    public void A_CheckoutModel_with_an_invalid_email_fails_EmailAddress()
-    {
-        var model = new CheckoutModel { Name = "Pat", Email = "not-an-email" };
-
-        var errors = Validate(model).Where(e => e.MemberNames.Contains("Email")).ToList();
-
-        Assert.NotEmpty(errors);
+        Assert.Equal(["Name", "Email", "Address.Street", "Address.City", "Address.Country"], problems.Select(static p => p.Field));
     }
 
     [Fact]
-    public void An_AddressModel_with_a_non_ISO_country_fails_the_regex()
+    public async Task A_CheckoutModel_with_an_invalid_email_says_so_under_email()
     {
-        var model = new AddressModel { Street = "1 Main", City = "Town", Country = "usa" };
+        var model = Filled();
+        model.Email = "not-an-email";
 
-        var errors = Validate(model).Where(e => e.MemberNames.Contains("Country")).ToList();
+        var problems = await Problems.Of(model);
 
-        Assert.NotEmpty(errors);
-        Assert.Contains(errors, e => e.ErrorMessage!.Contains("ISO"));
+        Assert.Equal([new Problem("Email", "Looks like an invalid email.")], problems);
+    }
+
+    [Theory]
+    [InlineData("usa")]
+    [InlineData("us")]
+    [InlineData("U1")]
+    public async Task A_CheckoutModel_with_a_non_ISO_country_names_the_nested_country(string country)
+    {
+        var model = Filled();
+        model.Address.Country = country;
+
+        var problems = await Problems.Of(model);
+
+        Assert.Equal([new Problem("Address.Country", "Use the ISO 2-letter code.")], problems);
     }
 
     [Fact]
-    public void An_AddressModel_with_a_valid_ISO_country_passes()
+    public async Task A_filled_CheckoutModel_with_a_valid_ISO_country_has_no_problems()
     {
-        var model = new AddressModel { Street = "1 Main", City = "Town", Country = "US" };
+        var model = Filled();
 
-        var errors = Validate(model);
+        var problems = await Problems.Of(model);
 
-        Assert.Empty(errors);
+        Assert.Empty(problems);
     }
 
     [Fact]
-    public void A_LineItem_with_zero_quantity_fails_the_range()
+    public async Task A_cart_names_the_row_whose_quantity_is_below_one_by_its_place()
     {
-        var model = new LineItem { Description = "x", Quantity = 0 };
+        var model = new CartModel { Items = [new LineItem { Description = "x" }, new LineItem { Description = "y", Quantity = 0 }] };
 
-        var errors = Validate(model).Where(e => e.MemberNames.Contains("Quantity")).ToList();
+        var problems = await Problems.Of(model);
 
-        Assert.NotEmpty(errors);
+        Assert.Equal([new Problem("Items[1].Quantity", "Quantity must be at least 1.")], problems);
     }
 
     [Fact]
-    public void A_SkuRow_fails_the_regex_on_a_bad_code_and_the_range_on_a_zero_price()
+    public async Task A_cart_row_with_no_description_or_too_long_a_one_is_named_by_its_place()
     {
-        var model = new SkuRow { Code = "ab", Price = 0m };
+        var model = new CartModel { Items = [new LineItem(), new LineItem { Description = new string('x', 81) }] };
 
-        var errors = Validate(model);
+        var problems = await Problems.Of(model);
 
-        Assert.Contains(errors, e => e.MemberNames.Contains("Code"));
-        Assert.Contains(errors, e => e.MemberNames.Contains("Price"));
+        Assert.Equal(
+            [new Problem("Items[0].Description", "Description is required."), new Problem("Items[1].Description", "Description must be 80 characters or fewer.")],
+            problems);
     }
 
     [Fact]
-    public async Task NestedOrderValidator_fails_an_empty_order_on_customer_name_address_and_lines()
+    public async Task An_invoice_names_a_bad_sku_code_and_a_zero_price_by_the_row_they_are_on()
     {
-        var v = new NestedOrderValidator();
-        var model = new NestedOrderModel();
-        model.Lines.Add(new NestedOrderLine());
+        var model = new InvoiceModel { Skus = [new SkuRow { Code = "WIDGET-1" }, new SkuRow { Code = "ab", Price = 0m }] };
 
-        var result = await v.ValidateAsync(model, TestContext.Current.CancellationToken);
+        var problems = await Problems.Of(model);
 
-        Assert.False(result.IsValid);
-        Assert.Contains(result.Errors, e => e.PropertyName == "CustomerName");
-        Assert.Contains(result.Errors, e => e.PropertyName == "Address.Street");
-        Assert.Contains(result.Errors, e => e.PropertyName == "Address.City");
-        Assert.Contains(result.Errors, e => e.PropertyName == "Lines[0].Sku");
+        Assert.Equal(["Skus[1].Code", "Skus[1].Price"], problems.Select(static p => p.Field));
     }
 
     [Fact]
-    public async Task NestedOrderLineValidator_fails_a_zero_quantity_on_the_positive_rule()
+    public async Task An_invoice_of_valid_rows_has_no_problems()
     {
-        var v = new NestedOrderLineValidator();
+        var model = new InvoiceModel { Skus = [new SkuRow { Code = "WIDGET-1", Price = 12.5m }] };
 
-        var result = await v.ValidateAsync(new NestedOrderLine { Sku = "OK", Quantity = 0 }, TestContext.Current.CancellationToken);
+        var problems = await Problems.Of(model);
 
-        Assert.False(result.IsValid);
-        Assert.Contains(result.Errors, e => e.PropertyName == "Quantity");
+        Assert.Empty(problems);
     }
 
-    [Fact]
-    public async Task NestedOrderAddressValidator_fails_both_rules_on_empty_fields()
+    private static CheckoutModel Filled() => new()
     {
-        var v = new NestedOrderAddressValidator();
-
-        var result = await v.ValidateAsync(new NestedOrderAddress(), TestContext.Current.CancellationToken);
-
-        Assert.False(result.IsValid);
-        Assert.Contains(result.Errors, e => e.PropertyName == "Street");
-        Assert.Contains(result.Errors, e => e.PropertyName == "City");
-    }
-
-    private static List<ValidationResult> Validate(object instance)
-    {
-        var ctx = new ValidationContext(instance);
-        var results = new List<ValidationResult>();
-        Validator.TryValidateObject(instance, ctx, results, true);
-        return results;
-    }
+        Name = "Pat",
+        Email = "pat@example.com",
+        Address = new AddressModel { Street = "1 Main", City = "Town", Country = "US" },
+    };
 }

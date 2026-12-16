@@ -109,13 +109,13 @@ public sealed class DateRangeColumnsTests : IAsyncLifetime
         await context.Database.ExecuteSqlRawAsync(
             """
             CREATE TABLE "RefundCars" (
-                "Id" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, "Plate" TEXT NOT NULL, "RefundFrom" TEXT NULL, "RefundTo" TEXT NULL);
+                "Id" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, "Version" INTEGER NOT NULL DEFAULT 1, "Plate" TEXT NOT NULL, "RefundFrom" TEXT NULL, "RefundTo" TEXT NULL);
             INSERT INTO "RefundCars" ("Plate", "RefundFrom", "RefundTo") VALUES
                 ('OCT-001', '2026-10-01', '2026-10-31'), ('NOV-001', '2026-11-01', '2026-11-30'), ('NONE-01', NULL, NULL);
             CREATE TABLE "MonthsReports" (
-                "Id" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, "StartDate" TEXT NOT NULL, "EndDate" TEXT NOT NULL);
+                "Id" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, "Version" INTEGER NOT NULL DEFAULT 1, "StartDate" TEXT NOT NULL, "EndDate" TEXT NOT NULL);
             CREATE TABLE "Tankings" (
-                "Id" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, "Code" TEXT NOT NULL, "At" TEXT NOT NULL);
+                "Id" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, "Version" INTEGER NOT NULL DEFAULT 1, "Code" TEXT NOT NULL, "At" TEXT NOT NULL);
             """,
             TestContext.Current.CancellationToken);
     }

@@ -4,7 +4,7 @@ using Rask.Core.Forms;
 
 namespace Rask.Core.Tests.Forms;
 
-using static Rask.Core.Tests.Markup;
+using static Rask.Markup;
 
 // A generated form model holds an aggregate's `bool Paid` as `bool? Paid`, with the required rule over `bool?`. A
 // checkbox bound to it — as the bool? itself, or lifted to the bool a control over a value type binds — renders,
@@ -67,7 +67,7 @@ public partial class NullableBoolFieldRuleTests
     {
         var invoice = new InvoiceModel();
         EditContext? form = null;
-        var page = Page.Render(() => Form.Model(invoice)[
+        var page = Rendered.Render(() => Form.Model(invoice)[
             Input.Bind(ExpressionAccessor.NonNullable(() => invoice.Paid)).Id("paid")
                 .Validate(paid => paid ? [] : ["Tick it."]),
             Test.EditContextProbe(c => form = c)
@@ -99,10 +99,10 @@ public partial class NullableBoolFieldRuleTests
         Assert.Equal(0, asked);
     }
 
-    private static (Page Page, EditContext Form) Bound(InvoiceModel invoice, bool lifted)
+    private static (Rendered Page, EditContext Form) Bound(InvoiceModel invoice, bool lifted)
     {
         EditContext? form = null;
-        var page = Page.Render(() => Form.Model(invoice).OnSubmit(_ => invoice.Saves++)[
+        var page = Rendered.Render(() => Form.Model(invoice).OnSubmit(_ => invoice.Saves++)[
             lifted
                 ? Input.Bind(ExpressionAccessor.NonNullable(() => invoice.Paid)).Id("paid")
                 : Input.Bind(() => invoice.Paid).Id("paid"),

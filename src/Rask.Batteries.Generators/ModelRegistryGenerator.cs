@@ -153,12 +153,82 @@ public sealed partial class ModelRegistryGenerator : IIncrementalGenerator
             referenceValues,
             secrets,
             hashedValues,
+            UniquesOf(symbol),
             InitializersOf(symbol, ctx.SemanticModel),
+            ExclusivesOf(symbol),
             ArchivedAtOwnerOf(symbol),
             AggregateShape.ArchivedAtOf(symbol) is { } archivedAt && AggregateShape.BackingFieldOf(archivedAt) is not null,
             AggregateShape.ArchivedAtOf(symbol) is { } declared
                 ? declared.Type.WithNullableAnnotation(NullableAnnotation.NotAnnotated).ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat) + "?"
-                : null);
+                : null,
+            AggregateShape.ArchivedAtOf(symbol) is { } stamped ? ArchivedAtValueOf(stamped.Type) : null,
+            UnsetStampsOf(symbol));
+    }
+
+    // The stamps the class declares as auto-properties of a moment — `public Moment CreatedAt { get; }` — which hold null
+    // until a save stamps them. Registered so every new entity starts them at StampColumn.Unset, as Rask's own tables
+    // write it: a context without Rask's interceptors then writes that instant, never NULL into a NOT NULL column, and
+    // Rask's interceptor still stamps over it. A stamp that is no auto-property, held by a generic class (no accessor can
+    // name it) or of a moment of the app's own with no constructor taking a DateTime is left as it is.
+    private static EquatableArray<UnsetStamp> UnsetStampsOf(INamedTypeSymbol symbol)
+    {
+        var found = new List<UnsetStamp>();
+        var names = new HashSet<string>(StringComparer.Ordinal);
+        for (var type = symbol; type is not null && type.SpecialType != SpecialType.System_Object; type = type.BaseType)
+        {
+            foreach (var property in type.GetMembers().OfType<IPropertySymbol>())
+            {
+                if (!AggregateShape.IsStamp(property) || !AggregateShape.IsMoment(property.Type) ||
+                    property.Type.IsValueType || property.ContainingType.IsGenericType ||
+                    AggregateShape.BackingFieldOf(property) is null || !names.Add(property.Name) ||
+                    UnsetValueOf(property.Type) is not { } value)
+                {
+                    continue;
+                }
+
+                var moment = property.Type.WithNullableAnnotation(NullableAnnotation.NotAnnotated);
+                found.Add(new UnsetStamp(
+                    property.ContainingType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
+                    property.Name,
+                    moment.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat) + "?",
+                    value));
+            }
+        }
+
+        return new EquatableArray<UnsetStamp>([.. found]);
+    }
+
+    // StampColumn.Unset as the stamp's own type: itself for a Moment, and a moment of the app's own made from its instant.
+    private static string? UnsetValueOf(ITypeSymbol type)
+    {
+        var moment = (INamedTypeSymbol)type.WithNullableAnnotation(NullableAnnotation.NotAnnotated);
+        if (moment is { Name: "Moment", ContainingNamespace: { Name: "Values", ContainingNamespace: { Name: "Rask", ContainingNamespace.IsGlobalNamespace: true } } })
+        {
+            return "unset";
+        }
+
+        return moment.InstanceConstructors.Any(static c => c.DeclaredAccessibility is Accessibility.Public or Accessibility.Internal &&
+                                                           c.Parameters.Length == 1 && c.Parameters[0].Type.SpecialType == SpecialType.System_DateTime)
+            ? "new " + moment.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat) + "(unset.Utc.UtcDateTime)"
+            : null;
+    }
+
+    // What Archive()'s moment — Moment.Now, a Moment — is written into the ArchivedAt as: itself for a Moment, and for a
+    // moment of the app's own, declared from it, that moment made from its instant through the constructor that takes one
+    // (`new ShelvedAt(at.Utc.UtcDateTime)`), never a cast a Moment would fail.
+    private static string ArchivedAtValueOf(ITypeSymbol type)
+    {
+        var moment = (INamedTypeSymbol)type.WithNullableAnnotation(NullableAnnotation.NotAnnotated);
+        var name = moment.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+        if (moment is { Name: "Moment", ContainingNamespace: { Name: "Values", ContainingNamespace: { Name: "Rask", ContainingNamespace.IsGlobalNamespace: true } } })
+        {
+            return "at";
+        }
+
+        return moment.InstanceConstructors.Any(static c => c.DeclaredAccessibility is Accessibility.Public or Accessibility.Internal &&
+                                                           c.Parameters.Length == 1 && c.Parameters[0].Type.SpecialType == SpecialType.System_DateTime)
+            ? "at is null ? null : new " + name + "(at.Utc.UtcDateTime)"
+            : "(" + name + "?)at";
     }
 
     // The class that declares the entity's ArchivedAt, when Rask can write it — the auto-property's backing field
@@ -260,8 +330,7 @@ public sealed partial class ModelRegistryGenerator : IIncrementalGenerator
             // every aggregate deriving from it, which is the only place it has a table.
             var properties = prefix.Length > 0
                 ? AggregateShape.StoredProperties((INamedTypeSymbol)owner)
-                : GeneratedModelShape.Properties(entity).Where(static p =>
-                    !p.IsStatic && !p.IsIndexer && p.GetMethod is not null && p.DeclaredAccessibility == Accessibility.Public);
+                : GeneratedModelShape.Properties(entity).Where(IsEntityColumn).Concat(OwnMomentStamps(entity));
 
             foreach (var property in properties)
             {
@@ -284,7 +353,8 @@ public sealed partial class ModelRegistryGenerator : IIncrementalGenerator
                 var pathTypes = types.Add(typeName);
                 paths.Add(new ValueObjectPath(
                     new EquatableArray<string>([.. path]), new EquatableArray<string>([.. pathTypes]), singleValue, Facets: FacetsOf(type, typeName),
-                    DateRange: AggregateShape.IsDateRange(type)));
+                    DateRange: AggregateShape.IsDateRange(type),
+                    ByName: prefix.Length == 0 && property.DeclaredAccessibility != Accessibility.Public));
 
                 if (singleValue is null && UnbuildableHolderOf(type) is { } holder)
                 {
@@ -300,6 +370,42 @@ public sealed partial class ModelRegistryGenerator : IIncrementalGenerator
             }
         }
     }
+
+    // The stamps and the ArchivedAt a class declares as a moment of its own (`public ShelvedAt? ArchivedAt { get; }`): Rask
+    // writes them, so no form reads them, but their column is the moment's instant, which only this model can say —
+    // StampColumn maps Rask's own Moment, and EF Core would take the record for an entity. At any accessibility, as a stamp
+    // of Rask's Moment is: a private or protected one is mapped by its name (ValueObjectPath.ByName).
+    private static IEnumerable<IPropertySymbol> OwnMomentStamps(INamedTypeSymbol entity)
+    {
+        var archivedAt = AggregateShape.ArchivedAtOf(entity);
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        for (var type = entity; type is not null && type.SpecialType != SpecialType.System_Object; type = type.BaseType)
+        {
+            foreach (var property in type.GetMembers().OfType<IPropertySymbol>())
+            {
+                if ((AggregateShape.IsStamp(property) || SymbolEqualityComparer.Default.Equals(property, archivedAt)) &&
+                    property is { IsStatic: false, IsIndexer: false, GetMethod: not null } && !AggregateShape.IsComputed(property) &&
+                    IsOwnMoment(property.Type) && seen.Add(property.Name))
+                {
+                    yield return property;
+                }
+            }
+        }
+    }
+
+    // A public instance property of the entity that holds state: a computed getter (`Total => new(…)`) is no column.
+
+    // A moment declared from Rask's Moment, not Moment itself.
+    private static bool IsOwnMoment(ITypeSymbol type) =>
+        AggregateShape.IsMoment(type) &&
+        type.WithNullableAnnotation(NullableAnnotation.NotAnnotated) is not INamedTypeSymbol
+        {
+            Name: "Moment", ContainingNamespace: { Name: "Values", ContainingNamespace: { Name: "Rask", ContainingNamespace.IsGlobalNamespace: true } },
+        };
+
+    private static bool IsEntityColumn(IPropertySymbol property) =>
+        property is { IsStatic: false, IsIndexer: false, GetMethod: not null, DeclaredAccessibility: Accessibility.Public } &&
+        !AggregateShape.IsComputed(property);
 
     private static bool IsPricing(string typeName) =>
         string.Equals(typeName, "global::Rask.Values.Pricing", StringComparison.Ordinal);
@@ -628,7 +734,8 @@ public sealed partial class ModelRegistryGenerator : IIncrementalGenerator
         var declared = distinct
             .Select(c => (Entity: c, Traits: c.Traits | (partitioned.Contains(c.FullyQualifiedName) ? AggregateShape.PerTenant : 0)))
             .Where(static d => d.Traits != 0 || d.Entity.Collections.Count > 0 || d.Entity.ChildFields.Count > 0 ||
-                               d.Entity.Initializers.Count > 0 || d.Entity.ArchivedAtOwner is not null)
+                               d.Entity.Initializers.Count > 0 || d.Entity.ArchivedAtOwner is not null ||
+                               d.Entity.UnsetStamps.Count > 0)
             .OrderBy(static d => d.Entity.FullyQualifiedName, StringComparer.Ordinal)
             .ToList();
 
@@ -658,6 +765,7 @@ public sealed partial class ModelRegistryGenerator : IIncrementalGenerator
         for (var i = 0; i < declared.Count; i++)
         {
             DeclareArchivedAt(source, declared[i].Entity, i);
+            DeclareUnsetStamps(source, declared[i].Entity, i);
         }
 
         source.AppendLine("    }");
@@ -665,6 +773,7 @@ public sealed partial class ModelRegistryGenerator : IIncrementalGenerator
         for (var i = 0; i < declared.Count; i++)
         {
             AppendArchivedAtSetter(source, declared[i].Entity, i);
+            AppendStampFields(source, declared[i].Entity, i);
         }
 
         source.AppendLine("}");
@@ -729,12 +838,47 @@ public sealed partial class ModelRegistryGenerator : IIncrementalGenerator
         if (entity.ArchivedAtByField)
         {
             source.Append("__ArchivedAtField").Append(index.ToString(CultureInfo.InvariantCulture)).Append("((").Append(owner)
-                .Append(")row) = (").Append(entity.ArchivedAtType).AppendLine(")at);");
+                .Append(")row) = ").Append(entity.ArchivedAtValue).AppendLine(");");
         }
         else
         {
             source.Append("__SetArchivedAt").Append(index.ToString(CultureInfo.InvariantCulture)).Append("((").Append(owner)
-                .Append(")row, (").Append(entity.ArchivedAtType).AppendLine(")at));");
+                .Append(")row, ").Append(entity.ArchivedAtValue).AppendLine("));");
+        }
+    }
+
+    // Registers with ConventionRegistry.DeclareUnsetStamps a fill that writes the unset instant into each declared stamp's
+    // backing field still holding null: what Entity<TId>'s constructor runs, so a stamp no save has written is never null.
+    private static void DeclareUnsetStamps(StringBuilder source, Candidate entity, int index)
+    {
+        if (entity.UnsetStamps.Count == 0)
+        {
+            return;
+        }
+
+        var n = index.ToString(CultureInfo.InvariantCulture);
+        source.Append("        global::Rask.Data.ConventionRegistry.DeclareUnsetStamps(typeof(").Append(entity.FullyQualifiedName)
+            .AppendLine("), static (row, unset) =>");
+        source.AppendLine("        {");
+        foreach (var stamp in entity.UnsetStamps)
+        {
+            source.Append("            __Stamp").Append(n).Append('_').Append(stamp.Name).Append("((").Append(stamp.Owner)
+                .Append(")row) ??= ").Append(stamp.Value).AppendLine(";");
+        }
+
+        source.AppendLine("        });");
+    }
+
+    private static void AppendStampFields(StringBuilder source, Candidate entity, int index)
+    {
+        var n = index.ToString(CultureInfo.InvariantCulture);
+        foreach (var stamp in entity.UnsetStamps)
+        {
+            source.AppendLine();
+            source.Append("    [global::System.Runtime.CompilerServices.UnsafeAccessor(global::System.Runtime.CompilerServices.UnsafeAccessorKind.Field, Name = \"<")
+                .Append(stamp.Name).AppendLine(">k__BackingField\")]");
+            source.Append("    private static extern ref ").Append(stamp.Type).Append(" __Stamp").Append(n).Append('_').Append(stamp.Name)
+                .Append('(').Append(stamp.Owner).AppendLine(" row);");
         }
     }
 
@@ -816,6 +960,8 @@ public sealed partial class ModelRegistryGenerator : IIncrementalGenerator
             // Value objects become complex properties: part of the row, not a joined table.
             var paths = entity.ValueObjects.Where(p => !p.Types.Any(idTypes.Contains)).ToList();
             EmitComplexProperties(source, Local(entity), paths, depth: 0, indent: "        ");
+            EmitUniques(source, Local(entity), entity.Uniques);
+            EmitExclusives(source, Local(entity), entity.Exclusives);
         }
 
         source.AppendLine("    }");
@@ -855,7 +1001,7 @@ public sealed partial class ModelRegistryGenerator : IIncrementalGenerator
                 .ToList();
 
             // A one-value type IS its value's column wherever it is held: a converted scalar. On the entity itself
-            // it is named after the property, so an index can name it — `HasIndex(c => c.Email).IsUnique("…")`.
+            // it is named after the property, so an index can name it — `HasIndex(c => c.Email)`.
             // Inside another value object it keeps the column the complex mapping gave it — `Price_Currency` — so
             // nothing migrates; and a scalar binds to the constructor of the value object that holds it, which a
             // complex property cannot.
@@ -904,8 +1050,12 @@ public sealed partial class ModelRegistryGenerator : IIncrementalGenerator
             source.Append("global::Rask.Data.ValueObjectColumn.Held(");
         }
 
+        // A stamp or an ArchivedAt the class keeps to itself is out of a lambda's reach: named, as EF Core finds it.
+        var column = self.ByName
+            ? ".Property<" + self.Types[0] + ">(\"" + property + "\")"
+            : ".Property(x => x." + property + ")";
         source.Append("global::Rask.Data.ValueObjectColumn.Map(").Append(receiver)
-            .Append(".Property(x => x.").Append(property).Append("), (").Append(self.Types[0])
+            .Append(column).Append(", (").Append(self.Types[0])
             .Append(" v) => v.").Append(held).Append(self.Facets is { } facets ? ", " + facets : "").Append(')');
 
         if (self.ColumnPrefix is { } prefix)
@@ -1115,7 +1265,8 @@ public sealed partial class ModelRegistryGenerator : IIncrementalGenerator
         string? SingleValue,
         string? ColumnPrefix = null,
         string? Facets = null,
-        bool DateRange = false);
+        bool DateRange = false,
+        bool ByName = false);
 
     // A value object declared from Text or Number states its column's facets in its generated half; one compiled
     // into a referenced assembly has them only if that assembly ran this generator.
@@ -1205,8 +1356,16 @@ public sealed partial class ModelRegistryGenerator : IIncrementalGenerator
         EquatableArray<ReferenceValue> ReferenceValues,
         EquatableArray<string> Secrets,
         EquatableArray<string> HashedValues,
+        EquatableArray<UniqueSpec> Uniques,
         EquatableArray<InitializerSpec> Initializers,
+        EquatableArray<ExclusiveSpec> Exclusives,
         string? ArchivedAtOwner,
         bool ArchivedAtByField,
-        string? ArchivedAtType);
+        string? ArchivedAtType,
+        string? ArchivedAtValue,
+        EquatableArray<UnsetStamp> UnsetStamps);
+
+    // A stamp a new entity starts at StampColumn.Unset: the class that declares it, its name, its type (as the backing
+    // field's, nullable) and the Unset instant as that type.
+    private sealed record UnsetStamp(string Owner, string Name, string Type, string Value);
 }

@@ -6,7 +6,7 @@ using Rask.Core.Routing;
 
 namespace Rask.Core.Tests.Routing;
 
-using static Rask.Core.Tests.Markup;
+using static Rask.Markup;
 
 public partial class PageBinderTests
 {

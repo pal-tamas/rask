@@ -4,7 +4,7 @@ using Rask.Core.Forms;
 
 namespace Rask.Core.Tests.Forms;
 
-using static Rask.Core.Tests.Markup;
+using static Rask.Markup;
 
 // A part of a model that may be left wholly empty: nothing under it has to be filled, and the rule its fields'
 // type carries is asked only about a value that was filled in. It is said of the PROPERTY that holds the part,
@@ -43,13 +43,13 @@ public partial class RequiredFieldTests
         var twoDownWhereItMayBeAbsent = RaskValidation.IsRequired(model, "Billing.Front.Number");
         var optionalInsideWhatMustBeThere = RaskValidation.IsRequired(model, "Shipping.Back.Number");
         var throughARow = RaskValidation.IsRequired(model, "Stops[1].Back.Number");
-        var attributedUnderOne = RaskValidation.IsRequired(model, "Billing.City");
+        var registeredUnderOne = RaskValidation.IsRequired(model, "Billing.City");
 
         Assert.True(twoDownWhereItMustBeThere);
         Assert.False(twoDownWhereItMayBeAbsent);
         Assert.False(optionalInsideWhatMustBeThere);
         Assert.False(throughARow);
-        Assert.False(attributedUnderOne);
+        Assert.False(registeredUnderOne);
     }
 
     [Fact]
@@ -79,7 +79,7 @@ public partial class RequiredFieldTests
     {
         var order = new Order { Billing = new Address() };
 
-        var html = Page.Render(() => Div[
+        var html = Rendered.Render(() => Div[
             Input.Bind(() => order.Shipping.Street).Id("ship"),
             Input.Bind(() => order.Billing!.Street).Id("bill"),
             Textarea.Bind(() => order.Billing!.Street).Id("bill-text"),
@@ -151,7 +151,7 @@ public partial class RequiredFieldTests
 
         public string Street { get; set; } = "";
 
-        [System.ComponentModel.DataAnnotations.Required] public string City { get; set; } = "";
+        public string City { get; set; } = "";
 
         public bool? Lit { get; set; }
 
@@ -159,7 +159,7 @@ public partial class RequiredFieldTests
 
         public Door? Back { get; set; } = new();
 
-        internal static bool IsRequired(string property) => property == nameof(Street);
+        internal static bool IsRequired(string property) => property is nameof(Street) or nameof(City);
 
         internal static bool IsOptional(string property) => property == nameof(Back);
 

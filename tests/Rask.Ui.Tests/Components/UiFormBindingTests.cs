@@ -1,6 +1,6 @@
 namespace Rask.UiTests.Components;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     Every control in the kit's Data input category is an <c>IFormControl&lt;T&gt;</c>, so every one

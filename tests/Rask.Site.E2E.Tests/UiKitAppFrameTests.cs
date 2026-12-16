@@ -6,9 +6,9 @@ using static Microsoft.Playwright.Assertions;
 namespace Rask.Site.E2E.Tests;
 
 /// <summary>
-///     <c>Ui.AppFrame</c> in a browser (#1296): the app frame page frames its demo app, the menu lights the list beneath a
-///     record, the trail leads back to the list as it was left, and a phone slides the menu in and keeps two steps — a
-///     journey on a desktop and one on a phone.
+///     The app layout recipe in a browser: the page frames its demo app laid out of Flux's parts, a record's own
+///     breadcrumbs lead back to its list as it was left, the profile menu's sign-out is one press with no question, and a
+///     phone slides the menu in from the header — a journey on a desktop and one on a phone.
 /// </summary>
 public sealed partial class UiKitAppFrameTests(WasmExampleAppFixture app, PlaywrightFixture pw)
     : SharedSmokeTests(pw)
@@ -20,11 +20,11 @@ public sealed partial class UiKitAppFrameTests(WasmExampleAppFixture app, Playwr
     protected override string ServerLog => app.ServerLog;
 
     [Fact]
-    public Task On_a_desktop_the_demo_app_counts_its_work_keeps_a_records_list_lit_leads_back_to_it_and_asks_before_signing_out() => RunAsync(async () =>
+    public Task On_a_desktop_the_demo_app_leads_back_to_a_list_as_it_was_left_and_signs_out_in_one_press() => RunAsync(async () =>
     {
-        await StepAsync("the app frame page frames its demo app, drawn whole", async () =>
+        await StepAsync("the app layout page frames its demo app, drawn whole", async () =>
         {
-            await OpenUiPageAsync("app-frame", "App frame");
+            await OpenUiPageAsync("app-frame", "App layout");
             var example = Page.Locator("[data-testid='ui-app-frame']");
             await example.ScrollIntoViewIfNeededAsync();
 
@@ -40,7 +40,7 @@ public sealed partial class UiKitAppFrameTests(WasmExampleAppFixture app, Playwr
         await Page.GotoAsync($"{BaseUrl}/demo/app-frame/");
         await WaitForInteractiveAsync();
 
-        await StepAsync("a record keeps its list lit and the trail goes back to the list as it was left", async () =>
+        await StepAsync("a record's own breadcrumbs go back to the list as it was left", async () =>
         {
             await Page.Locator("[data-ui-sidebar-nav] a", new() { HasText = "Drivers" }).ClickAsync();
             await Page.GetByRole(AriaRole.Tab, new() { Name = "Active" }).ClickAsync();
@@ -48,9 +48,8 @@ public sealed partial class UiKitAppFrameTests(WasmExampleAppFixture app, Playwr
 
             await Page.Locator("[data-testid='af-driver-ada']").ClickAsync();
 
-            var trail = Page.Locator("[data-ui-header] [data-ui-breadcrumbs-item]");
+            var trail = Page.Locator("[data-ui-main] [data-ui-breadcrumbs-item]");
             await Expect(trail.Last).ToHaveTextAsync("Ada Lovelace", new() { Timeout = 15_000 });
-            await Expect(Page.Locator("[data-ui-sidebar-nav] [aria-current='page']").First).ToHaveTextAsync("Drivers");
             await trail.Nth(1).GetByRole(AriaRole.Link, new() { Name = "Drivers" }).ClickAsync();
             await Expect(Page).ToHaveURLAsync(ActiveDrivers(), new() { Timeout = 15_000 });
             await Expect(Page.GetByRole(AriaRole.Tab, new() { Name = "Active" })).ToHaveAttributeAsync("aria-selected", "true");
@@ -67,35 +66,34 @@ public sealed partial class UiKitAppFrameTests(WasmExampleAppFixture app, Playwr
             await Expect(Page.GetByRole(AriaRole.Tab, new() { Name = "Active" })).ToHaveAttributeAsync("aria-selected", "true");
         });
 
-        // Last: the question is left open, and nothing after it needs the page.
-        await StepAsync("the sign-out row asks before it goes", async () =>
+        await StepAsync("the profile menu signs out in one press, asking nothing", async () =>
         {
             await Page.Locator("[data-ui-sidebar-profile]").ClickAsync();
 
             await Page.GetByRole(AriaRole.Menuitem, new() { Name = "Sign out" }).ClickAsync();
 
-            var dialog = Page.GetByRole(AriaRole.Dialog);
-            await Expect(dialog).ToContainTextAsync("Are you sure you want to sign out?", new() { Timeout = 15_000 });
-            await Expect(Page).ToHaveURLAsync(ActiveDrivers());
+            // The demo keeps no accounts: its sign-out goes back to the page the demo is on, with no dialog first.
+            await Expect(Page).ToHaveURLAsync(new Regex("/ui/app-frame/?$"), new() { Timeout = 15_000 });
+            await Expect(Page.GetByRole(AriaRole.Dialog)).ToHaveCountAsync(0);
         });
     });
 
     [Fact]
-    public Task On_a_phone_the_trail_names_a_rows_group_keeps_two_steps_the_header_slides_the_menu_in_and_the_bell_fits() => RunAsync(async () =>
+    public Task On_a_phone_a_page_names_its_group_in_its_breadcrumbs_and_the_header_slides_the_menu_in() => RunAsync(async () =>
     {
         await Page.SetViewportSizeAsync(390, 844);
         await Page.GotoAsync($"{BaseUrl}/demo/app-frame/vehicles/");
         await WaitForInteractiveAsync();
-        var trail = Page.Locator("[data-ui-header] [data-ui-breadcrumbs-item]");
+        var trail = Page.Locator("[data-ui-main] [data-ui-breadcrumbs-item]");
 
-        await StepAsync("a row in a group names the group in the trail", async () =>
+        await StepAsync("a row in a group names the group in the page's breadcrumbs", async () =>
         {
             await Expect(trail).ToHaveCountAsync(3, new() { Timeout = 15_000 });
             await Expect(trail.Nth(1)).ToHaveTextAsync("Fleet");
             await Expect(trail.Nth(2)).ToHaveTextAsync("Vehicles");
         });
 
-        await StepAsync("the header slides the menu in and the trail keeps its last two steps", async () =>
+        await StepAsync("the header slides the menu in", async () =>
         {
             var sidebar = Page.Locator("[data-ui-sidebar]");
             await Expect(sidebar).Not.ToBeInViewportAsync(new() { Timeout = 15_000 });
@@ -103,9 +101,6 @@ public sealed partial class UiKitAppFrameTests(WasmExampleAppFixture app, Playwr
             await Page.Locator("[data-ui-header] [data-ui-sidebar-toggle]").ClickAsync();
 
             await Expect(sidebar).ToBeInViewportAsync(new() { Timeout = 15_000 });
-            await Expect(trail.Nth(0)).ToBeHiddenAsync();
-            await Expect(trail.Nth(1)).ToBeVisibleAsync();
-            await Expect(trail.Nth(2)).ToBeVisibleAsync();
         });
     });
 

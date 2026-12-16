@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.Data;
 using System.Diagnostics.CodeAnalysis;
 using System.Linq.Expressions;
+using System.Reflection;
 using System.Runtime.CompilerServices;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
@@ -257,16 +258,39 @@ internal sealed class BulkInsertPlan
 
         var target = Writable(typed, property);
 
+        // A get-only auto-property's backing field is readonly, which no expression assigns: it is set as EF Core sets it.
+        if (target.Member is FieldInfo { IsInitOnly: true } readOnly)
+        {
+            return readOnly.SetValue;
+        }
+
         return Expression.Lambda<Action<object, object?>>(
             Expression.Assign(target, Expression.Convert(value, property.ClrType)), entity, value).Compile();
     }
 
-    // The member a setter writes: EF's backing field when it maps one, which reaches a setter that is not public.
-    private static MemberExpression Writable(Expression typed, IProperty property) =>
-        property.FieldInfo is { } field
-            ? Expression.Field(typed, field)
-            : Expression.Property(typed, property.PropertyInfo
-                ?? throw Unsupported($"{property.Name} has neither a backing field nor a property to write."));
+    // The member a setter writes: EF's backing field when it maps one, which reaches a setter that is not public — or,
+    // for a get-only stamp EF holds without its field (`public Moment CreatedAt { get; }`), the compiler's backing field.
+    private static MemberExpression Writable(Expression typed, IProperty property)
+    {
+        if (property.FieldInfo is { } field)
+        {
+            return Expression.Field(typed, field);
+        }
+
+        var info = property.PropertyInfo
+                   ?? throw Unsupported($"{property.Name} has neither a backing field nor a property to write.");
+        if (info.CanWrite)
+        {
+            return Expression.Property(typed, info);
+        }
+
+#pragma warning disable S3011 // the compiler's backing field of a get-only stamp is the one door there is
+        var backing = property.DeclaringType.ClrType.GetField($"<{property.Name}>k__BackingField", BindingFlags.Instance | BindingFlags.NonPublic);
+#pragma warning restore S3011
+        return backing is not null
+            ? Expression.Field(typed, backing)
+            : throw Unsupported($"{property.Name} is read-only and has no backing field to write.");
+    }
 
     private static Func<object, object?> BuildGetter<TEntity>(IProperty property)
         where TEntity : class

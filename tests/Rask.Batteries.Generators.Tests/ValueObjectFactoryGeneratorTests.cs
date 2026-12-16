@@ -191,7 +191,7 @@ public class ValueObjectFactoryGeneratorTests
 
         var generated = run.RunResult.Results.SelectMany(static r => r.GeneratedSources)
             .Select(static g => CSharpSyntaxTree.ParseText(g.SourceText, new CSharpParseOptions(LanguageVersion.Latest), path: g.HintName));
-        var warnings = run.Compilation.AddSyntaxTrees(generated).GetDiagnostics()
+        var warnings = run.Compilation.AddSyntaxTrees(generated).GetDiagnostics(TestContext.Current.CancellationToken)
             .Where(static d => d.Id is "CS0108" or "CS0109" or "CS0114" or "CS0121" or "CS8197")
             .Select(static d => d.ToString())
             .ToList();
@@ -336,9 +336,9 @@ public class ValueObjectFactoryGeneratorTests
     }
 
     [Theory]
-    [InlineData("DriverName", "__Facets => global::Rask.Core.Forms.StatedRules.Facets(typeof(DriverName), \"Value\", new(MaxLength: 1000));")]
-    [InlineData("ChipCode", "__Facets => global::Rask.Core.Forms.StatedRules.Facets(typeof(ChipCode), \"Value\", new(MaxLength: 1000));")]
-    [InlineData("Litres", "__Facets => global::Rask.Core.Forms.StatedRules.Facets(typeof(Litres), \"Value\", new(Scale: 2));")]
+    [InlineData("DriverName", "__Facets => new(MaxLength: 1000);")]
+    [InlineData("ChipCode", "__Facets => new(MaxLength: 1000);")]
+    [InlineData("Litres", "__Facets => new(Scale: 2);")]
     public void The_column_facets_are_read_from_the_base_arguments_constants_included(string name, string facets)
     {
         var run = Run(ValueObjects);
@@ -576,6 +576,54 @@ public class ValueObjectFactoryGeneratorTests
         var none = diagnostics;
 
         Assert.Empty(none);
+    }
+
+    [Theory]
+    [InlineData("public static Moment At() => new Moment(System.DateTime.UtcNow);")]
+    [InlineData("public static Day On() => new(new System.DateOnly(2026, 1, 1));")]
+    [InlineData("public static Moment Later(Moment m) => m with { };")]
+    public async Task Rasks_own_Moment_and_Day_are_made_with_new_and_told_nothing(string elsewhere)
+    {
+        var diagnostics = await ModelStateAnalyzerHarness.RunAsync(
+            new ValueObjectCreationAnalyzer(), Plate.Replace("ELSEWHERE", elsewhere, StringComparison.Ordinal));
+
+        var none = diagnostics;
+
+        Assert.Empty(none);
+    }
+
+    [Fact]
+    public async Task A_moment_of_the_apps_own_made_with_new_is_still_RASK127()
+    {
+        var source = Plate.Replace("ELSEWHERE", "public static Fuelled Make() => new Fuelled(System.DateTime.UtcNow);", StringComparison.Ordinal)
+            + "\npublic sealed partial record Fuelled(System.DateTime Value) : Moment(Value, NotAfterNow: true);\n";
+
+        var diagnostics = await ModelStateAnalyzerHarness.RunAsync(new ValueObjectCreationAnalyzer(), source);
+
+        Assert.Equal("RASK127", Assert.Single(diagnostics).Id);
+    }
+
+    [Fact]
+    public async Task An_entitys_getter_that_is_a_new_is_read_by_a_query_and_not_RASK127_but_its_method_is()
+    {
+        var diagnostics = await ModelStateAnalyzerHarness.RunAsync(
+            new ValueObjectCreationAnalyzer(),
+            Plate.Replace("ELSEWHERE", "", StringComparison.Ordinal) + """
+                public sealed class Car : Aggregate<System.Guid>
+                {
+                    private Car() { }
+                    public string Code { get; private set; } = "";
+                    public Plate Shown => new(Code);
+                    public Plate Made() => new(Code);
+                }
+                """);
+
+        var diagnostic = Assert.Single(diagnostics);
+
+        Assert.Equal("RASK127", diagnostic.Id);
+        var line = diagnostic.Location.SourceTree!.GetText(TestContext.Current.CancellationToken)
+            .Lines[diagnostic.Location.GetLineSpan().StartLinePosition.Line].ToString();
+        Assert.Contains("Made()", line, StringComparison.Ordinal);
     }
 
     // ---- RASK128 ----

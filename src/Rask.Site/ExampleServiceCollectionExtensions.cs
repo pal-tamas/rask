@@ -27,7 +27,6 @@ public static class ExampleServiceCollectionExtensions
         // clock live and the commit's time while the publish prerenders (the pickers' "today" reads this one too). Its timers
         // are the system's. A test hands the demo a clock it advances itself, rather than sleeping through the delays (#1067).
         services.TryAddSingleton(Clock.TimeProvider);
-        services.AddSingleton<IBannedWordService, BannedWordService>();
 
         // Toggleable demo auth for the User-gating showcase (/user). Registered as the concrete
         // type (so the demo can sign in/out) and as IUserProvider (so injected consumers resolve it).
@@ -39,9 +38,10 @@ public static class ExampleServiceCollectionExtensions
         services.AddScoped<DemoUserProvider>();
         services.AddScoped<IUserProvider>(sp => sp.GetRequiredService<DemoUserProvider>());
 
-        // The query showcase's parcels (docs/query.md), scoped so each live session ships its own; one
-        // host-agnostic AddRaskCqrs call registers the source-generated handlers on both hosts.
-        services.AddScoped<ParcelStore>();
+        // The query showcase's parcels (docs/query.md) are not registered here: ParcelStore is the site's own class, asked
+        // for by QueryParcelsDemo's constructor, so the build registers it (scoped, each live session ships its own —
+        // docs/getting-started.md#app-services). One host-agnostic AddRaskCqrs call registers the source-generated
+        // handlers on both hosts.
         services.AddRaskCqrs();
 
         // The Todos screen's persistence seam. Transient — a fresh seeded in-memory store per page, so

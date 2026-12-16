@@ -6,6 +6,8 @@ namespace Rask.Data.Tests;
 // concurrency version — and it raises a domain event when renamed.
 public sealed class Widget : Aggregate<Guid>
 {
+    // Declared as an app declares them: Rask starts them at Unset, so a suite that saves a widget through a context
+    // without Rask's interceptors writes that instant, never NULL.
     public global::Rask.Values.Moment CreatedAt { get; }
     public global::Rask.Values.Moment UpdatedAt { get; }
 

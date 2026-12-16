@@ -1,8 +1,8 @@
-using System.ComponentModel.DataAnnotations;
 using Rask.Core;
 using Rask.Core.Forms;
 using Rask.Core.Routing;
-using Page = Rask.Testing.Page;
+using Rask.Values;
+using Rendered = Rask.Testing.Rendered;
 
 namespace Rask.UiTests.Components;
 
@@ -37,18 +37,30 @@ public sealed partial class OperationFormStartingPage : Component
             ]]
         ];
 
-    /// <summary>The form's model: a tank's pistols as rows.</summary>
-    public sealed class TankInput
+    /// <summary>The form's model: a tank's pistols as rows, each of which must say its number.</summary>
+    public sealed class TankInput : IRules
     {
         /// <summary>The rows.</summary>
         public List<PistolRow> Pistols { get; set; } = [];
+
+        /// <inheritdoc />
+        public async IAsyncEnumerable<Problem> Rules()
+        {
+            for (var i = 0; i < Pistols.Count; i++)
+            {
+                if (string.IsNullOrWhiteSpace(Pistols[i].Number))
+                {
+                    var at = i;
+                    yield return Problem.At(() => Pistols[at].Number, "A pistol needs its number.");
+                }
+            }
+        }
     }
 
     /// <summary>One pistol.</summary>
     public sealed class PistolRow
     {
         /// <summary>The pistol's number on the pump.</summary>
-        [Required(ErrorMessage = "A pistol needs its number.")]
         public string? Number { get; set; }
     }
 }
@@ -60,7 +72,7 @@ public sealed class UiOperationFormStartingTests
     [Fact]
     public void A_factorys_form_opens_with_its_starting_row_and_nothing_marked_changed()
     {
-        var page = Page.Visit("/ui-operation-form/starting");
+        var page = Rendered.Visit("/ui-operation-form/starting");
 
         var rows = page.FindAll("input.number").Count;
         var form = page.Find("form");
@@ -73,7 +85,7 @@ public sealed class UiOperationFormStartingTests
     [Fact]
     public async Task The_starting_row_is_saved_with_what_the_reader_typed_into_it()
     {
-        var page = Page.Visit("/ui-operation-form/starting");
+        var page = Rendered.Visit("/ui-operation-form/starting");
 
         await page.On("#number-0").Change("1");
         await page.On("form").Submit();

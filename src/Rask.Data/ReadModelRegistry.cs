@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Diagnostics.CodeAnalysis;
+using System.Reflection;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -177,7 +178,20 @@ public static class ReadModelRegistry
             MapValueCollection(builder, collection, write, store);
         }
 
+        IgnoreGetters(builder, mapping.ReadType);
         MapAnnotationsAndFilters(builder, mapping, write, context);
+    }
+
+    // `public bool Counts => …` on the face is no column: a query reads its body (QueriedGetters). EF Core maps no scalar
+    // without a setter, but a value object's record it would take for a complex property of its own.
+    private static void IgnoreGetters(
+        EntityTypeBuilder builder, [DynamicallyAccessedMembers(DataTrimming.Entity)] Type read)
+    {
+        foreach (var getter in read.GetProperties(BindingFlags.Instance | BindingFlags.Public)
+                     .Where(static p => p.SetMethod is null && p.GetIndexParameters().Length == 0))
+        {
+            builder.Ignore(getter.Name);
+        }
     }
 
     // One column each, so they are mapped the same way the write side maps them rather than as a property per element.

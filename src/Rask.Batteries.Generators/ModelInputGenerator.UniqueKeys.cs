@@ -9,7 +9,8 @@ using Rask.Generators.Shared;
 
 namespace Rask.Batteries.Generators;
 
-// The unique keys `X.CreateOrUpdate(key…, create, update)` and `X.FindOrCreate(key…, create)` find by: each `b.HasIndex(…).IsUnique(…)` of the aggregate's own
+// The unique keys `X.CreateOrUpdate(key…, create, update)` and `X.FindOrCreate(key…, create)` find by: each property
+// holding a value object that says Unique<…>, and each `b.HasIndex(…).IsUnique(…)` of the aggregate's own
 // static Configure whose columns are properties the generated code can name — the tenant's column aside, which the ambient
 // tenant pins.
 public sealed partial class ModelInputGenerator
@@ -29,23 +30,25 @@ public sealed partial class ModelInputGenerator
     /// </summary>
     private static IEnumerable<UniqueKey> UniqueKeysOf(INamedTypeSymbol symbol, Compilation compilation, CancellationToken cancellationToken)
     {
-        var keys = new List<List<KeyColumn>>();
-        foreach (var columns in DeclaredUniqueColumns(symbol, compilation, cancellationToken))
+        var keys = new List<(List<KeyColumn> Columns, string? Rows)>();
+        foreach (var (columns, rows) in DeclaredUniqueColumns(symbol, compilation, cancellationToken)
+                     .Select(static c => (c, (string?)null))
+                     .Concat(UniqueValueColumns(symbol)))
         {
             if (KeyColumns(symbol, columns) is { Count: > 0 } key &&
-                !keys.Exists(k => k.Select(static c => c.Property).SequenceEqual(key.Select(static c => c.Property), StringComparer.Ordinal)))
+                !keys.Exists(k => k.Columns.Select(static c => c.Property).SequenceEqual(key.Select(static c => c.Property), StringComparer.Ordinal)))
             {
-                keys.Add(key);
+                keys.Add((key, rows));
             }
         }
 
-        foreach (var group in keys.GroupBy(static k => string.Join(",", k.Select(static c => c.Type)), StringComparer.Ordinal))
+        foreach (var group in keys.GroupBy(static k => string.Join(",", k.Columns.Select(static c => c.Type)), StringComparer.Ordinal))
         {
             var clash = group.Count() > 1;
-            foreach (var key in group)
+            foreach (var (key, rows) in group)
             {
                 var by = clash ? "By" + string.Concat(key.Select(static c => c.Property)) : "";
-                yield return new UniqueKey(by, new EquatableArray<KeyColumn>(key));
+                yield return new UniqueKey(by, new EquatableArray<KeyColumn>(key), rows);
             }
         }
     }
@@ -75,6 +78,40 @@ public sealed partial class ModelInputGenerator
                 }
 
                 yield return columns;
+            }
+        }
+    }
+
+    // Each unique property — a value object saying Unique<…>: the value first, then each aggregate
+    // the type names by the member that refers to it — the tenant aside, which the ambient tenant pins — and the value's
+    // UniqueWhen condition as the code that reads it. A key the type cannot say (RASK323, RASK327) is left out.
+    private static IEnumerable<(List<string> Columns, string? Rows)> UniqueValueColumns(INamedTypeSymbol symbol)
+    {
+        foreach (var property in GeneratedModelShape.Properties(symbol).Where(static p => !p.IsStatic && !p.IsIndexer))
+        {
+            if (UniqueShape.UseOf(property.Type) is not { } use ||
+                (use.When is { } over && !SymbolEqualityComparer.Default.Equals(over, symbol)))
+            {
+                continue;
+            }
+
+            var columns = new List<string> { property.Name };
+            var readable = true;
+            foreach (var part in use.Scope.Select(argument => UniqueShape.PartOf(symbol, argument)))
+            {
+                if (part.Kind == UniquePartKind.Aggregate && UniqueShape.KeysTo(symbol, part.Type!) is { Count: 1 } keys)
+                {
+                    columns.Add(keys[0]);
+                }
+                else if (part.Kind != UniquePartKind.Tenant)
+                {
+                    readable = false;
+                }
+            }
+
+            if (readable)
+            {
+                yield return (columns, use.When is null ? null : use.Declared.ToDisplayString(KeyTypeFormat) + ".When");
             }
         }
     }
@@ -197,9 +234,10 @@ public sealed partial class ModelInputGenerator
                 return null;
             }
 
-            var type = property.Type is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T } nullable
+            var held = property.Type;
+            var type = held is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T } nullable
                 ? nullable.TypeArguments[0]
-                : property.Type.WithNullableAnnotation(NullableAnnotation.NotAnnotated);
+                : held.WithNullableAnnotation(NullableAnnotation.NotAnnotated);
             if (!Comparable(type))
             {
                 return null;
@@ -244,8 +282,11 @@ public sealed partial class ModelInputGenerator
             : name;
     }
 
-    /// <summary>A unique key, and what its <c>CreateOrUpdate</c> and <c>FindOrCreate</c> are named after: <c>ByLabel</c>, or nothing.</summary>
-    private sealed record UniqueKey(string By, EquatableArray<KeyColumn> Columns);
+    /// <summary>
+    ///     A unique key, what its <c>CreateOrUpdate</c> and <c>FindOrCreate</c> are named after (<c>ByLabel</c>, or nothing), and
+    ///     the code reading the rows it holds among — a Unique's condition — or null for every row.
+    /// </summary>
+    private sealed record UniqueKey(string By, EquatableArray<KeyColumn> Columns, string? Rows = null);
 
     /// <summary>One column of a unique key: the property, its parameter, and the parameter's type.</summary>
     private sealed record KeyColumn(string Property, string Parameter, string Type, bool IsReference);

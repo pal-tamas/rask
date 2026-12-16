@@ -5,7 +5,7 @@ namespace Rask.Core.Authentication;
 
 /// <summary>
 ///     Turns one of the app's users into the principal the app issues when that user signs in — what a test's
-///     <c>Page.Visit(url).As(user)</c> signs in with.
+///     <c>Rendered.Visit(url).As(user)</c> signs in with.
 /// </summary>
 /// <remarks>
 ///     Machinery: the auth battery owns the user row, so it supplies this; an app does not implement it.

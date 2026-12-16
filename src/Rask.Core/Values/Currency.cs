@@ -84,7 +84,7 @@ public sealed partial record Currency : IParsable<Currency>
     /// <param name="culture">The language; the visitor's (<see cref="RaskCulture.Current" />) when none is given.</param>
     /// <returns>The name.</returns>
     public string DisplayName(CultureInfo? culture = null) =>
-        CldrMoneyNames.For(culture ?? RaskCulture.Current).Currency(Code)?.Name ?? Code;
+        CldrData.For(culture ?? RaskCulture.Current).Currency(Code)?.Name ?? Code;
 
     /// <summary>
     ///     The sign <paramref name="culture" />'s language writes it with — its narrow one where it has one, as
@@ -94,7 +94,7 @@ public sealed partial record Currency : IParsable<Currency>
     /// <param name="culture">The language; the visitor's (<see cref="RaskCulture.Current" />) when none is given.</param>
     /// <returns>The sign.</returns>
     public string Symbol(CultureInfo? culture = null) =>
-        CldrMoneyNames.For(culture ?? RaskCulture.Current).Currency(Code)?.Symbol ?? Code;
+        CldrData.For(culture ?? RaskCulture.Current).Currency(Code)?.Symbol ?? Code;
 
     /// <summary>Two currencies are one when their codes are.</summary>
     /// <param name="other">The other currency.</param>

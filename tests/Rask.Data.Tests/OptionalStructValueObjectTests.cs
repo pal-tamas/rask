@@ -37,7 +37,7 @@ public sealed partial class Offer : Aggregate<int>
     {
         builder.ToTable("Offers");
         builder.Property(o => o.Code).HasMaxLength(16);
-        builder.HasIndex(o => o.Code).IsUnique(CodeTaken);
+        builder.HasIndex(o => o.Code).IsUnique().HasAnnotation(UniqueViolation.MessageAnnotation, CodeTaken);
     }
 
     public new void Delete() => base.Delete();

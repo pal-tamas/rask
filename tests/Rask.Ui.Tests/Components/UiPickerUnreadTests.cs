@@ -1,11 +1,11 @@
-using System.ComponentModel.DataAnnotations;
 using System.Globalization;
+using Rask.Core.Forms;
 using Rask.Testing;
 using Rask.UiTests.Flux;
 
 namespace Rask.UiTests.Components;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     A typed date or time picker left with parts that make no value: half filled it says "enter a valid
@@ -24,7 +24,7 @@ public partial class UiPickerUnreadTests
 
     private static readonly DateOnly Today = new(2026, 1, 15);
 
-    private static Page Booking(Trip trip, Action? saved = null) => Acting.Render(() =>
+    private static Rendered Booking(Trip trip, Action? saved = null) => Acting.Render(() =>
         Form.Model(trip).OnSubmit(_ => saved?.Invoke())[
             Ui.DatePicker.Bind(() => trip.Leaves).Type(Ui.DatePickerType.Input).Locale("en-US").On(Today).Label("Leaves").Id("leaves"),
             Ui.TimePicker.Bind(() => trip.At).Type(Ui.TimePickerType.Input).Locale("en-US").Label("At").Id("at")
@@ -79,7 +79,7 @@ public partial class UiPickerUnreadTests
 
         Assert.Null(trip.Leaves);
         Assert.Null(trip.At);
-        Assert.Equal("The Leaves field is required.", page.TextOf("#leaves-error"));
+        Assert.Equal("This field is required.", page.TextOf("#leaves-error"));
         Assert.Equal("", page.TextOf("#at-error"));
         Assert.Equal(0, saves);
     }
@@ -125,7 +125,7 @@ public partial class UiPickerUnreadTests
     public async Task A_live_picker_says_it_as_the_parts_are_left()
     {
         var trip = new Trip { Leaves = new DateOnly(2026, 3, 15) };
-        var page = Page.Render(() => Form.Model(trip)[
+        var page = Rendered.Render(() => Form.Model(trip)[
             Ui.DatePicker.Bind(() => trip.Leaves).Live().Type(Ui.DatePickerType.Input).Locale("en-US").On(Today).Label("Leaves").Id("leaves")]);
 
         await page.On("#leaves " + Whole).Raise("change", HalfDate);
@@ -151,7 +151,7 @@ public partial class UiPickerUnreadTests
 
         Assert.Null(trip.Leaves);
         Assert.Null(trip.At);
-        Assert.Equal("The Leaves field is required.", page.TextOf("#leaves-error"));
+        Assert.Equal("This field is required.", page.TextOf("#leaves-error"));
         Assert.Equal("", page.TextOf("#at-error"));
         Assert.Equal(0, saves);
     }
@@ -177,7 +177,7 @@ public partial class UiPickerUnreadTests
     public async Task The_clear_button_of_a_live_picker_writes_the_model_at_once()
     {
         var trip = new Trip { Leaves = new DateOnly(2026, 3, 15) };
-        var page = Page.Render(() => Form.Model(trip)[
+        var page = Rendered.Render(() => Form.Model(trip)[
             Ui.DatePicker.Bind(() => trip.Leaves).Type(Ui.DatePickerType.Button).Live().Clearable().Locale("en-US").On(Today).Label("Leaves").Id("leaves")]);
 
         await page.On("[aria-label=\"Clear\"]").Click();
@@ -224,16 +224,18 @@ public partial class UiPickerUnreadTests
     public async Task A_controlled_picker_hears_nothing_of_parts_left_half_filled()
     {
         var heard = new List<DateOnly>();
-        var page = Page.Render(() => Ui.DatePicker.Value(Today).OnChange(heard.Add).Type(Ui.DatePickerType.Input).Locale("en-US").On(Today));
+        var page = Rendered.Render(() => Ui.DatePicker.Value(Today).OnChange(heard.Add).Type(Ui.DatePickerType.Input).Locale("en-US").On(Today));
 
         await page.On(Whole).Raise("change", HalfDate);
 
         Assert.Empty(heard);
     }
 
+    // What a generated model registers: the day it leaves must be given, and its stay is required by its type.
     private sealed class Trip
     {
-        [Required]
+        static Trip() => RaskValidation.RegisterRequiredFields(typeof(Trip), static name => name is nameof(Leaves) or nameof(Stay));
+
         public DateOnly? Leaves { get; set; }
 
         public TimeOnly? At { get; set; }

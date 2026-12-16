@@ -1,8 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!--
-    Page.Visit against a real app: this project references Rask.Testing.Fixture.App the way a scaffolded
-    <Name>.Tests references its app, and Page.Visit boots that app's own Program.cs. Kept apart from
+    Rendered.Visit against a real app: this project references Rask.Testing.Fixture.App the way a scaffolded
+    <Name>.Tests references its app, and Rendered.Visit boots that app's own Program.cs. Kept apart from
     Rask.Testing.Tests, whose visits run with no app at all.
   -->
   <PropertyGroup>

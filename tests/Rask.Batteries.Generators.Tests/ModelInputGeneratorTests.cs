@@ -286,7 +286,7 @@ public class ModelInputGeneratorTests
 
         var bit = (int)(global::Rask.Data.TraitSet)registry.GetValue(null)!;
 
-        Assert.Equal(bit, global::Rask.Generators.Shared.AggregateShape.Archivable);
+        Assert.Equal(global::Rask.Generators.Shared.AggregateShape.Archivable, bit);
         Assert.False(System.Enum.IsDefined(typeof(global::Rask.Data.TraitSet), bit));
         Assert.All(System.Enum.GetValues<global::Rask.Data.TraitSet>(), t => Assert.Equal(0, (int)t & bit));
     }
@@ -428,7 +428,7 @@ public class ModelInputGeneratorTests
 
         Assert.Empty(run.GeneratedCompileErrors());
         Assert.Contains("Delete(global::System.Guid id", source, StringComparison.Ordinal);
-        Assert.Contains(".Delete<global::Shop.Invoice>(id!, null, static __x => __x.Delete(), db, cancellationToken);", source, StringComparison.Ordinal);
+        Assert.Contains(".Delete<global::Shop.Invoice>(id!, version, static __x => __x.Delete(), db, cancellationToken);", source, StringComparison.Ordinal);
     }
 
     [Theory]
@@ -651,7 +651,7 @@ public class ModelInputGeneratorTests
     }
 
     [Fact]
-    public void An_aggregate_that_declined_its_version_gets_an_update_that_compares_none()
+    public void An_aggregate_that_says_nothing_of_a_version_gets_an_update_that_compares_the_one_it_is_given()
     {
         var run = Run("""
             using System;
@@ -673,7 +673,7 @@ public class ModelInputGeneratorTests
 
         Assert.Empty(run.Diagnostics);
         Assert.Empty(run.GeneratedCompileErrors());
-        Assert.DoesNotContain("Version", source, StringComparison.Ordinal);
-        Assert.Contains(".Update<global::Shop.Depot>(id!, null, apply, db, cancellationToken);", source, StringComparison.Ordinal);
+        Assert.Contains("global::Rask.Values.RowVersion? version = null, ", source, StringComparison.Ordinal);
+        Assert.Contains(".Update<global::Shop.Depot>(id!, version, apply, db, cancellationToken);", source, StringComparison.Ordinal);
     }
 }

@@ -136,7 +136,7 @@ public sealed partial class OperationGenerator
 
         if (field is not null && DisplayedBy(value, aggregate) is { } display)
         {
-            field = field with { Naming = ValidationAttributeSource.Written(display) };
+            field = field with { Naming = DisplaySource.Written(display) };
         }
 
         if (field is { Rows: null, Values: false } && LockedRule(value, aggregate) is { } locked)
@@ -160,8 +160,8 @@ public sealed partial class OperationGenerator
     // The [Display] a value is named by: its own — the parameter's, or the property a default entry is made from — else
     // that of the aggregate's property of its name, which the entry writes (`VehicleId vehicle` → `Vehicle`).
     private static AttributeData? DisplayedBy(EntryValue value, INamedTypeSymbol aggregate) =>
-        ValidationAttributeSource.DisplayOf(value.Annotated)
-        ?? ValidationAttributeSource.DisplayOf(PropertyNamed(aggregate, Capitalised(value.Name)));
+        DisplaySource.DisplayOf(value.Annotated)
+        ?? DisplaySource.DisplayOf(PropertyNamed(aggregate, Capitalised(value.Name)));
 
     // A list of links as the ids each names: a field that holds a list of ids (a multiple select), filled from the links.
     private static FormField IdsFieldOf(EntryValue value, IdList ids) =>
@@ -663,11 +663,6 @@ public sealed partial class OperationGenerator
         if (shapes.Exists(static shape => shape.StartsWith(EndOf, StringComparison.Ordinal)))
         {
             AppendEndOf(s);
-        }
-
-        if (FieldShapeHints.UseWithin(shapes))
-        {
-            FieldShapeHints.AppendWithin(s);
         }
     }
 

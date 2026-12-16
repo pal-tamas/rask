@@ -30,7 +30,7 @@ public sealed class ClearsOnDeleteTests : IDisposable
         await Seed(database, CdCrane.At(berth));
 
         var refused = await Assert.ThrowsAsync<InUse>(
-            () => GeneratedModelWrites.Delete<CdBerth>(berth.Id, version: null, cancellationToken: Token));
+            () => GeneratedModelWrites.Delete<CdBerth>(berth.Id, version: null, static x => x.Delete(), cancellationToken: Token));
 
         Assert.Equal(SentenceOf<CdCrane>(database), Assert.Single(refused.Failures).Message);
         Assert.Contains("crane", Assert.Single(refused.Failures).Message, StringComparison.OrdinalIgnoreCase);
@@ -46,7 +46,7 @@ public sealed class ClearsOnDeleteTests : IDisposable
         var crane = await database.Context.Set<CdCrane>().SingleAsync(Token);
 
         var refused = await Assert.ThrowsAsync<InUse>(
-            () => GeneratedModelWrites.Delete<CdBerth>(berth.Id, version: null, database.Context, Token));
+            () => GeneratedModelWrites.Delete<CdBerth>(berth.Id, version: null, static x => x.Delete(), database.Context, Token));
 
         Assert.Equal(SentenceOf<CdCrane>(database), Assert.Single(refused.Failures).Message);
         Assert.Equal(berth.Id, database.Context.Entry(crane).Property("StandsAtId").CurrentValue);
@@ -61,7 +61,7 @@ public sealed class ClearsOnDeleteTests : IDisposable
         await Seed(database, CdDock.Of(berth));
 
         var refused = await Assert.ThrowsAsync<InUse>(
-            () => GeneratedModelWrites.Delete<CdBerth>(berth.Id, version: null, cancellationToken: Token));
+            () => GeneratedModelWrites.Delete<CdBerth>(berth.Id, version: null, static x => x.Delete(), cancellationToken: Token));
 
         Assert.Equal(SentenceOf<CdDock>(database), Assert.Single(refused.Failures).Message);
         Assert.Equal(1, await Count<CdBerth>(database));
@@ -77,7 +77,7 @@ public sealed class ClearsOnDeleteTests : IDisposable
         var bollard = await database.Context.Set<CdBollard>().SingleAsync(Token);
 
         var refused = await Assert.ThrowsAsync<InUse>(
-            () => GeneratedModelWrites.Delete<CdTug>(tug.Id, version: null, database.Context, Token));
+            () => GeneratedModelWrites.Delete<CdTug>(tug.Id, version: null, static x => x.Delete(), database.Context, Token));
 
         Assert.Equal(SentenceOf<CdBollard>(database), Assert.Single(refused.Failures).Message);
         Assert.Equal(tug.Lines.Single().Id, database.Context.Entry(bollard).Property("HoldsId").CurrentValue);
@@ -94,7 +94,7 @@ public sealed class ClearsOnDeleteTests : IDisposable
         await database.Context.Set<CdCleat>().SingleAsync(Token);
 
         var refused = await Assert.ThrowsAsync<InUse>(
-            () => GeneratedModelWrites.Delete<CdTug>(tug.Id, version: null, database.Context, Token));
+            () => GeneratedModelWrites.Delete<CdTug>(tug.Id, version: null, static x => x.Delete(), database.Context, Token));
 
         Assert.Equal(SentenceOf<CdCleat>(database), Assert.Single(refused.Failures).Message);
     }
@@ -108,7 +108,7 @@ public sealed class ClearsOnDeleteTests : IDisposable
         await Seed(database, CdBollard.Holding(tug.Lines.Single()));
 
         var refused = await Assert.ThrowsAsync<InUse>(
-            () => GeneratedModelWrites.Delete<CdTug>(tug.Id, version: null, cancellationToken: Token));
+            () => GeneratedModelWrites.Delete<CdTug>(tug.Id, version: null, static x => x.Delete(), cancellationToken: Token));
 
         Assert.Equal(SentenceOf<CdBollard>(database), Assert.Single(refused.Failures).Message);
         Assert.Equal(1, await Count<CdTug>(database));
@@ -125,14 +125,14 @@ public sealed class ClearsOnDeleteTests : IDisposable
         CdBarge.UpdatingAsked = 0;
         using var events = Events.Fake();
 
-        await GeneratedModelWrites.Delete<CdBerth>(berth.Id, version: null, cancellationToken: Token);
+        await GeneratedModelWrites.Delete<CdBerth>(berth.Id, version: null, static x => x.Delete(), cancellationToken: Token);
 
         database.Context.ChangeTracker.Clear();
         var barges = await database.Context.Set<CdBarge>().ToListAsync(Token);
         var lines = await database.Context.Set<CdTugLine>().ToListAsync(Token);
         Assert.Equal(0, await Count<CdBerth>(database));
         Assert.All(barges, b => Assert.Null(b.MooredAt));
-        Assert.All(barges, b => Assert.Equal(first.Version + 1, b.Version));
+        Assert.All(barges, b => Assert.Equal(new RowVersion(first.Version.Value + 1), b.Version));
         Assert.Equal(2, lines.Count);
         Assert.All(lines, l => Assert.Null(l.TiedTo));
         Assert.Equal(2, CdBarge.UpdatingAsked);
@@ -150,7 +150,7 @@ public sealed class ClearsOnDeleteTests : IDisposable
         var berth = await Seed(database, CdBerth.Named("north"));
         using var events = Events.Fake();
 
-        await GeneratedModelWrites.Delete<CdBerth>(berth.Id, version: null, cancellationToken: Token);
+        await GeneratedModelWrites.Delete<CdBerth>(berth.Id, version: null, static x => x.Delete(), cancellationToken: Token);
 
         Assert.Equal(0, await Count<CdBerth>(database));
         events.Raised<CdBargeUpdated>().None();
@@ -167,7 +167,7 @@ public sealed class ClearsOnDeleteTests : IDisposable
         using var events = Events.Fake();
 
         var refused = await Assert.ThrowsAsync<InUse>(
-            () => GeneratedModelWrites.Delete<CdBerth>(berth.Id, version: null, cancellationToken: Token));
+            () => GeneratedModelWrites.Delete<CdBerth>(berth.Id, version: null, static x => x.Delete(), cancellationToken: Token));
 
         database.Context.ChangeTracker.Clear();
         Assert.Equal(SentenceOf<CdCrane>(database), Assert.Single(refused.Failures).Message);
@@ -210,7 +210,7 @@ public sealed class ClearsOnDeleteTests : IDisposable
         using (TenantInFlight.Use(Acme))
         {
             refused = await Assert.ThrowsAsync<InUse>(
-                () => GeneratedModelWrites.Delete<CdHarbour>(harbour.Id, version: null, cancellationToken: Token));
+                () => GeneratedModelWrites.Delete<CdHarbour>(harbour.Id, version: null, static x => x.Delete(), cancellationToken: Token));
         }
 
         using (TenantInFlight.Use(Globex))
@@ -221,7 +221,7 @@ public sealed class ClearsOnDeleteTests : IDisposable
 
         using (TenantInFlight.Use(Acme))
         {
-            await GeneratedModelWrites.Delete<CdHarbour>(harbour.Id, version: null, cancellationToken: Token);
+            await GeneratedModelWrites.Delete<CdHarbour>(harbour.Id, version: null, static x => x.Delete(), cancellationToken: Token);
         }
 
         database.Context.ChangeTracker.Clear();

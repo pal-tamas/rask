@@ -16,7 +16,6 @@ dotnet_diagnostic.RASK130.severity = warning
 #   RASK141  Current.Service<T>() inside an aggregate, an entity or a value object
 #   RASK142  Task.WhenAll over database work inside Db.Transaction, whose work shares one connection
 #   RASK143  [Key] on an aggregate or an entity, which is keyed by the Id it inherits
-#   RASK144  [Compare("X")] naming a property the model does not have
 #   RASK178  a Db.Transaction writing two different aggregates without manyAggregates: "why"
 #   RASK184  throw new InvalidOperationException / ArgumentException inside an aggregate — a Conflict case of its own
 #   RASK185  an aggregate loaded before Db.Transaction and changed inside it — load it inside the block
@@ -27,7 +26,6 @@ dotnet_diagnostic.RASK140.severity = warning
 dotnet_diagnostic.RASK141.severity = warning
 dotnet_diagnostic.RASK142.severity = warning
 dotnet_diagnostic.RASK143.severity = warning
-dotnet_diagnostic.RASK144.severity = warning
 dotnet_diagnostic.RASK178.severity = warning
 dotnet_diagnostic.RASK184.severity = warning
 dotnet_diagnostic.RASK185.severity = warning
@@ -44,12 +42,6 @@ dotnet_diagnostic.RASK145.severity = error
 # (RASK147): time is a Moment (an instant, stored as UTC) or a Day. A warning everywhere else; under <RaskStrict> an
 # error, since PostgreSQL refuses a DateTime that is not UTC only when the row is saved.
 dotnet_diagnostic.RASK147.severity = error
-
-# A unique index, alternate key or NoOverlap rule on a tenant's aggregate whose columns leave the tenant out (RASK197):
-# Rask adds nothing to an index, so it holds across every tenant and one tenant's value refuses another's. A warning
-# everywhere else; under <RaskStrict> an error — the quick-fix puts TenantId first, and .AcrossTenants("why") states a
-# crossing that is the rule.
-dotnet_diagnostic.RASK197.severity = error
 
 # A catch of KeyNotFoundException around a Rask read or write, or of InvalidOperationException around a Rask First or
 # Find (RASK298): Rask throws NotFound for a missing row, so the catch compiles and catches nothing. A warning

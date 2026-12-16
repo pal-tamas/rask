@@ -49,15 +49,15 @@ public class FieldShapeGeneratorTests
             public Fuel Fuel { get; private set; }
             public DepotId Depot { get; private set; }
             public string Note { get; private set; } = "";
-            [EmailAddress, StringLength(80, MinimumLength = 5)] public string Contact { get; private set; } = "";
+            public string Contact { get; private set; } = "";
             [Editable(false), UIHint("Switch")] public bool Locked { get; private set; }
-            [MaxLength(50)] public DriverName Second { get; private set; } = DriverName.Create("Bea");
-            [DisplayFormat(ConvertEmptyStringToNull = false), DataType(DataType.MultilineText)] public string? Remark { get; private set; }
-            [DataType(DataType.Date)] public DateTime Started { get; private set; }
-            [Phone, Editable(false)] public Fuel Spare { get; private set; }
+            public DriverName Second { get; private set; } = DriverName.Create("Bea");
+            [DisplayFormat(ConvertEmptyStringToNull = false)] public string? Remark { get; private set; }
+            public DateTime Started { get; private set; }
+            [Editable(false)] public Fuel Spare { get; private set; }
             public Plate Plate { get; private set; } = Plate.Create("ABC123");
             public PostCode Post { get; private set; } = PostCode.Create("1234");
-            [RegularExpression("^[A-Z]{2}$")] public string Country { get; private set; } = "HU";
+            public string Country { get; private set; } = "HU";
             [Display(Name = "Distance"), DisplayFormat(DataFormatString = "{0:N1}", NullDisplayText = "n/a"), ScaffoldColumn(false)]
             public decimal? Distance { get; private set; }
         }
@@ -77,7 +77,7 @@ public class FieldShapeGeneratorTests
 
     [Theory]
     [InlineData("DriverName", Kind + ".Text, MaxLength: 100, MinLength: 2")]
-    [InlineData("Plate", Kind + ".Text, MaxLength: 20) { Upper = true });")]
+    [InlineData("Plate", Kind + ".Text, MaxLength: 20) { Upper = true };")]
     [InlineData("Litres", Kind + ".Number, Min: 1m, Max: 999.5m, Scale: 2")]
     [InlineData("Pieces", Kind + ".Integer, Min: 0m, Max: 1000m")]
     [InlineData("InvoiceDay", Kind + ".Day, NotAfterToday: true")]
@@ -92,7 +92,7 @@ public class FieldShapeGeneratorTests
         var generated = run.GeneratedSource(name + ".Value.g.cs");
 
         Assert.Empty(run.GeneratedCompileErrors());
-        Assert.Contains("\"Value\", new global::Rask.Core.Forms.FieldShape(" + shape, generated, StringComparison.Ordinal);
+        Assert.Contains("__Field => new global::Rask.Core.Forms.FieldShape(" + shape, generated, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -105,7 +105,7 @@ public class FieldShapeGeneratorTests
 
         Assert.Empty(run.GeneratedCompileErrors());
         Assert.Contains(
-            "new global::Rask.Core.Forms.FieldShape(" + Kind + ".Text) { Pattern = global::Rask.Core.Forms.HtmlPattern.Found(\"^\\\\d{4}$\", trimmed: true) });",
+            "new global::Rask.Core.Forms.FieldShape(" + Kind + ".Text) { Pattern = global::Rask.Core.Forms.HtmlPattern.Found(\"^\\\\d{4}$\", trimmed: true) };",
             post, StringComparison.Ordinal);
         Assert.DoesNotContain("Pattern =", grade, StringComparison.Ordinal);
     }
@@ -125,7 +125,7 @@ public class FieldShapeGeneratorTests
             face, StringComparison.Ordinal);
         Assert.Contains("RegisterFieldShapes(typeof(global::Shop.TripRead), ShapeOf);", face, StringComparison.Ordinal);
         Assert.Contains("\"Driver\" => global::Shop.DriverName.__Field,", face, StringComparison.Ordinal);
-        Assert.Contains("\"Second\" => __Within(global::Shop.DriverName.__Field, 50, null),", face, StringComparison.Ordinal);
+        Assert.Contains("\"Second\" => global::Shop.DriverName.__Field,", face, StringComparison.Ordinal);
         Assert.Contains(
             "\"Distance\" => new global::Rask.Core.Forms.FieldShape(" + Kind + ".Number) { Format = \"{0:N1}\", NullText = \"n/a\", Listed = false },",
             face, StringComparison.Ordinal);

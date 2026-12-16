@@ -29,7 +29,7 @@ app.MapGet("/refunds/{id}.pdf", async (Guid id) =>
     Results.File(await Pdf.From(Routes.RefundReport(id)), Pdf.ContentType));
 ```
 
-Referencing the package turns it on: a `RaskApp` and a hand-wired `builder.Services.AddRask()` host both
+Referencing the package turns it on: a `RaskApp` and a hand-wired `builder.AddRask()` host both
 register the printer by themselves (an extra `AddRaskPdf()` is harmless). Settings live under `Rask:Pdf`: `ChromiumPath`, `NoSandbox`,
 `MaxConcurrentPrints`, `Timeout`, `MaxPages`. Linux and macOS.
 

@@ -104,6 +104,7 @@ internal static partial class UiApi
             new("Ref", typeof(ElementRef), "A reference to the <input>, for a call through the browser's APIs."),
             new("ShowValidation", typeof(bool?), "False leaves the member's message to a Ui.Error placed elsewhere."),
             new("Attributes", typeof(IReadOnlyDictionary<string, string?>), "Attributes for the <input> itself.", Attrs),
+            new("AriaRequired", typeof(Fn<bool>?), "Says it is required while the condition holds, asked at each draw: () => m.IsCompany. aria-required, and the Required badge in a field."),
         ]),
         new("Ui.InputGroup", typeof(UiInputGroup), "flux:input.group", "An input and its neighbours in one outline. In a field, it stands for its input.", []),
         new("Ui.InputGroupPrefix", typeof(UiInputGroupPrefix), "flux:input.group.prefix", "Words before the input: \"https://\".",
@@ -142,6 +143,7 @@ internal static partial class UiApi
             new("Disabled", typeof(bool?), "Dims it and takes it out of reach."),
             new("ReadOnly", typeof(bool?), "May be read and copied, not changed."),
             new("ShowValidation", typeof(bool?), "False leaves the member's message to a Ui.Error placed elsewhere."),
+            new("AriaRequired", typeof(Fn<bool>?), "Says it is required while the condition holds, asked at each draw: () => m.IsCompany. aria-required, and the Required badge in a field."),
         ]),
     ];
 
@@ -184,6 +186,7 @@ internal static partial class UiApi
             new("Invalid", typeof(bool?), "Error styling the form did not ask for."),
             new("Name", typeof(string), "What the answer is posted under in a form."),
             new("ShowValidation", typeof(bool?), "False leaves the member's message to a Ui.Error placed elsewhere."),
+            new("AriaRequired", typeof(Fn<bool>?), "Says it is required while the condition holds, asked at each draw: () => m.IsCompany. aria-required, and the Required badge in a field."),
         ]),
         new("Ui.SelectOption", typeof(UiSelectOption), "flux:select.option", "One answer. Its children are its words, or content of your own.",
         [
@@ -260,6 +263,7 @@ internal static partial class UiApi
             new("Name", typeof(string), "What it is posted under in a form."),
             new("ShowValidation", typeof(bool?), "False leaves the member's message to a Ui.Error placed elsewhere."),
             new("Attributes", typeof(IReadOnlyDictionary<string, string?>), "Attributes for the <input> itself.", Attrs),
+            new("AriaRequired", typeof(Fn<bool>?), "Says it is required while the condition holds, asked at each draw: () => m.IsCompany. aria-required, and the Required badge in a field."),
         ]),
         new("Ui.CheckboxGroup", typeof(UiCheckboxGroup<string>), "flux:checkbox.group", "Checkboxes over one collection of what is ticked.",
         [
@@ -275,6 +279,7 @@ internal static partial class UiApi
             new("Disabled", typeof(bool?), "Takes every checkbox in it out of reach."),
             new("Invalid", typeof(bool?), "Error styling on every checkbox in it."),
             new("ShowValidation", typeof(bool?), "False leaves the member's message to a Ui.Error placed elsewhere."),
+            new("AriaRequired", typeof(Fn<bool>?), "Says it is required while the condition holds, asked at each draw: () => m.IsCompany. aria-required, and the Required badge in a field."),
         ]),
         new("Ui.CheckboxAll", typeof(UiCheckboxAll), "flux:checkbox.all", "Ticks or clears its whole group, and shows a dash while some are ticked.",
         [
@@ -303,6 +308,7 @@ internal static partial class UiApi
             new("Invalid", typeof(bool?), "Error styling the form did not ask for."),
             new("Name", typeof(string), "What the radios are posted under. The group's id when unset."),
             new("ShowValidation", typeof(bool?), "False leaves the member's message to a Ui.Error placed elsewhere."),
+            new("AriaRequired", typeof(Fn<bool>?), "Says it is required while the condition holds, asked at each draw: () => m.IsCompany. aria-required, and the Required badge in a field."),
         ]),
         new("Ui.Radio", typeof(UiRadio), "flux:radio", "One choice in a label. Its children are a button's words, or a custom card.",
         [
@@ -335,6 +341,7 @@ internal static partial class UiApi
             new("Name", typeof(string), "What it is posted under in a form."),
             new("ShowValidation", typeof(bool?), "False leaves the member's message to a Ui.Error placed elsewhere."),
             new("Attributes", typeof(IReadOnlyDictionary<string, string?>), "Attributes for the <input> itself.", Attrs),
+            new("AriaRequired", typeof(Fn<bool>?), "Says it is required while the condition holds, asked at each draw: () => m.IsCompany. aria-required, and the Required badge in a field."),
         ]),
     ];
 
@@ -359,6 +366,7 @@ internal static partial class UiApi
             new("ThumbClass", typeof(string), "Classes for the thumbs: size-5."),
             new("Disabled", typeof(bool?), "Dims it and takes it out of reach."),
             new("ShowValidation", typeof(bool?), "False leaves the member's message to a Ui.Error placed elsewhere."),
+            new("AriaRequired", typeof(Fn<bool>?), "Says it is required while the condition holds, asked at each draw: () => m.IsCompany. aria-required, and the Required badge in a field."),
         ]),
         new("Ui.SliderTick", typeof(UiSliderTick), "flux:slider.tick", "A mark at a value. Its children are its label; a line when it has none.",
         [
@@ -391,6 +399,7 @@ internal static partial class UiApi
             new("Disabled", typeof(bool?), "Disables every cell."),
             new("Name", typeof(string), "What the code is posted under in a form."),
             new("ShowValidation", typeof(bool?), "False leaves the member's message to a Ui.Error placed elsewhere."),
+            new("AriaRequired", typeof(Fn<bool>?), "Says it is required while the condition holds, asked at each draw: () => m.IsCompany. aria-required, and the Required badge in a field."),
         ]),
         new("Ui.OtpInput", typeof(UiOtpInput), "flux:otp.input", "One cell, placed by hand.", []),
         new("Ui.OtpSeparator", typeof(UiOtpSeparator), "flux:otp.separator", "A dash between cells or groups.", []),

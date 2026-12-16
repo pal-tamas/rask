@@ -65,6 +65,9 @@ public sealed partial class UiSwitch : Component, IFormControl<bool>, IUiFormCon
     /// <inheritdoc cref="IUiFormControl.ShowValidation" />
     public bool? ShowValidation { get; set; }
 
+    /// <inheritdoc cref="IUiFormControl.AriaRequired" />
+    public Fn<bool>? AriaRequired { get; set; }
+
     public string? Class { get; set; }
 
     /// <inheritdoc cref="IFormControl{T}.Value" />

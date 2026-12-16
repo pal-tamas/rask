@@ -161,8 +161,10 @@ public static partial class RaskEndpointExtensions
     ///     </code>
     ///     <see cref="Clock.Today" /> and a moment's <c>Day</c> read it, and <c>Format.Day</c>/<c>Format.Moment</c>
     ///     show a UTC moment on it. Unset, <c>Rask:TimeZone</c> in the host's configuration names it (appsettings.json:
-    ///     <c>"Rask": { "TimeZone": "Europe/Budapest" }</c>, which is where an app says it); unset in both, the wall clock is
-    ///     the machine's. A zone the machine does not know fails here.
+    ///     <c>"Rask": { "TimeZone": "Europe/Budapest" }</c>); unset in both, the app's home region keeps it
+    ///     (<see cref="RaskCulture.HomeRegion" />: <c>"Cultures": [ "hu" ]</c> is Europe/Budapest), and a region of several
+    ///     zones (US, RU, BR, AU, CA, MX…) fails here, asking for <c>"TimeZone"</c>. Never the machine's: an app that names
+    ///     no language runs on UTC. A zone the machine does not know fails here.
     /// </param>
     /// <param name="storedTimes">
     ///     How the database keeps moments: the UTC instant (<see cref="StoredTimes.Utc" />, the default when unset), or the wall
@@ -180,16 +182,37 @@ public static partial class RaskEndpointExtensions
     ///     <paramref name="timeZone" /> names no zone this machine knows, or <paramref name="storedTimes" /> is
     ///     <see cref="StoredTimes.Local" /> and no zone is named.
     /// </exception>
+    /// <exception cref="InvalidOperationException">
+    ///     No zone is named and the app's home region keeps several (or none), or the app's first language names no
+    ///     country CLDR knows.
+    /// </exception>
+    /// <remarks>
+    ///     A host wired by hand calls <c>builder.AddRask(…)</c> on its builder instead
+    ///     (RASK372): this overload registers the app's own classes its pages ask for here and now, so one of them the
+    ///     app registers after this call sits beside a second registration.
+    /// </remarks>
     public static IServiceCollection AddRask(this IServiceCollection services,
         Action<RaskLiveOptions>? configure = null,
         Action<RaskServerOptions>? configureServer = null,
         Action<RaskCultureOptions>? configureCulture = null,
         string? culture = null,
         string? timeZone = null,
-        StoredTimes? storedTimes = null)
+        StoredTimes? storedTimes = null) =>
+        AddRaskServices(services, appServicesNow: true, configure, configureServer, configureCulture, culture, timeZone,
+            storedTimes);
+
+    // AddRask's whole body. `appServicesNow` is false for the builder's AddRask, which registers the app's own classes
+    // when the host is built instead (RaskHostBuilderExtensions).
+    internal static IServiceCollection AddRaskServices(IServiceCollection services,
+        bool appServicesNow,
+        Action<RaskLiveOptions>? configure,
+        Action<RaskServerOptions>? configureServer,
+        Action<RaskCultureOptions>? configureCulture,
+        string? culture,
+        string? timeZone,
+        StoredTimes? storedTimes)
     {
         ArgumentNullException.ThrowIfNull(services);
-        ConfigureClock(services, timeZone, storedTimes);
 
         if (culture is not null)
         {
@@ -202,12 +225,11 @@ public static partial class RaskEndpointExtensions
             };
         }
 
+        var cultures = AppCultures(services, configureCulture, ConfigureClock(services, timeZone, storedTimes));
+
         AddOptionsAndKeyRing(services, configure, configureServer);
         AddSessionHosting(services);
-        // What the host registers for a session is the session's; every other scoped service is made per event.
-        var sessionServices = services.Count;
-        AddSessionServices(services, configureCulture);
-        SessionScoped.Since(services, sessionServices, SessionForwards);
+        AddSessionAndAppServices(services, cultures, appServicesNow);
 
         // Behind a proxy (Rask:BehindProxy, which `rask deploy` sets), its X-Forwarded-Proto/-For rewrite the request
         // FIRST — registered before every other startup filter, so a hand-wired host gets it as RaskApp does.
@@ -236,7 +258,7 @@ public static partial class RaskEndpointExtensions
         // it. Here rather than in RaskApp, so a hand-wired host prints with no call of its own; AddRaskPdf is idempotent.
         Core.Printing.PdfLoader.TryAttach(services);
 
-        // A test is running this app's Program.cs (Page.Visit): a server that opens no socket, and the started app
+        // A test is running this app's Program.cs (Rendered.Visit): a server that opens no socket, and the started app
         // handed to the test rather than served. Every Rask server app comes through here, however it is wired.
         if (AppCapture.Current is { } capture)
         {
@@ -248,14 +270,34 @@ public static partial class RaskEndpointExtensions
         return services;
     }
 
+    private static void AddSessionAndAppServices(
+        IServiceCollection services, AppCultureOptions? cultures, bool appServicesNow)
+    {
+        // What the host registers for a session is the session's; every other scoped service is made per event.
+        var sessionServices = services.Count;
+        AddSessionServices(services, cultures);
+        SessionScoped.Since(services, sessionServices, SessionForwards);
+
+        // The app's own classes its pages and components ask for (AppServiceRegistry): after the session's window, so each
+        // is scoped exactly as a Program.cs AddScoped would be, and by TryAdd, so one Program.cs registered itself wins.
+        if (appServicesNow)
+        {
+            AppServiceRegistry.AddTo(services);
+        }
+    }
+
     // The app's wall clock and how its database keeps moments: the zone first, which keeping the wall clock needs. What
     // the call names wins; else the configuration the host was built with says it (Rask:TimeZone, Rask:StoredTimes in
-    // appsettings.json — a new app's scaffold sets both), so `AddRask()` with nothing named reads them as a RaskApp does.
-    // Unset in both, how moments are stored is left as the process has it: UTC, unless something said otherwise.
-    private static void ConfigureClock(IServiceCollection services, string? timeZone, StoredTimes? storedTimes)
+    // appsettings.json), so `AddRask()` with nothing named reads them as a RaskApp does; else the app's home region keeps
+    // it (the first of Rask:Cultures: hu → Europe/Budapest), and a region of several zones fails — never the machine's.
+    // A named zone is set here; the home region's, and how moments are stored (which may need it), as the culture
+    // options are built (HomeRegionClock, AppCultures). Unset everywhere, moments are stored as the process has it: UTC.
+    private static HomeRegionClock ConfigureClock(IServiceCollection services, string? timeZone, StoredTimes? storedTimes)
     {
         var configuration = ConfigurationOf(services);
+        AmbientClock.HomeZone = null;
 
+        var zoneNamed = true;
         if (timeZone is not null)
         {
             AmbientClock.Configure(timeZone, $"AddRask(timeZone: \"{timeZone}\")");
@@ -264,15 +306,46 @@ public static partial class RaskEndpointExtensions
         {
             AmbientClock.Configure(configuredZone, $"{ClockSettings.TimeZone} \"{configuredZone}\"");
         }
-
-        if (storedTimes is { } stored)
+        else
         {
-            AmbientClock.Configure(stored, $"AddRask(storedTimes: StoredTimes.{stored})");
+            zoneNamed = false;
+        }
+
+        StoredTimes? stored = null;
+        string? storedCall = null;
+        if (storedTimes is { } named)
+        {
+            (stored, storedCall) = (named, $"AddRask(storedTimes: StoredTimes.{named})");
         }
         else if (configuration is not null && ClockSettings.StoredTimesOf(configuration) is { } configuredStored)
         {
-            AmbientClock.Configure(configuredStored, $"{ClockSettings.StoredTimes} \"{configuredStored}\"");
+            (stored, storedCall) = (configuredStored, $"{ClockSettings.StoredTimes} \"{configuredStored}\"");
         }
+
+        return new HomeRegionClock(zoneNamed, stored, storedCall);
+    }
+
+    // The app's culture options, built once (AppCultureOptions) — now, from the configuration the host was built with,
+    // since the wall clock needs its zone as AddRask returns; or, where that configuration is only a factory's, as the
+    // container first asks for them. Null where the host registered its own instance, whose clock is applied now.
+    private static AppCultureOptions? AppCultures(
+        IServiceCollection services, Action<RaskCultureOptions>? configureCulture, HomeRegionClock clock)
+    {
+        if (services.LastOrDefault(static d => d.ServiceType == typeof(RaskCultureOptions) && !d.IsKeyedService)
+                ?.ImplementationInstance is RaskCultureOptions registered)
+        {
+            clock.Apply(registered);
+            return null;
+        }
+
+        var cultures = new AppCultureOptions(static (section, o) => BindCultures(section, o), configureCulture, clock);
+        var configuration = ConfigurationOf(services);
+        if (configuration is not null || !services.Any(static d => d.ServiceType == typeof(IConfiguration)))
+        {
+            _ = cultures.Build(configuration);
+        }
+
+        return cultures;
     }
 
     // The configuration the host was built with, which a WebApplicationBuilder registers as an instance before Program.cs
@@ -436,7 +509,7 @@ public static partial class RaskEndpointExtensions
         [typeof(IJSRuntime)] = static runtime => new ForwardedJSRuntime((IJSRuntime)runtime),
     };
 
-    private static void AddSessionServices(IServiceCollection services, Action<RaskCultureOptions>? configureCulture)
+    private static void AddSessionServices(IServiceCollection services, AppCultureOptions? cultures)
     {
         services.AddSingleton<RaskLiveMarker>();
 
@@ -471,7 +544,7 @@ public static partial class RaskEndpointExtensions
         // Who reads the page: their zone and address, one per session like RouteState (Reader).
         Http.ReaderSeen.Register(services);
 
-        AddVisitorServices(services, configureCulture);
+        AddVisitorServices(services, cultures);
     }
 
     // `"Cultures": ["en", "hu"]` is the list itself — the same word as `c.Cultures` in code. The named settings sit
@@ -490,7 +563,7 @@ public static partial class RaskEndpointExtensions
         }
     }
 
-    private static void AddVisitorServices(IServiceCollection services, Action<RaskCultureOptions>? configureCulture)
+    private static void AddVisitorServices(IServiceCollection services, AppCultureOptions? cultures)
     {
         // Scoped: a DI scope on the server IS a live session, and so a visitor. Registered even when
         // the app configured nothing, because IRaskCulture is a host contract; without a configured
@@ -500,8 +573,17 @@ public static partial class RaskEndpointExtensions
         // Core's AddRaskCulture: Core is shared with the browser, which has no configuration to bind. Core's
         // own TryAddSingleton of the options is then a no-op, and so is its IsEnabled switch — which is read
         // off the built options by MapRask instead, since nothing is built yet.
+        //
+        // The options the host uses are AddRask's, built once (AppCultureOptions): Rask:Cultures, then configureCulture —
+        // run that once, never again here — then the clock their first language leaves. A host's own pre-registered
+        // instance wins, as ever.
+        if (cultures is not null)
+        {
+            services.TryAddSingleton(sp => cultures.Build(sp.GetService<IConfiguration>()));
+        }
+
         services.AddRaskOptions<RaskCultureOptions>("Rask:Cultures", static (section, o) => BindCultures(section, o),
-            configureCulture, validate: null);
+            configure: null, validate: null);
         // Before AddRaskCulture, whose remember-nothing fallback is a TryAdd: the cookie is written through
         // Rask.Web, which Core cannot see.
         services.TryAddScoped<IRaskCulturePersistence, Rask.Web.CookieCulturePersistence>();

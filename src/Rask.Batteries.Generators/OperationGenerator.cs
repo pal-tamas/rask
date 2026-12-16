@@ -207,12 +207,17 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
     }
 
     // The names ending in Request the aggregate declares — a member's, or a nested type's (`record CreateRequest(…)`), which
-    // MemberNames is not sure to list — so no generated request takes one.
-    private static EquatableArray<string> TakenRequestNames(INamedTypeSymbol symbol) =>
-        new(symbol.MemberNames.Concat(symbol.GetTypeMembers().Select(static t => t.Name))
+    // MemberNames is not sure to list — so no generated request takes one. A nested partial class is the app's half of the
+    // generated request (`public sealed partial class CreateRequest : IRules { … }`), so it takes no name.
+    private static EquatableArray<string> TakenRequestNames(INamedTypeSymbol symbol)
+    {
+        var halves = symbol.GetTypeMembers().Where(static t => t.TypeKind == TypeKind.Class && IsPartial(t)).Select(static t => t.Name).ToList();
+        return new(symbol.MemberNames.Concat(symbol.GetTypeMembers().Select(static t => t.Name))
             .Where(static n => n.EndsWith("Request", StringComparison.Ordinal))
+            .Where(n => !halves.Contains(n, StringComparer.Ordinal))
             .Distinct(StringComparer.Ordinal)
             .ToList());
+    }
 
     // The reason each create opener gives in Configure for writing more than one aggregate, by its name — the run of the
     // base Create reads it (GeneratedDrafts.Declare).
@@ -772,6 +777,11 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         }
 
         AppendDryRun(s, aggregate, operation);
+        if (operation.Unversioned)
+        {
+            AppendDryRun(s, aggregate, operation, versioned: false);
+        }
+
         AppendKeptEntries(s, aggregate, operation);
     }
 
@@ -876,6 +886,12 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         s.Append("        ").Append(aggregate.FullyQualifiedName).AppendLine(".Delete(id, global::System.Threading.CancellationToken.None);");
         s.AppendLine();
 
+        AppendDeleteTries(s, aggregate, version, given);
+    }
+
+    // `DryRunDelete(id, version)`, and the unchecked `DryRunDelete(id)` beside the unchecked delete.
+    private static void AppendDeleteTries(StringBuilder s, OperatedAggregate aggregate, string version, string given)
+    {
         s.AppendLine("    /// <summary>Tries the delete without doing it: what its Deleting() and a stale version would refuse.</summary>");
         s.AppendLine("    /// <param name=\"id\">The id of the aggregate.</param>");
         if (aggregate.Versioned)
@@ -891,7 +907,22 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         s.Append("        global::Rask.Data.GeneratedOperations.TryRemove<").Append(aggregate.FullyQualifiedName).Append(">(id!, ")
             .Append(given).Append(", ").Append(OwnDelete).AppendLine(", cancellationToken);");
         s.AppendLine();
+        if (!aggregate.Versioned)
+        {
+            return;
+        }
 
+        // The unchecked try beside the unchecked delete: as the aggregate now stands.
+        s.AppendLine("    /// <summary>Tries the delete of the aggregate as it now stands, without doing it: what its Deleting() would refuse.</summary>");
+        s.AppendLine("    /// <param name=\"id\">The id of the aggregate.</param>");
+        s.AppendLine("    /// <param name=\"cancellationToken\">Cancels the try.</param>");
+        s.AppendLine("    /// <returns>Every failure the delete would be refused for; empty when it would go through.</returns>");
+        AppendHidden(s);
+        s.Append("    public static ").Append(FailuresTask).Append(" DryRunDelete(").Append(aggregate.IdType)
+            .AppendLine(" id, global::System.Threading.CancellationToken cancellationToken = default) =>");
+        s.Append("        global::Rask.Data.GeneratedOperations.TryRemove<").Append(aggregate.FullyQualifiedName).Append(">(id!, null, ")
+            .Append(OwnDelete).AppendLine(", cancellationToken);");
+        s.AppendLine();
     }
 
     // `await Vehicle.Archive(id, version)` / `Restore`: the rule of the archive asked, then loaded at that version, its own
@@ -1217,15 +1248,17 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
     }
 
     // What a form asks while it is filled in: the operation run on a copy, nothing saved (GeneratedOperations.Try).
-    private static void AppendDryRun(StringBuilder s, OperatedAggregate aggregate, Operation operation)
+    private static void AppendDryRun(StringBuilder s, OperatedAggregate aggregate, Operation operation, bool versioned = true)
     {
+        // The unchecked try beside the unchecked entry: as the aggregate now stands, no version compared.
+        var checks = aggregate.Versioned && versioned;
         var arguments = string.Join(", ", operation.Parameters.Select(static p => p.Name));
         var call = operation.Call.Replace("{0}", operation.Name + "(" + arguments + ")");
 
         s.Append("    /// <summary>Tries <c>").Append(operation.Name)
             .AppendLine("(…)</c> on a copy of the aggregate, its rules asked as a save asks them, and nothing written: what it would be refused for.</summary>");
         s.AppendLine("    /// <param name=\"id\">The id of the aggregate.</param>");
-        if (aggregate.Versioned)
+        if (checks)
         {
             s.AppendLine("    /// <param name=\"version\">The version the caller read.</param>");
         }
@@ -1236,7 +1269,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         AppendHidden(s);
         s.Append("    public static ").Append(FailuresTask).Append(" DryRun").Append(operation.Name).Append('(')
             .Append(aggregate.IdType).Append(" id, ");
-        if (aggregate.Versioned)
+        if (checks)
         {
             s.Append("global::Rask.Values.RowVersion version, ");
         }
@@ -1244,7 +1277,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         AppendParameters(s, operation);
         s.AppendLine("global::System.Threading.CancellationToken cancellationToken = default) =>");
         s.Append("        global::Rask.Data.GeneratedOperations.Try<").Append(aggregate.FullyQualifiedName).Append(">(id!, ")
-            .Append(aggregate.Versioned ? "version" : "null").Append(", ").Append(Self).Append(" => ").Append(call)
+            .Append(checks ? "version" : "null").Append(", ").Append(Self).Append(" => ").Append(call)
             .Append(GivenArgument(operation)).AppendLine(", cancellationToken);");
         s.AppendLine();
     }

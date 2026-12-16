@@ -100,7 +100,7 @@ public abstract class VersionAndStampParityTests(ProviderLeg leg) : ParityTests<
 
         await using var db = Open();
         var version = db.Model.FindEntityType(typeof(StampedCrate))!.FindProperty(Columns.Version)!;
-        Assert.Equal((typeof(RowVersion), typeof(int)), (version.ClrType, version.GetProviderClrType()));
+        Assert.Equal((typeof(RowVersion), typeof(int)), (version.ClrType, version.GetTypeMapping().Converter?.ProviderClrType));
         Assert.Contains("int", version.GetColumnType(), StringComparison.OrdinalIgnoreCase);
         Assert.Equal(new RowVersion(2), read.Version);
         Assert.Equal(1, await db.Set<StampedCrate>().CountAsync(c => c.Id == made && c.Version == new RowVersion(2), Ct));
@@ -182,21 +182,28 @@ public abstract class VersionAndStampParityTests(ProviderLeg leg) : ParityTests<
             await made.Save(cancellationToken: Ct);
             var fresh = await StampedCrate.Find(made.Id, Ct);
             await fresh.Save(cancellationToken: Ct);
-            var untouched = await StampedCrate.Find(made.Id, Ct);
-            untouched.Relabel("B");
-            await untouched.Save(cancellationToken: Ct);
+
+            // Read back as the save of nothing left it, before the same row is changed below.
+            var stored = await StampedCrate.Find(made.Id, Ct);
+            var untouched = (stored.CreatedAt, stored.UpdatedAt, stored.Version);
+            stored.Relabel("B");
+            await stored.Save(cancellationToken: Ct);
             var after = await StampedCrate.Find(made.Id, Ct);
             return (fresh, untouched, after);
         });
 
         Assert.InRange(created.CreatedAt.Utc, start, DateTimeOffset.UtcNow.AddMinutes(5));
         Assert.Equal(created.CreatedAt, created.UpdatedAt);
-        Assert.Equal((created.CreatedAt, created.UpdatedAt, 1), (unchanged.CreatedAt, unchanged.UpdatedAt, unchanged.Version.Value));
+        Assert.Equal(1, created.Version.Value);
+        Assert.Equal(created.CreatedAt.Utc.UtcTicks, unchanged.CreatedAt.Utc.UtcTicks);
+        Assert.Equal(created.UpdatedAt.Utc.UtcTicks, unchanged.UpdatedAt.Utc.UtcTicks);
+        Assert.Equal(1, unchanged.Version.Value);
         Assert.Equal(created.CreatedAt, changed.CreatedAt);
         Assert.True(changed.UpdatedAt.Utc >= created.UpdatedAt.Utc);
         Assert.Equal(2, changed.Version.Value);
     }
 
+    // TEMPORARY diagnosis (domain-model car): what a save of nothing marks modified.
     [Fact]
     public async Task A_protected_and_a_private_stamp_are_written_all_the_same()
     {

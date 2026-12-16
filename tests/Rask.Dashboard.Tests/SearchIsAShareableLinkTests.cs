@@ -55,7 +55,7 @@ public sealed class SearchIsAShareableLinkTests
     {
         await using var harness = new DashboardHarness(Batteries.Cache);
         var route = harness.Services.GetRequiredService<RouteState>();
-        var page = Page.Render(
+        var page = Rendered.Render(
             ActivatorUtilities.CreateInstance<CachePage>(harness.Services), harness.Services);
 
         await SearchAsync(page, "session:");
@@ -68,7 +68,7 @@ public sealed class SearchIsAShareableLinkTests
     {
         await using var harness = new DashboardHarness(Batteries.Storage);
         var route = harness.Services.GetRequiredService<RouteState>();
-        var page = Page.Render(
+        var page = Rendered.Render(
             ActivatorUtilities.CreateInstance<StoragePage>(harness.Services), harness.Services);
 
         await SearchAsync(page, "invoice");
@@ -78,11 +78,11 @@ public sealed class SearchIsAShareableLinkTests
 
     // History loads on PollingPanel's asynchronous mount, so the first render is a placeholder with no
     // search box on it yet.
-    private static Page History(DashboardHarness harness)
+    private static Rendered History(DashboardHarness harness)
     {
         var logs = ActivatorUtilities.CreateInstance<LogsPage>(harness.Services);
         logs.View = "history";
-        var page = Page.Render(logs, harness.Services);
+        var page = Rendered.Render(logs, harness.Services);
 
         page.Shows("stored entries");
         return page;
@@ -115,7 +115,7 @@ public sealed class SearchIsAShareableLinkTests
     // method: Navigator refuses to run outside a handler scope, and it is the framework's dispatch that
     // establishes that scope. Calling the method directly throws — which is itself worth knowing, since
     // it means a search box wired to anything but a handler could never have navigated.
-    private static async Task SearchAsync(Page page, string term)
+    private static async Task SearchAsync(Rendered page, string term)
     {
         var handler = page.HandlerIdFor("input[type=\"search\"]", "change");
         // The payload shape a change handler is fed: {"value": "…"}, exactly as the browser's own

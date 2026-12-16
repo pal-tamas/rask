@@ -1,11 +1,11 @@
-using System.ComponentModel.DataAnnotations;
 using System.Globalization;
+using Rask.Core.Forms;
 using Rask.Testing;
 using Rask.UiTests.Flux;
 
 namespace Rask.UiTests.Components;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     <c>Ui.DayAndTime</c>: one moment, asked as a typed day and a typed time in one row (#1297), and
@@ -25,7 +25,7 @@ public sealed partial class UiDayAndTimeTests
 
     private static readonly DateOnly Today = new(2026, 11, 6);
 
-    private static Page Shift(Visit visit, Action? saved = null) => Acting.Render(() =>
+    private static Rendered Shift(Visit visit, Action? saved = null) => Acting.Render(() =>
         Form.Model(visit).OnSubmit(_ => saved?.Invoke())[
             Ui.DayAndTime.Bind(() => visit.At).Locale("en-US").Label("At").Id("at")
         ]);
@@ -52,7 +52,7 @@ public sealed partial class UiDayAndTimeTests
     {
         var visit = new Visit();
 
-        var page = Page.Render(() => Form.Model(visit)[Ui.DayAndTime.Bind(() => visit.At).Locale("hu-HU").Id("at")]);
+        var page = Rendered.Render(() => Form.Model(visit)[Ui.DayAndTime.Bind(() => visit.At).Locale("hu-HU").Id("at")]);
 
         Assert.True(page.Find("[data-ui-day-and-time] > [data-ui-time-picker]").HasClass("w-36"));
         var parts = page.FindAll("#at [data-rask-segments] > *").Where(node => node.Attribute("type") != "hidden").ToList();
@@ -101,7 +101,7 @@ public sealed partial class UiDayAndTimeTests
     public async Task The_time_waits_for_a_day_and_a_first_day_is_its_first_minute()
     {
         var visit = new Visit();
-        var page = Page.Render(() => Form.Model(visit)[Ui.DayAndTime.Bind(() => visit.At).Live().Locale("en-US").Id("at")]);
+        var page = Rendered.Render(() => Form.Model(visit)[Ui.DayAndTime.Bind(() => visit.At).Live().Locale("en-US").Id("at")]);
         var before = page.Exists("[data-ui-time-picker] input[data-rask-segment=\"hour\"][disabled]");
 
         await page.On(Day).Change("2026-11-06");
@@ -129,9 +129,9 @@ public sealed partial class UiDayAndTimeTests
     {
         var plan = new Plan { Starts = new DateTime(2026, 11, 6, 8, 0, 0), Due = new DateTime(2026, 11, 7, 8, 0, 0) };
 
-        var optional = Page.Render(() => Form.Model(plan)[Ui.DayAndTime.Bind(() => plan.Starts).Locale("en-US")]).Html;
-        var required = Page.Render(() => Form.Model(plan)[Ui.DayAndTime.Bind(() => plan.Due).Locale("en-US")]).Html;
-        var always = Page.Render(() => Form.Model(plan)[Ui.DayAndTime.Bind(() => plan.Fixed).Locale("en-US")]).Html;
+        var optional = Rendered.Render(() => Form.Model(plan)[Ui.DayAndTime.Bind(() => plan.Starts).Locale("en-US")]).Html;
+        var required = Rendered.Render(() => Form.Model(plan)[Ui.DayAndTime.Bind(() => plan.Due).Locale("en-US")]).Html;
+        var always = Rendered.Render(() => Form.Model(plan)[Ui.DayAndTime.Bind(() => plan.Fixed).Locale("en-US")]).Html;
 
         Assert.Contains("aria-label=\"Clear\"", optional, StringComparison.Ordinal);
         Assert.DoesNotContain("aria-label=\"Clear\"", required, StringComparison.Ordinal);
@@ -150,7 +150,7 @@ public sealed partial class UiDayAndTimeTests
         await page.On("form").Submit();
 
         Assert.Null(plan.Due);
-        Assert.Equal("The Due field is required.", page.TextOf("#at-error"));
+        Assert.Equal("This field is required.", page.TextOf("#at-error"));
         Assert.Equal(0, saves);
     }
 
@@ -237,7 +237,7 @@ public sealed partial class UiDayAndTimeTests
     public async Task A_controlled_pair_hands_the_whole_moment_to_its_parent()
     {
         var heard = new List<DateTime?>();
-        var page = Page.Render(() => Ui.DayAndTime.Value((DateTime?)new DateTime(2026, 11, 6, 14, 35, 0)).OnChange(heard.Add).Locale("en-US").Id("at"));
+        var page = Rendered.Render(() => Ui.DayAndTime.Value((DateTime?)new DateTime(2026, 11, 6, 14, 35, 0)).OnChange(heard.Add).Locale("en-US").Id("at"));
 
         await page.On(Time).Change("16:00");
 
@@ -249,7 +249,7 @@ public sealed partial class UiDayAndTimeTests
     {
         var plan = new Plan();
 
-        var thrown = Record.Exception(() => Page.Render(() => Form.Model(plan)[Ui.DayAndTime.Bind(() => plan.Name)]));
+        var thrown = Record.Exception(() => Rendered.Render(() => Form.Model(plan)[Ui.DayAndTime.Bind(() => plan.Name)]));
 
         Assert.Contains("binds a DateTime, a DateTime? or a Moment value object", thrown?.ToString(), StringComparison.Ordinal);
     }
@@ -298,11 +298,15 @@ public sealed partial class UiDayAndTimeTests
         public DateTime? At { get; set; }
     }
 
+    // What a generated model registers: it is due at a moment that must be said, and its fixed moment is required by
+    // its type.
     private sealed class Plan
     {
+        static Plan() =>
+            RaskValidation.RegisterRequiredFields(typeof(Plan), static name => name is nameof(Due) or nameof(Fixed));
+
         public DateTime? Starts { get; set; }
 
-        [Required]
         public DateTime? Due { get; set; }
 
         public DateTime Fixed { get; set; }

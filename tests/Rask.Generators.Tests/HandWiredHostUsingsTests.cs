@@ -32,7 +32,7 @@ public sealed class HandWiredHostUsingsTests
             public static void Start(string[] args)
             {
                 var builder = WebApplication.CreateBuilder(args);
-                builder.Services.AddRask();
+                builder.AddRask();
 
                 var app = builder.Build();
                 app.UseWebSockets();

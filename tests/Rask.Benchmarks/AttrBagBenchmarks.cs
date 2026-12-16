@@ -5,7 +5,7 @@ using Rask.Core;
 
 namespace Rask.Benchmarks;
 
-using static Rask.Benchmarks.Markup;
+using static Rask.Markup;
 
 // RASK022 is suppressed for this file. Its rows ARE keyless, and correctly reported — but this benchmark
 // renders the bare minimum around the one attribute it measures, and giving every row a Key would add a

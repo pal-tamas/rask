@@ -1,4 +1,3 @@
-using System.ComponentModel.DataAnnotations;
 using Microsoft.Playwright;
 using Rask.Core;
 using Rask.Server.E2E.Tests.Infrastructure;
@@ -130,7 +129,7 @@ public sealed class NumberInputReadTests(PlaywrightFixture playwright) : IClassF
             await TypeAsync(page, "price", "-");
             await page.ClickAsync("#save");
 
-            await Expect(page.Locator("#weight-error")).ToHaveTextAsync("The Weight field is required.");
+            await Expect(page.Locator("#weight-error")).ToHaveTextAsync("This field is required.");
             await Expect(page.Locator("#price-error")).ToHaveTextAsync(Number);
             await Expect(page.Locator("#saved")).ToHaveTextAsync("saved=");
         });
@@ -152,7 +151,7 @@ public sealed partial class NumberReadPage : Component
         P.Id("saved")[$"saved={_saved}"],
         P.Id("model")[Describe()],
         Form.Model(_tank).OnSubmit(Save)[
-            Ui.Input.Bind(() => _tank.Weight).Label("Weight").Id("weight"),
+            Ui.Input.Bind(() => _tank.Weight).Validate(static weight => Rules.Given(weight)).Label("Weight").Id("weight"),
             Ui.Input.Bind(() => _tank.Count).Label("Count").Id("count"),
             Ui.Input.Bind(() => _tank.Price).Label("Price").Id("price"),
             Ui.Input.Bind(() => _tank.Ratio).Label("Ratio").Id("ratio"),
@@ -172,7 +171,6 @@ public sealed partial class NumberReadPage : Component
 
     private sealed class Tank
     {
-        [Required]
         public int? Weight { get; set; }
 
         public long Count { get; set; }

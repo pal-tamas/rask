@@ -658,62 +658,22 @@ public enum RaskString
     ValidationTimeMax,
 
     /// <summary>
-    ///     What a text longer than it may be says: <c>Rules.TooLong(max)</c>, and a <c>[StringLength]</c> or
-    ///     <c>[MaxLength]</c> on a text with no message of its own. <c>{0}</c> is the most characters it may hold.
+    ///     What a text longer than it may be says: <c>Rules.TooLong(max)</c>, a value object's <c>MaxLength</c> with no
+    ///     message of its own, and a save past a text column's length. <c>{0}</c> is the most characters it may hold.
     /// </summary>
     ValidationTooLong,
 
     /// <summary>What a text shorter than a <c>[MinLength]</c> says. <c>{0}</c> is the fewest characters it must hold.</summary>
     ValidationTooShort,
-
-    /// <summary>
-    ///     What a text outside a <c>[StringLength]</c> with a minimum, or a <c>[Length]</c>, says. <c>{0}</c> and
-    ///     <c>{1}</c> are the fewest and the most characters.
-    /// </summary>
-    ValidationLength,
-
-    /// <summary>What a list with more items than a <c>[MaxLength]</c> says. <c>{0}</c> is the most it may hold.</summary>
-    ValidationTooMany,
-
-    /// <summary>What a list with fewer items than a <c>[MinLength]</c> says. <c>{0}</c> is the fewest it must hold.</summary>
-    ValidationTooFew,
-
-    /// <summary>What a list outside a <c>[Length]</c> says. <c>{0}</c> and <c>{1}</c> are the fewest and the most items.</summary>
-    ValidationCount,
-
-    /// <summary>What a value outside a <c>[Range]</c> says. <c>{0}</c> and <c>{1}</c> are its least and its greatest.</summary>
-    ValidationBetween,
-
     /// <summary>What an <c>[EmailAddress]</c> says of text that is no email address.</summary>
     ValidationEmail,
 
     /// <summary>What a <c>[Phone]</c> says of text that is no phone number.</summary>
     ValidationPhone,
-
-    /// <summary>What a <c>[Url]</c> says of text that is no http, https or ftp address.</summary>
-    ValidationUrl,
-
-    /// <summary>What a <c>[CreditCard]</c> says of text that is no card number.</summary>
-    ValidationCreditCard,
-
     /// <summary>What a <c>[RegularExpression]</c> says of text it does not match.</summary>
     ValidationPattern,
-
-    /// <summary>What a <c>[Compare]</c> says of a value that differs from the other field's. <c>{0}</c> is that field's name.</summary>
-    ValidationMatch,
-
     /// <summary>What a <c>[FileExtensions]</c> says of a file of another kind. <c>{0}</c> lists the extensions it accepts.</summary>
     ValidationFileType,
-
-    /// <summary>What an <c>[AllowedValues]</c> or a <c>[DeniedValues]</c> says of a value it does not let through.</summary>
-    ValidationNotAllowed,
-
-    /// <summary>What a <c>[Base64String]</c> says of text that is no Base64.</summary>
-    ValidationBase64,
-
-    /// <summary>What an <c>[EnumDataType]</c> says of a value its enum does not name.</summary>
-    ValidationInvalid,
-
     /// <summary>The question a form's <c>.ConfirmLeave()</c> asks when it is given none of its own.</summary>
     ConfirmLeaveQuestion,
 
@@ -738,17 +698,13 @@ public enum RaskString
     /// <summary>What a delete in <c>Ui.FormButtons</c> or <c>Ui.RowActions</c> asks when it is given no question of its own.</summary>
     RemoveQuestion,
 
-    /// <summary>A menu item's <c>.SignOut()</c>: its words where it is given none, and the title of the question it asks.</summary>
-    SignOut,
-
-    /// <summary>What a menu item's <c>.SignOut()</c> asks before the reader is signed out.</summary>
-    SignOutQuestion,
+    // 232 and 233 were SignOut and SignOutQuestion, a menu item's retired .SignOut() step (RASK364): never reused.
 
     /// <summary>
     ///     What a page says, inside the app's layout, at an address no page answers: the built-in not-found page's
     ///     sentence, and <c>Ui.NotFound</c>'s.
     /// </summary>
-    PageNotFound,
+    PageNotFound = 234,
 
     /// <summary>A list row's menu item, in <c>Ui.RowActions</c>, that opens it to be looked at.</summary>
     RowActionsView,
@@ -820,8 +776,8 @@ public enum RaskString
     FiltersSelectedCount,
 
     /// <summary>
-    ///     The title a <c>Ui.AppFrame</c>'s unsaved-changes dialog stands above the form's question when the frame is given
-    ///     no <c>LeaveHeading</c> of its own.
+    ///     A title for the layout's unsaved-changes dialog in the catalog's words, for a layout that titles it:
+    ///     <c>Ui.ConfirmLeave.Heading(RaskStrings.Get(RaskString.ConfirmLeaveHeading, "Unsaved changes"))</c>.
     /// </summary>
     ConfirmLeaveHeading,
 
@@ -863,25 +819,6 @@ public enum RaskString
 
     /// <summary>What a save over an aggregate somebody else saved since it was read says, about the whole form (<c>Find(id, version)</c>, <c>Update</c>, <c>Save()</c>).</summary>
     ValidationChangedSince,
-
-    /// <summary>
-    ///     What a value outside a <c>[Range]</c> whose least is exclusive (<c>MinimumIsExclusive = true</c>) says. <c>{0}</c>
-    ///     is the least, which it must be greater than, and <c>{1}</c> the greatest it may be.
-    /// </summary>
-    ValidationAboveAndAtMost,
-
-    /// <summary>
-    ///     What a value outside a <c>[Range]</c> whose greatest is exclusive (<c>MaximumIsExclusive = true</c>) says.
-    ///     <c>{0}</c> is the least it may be, and <c>{1}</c> the greatest, which it must be less than.
-    /// </summary>
-    ValidationAtLeastAndBelow,
-
-    /// <summary>
-    ///     What a value outside a <c>[Range]</c> exclusive at both ends says. <c>{0}</c> is the least, which it must be
-    ///     greater than, and <c>{1}</c> the greatest, which it must be less than.
-    /// </summary>
-    ValidationAboveAndBelow,
-
     /// <summary>What a table cell bound to a <c>bool</c> that is true says (<c>Ui.TableCell.For</c>).</summary>
     TableCellYes,
 
@@ -890,19 +827,9 @@ public enum RaskString
 
     /// <summary>What a value object declared from <c>Url</c> says of text that is no absolute http or https address.</summary>
     ValidationWebAddress,
-
-    /// <summary>What a value not greater than a FluentValidation <c>GreaterThan</c> says. <c>{0}</c> is the value it must be greater than.</summary>
-    ValidationAbove,
-
-    /// <summary>What a value not less than a FluentValidation <c>LessThan</c> says. <c>{0}</c> is the value it must be less than.</summary>
-    ValidationBelow,
-
-    /// <summary>What a text not exactly as long as a FluentValidation <c>Length(n)</c> says. <c>{0}</c> is the length.</summary>
-    ValidationExactLength,
-
     /// <summary>
-    ///     What a number with more digits than a FluentValidation <c>PrecisionScale</c> allows says. <c>{0}</c> is the most
-    ///     digits in total, and <c>{1}</c> the most of them after the decimal point.
+    ///     What a number with more digits than its decimal column's precision and scale allow says, as a save is refused.
+    ///     <c>{0}</c> is the most digits in total, and <c>{1}</c> the most of them after the decimal point.
     /// </summary>
     ValidationDigits,
 
@@ -955,8 +882,8 @@ public enum RaskString
     ValidationDeletedSince,
 
     /// <summary>
-    ///     What a unique rule declared with <c>IsUnique(taken =&gt; …)</c> says when the row the value collided with is not
-    ///     the reader's to name — another tenant's — or cannot be read (Rask.Data).
+    ///     What a unique index says when there is no sentence to name the row the
+    ///     value collided with — another tenant's, or one that cannot be read (Rask.Data).
     /// </summary>
     ValidationTaken,
 
@@ -1123,4 +1050,19 @@ public enum RaskString
 
     /// <summary>The link beside <see cref="ClearedOnSave" /> that keeps the stored value after all.</summary>
     ClearUndo = 334,
+
+    /// <summary>
+    ///     What an exclusive range — a range saying <c>Exclusive</c> — says when a save overlaps another row's:
+    ///     "This period overlaps another one." (Rask.Data).
+    /// </summary>
+    ValidationOverlaps = 328,
+
+    /// <summary>
+    ///     What an exclusive range says when a save overlaps a row the save can name: "This period overlaps Ada,
+    ///     3/1/2026 – 3/10/2026.", its <c>{0}</c> the other row's title and <c>{1}</c> its period (Rask.Data).
+    /// </summary>
+    ValidationOverlapsWith = 329,
+
+    /// <summary>A range with no end, as <c>Format.Value</c> writes it: "3/1/2026 – open-ended", its <c>{0}</c> the start.</summary>
+    RangeOpenEnded = 330,
 }

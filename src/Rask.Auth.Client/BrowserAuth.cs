@@ -44,7 +44,7 @@ public sealed class BrowserAuth(
             returnUrl);
 
     /// <inheritdoc />
-    public Task SignOut(string? returnUrl = null) => SignOutVia(AuthApi.Logout, returnUrl);
+    public Task SignOut(string? returnUrl = null) => SignOutVia(AuthApi.Logout, returnUrl ?? options.LoginPath);
 
     /// <inheritdoc />
     public async Task SignOutOtherDevices()
@@ -54,7 +54,7 @@ public sealed class BrowserAuth(
     }
 
     /// <inheritdoc />
-    public Task SignOutEverywhere(string? returnUrl = null) => SignOutVia(AuthApi.LogoutEverywhere, returnUrl);
+    public Task SignOutEverywhere(string? returnUrl = null) => SignOutVia(AuthApi.LogoutEverywhere, returnUrl ?? options.LoginPath);
 
     // What the service worker kept offline, it kept for whoever was signed in: emptied whatever the request did — a sign-out
     // that never reached the server (offline, a 500) must not leave the next person at this device the last one's pages.

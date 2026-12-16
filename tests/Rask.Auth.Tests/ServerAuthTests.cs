@@ -94,20 +94,65 @@ public sealed class ServerAuthTests
         Assert.Equal(["push", "cache", "sign out to /sign-in"], said);
     }
 
+    [Fact]
+    public async Task Signing_out_ends_the_session_at_once_before_the_browser_takes_the_cookie_away()
+    {
+        await using var harness = new AuthHarness();
+        await harness.StartAsync();
+        using var scope = harness.NewScope();
+        var registered = new RecordingSignIn();
+        await Auth(scope, registered).Register(Email, Password, firstRunToken: AuthHarness.FirstRunTokenValue);
+        var sessions = scope.ServiceProvider.GetRequiredService<IAuthSessions>();
+        var userId = AuthPrincipal.UserId(Assert.Single(registered.SignedIn).Principal)!.Value;
+        var session = await sessions.StartAsync(userId, ipAddress: null, userAgent: null, persistent: false, cancellationToken: TestContext.Current.CancellationToken);
+        var other = await sessions.StartAsync(userId, ipAddress: null, userAgent: null, persistent: false, cancellationToken: TestContext.Current.CancellationToken);
+        var signedIn = new Signed(new ClaimsPrincipal(new ClaimsIdentity(
+            [new Claim(ClaimTypes.NameIdentifier, userId.ToString()), new Claim(AuthPrincipal.SessionClaim, session.ToString())], "Test")));
+
+        await Auth(scope, new RecordingSignIn(), users: signedIn).SignOut();
+
+        Assert.Null(await sessions.ResumeAsync(session, TestContext.Current.CancellationToken));
+        Assert.NotNull(await sessions.ResumeAsync(other, TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task Signing_out_everywhere_ends_every_session_of_the_user_and_lands_on_the_login_page()
+    {
+        await using var harness = new AuthHarness();
+        await harness.StartAsync();
+        using var scope = harness.NewScope();
+        var registered = new RecordingSignIn();
+        await Auth(scope, registered).Register(Email, Password, firstRunToken: AuthHarness.FirstRunTokenValue);
+        var sessions = scope.ServiceProvider.GetRequiredService<IAuthSessions>();
+        var userId = AuthPrincipal.UserId(Assert.Single(registered.SignedIn).Principal)!.Value;
+        var here = await sessions.StartAsync(userId, ipAddress: null, userAgent: null, persistent: false, cancellationToken: TestContext.Current.CancellationToken);
+        var phone = await sessions.StartAsync(userId, ipAddress: null, userAgent: null, persistent: true, cancellationToken: TestContext.Current.CancellationToken);
+        var signedIn = new Signed(await sessions.ResumeAsync(here, TestContext.Current.CancellationToken) ?? throw new InvalidOperationException("The session did not start."));
+        var said = new List<string>();
+
+        await Auth(scope, new RecordingSignIn(said), new AuthOptions { LoginPath = "/sign-in" }, users: signedIn).SignOutEverywhere();
+
+        Assert.Null(await sessions.ResumeAsync(here, TestContext.Current.CancellationToken));
+        Assert.Null(await sessions.ResumeAsync(phone, TestContext.Current.CancellationToken));
+        Assert.Equal(["sign out to /sign-in"], said);
+    }
+
     private static IAuth Auth(
         IServiceScope scope,
         IAuthSignIn signIn,
         AuthOptions? options = null,
         IWebAuthn? webAuthn = null,
-        IEnumerable<ISignOutStep>? steps = null) =>
+        IEnumerable<ISignOutStep>? steps = null,
+        IUserProvider? users = null) =>
         new ServerAuth<TestUser, Guid>(
             scope.ServiceProvider.GetRequiredService<AccountService<TestUser, Guid>>(),
             signIn,
-            new Nobody(),
+            users ?? new Nobody(),
             webAuthn ?? new RecordingWebAuthn(),
             new HttpContextAccessor(),
             options ?? new AuthOptions(),
-            steps ?? []);
+            steps ?? [],
+            scope.ServiceProvider.GetRequiredService<IAuthSessions>());
 
     private sealed class RecordingSignIn(List<string>? said = null) : IAuthSignIn
     {
@@ -125,6 +170,17 @@ public sealed class ServerAuthTests
         {
             said?.Add($"sign out to {returnUrl}");
             return Task.CompletedTask;
+        }
+    }
+
+    private sealed class Signed(ClaimsPrincipal principal) : IUserProvider
+    {
+        public ClaimsPrincipal Current { get; } = principal;
+
+        public event EventHandler? Changed
+        {
+            add { }
+            remove { }
         }
     }
 

@@ -18,7 +18,7 @@ public sealed partial class KindFormApp : Component
     [
         Main[
             Form.Model(_model).OnSubmit(Save).ConfirmLeave("Leave?")[
-                Ui.Field[Ui.Label["Name"], Ui.Input.Bind(() => _model.Name).ShowValidation(false), Ui.Error],
+                Ui.Field[Ui.Label["Name"], Ui.Input.Bind(() => _model.Name).Validate(name => string.IsNullOrWhiteSpace(name) ? [Rules.Required] : []).ShowValidation(false), Ui.Error],
                 Ui.RadioGroup.Bind(() => _model.Kind).Live().Label("Kind")[
                     Enum.GetValues<Kinds>().Select(kind => Ui.Radio.Key(kind.ToString()).Value((Kinds?)kind).Label(kind.ToString()))
                 ],
@@ -58,7 +58,6 @@ public sealed partial class KindFormApp : Component
 
     public sealed class Refund
     {
-        [System.ComponentModel.DataAnnotations.Required]
         public string? Name { get; set; }
 
         public Kinds? Kind { get; set; } = Kinds.Yearly;

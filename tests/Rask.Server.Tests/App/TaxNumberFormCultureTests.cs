@@ -40,6 +40,9 @@ public sealed class LegacyConsignor
 {
     public int Id { get; set; }
 
+    // Every aggregate keeps a Version, which a new row starts at.
+    public int Version { get; set; } = 1;
+
     public string TaxNumber { get; set; } = "";
 }
 

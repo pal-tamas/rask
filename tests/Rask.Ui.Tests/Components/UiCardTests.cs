@@ -1,6 +1,6 @@
 namespace Rask.UiTests.Components;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 public sealed partial class UiCardTests
 {

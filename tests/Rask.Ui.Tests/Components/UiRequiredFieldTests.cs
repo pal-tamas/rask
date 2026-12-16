@@ -1,15 +1,14 @@
-using System.ComponentModel.DataAnnotations;
 using Rask.Core.Forms;
 using Rask.Testing;
 using Rask.UiTests.Flux;
 
 namespace Rask.UiTests.Components;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     A kit control bound to a field that must be filled says <c>aria-required</c>, on the element that carries
-///     its other <c>aria-*</c>, whether the model's type registered the field or the member is <c>[Required]</c>.
+///     its other <c>aria-*</c>, whether the model's type registered the field or the member's own type cannot be left empty.
 /// </summary>
 public partial class UiRequiredFieldTests
 {
@@ -25,7 +24,7 @@ public partial class UiRequiredFieldTests
     {
         var booking = new Booking { Billing = new Place() };
 
-        var page = Page.Render(() => Div[
+        var page = Rendered.Render(() => Div[
             Ui.Input.Bind(() => booking.Shipping.Street).Label("Ship to").Id("ship"),
             Ui.Input.Bind(() => booking.Billing!.Street).Label("Bill to").Id("bill")
         ]);
@@ -42,7 +41,7 @@ public partial class UiRequiredFieldTests
     {
         var trip = new Trip();
 
-        var page = Page.Render(() => Ui.Input.Bind(() => trip.Name).Label("Name").Id("name"));
+        var page = Rendered.Render(() => Ui.Input.Bind(() => trip.Name).Label("Name").Id("name"));
 
         Assert.True(page.Exists("input#name[aria-required=\"true\"]"));
         Assert.Single(page.FindAll("[aria-required]"));
@@ -54,7 +53,7 @@ public partial class UiRequiredFieldTests
     {
         var trip = new Trip();
 
-        var page = Page.Render(() => Ui.Textarea.Bind(() => trip.Name).Label("Name").Id("name"));
+        var page = Rendered.Render(() => Ui.Textarea.Bind(() => trip.Name).Label("Name").Id("name"));
 
         Assert.True(page.Exists("textarea#name[aria-required=\"true\"]"));
         Assert.Single(page.FindAll("[aria-required]"));
@@ -65,7 +64,7 @@ public partial class UiRequiredFieldTests
     {
         var trip = new Trip();
 
-        var page = Page.Render(() => Ui.Select.Bind(() => trip.Country).Label("Country").Id("country")[Countries()]);
+        var page = Rendered.Render(() => Ui.Select.Bind(() => trip.Country).Label("Country").Id("country")[Countries()]);
 
         Assert.True(page.Exists("select#country[aria-required=\"true\"]"));
         Assert.Single(page.FindAll("[aria-required]"));
@@ -76,7 +75,7 @@ public partial class UiRequiredFieldTests
     {
         var trip = new Trip();
 
-        var page = Page.Render(() =>
+        var page = Rendered.Render(() =>
             Ui.Select.Bind(() => trip.Country).Variant(Ui.SelectVariant.Listbox).Label("Country").Id("country")[Countries()]);
 
         Assert.True(page.Exists("#country[aria-required=\"true\"]"));
@@ -88,7 +87,7 @@ public partial class UiRequiredFieldTests
     {
         var trip = new Trip();
 
-        var page = Page.Render(() =>
+        var page = Rendered.Render(() =>
             Ui.DatePicker.Bind(() => trip.Leaves).Type(Ui.DatePickerType.Button).Locale("en-US").On(new DateOnly(2026, 10, 9)).Label("Leaves").Id("leaves"));
 
         Assert.True(page.Exists("#leaves[role=\"combobox\"][aria-required=\"true\"]"));
@@ -100,7 +99,7 @@ public partial class UiRequiredFieldTests
     {
         var trip = new Trip();
 
-        var page = Page.Render(() => Div[
+        var page = Rendered.Render(() => Div[
             Ui.TimePicker.Bind(() => trip.At).Locale("en-US").Label("At").Id("at"),
             Ui.Checkbox.Bind(() => trip.Agreed).Label("I agree").Id("agreed"),
             Ui.RadioGroup.Bind(() => trip.Country).Label("Country").Id("plan")[
@@ -116,13 +115,17 @@ public partial class UiRequiredFieldTests
     }
 
     [Fact]
-    public void A_control_says_aria_required_for_a_member_that_carries_the_attribute()
+    public void A_control_says_aria_required_for_a_member_its_type_requires_on_a_model_nothing_registered_for()
     {
-        var trip = new Trip();
+        var stay = new Stay();
 
-        var page = Page.Render(() => Ui.Input.Bind(() => trip.Passport).Label("Passport").Id("passport"));
+        var page = Rendered.Render(() => Div[
+            Ui.Input.Bind(() => stay.Nights).Label("Nights").Id("nights"),
+            Ui.Input.Bind(() => stay.Guests).Label("Guests").Id("guests")
+        ]);
 
-        Assert.True(page.Exists("input#passport[aria-required=\"true\"]"));
+        Assert.True(page.Exists("input#nights[aria-required=\"true\"]"));
+        Assert.False(page.Exists("input#guests[aria-required]"));
     }
 
     [Fact]
@@ -130,7 +133,7 @@ public partial class UiRequiredFieldTests
     {
         var trip = new Trip();
 
-        var page = Page.Render(() => Div[
+        var page = Rendered.Render(() => Div[
             Ui.Input.Bind(() => trip.Notes).Label("Notes"),
             Ui.Textarea.Bind(() => trip.Notes).Id("more"),
             Ui.Select.Bind(() => trip.Seat).Label("Seat")[Countries()],
@@ -146,7 +149,7 @@ public partial class UiRequiredFieldTests
     {
         var trip = new Trip();
 
-        var page = Page.Render(() => Ui.Slider.Bind(() => trip.Bags));
+        var page = Rendered.Render(() => Ui.Slider.Bind(() => trip.Bags));
 
         Assert.Empty(page.FindAll("[aria-required]"));
     }
@@ -175,6 +178,14 @@ public partial class UiRequiredFieldTests
         internal static bool IsRequired(string property) => property is nameof(Street);
     }
 
+    // A model written by hand that registers nothing: a number held without `?` is required by its type.
+    private sealed class Stay
+    {
+        public int Nights { get; set; } = 1;
+
+        public int? Guests { get; set; }
+    }
+
     // What a generator emits for a model: required is said by the type, with no attribute on the member.
     private sealed class Trip
     {
@@ -184,8 +195,6 @@ public partial class UiRequiredFieldTests
         public TimeOnly At { get; set; } = new(9, 30);
         public bool Agreed { get; set; }
         public int Bags { get; set; } = 1;
-
-        [Required] public string Passport { get; set; } = "";
 
         public string Notes { get; set; } = "";
         public string Seat { get; set; } = "hu";

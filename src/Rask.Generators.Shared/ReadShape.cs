@@ -40,6 +40,9 @@ internal sealed record ReadShape(
     EquatableArray<ReadRelationship> Relationships,
     SymbolLocation? Location)
 {
+    /// <summary>The expression-bodied getters a query reads as their bodies, which the face carries too.</summary>
+    public EquatableArray<ReadGetter> Getters { get; init; } = new([]);
+
     /// <summary>
     ///     Whether the source is an archivable aggregate that opens both <c>Archive()</c> and <c>Restore()</c>, so it gets the
     ///     generated <c>Archive</c> / <c>Restore</c> and its face is an <c>IArchivableRow</c> a list row's menu archives and restores.

@@ -145,9 +145,9 @@ mistake, the rule notes the ID.
 - **Write the rule beside the field.** `Input.Bind(() => _model.Email).Validate(v => …)` returns the
   messages that reject the value; a rule across fields goes on `Form.Model(m).Validate(m => …)`, and
   either takes an `async` rule. The form owns the `EditContext` (touched/modified state + the validator
-  pipeline). A model that already carries DataAnnotations attributes or has an `AbstractValidator<T>`
-  is validated by those too, across the whole reachable object graph, with nothing declared. See
-  [forms — validation](forms-validation.md).
+  pipeline). A model's single values are value objects, which refuse a bad value as the field is committed, and a
+  model that implements `IRules` has its `Rules()` asked too, with nothing declared. Validation attributes are
+  not asked (RASK369). See [forms — validation](forms-validation.md).
 - **Bind collections with `foreach` + per-item capture** — the canonical pattern. Each iteration
   closes over a distinct instance, so each row owns its validation state and `foreach` has no closure
   trap:

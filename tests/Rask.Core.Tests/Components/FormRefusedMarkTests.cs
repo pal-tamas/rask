@@ -1,18 +1,20 @@
-using System.ComponentModel.DataAnnotations;
+using Rask.Core.Forms;
 using Rask.Wire;
 
 #pragma warning disable RASK014 // test-defined Component subclasses have no generated factories
 
 namespace Rask.Core.Tests.Components;
 
-using static Rask.Core.Tests.Markup;
+using static Rask.Markup;
 
 internal sealed class Shipment
 {
-    [Required]
+    // What a generated model registers: both must be filled.
+    static Shipment() =>
+        RaskValidation.RegisterRequiredFields(typeof(Shipment), static name => name is nameof(Reference) or nameof(Carrier));
+
     public string Reference { get; set; } = "";
 
-    [Required]
     public string Carrier { get; set; } = "";
 }
 
@@ -45,7 +47,7 @@ public partial class FormRefusedMarkTests
     [Fact]
     public void A_form_nobody_has_submitted_carries_no_refused_mark()
     {
-        var page = Page.Render(new ShipmentPage());
+        var page = Rendered.Render(new ShipmentPage());
 
         var mark = page.Attr("data-rask-refused");
 
@@ -55,7 +57,7 @@ public partial class FormRefusedMarkTests
     [Fact]
     public async Task Each_submit_the_rules_refuse_moves_the_mark_and_marks_the_fields_invalid()
     {
-        var page = Page.Render(new ShipmentPage());
+        var page = Rendered.Render(new ShipmentPage());
 
         await page.On("form").Submit();
         var afterTheFirst = page.Attr("data-rask-refused");
@@ -71,7 +73,7 @@ public partial class FormRefusedMarkTests
     public async Task An_accepted_submit_leaves_the_mark_as_it_was()
     {
         var shipment = new ShipmentPage();
-        var page = Page.Render(shipment);
+        var page = Rendered.Render(shipment);
         await page.On("form").Submit();
         await page.On("#reference").Change("SH-1");
         await page.On("#carrier").Change("Posten");
@@ -86,7 +88,7 @@ public partial class FormRefusedMarkTests
     public async Task A_save_that_refuses_with_a_field_failure_moves_the_mark_and_marks_that_field()
     {
         var shipment = new ShipmentPage { Throws = new FieldsSaid(new FieldFailure("That reference is taken.", ["Reference"])) };
-        var page = Page.Render(shipment);
+        var page = Rendered.Render(shipment);
         await page.On("#reference").Change("SH-1");
         await page.On("#carrier").Change("Posten");
 
@@ -101,7 +103,7 @@ public partial class FormRefusedMarkTests
     public async Task A_save_that_throws_anything_else_is_no_refusal()
     {
         var shipment = new ShipmentPage { Throws = new InvalidOperationException("the store is down") };
-        var page = Page.Render(shipment);
+        var page = Rendered.Render(shipment);
         await page.On("#reference").Change("SH-1");
         await page.On("#carrier").Change("Posten");
 

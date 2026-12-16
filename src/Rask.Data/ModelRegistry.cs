@@ -3,6 +3,7 @@ using System.ComponentModel;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.DependencyInjection;
+using Rask.Values;
 
 namespace Rask.Data;
 
@@ -112,8 +113,7 @@ public static class ModelRegistry
         // A BelongsTo's index or rule written after ApplyRaskConventions moves onto its column; one never mapped is refused.
         configurationBuilder.Conventions.Add(static _ => new BelongsToConvention());
 
-        MoneyColumnsConvention.Add(configurationBuilder); // currency char(3), country char(2), money decimal(28, 9)
-        CodeColumnsConvention.Add(configurationBuilder); // a code declared in code: its stored value, fuel_type_id for an id
+        AddValueColumns(configurationBuilder);
         // A `{ get; }` auto-property of an entity is a column, written through the compiler's backing field.
         configurationBuilder.Conventions.Add(static services => new GetOnlyPropertyConvention(services.GetService<ITypeMappingSource>()));
 
@@ -162,6 +162,15 @@ public static class ModelRegistry
         StoreNameConvention.For(configurationBuilder).NameConstraints(configurationBuilder);
 
         return configurationBuilder;
+    }
+
+    /// <summary>The columns of Rask's own values: a version, money, a code.</summary>
+    private static void AddValueColumns(ModelConfigurationBuilder configurationBuilder)
+    {
+        // Every RowVersion is the int its column holds — an aggregate's Version in a context that maps it on its own too.
+        configurationBuilder.Properties<RowVersion>().HaveConversion<RowVersionConverter>();
+        MoneyColumnsConvention.Add(configurationBuilder); // currency char(3), country char(2), money decimal(28, 9)
+        CodeColumnsConvention.Add(configurationBuilder); // a code declared in code: its stored value, fuel_type_id for an id
     }
 
     /// <summary>The conventions that write the model's SQL in the provider's own dialect.</summary>
@@ -225,6 +234,9 @@ public static class ModelRegistry
 
         // A child's InForceWhile(…), declared in its own Configure, becomes the index on its aggregate's rows.
         InForceIndexes.Apply(modelBuilder);
+
+        // Each Unique property's index, over its tenant, parent and references, which are all in the model by now.
+        UniqueIndexes.Apply(modelBuilder);
 
         return modelBuilder;
     }

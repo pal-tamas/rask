@@ -270,9 +270,14 @@ public sealed partial class ModelInputGenerator
             s.Append("            global::System.ArgumentNullException.ThrowIfNull(").Append(column.Parameter).AppendLine(");");
         }
 
-        s.Append("            return ").Append(WritesFqn).Append('.').Append(write).Append('<').Append(entityType).Append(">(__row => ")
-            .Append(string.Join(" && ", key.Columns.Select(static c => "__row." + c.Property + " == " + c.Parameter)))
-            .Append(", ").Append(arguments).AppendLine(", cancellationToken);");
+        var match = "__row => " + string.Join(" && ", key.Columns.Select(static c => "__row." + c.Property + " == " + c.Parameter));
+        if (key.Rows is { } rows)
+        {
+            match = WritesFqn + ".Within<" + entityType + ">(" + match + ", " + rows + ")";
+        }
+
+        s.Append("            return ").Append(WritesFqn).Append('.').Append(write).Append('<').Append(entityType).Append(">(")
+            .Append(match).Append(", ").Append(arguments).AppendLine(", cancellationToken);");
         s.AppendLine("        }");
         s.AppendLine();
     }

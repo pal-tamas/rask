@@ -10,7 +10,7 @@ namespace Rask.Testing;
 /// <summary>
 ///     What a test brings that is about the test rather than about the page: the batteries' fakes
 ///     (<c>Mail.Fake()</c>, <c>Clock.Fake(at)</c>), the route helpers, and the probe below. A
-///     page itself comes from <see cref="Page.Visit" /> or <see cref="Page.Render(Func{Component}, IServiceProvider)" />.
+///     page itself comes from <see cref="Rendered.Visit" /> or <see cref="Rendered.Render(Func{Component}, IServiceProvider)" />.
 /// </summary>
 public static partial class Test
 {
@@ -21,7 +21,7 @@ public static partial class Test
     ///     form's children — the context is ambient only within that subtree:
     ///     <code>
     ///     EditContext? ctx = null;
-    ///     var page = Page.Render(() => Form.Model(model)[
+    ///     var page = Rendered.Render(() => Form.Model(model)[
     ///         Input.Bind(() => model.Name),
     ///         Test.EditContextProbe(c => ctx = c)
     ///     ]);

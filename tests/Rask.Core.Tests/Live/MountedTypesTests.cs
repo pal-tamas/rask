@@ -6,7 +6,7 @@ using Rask.Core.ScopedAssets;
 
 namespace Rask.Core.Tests.Live;
 
-using static Rask.Core.Tests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     Regression coverage for <see cref="LiveRenderContext.MountedTypes" />. The set must

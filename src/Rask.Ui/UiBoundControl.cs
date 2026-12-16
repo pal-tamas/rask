@@ -115,7 +115,7 @@ internal static class UiBoundControl
             .Disabled(look.Locked)
             .Live(look.Timing.Live);
 
-    // A DateTime the shape says is a day: a FieldKind.Day, or a moment typed as a date ([DataType(DataType.Date)]).
+    // A DateTime the shape says is a day: a FieldKind.Day, or a moment its shape types as a date.
     private static bool IsDayOfMoment(FieldShape? shape, Type type) =>
         type == typeof(DateTime) && (shape?.Kind == FieldKind.Day || ShapedInput.For(shape, type) is InputType.Date);
 

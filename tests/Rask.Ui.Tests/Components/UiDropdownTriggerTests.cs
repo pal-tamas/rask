@@ -2,7 +2,7 @@ using System.Text.RegularExpressions;
 
 namespace Rask.UiTests.Components;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     A dropdown's trigger that is a kit component rather than an element: the profile row, a navbar item, an

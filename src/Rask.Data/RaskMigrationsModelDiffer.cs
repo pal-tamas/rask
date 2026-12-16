@@ -21,7 +21,8 @@ namespace Rask.Data;
 ///     EF Core's migration differ, with an empty ARRAY — not an object — as the default of a JSON collection column that
 ///     a migration adds or turns <c>NOT NULL</c>, the foreign keys from a tenant's tables to the tenant
 ///     (<c>IBelongsTo&lt;Tenant&gt;</c>), and a constraint renamed rather than dropped and added
-///     (<see cref="ConstraintRenames" />).
+///     (<see cref="ConstraintRenames" />), and a retired soft delete's <c>DeletedAt</c> renamed to the <c>ArchivedAt</c> that
+///     replaces it (<see cref="ArchivedAtRename" />).
 /// </summary>
 /// <remarks>
 ///     <para>
@@ -130,6 +131,8 @@ internal sealed class RaskMigrationsModelDiffer(
             return operations;
         }
 
+        // A retired soft delete's DeletedAt becomes the ArchivedAt that replaces it: renamed, so its stamped rows stay hidden.
+        operations = ArchivedAtRename.Apply(operations, source);
         operations = WithTenantReferences(operations, source, target);
         operations = StoreKeyRebuildOperations.Apply(
             operations,
@@ -331,7 +334,7 @@ internal sealed class RaskMigrationsModelDiffer(
     private static bool IsOrderedByTime(IRelationalModel? model) =>
         string.Equals(model?.Model.FindAnnotation(SqlServerGuidOrder.Annotation)?.Value as string, SqlServerGuidOrder.ByTime, StringComparison.Ordinal);
 
-    // PostgreSQL's exclusion constraints and SQL Server's triggers for b.NoOverlap(…), which no EF Core operation
+    // PostgreSQL's exclusion constraints and SQL Server's triggers for an exclusive range, which no EF Core operation
     // describes: dropped first where the rule changed, went away, or its table's columns change under it (SQL Server
     // cannot alter a column its index holds), and created last, once every column is there. SQLite's triggers are its
     // migrations generator's (INoOverlapEnforcer): its table rebuilds take them with them.

@@ -170,6 +170,10 @@ public sealed partial class RaskApp
         string pathBase = "")
         where TApp : Component
     {
+        // The app's assembly lists the classes its pages ask for (AppServiceRegistry) from its module initializer, which
+        // has to have run before AddRask reads the list — an App in a library Program.cs has not touched yet included.
+        RuntimeHelpers.RunModuleConstructor(typeof(TApp).Module.ModuleHandle);
+
         // The head every page starts with — the kit's dark-mode script and stylesheets — so App.cs is a title and a router.
         // Only here, not in AddRask: a hand-wired host writes its own document and keeps it.
         // The app sheet's link carries its content hash (?v=), so a browser keeps it until a rebuild changes it.
@@ -267,7 +271,7 @@ public sealed partial class RaskApp
     private void AddLiveRuntime()
     {
         // The live runtime, now that Configure has had its say. One call, because a second is dropped.
-        _builder.Services.AddRask(
+        _builder.AddRask(
             configure: o => _options.Live.Apply(o),
             configureServer: o => _options.Server.Apply(o),
             // The same shape AddRask(culture: …) gives a host wired by hand: the first language named is the default.
@@ -304,6 +308,9 @@ public sealed partial class RaskApp
 
         // A request that is not a page answers a problem document; a browser's navigation re-executes the error page.
         Rask.Server.Errors.ProblemAnswers.Use(app, _options.ErrorPath);
+
+        // Inside the exception handler, so a value object refused in a JSON body is a 422 on every endpoint.
+        RaskApiValidation.UseRefusedBodies(app);
         if (!app.Environment.IsDevelopment())
         {
             app.UseHsts();
@@ -390,8 +397,7 @@ public sealed partial class RaskApp
         // Mapped into a group rather than straight onto the app, so the validation convention reaches
         // every minimal API this app writes. There is no such thing as a global endpoint filter in
         // ASP.NET — a convention only reaches what is mapped into the group carrying it — so without this
-        // an AbstractValidator<T> would run on a controller and silently not on a MapPost next to it,
-        // which is precisely the failure the battery exists to remove. An empty prefix changes no route.
+        // a body's Rules() would run on a controller and silently not on a MapPost next to it. An empty prefix changes no route.
         if (_endpoints.Count > 0)
         {
             var group = app.MapGroup(string.Empty);

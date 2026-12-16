@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore.Diagnostics;
 namespace Rask.Data;
 
 /// <summary>
-///     Before a save over a schema Rask does not own: runs every <c>NoOverlap(…)</c> rule the save touches and refuses the
+///     Before a save over a schema Rask does not own: runs every exclusive range's rule the save touches and refuses the
 ///     save with the rule's own message. A unique rule is NOT asked: the database's index decides, and its violation is
 ///     translated after the fact — what a dry run asks as a query (<see cref="UniqueRulesOfSave" />) a save never does.
 /// </summary>

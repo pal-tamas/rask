@@ -1,11 +1,11 @@
 using System.Globalization;
 using Rask.Core;
 using Rask.UiTests.Flux;
-using Page = Rask.Testing.Page;
+using Rendered = Rask.Testing.Rendered;
 
 namespace Rask.UiTests.Live;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     A form that asks before it is left (<c>ConfirmLeave</c>) is unsaved from the reader's first change — and
@@ -25,7 +25,7 @@ public partial class ReaderChangesMakeTheFormUnsavedTests
 
     private static readonly string[] Words = ["Alpha", "Beta", "Gamma"];
 
-    private static readonly Dictionary<string, (Type Control, Func<Answers, Component> Draw, Func<Page, Task> Change)> Controls = new(StringComparer.Ordinal)
+    private static readonly Dictionary<string, (Type Control, Func<Answers, Component> Draw, Func<Rendered, Task> Change)> Controls = new(StringComparer.Ordinal)
     {
         ["listbox"] = (typeof(UiSelect<>), a => Ui.Select.Bind(() => a.One).Listbox[Options()], HeldList.PickFirst),
         ["listbox, live"] = (typeof(UiSelect<>), a => Ui.Select.Bind(() => a.One).Listbox.Live()[Options()], PickOption),
@@ -80,19 +80,19 @@ public partial class ReaderChangesMakeTheFormUnsavedTests
 
     private static IEnumerable<Component> Options() => Words.Select(word => Ui.SelectOption.Key(word).Value(word)[word]);
 
-    private static Task PickOption(Page page) => First(page, "[data-ui-option]", "click");
+    private static Task PickOption(Rendered page) => First(page, "[data-ui-option]", "click");
 
     // The first element a selector finds that hears `domEvent`, told `value` when there is one.
-    private static Task First(Page page, string selector, string domEvent, string? value = null) =>
+    private static Task First(Rendered page, string selector, string domEvent, string? value = null) =>
         Tell(page.FindAll(selector)[0], page, domEvent, value);
 
-    private static Task Tell(Rask.Testing.HtmlNode heard, Page page, string domEvent, string? value) =>
+    private static Task Tell(Rask.Testing.HtmlNode heard, Rendered page, string domEvent, string? value) =>
         page.Invoke(
             heard.Attribute("data-rask-on-" + domEvent) ?? throw new InvalidOperationException($"<{heard.Path()}> hears no {domEvent}."),
             value is null ? "{}" : "{\"value\":\"" + value + "\"}");
 
-    private static Page Draw(Answers answers, Func<Answers, Component> control, Action? save = null) =>
-        Page.Render(() => Div[
+    private static Rendered Draw(Answers answers, Func<Answers, Component> control, Action? save = null) =>
+        Rendered.Render(() => Div[
             Form.Model(answers).OnSubmit(() => save?.Invoke()).ConfirmLeave("Leave without saving?")[
                 Ui.Input.Bind(() => answers.Before),
                 control(answers),
@@ -202,7 +202,7 @@ public partial class ReaderChangesMakeTheFormUnsavedTests
     public async Task A_form_that_does_not_ask_before_leaving_is_not_marked()
     {
         var answers = new Answers();
-        var page = Page.Render(() => Form.Model(answers).OnSubmit(() => { })[Ui.Select.Bind(() => answers.One).Listbox[Options()]]);
+        var page = Rendered.Render(() => Form.Model(answers).OnSubmit(() => { })[Ui.Select.Bind(() => answers.One).Listbox[Options()]]);
 
         await HeldList.PickFirst(page);
 
@@ -221,9 +221,13 @@ public partial class ReaderChangesMakeTheFormUnsavedTests
         Assert.Empty(forgotten);
     }
 
+    // What a generated model registers: what it said before must be filled, and its plain day, moment and volume are
+    // required by their types.
     private sealed class Answers
     {
-        [System.ComponentModel.DataAnnotations.Required]
+        static Answers() => global::Rask.Core.Forms.RaskValidation.RegisterRequiredFields(
+            typeof(Answers), static name => name is nameof(Before) or nameof(Day) or nameof(Moment) or nameof(Volume));
+
         public string Before { get; set; } = "before";
 
         public string Text { get; set; } = string.Empty;

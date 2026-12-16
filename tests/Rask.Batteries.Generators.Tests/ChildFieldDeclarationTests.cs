@@ -81,6 +81,6 @@ public class ChildFieldDeclarationTests
 
         var conventions = run.GeneratedSource("__RaskConventions");
 
-        Assert.DoesNotContain("global::Courts.Diary", conventions, StringComparison.Ordinal);
+        Assert.DoesNotContain("DeclareChildField(typeof(global::Courts.Diary)", conventions, StringComparison.Ordinal);
     }
 }

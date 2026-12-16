@@ -67,7 +67,7 @@ public sealed class BulkWritesTests : IDisposable
 
         var after = (await database.Load<Tun>(tun.Id, Token))!;
         Assert.Equal(1, changed);
-        Assert.Equal((9, before.Version + 1), (after.Units, after.Version));
+        Assert.Equal((9, new RowVersion(before.Version.Value + 1)), (after.Units, after.Version));
         Assert.True(after.UpdatedAt >= before.UpdatedAt);
     }
 
@@ -168,7 +168,7 @@ public sealed class BulkWritesTests : IDisposable
             return Firkin.On("A", "a1", 9);
         }, Token);
 
-        Assert.Equal((4, 0, false, false), (found.Units, found.Version, built, foundNow));
+        Assert.Equal((4, 1, false, false), (found.Units, found.Version.Value, built, foundNow));
         Assert.Empty(saves.Transactions);
         Assert.Equal(1, await database.Context.Set<Firkin>().CountAsync(Token));
     }

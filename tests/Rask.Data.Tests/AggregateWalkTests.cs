@@ -243,8 +243,8 @@ public sealed class AggregateWalkTests : IDisposable
         Assert.Equal(2, await database.Context.Set<Firkin>().CountAsync(f => f.Units == 99, Token));
     }
 
-    private static Task<List<int>> VersionsAsync(TestDatabase database) =>
-        database.Context.Set<Firkin>().AsNoTracking().OrderBy(f => f.Id).Select(f => f.Version).ToListAsync(Token);
+    private static async Task<List<int>> VersionsAsync(TestDatabase database) =>
+        [.. (await database.Context.Set<Firkin>().AsNoTracking().OrderBy(f => f.Id).Select(f => f.Version).ToListAsync(Token)).Select(static v => v.Value)];
 
     private int Pages() => _log.Texts.Count(t => t.Contains(GeneratedAggregatePages.PageTag, StringComparison.Ordinal));
 

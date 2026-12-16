@@ -22,13 +22,13 @@ public class PropsDescriberEmissionTests
                                    public int Attempts { get; set; }
                                    public string? Password { get; set; }
 
-                                   [System.ComponentModel.DataAnnotations.DataType(
-                                       System.ComponentModel.DataAnnotations.DataType.Password)]
-                                   public string? Shibboleth { get; set; }
+                                   public Phrase? Shibboleth { get; set; }
 
                                    [System.ComponentModel.PasswordPropertyText]
                                    public string? Memorable { get; set; }
                                }
+
+                               public sealed record Phrase(string Value) : Rask.Values.Password(Value);
                                """;
 
     // The gate. An absent property means off — a Release build, or any build that never asked for the tools,
@@ -85,7 +85,7 @@ public class PropsDescriberEmissionTests
     // password sits in a describer waiting to be filtered out on its way to the panel.
     [Theory]
     [InlineData("Password")] // by name
-    [InlineData("Shibboleth")] // by [DataType(DataType.Password)]
+    [InlineData("Shibboleth")] // by its Password value object
     [InlineData("Memorable")] // by [PasswordPropertyText]
     public void A_sensitive_prop_is_named_but_never_read(string prop)
     {

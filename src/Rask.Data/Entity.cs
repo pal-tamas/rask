@@ -34,8 +34,15 @@ public abstract class Entity<TId> : IEntity, IEquatable<Entity<TId>>, IGenerated
     // Taken once: an integer key is assigned on insert, and a set holding the entity must still find it after.
     private int? _hash;
 
-    /// <summary>Initializes the base, with a new key when Rask makes the key type's (<see cref="NewKeys" />).</summary>
-    protected Entity() => Id = NewKeys.Make<TId>();
+    /// <summary>
+    ///     Initializes the base, with a new key when Rask makes the key type's (<see cref="NewKeys" />), and the stamps the
+    ///     class declares at the instant that says a save has not written them yet — never null, on any context.
+    /// </summary>
+    protected Entity()
+    {
+        Id = NewKeys.Make<TId>();
+        ConventionRegistry.StartStamps(this);
+    }
 
     /// <summary>Equal when of the same type with the same <see cref="Id" />; see <see cref="Equals(Entity{TId})" />.</summary>
     public static bool operator ==(Entity<TId>? left, Entity<TId>? right) => Equals(left, right);

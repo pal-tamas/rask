@@ -1,4 +1,3 @@
-using System.ComponentModel.DataAnnotations;
 using System.Globalization;
 using Microsoft.Playwright;
 using Rask.Core;
@@ -178,7 +177,7 @@ public sealed partial class KitFluxStepsPage : Component
         ],
         Div.Id("otp")[
             Form.Model(_verification)[
-                Ui.Otp.Bind(() => _verification.Code).Length(6).Label("OTP Code").LabelSrOnly().ErrorIcon(false).ErrorClass("text-center").Class("mx-auto"),
+                Ui.Otp.Bind(() => _verification.Code).Length(6).Validate(static code => string.IsNullOrEmpty(code) ? [Rules.Required] : []).Label("OTP Code").LabelSrOnly().ErrorIcon(false).ErrorClass("text-center").Class("mx-auto"),
                 Ui.Button.Submit.Id("verify")["Verify"]
             ]
         ],
@@ -219,7 +218,6 @@ public sealed partial class KitFluxStepsPage : Component
 
     private sealed class Verification
     {
-        [Required]
         public string Code { get; set; } = "";
     }
 }

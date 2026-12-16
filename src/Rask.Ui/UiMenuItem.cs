@@ -14,7 +14,7 @@ namespace Rask;
 /// <code>
 /// Ui.MenuItem.Icon(Ui.IconName.PencilSquare).Kbd("⌘S").OnClick(Save)["Save"]
 /// Ui.MenuItem.Danger.Icon(Ui.IconName.Trash).OnClick(Delete).Confirm("Delete the partner?")["Delete"]
-/// Ui.MenuItem.Href(SignOut.Path).SignOut()
+/// Ui.MenuItem.Icon(Ui.IconName.ArrowRightStartOnRectangle).OnClick(() => User.SignOut())["Kijelentkezés"]
 /// </code>
 /// </remarks>
 public sealed partial class UiMenuItem : Component
@@ -56,9 +56,6 @@ public sealed partial class UiMenuItem : Component
     // What `.Confirm(…)` asks, put on the row it draws: a component, the item cannot take the element's own step.
     private (string Text, string? Expect, string? Heading)? _confirm;
 
-    // `.SignOut()`: the catalog's question, and its words and icon where the item has none of its own.
-    private bool _signOut;
-
     /// <summary>
     ///     Asks the reader before the item's pick goes, as <c>.Confirm(…)</c> does on an element:
     ///     <c>Ui.MenuItem.Danger.OnClick(() =&gt; Delete(row)).Confirm("Delete the partner?", heading: "Delete partner")</c>.
@@ -67,8 +64,8 @@ public sealed partial class UiMenuItem : Component
     /// <remarks>
     ///     Asked of a pick that runs <see cref="OnClick" />, and of one that follows <see cref="Href" />: a yes then
     ///     follows the link — an in-app route in the app, a string as the browser follows any link, a GET and a page
-    ///     load (<c>Ui.MenuItem.Href("/logout").Confirm("Sign out?")</c>). Asked in <c>Ui.Confirm</c> where the layout
-    ///     placed one, otherwise in the browser's own dialog. With
+    ///     load (<c>Ui.MenuItem.Href("https://old.example.com").Confirm("Leave for the old app?")</c>). Asked in
+    ///     <c>Ui.Confirm</c> where the layout placed one, otherwise in the browser's own dialog. With
     ///     <paramref name="expect" /> the reader types the answer, and only an exact match goes: a guard against a slip,
     ///     never a secret, as it is written into the page.
     /// </remarks>
@@ -81,26 +78,6 @@ public sealed partial class UiMenuItem : Component
         ArgumentNullException.ThrowIfNull(text);
         _confirm = (text, expect, heading);
         // What a generated step does when it writes a new value: the item is drawn again with it.
-        BuilderRuntime.MarkChanged(this);
-        return this;
-    }
-
-    /// <summary>
-    ///     The item that signs the reader out, asking first in the catalog's words:
-    ///     <c>Ui.MenuItem.Href(SignOut.Path).SignOut()</c> asks "Are you sure you want to sign out?" under "Sign out" —
-    ///     in Hungarian "Biztos ki szeretne jelentkezni?" under "Kijelentkezés" — and on a yes follows the link.
-    /// </summary>
-    /// <remarks>
-    ///     <see cref="Confirm" /> with <c>RaskString.SignOutQuestion</c> under <c>RaskString.SignOut</c>, and the item's
-    ///     words and icon where it has none of its own: "Sign out" and
-    ///     <see cref="Ui.IconName.ArrowRightStartOnRectangle" />, as Flux UI's profile menu draws it. It signs no one
-    ///     out itself: the <see cref="Href" /> it follows does — an endpoint that answers a GET — or the
-    ///     <see cref="OnClick" /> it runs.
-    /// </remarks>
-    /// <returns>This item.</returns>
-    public UiMenuItem SignOut()
-    {
-        _signOut = true;
         BuilderRuntime.MarkChanged(this);
         return this;
     }
@@ -119,8 +96,8 @@ public sealed partial class UiMenuItem : Component
         }
 
         var level = Context.Get<UiMenuLevel>();
-        var words = Words();
-        var icon = Icon ?? (_signOut ? Ui.IconName.ArrowRightStartOnRectangle : null);
+        var words = Children;
+        var icon = Icon;
         var label = UiMenuRow.Label(words);
         var disabled = Disabled == true;
         var ordinal = level?.Scope.Register(level.Parent, label, disabled, isSub: false) ?? -1;
@@ -174,7 +151,6 @@ public sealed partial class UiMenuItem : Component
     }
 
     // The question, on the element whose click is sent: the runtime asks it before the click leaves the browser.
-    // A `.Confirm(…)` of the item's own wins over `.SignOut()`'s, which is read here so it speaks the render's language.
     private T Asking<T>(T element)
         where T : Element
     {
@@ -183,16 +159,6 @@ public sealed partial class UiMenuItem : Component
             return element.Confirm(ask.Text, ask.Expect, ask.Heading);
         }
 
-        return _signOut
-            ? element.Confirm(
-                RaskStrings.Get(RaskString.SignOutQuestion, "Are you sure you want to sign out?"),
-                heading: SignOutWords())
-            : element;
+        return element;
     }
-
-    // The item's words: its children, or under `.SignOut()` with none, the catalog's.
-    private IEnumerable<Component?>? Words() =>
-        _signOut && (Children is null || !Children.Any()) ? [(Component)SignOutWords()] : Children;
-
-    private static string SignOutWords() => RaskStrings.Get(RaskString.SignOut, "Sign out");
 }

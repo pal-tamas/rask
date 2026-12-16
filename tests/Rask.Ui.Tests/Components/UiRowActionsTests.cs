@@ -2,11 +2,11 @@ using System.Text.RegularExpressions;
 using Rask.Core;
 using Rask.Core.Routing;
 using Rask.Testing;
-using Page = Rask.Testing.Page;
+using Rendered = Rask.Testing.Rendered;
 
 namespace Rask.UiTests.Components;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     <c>Ui.RowActions</c>: a list row's actions behind one ⋯, as Flux's table demo draws a row's menu — a ghost,
@@ -122,7 +122,7 @@ public partial class UiRowActionsTests
     public async Task On_edit_edits_the_row_where_it_stands_and_wins_over_a_link()
     {
         var edited = new List<string>();
-        var page = Page.Render(() => Ui.Table[Ui.TableRows[Ui.TableRow[
+        var page = Rendered.Render(() => Ui.Table[Ui.TableRows[Ui.TableRow[
             Ui.TableCell["Aminoff Freight"],
             Ui.RowActions.Edit(EditOne).OnEdit(() => edited.Add("Aminoff Freight"))
         ]]]);
@@ -139,7 +139,7 @@ public partial class UiRowActionsTests
     public async Task A_row_whose_menu_edits_writes_no_click_on_the_row_or_its_cells_so_only_the_menu_item_edits()
     {
         var edited = new List<string>();
-        var page = Page.Render(() => Ui.Table[Ui.TableRows[Ui.TableRow[
+        var page = Rendered.Render(() => Ui.Table[Ui.TableRows[Ui.TableRow[
             Ui.TableCell["Aminoff Freight"],
             Ui.TableCell["Stockholm"],
             Ui.RowActions.OnEdit(() => edited.Add("Aminoff Freight")).Remove(() => { })
@@ -157,7 +157,7 @@ public partial class UiRowActionsTests
     [Fact]
     public async Task Yes_in_the_menu_deletes_its_own_row()
     {
-        var page = Page.Render(new SupplierList(keyed: false));
+        var page = Rendered.Render(new SupplierList(keyed: false));
 
         await page.On("tr:has-text(\"Bothman\") [data-rask-key=\"remove\"][role=\"menuitem\"]").Click();
 
@@ -171,7 +171,7 @@ public partial class UiRowActionsTests
     public void Every_rows_menu_is_its_own_without_the_page_keying_anything_in_it()
     {
         using var diagnostics = CapturingDiagnostics.Install();
-        var page = Page.Render(new SupplierList(keyed: false));
+        var page = Rendered.Render(new SupplierList(keyed: false));
 
         page.Render();
 
@@ -189,7 +189,7 @@ public partial class UiRowActionsTests
     {
         using var diagnostics = CapturingDiagnostics.Install();
 
-        _ = Page.Render(new HandWrittenMenus()).Html;
+        _ = Rendered.Render(new HandWrittenMenus()).Html;
 
         Assert.Contains(diagnostics.OfCategory("Rask.Live"), d => d.Message.Contains("HandWrittenMenus writes two UiMenuItem components with Key \"edit\"", StringComparison.Ordinal));
     }
@@ -199,7 +199,7 @@ public partial class UiRowActionsTests
     [Fact]
     public async Task A_late_delete_from_a_keyed_row_still_deletes_its_own_row_after_the_row_above_went()
     {
-        var page = Page.Render(new SupplierList(keyed: true));
+        var page = Rendered.Render(new SupplierList(keyed: true));
         var bothman = page.HandlerIdFor("tr:has-text(\"Bothman\") [data-rask-key=\"remove\"][role=\"menuitem\"]", "click");
 
         await page.On("tr:has-text(\"Aminoff\") [data-rask-key=\"remove\"][role=\"menuitem\"]").Click();
@@ -215,7 +215,7 @@ public partial class UiRowActionsTests
     [Fact]
     public async Task An_unkeyed_row_menu_is_its_rows_so_a_late_delete_still_deletes_its_own_row_after_the_row_above_went()
     {
-        var page = Page.Render(new SupplierList(keyed: false));
+        var page = Rendered.Render(new SupplierList(keyed: false));
         var bothman = page.HandlerIdFor("tr:has-text(\"Bothman\") [data-rask-key=\"remove\"][role=\"menuitem\"]", "click");
 
         await page.On("tr:has-text(\"Aminoff\") [data-rask-key=\"remove\"][role=\"menuitem\"]").Click();

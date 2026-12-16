@@ -30,14 +30,20 @@ build time, nothing to register. The worker hands each job it takes off the tabl
 > error [RASK349](diagnostics.md#rask349), whose quick-fix writes `IJobHandler<TJob>`. A job is never reachable
 > over HTTP — nothing but `Jobs.Enqueue` / `Jobs.Run` in the app's own code writes one.
 >
-> **Its payload is checked when it is enqueued.** A job's `DataAnnotations` attributes and any
-> `AbstractValidator<TJob>` run at `Jobs.Enqueue` and `Jobs.Run` — the same validators a request goes through —
-> and an invalid job throws `UnprocessableContent` at the call, field by field, with no row written:
+> **Its payload is checked when it is enqueued.** A job's value objects refuse a bad value as they are made, and its
+> own `IRules.Rules()` run at `Jobs.Enqueue` and `Jobs.Run` — the same rules a form over it asks — so an invalid job
+> throws `UnprocessableContent` at the call, field by field, with no row written:
 >
 > ```csharp
-> public sealed record PrintLabels([property: Range(1, 500)] int Quantity) : IJob;
+> public sealed record PrintLabels(int Quantity, int Copies) : IJob, IRules
+> {
+>     public async IAsyncEnumerable<Problem> Rules()
+>     {
+>         if (Quantity * Copies > 500) yield return Problem.At(Copies, "At most 500 labels at once.");
+>     }
+> }
 >
-> await Jobs.Enqueue(new PrintLabels(0));    // throws UnprocessableContent { Quantity: "…" } — nothing is queued
+> await Jobs.Enqueue(new PrintLabels(300, 2));    // throws UnprocessableContent { Copies: "…" } — nothing is queued
 > ```
 >
 > The handler's `[Authorize]` decides who sees the job's work on the bell; the job itself runs as the user who
@@ -51,7 +57,7 @@ public sealed record SendWelcomeEmail(string Email, string Name) : IJob;
 public sealed class SendWelcomeEmailHandler : IJobHandler<SendWelcomeEmail>
 {
     public async Task Handle(SendWelcomeEmail job) =>
-        await Mail.Send(Mail.Message.To(job.Email).Subject("Welcome").Body(WelcomeEmail.Name(job.Name)));
+        await Mail.To(job.Email).Send(new WelcomeMail(job.Name));   // WelcomeMail : Mail builds the body
 }
 
 // Program.cs

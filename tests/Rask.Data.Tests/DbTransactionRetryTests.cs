@@ -40,7 +40,7 @@ public sealed class DbTransactionRetryTests : IDisposable
         var stored = (await Widget.Find(anvil.Id, cancellationToken: TestContext.Current.CancellationToken))!;
         Assert.Equal(2, attempts);
         Assert.Equal("hammer", stored.Name);
-        Assert.Equal(versionRead + 1, stored.Version);
+        Assert.Equal(new RowVersion(versionRead.Value + 1), stored.Version);
         Assert.Equal(stored.Version, read.Version);
     }
 

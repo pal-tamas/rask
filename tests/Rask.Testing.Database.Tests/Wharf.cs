@@ -27,7 +27,7 @@ public sealed partial class Wharf : Aggregate<Guid>, IBelongsTo<Ledger>
 
     public static void Configure(EntityTypeBuilder<Wharf> b)
     {
-        b.HasIndex(x => new { x.TenantId, x.Name }).IsUnique(NameTaken);
+        b.HasIndex(x => new { x.TenantId, x.Name }).IsUnique().HasAnnotation("Rask:ViolationMessage", NameTaken);
         b.HasOne<WharfOperator>().WithMany().HasForeignKey(x => x.WharfOperatorId);
     }
 

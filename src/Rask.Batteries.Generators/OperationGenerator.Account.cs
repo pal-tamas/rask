@@ -139,7 +139,7 @@ public sealed partial class OperationGenerator
         {
             Shape = read?.Shape,
         };
-        return ValidationAttributeSource.DisplayOf(member) is { } display ? field with { Naming = ValidationAttributeSource.Written(display) } : field;
+        return DisplaySource.DisplayOf(member) is { } display ? field with { Naming = DisplaySource.Written(display) } : field;
     }
 
     // `User.DryRunCreate(…)` / `User.DryRunUpdate(id, …)`: what the account's form asks as it is filled in. Its own fields'

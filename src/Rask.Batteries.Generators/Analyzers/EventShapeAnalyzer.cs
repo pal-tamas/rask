@@ -11,39 +11,12 @@ using Rask.Generators.Shared;
 namespace Rask.Batteries.Generators.Analyzers;
 
 /// <summary>
-///     The one subscription shape, held: RASK206 — an aggregate's <c>OnDelete()</c> hook, retired for its generated
-///     <c>XDeleted</c>; RASK204 — an <c>IEventHandler&lt;E&gt;</c>/<c>IDurableHandler&lt;E&gt;</c> class, retired for
-///     <c>static Task On(E e, …)</c>; RASK205 — an <c>On(E)</c> that changes another aggregate itself instead of calling its
+///     The one subscription shape, held: RASK205 — an <c>On(E)</c> that changes another aggregate itself instead of calling its
 ///     entry; RASK208 — <c>IBroadcasts</c>, retired now a live page's save announces itself.
 /// </summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class EventShapeAnalyzer : DiagnosticAnalyzer
 {
-    internal static readonly DiagnosticDescriptor Rask206 = new(
-        "RASK206",
-        "OnDelete() is retired",
-        "'{0}.OnDelete()' is retired: every delete raises '{0}Deleted' carrying the row as it was — move what it raises into 'static Task On({0}Deleted e)'",
-        DiagnosticHelp.Category,
-        DiagnosticSeverity.Error,
-        true,
-        description: "Every save that deletes an aggregate raises its generated XDeleted(XId Id, XRead Was), stored and "
-                     + "published with the delete. What OnDelete() raised is said by a handler of it — on the aggregate it "
-                     + "changes, or a static class for side effects — or by a Raise in an operation of its own.",
-        helpLinkUri: DiagnosticHelp.Link("RASK206"));
-
-    internal static readonly DiagnosticDescriptor Rask204 = new(
-        "RASK204",
-        "IEventHandler and IDurableHandler are retired",
-        "'{0}' implements {1}: an event is heard by 'static Task On(E e, …services)' on a static class ({2}), or on a component by 'void On(E e)'",
-        DiagnosticHelp.Category,
-        DiagnosticSeverity.Error,
-        true,
-        description: "There is one way to hear an event: a static Task On(E e, …) on the aggregate it changes or on a static "
-                     + "class, durable by default, [Immediate] for in-memory work after the commit; on a component an "
-                     + "instance On(E e). The quick fix turns a handler class into a static class whose constructor's "
-                     + "services become the On's parameters, and a component's Handle into On.",
-        helpLinkUri: DiagnosticHelp.Link("RASK204"));
-
     internal static readonly DiagnosticDescriptor Rask205 = new(
         "RASK205",
         "An event handler changes another aggregate itself",
@@ -69,14 +42,12 @@ public sealed class EventShapeAnalyzer : DiagnosticAnalyzer
         helpLinkUri: DiagnosticHelp.Link("RASK208"));
 
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } =
-        ImmutableArray.Create(Rask206, Rask204, Rask205, Rask208);
+        ImmutableArray.Create(Rask205, Rask208);
 
     public override void Initialize(AnalysisContext context)
     {
         context.EnableConcurrentExecution();
         context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
-        context.RegisterSymbolAction(AnalyzeType, SymbolKind.NamedType);
-        context.RegisterSymbolAction(AnalyzeMethod, SymbolKind.Method);
         context.RegisterOperationAction(AnalyzeInvocation, OperationKind.Invocation);
         context.RegisterCompilationStartAction(static start =>
         {
@@ -97,40 +68,6 @@ public sealed class EventShapeAnalyzer : DiagnosticAnalyzer
             RetiredMarkerName.IsRetired(context.SemanticModel, baseType.Type, context.Compilation, context.CancellationToken))
         {
             context.ReportDiagnostic(Diagnostic.Create(Rask208, declaration.Identifier.GetLocation(), declaration.Identifier.ValueText));
-        }
-    }
-
-    /// <summary>Whether <paramref name="type" /> implements a retired handler interface, and which.</summary>
-    internal static INamedTypeSymbol[] RetiredHandlers(INamedTypeSymbol type) =>
-    [
-        .. type.Interfaces.Where(static i => i is { Arity: 1, Name: "IEventHandler" or "IDurableHandler" } &&
-                                            string.Equals(i.ContainingNamespace.ToDisplayString(), "Rask.Cqrs", StringComparison.Ordinal)),
-    ];
-
-    private static void AnalyzeType(SymbolAnalysisContext context)
-    {
-        var type = (INamedTypeSymbol)context.Symbol;
-        var retired = RetiredHandlers(type);
-        if (retired.Length > 0)
-        {
-            var component = CqrsDispatchGenerator.IsComponent(type);
-            context.ReportDiagnostic(Diagnostic.Create(
-                Rask204,
-                type.Locations.FirstOrDefault(),
-                type.Name,
-                string.Join(", ", retired.Select(static i => i.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat))),
-                component ? "a component's Handle becomes On" : "its constructor's services become On's parameters"));
-        }
-
-    }
-
-    private static void AnalyzeMethod(SymbolAnalysisContext context)
-    {
-        var method = (IMethodSymbol)context.Symbol;
-        if (method is { Name: "OnDelete", Parameters.Length: 0, IsStatic: false } &&
-            method.ContainingType is { } aggregate && AggregateShape.IsAggregate(aggregate))
-        {
-            context.ReportDiagnostic(Diagnostic.Create(Rask206, method.Locations.FirstOrDefault(), aggregate.Name));
         }
     }
 

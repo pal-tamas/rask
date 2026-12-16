@@ -1,19 +1,16 @@
 using System.Collections.Concurrent;
 using System.ComponentModel;
-using System.ComponentModel.DataAnnotations;
 
 namespace Rask.Data;
 
 /// <summary>
-///     What each aggregate and entity is asked before a save writes it: the validation attributes on its properties,
-///     the attributes on its type, and its own <c>Saving()</c>, <c>Creating()</c>, <c>Updating(changed)</c> and
-///     <c>Deleting()</c>.
+///     What each aggregate and entity is asked before a save writes it: its own <c>Saving()</c>, <c>Creating()</c>,
+///     <c>Updating(changed)</c> and <c>Deleting()</c>.
 /// </summary>
 /// <remarks>
 ///     <para>
 ///         Filled by a generated <c>[ModuleInitializer]</c> per assembly, so nothing is found by reflection and the
-///         trimmer cannot remove a rule. Not an API to write against: declare the attribute or the hook, and every
-///         save asks it (<see cref="DomainValidation" />).
+///         trimmer cannot remove a rule. Not an API to write against: override the hook, and every save asks it (<see cref="DomainValidation" />).
 ///     </para>
 /// </remarks>
 [EditorBrowsable(EditorBrowsableState.Never)]
@@ -29,37 +26,22 @@ public static class GeneratedDomainRules
 
     /// <summary>Registers what <typeparamref name="TEntity" /> is asked before a save writes it.</summary>
     /// <typeparam name="TEntity">The aggregate or entity.</typeparam>
-    /// <param name="properties">Each property that carries a validation attribute.</param>
-    /// <param name="typeChecks">The validation attributes on the type itself.</param>
     /// <param name="saving">Its <c>Saving()</c>, or <see langword="null" /> when it overrides none.</param>
     /// <param name="creating">Its <c>Creating()</c>, or <see langword="null" /> when it overrides none.</param>
     /// <param name="updating">Its <c>Updating(changed)</c>, or <see langword="null" /> when it overrides none.</param>
     /// <param name="deleting">Its <c>Deleting()</c>, or <see langword="null" /> when it overrides none.</param>
-    /// <param name="words">
-    ///     How a built-in attribute's failure is worded in the reader's language — Rask.Core's catalog, where the app
-    ///     has it — or <see langword="null" /> for .NET's own text: what the generated <c>Create(model)</c> words it with.
-    /// </param>
     public static void Add<TEntity>(
-        IReadOnlyList<CheckedProperty> properties,
-        IReadOnlyList<ValidationAttribute> typeChecks,
         Func<TEntity, IAsyncEnumerable<Problem>>? saving,
         Func<TEntity, IAsyncEnumerable<Problem>>? creating,
         Func<TEntity, Changes, IAsyncEnumerable<Problem>>? updating,
-        Func<TEntity, IAsyncEnumerable<Problem>>? deleting,
-        Func<ValidationAttribute, object?, string, string>? words)
+        Func<TEntity, IAsyncEnumerable<Problem>>? deleting)
         where TEntity : class
     {
-        ArgumentNullException.ThrowIfNull(properties);
-        ArgumentNullException.ThrowIfNull(typeChecks);
-
         ByType[typeof(TEntity)] = new DomainRules(
-            properties,
-            typeChecks,
             saving is null ? null : entity => saving((TEntity)entity),
             creating is null ? null : entity => creating((TEntity)entity),
             updating is null ? null : (entity, changed) => updating((TEntity)entity, changed),
-            deleting is null ? null : entity => deleting((TEntity)entity),
-            words);
+            deleting is null ? null : entity => deleting((TEntity)entity));
         _any = true;
     }
 

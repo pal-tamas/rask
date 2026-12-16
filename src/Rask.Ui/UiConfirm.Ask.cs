@@ -49,8 +49,8 @@ public sealed partial class UiConfirm
         }
 
         return answer ?? throw new InvalidOperationException(
-            "Ui.Confirm.Ask found no Ui.Confirm on the page to ask in. Place Ui.Confirm in the layout, beside its "
-            + "Outlet (Ui.AppFrame places one already).");
+            "Ui.Confirm.Ask found no Ui.Confirm on the page to ask in. Place Ui.Confirm once in the layout, beside its "
+            + "Outlet.");
     }
 
     // The tone this question asks Yes in, or null for the dialog's own.

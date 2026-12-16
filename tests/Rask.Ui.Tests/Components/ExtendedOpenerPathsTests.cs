@@ -3,7 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.JSInterop;
 using Rask.Core;
 using Rask.Data;
-using Page = Rask.Testing.Page;
+using Rendered = Rask.Testing.Rendered;
 
 namespace Rask.UiTests.Components;
 
@@ -56,7 +56,7 @@ public sealed class ExtendedOpenerPathsTests : IDisposable
     {
         await using var database = await StartAsync();
         var crew = await Crew.Create("Lovelace", Token);
-        var page = Page.Visit($"{List}/{crew.Id}/edit");
+        var page = Rendered.Visit($"{List}/{crew.Id}/edit");
 
         await page.On("#name").Change("Ada Lovelace (editor)");
         await page.On("form").Submit();
@@ -72,7 +72,7 @@ public sealed class ExtendedOpenerPathsTests : IDisposable
         var crew = await Crew.Create("Babbage (editor)", Token);
         // The editor asks before it deletes: the page's runtime answers yes.
         using var services = new ServiceCollection().AddSingleton<IJSRuntime>(new SayingYes()).BuildServiceProvider();
-        var page = Page.Visit($"{List}/{crew.Id}/edit", services);
+        var page = Rendered.Visit($"{List}/{crew.Id}/edit", services);
 
         await page.On("#editor-delete").Click();
 
@@ -86,7 +86,7 @@ public sealed class ExtendedOpenerPathsTests : IDisposable
     {
         await using var database = await StartAsync();
         var crew = await Crew.Create("Turing (row)", Token);
-        var page = Page.Render(new ExtendedOpenerCrewList([(crew.Id, crew.Name)]));
+        var page = Rendered.Render(new ExtendedOpenerCrewList([(crew.Id, crew.Name)]));
 
         await page.On("tr:has-text(\"Turing (row)\") [data-rask-key=\"remove\"][role=\"menuitem\"]").Click();
 

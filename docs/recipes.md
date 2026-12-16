@@ -42,8 +42,7 @@ public sealed partial class Order : Aggregate<Guid>
     public Moment CreatedAt { get; }
     public Moment UpdatedAt { get; }
 
-    [MaxLength(40)]
-    public string Reference { get; private set; } = "";
+    public OrderReference Reference { get; private set; } = null!;   // record OrderReference(string Value) : Text(Value, MaxLength: 40)
 }
 ```
 

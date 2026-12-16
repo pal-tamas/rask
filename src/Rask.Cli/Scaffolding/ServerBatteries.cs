@@ -58,6 +58,12 @@ internal sealed record ServerBatteries
     /// <summary>A Dockerfile and .dockerignore.</summary>
     public bool Docker { get; init; }
 
+    /// <summary>
+    /// The app's wall-clock zone, an IANA id (<c>--time-zone</c>), written as <c>Rask:TimeZone</c> in place of the
+    /// template's <c>America/New_York</c>; null keeps the template's.
+    /// </summary>
+    public string? TimeZone { get; init; }
+
     /// <summary>A test project beside the app, with one passing test, so `dotnet test` is green from the start.</summary>
     /// <remarks>Not a battery the app runs with, but decided the same way: on unless <c>--no-tests</c>.</remarks>
     public bool Tests { get; init; }

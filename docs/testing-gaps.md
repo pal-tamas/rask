@@ -27,7 +27,6 @@ at 75.2 / 70.6.
 | Rask.SqlServer | 57.9 | 44.7 | 1399 |
 | Rask.TypeScript.Tasks | 62.4 | 60.3 | 457 |
 | Rask.Postgres | 63.4 | 53.2 | 582 |
-| Rask.Validation.FluentValidation | 64.8 | 57.9 | 475 |
 | Rask.Auth.Client | 69.3 | 65.5 | 231 |
 | Rask.Wasm.Tasks | 74.5 | 70.6 | 141 |
 | Rask.Spa.Hosting | 77.1 | 61.3 | 646 |
@@ -124,8 +123,6 @@ that closed it.
 
 1. **A cookie signed with the app's key but naming no session.** `AuthCookieEvents.ValidatePrincipal`.
    Integration. **Done** (`AuthEndpointTests.A_cookie_signed_with_the_apps_key_that_names_no_session_is_not_honoured`).
-   And its bearer twin, `AuthBearerEvents.OnTokenValidated`
-   (`AuthEndpointTests.A_bearer_token_signed_with_the_apps_key_that_names_no_session_is_refused`).
 2. **The policy evaluator fails closed** when `IAuthorizationService` is not registered
    (`AuthorizationPolicyEvaluator.Permits`). Unit. **Done**
    (`EndpointSecurityTests.A_policy_with_no_authorization_services_to_ask_is_an_error_never_a_pass`).

@@ -2,19 +2,19 @@ using Rask.Site.Tests.Infrastructure;
 
 namespace Rask.Site.Tests.Demos;
 
-using static Rask.Site.Markup;
+using static Rask.Markup;
 
 // ComponentTiersDemo (embedded in the Composition guide's "Component tiers" section) shows the three
 // ways to author a reusable unit side by side: a Tier-0 static helper, a Tier-1 stateless component,
 // and a Tier-2 stateful counter. These pin each tier's render, plus the defining Tier-2 behaviour —
 // clicking the button mutates a private field and re-renders with NO StateHasChanged() call, driven
 // through the same handler-dispatch path the live runtime uses.
-public sealed partial class ComponentTiersDemoTests
+public sealed partial class ComponentTiersDemoTests : ComponentTest
 {
     [Fact]
     public void Rendering_shows_all_three_tiers()
     {
-        var page = Page.Render(() => ComponentTiersDemo, TestServices.Default());
+        var page = Rendered.Render(() => ComponentTiersDemo, TestServices.Default());
 
         var html = page.Render();
 
@@ -31,7 +31,7 @@ public sealed partial class ComponentTiersDemoTests
     [Fact]
     public async Task The_stateful_counter_increments_on_click_without_StateHasChanged()
     {
-        var page = Page.Render(() => ComponentTiersDemo, TestServices.Default());
+        var page = Rendered.Render(() => ComponentTiersDemo, TestServices.Default());
         var clickId = ClickHandler(page.Render());
 
         await page.Invoke(clickId);

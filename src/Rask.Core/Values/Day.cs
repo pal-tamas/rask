@@ -36,7 +36,9 @@ public partial record Day : Value
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="NotBefore" /> is after <paramref name="NotAfter" />.</exception>
     /// <exception cref="UnprocessableContent">A bound refuses the day.</exception>
 #pragma warning disable IDE1006 // PascalCase on purpose: the declaration reads `Day(Value, NotAfterToday: true)`
+#pragma warning disable S3427 // both are needed: `new Day(v)` for a plain one, and named bounds for a derived record — `Day(Value, NotAfterToday: true)`
     protected Day(DateOnly Value, DateOnly? NotBefore = null, DateOnly? NotAfter = null, bool NotAfterToday = false, string? Message = null)
+#pragma warning restore S3427
 #pragma warning restore IDE1006
         : base(checkNow: false)
     {

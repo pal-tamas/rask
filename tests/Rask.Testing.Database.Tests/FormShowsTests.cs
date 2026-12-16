@@ -39,7 +39,7 @@ public sealed class FormShowsTests
         var input = await MemoAmendInput.Of(memo.Id, Ct);
 
         Assert.Equal(memo.Id, input.Id);
-        Assert.Equal(memo.Version + 1, input.Version);
+        Assert.Equal(new RowVersion(memo.Version.Value + 1), input.Version);
         Assert.Equal("Diesel", input.Title);
         Assert.Equal(0m, input.Litres);
     }

@@ -6,7 +6,7 @@ namespace Rask.Providers.E2E.Tests;
 /// <summary>A tenant whose key is the text of a Guid, as TA's <c>Partner</c> is.</summary>
 public sealed class Agency : Aggregate<string>
 {
-    public const string InUse = ModelSentences.InUseMessage;
+    public const string InUse = "The agency cannot be deleted: a voyage refers to it. Delete or change that voyage first.";
 
     private Agency() { }
 
@@ -58,12 +58,12 @@ public sealed class AgencyDbContext(DbContextOptions<AgencyDbContext> options) :
 
 /// <summary>
 ///     A table that belongs to the app's tenant refers to it on each provider: a tenant that still has rows is not deleted —
-///     on SQLite too — and the refusal says the tenant's sentence, though its key and the rows' are of two types.
+///     on SQLite too — and the refusal names the table still holding its rows, though its key and the rows' are of two types.
 /// </summary>
 public abstract class TenantReferenceParityTests(ProviderLeg leg) : ParityTests<AgencyDbContext>(leg)
 {
     [Fact]
-    public async Task A_tenant_that_still_has_rows_is_not_deleted_and_says_why()
+    public async Task A_tenant_that_still_has_rows_is_not_deleted_and_names_the_table_holding_them()
     {
         RequireServer();
         await using var db = Open();

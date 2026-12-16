@@ -29,6 +29,8 @@ public sealed class RetiredConfigureLineAnalyzerTests
                 private Tank() { }
                 public int Limit { get; private set; }
                 public DateTime OpenedAt { get; private set; }
+                public bool Closed { get; private set; }
+                public string Code { get; private set; } = "";
                 public BelongsTo<Station>? Station { get; private set; }
                 public static void Configure(EntityTypeBuilder<Tank> b)
                 {
@@ -41,6 +43,7 @@ public sealed class RetiredConfigureLineAnalyzerTests
     [Theory]
     [InlineData("b.Default(x => x.Limit, 10000);", "10000")]
     [InlineData("b.Default(x => x.OpenedAt, () => Clock.Now.UtcDateTime);", "Clock.Now.UtcDateTime")]
+    [InlineData("b.Default(x => x.OpenedAt, () => Clock.Now);", "Clock.Now.UtcDateTime")]
     public async Task A_default_line_is_RASK303_carrying_the_initializer(string configure, string initializer)
     {
         var diagnostic = Assert.Single(await Analyzed(configure));
@@ -55,6 +58,19 @@ public sealed class RetiredConfigureLineAnalyzerTests
     [InlineData("b.WhenMissing(\"No such tank.\");")]
     [InlineData("b.Reference(x => x.Station).WhenMissing(\"No such station.\");")]
     public async Task A_sentence_line_is_RASK303_with_nothing_to_carry(string configure)
+    {
+        var diagnostic = Assert.Single(await Analyzed(configure));
+
+        Assert.Equal("RASK303", diagnostic.Id);
+        Assert.False(diagnostic.Properties.ContainsKey(RetiredConfigureLineAnalyzer.InitializerProperty));
+    }
+
+    [Theory]
+    [InlineData("b.Default(x => x.Limit, 0);")]
+    [InlineData("b.Default(x => x.Closed, false);")]
+    [InlineData("b.Default(x => x.Closed, default);")]
+    [InlineData("b.Default(x => x.Code, 5);")]
+    public async Task A_default_the_property_cannot_or_need_not_start_from_is_RASK303_with_no_initializer(string configure)
     {
         var diagnostic = Assert.Single(await Analyzed(configure));
 

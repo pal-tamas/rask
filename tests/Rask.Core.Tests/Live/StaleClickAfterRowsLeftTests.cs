@@ -5,7 +5,7 @@ using Rask.Core.Live;
 
 namespace Rask.Core.Tests.Live;
 
-using static Rask.Core.Tests.Markup;
+using static Rask.Markup;
 
 // A list answers a search with fewer rows, and the pointer then comes over one of them: the hover is a render
 // of its own, so the click that follows it at once was read from the page before that render. Its row is still

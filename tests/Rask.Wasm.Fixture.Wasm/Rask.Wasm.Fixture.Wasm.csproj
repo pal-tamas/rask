@@ -38,6 +38,8 @@
   <ItemGroup>
     <!-- The measured virtual lists the Server host's journeys draw too (VirtualListTests in both suites). -->
     <Compile Include="..\Rask.Server.E2E.Tests\VirtualListPage.cs" Link="VirtualListPage.cs"/>
+    <!-- What the runtime's culture data answers, asked on the server too (CultureProbeTests in Rask.Core.Tests). -->
+    <Compile Include="..\Rask.Core.Tests\Globalization\CultureProbe.cs" Link="CultureProbe.cs"/>
   </ItemGroup>
 
   <ItemGroup>
@@ -48,8 +50,6 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Rask.Wasm\Rask.Wasm.csproj"/>
-    <!-- AddLocalization(): what a WASM app adds for resources of its own (the server has it in its framework). -->
-    <PackageReference Include="Microsoft.Extensions.Localization"/>
     <!-- PrivateAssets="all" from the above, so an in-repo app names them itself. -->
     <ProjectReference Include="..\..\src\Rask.Core\Rask.Core.csproj"/>
     <ProjectReference Include="..\..\src\Rask.Auth.Client\Rask.Auth.Client.csproj"/>

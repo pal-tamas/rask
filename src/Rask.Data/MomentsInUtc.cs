@@ -78,7 +78,7 @@ internal static class MomentsInUtc
     /// </exception>
     internal static TimeZoneInfo ZoneOf(string? id, string table, string column)
     {
-        var configured = AmbientClock.ConfiguredZone;
+        var configured = AmbientClock.AppZone;
         if (id is null)
         {
             return configured ?? (Clock.Zone is var current && current.BaseUtcOffset == TimeSpan.Zero && !current.SupportsDaylightSavingTime
@@ -188,7 +188,7 @@ internal static class MomentsInUtc
         new($"The migration rewrites {table}.{column} from the app's wall clock to UTC, and fixes the zone that wall clock "
             + "was kept in into itself — but the app names no time zone, and this machine's own "
             + $"('{TimeZoneInfo.Local.Id}') is not the app's to guess. Name it where the app does: "
-            + "builder.Services.AddRask(timeZone: \"Europe/Budapest\") in Program.cs, or c.TimeZone = \"Europe/Budapest\" "
+            + "builder.AddRask(timeZone: \"Europe/Budapest\") in Program.cs, or c.TimeZone = \"Europe/Budapest\" "
             + "on a RaskApp — as a string constant, which the design-time factory Rask generates for dotnet ef reads from "
             + "the code — then add the migration again. An IDesignTimeDbContextFactory of the app's own names it by "
             + "calling services.AddRask(timeZone: …) itself.");

@@ -98,6 +98,9 @@ public sealed partial class UiFileUpload : Component, IUiFormControl
     /// <inheritdoc />
     bool? IUiFormControl.ShowValidation => null;
 
+    /// <inheritdoc cref="IUiFormControl.AriaRequired" />
+    public Fn<bool>? AriaRequired { get; set; }
+
     /// <inheritdoc />
     protected override Component? Render()
     {

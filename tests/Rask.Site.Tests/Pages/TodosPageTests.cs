@@ -1,8 +1,8 @@
-using System.ComponentModel.DataAnnotations;
 using System.Reflection;
 using Rask.Core.Routing;
 using Rask.Site.Features;
 using Rask.Site.Tests.Infrastructure;
+using Rask.Values;
 using Navigator = Rask.Core.Routing.Navigator;
 
 namespace Rask.Site.Tests.Pages;
@@ -14,7 +14,7 @@ public sealed class TodosPageTests
     {
         var routeState = new RouteState { Path = global::Rask.Site.Routes.TodosPage() };
 
-        var html = Page.Render(new global::Rask.Site.App(), TestServices.Default(routeState: routeState)).Html;
+        var html = Rendered.Render(new global::Rask.Site.App(), TestServices.Default(routeState: routeState)).Html;
 
         Assert.Contains("Read the Rask README", html);
         Assert.Contains("Wire up a feature toggle", html);
@@ -26,7 +26,7 @@ public sealed class TodosPageTests
     {
         var routeState = new RouteState { Path = global::Rask.Site.Routes.TodosPage() + "/new" };
 
-        var html = Page.Render(new global::Rask.Site.App(), TestServices.Default(routeState: routeState)).Html;
+        var html = Rendered.Render(new global::Rask.Site.App(), TestServices.Default(routeState: routeState)).Html;
 
         Assert.Contains(">Add todo<", html);
         Assert.Contains("todo-title", html);
@@ -161,17 +161,29 @@ public sealed class TodosPageTests
         Assert.Equal(target.Title, form!.Title);
     }
 
-    [Fact]
-    public void A_TodoForm_with_an_empty_title_fails_Required()
+    [Theory]
+    [InlineData("", "Title is required.")]
+    [InlineData("   ", "Title is required.")]
+    public async Task A_TodoForm_with_an_empty_title_says_it_is_required(string title, string said)
     {
-        var instance = new TodoForm();
-        var ctx = new ValidationContext(instance);
-        var results = new List<ValidationResult>();
+        var instance = new TodoForm { Title = title };
 
-        Validator.TryValidateObject(
-            instance, ctx, results, true);
+        var problems = await Problems.Of(instance);
 
-        Assert.NotEmpty(results);
+        Assert.Equal([new Problem("Title", said)], problems);
+    }
+
+    [Fact]
+    public async Task A_TodoForm_title_over_120_characters_is_refused_and_one_of_120_is_kept()
+    {
+        var tooLong = new TodoForm { Title = new string('x', 121) };
+        var longest = new TodoForm { Title = new string('x', 120) };
+
+        var refused = await Problems.Of(tooLong);
+        var kept = await Problems.Of(longest);
+
+        Assert.Equal([new Problem("Title", "Title must be 1–120 characters.")], refused);
+        Assert.Empty(kept);
     }
 
     private static bool InvokeIsAdding(string path)

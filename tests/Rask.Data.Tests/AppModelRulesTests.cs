@@ -36,9 +36,9 @@ public sealed class Payroll : Aggregate<Guid>
     public static void Configure(EntityTypeBuilder<Payroll> builder)
     {
         // Named only by the app's rule, which runs after this: the message must still find it.
-        builder.HasIndex(p => p.Code).IsUnique(CodeTaken);
+        builder.HasIndex(p => p.Code).IsUnique().HasAnnotation(UniqueViolation.MessageAnnotation, CodeTaken);
         builder.HasIndex(p => p.Title);
-        builder.HasIndex(p => p.Reference).HasDatabaseName("payroll_reference_as_written").IsUnique(ReferenceTaken);
+        builder.HasIndex(p => p.Reference).HasDatabaseName("payroll_reference_as_written").IsUnique().HasAnnotation(UniqueViolation.MessageAnnotation, ReferenceTaken);
 
         // The sentence without an OnDelete, so what a delete does is left to the app's rule.
         builder.HasOne<Payee>().WithMany().HasForeignKey(p => p.PayeeId)

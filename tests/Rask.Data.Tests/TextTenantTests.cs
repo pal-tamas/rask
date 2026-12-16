@@ -47,7 +47,7 @@ public sealed class Stand : Aggregate<string>, IBelongsTo<GuidShop>
     {
         builder.ToTable("Stands");
         builder.Property(s => s.TenantId).HasConversion<string>().HasMaxLength(64);
-        builder.HasIndex(s => s.Code).IsUnique(CodeTaken).AcrossTenants("a stand code is unique across every tenant");
+        builder.HasIndex(s => s.Code).IsUnique().HasAnnotation(UniqueViolation.MessageAnnotation, CodeTaken);
     }
 
     public new void Delete() => base.Delete();
@@ -207,7 +207,7 @@ public sealed class TextTenantTests : IDisposable
     {
         await using var database = await StartDatabaseAsync();
         await database.Context.Database.ExecuteSqlAsync(
-            $"INSERT INTO Branches (id, name, tenant_id) VALUES ('b-9', 'Szeged', {Acme.ToString()})", TestContext.Current.CancellationToken);
+            $"INSERT INTO Branches (id, name, tenant_id, version) VALUES ('b-9', 'Szeged', {Acme.ToString()}, 1)", TestContext.Current.CancellationToken);
 
         using (TenantInFlight.Use(Acme))
         {
@@ -226,7 +226,7 @@ public sealed class TextTenantTests : IDisposable
         await using var database = await StartDatabaseAsync();
         await SaveAsync(Acme, "b-1", "Budapest");
         await database.Context.Database.ExecuteSqlAsync(
-            $"INSERT INTO Branches (id, name, tenant_id) VALUES ('b-0', 'Nowhere', NULL)", TestContext.Current.CancellationToken);
+            $"INSERT INTO Branches (id, name, tenant_id, version) VALUES ('b-0', 'Nowhere', NULL, 1)", TestContext.Current.CancellationToken);
 
         List<string> names;
         Exception? updated;
@@ -252,7 +252,7 @@ public sealed class TextTenantTests : IDisposable
     {
         await using var database = await StartDatabaseAsync();
         await database.Context.Database.ExecuteSqlAsync(
-            $"INSERT INTO Stands (id, code, tenant_id) VALUES ('s-0', 'K-1', NULL)", TestContext.Current.CancellationToken);
+            $"INSERT INTO Stands (id, code, tenant_id, version) VALUES ('s-0', 'K-1', NULL, 1)", TestContext.Current.CancellationToken);
 
         Exception? refused;
         using (TenantInFlight.Use(Acme))

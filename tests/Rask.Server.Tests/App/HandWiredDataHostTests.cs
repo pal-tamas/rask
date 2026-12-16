@@ -38,7 +38,7 @@ public sealed class Terminal : Aggregate<int>, IBelongsTo<Mooring>
         builder.Property(t => t.Id).HasColumnName("Id");
         builder.Property(t => t.Name).HasColumnName("Name");
         builder.Property(t => t.TenantId).HasColumnName("TenantId");
-        builder.HasIndex(t => new { t.Name, t.TenantId }).HasDatabaseName("IX_Terminals_Name_TenantId").IsUnique(NameTaken);
+        builder.HasIndex(t => new { t.Name, t.TenantId }).HasDatabaseName("IX_Terminals_Name_TenantId").IsUnique().HasAnnotation("Rask:ViolationMessage", NameTaken);
     }
 
     public new void Delete() => base.Delete();
@@ -48,6 +48,9 @@ public sealed class Terminal : Aggregate<int>, IBelongsTo<Mooring>
 public sealed class LegacyTerminal
 {
     public int Id { get; set; }
+
+    // Every aggregate keeps a Version, which a new row starts at.
+    public int Version { get; set; } = 1;
 
     public string Name { get; set; } = "";
 

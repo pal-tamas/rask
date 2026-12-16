@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.ComponentModel;
 using System.Diagnostics.CodeAnalysis;
+using System.Linq.Expressions;
 using Rask.Values;
 
 namespace Rask.Data;
@@ -32,6 +33,7 @@ public static class ConventionRegistry
     private static readonly ConcurrentDictionary<Type, List<ChildField>> DeclaredChildFields = new();
     private static readonly ConcurrentDictionary<Type, Type> DeclaredTenants = new();
     private static readonly ConcurrentDictionary<Type, ArchivedAtAccess> DeclaredArchivedAt = new();
+    private static readonly ConcurrentDictionary<Type, Action<object, Moment>> DeclaredUnsetStamps = new();
     private static readonly ConcurrentDictionary<Type, ConcurrentDictionary<string, InitializerDefault>> DeclaredDefaults = new();
 
     /// <summary>Records the traits <paramref name="entity" /> named. Called by generated code.</summary>
@@ -224,6 +226,30 @@ public static class ConventionRegistry
     }
 
     /// <summary>
+    ///     Records how a new <paramref name="entity" /> starts the stamps it declares — <c>public Moment CreatedAt { get; }</c>
+    ///     — at <see cref="StampColumn.Unset" /> rather than null: written through their backing fields, each only when it
+    ///     still holds null. Called by generated code; run by <see cref="Entity{TId}" />'s constructor.
+    /// </summary>
+    /// <param name="entity">The entity type.</param>
+    /// <param name="fill">Writes the Unset instant it is handed into each stamp that holds null.</param>
+    public static void DeclareUnsetStamps(Type entity, Action<object, Moment> fill)
+    {
+        ArgumentNullException.ThrowIfNull(entity);
+        ArgumentNullException.ThrowIfNull(fill);
+        DeclaredUnsetStamps[entity] = fill;
+    }
+
+    /// <summary>Starts the stamps <paramref name="entity" />'s class declares at <see cref="StampColumn.Unset" />, as its build registered them.</summary>
+    /// <param name="entity">A new entity, from its base constructor.</param>
+    internal static void StartStamps(object entity)
+    {
+        if (DeclaredUnsetStamps.TryGetValue(entity.GetType(), out var fill))
+        {
+            fill(entity, StampColumn.Unset);
+        }
+    }
+
+    /// <summary>
     ///     The bit the generator registers an archivable entity by — one that declares a <see cref="Moment" />
     ///     <c>ArchivedAt</c>. No member of <see cref="TraitSet" />: no marker says it, the property does.
     /// </summary>
@@ -236,6 +262,24 @@ public static class ConventionRegistry
     /// <summary>How <paramref name="entity" />'s <c>ArchivedAt</c> is read and written, or null when the build registered none.</summary>
     /// <param name="entity">The entity type.</param>
     internal static ArchivedAtAccess? ArchivedAtOf(Type entity) => DeclaredArchivedAt.GetValueOrDefault(entity);
+
+    /// <summary>
+    ///     Records the body of an expression-bodied getter — <c>public bool Counts =&gt; MergedParentId == null;</c> — which
+    ///     a query reads as its body: <c>Where(f =&gt; f.Counts)</c> is <c>WHERE merged_parent_id IS NULL</c>. Called by
+    ///     generated code, once for the entity and once for its read face.
+    /// </summary>
+    /// <typeparam name="TEntity">The entity, or the read face, declaring the getter.</typeparam>
+    /// <typeparam name="TValue">The getter's type.</typeparam>
+    /// <param name="property">The getter's name — <c>Counts</c>.</param>
+    /// <param name="body">The getter's body, over the row.</param>
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public static void DeclareGetter<TEntity, TValue>(string property, Expression<Func<TEntity, TValue>> body)
+        where TEntity : class
+    {
+        ArgumentException.ThrowIfNullOrEmpty(property);
+        ArgumentNullException.ThrowIfNull(body);
+        QueriedGetters.Declare(typeof(TEntity), property, body);
+    }
 
     /// <summary>Whether <paramref name="entity" /> named <paramref name="trait" />. Nothing is named unless it was.</summary>
     /// <param name="entity">The entity type.</param>

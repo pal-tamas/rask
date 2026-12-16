@@ -1,13 +1,13 @@
-using System.ComponentModel.DataAnnotations;
 using Rask.Site.Features;
 using Rask.Site.Tests.Infrastructure;
 using Rask.UiTests;
+using Rask.Values;
 
 namespace Rask.Site.Tests.Demos;
 
-using static Rask.Site.Markup;
+using static Rask.Markup;
 
-public sealed partial class FloatingLabelsDemoTests
+public sealed partial class FloatingLabelsDemoTests : ComponentTest
 {
     // A valid submit must re-render the consumer (FloatingLabelsDemo) so its success alert — which
     // lives OUTSIDE the Form — appears. OnSubmit sets the demo's _submission; the Form must
@@ -15,7 +15,7 @@ public sealed partial class FloatingLabelsDemoTests
     [Fact]
     public async Task A_valid_submit_shows_the_success_alert()
     {
-        var page = Page.Render(() => FloatingLabelsDemo, TestServices.Default());
+        var page = Rendered.Render(() => FloatingLabelsDemo, TestServices.Default());
         var html = page.Render();
         // Populate the model through the live field handlers (the submit bridge validates/invokes
         // against the live-bound model, not the event payload).
@@ -32,7 +32,7 @@ public sealed partial class FloatingLabelsDemoTests
         Assert.Contains("data-ui-callout role=\"status\"", final, StringComparison.Ordinal);
     }
 
-    private static async Task Fill(Page page, string html, string id, string value)
+    private static async Task Fill(Rendered page, string html, string id, string value)
     {
         foreach (var attr in new[] { "data-rask-on-input", "data-rask-on-change" })
         {
@@ -73,7 +73,7 @@ public sealed partial class FloatingLabelsDemoTests
     [Fact]
     public void The_FloatingLabelsDemo_links_every_label_to_its_control()
     {
-        var html = Page.Render(() => FloatingLabelsDemo, TestServices.Default()).Html;
+        var html = Rendered.Render(() => FloatingLabelsDemo, TestServices.Default()).Html;
 
         // All three controls render. The assertion is on the TAGS, which a restyle is not entitled to change.
         Assert.Contains("<input ", html);
@@ -98,35 +98,47 @@ public sealed partial class FloatingLabelsDemoTests
     }
 
     [Fact]
-    public void An_empty_AccountModel_fails_its_required_fields()
+    public async Task An_empty_AccountModel_names_its_required_fields()
     {
-        var errors = Validate(new AccountModel());
+        var model = new AccountModel();
 
-        Assert.Contains(errors, e => e.MemberNames.Contains("FullName"));
-        Assert.Contains(errors, e => e.MemberNames.Contains("Email"));
-        Assert.Contains(errors, e => e.MemberNames.Contains("Plan"));
+        var problems = await Problems.Of(model);
+
+        Assert.Equal(["FullName", "Email", "Plan"], problems.Select(static p => p.Field));
     }
 
     [Fact]
-    public void An_AccountModel_with_valid_values_has_no_errors()
+    public async Task An_AccountModel_with_valid_values_has_no_problems()
     {
-        var model = new AccountModel
-        {
-            FullName = "Pat Lee",
-            Email = "pat@example.com",
-            Age = 30,
-            Plan = "pro",
-            Bio = "Hello"
-        };
+        var model = new AccountModel { FullName = "Pat Lee", Email = "pat@example.com", Age = 30, Plan = "pro", Bio = "Hello" };
 
-        Assert.Empty(Validate(model));
+        var problems = await Problems.Of(model);
+
+        Assert.Empty(problems);
     }
 
-    private static List<ValidationResult> Validate(object instance)
+    [Theory]
+    [InlineData(17, "Age must be between 18 and 120.")]
+    [InlineData(121, "Age must be between 18 and 120.")]
+    public async Task An_AccountModel_age_outside_18_to_120_is_refused_and_none_is_let_through(int age, string said)
     {
-        var ctx = new ValidationContext(instance);
-        var results = new List<ValidationResult>();
-        Validator.TryValidateObject(instance, ctx, results, true);
-        return results;
+        var refused = new AccountModel { FullName = "Pat Lee", Email = "pat@example.com", Age = age, Plan = "pro" };
+        var none = new AccountModel { FullName = "Pat Lee", Email = "pat@example.com", Plan = "pro" };
+
+        var problems = await Problems.Of(refused);
+        var left = await Problems.Of(none);
+
+        Assert.Equal([new Problem("Age", said)], problems);
+        Assert.Empty(left);
+    }
+
+    [Fact]
+    public async Task An_AccountModel_bio_over_200_characters_is_refused()
+    {
+        var model = new AccountModel { FullName = "Pat Lee", Email = "pat@example.com", Plan = "pro", Bio = new string('x', 201) };
+
+        var problems = await Problems.Of(model);
+
+        Assert.Equal([new Problem("Bio", "Bio must be 200 characters or fewer.")], problems);
     }
 }

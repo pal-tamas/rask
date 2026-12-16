@@ -74,7 +74,7 @@ Any other client reaches the same flows through `/api/auth`.
 ## One package
 
 `Rask.Auth` is the whole battery: accounts and sessions, the `/api/auth` endpoints that Rask's own client and
-the browser-side `Rask.Auth.Client` call, the cookie, bearer tokens, the account lifecycle, `IAuth` for
+the browser-side `Rask.Auth.Client` call, the cookie, the account lifecycle, `IAuth` for
 components and email bodies written as components. It takes the renderer (`Rask.Core`), so it runs on the
 hosts that carry one — `Rask.Server` and `Rask.Wasm`. The wire contract (`/api/auth` paths, request and
 response shapes, `AuthResult`) lives in `Rask.Wire`, which `Rask.Auth.Client` also takes.
@@ -116,101 +116,6 @@ browser and `Rask.Auth` owns that scheme, so there is nothing to hold in `localS
 choose. An external provider composes the ordinary ASP.NET way — it adds a *challenge* scheme beside
 the cookie and signs in through it — which is what
 [identity providers](authentication-providers.md) documents.
-
-### Bearer tokens, for the callers a cookie cannot serve
-
-A native client, a CLI or a service-to-service call has no cookie jar. `AuthOptions.Bearer` adds a JWT
-scheme **beside** the cookie — never instead of it — so every page, form and redirect behaves exactly
-as before, and only a caller sending `Authorization: Bearer …` takes the new path.
-
-```jsonc
-// appsettings.json
-{
-  "Rask": {
-    "Auth": {
-      "Bearer": true,
-      "BearerLifetime": "01:00:00"
-    }
-  }
-}
-```
-
-```bash
-# The signing key never goes in that file.
-dotnet user-secrets set "Rask:Auth:BearerSigningKey" "<at least 32 bytes>"   # development
-rask deploy --env "Rask:Auth:BearerSigningKey=…"                           # deployed
-```
-
-The battery reads `Rask:Auth` itself. A callback — `app.Configure(c => c.Auth.Configure(o => …))`, or
-`AddRaskAuth<AppDbContext>(o => …)` on a hand-wired host — runs after the section and wins.
-
-Ask for a token by sending `X-Rask-Auth-Mode: bearer` alongside the usual `X-Rask-Auth` header on
-`POST /api/auth/login`. The answer is a `BearerSession` — the token, its type, its remaining seconds and
-the same user `/me` describes. The token is in the **body only**: never a cookie, never a response
-header, so nothing stores it on the caller's behalf.
-
-Three things about this are decisions rather than defaults, and each is deliberate:
-
-- **The key comes from configuration and nowhere else.** A key generated at startup does not survive a
-  restart and is not shared between instances, so every token would die on deploy and nothing would work
-  behind two replicas. It must be at least 32 bytes; keep it in user-secrets, the environment or a
-  secret store.
-- **A missing or unusable key refuses to start**, outside Development. An operator who believes they
-  enabled bearer, and whose app quietly did not, is the more expensive failure — the same reasoning that
-  makes `MailOptions.From` throw. In Development it warns and leaves the app on cookies, so a first run
-  needs no configuration.
-- **There is no refresh token.** Refresh needs a revocation story, revocation needs storage, and that is
-  a much larger feature than this one. A short access token is honest about what it is: when it expires,
-  the caller signs in again.
-
-**Keep browsers on the cookie.** A token in `localStorage` is readable by any script that gets onto the
-page, which is precisely what the cookie path avoids — `HttpOnly`, `Secure`, and never visible to
-JavaScript. Bearer is for clients that are not a browser.
-
-An app that would rather bring its own JWT setup should **leave `Bearer` off** and call
-`AddAuthentication().AddJwtBearer(…)` itself: with the option off, `AddRaskAuth` registers nothing
-bearer-related and does not touch your scheme. Turning it on means the opposite — Rask owns the bearer
-scheme'''s settings and configures them last, exactly as it owns the cookie'''s — so the two are a
-choice between, not a layering.
-
-### Keeping a legacy login contract
-
-A partner integration that already signs in somewhere else — `POST /api/auth` with a user name and a password,
-answered with the token as plain text — keeps that contract while Rask does the work. `IBearerSignIn` checks the
-password exactly as `POST /api/auth/login` does and issues the bearer token:
-
-```csharp
-// Before: the app checked the hash itself, throttled by hand and minted its own JWT with its own key.
-app.MapPost("/api/auth", async (PartnerLogin body, AuthService auth) =>
-    await auth.Login(body.Username, body.Password) is { } user
-        ? Results.Text(JwtTokenGenerator.Generate(user))
-        : Results.Unauthorized());
-
-// After: the same URL and the same answer; the password check, the throttle and the token are Rask's.
-app.MapPost("/api/auth", async (PartnerLogin body, HttpContext http, IBearerSignIn bearer) =>
-    await bearer.SignIn(body.Username, body.Password, AuthClient.Of(http)) is { Token: { } token }
-        ? Results.Text(token)
-        : Results.Unauthorized());
-
-record PartnerLogin(string Username, string Password);
-```
-
-The partner then sends `Authorization: Bearer <token>` to the endpoints it calls, and an endpoint that takes tokens
-alone says so: `.RequireAuthorization(new AuthorizeAttribute { AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme })`.
-It needs `AuthOptions.Bearer` on and a `BearerSigningKey` — the old key's value can move into
-`Rask__Auth__BearerSigningKey`, though a token signed before the switch carries none of Rask's claims and is refused.
-
-- **The same checks as the login endpoint.** Throttled per name and client (`AuthClient.Of(http)` is the client the
-  login endpoint counts — an address, or an IPv6 /64), an unknown name costs a password check anyway, a carried-over
-  bcrypt hash is renewed, and a disabled or unconfirmed account is refused. `BearerIssue.Result` says which, as an
-  `AuthResult`; `Token` and `ExpiresAt` are set only on a success.
-- **A session row, which the token names.** Signing the user out everywhere, a password reset or removing the account
-  ends the token on its next request, as it does a cookie.
-- **The session lasts `BearerLifetime`, not `ExpireTimeSpan`** — or until `ExpireDailyAt`, when that comes first —
-  and using the token does not extend it. A partner that
-  signs in every few minutes leaves rows that expire with their tokens and are swept a day later, not one per sign-in
-  living a fortnight.
-- **Bearer off is a thrown `InvalidOperationException`** naming the two settings, not a token nothing could check.
 
 ## On this page
 
@@ -322,7 +227,7 @@ public sealed partial class User : Aggregate<UserId>, IUser
 }
 ```
 
-They are on the principal a sign-in issues, in a bearer token, and on a session each time it is loaded again —
+They are on the principal a sign-in issues, and on a session each time it is loaded again —
 so a live page still has them after a reconnect, and a change to the row reaches a signed-in user within half
 a minute. A claim the account issues itself is not yours to give: returning a role, the id or the tenant
 throws, naming it. Roles go through `GrantRole`.
@@ -390,7 +295,7 @@ await User.SignIn(username, password);
   signed-in user as that Guid — a session's `UserId`, the claims, the events. Any other key (a typed id over text)
   stops the host starting; a row whose text is not a Guid cannot sign in.
 - **`[SignInName]`** goes on a `string` or on a value object holding one string (read and written through its
-  column's own mapping). It is unique within a tenant, as an address is, and compared as stored after trimming, so the
+  column's own mapping). It is unique within a tenant, as an address is — unless its value object says [`Unique`](data.md#unique-values), whose index (global) is then the only one and Rask.Auth adds none of its own — and compared as stored after trimming, so the
   column's collation decides whether `Admin` and `admin` are one name. Without it the account signs in with `Email`;
   a user with nothing marked signs in by address, so an existing app changes nothing.
 - **No address, so no mail.** A name account's `Email` is empty. A reset link, a confirmation link and passkeys need
@@ -432,8 +337,7 @@ nothing is cached between two reads, on any replica — see
 [what ties a live page to its user](#what-ties-a-live-page-to-its-user).
 
 **Remember me** makes the cookie outlive the browser; without it the cookie is a session cookie. The session lasts
-`ExpireTimeSpan` (14 days) from its last use either way, sliding while it is in use. Bearer tokens carry the session
-too, so ending it ends the token.
+`ExpireTimeSpan` (14 days) from its last use either way, sliding while it is in use.
 
 ### Everybody signed out at a time of day
 
@@ -444,8 +348,7 @@ too, so ending it ends the token.
 ```
 
 A session then ends after `ExpireTimeSpan`, or at the next such moment, whichever is first, and activity never slides
-it past that moment: signed in at 23:50, it is over at 00:00. The cookie's own expiry says the same, and so does every
-bearer token Rask.Auth issues — `IBearerSignIn`'s `ExpiresAt`, and the login endpoint's `exp` and `expires_in` — whose
+it past that moment: signed in at 23:50, it is over at 00:00. The cookie's own expiry says the same, and its
 session row ends with it. A live page past it is sent to the sign-in page at its next event or reconnect, as any
 expired session is; nothing pushes it out on the stroke of midnight. Rows from before the setting was turned on are
 brought under it on their next use.
@@ -649,7 +552,7 @@ login page — it says where it is with `RaskServerOptions.SignInPath` (`Rask:Se
 front end that serves `/login` beside the mounted app:
 
 ```csharp
-builder.Services.AddRask(configureServer: o => o.SignInPath = "/login");
+builder.AddRask(configureServer: o => o.SignInPath = "/login");
 ```
 
 The way back there is `/login?returnUrl=%2Fuj%2Fdestinations%3Fpage%3D2`. The order is fixed: the app's own page at

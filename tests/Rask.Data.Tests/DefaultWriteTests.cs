@@ -37,7 +37,7 @@ public sealed class DefaultWriteTests : IDisposable
         await Schooner.Update(schooner.Id, schooner.Version, "Swifter", 3, hogsheads: [new HogsheadRow(60, "Rum", rum.Id), new HogsheadRow(5, "Tea")], cancellationToken: Token);
 
         var stored = await database.Load<Schooner>(schooner.Id, Token);
-        Assert.Equal(("Swifter", 3, null, 1), (stored!.Name, stored.Masts, stored.Motto, stored.Version));
+        Assert.Equal(("Swifter", 3, null, 2), (stored!.Name, stored.Masts, stored.Motto, stored.Version.Value));
         Assert.Equal(60, stored.Hogsheads.Single(c => c.Id == rum.Id).Litres);
         Assert.Equal(["Rum", "Tea"], stored.Hogsheads.Select(static c => c.Contents!).Order());
     }
@@ -53,8 +53,8 @@ public sealed class DefaultWriteTests : IDisposable
         var saved = await Schooner.Update(schooner.Id, schooner.Version, "Swifter", 3, cancellationToken: Token);
         var again = await Schooner.Update(saved.Id, saved.Version, "Swiftest", 4, cancellationToken: Token);
 
-        Assert.Equal(("Swifter", 3, 1), (saved.Name, saved.Masts, saved.Version));
-        Assert.Equal(("Swiftest", 2), (again.Name, again.Version));
+        Assert.Equal(("Swifter", 3, 2), (saved.Name, saved.Masts, saved.Version.Value));
+        Assert.Equal(("Swiftest", 3), (again.Name, again.Version.Value));
         Assert.Equal(3, (await database.Load<Schooner>(schooner.Id, Token))!.Version.Value);
     }
 

@@ -4,7 +4,7 @@ using System.Text.RegularExpressions;
 
 namespace Rask.UiTests.Components;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     Flux's editor, as far as markup goes: the contract the engine (<c>Resources/editor/ui-editor.ts</c>)

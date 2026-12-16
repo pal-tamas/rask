@@ -91,7 +91,7 @@ public sealed class OperationEntryTests : IDisposable
     {
         await using var database = await StartDatabaseAsync();
 
-        var gone = await Assert.ThrowsAnyAsync<NotFound>(() => Expedition.Book(Guid.NewGuid(), 0, 7, Token));
+        var gone = await Assert.ThrowsAnyAsync<NotFound>(() => Expedition.Book(Guid.NewGuid(), new RowVersion(1), 7, Token));
         await Assert.ThrowsAnyAsync<NotFound>(() => Expedition.Rename(Guid.NewGuid(), "South", Token));
 
         Assert.Equal("Someone else deleted this in the meantime.", Assert.Single(gone.Failures).Message);

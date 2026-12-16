@@ -179,6 +179,10 @@ internal abstract class LiveSessionBase : IRenderHandle, ILiveJsHost, IDisposabl
         DiffMode = diffMode;
         view.RenderHandle = this;
         _workScope = services.GetService<ISessionWorkScope>();
+
+        // Who the session works for as it begins — in an app, nobody explicit: its scope's principal decides. Every
+        // render it is asked for is made for this, never for the flow that asked (SpawnedWork.StartFor).
+        _who = SpawnedWork.Who?.Invoke();
         _clock = services.GetService<TimeProvider>() ?? TimeProvider.System;
         _pace = new RenderPace(_clock);
 
@@ -508,11 +512,16 @@ internal abstract class LiveSessionBase : IRenderHandle, ILiveJsHost, IDisposabl
 
     // Every render is the session's, never the work that asked for it: a StateHasChanged said inside a Db.Transaction
     // must not render, and read, on that transaction's connection (SpawnedWork).
+    // Nor the asker's tenant or user: a save in a job's Tenant.Use(other) or Tenant.Across() outdates this session's
+    // queries from that job's flow, and a render made there read the other tenant's rows into this page.
     public Task RequestRender() =>
-        SpawnedWork.Start(static session => session.RequestRenderInternalAsync(false), this);
+        SpawnedWork.StartFor(_who, static session => session.RequestRenderInternalAsync(false), this);
 
     public Task RequestPublishRender() =>
-        SpawnedWork.Start(static session => session.RequestRenderInternalAsync(true), this);
+        SpawnedWork.StartFor(_who, static session => session.RequestRenderInternalAsync(true), this);
+
+    // Who the session works for, as it began (SpawnedWork.Who): what each render it is asked for is made for.
+    private readonly object? _who;
 
     // A StateHasChanged that lands while the scope is held and is not drawn inside it: after the coalescing loop has
     // settled — during the noop guard, the frame emit, the commit — or past the loop's budget. The in-scope branch
@@ -747,6 +756,46 @@ internal abstract class LiveSessionBase : IRenderHandle, ILiveJsHost, IDisposabl
     ///     HtmlSerializer branch.
     /// </summary>
     protected ReadOnlyMemory<char> RenderTreeToHtml(bool publishOnly, out FrameWriter? frameWriter)
+    {
+        // The walk is the only writer of the tree's child maps, so it holds the tree for its whole length.
+        lock (_treeGate)
+        {
+            // Torn down while this waited its turn: there is no page to walk, and a walk would mount children under
+            // parents already disposed, which nothing would ever unmount. The host sees its session gone.
+            if (_treeTornDown)
+            {
+                frameWriter = null;
+                return ReadOnlyMemory<char>.Empty;
+            }
+
+            return WalkTree(publishOnly, out frameWriter);
+        }
+    }
+
+    // Who holds the tree: a render walk, or the teardown (DisposeTree). A render rotates and refills every component's
+    // child maps as it goes, and the teardown copies and walks those same maps; on a host with more than one thread —
+    // a published event's render, a host's Dispose on another — the two would overlap, the copy would meet a map
+    // mid-write ("Destination array is not long enough"), and a child mounted after the copy would never be torn
+    // down. A plain lock, never held across an await: the walk and the teardown are both synchronous, and in a
+    // browser's single thread it is never contended.
+    private readonly Lock _treeGate = new();
+    private bool _treeTornDown;
+
+    /// <summary>
+    ///     Tears the component tree down once no render is walking it, and keeps any render from walking it after.
+    ///     For a host whose teardown does not wait out its own render lock — one a handler may still hold.
+    /// </summary>
+    internal void DisposeTree()
+    {
+        lock (_treeGate)
+        {
+            // Set first: an unmount hook that renders on this thread re-enters the gate and must find no page.
+            _treeTornDown = true;
+            ComponentLifecycle.DisposeComponentTree(View);
+        }
+    }
+
+    private ReadOnlyMemory<char> WalkTree(bool publishOnly, out FrameWriter? frameWriter)
     {
         OnBeforeRenderWalk();
         RenderOwedIsThisWalk();

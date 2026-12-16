@@ -1,9 +1,9 @@
-using System.ComponentModel.DataAnnotations;
 using Rask.Testing;
+using Rask.Values;
 
 namespace Rask.UiTests.Components;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     <c>Ui.DayAndTime.Bind(() =&gt; m.Day, () =&gt; m.Time)</c> (#1362): the day and the time bound to two members, each
@@ -16,7 +16,7 @@ public sealed partial class UiDayAndTimePartsTests
     private const string TimeDisabled = "[data-ui-time-picker] input[data-rask-segment=\"hour\"][disabled]";
     private const string HalfTime = """{"type":"change","value":"","bad":"time"}""";
 
-    private static Page Delivery(Note note, Action? saved = null) => Acting.Render(() =>
+    private static Rendered Delivery(Note note, Action? saved = null) => Acting.Render(() =>
         Form.Model(note).OnSubmit(_ => saved?.Invoke())[
             Ui.DayAndTime.Bind(() => note.Day, () => note.Time).Locale("en-US").Label("Delivered").Id("at")
         ]);
@@ -65,8 +65,8 @@ public sealed partial class UiDayAndTimePartsTests
 
         await page.On("form").Submit();
 
-        Assert.Equal("No deliveries on a Sunday.", page.TextOf("#at-error"));
-        Assert.Equal("The Time field is required.", page.TextOf("#at-time-error"));
+        Assert.Equal(Ruled.Sunday, page.TextOf("#at-error"));
+        Assert.Equal(Ruled.NoTime, page.TextOf("#at-time-error"));
         Assert.Equal("true", page.Find("#at").Attribute("aria-invalid"));
         Assert.Equal(0, saves);
     }
@@ -105,7 +105,7 @@ public sealed partial class UiDayAndTimePartsTests
     public async Task A_live_pair_writes_both_members_as_they_are_chosen()
     {
         var note = new Note();
-        var page = Page.Render(() => Form.Model(note)[
+        var page = Rendered.Render(() => Form.Model(note)[
             Ui.DayAndTime.Bind(() => note.Day, () => note.Time).Live().Locale("en-US").Id("at")]);
 
         await page.On(Day).Change("2026-11-06");
@@ -119,7 +119,7 @@ public sealed partial class UiDayAndTimePartsTests
     public async Task A_pair_keyed_after_its_two_members_still_binds_them()
     {
         var note = new Note { Day = new DateOnly(2026, 11, 6) };
-        var page = Page.Render(() => Form.Model(note)[
+        var page = Rendered.Render(() => Form.Model(note)[
             Ui.DayAndTime.Bind(() => note.Day, () => note.Time).Key("delivery").Live().Locale("en-US").Id("at")]);
 
         await page.On(Time).Change("08:30");
@@ -132,7 +132,7 @@ public sealed partial class UiDayAndTimePartsTests
     {
         var note = new Note { Day = new DateOnly(2026, 11, 6), Time = new TimeOnly(14, 35) };
         var heard = new List<DateTime?>();
-        var page = Page.Render(() => Form.Model(note)[
+        var page = Rendered.Render(() => Form.Model(note)[
             Ui.DayAndTime.Bind(() => note.Day, () => note.Time).Live().AfterBind(heard.Add).Locale("en-US").Id("at")]);
 
         await page.On(Time).Change("16:00");
@@ -147,21 +147,27 @@ public sealed partial class UiDayAndTimePartsTests
         public TimeOnly? Time { get; set; }
     }
 
-    private sealed class Ruled
+    // Its own rules, one about each member: no deliveries on a Sunday, and a time must be said.
+    private sealed class Ruled : IRules
     {
-        [NoSunday]
+        public const string Sunday = "No deliveries on a Sunday.";
+        public const string NoTime = "Say the time of the delivery.";
+
         public DateOnly? Day { get; set; }
 
-        [Required]
         public TimeOnly? Time { get; set; }
-    }
 
-    // A rule of the day alone, as a delivery note's: no deliveries on a Sunday.
-    [AttributeUsage(AttributeTargets.Property)]
-    private sealed class NoSundayAttribute : ValidationAttribute
-    {
-        public override bool IsValid(object? value) => value is not DateOnly { DayOfWeek: DayOfWeek.Sunday };
+        public async IAsyncEnumerable<Problem> Rules()
+        {
+            if (Day is { DayOfWeek: DayOfWeek.Sunday })
+            {
+                yield return Problem.At(Day, Sunday);
+            }
 
-        public override string FormatErrorMessage(string name) => "No deliveries on a Sunday.";
+            if (Time is null)
+            {
+                yield return Problem.At(Time, NoTime);
+            }
+        }
     }
 }

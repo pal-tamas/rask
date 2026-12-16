@@ -6,7 +6,7 @@ using Rask.Core.Live;
 
 namespace Rask.Core.Tests.Globalization;
 
-using static Rask.Core.Tests.Markup;
+using static Rask.Markup;
 
 // The framework's own text: the app's translation first, then a library's, then the English at the call
 // site. One process-wide chain, so these share CultureFlowTests' collection and never overlap it.
@@ -51,14 +51,15 @@ public partial class RaskStringsTests : IDisposable
 
     [Fact]
     [RestoreCulture]
-    public void A_key_pinned_above_a_gap_in_the_numbers_is_written_in_english_with_its_value()
+    public void A_key_pinned_above_a_gap_in_the_numbers_is_written_in_english()
     {
         CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("en-US");
 
-        var text = RaskStrings.Get(RaskString.ValidationCodeRetired, "{0} is no longer in use.", "Leaded petrol");
+        // The highest number, above as many keys as there are while 232 and 233 stay retired.
+        var text = RaskStrings.Get(RaskString.ClearUndo, "Undo");
 
-        Assert.True((int)RaskString.ValidationCodeRetired >= Enum.GetValues<RaskString>().Length, "the key is no longer above a gap");
-        Assert.Equal("Leaded petrol is no longer in use.", text);
+        Assert.True((int)RaskString.ClearUndo >= Enum.GetValues<RaskString>().Length, "the key is no longer above a gap");
+        Assert.Equal("Undo", text);
     }
 
     [Fact]
@@ -168,6 +169,53 @@ public partial class RaskStringsTests : IDisposable
 
         Assert.Contains("Nincs találat", html, StringComparison.Ordinal);
         Assert.True(reader.ReadsAmbientStateInternal);
+    }
+
+    [Fact]
+    [RestoreCulture]
+    public void A_sentence_of_the_models_names_is_read_in_the_apps_language_under_an_english_reader()
+    {
+        RaskCulture.IsEnabled = false;
+        RaskStrings.UseLibrarySource(CoreHungarian.Instance);
+        CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("en-US");
+        var before = AppLanguage.Started;
+        AppLanguage.Started = "hu";
+
+        string refused;
+        try
+        {
+            refused = RaskStrings.InAppLanguage(RaskString.ValidationInUseBy, "The {0} cannot be deleted: a {1} refers to it.", "partner", "felhasználó");
+        }
+        finally
+        {
+            AppLanguage.Started = before;
+        }
+
+        Assert.Equal(
+            "A partner nem törölhető, mert felhasználó hivatkozik rá. Előbb törölje a rá hivatkozó tételeket, vagy állítsa át őket máshová.",
+            refused);
+    }
+
+    [Fact]
+    [RestoreCulture]
+    public void A_sentence_of_the_models_names_follows_the_reader_when_the_app_names_no_language()
+    {
+        RaskStrings.UseLibrarySource(CoreHungarian.Instance);
+        CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("en-US");
+        var before = AppLanguage.Started;
+        AppLanguage.Started = null;
+
+        string refused;
+        try
+        {
+            refused = RaskStrings.InAppLanguage(RaskString.ValidationInUseBy, "The {0} cannot be deleted: a {1} refers to it.", "tank", "fueling");
+        }
+        finally
+        {
+            AppLanguage.Started = before;
+        }
+
+        Assert.Equal("The tank cannot be deleted: a fueling refers to it.", refused);
     }
 
     private sealed class Table(string culture, params (RaskString Key, string Text)[] texts) : IRaskStringSource

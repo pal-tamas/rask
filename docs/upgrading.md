@@ -10,6 +10,67 @@ answer written from one — finds its way to the current API. The guides describ
 Everything below was gone by **0.24.0**. A removal still on `main` and not yet in a release is noted in the guide it
 belongs to and in the CHANGELOG's *Unreleased* section until the next release ships it.
 
+## Validation (next release; on `main`)
+
+DataAnnotations validation and FluentValidation are gone (CHANGELOG *Unreleased*). A leftover is a compile error with a
+quick-fix, so the build lists every site; this table is what each one becomes.
+
+| Removed | Use instead |
+| --- | --- |
+| `[Required]` on a hand-written model's member | Hold it without `?`: a value type, a typed id or a value object is required by its type (a typed id at its default is unset). RASK369's fix removes the attribute and the `?`. |
+| `[StringLength]`, `[MaxLength]`, `[MinLength]`, `[Length]`, `[Range]`, `[RegularExpression]`, `[EmailAddress]`, `[Phone]`, `[Url]` | A value object: `public sealed partial record FullVin(string Value) : Text(Value, MinLength: 17, MaxLength: 17, Upper: true);` — or `Number`, `Integer`, `Day`, `Email`, `Phone`, `Url`. RASK369's fix drafts it from the attributes. |
+| `[DataType(DataType.Date / MultilineText / Password)]` | A value object of that kind: `Day`, `Multiline`, `Password` (a `DateTime` that is a day becomes a `Day` record over `DateOnly`, with its column). RASK369. |
+| `[Compare]`, `[CreditCard]`, `[AllowedValues]`, `[DeniedValues]`, a custom `ValidationAttribute` | The model's `Rules()` (`IRules`), or an aggregate's `Saving()`. RASK369. |
+| `IValidatableObject` / `IAsyncValidatableObject` | `IRules`: `public async IAsyncEnumerable<Problem> Rules()` with `Problem.At(Member, "…")` / `Problem.Whole("…")`; on an aggregate, `Saving()`. RASK370's fix converts the simple yields. |
+| `AbstractValidator<T>`, an in-type `static Rules`, the `Rask.Validation.FluentValidation` package | A value object per value, `Rules()` across members; drop the package reference. |
+| `[SkipValidation]` | Nothing: the walk already skips unloaded navigations, the lazy loader and value objects. |
+| `RaskValidation.RegisterRequiredFields` / `RegisterFieldRules` in an app's static constructor | A typed id or value object held without `?` on the model, and its rules in its type or `Rules()`. Still compiles, hidden: it is for generated code. |
+| A thrown `System.ComponentModel.DataAnnotations.ValidationException` turned into field failures | Throw `UnprocessableContent` / `FieldsRefused`. |
+| `AddValidation(o => o.LocalizerProvider = …)` resource keys (`RequiredAttribute_Error`, …) | Nothing to translate: the sentences are the value objects' and `Rules`' RaskString keys. |
+| RaskString `ValidationLength`, `ValidationTooMany`, `ValidationTooFew`, `ValidationCount`, `ValidationBetween`, `ValidationUrl`, `ValidationCreditCard`, `ValidationMatch`, `ValidationNotAllowed`, `ValidationInvalid`, `ValidationAboveAndAtMost`, `ValidationAtLeastAndBelow`, `ValidationAboveAndBelow`, `ValidationAbove`, `ValidationBelow`, `ValidationExactLength`, `ValidationBase64` | Delete the catalog entry; nothing says them now. |
+
+A save now checks a bare column too: a string past `HasMaxLength`, a decimal with more whole digits than
+`HasPrecision(p, s)` leaves, and a null in a NOT NULL string column are refused under the field before anything is
+written — where SQLite used to keep such a value.
+
+### What TA and Eszaf change at the bump
+
+Checked against their `main` on 2026-12-15:
+
+- **TA** (`main` 0d14ec8f)
+  - `Ta/Features/Supplies/SupplyForm.cs:21-22` — `[Required] public DateTime? Delivered { get; set; } = LocalTime.NowToTheMinute();`
+    → `public DeliveryMoment Delivered { get; set; } = DeliveryMoment.Create(LocalTime.NowToTheMinute());`, and
+    `SupplySave.cs:22` `DeliveryMoment.Create(form.Delivered!.Value, nameof(form.Delivered))` → `form.Delivered`.
+  - `Ta/Features/Supplies/Supply.cs:64` and `:77` — `[DataType(DataType.Date)] InvoiceMoment? dateOfInvoice,
+    [DataType(DataType.Date)] InvoiceMoment? dateOfPayment` → an `InvoiceDay(DateOnly Value) : Day(Value)` value object
+    for both parameters and their properties (owner V8): a column change and a migration, after a prod pre-check that
+    every stored invoice and payment moment is at midnight.
+  - `[Display]` stays everywhere. Its bare columns (`HasMaxLength(1000)` ids and codes) are now also checked by the save,
+    as SQL Server already did.
+- **Eszaf** (`main` 359c0512)
+  - `Eszaf/Features/Vehicles/VehicleDetails.cs:26-27` — `[StringLength(17, MinimumLength = 17, ErrorMessage = "Az
+    alvázszám 17 karakter.")] public string? Vin` → `public sealed partial record FullVin(string Value) : Text(Value,
+    MinLength: 17, MaxLength: 17, Upper: true, Message: "Az alvázszám 17 karakter.");` and `public FullVin? Vin`
+    (the plan's conversion); `Vehicle.cs:150` `Vin.CreateOptional(details.Vin?.ToUpperInvariant(), nameof(Vin))` →
+    `Vin.CreateOptional(details.Vin?.Value, nameof(Vin))`.
+  - `Features/Loaders/LoaderPage.cs:20-21`, `Features/ManualTransactions/ManualTransactionInput.cs:17-26`,
+    `Features/Supplies/SupplyDistribution.cs:19-20` — delete the static-constructor `RaskValidation.RegisterFieldRules` /
+    `RegisterRequiredFields` calls and hold the members as typed ids without `?` (owner V7; they still compile, but are
+    generated-code only).
+  - `Features/Shared/Endpoints/Rules.cs` (`ApiRules`, a 400 with FluentValidation's English) and
+    `Features/DeliveryNotes/Request.cs:13` (`Broken()`) → the request implements `IRules` and the endpoint answers the
+    422 problem (owner V10; may ship without prior partner notice). `Eszaf.Tests/Features/Shared/MachineFormatsTests.cs:50`
+    follows.
+## Hosting (on `main`, next release)
+
+| Changed | Use instead |
+| --- | --- |
+| `builder.Services.AddRask(…)` on a host wired by hand | `builder.AddRask(…)`, every argument the same. The old form still works and is warning [RASK372](diagnostics.md#rask372), whose quick-fix rewrites it. The builder's registers the app's own classes its pages ask for when the host is built, so a class `Program.cs` registers itself is registered once. |
+| `app.Services.AddScoped<OpsStats>()` for a class a page or component asks for | Nothing: the build registers it ([app services](getting-started.md#app-services)). An explicit line still wins. |
+
+Downstream hand-wired hosts switch with one line each at their next Rask bump: TA `Program.cs:48`, Eszaf `Program.cs:91`,
+and Eszaf's `SignInNetworksTests.cs:80` and `HansaSignInTests.cs:75`.
+
 ## The CLI
 
 | Removed | Use instead |
@@ -35,7 +96,7 @@ belongs to and in the CHANGELOG's *Unreleased* section until the next release sh
 | `ICommand` / `ICommand<T>` + `ICommandHandler<…>`, `dispatcher.Send(…)` / `Dispatcher.Send(…)` | The aggregate's entry: `await Supply.Add(form);` (on a page `Command(() => Supply.Add(form))`). An outside caller posts to a plain [minimal API](http-endpoints.md) that calls the entry. |
 | `ICommandHandler<TJob>` over a job | `IJobHandler<TJob>` (RASK349's quick-fix writes it). See [jobs](jobs.md). |
 | `IPipelineBehavior<,>`, `RequestHandler<T>`, `CqrsOptions.AddBehavior` / `AddOpenBehavior` | Nothing: there is no request pipeline. Delete them. |
-| `ValidationBehavior`, `IRequestValidator<T>`, `IRemoteRequestValidator`, `CqrsOptions.ValidateRequests`, `Rask:Cqrs:ValidateRequests` | The rule on the value object, the aggregate's `Saving()` or a unique index — every save asks it. A job's payload is still checked at `Jobs.Enqueue` by its attributes and `AbstractValidator<T>`. See [validation](validation.md#a-writes-rules-are-the-domains). |
+| `ValidationBehavior`, `IRequestValidator<T>`, `IRemoteRequestValidator`, `CqrsOptions.ValidateRequests`, `Rask:Cqrs:ValidateRequests` | The rule on the value object, the aggregate's `Saving()` or a unique index — every save asks it. A job's payload is checked at `Jobs.Enqueue` by its own `IRules.Rules()`. See [validation](validation.md#a-writes-rules-are-the-domains). |
 | `CqrsOptions.HandlerLifetime`, `Rask:Cqrs:HandlerLifetime` | Nothing: an event handler is transient. The key refuses to start the app — delete it. |
 | `RequestValidationError` (public) | Internal; `UnprocessableContent.Failures` / `Errors` carry what was refused. |
 | `Unit` | Nothing: a method that answers nothing returns `Task`. |
@@ -48,13 +109,17 @@ belongs to and in the CHANGELOG's *Unreleased* section until the next release sh
 
 | Removed | Use instead |
 | --- | --- |
-| `ITimestamped`, `IVersioned`, `IValueObject`, `[SkipModel]` | The traits a table carries are marker interfaces beside the aggregate's base (`IHasTimestamps`, `IVersioned`, …); the operations are public one-liners the aggregate writes (`Create`, `Update`, `Delete`), read like a sentence. See [Domain modelling](domain.md). |
-| `ISoftDeletes`, `ISoftDeletable` (and `DeletedAt`, `SoftDeleteInterceptor`, the query filter that hid deleted rows) | Every delete is a real delete: open it with `public new void Delete() => base.Delete();`. To keep the row, declare [`public Moment? ArchivedAt { get; }`](domain.md#archiving-archivedat) and open `Archive()` / `Restore()` — `X.Archive(id, version)` / `X.Restore(id, version)`, `x.ArchivedAt`, `X.Where(…).WithArchived()` for `IgnoreQueryFilters()`. Migrating: drop the `DeletedAt` column, or rename it to `ArchivedAt` (`rask db add`; rows already stamped are then archived, still hidden, and read-only), and delete what was only hidden with `X.DeleteWhere(…)`. `Rask.Auth`'s `Session` no longer soft-deletes: ending it sets `ExpiresAt` to now and the prune removes the row. |
+| `ITimestamped`, `IVersioned`, `IValueObject`, `[SkipModel]` | The traits a table carries are marker interfaces beside the aggregate's base (`IBelongsTo<T>`, …); the operations are public one-liners the aggregate writes (`Create`, `Update`, `Delete`), read like a sentence. See [Domain modelling](domain.md). |
+| `ISoftDeletes`, `ISoftDeletable` (and `DeletedAt`, `SoftDeleteInterceptor`, the query filter that hid deleted rows) | Every delete is a real delete: open it with `public new void Delete() => base.Delete();`. To keep the row, declare [`public Moment? ArchivedAt { get; }`](domain.md#archiving-archivedat) and open `Archive()` / `Restore()` — `X.Archive(id, version)` / `X.Restore(id, version)`, `x.ArchivedAt`, `X.Where(…).WithArchived()` for `IgnoreQueryFilters()`. Migrating: the next `rask db add` renames the `DeletedAt` column to `ArchivedAt` by itself (`deleted_at` to `archived_at`), so rows already stamped are archived after it — still hidden, read-only, kept; an aggregate that declares no `ArchivedAt` sees the column dropped. Delete what was only hidden with `X.DeleteWhere(…)`. `Rask.Auth`'s `Session` no longer soft-deletes: ending it sets `ExpiresAt` to now and the prune removes the row. |
 | `IVersioned` | Nothing: every aggregate has a `Version`. Every entry comes in two overloads, `X.Op(id, version, …)` (refuses a stale save, what a form uses) and `X.Op(id, …)` (loads the aggregate as it now stands; a direct call without a version is unchecked). |
 | `IHasTimestamps`, `IHasCreatedAt`, `IHasUpdatedAt` | Declare the stamps: `public Moment CreatedAt { get; }` and `public Moment UpdatedAt { get; }`, get-only. Rask stamps `CreatedAt` on add and `UpdatedAt` on every save that changes the row. Nothing is inherited from `Entity<TId>` any more: a class that declares no stamp has no stamp column. |
 | `IInfrastructure` | Nothing: Rask knows its own plumbing tables, and an app table that is plumbing is not an aggregate. |
 | `IBroadcasts` | Nothing: every committed save already outdates every open live query that reads it, across sessions ([RASK208](diagnostics.md#rask208)). |
 | `IHasForm`, `IHasCreateForm`, `IHasUpdateForm` | the `Update` opener and `Form.For(X.Create)` / `Form.For(X.Update, id)` ([RASK207](diagnostics.md#rask207)). |
+| `b.NoOverlap(key, x => x.Period, …)`, with `.WithinRootTenant()` or `.AcrossTenants("…")` (unreleased) | The range says it of itself: `record ChipPeriod(DateTime From, DateTime? To) : Range(From, To), Exclusive<ChipCode, Tenant>;` — the key's types as type arguments, the tenant (the row's own, or a child's root's) for `.WithinRootTenant()`, none for `.AcrossTenants`. The quick-fix on the compiler's CS1061 at the old call writes it and deletes the line (Fix all included). See [Non-overlapping ranges](data.md#non-overlapping-ranges). |
+| `b.NoOverlap(…).Where(x => …)` (unreleased) | No quick-fix: the condition moves onto the range as `ExclusiveWhen<TEntity>` with `public static Expression<Func<TEntity, bool>> When => x => …;` beside the `Exclusive<…>`. |
+| `b.NoOverlap(key, x => x.StartsAt, x => x.EndsAt, …)`, the two-ends overload (unreleased) | No quick-fix: hold the two columns as one range value object (`record Booked(DateTime From, DateTime? To) : Range(From, To), Exclusive<Room>`, mapped onto the old columns), then say `Exclusive<…>` on it. |
+| A `NoOverlap` key the type cannot say — a `string`, an `int` foreign key (unreleased) | No quick-fix: wrap the key in a value object of its own (or hold the reference as `BelongsTo<X>`), then say it as a type argument. |
 
 The markers `IVersioned`, `IHasTimestamps`, `IHasCreatedAt`, `IHasUpdatedAt` and `IInfrastructure` are
 [RASK365](diagnostics.md#rask365), an error; its quick-fix (Fix all) removes the marker and declares the stamps it
@@ -75,7 +140,7 @@ Each `Ui.*` component below was rebuilt as Flux UI's own, and nothing beyond Flu
 
 | Component | Removed | Use instead |
 | --- | --- | --- |
-| Toast | the page-owned `Ui.Toast.Message(…).OnDismiss(…)`, `Ui.Toaster` | the frame's `Ui.Toast`, mounted once by `Ui.AppFrame` |
+| Toast | the page-owned `Ui.Toast.Message(…).OnDismiss(…)`, `Ui.Toaster` | the layout's `Ui.Toast`, placed once beside its `Outlet` |
 | Checkbox, radio, switch | `Tone`/`Size`, `Options(...)`, `Layout(Ui.ChoiceLayout.X)`, `CheckAll()` | option children; `Ui.CheckboxAll` inside `Ui.CheckboxGroup` |
 | Slider | `Ui.Range` | `Ui.Slider.Bind(() => m.Amount).Min(0).Max(100).Step(10)` |
 | OTP | `Joined`, `Tone`, `Size`, `Hint`, `Description`, `Badge`, `Invalid`, `AccessibleLabel`, required `Length` | `Ui.OtpGroup` for `Joined`, `DescriptionTrailing` for `Hint`; the bound member's message marks the cells |
@@ -83,7 +148,7 @@ Each `Ui.*` component below was rebuilt as Flux UI's own, and nothing beyond Flu
 | Select | `.Options(list)`, `Ui.MultiSelect`, `Native()`, `OptionTemplate`, `OptionGroup`, `OptionDisabled`, `Filter((v, text) => …)`/`OnSearch`/`Loading`, `EmptyText`/`LoadingText`, `SelectAll()`, `Chips(n)`, `Floating`, `Tone`, the old `Variant`/`Size`, `Hint`, `AccessibleLabel` | option children, `.Listbox`, the option's children/`Icon`/`Avatar`/`Description`, `Ui.SelectGroup`, `Ui.SelectOption.Disabled()`, `Filter(false)`, `Empty`, `Description`, `Label` |
 | Calendar, date picker | the `Label`/`Month`/`OnMonth`/`FirstDay`/`Hint` steps, `Ui.DatePicker.Values` | the mode step that opens the control: `Ui.Calendar.Bind(() => m.Day)` and its range and multiple forms |
 | File input | `Ui.FileInput` and its `Dropzone()` | `Ui.FileUpload` with `Ui.FileUploadDropzone`; a plain file field is `Ui.Input.Of<string>().Type(InputType.File).OnFiles(…)` |
-| App frame | `Ui.Shell`, `Ui.TopBar`, `Ui.SidebarFooter`, the page-heading `Ui.Header.Title(...)` | `Ui.AppFrame` with `Ui.SidebarNav` |
+| App frame | `Ui.Shell`, `Ui.TopBar`, `Ui.SidebarFooter`, the page-heading `Ui.Header.Title(...)`, `Ui.AppFrame` (RASK362) | Flux's sidebar layout written out ([an app's layout](ui-kit.md#an-apps-layout)): `Ui.Sidebar`, `Ui.Header`, `Ui.Main`, the page's own `Ui.Breadcrumbs`, a profile menu item running `User.SignOut()` |
 | Separator | `Ui.Divider` | `Ui.Separator` |
 | Fieldset, label | `Ui.Fieldset.Text`/`Help`, the old `Ui.Label.Text` | `Ui.Fieldset.Legend("…").Description("…")` |
 | Accordion | `Ui.Collapse`, `Ui.AccordionSection`, `Ui.Marker` | `Ui.Accordion[Ui.AccordionItem.Heading("…")["…"]]` |

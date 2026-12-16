@@ -112,15 +112,15 @@ public sealed class CompositeKeyReadTests : IAsyncLifetime
         await using var context = await OpenAsync();
         await context.Database.ExecuteSqlRawAsync(
             """
-            CREATE TABLE "DeliveryNotes" ("id" INTEGER NOT NULL PRIMARY KEY, "number" TEXT NOT NULL, "tenant_id" INTEGER NULL);
-            CREATE TABLE "Transactions" ("id" INTEGER NOT NULL PRIMARY KEY, "product_id" INTEGER NOT NULL, "tenant_id" INTEGER NULL);
+            CREATE TABLE "DeliveryNotes" ("id" INTEGER NOT NULL PRIMARY KEY, "number" TEXT NOT NULL, "tenant_id" INTEGER NULL, "version" INTEGER NOT NULL DEFAULT 1);
+            CREATE TABLE "Transactions" ("id" INTEGER NOT NULL PRIMARY KEY, "product_id" INTEGER NOT NULL, "tenant_id" INTEGER NULL, "version" INTEGER NOT NULL DEFAULT 1);
             CREATE TABLE "DeliveryNoteTransactions" (
                 "delivery_note_id" INTEGER NOT NULL REFERENCES "DeliveryNotes" ("id"),
                 "transaction_id" INTEGER NOT NULL REFERENCES "Transactions" ("id"),
                 "quantity" TEXT NOT NULL,
                 PRIMARY KEY ("delivery_note_id", "transaction_id"));
-            INSERT INTO "DeliveryNotes" VALUES (1, 'A-1', 7), (2, 'A-2', 7), (3, 'G-1', 8);
-            INSERT INTO "Transactions" VALUES (10, 100, 7), (11, 101, 7), (12, 102, 8);
+            INSERT INTO "DeliveryNotes" ("id", "number", "tenant_id") VALUES (1, 'A-1', 7), (2, 'A-2', 7), (3, 'G-1', 8);
+            INSERT INTO "Transactions" ("id", "product_id", "tenant_id") VALUES (10, 100, 7), (11, 101, 7), (12, 102, 8);
             INSERT INTO "DeliveryNoteTransactions" VALUES (1, 10, '12.5'), (1, 11, '3.25'), (2, 11, '1'), (3, 12, '40');
             """,
             TestContext.Current.CancellationToken);

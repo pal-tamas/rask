@@ -5,12 +5,16 @@ using Rask.Core.Live;
 
 namespace Rask.Core.Tests.Forms;
 
-using static Rask.Core.Tests.Markup;
+using static Rask.Markup;
 
 // F-43: the form a generated Form.For hands back — read before it is drawn, its fields over what was read, a stand-in
 // for an id no row has, and every control disabled for a principal the operation's roles do not admit.
 public partial class OperationFormTests
 {
+    // What a generated operation's form model registers: its name must be filled.
+    static OperationFormTests() =>
+        RaskValidation.RegisterRequiredFields(typeof(RenameInput), static name => name == nameof(RenameInput.Name));
+
     [Fact]
     public async Task The_form_is_drawn_once_the_aggregate_is_read_with_its_fields_filled_from_it()
     {
@@ -62,7 +66,7 @@ public partial class OperationFormTests
     {
         var host = new RenameHost { Read = () => new RenameInput { Name = "Trailer 7" }, Shaped = true, Yields = false };
         using var toasts = Toast.Fake();
-        var page = global::Rask.Testing.Page.Render(() => host);
+        var page = global::Rask.Testing.Rendered.Render(() => host);
 
         await page.On("form").Submit();
 
@@ -74,7 +78,7 @@ public partial class OperationFormTests
     {
         var host = new RenameHost { Read = () => new RenameInput { Name = "" }, Shaped = true, Yields = false };
         using var toasts = Toast.Fake();
-        var page = global::Rask.Testing.Page.Render(() => host);
+        var page = global::Rask.Testing.Rendered.Render(() => host);
 
         await page.On("form").Submit();
 
@@ -109,7 +113,7 @@ public partial class OperationFormTests
     {
         var started = 0;
         var host = new RenameHost { Read = () => new RenameInput(), Start = m => m.Name = $"Trailer {++started}", Yields = false };
-        var page = global::Rask.Testing.Page.Render(() => host);
+        var page = global::Rask.Testing.Rendered.Render(() => host);
 
         await page.On("form").Submit();
 
@@ -127,7 +131,6 @@ public partial class OperationFormTests
 
     public sealed class RenameInput
     {
-        [System.ComponentModel.DataAnnotations.Required]
         public string Name { get; set; } = "";
     }
 

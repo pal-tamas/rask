@@ -1,15 +1,15 @@
 using MimeKit;
-using Rask.Core;
 
 namespace Rask.Mailing;
 
-public static partial class Mail
+public abstract partial class Mail
 {
     /// <summary>
-    /// A fluent builder for an email — <c>Mail.Message.To(address)</c>. Start with <see cref="To(string, string?)"/>, chain recipients, a
-    /// <see cref="Subject"/>, and a body — <see cref="Body(Component)"/> renders a Rask component to HTML,
-    /// <see cref="Html(string)"/> takes the HTML directly — then hand it to <c>Mail.Send(message)</c>. After building
-    /// it holds only strings and bytes, so it serializes to a <see cref="QueuedMail"/> row trivially.
+    /// An email written as HTML or plain text rather than markup — <c>Mail.Message.To(address)</c>. Start with
+    /// <see cref="To(string, string?)"/>, chain recipients, a <see cref="Subject"/>, and a body — <see cref="Html(string)"/>
+    /// or <see cref="PlainText(string)"/> — then hand it to <c>Mail.Send(message)</c>. An email whose body is markup is a
+    /// <see cref="Mail"/> of its own: <c>await Mail.To(address).Send(new WelcomeMail(user))</c>. It holds only strings and
+    /// bytes, so it serializes to a <see cref="QueuedMail"/> row trivially.
     /// </summary>
     public sealed class Message
     {
@@ -21,12 +21,14 @@ public static partial class Mail
         private Message() { }
 
         /// <summary>Begins a new email addressed to <paramref name="address"/>.</summary>
+#pragma warning disable S3218 // Mail.Message.To beside Mail.To is the point: each begins its own kind of email
         public static Message To(string address, string? name = null)
         {
             var email = new Message();
             email._to.Add(MakeAddress(address, name));
             return email;
         }
+#pragma warning restore S3218
 
         /// <summary>Adds another <c>To</c> recipient.</summary>
         public Message AndTo(string address, string? name = null)
@@ -83,21 +85,10 @@ public static partial class Mail
             return this;
         }
 
-        /// <summary>Sets the HTML body by rendering a Rask component to a standalone HTML string.</summary>
-        public Message Body(Component component)
-        {
-            ArgumentNullException.ThrowIfNull(component);
-            HtmlBody = component.ToHtml();
-            return this;
-        }
-
         /// <summary>Sets the HTML body from a raw HTML string.</summary>
         /// <remarks>
-        ///     Named <c>Html</c> rather than a second <c>Body</c> overload so that a package which must not
-        ///     load <c>Rask.Core</c> can still set a body. Overload resolution needs every candidate's
-        ///     signature, so a call to <c>Body("…")</c> makes the compiler load <see cref="Component" />
-        ///     — and <c>Rask.Auth.Api</c>, which exists precisely because Core is absent on hosts that
-        ///     render nothing (#1069), cannot. One name per body kind costs nothing and removes the trap.
+        ///     Named for what it takes: a body written as markup is a <see cref="Mail"/> of its own, whose
+        ///     <c>Body()</c> is a component; a message carries only HTML or plain text.
         /// </remarks>
         public Message Html(string html)
         {

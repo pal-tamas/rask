@@ -37,7 +37,7 @@ public sealed class Slip : Aggregate<int>
 
     public static void Configure(EntityTypeBuilder<Slip> builder)
     {
-        builder.HasIndex(s => s.Label).IsUnique(LabelTaken);
+        builder.HasIndex(s => s.Label).IsUnique().HasAnnotation("Rask:ViolationMessage", LabelTaken);
         builder.LockedBy(s => s.Month, (SlipMonth m) => m.Closed, m => $"{m.Name} is closed.");
     }
 
@@ -99,7 +99,7 @@ public abstract class BulkWritesParityTests(ProviderLeg leg) : SlipParityTests(l
 
         await using var db = Open();
         var stored = await db.Set<Slip>().SingleAsync(Ct);
-        Assert.Equal((9, 1, open), (stored.Litres, stored.Version, stored.Month));
+        Assert.Equal((9, 2, open), (stored.Litres, stored.Version.Value, stored.Month));
         Assert.Equal(["Month"], Assert.Single(refused.Failures).Fields);
     }
 }
@@ -163,7 +163,7 @@ public abstract class FindOrCreateParityTests(ProviderLeg leg) : SlipParityTests
         var (found, created) = await OnTheSurface(() => Slip.FindOrCreate(s => s.Label == "a1", () => Slip.Into(open, "a1", 2), Ct));
 
         await using var db = Open();
-        Assert.Equal((1, 0, false), (found.Litres, found.Version, created));
+        Assert.Equal((1, 1, false), (found.Litres, found.Version.Value, created));
         Assert.Equal(1, await db.Set<Slip>().CountAsync(Ct));
     }
 }
@@ -208,7 +208,7 @@ public abstract class CreateOrUpdateParityTests(ProviderLeg leg) : SlipParityTes
             Slip.CreateOrUpdate("a1", create: () => Slip.Into(open, "a1", 2), update: s => s.Pour(5), Ct));
 
         await using var db = Open();
-        Assert.Equal((false, 1), (created, found.Version));
+        Assert.Equal((false, 2), (created, found.Version.Value));
         Assert.Equal(5, await db.Set<Slip>().Select(s => s.Litres).SingleAsync(Ct));
     }
 

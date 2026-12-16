@@ -32,13 +32,13 @@ public sealed partial class VisitMovedPage : Component
     protected override Component? Render() => H1["Moved"];
 }
 
-// Page.Visit opens the app at a URL through the real router, so a test walks pages the way a person does.
+// Rendered.Visit opens the app at a URL through the real router, so a test walks pages the way a person does.
 public sealed class VisitTests
 {
     [Fact]
     public void A_page_that_sends_the_reader_on_after_an_await_lands_them_there()
     {
-        var page = Page.Visit("/visit-tests/old");
+        var page = Rendered.Visit("/visit-tests/old");
 
         page.Shows("All products");
 
@@ -48,7 +48,7 @@ public sealed class VisitTests
     [Fact]
     public void Visiting_a_url_renders_the_page_registered_for_it()
     {
-        var page = Page.Visit("/visit-tests/new");
+        var page = Rendered.Visit("/visit-tests/new");
 
         page.Shows("New product");
 
@@ -58,7 +58,7 @@ public sealed class VisitTests
     [Fact]
     public async Task A_click_that_navigates_moves_to_the_next_page()
     {
-        var page = Page.Visit("/visit-tests/new");
+        var page = Rendered.Visit("/visit-tests/new");
 
         await page.Click("Save");
 
@@ -69,7 +69,7 @@ public sealed class VisitTests
     [Fact]
     public async Task Following_a_link_moves_to_its_page()
     {
-        var page = Page.Visit("/visit-tests/new");
+        var page = Rendered.Visit("/visit-tests/new");
 
         await page.Click("Back to the list");
 
@@ -79,7 +79,7 @@ public sealed class VisitTests
     [Fact]
     public void IsAt_fails_saying_where_the_page_is()
     {
-        var page = Page.Visit("/visit-tests/new");
+        var page = Rendered.Visit("/visit-tests/new");
 
         var failure = Assert.Throws<PageException>(() => page.IsAt("/elsewhere"));
 

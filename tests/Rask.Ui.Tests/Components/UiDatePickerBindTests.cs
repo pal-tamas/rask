@@ -1,10 +1,9 @@
-using System.ComponentModel.DataAnnotations;
 using Rask.Testing;
 using Rask.Values;
 
 namespace Rask.UiTests.Components;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     <c>Ui.DatePicker</c> typed unless told otherwise, and <c>Ui.DatePicker.Bind(…)</c> deciding by the bound member's
@@ -15,7 +14,7 @@ public sealed partial class UiDatePickerBindTests
 {
     private const string Typed = "#at [data-rask-segments] input[type=\"hidden\"]";
 
-    private static Page Picker(Func<Rask.Core.Component> picker, object model, Action? saved = null) =>
+    private static Rendered Picker(Func<Rask.Core.Component> picker, object model, Action? saved = null) =>
         Acting.Render(() => Form.Model(model).OnSubmit(_ => saved?.Invoke())[picker()]);
 
     [Fact]
@@ -115,7 +114,7 @@ public sealed partial class UiDatePickerBindTests
 
         await page.On("form").Submit();
 
-        Assert.Equal("The Required field is required.", page.TextOf("#at-error"));
+        Assert.Equal(Plan.Unsaid, page.TextOf("#at-error"));
         Assert.Equal(0, saves);
     }
 
@@ -189,14 +188,24 @@ public sealed partial class UiDatePickerBindTests
         Assert.Equal(FueledAt.Create(new DateTime(2025, 3, 12)), fueling.At);
     }
 
-    private sealed class Plan
+    // Its own rules say a moment it may not be saved without.
+    private sealed class Plan : IRules
     {
+        public const string Unsaid = "Say when it is required.";
+
         public DateTime Due { get; set; }
 
         public DateTime? Maybe { get; set; }
 
-        [Required]
         public DateTime? Required { get; set; }
+
+        public async IAsyncEnumerable<Problem> Rules()
+        {
+            if (Required is null)
+            {
+                yield return Problem.At(Required, Unsaid);
+            }
+        }
     }
 
     private sealed class Invoice

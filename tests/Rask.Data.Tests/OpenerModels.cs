@@ -1,5 +1,3 @@
-using System.ComponentModel.DataAnnotations;
-
 namespace Rask.Data.Tests;
 
 // The four create openers over one aggregate (OpenerWriteTests): a draft and a before, a draft and an awaited before, a
@@ -8,7 +6,6 @@ public sealed partial class Felucca : Aggregate<Guid>
 {
     private Felucca() { } // EF materialization
 
-    [StringLength(10)]
     public string Name { get; private set; } = "";
 
     public string? Author { get; private set; }
@@ -28,6 +25,9 @@ public sealed partial class Felucca : Aggregate<Guid>
         await Task.Yield();
         return new Felucca { Name = name, Author = "fetched" };
     });
+
+    public static void Configure(Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<Felucca> builder) =>
+        builder.Property(f => f.Name).HasMaxLength(10);
 }
 
 // A draft of the app's own, and an edit (DraftMappingWriteTests): each member mapped onto the stored member of its name,
@@ -57,7 +57,6 @@ public sealed class Amphora : Entity<Guid>
 {
     private Amphora() { } // EF materialization
 
-    [Range(1, 100)]
     public int Litres { get; private set; }
 
     public string? Wine { get; private set; }

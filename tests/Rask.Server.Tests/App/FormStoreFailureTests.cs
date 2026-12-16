@@ -37,7 +37,7 @@ public sealed class Wharf : Aggregate<int>, IBelongsTo<Mooring>
         builder.Property(w => w.TenantId).HasColumnName("TenantId");
         builder.HasIndex(w => new { w.Name, w.TenantId })
             .HasDatabaseName("IX_Wharves_Name_TenantId")
-            .IsUnique(NameTaken)
+            .IsUnique().HasAnnotation("Rask:ViolationMessage", NameTaken)
             .HasFilter("[TenantId] IS NOT NULL");
     }
 
@@ -69,7 +69,7 @@ public sealed class Crane : Aggregate<int>, IBelongsTo<Mooring>
         builder.Property(c => c.TenantId).HasColumnName("TenantId");
         builder.HasIndex(c => new { c.Pier, c.Slot, c.TenantId })
             .HasDatabaseName("IX_Cranes_Pier_Slot_TenantId")
-            .IsUnique(PlaceTaken);
+            .IsUnique().HasAnnotation("Rask:ViolationMessage", PlaceTaken);
     }
 
     public new void Delete() => base.Delete();
@@ -79,6 +79,9 @@ public sealed class LegacyWharf
 {
     public int Id { get; set; }
 
+    // Every aggregate keeps a Version, which a new row starts at.
+    public int Version { get; set; } = 1;
+
     public string Name { get; set; } = "";
 
     public int? TenantId { get; set; }
@@ -87,6 +90,9 @@ public sealed class LegacyWharf
 public sealed class LegacyCrane
 {
     public int Id { get; set; }
+
+    // Every aggregate keeps a Version, which a new row starts at.
+    public int Version { get; set; } = 1;
 
     public string Pier { get; set; } = "";
 

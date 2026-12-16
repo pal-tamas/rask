@@ -10,7 +10,7 @@ namespace Rask.Batteries.Generators.Tests;
 public class RetiredStorageMarkerAnalyzerTests
 {
     private static Task<IReadOnlyList<Diagnostic>> Run(string source) =>
-        ModelStateAnalyzerHarness.RunAsync(new RetiredStorageMarkerAnalyzer(), source, unbound: ["CS0246", "CS0122"]);
+        ModelStateAnalyzerHarness.RunAsync(new RetiredStorageMarkerAnalyzer(), source, unbound: ["CS0246", "CS0234", "CS0122"]);
 
     [Theory]
     [InlineData("IVersioned", "every aggregate has a Version")]
@@ -117,6 +117,6 @@ public class RetiredStorageMarkerAnalyzerTests
 
         var compilation = ModelStateAnalyzerHarness.Compile(source, unbound: "CS0200");
 
-        Assert.Contains(compilation.GetDiagnostics(), static d => d.Id == "CS0200");
+        Assert.Contains(compilation.GetDiagnostics(TestContext.Current.CancellationToken), static d => d.Id == "CS0200");
     }
 }

@@ -27,4 +27,12 @@ internal interface IUiFormControl : IUiFieldControl
 
     /// <summary>False to leave the bound member's message to a <c>Ui.Error</c> placed elsewhere.</summary>
     bool? ShowValidation { get; }
+
+    /// <summary>
+    ///     A field required only in some cases: <c>.AriaRequired(() =&gt; m.IsCompany)</c>. While it holds, the control says
+    ///     <c>aria-required="true"</c> and its label the <em>Required</em> badge; asked each time the control is drawn.
+    ///     It announces, the model's rule refuses (<c>IRules.Rules()</c>); while it does not hold, a field its own type
+    ///     requires still says so.
+    /// </summary>
+    Fn<bool>? AriaRequired { get; }
 }

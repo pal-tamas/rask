@@ -4,7 +4,7 @@ using System.Text.RegularExpressions;
 
 namespace Rask.UiTests.Components;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     Flux UI's phone field: the markup the phone engine takes over, and the files it ships as.

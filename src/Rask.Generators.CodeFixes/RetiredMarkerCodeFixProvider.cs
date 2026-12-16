@@ -47,6 +47,9 @@ public sealed class RetiredMarkerCodeFixProvider : RaskCodeFixProvider<CSharpSyn
     private static readonly string[] OpenerMarkers = [Updatable, Deletable, SoftDeletes];
     private static readonly string[] ClosingMarkers = [Deletable, SoftDeletes];
 
+    // The two members archiving opens, which ISoftDeletes's fix writes where the class has none.
+    private static readonly string[] ArchiveOpeners = ["Archive", "Restore"];
+
     public override ImmutableArray<string> FixableDiagnosticIds { get; } = ["RASK351"];
 
     protected override string Title => "Declare what the aggregate may be asked";
@@ -167,7 +170,7 @@ public sealed class RetiredMarkerCodeFixProvider : RaskCodeFixProvider<CSharpSyn
             members.Add(ArchivedAtMember);
         }
 
-        members.AddRange(new[] { "Archive", "Restore" }
+        members.AddRange(ArchiveOpeners
             .Where(opener => !declaration.Members.OfType<MethodDeclarationSyntax>().Any(m =>
                 string.Equals(m.Identifier.ValueText, opener, StringComparison.Ordinal) && m.ParameterList.Parameters.Count == 0))
             .Select(opener => access + " new void " + opener + "() => base." + opener + "();"));

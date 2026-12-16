@@ -101,7 +101,7 @@ public sealed class AggregateChildrenTests : IDisposable
 
         var after = (await database.Load<Basket>(id, TestContext.Current.CancellationToken))!;
 
-        Assert.Equal(before.Version + 1, after.Version);
+        Assert.Equal(new RowVersion(before.Version.Value + 1), after.Version);
         Assert.Equal(_clock.UtcNow.UtcDateTime, after.UpdatedAt.Utc.UtcDateTime);
         Assert.Equal(9, after.Lines.Single(l => l.Product == "apple").Quantity);
 
@@ -118,7 +118,7 @@ public sealed class AggregateChildrenTests : IDisposable
 
         await Basket.Update(id, o => o.Add("plum", 2), cancellationToken: TestContext.Current.CancellationToken);
 
-        Assert.Equal(before + 1, (await database.Load<Basket>(id, TestContext.Current.CancellationToken))!.Version);
+        Assert.Equal(new RowVersion(before.Value + 1), (await database.Load<Basket>(id, TestContext.Current.CancellationToken))!.Version);
     }
 
     /// <summary>
@@ -135,7 +135,7 @@ public sealed class AggregateChildrenTests : IDisposable
 
         var after = (await database.Load<Basket>(id, TestContext.Current.CancellationToken))!;
 
-        Assert.Equal(before + 1, after.Version);
+        Assert.Equal(new RowVersion(before.Value + 1), after.Version);
         Assert.Equal(["apple"], after.Lines.Select(l => l.Product));
     }
 

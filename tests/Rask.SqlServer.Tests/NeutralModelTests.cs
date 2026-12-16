@@ -85,7 +85,7 @@ public sealed class NeutralContext(DbContextOptions<NeutralContext> options) : R
         });
         modelBuilder.Entity<Permit>(b =>
         {
-            b.HasIndex(p => p.Partner).IsUnique("A live grant already.").Where(p => p.RevokedAt == null);
+            b.HasIndex(p => p.Partner).IsUnique().HasAnnotation("Rask:ViolationMessage", "A live grant already.").Where(p => p.RevokedAt == null);
             b.HasIndex(p => p.Kind).Where(p => p.Active && p.Kind == MeterKind.Pump);
         });
         modelBuilder.Entity<Vessel>(b =>

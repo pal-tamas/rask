@@ -1,13 +1,12 @@
-using System.ComponentModel.DataAnnotations;
 using Rask.Core.Forms;
 using Rask.Testing;
 
 namespace Rask.UiTests.Components;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>
-///     <c>Ui.Field.Bind</c> over a <c>DateTime</c> its shape says is a day — <c>[DataType(DataType.Date)]</c>, a
+///     <c>Ui.Field.Bind</c> over a <c>DateTime</c> its shape says is a day — typed as a date, or a
 ///     <see cref="FieldKind.Day" /> shape — draws a date picker alone, as for a <c>DateOnly</c>, and writes the moment
 ///     on the day picked at the time of day it had.
 /// </summary>
@@ -15,7 +14,8 @@ public sealed partial class UiFieldMomentDayTests
 {
     private const string Day = "[data-ui-date-picker] > input[type=\"hidden\"]";
 
-    static UiFieldMomentDayTests() =>
+    static UiFieldMomentDayTests()
+    {
         RaskValidation.RegisterFieldShapes(typeof(Delivery), static name => name switch
         {
             nameof(Delivery.Arrived) => new FieldShape(FieldKind.Day, NotAfterToday: true),
@@ -23,16 +23,20 @@ public sealed partial class UiFieldMomentDayTests
             nameof(Delivery.Loaded) => new FieldShape(FieldKind.Moment),
             _ => null,
         });
+        RaskValidation.RegisterFieldShapes(typeof(Shift), static name => name == nameof(Shift.Started)
+            ? new FieldShape(FieldKind.Moment) { Input = global::Rask.Core.InputType.Date }
+            : null);
+    }
 
-    private static Page Field(Delivery delivery, System.Linq.Expressions.Expression<Func<DateTime?>> member) =>
+    private static Rendered Field(Delivery delivery, System.Linq.Expressions.Expression<Func<DateTime?>> member) =>
         Acting.Render(() => Form.Model(delivery)[Ui.Field.Bind(member).Placeholder("Pick a day")]);
 
     [Fact]
-    public void A_moment_typed_as_a_date_is_a_date_picker_alone_showing_its_day()
+    public void A_moment_its_shape_types_as_a_date_is_a_date_picker_alone_showing_its_day()
     {
         var shift = new Shift { Started = new DateTime(2025, 3, 14, 8, 30, 0, DateTimeKind.Unspecified) };
 
-        var page = Page.Render(() => Form.Model(shift)[Ui.Field.Bind(() => shift.Started).Label("Started")]);
+        var page = Rendered.Render(() => Form.Model(shift)[Ui.Field.Bind(() => shift.Started).Label("Started")]);
 
         Assert.Equal("2025-03-14", page.Find(Day).Attribute("value"));
         Assert.False(page.Exists("[data-ui-time-picker]"));
@@ -90,10 +94,9 @@ public sealed partial class UiFieldMomentDayTests
         Assert.True(page.Exists("[data-ui-day-and-time] > [data-ui-time-picker]"));
     }
 
-    // A model that registers no shapes: its members are read off their attributes.
+    // A model whose one member's shape types it as a date.
     private sealed class Shift
     {
-        [DataType(DataType.Date)]
         public DateTime Started { get; set; }
     }
 

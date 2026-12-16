@@ -20,10 +20,10 @@ public sealed class FullTextModelSearchTests : IDisposable
             TestMigrations.Apply(db);
             db.Database.ExecuteSqlRaw(
                 """
-                INSERT INTO "Posts" ("Id", "Title", "Body", "CreatedAt", "UpdatedAt", "Version") VALUES
-                  (1, 'Charlie', 'search search search', '2026-01-01 00:00:00', '2026-01-01 00:00:00', 0),
-                  (2, 'Alpha', 'a long body that mentions search once among many other words', '2026-01-01 00:00:00', '2026-01-01 00:00:00', 0),
-                  (3, 'Bravo', 'nothing relevant', '2026-01-01 00:00:00', '2026-01-01 00:00:00', 0);
+                INSERT INTO "Posts" ("Id", "Title", "Body", "created_at", "updated_at", "Version") VALUES
+                  (1, 'Charlie', 'search search search', '2026-01-01 00:00:00', '2026-01-01 00:00:00', 1),
+                  (2, 'Alpha', 'a long body that mentions search once among many other words', '2026-01-01 00:00:00', '2026-01-01 00:00:00', 1),
+                  (3, 'Bravo', 'nothing relevant', '2026-01-01 00:00:00', '2026-01-01 00:00:00', 1);
                 """);
         }
 
@@ -105,12 +105,19 @@ public sealed class FullTextModelSearchTests : IDisposable
 
     private sealed class JournalContext(DbContextOptions options) : DbContext(options)
     {
-        protected override void OnModelCreating(ModelBuilder modelBuilder) =>
+        // Rask's conventions map what every aggregate has — its Version a RowVersion, its stamps Moments.
+        protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder) =>
+            ModelRegistry.ApplyConventions(configurationBuilder);
+
+        protected override void OnModelCreating(ModelBuilder modelBuilder)
+        {
             modelBuilder.Entity<Post>(post =>
             {
                 post.ToTable("Posts");
                 post.HasFullTextSearch(p => new { p.Title, p.Body });
             });
+            modelBuilder.ApplyRaskConventions(this);
+        }
     }
 }
 

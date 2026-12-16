@@ -32,7 +32,7 @@ public sealed class TimestampSigning
 
     public string Code { get; set; } = "";
 
-    public Retired.Timestamp SignedAt { get; set; } = new(DateTime.UnixEpoch);
+    public Retired.Timestamp SignedAt { get; set; } = Retired.Timestamp.Create(DateTime.UnixEpoch);
 
     public Retired.Timestamp? ClosedAt { get; set; }
 

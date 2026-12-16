@@ -26,7 +26,7 @@ A `configureCulture` callback on `AddRask` still works and runs after the sectio
 rather than replaced, so a language added in code joins the configured ones:
 
 ```csharp
-builder.Services.AddRask(configureCulture: c => c.SupportedCultures.Add("hu"));
+builder.AddRask(configureCulture: c => c.SupportedCultures.Add("hu"));
 ```
 
 An app written in **one** language lists only it — the language is the default, so every request renders in it
@@ -37,18 +37,86 @@ whatever the browser asks for, and the kit's texts and a form's validation messa
 "Rask": { "Cultures": [ "hu" ] }
 ```
 
-Program.cs says nothing (`RaskApp.Create(args).Run<App>()`, or `builder.Services.AddRask()` on a host wired by hand).
-Code can override it — `builder.Services.AddRask(culture: "hu")` joins the list and becomes the default, and on
+Program.cs says nothing (`RaskApp.Create(args).Run<App>()`, or `builder.AddRask()` on a host wired by hand).
+Code can override it — `builder.AddRask(culture: "hu")` joins the list and becomes the default, and on
 `RaskApp` `app.Configure(c => c.Cultures.Add("hu"))` does the same — but needs not.
 
-It leaves automatic validation as it is — always on — and a bare `[Required]`,
-`[StringLength(100)]` or `[Range(1, 10)]` speaks Hungarian too ([below](#a-models-validation-attributes)).
+A value object's rules, a field required by its type and a save past a column's length speak Hungarian too
+([below](#a-value-objects-messages)).
 
 A browser (WebAssembly) app lists them in the same section, read by its **build** — see
 [WebAssembly apps](#webassembly-apps).
 
 Until you add a second, **nothing changes**: `<html lang="en">`, no `dir` attribute, and no cost on
 the render path.
+
+## The app home region
+
+**One declaration drives everything.** `"Cultures": [ "hu", "en", "de" ]` says two things, and Rask keeps them
+apart:
+
+| | Follows | What |
+| --- | --- | --- |
+| **Display** | the visitor's language, at run time (`RaskCulture.Current`) | text, validation messages, number/date/money formats, lists, relative time, the calendar's first day, alphabet headers, `<html lang>` — switched live, saved on the account |
+| **Data** | the app's own language and its **home region**, fixed (`RaskCulture.App`, `RaskCulture.HomeRegion`) | the time zone (`Clock.Zone`), the region a phone or tax number is read in when none is given; the database's collation and a bare `OrderBy` (the app's language) |
+
+The home region is the country of the **first** entry (its `DefaultCulture`, or the first language named in code,
+when one is set):
+
+```csharp
+Country home = RaskCulture.HomeRegion;   // "hu-HU" → HU
+```
+
+A tag that names its country is that country (`hu-HU` → HU, `en-GB` → GB). A bare language is the country Unicode
+CLDR's likely subtags write it in: `hu` → HU, `de` → DE, `en` → US, `pt` → BR, `zh-Hant` → TW. An area is its
+language's (`es-419` → ES). A tag CLDR knows no country for (`"xx"`) fails the start, asking for one (`"xx-HU"`). An
+app that names no language is English's, US.
+
+It is the **app's, never the visitor's**: a request rendered in English still reads HU. The same on the server, in
+the browser, and in a test, which reads `Rask:Cultures` beside it as the app starts.
+
+### The time zone comes from it
+
+With no `"TimeZone"` named, the app's wall clock is the one zone its home region keeps (`hu` → `Europe/Budapest`,
+`de` → `Europe/Berlin`, CLDR's primary zone where a country keeps more than one but names one — Spain, Portugal,
+China). `Clock.Today`, `Format.Moment`, the pickers and a database that keeps the wall clock (`"StoredTimes": "Local"`)
+read it. **Rask never takes the machine's zone, nor the browser's**: an app that names no language runs on UTC.
+
+A home region of several zones — the US, Russia, Brazil, Australia, Canada, Mexico, … (`en` is the US) — has none to
+take, so the app names it:
+
+```jsonc
+"Rask": {
+  "Cultures": [ "en" ],
+  "TimeZone": "America/New_York"   // the US keeps several; "hu", "de", "en-GB" need no line
+}
+```
+
+A server fails as it starts, listing the region's zones; a browser app's **build** fails (it reads the same file). An
+explicit zone always wins, at every level: `"TimeZone"` in appsettings.json (`Rask__TimeZone`), `AddRask(timeZone: …)`,
+`c.TimeZone` on a `RaskApp`, and `host.UseTimeZone(…)` in a browser app — whose build then wants
+`<RaskHomeZoneCheck>false</RaskHomeZoneCheck>`, or the same `"TimeZone"` in the file. `rask new` writes only
+`"Cultures"`, plus `"TimeZone"` where the first language's country keeps several zones (`en`, so a new app names
+`America/New_York` — or the zone `rask new --time-zone Europe/London` names; change it, or drop it with a single-zone
+first language).
+
+**A browser app that names its zone only in code.** The build reads appsettings.json, not `Program.cs`, so it cannot
+see `host.UseTimeZone("America/Chicago")`. Where the first language's country keeps several zones and the zone is named
+only there, switch the build's check off in the app's project file — the zone named in code is then the one the app runs
+on, and a start with none named still fails:
+
+```xml
+<PropertyGroup>
+  <RaskHomeZoneCheck>false</RaskHomeZoneCheck>
+</PropertyGroup>
+```
+
+Naming the zone in appsettings.json (`"TimeZone"`) instead needs no switch, and is what `Program.cs holds no
+configuration` asks for.
+
+The region and zone tables are CLDR's: the zones (`windowsZones`, `primaryZones`, the `bcp47` time zone ids for today's
+IANA names) followed daily by `scripts/upstream/cldr-money.py`, a language's likely country by the one likely-subtags
+table `CldrData` reads too (`likelySubtags`, `scripts/upstream/cldr-supplemental.py`).
 
 ## How a visitor's language is chosen
 
@@ -106,7 +174,7 @@ It works the same on both hosts:
 }
 ```
 
-or in code — `builder.Services.AddRask(configureCulture: c => c.UrlPrefix = true)` on a Server host wired by hand,
+or in code — `builder.AddRask(configureCulture: c => c.UrlPrefix = true)` on a Server host wired by hand,
 `host.UseCulture(c => c.UrlPrefix = true)` in a WebAssembly app's `Program.cs`.
 
 | Page | `hu` (the default) | `en` | `de` |
@@ -350,6 +418,13 @@ embedded into the app at build, so a server and its browser half write the same 
 own languages. A language with no data writes the code (`EUR 5.00`). CLDR follows its upstream by itself
 (`scripts/upstream/cldr-money.py`).
 
+The same languages carry CLDR's words around values, embedded beside the money data as `<language>.text.json`
+(`scripts/upstream/cldr-text.py`): list patterns, relative times, compact numbers, date intervals, unit names, language
+names and quotation marks; and the supplemental tables every app can trim (`Cldr*.g.cs`, `scripts/upstream/cldr-supplemental.py`):
+week data, territory containment (the EU), likely subtags, measurement systems and unit preferences, currency cash
+rounding and Latin-ASCII folding. The framework reads them through one internal loader; formatting APIs on top of them
+arrive one at a time.
+
 A UTC moment — a `DateTimeOffset`, or a `DateTime` of kind `Utc` — is written as the wall clock showed it; an
 unspecified `DateTime` is a wall-clock time already and is written as it is.
 
@@ -482,7 +557,9 @@ A browser app has no configuration at run time, so its **build** reads `Rask:Cul
 ```
 
 The list is baked into the bundle and in force before the first render and in the prerender, and
-`host.UseCulture(c => …)` in `Program.cs` still adds to it, or sets the rest of the options. Because the build
+`host.UseCulture(c => …)` in `Program.cs` still adds to it, or sets the rest of the options. `"TimeZone"` beside it is baked
+the same way, and with none the app's wall clock is its [home region's](#the-time-zone-comes-from-it) — never the
+browser's zone. Because the build
 reads it, a change needs a rebuild, and an environment variable on a hosted app's server
 (`Rask__Cultures__1=hu`) reaches the server half only. Another file is named with
 `<RaskAppSettings>path/to/appsettings.json</RaskAppSettings>`.
@@ -657,37 +734,29 @@ the same generator. A component library of your own ships translations for the f
 same way — the file, and `<RaskStringsLibrary>true</RaskStringsLibrary>` in its project, which registers
 them a layer under the app's catalog instead of in its place.
 
-### A model's validation attributes
+### A value object's messages
 
-.NET writes the message of a DataAnnotations attribute in English only — it ships no Hungarian for
-`System.ComponentModel.Annotations` — so a `[Required]` with no `ErrorMessage` used to say "The Name field is
-required." to a Hungarian reader. Rask words those failures from this catalog instead, in the Server and the
-WebAssembly host alike, in a form and in a dispatched request's validation:
+A value object declared from a base record words what its rules refuse from this catalog, in the Server and the
+WebAssembly host alike — in a form, in a JSON body, in a save:
 
 ```csharp
-public sealed class Supplier
-{
-    [Required, StringLength(100)] public string Name { get; set; } = "";
-    [EmailAddress] public string? Email { get; set; }
-    [Range(1, 30)] public int PaymentDays { get; set; }
-}
+public sealed partial record SupplierName(string Value) : Text(Value, MaxLength: 100);
+public sealed partial record SupplierEmail(string Value) : Email(Value);
+public sealed partial record PaymentDays(int Value) : Integer(Value, Min: 1, Max: 30);
 // hu: "Kötelező kitölteni."  "Maximum 100 karakter hosszúnak kell lennie."
-//     "Érvényes e-mail-címet adjon meg."  "Az értéknek 1 és 30 között kell lennie."
+//     "Érvényes e-mail-címet adjon meg."
 ```
 
-- **Every built-in attribute** has a key: `[Required]`, `[StringLength]`, `[MaxLength]`, `[MinLength]`, `[Length]`,
-  `[Range]`, `[EmailAddress]`, `[Phone]`, `[Url]`, `[CreditCard]`, `[RegularExpression]`, `[Compare]`,
-  `[FileExtensions]`, `[AllowedValues]`, `[DeniedValues]`, `[Base64String]`, `[EnumDataType]` — the
-  `Validation…` rows of [the table below](#every-key). The attribute's numbers are the text's values, written in
-  the reader's culture. A `[Range]` with an exclusive bound keeps .NET's text.
-- **Your own words win.** An attribute with an `ErrorMessage` or an `ErrorMessageResourceType`, and an attribute
-  class of your own, says exactly what it said.
-- **Where no catalog has the key** — every English reader, and a language neither your app nor the kit
-  translates — .NET's own text stands, word for word.
-- **Your own resources come first.** An app that registers .NET 11's localized validation messages —
-  `AddLocalization()` and `AddValidation(o => o.LocalizerProvider = …)` — has them asked before this catalog, with
-  .NET's keys (`RequiredAttribute_Error`, `SignUp_Email_RequiredAttribute_Error`, …); see
-  [messages from your own resources](forms-validation.md#messages-from-your-own-resources).
+- **Every base's rule** has a key — the `Validation…` rows of [the table below](#every-key). The declared numbers are
+  the text's values, written in the reader's culture.
+- **Your own words win.** A value object's `Message:` argument, and a `Problem` of its own `Rules()`, say exactly what
+  they say.
+- **A save's own refusals** use the same keys: a bare text column past its `HasMaxLength` says `ValidationTooLong`, a
+  NOT NULL one left `null` `ValidationRequired`, a decimal past its `HasPrecision` `ValidationDigits`.
+
+Rask reads no DataAnnotations attribute message and no .NET validation resource (`AddValidation(o =>
+o.LocalizerProvider = …)` and its `RequiredAttribute_Error` keys): validation attributes are
+[RASK369](diagnostics.md#rask369).
 
 ### Every key
 
@@ -806,7 +875,7 @@ they say when you set nothing.
 | `ConfirmLeaveStay` | Confirm leave | `Stay` |
 | `ConfirmLeaveLeave` | Confirm leave | `Leave` |
 | `ConfirmLeaveQuestion` | A form's `.ConfirmLeave()` with no question of its own | `Leave without saving?` |
-| `ConfirmLeaveHeading` | `Ui.AppFrame`'s unsaved-changes dialog with no `LeaveHeading` of its own | `Unsaved changes` |
+| `ConfirmLeaveHeading` | A title for the layout's `Ui.ConfirmLeave`, where the layout gives it one (`.Heading(RaskStrings.Get(RaskString.ConfirmLeaveHeading, "Unsaved changes"))`) | `Unsaved changes` |
 | `FormButtonsCancel` | Form buttons | `Cancel` |
 | `FormButtonsSave` | Form buttons | `Save` |
 | `FormButtonsRemove` | Form buttons (the button, and the title of its question) | `Delete` |
@@ -821,10 +890,8 @@ they say when you set nothing.
 | `FilterArchived` | `Ui.Switch.ShowsArchived(…)`, a list's archived filter | `Archived` |
 | `ArchivedReadOnly` | What a write to an archived record (or in an archived tenant) says | `Archived — read only.` |
 | `TenantArchived` | What signing in to an archived tenant's account says | `The account is archived.` |
-| `TenantArchivedBanner` | `Ui.AppFrame`'s banner over an archived tenant an administrator entered | `Archived account — read only` |
+| `TenantArchivedBanner` | `Ui.Main`'s banner over an archived tenant an administrator entered | `Archived account — read only` |
 | `RemoveQuestion` | Form buttons and row actions: a delete given no question of its own | `Are you sure you want to delete it?` |
-| `SignOut` | A menu item's `.SignOut()` (its words where it has none, and the title of its question) | `Sign out` |
-| `SignOutQuestion` | A menu item's `.SignOut()`: what it asks first | `Are you sure you want to sign out?` |
 | `SelectChoose` | Select and pillbox given rows by `.Choices(…)`, while nothing is chosen | `Choose...` |
 | `SelectAll` | Select and pillbox given `.NoneMeansAll()`, while nothing is chosen | `All` |
 | `ValidationFileEmpty` | Validation — an empty file (`FileValue`) | `The file is empty.` |
@@ -884,32 +951,15 @@ they say when you set nothing.
 | `ValidationRangeMax` | Validation — a range longer than its picker's `MaxRange` | `Choose a range of at most {0} days.` |
 | `ValidationTimeMin` | Validation — a time typed before its picker's earliest | `Choose a time at or after {0}.` |
 | `ValidationTimeMax` | Validation — a time typed after its picker's latest | `Choose a time at or before {0}.` |
-| `ValidationTooLong` | Validation — `Rules.TooLong`, `[StringLength]`, `[MaxLength]` on a text | `Enter at most {0} characters.` |
-| `ValidationTooShort` | Validation — `[MinLength]` on a text | `Enter at least {0} characters.` |
-| `ValidationLength` | Validation — `[StringLength]` with a `MinimumLength`, `[Length]` on a text | `Enter between {0} and {1} characters.` |
-| `ValidationExactLength` | Validation — FluentValidation's `Length(n)` | `Enter exactly {0} characters.` |
-| `ValidationTooMany` | Validation — `[MaxLength]` on a list | `Choose at most {0}.` |
-| `ValidationTooFew` | Validation — `[MinLength]` on a list | `Choose at least {0}.` |
-| `ValidationCount` | Validation — `[Length]` on a list | `Choose between {0} and {1}.` |
-| `ValidationBetween` | Validation — `[Range]` | `Enter a value between {0} and {1}.` |
-| `ValidationAboveAndAtMost` | Validation — `[Range]` with `MinimumIsExclusive = true` | `Enter a value greater than {0} and at most {1}.` |
-| `ValidationAtLeastAndBelow` | Validation — `[Range]` with `MaximumIsExclusive = true` | `Enter a value at least {0} and less than {1}.` |
-| `ValidationAboveAndBelow` | Validation — `[Range]` exclusive at both ends | `Enter a value greater than {0} and less than {1}.` |
-| `ValidationAbove` | Validation — FluentValidation's `GreaterThan` | `Enter a value greater than {0}.` |
-| `ValidationBelow` | Validation — FluentValidation's `LessThan` | `Enter a value less than {0}.` |
+| `ValidationTooLong` | Validation — `Rules.TooLong`, a value object's `MaxLength`, a save past a text column's `HasMaxLength` | `Enter at most {0} characters.` |
+| `ValidationTooShort` | Validation — a value object's `MinLength` | `Enter at least {0} characters.` |
 | `TableCellYes` | Table: a `Ui.TableCell.For` over a `bool` that is true | `Yes` |
 | `TableCellNo` | Table: a `Ui.TableCell.For` over a `bool` that is false | `No` |
-| `ValidationEmail` | Validation — `[EmailAddress]` | `Enter a valid email address.` |
-| `ValidationPhone` | Validation — `[Phone]` | `Enter a valid phone number.` |
-| `ValidationUrl` | Validation — `[Url]` | `Enter a valid http, https or ftp address.` |
+| `ValidationEmail` | Validation — a value object declared from `Email` | `Enter a valid email address.` |
+| `ValidationPhone` | Validation — a value object declared from `Phone` | `Enter a valid phone number.` |
 | `ValidationWebAddress` | Validation — a value object declared from `Url` | `Enter a valid http or https address.` |
-| `ValidationCreditCard` | Validation — `[CreditCard]` | `Enter a valid card number.` |
-| `ValidationPattern` | Validation — `[RegularExpression]` | `Enter a value in the expected format.` |
-| `ValidationMatch` | Validation — `[Compare]`; `{0}` is the other field | `Must match {0}.` |
-| `ValidationFileType` | Validation — `[FileExtensions]`, and an extension a `FileValue(Types: …)` does not name | `Choose a file of type {0}.` |
-| `ValidationNotAllowed` | Validation — `[AllowedValues]`, `[DeniedValues]` | `This value is not allowed.` |
-| `ValidationBase64` | Validation — `[Base64String]` | `Enter valid Base64 text.` |
-| `ValidationInvalid` | Validation — `[EnumDataType]` | `Enter a valid value.` |
+| `ValidationPattern` | Validation — a value object's `Pattern` with no `Message` | `Enter a value in the expected format.` |
+| `ValidationFileType` | Validation — an extension a `FileValue(Types: …)` does not name | `Choose a file of type {0}.` |
 | `FormSaveFailed` | Form | `The save failed. Please try again.` |
 | `FormChangedMeanwhile` | A form over a query (`Form.Model(query)`), when the record was saved meanwhile and the reader changed the copy | `Someone changed this meanwhile.` |
 | `FormReload` | Beside `FormChangedMeanwhile`: takes the record as stored now | `Reload` |
@@ -963,13 +1013,13 @@ they say when you set nothing.
 | `ValidationNumberMin` | Validation — a number below a value object's `Number(Min: …)` / `Integer(Min: …)` | `Enter {0} or more.` |
 | `ValidationNumberMax` | Validation — a number above a value object's `Number(Max: …)` / `Integer(Max: …)` | `Enter {0} or less.` |
 | `ValidationDecimals` | Validation — more decimal places than a value object's `Number(Scale: …)` | `Enter at most {0} decimal places.` |
-| `ValidationDigits` | Validation — FluentValidation's `PrecisionScale` | `Enter at most {0} digits, at most {1} of them after the decimal point.` |
+| `ValidationDigits` | Validation — a save of a number with more digits before the point than its column's `HasPrecision(p, s)` leaves; `{0}` the precision, `{1}` the scale | `Enter at most {0} digits, at most {1} of them after the decimal point.` |
 | `ValidationRangeNotBefore` | Validation — a range's end before its start (`Range(Start, End)`) | `It cannot be before the start, {0}.` |
 | `ValidationRangeAfter` | Validation — a strict range's end not after its start (`Range(Start, End, Strict: true)`) | `It must be after the start, {0}.` |
-| `ValidationTaken` | Validation — a unique rule declared `IsUnique(taken => …)` when the row it collided with is not the reader's to name (another tenant's) or cannot be read (Rask.Data) | `This is already taken.` |
+| `ValidationTaken` | Validation — an index of EF Core's own plain `HasIndex(…).IsUnique()`, which says no sentence of its own (Rask.Data) | `This is already taken.` |
 | `ValidationInUse` | Validation — a delete refused by a table the model does not map (Rask.Data) | `This is still in use, so it cannot be deleted. Delete or change what refers to it first.` |
-| `ValidationNameTaken` | Validation — a unique `Name` with no sentence of its own; `{0}` the type's `[DisplayName]`, lowered (Rask.Data) | `A {0} with this name already exists.` |
-| `ValidationValueTaken` | Validation — a unique member other than `Name`; `{0}` the member's `[Display(Name)]`, `{1}` the type's, lowered (Rask.Data) | `A {1} with this {0} already exists.` |
+| `ValidationNameTaken` | Validation — a unique value property called `Name`; `{0}` the type's `[DisplayName]`, lowered (Rask.Data) | `A {0} with this name already exists.` |
+| `ValidationValueTaken` | Validation — a unique value property other than `Name`; `{0}` the member's `[Display(Name)]`, `{1}` the type's, lowered (Rask.Data) | `A {1} with this {0} already exists.` |
 | `ValidationTakenByAnother` | Validation — a unique `BelongsTo`; `{0}` the referenced row's name, `{1}` the aggregate holding the reference (Rask.Data) | `The {0} already belongs to another {1}.` |
 | `ValidationInUseBy` | Validation — a delete the database refuses with no sentence written; `{0}` the deleted type's name, `{1}` the referring row's aggregate's (Rask.Data) | `The {0} cannot be deleted: a {1} refers to it. Delete or change that {1} first.` |
 | `NoSuchKey` | Not found — what `Find(id)` throws (`NotFound`; the sentence lives in Rask's core, Hungarian included) for a key no row has, `{0}` the aggregate's name, `{1}` the key (Rask.Data) | `No such {0}: {1}.` |
@@ -981,6 +1031,9 @@ they say when you set nothing.
 | `EditorDelete` | Editor: the label of an aggregate's editor's delete button (`Driver.Editor(…)`) | `Delete` |
 | `EditorDeleteQuestion` | Editor: what an aggregate's editor asks before it deletes its record (`Driver.Editor(…)`) | `Delete it? This cannot be undone.` |
 | `EditorDeleteHeading` | Editor: the heading of the question an aggregate's editor asks before it deletes its record, `{0}` the aggregate's name, lowered | `Delete {0}` |
+| `ValidationOverlaps` | Validation — a range saying `Exclusive` that overlaps another row's (Rask.Data), when the row it met cannot be named (two saves at once, an `ExecuteUpdate`); shown under the range's field | `This period overlaps another one.` |
+| `ValidationOverlapsWith` | Validation — the same, naming the row it overlaps (asked by a dry run, or looked up once the database refused the save): `{0}` the row's title (`[Title]`, else its `Name`, else its type's name — a child's root's), `{1}` its period | `This period overlaps {0}, {1}.` |
+| `RangeOpenEnded` | Format — a range with no end (`Format.Value`), `{0}` its start | `{0} – open-ended` |
 | `EditorSaved` | Editor: the toast once an aggregate's editor saved its record and the app handed no `saved:`, `{0}` the aggregate's name, lowered | `{0} saved.` |
 | `EditorDeleted` | Editor: the toast once an aggregate's editor deleted its record and the app handed no `deleted:`, `{0}` the aggregate's name, lowered | `{0} deleted.` |
 | `ChangeClear` | Change: the Clear beside a field whose value may be taken away rather than kept (`Change<T>`, `Ui.Field.Bind`) | `Clear` |

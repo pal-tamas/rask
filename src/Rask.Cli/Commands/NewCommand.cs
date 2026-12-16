@@ -35,6 +35,7 @@ internal sealed partial class NewCommand(IConsole console, IFileSystem fileSyste
         "rask new Shop --template wasm",
         "rask new Tiny --no-data --no-docker --no-tests",
         "rask new Pad --template wasm --no-pwa",
+        "rask new Shop --time-zone Europe/London",
     ];
 
     public override ArgumentSchema? OptionSchema => CreateSchema();
@@ -45,6 +46,7 @@ internal sealed partial class NewCommand(IConsole console, IFileSystem fileSyste
             .Option("template", 't', "name", "Template to scaffold (default: server).", choices: TemplateCatalog.Keys)
             .Option("output", 'o', "dir", "Directory to create the project in (default: ./<name>).")
             .Option("name", 'n', "name", "Project name, if not given positionally.")
+            .Option("time-zone", null, "iana", "The app's wall-clock zone, an IANA id such as Europe/London (default: America/New_York, for its first language, en).")
             .Flag("no-data", description: "Leave out the database and EF Core — and with it every battery that keeps its rows there. Every other server battery is always on.")
             .Flag("no-pwa", description: "wasm: leave the browser app's PWA manifest, icon and service worker out.")
             .Flag("no-docker", description: "Leave out the Dockerfile and .dockerignore.")
@@ -133,7 +135,12 @@ internal sealed partial class NewCommand(IConsole console, IFileSystem fileSyste
             return Fail(batteryError);
         }
 
-        var batteries = ToBatteries(template, off);
+        if (TimeZoneError(parsed.Option("time-zone")) is { } zoneError)
+        {
+            return Fail(zoneError);
+        }
+
+        var batteries = ToBatteries(template, off) with { TimeZone = parsed.Option("time-zone") };
 
         // Every template is generated directly by the CLI; the key here is one the catalog knows
         // (validated by TemplateCatalog.TryGet).

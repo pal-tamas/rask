@@ -1,9 +1,8 @@
-using System.ComponentModel.DataAnnotations;
 using Rask.Core.Forms;
 
 namespace Rask.Core.Tests.Forms;
 
-using static Rask.Core.Tests.Markup;
+using static Rask.Markup;
 
 // A bound text input is told its field's regular expression as its `pattern`, where the browser reads it as .NET does.
 public partial class PatternInputAttributesTests
@@ -14,16 +13,18 @@ public partial class PatternInputAttributesTests
         {
             nameof(Shaped.Plate) => new FieldShape(FieldKind.Text) { Pattern = @"^[A-Z]{3}\d{3}$" },
             nameof(Shaped.Pieces) => new FieldShape(FieldKind.Integer) { Pattern = @"^\d+$" },
+            nameof(Shaped.Code) => new FieldShape(FieldKind.Text) { Pattern = @"^[A-Z]{2,3}$" },
+            nameof(Shaped.Word) => new FieldShape(FieldKind.Text) { Pattern = @"(?i)\bword\b" },
             _ => null,
         });
     }
 
     [Fact]
-    public void A_regular_expression_member_writes_its_pattern()
+    public void A_member_whose_shape_has_a_pattern_writes_it()
     {
-        var m = new Annotated();
+        var m = new Shaped();
 
-        var html = Page.Render(() => Input.Bind(() => m.Code)).Render();
+        var html = Rendered.Render(() => Input.Bind(() => m.Code)).Render();
 
         Assert.Contains("pattern=\"[A-Z]{2,3}\"", html, StringComparison.Ordinal);
         Assert.Contains(" data-rask-pattern", html, StringComparison.Ordinal);
@@ -32,9 +33,9 @@ public partial class PatternInputAttributesTests
     [Fact]
     public void A_pattern_the_author_set_wins()
     {
-        var m = new Annotated();
+        var m = new Shaped();
 
-        var html = Page.Render(() => Input.Bind(() => m.Code).Pattern("[a-z]{4}")).Render();
+        var html = Rendered.Render(() => Input.Bind(() => m.Code).Pattern("[a-z]{4}")).Render();
 
         Assert.Contains("pattern=\"[a-z]{4}\"", html, StringComparison.Ordinal);
         Assert.DoesNotContain("[A-Z]{2,3}", html, StringComparison.Ordinal);
@@ -44,9 +45,9 @@ public partial class PatternInputAttributesTests
     [Fact]
     public void A_regular_expression_the_browser_reads_otherwise_writes_none()
     {
-        var m = new Annotated();
+        var m = new Shaped();
 
-        var html = Page.Render(() => Input.Bind(() => m.Word)).Render();
+        var html = Rendered.Render(() => Input.Bind(() => m.Word)).Render();
 
         Assert.DoesNotContain("pattern", html, StringComparison.Ordinal);
     }
@@ -56,7 +57,7 @@ public partial class PatternInputAttributesTests
     {
         var m = new Shaped();
 
-        var html = Page.Render(() => Input.Bind(() => m.Plate)).Render();
+        var html = Rendered.Render(() => Input.Bind(() => m.Plate)).Render();
 
         Assert.Contains("pattern=\"[A-Z]{3}\\p{Nd}{3}\"", html, StringComparison.Ordinal);
     }
@@ -66,19 +67,10 @@ public partial class PatternInputAttributesTests
     {
         var m = new Shaped();
 
-        var html = Page.Render(() => Input.Bind(() => m.Pieces)).Render();
+        var html = Rendered.Render(() => Input.Bind(() => m.Pieces)).Render();
 
         Assert.Contains("type=\"number\"", html, StringComparison.Ordinal);
         Assert.DoesNotContain("pattern=", html, StringComparison.Ordinal);
-    }
-
-    private sealed class Annotated
-    {
-        [RegularExpression(@"^[A-Z]{2,3}$")]
-        public string? Code { get; set; }
-
-        [RegularExpression(@"(?i)\bword\b")]
-        public string? Word { get; set; }
     }
 
     private sealed class Shaped
@@ -86,5 +78,9 @@ public partial class PatternInputAttributesTests
         public string? Plate { get; set; }
 
         public int Pieces { get; set; }
+
+        public string? Code { get; set; }
+
+        public string? Word { get; set; }
     }
 }

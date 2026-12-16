@@ -79,7 +79,8 @@ internal sealed class RaskTestHost : IDisposable
         string? environment = null,
         Action<RaskCultureOptions>? configureCulture = null,
         bool endpointRouting = false,
-        string? culture = null)
+        string? culture = null,
+        string? timeZone = "Etc/UTC")
         where TApp : Component
     {
         RunsAloneUnderAPathBase(pathBase);
@@ -95,7 +96,7 @@ internal sealed class RaskTestHost : IDisposable
         // carried on the LiveSessionStore) are seeded here, so each TestServer carries its own — tests
         // that assert on a specific diff/full payload pass diffMode instead of writing a process-global
         // static, which lets them run in parallel.
-        builder.Services.AddRask(
+        builder.AddRask(
             configure: live => live.DiffMode = diffMode,
             // A TEST does not inherit the production shutdown budget. RaskServerOptions.ShutdownDrainTimeout
             // defaults to 5 SECONDS, which is right for a real server draining real sessions and pure cost
@@ -112,7 +113,10 @@ internal sealed class RaskTestHost : IDisposable
                 configureServer?.Invoke(o);
             },
             configureCulture: configureCulture,
-            culture: culture);
+            culture: culture,
+            // Named, as a CI runner's: an app that lists "en" first would otherwise ask for one (its home region, US,
+            // keeps several), and one that lists "hu" would move every page beside it onto Budapest's wall clock.
+            timeZone: timeZone);
         configureServices?.Invoke(builder.Services);
 
         var app = builder.Build();

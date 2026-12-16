@@ -108,7 +108,7 @@ public abstract class NullableReferenceDeleteParityTests(ProviderLeg leg) : Pari
         var cleared = await db.Set<Hull>().SingleAsync(Ct);
         Assert.Equal(0, await db.Set<Slipway>().CountAsync(Ct));
         Assert.Null(cleared.On);
-        Assert.Equal(laid + 1, cleared.Version);
+        Assert.Equal(new RowVersion(laid.Value + 1), cleared.Version);
     }
 
     private protected override SlipwayDbContext Open() => Leg.Open<SlipwayDbContext>(o => new SlipwayDbContext(o));

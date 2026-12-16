@@ -199,8 +199,6 @@ internal static partial class UiApi
             new("OnClick", typeof(Callback), "What picking it does.", Handler),
             new("Confirm", typeof(string), "Asks before the pick is sent or its link followed, as .Confirm does on an element; in Ui.Confirm where the layout placed one.",
                 "text, expect: null, heading: null"),
-            new("SignOut", typeof(bool?),"Asks \"Are you sure you want to sign out?\" in the catalog's words before its link or handler goes, and is \"Sign out\" with its icon where it has none.",
-                "nothing"),
         ]),
         new("Ui.MenuSubmenu", typeof(UiMenuSubmenu), "flux:menu.submenu", "A row that flies out a menu of its own beside it.",
         [
@@ -348,24 +346,6 @@ internal static partial class UiApi
         ]),
     ];
 
-    public static IReadOnlyList<UiApiPart> AppFrame { get; } =
-    [
-        new("Ui.AppFrame", typeof(UiAppFrame), NotFlux, "An app's frame: each Ui.SidebarNav among its children is the menu in Flux's sidebar, everything else (the Outlet) is the main; the header holds the phone's toggle and breadcrumbs written from the menu.",
-        [
-            new("Brand", typeof(string), "The app's name at the top of the sidebar, leading home. Required, and taken first.", "text: Ui.AppFrame.Brand(\"PPTA\")"),
-            new("Logo", typeof(string), "The logo's URL, before the name; all of the brand in a narrowed sidebar."),
-            new("LogoDark", typeof(string), "The logo shown in dark mode instead."),
-            new("Tenant", typeof(string), "What the pages are shown inside — a partner, a tenant — in a line under the brand."),
-            new("User", typeof(string), "Who is signed in, at the sidebar's foot."),
-            new("SignOut", typeof(Rask.Core.Routing.RouteUrl?), "Where signing out goes, an endpoint that answers a GET: the profile's menu holds the sign-out row, which asks first in the catalog's words.", "a URL: \"/logout\""),
-            new("Notices", typeof(Component), "What stands at the header's end: how background work is getting on."),
-            new("Home", typeof(Rask.Core.Routing.RouteUrl?), "The app's home, where the brand and the trail's first step lead. Unset, the row every other row is beneath, or /.", "a route: Routes.HomePage()"),
-            new("LeaveHeading", typeof(string), "The title of the unsaved-changes dialog, over the form's question. The catalog's \"Unsaved changes\" when unset."),
-            new("LeaveWords", typeof(string), "The unsaved-changes dialog's two buttons: the one that stays, the one that leaves. The catalog's \"Stay\" and \"Leave\" when unset.",
-                "the stay and leave words: \"Nem\", \"Igen\""),
-        ]),
-    ];
-
     public static IReadOnlyList<UiApiPart> FormButtons { get; } =
     [
         new("Ui.FormButtons", typeof(UiFormButtons), NotFlux, "A form's footer as Flux draws one: Delete at the start, then Cancel back to the list and Save.",
@@ -415,6 +395,7 @@ internal static partial class UiApi
             new("Invalid", typeof(bool?), "Error styling the form did not ask for."),
             new("Locale", typeof(string), "The culture the day is typed and the time written in. The app's culture when unset."),
             new("ShowValidation", typeof(bool?), "False leaves the member's message to a Ui.Error placed elsewhere."),
+            new("AriaRequired", typeof(Fn<bool>?), "Says it is required while the condition holds, asked at each draw: () => m.IsCompany. aria-required, and the Required badge in a field."),
         ]),
     ];
 
@@ -1018,7 +999,7 @@ internal static partial class UiApi
     public static IEnumerable<UiApiPart> All =>
         new[]
         {
-            Header, Sidebar, AppFrame, Accordion, Autocomplete, Avatar, Badge, Brand, Button, Breadcrumbs, Calendar, Callout, Card, Carousel, Chart,
+            Header, Sidebar, Accordion, Autocomplete, Avatar, Badge, Brand, Button, Breadcrumbs, Calendar, Callout, Card, Carousel, Chart,
             Checkbox, ColorPicker, Command, Context, Composer, Confirm, ConfirmLeave, DatePicker, DatetimePicker, DayAndTime, Dropdown, Editor, Empty, Field, FileUpload, Filters, Flag,
             FormButtons, FormTabs, Heading, Icon, Input, Item, Kanban, Modal, Navbar, Navlist, NotFound, Otp, PageHeader, Pagination, Phone, Pillbox, Popover, Profile, Progress,
             Radio, RowActions, Select, Separator, Skeleton, Slider, Switch, Table, Tabs, Text, Textarea, Timeline, TimePicker, Toast, Toggle,

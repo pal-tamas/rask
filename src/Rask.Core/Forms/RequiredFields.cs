@@ -1,5 +1,4 @@
 using System.Collections.Concurrent;
-using System.ComponentModel.DataAnnotations;
 using System.Diagnostics.CodeAnalysis;
 using System.Linq.Expressions;
 using System.Reflection;
@@ -7,8 +6,8 @@ using System.Reflection;
 namespace Rask.Core.Forms;
 
 // Which fields must be filled, as one answer: what a model type registered through
-// RaskValidation.RegisterRequiredFields, a [Required] on the member itself, or a member that cannot hold "nothing" — a
-// value object or a value type other than bool, declared without `?` on a model no registration speaks for.
+// RaskValidation.RegisterRequiredFields, or a member that cannot hold "nothing" — a value object, a typed id or a value
+// type other than bool, declared without `?` on a model no registration speaks for.
 //
 // One instance is one set of registrations and the answers given under it. A registration swaps the whole
 // instance, so an answer remembered here can never outlive the registrations it was worked out from, and a
@@ -35,9 +34,6 @@ internal sealed class RequiredFields
 
     internal RequiredFields With(Type modelType, Func<string, bool> isRequired) =>
         new(new Dictionary<Type, Func<string, bool>>(_registered) { [modelType] = isRequired }, _optional, new());
-
-    // The same registrations with nothing answered yet.
-    internal RequiredFields Fresh() => new(_registered, _optional, new());
 
     // The answers kept are about a property on its own type, which this does not change: they are carried over.
     internal RequiredFields WithOptional(Type modelType, Func<string, bool> isOptional) =>
@@ -126,21 +122,11 @@ internal sealed class RequiredFields
 
     private FieldNeed Ask(Type owner, string name)
     {
-        // A [Required] the DataAnnotations validator asks says its own sentence of an empty value — save for a list,
-        // which it lets through empty — and so does a rule a validation library states.
-        if ((Attributed(owner, name) && !IsList(owner, name)) || StatedRules.IsRequired(owner, name))
-        {
-            return FieldNeed.SaidByItsRule;
-        }
-
-        return Registered(owner, name) || Attributed(owner, name) || HoldsValue(owner, name)
+        return Registered(owner, name) || HoldsValue(owner, name)
                || (!SpeaksFor(owner) && CannotBeEmpty(owner, name))
             ? FieldNeed.Filled
             : FieldNeed.None;
     }
-
-    private static bool IsList(Type owner, string name) =>
-        Property(owner, name)?.PropertyType is { } type && type != typeof(string) && typeof(System.Collections.IEnumerable).IsAssignableFrom(type);
 
     // A value type that is no value object and no bool, declared without `?`: `DateOnly Due`, `int Floor`. It has no
     // "nothing" to hold, so a control emptied over it says it is required. A bool is never empty — an unticked box is
@@ -185,9 +171,6 @@ internal sealed class RequiredFields
 
         return false;
     }
-
-    private static bool Attributed(Type owner, string name) =>
-        Property(owner, name) is { } property && Attribute.IsDefined(property, typeof(RequiredAttribute), inherit: true);
 
     // `Rows[2].Weight` is `Weight` on the type of a row and `Price.Amount` is `Amount` on the type of `Price`,
     // read from the declared types: there is no instance here to ask, and the index says nothing about the type.
