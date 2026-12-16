@@ -1,7 +1,6 @@
 using System.Threading.Channels;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
-using Rask.Cqrs;
 
 namespace Rask.Jobs;
 
@@ -50,7 +49,7 @@ internal sealed partial class JobWorkFeed(IServiceScopeFactory scopeFactory, ILo
         {
             var scope = scopeFactory.CreateAsyncScope();
             await using var publishing = scope.ConfigureAwait(false);
-            await scope.ServiceProvider.GetRequiredService<IDispatcher>().Publish(work, cancellationToken).ConfigureAwait(false);
+            await scope.ServiceProvider.GetRequiredService<IEvents>().Publish(work, cancellationToken).ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {

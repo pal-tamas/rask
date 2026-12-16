@@ -10,7 +10,7 @@ public class EventShapeAnalyzerTests
 {
     private const string Fuel = """
         using System.Threading.Tasks;
-        using Rask.Cqrs;
+        using Rask;
         using Rask.Data;
         namespace Fuel;
 

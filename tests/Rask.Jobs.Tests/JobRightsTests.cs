@@ -1,7 +1,6 @@
 using System.Security.Claims;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using Rask.Cqrs;
 using Rask.Data;
 
 namespace Rask.Jobs.Tests;

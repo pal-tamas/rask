@@ -3,7 +3,6 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Microsoft.Extensions.DependencyInjection;
-using Rask.Cqrs;
 
 namespace Rask.Providers.E2E.Tests;
 
@@ -66,7 +65,7 @@ internal static class AdoptedSchemaScenario
         var tenant = new ResolvedHere();
         var services = new ServiceCollection();
         services.AddSingleton(tenant);
-        services.AddRaskCqrs();
+        services.AddRaskEvents();
         services.AddRaskData<AdoptedDomainContext>();
         services.AddDbContextFactory<AdoptedDomainContext>((sp, o) => o
             .UseSqlServer(connectionString)

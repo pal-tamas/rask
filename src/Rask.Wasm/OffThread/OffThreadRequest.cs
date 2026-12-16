@@ -2,7 +2,6 @@ using System.Buffers;
 using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Text.Json;
-using Rask.Cqrs;
 using Rask.Wire;
 
 namespace Rask.Wasm;

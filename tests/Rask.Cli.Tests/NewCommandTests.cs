@@ -569,7 +569,7 @@ public sealed class NewCommandTests
         { "--no-snapshots", "Rask:Snapshots" },
         { "--no-logs", "Rask:Logs" },
         { "--no-ops", "Rask:Ops" },
-        { "--no-cqrs", "Rask:Cqrs" },
+        { "--no-cqrs", "Rask:Events" },
         { "--mail", "Rask:Mail" },
         { "--ops", "Rask:Ops" },
     };

@@ -17,7 +17,7 @@ public sealed class OutboxSaveRetryTests : IDisposable
         services.AddLogging();
         services.AddSingleton(new Recorder());
         services.AddSingleton(new @event.KeywordRecorder());
-        services.AddRaskCqrs();
+        services.AddRaskEvents();
         services.AddRaskData();
         services.AddRaskOutbox<OutboxDbContext>();
         services.AddDbContextFactory<OutboxDbContext>((sp, o) => o

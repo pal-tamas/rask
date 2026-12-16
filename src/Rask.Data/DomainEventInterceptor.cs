@@ -4,13 +4,12 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.DependencyInjection;
-using Rask.Cqrs;
 
 namespace Rask.Data;
 
 /// <summary>
 /// Publishes each entity's <see cref="IHasDomainEvents.DomainEvents"/> <b>after</b> the change commits, through
-/// <c>Rask.Cqrs</c>' <see cref="IDispatcher.Publish{TEvent}"/>: every <see cref="IEventHandler{TEvent}"/> runs in
+/// Rask's <see cref="IEvents.Publish{TEvent}"/>: every <see cref="IEventHandler{TEvent}"/> runs in
 /// memory, in a fresh DI scope. A durable handler (<see cref="IDurableHandler{TEvent}"/>) is not run here — the
 /// outbox wrote its row in the save's own transaction, and runs it from there.
 /// </summary>
@@ -155,8 +154,8 @@ public sealed class DomainEventInterceptor(IServiceScopeFactory scopeFactory) : 
         var scope = _scopeFactory.CreateAsyncScope();
         await using var scopeScope = scope.ConfigureAwait(false);
 
-        // No AddRaskCqrs, no handlers: there is nothing an event could reach.
-        if (scope.ServiceProvider.GetService<IDispatcher>() is not { } dispatcher)
+        // No AddRaskEvents, no handlers: there is nothing an event could reach.
+        if (scope.ServiceProvider.GetService<IEvents>() is not { } dispatcher)
         {
             return;
         }

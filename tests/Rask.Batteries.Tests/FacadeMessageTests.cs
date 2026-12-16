@@ -1,6 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
 using Rask.Caching;
-using Rask.Cqrs;
 using Rask.Jobs;
 using Rask.Logging;
 using Rask.Mailing;

@@ -38,7 +38,7 @@ public class SecretGeneratorTests
         """;
 
     private static GeneratorRun Run(IIncrementalGenerator generator) =>
-        GeneratorHarness.Run(Partner, generator, "Rask.Data", "Rask.Cqrs", "Microsoft.EntityFrameworkCore");
+        GeneratorHarness.Run(Partner, generator, "Rask.Data", "Rask.Core", "Microsoft.EntityFrameworkCore");
 
     [Fact]
     public void Each_secret_and_password_type_the_model_holds_however_deep_is_converted_once()

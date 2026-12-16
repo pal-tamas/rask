@@ -21,8 +21,9 @@ namespace Rask.Batteries.Generators.Analyzers;
 ///         The shapes, in the order they are tried — the first that matches a node reports it: a job handled as an
 ///         <c>ICommandHandler</c>, a query, command or handler base, a <c>.Query(</c> or <c>.Send(</c> on the dispatcher,
 ///         an <c>IPipelineBehavior</c> base and an <c>AddBehavior</c> call, an <c>IRequestValidator</c> base,
-///         <c>[RaskCqrsTransport]</c>, <c>[LocalOnly]</c> and <c>[OffThread]</c> on a type. A later step of the retirement
-///         adds its shapes to <see cref="Shapes" />, and nothing here changes.
+///         <c>[RaskCqrsTransport]</c>, <c>[LocalOnly]</c> and <c>[OffThread]</c> on a type; a name the events took into
+///         Rask under a new one (<c>Dispatcher</c>, <c>IDispatcher</c>, <c>AddRaskCqrs</c>, …), the <c>Rask.Cqrs</c>
+///         namespace and the browser host's <c>c.Cqrs</c> switch.
 ///     </para>
 /// </remarks>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
@@ -40,9 +41,10 @@ public sealed class CqrsRetiredAnalyzer : DiagnosticAnalyzer
         DiagnosticHelp.Category,
         DiagnosticSeverity.Error,
         isEnabledByDefault: true,
-        description: "Rask.Cqrs is being retired: jobs stand alone (IJob, IJobHandler<TJob>), queries, commands, pipeline "
-                     + "behaviors, request validators and the transport are gone, and events follow. Code written against a "
-                     + "retired shape no longer compiles; the message names what replaces it.",
+        description: "Rask.Cqrs is retired: jobs stand alone (IJob, IJobHandler<TJob>), queries, commands, pipeline "
+                     + "behaviors, request validators and the transport are gone, and the events are Rask's own (namespace "
+                     + "Rask: Events, IEvents, EventRegistry, EventOptions, AddRaskEvents). Code written against a retired "
+                     + "shape no longer compiles; the message names what replaces it.",
         helpLinkUri: DiagnosticHelp.Link(Id));
 
     /// <summary>Every retired shape this analyzer knows. A later step of the retirement adds one here.</summary>
@@ -55,7 +57,10 @@ public sealed class CqrsRetiredAnalyzer : DiagnosticAnalyzer
         new RequestValidatorShape(),
         new CqrsTransportShape(),
         new LocalOnlyShape(),
-        new OffThreadTypeShape());
+        new OffThreadTypeShape(),
+        new RenamedEventNameShape(),
+        new CqrsNamespaceShape(),
+        new CqrsBatteryShape());
 
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } = ImmutableArray.Create(Rask349);
 

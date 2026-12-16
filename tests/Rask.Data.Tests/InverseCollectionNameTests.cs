@@ -50,7 +50,7 @@ public sealed class InverseCollectionNameTests : IAsyncLifetime
     {
         var connection = _sqlite.ConnectionString;
         var services = new ServiceCollection();
-        services.AddRaskCqrs();
+        services.AddRaskEvents();
         services.AddRaskData<ReportsContext>();
         services.AddDbContextFactory<ReportsContext>((sp, o) => o
             .UseSqlite(connection)

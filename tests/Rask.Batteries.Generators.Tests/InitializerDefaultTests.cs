@@ -25,7 +25,7 @@ public sealed class InitializerDefaultTests
     private static GeneratorRun Run(string members) =>
         GeneratorHarness.Run(
             Usings + "public sealed class Tank : Aggregate<Guid>\n{\n    private Tank() { }\n" + members + "\n}\n",
-            new ModelRegistryGenerator(), "Rask.Data", "Rask.Cqrs", "Microsoft.EntityFrameworkCore");
+            new ModelRegistryGenerator(), "Rask.Data", "Rask.Core", "Microsoft.EntityFrameworkCore");
 
     // What the entity asked of the conventions, or nothing when it asked nothing.
     private static string Conventions(GeneratorRun run) =>

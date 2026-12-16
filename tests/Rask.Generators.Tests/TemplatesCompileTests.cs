@@ -75,7 +75,7 @@ public class TemplatesCompileTests
         global using EventTarget = Rask.Core.EventTarget;
         global using Touch = Rask.Core.Touch;
         global using Rask.Wire;
-        global using Rask.Cqrs;
+        global using Rask;
 
         """;
 

@@ -217,7 +217,7 @@ public sealed class PostgresClaimTests : IAsyncLifetime
     {
         var services = new ServiceCollection();
         services.AddLogging();
-        services.AddRaskCqrs();
+        services.AddRaskEvents();
         services.AddRaskJobs<ClaimDbContext>();
         services.AddDbContextFactory<ClaimDbContext>(o => o.UseRaskPostgresAt(Postgres.Required));
 
@@ -273,7 +273,7 @@ public sealed class PostgresClaimTests : IAsyncLifetime
     {
         var services = new ServiceCollection();
         services.AddLogging();
-        services.AddRaskCqrs();
+        services.AddRaskEvents();
         services.AddRaskJobs<ClaimDbContext>(o =>
         {
             o.BatchSize = batchSize;

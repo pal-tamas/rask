@@ -1,5 +1,4 @@
 using Microsoft.Extensions.DependencyInjection;
-using Rask.Cqrs;
 
 namespace Rask.Wasm;
 

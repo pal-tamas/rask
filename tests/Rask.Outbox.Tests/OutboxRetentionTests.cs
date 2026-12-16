@@ -141,7 +141,7 @@ public sealed class OutboxRetentionTests : IDisposable
         var services = new ServiceCollection();
         services.AddLogging();
         services.AddSingleton<TimeProvider>(_clock);
-        services.AddRaskCqrs();
+        services.AddRaskEvents();
         services.AddRaskData<OutboxDbContext>();
         services.AddRaskOutbox<OutboxDbContext>();
         services.AddRaskJobs<OutboxDbContext>(jobs);

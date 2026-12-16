@@ -44,7 +44,6 @@
     reaches the app.
   -->
   <ItemGroup>
-    <ProjectReference Include="..\Rask.Cqrs\Rask.Cqrs.csproj" PrivateAssets="none" ExcludeAssets="build"/>
     <ProjectReference Include="..\Rask.Data\Rask.Data.csproj" PrivateAssets="none" ExcludeAssets="build"/>
     <ProjectReference Include="..\Rask.SQLite.EntityFrameworkCore\Rask.SQLite.EntityFrameworkCore.csproj" PrivateAssets="none" ExcludeAssets="build"/>
     <!-- The other databases Rask:Database:Provider can name. Bundled rather than left to the app so switching is a

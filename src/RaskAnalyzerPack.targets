@@ -1,10 +1,10 @@
 <Project>
 
   <!--
-    Shared packing of the Rask Roslyn analyzers + generator + IDE code-fixes into analyzers/dotnet/cs/.
-    Imported by the host packages (Rask.Server, Rask.Wasm). Both live at src/<Name>/, so the
-    ..\Rask.Generators* relative paths (evaluated relative to the IMPORTING project's directory) resolve
-    identically from either — keeping the two packages' analyzer payload in lockstep from one place.
+    Packing of the Rask Roslyn analyzers + generators + IDE code-fixes into analyzers/dotnet/cs/.
+    Imported by the `Rask` package (Rask.Core) alone — every other package reaches it through that one, so each
+    analyzer arrives on a consumer's path exactly ONCE. The ..\Rask.*Generators* relative paths are evaluated
+    relative to the importing project's directory (src/Rask.Core/).
   -->
   <ItemGroup>
     <None Include="..\Rask.Generators\bin\$(Configuration)\netstandard2.0\Rask.Generators.dll"
@@ -13,6 +13,10 @@
          a SEPARATE assembly because they reference Microsoft.CodeAnalysis.Workspaces, which an analyzer
          assembly must not (RS1038 / csc load failure). -->
     <None Include="..\Rask.Generators.CodeFixes\bin\$(Configuration)\netstandard2.0\Rask.Generators.CodeFixes.dll"
+          Pack="true" PackagePath="analyzers/dotnet/cs/" Visible="false"/>
+    <!-- The batteries' generators and analyzers: events, [OffThread], jobs, outbox and data. Shipped here, beside the
+         component generator, since the events moved into Rask.Core and Rask.Cqrs (which used to carry it) is gone. -->
+    <None Include="..\Rask.Batteries.Generators\bin\$(Configuration)\netstandard2.0\Rask.Batteries.Generators.dll"
           Pack="true" PackagePath="analyzers/dotnet/cs/" Visible="false"/>
   </ItemGroup>
 
@@ -23,6 +27,9 @@
   -->
   <ItemGroup>
     <ProjectReference Include="..\Rask.Generators.CodeFixes\Rask.Generators.CodeFixes.csproj"
+                      ReferenceOutputAssembly="false" PrivateAssets="all"/>
+    <!-- The same build-order-only edge for the batteries' generator: built before pack, never run on this project. -->
+    <ProjectReference Include="..\Rask.Batteries.Generators\Rask.Batteries.Generators.csproj"
                       ReferenceOutputAssembly="false" PrivateAssets="all"/>
   </ItemGroup>
 
@@ -36,6 +43,8 @@
            Text="Rask.Generators.dll not found at '..\Rask.Generators\bin\$(Configuration)\netstandard2.0\Rask.Generators.dll' — build Rask.Generators before packing so the source generator ships in analyzers/dotnet/cs/." />
     <Error Condition="!Exists('..\Rask.Generators.CodeFixes\bin\$(Configuration)\netstandard2.0\Rask.Generators.CodeFixes.dll')"
            Text="Rask.Generators.CodeFixes.dll not found at '..\Rask.Generators.CodeFixes\bin\$(Configuration)\netstandard2.0\Rask.Generators.CodeFixes.dll' — build Rask.Generators.CodeFixes before packing so the code-fix providers ship in analyzers/dotnet/cs/." />
+    <Error Condition="!Exists('..\Rask.Batteries.Generators\bin\$(Configuration)\netstandard2.0\Rask.Batteries.Generators.dll')"
+           Text="Rask.Batteries.Generators.dll not found at '..\Rask.Batteries.Generators\bin\$(Configuration)\netstandard2.0\Rask.Batteries.Generators.dll' — build Rask.Batteries.Generators before packing, or consumers get no event dispatch, [OffThread] codec, job registry or outbox registry generation." />
   </Target>
 
 </Project>

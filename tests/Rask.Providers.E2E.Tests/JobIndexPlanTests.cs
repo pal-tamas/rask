@@ -28,7 +28,7 @@ public sealed class JobIndexPlanTests : IAsyncLifetime
     {
         var services = new ServiceCollection();
         services.AddLogging();
-        services.AddRaskCqrs();
+        services.AddRaskEvents();
         services.AddRaskJobs<SqliteJobsContext>(o => o.PollInterval = TimeSpan.FromMilliseconds(20));
         services.AddDbContextFactory<SqliteJobsContext>(o => ((DbContextOptionsBuilder<SqliteJobsContext>)o).UseRaskSqliteAt($"Data Source={_file}"));
         _provider = services.BuildServiceProvider();

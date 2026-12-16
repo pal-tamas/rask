@@ -1,3 +1,5 @@
+using Rask.Values;
+
 namespace Rask.Jobs;
 
 /// <summary>
@@ -264,7 +266,7 @@ internal sealed class JobRun
 
     /// <summary>The run as its enqueuer sees it, <paramref name="state" /> now, with <paramref name="report" />.</summary>
     public WorkReported ToWork(WorkState state, WorkReport report) =>
-        new(Id, Notice ?? "", report.Progress, report.Done, report.Of, state, _clock.GetUtcNow().UtcDateTime)
+        new(Id, Notice ?? "", report.Progress, report.Done, report.Of, state, Timestamp.At(_clock.GetUtcNow()))
         {
             Batch = Batch,
             Detail = state == WorkState.Running ? null : Detail,

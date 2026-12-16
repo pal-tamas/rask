@@ -10,7 +10,7 @@ namespace Rask.Batteries.Generators.Tests;
 public class EventManifestAnalyzerTests
 {
     private const string Events = """
-        using Rask.Cqrs;
+        using Rask;
         namespace Supplies;
         public sealed record SupplyOpened(int Id) : IEvent;
         [Event("supply.closed")]

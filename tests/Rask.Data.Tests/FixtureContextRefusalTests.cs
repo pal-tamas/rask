@@ -1,6 +1,5 @@
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
-using Rask.Cqrs;
 
 namespace Rask.Data.Tests;
 

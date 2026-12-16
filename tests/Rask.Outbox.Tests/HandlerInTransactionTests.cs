@@ -178,7 +178,7 @@ public sealed class HandlerInTransactionTests : IDisposable
         var stored = Assert.Single(await Rows(provider));
         await Processor(provider).RunCycleAsync(TestContext.Current.CancellationToken);
 
-        Assert.Equal($"{CqrsRegistry.NameOf(typeof(Consignment))}:{CqrsRegistry.NameOf(typeof(Parceled))}", stored.Handler);
+        Assert.Equal($"{EventRegistry.NameOf(typeof(Consignment))}:{EventRegistry.NameOf(typeof(Parceled))}", stored.Handler);
         Assert.Contains(parcel, Consignment.Handled);
         Assert.NotNull(Assert.Single(await Rows(provider)).ProcessedAt);
     }
@@ -191,7 +191,7 @@ public sealed class HandlerInTransactionTests : IDisposable
         var services = new ServiceCollection();
         services.AddLogging();
         services.AddSingleton(_log);
-        services.AddRaskCqrs();
+        services.AddRaskEvents();
         services.AddRaskOutbox<OutboxDbContext>(o =>
         {
             o.HandlerInTransaction = handlerInTransaction;

@@ -100,9 +100,9 @@ internal static class OffThreadEmitter
         if (codecs)
         {
             var carried = parameters.Where(static p => p.Role == OffThreadRole.Carried).Select(static p => p.Name);
-            sb.AppendLine("            if (global::Rask.Cqrs.RemoteContractRegistry.HasWorker)");
+            sb.AppendLine("            if (global::Rask.RemoteContractRegistry.HasWorker)");
             sb.AppendLine("            {");
-            sb.Append("                return global::Rask.Cqrs.RemoteContractRegistry.SendToWorker").Append(typeArgument).Append('(')
+            sb.Append("                return global::Rask.RemoteContractRegistry.SendToWorker").Append(typeArgument).Append('(')
                 .Append(Calls).Append(".C").Append(index)
                 .Append(", new ").Append(Calls).Append(".A").Append(index).Append('(').Append(string.Join(", ", carried)).Append("), ")
                 .Append(token).AppendLine(");");
@@ -151,7 +151,7 @@ internal static class OffThreadEmitter
         sb.AppendLine("        [global::System.Runtime.CompilerServices.ModuleInitializer]");
         sb.AppendLine("        internal static void Initialize()");
         sb.AppendLine("        {");
-        sb.Append("            global::Rask.Cqrs.RemoteContractRegistry.Replace(typeof(").Append(Calls).AppendLine("), new global::Rask.Cqrs.RemoteContract[]");
+        sb.Append("            global::Rask.RemoteContractRegistry.Replace(typeof(").Append(Calls).AppendLine("), new global::Rask.RemoteContract[]");
         sb.AppendLine("            {");
         for (var n = 0; n < methods.Count; n++)
         {
@@ -215,8 +215,8 @@ internal static class OffThreadEmitter
             _ => "void",
         };
 
-        sb.Append("internal static readonly global::Rask.Cqrs.RemoteContract C").Append(index).AppendLine(" =");
-        sb.AppendLine("    new global::Rask.Cqrs.RemoteContract");
+        sb.Append("internal static readonly global::Rask.RemoteContract C").Append(index).AppendLine(" =");
+        sb.AppendLine("    new global::Rask.RemoteContract");
         sb.AppendLine("    {");
         sb.Append("        MessageType = typeof(").Append(carrier).AppendLine("),");
         sb.Append("        Name = ").Append(wireName).AppendLine(",");

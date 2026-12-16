@@ -11,9 +11,9 @@ using Rask.Generators.Shared;
 namespace Rask.Batteries.Generators;
 
 /// <summary>
-/// Emits a reflection-free event table for Rask.Cqrs. For every event handler (<c>IEventHandler</c>,
+/// Emits a reflection-free event table for Rask's events. For every event handler (<c>IEventHandler</c>,
 /// <c>IDurableHandler</c>, and a component that hears an event) it registers a closed-generic invoker and the
-/// handler's DI descriptor into <c>CqrsRegistry</c> from a per-assembly <c>[ModuleInitializer]</c>. No runtime
+/// handler's DI descriptor into <c>EventRegistry</c> from a per-assembly <c>[ModuleInitializer]</c>. No runtime
 /// reflection or assembly scanning — the trimmer keeps handler constructors alive via <c>[DynamicDependency]</c>.
 /// </summary>
 /// <remarks>
@@ -23,7 +23,7 @@ namespace Rask.Batteries.Generators;
 [Generator(LanguageNames.CSharp)]
 public sealed class CqrsDispatchGenerator : IIncrementalGenerator
 {
-    private const string Namespace = "Rask.Cqrs";
+    private const string Namespace = "Rask";
 
     internal static readonly DiagnosticDescriptor Rask028 = new(
         "RASK028",
@@ -385,7 +385,7 @@ public sealed class CqrsDispatchGenerator : IIncrementalGenerator
         foreach (var impl in handlerImpls)
         {
             var method = impl.IsEvent ? "TryAddEnumerable" : "TryAdd";
-            sb.Append("        global::Rask.Cqrs.CqrsRegistry.RegisterServices(static (services, lifetime) => ")
+            sb.Append("        global::Rask.EventRegistry.RegisterServices(static (services, lifetime) => ")
                 .Append("global::Microsoft.Extensions.DependencyInjection.Extensions.ServiceCollectionDescriptorExtensions.")
                 .Append(method).AppendLine("(services,")
                 .Append("            new global::Microsoft.Extensions.DependencyInjection.ServiceDescriptor(typeof(")
@@ -406,8 +406,8 @@ public sealed class CqrsDispatchGenerator : IIncrementalGenerator
         AppendListeners(sb, listeners);
 
         sb.AppendLine(
-            "        global::Rask.Cqrs.CqrsRegistry.ReplaceEvents(typeof(__RaskCqrsRegistry), " +
-            "new (global::System.Type, global::Rask.Cqrs.CqrsRegistry.EventInvoker)[]");
+            "        global::Rask.EventRegistry.ReplaceEvents(typeof(__RaskCqrsRegistry), " +
+            "new (global::System.Type, global::Rask.EventRegistry.EventInvoker)[]");
         sb.AppendLine("        {");
         for (var i = 0; i < eventTypes.Count; i++)
         {
@@ -435,12 +435,12 @@ public sealed class CqrsDispatchGenerator : IIncrementalGenerator
             return;
         }
 
-        sb.AppendLine("        global::Rask.Cqrs.CqrsRegistry.ReplaceListeners(typeof(__RaskCqrsRegistry), new (global::System.Type, global::System.Type, global::System.Func<object, global::Rask.Cqrs.IEvent, global::System.Threading.Tasks.Task>)[]");
+        sb.AppendLine("        global::Rask.EventRegistry.ReplaceListeners(typeof(__RaskCqrsRegistry), new (global::System.Type, global::System.Type, global::System.Func<object, global::Rask.IEvent, global::System.Threading.Tasks.Task>)[]");
         sb.AppendLine("        {");
         foreach (var (component, e) in listeners)
         {
             sb.Append("            (typeof(").Append(component).Append("), typeof(").Append(e)
-                .Append("), static (component, e) => ((global::Rask.Cqrs.IEventHandler<").Append(e)
+                .Append("), static (component, e) => ((global::Rask.IEventHandler<").Append(e)
                 .Append(">)component).Handle((").Append(e).AppendLine(")e)),");
         }
 
@@ -450,16 +450,16 @@ public sealed class CqrsDispatchGenerator : IIncrementalGenerator
 
     // One Replace per table, keyed on this class, rather than a run of upserts: an upsert only ever adds or overwrites,
     // so deleting the last handler of an event would leave its invoker in the table. The invokers are the library's
-    // (Rask.Cqrs.GeneratedDispatch), closed over the event's types: the table names a
+    // (Rask.GeneratedDispatch), closed over the event's types: the table names a
     // method group, so nothing per handler is written here but the one line that registers it.
-    private const string Dispatch = "global::Rask.Cqrs.GeneratedDispatch.";
+    private const string Dispatch = "global::Rask.GeneratedDispatch.";
 
     private static void AppendDurableHandlers(StringBuilder sb, List<(string EventFqn, string HandlerFqn)> durables)
     {
         sb.AppendLine();
         sb.AppendLine(
-            "        global::Rask.Cqrs.CqrsRegistry.ReplaceDurableHandlers(typeof(__RaskCqrsRegistry), " +
-            "new (global::System.Type, global::System.Type, global::Rask.Cqrs.CqrsRegistry.EventInvoker)[]");
+            "        global::Rask.EventRegistry.ReplaceDurableHandlers(typeof(__RaskCqrsRegistry), " +
+            "new (global::System.Type, global::System.Type, global::Rask.EventRegistry.EventInvoker)[]");
         sb.AppendLine("        {");
         for (var i = 0; i < durables.Count; i++)
         {

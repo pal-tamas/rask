@@ -25,7 +25,7 @@ public sealed class OutboxConcurrencyTests : IDisposable
         services.AddLogging();
         services.AddSingleton(_recorder);
         services.AddSingleton(new @event.KeywordRecorder());
-        services.AddRaskCqrs();
+        services.AddRaskEvents();
         services.AddRaskData();
         services.AddRaskOutbox<OutboxDbContext>(o => o.PollInterval = TimeSpan.FromMilliseconds(50));
         services.AddDbContextFactory<OutboxDbContext>((sp, o) => o

@@ -3,7 +3,6 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
-using Rask.Cqrs;
 using Rask.Data;
 using Rask.Values;
 using Rask.Wire;
@@ -12,7 +11,7 @@ namespace Rask.Outbox;
 
 /// <summary>
 /// Polls the <see cref="OutboxMessage"/> table on a schedule and publishes each unprocessed message through
-/// <c>Rask.Cqrs</c>' <see cref="IDispatcher"/>, marking it processed (or recording the failure + attempt
+/// Rask's <see cref="IEvents"/>, marking it processed (or recording the failure + attempt
 /// count). At-least-once: a message publishes at least once and is retried up to
 /// <see cref="OutboxOptions.MaxAttempts"/>. A publish failure never crashes the app.
 /// </summary>
@@ -155,7 +154,7 @@ public sealed partial class OutboxProcessor<TContext>(
             // no durable handler has nothing to drain, so it never touches the database — not even to open it.
             while (true)
             {
-                if (CqrsRegistry.HasDurableHandlers)
+                if (EventRegistry.HasDurableHandlers)
                 {
                     await RunCycleAsync(stoppingToken).ConfigureAwait(false);
                 }
@@ -589,7 +588,7 @@ public sealed partial class OutboxProcessor<TContext>(
     {
         if (handler is not null)
         {
-            var invoker = CqrsRegistry.FindDurableHandler(handler)
+            var invoker = EventRegistry.FindDurableHandler(handler)
                 ?? throw new InvalidOperationException(
                     $"No durable handler '{handler}'. It was renamed or deleted after this event was stored.");
             return invoker(provider, e, cancellationToken);
@@ -602,14 +601,14 @@ public sealed partial class OutboxProcessor<TContext>(
     private static async Task RunEveryHandler(IServiceProvider provider, IEvent e, CancellationToken cancellationToken)
     {
         var type = e.GetType();
-        if (CqrsRegistry.FindEventInvoker(type) is { } inMemory)
+        if (EventRegistry.FindEventInvoker(type) is { } inMemory)
         {
             await inMemory(provider, e, cancellationToken).ConfigureAwait(false);
         }
 
-        foreach (var durable in CqrsRegistry.DurableHandlersOf(type))
+        foreach (var durable in EventRegistry.DurableHandlersOf(type))
         {
-            await CqrsRegistry.FindDurableHandler(durable)!(provider, e, cancellationToken).ConfigureAwait(false);
+            await EventRegistry.FindDurableHandler(durable)!(provider, e, cancellationToken).ConfigureAwait(false);
         }
     }
 

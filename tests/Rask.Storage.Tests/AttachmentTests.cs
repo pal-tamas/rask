@@ -1,7 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
-using Rask.Cqrs;
 using Rask.Data;
 
 namespace Rask.Storage.Tests;

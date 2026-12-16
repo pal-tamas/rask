@@ -218,18 +218,18 @@ public class DefaultWritesGeneratorTests
         GeneratorHarness.Run(
             source,
             [new OperationGenerator(), new BelongsToGenerator()],
-            "Rask.Data", "Rask.Wire", "Rask.Cqrs", "Microsoft.EntityFrameworkCore", "Microsoft.EntityFrameworkCore.Relational");
+            "Rask.Data", "Rask.Wire", "Rask.Core", "Microsoft.EntityFrameworkCore", "Microsoft.EntityFrameworkCore.Relational");
 
     private static GeneratorRun RunAuthorized(string source) =>
         GeneratorHarness.Run(
             source,
             [new OperationGenerator(), new BelongsToGenerator(), new ValueObjectFactoryGenerator()],
-            "Rask.Data", "Rask.Wire", "Rask.Cqrs", "Rask.Core", "Microsoft.EntityFrameworkCore", "Microsoft.EntityFrameworkCore.Relational",
+            "Rask.Data", "Rask.Wire", "Rask.Core", "Microsoft.EntityFrameworkCore", "Microsoft.EntityFrameworkCore.Relational",
             "Microsoft.AspNetCore.Authorization");
 
     private static GeneratorRun RunWithForms(string source) =>
         GeneratorHarness.Run(
             source,
             [new OperationGenerator(), new BelongsToGenerator(), new ValueObjectFactoryGenerator()],
-            "Rask.Data", "Rask.Wire", "Rask.Cqrs", "Rask.Core", "Microsoft.EntityFrameworkCore", "Microsoft.EntityFrameworkCore.Relational");
+            "Rask.Data", "Rask.Wire", "Rask.Core", "Microsoft.EntityFrameworkCore", "Microsoft.EntityFrameworkCore.Relational");
 }

@@ -144,7 +144,7 @@ public sealed class OutboxTests : IDisposable
         services.AddLogging();
         services.AddSingleton(_recorder);
         services.AddSingleton(_keywordRecorder);
-        services.AddRaskCqrs();
+        services.AddRaskEvents();
         services.AddRaskData(); // the outbox owns delivery
         services.AddRaskOutbox<OutboxDbContext>(o => o.PollInterval = TimeSpan.FromMilliseconds(50));
         services.AddDbContextFactory<OutboxDbContext>((sp, o) => o
@@ -270,7 +270,7 @@ public sealed class OutboxSerializerRegistryTests
     [Fact]
     public void A_nested_event_type_round_trips()
     {
-        // The Rask.Cqrs generator recorded NestedEvent at module load, beside its durable handler below.
+        // The batteries generator recorded NestedEvent at module load, beside its durable handler below.
         var (type, payload) = OutboxSerializerRegistry.Serialize(new OuterScope.NestedEvent(7));
 
         Assert.DoesNotContain('+', type); // stored dotted, matching the generator's registration

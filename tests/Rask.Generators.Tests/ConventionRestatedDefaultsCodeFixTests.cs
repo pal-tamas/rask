@@ -37,7 +37,7 @@ public class ConventionRestatedDefaultsCodeFixTests
     private static Task<string> Fix(string source) =>
         CodeFixHarness.ApplyAnalyzerFixAsync(
             new ConventionRestatedAnalyzer(), new ConventionRestatedCodeFixProvider(), "RASK192", source,
-            "Rask.Data", "Rask.Cqrs", "Rask.Wire", "Microsoft.EntityFrameworkCore", "Microsoft.EntityFrameworkCore.Relational");
+            "Rask.Data", "Rask.Wire", "Microsoft.EntityFrameworkCore", "Microsoft.EntityFrameworkCore.Relational");
 
     [Theory]
     [InlineData("b.HasMany(x => x.Pistols).WithOne().OnDelete(DeleteBehavior.Cascade);", "b.HasMany(x => x.Pistols).WithOne();")]

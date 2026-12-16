@@ -3,7 +3,6 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.Extensions.DependencyInjection;
-using Rask.Cqrs;
 
 namespace Rask.Data;
 
@@ -12,7 +11,7 @@ namespace Rask.Data;
 ///     runs the same interceptors in the same order, and publishes its domain events to the same handlers.
 /// </summary>
 /// <remarks>
-///     The dispatcher and every generated handler (<c>AddRaskCqrs</c>), Rask.Data's interceptors (<c>AddRaskData</c>), and
+///     The dispatcher and every generated handler (<c>AddRaskEvents</c>), Rask.Data's interceptors (<c>AddRaskData</c>), and
 ///     what a battery the model maps adds to them — the outbox, once the model has its table. Its contexts are the test
 ///     database's own, through <see cref="IDbContextFactory{TContext}" />, so a handler that opens one writes beside the test.
 /// </remarks>
@@ -40,7 +39,7 @@ internal static class TestDatabaseServices
         services.AddSingleton<IDbContextFactory<RaskReadDbContext>>(new TestContextFactory<RaskReadDbContext>(openRead));
 
         // As the host registers them: the dispatcher first, then Data, then the batteries that follow it.
-        services.AddRaskCqrs();
+        services.AddRaskEvents();
         // A test finds the transaction that writes a second aggregate without saying why; the app may only warn.
         services.AddRaskData(static o => o.OneAggregatePerTransaction = AggregatePolicy.Throw);
         services.AddRaskData<TContext>();

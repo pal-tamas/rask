@@ -1,7 +1,6 @@
 using System.Globalization;
 using System.Text.Json;
 using Rask.Core.Tests.Globalization;
-using Rask.Cqrs;
 using Rask.Values;
 
 namespace Rask.Core.Tests.Values;

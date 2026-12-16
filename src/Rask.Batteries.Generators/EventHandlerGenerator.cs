@@ -41,7 +41,7 @@ public sealed class EventHandlerGenerator : IIncrementalGenerator
         true,
         description: "A method named On on an aggregate is a handler of the event it takes: a static method (no aggregate "
                      + "is loaded when it runs — it loads what it changes) returning Task, whose first parameter's type "
-                     + "implements Rask.Cqrs.IEvent; any parameters after it are services, resolved per call, and a "
+                     + "implements Rask.IEvent; any parameters after it are services, resolved per call, and a "
                      + "CancellationToken. On a static class the same shape is a handler of side effects; on a component an "
                      + "instance On(E e) returning void or Task.",
         helpLinkUri: DiagnosticHelp.Link("RASK179"));
@@ -183,8 +183,8 @@ public sealed class EventHandlerGenerator : IIncrementalGenerator
             _ => GeneratedModelShape.DisplayName(p.Type, SymbolDisplayFormat.FullyQualifiedFormat, compilation),
         })];
 
-    // [Immediate] is Rask.Cqrs'; [Job] is Rask.Jobs'.
-    private static bool Has(IMethodSymbol method, string attribute, string ns = "Rask.Cqrs") =>
+    // [Immediate] is Rask's; [Job] is Rask.Jobs'.
+    private static bool Has(IMethodSymbol method, string attribute, string ns = "Rask") =>
         method.GetAttributes().Any(a => a.AttributeClass is { } c && string.Equals(c.Name, attribute, System.StringComparison.Ordinal) &&
                                         string.Equals(c.ContainingNamespace.ToDisplayString(), ns, System.StringComparison.Ordinal));
 
@@ -274,7 +274,7 @@ public sealed class EventHandlerGenerator : IIncrementalGenerator
         string.Equals(returned.ContainingNamespace.ToDisplayString(), "System.Threading.Tasks", System.StringComparison.Ordinal);
 
     internal static bool IsEvent(ITypeSymbol type) =>
-        type.AllInterfaces.Any(static i => i is { Name: "IEvent", Arity: 0 } && string.Equals(i.ContainingNamespace.ToDisplayString(), "Rask.Cqrs", System.StringComparison.Ordinal));
+        type.AllInterfaces.Any(static i => i is { Name: "IEvent", Arity: 0 } && string.Equals(i.ContainingNamespace.ToDisplayString(), "Rask", System.StringComparison.Ordinal));
 
     private static void Emit(SourceProductionContext context, ImmutableArray<Handler> all)
     {
@@ -360,13 +360,13 @@ public sealed class EventHandlerGenerator : IIncrementalGenerator
             return;
         }
 
-        s.Append("        global::Rask.Cqrs.CqrsRegistry.").Append(install).Append("(typeof(").Append(first.TypeFqn).AppendLine("),");
-        s.AppendLine("            new (global::System.Type, global::System.Type, global::Rask.Cqrs.CqrsRegistry.EventInvoker)[]");
+        s.Append("        global::Rask.EventRegistry.").Append(install).Append("(typeof(").Append(first.TypeFqn).AppendLine("),");
+        s.AppendLine("            new (global::System.Type, global::System.Type, global::Rask.EventRegistry.EventInvoker)[]");
         s.AppendLine("            {");
         foreach (var (handler, index) in handlers)
         {
             s.Append("                (typeof(").Append(handler.EventFqn).Append("), typeof(").Append(handler.TypeFqn).AppendLine("),");
-            s.Append("                    static (provider, e, ct) => global::Rask.Cqrs.AggregateEvents.Handle(provider, typeof(")
+            s.Append("                    static (provider, e, ct) => global::Rask.AggregateEvents.Handle(provider, typeof(")
                 .Append(handler.TypeFqn).Append("), (").Append(handler.EventFqn).Append(")e, ev => __On").Append(index)
                 .Append("(null, ev").Append(Arguments(handler)).AppendLine("), ct)),");
         }
@@ -412,8 +412,8 @@ public sealed class EventHandlerGenerator : IIncrementalGenerator
 
     private static void Listeners(StringBuilder s, Handler first, List<(Handler Handler, int Index)> handlers)
     {
-        s.Append("        global::Rask.Cqrs.CqrsRegistry.ReplaceListeners(typeof(").Append(first.TypeFqn).AppendLine("),");
-        s.AppendLine("            new (global::System.Type, global::System.Type, global::System.Func<object, global::Rask.Cqrs.IEvent, global::System.Threading.Tasks.Task>)[]");
+        s.Append("        global::Rask.EventRegistry.ReplaceListeners(typeof(").Append(first.TypeFqn).AppendLine("),");
+        s.AppendLine("            new (global::System.Type, global::System.Type, global::System.Func<object, global::Rask.IEvent, global::System.Threading.Tasks.Task>)[]");
         s.AppendLine("            {");
         foreach (var (handler, index) in handlers)
         {

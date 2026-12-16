@@ -127,7 +127,7 @@ public sealed class OutboxShutdownGraceTests : IDisposable
         var services = new ServiceCollection();
         services.AddLogging();
         services.AddSingleton(gate);
-        services.AddRaskCqrs();
+        services.AddRaskEvents();
         services.AddRaskData();
         services.AddRaskOutbox<OutboxDbContext>(o =>
         {

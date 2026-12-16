@@ -1,5 +1,4 @@
 using Rask.Core;
-using Rask.Cqrs;
 using Rask.Wire;
 
 #pragma warning disable RASK019 // a small test app; its <head> is not what is under test

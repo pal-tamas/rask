@@ -217,7 +217,7 @@ public sealed class SqlServerClaimTests : IAsyncLifetime
     {
         var services = new ServiceCollection();
         services.AddLogging();
-        services.AddRaskCqrs();
+        services.AddRaskEvents();
         services.AddRaskJobs<SqlClaimDbContext>();
         services.AddDbContextFactory<SqlClaimDbContext>(o => o.UseRaskSqlServerAt(SqlServer.Database(DatabaseName)));
 
@@ -264,7 +264,7 @@ public sealed class SqlServerClaimTests : IAsyncLifetime
     {
         var services = new ServiceCollection();
         services.AddLogging();
-        services.AddRaskCqrs();
+        services.AddRaskEvents();
         services.AddRaskJobs<SqlClaimDbContext>(o =>
         {
             o.BatchSize = batchSize;

@@ -22,23 +22,23 @@ public class ModelStateCodeFixTests
 
     private static Task<string> Fix080(string source) =>
         CodeFixHarness.ApplyAnalyzerFixAsync(
-            new ModelStateMutationAnalyzer(), new ModelStateMutationCodeFixProvider(), "RASK084", source, "Rask.Data", "Rask.Cqrs");
+            new ModelStateMutationAnalyzer(), new ModelStateMutationCodeFixProvider(), "RASK084", source, "Rask.Data");
 
     private static Task<bool> Offered080(string source) =>
         CodeFixHarness.IsAnalyzerFixOfferedAsync(
-            new ModelStateMutationAnalyzer(), new ModelStateMutationCodeFixProvider(), "RASK084", source, "Rask.Data", "Rask.Cqrs");
+            new ModelStateMutationAnalyzer(), new ModelStateMutationCodeFixProvider(), "RASK084", source, "Rask.Data");
 
     // EF Core too, so a `b.HasMany(o => o.Lines)` in a test source binds — an unbound one is never rewritten,
     // and the test that it is left alone would pass for the wrong reason.
     private static Task<string> Fix081(string source) =>
         CodeFixHarness.ApplyAnalyzerFixAsync(
             new EntityCollectionExposureAnalyzer(), new EntityCollectionExposureCodeFixProvider(), "RASK085", source,
-            "Rask.Data", "Rask.Cqrs", "Microsoft.EntityFrameworkCore");
+            "Rask.Data", "Microsoft.EntityFrameworkCore");
 
     private static Task<bool> Offered081(string source) =>
         CodeFixHarness.IsAnalyzerFixOfferedAsync(
             new EntityCollectionExposureAnalyzer(), new EntityCollectionExposureCodeFixProvider(), "RASK085", source,
-            "Rask.Data", "Rask.Cqrs", "Microsoft.EntityFrameworkCore");
+            "Rask.Data", "Microsoft.EntityFrameworkCore");
 
     // ---- RASK084 ----
 
@@ -213,7 +213,7 @@ public class ModelStateCodeFixTests
     private static void AssertCompiles(string source)
     {
         var references = GeneratorDriverFixture.BuildReferences().AddRange(
-            new[] { "Rask.Data", "Rask.Cqrs", "Microsoft.EntityFrameworkCore" }.Select(GeneratorDriverFixture.AssemblyReference));
+            new[] { "Rask.Data", "Microsoft.EntityFrameworkCore" }.Select(GeneratorDriverFixture.AssemblyReference));
         var compilation = CSharpCompilation.Create(
             "Check",
             [CSharpSyntaxTree.ParseText(source, new CSharpParseOptions(LanguageVersion.Latest))],
@@ -276,7 +276,7 @@ public class ModelStateCodeFixTests
     {
         var fixed_ = await Fix081(source);
 
-        var diagnostics = await CodeFixHarness.AnalyzerDiagnosticsAsync(new HandListedChildrenAnalyzer(), fixed_, "Rask.Data", "Rask.Cqrs");
+        var diagnostics = await CodeFixHarness.AnalyzerDiagnosticsAsync(new HandListedChildrenAnalyzer(), fixed_, "Rask.Data");
 
         Assert.Contains("IReadOnlyCollection<", fixed_, StringComparison.Ordinal);
         Assert.DoesNotContain(diagnostics, static d => d.Id == "RASK193");

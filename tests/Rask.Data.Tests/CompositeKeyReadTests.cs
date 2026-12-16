@@ -96,7 +96,7 @@ public sealed class CompositeKeyReadTests : IAsyncLifetime
     {
         var connection = _sqlite.ConnectionString;
         var services = new ServiceCollection();
-        services.AddRaskCqrs();
+        services.AddRaskEvents();
         services.AddRaskData<FuelContext>();
         services.AddDbContextFactory<FuelContext>((sp, o) => o
             .UseSqlite(connection)

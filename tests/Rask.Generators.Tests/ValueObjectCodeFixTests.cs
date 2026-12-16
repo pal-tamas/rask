@@ -32,16 +32,16 @@ public class ValueObjectCodeFixTests
 
     private static Task<string> Fix127(string source) =>
         CodeFixHarness.ApplyAnalyzerFixAsync(
-            new ValueObjectCreationAnalyzer(), new ValueObjectCreationCodeFixProvider(), "RASK127", source, "Rask.Data", "Rask.Cqrs");
+            new ValueObjectCreationAnalyzer(), new ValueObjectCreationCodeFixProvider(), "RASK127", source, "Rask.Data");
 
     private static Task<bool> Offered127(string source) =>
         CodeFixHarness.IsAnalyzerFixOfferedAsync(
-            new ValueObjectCreationAnalyzer(), new ValueObjectCreationCodeFixProvider(), "RASK127", source, "Rask.Data", "Rask.Cqrs");
+            new ValueObjectCreationAnalyzer(), new ValueObjectCreationCodeFixProvider(), "RASK127", source, "Rask.Data");
 
     private static Task<string> Fix129(string declaration) =>
         CodeFixHarness.ApplyGeneratorFixAsync(
             new ValueObjectFactoryGenerator(), new ValueObjectModifiersCodeFixProvider(), "RASK129",
-            "using Rask.Data;\nusing Rask.Values;\nnamespace Shop;\n" + declaration + "\n", "Rask.Data", "Rask.Cqrs");
+            "using Rask.Data;\nusing Rask.Values;\nnamespace Shop;\n" + declaration + "\n", "Rask.Data");
 
     [Theory]
     [InlineData("public static Plate Make(string v) => new Plate(v);", "public static Plate Make(string v) => Plate.Create(v);")]

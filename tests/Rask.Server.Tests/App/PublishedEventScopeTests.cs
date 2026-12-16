@@ -2,7 +2,6 @@ using System.Net.WebSockets;
 using System.Security.Claims;
 using Microsoft.Extensions.DependencyInjection;
 using Rask.Core;
-using Rask.Cqrs;
 using Rask.Data;
 using Rask.Server.Tests.Infrastructure;
 
@@ -34,7 +33,7 @@ public sealed class PublishedEventScopeTests : IDisposable
         {
             using var tenant = TenantInFlight.Use(Klapcsik);
             using var user = Current.UseUser(TheJobsUser);
-            await host.Server.Services.GetRequiredService<IDispatcher>().Publish(new PumpsChanged());
+            await host.Server.Services.GetRequiredService<IEvents>().Publish(new PumpsChanged());
         }, TestContext.Current.CancellationToken);
         await WaitFor.True(() => log.Heard.Count == 1, "the page hears it");
 
@@ -52,7 +51,7 @@ public sealed class PublishedEventScopeTests : IDisposable
         {
             using var tenant = TenantInFlight.Use(Klapcsik);
             using var user = Current.UseUser(TheJobsUser);
-            await host.Server.Services.GetRequiredService<IDispatcher>().Publish(new PumpsChanged());
+            await host.Server.Services.GetRequiredService<IEvents>().Publish(new PumpsChanged());
         }, TestContext.Current.CancellationToken);
         await WaitFor.True(() => log.Heard.Count == 1, "the page hears it");
 
@@ -63,7 +62,7 @@ public sealed class PublishedEventScopeTests : IDisposable
         RaskTestHost.Create<PumpsPage>(services =>
         {
             DataHostSeams.Add(services);
-            services.AddRaskCqrs();
+            services.AddRaskEvents();
             services.AddSingleton<ScopeLog>();
         });
 

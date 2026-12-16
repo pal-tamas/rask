@@ -25,12 +25,12 @@ public class ValueObjectFromRulesCodeFixTests
     private static Task<string> Fix(string source) =>
         CodeFixHarness.ApplyAnalyzerFixAsync(
             new PrimitiveStatePropertyAnalyzer(), new ValueObjectFromRulesCodeFixProvider(), "RASK130", source,
-            "Rask.Data", "Rask.Cqrs");
+            "Rask.Data");
 
     private static Task<bool> Offered(string source) =>
         CodeFixHarness.IsAnalyzerFixOfferedAsync(
             new PrimitiveStatePropertyAnalyzer(), new ValueObjectFromRulesCodeFixProvider(), "RASK130", source,
-            "Rask.Data", "Rask.Cqrs");
+            "Rask.Data");
 
     [Theory]
     [InlineData("[StringLength(200)] public string Name { get; private set; } = \"\";", "Text(Value, MaxLength: 200, Required: false)")]

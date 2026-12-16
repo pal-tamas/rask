@@ -574,7 +574,7 @@ static Rask.Auth.AccountKeys.Of<TKey>(TKey key) -> System.Guid
 Rask.Auth.AccountWrite
 Rask.Auth.AccountWrite.Email.get -> string?
 Rask.Auth.AccountWrite.EmailConfirmedAt.get -> Rask.Values.Timestamp?
-Rask.Auth.AccountWrite.Event.get -> Rask.Cqrs.IEvent?
+Rask.Auth.AccountWrite.Event.get -> Rask.IEvent?
 Rask.Auth.AccountWrite.NewKey.get -> bool
 Rask.Auth.AccountWrite.Password.get -> Rask.Auth.PasswordHash?
 Rask.Auth.AccountWrite.PasswordChangedAt.get -> Rask.Values.Timestamp?

@@ -27,7 +27,7 @@ internal sealed class OutboxTestDatabase : ITestDatabaseBattery
         where TContext : DbContext
     {
         // An app always has the outbox, and its boot refuses a model without the table (OutboxModelCheck); a test
-        // database over such a model simply has no outbox, so a durable handler runs in memory as Rask.Cqrs alone runs it.
+        // database over such a model simply has no outbox, so a durable handler runs in memory as Rask without an outbox runs it.
         if (model.FindEntityType(typeof(OutboxMessage)) is not null)
         {
             services.AddRaskOutbox<TContext>();

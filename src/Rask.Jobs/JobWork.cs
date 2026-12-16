@@ -29,7 +29,8 @@ internal static class JobWork
     public static WorkReported Of(Job job, WorkState state, DateTime at)
     {
         ArgumentNullException.ThrowIfNull(job);
-        return new WorkReported(job.Id, job.Notice ?? "", job.Progress, job.Done, job.Of, state, at)
+        var moment = Timestamp.At(new DateTimeOffset(at.Ticks, TimeSpan.Zero));
+        return new WorkReported(job.Id, job.Notice ?? "", job.Progress, job.Done, job.Of, state, moment)
         {
             Batch = job.Batch,
             Detail = state == WorkState.Running ? null : job.Detail,

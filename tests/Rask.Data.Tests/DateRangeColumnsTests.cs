@@ -92,7 +92,7 @@ public sealed class DateRangeColumnsTests : IAsyncLifetime
     {
         var connection = _sqlite.ConnectionString;
         var services = new ServiceCollection();
-        services.AddRaskCqrs();
+        services.AddRaskEvents();
         services.AddRaskData<DateRangeContext>();
         services.AddDbContextFactory<DateRangeContext>((sp, o) => o
             .UseSqlite(connection)

@@ -6,7 +6,7 @@ namespace Rask.Generators.Tests;
 /// <summary>The RASK349 quick-fix for a job handled as a command: <c>ICommandHandler&lt;TJob&gt;</c> becomes <c>IJobHandler&lt;TJob&gt;</c>.</summary>
 public class JobCommandHandlerCodeFixTests
 {
-    private static readonly string[] Assemblies = ["Rask.Jobs", "Rask.Cqrs", "Rask.Wire", "Rask.Data"];
+    private static readonly string[] Assemblies = ["Rask.Jobs", "Rask.Wire", "Rask.Data"];
 
     private static Task<string> Fix(string source) =>
         CodeFixHarness.ApplyAnalyzerFixAsync(new CqrsRetiredAnalyzer(), new JobCommandHandlerCodeFixProvider(), "RASK349", source, Assemblies);
@@ -16,7 +16,7 @@ public class JobCommandHandlerCodeFixTests
     {
         var source = """
             using System.Threading.Tasks;
-            using Rask.Cqrs;
+            using Rask;
             using Rask.Jobs;
             namespace Shop;
             public sealed record SendReceipt(int Order) : IJob;
@@ -37,7 +37,7 @@ public class JobCommandHandlerCodeFixTests
     {
         var source = """
             using System.Threading.Tasks;
-            using Rask.Cqrs;
+            using Rask;
             using Rask.Jobs;
             namespace Shop;
             public sealed record AtPump(int Pump) : IJob<bool>;
@@ -57,7 +57,7 @@ public class JobCommandHandlerCodeFixTests
     {
         var source = """
             using System.Threading.Tasks;
-            using Rask.Cqrs;
+            using Rask;
             namespace Shop;
             public sealed record SendReceipt(int Order) : Rask.Jobs.IJob;
             public sealed class SendReceiptHandler : ICommandHandler<SendReceipt>
@@ -79,7 +79,7 @@ public class JobCommandHandlerCodeFixTests
             using System.Threading.Tasks;
             namespace Shop;
             public sealed record SendReceipt(int Order) : Rask.Jobs.IJob;
-            public sealed class SendReceiptHandler : Rask.Cqrs.ICommandHandler<SendReceipt>
+            public sealed class SendReceiptHandler : Rask.ICommandHandler<SendReceipt>
             {
                 public Task Handle(SendReceipt command) => Task.CompletedTask;
             }
@@ -96,7 +96,7 @@ public class JobCommandHandlerCodeFixTests
     {
         var source = """
             using System.Threading.Tasks;
-            using Rask.Cqrs;
+            using Rask;
             using Rask.Jobs;
             namespace Shop;
             public sealed record SendReceipt(int Order) : IJob;

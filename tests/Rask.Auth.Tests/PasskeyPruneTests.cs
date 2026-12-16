@@ -1,6 +1,5 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using Rask.Cqrs;
 using Rask.Data;
 using Rask.Jobs;
 using Rask.Values;
@@ -32,7 +31,7 @@ public sealed class PasskeyPruneTests
     {
         var harness = new AuthHarness(extraServices: s =>
         {
-            s.AddRaskCqrs();
+            s.AddRaskEvents();
             s.AddRaskData<AuthDbContext>();
             s.AddRaskJobs<AuthDbContext>();
         });

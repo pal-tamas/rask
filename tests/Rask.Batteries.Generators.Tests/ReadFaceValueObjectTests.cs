@@ -47,7 +47,7 @@ public class ReadFaceValueObjectTests
         """;
 
     private static GeneratorRun Run() =>
-        GeneratorHarness.Run(Fleet, [new ValueObjectFactoryGenerator(), new ReadModelGenerator()], "Rask.Data", "Rask.Cqrs", "Microsoft.EntityFrameworkCore");
+        GeneratorHarness.Run(Fleet, [new ValueObjectFactoryGenerator(), new ReadModelGenerator()], "Rask.Data", "Rask.Core", "Microsoft.EntityFrameworkCore");
 
     [Theory]
     [InlineData("public global::Fleet.Plate Plate { get; init; } = null!;")]

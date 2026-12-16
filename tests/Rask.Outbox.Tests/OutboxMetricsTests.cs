@@ -91,7 +91,7 @@ public sealed class OutboxMetricsTests : IDisposable
         services.AddLogging();
         services.AddSingleton(_recorder);
         services.AddSingleton(new @event.KeywordRecorder());
-        services.AddRaskCqrs();
+        services.AddRaskEvents();
         services.AddRaskData();
         services.AddRaskOutbox<OutboxDbContext>(o =>
         {

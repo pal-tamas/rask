@@ -167,7 +167,7 @@ public sealed class LifecycleEventGenerator : IIncrementalGenerator
         s.AppendLine("/// <remarks>Generated. Published only when something handles it: a <c>static Task On(E e)</c>, a page, a test's fake.</remarks>");
 
         s.Append(l.Accessibility).Append(" sealed record ").Append(l.Name).Append(suffix).Append('(').Append(parameters)
-            .AppendLine(") : global::Rask.Cqrs.IEvent;");
+            .AppendLine(") : global::Rask.IEvent;");
         s.AppendLine();
     }
 

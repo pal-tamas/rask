@@ -13,7 +13,7 @@ namespace Rask.Batteries.Generators.Tests;
 public class JobRegistryGeneratorTests
 {
     private static GeneratorRun Run(string source) =>
-        GeneratorHarness.Run(source, new JobRegistryGenerator(), "Rask.Jobs", "Rask.Cqrs");
+        GeneratorHarness.Run(source, new JobRegistryGenerator(), "Rask.Jobs", "Rask.Core");
 
     [Fact]
     public void A_top_level_job_is_registered_under_its_full_name()

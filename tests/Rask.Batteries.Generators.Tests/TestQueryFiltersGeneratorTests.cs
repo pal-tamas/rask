@@ -29,7 +29,7 @@ public class TestQueryFiltersGeneratorTests
     [Fact]
     public void An_app_that_does_not_reference_the_testing_package_cannot_lift_its_filters()
     {
-        var run = GeneratorHarness.Run(App, new ReadModelGenerator(), "Rask.Data", "Rask.Cqrs", "Microsoft.EntityFrameworkCore");
+        var run = GeneratorHarness.Run(App, new ReadModelGenerator(), "Rask.Data", "Rask.Core", "Microsoft.EntityFrameworkCore");
 
         var errors = run.GeneratedCompileErrors();
 
@@ -43,7 +43,7 @@ public class TestQueryFiltersGeneratorTests
     {
         var run = GeneratorHarness.Run(
             App.Replace("Order.IgnoreQueryFilters()", "Order.Where(o => o.Number != \"\").IgnoreQueryFilters()", StringComparison.Ordinal),
-            new ReadModelGenerator(), "Rask.Data", "Rask.Cqrs", "Microsoft.EntityFrameworkCore");
+            new ReadModelGenerator(), "Rask.Data", "Rask.Core", "Microsoft.EntityFrameworkCore");
 
         var errors = run.GeneratedCompileErrors();
 

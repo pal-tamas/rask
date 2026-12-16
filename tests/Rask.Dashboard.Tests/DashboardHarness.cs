@@ -90,7 +90,7 @@ public sealed class DashboardHarness : IAsyncDisposable
         {
             EnvironmentName = environment ?? Environments.Production,
         });
-        services.AddRaskCqrs();
+        services.AddRaskEvents();
 
         // AddRask registers these for a real host; the harness builds its own container, so the pages'
         // routing dependencies have to be named here. LogsPage takes a Navigator because its category

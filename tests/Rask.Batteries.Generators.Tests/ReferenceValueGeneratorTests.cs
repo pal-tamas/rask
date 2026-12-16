@@ -23,7 +23,7 @@ public class ReferenceValueGeneratorTests
             """,
             new ModelRegistryGenerator(),
             "Rask.Data",
-            "Rask.Cqrs",
+            "Rask.Core",
             "Microsoft.EntityFrameworkCore");
 
     [Fact]
@@ -72,7 +72,7 @@ public class ReferenceValueGeneratorTests
             """,
             new ModelRegistryGenerator(),
             "Rask.Data",
-            "Rask.Cqrs",
+            "Rask.Core",
             "Microsoft.EntityFrameworkCore");
 
         var reported = run.Diagnostics.Any(static d => d.Id == "RASK105");

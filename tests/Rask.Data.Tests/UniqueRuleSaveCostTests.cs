@@ -72,7 +72,7 @@ public sealed class UniqueRuleSaveCostTests : IAsyncLifetime
     {
         var connection = _sqlite.ConnectionString;
         var services = new ServiceCollection();
-        services.AddRaskCqrs();
+        services.AddRaskEvents();
         services.AddRaskData<ReadingContext>();
         services.AddDeclaredRuleChecks();
         services.AddDbContextFactory<ReadingContext>((sp, o) => o

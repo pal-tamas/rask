@@ -12,7 +12,7 @@ public class ValueObjectStaleRuleTests
         [.. GeneratorHarness.Run(
                 Usings + valueObjects + holder,
                 [new ValueObjectFactoryGenerator(), new ModelInputGenerator()],
-                ["Rask.Data", "Rask.Cqrs", "Rask.Wire", "Microsoft.EntityFrameworkCore"])
+                ["Rask.Data", "Rask.Core", "Rask.Wire", "Microsoft.EntityFrameworkCore"])
             .Diagnostics.Where(d => d.Id == "RASK132")];
 
     private const string Usings = """

@@ -47,7 +47,7 @@ public class ComputedReferenceGeneratorTests
             Station + members + "\n}\n",
             [new BelongsToGenerator(), new ModelInputGenerator(), new ModelRegistryGenerator(), new ReadModelGenerator()],
             "Rask.Data",
-            "Rask.Cqrs",
+            "Rask.Core",
             "Microsoft.EntityFrameworkCore");
 
     private static List<string> Rask295(GeneratorRun run) =>

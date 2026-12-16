@@ -1,6 +1,6 @@
 namespace Rask.Outbox.Tests;
 
-// Every event with a durable handler is known through CqrsRegistry (its hot-reload swap is tested in Rask.Cqrs.Tests);
+// Every event with a durable handler is known through EventRegistry (its hot-reload swap is tested in Rask.Tests);
 // what is left here is the hand-written alias a renamed event needs, and the name both sides agree on.
 public sealed class OutboxSerializerRegistryAliasTests
 {

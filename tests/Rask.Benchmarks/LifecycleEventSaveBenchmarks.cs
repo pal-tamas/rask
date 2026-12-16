@@ -3,7 +3,6 @@ using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
-using Rask.Cqrs;
 using Rask.Data;
 
 namespace Rask.Benchmarks;
@@ -24,7 +23,7 @@ public class LifecycleEventSaveBenchmarks
     {
         _connection = new SqliteConnection("Data Source=:memory:");
         _connection.Open();
-        _services = new ServiceCollection().AddRaskData().AddRaskCqrs().BuildServiceProvider();
+        _services = new ServiceCollection().AddRaskData().AddRaskEvents().BuildServiceProvider();
         var chain = _services.GetServices<ISaveChangesInterceptor>().ToList();
         _all = Options(chain);
         _withoutLifecycle = Options([.. chain.Where(static i => i.GetType().Name != "LifecycleInterceptor")]);

@@ -105,12 +105,11 @@ A few things to know:
 
 - **A container with no `IConfiguration`** — a bare `ServiceCollection` in a unit test — reads no section
   and gets the defaults plus the callback, exactly what it got before configuration existed.
-- **`Rask:Cqrs` is the one section read while services are registered**, because the handler lifetime and
-  the validation switch decide which services exist. It is read from the host builder's configuration as
-  it stands at the `AddRaskCqrs` call, so appsettings, user secrets and environment variables are all there;
-  a bare container reads none.
+- **`Rask:Events` is read while services are registered**, like the handlers it registers. It is read from
+  the host builder's configuration as it stands at the `AddRaskEvents` call, so appsettings, user secrets and
+  environment variables are all there; a bare container reads none.
 - **`Rask:Database:Provider` is read while services are registered too**, by `RaskApp`, because the database decides
-  which batteries exist — where the log is kept, whether snapshots run. Like `Rask:Cqrs`, it is read from the host
+  which batteries exist — where the log is kept, whether snapshots run. Like `Rask:Events`, it is read from the host
   builder's configuration as it stands. So is `Rask:Database:MigrateOnStart`, which decides whether the migrating
   step is registered at all.
 - **A database connection string is required, not guessed.** `UseRaskDatabase(sp)`, `UseRaskSqlite(sp)`, `UseRaskPostgres(sp)`,
@@ -150,7 +149,7 @@ A few things to know:
 | `Rask:Mail` | `MailOptions` | `Rask.Mail` | Any `Rask:Mail:Smtp` key turns SMTP delivery on; put `Rask__Mail__Smtp__Password` in the environment. See [mail](mail.md). |
 | `Rask:Outbox` | `OutboxOptions` | `Rask.Outbox` | See [outbox](outbox.md). |
 | `Rask:Push` | `PushOptions` | `Rask.WebPush` | `VapidKeys:PublicKey`, `VapidKeys:PrivateKey`, `Subject`, `DefaultLifetime`, and the bounds on the open subscribe route: `MaxAnonymousSubscribers`, `RequireUser`, `SendTimeout`. `rask new` writes a development pair to the gitignored `appsettings.Development.json`; deployed, the keys come from the environment. See [Web Push](webpush.md). |
-| `Rask:Cqrs` | `CqrsOptions` | `Rask.Cqrs` | `EventPublishStrategy`, `StopOnFirstEventException`. Read at registration (above); `HandlerLifetime` and `ValidateRequests` are retired and refuse to start the app. See [events](cqrs.md). |
+| `Rask:Events` | `EventOptions` | `Rask` | `EventPublishStrategy`, `StopOnFirstEventException`. Read at registration (above). A key left under the retired `Rask:Cqrs` refuses to start the app. See [events](cqrs.md). |
 
 ### Guard the environment like code
 
@@ -196,7 +195,7 @@ the boot: it stays inert, and the dashboard's **System** page lists it as **not 
 | Snapshots | `c.Snapshots.Configure(o => …)` | `Rask:Snapshots` | on a server database: none taken — not configured |
 | Jobs, Outbox | `c.Jobs` / `c.Outbox.Configure(o => …)` | `Rask:Jobs`, `Rask:Outbox` | needs nothing else |
 | Pwa | `c.Pwa.Configure(…)` | — | needs nothing else |
-| Dashboard, CQRS, validation, UI kit | — | `Rask:Ops`, `Rask:Cqrs` | always on, nothing to set |
+| Dashboard, events, validation, UI kit | — | `Rask:Ops`, `Rask:Events` | always on, nothing to set |
 
 An app that said `c.X.Off()` for one of them before deletes the line and adds a migration
 (`rask db add AddBatteryTables`) for the tables it lacked.

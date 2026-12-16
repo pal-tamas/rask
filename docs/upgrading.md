@@ -104,6 +104,16 @@ and Eszaf's `SignInNetworksTests.cs:80` and `HansaSignInTests.cs:75`.
 | `[RaskCqrsTransport]`, `IRemoteDispatch`, remote publish | A plain minimal API (`MapGet`/`MapPost`), called with an `HttpClient`. |
 | `[LocalOnly]` | Nothing: nothing crosses a process, every event is local. RASK349's quick-fix deletes the attribute. |
 | `Test.Refuses(() => Dispatcher.Send(new AddSupply(form)))` | `Test.Refuses(() => Supply.Add(form))` |
+| The `Rask.Cqrs` package, `using Rask.Cqrs;` | Nothing: the events are in the `Rask` package, namespace `Rask`, which every app imports. Drop the `PackageReference`; the quick-fix on CS0234 deletes the `using`, and `Rask.Cqrs.IEvent` reads `Rask.IEvent`. |
+| `Dispatcher.Publish(e)`, `Dispatcher.IsOn` | `Events.Publish(e)`, `Events.IsOn` — the same static class as `Events.Fake()`. Quick-fix on CS0103, Fix all included. |
+| `IDispatcher` | `IEvents`. Quick-fix on CS0246. |
+| `CqrsRegistry`, `CqrsOptions` | `EventRegistry`, `EventOptions`. Quick-fix on CS0103/CS0246. |
+| `AddRaskCqrs(…)` | `AddRaskEvents(…)`, every argument the same. Quick-fix on CS1061. |
+| `Rask:Cqrs` in appsettings | `Rask:Events` (`EventPublishStrategy`, `StopOnFirstEventException`). A key left under `Rask:Cqrs` refuses to start the app. |
+| `Rask.Cqrs.DurableEvent` | `Rask.Outbox.DurableEvent`. Quick-fix on CS0234. |
+| `host.Configure(c => c.Cqrs.Off())` (WebAssembly) | Nothing: events are always on. Delete the line. |
+| `<RaskCqrsCodec>` | `<RaskOffThreadCodec>`. |
+| `WorkReported.At` as a `DateTime` | A `Timestamp`: `e.At.Utc`, `Format.Moment(e.At)`. |
 
 ## Data
 

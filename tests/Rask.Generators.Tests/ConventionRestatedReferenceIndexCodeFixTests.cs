@@ -34,7 +34,7 @@ public sealed class ConventionRestatedReferenceIndexCodeFixTests
 
         var fixed_ = await CodeFixHarness.ApplyAnalyzerFixAsync(
             new ConventionRestatedAnalyzer(), new ConventionRestatedCodeFixProvider(), "RASK192", source,
-            "Rask.Data", "Rask.Cqrs", "Rask.Wire", "Microsoft.EntityFrameworkCore", "Microsoft.EntityFrameworkCore.Relational");
+            "Rask.Data", "Rask.Wire", "Microsoft.EntityFrameworkCore", "Microsoft.EntityFrameworkCore.Relational");
 
         Assert.DoesNotContain("HasIndex", fixed_, StringComparison.Ordinal);
         Assert.Contains("b.Property(x => x.Label).HasMaxLength(9);", fixed_, StringComparison.Ordinal);

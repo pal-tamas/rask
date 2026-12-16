@@ -17,15 +17,15 @@ namespace Rask.Batteries.Generators;
 ///     with the aggregate as the resource, and nothing is registered by hand.
 /// </summary>
 /// <remarks>
-///     A per-assembly <c>[ModuleInitializer]</c> hands the registrations to <c>CqrsRegistry.RegisterServices</c>, which
-///     <c>AddRaskCqrs()</c> applies — every Rask app's host calls it — so nothing is scanned and a trimmed publish keeps
+///     A per-assembly <c>[ModuleInitializer]</c> hands the registrations to <c>EventRegistry.RegisterServices</c>, which
+///     <c>AddRaskEvents()</c> applies — every Rask app's host calls it — so nothing is scanned and a trimmed publish keeps
 ///     each handler. A policy of the same name the app adds itself wins: the generated one is added only where there is
 ///     none. A requirement with no parameterless constructor is not made by Rask; a policy naming it is RASK228.
 /// </remarks>
 [Generator]
 public sealed class AuthorizationPolicyGenerator : IIncrementalGenerator
 {
-    private const string Registry = "Rask.Cqrs.CqrsRegistry";
+    private const string Registry = "Rask.EventRegistry";
 
     /// <inheritdoc />
     public void Initialize(IncrementalGeneratorInitializationContext context)
@@ -74,7 +74,7 @@ public sealed class AuthorizationPolicyGenerator : IIncrementalGenerator
         s.AppendLine("{");
         s.AppendLine("    [global::System.Runtime.CompilerServices.ModuleInitializer]");
         s.AppendLine("    internal static void Init() =>");
-        s.AppendLine("        global::Rask.Cqrs.CqrsRegistry.RegisterServices(static (services, lifetime) =>");
+        s.AppendLine("        global::Rask.EventRegistry.RegisterServices(static (services, lifetime) =>");
         s.AppendLine("        {");
         foreach (var handler in found.Distinct().OrderBy(static h => h.Type, StringComparer.Ordinal))
         {

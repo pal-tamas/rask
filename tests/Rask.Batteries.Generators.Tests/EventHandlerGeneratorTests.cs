@@ -13,7 +13,7 @@ public class EventHandlerGeneratorTests
     private const string Fuelings = """
         using System.Collections.Generic;
         using System.Threading.Tasks;
-        using Rask.Cqrs;
+        using Rask;
         using Rask.Data;
         namespace Fuel;
 
@@ -30,7 +30,7 @@ public class EventHandlerGeneratorTests
         """;
 
     private static GeneratorRun Run(string source) =>
-        GeneratorHarness.Run(source, [new EventHandlerGenerator()], "Rask.Data", "Rask.Cqrs", "Rask.Jobs", "Microsoft.EntityFrameworkCore");
+        GeneratorHarness.Run(source, [new EventHandlerGenerator()], "Rask.Data", "Rask.Core", "Rask.Jobs", "Microsoft.EntityFrameworkCore");
 
     private static IEnumerable<string> Messages(GeneratorRun run, string id) =>
         run.Diagnostics.Where(d => d.Id == id).Select(static d => d.GetMessage(CultureInfo.InvariantCulture));
@@ -181,7 +181,7 @@ public class EventHandlerGeneratorTests
     public void A_components_On_is_heard_on_every_open_page_that_has_it()
     {
         var run = Run("""
-            using Rask.Cqrs;
+            using Rask;
             namespace Rask.Core { public abstract class Component { } }
             namespace Fuel
             {

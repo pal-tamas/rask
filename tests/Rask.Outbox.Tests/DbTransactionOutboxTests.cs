@@ -24,7 +24,7 @@ public sealed class DbTransactionOutboxTests : IAsyncDisposable
         var services = new ServiceCollection();
         services.AddLogging();
         services.AddSingleton(_log);
-        services.AddRaskCqrs();
+        services.AddRaskEvents();
         services.AddRaskOutbox<OutboxDbContext>();
         services.AddDbContextFactory<OutboxDbContext>((sp, o) => o
             .UseSqlite(_db.ConnectionString)

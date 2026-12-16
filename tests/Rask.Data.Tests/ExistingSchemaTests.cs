@@ -66,7 +66,7 @@ public sealed class ExistingSchemaTests : IAsyncLifetime
         services.AddScoped<RequestStub>();
 
         // What it adds.
-        services.AddRaskCqrs();
+        services.AddRaskEvents();
         services.AddRaskData<DomainContext>();
         services.AddDbContextFactory<DomainContext>((sp, o) => o
             .UseSqlite(connection)

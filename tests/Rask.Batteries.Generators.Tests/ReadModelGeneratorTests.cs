@@ -55,7 +55,7 @@ public class ReadModelGeneratorTests
 
     private static GeneratorRun Run(string source) =>
         GeneratorHarness.Run(
-            source, new ReadModelGenerator(), "Rask.Data", "Rask.Cqrs", "Microsoft.EntityFrameworkCore");
+            source, new ReadModelGenerator(), "Rask.Data", "Rask.Core", "Microsoft.EntityFrameworkCore");
 
     [Fact]
     public void A_read_face_is_its_columns_and_carries_no_behaviour()

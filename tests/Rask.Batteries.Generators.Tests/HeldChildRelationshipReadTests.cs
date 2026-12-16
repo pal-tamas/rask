@@ -37,7 +37,7 @@ public class HeldChildRelationshipReadTests
 
     private static GeneratorRun Run(string source) =>
         GeneratorHarness.Run(
-            source, [new ReadModelGenerator(), new CompositeKeyGenerator()], "Rask.Data", "Rask.Cqrs", "Microsoft.EntityFrameworkCore");
+            source, [new ReadModelGenerator(), new CompositeKeyGenerator()], "Rask.Data", "Rask.Core", "Microsoft.EntityFrameworkCore");
 
     [Fact]
     public void A_named_key_part_the_root_holds_its_children_by_is_the_way_back_to_the_root_and_nothing_else()

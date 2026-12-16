@@ -9,7 +9,6 @@ public class DomainTimeAnalyzerTests
     private const string Domain = """
         using System;
         using Rask;
-        using Rask.Cqrs;
         using Rask.Data;
         using Rask.Values;
         namespace Shop;

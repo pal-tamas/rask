@@ -66,7 +66,7 @@ public sealed class JobRetentionTests : IDisposable
     {
         var services = new ServiceCollection();
         services.AddLogging();
-        services.AddRaskCqrs();
+        services.AddRaskEvents();
         services.AddRaskData<PruneContext>();
         services.AddDbContextFactory<PruneContext>(o => o.UseSqlite(_db.ConnectionString));
         services.AddRaskJobs<PruneContext>(configure);

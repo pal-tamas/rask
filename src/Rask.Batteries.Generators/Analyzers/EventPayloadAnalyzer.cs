@@ -36,7 +36,7 @@ public sealed class EventPayloadAnalyzer : DiagnosticAnalyzer
         context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
         context.RegisterCompilationStartAction(static start =>
         {
-            if (start.Compilation.GetTypeByMetadataName("Rask.Cqrs.IEvent") is not { } eventInterface ||
+            if (start.Compilation.GetTypeByMetadataName("Rask.IEvent") is not { } eventInterface ||
                 start.Compilation.GetTypeByMetadataName("Rask.Data.IEntity") is not { } entity)
             {
                 return;

@@ -12,7 +12,7 @@ namespace Rask.Generators.Tests;
 public sealed class BuilderUniqueCodeFixTests
 {
     private static readonly string[] Assemblies =
-        ["Rask.Data", "Rask.Cqrs", "Rask.Wire", "Microsoft.EntityFrameworkCore", "Microsoft.EntityFrameworkCore.Relational"];
+        ["Rask.Data", "Rask.Wire", "Microsoft.EntityFrameworkCore", "Microsoft.EntityFrameworkCore.Relational"];
 
     private static string Source(string configure) => $$"""
         using System;

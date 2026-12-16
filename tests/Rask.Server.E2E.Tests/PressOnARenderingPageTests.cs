@@ -1,7 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Playwright;
 using Rask.Core;
-using Rask.Cqrs;
 using Rask.Server.E2E.Tests.Infrastructure;
 using Rask.Site.E2E.Tests.Infrastructure;
 using static Microsoft.Playwright.Assertions;
@@ -100,7 +99,7 @@ public sealed class PressOnARenderingPageTests(PlaywrightFixture playwright) : I
         }
     }
 
-    private static void Cqrs(IServiceCollection services) => services.AddRaskCqrs();
+    private static void Cqrs(IServiceCollection services) => services.AddRaskEvents();
 
     // The hold in every page the journey loads; one loaded with "?hold" holds what the server says from its start.
     private static async Task InstallHolds(IPage page)
@@ -162,7 +161,7 @@ public sealed class PumpTicker : IDisposable
 }
 
 /// <summary>A layout: a header with the notices button, and the pump's table.</summary>
-public sealed partial class PumpLayoutPage(IDispatcher dispatcher) : Component
+public sealed partial class PumpLayoutPage(IEvents dispatcher) : Component
 {
     private PumpTicker? _ticker;
     private int _ticks;

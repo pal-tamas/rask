@@ -277,7 +277,7 @@ internal sealed class WireCodecEmitter
     // body, and -1 for "there wasn't one".
     // An IRaskFile in, an IRaskFile out - the message never mentions the wire type. The conversion
     // is emitted HERE, in the consumer's compilation, because this is the one place that sees
-    // both Rask.Core and Rask.Cqrs; neither package has to reference the other for it.
+    // Rask.Core and the accounts battery; neither has to reference the other for it.
     //
     // The file's own Size is passed as the read ceiling. IRaskFile.OpenReadStream defaults to
     // 512 KB to stop an unbounded read of a browser-supplied file, but the size is already

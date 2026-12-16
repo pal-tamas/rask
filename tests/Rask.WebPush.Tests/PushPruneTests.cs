@@ -1,6 +1,5 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using Rask.Cqrs;
 using Rask.Data;
 using Rask.Jobs;
 using Rask.Tests.Shared;
@@ -32,7 +31,7 @@ public sealed class PushPruneTests : IAsyncDisposable
     {
         var services = new ServiceCollection();
         services.AddLogging();
-        services.AddRaskCqrs();
+        services.AddRaskEvents();
         services.AddRaskData<PrunedPushDbContext>();
         services.AddRaskJobs<PrunedPushDbContext>();
         services.AddRaskWebPush<PrunedPushDbContext>();

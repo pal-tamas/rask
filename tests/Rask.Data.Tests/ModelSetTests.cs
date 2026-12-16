@@ -21,7 +21,7 @@ public sealed class ModelSetTests : IDisposable
     {
         var services = new ServiceCollection();
         services.AddSingleton(_recorder);
-        services.AddRaskCqrs();
+        services.AddRaskEvents();
         services.AddRaskData<TestDbContext>();
         services.AddDbContextFactory<TestDbContext>((sp, o) => o
             .UseSqlite(_sqlite.ConnectionString)

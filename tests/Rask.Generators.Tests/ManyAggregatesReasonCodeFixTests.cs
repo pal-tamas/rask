@@ -30,7 +30,7 @@ public class ManyAggregatesReasonCodeFixTests
 
     private static Task<string> Fix(string source) =>
         CodeFixHarness.ApplyAnalyzerFixAsync(
-            new ManyAggregatesTransactionAnalyzer(), new ManyAggregatesReasonCodeFixProvider(), "RASK178", source, "Rask.Data", "Rask.Cqrs", "Rask.Wire");
+            new ManyAggregatesTransactionAnalyzer(), new ManyAggregatesReasonCodeFixProvider(), "RASK178", source, "Rask.Data", "Rask.Wire");
 
     [Theory]
     [InlineData(

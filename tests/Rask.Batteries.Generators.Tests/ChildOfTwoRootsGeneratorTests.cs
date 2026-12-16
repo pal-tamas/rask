@@ -43,7 +43,7 @@ public class ChildOfTwoRootsGeneratorTests
             Fleet,
             [new ModelInputGenerator(), new ModelRegistryGenerator(), new ReadModelGenerator()],
             "Rask.Data",
-            "Rask.Cqrs",
+            "Rask.Core",
             "Microsoft.EntityFrameworkCore");
 
     [Fact]
@@ -92,7 +92,7 @@ public class ChildOfTwoRootsGeneratorTests
             """,
             [new ModelInputGenerator(), new ModelRegistryGenerator(), new ReadModelGenerator()],
             "Rask.Data",
-            "Rask.Cqrs",
+            "Rask.Core",
             "Microsoft.EntityFrameworkCore");
 
         var conventions = run.GeneratedSource("__RaskConventions");
