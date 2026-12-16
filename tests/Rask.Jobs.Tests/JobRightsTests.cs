@@ -94,6 +94,25 @@ public sealed class JobRightsTests
     }
 
     [Fact]
+    public async Task A_job_never_runs_with_the_principal_of_the_flow_that_runs_the_processor()
+    {
+        var user = Guid.NewGuid();
+        var accounts = new Accounts { [user] = Principal(user, "viewer") };
+        await using var h = Harness(accounts);
+        await Enqueue(h, Principal(user, "viewer"), new RightsJob("mine"));
+        await h.Queue.Enqueue(new RightsJob("nobody's"), TestContext.Current.CancellationToken);
+
+        // The host started where an admin was signed in: neither job may run as them.
+        using (Current.UsePrincipal(Principal(Guid.NewGuid(), "admin")))
+        {
+            await h.RunUntilAsync(() => h.Recorder.Values.Count == 2);
+        }
+
+        Assert.Contains($"mine:{user}:viewer", h.Recorder.Values);
+        Assert.Contains("nobody's:signed-out:", h.Recorder.Values);
+    }
+
+    [Fact]
     public async Task The_row_keeps_the_rights_and_never_who_the_user_is()
     {
         var user = Guid.NewGuid();

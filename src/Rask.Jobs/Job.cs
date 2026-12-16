@@ -205,6 +205,20 @@ public sealed class Job : Aggregate<Guid>, IHasTimestamps, IInfrastructure
         };
     }
 
+    /// <summary>
+    ///     Enqueues a run of a schedule: for nobody and no tenant, whoever is ambient on the flow that ticks it — a
+    ///     schedule belongs to the app, not to a user, and an <c>[EachTenant]</c> one is handed out to every tenant.
+    /// </summary>
+    /// <param name="type">The job's registered type name.</param>
+    /// <param name="payload">The serialized job.</param>
+    /// <param name="runAt">The earliest time (UTC) it may run.</param>
+    internal static Job Scheduled(string type, string payload, Timestamp runAt)
+    {
+        var job = For(type, payload, runAt);
+        (job.UserId, job.TenantId, job.UserClaims) = (null, null, null);
+        return job;
+    }
+
     /// <summary>Enqueues a job that is refused while the same work already waits unclaimed in its lane.</summary>
     /// <param name="type">The job's registered type name.</param>
     /// <param name="payload">The serialized job.</param>

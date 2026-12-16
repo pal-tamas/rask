@@ -54,7 +54,7 @@ public sealed class OutboxFake : IDisposable
             await using (scope.ConfigureAwait(false))
             {
                 using var tenant = next.Tenant is { } owner ? TenantInFlight.Use(owner) : null;
-                using var user = Current.UseUser(next.User);
+                using var user = CurrentUser.RunFor(next.User, principal: null);
 
                 // Work in progress, as the processor makes it: `Jobs.Enqueue` and `Mail.Send` reach the app from here.
                 using var work = Ambient.Enter(scope.ServiceProvider);

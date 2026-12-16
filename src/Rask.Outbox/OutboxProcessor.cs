@@ -565,8 +565,9 @@ public sealed partial class OutboxProcessor<TContext>(
         using var tenant = message.TenantId is { } owner ? TenantInFlight.Use(owner) : null;
 
         // And AS the user, unconditionally: an event raised by nobody is handled for nobody, rather than
-        // for whatever user happened to be ambient on the processor's own flow.
-        using var user = Current.UseUser(message.UserId);
+        // for whatever user happened to be ambient on the processor's own flow. Signed in as nobody either way — the row
+        // keeps no rights — so neither a principal of that flow nor a test database's signed-in one reaches the handler.
+        using var user = CurrentUser.RunFor(message.UserId, principal: null);
 
         // A durable handler is work in progress like a request: the static facades (`Mail.Send`,
         // `Jobs.Enqueue`) and the model's reads reach the app through this scope, with nothing injected — in the app's

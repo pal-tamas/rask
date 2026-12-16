@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using Microsoft.Extensions.DependencyInjection;
 using Rask.Batteries;
 using Rask.Data;
@@ -160,6 +161,28 @@ public sealed class JobsFakeTests
     }
 
     [Fact]
+    public async Task A_job_runs_signed_in_with_its_enqueuers_rights_never_as_whoever_the_test_signed_in_since()
+    {
+        var alice = Guid.NewGuid();
+        await using var app = App(out var recorder);
+        using var work = Ambient.Enter(app);
+        using var jobs = Jobs.Fake();
+        using (Current.UsePrincipal(Signed(alice, "viewer")))
+        {
+            await Jobs.Enqueue(new RightsJob("alice"), TestContext.Current.CancellationToken);
+        }
+
+        await Jobs.Enqueue(new RightsJob("nobody's"), TestContext.Current.CancellationToken);
+
+        using (Current.UsePrincipal(Signed(Guid.NewGuid(), "admin")))
+        {
+            await jobs.Run(TestContext.Current.CancellationToken);
+        }
+
+        Assert.Equal([$"alice:{alice}:viewer", "nobody's:signed-out:"], recorder.Values);
+    }
+
+    [Fact]
     public async Task Run_twice_does_not_run_a_job_again()
     {
         await using var app = App(out var recorder);
@@ -261,6 +284,9 @@ public sealed class JobsFakeTests
         var error = await Assert.ThrowsAsync<InvalidOperationException>(run);
         Assert.Equal("pump 7 did not answer", error.Message);
     }
+
+    private static ClaimsPrincipal Signed(Guid user, string role) => new(new ClaimsIdentity(
+        [new Claim(ClaimTypes.NameIdentifier, user.ToString()), new Claim(ClaimTypes.Role, role)], "Test", ClaimTypes.Name, ClaimTypes.Role));
 
     private static ServiceProvider App(out Recorder recorder)
     {

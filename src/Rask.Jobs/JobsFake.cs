@@ -80,8 +80,19 @@ public sealed class JobsFake : IJobs, IJobBatches, IDisposable
                 continue;
             }
 
-            await InTheApp(() => Noticed(next, () => Handle(next.Job, cancellationToken), cancellationToken)).ConfigureAwait(false);
+            await InTheApp(() => AsItsUser(next, () => Noticed(next, () => Handle(next.Job, cancellationToken), cancellationToken), cancellationToken))
+                .ConfigureAwait(false);
         }
+    }
+
+    // As the processor runs a job: for its user, signed in with the rights they had at the enqueue and still have — never as
+    // whoever the test signed in since — and a job enqueued by nobody signed in as nobody.
+    private static async Task AsItsUser(EnqueuedJob job, Func<Task> run, CancellationToken cancellationToken)
+    {
+        var accounts = Ambient.Services?.GetService<IAccountPrincipals>();
+        var principal = await JobPrincipal.Of(job.User, job.UserClaims, job.Tenant, accounts, cancellationToken).ConfigureAwait(false);
+        using var runFor = CurrentUser.RunFor(job.User, principal);
+        await run().ConfigureAwait(false);
     }
 
     /// <summary>How many jobs of every kind were enqueued.</summary>
@@ -129,10 +140,11 @@ public sealed class JobsFake : IJobs, IJobBatches, IDisposable
         var batch = Uuid.Create();
         var tenant = TenantInFlight.Key;
         var user = CurrentUser.Id;
+        var rights = user is { } id ? JobPrincipal.Record(Current.Principal, id) : null;
         lock (_gate)
         {
             _enqueued.AddRange(jobs.Select(j =>
-                new EnqueuedJob(j.Job, after, at, tenant, user, lane, j.Notice) { Shared = shared, Batch = batch }));
+                new EnqueuedJob(j.Job, after, at, tenant, user, lane, j.Notice) { Shared = shared, Batch = batch, UserClaims = rights }));
         }
 
         return jobs.Count;
@@ -292,12 +304,16 @@ public sealed class JobsFake : IJobs, IJobBatches, IDisposable
             : string.Equals(waiting.SameWork, key, StringComparison.Ordinal) && waiting.Job.GetType() == job.GetType();
 
     // A job as the queue would write its row: for the user in flight, with the notice its enqueue is worded with.
-    private static EnqueuedJob Recorded(IJob job, TimeSpan? after, DateTimeOffset? at, Guid? tenant, string? lane) =>
-        new(job, after, at, tenant, CurrentUser.Id, lane, JobNotice.Pending)
+    private static EnqueuedJob Recorded(IJob job, TimeSpan? after, DateTimeOffset? at, Guid? tenant, string? lane)
+    {
+        var user = CurrentUser.Id;
+        return new(job, after, at, tenant, user, lane, JobNotice.Pending)
         {
             Shared = JobNotice.PendingShared,
             Batch = JobNotice.PendingBatch,
+            UserClaims = user is { } id ? JobPrincipal.Record(Current.Principal, id) : null,
         };
+    }
 
     private EnqueuedJob? Next()
     {
@@ -320,5 +336,8 @@ public sealed class JobsFake : IJobs, IJobBatches, IDisposable
         public bool Awaited { get; init; }
 
         public string? SameWork { get; init; }
+
+        // The enqueuer's rights, as the queue's row keeps them (Job.UserClaims).
+        public string? UserClaims { get; init; }
     }
 }

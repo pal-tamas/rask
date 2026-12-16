@@ -824,6 +824,10 @@ public sealed partial class JobProcessor<TContext>(
             scope.ServiceProvider.GetService<IScopeUser>()?.SignIn(principal);
         }
 
+        // Both outright, so nothing of the processor's own flow reaches the handler: a principal opened where the host
+        // started, or the one a test's database signed in. A job enqueued by nobody runs signed in as nobody.
+        using var runFor = CurrentUser.RunFor(job.UserId, principal);
+
         // Its tenant's and user's own rows read now, so Tenant.Current in the handler is a lookup.
         await CurrentRows.Prime(token).ConfigureAwait(false);
 
@@ -1042,7 +1046,7 @@ public sealed partial class JobProcessor<TContext>(
                 }
 
                 var (type, payload) = JobSerializerRegistry.Serialize(definition.Factory());
-                db.Set<Job>().Add(Job.For(type, payload, Timestamp.Create(now)));
+                db.Set<Job>().Add(Job.Scheduled(type, payload, Timestamp.Create(now)));
                 await db.SaveChangesAsync(token).ConfigureAwait(false);
                 await transaction.CommitAsync(token).ConfigureAwait(false);
                 return true;

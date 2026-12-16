@@ -66,27 +66,35 @@ internal static class JobPrincipal
     }
 
     /// <summary>The principal <paramref name="job"/> runs as, or null when it was enqueued by nobody.</summary>
-    public static async Task<ClaimsPrincipal?> For(Job job, IAccountPrincipals? accounts, CancellationToken cancellationToken)
+    public static Task<ClaimsPrincipal?> For(Job job, IAccountPrincipals? accounts, CancellationToken cancellationToken) =>
+        Of(job.UserId, job.UserClaims, job.TenantId, accounts, cancellationToken);
+
+    /// <summary>
+    ///     The principal a job of <paramref name="userId" /> runs as, from the <paramref name="rights" /> its row recorded and
+    ///     the account as it is now; null when it was enqueued by nobody, or the account is gone.
+    /// </summary>
+    public static async Task<ClaimsPrincipal?> Of(
+        Guid? userId, string? rights, Guid? tenant, IAccountPrincipals? accounts, CancellationToken cancellationToken)
     {
-        if (job.UserId is not { } userId)
+        if (userId is not { } user)
         {
             return null;
         }
 
-        var recorded = Read(job.UserClaims);
+        var recorded = Read(rights);
         if (accounts is null)
         {
-            return Compose([new Claim(ClaimTypes.NameIdentifier, CurrentUser.ToClaim(userId))], recorded, job.TenantId);
+            return Compose([new Claim(ClaimTypes.NameIdentifier, CurrentUser.ToClaim(user))], recorded, tenant);
         }
 
-        if (await accounts.Of(userId, cancellationToken).ConfigureAwait(false) is not { } now)
+        if (await accounts.Of(user, cancellationToken).ConfigureAwait(false) is not { } now)
         {
             return null;
         }
 
         var identity = now.Claims.Where(claim => Identity.Contains(claim.Type) && !FromTheJob.Contains(claim.Type));
         var kept = now.Claims.Where(claim => !Identity.Contains(claim.Type) && recorded.Contains((claim.Type, claim.Value)));
-        return Compose(identity, kept.Select(claim => (claim.Type, claim.Value)).ToHashSet(), job.TenantId);
+        return Compose(identity, kept.Select(claim => (claim.Type, claim.Value)).ToHashSet(), tenant);
     }
 
     private static ClaimsPrincipal Compose(IEnumerable<Claim> identity, IEnumerable<(string Type, string Value)> rights, Guid? tenant)

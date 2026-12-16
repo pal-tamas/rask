@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
@@ -68,12 +69,13 @@ public sealed class AnnouncePacked : IDurableHandler<Packed>
     public Task Handle(Packed e) => Dispatcher.Publish(new Announced(e.Id));
 }
 
-/// <summary>Records who the handler ran for, as <c>CurrentUser.Id</c> sees it.</summary>
+/// <summary>Records who the handler ran for, as <c>CurrentUser.Id</c> sees it, and whom <c>Current.Principal</c> names.</summary>
 public sealed class WhoPacked(ShippingLog log) : IDurableHandler<Packed>
 {
     public Task Handle(Packed e)
     {
         log.Add($"who:{CurrentUser.Id?.ToString() ?? "nobody"}");
+        log.Add($"signed-in:{Current.Principal?.Identity?.Name ?? "nobody"}");
         return Task.CompletedTask;
     }
 }
@@ -160,13 +162,16 @@ public sealed class DurableHandlerTests : IDisposable
             await Save(provider, new Packed(Guid.NewGuid()));
         }
 
-        // Run under somebody else, to prove the processor does not leak its own flow's user into the handler.
+        // Run under somebody else, to prove the processor does not leak its own flow's user — nor its principal — into
+        // the handler.
         using (Current.UseUser(Guid.NewGuid()))
+        using (Current.UsePrincipal(new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.Name, "bob")], "Test"))))
         {
             await Processor(provider).RunCycleAsync(CancellationToken.None);
         }
 
         Assert.Contains($"who:{alice}", _log.Ran);
+        Assert.Contains("signed-in:nobody", _log.Ran);
     }
 
     [Fact]

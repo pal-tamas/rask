@@ -40,6 +40,9 @@ public static class CurrentUser
     private static readonly AsyncLocal<UserScope?> AmbientUser = new();
     private static readonly AsyncLocal<ClaimsPrincipal?> AmbientPrincipal = new();
 
+    // What RunFor puts in the principal slot for work run as nobody: a principal is never read from it (Db.PrincipalIn).
+    private static readonly ClaimsPrincipal NoPrincipal = new(new ClaimsIdentity());
+
     extension(Current)
     {
         /// <summary>
@@ -177,6 +180,25 @@ public static class CurrentUser
 
     /// <summary>The principal <c>Current.UsePrincipal</c> opened in this flow, or null.</summary>
     internal static ClaimsPrincipal? ExplicitPrincipal => AmbientPrincipal.Value;
+
+    /// <summary>
+    ///     Whether the work in flight runs signed in as nobody (<see cref="RunFor" /> with no principal): then
+    ///     <c>Current.Principal</c> is null, whatever the flow that started it or a test's database holds.
+    /// </summary>
+    internal static bool SignedInAsNobody => ReferenceEquals(AmbientPrincipal.Value, NoPrincipal);
+
+    /// <summary>
+    ///     Makes the work in flight run for <paramref name="userId" />, signed in as <paramref name="principal" /> — or as
+    ///     nobody when it is null — until disposed: what a background job and a durable handler do before their handler.
+    /// </summary>
+    /// <remarks>
+    ///     Both are set outright, so nothing of the flow that runs the work reaches it: neither a user nor a principal a
+    ///     test opened before it started the processor, nor the one its database signed in (<c>await User.SignIn</c>).
+    ///     Work enqueued by nobody runs for nobody, with no principal — <c>Current.IsInRole</c> false, an
+    ///     <c>[Authorize]</c> refused.
+    /// </remarks>
+    internal static IDisposable RunFor(Guid? userId, ClaimsPrincipal? principal) =>
+        new Acting(new UserScope(userId), principal ?? NoPrincipal);
 
     /// <summary>
     ///     The user the work in flight is for, as the <see cref="Guid" /> the framework carries it in — the one the

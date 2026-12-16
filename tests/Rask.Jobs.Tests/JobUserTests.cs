@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using Microsoft.EntityFrameworkCore;
 using Rask.Data;
 
@@ -30,6 +31,25 @@ public sealed class JobUserTests
 
         Assert.Contains($"alice:{alice}", h.Recorder.Values);
         Assert.Contains("anon:nobody", h.Recorder.Values);
+    }
+
+    [Fact]
+    public async Task A_scheduled_run_is_enqueued_for_nobody_whoever_is_signed_in_where_the_processor_ticks()
+    {
+        await using var h = new JobsHarness(o =>
+            o.Run(() => new WhoAmIJob("tick")).Named("tick").Every(TimeSpan.FromHours(1)).RunOnFirstStart());
+
+        // A schedule belongs to the app: started under a user and a principal, the tick still records nobody.
+        using (Current.UseUser(Guid.NewGuid()))
+        using (Current.UsePrincipal(new ClaimsPrincipal(new ClaimsIdentity(
+                   [new Claim(ClaimTypes.NameIdentifier, Guid.NewGuid().ToString()), new Claim(ClaimTypes.Role, "admin")], "Test"))))
+        {
+            await h.RunUntilAsync(() => h.Recorder.Values.Count == 1);
+        }
+
+        var row = await h.SingleJobAsync();
+        Assert.Equal("tick:nobody", Assert.Single(h.Recorder.Values));
+        Assert.Equal((null, null, null), (row.UserId, row.TenantId, row.UserClaims));
     }
 
     [Fact]
