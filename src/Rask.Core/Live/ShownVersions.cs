@@ -114,12 +114,9 @@ internal sealed class ShownVersions
             _reread = loaded;
         }
 
-        foreach (var query in LiveQueries.Reading([aggregate]))
+        foreach (var query in LiveQueries.Reading([aggregate]).Where(q => ReferenceEquals(PageOf(q.Owner), handle)))
         {
-            if (ReferenceEquals(PageOf(query.Owner), handle))
-            {
-                _ = query.Reload();
-            }
+            _ = query.Reload();
         }
     }
 

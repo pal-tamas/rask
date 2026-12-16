@@ -58,7 +58,7 @@ internal static class DispatchServicesScope
 
         internal void Stage(ShownNote note)
         {
-            var staged = Volatile.Read(ref _staged) ?? Interlocked.CompareExchange(ref _staged, new List<(Component Owner, ShownNote Note)>(), null) ?? _staged!;
+            var staged = Volatile.Read(ref _staged) ?? Interlocked.CompareExchange(ref _staged, new List<(Component Owner, ShownNote Note)>(), null) ?? _staged;
             lock (staged)
             {
                 staged.Add((Owner!, note));
