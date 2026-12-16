@@ -31,6 +31,7 @@ public sealed class Order : Aggregate<OrderId>
     public References<Customer> Customer { get; private set; }        // another aggregate: its id, nothing more
     public References<Courier>? Courier { get; private set; }         // optional
     public HasMany<OrderLine> Lines { get; } = [];                   // children: loaded and saved with the order
+    public ReferencesMany<Coupon> Coupons { get; } = [];             // a set of another aggregate's ids, a table of its own
 
     public static Task<Order> Create(OrderNumber number, CustomerId customer) =>         // the opener IS the entry: Order.Create(…)
         Create<Order>(() => new Order { Number = number, Customer = customer });

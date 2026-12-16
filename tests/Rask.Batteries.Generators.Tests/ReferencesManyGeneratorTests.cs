@@ -45,6 +45,39 @@ public class ReferencesManyGeneratorTests
         }
         """;
 
+    private const string Opened = """
+        using System;
+        using System.Threading.Tasks;
+        using Rask.Data;
+        namespace Fuel
+        {
+            public readonly partial record struct CardId(int Value);
+
+            public sealed class Card : Aggregate<CardId>
+            {
+                private Card() { }
+                public string Name { get; private set; } = "";
+            }
+
+            public sealed partial class Report : Aggregate<int>
+            {
+                private Report() { }
+                public string Title { get; private set; } = "";
+                public ReferencesMany<Card> Cards { get; } = [];
+
+                public static Task<Report> Create(CreateRequest r) => Create<Report>(r);
+
+                public void Update(UpdateRequest r) => base.Update(r);
+            }
+        }
+        """;
+
+    private static GeneratorRun RunWrites(string source) =>
+        GeneratorHarness.Run(
+            source,
+            [new OperationGenerator(), new ReferencesGenerator(), new ReferencesManyGenerator(), new ValueObjectFactoryGenerator()],
+            "Rask.Data", "Rask.Wire", "Rask.Cqrs", "Rask.Core", "Microsoft.EntityFrameworkCore", "Microsoft.EntityFrameworkCore.Relational");
+
     private static GeneratorRun Run(string source) =>
         GeneratorHarness.Run(
             source,
@@ -112,5 +145,29 @@ public class ReferencesManyGeneratorTests
 
         Assert.Contains(messages, m => m.Contains(reason, StringComparison.Ordinal));
         Assert.False(run.HasGeneratedSource("Fuel.Report.ReferencesMany"));
+    }
+
+    [Fact]
+    public void The_generated_requests_carry_the_set_as_its_ids_and_write_it_as_the_difference()
+    {
+        var run = RunWrites(Opened);
+
+        var generated = run.GeneratedSource("Fuel.Report.Operations");
+
+        Assert.Empty(run.GeneratedCompileErrors());
+        Assert.Contains("global::System.Collections.Generic.IReadOnlyList<global::Fuel.CardId>? cards = default", generated, StringComparison.Ordinal);
+        Assert.Contains("if (cards is not null) { __made.Cards.Set(cards); }", generated, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_form_over_the_requests_holds_the_set_as_a_list_of_ids_filled_from_the_aggregate()
+    {
+        var run = RunWrites(Opened);
+
+        var forms = run.GeneratedSource("Fuel.Report.OperationForms");
+
+        Assert.Empty(run.GeneratedCompileErrors());
+        Assert.Contains("global::System.Collections.Generic.List<global::Fuel.CardId> Cards", forms, StringComparison.Ordinal);
+        Assert.Contains("(global::Fuel.CardId)__c.Key!", forms, StringComparison.Ordinal);
     }
 }

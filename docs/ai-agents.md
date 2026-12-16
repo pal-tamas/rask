@@ -76,6 +76,9 @@ An assistant writes every Rask app in one style ([domain modelling](domain.md)),
   on the aggregate, then `Fueling.Where(f => f.Counts)`, `OrderBy(f => f.Quantity)`, `HasIndex(…).Where(f => f.Counts)` —
   Rask writes the body into the SQL (a sum over children a correlated `SUM`, an `Any` an `EXISTS`). Never repeat the
   condition in each query or in a helper; a body calling an app method is RASK297 where the query reads it.
+- **A set of another aggregate's ids is `ReferencesMany<X>`**: `public ReferencesMany<Card> Cards { get; } = [];` on a
+  `partial` aggregate, never a hand-written link child `Entity<(Report, Card)>` (the move is no migration); the form binds
+  `f.Cards` with `Ui.Pillbox`, a query asks `r.Cards.Contains(cardId)`.
 - **The one row that names this one is held by that row**: it declares `References<X>` to this one, and nothing is
   declared here. Use a query or a read face instead — `await TransactionFileContent.Where(c => c.File == id).FirstOrDefault()`,
   or the read face's navigation over the reference the other side holds.

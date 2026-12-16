@@ -278,6 +278,17 @@ b.HasIndex(f => f.Plate).IsUnique("…").Where(f => f.Counts);                //
   [RASK297](diagnostics.md#rask297) — and such a getter is left off the read face. `[NotMapped]` keeps a getter to C#.
 - A getter of a `References<T>` is no getter of this kind: it is a reference, mapped as [`References`](domain.md#another-aggregate-references) maps one.
 
+### Relationships: three members
+
+| Rails | Laravel | Rask |
+|---|---|---|
+| `has_many :lines` | `hasMany(Line::class)` | `HasMany<OrderLine> Lines` — the aggregate's own children |
+| `belongs_to :vehicle` | `belongsTo(Vehicle::class)` | `References<Vehicle>? Vehicle` — another aggregate's id |
+| `has_and_belongs_to_many :cards`, `has_many :cards, through:` | `belongsToMany(Card::class)` | `ReferencesMany<Card> Cards` — a set of another aggregate's ids, in a table of its own ([domain.md](domain.md#a-set-of-another-aggregates-ids-referencesmany)) |
+
+`has_one` and `has_many`/`has_one :through` need no member: the row that names this one holds its `References`, and
+this side reads it with a query or through a read face.
+
 ### Configured relationships win
 
 A relationship your entity's own `Configure` declares is followed as written: the navigation points at the
