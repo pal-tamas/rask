@@ -227,7 +227,9 @@ internal static class ReadModelShape
         foreach (var reference in BelongsToShape.Of(entity))
         {
             var name = BelongsToShape.KeyName(reference);
-            if (BelongsToShape.KeyTypeOf(reference) is not { } key || members.Exists(m => string.Equals(m.Name, name, StringComparison.Ordinal)))
+            // The tenant's column is AddTenantColumn's: nullable on the face whatever the reference says, as in the model.
+            if (AggregateShape.IsTenantProperty(reference) ||
+                BelongsToShape.KeyTypeOf(reference) is not { } key || members.Exists(m => string.Equals(m.Name, name, StringComparison.Ordinal)))
             {
                 continue;
             }
@@ -664,7 +666,10 @@ internal static class ReadModelShape
             }
         }
 
-        return null;
+        // The Tenant reference keeps the tenant's key.
+        return AggregateShape.TenantPropertyOf(entity) is not null
+            ? AggregateShape.TenantKeyOf(entity) ?? "global::System.Guid"
+            : null;
     }
 
     // Derived first, so a property re-declared lower down hides the base one, and stopping at Rask's own

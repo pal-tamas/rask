@@ -8,7 +8,7 @@ namespace Rask.Data;
 
 /// <summary>
 ///     The traits each entity type says, as the generator read them — a child of a root that
-///     <see cref="IBelongsTo{TTenant}" /> is registered partitioned too: tenancy is the aggregate's.
+///     <c>Tenant</c> reference is registered partitioned too: tenancy is the aggregate's.
 /// </summary>
 /// <remarks>
 ///     <para>
@@ -46,7 +46,7 @@ public static class ConventionRegistry
     }
 
     /// <summary>
-    ///     Records the tenant aggregate <c>IBelongsTo&lt;TTenant&gt;</c> names: the table whose key the entity's
+    ///     Records the tenant aggregate <c>BelongsTo&lt;TTenant&gt; Tenant</c> names: the table whose key the entity's
     ///     <c>TenantId</c> refers to. Called by generated code.
     /// </summary>
     /// <param name="entity">The entity type.</param>
@@ -59,7 +59,7 @@ public static class ConventionRegistry
     }
 
     /// <summary>
-    ///     Records the key type of the tenant <c>IBelongsTo&lt;TTenant&gt;</c> names, when it is not a <see cref="Guid" />,
+    ///     Records the key type of the tenant <c>BelongsTo&lt;TTenant&gt; Tenant</c> names, when it is not a <see cref="Guid" />,
     ///     for an aggregate that does not declare its <c>TenantId</c>. Called by generated code.
     /// </summary>
     /// <param name="entity">The entity type.</param>
@@ -296,11 +296,11 @@ public static class ConventionRegistry
     internal static bool IsDeletable(Type entity) =>
         Has(entity, TraitSet.Deletable);
 
-    /// <summary>The tenant aggregate <c>IBelongsTo&lt;TTenant&gt;</c> names, or null.</summary>
+    /// <summary>The tenant aggregate <c>BelongsTo&lt;TTenant&gt; Tenant</c> names, or null.</summary>
     /// <param name="entity">The entity type.</param>
     internal static Type? TenantOf(Type entity) => DeclaredTenants.GetValueOrDefault(entity);
 
-    /// <summary>The key type of the tenant <c>IBelongsTo&lt;TTenant&gt;</c> names, or null for a tenant kept as a <see cref="Guid" />.</summary>
+    /// <summary>The key type of the tenant <c>BelongsTo&lt;TTenant&gt; Tenant</c> names, or null for a tenant kept as a <see cref="Guid" />.</summary>
     /// <param name="entity">The entity type.</param>
     internal static Type? TenantKeyFor(Type entity) => DeclaredTenantKeys.GetValueOrDefault(entity);
 

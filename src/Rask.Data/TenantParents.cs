@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore.Metadata;
 namespace Rask.Data;
 
 /// <summary>
-///     A child of a <see cref="IBelongsTo{TTenant}" /> aggregate: it belongs to a tenant through its parent, and its filter
+///     A child of a <c>Tenant</c> reference aggregate: it belongs to a tenant through its parent, and its filter
 ///     asks the parent (#1251).
 /// </summary>
 /// <remarks>

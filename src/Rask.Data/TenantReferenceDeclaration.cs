@@ -9,7 +9,7 @@ namespace Rask.Data;
 internal static class TenantReferenceDeclaration
 {
     /// <summary>
-    ///     Declares the reference on every table of the model that <see cref="IBelongsTo{TTenant}" /> the app's tenant,
+    ///     Declares the reference on every table of the model that <c>Tenant</c> reference the app's tenant,
     ///     keeps a <c>TenantId</c> column and has none yet, when the model maps that tenant; then names every one the model has by
     ///     <paramref name="name" />, the app's <c>ConstraintNames</c> rule. A read model is left as it is: the reference is
     ///     the schema's, which only the write model makes, and a read model maps the tenant's read face, not the tenant.
@@ -75,7 +75,7 @@ internal static class TenantReferenceDeclaration
     }
 
     // A table of the tenant's rows: mapped to a table of its own, and not the tenant itself. Partitioned, or the one
-    // that says IBelongsTo<Tenant> without being partitioned — Rask.Auth's accounts, whose tenant is optional.
+    // that says BelongsTo<Tenant> Tenant without being partitioned — Rask.Auth's accounts, whose tenant is optional.
     private static bool KeepsTheTenant(IConventionEntityType entityType, Type tenant) =>
         entityType.ClrType != tenant
         && entityType.BaseType is null

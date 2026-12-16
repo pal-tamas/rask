@@ -26,7 +26,7 @@ namespace Rask.Batteries.Generators.Analyzers;
 ///     </para>
 ///     <para>
 ///         Neither is reported for the row's own id, a part of a key of several columns, a computed or <c>[NotMapped]</c>
-///         property, the tenant's (<c>IBelongsTo&lt;Tenant&gt;</c>), a child's way back to the root holding it, or an
+///         property, the tenant's (<c>BelongsTo&lt;Tenant&gt; Tenant</c>), a child's way back to the root holding it, or an
 ///         aggregate's id of a child it holds itself — what RASK194 refuses a <c>BelongsTo</c> for. Both carry what the
 ///         quick-fix needs — the reference's name and the aggregate — only where the move is no migration and leaves the
 ///         read face as it was: an id named <c>{X}Id</c>, whose reference <c>X</c> is mapped to the same column, and a
@@ -194,7 +194,7 @@ public sealed class HeldReferenceAnalyzer : DiagnosticAnalyzer
         return aggregates.ByName(navigation) is { } named && SameKey(named, key) && !IsOwnId(entity, named, navigation) ? named : null;
     }
 
-    // A target a BelongsTo may name from here (RASK194): not the tenant (IBelongsTo<Tenant> keeps that), not the root
+    // A target a BelongsTo may name from here (RASK194): not the tenant (BelongsTo<Tenant> Tenant keeps that), not the root
     // holding this row, and not a child this row holds itself — each reaches the other already.
     private static bool MayName(INamedTypeSymbol entity, INamedTypeSymbol target) =>
         !target.AllInterfaces.Any(static i => string.Equals(i.Name, "ITenant", StringComparison.Ordinal)) &&

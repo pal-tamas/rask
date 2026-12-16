@@ -128,10 +128,16 @@ internal static class BelongsToShape
         {
             problems.Add($"'{target.Name}' is no entity: refer to an aggregate, or to a child of another aggregate");
         }
-        else if (!string.Equals(property.Name, AggregateShape.TenantMember, StringComparison.Ordinal) &&
-                 target.AllInterfaces.Any(static i => string.Equals(i.Name, "ITenant", StringComparison.Ordinal) && IsRaskDataType(i)))
+        else if (!string.Equals(property.Name, AggregateShape.TenantMember, StringComparison.Ordinal) && AggregateShape.IsTenantAggregate(target))
         {
             problems.Add($"'{target.Name}' is the tenant, which the table's 'Tenant' says: name it 'Tenant' — 'public BelongsTo<{target.Name}> Tenant {{ get; }}'");
+        }
+        else if (string.Equals(property.Name, AggregateShape.TenantMember, StringComparison.Ordinal) && AggregateShape.IsTenantAggregate(target) &&
+                 property.SetMethod is not null)
+        {
+            // Rask stamps the tenant from the one in flight on insert and refuses a row moved to another; a setter would
+            // let the row's own code write some other tenant into it.
+            problems.Add($"Rask writes the row's tenant, so nothing else may: declare it get-only — 'public {Display(property)} Tenant {{ get; }}'");
         }
         else if (HoldsAsChild(target, entity))
         {

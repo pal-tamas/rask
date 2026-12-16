@@ -1,7 +1,7 @@
 namespace Rask.Values;
 
 /// <summary>
-///     A value no two rows hold within what its type arguments name: the row's tenant (<c>Unique&lt;Tenant&gt;</c>, the type the aggregate's <c>IBelongsTo&lt;Tenant&gt;</c> names), an aggregate the row refers to (<c>Unique&lt;Provider, Tenant&gt;</c>), or a child's parent (<c>Unique&lt;Pump&gt;</c>).
+///     A value no two rows hold within what its type arguments name: the row's tenant (<c>Unique&lt;Tenant&gt;</c>, the type the aggregate's <c>BelongsTo&lt;Tenant&gt; Tenant</c> names), an aggregate the row refers to (<c>Unique&lt;Provider, Tenant&gt;</c>), or a child's parent (<c>Unique&lt;Pump&gt;</c>).
 ///     <c>public sealed partial record LicensePlate(string Value) : Text(Value, MaxLength: 20), Unique&lt;Tenant&gt;;</c>
 /// </summary>
 /// <remarks>Every property of an aggregate or one of its children that holds the value gets the unique index.</remarks>

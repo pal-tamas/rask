@@ -17,8 +17,8 @@ namespace Rask.Data;
 ///         One aggregate per app says it, and its key is a <see cref="Guid" />, an <see cref="int" />, a
 ///         <see cref="long" />, a <see cref="string" /> holding a <see cref="Guid" />, or a typed id over a
 ///         <see cref="Guid" />, an <see cref="int" /> or a <see cref="long" /> (<c>Aggregate&lt;TenantId&gt;</c>) —
-///         the one its <see cref="IBelongsTo{TTenant}" /> tables keep in <c>TenantId</c>, so a typed tenant's tables keep a
-///         <c>TenantId?</c> (declared, or a shadow column <c>IBelongsTo&lt;Tenant&gt;</c> gives them). The build refuses anything else. A typed
+///         the one its <c>Tenant</c> reference tables keep in <c>TenantId</c>, so a typed tenant's tables keep a
+///         <c>TenantId?</c> (declared, or a shadow column <c>BelongsTo&lt;Tenant&gt; Tenant</c> gives them). The build refuses anything else. A typed
 ///         tenant reads <c>Tenant.Current?.Id</c> as its id and opens with <c>Tenant.Use(tenantId)</c>.
 ///     </para>
 ///     <para>

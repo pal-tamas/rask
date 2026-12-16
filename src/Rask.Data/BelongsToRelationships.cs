@@ -112,7 +112,10 @@ internal static class BelongsToRelationships
             var clrType = entityType.ClrType;
             foreach (var declaration in BelongsToKeys.DeclaredBy(clrType))
             {
-                declaration.Map(modelBuilder.Entity(clrType), modelBuilder.Model.FindEntityType(declaration.Aggregate) is not null);
+                // The tenant's reference is the TenantId column tenancy filters and stamps, and its foreign key is tenancy's
+                // own (TenantReferenceDeclaration): no second relationship unless the app configures it (Reference).
+                declaration.Map(modelBuilder.Entity(clrType),
+                    modelBuilder.Model.FindEntityType(declaration.Aggregate) is not null && !IsTenant(clrType, declaration.Property, declaration.Aggregate));
             }
         }
 #pragma warning restore S3267
@@ -138,6 +141,9 @@ internal static class BelongsToRelationships
                 $"'{builder.Metadata.ClrType.Name}.{property}' is computed by its getter, and a computed column is no foreign key: there is no relationship to configure.");
         }
 
+        // The tenant's reference too: tenancy declares its foreign key by itself, and the one an app configures here
+        // (`b.Reference(c => c.Tenant).OnDelete(…)`, what `HasOne<Tenant>().WithMany().HasForeignKey(c => c.TenantId)`
+        // was) is the relationship it had before, over the same column.
         return declaration.Map(builder, true)!;
     }
 
@@ -232,9 +238,7 @@ internal static class BelongsToRelationships
         MoveOnto(entityType, property, key.Metadata);
         builder.Ignore(property);
 
-        // The tenant's reference is the TenantId column tenancy filters and stamps, and its foreign key is tenancy's own
-        // (TenantReferenceDeclaration): no second relationship.
-        if (!relate || IsTenant(entityType.ClrType, property, typeof(TTarget)))
+        if (!relate)
         {
             return null;
         }

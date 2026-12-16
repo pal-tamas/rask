@@ -8,7 +8,7 @@ namespace Rask.Data;
 
 /// <summary>
 ///     The foreign key from a table's <c>TenantId</c> to the tenant's own key, declared for every table that
-///     <c>IBelongsTo&lt;Tenant&gt;</c> the aggregate that says <c>ITenant</c>: its name and the column it points at.
+///     <c>BelongsTo&lt;Tenant&gt; Tenant</c> the aggregate that says <c>ITenant</c>: its name and the column it points at.
 /// </summary>
 /// <remarks>
 ///     <para>

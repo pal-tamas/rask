@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
 using System.Linq.Expressions;
 using System.Reflection;
 using Microsoft.EntityFrameworkCore;
@@ -8,14 +9,14 @@ using Microsoft.EntityFrameworkCore.Metadata;
 namespace Rask.Data;
 
 /// <summary>
-///     The <c>TenantId</c> column of a <see cref="IBelongsTo{TTenant}" /> table, in the type the entity declared
-///     it: its query filter and the value an insert is stamped with.
+///     The <c>TenantId</c> column of a table that declares <c>public BelongsTo&lt;Tenant&gt; Tenant { get; }</c>, in the
+///     tenant's key type: its query filter and the value an insert is stamped with.
 /// </summary>
 /// <remarks>
 ///     <para>
-///         The declared property's type decides — <c>Guid?</c>, <c>int?</c>, <c>long?</c>, or the tenant's own
-///         typed id over one of them (<see cref="ITypedTenantColumn" />) — and an entity that declares nothing keeps
-///         a shadow column of its tenant's key — <c>Guid?</c> for a <c>Guid</c> or <c>string</c> tenant. The framework goes on carrying the tenant as a
+///         The tenant's key decides — <c>Guid?</c>, <c>int?</c>, <c>long?</c>, a <c>string</c> (the Guid's text,
+///         <see cref="TextOf" />), or the tenant's own typed id over one of them (<see cref="ITypedTenantColumn" />). The
+///         framework goes on carrying the tenant as a
 ///         <see cref="Guid" /> everywhere else; an integer column compares against, and is stamped with, the
 ///         number that <see cref="Guid" /> carries (<see cref="TenantNumber" />).
 ///     </para>
@@ -36,6 +37,9 @@ internal static class TenantColumn
 
     private static readonly MethodInfo StoredInt64 =
         Call((Expression<Func<object, long?>>)(e => EF.Property<long?>(e, Columns.TenantId)));
+
+    private static readonly MethodInfo StoredText =
+        Call((Expression<Func<object, string?>>)(e => EF.Property<string?>(e, Columns.TenantId)));
 
     private static readonly MethodInfo UnrestrictedReader =
         Call((Expression<Func<ITenantScoped, int?>>)(scope => AcrossMarker(scope)));
@@ -61,6 +65,9 @@ internal static class TenantColumn
     private static readonly MethodInfo AccountInt64Reader =
         Call((Expression<Func<ITenantScoped, string, long?>>)((scope, table) => AccountInt64(scope, table)));
 
+    private static readonly MethodInfo AccountTextReader =
+        Call((Expression<Func<ITenantScoped, string, string?>>)((scope, table) => AccountText(scope, table)));
+
     private static readonly MethodInfo GuidReader =
         Call((Expression<Func<ITenantScoped, string, Guid?>>)((scope, table) => CurrentGuid(scope, table)));
 
@@ -69,6 +76,9 @@ internal static class TenantColumn
 
     private static readonly MethodInfo Int64Reader =
         Call((Expression<Func<ITenantScoped, string, long?>>)((scope, table) => CurrentInt64(scope, table)));
+
+    private static readonly MethodInfo TextReader =
+        Call((Expression<Func<ITenantScoped, string, string?>>)((scope, table) => CurrentText(scope, table)));
 
     // The typed ids a tenant is kept in, by the id: registered with the tenant, for the whole process — a column type
     // is a fact of the model, not of the work in flight.
@@ -100,6 +110,7 @@ internal static class TenantColumn
         Guid tenant => tenant,
         int number => TenantNumber.ToGuid(number),
         long number => TenantNumber.ToGuid(number),
+        string text => Text(text),
         _ => TypedCarried(stored),
     };
 
@@ -201,12 +212,20 @@ internal static class TenantColumn
     internal static long? AccountInt64(ITenantScoped scope, string table) =>
         TenantInFlight.IsCleared ? null : CurrentInt64(scope, table);
 
+    internal static string? AccountText(ITenantScoped scope, string table) =>
+        TenantInFlight.IsCleared ? null : CurrentText(scope, table);
+
     private static (Expression Stored, Expression Current) AccountReadersFor(
         Type column, ParameterExpression entity, Expression name, Expression scope, Expression table)
     {
         if (column == typeof(int?))
         {
             return (Expression.Call(StoredInt32, entity, name), Expression.Call(AccountInt32Reader, scope, table));
+        }
+
+        if (column == typeof(string))
+        {
+            return (Expression.Call(StoredText, entity, name), Expression.Call(AccountTextReader, scope, table));
         }
 
         return column == typeof(long?)
@@ -288,6 +307,11 @@ internal static class TenantColumn
             return Int64(tenant, table);
         }
 
+        if (column == typeof(string))
+        {
+            return TextOf(tenant);
+        }
+
         return TypedFor(column) is { } typed ? typed.ValueFor(tenant, table) : tenant;
     }
 
@@ -326,6 +350,28 @@ internal static class TenantColumn
     internal static long? CurrentInt64(ITenantScoped scope, string table) =>
         Named(scope) is { } tenant ? Int64(tenant, table) : null;
 
+    // The table is unused here too, as in CurrentGuid.
+    internal static string? CurrentText(ITenantScoped scope, string table)
+    {
+        _ = table;
+        return Named(scope) is { } tenant ? TextOf(tenant) : null;
+    }
+
+    /// <summary>
+    ///     The text a tenant keyed by a <see cref="string" /> is kept as: its <see cref="Guid" /> in the lower-case "D" form,
+    ///     which is what a <c>Guid?</c> column with <c>HasConversion&lt;string&gt;()</c> stored before.
+    /// </summary>
+    /// <remarks>
+    ///     The filter compares this text with the column as it is, so a row whose text has another casing (an upper-case
+    ///     Guid written by another tool) is NOT read on SQLite and PostgreSQL, which compare text case-sensitively, and
+    ///     is on SQL Server under its default case-insensitive collation. Hidden rather than guessed: lower-case such rows
+    ///     once (<c>UPDATE t SET TenantId = LOWER(TenantId)</c>).
+    /// </remarks>
+    internal static string TextOf(Guid tenant) => tenant.ToString("D", CultureInfo.InvariantCulture);
+
+    // A stored text tenant as the Guid it names, or null for text that names none.
+    private static Guid? Text(string text) => Guid.TryParse(text, out var tenant) ? tenant : null;
+
     // Null for "nobody" as well as for "unrestricted". The first is what makes a read with no resolved tenant
     // empty: the filter then asks for `TenantId IS NOT NULL AND TenantId IS NULL`, which no row satisfies.
     internal static Guid? Named(ITenantScoped scope) =>
@@ -351,6 +397,11 @@ internal static class TenantColumn
             return (StoredInt32, Int32Reader);
         }
 
+        if (column == typeof(string))
+        {
+            return (StoredText, TextReader);
+        }
+
         return column == typeof(long?) ? (StoredInt64, Int64Reader) : (StoredGuid, GuidReader);
     }
 
@@ -372,24 +423,21 @@ internal static class TenantColumn
         var column = declared ?? ShadowColumnFor(entity);
 
         if (declared is not null && ConventionRegistry.TenantKeyFor(entity) is { } key &&
-            Nullable.GetUnderlyingType(declared) != key)
+            (Nullable.GetUnderlyingType(declared) ?? declared) != key)
         {
             throw new InvalidOperationException(
                 $"'{entity.Name}' belongs to a tenant keyed by {key.Name} but declares a TenantId of type '{Display(declared)}'. " +
-                $"Make them agree: declare `public {key.Name}? TenantId {{ get; private set; }}`, or name " +
-                "IBelongsTo<…> of a tenant keyed by that type.");
+                "Make them agree: drop the TenantId and declare `public BelongsTo<Tenant> Tenant { get; }`, which keeps the " +
+                "tenant's own key.");
         }
 
-        return column == typeof(Guid?) || column == typeof(int?) || column == typeof(long?) || TypedFor(column)?.Column == column
+        return column == typeof(Guid?) || column == typeof(int?) || column == typeof(long?) || column == typeof(string) || TypedFor(column)?.Column == column
             ? column
             : throw new InvalidOperationException(
                 $"'{entity.Name}' belongs to a tenant and declares a TenantId of type '{Display(column)}'. " +
-                "A tenant-scoped table keeps its tenant in a Guid?, an int?, a long? or the tenant's own typed id " +
-                "made nullable — nullable, because a row has none until it is saved. Declare " +
-                "`public int? TenantId { get; private set; }`, or leave " +
-                "the property out and name " +
-                "let IBelongsTo<Tenant> give it the tenant's key. A typed id is the tenant's own once " +
-                "the aggregate keyed by it says ITenant.");
+                "A tenant-scoped table keeps its tenant in its tenant's key — a Guid, an int, a long, a string or the " +
+                "tenant's own typed id. Drop the TenantId and declare `public BelongsTo<Tenant> Tenant { get; }`, which " +
+                "gives the column the tenant's key.");
     }
 
     // The tenant's key names the column a table with no TenantId property gets; a Guid or string tenant keeps a Guid?.
@@ -398,6 +446,7 @@ internal static class TenantColumn
         {
             { } key when key == typeof(int) => typeof(int?),
             { } key when key == typeof(long) => typeof(long?),
+            { } key when key == typeof(string) => typeof(string),
             { } key when TypedFor(key) is { } typed => typed.Column,
             _ => typeof(Guid?),
         };

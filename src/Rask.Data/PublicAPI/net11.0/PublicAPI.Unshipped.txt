@@ -510,7 +510,6 @@ Rask.Data.ModelQuery<TEntity>.Choices<TKey>(System.Linq.Expressions.Expression<S
 Rask.Data.ModelQuery<TEntity>.Choices<TKey>(System.Linq.Expressions.Expression<System.Func<TEntity!, TKey>!>! id, System.Linq.Expressions.Expression<System.Func<TEntity!, Rask.Values.Text!>!>! text, System.Linq.Expressions.Expression<System.Func<TEntity!, Rask.Values.Text?>!>? detail = null) -> Rask.IChoiceSource<TKey>!
 static Rask.Data.CurrentRows.UseTenant<TAggregate, TRead, TKey, TValue>(System.Func<TKey, System.Linq.Expressions.Expression<System.Func<TRead!, bool>!>!>! byKey, System.Func<TRead!, TKey>! keyOf, System.Func<TValue, TKey>! wrap, System.Func<TKey, TValue>! unwrap) -> void
 static Rask.Data.CurrentRows.UseUser<TAggregate, TRead, TKey, TValue>(System.Func<TKey, System.Linq.Expressions.Expression<System.Func<TRead!, bool>!>!>! byKey, System.Func<TRead!, TKey>! keyOf, System.Func<TValue, TKey>! wrap, System.Func<TKey, TValue>! unwrap) -> void
-Rask.Data.IBelongsTo<TTenant>
 static Rask.Data.ConventionRegistry.DeclareTenant(System.Type! entity, System.Type! tenant) -> void
 Rask.Data.HasMany<TChild>
 Rask.Data.HasMany<TChild>.HasMany() -> void

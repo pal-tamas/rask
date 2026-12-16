@@ -236,7 +236,7 @@ public sealed class AuditingInterceptor(TimeProvider timeProvider) : SaveChanges
     // Guid the framework carries, whatever type the column keeps it in — a Guid, a number, the tenant's typed id.
     //
     // NOT gated on the tenancy registry, deliberately: the accounts table is not partitioned, even when the account
-    // says IBelongsTo<Tenant>, because stamping a tenant-scoped row demands an ambient tenant and an ADMINISTRATOR
+    // says BelongsTo<Tenant> Tenant, because stamping a tenant-scoped row demands an ambient tenant and an ADMINISTRATOR
     // legitimately has none — a tenant-scoped accounts table could not have an admin inserted into it at all. So
     // Rask.Auth maps the tenant itself, and this keeps the indexed copy honest wherever it is mapped.
     private static void SyncTenantKey(EntityEntry entry)

@@ -18,7 +18,7 @@ namespace Rask.Data;
 /// <para>
 /// Every aggregate has a <see cref="Version" />. A table carries the stamps the class declares —
 /// <c>public Moment CreatedAt { get; }</c>, <c>public Moment UpdatedAt { get; }</c>, which Rask writes on save — and
-/// what it says, read like a sentence: <see cref="IBelongsTo{TTenant}" />. What it may be asked is what it declares: a public
+/// what it says, read like a sentence: <c>Tenant</c> reference. What it may be asked is what it declares: a public
 /// <c>Update(…)</c> gets <c>X.Update(id, version, …)</c>, and a public <c>Delete()</c> — <c>public new void Delete() =&gt;
 /// base.Delete();</c> — gets <c>X.Delete(id)</c> and an editor's Delete. Without one it is never deleted. One that may be
 /// archived declares when it was — <c>public Moment? ArchivedAt { get; }</c> — and opens

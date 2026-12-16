@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Conventions;
 namespace Rask.Data;
 
 /// <summary>
-///     Gives every aggregate that <see cref="IBelongsTo{TTenant}" /> a tenant an index over its <c>TenantId</c>, as the
+///     Gives every aggregate that <c>Tenant</c> reference a tenant an index over its <c>TenantId</c>, as the
 ///     model is finalized — unless one of its unfiltered indexes or keys already starts with that column. A filtered index does not count.
 /// </summary>
 /// <remarks>

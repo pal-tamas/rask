@@ -97,7 +97,7 @@ internal static partial class UniqueShape
         return keys;
     }
 
-    // The tenant: the type the entity's IBelongsTo<TTenant> names, or any ITenant.
+    // The tenant: the type the entity's BelongsTo<TTenant> Tenant names, or any ITenant.
     private static bool IsTenant(INamedTypeSymbol entity, INamedTypeSymbol argument) =>
         SymbolEqualityComparer.Default.Equals(AggregateShape.TenantOf(entity), argument) ||
         argument.AllInterfaces.Any(static i =>

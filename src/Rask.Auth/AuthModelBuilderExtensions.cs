@@ -87,7 +87,7 @@ public static class AuthModelBuilderExtensions
         // together. Without tenants nothing sets TenantId, every row's TenantKey is Guid.Empty, and this
         // means exactly what a unique index on Email alone meant.
         //
-        // Rask.Auth maps the tenant ITSELF: the app's User says IBelongsTo<Tenant>, which gives the column the
+        // Rask.Auth maps the tenant ITSELF: the app's User says BelongsTo<Tenant> Tenant, which gives the column the
         // tenant's key and a foreign key to it, but this one table's tenant is optional and never stamped — an
         // administrator belongs to no tenant, and a tenant-scoped row is stamped from the ambient tenant and refused
         // without one, so a tenant-scoped accounts table could not have an admin inserted into it at all.

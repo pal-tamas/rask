@@ -20,7 +20,7 @@ namespace Rask.Data;
 /// <summary>
 ///     EF Core's migration differ, with an empty ARRAY — not an object — as the default of a JSON collection column that
 ///     a migration adds or turns <c>NOT NULL</c>, the foreign keys from a tenant's tables to the tenant
-///     (<c>IBelongsTo&lt;Tenant&gt;</c>), and a constraint renamed rather than dropped and added
+///     (<c>BelongsTo&lt;Tenant&gt; Tenant</c>), and a constraint renamed rather than dropped and added
 ///     (<see cref="ConstraintRenames" />), and a retired soft delete's <c>DeletedAt</c> renamed to the <c>ArchivedAt</c> that
 ///     replaces it (<see cref="ArchivedAtRename" />).
 /// </summary>

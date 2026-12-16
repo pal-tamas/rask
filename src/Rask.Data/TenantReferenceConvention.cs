@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Conventions;
 namespace Rask.Data;
 
 /// <summary>
-///     Declares a <see cref="TenantReference" /> from every table that <see cref="IBelongsTo{TTenant}" /> the app's tenant
+///     Declares a <see cref="TenantReference" /> from every table that <c>Tenant</c> reference the app's tenant
 ///     — the aggregate that says <see cref="ITenant" /> — to that tenant's key, as the model is finalized: the database
 ///     refuses to delete a tenant that still has rows, on SQLite as on SQL Server and PostgreSQL.
 /// </summary>

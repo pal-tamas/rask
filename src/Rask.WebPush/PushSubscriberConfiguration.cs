@@ -30,7 +30,7 @@ internal sealed class PushSubscriberConfiguration : IEntityTypeConfiguration<Pus
         entity.Prune(
             (s, keep) => s.RefusedAt < Moment.At(Clock.Now - keep) || s.ExpiresAt < Moment.At(Clock.Now - keep),
             keep: TimeSpan.Zero);
-        // Mapped explicitly, and the table is deliberately not IBelongsTo<Tenant>: a broadcast from a background
+        // Mapped explicitly, and the table is deliberately not BelongsTo<Tenant> Tenant: a broadcast from a background
         // job has no tenant to filter by. The tenant is data on the row.
         entity.Property(s => s.TenantId);
     }

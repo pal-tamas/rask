@@ -71,7 +71,7 @@ public static class CurrentRows
     /// <param name="wrap">The id holding a value: <c>value =&gt; new TenantId(value)</c>.</param>
     /// <param name="unwrap">The value an id holds: <c>id =&gt; id.Value</c>.</param>
     /// <remarks>
-    ///     The id is also the type a table that says <c>IBelongsTo&lt;Tenant&gt;</c> keeps its tenant in —
+    ///     The id is also the type a table that says <c>BelongsTo&lt;Tenant&gt; Tenant</c> keeps its tenant in —
     ///     <c>TenantId? TenantId</c>, or a shadow column of it — filtered by and stamped with the tenant in flight.
     /// </remarks>
     public static void UseTenant<TAggregate, [DynamicallyAccessedMembers(DataTrimming.Entity)] TRead, TKey, TValue>(

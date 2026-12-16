@@ -175,7 +175,7 @@ internal static partial class AggregateShape
 
     /// <summary>
     ///     The key type of the tenant the <c>Tenant</c> property names, fully qualified — <c>global::System.Int32</c>
-    ///     — or null for a tenant kept as a <c>Guid</c> (a <c>Guid</c> or a <c>string</c> key), or none.
+    ///     — or null for a tenant keyed by a <c>Guid</c>, or none. A <c>string</c> tenant's tables keep the text.
     /// </summary>
     /// <remarks>
     ///     With <paramref name="compilation" />, an implied id (<see cref="TypedIdShape.IsImplied" />) is named by the full
@@ -193,8 +193,8 @@ internal static partial class AggregateShape
     }
 
     /// <summary>
-    ///     The key type of the tenant the <c>Tenant</c> property names, or null for a tenant kept as a <c>Guid</c>
-    ///     (a <c>Guid</c> or a <c>string</c> key), or none.
+    ///     The key type of the tenant the <c>Tenant</c> property names, or null for a tenant keyed by a <c>Guid</c>,
+    ///     or none.
     /// </summary>
     public static ITypeSymbol? TenantKeyTypeOf(INamedTypeSymbol symbol)
     {
@@ -203,10 +203,26 @@ internal static partial class AggregateShape
             return null;
         }
 
-        return key.SpecialType == SpecialType.System_String ||
-               string.Equals(key.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat), "global::System.Guid", StringComparison.Ordinal)
+        return string.Equals(key.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat), "global::System.Guid", StringComparison.Ordinal)
             ? null
             : key;
+    }
+
+    /// <summary>
+    ///     Whether <paramref name="type" /> is the app's tenant: it derives from Rask.Data's <c>TenantAggregate&lt;TKey&gt;</c>
+    ///     (or still says the retired <c>ITenant</c>, which RASK351 moves onto that base).
+    /// </summary>
+    public static bool IsTenantAggregate(ITypeSymbol type)
+    {
+        for (var at = type as INamedTypeSymbol; at is not null; at = at.BaseType)
+        {
+            if (at is { Name: "TenantAggregate", Arity: 1 } && IsRaskDataType(at))
+            {
+                return true;
+            }
+        }
+
+        return type.AllInterfaces.Any(static i => string.Equals(i.Name, "ITenant", StringComparison.Ordinal) && IsRaskDataType(i));
     }
 
     /// <summary>The name of the property that says whose a table is: <c>public BelongsTo&lt;Tenant&gt; Tenant { get; }</c>.</summary>

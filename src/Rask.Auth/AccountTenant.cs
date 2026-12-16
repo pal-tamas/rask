@@ -6,16 +6,16 @@ using Rask.Data;
 namespace Rask.Auth;
 
 /// <summary>
-/// The tenant an account belongs to: the app's own <c>TenantId</c> column, in the type <c>IBelongsTo&lt;Tenant&gt;</c>
-/// gives it — the tenant's typed id, its number, or a <see cref="Guid" /> — and optional, because an administrator
+/// The tenant an account belongs to: the app's own <c>TenantId</c> column, the one its
+/// <c>public BelongsTo&lt;Tenant&gt;? Tenant { get; }</c> keeps, in its tenant's key — the tenant's typed id, its number, or a <see cref="Guid" /> — and optional, because an administrator
 /// belongs to none.
 /// </summary>
 /// <remarks>
 /// <para>
 /// The column is the app's, exactly as on any table that belongs to the tenant: <c>User</c> declares
-/// <c>public TenantId? TenantId { get; private set; }</c> to read and set it, or leaves it to a shadow column. Unlike
+/// <c>public BelongsTo&lt;Tenant&gt;? Tenant { get; }</c>, optional, and Rask writes it. Unlike
 /// such a table the accounts are not filtered on the write side — sign-in finds an account before it knows its tenant,
-/// and an administrator's row has none — so Rask.Auth maps the column itself, and <c>IBelongsTo&lt;Tenant&gt;</c> on an
+/// and an administrator's row has none — so Rask.Auth maps the column itself, and the <c>Tenant</c> reference on an
 /// account says its type and the foreign key to the tenant. The user's read face is filtered by the tenant in flight
 /// like any table of the tenant, and reads the users of no tenant inside <c>Tenant.None()</c>.
 /// </para>
@@ -27,6 +27,8 @@ namespace Rask.Auth;
 /// </remarks>
 internal static class AccountTenant
 {
+    private const string TenantMember = "Tenant";
+
     /// <summary>Maps the account's <c>TenantId</c> in the type it keeps its tenant in, and the <c>TenantKey</c> beside it.</summary>
     /// <typeparam name="TUser">The account type.</typeparam>
     /// <typeparam name="TKey">Its key.</typeparam>
@@ -36,7 +38,17 @@ internal static class AccountTenant
         where TUser : Aggregate<TKey>, IAccount
         where TKey : notnull
     {
-        b.Property(TenantColumn.TypeFor(b.Metadata), Columns.TenantId);
+        // The user's `BelongsTo<Tenant>? Tenant` keeps the column through the entity's indexer, as every reference does:
+        // mapped here in that one shape, so its reference (mapped later, with the conventions) finds it, not a second owner.
+        if (BelongsToKeys.Find(typeof(TUser), TenantMember) is { } tenant)
+        {
+            b.IndexerProperty(tenant.Key, Columns.TenantId);
+        }
+        else
+        {
+            b.Property(TenantColumn.TypeFor(b.Metadata), Columns.TenantId);
+        }
+
         b.Property<Guid>(Columns.TenantKey).HasColumnName(Columns.TenantKey);
     }
 

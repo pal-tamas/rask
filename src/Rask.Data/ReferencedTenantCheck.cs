@@ -10,7 +10,7 @@ using Rask.Wire;
 namespace Rask.Data;
 
 /// <summary>
-///     Before a save: every reference a <see cref="IBelongsTo{TTenant}" /> row sets to another tenant-scoped table names a row of
+///     Before a save: every reference a <c>Tenant</c> reference row sets to another tenant-scoped table names a row of
 ///     the tenant in flight — never one of another tenant's, and never one that is not there — or the save is refused
 ///     with a <see cref="UnprocessableContent" /> under the reference's field.
 /// </summary>

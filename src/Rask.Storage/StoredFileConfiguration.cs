@@ -23,7 +23,7 @@ internal sealed class StoredFileConfiguration : IEntityTypeConfiguration<StoredF
         // The dashboard lists newest first.
         entity.HasIndex(Columns.CreatedAt);
 
-        // Mapped EXPLICITLY, and the table is deliberately not IBelongsTo<Tenant>. A partitioned table takes
+        // Mapped EXPLICITLY, and the table is deliberately not BelongsTo<Tenant> Tenant. A partitioned table takes
         // a query filter, and a filter would hide other tenants' rows from the orphan sweep — which has to
         // see every file to decide what is unreferenced. The tenant is data on the row, scoped at the two
         // places a file is reached by id, and ApplyRaskConventions leaves a tenant mapped by hand alone. Its column

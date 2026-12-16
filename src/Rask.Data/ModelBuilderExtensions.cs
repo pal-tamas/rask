@@ -59,7 +59,7 @@ public static class ModelBuilderExtensions
     /// </para>
     /// <para>
     /// <paramref name="context" /> must implement <see cref="ITenantScoped" /> once anything is
-    /// <see cref="IBelongsTo{TTenant}" />; the parameterless overload refuses rather than mapping a table whose
+    /// <c>Tenant</c> reference; the parameterless overload refuses rather than mapping a table whose
     /// filter could not be built.
     /// </para>
     /// </remarks>
@@ -263,7 +263,7 @@ public static class ModelBuilderExtensions
     internal const string TenantFilter = "Tenant";
 
     /// <summary>
-    /// Gives every <see cref="IBelongsTo{TTenant}" /> table its <c>TenantId</c> column and its query filter. Its
+    /// Gives every <c>Tenant</c> reference table its <c>TenantId</c> column and its query filter. Its
     /// indexes are what the app wrote — one that holds within a tenant names <c>TenantId</c> itself — and an aggregate
     /// with none led by the tenant gets one over <c>TenantId</c> alone (<see cref="TenantIndexConvention" />).
     /// </summary>
@@ -323,7 +323,7 @@ public static class ModelBuilderExtensions
     // aggregate's collections make (#1251). A root keeps the column it declared (Guid?, int? or long?) or a shadow
     // Guid?, and is filtered on it. Every child keeps a TenantId column too (ChildTenantColumn) — its own, or a shadow
     // mapped as its root's — stamped with its root's tenant and checked against it, and is STILL filtered through its
-    // parent: what partitions a table is the IBelongsTo its root says, never a member's name, so a child row whose
+    // parent: what partitions a table is the Tenant reference its root declares, never a member's name, so a child row whose
     // column is NULL (one an older release wrote) stays its parent's.
     private static void PartitionByTenant(
         ModelBuilder modelBuilder, IMutableEntityType entityType, DbContext context)
