@@ -305,10 +305,10 @@ public static class GuideCatalog
             SearchTitle = "Live server-rendered pages without hydration in C#",
             Description = "Server-rendered HTML with no hydration, a live session per page over a WebSocket or an automatic HTTP fallback, async data, status codes and redirects.",
         },
-        new("forms", "Forms & validation", "Form.For over an aggregate's operation, two-way binding, Form.Model(m).", "Frontend")
+        new("forms", "Forms & validation", "A plain form over the page's own fields, two-way binding, Form.Model(m).", "Frontend")
         {
-            SearchTitle = "Forms over domain operations and binding in C#",
-            Description = "Bind a form to an aggregate's operation with Form.For: its fields are the parameters, checked by their value objects and Refuse as typed. Two-way binding too.",
+            SearchTitle = "Plain forms that call domain entries, and binding in C#",
+            Description = "Write a form as plain fields on the page: Ui.Form.OnSubmit calls the aggregate's entry, its refusals said under the fields they name. Two-way binding too.",
         },
         new("forms-validation", "Forms — validation", "Inline Validate rules, sync or async, and a model's own Rules().", "Frontend")
         {
@@ -444,7 +444,7 @@ public static class GuideCatalog
         new("testing", "Testing", "Domain tests on SQLite in memory, components without a browser, E2E.", "Advanced")
         {
             SearchTitle = "Testing C# domain models and UI components",
-            Description = "Test aggregates on SQLite in memory, a database per test, with Test.Refuses and Test.FormShows; render C# components to HTML and drive handlers.",
+            Description = "Test aggregates on SQLite in memory, a database per test, with Test.Refuses and Test.Concurrently; render C# components to HTML and drive handlers.",
         },
         new("devtools", "DevTools", "A panel in the page: wire, component tree, renders, perf and errors, Debug-only.", "Advanced")
         {

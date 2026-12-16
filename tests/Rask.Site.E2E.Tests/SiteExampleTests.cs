@@ -107,9 +107,9 @@ public sealed partial class SiteExampleTests
             await button.ClickAsync();
             await Expect(count).ToHaveTextAsync("3");
 
-            // The hero's file tabs are Rask state too: the second is the form over the operation, the third its test.
+            // The hero's file tabs are Rask state too: the second is the plain form, the third its test.
             await page.Locator(".hero-code-tab", new PageLocatorOptions { HasTextString = "PriceForm.cs" }).ClickAsync();
-            await Expect(page.Locator(".hero-grid pre")).ToContainTextAsync("Form.For(Product.Reprice, Id)");
+            await Expect(page.Locator(".hero-grid pre")).ToContainTextAsync("Ui.Form.OnSubmit(() => Product.Reprice(Id, Price!))");
             await Expect(page.Locator(".hero-grid pre")).Not.ToContainTextAsync(": Aggregate<");
             await page.Locator(".hero-code-tab", new PageLocatorOptions { HasTextString = "ProductTests.cs" }).ClickAsync();
             await Expect(page.Locator(".hero-grid pre")).ToContainTextAsync("await using var db = await TestDatabase.Start();");
