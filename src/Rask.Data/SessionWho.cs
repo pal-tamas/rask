@@ -27,7 +27,7 @@ internal static class SessionWho
         SpawnedWork.ActAs = ActAs;
     }
 
-    private static object? Held()
+    private static Who? Held()
     {
         var tenant = TenantInFlight.Held;
         var user = CurrentUser.HeldUser;
