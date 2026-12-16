@@ -273,9 +273,22 @@ internal sealed class FormForRewrite
             return owner.WithMembers(owner.Members.Insert(at, declared));
         }
 
-        return mount.Modifiers.Any(SyntaxKind.AsyncKeyword) && mount.Body is { } body
-            ? owner.ReplaceNode(mount, mount.WithBody(body.WithStatements(body.Statements.Insert(0, statement))))
-            : owner;
+        if (!mount.Modifiers.Any(SyntaxKind.AsyncKeyword))
+        {
+            return owner;
+        }
+
+        // `protected override async Task OnMount() => _fuels = await …;` becomes a block, the read first.
+        var block = mount.Body ?? (mount.ExpressionBody is { } arrow
+            ? SyntaxFactory.Block(SyntaxFactory.ExpressionStatement(arrow.Expression))
+            : null);
+        return block is null
+            ? owner
+            : owner.ReplaceNode(mount, mount
+                .WithExpressionBody(null)
+                .WithSemicolonToken(default)
+                .WithBody(block.WithStatements(block.Statements.Insert(0, statement)))
+                .WithAdditionalAnnotations(Formatter.Annotation));
     }
 
     private static IEnumerable<string> Names(MemberDeclarationSyntax member) => member switch

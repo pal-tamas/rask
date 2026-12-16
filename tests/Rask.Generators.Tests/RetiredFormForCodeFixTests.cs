@@ -174,6 +174,29 @@ public class RetiredFormForCodeFixTests
     }
 
     [Fact]
+    public async Task An_expression_bodied_async_OnMount_becomes_a_block_that_reads_first()
+    {
+        var source = Domain + """
+            public sealed partial class DriverForm : Component
+            {
+                public DriverId Id { get; set; }
+                private int _count;
+
+                protected override async Task OnMount() => _count = await Task.FromResult(1);
+
+                protected override Component? Render() => Form.For(Driver.Change, Id)[f => Ui.Field.Bind(() => f.Name)];
+            }
+            """;
+
+        var fixedSource = await CodeFixHarness.ApplyAnalyzerFixAsync(Analyzer, Fix, "RASK337", source);
+
+        Assert.Equal(1, Count(fixedSource, "OnMount()"));
+        Assert.Contains("_count = await Task.FromResult(1);", fixedSource, StringComparison.Ordinal);
+        Assert.True(
+            fixedSource.IndexOf("await Driver.Find(__id)", StringComparison.Ordinal) < fixedSource.IndexOf("_count = await", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public async Task A_form_for_not_over_rasks_form_is_not_reported()
     {
         var source = Domain + """
