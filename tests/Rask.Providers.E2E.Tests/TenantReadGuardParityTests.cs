@@ -57,6 +57,10 @@ public sealed class SafeDbContext(DbContextOptions<SafeDbContext> options) : DbC
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder) =>
         ModelRegistry.ApplyConventions(configurationBuilder);
 
+    // As a host's options carry it: UseRaskSqlite and UseRaskPostgres add the guard themselves, and the SQL Server leg
+    // (UseRaskSqlServer, which knows nothing of Rask.Data) gets it from the host's RaskDatabase options in an app.
+    protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder) => RaskDbContext.AddTenantReadGuard(optionsBuilder);
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         if (string.Equals(Database.ProviderName, "Npgsql.EntityFrameworkCore.PostgreSQL", StringComparison.Ordinal))

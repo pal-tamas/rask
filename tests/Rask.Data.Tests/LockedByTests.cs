@@ -158,7 +158,7 @@ public sealed class LockedByTests : IDisposable
         database.Context.Add(claim);
         await database.Context.SaveChangesAsync(Token);
 
-        var read = Assert.Single(Reads.Seen, r => r.Sql.StartsWith("-- " + ForUpdateSql.Tag, StringComparison.Ordinal));
+        var read = Assert.Single(Reads.Seen, r => IsLockRead(r.Sql));
         Assert.True(read.InTransaction);
         Assert.Null(database.Context.Database.CurrentTransaction);
         Assert.Equal(open.Id, (await database.Load<TallyClaim>(claim.Id, Token))!.Period?.Id);
@@ -175,7 +175,7 @@ public sealed class LockedByTests : IDisposable
 
         await GeneratedModelWrites.Save(claim, cancellationToken: Token);
 
-        var read = Assert.Single(Reads.Seen, r => r.Sql.StartsWith("-- " + ForUpdateSql.Tag, StringComparison.Ordinal));
+        var read = Assert.Single(Reads.Seen, r => IsLockRead(r.Sql));
         Assert.True(read.InTransaction);
         Assert.Equal(open.Id, (await database.Load<TallyClaim>(claim.Id, Token))!.Period?.Id);
     }
@@ -192,7 +192,7 @@ public sealed class LockedByTests : IDisposable
 
         await GeneratedModelWrites.Save(claim, cancellationToken: Token);
 
-        var reads = Reads.Seen.Where(r => r.Sql.StartsWith("-- " + ForUpdateSql.Tag, StringComparison.Ordinal)).ToList();
+        var reads = Reads.Seen.Where(r => IsLockRead(r.Sql)).ToList();
         Assert.Equal(2, reads.Count);
         Assert.All(reads, r => Assert.True(r.InTransaction));
         Assert.Equal(open.Id, Assert.Single(await database.Context.Set<TallyClaim>().AsNoTracking().ToListAsync(Token)).Period?.Id);
@@ -359,4 +359,10 @@ public sealed class LockedByTests : IDisposable
             return base.ReaderExecutingAsync(command, eventData, result, cancellationToken);
         }
     }
+
+    // The update-locked read: its tag among the comment lines a tagged query opens with (the read guard tags a parent read
+    // that lifts the tenant filter too).
+    private static bool IsLockRead(string sql) =>
+        sql.Split('\n').TakeWhile(static line => line.StartsWith("--", StringComparison.Ordinal))
+            .Any(static line => line.TrimEnd('\r').StartsWith("-- " + ForUpdateSql.Tag, StringComparison.Ordinal));
 }
