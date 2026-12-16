@@ -66,7 +66,7 @@ Some diagnostics ship an **IDE quick-fix** (the lightbulb / `Ctrl`+`.`):
 | **RASK301** | drops the `.Value`: `d.Name.Value.Contains(typed)` → `d.Name.Contains(typed)`, `OrderBy(d => d.Name.Value)` → `OrderBy(d => d.Name)` (Fix all supported) |
 | **RASK303** | writes the initializer and deletes the line: `b.Default(x => x.Limit, 10000);` → `= 10000;` on the property (`b.Default(x => x.At, () => Clock.Now)` → `= Clock.Now.UtcDateTime` on a `DateTime`; C#'s own default, a value object, or a value the property cannot hold: the line just goes); deletes `b.WhenReferenced("…");`, `b.WhenMissing("…");` and `….WhenMissing("…")` in a chain (the whole line when nothing is left, else just the call); Fix all does a whole document, project or solution |
 | **RASK308** | compares with null: `t.Provider == default` → `t.Provider == null` |
-| **RASK325** | adds `Unique<Tenant>` (or `Unique`) to the value object and deletes the line: `b.HasIndex(x => new { x.Name, x.TenantId }).IsUnique();` → `record DriverName(string Value) : Text(Value), Unique<Tenant>;`, the line gone — an index over one property (and the tenant) holding the app's own one-value value object only |
+| **RASK325** | adds `Unique<Tenant>` (`UniqueAcrossTenants` on a tenant's row without the tenant, `Unique` on a row of none) to the value object and deletes the line: `b.HasIndex(x => new { x.Name, x.TenantId }).IsUnique();` → `record DriverName(string Value) : Text(Value), Unique<Tenant>;`, the line gone — an index over one property (and the tenant) holding the app's own one-value value object only (Fix all supported: document, project, solution — `dotnet format` applies it in bulk) |
 | **RASK326** | reads the id with `?.`: `f.Vehicle.Id` → `f.Vehicle?.Id` (Fix all supported: document, project, solution) |
 | **RASK332** | takes the service as a constructor parameter: `Current.Service<PumpTalk>().AtPump(id)` → `pumpTalk.AtPump(id)`, and the component's primary constructor gains `PumpTalk pumpTalk` (one already there of that type is used as named); offered on the render path only |
 | **RASK336** | makes a field built only from constructor parameters, and assigned nowhere else, read-only: `private InvoiceAttachment _attachment = new(uploads);` → `private readonly InvoiceAttachment _attachment = new(uploads);` |
@@ -5605,13 +5605,20 @@ is a part, derive it from `Entity<TId>`. For many of another aggregate, keep a l
 
 **A unique value's or exclusive range's type arguments do not say its key** · Error
 
-A value object saying `Unique<…>` of itself is unique within what its type arguments name (none: every tenant): the tenant (`Tenant`, the type the aggregate's `IBelongsTo<Tenant>` names, or any `ITenant`),
-and an aggregate the row belongs to or refers to — its one `BelongsTo<X>`, its parent, or its `XId`. Reported when:
+A value object saying `Unique<…>` of itself is unique within what its type arguments name: the tenant (`Tenant`, the type the aggregate's `IBelongsTo<Tenant>` names, or any `ITenant`),
+and an aggregate the row belongs to or refers to — its one `BelongsTo<X>`, its parent, or its `XId`. An entity saying
+`Unique<…>` of itself is one row per what they name, read the same way. Reported when:
 
-- the value is not one column — a value object of several values, a `Moment`, an entity;
+- the value is not stored as columns an index can name — one column (a one-value value object, a typed id, a plain
+  value), or a value object of several such members (a `Moment` among them) — say, a member that is a value object of
+  several values itself, or an entity;
 - a type argument is neither the tenant nor an aggregate the row names;
-- the row names the aggregate twice (`BelongsTo<Provider> Seller` and `BelongsTo<Provider> Buyer`), so the key is
-  ambiguous — or not at all.
+- the row names the aggregate a different number of times than the type arguments do (`BelongsTo<Provider> Seller` and
+  `BelongsTo<Provider> Buyer` under one `Provider`), so the key is ambiguous — or not at all. Written as often as the row
+  refers to it (`Unique<Fueling, Fueling, SupplyPart>`), each takes the next reference in the order the row declares them;
+- a bare `Unique` sits on a row of a tenant: say `Unique<Tenant>` for one tenant's rows, or `UniqueAcrossTenants` when the
+  value is one for everyone — the scope is said, never left out by accident;
+- an entity says `Unique` with no type argument: one row per nothing.
 
 ```csharp
 public sealed class Invoice : Aggregate<InvoiceId>, IBelongsTo<Tenant>
@@ -5691,8 +5698,9 @@ b.HasIndex(x => new { x.Name, x.TenantId }).IsUnique();   // ⚠ RASK325
 ```
 
 **Fix:** say `Unique<…>` on the value object (**quick-fix available** for an index over one property, and the tenant,
-holding the app's own one-value value object: it adds `Unique<Tenant>`, or `Unique` for an index without the tenant,
-and deletes the line):
+holding the app's own one-value value object: it adds `Unique<Tenant>` — for an index without the tenant
+`UniqueAcrossTenants` on a tenant's row, `Unique` on a row of none — and deletes the line; Fix all works across the
+document, the project and the solution, so `dotnet format` applies it in bulk):
 
 ```csharp
 public sealed partial record DriverName(string Value) : Text(Value, MaxLength: 60), Unique<Tenant>;   // ✓ the line is gone
@@ -5701,12 +5709,17 @@ public sealed partial record DriverName(string Value) : Text(Value, MaxLength: 6
 A property of a plain type (`string`, `int`) cannot be unique: hold it in a value object that says `Unique`. The
 message says so, and no fix is offered.
 
+An index over several values is a value object of several members (`record PeriodMonth(int Year, int Month) : Value,
+Unique<Tenant>`), and one over references alone is the entity saying it of itself (`GasRefundClaim : Entity<…>,
+Unique<Transaction>`); the message names which. No fix is offered for either: the property or the type changes.
+
 A table that says `IInfrastructure` (a queue, a session, a lease) is plumbing no reader fills in: its builder index is
-not flagged.
+not flagged. Nor are two unique indexes that share a value column — `(Source, Card, Begin)` and `(Source, Vin, Begin)` —
+which no pair of value objects can say, as a column is held by one property.
 
 The column, its type and its converter stay as they were; only the index's name and its filter (a null never clashes)
-may change in the next migration. An index over several properties of the row is written as the property holding the
-key's last part: `Unique<Provider, Country, Tenant>` on `Number`.
+may change in the next migration. The key is the value's columns, then the type arguments in the order written:
+`Unique<Provider, Country, Tenant>` on `Number` is `(Number, ProviderId, CountryId, TenantId)`.
 
 ## RASK327
 

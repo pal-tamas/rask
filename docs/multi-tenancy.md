@@ -826,12 +826,12 @@ public sealed class User : Aggregate<UserId>, IBelongsTo<Tenant>
     public BadgeNumber Badge { get; private set; }     // one tenant's rows
 }
 
-public sealed partial record UserName(string Value) : Text(Value, MaxLength: 60), Unique;
+public sealed partial record UserName(string Value) : Text(Value, MaxLength: 60), UniqueAcrossTenants;
 public sealed partial record BadgeNumber(string Value) : Text(Value, MaxLength: 20), Unique<Tenant>;
 public sealed partial record Plate(string Value) : Text(Value, MaxLength: 20), Unique<Tenant>;
 ```
 
-`Unique<Tenant>` on `BadgeNumber` is one index over `(Badge, TenantId)`; `Unique` on `UserName` is one over `UserName` alone,
+`Unique<Tenant>` on `BadgeNumber` is one index over `(Badge, TenantId)`; `UniqueAcrossTenants` on `UserName` is one over `UserName` alone,
 so one partner's `"kovacs"` refuses another's — and the refusal never tells the second partner whose it is. Because
 the crossing is in the type, a reviewer reads it where the property is declared.
 

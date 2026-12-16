@@ -1221,11 +1221,11 @@ give it a value object first.
 
 ```csharp
 public sealed partial record LicensePlate(string Value) : Text(Value, MaxLength: 20), Unique<Tenant>;   // unique per tenant, wherever held
-public sealed partial record UserName(string Value) : Text(Value, MaxLength: 60), Unique;               // across every tenant
+public sealed partial record UserName(string Value) : Text(Value, MaxLength: 60), UniqueAcrossTenants; // across every tenant, on purpose
 
 public sealed class Vehicle : Aggregate<VehicleId>, IBelongsTo<Tenant>
 {
-    public LicensePlate Plate { get; private set; }               // one index over (TenantId, Plate)
+    public LicensePlate Plate { get; private set; }               // one index over (Plate, TenantId)
 }
 
 public sealed class Driver : Aggregate<DriverId>, IBelongsTo<Tenant>
@@ -1243,13 +1243,18 @@ nothing else; a null never clashes. A trailer that also holds a `LicensePlate` g
 RASKSUP005 answers CA1715 (and Sonar's S101, the IDE's IDE1006) on them, so the app writes no pragma and no
 `.editorconfig` line.
 
-What the type arguments of `Unique<…>` say is the index's key, in any order. The tenant is explicit: no tenant
-argument means global.
+What the type arguments of `Unique<…>` say is the rest of the index's key. **The key is the value's columns first, then
+each type argument in the order written** — `Unique<Provider, Country, Tenant>` on `Number` is the index
+`(Number, ProviderId, CountryId, TenantId)`, the order a hand-written index usually has, so adopting the type over such an
+index owes no migration (the name follows from the columns, by the app's `ConstraintNames` rule). An index written in
+another order is made again once, in this one: the same rows are accepted, only the index is rebuilt. The tenant is
+explicit: a row of a tenant says `Unique<Tenant>` for one tenant's rows, or `UniqueAcrossTenants` for everyone's.
 
 | Type arguments | The index is over |
 |---|---|
 | `Unique<Tenant>` | the column and the tenant. `Tenant` is the type the aggregate's `IBelongsTo<Tenant>` names, or any `ITenant` |
-| `Unique` | the column alone: unique across every tenant — a sign-in name. It takes no reason string and raises no warning |
+| `UniqueAcrossTenants` | the column alone, on a row of a tenant: unique across every tenant — a sign-in name, a device's address. A refusal says only "taken", never whose, but that much crosses tenants: say it where the value really is one for everyone. A bare `Unique` on a tenant's row is [RASK323](diagnostics.md#rask323) |
+| `Unique` | the column alone, on a row that belongs to no tenant (the tenant table itself, a shared catalogue) |
 | `Unique<Pump>` (`record PistolNumber(int Value) : Integer(Value), Unique<Pump>;`) on a child of the aggregate `Pump` | the column and the parent: unique within one pump. Among the rows of one save the later row is refused, as a stored one would be |
 | `Unique<Provider, Country, Tenant>` | the column and the `Provider` and `Country` the row refers to — the entity's one `BelongsTo<Provider>` (or `ProviderId` property) and one `BelongsTo<Country>` join the key |
 
@@ -1268,8 +1273,59 @@ public sealed partial record LiveCompany(int Value) : Integer(Value), Unique<Ten
 public LiveCompany? Company { get; private set; }   // on QueuedFile; a null never clashes
 ```
 
-A type argument that does not say a key, and a value Rask cannot store as one column, are
-[RASK323](diagnostics.md#rask323).
+**A value of several members** is unique over all of them: a value object whose members are each one column — a number,
+a text, an enum, a `Guid`, a typed id, a one-value value object, a moment — is held as one complex property, and its index
+is over each member's column in the order the value declares them, then the type arguments. A reference cannot be a
+member (a value object holds no foreign key), so it is a type argument:
+
+```csharp
+public sealed partial record PumpRecorded(FuelingNumber Number, FuelingChip DriverChip, FuelingChip VehicleChip,
+    FuelingMoment Moment, RecordedPistolNumber PistolNumber, Mileage Mileage, DeliveryNote DeliveryNote, FuelQuantity Quantity)
+    : Value, Unique<Pistol, Tenant>;
+
+public sealed class Fueling : Aggregate<FuelingId>, IBelongsTo<Tenant>
+{
+    public BelongsTo<Pistol> Pistol { get; private set; }
+    public PumpRecorded Recorded { get; private set; }   // (number, driverChip, …, quantity, pistolId, tenantId)
+}
+
+// the members keep the columns they had: Configure names them, as it named the properties before
+b.ComplexProperty(f => f.Recorded, r => r.Property(v => v.Number).HasColumnName("number"));
+```
+
+Plain members are allowed (`record PeriodMonth(int Year, int Month) : Value, Unique<Tenant>`). A collision is told under
+each member's field (`Recorded.Number`, …). A value held as an optional property (`SupplyOrigin? Origin`) that is null
+never clashes, so "unique among the rows that have one" needs no condition.
+
+**A row unique by what it names** — one claim per transaction, one in-force filing per period — has no value of its own:
+the ENTITY says `Unique<…>` of itself, and is one row per what its type arguments name, among the rows its
+`UniqueWhen<TEntity>` keeps. The type arguments are aggregate types, whatever the reference is called (`BelongsTo<X>`, the
+parent, an `XId`); an aggregate written as often as the row refers to it takes each reference in the order the row
+declares them:
+
+```csharp
+public sealed class GasRefundClaim : Entity<GasRefundClaimId>, Unique<Transaction>           // (TransactionId)
+{
+    public BelongsTo<Transaction> Transaction { get; private set; }
+}
+
+public sealed class PeriodFiling : Entity<PeriodFilingId>, Unique<Period>, UniqueWhen<PeriodFiling>   // one in force per period
+{
+    public FilingMoment? UnfiledAt { get; private set; }
+    public static Expression<Func<PeriodFiling, bool>> When => f => f.UnfiledAt == null;
+}
+
+public sealed class Distribution : Entity<DistributionId>, Unique<Fueling, Fueling, SupplyPart>      // (FromFuelingId, ToFuelingId, SupplyPartId)
+{
+    public BelongsTo<Fueling> FromFueling { get; private set; }
+    public BelongsTo<Fueling> ToFueling { get; private set; }
+}
+```
+
+A refusal is told under each reference's field (`Transaction`), or as the row's own when the key is only its parent.
+
+A type argument that does not say a key, a value Rask cannot store as columns, and a bare `Unique` on a tenant's row
+are [RASK323](diagnostics.md#rask323).
 
 **`CreateOrUpdate` and `FindOrCreate` find by it.** Each unique property is a key the generated
 `X.CreateOrUpdate(key…, create, update)` and `X.FindOrCreate(key…, create)` take: the value (the value object), then each aggregate the key names — the tenant aside, which the ambient one pins. A
@@ -1288,10 +1344,13 @@ other says `ValidationValueTaken` ("A vehicle with this plate already exists.").
 this — `Save()`, `Create`, `Update`, plain `SaveChangesAsync`, and an `ExecuteUpdateAsync` that writes a duplicate,
 whose rows are no form's, so its failure is the root's.
 
-**An index a property cannot say** — over several columns, or a computed key — is EF Core's own
-`HasIndex(…).IsUnique()` in `Configure`. It keeps working, and a collision on it is refused with the neutral
-`ValidationTaken` ("This is already taken."). On an aggregate, [RASK325](diagnostics.md#rask325) suggests saying
-`Unique<…>` on the value object instead (a plain `string` or `int` property first needs a value object), with a quick-fix for an index over one property (and `TenantId`).
+**An index no type can say** — a computed key, or two unique indexes over a shared column (a value can be held by one
+property only) — is EF Core's own `HasIndex(…).IsUnique()` in `Configure`. It keeps working, and a collision on it is
+refused with the neutral `ValidationTaken` ("This is already taken."). On an aggregate or its child,
+[RASK325](diagnostics.md#rask325) suggests what says it instead — `Unique<…>` on the value object, a value object of
+several members, or `Unique<…>` on the entity for an index over references alone — with a quick-fix for an index over one
+property (and `TenantId`), Fix All included (`dotnet format` applies it across the solution). Two unique indexes sharing a
+value column are not flagged.
 
 A collision is ONE failure (`Failures`, the shape a form reads) whose source is the index's name; `Errors`, the shape
 that crosses the wire, carries it under the field:

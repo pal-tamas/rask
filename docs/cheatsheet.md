@@ -144,6 +144,9 @@ using (Tenant.Use(tenantId)) { /* … */ }           // work as one tenant; Tena
 using (Tenant.Use(42)) { /* … */ }                 // a numbered tenant: `Tenant : Aggregate<int>, ITenant`, its tables `IBelongsTo<Tenant>`
 builder.Services.AddRaskTenant(sp => …);            // the tenant from the request instead of the claim (Guid?, int?, long?)
 public DriverName Name { get; private set; }   // DriverName says Unique<Tenant>: unique per tenant; a collision fails as an UnprocessableContent (422), not a DbUpdateException
+public sealed partial record PumpHost(string Value) : Text(Value), UniqueAcrossTenants;               // one for every tenant, on purpose
+public sealed partial record PeriodMonth(int Year, int Month) : Value, Unique<Tenant>;                // several members: index (Year, Month, TenantId)
+public sealed class GasRefundClaim : Entity<GasRefundClaimId>, Unique<Transaction> { /* … */ }     // one row per transaction it names
 b.HasMany<Note>().WithOne().HasForeignKey(n => n.TrailerId)
  .OnDelete(DeleteBehavior.Restrict, "Still on a note.");   // deleting a row that relationship references: an InUse (409)
 // no line for the rest: a delete refused by any other table says "This is still in use, so it cannot be deleted. Delete or change what refers to it first."

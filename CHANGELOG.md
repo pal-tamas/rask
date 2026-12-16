@@ -7,7 +7,30 @@ them until tagged releases begin.
 
 ## [Unreleased]
 
+### Added
+- **Unique values of several members, rows unique by what they name, and `UniqueAcrossTenants`** (`Rask.Values`,
+  `Rask.Data`). A value object of several one-column members — numbers, texts, enums, `Guid`s, typed ids, one-value value
+  objects, moments — that says `Unique<…>` is unique over all its columns:
+  `record PumpRecorded(FuelingNumber Number, …, FuelQuantity Quantity) : Value, Unique<Pistol, Tenant>;`. An entity that
+  says `Unique<…>` of itself is one row per what its type arguments name (`GasRefundClaim : Entity<…>, Unique<Transaction>`,
+  with `UniqueWhen<Self>` for a filter); an aggregate written as often as the row refers to it takes each reference in the
+  order the row declares them (`Distribution : Entity<…>, Unique<Fueling, Fueling, SupplyPart>`). `UniqueAcrossTenants`
+  says a tenant row's value is unique everywhere, the old `.AcrossTenants("why")`.
+- **RASK325's quick-fix fixes all** in a document, a project or the solution, so `dotnet format` applies it in bulk; on a
+  tenant's row an index without the tenant becomes `UniqueAcrossTenants`. Two unique indexes sharing a value column are
+  no longer flagged (no pair of value objects can say them), and the message names the entity marker for an index over
+  references alone and a value object of several members for one over several values.
+- **The `NoOverlap` → `Exclusive<…>` quick-fix carries the two-ends overload**, `b.NoOverlap(key, x => x.StartsAt,
+  x => x.EndsAt, …)`: it writes the range value object over the two ends, holds it where they were (each end still read
+  through it) and maps its members onto the columns `Configure` names.
+
 ### Changed
+- **BREAKING: a unique value's index is its columns first, then the type arguments in the order written**
+  (`Unique<Provider, Country, Tenant>` on `Number` is `(Number, ProviderId, CountryId, TenantId)`), not the tenant first —
+  the order hand-written indexes have, so adopting `Unique<…>` over one owes no migration; a model that already made the
+  tenant-first index makes it again once (the same rows accepted). A bare `Unique` on a row of a tenant is now RASK323:
+  say `Unique<Tenant>` or `UniqueAcrossTenants`. `UniqueIndexes.Declare` (generated code) takes the value's members and
+  the ordered rest of the key.
 - **BREAKING: DataAnnotations validation and FluentValidation are gone — rules live in value objects, `Rules()` and
   `Saving()`** (every package; owner, 2026-12-10, V1–V11). The `Rask.Validation.FluentValidation` package and its
   `FluentValidation` dependency are deleted: no `AbstractValidator<T>` discovery, no in-type `static Rules`, no facets read
