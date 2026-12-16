@@ -102,6 +102,8 @@ internal static partial class DeclaredUniqueRules
         entityType.GetIndexes().Where(static index =>
             UniqueViolation.Says(index) &&
             IndexProperties.Scalars<IProperty>(index.Properties) is not null &&
+            // A value object's members are asked by the database alone: a row's values are read by the row's own names.
+            index.Properties.All(static p => p.DeclaringType is IEntityType) &&
             (FilteredRows.Of(index) is not null || OnlyRulesOutItsOwnNulls(index)));
 
     /// <summary>Whether a row <paramref name="valueOf" /> describes is one <paramref name="rule" /> holds.</summary>
