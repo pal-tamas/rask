@@ -115,6 +115,20 @@ public sealed class UiFormTests
     }
 
     [Fact]
+    public async Task A_day_value_object_field_bound_to_a_date_picker_is_required_and_refused_empty_on_submit()
+    {
+        var form = new DueForm();
+        var page = Rendered.Render(form);
+
+        var required = page.Exists("#due[aria-required=\"true\"]");
+        await page.On("form").Submit();
+
+        Assert.True(required);
+        Assert.Contains(Rules.Required, page.TextOf("#due-error"), StringComparison.Ordinal);
+        Assert.Equal(0, form.Submits);
+    }
+
+    [Fact]
     public void A_wide_flyout_takes_the_width_a_form_with_rows_needs_and_a_plain_one_keeps_fluxs()
     {
         var wide = Rendered.Render(() => Ui.Dialog.Flyout().Wide().Open(true)["Rows"]);
@@ -181,6 +195,19 @@ public sealed class UiFormTests
             Sent = amount;
             return Thrown is null ? Task.CompletedTask : Task.FromException(Thrown);
         }
+    }
+
+    private sealed class DueForm : Rask.Core.Component
+    {
+        private InvoiceDay Due = null!;
+
+        internal int Submits { get; private set; }
+
+        protected override Rask.Core.Component? Render() =>
+            Ui.Form.OnSubmit(() => Submits++)[
+                Ui.DatePicker.Bind(() => Due).Type(Ui.DatePickerType.Button).Locale("en-US").On(new DateOnly(2026, 10, 9)).Label("Due").Id("due"),
+                Ui.Button.Submit["Save"]
+            ];
     }
 
     private sealed class NoteForm : Rask.Core.Component
