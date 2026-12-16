@@ -21448,6 +21448,7 @@ static Rask.AriaRequiredSteps.AriaRequired<T>(this T! element, System.Func<bool>
 Rask.Values.IRules
 Rask.Values.IRules.Rules() -> System.Collections.Generic.IAsyncEnumerable<Rask.Values.Problem>!
 Rask.Values.Unique
+Rask.Values.UniqueAcrossTenants
 Rask.Values.Unique<T1>
 Rask.Values.Unique<T1, T2>
 Rask.Values.Unique<T1, T2, T3>

@@ -25,6 +25,7 @@ public class MarkerNameSuppressorTests
             public sealed class Tenant { }
             public sealed partial record DriverName(string Value) : Text(Value), Unique<Tenant>;
             public sealed partial record Badge(string Value) : Text(Value), Unique;
+            public sealed partial record PumpHost(string Value) : Text(Value), UniqueAcrossTenants;
             public sealed partial record PlateNumber(string Value) : Text(Value), Unique<Tenant, Tenant, Tenant, Tenant>;
             """;
 
@@ -110,6 +111,7 @@ public class MarkerNameSuppressorTests
             public interface Unique;
             public interface Unique<T1> : Unique;
             public interface UniqueWhen<TEntity> where TEntity : class;
+            public interface UniqueAcrossTenants : Unique;
             public interface Exclusive;
             public interface Exclusive<T1, T2> : Exclusive;
             public interface ExclusiveWhen<TEntity> where TEntity : class;
@@ -124,6 +126,7 @@ public class MarkerNameSuppressorTests
     [Theory]
     [InlineData("Unique")]
     [InlineData("UniqueWhen")]
+    [InlineData("UniqueAcrossTenants")]
     [InlineData("Exclusive")]
     [InlineData("ExclusiveWhen")]
     [InlineData("Shape")]
@@ -161,7 +164,7 @@ public class MarkerNameSuppressorTests
     public void The_marker_list_is_one_set_of_names_whatever_the_arity()
     {
         Assert.Equal(
-            ["Rask.Values.Exclusive", "Rask.Values.ExclusiveWhen", "Rask.Values.Unique", "Rask.Values.UniqueWhen"],
+            ["Rask.Values.Exclusive", "Rask.Values.ExclusiveWhen", "Rask.Values.Unique", "Rask.Values.UniqueAcrossTenants", "Rask.Values.UniqueWhen"],
             MarkerNameSuppressor.Markers.OrderBy(static n => n, StringComparer.Ordinal));
     }
 

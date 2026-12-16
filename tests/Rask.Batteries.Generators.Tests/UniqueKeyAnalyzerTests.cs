@@ -33,7 +33,11 @@ public sealed class UniqueKeyAnalyzerTests
         }
 
         public sealed partial record DriverPlate(string Value) : Text(Value), Unique<Shop>;
-        public sealed partial record Login(string Value) : Text(Value), Unique;
+        public sealed partial record Login(string Value) : Text(Value), UniqueAcrossTenants;
+        public sealed partial record GlobalBadge(string Value) : Text(Value), Unique;
+        public sealed partial record Stamp(DateTime Value) : Moment(Value);
+        public sealed record PumpRecorded(int Number, Stamp At, FileState State, Guid Press) : Unique<Shop>;
+        public sealed record NestedKey(SpanKey Inner, int Extra) : Unique<Shop>;
         public sealed partial record ProviderBadge(string Value) : Text(Value), Unique<Provider, Shop>;
         public sealed partial record CountryCode(string Value) : Text(Value), Unique<Country>;
         public sealed record SpanKey(int From, int To) : Unique<Shop>;
@@ -85,6 +89,8 @@ public sealed class UniqueKeyAnalyzerTests
     [InlineData("public Login? Login { get; private set; }")]
     [InlineData("public ProviderBadge Badge { get; private set; }")]
     [InlineData("public CountryNumber Number { get; private set; } public Guid CountryId { get; private set; }")]
+    [InlineData("public SpanKey Period { get; private set; }")]
+    [InlineData("public PumpRecorded Recorded { get; private set; } = null!;")]
     public async Task A_key_of_the_tenant_a_reference_or_nothing_at_all_on_a_property_or_on_its_value_is_left_alone(string member)
     {
         var source = Source(member);
@@ -107,7 +113,8 @@ public sealed class UniqueKeyAnalyzerTests
     [Theory]
     [InlineData("public SpanScoped Badge { get; private set; }", "Badge", "Span is neither the tenant nor an aggregate")]
     [InlineData("public BelongsTo<Provider>? Backup { get; private set; } public ProviderBadge Badge { get; private set; }", "Badge", "refers to Provider 2 times")]
-    [InlineData("public SpanKey Period { get; private set; }", "Period", "unique over SpanKey")]
+    [InlineData("public NestedKey Period { get; private set; } = null!;", "Period", "unique over NestedKey")]
+    [InlineData("public GlobalBadge Badge { get; private set; }", "Badge", "say Unique<Shop> for one tenant's rows, or UniqueAcrossTenants")]
     [InlineData("public CountryCode Badge { get; private set; }", "Badge", "Driver neither belongs to nor refers to Country")]
     public async Task A_type_argument_that_says_no_key_of_the_row_is_RASK323_on_the_property(string member, string flagged, string why)
     {
@@ -178,5 +185,71 @@ public sealed class UniqueKeyAnalyzerTests
 
         Assert.DoesNotContain(diagnostics, static d => d.Id == UniqueKeyAnalyzer.HolderId);
         Assert.Empty(diagnostics);
+    }
+
+    private const string Rows = """
+        using System;
+        using System.Linq.Expressions;
+        using Rask.Data;
+        using Rask.Values;
+        namespace Stock;
+
+        public sealed class Shop : Aggregate<Guid>;
+
+        public sealed class Fueling : Aggregate<Guid>, IBelongsTo<Shop>
+        {
+            private Fueling() { }
+        }
+
+        public sealed class Delivery : Aggregate<Guid>, IBelongsTo<Shop>
+        {
+            private Delivery() { }
+            public HasMany<Share> Shares { get; } = [];
+            public HasMany<Claim> Claims { get; } = [];
+            public HasMany<Pair> Pairs { get; } = [];
+            public HasMany<Lone> Lones { get; } = [];
+            public HasMany<Filing> Filings { get; } = [];
+        }
+
+        // One share per fueling given, fueling taken and delivery: Fueling written twice, the row's two references in order.
+        public sealed class Share : Entity<Guid>, Unique<Fueling, Fueling, Delivery>
+        {
+            public BelongsTo<Fueling> From { get; private set; }
+            public BelongsTo<Fueling> To { get; private set; }
+        }
+
+        // One claim per fueling.
+        public sealed class Claim : Entity<Guid>, Unique<Fueling>
+        {
+            public BelongsTo<Fueling> Fueling { get; private set; }
+        }
+
+        // Fueling written once, referred to twice: ambiguous.
+        public sealed class Pair : Entity<Guid>, Unique<Fueling>
+        {
+            public BelongsTo<Fueling> First { get; private set; }
+            public BelongsTo<Fueling> Second { get; private set; }
+        }
+
+        // Unique within nothing.
+        public sealed class Lone : Entity<Guid>, Unique;
+
+        // One filing in force per delivery.
+        public sealed class Filing : Entity<Guid>, Unique<Delivery>, UniqueWhen<Filing>
+        {
+            public bool InForce { get; private set; }
+            public static Expression<Func<Filing, bool>> When => f => f.InForce;
+        }
+        """;
+
+    [Fact]
+    public async Task An_entity_unique_by_what_it_names_is_RASK323_only_where_that_says_no_key()
+    {
+        var diagnostics = await Analyzed(Rows);
+
+        Assert.All(diagnostics, static d => Assert.Equal(UniqueKeyAnalyzer.KeyId, d.Id));
+        Assert.Equal(["Lone", "Pair"], diagnostics.Select(static d => d.Flagged()).Order(StringComparer.Ordinal));
+        Assert.Contains(diagnostics, static d => d.GetMessage().Contains("refers to Fueling 2 times", StringComparison.Ordinal));
+        Assert.Contains(diagnostics, static d => d.GetMessage().Contains("unique within nothing", StringComparison.Ordinal));
     }
 }

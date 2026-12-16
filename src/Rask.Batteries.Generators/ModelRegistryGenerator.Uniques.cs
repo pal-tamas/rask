@@ -19,46 +19,57 @@ public sealed partial class ModelRegistryGenerator
         foreach (var property in GeneratedModelShape.Properties(entity).Where(static p =>
                      !p.IsStatic && !p.IsIndexer && p.GetMethod is not null && p.DeclaredAccessibility == Accessibility.Public))
         {
-            if (UniqueShape.UseOf(property.Type) is not { } use || !UniqueShape.StoredAsOneColumn(use.Declared))
+            if (UniqueShape.UseOf(property.Type) is not { } use || !UniqueShape.StoredAsColumns(use.Declared))
             {
                 continue;
-            }
-
-            var tenant = false;
-            var by = new List<string>();
-            foreach (var argument in use.Scope)
-            {
-                var part = UniqueShape.PartOf(entity, argument);
-                if (part.Kind == UniquePartKind.Tenant)
-                {
-                    tenant = true;
-                }
-                else if (part.Kind == UniquePartKind.Aggregate)
-                {
-                    by.Add(part.Type!.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat));
-                }
-            }
-
-            // A condition holds only on the entity it reads (RASK327 says so of any other).
-            string? rows = null;
-            string? condition = null;
-            if (use.When is { } over && SymbolEqualityComparer.Default.Equals(over, entity))
-            {
-                condition = use.Declared.Name + ".When";
-                rows = use.Declared.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat) + ".When";
             }
 
             specs.Add(new UniqueSpec(
                 property.Name,
                 DisplayOf(property),
-                tenant,
-                new EquatableArray<string>([.. by]),
-                rows,
-                condition));
+                new EquatableArray<string>([.. UniqueShape.MembersOf(use.Declared) ?? []]),
+                WithinOf(entity, use),
+                RowsOf(entity, use),
+                ConditionOf(entity, use)));
+        }
+
+        // The row itself: an entity saying Unique<…> of itself is one row per what its type arguments name.
+        if (UniqueShape.RowUseOf(entity) is { Scope.Length: > 0 } row)
+        {
+            specs.Add(new UniqueSpec(null, null, new EquatableArray<string>([]), WithinOf(entity, row), RowsOf(entity, row), ConditionOf(entity, row)));
         }
 
         return new EquatableArray<UniqueSpec>([.. specs]);
     }
+
+    // The rest of the key, in the order the type arguments are written: the tenant, or an aggregate the row names.
+    private static EquatableArray<string> WithinOf(INamedTypeSymbol entity, UniqueUse use)
+    {
+        var within = new List<string>();
+        foreach (var argument in use.Scope)
+        {
+            var part = UniqueShape.PartOf(entity, argument);
+            if (part.Kind == UniquePartKind.Tenant)
+            {
+                within.Add(TenantPart);
+            }
+            else if (part.Kind == UniquePartKind.Aggregate)
+            {
+                within.Add(part.Type!.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat));
+            }
+        }
+
+        return new EquatableArray<string>([.. within]);
+    }
+
+    // A condition holds only on the entity it reads (RASK327 says so of any other).
+    private static string? RowsOf(INamedTypeSymbol entity, UniqueUse use) =>
+        use.When is { } over && SymbolEqualityComparer.Default.Equals(over, entity)
+            ? use.Declared.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat) + ".When"
+            : null;
+
+    private static string? ConditionOf(INamedTypeSymbol entity, UniqueUse use) =>
+        use.When is { } over && SymbolEqualityComparer.Default.Equals(over, entity) ? use.Declared.Name + ".When" : null;
 
     private static string? DisplayOf(IPropertySymbol property) =>
         property.GetAttributes()
@@ -73,19 +84,24 @@ public sealed partial class ModelRegistryGenerator
         foreach (var unique in uniques)
         {
             source.Append("        global::Rask.Data.UniqueIndexes.Declare(").Append(receiver).Append(", ")
-                .Append(CodeText.Literal(unique.Property)).Append(", ").Append(CodeText.LiteralOrNull(unique.Display)).Append(", ")
-                .Append(unique.Tenant ? "true" : "false").Append(", new global::System.Type[] { ")
-                .Append(string.Join(", ", unique.By.Select(static b => "typeof(" + b + ")"))).Append(" }, ")
+                .Append(CodeText.LiteralOrNull(unique.Property)).Append(", ").Append(CodeText.LiteralOrNull(unique.Display)).Append(", new string[] { ")
+                .Append(string.Join(", ", unique.Members.Select(CodeText.Literal))).Append(" }, new global::System.Type[] { ")
+                .Append(string.Join(", ", unique.Within.Select(static b => "typeof(" + b + ")"))).Append(" }, ")
                 .Append(unique.Rows ?? "null").Append(", ").Append(unique.Condition is { } c ? CodeText.Literal(c) : "null").AppendLine(");");
         }
     }
 
-    // One unique property, as the registry declares it. Rows is the code that reads its condition, Condition its name.
+    // The tenant's part of a key, as the runtime reads it.
+    private const string TenantPart = "global::Rask.Data.ITenant";
+
+    // One unique property — or the row itself, with no property — as the registry declares it: the value's members (none
+    // for a value of one column), the rest of the key in the order written, Rows the code that reads its condition,
+    // Condition its name.
     private readonly record struct UniqueSpec(
-        string Property,
+        string? Property,
         string? Display,
-        bool Tenant,
-        EquatableArray<string> By,
+        EquatableArray<string> Members,
+        EquatableArray<string> Within,
         string? Rows,
         string? Condition);
 }

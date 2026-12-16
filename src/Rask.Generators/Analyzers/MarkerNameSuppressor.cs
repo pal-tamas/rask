@@ -36,6 +36,7 @@ public sealed class MarkerNameSuppressor : DiagnosticSuppressor
         StringComparer.Ordinal,
         "Rask.Values.Unique",
         "Rask.Values.UniqueWhen",
+        "Rask.Values.UniqueAcrossTenants",
         "Rask.Values.Exclusive",
         "Rask.Values.ExclusiveWhen");
 

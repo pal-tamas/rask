@@ -69,6 +69,40 @@ internal static class CodeFixHarness
         return (await applied.ChangedSolution.GetDocument(document.Id)!.GetTextAsync()).ToString();
     }
 
+    // Applies the provider's Fix All at SOLUTION scope over several files of one project — what `dotnet format` runs — and
+    // returns each file's text after it, in the order given.
+    public static async Task<string[]> ApplyAnalyzerFixAllInSolutionAsync(
+        DiagnosticAnalyzer analyzer, CodeFixProvider provider, string diagnosticId, string[] sources, params string[] extraAssemblies)
+    {
+        var documents = new List<Document> { CreateDocument(sources[0], extraAssemblies) };
+        foreach (var source in sources.Skip(1))
+        {
+            var added = documents[^1].Project.AddDocument("Test" + documents.Count + ".cs", SourceText.From(source));
+            documents = [.. documents.Select(d => added.Project.GetDocument(d.Id)!), added];
+        }
+
+        var project = documents[^1].Project;
+        var compilation = (CSharpCompilation)GeneratorDriverFixture.WithBuilderSurface((await project.GetCompilationAsync())!);
+        var diagnostics = (await compilation.WithAnalyzers(ImmutableArray.Create(analyzer)).GetAnalyzerDiagnosticsAsync())
+            .Where(d => d.Id == diagnosticId).ToImmutableArray();
+        var first = diagnostics.First(d => d.Location.SourceTree is not null);
+        var document = project.GetDocument(first.Location.SourceTree)!;
+        var action = (await CollectActionsAsync(provider, document, first))[0];
+        var context = new FixAllContext(
+            document, provider, FixAllScope.Solution, action.EquivalenceKey, [diagnosticId],
+            new FixedDiagnostics(diagnostics), CancellationToken.None);
+
+        var fixAll = await provider.GetFixAllProvider()!.GetFixAsync(context);
+        var applied = (await fixAll!.GetOperationsAsync(CancellationToken.None)).OfType<ApplyChangesOperation>().Single();
+        var texts = new List<string>();
+        foreach (var each in documents)
+        {
+            texts.Add((await applied.ChangedSolution.GetDocument(each.Id)!.GetTextAsync()).ToString());
+        }
+
+        return [.. texts];
+    }
+
     // Applies the fix for a diagnostic the COMPILER reports — CS0117 on a name that was renamed, say.
     public static async Task<string> ApplyCompilerFixAsync(
         CodeFixProvider provider, string diagnosticId, string source, params string[] extraAssemblies)

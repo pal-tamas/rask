@@ -64,9 +64,16 @@ internal static class UniqueNaming
         }
 
         return index.FindAnnotation(UniqueViolation.Annotation)?.Value is string display
-            ? TakenOf(index.DeclaringEntityType.ClrType, index.Properties[^1].Name, display)()
+            ? TakenOf(index.DeclaringEntityType.ClrType, MemberOf(index), display)()
             : Sentence();
     }
+
+    // What the index is over: the first field it is shown under (a value object's member read as the value: `Km.Start` is `Km`),
+    // else its last column.
+    private static string MemberOf(IReadOnlyIndex index) =>
+        index.FindAnnotation(UniqueViolation.FieldAnnotation)?.Value is string { Length: > 0 } fields
+            ? fields.Split(',')[0].Split('.')[0]
+            : index.Properties[^1].Name;
 
     private static (Type, string) KeyOf(IReadOnlyIndex index) =>
         (index.DeclaringEntityType.ClrType, string.Join('+', index.Properties.Select(static p => p.Name)));

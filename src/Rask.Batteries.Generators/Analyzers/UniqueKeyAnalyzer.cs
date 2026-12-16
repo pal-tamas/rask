@@ -37,7 +37,7 @@ public sealed class UniqueKeyAnalyzer : DiagnosticAnalyzer
     private static readonly DiagnosticDescriptor KeyRule = new(
         KeyId,
         "A unique or exclusive value's type arguments do not say its key",
-        "'{0}.{1}' is {2}: {3}",
+        "'{0}' is {1}: {2}",
         DiagnosticHelp.Category,
         DiagnosticSeverity.Error,
         isEnabledByDefault: true,
@@ -88,6 +88,7 @@ public sealed class UniqueKeyAnalyzer : DiagnosticAnalyzer
             }
 
             start.RegisterSymbolAction(AnalyzeProperty, SymbolKind.Property);
+            start.RegisterSymbolAction(AnalyzeRow, SymbolKind.NamedType);
             start.RegisterSyntaxNodeAction(AnalyzeCondition, SyntaxKind.ClassDeclaration, SyntaxKind.RecordDeclaration, SyntaxKind.RecordStructDeclaration, SyntaxKind.StructDeclaration);
         });
     }
@@ -112,17 +113,25 @@ public sealed class UniqueKeyAnalyzer : DiagnosticAnalyzer
 
         var location = property.Locations.FirstOrDefault() ?? Location.None;
         void Report(string what, string why) =>
-            context.ReportDiagnostic(Diagnostic.Create(KeyRule, location, entity.Name, property.Name, what, why));
+            context.ReportDiagnostic(Diagnostic.Create(KeyRule, location, entity.Name + "." + property.Name, what, why));
 
-        if (!UniqueShape.StoredAsOneColumn(use.Declared))
+        if (!UniqueShape.StoredAsColumns(use.Declared))
         {
             Report("unique over " + use.Declared.Name,
-                "a unique value is a value object of one value or a typed id, stored as one column");
+                "a unique value is a value object of one value or a typed id, stored as one column, or a value object of " +
+                "several such values (a number, a text, an enum, a Guid, a typed id, a moment), one column each");
         }
 
-        foreach (var argument in use.Scope)
+        if (use.Scope.IsEmpty && !UniqueShape.AcrossTenants(use.Declared) && AggregateShape.TenantOf(entity) is { } tenant)
         {
-            ReportPart(entity, argument, Report);
+            Report("unique over every tenant",
+                use.Declared.Name + " says Unique with no scope, on a row of a tenant — say Unique<" + tenant.Name +
+                "> for one tenant's rows, or UniqueAcrossTenants when it is one for everyone");
+        }
+
+        foreach (var argument in use.Scope.Distinct<ITypeSymbol>(SymbolEqualityComparer.Default))
+        {
+            ReportPart(entity, argument, Report, Written(use, argument));
         }
 
         if (use.When is { } over && !SymbolEqualityComparer.Default.Equals(over, entity))
@@ -137,7 +146,7 @@ public sealed class UniqueKeyAnalyzer : DiagnosticAnalyzer
     {
         var location = property.Locations.FirstOrDefault() ?? Location.None;
         void Report(string what, string why) =>
-            context.ReportDiagnostic(Diagnostic.Create(KeyRule, location, entity.Name, property.Name, what, why));
+            context.ReportDiagnostic(Diagnostic.Create(KeyRule, location, entity.Name + "." + property.Name, what, why));
 
         if (!ExclusiveShape.IsRange(use.Declared))
         {
@@ -150,7 +159,7 @@ public sealed class UniqueKeyAnalyzer : DiagnosticAnalyzer
             var part = ExclusiveShape.PartOf(entity, argument);
             if (part.Kind != UniquePartKind.Value)
             {
-                ReportPart(entity, argument, Report, "exclusive within ");
+                ReportPart(entity, argument, Report, within: "exclusive within ");
                 continue;
             }
 
@@ -170,7 +179,41 @@ public sealed class UniqueKeyAnalyzer : DiagnosticAnalyzer
         }
     }
 
-    private static void ReportPart(INamedTypeSymbol entity, ITypeSymbol argument, Action<string, string> report, string within = "unique within ")
+    // An entity saying Unique<…> of itself: one row per what the type arguments name — which name its key, and its When reads it.
+    private static void AnalyzeRow(SymbolAnalysisContext context)
+    {
+        var entity = (INamedTypeSymbol)context.Symbol;
+        if (entity.IsAbstract || UniqueShape.RowUseOf(entity) is not { } use)
+        {
+            return;
+        }
+
+        var location = entity.Locations.FirstOrDefault() ?? Location.None;
+        void Report(string what, string why) =>
+            context.ReportDiagnostic(Diagnostic.Create(KeyRule, location, entity.Name, what, why));
+
+        if (use.Scope.IsEmpty)
+        {
+            Report("unique within nothing",
+                "an entity says what it is one row per: Unique<Transaction>, the aggregates it refers to or its parent");
+        }
+
+        foreach (var argument in use.Scope.Distinct<ITypeSymbol>(SymbolEqualityComparer.Default))
+        {
+            ReportPart(entity, argument, Report, Written(use, argument));
+        }
+
+        if (use.When is { } over && !SymbolEqualityComparer.Default.Equals(over, entity))
+        {
+            context.ReportDiagnostic(Diagnostic.Create(HolderRule, location, entity.Name, "When", entity.Name, over.Name));
+        }
+    }
+
+    // How many times the type arguments name argument: an aggregate written as often as the row refers to it takes each reference in turn.
+    private static int Written(UniqueUse use, ITypeSymbol argument) =>
+        use.Scope.Count(a => SymbolEqualityComparer.Default.Equals(a, argument));
+
+    private static void ReportPart(INamedTypeSymbol entity, ITypeSymbol argument, Action<string, string> report, int written = 1, string within = "unique within ")
     {
         var part = UniqueShape.PartOf(entity, argument);
         if (part.Kind == UniquePartKind.Unknown)
@@ -190,11 +233,12 @@ public sealed class UniqueKeyAnalyzer : DiagnosticAnalyzer
             report(within + argument.Name,
                 entity.Name + " neither belongs to nor refers to " + argument.Name + " — give it a BelongsTo<" + argument.Name + ">");
         }
-        else if (keys.Count > 1)
+        else if (keys.Count != written)
         {
             report(within + argument.Name,
                 entity.Name + " refers to " + argument.Name + " " + keys.Count + " times (" + string.Join(", ", keys)
-                + "), so which one is the key is ambiguous");
+                + "), the type names it " + written + " times, so which one is the key is ambiguous — or name " + argument.Name + " " + keys.Count
+                + " times, each taking the next reference in the order the row declares them");
         }
     }
 

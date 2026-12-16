@@ -16,13 +16,23 @@ internal static partial class UniqueShape
         var value = type is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T } nullable
             ? nullable.TypeArguments[0]
             : type.WithNullableAnnotation(NullableAnnotation.NotAnnotated);
-        if (value is not INamedTypeSymbol named || MarkerOf(named) is not { } marker)
+        if (value is not INamedTypeSymbol named || AggregateShape.IsEntity(named) || MarkerOf(named) is not { } marker)
         {
             return null;
         }
 
         return new UniqueUse(named, [.. marker.TypeArguments], WhenOf(named));
     }
+
+    /// <summary>
+    ///     What makes the rows of <paramref name="entity" /> unique by themselves, or null: the entity saying
+    ///     <c>Unique&lt;…&gt;</c> of itself — one row per what its type arguments name (<c>GasRefundClaim : Entity&lt;…&gt;,
+    ///     Unique&lt;Transaction&gt;</c>), among the rows its <c>UniqueWhen&lt;TEntity&gt;.When</c> keeps.
+    /// </summary>
+    public static UniqueUse? RowUseOf(INamedTypeSymbol entity) =>
+        AggregateShape.IsEntity(entity) && MarkerOf(entity) is { } marker
+            ? new UniqueUse(entity, [.. marker.TypeArguments], WhenOf(entity))
+            : null;
 
     /// <summary>The <c>Unique</c> a value object says of itself — the generic one when it says one — or null.</summary>
     public static INamedTypeSymbol? MarkerOf(INamedTypeSymbol type)
@@ -53,6 +63,42 @@ internal static partial class UniqueShape
          !string.Equals(AggregateShape.DeclaredValueBaseOf(named), "Moment", StringComparison.Ordinal)) ||
         value.SpecialType != SpecialType.None || value.TypeKind == TypeKind.Enum ||
         (value.ContainingNamespace?.ToDisplayString() is "System" && value.IsValueType);
+
+    /// <summary>
+    ///     The members of a unique value that make its columns, in the order the value declares them: a value object of
+    ///     several values, each stored as one column (<c>record PumpRecorded(FuelingNumber Number, Mileage Mileage, …)</c>,
+    ///     a complex property) — or null for any other value, a one-column value among them.
+    /// </summary>
+    public static List<string>? MembersOf(ITypeSymbol value)
+    {
+        if (value is not INamedTypeSymbol named || !AggregateShape.IsValueObjectType(named) || AggregateShape.HoldsOneValue(named) ||
+            AggregateShape.IsDateRange(named) || AggregateShape.DeclaredValueBaseOf(named) is "Text" or "Number" or "Day" or "Moment")
+        {
+            return null;
+        }
+
+        var members = AggregateShape.StoredProperties(named).ToList();
+        return members.Count > 1 && members.All(static m => MemberIsOneColumn(m.Type))
+            ? [.. members.Select(static m => m.Name)]
+            : null;
+    }
+
+    // A member of a value object of several: one column — a moment among them, which is unique only beside the rest.
+    private static bool MemberIsOneColumn(ITypeSymbol type)
+    {
+        var held = type is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T } nullable
+            ? nullable.TypeArguments[0]
+            : type.WithNullableAnnotation(NullableAnnotation.NotAnnotated);
+        return StoredAsOneColumn(held) ||
+               (held is INamedTypeSymbol named && AggregateShape.IsValueObjectType(named) && AggregateShape.HoldsOneValue(named));
+    }
+
+    /// <summary>Whether a unique value of <paramref name="value" /> is stored as columns an index can name: one, or several members of one each.</summary>
+    public static bool StoredAsColumns(ITypeSymbol value) => StoredAsOneColumn(value) || MembersOf(value) is not null;
+
+    /// <summary>Whether <paramref name="value" /> says <c>UniqueAcrossTenants</c>: unique over every tenant's rows, on purpose.</summary>
+    public static bool AcrossTenants(INamedTypeSymbol value) =>
+        value.AllInterfaces.Any(static i => i is { Name: "UniqueAcrossTenants", Arity: 0 } && IsRaskValues(i));
 
     /// <summary>What a type argument after the value means for the key.</summary>
     public static UniquePart PartOf(INamedTypeSymbol entity, ITypeSymbol argument)

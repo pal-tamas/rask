@@ -30,6 +30,9 @@ public sealed class BuilderUniqueAnalyzer : DiagnosticAnalyzer
     /// <summary>The property bag key naming the value object the quick-fix marks.</summary>
     public const string PropertyKey = "UniqueValue";
 
+    /// <summary>The property bag key holding the marker the quick-fix adds: <c>Unique&lt;Tenant&gt;</c>, <c>UniqueAcrossTenants</c>, <c>Unique</c>.</summary>
+    public const string MarkerKey = "UniqueMarker";
+
     /// <summary>The property bag key naming the tenant type the quick-fix adds, when the index is over the tenant too.</summary>
     public const string TenantKey = "UniqueTenant";
 
@@ -76,18 +79,29 @@ public sealed class BuilderUniqueAnalyzer : DiagnosticAnalyzer
         }
 
         var columns = Columns(argument);
+
+        // Two unique indexes sharing a value column: no value object can say both (one column is held by one property), so
+        // the builder's lines stand.
+        if (columns is not null && SharesAValueColumn(entity, call, columns))
+        {
+            return;
+        }
+
         var properties = ImmutableDictionary<string, string?>.Empty;
         var named = columns is null ? "its columns" : string.Join(", ", columns);
-        var suggestion = "hold the value in a value object that says Unique instead";
+        var suggestion = Suggestion(entity, columns);
         var additional = new List<Location>();
         var own = columns?.Where(static c => !string.Equals(c, AggregateShape.TenantColumn, StringComparison.Ordinal)).ToList();
         if (own is { Count: 1 } && own[0] is var single &&
             entity.GetMembers(single).OfType<IPropertySymbol>().FirstOrDefault() is { IsStatic: false } property && Whole(call))
         {
             var tenant = columns!.Contains(AggregateShape.TenantColumn) ? AggregateShape.TenantOf(entity) : null;
-            var marker = tenant is null ? "Unique" : "Unique<" + tenant.Name + ">";
+            var marker = tenant is not null ? "Unique<" + tenant.Name + ">"
+                : AggregateShape.TenantOf(entity) is not null ? "UniqueAcrossTenants"
+                : "Unique";
             if (Fixable(property) is { } value)
             {
+                properties = properties.Add(MarkerKey, marker);
                 suggestion = "say " + marker + " on " + value.Name + " instead";
                 properties = properties.Add(PropertyKey, value.Name);
                 additional.Add(value.Locations.First(static l => l.IsInSource));
@@ -104,6 +118,72 @@ public sealed class BuilderUniqueAnalyzer : DiagnosticAnalyzer
         }
 
         context.ReportDiagnostic(Diagnostic.Create(Rule, index.Syntax.GetLocation(), additional, properties, named, entity.Name, suggestion));
+    }
+
+    // What to write instead: the entity saying Unique<…> of itself for an index over its references and parent alone, a value
+    // object of several members for one over several values, else one value object.
+    private static string Suggestion(INamedTypeSymbol entity, List<string>? columns)
+    {
+        var own = columns?.Where(static c => !string.Equals(c, AggregateShape.TenantColumn, StringComparison.Ordinal)).ToList();
+        if (own is not { Count: > 0 })
+        {
+            return "hold the value in a value object that says Unique instead";
+        }
+
+        var references = own.Select(c => ReferencedBy(entity, c)).ToList();
+        if (references.TrueForAll(static r => r is not null))
+        {
+            return "say Unique<" + string.Join(", ", references.Select(static r => r!.Name)) + "> on " + entity.Name +
+                   " instead: one row per what it names";
+        }
+
+        return own.Count - references.Count(static r => r is not null) > 1
+            ? "hold " + string.Join(", ", own.Where((_, i) => references[i] is null)) +
+              " in one value object of several members that says Unique<…> instead"
+            : "hold the value in a value object that says Unique instead";
+    }
+
+    // The aggregate a column names: a BelongsTo, a property named for it (ProviderId), or the parent holding the entity.
+    private static INamedTypeSymbol? ReferencedBy(INamedTypeSymbol entity, string column)
+    {
+        if (entity.GetMembers(column).OfType<IPropertySymbol>().FirstOrDefault() is { } property &&
+            BelongsToShape.TargetOf(property.Type) is INamedTypeSymbol target)
+        {
+            return target;
+        }
+
+        return column.EndsWith("Id", StringComparison.Ordinal) && column.Length > 2
+            ? entity.ContainingNamespace?.GetTypeMembers(column.Substring(0, column.Length - 2)).FirstOrDefault(AggregateShape.IsEntity)
+            : null;
+    }
+
+    // Whether another unique index of the same Configure names one of this index's value columns too.
+    private static bool SharesAValueColumn(INamedTypeSymbol entity, IInvocationOperation call, List<string> columns)
+    {
+        IOperation root = call;
+        while (root.Parent is { } parent)
+        {
+            root = parent;
+        }
+
+        var values = columns.Where(c => !string.Equals(c, AggregateShape.TenantColumn, StringComparison.Ordinal) && ReferencedBy(entity, c) is null)
+            .ToList();
+        foreach (var other in root.Descendants().OfType<IInvocationOperation>())
+        {
+            if (ReferenceEquals(other, call) || !string.Equals(other.TargetMethod.Name, "IsUnique", StringComparison.Ordinal) ||
+                Unwrapped(Receiver(other)) is not IInvocationOperation { TargetMethod.Name: "HasIndex" } index ||
+                Argument(index, 0) is not { } argument || Columns(argument) is not { } theirs)
+            {
+                continue;
+            }
+
+            if (theirs.Exists(values.Contains))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     // The value object of the app's the property holds, when the quick-fix can mark it: one value, in source, not unique yet.

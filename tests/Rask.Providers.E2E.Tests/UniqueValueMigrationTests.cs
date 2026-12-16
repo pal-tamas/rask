@@ -32,9 +32,9 @@ public sealed class FerryAfterContext(DbContextOptions<FerryAfterContext> option
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         var ferry = FerryTables.Map(modelBuilder, Database.IsSqlite());
-        UniqueIndexes.Declare(ferry, nameof(Ferry.Name), display: null, tenant: true, by: [], rows: null, condition: null);
-        UniqueIndexes.Declare(ferry, nameof(Ferry.Callsign), display: null, tenant: true, by: [], rows: null, condition: null);
-        UniqueIndexes.Declare(ferry, nameof(Ferry.Slip), display: null, tenant: true, by: [], rows: SailingSlip.When, condition: "SailingSlip.When");
+        UniqueIndexes.Declare(ferry, nameof(Ferry.Name), display: null, members: [], within: [typeof(ITenant)], rows: null, condition: null);
+        UniqueIndexes.Declare(ferry, nameof(Ferry.Callsign), display: null, members: [], within: [typeof(ITenant)], rows: null, condition: null);
+        UniqueIndexes.Declare(ferry, nameof(Ferry.Slip), display: null, members: [], within: [typeof(ITenant)], rows: SailingSlip.When, condition: "SailingSlip.When");
         modelBuilder.ApplyRaskConventions(this);
         UniqueIndexes.Apply(modelBuilder);
     }

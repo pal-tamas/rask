@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Composition;
 using System.Linq;
@@ -8,6 +9,8 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CodeActions;
 using Microsoft.CodeAnalysis.CodeFixes;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+using Microsoft.CodeAnalysis.Editing;
+using Microsoft.CodeAnalysis.Text;
 using static Microsoft.CodeAnalysis.CSharp.SyntaxFactory;
 
 namespace Rask.Generators.CodeFixes;
@@ -24,79 +27,113 @@ public sealed class BuilderUniqueCodeFixProvider : CodeFixProvider
 {
     // Mirror BuilderUniqueAnalyzer's keys in Rask.Batteries.Generators, which this assembly cannot reference.
     private const string PropertyKey = "UniqueValue";
-    private const string TenantKey = "UniqueTenant";
+    private const string MarkerKey = "UniqueMarker";
     private const string ValuesNamespace = "Rask.Values";
+    private const string EquivalenceKey = "RASK325_Unique";
 
     public override ImmutableArray<string> FixableDiagnosticIds { get; } = ["RASK325"];
 
-    public override FixAllProvider? GetFixAllProvider() => null;
+    // Fix All in a document, a project or the solution — what `dotnet format` applies in bulk: every line goes, every value
+    // object is marked once, each file gets its `using Rask.Values;` once.
+    public override FixAllProvider GetFixAllProvider() => FixAll.Instance;
 
     public override Task RegisterCodeFixesAsync(CodeFixContext context)
     {
         var diagnostic = context.Diagnostics[0];
-        if (!diagnostic.Properties.ContainsKey(PropertyKey) || diagnostic.AdditionalLocations.Count == 0)
+        if (!Fixable(diagnostic))
         {
             return Task.CompletedTask;
         }
 
-        diagnostic.Properties.TryGetValue(TenantKey, out var tenant);
         diagnostic.Properties.TryGetValue(PropertyKey, out var value);
-        var title = "Say " + (tenant is null ? "Unique" : "Unique<" + tenant + ">") + " on " + value;
+        var title = "Say " + diagnostic.Properties[MarkerKey] + " on " + value;
         context.RegisterCodeFix(
-            CodeAction.Create(title, token => FixAsync(context.Document, diagnostic, tenant, token), "RASK325_Unique"),
+            CodeAction.Create(title, token => FixAsync(context.Document.Project.Solution, [diagnostic], token), EquivalenceKey),
             diagnostic);
         return Task.CompletedTask;
     }
 
-    private static async Task<Solution> FixAsync(Document document, Diagnostic diagnostic, string? tenant, CancellationToken token)
+    private static bool Fixable(Diagnostic diagnostic) =>
+        diagnostic.Properties.ContainsKey(PropertyKey) && diagnostic.Properties.TryGetValue(MarkerKey, out var marker) && marker is { Length: > 0 } &&
+        diagnostic.AdditionalLocations.Count > 0 && diagnostic.Location.SourceTree is not null && diagnostic.AdditionalLocations[0].SourceTree is not null;
+
+    // Every diagnostic's line removed and its value object marked, each document edited once from its own original tree.
+    private static async Task<Solution> FixAsync(Solution solution, IReadOnlyList<Diagnostic> diagnostics, CancellationToken token)
     {
-        var solution = document.Project.Solution;
-        var original = solution;
-        var propertyTree = diagnostic.AdditionalLocations[0].SourceTree;
-        if (propertyTree is null || solution.GetDocument(propertyTree) is not { } propertyDocument)
+        var lines = new Dictionary<DocumentId, List<TextSpan>>();
+        var marks = new Dictionary<DocumentId, Dictionary<TextSpan, string>>();
+        foreach (var diagnostic in diagnostics.Where(Fixable))
         {
-            return solution;
+            if (solution.GetDocument(diagnostic.Location.SourceTree) is not { } lineDocument ||
+                solution.GetDocument(diagnostic.AdditionalLocations[0].SourceTree) is not { } valueDocument)
+            {
+                continue;
+            }
+
+            Add(lines, lineDocument.Id, diagnostic.Location.SourceSpan);
+            if (!marks.TryGetValue(valueDocument.Id, out var marked))
+            {
+                marks[valueDocument.Id] = marked = new Dictionary<TextSpan, string>();
+            }
+
+            marked[diagnostic.AdditionalLocations[0].SourceSpan] = diagnostic.Properties[MarkerKey]!;
         }
 
-        // The value object is marked before the line goes, so it is found again wherever the removal moved it.
-        var mark = new SyntaxAnnotation();
-        var propertyRoot = await propertyDocument.GetSyntaxRootAsync(token).ConfigureAwait(false);
-        if (propertyRoot?.FindNode(diagnostic.AdditionalLocations[0].SourceSpan, getInnermostNodeForTie: true)
-                .FirstAncestorOrSelf<TypeDeclarationSyntax>() is not { } marked)
+        var changed = solution;
+        foreach (var id in lines.Keys.Union(marks.Keys))
         {
-            return solution;
+            var editor = await DocumentEditor.CreateAsync(solution.GetDocument(id)!, token).ConfigureAwait(false);
+            var root = editor.OriginalRoot;
+            foreach (var line in (lines.TryGetValue(id, out var spans) ? spans : []).Select(span => Line(root.FindNode(span, getInnermostNodeForTie: true)))
+                         .OfType<SyntaxNode>().Distinct())
+            {
+                editor.RemoveNode(line, SyntaxRemoveOptions.KeepNoTrivia);
+            }
+
+            var anyMarked = false;
+            foreach (var (span, marker) in marks.TryGetValue(id, out var marked) ? marked : new Dictionary<TextSpan, string>())
+            {
+                if (root.FindNode(span, getInnermostNodeForTie: true).FirstAncestorOrSelf<TypeDeclarationSyntax>() is { } declaration)
+                {
+                    editor.ReplaceNode(declaration, (current, _) => Marked((TypeDeclarationSyntax)current, ParseTypeName(marker)));
+                    anyMarked = true;
+                }
+            }
+
+            if (editor.GetChangedRoot() is not CompilationUnitSyntax unit)
+            {
+                continue;
+            }
+
+            if (anyMarked && !unit.Usings.Any(static u => string.Equals(u.Name?.ToString(), ValuesNamespace, StringComparison.Ordinal)) && !InValues(unit))
+            {
+                unit = unit.AddUsings(UsingDirective(ParseName(ValuesNamespace)).WithTrailingTrivia(ElasticCarriageReturnLineFeed));
+            }
+
+            changed = changed.WithDocumentSyntaxRoot(id, unit);
         }
 
-        solution = solution.WithDocumentSyntaxRoot(propertyDocument.Id, propertyRoot.ReplaceNode(marked, marked.WithAdditionalAnnotations(mark)));
-        document = solution.GetDocument(document.Id)!;
-        var root = await document.GetSyntaxRootAsync(token).ConfigureAwait(false);
-        if (root?.FindNode(diagnostic.Location.SourceSpan, getInnermostNodeForTie: true) is not { } call || Line(call) is not { } line)
+        return changed;
+    }
+
+    private static void Add(Dictionary<DocumentId, List<TextSpan>> lines, DocumentId id, TextSpan span)
+    {
+        if (!lines.TryGetValue(id, out var spans))
         {
-            return original;
+            lines[id] = spans = [];
         }
 
-        solution = solution.WithDocumentSyntaxRoot(document.Id, root.RemoveNode(line, SyntaxRemoveOptions.KeepNoTrivia)!);
-        var unit = (CompilationUnitSyntax?)await solution.GetDocument(propertyDocument.Id)!.GetSyntaxRootAsync(token).ConfigureAwait(false);
-        if (unit?.GetAnnotatedNodes(mark).OfType<TypeDeclarationSyntax>().FirstOrDefault() is not { } declaration)
-        {
-            return original;
-        }
-
-        TypeSyntax marker = tenant is null
-            ? IdentifierName("Unique")
-            : GenericName(Identifier("Unique")).WithTypeArgumentList(TypeArgumentList(SingletonSeparatedList(ParseTypeName(tenant))));
-        var fixedUnit = unit.ReplaceNode(declaration, Marked(declaration, marker));
-        if (!fixedUnit.Usings.Any(static u => string.Equals(u.Name?.ToString(), ValuesNamespace, StringComparison.Ordinal)) && !InValues(fixedUnit))
-        {
-            fixedUnit = fixedUnit.AddUsings(UsingDirective(ParseName(ValuesNamespace)).WithTrailingTrivia(ElasticCarriageReturnLineFeed));
-        }
-
-        return solution.WithDocumentSyntaxRoot(propertyDocument.Id, fixedUnit);
+        spans.Add(span);
     }
 
     // The declaration with the marker last among its bases: `: Text(Value), Unique<Tenant>`, the line's end kept after it.
     private static TypeDeclarationSyntax Marked(TypeDeclarationSyntax declaration, TypeSyntax marker)
     {
+        if (declaration.BaseList?.Types.Any(t => string.Equals(t.Type.ToString(), marker.ToString(), StringComparison.Ordinal)) == true)
+        {
+            return declaration;
+        }
+
         if (declaration.BaseList is not { Types.Count: > 0 } bases)
         {
             return (TypeDeclarationSyntax)declaration.AddBaseListTypes(SimpleBaseType(marker));
@@ -127,4 +164,36 @@ public sealed class BuilderUniqueCodeFixProvider : CodeFixProvider
 
     private static bool InValues(CompilationUnitSyntax unit) =>
         unit.Members.OfType<BaseNamespaceDeclarationSyntax>().Any(static n => n.Name.ToString().StartsWith("Rask.Values", StringComparison.Ordinal));
+
+    // Fix All: the diagnostics of the scope — a document, a project, the solution — fixed in one pass.
+    private sealed class FixAll : FixAllProvider
+    {
+        public static readonly FixAll Instance = new();
+
+        public override IEnumerable<FixAllScope> GetSupportedFixAllScopes() => [FixAllScope.Document, FixAllScope.Project, FixAllScope.Solution];
+
+        public override async Task<CodeAction?> GetFixAsync(FixAllContext fixAllContext)
+        {
+            var diagnostics = new List<Diagnostic>();
+            foreach (var project in Projects(fixAllContext))
+            {
+                if (fixAllContext.Scope == FixAllScope.Document && fixAllContext.Document is { } document)
+                {
+                    diagnostics.AddRange(await fixAllContext.GetDocumentDiagnosticsAsync(document).ConfigureAwait(false));
+                    continue;
+                }
+
+                diagnostics.AddRange(await fixAllContext.GetAllDiagnosticsAsync(project).ConfigureAwait(false));
+            }
+
+            var solution = fixAllContext.Solution;
+            return diagnostics.Count == 0
+                ? null
+                : CodeAction.Create("Say Unique on every value object", token => FixAsync(solution, diagnostics, token), EquivalenceKey);
+        }
+
+        private static IEnumerable<Project> Projects(FixAllContext context) => context.Scope == FixAllScope.Solution
+            ? context.Solution.Projects
+            : [context.Project];
+    }
 }

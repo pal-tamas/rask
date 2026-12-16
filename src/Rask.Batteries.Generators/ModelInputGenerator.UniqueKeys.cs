@@ -89,7 +89,8 @@ public sealed partial class ModelInputGenerator
     {
         foreach (var property in GeneratedModelShape.Properties(symbol).Where(static p => !p.IsStatic && !p.IsIndexer))
         {
-            if (UniqueShape.UseOf(property.Type) is not { } use ||
+            // A value object of several members is no key a lookup takes: its columns are found by the index alone.
+            if (UniqueShape.UseOf(property.Type) is not { } use || UniqueShape.MembersOf(use.Declared) is not null ||
                 (use.When is { } over && !SymbolEqualityComparer.Default.Equals(over, symbol)))
             {
                 continue;

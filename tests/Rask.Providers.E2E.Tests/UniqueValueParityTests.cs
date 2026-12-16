@@ -72,9 +72,9 @@ public sealed class FerryDbContext(DbContextOptions<FerryDbContext> options) : D
             ValueObjectColumn.Map<FerryName, string>(b.Property(f => f.Name), v => v.Value, new ValueFacets(MaxLength: 40));
             ValueObjectColumn.Map<FerryCallsign, string>(b.Property(f => f.Callsign), v => v.Value, new ValueFacets(MaxLength: 40));
             ValueObjectColumn.Map(b.Property(f => f.Slip), (SailingSlip v) => v.Value);
-            UniqueIndexes.Declare(b, nameof(Ferry.Name), display: null, tenant: true, by: [], rows: null, condition: null);
-            UniqueIndexes.Declare(b, nameof(Ferry.Callsign), display: null, tenant: true, by: [], rows: null, condition: null);
-            UniqueIndexes.Declare(b, nameof(Ferry.Slip), display: null, tenant: true, by: [], rows: SailingSlip.When, condition: "SailingSlip.When");
+            UniqueIndexes.Declare(b, nameof(Ferry.Name), display: null, members: [], within: [typeof(ITenant)], rows: null, condition: null);
+            UniqueIndexes.Declare(b, nameof(Ferry.Callsign), display: null, members: [], within: [typeof(ITenant)], rows: null, condition: null);
+            UniqueIndexes.Declare(b, nameof(Ferry.Slip), display: null, members: [], within: [typeof(ITenant)], rows: SailingSlip.When, condition: "SailingSlip.When");
         });
         modelBuilder.ApplyRaskConventions(this);
         UniqueIndexes.Apply(modelBuilder);

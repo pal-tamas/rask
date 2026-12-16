@@ -5,8 +5,8 @@ namespace Rask.Generators.Tests;
 /// <summary>
 ///     The builder's <c>NoOverlap(…)</c> is gone, so the old call is the compiler's CS1061; the fix makes the range say
 ///     <c>Exclusive&lt;…&gt;</c> of itself — its key's types as the type arguments, the tenant last for
-///     <c>WithinRootTenant()</c> (a child's its root's) — and the line goes. A filter, the two-ends overload or a key the
-///     type cannot say gets no fix.
+///     <c>WithinRootTenant()</c> (a child's its root's) — and the line goes. The two-ends overload gets a range of its own,
+///     held in the two columns as Configure names them. A filter, or a key the type cannot say, gets no fix.
 /// </summary>
 public sealed class NoOverlapCodeFixTests
 {
@@ -159,5 +159,74 @@ public sealed class NoOverlapCodeFixTests
     public async Task A_filter_or_a_key_its_type_cannot_say_is_left_to_the_hand(string configure)
     {
         Assert.False(await Offered(configure));
+    }
+
+    private static string Booking(string configure) => $$"""
+        using System;
+        using Microsoft.EntityFrameworkCore;
+        using Microsoft.EntityFrameworkCore.Metadata.Builders;
+        using Rask.Data;
+        namespace Fuel;
+        public sealed class Room : Aggregate<Guid>
+        {
+            private Room() { }
+        }
+        public sealed class Booking : Aggregate<Guid>
+        {
+            private Booking() { }
+            public BelongsTo<Room> Room { get; private set; }
+            public DateTime StartsAt { get; private set; }
+            public DateTime? EndsAt { get; private set; }
+            public string Note { get; private set; } = "";
+            public static void Configure(EntityTypeBuilder<Booking> b)
+            {
+                {{configure}}
+                b.Property(x => x.Note).HasMaxLength(9);
+            }
+        }
+        """;
+
+    [Fact]
+    public async Task The_two_ends_overload_becomes_a_range_held_in_the_two_columns_as_they_are_named()
+    {
+        var fixed_ = await CodeFixHarness.ApplyCompilerFixAsync(new NoOverlapCodeFixProvider(), "CS1061", Booking("""
+            b.Property(x => x.StartsAt).HasColumnName("starts_at");
+            b.Property(x => x.EndsAt).HasColumnName("ends_at").HasPrecision(3);
+            b.NoOverlap(x => x.Room, x => x.StartsAt, x => x.EndsAt, "Booked then.");
+            """), Assemblies);
+
+        Assert.Contains("public sealed partial record BookingPeriod(DateTime StartsAt, DateTime? EndsAt) : Range(StartsAt, EndsAt), Exclusive<Room>;", fixed_, StringComparison.Ordinal);
+        Assert.Contains("public BookingPeriod Period { get; private set; } = null!;", fixed_, StringComparison.Ordinal);
+        Assert.Contains("public DateTime StartsAt => Period.StartsAt;", fixed_, StringComparison.Ordinal);
+        Assert.Contains("public DateTime? EndsAt => Period.EndsAt;", fixed_, StringComparison.Ordinal);
+        Assert.Contains("b.ComplexProperty(x => x.Period, r =>", fixed_, StringComparison.Ordinal);
+        Assert.Contains("r.Property(p => p.StartsAt).HasColumnName(\"starts_at\");", fixed_, StringComparison.Ordinal);
+        Assert.Contains("r.Property(p => p.EndsAt).HasColumnName(\"ends_at\").HasPrecision(3);", fixed_, StringComparison.Ordinal);
+        Assert.DoesNotContain("NoOverlap", fixed_, StringComparison.Ordinal);
+        Assert.DoesNotContain("b.Property(x => x.StartsAt)", fixed_, StringComparison.Ordinal);
+        Assert.Contains("b.Property(x => x.Note).HasMaxLength(9);", fixed_, StringComparison.Ordinal);
+        Assert.Matches(@"using\s+Rask\.Values;", fixed_);
+    }
+
+    [Fact]
+    public async Task The_two_ends_overload_with_no_sentence_and_the_tenant_within_is_carried_the_same()
+    {
+        var fixed_ = await CodeFixHarness.ApplyCompilerFixAsync(new NoOverlapCodeFixProvider(), "CS1061", Booking("""
+            b.Property(x => x.StartsAt).HasColumnName("startsAt");
+            b.Property(x => x.EndsAt).HasColumnName("endsAt");
+            b.NoOverlap(x => x.Room, x => x.StartsAt, x => x.EndsAt).AcrossTenants("rooms are shared");
+            """), Assemblies);
+
+        Assert.Contains("Range(StartsAt, EndsAt), Exclusive<Room>;", fixed_, StringComparison.Ordinal);
+        Assert.DoesNotContain("AcrossTenants", fixed_, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task The_two_ends_overload_over_columns_the_naming_rule_names_is_left_to_the_hand()
+    {
+        var offered = await CodeFixHarness.IsCompilerFixOfferedAsync(
+            new NoOverlapCodeFixProvider(), "CS1061", Booking("b.NoOverlap(x => x.Room, x => x.StartsAt, x => x.EndsAt, \"Booked then.\");"), Assemblies);
+
+        Assert.False(offered);
     }
 }

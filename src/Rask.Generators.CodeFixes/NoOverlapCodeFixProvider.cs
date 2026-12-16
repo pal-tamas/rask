@@ -25,12 +25,14 @@ namespace Rask.Generators.CodeFixes;
 ///     holds by a type of their own — a <c>BelongsTo&lt;X&gt;</c> (<c>X</c>), the tenant column (the tenant the row's
 ///     <c>IBelongsTo&lt;T&gt;</c> names), or a value no other property of the row holds — with at most
 ///     <c>.WithinRootTenant()</c> (the tenant last: the row's own, or on a child its root's) or <c>.AcrossTenants("…")</c>
-///     after it. A <c>.Where(…)</c>, the two-ends overload, or a key the type cannot say is left to the hand: the rule's
-///     meaning would change. Fix all carries every rule of the scope it can, one after another.
+///     after it. The two-ends overload, <c>NoOverlap(key, x =&gt; x.StartsAt, x =&gt; x.EndsAt, …)</c>, gets a range written
+///     for it over the two columns as the entity's Configure names them (<c>PlanEnds</c>). A <c>.Where(…)</c>, or a key the
+///     type cannot say, is left to the hand: the rule's meaning would change. Fix all carries every rule of the scope it
+///     can, one after another.
 /// </remarks>
 [ExportCodeFixProvider(LanguageNames.CSharp, Name = nameof(NoOverlapCodeFixProvider))]
 [Shared]
-public sealed class NoOverlapCodeFixProvider : CodeFixProvider
+public sealed partial class NoOverlapCodeFixProvider : CodeFixProvider
 {
     private const string Method = "NoOverlap";
     private const string ValuesNamespace = "Rask.Values";
@@ -47,8 +49,21 @@ public sealed class NoOverlapCodeFixProvider : CodeFixProvider
         var diagnostic = context.Diagnostics[0];
         if (root?.FindNode(diagnostic.Location.SourceSpan, getInnermostNodeForTie: true)
                 .FirstAncestorOrSelf<MemberAccessExpressionSyntax>() is not { Name.Identifier.ValueText: Method, Parent: InvocationExpressionSyntax call } access ||
-            model is null || Plan(access, call, model, context.CancellationToken) is not { } plan)
+            model is null)
         {
+            return;
+        }
+
+        if (Plan(access, call, model, context.CancellationToken) is not { } plan)
+        {
+            if (PlanEnds(access, call, model, context.CancellationToken) is { } ends)
+            {
+                context.RegisterCodeFix(
+                    CodeAction.Create("Hold " + ends.Start.Name + " and " + ends.End.Name + " as " + ends.RangeType + ", saying " + ends.Marker,
+                        ct => FixEndsAsync(context.Document, call, ends, ct), EquivalenceKey),
+                    diagnostic);
+            }
+
             return;
         }
 
@@ -72,6 +87,12 @@ public sealed class NoOverlapCodeFixProvider : CodeFixProvider
             return null;
         }
 
+        return MarkerOf(entity, keys, steps, model) is { } marker ? new FixPlan(range, marker) : null;
+    }
+
+    // `Exclusive<…>` of the key's types — the tenant last for WithinRootTenant() — or null for a key the type cannot say.
+    private static string? MarkerOf(INamedTypeSymbol entity, List<string> keys, List<string> steps, SemanticModel model)
+    {
         var scope = new List<string>();
         foreach (var key in keys)
         {
@@ -94,8 +115,7 @@ public sealed class NoOverlapCodeFixProvider : CodeFixProvider
         }
 
         scope = [.. scope.Distinct(StringComparer.Ordinal)];
-        var marker = scope.Count == 0 ? "Exclusive" : "Exclusive<" + string.Join(", ", scope) + ">";
-        return new FixPlan(range, marker);
+        return scope.Count == 0 ? "Exclusive" : "Exclusive<" + string.Join(", ", scope) + ">";
     }
 
     // The steps after `NoOverlap(…)`, when each is one the fix can carry: none, WithinRootTenant(), AcrossTenants("…").

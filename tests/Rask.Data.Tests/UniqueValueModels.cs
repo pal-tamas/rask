@@ -17,7 +17,7 @@ public sealed partial record RiderNickname(string Value) : Text(Value, MaxLength
 public sealed partial record RiderBadge(string Value) : Text(Value, MaxLength: 40), Unique<GuidShop>;
 
 /// <summary>A rider's licence: unique across every tenant.</summary>
-public sealed partial record RiderLicence(string Value) : Text(Value, MaxLength: 40), Unique;
+public sealed partial record RiderLicence(string Value) : Text(Value, MaxLength: 40), UniqueAcrossTenants;
 
 /// <summary>
 ///     A tenant's rider: its name unique within the tenant, its badge (optional) within the tenant, its licence (optional)
@@ -149,7 +149,7 @@ public sealed partial record OpenBaleSeal(string Value) : Text(Value, MaxLength:
 }
 
 /// <summary>A wagon's plate: unique across every tenant.</summary>
-public sealed partial record WagonPlate(string Value) : Text(Value, MaxLength: 16), Unique;
+public sealed partial record WagonPlate(string Value) : Text(Value, MaxLength: 16), UniqueAcrossTenants;
 
 /// <summary>Whether a bale is still open.</summary>
 public enum BaleState
