@@ -29,7 +29,7 @@ public class RenamedApiCodeFixTests
         """;
 
     [Fact]
-    public async Task The_static_dispatcher_is_Events_now()
+    public async Task The_static_dispatcher_takes_the_name_of_the_events()
     {
         var fixedSource = await CodeFixHarness.ApplyCompilerFixAsync(new RenamedApiCodeFixProvider(), "CS0103", Events);
 
@@ -49,7 +49,7 @@ public class RenamedApiCodeFixTests
     }
 
     [Fact]
-    public async Task AddRaskCqrs_is_AddRaskEvents_now()
+    public async Task The_old_registration_call_takes_the_name_of_the_events()
     {
         var fixedSource = await CodeFixHarness.ApplyCompilerFixAsync(new RenamedApiCodeFixProvider(), "CS1061", Events);
 
