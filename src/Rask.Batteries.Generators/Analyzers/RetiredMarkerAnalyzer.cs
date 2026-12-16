@@ -36,6 +36,9 @@ public sealed class RetiredMarkerAnalyzer : DiagnosticAnalyzer
     internal const string Updatable = "IUpdatable";
     internal const string Deletable = "IDeletable";
     internal const string SoftDeletes = "ISoftDeletes";
+    internal const string BelongsTo = "IBelongsTo";
+    internal const string Tenant = "ITenant";
+    internal const string User = "IUser";
 
     /// <summary>A private factory, which is no entry any more (CrudNamesAnalyzer reports it under this id).</summary>
     internal const string PrivateFactory = "PrivateFactory";
@@ -46,7 +49,7 @@ public sealed class RetiredMarkerAnalyzer : DiagnosticAnalyzer
     // CrudNamesAnalyzer finds.
     internal static readonly DiagnosticDescriptor Rask351 = new(
         Id,
-        "A retired write marker or factory",
+        "A retired marker or factory",
         "'{0}' says '{1}': {2}",
         DiagnosticHelp.Category,
         DiagnosticSeverity.Error,
@@ -56,7 +59,9 @@ public sealed class RetiredMarkerAnalyzer : DiagnosticAnalyzer
                      + "base.Delete();' — gets X.Delete(id) and an editor's Delete, each of which calls that Delete() first. "
                      + "ISoftDeletes is retired too: archiving replaces soft delete — a row that must be kept declares "
                      + "'public Moment? ArchivedAt { get; }' and opens Archive() and Restore(). A private static factory "
-                     + "is no entry any more: the public opener is, under the same name and parameters.",
+                     + "is no entry any more: the public opener is, under the same name and parameters. The last markers are "
+                     + "retired too: IBelongsTo<Tenant> becomes 'public BelongsTo<Tenant> Tenant { get; }', ITenant the base "
+                     + "TenantAggregate<TKey>, IUser the base UserAggregate<TKey>.",
         helpLinkUri: DiagnosticHelp.Link(Id));
 
     /// <inheritdoc />
@@ -89,6 +94,12 @@ public sealed class RetiredMarkerAnalyzer : DiagnosticAnalyzer
             return;
         }
 
+        // Rask's own bases say the markers for the app: TenantAggregate, UserAggregate, AccountAggregate.
+        if (type.ContainingNamespace?.ToDisplayString() is RaskData or "Rask.Auth")
+        {
+            return;
+        }
+
         var bound = context.SemanticModel.GetTypeInfo(baseType.Type, context.CancellationToken).Type;
         var why = name switch
         {
@@ -99,6 +110,14 @@ public sealed class RetiredMarkerAnalyzer : DiagnosticAnalyzer
             SoftDeletes when Retired(bound) =>
                 "ISoftDeletes is retired — archiving replaces soft delete: declare 'public Moment? ArchivedAt { get; }' and "
                 + "open 'Archive()' and 'Restore()'",
+            BelongsTo when baseType.Type is GenericNameSyntax or QualifiedNameSyntax { Right: GenericNameSyntax } && Retired(bound) =>
+                "IBelongsTo is retired — a row declares its tenant: 'public BelongsTo<Tenant> Tenant { get; }', which Rask "
+                + "writes ('BelongsTo<Tenant>?' when a row may belong to none)",
+            Tenant when Retired(bound) =>
+                "ITenant is retired — the tenant derives from 'TenantAggregate<TKey>' instead of 'Aggregate<TKey>'",
+            User when Retired(bound) =>
+                "IUser is retired — the user derives from 'UserAggregate<TKey>' instead of 'Aggregate<TKey>', and declares "
+                + "'public BelongsTo<Tenant>? Tenant { get; }' when the app has tenants",
             _ => null,
         };
 
@@ -120,6 +139,7 @@ public sealed class RetiredMarkerAnalyzer : DiagnosticAnalyzer
     private static string? NameOf(TypeSyntax type) => type switch
     {
         IdentifierNameSyntax identifier => identifier.Identifier.ValueText,
+        GenericNameSyntax generic => generic.Identifier.ValueText,
         QualifiedNameSyntax qualified => qualified.Right.Identifier.ValueText,
         AliasQualifiedNameSyntax alias => alias.Name.Identifier.ValueText,
         _ => null,

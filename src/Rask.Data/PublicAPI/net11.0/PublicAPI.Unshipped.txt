@@ -765,3 +765,7 @@ Rask.Data.ExclusiveRanges
 static Rask.Data.ExclusiveRanges.Declare(Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder! entity, string! range, bool tenant, System.Type![]! by, string![]! values, System.Linq.Expressions.LambdaExpression? rows, string? condition) -> Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder!
 Rask.Data.TitleAttribute
 Rask.Data.TitleAttribute.TitleAttribute() -> void
+Rask.Data.TenantAggregate<TKey>
+Rask.Data.TenantAggregate<TKey>.TenantAggregate() -> void
+Rask.Data.UserAggregate<TKey>
+Rask.Data.UserAggregate<TKey>.UserAggregate() -> void

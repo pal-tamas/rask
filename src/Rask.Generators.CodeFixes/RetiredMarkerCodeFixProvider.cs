@@ -39,12 +39,20 @@ public sealed class RetiredMarkerCodeFixProvider : RaskCodeFixProvider<CSharpSyn
     private const string Updatable = "IUpdatable";
     private const string Deletable = "IDeletable";
     private const string SoftDeletes = "ISoftDeletes";
+    private const string BelongsTo = "IBelongsTo";
+    private const string Tenant = "ITenant";
+    private const string User = "IUser";
+    private const string TenantId = "TenantId";
+    private const string TenantMember = "Tenant";
     private const string DeleteMember = "public new void Delete() => base.Delete();";
     private const string UpdateMember = "public void Update(UpdateRequest r) => base.Update(r);";
     private const string ArchivedAtMember = "public Moment? ArchivedAt { get; }";
 
     // The markers in the order their fixes take the openers, and the members before the closing brace.
-    private static readonly string[] OpenerMarkers = [Updatable, Deletable, SoftDeletes];
+    private static readonly string[] OpenerMarkers = [BelongsTo, Updatable, Deletable, SoftDeletes];
+
+    // The markers that once gave an aggregate its default Create, which a class with no factory of its own is given back.
+    private static readonly string[] WriteMarkers = [Updatable, Deletable, SoftDeletes];
     private static readonly string[] ClosingMarkers = [Deletable, SoftDeletes];
 
     // The two members archiving opens, which ISoftDeletes's fix writes where the class has none.
@@ -81,9 +89,20 @@ public sealed class RetiredMarkerCodeFixProvider : RaskCodeFixProvider<CSharpSyn
 
         var plan = PlanOf(declaration, list, name, model?.GetDeclaredSymbol(declaration, cancellationToken));
         var changes = new List<TextChange>();
-        if (name is Updatable or Deletable or SoftDeletes)
+        if (name is Updatable or Deletable or SoftDeletes or BelongsTo)
         {
             changes.Add(new TextChange(Removal(list, node), ""));
+        }
+
+        if (name is BelongsTo)
+        {
+            changes.AddRange(TenantIdChanges(declaration, TenantOf(list)));
+        }
+
+        if (name is Tenant or User && BaseOf(list) is { } aggregate)
+        {
+            changes.Add(new TextChange(Removal(list, node), ""));
+            changes.Add(new TextChange(aggregate.Identifier.Span, BaseFor(name, model)));
         }
 
         if (plan.Openers.Count > 0 && !declaration.Modifiers.Any(SyntaxKind.PartialKeyword))
@@ -146,7 +165,14 @@ public sealed class RetiredMarkerCodeFixProvider : RaskCodeFixProvider<CSharpSyn
         var writesOpeners = string.Equals(name, first, StringComparison.Ordinal);
 
         var openers = new List<string>();
-        if (writesOpeners && aggregate && symbol is not null && !DeclaresFactory(symbol) && !IsAccount(symbol))
+        if (writesOpeners && TenantOf(list) is { } tenant && !DeclaresTenant(declaration))
+        {
+            // The account's tenant is optional, as an administrator belongs to none; every other row's is required.
+            openers.Add("public BelongsTo<" + tenant + ">" + (symbol is not null && IsAccount(symbol) ? "?" : "") + " Tenant { get; }");
+        }
+
+        if (writesOpeners && aggregate && symbol is not null && markers.Exists(m => Array.IndexOf(WriteMarkers, m) >= 0) &&
+            !DeclaresFactory(symbol) && !IsAccount(symbol))
         {
             openers.Add("public static Task<" + declaration.Identifier.ValueText + "> Create(CreateRequest r) => Create<" + declaration.Identifier.ValueText + ">(r);");
         }
@@ -217,6 +243,7 @@ public sealed class RetiredMarkerCodeFixProvider : RaskCodeFixProvider<CSharpSyn
     private static string? NameOf(TypeSyntax type) => type switch
     {
         IdentifierNameSyntax identifier => identifier.Identifier.ValueText,
+        GenericNameSyntax generic => generic.Identifier.ValueText,
         QualifiedNameSyntax qualified => qualified.Right.Identifier.ValueText,
         AliasQualifiedNameSyntax alias => alias.Name.Identifier.ValueText,
         _ => null,
@@ -233,6 +260,94 @@ public sealed class RetiredMarkerCodeFixProvider : RaskCodeFixProvider<CSharpSyn
 
         return TextSpan.FromBounds(node.SpanStart, list.Types.Count > 1 ? list.Types[1].SpanStart : node.Span.End);
     }
+
+    // `Aggregate<X>` in the base list, which the tenant and the user move off for a base of their own.
+    private static GenericNameSyntax? BaseOf(BaseListSyntax list) =>
+        list.Types.Select(static t => t.Type is QualifiedNameSyntax { Right: GenericNameSyntax right } ? right : t.Type as GenericNameSyntax)
+            .FirstOrDefault(static g => g is { Identifier.ValueText: "Aggregate", TypeArgumentList.Arguments.Count: 1 });
+
+    // The base the marker becomes: the tenant's, or the user's — the account's where the project signs people in with
+    // Rask.Auth, whose AccountAggregate carries the account's members.
+    private static string BaseFor(string marker, SemanticModel? model) =>
+        marker is Tenant ? "TenantAggregate"
+        : model?.Compilation.GetTypeByMetadataName("Rask.Auth.AccountAggregate`1") is not null ? "AccountAggregate"
+        : "UserAggregate";
+
+    // The tenant `IBelongsTo<Tenant>` names in the base list, as written: `Tenant`, `Tenants.Tenant`.
+    private static string? TenantOf(BaseListSyntax list) =>
+        list.Types.Select(static t => t.Type is QualifiedNameSyntax { Right: GenericNameSyntax right } ? right : t.Type as GenericNameSyntax)
+            .FirstOrDefault(static g => g is { Identifier.ValueText: BelongsTo, TypeArgumentList.Arguments.Count: 1 })
+            ?.TypeArgumentList.Arguments[0].ToString();
+
+    // A Tenant the class declares already: it keeps it.
+    private static bool DeclaresTenant(ClassDeclarationSyntax declaration) =>
+        declaration.Members.OfType<PropertyDeclarationSyntax>().Any(static p => string.Equals(p.Identifier.ValueText, TenantMember, StringComparison.Ordinal));
+
+    // The TenantId the class declares goes — the Tenant keeps its column — and the class's own uses of it name the Tenant:
+    // `c.TenantId` in its configuration is `c.Tenant`, and the relationship it wrote by hand,
+    // `HasOne<Tenant>().WithMany().HasForeignKey(c => c.TenantId)`, is the Tenant's own: `Reference(c => c.Tenant)`.
+    // Uses in other files are the app's to move (`x.Tenant.Id`, `Where(x => x.Tenant == id)`).
+    private static IEnumerable<TextChange> TenantIdChanges(ClassDeclarationSyntax declaration, string? tenant)
+    {
+        if (tenant is null || DeclaresTenant(declaration))
+        {
+            yield break;
+        }
+
+        var declared = declaration.Members.OfType<PropertyDeclarationSyntax>()
+            .FirstOrDefault(static p => string.Equals(p.Identifier.ValueText, TenantId, StringComparison.Ordinal));
+        if (declared is not null)
+        {
+            yield return new TextChange(declared.FullSpan, "");
+        }
+
+        var references = new List<TextSpan>();
+        foreach (var call in declaration.DescendantNodes().OfType<InvocationExpressionSyntax>())
+        {
+            if (HandWrittenTenantKey(call, tenant) is { } written)
+            {
+                references.Add(written.Span);
+                yield return new TextChange(written.Span, written.Text);
+            }
+        }
+
+        foreach (var access in declaration.DescendantNodes().OfType<MemberAccessExpressionSyntax>())
+        {
+            if (string.Equals(access.Name.Identifier.ValueText, TenantId, StringComparison.Ordinal) &&
+                !references.Exists(span => span.Contains(access.Span)) &&
+                (declared is null || !declared.FullSpan.Contains(access.Span)))
+            {
+                yield return new TextChange(access.Name.Span, TenantMember);
+            }
+        }
+    }
+
+    // `HasOne<Tenant>().WithMany().HasForeignKey(c => c.TenantId)` as `Reference(c => c.Tenant)`: the span from HasOne to
+    // the HasForeignKey call's end, and what replaces it.
+    private static (TextSpan Span, string Text)? HandWrittenTenantKey(InvocationExpressionSyntax call, string tenant)
+    {
+        if (call is not { Expression: MemberAccessExpressionSyntax { Name.Identifier.ValueText: "HasForeignKey", Expression: InvocationExpressionSyntax withMany }, ArgumentList.Arguments: [{ Expression: LambdaExpressionSyntax key }] } ||
+            withMany is not { Expression: MemberAccessExpressionSyntax { Name.Identifier.ValueText: "WithMany", Expression: InvocationExpressionSyntax hasOne }, ArgumentList.Arguments.Count: 0 } ||
+            hasOne is not { ArgumentList.Arguments.Count: 0 } ||
+            HasOneName(hasOne.Expression) is not { TypeArgumentList.Arguments: [var target] } name ||
+            !string.Equals(Last(target.ToString()), Last(tenant), StringComparison.Ordinal) ||
+            key.Body is not MemberAccessExpressionSyntax { Name.Identifier.ValueText: TenantId } body)
+        {
+            return null;
+        }
+
+        var lambda = key.ToString().Replace(body.ToString(), body.Expression + "." + TenantMember);
+        return (TextSpan.FromBounds(name.SpanStart, call.Span.End), "Reference(" + lambda + ")");
+    }
+
+    private static GenericNameSyntax? HasOneName(ExpressionSyntax expression) => expression switch
+    {
+        MemberAccessExpressionSyntax { Name: GenericNameSyntax { Identifier.ValueText: "HasOne" } name } => name,
+        GenericNameSyntax { Identifier.ValueText: "HasOne" } name => name,
+        _ => null,
+    };
+
+    private static string Last(string name) => name.Substring(name.LastIndexOf('.') + 1);
 
     private static bool IsAggregate(ISymbol? symbol)
     {
