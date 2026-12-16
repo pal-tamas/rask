@@ -625,10 +625,14 @@ internal static class ReadModelShape
             members.Add(new ReadMember("Version", "Version", "Version", "global::Rask.Values.RowVersion", false, false));
         }
 
-        // The app declares ArchivedAt itself, so its face usually has it already; a non-public one is still read.
+        // The app declares ArchivedAt itself, so its face usually has it already; a non-public one is still read — in the
+        // type it is declared as, so a moment of the app's own reads through the converter its column was mapped with.
         if (AggregateShape.IsArchivable(entity) && !members.Exists(static m => string.Equals(m.Name, "ArchivedAt", StringComparison.Ordinal)))
         {
-            members.Add(new ReadMember("ArchivedAt", "ArchivedAt", "ArchivedAt", Moment, true, true));
+            var declared = AggregateShape.ArchivedAtOf(entity)?.Type is { DeclaredAccessibility: Accessibility.Public } type
+                ? type.WithNullableAnnotation(NullableAnnotation.NotAnnotated).ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)
+                : Moment;
+            members.Add(new ReadMember("ArchivedAt", "ArchivedAt", "ArchivedAt", declared, true, true));
         }
     }
 

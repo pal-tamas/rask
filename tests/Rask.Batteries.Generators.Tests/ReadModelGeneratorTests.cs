@@ -887,6 +887,29 @@ public class ReadModelGeneratorTests
         Assert.Contains(" " + column + " {", source, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void A_private_ArchivedAt_of_the_apps_own_moment_is_read_on_the_face_as_that_moment()
+    {
+        var run = Run("""
+            using System;
+            using Rask.Data;
+            using Rask.Values;
+            namespace Shop;
+            public sealed partial record ShelvedAt(DateTime Value) : Moment(Value);
+            public sealed class Depot : Aggregate<int>
+            {
+                private Depot() { }
+                public string Name { get; private set; } = "";
+                private ShelvedAt? ArchivedAt { get; }
+            }
+            """);
+
+        var source = run.GeneratedSource("Shop_DepotRead");
+
+        Assert.Empty(run.GeneratedCompileErrors());
+        Assert.Contains("global::Shop.ShelvedAt? ArchivedAt {", source, StringComparison.Ordinal);
+    }
+
     private static string DepotBase(string traits) =>
         traits.Length == 0 ? "Aggregate<int>" : "Aggregate<int>, " + traits;
 }
