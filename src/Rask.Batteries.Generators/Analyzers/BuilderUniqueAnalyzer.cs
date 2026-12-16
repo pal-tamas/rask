@@ -96,9 +96,7 @@ public sealed class BuilderUniqueAnalyzer : DiagnosticAnalyzer
             entity.GetMembers(single).OfType<IPropertySymbol>().FirstOrDefault() is { IsStatic: false } property && Whole(call))
         {
             var tenant = columns!.Contains(AggregateShape.TenantColumn) ? AggregateShape.TenantOf(entity) : null;
-            var marker = tenant is not null ? "Unique<" + tenant.Name + ">"
-                : AggregateShape.TenantOf(entity) is not null ? "UniqueAcrossTenants"
-                : "Unique";
+            var marker = MarkerFor(entity, tenant);
             if (Fixable(property) is { } value)
             {
                 properties = properties.Add(MarkerKey, marker);
@@ -118,6 +116,17 @@ public sealed class BuilderUniqueAnalyzer : DiagnosticAnalyzer
         }
 
         context.ReportDiagnostic(Diagnostic.Create(Rule, index.Syntax.GetLocation(), additional, properties, named, entity.Name, suggestion));
+    }
+
+    // The marker the value object says: within the tenant the index names, across tenants on a tenant's row, else plain.
+    private static string MarkerFor(INamedTypeSymbol entity, INamedTypeSymbol? tenant)
+    {
+        if (tenant is not null)
+        {
+            return "Unique<" + tenant.Name + ">";
+        }
+
+        return AggregateShape.TenantOf(entity) is not null ? "UniqueAcrossTenants" : "Unique";
     }
 
     // What to write instead: the entity saying Unique<…> of itself for an index over its references and parent alone, a value

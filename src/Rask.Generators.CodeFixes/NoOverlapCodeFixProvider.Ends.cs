@@ -93,8 +93,8 @@ public sealed partial class NoOverlapCodeFixProvider
     private static async Task<Solution> FixEndsAsync(Document document, InvocationExpressionSyntax call, EndsPlan plan, CancellationToken token)
     {
         var editor = await DocumentEditor.CreateAsync(document, token).ConfigureAwait(false);
-        if (plan.Start.DeclaringSyntaxReferences.FirstOrDefault()?.GetSyntax(token) is not PropertyDeclarationSyntax start ||
-            plan.End.DeclaringSyntaxReferences.FirstOrDefault()?.GetSyntax(token) is not PropertyDeclarationSyntax end ||
+        if (await DeclarationOf(plan.Start, token).ConfigureAwait(false) is not { } start ||
+            await DeclarationOf(plan.End, token).ConfigureAwait(false) is not { } end ||
             start.SyntaxTree != editor.OriginalRoot.SyntaxTree || end.SyntaxTree != editor.OriginalRoot.SyntaxTree ||
             call.FirstAncestorOrSelf<ExpressionStatementSyntax>() is not { } rule ||
             start.FirstAncestorOrSelf<TypeDeclarationSyntax>() is not { } entity)
@@ -105,9 +105,9 @@ public sealed partial class NoOverlapCodeFixProvider
         var builder = ((MemberAccessExpressionSyntax)call.Expression).Expression.ToString();
         var row = Parameter(call.ArgumentList.Arguments[1].Expression) ?? "x";
         var mapping = ParseStatement(
-                builder + ".ComplexProperty(" + row + " => " + row + "." + RangeProperty + ", r =>" + Environment.NewLine + "{" + Environment.NewLine +
-                "    " + OnMember(plan.StartColumn, plan.Start.Name) + Environment.NewLine +
-                "    " + OnMember(plan.EndColumn, plan.End.Name) + Environment.NewLine + "});")
+                builder + ".ComplexProperty(" + row + " => " + row + "." + RangeProperty + ", r =>" + "\n" + "{" + "\n" +
+                "    " + OnMember(plan.StartColumn, plan.Start.Name) + "\n" +
+                "    " + OnMember(plan.EndColumn, plan.End.Name) + "\n" + "});")
             .WithLeadingTrivia(rule.GetLeadingTrivia())
             .WithTrailingTrivia(rule.GetTrailingTrivia())
             .WithAdditionalAnnotations(Microsoft.CodeAnalysis.Formatting.Formatter.Annotation);
@@ -142,6 +142,11 @@ public sealed partial class NoOverlapCodeFixProvider
 
         return document.Project.Solution.WithDocumentSyntaxRoot(document.Id, unit);
     }
+
+    private static async Task<PropertyDeclarationSyntax?> DeclarationOf(IPropertySymbol property, CancellationToken token) =>
+        property.DeclaringSyntaxReferences.FirstOrDefault() is { } reference
+            ? await reference.GetSyntaxAsync(token).ConfigureAwait(false) as PropertyDeclarationSyntax
+            : null;
 
     // `b.Property(x => x.StartsAt).HasColumnName("starts_at");` → `r.Property(p => p.StartsAt).HasColumnName("starts_at");`
     private static string OnMember(ExpressionStatementSyntax line, string end)

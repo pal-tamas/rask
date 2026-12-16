@@ -91,9 +91,10 @@ public sealed class BuilderUniqueCodeFixProvider : CodeFixProvider
             }
 
             var anyMarked = false;
-            foreach (var (span, marker) in marks.TryGetValue(id, out var marked) ? marked : new Dictionary<TextSpan, string>())
+            foreach (var mark in marks.TryGetValue(id, out var marked) ? marked : new Dictionary<TextSpan, string>())
             {
-                if (root.FindNode(span, getInnermostNodeForTie: true).FirstAncestorOrSelf<TypeDeclarationSyntax>() is { } declaration)
+                var marker = mark.Value;
+                if (root.FindNode(mark.Key, getInnermostNodeForTie: true).FirstAncestorOrSelf<TypeDeclarationSyntax>() is { } declaration)
                 {
                     editor.ReplaceNode(declaration, (current, _) => Marked((TypeDeclarationSyntax)current, ParseTypeName(marker)));
                     anyMarked = true;
