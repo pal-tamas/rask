@@ -40,6 +40,9 @@ internal static class HandlerReads
         return Walk(method, fields, new HashSet<MethodBase>(), 0) ? [.. fields] : null;
     }
 
+    [UnconditionalSuppressMessage("Trimming", "IL2026",
+        Justification = "Reads the body of a compiler-made closure method the handler runs. Trimming keeps a body it " +
+            "runs, and reading it only narrows which captured values are compared; no body makes the answer null.")]
     private static bool Walk(MethodBase method, HashSet<FieldInfo> fields, HashSet<MethodBase> seen, int depth)
     {
         if (!seen.Add(method))
