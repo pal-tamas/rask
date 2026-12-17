@@ -1,3 +1,5 @@
+using System.Collections.Concurrent;
+using System.Reflection;
 using Microsoft.Extensions.DependencyInjection;
 using Rask.Core;
 using Rask.Core.Components;
@@ -107,6 +109,32 @@ public class LiveSessionStoreTests
 
         Assert.Equal(0, store.Count);
     }
+
+    // A tab's hello (Get) cancels the session's pending removal. Landing between ScheduleRemoval making the new removal
+    // reachable and reading its token, it disposed the token source first, and the token read threw
+    // ObjectDisposedException out of ScheduleRemoval — after the page was written, which cut its chunked response
+    // (seen on a sign-in in an app's journeys). Forced here: the removal it retires is cancelled inside that window,
+    // and its cancel callback does what a hello does.
+    [Fact]
+    public void A_hello_that_cancels_the_removal_while_it_is_being_scheduled_leaves_no_removal_and_throws_nothing()
+    {
+        var store = NewStore();
+        var session = store.Create(_ => new BasicComponent());
+        store.ScheduleRemoval(session.Id, TimeSpan.FromMinutes(5));
+        var retired = PendingRemovals(store)[session.Id];
+        retired.Token.Register(() => store.CancelPendingRemoval(session.Id));
+
+        var thrown = Record.Exception(() => store.ScheduleRemoval(session.Id, TimeSpan.FromMinutes(5)));
+
+        Assert.Null(thrown);
+        Assert.False(store.HasPendingRemoval(session.Id));
+        Assert.Equal(1, store.Count);
+    }
+
+    private static ConcurrentDictionary<string, CancellationTokenSource> PendingRemovals(LiveSessionStore store) =>
+        (ConcurrentDictionary<string, CancellationTokenSource>)typeof(LiveSessionStore)
+            .GetField("_pendingRemovals", BindingFlags.Instance | BindingFlags.NonPublic)!
+            .GetValue(store)!;
 
     [Fact]
     public void A_create_at_capacity_is_refused_before_the_tree_is_built()

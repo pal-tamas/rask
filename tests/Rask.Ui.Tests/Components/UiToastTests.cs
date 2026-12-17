@@ -1,6 +1,8 @@
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using Microsoft.Extensions.DependencyInjection;
 using Rask.Core;
+using Rask.Core.Live;
 using Rask.Core.Messaging;
 using Rask.Testing;
 
@@ -186,13 +188,24 @@ public partial class UiToastTests
     }
 
     [Fact]
-    public void Without_a_group_the_newest_toast_takes_the_place_of_the_one_showing()
+    public void Without_a_group_every_toast_shows_each_with_its_own_close_and_the_newest_nearest_the_corner()
     {
-        var html = Draw(new ToastOptions(), Say("First", id: 1), Say("Second", id: 2));
+        var bottom = Draw(new ToastOptions(), Say("First", id: 1), Say("Second", id: 2));
 
-        Assert.DoesNotContain("First", html, StringComparison.Ordinal);
-        Assert.Contains("Second", html, StringComparison.Ordinal);
-        Assert.Single(Regex.Matches(html, "data-ui-toast-dialog"));
+        var top = Draw(new ToastOptions().At(Ui.ToastPosition.TopEnd), Say("First", id: 1), Say("Second", id: 2));
+
+        Assert.Equal(2, Regex.Matches(bottom, "data-ui-toast-dialog").Count);
+        Assert.Equal(2, Regex.Matches(bottom, "data-rask-dismiss[ >]").Count);
+        Assert.True(bottom.IndexOf("First", StringComparison.Ordinal) < bottom.IndexOf("Second", StringComparison.Ordinal));
+        Assert.True(top.IndexOf("Second", StringComparison.Ordinal) < top.IndexOf("First", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Toasts_laid_out_without_a_group_stand_Fluxs_expanded_gap_apart()
+    {
+        var css = UiStylesheet.Css;
+
+        Assert.Contains("[data-ui-toast]>[data-ui-toast-dialog]+[data-ui-toast-dialog]{margin-top:.75rem}", css, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -347,6 +360,47 @@ public partial class UiToastTests
 
         Assert.Contains("raised 2", page.Html, StringComparison.Ordinal);
         Assert.Equal(2, Regex.Matches(page.Html, "data-ui-toast-dialog").Count);
+    }
+
+    // A countdown ending as the next save is answered: the runtime presses the first toast's close on the page as it was
+    // before that answer, and the press arrives at a page that holds both toasts. One close drawn for every toast showing
+    // was found again there as the close of them all, and the toast the save had just raised went with the first. Each
+    // toast is a component of its own, so the press reaches its own toast or nothing.
+    [Fact]
+    public async Task A_close_pressed_on_the_page_before_the_next_toast_arrived_takes_only_its_own_toast_down()
+    {
+        var services = Session();
+        var toaster = services.GetRequiredService<IToaster>();
+#pragma warning disable RASK014 // the test owns the root it renders; there is no parent to build it
+        var page = new Rask.TestSupport.StubComponent(() => [P["the page"], Ui.Toast]);
+#pragma warning restore RASK014
+        using var cache = new SessionRenderCache();
+        toaster.Success("Saved 1.");
+        var close = Regex.Match(Regex.Match(Sent(cache, page, services), "<button[^>]*data-rask-dismiss[^>]*>").Value, "data-rask-on-click=\"([^\"]+)\"").Groups[1].Value;
+        toaster.Success("Saved 2.");
+        var both = Sent(cache, page, services);
+
+        var ran = await page.TryInvokeHandlerAsync(close, JsonDocument.Parse($$"""{"id":"{{close}}","type":"click","v":0}""").RootElement);
+        var after = Sent(cache, page, services);
+
+        Assert.True(ran);
+        Assert.Contains("Saved 2.", after, StringComparison.Ordinal);
+        Assert.DoesNotContain("Saved 1.", after, StringComparison.Ordinal);
+        Assert.Contains("Saved 1.", both, StringComparison.Ordinal);
+    }
+
+    // Renders as a live session does, and says the browser was sent the result.
+    private static string Sent(SessionRenderCache cache, Component page, IServiceProvider services)
+    {
+        string html;
+        using (FrameSinkScope.Push(cache.PrepareCurrentBuffer()))
+        {
+            html = page.RenderAsLiveRoot(services);
+        }
+
+        cache.TryComputeDiff([], out _, html);
+        page.HandlersSent();
+        return html;
     }
 
     private static ServiceProvider Session() =>

@@ -22,14 +22,14 @@ public sealed partial class UiKitToastDemoTests : ComponentTest
     }
 
     [Fact]
-    public async Task On_its_own_a_new_toast_takes_the_place_of_the_one_showing()
+    public async Task On_its_own_a_new_toast_stacks_beside_the_one_showing()
     {
         var page = Rendered.Render(ToastPage, TestServices.Default());
 
         await page.On("#toast-permanent").Click();
         await page.On("#toast-danger").Click();
 
-        Assert.Single(Regex.Matches(page.Html, "data-ui-toast-dialog"));
+        Assert.Equal(2, Regex.Matches(page.Html, "data-ui-toast-dialog").Count);
         Assert.Contains("data-variant=\"danger\"", page.Html, StringComparison.Ordinal);
     }
 

@@ -50,9 +50,10 @@ internal sealed partial class UiToastBehaviour : Component
         ];
 
     private static UiDocsTopic Stacking() =>
-        UiDocsTopic.Key("stacking").Heading("One at a time, or a stack").Paragraphs([
-            "On its own, `Ui.Toast` shows one toast at a time: a new one takes the place of the one showing, and "
-            + "dismissing it takes those it replaced with it.",
+        UiDocsTopic.Key("stacking").Heading("Toasts stack").Paragraphs([
+            "A new toast never takes another's place: each has its own countdown and its own close button. On its "
+            + "own, `Ui.Toast` lays them out one above the other, 12px apart as in Flux's expanded group, the newest "
+            + "nearest the corner. Three show at most; a fourth sends the oldest away.",
             "Inside a `Ui.ToastGroup` they stack: three show at rest, the newest in front and each older one a step "
             + "back and a little narrower, and the pointer over the stack lays them all out, as `Expanded()` does for "
             + "good.",

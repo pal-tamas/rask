@@ -430,7 +430,12 @@ public abstract partial class Component
     private async ValueTask<bool> DispatchAroundPicksAsync(
         PendingBinds binds, Delegate handler, JsonElement payload, Component owner)
     {
-        if (!binds.IsOwn(owner) && !IsUnasked(payload))
+        if (IsUnasked(payload))
+        {
+            // Undone when this method returns: an async method restores its caller's flow.
+            PendingBinds.MarkUnasked();
+        }
+        else if (!binds.IsOwn(owner))
         {
             await binds.FlushAsync(handler).ConfigureAwait(false);
         }

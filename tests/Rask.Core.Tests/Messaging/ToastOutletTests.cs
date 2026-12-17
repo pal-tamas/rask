@@ -61,6 +61,28 @@ public partial class ToastOutletTests
         Assert.Contains("Later", second);
     }
 
+    // Toasts stack, and a stack is read at a glance: three show, and a fourth sends the oldest away.
+    [Fact]
+    public void Three_toasts_show_at_once_and_a_fourth_sends_the_oldest_away()
+    {
+        IToaster toast = new Toaster();
+        var (host, sp) = Build(toast);
+        host.RenderAsLiveRoot(sp);
+        toast.Info("first");
+        toast.Info("second");
+        toast.Info("third");
+        var three = host.RenderAsLiveRoot(sp);
+
+        toast.Info("fourth");
+        var four = host.RenderAsLiveRoot(sp);
+
+        Assert.Contains("first", three);
+        Assert.Contains("third", three);
+        Assert.DoesNotContain("first", four);
+        Assert.Contains("second", four);
+        Assert.Contains("fourth", four);
+    }
+
     [Fact]
     public void The_outlet_consumes_once_leaving_the_service_empty()
     {

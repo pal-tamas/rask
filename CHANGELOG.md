@@ -37,6 +37,11 @@ them until tagged releases begin.
   running, `ThreadPool.QueueUserWorkItem`) is an error.
 
 ### Changed
+- **Toasts stack: a new toast never takes another's place** (Rask.Ui, Rask.Core; owner, 2026-12-17). Each toast has
+  its own countdown and its own close button, and at most three show: a fourth sends the oldest away (`ToastOutlet`,
+  for every outlet). A lone `Ui.Toast` lays them out one above the other, 12px apart as Flux's expanded group does,
+  the newest nearest the corner; one alone is Flux's lone toast, unchanged. `Ui.ToastGroup[Ui.Toast]` is still
+  Flux's deck. Escape still takes down every toast of a lone `Ui.Toast`.
 - **BREAKING: DataAnnotations validation and FluentValidation are gone — rules live in value objects, `Rules()` and
   `Saving()`** (every package; owner, 2026-12-10, V1–V11). The `Rask.Validation.FluentValidation` package and its
   `FluentValidation` dependency are deleted: no `AbstractValidator<T>` discovery, no in-type `static Rules`, no facets read
@@ -563,6 +568,17 @@ them until tagged releases begin.
   `ConfirmLeaveLeave` read "Elveti a módosításokat?", "Mégse" and "Elvetés" now.
 
 ### Fixed
+- **A toast's close pressed as the next save is answered takes only its own toast down** (Rask.Ui). The close was
+  drawn by the component that draws every toast, so a press read from the page before the answer was found again among
+  that component's handlers on the page after it, where it closed the toast the save had just raised. Each toast is now
+  a component of its own, keyed by the toast (`UiToastCard`): a late press reaches its own toast or nothing.
+- **A callback raised by an event the runtime sent by itself writes no pick that waits** (Rask.Core). A toast's time
+  running out (`unasked`) is nobody's next action; a `Callback` it raised into the page still wrote a pick held in a
+  bound list. It now goes on waiting, as it already did for the event's own handler.
+- **A hello landing while a session's removal is scheduled no longer cuts the page's response** (Rask.Server).
+  `LiveSessionStore.ScheduleRemoval` published the removal's token source before reading its token, so a hello in
+  between (`Get` → `CancelPendingRemoval`) disposed it and the read threw `ObjectDisposedException` after the page was
+  written. The token is read before the source is published.
 - **Each SQL Server's rehearsal snapshots keep apart** (Rask.Cli). `rehearse.sh` kept them in
   `/var/tmp/<db>-rehearsal/<copy>`, whatever the server, so two SQL Server containers on one host with a copy of the same
   name read each other's "before" and deleted each other's snapshots. The directory is now `<server>-<copy>`, as

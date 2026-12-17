@@ -142,17 +142,17 @@ public sealed class SelectPickKeepsTypingTests(PlaywrightFixture playwright) : I
         await page.Clock.RunForAsync(3_500);
         await page.ClickAsync("#save");
         await Expect(page.Locator("#refused")).ToHaveTextAsync("refused=2");
+        await Expect(toasts).ToHaveCountAsync(2);
         await page.Mouse.MoveAsync(5, 5);
         var sent = await SentFrames.SoFarAsync(page);
         await page.Clock.RunForAsync(3_000);
         var sentAsTheFirstOnesTimeRanOut = await SentFrames.SoFarAsync(page) - sent;
-        var shownThen = await toasts.CountAsync();
+        await Expect(toasts).ToHaveCountAsync(1);
         await page.Clock.RunForAsync(2_500);
 
-        // 6.5 s after the first toast, 3 s after the second: the first one's time is up, the second's is not —
-        // nothing pressed its close button, which is a frame the page would have sent. At 5.5 s it has gone.
-        Assert.Equal(0, sentAsTheFirstOnesTimeRanOut);
-        Assert.Equal(1, shownThen);
+        // Toasts stack, each on its own time. 6.5 s after the first toast, 3 s after the second: the first one's time
+        // is up — its close was pressed, a frame the page sent — and the second's is not. At 5.5 s it has gone too.
+        Assert.True(sentAsTheFirstOnesTimeRanOut > 0, "the first toast's close was never pressed as its time ran out");
         await Expect(toasts).ToHaveCountAsync(0);
     }
 

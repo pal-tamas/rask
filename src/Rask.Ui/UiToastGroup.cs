@@ -1,8 +1,8 @@
 namespace Rask;
 
 /// <summary>
-///     Flux's <c>flux:toast.group</c>: wrap <see cref="UiToast" /> in it and toasts stack instead of replacing
-///     one another.
+///     Flux's <c>flux:toast.group</c>: wrap <see cref="UiToast" /> in it and its toasts stack as Flux's deck
+///     rather than laid out one above the other.
 /// </summary>
 /// <remarks>
 ///     <code>

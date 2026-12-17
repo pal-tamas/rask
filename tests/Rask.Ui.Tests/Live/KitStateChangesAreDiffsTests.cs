@@ -157,7 +157,7 @@ public partial class KitStateChangesAreDiffsTests
     [InlineData(true, false)]
     [InlineData(false, true)]
     [InlineData(true, true)]
-    public async Task A_toast_arriving_replaced_and_leaving_is_a_diff_wherever_its_outlet_is_placed(bool last, bool grouped)
+    public async Task A_toast_arriving_stacking_and_leaving_is_a_diff_wherever_its_outlet_is_placed(bool last, bool grouped)
     {
         var toasts = new ServiceCollection().AddSingleton<IToaster, Toaster>().BuildServiceProvider();
         Component Outlet() => grouped ? Ui.ToastGroup[Ui.Toast] : Ui.Toast;
@@ -173,7 +173,7 @@ public partial class KitStateChangesAreDiffsTests
             await page.Invoke(close.Attribute("data-rask-on-click")!);
         }
 
-        Assert.Equal(grouped ? 2 : 1, shown);
+        Assert.Equal(2, shown);
         Assert.False(page.Exists("[data-ui-toast-dialog]"));
         Assert.Empty(DiffGuardAttribute.FullPages());
     }

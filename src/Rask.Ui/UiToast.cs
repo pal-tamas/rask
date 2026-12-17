@@ -8,7 +8,7 @@ namespace Rask;
 /// </summary>
 /// <remarks>
 ///     <code>
-///     Ui.Toast                                      // bottom end, one at a time
+///     Ui.Toast                                      // bottom end, each toast laid out
 ///     Ui.Toast.TopEnd.Invert()                      // another corner, dark on a light page
 ///     Ui.ToastGroup[Ui.Toast]                       // a stack
 ///     </code>
@@ -18,7 +18,9 @@ namespace Rask;
 ///     with <c>c.Toasts</c> — and placing one here replaces it.
 ///     </para>
 ///     <para>
-///     Without a <see cref="UiToastGroup" /> a new toast takes the place of the one showing. Each goes after
+///     Toasts stack: a new one never takes another's place. Without a <see cref="UiToastGroup" /> they are laid
+///     out one above the other, newest nearest the corner; inside one they are Flux's deck. Three show at most —
+///     a fourth sends the oldest away. Each goes after
 ///     its duration, counted in the browser so it waits while the pointer is over it, and by its close button
 ///     or Escape.
 ///     </para>

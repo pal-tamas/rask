@@ -22,6 +22,14 @@ internal sealed class PendingBinds(Component root)
     /// <summary>Whether any session holds a value that waits, or is still running the rules of one.</summary>
     internal static bool AnyWaiting => Volatile.Read(ref _waiting) != 0;
 
+    // Set while an event the runtime raised by itself (`unasked`) is dispatched: nobody's next action, so a callback it
+    // raises into the page writes nothing that waits either — a toast's time running out closes it through the card's
+    // own callback, and a pick held in a list goes on waiting.
+    private static readonly AsyncLocal<bool> Unasked = new();
+
+    /// <summary>Marks the rest of the calling async flow as nobody's action. Undone when that flow's method returns.</summary>
+    internal static void MarkUnasked() => Unasked.Value = true;
+
     /// <summary>The value a control chose and the session still holds for <paramref name="field" />.</summary>
     internal static bool TryPeek(Component control, FieldIdentifier field, out object? value)
     {
@@ -106,7 +114,7 @@ internal sealed class PendingBinds(Component root)
     /// <summary>Writes what waits before code a component of the page wrote runs, when a control raises it.</summary>
     internal static void Precede(Component author)
     {
-        if (AnyWaiting)
+        if (AnyWaiting && !Unasked.Value)
         {
             PrecedeWaiting(author);
         }
