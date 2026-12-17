@@ -34,6 +34,7 @@ public sealed class ServiceWorkerEndWasmTests(WasmExampleAppFixture app, Playwri
                     });
                 }
             };
+            return "installed";
         })()
         """;
 
@@ -59,30 +60,28 @@ public sealed class ServiceWorkerEndWasmTests(WasmExampleAppFixture app, Playwri
         await OpenUiPageAsync("button", "Button");
         await OpenUiPageAsync("tabs", "Tabs");
 
+        // The page's own context: the browser the fixture shares runs other tests' pages at the same time, each with a
+        // worker of its own for this same origin, and Target.getTargets lists every one of them. Taking the first
+        // instrumented another test's worker, and this page's runtime was answered by one nobody held (CI run
+        // 50002759563, Linux, where the suite runs in parallel).
         var browser = await Page.Context.Browser!.NewBrowserCDPSessionAsync();
         var page = await Page.Context.NewCDPSessionAsync(Page);
+        var context = (await page.SendAsync("Target.getTargetInfo"))!.Value.GetProperty("targetInfo").GetProperty("browserContextId").GetString()!;
         await page.SendAsync("ServiceWorker.enable");
-        var held = new TaskCompletionSource();
-        browser.Event("Target.receivedMessageFromTarget").OnEvent += (_, e) =>
-        {
-            if (e!.Value.GetProperty("message").GetString()!.Contains("rask-e2e-held", StringComparison.Ordinal))
-            {
-                held.TrySetResult();
-            }
-        };
-        var id = 0;
+        var worker = new Worker(browser);
 
         foreach (var (slug, heading) in Pages)
         {
-            // The last page's worker was ended; a request starts the next one, which is the one to instrument.
+            // The last page's worker was ended; a request starts the next one, which is the one to instrument. Each
+            // step waits for the worker's own answer before the next, so the hold is in place before the page asks.
             await Page.EvaluateAsync("() => fetch('/icon.svg').then(r => r.text())");
-            var worker = await AttachToTheWorkerAsync(browser);
-            await SendToTheWorkerAsync(browser, worker, ++id, "Runtime.enable", new { });
-            await SendToTheWorkerAsync(browser, worker, ++id, "Runtime.evaluate", new { expression = HoldAfterTheRuntimeIsAnswered });
-            held = new TaskCompletionSource();
+            await worker.AttachAsync(context);
+            await worker.SendAsync("Runtime.enable", new { });
+            var installed = await worker.SendAsync("Runtime.evaluate", new { expression = HoldAfterTheRuntimeIsAnswered });
+            Assert.Equal("installed", installed.GetProperty("result").GetProperty("value").GetString());
 
             await Page.GotoAsync($"{UiTab}/{slug}/", new PageGotoOptions { WaitUntil = WaitUntilState.Commit });
-            await held.Task.WaitAsync(TimeSpan.FromSeconds(30));
+            await worker.Held;
             await page.SendAsync("ServiceWorker.stopAllWorkers");
 
             await Expect(Page.Locator("main h1")).ToContainTextAsync(heading);
@@ -112,29 +111,87 @@ public sealed class ServiceWorkerEndWasmTests(WasmExampleAppFixture app, Playwri
         await Expect(Page.Locator("main h1")).ToContainTextAsync("Button");
     }, bootFailureIsTheSubject: true);
 
-    private static async Task<string> AttachToTheWorkerAsync(ICDPSession browser)
+    // This page's service worker, spoken to through the browser's session: each command answered by its id, and the
+    // hold's word heard from this worker alone.
+    private sealed class Worker
     {
-        var targets = await browser.SendAsync("Target.getTargets");
-        foreach (var target in targets!.Value.GetProperty("targetInfos").EnumerateArray())
+        private readonly ICDPSession _browser;
+        private readonly Dictionary<int, TaskCompletionSource<JsonElement>> _answers = [];
+        private readonly Lock _lock = new();
+        private TaskCompletionSource _held = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private string? _session;
+        private int _id;
+
+        public Worker(ICDPSession browser)
         {
-            if (target.GetProperty("type").GetString() == "service_worker")
+            _browser = browser;
+            browser.Event("Target.receivedMessageFromTarget").OnEvent += (_, e) =>
             {
-                var attached = await browser.SendAsync("Target.attachToTarget", new Dictionary<string, object>
+                if (e!.Value.GetProperty("sessionId").GetString() != Volatile.Read(ref _session))
                 {
-                    ["targetId"] = target.GetProperty("targetId").GetString()!,
-                    ["flatten"] = false,
-                });
-                return attached!.Value.GetProperty("sessionId").GetString()!;
-            }
+                    return;
+                }
+
+                var text = e.Value.GetProperty("message").GetString()!;
+                using var message = JsonDocument.Parse(text);
+                if (message.RootElement.TryGetProperty("id", out var id))
+                {
+                    TaskCompletionSource<JsonElement>? answer;
+                    lock (_lock)
+                    {
+                        _answers.Remove(id.GetInt32(), out answer);
+                    }
+
+                    answer?.TrySetResult(message.RootElement.TryGetProperty("result", out var result)
+                        ? result.Clone()
+                        : throw new InvalidOperationException("The worker refused a command: " + text));
+                }
+                else if (text.Contains("rask-e2e-held", StringComparison.Ordinal))
+                {
+                    _held.TrySetResult();
+                }
+            };
         }
 
-        throw new InvalidOperationException("No service worker is running for the page.");
-    }
+        // Signalled once the worker has answered the runtime's request and its thread is held.
+        public Task Held => _held.Task;
 
-    private static Task SendToTheWorkerAsync(ICDPSession browser, string worker, int id, string method, object parameters) =>
-        browser.SendAsync("Target.sendMessageToTarget", new Dictionary<string, object>
+        // The one service worker running in the page's browser context.
+        public async Task AttachAsync(string context)
         {
-            ["sessionId"] = worker,
-            ["message"] = JsonSerializer.Serialize(new { id, method, @params = parameters }),
-        });
+            var targets = await _browser.SendAsync("Target.getTargets");
+            var ours = targets!.Value.GetProperty("targetInfos").EnumerateArray()
+                .Where(target => target.GetProperty("type").GetString() == "service_worker"
+                                 && target.GetProperty("browserContextId").GetString() == context)
+                .Select(target => target.GetProperty("targetId").GetString()!)
+                .ToList();
+            Assert.True(ours.Count == 1, $"The page's context runs {ours.Count} service workers, not one.");
+            var attached = await _browser.SendAsync("Target.attachToTarget", new Dictionary<string, object>
+            {
+                ["targetId"] = ours[0],
+                ["flatten"] = false,
+            });
+            _held = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            Volatile.Write(ref _session, attached!.Value.GetProperty("sessionId").GetString()!);
+        }
+
+        // Sends a command to the worker and returns its answer.
+        public async Task<JsonElement> SendAsync(string method, object parameters)
+        {
+            var answer = new TaskCompletionSource<JsonElement>(TaskCreationOptions.RunContinuationsAsynchronously);
+            int id;
+            lock (_lock)
+            {
+                id = ++_id;
+                _answers[id] = answer;
+            }
+
+            await _browser.SendAsync("Target.sendMessageToTarget", new Dictionary<string, object>
+            {
+                ["sessionId"] = _session!,
+                ["message"] = JsonSerializer.Serialize(new { id, method, @params = parameters }),
+            });
+            return await answer.Task;
+        }
+    }
 }
