@@ -552,6 +552,71 @@ public partial class StaleEventTests
         Assert.Empty(tabbed);
     }
 
+    // One closure holds every variable a render's scope captures, so a button over the page alone shares one with a
+    // value its render worked out for a sibling, and is made again with it. It reads nothing of it: still the button
+    // pressed, whatever the page rendered since (#1430 judged it stale and a live board's "open" ran nothing).
+    [Fact]
+    public async Task A_lone_handler_that_reads_none_of_what_its_render_worked_out_is_still_reached()
+    {
+        var ticks = 0;
+        var sheet = new Sheet();
+        var refreshed = new List<int>();
+        var view = new StubComponent(() =>
+        {
+            // `open` and `well` are captured in one scope, so one closure holds both, as a component's Render holds
+            // `this` and a row it read.
+            var open = sheet;
+            var well = new Row(ticks, "well");
+            return Div[
+                Button.Class("open").OnClick(() => open.Opened++)["open"],
+                Button.Class("refresh").OnClick(() => refreshed.Add(well.Id))["refresh"]
+            ];
+        });
+        var id = IdOn(Ship(view), "open");
+        ticks = 1;
+        Ship(view);
+
+        var ran = await Send(view, id, version: 0);
+
+        Assert.True(ran);
+        Assert.Equal(1, sheet.Opened);
+        Assert.Empty(refreshed);
+    }
+
+    private sealed class Sheet
+    {
+        public int Opened { get; set; }
+    }
+
+    // The same closure: the sibling that DOES read the value is still judged by it.
+    [Fact]
+    public async Task A_lone_handler_that_reads_what_its_render_worked_out_runs_nothing_once_it_changed_beside_one_that_does_not()
+    {
+        var ticks = 0;
+        var sheet = new Sheet();
+        var refreshed = new List<int>();
+        var view = new StubComponent(() =>
+        {
+            // `open` and `well` are captured in one scope, so one closure holds both, as a component's Render holds
+            // `this` and a row it read.
+            var open = sheet;
+            var well = new Row(ticks, "well");
+            return Div[
+                Button.Class("open").OnClick(() => open.Opened++)["open"],
+                Button.Class("refresh").OnClick(() => refreshed.Add(well.Id))["refresh"]
+            ];
+        });
+        var id = IdOn(Ship(view), "refresh");
+        ticks = 1;
+        Ship(view);
+
+        var ran = await Send(view, id, version: 0);
+
+        Assert.False(ran);
+        Assert.Empty(refreshed);
+        Assert.Equal(0, sheet.Opened);
+    }
+
     // PINNED, AND SAID IN THE GUIDE. A press acts only on the item it was pressed on (owner decision 2026-12-17): one
     // button over "the current item" whose item was replaced before a second click arrived runs nothing.
     [Fact]

@@ -55,8 +55,14 @@ internal static class HandlerSameness
             return false;
         }
 
-        return SameReceiver(first, second, depth);
+        return SameReceiver(first, second, depth, ReadsOf(a));
     }
+
+    // The closure fields a handler's body reads (HandlerReads): a closure's other values are not the handler's.
+    private static HashSet<FieldInfo>? ReadsOf(Delegate handler) =>
+        handler.Target is { } target && DelegateOwner.IsDisplayClass(target.GetType()) && HandlerReads.Of(handler.Method) is { } reads
+            ? [.. reads]
+            : null;
 
     /// <summary>Whether one lambda, written once, made both: two closures of one type over one method.</summary>
     internal static bool FromOneLambda(Delegate a, Delegate b) =>
@@ -90,11 +96,17 @@ internal static class HandlerSameness
             return -1;
         }
 
+        var reads = ReadsOf(sought);
         var parts = Parts.GetOrAdd(target.GetType(), FieldsOf);
+        if (reads is not null)
+        {
+            parts = Array.FindAll(parts, reads.Contains);
+        }
+
         var differs = new bool[parts.Length];
         var shared = new bool[parts.Length];
-        MarkWhatTellsApart(differs, shared, parts, then);
-        MarkWhatTellsApart(differs, shared, parts, now);
+        MarkWhatTellsApart(differs, shared, parts, then, reads);
+        MarkWhatTellsApart(differs, shared, parts, now, reads);
         var tells = new bool[parts.Length];
         for (var part = 0; part < parts.Length; part++)
         {
@@ -104,7 +116,7 @@ internal static class HandlerSameness
         var picked = -1;
         for (var i = 0; i < now.Count; i++)
         {
-            if (!SameWhereTold(target, now[i].Target!, parts, tells))
+            if (!SameWhereTold(target, now[i].Target!, parts, tells, reads))
             {
                 continue;
             }
@@ -122,7 +134,8 @@ internal static class HandlerSameness
     }
 
     // A page of two or more siblings shows, for each captured value, whether it differs among them or is shared.
-    private static void MarkWhatTellsApart(bool[] differs, bool[] shared, FieldInfo[] parts, List<Delegate> siblings)
+    private static void MarkWhatTellsApart(
+        bool[] differs, bool[] shared, FieldInfo[] parts, List<Delegate> siblings, HashSet<FieldInfo>? reads)
     {
         if (siblings.Count < 2)
         {
@@ -135,7 +148,7 @@ internal static class HandlerSameness
             var same = true;
             for (var i = 1; i < siblings.Count && same; i++)
             {
-                same = SameCaptured(first, parts[part].GetValue(siblings[i].Target), 1);
+                same = SameCaptured(first, parts[part].GetValue(siblings[i].Target), 1, reads);
             }
 
             differs[part] |= !same;
@@ -143,11 +156,11 @@ internal static class HandlerSameness
         }
     }
 
-    private static bool SameWhereTold(object first, object second, FieldInfo[] parts, bool[] tells)
+    private static bool SameWhereTold(object first, object second, FieldInfo[] parts, bool[] tells, HashSet<FieldInfo>? reads)
     {
         for (var part = 0; part < parts.Length; part++)
         {
-            if (tells[part] && !SameCaptured(parts[part].GetValue(first), parts[part].GetValue(second), 1))
+            if (tells[part] && !SameCaptured(parts[part].GetValue(first), parts[part].GetValue(second), 1, reads))
             {
                 return false;
             }
@@ -158,7 +171,8 @@ internal static class HandlerSameness
 
     // Two objects of one type that are not one object: an adapter around the handler as written, something that
     // says for itself that it equals the other, or something compared part by part.
-    private static bool SameReceiver(object first, object second, int depth)
+    // `reads`, when given, are the closure fields the handler's body reads: a closure is compared by those alone.
+    private static bool SameReceiver(object first, object second, int depth, HashSet<FieldInfo>? reads = null)
     {
         if (ReferenceEquals(first, second))
         {
@@ -193,12 +207,14 @@ internal static class HandlerSameness
             return false;
         }
 
+        var closure = reads is not null && DelegateOwner.IsDisplayClass(first.GetType());
         return Array.TrueForAll(
             Parts.GetOrAdd(first.GetType(), FieldsOf),
-            field => SameCaptured(field.GetValue(first), field.GetValue(second), depth + 1));
+            field => (closure && !reads!.Contains(field))
+                     || SameCaptured(field.GetValue(first), field.GetValue(second), depth + 1, closure ? reads : null));
     }
 
-    private static bool SameCaptured(object? first, object? second, int depth)
+    private static bool SameCaptured(object? first, object? second, int depth, HashSet<FieldInfo>? reads = null)
     {
         if (ReferenceEquals(first, second))
         {
@@ -210,9 +226,13 @@ internal static class HandlerSameness
             return false;
         }
 
-        return first is Delegate handler
-            ? Same(handler, (Delegate)second, depth)
-            : SameReceiver(first, second, depth);
+        if (first is Delegate handler)
+        {
+            return Same(handler, (Delegate)second, depth);
+        }
+
+        var closure = reads is not null && DelegateOwner.IsDisplayClass(first.GetType());
+        return SameReceiver(first, second, depth, closure ? reads : null);
     }
 
     private static bool SameItems(System.Collections.ICollection first, System.Collections.ICollection second, int depth)

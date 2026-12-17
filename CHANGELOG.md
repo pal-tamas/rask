@@ -662,6 +662,18 @@ them until tagged releases begin.
   `ConfirmLeaveLeave` read "Elveti a módosításokat?", "Mégse" and "Elvetés" now.
 
 ### Fixed
+- **A press read from a page the app has rendered past reaches its handler when the handler reads nothing that
+  changed** (Rask.Core; regression of #1430). One closure holds every variable a render's scope captures, so a
+  component's `() => _open = true` beside `() => Remove(row)` is made again with every new `row`, though it never reads
+  it. #1430 compared every captured value of a lone handler, so on a page that renders on its own — a board polled every
+  200 ms, rows read again after a pick — a press on a line slower than one render ran nothing: the sheet did not open,
+  its close was lost, a typed search never reached the address. Two handlers are now compared by the captured values
+  their body READS (`HandlerReads`, from the method's IL; every value counts where it cannot be read). A press on a
+  handler over "the current item" that reads the replaced item still runs nothing, as the owner decided.
+- **A leave question asked again before the last one's `close` event fired carries on with Leave** (Rask.Core). The
+  dialog's `close` event is a task of its own; a reader who stayed while code navigated in the same moment had the late
+  event clear the new question, and Leave went nowhere. A `close` heard while the dialog is open again is the last
+  question's, and is ignored (`rask-ask.ts`, for `Ui.ConfirmLeave` and `Ui.Confirm`).
 - **A yes to `.Confirm(…)` presses the button that asked even when a render reused its element for something else**
   (Rask.Core, both hosts). A render that redraws a sheet can keep the pressed `<button>` node and make it another
   control; the yes still found it "on the page", saw it no longer asked the same, and pressed nothing — the delete in an

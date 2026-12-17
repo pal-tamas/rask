@@ -34,6 +34,9 @@ public sealed class ConfirmOnLivePageTests(PlaywrightFixture playwright) : IClas
     // few dozen ms while a long sending reports its progress, however fast the line.
     private const int SlowLine = 1200;
 
+    // Later than the board's next render (200 ms), sooner than the one after it.
+    private const int LateByARender = 300;
+
     [Fact]
     public async Task The_kit_dialog_runs_the_pressed_delete_only_on_yes_however_the_page_renders_and_however_late_the_yes_arrives()
     {
@@ -41,6 +44,26 @@ public sealed class ConfirmOnLivePageTests(PlaywrightFixture playwright) : IClas
         await using var session = await HookSession.OpenAsync<ConfirmLiveDialogPage>(
             playwright, beforeLoad: SlowUplink.Install, journey: nameof(ConfirmOnLivePageTests) + ".KitDialog");
         var page = session.Page;
+
+        // The board renders every 200 ms, and every handler of its render shares one closure with the row it read, `well`
+        // — the sheet's "open" and its close too, which read nothing of it. Pressed on a line slower than a render, the
+        // press is read from a page the board has drawn past, and was judged stale for a row it never reads (#1430).
+        await session.StepAsync("the sheet opens and closes however late the press reaches a board that renders on its own", async () =>
+        {
+            await FreshAsync(session);
+            ConfirmLiveScene.Now = LiveScene.Delete;
+            // Longer than a render and within the two pages a press outlives one by.
+            await SlowUplink.SlowAsync(page, LateByARender);
+            await page.ClickAsync("#open");
+            await Expect(page.Locator("#well")).ToBeVisibleAsync();
+            await page.Keyboard.PressAsync("Escape");
+            await Expect(page.Locator("#well")).ToBeHiddenAsync();
+            await page.WaitForTimeoutAsync(LateByARender + 400);
+
+            // The close reached the page as the board's: a render after it draws the sheet shut, not open again.
+            await Expect(page.Locator("#well")).ToBeHiddenAsync();
+            Assert.Empty(session.PageErrors);
+        });
 
         foreach (var (meanwhile, yes, deleted) in new[] { (LiveScene.Delete, true, 1), (LiveScene.Delete, false, 0), (LiveScene.Gone, true, 0), (LiveScene.Archive, true, 0) })
         {
