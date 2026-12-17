@@ -8,6 +8,29 @@ them until tagged releases begin.
 ## [Unreleased]
 
 ### Security
+- **A table that keeps a tenant key can no longer escape tenancy** (Rask.Data, Rask.Auth, Rask.Batteries.Generators,
+  Rask.Generators.CodeFixes; 2026-12-17). A name never turned the tenant filter on, so an aggregate root that declared
+  `Guid? TenantId` (or named the tenant aggregate) without `IBelongsTo<Tenant>` was one table for every tenant — and an
+  account of that shape (`User : IUser` with a `TenantId`, the "SignInName" shape) signed its users in to their tenant
+  while nothing filtered the accounts, on the write side or the read face, so every tenant read and wrote every other
+  tenant's users. The shape is now refused: **RASK375** (error, quick-fix adds `IBelongsTo<Tenant>`) on an aggregate root
+  that keeps a tenant key — a `TenantId`, a `BelongsTo<Tenant>`, the tenant's typed id or a `{Tenant}Id` — and says no
+  `IBelongsTo<…>` (Rask's own `IInfrastructure` tables excepted). Rask.Auth refuses it at run time too, so a suppressed
+  diagnostic cannot reopen it: an account type that declares `TenantId` without `IBelongsTo<Tenant>` stops the model from
+  being built, and an account type of no tenant never carries a tenant claim and never joins the tenant an administrator
+  acts in, whatever its column holds ([a tenant key is said with `IBelongsTo`](docs/multi-tenancy.md#a-tenant-key-is-said-with-ibelongsto)).
+  **Upgrading:** say `IBelongsTo<Tenant>` on such an aggregate (a tenant with no row of its own is still an aggregate to
+  name: `public sealed class Partner : Aggregate<Guid>;`), or drop the property where the rows belong to no tenant. An
+  account that gains it is filtered from then on: see the entry below.
+- **A write can no longer point a tenant's row at another tenant's** (Rask.Data; 2026-12-17). The save's same-tenant
+  reference check skipped two paths. A reference to the app's user of a tenant (`User : IUser, IBelongsTo<Tenant>`) — a
+  note's author, an order's clerk — was not asked at all, so a row of tenant A could name tenant B's user; and
+  `X.UpdateWhere(…, s => s.SetProperty(t => t.CompanyId, otherTenantsCompany))` passed no save and linked across
+  tenants. Both are refused now, under the reference's field in the save's own "No such …" sentence: the user's account
+  is asked like a table of the tenant (an administrator of no tenant stays any tenant's to name), and an `UpdateWhere`
+  whose setters write a reference's column reads the rows it changed back inside its transaction and rolls the
+  statement back. `BelongsTo<T>` references, typed-id and plain foreign keys and a child's references are all asked
+  ([a reference names a row of the same tenant](docs/multi-tenancy.md#a-reference-names-a-row-of-the-same-tenant)).
 - **Another tenant's account is never found by its id** (Rask.Data, Rask.Auth; 2026-12-17, a leak proven from TA). The
   app's user of a tenant (`User : IUser, IBelongsTo<Tenant>`) had no tenant filter on its write side, so inside tenant A
   `User.FindOrDefault(idOfBsUser)` handed back B's account and a generated edit form prefilled it. The account is now

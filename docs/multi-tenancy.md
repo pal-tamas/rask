@@ -234,6 +234,35 @@ write nothing for it:
 **A member's name never turns tenant filtering on** — public or internal, declared or shadow, a `TenantId` on a
 child is the root's copy; only `IBelongsTo<Tenant>` on the aggregate root partitions.
 
+### A tenant key is said with `IBelongsTo`
+
+Because a name never partitions, an aggregate root that keeps a tenant key without saying whose it is would be one
+table for everybody while its rows claim to be one tenant's. The build refuses that shape:
+[RASK375](diagnostics.md#rask375), an error, on an aggregate root — the app's user included — that says no
+`IBelongsTo<…>` and declares a `TenantId`, or names the tenant aggregate by a `BelongsTo<Tenant>`, its typed id or a
+`{Tenant}Id`. The quick-fix adds `IBelongsTo<Tenant>`.
+
+```csharp
+// Before: the users signed in to their tenant, and every tenant's page read every other tenant's accounts.
+public sealed partial class User : Aggregate<string>, IUser
+{
+    public Guid? TenantId { get; private set; }                       // ⛔ RASK375
+}
+
+// After: the accounts are filtered by the tenant in flight, on the write side and the read face.
+public sealed class Partner : Aggregate<Guid>, ITenant;
+public sealed partial class User : Aggregate<string>, IUser, IBelongsTo<Partner>
+{
+    public Guid? TenantId { get; private set; }
+}
+```
+
+Rask.Auth holds the account to it at run time as well, so a suppressed diagnostic cannot reopen it: an account type that
+declares `TenantId` without `IBelongsTo<Tenant>` stops the model from being built, and an account type that says no
+`IBelongsTo<Tenant>` never carries a tenant claim and never joins the tenant an administrator acts in — whatever its
+column holds. Rask's own tables (`IInfrastructure`: jobs, mail, the outbox, stored files) keep a tenant as data and are
+not asked.
+
 ### An aggregate that names a tenant's row belongs to the tenant
 
 An aggregate that is not held in a collection but points at a tenant's row — a distribution of a supply, a pairing
@@ -305,7 +334,9 @@ public sealed partial class User : Aggregate<UserId>, IUser, IBelongsTo<Tenant>
 await auth.Register(model.Email, model.Password, (User user) => user.JoinTenant(invite.TenantId), ReturnUrl);
 ```
 
-On an account the trait types the column and makes it a foreign key to the tenant. The account is never stamped from
+On an account the trait types the column and makes it a foreign key to the tenant. It is required for an account
+that keeps a tenant at all: one that declares `TenantId` without it is [RASK375](#a-tenant-key-is-said-with-ibelongsto),
+and refused when the model is built. The account is never stamped from
 the tenant in flight — an administrator's row has none — but it is filtered by it like any table of the tenant, on the
 write side and the read face alike: `User.Where(…)` inside a partner reads that partner's users, `User.Find(id)`,
 `User.FindOrDefault(id)` and an edit form find another partner's user no more than any other row of theirs (`NotFound`,
@@ -978,13 +1009,21 @@ public void Change(int? companyId, …) => CompanyId = companyId;
   delete's (a soft-deleted row is not there to pick). A key of several columns is asked row by row.
 - The references are the model's: a relationship its `Configure` maps, or one EF Core finds. An id with no
   relationship behind it is a plain column, and only the read face infers a join from it.
+- **The app's user of a tenant is asked like a table of the tenant.** A note's author, an order's clerk — a reference
+  to `User : IUser, IBelongsTo<Tenant>` — must name one of the tenant's users (or an administrator of none, below);
+  another tenant's user is refused under the field. The account itself is asked the same about the references it sets.
+- **Every write asks it, not only `Save()`**: a step, the generated `Create`/`Update`, a form's write, `ForEach` — each
+  is a save. `X.UpdateWhere` passes no save, so it asks the same of what it wrote: when its setters write a reference's
+  column, the rows it changed are read back inside its transaction and refused under the same field with the same
+  sentence, the statement rolled back with them (`s.SetProperty(t => t.CompanyId, otherTenantsCompany)` writes
+  nothing). A setter that leaves the references alone asks nothing.
 - **A row of no tenant may be named from any tenant.** A tenant-scoped row whose `TenantId` is NULL — an
   administrator's account, seeded with none — belongs to no customer, so a reference to it crosses no boundary:
   a note an administrator writes in a partner's tenant names its author and saves
   ([Writing in a partner's tenant](#writing-in-a-partners-tenant)). It is asked only for a key the tenant's own read
   missed, with the soft delete still standing.
-- `Tenant.Across()` is the deliberate way round. `ExecuteUpdate` and `BulkInsert` with `SkipChangeTracking` do not
-  pass through the save, so they are not checked.
+- `Tenant.Across()` is the deliberate way round. A raw `ExecuteUpdate` and `BulkInsert` with `SkipChangeTracking` do
+  not pass through the save, so they are not checked.
 
 ## Rows every tenant shares
 
@@ -998,7 +1037,8 @@ way — a shared aggregate naming a tenant's row — would hand one tenant's row
 
 `IBelongsTo<T>` on a child entity is [RASK146](diagnostics.md#rask146), an error — a child belongs to its root's
 tenant — as is any trait the class cannot carry. An aggregate that names a tenant-owned aggregate without saying
-`IBelongsTo<Tenant>` itself is [RASK238](diagnostics.md#rask238).
+`IBelongsTo<Tenant>` itself is [RASK238](diagnostics.md#rask238); one that keeps a tenant key — a `TenantId`, a
+reference to the tenant aggregate — without it is [RASK375](diagnostics.md#rask375).
 
 ## The batteries
 
