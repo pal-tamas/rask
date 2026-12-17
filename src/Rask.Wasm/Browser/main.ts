@@ -216,6 +216,26 @@ async function step<T>(what: string, run: () => Promise<T>): Promise<T> {
 // the whole boot with it — before the failure reporter below could say why.
 const PRERENDERED = document.documentElement?.hasAttribute("data-rask-prerendered") === true;
 
+// A group the reader folds on the prerendered page — a native <details>, which folds with no script at all — is theirs.
+// The first frame is the same render the prerender wrote and says `open` again, so without a note of the fold the
+// takeover unfolded the group the reader had just shut (the docs sidebar did, whenever a click beat the boot). Each
+// fold is noted with the `open` the page was served with, from the click on its <summary> — the click runs before the
+// browser toggles it, in the same task, so no frame can land in between; the morph keeps the fold unless the render
+// says otherwise (rask-owned.ts `keepsOpen`), and rask.wasm.js drops the notes once the first frame is on the page.
+if (PRERENDERED) {
+    const folds = new WeakMap<Element, boolean>();
+    window.__raskFolds = folds;
+    document.addEventListener("click", e => {
+        const summary = e.target instanceof Element ? e.target.closest("summary") : null;
+        const details = summary?.parentElement;
+        if (window.__raskFolds !== folds || !details || details.tagName !== "DETAILS"
+            || details.querySelector(":scope > summary") !== summary || folds.has(details)) {
+            return;
+        }
+        folds.set(details, details.hasAttribute("open"));
+    }, true);
+}
+
 // Not a delay — a ceiling on one that normally ends at `load`. It only matters when something on the
 // page never finishes, or when the tab is backgrounded and rAF does not fire.
 const BOOT_DEFER_CEILING_MS = 2000;

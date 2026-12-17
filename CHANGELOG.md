@@ -604,6 +604,12 @@ them until tagged releases begin.
   `ConfirmLeaveLeave` read "Elveti a módosításokat?", "Mégse" and "Elvetés" now.
 
 ### Fixed
+- **A `<details>` folded on a prerendered page stays folded when WebAssembly takes the page over** (Rask.Wasm,
+  Rask.Core; 2026-12-16). A native `<details>` (a sidebar group, `Ui.SidebarGroup.Expandable`) folds before any script
+  runs. The first frame is the same render the prerender wrote, so its morph wrote `open` back over a group the reader
+  had just shut. main.js now notes each fold made before the first frame, with the `open` the page was served with. The
+  morph leaves that fold alone unless the render says otherwise. The site's WASM journey failed on this whenever its
+  sidebar click beat the boot.
 - **Each SQL Server's rehearsal snapshots keep apart** (Rask.Cli). `rehearse.sh` kept them in
   `/var/tmp/<db>-rehearsal/<copy>`, whatever the server, so two SQL Server containers on one host with a copy of the same
   name read each other's "before" and deleted each other's snapshots. The directory is now `<server>-<copy>`, as
