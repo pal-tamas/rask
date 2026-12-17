@@ -158,7 +158,7 @@ internal sealed class RootErrorBoundary : Component
     private static ToastOutlet BuiltInToasts(LiveRenderContext ctx, RaskDocumentDefaults defaults)
     {
         var outlet = (ToastOutlet)ctx.GetOrCreate(
-            typeof(ToastOutlet), static _ => new ToastOutlet { Template = NoToasts, BuiltIn = true });
+            typeof(ToastOutlet), static _ => new ToastOutlet { Template = NoToasts, BuiltIn = true, KeepsAcrossNavigation = false });
         outlet.Template = defaults.Toasts!;
         outlet.AutoDismissAfter = defaults.ToastDuration;
         outlet.TemplateTimes = defaults.ToastsTimeThemselves;

@@ -71,7 +71,17 @@ public sealed partial class ToastShownParity : FluxParity
         yield return ("group-deck", Many(expanded: false, Four()));
         yield return ("group-open", Many(expanded: true, Four()));
         yield return ("group-expanded", Many(expanded: true, Four()));
+        yield return ("replaced", Lone(Say("First.") with { Id = 1 }, Say("Second.") with { Id = 2 }, Say("Third.") with { Id = 3 }));
+        yield return ("group-six", Many(expanded: false, Six()));
+        yield return ("group-six-open", Many(expanded: true, Six()));
     }
+
+    // Six in a group: every one kept, as Flux keeps them.
+    private static ToastMessage[] Six() => [.. Enumerable.Range(1, 6).Select(i => Say($"Toast {i}.") with { Id = i })];
+
+    // A lone toast given three: the outlet holds them all, the toast draws the newest.
+    private static Component Lone(params ToastMessage[] messages) =>
+        Shown(UiToast.Draw(messages, static _ => { }, new UiToastLook(Ui.ToastPosition.BottomEnd, false, DocsClass, UiToast.DefaultDuration, null)));
 
     private static readonly (string Section, Ui.ToastPosition Position)[] Corners =
     [

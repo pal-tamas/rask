@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Rask.Core.Live;
 using Rask.Core.Messaging;
+using Rask.Core.Routing;
 
 namespace Rask.Core.Components;
 
@@ -15,8 +16,8 @@ namespace Rask.Core.Components;
 ///         Draining moves messages out of the service (consumed-once) and into this outlet, which then
 ///         owns their on-screen lifetime: the <c>dismiss</c> callback handed to <see cref="Template" />
 ///         removes a message by <see cref="ToastMessage.Id" /> (wire it to a close button or an
-///         auto-hide toast). When no message is showing, the outlet renders nothing. At most three
-///         show at once: a fourth sends the oldest away.
+///         auto-hide toast). When no message is showing, the outlet renders nothing. Every message stays
+///         until it is dismissed: how many show, and how, is the template's to say.
 ///     </para>
 ///     <para>
 ///         Set <see cref="AutoDismissAfter" /> to have each shown message remove itself after a delay —
@@ -26,12 +27,6 @@ namespace Rask.Core.Components;
 /// </summary>
 public sealed partial class ToastOutlet : Component
 {
-    /// <summary>
-    ///     How many toasts show at once. They stack — each with its own timer, none taking another's place — and the
-    ///     oldest leaves when one more arrives.
-    /// </summary>
-    internal const int MostShowing = 3;
-
     // Own gate: the dismiss callback, Changed handler and auto-dismiss timers may run from a
     // timer/thread-pool thread while Render enumerates. Mirrors Toaster's own locking discipline.
     private readonly Lock _gate = new();
@@ -44,6 +39,11 @@ public sealed partial class ToastOutlet : Component
     // Cached at mount: LiveRenderContext.Current is null during disposal, so Unmount can't re-resolve
     // the service to detach the handler (same reason NavLink caches RouteState).
     private IToaster? _toaster;
+
+    // Cached at mount for the same reason: a navigation (a new Path) forgets the toasts showing unless the outlet
+    // keeps them (KeepsAcrossNavigation).
+    private RouteState? _route;
+    private string? _path;
 
     /// <summary>
     ///     Renders the currently-showing messages. Receives a <c>dismiss</c> callback that removes a
@@ -72,6 +72,13 @@ public sealed partial class ToastOutlet : Component
     // is answered with the whole document. The kit's template does this (Ui.Toast), as Flux's <ui-toast> does.
     internal bool TemplateKeepsItsPlace { get; set; }
 
+    // Toasts showing when the page navigates stay, as Flux's do inside `@persist('toast')`. Off, a navigation takes
+    // them away, as Flux's `wire:navigate` swaps its <flux:toast> out with the page — and a toast raised by the handler
+    // that navigates still shows on the new page: it is drained after the navigation, on the render it asks for. A raw
+    // outlet keeps them (it mounts once in the layout for that); the kit's Ui.Toast and the host's own forget them
+    // unless Ui.Toast.Persist() says otherwise.
+    internal bool KeepsAcrossNavigation { get; set; } = true;
+
     // The one the host mounts for an app that mounts none (see RootErrorBoundary): it steps aside for the app's own.
     internal bool BuiltIn { get; init; }
 
@@ -88,6 +95,13 @@ public sealed partial class ToastOutlet : Component
             }
 
             _toaster.Changed += OnToastChanged;
+            _route = LiveRenderContext.Current?.Services?.GetService<RouteState>();
+            if (_route is not null)
+            {
+                _path = _route.Path;
+                _route.Changed += OnRouteChanged;
+            }
+
             // Drain anything queued before this outlet mounted — the common case, where a producer set a
             // toast on the previous page and navigated here. Mount runs before the first Render, so the
             // messages appear on first paint without an explicit StateHasChanged.
@@ -101,6 +115,11 @@ public sealed partial class ToastOutlet : Component
         if (_toaster is not null)
         {
             _toaster.Changed -= OnToastChanged;
+            if (_route is not null)
+            {
+                _route.Changed -= OnRouteChanged;
+            }
+
             if (!BuiltIn && _toaster is Toaster session)
             {
                 session.AppOutletUnmounted();
@@ -202,6 +221,38 @@ public sealed partial class ToastOutlet : Component
         }
     }
 
+    // A new page: the toasts drawn on the one before go with it, unless the outlet keeps them. A change of query alone
+    // (a pager, a filter) is the same page.
+    private void OnRouteChanged(object? sender, EventArgs e)
+    {
+        var path = _route!.Path;
+        if (string.Equals(path, _path, StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        _path = path;
+        if (KeepsAcrossNavigation || StepsAside)
+        {
+            return;
+        }
+
+        lock (_gate)
+        {
+            if (_messages.Count == 0)
+            {
+                return;
+            }
+
+            foreach (var message in _messages.ToArray())
+            {
+                Forget(message.Id);
+            }
+        }
+
+        StateHasChanged();
+    }
+
     private void Drain()
     {
         if (StepsAside)
@@ -221,12 +272,6 @@ public sealed partial class ToastOutlet : Component
             foreach (var message in incoming)
             {
                 Schedule(message);
-            }
-
-            // Toasts stack, and a stack is read at a glance: past MostShowing the oldest leaves for the newest.
-            while (_messages.Count > MostShowing)
-            {
-                Forget(_messages[0].Id);
             }
         }
     }

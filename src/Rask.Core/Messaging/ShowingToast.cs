@@ -56,9 +56,17 @@ public readonly struct ShowingToast
         return Change(m => m with { Link = new ToastLink(label, href) });
     }
 
-    /// <summary>How long this one shows, instead of the app's default: <c>.For(30.Seconds)</c>.</summary>
-    /// <param name="duration">How long; zero or less is the app's default.</param>
-    public ShowingToast For(TimeSpan duration) => Change(m => m with { Duration = duration > TimeSpan.Zero ? duration : null });
+    /// <summary>
+    ///     How long this one shows, instead of the app's default: <c>.For(30.Seconds)</c>. Zero keeps it until it is
+    ///     dismissed, as Flux's <c>duration: 0</c>.
+    /// </summary>
+    /// <param name="duration">How long; zero for until dismissed.</param>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="duration" /> is negative.</exception>
+    public ShowingToast For(TimeSpan duration)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(duration, TimeSpan.Zero);
+        return Change(m => m with { Duration = duration == TimeSpan.Zero ? Timeout.InfiniteTimeSpan : duration });
+    }
 
     /// <summary>Shows until the person dismisses it.</summary>
     public ShowingToast UntilDismissed() => Change(static m => m with { Duration = Timeout.InfiniteTimeSpan });

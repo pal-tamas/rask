@@ -3341,6 +3341,8 @@ Rask.UiTimeRange.Start.get -> System.TimeOnly
 Rask.UiTimeRange.Start.init -> void
 Rask.UiTimeRange.UiTimeRange() -> void
 Rask.UiTimeRange.UiTimeRange(System.TimeOnly Start, System.TimeOnly End) -> void
+Rask.UiToast.Persist.get -> bool?
+Rask.UiToast.Persist.set -> void
 Rask.UiToggle
 Rask.UiToggle.Base.get -> Rask.UiToggle!
 Rask.UiToggle.Bind.get -> System.Linq.Expressions.Expression<System.Func<bool>!>?
@@ -5868,6 +5870,8 @@ static RaskBuilderSettersRask_Ui.OnSave(this Rask.UiDialogButtons! __b, System.F
 static RaskBuilderSettersRask_Ui.OnSave(this Rask.UiDialogButtons! __b, System.Func<System.Threading.Tasks.ValueTask>? value) -> Rask.UiDialogButtons!
 static RaskBuilderSettersRask_Ui.OpenTo(this Rask.UiDatetimePicker! __b, Rask.UiDatetimeSlot? value) -> Rask.UiDatetimePicker!
 static RaskBuilderSettersRask_Ui.OpenTo(this Rask.UiDatetimePickerRange! __b, Rask.UiDatetimeSlot? value) -> Rask.UiDatetimePickerRange!
+static RaskBuilderSettersRask_Ui.Persist(this Rask.UiToast! __b) -> Rask.UiToast!
+static RaskBuilderSettersRask_Ui.Persist(this Rask.UiToast! __b, bool? value) -> Rask.UiToast!
 static RaskBuilderSettersRask_Ui.Placeholder(this Rask.UiDatetimePicker! __b, string? value) -> Rask.UiDatetimePicker!
 static RaskBuilderSettersRask_Ui.Placeholder(this Rask.UiDatetimePickerButton! __b, string? value) -> Rask.UiDatetimePickerButton!
 static RaskBuilderSettersRask_Ui.Placeholder(this Rask.UiDatetimePickerRange! __b, string? value) -> Rask.UiDatetimePickerRange!

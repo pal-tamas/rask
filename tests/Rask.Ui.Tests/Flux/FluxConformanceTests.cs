@@ -499,6 +499,7 @@ public sealed class FluxConformanceTests
         ["flux:sidebar.group/OnToggle"] = "the `toggle` event of the disclosure the group is: how the page hears that the reader folded it",
         ["flux:modal/Open"] = "`wire:model`: the page's own bool, which the runtime shows and closes the dialog by (data-rask-modal-open)",
         ["flux:modal/Wide"] = "the owner, 2026-12-07 (plain forms): a flyout wide enough for a form with rows, `class=\"md:w-[84rem]\"` on Flux's flyout",
+        ["flux:toast/Persist"] = "`@persist('toast')` around `<flux:toast />`: the toasts showing stay across a navigation (`wire:navigate`)",
         ["flux:modal/OnClose"] = "the `close` event (`@close`)",
         ["flux:modal/OnCancel"] = "the `cancel` event (`@cancel`)",
         ["flux:modal/Lazy"] = "nothing of Flux's: an owner-approved departure (2026-10-21) — what it holds travels only while it is open, "

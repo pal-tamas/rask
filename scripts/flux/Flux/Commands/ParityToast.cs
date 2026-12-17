@@ -144,6 +144,8 @@ public sealed class ParityToast : IFluxCommand
               { "slots": { "text": "Fourth." } }
             ]
             """)!;
+        // Six in a group: Flux keeps every one, three seen at rest and six laid out under the pointer (measured 2026-12-17).
+        JsonNode Six() => new JsonArray(Enumerable.Range(1, 6).Select(i => (JsonNode)new JsonObject { ["slots"] = new JsonObject { ["text"] = $"Toast {i}." } }).ToArray());
         JsonNode Corner(string position)
         {
             var toast = (JsonObject)Saved();
@@ -173,6 +175,10 @@ public sealed class ParityToast : IFluxCommand
             ["group-deck"] = new JsonObject { ["group"] = true, ["show"] = Four() },
             ["group-open"] = new JsonObject { ["group"] = true, ["show"] = Four(), ["hover"] = true, ["open"] = true },
             ["group-expanded"] = new JsonObject { ["group"] = true, ["show"] = Four(), ["expanded"] = true, ["open"] = true },
+            // A lone toast takes the place of the one before: three raised, the last shows.
+            ["replaced"] = JsonNode.Parse("""{ "show": [{ "slots": { "text": "First." } }, { "slots": { "text": "Second." } }, { "slots": { "text": "Third." } }] }"""),
+            ["group-six"] = new JsonObject { ["group"] = true, ["show"] = Six() },
+            ["group-six-open"] = new JsonObject { ["group"] = true, ["show"] = Six(), ["hover"] = true, ["open"] = true },
         };
     }
 

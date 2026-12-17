@@ -45,20 +45,24 @@ public sealed partial class UiToast
         return look.Stack is { } stack ? Stacked(messages, dismiss, look, stack) : Listed(messages, dismiss, look);
     }
 
-    // Every toast showing, each with its own countdown and close: none takes another's place. One alone is Flux's lone
-    // toast; more are laid out as Flux's expanded group lays them (ui.css), the newest nearest the corner — last at
-    // the bottom, first at the top.
+    // Flux's lone toast: one at a time, the newest in the place of the one before (measured on fluxui.dev: three raised,
+    // one shown). Its close takes down the ones it replaced too — they are gone from the page already, as on Flux.
     private static Rask.Core.Component Listed(IReadOnlyList<ToastMessage> messages, Action<int> dismiss, UiToastLook look)
     {
-        var top = look.Position is Ui.ToastPosition.TopEnd or Ui.ToastPosition.TopCenter or Ui.ToastPosition.TopStart;
-        var cards = new Rask.Core.Component[messages.Count];
-        for (var i = 0; i < cards.Length; i++)
+        var newest = messages[^1];
+        Action<int> replaced = messages.Count == 1 ? dismiss : id =>
         {
-            cards[i] = Keyed(top ? messages[^(i + 1)] : messages[i], dismiss, look, ahead: null, behind: 0);
-        }
+            foreach (var message in messages)
+            {
+                if (message.Id <= id)
+                {
+                    dismiss(message.Id);
+                }
+            }
+        };
 
         return Div.Popover(Rask.Core.Popover.Manual).Class(Host, "max-w-sm", Corner(look.Position))
-            .Data(Marks("ui-toast", look.Position, expanded: false)).Role("status")[cards];
+            .Data(Marks("ui-toast", look.Position, expanded: false)).Role("status")[Keyed(newest, replaced, look, ahead: null, behind: 0)];
     }
 
     // A toast in a card of its own, keyed by the toast (UiToastCard): its close and its action are that toast's alone.

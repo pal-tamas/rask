@@ -1,5 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Primitives;
 using Rask.Core.Messaging;
+using Rask.Core.Routing;
 
 #pragma warning disable RASK014 // test harness instantiates StubComponent directly
 
@@ -61,27 +63,67 @@ public partial class ToastOutletTests
         Assert.Contains("Later", second);
     }
 
-    // Toasts stack, and a stack is read at a glance: three show, and a fourth sends the oldest away.
+    // How many show is the template's to say (Flux's group keeps every toast raised): the outlet sends none away.
     [Fact]
-    public void Three_toasts_show_at_once_and_a_fourth_sends_the_oldest_away()
+    public void Every_toast_raised_stays_until_it_is_dismissed()
     {
         IToaster toast = new Toaster();
         var (host, sp) = Build(toast);
         host.RenderAsLiveRoot(sp);
-        toast.Info("first");
-        toast.Info("second");
-        toast.Info("third");
-        var three = host.RenderAsLiveRoot(sp);
 
-        toast.Info("fourth");
-        var four = host.RenderAsLiveRoot(sp);
+        foreach (var word in new[] { "first", "second", "third", "fourth", "fifth" })
+        {
+            toast.Info(word);
+        }
 
-        Assert.Contains("first", three);
-        Assert.Contains("third", three);
-        Assert.DoesNotContain("first", four);
-        Assert.Contains("second", four);
-        Assert.Contains("fourth", four);
+        var html = host.RenderAsLiveRoot(sp);
+
+        Assert.Contains("first", html);
+        Assert.Contains("fifth", html);
     }
+
+    // Flux's <flux:toast> goes with the page on `wire:navigate`; @persist('toast') keeps it. The kit's outlets forget the
+    // toasts showing when the path changes, and a raw outlet (mounted once in the layout) keeps them.
+    [Fact]
+    public void An_outlet_that_forgets_on_navigation_drops_the_toasts_showing_and_shows_the_one_the_navigation_raised()
+    {
+        IToaster toast = new Toaster();
+        var route = new RouteState { Path = "/orders" };
+        var sp = new ServiceCollection().AddSingleton(toast).AddSingleton(route).BuildServiceProvider();
+        var outlet = new ToastOutlet { Template = Words, KeepsAcrossNavigation = false };
+        var host = new StubComponent(() => outlet);
+        toast.Info("before");
+        var shown = host.RenderAsLiveRoot(sp);
+
+        route.Query = new QueryCollection(new Dictionary<string, StringValues>(StringComparer.Ordinal) { ["page"] = "2" });
+        var paged = host.RenderAsLiveRoot(sp);
+        toast.Info("raised by the navigation");
+        route.Path = "/orders/42";
+        var navigated = host.RenderAsLiveRoot(sp);
+
+        Assert.Contains("before", shown);
+        Assert.Contains("before", paged);
+        Assert.DoesNotContain("before", navigated);
+        Assert.Contains("raised by the navigation", navigated);
+    }
+
+    [Fact]
+    public void A_raw_outlet_keeps_its_toasts_across_a_navigation()
+    {
+        IToaster toast = new Toaster();
+        var route = new RouteState { Path = "/orders" };
+        var sp = new ServiceCollection().AddSingleton(toast).AddSingleton(route).BuildServiceProvider();
+        var host = new StubComponent(() => ToastOutlet.Template(Words));
+        toast.Info("kept");
+        host.RenderAsLiveRoot(sp);
+
+        route.Path = "/orders/42";
+
+        Assert.Contains("kept", host.RenderAsLiveRoot(sp));
+    }
+
+    private static Component Words(IReadOnlyList<ToastMessage> messages, Action<int> dismiss) =>
+        Div[messages.Select(m => (Component)Span.Key(m.Id.ToString())[m.Message])];
 
     [Fact]
     public void The_outlet_consumes_once_leaving_the_service_empty()

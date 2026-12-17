@@ -37,11 +37,16 @@ them until tagged releases begin.
   running, `ThreadPool.QueueUserWorkItem`) is an error.
 
 ### Changed
-- **Toasts stack: a new toast never takes another's place** (Rask.Ui, Rask.Core; owner, 2026-12-17). Each toast has
-  its own countdown and its own close button, and at most three show: a fourth sends the oldest away (`ToastOutlet`,
-  for every outlet). A lone `Ui.Toast` lays them out one above the other, 12px apart as Flux's expanded group does,
-  the newest nearest the corner; one alone is Flux's lone toast, unchanged. `Ui.ToastGroup[Ui.Toast]` is still
-  Flux's deck. Escape still takes down every toast of a lone `Ui.Toast`.
+- **Toasts are Flux's again: one at a time on their own, every toast in a group, gone with the page unless they persist**
+  (Rask.Ui, Rask.Core; owner, 2026-12-17, measured on fluxui.dev/components/toast). A lone `Ui.Toast` shows the newest
+  toast in the place of the one before, and its close (or Escape) takes the replaced ones too; `Ui.ToastGroup[Ui.Toast]`
+  keeps every toast raised — no cap (`ToastOutlet` sends none away) — three showing at rest as Flux's deck, all laid out
+  under the pointer or with `Expanded()`. Each toast is still its own component keyed by its id, so a close pressed as
+  the next save is answered reaches its own toast or nothing. A navigation now takes the toasts showing away, as Flux's
+  `wire:navigate` does, and a toast raised by the navigating handler still shows on the new page; **`Ui.Toast.Persist()`**
+  keeps them, Flux's `@persist('toast')`. A raw `ToastOutlet` keeps them as before. **BREAKING:** `.For(TimeSpan.Zero)`
+  keeps a toast until it is dismissed (Flux's `duration: 0`) where it meant the app's default, and a negative duration
+  throws; `ToastOptions.For(TimeSpan.Zero)` is allowed and keeps every toast.
 - **BREAKING: Rask.Cqrs is retired; events and the `[OffThread]` contract are Rask's own** (Rask.Core, Rask.Wire,
   Rask.Outbox, Rask.Jobs, Rask.Data, Rask.Server, Rask.Wasm, Rask.Batteries.Generators, Rask.Generators.CodeFixes; the
   fourth step of retiring Rask.Cqrs). The package is gone — drop its `PackageReference`; every type is in namespace `Rask`

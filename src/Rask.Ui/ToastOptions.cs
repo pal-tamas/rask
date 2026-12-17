@@ -9,7 +9,7 @@ public sealed class ToastOptions
     /// <summary>The corner they appear in. The bottom end when unset.</summary>
     public Ui.ToastPosition Position { get; set; } = Ui.ToastPosition.BottomEnd;
 
-    /// <summary>How long a toast shows before it goes by itself. Five seconds when unset.</summary>
+    /// <summary>How long a toast shows before it goes by itself. Five seconds when unset; zero keeps every toast.</summary>
     public TimeSpan Duration { get; set; } = UiToast.DefaultDuration;
 
     /// <summary>Shows toasts in <paramref name="position" />: <c>.At(Ui.ToastPosition.TopEnd)</c>.</summary>
@@ -20,11 +20,12 @@ public sealed class ToastOptions
         return this;
     }
 
-    /// <summary>How long a toast shows by default: <c>.For(8.Seconds)</c>.</summary>
-    /// <param name="duration">How long.</param>
+    /// <summary>How long a toast shows by default: <c>.For(8.Seconds)</c>; <c>.For(TimeSpan.Zero)</c> keeps them, as Flux's <c>duration: 0</c>.</summary>
+    /// <param name="duration">How long; zero for until dismissed.</param>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="duration" /> is negative.</exception>
     public ToastOptions For(TimeSpan duration)
     {
-        ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(duration, TimeSpan.Zero);
+        ArgumentOutOfRangeException.ThrowIfLessThan(duration, TimeSpan.Zero);
         Duration = duration;
         return this;
     }

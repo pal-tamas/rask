@@ -1,8 +1,8 @@
 namespace Rask;
 
 /// <summary>
-///     Flux's <c>flux:toast.group</c>: wrap <see cref="UiToast" /> in it and its toasts stack as Flux's deck
-///     rather than laid out one above the other.
+///     Flux's <c>flux:toast.group</c>: wrap <see cref="UiToast" /> in it and toasts stack instead of replacing
+///     one another.
 /// </summary>
 /// <remarks>
 ///     <code>
@@ -11,8 +11,9 @@ namespace Rask;
 ///     Ui.ToastGroup.TopEnd[Ui.Toast]                // in another corner
 ///     </code>
 ///     <para>
-///     Three show at rest, the newest in front and each older one a step back and a little narrower. The
-///     pointer over the stack lays them all out.
+///     Every toast raised stays in the stack until it goes. Three show at rest, the newest in front and each older
+///     one a step back and a little narrower; the ones behind them are there, unseen. The pointer over the stack
+///     lays them all out.
 ///     </para>
 /// </remarks>
 public sealed partial class UiToastGroup : Component

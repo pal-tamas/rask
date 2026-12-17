@@ -161,15 +161,16 @@ Toast.Success("Your order was placed").Heading("Order 42");
 Toast.Info("Changes saved.").Action("Undo", UndoChanges);          // runs it, then dismisses the toast
 Toast.Success("Invoice created.").Link("View invoice", Routes.InvoicePage(invoice.Id));
 Toast.Error("Payment failed").For(30.Seconds);
-Toast.Error("Couldn't reach the server").UntilDismissed();
+Toast.Error("Couldn't reach the server").UntilDismissed();   // or .For(TimeSpan.Zero), Flux's duration: 0
 ```
 
 <!-- demo:toast-built-in -->
 
 A toast belongs to the session, not the page, so one raised just before navigating survives the navigation
-and shows once on the destination. The host draws them — as the [UI kit](ui-kit.md)'s `Ui.Toast`, or in a small
-look of Rask's own when the kit is off — in the bottom end corner, stacked (none takes another's place, at most
-three show), each gone after five seconds unless it says otherwise. Where they appear and how long they stay is the app's to set, in `Program.cs` or
+and shows once on the destination. One already showing goes with the page it was on, as Flux's does on
+`wire:navigate`; `Ui.Toast.Persist()` in the layout keeps it, as Flux's `@persist('toast')`. The host draws them — as the [UI kit](ui-kit.md)'s `Ui.Toast`, or in a small
+look of Rask's own when the kit is off — in the bottom end corner, one at a time, each gone after five seconds
+unless it says otherwise. Where they appear and how long they stay is the app's to set, in `Program.cs` or
 `appsettings.json`:
 
 ```csharp
@@ -182,12 +183,13 @@ RaskApp.Create(args)
 { "Rask": { "Toasts": { "Position": "TopEnd", "Duration": "00:00:08" } } }
 ```
 
-For anything else — Flux's deck, the inverted look — place the kit's toast in your layout and the built-in one
+For anything else — a stack, the inverted look — place the kit's toast in your layout and the built-in one
 steps aside:
 
 ```csharp
 Ui.ToastGroup[Ui.Toast]          // toasts stack, and the deck opens under the pointer
-Ui.Toast.TopEnd.Invert()         // laid out one above the other, dark on a light page
+Ui.Toast.TopEnd.Invert()         // one at a time, dark on a light page
+Ui.Toast.Persist()               // toasts showing stay across navigations
 ```
 
 ### Your own look
@@ -206,9 +208,9 @@ protected override Component? Render() =>
 ];
 ```
 
-Each message is delivered to exactly one outlet and never reappears on a later render, and at most three show: a
-fourth sends the oldest away. `AutoDismissAfter` sets how long a toast stays in your outlet when it did not say
-(`.For`, `.UntilDismissed()`).
+Each message is delivered to exactly one outlet and never reappears on a later render, and stays — across
+navigations too — until it is dismissed. `AutoDismissAfter` sets
+how long a toast stays in your outlet when it did not say (`.For`, `.UntilDismissed()`).
 
 ### In a test
 

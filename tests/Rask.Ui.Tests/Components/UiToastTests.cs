@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Rask.Core;
 using Rask.Core.Live;
 using Rask.Core.Messaging;
+using Rask.Core.Routing;
 using Rask.Testing;
 
 namespace Rask.UiTests.Components;
@@ -187,25 +188,78 @@ public partial class UiToastTests
         Assert.Matches("Invoice created\\.</div><a [^>]*href=\"/invoices/1\"[^>]*>View invoice</a>", html);
     }
 
+    // Measured on fluxui.dev: three toasts raised on a lone <flux:toast> leave one showing, the last.
     [Fact]
-    public void Without_a_group_every_toast_shows_each_with_its_own_close_and_the_newest_nearest_the_corner()
+    public void Without_a_group_the_newest_toast_takes_the_place_of_the_one_showing()
     {
-        var bottom = Draw(new ToastOptions(), Say("First", id: 1), Say("Second", id: 2));
+        var html = Draw(new ToastOptions(), Say("First", id: 1), Say("Second", id: 2), Say("Third", id: 3));
 
-        var top = Draw(new ToastOptions().At(Ui.ToastPosition.TopEnd), Say("First", id: 1), Say("Second", id: 2));
-
-        Assert.Equal(2, Regex.Matches(bottom, "data-ui-toast-dialog").Count);
-        Assert.Equal(2, Regex.Matches(bottom, "data-rask-dismiss[ >]").Count);
-        Assert.True(bottom.IndexOf("First", StringComparison.Ordinal) < bottom.IndexOf("Second", StringComparison.Ordinal));
-        Assert.True(top.IndexOf("Second", StringComparison.Ordinal) < top.IndexOf("First", StringComparison.Ordinal));
+        Assert.Single(Regex.Matches(html, "data-ui-toast-dialog"));
+        Assert.Contains("Third", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("First", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("Second", html, StringComparison.Ordinal);
     }
 
     [Fact]
-    public void Toasts_laid_out_without_a_group_stand_Fluxs_expanded_gap_apart()
+    public async Task Closing_a_lone_toast_takes_down_the_ones_it_replaced_too()
     {
-        var css = UiStylesheet.Css;
+        var page = Rendered.Render(() => [Button.OnClick(() => Toast.Info("Saved"))["Save"], Ui.Toast], Session());
+        await page.Click("Save");
+        await page.Click("Save");
 
-        Assert.Contains("[data-ui-toast]>[data-ui-toast-dialog]+[data-ui-toast-dialog]{margin-top:.75rem}", css, StringComparison.Ordinal);
+        await page.On("[data-rask-dismiss]").Click();
+
+        Assert.DoesNotContain("data-ui-toast-dialog", page.Html, StringComparison.Ordinal);
+    }
+
+    // Measured on fluxui.dev: six toasts raised in a group are all in it; three show at rest and the pointer lays out six.
+    [Fact]
+    public async Task A_group_keeps_every_toast_raised()
+    {
+        var page = Rendered.Render(() => [Button.OnClick(() => Toast.Info("Saved"))["Save"], Ui.ToastGroup[Ui.Toast]], Session());
+
+        for (var i = 0; i < 6; i++)
+        {
+            await page.Click("Save");
+        }
+
+        Assert.Equal(6, Regex.Matches(page.Html, "data-ui-toast-dialog").Count);
+    }
+
+    // Flux's <flux:toast> goes with the page on `wire:navigate` unless `@persist('toast')` keeps it.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void A_navigation_takes_the_toasts_showing_away_unless_the_toast_persists(bool persist)
+    {
+        var route = new RouteState { Path = "/orders" };
+        var services = new ServiceCollection().AddSingleton<IToaster, Toaster>().AddSingleton(route).BuildServiceProvider();
+        var toaster = services.GetRequiredService<IToaster>();
+#pragma warning disable RASK014 // the test owns the root it renders; there is no parent to build it
+        var page = new Rask.TestSupport.StubComponent(() => [P["the page"], Ui.ToastGroup[persist ? Ui.Toast.Persist() : Ui.Toast]]);
+#pragma warning restore RASK014
+        toaster.Success("Saved.");
+        var before = page.RenderAsLiveRoot(services);
+
+        toaster.Info("Opened order 42.");
+        route.Path = "/orders/42";
+        var after = page.RenderAsLiveRoot(services);
+
+        Assert.Contains("Saved.", before, StringComparison.Ordinal);
+        Assert.Contains("Opened order 42.", after, StringComparison.Ordinal);
+        Assert.Equal(persist, after.Contains("Saved.", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task A_permanent_toast_is_raised_with_a_duration_of_zero()
+    {
+        var page = Rendered.Render(
+            () => [Button.OnClick(() => Toast.Success("Kept").For(TimeSpan.Zero))["Save"], Ui.Toast], Session());
+
+        await page.Click("Save");
+
+        Assert.Contains(">Kept</div>", page.Html, StringComparison.Ordinal);
+        Assert.DoesNotContain("data-rask-dismiss-after", page.Html, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -372,7 +426,7 @@ public partial class UiToastTests
         var services = Session();
         var toaster = services.GetRequiredService<IToaster>();
 #pragma warning disable RASK014 // the test owns the root it renders; there is no parent to build it
-        var page = new Rask.TestSupport.StubComponent(() => [P["the page"], Ui.Toast]);
+        var page = new Rask.TestSupport.StubComponent(() => [P["the page"], Ui.ToastGroup[Ui.Toast]]);
 #pragma warning restore RASK014
         using var cache = new SessionRenderCache();
         toaster.Success("Saved 1.");

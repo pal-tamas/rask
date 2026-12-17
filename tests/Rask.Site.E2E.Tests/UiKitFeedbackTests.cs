@@ -114,7 +114,7 @@ public sealed class UiKitFeedbackTests(WasmExampleAppFixture app, PlaywrightFixt
     });
 
     [Fact]
-    public Task Toasts_show_in_the_top_layer_stacked_go_on_time_and_stack_in_a_group_under_the_pointer() => RunAsync(async () =>
+    public Task Toasts_show_in_the_top_layer_one_at_a_time_go_on_time_and_stack_in_a_group_under_the_pointer() => RunAsync(async () =>
     {
         await OpenUiPageAsync("toast", "Toast");
         var toast = Page.Locator("[data-ui-toast] > [data-ui-toast-dialog]");
@@ -122,21 +122,18 @@ public sealed class UiKitFeedbackTests(WasmExampleAppFixture app, PlaywrightFixt
         await StepAsync("every toast example renders with a real size", () =>
             AssertRealSizesAsync("ui-toast|ui-toast-heading|ui-toast-variants|ui-toast-actions|ui-toast-links|ui-toast-duration|ui-toast-permanent|ui-toast-placement"));
 
-        await StepAsync("a raised toast stacks under the one before, in the top layer, and each close button takes its own down", async () =>
+        await StepAsync("a raised toast takes the place of the one before, in the top layer, and its close button takes it down", async () =>
         {
             await Page.Locator("#toast-permanent").ClickAsync();
             await Page.Locator("#toast-success").ClickAsync();
 
-            // Toasts stack: the success toast is laid out under the permanent one, nearest the corner.
-            await Expect(toast).ToHaveCountAsync(2, new LocatorAssertionsToHaveCountOptions { Timeout = 10_000 });
-            await Expect(toast.Last).ToHaveAttributeAsync("data-variant", "success");
-            await Expect(toast.Last).ToContainTextAsync("Post created");
+            // One at a time: the success toast took the permanent one's place.
+            await Expect(toast).ToHaveCountAsync(1, new LocatorAssertionsToHaveCountOptions { Timeout = 10_000 });
+            await Expect(toast).ToHaveAttributeAsync("data-variant", "success");
+            await Expect(toast).ToContainTextAsync("Post created");
             // A popover the runtime showed, so it is over an open dialog rather than under it.
             Assert.True(await Page.Locator("[data-ui-toast]").EvaluateAsync<bool>("host => host.matches(':popover-open')"));
 
-            await toast.Last.Locator("[data-rask-dismiss]").ClickAsync();
-            await Expect(toast).ToHaveCountAsync(1);
-            await Expect(toast).Not.ToHaveAttributeAsync("data-variant", "success");
             await toast.Locator("[data-rask-dismiss]").ClickAsync();
             await Expect(toast).ToHaveCountAsync(0);
         });

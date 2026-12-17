@@ -121,7 +121,7 @@ public partial class Rendered
     private static Func<Component?> Toasting(
         Router router, Func<IReadOnlyList<ToastMessage>, Action<int>, Component> toasts, TimeSpan duration)
     {
-        var outlet = new ToastOutlet { Template = toasts, BuiltIn = true, AutoDismissAfter = duration };
+        var outlet = new ToastOutlet { Template = toasts, BuiltIn = true, AutoDismissAfter = duration, KeepsAcrossNavigation = false };
         return () => [router, outlet];
     }
 

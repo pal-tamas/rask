@@ -11,8 +11,8 @@ using static Microsoft.Playwright.Assertions;
 namespace Rask.Server.E2E.Tests;
 
 /// <summary>
-///     Toasts stack: a save's toast while the one before it is still up shows beside it, and the earlier one closing
-///     as that save is answered takes only itself down.
+///     A save's toast while the one before it is still up — in Flux's place on its own, beside it in a stack — and the
+///     earlier one closing as that save is answered takes only itself down.
 /// </summary>
 /// <remarks>
 ///     <para>
@@ -31,54 +31,79 @@ namespace Rask.Server.E2E.Tests;
 /// </remarks>
 public sealed class ToastsStackTests(PlaywrightFixture playwright) : IClassFixture<PlaywrightFixture>
 {
-    private const string Dialog = "[data-ui-toast] [data-ui-toast-dialog]";
+    private const string Dialog = ":is([data-ui-toast], [data-ui-toast-group]) [data-ui-toast-dialog]";
 
     [Fact]
-    public async Task A_toast_closing_as_the_next_save_is_answered_takes_only_itself_down_and_the_rest_stack()
+    public async Task A_lone_toast_closing_as_the_next_save_is_answered_leaves_the_new_one_showing_alone()
     {
-        Gate? gate = null;
-        await using var session = await HookSession.OpenAsync<SaysSavedPage>(
-            playwright,
-            beforeLoad: async opened => gate = await Gate.OverAsync(opened),
-            journey: nameof(ToastsStackTests));
-        var page = session.Page;
-        var held = gate!;
-        await session.HooksLoadedAsync();
+        await using var staged = await StagedAsync<SaysSavedPage>();
+        var page = staged.Session.Page;
 
-        await session.StepAsync("a toast closing as the next save is answered takes only itself down", async () =>
+        await staged.Session.StepAsync("a toast closing as the next save is answered leaves the new one", () => staged.CloseFirstAsTheSecondIsAnsweredAsync());
+
+        await staged.Session.StepAsync("a lone toast shows one at a time, as Flux's", async () =>
         {
             await page.ClickAsync("#save");
-            await Expect(page.Locator(Dialog)).ToContainTextAsync("Saved 1.");
-            await held.SettledAsync();
+            await Expect(page.Locator(Dialog)).ToContainTextAsync("Saved 3.");
+            await Expect(page.Locator(Dialog)).ToHaveCountAsync(1);
+        });
+    }
 
-            held.Holding = true;
+    [Fact]
+    public async Task A_stacked_toast_closing_as_the_next_save_is_answered_takes_only_itself_down_and_the_stack_keeps_every_toast()
+    {
+        await using var staged = await StagedAsync<SaysSavedInAStackPage>();
+        var page = staged.Session.Page;
+
+        await staged.Session.StepAsync("a stacked toast closing as the next save is answered takes only itself down", () => staged.CloseFirstAsTheSecondIsAnsweredAsync());
+
+        await staged.Session.StepAsync("the stack keeps every toast raised, as Flux's", async () =>
+        {
+            for (var i = 3; i <= 6; i++)
+            {
+                await page.ClickAsync("#save");
+                await Expect(page.Locator(Dialog)).ToHaveCountAsync(i - 1);
+            }
+
+            var stacked = await page.Locator(Dialog).AllTextContentsAsync();
+            Assert.Equal(["Saved 6.", "Saved 5.", "Saved 4.", "Saved 3.", "Saved 2."], stacked.Select(text => text.Trim()));
+        });
+    }
+
+    private async Task<Staged> StagedAsync<TPage>() where TPage : Component
+    {
+        Gate? gate = null;
+        var session = await HookSession.OpenAsync<TPage>(
+            playwright,
+            beforeLoad: async opened => gate = await Gate.OverAsync(opened),
+            journey: nameof(ToastsStackTests) + "." + typeof(TPage).Name);
+        await session.HooksLoadedAsync();
+        return new Staged(session, gate!);
+    }
+
+    private sealed record Staged(HookSession Session, Gate Held) : IAsyncDisposable
+    {
+        // The first toast's close is pressed on the page as it was before the second save's answer, and only once the
+        // host has acked that press is the answer let through: the second toast is the one left.
+        public async Task CloseFirstAsTheSecondIsAnsweredAsync()
+        {
+            var page = Session.Page;
             await page.ClickAsync("#save");
-            var save = await held.AnsweredAsync();
+            await Expect(page.Locator(Dialog)).ToContainTextAsync("Saved 1.");
+            await Held.SettledAsync();
+
+            Held.Holding = true;
+            await page.ClickAsync("#save");
+            var save = await Held.AnsweredAsync();
             await page.Locator(Dialog + " [data-rask-dismiss]").EvaluateAsync("close => close.click()");
-            await held.AnsweredAsync(after: save);
-            held.Release();
+            await Held.AnsweredAsync(after: save);
+            Held.Release();
 
             await Expect(page.Locator(Dialog)).ToHaveCountAsync(1);
             await Expect(page.Locator(Dialog)).ToContainTextAsync("Saved 2.");
-        });
+        }
 
-        await session.StepAsync("three toasts stack, newest nearest the corner, and a fourth sends the oldest away", async () =>
-        {
-            await page.ClickAsync("#save");
-            await Expect(page.Locator(Dialog)).ToHaveCountAsync(2);
-            await page.ClickAsync("#save");
-            await Expect(page.Locator(Dialog)).ToHaveCountAsync(3);
-            var stacked = await page.Locator(Dialog).AllTextContentsAsync();
-            var boxes = await page.Locator(Dialog).EvaluateAllAsync<double[]>("ds => ds.map(d => d.getBoundingClientRect().top)");
-
-            await page.ClickAsync("#save");
-
-            Assert.Equal(["Saved 2.", "Saved 3.", "Saved 4."], stacked.Select(text => text.Trim()));
-            Assert.True(boxes[0] < boxes[1] && boxes[1] < boxes[2], $"not laid out one above the other: {string.Join(", ", boxes)}");
-            await Expect(page.Locator(Dialog)).ToHaveCountAsync(3);
-            await Expect(page.Locator(Dialog).First).ToContainTextAsync("Saved 3.");
-            await Expect(page.Locator(Dialog).Last).ToContainTextAsync("Saved 5.");
-        });
+        public ValueTask DisposeAsync() => Session.DisposeAsync();
     }
 
     // Between the browser and the host: while holding, what the host sends waits here, so a press can be made on the page
@@ -264,6 +289,28 @@ public sealed partial class SaysSavedPage : Component
         Ui.Button.Primary.Id("save").OnClick(Save)["Save"],
         P.Id("saved")[$"saved={_saved}"],
         Ui.Toast
+    ];
+
+    private void Save()
+    {
+        _saved++;
+        Toast.Success($"Saved {_saved}.").For(TimeSpan.FromSeconds(60));
+    }
+}
+
+/// <summary>The same page, its toasts in a stack.</summary>
+public sealed partial class SaysSavedInAStackPage : Component
+{
+    private int _saved;
+
+    protected override Component? HeadAssets => Markup.Title["saves in a stack"];
+
+    protected override string? HtmlLang => "en";
+
+    protected override Component? Render() => Div[
+        Ui.Button.Primary.Id("save").OnClick(Save)["Save"],
+        P.Id("saved")[$"saved={_saved}"],
+        Ui.ToastGroup[Ui.Toast]
     ];
 
     private void Save()

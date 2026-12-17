@@ -8,9 +8,10 @@ namespace Rask;
 /// </summary>
 /// <remarks>
 ///     <code>
-///     Ui.Toast                                      // bottom end, each toast laid out
+///     Ui.Toast                                      // bottom end, one at a time
 ///     Ui.Toast.TopEnd.Invert()                      // another corner, dark on a light page
 ///     Ui.ToastGroup[Ui.Toast]                       // a stack
+///     Ui.Toast.Persist()                            // kept across navigations: Flux's @persist('toast')
 ///     </code>
 ///     <para>
 ///     A toast is raised, not placed: <c>Toast.Success("Saved")</c>, <c>Toast.Error("…").Heading("…")</c>,
@@ -18,11 +19,14 @@ namespace Rask;
 ///     with <c>c.Toasts</c> — and placing one here replaces it.
 ///     </para>
 ///     <para>
-///     Toasts stack: a new one never takes another's place. Without a <see cref="UiToastGroup" /> they are laid
-///     out one above the other, newest nearest the corner; inside one they are Flux's deck. Three show at most —
-///     a fourth sends the oldest away. Each goes after
-///     its duration, counted in the browser so it waits while the pointer is over it, and by its close button
-///     or Escape.
+///     As Flux's: without a <see cref="UiToastGroup" /> a new toast takes the place of the one showing; inside one
+///     they stack, as many as are raised. Each goes after its duration (five seconds unless it says otherwise;
+///     <c>.For(TimeSpan.Zero)</c> keeps it), counted in the browser so it waits while the pointer is over it, and by
+///     its close button — or Escape, for a toast on its own.
+///     </para>
+///     <para>
+///     A navigation takes the toasts showing away, as <c>wire:navigate</c> takes Flux's; a toast the navigating
+///     handler raised still shows on the new page. <see cref="Persist" /> keeps them.
 ///     </para>
 /// </remarks>
 public sealed partial class UiToast : Component
@@ -35,6 +39,12 @@ public sealed partial class UiToast : Component
 
     /// <summary>Dark in light mode and light in dark, for every toast.</summary>
     public bool? Invert { get; set; }
+
+    /// <summary>
+    ///     Keeps the toasts showing across the app's navigations, as Flux's <c>@persist('toast')</c> around
+    ///     <c>flux:toast</c> does. Off unless asked: a navigation takes them away.
+    /// </summary>
+    public bool? Persist { get; set; }
 
     /// <summary>
     ///     Classes for the call site, added to each toast's own — <c>pt-24</c> to clear a nav bar at the top.
@@ -53,6 +63,7 @@ public sealed partial class UiToast : Component
         outlet.TemplateTimes = true;
         // The host stays on the page with no toast in it: see Draw.
         outlet.TemplateKeepsItsPlace = true;
+        outlet.KeepsAcrossNavigation = Persist == true;
         return outlet;
     }
 }

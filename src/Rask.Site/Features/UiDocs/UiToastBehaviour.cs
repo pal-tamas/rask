@@ -37,12 +37,13 @@ internal sealed partial class UiToastBehaviour : Component
                 ("`<flux:toast position=\"top end\" invert />`", "`Ui.Toast.TopEnd.Invert()`. `Ui.ToastPosition` is "
                     + "`BottomEnd`, `BottomCenter`, `BottomStart`, `TopEnd`, `TopCenter` or `TopStart`."),
                 ("`<flux:toast class=\"pt-24\" />`", "`Ui.Toast.Class(\"pt-24\")`"),
+                ("`@persist('toast') <flux:toast /> @endpersist`", "`Ui.Toast.Persist()`"),
                 ("`<flux:toast.group>`", "`Ui.ToastGroup[Ui.Toast]`"),
                 ("`<flux:toast.group expanded position=\"top end\">`", "`Ui.ToastGroup.Expanded().TopEnd[Ui.Toast]`"),
                 ("`Flux::toast('Saved.')`, `$flux.toast('Saved.')`", "`Toast.Info(\"Saved.\")`"),
                 ("`heading: 'Changes saved'`", "`Toast.Info(\"…\").Heading(\"Changes saved\")`"),
                 ("`variant: 'success'`, `'warning'`, `'danger'`", "`Toast.Success(…)`, `Toast.Warning(…)`, `Toast.Error(…)`"),
-                ("`duration: 1000`, `duration: 0`", "`.For(1.Second)`, `.UntilDismissed()`"),
+                ("`duration: 1000`, `duration: 0`", "`.For(1.Second)`, `.For(TimeSpan.Zero)` or `.UntilDismissed()`"),
                 ("`action: ['label' => 'Undo', 'event' => …]`", "`.Action(\"Undo\", UndoChanges)`"),
                 ("`action: ['label' => 'View', 'href' => …]`", "`.Action(\"View\", Routes.InvoicePage(id))`"),
                 ("`link: ['label' => 'View invoice', 'href' => …]`", "`.Link(\"View invoice\", Routes.InvoicePage(id))`"),
@@ -50,13 +51,14 @@ internal sealed partial class UiToastBehaviour : Component
         ];
 
     private static UiDocsTopic Stacking() =>
-        UiDocsTopic.Key("stacking").Heading("Toasts stack").Paragraphs([
-            "A new toast never takes another's place: each has its own countdown and its own close button. On its "
-            + "own, `Ui.Toast` lays them out one above the other, 12px apart as in Flux's expanded group, the newest "
-            + "nearest the corner. Three show at most; a fourth sends the oldest away.",
-            "Inside a `Ui.ToastGroup` they stack: three show at rest, the newest in front and each older one a step "
-            + "back and a little narrower, and the pointer over the stack lays them all out, as `Expanded()` does for "
-            + "good.",
+        UiDocsTopic.Key("stacking").Heading("One at a time, or a stack").Paragraphs([
+            "On its own, `Ui.Toast` shows one toast at a time: a new one takes the place of the one showing, and "
+            + "dismissing it takes those it replaced with it.",
+            "Inside a `Ui.ToastGroup` they stack, every one raised until it goes: three show at rest, the newest in "
+            + "front and each older one a step back and a little narrower, and the pointer over the stack lays them all "
+            + "out, as `Expanded()` does for good.",
+            "A navigation takes the toasts showing away, as Flux's `wire:navigate` does; one raised by the handler that "
+            + "navigates still shows on the new page. `Ui.Toast.Persist()` keeps them, as Flux's `@persist('toast')`.",
         ]);
 
     private static UiDocsTopic Timing() =>
