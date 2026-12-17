@@ -14,9 +14,15 @@ internal sealed class AccountPrincipals<TUser, TKey>(IAuthContexts contexts) : I
         var db = await contexts.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
         await using (db.ConfigureAwait(false))
         {
-            var user = await db.Set<TUser>().AsNoTracking()
-                .FirstOrDefaultAsync(AccountKey<TKey>.Is<TUser>(userId), cancellationToken)
-                .ConfigureAwait(false);
+            // The user a job recorded as its principal, or a session's own: their account, whichever tenant is in flight.
+            TUser? user;
+            using (AccountsAcross.For(AccountReach.OwnAccount))
+            {
+                user = await db.Set<TUser>().AsNoTracking()
+                    .FirstOrDefaultAsync(AccountKey<TKey>.Is<TUser>(userId), cancellationToken)
+                    .ConfigureAwait(false);
+            }
+
             return user is null ? null : AuthPrincipal.For(user, AccountName<TUser, TKey>.Of(db.Model, user));
         }
     }

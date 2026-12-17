@@ -97,8 +97,12 @@ public sealed class StaleEventTests : ResettingTestBase, IDisposable
         Assert.Equal(2, RemadeHandlerStubApp.Heard.Count);
     }
 
+    // The second "quiet" is read from the first page, and its handler closed over that render's number: the page
+    // has moved on, nothing shows that number shared by siblings, so the press is not shown to be on what it was
+    // pressed on and runs nothing (owner decision 2026-12-17: a press acts only on what it was pressed on). The page
+    // that changed is still sent once.
     [Fact]
-    public async Task A_click_reaches_a_handler_its_render_made_again_and_the_page_that_changed_is_sent_once()
+    public async Task A_click_from_a_page_since_changed_on_a_handler_over_its_render_runs_nothing_and_the_page_that_changed_is_sent_once()
     {
         RemadeHandlerStubApp.Heard.Clear();
         var (session, _) = NewSession<RemadeHandlerStubApp>(diffMode: DiffMode);
@@ -111,7 +115,7 @@ public sealed class StaleEventTests : ResettingTestBase, IDisposable
 
         Assert.Equal(sent + 1, _frames.Count);
         Assert.Contains("shown=1;", HtmlOf(_frames[^1]));
-        Assert.Equal(3, RemadeHandlerStubApp.Heard.Count);
+        Assert.Equal(2, RemadeHandlerStubApp.Heard.Count);
     }
 
     // The session with the first row's bin pressed: the page the browser holds asks whether to remove row 1.

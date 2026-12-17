@@ -223,6 +223,9 @@ public static class ModelRegistry
         // moved the key its filter asks by.
         ModelBuilderExtensions.SettleTenancyThroughParents(modelBuilder, context);
 
+        // The app's user of a tenant is filtered once more: AddRaskAuth may have mapped it after the conventions ran.
+        ModelBuilderExtensions.FilterAccounts(modelBuilder, context);
+
         // A child's InForceWhile(…), declared in its own Configure, becomes the index on its aggregate's rows.
         InForceIndexes.Apply(modelBuilder);
 

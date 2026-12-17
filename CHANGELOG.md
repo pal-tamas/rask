@@ -8,6 +8,46 @@ them until tagged releases begin.
 ## [Unreleased]
 
 ### Security
+- **A table that keeps a tenant key can no longer escape tenancy** (Rask.Data, Rask.Auth, Rask.Batteries.Generators,
+  Rask.Generators.CodeFixes; 2026-12-17). A name never turned the tenant filter on, so an aggregate root that declared
+  `Guid? TenantId` (or named the tenant aggregate) without `IBelongsTo<Tenant>` was one table for every tenant — and an
+  account of that shape (`User : IUser` with a `TenantId`, the "SignInName" shape) signed its users in to their tenant
+  while nothing filtered the accounts, on the write side or the read face, so every tenant read and wrote every other
+  tenant's users. The shape is now refused: **RASK375** (error, quick-fix adds `IBelongsTo<Tenant>`) on an aggregate root
+  that keeps a tenant key — a `TenantId`, a `BelongsTo<Tenant>`, the tenant's typed id or a `{Tenant}Id` — and says no
+  `IBelongsTo<…>` (Rask's own `IInfrastructure` tables excepted). Rask.Auth refuses it at run time too, so a suppressed
+  diagnostic cannot reopen it: an account type that declares `TenantId` without `IBelongsTo<Tenant>` stops the model from
+  being built, and an account type of no tenant never carries a tenant claim and never joins the tenant an administrator
+  acts in, whatever its column holds ([a tenant key is said with `IBelongsTo`](docs/multi-tenancy.md#a-tenant-key-is-said-with-ibelongsto)).
+  **Upgrading:** say `IBelongsTo<Tenant>` on such an aggregate (a tenant with no row of its own is still an aggregate to
+  name: `public sealed class Partner : Aggregate<Guid>;`), or drop the property where the rows belong to no tenant. An
+  account that gains it is filtered from then on: see the entry below.
+- **A write can no longer point a tenant's row at another tenant's** (Rask.Data; 2026-12-17). The save's same-tenant
+  reference check skipped two paths. A reference to the app's user of a tenant (`User : IUser, IBelongsTo<Tenant>`) — a
+  note's author, an order's clerk — was not asked at all, so a row of tenant A could name tenant B's user; and
+  `X.UpdateWhere(…, s => s.SetProperty(t => t.CompanyId, otherTenantsCompany))` passed no save and linked across
+  tenants. Both are refused now, under the reference's field in the save's own "No such …" sentence: the user's account
+  is asked like a table of the tenant (an administrator of no tenant stays any tenant's to name), and an `UpdateWhere`
+  whose setters write a reference's column reads the rows it changed back inside its transaction and rolls the
+  statement back. `BelongsTo<T>` references, typed-id and plain foreign keys and a child's references are all asked
+  ([a reference names a row of the same tenant](docs/multi-tenancy.md#a-reference-names-a-row-of-the-same-tenant)).
+- **Another tenant's account is never found by its id** (Rask.Data, Rask.Auth; 2026-12-17, a leak proven from TA). The
+  app's user of a tenant (`User : IUser, IBelongsTo<Tenant>`) had no tenant filter on its write side, so inside tenant A
+  `User.FindOrDefault(idOfBsUser)` handed back B's account and a generated edit form prefilled it. The account is now
+  filtered by the tenant in flight on the write side as on its read face: `Find`, `FindOrDefault`, `Load` and an edit
+  form's load of another tenant's account answer `NotFound` / null; `Tenant.Across()` reads every account and
+  `Tenant.None()` the accounts of no tenant (the administrators). The tenant read guard now watches the accounts table
+  too, by what it is and not only by its filter: an account row of another tenant read outside `Tenant.Across()` throws
+  `TenantLeakBlocked`. Rask.Auth crosses tenants only through an explicit `Tenant.Across()` named by its reason
+  (`AccountReach`): sign-in by name or passkey, a session resumed by its id, a reset or confirmation link's token, a reset
+  asked by address, and the signed-in user's own account (an administrator of no tenant acting in one, a job's recorded
+  user). Administration (rename, set password, remove) reads through the filter. The passkey prune reads every tenant's
+  accounts, so it never takes a live account's passkey for an orphan. **Upgrading:** a write-side read of the user outside
+  any tenant (a job, a test seeding with no tenant) now throws `No tenant is set` instead of reading every tenant's
+  accounts: open `Tenant.Use(id)`, or `Tenant.Across()` where crossing tenants is the point. A context that maps a tenant
+  account must be `ITenantScoped` (a `RaskDbContext` is). The accounts table, filtered by its tenant on every read now, is
+  indexed by it like every table of the tenant: the next `rask db add` adds `ix_users_tenant_id` (your `ConstraintNames`
+  rule's name), unless an index of the table already starts with `TenantId`.
 - **A tenant filter that does not hold fails CLOSED: the read throws `TenantLeakBlocked` instead of showing another
   tenant's rows** (Rask.Data, Rask.Core, Rask.Batteries.Generators; 2026-12-16, after TA's 2026-12-15 incident). The
   interceptors every Rask context already carries now check each read twice (`TenantReadGuard`, no new interceptor). Before a LINQ query of a tenant table runs,
@@ -47,6 +87,24 @@ them until tagged releases begin.
   keeps them, Flux's `@persist('toast')`. A raw `ToastOutlet` keeps them as before. **BREAKING:** `.For(TimeSpan.Zero)`
   keeps a toast until it is dismissed (Flux's `duration: 0`) where it meant the app's default, and a negative duration
   throws; `ToastOptions.For(TimeSpan.Zero)` is allowed and keeps every toast.
+- **BREAKING: a press acts only on the item it was pressed on** (Rask.Core, Rask.Ui; owner decision 2026-12-17). A press
+  from an older page was routed by `HandlerSameness.Pick` to whichever handler of one lambda nothing told apart from it:
+  on a list of one keyed row replaced by another, a press on row A's *Delete* deleted row B, and the close of a built-in
+  toast (`DefaultToasts`, the UI kit off) closed the next toast. Every handler slot now remembers the keyed item it was
+  rendered for — the `Key` of the nearest keyed element, fragment or provider around it, tracked through the render walk
+  — and a stale press resolves only to a handler of the same component rendered for the same item. Among the handlers of
+  one lambda, a captured value is ignored only when a page shows it shared by siblings it does not tell apart. When the
+  item is gone or was replaced, nothing runs and the person gets a toast: *This changed meanwhile.* (*Közben
+  megváltozott.*; the new `RaskString.HandlerChangedMeanwhile`). An event the browser raised by itself (a toast's time
+  running out) says nothing. This replaces the documented "one button over the current item acts on the item there
+  now": such a button now runs nothing once its item was replaced. A handler that should act on whatever it holds as the
+  press lands reads that state in the handler instead of capturing it from the render, as `Ui.MenuCheckbox` now does.
+  See [An event that outlived its render](docs/js-interop-runtime.md#an-event-that-outlived-its-render).
+- **Toasts stack: a new toast never takes another's place** (Rask.Ui, Rask.Core; owner, 2026-12-17). Each toast has
+  its own countdown and its own close button, and at most three show: a fourth sends the oldest away (`ToastOutlet`,
+  for every outlet). A lone `Ui.Toast` lays them out one above the other, 12px apart as Flux's expanded group does,
+  the newest nearest the corner; one alone is Flux's lone toast, unchanged. `Ui.ToastGroup[Ui.Toast]` is still
+  Flux's deck. Escape still takes down every toast of a lone `Ui.Toast`.
 - **BREAKING: Rask.Cqrs is retired; events and the `[OffThread]` contract are Rask's own** (Rask.Core, Rask.Wire,
   Rask.Outbox, Rask.Jobs, Rask.Data, Rask.Server, Rask.Wasm, Rask.Batteries.Generators, Rask.Generators.CodeFixes; the
   fourth step of retiring Rask.Cqrs). The package is gone — drop its `PackageReference`; every type is in namespace `Rask`

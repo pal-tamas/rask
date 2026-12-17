@@ -16,7 +16,7 @@ public abstract partial class Component
     internal string RegisterHandler(Delegate handler) =>
         RegisterHandler(handler, this);
 
-    internal string RegisterHandler(Delegate handler, Component owner)
+    internal string RegisterHandler(Delegate handler, Component owner, HandlerItem item = default)
     {
         // Two roles, kept deliberately separate:
         //
@@ -74,7 +74,7 @@ public abstract partial class Component
         slotState.Held = Math.Max(slotState.Held, slotState.LocalCount);
         ref var slot = ref SlotAt(slotState, index);
         var id = slot.Id ??= MintSlotId(rootState, slotComponent, index);
-        Settle(ref slot, handler, rootState);
+        Settle(ref slot, handler, item, rootState);
         map[id] = (dispatchOwner, handler);
         return id;
     }
@@ -105,8 +105,9 @@ public abstract partial class Component
                 continue;
             }
 
-            Remember(ref slot, held, rootState.Version);
+            Remember(ref slot, held, slot.Item, rootState.Version);
             slot.Handler = null;
+            slot.Item = default;
         }
 
         slotState.Held = Math.Min(slotState.Held, slotState.LocalCount);
@@ -793,7 +794,7 @@ public abstract partial class Component
     ///     Handler-id bookkeeping, hung off <see cref="LiveState.HandlerState" /> so a component that
     ///     renders no handler pays one null reference rather than a field per role. The render root
     ///     uses the first two members (it owns the id source); a component that renders handlers uses
-    ///     the rest (its own slot table). See <see cref="RegisterHandler(Delegate, Component)" />.
+    ///     the rest (its own slot table). See <see cref="RegisterHandler(Delegate, Component, HandlerItem)" />.
     ///     <para>
     ///         A slot id means something only within the sequence that minted it, so a component that
     ///         turns up under a different root drops its table and re-mints — see
@@ -859,6 +860,9 @@ public abstract partial class Component
         /// </summary>
         public Dictionary<string, (Component Owner, Delegate Handler)>? Kept;
 
+        /// <summary>The keyed item each handler of <see cref="Kept" /> was rendered for: only those that had one.</summary>
+        public Dictionary<string, HandlerItem>? KeptItems;
+
         /// <summary>The <see cref="Version" /> of the page in <see cref="Kept" />.</summary>
         public int KeptVersion;
 
@@ -904,6 +908,18 @@ public abstract partial class Component
 
         /// <summary>The handler the last walk that reached this slot put in it.</summary>
         public Delegate? Handler;
+
+        /// <summary>The keyed item <see cref="Handler" /> was rendered for.</summary>
+        public HandlerItem Item;
+
+        /// <summary>The keyed item <see cref="Before" /> was rendered for.</summary>
+        public HandlerItem BeforeItem;
+
+        /// <summary>The keyed item <see cref="Older" /> was rendered for.</summary>
+        public HandlerItem OlderItem;
+
+        /// <summary>The keyed item <see cref="Oldest" /> was rendered for.</summary>
+        public HandlerItem OldestItem;
 
         /// <summary>The handler it held before <see cref="Since" />, when that was a different one.</summary>
         public Delegate? Before;

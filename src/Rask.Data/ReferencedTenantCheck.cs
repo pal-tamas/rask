@@ -32,6 +32,15 @@ namespace Rask.Data;
 ///         tenant has it. <c>Tenant.Across()</c> is the deliberate way round.
 ///     </para>
 ///     <para>
+///         The app's user of a tenant (<c>User : IUser, IBelongsTo&lt;Tenant&gt;</c>) is asked like a table of the tenant:
+///         a note's author, an order's clerk must be one of the tenant's users, or an administrator of none.
+///     </para>
+///     <para>
+///         A set write — <c>X.UpdateWhere</c> — passes no save, so it asks the same of what it wrote: when its setters write
+///         a reference's column, the rows it changed are read back inside its transaction and refused the same way
+///         (<see cref="RefuseWrittenAsync{T}" />), the statement rolling back with them.
+///     </para>
+///     <para>
 ///         A row of NO tenant — <c>TenantId</c> NULL: an administrator's account, which belongs to no customer — is
 ///         nobody's to keep apart, so any tenant may name it: a note an administrator writes inside
 ///         <c>Tenant.Use(partner)</c> names its author and saves. It is asked only for a key the tenant's own read
@@ -116,8 +125,72 @@ internal static class ReferencedTenantCheck
     ///     a form over the dependent asks of one reference as its field is left. False with no tenant to ask in.
     /// </summary>
     internal static async Task<bool> MissesAsync(DbContext context, IForeignKey key, object?[] values, CancellationToken cancellationToken) =>
-        (TenantReads || !TenantParents.IsPartitioned(key.PrincipalEntityType.ClrType)) &&
+        (TenantReads || !IsTenantOwned(key.PrincipalEntityType.ClrType)) &&
         (await MissingAsync(context, key.PrincipalKey, [values], cancellationToken).ConfigureAwait(false)).Count > 0;
+
+    /// <summary>
+    ///     The references an <c>UpdateWhere</c> may point elsewhere: those whose column its setters write — all of them when
+    ///     the setters cannot be read (<paramref name="touched" /> null). Empty with no tenant to read in, as for a save.
+    /// </summary>
+    internal static IForeignKey[] SetByStatement(IEntityType type, IReadOnlyCollection<string>? touched) =>
+        !TenantReads
+            ? []
+            : [.. KeysOf(type).Where(key => touched is null || key.Properties.Any(p =>
+                touched.Contains(p.Name, StringComparer.Ordinal) ||
+                touched.Contains(BelongsToRelationships.FieldOf(p), StringComparer.Ordinal)))];
+
+    /// <summary>
+    ///     Refuses what an <c>UpdateWhere</c> wrote when one of <paramref name="references" /> on <paramref name="rows" /> — the
+    ///     rows it wrote, read back inside its transaction — names no row the tenant in flight reads: the same question, and the
+    ///     same sentence under the same field, a save asks of each row (<see cref="RefuseAsync" />). Thrown inside the write's
+    ///     transaction, so the statement rolls back with it.
+    /// </summary>
+    /// <exception cref="UnprocessableContent">One does: a failure under each such reference's field.</exception>
+    internal static async Task RefuseWrittenAsync<T>(
+        DbContext context, IReadOnlyList<IForeignKey> references, IQueryable<T> rows, CancellationToken cancellationToken)
+        where T : class
+    {
+        var failures = new List<FieldFailure>();
+        foreach (var key in references)
+        {
+            var named = (await ValuesOf(rows, key, cancellationToken).ConfigureAwait(false))
+                .Where(static values => values.All(static v => v is not null))
+                .ToList();
+            if (named.Count == 0)
+            {
+                continue;
+            }
+
+            var missing = await MissingAsync(context, key.PrincipalKey, named, cancellationToken).ConfigureAwait(false);
+            if (named.Any(values => missing.Contains(Joined(values))))
+            {
+                failures.Add(new FieldFailure(
+                    SentenceOf(key), [.. key.Properties.Select(BelongsToRelationships.FieldOf)], Source: key.GetConstraintName()));
+            }
+        }
+
+        if (failures.Count > 0)
+        {
+            throw new FieldsRefused(failures);
+        }
+    }
+
+    // SELECT the key's columns FROM rows: what each row now holds in them — one column as one value, several as an array.
+    private static async Task<List<object?[]>> ValuesOf<T>(IQueryable<T> rows, IForeignKey key, CancellationToken cancellationToken)
+        where T : class
+    {
+        var row = Expression.Parameter(typeof(T), "row");
+        if (key.Properties is [var only])
+        {
+            var value = Expression.Lambda<Func<T, object?>>(Expression.Convert(StoredProperty.Of(row, only), typeof(object)), row);
+            var values = await rows.Select(value).ToListAsync(cancellationToken).ConfigureAwait(false);
+            return [.. values.Select(static v => new[] { v })];
+        }
+
+        var columns = Expression.NewArrayInit(
+            typeof(object), key.Properties.Select(p => Expression.Convert(StoredProperty.Of(row, p), typeof(object))));
+        return await rows.Select(Expression.Lambda<Func<T, object?[]>>(columns, row)).ToListAsync(cancellationToken).ConfigureAwait(false);
+    }
 
     // Every reference the save sets, by the key of the table it points at; a row added beside it is left out.
     private static Dictionary<IKey, List<(EntityEntry Entry, IForeignKey Key, object?[] Values)>> Asked(
@@ -153,16 +226,20 @@ internal static class ReferencedTenantCheck
         return asked;
     }
 
-    // The references to another tenant-scoped table a row that belongs to a tenant holds — not the one that holds a child in its
+    // The references to another tenant-scoped table — or to the app's user of a tenant (AccountTenancy), which is kept apart
+    // by its own filter — a row that belongs to a tenant (that user included) holds; not the one that holds a child in its
     // aggregate, whose tenant is its parent's (ParentTenantCheck).
     internal static IForeignKey[] KeysOf(IEntityType entityType) =>
         Checked.GetValue(entityType, static type =>
-            !ConventionRegistry.IsPerTenant(type.ClrType)
+            !ConventionRegistry.IsPerTenant(type.ClrType) && !AccountTenancy.Is(type.ClrType)
                 ? []
                 : [.. type.GetForeignKeys().Where(key =>
                     !key.PrincipalEntityType.IsOwned() &&
-                    TenantParents.IsPartitioned(key.PrincipalEntityType.ClrType) &&
+                    IsTenantOwned(key.PrincipalEntityType.ClrType) &&
                     !(key.PrincipalToDependent is not null && !typeof(IAggregate).IsAssignableFrom(type.ClrType)))]);
+
+    // Whether a row of `entity` is one tenant's: a table the tenant partitions, a child of one, or the app's user of a tenant.
+    private static bool IsTenantOwned(Type entity) => TenantParents.IsPartitioned(entity) || AccountTenancy.Is(entity);
 
     // Whether the work in flight reads one tenant's rows: what a reference to a tenant's table is asked through.
     private static bool TenantReads => !TenantInFlight.IsAcrossTenants && !TenantInFlight.IsUnresolved;
@@ -175,7 +252,7 @@ internal static class ReferencedTenantCheck
         TenantReads
             ? Every.GetValue(entityType, static type => [.. ReferencesHeldBy(type)])
             : EveryUnpartitioned.GetValue(entityType, static type =>
-                [.. ReferencesHeldBy(type).Where(static key => !TenantParents.IsPartitioned(key.PrincipalEntityType.ClrType))]);
+                [.. ReferencesHeldBy(type).Where(static key => !IsTenantOwned(key.PrincipalEntityType.ClrType))]);
 
     private static IEnumerable<IForeignKey> ReferencesHeldBy(IEntityType type) =>
         type.GetForeignKeys().Where(key =>
@@ -221,9 +298,11 @@ internal static class ReferencedTenantCheck
                 .ConfigureAwait(false);
             var unseen = distinct.Where(v => !found.Contains(v[0]!)).ToList();
 
-            // A row of no tenant — an administrator's account — is nobody's to keep apart, so any tenant may name it. A
+            // A row of no tenant — an administrator's account — is nobody's to keep apart, so any tenant may name it: a
+            // partitioned user's, or the app's user of a tenant (AccountTenancy), whose filter hides it in a tenant. A
             // child's column is only a copy of its root's, NULL on a row an older release wrote: its parent says whose it is.
-            if (unseen.Count > 0 && principal.FindProperty(Columns.TenantId) is not null && ConventionRegistry.IsPerTenant(principal.ClrType) &&
+            if (unseen.Count > 0 && principal.FindProperty(Columns.TenantId) is not null &&
+                (ConventionRegistry.IsPerTenant(principal.ClrType) || AccountTenancy.Is(principal.ClrType)) &&
                 !TenantParents.IsThroughParent(principal))
             {
                 found = await Found(context, principal, only, [.. unseen.Select(static v => v[0]!)], ownerless: true, cancellationToken)

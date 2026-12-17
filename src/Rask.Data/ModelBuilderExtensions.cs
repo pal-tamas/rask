@@ -326,6 +326,12 @@ public static class ModelBuilderExtensions
     {
         foreach (var entityType in entityTypes)
         {
+            if (IsAccountRoot(entityType))
+            {
+                FilterAccount(modelBuilder, entityType, context);
+                continue;
+            }
+
             if (!TenantParents.IsPartitioned(entityType.ClrType))
             {
                 continue;
@@ -343,6 +349,47 @@ public static class ModelBuilderExtensions
 
             PartitionByTenant(modelBuilder, entityType, context);
         }
+    }
+
+    /// <summary>
+    /// Filters every account of a tenant (<see cref="AccountTenancy" />) by the tenant in flight once more, after the
+    /// entities' own configuration ran: <c>modelBuilder.AddRaskAuth()</c> may have mapped the account after the conventions.
+    /// </summary>
+    /// <param name="modelBuilder">The model being built.</param>
+    /// <param name="context">The context it is built for; it must be <see cref="ITenantScoped" /> once an account belongs to a tenant.</param>
+    /// <exception cref="InvalidOperationException">An account belongs to a tenant and <paramref name="context" /> cannot supply one.</exception>
+    internal static void FilterAccounts(ModelBuilder modelBuilder, DbContext? context)
+    {
+        foreach (var entityType in modelBuilder.Model.GetEntityTypes().Where(IsAccountRoot).ToList())
+        {
+            FilterAccount(modelBuilder, entityType, context);
+        }
+    }
+
+    private static bool IsAccountRoot(IMutableEntityType entityType) =>
+        entityType.BaseType is null && typeof(IAggregate).IsAssignableFrom(entityType.ClrType) && AccountTenancy.Is(entityType.ClrType);
+
+    // The app's user of a tenant is filtered by the tenant in flight like every table of the tenant, so a by-id load —
+    // Find, FindOrDefault, Load, an edit form's — of another tenant's account finds nothing, and the read guard watches
+    // its table. Its own filter, not a tenant table's: Tenant.None() reads the accounts of no tenant (the administrators),
+    // and the rows are never stamped from the tenant in flight. Sign-in, which finds an account before it knows its
+    // tenant, is Rask.Auth's explicit Tenant.Across().
+    private static void FilterAccount(ModelBuilder modelBuilder, IMutableEntityType entityType, DbContext? context)
+    {
+        var clrType = entityType.ClrType;
+        if (context is not ITenantScoped)
+        {
+            throw new InvalidOperationException(
+                $"'{clrType.Name}' is the app's user and belongs to a tenant, but its DbContext " +
+                $"('{context?.GetType().Name ?? "none"}') cannot supply the current tenant. Declare the " +
+                "context as ': DbContext, ITenantScoped' and call modelBuilder.ApplyRaskConventions(this) — another " +
+                "tenant's account is kept out of every read by the tenant in flight, as any table of the tenant is.");
+        }
+
+        var column = TenantColumn.TypeFor(entityType);
+        var builder = modelBuilder.Entity(clrType);
+        builder.Property(column, Columns.TenantId);
+        builder.HasQueryFilter(TenantFilter, TenantColumn.BuildAccountFilter(clrType, column, context));
     }
 
     /// <summary>

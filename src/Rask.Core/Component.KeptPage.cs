@@ -1,3 +1,5 @@
+using Rask.Core.Live;
+
 namespace Rask.Core;
 
 // A PRESS MADE AGAIN FROM A PAGE THE BROWSER WAS TOLD IT HOLDS reaches the handler it was made on, however many pages
@@ -25,7 +27,31 @@ public abstract partial class Component
         }
 
         state.Kept = new Dictionary<string, (Component Owner, Delegate Handler)>(map, StringComparer.Ordinal);
+        state.KeptItems = KeptItemsOf(state);
         state.KeptVersion = state.Version;
+    }
+
+    // The keyed item each handler of the kept page was rendered for, read off the slots that hold them now.
+    private static Dictionary<string, HandlerItem>? KeptItemsOf(HandlerState root)
+    {
+        Dictionary<string, HandlerItem>? items = null;
+        if (root.Slots is not { } slots)
+        {
+            return null;
+        }
+
+        foreach (var (id, at) in slots)
+        {
+            if (at.Component._live?.HandlerState is { } state
+                && ReferenceEquals(state.MintedUnder, root)
+                && IssuedSlotId(state, at.Slot) is not null
+                && SlotAt(state, at.Slot).Item is { IsKeyed: true } item)
+            {
+                (items ??= new Dictionary<string, HandlerItem>(StringComparer.Ordinal))[id] = item;
+            }
+        }
+
+        return items;
     }
 
     // A browser that sent something read from a page after the kept one reads nothing from it any more: its events
@@ -35,6 +61,7 @@ public abstract partial class Component
         if (root.Kept is not null && seen > root.KeptVersion)
         {
             root.Kept = null;
+            root.KeptItems = null;
         }
     }
 
@@ -51,8 +78,11 @@ public abstract partial class Component
         }
 
         var sought = pressed.Handler;
-        return (map.TryGetValue(id, out entry) && HandlerSameness.Same(sought, entry.Handler))
-               || TryFindMoved(state, map, sought, at, out entry)
-               || TryFindAmongSiblings(state, map, sought, kept, out entry);
+        var item = root.KeptItems is { } items && items.TryGetValue(id, out var keyed) ? keyed : default;
+        return (map.TryGetValue(id, out entry)
+                && SlotAt(state, at).Item.Same(item)
+                && HandlerSameness.Same(sought, entry.Handler))
+               || TryFindMoved(state, map, sought, item, at, out entry)
+               || TryFindAmongSiblings(state, map, sought, item, kept, out entry);
     }
 }

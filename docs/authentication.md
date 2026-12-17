@@ -939,12 +939,23 @@ That is the one place the tenant lives: `TenantId` is a foreign key to the tenan
 is optional, and the principal carries the `Guid` it holds. Without `IBelongsTo<…>` the column is a `Guid?` — the
 one an app with no tenant aggregate declares as `public Guid? TenantId { get; private set; }` to set it.
 
-The accounts table carries a tenant without being partitioned by one: an administrator belongs to no tenant, and
-sign-in finds an account before it knows its tenant, so Rask.Auth's own reads and writes span tenants. The user's
-**read face** follows the tenant in flight like every table of the tenant: `User.OrderBy(…)` / `User.Where(…)` inside
-a partner lists that partner's users, `Tenant.Across()` lists everyone (the administrators of no tenant included),
-and `Tenant.None()` lists the users of no tenant — where a table of the tenant refuses. `UserRead.TenantId` reads the
-column when `User` declares it. A new account joins the tenant in flight. That shapes three rules:
+The accounts table carries a tenant without being stamped by one — an administrator belongs to no tenant — but the
+user **follows the tenant in flight** like every table of the tenant, on the write side and the read face alike:
+`User.OrderBy(…)` / `User.Where(…)` inside a partner lists that partner's users, `User.Find(id)` /
+`User.FindOrDefault(id)` and an edit form opened on another partner's user answer `NotFound` / null, `Tenant.Across()`
+reads everyone (the administrators of no tenant included), and `Tenant.None()` the users of no tenant — where a table of
+the tenant refuses. The [read guard](multi-tenancy.md#fails-closed) watches the accounts table: an account row of another
+tenant read outside `Tenant.Across()` throws `TenantLeakBlocked`. `UserRead.TenantId` reads the column when `User`
+declares it. A new account joins the tenant in flight.
+
+Sign-in finds an account before it knows its tenant, so Rask.Auth crosses tenants — through an explicit
+`Tenant.Across()`, named in its code by the reason (`AccountReach`), and never in generated code — only to: sign in by
+name or passkey, resume a session by its id, honour a reset or confirmation link (its mailed token proves the holder),
+look up the address a reset was asked for, and read the signed-in user's own account (an administrator of no tenant
+acting in one, the user a job recorded). Renaming, setting a password and removing an account read through the filter,
+and a read of the user outside any tenant — a job, a test seeding — says `Tenant.Use(id)` or `Tenant.Across()`.
+
+That shapes three rules:
 
 - **An address is unique within a tenant**, not across all of them, so the same person can hold an account at
   two companies. With no tenants in play every account has none and the address is simply unique. The index

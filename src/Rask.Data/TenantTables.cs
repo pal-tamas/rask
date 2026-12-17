@@ -2,6 +2,7 @@ using System.Buffers;
 using System.Data.Common;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
@@ -43,7 +44,7 @@ internal sealed class TenantTables
         _names =
         [
             .. context.Model.GetEntityTypes()
-                .Where(static type => type.GetRootType().FindDeclaredQueryFilter(ModelBuilderExtensions.TenantFilter) is not null)
+                .Where(Watches)
                 .SelectMany(static type => new[] { (Name: type.GetTableName(), Schema: type.GetSchema()), (Name: type.GetViewName(), Schema: type.GetViewSchema()) })
                 .Where(static table => table.Name is not null)
                 .Select(table => " " + sql.DelimitIdentifier(table.Name!, table.Schema) + " AS ")
@@ -53,12 +54,25 @@ internal sealed class TenantTables
         _stored =
         [
             .. context.Model.GetEntityTypes()
-                .Where(static type => type.GetRootType().FindDeclaredQueryFilter(ModelBuilderExtensions.TenantFilter) is not null)
+                .Where(Watches)
                 .Select(static type => type.FindProperty(Columns.TenantId)?.GetTypeMapping().Converter)
                 .OfType<ValueConverter>()
                 .Where(static converter => (Nullable.GetUnderlyingType(converter.ModelClrType) ?? converter.ModelClrType) == typeof(Guid))
                 .Distinct(),
         ];
+    }
+
+    /// <summary>
+    ///     Whether the guard watches the rows of <paramref name="type" />: its root is narrowed by the tenant filter, or is
+    ///     the app's user of a tenant (<see cref="AccountTenancy" />) — watched by what it is, not only by the filter it
+    ///     carries, so an account table whose filter went missing fails closed instead of reading every tenant's accounts.
+    /// </summary>
+    /// <param name="type">An entity type of a model.</param>
+    internal static bool Watches(IReadOnlyEntityType type)
+    {
+        var root = type.GetRootType();
+        return root.FindDeclaredQueryFilter(ModelBuilderExtensions.TenantFilter) is not null
+               || (AccountTenancy.Is(root.ClrType) && root.FindProperty(Columns.TenantId) is not null);
     }
 
     /// <summary>The tenant tables of <paramref name="context" />'s model, worked out once and kept on it.</summary>

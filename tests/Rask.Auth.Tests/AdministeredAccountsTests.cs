@@ -28,7 +28,7 @@ public sealed class AdministeredAccountsTests
         Assert.True(created.Succeeded, $"{created.Error} {created.Message}");
         var stored = await harness.UserAsync("kovacs@example.com");
         Assert.NotNull(stored);
-        Assert.Null(stored.TenantId);
+        Assert.Equal(Guid.Empty, ((IAccount)stored).TenantKey);
         Assert.False(stored.IsEmailConfirmed);
         Assert.NotNull(harness.Mail!.LastTo("kovacs@example.com")?.Link);
         Assert.True((await SignInAsync(harness, "kovacs@example.com", Password)).Succeeded);

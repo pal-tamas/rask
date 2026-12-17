@@ -255,7 +255,8 @@ public sealed class AdministeredAccountsTests
         var admin = await IdOfAsync(harness, "admin");
         await using var scope = harness.Services.CreateAsyncScope();
         using var asAdmin = Current.UseUser(admin);
-        using var inTenant = tenant is { } chosen ? TenantInFlight.Use(chosen) : null;
+        // No tenant chosen: the administrator works for no tenant, and reads the accounts of none.
+        using var inTenant = tenant is { } chosen ? TenantInFlight.Use(chosen) : TenantInFlight.None();
 
         return await work(scope.ServiceProvider.GetRequiredService<IAccounts>());
     }
@@ -272,6 +273,7 @@ public sealed class AdministeredAccountsTests
 
     private static async Task<int> AccountCountAsync(NameHarness harness)
     {
+        using var across = TenantInFlight.Across();
         await using var db = harness.NewContext();
         return await db.Set<User>().CountAsync(Cancel);
     }

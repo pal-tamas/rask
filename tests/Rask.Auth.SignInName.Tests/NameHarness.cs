@@ -11,7 +11,7 @@ namespace Rask.Auth.SignInName.Tests;
 ///     The application context, built as <c>RaskApp</c>'s is: the app's own model — <see cref="User" /> with its
 ///     <see cref="Username" /> column — and then the account tables.
 /// </summary>
-internal sealed class NameDb(DbContextOptions<NameDb> options) : RaskDbContext(options)
+internal sealed class NameDb(DbContextOptions<NameDb> options) : RaskDbContext(options), ITenantScoped
 {
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -78,6 +78,8 @@ internal sealed class NameHarness : IAsyncDisposable
     /// <summary>The user named <paramref name="name" />, as it is stored now.</summary>
     public async Task<User> UserAsync(string name)
     {
+        // Every partner's accounts, as a test reads what it seeded: the accounts are the tenant in flight's otherwise.
+        using var across = TenantInFlight.Across();
         await using var db = NewContext();
         var username = new Username(name);
         return await db.Set<User>().AsNoTracking().SingleAsync(u => u.Username == username, TestContext.Current.CancellationToken);

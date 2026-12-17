@@ -223,8 +223,9 @@ browser); zero paints at every `await`. See
 ## An event that arrives after a re-render
 
 An event the browser sent before a re-render and that arrives after it runs the handler it was sent to, wherever
-that handler is in the page now — or nothing, when its button, row or component has left. It never runs another
-handler, and a component that was unmounted never hears an event again. What counts as the same handler, and what
+that handler is in the page now — or nothing, when its button, row or component has left or its item was replaced
+by another; the person is then told *This changed meanwhile.* It never runs another handler or acts on another
+item, and a component that was unmounted never hears an event again. What counts as the same handler, and what
 that means for a list of rows, is in
 [An event that outlived its render](js-interop-runtime.md#an-event-that-outlived-its-render).
 

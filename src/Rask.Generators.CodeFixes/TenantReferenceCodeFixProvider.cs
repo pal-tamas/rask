@@ -14,7 +14,7 @@ namespace Rask.Generators.CodeFixes;
 /// <summary>
 ///     RASK238 — an aggregate that names a tenant's aggregate gets <c>IBelongsTo&lt;TTenant&gt;</c> after its last base
 ///     type: <c>Distribution : Aggregate&lt;DistributionId&gt;</c> → <c>Distribution : Aggregate&lt;DistributionId&gt;,
-///     IBelongsTo&lt;Tenant&gt;</c>.
+///     IBelongsTo&lt;Tenant&gt;</c>. RASK375 — an aggregate that keeps a tenant key — gets the same, naming the app's one tenant.
 /// </summary>
 [ExportCodeFixProvider(LanguageNames.CSharp, Name = nameof(TenantReferenceCodeFixProvider))]
 [Shared]
@@ -22,9 +22,7 @@ public sealed class TenantReferenceCodeFixProvider : CodeFixProvider
 {
     // Mirrors TenantReferenceAnalyzer.TenantProperty in Rask.Batteries.Generators, which this assembly cannot reference.
     private const string TenantProperty = "Tenant";
-    private const string Id = "RASK238";
-
-    public override ImmutableArray<string> FixableDiagnosticIds { get; } = [Id];
+    public override ImmutableArray<string> FixableDiagnosticIds { get; } = ["RASK238", "RASK375"];
 
     public override FixAllProvider GetFixAllProvider() => WellKnownFixAllProviders.BatchFixer;
 
@@ -39,7 +37,7 @@ public sealed class TenantReferenceCodeFixProvider : CodeFixProvider
         }
 
         var title = "Add IBelongsTo<" + tenant.Substring(tenant.LastIndexOfAny(['.', '+']) + 1) + ">";
-        context.RegisterCodeFix(CodeAction.Create(title, ct => AddAsync(context.Document, type, tenant, ct), Id), diagnostic);
+        context.RegisterCodeFix(CodeAction.Create(title, ct => AddAsync(context.Document, type, tenant, ct), diagnostic.Id), diagnostic);
     }
 
     private static async Task<Document> AddAsync(Document document, ClassDeclarationSyntax type, string tenantName, CancellationToken cancellationToken)

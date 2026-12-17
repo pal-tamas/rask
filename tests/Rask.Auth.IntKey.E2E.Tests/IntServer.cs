@@ -8,13 +8,36 @@ using Rask.Values;
 namespace Rask.Auth.IntKey.E2E.Tests;
 
 /// <summary>The application context, built as <c>RaskApp</c>'s is: the app's own model, then the account tables — in the suite's schema.</summary>
-public abstract class IntDb(DbContextOptions options) : RaskDbContext(options)
+/// <remarks>
+///     It can make the tenant filter name a tenant other than the one in flight (<see cref="FilterAs" />) — the failure the
+///     read guard is there for, which nothing in Rask produces on purpose.
+/// </remarks>
+public abstract class IntDb(DbContextOptions options) : RaskDbContext(options), ITenantScoped
 {
+    // The tenant the filter binds instead of the one in flight, for the test that sets it.
+    private static readonly AsyncLocal<Guid?> Forced = new();
+
+    Guid? ITenantScoped.CurrentTenant => Forced.Value ?? TenantInFlight.Resolve();
+
+    /// <summary>Makes the filter of every read in this flow name <paramref name="tenant" /> until disposed.</summary>
+    /// <param name="tenant">The tenant the filter names instead.</param>
+    /// <returns>The scope that puts the tenant in flight back.</returns>
+    public static IDisposable FilterAs(Guid tenant)
+    {
+        Forced.Value = tenant;
+        return new Restore();
+    }
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasDefaultSchema(AuthLeg.Schema);
         base.OnModelCreating(modelBuilder);
         modelBuilder.AddRaskAuth();
+    }
+
+    private sealed class Restore : IDisposable
+    {
+        public void Dispose() => Forced.Value = null;
     }
 }
 
@@ -62,6 +85,8 @@ internal static class IntServer
     public static async Task<User> UserAsync<TDb>(AuthServerHarness<TDb> harness, string email)
         where TDb : IntDb
     {
+        // Every tenant's accounts, as a test reads what it seeded: the accounts are the tenant in flight's otherwise.
+        using var across = TenantInFlight.Across();
         await using var db = harness.NewContext();
         return await db.Set<User>().AsNoTracking().SingleAsync(u => u.Email == email, Cancel);
     }
@@ -109,6 +134,7 @@ internal static class IntServer
     public static async Task<User> ConfirmedAsync<TDb>(AuthServerHarness<TDb> harness)
         where TDb : IntDb
     {
+        using var across = TenantInFlight.Across();
         await using var db = harness.NewContext();
         var user = await db.Set<User>().SingleAsync(u => u.Email == AdminEmail, Cancel);
         user.ConfirmEmail(Timestamp.Now);

@@ -4,8 +4,9 @@ using Microsoft.EntityFrameworkCore.Metadata;
 namespace Rask.Data;
 
 /// <summary>
-///     The <c>TenantId</c> of an entity type the tenant filter narrows, as the read guard reads it off a row being
-///     materialized — or <see cref="None" /> for a type with no tenant filter or no column to compare.
+///     The <c>TenantId</c> of an entity type the tenant filter narrows — or the app's user of a tenant
+///     (<see cref="AccountTenancy" />) — as the read guard reads it off a row being materialized, or <see cref="None" /> for
+///     a type with no tenant filter or no column to compare.
 /// </summary>
 /// <remarks>
 ///     Worked out once per entity type and kept on the model (a runtime annotation). A child filtered through its parent
@@ -60,8 +61,8 @@ internal sealed class GuardedTenantColumn
 
     private static GuardedTenantColumn Build(IEntityType type)
     {
-        if (type.GetRootType().FindDeclaredQueryFilter(ModelBuilderExtensions.TenantFilter) is null ||
-            type.FindProperty(Columns.TenantId) is not { } property)
+        // A table of the tenant, or the app's user of one: an account row of another tenant is a leak like any other.
+        if (!TenantTables.Watches(type) || type.FindProperty(Columns.TenantId) is not { } property)
         {
             return None;
         }

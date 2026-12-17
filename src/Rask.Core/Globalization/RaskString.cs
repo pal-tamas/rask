@@ -1041,4 +1041,10 @@ public enum RaskString
 
     /// <summary>A range with no end, as <c>Format.Value</c> writes it: "3/1/2026 – open-ended", its <c>{0}</c> the start.</summary>
     RangeOpenEnded = 330,
+
+    /// <summary>
+    ///     What the person is told, in a toast, when they pressed something on a page that changed before the press
+    ///     arrived — the row, the toast or the item it was on is gone or was replaced — and so nothing ran.
+    /// </summary>
+    HandlerChangedMeanwhile = 335,
 }

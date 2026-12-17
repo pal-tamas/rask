@@ -62,7 +62,11 @@ internal static class PasskeyOrphans<TUser, TKey>
     internal static IQueryable<TKey> Accounts(DbContext db, IEnumerable<Guid> named)
     {
         var keys = AccountKey<TKey>.KeysOf(named);
+
+        // Every tenant's accounts: the prune runs for no tenant, and an account it did not see would have its passkeys
+        // taken for orphans. The soft delete's filter stays, so a deleted account's passkeys still go.
         return db.Set<TUser>()
+            .IgnoreQueryFilters([ModelBuilderExtensions.TenantFilter])
             .Where(u => keys.Contains(EF.Property<TKey>(u, KeyProperty)))
             .Select(u => EF.Property<TKey>(u, KeyProperty));
     }

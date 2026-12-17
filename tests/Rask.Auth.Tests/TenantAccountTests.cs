@@ -12,9 +12,9 @@ namespace Rask.Auth.Tests;
 /// </summary>
 /// <remarks>
 /// <para>
-/// The accounts table maps its tenant itself rather than naming <c>IBelongsTo&lt;Tenant&gt;</c>. It has
-/// to: a tenant-scoped row is stamped from the ambient tenant and refused without one, and an administrator
-/// legitimately has none — a <c>IBelongsTo&lt;Tenant&gt;</c> accounts table could not have an admin inserted into it at all.
+/// Rask.Auth maps the accounts' tenant column itself, never stamped from the ambient tenant: an administrator
+/// legitimately has none. These accounts say no <c>IBelongsTo&lt;Tenant&gt;</c>, so the column is written by hand here
+/// and never makes a tenant claim (RASK375); the unique index over it still holds.
 /// </para>
 /// <para>
 /// The unique index is on <c>TenantKey</c>, not <c>TenantId</c>, because NULL in a unique index is not
@@ -74,12 +74,12 @@ public sealed class TenantAccountTests
         await using var db = harness.NewContext();
         var admin = await db.Set<TestUser>().SingleAsync(cancellationToken: TestContext.Current.CancellationToken);
 
-        Assert.Null(admin.TenantId);
+        Assert.Null(db.Entry(admin).Property(Columns.TenantId).CurrentValue);
         Assert.Equal(Guid.Empty, db.Entry(admin).Property<Guid>(Columns.TenantKey).CurrentValue);
     }
 
     [Fact]
-    public async Task A_signed_in_user_carries_their_tenant_on_the_principal()
+    public async Task An_account_type_of_no_tenant_carries_no_tenant_claim_whatever_its_tenant_column_holds()
     {
         await using var harness = new AuthHarness();
         await AddAsync(harness, "ada@example.com", _acme);
@@ -87,13 +87,14 @@ public sealed class TenantAccountTests
         await using var db = harness.NewContext();
         var user = await db.Set<TestUser>().SingleAsync(cancellationToken: TestContext.Current.CancellationToken);
 
-        // The tenant is an OUTCOME of authentication, not an input to routing: sign-in finds the user, and
-        // the user says which tenant they are in. So it rides on the principal, and the data layer reads it
-        // back off the claim rather than being handed it.
+        // TestUser says no IBelongsTo<Tenant>: nothing keeps its rows apart, so a tenant written into its column by hand
+        // must not put its user in that tenant — every tenant's accounts would be theirs to read (RASK375). The account
+        // that carries its tenant says IBelongsTo<Tenant> (Rask.Auth.IntKey.Tests).
         var principal = AuthPrincipal.For(user, user.Email);
 
-        Assert.Equal(_acme, AuthPrincipal.TenantId(principal));
-        Assert.Equal(_acme.ToString(), principal.FindFirst(TenantInFlight.ClaimType)?.Value);
+        Assert.Equal(_acme, db.Entry(user).Property(Columns.TenantId).CurrentValue);
+        Assert.Null(AuthPrincipal.TenantId(principal));
+        Assert.Null(principal.FindFirst(TenantInFlight.ClaimType));
     }
 
     [Fact]

@@ -1,4 +1,4 @@
-# Rask diagnostics (RASK001–RASK151, RASK165–RASK169, RASK171–RASK199, RASK201–RASK203, RASK205, RASK207–RASK215, RASK227–RASK230, RASK238–RASK245, RASK260–RASK269, RASK295–RASK304, RASK308–RASK309, RASK316–RASK327, RASK331–RASK336, RASK349–RASK350, RASK362, RASK364, RASK367, RASK369–RASK374)
+# Rask diagnostics (RASK001–RASK151, RASK165–RASK169, RASK171–RASK199, RASK201–RASK203, RASK205, RASK207–RASK215, RASK227–RASK230, RASK238–RASK245, RASK260–RASK269, RASK295–RASK304, RASK308–RASK309, RASK316–RASK327, RASK331–RASK336, RASK349–RASK350, RASK362, RASK364, RASK367, RASK369–RASK375)
 
 Every Rask diagnostic, what triggers it, and how to fix it. Errors block the build; warnings don't
 but flag a real problem; the hidden ones are informational, surfaced only as an IDE suggestion.
@@ -52,6 +52,7 @@ Some diagnostics ship an **IDE quick-fix** (the lightbulb / `Ctrl`+`.`):
 | **RASK207** | takes a retired form trait off: `IHasForm` / `IHasUpdateForm` → `IUpdatable` (unless it says it already), `IHasCreateForm` removed (Fix all supported) |
 | **RASK203** | makes a retired rule method the hook Rask asks: `Rules()` / `Validate()` → `protected override async IAsyncEnumerable<Problem> Saving()`, `ChangeRules()` → `Updating(Changes changed)` with its `IsChanged(…)` asked of `changed`, `DeletionRules()` / `ValidateDelete()` → `Deleting()`, the body kept; a `Rules()` that asks `IsNew` or `IsChanged(…)` split into `Saving()`, `Creating()` and `Updating(changed)` where that is mechanical (Fix all supported) |
 | **RASK238** | adds `IBelongsTo<Tenant>` after the last base type, naming the referenced aggregate's tenant: `Distribution : Aggregate<DistributionId>` → `Distribution : Aggregate<DistributionId>, IBelongsTo<Tenant>` (Fix all supported) |
+| **RASK375** | adds `IBelongsTo<Tenant>` after the last base type, naming the app's one tenant aggregate (the one that says `ITenant`): `User : Aggregate<UserId>, IUser` → `User : Aggregate<UserId>, IUser, IBelongsTo<Tenant>`. Offered only when the project has exactly one (Fix all supported) |
 | **RASK239** | deletes a key written by hand: `new() { Id = OrderId.Create(), Reference = r }` → `new() { Reference = r }`, `new Line { Id = Uuid.Create() }` → `new Line()`, a statement `Id = …;` removed (Fix all supported) |
 | **RASK241** | drops the segment's constraint: `[Route("/drivers/{id:guid}")]` → `[Route("/drivers/{id}")]` (Fix all supported) |
 | **RASK242** | drops the name a segment or a query key is read under anyway: `[RouteParam("Id")]` (and a bare `[RouteParam]`, CS7036) goes, `[QueryParam("dir")]` → `[QueryParam]` (Fix all supported) |
@@ -304,6 +305,7 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK372](#rask372) | Warning · quick-fix | `AddRask` on the host builder's `Services` |
 | [RASK373](#rask373) | Info · quick-fix | A refusal class that says nothing but its sentence |
 | [RASK374](#rask374) | Error | A tenant scope can outlive the work it was opened for |
+| [RASK375](#rask375) | Error · quick-fix | An aggregate keeps a tenant key but belongs to no tenant |
 
 **Retired, never recycled:** RASK005, RASK025, RASK027, RASK030, RASK032, RASK034, RASK042, RASK046, RASK047, RASK048,
 RASK049, RASK050, RASK054, RASK056, RASK057, RASK058, RASK059, RASK061, RASK062, RASK063, RASK064, RASK065, RASK066, RASK067, RASK068, RASK069, RASK070,
@@ -6109,6 +6111,48 @@ builder.AddRask(culture: "hu");            // ✓
 
 **Fix:** call it on the builder (**quick-fix available**, Fix All included — every argument is kept; offered where the
 call is a statement of its own, since the two return different things).
+
+## RASK375
+
+**An aggregate keeps a tenant key but belongs to no tenant** · Error · quick-fix
+
+Tenant ownership is `IBelongsTo<Tenant>` on the aggregate, and nothing else: a member's name never turns the tenant
+filter on. An aggregate root that keeps a tenant key without saying so is a table every tenant reads and writes whole,
+while its rows say they are one tenant's. The app's user is the sharpest case: an account that declares `Guid? TenantId`
+but no `IBelongsTo<Tenant>` signs its users in to their tenant while nothing keeps the accounts apart, so a partner's
+page reads every other partner's users ([multi-tenancy.md](multi-tenancy.md#a-tenant-key-is-said-with-ibelongsto)).
+
+Reported on an aggregate root (not a child, not one of Rask's own `IInfrastructure` tables, not the tenant aggregate
+itself) that says no `IBelongsTo<…>` and has:
+
+- a property named `TenantId`, of any type; or
+- a reference to the tenant aggregate (the one that says `ITenant`): `BelongsTo<Tenant>`, the tenant's typed id, or a
+  `{Tenant}Id` of its key type.
+
+```csharp
+public sealed partial class User : Aggregate<string>, IUser
+{
+    public Guid? TenantId { get; private set; }                    // ✗ RASK375
+}
+
+public sealed class Subscription : Aggregate<Guid>
+{
+    public BelongsTo<Tenant> Tenant { get; private set; }          // ✗ RASK375
+}
+```
+
+```text
+'User' keeps a tenant in 'TenantId' but says no IBelongsTo<…>: nothing keeps its rows apart, so every tenant reads and writes every other tenant's. Say IBelongsTo<Tenant> on 'User'.
+```
+
+Rask.Auth refuses the account shape at run time too: an account type that declares `TenantId` without
+`IBelongsTo<Tenant>` stops the model from being built, and an account type of no tenant never carries a tenant claim
+nor joins the tenant an administrator acts in, whatever its column holds.
+
+**Fix:** say `IBelongsTo<Tenant>` on the aggregate — the quick-fix adds it when the project has one tenant aggregate —
+and keep the `TenantId` it declares (in the tenant's key type) or drop it for the shadow column. An account of an app
+whose users belong to no tenant drops the property. A tenant that has no row of its own is still an aggregate to name:
+`public sealed class Partner : Aggregate<Guid>;`.
 
 ## RASK374
 

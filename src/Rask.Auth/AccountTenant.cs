@@ -14,10 +14,12 @@ namespace Rask.Auth;
 /// <para>
 /// The column is the app's, exactly as on any table that belongs to the tenant: <c>User</c> declares
 /// <c>public TenantId? TenantId { get; private set; }</c> to read and set it, or leaves it to a shadow column. Unlike
-/// such a table the accounts are not filtered on the write side — sign-in finds an account before it knows its tenant,
-/// and an administrator's row has none — so Rask.Auth maps the column itself, and <c>IBelongsTo&lt;Tenant&gt;</c> on an
-/// account says its type and the foreign key to the tenant. The user's read face is filtered by the tenant in flight
-/// like any table of the tenant, and reads the users of no tenant inside <c>Tenant.None()</c>.
+/// such a table the accounts are never stamped from the tenant in flight — an administrator's row has none — so
+/// Rask.Auth maps the column itself, and <c>IBelongsTo&lt;Tenant&gt;</c> on an account says its type and the foreign key
+/// to the tenant. They are FILTERED by it like any table of the tenant, on the write side and the read face alike:
+/// another tenant's account is not found by its id, and inside <c>Tenant.None()</c> the users of no tenant are read.
+/// Sign-in, which finds an account before it knows its tenant, and the few reads like it cross tenants through an
+/// explicit <c>Tenant.Across()</c> named by its <see cref="AccountReach" /> (<see cref="AccountsAcross" />).
 /// </para>
 /// <para>
 /// Beside it Rask.Auth keeps <c>TenantKey</c>, the same tenant as the <see cref="Guid" /> the framework carries with
@@ -31,11 +33,23 @@ internal static class AccountTenant
     /// <typeparam name="TUser">The account type.</typeparam>
     /// <typeparam name="TKey">Its key.</typeparam>
     /// <param name="b">The account's builder.</param>
-    /// <exception cref="InvalidOperationException">It declares a <c>TenantId</c> no tenant is kept in, or not its tenant's key.</exception>
+    /// <exception cref="InvalidOperationException">
+    ///     It declares a <c>TenantId</c> but no <c>IBelongsTo&lt;Tenant&gt;</c>, one no tenant is kept in, or not its tenant's key.
+    /// </exception>
     internal static void Map<TUser, TKey>(EntityTypeBuilder<TUser> b)
         where TUser : Aggregate<TKey>, IAccount
         where TKey : notnull
     {
+        // A TenantId the account declares without saying whose it is would put its users in tenants while nothing keeps
+        // the accounts apart: every tenant's users read and written by every other. Refused, as the build refuses it.
+        if (!AccountTenancy.Declares(typeof(TUser)) && b.Metadata.FindProperty(Columns.TenantId) is { PropertyInfo: not null })
+        {
+            throw new InvalidOperationException(
+                $"'{typeof(TUser).Name}' declares a TenantId but says no IBelongsTo<Tenant>, so nothing keeps its users apart: " +
+                $"every tenant would read and write every other tenant's accounts. Say IBelongsTo<Tenant> on '{typeof(TUser).Name}' " +
+                "(the tenant aggregate its TenantId names), or drop the property for an app whose users belong to no tenant (RASK375).");
+        }
+
         b.Property(TenantColumn.TypeFor(b.Metadata), Columns.TenantId);
         b.Property<Guid>(Columns.TenantKey).HasColumnName(Columns.TenantKey);
     }
@@ -48,7 +62,8 @@ internal static class AccountTenant
     /// <param name="user">The new account.</param>
     internal static void JoinInFlight(DbContext db, object user)
     {
-        if (TenantInFlight.Key is not { } tenant || tenant == TenantInFlight.Nobody)
+        // An account type of no tenant joins none: nothing would keep it apart from the other tenants' accounts (RASK375).
+        if (TenantInFlight.Key is not { } tenant || tenant == TenantInFlight.Nobody || !AccountTenancy.Declares(user.GetType()))
         {
             return;
         }

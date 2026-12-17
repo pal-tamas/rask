@@ -9,12 +9,35 @@ using Rask.Tests.Shared;
 namespace Rask.Auth.IntKey.Tests;
 
 /// <summary>The application context, built as <c>RaskApp</c>'s is: the app's own model, then the account tables.</summary>
-internal sealed class IntDb(DbContextOptions<IntDb> options) : RaskDbContext(options)
+/// <remarks>
+///     It can make the tenant filter name a tenant other than the one in flight (<see cref="FilterAs" />) — the failure the
+///     read guard is there for, which nothing in Rask produces on purpose.
+/// </remarks>
+internal sealed class IntDb(DbContextOptions<IntDb> options) : RaskDbContext(options), ITenantScoped
 {
+    // The tenant the filter binds instead of the one in flight, for the test that sets it.
+    private static readonly AsyncLocal<Guid?> Forced = new();
+
+    Guid? ITenantScoped.CurrentTenant => Forced.Value ?? TenantInFlight.Resolve();
+
+    /// <summary>Makes the filter of every read in this flow name <paramref name="tenant" /> until disposed.</summary>
+    /// <param name="tenant">The tenant the filter names instead.</param>
+    /// <returns>The scope that puts the tenant in flight back.</returns>
+    public static IDisposable FilterAs(Guid tenant)
+    {
+        Forced.Value = tenant;
+        return new Restore();
+    }
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
         modelBuilder.AddRaskAuth();
+    }
+
+    private sealed class Restore : IDisposable
+    {
+        public void Dispose() => Forced.Value = null;
     }
 }
 
@@ -91,6 +114,8 @@ internal sealed class IntHarness : IAsyncDisposable
     /// <summary>The user signing in with <paramref name="email" />, as it is stored now.</summary>
     public async Task<User> UserAsync(string email)
     {
+        // Every tenant's accounts, as a test reads what it seeded: the accounts are the tenant in flight's otherwise.
+        using var across = TenantInFlight.Across();
         await using var db = NewContext();
         return await db.Set<User>().AsNoTracking().SingleAsync(u => u.Email == email, TestContext.Current.CancellationToken);
     }
