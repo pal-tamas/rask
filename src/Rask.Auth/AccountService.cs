@@ -340,11 +340,14 @@ internal sealed partial class AccountService<TUser, TKey>(
         var db = await contexts.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
         await using (db.ConfigureAwait(false))
         {
+            // Sign-in finds the user BEFORE it can know which tenant they are in, so this read — and only reads named
+            // like it (AccountReach) — opens Tenant.Across(); everywhere else the accounts are the tenant in flight's.
+            using var acrossTenants = AccountsAcross.For(AccountReach.SignIn);
+
             // TWO, not one. An address is unique WITHIN a tenant, so with tenants in play the same address can
-            // belong to two accounts — and the accounts table is deliberately not filtered by tenant, because
-            // sign-in has to find a user BEFORE it can know which tenant they are in. FirstOrDefault over an
-            // unordered query would then sign somebody into whichever row the database happened to return first,
-            // which is both non-deterministic and the wrong tenant half the time.
+            // belong to two accounts. FirstOrDefault over an unordered query would then sign somebody into whichever
+            // row the database happened to return first, which is both non-deterministic and the wrong tenant half
+            // the time.
             var candidates = await db.Set<TUser>()
                 .Where(AccountName<TUser, TKey>.Is(db, normalized))
                 .Take(2)
@@ -477,6 +480,8 @@ internal sealed partial class AccountService<TUser, TKey>(
         var db = await contexts.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
         await using (db.ConfigureAwait(false))
         {
+            // Asked by an address, signed in to nothing: the link goes to that address, whichever tenant it is in.
+            using var acrossTenants = AccountsAcross.For(AccountReach.ResetRequest);
             if (await db.Set<TUser>().AsNoTracking().FirstOrDefaultAsync(u => u.Email == normalized, cancellationToken)
                     .ConfigureAwait(false) is { } user)
             {
@@ -519,6 +524,8 @@ internal sealed partial class AccountService<TUser, TKey>(
         var db = await contexts.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
         await using (db.ConfigureAwait(false))
         {
+            // The mailed token proves the holder; nobody is signed in, so no tenant is in flight to find the account in.
+            using var acrossTenants = AccountsAcross.For(AccountReach.EmailedLink);
             if (await db.Set<TUser>().FirstOrDefaultAsync(AccountKey<TKey>.Is<TUser>(id), cancellationToken).ConfigureAwait(false)
                     is not { } user
                 || !tokens.IsValidReset(user, token))
@@ -572,6 +579,8 @@ internal sealed partial class AccountService<TUser, TKey>(
         var db = await contexts.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
         await using (db.ConfigureAwait(false))
         {
+            // As a reset: the mailed token proves the holder, and the link is opened signed in to nothing.
+            using var acrossTenants = AccountsAcross.For(AccountReach.EmailedLink);
             if (await db.Set<TUser>().FirstOrDefaultAsync(AccountKey<TKey>.Is<TUser>(id), cancellationToken).ConfigureAwait(false)
                 is not { } user)
             {
@@ -628,6 +637,8 @@ internal sealed partial class AccountService<TUser, TKey>(
         var db = await contexts.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
         await using (db.ConfigureAwait(false))
         {
+            // Their own row, by the id their principal carries: an administrator of no tenant, maybe acting in one now.
+            using var acrossTenants = AccountsAcross.For(AccountReach.OwnAccount);
             var user = await db.Set<TUser>().AsNoTracking()
                 .FirstOrDefaultAsync(AccountKey<TKey>.Is<TUser>(userId), cancellationToken)
                 .ConfigureAwait(false);
@@ -662,6 +673,8 @@ internal sealed partial class AccountService<TUser, TKey>(
         var db = await contexts.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
         await using (db.ConfigureAwait(false))
         {
+            // The signed-in user's own account (the endpoint passes their principal's id), in whatever tenant they act.
+            using var acrossTenants = AccountsAcross.For(AccountReach.OwnAccount);
             if (await db.Set<TUser>().AsNoTracking().FirstOrDefaultAsync(AccountKey<TKey>.Is<TUser>(userId), cancellationToken)
                     .ConfigureAwait(false) is not { } user
                 || !user.IsEmailConfirmed)
@@ -708,6 +721,8 @@ internal sealed partial class AccountService<TUser, TKey>(
         var db = await contexts.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
         await using (db.ConfigureAwait(false))
         {
+            // As BeginAddPasskeyAsync: the signed-in user's own account.
+            using var acrossTenants = AccountsAcross.For(AccountReach.OwnAccount);
             var confirmed = await db.Set<TUser>().AsNoTracking()
                 .Where(AccountKey<TKey>.Is<TUser>(userId))
                 .AnyAsync(u => u.EmailConfirmedAt != null, cancellationToken)
@@ -872,6 +887,8 @@ internal sealed partial class AccountService<TUser, TKey>(
         var db = await contexts.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
         await using (db.ConfigureAwait(false))
         {
+            // Sign-in by a passkey: the credential names its account, and the account says its tenant.
+            using var acrossTenants = AccountsAcross.For(AccountReach.SignIn);
             var passkey = await db.Set<Passkey>()
                 .FirstOrDefaultAsync(p => p.CredentialId == credentialId, cancellationToken)
                 .ConfigureAwait(false);

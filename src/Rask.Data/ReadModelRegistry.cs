@@ -391,15 +391,11 @@ public static class ReadModelRegistry
         }
     }
 
-    // The app's user signing in through Rask.Auth, in an app of tenants: its write side is never filtered — sign-in finds
-    // an account before it knows its tenant — but its read face is, like every table of the tenant, so a page lists the
-    // users of the tenant in flight. Rask.Auth maps the column; a user that is the app's own (keyed by a number) is
-    // per tenant already.
+    // The app's user signing in through Rask.Auth, in an app of tenants: its read face is filtered like its write side
+    // (AccountTenancy), so a page lists the users of the tenant in flight. Rask.Auth maps the column; a user that is the
+    // app's own (keyed by a number) is per tenant already.
     private static bool IsAccountOfATenant(Type entity, IEntityType? write) =>
-        write?.FindProperty(Columns.TenantId) is not null
-        && typeof(IUser).IsAssignableFrom(entity)
-        && !ConventionRegistry.IsPerTenant(entity)
-        && ConventionRegistry.TenantOf(entity) is not null;
+        write?.FindProperty(Columns.TenantId) is not null && AccountTenancy.Is(entity);
 
     // Inside Tenant.None() the face reads the users of no tenant — the administrators — where a table of the tenant
     // refuses, since that is exactly who None() works for.

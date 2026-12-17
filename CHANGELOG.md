@@ -8,6 +8,21 @@ them until tagged releases begin.
 ## [Unreleased]
 
 ### Security
+- **Another tenant's account is never found by its id** (Rask.Data, Rask.Auth; 2026-12-17, a leak proven from TA). The
+  app's user of a tenant (`User : IUser, IBelongsTo<Tenant>`) had no tenant filter on its write side, so inside tenant A
+  `User.FindOrDefault(idOfBsUser)` handed back B's account and a generated edit form prefilled it. The account is now
+  filtered by the tenant in flight on the write side as on its read face: `Find`, `FindOrDefault`, `Load` and an edit
+  form's load of another tenant's account answer `NotFound` / null; `Tenant.Across()` reads every account and
+  `Tenant.None()` the accounts of no tenant (the administrators). The tenant read guard now watches the accounts table
+  too, by what it is and not only by its filter: an account row of another tenant read outside `Tenant.Across()` throws
+  `TenantLeakBlocked`. Rask.Auth crosses tenants only through an explicit `Tenant.Across()` named by its reason
+  (`AccountReach`): sign-in by name or passkey, a session resumed by its id, a reset or confirmation link's token, a reset
+  asked by address, and the signed-in user's own account (an administrator of no tenant acting in one, a job's recorded
+  user). Administration (rename, set password, remove) reads through the filter. The passkey prune reads every tenant's
+  accounts, so it never takes a live account's passkey for an orphan. **Upgrading:** a write-side read of the user outside
+  any tenant (a job, a test seeding with no tenant) now throws `No tenant is set` instead of reading every tenant's
+  accounts: open `Tenant.Use(id)`, or `Tenant.Across()` where crossing tenants is the point. A context that maps a tenant
+  account must be `ITenantScoped` (a `RaskDbContext` is).
 - **A tenant filter that does not hold fails CLOSED: the read throws `TenantLeakBlocked` instead of showing another
   tenant's rows** (Rask.Data, Rask.Core, Rask.Batteries.Generators; 2026-12-16, after TA's 2026-12-15 incident). The
   interceptors every Rask context already carries now check each read twice (`TenantReadGuard`, no new interceptor). Before a LINQ query of a tenant table runs,

@@ -206,10 +206,15 @@ internal sealed class AccountAdministration<TUser, TKey>(
                 "Managing accounts takes a signed-in administrator, and nobody is signed in.", isAuthenticated: false);
         }
 
-        var actor = await db.Set<TUser>()
-            .AsNoTracking()
-            .FirstOrDefaultAsync(AccountKey<TKey>.Is<TUser>(acting), cancellationToken)
-            .ConfigureAwait(false);
+        // Their own row, by the id their principal carries: an administrator belongs to no tenant, and acts in one here.
+        TUser? actor;
+        using (AccountsAcross.For(AccountReach.OwnAccount))
+        {
+            actor = await db.Set<TUser>()
+                .AsNoTracking()
+                .FirstOrDefaultAsync(AccountKey<TKey>.Is<TUser>(acting), cancellationToken)
+                .ConfigureAwait(false);
+        }
 
         if (actor is null || !actor.IsInRole(Role.Admin))
         {
@@ -220,7 +225,8 @@ internal sealed class AccountAdministration<TUser, TKey>(
     }
 
     // The account an administrator may manage: of the tenant in flight, and not an administrator's. Anything else is
-    // one answer, so a guessed id tells nobody whether it is another tenant's.
+    // one answer, so a guessed id tells nobody whether it is another tenant's. Read through the tenant filter — another
+    // tenant's account is not there to find — and its tenant compared all the same.
     private static async Task<TUser> ManagedAsync(DbContext db, Guid id, CancellationToken cancellationToken)
     {
         await RequireAdministratorAsync(db, cancellationToken).ConfigureAwait(false);

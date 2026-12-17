@@ -183,6 +183,7 @@ public abstract class IntAccountServerTests<TDb>
 
         var refused = await Record.ExceptionAsync(() => ImportAsync(harness, "szabo@rask.test", Hash(AdminPassword), acme));
 
+        using var across = TenantInFlight.Across();
         await using var db = harness.NewContext();
         var rows = await db.Set<User>().CountAsync(u => u.Email == "szabo@rask.test", Cancel);
         Assert.NotNull(refused);
@@ -289,6 +290,115 @@ public abstract class IntAccountServerTests<TDb>
 
         Assert.True(chosen.Succeeded, $"{chosen.Error} {chosen.Message}");
         Assert.Equal(CurrentKey.ToGuid(acme).ToString(), acting!.FindFirstValue(TenantInFlight.ClaimType));
+    }
+
+    [Fact]
+    public async Task In_a_tenant_another_tenant_s_account_is_not_found_by_its_id_and_its_own_is()
+    {
+        RequireServer();
+        await using var harness = await OwnedAsync<TDb>(_leg);
+        var acme = await AddTenantAsync(harness, "Acme");
+        var globex = await AddTenantAsync(harness, "Globex");
+        var own = await ImportAsync(harness, "kiss@rask.test", Hash(AdminPassword), acme);
+        var theirs = await ImportAsync(harness, "nagy@rask.test", Hash(AdminPassword), globex);
+        using var read = harness.BindReadFaces();
+
+        User? found;
+        User? foreign;
+        Exception? find;
+        Exception? load;
+        using (Tenant.Use(acme))
+        {
+            found = await GeneratedModelWrites.FindOrDefault<User>(own, Cancel);
+            foreign = await GeneratedModelWrites.FindOrDefault<User>(theirs, Cancel);
+            find = await Record.ExceptionAsync(() => GeneratedModelWrites.Find<User>(theirs, Cancel));
+            load = await Record.ExceptionAsync(() => GeneratedModelWrites.Load<User>(theirs, cancellationToken: Cancel));
+        }
+
+        Assert.Equal(own, found?.Id);
+        Assert.Null(foreign);
+        Assert.IsAssignableFrom<NotFound>(find);
+        Assert.IsAssignableFrom<NotFound>(load);
+    }
+
+    [Fact]
+    public async Task An_edit_form_opened_on_another_tenant_s_account_finds_nothing_to_fill_from()
+    {
+        RequireServer();
+        await using var harness = await OwnedAsync<TDb>(_leg);
+        var acme = await AddTenantAsync(harness, "Acme");
+        var globex = await AddTenantAsync(harness, "Globex");
+        var theirs = await ImportAsync(harness, "nagy@rask.test", Hash(AdminPassword), globex);
+        using var read = harness.BindReadFaces();
+
+        // What a generated edit form's OnMount fills from (its `UpdateLoad(id)`): null is the form's NotFound.
+        User? inAcme;
+        User? inGlobex;
+        using (Tenant.Use(acme))
+        {
+            inAcme = await GeneratedModelWrites.FindOrDefault<User>(theirs, Cancel);
+        }
+
+        using (Tenant.Use(globex))
+        {
+            inGlobex = await GeneratedModelWrites.FindOrDefault<User>(theirs, Cancel);
+        }
+
+        Assert.Null(inAcme);
+        Assert.Equal(theirs, inGlobex?.Id);
+    }
+
+    [Fact]
+    public async Task Sign_in_still_finds_each_tenant_s_user_and_resumes_their_session_in_their_tenant()
+    {
+        RequireServer();
+        await using var harness = await OwnedAsync<TDb>(_leg);
+        var acme = await AddTenantAsync(harness, "Acme");
+        var globex = await AddTenantAsync(harness, "Globex");
+        await ImportAsync(harness, "kiss@rask.test", Hash(AdminPassword), acme);
+        await ImportAsync(harness, "nagy@rask.test", Hash(AdminPassword), globex);
+
+        var kiss = await harness.SignedInAsync("kiss@rask.test", AdminPassword);
+        var nagy = await harness.SignedInAsync("nagy@rask.test", AdminPassword);
+        var admin = await harness.Accounts.ValidateAsync(AdminEmail, AdminPassword, client: null, Cancel);
+        ClaimsPrincipal? resumed;
+        using (Tenant.Use(acme))
+        {
+            resumed = await harness.Sessions.ResumeAsync(SessionOf(nagy), Cancel);
+        }
+
+        Assert.Equal(CurrentKey.ToGuid(acme).ToString(), kiss.FindFirstValue(TenantInFlight.ClaimType));
+        Assert.Equal(CurrentKey.ToGuid(globex).ToString(), nagy.FindFirstValue(TenantInFlight.ClaimType));
+        Assert.True(admin.Result.Succeeded, $"{admin.Result.Error} {admin.Result.Message}");
+        Assert.Equal(CurrentKey.ToGuid(globex).ToString(), resumed!.FindFirstValue(TenantInFlight.ClaimType));
+    }
+
+    [Fact]
+    public async Task The_read_guard_stops_an_account_read_whose_filter_names_another_tenant()
+    {
+        RequireServer();
+        await using var harness = await OwnedAsync<TDb>(_leg);
+        var acme = await AddTenantAsync(harness, "Acme");
+        var globex = await AddTenantAsync(harness, "Globex");
+        await ImportAsync(harness, "kiss@rask.test", Hash(AdminPassword), acme);
+        await ImportAsync(harness, "nagy@rask.test", Hash(AdminPassword), globex);
+        await using var db = harness.NewContext();
+
+        TenantLeakBlocked queried;
+        TenantLeakBlocked materialized;
+        using (Tenant.Use(acme))
+        using (IntDb.FilterAs(CurrentKey.ToGuid(globex)))
+        {
+            queried = await Assert.ThrowsAsync<TenantLeakBlocked>(() => db.Set<User>().AsNoTracking().ToListAsync(Cancel));
+
+            // Acme named by a parameter of its own, so the SQL passes and Globex's row is stopped as it is materialized.
+            materialized = await Assert.ThrowsAsync<TenantLeakBlocked>(() =>
+                db.Set<User>().AsNoTracking().Where(u => u.TenantId != acme).ToListAsync(Cancel));
+        }
+
+        Assert.Equal(CurrentKey.ToGuid(acme), queried.Expected);
+        Assert.Equal(CurrentKey.ToGuid(acme), materialized.Expected);
+        Assert.Equal(CurrentKey.ToGuid(globex), materialized.Found);
     }
 
     private void RequireServer() => Assert.SkipUnless(_leg.Available, _leg.SkipReason);

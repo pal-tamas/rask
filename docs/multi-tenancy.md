@@ -305,11 +305,19 @@ public sealed partial class User : Aggregate<UserId>, IUser, IBelongsTo<Tenant>
 await auth.Register(model.Email, model.Password, (User user) => user.JoinTenant(invite.TenantId), ReturnUrl);
 ```
 
-On an account the trait types the column and makes it a foreign key to the tenant. Rask.Auth's own reads and writes
-span tenants — an administrator's row has no tenant, and sign-in finds an account before it knows its tenant — but the
-user's read face is filtered like any table of the tenant: `User.Where(…)` inside a partner reads that partner's users,
-`Tenant.Across()` everyone, and `Tenant.None()` the users of no tenant (no refusal), with `UserRead.TenantId` when
-`User` declares it. An account an administrator creates with `User.Create` joins the tenant they act in.
+On an account the trait types the column and makes it a foreign key to the tenant. The account is never stamped from
+the tenant in flight — an administrator's row has none — but it is filtered by it like any table of the tenant, on the
+write side and the read face alike: `User.Where(…)` inside a partner reads that partner's users, `User.Find(id)`,
+`User.FindOrDefault(id)` and an edit form find another partner's user no more than any other row of theirs (`NotFound`,
+null), `Tenant.Across()` reads everyone, and `Tenant.None()` the users of no tenant (no refusal), with
+`UserRead.TenantId` when `User` declares it. The [read guard](#fails-closed) watches the accounts table too. An account
+an administrator creates with `User.Create` joins the tenant they act in.
+
+Sign-in finds an account before it knows its tenant, so Rask.Auth — and only Rask.Auth, never generated code — reads
+accounts across tenants through an explicit `Tenant.Across()`, for exactly these reasons: sign-in by name or passkey, a
+session resumed by its id, a reset or confirmation link (its mailed token proves the holder), a reset asked for by
+address, and the signed-in user's own account (an administrator of no tenant acting in one, or the user a job recorded).
+Renaming, setting a password and removing an account read through the filter.
 
 A user with no tenant — an administrator — carries no claim, and is covered [below](#administrators).
 
@@ -778,6 +786,10 @@ It checks each read twice, both cheaply:
 - **Each row, as it is materialized.** A row of a tenant-filtered table (tracked or untracked, the entity a projection
   carries, an `Include`d child) must carry the tenant in flight in its `TenantId`. This costs one comparison per row
   and no allocation. The tenant is read once per command, not per row.
+
+The guard watches the app's user of a tenant (`User : IUser, IBelongsTo<Tenant>`) as it watches a table of the tenant:
+by what it is, not only by the filter it carries. An account row of another tenant read outside `Tenant.Across()` throws;
+an administrator's row, of no tenant, is nobody's to keep apart.
 
 `TenantLeakBlocked` carries the `Table`, the `Expected` tenant and the `Found` one. It is logged at `Critical` under
 `Rask.Data.TenantReadGuard` with the table, both tenant ids and the call site, and never a value of the row. It is a

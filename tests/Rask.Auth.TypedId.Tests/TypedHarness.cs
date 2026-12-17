@@ -100,6 +100,8 @@ internal sealed class TypedHarness : IAsyncDisposable
     /// <summary>The user signing in with <paramref name="email" />, as it is stored now.</summary>
     public async Task<User> UserAsync(string email)
     {
+        // Every tenant's accounts, as a test reads what it seeded: the accounts are the tenant in flight's otherwise.
+        using var across = TenantInFlight.Across();
         await using var db = NewContext();
         return await db.Set<User>().AsNoTracking().SingleAsync(u => u.Email == email, TestContext.Current.CancellationToken);
     }
@@ -121,6 +123,7 @@ internal sealed class TypedHarness : IAsyncDisposable
     /// <summary>Changes the user signing in with <paramref name="email" /> and saves it.</summary>
     public async Task ChangeAsync(string email, Action<User> change)
     {
+        using var across = TenantInFlight.Across();
         await using var db = NewContext();
         var user = await db.Set<User>().SingleAsync(u => u.Email == email, TestContext.Current.CancellationToken);
         change(user);

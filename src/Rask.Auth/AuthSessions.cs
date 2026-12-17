@@ -169,7 +169,14 @@ internal sealed class AuthSessions<TContext, TUser, TKey>(
         var sound = false;
         try
         {
-            var found = await FindRow(db, sessionId, cancellationToken).ConfigureAwait(false);
+            // The session row names its account, which is read whichever tenant is in flight: resuming a sign-in is how
+            // the tenant becomes known (AccountReach.Session).
+            Row? found;
+            using (AccountsAcross.For(AccountReach.Session))
+            {
+                found = await FindRow(db, sessionId, cancellationToken).ConfigureAwait(false);
+            }
+
             if (used && found is not null && found.ExpiresAt.Utc > now && now - found.LastSeenAt.Utc >= Session.TouchInterval)
             {
                 // A slide never crosses the daily expiry, and a row from before it was set is brought under it.
