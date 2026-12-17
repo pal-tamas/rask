@@ -14,6 +14,8 @@ name: ci
 # workflow passed on a push to main (until 2026-11-03 they followed full.yml, which ran behind every push
 # too). Restore at 1.0: see docs/development-workflow.md, "Loosened until 1.0".
 #
+# A car's pull request (ci/<topic> -> main, same repository) runs nothing: the push run gates its sha (`base`).
+#
 # A ci/** branch runs the push set without landing anything, scoped by its own commits, and fails fast like
 # main: it is where every change is proved before it lands (land-on-main; nothing is built on the Mac). (It ran the whole set until 2026-11-02, and fifteen branches of 26 jobs each held the
 # account's twenty runners for hours; then, measured from main's last green commit, every CI file main had
@@ -81,20 +83,34 @@ permissions:
 # single run waiting, the newest — a push landed during a run waited that run out, and the ones between
 # were never run at all.) The runners are free for a public repository and a scoped run is a few jobs
 # of the twenty that may run at once. A ci/release/** run is a release rehearsal and is never cancelled by a newer
-# push either. Anywhere else (a car, a train, a pull request) only the newest push matters: one group per branch,
-# and a new push cancels the run it supersedes.
+# push either. Anywhere else (a car, a train, a pull request) runs one at a time in a shared group (see below).
 concurrency:
-  # A manual run is its own group too: two of them on one ref ask different questions (`only`), and the
-  # second must not cancel the first.
+  # ONE RASK RUN AT A TIME (owner, 2026-12-17): every car push (ci/**) and every pull request that runs gates
+  # (a fork's, Dependabot's) share one group, so a second run waits for the first instead of running beside
+  # it, and the one running gets all twenty runners. GitHub keeps one run waiting per group; a newer one
+  # replaces it. main, a ci/release/** rehearsal, a manual run and a car's own pull-request event (which
+  # skips: the push run gates that sha) keep a group of their own, as before.
   group: >-
-    ci-${{ github.event_name }}-${{ github.ref }}${{ (github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main'
-    || startsWith(github.ref, 'refs/heads/ci/release/')) && format('-{0}', github.run_id) || '' }}
-  cancel-in-progress: ${{ github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/heads/ci/release/') }}
+    ${{ (github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main'
+    || startsWith(github.ref, 'refs/heads/ci/release/')
+    || (github.event_name == 'pull_request' && startsWith(github.head_ref, 'ci/')
+    && github.event.pull_request.head.repo.full_name == github.repository))
+    && format('ci-{0}-{1}-{2}', github.event_name, github.ref, github.run_id) || 'ci-one-at-a-time' }}
+  cancel-in-progress: false
 
 jobs:
   # Where a scoped run measures the change from. Empty means "run the whole set", which is what a
   # ci/release/** branch, a manual run without a base and a Dependabot pull request get.
+  #
+  # A CAR'S PULL REQUEST (owner, 2026-12-17): a car opens a pull request ci/<topic> -> main from this repository, and
+  # its push run already gates that very sha — the pull request shows that run's checks (they hang on the commit).
+  # Its own run would gate the same tree a second time, so every job of it is skipped: base here, and the rest need
+  # base or run on a push to main only. A pull request from a fork (any branch name) and Dependabot's still run.
   base:
+    if: >-
+      github.event_name != 'pull_request'
+      || !startsWith(github.head_ref, 'ci/')
+      || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-26.04
     timeout-minutes: 10   # a minute of git and gh; a hung API call must not hold a runner
     permissions:

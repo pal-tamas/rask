@@ -5,7 +5,7 @@ updates:
     directory: "/"
     schedule:
       interval: weekly
-    open-pull-requests-limit: 10
+    open-pull-requests-limit: 1
     # Conventional Commits so the commitlint check passes (e.g. "build(deps): bump X").
     commit-message:
       prefix: build
@@ -74,7 +74,7 @@ updates:
     directory: "/scripts/tools/RaskRename"
     schedule:
       interval: weekly
-    open-pull-requests-limit: 5
+    open-pull-requests-limit: 1
     commit-message:
       prefix: build
       include: scope
@@ -92,7 +92,7 @@ updates:
     directory: "/scripts/tools/KitBundle"
     schedule:
       interval: weekly
-    open-pull-requests-limit: 5
+    open-pull-requests-limit: 1
     commit-message:
       prefix: build
       include: scope
@@ -109,7 +109,7 @@ updates:
       - "/scripts/devhost"
     schedule:
       interval: weekly
-    open-pull-requests-limit: 5
+    open-pull-requests-limit: 1
     commit-message:
       prefix: build
       include: scope
@@ -131,6 +131,7 @@ updates:
       - "/.github/actions/*"
     schedule:
       interval: weekly
+    open-pull-requests-limit: 1
     # Conventional Commits so the commitlint check passes (e.g. "ci(deps): bump X").
     commit-message:
       prefix: ci
