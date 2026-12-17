@@ -6,8 +6,9 @@ description: Make something Rask is generated from or pinned to follow its upstr
 # upstream-follower
 
 Everything Rask takes from upstream moves the same way, with nobody asked: `upstream.yml` runs each follower
-daily as its own job (`upstream-follow.yml`). Each run regenerates, gates what that commit can reach, and lands
-it on `main`. Every source keeps ONE issue, opened only when a person is needed and closed by its next green run.
+daily as its own job (`upstream-follow.yml`). Each run regenerates, gates what that commit can reach, pushes it to
+`upstream/<follower>` and opens (or updates) a pull request to `main`; only the coordinator merges it, nothing
+lands by itself. The repo setting "Allow GitHub Actions to create and approve pull requests" must be on. Every source keeps ONE issue, opened only when a person is needed and closed by its next green run.
 A red that `main` already has is not upstream's: the commit waits on `upstream-waits/<follower>`.
 
 A generated file without a follower goes stale silently. `scripts/tests/upstream-registry.test.sh` fails one
@@ -64,7 +65,7 @@ That is all: the matrix reads the registry. Something deliberately held (Lucide 
 boxes match Flux's) goes in `manual` with a `why`. Never make a build refresh anything: a build that writes a
 tracked file is how upstream data rode into unrelated commits.
 
-A dispatch of `upstream.yml` from any ref but main only measures and reports: every push to main or `upstream/`,
+A dispatch of `upstream.yml` from any ref but main only measures and reports: every push to `upstream/`, pull request,
 issue write and `gh workflow run` sits behind `github.ref == 'refs/heads/main'` (`scripts/tests/upstream-ref-guard.test.sh`
 keeps it so). `-f parity_only=true` runs the flux-parity measurement alone, so a flux car proves parity in CI on its branch.
 
