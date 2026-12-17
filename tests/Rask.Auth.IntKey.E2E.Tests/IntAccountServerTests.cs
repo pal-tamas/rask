@@ -401,6 +401,45 @@ public abstract class IntAccountServerTests<TDb>
         Assert.Equal(CurrentKey.ToGuid(globex), materialized.Found);
     }
 
+    [Fact]
+    public async Task A_tenant_s_row_names_its_own_user_or_an_administrator_and_never_another_tenant_s_user()
+    {
+        RequireServer();
+        await using var harness = await OwnedAsync<TDb>(_leg);
+        var acme = await AddTenantAsync(harness, "Acme");
+        var globex = await AddTenantAsync(harness, "Globex");
+        var own = await ImportAsync(harness, "kiss@rask.test", Hash(AdminPassword), acme);
+        var theirs = await ImportAsync(harness, "nagy@rask.test", Hash(AdminPassword), globex);
+        var admin = (await UserAsync(harness, AdminEmail)).Id;
+        await using var db = harness.NewContext();
+
+        UnprocessableContent added;
+        UnprocessableContent changed;
+        using (Tenant.Use(acme))
+        {
+            var mine = Memo.By(own, "own");
+            db.Add(mine);
+            db.Add(Memo.By(admin, "the administrator's"));
+            await db.SaveChangesAsync(Cancel);
+
+            db.Add(Memo.By(theirs, "theirs"));
+            added = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => db.SaveChangesAsync(Cancel));
+            db.ChangeTracker.Clear();
+
+            var stored = await db.Set<Memo>().SingleAsync(m => m.Id == mine.Id, Cancel);
+            stored.SignedBy(theirs);
+            changed = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => db.SaveChangesAsync(Cancel));
+        }
+
+        Assert.Equal(["Author"], Assert.Single(added.Failures).Fields);
+        Assert.Equal(["Author"], Assert.Single(changed.Failures).Fields);
+        using (TenantInFlight.Across())
+        {
+            await using var read = harness.NewContext();
+            Assert.Equal(["own", "the administrator's"], await read.Set<Memo>().OrderBy(m => m.Text).Select(m => m.Text).ToListAsync(Cancel));
+        }
+    }
+
     private void RequireServer() => Assert.SkipUnless(_leg.Available, _leg.SkipReason);
 
     private static Guid SessionOf(ClaimsPrincipal principal) => Guid.Parse(principal.FindFirstValue("sid")!);

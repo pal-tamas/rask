@@ -287,6 +287,44 @@ public sealed class IntAccountTests
         Assert.Equal(CurrentKey.ToGuid(globex), materialized.Found);
     }
 
+    [Fact]
+    public async Task A_tenant_s_row_names_its_own_user_or_an_administrator_and_never_another_tenant_s_user()
+    {
+        await using var harness = await OwnedAsync();
+        var acme = await harness.AddTenantAsync("Acme");
+        var globex = await harness.AddTenantAsync("Globex");
+        var own = await harness.ImportAsync("kiss@rask.test", Hash(Password), acme);
+        var theirs = await harness.ImportAsync("nagy@rask.test", Hash(Password), globex);
+        var admin = (await harness.UserAsync(Admin)).Id;
+        await using var db = harness.NewContext();
+
+        UnprocessableContent added;
+        UnprocessableContent changed;
+        using (Tenant.Use(acme))
+        {
+            var mine = Memo.By(own, "own");
+            db.Add(mine);
+            db.Add(Memo.By(admin, "the administrator's"));
+            await db.SaveChangesAsync(Cancel);
+
+            db.Add(Memo.By(theirs, "theirs"));
+            added = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => db.SaveChangesAsync(Cancel));
+            db.ChangeTracker.Clear();
+
+            var stored = await db.Set<Memo>().SingleAsync(m => m.Id == mine.Id, Cancel);
+            stored.SignedBy(theirs);
+            changed = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => db.SaveChangesAsync(Cancel));
+        }
+
+        Assert.Equal(["Author"], Assert.Single(added.Failures).Fields);
+        Assert.Equal(["Author"], Assert.Single(changed.Failures).Fields);
+        using (TenantInFlight.Across())
+        {
+            await using var read = harness.NewContext();
+            Assert.Equal(["own", "the administrator's"], await read.Set<Memo>().OrderBy(m => m.Text).Select(m => m.Text).ToListAsync(Cancel));
+        }
+    }
+
     // The first account registered, with the first-run token: the administrator, of no tenant.
     private static async Task<IntHarness> OwnedAsync(Action<AuthOptions>? configure = null)
     {

@@ -27,3 +27,23 @@ public sealed partial class User : Aggregate<int>, IUser, IBelongsTo<Tenant>
     /// <returns>A user with nothing set.</returns>
     public static User Blank() => new();
 }
+
+/// <summary>A note of a company's, signed by the user who wrote it: a tenant's row that names a tenant's user.</summary>
+public sealed class Memo : Aggregate<int>, IBelongsTo<Tenant>
+{
+    /// <summary>What the note says.</summary>
+    public string Text { get; private set; } = "";
+
+    /// <summary>Who wrote it: one of the company's users, or an administrator of none.</summary>
+    public BelongsTo<User>? Author { get; private set; }
+
+    /// <summary>A note <paramref name="author" /> wrote.</summary>
+    /// <param name="author">The user's number.</param>
+    /// <param name="text">What it says.</param>
+    /// <returns>The note, not yet saved.</returns>
+    public static Memo By(int author, string text) => new() { Author = BelongsTo.Of<User, int>(author), Text = text };
+
+    /// <summary>Signs the note over to <paramref name="author" />.</summary>
+    /// <param name="author">The user's number.</param>
+    public void SignedBy(int author) => Author = BelongsTo.Of<User, int>(author);
+}

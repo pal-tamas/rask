@@ -57,9 +57,12 @@ public static class BulkWrites
         /// <remarks>
         ///     No row is loaded, so no <c>Saving()</c> or <c>Updating(changed)</c> could be asked: an aggregate that overrides one is refused, and
         ///     changes through <c>X.Where(…).ForEach(…)</c>, which loads each one. Its locks are asked — of the parent a row has, and the
-        ///     one it is moved to.
+        ///     one it is moved to — and a reference it sets is asked, as a save asks it, to name a row of the tenant in flight.
         /// </remarks>
-        /// <exception cref="UnprocessableContent">A row's parent is locked (<c>LockedBy</c>), or a unique index refuses the change.</exception>
+        /// <exception cref="UnprocessableContent">
+        ///     A row's parent is locked (<c>LockedBy</c>), a reference it sets names another tenant's row (or none), or a
+        ///     unique index refuses the change.
+        /// </exception>
         /// <exception cref="InvalidOperationException">
         ///     The aggregate overrides <c>Saving()</c> or <c>Updating(changed)</c> (change it through <c>X.Where(…).ForEach(…)</c>), or the setters set a tenant-scoped
         ///     aggregate's <c>TenantId</c>, which would move its rows to another tenant.
