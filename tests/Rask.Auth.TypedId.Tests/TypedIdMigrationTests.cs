@@ -83,7 +83,8 @@ internal sealed class BeforeTypedIds(DbContextOptions<BeforeTypedIds> options) :
 /// <summary>
 ///     Moving <c>User : Aggregate&lt;Guid&gt;, IUser</c> to <c>User : Aggregate&lt;UserId&gt;, IUser, IBelongsTo&lt;Tenant&gt;</c> (and the
 ///     tenant to a <c>TenantId</c>) changes no column: a typed id over a Guid is stored as that Guid, so the account's key,
-///     its sessions' and passkeys' <c>UserId</c> and its <c>TenantId</c> keep their store types.
+///     its sessions' and passkeys' <c>UserId</c> and its <c>TenantId</c> keep their store types. The tenant adds its foreign
+///     key, and the index over <c>tenant_id</c> every table its filter reads by gets.
 /// </summary>
 public sealed class TypedIdMigrationTests
 {
@@ -95,7 +96,7 @@ public sealed class TypedIdMigrationTests
             TraitSet.Created | TraitSet.Updated | TraitSet.Versioned | TraitSet.Deletable);
 
     [Fact]
-    public void Moving_the_account_and_its_tenant_to_typed_ids_over_a_guid_only_adds_the_tenant_s_foreign_key()
+    public void Moving_the_account_and_its_tenant_to_typed_ids_over_a_guid_only_adds_the_tenant_s_index_and_foreign_key()
     {
         using var before = new BeforeTypedIds(SqlServer<BeforeTypedIds>());
         using var after = new TypedDb(SqlServer<TypedDb>());
@@ -104,7 +105,12 @@ public sealed class TypedIdMigrationTests
             before.GetService<IDesignTimeModel>().Model.GetRelationalModel(),
             after.GetService<IDesignTimeModel>().Model.GetRelationalModel());
 
-        var added = Assert.IsType<AddForeignKeyOperation>(Assert.Single(operations));
+        // The account of a tenant is filtered by it on every read, so it is indexed by it as every table of the tenant is.
+        Assert.Equal(2, operations.Count);
+        var index = Assert.Single(operations.OfType<CreateIndexOperation>());
+        Assert.Equal(BeforeTypedIds.Users, index.Table);
+        Assert.Equal(["tenant_id"], index.Columns);
+        var added = Assert.Single(operations.OfType<AddForeignKeyOperation>());
         Assert.Equal((BeforeTypedIds.Users, BeforeTypedIds.Tenants), (added.Table, added.PrincipalTable));
         Assert.Equal(["tenant_id"], added.Columns);
     }

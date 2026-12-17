@@ -22,7 +22,9 @@ them until tagged releases begin.
   accounts, so it never takes a live account's passkey for an orphan. **Upgrading:** a write-side read of the user outside
   any tenant (a job, a test seeding with no tenant) now throws `No tenant is set` instead of reading every tenant's
   accounts: open `Tenant.Use(id)`, or `Tenant.Across()` where crossing tenants is the point. A context that maps a tenant
-  account must be `ITenantScoped` (a `RaskDbContext` is).
+  account must be `ITenantScoped` (a `RaskDbContext` is). The accounts table, filtered by its tenant on every read now, is
+  indexed by it like every table of the tenant: the next `rask db add` adds `ix_users_tenant_id` (your `ConstraintNames`
+  rule's name), unless an index of the table already starts with `TenantId`.
 - **A tenant filter that does not hold fails CLOSED: the read throws `TenantLeakBlocked` instead of showing another
   tenant's rows** (Rask.Data, Rask.Core, Rask.Batteries.Generators; 2026-12-16, after TA's 2026-12-15 incident). The
   interceptors every Rask context already carries now check each read twice (`TenantReadGuard`, no new interceptor). Before a LINQ query of a tenant table runs,
