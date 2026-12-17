@@ -5,7 +5,7 @@
 # main's VERDICT runs of ci: a push to main, or a dispatch of the push set on main, which ci.yml's run-name
 # titles "main verdict <sha>". A commit a workflow lands on main with its own token starts no push run
 # (GitHub starts no workflow for what that token does, save a dispatch), so the workflow dispatches one of
-# these instead — dependabot-merge.yml, upstream-follow.yml, upstream.yml (#1341); a person's
+# these instead (#1341); a person's
 # `gh workflow run ci.yml --ref main` is one too. A manual run narrowed by `only` or to another set asks its
 # own question, and is none. A jq predicate over one run of a listing; nightly.yml, pages.yml and
 # upstream.yml spell the same rule as a workflow expression (scripts/tests/ci-runs.test.sh holds them together).

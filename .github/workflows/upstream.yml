@@ -125,8 +125,8 @@ jobs:
       && (github.event_name == 'workflow_dispatch' || github.event.schedule == '41 4 * * 1')
     runs-on: ubuntu-26.04
     permissions:
-      contents: write   # main, for the lock a baseline measured
-      actions: write    # the ci run a push from here cannot start
+      contents: write        # the upstream/flux-lock branch, for the lock a baseline measured
+      pull-requests: write   # its pull request to main
       issues: write
     env:
       LOCK: tests/Rask.Ui.Tests/Flux/flux.lock.json
@@ -183,9 +183,9 @@ jobs:
             echo "moved=true" >> "$GITHUB_OUTPUT"
           fi
 
-      # No test reads the lock, so it lands ungated like nothing else the bot writes. The snapshot stays
-      # behind: FluxConformanceTests read it, so a catalogue move is reported and waits for a person.
-      - name: Land the baselined lock
+      # No test reads the lock, so the pull request needs no gate. The snapshot stays behind: FluxConformanceTests
+      # read it, so a catalogue move is reported and waits for a person. Nothing lands on main from here.
+      - name: Open a pull request for the baselined lock
         if: (steps.sync.outputs.baselined == 'true' || steps.sync.outputs.relocked == 'true') && github.ref == 'refs/heads/main'
         run: |
           set -eu
@@ -199,11 +199,12 @@ jobs:
           git commit -q -m "chore(ui): baseline the Flux lock on linux" -- "$LOCK"
           git reset -q --hard
           git fetch -q origin main
-          before="$(git rev-parse origin/main)"
           git rebase -q origin/main
-          git push -q origin HEAD:main
-          # The workflow's own token starts no push run of ci: ask for main's verdict (ci.yml, #1341).
-          gh workflow run ci.yml --ref main -f base="$before"
+          git push -q --force origin HEAD:refs/heads/upstream/flux-lock
+          number="$(gh pr list --head upstream/flux-lock --base main --state open --json number --jq '.[0].number // empty')"
+          [ -z "$number" ] || exit 0
+          gh pr create --base main --head upstream/flux-lock --title "chore(ui): baseline the Flux lock on linux" \
+            --body "The lock as this runner measured it ($RUN). No gate runs on it; merge it or close it."
 
       - name: Flux UI moved
         if: steps.sync.outputs.moved == 'true' && github.ref == 'refs/heads/main'

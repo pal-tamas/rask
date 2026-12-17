@@ -231,9 +231,6 @@ wired "...only for that run"                         ci.yml      "github\.trigge
 wired "nightly hands pick the run ci named"          nightly.yml '^          ASKED_RUN: \$\{\{ inputs\.ci_run \}\}$'
 wired "pages deploys the verdict when asked"         pages.yml   '\[ "\$VERDICT" = "true" \]'
 wired "nightly hands pick the run's title"          nightly.yml '^          CI_TITLE: \$\{\{ github\.event\.workflow_run\.display_title \}\}$'
-wired "a Dependabot merge asks ci for main's verdict" dependabot-merge.yml '^          gh workflow run ci\.yml --ref main$'
-wired "a follower's landing asks ci for main's verdict" upstream-follow.yml '^          gh workflow run ci\.yml --ref main -f base="\$before"$'
-wired "a Flux relock's landing asks ci for main's verdict" upstream.yml '^          gh workflow run ci\.yml --ref main -f base="\$before"$'
 wired "a push hands its base to the gates"           ci.yml      '^      base: \$\{\{ needs\.base\.outputs\.sha \}\}$'
 wired "main is measured from its last started run"   ci.yml      'scripts/lib/green_base\.sh main "\$GITHUB_RUN_ID"'
 wired "a ci/** branch is measured by its own commits" ci.yml     'scripts/lib/green_base\.sh branch\)'
@@ -259,7 +256,7 @@ fi
 # --- the plan ---------------------------------------------------------------------------------------
 # gates.yml's own plan step, lifted out of the workflow and run as written over a throwaway repository
 # with one template. It is what decides which gates a set selects — the deps set is the rule
-# dependabot-merge.yml's merge rests on.
+# a Dependabot pull request's `ci` run rests on.
 echo "==> the plan"
 
 sandbox="$(mktemp -d)"

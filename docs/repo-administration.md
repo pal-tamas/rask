@@ -11,10 +11,11 @@ anyone can open issues and PRs — but **only the owner (@pal-tamas) can merge**
 
 ## Protect `main` (only the owner merges)
 **Settings → Branches → Add branch ruleset** (or classic protection) for `main`:
-- ❌ Require a pull request before merging — **off**. `upstream.yml` lands what it regenerated with
-  the workflow's own token, which is not an admin and cannot bypass the rule; and the rule held
-  nobody else, because only the owner has write access and an outside contribution arrives from a
-  fork as a pull request whatever this says. Turn it back on and the daily run stops at `land`.
+- ❌ Require a pull request before merging — **off**. the owner's own work lands by a direct push,
+  and the rule held nobody else, because only the owner has write access and an outside contribution
+  arrives from a fork as a pull request whatever this says. `upstream.yml` pushes `upstream/<follower>`
+  branches and opens pull requests, so **Settings → Actions → General → Allow GitHub Actions to create and
+  approve pull requests** must be on.
 - ✅ Require status checks to pass: see below — in practice this list stays **empty**.
 - ✅ Require branches to be up to date before merging.
 - ✅ Block force pushes and deletions.

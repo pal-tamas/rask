@@ -428,9 +428,8 @@ nightly cancels an older one that has not started pushing. The completed run and
 its backstop. A pull request or a manual
 `ci` run narrowed by `only` (or to another set) says nothing about `main` and publishes nothing.
 
-**A commit a workflow lands is owed a verdict run too** (#1341). GitHub starts no workflow for what a
-workflow's own `GITHUB_TOKEN` does, save a dispatch, so a Dependabot merge (`dependabot-merge.yml`), a
-follower's landing (`upstream-follow.yml`) or a Flux relock (`upstream.yml`) starts no push run of `ci`
+**A commit a workflow lands is owed a verdict run too** (#1341; the upstream followers and Dependabot no longer land anything: they open pull requests). GitHub starts no workflow for what a
+workflow's own `GITHUB_TOKEN` does, save a dispatch, so a commit one pushes starts no push run of `ci`
 — and before the fix `nightly`, `pages` and the next push's scope never saw that commit. Each of them
 now ends with `gh workflow run ci.yml --ref main` (a follower adds `-f base=<the main it landed on>`, so
 only its change is gated). A dispatch of the push set on `main`, `only` empty, is titled
@@ -589,7 +588,7 @@ and leaves an open issue open with a note (`scripts/upstream/report.sh`); the ne
   live pages: only the lock was stale, and no issue opens. A KitBundle engine (`tiptap`, `intl-tel-input`)
   lands a bundle that grows by at most its follower's `maxGrowthBytes` (`scripts/upstream/followers.json`,
   the owner's number) with a `CHANGELOG.md` bullet naming the growth; a bigger one opens its issue.
-- `dependabot-merge.yml` — merges a Dependabot pull request once `ci` has passed it. What must not
+- Dependabot pull requests stay open: nothing merges them but the coordinator. What must not
   move on its own is in `.github/dependabot.yml`'s ignore lists.
 
 ### The gate scripts
@@ -878,7 +877,7 @@ They need no network and run in the ordinary unit gate — CI's `unit K/N` jobs,
 every pull request — so the gate that runs for a version bump is the one that checks it was complete.
 
 **Landing a Dependabot PR.** `ci.yml` runs the short `deps` set on the pull request (`build`, the `unit K/N` and `analyzers K/N` shards with the formatter, CLI build, templates — the browser suites run on `main` after the merge),
-and `dependabot-merge.yml` squash-merges the pull request once that run has passed, then dispatches
+and nothing merges the pull request by itself; once you land it, dispatch
 `ci` on `main` — the push set's `main verdict` run, which nightly and Pages publish from (a merge made
 with the workflow's token starts no push run; see *Publishing*). A red one waits for a
 person: `main` has no required checks, so a red run does not disable the merge button — read the run first.

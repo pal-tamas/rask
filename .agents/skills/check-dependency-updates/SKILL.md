@@ -8,8 +8,7 @@ description: Check every dependency axis in the Rask repo — NuGet and the pins
 The on-demand path. Everything Rask pins is kept on its newest stable (LTS where one exists) by one
 of two automations, so this skill is for checking that they still are, and for what they cannot do:
 
-- **Dependabot** (`.github/dependabot.yml`, weekly; `dependabot-merge.yml` lands a pull request `ci`
-  passed): NuGet (central versions, and `scripts/tools/RaskRename`'s own), GitHub Actions (the workflows
+- **Dependabot** (`.github/dependabot.yml`, weekly; pull requests stay open for the coordinator, nothing merges them): NuGet (central versions, and `scripts/tools/RaskRename`'s own), GitHub Actions (the workflows
   and `.github/actions/setup`), and the template + `scripts/devhost` base images.
 - **The followers** (`scripts/upstream/followers.json`, daily from `follow.sh` in `upstream.yml`, a job per
   follower that gates and lands what moved on its own): every pin in §2. Its `manual` list is what is still

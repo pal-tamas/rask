@@ -1,20 +1,21 @@
 name: upstream-follow
 
-# ONE source upstream.yml follows, from its regeneration to main. Each follower is a call of its own, so a
-# release one gate refuses holds back that source and nothing else.
+# ONE source upstream.yml follows, from its regeneration to a pull request on main. Each follower is a call of its
+# own, so a release one gate refuses holds back that source and nothing else. Nothing here pushes to main or merges:
+# only the coordinator lands.
 #
 #   follow   scripts/upstream/follow.sh <follower>; nothing moved ends the call here, green. What moved is
-#            one commit on upstream/<follower>/<run>, replacing whatever an earlier run left there. Upstream not
+#            one commit on upstream/<follower>, replacing whatever an earlier run left there. Upstream not
 #            answering (exit 75) is not "nothing moved": it ends the call green too, but touches no branch.
 #   gates    the gates that commit can reach (gates.yml, scope affected) — what ci.yml holds a push to.
-#   land     that commit onto main.
-#   report   the follower's own issue (scripts/upstream/report.sh): closed when it lands (or has nothing to land),
+#   land     a pull request to main from that branch (opened, or updated when one is open), showing the gate results.
+#   report   the follower's own issue (scripts/upstream/report.sh): closed when its pull request is up (or nothing moved),
 #            opened when it cannot, left open with a note when upstream did not answer.
 #            A gate main is already red on is NOT upstream's (scripts/upstream/main-already-red.sh): the
 #            commit waits on upstream-waits/<follower>, and upstream.yml follows it again when main's ci
 #            passes on a push.
 #
-# Everything here that writes (an upstream/ branch, main, an issue) runs only when the caller's ref is main
+# Everything here that writes (an upstream/ branch, a pull request, an issue) runs only when the caller's ref is main
 # (`github.ref` is the caller's in a reusable workflow): a dispatch from any other ref measures and never writes.
 # scripts/tests/upstream-ref-guard.test.sh keeps every `git push` behind that guard.
 on:
@@ -28,6 +29,7 @@ on:
 permissions:
   contents: read
 
+# Needs "Allow GitHub Actions to create and approve pull requests" (Settings > Actions > General) on.
 jobs:
   follow:
     runs-on: ubuntu-26.04
@@ -89,10 +91,12 @@ jobs:
         id: commit
         if: steps.follow.outputs.unanswered != 'true' && github.ref == 'refs/heads/main'
         env:
-          BRANCH: upstream/${{ inputs.follower }}/${{ github.run_id }}
+          BRANCH: upstream/${{ inputs.follower }}
         run: |
           set -eu
-          # What an earlier run left waiting is superseded by this regeneration, or by nothing to land.
+          # What an earlier run left waiting is superseded by this regeneration, or by nothing to land. The older
+          # upstream/<follower>/<run> names would also block the branch name, so they go too; upstream/<follower>
+          # itself is replaced below, which keeps an open pull request on it.
           git ls-remote --heads origin "refs/heads/upstream/$FOLLOWER/*" "refs/heads/upstream-waits/$FOLLOWER" \
             | awk '{ sub("refs/heads/", "", $2); print $2 }' \
             | while read -r stale; do git push -q origin --delete "$stale"; done
@@ -111,7 +115,7 @@ jobs:
           # GitHub, which this token may not push — and main moves while the regeneration builds.
           git fetch -q origin main
           git rebase -q origin/main
-          git push -q origin "HEAD:refs/heads/$BRANCH"
+          git push -q --force origin "HEAD:refs/heads/$BRANCH"
 
           echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
           echo "base=$(git rev-parse origin/main)" >> "$GITHUB_OUTPUT"
@@ -136,40 +140,37 @@ jobs:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-26.04
     permissions:
-      contents: write   # main, and removing the branch
-      actions: write    # start the ci run a push from here cannot start
+      contents: read
+      pull-requests: write   # open or update the pull request; nothing here touches main
     env:
       GH_TOKEN: ${{ github.token }}
       BRANCH: ${{ needs.follow.outputs.branch }}
+      FOLLOWER: ${{ inputs.follower }}
+      SHA: ${{ needs.follow.outputs.sha }}
+      GATES: ${{ needs.gates.result }}
+      RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
     steps:
-      - uses: actions/checkout@v7
-        with:
-          ref: ${{ needs.follow.outputs.sha }}
-          fetch-depth: 0
-
-      - name: Land on main
+      - name: Open or update the pull request
         run: |
           set -eu
-          before=""
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          title="chore: follow upstream ($FOLLOWER)"
+          {
+            echo "Regenerated by \`$FOLLOWER\` (\`$SHA\`), rebased onto main as it was then."
+            echo
+            echo "Gates ($RUN): **$GATES** (the gates this commit can reach, scope affected)."
+            echo
+            echo "Nothing lands by itself: merge it, or close it and the next run opens a fresh one."
+            echo "A push from the workflow starts no ci run; push the branch yourself to get one."
+            echo
+            echo "<sub>Opened by \`.github/workflows/upstream-follow.yml\`, which updates this pull request rather than opening another.</sub>"
+          } > "$RUNNER_TEMP/pr.md"
 
-          # main moved while the gates ran — another follower may have landed a minute ago: carry the one
-          # commit over it. A conflict stops here and tomorrow's run starts from the new main.
-          for attempt in 1 2 3; do
-            git fetch -q origin main
-            before="$(git rev-parse origin/main)"
-            git rebase -q origin/main
-            git push -q origin HEAD:main && break
-            [ "$attempt" -lt 3 ] || exit 1
-          done
-          git push -q origin --delete "$BRANCH"
-
-          # A push made with the workflow's own token starts no workflow — not the push run of ci main is
-          # owed (#1341). Ask ci for it, measured from the main this commit landed on, so it runs only what
-          # the follower's change reaches: titled `main verdict` (ci.yml), it counts as main's push run, and
-          # nightly, pages and the next push's scope follow it as usual.
-          gh workflow run ci.yml --ref main -f base="$before"
+          number="$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$BRANCH" --base main --state open --json number --jq '.[0].number // empty')"
+          if [ -n "$number" ]; then
+            gh pr edit "$number" --repo "$GITHUB_REPOSITORY" --title "$title" --body-file "$RUNNER_TEMP/pr.md"
+          else
+            gh pr create --repo "$GITHUB_REPOSITORY" --base main --head "$BRANCH" --title "$title" --body-file "$RUNNER_TEMP/pr.md"
+          fi
 
   report:
     needs: [follow, gates, land]
