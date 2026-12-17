@@ -359,9 +359,12 @@ internal static class HtmlSerializer
         // A keyed Fragment forwards its Key onto the first element it renders (the
         // first child's first element); Consume in WriteAttributes claims it once.
         var fragKey = fragment.KeyString;
+        var live = fragKey is null ? null : LiveRenderContext.CurrentSync;
+        var outside = default(HandlerItem);
         if (fragKey is not null)
         {
             KeyForwardScope.Arm(fragKey);
+            outside = live?.EnterItem(fragKey) ?? default;
         }
 
         try
@@ -373,6 +376,7 @@ internal static class HtmlSerializer
             if (fragKey is not null)
             {
                 KeyForwardScope.Clear();
+                live?.LeaveItem(outside);
             }
         }
     }
@@ -384,9 +388,12 @@ internal static class HtmlSerializer
         // inside this synchronous walk) resolves it via Context.Get<T>(). A keyed
         // provider forwards its Key onto the first element its children render.
         var ctxKey = context.KeyString;
+        var live = ctxKey is null ? null : LiveRenderContext.CurrentSync;
+        var outside = default(HandlerItem);
         if (ctxKey is not null)
         {
             KeyForwardScope.Arm(ctxKey);
+            outside = live?.EnterItem(ctxKey) ?? default;
         }
 
         using (ContextStack.Push(context.ValueType, context.Name, context.Value))
@@ -407,14 +414,37 @@ internal static class HtmlSerializer
                 if (ctxKey is not null)
                 {
                     KeyForwardScope.Clear();
+                    live?.LeaveItem(outside);
                 }
             }
         }
     }
 
+    // A keyed element is an item: every handler on it and inside it is that item's (HandlerItem), so a press from an
+    // older page reaches the same item's handler or nothing.
     private static void SerializeElement(Component el, string tagName, HtmlWriter html, FrameWriter? frames)
     {
         var live = LiveRenderContext.CurrentSync;
+        if (el.Key is not { } key || live is null)
+        {
+            SerializeElementIn(el, tagName, html, frames, live);
+            return;
+        }
+
+        var outside = live.EnterItem(key);
+        try
+        {
+            SerializeElementIn(el, tagName, html, frames, live);
+        }
+        finally
+        {
+            live.LeaveItem(outside);
+        }
+    }
+
+    private static void SerializeElementIn(
+        Component el, string tagName, HtmlWriter html, FrameWriter? frames, LiveRenderContext? live)
+    {
         var scopeId = live?.CurrentScopeId;
         var isShell = _shellTags.Contains(tagName);
         var elementStart = html.Length;
