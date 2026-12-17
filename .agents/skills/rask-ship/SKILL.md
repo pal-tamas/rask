@@ -1,6 +1,6 @@
 ---
 name: rask-ship
-description: The Rask "definition of done". Use before committing or landing any change in the Rask repo — the Mac only edits (no local build, test or format); requires unit tests for new features and E2E tests for site changes, updates the CHANGELOG, reviews for security/perf/memory, proves the change on a ci/<topic> branch run (format, warnings-as-errors build, tests, benchmarks — all in CI), then lands it on main once that run is green (no pull request).
+description: The Rask "definition of done". Use before committing or landing any change in the Rask repo — the Mac only edits (no local build, test or format); requires unit tests for new features and E2E tests for site changes, updates the CHANGELOG, reviews for security/perf/memory, proves the change on a ci/<topic> branch run (format, warnings-as-errors build, tests, benchmarks — all in CI), opens a PR from that branch, and lands it on main by fast-forward once the run is green and the PR accepted.
 ---
 
 # rask-ship — definition-of-done gate
@@ -80,7 +80,8 @@ Changed/Fixed/Security/Performance/...`) in the same commit.
 Run the **`rask-review`** skill on the diff and address findings before submitting.
 
 ## 7. Land it on `main`
-Run the **`land-on-main`** skill: commit, merge `origin/main` in, push `HEAD:refs/heads/ci/<topic>`, wait
-for that `ci` run to be green, then `git push origin HEAD:main`. **Do not open a pull request** — PRs are for
-external contributions only. Never add a `Co-Authored-By` or `Generated-with` footer —
+Run the **`land-on-main`** skill: commit, merge `origin/main` in, push `HEAD:refs/heads/ci/<topic>`, open a
+PR `ci/<topic>` → `main` (it starts no second run), wait for that `ci` run to be green; once it is accepted the
+coordinator pushes that exact sha to `main` (fast-forward, never the merge button) and GitHub marks the PR
+merged. External fork PRs are unchanged. Never add a `Co-Authored-By` or `Generated-with` footer —
 `.githooks/commit-msg` rejects it.
