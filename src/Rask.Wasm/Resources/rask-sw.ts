@@ -32,6 +32,23 @@ const RASK_FINGERPRINTED = /\/_framework\/(?:[^/]+\/)*[^/]+\.(?=[a-z]*[0-9])[a-z
 const raskIsContentAddressed = (pathname: string): boolean =>
     RASK_SCOPED_ASSET.test(pathname) || RASK_FINGERPRINTED.test(pathname);
 
+// Every answer leaves the worker as a body the BROWSER holds. The browser may end a worker whenever it likes, and
+// a body that streams out through the worker ends with it: the page's request fails with net::ERR_ABORTED and no
+// response at all. The runtime's own modules are imports nothing retries, so one such cut left a prerendered page
+// that never woke up (CI run 49980611037: dotnet.runtime.js, served from this cache, cut as the worker stopped).
+// A Blob is handed over whole; once respondWith has it, the worker's end cannot touch it, and an end before that
+// sends the request to the network instead. A cached body becomes a Blob without being read; a network one is
+// read here first, which is what a whole-file asset costs anyway.
+//
+// Passed through as they are: what has no body to cut (204, 304 — and a Response cannot be built with one), an
+// opaque answer the worker cannot read, and a redirected one, whose final URL a rebuilt Response would lose.
+const raskHeldByBrowser = async (res: Response): Promise<Response> => {
+    if (res.body === null || res.type === "opaque" || res.type === "opaqueredirect" || res.redirected) {
+        return res;
+    }
+    return new Response(await res.blob(), {status: res.status, statusText: res.statusText, headers: res.headers});
+};
+
 const raskFetchAndStore = async (cache: Cache, req: Request): Promise<Response> => {
     const res = await fetch(req);
     if (res && keptOffline(req, res)) {
@@ -41,9 +58,33 @@ const raskFetchAndStore = async (cache: Cache, req: Request): Promise<Response> 
 };
 
 // Cache-first for content-addressed files — a repeat visit must not download the runtime again —
-// and network-first with cache fallback for everything else. Only same-origin GETs are considered, and
-// of those only the app shell is kept (see keptOffline); cross-origin and non-GET requests pass
-// straight through.
+// and network-first with cache fallback for everything else.
+const raskAnswer = async (req: Request, url: URL): Promise<Response> => {
+    const cache = await caches.open(RASK_CACHE);
+    if (raskIsContentAddressed(url.pathname)) {
+        return await cache.match(req) || raskFetchAndStore(cache, req);
+    }
+
+    try {
+        return await raskFetchAndStore(cache, req);
+    } catch (err) {
+        const cached = await cache.match(req);
+        if (cached) {
+            return cached;
+        }
+        // Offline navigation: fall back to the cached app shell so client-side routes render.
+        if (req.mode === "navigate") {
+            const shell = await cache.match("index.html") || await cache.match("./");
+            if (shell) {
+                return shell;
+            }
+        }
+        throw err;
+    }
+};
+
+// Only same-origin GETs are considered, and of those only the app shell is kept (see keptOffline);
+// cross-origin and non-GET requests pass straight through.
 self.addEventListener("fetch", (event) => {
     const req = event.request;
     const url = new URL(req.url);
@@ -51,29 +92,7 @@ self.addEventListener("fetch", (event) => {
         return;
     }
 
-    event.respondWith((async () => {
-        const cache = await caches.open(RASK_CACHE);
-        if (raskIsContentAddressed(url.pathname)) {
-            return await cache.match(req) || raskFetchAndStore(cache, req);
-        }
-
-        try {
-            return await raskFetchAndStore(cache, req);
-        } catch (err) {
-            const cached = await cache.match(req);
-            if (cached) {
-                return cached;
-            }
-            // Offline navigation: fall back to the cached app shell so client-side routes render.
-            if (req.mode === "navigate") {
-                const shell = await cache.match("index.html") || await cache.match("./");
-                if (shell) {
-                    return shell;
-                }
-            }
-            throw err;
-        }
-    })());
+    event.respondWith(raskAnswer(req, url).then(raskHeldByBrowser));
 });
 
 export {};

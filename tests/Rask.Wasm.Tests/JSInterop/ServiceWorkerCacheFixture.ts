@@ -19,8 +19,15 @@ const workerSource = readText(workerPath);
 interface StubResponse {
     ok: boolean;
     body: string;
+    status: number;
+    statusText: string;
+    type: string;
+    redirected: boolean;
+    /** Built by the worker from a Blob (see `held` below), rather than handed on as it came. */
+    held: boolean;
     headers: {get(name: string): string | null};
     clone(): StubResponse;
+    blob(): Promise<string>;
 }
 
 interface StubRequest {
@@ -39,8 +46,17 @@ interface Case {
     shell?: string;
 }
 
-const response = (body: string): StubResponse =>
-    ({ok: true, body, headers: {get: () => null}, clone: () => response(body)});
+const response = (body: string, held = false): StubResponse => ({
+    ok: true, body, status: 200, statusText: "OK", type: "basic", redirected: false, held,
+    headers: {get: () => null},
+    clone: () => response(body, held),
+    blob: async () => body,
+});
+
+// The worker's `new Response(blob, init)`: what it answers with once the body is a Blob the browser holds.
+function StubResponseCtor(this: unknown, body: string) {
+    return response(body, true);
+}
 
 // What the browser would label the request: the worker keeps the shell by this (see keptOffline), and
 // the runtime's own files, fetched by script, carry none.
@@ -86,7 +102,7 @@ async function run(c: Case) {
 
     // The bundle is an IIFE that reads its three globals by bare name; handing them in as parameters
     // keeps one case's stubs out of the next one's.
-    new Function("self", "caches", "fetch", workerSource)(self, {open: async () => cache}, fetchStub);
+    new Function("self", "caches", "fetch", "Response", workerSource)(self, {open: async () => cache}, fetchStub, StubResponseCtor);
 
     const answers: Promise<StubResponse>[] = [];
     listeners.get("fetch")!({
@@ -94,11 +110,10 @@ async function run(c: Case) {
         respondWith: (promise: Promise<StubResponse>) => void answers.push(promise),
     });
 
-    const served = answers.length === 0
-        ? "passed-through"
-        : await answers[0].then((res) => res.body, () => "failed");
+    const answer = answers.length === 0 ? null : await answers[0].then((res) => res, () => null);
+    const served = answers.length === 0 ? "passed-through" : answer?.body ?? "failed";
 
-    return {served, fetches, stored: store.get(url)?.body ?? null};
+    return {served, fetches, stored: store.get(url)?.body ?? null, held: answer?.held ?? false};
 }
 
 const cases: Record<string, Case> = {

@@ -604,6 +604,15 @@ them until tagged releases begin.
   `ConfirmLeaveLeave` read "Elveti a módosításokat?", "Mégse" and "Elvetés" now.
 
 ### Fixed
+- **A service worker the browser ends mid-answer no longer kills the WASM boot** (Rask.Wasm; 2026-12-17). The default
+  worker served the runtime's files from its cache as a body that streamed out through the worker, and a browser may
+  end a worker at any moment. When it ended one right after it answered, the page's import of `dotnet.runtime.js` failed
+  with `net::ERR_ABORTED`. Nothing retries an import, so the page never booted (CI run 49980611037). Every answer now
+  leaves the worker as a Blob the browser holds, which the worker's end cannot cut. An opaque, redirected or bodiless
+  answer passes through as before.
+- **A prerendered page whose boot fails says so** (Rask.Wasm; 2026-12-17). The page has no splash, so main.js showed
+  nothing and the page sat readable but dead. The failure is now told in a bar over the bottom of the page
+  (`.rask-boot-bar`, `role="alert"`, `data-rask-boot-error`), leaving the content readable.
 - **A `<details>` folded on a prerendered page stays folded when WebAssembly takes the page over** (Rask.Wasm,
   Rask.Core; 2026-12-16). A native `<details>` (a sidebar group, `Ui.SidebarGroup.Expandable`) folds before any script
   runs. The first frame is the same render the prerender wrote, so its morph wrote `open` back over a group the reader

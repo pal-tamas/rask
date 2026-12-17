@@ -78,6 +78,13 @@ const BOOT_ERROR_CSS = `
     color: #450a0a;
 }
 .rask-boot__error-hint { margin: 0.75rem 0 0; font-size: 0.8125rem; opacity: 0.85; }
+.rask-boot-bar {
+    position: fixed;
+    inset: auto 1rem 1rem 1rem;
+    z-index: 2147483647;
+    display: flex;
+    justify-content: center;
+}
 `;
 
 let bootFailureReported = false;
@@ -105,7 +112,6 @@ function reportBootFailure(message: string, detail?: string): void {
     // connected after a perfectly good first render; believing otherwise made every WASM journey report
     // a boot failure against an app whose console said "first render applied".
     if (window.__raskPainted) return;
-    if (!boot?.isConnected) return;
     // First failure wins. A boot failure usually cascades (the throw, then the rejection that
     // follows it, then the never-painted check below), and the first one is the cause.
     if (bootFailureReported) return;
@@ -140,10 +146,17 @@ function reportBootFailure(message: string, detail?: string): void {
         hint.textContent = "The browser console has the full error.";
         panel.appendChild(hint);
 
-        boot.replaceChildren(panel);
+        // A prerendered page has no splash: the page itself is on screen, readable and dead, because nothing
+        // answers a click until the runtime is up. It said nothing at all when the boot failed, so the failure
+        // goes in a bar over the bottom of the page instead, leaving the content readable.
+        const surface = boot?.isConnected ? boot : document.body.appendChild(document.createElement("div"));
+        // Not .rask-boot: the shell styles that as a full-screen splash, and the page is meant to stay readable.
+        if (surface !== boot) surface.className = "rask-boot-bar";
+        surface.setAttribute("role", "alert");
+        surface.replaceChildren(panel);
         // The stable hook an E2E fixture waits on, so a broken boot fails a test in seconds with a
         // reason attached instead of timing out on a selector that is never going to appear.
-        boot.setAttribute("data-rask-boot-error", "");
+        surface.setAttribute("data-rask-boot-error", "");
     } catch (e) {
         console.error("[Rask] boot failed, and rendering the failure also failed", e);
     }

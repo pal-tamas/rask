@@ -104,6 +104,28 @@ public sealed class ServiceWorkerCacheTests
         Assert.Equal("failed", result.GetProperty("served").GetString());
     }
 
+    // The browser may end a worker at any moment, and a body still streaming out through it is cut: the page's
+    // request fails with net::ERR_ABORTED. The runtime's modules are imports nothing retries, so a cut one left a
+    // prerendered page dead (CI run 49980611037). Every answer therefore leaves as a Blob the browser holds.
+    [Theory]
+    [InlineData("frameworkCached")]
+    [InlineData("frameworkUncached")]
+    [InlineData("frameworkUnderPathBase")]
+    [InlineData("scopedAssetCached")]
+    [InlineData("indexHtml")]
+    [InlineData("mainJs")]
+    [InlineData("offlineCached")]
+    [InlineData("offlineNavigation")]
+    public void Every_answer_leaves_the_worker_as_a_body_the_browser_holds(string request)
+    {
+        var results = Results();
+
+        var result = results.GetProperty(request);
+
+        Assert.True(result.GetProperty("held").GetBoolean(),
+            $"{request} was answered with a body that streams through the worker, so the worker's end can cut it.");
+    }
+
     private static JsonElement Results() => Fixture.Value;
 
     private static JsonElement RunFixture()

@@ -275,12 +275,16 @@ public abstract partial class SharedSmokeTests : IAsyncLifetime
         }
     }
 
-    protected async Task RunAsync(Func<Task> body, [CallerMemberName] string testName = "")
+    /// <summary>Runs one journey, and keeps its trace, screenshot and logs when it fails.</summary>
+    /// <param name="body">The journey.</param>
+    /// <param name="testName">Names the failing test's artifacts.</param>
+    /// <param name="bootFailureIsTheSubject">For a test of the boot-failure report itself, which must not be cut short by it.</param>
+    protected async Task RunAsync(Func<Task> body, [CallerMemberName] string testName = "", bool bootFailureIsTheSubject = false)
     {
         var traced = false;
         try
         {
-            await RaceAgainstBootFailureAsync(body);
+            await (bootFailureIsTheSubject ? body() : RaceAgainstBootFailureAsync(body));
         }
         catch
         {
