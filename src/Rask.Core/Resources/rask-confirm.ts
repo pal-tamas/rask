@@ -13,10 +13,11 @@
 // as often as it likes, and the pressed control is by then drawn from a newer page, its handler a new closure, its
 // id perhaps another: an event read from the page the question was asked on is long past what the host remembers.
 // So a yes presses the SAME button again, as a fresh press of the page as it is now: the element pressed while it is
-// still on the page asking the same question, or the one drawn under its key path in its place. What stands there
-// asking something else, or nothing, is another action, and nothing runs. A button that left the page with nothing
-// in its place is looked for by the pressed handler's id, its event read from the page the question was asked on,
-// so the host runs the handler the reader said yes to, or nothing (Component.StaleEvents.cs).
+// still on the page as that button (its key path, its question: a render may have made the node another control), or
+// the one drawn under its key path in its place. What stands there asking something else, or nothing, is another
+// action, and nothing runs. A button that left the page with nothing in its place is looked for by the pressed
+// handler's id, its event read from the page the question was asked on, so the host runs the handler the reader said
+// yes to, or nothing (Component.StaleEvents.cs).
 //
 // The press goes once the page has caught up (onceCaughtUp): on the server, once every page the host sent before
 // the yes is on screen, which the host says by answering a question behind them all; a slow line can keep them on
@@ -159,7 +160,7 @@ function keyPath(el: Element): string | null {
 // The button the reader pressed, on the page as it is now: `el` itself while it is still on it, or the one drawn
 // under the same key path in its place — while it is a control of the same kind that asks the same question.
 function sameButton(el: Element, keys: string | null, asked: string, handled: boolean): HTMLElement | null {
-    if (el.isConnected) return pressable(el, el, asked, handled);
+    if (asks(el, keys, asked, handled)) return el as HTMLElement;
     if (keys === null) return null;
     let found: HTMLElement | null = null;
     const all = el.ownerDocument.querySelectorAll<HTMLElement>("[" + KEY + "]");
@@ -169,6 +170,14 @@ function sameButton(el: Element, keys: string | null, asked: string, handled: bo
         found = all[i];
     }
     return found;
+}
+
+// Whether `el` is still on the page as the control that was pressed. A render can keep the element and make it another
+// control — the morph hands a node it no longer needs where it was to the next one it draws — so being on the page is
+// not enough: it has to keep its key path, ask the same, and carry a handler as it did. One that does not is looked for
+// under its key path, as one that left; one still on the page, made another control, is never pressed by its id.
+function asks(el: Element, keys: string | null, asked: string, handled: boolean): boolean {
+    return el.isConnected && keyPath(el) === keys && pressable(el, el, asked, handled) !== null;
 }
 
 function pressable(now: Element, was: Element, asked: string, handled: boolean): HTMLElement | null {

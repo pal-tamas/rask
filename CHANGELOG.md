@@ -662,6 +662,13 @@ them until tagged releases begin.
   `ConfirmLeaveLeave` read "Elveti a módosításokat?", "Mégse" and "Elvetés" now.
 
 ### Fixed
+- **A yes to `.Confirm(…)` presses the button that asked even when a render reused its element for something else**
+  (Rask.Core, both hosts). A render that redraws a sheet can keep the pressed `<button>` node and make it another
+  control; the yes still found it "on the page", saw it no longer asked the same, and pressed nothing — the delete in an
+  edit flyout redrawn while the reader was asked never ran. The element counts as the pressed button only while it keeps
+  its key path, its question and its handler; otherwise the button drawn under its key path is pressed, or the handler
+  is looked for by its id, judged by the host (a press acts only on the item it was pressed on, #1430).
+  `ConfirmInFlyoutTests`' redrawn delete keeps its key now: a new key is a new item, which nothing may run in its place.
 - **A toast's close pressed as the next save is answered takes only its own toast down** (Rask.Ui). The close was
   drawn by the component that draws every toast, so a press read from the page before the answer was found again among
   that component's handlers on the page after it, where it closed the toast the save had just raised. Each toast is now

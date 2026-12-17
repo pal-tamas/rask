@@ -164,7 +164,10 @@ public enum SheetChange
     /// <summary>Text, and a line above the delete: the delete stays the element it was.</summary>
     Rendered = 1,
 
-    /// <summary>The delete drawn as a new element, as a render that rebuilds the sheet does.</summary>
+    /// <summary>
+    ///     The delete drawn as a new element, as a render that rebuilds the sheet does. It is still the same item, so
+    ///     it keeps its key: a press acts only on the item it was pressed on, and a new key is a new item.
+    /// </summary>
     Redrawn,
 
     /// <summary>The delete gone, and another action drawn where it was.</summary>
@@ -214,14 +217,19 @@ public sealed partial class ConfirmFlyoutSheet : Component
                     _beats > 0 ? P["Someone else is editing this well."] : null,
                     Input.Bind(() => _well.Item).Id("item"),
                     Ui.Button.Id("save").Type(Ui.ButtonType.Submit)["Mentés"],
-                    _change == SheetChange.Swapped
-                        ? Ui.Button.Key("archive").OnClick(Archive)["Archiválás"]
-                        : Ui.Button.Key(_change == SheetChange.Redrawn ? "remove-again" : "remove").Danger.OnClick(Remove)
-                            .Confirm("Biztosan törli a kutat?")["Törlés"]
+                    (Component)(_change switch
+                    {
+                        SheetChange.Swapped => (Component)Ui.Button.Key("archive").OnClick(Archive)["Archiválás"],
+                        // The same delete — the same item, so the same key — drawn as a new element inside a new box.
+                        SheetChange.Redrawn => Div.Class("redrawn")[Delete()],
+                        _ => Delete(),
+                    })
                 ]
                 : null
         ]
     ];
+
+    private Component Delete() => Ui.Button.Key("remove").Danger.OnClick(Remove).Confirm("Biztosan törli a kutat?")["Törlés"];
 
     private void Remove()
     {
