@@ -180,8 +180,8 @@ public abstract class TenantRefWriteParityTests(ProviderLeg leg) : ParityTests<T
     {
         await using var db = Open();
         using var inAcme = TenantInFlight.Use(_acme);
-        BelongsTo<Wharf> berth = wharf;
-        return await db.Set<Tender>().AnyAsync(t => t.Id == id && t.Berth == berth, Ct);
+        var wharfId = wharf.Id;
+        return await db.Set<Tender>().AnyAsync(t => t.Id == id && t.Berth == wharfId, Ct);
     }
 }
 

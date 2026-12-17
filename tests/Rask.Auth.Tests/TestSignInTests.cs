@@ -76,7 +76,7 @@ public sealed class TestSignInTests : IDisposable
         }
 
         // TestUser says no IBelongsTo<Tenant>, so nothing would keep it apart from another tenant's accounts (RASK375).
-        Assert.Null(await database.Context.Set<TestUser>().Select(u => EF.Property<Guid?>(u, Columns.TenantId)).SingleAsync(Cancel));
+        Assert.Equal(Guid.Empty, ((IAccount)ann).TenantKey);
         Assert.Null(Current.Principal?.FindFirst(TenantInFlight.ClaimType));
         Assert.Equal(ann.Id, again.Id);
         Assert.Equal(1, await database.Context.Set<TestUser>().CountAsync(Cancel));

@@ -32,7 +32,7 @@ public sealed class TenantKeyAnalyzer : DiagnosticAnalyzer
     private static readonly DiagnosticDescriptor Rask375 = new(
         "RASK375",
         "An aggregate keeps a tenant key but belongs to no tenant",
-        "'{0}' keeps a tenant in '{1}' but says no IBelongsTo<…>: nothing keeps its rows apart, so every tenant reads and writes every other tenant's. {2}",
+        "'{0}' keeps a tenant in '{1}' but says no IBelongsTo<…>: nothing keeps its rows apart, so every tenant reads and writes every other tenant's. {2}.",
         DiagnosticHelp.Category,
         DiagnosticSeverity.Error,
         isEnabledByDefault: true,
@@ -69,7 +69,7 @@ public sealed class TenantKeyAnalyzer : DiagnosticAnalyzer
         {
             var held = Underlying(property.Type);
             var tenant = string.Equals(property.Name, TenantId, StringComparison.Ordinal)
-                ? tenants.Value.Count == 1 ? tenants.Value[0] : null
+                ? OnlyTenant(tenants.Value)
                 : Tenant(property.Name, held, tenants.Value);
             if (tenant is null && !string.Equals(property.Name, TenantId, StringComparison.Ordinal))
             {
@@ -80,13 +80,16 @@ public sealed class TenantKeyAnalyzer : DiagnosticAnalyzer
                 ? ImmutableDictionary<string, string?>.Empty
                 : ImmutableDictionary<string, string?>.Empty.Add(TenantReferenceAnalyzer.TenantProperty, MetadataName(tenant));
             var fix = tenant is null
-                ? "Say IBelongsTo<Tenant> on '" + type.Name + "', naming the tenant aggregate, or drop the property."
-                : "Say IBelongsTo<" + tenant.Name + "> on '" + type.Name + "'.";
+                ? "Say IBelongsTo<Tenant> on '" + type.Name + "', naming the tenant aggregate, or drop the property"
+                : "Say IBelongsTo<" + tenant.Name + "> on '" + type.Name + "'";
             context.ReportDiagnostic(Diagnostic.Create(
                 Rask375, type.Locations.FirstOrDefault(), properties, type.Name, property.Name, fix));
             return;
         }
     }
+
+    // The app's tenant aggregate when it has exactly one: what a TenantId names, and what the quick-fix adds.
+    private static INamedTypeSymbol? OnlyTenant(List<INamedTypeSymbol> tenants) => tenants.Count == 1 ? tenants[0] : null;
 
     // The tenant aggregate the property names: BelongsTo<Tenant>, the tenant's typed id, or {Tenant}Id of its key type.
     private static INamedTypeSymbol? Tenant(string name, ITypeSymbol held, List<INamedTypeSymbol> tenants)

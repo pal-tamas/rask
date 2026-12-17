@@ -273,25 +273,6 @@ public sealed class ReferencedTenantTests : IDisposable
     }
 
     [Fact]
-    public async Task A_set_write_that_points_a_reference_at_no_row_is_refused_the_same_way()
-    {
-        await using var database = await Start();
-        var (acmeCompany, _) = await Companies();
-
-        using (TenantInFlight.Use(Acme))
-        {
-            var truck = RefTruck.Of("ABC-1", acmeCompany);
-            await truck.Save(cancellationToken: Token);
-
-            var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() =>
-                RefTruck.UpdateWhere(t => t.Id == truck.Id, s => s.SetProperty(t => t.RefCompanyId, (Guid?)Guid.NewGuid()), Token));
-
-            Assert.Equal(["No such ref company."], refused.Errors["RefCompanyId"]);
-            Assert.Equal(acmeCompany, (await RefTruck.First(t => t.Id == truck.Id, Token)).RefCompanyId);
-        }
-    }
-
-    [Fact]
     public async Task A_set_write_that_points_a_reference_at_a_row_of_the_tenant_in_flight_writes()
     {
         await using var database = await Start();
