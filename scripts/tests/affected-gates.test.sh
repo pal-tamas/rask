@@ -244,7 +244,8 @@ wired "ci.yml hands the lane to the gates"           ci.yml      '^      lane: \
 wired "a fast-lane car's analyzer shards measure no coverage" gates.yml   "RASK_COVERAGE: .*needs\\.plan\\.outputs\\.coverage == 'true' && startsWith\\(matrix\\.gate\\.part \\|\\| '', 'analyzers-'\\)"
 wired "...while every unit shard does, for the cache"  gates.yml   "RASK_COVERAGE: \\$\\{\\{ \\(startsWith\\(matrix\\.gate\\.part \\|\\| '', 'unit-'\\) \\|\\|"
 wired "...and starts no coverage job"                gates.yml   "needs\\.plan\\.outputs\\.coverage == 'true' && \\(contains"
-wired "a newer push cancels a car's or a train's run" ci.yml     "cancel-in-progress: \\$\\{\\{ github\\.ref != 'refs/heads/main' && !startsWith\\(github\\.ref, 'refs/heads/ci/release/'\\) \\}\\}"
+wired "car pushes and gate-running pull requests run one at a time" ci.yml "'ci-one-at-a-time' \\}\\}$"
+wired "...and a waiting run never cancels the running one" ci.yml "^  cancel-in-progress: false$"
 wired "main never takes a car's fast run for proof"  scripts/lib/proven_by.sh '\.title == "lane"'
 wired "a release runs every gate its commit has not passed" release.yml "^      set: \\$\\{\\{ needs\\.verified\\.outputs\\.push_run != '' && 'release' \\|\\| 'all' \\}\\}$"
 
