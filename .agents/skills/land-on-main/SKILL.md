@@ -1,6 +1,6 @@
 ---
 name: land-on-main
-description: Land a finished Rask change on main — Conventional-Commit it on the worktree branch, bring main in, push it to a ci/<topic> branch, and push it to main once that ci run is green. Use when ready to ship a change. Never opens a pull request; PRs are reserved for external contributions from forks.
+description: Land a finished Rask change on main — Conventional-Commit it on the worktree branch, bring main in, push it to a ci/<topic> branch, open a pull request from it, and fast-forward main to that sha once its ci run is green and the PR is accepted. Use when ready to ship a change. External fork PRs are reviewed and merged as before.
 ---
 
 # land-on-main
@@ -8,16 +8,20 @@ description: Land a finished Rask change on main — Conventional-Commit it on t
 Assumes the `rask-ship` steps are done (code + tests written, CHANGELOG entry, review). **Nothing is
 built or tested on the Mac** — the `ci/<topic>` run of step 3 is the proof.
 
-**Own work goes to `main` without a pull request**, once its `ci/<topic>` run is green. PRs stay for
-**external** contributions, which arrive from forks. `main` requires no pull request: `upstream.yml`
-lands regenerated sources with the workflow's own token (`docs/repo-administration.md`).
+**Own work goes to `main` through a pull request from its `ci/<topic>` branch** (owner, 2026-12-17). The
+PR costs no second run: `ci.yml` skips every job of a `pull_request` whose head is a `ci/**` branch of this
+repository, so the PR shows the push run's checks on the same sha. It never goes through the merge button —
+the coordinator lands it by pushing that exact green sha to `main` (fast-forward), and GitHub marks the PR
+merged. External contributions from forks are unchanged (below). `main` itself requires no pull request:
+`upstream.yml` lands regenerated sources with the workflow's own token (`docs/repo-administration.md`).
 
 ## 1. Commit on the worktree branch — Conventional Commits
 Format `type(scope): subject`, imperative, lower-case subject, ≤100 chars. Allowed types:
 `feat, fix, perf, refactor, docs, test, build, ci, chore, revert` (the commit-msg hook).
 Breaking change → `feat!:` / `fix!:` or a `BREAKING CHANGE:` footer. There is no `merge:` type, so a
 merge commit needs a conforming subject too. `.githooks/commit-msg` enforces this locally — which is
-the only enforcement own work gets, since `commitlint.yml` triggers `on: pull_request`.
+enforced again on the PR by `commitlint.yml` (`on: pull_request`): the PR title is a Conventional
+Commit too, and neither title nor body carries an AI-attribution line.
 ```bash
 git add -A && git commit -m "feat(forms): add RadioGroup disabled state"
 ```
@@ -42,9 +46,10 @@ A conflict that still appears in one of them is two changes to the SAME line: re
 A merge from `main` also **invalidates every RASK0xx diagnostic id you hold** — re-grep `src/` for
 your ids before you push (four assemblies allocate in that space).
 
-## 3. Prove it on `ci/<topic>`, then push to `main`
+## 3. Prove it on `ci/<topic>`, open the PR, then fast-forward `main`
 ```bash
 git push -f origin HEAD:refs/heads/ci/<topic>      # your own branch: force is fine here, never on main
+gh pr create --base main --head ci/<topic> --title "<type(scope): subject>" --body "<short why>"   # once
 run=$(gh run list --workflow ci --branch ci/<topic> --limit 1 --json databaseId -q '.[0].databaseId')
 gh run watch "$run" --exit-status                   # in the background; prepare the next step meanwhile
 ```
@@ -59,12 +64,13 @@ gh run watch "$run" --exit-status                   # in the background; prepare
 - It **fails fast**: the first red job cancels the run. Read it (`gh run view "$run" --log-failed`), fix,
   commit, push to the same branch again (a newer push cancels the older run). Re-run one gate alone with
   `gh workflow run ci.yml --ref ci/<topic> -f only='<gate name>'`.
-- **Green → land:** `git fetch origin main`; if `main` moved, merge it in (a conflict → back to the
-  `ci/<topic>` run), then
+- **Green and accepted → land** (the coordinator does this, never a car on its own): `git fetch origin main`;
+  if `main` moved, merge it in and push to `ci/<topic>` again (a conflict or a moved `main` → back to the
+  `ci/<topic>` run), then push the exact green sha — never `gh pr merge`, which would make a new commit:
   ```bash
-  git push origin HEAD:main
+  git push origin <green-sha>:main      # fast-forward; GitHub marks the PR merged
   git ls-remote --heads origin main      # must equal `git rev-parse HEAD` — never trust an exit code
-  git push origin --delete ci/<topic>    # always: a landed ci/ branch is deleted at once
+  git push origin --delete ci/<topic>    # always, AFTER main: deleted first, the PR closes unmerged
   ```
 - `main`'s own `ci` run then gives the verdict that publishes: `pages.yml` once it passed, `nightly.yml`
   once its `analyzers K/N` (the build) and `unit K/N` shards are green. Pushed as the very commit a
@@ -85,6 +91,6 @@ Delete every remote branch you pushed (`git push origin --delete ci/<topic>`; `c
 landed one you forgot, weekly), then remove the worktree (`git worktree remove <path>`). Tell the user to `git pull --ff-only` in the
 primary checkout; a worktree session must not switch or update `main` there.
 
-## When it IS a PR
-Only for a contribution that is not the owner's own work — a fork's branch. `ci.yml` runs on it;
-review it in GitHub and merge with `gh pr merge --squash --delete-branch`.
+## External fork PRs
+A contribution that is not the owner's own work arrives from a fork's branch (whatever its name). `ci.yml`
+runs its full set on it; review it in GitHub and merge with `gh pr merge --squash --delete-branch`.

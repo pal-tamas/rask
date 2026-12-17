@@ -51,8 +51,9 @@ matching one and follow it without being asked; the index is `.agents/skills/REA
   (`docs/configuration.md`).
 - **Files go to `Rask.Storage`**; the database provider is the default store (`docs/file-storage.md`).
 - **No `Co-Authored-By`, no `Generated with` / AI-attribution footer** — `.githooks/commit-msg` rejects them.
-- **Conventional Commits** (`type(scope): subject`, `.githooks/commit-msg`). Own work never goes through
-  a pull request; PRs are for external contributions from forks.
+- **Conventional Commits** (`type(scope): subject`, `.githooks/commit-msg`). Own work lands through a pull
+  request from its `ci/<topic>` branch; the coordinator fast-forwards `main` to the green, accepted sha (no
+  merge button, no second CI run). Fork PRs are reviewed and merged as before.
 - **Deploy hosts:** `docker image prune` never with `-a` (it deletes the rollback images);
   `docker builder prune` needs `-a` (`docs/deployment.md`).
 - **Hold UX, security and performance together.** Prefer the BCL to a hand-rolled helper; SOLID + Clean
