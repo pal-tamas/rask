@@ -64,7 +64,7 @@ public sealed class TestSignInTests : IDisposable
     }
 
     [Fact]
-    public async Task A_user_signed_in_inside_a_tenant_is_written_into_it_and_found_there_again()
+    public async Task A_user_of_an_account_type_of_no_tenant_signed_in_inside_a_tenant_joins_none_and_is_found_again()
     {
         await using var database = await Rask.Data.TestDatabase.Start(o => o.UseSqlite(_sqlite.ConnectionString), cancellationToken: Cancel);
 
@@ -75,7 +75,9 @@ public sealed class TestSignInTests : IDisposable
             again = TestUser.SignIn("ann@x.io");
         }
 
-        Assert.Equal(Acme, ann.TenantId);
+        // TestUser says no IBelongsTo<Tenant>, so nothing would keep it apart from another tenant's accounts (RASK375).
+        Assert.Null(await database.Context.Set<TestUser>().Select(u => EF.Property<Guid?>(u, Columns.TenantId)).SingleAsync(Cancel));
+        Assert.Null(Current.Principal?.FindFirst(TenantInFlight.ClaimType));
         Assert.Equal(ann.Id, again.Id);
         Assert.Equal(1, await database.Context.Set<TestUser>().CountAsync(Cancel));
     }

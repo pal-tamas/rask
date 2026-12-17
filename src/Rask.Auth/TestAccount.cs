@@ -28,7 +28,10 @@ internal static class TestAccount<TUser, TKey>
         // Read past the tenant filter, as a test seeds: a name is unique only within a tenant, and the row is the tenant in
         // flight's — or, inside Tenant.None(), the one of no tenant.
         // An app with no tenant keeps no TenantKey, and every account is the one of its name.
-        var tenantKey = TenantInFlight.Key is { } tenant && tenant != TenantInFlight.Nobody ? tenant : Guid.Empty;
+        // An account type of no tenant joins none (AccountTenant.JoinInFlight), so its users are found by name alone.
+        var tenantKey = TenantInFlight.Key is { } tenant && tenant != TenantInFlight.Nobody && AccountTenancy.Declares(typeof(TUser))
+            ? tenant
+            : Guid.Empty;
         var keyed = db.Model.FindEntityType(typeof(TUser))?.FindProperty(Columns.TenantKey) is not null;
         var user = db.Set<TUser>()
             .IgnoreQueryFilters()

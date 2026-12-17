@@ -20,6 +20,14 @@ namespace Rask.Data;
 /// </remarks>
 internal static class AccountTenancy
 {
+    /// <summary>
+    ///     Whether the account type <paramref name="entity" /> says which tenant it belongs to — <c>IBelongsTo&lt;Tenant&gt;</c>,
+    ///     partitioned or not. One that does not is an account of no tenant: it never carries a tenant, whatever its
+    ///     <c>TenantId</c> column holds, because nothing keeps its rows apart (RASK375).
+    /// </summary>
+    /// <param name="entity">An account type.</param>
+    internal static bool Declares(Type entity) => ConventionRegistry.TenantOf(entity) is not null;
+
     /// <summary>Whether <paramref name="entity" /> is the app's user of a tenant: <see cref="IUser" />, a tenant named, not partitioned.</summary>
     /// <param name="entity">An entity type, or a read face's write type.</param>
     internal static bool Is(Type entity) =>

@@ -33,11 +33,23 @@ internal static class AccountTenant
     /// <typeparam name="TUser">The account type.</typeparam>
     /// <typeparam name="TKey">Its key.</typeparam>
     /// <param name="b">The account's builder.</param>
-    /// <exception cref="InvalidOperationException">It declares a <c>TenantId</c> no tenant is kept in, or not its tenant's key.</exception>
+    /// <exception cref="InvalidOperationException">
+    ///     It declares a <c>TenantId</c> but no <c>IBelongsTo&lt;Tenant&gt;</c>, one no tenant is kept in, or not its tenant's key.
+    /// </exception>
     internal static void Map<TUser, TKey>(EntityTypeBuilder<TUser> b)
         where TUser : Aggregate<TKey>, IAccount
         where TKey : notnull
     {
+        // A TenantId the account declares without saying whose it is would put its users in tenants while nothing keeps
+        // the accounts apart: every tenant's users read and written by every other. Refused, as the build refuses it.
+        if (!AccountTenancy.Declares(typeof(TUser)) && b.Metadata.FindProperty(Columns.TenantId) is { PropertyInfo: not null })
+        {
+            throw new InvalidOperationException(
+                $"'{typeof(TUser).Name}' declares a TenantId but says no IBelongsTo<Tenant>, so nothing keeps its users apart: " +
+                $"every tenant would read and write every other tenant's accounts. Say IBelongsTo<Tenant> on '{typeof(TUser).Name}' " +
+                "(the tenant aggregate its TenantId names), or drop the property for an app whose users belong to no tenant (RASK375).");
+        }
+
         b.Property(TenantColumn.TypeFor(b.Metadata), Columns.TenantId);
         b.Property<Guid>(Columns.TenantKey).HasColumnName(Columns.TenantKey);
     }
@@ -50,7 +62,8 @@ internal static class AccountTenant
     /// <param name="user">The new account.</param>
     internal static void JoinInFlight(DbContext db, object user)
     {
-        if (TenantInFlight.Key is not { } tenant || tenant == TenantInFlight.Nobody)
+        // An account type of no tenant joins none: nothing would keep it apart from the other tenants' accounts (RASK375).
+        if (TenantInFlight.Key is not { } tenant || tenant == TenantInFlight.Nobody || !AccountTenancy.Declares(user.GetType()))
         {
             return;
         }

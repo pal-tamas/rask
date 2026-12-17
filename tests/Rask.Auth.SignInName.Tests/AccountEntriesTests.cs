@@ -162,6 +162,7 @@ public sealed class AccountEntriesTests
 
     private static async Task<int> AccountCountAsync(NameHarness harness)
     {
+        using var across = TenantInFlight.Across();
         await using var db = harness.NewContext();
         return await db.Set<User>().CountAsync(Cancel);
     }

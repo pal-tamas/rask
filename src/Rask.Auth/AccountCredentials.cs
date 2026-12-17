@@ -1,3 +1,4 @@
+using Rask.Data;
 using Rask.Values;
 
 namespace Rask.Auth;
@@ -19,8 +20,10 @@ internal static class AccountCredentials
 
     extension(IAccount user)
     {
-        // The tenant the principal carries, or null for a user of none — an administrator.
-        internal Guid? CarriedTenant => user.TenantKey == Guid.Empty ? null : user.TenantKey;
+        // The tenant the principal carries, or null for a user of none — an administrator, or any user of an account type
+        // that says no IBelongsTo<Tenant>: nothing keeps such accounts apart, so none of them may act in a tenant (RASK375).
+        internal Guid? CarriedTenant =>
+            user.TenantKey == Guid.Empty || !AccountTenancy.Declares(user.GetType()) ? null : user.TenantKey;
     }
 
     // Empty for an account that signs in by name: the app's own setter (IAuth.Register's apply) has written the name.

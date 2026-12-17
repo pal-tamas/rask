@@ -131,6 +131,7 @@ public sealed class SignInByNameTests
     {
         await using var harness = await OwnedAsync("admin");
         await harness.Accounts.RegisterAsync("member", Password, firstRunToken: null, client: null, Cancel);
+        using (TenantInFlight.Across())
         await using (var db = harness.NewContext())
         {
             var member = await db.Set<User>().SingleAsync(u => u.Username == new Username("member"), Cancel);

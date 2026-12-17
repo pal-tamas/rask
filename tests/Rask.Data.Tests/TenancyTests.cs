@@ -48,6 +48,8 @@ public sealed class Vault : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdata
 }
 
 /// <summary>Not partitioned, but it keeps a tenant as data of its own — the shape a queue's rows have.</summary>
+/// <remarks>The shape RASK375 refuses in an app; suppressed here to pin what the data layer does with it all the same.</remarks>
+#pragma warning disable RASK375 // the refused shape, kept to pin that a member's name alone never filters
 public sealed class Haulier : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdatable, IDeletable
 {
     private Haulier() { }
@@ -58,6 +60,7 @@ public sealed class Haulier : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpda
 
     public static Haulier For(string name, Guid? tenant) => new() { Name = name, TenantId = tenant };
 }
+#pragma warning restore RASK375
 
 /// <summary>A ledger's reference and the tenant it belongs to, read across tenants.</summary>
 public sealed record LedgerOwner(string Reference, Guid? Tenant);

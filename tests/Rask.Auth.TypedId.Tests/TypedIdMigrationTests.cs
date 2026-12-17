@@ -10,15 +10,13 @@ using Rask.SqlServer;
 namespace Rask.Auth.TypedId.Tests;
 
 /// <summary>
-///     The account as an app had it before moving to typed ids: keyed by a Guid, its tenant a <c>Guid?</c> column.
+///     The account as an app had it before moving to typed ids: keyed by a Guid, its tenant the <c>Guid?</c> column Rask.Auth
+///     maps on every account (an account that declared it without <c>IBelongsTo&lt;Tenant&gt;</c> is RASK375).
 ///     Generic, so no generator takes it for this project's user or a second tenant.
 /// </summary>
 /// <typeparam name="TShape">Unused: what keeps the type out of the generators.</typeparam>
 public sealed class GuidUser<TShape> : Aggregate<Guid>, IHasTimestamps, IVersioned, IDeletable, IAccount
 {
-    /// <summary>The column the app kept the tenant in.</summary>
-    public Guid? TenantId { get; private set; }
-
     // The account's members as the build generates them into a user: a generic class gets none, so they are written here.
     public string Email { get; private set; } = "";
 
