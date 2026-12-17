@@ -501,8 +501,10 @@ public partial class StaleEventTests
         Assert.Empty(picked);
     }
 
+    // A lone handler over what its render worked out acts on that value alone: the value changed before the press
+    // arrived, so the press is on something that is no longer there (owner decision 2026-12-17).
     [Fact]
-    public async Task A_handler_written_once_that_closes_over_what_its_render_worked_out_is_still_reached()
+    public async Task A_lone_handler_whose_render_worked_out_another_value_since_runs_nothing()
     {
         var count = 0;
         var log = new List<int>();
@@ -517,12 +519,14 @@ public partial class StaleEventTests
 
         var ran = await Send(view, id, version: 0);
 
-        Assert.True(ran);
-        Assert.Equal([5], log);
+        Assert.False(ran);
+        Assert.Empty(log);
     }
 
+    // What each handler closed over changed with every render, and no page shows it shared by siblings it does not
+    // tell apart: nothing says the press is still on what it was pressed on, so nothing runs — not even the tab.
     [Fact]
-    public async Task A_button_among_the_children_of_a_tagless_parent_is_reached_after_its_handlers_were_made_again()
+    public async Task A_button_among_the_children_of_a_tagless_parent_runs_nothing_once_what_it_closed_over_changed()
     {
         var renders = 0;
         var copied = new List<int>();
@@ -543,15 +547,15 @@ public partial class StaleEventTests
 
         var ran = await Send(view, copy, version: 0);
 
-        Assert.True(ran);
-        Assert.Equal([3], copied);
+        Assert.False(ran);
+        Assert.Empty(copied);
         Assert.Empty(tabbed);
     }
 
-    // PINNED, AND SAID IN THE GUIDE. One button over "the current item" is one handler whatever item it shows: no
-    // sibling tells it apart from anything. A second click sent before the next item arrived acts on that item.
+    // PINNED, AND SAID IN THE GUIDE. A press acts only on the item it was pressed on (owner decision 2026-12-17): one
+    // button over "the current item" whose item was replaced before a second click arrived runs nothing.
     [Fact]
-    public async Task A_lone_button_over_an_item_that_was_replaced_acts_on_the_item_that_is_there_now()
+    public async Task A_lone_button_over_an_item_that_was_replaced_runs_nothing()
     {
         var current = new Row(1, "a");
         var approved = new List<int>();
@@ -564,9 +568,10 @@ public partial class StaleEventTests
         current = new Row(2, "b");
         Ship(view);
 
-        await Send(view, id, version: 0);
+        var ran = await Send(view, id, version: 0);
 
-        Assert.Equal([2], approved);
+        Assert.False(ran);
+        Assert.Empty(approved);
     }
 
     [Theory]

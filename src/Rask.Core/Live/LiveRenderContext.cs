@@ -267,6 +267,20 @@ public sealed class LiveRenderContext : IDisposable
 
     private Component CurrentParent => _parentStack.Count > 0 ? _parentStack.Peek() : _root;
 
+    // The keyed item the walk is inside, which every handler it registers belongs to (HandlerItem).
+    private HandlerItem _item;
+
+    /// <summary>The walk enters the item <paramref name="key" /> names: says the one it was in, for <see cref="LeaveItem" />.</summary>
+    internal HandlerItem EnterItem(object key)
+    {
+        var outside = _item;
+        _item = outside.Inside(key);
+        return outside;
+    }
+
+    /// <summary>The walk leaves an item, back into <paramref name="outside" />.</summary>
+    internal void LeaveItem(HandlerItem outside) => _item = outside;
+
     /// <summary>The component this walk renders the page from: the same one for every walk of a live page.</summary>
     internal Component Root => _root;
 
@@ -362,7 +376,8 @@ public sealed class LiveRenderContext : IDisposable
         // every handler in its dictionary (TryInvokeHandlerAsync runs on the root), but the
         // owner association is what lets the post-handler dirty-mark land on the right node.
         _root.RegisterHandler(
-            DisabledWalk.Refusing is { } control ? DisabledHandler.For(handler, control, CurrentParent) : handler, CurrentParent);
+            DisabledWalk.Refusing is { } control ? DisabledHandler.For(handler, control, CurrentParent) : handler, CurrentParent,
+            _item);
 
     // The handler map lives on the root; the clean-subtree frame cache has to re-establish a skipped
     // walk's registrations in it, and only this context knows which root that is. The slot ids come

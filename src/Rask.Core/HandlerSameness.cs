@@ -69,14 +69,21 @@ internal static class HandlerSameness
 
     /// <summary>
     ///     Which of <paramref name="now" /> is the handler <paramref name="sought" /> was, judged by what tells the
-    ///     handlers of one lambda apart: the captured values that differ between siblings of one walk. A value every
-    ///     sibling shares is what the render worked out for all of them, and says nothing about which one this is.
+    ///     handlers of one lambda apart. A captured value is ignored only when a page shows it shared by siblings it
+    ///     does not tell apart — what the render worked out for all of them, which says nothing about which one this
+    ///     is. Every other value has to be the same: with no page showing it shared, nothing says it may differ.
     /// </summary>
+    /// <remarks>
+    ///     A handler rendered for a keyed item (<paramref name="keyed" />) is found only among those rendered for the
+    ///     same item, and the key already says which one it is: there a value no page shows telling siblings apart is
+    ///     ignored too, so a row rendered again with a new working-out is still its row.
+    /// </remarks>
     /// <returns>Its index, or -1 when none is it or more than one could be.</returns>
     /// <param name="sought">The handler the event was sent to.</param>
     /// <param name="then">Every handler that lambda made in the page the event was read from.</param>
-    /// <param name="now">Every handler it made in the page as it is.</param>
-    internal static int Pick(Delegate sought, List<Delegate> then, List<Delegate> now)
+    /// <param name="now">Every handler it made in the page as it is, for the same item.</param>
+    /// <param name="keyed">The handlers were rendered for a keyed item, the same one.</param>
+    internal static int Pick(Delegate sought, List<Delegate> then, List<Delegate> now, bool keyed = false)
     {
         if (now.Count == 0 || sought.Target is not { } target)
         {
@@ -84,9 +91,15 @@ internal static class HandlerSameness
         }
 
         var parts = Parts.GetOrAdd(target.GetType(), FieldsOf);
+        var differs = new bool[parts.Length];
+        var shared = new bool[parts.Length];
+        MarkWhatTellsApart(differs, shared, parts, then);
+        MarkWhatTellsApart(differs, shared, parts, now);
         var tells = new bool[parts.Length];
-        MarkWhatTellsApart(tells, parts, then);
-        MarkWhatTellsApart(tells, parts, now);
+        for (var part = 0; part < parts.Length; part++)
+        {
+            tells[part] = differs[part] || (!keyed && !shared[part]);
+        }
 
         var picked = -1;
         for (var i = 0; i < now.Count; i++)
@@ -108,15 +121,25 @@ internal static class HandlerSameness
         return picked;
     }
 
-    private static void MarkWhatTellsApart(bool[] tells, FieldInfo[] parts, List<Delegate> siblings)
+    // A page of two or more siblings shows, for each captured value, whether it differs among them or is shared.
+    private static void MarkWhatTellsApart(bool[] differs, bool[] shared, FieldInfo[] parts, List<Delegate> siblings)
     {
-        for (var i = 1; i < siblings.Count; i++)
+        if (siblings.Count < 2)
         {
-            for (var part = 0; part < parts.Length; part++)
+            return;
+        }
+
+        for (var part = 0; part < parts.Length; part++)
+        {
+            var first = parts[part].GetValue(siblings[0].Target);
+            var same = true;
+            for (var i = 1; i < siblings.Count && same; i++)
             {
-                tells[part] |= !SameCaptured(
-                    parts[part].GetValue(siblings[0].Target), parts[part].GetValue(siblings[i].Target), 1);
+                same = SameCaptured(first, parts[part].GetValue(siblings[i].Target), 1);
             }
+
+            differs[part] |= !same;
+            shared[part] |= same;
         }
     }
 

@@ -68,7 +68,10 @@ public sealed partial class UiMenuCheckbox : Component, IFormControl<bool>, IDef
             .Disabled(disabled);
         if (!disabled)
         {
-            button = button.OnClick(() => UiFormCommit.CommitAsync<bool>(this, accessor, context, !current));
+            // The turn is read as the press lands, not as it was drawn: a press from an older page turns what the
+            // box holds now, and the handler stays the same one from render to render (a press acts only on what it
+            // was pressed on, and a handler over a value drawn then would be another one once the box turned).
+            button = button.OnClick(() => UiFormCommit.CommitAsync<bool>(this, accessor, context, !Held(accessor)));
         }
 
         var aria = new Dictionary<string, string?>(StringComparer.Ordinal) { ["checked"] = current ? "true" : "false" };
@@ -77,4 +80,8 @@ public sealed partial class UiMenuCheckbox : Component, IFormControl<bool>, IDef
         Component?[] content = [UiMenuRow.Check(current), .. Children ?? []];
         return UiMenuRow.Decorate(button, level, ordinal, "menuitemcheckbox", "ui-menu-checkbox", aria, data)[content];
     }
+
+    // What the box holds now: the model's (or the pick the session still holds), else the value it was last handed.
+    private bool Held(ExpressionAccessor.Accessor? accessor) =>
+        accessor is null ? Value : UiFormCommit.Shown(this, accessor);
 }

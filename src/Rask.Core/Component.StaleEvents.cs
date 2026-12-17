@@ -13,14 +13,18 @@ namespace Rask.Core;
 //
 //   * from that page or a later one: the slot's handler is the one the reader saw.
 //   * from one of the two pages before: one of the two handlers the slot remembers is. The handler that runs is
-//     the one in the page as it is now that is the SAME as it (HandlerSameness): in that slot, or in another slot
-//     of the same component when the slot was taken by another, or — among the handlers one lambda made — the
-//     one its siblings are told apart from it by. Two pages the browser was SENT: a walk whose page repeated the
-//     browser's moves the slot but not the browser, and the slot keeps a third handler until its page is sent.
-//   * older than that, or nothing the same is left: nothing runs.
+//     the one in the page as it is now that is the SAME as it (HandlerSameness), rendered for the SAME keyed item
+//     (HandlerItem): in that slot, or in another slot of the same component when the slot was taken by another,
+//     or — among the handlers one lambda made — the one its siblings are told apart from it by. Two pages the
+//     browser was SENT: a walk whose page repeated the browser's moves the slot but not the browser, and the slot
+//     keeps a third handler until its page is sent.
+//   * older than that, or nothing the same is left: nothing runs, and the person is told the page changed
+//     meanwhile (RaskString.HandlerChangedMeanwhile).
 //
-// What runs is always a handler the page has now, so `v` reaches nothing a click could not. An event that names no
-// page is read against the page as it is — a frame written by hand, a browser holding a client from before this.
+// A press acts only on the item it was pressed on: a row replaced by another row, a toast by the next toast, is
+// gone, and its press reaches nothing. What runs is always a handler the page has now, so `v` reaches nothing a
+// click could not. An event that names no page is read against the page as it is — a frame written by hand, a
+// browser holding a client from before this.
 public abstract partial class Component
 {
     // How many walks compare closures as they register them after an event from an older page arrived.
@@ -30,16 +34,20 @@ public abstract partial class Component
     private const int MaxSlotsSearched = 4096;
 
     // Puts the handler a walk reached into its slot, and notes when it is a different one from the last.
-    private static void Settle(ref HandlerSlot slot, Delegate handler, HandlerState root)
+    // A handler rendered for another keyed item is another handler, however alike the two closures are.
+    private static void Settle(ref HandlerSlot slot, Delegate handler, HandlerItem item, HandlerState root)
     {
         var held = slot.Handler;
-        if (ReferenceEquals(held, handler))
+        var sameItem = slot.Item.Same(item);
+        if (ReferenceEquals(held, handler) && sameItem)
         {
             return;
         }
 
+        var heldItem = slot.Item;
         slot.Handler = handler;
-        if (held is null || handler.Equals(held))
+        slot.Item = item;
+        if (held is null || (sameItem && handler.Equals(held)))
         {
             return;
         }
@@ -50,7 +58,7 @@ public abstract partial class Component
         // page three times over before the field's change was taken); otherwise the slot is marked as moved and
         // the comparison waits for an event that needs it.
         var next = root.Version + 1;
-        if ((root.EagerWhileWaiting || next <= root.EagerThrough) && HandlerSameness.Same(held, handler))
+        if (sameItem && (root.EagerWhileWaiting || next <= root.EagerThrough) && HandlerSameness.Same(held, handler))
         {
             return;
         }
@@ -58,18 +66,21 @@ public abstract partial class Component
         root.Moved = true;
         if (slot.Since != next)
         {
-            Remember(ref slot, held, next);
+            Remember(ref slot, held, heldItem, next);
         }
     }
 
     // The slot holds another handler from page `since` on: the one it held goes into what it remembers.
-    private static void Remember(ref HandlerSlot slot, Delegate held, int since)
+    private static void Remember(ref HandlerSlot slot, Delegate held, HandlerItem heldItem, int since)
     {
         slot.Oldest = slot.Older;
+        slot.OldestItem = slot.OlderItem;
         slot.OldestSince = slot.OlderSince;
         slot.Older = slot.Before;
+        slot.OlderItem = slot.BeforeItem;
         slot.OlderSince = slot.BeforeSince;
         slot.Before = held;
+        slot.BeforeItem = heldItem;
         slot.BeforeSince = slot.Since;
         slot.Since = since;
     }
@@ -97,7 +108,7 @@ public abstract partial class Component
             || !ReferenceEquals(state.MintedUnder, root)
             || !string.Equals(IssuedSlotId(state, at.Slot), id, StringComparison.Ordinal))
         {
-            return !asking && Missed(null, 0, version, root);
+            return !asking && Missed(null, 0, version, root, payload);
         }
 
         ref var slot = ref SlotAt(state, at.Slot);
@@ -119,43 +130,46 @@ public abstract partial class Component
 
         if (TryFindFromKeptPage(id, seen, root, state, at.Slot, map, out entry) is { } fromKept)
         {
-            return fromKept || (!asking && Missed(at.Component, at.Slot, version, root));
+            return fromKept || (!asking && Missed(at.Component, at.Slot, version, root, payload));
         }
 
-        return ((current ? slot.Handler : HeldAt(ref slot, seen, root)) is { } sought
-                && ((!current && TryFindInPlace(ref slot, map, id, sought, out entry))
-                    || TryFindMoved(state, map, sought, at.Slot, out entry)
-                    || TryFindAmongSiblings(state, map, sought, seen, root, out entry)))
-               || (!asking && Missed(at.Component, at.Slot, version, root));
+        var item = slot.Item;
+        return ((current ? slot.Handler : HeldAt(ref slot, seen, root, out item)) is { } sought
+                && ((!current && TryFindInPlace(ref slot, map, id, sought, item, out entry))
+                    || TryFindMoved(state, map, sought, item, at.Slot, out entry)
+                    || TryFindAmongSiblings(state, map, sought, item, seen, root, out entry)))
+               || (!asking && Missed(at.Component, at.Slot, version, root, payload));
     }
 
     // No handler of the page captured exactly what this one did: a lambda also closes over what its render
     // worked out — a view of the list, a count — and that is new in every render. It is still the same handler
     // when it is the one its siblings, the handlers the same lambda made in the same walk, are told apart from
-    // it by: the row, not the view every row shares (HandlerSameness.Pick).
+    // it by: the row, not the view every row shares (HandlerSameness.Pick). Only among the handlers rendered for
+    // the item it was rendered for.
     private static bool TryFindAmongSiblings(
-        HandlerState state, Dictionary<string, (Component Owner, Delegate Handler)> map, Delegate sought, long seen,
-        HandlerState root, out (Component Owner, Delegate Handler) entry)
+        HandlerState state, Dictionary<string, (Component Owner, Delegate Handler)> map, Delegate sought,
+        HandlerItem item, long seen, HandlerState root, out (Component Owner, Delegate Handler) entry)
     {
         var then = new List<Delegate>();
         var issued = Math.Min(1 + (state.Rest?.Length ?? 0), MaxSlotsSearched);
         for (var i = 0; i < issued; i++)
         {
             ref var slot = ref i == 0 ? ref state.Slot0 : ref state.Rest![i - 1];
-            if ((seen >= slot.Since ? slot.Handler : HeldAt(ref slot, seen, root)) is { } held
+            if ((seen >= slot.Since ? slot.Handler : HeldAt(ref slot, seen, root, out _)) is { } held
                 && HandlerSameness.FromOneLambda(sought, held))
             {
                 then.Add(held);
             }
         }
 
-        return TryPickAmongSiblings(state, map, sought, then, out entry);
+        return TryPickAmongSiblings(state, map, sought, item, then, out entry);
     }
 
     // The same, with what the slots held then read from a page kept whole (Component.KeptPage.cs).
     private static bool TryFindAmongSiblings(
         HandlerState state, Dictionary<string, (Component Owner, Delegate Handler)> map, Delegate sought,
-        Dictionary<string, (Component Owner, Delegate Handler)> kept, out (Component Owner, Delegate Handler) entry)
+        HandlerItem item, Dictionary<string, (Component Owner, Delegate Handler)> kept,
+        out (Component Owner, Delegate Handler) entry)
     {
         var then = new List<Delegate>();
         var issued = Math.Min(1 + (state.Rest?.Length ?? 0), MaxSlotsSearched);
@@ -169,14 +183,14 @@ public abstract partial class Component
             }
         }
 
-        return TryPickAmongSiblings(state, map, sought, then, out entry);
+        return TryPickAmongSiblings(state, map, sought, item, then, out entry);
     }
 
     // Which handler of the page now, among those one lambda made in this component, is the one `sought` was among
-    // `then`, the handlers that lambda made on the page it was read from.
+    // `then`, the handlers that lambda made on the page it was read from — rendered for the item it was.
     private static bool TryPickAmongSiblings(
         HandlerState state, Dictionary<string, (Component Owner, Delegate Handler)> map, Delegate sought,
-        List<Delegate> then, out (Component Owner, Delegate Handler) entry)
+        HandlerItem item, List<Delegate> then, out (Component Owner, Delegate Handler) entry)
     {
         entry = default;
         var now = new List<(Component Owner, Delegate Handler)>();
@@ -185,6 +199,7 @@ public abstract partial class Component
         {
             ref var slot = ref i == 0 ? ref state.Slot0 : ref state.Rest![i - 1];
             if (i < state.LocalCount
+                && slot.Item.Same(item)
                 && slot.Id is { } id
                 && map.TryGetValue(id, out var here)
                 && HandlerSameness.FromOneLambda(sought, here.Handler))
@@ -193,7 +208,7 @@ public abstract partial class Component
             }
         }
 
-        var picked = HandlerSameness.Pick(sought, then, now.ConvertAll(static found => found.Handler));
+        var picked = HandlerSameness.Pick(sought, then, now.ConvertAll(static found => found.Handler), item.IsKeyed);
         if (picked < 0)
         {
             return false;
@@ -206,27 +221,36 @@ public abstract partial class Component
     // What the slot held in the page numbered `seen`, when that is one of the two handlers it remembers — or a third,
     // while the walk that last moved the slot made a page the browser was not sent (it already had it): that walk
     // moved the slot and not the browser, so the browser is still only two pages past the third.
-    private static Delegate? HeldAt(ref HandlerSlot slot, long seen, HandlerState root)
+    private static Delegate? HeldAt(ref HandlerSlot slot, long seen, HandlerState root, out HandlerItem item)
     {
         if (slot.Before is { } before && seen >= slot.BeforeSince)
         {
+            item = slot.BeforeItem;
             return before;
         }
 
         if (slot.Older is { } older && seen >= slot.OlderSince)
         {
+            item = slot.OlderItem;
             return older;
         }
 
-        return slot.Oldest is { } oldest && seen >= slot.OldestSince && slot.Since > root.Version ? oldest : null;
+        if (slot.Oldest is { } oldest && seen >= slot.OldestSince && slot.Since > root.Version)
+        {
+            item = slot.OldestItem;
+            return oldest;
+        }
+
+        item = default;
+        return null;
     }
 
     // The slot still holds the same handler: proven once, and remembered as held since the older one took it.
     private static bool TryFindInPlace(
         ref HandlerSlot slot, Dictionary<string, (Component Owner, Delegate Handler)> map, string id, Delegate sought,
-        out (Component Owner, Delegate Handler) entry)
+        HandlerItem item, out (Component Owner, Delegate Handler) entry)
     {
-        if (!map.TryGetValue(id, out entry) || !HandlerSameness.Same(sought, entry.Handler))
+        if (!map.TryGetValue(id, out entry) || !slot.Item.Same(item) || !HandlerSameness.Same(sought, entry.Handler))
         {
             return false;
         }
@@ -235,12 +259,14 @@ public abstract partial class Component
         {
             slot.Since = slot.BeforeSince;
             slot.Before = slot.Older;
+            slot.BeforeItem = slot.OlderItem;
             slot.BeforeSince = slot.OlderSince;
         }
         else if (ReferenceEquals(sought, slot.Older))
         {
             slot.Since = slot.OlderSince;
             slot.Before = null;
+            slot.BeforeItem = default;
         }
         else
         {
@@ -249,19 +275,23 @@ public abstract partial class Component
         }
 
         slot.Older = null;
+        slot.OlderItem = default;
         slot.Oldest = null;
+        slot.OldestItem = default;
         return true;
     }
 
-    // A handler that left its slot because one before it left or arrived is in another slot of the same component.
+    // A handler that left its slot because one before it left or arrived is in another slot of the same component,
+    // rendered for the same item.
     private static bool TryFindMoved(
-        HandlerState state, Dictionary<string, (Component Owner, Delegate Handler)> map, Delegate sought, int from,
-        out (Component Owner, Delegate Handler) entry)
+        HandlerState state, Dictionary<string, (Component Owner, Delegate Handler)> map, Delegate sought,
+        HandlerItem item, int from, out (Component Owner, Delegate Handler) entry)
     {
         var count = Math.Min(state.LocalCount, MaxSlotsSearched);
         for (var i = 0; i < count; i++)
         {
             if (i != from
+                && SlotAt(state, i).Item.Same(item)
                 && IssuedSlotId(state, i) is { } id
                 && map.TryGetValue(id, out entry)
                 && HandlerSameness.Same(sought, entry.Handler))
@@ -274,10 +304,16 @@ public abstract partial class Component
         return false;
     }
 
-    // Counted always, and said in Development: a click that ran nothing is otherwise invisible.
-    private bool Missed(Component? component, int slot, int sent, HandlerState? root)
+    // Counted always, told to the person, and said in Development: a click that ran nothing is otherwise invisible.
+    // An event the browser raised by itself (a toast's time running out) is nobody's press, and tells nobody.
+    private bool Missed(Component? component, int slot, int sent, HandlerState? root, JsonElement payload)
     {
         StaleEvents.CountMissed();
+        if (!IsUnasked(payload))
+        {
+            Messaging.ChangedMeanwhile.Say();
+        }
+
         if (RenderHandle?.IsDevelopment ?? HostMode.IsDevelopmentInScope)
         {
             var handler = component is null

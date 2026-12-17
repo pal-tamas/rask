@@ -37,6 +37,19 @@ them until tagged releases begin.
   running, `ThreadPool.QueueUserWorkItem`) is an error.
 
 ### Changed
+- **BREAKING: a press acts only on the item it was pressed on** (Rask.Core, Rask.Ui; owner decision 2026-12-17). A press
+  from an older page was routed by `HandlerSameness.Pick` to whichever handler of one lambda nothing told apart from it:
+  on a list of one keyed row replaced by another, a press on row A's *Delete* deleted row B, and the close of a built-in
+  toast (`DefaultToasts`, the UI kit off) closed the next toast. Every handler slot now remembers the keyed item it was
+  rendered for — the `Key` of the nearest keyed element, fragment or provider around it, tracked through the render walk
+  — and a stale press resolves only to a handler of the same component rendered for the same item. Among the handlers of
+  one lambda, a captured value is ignored only when a page shows it shared by siblings it does not tell apart. When the
+  item is gone or was replaced, nothing runs and the person gets a toast: *This changed meanwhile.* (*Közben
+  megváltozott.*; the new `RaskString.HandlerChangedMeanwhile`). An event the browser raised by itself (a toast's time
+  running out) says nothing. This replaces the documented "one button over the current item acts on the item there
+  now": such a button now runs nothing once its item was replaced. A handler that should act on whatever it holds as the
+  press lands reads that state in the handler instead of capturing it from the render, as `Ui.MenuCheckbox` now does.
+  See [An event that outlived its render](docs/js-interop-runtime.md#an-event-that-outlived-its-render).
 - **BREAKING: Rask.Cqrs is retired; events and the `[OffThread]` contract are Rask's own** (Rask.Core, Rask.Wire,
   Rask.Outbox, Rask.Jobs, Rask.Data, Rask.Server, Rask.Wasm, Rask.Batteries.Generators, Rask.Generators.CodeFixes; the
   fourth step of retiring Rask.Cqrs). The package is gone — drop its `PackageReference`; every type is in namespace `Rask`

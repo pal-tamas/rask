@@ -983,6 +983,7 @@ they say when you set nothing.
 | `CommandClear` | Command | `Clear command input` |
 | `CommandClose` | Command | `Close command modal` |
 | `HandlerForbidden` | Toast | `You do not have permission to do that.` |
+| `HandlerChangedMeanwhile` | Toast: a press from a page that changed before it arrived — its row, toast or item gone or replaced — ran nothing | `This changed meanwhile.` |
 | `PageForbidden` | Page | `You do not have permission to view this page.` |
 | `PageNotFound` | Page | `The page you requested could not be found.` |
 | `ConfirmHeading` | Confirm | `Confirm` |
