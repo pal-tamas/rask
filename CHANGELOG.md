@@ -50,6 +50,11 @@ them until tagged releases begin.
   now": such a button now runs nothing once its item was replaced. A handler that should act on whatever it holds as the
   press lands reads that state in the handler instead of capturing it from the render, as `Ui.MenuCheckbox` now does.
   See [An event that outlived its render](docs/js-interop-runtime.md#an-event-that-outlived-its-render).
+- **Toasts stack: a new toast never takes another's place** (Rask.Ui, Rask.Core; owner, 2026-12-17). Each toast has
+  its own countdown and its own close button, and at most three show: a fourth sends the oldest away (`ToastOutlet`,
+  for every outlet). A lone `Ui.Toast` lays them out one above the other, 12px apart as Flux's expanded group does,
+  the newest nearest the corner; one alone is Flux's lone toast, unchanged. `Ui.ToastGroup[Ui.Toast]` is still
+  Flux's deck. Escape still takes down every toast of a lone `Ui.Toast`.
 - **BREAKING: Rask.Cqrs is retired; events and the `[OffThread]` contract are Rask's own** (Rask.Core, Rask.Wire,
   Rask.Outbox, Rask.Jobs, Rask.Data, Rask.Server, Rask.Wasm, Rask.Batteries.Generators, Rask.Generators.CodeFixes; the
   fourth step of retiring Rask.Cqrs). The package is gone — drop its `PackageReference`; every type is in namespace `Rask`
@@ -617,6 +622,17 @@ them until tagged releases begin.
   `ConfirmLeaveLeave` read "Elveti a módosításokat?", "Mégse" and "Elvetés" now.
 
 ### Fixed
+- **A toast's close pressed as the next save is answered takes only its own toast down** (Rask.Ui). The close was
+  drawn by the component that draws every toast, so a press read from the page before the answer was found again among
+  that component's handlers on the page after it, where it closed the toast the save had just raised. Each toast is now
+  a component of its own, keyed by the toast (`UiToastCard`): a late press reaches its own toast or nothing.
+- **A callback raised by an event the runtime sent by itself writes no pick that waits** (Rask.Core). A toast's time
+  running out (`unasked`) is nobody's next action; a `Callback` it raised into the page still wrote a pick held in a
+  bound list. It now goes on waiting, as it already did for the event's own handler.
+- **A hello landing while a session's removal is scheduled no longer cuts the page's response** (Rask.Server).
+  `LiveSessionStore.ScheduleRemoval` published the removal's token source before reading its token, so a hello in
+  between (`Get` → `CancelPendingRemoval`) disposed it and the read threw `ObjectDisposedException` after the page was
+  written. The token is read before the source is published.
 - **A service worker the browser ends mid-answer no longer kills the WASM boot** (Rask.Wasm; 2026-12-17). The default
   worker served the runtime's files from its cache as a body that streamed out through the worker, and a browser may
   end a worker at any moment. When it ended one right after it answered, the page's import of `dotnet.runtime.js` failed

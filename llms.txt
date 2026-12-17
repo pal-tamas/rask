@@ -1262,7 +1262,7 @@ guide in one file is https://rask.sh/llms-full.txt, and each guide's Markdown is
   TOASTS (Flux UI's `flux:toast` + `flux:toast.group`): a toast is RAISED, not placed — `Toast.Info("Saved.")` (Flux::toast('…')), `Toast.Success`/`Toast.Warning`/`Toast.Error` (variant success/warning/danger), then `.Heading("…")`, `.Action("Undo", handler)` or `.Action("View", url)`, `.Link("View invoice", url)`, `.For(1.Second)` (duration), `.UntilDismissed()` (duration 0).
   `Ui.Toast` in the layout is where they appear (`<flux:toast />`;
   an app that places none gets the host's, moved with `c.Toasts.At(Ui.ToastPosition.TopEnd).For(8.Seconds)` or `Rask:Toasts:Position`/`Duration`): props `Position` (`Ui.ToastPosition` BottomEnd default/BottomCenter/BottomStart/TopEnd/TopCenter/TopStart — chain steps `Ui.Toast.TopEnd`), `Invert()`, `Class`.
-  ONE AT A TIME on its own (a new toast replaces the one showing);
+  Toasts STACK — a new one never replaces another, each has its own countdown and close, at most THREE show (a fourth sends the oldest away): on its own laid out one above the other, newest nearest the corner;
   `Ui.ToastGroup[Ui.Toast]` STACKS them (three shown as a deck that opens under the pointer;
   `.Expanded()` always open;
   `Position`).

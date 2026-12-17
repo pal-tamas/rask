@@ -931,7 +931,7 @@
 }
 
 /*
-  TOAST (Ui.Toast, Ui.ToastGroup) — Flux's flux:toast and flux:toast.group: the motion, and the stack.
+  TOAST (Ui.Toast, Ui.ToastGroup) — Flux's flux:toast and flux:toast.group: the motion, the list, and the stack.
 
   The look is utilities in the component. Here is what no utility says.
 
@@ -1030,6 +1030,12 @@
       ui-toast-fade 0.2s ease,
       ui-toast-rise 0.35s ease,
       ui-toast-leave 0.35s ease var(--ui-toast-duration) forwards;
+  }
+
+  /* Toasts stack: a lone Ui.Toast lays every toast showing out one above the other, 12px apart, as Flux's expanded
+     group does (its 0.75rem below), the newest nearest the corner. One alone is untouched: Flux's lone toast. */
+  [data-ui-toast] > [data-ui-toast-dialog] + [data-ui-toast-dialog] {
+    margin-top: 0.75rem;
   }
 
   [data-ui-toast-group] > [data-ui-toast-dialog] {

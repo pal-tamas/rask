@@ -29,8 +29,8 @@ public sealed partial class UiToast
 
     // THE HOST IS ALWAYS ON THE PAGE, closed and empty while there is nothing to show — as Flux's <ui-toast> is
     // (measured on fluxui.dev/components/toast: `popover="manual"`, `role="status"`, not open, one <template>
-    // inside; a toast is stamped into it and taken out again). So a toast arriving, leaving or taking another's
-    // place is a change INSIDE an element: its dialogs are keyed, and the live diff ships each as an insert or a
+    // inside; a toast is stamped into it and taken out again). So a toast arriving or leaving is a change INSIDE an
+    // element: its dialogs are keyed, and the live diff ships each as an insert or a
     // removal. Drawn only while a toast showed, the host itself came and went among the layout's children, and a
     // change by position is answered with the whole document — on every save and every delete that says so.
     internal static Rask.Core.Component Draw(IReadOnlyList<ToastMessage> messages, Action<int> dismiss, UiToastLook look)
@@ -42,27 +42,28 @@ public sealed partial class UiToast
                 .Data(Marks(look.Stack is null ? "ui-toast" : "ui-toast-group", look.Position, expanded: false, open: false)).Role("status");
         }
 
-        return look.Stack is { } stack ? Stacked(messages, dismiss, look, stack) : Single(messages, dismiss, look);
+        return look.Stack is { } stack ? Stacked(messages, dismiss, look, stack) : Listed(messages, dismiss, look);
     }
 
-    // One at a time: the newest takes the place of the one showing, and dismissing it takes those with it.
-    private static Rask.Core.Component Single(IReadOnlyList<ToastMessage> messages, Action<int> dismiss, UiToastLook look)
+    // Every toast showing, each with its own countdown and close: none takes another's place. One alone is Flux's lone
+    // toast; more are laid out as Flux's expanded group lays them (ui.css), the newest nearest the corner — last at
+    // the bottom, first at the top.
+    private static Rask.Core.Component Listed(IReadOnlyList<ToastMessage> messages, Action<int> dismiss, UiToastLook look)
     {
-        var newest = messages[^1];
-        void Close()
+        var top = look.Position is Ui.ToastPosition.TopEnd or Ui.ToastPosition.TopCenter or Ui.ToastPosition.TopStart;
+        var cards = new Rask.Core.Component[messages.Count];
+        for (var i = 0; i < cards.Length; i++)
         {
-            foreach (var message in messages)
-            {
-                dismiss(message.Id);
-            }
+            cards[i] = Keyed(top ? messages[^(i + 1)] : messages[i], dismiss, look, ahead: null, behind: 0);
         }
 
-        // The dialog is keyed by the toast: a new one is a new node, so its entrance plays and its countdown is its own.
         return Div.Popover(Rask.Core.Popover.Manual).Class(Host, "max-w-sm", Corner(look.Position))
-            .Data(Marks("ui-toast", look.Position, expanded: false)).Role("status")[
-                Dialog(newest, Close, look, ahead: null, behind: 0)
-            ];
+            .Data(Marks("ui-toast", look.Position, expanded: false)).Role("status")[cards];
     }
+
+    // A toast in a card of its own, keyed by the toast (UiToastCard): its close and its action are that toast's alone.
+    private static UiToastCard Keyed(ToastMessage message, Action<int> dismiss, UiToastLook look, int? ahead, int behind) =>
+        Ui.ToastCard.Key(message.Id).Message(message).Look(look).Dismiss(dismiss).Ahead(ahead).Behind(behind);
 
     // Newest first: each older toast is placed against the one in front of it, and CSS can only anchor to
     // an element that comes earlier in the tree.
@@ -73,8 +74,7 @@ public sealed partial class UiToast
         for (var behind = 0; behind < dialogs.Length; behind++)
         {
             var message = messages[^(behind + 1)];
-            dialogs[behind] = Dialog(
-                message, () => dismiss(message.Id), look, behind == 0 ? null : messages[^behind].Id, behind);
+            dialogs[behind] = Keyed(message, dismiss, look, behind == 0 ? null : messages[^behind].Id, behind);
         }
 
         // One pointer over any of the stack holds every countdown in it (data-rask-dismiss-scope), and each

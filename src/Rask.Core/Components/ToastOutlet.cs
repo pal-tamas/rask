@@ -15,7 +15,8 @@ namespace Rask.Core.Components;
 ///         Draining moves messages out of the service (consumed-once) and into this outlet, which then
 ///         owns their on-screen lifetime: the <c>dismiss</c> callback handed to <see cref="Template" />
 ///         removes a message by <see cref="ToastMessage.Id" /> (wire it to a close button or an
-///         auto-hide toast). When no message is showing, the outlet renders nothing.
+///         auto-hide toast). When no message is showing, the outlet renders nothing. At most three
+///         show at once: a fourth sends the oldest away.
 ///     </para>
 ///     <para>
 ///         Set <see cref="AutoDismissAfter" /> to have each shown message remove itself after a delay —
@@ -25,6 +26,12 @@ namespace Rask.Core.Components;
 /// </summary>
 public sealed partial class ToastOutlet : Component
 {
+    /// <summary>
+    ///     How many toasts show at once. They stack — each with its own timer, none taking another's place — and the
+    ///     oldest leaves when one more arrives.
+    /// </summary>
+    internal const int MostShowing = 3;
+
     // Own gate: the dismiss callback, Changed handler and auto-dismiss timers may run from a
     // timer/thread-pool thread while Render enumerates. Mirrors Toaster's own locking discipline.
     private readonly Lock _gate = new();
@@ -215,6 +222,22 @@ public sealed partial class ToastOutlet : Component
             {
                 Schedule(message);
             }
+
+            // Toasts stack, and a stack is read at a glance: past MostShowing the oldest leaves for the newest.
+            while (_messages.Count > MostShowing)
+            {
+                Forget(_messages[0].Id);
+            }
+        }
+    }
+
+    // Takes one off the list and stops its timer. Called under _gate.
+    private void Forget(int id)
+    {
+        _messages.RemoveAll(m => m.Id == id);
+        if (_timers.Remove(id, out var timer))
+        {
+            timer.Dispose();
         }
     }
 
@@ -222,11 +245,7 @@ public sealed partial class ToastOutlet : Component
     {
         lock (_gate)
         {
-            _messages.RemoveAll(m => m.Id == id);
-            if (_timers.Remove(id, out var timer))
-            {
-                timer.Dispose();
-            }
+            Forget(id);
         }
 
         StateHasChanged();

@@ -168,8 +168,8 @@ Toast.Error("Couldn't reach the server").UntilDismissed();
 
 A toast belongs to the session, not the page, so one raised just before navigating survives the navigation
 and shows once on the destination. The host draws them — as the [UI kit](ui-kit.md)'s `Ui.Toast`, or in a small
-look of Rask's own when the kit is off — in the bottom end corner, one at a time, each gone after five seconds
-unless it says otherwise. Where they appear and how long they stay is the app's to set, in `Program.cs` or
+look of Rask's own when the kit is off — in the bottom end corner, stacked (none takes another's place, at most
+three show), each gone after five seconds unless it says otherwise. Where they appear and how long they stay is the app's to set, in `Program.cs` or
 `appsettings.json`:
 
 ```csharp
@@ -182,12 +182,12 @@ RaskApp.Create(args)
 { "Rask": { "Toasts": { "Position": "TopEnd", "Duration": "00:00:08" } } }
 ```
 
-For anything else — a stack, the inverted look — place the kit's toast in your layout and the built-in one
+For anything else — Flux's deck, the inverted look — place the kit's toast in your layout and the built-in one
 steps aside:
 
 ```csharp
 Ui.ToastGroup[Ui.Toast]          // toasts stack, and the deck opens under the pointer
-Ui.Toast.TopEnd.Invert()         // one at a time, dark on a light page
+Ui.Toast.TopEnd.Invert()         // laid out one above the other, dark on a light page
 ```
 
 ### Your own look
@@ -206,8 +206,9 @@ protected override Component? Render() =>
 ];
 ```
 
-Each message is delivered to exactly one outlet and never reappears on a later render. `AutoDismissAfter` sets
-how long a toast stays in your outlet when it did not say (`.For`, `.UntilDismissed()`).
+Each message is delivered to exactly one outlet and never reappears on a later render, and at most three show: a
+fourth sends the oldest away. `AutoDismissAfter` sets how long a toast stays in your outlet when it did not say
+(`.For`, `.UntilDismissed()`).
 
 ### In a test
 

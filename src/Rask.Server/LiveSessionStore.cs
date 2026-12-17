@@ -474,15 +474,15 @@ public sealed class LiveSessionStore : IAsyncDisposable
             return;
         }
 
+        // The token is read BEFORE the CTS is published, the one moment it is provably not disposed. Once
+        // InstallPendingRemoval has made it reachable, a hello (Get -> CancelPendingRemoval) or a newer schedule may
+        // cancel and dispose it at any instant — even inside InstallPendingRemoval, from a callback of the removal it
+        // retires — and the getter then throws ObjectDisposedException out of here, after the page was written,
+        // which cut its chunked response. A token read from a CTS disposed later still works: it is cancelled, and
+        // RemoveAfterAsync returns at once.
         var cts = CancellationTokenSource.CreateLinkedTokenSource(_stopping);
-        InstallPendingRemoval(id, cts);
-
-        // Capture the token here, on the calling thread, while this CTS is freshly created and
-        // provably not disposed. Reading cts.Token *inside* the task instead would race a
-        // concurrent CancelPendingRemoval / retire that disposes this CTS first — the getter
-        // then throws ObjectDisposedException, which the OperationCanceledException catch below
-        // would miss, surfacing as an unobserved task exception.
         var token = cts.Token;
+        InstallPendingRemoval(id, cts);
         _ = Task.Run(() => RemoveAfterAsync(id, cts, delay, why, token), CancellationToken.None);
     }
 

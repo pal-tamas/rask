@@ -52,7 +52,7 @@ public sealed partial class UiToast
     /// <param name="look">The layout's side of how it is drawn.</param>
     /// <param name="ahead">In a stack, the id of the toast in front of this one; <c>null</c> for the front one.</param>
     /// <param name="behind">In a stack, how many toasts are in front of this one.</param>
-    private static Rask.Core.Component Dialog(ToastMessage message, Action close, UiToastLook look, int? ahead, int behind)
+    internal static Rask.Core.Component Dialog(ToastMessage message, Func<Task> close, UiToastLook look, int? ahead, int behind)
     {
         var marks = new Dictionary<string, string?>(StringComparer.Ordinal)
         {
@@ -142,7 +142,7 @@ public sealed partial class UiToast
 
     // A link action stays a real link — a new tab, a copied address. A button runs its handler, shows the
     // runtime's own in-flight mark while it does, then takes the toast down.
-    private static Rask.Core.Component ActionControl(ToastAction action, Action close) =>
+    private static Rask.Core.Component ActionControl(ToastAction action, Func<Task> close) =>
         Div.Class("flex items-center").Attributes(("data-ui-toast-action", null))[
             action.Href is { } href
                 ? A.Href(href).Class(ActionClass).Attributes(("data-ui-toast-action-link", null))[
@@ -152,7 +152,7 @@ public sealed partial class UiToast
                     .OnClick(async () =>
                     {
                         await action.Run.Invoke();
-                        close();
+                        await close();
                     })[
                         Span.Class("transition-opacity group-data-loading/action:opacity-0")
                             .Attributes(("data-ui-toast-action-label", null))[action.Label],
@@ -173,7 +173,7 @@ public sealed partial class UiToast
     // data-rask-dismiss is what the runtime presses when the countdown ends. Escape presses it too, for a
     // toast on its own (data-rask-escape) — a stack is not taken down by a key, as Flux's is not. Not a
     // shortcut: on Flux the same Escape also closes a modal under the toast, and does while typing in it.
-    private static Rask.Core.Component CloseControl(Action close, bool escapes)
+    private static Rask.Core.Component CloseControl(Func<Task> close, bool escapes)
     {
         var marks = new Dictionary<string, string?>(StringComparer.Ordinal) { ["data-rask-dismiss"] = null };
         if (escapes)

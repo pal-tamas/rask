@@ -2015,8 +2015,9 @@ Form.Model(_order)[
 
 **Toasts are raised, not placed** — this is [Flux's toast](https://fluxui.dev/components/toast), with its
 group. `Toast.Success("Saved")` from any handler raises one ([Toast messages](composition-lists.md#toast-messages));
-`Ui.Toast` in the layout is where they appear (`Ui.ToastGroup[Ui.Toast]` stacks them), and an app that places none
-gets the host's. Each goes after five seconds, held only by the pointer, through the runtime's generic hooks
+`Ui.Toast` in the layout is where they appear, and an app that places none gets the host's. Toasts stack: a new one
+never takes another's place, each keeps its own countdown and close, and at most three show (a fourth sends the oldest
+away) — laid out one above the other on their own, Flux's deck inside `Ui.ToastGroup[Ui.Toast]`. Each goes after five seconds, held only by the pointer, through the runtime's generic hooks
 (`data-rask-dismiss-after`, `data-rask-dismiss-hold`, `data-rask-dismiss-scope`). Every example, Flux's calls in C#,
 the timing and the strings Rask raises one with: **[rask.sh/ui/toast](https://rask.sh/ui/toast/)**.
 

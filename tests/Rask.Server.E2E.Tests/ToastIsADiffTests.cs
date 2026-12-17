@@ -9,7 +9,7 @@ using static Microsoft.Playwright.Assertions;
 namespace Rask.Server.E2E.Tests;
 
 /// <summary>
-///     A toast arriving, leaving and taking another's place, on the socket: each is a diff, wherever the layout
+///     A toast arriving, leaving and stacking beside another, on the socket: each is a diff, wherever the layout
 ///     placed <c>Ui.Toast</c>.
 /// </summary>
 /// <remarks>
@@ -20,8 +20,8 @@ namespace Rask.Server.E2E.Tests;
 ///         arrives before a sibling is a change by position. The host stays on the page now, closed and empty.
 ///     </para>
 ///     <para>
-///         One journey over one page: the closed host, a toast arriving and leaving by itself, then a second taking the
-///         first's place. That each is a diff wherever the outlet stands is proven frame by frame in
+///         One journey over one page: the closed host, a toast arriving and leaving by itself, then a second stacking
+///         beside the first. That each is a diff wherever the outlet stands is proven frame by frame in
 ///         <c>KitStateChangesAreDiffsTests</c>; what is here is the browser's half and the bytes on the real socket.
 ///     </para>
 /// </remarks>
@@ -76,17 +76,17 @@ public sealed class ToastIsADiffTests(PlaywrightFixture playwright) : IClassFixt
             Assert.InRange(frames.LargestReply, 1, 1_000);
         });
 
-        await session.StepAsync("a second toast takes the first's place and plays its own entrance", async () =>
+        await session.StepAsync("a second toast stacks beside the first and plays its own entrance", async () =>
         {
             await page.ClickAsync("#save");
             await Expect(page.Locator(Toast)).ToContainTextAsync("That name is taken.");
             await page.Locator(Toast + " [data-ui-toast-dialog]").EvaluateAsync("e => e.dataset.first = 'yes'");
 
             await page.ClickAsync("#save");
-            await Expect(page.Locator(Toast + " [data-ui-toast-dialog]:not([data-first])")).ToHaveCountAsync(1);
 
-            // A new node, not the first one patched: its entrance animation and its countdown are its own.
-            await Expect(page.Locator(Toast + " [data-ui-toast-dialog]")).ToHaveCountAsync(1);
+            // A new node, not the first one patched: its entrance animation and its countdown are its own. (The first,
+            // a one-second toast, may already have gone by itself on a slow machine: how many stand is not this step's.)
+            await Expect(page.Locator(Toast + " [data-ui-toast-dialog]:not([data-first])")).ToHaveCountAsync(1);
         });
     }
 }
