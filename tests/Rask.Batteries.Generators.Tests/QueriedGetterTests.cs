@@ -41,7 +41,7 @@ public class QueriedGetterTests
         """;
 
     private static GeneratorRun Run(string source) =>
-        GeneratorHarness.Run(source, [new ReadModelGenerator()], "Rask.Data", "Rask.Cqrs", "Microsoft.EntityFrameworkCore");
+        GeneratorHarness.Run(source, [new ReadModelGenerator()], "Rask.Data", "Rask.Core", "Microsoft.EntityFrameworkCore");
 
     [Fact]
     public void The_read_face_carries_a_getter_a_query_can_hold_and_rask_is_handed_both_bodies()

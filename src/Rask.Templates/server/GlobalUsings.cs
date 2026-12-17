@@ -13,7 +13,6 @@ global using Rask.Core.Live;
 global using Rask.Core.Routing;
 
 // Your batteries, by name: Cache.Remember(…), Mail.Send(…), Jobs.Enqueue(…), Files.Save(…).
-global using Rask.Cqrs;
 // rask:if data
 global using Rask.Jobs;
 // rask:end

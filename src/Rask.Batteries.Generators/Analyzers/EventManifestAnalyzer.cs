@@ -20,7 +20,7 @@ namespace Rask.Batteries.Generators.Analyzers;
 ///         An event is stored under its <c>[Event("…")]</c> name, or its full type name. A row stored under a name no type
 ///         answers to fails until it dead-letters — what deleting or renaming an event that still had rows waiting did to
 ///         TA's <c>FuelingsToNumber</c>. The manifest is the memory of what was stored: the project's own file, committed,
-///         read as an <c>AdditionalFiles</c> item (Rask.Cqrs' build props add it when it exists).
+///         read as an <c>AdditionalFiles</c> item (the Rask package's build props add it when it exists).
 ///     </para>
 ///     <para>
 ///         No manifest, no check: a project starts one by adding an empty <c>events.manifest</c>, and RASK211 then names
@@ -72,7 +72,7 @@ public sealed class EventManifestAnalyzer : DiagnosticAnalyzer
         context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.Analyze);
         context.RegisterCompilationStartAction(static start =>
         {
-            if (start.Compilation.GetTypeByMetadataName("Rask.Cqrs.IEvent") is not { } eventInterface ||
+            if (start.Compilation.GetTypeByMetadataName("Rask.IEvent") is not { } eventInterface ||
                 start.Options.AdditionalFiles.FirstOrDefault(static f => string.Equals(Path.GetFileName(f.Path), FileName, StringComparison.OrdinalIgnoreCase)) is not { } manifest)
             {
                 return;
@@ -103,7 +103,7 @@ public sealed class EventManifestAnalyzer : DiagnosticAnalyzer
 
         var named = type.GetAttributes().FirstOrDefault(static a =>
             a.AttributeClass is { Name: "EventAttribute" } attribute &&
-            string.Equals(attribute.ContainingNamespace?.ToDisplayString(), "Rask.Cqrs", StringComparison.Ordinal));
+            string.Equals(attribute.ContainingNamespace?.ToDisplayString(), "Rask", StringComparison.Ordinal));
         return named?.ConstructorArguments.FirstOrDefault().Value is string { Length: > 0 } name ? name : type.ToDisplayString();
     }
 

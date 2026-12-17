@@ -69,7 +69,7 @@ override Rask.Outbox.OutboxInterceptor.SavingChangesAsync(Microsoft.EntityFramew
 override Rask.Outbox.OutboxProcessor<TContext>.StopAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
 static Rask.Outbox.OutboxMessage.For(string! type, string! payload, string! handler, Rask.Values.Timestamp! occurredAt) -> Rask.Outbox.OutboxMessage!
 static Rask.Outbox.OutboxModelBuilderExtensions.AddRaskOutbox(this Microsoft.EntityFrameworkCore.ModelBuilder! modelBuilder) -> Microsoft.EntityFrameworkCore.ModelBuilder!
-static Rask.Outbox.OutboxSerializerRegistry.Deserialize(string! typeName, string! payload) -> Rask.Cqrs.IEvent?
+static Rask.Outbox.OutboxSerializerRegistry.Deserialize(string! typeName, string! payload) -> Rask.IEvent?
 static Rask.Outbox.OutboxSerializerRegistry.RegisterEvent(string! typeName, System.Type! type) -> void
 static Rask.Outbox.RaskOutboxServiceCollectionExtensions.AddRaskOutbox<TContext>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, System.Action<Rask.Outbox.OutboxOptions!>? configure = null) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
 static Rask.Outbox.OutboxMessageReadAccess.AsAsyncEnumerable(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IAsyncEnumerable<Rask.Outbox.OutboxMessageRead!>!
@@ -137,7 +137,7 @@ override Rask.Outbox.OutboxInterceptor.SaveChangesFailed(Microsoft.EntityFramewo
 override Rask.Outbox.OutboxInterceptor.SaveChangesFailedAsync(Microsoft.EntityFrameworkCore.Diagnostics.DbContextErrorEventData! eventData, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 override Rask.Outbox.OutboxInterceptor.SavedChanges(Microsoft.EntityFrameworkCore.Diagnostics.SaveChangesCompletedEventData! eventData, int result) -> int
 override Rask.Outbox.OutboxInterceptor.SavedChangesAsync(Microsoft.EntityFrameworkCore.Diagnostics.SaveChangesCompletedEventData! eventData, int result, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<int>
-static Rask.Outbox.OutboxSerializerRegistry.Serialize(Rask.Cqrs.IEvent! e) -> (string! Type, string! Payload)
+static Rask.Outbox.OutboxSerializerRegistry.Serialize(Rask.IEvent! e) -> (string! Type, string! Payload)
 Rask.Outbox.Outbox
 Rask.Outbox.OutboxFake
 Rask.Outbox.OutboxFake.Clear() -> void
@@ -228,3 +228,9 @@ Rask.Outbox.OutboxOptions.RetryDelay.get -> System.TimeSpan
 Rask.Outbox.OutboxOptions.RetryDelay.set -> void
 Rask.Outbox.OutboxOptions.MaxRetryDelay.get -> System.TimeSpan
 Rask.Outbox.OutboxOptions.MaxRetryDelay.set -> void
+Rask.Outbox.DurableEvent
+Rask.Outbox.DurableEvent.Attempt.get -> int
+Rask.Outbox.DurableEvent.DurableEvent(System.Guid messageId, int attempt) -> void
+Rask.Outbox.DurableEvent.MessageId.get -> System.Guid
+static Rask.Outbox.DurableEvent.Current.get -> Rask.Outbox.DurableEvent?
+static Rask.Outbox.DurableEvent.Use(Rask.Outbox.DurableEvent! running) -> System.IDisposable!

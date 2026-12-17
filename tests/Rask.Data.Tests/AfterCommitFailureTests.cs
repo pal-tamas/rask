@@ -83,7 +83,7 @@ public sealed class AfterCommitFailureTests : IAsyncDisposable
     {
         var services = new ServiceCollection();
         services.AddLogging();
-        services.AddRaskCqrs();
+        services.AddRaskEvents();
         services.AddRaskData(o => o.AfterCommitFailures = failures);
         services.AddRaskData<TestDbContext>();
         services.AddDbContextFactory<TestDbContext>((sp, o) => o

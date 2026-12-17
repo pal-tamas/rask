@@ -27,7 +27,7 @@ public sealed class ArrayHeldChildrenTests : IAsyncLifetime
     {
         var connection = _sqlite.ConnectionString;
         var services = new ServiceCollection();
-        services.AddRaskCqrs();
+        services.AddRaskEvents();
         services.AddRaskData<RaskDbContext>();
         services.AddDbContextFactory<RaskDbContext>((sp, o) => o
             .UseSqlite(connection)

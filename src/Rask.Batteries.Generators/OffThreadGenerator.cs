@@ -24,7 +24,7 @@ namespace Rask.Batteries.Generators;
 ///     <para>
 ///         What the worker cannot run is reported where the method is written: a method that is not static or does not
 ///         return a task, a page service among its parameters, a private method (RASK123); a parameter or a result with
-///         no wire encoding (RASK053). A server-only app (<c>RaskCqrsCodec=false</c>) sends nothing to a worker, so it
+///         no wire encoding (RASK053). A server-only app (<c>RaskOffThreadCodec=false</c>) sends nothing to a worker, so it
 ///         gets no codec and meets no RASK053.
 ///     </para>
 /// </remarks>
@@ -48,14 +48,14 @@ public sealed class OffThreadGenerator : IIncrementalGenerator
     /// <inheritdoc />
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {
-        // Codecs only where a call can reach a worker: not in a server-only app (Rask.Server sets RaskCqrsCodec=false
-        // for one), and not without Rask.Cqrs, whose contract the worker runs a call by.
+        // Codecs only where a call can reach a worker: not in a server-only app (Rask.Server sets RaskOffThreadCodec=false
+        // for one), and not without Rask.Core's RemoteContractRegistry, whose contract the worker runs a call by.
         var codecs = context.AnalyzerConfigOptionsProvider
             .Select(static (options, _) =>
-                !(options.GlobalOptions.TryGetValue("build_property.RaskCqrsCodec", out var value)
+                !(options.GlobalOptions.TryGetValue("build_property.RaskOffThreadCodec", out var value)
                   && value.Equals("false", StringComparison.OrdinalIgnoreCase)))
             .Combine(context.CompilationProvider.Select(static (compilation, _) =>
-                compilation.GetTypeByMetadataName("Rask.Cqrs.RemoteContractRegistry") is not null))
+                compilation.GetTypeByMetadataName("Rask.RemoteContractRegistry") is not null))
             .Select(static (pair, _) => pair.Left && pair.Right);
 
         var declarations = context.SyntaxProvider

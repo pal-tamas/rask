@@ -1,5 +1,4 @@
 using Microsoft.EntityFrameworkCore;
-using Rask.Cqrs;
 
 namespace Rask.Testing.Database.Tests;
 

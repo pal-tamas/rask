@@ -1517,7 +1517,7 @@ public class OperationGeneratorTests
             }
             """,
             [new GatedMembersGenerator()],
-            "Rask.Data", "Rask.Wire", "Rask.Cqrs", "Microsoft.EntityFrameworkCore", "Microsoft.EntityFrameworkCore.Relational");
+            "Rask.Data", "Rask.Wire", "Rask.Core", "Microsoft.EntityFrameworkCore", "Microsoft.EntityFrameworkCore.Relational");
 
         var generated = run.GeneratedSource("__RaskGatedMembers");
 
@@ -1584,20 +1584,20 @@ public class OperationGeneratorTests
         GeneratorHarness.Run(
             source,
             [new OperationGenerator()],
-            "Rask.Data", "Rask.Wire", "Rask.Cqrs", "Microsoft.EntityFrameworkCore", "Microsoft.EntityFrameworkCore.Relational");
+            "Rask.Data", "Rask.Wire", "Rask.Core", "Microsoft.EntityFrameworkCore", "Microsoft.EntityFrameworkCore.Relational");
 
     // With the generated writes beside the entries, as an app builds: Find, Save, Update and Delete.
     private static GeneratorRun RunWithWrites(string source) =>
         GeneratorHarness.Run(
             source,
             [new OperationGenerator(), new ModelInputGenerator()],
-            "Rask.Data", "Rask.Wire", "Rask.Cqrs", "Microsoft.EntityFrameworkCore", "Microsoft.EntityFrameworkCore.Relational");
+            "Rask.Data", "Rask.Wire", "Rask.Core", "Microsoft.EntityFrameworkCore", "Microsoft.EntityFrameworkCore.Relational");
 
     private static GeneratorRun RunWithForms(string source) =>
         GeneratorHarness.Run(
             source,
             [new OperationGenerator(), new ValueObjectFactoryGenerator(), new SecretValueGenerator()],
-            "Rask.Data", "Rask.Wire", "Rask.Cqrs", "Rask.Core", "Microsoft.EntityFrameworkCore", "Microsoft.EntityFrameworkCore.Relational");
+            "Rask.Data", "Rask.Wire", "Rask.Core", "Microsoft.EntityFrameworkCore", "Microsoft.EntityFrameworkCore.Relational");
 
     // A partial, versioned Tag around the members given.
     [Fact]

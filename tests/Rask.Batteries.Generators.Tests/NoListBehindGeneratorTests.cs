@@ -25,7 +25,7 @@ public class NoListBehindGeneratorTests
             """,
             new ModelRegistryGenerator(),
             "Rask.Data",
-            "Rask.Cqrs",
+            "Rask.Core",
             "Microsoft.EntityFrameworkCore");
 
     [Fact]

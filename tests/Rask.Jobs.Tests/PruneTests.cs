@@ -353,7 +353,7 @@ public sealed class PruneTests : IDisposable
         var services = new ServiceCollection();
         services.AddSingleton<IConfiguration>(new ConfigurationBuilder().AddInMemoryCollection(configuration ?? []).Build());
         services.AddLogging();
-        services.AddRaskCqrs();
+        services.AddRaskEvents();
         services.AddRaskData<TContext>();
         services.AddDbContextFactory<TContext>(o => o.UseSqlite(_db.ConnectionString));
         services.AddRaskJobs<TContext>(configure);

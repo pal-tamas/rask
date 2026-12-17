@@ -72,10 +72,10 @@ public sealed partial class GuidesTests : ComponentTest
         // /docs/guides/cqrs it pointed at /docs/tests/…, which does not exist. And a "../" link kept only its
         // file NAME, so a benchmark's own README became the repository's README.
         var html = Markdown
-            .Source("[tests](../tests/Rask.Cqrs.Tests) and [baselines](../tests/Rask.Benchmarks.Sqlite/Baselines/README.md)")
+            .Source("[tests](../tests/Rask.Tests) and [baselines](../tests/Rask.Benchmarks.Sqlite/Baselines/README.md)")
             .ToHtml();
 
-        Assert.Contains("href=\"https://github.com/pal-tamas/rask/blob/main/tests/Rask.Cqrs.Tests\"", html);
+        Assert.Contains("href=\"https://github.com/pal-tamas/rask/blob/main/tests/Rask.Tests\"", html);
         Assert.Contains(
             "href=\"https://github.com/pal-tamas/rask/blob/main/tests/Rask.Benchmarks.Sqlite/Baselines/README.md\"",
             html);

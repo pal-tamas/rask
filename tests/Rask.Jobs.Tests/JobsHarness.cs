@@ -157,7 +157,7 @@ public sealed class JobsHarness : IAsyncDisposable
     ///     the test keeps itself; null gives this harness a database of its own, in memory.
     /// </param>
     /// <param name="services">Extra registrations for the container.</param>
-    /// <param name="dispatcher">Whether the container has Rask.Cqrs' dispatcher; a job runs without it.</param>
+    /// <param name="dispatcher">Whether the container has Rask's events (AddRaskEvents); a job runs without them.</param>
     public JobsHarness(
         Action<JobsOptions>? configure = null, DateTimeOffset? start = null, string? connectionString = null,
         Action<IServiceCollection>? services = null, bool dispatcher = true)
@@ -189,7 +189,7 @@ public sealed class JobsHarness : IAsyncDisposable
         services.AddSingleton<TimeProvider>(Clock); // registered first so AddRaskJobs' TryAddSingleton keeps it
         if (dispatcher)
         {
-            services.AddRaskCqrs();
+            services.AddRaskEvents();
         }
 
         services.AddRaskJobs<JobsDbContext>(o =>
@@ -355,7 +355,7 @@ internal sealed class CapturingLoggerProvider(System.Collections.Concurrent.Conc
     }
 }
 
-/// <summary>Counts the queries read through the jobs' contexts, and fails the ones a test names.</summary>
+/// <summary>Counts the queries read through the jobs' contexts, and fails or holds the ones a test names.</summary>
 public sealed class CommandCounter : Microsoft.EntityFrameworkCore.Diagnostics.DbCommandInterceptor
 {
     private int _reads;
@@ -366,7 +366,13 @@ public sealed class CommandCounter : Microsoft.EntityFrameworkCore.Diagnostics.D
     /// <summary>A query this says yes to fails, as a database that is briefly away fails it.</summary>
     public Func<string, bool>? Fail { get; set; }
 
-    public override ValueTask<Microsoft.EntityFrameworkCore.Diagnostics.InterceptionResult<System.Data.Common.DbDataReader>> ReaderExecutingAsync(
+    /// <summary>
+    ///     A query this hands a task for waits for that task before it reaches the database: the test's lever on the moment
+    ///     between a write being asked for and its landing. Null, or a null task, holds nothing.
+    /// </summary>
+    public Func<string, Task?>? Hold { get; set; }
+
+    public override async ValueTask<Microsoft.EntityFrameworkCore.Diagnostics.InterceptionResult<System.Data.Common.DbDataReader>> ReaderExecutingAsync(
         System.Data.Common.DbCommand command,
         Microsoft.EntityFrameworkCore.Diagnostics.CommandEventData eventData,
         Microsoft.EntityFrameworkCore.Diagnostics.InterceptionResult<System.Data.Common.DbDataReader> result,
@@ -379,6 +385,11 @@ public sealed class CommandCounter : Microsoft.EntityFrameworkCore.Diagnostics.D
             throw new InvalidOperationException("The database is away (a test said so).");
         }
 
-        return base.ReaderExecutingAsync(command, eventData, result, cancellationToken);
+        if (Hold?.Invoke(command.CommandText) is { } held)
+        {
+            await held.ConfigureAwait(false);
+        }
+
+        return await base.ReaderExecutingAsync(command, eventData, result, cancellationToken).ConfigureAwait(false);
     }
 }

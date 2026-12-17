@@ -5,7 +5,6 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Rask.Core;
-using Rask.Cqrs;
 using Rask.Data;
 using Rask.Tests.Shared;
 
@@ -179,7 +178,7 @@ public sealed class LiveEventCommitTests : IDisposable
                     await Db.Transaction(async () =>
                     {
                         await Mooring.Named(name).Save();
-                        await Dispatcher.Publish(new QuayNotice(name));
+                        await Events.Publish(new QuayNotice(name));
                         await Task.Delay(300);
                         heard = log.Heard.Count(static h => h.StartsWith("notice", StringComparison.Ordinal));
                         if (fail == true)

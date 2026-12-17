@@ -42,6 +42,35 @@ them until tagged releases begin.
   for every outlet). A lone `Ui.Toast` lays them out one above the other, 12px apart as Flux's expanded group does,
   the newest nearest the corner; one alone is Flux's lone toast, unchanged. `Ui.ToastGroup[Ui.Toast]` is still
   Flux's deck. Escape still takes down every toast of a lone `Ui.Toast`.
+- **BREAKING: Rask.Cqrs is retired; events and the `[OffThread]` contract are Rask's own** (Rask.Core, Rask.Wire,
+  Rask.Outbox, Rask.Jobs, Rask.Data, Rask.Server, Rask.Wasm, Rask.Batteries.Generators, Rask.Generators.CodeFixes; the
+  fourth step of retiring Rask.Cqrs). The package is gone — drop its `PackageReference`; every type is in namespace `Rask`
+  in the `Rask` package (Rask.Core), which also ships the batteries generator now. Renamed: `Dispatcher` → `Events` (one
+  static class with `Events.Fake()`, `Events.Deliver()`), `IDispatcher` → `IEvents`, `CqrsRegistry` → `EventRegistry`,
+  `CqrsOptions` → `EventOptions`, `AddRaskCqrs` → `AddRaskEvents` (`CqrsServiceCollectionExtensions` →
+  `RaskEventsServiceCollectionExtensions`). The configuration section `Rask:Cqrs` is `Rask:Events`; a key left under
+  `Rask:Cqrs` refuses to start the app, naming where it goes. `DurableEvent` moved to `Rask.Outbox`.
+  `RemoteContract`, `RemoteContractRegistry`, `RemoteDispatchException` and the `Remote*` delegates are in `Rask`. A
+  browser app's `c.Cqrs.Off()` is gone: events are always on. The MSBuild switch `RaskCqrsCodec` is `RaskOffThreadCodec`.
+  RASK349 names the new name for each old one (and for `using Rask.Cqrs;`, `Rask.Cqrs.IEvent` and `c.Cqrs`), and the
+  renamed-API quick-fix answers the compiler's CS0103/CS0246/CS1061/CS0234 there — Fix all migrates a project.
+  ```csharp
+  // Before
+  using Rask.Cqrs;
+  if (Dispatcher.IsOn) await Dispatcher.Publish(new LoadMoved(id));
+  public sealed class Board(IDispatcher events) { … }
+  builder.Services.AddRaskCqrs(o => o.EventPublishStrategy = EventPublishStrategy.WhenAll);
+  Rask.Cqrs.DurableEvent.Current                         // "Rask": { "Cqrs": { "EventPublishStrategy": "WhenAll" } }
+
+  // After
+  if (Events.IsOn) await Events.Publish(new LoadMoved(id));
+  public sealed class Board(IEvents events) { … }
+  builder.Services.AddRaskEvents(o => o.EventPublishStrategy = EventPublishStrategy.WhenAll);
+  Rask.Outbox.DurableEvent.Current                       // "Rask": { "Events": { "EventPublishStrategy": "WhenAll" } }
+  ```
+- **BREAKING (wire shape): `WorkReported.At` is a `Timestamp`**, not a bare `DateTime` (Rask.Jobs): the moment a watched job
+  was so, held as Rask's own moments are. A handler reads `e.At.Utc` and shows it with `Format.Moment(e.At)`; `e.At` compared
+  to a `DateTime` becomes `e.At.Utc.UtcDateTime`.
 - **BREAKING: DataAnnotations validation and FluentValidation are gone — rules live in value objects, `Rules()` and
   `Saving()`** (every package; owner, 2026-12-10, V1–V11). The `Rask.Validation.FluentValidation` package and its
   `FluentValidation` dependency are deleted: no `AbstractValidator<T>` discovery, no in-type `static Rules`, no facets read
@@ -270,6 +299,18 @@ them until tagged releases begin.
 - **Rask.Ui's editor engine follows upstream: the tree re-resolved.** `ui-editor.js` grows by 235 bytes (455329 -> 455564), within the 2048 bytes the owner lets it grow unattended (`maxGrowthBytes`, `scripts/upstream/followers.json`).
 
 ### Added
+- **A refusal in one line: `Conflict.When` and `UnprocessableContent.When`, with RASK373 and its quick-fix** (Rask.Core,
+  Rask.Batteries.Generators, Rask.Generators.CodeFixes). `Conflict.When(closed, Texts.Closed);` refuses the request as a
+  whole while the condition holds (409, the form's own message, a toast) and lets the step go on otherwise;
+  `UnprocessableContent.When(lastDay < firstDay, () => lastDay, Texts.EndsBeforeStart);` refuses it under the field the
+  lambda names (422 with `errors` under `LastDay`, the message under that input), named as `Problem.At` names one. Both are
+  `[DoesNotReturnIf(true)]`, so a null check narrows after the call; a blank sentence is an `ArgumentException`. RASK373
+  (Info; a warning under `<RaskStrict>`) points at `if (cond) throw new X();` over a sealed `Conflict` whose only member is
+  `Sentence => S`, or a parameterless `UnprocessableContent([new FieldFailure(S, [F])])` saying the same `S`, and its
+  quick-fix writes the call and deletes `X` once nothing uses it — its file too when nothing else is left, and a `using`
+  of a namespace it leaves empty; Fix all works over a document, a project or the solution. A class caught or asserted by
+  its type (`catch (X)`, `Assert.Throws<X>`) is not rewritten ([domain.md](docs/domain.md#refusing-in-one-line-conflictwhen-and-unprocessablecontentwhen),
+  [RASK373](docs/diagnostics.md#rask373)).
 - **`rask db restore --remote [--at <time>]` on PostgreSQL** (Rask.Cli). It restores from the box's own backups: the
   newest base backup that ended before the moment, replayed through the archived WAL. The WAL written so far is closed
   and archived first, so the moment just past is in it. The replay runs in a throwaway container of the server's own
@@ -579,6 +620,21 @@ them until tagged releases begin.
   `LiveSessionStore.ScheduleRemoval` published the removal's token source before reading its token, so a hello in
   between (`Get` → `CancelPendingRemoval`) disposed it and the read threw `ObjectDisposedException` after the page was
   written. The token is read before the source is published.
+- **A service worker the browser ends mid-answer no longer kills the WASM boot** (Rask.Wasm; 2026-12-17). The default
+  worker served the runtime's files from its cache as a body that streamed out through the worker, and a browser may
+  end a worker at any moment. When it ended one right after it answered, the page's import of `dotnet.runtime.js` failed
+  with `net::ERR_ABORTED`. Nothing retries an import, so the page never booted (CI run 49980611037). Every answer now
+  leaves the worker as a Blob the browser holds, which the worker's end cannot cut. An opaque, redirected or bodiless
+  answer passes through as before.
+- **A prerendered page whose boot fails says so** (Rask.Wasm; 2026-12-17). The page has no splash, so main.js showed
+  nothing and the page sat readable but dead. The failure is now told in a bar over the bottom of the page
+  (`.rask-boot-bar`, `role="alert"`, `data-rask-boot-error`), leaving the content readable.
+- **A `<details>` folded on a prerendered page stays folded when WebAssembly takes the page over** (Rask.Wasm,
+  Rask.Core; 2026-12-16). A native `<details>` (a sidebar group, `Ui.SidebarGroup.Expandable`) folds before any script
+  runs. The first frame is the same render the prerender wrote, so its morph wrote `open` back over a group the reader
+  had just shut. main.js now notes each fold made before the first frame, with the `open` the page was served with. The
+  morph leaves that fold alone unless the render says otherwise. The site's WASM journey failed on this whenever its
+  sidebar click beat the boot.
 - **Each SQL Server's rehearsal snapshots keep apart** (Rask.Cli). `rehearse.sh` kept them in
   `/var/tmp/<db>-rehearsal/<copy>`, whatever the server, so two SQL Server containers on one host with a copy of the same
   name read each other's "before" and deleted each other's snapshots. The directory is now `<server>-<copy>`, as

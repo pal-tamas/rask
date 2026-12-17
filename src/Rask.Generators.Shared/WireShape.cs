@@ -595,7 +595,7 @@ internal static class WireShape
 
     // The file type a MESSAGE declares is Rask.Core's IRaskFile - the same one a file input hands a
     // component, on every host. Matched by name because a generator reads symbols: recognising it here
-    // costs Rask.Cqrs no reference to Rask.Core, and keeps the mediator standalone.
+    // costs the wire no reference to Rask.Core, and keeps it standalone.
     //
     // RemoteFile is not part of this. It is the wire-side carrier the transports pass around, and the
     // conversion between the two is emitted into the consumer's own compilation, which sees both.

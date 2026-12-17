@@ -95,7 +95,7 @@ public sealed class HeldChildRelationshipReadTests : IAsyncLifetime
     {
         var connection = _sqlite.ConnectionString;
         var services = new ServiceCollection();
-        services.AddRaskCqrs();
+        services.AddRaskEvents();
         services.AddRaskData<RefundContext>();
         services.AddDbContextFactory<RefundContext>((sp, o) => o
             .UseSqlite(connection)

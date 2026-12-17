@@ -67,7 +67,7 @@ public class HasOneNavigationTests
 
     private static GeneratorRun Run(string source) =>
         GeneratorHarness.Run(
-            source, new ReadModelGenerator(), "Rask.Data", "Rask.Cqrs", "Microsoft.EntityFrameworkCore");
+            source, new ReadModelGenerator(), "Rask.Data", "Rask.Core", "Microsoft.EntityFrameworkCore");
 
     private static string MessageOf(GeneratorRun run) =>
         Assert.Single(run.Diagnostics, d => d.Id == "RASK302").GetMessage(CultureInfo.InvariantCulture);

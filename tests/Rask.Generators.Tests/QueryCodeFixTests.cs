@@ -43,7 +43,7 @@ public class QueryCodeFixTests
             using System.Threading;
             using System.Threading.Tasks;
             using Rask.Core;
-            using Rask.Cqrs;
+            using Rask;
             using Rask.Data;
 
             public sealed partial class Driver : Aggregate<int>, IVersioned
@@ -107,19 +107,19 @@ public class QueryCodeFixTests
     private static string Source(string component) => Surface.Replace("COMPONENT", component, StringComparison.Ordinal);
 
     private static Task<string> Fix(CodeFixProvider provider, string id, string component) =>
-        CodeFixHarness.ApplyAnalyzerFixAsync(new QueryAnalyzer(), provider, id, Source(component), "Rask.Data", "Rask.Cqrs");
+        CodeFixHarness.ApplyAnalyzerFixAsync(new QueryAnalyzer(), provider, id, Source(component), "Rask.Data");
 
     private static Task<string> FixAll(CodeFixProvider provider, string id, string component) =>
-        CodeFixHarness.ApplyAnalyzerFixAllAsync(new QueryAnalyzer(), provider, id, Source(component), "Rask.Data", "Rask.Cqrs");
+        CodeFixHarness.ApplyAnalyzerFixAllAsync(new QueryAnalyzer(), provider, id, Source(component), "Rask.Data");
 
     private static Task<bool> Offered(CodeFixProvider provider, string id, string component) =>
-        CodeFixHarness.IsAnalyzerFixOfferedAsync(new QueryAnalyzer(), provider, id, Source(component), "Rask.Data", "Rask.Cqrs");
+        CodeFixHarness.IsAnalyzerFixOfferedAsync(new QueryAnalyzer(), provider, id, Source(component), "Rask.Data");
 
     private static Task<bool> OfferedWith(CodeFixProvider provider, string id, string component, params (string Key, string? Value)[] properties) =>
         CodeFixHarness.IsAnalyzerFixOfferedWithAsync(
             new QueryAnalyzer(), provider, id, Source(component),
             properties.Where(p => !string.Equals(p.Value, Missing, StringComparison.Ordinal)).ToImmutableDictionary(p => p.Key, p => p.Value, StringComparer.Ordinal),
-            "Rask.Data", "Rask.Cqrs");
+            "Rask.Data");
 
     [Fact]
     public async Task The_RASK260_fix_extracts_the_read_into_a_query()

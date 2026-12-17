@@ -22,7 +22,7 @@ public class LifecycleEventGeneratorTests
             source,
             [new LifecycleEventGenerator(), new ModelInputGenerator(), new ModelRegistryGenerator(), new ReadModelGenerator()],
             "Rask.Data",
-            "Rask.Cqrs",
+            "Rask.Core",
             "Microsoft.EntityFrameworkCore");
 
     [Fact]

@@ -4,7 +4,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 using Rask.Batteries;
-using Rask.Cqrs;
 using Rask.Data;
 using Rask.Hosting.Shared;
 

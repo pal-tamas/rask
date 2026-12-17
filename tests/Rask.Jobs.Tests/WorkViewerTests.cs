@@ -1,3 +1,4 @@
+using Rask.Values;
 
 namespace Rask.Jobs.Tests;
 
@@ -9,7 +10,7 @@ public sealed class WorkViewerTests
     private static readonly Guid Bob = Guid.Parse("2a0f6a51-5a3c-4b0e-9b8e-6f6b8c1d2e3f");
     private static readonly Guid Acme = Guid.Parse("1b2c3d4e-0000-4000-8000-00000000a0a0");
     private static readonly Guid Globex = Guid.Parse("1b2c3d4e-0000-4000-8000-00000000b0b0");
-    private static readonly DateTime At = new(2026, 11, 18, 9, 30, 0, DateTimeKind.Utc);
+    private static readonly Timestamp At = Timestamp.At(new DateTimeOffset(2026, 11, 18, 9, 30, 0, TimeSpan.Zero));
 
     [Theory]
     [InlineData("alice's own, unshared", true)]

@@ -32,7 +32,7 @@ public class ConstructorBuiltHolderTests
 
     private static List<Diagnostic> Rask103(string source) =>
         [.. GeneratorHarness.Run(
-                Usings + source, new ModelRegistryGenerator(), "Rask.Data", "Rask.Cqrs", "Microsoft.EntityFrameworkCore")
+                Usings + source, new ModelRegistryGenerator(), "Rask.Data", "Rask.Core", "Microsoft.EntityFrameworkCore")
             .Diagnostics.Where(d => d.Id == "RASK103")];
 
     [Fact]

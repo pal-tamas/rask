@@ -20,7 +20,7 @@ public sealed class BulkInsertFastPathTests : IDisposable
         var services = new ServiceCollection();
         services.AddSingleton<TimeProvider>(_clock);
         services.AddSingleton(_recorder);
-        services.AddRaskCqrs();
+        services.AddRaskEvents();
         services.AddRaskData();
         services.AddDbContextFactory<TestDbContext>((sp, o) => o
             .UseSqlite(_sqlite.ConnectionString)

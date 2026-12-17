@@ -434,7 +434,7 @@ public abstract class JobStopProviderTests<TContext, TBefore> : IAsyncLifetime
         services.AddLogging(b => b.AddProvider(new JobStopLogs(Stage.Logs)));
         services.AddSingleton(Stage);
         services.AddSingleton<TimeProvider>(_clock); // first, so AddRaskJobs keeps it
-        services.AddRaskCqrs();
+        services.AddRaskEvents();
         services.AddRaskJobs<TContext>(o =>
         {
             o.PollInterval = TimeSpan.FromMilliseconds(50);

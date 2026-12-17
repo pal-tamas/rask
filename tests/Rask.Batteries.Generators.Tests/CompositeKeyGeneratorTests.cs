@@ -68,7 +68,7 @@ public class CompositeKeyGeneratorTests
             source,
             [new CompositeKeyGenerator(), new ModelInputGenerator(), new ModelRegistryGenerator(), new ReadModelGenerator()],
             "Rask.Data",
-            "Rask.Cqrs",
+            "Rask.Core",
             "Microsoft.EntityFrameworkCore");
 
     private static IEnumerable<string> Rask106(GeneratorRun run) =>

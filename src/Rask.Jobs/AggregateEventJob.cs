@@ -1,5 +1,4 @@
 using System.Text.Json;
-using Rask.Cqrs;
 
 namespace Rask.Jobs;
 
@@ -26,7 +25,7 @@ internal sealed record AggregateEventJob(string Handler, string Event, string Pa
     public static AggregateEventJob For(string handler, IEvent e)
     {
         var type = e.GetType();
-        return new AggregateEventJob(handler, CqrsRegistry.NameOf(type), JsonSerializer.Serialize(e, type, Json));
+        return new AggregateEventJob(handler, EventRegistry.NameOf(type), JsonSerializer.Serialize(e, type, Json));
     }
 
     /// <summary>Makes the job known: its rows read back, and it runs. Once per process.</summary>
@@ -43,7 +42,7 @@ internal sealed record AggregateEventJob(string Handler, string Event, string Pa
 
     private async Task Run(IServiceProvider provider, CancellationToken cancellationToken)
     {
-        var type = CqrsRegistry.FindDurableEvent(Event)
+        var type = EventRegistry.FindDurableEvent(Event)
             ?? throw new InvalidOperationException(
                 $"No durable handler takes the event type '{Event}' any more: it was renamed or deleted after this job was enqueued.");
         var e = JsonSerializer.Deserialize(Payload, type, Json) as IEvent

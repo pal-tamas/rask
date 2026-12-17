@@ -65,7 +65,7 @@ public sealed record Announced(Guid Id) : IEvent;
 /// <summary>Publishes through the static facade, with nothing injected.</summary>
 public sealed class AnnouncePacked : IDurableHandler<Packed>
 {
-    public Task Handle(Packed e) => Dispatcher.Publish(new Announced(e.Id));
+    public Task Handle(Packed e) => Events.Publish(new Announced(e.Id));
 }
 
 /// <summary>Records who the handler ran for, as <c>CurrentUser.Id</c> sees it.</summary>
@@ -190,7 +190,7 @@ public sealed class DurableHandlerTests : IDisposable
     {
         var provider = Build(Outbox);
 
-        await provider.GetRequiredService<IDispatcher>().Publish(new Shipped(Guid.NewGuid()), TestContext.Current.CancellationToken);
+        await provider.GetRequiredService<IEvents>().Publish(new Shipped(Guid.NewGuid()), TestContext.Current.CancellationToken);
 
         Assert.Equal(["dashboard"], _log.Ran);
         Assert.Equal(2, (await Rows(provider)).Count);
@@ -252,7 +252,7 @@ public sealed class DurableHandlerTests : IDisposable
     {
         var services = new ServiceCollection();
         services.AddLogging();
-        services.AddRaskCqrs();
+        services.AddRaskEvents();
         services.AddRaskOutbox<NoOutboxTableContext>();
         services.AddDbContextFactory<NoOutboxTableContext>(o => o.UseSqlite("Data Source=:memory:"));
         await using var provider = services.BuildServiceProvider();
@@ -267,7 +267,7 @@ public sealed class DurableHandlerTests : IDisposable
     private static void Outbox(IServiceCollection services) => services.AddRaskOutbox<OutboxDbContext>();
 
     private static string Name<THandler>() =>
-        $"{CqrsRegistry.NameOf(typeof(THandler))}:{CqrsRegistry.NameOf(typeof(Shipped))}";
+        $"{EventRegistry.NameOf(typeof(THandler))}:{EventRegistry.NameOf(typeof(Shipped))}";
 
     private ServiceProvider Build(Action<IServiceCollection> register)
     {
@@ -277,7 +277,7 @@ public sealed class DurableHandlerTests : IDisposable
         var services = new ServiceCollection();
         services.AddLogging();
         services.AddSingleton(_log);
-        services.AddRaskCqrs();
+        services.AddRaskEvents();
         register(services);
         services.AddDbContextFactory<OutboxDbContext>((sp, o) => o
             .UseSqlite(database.ConnectionString)

@@ -9,7 +9,7 @@ namespace Rask.Batteries.Generators.Analyzers;
 /// </summary>
 /// <remarks>
 ///     Resolved by metadata name, so a compilation that does not reference Rask.Data gets no symbol and the
-///     analyzers register nothing — the batteries assembly reaches every Rask.Cqrs consumer, most of which
+///     analyzers register nothing — the batteries assembly reaches every app through the Rask package, most of which
 ///     have no entities at all.
 /// </remarks>
 internal sealed class ModelTypes

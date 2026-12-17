@@ -20,7 +20,7 @@ public sealed class BulkInsertTests : IDisposable
         var services = new ServiceCollection();
         services.AddSingleton<TimeProvider>(_clock);
         services.AddSingleton(_recorder);
-        services.AddRaskCqrs();
+        services.AddRaskEvents();
         services.AddRaskData();
         services.AddDbContextFactory<TestDbContext>((sp, o) => o
             .UseSqlite(_sqlite.ConnectionString)
@@ -212,7 +212,7 @@ public sealed class BulkInsertTests : IDisposable
         var failOnce = new FailTheSecondBatchOnce();
         var services = new ServiceCollection();
         services.AddSingleton(_recorder);
-        services.AddRaskCqrs();
+        services.AddRaskEvents();
         services.AddRaskData();
         services.AddDbContextFactory<TestDbContext>((sp, o) => o
             .UseSqlite(_sqlite.ConnectionString, s => s.ExecutionStrategy(d => new RetryOnTimeout(d)))

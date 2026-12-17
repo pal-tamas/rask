@@ -97,6 +97,26 @@ public sealed class BootFailureReportingTests
     }
 
     /// <summary>
+    ///     A prerendered page has no splash: its content is on screen, readable, and dead until the runtime is up.
+    ///     A boot that failed there used to say nothing at all — the check for a connected splash returned before
+    ///     anything was shown — so a visitor got a page that ignored every click, and the browser journey waited out
+    ///     its whole timeout on a selector (CI run 49980611037). The failure now goes in a bar over the page.
+    /// </summary>
+    [Fact]
+    public void A_prerendered_page_whose_runtime_will_not_load_says_so_over_the_page()
+    {
+        var result = RunFixture("prerendered-runtime-fails");
+
+        Assert.True(result.GetProperty("bootErrorAttributeSet").GetBoolean(),
+            "The boot failed on a prerendered page and nothing on the page said so.");
+        Assert.Equal("rask-boot-bar", result.GetProperty("surfaceClass").GetString());
+        Assert.Equal("alert", result.GetProperty("surfaceRole").GetString());
+        Assert.Contains("runtime could not be loaded", result.GetProperty("summary").GetString(),
+            StringComparison.Ordinal);
+        Assert.True(result.GetProperty("styleInjected").GetBoolean());
+    }
+
+    /// <summary>
     ///     The handlers have to be installed before the first <c>await</c>, or a failure inside
     ///     <c>dotnet.create()</c> — the step most likely to fail — would escape the very net meant to catch
     ///     it. Asserted on the success path so it cannot be satisfied by the failure path alone.

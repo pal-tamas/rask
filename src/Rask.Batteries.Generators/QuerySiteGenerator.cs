@@ -257,8 +257,8 @@ public sealed partial class QuerySiteGenerator : IIncrementalGenerator
 
         if (heard.Count > 0)
         {
-            s.Append("        global::Rask.Cqrs.CqrsRegistry.ReplaceListeners(typeof(").Append(holder).AppendLine("),");
-            s.AppendLine("            new (global::System.Type, global::System.Type, global::System.Func<object, global::Rask.Cqrs.IEvent, global::System.Threading.Tasks.Task>)[]");
+            s.Append("        global::Rask.EventRegistry.ReplaceListeners(typeof(").Append(holder).AppendLine("),");
+            s.AppendLine("            new (global::System.Type, global::System.Type, global::System.Func<object, global::Rask.IEvent, global::System.Threading.Tasks.Task>)[]");
             s.AppendLine("            {");
             foreach (var e in heard)
             {

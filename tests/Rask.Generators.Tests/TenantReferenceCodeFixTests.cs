@@ -7,7 +7,7 @@ namespace Rask.Generators.Tests;
 public class TenantReferenceCodeFixTests
 {
     private static readonly string[] Assemblies =
-        ["Rask.Data", "Rask.Cqrs", "Rask.Wire", "Microsoft.EntityFrameworkCore", "Microsoft.EntityFrameworkCore.Relational"];
+        ["Rask.Data", "Rask.Wire", "Microsoft.EntityFrameworkCore", "Microsoft.EntityFrameworkCore.Relational"];
 
     [Fact]
     public async Task The_RASK238_fix_adds_IBelongsTo_of_the_referenced_aggregates_tenant()

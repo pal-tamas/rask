@@ -30,7 +30,6 @@
 
   <ItemGroup>
     <Using Include="Xunit"/>
-    <Using Include="Rask.Cqrs"/>
     <Using Include="Rask.Jobs"/>
   </ItemGroup>
 

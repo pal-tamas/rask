@@ -1,4 +1,3 @@
-using Rask.Cqrs;
 using Rask.Dashboard.Panels;
 using Rask.Outbox;
 using Rask.Values;
@@ -7,7 +6,7 @@ namespace Rask.Dashboard.Tests;
 
 public sealed record CatalogueTicked(int Id) : IEvent;
 
-/// <summary>What hears the ticks: registered here as the build registers an On(E) (this project runs no Rask.Cqrs generator).</summary>
+/// <summary>What hears the ticks: registered here as the build registers an On(E) (this project runs no batteries generator).</summary>
 public static class CatalogueTicks;
 
 /// <summary>The Events tab: every handler the build registered, and each durable one's backlog in the outbox.</summary>
@@ -16,10 +15,10 @@ public sealed class EventsPageTests
     [Fact]
     public async Task The_catalogue_lists_each_handler_with_how_it_runs_and_its_waiting_rows()
     {
-        CqrsRegistry.ReplaceDurableHandlers(typeof(CatalogueTicks), [(typeof(CatalogueTicked), typeof(CatalogueTicks), static (_, _, _) => Task.CompletedTask)]);
-        CqrsRegistry.ReplaceImmediateHandlers(typeof(CatalogueTicks), [(typeof(CatalogueTicked), typeof(CatalogueTicks), static (_, _, _) => Task.CompletedTask)]);
+        EventRegistry.ReplaceDurableHandlers(typeof(CatalogueTicks), [(typeof(CatalogueTicked), typeof(CatalogueTicks), static (_, _, _) => Task.CompletedTask)]);
+        EventRegistry.ReplaceImmediateHandlers(typeof(CatalogueTicks), [(typeof(CatalogueTicked), typeof(CatalogueTicks), static (_, _, _) => Task.CompletedTask)]);
         await using var h = new DashboardHarness(Batteries.Outbox);
-        var stored = $"{CqrsRegistry.NameOf(typeof(CatalogueTicks))}:{CqrsRegistry.NameOf(typeof(CatalogueTicked))}";
+        var stored = $"{EventRegistry.NameOf(typeof(CatalogueTicks))}:{EventRegistry.NameOf(typeof(CatalogueTicked))}";
         await using (var db = h.NewContext())
         {
             db.Set<OutboxMessage>().Add(OutboxMessage.For("x", "{}", stored, Timestamp.At(h.Clock.GetUtcNow().AddMinutes(-5))));

@@ -30,7 +30,6 @@
 
   <ItemGroup>
     <Using Include="Xunit"/>
-    <Using Include="Rask.Cqrs"/>
     <Using Include="Rask.Data"/>
     <Using Include="Rask.Values"/>
     <Using Include="Rask.Values.Range" Alias="Range"/>

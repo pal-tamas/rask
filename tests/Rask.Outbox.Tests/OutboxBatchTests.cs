@@ -60,7 +60,7 @@ public sealed class OutboxBatchTests : IDisposable
         services.AddSingleton(_gate);
         services.AddScoped<ScopeProbe>();
         services.AddSingleton<TimeProvider>(_clock); // first, so AddRaskOutbox's TryAddSingleton keeps it
-        services.AddRaskCqrs();
+        services.AddRaskEvents();
         services.AddRaskData();
         services.AddRaskOutbox<OutboxDbContext>(o =>
         {

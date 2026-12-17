@@ -11,7 +11,6 @@ using Rask.Core;
 using Rask.Core.Authentication;
 using Rask.Core.Live;
 using Rask.Core.Routing;
-using Rask.Cqrs;
 using Rask.Data;
 using Rask.Server.Tests.Infrastructure;
 using Rask.Tests.Shared;

@@ -21,7 +21,7 @@ public class HandWrittenKeyCodeFixTests
 
     private static Task<string> Fix(string source) =>
         CodeFixHarness.ApplyAnalyzerFixAsync(
-            new HandWrittenKeyAnalyzer(), new HandWrittenKeyCodeFixProvider(), "RASK239", source, "Rask.Data", "Rask.Cqrs", "Rask.Wire");
+            new HandWrittenKeyAnalyzer(), new HandWrittenKeyCodeFixProvider(), "RASK239", source, "Rask.Data", "Rask.Wire");
 
     [Theory]
     [InlineData("public static Order Place(string r) => new() { Id = new OrderId(Uuid.Create()), Reference = r };", "new() { Reference = r }")]
@@ -47,7 +47,7 @@ public class HandWrittenKeyCodeFixTests
             """);
 
         var fixed_ = await CodeFixHarness.ApplyAnalyzerFixAllAsync(
-            new HandWrittenKeyAnalyzer(), new HandWrittenKeyCodeFixProvider(), "RASK239", source, "Rask.Data", "Rask.Cqrs", "Rask.Wire");
+            new HandWrittenKeyAnalyzer(), new HandWrittenKeyCodeFixProvider(), "RASK239", source, "Rask.Data", "Rask.Wire");
 
         Assert.DoesNotContain("Id = ", fixed_, StringComparison.Ordinal);
         Assert.Contains("Reference = r", fixed_, StringComparison.Ordinal);

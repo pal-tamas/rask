@@ -204,6 +204,6 @@ public class AuthorizeGeneratorTests
         GeneratorHarness.Run(
             source,
             [new OperationGenerator()],
-            "Rask.Data", "Rask.Wire", "Rask.Cqrs", "Microsoft.EntityFrameworkCore", "Microsoft.EntityFrameworkCore.Relational",
+            "Rask.Data", "Rask.Wire", "Rask.Core", "Microsoft.EntityFrameworkCore", "Microsoft.EntityFrameworkCore.Relational",
             "Microsoft.AspNetCore.Authorization");
 }

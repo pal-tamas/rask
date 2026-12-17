@@ -17,7 +17,7 @@ namespace Rask.Server.Tests.App;
 ///     the socket — scoped to the live session, and a registration the app writes itself wins.
 /// </summary>
 /// <remarks>
-///     <see cref="RaskTestHost" /> is a hand-wired host with no <c>AddRaskCqrs</c>, so these run with the CQRS battery
+///     <see cref="RaskTestHost" /> is a hand-wired host with no <c>AddRaskEvents</c>, so these run with the CQRS battery
 ///     off too: the registration rides on Rask.Core alone.
 /// </remarks>
 public sealed class AppServicesTests

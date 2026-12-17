@@ -702,9 +702,9 @@ override Rask.Jobs.WorkReported.GetHashCode() -> int
 override Rask.Jobs.WorkReported.ToString() -> string!
 Rask.Jobs.WorkReported
 Rask.Jobs.WorkReported.<Clone>$() -> Rask.Jobs.WorkReported!
-Rask.Jobs.WorkReported.At.get -> System.DateTime
+Rask.Jobs.WorkReported.At.get -> Rask.Values.Timestamp!
 Rask.Jobs.WorkReported.At.init -> void
-Rask.Jobs.WorkReported.Deconstruct(out System.Guid Id, out string! Title, out string? Progress, out int? Done, out int? Of, out Rask.Jobs.WorkState State, out System.DateTime At) -> void
+Rask.Jobs.WorkReported.Deconstruct(out System.Guid Id, out string! Title, out string? Progress, out int? Done, out int? Of, out Rask.Jobs.WorkState State, out Rask.Values.Timestamp! At) -> void
 Rask.Jobs.WorkReported.Done.get -> int?
 Rask.Jobs.WorkReported.Done.init -> void
 Rask.Jobs.WorkReported.Equals(Rask.Jobs.WorkReported? other) -> bool
@@ -718,7 +718,7 @@ Rask.Jobs.WorkReported.State.get -> Rask.Jobs.WorkState
 Rask.Jobs.WorkReported.State.init -> void
 Rask.Jobs.WorkReported.Title.get -> string!
 Rask.Jobs.WorkReported.Title.init -> void
-Rask.Jobs.WorkReported.WorkReported(System.Guid Id, string! Title, string? Progress, int? Done, int? Of, Rask.Jobs.WorkState State, System.DateTime At) -> void
+Rask.Jobs.WorkReported.WorkReported(System.Guid Id, string! Title, string? Progress, int? Done, int? Of, Rask.Jobs.WorkState State, Rask.Values.Timestamp! At) -> void
 Rask.Jobs.WorkState
 Rask.Jobs.WorkState.Done = 1 -> Rask.Jobs.WorkState
 Rask.Jobs.WorkState.Failed = 2 -> Rask.Jobs.WorkState
@@ -744,9 +744,9 @@ Rask.Jobs.JobAttribute.Uninterruptible.set -> void
 Rask.Jobs.JobAttribute.UnlessWaiting.get -> string?
 Rask.Jobs.JobAttribute.UnlessWaiting.set -> void
 Rask.Jobs.JobRoute
-Rask.Jobs.JobRoute.JobRoute(System.Func<Rask.Cqrs.IEvent!, string!>? lane, bool tenantLane, System.Func<Rask.Cqrs.IEvent!, string!>? key, bool uninterruptible) -> void
-Rask.Jobs.JobRoute.Key.get -> System.Func<Rask.Cqrs.IEvent!, string!>?
-Rask.Jobs.JobRoute.Lane.get -> System.Func<Rask.Cqrs.IEvent!, string!>?
+Rask.Jobs.JobRoute.JobRoute(System.Func<Rask.IEvent!, string!>? lane, bool tenantLane, System.Func<Rask.IEvent!, string!>? key, bool uninterruptible) -> void
+Rask.Jobs.JobRoute.Key.get -> System.Func<Rask.IEvent!, string!>?
+Rask.Jobs.JobRoute.Lane.get -> System.Func<Rask.IEvent!, string!>?
 Rask.Jobs.JobRoute.TenantLane.get -> bool
 Rask.Jobs.JobRoute.Uninterruptible.get -> bool
 Rask.Jobs.JobRegistration

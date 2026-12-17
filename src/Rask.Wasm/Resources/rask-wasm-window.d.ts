@@ -249,6 +249,13 @@ interface Window {
     __raskPainted?: boolean;
 
     /**
+     * The `<details>` the reader folded or unfolded on a prerendered page before the first frame, each with the `open`
+     * it was served with: set by main.js, read by the morph (rask-owned.ts `keepsOpen`), dropped by rask.wasm.js once
+     * the first frame is on the page.
+     */
+    __raskFolds?: WeakMap<Element, boolean>;
+
+    /**
      * The boot-failure reporter, published before the first await so a failure inside
      * `dotnet.create()` can already reach it — and so the managed side and rask.wasm share one
      * implementation rather than each growing half of one.

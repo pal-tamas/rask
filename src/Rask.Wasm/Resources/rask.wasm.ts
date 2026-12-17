@@ -439,7 +439,14 @@ function handle(reply: RaskFrameReply | null): void {
     if (booting) {
         booting();
         booting = null;
+        // The folds the reader made on the prerendered page (main.ts) have had their frame: from here on the runtime hears
+        // every toggle itself.
+        _renderQueue.then(dropEarlyFolds, dropEarlyFolds);
     }
+}
+
+function dropEarlyFolds(): void {
+    delete window.__raskFolds;
 }
 
 // The render queue deliberately carries on after a failed frame — one bad payload must not wedge

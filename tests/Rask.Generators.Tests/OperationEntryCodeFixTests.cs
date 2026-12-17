@@ -54,7 +54,7 @@ public class OperationEntryCodeFixTests
 
     private static Task<string> Fix(string source) =>
         CodeFixHarness.ApplyAnalyzerFixAsync(
-            new UpdateThroughOperationAnalyzer(), new OperationEntryCodeFixProvider(), "RASK186", source, "Rask.Data", "Rask.Cqrs", "Rask.Wire",
+            new UpdateThroughOperationAnalyzer(), new OperationEntryCodeFixProvider(), "RASK186", source, "Rask.Data", "Rask.Wire",
             "Microsoft.EntityFrameworkCore");
 
     [Theory]

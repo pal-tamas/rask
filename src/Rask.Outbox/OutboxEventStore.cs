@@ -1,6 +1,5 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using Rask.Cqrs;
 using Rask.Values;
 
 namespace Rask.Outbox;

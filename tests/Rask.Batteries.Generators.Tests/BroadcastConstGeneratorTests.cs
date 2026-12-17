@@ -8,7 +8,7 @@ public class BroadcastConstGeneratorTests
 {
     private static GeneratorRun Run(string source) =>
         GeneratorHarness.Run(
-            source, new ModelRegistryGenerator(), "Rask.Data", "Rask.Cqrs", "Microsoft.EntityFrameworkCore");
+            source, new ModelRegistryGenerator(), "Rask.Data", "Rask.Core", "Microsoft.EntityFrameworkCore");
 
     [Fact]
     public void An_aggregate_that_names_Broadcast_is_registered_with_it()

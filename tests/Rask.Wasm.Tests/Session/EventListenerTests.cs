@@ -4,7 +4,6 @@ using System.Text.RegularExpressions;
 using Microsoft.Extensions.DependencyInjection;
 using Rask.Core;
 using Rask.Core.Live;
-using Rask.Cqrs;
 using Rask.Wasm.Tests.Infrastructure;
 
 namespace Rask.Wasm.Tests.Session;
@@ -41,7 +40,7 @@ public sealed class EventListenerTests : ResettingTestBase, IDisposable
         await session.InitialRenderAsync();
         var log = services.GetRequiredService<TabLog>();
 
-        await services.GetRequiredService<IDispatcher>().Publish(new TabNotice(1), TestContext.Current.CancellationToken);
+        await services.GetRequiredService<IEvents>().Publish(new TabNotice(1), TestContext.Current.CancellationToken);
         await WaitFor.True(() => Painted("notices=1"));
 
         Assert.Equal([1], log.Heard);
@@ -56,7 +55,7 @@ public sealed class EventListenerTests : ResettingTestBase, IDisposable
 
         var click = Click(session, html, "hold");
         await log.ClickReached.Task;
-        await services.GetRequiredService<IDispatcher>().Publish(new TabNotice(1), TestContext.Current.CancellationToken);
+        await services.GetRequiredService<IEvents>().Publish(new TabNotice(1), TestContext.Current.CancellationToken);
 
         // Publish hands the event to the page before it returns: the listener has run by now, or is queued behind the
         // click that holds the session. Then the whole of its handling is waited for, not one line of it.
@@ -75,7 +74,7 @@ public sealed class EventListenerTests : ResettingTestBase, IDisposable
         var (session, services) = NewListeningSession();
         await session.InitialRenderAsync();
         var log = services.GetRequiredService<TabLog>();
-        var dispatcher = services.GetRequiredService<IDispatcher>();
+        var dispatcher = services.GetRequiredService<IEvents>();
 
         await dispatcher.Publish(new TabNotice(1), TestContext.Current.CancellationToken);
         await WaitFor.True(() => log.Scoped.Count == 1);
@@ -96,13 +95,13 @@ public sealed class EventListenerTests : ResettingTestBase, IDisposable
         var (session, services) = NewSession<ClosingPageApp>(configure: s =>
         {
             EventScopeCatalog.Add(s);
-            s.AddRaskCqrs();
+            s.AddRaskEvents();
             s.AddSingleton<ClosingWalk>();
         });
         _sessions.Add(session);
         await session.InitialRenderAsync();
         var walk = services.GetRequiredService<ClosingWalk>();
-        var dispatcher = services.GetRequiredService<IDispatcher>();
+        var dispatcher = services.GetRequiredService<IEvents>();
 
         // Off this test's context, so the walk that stops holds a pool thread and not the one this test resumes on.
         var published = Task.Run(() => dispatcher.Publish(new ClosingNotice(), ct), ct);
@@ -126,7 +125,7 @@ public sealed class EventListenerTests : ResettingTestBase, IDisposable
         var (session, services) = NewSession<TabApp>(configure: s =>
         {
             EventScopeCatalog.Add(s);
-            s.AddRaskCqrs();
+            s.AddRaskEvents();
             s.AddSingleton<TabLog>();
             s.AddScoped<TabScoped>();
         });

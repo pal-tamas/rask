@@ -31,7 +31,7 @@ public class ScaffoldedGlobalUsingsTests
         Assert.Contains("global using Rask.Caching;", usings, StringComparison.Ordinal);
         Assert.Contains("global using Rask.Storage;", usings, StringComparison.Ordinal);
         Assert.Contains("global using Rask.Logging;", usings, StringComparison.Ordinal);
-        Assert.Contains("global using Rask.Cqrs;", usings, StringComparison.Ordinal);
+        Assert.Contains("global using Rask;", usings, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -47,7 +47,7 @@ public class ScaffoldedGlobalUsingsTests
         Assert.Contains("global using Rask.Caching;", usings, StringComparison.Ordinal);
         Assert.Contains("global using Rask.Storage;", usings, StringComparison.Ordinal);
         Assert.Contains("global using Rask.Logging;", usings, StringComparison.Ordinal);
-        Assert.Contains("global using Rask.Cqrs;", usings, StringComparison.Ordinal);
+        Assert.Contains("global using Rask;", usings, StringComparison.Ordinal);
     }
 
     [Fact]

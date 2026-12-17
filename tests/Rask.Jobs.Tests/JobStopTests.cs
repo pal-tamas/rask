@@ -179,6 +179,78 @@ public sealed class JobStopTests
     }
 
     [Fact]
+    public async Task A_stop_asked_on_another_host_stops_the_job_at_the_next_look_of_the_host_running_it()
+    {
+        await using var running = new JobsHarness();
+        // A second host over the same database, its processor never started: it holds no run, so its stop can only mark the
+        // row, and only the running host's watch can carry it out.
+        await using var elsewhere = new JobsHarness(connectionString: running.ConnectionString);
+        await running.Queue.Enqueue(new ParkJob("a"), Ct).InLane("pump-1");
+        await running.Processor.StartAsync(CancellationToken.None);
+        try
+        {
+            await running.Entered("a");
+            var id = await running.IdOf("a");
+
+            var stopped = await elsewhere.Queue.Stop(id, Ct);
+
+            Assert.True(stopped);
+            await running.Recorded("a:stopped:Asked");
+            var row = await running.Processed(id);
+            Assert.Equal(JobStop.Asked, row.Stopped);
+            Assert.Null(row.Error);
+            await running.Logged($"Job {id} (Rask.Jobs.Tests.ParkJob, lane pump-1) was stopped on request.");
+        }
+        finally
+        {
+            await running.Processor.StopAsync(CancellationToken.None);
+        }
+    }
+
+    [Fact]
+    public async Task A_stop_that_arrives_after_the_handler_returned_takes_nothing_back_from_what_it_did()
+    {
+        await using var h = new JobsHarness();
+        var saving = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var land = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        // The outcome's write is the only UPDATE read back through the jobs' contexts (the claim, the lease and a stop are
+        // set-based): held once the handler has recorded its work, so the stop lands between the handler's return and its
+        // outcome reaching the row.
+        h.Commands.Hold = sql =>
+        {
+            if (!sql.StartsWith("UPDATE", StringComparison.Ordinal) || !h.Recorder.Values.Contains("a"))
+            {
+                return null;
+            }
+
+            saving.TrySetResult();
+            return land.Task;
+        };
+        await h.Queue.Enqueue(new RecordJob("a"), Ct);
+        await h.Processor.StartAsync(CancellationToken.None);
+        try
+        {
+            await saving.Task.WaitAsync(Rask.TestSupport.WaitFor.HangCeiling, Ct);
+            var id = await h.IdOf("a");
+
+            await h.Queue.Stop(id, Ct);
+            land.TrySetResult();
+            var row = await h.Processed(id);
+
+            Assert.Equal(["a"], h.Recorder.Values);
+            Assert.Null(row.Error);
+            Assert.Equal(1, row.Attempts);
+            Assert.DoesNotContain(h.Logs, l => l.Contains("was stopped on request", StringComparison.Ordinal));
+        }
+        finally
+        {
+            land.TrySetResult();
+            h.Commands.Hold = null;
+            await h.Processor.StopAsync(CancellationToken.None);
+        }
+    }
+
+    [Fact]
     public async Task Stopping_a_job_that_is_done_or_does_not_exist_answers_false()
     {
         await using var h = new JobsHarness();

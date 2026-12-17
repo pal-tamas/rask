@@ -4,7 +4,6 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
-using Rask.Cqrs;
 using Rask.Data;
 using Rask.Values;
 
@@ -119,7 +118,7 @@ public sealed class OutboxInterceptor : SaveChangesInterceptor, IDbTransactionIn
             Guid? tenant = null;
             foreach (var e in entry.Entity.DomainEvents)
             {
-                var handlers = CqrsRegistry.DurableHandlersOf(e.GetType());
+                var handlers = EventRegistry.DurableHandlersOf(e.GetType());
                 if (handlers.Count > 0)
                 {
                     stream ??= StreamOf(entry);
@@ -197,7 +196,7 @@ public sealed class OutboxInterceptor : SaveChangesInterceptor, IDbTransactionIn
         var key = entry.Metadata.FindPrimaryKey()?.Properties
             .Select(property => Convert.ToString(entry.Property(property.Name).CurrentValue, System.Globalization.CultureInfo.InvariantCulture))
             ?? [];
-        return $"{CqrsRegistry.NameOf(entry.Metadata.ClrType)}:{string.Join(',', key)}";
+        return $"{EventRegistry.NameOf(entry.Metadata.ClrType)}:{string.Join(',', key)}";
     }
 
     private void WakeIfCommitted(DbContext? context)

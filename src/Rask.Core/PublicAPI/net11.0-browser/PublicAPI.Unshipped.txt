@@ -21463,3 +21463,163 @@ Rask.Values.ExclusiveWhen<TEntity>
 Rask.Values.ExclusiveWhen<TEntity>.When.get -> System.Linq.Expressions.Expression<System.Func<TEntity!, bool>!>!
 Rask.Core.AppServiceRegistry
 static Rask.Core.AppServiceRegistry.Replace(object! groupKey, System.Action<Microsoft.Extensions.DependencyInjection.IServiceCollection!>! register) -> void
+Rask.RefusedWhen
+Rask.RefusedWhen.extension(Rask.Conflict!)
+Rask.RefusedWhen.extension(Rask.UnprocessableContent!)
+static Rask.RefusedWhen.When(bool condition, string! sentence) -> void
+static Rask.RefusedWhen.extension(Rask.Conflict!).When(bool condition, string! sentence) -> void
+static Rask.RefusedWhen.When(bool condition, System.Linq.Expressions.Expression<System.Func<object?>!>! field, string! sentence) -> void
+static Rask.RefusedWhen.extension(Rask.UnprocessableContent!).When(bool condition, System.Linq.Expressions.Expression<System.Func<object?>!>! field, string! sentence) -> void
+Rask.EventOptions
+Rask.EventOptions.EventOptions() -> void
+Rask.EventOptions.EventPublishStrategy.get -> Rask.EventPublishStrategy
+Rask.EventOptions.EventPublishStrategy.set -> void
+Rask.EventOptions.StopOnFirstEventException.get -> bool
+Rask.EventOptions.StopOnFirstEventException.set -> void
+Rask.EventRegistry
+Rask.EventRegistry.EventInvoker
+Rask.RaskEventsServiceCollectionExtensions
+Rask.IEvents
+Rask.IEvent
+Rask.IEventHandler<TEvent>
+Rask.EventDispatch
+Rask.EventPublishStrategy
+Rask.EventPublishStrategy.Sequential = 0 -> Rask.EventPublishStrategy
+Rask.EventPublishStrategy.WhenAll = 1 -> Rask.EventPublishStrategy
+Rask.RemoteContract
+Rask.RemoteContract.CarriesFiles.get -> bool
+Rask.RemoteContract.CarriesFiles.init -> void
+Rask.RemoteContract.LocalInvoker.get -> Rask.RemoteLocalInvoker?
+Rask.RemoteContract.LocalInvoker.init -> void
+Rask.RemoteContract.MessageType.get -> System.Type!
+Rask.RemoteContract.MessageType.init -> void
+Rask.RemoteContract.Name.get -> string!
+Rask.RemoteContract.Name.init -> void
+Rask.RemoteContract.ReadMessage.get -> Rask.RemoteMessageReader!
+Rask.RemoteContract.ReadMessage.init -> void
+Rask.RemoteContract.ReadResult.get -> Rask.RemoteResultReader?
+Rask.RemoteContract.ReadResult.init -> void
+Rask.RemoteContract.RemoteContract() -> void
+Rask.RemoteContract.ResultType.get -> System.Type!
+Rask.RemoteContract.ResultType.init -> void
+Rask.RemoteContract.ReturnsFile.get -> bool
+Rask.RemoteContract.ReturnsFile.init -> void
+Rask.RemoteContract.WriteMessage.get -> Rask.RemoteMessageWriter!
+Rask.RemoteContract.WriteMessage.init -> void
+Rask.RemoteContract.WriteResult.get -> Rask.RemoteResultWriter?
+Rask.RemoteContract.WriteResult.init -> void
+Rask.RemoteContractRegistry
+Rask.RemoteDispatchException
+Rask.RemoteDispatchException.Detail.get -> string?
+Rask.RemoteDispatchException.Detail.init -> void
+Rask.RemoteDispatchException.Errors.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string![]!>?
+Rask.RemoteDispatchException.Errors.init -> void
+Rask.RemoteDispatchException.MessageName.get -> string?
+Rask.RemoteDispatchException.MessageName.init -> void
+Rask.RemoteDispatchException.ProblemType.get -> string?
+Rask.RemoteDispatchException.ProblemType.init -> void
+Rask.RemoteDispatchException.RemoteDispatchException() -> void
+Rask.RemoteDispatchException.RemoteDispatchException(string! message) -> void
+Rask.RemoteDispatchException.RemoteDispatchException(string! message, System.Exception? innerException) -> void
+Rask.RemoteDispatchException.StatusCode.get -> int?
+Rask.RemoteDispatchException.StatusCode.init -> void
+Rask.RemoteLocalInvoker
+Rask.RemoteMessageReader
+Rask.RemoteMessageWriter
+Rask.RemoteResultReader
+Rask.RemoteResultWriter
+static Rask.EventRegistry.FindEventInvoker(System.Type! eventType) -> Rask.EventRegistry.EventInvoker?
+static Rask.EventRegistry.RegisterEvent(System.Type! eventType, Rask.EventRegistry.EventInvoker! invoker) -> void
+static Rask.EventRegistry.RegisterServices(System.Action<Microsoft.Extensions.DependencyInjection.IServiceCollection!, Microsoft.Extensions.DependencyInjection.ServiceLifetime>! registration) -> void
+static Rask.EventRegistry.ReplaceEvents(object! groupKey, System.Collections.Generic.IEnumerable<(System.Type! Type, Rask.EventRegistry.EventInvoker! Invoker)>! registrations) -> void
+static Rask.RaskEventsServiceCollectionExtensions.AddRaskEvents(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, System.Action<Rask.EventOptions!>? configure = null) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static Rask.EventDispatch.PublishAll<TEvent>(System.IServiceProvider! provider, TEvent e, System.Collections.Generic.IEnumerable<Rask.IEventHandler<TEvent>!>! handlers, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+static Rask.RemoteContractRegistry.Replace(object! groupKey, System.Collections.Generic.IEnumerable<Rask.RemoteContract!>! contracts) -> void
+virtual Rask.EventRegistry.EventInvoker.Invoke(System.IServiceProvider! provider, object! e, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+virtual Rask.RemoteLocalInvoker.Invoke(System.IServiceProvider! provider, object! message, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<object?>!
+virtual Rask.RemoteMessageReader.Invoke(ref System.Text.Json.Utf8JsonReader reader, System.Collections.Generic.IReadOnlyList<Rask.Wire.RemoteFile!>! files) -> object!
+virtual Rask.RemoteMessageWriter.Invoke(System.Text.Json.Utf8JsonWriter! writer, object! message, System.Collections.Generic.IList<Rask.Wire.RemoteFile!>! files) -> void
+virtual Rask.RemoteResultReader.Invoke(ref System.Text.Json.Utf8JsonReader reader) -> object?
+virtual Rask.RemoteResultWriter.Invoke(System.Text.Json.Utf8JsonWriter! writer, object? result) -> void
+Rask.Events
+Rask.IEvents.Publish<TEvent>(TEvent e, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+Rask.IEventHandler<TEvent>.Handle(TEvent e) -> System.Threading.Tasks.Task!
+static Rask.Events.IsOn.get -> bool
+static Rask.Events.Publish<TEvent>(TEvent e, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+Rask.DurableEvents
+Rask.IDurableEventStore
+Rask.IDurableEventStore.Store(Rask.IEvent! e, System.Collections.Generic.IReadOnlyList<string!>! handlers, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+Rask.IDurableHandler<TEvent>
+Rask.IDurableHandler<TEvent>.Handle(TEvent e) -> System.Threading.Tasks.Task!
+static Rask.EventRegistry.DurableHandlersOf(System.Type! eventType) -> System.Collections.Generic.IReadOnlyList<string!>!
+static Rask.EventRegistry.FindDurableEvent(string! name) -> System.Type?
+static Rask.EventRegistry.FindDurableHandler(string! handler) -> Rask.EventRegistry.EventInvoker?
+static Rask.EventRegistry.NameOf(System.Type! type) -> string!
+static Rask.EventRegistry.ReplaceDurableHandlers(object! groupKey, System.Collections.Generic.IEnumerable<(System.Type! EventType, System.Type! HandlerType, Rask.EventRegistry.EventInvoker! Invoker)>! registrations) -> void
+static Rask.DurableEvents.MarkStored(Rask.IEvent! e) -> void
+static Rask.EventRegistry.HasDurableHandlers.get -> bool
+static Rask.EventRegistry.ReplaceListeners(object! groupKey, System.Collections.Generic.IEnumerable<(System.Type! Component, System.Type! Event, System.Func<object!, Rask.IEvent!, System.Threading.Tasks.Task!>! Handle)>! listeners) -> void
+Rask.EventsFake
+Rask.EventsFake.Clear() -> void
+Rask.EventsFake.Count.get -> int
+Rask.EventsFake.Dispose() -> void
+Rask.EventsFake.Published<TEvent>() -> Rask.PublishedEvents<TEvent>!
+Rask.EventsFake.Run(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+Rask.PublishedEvents<TEvent>
+Rask.PublishedEvents<TEvent>.All.get -> System.Collections.Generic.IReadOnlyList<TEvent>!
+Rask.PublishedEvents<TEvent>.Count.get -> int
+Rask.PublishedEvents<TEvent>.None() -> void
+Rask.PublishedEvents<TEvent>.Twice() -> void
+Rask.PublishedEvents<TEvent>.Once() -> void
+Rask.PublishedEvents<TEvent>.Only() -> TEvent
+Rask.PublishedEvents<TEvent>.Exactly(int times) -> void
+Rask.PublishedEvents<TEvent>.Where(System.Func<TEvent, bool>! predicate) -> Rask.PublishedEvents<TEvent>!
+Rask.PublishedEventsException
+Rask.PublishedEventsException.PublishedEventsException() -> void
+Rask.PublishedEventsException.PublishedEventsException(string! message, System.Exception! innerException) -> void
+Rask.PublishedEventsException.PublishedEventsException(string! message) -> void
+static Rask.Events.Fake() -> Rask.EventsFake!
+Rask.AggregateEvents
+static Rask.AggregateEvents.Run(System.IServiceProvider! provider, string! handler, Rask.IEvent! e, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+Rask.IAggregateEventRoute
+Rask.IAggregateEventRoute.HandOff(System.Type! aggregate, Rask.IEvent! e, string! handler, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+Rask.IAggregateEventRoute.Takes(System.Type! aggregate, System.Type! eventType) -> bool
+static Rask.EventRegistry.IsHandled(System.Type! eventType) -> bool
+static Rask.EventRegistry.Version.get -> int
+static Rask.Events.Recording.get -> bool
+Rask.ImmediateAttribute
+Rask.ImmediateAttribute.ImmediateAttribute() -> void
+static Rask.AggregateEvents.Handle<TEvent>(System.IServiceProvider! provider, System.Type! handler, TEvent e, System.Func<TEvent, System.Threading.Tasks.Task!>! on, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+static Rask.EventRegistry.ReplaceImmediateHandlers(object! groupKey, System.Collections.Generic.IEnumerable<(System.Type! EventType, System.Type! HandlerType, Rask.EventRegistry.EventInvoker! Invoker)>! registrations) -> void
+Rask.EventsFake.Deliver(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+Rask.EventsFake.Raised<TEvent>() -> Rask.PublishedEvents<TEvent>!
+static Rask.Events.Deliver(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+Rask.EventAttribute
+Rask.EventAttribute.EventAttribute(string! name) -> void
+Rask.EventAttribute.Name.get -> string!
+static Rask.EventRegistry.EventNameOf(System.Type! eventType) -> string!
+Rask.EventSubscriber
+Rask.EventSubscriber.<Clone>$() -> Rask.EventSubscriber!
+Rask.EventSubscriber.Deconstruct(out System.Type! Event, out System.Type! Handler, out string! Kind, out string? Stored) -> void
+Rask.EventSubscriber.Equals(Rask.EventSubscriber? other) -> bool
+Rask.EventSubscriber.Event.get -> System.Type!
+Rask.EventSubscriber.Event.init -> void
+Rask.EventSubscriber.EventSubscriber(System.Type! Event, System.Type! Handler, string! Kind, string? Stored) -> void
+Rask.EventSubscriber.Handler.get -> System.Type!
+Rask.EventSubscriber.Handler.init -> void
+Rask.EventSubscriber.Kind.get -> string!
+Rask.EventSubscriber.Kind.init -> void
+Rask.EventSubscriber.Stored.get -> string?
+Rask.EventSubscriber.Stored.init -> void
+override Rask.EventSubscriber.Equals(object? obj) -> bool
+override Rask.EventSubscriber.GetHashCode() -> int
+override Rask.EventSubscriber.ToString() -> string!
+static Rask.EventRegistry.Subscribers() -> System.Collections.Generic.IReadOnlyList<Rask.EventSubscriber!>!
+static Rask.EventSubscriber.operator !=(Rask.EventSubscriber? left, Rask.EventSubscriber? right) -> bool
+static Rask.EventSubscriber.operator ==(Rask.EventSubscriber? left, Rask.EventSubscriber? right) -> bool
+Rask.GeneratedDispatch
+static Rask.GeneratedDispatch.Durable<TEvent, THandler>(System.IServiceProvider! provider, object! e, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+static Rask.GeneratedDispatch.Publish<TEvent>(System.IServiceProvider! provider, object! e, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+static Rask.RemoteContractRegistry.HasWorker.get -> bool
+static Rask.RemoteContractRegistry.SendToWorker(Rask.RemoteContract! contract, object! message, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+static Rask.RemoteContractRegistry.SendToWorker<TResult>(Rask.RemoteContract! contract, object! message, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<TResult>!

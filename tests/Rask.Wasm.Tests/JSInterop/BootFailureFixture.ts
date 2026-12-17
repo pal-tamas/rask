@@ -11,9 +11,14 @@
 //   already-painted  every step resolves and the app mounted. NEGATIVE CONTROL: the boot surface
 //                    must stay silent, because painting an error over a live page would turn a
 //                    working app into a broken-looking one.
+//   prerendered-runtime-fails
+//                    runtime-fails on a PRERENDERED page, which has no splash: the page itself is on
+//                    screen and dead. It used to say nothing at all (CI run 49980611037).
 import {addModule, args, readText, report} from "../../Rask.TestSupport/ScriptFixtures/fixture.js";
 
-const [mainJsPath, scenario] = args;
+const [mainJsPath, requested] = args;
+const prerendered = requested.startsWith("prerendered-");
+const scenario = prerendered ? requested.slice("prerendered-".length) : requested;
 
 // --- stub DOM -------------------------------------------------------------------------------
 //
@@ -80,17 +85,28 @@ const head = makeStubElement("head");
 // against a document without one that read threw at module top level and killed the boot — reported
 // here as "the app never painted", which is true and says nothing about why.
 const documentElement = makeStubElement("html");
+const body = makeStubElement("body");
+
+// A prerendered page: marked on <html>, no splash in it, and already loaded, so the boot's wait for the page to
+// finish painting ends at once.
+if (prerendered) {
+    documentElement.setAttribute("data-rask-prerendered", "");
+}
 
 globals.document = {
     documentElement,
     head,
-    body: makeStubElement("body"),
+    body,
+    readyState: "complete",
     createElement: (tag: string) => makeStubElement(tag),
-    querySelector: (sel: string) => (sel === ".rask-boot" ? boot : null),
+    querySelector: (sel: string) => (sel === ".rask-boot" && !prerendered ? boot : null),
     addEventListener: () => {
     }
 };
 globals.window = globalThis;
+(globalThis as unknown as {requestAnimationFrame: (fn: () => void) => void}).requestAnimationFrame = fn => fn();
+(globalThis as unknown as {removeEventListener: () => void}).removeEventListener = () => {
+};
 
 const listeners = new Map<string, ((event: unknown) => void)[]>();
 globals.addEventListener = (type: string, fn: (event: unknown) => void) => {
@@ -153,14 +169,18 @@ try {
     threw = true;
 }
 
-const panel = boot._children[0];
+// Where the failure went: the splash on a shell, a bar the boot added to the body on a prerendered page.
+const surface = prerendered ? body._children[0] : boot;
+const panel = surface?._children[0];
 const children = panel?._children ?? [];
 const paragraphs = children.filter(c => c.tagName === "P");
 
 report({
     scenario,
     threw,
-    bootErrorAttributeSet: boot.hasAttribute("data-rask-boot-error"),
+    bootErrorAttributeSet: surface?.hasAttribute("data-rask-boot-error") ?? false,
+    surfaceClass: surface?.className ?? "",
+    surfaceRole: surface?.getAttribute("role") ?? "",
     heading: children.find(c => c.tagName === "H1")?.textContent ?? "",
     summary: paragraphs[0]?.textContent ?? "",
     detail: children.find(c => c.tagName === "PRE")?.textContent ?? "",

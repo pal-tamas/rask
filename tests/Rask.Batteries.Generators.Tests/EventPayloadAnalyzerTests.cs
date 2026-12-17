@@ -8,7 +8,7 @@ public class EventPayloadAnalyzerTests
 {
     private const string Source = """
         using System.Collections.Generic;
-        using Rask.Cqrs;
+        using Rask;
         using Rask.Data;
         namespace Shop;
         public sealed class Order : Aggregate<int>

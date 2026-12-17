@@ -77,7 +77,7 @@ public class ConventionRestatedFixAllTests
             compilationOptions: new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable),
             parseOptions: new CSharpParseOptions(LanguageVersion.Latest),
             metadataReferences: GeneratorDriverFixture.BuildReferences().AddRange(
-                new[] { "Rask.Data", "Rask.Cqrs", "Rask.Wire", "Microsoft.EntityFrameworkCore", "Microsoft.EntityFrameworkCore.Relational" }
+                new[] { "Rask.Data", "Rask.Wire", "Microsoft.EntityFrameworkCore", "Microsoft.EntityFrameworkCore.Relational" }
                     .Select(GeneratorDriverFixture.AssemblyReference))));
         return workspace.AddDocument(project.Id, "Test.cs", SourceText.From(source));
     }

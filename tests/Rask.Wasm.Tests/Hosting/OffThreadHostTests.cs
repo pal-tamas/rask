@@ -1,5 +1,4 @@
 using Microsoft.Extensions.DependencyInjection;
-using Rask.Cqrs;
 
 namespace Rask.Wasm.Tests.Hosting;
 
@@ -36,7 +35,7 @@ public sealed class OffThreadHostTests
     {
         await using var services = OffThreadHost.Services("https://shop.example/");
 
-        var dispatcher = services.GetService<IDispatcher>();
+        var dispatcher = services.GetService<IEvents>();
 
         Assert.Null(dispatcher);
         Assert.NotNull(services.GetService<HttpClient>());

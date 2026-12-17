@@ -25,7 +25,7 @@ public sealed class DbTransactionHostTests : IAsyncDisposable
     {
         var services = new ServiceCollection();
         services.AddSingleton(_events);
-        services.AddRaskCqrs();
+        services.AddRaskEvents();
         services.AddRaskData<TestDbContext>();
         services.AddDbContextFactory<TestDbContext>((sp, o) => o
             .UseSqlite(_sqlite.ConnectionString)

@@ -17,7 +17,7 @@ public class ModelInputGeneratorTests
 {
     private static GeneratorRun Run(string source) =>
         GeneratorHarness.Run(
-            source, new ModelInputGenerator(), "Rask.Data", "Rask.Cqrs", "Microsoft.EntityFrameworkCore");
+            source, new ModelInputGenerator(), "Rask.Data", "Rask.Core", "Microsoft.EntityFrameworkCore");
 
     [Fact]
     public void The_writes_doc_comment_names_no_form_model_and_resolves_in_a_documented_build()
@@ -145,7 +145,7 @@ public class ModelInputGeneratorTests
             [new ModelInputGenerator(), new ModelRegistryGenerator(), new ReadModelGenerator()],
             options,
             "Rask.Data",
-            "Rask.Cqrs",
+            "Rask.Core",
             "Microsoft.EntityFrameworkCore");
 
     [Fact]
@@ -437,7 +437,7 @@ public class ModelInputGeneratorTests
             """,
             new ReadModelGenerator(),
             "Rask.Data",
-            "Rask.Cqrs",
+            "Rask.Core",
             "Microsoft.EntityFrameworkCore");
 
         Assert.Contains("class PasskeyRead", run.GeneratedSource("Shop_PasskeyRead"), StringComparison.Ordinal);

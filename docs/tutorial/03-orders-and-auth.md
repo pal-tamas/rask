@@ -39,6 +39,10 @@ public enum OrderStatus
 
 public sealed partial class Order : Aggregate<OrderId>, IHasTimestamps, IVersioned, IUpdatable, IDeletable
 {
+    // What the order's refusals say: each carries nothing but its sentence.
+    public const string AlreadyShipped = "This order has already shipped.";
+    public const string NoLines = "An order has at least one line.";
+
     public CustomerEmail Customer { get; private set; }
 
     public ShippingAddress ShipTo { get; private set; }
@@ -60,28 +64,19 @@ public sealed partial class Order : Aggregate<OrderId>, IHasTimestamps, IVersion
 
     public void Update(ShippingAddress shipTo, Change<GiftNote?> gift)
     {
-        if (Status != OrderStatus.Placed)
-        {
-            throw new AlreadyShipped();
-        }
+        Conflict.When(Status != OrderStatus.Placed, AlreadyShipped);
         (ShipTo, Gift) = (shipTo, gift.Applied(Gift));
     }
 
     public void Ship(TrackingNumber tracking)
     {
-        if (Status != OrderStatus.Placed)
-        {
-            throw new AlreadyShipped();
-        }
+        Conflict.When(Status != OrderStatus.Placed, AlreadyShipped);
         (Status, Tracking) = (OrderStatus.Shipped, tracking);
     }
 
     private void Take(IReadOnlyList<OrderLineSpec> lines)
     {
-        if (lines.Count == 0)
-        {
-            throw new NoLines();
-        }
+        Conflict.When(lines.Count == 0, NoLines);
         Lines.Add(lines.Select(OrderLine.For));
     }
 
@@ -96,15 +91,7 @@ public sealed partial class Order : Aggregate<OrderId>, IHasTimestamps, IVersion
 #pragma warning restore S1144
 }
 
-public sealed class AlreadyShipped : Conflict
-{
-    public override string Sentence => "This order has already shipped.";
-}
 
-public sealed class NoLines : Conflict
-{
-    public override string Sentence => "An order has at least one line.";
-}
 ```
 
 And its lines, `Features/Orders/OrderLine.cs`:
@@ -152,8 +139,8 @@ What is new since chapter 2:
 - **A rule about deleting: `Deleting()`.** An override of the aggregate base, asked by every delete. A shipped
   order stays; the editor's *Delete* tries it first and shows the reason instead of asking
   ([what every save asks](../domain.md#what-every-save-asks)).
-- **Refusals are types.** `AlreadyShipped` and `NoLines` derive `Conflict`; each says its sentence at the top of
-  the form, and a test asserts it by its type.
+- **Refusals in one line.** `Conflict.When(…, AlreadyShipped)` and `Conflict.When(…, NoLines)` each say their
+  sentence at the top of the form, and a test asserts that sentence.
 - **An enum stays an enum.** `OrderStatus` is a column of its own, read and compared as it is.
 
 `Ship` takes a `TrackingNumber`, so it is an operation of its own shape. `Form.For` tells two forms apart by the
@@ -316,6 +303,9 @@ public sealed partial record StockLevel(long Value) : Integer(Value, Min: 0);
 
 public sealed class Product : Aggregate<ProductId>, IHasTimestamps, IVersioned, IUpdatable, IDeletable
 {
+    // What a discontinued product's refusal says: no class of its own, its sentence is all it carries.
+    public const string KeepsItsPrice = "A discontinued product keeps its last price.";
+
     public ProductName Name { get; private set; }
 
     public UnitPrice Price { get; private set; }
@@ -333,10 +323,7 @@ public sealed class Product : Aggregate<ProductId>, IHasTimestamps, IVersioned, 
     [Authorize(Roles = "admin")]
     public void Update(ProductName name, UnitPrice price, StockLevel stock)
     {
-        if (Discontinued && price != Price)
-        {
-            throw new KeepsItsPrice();
-        }
+        Conflict.When(Discontinued && price != Price, KeepsItsPrice);
         (Name, Price, Stock) = (name, price, stock);
     }
 
@@ -351,11 +338,6 @@ public sealed class Product : Aggregate<ProductId>, IHasTimestamps, IVersioned, 
     protected override IAsyncEnumerable<Problem> Deleting() => AsyncEnumerable.Empty<Problem>();
 }
 
-// A refusal is a type of its own: named for what happened, its sentence shown above the form.
-public sealed class KeepsItsPrice : Conflict
-{
-    public override string Sentence => "A discontinued product keeps its last price.";
-}
 ```
 
 - **`[Authorize(Roles = "admin")]`** — ASP.NET's own attribute, as on a page — on a step or the factory makes its
@@ -429,8 +411,10 @@ public sealed class ProductTests
         var product = await Anvil();
         await Product.Discontinue(product.Id, product.Version);
 
-        await Assert.ThrowsAsync<KeepsItsPrice>(
+        var refusal = await Assert.ThrowsAnyAsync<Conflict>(
             () => Product.Update(product.Id, product.Version + 1, product.Name, UnitPrice.Create(5m), product.Stock));
+
+        Assert.Equal(Product.KeepsItsPrice, refusal.Sentence);
     }
 
     [Fact]
@@ -480,7 +464,7 @@ public sealed class ProductTests
 
 The test data goes through the same entries as the app, so it asks the same roles: the shopper test makes its anvil as
 an admin first, then signs in as the shopper whose change is refused. It asserts with `ThrowsAnyAsync<Forbidden>`: a
-refusal Rask raises itself is a `Forbidden` of its own kind, where `KeepsItsPrice` is exactly the type you declared.
+refusal Rask raises itself is a `Forbidden` of its own kind, as `Conflict.When` raises a `Conflict` that says `KeepsItsPrice`.
 
 And the orders, `Shop.Tests/Features/Orders/OrderTests.cs`:
 
@@ -498,9 +482,11 @@ public sealed class OrderTests
     {
         await using var database = await TestDatabase.Start();
 
-        await Assert.ThrowsAsync<NoLines>(
+        var refusal = await Assert.ThrowsAnyAsync<Conflict>(
             () => Order.Create(
                 CustomerEmail.Create("ann@example.com"), ShippingAddress.Create("1 Main Street", "Springfield", "12345"), null, []));
+
+        Assert.Equal(Order.NoLines, refusal.Sentence);
     }
 
     [Fact]

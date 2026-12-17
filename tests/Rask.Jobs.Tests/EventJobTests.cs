@@ -90,13 +90,13 @@ public sealed class EventJobTests
 
     // What the outbox does with the row the generated handler got: run it by its stored name.
     private static Task Handle(IServiceProvider app, IEvent e) =>
-        CqrsRegistry.FindDurableHandler($"{CqrsRegistry.NameOf(typeof(QueuedFile))}:{CqrsRegistry.NameOf(e.GetType())}")!(
+        EventRegistry.FindDurableHandler($"{EventRegistry.NameOf(typeof(QueuedFile))}:{EventRegistry.NameOf(e.GetType())}")!(
             app, e, TestContext.Current.CancellationToken);
 
     private static ServiceProvider App()
     {
         var services = new ServiceCollection();
-        services.AddRaskCqrs();
+        services.AddRaskEvents();
         services.AddSingleton<IAggregateEventRoute, AggregateEventJobRoute>();
         AggregateEventJob.Install();
         return services.BuildServiceProvider();

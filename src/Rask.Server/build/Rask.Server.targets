@@ -15,10 +15,10 @@
     imported into every project of this repository, where it would switch the codec off for the client's own tests.
   -->
   <PropertyGroup>
-    <RaskCqrsCodec Condition=" '$(RaskCqrsCodec)' == '' ">$(RaskClient)</RaskCqrsCodec>
+    <RaskOffThreadCodec Condition=" '$(RaskOffThreadCodec)' == '' ">$(RaskClient)</RaskOffThreadCodec>
   </PropertyGroup>
   <ItemGroup>
-    <CompilerVisibleProperty Include="RaskCqrsCodec"/>
+    <CompilerVisibleProperty Include="RaskOffThreadCodec"/>
   </ItemGroup>
 
   <!--

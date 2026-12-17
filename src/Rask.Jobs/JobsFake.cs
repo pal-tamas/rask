@@ -1,6 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
 using Rask.Batteries;
-using Rask.Cqrs;
 using Rask.Data;
 
 namespace Rask.Jobs;
@@ -274,7 +273,7 @@ public sealed class JobsFake : IJobs, IJobBatches, IDisposable
             run.Release();
             foreach (var work in said)
             {
-                await Dispatcher.Publish(work, CancellationToken.None).ConfigureAwait(false);
+                await Events.Publish(work, CancellationToken.None).ConfigureAwait(false);
             }
         }
 

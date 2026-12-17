@@ -35,7 +35,7 @@ public class SetWriteCodeFixTests
 
     private static Task<string> Fix(string source) =>
         CodeFixHarness.ApplyAnalyzerFixAsync(
-            new RawSetWriteAnalyzer(), new SetWriteCodeFixProvider(), "RASK187", source, "Rask.Data", "Rask.Cqrs", "Rask.Wire",
+            new RawSetWriteAnalyzer(), new SetWriteCodeFixProvider(), "RASK187", source, "Rask.Data", "Rask.Wire",
             "Microsoft.EntityFrameworkCore");
 
     [Theory]

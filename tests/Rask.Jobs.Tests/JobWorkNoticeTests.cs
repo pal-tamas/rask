@@ -261,7 +261,7 @@ public sealed class JobWorkNoticeTests
     [Fact]
     public async Task The_fake_says_a_noticed_jobs_work_as_the_processor_would()
     {
-        await using var services = new ServiceCollection().AddRaskCqrs().AddSingleton(new LaneGate()).BuildServiceProvider();
+        await using var services = new ServiceCollection().AddRaskEvents().AddSingleton(new LaneGate()).BuildServiceProvider();
         using var ambient = Ambient.Enter(services);
         using var jobs = Jobs.Fake();
         await using var listening = HeardWork.Everything(services);

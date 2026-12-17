@@ -99,7 +99,7 @@ interface Ours {
     close?: boolean;
 }
 
-const scope = globalThis as typeof globalThis & {__raskHookSeam?: Seam};
+const scope = globalThis as typeof globalThis & {__raskHookSeam?: Seam; __raskFolds?: WeakMap<Element, boolean>};
 
 /** What the runtime and the hooks bundle share. */
 export const seam: Seam = scope.__raskHookSeam
@@ -571,7 +571,30 @@ export function keepsOpen(el: Element, name: string, open: boolean): boolean {
     if (stands(el, function (details) { setDetails(details, open); })) {
         return true;
     }
+    if (foldedBeforeLive(el, open)) {
+        return true;
+    }
     expect(el, el.hasAttribute("open"), open);
+    return false;
+}
+
+/**
+ * Whether the reader folded or unfolded this <details> on the prerendered page, before the runtime was there to hear it,
+ * and a render that has not changed its mind would undo it. The browser host's boot script notes each fold with the
+ * `open` the page was served with (`__raskFolds`, Rask.Wasm's main.ts) until the first frame is on the page. That frame is
+ * the same render the prerender wrote, so it says `open` again over a group the reader had just shut: the first frame
+ * leaves the fold where the reader put it. A render that says otherwise than the page was served with has news, and wins.
+ */
+function foldedBeforeLive(el: Element, open: boolean): boolean {
+    const folds = scope.__raskFolds;
+    const served = folds ? folds.get(el) : undefined;
+    if (served === undefined) {
+        return false;
+    }
+    if (served === open) {
+        return true;
+    }
+    folds!.delete(el);
     return false;
 }
 

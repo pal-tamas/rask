@@ -3,7 +3,6 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Rask.Core;
-using Rask.Cqrs;
 using Rask.Data;
 using Rask.Jobs;
 using Rask.Mailing;
@@ -77,7 +76,7 @@ public sealed class BatteriesTogetherTests
             using (var session = app.Services.CreateScope())
             using (Current.UseUser(alice))
             {
-                await session.ServiceProvider.GetRequiredService<IDispatcher>()
+                await session.ServiceProvider.GetRequiredService<IEvents>()
                     .Publish(new OrderPlaced("ann@example.com"), TestContext.Current.CancellationToken);
             }
 
@@ -103,7 +102,7 @@ public sealed class BatteriesTogetherTests
         using var jobs = Jobs.Fake();
         using var mail = Mail.Fake();
 
-        await Dispatcher.Publish(new OrderPlaced("ann@example.com"), TestContext.Current.CancellationToken);
+        await Events.Publish(new OrderPlaced("ann@example.com"), TestContext.Current.CancellationToken);
         await outbox.Run(TestContext.Current.CancellationToken);
         await jobs.Run(TestContext.Current.CancellationToken);
 

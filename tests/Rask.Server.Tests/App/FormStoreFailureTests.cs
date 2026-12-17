@@ -8,7 +8,6 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Microsoft.Extensions.DependencyInjection;
 using Rask.Core;
 using Rask.Core.Live;
-using Rask.Cqrs;
 using Rask.Data;
 using Rask.Server.Tests.Infrastructure;
 using Rask.Tests.Shared;
@@ -360,7 +359,7 @@ public sealed partial class FormStoreFailureTests : IDisposable
     // What AddRaskData<TContext>(o => …) registers, minus AddDeclaredRuleChecks.
     private static void WireWithoutTheCheck(IServiceCollection services, Action<DbContextOptionsBuilder> database)
     {
-        services.AddRaskCqrs();
+        services.AddRaskEvents();
         DataHostSeams.Add(services);
         services.AddRaskData<HarbourDomainContext>();
         services.AddDbContextFactory<HarbourDomainContext>((sp, o) =>

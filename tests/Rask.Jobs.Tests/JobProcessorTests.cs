@@ -201,4 +201,33 @@ public sealed class JobProcessorTests
             await restarted.Processor.StopAsync(CancellationToken.None);
         }
     }
+
+    [Fact]
+    public async Task A_lane_whose_outcome_cannot_be_written_lets_its_claim_go_and_the_job_runs_again_once_the_lease_is_out()
+    {
+        await using var h = new JobsHarness();
+        // The outcome's write — the only UPDATE read back through the jobs' contexts — fails once the handler has run.
+        h.Commands.Fail = sql => sql.StartsWith("UPDATE", StringComparison.Ordinal) && h.Recorder.Values.Count == 1;
+        await h.Queue.Enqueue(new RecordJob("a"), TestContext.Current.CancellationToken);
+        await h.Processor.StartAsync(CancellationToken.None);
+        try
+        {
+            await h.Logged("Job processing cycle failed; retrying on the next poll.");
+            var id = await h.IdOf("a");
+            Assert.Null((await h.Row(id))!.ProcessedAt);
+
+            h.Commands.Fail = null;
+            h.Clock.Advance(new JobsOptions().LeaseDuration + TimeSpan.FromSeconds(1));
+            var row = await h.Processed(id);
+
+            Assert.Equal(["a", "a"], h.Recorder.Values);
+            Assert.Equal(2, row.Attempts);
+            Assert.Null(row.Error);
+        }
+        finally
+        {
+            h.Commands.Fail = null;
+            await h.Processor.StopAsync(CancellationToken.None);
+        }
+    }
 }

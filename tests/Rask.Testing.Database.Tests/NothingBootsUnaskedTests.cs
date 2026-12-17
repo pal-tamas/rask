@@ -1,4 +1,3 @@
-using Rask.Cqrs;
 using Rask.Testing.Fixture.UnsetApp;
 
 namespace Rask.Testing.Database.Tests;
@@ -56,7 +55,7 @@ public sealed class NothingBootsUnaskedTests
     {
         using var events = Events.Fake();
 
-        await Dispatcher.Publish(new Noted("Acme"), TestContext.Current.CancellationToken);
+        await Events.Publish(new Noted("Acme"), TestContext.Current.CancellationToken);
 
         Assert.Equal(1, events.Count);
         Assert.Null(Ambient.Services);

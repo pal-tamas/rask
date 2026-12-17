@@ -8,7 +8,7 @@ public class PartialUserCodeFixTests
 {
     private static Task<string> Fix(string source) =>
         CodeFixHarness.ApplyAnalyzerFixAsync(
-            new PartialUserAnalyzer(), new PartialUserCodeFixProvider(), "RASK240", source, "Rask.Data", "Rask.Cqrs", "Rask.Auth");
+            new PartialUserAnalyzer(), new PartialUserCodeFixProvider(), "RASK240", source, "Rask.Data", "Rask.Auth");
 
     [Theory]
     [InlineData("public sealed class User", "public sealed partial class User")]

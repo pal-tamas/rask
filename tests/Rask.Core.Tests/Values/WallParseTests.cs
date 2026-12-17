@@ -1,4 +1,3 @@
-using Rask.Cqrs;
 using Rask.Values;
 using Rask.Wire;
 

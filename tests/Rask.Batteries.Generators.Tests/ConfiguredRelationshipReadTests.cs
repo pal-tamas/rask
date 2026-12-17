@@ -68,7 +68,7 @@ public class ConfiguredRelationshipReadTests
 
     private static GeneratorRun Run(string source) =>
         GeneratorHarness.Run(
-            source, new ReadModelGenerator(), "Rask.Data", "Rask.Cqrs", "Microsoft.EntityFrameworkCore");
+            source, new ReadModelGenerator(), "Rask.Data", "Rask.Core", "Microsoft.EntityFrameworkCore");
 
     [Fact]
     public void A_configured_target_wins_over_the_aggregate_the_ids_name_ends_in()

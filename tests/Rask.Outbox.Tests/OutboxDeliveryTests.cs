@@ -155,10 +155,10 @@ public sealed class OutboxDeliveryTests : IDisposable
         var order = Order.PlaceRaisingAll(new Lined(1));
         await Save(provider, order);
 
-        await provider.GetRequiredService<IDispatcher>().Publish(new Lined(2), TestContext.Current.CancellationToken);
+        await provider.GetRequiredService<IEvents>().Publish(new Lined(2), TestContext.Current.CancellationToken);
 
         var streams = (await Rows(provider)).Select(static m => m.Stream).ToList();
-        Assert.Contains($"{CqrsRegistry.NameOf(typeof(Order))}:{order.Id}", streams);
+        Assert.Contains($"{EventRegistry.NameOf(typeof(Order))}:{order.Id}", streams);
         Assert.Contains(null, streams);
     }
 
@@ -178,9 +178,9 @@ public sealed class OutboxDeliveryTests : IDisposable
     [Fact]
     public void A_row_stored_under_the_events_type_name_before_it_took_an_Event_name_still_reads()
     {
-        _ = CqrsRegistry.DurableHandlersOf(typeof(Stamped));
+        _ = EventRegistry.DurableHandlersOf(typeof(Stamped));
 
-        var e = OutboxSerializerRegistry.Deserialize(CqrsRegistry.NameOf(typeof(Stamped)), """{"number":3}""");
+        var e = OutboxSerializerRegistry.Deserialize(EventRegistry.NameOf(typeof(Stamped)), """{"number":3}""");
 
         Assert.Equal(new Stamped(3), e);
     }
@@ -225,7 +225,7 @@ public sealed class OutboxDeliveryTests : IDisposable
         services.AddLogging();
         services.AddSingleton(_log);
         services.AddSingleton(new ShippingLog());
-        services.AddRaskCqrs();
+        services.AddRaskEvents();
         services.AddRaskOutbox<OutboxDbContext>(configure);
         services.AddDbContextFactory<OutboxDbContext>((sp, o) => o
             .UseSqlite(database.ConnectionString)

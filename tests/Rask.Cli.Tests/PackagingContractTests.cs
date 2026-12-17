@@ -199,7 +199,7 @@ public sealed class PackagingContractTests
         // scaffolded build down with it, not just the feature that added the reference.
         //
         // That is worth catching in a second rather than in the build gate. Adding Rask.Wire as a
-        // dependency of Rask.Cqrs broke every ProjectGeneratorBuildE2E, TutorialChapterBuildE2E and
+        // dependency of the old Rask.Cqrs package broke every ProjectGeneratorBuildE2E, TutorialChapterBuildE2E and
         // SpaTailwindBuildE2E case at once, and only showed up on the far side of an opt-in gate that
         // packs the feed, queues for a machine-wide lane and then builds real projects. This assertion
         // reads the same list and answers the same question with no packing at all.

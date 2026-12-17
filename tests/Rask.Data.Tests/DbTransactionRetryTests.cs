@@ -92,7 +92,7 @@ public sealed class DbTransactionRetryTests : IDisposable
         var events = new EventRecorder();
         var services = new ServiceCollection();
         services.AddSingleton(events);
-        services.AddRaskCqrs();
+        services.AddRaskEvents();
         services.AddRaskData<TestDbContext>();
         services.AddDbContextFactory<TestDbContext>((sp, o) => o
             .UseSqlite(_sqlite.ConnectionString, s => s.ExecutionStrategy(d => new RetryOnTimeout(d)))

@@ -18,9 +18,6 @@ namespace Rask;
 /// </remarks>
 public sealed class RaskWasmOptions
 {
-    /// <summary>The source-generated CQRS mediator. Reflection-free, so it trims cleanly.</summary>
-    public Battery Cqrs { get; } = new();
-
     /// <summary>
     /// The UI kit, applied to the whole document: its stylesheet first in <c>&lt;head&gt;</c> and its theme
     /// scope on <c>&lt;html&gt;</c>, so an <c>App</c> is a title and a router.

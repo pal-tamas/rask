@@ -18,7 +18,7 @@ public class JobRegistryRefreshTests
     private const string RefreshTargetTypeName = "Rask.Jobs.Generated.__RaskJobsRegistry";
 
     private static GeneratorRun Run(string source) =>
-        GeneratorHarness.Run(source, new JobRegistryGenerator(), "Rask.Jobs", "Rask.Cqrs");
+        GeneratorHarness.Run(source, new JobRegistryGenerator(), "Rask.Jobs", "Rask.Core");
 
     private const string OneJob = """
         using Rask.Jobs;

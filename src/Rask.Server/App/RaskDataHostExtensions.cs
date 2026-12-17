@@ -4,7 +4,6 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using Rask.Cqrs;
 using Rask.Data;
 
 namespace Rask.Server;
@@ -51,7 +50,7 @@ public static class RaskDataHostExtensions
     ///         <item>the factory for the read context the generated read faces are queried through, on the same database;</item>
     ///         <item>who is signed in, for an HTTP request (<c>HttpContext.User</c>) and for a live session (the user that session belongs to) — <c>User.Current</c>, <c>Current.Principal</c>;</item>
     ///         <item>the scope a live session's work runs in, so a page's reads and writes have a tenant — where an <c>AddRaskTenant</c> resolver is asked as the session opens;</item>
-    ///         <item>the mediator and the query cache, so a save refreshes the session's queries about what it wrote.</item>
+    ///         <item>events and the query cache, so a save refreshes the session's queries about what it wrote.</item>
     ///     </list>
     ///     <para>
     ///         <paramref name="configure" /> runs for both contexts, so it says where the data is once. It must
@@ -82,7 +81,7 @@ public static class RaskDataHostExtensions
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(configure);
 
-        services.AddRaskCqrs();
+        services.AddRaskEvents();
 
         DataHostSeams.Add(services);
         services.AddRaskData<TContext>();

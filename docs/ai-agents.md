@@ -55,6 +55,8 @@ An assistant writes every Rask app in one style ([domain modelling](domain.md)),
   a plain-text column becomes one with a data step, `Secrets.Encrypt((Partner p) => p.ApiKey)` ([secrets](secrets.md#secrets-the-app-stores)).
 - **A refusal is a type**: a sealed class deriving `Conflict` (or `NotFound`, `Forbidden`) with its `Sentence`,
   thrown by the step and asserted by type in a test; a value under a field is a rule (`Saving()`, a value object).
+  One that says nothing but its sentence is one line, no class: `Conflict.When(cond, Texts.Closed);`, or
+  `UnprocessableContent.When(cond, () => lastDay, Texts.EndsBeforeStart);` under a field ([RASK373](diagnostics.md#rask373)).
 - **One word per idea**: a job ends failed for good with `Jobs.Fail(…)` (a refusal is only a domain rule saying no, never retried), work is
   queued with `Enqueue` (the static `Jobs.Enqueue(job)` and an injected `IJobs` alike) and shown to its enqueuer with
   `.Shown(title)`; **Local** is a clock reading in the app's zone, `Clock.Zone`, never the server's

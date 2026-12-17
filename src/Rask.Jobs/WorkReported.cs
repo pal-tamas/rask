@@ -1,4 +1,4 @@
-using Rask.Cqrs;
+using Rask.Values;
 
 namespace Rask.Jobs;
 
@@ -26,10 +26,8 @@ namespace Rask.Jobs;
 /// <param name="Done">How much of <paramref name="Of" /> it has done, when it reported a count.</param>
 /// <param name="Of">How much there is to do, when it reported a count; null draws a bar that moves without an end.</param>
 /// <param name="State">Where it stands.</param>
-/// <param name="At">When this was so (UTC).</param>
-#pragma warning disable RASK147 // moved unchanged from Rask.Cqrs, where RASK147 did not reach it; At's type is the bell's wire shape, changed on its own
-public sealed record WorkReported(Guid Id, string Title, string? Progress, int? Done, int? Of, WorkState State, DateTime At) : IEvent
-#pragma warning restore RASK147
+/// <param name="At">When this was so: read <c>.Utc</c>, show it with <c>Format.Moment(e.At)</c>.</param>
+public sealed record WorkReported(Guid Id, string Title, string? Progress, int? Done, int? Of, WorkState State, Timestamp At) : IEvent
 {
     /// <summary>
     ///     The batch it was enqueued in — every job of one <c>Jobs.Enqueue(jobs)</c> carries the same — or null for a job

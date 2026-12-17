@@ -13,6 +13,10 @@ public sealed partial record UnitPrice(decimal Value)
 public sealed class Product
     : Aggregate<ProductId>, IHasTimestamps, IVersioned, IDeletable
 {
+    // A refusal says its sentence, with its HTTP kind (409).
+    public const string KeepsItsPrice =
+        "A discontinued product keeps its price.";
+
     public ProductName Name { get; private set; }
     public UnitPrice Price { get; private set; }
     public bool Discontinued { get; private set; }
@@ -23,16 +27,9 @@ public sealed class Product
 
     public void Reprice(UnitPrice price)
     {
-        if (Discontinued) throw new KeepsItsPrice();
+        Conflict.When(Discontinued, KeepsItsPrice);
         Price = price;
     }
 
     public void Discontinue() => Discontinued = true;
-}
-
-// A refusal is a type: its sentence, and its HTTP kind (409).
-public sealed class KeepsItsPrice : Conflict
-{
-    public override string Sentence =>
-        "A discontinued product keeps its price.";
 }

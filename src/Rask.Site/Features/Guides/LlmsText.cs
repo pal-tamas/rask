@@ -60,11 +60,11 @@ public static partial class LlmsText
         + "property is a one-line value object that carries its rule "
         + "(`public sealed partial record ProductName(string Value) : Text(Value, MaxLength: 200);`) or a typed id, "
         + "generated from the key it names (`Product : Aggregate<ProductId>` writes `ProductId(Guid Value)`; declare one only "
-        + "for an `int` key or its documentation). A domain refusal is a type of its own deriving `Conflict` "
-        + "(`if (Discontinued) throw new KeepsItsPrice();`), its `Sentence` said by Rask. A form is the operation's own: "
+        + "for an `int` key or its documentation). A domain refusal is one line, "
+        + "`Conflict.When(Discontinued, KeepsItsPrice);` (a 409, its sentence said by Rask). A form is the operation's own: "
         + "`Form.For(Product.Reprice, id)`, and the list's editor is the aggregate's own (`Product.Editor(saved: p => …)[f => …]`, at `/products/new` and `/products/7/edit`). Another aggregate changes from a domain "
         + "event (`On(E)`), never from the same save. No SQL and no provider API. Tests run on SQLite in memory, a "
-        + "database per test (`TestDatabase.Start()`, `Assert.ThrowsAsync<KeepsItsPrice>(…)`, "
+        + "database per test (`TestDatabase.Start()`, `Assert.ThrowsAnyAsync<Conflict>(…)` and its `Sentence`, "
         + "`Test.FormShows`, `Test.Concurrently`).";
 
     private static string Root => PageMeta.Origin + LiveOptions.PathBase;
@@ -270,7 +270,7 @@ public static partial class LlmsText
     private static partial Regex DemoMarker();
 
     // ](path#frag "title") — relative only: not a scheme, not rooted, not a bare fragment. Any target, not just
-    // Markdown: ../tests/Rask.Cqrs.Tests is as dead on the site as ../cli.md was.
+    // Markdown: ../tests/Rask.Tests is as dead on the site as ../cli.md was.
     [GeneratedRegex("""\]\((?<path>(?![a-zA-Z][a-zA-Z0-9+.-]*:|/|#)[^)\s#]+)(?<frag>#[^)\s]*)?(?<title>\s+"[^"]*")?\)""", RegexOptions.None, matchTimeoutMilliseconds: Timeout.Infinite)]
     private static partial Regex InlineLink();
 

@@ -4,7 +4,6 @@ using System.Text.RegularExpressions;
 using Microsoft.Extensions.DependencyInjection;
 using Rask.Core;
 using Rask.Core.Authentication;
-using Rask.Cqrs;
 using Rask.Server.Tests.Infrastructure;
 
 #pragma warning disable RASK019 // test-infra app predates framework-managed <head>
@@ -151,12 +150,12 @@ public class LiveEventListenerTests
     }
 
     private static Task Publish(RaskTestHost host, BoardChanged e) =>
-        host.Server.Services.GetRequiredService<IDispatcher>().Publish(e);
+        host.Server.Services.GetRequiredService<IEvents>().Publish(e);
 
     private static RaskTestHost CreateHost() =>
         RaskTestHost.Create<ListenerApp>(services =>
         {
-            services.AddRaskCqrs();
+            services.AddRaskEvents();
             services.AddSingleton<ListenerLog>();
             services.AddScoped<ListenerScoped>();
         });

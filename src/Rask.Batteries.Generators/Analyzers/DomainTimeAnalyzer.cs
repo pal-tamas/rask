@@ -110,7 +110,7 @@ public sealed class DomainTimeAnalyzer : DiagnosticAnalyzer
     private static bool IsDomain(INamedTypeSymbol? type) =>
         type is not null &&
         (AggregateShape.IsEntity(type) || AggregateShape.IsValueRecord(type) ||
-         type.AllInterfaces.Any(static i => IsNamed(i, "Rask.Cqrs", "IEvent") || IsNamed(i, "Rask.Data", "IReadModel")));
+         type.AllInterfaces.Any(static i => IsNamed(i, "Rask", "IEvent") || IsNamed(i, "Rask.Data", "IReadModel")));
 
     // The one value a Moment holds is a DateTime by definition: Moment's own Value, and the positional member of a record
     // declared from it that feeds it (`record FueledAt(DateTime Value) : Moment(Value)`).

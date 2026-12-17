@@ -24,7 +24,7 @@ public sealed class BulkInsertProviderSpellingTests : IDisposable
     public BulkInsertProviderSpellingTests()
     {
         var services = new ServiceCollection();
-        services.AddRaskCqrs();
+        services.AddRaskEvents();
         services.AddRaskData();
         services.AddDbContextFactory<TestDbContext>((sp, o) => o
             .UseSqlite(_sqlite.ConnectionString)

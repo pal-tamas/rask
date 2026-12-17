@@ -461,5 +461,5 @@ public class CurrentRowsGeneratorTests
         GeneratorHarness.Run(
             source,
             [new CurrentRowsGenerator(), new ReadModelGenerator()],
-            "Rask.Data", "Rask.Wire", "Rask.Cqrs", "Microsoft.EntityFrameworkCore");
+            "Rask.Data", "Rask.Wire", "Rask.Core", "Microsoft.EntityFrameworkCore");
 }

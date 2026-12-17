@@ -12,7 +12,7 @@ public class CqrsRetiredAnalyzerTests
 {
     private const string Jobs = """
         using System.Threading.Tasks;
-        using Rask.Cqrs;
+        using Rask;
         using Rask.Jobs;
         namespace Shop;
 
@@ -24,7 +24,7 @@ public class CqrsRetiredAnalyzerTests
 
     private const string Shop = """
         using System.Threading.Tasks;
-        using Rask.Cqrs;
+        using Rask;
         namespace Shop;
 
         public sealed record Order(int Id);
@@ -90,14 +90,15 @@ public class CqrsRetiredAnalyzerTests
     }
 
     [Theory]
-    [InlineData("await Dispatcher.Query(order);", "Query", "CS0117")]
-    [InlineData("await Dispatcher.Send(order);", "Send", "CS0117")]
+    [InlineData("await Dispatcher.Query(order);", "Query", "CS0103")]
+    [InlineData("await Dispatcher.Send(order);", "Send", "CS0103")]
+    [InlineData("await Events.Send(order);", "Send", "CS0117")]
     [InlineData("await dispatcher.Send(order, default);", "Send", "CS1061")]
     [InlineData("await dispatcher.Query(order);", "Query", "CS1061")]
     public async Task A_query_or_a_command_sent_through_the_dispatcher_is_reported_on_the_verb(string call, string verb, string compiler)
     {
         var source = Shop + $$"""
-            public sealed class Checkout(IDispatcher dispatcher)
+            public sealed class Checkout(IEvents dispatcher)
             {
                 public async Task Place(Order order)
                 {
@@ -147,7 +148,7 @@ public class CqrsRetiredAnalyzerTests
                 {
                     await bus.Query(order);
                     await bus.Send(order);
-                    await Dispatcher.Publish(new Placed(order.Id));
+                    await Events.Publish(new Placed(order.Id));
                 }
             }
             """;
@@ -182,7 +183,7 @@ public class CqrsRetiredAnalyzerTests
             public static class Startup
             {
                 public static void Wire(Microsoft.Extensions.DependencyInjection.IServiceCollection services) =>
-                    services.AddRaskCqrs(o => {{call}});
+                    services.AddRaskEvents(o => {{call}});
             }
             """;
 
@@ -210,8 +211,8 @@ public class CqrsRetiredAnalyzerTests
     }
 
     [Theory]
-    [InlineData("[assembly: Rask.Cqrs.RaskCqrsTransport]")]
-    [InlineData("[assembly: Rask.Cqrs.RaskCqrsTransportAttribute]")]
+    [InlineData("[assembly: RaskCqrsTransport]")]
+    [InlineData("[assembly: RaskCqrsTransportAttribute]")]
     public async Task A_transport_names_the_minimal_api_that_replaces_it(string attribute)
     {
         var source = attribute + "\nnamespace Shop;\npublic sealed class Marker;";
@@ -343,6 +344,128 @@ public class CqrsRetiredAnalyzerTests
         Assert.Empty(diagnostics);
     }
 
+    [Theory]
+    [InlineData("await Dispatcher.Publish(new Placed(1));", "Dispatcher", "'Dispatcher' is 'Events' now", "CS0103")]
+    [InlineData("_ = Dispatcher.IsOn;", "Dispatcher", "write Events.Publish(e)", "CS0103")]
+    [InlineData("IDispatcher events = null!; await events.Publish(new Placed(1));", "IDispatcher", "'IDispatcher' is 'IEvents' now", "CS0246")]
+    [InlineData("_ = CqrsRegistry.Subscribers();", "CqrsRegistry", "'CqrsRegistry' is 'EventRegistry' now", "CS0103")]
+    [InlineData("var options = new CqrsOptions();", "CqrsOptions", "'CqrsOptions' is 'EventOptions' now", "CS0246")]
+    [InlineData("new Microsoft.Extensions.DependencyInjection.ServiceCollection().AddRaskCqrs();", "AddRaskCqrs", "write services.AddRaskEvents()", "CS1061")]
+    public async Task A_name_the_events_took_into_Rask_under_a_new_one_names_the_new_one(string statement, string flagged, string says, string compiler)
+    {
+        var source = Shop + $$"""
+            public sealed record Placed(int Id) : IEvent;
+            public static class Checkout
+            {
+                public static async Task Place()
+                {
+                    {{statement}}
+                }
+            }
+            """;
+
+        var diagnostics = await Run(source, compiler, "CS0815");
+
+        var diagnostic = Assert.Single(diagnostics);
+        Assert.Equal(flagged, diagnostic.Flagged());
+        Assert.Contains(says, diagnostic.GetMessage(), StringComparison.Ordinal);
+        Assert.Equal("RenamedEventName", diagnostic.Properties["Shape"]);
+    }
+
+    [Fact]
+    public async Task A_name_of_the_apps_own_that_was_renamed_in_Rask_is_not_reported()
+    {
+        var source = Shop + """
+            public sealed class Dispatcher { public static bool IsOn => true; }
+            public interface IDispatcher;
+            public static class Checkout
+            {
+                public static bool On(IDispatcher? d) => Dispatcher.IsOn && d is null;
+            }
+            """;
+
+        var diagnostics = await Run(source);
+
+        Assert.Empty(diagnostics);
+    }
+
+    [Fact]
+    public async Task A_using_of_Rask_Cqrs_says_to_delete_it()
+    {
+        var source = """
+            using Rask;
+            using Rask.Cqrs;
+            namespace Shop;
+            public sealed record Placed(int Id) : IEvent;
+            """;
+
+        var diagnostics = await Run(source);
+
+        var diagnostic = Assert.Single(diagnostics);
+        Assert.Equal("Cqrs", diagnostic.Flagged());
+        Assert.Contains("delete the using", diagnostic.GetMessage(), StringComparison.Ordinal);
+        Assert.Equal("CqrsNamespace", diagnostic.Properties["Shape"]);
+    }
+
+    [Theory]
+    [InlineData("Rask.Cqrs.IEvent", "write Rask.IEvent, not Rask.Cqrs.IEvent")]
+    [InlineData("Rask.Cqrs.IDispatcher", "write Rask.IEvents, not Rask.Cqrs.IDispatcher")]
+    public async Task A_type_named_through_Rask_Cqrs_names_where_it_is_now(string written, string says)
+    {
+        var source = $$"""
+            namespace Shop;
+            public static class Uses
+            {
+                public static object? Of({{written}}? value) => value;
+            }
+            """;
+
+        var diagnostics = await Run(source);
+
+        var diagnostic = Assert.Single(diagnostics);
+        Assert.Equal("Cqrs", diagnostic.Flagged());
+        Assert.Contains(says, diagnostic.GetMessage(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_retired_type_named_through_Rask_Cqrs_is_left_to_its_own_shape()
+    {
+        var source = """
+            namespace Shop;
+            public static class Uses
+            {
+                public static object? Of(Rask.Cqrs.RaskValidationException? value) => value;
+            }
+            """;
+
+        var diagnostics = await Run(source);
+
+        Assert.Empty(diagnostics);
+    }
+
+    [Fact]
+    public async Task Every_name_a_test_wrote_in_the_current_shape_is_not_reported()
+    {
+        var source = Shop + """
+            public sealed record Placed(int Id) : IEvent;
+            public static class Checkout
+            {
+                public static async Task Place(IEvents events, Microsoft.Extensions.DependencyInjection.IServiceCollection services)
+                {
+                    services.AddRaskEvents(o => o.StopOnFirstEventException = false);
+                    _ = EventRegistry.Subscribers();
+                    await events.Publish(new Placed(1));
+                    await Events.Publish(new Placed(2));
+                }
+            }
+            """;
+
+        var diagnostics = await Run(source);
+
+        Assert.Empty(diagnostics);
+    }
+
+
     [Fact]
     public void Every_retired_shape_has_a_distinct_name_the_quick_fix_can_pick_it_by()
     {
@@ -352,7 +475,7 @@ public class CqrsRetiredAnalyzerTests
 
         Assert.Equal(names.Count, distinct);
         Assert.Equal(
-            ["JobCommandHandler", "RequestBase", "DispatchCall", "PipelineBehavior", "AddBehaviorCall", "RequestValidator", "CqrsTransport", "LocalOnly", "OffThreadType"],
+            ["JobCommandHandler", "RequestBase", "DispatchCall", "PipelineBehavior", "AddBehaviorCall", "RequestValidator", "CqrsTransport", "LocalOnly", "OffThreadType", "RenamedEventName", "CqrsNamespace", "CqrsBattery"],
             names);
     }
 

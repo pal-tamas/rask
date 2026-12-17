@@ -28,6 +28,9 @@ public sealed record CatalogChanged(ProductId Product) : IEvent;
 
 public sealed partial class Product : Aggregate<ProductId>, IHasTimestamps, IVersioned, IUpdatable, IDeletable
 {
+    // What a discontinued product's refusal says: no class of its own, its sentence is all it carries.
+    public const string KeepsItsPrice = "A discontinued product keeps its last price.";
+
     public ProductName Name { get; private set; }
 
     public UnitPrice Price { get; private set; }
@@ -49,10 +52,7 @@ public sealed partial class Product : Aggregate<ProductId>, IHasTimestamps, IVer
     [Authorize(Roles = "admin")]
     public void Update(ProductName name, UnitPrice price, StockLevel stock)
     {
-        if (Discontinued && price != Price)
-        {
-            throw new KeepsItsPrice();
-        }
+        Conflict.When(Discontinued && price != Price, KeepsItsPrice);
         (Name, Price, Stock) = (name, price, stock);
         Raise(new CatalogChanged(Id));
     }
@@ -72,10 +72,6 @@ public sealed partial class Product : Aggregate<ProductId>, IHasTimestamps, IVer
     protected override IAsyncEnumerable<Problem> Deleting() => AsyncEnumerable.Empty<Problem>();
 }
 
-public sealed class KeepsItsPrice : Conflict
-{
-    public override string Sentence => "A discontinued product keeps its last price.";
-}
 ```
 
 - **`CatalogChanged` is a record marked `IEvent`** — what happened, named in the past tense, carrying the id.

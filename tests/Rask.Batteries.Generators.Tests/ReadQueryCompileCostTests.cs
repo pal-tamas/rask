@@ -56,7 +56,7 @@ public class ReadQueryCompileCostTests
     [Fact]
     public void A_nested_query_in_a_namespace_of_its_own_compiles_at_once_beside_a_crowded_one()
     {
-        var run = GeneratorHarness.Run("using System.Linq;\n" + Crowded() + Apart, new ReadModelGenerator(), "Rask.Data", "Rask.Cqrs", "Microsoft.EntityFrameworkCore");
+        var run = GeneratorHarness.Run("using System.Linq;\n" + Crowded() + Apart, new ReadModelGenerator(), "Rask.Data", "Rask.Core", "Microsoft.EntityFrameworkCore");
         var compilation = run.Compilation.AddSyntaxTrees(run.RunResult.Results
             .SelectMany(static r => r.GeneratedSources)
             .Select(static s => CSharpSyntaxTree.ParseText(s.SourceText, new CSharpParseOptions(LanguageVersion.Latest), path: s.HintName,

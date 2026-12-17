@@ -39,7 +39,7 @@ public class LoadInsideTransactionCodeFixTests
 
     private static Task<string> Fix(string source) =>
         CodeFixHarness.ApplyAnalyzerFixAsync(
-            new OutsideTransactionLoadAnalyzer(), new LoadInsideTransactionCodeFixProvider(), "RASK185", source, "Rask.Data", "Rask.Cqrs", "Rask.Wire");
+            new OutsideTransactionLoadAnalyzer(), new LoadInsideTransactionCodeFixProvider(), "RASK185", source, "Rask.Data", "Rask.Wire");
 
     private static string Squashed(string text) => System.Text.RegularExpressions.Regex.Replace(text, @"\s+", " ");
 
@@ -88,7 +88,7 @@ public class LoadInsideTransactionCodeFixTests
             """);
 
         var offered = await CodeFixHarness.IsAnalyzerFixOfferedAsync(
-            new OutsideTransactionLoadAnalyzer(), new LoadInsideTransactionCodeFixProvider(), "RASK185", source, "Rask.Data", "Rask.Cqrs", "Rask.Wire");
+            new OutsideTransactionLoadAnalyzer(), new LoadInsideTransactionCodeFixProvider(), "RASK185", source, "Rask.Data", "Rask.Wire");
 
         Assert.False(offered);
     }
