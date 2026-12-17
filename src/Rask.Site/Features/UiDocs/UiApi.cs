@@ -480,8 +480,9 @@ internal static partial class UiApi
         [
             new("Position", typeof(Ui.ToastPosition?), "The corner they appear in. The bottom end when unset; a group around it decides instead."),
             new("Invert", typeof(bool?), "Dark in light mode and light in dark, for every toast."),
+            new("Persist", typeof(bool?), "Keeps the toasts showing across navigations, as Flux's @persist('toast'). Off: a navigation takes them away."),
         ]),
-        new("Ui.ToastGroup", typeof(UiToastGroup), "flux:toast.group", "Wrapped around a Ui.Toast, toasts stack instead of taking one another's place.",
+        new("Ui.ToastGroup", typeof(UiToastGroup), "flux:toast.group", "Wrapped around a Ui.Toast, toasts stack instead of taking one another's place: every one raised, gliding open under the pointer.",
         [
             new("Position", typeof(Ui.ToastPosition?), "The corner the stack sits in. The bottom end when unset."),
             new("Expanded", typeof(bool?), "Lays every toast out at all times, not only under the pointer."),
