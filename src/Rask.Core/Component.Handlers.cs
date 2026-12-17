@@ -122,7 +122,6 @@ public abstract partial class Component
     {
         var state = Live.HandlerState ??= new HandlerState();
         state.Generation = Interlocked.Increment(ref _renderGenerationSource);
-        state.EagerWhileWaiting = RenderHandle?.EventsWaiting == true;
     }
 
     // The id for one of a component's slots: minted the first time a render reaches that slot, then
@@ -838,18 +837,6 @@ public abstract partial class Component
         ///     moved may hold a handler the browser's page does not show.
         /// </summary>
         public bool Unsent;
-
-        /// <summary>
-        ///     The last <see cref="Version" /> whose walk compares closures as it registers them: an event has just
-        ///     arrived from an older page, so more are likely on their way.
-        /// </summary>
-        public int EagerThrough;
-
-        /// <summary>
-        ///     This walk compares closures as it registers them too: events read from the page it leaves behind are
-        ///     waiting their turn behind the work that asked for it (<see cref="Live.IRenderHandle.EventsWaiting" />).
-        /// </summary>
-        public bool EagerWhileWaiting;
 
         /// <summary>Every id this root has minted, and the component and slot it belongs to.</summary>
         public Dictionary<string, (Component Component, int Slot)>? Slots;

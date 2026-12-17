@@ -662,6 +662,14 @@ them until tagged releases begin.
   `ConfirmLeaveLeave` read "Elveti a módosításokat?", "Mégse" and "Elvetés" now.
 
 ### Fixed
+- **A press on a page that renders on its own reaches its handler however many pages behind it was read** (Rask.Core).
+  A slot remembered only the two handlers it held before its last change, and every render that made a handler again
+  counted as a change, so on a page ticking every few dozen ms (a download reporting progress) a press read 800 ms
+  earlier — twenty pages back — ran nothing: a menu item, a dialog's close (TA, 2026-12-17: "read from page 18, the page
+  is now 37"). A handler made again the same — the same method over the captured values it reads, for the same keyed
+  item — is now no change at all: the slot keeps the page it has held it since. A press still acts only on its own item;
+  a handler that really changed is followed through the two pages before, as before. Every walk now compares a changed
+  closure with the one it replaces (it used to only while stale events were arriving).
 - **A press read from a page the app has rendered past reaches its handler when the handler reads nothing that
   changed** (Rask.Core; regression of #1430). One closure holds every variable a render's scope captures, so a
   component's `() => _open = true` beside `() => Remove(row)` is made again with every new `row`, though it never reads

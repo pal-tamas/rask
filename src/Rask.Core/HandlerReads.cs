@@ -27,17 +27,20 @@ internal static class HandlerReads
     // How deep the calls into compiler-made methods are followed: a local function calling another, a lambda in one.
     private const int MaxDepth = 4;
 
-    private static readonly ConcurrentDictionary<MethodInfo, FieldInfo[]?> Reads = new();
+    private static readonly ConcurrentDictionary<MethodInfo, HashSet<FieldInfo>?> Reads = new();
 
     private static readonly Dictionary<short, OpCode> OpCodesByValue = BuildOpCodes();
 
-    /// <summary>The closure fields <paramref name="method" /> reads, or <c>null</c> when that cannot be told.</summary>
-    internal static FieldInfo[]? Of(MethodInfo method) => Reads.GetOrAdd(method, static m => Collect(m));
+    /// <summary>
+    ///     The closure fields <paramref name="method" /> reads, or <c>null</c> when that cannot be told. Read once per
+    ///     method and shared: never written to.
+    /// </summary>
+    internal static HashSet<FieldInfo>? Of(MethodInfo method) => Reads.GetOrAdd(method, static m => Collect(m));
 
-    private static FieldInfo[]? Collect(MethodInfo method)
+    private static HashSet<FieldInfo>? Collect(MethodInfo method)
     {
         var fields = new HashSet<FieldInfo>();
-        return Walk(method, fields, new HashSet<MethodBase>(), 0) ? [.. fields] : null;
+        return Walk(method, fields, new HashSet<MethodBase>(), 0) ? fields : null;
     }
 
     [UnconditionalSuppressMessage("Trimming", "IL2026",

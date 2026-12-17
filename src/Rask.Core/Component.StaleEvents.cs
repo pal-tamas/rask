@@ -27,9 +27,6 @@ namespace Rask.Core;
 // browser holding a client from before this.
 public abstract partial class Component
 {
-    // How many walks compare closures as they register them after an event from an older page arrived.
-    private const int EagerWalks = 4;
-
     // The most slots of one component searched for a handler that moved.
     private const int MaxSlotsSearched = 4096;
 
@@ -52,13 +49,13 @@ public abstract partial class Component
             return;
         }
 
-        // Comparing two closures reads their method and their captured values, which a walk cannot afford for
-        // every handler. It is done here only while events from an older page are arriving, or are waiting their
-        // turn behind the work this walk draws (#1350: a field left while a lookup was out, whose answer drew the
-        // page three times over before the field's change was taken); otherwise the slot is marked as moved and
-        // the comparison waits for an event that needs it.
+        // The same handler made again — the same method over what it reads (HandlerSameness), for the same item — is
+        // not a move: the slot keeps the page it has held it since, so a press read from any page of that run reaches
+        // it, however many renders a page that renders on its own (progress ticks every few dozen ms) made meanwhile.
+        // A slot remembers only the handlers it held before a real change, so without this a press read more than two
+        // renders back ran nothing though nothing it reads had changed (TA, 2026-12-17: page 18, now 37).
         var next = root.Version + 1;
-        if (sameItem && (root.EagerWhileWaiting || next <= root.EagerThrough) && HandlerSameness.Same(held, handler))
+        if (sameItem && HandlerSameness.Same(held, handler))
         {
             return;
         }
@@ -114,12 +111,6 @@ public abstract partial class Component
         ref var slot = ref SlotAt(state, at.Slot);
         var seen = (long)version + root.Floor;
         ForgetKeptPageBefore(root, seen);
-        if (seen < root.Version)
-        {
-            // More from that page are likely on their way: the next walks keep every slot's history connected.
-            root.EagerThrough = root.Version + EagerWalks;
-        }
-
         // The browser has the last page it was sent, and nothing built since is on its way: a walk since then
         // rendered that same page, so the handler under this id now is the one the reader pressed.
         var current = seen >= slot.Since || (seen >= root.Version && !root.Unsent);

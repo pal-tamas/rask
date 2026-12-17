@@ -60,9 +60,7 @@ internal static class HandlerSameness
 
     // The closure fields a handler's body reads (HandlerReads): a closure's other values are not the handler's.
     private static HashSet<FieldInfo>? ReadsOf(Delegate handler) =>
-        handler.Target is { } target && DelegateOwner.IsDisplayClass(target.GetType()) && HandlerReads.Of(handler.Method) is { } reads
-            ? [.. reads]
-            : null;
+        handler.Target is { } target && DelegateOwner.IsDisplayClass(target.GetType()) ? HandlerReads.Of(handler.Method) : null;
 
     /// <summary>Whether one lambda, written once, made both: two closures of one type over one method.</summary>
     internal static bool FromOneLambda(Delegate a, Delegate b) =>
