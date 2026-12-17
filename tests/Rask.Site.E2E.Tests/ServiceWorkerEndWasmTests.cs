@@ -161,8 +161,10 @@ public sealed class ServiceWorkerEndWasmTests(WasmExampleAppFixture app, Playwri
         {
             var targets = await _browser.SendAsync("Target.getTargets");
             var ours = targets!.Value.GetProperty("targetInfos").EnumerateArray()
+                // A worker the browser lists without a context (seen on Linux CI) is no page's of this test.
                 .Where(target => target.GetProperty("type").GetString() == "service_worker"
-                                 && target.GetProperty("browserContextId").GetString() == context)
+                                 && target.TryGetProperty("browserContextId", out var owner)
+                                 && owner.GetString() == context)
                 .Select(target => target.GetProperty("targetId").GetString()!)
                 .ToList();
             Assert.True(ours.Count == 1, $"The page's context runs {ours.Count} service workers, not one.");
