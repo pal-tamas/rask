@@ -41,6 +41,7 @@ public sealed class RuntimeHookStateTests(PlaywrightFixture playwright) : IClass
             Assert.Equal("80px/50px/50px=60 50px/0px/50px=60", atRest);
             Assert.Equal("80px/80px/30px 50px/30px/30px 30px/0px/30px", System.Text.RegularExpressions.Regex.Replace(await page.EvaluateAsync<string>(read), "=[0-9.]+", string.Empty));
             Assert.False(await page.EvaluateAsync<bool>("() => document.getElementById('deck').hasAttribute('data-rask-measuring')"));
+            Assert.False(await page.EvaluateAsync<bool>("() => document.getElementById('deck').hasAttribute('data-rask-settling')"));
         });
 
         await session.StepAsync("the pointer anywhere over a group holds every toast in it and they run on when it leaves", async () =>

@@ -66,7 +66,7 @@ public sealed class ToastsStackTests(PlaywrightFixture playwright) : IClassFixtu
             }
 
             var stacked = await page.Locator(Dialog).AllTextContentsAsync();
-            Assert.Equal(["Saved 6.", "Saved 5.", "Saved 4.", "Saved 3.", "Saved 2."], stacked.Select(text => text.Trim()));
+            Assert.Equal(["Saved 2.", "Saved 3.", "Saved 4.", "Saved 5.", "Saved 6."], stacked.Select(text => text.Trim()));
         });
     }
 

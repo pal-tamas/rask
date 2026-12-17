@@ -183,7 +183,7 @@ public sealed class UiKitFeedbackTests(WasmExampleAppFixture app, PlaywrightFixt
             await Page.Locator("#toast-plain").ClickAsync();
             await Page.Locator("#toast-plain").ClickAsync();
             await Expect(toasts).ToHaveCountAsync(2, new LocatorAssertionsToHaveCountOptions { Timeout = 10_000 });
-            await toasts.Nth(0).Locator("> div").HoverAsync();
+            await toasts.Last.Locator("> div").HoverAsync();
             await Page.WaitForTimeoutAsync(6000);
 
             // Past both countdowns and their fades, both are there and neither has faded: the one the pointer is not on
@@ -207,19 +207,20 @@ public sealed class UiKitFeedbackTests(WasmExampleAppFixture app, PlaywrightFixt
             await Page.WaitForFunctionAsync(
                 """
                 () => {
-                    const [front, behind] = [...document.querySelectorAll('[data-ui-toast-group] > [data-ui-toast-dialog] > div')]
+                    // Oldest first, as Flux appends them: the front toast is the last.
+                    const [behind, front] = [...document.querySelectorAll('[data-ui-toast-group] > [data-ui-toast-dialog] > div')]
                         .map(card => card.getBoundingClientRect());
                     return Math.abs(front.top - behind.top - 10) < 0.5 && Math.abs(behind.width - front.width * 0.95) < 0.5;
                 }
                 """);
 
-            // Under the pointer each sits on the one in front of it.
-            await toasts.Nth(0).HoverAsync();
+            // Under the pointer each sits on the one in front of it, gliding there.
+            await toasts.Last.HoverAsync();
             await Page.WaitForFunctionAsync(
                 """
                 () => {
                     const cards = document.querySelectorAll('[data-ui-toast-group] > [data-ui-toast-dialog] > div');
-                    return cards[1].getBoundingClientRect().bottom <= cards[0].getBoundingClientRect().top;
+                    return cards[0].getBoundingClientRect().bottom <= cards[1].getBoundingClientRect().top + 0.5;
                 }
                 """);
         });

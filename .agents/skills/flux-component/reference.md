@@ -459,7 +459,7 @@ calendar date-picker datetime-picker time-picker color-picker slider otp-input p
 - **A state the page does not load in** (a shown toast) gets its own script beside `flux parity` and a
   pseudo-page: `flux parity-toast` raises each toast on Flux's page, measures it with
   `Measure`, compares through `ParityComparer` under the name `toast-shown` (`ToastShownParity`) and adds a
-  where-on-screen check (38 + 38). Its NATIVE pairs (`ui-toast`, `ui-toast-group`, `ui-close` → `div`) stay
+  where-on-screen check, both on the page given the runtime (preparation `toast-stacked`). Its NATIVE pairs (`ui-toast`, `ui-toast-group`, `ui-close` → `div`) stay
   local to it. It ends with the COUNTDOWN, timed on both pages (`ToastTimedParity`, page `toast-timed`): a
   hovered stack holds every toast, each resumes its remainder, focus holds nothing.
   `flux parity-tooltip` does the same for the tooltip (`TooltipShownParity`,
@@ -1022,7 +1022,7 @@ element that already carries a listed one (`data-rask-segment`) is declared in t
 | Chart (WIRED 2026-10-09) | root `data-rask-plot` (bare); over the drawing ONE layer that is `data-rask-measure` (its bound `Input.Type(Hidden)` rendered with the size DRAWN, `"<w> <h>"`) and `data-rask-plot-frame`, holding the plot box `data-rask-plot-area="<each row's place, 0–1>"` (`data-rask-plot-axis="y"` on a horizontal chart) with ONE cursor placed by `--rask-plot-at`; every part that reads a row rendered once with `data-rask-plot-text` (a line per row); points, slices and a pie's per-slice dots `data-rask-plot-row="<i>"`; tooltip `data-rask-plot-tooltip="15"`, `opacity-0 data-active:opacity-100` | active row, cursor, tooltip, summary and a pie's slice follow the pointer with no round trip; the chart is drawn again at its own box, once per settled size |
 | OTP | group `data-rask-otp` (`="alpha"`, `="alphanumeric"`); cells rendered with NO `value`, NO handler, NO re-keying; ONE `Input.Type(Hidden)` inside, bound to the string | every key of Flux's otp input, fast typing included |
 | Toast | `data-rask-dismiss-hold="pointer"` beside `data-rask-dismiss-after` | focus no longer holds the countdown |
-| ToastGroup | `data-rask-dismiss-scope` on the group (wired). `data-rask-stack` on the parent of the stacked toasts, newest LAST; no rendered `--ui-toast-index` / anchor names in `style`; CSS from `--rask-stack-index` / `-height` / `-offset` / `-front`, the rule that cuts the card written under `[data-rask-stack]:not([data-rask-measuring])` (hook ready since round two, NOT wired — see below) | one pointer holds them all; the 350 ms glide |
+| ToastGroup (WIRED) | `data-rask-dismiss-scope` and `data-rask-stack` on the group, toasts oldest first (front LAST), each with `--rask-stack-index` as the pre-hook fallback; CSS from `--rask-stack-index` / `-height` / `-offset` / `-front`, cutting and opening under `:not([data-rask-measuring])`, transitions off under `[data-rask-settling]` | one pointer holds them all; the 350 ms glide |
 | Sidebar | collapse checkbox `data-rask-persist="flux-sidebar-collapsed-desktop"` (plus a head script for a WASM cold load); mobile checkbox `data-rask-uncheck-on-navigate` | state kept across visits; drawer closed on navigation |
 | Carousel (WIRED: `UiCarousel`, `UiCarouselControls`) | `data-rask-carousel`, `data-rask-carousel-track`, `data-rask-carousel-indicators`, `data-rask-carousel-controls` beside the `data-ui-*` markers; `data-direction` on each arrow's wrapper; `data-name`, `data-advance`, `data-wrap`, `data-scroll`, `data-autoplay` | position flags, arrows, indicators, autoplay (held under the pointer and while focus is inside) |
 | Toggle, unbound and unheard (WIRED: `UiToggle`) | `data-rask-switch` (bare) on the `<button role="switch">`, NO `OnClick`; `aria-checked` and `data-checked` rendered for where it starts (`rask-switch.ts`) | a press, Space and Enter flip both in the browser, held against the render; nothing is sent |
@@ -1035,8 +1035,10 @@ resumes the remainder (shown 1000 ms, hovered 3000 ms, gone 4359 ms after the po
 restart). The earlier note here said otherwise.
 
 Known and open: two toasts whose countdowns end in the same frame press two dismiss buttons at once, and the
-second press can carry a handler id the first render retired — give stacked toasts distinct durations or key
-the handler. The built-in toast shows one at a time, as Flux's.
+second press can carry a handler id the first render retired — each toast is its own keyed `UiToastCard`, so a
+press reaches its own toast or nothing. A lone toast shows one at a time, as Flux's; a group keeps every toast raised
+(no cap, measured: six raised, six in the DOM). A navigation takes the toasts showing away unless `Ui.Toast.Persist()`
+(Flux's `@persist('toast')`).
 
 Wired (2026-10-07): `Ui.Modal` writes `data-rask-modal` (all four values), `data-rask-lock="scroll"` and, with
 `Open` or without a `Name`, `data-rask-modal-open`; its trigger and close buttons are `command` / `commandfor`
@@ -1061,25 +1063,20 @@ faded would stay, unseen). What is NOT wired, each with what it needs:
   loses focus with no next element (`blur()`, the window), until a press outside; `rask-hover.ts` closes on
   any `focusout` that leaves the wrapper. Tab into the content and out of it agree. `flux parity-tooltip`
   prints it as `OPEN`.
-- **`data-rask-stack` (the 350 ms glide)** — NOT wired, and cannot be from the kit. Measured on Flux: every
-  toast is `position:absolute; bottom:0`; in the deck each toast's CARD is given the FRONT toast's height
-  (50px, `overflow:hidden`, so the dialog is 62px whatever its own height) and the dialog
-  `scaleX(1 − .05·min(i,2)) translateY(−10px·i)`; laid out, the card gets its own height back and the dialog
-  `translateY(−Σ heights in front)`; opacity, transform and height all transition over 0.35s ease. The hook
-  measures each child's `offsetHeight` when the child list changes — and in the deck that IS the cut height,
-  so `--rask-stack-height` / `-offset` come out as multiples of the front toast's height and a fan-out built
-  on them is wrong as soon as two toasts differ in height (`group-deck` in `flux parity-toast` is that case).
-  Cutting the card instead of the dialog needs the front toast's height inside every toast, which the three
-  variables do not carry (only index 1 has it, as its offset) and anchors cannot bring (an anchor is not
-  visible from inside a transformed toast, and `anchor-size()` is for the positioned box itself). The hook has
-  to (1) measure the natural height — the toast's first child's `scrollHeight` plus the toast's own padding —
-  and (2) write `--rask-stack-front`, the front child's. Then: newest LAST in the tree, drop the rendered
-  `--ui-toast-index` / anchor names from `style` (the hook holds `style` against the morph), and the CSS is
-  Flux's four lines. Until then the stack stays on CSS anchors, newest first: right in both states, and it
-  snaps between them.
-  **Round two built both**: the hook measures with `data-rask-measuring` on the stack (write the cutting rule
-  as `[data-rask-stack]:not([data-rask-measuring]):not(:hover) > * > .card { height: var(--rask-stack-front) }`)
-  and writes `--rask-stack-front` on every child. The component is still to be converted.
+- **`data-rask-stack` (the 350 ms glide)** — WIRED 2026-12-17 (`Ui.ToastGroup`). Measured on Flux: every toast is
+  `position:absolute; bottom:0`, oldest first in the tree; in the deck each CARD is given the FRONT toast's height
+  (50px, `overflow:hidden`; the dialog is that plus its 12px gap) and the dialog `scaleX(1 − .05·min(i,2))
+  translateY(−10px·i)`, past the third `opacity:0`; laid out, the card gets its own height back and the dialog
+  `translateY(−Σ heights in front)` (dialog heights, gap included); opacity, transform and height transition over
+  0.35s ease. An expanded group paints every toast at `z-index:5001`, a hovered one keeps the deck's. Built: the
+  group writes `data-rask-stack` and each toast `--rask-stack-index` (the fallback until the hook has measured);
+  `ui.css` cuts the card to `calc(var(--rask-stack-front) - .75rem)` and opens it to `--rask-stack-height` less
+  the gap, both under `:not([data-rask-measuring])`; the hook also sets `data-rask-settling` while it measures and
+  for the style change after, under which transitions are off, and writes its values after, so they glide.
+  `flux parity-toast` gives the Rask page the runtime (preparation `toast-stacked`), compares oldest-first with
+  offsets and paint order, and ends with the GLIDE: four toasts hovered and let go on both pages, sampled 120 ms in,
+  every toast's place and card the same fraction along (0.58 on both, 2026-12-17). Flux's `top` positions were not
+  measurable from its page (the docs group is bottom end); the kit opens a top stack the same way.
 
 - Pagination (2026-10-08): `UiPaginator` (`Page`, `PerPage`, `Total`, `HasMore`) stands in for the Laravel paginator
   Flux's `paginator` prop is handed. ARIA is Flux's live DOM and differs between the two forms: a COUNTED pager

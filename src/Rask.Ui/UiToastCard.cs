@@ -21,14 +21,11 @@ internal sealed partial class UiToastCard : Component
     /// <summary>The layout's side of how it is drawn.</summary>
     public required UiToastLook Look { get; set; }
 
-    /// <summary>In a stack, the id of the toast in front of this one; <c>null</c> for the front one.</summary>
-    public int? Ahead { get; set; }
-
-    /// <summary>In a stack, how many toasts are in front of this one.</summary>
+    /// <summary>In a stack, how many toasts are in front of this one; <c>null</c> for a toast on its own.</summary>
     public int? Behind { get; set; }
 
     /// <inheritdoc />
-    protected override Component? Render() => UiToast.Dialog(Message, Close, Look, Ahead, Behind ?? 0);
+    protected override Component? Render() => UiToast.Dialog(Message, Close, Look, Behind);
 
     private Task Close() => Dismiss.Invoke(Message.Id).AsTask();
 }

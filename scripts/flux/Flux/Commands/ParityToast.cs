@@ -20,12 +20,9 @@ namespace Rask.Flux.Commands;
 ///         Flux's custom elements pair with the native element Rask writes — ui-toast, ui-toast-group and ui-close are
 ///         all &lt;div&gt;, and the two hosts are marked as <c>data-flux-*</c> parts so they pair by marker; Flux clones
 ///         one template for every toast and hides what this one does not use (three of four icons, an empty heading), and
-///         Rask renders only what shows, so what is not displayed is left out; a group is compared front to back — Flux
-///         appends each new toast, Rask writes the newest first, because CSS can only anchor an element to one earlier in
-///         the tree; in an OPEN stack Flux's script moves each toast by a pixel offset it measured (translateY), and Rask's
-///         stylesheet places it by anchor with no offset. Both end in the same place, which the box and the screen check
-///         state; the offset itself is not compared. The same goes for the paint order Flux gives an always-expanded
-///         stack, where nothing overlaps.
+///         Rask renders only what shows, so what is not displayed is left out. A group is compared as it is, oldest first
+///         on both sides, offsets and paint order included: Rask's page is given the runtime, whose data-rask-stack hook
+///         measures the stack as Flux's script does (preparation <c>toast-stacked</c>).
 ///     </para>
 ///     <para>Last, the countdown (<see cref="CompareCountdowns" />): what holds a toast and what it does once let go, timed on both.</para>
 ///     <para>
@@ -127,10 +124,11 @@ public sealed class ParityToast : IFluxCommand
         }
 
         await MeasureRaskScreens(raskPage);
-        var compared = await new Parity().Run(["toast-shown", .. args.Where(a => a != "--cached")]);
+        var compared = await new Parity().Run(["toast-shown", "--prepare", "toast-stacked", .. args.Where(a => a != "--cached")]);
         var moved = CompareScreens();
         var mistimed = await CompareCountdowns();
-        return compared != 0 || moved > 0 || mistimed > 0 ? 1 : 0;
+        var snapped = await CompareGlides();
+        return compared != 0 || moved > 0 || mistimed > 0 || snapped > 0 ? 1 : 0;
     }
 
     private static JsonObject Build()
@@ -349,7 +347,7 @@ public sealed class ParityToast : IFluxCommand
         await Load();
         var front = Point(await page.Run("""
             () => {
-              const box = document.querySelector('[data-ui-toast-group] > [data-ui-toast-dialog]').firstElementChild.getBoundingClientRect();
+              const box = [...document.querySelectorAll('[data-ui-toast-group] > [data-ui-toast-dialog]')].pop().firstElementChild.getBoundingClientRect();
               return [box.x + 40, box.y + box.height / 2];
             }
             """));
@@ -363,6 +361,129 @@ public sealed class ParityToast : IFluxCommand
         var toasts = await page.Run("() => window.__toasts");
         await context.CloseAsync();
         return stack with { Focused = Gone(toasts, "gone", "Focus") - Gone(toasts, "shown", "Focus") };
+    }
+
+    // ----- The glide: a stack opening under the pointer, and closing when it leaves ------------------------------------
+    //
+    // Four toasts (one taller, with a heading) in a group, on both pages: each toast's place (its translateY and
+    // scaleX) and its card's height, sampled GlideAt ms after the pointer came over the stack and again after it left,
+    // set against where each is at rest and open. Flux's script writes each toast's place and its transition carries it
+    // there over 350 ms; a stack that snapped would read as all the way there at the first sample. The two pages must
+    // be the same distance along, toast by toast.
+    private const int GlideAt = 120;
+
+    // Runs in the page: where each toast of the stack is, front last.
+    private const string Places = """
+        host => [...document.querySelector(host).children].filter(d => d.matches('[data-flux-toast-dialog], [data-ui-toast-dialog]')).map(d => {
+          const style = getComputedStyle(d), m = new DOMMatrix(style.transform);
+          return [m.a, m.f, d.firstElementChild.getBoundingClientRect().height, +style.zIndex];
+        })
+        """;
+
+    // Runs in the page: arms a sample, taken `at` ms after the pointer next comes over (`over`) or leaves (`!over`) the stack.
+    private const string Arm = """
+        ({ host, over, at, places }) => {
+          const g = document.querySelector(host);
+          const read = new Function('return ' + places)();
+          window.__glide = new Promise(done => {
+            const on = e => {
+              const inside = g.contains(e.target);
+              if (inside !== over) return;
+              document.removeEventListener('mouseover', on, true);
+              setTimeout(() => done(read(host)), at);
+            };
+            document.addEventListener('mouseover', on, true);
+          });
+        }
+        """;
+
+    private sealed record Glide(JsonNode? Rest, JsonNode? Opening, JsonNode? Open, JsonNode? Closing);
+
+    private async Task<int> CompareGlides()
+    {
+        var browser = await Browsers.Chromium();
+        var flux = await FluxGlide(browser);
+        var rask = await RaskGlide(browser);
+        await browser.CloseAsync();
+
+        static double[][] Of(JsonNode? node) => (node as JsonArray ?? []).Select(row => Point(row)[..3]).ToArray();
+        static string Order(JsonNode? node) => string.Join(",", (node as JsonArray ?? []).Select(row => Js.Num(Point(row)[3])));
+        var failures = 0;
+        var painted = Order(flux.Open) == Order(rask.Open) && Order(flux.Rest) == Order(rask.Rest);
+        failures += painted ? 0 : 1;
+        Console.WriteLine($"\n{(painted ? "ok  " : "FAIL")} paint order at rest and open      {Order(flux.Rest)} / {Order(flux.Open)} | {Order(rask.Rest)} / {Order(rask.Open)}");
+        Console.WriteLine($"\nglide, {GlideAt} ms in (flux | rask: how far along, toast by toast, back to front)");
+        foreach (var (name, moving, from, to) in new[] { ("opening", flux.Opening, flux.Rest, flux.Open), ("closing", flux.Closing, flux.Open, flux.Rest) })
+        {
+            var mine = name == "opening" ? (rask.Opening, rask.Rest, rask.Open) : (rask.Closing, rask.Open, rask.Rest);
+            string Along(double[][] at, double[][] start, double[][] end) => string.Join(" ", at.Select((row, i) =>
+                string.Join("/", row.Select((v, k) => Math.Abs(end[i][k] - start[i][k]) < (k == 0 ? 0.005 : 0.5) ? "-" : Js.Num(Math.Round((v - start[i][k]) / (end[i][k] - start[i][k]), 2))))));
+            double[] Fractions(double[][] at, double[][] start, double[][] end) => [.. at.SelectMany((row, i) => row.Select((v, k) => Math.Abs(end[i][k] - start[i][k]) < (k == 0 ? 0.005 : 0.5) ? double.NaN : (v - start[i][k]) / (end[i][k] - start[i][k])))];
+            var (theirs, ours) = (Fractions(Of(moving), Of(from), Of(to)), Fractions(Of(mine.Item1), Of(mine.Item2), Of(mine.Item3)));
+            var same = theirs.Length == ours.Length && theirs.Zip(ours).All(p => double.IsNaN(p.First) == double.IsNaN(p.Second) && (double.IsNaN(p.First) || Math.Abs(p.First - p.Second) <= 0.15));
+            var gliding = theirs.Concat(ours).Where(f => !double.IsNaN(f)).All(f => f > 0.05 && f < 0.95);
+            var ok = same && gliding && theirs.Any(f => !double.IsNaN(f));
+            failures += ok ? 0 : 1;
+            Console.WriteLine($"{(ok ? "ok  " : "FAIL")} {name,-8} {Along(Of(moving), Of(from), Of(to))} | {Along(Of(mine.Item1), Of(mine.Item2), Of(mine.Item3))}");
+        }
+
+        Console.WriteLine(failures > 0 ? $"\nflux parity: the stack glides unlike Flux's in {failures} check(s)." : "\nflux parity: the stack glides open and shut as Flux's does.");
+        return failures;
+    }
+
+    private async Task<Glide> Sample(IPage page, string host, double[] front)
+    {
+        var rest = await page.Run(Places, host);
+        await page.Run(Arm, new { host, over = true, at = GlideAt, places = Places });
+        await Over(page, front);
+        var opening = await page.Run("() => window.__glide");
+        await page.WaitForTimeoutAsync(900);
+        var open = await page.Run(Places, host);
+        await page.Run(Arm, new { host, over = false, at = GlideAt, places = Places });
+        await Off(page);
+        var closing = await page.Run("() => window.__glide");
+        return new Glide(rest, opening, open, closing);
+    }
+
+    private async Task<Glide> FluxGlide(IBrowser browser)
+    {
+        var context = await browser.NewContextAsync(view.Context());
+        var page = await context.NewPageAsync();
+        await page.GotoAsync(ToastUrl, new PageGotoOptions { WaitUntil = WaitUntilState.NetworkIdle, Timeout = 90000 });
+        await page.Mouse.MoveAsync((float)Away[0], (float)Away[1]);
+        foreach (var detail in Scenarios["group-deck"]!["show"] as JsonArray ?? [])
+        {
+            await page.Run("detail => document.body.dispatchEvent(new CustomEvent('toast-group-show', { detail: { duration: 0, ...detail }, bubbles: true }))", detail!.DeepClone());
+            await page.WaitForTimeoutAsync(300);
+        }
+
+        await page.WaitForTimeoutAsync(900);
+        var glide = await Sample(page, "ui-toast-group", Point(await page.Run(FluxFront)));
+        await context.CloseAsync();
+        return glide;
+    }
+
+    private async Task<Glide> RaskGlide(IBrowser browser)
+    {
+        var context = await browser.NewContextAsync(view.Context());
+        var page = await context.NewPageAsync();
+        await page.GotoAsync(Repo.FileUrl(Repo.Parity("rask", "toast-shown.html")), new PageGotoOptions { WaitUntil = WaitUntilState.NetworkIdle });
+        await page.Run("() => document.fonts.ready.then(() => undefined)");
+        // The deck alone, as Flux's page has it: the other sections' toasts go.
+        await page.Run("() => document.querySelectorAll('[data-section]:not([data-section=\"group-deck\"])').forEach(s => s.remove())");
+        await Runtime.With(page, [.. new Preparations.ToastStacked().Runtime]);
+        await page.Mouse.MoveAsync((float)Away[0], (float)Away[1]);
+        await Preparations.ToastStacked.Settle(page);
+        const string host = "[data-section=\"group-deck\"] [data-ui-toast-group]";
+        var front = Point(await page.Run("""
+            host => {
+              const box = [...document.querySelector(host).children].pop().firstElementChild.getBoundingClientRect();
+              return [box.x + 40, box.y + box.height / 2];
+            }
+            """, host));
+        var glide = await Sample(page, host, front);
+        await context.CloseAsync();
+        return glide;
     }
 
     private async Task<JsonObject> MeasureFlux(string fluxDir)
@@ -463,7 +584,7 @@ public sealed class ParityToast : IFluxCommand
         var byParent = nodes.GroupBy(node => Js.Str(node["parent"]) ?? "\0null", StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.ToList(), StringComparer.Ordinal);
         var kept = new JsonArray();
         var ids = new HashSet<string>(StringComparer.Ordinal);
-        void Walk(JsonObject node, int depth, int back)
+        void Walk(JsonObject node, int depth)
         {
             var children = byParent.GetValueOrDefault(Js.Str(node["id"]) ?? "") ?? [];
             var style = node["style"] as JsonObject ?? [];
@@ -476,44 +597,29 @@ public sealed class ParityToast : IFluxCommand
             }
 
             var copy = (JsonObject)node.DeepClone();
-            var tag = Js.Str(node["tag"]) ?? "";
-            copy["tag"] = Native.GetValueOrDefault(tag, tag);
-            var placed = (JsonObject)style.DeepClone();
-            foreach (var (key, value) in Placed(depth, back, scenario))
+            // A stack Flux's page opens under the pointer is drawn open on the static Rask page by `Expanded()`, which paints
+            // every toast alike (5001) where a hovered stack keeps the deck's order. The hovered order is held by the glide
+            // check (CompareGlides), on a stack really hovered on both pages.
+            if (depth == 1 && Is(scenario, "hover") && !Is(scenario, "expanded") && copy["style"] is JsonObject hovered)
             {
-                placed[key] = value;
+                hovered["zIndex"] = "5001";
             }
 
-            copy["style"] = placed;
+            var tag = Js.Str(node["tag"]) ?? "";
+            copy["tag"] = Native.GetValueOrDefault(tag, tag);
             kept.Add(copy);
             ids.Add(Js.Str(node["id"]) ?? "");
-            var ordered = depth == 0 && Is(scenario, "group") ? Enumerable.Reverse(children).ToList() : children;
-            for (var i = 0; i < ordered.Count; i++)
+            foreach (var child in children)
             {
-                Walk(ordered[i], depth + 1, i);
+                Walk(child, depth + 1);
             }
         }
 
-        Walk(nodes[0], 0, 0);
+        Walk(nodes[0], 0);
         var settled = (JsonObject)example.DeepClone();
         settled["nodes"] = kept;
         settled["states"] = new JsonArray([.. (example["states"] as JsonArray ?? []).Where(state => ids.Contains(Js.Str(state?["node"]) ?? "")).Select(state => state!.DeepClone())]);
         return settled;
-    }
-
-    // A toast of an open stack: the offset and paint order Flux's script wrote, which Rask's anchors replace.
-    private static IEnumerable<(string Key, string Value)> Placed(int depth, int back, JsonNode scenario)
-    {
-        if (!Is(scenario, "open") || depth != 1)
-        {
-            yield break;
-        }
-
-        yield return ("transform", "matrix(1, 0, 0, 1, 0, 0)");
-        if (Is(scenario, "expanded"))
-        {
-            yield return ("zIndex", Js.Num(5000 - back));
-        }
     }
 
     private async Task MeasureRaskScreens(string raskPage)
@@ -527,6 +633,8 @@ public sealed class ParityToast : IFluxCommand
             var page = await context.NewPageAsync();
             await page.GotoAsync(Repo.FileUrl(raskPage), new PageGotoOptions { WaitUntil = WaitUntilState.NetworkIdle });
             await page.Run("() => document.fonts.ready.then(() => undefined)");
+            await Runtime.With(page, [.. new Preparations.ToastStacked().Runtime]);
+            await Preparations.ToastStacked.Settle(page);
             await page.Run("() => document.getAnimations().filter(a => a.effect?.getComputedTiming().endTime !== Infinity).forEach(a => a.finish())");
             foreach (var (name, _) in Scenarios)
             {
@@ -557,7 +665,7 @@ public sealed class ParityToast : IFluxCommand
                 var mine = (JsonObject)screens["rask"]![scheme]![name]!;
                 var diffs = new List<string>();
                 var flux = (theirs["cards"] as JsonArray ?? []).OfType<JsonObject>().ToList();
-                var cards = Is(scenario, "group") ? Enumerable.Reverse(flux).ToList() : flux;
+                var cards = flux;
                 var ours = (mine["cards"] as JsonArray ?? []).OfType<JsonObject>().ToList();
                 if (!Near(theirs["host"], mine["host"]))
                 {

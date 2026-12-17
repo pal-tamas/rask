@@ -262,16 +262,30 @@ public partial class UiToastTests
         Assert.DoesNotContain("data-rask-dismiss-after", page.Html, StringComparison.Ordinal);
     }
 
+    // As Flux appends them: oldest first, the front toast last. The runtime measures the stack (data-rask-stack); until it
+    // has, each toast says how far back it is.
     [Fact]
-    public void A_group_stacks_newest_first_and_tells_each_toast_where_it_is()
+    public void A_group_stacks_oldest_first_for_the_runtime_to_measure_and_says_how_far_back_each_toast_is()
     {
         var html = Stack(expanded: false, Say("First", id: 1), Say("Second", id: 2), Say("Third", id: 3));
 
         Assert.Contains("data-ui-toast-group", html, StringComparison.Ordinal);
-        Assert.True(html.IndexOf("Third", StringComparison.Ordinal) < html.IndexOf("First", StringComparison.Ordinal));
-        Assert.Contains("--ui-toast-index:0;anchor-name:--ui-toast-front,--ui-toast-3;", html, StringComparison.Ordinal);
-        Assert.Contains("--ui-toast-index:1;anchor-name:--ui-toast-2;position-anchor:--ui-toast-3;", html, StringComparison.Ordinal);
-        Assert.Contains("--ui-toast-index:2;anchor-name:--ui-toast-1;position-anchor:--ui-toast-2;", html, StringComparison.Ordinal);
+        Assert.Contains(" data-rask-stack", html, StringComparison.Ordinal);
+        Assert.True(html.IndexOf("First", StringComparison.Ordinal) < html.IndexOf("Third", StringComparison.Ordinal));
+        Assert.Matches("style=\"--rask-stack-index:2;[^\"]*\"[^>]*>(?:(?!data-ui-toast-dialog).)*First", html);
+        Assert.Matches("style=\"--rask-stack-index:0;[^\"]*\"[^>]*>(?:(?!data-ui-toast-dialog).)*Third", html);
+        Assert.DoesNotContain("anchor-name", html, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_deck_cuts_each_card_to_the_front_ones_height_and_the_open_stack_glides_from_what_the_runtime_measured()
+    {
+        var css = UiStylesheet.Css;
+
+        Assert.Contains("height:calc(var(--rask-stack-front,auto) - .75rem)", css, StringComparison.Ordinal);
+        Assert.Contains("transform:translateY(calc(-1 * var(--rask-stack-offset,0px)))", css, StringComparison.Ordinal);
+        Assert.Contains("height:calc(var(--rask-stack-height,auto) - .75rem)", css, StringComparison.Ordinal);
+        Assert.Contains("[data-rask-settling]>[data-ui-toast-dialog]", css, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -293,7 +307,7 @@ public partial class UiToastTests
 
         var alone = One(Say("Saved"));
 
-        Assert.Matches("<div [^>]*data-ui-toast-group data-position=\"bottom end\" data-rask-popover-open=\"true\" data-rask-dismiss-scope role=\"status\">", stack);
+        Assert.Matches("<div [^>]*data-ui-toast-group data-position=\"bottom end\" data-rask-popover-open=\"true\" data-rask-dismiss-scope data-rask-stack role=\"status\">", stack);
         Assert.Equal(2, Regex.Matches(stack, "data-rask-dismiss-hold=\"pointer\"").Count);
         Assert.DoesNotContain("data-rask-dismiss-scope", alone, StringComparison.Ordinal);
     }

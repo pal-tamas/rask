@@ -20,7 +20,11 @@
 //     NATURAL means the height the child has when nothing cuts it: a stylesheet that cuts the cards to
 //     var(--rask-stack-front) would otherwise be handed its own cut back. So while it measures, the stack
 //     carries data-rask-measuring, and the rule that cuts says `:not([data-rask-measuring])`. The mark is
-//     gone again, and the cut laid out again, before anything is painted — no transition sees it.
+//     gone again, and the cut laid out again, before anything is painted. A height let out and cut again in one
+//     task is still two style changes, and a transition with allow-discrete would play the second (natural height
+//     held for half its duration): so the stack also carries data-rask-settling while it measures and for the
+//     style change after, and a stylesheet turns its transitions off under it. The new measurements are written
+//     after that, so what they move — a card's cut, a toast's offset — glides.
 //     Measured again whenever the stack gains or loses a child, and when the window is resized.
 
 import {listen, near, own, page} from "./rask-owned.js";
@@ -42,10 +46,14 @@ function measure(stack: Element): void {
             children.push(child);
         }
     }
+    stack.setAttribute("data-rask-settling", "");
     stack.setAttribute("data-rask-measuring", "");
     const heights = children.map(function (child) { return child.offsetHeight; });
     stack.removeAttribute("data-rask-measuring");
-    // Laid out once more as it was: what a card glides from is the height it had, not the one it was measured at.
+    // Laid out once more as it was, with nothing gliding: what a card glides from is the height it had, not the one
+    // it was measured at.
+    if (stack instanceof HTMLElement) void stack.offsetHeight;
+    stack.removeAttribute("data-rask-settling");
     if (stack instanceof HTMLElement) void stack.offsetHeight;
     let offset = 0;
     children.forEach(function (child, index) {

@@ -50,9 +50,8 @@ public sealed partial class UiToast
     /// <param name="message">What it says.</param>
     /// <param name="close">Takes it down.</param>
     /// <param name="look">The layout's side of how it is drawn.</param>
-    /// <param name="ahead">In a stack, the id of the toast in front of this one; <c>null</c> for the front one.</param>
-    /// <param name="behind">In a stack, how many toasts are in front of this one.</param>
-    internal static Rask.Core.Component Dialog(ToastMessage message, Func<Task> close, UiToastLook look, int? ahead, int behind)
+    /// <param name="behind">In a stack, how many toasts are in front of this one; <c>null</c> for a toast on its own.</param>
+    internal static Rask.Core.Component Dialog(ToastMessage message, Func<Task> close, UiToastLook look, int? behind)
     {
         var marks = new Dictionary<string, string?>(StringComparer.Ordinal)
         {
@@ -69,7 +68,8 @@ public sealed partial class UiToast
             marks["ui-toast-long"] = null;
         }
 
-        var style = look.Stack is null ? null : Place(message.Id, ahead, behind);
+        // Where it is in its stack, until the runtime has measured the stack and says so itself (data-rask-stack).
+        var style = behind is { } index ? string.Create(CultureInfo.InvariantCulture, $"--rask-stack-index:{index};") : null;
         if (Shows(message, look.Duration) is { } milliseconds)
         {
             // Measured on Flux: only the pointer holds the countdown. With its close button focused, a toast
@@ -96,12 +96,6 @@ public sealed partial class UiToast
                 ]
             ];
     }
-
-    // Where a stacked toast is in its stack, for ui.css: how far back, its own anchor, and the one in front.
-    private static string Place(int id, int? ahead, int behind) =>
-        ahead is { } front
-            ? string.Create(CultureInfo.InvariantCulture, $"--ui-toast-index:{behind};anchor-name:--ui-toast-{id};position-anchor:--ui-toast-{front};")
-            : string.Create(CultureInfo.InvariantCulture, $"--ui-toast-index:0;anchor-name:--ui-toast-front,--ui-toast-{id};");
 
     // Words enough to stand taller than a corner holds. ui.css caps such a toast and scrolls it inside itself, so it never
     // covers the page; a shorter one keeps Flux's look, which is overflow: visible (#1260). 200 characters are about

@@ -52,33 +52,29 @@ public sealed partial class UiToast
         var newest = messages[^1];
         Action<int> replaced = messages.Count == 1 ? dismiss : id =>
         {
-            foreach (var message in messages)
+            foreach (var older in messages.Select(message => message.Id).Where(older => older <= id))
             {
-                if (message.Id <= id)
-                {
-                    dismiss(message.Id);
-                }
+                dismiss(older);
             }
         };
 
         return Div.Popover(Rask.Core.Popover.Manual).Class(Host, "max-w-sm", Corner(look.Position))
-            .Data(Marks("ui-toast", look.Position, expanded: false)).Role("status")[Keyed(newest, replaced, look, ahead: null, behind: 0)];
+            .Data(Marks("ui-toast", look.Position, expanded: false)).Role("status")[Keyed(newest, replaced, look, behind: null)];
     }
 
     // A toast in a card of its own, keyed by the toast (UiToastCard): its close and its action are that toast's alone.
-    private static UiToastCard Keyed(ToastMessage message, Action<int> dismiss, UiToastLook look, int? ahead, int behind) =>
-        Ui.ToastCard.Key(message.Id).Message(message).Look(look).Dismiss(dismiss).Ahead(ahead).Behind(behind);
+    private static UiToastCard Keyed(ToastMessage message, Action<int> dismiss, UiToastLook look, int? behind) =>
+        Ui.ToastCard.Key(message.Id).Message(message).Look(look).Dismiss(dismiss).Behind(behind);
 
-    // Newest first: each older toast is placed against the one in front of it, and CSS can only anchor to
-    // an element that comes earlier in the tree.
+    // Oldest first, as Flux appends them: the front toast is the last. The runtime measures the stack (data-rask-stack,
+    // rask-toast.ts) and ui.css cuts, steps back and fans out each toast from what it measured.
     private static Rask.Core.Component Stacked(
         IReadOnlyList<ToastMessage> messages, Action<int> dismiss, UiToastLook look, UiToastStack stack)
     {
         var dialogs = new Rask.Core.Component[messages.Count];
-        for (var behind = 0; behind < dialogs.Length; behind++)
+        for (var i = 0; i < dialogs.Length; i++)
         {
-            var message = messages[^(behind + 1)];
-            dialogs[behind] = Keyed(message, dismiss, look, behind == 0 ? null : messages[^behind].Id, behind);
+            dialogs[i] = Keyed(messages[i], dismiss, look, dialogs.Length - 1 - i);
         }
 
         // One pointer over any of the stack holds every countdown in it (data-rask-dismiss-scope), and each
@@ -86,6 +82,7 @@ public sealed partial class UiToast
         // and went their own remainders after the pointer left.
         var marks = Marks("ui-toast-group", look.Position, stack.Expanded);
         marks["rask-dismiss-scope"] = null;
+        marks["rask-stack"] = null;
 
         return Div.Popover(Rask.Core.Popover.Manual).Class(Host, "flex w-sm", Corner(look.Position), Justify(look.Position), stack.Class)
             .Data(marks).Role("status")[dialogs];

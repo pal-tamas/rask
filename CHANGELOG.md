@@ -81,7 +81,11 @@ them until tagged releases begin.
   (Rask.Ui, Rask.Core; owner, 2026-12-17, measured on fluxui.dev/components/toast). A lone `Ui.Toast` shows the newest
   toast in the place of the one before, and its close (or Escape) takes the replaced ones too; `Ui.ToastGroup[Ui.Toast]`
   keeps every toast raised — no cap (`ToastOutlet` sends none away) — three showing at rest as Flux's deck, all laid out
-  under the pointer or with `Expanded()`. Each toast is still its own component keyed by its id, so a close pressed as
+  under the pointer or with `Expanded()` — and the stack now GLIDES between the two over 350ms as Flux's does: the group
+  is built on the runtime's `data-rask-stack` hook (oldest toast first, as Flux appends them), which measures each toast
+  so the deck cuts every card to the front one's height and the open stack lifts each toast by the heights in front of
+  it; the CSS-anchor layout, which snapped, is gone. The hook gained `data-rask-settling` (no transition while it
+  measures). An expanded group paints every toast at Flux's z-index 5001. Each toast is still its own component keyed by its id, so a close pressed as
   the next save is answered reaches its own toast or nothing. A navigation now takes the toasts showing away, as Flux's
   `wire:navigate` does, and a toast raised by the navigating handler still shows on the new page; **`Ui.Toast.Persist()`**
   keeps them, Flux's `@persist('toast')`. A raw `ToastOutlet` keeps them as before. **BREAKING:** `.For(TimeSpan.Zero)`
