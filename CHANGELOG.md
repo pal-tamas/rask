@@ -690,12 +690,6 @@ them until tagged releases begin.
   (`ValidationTakenByAnother`) — in the app's language through the strings catalog, the provider's error inside it.
   Never for a table that says `IInfrastructure` nor for the app's accounts, whose saves catch the provider's error
   themselves.
-- **Rask's own text is read in the app's language when no visitor can choose another** (Rask.Core).
-  `RaskStrings.Get` asked a library's translation (Core's own Hungarian among them) only for the languages a culture
-  service lists, so an app that named its language with no `Rask:Cultures` list — as its tests run, with
-  `RaskCulture.App` Hungarian — read "A … with this name already exists." in English (TA, 2026-12-18). With no culture
-  service there is no other language to choose, and the app's is used. A host that lists its cultures (production) was
-  not affected: the visitor's language decides, as before.
 - **Rask's own text follows the active culture, the app's where no visitor's is in effect** (Rask.Core). With no
   culture in the flow — no culture service, or none in this flow: an app's tests calling a service, a thread before any
   scope — `RaskStrings.Get` read the machine's language and its catalog was not asked, so with `RaskCulture.App`
