@@ -157,6 +157,13 @@ public static class RaskStrings
     // The same in the language `tag` names, when given: one the app named itself, which is never the machine's.
     private static string? Translation(RaskString key, CultureInfo? culture, string? tag)
     {
+        // No culture service lists languages a visitor may choose, so the reader has no other language than the one the
+        // app named: that one, never the machine's (TA, 2026-12-18: an app's own tests read Rask's text in English).
+        if (tag is null && culture is null && !RaskCulture.IsEnabled && global::Rask.AppLanguage.Named is { } appLanguage)
+        {
+            tag = appLanguage;
+        }
+
         var named = tag is not null;
         var app = Source;
 
