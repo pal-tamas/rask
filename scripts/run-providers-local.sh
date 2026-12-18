@@ -57,11 +57,36 @@ auth_suites=(
   tests/Rask.Auth.LongKey.E2E.Tests/Rask.Auth.LongKey.E2E.Tests.csproj
 )
 
+# ONE LEG A JOB (RASK_PROVIDERS_LEG, gates.yml's six "providers" gates): sqlserver-1..3 (the SQL Server classes dealt in
+# scripts/lib/provider-shards.txt, shard 3 the rest), pg-newest, pg-floor, sqlite-auth (SQLite, the suites that name no
+# provider, and the numbered accounts' suites). Unset, every leg runs here, side by side, as before.
+only="${RASK_PROVIDERS_LEG:-}"
+case "$only" in
+  ""|sqlserver-1|sqlserver-2|sqlserver-3|pg-newest|pg-floor|sqlite-auth) ;;
+  *) echo "run-providers-local: unknown RASK_PROVIDERS_LEG '$only'" >&2; exit 2 ;;
+esac
+wants() { [ -z "$only" ] || [ "$only" = "$1" ]; }
+
+# A SQL Server shard's filter: the leg's, and the classes dealt it — or, for the last, every class not dealt the others.
+deal="$root/scripts/lib/provider-shards.txt"
+sql_server_shard() {
+  local k="$1" classes
+  if [ "$k" -lt 3 ]; then
+    classes="$(awk -v k="$k" '!/^[[:space:]]*(#|$)/ && $2 == k { printf "%sFullyQualifiedName~.%s.", sep, $1; sep="|" }' "$deal")"
+    printf '(%s)&(%s)' "$sql_server_tests" "$classes"
+  else
+    classes="$(awk '!/^[[:space:]]*(#|$)/ { printf "%sFullyQualifiedName!~.%s.", sep, $1; sep="&" }' "$deal")"
+    printf '(%s)&%s' "$sql_server_tests" "$classes"
+  fi
+}
+
 echo "==> Building the provider suite"
 dotnet build "$suite" -c Release
-for auth_suite in "${auth_suites[@]}"; do
-  dotnet build "$auth_suite" -c Release
-done
+if wants sqlite-auth; then
+  for auth_suite in "${auth_suites[@]}"; do
+    dotnet build "$auth_suite" -c Release
+  done
+fi
 
 logs="$(mktemp -d -t rask-providers.XXXXXX)"
 trap 'rm -rf "$logs"' EXIT
@@ -76,12 +101,19 @@ leg() {
   pids+=("$!")
   names+=("$name")
 }
-leg "SQLite and the shared suites" "$other_tests" RASK_PROVIDERS_SERVERS=postgres RASK_PROVIDERS_POSTGRES=newest
-leg "PostgreSQL (newest)" "$postgres_tests" RASK_PROVIDERS_SERVERS=postgres RASK_PROVIDERS_POSTGRES=newest
-leg "PostgreSQL (floor)" "$postgres_tests" RASK_PROVIDERS_SERVERS=postgres RASK_PROVIDERS_POSTGRES=floor
-leg "SQL Server" "$sql_server_tests" RASK_PROVIDERS_SERVERS=sqlserver
+if wants sqlite-auth; then leg "SQLite and the shared suites" "$other_tests" RASK_PROVIDERS_SERVERS=postgres RASK_PROVIDERS_POSTGRES=newest; fi
+if wants pg-newest; then leg "PostgreSQL (newest)" "$postgres_tests" RASK_PROVIDERS_SERVERS=postgres RASK_PROVIDERS_POSTGRES=newest; fi
+if wants pg-floor; then leg "PostgreSQL (floor)" "$postgres_tests" RASK_PROVIDERS_SERVERS=postgres RASK_PROVIDERS_POSTGRES=floor; fi
+if [ -z "$only" ]; then
+  leg "SQL Server" "$sql_server_tests" RASK_PROVIDERS_SERVERS=sqlserver
+else
+  for k in 1 2 3; do
+    if wants "sqlserver-$k"; then leg "SQL Server, shard $k of 3" "$(sql_server_shard "$k")" RASK_PROVIDERS_SERVERS=sqlserver; fi
+  done
+fi
 # On the newest PostgreSQL and SQL Server in one process, and again on the PostgreSQL floor alone.
-for auth_suite in "${auth_suites[@]}"; do
+wants sqlite-auth || auth_suites=()
+for auth_suite in ${auth_suites[@]+"${auth_suites[@]}"}; do
   base="$(basename "$auth_suite" .csproj)"
   env RASK_PROVIDERS_SERVERS=postgres,sqlserver RASK_PROVIDERS_POSTGRES=newest \
     dotnet test "$auth_suite" -c Release --no-build --logger "console;verbosity=normal" >"$logs/$base (SQL Server and PostgreSQL newest)" 2>&1 &

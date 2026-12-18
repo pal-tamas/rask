@@ -128,7 +128,7 @@ FAST_OWN_INPUTS = {
         r"|scripts/run-(cli-build|template)-e2e\.sh$)"),
     "providers": re.compile(
         r"^(tests/Rask\.Providers\.E2E\.Tests/|src/Rask\.(Postgres|SqlServer)/|src/Rask\.Data/Providers/"
-        r"|scripts/run-providers-local\.sh$)"),
+        r"|scripts/run-providers-local\.sh$|scripts/lib/provider-shards\.txt$)"),
     "coverage": re.compile(r"^(scripts/coverage-baseline\.json|scripts/lib/coverage\.py|tests/coverage\.runsettings)$"),
 }
 

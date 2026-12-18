@@ -153,7 +153,9 @@ jobs:
           #
           # The provider gate starts its own SQL Server and PostgreSQL on Testcontainers (the runner's
           # Docker), one each per run — no service container and no docker run here. It was a release
-          # gate until 2026-11-25; selected by the data-stack FILES a change touches ("providers").
+          # gate until 2026-11-25; selected by the data-stack FILES a change touches ("providers"). Six jobs since 2026-12-18
+          # (one leg each, RASK_PROVIDERS_LEG): the SQL Server leg alone was 7.6 of the gate's 12.7 minutes, dealt in three
+          # by class (scripts/lib/provider-shards.txt).
           GATES: >-
             [
               {"set": "push", "when": "scripts",   "name": "gate scripts",       "run": "scripts/run-unit-local.sh --lane-slots $(nproc)", "part": "checks"},
@@ -178,7 +180,12 @@ jobs:
               {"set": "push", "when": "bench",     "name": "benchmarks",         "run": "scripts/run-benchmarks-local.sh"},
               {"set": "push", "deps": true, "when": "packaging", "name": "CLI build", "run": "scripts/run-cli-build-e2e.sh"},
               {"set": "push", "deps": true, "when": "packaging", "name": "templates", "run": "scripts/run-template-e2e.sh"},
-              {"set": "push", "when": "providers", "name": "providers",         "run": "scripts/run-providers-local.sh"},
+              {"set": "push", "when": "providers", "name": "providers SQL Server 1/3", "run": "RASK_PROVIDERS_LEG=sqlserver-1 scripts/run-providers-local.sh"},
+              {"set": "push", "when": "providers", "name": "providers SQL Server 2/3", "run": "RASK_PROVIDERS_LEG=sqlserver-2 scripts/run-providers-local.sh"},
+              {"set": "push", "when": "providers", "name": "providers SQL Server 3/3", "run": "RASK_PROVIDERS_LEG=sqlserver-3 scripts/run-providers-local.sh"},
+              {"set": "push", "when": "providers", "name": "providers PostgreSQL",     "run": "RASK_PROVIDERS_LEG=pg-newest scripts/run-providers-local.sh"},
+              {"set": "push", "when": "providers", "name": "providers PostgreSQL floor", "run": "RASK_PROVIDERS_LEG=pg-floor scripts/run-providers-local.sh"},
+              {"set": "push", "when": "providers", "name": "providers SQLite + accounts", "run": "RASK_PROVIDERS_LEG=sqlite-auth scripts/run-providers-local.sh"},
               {"set": "release", "name": "watch hot reload",   "run": "scripts/run-watch-e2e.sh"},
               {"set": "release", "name": "deploy",             "run": "scripts/run-deploy-e2e-local.sh"},
               {"set": "release", "name": "storage providers",  "run": "scripts/run-storage-providers-local.sh"},

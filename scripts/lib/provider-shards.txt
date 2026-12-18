@@ -1,0 +1,57 @@
+# The SQL Server leg of the provider gate is dealt into three jobs by class (scripts/run-providers-local.sh,
+# RASK_PROVIDERS_LEG=sqlserver-1..3): a class and the shard it runs in, measured from a full run (2026-12-18, about
+# 135 s of tests each). Shard 3 runs every SQL Server class not dealt here, so a new class is never left out; re-deal
+# when one shard drifts past the others.
+ComplexCoveringIndexScriptTests 1
+GuidOrderModelTests 1
+HasManyMappingDiffTests 1
+IfMissingModelTests 1
+NamingRenameDiffTests 1
+SqlServerBelongsToHelpersParityTests 1
+SqlServerClaimTests 1
+SqlServerConstraintNamesTests 1
+SqlServerDbLockTests 1
+SqlServerFindOrCreateParityTests 1
+SqlServerImportViolationParityTests 1
+SqlServerLogStoreTests 1
+SqlServerMigrateOnStartFreshServerTests 1
+SqlServerNativeStoreKeyRebuildParityTests 1
+SqlServerNeutralModelTests 1
+SqlServerNumberedParityTests 1
+SqlServerNumbersToGuidsParityTests 1
+SqlServerParentLockParityTests 1
+SqlServerSearchTextParityTests 1
+SqlServerTenantRefWriteParityTests 1
+SqlServerUniqueValueMigrationTests 1
+SqlServerUniqueViolationParityTests 1
+SqlServerValueCollectionTranslationTests 1
+SqlServerViolationMessageTests 1
+StoreKeyRebuildModelTests 1
+ValueCollectionNullabilityTests 1
+GetOnlyMappingDiffTests 2
+SqlServerAdoptedSchemaTests 2
+SqlServerCacheTests 2
+SqlServerChildTenantStampParityTests 2
+SqlServerCodeParityTests 2
+SqlServerColumnFacetParityTests 2
+SqlServerDateRangeParityTests 2
+SqlServerDbTransactionIsolationResetTests 2
+SqlServerDbTransactionRaceTests 2
+SqlServerDecimalParityTests 2
+SqlServerExclusiveMigrationTests 2
+SqlServerGetterQueryParityTests 2
+SqlServerGuidRewriteTests 2
+SqlServerHookParityTests 2
+SqlServerIfMissingParityTests 2
+SqlServerJsonColumnParityTests 2
+SqlServerJsonValueTranslationTests 2
+SqlServerMomentParityTests 2
+SqlServerNumberedMigrationParityTests 2
+SqlServerReadFaceValueObjectModelTests 2
+SqlServerReadForUpdateParityTests 2
+SqlServerReferencedDeleteParityTests 2
+SqlServerReferencedDeleteTests 2
+SqlServerStoreKeyRebuildParityTests 2
+SqlServerTenantPlanExecutionTests 2
+SqlServerTextOrderTests 2
+SqlServerTrailingSpaceEqualityTests 2
