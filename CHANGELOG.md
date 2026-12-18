@@ -676,12 +676,12 @@ them until tagged releases begin.
   `ConfirmLeaveLeave` read "Elveti a módosításokat?", "Mégse" and "Elvetés" now.
 
 ### Fixed
-- **Rask's own text is read in the app's language when no visitor can choose another** (Rask.Core).
-  `RaskStrings.Get` asked a library's translation (Core's own Hungarian among them) only for the languages a culture
-  service lists, so an app that named its language with no `Rask:Cultures` list — as its tests run, with
-  `RaskCulture.App` Hungarian — read "A … with this name already exists." in English (TA, 2026-12-18). With no culture
-  service there is no other language to choose, and the app's is used. A host that lists its cultures (production) was
-  not affected: the visitor's language decides, as before.
+- **Rask's own text follows the active culture, the app's where no visitor's is in effect** (Rask.Core). With no
+  culture in the flow — no culture service, or none in this flow: an app's tests calling a service, a thread before any
+  scope — `RaskStrings.Get` read the machine's language and its catalog was not asked, so with `RaskCulture.App`
+  Hungarian it said "A … with this name already exists." in English (TA, 2026-12-18). It now reads the app's language
+  there: Hungarian when that is hu, the default text otherwise. A visitor's culture (a render, a handler) and a job's or
+  an outbox handler's app scope decide as before; a visitor who chose English is read in English.
 - **A tenant read whose filter is folded to false is not taken for a leak** (Rask.Data). EF Core folds a predicate that
   cannot hold — `Contains` over an empty list — to `WHERE 0 = 1` (`WHERE 0`, `WHERE FALSE`) and drops the tenant's
   parameter with the rest, and the read guard threw `TenantLeakBlocked` for a read that returns nothing (TA,
