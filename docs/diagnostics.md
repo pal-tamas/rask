@@ -4677,6 +4677,10 @@ protected override void Up(MigrationBuilder b)
 }
 ```
 
+**A unique key that one database holds as a constraint and another as an index** — production made before a model
+moved it, a fresh database since — is dropped by `b.DropUniqueKey("VirtualTank_name_tankId_key", "VirtualTank")`: the
+constraint or the index of that name, whichever the table holds, and nothing when it holds neither, on every provider.
+
 **Migrations written before the rule.** An app that already has migrations with SQL names its newest one ONCE, in the
 project that holds them, at the time it turns the rule on:
 

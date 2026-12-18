@@ -33,6 +33,7 @@ Rask.Data.Columns
 Rask.Data.ConventionRegistry
 Rask.Data.Db
 Rask.Data.DomainEventInterceptor
+Rask.Data.DropUniqueKeyExtensions
 Rask.Data.Entity<TId>
 Rask.Data.Entity<TId>.CreatedAt.get -> Rask.Values.Timestamp!
 Rask.Data.Entity<TId>.Entity() -> void
@@ -227,6 +228,7 @@ static Rask.Data.Db.UseScope(System.IServiceProvider! scope) -> System.IDisposab
 static Rask.Data.Db.Use(System.Func<Microsoft.EntityFrameworkCore.DbContext!>! createContext) -> System.IDisposable!
 static Rask.Data.Db.Use(System.IServiceProvider! services) -> System.IDisposable!
 static Rask.Data.Db.Use<TContext>(Microsoft.EntityFrameworkCore.IDbContextFactory<TContext!>! factory) -> System.IDisposable!
+static Rask.Data.DropUniqueKeyExtensions.DropUniqueKey(this Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder! migrationBuilder, string! name, string! table, string? schema = null) -> Microsoft.EntityFrameworkCore.Migrations.Operations.Builders.OperationBuilder<Microsoft.EntityFrameworkCore.Migrations.Operations.DropIndexOperation!>!
 static Rask.Data.Entity<TId>.operator !=(Rask.Data.Entity<TId>? left, Rask.Data.Entity<TId>? right) -> bool
 static Rask.Data.Entity<TId>.operator ==(Rask.Data.Entity<TId>? left, Rask.Data.Entity<TId>? right) -> bool
 static Rask.Data.FullText.Highlight(string? property) -> string?

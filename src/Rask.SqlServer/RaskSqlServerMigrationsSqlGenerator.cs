@@ -101,6 +101,33 @@ internal sealed class RaskSqlServerMigrationsSqlGenerator(
         Kept(builder, IfMissing.Kept("index", operation.Name, operation.Table, operation.Schema), terminate);
     }
 
+    /// <summary>A unique key dropped by name: the constraint when the table holds one, else the index, else nothing.</summary>
+    protected override void Generate(DropIndexOperation operation, IModel? model, MigrationCommandListBuilder builder, bool terminate)
+    {
+        ArgumentNullException.ThrowIfNull(operation);
+        ArgumentNullException.ThrowIfNull(builder);
+        // `b.DropUniqueKey(…)` (Rask.Data): the constraint or the index of that name, whichever the table holds.
+        if (operation.FindAnnotation("Rask:DropUniqueKey") is null || operation.Table is null)
+        {
+            base.Generate(operation, model, builder, terminate);
+            return;
+        }
+
+        var drop = operation;
+        var sql = Dependencies.SqlGenerationHelper;
+        var table = sql.DelimitIdentifier(drop.Table, drop.Schema);
+        builder
+            .Append("IF OBJECT_ID(").Append(Text(sql.DelimitIdentifier(drop.Name, drop.Schema))).AppendLine(", N'UQ') IS NOT NULL")
+            .Append("    ALTER TABLE ").Append(table).Append(" DROP CONSTRAINT ").Append(sql.DelimitIdentifier(drop.Name)).AppendLine(sql.StatementTerminator)
+            .Append("ELSE IF EXISTS (SELECT 1 FROM sys.indexes WHERE name = ").Append(Text(drop.Name))
+            .Append(" AND object_id = OBJECT_ID(").Append(Text(table)).AppendLine("))")
+            .Append("    DROP INDEX ").Append(sql.DelimitIdentifier(drop.Name)).Append(" ON ").Append(table).AppendLine(sql.StatementTerminator);
+        if (terminate)
+        {
+            builder.EndCommand();
+        }
+    }
+
     // The end of the guarded add, and the ELSE: the note that the database had the object already.
     private void Kept(MigrationCommandListBuilder builder, string kept, bool terminate)
     {
