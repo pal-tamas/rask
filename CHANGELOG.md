@@ -684,6 +684,12 @@ them until tagged releases begin.
   (`ValidationTakenByAnother`) — in the app's language through the strings catalog, the provider's error inside it.
   Never for a table that says `IInfrastructure` nor for the app's accounts, whose saves catch the provider's error
   themselves.
+- **A tenant read whose filter is folded to false is not taken for a leak** (Rask.Data). EF Core folds a predicate that
+  cannot hold — `Contains` over an empty list — to `WHERE 0 = 1` (`WHERE 0`, `WHERE FALSE`) and drops the tenant's
+  parameter with the rest, and the read guard threw `TenantLeakBlocked` for a read that returns nothing (TA,
+  2026-12-18: about 70 tests). A query whose OUTERMOST `WHERE` is that false literal — one statement, no
+  `UNION`/`INTERSECT`/`EXCEPT` beside it — is let through; a false predicate anywhere else proves nothing and the check
+  stands as it was. On all three providers.
 - **RASK325 flags only a unique index a `Unique<…>` value could say** (Rask.Batteries.Generators). It flagged every
   builder `HasIndex(…).IsUnique()`, including the ones docs/domain.md keeps as EF's own index (TA, 2026-12-18): a record
   kept once over twelve columns, a pump and two chip codes, two references to one aggregate and a part, a one-to-one

@@ -98,8 +98,9 @@ internal static partial class TenantReadGuard
         state.Expected = expected;
         state.Checks = true;
 
-        // A resolver that named no tenant makes the filter match nothing, and binds no tenant to look for.
-        if (query && !unresolved && (expected is not { } tenant || !tables.NamesStored(command, tenant)))
+        // A resolver that named no tenant makes the filter match nothing, and binds no tenant to look for. A query whose
+        // outermost WHERE was folded to false (a Contains over an empty list) reads no row at all, so binds none either.
+        if (query && !unresolved && (expected is not { } tenant || !tables.NamesStored(command, tenant)) && !ReadsNothing.Is(sql))
         {
             throw Blocked(context, TenantLeakBlocked.ForQuery(table, expected));
         }
