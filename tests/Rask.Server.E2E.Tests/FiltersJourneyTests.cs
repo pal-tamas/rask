@@ -50,6 +50,33 @@ public sealed partial class FiltersJourneyTests(PlaywrightFixture playwright) : 
     private static ILocator Badge(IPage page, string words) =>
         page.Locator("[data-ui-filters-badges] [data-ui-badge]").Filter(new() { HasTextString = words });
 
+    // A pick reads the rows again, and the page renders once more when they arrive. A search typed meanwhile on a line
+    // slower than that render is read from the page before it, and the field's handler — made again with what the
+    // field's render worked out, which it never reads — was judged stale and the search went nowhere (#1430).
+    [Fact]
+    public async Task A_search_typed_on_a_slow_line_while_the_rows_are_read_again_reaches_the_address()
+    {
+        await using var session = await HookSession.OpenAsync<FiltersJourneyApp>(playwright, path: "/filters-journey?sort=name",
+            services: services => services.AddSingleton(FiltersJourneyRows.AfterAWhile), beforeLoad: SlowUplink.Install,
+            journey: nameof(FiltersJourneyTests) + ".SlowLine");
+        var page = session.Page;
+        await session.HooksLoadedAsync();
+
+        await session.StepAsync("a search typed while the picked driver's rows arrive reaches the address on a slow line", async () =>
+        {
+            await page.ClickAsync("[data-ui-filters] [data-ui-modal-trigger] button");
+            await page.Locator(Panel + " [data-ui-select-button]").ClickAsync();
+            await page.Locator(Panel + " [data-ui-option]").Filter(new() { HasTextString = "Bob Ross" }).ClickAsync();
+            await Expect(page).ToHaveURLAsync(new Regex(@"driver=bob"));
+            // Later than the render the rows' arrival makes (400 ms after the pick), within the two pages an event outlives.
+            await SlowUplink.SlowAsync(page, 300);
+            await page.FillAsync(Panel + " #f-search", "tea");
+
+            await Expect(page).ToHaveURLAsync(new Regex(@"q=tea"));
+            await Expect(page.Locator("#rows")).ToHaveTextAsync("bob · tea · name");
+        });
+    }
+
     [Fact]
     public async Task A_reader_filters_the_list_takes_one_filter_off_and_clears_the_rest_while_the_sort_stays()
     {

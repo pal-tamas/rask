@@ -26,9 +26,11 @@ export function dialogAsking(part: string): Ask {
     listen("click", function (e) {
         if (asking && near(e.target, "[" + part + "=go]")) said = true;
     });
-    // `close` does not bubble: heard on the way down.
+    // `close` does not bubble: heard on the way down. It is a task of its own, fired after the close: a dialog open
+    // again by then is asking the NEXT question (code navigated as the reader stayed), and the late event is the last
+    // question's, which must not answer or clear this one.
     listen("close", function (e) {
-        if (e.target !== asking) return;
+        if (e.target !== asking || (asking && asking.open)) return;
         const then = said ? yes : null;
         const after = done;
         asking = yes = done = null;

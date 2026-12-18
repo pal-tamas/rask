@@ -27,6 +27,10 @@ public sealed class BuilderUniqueCodeFixTests
         {
             private Station() { }
         }
+        public sealed class Depot : Aggregate<Guid>
+        {
+            private Depot() { }
+        }
         public sealed class Driver : Aggregate<Guid>, IBelongsTo<Station>
         {
             private Driver() { }
@@ -35,6 +39,7 @@ public sealed class BuilderUniqueCodeFixTests
             public DriverCode Code { get; private set; } = null!;
             public DriverNote? Note { get; private set; }
             public string Badge { get; private set; } = "";
+            public BelongsTo<Depot> Depot { get; private set; }
             public static void Configure(EntityTypeBuilder<Driver> b)
             {
                 {{configure}}
@@ -103,10 +108,12 @@ public sealed class BuilderUniqueCodeFixTests
         Assert.False(offered);
     }
 
+    // A value and a key to another aggregate is Unique<Depot> on the value: said, but the fix writes only Unique and
+    // Unique<Tenant>. (Two values of the row are no RASK325 at all: no value object could say that index.)
     [Fact]
-    public async Task The_RASK325_fix_is_not_offered_for_an_index_over_two_properties()
+    public async Task The_RASK325_fix_is_not_offered_for_an_index_over_a_value_and_a_reference()
     {
-        var source = Source("b.HasIndex(x => new { x.Code, x.Badge }).IsUnique();");
+        var source = Source("b.HasIndex(x => new { x.Depot, x.Code }).IsUnique();");
 
         var offered = await CodeFixHarness.IsAnalyzerFixOfferedAsync(
             new BuilderUniqueAnalyzer(), new BuilderUniqueCodeFixProvider(), "RASK325", source, Assemblies);

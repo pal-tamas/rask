@@ -11,6 +11,88 @@ namespace Rask.Batteries.Generators.Tests;
 /// </summary>
 public sealed class BuilderUniqueAnalyzerTests
 {
+    // TA's shapes (2026-12-18), and one a unique value does say.
+    private static Task<IReadOnlyList<Diagnostic>> AnalyzedShapes() =>
+        ModelStateAnalyzerHarness.RunAsync(new BuilderUniqueAnalyzer(), """
+            using System;
+            using Microsoft.EntityFrameworkCore;
+            using Microsoft.EntityFrameworkCore.Metadata.Builders;
+            using Rask.Data;
+            using Rask.Values;
+            namespace Fleet;
+
+            public sealed class Shop : Aggregate<Guid>;
+
+            public sealed partial record ChipCode(string Value) : Text(Value);
+
+            public sealed partial record VehicleName(string Value) : Text(Value);
+
+            public sealed partial record PartName(string Value) : Text(Value);
+
+            public sealed class Pump : Aggregate<Guid>;
+
+            public sealed class Pistol : Aggregate<Guid>;
+
+            public sealed class Fueling : Aggregate<Guid>;
+
+            public sealed class Provider : Aggregate<Guid>;
+
+            public sealed class Vehicle : Aggregate<Guid>, IBelongsTo<Shop>
+            {
+                private Vehicle() { }
+                public Guid? TenantId { get; private set; }
+                public VehicleName LicensePlate { get; private set; } = null!;
+                public VehicleName Name { get; private set; } = null!;
+                public static void Configure(EntityTypeBuilder<Vehicle> b) => b.HasIndex(x => new { x.LicensePlate, x.Name }).IsUnique();
+            }
+
+            public sealed class PumpRecord : Aggregate<Guid>
+            {
+                private PumpRecord() { }
+                public BelongsTo<Pump> Pump { get; private set; }
+                public ChipCode Driver { get; private set; } = null!;
+                public ChipCode Card { get; private set; } = null!;
+                public int Litres { get; private set; }
+                public int Counter { get; private set; }
+                public DateTime At { get; private set; }
+                public int Nozzle { get; private set; }
+                public int Tank { get; private set; }
+                public int Product { get; private set; }
+                public int Price { get; private set; }
+                public int Total { get; private set; }
+                public int Station { get; private set; }
+                public static void Configure(EntityTypeBuilder<PumpRecord> b)
+                {
+                    b.HasIndex(x => new { x.Pump, x.Driver, x.Card, x.Litres, x.Counter, x.At, x.Nozzle, x.Tank, x.Product, x.Price, x.Total, x.Station }).IsUnique();
+                    b.HasIndex(x => new { x.Pump, x.Driver, x.Card }).IsUnique();
+                }
+            }
+
+            public sealed class Split : Aggregate<Guid>
+            {
+                private Split() { }
+                public BelongsTo<Fueling> From { get; private set; }
+                public BelongsTo<Fueling> To { get; private set; }
+                public PartName Part { get; private set; } = null!;
+                public static void Configure(EntityTypeBuilder<Split> b) => b.HasIndex(x => new { x.From, x.To, x.Part }).IsUnique();
+            }
+
+            public sealed class Holster : Aggregate<Guid>
+            {
+                private Holster() { }
+                public BelongsTo<Pistol> Pistol { get; private set; }
+                public static void Configure(EntityTypeBuilder<Holster> b) => b.HasIndex(x => x.Pistol).IsUnique();
+            }
+
+            public sealed class Card : Aggregate<Guid>
+            {
+                private Card() { }
+                public BelongsTo<Provider> Provider { get; private set; }
+                public ChipCode Number { get; private set; } = null!;
+                public static void Configure(EntityTypeBuilder<Card> b) => b.HasIndex(x => new { x.Provider, x.Number }).IsUnique();
+            }
+            """);
+
     private static Task<IReadOnlyList<Diagnostic>> Analyzed(string configure) =>
         ModelStateAnalyzerHarness.RunAsync(new BuilderUniqueAnalyzer(), $$"""
             using System;
@@ -125,17 +207,44 @@ public sealed class BuilderUniqueAnalyzerTests
         Assert.Empty(diagnostic.AdditionalLocations);
     }
 
+    // docs/domain.md: an index no one property says stays EF's own. Two values of the row are no value object's to say.
     [Fact]
-    public async Task A_unique_index_over_two_properties_is_RASK325_with_nothing_for_the_fix_to_mark()
+    public async Task A_unique_index_over_two_values_of_the_row_is_no_RASK325()
     {
         var diagnostics = await Analyzed("b.HasIndex(x => new { x.Code, x.Badge }).IsUnique();");
 
-        var diagnostic = Assert.Single(diagnostics);
+        var driver = diagnostics.Where(static d => d.GetMessage().Contains("'Driver'", StringComparison.Ordinal));
 
-        Assert.Equal(BuilderUniqueAnalyzer.Id, diagnostic.Id);
-        Assert.Contains("hold the value in a value object that says Unique instead", diagnostic.GetMessage(), StringComparison.Ordinal);
-        Assert.False(diagnostic.Properties.ContainsKey(BuilderUniqueAnalyzer.PropertyKey));
-        Assert.Empty(diagnostic.AdditionalLocations);
+        Assert.Empty(driver);
+    }
+
+    // TA's shapes (2026-12-18): a record kept once over twelve columns, a pump and two chip codes, two references to one
+    // aggregate and a part, a one-to-one reference, and two values of one value object — none is a Unique<…> form's.
+    [Theory]
+    [InlineData("'PumpRecord'")]
+    [InlineData("'Split'")]
+    [InlineData("'Holster'")]
+    [InlineData("'Vehicle'")]
+    public async Task A_unique_index_no_unique_value_could_say_is_no_RASK325(string entity)
+    {
+        var diagnostics = await AnalyzedShapes();
+
+        var flagged = diagnostics.Where(d => d.GetMessage().Contains(entity, StringComparison.Ordinal));
+
+        Assert.Empty(flagged);
+    }
+
+    // One value and a key to another aggregate is Unique<Provider> on the value: said, with no fix (the fix writes the
+    // tenant's form only).
+    [Fact]
+    public async Task A_unique_index_over_a_value_and_a_reference_is_RASK325_naming_the_reference_in_the_form_with_no_fix()
+    {
+        var diagnostics = await AnalyzedShapes();
+
+        var card = Assert.Single(diagnostics, static d => d.GetMessage().Contains("'Card'", StringComparison.Ordinal));
+
+        Assert.Contains("say Unique<Provider> on ChipCode instead", card.GetMessage(), StringComparison.Ordinal);
+        Assert.False(card.Properties.ContainsKey(BuilderUniqueAnalyzer.PropertyKey));
     }
 
     [Theory]

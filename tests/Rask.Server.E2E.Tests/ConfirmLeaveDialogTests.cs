@@ -151,6 +151,30 @@ public sealed class ConfirmLeaveDialogTests(PlaywrightFixture playwright) : ICla
             Assert.Empty(session.BrowserDialogs);
         });
 
+        // A dialog's `close` event is a task of its own, fired after the close. A question asked again before it fired — the
+        // reader stays, and code navigates in the same moment — was answered by that late event: it cleared the new
+        // question, and Leave then went nowhere (this journey's code-navigation step failed that way under load).
+        await session.StepAsync("a question asked again before the last one's close event has fired still carries on with Leave", async () =>
+        {
+            await FreshAsync(session.Session);
+            await page.FillAsync("#title", "Minutes");
+            await page.ClickAsync("#to-list");
+            await Expect(page.Locator(Dialog)).ToBeVisibleAsync();
+
+            await page.EvaluateAsync("""
+                () => {
+                    document.querySelector('#ui-confirm-leave').close();
+                    window.__raskHost.navigate('/list?from=code');
+                }
+                """);
+            await Expect(page.Locator(Dialog)).ToBeVisibleAsync();
+            await page.ClickAsync(Dialog + " [data-rask-leave=go]");
+
+            await Expect(page.Locator("#path")).ToHaveTextAsync("path=/list");
+            Assert.EndsWith("/list?from=code", page.Url, StringComparison.Ordinal);
+            Assert.Empty(session.BrowserDialogs);
+        });
+
         await session.StepAsync("a form nobody typed into and a save that goes elsewhere never open the dialog", async () =>
         {
             await FreshAsync(session.Session);

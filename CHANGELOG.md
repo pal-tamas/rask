@@ -676,6 +676,38 @@ them until tagged releases begin.
   `ConfirmLeaveLeave` read "Elveti a módosításokat?", "Mégse" and "Elvetés" now.
 
 ### Fixed
+- **RASK325 flags only a unique index a `Unique<…>` value could say** (Rask.Batteries.Generators). It flagged every
+  builder `HasIndex(…).IsUnique()`, including the ones docs/domain.md keeps as EF's own index (TA, 2026-12-18): a record
+  kept once over twelve columns, a pump and two chip codes, two references to one aggregate and a part, a one-to-one
+  `BelongsTo<Pistol>`, two `VehicleName` values. It now fires only for one value of the row with at most the tenant and
+  one key to each other aggregate beside it, and names the form (`Unique<Provider>` on the value).
+- **A press on a page that renders on its own reaches its handler however many pages behind it was read** (Rask.Core).
+  A slot remembered only the two handlers it held before its last change, and every render that made a handler again
+  counted as a change, so on a page ticking every few dozen ms (a download reporting progress) a press read 800 ms
+  earlier — twenty pages back — ran nothing: a menu item, a dialog's close (TA, 2026-12-17: "read from page 18, the page
+  is now 37"). A handler made again the same — the same method over the captured values it reads, for the same keyed
+  item — is now no change at all: the slot keeps the page it has held it since. A press still acts only on its own item;
+  a handler that really changed is followed through the two pages before, as before. Every walk now compares a changed
+  closure with the one it replaces (it used to only while stale events were arriving).
+- **A press read from a page the app has rendered past reaches its handler when the handler reads nothing that
+  changed** (Rask.Core; regression of #1430). One closure holds every variable a render's scope captures, so a
+  component's `() => _open = true` beside `() => Remove(row)` is made again with every new `row`, though it never reads
+  it. #1430 compared every captured value of a lone handler, so on a page that renders on its own — a board polled every
+  200 ms, rows read again after a pick — a press on a line slower than one render ran nothing: the sheet did not open,
+  its close was lost, a typed search never reached the address. Two handlers are now compared by the captured values
+  their body READS (`HandlerReads`, from the method's IL; every value counts where it cannot be read). A press on a
+  handler over "the current item" that reads the replaced item still runs nothing, as the owner decided.
+- **A leave question asked again before the last one's `close` event fired carries on with Leave** (Rask.Core). The
+  dialog's `close` event is a task of its own; a reader who stayed while code navigated in the same moment had the late
+  event clear the new question, and Leave went nowhere. A `close` heard while the dialog is open again is the last
+  question's, and is ignored (`rask-ask.ts`, for `Ui.ConfirmLeave` and `Ui.Confirm`).
+- **A yes to `.Confirm(…)` presses the button that asked even when a render reused its element for something else**
+  (Rask.Core, both hosts). A render that redraws a sheet can keep the pressed `<button>` node and make it another
+  control; the yes still found it "on the page", saw it no longer asked the same, and pressed nothing — the delete in an
+  edit flyout redrawn while the reader was asked never ran. The element counts as the pressed button only while it keeps
+  its key path, its question and its handler; otherwise the button drawn under its key path is pressed, or the handler
+  is looked for by its id, judged by the host (a press acts only on the item it was pressed on, #1430).
+  `ConfirmInFlyoutTests`' redrawn delete keeps its key now: a new key is a new item, which nothing may run in its place.
 - **A toast's close pressed as the next save is answered takes only its own toast down** (Rask.Ui). The close was
   drawn by the component that draws every toast, so a press read from the page before the answer was found again among
   that component's handlers on the page after it, where it closed the toast the save had just raised. Each toast is now

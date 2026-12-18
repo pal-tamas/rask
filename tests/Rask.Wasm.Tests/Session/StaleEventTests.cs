@@ -66,6 +66,9 @@ public sealed class StaleEventTests : ResettingTestBase, IDisposable
         Assert.Contains("rows=2,3;removing=;removed=1;closed=0;", HtmlOf(_frames[^1]));
     }
 
+    // A bin's click asks about its row and moves no handler: every one is the same handler made again (the same row,
+    // the same method), so that page carries the number the browser has, 0. The yes removes a row, the rows' handlers move up
+    // a slot each, and that page is the next.
     [Fact]
     public async Task The_first_page_a_session_paints_is_page_zero_and_each_page_whose_handlers_moved_is_the_next()
     {
@@ -73,10 +76,15 @@ public sealed class StaleEventTests : ResettingTestBase, IDisposable
         var first = Encoding.UTF8.GetString(await session.InitialRenderAsync());
 
         await session.DispatchAsync(Utf8(Click(first, "bin1")));
+        var asking = _frames[^1];
+        await session.DispatchAsync(Utf8(Click(first, "yes")));
+        var removed = _frames[^1];
 
         Assert.Equal(0, VersionOf(first));
-        Assert.Equal(1, VersionOf(_frames[^1]));
+        Assert.Equal(0, VersionOf(asking));
+        Assert.Equal(1, VersionOf(removed));
     }
+
 
     [Fact]
     public async Task A_click_that_changes_nothing_sends_no_page_though_the_render_made_every_handler_again()

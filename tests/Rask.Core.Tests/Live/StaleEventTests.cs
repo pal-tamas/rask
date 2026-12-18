@@ -147,16 +147,18 @@ public partial class StaleEventTests
         }
     }
 
+    // The page that asks moved no handler — every one is the same handler made again — so it carries the number the
+    // browser already has: 0.
     [Fact]
     public async Task A_click_on_the_last_row_s_bin_sent_before_a_row_was_removed_asks_about_that_row_only()
     {
         var ledger = new Ledger();
         await Send(ledger, IdOn(Ship(ledger), "bin1"), version: 0);
         var asking = Ship(ledger);
-        await Send(ledger, IdOn(asking, "yes"), version: 1);
+        await Send(ledger, IdOn(asking, "yes"), version: 0);
         Ship(ledger);
 
-        await Send(ledger, IdOn(asking, "bin3"), version: 1);
+        await Send(ledger, IdOn(asking, "bin3"), version: 0);
 
         Assert.Equal([1], ledger.Removed);
         Assert.Equal(3, ledger.Removing?.Id);
@@ -169,10 +171,10 @@ public partial class StaleEventTests
         var ledger = new Ledger();
         await Send(ledger, IdOn(Ship(ledger), "bin1"), version: 0);
         var asking = Ship(ledger);
-        await Send(ledger, IdOn(asking, "yes"), version: 1);
+        await Send(ledger, IdOn(asking, "yes"), version: 0);
         Ship(ledger);
 
-        var ran = await Send(ledger, IdOn(asking, "bin1"), version: 1);
+        var ran = await Send(ledger, IdOn(asking, "bin1"), version: 0);
 
         Assert.False(ran);
         Assert.Null(ledger.Removing);
@@ -552,6 +554,71 @@ public partial class StaleEventTests
         Assert.Empty(tabbed);
     }
 
+    // One closure holds every variable a render's scope captures, so a button over the page alone shares one with a
+    // value its render worked out for a sibling, and is made again with it. It reads nothing of it: still the button
+    // pressed, whatever the page rendered since (#1430 judged it stale and a live board's "open" ran nothing).
+    [Fact]
+    public async Task A_lone_handler_that_reads_none_of_what_its_render_worked_out_is_still_reached()
+    {
+        var ticks = 0;
+        var sheet = new Sheet();
+        var refreshed = new List<int>();
+        var view = new StubComponent(() =>
+        {
+            // `open` and `well` are captured in one scope, so one closure holds both, as a component's Render holds
+            // `this` and a row it read.
+            var open = sheet;
+            var well = new Row(ticks, "well");
+            return Div[
+                Button.Class("open").OnClick(() => open.Opened++)["open"],
+                Button.Class("refresh").OnClick(() => refreshed.Add(well.Id))["refresh"]
+            ];
+        });
+        var id = IdOn(Ship(view), "open");
+        ticks = 1;
+        Ship(view);
+
+        var ran = await Send(view, id, version: 0);
+
+        Assert.True(ran);
+        Assert.Equal(1, sheet.Opened);
+        Assert.Empty(refreshed);
+    }
+
+    private sealed class Sheet
+    {
+        public int Opened { get; set; }
+    }
+
+    // The same closure: the sibling that DOES read the value is still judged by it.
+    [Fact]
+    public async Task A_lone_handler_that_reads_what_its_render_worked_out_runs_nothing_once_it_changed_beside_one_that_does_not()
+    {
+        var ticks = 0;
+        var sheet = new Sheet();
+        var refreshed = new List<int>();
+        var view = new StubComponent(() =>
+        {
+            // `open` and `well` are captured in one scope, so one closure holds both, as a component's Render holds
+            // `this` and a row it read.
+            var open = sheet;
+            var well = new Row(ticks, "well");
+            return Div[
+                Button.Class("open").OnClick(() => open.Opened++)["open"],
+                Button.Class("refresh").OnClick(() => refreshed.Add(well.Id))["refresh"]
+            ];
+        });
+        var id = IdOn(Ship(view), "refresh");
+        ticks = 1;
+        Ship(view);
+
+        var ran = await Send(view, id, version: 0);
+
+        Assert.False(ran);
+        Assert.Empty(refreshed);
+        Assert.Equal(0, sheet.Opened);
+    }
+
     // PINNED, AND SAID IN THE GUIDE. A press acts only on the item it was pressed on (owner decision 2026-12-17): one
     // button over "the current item" whose item was replaced before a second click arrived runs nothing.
     [Fact]
@@ -574,10 +641,13 @@ public partial class StaleEventTests
         Assert.Empty(approved);
     }
 
+    // A row whose handler is the same handler made again on every page — the same row, the same item — is followed
+    // however many pages the list changed by around it.
     [Theory]
-    [InlineData(2, true)]
-    [InlineData(3, false)]
-    public async Task A_row_handler_is_followed_through_two_pages_and_no_further(int pages, bool reached)
+    [InlineData(2)]
+    [InlineData(3)]
+    [InlineData(20)]
+    public async Task A_row_handler_is_followed_however_many_pages_the_list_changed_by_around_it(int pages)
     {
         var rows = new List<Row> { new(1, "a"), new(2, "b"), new(3, "c") };
         var picked = new List<int>();
@@ -592,8 +662,8 @@ public partial class StaleEventTests
 
         var ran = await Send(view, third, version: 0);
 
-        Assert.Equal(reached, ran);
-        Assert.Equal(reached ? [3] : [], picked);
+        Assert.True(ran);
+        Assert.Equal([3], picked);
     }
 
     private sealed class Draft
@@ -618,20 +688,22 @@ public partial class StaleEventTests
     }
 
     // A field left while the handler before it was still out (#1350): that handler's answer rendered the page three
-    // times over before the field's change was taken, and the field's handler — a new closure over the same field
-    // at every walk — was the one the reader left all along. Waiting its turn, the event keeps it findable; one that
-    // was not waiting has no claim past the two pages an event outlives.
+    // times over before the field's change was taken, and the field's handler — a new closure over the same field at
+    // every walk — was the one the reader left all along. It is the same handler made again however many pages were
+    // rendered since, waiting its turn or not: a page that renders on its own outruns any number of pages (TA,
+    // 2026-12-17: a press read from page 18 reached a page at 37).
     [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public async Task What_a_field_was_left_with_reaches_it_after_three_pages_only_when_it_waited_its_turn(bool waited)
+    [InlineData(true, 3)]
+    [InlineData(false, 3)]
+    [InlineData(false, 20)]
+    public async Task What_a_field_was_left_with_reaches_it_however_many_pages_were_rendered_since(bool waited, int pages)
     {
         var draft = new Draft();
         var label = 0;
         var view = new StubComponent(() => Div[P[$"renders {label}"], Input.Bind(() => draft.Name).Blur().Class("name")]);
         var id = IdOn(Ship(view), "name", "change");
         view.RenderHandle = new LineHandle { Waiting = waited };
-        for (var page = 0; page < 3; page++)
+        for (var page = 0; page < pages; page++)
         {
             label++;
             Ship(view);
@@ -639,8 +711,8 @@ public partial class StaleEventTests
 
         var ran = await Send(view, id, version: 0, "change", "Ada");
 
-        Assert.Equal(waited, ran);
-        Assert.Equal(waited ? "Ada" : "", draft.Name);
+        Assert.True(ran);
+        Assert.Equal("Ada", draft.Name);
     }
 
     // A host whose events wait their turn in a line, as the Server session's do.

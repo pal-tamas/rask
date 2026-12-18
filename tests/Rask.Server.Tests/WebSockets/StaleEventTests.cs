@@ -137,8 +137,10 @@ public class StaleEventTests
         var asking = await ClickAsync(ws, Id(page, "bin1"), version: 0, seq: 1);
         var closed = await ClickAsync(ws, Id(HtmlOf(asking), "no"), VersionOf(asking), seq: 2);
 
-        Assert.Equal(1, VersionOf(asking));
-        Assert.Equal(2, VersionOf(closed));
+        // Neither page moved a handler — each is the same handler made again (the same row, the same method) — so each
+        // whole page carries the number the browser already has.
+        Assert.Equal(0, VersionOf(asking));
+        Assert.Equal(0, VersionOf(closed));
     }
 
     [Theory]
