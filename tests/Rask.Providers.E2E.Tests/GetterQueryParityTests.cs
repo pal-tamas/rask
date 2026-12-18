@@ -363,7 +363,8 @@ public abstract class GetterQueryParityTests(ProviderLeg leg) : ParityTests<Offt
         second.Add(Offtake.At("a", 5m));
         var refused = await Record.ExceptionAsync(() => second.SaveChangesAsync(Ct));
 
-        Assert.IsAssignableFrom<DbUpdateException>(refused);
+        // An index kept as EF Core's own is refused under its fields, the provider's error inside (UniqueViolation).
+        Assert.IsAssignableFrom<DbUpdateException>(Assert.IsAssignableFrom<UnprocessableContent>(refused).InnerException);
         await using var db = Open();
         Assert.Equal(7, await db.Set<Offtake>().CountAsync(Ct));
     }
