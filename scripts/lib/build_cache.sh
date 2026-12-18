@@ -55,6 +55,20 @@ tests/Rask.Auth.LongKey.E2E.Tests/Rask.Auth.LongKey.E2E.Tests.csproj"
     flavour="providers"
     with="$with scripts/run-providers-local.sh"
     ;;
+  devtools)
+    # The WASM fixture's Debug publish (with the kit) and the journeys' own project.
+    projects="tests/Rask.DevTools.Fixture.Wasm/Rask.DevTools.Fixture.Wasm.csproj
+tests/Rask.DevTools.E2E.Tests/Rask.DevTools.E2E.Tests.csproj"
+    flavour="devtools"
+    with="$with scripts/run-devtools-e2e-local.sh scripts/lib/build-failure.sh scripts/lib/e2e-admission.sh scripts/lib/e2e-concurrency.sh scripts/lib/machine-lane.sh scripts/lib/playwright.sh"
+    ;;
+  wasm-e2e)
+    # The WASM fixture's Release publish and the journeys' own project.
+    projects="tests/Rask.Wasm.Fixture.Wasm/Rask.Wasm.Fixture.Wasm.csproj
+tests/Rask.Wasm.E2E.Tests/Rask.Wasm.E2E.Tests.csproj"
+    flavour="wasm-e2e"
+    with="$with scripts/run-wasm-e2e-local.sh scripts/lib/build-failure.sh scripts/lib/e2e-admission.sh scripts/lib/e2e-concurrency.sh scripts/lib/machine-lane.sh scripts/lib/playwright.sh"
+    ;;
   cli)
     projects="tests/Rask.Cli.E2E.Tests/Rask.Cli.E2E.Tests.csproj"
     flavour="cli"

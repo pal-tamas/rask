@@ -382,8 +382,8 @@ fi
 
 # The site is published once, by a job only the gates that drive it wait for: those are planned apart.
 plans "no gate that waits for nothing drives the site"     'all(.[]; (.site // false) | not) and any(.[]; .part == "analyzers-1")' push "" ""
-plans "the small browser suites are one job, running its parts in turn" \
-  '[.[] | select(.parts)] | length == 1 and all(.[]; (.run | split(" && ") | length) == 2 and (.when | split(" ") | length) == 2)' push "" ""
+plans "the small browser suites are a job each, each sharing its fixture's publish (2026-12-18)" \
+  '([.[] | select(.name == "devtools E2E" and .when == "devtools" and .build == "devtools")] | length == 1) and ([.[] | select(.name == "WASM E2E" and .when == "wasm" and .build == "wasm-e2e")] | length == 1)' push "" ""
 PLAN_OUTPUT=site_gates plans "the browser shards drive the published site" \
   'length > 0 and all(.[]; .site == true and .suite == "site" and (.name | startswith("browser E2E")))' push "" ""
 

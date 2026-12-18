@@ -53,17 +53,31 @@ if ! dotnet workload list 2>/dev/null | grep -q '^wasm-tools'; then
   echo "                    into the fixture. Install it: dotnet workload install wasm-tools" >&2
   exit 1
 fi
-echo "==> Publish the WASM fixture the journeys serve (Release)"
+# THE BUILD CACHE (scripts/lib/build_cache.sh): with RASK_PREBUILT=1 an earlier run's publish and build of these very
+# inputs are in place, verified file by file; the gate that built shares what it wrote (RASK_BUILD_PACK) before its
+# journeys run.
 build_status=0
-dotnet publish tests/Rask.Wasm.Fixture.Wasm/Rask.Wasm.Fixture.Wasm.csproj -c Release -m:"${RASK_BUILD_SLOTS:-1}" \
-  -p:MinVerSkip=true -p:RunAnalyzers=false --nologo 2>&1 \
-  | tee "$build_log" || build_status=$?
+if [ "${RASK_PREBUILT:-}" = "1" ]; then
+  echo "==> Publish and build: none — an earlier run made these from the very same inputs (scripts/lib/build_cache.sh, verified)"
+  : >"$build_log"
+else
+  echo "==> Publish the WASM fixture the journeys serve (Release)"
+  build_status=0
+  dotnet publish tests/Rask.Wasm.Fixture.Wasm/Rask.Wasm.Fixture.Wasm.csproj -c Release -m:"${RASK_BUILD_SLOTS:-1}" \
+    -p:MinVerSkip=true -p:RunAnalyzers=false --nologo 2>&1 \
+    | tee "$build_log" || build_status=$?
 
-if [ "$build_status" -eq 0 ]; then
-  echo "==> Build the browser-journey project (Release)"
-  # The literal .csproj path, which E2EGateCoverageTests looks for to know this gate runs the suite.
-  dotnet build tests/Rask.Wasm.E2E.Tests/Rask.Wasm.E2E.Tests.csproj -c Release -p:MinVerSkip=true -p:RunAnalyzers=false --nologo 2>&1 \
-    | tee -a "$build_log" || build_status=$?
+  if [ "$build_status" -eq 0 ]; then
+    echo "==> Build the browser-journey project (Release)"
+    # The literal .csproj path, which E2EGateCoverageTests looks for to know this gate runs the suite.
+    dotnet build tests/Rask.Wasm.E2E.Tests/Rask.Wasm.E2E.Tests.csproj -c Release -p:MinVerSkip=true -p:RunAnalyzers=false --nologo 2>&1 \
+      | tee -a "$build_log" || build_status=$?
+  fi
+
+  if [ "$build_status" -eq 0 ] && [ -n "${RASK_BUILD_PACK:-}" ]; then
+    echo "==> Sharing the build (scripts/lib/build_cache.sh pack)"
+    "$root/scripts/lib/build_cache.sh" pack "$RASK_BUILD_PACK" || echo "    (not shared: a later run builds these again)"
+  fi
 fi
 
 if [ "$build_status" -ne 0 ]; then

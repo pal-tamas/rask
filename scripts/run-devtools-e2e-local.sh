@@ -48,16 +48,30 @@ project=tests/Rask.DevTools.E2E.Tests
 # WasmBuildNative=false for the reason run-e2e-local.sh gives: one WASM build mode, so the fingerprinted runtime assets
 # and the boot import map's hashes cannot drift apart in a shared obj/. Serial, because a WASM publish builds
 # Rask.Core twice. No analyzers, like every other browser gate (run-e2e-local.sh says why).
-echo "==> Publish the WASM fixture the WASM journeys serve (Debug, with the kit)"
+# THE BUILD CACHE (scripts/lib/build_cache.sh): with RASK_PREBUILT=1 an earlier run's publish and build of these very
+# inputs are in place, verified file by file; the gate that built shares what it wrote (RASK_BUILD_PACK) before its
+# journeys run.
 build_status=0
-dotnet publish tests/Rask.DevTools.Fixture.Wasm/Rask.DevTools.Fixture.Wasm.csproj -c Debug -m:"${RASK_BUILD_SLOTS:-1}" \
-  -p:RaskDevToolsFixtureUi=true -p:WasmBuildNative=false -p:MinVerSkip=true -p:RunAnalyzers=false --nologo 2>&1 \
-  | tee "$build_log" || build_status=$?
+if [ "${RASK_PREBUILT:-}" = "1" ]; then
+  echo "==> Publish and build: none — an earlier run made these from the very same inputs (scripts/lib/build_cache.sh, verified)"
+  : >"$build_log"
+else
+  echo "==> Publish the WASM fixture the WASM journeys serve (Debug, with the kit)"
+  build_status=0
+  dotnet publish tests/Rask.DevTools.Fixture.Wasm/Rask.DevTools.Fixture.Wasm.csproj -c Debug -m:"${RASK_BUILD_SLOTS:-1}" \
+    -p:RaskDevToolsFixtureUi=true -p:WasmBuildNative=false -p:MinVerSkip=true -p:RunAnalyzers=false --nologo 2>&1 \
+    | tee "$build_log" || build_status=$?
 
-if [ "$build_status" -eq 0 ]; then
-  echo "==> Build the devtools browser-journey project (Debug)"
-  dotnet build tests/Rask.DevTools.E2E.Tests/Rask.DevTools.E2E.Tests.csproj -c Debug -p:MinVerSkip=true -p:RunAnalyzers=false --nologo 2>&1 \
-    | tee -a "$build_log" || build_status=$?
+  if [ "$build_status" -eq 0 ]; then
+    echo "==> Build the devtools browser-journey project (Debug)"
+    dotnet build tests/Rask.DevTools.E2E.Tests/Rask.DevTools.E2E.Tests.csproj -c Debug -p:MinVerSkip=true -p:RunAnalyzers=false --nologo 2>&1 \
+      | tee -a "$build_log" || build_status=$?
+  fi
+
+  if [ "$build_status" -eq 0 ] && [ -n "${RASK_BUILD_PACK:-}" ]; then
+    echo "==> Sharing the build (scripts/lib/build_cache.sh pack)"
+    "$root/scripts/lib/build_cache.sh" pack "$RASK_BUILD_PACK" || echo "    (not shared: a later run builds these again)"
+  fi
 fi
 
 if [ "$build_status" -ne 0 ]; then
