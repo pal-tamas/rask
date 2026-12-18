@@ -5714,6 +5714,12 @@ message says so, and no fix is offered.
 A table that says `IInfrastructure` (a queue, a session, a lease) is plumbing no reader fills in: its builder index is
 not flagged.
 
+It fires only where a `Unique<…>` form says the same index: one value of the row, and beside it at most the tenant and
+one key to each other aggregate (`b.HasIndex(x => new { x.Provider, x.Number })` → `Unique<Provider>` on `Number`'s
+value object, said with no fix). An index no one property says stays EF's own and is not flagged
+([domain.md](domain.md)): two or more values of the row (a record kept once over twelve columns, two values of one value
+object), two keys to the same aggregate, or a reference alone (a one-to-one `HasIndex(t => t.Vehicle).IsUnique()`).
+
 The column, its type and its converter stay as they were; only the index's name and its filter (a null never clashes)
 may change in the next migration. An index over several properties of the row is written as the property holding the
 key's last part: `Unique<Provider, Country, Tenant>` on `Number`.

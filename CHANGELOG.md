@@ -662,6 +662,11 @@ them until tagged releases begin.
   `ConfirmLeaveLeave` read "Elveti a módosításokat?", "Mégse" and "Elvetés" now.
 
 ### Fixed
+- **RASK325 flags only a unique index a `Unique<…>` value could say** (Rask.Batteries.Generators). It flagged every
+  builder `HasIndex(…).IsUnique()`, including the ones docs/domain.md keeps as EF's own index (TA, 2026-12-18): a record
+  kept once over twelve columns, a pump and two chip codes, two references to one aggregate and a part, a one-to-one
+  `BelongsTo<Pistol>`, two `VehicleName` values. It now fires only for one value of the row with at most the tenant and
+  one key to each other aggregate beside it, and names the form (`Unique<Provider>` on the value).
 - **A press on a page that renders on its own reaches its handler however many pages behind it was read** (Rask.Core).
   A slot remembered only the two handlers it held before its last change, and every render that made a handler again
   counted as a change, so on a page ticking every few dozen ms (a download reporting progress) a press read 800 ms

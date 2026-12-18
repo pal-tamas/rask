@@ -75,28 +75,44 @@ public sealed class BuilderUniqueAnalyzer : DiagnosticAnalyzer
             return;
         }
 
+        // Only where a Unique<…> form says the same index: one value of the row, and beside it at most the tenant and one
+        // key to each other row. More values (a record kept once over twelve columns), two keys to one aggregate, or a
+        // reference alone (one-to-one) is no value object's to say — docs/domain.md keeps those as EF's own index.
         var columns = Columns(argument);
+        if (columns is null || !SaidByOneValue(entity, columns))
+        {
+            return;
+        }
+
         var properties = ImmutableDictionary<string, string?>.Empty;
-        var named = columns is null ? "its columns" : string.Join(", ", columns);
+        var named = string.Join(", ", columns);
         var suggestion = "hold the value in a value object that says Unique instead";
         var additional = new List<Location>();
-        var own = columns?.Where(static c => !string.Equals(c, AggregateShape.TenantColumn, StringComparison.Ordinal)).ToList();
-        if (own is { Count: 1 } && own[0] is var single &&
-            entity.GetMembers(single).OfType<IPropertySymbol>().FirstOrDefault() is { IsStatic: false } property && Whole(call))
+        // The one value, and the aggregates the other columns are the row's keys to: Unique<Provider, …, Tenant> on it.
+        var keys = columns.Select(c => Property(entity, c)).OfType<IPropertySymbol>()
+            .Select(static p => BelongsToShape.TargetOf(p.Type)).OfType<INamedTypeSymbol>().ToList();
+        var single = columns.First(c => !string.Equals(c, AggregateShape.TenantColumn, StringComparison.Ordinal) &&
+                                        (Property(entity, c) is not { } p || BelongsToShape.TargetOf(p.Type) is null));
+        if (Property(entity, single) is { } property)
         {
-            var tenant = columns!.Contains(AggregateShape.TenantColumn) ? AggregateShape.TenantOf(entity) : null;
-            var marker = tenant is null ? "Unique" : "Unique<" + tenant.Name + ">";
+            var tenant = columns.Contains(AggregateShape.TenantColumn) ? AggregateShape.TenantOf(entity) : null;
+            var scope = keys.Select(static k => k.Name).Concat(tenant is null ? [] : [tenant.Name]).ToList();
+            var marker = scope.Count == 0 ? "Unique" : "Unique<" + string.Join(", ", scope) + ">";
             if (Fixable(property) is { } value)
             {
                 suggestion = "say " + marker + " on " + value.Name + " instead";
-                properties = properties.Add(PropertyKey, value.Name);
-                additional.Add(value.Locations.First(static l => l.IsInSource));
-                if (tenant is not null)
+                // The quick-fix writes Unique or Unique<Tenant>, and deletes a line that is the whole statement.
+                if (keys.Count == 0 && Whole(call))
                 {
-                    properties = properties.Add(TenantKey, tenant.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat));
+                    properties = properties.Add(PropertyKey, value.Name);
+                    additional.Add(value.Locations.First(static l => l.IsInSource));
+                    if (tenant is not null)
+                    {
+                        properties = properties.Add(TenantKey, tenant.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat));
+                    }
                 }
             }
-            else if (!BelongsToShape.Is(property) && ValueOf(property.Type) is var plain && !AggregateShape.IsValueObjectType(plain))
+            else if (ValueOf(property.Type) is var plain && !AggregateShape.IsValueObjectType(plain))
             {
                 suggestion = "hold " + single + " in a value object that says " + marker + " instead — a " +
                              plain.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat) + " cannot say it";
@@ -104,6 +120,51 @@ public sealed class BuilderUniqueAnalyzer : DiagnosticAnalyzer
         }
 
         context.ReportDiagnostic(Diagnostic.Create(Rule, index.Syntax.GetLocation(), additional, properties, named, entity.Name, suggestion));
+    }
+
+    // Whether `columns` are what a value object saying Unique<…> on one of them makes the index over: exactly one column
+    // that is a value of the row (not a reference), and every other the tenant or the one key the row has to an aggregate,
+    // each aggregate named once — the type arguments name aggregates, so two keys to one could not be told apart.
+    private static bool SaidByOneValue(INamedTypeSymbol entity, List<string> columns)
+    {
+        var values = 0;
+        var keyed = new HashSet<INamedTypeSymbol>(SymbolEqualityComparer.Default);
+        foreach (var column in columns)
+        {
+            if (string.Equals(column, AggregateShape.TenantColumn, StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            var property = Property(entity, column);
+            if (property is not null && BelongsToShape.TargetOf(property.Type) is { } target)
+            {
+                if (UniqueShape.KeysTo(entity, target).Count != 1 || !keyed.Add(target))
+                {
+                    return false;
+                }
+
+                continue;
+            }
+
+            values++;
+        }
+
+        return values == 1;
+    }
+
+    // The property of `entity` (or a base class of it) named `name`.
+    private static IPropertySymbol? Property(INamedTypeSymbol entity, string name)
+    {
+        for (var type = entity; type is not null; type = type.BaseType)
+        {
+            if (type.GetMembers(name).OfType<IPropertySymbol>().FirstOrDefault(static p => !p.IsStatic) is { } property)
+            {
+                return property;
+            }
+        }
+
+        return null;
     }
 
     // The value object of the app's the property holds, when the quick-fix can mark it: one value, in source, not unique yet.
