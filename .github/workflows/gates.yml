@@ -142,11 +142,9 @@ jobs:
           # drifts. A shard cannot be shorter than its longest class, whose journeys run one at a time
           # (UiKitActionsTests, UiKitKeyboardRingTests: about seven minutes each).
           #
-          # The two small browser suites are one job, running in turn the "parts" the change reaches (a
-          # part's "when" is its key; the job is not started when it reaches none). Each was a job of its own
-          # until 2026-12-01: 3-5 minutes, a third of it checkout and SDK setup, on one of the account's twenty
-          # runners while the run's long gates (analyzers, unit, the site's shards) take longer anyway. The
-          # browser SQLite and data demo suites went with their packages (2026-12-11).
+          # The two small browser suites are a job each again since 2026-12-18 ("devtools E2E", "WASM E2E"): each takes its
+          # fixture's publish from an earlier run of the same inputs (scripts/lib/build_cache.sh), so neither is the
+          # 4-7 minutes of publishing that once made them share a runner (2026-12-01 to 2026-12-18).
           #
           # The benchmark gate is the byte and allocation budgets only — exact counts, the same on a
           # shared runner as anywhere. No time is measured here: a runner's clock proves nothing.
