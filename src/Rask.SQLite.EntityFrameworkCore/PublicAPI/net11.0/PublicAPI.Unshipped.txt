@@ -1,4 +1,5 @@
 #nullable enable
+override Rask.SQLite.RaskSqliteMigrationsSqlGenerator.Generate(Microsoft.EntityFrameworkCore.Migrations.Operations.DropIndexOperation! operation, Microsoft.EntityFrameworkCore.Metadata.IModel? model, Microsoft.EntityFrameworkCore.Migrations.MigrationCommandListBuilder! builder, bool terminate) -> void
 Rask.SQLite.RaskSqliteConnectionInterceptor
 Rask.SQLite.RaskSqliteConnectionInterceptor.RaskSqliteConnectionInterceptor(Rask.SQLite.SqliteOptions! options) -> void
 Rask.SQLite.RaskSqliteDbContextOptionsExtensions

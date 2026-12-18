@@ -55,6 +55,31 @@ public class RaskSqliteMigrationsSqlGenerator(
 
     /// <inheritdoc />
     /// <remarks>
+    ///     A unique key dropped by name (<c>b.DropUniqueKey(…)</c>): <c>DROP INDEX IF EXISTS</c>. A unique key a
+    ///     migration makes on SQLite is always an index; one in a table's own definition goes only with the table.
+    /// </remarks>
+    protected override void Generate(DropIndexOperation operation, IModel? model, MigrationCommandListBuilder builder, bool terminate)
+    {
+        ArgumentNullException.ThrowIfNull(operation);
+        ArgumentNullException.ThrowIfNull(builder);
+        // `b.DropUniqueKey(…)` (Rask.Data): the constraint or the index of that name, whichever the table holds.
+        if (operation.FindAnnotation("Rask:DropUniqueKey") is null || operation.Table is null)
+        {
+            base.Generate(operation, model, builder, terminate);
+            return;
+        }
+
+        var drop = operation;
+        var sql = Dependencies.SqlGenerationHelper;
+        builder.Append("DROP INDEX IF EXISTS ").Append(sql.DelimitIdentifier(drop.Name)).AppendLine(sql.StatementTerminator);
+        if (terminate)
+        {
+            builder.EndCommand();
+        }
+    }
+
+    /// <inheritdoc />
+    /// <remarks>
     ///     A table the provider rebuilds is created again from EF Core's model (<c>ef_temp_lorries</c>), which does not hold
     ///     the tenant's foreign key Rask writes: it is added back here, so a rebuild never loses it. A table a migration
     ///     creates carries it already (RaskMigrationsModelDiffer), and is left as it is.

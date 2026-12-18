@@ -125,6 +125,30 @@ internal sealed class RaskPostgresMigrationsSqlGenerator(
     }
 
     // The DO block's start, up to the THEN its add follows.
+    /// <summary>A unique key dropped by name: the constraint when the table holds one, then the index when it holds that.</summary>
+    protected override void Generate(DropIndexOperation operation, IModel? model, MigrationCommandListBuilder builder, bool terminate = true)
+    {
+        ArgumentNullException.ThrowIfNull(operation);
+        ArgumentNullException.ThrowIfNull(builder);
+        // `b.DropUniqueKey(…)` (Rask.Data): the constraint or the index of that name, whichever the table holds.
+        if (operation.FindAnnotation("Rask:DropUniqueKey") is null || operation.Table is null)
+        {
+            base.Generate(operation, model, builder, terminate);
+            return;
+        }
+
+        var drop = operation;
+        var sql = Dependencies.SqlGenerationHelper;
+        builder
+            .Append("ALTER TABLE ").Append(sql.DelimitIdentifier(drop.Table, drop.Schema))
+            .Append(" DROP CONSTRAINT IF EXISTS ").Append(sql.DelimitIdentifier(drop.Name)).AppendLine(sql.StatementTerminator)
+            .Append("DROP INDEX IF EXISTS ").Append(sql.DelimitIdentifier(drop.Name, drop.Schema)).AppendLine(sql.StatementTerminator);
+        if (terminate)
+        {
+            builder.EndCommand();
+        }
+    }
+
     private static void Guard(MigrationCommandListBuilder builder, string condition)
     {
         builder.AppendLine("DO $rask$").AppendLine("BEGIN");

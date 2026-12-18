@@ -366,6 +366,12 @@ them until tagged releases begin.
 - **Rask.Ui's editor engine follows upstream: the tree re-resolved.** `ui-editor.js` grows by 235 bytes (455329 -> 455564), within the 2048 bytes the owner lets it grow unattended (`maxGrowthBytes`, `scripts/upstream/followers.json`).
 
 ### Added
+- **`b.DropUniqueKey(name, table, schema?)` in a migration drops a unique key whichever form the database holds it in**
+  (Rask.Data, Rask.SqlServer, Rask.Postgres, Rask.SQLite.EntityFrameworkCore). A database made before a model moved its
+  unique keys to indexes holds them as `UNIQUE` constraints, one made since as indexes (TA, 2026-12-18:
+  `VirtualTank_name_tankId_key` and six more), and neither `DropIndex` nor `DropUniqueConstraint` drops both. SQL Server
+  drops the constraint when `OBJECT_ID(…, 'UQ')` finds it, else the index; PostgreSQL drops `CONSTRAINT IF EXISTS`, then
+  `INDEX IF EXISTS`; SQLite `INDEX IF EXISTS`. A key held in neither form is no error. No hand-written SQL (RASK213).
 - **A refusal in one line: `Conflict.When` and `UnprocessableContent.When`, with RASK373 and its quick-fix** (Rask.Core,
   Rask.Batteries.Generators, Rask.Generators.CodeFixes). `Conflict.When(closed, Texts.Closed);` refuses the request as a
   whole while the condition holds (409, the form's own message, a toast) and lets the step go on otherwise;
