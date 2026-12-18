@@ -75,6 +75,10 @@ echo "==> Build the CLI E2E test project (Release)"
 # test reads the CLI's own version: every scaffold pins the version of the feed it builds against.
 if [ "${RASK_PREBUILT:-}" = "1" ]; then
   echo "    (none — an earlier run built these very inputs: scripts/lib/build_cache.sh, verified)" | tee "$log"
+  # Its packages, though: the build resolved them into this gate's own package folder, which is not part of the pack,
+  # and without them `dotnet test` evaluates no test SDK and runs nothing (ci run 50327725582: zero tests, exit 0).
+  NUGET_PACKAGES="$gate_packages" \
+  dotnet restore tests/Rask.Cli.E2E.Tests/Rask.Cli.E2E.Tests.csproj 2>&1 | tee -a "$log" || status=$?
 else
   NUGET_PACKAGES="$gate_packages" \
   dotnet build tests/Rask.Cli.E2E.Tests/Rask.Cli.E2E.Tests.csproj -c Release -m:"${RASK_BUILD_SLOTS:-1}" 2>&1 | tee "$log" || status=$?
@@ -117,6 +121,11 @@ fi
 # a skip inside THIS gate is rare and worth a sentence — it means something declined to run for a reason
 # nobody has looked at yet. Reported rather than fatal: some skips are legitimately environmental, and an
 # allow-list of "expected" ones is exactly the sort of thing that quietly stops meaning anything.
+# A run that reports no tests at all ran none: `dotnet test` exits 0 on a project it does not see as a test project.
+if ! grep -qE '^[[:space:]]*Total tests: [1-9]' "$log"; then
+  echo "run-cli-build-e2e: no test ran — \`dotnet test\` reported no total. A gate that runs nothing is not a gate." >&2
+  exit 1
+fi
 skipped="$(grep -E '^[[:space:]]*Skipped ' "$log" || true)"
 if [ -n "$skipped" ]; then
   echo
