@@ -45,7 +45,8 @@ case "$family" in
       projects="$(sed -n 's/^plan: test //p' <<<"$said" | LC_ALL=C sort -u)"
     fi
     flavour="unit coverage=${RASK_COVERAGE:-}"
-    with="$with scripts/run-unit-local.sh scripts/lib/dotnet-test.sh scripts/lib/format-scope.sh scripts/lib/machine-lane.sh scripts/lib/test-cache.sh scripts/lib/e2e-concurrency.sh"
+    # shellcheck source=test-cache.sh
+    with="$(. "$lib/test-cache.sh" && echo "$RASK_UNIT_BUILD_SCRIPTS")"
     ;;
   providers)
     projects="tests/Rask.Providers.E2E.Tests/Rask.Providers.E2E.Tests.csproj
@@ -53,6 +54,15 @@ tests/Rask.Auth.IntKey.E2E.Tests/Rask.Auth.IntKey.E2E.Tests.csproj
 tests/Rask.Auth.LongKey.E2E.Tests/Rask.Auth.LongKey.E2E.Tests.csproj"
     flavour="providers"
     with="$with scripts/run-providers-local.sh"
+    ;;
+  e2e-site|e2e-server)
+    # The browser journeys' own project: the site they drive is the `site` job's (site_key.sh), downloaded into
+    # src/Rask.Site/bin/…/publish before the gate runs, and never part of a pack.
+    projects="tests/Rask.Site.E2E.Tests/Rask.Site.E2E.Tests.csproj"
+    [ "$family" = e2e-site ] || projects="tests/Rask.Server.E2E.Tests/Rask.Server.E2E.Tests.csproj"
+    flavour="$family"
+    with="$with scripts/run-e2e-local.sh scripts/lib/build-failure.sh scripts/lib/e2e-concurrency.sh scripts/lib/e2e-admission.sh scripts/lib/machine-lane.sh scripts/lib/playwright.sh"
+    export RASK_BUILD_PACK_EXCLUDE="src/Rask.Site/bin/Release/net11.0-browser/publish/"
     ;;
   "")
     echo "build_cache: the gate names no build family" >&2

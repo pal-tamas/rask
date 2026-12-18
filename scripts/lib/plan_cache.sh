@@ -50,12 +50,10 @@ tree_hit() {
   printf '%s\n' "$key" | python3 "$lib/test_cache.py" lookup | awk -F'\t' '{ print $2 "\t" $3; exit }'
 }
 
-unit_env=(RASK_UNIT_PLAN=1 RASK_FORMAT_SCOPE=range RASK_SCOPE_RANGE="${RANGE:-}" RASK_CACHE_DIR="$dir" RASK_CACHE_LOOKUP=api)
+unit_env=(RASK_UNIT_PLAN=1 RASK_NO_CHECKS=1 RASK_UNIT_ZERO_HOME=5 RASK_FORMAT_SCOPE=range RASK_SCOPE_RANGE="${RANGE:-}" RASK_CACHE_DIR="$dir" RASK_CACHE_LOOKUP=api)
 [ "${MODE:-full}" != "scoped" ] || unit_env+=(RASK_TEST_SCOPE=affected)
 [ "$cache" != "skip" ] || unit_env+=(RASK_CACHE=skip)
-# A car whose analysis the build job does (ANALYZE=changed): no analyzer shard runs, so unit shard 2 also tests unit
-# shard 0's projects (run-unit-local.sh, RASK_UNIT_ZERO_HOME).
-[ "${ANALYZE:-}" != "changed" ] || unit_env+=(RASK_UNIT_ZERO_HOME=2)
+# Unit shard 5 tests unit shard 0's projects, on every run (run-unit-local.sh, RASK_UNIT_ZERO_HOME; gates.yml).
 
 # Every gate's question asked at once, its answer kept by the gate's place in the list, and read in order below: one
 # after another they took a minute of every run's critical path (train 20, ci run 48544126038: 62 s, of which each

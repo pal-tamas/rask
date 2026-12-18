@@ -27,7 +27,8 @@ Inputs of a key (docs/development-workflow.md, "The test-result cache"):
             ImageVersion — not for a compile's kinds, `build` and `site` —, RUNNER_OS, RUNNER_ARCH), the key's kind and flavour (the build properties), and the
             value of every environment variable named with --env (a provider image tag, say).
 
-A BUILD key (kind `build`: a compile's outputs, scripts/lib/unit_build.py) holds only what the COMPILE reads (owner,
+A BUILD key (kind `build`: a compile's outputs, scripts/lib/unit_build.py) and an ANALYZER shard's (kind
+`analyzers-K`: the compiler's own verdict, warnings as errors) and a published site's (kind `site`) hold only what the COMPILE reads (owner,
 2026-12-18: sources, Directory.*, package pins, the SDK, the build flags, the generator hash): the same files less
 .github/, .githooks/ and scripts/, which no MSBuild file imports — but with the scripts that invoke the build and set
 its properties, named in RASK_BUILD_WITH (space-separated paths). A build whose graph reaches Rask.Site also reads
@@ -348,6 +349,8 @@ def policy() -> tuple[str, str]:
         return "skip", "a release rehearsal"
     if ref.startswith("refs/tags/v"):
         return "skip", "a release"
+    if ref.startswith("refs/heads/ci/") and os.environ.get("LANE", "") == "full" and os.environ.get("SCOPE", "") == "full":
+        return "skip", "a full run of a ci/ branch (owner, 2026-12-18): what passed with identical inputs is not run again"
     if ref.startswith("refs/heads/ci/"):
         return "record", "a car runs everything it is asked to (and records what passed for the train)"
     return "record", f"{ref or 'this ref'} is not main, a train or a release"
@@ -406,7 +409,7 @@ def main() -> int:
         inputs = Inputs(root)
     except affected_projects.Full:
         inputs = None  # no graph: every key is the whole tree
-    if args.command == "union" and args.kind == "build":
+    if args.command == "union" and (args.kind in COMPILED or args.kind.startswith("analyzers-")):
         build_with = os.environ.get("RASK_BUILD_WITH", "").split()
         if inputs:
             files = inputs.compiled(projects, build_with)

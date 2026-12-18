@@ -207,6 +207,12 @@ check "...not even by hand"                    record "$(pol full workflow_dispa
 check "no_cache never skips"                   record "$(pol ci workflow_dispatch refs/heads/ci/train-42 true)"
 check "a [no-cache] commit never skips"        record "$(pol ci push refs/heads/main '' $'fix: a thing\n\n[no-cache]')"
 check "a dispatch on a train may skip"         skip   "$(pol ci workflow_dispatch refs/heads/ci/train-42 false)"
+check "a full run of a ci/ branch skips (owner, 2026-12-18)" skip \
+  "$(env -i PATH="$PATH" WORKFLOW=ci EVENT=workflow_dispatch REF=refs/heads/ci/topic LANE=full SCOPE=full COMMIT_MESSAGE=x python3 "$lib/test_cache.py" policy | cut -f1)"
+check "...not a car's scoped fast lane"        record \
+  "$(env -i PATH="$PATH" WORKFLOW=ci EVENT=push REF=refs/heads/ci/topic LANE=fast SCOPE=affected COMMIT_MESSAGE=x python3 "$lib/test_cache.py" policy | cut -f1)"
+check "...nor a full run asked not to"         record \
+  "$(env -i PATH="$PATH" WORKFLOW=ci EVENT=workflow_dispatch REF=refs/heads/ci/topic LANE=full SCOPE=full NO_CACHE=true COMMIT_MESSAGE=x python3 "$lib/test_cache.py" policy | cut -f1)"
 
 # ---------------------------------------------------------------------------------------------------
 echo "==> lookup: a marker counts only from a branch or tag of this repository"
@@ -447,6 +453,11 @@ g "$ub" checkout -q -- . && g "$ub" reset -q --hard HEAD~1
 # Across runs: the pack of a run whose build inputs are the same is the same pack.
 cp -R "$ub" "$tmp/ub-later" && g "$tmp/ub-later" clean -qfdX
 holds "a later run on identical inputs takes an earlier run's pack" sh -c "printf '%s\n' $A | python3 '$lib/unit_build.py' restore '$tmp/ub-later' coverage=1 '$tmp/pack/unit-build.tar.zst'"
+# What git ignores but the build did not write (a site the gate downloaded first) is never packed.
+holds "a pack leaves out RASK_BUILD_PACK_EXCLUDE" sh -c "printf '%s\n' $A | RASK_BUILD_PACK_EXCLUDE='src/Lib/bin/ other/' python3 '$lib/unit_build.py' pack '$ub' coverage=1 '$tmp/pack/excluded.tar.zst' '$bkey'"
+check "...so it holds none of those files" "0" "$(zstd -d --long=30 -q -c "$tmp/pack/excluded.tar.zst" | tar -t -f - | grep -c '^src/Lib/bin/' || true)"
+rm -rf "$tmp/ub-excl" && cp -R "$ub" "$tmp/ub-excl" && g "$tmp/ub-excl" clean -qfdX
+holds "...and a shard still takes it, verified" sh -c "printf '%s\n' $A | python3 '$lib/unit_build.py' restore '$tmp/ub-excl' coverage=1 '$tmp/pack/excluded.tar.zst'"
 # The shard compiles nothing with a verified pack: the fake dotnet records every build it is asked for.
 out="$(cd "$repo" && printf '%s\n' "$shard2" > "$tmp/prebuilt-list" && : >"$FAKE_TESTED" && \
   for p in $shard2; do d="$repo/$(dirname "$p")/bin/Release/net11.0"; mkdir -p "$d"; : >"$d/$(basename "$p" .csproj).dll"; done && \

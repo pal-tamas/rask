@@ -378,6 +378,21 @@ packages and tests `--no-build`. On any doubt it builds its own projects, as it 
 the runner image's dated version (`ImageVersion`), which a rollout splits within one run — the build is the SDK's —
 and keeps its OS; a test's pass keeps the whole image. A run whose build inputs an
 earlier run already built takes that run's pack (a `build` marker; the pack lives three days), verified the same way.
+
+**A gate takes the build of an earlier run with the same compile inputs** (owner, 2026-12-18; `scripts/lib/build_cache.sh`):
+every unit shard, the provider legs and the browser and server journey shards look up their build key before they
+compile. A build key holds only what the COMPILE reads — sources, `Directory.*`, the package pins, the SDK, the
+properties, the generators — and so leaves out `.github/`, `.githooks/` and `scripts/`, but for the scripts that build
+and set the properties (`RASK_BUILD_WITH`); a graph that reaches `Rask.Site` also keys the guides' git log. On a hit
+the gate downloads that run's `build-<hash>` artifact, verifies it file by file against its own checkout
+(`unit_build.py restore`) and tests on it, compiling nothing (`RASK_PREBUILT=1`); on any doubt it builds. A gate that
+built packs what its build wrote, before its tests write anything, and shares it once it passed (every unit shard its
+own projects; one provider leg and one shard of each journey suite for the family). An analyzer shard's verdict and
+the published site are keyed the same way (kinds `analyzers-K` and `site`), so a change to a workflow or a gate script
+alone compiles and analyses nothing again; the gate script tests are the `gate scripts` job's (`RASK_NO_CHECKS=1` in
+the analyzer shards), and unit shard 0's projects are unit shard 5's (`RASK_UNIT_ZERO_HOME=5`), so an analysis the
+cache skips takes neither with it. A full run of a `ci/` branch (lane and scope `full`) skips what passed with
+identical inputs, as a train does. The daily full run takes nothing: it builds, analyses and tests everything.
 **The train's critical path** (owner, 2026-12-10; train 20, ci run 48544126038: 16.3 minutes). The plan asks every
 gate's cache question at once (`plan_cache.sh`; 62 s one after another). The site's prerender
 companion compiles on a runner of its own, the `prerender companion` job, while the `site` job publishes the browser

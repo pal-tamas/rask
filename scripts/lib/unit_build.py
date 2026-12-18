@@ -76,7 +76,11 @@ def decompressor(pack: Path) -> list[str]:
 def built_files(root: Path) -> list[str]:
     out = subprocess.run(["git", "-C", str(root), "ls-files", "-z", "--others", "--ignored", "--exclude-standard",
                           "--", "src", "tests"], capture_output=True, text=True, check=True).stdout
-    files = [p for p in out.split("\0") if p and (root / p).is_file() and not (root / p).is_symlink()]
+    # What the build did not write, though git ignores it too (a site the gate downloaded before it built):
+    # RASK_BUILD_PACK_EXCLUDE, space-separated path prefixes.
+    exclude = tuple(os.environ.get("RASK_BUILD_PACK_EXCLUDE", "").split())
+    files = [p for p in out.split("\0") if p and (root / p).is_file() and not (root / p).is_symlink()
+             and not (exclude and p.startswith(exclude))]
     return sorted(files, key=lambda p: (Path(p).name, p))
 
 

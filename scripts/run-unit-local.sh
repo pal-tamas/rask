@@ -227,6 +227,8 @@ analyzers_off=0
 runs_checks=1
 [ "$analyzers_off" = 0 ] || runs_checks=0
 [ -z "$analyzer_shard" ] || [ "$analyzer_shard" = 1 ] || runs_checks=0
+# The `gate scripts` job runs them (gates.yml): an analyzer shard whose analysis the result cache skips still has them run.
+[ "${RASK_NO_CHECKS:-}" != "1" ] || runs_checks=0
 # The analyzer parts run no tests; `build` runs no analyzers, formatter, gate script tests or tests; a unit
 # shard runs its own test projects alone. An analyzer shard reports its analyzer seconds per project
 # (-p:ReportAnalyzer, read back out of a binary log).
@@ -354,8 +356,10 @@ rm -f "$format_deal"
 # A test project dealt to unit shard 0 (scripts/lib/unit-shards.txt) is tested by the analyzer shard that builds
 # it, from that build: a project that costs minutes to compile — Rask.Data.Tests took 9.5 with the analyzers off
 # (ci run 46632121276) — was compiled twice, once by its analyzer shard and once more by its unit shard.
+# Not when a unit shard is their home (RASK_UNIT_ZERO_HOME): an analysis the result cache skips leaves their tests
+# to run, and that shard builds them (or takes their build, scripts/lib/build_cache.sh).
 analyzer_tests=""
-if [ -n "$analyzer_shard" ] && [ -n "$shard_build" ]; then
+if [ -n "$analyzer_shard" ] && [ -n "$shard_build" ] && [ -z "${RASK_UNIT_ZERO_HOME:-}" ]; then
   # shellcheck disable=SC2086  # deliberate word split: the set is one project per word
   analyzer_tests="$(rask_format_deal "$unit_list" "$root/Rask.slnx" \
     | awk -F'\t' '$1 == 0 && $3 ~ /\.Tests\/[^\/]+\.csproj$/ && $3 !~ /\.E2E\.Tests\// { print $3 }' \

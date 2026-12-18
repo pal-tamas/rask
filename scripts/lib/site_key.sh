@@ -14,6 +14,8 @@ set -euo pipefail
 
 SITE_DOCS_HEAD="$(git log -1 --no-merges --format=%H -- docs)"
 export SITE_DOCS_HEAD
+# A site key is a compile's (test_cache.py, kind `site`): of scripts/, only the scripts that publish and prerender it.
+export RASK_BUILD_WITH="scripts/run-e2e-local.sh scripts/lib/dotnet-env.sh scripts/lib/build-failure.sh scripts/lib/e2e-concurrency.sh scripts/lib/e2e-admission.sh scripts/lib/machine-lane.sh scripts/lib/playwright.sh scripts/lib/prerender_prebuilt.sh scripts/lib/build_prerender_companion.sh scripts/lib/reproducible_prerender.sh"
 key="$(echo src/Rask.Site/Rask.Site.csproj | python3 scripts/lib/test_cache.py union . --kind site --env SITE_DOCS_HEAD)"
 echo "key=$key"
 echo "site publish: key $key" >&2

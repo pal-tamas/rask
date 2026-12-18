@@ -170,12 +170,12 @@ jobs:
               {"set": "push", "deps": true, "when": "code",                    "name": "analyzers 4/6",      "run": "scripts/run-unit-local.sh --lane-slots $(nproc)", "part": "analyzers-4"},
               {"set": "push", "deps": true, "when": "code",                    "name": "analyzers 5/6",      "run": "scripts/run-unit-local.sh --lane-slots $(nproc)", "part": "analyzers-5"},
               {"set": "push", "deps": true, "when": "code",                    "name": "analyzers 6/6",      "run": "scripts/run-unit-local.sh --lane-slots $(nproc)", "part": "analyzers-6"},
-              {"set": "push", "when": "site",      "name": "browser E2E 1/4",    "run": "scripts/run-e2e-local.sh", "browser": true, "suite": "site", "site": true, "shard": 1},
-              {"set": "push", "when": "site",      "name": "browser E2E 2/4",    "run": "scripts/run-e2e-local.sh", "browser": true, "suite": "site", "site": true, "shard": 2},
-              {"set": "push", "when": "site",      "name": "browser E2E 3/4",    "run": "scripts/run-e2e-local.sh", "browser": true, "suite": "site", "site": true, "shard": 3},
-              {"set": "push", "when": "site",      "name": "browser E2E 4/4",    "run": "scripts/run-e2e-local.sh", "browser": true, "suite": "site", "site": true, "shard": 4},
-              {"set": "push", "when": "server",    "name": "server E2E 1/2",     "run": "scripts/run-e2e-local.sh", "browser": true, "suite": "server", "filter": "FullyQualifiedName~Rask.Server.E2E.Tests.Kit|FullyQualifiedName~Rask.Server.E2E.Tests.Runtime|FullyQualifiedName~Rask.Server.E2E.Tests.Ui"},
-              {"set": "push", "when": "server",    "name": "server E2E 2/2",     "run": "scripts/run-e2e-local.sh", "browser": true, "suite": "server", "filter": "FullyQualifiedName~Rask.Server.E2E.Tests&FullyQualifiedName!~Rask.Server.E2E.Tests.Kit&FullyQualifiedName!~Rask.Server.E2E.Tests.Runtime&FullyQualifiedName!~Rask.Server.E2E.Tests.Ui"},
+              {"set": "push", "when": "site",      "name": "browser E2E 1/4",    "run": "scripts/run-e2e-local.sh", "browser": true, "suite": "site", "site": true, "shard": 1, "build": "e2e-site", "pack": true},
+              {"set": "push", "when": "site",      "name": "browser E2E 2/4",    "run": "scripts/run-e2e-local.sh", "browser": true, "suite": "site", "site": true, "shard": 2, "build": "e2e-site"},
+              {"set": "push", "when": "site",      "name": "browser E2E 3/4",    "run": "scripts/run-e2e-local.sh", "browser": true, "suite": "site", "site": true, "shard": 3, "build": "e2e-site"},
+              {"set": "push", "when": "site",      "name": "browser E2E 4/4",    "run": "scripts/run-e2e-local.sh", "browser": true, "suite": "site", "site": true, "shard": 4, "build": "e2e-site"},
+              {"set": "push", "when": "server",    "name": "server E2E 1/2",     "run": "scripts/run-e2e-local.sh", "browser": true, "suite": "server", "filter": "FullyQualifiedName~Rask.Server.E2E.Tests.Kit|FullyQualifiedName~Rask.Server.E2E.Tests.Runtime|FullyQualifiedName~Rask.Server.E2E.Tests.Ui", "build": "e2e-server", "pack": true},
+              {"set": "push", "when": "server",    "name": "server E2E 2/2",     "run": "scripts/run-e2e-local.sh", "browser": true, "suite": "server", "filter": "FullyQualifiedName~Rask.Server.E2E.Tests&FullyQualifiedName!~Rask.Server.E2E.Tests.Kit&FullyQualifiedName!~Rask.Server.E2E.Tests.Runtime&FullyQualifiedName!~Rask.Server.E2E.Tests.Ui", "build": "e2e-server"},
               {"set": "push", "name": "devtools + WASM E2E", "browser": true, "parts": [{"when": "devtools", "run": "scripts/run-devtools-e2e-local.sh"}, {"when": "wasm", "run": "scripts/run-wasm-e2e-local.sh"}]},
               {"set": "push", "when": "bench",     "name": "benchmarks",         "run": "scripts/run-benchmarks-local.sh"},
               {"set": "push", "deps": true, "when": "packaging", "name": "CLI build", "run": "scripts/run-cli-build-e2e.sh"},
@@ -271,8 +271,8 @@ jobs:
             fi
           fi
 
-          # Analyzer shard 1 runs the gate script tests itself: beside it, the `gate scripts` job would run them twice.
-          gates="$(jq -c 'if any(.[]; .part == "analyzers-1") then map(select(.part != "checks")) else . end' <<<"$gates")"
+          # The gate script tests are the `gate scripts` job's alone (RASK_NO_CHECKS=1 in every analyzer shard, 2026-12-18):
+          # an analysis the result cache skips must not take them with it.
 
           # A scoped run starts no unit or analyzer shard the change reaches none of the projects of: each asks
           # scripts/run-unit-local.sh itself (RASK_UNIT_PLAN, seconds of git and python), the same decision the
@@ -284,6 +284,7 @@ jobs:
               case "$part" in
                 unit-*|analyzers-*)
                   said="$(RASK_UNIT_PLAN=1 RASK_UNIT_PART="$part" RASK_TEST_SCOPE=affected RASK_SCOPE_RANGE="$range" \
+                    RASK_NO_CHECKS=1 RASK_UNIT_ZERO_HOME=5 \
                     RASK_FORMAT_SCOPE=range scripts/run-unit-local.sh --lane-slots 1 2>&1 || true)"
                   if ! grep -qx 'plan: this part has work' <<<"$said"; then
                     echo "gates: $(jq -r .name <<<"$gate") not started — $(grep '^==> ' <<<"$said" | tail -1 | cut -c5-)"
@@ -324,6 +325,8 @@ jobs:
           EVENT: ${{ github.event_name }}
           REF: ${{ github.ref }}
           NO_CACHE: ${{ inputs.no_cache }}
+          LANE: ${{ inputs.lane }}
+          SCOPE: ${{ inputs.scope }}
         run: |
           IFS=$'\t' read -r cache why <<<"$(python3 scripts/lib/test_cache.py policy)"
           echo "test-result cache: $cache — $why"
@@ -332,7 +335,7 @@ jobs:
           # A build whose inputs were built before is taken from that run (verified) wherever a test may be skipped,
           # and on a car too; the daily full run and a no-cache run build everything again.
           reuse=true
-          case "$why" in *full*|*no_cache*|*no-cache*|*"pull request"*) reuse=false ;; esac
+          case "$why" in *full.yml*|*no_cache*|*no-cache*|*"pull request"*) reuse=false ;; esac
           echo "reuse=$reuse" >> "$GITHUB_OUTPUT"
 
       # The SDK a key names is the one installed, as every gate's setup installs it (.github/actions/setup).
@@ -692,7 +695,7 @@ jobs:
           GATE: ${{ toJSON(matrix.gate) }}
           REUSE: ${{ needs.plan.outputs.reuse }}
           RASK_COVERAGE: ${{ startsWith(matrix.gate.part || '', 'unit-') && '1' || '' }}
-          RASK_UNIT_ZERO_HOME: ${{ needs.plan.outputs.analyze == 'changed' && '2' || '' }}
+          RASK_UNIT_ZERO_HOME: '5'
           RASK_TEST_SCOPE: ${{ needs.plan.outputs.mode == 'scoped' && 'affected' || '' }}
           RASK_FORMAT_SCOPE: ${{ needs.plan.outputs.range != '' && 'range' || '' }}
           RASK_SCOPE_RANGE: ${{ needs.plan.outputs.range }}
@@ -748,8 +751,10 @@ jobs:
           RASK_E2E_SUITE: ${{ matrix.gate.suite }}
           RASK_E2E_SITE: ${{ matrix.gate.site && 'prebuilt' || '' }}
           RASK_UNIT_PART: ${{ matrix.gate.part }}
-          # A car whose build job analyses (no analyzer shard runs): unit shard 2 tests unit shard 0's projects too.
-          RASK_UNIT_ZERO_HOME: ${{ needs.plan.outputs.analyze == 'changed' && '2' || '' }}
+          # Unit shard 0's projects (Rask.Data.Tests) are unit shard 5's, never an analyzer shard's (2026-12-18): an analysis
+          # the result cache skips must not take their tests with it. The gate script tests are the `gate scripts` job's.
+          RASK_UNIT_ZERO_HOME: '5'
+          RASK_NO_CHECKS: ${{ startsWith(matrix.gate.part || '', 'analyzers-') && '1' || '' }}
           # The unit shards — and the analyzer shard that runs unit shard 0's projects — measure coverage on the
           # run they make anyway (scripts/lib/coverage.py; the coverage job below merges them and holds each
           # package to its floor). An analyzer shard that runs no tests measures nothing. A unit shard measures it

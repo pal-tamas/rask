@@ -14,6 +14,10 @@
 # A suite is skipped only when its key has a marker AND (in the plan) its coverage came back: a skipped suite
 # still counts for the coverage gate, with the figures of the run that passed it.
 
+# The scripts that build a unit or analyzer shard and set its properties: what a build or analyzer key holds of
+# scripts/ (test_cache.py, RASK_BUILD_WITH). scripts/lib/build_cache.sh reads the same list. An analyzer build also
+# reads scripts/lib/analyzer-shards.txt (Directory.Build.targets: which projects RaskAnalyzerShard analyses).
+RASK_UNIT_BUILD_SCRIPTS="scripts/run-unit-local.sh scripts/lib/dotnet-env.sh scripts/lib/dotnet-test.sh scripts/lib/format-scope.sh scripts/lib/machine-lane.sh scripts/lib/test-cache.sh scripts/lib/e2e-concurrency.sh"
 rask_cache_on() { [ -n "${RASK_CACHE:-}" ] && [ -n "${RASK_CACHE_DIR:-}" ]; }
 
 # What a test key's flavour holds beyond its files: coverage on or off changes the build (DeterministicSourcePaths)
@@ -68,7 +72,8 @@ rask_cache_filter() {
 rask_cache_key() {
   local lib
   lib="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-  printf '%s\n' "$2" | grep . | python3 "$lib/test_cache.py" union "$root" --kind "$1" --flavour "$(rask_cache_flavour)"
+  printf '%s\n' "$2" | grep . | RASK_BUILD_WITH="$RASK_UNIT_BUILD_SCRIPTS scripts/lib/analyzer-shards.txt" \
+    python3 "$lib/test_cache.py" union "$root" --kind "$1" --flavour "$(rask_cache_flavour)"
 }
 
 # rask_cache_hit <key> -> "<run>\t<sha>" when it has a marker (and the policy skips), else nothing.

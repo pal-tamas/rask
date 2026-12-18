@@ -60,12 +60,15 @@ auth_suites=(
 # ONE LEG A JOB (RASK_PROVIDERS_LEG, gates.yml's six "providers" gates): sqlserver-1..3 (the SQL Server classes dealt in
 # scripts/lib/provider-shards.txt, shard 3 the rest), pg-newest, pg-floor, sqlite-auth (SQLite, the suites that name no
 # provider, and the numbered accounts' suites). Unset, every leg runs here, side by side, as before.
+# Several legs, space-separated, run side by side in one job: each against its own container, on one build.
 only="${RASK_PROVIDERS_LEG:-}"
-case "$only" in
-  ""|sqlserver-1|sqlserver-2|sqlserver-3|pg-newest|pg-floor|sqlite-auth) ;;
-  *) echo "run-providers-local: unknown RASK_PROVIDERS_LEG '$only'" >&2; exit 2 ;;
-esac
-wants() { [ -z "$only" ] || [ "$only" = "$1" ]; }
+for one in $only; do
+  case "$one" in
+    sqlserver-1|sqlserver-2|sqlserver-3|pg-newest|pg-floor|sqlite-auth) ;;
+    *) echo "run-providers-local: unknown RASK_PROVIDERS_LEG '$one'" >&2; exit 2 ;;
+  esac
+done
+wants() { [ -z "$only" ] || [[ " $only " == *" $1 "* ]]; }
 
 # A SQL Server shard's filter: the leg's, and the classes dealt it — or, for the last, every class not dealt the others.
 deal="$root/scripts/lib/provider-shards.txt"

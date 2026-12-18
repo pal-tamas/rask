@@ -192,20 +192,29 @@ if [ "$site_step" = "publish" ]; then
   exit "$build_status"
 fi
 
-if [ "$build_status" -eq 0 ] && [ "$suite" != "server" ]; then
+# THE BUILD CACHE (scripts/lib/build_cache.sh): with RASK_PREBUILT=1 an earlier run's build of these very inputs is
+# already in place, verified file by file, and the journey projects are not compiled again.
+if [ "$build_status" -eq 0 ] && [ "${RASK_PREBUILT:-}" = "1" ] && [ "$site_step" != "publish" ]; then
+  echo "==> Build: none — an earlier run built these very inputs (scripts/lib/build_cache.sh, verified)"
+elif [ "$build_status" -eq 0 ] && [ "$suite" != "server" ]; then
   echo "==> Build the browser-journey project (leaf; bundles BrowserFixtures/*.ts with esbuild)"
   dotnet build tests/Rask.Site.E2E.Tests/Rask.Site.E2E.Tests.csproj \
     -c Release -p:WasmBuildNative=false -p:MinVerSkip=true -p:RunAnalyzers=false --nologo 2>&1 \
     | tee -a "$build_log" || build_status=$?
 fi
 
-if [ "$build_status" -eq 0 ] && [ "$suite" != "site" ]; then
+if [ "$build_status" -eq 0 ] && [ "${RASK_PREBUILT:-}" != "1" ] && [ "$suite" != "site" ]; then
   # The Rask.Server journeys host their app IN this test process (Kestrel on a loopback port), so the
   # MinVerSkip caveat above holds for them too: no out-of-process host has to resolve a version identity.
   echo "==> Build the Rask.Server browser-journey project"
   dotnet build tests/Rask.Server.E2E.Tests/Rask.Server.E2E.Tests.csproj \
     -c Release -p:MinVerSkip=true -p:RunAnalyzers=false --nologo 2>&1 \
     | tee -a "$build_log" || build_status=$?
+fi
+
+if [ "$build_status" -eq 0 ] && [ "${RASK_PREBUILT:-}" != "1" ] && [ -n "${RASK_BUILD_PACK:-}" ]; then
+  echo "==> Sharing the build (scripts/lib/build_cache.sh pack)"
+  "$root/scripts/lib/build_cache.sh" pack "$RASK_BUILD_PACK" || echo "    (not shared: a later run builds these again)"
 fi
 
 if [ "$build_status" -ne 0 ]; then
