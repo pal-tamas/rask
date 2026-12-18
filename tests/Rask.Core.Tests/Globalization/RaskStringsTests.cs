@@ -195,6 +195,35 @@ public partial class RaskStringsTests : IDisposable
             refused);
     }
 
+    // TA (2026-12-18): an app that names its language but lets no visitor choose another (no Rask:Cultures list, as in its
+    // tests) read Rask's own text in English — a library spoke only the languages a culture service lists. With no
+    // language to choose, the reader's is the app's.
+    [Fact]
+    [RestoreCulture]
+    public void Rasks_own_text_is_read_in_the_apps_language_when_no_visitor_can_choose_another()
+    {
+        RaskCulture.IsEnabled = false;
+        RaskStrings.UseLibrarySource(CoreHungarian.Instance);
+        CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("en-US");
+        var before = AppLanguage.Started;
+        AppLanguage.Started = "hu";
+
+        string plain;
+        string taken;
+        try
+        {
+            plain = RaskStrings.Get(RaskString.ValidationTaken, "This is already taken.");
+            taken = RaskStrings.Get(RaskString.ValidationNameTaken, "A {0} with this name already exists.", "tartály");
+        }
+        finally
+        {
+            AppLanguage.Started = before;
+        }
+
+        Assert.Equal("Ez már foglalt.", plain);
+        Assert.Equal("Ilyen néven már létezik tartály.", taken);
+    }
+
     [Fact]
     [RestoreCulture]
     public void A_sentence_of_the_models_names_follows_the_reader_when_the_app_names_no_language()
