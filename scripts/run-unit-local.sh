@@ -657,6 +657,13 @@ dotnet build Rask.slnx -c Release -m:"$lane_slots" \
 
 fi
 rask_phase "build (Release)"
+# THE BUILD CACHE (scripts/lib/build_cache.sh): a unit shard that compiled its projects shares what the build wrote, for
+# a later run of the very same inputs — packed here, before a test writes anything; gates.yml uploads it.
+if [ -n "$unit_shard" ] && [ "$skip_build" = 0 ] && [ -n "$scope_projects" ] && [ -n "${RASK_BUILD_PACK:-}" ]; then
+  echo "==> Sharing the build (scripts/lib/build_cache.sh pack)"
+  "$root/scripts/lib/build_cache.sh" pack "$RASK_BUILD_PACK" || echo "    (not shared: a later run builds these again)"
+  rask_phase "build shared"
+fi
 if [ "$unit_part" = "prebuild" ] && [ "$analyze_changed" = 0 ]; then
   echo "==> Built for the run's unit shards (RASK_UNIT_PART=prebuild): no tests here."
   exit 0

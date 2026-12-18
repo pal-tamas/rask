@@ -80,12 +80,24 @@ sql_server_shard() {
   fi
 }
 
-echo "==> Building the provider suite"
-dotnet build "$suite" -c Release
-if wants sqlite-auth; then
-  for auth_suite in "${auth_suites[@]}"; do
-    dotnet build "$auth_suite" -c Release
-  done
+# THE BUILD CACHE (scripts/lib/build_cache.sh): with RASK_PREBUILT=1 the outputs of an earlier run's build of these
+# very inputs are already in place, verified file by file, and nothing is compiled here. The gate that shares its build
+# (RASK_BUILD_PACK) builds every suite of the family and packs what the build wrote, before a test writes anything.
+# MinVer is off: the version it stamps comes from git, not from the files a build key holds, and no provider test reads it.
+if [ "${RASK_PREBUILT:-}" = "1" ]; then
+  echo "==> Build: none — an earlier run built these very inputs (scripts/lib/build_cache.sh, verified)"
+else
+  echo "==> Building the provider suite"
+  dotnet build "$suite" -c Release -p:MinVerSkip=true
+  if wants sqlite-auth || [ -n "${RASK_BUILD_PACK:-}" ]; then
+    for auth_suite in "${auth_suites[@]}"; do
+      dotnet build "$auth_suite" -c Release -p:MinVerSkip=true
+    done
+  fi
+  if [ -n "${RASK_BUILD_PACK:-}" ]; then
+    echo "==> Sharing the build (scripts/lib/build_cache.sh pack)"
+    "$root/scripts/lib/build_cache.sh" pack "$RASK_BUILD_PACK"
+  fi
 fi
 
 logs="$(mktemp -d -t rask-providers.XXXXXX)"

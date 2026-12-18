@@ -1,0 +1,110 @@
+#!/usr/bin/env bash
+# BUILD ONCE, SHARED BY EXACT INPUTS (owner, 2026-12-18): a gate that compiles projects takes their outputs from an
+# earlier run that compiled the very same inputs, instead of compiling them again. About 55% of every gate job was
+# compiling a graph some job had compiled before (ci run 50302573349).
+#
+# The KEY is a compile's exact inputs (scripts/lib/test_cache.py union, kind `build`): every file that can reach the
+# projects but the workflows, hooks and gate scripts — with the gate's own build script and what it sources, which set
+# the properties —, Directory.*, the package pins, the SDK, the runner OS, the flavour (the properties) and, for a
+# graph that reaches Rask.Site, the guides' git log. The PACK is every file the build wrote under src/ and tests/, with
+# a manifest of each file's SHA-256 (scripts/lib/unit_build.py). A gate whose key an earlier run's MARKER names (a
+# test-result cache entry, `rask-pass-v1-build-…`) downloads that run's `build-<hash>` artifact, verifies it against
+# its own checkout's key file by file, and runs its tests on it (RASK_PREBUILT=1: the script compiles nothing); any
+# doubt, and it builds, as before. A gate that built packs what its build wrote (before its tests write anything) and
+# shares it: the artifact, then the marker. The daily full run (full.yml) and a no-cache run never take a pack.
+#
+# Which gates, and what each one builds (a FAMILY): the gate's `build` field in gates.yml, or a unit shard's part.
+#
+#   build_cache.sh lookup              env GATE (the matrix entry, JSON), REUSE, GH_TOKEN, GITHUB_REPOSITORY
+#                                      -> GITHUB_OUTPUT lines: key, projects, pack, and run + artifact on a hit
+#   build_cache.sh restore <pack>      env GATE, as lookup -> exit 0 when the pack is this checkout's build
+#   build_cache.sh pack <out>          env GATE, RASK_BUILD_KEY, RASK_BUILD_PROJECTS (lookup's) -> the pack of what
+#                                      the build wrote
+set -euo pipefail
+root="$(git rev-parse --show-toplevel)"
+lib="$root/scripts/lib"
+
+gate="${GATE:-}"
+[ -n "$gate" ] || { echo "build_cache: GATE (the gate's matrix entry) is not set" >&2; exit 2; }
+part="$(jq -r '.part // ""' <<<"$gate")"
+family="$(jq -r '.build // ""' <<<"$gate")"
+case "$part" in unit-[0-9]*) family="unit" ;; esac
+
+# family -> the projects (one per line), the flavour, and the scripts that build them (RASK_BUILD_WITH).
+projects=""
+flavour=""
+with="scripts/lib/dotnet-env.sh"
+case "$family" in
+  unit)
+    # The shard's own test projects, as the plan and the shard compute them (run-unit-local.sh, RASK_UNIT_PLAN).
+    # Inside the shard (pack), the ones lookup named: RASK_BUILD_PROJECTS.
+    if [ -n "${RASK_BUILD_PROJECTS:-}" ]; then
+      projects="$(printf '%s\n' $RASK_BUILD_PROJECTS)"
+    else
+      said="$(cd "$root" && RASK_UNIT_PLAN=1 RASK_UNIT_PART="$part" scripts/run-unit-local.sh --lane-slots 1 2>&1 || true)"
+      projects="$(sed -n 's/^plan: test //p' <<<"$said" | LC_ALL=C sort -u)"
+    fi
+    flavour="unit coverage=${RASK_COVERAGE:-}"
+    with="$with scripts/run-unit-local.sh scripts/lib/dotnet-test.sh scripts/lib/format-scope.sh scripts/lib/machine-lane.sh scripts/lib/test-cache.sh scripts/lib/e2e-concurrency.sh"
+    ;;
+  providers)
+    projects="tests/Rask.Providers.E2E.Tests/Rask.Providers.E2E.Tests.csproj
+tests/Rask.Auth.IntKey.E2E.Tests/Rask.Auth.IntKey.E2E.Tests.csproj
+tests/Rask.Auth.LongKey.E2E.Tests/Rask.Auth.LongKey.E2E.Tests.csproj"
+    flavour="providers"
+    with="$with scripts/run-providers-local.sh"
+    ;;
+  "")
+    echo "build_cache: the gate names no build family" >&2
+    exit 2
+    ;;
+  *)
+    echo "build_cache: unknown build family '$family'" >&2
+    exit 2
+    ;;
+esac
+export RASK_BUILD_WITH="$with"
+
+key_of() { printf '%s\n' $projects | python3 "$lib/unit_build.py" key "$root" "$flavour"; }
+
+case "${1:-}" in
+  lookup)
+    if [ -z "$projects" ]; then
+      echo "build cache: $family builds nothing here" >&2
+      exit 0
+    fi
+    key="$(key_of)"
+    echo "key=$key"
+    echo "projects=$(printf '%s\n' $projects | tr '\n' ' ' | sed 's/ $//')"
+    # One gate of a family shares what it built (the gate's `pack`; every unit shard, each its own projects).
+    pack=false
+    if [ "$family" = unit ] || [ "$(jq -r '.pack // false' <<<"$gate")" = true ]; then pack=true; fi
+    echo "pack=$pack"
+    echo "artifact=build-${key##*-}"
+    echo "build cache: $family, key $key over $(printf '%s\n' $projects | grep -c .) project(s)" >&2
+    if [ "${REUSE:-}" != "true" ]; then
+      echo "build cache: not taken here (the daily full run, a no-cache run, a pull request) — this gate builds" >&2
+      exit 0
+    fi
+    hit="$(printf '%s\n' "$key" | python3 "$lib/test_cache.py" lookup | head -1)"
+    run="$(cut -f2 <<<"$hit")"
+    if [ -n "$run" ] && gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/artifacts?name=build-${key##*-}" \
+         --jq '[.artifacts[] | select(.expired | not)] | length' 2>/dev/null | grep -qx '[1-9][0-9]*'; then
+      echo "build cache: identical inputs were built in run $run ($(cut -f3 <<<"$hit")) — taking that build, verified" >&2
+      echo "run=$run"
+    else
+      echo "build cache: no earlier build of these inputs — this gate builds$([ "$pack" != true ] || echo ', and shares it')" >&2
+    fi
+    ;;
+  restore)
+    printf '%s\n' $projects | python3 "$lib/unit_build.py" restore "$root" "$flavour" "$2"
+    ;;
+  pack)
+    [ -n "${RASK_BUILD_KEY:-}" ] || { echo "build_cache: RASK_BUILD_KEY is not set" >&2; exit 2; }
+    printf '%s\n' $projects | python3 "$lib/unit_build.py" pack "$root" "$flavour" "$2" "$RASK_BUILD_KEY"
+    ;;
+  *)
+    echo "usage: build_cache.sh lookup | restore <pack> | pack <out>" >&2
+    exit 2
+    ;;
+esac

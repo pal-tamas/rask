@@ -27,6 +27,12 @@ Inputs of a key (docs/development-workflow.md, "The test-result cache"):
             ImageVersion — not for a compile's kinds, `build` and `site` —, RUNNER_OS, RUNNER_ARCH), the key's kind and flavour (the build properties), and the
             value of every environment variable named with --env (a provider image tag, say).
 
+A BUILD key (kind `build`: a compile's outputs, scripts/lib/unit_build.py) holds only what the COMPILE reads (owner,
+2026-12-18: sources, Directory.*, package pins, the SDK, the build flags, the generator hash): the same files less
+.github/, .githooks/ and scripts/, which no MSBuild file imports — but with the scripts that invoke the build and set
+its properties, named in RASK_BUILD_WITH (space-separated paths). A build whose graph reaches Rask.Site also reads
+the newest commit of docs/ (src/Rask.Site/GuideHistory.targets embeds the guides' log), which goes into its salt.
+
 A test project whose code reads the repository (it names the repo root) but declares nothing it reads is
 keyed on the whole tree: the graph cannot see what it reads. A `gate` key is always the whole tree.
 
@@ -66,6 +72,10 @@ ALWAYS = (".github/",)
 REPO_READER = re.compile(r"RepoRoot|RepositoryRoot|FindRepo|Rask\.slnx|\"\.git\"")
 RUNNER_ENV = ("RUNNER_OS", "RUNNER_ARCH", "ImageOS", "ImageVersion")
 COMPILED = ("build", "site")  # keys of what a compile made (a unit build's pack, a published site): see salt_lines
+# What no compile reads: the workflows, the git hooks and the gate scripts (a build key names the scripts that build).
+NOT_COMPILED = (".github/", ".githooks/", "scripts/")
+# The one build input that is not a file: the guides' git log, which Rask.Site's build embeds.
+GUIDE_HISTORY = "src/Rask.Site/GuideHistory.targets"
 
 
 def git(root: Path, *args: str, stdin: str | None = None) -> str:
@@ -193,6 +203,26 @@ class Inputs:
             wanted |= self.upstream(p)
         return {path: blob for path, blob in self.files.items()
                 if self.direct[path] is None or self.direct[path] & wanted}
+
+    def compiled(self, projects: list[str], build_with: list[str]) -> dict[str, str]:
+        """What a compile of these projects reads: no workflow, hook or gate script but the ones that build them.
+
+        A test project's runtime reads (RaskTestReads, a repo-reading test) are not a compile's: only the projects'
+        own graph counts, so a project the graph does not know is still keyed on every file but those.
+        """
+        if any(p not in self.graph.projects for p in projects):
+            files = dict(self.files)
+        else:
+            wanted: set[str] = set()
+            for p in projects:
+                wanted |= self.upstream(p)
+            files = {path: blob for path, blob in self.files.items()
+                     if self.direct[path] is None or self.direct[path] & wanted}
+        named = set(build_with)
+        missing = sorted(p for p in named if p not in self.files)
+        if missing:
+            raise SystemExit(f"test_cache: RASK_BUILD_WITH names {', '.join(missing)}, which the tree does not hold")
+        return {path: blob for path, blob in files.items() if not path.startswith(NOT_COMPILED) or path in named}
 
 
 def digest(files: dict[str, str], salt: list[str], projects: list[str]) -> str:
@@ -376,6 +406,17 @@ def main() -> int:
         inputs = Inputs(root)
     except affected_projects.Full:
         inputs = None  # no graph: every key is the whole tree
+    if args.command == "union" and args.kind == "build":
+        build_with = os.environ.get("RASK_BUILD_WITH", "").split()
+        if inputs:
+            files = inputs.compiled(projects, build_with)
+        else:
+            files = {p: b for p, b in tree_files(root).items() if not p.startswith(NOT_COMPILED) or p in build_with}
+        if GUIDE_HISTORY in files:
+            docs_head = git(root, "log", "-1", "--no-merges", "--format=%H", "--", "docs").strip()
+            salt = salt + [f"guides' log: {docs_head}"]
+        print(key_name(args.kind, digest(files, salt, projects)))
+        return 0
     if args.command == "union":
         files = inputs.of(projects) if inputs else tree_files(root)
         print(key_name(args.kind, digest(files, salt, projects)))

@@ -420,6 +420,30 @@ cp "$ub/tests/A.Tests/bin/Release/net11.0/A.Tests.dll" "$tmp/tamper/tests/A.Test
 ( cd "$tmp/tamper" && tar -c -f - .rask-build tests src | zstd -q -o "$tmp/pack/extra.tar.zst" )
 fails "a pack with a file its manifest does not list is refused" sh -c "printf '%s\n' $A | python3 '$lib/unit_build.py' restore '$shard_ub' coverage=1 '$tmp/pack/extra.tar.zst'"
 fails "no pack at all: the shard builds" sh -c "printf '%s\n' $A | python3 '$lib/unit_build.py' restore '$shard_ub' coverage=1 '$tmp/pack/none.tar.zst'"
+# A build key is a COMPILE's inputs (owner, 2026-12-18): no workflow, hook or gate script but the scripts that build.
+mkdir -p "$ub/.github/workflows" "$ub/scripts/lib" "$ub/.githooks"
+echo "on: push" >"$ub/.github/workflows/ci.yml"
+echo "echo build" >"$ub/scripts/run-build.sh"
+echo "echo other" >"$ub/scripts/lib/other.sh"
+echo "exit 0" >"$ub/.githooks/pre-commit"
+g "$ub" add -A && g "$ub" commit -qm "ci files"
+ckey() { printf '%s\n' $A | RASK_BUILD_WITH="scripts/run-build.sh" python3 "$lib/unit_build.py" key "$ub" coverage=1; }
+ck0="$(ckey)"
+echo "on: [push, pull_request]" >"$ub/.github/workflows/ci.yml"
+check "a change to a workflow does not move a build key" "$ck0" "$(ckey)"
+echo "echo changed" >"$ub/scripts/lib/other.sh"
+check "...nor one to a gate script that does not build" "$ck0" "$(ckey)"
+echo "exit 1" >"$ub/.githooks/pre-commit"
+check "...nor one to a git hook" "$ck0" "$(ckey)"
+echo "echo build -p:Other=true" >"$ub/scripts/run-build.sh"
+ck1="$(ckey)"
+[ "$ck1" != "$ck0" ] && check "the script that builds (RASK_BUILD_WITH) moves it" "moved" "moved" \
+  || check "the script that builds (RASK_BUILD_WITH) moves it" "moved" "same"
+echo 'class L { int changedForKey; }' >"$ub/src/Lib/L.cs"
+[ "$(ckey)" != "$ck1" ] && check "...and so does a source the projects compile" "moved" "moved" \
+  || check "...and so does a source the projects compile" "moved" "same"
+fails "a build script the tree does not hold is refused, not ignored" sh -c "printf '%s\n' $A | RASK_BUILD_WITH=scripts/none.sh python3 '$lib/unit_build.py' key '$ub' coverage=1"
+g "$ub" checkout -q -- . && g "$ub" reset -q --hard HEAD~1
 # Across runs: the pack of a run whose build inputs are the same is the same pack.
 cp -R "$ub" "$tmp/ub-later" && g "$tmp/ub-later" clean -qfdX
 holds "a later run on identical inputs takes an earlier run's pack" sh -c "printf '%s\n' $A | python3 '$lib/unit_build.py' restore '$tmp/ub-later' coverage=1 '$tmp/pack/unit-build.tar.zst'"

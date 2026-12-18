@@ -180,12 +180,12 @@ jobs:
               {"set": "push", "when": "bench",     "name": "benchmarks",         "run": "scripts/run-benchmarks-local.sh"},
               {"set": "push", "deps": true, "when": "packaging", "name": "CLI build", "run": "scripts/run-cli-build-e2e.sh"},
               {"set": "push", "deps": true, "when": "packaging", "name": "templates", "run": "scripts/run-template-e2e.sh"},
-              {"set": "push", "when": "providers", "name": "providers SQL Server 1/3", "run": "RASK_PROVIDERS_LEG=sqlserver-1 scripts/run-providers-local.sh"},
-              {"set": "push", "when": "providers", "name": "providers SQL Server 2/3", "run": "RASK_PROVIDERS_LEG=sqlserver-2 scripts/run-providers-local.sh"},
-              {"set": "push", "when": "providers", "name": "providers SQL Server 3/3", "run": "RASK_PROVIDERS_LEG=sqlserver-3 scripts/run-providers-local.sh"},
-              {"set": "push", "when": "providers", "name": "providers PostgreSQL",     "run": "RASK_PROVIDERS_LEG=pg-newest scripts/run-providers-local.sh"},
-              {"set": "push", "when": "providers", "name": "providers PostgreSQL floor", "run": "RASK_PROVIDERS_LEG=pg-floor scripts/run-providers-local.sh"},
-              {"set": "push", "when": "providers", "name": "providers SQLite + accounts", "run": "RASK_PROVIDERS_LEG=sqlite-auth scripts/run-providers-local.sh"},
+              {"set": "push", "when": "providers", "name": "providers SQL Server 1/3", "run": "RASK_PROVIDERS_LEG=sqlserver-1 scripts/run-providers-local.sh", "build": "providers"},
+              {"set": "push", "when": "providers", "name": "providers SQL Server 2/3", "run": "RASK_PROVIDERS_LEG=sqlserver-2 scripts/run-providers-local.sh", "build": "providers"},
+              {"set": "push", "when": "providers", "name": "providers SQL Server 3/3", "run": "RASK_PROVIDERS_LEG=sqlserver-3 scripts/run-providers-local.sh", "build": "providers"},
+              {"set": "push", "when": "providers", "name": "providers PostgreSQL",     "run": "RASK_PROVIDERS_LEG=pg-newest scripts/run-providers-local.sh", "build": "providers"},
+              {"set": "push", "when": "providers", "name": "providers PostgreSQL floor", "run": "RASK_PROVIDERS_LEG=pg-floor scripts/run-providers-local.sh", "build": "providers"},
+              {"set": "push", "when": "providers", "name": "providers SQLite + accounts", "run": "RASK_PROVIDERS_LEG=sqlite-auth scripts/run-providers-local.sh", "build": "providers", "pack": true},
               {"set": "release", "name": "watch hot reload",   "run": "scripts/run-watch-e2e.sh"},
               {"set": "release", "name": "deploy",             "run": "scripts/run-deploy-e2e-local.sh"},
               {"set": "release", "name": "storage providers",  "run": "scripts/run-storage-providers-local.sh"},
@@ -678,6 +678,46 @@ jobs:
             echo "ok=1" >> "$GITHUB_OUTPUT"
           fi
 
+      # BUILD ONCE, SHARED BY EXACT INPUTS (owner, 2026-12-18; scripts/lib/build_cache.sh): a gate that compiles — a unit
+      # shard, a provider leg — takes the outputs of an earlier run that compiled the very same inputs (a compile's own:
+      # sources, Directory.*, pins, SDK, properties, the generators — no workflow or gate script but the one that builds),
+      # verified file by file against this checkout, and compiles nothing. Otherwise it builds, and the gate that shares
+      # (every unit shard; the provider leg marked `pack`) uploads what its build wrote. Never on the daily full run.
+      - name: The build cache
+        id: bcache
+        if: steps.prebuilt.outputs.ok != '1' && (matrix.gate.build || startsWith(matrix.gate.part || '', 'unit-'))
+        continue-on-error: true   # no answer: the gate builds
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GATE: ${{ toJSON(matrix.gate) }}
+          REUSE: ${{ needs.plan.outputs.reuse }}
+          RASK_COVERAGE: ${{ startsWith(matrix.gate.part || '', 'unit-') && '1' || '' }}
+          RASK_UNIT_ZERO_HOME: ${{ needs.plan.outputs.analyze == 'changed' && '2' || '' }}
+          RASK_TEST_SCOPE: ${{ needs.plan.outputs.mode == 'scoped' && 'affected' || '' }}
+          RASK_FORMAT_SCOPE: ${{ needs.plan.outputs.range != '' && 'range' || '' }}
+          RASK_SCOPE_RANGE: ${{ needs.plan.outputs.range }}
+        run: scripts/lib/build_cache.sh lookup >> "$GITHUB_OUTPUT"
+      - name: The cached build
+        if: steps.bcache.outputs.run != ''
+        continue-on-error: true   # no pack: the gate builds
+        uses: actions/download-artifact@v8
+        with:
+          name: ${{ steps.bcache.outputs.artifact }}
+          path: ${{ runner.temp }}/build-cache
+          run-id: ${{ steps.bcache.outputs.run }}
+          github-token: ${{ github.token }}
+      - name: Use it if it is this checkout's build
+        id: bcached
+        if: steps.bcache.outputs.run != ''
+        env:
+          GATE: ${{ toJSON(matrix.gate) }}
+          RASK_COVERAGE: ${{ startsWith(matrix.gate.part || '', 'unit-') && '1' || '' }}
+          RASK_BUILD_PROJECTS: ${{ steps.bcache.outputs.projects }}
+        run: |
+          if scripts/lib/build_cache.sh restore "$RUNNER_TEMP/build-cache/build.tar.zst"; then
+            echo "ok=1" >> "$GITHUB_OUTPUT"
+          fi
+
       # The suites the plan found already passed (the test-result cache): the gate skips them by their key.
       - name: The test-result cache
         if: env.RASK_CACHE != ''
@@ -718,8 +758,13 @@ jobs:
           RASK_COVERAGE: ${{ (startsWith(matrix.gate.part || '', 'unit-') || needs.plan.outputs.coverage == 'true' && startsWith(matrix.gate.part || '', 'analyzers-')) && '1' || '' }}
           RASK_CACHE_DIR: ${{ runner.temp }}/rask-cache
           RASK_CACHE_HITS: ${{ runner.temp }}/rask-cache/plan-hits.tsv
-          RASK_PREBUILT: ${{ steps.prebuilt.outputs.ok }}
-          RASK_PREBUILT_PROJECTS: ${{ env.PREBUILT_PROJECTS }}
+          RASK_PREBUILT: ${{ steps.prebuilt.outputs.ok || steps.bcached.outputs.ok }}
+          RASK_PREBUILT_PROJECTS: ${{ steps.prebuilt.outputs.ok == '1' && env.PREBUILT_PROJECTS || steps.bcache.outputs.projects }}
+          # The build cache: a gate that builds and shares packs what its build wrote here (scripts/lib/build_cache.sh).
+          GATE: ${{ toJSON(matrix.gate) }}
+          RASK_BUILD_KEY: ${{ steps.bcache.outputs.key }}
+          RASK_BUILD_PROJECTS: ${{ steps.bcache.outputs.projects }}
+          RASK_BUILD_PACK: ${{ steps.bcache.outputs.pack == 'true' && steps.bcached.outputs.ok != '1' && format('{0}/build-pack/build.tar.zst', runner.temp) || '' }}
           RASK_BUILD_SLOTS: 4   # the browser gates publish on one core unless told otherwise
           # A scoped run: the unit gate builds and tests what the range reaches; empty on a whole run,
           # which builds and tests everything. The formatter checks the files the range changed on
@@ -737,6 +782,33 @@ jobs:
           FAIL_FAST_TOKEN: ${{ inputs.fail_fast && github.token || '' }}   # the watch's alone; the gate never sees it
         timeout-minutes: 36   # inside the job's 40, so a hang fails this step and its log is kept
         run: scripts/lib/fail_fast.sh run "$GATE_RUN"
+
+      # The build this gate made and packed (the build cache): shared once the gate passed — the artifact, then its marker.
+      - name: The build to share
+        id: bshare
+        if: success() && steps.bcache.outputs.pack == 'true' && steps.bcached.outputs.ok != '1'
+        env:
+          KEY: ${{ steps.bcache.outputs.key }}
+        run: |
+          if [ -s "$RUNNER_TEMP/build-pack/build.tar.zst" ]; then
+            mkdir -p "$RUNNER_TEMP/build-marker"
+            python3 scripts/lib/test_cache.py marker "$KEY" > "$RUNNER_TEMP/build-marker/markers.txt"
+            echo "share=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.bshare.outputs.share == 'true'
+        id: bupload
+        continue-on-error: true   # not shared: a later run builds these again
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ steps.bcache.outputs.artifact }}
+          path: ${{ runner.temp }}/build-pack/build.tar.zst
+          retention-days: 3   # a later run with the same build inputs
+          compression-level: 0   # already zstd
+          overwrite: true   # a re-run of the job
+      - if: steps.bupload.outcome == 'success'
+        uses: ./.github/actions/mark-passed
+        with:
+          markers: ${{ runner.temp }}/build-marker/markers.txt
 
       # The test-result cache: a gate run whole (not a unit or analyzer shard, which record their own suites) passed
       # with this tree — its marker.
