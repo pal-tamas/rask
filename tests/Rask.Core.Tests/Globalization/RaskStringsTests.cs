@@ -224,6 +224,67 @@ public partial class RaskStringsTests : IDisposable
         Assert.Equal("Ilyen néven már létezik tartály.", taken);
     }
 
+    // The other way round: an app whose language is not Hungarian reads the default text, whatever the machine speaks.
+    [Fact]
+    [RestoreCulture]
+    public void Rasks_own_text_stays_the_default_when_the_apps_language_is_not_hungarian()
+    {
+        RaskCulture.IsEnabled = false;
+        RaskStrings.UseLibrarySource(CoreHungarian.Instance);
+        CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("hu-HU");
+        var before = AppLanguage.Started;
+        AppLanguage.Started = "en";
+
+        string taken;
+        try
+        {
+            taken = RaskStrings.Get(RaskString.ValidationNameTaken, "A {0} with this name already exists.", "tank");
+        }
+        finally
+        {
+            AppLanguage.Started = before;
+        }
+
+        Assert.Equal("A tank with this name already exists.", taken);
+    }
+
+    // Languages configured: a job or an outbox handler pushes the app's culture (RaskCultureScope.PushApp) and reads
+    // Hungarian whatever the thread speaks, and a visitor who chose English is read in English.
+    [Fact]
+    [RestoreCulture]
+    public void With_languages_configured_a_job_speaks_the_apps_language_and_a_visitor_their_own()
+    {
+        RaskCulture.IsEnabled = true;
+        RaskStrings.UseLibrarySource(CoreHungarian.Instance);
+        CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("en-US");
+        var before = AppLanguage.Started;
+        RaskCulture.UseAppLanguage("hu");
+
+        string job;
+        string visitor;
+        try
+        {
+            using (RaskCultureScope.PushApp())
+            {
+                job = RaskStrings.Get(RaskString.ValidationTaken, "This is already taken.");
+            }
+
+            using (RaskCultureScope.PushAppCulture(CultureInfo.GetCultureInfo("en")))
+            {
+                visitor = RaskStrings.Get(RaskString.ValidationTaken, "This is already taken.");
+            }
+        }
+        finally
+        {
+            RaskCulture.IsEnabled = false;
+            RaskCulture.UseAppLanguage(before ?? "en");
+            AppLanguage.Started = before;
+        }
+
+        Assert.Equal("Ez már foglalt.", job);
+        Assert.Equal("This is already taken.", visitor);
+    }
+
     [Fact]
     [RestoreCulture]
     public void A_sentence_of_the_models_names_follows_the_reader_when_the_app_names_no_language()
