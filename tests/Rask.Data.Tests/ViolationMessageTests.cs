@@ -147,16 +147,20 @@ public sealed class ViolationMessageTests : IDisposable
         Assert.Equal([Lane.RouteTaken], refused.Errors["Target"]);
     }
 
+    // An index the app declared with no sentence, kept as EF Core's own: the refusal under its field, with the sentence
+    // its display names make; the provider's error under it.
     [Fact]
-    public async Task An_index_with_no_message_keeps_the_providers_own_error()
+    public async Task An_index_with_no_message_is_refused_under_its_field_with_the_providers_error_kept_inside()
     {
         await using var database = await StartDatabaseAsync();
         await SaveAsync(Acme, Lane.Between("Budapest", "Vienna"));
 
-        var refused = await Assert.ThrowsAsync<DbUpdateException>(
+        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(
             () => SaveAsync(Acme, Lane.Between("Gyor", "Graz").With(slug: "budapest-vienna")));
 
-        Assert.Contains("UNIQUE", refused.InnerException!.Message, StringComparison.Ordinal);
+        var failure = Assert.Single(refused.Failures);
+        Assert.Contains("Slug", failure.Fields);
+        Assert.Contains("UNIQUE", refused.InnerException!.InnerException!.Message, StringComparison.Ordinal);
     }
 
     [Fact]

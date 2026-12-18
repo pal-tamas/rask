@@ -676,6 +676,14 @@ them until tagged releases begin.
   `ConfirmLeaveLeave` read "Elveti a módosításokat?", "Mégse" and "Elvetés" now.
 
 ### Fixed
+- **A unique index kept as EF Core's own is refused under its fields, not as the provider's error** (Rask.Data). After
+  RASK325 leaves an index no unique value says — several values of the row, a one-to-one reference — a save that broke it
+  surfaced as a raw `DbUpdateException` (TA, 2026-12-18). It is now the usual field-level refusal: under each of its
+  fields, the tenant aside, with the sentence their `[Display]` names make — "A vehicle with this plate, name already
+  exists." (`ValidationValueTaken`), a one-to-one reference "The lorry already belongs to another trailer."
+  (`ValidationTakenByAnother`) — in the app's language through the strings catalog, the provider's error inside it.
+  Never for a table that says `IInfrastructure` nor for the app's accounts, whose saves catch the provider's error
+  themselves.
 - **RASK325 flags only a unique index a `Unique<…>` value could say** (Rask.Batteries.Generators). It flagged every
   builder `HasIndex(…).IsUnique()`, including the ones docs/domain.md keeps as EF's own index (TA, 2026-12-18): a record
   kept once over twelve columns, a pump and two chip codes, two references to one aggregate and a part, a one-to-one

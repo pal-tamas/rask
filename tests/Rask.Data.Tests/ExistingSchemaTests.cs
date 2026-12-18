@@ -187,7 +187,7 @@ public sealed class ExistingSchemaTests : IAsyncLifetime
         {
             await Destination.Named("Vienna").Save(cancellationToken: TestContext.Current.CancellationToken);
 
-            await Assert.ThrowsAsync<DbUpdateException>(
+            await Assert.ThrowsAnyAsync<UnprocessableContent>(
                 () => Destination.Named("Budapest").Save(cancellationToken: TestContext.Current.CancellationToken));
         }
     }

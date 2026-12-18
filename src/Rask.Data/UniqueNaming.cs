@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Reflection;
 using Microsoft.EntityFrameworkCore.Metadata;
 
 namespace Rask.Data;
@@ -63,9 +64,44 @@ internal static class UniqueNaming
             return said();
         }
 
-        return index.FindAnnotation(UniqueViolation.Annotation)?.Value is string display
-            ? TakenOf(index.DeclaringEntityType.ClrType, index.Properties[^1].Name, display)()
-            : Sentence();
+        if (index.FindAnnotation(UniqueViolation.Annotation)?.Value is string display)
+        {
+            return TakenOf(index.DeclaringEntityType.ClrType, index.Properties[^1].Name, display)();
+        }
+
+        return UniqueViolation.KeptAsEfIndex(index) ? OfFields(index) : Sentence();
+    }
+
+    // An index no unique value says, kept as EF Core's own: a one-to-one reference is "The tank already belongs to another
+    // pump."; any other names its fields — "A vehicle with this license plate, name already exists." — the tenant aside.
+    private static string OfFields(IReadOnlyIndex index)
+    {
+        var entity = index.DeclaringEntityType;
+        var holder = DisplayNames.Lowered(DisplayNames.Of(entity.ClrType));
+        var properties = index.Properties
+            .Where(static p => !string.Equals(p.Name, Columns.TenantId, StringComparison.Ordinal))
+            .ToList();
+        if (properties.Count == 1 && Referenced(entity, properties[0]) is { } referenced)
+        {
+            return ModelSentences.TakenByAnother(DisplayNames.Lowered(DisplayNames.Of(referenced)), holder);
+        }
+
+        var named = string.Join(", ", properties.Select(p => DisplayNames.Lowered(DisplayOf(entity, p))));
+        return properties.Count == 0 ? Sentence() : ModelSentences.ValueTaken(named, holder);
+    }
+
+    // The row a key property refers to: the principal of the one foreign key over it alone.
+    private static Type? Referenced(IReadOnlyEntityType entity, IReadOnlyPropertyBase property) =>
+        entity.GetForeignKeys().FirstOrDefault(k => k.Properties.Count == 1 && ReferenceEquals(k.Properties[0], property))?.PrincipalEntityType.ClrType;
+
+    // What a property is called on the form: its [Display] name, a BelongsTo key by its reference's.
+    private static string DisplayOf(IReadOnlyEntityType entity, IReadOnlyPropertyBase property)
+    {
+        var field = BelongsToRelationships.FieldOf(property);
+        MemberInfo? member = string.Equals(field, property.Name, StringComparison.Ordinal)
+            ? property.PropertyInfo
+            : entity.FindNavigation(field)?.PropertyInfo ?? entity.FindProperty(field)?.PropertyInfo;
+        return member is not null ? DisplayNames.Of(member) : DisplayNames.Words(field);
     }
 
     private static (Type, string) KeyOf(IReadOnlyIndex index) =>

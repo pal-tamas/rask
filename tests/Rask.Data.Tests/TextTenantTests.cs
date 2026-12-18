@@ -195,7 +195,7 @@ public sealed class TextTenantTests : IDisposable
 
         await SaveAsync(Globex, "b-2", "Budapest");
 
-        await Assert.ThrowsAsync<DbUpdateException>(() => SaveAsync(Acme, "b-3", "Budapest"));
+        await Assert.ThrowsAnyAsync<UnprocessableContent>(() => SaveAsync(Acme, "b-3", "Budapest"));
     }
 
     [Fact]

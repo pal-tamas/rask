@@ -90,10 +90,10 @@ public sealed class TenantIndexTests : IDisposable
         await using var database = await StartDatabaseAsync();
         await SaveAsync(_acme, Carrier.Named("Acme Freight", "FRT"));
 
-        var refused = await Assert.ThrowsAsync<DbUpdateException>(
+        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(
             () => SaveAsync(_globex, Carrier.Named("Globex Freight", "FRT")));
 
-        Assert.Contains("UNIQUE", refused.InnerException!.Message, StringComparison.Ordinal);
+        Assert.Contains("UNIQUE", refused.InnerException!.InnerException!.Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -104,7 +104,7 @@ public sealed class TenantIndexTests : IDisposable
 
         await SaveAsync(_globex, Carrier.Named("Freight", "B"));
 
-        await Assert.ThrowsAsync<DbUpdateException>(() => SaveAsync(_acme, Carrier.Named("Freight", "C")));
+        await Assert.ThrowsAnyAsync<UnprocessableContent>(() => SaveAsync(_acme, Carrier.Named("Freight", "C")));
     }
 
     private static IIndex? IndexOver(TestDatabase database, params string[] columns) =>

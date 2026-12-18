@@ -104,7 +104,21 @@ internal static class UniqueViolation
     private static List<IIndex> Candidates(DbContext context) =>
         [.. context.Model.GetEntityTypes()
             .SelectMany(static type => type.GetIndexes())
-            .Where(static index => Says(index))];
+            .Where(static index => Says(index) || KeptAsEfIndex(index))];
+
+    /// <summary>
+    ///     A unique index the app declares through EF Core's builder on a row of its aggregates — one no unique value
+    ///     says (several values of the row, two keys to one aggregate, a one-to-one reference: RASK325 leaves those): its
+    ///     violation is the same field-level refusal, under its fields, said with their display names
+    ///     (<see cref="UniqueNaming.MessageOf" />). Never a table that says <c>IInfrastructure</c>, nor the app's accounts:
+    ///     Rask's own code saving those catches the provider's error itself (two registrations of one address).
+    /// </summary>
+    internal static bool KeptAsEfIndex(IReadOnlyIndex index) =>
+        index.IsUnique &&
+        index.DeclaringEntityType.ClrType is var type &&
+        typeof(IEntity).IsAssignableFrom(type) &&
+        !typeof(IInfrastructure).IsAssignableFrom(type) &&
+        !typeof(IUser).IsAssignableFrom(type);
 
     // Where the rows the failed command wrote sit on their aggregate's form: "" for a root, "Pistols[2]." for a child.
     // Only an added or changed row can collide. Two rows of the save holding one value: the later on the form, the one

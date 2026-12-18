@@ -633,7 +633,7 @@ public sealed class NumberedTenantTests : IDisposable
 
         await SaveAsync(Globex, "Budapest");
 
-        await Assert.ThrowsAsync<DbUpdateException>(() => SaveAsync(Acme, "Budapest"));
+        await Assert.ThrowsAnyAsync<UnprocessableContent>(() => SaveAsync(Acme, "Budapest"));
     }
 
     [Fact]
