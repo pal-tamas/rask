@@ -219,8 +219,10 @@ holds "...only when there is one build (not on a car)" \
   grep -q "PREBUILT_WAIT: \${{ needs.plan.outputs.build != '' && '1' || '' }}" "$root/.github/workflows/gates.yml"
 holds "the build job hands on the pack before its formatter" \
   sh -c "awk '/name: Hand on the pack/ { h = NR } /name: changed files. formatter/ { f = NR } END { exit !(h && f && h < f) }' '$root/.github/workflows/gates.yml'"
-holds "the unit shards test unit shard 0 only where no analyzer shard does" \
-  grep -q "RASK_UNIT_ZERO_HOME: \${{ needs.plan.outputs.analyze == 'changed' && '2' || '' }}" "$root/.github/workflows/gates.yml"
+holds "unit shard 5 tests unit shard 0's projects, never an analyzer shard" \
+  grep -q "RASK_UNIT_ZERO_HOME: '5'" "$root/.github/workflows/gates.yml"
+holds "...and the analyzer shards run no gate script tests" \
+  grep -q "RASK_NO_CHECKS: \${{ startsWith(matrix.gate.part || '', 'analyzers-') && '1' || '' }}" "$root/.github/workflows/gates.yml"
 
 echo
 [ "$failures" = 0 ] && { echo "build-once: all $checked passed."; exit 0; }
