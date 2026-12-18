@@ -55,6 +55,7 @@ internal static class KitSocket
             constructor(...args) {
                 super(...args);
                 this.addEventListener('open', () => { window.__raskOpen = true; });
+                this.addEventListener('close', e => { (window.__kitLog = window.__kitLog || []).push('CLOSE ' + e.code + ' ' + e.reason); });
                 this.addEventListener('message', e => {
                     const kit = window.__kit;
                     kit.received++;
@@ -67,6 +68,7 @@ internal static class KitSocket
             send(data) {
                 const kit = window.__kit;
                 kit.sent++;
+                (window.__kitLog = window.__kitLog || []).push(String(data).slice(0, 300) + ' focus=' + document.hasFocus());
                 try {
                     const frame = JSON.parse(data);
                     for (const event of frame.type === 'batch' ? frame.events : [frame]) {

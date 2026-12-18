@@ -78,9 +78,14 @@ internal static class KitFrameCount
         // From here the page's time passes only when the gesture, or the settling after it, says so.
         await PageClock.StopAsync(page, nth);
         var before = await KitSocket.CountAsync(page);
+        await page.EvaluateAsync("() => { window.__kitLog = []; }");
         await gesture.Do(page);
         await SettleAsync(page);
         var after = await KitSocket.CountAsync(page);
+        if (after.Sent - before.Sent > 0)
+        {
+            File.AppendAllText("/Users/tamas_pal/kit-probe.txt", name + " | " + gesture.Name + " | " + (after.Sent - before.Sent) + " | " + await page.EvaluateAsync<string>("() => JSON.stringify(window.__kitLog)") + "\n");
+        }
         await page.Mouse.UpAsync();
         await page.Clock.ResumeAsync();
         return new KitFrames(after.Sent - before.Sent, after.Received - before.Received);
