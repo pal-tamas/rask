@@ -150,6 +150,52 @@ public abstract class TenantReadGuardParityTests(ProviderLeg leg) : ParityTests<
         });
     }
 
+    // TA (2026-12-18): a Contains over an empty list is folded by EF to a WHERE that is false, and the tenant's parameter
+    // goes with the rest of the predicate. Nothing can be read, so nothing can leak: the read returns nothing and the
+    // guard stands aside — on every path.
+    [Fact]
+    public async Task A_read_whose_whole_filter_is_folded_to_false_by_an_empty_list_reads_nothing_and_is_not_a_leak()
+    {
+        RequireServer();
+        await SeedAsync();
+        await using var db = Open();
+        using var inAcme = TenantInFlight.Use(_acme);
+        string[] none = [];
+
+        var tracked = await db.Set<Safe>().Where(s => none.Contains(s.Name)).ToListAsync(Ct);
+        var projected = await db.Set<Safe>().Where(s => none.Contains(s.Name)).Select(s => new { s.Name }).ToListAsync(Ct);
+        var counted = await db.Set<Safe>().CountAsync(s => none.Contains(s.Name), Ct);
+        var included = await db.Set<Safe>().Include(s => s.Drawers).Where(s => none.Contains(s.Name)).ToListAsync(Ct);
+        var drawers = await db.Set<SafeDrawer>().Where(d => none.Contains(d.Label)).Select(d => d.Label).ToListAsync(Ct);
+
+        Assert.Empty(tracked);
+        Assert.Empty(projected);
+        Assert.Equal(0, counted);
+        Assert.Empty(included);
+        Assert.Empty(drawers);
+    }
+
+    // The same empty list, where the filter lost its tenant all the same: a false predicate inside a part of the read
+    // proves nothing about the rest, which is still stopped.
+    [Fact]
+    public async Task A_read_whose_false_predicate_covers_only_part_of_it_is_still_stopped_when_its_filter_names_another_tenant()
+    {
+        RequireServer();
+        await SeedAsync();
+        await using var db = Open();
+        using var inAcme = TenantInFlight.Use(_acme);
+        using var wrong = SafeDbContext.FilterAs(_globex);
+        string[] none = [];
+
+        var partly = await Assert.ThrowsAsync<TenantLeakBlocked>(() =>
+            db.Set<Safe>().Select(s => new { s.Name, Any = s.Drawers.Any(d => none.Contains(d.Label)) }).ToListAsync(Ct));
+        var either = await Assert.ThrowsAsync<TenantLeakBlocked>(() =>
+            db.Set<Safe>().Where(s => none.Contains(s.Name) || s.Name != "").Select(s => s.Name).ToListAsync(Ct));
+
+        Assert.Equal(_acme, partly.Expected);
+        Assert.Equal(_acme, either.Expected);
+    }
+
     [Fact]
     public async Task A_filter_that_lifts_only_soft_delete_is_still_guarded()
     {
