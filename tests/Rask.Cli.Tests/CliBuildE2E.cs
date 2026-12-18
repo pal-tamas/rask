@@ -96,22 +96,37 @@ internal static class CliBuildE2E
         var feed = Path.Combine(Path.GetTempPath(), "rask-cli-e2e-feed", Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(feed);
 
-        // ONE `dotnet pack`, over a solution holding exactly these projects — the shape release.yml packs in,
-        // narrowed to the list. It was one invocation per package on one core, which is 36 walks of the same
-        // project graph: about 275 s of a 600 s gate on a four-core runner, in both gates that pack.
-        var solution = feed + ".slnx";
-        await File.WriteAllLinesAsync(
-            solution,
-            ["<Solution>", .. FeedPackages.Select(package => $"""  <Project Path="{ProjectFor(repoRoot, package)}" />"""), "</Solution>"]);
+        // THE RUN'S ONE FEED (CI, 2026-12-18): RASK_CLI_FEED names a feed scripts/lib/pack_feed.sh already packed from this
+        // very tree — the same `dotnet pack`, once per run for both gates that pack, or taken from an earlier run whose
+        // packed inputs were the same. It is held to every assertion below, exactly as a feed packed here.
+        if (Environment.GetEnvironmentVariable("RASK_CLI_FEED") is { Length: > 0 } shared)
+        {
+            var packed = Directory.GetFiles(shared, "*.nupkg");
+            Assert.True(packed.Length > 0, $"RASK_CLI_FEED names {shared}, which holds no package.");
+            foreach (var package in packed)
+            {
+                File.Copy(package, Path.Combine(feed, Path.GetFileName(package)));
+            }
+        }
+        else
+        {
+            // ONE `dotnet pack`, over a solution holding exactly these projects — the shape release.yml packs in,
+            // narrowed to the list. It was one invocation per package on one core, which is 36 walks of the same
+            // project graph: about 275 s of a 600 s gate on a four-core runner, in both gates that pack.
+            var solution = feed + ".slnx";
+            await File.WriteAllLinesAsync(
+                solution,
+                ["<Solution>", .. FeedPackages.Select(package => $"""  <Project Path="{ProjectFor(repoRoot, package)}" />"""), "</Solution>"]);
 
-        // ShouldUnsetParentConfigurationAndPlatform=false: a solution build drops Configuration from every
-        // referenced project the solution does not list, so the generators and the MSBuild task projects built
-        // as Debug and the packages that bundle them from bin/Release failed to pack.
-        var slots = Environment.GetEnvironmentVariable("RASK_BUILD_SLOTS") is { Length: > 0 } asked ? asked : "1";
-        var (exit, output) = await RunDotnet(
-            $"pack \"{solution}\" -c Release -o \"{feed}\" -m:{slots} -p:ShouldUnsetParentConfigurationAndPlatform=false");
-        File.Delete(solution);
-        Assert.True(exit == 0, $"failed to pack the feed for the build gate.{Diagnostics(output)}");
+            // ShouldUnsetParentConfigurationAndPlatform=false: a solution build drops Configuration from every
+            // referenced project the solution does not list, so the generators and the MSBuild task projects built
+            // as Debug and the packages that bundle them from bin/Release failed to pack.
+            var slots = Environment.GetEnvironmentVariable("RASK_BUILD_SLOTS") is { Length: > 0 } asked ? asked : "1";
+            var (exit, output) = await RunDotnet(
+                $"pack \"{solution}\" -c Release -o \"{feed}\" -m:{slots} -p:ShouldUnsetParentConfigurationAndPlatform=false");
+            File.Delete(solution);
+            Assert.True(exit == 0, $"failed to pack the feed for the build gate.{Diagnostics(output)}");
+        }
 
         // Read the packed version off a nupkg filename (MinVer stamps a prerelease off the current commit).
         // Every project packs at the same version, so any one of them answers for the set — Rask.Server is

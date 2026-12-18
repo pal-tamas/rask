@@ -162,8 +162,8 @@ jobs:
           GATES: >-
             [
               {"set": "push", "deps": true, "when": "code",                    "name": "analyzers 5/6",      "run": "scripts/run-unit-local.sh --lane-slots $(nproc)", "part": "analyzers-5"},
-              {"set": "push", "deps": true, "when": "packaging", "name": "templates", "run": "scripts/run-template-e2e.sh"},
-              {"set": "push", "deps": true, "when": "packaging", "name": "CLI build", "run": "scripts/run-cli-build-e2e.sh"},
+              {"set": "push", "deps": true, "when": "packaging", "name": "templates", "run": "scripts/run-template-e2e.sh", "feed": true},
+              {"set": "push", "deps": true, "when": "packaging", "name": "CLI build", "run": "scripts/run-cli-build-e2e.sh", "feed": true, "build": "cli", "pack": true},
               {"set": "push", "when": "providers", "name": "providers PostgreSQL floor + SQLite + accounts", "run": "RASK_PROVIDERS_LEG='pg-floor sqlite-auth' scripts/run-providers-local.sh", "build": "providers", "pack": true},
               {"set": "push", "deps": true, "when": "code",                    "name": "analyzers 1/6",      "run": "scripts/run-unit-local.sh --lane-slots $(nproc)", "part": "analyzers-1"},
               {"set": "push", "deps": true, "when": "code",                    "name": "analyzers 2/6",      "run": "scripts/run-unit-local.sh --lane-slots $(nproc)", "part": "analyzers-2"},
@@ -609,6 +609,82 @@ jobs:
           retention-days: 1   # read by this run's site job
           if-no-files-found: error
 
+  # THE RUN'S ONE FEED (2026-12-18; scripts/lib/pack_feed.sh): the packages the CLI build and template gates scaffold
+  # against, packed once for both — or taken from an earlier run whose packed inputs were the same (a `build` marker of
+  # the feed's key; never on the daily full run). The gates wait for this job (scripts/lib/await_plan.sh) beside their
+  # own setup, and read where the feed is from its `feed-ready` artifact.
+  feed:
+    name: shared feed
+    needs: plan
+    if: contains(needs.plan.outputs.gates, '"feed":true')
+    runs-on: ubuntu-26.04
+    timeout-minutes: 40
+    permissions:
+      actions: read   # a feed an earlier run packed
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+      - uses: ./.github/actions/setup
+        with:
+          workloads: wasm-tools
+      - id: key
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REUSE: ${{ needs.plan.outputs.reuse }}
+        run: |
+          key="$(scripts/lib/pack_feed.sh key)"
+          artifact="feed-${key##*-}"
+          { echo "key=$key"; echo "artifact=$artifact"; } >> "$GITHUB_OUTPUT"
+          echo "shared feed: key $key"
+          if [ "$REUSE" = "true" ]; then
+            run="$(printf '%s\n' "$key" | python3 scripts/lib/test_cache.py lookup | head -1 | cut -f2)"
+            if [ -n "$run" ] && gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/artifacts?name=$artifact" \
+                 --jq '[.artifacts[] | select(.expired | not)] | length' 2>/dev/null | grep -qx '[1-9][0-9]*'; then
+              echo "shared feed: identical inputs were packed in run $run — the gates take that feed."
+              echo "run=$run" >> "$GITHUB_OUTPUT"
+            fi
+          fi
+      - name: Pack the feed
+        if: steps.key.outputs.run == ''
+        env:
+          RASK_BUILD_SLOTS: 4
+          MSBUILDDISABLENODEREUSE: 1
+        run: scripts/lib/pack_feed.sh pack "$RUNNER_TEMP/feed" "${{ steps.key.outputs.key }}"
+      - if: steps.key.outputs.run == ''
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ steps.key.outputs.artifact }}
+          path: ${{ runner.temp }}/feed/*.nupkg
+          retention-days: 3   # this run's gates, and a later run with the same packed inputs
+          if-no-files-found: error
+          overwrite: true
+      - name: Record the feed
+        if: steps.key.outputs.run == ''
+        env:
+          KEY: ${{ steps.key.outputs.key }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/feed-marker"
+          python3 scripts/lib/test_cache.py marker "$KEY" > "$RUNNER_TEMP/feed-marker/markers.txt"
+      - if: steps.key.outputs.run == ''
+        uses: ./.github/actions/mark-passed
+        with:
+          markers: ${{ runner.temp }}/feed-marker/markers.txt
+      - env:
+          RUN: ${{ steps.key.outputs.run }}
+          ARTIFACT: ${{ steps.key.outputs.artifact }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/feed-ready"
+          printf 'run=%s\nartifact=%s\n' "${RUN:-$GITHUB_RUN_ID}" "$ARTIFACT" > "$RUNNER_TEMP/feed-ready/feed-ready.txt"
+          cat "$RUNNER_TEMP/feed-ready/feed-ready.txt"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: feed-ready
+          path: ${{ runner.temp }}/feed-ready/feed-ready.txt
+          retention-days: 1
+          overwrite: true
+
   gate:
     needs: plan
     if: needs.plan.outputs.gates != '[]'
@@ -721,6 +797,33 @@ jobs:
             echo "ok=1" >> "$GITHUB_OUTPUT"
           fi
 
+      # THE RUN'S ONE FEED (2026-12-18, scripts/lib/pack_feed.sh): the CLI build and template gates scaffold against the
+      # Rask packages the `shared feed` job packed once (or took from an earlier run with the same packed inputs), instead
+      # of packing them again inside their tests.
+      - name: Wait for the run's feed
+        if: matrix.gate.feed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          AWAIT_PLAN_FOR: '1800'
+        run: scripts/lib/await_plan.sh "shared feed"
+      - name: Where the feed is
+        if: matrix.gate.feed
+        uses: actions/download-artifact@v8
+        with:
+          name: feed-ready
+          path: ${{ runner.temp }}/feed-ready
+      - id: feedsrc
+        if: matrix.gate.feed
+        run: cat "$RUNNER_TEMP/feed-ready/feed-ready.txt" | tee -a "$GITHUB_OUTPUT"
+      - name: The feed
+        if: matrix.gate.feed
+        uses: actions/download-artifact@v8
+        with:
+          name: ${{ steps.feedsrc.outputs.artifact }}
+          path: ${{ runner.temp }}/feed
+          run-id: ${{ steps.feedsrc.outputs.run }}
+          github-token: ${{ github.token }}
+
       # The suites the plan found already passed (the test-result cache): the gate skips them by their key.
       - name: The test-result cache
         if: env.RASK_CACHE != ''
@@ -767,6 +870,7 @@ jobs:
           RASK_PREBUILT_PROJECTS: ${{ steps.prebuilt.outputs.ok == '1' && env.PREBUILT_PROJECTS || steps.bcache.outputs.projects }}
           # The build cache: a gate that builds and shares packs what its build wrote here (scripts/lib/build_cache.sh).
           GATE: ${{ toJSON(matrix.gate) }}
+          RASK_CLI_FEED: ${{ matrix.gate.feed && format('{0}/feed', runner.temp) || '' }}
           RASK_BUILD_KEY: ${{ steps.bcache.outputs.key }}
           RASK_BUILD_PROJECTS: ${{ steps.bcache.outputs.projects }}
           RASK_BUILD_PACK: ${{ steps.bcache.outputs.pack == 'true' && steps.bcached.outputs.ok != '1' && format('{0}/build-pack/build.tar.zst', runner.temp) || '' }}

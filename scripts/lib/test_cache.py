@@ -137,7 +137,10 @@ def salt_lines(kind: str, flavour: str, env: list[str]) -> list[str]:
     # on two (ci run 48540997924: the build on 20261207, three of four unit shards on 20261129, each rejecting the
     # pack after waiting seven minutes for it, then compiling their own). The compile is the SDK's, pinned above and
     # in global.json; the image's OS stays in the key. A test's pass keeps the whole image: it runs on the machine.
-    lines += [f"{name}={os.environ.get(name, '')}" for name in RUNNER_ENV if not (kind in COMPILED and name == "ImageVersion")]
+    # An analyzer shard's verdict is the compiler's too: keyed on the image's dated version, a rollout split two runs of
+    # one tree and its shards analysed again (ci run 50318060237: analyzers 3/6 on another image than the run before).
+    compiled = kind in COMPILED or kind.startswith("analyzers-")
+    lines += [f"{name}={os.environ.get(name, '')}" for name in RUNNER_ENV if not (compiled and name == "ImageVersion")]
     lines += [f"env {name}={os.environ.get(name, '')}" for name in sorted(set(env))]
     override = os.environ.get("RASK_CACHE_SDK")  # the tests' stand-in for an installed SDK
     lines += [f"sdk: {override}"] if override is not None else sdk_lines()
@@ -223,7 +226,9 @@ class Inputs:
         missing = sorted(p for p in named if p not in self.files)
         if missing:
             raise SystemExit(f"test_cache: RASK_BUILD_WITH names {', '.join(missing)}, which the tree does not hold")
-        return {path: blob for path, blob in files.items() if not path.startswith(NOT_COMPILED) or path in named}
+        kept = {path: blob for path, blob in files.items() if not path.startswith(NOT_COMPILED) or path in named}
+        kept.update({path: self.files[path] for path in named})  # a named file is an input wherever it lives
+        return kept
 
 
 def digest(files: dict[str, str], salt: list[str], projects: list[str]) -> str:

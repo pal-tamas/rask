@@ -69,8 +69,20 @@ echo "==> Build the CLI E2E test project (Release)"
 # Rask.Cli as stale as its last build. The gate then scaffolded from old templates against freshly packed packages,
 # and failed on an API the templates had already moved past. It would pass just as readily on templates that no
 # longer exist.
-NUGET_PACKAGES="$gate_packages" \
-dotnet build tests/Rask.Cli.E2E.Tests/Rask.Cli.E2E.Tests.csproj -c Release -m:"${RASK_BUILD_SLOTS:-1}" 2>&1 | tee "$log" || status=$?
+#
+# THE BUILD CACHE (scripts/lib/build_cache.sh): with RASK_PREBUILT=1 an earlier run's build of these very inputs is in
+# place, verified file by file; the gate that built shares what it wrote (RASK_BUILD_PACK) before its tests run. No
+# test reads the CLI's own version: every scaffold pins the version of the feed it builds against.
+if [ "${RASK_PREBUILT:-}" = "1" ]; then
+  echo "    (none — an earlier run built these very inputs: scripts/lib/build_cache.sh, verified)" | tee "$log"
+else
+  NUGET_PACKAGES="$gate_packages" \
+  dotnet build tests/Rask.Cli.E2E.Tests/Rask.Cli.E2E.Tests.csproj -c Release -m:"${RASK_BUILD_SLOTS:-1}" 2>&1 | tee "$log" || status=$?
+  if [ "$status" -eq 0 ] && [ -n "${RASK_BUILD_PACK:-}" ]; then
+    echo "==> Sharing the build (scripts/lib/build_cache.sh pack)"
+    "$root/scripts/lib/build_cache.sh" pack "$RASK_BUILD_PACK" || echo "    (not shared: a later run builds these again)"
+  fi
+fi
 
 if [ "$status" -eq 0 ]; then
   echo "==> CLI build gates (scaffold output + tutorial walk-through must compile)"

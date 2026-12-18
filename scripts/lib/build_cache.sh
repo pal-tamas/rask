@@ -55,6 +55,11 @@ tests/Rask.Auth.LongKey.E2E.Tests/Rask.Auth.LongKey.E2E.Tests.csproj"
     flavour="providers"
     with="$with scripts/run-providers-local.sh"
     ;;
+  cli)
+    projects="tests/Rask.Cli.E2E.Tests/Rask.Cli.E2E.Tests.csproj"
+    flavour="cli"
+    with="$with scripts/run-cli-build-e2e.sh scripts/lib/build-failure.sh"
+    ;;
   e2e-site|e2e-server)
     # The browser journeys' own project: the site they drive is the `site` job's (site_key.sh), downloaded into
     # src/Rask.Site/bin/…/publish before the gate runs, and never part of a pack.
