@@ -127,8 +127,8 @@ jobs:
           # uses, N the highest (scripts/tests/affected-gates.test.sh holds the two together). Each builds
           # only its own projects, their references with the analyzers off, and ends at once when the
           # scope reaches none of them (so every shard is "code": the script, not the plan, knows which
-          # projects are its own). Shard 1 holds every project the list does not name, the gate script
-          # tests, and the formatting of the files in no project's directory.
+          # projects are its own). Shard 1 holds every project the list does not name and the formatting of the
+          # files in no project's directory; the gate script tests are the `gate scripts` job's since 2026-12-18.
           #
           # The browser suite runs four classes at a time (one browser, a context per test), and is cut
           # four ways by class over the ONE site the `site` job publishes, dealt in scripts/lib/e2e-shards.txt
