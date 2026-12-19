@@ -105,12 +105,27 @@ echo "==> Client bundle-size gate (rask.js, rask.wasm.js, rask-hooks.js)"
 # obj/<config>/rask-bundles/rask.wasm.stamp — the .js is not listed — so deleting the bundle is
 # invisible to MSBuild and the target still skips. Deleting the bundle as well is belt and braces: it
 # turns a silently-skipped rebuild into a missing file the report refuses by name.
-rm -f src/Rask.Wasm/Browser/rask.wasm.js
-# The behaviour hooks' bundle is written beside it by the same target, under the same stamp.
-rm -f src/Rask.Wasm/Browser/rask-hooks.js
-rm -f src/Rask.Wasm/obj/Release/net11.0-browser/rask-bundles/rask.wasm.stamp
-dotnet build src/Rask.Server/Rask.Server.csproj -c Release -p:MinVerSkip=true >/dev/null
-dotnet build src/Rask.Wasm/Rask.Wasm.csproj -c Release -p:MinVerSkip=true >/dev/null
+#
+# With RASK_PREBUILT=1 (the build cache) the three bundles are the ones an earlier run's Release build of these very
+# inputs wrote, restored and verified file by file, and nothing in this job built Debug over them: they are measured as
+# they are. Rebuilding them here recompiled Rask.Server, Rask.Wasm and everything under them (the restored outputs are
+# older than this checkout's sources), 214 s of every warm run (ci run 50470701228). A bundle the pack lacks is built.
+bundles="src/Rask.Wasm/Browser/rask.wasm.js src/Rask.Wasm/Browser/rask-hooks.js src/Rask.Server/obj/Release/net11.0/rask.js"
+prebuilt_bundles=0
+if [ "${RASK_PREBUILT:-}" = "1" ]; then
+  prebuilt_bundles=1
+  for bundle in $bundles; do [ -s "$bundle" ] || prebuilt_bundles=0; done
+fi
+if [ "$prebuilt_bundles" = 1 ]; then
+  echo "    (the Release bundles of the verified earlier build: nothing built Debug over them here)"
+else
+  rm -f src/Rask.Wasm/Browser/rask.wasm.js
+  # The behaviour hooks' bundle is written beside it by the same target, under the same stamp.
+  rm -f src/Rask.Wasm/Browser/rask-hooks.js
+  rm -f src/Rask.Wasm/obj/Release/net11.0-browser/rask-bundles/rask.wasm.stamp
+  dotnet build src/Rask.Server/Rask.Server.csproj -c Release -p:MinVerSkip=true >/dev/null
+  dotnet build src/Rask.Wasm/Rask.Wasm.csproj -c Release -p:MinVerSkip=true >/dev/null
+fi
 "$standalone_bin" client-bundle-size --check || status=1
 
 # The live-session capacity reports, smoke-sized. They answer "how many sessions fit in a box", they
