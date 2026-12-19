@@ -207,7 +207,7 @@ jobs:
           # the six legs run two to a job, side by side on one shared build (RASK_PROVIDERS_LEG, scripts/lib/build_cache.sh).
           # TWENTY AT MOST (owner, 2026-12-19: a whole run under five minutes, on the account's twenty free runners and with
           # nothing queued): a warm run's gates, the ones no analyzer shard joins, are twenty jobs, so a new gate shares a
-          # job (`parts`, as the gate scripts and the benchmarks do) or replaces one. A cold run adds the analyzer shards.
+          # job (`parts`, as the small browser suites, the benchmarks and CLI build 1/2 do) or replaces one. A cold run adds the analyzer shards.
           # LONGEST FIRST (2026-12-18): GitHub starts a matrix's jobs in this order, so a run with more gates than the
           # account's twenty runners queues its shortest ones, not the long gates on its critical path (ci run 50313505932:
           # analyzers 5/6 and templates waited four minutes for a runner). Ordered by measured seconds of a cold run.
