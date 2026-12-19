@@ -46,7 +46,7 @@ Rask.Server.Tests 3
 Rask.Auth.Tests 3
 Rask.Server.HotReload.Tests 3
 Rask.Batteries.Tests 3
-Rask.SqlServer.Tests 1
+Rask.SqlServer.Tests 5
 # Re-dealt on 2026-12-11 (owner, -6): unit 1 was the slowest shard on train 23 (ci run 48759523174: 445 s against
 # unit 3's 379) and on a car (ci run 48550477597: 523 s against 378), and its slowest suite was
 # Rask.Testing.Playwright.Tests (261 s and 318 s), whose first journey downloaded Chromium (1 m 45 s; the second took
@@ -73,12 +73,14 @@ Rask.DevTools.Tests 4
 # Generators.Tests (187 s beside the site's) goes to unit 5 and Rask.Cli.Tests to unit 4.
 # The next warm run (ci run 50477181013) ran 141/135/184/136/194 s of tests: Rask.Batteries.Generators.Tests goes on to
 # unit 4 and Rask.SqlServer.Tests to unit 1.
+# Shard 6 (2026-12-19, warm ci run 50481028669: units 1-4 ran 163-168 s of tests each, unit 5 113): Rask.Site.Tests and
+# Rask.Ui.Tests, the two UI suites, a shard of their own again; Rask.SqlServer.Tests goes beside Rask.Data.Tests in unit 5.
 # Shard 5, cut out of shard 4 on 2026-12-11 (owner, -6: no unit shard above about 300 s on a car): shard 4 took 441 s
 # (ci run 48763355794), 271 of them its build — the libraries for two minutes, then Rask.Ui.Tests and Rask.Site.Tests
 # compiling side by side for 2.4 more — and Rask.Site.Tests ran 158 s of tests. These two go together: both build
 # Rask.Ui, and the site's sources compile into Rask.Site.Tests.
-Rask.Site.Tests 2
-Rask.Ui.Tests 1
+Rask.Site.Tests 6
+Rask.Ui.Tests 6
 Rask.Testing.Database.Tests 5
 Rask.Batteries.Generators.Tests 4
 Rask.Cli.Tests 4
