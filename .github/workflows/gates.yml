@@ -39,6 +39,14 @@ on:
         description: With scope affected, the commit the change is measured from. Empty runs the whole set.
         type: string
         default: ''
+      find:
+        description: >-
+          ci.yml's run: the plan decides the scope, base and lane itself (scripts/lib/find_base.sh, from the event; `base` and
+          `lane` are then what a dispatch asked for), and on a push to main whether an earlier ci/** run already proved
+          this very commit (scripts/lib/proven_by.sh), which runs no gate at all. Until 2026-12-19 a `base` job of
+          ci.yml decided that, a runner and about twenty seconds before every plan.
+        type: boolean
+        default: false
       lane:
         description: >-
           full | fast. fast (ci.yml, a car branch: ci/** but not ci/train-* or ci/release/**) keeps the light gates the
@@ -88,6 +96,7 @@ jobs:
       hits: ${{ steps.cache.outputs.hits }}
       cache: ${{ steps.policy.outputs.cache }}
       reuse: ${{ steps.policy.outputs.reuse }}
+      proven: ${{ steps.proven.outputs.run }}
       site_run: ${{ steps.taken.outputs.site_run }}
       feed_run: ${{ steps.taken.outputs.feed_run }}
       feed_artifact: ${{ steps.taken.outputs.feed_artifact }}
@@ -98,13 +107,47 @@ jobs:
           fetch-depth: 0   # the diff from the base commit
           filter: blob:none   # every commit and tree, only the checked-out blobs (others fetched on demand)
 
+      # ci.yml's scope, base and lane (input `find`): where the change is measured from, and in which lane.
+      - id: find
+        if: inputs.find
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+          ACTOR: ${{ github.actor }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          ASKED_BASE: ${{ inputs.base }}
+          ASKED_LANE: ${{ inputs.lane }}
+        run: scripts/lib/find_base.sh
+
+      # A push to main whose very commit an earlier ci/** run already passed, over at least this push's change: no gate
+      # runs again (scripts/lib/proven_by.sh says when that is sound).
+      - id: proven
+        if: inputs.find && github.event_name == 'push' && github.ref == 'refs/heads/main'
+        continue-on-error: true   # best effort: no answer runs the gates
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE: ${{ steps.find.outputs.sha }}
+        run: |
+          run="$(scripts/lib/proven_by.sh "$GITHUB_SHA" "$BASE")"
+          if [ -n "$run" ]; then
+            branch="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run" --jq '.head_branch // ""' 2>/dev/null || true)"
+            what="ci run $run"
+            [[ "$branch" != ci/train-* ]] || what="train run $run"
+            say="verified by $what: it passed this very commit on $branch, over at least this push's change — no gate runs again."
+            echo "::notice title=proven::$say"
+            echo "$say" >> "$GITHUB_STEP_SUMMARY"
+          fi
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+
       - id: pick
         env:
           SET: ${{ inputs.set }}
           ONLY: ${{ inputs.only }}
-          SCOPE: ${{ inputs.scope }}
-          BASE: ${{ inputs.base }}
-          LANE: ${{ inputs.lane }}
+          SCOPE: ${{ inputs.find && steps.find.outputs.scope || inputs.scope }}
+          BASE: ${{ inputs.find && steps.find.outputs.sha || inputs.base }}
+          LANE: ${{ inputs.find && steps.find.outputs.lane || inputs.lane }}
+          PROVEN: ${{ steps.proven.outputs.run }}
           PR_BASE: ${{ github.event.pull_request.base.sha }}
           # "when" is the key from scripts/lib/affected_gates.py that selects the gate in a scoped run.
           #
@@ -245,6 +288,11 @@ jobs:
                     | . + ([.parts[] | del(.when, .run)] | add // {})
                   else select($mode == "full" or ((.when // "") as $when | $reached | index($when)) != null) end ]' <<<"$all_gates")"
           [ "$gates" != "[]" ] || { echo "gates: set '$SET' with only '$ONLY' selects no gate" >&2; exit 1; }
+          # Proven by an earlier ci/** run (the `proven` step): nothing runs.
+          if [ -n "${PROVEN:-}" ]; then
+            gates="[]"
+            echo "gates: none — run $PROVEN already passed this very commit"
+          fi
 
           # CHANGED-ONLY ANALYSIS (owner, 2026-12-10; Laravel Pint's --dirty): a car runs no analyzer shard. Its one
           # `build` job compiles what its unit shards test and runs the analyzers on the projects its change TOUCHED, and
@@ -309,6 +357,7 @@ jobs:
 
           # The coverage job and the shards' measuring for it: everywhere but a fast-lane car that touched no coverage input.
           coverage=true
+          [ -z "${PROVEN:-}" ] || coverage=false
           if [ "${LANE:-full}" = fast ] && [ "$mode" = scoped ] && [[ " $keys " != *" coverage "* ]]; then coverage=false; fi
 
           echo "gates: $(jq -r '[.[].name] | join(", ")' <<<"$gates")$([ "$coverage" = true ] || echo ' (no coverage: the fast lane)')"
@@ -334,8 +383,8 @@ jobs:
           EVENT: ${{ github.event_name }}
           REF: ${{ github.ref }}
           NO_CACHE: ${{ inputs.no_cache }}
-          LANE: ${{ inputs.lane }}
-          SCOPE: ${{ inputs.scope }}
+          LANE: ${{ inputs.find && steps.find.outputs.lane || inputs.lane }}
+          SCOPE: ${{ inputs.find && steps.find.outputs.scope || inputs.scope }}
         run: |
           IFS=$'\t' read -r cache why <<<"$(python3 scripts/lib/test_cache.py policy)"
           echo "test-result cache: $cache — $why"
@@ -364,7 +413,7 @@ jobs:
           MODE: ${{ steps.pick.outputs.mode }}
           RANGE: ${{ steps.pick.outputs.range }}
           COVERAGE: ${{ steps.pick.outputs.coverage }}
-          LANE: ${{ inputs.lane }}
+          LANE: ${{ inputs.find && steps.find.outputs.lane || inputs.lane }}
           ANALYZE: ${{ steps.pick.outputs.analyze }}
         run: scripts/lib/plan_cache.sh
 

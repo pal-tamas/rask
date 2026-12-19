@@ -10,12 +10,12 @@
 # Sound only when the branch run checked at least main's change, so it must have been:
 #   - a push run of ci.yml on a ci/** branch, at this very commit, that passed whole (fail-fast cancels a red
 #     one, so `success` means every gate it planned passed);
-#   - measured from a commit main's own base descends from, or the whole set. Its base job records which
-#     as an annotation titled `scope` ("whole set" or "from <sha>"). main's base is the head of its newest
+#   - measured from a commit main's own base descends from, or the whole set. Its plan (once its base job) records
+#     which as an annotation titled `scope` ("whole set" or "from <sha>"). main's base is the head of its newest
 #     earlier run that started its gates (green_base.sh main); when a superseded run's commit lies between
 #     the two, the branch's range does not hold it, and main runs its gates.
-#   - not a car's FAST LANE (ci.yml: a ci/** branch other than ci/train-* and ci/release/**; its base job records
-#     an annotation titled `lane`): that run skipped the heavy gates a car did not touch, and main must not take
+#   - not a car's FAST LANE (ci.yml: a ci/** branch other than ci/train-* and ci/release/**; its plan (once its base job)
+#     records an annotation titled `lane`): that run skipped the heavy gates a car did not touch, and main must not take
 #     it for theirs. A train's run (the full lane) is what proves a landing.
 # The daily whole run (full.yml) and release.yml run every gate unscoped, as before.
 #
@@ -30,7 +30,8 @@ api() { gh api "$@" 2>/dev/null || true; }
 
 for id in $(api "repos/$repo/actions/workflows/ci.yml/runs?head_sha=$sha&event=push&status=success&per_page=20" \
               --jq '.workflow_runs[] | select(((.head_branch // "") | startswith("ci/")) and .conclusion == "success") | .id'); do
-  job="$(api "repos/$repo/actions/runs/$id/jobs?per_page=100" --jq '.jobs[] | select(.name == "base") | .id' | head -1)"
+  # The job that records the scope and lane: the plan since 2026-12-19 (scripts/lib/find_base.sh), the `base` job before.
+  job="$(api "repos/$repo/actions/runs/$id/jobs?per_page=100" --jq '.jobs[] | select(.name == "gates / plan" or .name == "base") | .id' | head -1)"
   [ -n "$job" ] || continue
   annotations="$(api "repos/$repo/check-runs/$job/annotations")"
   [ -n "$annotations" ] || annotations='[]'

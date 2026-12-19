@@ -161,11 +161,13 @@ expect_has   "the train (no lane) keeps the core's browser journeys" site       
 expect_has   "...and its benchmarks"                               bench             src/Rask.Core/Component.cs
 expect_full  "...and the whole set for a package bump"             Directory.Packages.props
 
-# ci.yml's own lane decision, lifted out and run per branch: only a car takes the fast lane.
+# The plan's own lane decision (scripts/lib/find_base.sh, ci.yml's `base` job until 2026-12-19), run per branch: only a
+# car takes the fast lane. A `gh` that answers nothing stands in for main's earlier runs.
+lane_gh="$(mktemp -d)"
+printf '#!/bin/sh\nexit 0\n' >"$lane_gh/gh" && chmod +x "$lane_gh/gh"
 lane_of() {   # <event> <ref>  -> full | fast
-  lane_script="$(awk '/^          lane=full$/ { on = 1 } on { print } /^          echo "lane=\$lane" >> "\$GITHUB_OUTPUT"$/ { exit }' \
-    "$root/.github/workflows/ci.yml" | sed 's/^          //')"
-  ( EVENT="$1" REF="$2" ASKED_LANE="${3:-}" GITHUB_OUTPUT=/dev/stdout bash -c "$lane_script" | sed -n 's/^lane=//p' )
+  ( cd "$root" && PATH="$lane_gh:$PATH" EVENT="$1" REF="$2" ASKED_LANE="${3:-}" GITHUB_RUN_ID=1 GITHUB_REPOSITORY=o/r \
+      GITHUB_OUTPUT=/dev/stdout scripts/lib/find_base.sh 2>/dev/null | sed -n 's/^lane=//p' )
 }
 lane_is() {   # <name> <want> <event> <ref> [<the lane a manual run asked for>]
   checked=$((checked + 1))
@@ -234,13 +236,14 @@ wired "nightly hands pick the run's title"          nightly.yml '^          CI_T
 wired "a Dependabot merge asks ci for main's verdict" dependabot-merge.yml '^          gh workflow run ci\.yml --ref main$'
 wired "a follower's landing asks ci for main's verdict" upstream-follow.yml '^          gh workflow run ci\.yml --ref main -f base="\$before"$'
 wired "a Flux relock's landing asks ci for main's verdict" upstream.yml '^          gh workflow run ci\.yml --ref main -f base="\$before"$'
-wired "a push hands its base to the gates"           ci.yml      '^      base: \$\{\{ needs\.base\.outputs\.sha \}\}$'
-wired "main is measured from its last started run"   ci.yml      'scripts/lib/green_base\.sh main "\$GITHUB_RUN_ID"'
-wired "a ci/** branch is measured by its own commits" ci.yml     'scripts/lib/green_base\.sh branch\)'
-wired "a ci/release/** branch is never scoped"       ci.yml      '"\$REF" != refs/heads/ci/release/\*'
+wired "ci.yml has the plan find its base"           ci.yml      '^      find: true'
+wired "...the plan's scope, base and lane steer its pick" gates.yml '^          BASE: \$\{\{ inputs\.find && steps\.find\.outputs\.sha \|\| inputs\.base \}\}$'
+wired "main is measured from its last started run"   scripts/lib/find_base.sh 'green_base\.sh" main "\$GITHUB_RUN_ID"'
+wired "a ci/** branch is measured by its own commits" scripts/lib/find_base.sh 'green_base\.sh" branch\)'
+wired "a ci/release/** branch is never scoped"       scripts/lib/find_base.sh '"\$\{REF:-\}" != refs/heads/ci/release/\*'
 wired "the gates ask affected_gates.py"              gates.yml   'scripts/lib/affected_gates\.py'
 wired "...in the lane ci.yml chose"                  gates.yml   'affected_gates\.py \. --lane "\$\{LANE:-full\}"'
-wired "ci.yml hands the lane to the gates"           ci.yml      '^      lane: \$\{\{ needs\.base\.outputs\.lane \}\}$'
+wired "the plan picks in the lane find_base.sh chose" gates.yml  '^          LANE: \$\{\{ inputs\.find && steps\.find\.outputs\.lane \|\| inputs\.lane \}\}$'
 wired "a fast-lane car's analyzer shards measure no coverage" gates.yml   "RASK_COVERAGE: .*needs\\.plan\\.outputs\\.coverage == 'true' && startsWith\\(matrix\\.gate\\.part \\|\\| '', 'analyzers-'\\)"
 wired "...while every unit shard does, for the cache"  gates.yml   "RASK_COVERAGE: \\$\\{\\{ \\(startsWith\\(matrix\\.gate\\.part \\|\\| '', 'unit-'\\) \\|\\|"
 wired "...and starts no coverage job"                gates.yml   "needs\\.plan\\.outputs\\.coverage == 'true' && \\(contains"

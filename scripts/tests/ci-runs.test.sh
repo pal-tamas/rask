@@ -156,6 +156,17 @@ reply "repos/o/r/actions/workflows/$FULL" "$(runs 21:pending:schedule 20:in_prog
 jobs 20 'moved=completed/success' 'gates / plan=completed/success' 'gates / build=queued'
 check "a full run is never cancelled: it runs on its own clock"    ""      "$(supersede 13)"
 
+echo "==> find_base: where a run measures from (the plan's, ci.yml's base job until 2026-12-19)"
+found() { ( cd "$repo" && env "$@" GITHUB_RUN_ID=99 GITHUB_OUTPUT=/dev/stdout "$root/scripts/lib/find_base.sh" 2>/dev/null \
+  | sed -nE 's/^(scope|sha)=//p' | paste -sd' ' - ); }
+check "a dispatch measures from the base it names"                 "affected abc123" "$(found EVENT=workflow_dispatch REF=refs/heads/ci/x ASKED_BASE=abc123)"
+check "...and runs the whole set without one"                      "full "           "$(found EVENT=workflow_dispatch REF=refs/heads/ci/x)"
+check "a pull request measures from its base"                      "affected def456" "$(found EVENT=pull_request REF=refs/pull/1/merge PR_BASE=def456 ACTOR=someone)"
+check "...but Dependabot's runs the whole set"                     "full "           "$(found EVENT=pull_request REF=refs/pull/1/merge PR_BASE=def456 'ACTOR=dependabot[bot]')"
+check "a release rehearsal is never scoped"                        "full "           "$(found EVENT=push REF=refs/heads/ci/release/v1.2.0)"
+check "...and records the scope for proven_by.sh"                  "1" \
+  "$( ( cd "$repo" && EVENT=workflow_dispatch REF=refs/heads/ci/x GITHUB_RUN_ID=99 GITHUB_OUTPUT=/dev/null "$root/scripts/lib/find_base.sh" ) | grep -c '^::notice title=scope::whole set$')"
+
 if [ "$failures" -gt 0 ]; then
   echo "ci runs: $failures check(s) failed" >&2
   exit 1

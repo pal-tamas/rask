@@ -14,7 +14,7 @@ name: ci
 # workflow passed on a push to main (until 2026-11-03 they followed full.yml, which ran behind every push
 # too). Restore at 1.0: see docs/development-workflow.md, "Loosened until 1.0".
 #
-# A car's pull request (ci/<topic> -> main, same repository) runs nothing: the push run gates its sha (`base`).
+# A car's pull request (ci/<topic> -> main, same repository) runs nothing: the push run gates its sha (`gates`).
 #
 # A ci/** branch runs the push set without landing anything, scoped by its own commits, and fails fast like
 # main: it is where every change is proved before it lands (land-on-main; nothing is built on the Mac). (It ran the whole set until 2026-11-02, and fifteen branches of 26 jobs each held the
@@ -78,7 +78,7 @@ permissions:
 
 # On main every push gets a run of its own, at once: none waits behind the one before it, and none that
 # has started a gate is dropped for a newer one, so a red run names the push that caused it. One still
-# waiting for its first gate when a newer push's run starts is cancelled by that run (the base job,
+# waiting for its first gate when a newer push's run starts is cancelled by that run (its cancel job,
 # scripts/lib/cancel_superseded.sh): the newer run's scope holds its change, and it names nothing yet. (One group for the branch kept a
 # single run waiting, the newest — a push landed during a run waited that run out, and the ones between
 # were never run at all.) The runners are free for a public repository and a scoped run is a few jobs
@@ -99,114 +99,39 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  # Where a scoped run measures the change from. Empty means "run the whole set", which is what a
-  # ci/release/** branch, a manual run without a base and a Dependabot pull request get.
+  # Where a scoped run measures the change from, its lane, and whether an earlier ci/** run already proved this very
+  # commit are its plan's (gates.yml, input `find`; scripts/lib/find_base.sh, scripts/lib/proven_by.sh): a `base` job of
+  # their own until 2026-12-19, a runner and about twenty seconds ahead of every plan (CI under five minutes). What is
+  # left of it is main's housekeeping, beside the gates rather than ahead of them: a push to main cancels the earlier
+  # runs still waiting for their first gate, whose change this push's run holds.
   #
   # A CAR'S PULL REQUEST (owner, 2026-12-17): a car opens a pull request ci/<topic> -> main from this repository, and
   # its push run already gates that very sha — the pull request shows that run's checks (they hang on the commit).
-  # Its own run would gate the same tree a second time, so every job of it is skipped: base here, and the rest need
-  # base or run on a push to main only. A pull request from a fork (any branch name) and Dependabot's still run.
-  base:
-    if: >-
-      github.event_name != 'pull_request'
-      || !startsWith(github.head_ref, 'ci/')
-      || github.event.pull_request.head.repo.full_name != github.repository
+  # Its own run would gate the same tree a second time, so every job of it is skipped: the gates here, and the rest
+  # run on a push to main only. A pull request from a fork (any branch name) and Dependabot's still run.
+  cancel:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-26.04
-    timeout-minutes: 10   # a minute of git and gh; a hung API call must not hold a runner
+    timeout-minutes: 10   # a few API calls; a hung one must not hold a runner
     permissions:
-      actions: write   # main's earlier runs; cancel the runs this push supersedes
+      actions: write   # cancel the runs this push supersedes
       contents: read
-    outputs:
-      scope: ${{ steps.find.outputs.scope }}
-      sha: ${{ steps.find.outputs.sha }}
-      lane: ${{ steps.find.outputs.lane }}
-      proven: ${{ steps.proven.outputs.run }}
     steps:
       - uses: actions/checkout@v7
         with:
-          fetch-depth: 0   # the base must be an ancestor of this commit, and a branch's merge-base with main
-          filter: blob:none   # every commit and tree, only the checked-out blobs (others fetched on demand)
-
-      - id: find
-        env:
-          GH_TOKEN: ${{ github.token }}
-          EVENT: ${{ github.event_name }}
-          REF: ${{ github.ref }}
-          ACTOR: ${{ github.actor }}
-          PR_BASE: ${{ github.event.pull_request.base.sha }}
-          ASKED_BASE: ${{ inputs.base }}
-          ASKED_LANE: ${{ inputs.lane }}
-        run: |
-          sha=""
-          if [ "$EVENT" = "pull_request" ] && [ "$ACTOR" != "dependabot[bot]" ]; then
-            sha="$PR_BASE"
-          elif [ "$EVENT" = "workflow_dispatch" ]; then
-            sha="$ASKED_BASE"
-          elif [ "$EVENT" = "push" ] && [ "$REF" = "refs/heads/main" ]; then
-            # The head of main's newest earlier push run that started its gates, green or red: each run checks
-            # its own push. A manual run may have been narrowed to a single gate, so only push runs count.
-            sha="$(scripts/lib/green_base.sh main "$GITHUB_RUN_ID")"
-          elif [ "$EVENT" = "push" ] && [[ "$REF" != refs/heads/ci/release/* ]]; then
-            # A ci/** branch: its own commits only, from where it left main.
-            sha="$(scripts/lib/green_base.sh branch)"
-          fi
-
-          # The `scope` annotation is what a later push of this same commit to main reads to take this run's
-          # verdict instead of running it again (scripts/lib/proven_by.sh): keep its title and wording.
-          if [ -n "$sha" ]; then
-            echo "base: scoped, measured from $sha"
-            echo "::notice title=scope::from $sha"
-            echo "scope=affected" >> "$GITHUB_OUTPUT"
-          else
-            echo "base: the whole set"
-            echo "::notice title=scope::whole set"
-            echo "scope=full" >> "$GITHUB_OUTPUT"
-          fi
-          echo "sha=$sha" >> "$GITHUB_OUTPUT"
-
-          # A car runs the fast lane; a train, a release, main and a pull request the full one; a manual run the one asked.
-          lane=full
-          if { [ "$EVENT" = "push" ] && [[ "$REF" == refs/heads/ci/* ]] \
-               && [[ "$REF" != refs/heads/ci/train-* ]] && [[ "$REF" != refs/heads/ci/release/* ]]; } \
-             || { [ "$EVENT" = "workflow_dispatch" ] && [ "${ASKED_LANE:-}" = "fast" ]; }; then
-            lane=fast
-            echo "::notice title=lane::fast — a car proves what it touched; the train runs every gate"
-          fi
-          echo "lane=$lane" >> "$GITHUB_OUTPUT"
-
-      # PROVEN: this commit already passed its gates on its ci/<topic> branch (land-on-main), over a change at
-      # least as wide as main's own — the gates are skipped and that run is the verdict; nightly.yml and
-      # pages.yml publish from this run once it passes, as from any other. scripts/lib/proven_by.sh says when.
-      # A commit main moved under (a merge after the branch run) is a new commit, proven by nothing, and runs.
-      - id: proven
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        continue-on-error: true   # best effort: no answer runs the gates
-        env:
-          GH_TOKEN: ${{ github.token }}
-          BASE: ${{ steps.find.outputs.sha }}
-        run: |
-          run="$(scripts/lib/proven_by.sh "$GITHUB_SHA" "$BASE")"
-          if [ -n "$run" ]; then
-            branch="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run" --jq '.head_branch // ""' 2>/dev/null || true)"
-            what="ci run $run"
-            [[ "$branch" != ci/train-* ]] || what="train run $run"
-            say="verified by $what: it passed this very commit on $branch, over at least this push's change — no gate runs again."
-            echo "::notice title=proven::$say"
-            echo "$say" >> "$GITHUB_STEP_SUMMARY"
-          fi
-          echo "run=$run" >> "$GITHUB_OUTPUT"
-
-      # The older main runs still waiting for their first gate: this push's run holds their change.
+          fetch-depth: 0   # cancel_superseded.sh asks which runs' commits this one descends from
+          filter: blob:none
       - name: Cancel what this push supersedes
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         continue-on-error: true   # best effort: a run that slips through just runs
         env:
           GH_TOKEN: ${{ github.token }}
         run: scripts/lib/cancel_superseded.sh "$GITHUB_RUN_ID"
 
   gates:
-    needs: base
-    if: needs.base.outputs.proven == ''
+    if: >-
+      github.event_name != 'pull_request'
+      || !startsWith(github.head_ref, 'ci/')
+      || github.event.pull_request.head.repo.full_name != github.repository
     uses: ./.github/workflows/gates.yml
     permissions:
       actions: read   # gates.yml's fail-fast watch: has a gate of this run gone red
@@ -220,9 +145,9 @@ jobs:
             || (github.event_name == 'pull_request' && github.actor == 'dependabot[bot]') && 'deps'
             || 'push' }}
       only: ${{ inputs.only }}
-      scope: ${{ needs.base.outputs.scope }}
-      base: ${{ needs.base.outputs.sha }}
-      lane: ${{ needs.base.outputs.lane }}
+      find: true   # the plan decides the scope, base and lane (scripts/lib/find_base.sh), and whether this commit is proven
+      base: ${{ inputs.base }}   # what a dispatch asked for: find_base.sh reads it
+      lane: ${{ inputs.lane || 'full' }}
       fail_fast: true   # the first red gate cancels the run (docs/development-workflow.md, "Fail fast")
       no_cache: ${{ inputs.no_cache || false }}   # the test-result cache (gates.yml): a dispatch may ask it to skip nothing
 
