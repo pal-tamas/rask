@@ -8,10 +8,10 @@ namespace Rask.Site.E2E.Tests;
 ///     in a table's sticky last cell drew Safari's blue ring, cut by the table's scroll frame.
 /// </summary>
 /// <remarks>
-///     One class per screen and scheme, so the four walks — each minutes long — run side by side rather than one after
-///     another in one class.
+///     One class per screen, scheme and half of the pages, so the eight walks — each over a minute long — run side by
+///     side rather than one after another in one class: a whole walk was three minutes, the floor of its browser shard.
 /// </remarks>
-public abstract class UiKitKeyboardRingTests(WasmExampleAppFixture app, PlaywrightFixture pw, int width, bool dark)
+public abstract class UiKitKeyboardRingTests(WasmExampleAppFixture app, PlaywrightFixture pw, int width, bool dark, int half)
     : SharedSmokeTests(pw)
 {
     // Every page whose controls take the keyboard: buttons, links, tabs, boxes, fields and triggers, a table with its
@@ -35,7 +35,9 @@ public abstract class UiKitKeyboardRingTests(WasmExampleAppFixture app, Playwrig
         var faults = new List<string>();
         var walked = 0;
 
-        foreach (var (slug, heading) in Pages)
+        // The first half of the pages, or the second: every page is walked on every screen and scheme.
+        var pages = half == 1 ? Pages[..(Pages.Length / 2)] : Pages[(Pages.Length / 2)..];
+        foreach (var (slug, heading) in pages)
         {
             await OpenUiPageAsync(slug, heading);
             await KeyboardRing.SchemeAsync(Page, dark);
@@ -44,39 +46,71 @@ public abstract class UiKitKeyboardRingTests(WasmExampleAppFixture app, Playwrig
             walked += stops;
         }
 
-        Assert.True(walked > 100, $"only {walked} stops were walked");
+        Assert.True(walked > 50, $"only {walked} stops were walked over {pages.Length} pages");
         Assert.True(faults.Count == 0, string.Join('\n', faults));
     }, testName);
 }
 
-public sealed class UiKitKeyboardRingDesktopLightTests(WasmExampleAppFixture app, PlaywrightFixture pw)
-    : UiKitKeyboardRingTests(app, pw, 1280, dark: false)
+public sealed class UiKitKeyboardRingDesktopLightFirstHalfTests(WasmExampleAppFixture app, PlaywrightFixture pw)
+    : UiKitKeyboardRingTests(app, pw, 1280, dark: false, half: 1)
 {
     [Fact]
-    public Task Every_control_the_keyboard_reaches_on_a_light_desktop_is_ringed_in_the_accent_and_nothing_cuts_the_ring() =>
-        WalkEveryPageAsync(nameof(Every_control_the_keyboard_reaches_on_a_light_desktop_is_ringed_in_the_accent_and_nothing_cuts_the_ring));
+    public Task Every_control_the_keyboard_reaches_on_the_first_half_of_the_pages_on_a_light_desktop_is_ringed_in_the_accent_and_nothing_cuts_the_ring() =>
+        WalkEveryPageAsync(nameof(Every_control_the_keyboard_reaches_on_the_first_half_of_the_pages_on_a_light_desktop_is_ringed_in_the_accent_and_nothing_cuts_the_ring));
 }
 
-public sealed class UiKitKeyboardRingDesktopDarkTests(WasmExampleAppFixture app, PlaywrightFixture pw)
-    : UiKitKeyboardRingTests(app, pw, 1280, dark: true)
+public sealed class UiKitKeyboardRingDesktopLightSecondHalfTests(WasmExampleAppFixture app, PlaywrightFixture pw)
+    : UiKitKeyboardRingTests(app, pw, 1280, dark: false, half: 2)
 {
     [Fact]
-    public Task Every_control_the_keyboard_reaches_on_a_dark_desktop_is_ringed_in_the_accent_and_nothing_cuts_the_ring() =>
-        WalkEveryPageAsync(nameof(Every_control_the_keyboard_reaches_on_a_dark_desktop_is_ringed_in_the_accent_and_nothing_cuts_the_ring));
+    public Task Every_control_the_keyboard_reaches_on_the_second_half_of_the_pages_on_a_light_desktop_is_ringed_in_the_accent_and_nothing_cuts_the_ring() =>
+        WalkEveryPageAsync(nameof(Every_control_the_keyboard_reaches_on_the_second_half_of_the_pages_on_a_light_desktop_is_ringed_in_the_accent_and_nothing_cuts_the_ring));
 }
 
-public sealed class UiKitKeyboardRingPhoneLightTests(WasmExampleAppFixture app, PlaywrightFixture pw)
-    : UiKitKeyboardRingTests(app, pw, 390, dark: false)
+public sealed class UiKitKeyboardRingDesktopDarkFirstHalfTests(WasmExampleAppFixture app, PlaywrightFixture pw)
+    : UiKitKeyboardRingTests(app, pw, 1280, dark: true, half: 1)
 {
     [Fact]
-    public Task Every_control_the_keyboard_reaches_on_a_light_phone_is_ringed_in_the_accent_and_nothing_cuts_the_ring() =>
-        WalkEveryPageAsync(nameof(Every_control_the_keyboard_reaches_on_a_light_phone_is_ringed_in_the_accent_and_nothing_cuts_the_ring));
+    public Task Every_control_the_keyboard_reaches_on_the_first_half_of_the_pages_on_a_dark_desktop_is_ringed_in_the_accent_and_nothing_cuts_the_ring() =>
+        WalkEveryPageAsync(nameof(Every_control_the_keyboard_reaches_on_the_first_half_of_the_pages_on_a_dark_desktop_is_ringed_in_the_accent_and_nothing_cuts_the_ring));
 }
 
-public sealed class UiKitKeyboardRingPhoneDarkTests(WasmExampleAppFixture app, PlaywrightFixture pw)
-    : UiKitKeyboardRingTests(app, pw, 390, dark: true)
+public sealed class UiKitKeyboardRingDesktopDarkSecondHalfTests(WasmExampleAppFixture app, PlaywrightFixture pw)
+    : UiKitKeyboardRingTests(app, pw, 1280, dark: true, half: 2)
 {
     [Fact]
-    public Task Every_control_the_keyboard_reaches_on_a_dark_phone_is_ringed_in_the_accent_and_nothing_cuts_the_ring() =>
-        WalkEveryPageAsync(nameof(Every_control_the_keyboard_reaches_on_a_dark_phone_is_ringed_in_the_accent_and_nothing_cuts_the_ring));
+    public Task Every_control_the_keyboard_reaches_on_the_second_half_of_the_pages_on_a_dark_desktop_is_ringed_in_the_accent_and_nothing_cuts_the_ring() =>
+        WalkEveryPageAsync(nameof(Every_control_the_keyboard_reaches_on_the_second_half_of_the_pages_on_a_dark_desktop_is_ringed_in_the_accent_and_nothing_cuts_the_ring));
+}
+
+public sealed class UiKitKeyboardRingPhoneLightFirstHalfTests(WasmExampleAppFixture app, PlaywrightFixture pw)
+    : UiKitKeyboardRingTests(app, pw, 390, dark: false, half: 1)
+{
+    [Fact]
+    public Task Every_control_the_keyboard_reaches_on_the_first_half_of_the_pages_on_a_light_phone_is_ringed_in_the_accent_and_nothing_cuts_the_ring() =>
+        WalkEveryPageAsync(nameof(Every_control_the_keyboard_reaches_on_the_first_half_of_the_pages_on_a_light_phone_is_ringed_in_the_accent_and_nothing_cuts_the_ring));
+}
+
+public sealed class UiKitKeyboardRingPhoneLightSecondHalfTests(WasmExampleAppFixture app, PlaywrightFixture pw)
+    : UiKitKeyboardRingTests(app, pw, 390, dark: false, half: 2)
+{
+    [Fact]
+    public Task Every_control_the_keyboard_reaches_on_the_second_half_of_the_pages_on_a_light_phone_is_ringed_in_the_accent_and_nothing_cuts_the_ring() =>
+        WalkEveryPageAsync(nameof(Every_control_the_keyboard_reaches_on_the_second_half_of_the_pages_on_a_light_phone_is_ringed_in_the_accent_and_nothing_cuts_the_ring));
+}
+
+public sealed class UiKitKeyboardRingPhoneDarkFirstHalfTests(WasmExampleAppFixture app, PlaywrightFixture pw)
+    : UiKitKeyboardRingTests(app, pw, 390, dark: true, half: 1)
+{
+    [Fact]
+    public Task Every_control_the_keyboard_reaches_on_the_first_half_of_the_pages_on_a_dark_phone_is_ringed_in_the_accent_and_nothing_cuts_the_ring() =>
+        WalkEveryPageAsync(nameof(Every_control_the_keyboard_reaches_on_the_first_half_of_the_pages_on_a_dark_phone_is_ringed_in_the_accent_and_nothing_cuts_the_ring));
+}
+
+public sealed class UiKitKeyboardRingPhoneDarkSecondHalfTests(WasmExampleAppFixture app, PlaywrightFixture pw)
+    : UiKitKeyboardRingTests(app, pw, 390, dark: true, half: 2)
+{
+    [Fact]
+    public Task Every_control_the_keyboard_reaches_on_the_second_half_of_the_pages_on_a_dark_phone_is_ringed_in_the_accent_and_nothing_cuts_the_ring() =>
+        WalkEveryPageAsync(nameof(Every_control_the_keyboard_reaches_on_the_second_half_of_the_pages_on_a_dark_phone_is_ringed_in_the_accent_and_nothing_cuts_the_ring));
 }

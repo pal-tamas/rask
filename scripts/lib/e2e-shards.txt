@@ -13,70 +13,74 @@
 # Dealt by measured seconds: each class's journeys summed out of a shard's log (console verbosity normal
 # prints every case's time), the heaviest first onto the lightest shard. The slowest shard is the WHOLE
 # run's time on a change that reaches the site, so re-deal when one drifts.
-
 # Re-dealt on 2026-12-10 from train 20 (ci run 48544126038), where the four shards held 556, 767, 354 and 481 seconds
 # and shard 2 was the run's last job. A shard's wall time is at least its longest class (a class's journeys run one
 # after another): WasmExampleTests, 212 s, is that floor until its section checks move to Rask.Site.Tests.
+# Re-dealt on 2026-12-19 (CI under five minutes) from ci run 50467461131, the four keyboard-ring walks cut into eight
+# halves (UiKitKeyboardRingTests): shard 1 512 s, shard 2 510 s, shard 3 511 s, shard 4 511 s of journeys. The floor is
+# WasmExampleTests's whole-app journey, 120 s.
 
-# Shard 1: 541 s of journeys (train 20, ci run 48544126038).
 WasmExampleTests 1
-UiKitLayoutTests 1
-UiKitFeedbackTests 1
-UiKitListActionsTests 1
-UiKitRichInputsTests 1
-UiRowActionsTooltipTests 1
-FragmentNavigationWasmTests 1
-NavigationAnnouncedWasmTests 1
-UiKitPaletteAndButtonTests 1
-UiKitFormTabsTests 1
-FieldBusyMarkWasmTests 1
-UiKitFlagTests 1
+UiKitKeyboardRingDesktopDarkSecondHalfTests 1
+UiKitModalTests 1
+UiKitKeyboardRingPhoneDarkSecondHalfTests 1
+UiKitSelectWindowTests 1
+UiKitEditorTests 1
+DarkModeTests 1
+UiKitActionsTests 1
+UiKitAccessibilityTests 1
+UiKitAppFrameTests 1
+UiKitDayAndTimeTests 1
+UiKitToggleTests 1
+MorphSelectSelectionTests 1
+QueryNavigationHistoryWasmTests 1
 
-# Shard 2: 537 s of journeys (train 20, ci run 48544126038).
-UiKitKeyboardRingPhoneLightTests 2
-UiKitNativeFeelTests 2
-UiKitKeyboardRingDesktopDarkTests 2
+UiKitFormControlsTests 2
+UiKitKeyboardRingDesktopLightFirstHalfTests 2
+UiKitPickersTests 2
 UiKitDataDisplayTests 2
-SiteExampleTests 2
-UiKitFiltersTests 2
+UiKitKeyboardRingPhoneDarkFirstHalfTests 2
+ServiceWorkerEndWasmTests 2
+UiKitNavigationTests 2
+ConfirmWasmTests 2
+UiKitCarouselTests 2
+UiKitPaletteAndButtonTests 2
 UiKitPopoverTests 2
-UiKitColorPickerTests 2
-UiKitActionsTests 2
-WaitForRaskWasmTests 2
-MorphSelectSelectionTests 2
-UiKitLongMenuTests 2
+UiKitNotFoundAndForbiddenTests 2
+DevToolsGuideTests 2
+UiKitPhoneTests 2
 FixturePortTests 2
 LoopbackPortTests 2
 PublishedSiteDebuggerTests 2
 WorktreeKeyTests 2
 
-# Shard 3: 541 s of journeys (train 20, ci run 48544126038).
-UiKitKeyboardRingDesktopLightTests 3
-UiKitPickersTests 3
-UiKitCursorTests 3
+UiKitColorPickerTests 3
+UiKitNativeFeelTests 3
+UiKitKeyboardRingDesktopDarkFirstHalfTests 3
+UiKitKeyboardRingPhoneLightSecondHalfTests 3
 UiKitSelectTests 3
-UiKitFormControlsTests 3
-UiKitEditorTests 3
-UiKitNavigationTests 3
-DarkModeTests 3
-UiKitCarouselTests 3
-UiKitNotFoundAndForbiddenTests 3
-UiKitAppFrameTests 3
-DevToolsGuideTests 3
-UiKitPhoneTests 3
+UiKitFeedbackTests 3
+UiRowActionsTooltipTests 3
+UiKitListActionsTests 3
+UiKitFiltersTests 3
+SiteExampleTests 3
+UiKitLongMenuTests 3
+FieldBusyMarkWasmTests 3
+WaitForRaskWasmTests 3
+UiKitFlagTests 3
+OfflineMarkWasmTests 3
 
-# Shard 4: 539 s of journeys (train 20, ci run 48544126038).
-UiKitKeyboardRingPhoneDarkTests 4
-UiKitModalTests 4
-UiKitSelectWindowTests 4
+UiKitCursorTests 4
+UiKitKeyboardRingDesktopLightSecondHalfTests 4
+UiKitKeyboardRingPhoneLightFirstHalfTests 4
+UiKitLayoutTests 4
+UiKitRichInputsTests 4
 UiKitPillboxPagedTests 4
-UiKitAccessibilityTests 4
-ConfirmWasmTests 4
 PageResourcesTests 4
+FragmentNavigationWasmTests 4
 UiKitEmptyAndHeaderTests 4
-UiKitDayAndTimeTests 4
+UiKitFormTabsTests 4
 UiKitDayAndTimeHungarianTests 4
 CachedFragmentsGuideTests 4
-UiKitToggleTests 4
-QueryNavigationHistoryWasmTests 4
-OfflineMarkWasmTests 4
+NavigationAnnouncedWasmTests 4
+PrerenderedFoldWasmTests 4
