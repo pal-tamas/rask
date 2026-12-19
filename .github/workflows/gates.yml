@@ -177,7 +177,7 @@ jobs:
           # files in no project's directory; the gate script tests have been a job of their own since 2026-12-18, the WASM journeys' since 2026-12-19.
           #
           # The browser suite runs four classes at a time (one browser, a context per test), and is cut
-          # four ways by class over the ONE site the `site` job publishes, dealt in scripts/lib/e2e-shards.txt
+          # five ways (four until 2026-12-19) by class over the ONE site the `site` job publishes, dealt in scripts/lib/e2e-shards.txt
           # by measured seconds of journeys ("shard": K; the plan writes each one's filter from the list).
           # Shards 1-3 run the classes dealt them and shard 4 everything they are not: a new or renamed class
           # lands in 4 by itself and cannot fall between two. The three classes that read the clipboard back
@@ -191,7 +191,10 @@ jobs:
           #
           # The two small browser suites are a job each again since 2026-12-18 ("devtools E2E", "WASM E2E"): each takes its
           # fixture's publish from an earlier run of the same inputs (scripts/lib/build_cache.sh), so neither is the
-          # 4-7 minutes of publishing that once made them share a runner (2026-12-01 to 2026-12-18).
+          # 4-7 minutes of publishing that once made them share a runner (2026-12-01 to 2026-12-18). Since 2026-12-19 each
+          # shares its job with a short gate, so a warm run keeps to the twenty runners: the gate scripts after the WASM
+          # journeys, the benchmarks after the devtools ones (one build family for both, bench+devtools: the benchmarks
+          # last, so the Release client bundles they rebuild over the devtools' Debug ones are what the build shares).
           #
           # The benchmark gate is the byte and allocation budgets only — exact counts, the same on a
           # shared runner as anywhere. No time is measured here: a runner's clock proves nothing.
@@ -215,9 +218,8 @@ jobs:
               {"set": "push", "deps": true, "when": "code",                    "name": "analyzers 2/6",      "wasm": true, "run": "scripts/run-unit-local.sh --lane-slots $(nproc)", "part": "analyzers-2"},
               {"set": "push", "deps": true, "when": "code",                    "name": "analyzers 4/6",      "wasm": true, "run": "scripts/run-unit-local.sh --lane-slots $(nproc)", "part": "analyzers-4"},
               {"set": "push", "when": "providers", "name": "providers SQL Server 3/3 + PostgreSQL", "run": "RASK_PROVIDERS_LEG='sqlserver-3 pg-newest' scripts/run-providers-local.sh", "build": "providers"},
-              {"set": "push", "when": "bench",     "name": "benchmarks",         "run": "scripts/run-benchmarks-local.sh", "build": "bench", "pack": true},
               {"set": "push", "deps": true, "when": "code",                    "name": "analyzers 3/6",      "wasm": true, "run": "scripts/run-unit-local.sh --lane-slots $(nproc)", "part": "analyzers-3"},
-              {"set": "push", "when": "devtools", "name": "devtools E2E", "wasm": true, "run": "scripts/run-devtools-e2e-local.sh", "browser": true, "build": "devtools", "pack": true},
+              {"set": "push", "name": "devtools E2E + benchmarks", "build": "bench+devtools", "pack": true, "parts": [{"when": "devtools", "run": "scripts/run-devtools-e2e-local.sh", "browser": true, "wasm": true}, {"when": "bench", "run": "scripts/run-benchmarks-local.sh"}]},
               {"set": "push", "name": "WASM E2E + gate scripts", "parts": [{"when": "wasm", "run": "scripts/run-wasm-e2e-local.sh", "wasm": true, "browser": true, "build": "wasm-e2e", "pack": true}, {"when": "scripts", "run": "RASK_UNIT_PART=checks scripts/run-unit-local.sh --lane-slots $(nproc)"}]},
               {"set": "push", "when": "providers", "name": "providers SQL Server 1+2/3", "run": "RASK_PROVIDERS_LEG='sqlserver-1 sqlserver-2' scripts/run-providers-local.sh", "build": "providers"},
               {"set": "push", "when": "server",    "name": "server E2E 1/2",     "run": "scripts/run-e2e-local.sh", "browser": true, "suite": "server", "filter": "FullyQualifiedName~Rask.Server.E2E.Tests.Kit|FullyQualifiedName~Rask.Server.E2E.Tests.Runtime|FullyQualifiedName~Rask.Server.E2E.Tests.Ui|FullyQualifiedName~Rask.Server.E2E.Tests.C|FullyQualifiedName~Rask.Server.E2E.Tests.E", "build": "e2e-server", "pack": true},
@@ -228,10 +230,11 @@ jobs:
               {"set": "push", "deps": true, "when": "code",                    "name": "unit 3/5",           "run": "scripts/run-unit-local.sh --lane-slots $(nproc)", "part": "unit-3", "browser": true},
               {"set": "push", "deps": true, "when": "code",                    "name": "unit 4/5",           "wasm": true, "run": "scripts/run-unit-local.sh --lane-slots $(nproc)", "part": "unit-4"},
               {"set": "push", "deps": true, "when": "code",                    "name": "unit 5/5",           "run": "scripts/run-unit-local.sh --lane-slots $(nproc)", "part": "unit-5"},
-              {"set": "push", "when": "site",      "name": "browser E2E 1/4",    "run": "scripts/run-e2e-local.sh", "browser": true, "suite": "site", "site": true, "shard": 1, "build": "e2e-site", "pack": true},
-              {"set": "push", "when": "site",      "name": "browser E2E 2/4",    "run": "scripts/run-e2e-local.sh", "browser": true, "suite": "site", "site": true, "shard": 2, "build": "e2e-site"},
-              {"set": "push", "when": "site",      "name": "browser E2E 3/4",    "run": "scripts/run-e2e-local.sh", "browser": true, "suite": "site", "site": true, "shard": 3, "build": "e2e-site"},
-              {"set": "push", "when": "site",      "name": "browser E2E 4/4",    "run": "scripts/run-e2e-local.sh", "browser": true, "suite": "site", "site": true, "shard": 4, "build": "e2e-site"},
+              {"set": "push", "when": "site",      "name": "browser E2E 1/5",    "run": "scripts/run-e2e-local.sh", "browser": true, "suite": "site", "site": true, "shard": 1, "build": "e2e-site", "pack": true},
+              {"set": "push", "when": "site",      "name": "browser E2E 2/5",    "run": "scripts/run-e2e-local.sh", "browser": true, "suite": "site", "site": true, "shard": 2, "build": "e2e-site"},
+              {"set": "push", "when": "site",      "name": "browser E2E 3/5",    "run": "scripts/run-e2e-local.sh", "browser": true, "suite": "site", "site": true, "shard": 3, "build": "e2e-site"},
+              {"set": "push", "when": "site",      "name": "browser E2E 4/5",    "run": "scripts/run-e2e-local.sh", "browser": true, "suite": "site", "site": true, "shard": 4, "build": "e2e-site"},
+              {"set": "push", "when": "site",      "name": "browser E2E 5/5",    "run": "scripts/run-e2e-local.sh", "browser": true, "suite": "site", "site": true, "shard": 5, "build": "e2e-site"},
               {"set": "release", "name": "watch hot reload",   "wasm": true, "run": "scripts/run-watch-e2e.sh"},
               {"set": "release", "name": "deploy",             "wasm": true, "run": "scripts/run-deploy-e2e-local.sh"},
               {"set": "release", "name": "storage providers",  "wasm": true, "run": "scripts/run-storage-providers-local.sh"},

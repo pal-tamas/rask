@@ -31,9 +31,16 @@ family="$(jq -r '.build // ""' <<<"$gate")"
 case "$part" in unit-[0-9]*) family="unit" ;; esac
 
 # family -> the projects (one per line), the flavour, and the scripts that build them (RASK_BUILD_WITH).
+# Two families joined by `+` (bench+devtools: two gates sharing one job) are one family: their projects, their flavours
+# joined the same way, and both builds' scripts.
+with="scripts/lib/dotnet-env.sh"
+all_projects=""
+all_flavours=""
+IFS='+' read -r -a families <<<"$family"
+[ "${#families[@]}" -gt 0 ] || families=("")
+for family in "${families[@]}"; do
 projects=""
 flavour=""
-with="scripts/lib/dotnet-env.sh"
 case "$family" in
   unit)
     # The shard's own test projects, as the plan and the shard compute them (run-unit-local.sh, RASK_UNIT_PLAN).
@@ -107,6 +114,15 @@ src/Rask.Wasm/Rask.Wasm.csproj"
     exit 2
     ;;
 esac
+all_projects="$all_projects
+$projects"
+all_flavours="${all_flavours:+$all_flavours+}$flavour"
+done
+projects="$(printf '%s\n' $all_projects | grep . | LC_ALL=C sort -u || true)"
+flavour="$all_flavours"
+with="$(printf '%s\n' $with | awk '!seen[$0]++' | tr '\n' ' ' | sed 's/ $//')"
+family="$(jq -r '.build // ""' <<<"$gate")"
+case "$part" in unit-[0-9]*) family="unit" ;; esac
 export RASK_BUILD_WITH="$with"
 
 key_of() { printf '%s\n' $projects | python3 "$lib/unit_build.py" key "$root" "$flavour"; }
