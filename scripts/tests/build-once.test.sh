@@ -180,7 +180,7 @@ planned() {  # LANE MODE -> the unit_gates the plan writes, over base..HEAD
 }
 g "$repo" reset -q --hard "$base"
 # Two test projects of their own, in shards 3 and 4: two light suites.
-for t in Rask.Pdf.Tests Rask.Core.Tests; do
+for t in Rask.Auth.Tests Rask.Core.Tests; do
   printf '\n// a change\n' >>"$repo/tests/$t/$(cd "$repo/tests/$t" && git ls-files '*.cs' | head -1)"
 done
 g "$repo" commit -qam "touch two suites"

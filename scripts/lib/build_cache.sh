@@ -69,6 +69,19 @@ tests/Rask.Wasm.E2E.Tests/Rask.Wasm.E2E.Tests.csproj"
     flavour="wasm-e2e"
     with="$with scripts/run-wasm-e2e-local.sh scripts/lib/build-failure.sh scripts/lib/e2e-admission.sh scripts/lib/e2e-concurrency.sh scripts/lib/machine-lane.sh scripts/lib/playwright.sh"
     ;;
+  bench)
+    # The two benchmark apps; the bundle-size gate's own Release rebuild of Rask.Server and Rask.Wasm comes after the
+    # pack, over what it restored (run-benchmarks-local.sh).
+    projects="tests/Rask.Benchmarks/Rask.Benchmarks.csproj
+tests/Rask.Benchmarks.VsBlazor/Rask.Benchmarks.VsBlazor.csproj"
+    flavour="bench"
+    with="$with scripts/run-benchmarks-local.sh"
+    ;;
+  templates)
+    projects="tests/Rask.Templates.E2E.Tests/Rask.Templates.E2E.Tests.csproj"
+    flavour="templates"
+    with="$with scripts/run-template-e2e.sh"
+    ;;
   cli)
     projects="tests/Rask.Cli.E2E.Tests/Rask.Cli.E2E.Tests.csproj"
     flavour="cli"

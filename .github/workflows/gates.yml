@@ -88,6 +88,9 @@ jobs:
       hits: ${{ steps.cache.outputs.hits }}
       cache: ${{ steps.policy.outputs.cache }}
       reuse: ${{ steps.policy.outputs.reuse }}
+      site_run: ${{ steps.taken.outputs.site_run }}
+      feed_run: ${{ steps.taken.outputs.feed_run }}
+      feed_artifact: ${{ steps.taken.outputs.feed_artifact }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -137,7 +140,7 @@ jobs:
           # lands in 4 by itself and cannot fall between two. The three classes that read the clipboard back
           # are one per shard: a browser has one clipboard. The Rask.Server journeys need no site and are two
           # jobs of their own: the Kit*, Runtime* and Ui* classes (1098 of 2388 test-seconds, run 46520207053)
-          # and the rest. Three shards until 2026-12-01 ran 6, 9 and 12.5 minutes of journeys; the
+          # and the rest; the C* classes (168 test-seconds) went to the first on 2026-12-19 (run 50460655364: 936 against 1239). Three shards until 2026-12-01 ran 6, 9 and 12.5 minutes of journeys; the
           # slowest shard is the WHOLE run's time on a change that reaches the site, so re-deal when one
           # drifts. A shard cannot be shorter than its longest class, whose journeys run one at a time
           # (UiKitActionsTests, UiKitKeyboardRingTests: about seven minutes each).
@@ -160,21 +163,22 @@ jobs:
           GATES: >-
             [
               {"set": "push", "deps": true, "when": "code",                    "name": "analyzers 5/6",      "run": "scripts/run-unit-local.sh --lane-slots $(nproc)", "part": "analyzers-5"},
-              {"set": "push", "deps": true, "when": "packaging", "name": "templates", "run": "scripts/run-template-e2e.sh", "feed": true},
-              {"set": "push", "deps": true, "when": "packaging", "name": "CLI build", "run": "scripts/run-cli-build-e2e.sh", "feed": true, "build": "cli", "pack": true},
+              {"set": "push", "deps": true, "when": "packaging", "name": "templates", "run": "scripts/run-template-e2e.sh", "feed": true, "build": "templates", "pack": true},
+              {"set": "push", "deps": true, "when": "packaging", "name": "CLI build 1/2", "run": "RASK_CLI_SHARD=1 scripts/run-cli-build-e2e.sh", "feed": true, "build": "cli", "pack": true},
+              {"set": "push", "deps": true, "when": "packaging", "name": "CLI build 2/2", "run": "RASK_CLI_SHARD=2 scripts/run-cli-build-e2e.sh", "feed": true, "build": "cli"},
               {"set": "push", "when": "providers", "name": "providers PostgreSQL floor + SQLite + accounts", "run": "RASK_PROVIDERS_LEG='pg-floor sqlite-auth' scripts/run-providers-local.sh", "build": "providers", "pack": true},
               {"set": "push", "deps": true, "when": "code",                    "name": "analyzers 1/6",      "run": "scripts/run-unit-local.sh --lane-slots $(nproc)", "part": "analyzers-1"},
               {"set": "push", "deps": true, "when": "code",                    "name": "analyzers 2/6",      "run": "scripts/run-unit-local.sh --lane-slots $(nproc)", "part": "analyzers-2"},
               {"set": "push", "deps": true, "when": "code",                    "name": "analyzers 4/6",      "run": "scripts/run-unit-local.sh --lane-slots $(nproc)", "part": "analyzers-4"},
               {"set": "push", "when": "providers", "name": "providers SQL Server 3/3 + PostgreSQL", "run": "RASK_PROVIDERS_LEG='sqlserver-3 pg-newest' scripts/run-providers-local.sh", "build": "providers"},
-              {"set": "push", "when": "bench",     "name": "benchmarks",         "run": "scripts/run-benchmarks-local.sh"},
+              {"set": "push", "when": "bench",     "name": "benchmarks",         "run": "scripts/run-benchmarks-local.sh", "build": "bench", "pack": true},
               {"set": "push", "deps": true, "when": "code",                    "name": "analyzers 3/6",      "run": "scripts/run-unit-local.sh --lane-slots $(nproc)", "part": "analyzers-3"},
               {"set": "push", "when": "devtools", "name": "devtools E2E", "run": "scripts/run-devtools-e2e-local.sh", "browser": true, "build": "devtools", "pack": true},
               {"set": "push", "when": "wasm",     "name": "WASM E2E",     "run": "scripts/run-wasm-e2e-local.sh",     "browser": true, "build": "wasm-e2e", "pack": true},
               {"set": "push", "when": "providers", "name": "providers SQL Server 1+2/3", "run": "RASK_PROVIDERS_LEG='sqlserver-1 sqlserver-2' scripts/run-providers-local.sh", "build": "providers"},
-              {"set": "push", "when": "server",    "name": "server E2E 1/2",     "run": "scripts/run-e2e-local.sh", "browser": true, "suite": "server", "filter": "FullyQualifiedName~Rask.Server.E2E.Tests.Kit|FullyQualifiedName~Rask.Server.E2E.Tests.Runtime|FullyQualifiedName~Rask.Server.E2E.Tests.Ui", "build": "e2e-server", "pack": true},
+              {"set": "push", "when": "server",    "name": "server E2E 1/2",     "run": "scripts/run-e2e-local.sh", "browser": true, "suite": "server", "filter": "FullyQualifiedName~Rask.Server.E2E.Tests.Kit|FullyQualifiedName~Rask.Server.E2E.Tests.Runtime|FullyQualifiedName~Rask.Server.E2E.Tests.Ui|FullyQualifiedName~Rask.Server.E2E.Tests.C", "build": "e2e-server", "pack": true},
               {"set": "push", "deps": true, "when": "code",                    "name": "analyzers 6/6",      "run": "scripts/run-unit-local.sh --lane-slots $(nproc)", "part": "analyzers-6"},
-              {"set": "push", "when": "server",    "name": "server E2E 2/2",     "run": "scripts/run-e2e-local.sh", "browser": true, "suite": "server", "filter": "FullyQualifiedName~Rask.Server.E2E.Tests&FullyQualifiedName!~Rask.Server.E2E.Tests.Kit&FullyQualifiedName!~Rask.Server.E2E.Tests.Runtime&FullyQualifiedName!~Rask.Server.E2E.Tests.Ui", "build": "e2e-server"},
+              {"set": "push", "when": "server",    "name": "server E2E 2/2",     "run": "scripts/run-e2e-local.sh", "browser": true, "suite": "server", "filter": "FullyQualifiedName~Rask.Server.E2E.Tests&FullyQualifiedName!~Rask.Server.E2E.Tests.Kit&FullyQualifiedName!~Rask.Server.E2E.Tests.Runtime&FullyQualifiedName!~Rask.Server.E2E.Tests.Ui&FullyQualifiedName!~Rask.Server.E2E.Tests.C", "build": "e2e-server"},
               {"set": "push", "when": "scripts",   "name": "gate scripts",       "run": "scripts/run-unit-local.sh --lane-slots $(nproc)", "part": "checks"},
               {"set": "push", "deps": true, "when": "code",                    "name": "unit 1/5",           "run": "scripts/run-unit-local.sh --lane-slots $(nproc)", "part": "unit-1"},
               {"set": "push", "deps": true, "when": "code",                    "name": "unit 2/5",           "run": "scripts/run-unit-local.sh --lane-slots $(nproc)", "part": "unit-2"},
@@ -338,7 +342,7 @@ jobs:
           echo "reuse=$reuse" >> "$GITHUB_OUTPUT"
 
       # The SDK a key names is the one installed, as every gate's setup installs it (.github/actions/setup).
-      - if: steps.policy.outputs.cache == 'skip'
+      - if: steps.policy.outputs.cache == 'skip' || steps.policy.outputs.reuse == 'true'
         uses: actions/setup-dotnet@v6
         env:
           DOTNET_INSTALL_DIR: ${{ runner.temp }}/dotnet
@@ -358,24 +362,40 @@ jobs:
           ANALYZE: ${{ steps.pick.outputs.analyze }}
         run: scripts/lib/plan_cache.sh
 
-      # The site job's verdict (scripts/lib/await_plan.sh): it starts with the plan rather than after it, to take its
-      # runner before the gates the plan fans out to, so it reads what the plan decided for it from here.
-      - env:
-          SITE_GATES: ${{ steps.cache.outputs.site_gates }}
-          CACHE: ${{ steps.policy.outputs.cache }}
+      # A SITE OR FEED AN EARLIER RUN ALREADY MADE FROM THESE INPUTS (2026-12-19, CI under five minutes): the plan looks both
+      # up (scripts/lib/site_key.sh, scripts/lib/pack_feed.sh key), so a run that takes them starts no `site publish`,
+      # `prerender companion` or `shared feed` job just to find that out — three runners for a minute each — and its
+      # browser shards start with the other gates instead of after the site job.
+      - id: taken
+        if: steps.policy.outputs.reuse == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
           REUSE: ${{ steps.policy.outputs.reuse }}
+          SITE_GATES: ${{ steps.cache.outputs.site_gates }}
+          GATES: ${{ steps.cache.outputs.gates }}
         run: |
-          mkdir -p "$RUNNER_TEMP/plan-site"
-          go=true
-          [ -n "$SITE_GATES" ] && [ "$SITE_GATES" != "[]" ] || go=false
-          printf 'go=%s\ncache=%s\nreuse=%s\n' "$go" "$CACHE" "$REUSE" > "$RUNNER_TEMP/plan-site/plan-site.txt"
-          cat "$RUNNER_TEMP/plan-site/plan-site.txt"
-      - uses: actions/upload-artifact@v7
-        with:
-          name: plan-site
-          path: ${{ runner.temp }}/plan-site/plan-site.txt
-          retention-days: 1   # read by this run's site job
-          overwrite: true     # a re-run's plan says it again
+          out="$(mktemp -d)"
+          # Side by side: each is a key over its inputs and one lookup.
+          if [ -n "$SITE_GATES" ] && [ "$SITE_GATES" != "[]" ]; then
+            scripts/lib/site_key.sh | sed -n 's/^run=//p' > "$out/site" &
+          fi
+          if jq -e 'any(.[]; .feed == true)' <<<"${GATES:-[]}" >/dev/null; then
+            (
+              key="$(scripts/lib/pack_feed.sh key)"
+              artifact="feed-${key##*-}"
+              run="$(printf '%s\n' "$key" | python3 scripts/lib/test_cache.py lookup | head -1 | cut -f2)"
+              if [ -n "$run" ] && gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/artifacts?name=$artifact" \
+                   --jq '[.artifacts[] | select(.expired | not)] | length' 2>/dev/null | grep -qx '[1-9][0-9]*'; then
+                printf '%s\t%s\n' "$run" "$artifact" > "$out/feed"
+              fi
+            ) &
+          fi
+          wait
+          site="$(cat "$out/site" 2>/dev/null || true)"
+          feed="$(cut -f1 "$out/feed" 2>/dev/null || true)"
+          [ -z "$site" ] || echo "site publish: identical inputs were published in run $site — the shards drive that site, no site job."
+          [ -z "$feed" ] || echo "shared feed: identical inputs were packed in run $feed — the gates take that feed, no feed job."
+          { echo "site_run=$site"; echo "feed_run=$feed"; echo "feed_artifact=$(cut -f2 "$out/feed" 2>/dev/null || true)"; } >> "$GITHUB_OUTPUT"
 
       # The coverage of the suites the cache skipped, for the coverage job to merge with what this run measures.
       - if: steps.cache.outputs.cached_coverage == 'true'
@@ -387,44 +407,31 @@ jobs:
 
   # The site the browser shards drive, published once and handed to each of them as an artifact. Each
   # shard published it again until 2026-11-03: five to eight minutes, five times, for the same bytes.
-  # Only the shards wait for this job; every other gate starts with the plan. It starts WITH the plan, not after
-  # it, so it holds a runner before the plan's gates ask for theirs (scripts/lib/await_plan.sh says why), and waits.
+  # Only the shards wait for this job; every other gate starts with the plan. It runs only when the plan selects a
+  # browser shard and found no earlier run that published these very inputs (the plan's `site_run`): it started WITH
+  # the plan until 2026-12-19, to hold a runner before the gates asked for theirs, and a run that took an earlier site
+  # then held it, and the companion's, for a minute each to find that out.
   site:
     name: site publish
+    needs: plan
+    if: needs.plan.outputs.site_gates != '[]' && needs.plan.outputs.site_run == ''
     runs-on: ubuntu-26.04
     outputs:
       run: ${{ steps.done.outputs.run }}
-    timeout-minutes: 45   # the plan's 15, then about eight; a hung publish must not hold the shards back for long
+    timeout-minutes: 30   # about eight; a hung publish must not hold the shards back for long
     steps:
-      # Checked out while the plan runs (seconds): the wait below is a script of the tree.
       - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.ref }}
           fetch-depth: 0   # the guides' history and the sitemap's lastmod are read from the log
           filter: blob:none   # every commit and tree, only the checked-out blobs (others fetched on demand)
 
-      - name: Wait for the plan
-        id: plan
-        env:
-          GH_TOKEN: ${{ github.token }}
-        # A plan that failed or was cancelled is that job's red, not this one's: the site then just publishes nothing.
-        run: |
-          rc=0
-          scripts/lib/await_plan.sh || rc=$?
-          if [ "$rc" = 3 ]; then echo "ok=false" >> "$GITHUB_OUTPUT"; exit 0; fi
-          [ "$rc" != 0 ] || echo "ok=true" >> "$GITHUB_OUTPUT"
-          exit "$rc"
-      - if: steps.plan.outputs.ok == 'true'
-        uses: actions/download-artifact@v8
-        with:
-          name: plan-site
-          path: ${{ runner.temp }}/plan-site
       - name: What the plan decided for the site
         id: verdict
-        if: steps.plan.outputs.ok == 'true'
-        run: |
-          cat "$RUNNER_TEMP/plan-site/plan-site.txt" | tee -a "$GITHUB_OUTPUT"
-          grep -qx 'go=true' "$RUNNER_TEMP/plan-site/plan-site.txt" || echo "site publish: the plan selects no browser shard — nothing to publish."
+        env:
+          CACHE: ${{ needs.plan.outputs.cache }}
+          REUSE: ${{ needs.plan.outputs.reuse }}
+        run: printf 'go=true\ncache=%s\nreuse=%s\n' "$CACHE" "$REUSE" | tee -a "$GITHUB_OUTPUT"
 
       # A gate that went red while this job waited for a runner ends it here, before a minute of setup.
       - name: Fail fast — a gate already red?
@@ -546,15 +553,16 @@ jobs:
       contents: read
 
   # The site's prerender companion, compiled on a runner of its own while the `site` job publishes the browser bundle,
-  # and handed to it as the `prerender-companion` artifact (scripts/lib/build_prerender_companion.sh says why). It
-  # starts with the plan and waits for its verdict, as the site job does; it builds nothing for a run that publishes
-  # no site, or one whose site an earlier run published (scripts/lib/site_key.sh).
+  # and handed to it as the `prerender-companion` artifact (scripts/lib/build_prerender_companion.sh says why). Like the
+  # site job, it runs only when the plan selects a browser shard and found no earlier run that published the site.
   companion:
     name: prerender companion
+    needs: plan
+    if: needs.plan.outputs.site_gates != '[]' && needs.plan.outputs.site_run == ''
     runs-on: ubuntu-26.04
-    timeout-minutes: 40   # the plan's 15, then about four
+    timeout-minutes: 25   # about four
     permissions:
-      actions: read   # the plan's verdict, and a site an earlier run published
+      actions: read   # a site an earlier run published
       contents: read
     steps:
       - uses: actions/checkout@v7
@@ -563,27 +571,12 @@ jobs:
           fetch-depth: 0   # the guides' history (src/Rask.Site/GuideHistory.targets) goes into the companion
           filter: blob:none
 
-      - name: Wait for the plan
-        id: plan
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          rc=0
-          scripts/lib/await_plan.sh || rc=$?
-          if [ "$rc" = 3 ]; then echo "ok=false" >> "$GITHUB_OUTPUT"; exit 0; fi
-          [ "$rc" != 0 ] || echo "ok=true" >> "$GITHUB_OUTPUT"
-          exit "$rc"
-      - if: steps.plan.outputs.ok == 'true'
-        uses: actions/download-artifact@v8
-        with:
-          name: plan-site
-          path: ${{ runner.temp }}/plan-site
       - name: What the plan decided for the site
         id: verdict
-        if: steps.plan.outputs.ok == 'true'
-        run: |
-          cat "$RUNNER_TEMP/plan-site/plan-site.txt" | tee -a "$GITHUB_OUTPUT"
-          grep -qx 'go=true' "$RUNNER_TEMP/plan-site/plan-site.txt" || echo "prerender companion: the plan selects no browser shard — nothing to build."
+        env:
+          CACHE: ${{ needs.plan.outputs.cache }}
+          REUSE: ${{ needs.plan.outputs.reuse }}
+        run: printf 'go=true\ncache=%s\nreuse=%s\n' "$CACHE" "$REUSE" | tee -a "$GITHUB_OUTPUT"
 
       - if: steps.verdict.outputs.go == 'true'
         uses: ./.github/actions/setup
@@ -724,20 +717,28 @@ jobs:
       # Rask packages the `shared feed` job packed once (or took from an earlier run with the same packed inputs), instead
       # of packing them again inside their tests.
       - name: Wait for the run's feed
-        if: matrix.gate.feed
+        if: matrix.gate.feed && needs.plan.outputs.feed_run == ''
         env:
           GH_TOKEN: ${{ github.token }}
           AWAIT_PLAN_FOR: '1800'
         run: scripts/lib/await_plan.sh "shared feed"
       - name: Where the feed is
-        if: matrix.gate.feed
+        if: matrix.gate.feed && needs.plan.outputs.feed_run == ''
         uses: actions/download-artifact@v8
         with:
           name: feed-ready
           path: ${{ runner.temp }}/feed-ready
       - id: feedsrc
         if: matrix.gate.feed
-        run: cat "$RUNNER_TEMP/feed-ready/feed-ready.txt" | tee -a "$GITHUB_OUTPUT"
+        env:
+          FEED_RUN: ${{ needs.plan.outputs.feed_run }}
+          FEED_ARTIFACT: ${{ needs.plan.outputs.feed_artifact }}
+        run: |
+          if [ -n "$FEED_RUN" ]; then
+            printf 'run=%s\nartifact=%s\n' "$FEED_RUN" "$FEED_ARTIFACT" | tee -a "$GITHUB_OUTPUT"   # the plan found it
+          else
+            cat "$RUNNER_TEMP/feed-ready/feed-ready.txt" | tee -a "$GITHUB_OUTPUT"
+          fi
       - name: The feed
         if: matrix.gate.feed
         uses: actions/download-artifact@v8
@@ -932,7 +933,7 @@ jobs:
   feed:
     name: shared feed
     needs: plan
-    if: contains(needs.plan.outputs.gates, '"feed":true')
+    if: contains(needs.plan.outputs.gates, '"feed":true') && needs.plan.outputs.feed_run == ''
     runs-on: ubuntu-26.04
     timeout-minutes: 40
     permissions:
@@ -1084,13 +1085,16 @@ jobs:
   # once the site they drive is published.
   site-gate:
     needs: [plan, site]
-    if: needs.plan.outputs.site_gates != '[]'
+    # After the site job, or with none when the plan found the site an earlier run published (its `site_run`).
+    if: >-
+      ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.site_gates != '[]'
+          && (needs.site.result == 'success' || needs.site.result == 'skipped' && needs.plan.outputs.site_run != '') }}
     name: ${{ matrix.gate.name }}
     runs-on: ubuntu-26.04
     env:
       RASK_CACHE: ${{ needs.plan.outputs.cache }}
       CACHE_HITS: ${{ needs.plan.outputs.hits }}
-      SITE_RUN: ${{ needs.site.outputs.run }}
+      SITE_RUN: ${{ needs.site.outputs.run || needs.plan.outputs.site_run }}
     timeout-minutes: 40
     permissions:
       actions: read   # the fail-fast watch, and the site an earlier run published

@@ -52,5 +52,27 @@ if [ -n "$filter" ]; then
   echo "    filter: $filter (NOT the full gate)"
 fi
 
-dotnet "${args[@]}"
+# THE BUILD CACHE (scripts/lib/build_cache.sh, family `templates`): with RASK_PREBUILT=1 an earlier run's build of these
+# very inputs is in place, verified file by file; its packages resolve into this gate's own folder ($NUGET_PACKAGES), not
+# part of the pack, so they are restored, and the tests run on that build. Otherwise the gate builds, shares what it
+# wrote (RASK_BUILD_PACK) before a test writes anything, and runs the tests on it.
+project=tests/Rask.Templates.E2E.Tests/Rask.Templates.E2E.Tests.csproj
+if [ "${RASK_PREBUILT:-}" = "1" ]; then
+  echo "    build: none — an earlier run built these very inputs (scripts/lib/build_cache.sh, verified)"
+  dotnet restore "$project" -p:MinVerSkip=true
+else
+  dotnet build "$project" -c Release -p:MinVerSkip=true
+  if [ -n "${RASK_BUILD_PACK:-}" ]; then
+    echo "==> Sharing the build (scripts/lib/build_cache.sh pack)"
+    "$root/scripts/lib/build_cache.sh" pack "$RASK_BUILD_PACK" || echo "    (not shared: a later run builds these again)"
+  fi
+fi
+args+=(--no-build)
+output="$(mktemp)"
+dotnet "${args[@]}" 2>&1 | tee "$output"
+# A run that reports no tests at all ran none: `dotnet test` exits 0 on a project it does not see as a test project.
+if ! grep -qE '^[[:space:]]*Total tests: [1-9]' "$output"; then
+  echo "run-template-e2e: no test ran — \`dotnet test\` reported no total. A gate that runs nothing is not a gate." >&2
+  exit 1
+fi
 echo "==> Template gate passed."

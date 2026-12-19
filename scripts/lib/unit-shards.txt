@@ -45,9 +45,7 @@ Rask.Auth.SignInName.Tests 2
 
 Rask.Server.Tests 3
 Rask.Auth.Tests 3
-Rask.Pdf.Tests 3
 Rask.Server.HotReload.Tests 3
-Rask.Dashboard.Tests 3
 Rask.Cli.Tests 3
 Rask.Batteries.Tests 3
 Rask.SqlServer.Tests 3
@@ -61,7 +59,15 @@ Rask.Testing.Playwright.Tests 3
 Rask.Wasm.Tests 4
 Rask.Core.Tests 4
 Rask.Testing.Database.Tests 4
+Rask.Pdf.Tests 4
+Rask.Dashboard.Tests 4
+Rask.Generators.Tests 4
+Rask.DevTools.Tests 4
 
+# Re-dealt on 2026-12-19 (owner: a whole run under five minutes): on a warm run (ci run 50460655364, every build taken
+# from the build cache) unit 3 ran 237 s of tests — nine suites on four cores, Rask.Server.Tests 223 of them — and unit 1
+# 153 s of 24 suites, while unit 4 ran 56. Rask.Pdf.Tests and Rask.Dashboard.Tests (unit 3) and Rask.Generators.Tests and
+# Rask.DevTools.Tests (unit 1) go to unit 4.
 # Shard 5, cut out of shard 4 on 2026-12-11 (owner, -6: no unit shard above about 300 s on a car): shard 4 took 441 s
 # (ci run 48763355794), 271 of them its build — the libraries for two minutes, then Rask.Ui.Tests and Rask.Site.Tests
 # compiling side by side for 2.4 more — and Rask.Site.Tests ran 158 s of tests. These two go together: both build

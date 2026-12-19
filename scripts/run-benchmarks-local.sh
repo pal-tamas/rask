@@ -44,9 +44,21 @@ vsblazor_bin="tests/Rask.Benchmarks.VsBlazor/bin/Release/net11.0/Rask.Benchmarks
 # AppContext.BaseDirectory — the copy under bin/ — not from the source tree. Editing the CSV and
 # re-running with --no-build compares against the STALE copy and reports the old failure, which reads
 # exactly like the fix not working. Verified the confusing way, while refreshing these baselines.
+#
+# THE BUILD CACHE (scripts/lib/build_cache.sh, family `bench`): with RASK_PREBUILT=1 an earlier run's build of these very
+# inputs is in place, verified file by file against this checkout, baselines under bin/ included; the gate that built
+# shares what it wrote (RASK_BUILD_PACK) before anything below runs.
 echo "==> Building the benchmark projects (Release)"
-dotnet build "$standalone" -c Release -p:MinVerSkip=true
-dotnet build "$vsblazor" -c Release -p:MinVerSkip=true
+if [ "${RASK_PREBUILT:-}" = "1" ]; then
+  echo "    (none — an earlier run built these very inputs: scripts/lib/build_cache.sh, verified)"
+else
+  dotnet build "$standalone" -c Release -p:MinVerSkip=true
+  dotnet build "$vsblazor" -c Release -p:MinVerSkip=true
+  if [ -n "${RASK_BUILD_PACK:-}" ]; then
+    echo "==> Sharing the build (scripts/lib/build_cache.sh pack)"
+    "$root/scripts/lib/build_cache.sh" pack "$RASK_BUILD_PACK" || echo "    (not shared: a later run builds these again)"
+  fi
+fi
 
 for bin in "$standalone_bin" "$vsblazor_bin"; do
   if [ ! -x "$bin" ]; then

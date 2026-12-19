@@ -72,15 +72,23 @@ check "the wait gives up: 4" "4" "$status"
 
 echo "==> the workflow"
 gates="$root/.github/workflows/gates.yml"
-site="$(sed -n '/^  site:$/,/^  gate:$/p' "$gates")"
-check "the site job needs nothing: it starts with the plan" "0" "$(grep -c '^    needs:' <<<"$site")"
-check "...and reads no plan output, which it could not" "0" "$(grep -c 'needs\.plan' <<<"$site")"
-check "the plan uploads the site's verdict, and the site and the companion download it" "3" "$(grep -c 'name: plan-site$' "$gates")"
+site="$(sed -n '/^  site:$/,/^  companion:$/p' "$gates")"
+# Since 2026-12-19 the site job needs the plan: it runs only when the plan selects a browser shard and found no earlier
+# run that published the site (`site_run`), so a run that takes one holds no runner to find that out.
+check "the site job needs the plan" "1" "$(grep -c '^    needs: plan$' <<<"$site")"
+check "...and runs only for a site no earlier run published" "1" \
+  "$(grep -c "^    if: needs.plan.outputs.site_gates != '\[\]' && needs.plan.outputs.site_run == ''$" <<<"$site")"
+check "the plan looks the site up" "1" "$(grep -c 'site_run: \${{ steps.taken.outputs.site_run }}' "$gates")"
 check "the browser shards still start only when the plan selects them" "1" \
-  "$(sed -n '/^  site-gate:$/,/^    name:/p' "$gates" | grep -c "if: needs.plan.outputs.site_gates != '\[\]'")"
+  "$(sed -n '/^  site-gate:$/,/^    name:/p' "$gates" | grep -c "needs.plan.outputs.site_gates != '\[\]'")"
+check "...after the site job, or with none when the plan found the site" "1" \
+  "$(sed -n '/^  site-gate:$/,/^    name:/p' "$gates" | grep -c "needs.site.result == 'skipped' && needs.plan.outputs.site_run != ''")"
+check "...driving the site the plan found when there is no site job" "1" \
+  "$(grep -c 'SITE_RUN: \${{ needs.site.outputs.run || needs.plan.outputs.site_run }}' "$gates")"
 
 companion="$(sed -n '/^  companion:$/,/^  gate:$/p' "$gates")"
-check "the companion job needs nothing either: it starts with the plan" "0" "$(grep -c '^    needs:' <<<"$companion")"
+check "the companion job needs the plan too, and runs when the site job does" "2" \
+  "$(grep -cE "^    needs: plan$|^    if: needs.plan.outputs.site_gates != '\[\]' && needs.plan.outputs.site_run == ''$" <<<"$companion")"
 check "...is named as the site waits for it" "1" "$(grep -c '^    name: prerender companion$' <<<"$companion")"
 check "...and hands the companion over as the artifact the site downloads" "2" "$(grep -c 'name: prerender-companion$' "$gates")"
 check "the site's publish renders no page itself" "1" "$(grep -c "RASK_PRERENDER_LATER: '1'" <<<"$site")"

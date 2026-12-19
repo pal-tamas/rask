@@ -98,9 +98,22 @@ if [ "$status" -eq 0 ]; then
   # them, and a class whose name the list did not happen to contain was simply never run -- silently,
   # while the gate reported success. Every class it now selects gates itself on its own env var and
   # skips when that is unset, so widening it costs nothing. CliGateFilterTests keeps this honest.
+  #
+  # RASK_CLI_SHARD=1|2 (2026-12-19, CI under five minutes): two jobs. Shard 1 runs the classes named here, shard 2 every
+  # E2ETests class but those, so a new or renamed class lands in 2 by itself and cannot fall between them. The tutorial
+  # walk is minutes of one build after another, so it gets the classes that leave it the cores.
+  cli_shard_one="TutorialChapterBuildE2ETests TemplateImagePdfShellE2ETests TemplateImageRestoreE2ETests"
+  filter="FullyQualifiedName~E2ETests"
+  case "${RASK_CLI_SHARD:-}" in
+    "") ;;
+    1) filter="$(printf 'FullyQualifiedName~.%s.|' $cli_shard_one)"; filter="${filter%|}" ;;
+    2) filter="FullyQualifiedName~E2ETests$(printf '&FullyQualifiedName!~.%s.' $cli_shard_one)" ;;
+    *) echo "run-cli-build-e2e: RASK_CLI_SHARD must be 1, 2 or unset — not '$RASK_CLI_SHARD'." >&2; exit 2 ;;
+  esac
+  [ -z "${RASK_CLI_SHARD:-}" ] || echo "    shard ${RASK_CLI_SHARD} of 2: $filter"
   NUGET_PACKAGES="$gate_packages" \
   dotnet test tests/Rask.Cli.E2E.Tests/Rask.Cli.E2E.Tests.csproj -c Release --no-build \
-    --filter "FullyQualifiedName~E2ETests" \
+    --filter "$filter" \
     --logger "console;verbosity=normal" 2>&1 | tee -a "$log" || status=$?
 fi
 
