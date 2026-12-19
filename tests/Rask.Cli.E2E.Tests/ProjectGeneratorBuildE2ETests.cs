@@ -107,7 +107,10 @@ public sealed class ProjectGeneratorBuildE2ETests
             var db = new DbCommand(console, fs, new ProcessRunner(), projectDir,
                 new Dictionary<string, string>(StringComparer.Ordinal) { ["RaskSpaBuild"] = "false" });
             var migrate = await db.ExecuteAsync(["add", "Init", "--project", project], CancellationToken.None);
-            Assert.True(migrate == 0, $"the first migration failed.\n{console.OutText}\n{console.ErrorText}");
+            // What the restore left in obj/, said with the failure: a migration that once found no project.assets.json
+            // straight after a restore that passed (NETSDK1004, ci run 50469560169) said nothing more about why.
+            Assert.True(migrate == 0, $"the first migration failed.\n{console.OutText}\n{console.ErrorText}\n"
+                + $"obj/ now holds: {ObjListing(projectDir)}\nthe restore said:\n{restoreOutput}");
 
             var (exit, output) = await CliBuildE2E.RunDotnet($"test \"{Path.Combine(projectDir, name + ".slnx")}\" -m:1");
             Assert.True(exit == 0, $"the scaffolded tests did not pass.{CliBuildE2E.Diagnostics(output)}\n{output}");
@@ -640,5 +643,13 @@ public sealed class ProjectGeneratorBuildE2ETests
         {
             CliBuildE2E.TryDeleteDirectory(temp);
         }
+    }
+
+    private static string ObjListing(string projectDir)
+    {
+        var obj = Path.Combine(projectDir, "obj");
+        return Directory.Exists(obj)
+            ? string.Join(", ", Directory.EnumerateFileSystemEntries(obj).Select(Path.GetFileName).Order(StringComparer.Ordinal))
+            : "(no obj/ at all)";
     }
 }
