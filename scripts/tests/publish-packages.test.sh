@@ -244,6 +244,29 @@ fresh othercommit
 push --commit 2222222222222222222222222222222222222222; status=$?
 same "a set packed from another commit is not published" "$status:$(wc -l < "$FAKE/attempts.log" | xargs)" "2:0"
 
+fresh emptycommit
+commit="" package "$dir" Rask.Ui Rask
+push --commit "$commit"; status=$?
+same "a package whose nuspec names an empty commit is not published, nor any of its set" \
+  "$status:$(wc -l < "$FAKE/attempts.log" | xargs)" "2:0"
+check "and it is named" grep -q "no repository commit in the nuspec of Rask.Ui" <<< "$out"
+push; status=$?
+same "nor without --commit" "$status:$(wc -l < "$FAKE/attempts.log" | xargs)" "2:0"
+
+fresh norepository
+python3 - "$dir/Rask.Data.$version.nupkg" <<'PY'
+import re, sys, zipfile
+path = sys.argv[1]
+with zipfile.ZipFile(path) as z:
+    nuspec = z.read("Rask.Data.nuspec").decode()
+with zipfile.ZipFile(path, "w") as z:
+    z.writestr("Rask.Data.nuspec", re.sub(r"<repository [^>]*/>", "", nuspec))
+PY
+push --commit "$commit"; status=$?
+same "a package whose nuspec has no <repository> is not published, nor any of its set" \
+  "$status:$(wc -l < "$FAKE/attempts.log" | xargs)" "2:0"
+check "and it is named" grep -q "no repository commit in the nuspec of Rask.Data" <<< "$out"
+
 echo "==> publish_packages: a package waits for the feed to SERVE what it depends on"
 
 fresh gated

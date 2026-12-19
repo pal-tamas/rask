@@ -432,7 +432,14 @@ def commit_of(packages: list[Package]) -> str:
 def cmd_push(args: argparse.Namespace) -> int:
     packages = load_set(args.directory)
     check_against_projects(packages, args.projects)
-    if args.commit and packages[0].commit and packages[0].commit != args.commit:
+    # Every package names the commit it was packed from: one that names none (an empty commit, or no <repository>
+    # at all) proves nothing about which build it is, so it is never pushed -- a nightly's nuspec commit IS the
+    # main sha it claims, and the only proof of it.
+    unnamed = sorted(p.id for p in packages if not p.commit)
+    if unnamed:
+        raise SetError("no repository commit in the nuspec of " + ", ".join(unnamed)
+                       + ": a package that names no commit is never published")
+    if args.commit and packages[0].commit != args.commit:
         raise SetError(f"packed from {packages[0].commit}, but asked to publish {args.commit}")
     if args.gate_index:
         # Before the first push: a version already served from another commit is refused whole, and loudly.
