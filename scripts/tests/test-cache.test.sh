@@ -553,7 +553,7 @@ holds "a pass's coverage is uploaded before its marker is saved" \
   awk '/name: The passed suites. coverage/ { c = NR } /name: Mark what passed/ { m = NR } END { exit !(c && m && c < m) }' "$root/.github/workflows/gates.yml"
 holds "a whole gate is marked only on success" grep -q "name: Record the pass" "$root/.github/workflows/gates.yml"
 holds "the daily full run asks the gates as \`full\` (the policy that never skips)" grep -q '^name: full$' "$root/.github/workflows/full.yml"
-holds "main says when a train verified the commit" grep -q 'what="train run $run"' "$root/.github/workflows/ci.yml"
+holds "main says when a train verified the commit" grep -q 'what="train run $run"' "$root/.github/workflows/gates.yml"
 
 echo
 if [ "$failures" -gt 0 ]; then
