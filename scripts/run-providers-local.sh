@@ -83,6 +83,31 @@ sql_server_shard() {
   fi
 }
 
+# THE IMAGES, PULLED FIRST (2026-12-19): each leg's test classes start their containers side by side, and Testcontainers
+# pulls a missing image on the first start that asks for it; two starts racing for the same unpulled image ended in
+# "No such image: postgres:19.0-alpine" when the container was created (ci run 50479028080). Here every image the
+# selected legs use is pulled once, before any test, beside the build, and a pull that fails fails the gate saying so.
+# The images are ProviderServer.cs's (tests/Rask.Providers.E2E.Tests), read from it so the two cannot drift.
+images=""
+if [ -n "${CI:-}${GITHUB_ACTIONS:-}" ] || [ "${RASK_PROVIDERS_LOCAL:-}" = "1" ]; then
+  server_cs="$root/tests/Rask.Providers.E2E.Tests/ProviderServer.cs"
+  image_of() { sed -n "s/.*$1 = \"\([^\"]*\)\";.*/\1/p" "$server_cs" | head -1; }
+  pg_newest="$(image_of PostgresNewest)"
+  pg_floor="$(image_of PostgresFloor)"
+  mssql="$(sed -n 's/.*new MsSqlBuilder("\([^"]*\)").*/\1/p' "$server_cs" | head -1)"
+  { [ -n "$pg_newest" ] && [ -n "$pg_floor" ] && [ -n "$mssql" ]; } \
+    || { echo "run-providers-local: the images could not be read from $server_cs" >&2; exit 1; }
+  if wants sqlite-auth || wants pg-newest; then images="$images $pg_newest"; fi
+  if wants sqlite-auth || wants pg-floor; then images="$images $pg_floor"; fi
+  if wants sqlite-auth || wants sqlserver-1 || wants sqlserver-2 || wants sqlserver-3; then images="$images $mssql"; fi
+fi
+pull_pids=()
+pull_logs="$(mktemp -d -t rask-pulls.XXXXXX)"
+for image in $images; do
+  docker pull -q "$image" >"$pull_logs/$(echo "$image" | tr '/:' '__')" 2>&1 &
+  pull_pids+=("$!")
+done
+
 # THE BUILD CACHE (scripts/lib/build_cache.sh): with RASK_PREBUILT=1 the outputs of an earlier run's build of these
 # very inputs are already in place, verified file by file, and nothing is compiled here. The gate that shares its build
 # (RASK_BUILD_PACK) builds every suite of the family and packs what the build wrote, before a test writes anything.
@@ -102,6 +127,21 @@ else
     "$root/scripts/lib/build_cache.sh" pack "$RASK_BUILD_PACK"
   fi
 fi
+
+# Every image in place before the first test starts a container.
+pull_failed=0
+i=0
+for image in $images; do
+  if ! wait "${pull_pids[$i]}"; then
+    echo "run-providers-local: could not pull $image:" >&2
+    cat "$pull_logs/$(echo "$image" | tr '/:' '__')" >&2
+    pull_failed=1
+  fi
+  i=$((i + 1))
+done
+rm -rf "$pull_logs"
+[ "$pull_failed" = 0 ] || exit 1
+[ -z "$images" ] || echo "==> Images pulled:$images"
 
 logs="$(mktemp -d -t rask-providers.XXXXXX)"
 trap 'rm -rf "$logs"' EXIT
