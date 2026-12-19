@@ -682,6 +682,13 @@ them until tagged releases begin.
   `ConfirmLeaveLeave` read "Elveti a módosításokat?", "Mégse" and "Elvetés" now.
 
 ### Fixed
+- **A migration that changes only a column's default leaves the column alone on SQL Server** (Rask.SqlServer). EF Core
+  counts the old default constraint's name among the column's annotations, so dropping a named default
+  (`.OldAnnotation("Relational:DefaultConstraintName", …)`) wrote a full `ALTER TABLE … ALTER COLUMN`, which SQL Server
+  refuses for a column a filtered index reads (TA, 2026-12-19: `Transaction.state` under `Transaction_moved_tank_idx`).
+  When only the default changes, the default constraint alone is dropped and, when there is a new default, added
+  again. Any other change of the column is EF Core's, as before. PostgreSQL and SQLite run the same migration with the
+  filtered index in place, which the provider suites now prove on all three.
 - **An event outdates the result a tenant's sessions share for a query that reads again on it** (Rask.Core). A
   `Query(…).On<SomeEvent>()` whose read depends on the tenant alone is shared by the tenant's sessions, and only a
   save marked that shared result stale: a page opening in another session of the partner after the event was handed
