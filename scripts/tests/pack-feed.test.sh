@@ -40,9 +40,9 @@ holds "a feed from RASK_CLI_FEED is held to the same assertions (they follow the
 
 echo "==> the wiring"
 holds "the shared feed job exists" grep -q '^  feed:$' "$gates"
-holds "...the CLI build gates take the feed" grep -q '"name": "CLI build 1/2", "run": "RASK_CLI_SHARD=1 scripts/run-cli-build-e2e.sh", "feed": true' "$gates"
-holds "...both of them" grep -q '"name": "CLI build 2/2", "run": "RASK_CLI_SHARD=2 scripts/run-cli-build-e2e.sh", "feed": true' "$gates"
-holds "...and so does the template gate" grep -q '"name": "templates", "run": "scripts/run-template-e2e.sh", "feed": true' "$gates"
+holds "...the CLI build gates take the feed" grep -q '"name": "CLI build 1/2", "wasm": true, "run": "RASK_CLI_SHARD=1 scripts/run-cli-build-e2e.sh", "feed": true' "$gates"
+holds "...both of them" grep -q '"name": "CLI build 2/2", "wasm": true, "run": "RASK_CLI_SHARD=2 scripts/run-cli-build-e2e.sh", "feed": true' "$gates"
+holds "...and so does the template gate" grep -q '"name": "templates", "wasm": true, "run": "scripts/run-template-e2e.sh", "feed": true' "$gates"
 holds "...waiting for the job by its name" grep -q 'run: scripts/lib/await_plan.sh "shared feed"' "$gates"
 holds "...and handing it on to the tests" grep -q "RASK_CLI_FEED: \${{ matrix.gate.feed && format('{0}/feed', runner.temp) || '' }}" "$gates"
 

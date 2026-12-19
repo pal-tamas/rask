@@ -131,7 +131,7 @@ jobs:
           # only its own projects, their references with the analyzers off, and ends at once when the
           # scope reaches none of them (so every shard is "code": the script, not the plan, knows which
           # projects are its own). Shard 1 holds every project the list does not name and the formatting of the
-          # files in no project's directory; the gate script tests are the `gate scripts` job's since 2026-12-18.
+          # files in no project's directory; the gate script tests have been a job of their own since 2026-12-18, the WASM journeys' since 2026-12-19.
           #
           # The browser suite runs four classes at a time (one browser, a context per test), and is cut
           # four ways by class over the ONE site the `site` job publishes, dealt in scripts/lib/e2e-shards.txt
@@ -162,37 +162,36 @@ jobs:
           # analyzers 5/6 and templates waited four minutes for a runner). Ordered by measured seconds of a cold run.
           GATES: >-
             [
-              {"set": "push", "deps": true, "when": "code",                    "name": "analyzers 5/6",      "run": "scripts/run-unit-local.sh --lane-slots $(nproc)", "part": "analyzers-5"},
-              {"set": "push", "deps": true, "when": "packaging", "name": "templates", "run": "scripts/run-template-e2e.sh", "feed": true, "build": "templates", "pack": true},
-              {"set": "push", "deps": true, "when": "packaging", "name": "CLI build 1/2", "run": "RASK_CLI_SHARD=1 scripts/run-cli-build-e2e.sh", "feed": true, "build": "cli", "pack": true},
-              {"set": "push", "deps": true, "when": "packaging", "name": "CLI build 2/2", "run": "RASK_CLI_SHARD=2 scripts/run-cli-build-e2e.sh", "feed": true, "build": "cli"},
+              {"set": "push", "deps": true, "when": "code",                    "name": "analyzers 5/6",      "wasm": true, "run": "scripts/run-unit-local.sh --lane-slots $(nproc)", "part": "analyzers-5"},
+              {"set": "push", "deps": true, "when": "packaging", "name": "templates", "wasm": true, "run": "scripts/run-template-e2e.sh", "feed": true, "build": "templates", "pack": true},
+              {"set": "push", "deps": true, "when": "packaging", "name": "CLI build 1/2", "wasm": true, "run": "RASK_CLI_SHARD=1 scripts/run-cli-build-e2e.sh", "feed": true, "build": "cli", "pack": true},
+              {"set": "push", "deps": true, "when": "packaging", "name": "CLI build 2/2", "wasm": true, "run": "RASK_CLI_SHARD=2 scripts/run-cli-build-e2e.sh", "feed": true, "build": "cli"},
               {"set": "push", "when": "providers", "name": "providers PostgreSQL floor + SQLite + accounts", "run": "RASK_PROVIDERS_LEG='pg-floor sqlite-auth' scripts/run-providers-local.sh", "build": "providers", "pack": true},
-              {"set": "push", "deps": true, "when": "code",                    "name": "analyzers 1/6",      "run": "scripts/run-unit-local.sh --lane-slots $(nproc)", "part": "analyzers-1"},
-              {"set": "push", "deps": true, "when": "code",                    "name": "analyzers 2/6",      "run": "scripts/run-unit-local.sh --lane-slots $(nproc)", "part": "analyzers-2"},
-              {"set": "push", "deps": true, "when": "code",                    "name": "analyzers 4/6",      "run": "scripts/run-unit-local.sh --lane-slots $(nproc)", "part": "analyzers-4"},
+              {"set": "push", "deps": true, "when": "code",                    "name": "analyzers 1/6",      "wasm": true, "run": "scripts/run-unit-local.sh --lane-slots $(nproc)", "part": "analyzers-1"},
+              {"set": "push", "deps": true, "when": "code",                    "name": "analyzers 2/6",      "wasm": true, "run": "scripts/run-unit-local.sh --lane-slots $(nproc)", "part": "analyzers-2"},
+              {"set": "push", "deps": true, "when": "code",                    "name": "analyzers 4/6",      "wasm": true, "run": "scripts/run-unit-local.sh --lane-slots $(nproc)", "part": "analyzers-4"},
               {"set": "push", "when": "providers", "name": "providers SQL Server 3/3 + PostgreSQL", "run": "RASK_PROVIDERS_LEG='sqlserver-3 pg-newest' scripts/run-providers-local.sh", "build": "providers"},
               {"set": "push", "when": "bench",     "name": "benchmarks",         "run": "scripts/run-benchmarks-local.sh", "build": "bench", "pack": true},
-              {"set": "push", "deps": true, "when": "code",                    "name": "analyzers 3/6",      "run": "scripts/run-unit-local.sh --lane-slots $(nproc)", "part": "analyzers-3"},
-              {"set": "push", "when": "devtools", "name": "devtools E2E", "run": "scripts/run-devtools-e2e-local.sh", "browser": true, "build": "devtools", "pack": true},
-              {"set": "push", "when": "wasm",     "name": "WASM E2E",     "run": "scripts/run-wasm-e2e-local.sh",     "browser": true, "build": "wasm-e2e", "pack": true},
+              {"set": "push", "deps": true, "when": "code",                    "name": "analyzers 3/6",      "wasm": true, "run": "scripts/run-unit-local.sh --lane-slots $(nproc)", "part": "analyzers-3"},
+              {"set": "push", "when": "devtools", "name": "devtools E2E", "wasm": true, "run": "scripts/run-devtools-e2e-local.sh", "browser": true, "build": "devtools", "pack": true},
+              {"set": "push", "name": "WASM E2E + gate scripts", "parts": [{"when": "wasm", "run": "scripts/run-wasm-e2e-local.sh", "wasm": true, "browser": true, "build": "wasm-e2e", "pack": true}, {"when": "scripts", "run": "RASK_UNIT_PART=checks scripts/run-unit-local.sh --lane-slots $(nproc)"}]},
               {"set": "push", "when": "providers", "name": "providers SQL Server 1+2/3", "run": "RASK_PROVIDERS_LEG='sqlserver-1 sqlserver-2' scripts/run-providers-local.sh", "build": "providers"},
               {"set": "push", "when": "server",    "name": "server E2E 1/2",     "run": "scripts/run-e2e-local.sh", "browser": true, "suite": "server", "filter": "FullyQualifiedName~Rask.Server.E2E.Tests.Kit|FullyQualifiedName~Rask.Server.E2E.Tests.Runtime|FullyQualifiedName~Rask.Server.E2E.Tests.Ui|FullyQualifiedName~Rask.Server.E2E.Tests.C", "build": "e2e-server", "pack": true},
-              {"set": "push", "deps": true, "when": "code",                    "name": "analyzers 6/6",      "run": "scripts/run-unit-local.sh --lane-slots $(nproc)", "part": "analyzers-6"},
+              {"set": "push", "deps": true, "when": "code",                    "name": "analyzers 6/6",      "wasm": true, "run": "scripts/run-unit-local.sh --lane-slots $(nproc)", "part": "analyzers-6"},
               {"set": "push", "when": "server",    "name": "server E2E 2/2",     "run": "scripts/run-e2e-local.sh", "browser": true, "suite": "server", "filter": "FullyQualifiedName~Rask.Server.E2E.Tests&FullyQualifiedName!~Rask.Server.E2E.Tests.Kit&FullyQualifiedName!~Rask.Server.E2E.Tests.Runtime&FullyQualifiedName!~Rask.Server.E2E.Tests.Ui&FullyQualifiedName!~Rask.Server.E2E.Tests.C", "build": "e2e-server"},
-              {"set": "push", "when": "scripts",   "name": "gate scripts",       "run": "scripts/run-unit-local.sh --lane-slots $(nproc)", "part": "checks"},
-              {"set": "push", "deps": true, "when": "code",                    "name": "unit 1/5",           "run": "scripts/run-unit-local.sh --lane-slots $(nproc)", "part": "unit-1"},
-              {"set": "push", "deps": true, "when": "code",                    "name": "unit 2/5",           "run": "scripts/run-unit-local.sh --lane-slots $(nproc)", "part": "unit-2"},
+              {"set": "push", "deps": true, "when": "code",                    "name": "unit 1/5",           "wasm": true, "run": "scripts/run-unit-local.sh --lane-slots $(nproc)", "part": "unit-1"},
+              {"set": "push", "deps": true, "when": "code",                    "name": "unit 2/5",           "wasm": true, "run": "scripts/run-unit-local.sh --lane-slots $(nproc)", "part": "unit-2"},
               {"set": "push", "deps": true, "when": "code",                    "name": "unit 3/5",           "run": "scripts/run-unit-local.sh --lane-slots $(nproc)", "part": "unit-3", "browser": true},
-              {"set": "push", "deps": true, "when": "code",                    "name": "unit 4/5",           "run": "scripts/run-unit-local.sh --lane-slots $(nproc)", "part": "unit-4"},
+              {"set": "push", "deps": true, "when": "code",                    "name": "unit 4/5",           "wasm": true, "run": "scripts/run-unit-local.sh --lane-slots $(nproc)", "part": "unit-4"},
               {"set": "push", "deps": true, "when": "code",                    "name": "unit 5/5",           "run": "scripts/run-unit-local.sh --lane-slots $(nproc)", "part": "unit-5"},
               {"set": "push", "when": "site",      "name": "browser E2E 1/4",    "run": "scripts/run-e2e-local.sh", "browser": true, "suite": "site", "site": true, "shard": 1, "build": "e2e-site", "pack": true},
               {"set": "push", "when": "site",      "name": "browser E2E 2/4",    "run": "scripts/run-e2e-local.sh", "browser": true, "suite": "site", "site": true, "shard": 2, "build": "e2e-site"},
               {"set": "push", "when": "site",      "name": "browser E2E 3/4",    "run": "scripts/run-e2e-local.sh", "browser": true, "suite": "site", "site": true, "shard": 3, "build": "e2e-site"},
               {"set": "push", "when": "site",      "name": "browser E2E 4/4",    "run": "scripts/run-e2e-local.sh", "browser": true, "suite": "site", "site": true, "shard": 4, "build": "e2e-site"},
-              {"set": "release", "name": "watch hot reload",   "run": "scripts/run-watch-e2e.sh"},
-              {"set": "release", "name": "deploy",             "run": "scripts/run-deploy-e2e-local.sh"},
-              {"set": "release", "name": "storage providers",  "run": "scripts/run-storage-providers-local.sh"},
-              {"set": "release", "name": "installer",          "run": "scripts/run-install-e2e-local.sh"}
+              {"set": "release", "name": "watch hot reload",   "wasm": true, "run": "scripts/run-watch-e2e.sh"},
+              {"set": "release", "name": "deploy",             "wasm": true, "run": "scripts/run-deploy-e2e-local.sh"},
+              {"set": "release", "name": "storage providers",  "wasm": true, "run": "scripts/run-storage-providers-local.sh"},
+              {"set": "release", "name": "installer",          "wasm": true, "run": "scripts/run-install-e2e-local.sh"}
             ]
         run: |
           mode=full
@@ -242,6 +241,7 @@ jobs:
                 | select($only == "" or (.name | test($only)))
                 | if .parts then .parts |= map(select(.when as $w | $mode == "full" or ($reached | index($w)) != null))
                     | select(.parts != []) | .run = ([.parts[].run] | join(" && ")) | .when = ([.parts[].when] | join(" "))
+                    | . + ([.parts[] | del(.when, .run)] | add // {})
                   else select($mode == "full" or ((.when // "") as $when | $reached | index($when)) != null) end ]' <<<"$all_gates")"
           [ "$gates" != "[]" ] || { echo "gates: set '$SET' with only '$ONLY' selects no gate" >&2; exit 1; }
 
@@ -258,13 +258,18 @@ jobs:
               gates="$(jq -c 'map(select((.part // "") | startswith("analyzers-") | not))' <<<"$gates")"
               echo "gates: the fast lane — no analyzer shard; the build job analyses the projects the change touched"
               # Analyzer shard 1 ran the gate script tests a change reaches (a test's `# gate-inputs:` line names
-              # what it covers beyond scripts/: the public-API prober's src/Rask.Cache, say); the `gate scripts` job
-              # runs them instead.
+              # what it covers beyond scripts/: the public-API prober's src/Rask.Cache, say); the gate scripts part of the
+              # `WASM E2E + gate scripts` job runs them instead.
               changed="$(git diff --name-only "$range")"
               for t in scripts/tests/*.test.sh; do
                 inputs="$(sed -n 's/^# gate-inputs: //p' "$t" | head -1)"
                 if grep -qE "^(scripts/|\.githooks/)${inputs:+|$inputs}" <<<"$changed"; then
-                  gates="$(jq -c --argjson all "$all_gates" 'if any(.[]; .part == "checks") then . else . + [$all[] | select(.part == "checks")] end' <<<"$gates")"
+                  gates="$(jq -c --argjson all "$all_gates" '
+                    if any(.[]; (.when // "") | split(" ") | index("scripts")) then .
+                    else . + [$all[] | select(any(.parts[]?; .when == "scripts"))
+                              | .parts |= map(select(.when == "scripts"))
+                              | .run = ([.parts[].run] | join(" && ")) | .when = "scripts"
+                              | . + ([.parts[] | del(.when, .run)] | add // {})] end' <<<"$gates")"
                   echo "gates: gate scripts too — $t covers what the change touched"
                   break
                 fi
@@ -274,7 +279,7 @@ jobs:
             fi
           fi
 
-          # The gate script tests are the `gate scripts` job's alone (RASK_NO_CHECKS=1 in every analyzer shard, 2026-12-18):
+          # The gate script tests are the `WASM E2E + gate scripts` job's alone (RASK_NO_CHECKS=1 in every analyzer shard, 2026-12-18):
           # an analysis the result cache skips must not take them with it.
 
           # A scoped run starts no unit or analyzer shard the change reaches none of the projects of: each asks
@@ -642,9 +647,12 @@ jobs:
           FAIL_FAST_TOKEN: ${{ github.token }}
         run: scripts/lib/fail_fast.sh check
 
+      # The wasm-tools workload only where a gate builds or evaluates a WebAssembly app that relinks natively (its `wasm`):
+      # the analyzer shards, the scaffolds, the WASM fixtures and the unit shards that reference Rask.Wasm. The rest
+      # skip its 680 MB restore (2026-12-19).
       - uses: ./.github/actions/setup
         with:
-          workloads: wasm-tools
+          workloads: ${{ matrix.gate.wasm && 'wasm-tools' || '' }}
           playwright: ${{ matrix.gate.browser && 'true' || 'false' }}
 
       # BUILD ONCE PER RUN: a unit shard takes the outputs the `build` job compiled for every unit shard of the run (or
@@ -779,7 +787,7 @@ jobs:
           RASK_E2E_SITE: ${{ matrix.gate.site && 'prebuilt' || '' }}
           RASK_UNIT_PART: ${{ matrix.gate.part }}
           # Unit shard 0's projects (Rask.Data.Tests) are unit shard 5's, never an analyzer shard's (2026-12-18): an analysis
-          # the result cache skips must not take their tests with it. The gate script tests are the `gate scripts` job's.
+          # the result cache skips must not take their tests with it. The gate script tests are the `WASM E2E + gate scripts` job's.
           RASK_UNIT_ZERO_HOME: '5'
           RASK_NO_CHECKS: ${{ startsWith(matrix.gate.part || '', 'analyzers-') && '1' || '' }}
           # The unit shards — and the analyzer shard that runs unit shard 0's projects — measure coverage on the
