@@ -36,7 +36,8 @@ internal static class UniqueViolation
 
     /// <summary>Whether <paramref name="index" /> is unique and says something when it is violated.</summary>
     internal static bool Says(IReadOnlyIndex index) =>
-        index.IsUnique && (index.FindAnnotation(Annotation)?.Value is string || index.FindAnnotation(MessageAnnotation)?.Value is string);
+        index.IsUnique &&
+        (index.FindAnnotation(Annotation)?.Value is string || index.FindAnnotation(MessageAnnotation)?.Value is string || UniqueNaming.HasDefault(index));
 
     /// <summary>
     ///     The annotation naming the form fields its violation is shown under, comma-separated: the property, and each

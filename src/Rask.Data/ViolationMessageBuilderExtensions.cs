@@ -5,7 +5,8 @@ namespace Rask.Data;
 
 /// <summary>
 ///     Says what a refusal of the database's means to the person who caused it: the delete of a row that is still
-///     referenced. A value another row holds already is a <c>Unique</c> value's, which says its own.
+///     referenced, and a row a unique index kept as EF Core's own already holds. A value another row holds already is a
+///     <c>Unique</c> value's, which says its own.
 /// </summary>
 /// <remarks>
 ///     <code>
@@ -115,5 +116,81 @@ public static partial class ViolationMessageBuilderExtensions
     {
         OnDelete((ReferenceReferenceBuilder)relationship, deleteBehavior, message);
         return relationship;
+    }
+
+    /// <summary>
+    ///     What a save that breaks this unique index is refused with — an index no <c>Unique</c> value says, kept as EF Core's
+    ///     own: several values of the row, a one-to-one reference.
+    /// </summary>
+    /// <param name="index">The unique index: <c>b.HasIndex(…).IsUnique()</c>.</param>
+    /// <param name="message">
+    ///     The app's own sentence, in the app's language: <c>.Refused(FuelingTexts.AlreadyRecorded)</c>. Shown as written —
+    ///     a sentence that follows the reader's language is the <see cref="Refused(IndexBuilder, Func{string})" /> overload's.
+    /// </param>
+    /// <returns>The same builder.</returns>
+    /// <remarks>
+    ///     <code>
+    /// b.HasIndex(f =&gt; new { f.Number, f.DriverChip, f.Moment }).IsUnique().Refused(FuelingTexts.AlreadyRecorded);
+    ///     </code>
+    ///     <para>
+    ///         The refusal is the one any unique rule makes: an <see cref="UnprocessableContent" /> under each field of the
+    ///         index, the tenant aside, asked as a form's field is left and refused again by the database on the save.
+    ///         Without <c>Refused</c> the index says the catalog's sentence of the fields' display names
+    ///         (<c>[Display(Name = …)]</c>, <c>[DisplayName]</c>): "A vehicle with this plate, name already exists."
+    ///     </para>
+    /// </remarks>
+    /// <exception cref="ArgumentException"><paramref name="message" /> is null, empty or white space.</exception>
+    public static IndexBuilder Refused(this IndexBuilder index, string message)
+    {
+        ArgumentNullException.ThrowIfNull(index);
+        ArgumentException.ThrowIfNullOrWhiteSpace(message);
+
+        index.Metadata.SetAnnotation(UniqueViolation.MessageAnnotation, message);
+        return index;
+    }
+
+    /// <summary>What a save that breaks this unique index is refused with.</summary>
+    /// <typeparam name="TEntity">The entity the index is on.</typeparam>
+    /// <param name="index">The unique index: <c>b.HasIndex(…).IsUnique()</c>.</param>
+    /// <param name="message">The app's own sentence, shown as written.</param>
+    /// <returns>The same builder.</returns>
+    /// <inheritdoc cref="Refused(IndexBuilder, string)" path="/remarks" />
+    /// <exception cref="ArgumentException"><paramref name="message" /> is null, empty or white space.</exception>
+    public static IndexBuilder<TEntity> Refused<TEntity>(this IndexBuilder<TEntity> index, string message)
+    {
+        Refused((IndexBuilder)index, message);
+        return index;
+    }
+
+    /// <summary>
+    ///     What a save that breaks this unique index is refused with, asked each time it is refused — so it is said in the
+    ///     reader's culture: <c>.Refused(() =&gt; Strings.Fuelings.AlreadyRecorded)</c>.
+    /// </summary>
+    /// <param name="index">The unique index: <c>b.HasIndex(…).IsUnique()</c>.</param>
+    /// <param name="message">Reads the sentence, through the app's strings catalog, as the refusal is made.</param>
+    /// <returns>The same builder.</returns>
+    /// <remarks>
+    ///     Kept beside the model rather than in it, as a filter's C# is: a delegate is no value a migration's snapshot can
+    ///     write, so the model — and the migrations made from it — are the same as with no sentence at all.
+    /// </remarks>
+    public static IndexBuilder Refused(this IndexBuilder index, Func<string> message)
+    {
+        ArgumentNullException.ThrowIfNull(index);
+        ArgumentNullException.ThrowIfNull(message);
+
+        UniqueNaming.RememberDefault(index.Metadata, message);
+        return index;
+    }
+
+    /// <summary>What a save that breaks this unique index is refused with, asked each time it is refused.</summary>
+    /// <typeparam name="TEntity">The entity the index is on.</typeparam>
+    /// <param name="index">The unique index: <c>b.HasIndex(…).IsUnique()</c>.</param>
+    /// <param name="message">Reads the sentence, through the app's strings catalog, as the refusal is made.</param>
+    /// <returns>The same builder.</returns>
+    /// <inheritdoc cref="Refused(IndexBuilder, Func{string})" path="/remarks" />
+    public static IndexBuilder<TEntity> Refused<TEntity>(this IndexBuilder<TEntity> index, Func<string> message)
+    {
+        Refused((IndexBuilder)index, message);
+        return index;
     }
 }

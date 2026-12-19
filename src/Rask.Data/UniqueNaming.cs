@@ -31,6 +31,9 @@ internal static class UniqueNaming
     /// <summary>Records that <paramref name="index" /> says <paramref name="sentence" />, asked as each violation is told.</summary>
     internal static void RememberDefault(IReadOnlyIndex index, Func<string> sentence) => Defaults[KeyOf(index)] = sentence;
 
+    /// <summary>Whether a sentence was remembered for <paramref name="index" /> (<c>.Refused(() =&gt; …)</c>).</summary>
+    internal static bool HasDefault(IReadOnlyIndex index) => !Defaults.IsEmpty && Defaults.ContainsKey(KeyOf(index));
+
     /// <summary>
     ///     The sentence of a unique value over <paramref name="member" /> of <paramref name="holder" />: a <c>Name</c>'s
     ///     "A tank with this name already exists.", any other's "A vehicle with this plate already exists." — the names
@@ -94,14 +97,28 @@ internal static class UniqueNaming
     private static Type? Referenced(IReadOnlyEntityType entity, IReadOnlyPropertyBase property) =>
         entity.GetForeignKeys().FirstOrDefault(k => k.Properties.Count == 1 && ReferenceEquals(k.Properties[0], property))?.PrincipalEntityType.ClrType;
 
-    // What a property is called on the form: its [Display] name, a BelongsTo key by its reference's.
+    // What a property is called on the form: its [Display] name, a BelongsTo key by its reference's, a value
+    // object's member by the property holding it, and a key that names neither by the row it refers to — never a raw member
+    // name where the model says a better one.
     private static string DisplayOf(IReadOnlyEntityType entity, IReadOnlyPropertyBase property)
     {
+        if (property.DeclaringType is IReadOnlyComplexType { ComplexProperty: { PropertyInfo: { } holder } complex })
+        {
+            return DisplayNames.Named(holder) ?? DisplayNames.Words(complex.Name);
+        }
+
         var field = BelongsToRelationships.FieldOf(property);
         MemberInfo? member = string.Equals(field, property.Name, StringComparison.Ordinal)
             ? property.PropertyInfo
             : entity.FindNavigation(field)?.PropertyInfo ?? entity.FindProperty(field)?.PropertyInfo;
-        return member is not null ? DisplayNames.Of(member) : DisplayNames.Words(field);
+        if (member is not null && DisplayNames.Named(member) is { } named)
+        {
+            return named;
+        }
+
+        return string.Equals(field, property.Name, StringComparison.Ordinal) && Referenced(entity, property) is { } referenced
+            ? DisplayNames.Of(referenced)
+            : DisplayNames.Words(field);
     }
 
     private static (Type, string) KeyOf(IReadOnlyIndex index) =>

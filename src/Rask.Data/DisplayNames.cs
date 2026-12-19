@@ -24,8 +24,14 @@ internal static class DisplayNames
     }
 
     /// <summary>The name of <paramref name="member" />, as written: "Név", "Tax number".</summary>
-    internal static string Of(MemberInfo member) =>
-        member.GetCustomAttribute<DisplayAttribute>(inherit: true)?.GetName() is { Length: > 0 } label ? label : Words(member.Name);
+    internal static string Of(MemberInfo member) => Named(member) ?? Words(member.Name);
+
+    /// <summary>
+    ///     The name <paramref name="member" />'s <c>[Display(Name = …)]</c> gives it — through its <c>ResourceType</c> when it
+    ///     names one — or null. A member's <c>[DisplayName]</c> is RASK131's, never read.
+    /// </summary>
+    internal static string? Named(MemberInfo member) =>
+        member.GetCustomAttribute<DisplayAttribute>(inherit: true)?.GetName() is { Length: > 0 } label ? label : null;
 
     /// <summary>VehicleCategory → "Vehicle category": a word at every capital that starts one.</summary>
     internal static string Words(string name)

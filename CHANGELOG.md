@@ -366,6 +366,15 @@ them until tagged releases begin.
 - **Rask.Ui's editor engine follows upstream: the tree re-resolved.** `ui-editor.js` grows by 235 bytes (455329 -> 455564), within the 2048 bytes the owner lets it grow unattended (`maxGrowthBytes`, `scripts/upstream/followers.json`).
 
 ### Added
+- **`.Refused(message)` gives a unique index kept as EF Core's own the app's own refusal** (Rask.Data; owner,
+  2026-12-19). A composite or one-to-one unique index no `Unique<…>` value says is refused under its fields with the
+  catalog's sentence of their display names, which over many columns says too much (TA: a fueling kept once over twelve
+  columns). `b.HasIndex(…).IsUnique().Refused(FuelingTexts.AlreadyRecorded)` says the app's sentence instead, as
+  written — the same annotation the removed `IsUnique(message)` wrote, so an app's migration snapshot does not change —
+  and `.Refused(() => Strings.…)` reads it as each refusal is made, in the reader's culture, kept beside the model. The
+  index is then asked as a form's field is left, as a unique value is. Without a message, a key whose member has no
+  `[Display]` name is named by the row it refers to ("jármű"), no longer by its member's name ("roadster id").
+  [docs/data.md](docs/data.md#unique-values).
 - **`b.DropUniqueKey(name, table, schema?)` in a migration drops a unique key whichever form the database holds it in**
   (Rask.Data, Rask.SqlServer, Rask.Postgres, Rask.SQLite.EntityFrameworkCore). A database made before a model moved its
   unique keys to indexes holds them as `UNIQUE` constraints, one made since as indexes (TA, 2026-12-18:

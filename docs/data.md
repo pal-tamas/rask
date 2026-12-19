@@ -1288,10 +1288,23 @@ other says `ValidationValueTaken` ("A vehicle with this plate already exists.").
 this — `Save()`, `Create`, `Update`, plain `SaveChangesAsync`, and an `ExecuteUpdateAsync` that writes a duplicate,
 whose rows are no form's, so its failure is the root's.
 
-**An index a property cannot say** — over several columns, or a computed key — is EF Core's own
-`HasIndex(…).IsUnique()` in `Configure`. It keeps working, and a collision on it is refused with the neutral
-`ValidationTaken` ("This is already taken."). On an aggregate, [RASK325](diagnostics.md#rask325) suggests saying
-`Unique<…>` on the value object instead (a plain `string` or `int` property first needs a value object), with a quick-fix for an index over one property (and `TenantId`).
+**An index a property cannot say** — several values of the row, a one-to-one reference, a computed key — is EF Core's
+own `HasIndex(…).IsUnique()` in `Configure`. A collision on it is refused the same way, under each of its fields (the
+tenant aside), with the sentence their `[Display]` names make — a key that names nothing itself by the row it refers to,
+never by its member's name: "A vehicle with this plate, name already exists." (`ValidationValueTaken`), a one-to-one
+reference "The lorry already belongs to another trailer." (`ValidationTakenByAnother`). Where that sentence would say too
+much — a record kept once over twelve columns — the index says the app's own with `.Refused(…)`:
+
+```csharp
+public static void Configure(EntityTypeBuilder<Fueling> b) =>
+    b.HasIndex(f => new { f.Number, f.DriverChip, f.Moment, f.Quantity }).IsUnique().Refused(FuelingTexts.AlreadyRecorded);
+```
+
+A string is shown as written — the app's sentence in the app's language; `.Refused(() => Strings.Fuelings.AlreadyRecorded)`
+reads it as each refusal is made, so it follows the reader's culture, and is kept beside the model, out of the migration
+snapshot. On an aggregate, [RASK325](diagnostics.md#rask325) flags an index a `Unique<…>` value could say instead (a
+plain `string` or `int` property first needs a value object), with a quick-fix for an index over one property (and
+`TenantId`).
 
 A collision is ONE failure (`Failures`, the shape a form reads) whose source is the index's name; `Errors`, the shape
 that crosses the wire, carries it under the field:
