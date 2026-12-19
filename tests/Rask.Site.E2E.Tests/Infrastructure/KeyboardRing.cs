@@ -17,7 +17,10 @@ public static class KeyboardRing
     // Runs in the page at each stop: where focus is, and what is wrong with its ring (null when nothing is).
     private const string Read = """
         async (scope) => {
-          // What the Tab started fading in (a switch's track eases every colour) is read once it has arrived.
+          // What the Tab started fading in (a switch's track eases every colour) is read once it has arrived: each
+          // transition is finished, jumping it to the end value it was easing to, rather than waited out (about 150 ms a
+          // stop, over a thousand stops a walk).
+          for (const a of document.getAnimations()) if (a instanceof CSSTransition) { try { a.finish(); } catch { } }
           await Promise.all(document.getAnimations().filter(a => a instanceof CSSTransition).map(a => a.finished.catch(() => null)));
           const active = document.activeElement;
           const region = document.querySelector(scope);
