@@ -70,10 +70,12 @@ tests/Rask.Wasm.E2E.Tests/Rask.Wasm.E2E.Tests.csproj"
     with="$with scripts/run-wasm-e2e-local.sh scripts/lib/build-failure.sh scripts/lib/e2e-admission.sh scripts/lib/e2e-concurrency.sh scripts/lib/machine-lane.sh scripts/lib/playwright.sh"
     ;;
   bench)
-    # The two benchmark apps; the bundle-size gate's own Release rebuild of Rask.Server and Rask.Wasm comes after the
-    # pack, over what it restored (run-benchmarks-local.sh).
+    # The two benchmark apps, and Rask.Server and Rask.Wasm, whose Release client bundles the bundle-size gate measures
+    # (run-benchmarks-local.sh builds them before it shares the build): their inputs are the key's too.
     projects="tests/Rask.Benchmarks/Rask.Benchmarks.csproj
-tests/Rask.Benchmarks.VsBlazor/Rask.Benchmarks.VsBlazor.csproj"
+tests/Rask.Benchmarks.VsBlazor/Rask.Benchmarks.VsBlazor.csproj
+src/Rask.Server/Rask.Server.csproj
+src/Rask.Wasm/Rask.Wasm.csproj"
     flavour="bench"
     with="$with scripts/run-benchmarks-local.sh"
     ;;
