@@ -38,17 +38,12 @@ internal static class DataHostSeams
         // its own on a server, so the host hands it Rask's.
         HeldRowReference.Sentence = static () =>
             Rask.Core.Globalization.RaskStrings.Get(Rask.Core.Globalization.RaskString.ValidationNotFound, HeldRowReference.Message);
-        MissingSentence.Say = static name =>
-            Rask.Core.Globalization.RaskStrings.InAppLanguage(Rask.Core.Globalization.RaskString.ValidationNoSuch, MissingSentence.Message, name);
-        MissingSentence.SayKey = static (name, key) =>
-            Rask.Core.Globalization.RaskStrings.InAppLanguage(Rask.Core.Globalization.RaskString.NoSuchKey, MissingSentence.KeyMessage, name, key);
         StaleWrite.Sentence = static () =>
             Rask.Core.Globalization.RaskStrings.Get(Rask.Core.Globalization.RaskString.ValidationChangedSince, StaleWrite.Message);
         StaleWrite.GoneSentence = static () =>
             Rask.Core.Globalization.RaskStrings.Get(Rask.Core.Globalization.RaskString.ValidationDeletedSince, StaleWrite.GoneMessage);
         UniqueNaming.Sentence = static () =>
             Rask.Core.Globalization.RaskStrings.Get(Rask.Core.Globalization.RaskString.ValidationTaken, UniqueNaming.Message);
-        SayModelSentences();
 
         // A live session's reads have to see the tenant of the user that session belongs to, and a read
         // is a static call that runs outside any DI scope. This makes the session's own scope ambient
@@ -96,23 +91,4 @@ internal static class DataHostSeams
                 await next(context).ConfigureAwait(false);
             }
         });
-
-    // The sentences Rask.Data makes of the model's names (a refused delete, a name taken), in the reader's language.
-    private static void SayModelSentences()
-    {
-        ModelSentences.NameTaken = static type =>
-            Rask.Core.Globalization.RaskStrings.InAppLanguage(Rask.Core.Globalization.RaskString.ValidationNameTaken, ModelSentences.NameTakenMessage, type);
-        ModelSentences.ValueTaken = static (member, type) =>
-            Rask.Core.Globalization.RaskStrings.InAppLanguage(Rask.Core.Globalization.RaskString.ValidationValueTaken, ModelSentences.ValueTakenMessage, member, type);
-        ModelSentences.TakenByAnother = static (referenced, holder) =>
-            Rask.Core.Globalization.RaskStrings.InAppLanguage(Rask.Core.Globalization.RaskString.ValidationTakenByAnother, ModelSentences.TakenByAnotherMessage, referenced, holder);
-        ModelSentences.InUseBy = static (deleted, referencing) =>
-            Rask.Core.Globalization.RaskStrings.InAppLanguage(Rask.Core.Globalization.RaskString.ValidationInUseBy, ModelSentences.InUseByMessage, deleted, referencing);
-        ModelSentences.InUse = static () =>
-            Rask.Core.Globalization.RaskStrings.InAppLanguage(Rask.Core.Globalization.RaskString.ValidationInUse, ModelSentences.InUseMessage);
-        ModelSentences.Overlaps = static () =>
-            Rask.Core.Globalization.RaskStrings.InAppLanguage(Rask.Core.Globalization.RaskString.ValidationOverlaps, ModelSentences.OverlapsMessage);
-        ModelSentences.OverlapsWith = static (row, period) =>
-            Rask.Core.Globalization.RaskStrings.InAppLanguage(Rask.Core.Globalization.RaskString.ValidationOverlapsWith, ModelSentences.OverlapsWithMessage, row, period);
-    }
 }

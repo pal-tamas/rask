@@ -783,3 +783,7 @@ Rask.Data.TenantLeakBlocked.Table.get -> string?
 Rask.Data.TenantLeakBlocked.TenantLeakBlocked() -> void
 Rask.Data.TenantLeakBlocked.TenantLeakBlocked(string! message) -> void
 Rask.Data.TenantLeakBlocked.TenantLeakBlocked(string! message, System.Exception? innerException) -> void
+static Rask.Data.ViolationMessageBuilderExtensions.Refused(this Microsoft.EntityFrameworkCore.Metadata.Builders.IndexBuilder! index, string! message) -> Microsoft.EntityFrameworkCore.Metadata.Builders.IndexBuilder!
+static Rask.Data.ViolationMessageBuilderExtensions.Refused(this Microsoft.EntityFrameworkCore.Metadata.Builders.IndexBuilder! index, System.Func<string!>! message) -> Microsoft.EntityFrameworkCore.Metadata.Builders.IndexBuilder!
+static Rask.Data.ViolationMessageBuilderExtensions.Refused<TEntity>(this Microsoft.EntityFrameworkCore.Metadata.Builders.IndexBuilder<TEntity>! index, string! message) -> Microsoft.EntityFrameworkCore.Metadata.Builders.IndexBuilder<TEntity>!
+static Rask.Data.ViolationMessageBuilderExtensions.Refused<TEntity>(this Microsoft.EntityFrameworkCore.Metadata.Builders.IndexBuilder<TEntity>! index, System.Func<string!>! message) -> Microsoft.EntityFrameworkCore.Metadata.Builders.IndexBuilder<TEntity>!

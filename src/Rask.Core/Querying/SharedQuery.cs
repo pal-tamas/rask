@@ -79,4 +79,30 @@ internal sealed class SharedQuery(Type[] reads)
             }
         }
     }
+
+    /// <summary>
+    ///     <paramref name="e" /> was published at <paramref name="at" />: each result a query holding it hears the event
+    ///     for is out of date.
+    /// </summary>
+    /// <remarks>
+    ///     The holders are asked outside every lock: a query takes its own lock, then this one, as it holds a result.
+    /// </remarks>
+    internal void Published(object e, DateTimeOffset at)
+    {
+        SharedResult[] results;
+        lock (_gate)
+        {
+            if (_results.Count == 0)
+            {
+                return;
+            }
+
+            results = [.. _results.Values];
+        }
+
+        foreach (var result in results.Where(result => result.HeardBy(e)))
+        {
+            result.Outdate(at);
+        }
+    }
 }

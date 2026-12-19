@@ -109,7 +109,15 @@ public partial class Component
             hearing = [.. queries.All.Where(query => query.Hears(e))];
         }
 
-        return hearing.Length == 0 ? Task.CompletedTask : Task.WhenAll(hearing.Select(static query => query.Reload()));
+        if (hearing.Length == 0)
+        {
+            return Task.CompletedTask;
+        }
+
+        // Not a reload: a result the tenant's sessions share was outdated as the event was published (SharedQueries), so
+        // the sessions hearing it read it once between them, and a query that read since reads nothing more.
+        var at = Clock.Now;
+        return Task.WhenAll(hearing.Select(query => query.Heard(at)));
     }
 
     private T? Site<T>(string member, int line)

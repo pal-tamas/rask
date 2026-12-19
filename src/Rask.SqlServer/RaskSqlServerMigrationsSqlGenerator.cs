@@ -1,3 +1,5 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.EntityFrameworkCore.Migrations.Operations;
@@ -45,6 +47,45 @@ internal sealed class RaskSqlServerMigrationsSqlGenerator(
         ArgumentNullException.ThrowIfNull(operation);
         operation.Collation ??= textOrder.Collation;
         base.Generate(operation, model, builder);
+    }
+
+    /// <summary>
+    ///     A column whose default alone changes keeps its definition: only its default constraint is dropped and, when it has
+    ///     a new default, added again — never an <c>ALTER COLUMN</c>, which SQL Server refuses for a column a filtered index
+    ///     or a computed column reads (TA, 2026-12-19: <c>Transaction.state</c> under <c>Transaction_moved_tank_idx</c>).
+    /// </summary>
+    /// <remarks>
+    ///     EF Core counts the old default constraint's name (<c>Relational:DefaultConstraintName</c>) among the column's
+    ///     annotations, so dropping a named default reads to it as a change of the column, and it writes the whole
+    ///     definition again. Any other change — the type, nullability, collation, a computed column, the comment, identity —
+    ///     is EF Core's, as before.
+    /// </remarks>
+    protected override void Generate(AlterColumnOperation operation, IModel? model, MigrationCommandListBuilder builder)
+    {
+        ArgumentNullException.ThrowIfNull(operation);
+        ArgumentNullException.ThrowIfNull(builder);
+        if (!DefaultOnly(operation, model))
+        {
+            base.Generate(operation, model, builder);
+            return;
+        }
+
+        var sql = Dependencies.SqlGenerationHelper;
+        DropDefaultConstraint(
+            operation.Schema, operation.Table, operation.Name, operation.OldColumn[RelationalAnnotationNames.DefaultConstraintName] as string, builder);
+        if (operation.DefaultValue is not null || operation.DefaultValueSql is not null)
+        {
+            builder.Append("ALTER TABLE ").Append(sql.DelimitIdentifier(operation.Table, operation.Schema)).Append(" ADD");
+            DefaultValue(
+                operation.DefaultValue,
+                operation.DefaultValueSql,
+                operation.ColumnType,
+                operation[RelationalAnnotationNames.DefaultConstraintName] as string,
+                builder);
+            builder.Append(" FOR ").Append(sql.DelimitIdentifier(operation.Name)).AppendLine(sql.StatementTerminator);
+        }
+
+        builder.EndCommand();
     }
 
     /// <summary>
@@ -143,6 +184,56 @@ internal sealed class RaskSqlServerMigrationsSqlGenerator(
             EndStatement(builder);
         }
     }
+
+    // Whether the operation changes the column's default and nothing else of it: its definition, comment and every other
+    // annotation as they were, the old default's constraint name aside. A memory-optimized table is left to EF Core, which
+    // runs its ALTER outside a transaction.
+    private bool DefaultOnly(AlterColumnOperation operation, IModel? model)
+    {
+        var old = operation.OldColumn;
+        if (Equals(operation.DefaultValue, old.DefaultValue) &&
+            string.Equals(operation.DefaultValueSql, old.DefaultValueSql, StringComparison.Ordinal) &&
+            string.Equals(
+                operation[RelationalAnnotationNames.DefaultConstraintName] as string,
+                old[RelationalAnnotationNames.DefaultConstraintName] as string,
+                StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        var type = operation.ColumnType ?? GetColumnType(operation.Schema, operation.Table, operation.Name, operation, model);
+        var oldType = old.ColumnType ?? GetColumnType(operation.Schema, operation.Table, operation.Name, old, model);
+        return type is not null &&
+               string.Equals(type, oldType, StringComparison.Ordinal) &&
+               operation.ClrType == old.ClrType &&
+               operation.IsUnicode == old.IsUnicode &&
+               operation.IsFixedLength == old.IsFixedLength &&
+               operation.MaxLength == old.MaxLength &&
+               operation.Precision == old.Precision &&
+               operation.Scale == old.Scale &&
+               operation.IsRowVersion == old.IsRowVersion &&
+               operation.IsNullable == old.IsNullable &&
+               string.Equals(operation.Collation, old.Collation, StringComparison.Ordinal) &&
+               string.Equals(operation.ComputedColumnSql, old.ComputedColumnSql, StringComparison.Ordinal) &&
+               operation.IsStored == old.IsStored &&
+               string.Equals(operation.Comment, old.Comment, StringComparison.Ordinal) &&
+               SameAnnotations(operation, old) &&
+               !MemoryOptimized(operation, model);
+    }
+
+    // The column's annotations, but the default's constraint name, alike in name and value.
+    private static bool SameAnnotations(IAnnotatable column, IAnnotatable old)
+    {
+        var before = old.GetAnnotations()
+            .Where(static a => !string.Equals(a.Name, RelationalAnnotationNames.DefaultConstraintName, StringComparison.Ordinal))
+            .ToDictionary(static a => a.Name, static a => a.Value, StringComparer.Ordinal);
+        var after = column.GetAnnotations().Where(static a => !string.Equals(a.Name, RelationalAnnotationNames.DefaultConstraintName, StringComparison.Ordinal)).ToList();
+        return after.Count == before.Count && after.TrueForAll(a => before.TryGetValue(a.Name, out var value) && Equals(a.Value, value));
+    }
+
+    private static bool MemoryOptimized(AlterColumnOperation operation, IModel? model) =>
+        model?.GetRelationalModel().FindTable(operation.Table, operation.Schema)?.EntityTypeMappings
+            .Any(static m => m.TypeBase is IEntityType entity && entity.IsMemoryOptimized()) == true;
 
     private string Text(string value) => Dependencies.TypeMappingSource.GetMapping(typeof(string)).GenerateSqlLiteral(value);
 

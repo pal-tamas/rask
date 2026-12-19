@@ -20,8 +20,8 @@ namespace Rask.Data;
 ///         sentence with its first letter lowered, unless it opens with an abbreviation (<c>VIN</c>).
 ///     </para>
 ///     <para>
-///         The sentence is the strings catalog's <c>ValidationNoSuch</c>, which the host puts here (Rask.Data's server
-///         build does not reference Rask.Core), so a reader is told it in their language; the English without a host.
+///         The sentence is the strings catalog's <c>ValidationNoSuch</c>, read in the app's language wherever the reference
+///         is refused — in a host, a job, or an app's tests with no host — as <see cref="ModelSentences" /> are.
 ///     </para>
 /// </remarks>
 internal static class MissingSentence
@@ -29,21 +29,18 @@ internal static class MissingSentence
     /// <summary>The strings catalog's English, its <c>{0}</c> the name.</summary>
     internal const string Message = "No such {0}.";
 
-    private static readonly CompositeFormat English = CompositeFormat.Parse(Message);
-
     /// <summary>The strings catalog's English for a key no row has, its <c>{0}</c> the name and <c>{1}</c> the key.</summary>
     internal const string KeyMessage = "No such {0}: {1}.";
 
     private const string ReadSuffix = "Read";
 
-    private static readonly CompositeFormat EnglishKey = CompositeFormat.Parse(KeyMessage);
+    /// <summary>The sentence for a name, in the app's language: "Nincs ilyen jármű." in a Hungarian app, the English otherwise.</summary>
+    internal static Func<string, string> Say { get; } =
+        static name => Rask.Core.Globalization.RaskStrings.InAppLanguage(Rask.Core.Globalization.RaskString.ValidationNoSuch, Message, name);
 
-    /// <summary>The sentence for a name, in the reader's language: set by the host, the English without one.</summary>
-    internal static Func<string, string> Say { get; set; } = static name => string.Format(CultureInfo.InvariantCulture, English, name);
-
-    /// <summary>The sentence for a name and a key no row has, in the reader's language: set by the host, the English without one.</summary>
-    internal static Func<string, object, string> SayKey { get; set; } =
-        static (name, key) => string.Format(CultureInfo.InvariantCulture, EnglishKey, name, key);
+    /// <summary>The sentence for a name and a key no row has, in the app's language.</summary>
+    internal static Func<string, object, string> SayKey { get; } =
+        static (name, key) => Rask.Core.Globalization.RaskStrings.InAppLanguage(Rask.Core.Globalization.RaskString.NoSuchKey, KeyMessage, name, key);
 
     /// <summary>
     ///     What <c>Find(id)</c> throws for an id no row of <paramref name="aggregate" /> has, and <c>First()</c> for a

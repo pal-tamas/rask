@@ -190,6 +190,19 @@ public sealed class Query<T> : IQueryState, ILiveQuery
         }
     }
 
+    Task ILiveQuery.Heard(DateTimeOffset at)
+    {
+        var cell = Advance();
+        if (_gone || !cell.Outdate(0, at))
+        {
+            return Task.CompletedTask;
+        }
+
+        var reading = Fetch(cell);
+        _readers.RenderAll();
+        return reading;
+    }
+
     void ILiveQuery.Forget()
     {
         _cell.Forget();

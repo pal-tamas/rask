@@ -59,7 +59,20 @@ internal sealed class SharedResult
         }
     }
 
-    /// <summary>A save it reads committed at <paramref name="at" />: a result read before it, and a read begun before it, are out of date.</summary>
+    /// <summary>Whether a query that holds it reads again on <paramref name="e" /> (<c>.On&lt;E&gt;()</c>).</summary>
+    internal bool HeardBy(object e)
+    {
+        object[] holders;
+        lock (_gate)
+        {
+            holders = [.. _holders.Select(static held => held.TryGetTarget(out var target) ? target : null).OfType<object>()];
+        }
+
+        // Asked outside the lock: a query takes its own lock to answer.
+        return holders.Any(holder => holder is ILiveQuery query && query.Hears(e));
+    }
+
+    /// <summary>A save it reads, or an event a holder reads again on, at <paramref name="at" />: a result read before it, and a read begun before it, are out of date.</summary>
     internal void Outdate(DateTimeOffset at)
     {
         lock (_gate)

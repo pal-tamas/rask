@@ -4,7 +4,8 @@ namespace Rask.Core.Querying;
 
 /// <summary>
 ///     The call sites whose results a tenant's sessions share, and the tenant a read belongs to: a save outdates the
-///     shared results that read what it wrote, before the queries holding them read again.
+///     shared results that read what it wrote, and an event the shared results a query names it for
+///     (<c>.On&lt;E&gt;()</c>), before the queries holding them read again.
 /// </summary>
 internal static class SharedQueries
 {
@@ -46,6 +47,19 @@ internal static class SharedQueries
         foreach (var query in Volatile.Read(ref _all).Where(query => query.Reads.Any(types.Contains)))
         {
             query.Outdate(at);
+        }
+    }
+
+    /// <summary>
+    ///     <paramref name="e" /> was published at <paramref name="at" />: the shared results a query holding them reads again
+    ///     on (<c>.On&lt;E&gt;()</c>) are out of date — for every session sharing them, and for a page that opens before its
+    ///     own session is handed the event.
+    /// </summary>
+    internal static void Published(object e, DateTimeOffset at)
+    {
+        foreach (var query in Volatile.Read(ref _all))
+        {
+            query.Published(e, at);
         }
     }
 }

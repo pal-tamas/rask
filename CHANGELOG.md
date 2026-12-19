@@ -366,6 +366,15 @@ them until tagged releases begin.
 - **Rask.Ui's editor engine follows upstream: the tree re-resolved.** `ui-editor.js` grows by 235 bytes (455329 -> 455564), within the 2048 bytes the owner lets it grow unattended (`maxGrowthBytes`, `scripts/upstream/followers.json`).
 
 ### Added
+- **`.Refused(message)` gives a unique index kept as EF Core's own the app's own refusal** (Rask.Data; owner,
+  2026-12-19). A composite or one-to-one unique index no `Unique<…>` value says is refused under its fields with the
+  catalog's sentence of their display names, which over many columns says too much (TA: a fueling kept once over twelve
+  columns). `b.HasIndex(…).IsUnique().Refused(FuelingTexts.AlreadyRecorded)` says the app's sentence instead, as
+  written — the same annotation the removed `IsUnique(message)` wrote, so an app's migration snapshot does not change —
+  and `.Refused(() => Strings.…)` reads it as each refusal is made, in the reader's culture, kept beside the model. The
+  index is then asked as a form's field is left, as a unique value is. Without a message, a key whose member has no
+  `[Display]` name is named by the row it refers to ("jármű"), no longer by its member's name ("roadster id").
+  [docs/data.md](docs/data.md#unique-values).
 - **`b.DropUniqueKey(name, table, schema?)` in a migration drops a unique key whichever form the database holds it in**
   (Rask.Data, Rask.SqlServer, Rask.Postgres, Rask.SQLite.EntityFrameworkCore). A database made before a model moved its
   unique keys to indexes holds them as `UNIQUE` constraints, one made since as indexes (TA, 2026-12-18:
@@ -682,6 +691,27 @@ them until tagged releases begin.
   `ConfirmLeaveLeave` read "Elveti a módosításokat?", "Mégse" and "Elvetés" now.
 
 ### Fixed
+- **A migration that changes only a column's default leaves the column alone on SQL Server** (Rask.SqlServer). EF Core
+  counts the old default constraint's name among the column's annotations, so dropping a named default
+  (`.OldAnnotation("Relational:DefaultConstraintName", …)`) wrote a full `ALTER TABLE … ALTER COLUMN`, which SQL Server
+  refuses for a column a filtered index reads (TA, 2026-12-19: `Transaction.state` under `Transaction_moved_tank_idx`).
+  When only the default changes, the default constraint alone is dropped and, when there is a new default, added
+  again. Any other change of the column is EF Core's, as before. PostgreSQL and SQLite run the same migration with the
+  filtered index in place, which the provider suites now prove on all three.
+- **An event outdates the result a tenant's sessions share for a query that reads again on it** (Rask.Core). A
+  `Query(…).On<SomeEvent>()` whose read depends on the tenant alone is shared by the tenant's sessions, and only a
+  save marked that shared result stale: a page opening in another session of the partner after the event was handed
+  the result read before it (TA, 2026-12-19: the notification bell, `PumpNotices` on `PumpBoardChanged`, showed an old
+  pump state). Publishing the event now outdates the shared results whose queries name it, for every session at once
+  — after the commit, inside a transaction — and the sessions handed the event read it once between them rather than
+  each forcing a read of its own.
+- **The sentences made of the model's names follow the app's culture with no host too** (Rask.Data). "Name taken",
+  "value taken", "taken by another", "in use", "overlaps" and "no such" were switched to the strings catalog only by a
+  running host (Rask.Server's data seams, or the WebAssembly host), so an app's tests that register
+  `AddRaskCulture(c => c.SupportedCultures.Add("hu"))` and start no host read "A … with this … already exists." (TA,
+  2026-12-19). Rask.Data now reads them through the catalog itself, in the app's language, wherever the refusal is
+  made: a host, a job or an outbox handler, a test with no host. Hungarian when the app's culture is hu, the default
+  text otherwise.
 - **A unique index kept as EF Core's own is refused under its fields, not as the provider's error** (Rask.Data). After
   RASK325 leaves an index no unique value says — several values of the row, a one-to-one reference — a save that broke it
   surfaced as a raw `DbUpdateException` (TA, 2026-12-18). It is now the usual field-level refusal: under each of its
