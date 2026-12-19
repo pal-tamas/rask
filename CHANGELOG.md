@@ -682,6 +682,13 @@ them until tagged releases begin.
   `ConfirmLeaveLeave` read "Elveti a módosításokat?", "Mégse" and "Elvetés" now.
 
 ### Fixed
+- **The sentences made of the model's names follow the app's culture with no host too** (Rask.Data). "Name taken",
+  "value taken", "taken by another", "in use", "overlaps" and "no such" were switched to the strings catalog only by a
+  running host (Rask.Server's data seams, or the WebAssembly host), so an app's tests that register
+  `AddRaskCulture(c => c.SupportedCultures.Add("hu"))` and start no host read "A … with this … already exists." (TA,
+  2026-12-19). Rask.Data now reads them through the catalog itself, in the app's language, wherever the refusal is
+  made: a host, a job or an outbox handler, a test with no host. Hungarian when the app's culture is hu, the default
+  text otherwise.
 - **A unique index kept as EF Core's own is refused under its fields, not as the provider's error** (Rask.Data). After
   RASK325 leaves an index no unique value says — several values of the row, a one-to-one reference — a save that broke it
   surfaced as a raw `DbUpdateException` (TA, 2026-12-18). It is now the usual field-level refusal: under each of its
