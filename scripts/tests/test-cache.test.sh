@@ -426,6 +426,17 @@ cp "$ub/tests/A.Tests/bin/Release/net11.0/A.Tests.dll" "$tmp/tamper/tests/A.Test
 ( cd "$tmp/tamper" && tar -c -f - .rask-build tests src | zstd -q -o "$tmp/pack/extra.tar.zst" )
 fails "a pack with a file its manifest does not list is refused" sh -c "printf '%s\n' $A | python3 '$lib/unit_build.py' restore '$shard_ub' coverage=1 '$tmp/pack/extra.tar.zst'"
 fails "no pack at all: the shard builds" sh -c "printf '%s\n' $A | python3 '$lib/unit_build.py' restore '$shard_ub' coverage=1 '$tmp/pack/none.tar.zst'"
+# A Debug build (the devtools family's) is a build too: its pack is taken, not refused for want of a Release dll.
+ubd="$tmp/ub-debug"
+rm -rf "$ubd" && cp -R "$ub" "$ubd" && g "$ubd" clean -qfdX
+mkdir -p "$ubd/tests/A.Tests/bin/Debug/net11.0" "$ubd/tests/A.Tests/obj"
+echo "debug dll" >"$ubd/tests/A.Tests/bin/Debug/net11.0/A.Tests.dll"
+echo "assets" >"$ubd/tests/A.Tests/obj/project.assets.json"
+dkey="$(printf '%s\n' $A | python3 "$lib/unit_build.py" key "$ubd" debug)"
+holds "a Debug build packs" sh -c "printf '%s\n' $A | python3 '$lib/unit_build.py' pack '$ubd' debug '$tmp/pack/debug.tar.zst' '$dkey'"
+g "$ubd" clean -qfdX
+holds "...and a gate on the same checkout takes it" sh -c "printf '%s\n' $A | python3 '$lib/unit_build.py' restore '$ubd' debug '$tmp/pack/debug.tar.zst'"
+check "...with its Debug outputs" "debug dll" "$(cat "$ubd/tests/A.Tests/bin/Debug/net11.0/A.Tests.dll" 2>/dev/null)"
 # A build key is a COMPILE's inputs (owner, 2026-12-18): no workflow, hook or gate script but the scripts that build.
 mkdir -p "$ub/.github/workflows" "$ub/scripts/lib" "$ub/.githooks"
 echo "on: push" >"$ub/.github/workflows/ci.yml"

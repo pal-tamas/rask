@@ -160,7 +160,9 @@ def restore(root: Path, flavour: str, projects: list[str], pack_file: Path) -> i
                 return doubt(f"{path} is not the file the build wrote")
         for project in projects:
             stem = Path(project).stem
-            if not list((stage / Path(project).parent / "bin" / "Release").glob(f"*/{stem}.dll")):
+            # In any configuration: the devtools family builds Debug (run-devtools-e2e-local.sh), and checking Release
+            # alone threw away every devtools pack as "no dll" (ci run 50472207884: 211 s of rebuilding).
+            if not list((stage / Path(project).parent / "bin").glob(f"*/*/{stem}.dll")):
                 return doubt(f"{project} has no {stem}.dll in it")
         # Verified: into the checkout, over nothing (a fresh checkout holds no ignored file).
         shutil.rmtree(meta)
