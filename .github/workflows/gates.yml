@@ -1009,11 +1009,14 @@ jobs:
   # It runs whenever a suite measured coverage in this run, or the cache restored a skipped suite's: a skipped
   # suite counts with the figures of the run that passed it. Skipped itself only when the whole tree already passed
   # it (plan_cache.sh), and then it says so in the plan.
+  #
+  # It waits for the unit shards alone (2026-12-19, CI under five minutes): they are the only gates that measure
+  # coverage, since the analyzer shards run no tests (RASK_UNIT_ZERO_HOME), so it merges while the longer gates still run
+  # instead of adding its own runner and half a minute after the last of them.
   coverage:
-    needs: [plan, gate, unit-gate]
+    needs: [plan, unit-gate]
     if: >-
-      ${{ !cancelled() && (needs.gate.result == 'success' || needs.gate.result == 'skipped')
-          && (needs.unit-gate.result == 'success' || needs.unit-gate.result == 'skipped')
+      ${{ !cancelled() && (needs.unit-gate.result == 'success' || needs.unit-gate.result == 'skipped')
           && needs.plan.outputs.coverage == 'true' && (contains(needs.plan.outputs.unit_gates, '"part":"unit-')
           || contains(needs.plan.outputs.gates, '"part":"analyzers-') || needs.plan.outputs.cached_coverage == 'true') }}
     runs-on: ubuntu-26.04
