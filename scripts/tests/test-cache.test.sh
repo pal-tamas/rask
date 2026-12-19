@@ -353,21 +353,13 @@ rm -rf "$repo/artifacts/coverage-cached"
 ( cd "$tmp/cov" && rm -f "$tmp/testcov.zip" && zip -q "$tmp/testcov.zip" ./*.json )
 reply_file "repos/o/r/actions/artifacts/31/zip" "$tmp/testcov.zip"
 
-# main, a different tree: a suite whose inputs the change reaches runs; the others are skipped.
-echo "// a change" >>"$repo/$first"
+# main, a different tree: a suite whose inputs the change reaches runs; the others are skipped. A source file of the
+# suite's own, not its .csproj: a suite that reads every project file (Rask.Cli.Tests, RaskTestReads) is reached by that.
+echo "// a change" >>"$repo/$(cd "$repo" && git ls-files "$(dirname "$first")/*.cs" | head -1)"
 g "$repo" commit -qam "touch one test project"
 out="$(plan skip)"
-# ...and every suite of the shard that reads the repository beyond its declared inputs, whose key is the whole tree.
-readers="$(cd "$repo" && printf '%s\n' "$shard2" | python3 -c '
-import sys
-from pathlib import Path
-sys.path.insert(0, "scripts/lib")
-import test_cache
-inputs = test_cache.Inputs(Path("."))
-print("\n".join(p for p in sys.stdin.read().split() if inputs.reads_repo_undeclared(p)))')"
-changed="$(printf '%s\n' "$first" $readers | grep . | LC_ALL=C sort -u | tr '\n' ' ' | sed 's/ $//')"
-check "main with a different tree runs the suite whose inputs changed" "$(wc -w <<<"$changed" | tr -d ' ')" "$(out_of build | wc -w | tr -d ' ')"
-check "...that one (and the shard's whole-tree readers)" "$changed" "$(out_of build)"
+check "main with a different tree runs the suite whose inputs changed" "1" "$(out_of build | wc -w | tr -d ' ')"
+check "...that one" "$first" "$(out_of build)"
 check "...and the benchmarks, a whole-tree gate" "benchmarks" "$(out_of gates | jq -r '.[0].name // empty')"
 g "$repo" reset -q --hard HEAD~1
 rm -rf "$repo/artifacts/coverage-cached"
