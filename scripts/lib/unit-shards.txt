@@ -37,7 +37,6 @@ Rask.Outbox.Tests 2
 Rask.SQLite.EntityFrameworkCore.Tests 2
 Rask.Testing.LocalTime.Tests 2
 Rask.Testing.CodedApp.Tests 2
-Rask.Batteries.Generators.Tests 2
 Rask.Auth.IntKey.Tests 2
 Rask.Auth.LongKey.Tests 2
 Rask.Auth.TypedId.Tests 2
@@ -46,7 +45,6 @@ Rask.Auth.SignInName.Tests 2
 Rask.Server.Tests 3
 Rask.Auth.Tests 3
 Rask.Server.HotReload.Tests 3
-Rask.Cli.Tests 3
 Rask.Batteries.Tests 3
 Rask.SqlServer.Tests 3
 # Re-dealt on 2026-12-11 (owner, -6): unit 1 was the slowest shard on train 23 (ci run 48759523174: 445 s against
@@ -71,6 +69,8 @@ Rask.DevTools.Tests 4
 # beside Rask.Site.Tests 152 and Rask.Ui.Tests 99 on four cores. Rask.Site.Tests goes to unit 2 (123 s of tests) and
 # Rask.Ui.Tests to unit 1 (139 s), and unit 5 is Rask.Data.Tests (shard 0's project, RASK_UNIT_ZERO_HOME=5) with the small
 # Rask.Testing.Database.Tests (23 s) from unit 4.
+# Then (ci run 50475001067, warm) units 2 and 3 ran 220 and 230 s of tests against units 4 and 5's 130: Rask.Batteries.
+# Generators.Tests (187 s beside the site's) goes to unit 5 and Rask.Cli.Tests to unit 4.
 # Shard 5, cut out of shard 4 on 2026-12-11 (owner, -6: no unit shard above about 300 s on a car): shard 4 took 441 s
 # (ci run 48763355794), 271 of them its build — the libraries for two minutes, then Rask.Ui.Tests and Rask.Site.Tests
 # compiling side by side for 2.4 more — and Rask.Site.Tests ran 158 s of tests. These two go together: both build
@@ -78,3 +78,5 @@ Rask.DevTools.Tests 4
 Rask.Site.Tests 2
 Rask.Ui.Tests 1
 Rask.Testing.Database.Tests 5
+Rask.Batteries.Generators.Tests 5
+Rask.Cli.Tests 4

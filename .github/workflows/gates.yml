@@ -140,7 +140,8 @@ jobs:
           # lands in 4 by itself and cannot fall between two. The three classes that read the clipboard back
           # are one per shard: a browser has one clipboard. The Rask.Server journeys need no site and are two
           # jobs of their own: the Kit*, Runtime* and Ui* classes (1098 of 2388 test-seconds, run 46520207053)
-          # and the rest; the C* classes (168 test-seconds) went to the first on 2026-12-19 (run 50460655364: 936 against 1239). Three shards until 2026-12-01 ran 6, 9 and 12.5 minutes of journeys; the
+          # and the rest; the C* classes (168 test-seconds) went to the first on 2026-12-19 (run 50460655364: 936 against 1239), and the E* ones (161)
+          # later that day (run 50475001067: 902 against 1215). Three shards until 2026-12-01 ran 6, 9 and 12.5 minutes of journeys; the
           # slowest shard is the WHOLE run's time on a change that reaches the site, so re-deal when one
           # drifts. A shard cannot be shorter than its longest class, whose journeys run one at a time
           # (UiKitActionsTests, UiKitKeyboardRingTests: about seven minutes each).
@@ -176,9 +177,9 @@ jobs:
               {"set": "push", "when": "devtools", "name": "devtools E2E", "wasm": true, "run": "scripts/run-devtools-e2e-local.sh", "browser": true, "build": "devtools", "pack": true},
               {"set": "push", "name": "WASM E2E + gate scripts", "parts": [{"when": "wasm", "run": "scripts/run-wasm-e2e-local.sh", "wasm": true, "browser": true, "build": "wasm-e2e", "pack": true}, {"when": "scripts", "run": "RASK_UNIT_PART=checks scripts/run-unit-local.sh --lane-slots $(nproc)"}]},
               {"set": "push", "when": "providers", "name": "providers SQL Server 1+2/3", "run": "RASK_PROVIDERS_LEG='sqlserver-1 sqlserver-2' scripts/run-providers-local.sh", "build": "providers"},
-              {"set": "push", "when": "server",    "name": "server E2E 1/2",     "run": "scripts/run-e2e-local.sh", "browser": true, "suite": "server", "filter": "FullyQualifiedName~Rask.Server.E2E.Tests.Kit|FullyQualifiedName~Rask.Server.E2E.Tests.Runtime|FullyQualifiedName~Rask.Server.E2E.Tests.Ui|FullyQualifiedName~Rask.Server.E2E.Tests.C", "build": "e2e-server", "pack": true},
+              {"set": "push", "when": "server",    "name": "server E2E 1/2",     "run": "scripts/run-e2e-local.sh", "browser": true, "suite": "server", "filter": "FullyQualifiedName~Rask.Server.E2E.Tests.Kit|FullyQualifiedName~Rask.Server.E2E.Tests.Runtime|FullyQualifiedName~Rask.Server.E2E.Tests.Ui|FullyQualifiedName~Rask.Server.E2E.Tests.C|FullyQualifiedName~Rask.Server.E2E.Tests.E", "build": "e2e-server", "pack": true},
               {"set": "push", "deps": true, "when": "code",                    "name": "analyzers 6/6",      "wasm": true, "run": "scripts/run-unit-local.sh --lane-slots $(nproc)", "part": "analyzers-6"},
-              {"set": "push", "when": "server",    "name": "server E2E 2/2",     "run": "scripts/run-e2e-local.sh", "browser": true, "suite": "server", "filter": "FullyQualifiedName~Rask.Server.E2E.Tests&FullyQualifiedName!~Rask.Server.E2E.Tests.Kit&FullyQualifiedName!~Rask.Server.E2E.Tests.Runtime&FullyQualifiedName!~Rask.Server.E2E.Tests.Ui&FullyQualifiedName!~Rask.Server.E2E.Tests.C", "build": "e2e-server"},
+              {"set": "push", "when": "server",    "name": "server E2E 2/2",     "run": "scripts/run-e2e-local.sh", "browser": true, "suite": "server", "filter": "FullyQualifiedName~Rask.Server.E2E.Tests&FullyQualifiedName!~Rask.Server.E2E.Tests.Kit&FullyQualifiedName!~Rask.Server.E2E.Tests.Runtime&FullyQualifiedName!~Rask.Server.E2E.Tests.Ui&FullyQualifiedName!~Rask.Server.E2E.Tests.C&FullyQualifiedName!~Rask.Server.E2E.Tests.E", "build": "e2e-server"},
               {"set": "push", "deps": true, "when": "code",                    "name": "unit 1/5",           "wasm": true, "run": "scripts/run-unit-local.sh --lane-slots $(nproc)", "part": "unit-1"},
               {"set": "push", "deps": true, "when": "code",                    "name": "unit 2/5",           "wasm": true, "run": "scripts/run-unit-local.sh --lane-slots $(nproc)", "part": "unit-2"},
               {"set": "push", "deps": true, "when": "code",                    "name": "unit 3/5",           "run": "scripts/run-unit-local.sh --lane-slots $(nproc)", "part": "unit-3", "browser": true},

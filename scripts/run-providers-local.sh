@@ -111,8 +111,10 @@ names=()
 leg() {
   local name="$1" filter="$2"
   shift 2
-  env "$@" dotnet test "$suite" -c Release --no-build --filter "$filter" --logger "console;verbosity=normal" \
-    >"$logs/$name" 2>&1 &
+  # Each leg's own seconds, printed after it: the deal in provider-shards.txt is by measured time.
+  ( began=$SECONDS; rc=0
+    env "$@" dotnet test "$suite" -c Release --no-build --filter "$filter" --logger "console;verbosity=normal" || rc=$?
+    echo "==> leg took $((SECONDS - began)) s"; exit "$rc" ) >"$logs/$name" 2>&1 &
   pids+=("$!")
   names+=("$name")
 }
