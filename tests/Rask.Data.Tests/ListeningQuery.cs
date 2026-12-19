@@ -46,5 +46,7 @@ internal sealed class ListeningQuery : ILiveQuery, IDisposable
 
     public Task Reload() => Task.CompletedTask;
 
+    public Task Heard(DateTimeOffset at) => Task.CompletedTask;
+
     private sealed class Blank : Component;
 }

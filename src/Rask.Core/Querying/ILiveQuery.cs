@@ -20,4 +20,11 @@ internal interface ILiveQuery
 
     /// <summary>Reads again now.</summary>
     Task Reload();
+
+    /// <summary>
+    ///     An event it reads again on (<c>.On&lt;E&gt;()</c>) reached its session at <paramref name="at" />: it reads again
+    ///     unless what it holds was read since — a result its tenant's sessions share, outdated when the event was published,
+    ///     is read once for them all.
+    /// </summary>
+    Task Heard(DateTimeOffset at);
 }

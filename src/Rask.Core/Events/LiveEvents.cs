@@ -50,11 +50,19 @@ internal static class LiveEvents
             return;
         }
 
-        if (DeferUntilCommit?.Invoke(() => deliver(e)) == true)
+        if (DeferUntilCommit?.Invoke(() => Heard(e, deliver)) == true)
         {
             return;
         }
 
+        Heard(e, deliver);
+    }
+
+    // The tenants' shared results a query reads again on it first, for every session at once: a page handed the event
+    // next, or one opening before its session is, must not be handed the result read before it (TA, 2026-12-19).
+    private static void Heard(object e, Action<object> deliver)
+    {
+        Rask.Core.Querying.SharedQueries.Published(e, Clock.Now);
         deliver(e);
     }
 

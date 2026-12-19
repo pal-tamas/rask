@@ -682,6 +682,13 @@ them until tagged releases begin.
   `ConfirmLeaveLeave` read "Elveti a módosításokat?", "Mégse" and "Elvetés" now.
 
 ### Fixed
+- **An event outdates the result a tenant's sessions share for a query that reads again on it** (Rask.Core). A
+  `Query(…).On<SomeEvent>()` whose read depends on the tenant alone is shared by the tenant's sessions, and only a
+  save marked that shared result stale: a page opening in another session of the partner after the event was handed
+  the result read before it (TA, 2026-12-19: the notification bell, `PumpNotices` on `PumpBoardChanged`, showed an old
+  pump state). Publishing the event now outdates the shared results whose queries name it, for every session at once
+  — after the commit, inside a transaction — and the sessions handed the event read it once between them rather than
+  each forcing a read of its own.
 - **The sentences made of the model's names follow the app's culture with no host too** (Rask.Data). "Name taken",
   "value taken", "taken by another", "in use", "overlaps" and "no such" were switched to the strings catalog only by a
   running host (Rask.Server's data seams, or the WebAssembly host), so an app's tests that register
