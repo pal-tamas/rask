@@ -46,7 +46,8 @@ build_log() {
   shift
   # RaskPublicApiFor scopes the overrides below to this project: a global property would otherwise reach
   # its ProjectReferences too, and they would be compiled against somebody else's baseline.
-  CI=true dotnet build "$project" -m:1 --nologo -p:RaskPublicApiFor=Rask.Cache "$@" > "$log" 2>&1 || rc=$?
+  # --no-dependencies: the references were built once, below, and only Rask.Cache's own compile is what a case proves.
+  CI=true dotnet build "$project" -m:1 --nologo --no-dependencies -p:RaskPublicApiFor=Rask.Cache "$@" > "$log" 2>&1 || rc=$?
   echo "$rc"
 }
 
@@ -84,6 +85,16 @@ assert_red() {
 }
 
 echo "==> public-API gate"
+
+# Rask.Cache's references, built ONCE and with the analyzers off: the gate is Rask.Cache's own analyzer over Rask.Cache's
+# own surface, and the four cases below each compile Rask.Cache alone against these outputs (--no-dependencies). They
+# were four builds of Rask.Data, Rask.Jobs and everything under them with every analyzer on, about 220 s of the `gate
+# scripts` job (ci run 50460655364) for a proof none of those analyzers takes part in.
+if ! CI=true dotnet build "$project" --nologo -p:RunAnalyzers=false > "$tmp/references.log" 2>&1; then
+  echo "public-API gate: Rask.Cache and its references do not build at all — the cases below would prove nothing" >&2
+  sed -n '/error /p' "$tmp/references.log" | head -5 >&2
+  exit 1
+fi
 
 # The control. Everything below is only evidence if the clean tree is green -- built against the COPY, so
 # the property the other cases rely on is proved to be read at all.
