@@ -1113,15 +1113,30 @@ elif [ -n "$scope_projects" ]; then
     # The test-result cache: a marker for each suite that PASSED, and beside it the suite's own coverage, which a
     # run that skips it counts instead (gates.yml uploads artifacts/coverage-pass/ as `testcov-<part>`, then saves
     # the markers). A failed or stopped suite leaves nothing.
+    # Each suite's coverage is read side by side (one Cobertura file each, a second or more of XML apiece: unit 4's
+    # seven read one after another were 10 s of the run's last gate, ci run 50499863327); the markers are then written
+    # in the suites' order, each only if its coverage was written.
+    pass_dir="$(mktemp -d)"
+    pass_pids=()
+    n=0
     for tp in $scope_passed; do
+      n=$((n + 1))
       pass_key="$(rask_cache_key_of "$tp")"
       [ -n "$pass_key" ] || continue
       if [ "${RASK_COVERAGE:-}" = "1" ]; then
-        python3 "$root/scripts/lib/coverage.py" shard "$root/artifacts/test-results" \
-          "$root/artifacts/coverage-pass/$pass_key.json" --part "$unit_part" --project "$(basename "$(dirname "$tp")")" >/dev/null || continue
+        ( python3 "$root/scripts/lib/coverage.py" shard "$root/artifacts/test-results" \
+            "$root/artifacts/coverage-pass/$pass_key.json" --part "$unit_part" --project "$(basename "$(dirname "$tp")")" \
+            >/dev/null && printf '%s\n' "$pass_key" >"$pass_dir/$n" ) &
+        pass_pids+=("$!")
+      else
+        printf '%s\n' "$pass_key" >"$pass_dir/$n"
       fi
-      rask_cache_record "$pass_key"
     done
+    for pid in ${pass_pids[@]+"${pass_pids[@]}"}; do wait "$pid" || true; done   # not a bare wait: the formatter runs beside us
+    for i in $(seq 1 "$n"); do
+      [ ! -s "$pass_dir/$i" ] || rask_cache_record "$(cat "$pass_dir/$i")"
+    done
+    rm -rf "$pass_dir"
   fi
 else
   # Excluded by the PROJECT-SHAPED suffix, not by one suite's name. Every end-to-end suite lives in a

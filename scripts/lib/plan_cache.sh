@@ -81,6 +81,17 @@ while IFS= read -r gate; do
       ;;
   esac
 done < <(jq -c '.[]' <<<"${GATES:-[]}")
+# The browser shards' and the coverage job's lookups beside the rest: one after another they were 6 s of the plan,
+# the whole run's critical path (ci run 50499863327).
+j=0
+while IFS= read -r gate; do
+  [ -n "$gate" ] || continue
+  j=$((j + 1))
+  ( tree_hit gate "$gate" >"$asked/site-$j" 2>/dev/null || true ) &
+done < <(jq -c '.[]' <<<"${SITE_GATES:-[]}")
+if [ "${COVERAGE:-true}" = "true" ]; then
+  ( tree_hit coverage "merge --check" >"$asked/coverage" 2>/dev/null || true ) &
+fi
 wait
 
 kept="[]"
@@ -129,9 +140,11 @@ $(sed -n 's/^plan: test //p' <<<"$said")"
 done < <(jq -c '.[]' <<<"${GATES:-[]}")
 
 site_kept="[]"
+j=0
 while IFS= read -r gate; do
   [ -n "$gate" ] || continue
-  hit="$(tree_hit gate "$gate")"
+  j=$((j + 1))
+  hit="$(cat "$asked/site-$j")"
   if [ -n "$hit" ]; then
     say_skip "$(jq -r .name <<<"$gate")" "$(cut -f1 <<<"$hit")" "$(cut -f2 <<<"$hit")"
     continue
@@ -141,7 +154,7 @@ done < <(jq -c '.[]' <<<"${SITE_GATES:-[]}")
 
 coverage="${COVERAGE:-true}"
 if [ "$coverage" = "true" ]; then
-  hit="$(tree_hit coverage "merge --check")"
+  hit="$(cat "$asked/coverage")"
   if [ -n "$hit" ]; then
     say_skip "coverage" "$(cut -f1 <<<"$hit")" "$(cut -f2 <<<"$hit")"
     coverage=false

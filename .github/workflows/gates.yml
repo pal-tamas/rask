@@ -100,6 +100,7 @@ jobs:
       site_run: ${{ steps.taken.outputs.site_run }}
       feed_run: ${{ steps.taken.outputs.feed_run }}
       feed_artifact: ${{ steps.taken.outputs.feed_artifact }}
+      sdk: ${{ steps.sdk.outputs.version }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -398,8 +399,26 @@ jobs:
           case "$why" in *full.yml*|*no_cache*|*no-cache*|*"pull request"*) reuse=false ;; esac
           echo "reuse=$reuse" >> "$GITHUB_OUTPUT"
 
-      # The SDK a key names is the one installed, as every gate's setup installs it (.github/actions/setup).
-      - if: steps.policy.outputs.cache == 'skip' || steps.policy.outputs.reuse == 'true'
+      # The SDK a key names is the one installed, as every gate's setup installs it (.github/actions/setup). The plan
+      # only needs its version (scripts/lib/test_cache.py, RASK_DOTNET_VERSION), not the SDK: setup-dotnet takes
+      # `11.0.x` as the install script's channel 11.0, whose latest SDK is where aka.ms sends the channel's archive —
+      # asked here in one request instead of the 5 s download the critical path paid for it (ci run 50499863327).
+      # No answer, and the plan installs it as before.
+      - id: sdk
+        if: steps.policy.outputs.cache == 'skip' || steps.policy.outputs.reuse == 'true'
+        continue-on-error: true   # no answer: setup-dotnet below
+        run: |
+          location="$(curl -sSI --max-time 20 --retry 2 https://aka.ms/dotnet/11.0/dotnet-sdk-linux-x64.tar.gz \
+            | tr -d '\r' | sed -n 's/^[Ll]ocation: //p' | head -1)"
+          version="$(sed -n 's|^https://[^/]*/dotnet/Sdk/\([0-9][0-9A-Za-z.-]*\)/dotnet-sdk-[^/]*-linux-x64\.tar\.gz$|\1|p' <<<"$location")"
+          if [ -n "$version" ]; then
+            echo "SDK: $version (where aka.ms sends channel 11.0's archive)"
+            echo "RASK_DOTNET_VERSION=$version" >> "$GITHUB_ENV"
+            echo "version=$version" >> "$GITHUB_OUTPUT"
+          else
+            echo "SDK: no version out of aka.ms ('$location') — installing it"
+          fi
+      - if: (steps.policy.outputs.cache == 'skip' || steps.policy.outputs.reuse == 'true') && steps.sdk.outputs.version == ''
         uses: actions/setup-dotnet@v6
         env:
           DOTNET_INSTALL_DIR: ${{ runner.temp }}/dotnet
@@ -1103,7 +1122,8 @@ jobs:
         run: scripts/lib/fail_fast.sh run 'python3 scripts/lib/coverage.py merge artifacts/coverage-shards artifacts/coverage-merged.json --check'
 
       # The test-result cache: the ratchet held over this tree — a later run of the same tree need not merge again.
-      - if: success() && needs.plan.outputs.cache != ''
+      # The marker's key names the SDK by version alone: the plan's (RASK_DOTNET_VERSION), else the installed one.
+      - if: success() && needs.plan.outputs.cache != '' && needs.plan.outputs.sdk == ''
         uses: actions/setup-dotnet@v6
         env:
           DOTNET_INSTALL_DIR: ${{ runner.temp }}/dotnet
@@ -1111,6 +1131,8 @@ jobs:
           dotnet-version: 11.0.x
       - name: Record the pass
         if: success() && needs.plan.outputs.cache != ''
+        env:
+          RASK_DOTNET_VERSION: ${{ needs.plan.outputs.sdk }}
         run: |
           mkdir -p "$RUNNER_TEMP/rask-cache"
           python3 scripts/lib/test_cache.py marker "$(python3 scripts/lib/test_cache.py tree . --kind coverage --flavour 'merge --check')" \

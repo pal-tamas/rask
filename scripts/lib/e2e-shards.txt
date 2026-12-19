@@ -18,9 +18,10 @@
 # after another): WasmExampleTests, 212 s, is that floor until its section checks move to Rask.Site.Tests.
 # Five shards since 2026-12-19 (CI under five minutes: four ran 214-217 s of journeys each on the warm ci run 50477181013),
 # dealt from the warm ci run 50472207884: shard 1 396 s, shard 2 395 s, shard 3 396 s, shard 4 395 s, shard 5 396 s of journeys.
+# Then (warm ci run 50499863327) shard 1 ran 182 s of journeys against shard 4's 109: UiKitModalTests (80 s) goes to shard 4.
 
 WasmExampleTests 1
-UiKitModalTests 1
+UiKitModalTests 4
 UiKitKeyboardRingDesktopDarkSecondHalfTests 1
 PageResourcesTests 1
 ConfirmWasmTests 1

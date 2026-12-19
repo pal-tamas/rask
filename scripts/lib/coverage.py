@@ -49,6 +49,7 @@ import os
 import re
 import sys
 import xml.etree.ElementTree as ET
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -219,12 +220,18 @@ def cmd_shard(args: argparse.Namespace) -> int:
     results = Path(args.results)
     union: dict = {}
     projects: dict[str, list[str]] = {}
-    for cob in sorted(results.rglob("coverage.cobertura.xml")):
-        # <results>/<test project>/<run guid>/coverage.cobertura.xml (RaskTestResults, tests/Directory.Build.props)
+    # <results>/<test project>/<run guid>/coverage.cobertura.xml (RaskTestResults, tests/Directory.Build.props)
+    cobs = [cob for cob in sorted(results.rglob("coverage.cobertura.xml"))
+            if not args.project or cob.relative_to(results).parts[0] == args.project]
+    # Read side by side, folded in the files' order: a unit shard's seven were 10 s one after another on the run's
+    # last gate (ci run 50499863327).
+    if len(cobs) > 1:
+        with ProcessPoolExecutor(max_workers=min(len(cobs), os.cpu_count() or 1)) as pool:
+            read = list(pool.map(read_cobertura, cobs, [wanted] * len(cobs)))
+    else:
+        read = [read_cobertura(cob, wanted) for cob in cobs]
+    for cob, one in zip(cobs, read):
         project = cob.relative_to(results).parts[0]
-        if args.project and project != args.project:
-            continue
-        one = read_cobertura(cob, wanted)
         reached = sorted(p for p, files in one.items() if any(v[0] for lines in files.values() for v in lines.values()))
         projects[project] = sorted(set(projects.get(project, [])) | set(reached))
         fold(union, one)

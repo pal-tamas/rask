@@ -120,7 +120,10 @@ def sdk_lines() -> list[str]:
     commit a car had passed). What setup adds is pinned in files every key hashes (.github/, global.json); a
     workload moving under an unchanged SDK is what the daily full run, which never skips, is there to catch.
     """
-    return [f"dotnet --version: {run(['dotnet', '--version']).strip()}"]
+    # RASK_DOTNET_VERSION: the version the plan resolved for the SDK setup-dotnet installs (gates.yml), so the plan
+    # and the coverage job key without installing it — the same line either way.
+    version = os.environ.get("RASK_DOTNET_VERSION") or run(["dotnet", "--version"]).strip()
+    return [f"dotnet --version: {version}"]
 
 
 def canonical(flavour: str) -> str:

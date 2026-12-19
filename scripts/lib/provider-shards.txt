@@ -3,7 +3,9 @@
 # 135 s of tests each). Shard 3 runs every SQL Server class not dealt here, so a new class is never left out; re-deal
 # when one shard drifts past the others.
 # 2026-12-19 (warm ci run 50477181013): shard 2's leg took 191 s against shard 1's 111 (177 against 120 s of tests), so
-# SqlServerDateRangeParityTests (34 s) moves to shard 1.
+# SqlServerDateRangeParityTests (34 s) moves to shard 1. Then (warm ci run 50499863327) the legs took 87, 147 and 198 s
+# (shards 1 and 2 side by side in one job, 3 beside PostgreSQL newest in another): SqlServerMomentRewriteTests (66 s of
+# tests), shard 3's until now, goes to shard 1.
 ComplexCoveringIndexScriptTests 1
 GuidOrderModelTests 1
 HasManyMappingDiffTests 1
@@ -57,3 +59,4 @@ SqlServerStoreKeyRebuildParityTests 2
 SqlServerTenantPlanExecutionTests 2
 SqlServerTextOrderTests 2
 SqlServerTrailingSpaceEqualityTests 2
+SqlServerMomentRewriteTests 1

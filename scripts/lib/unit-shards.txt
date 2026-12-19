@@ -56,7 +56,6 @@ Rask.Testing.Playwright.Tests 3
 
 Rask.Wasm.Tests 4
 Rask.Core.Tests 4
-Rask.Pdf.Tests 4
 Rask.Dashboard.Tests 4
 Rask.Generators.Tests 4
 Rask.DevTools.Tests 4
@@ -85,4 +84,8 @@ Rask.Site.Tests 6
 Rask.Ui.Tests 6
 Rask.Testing.Database.Tests 5
 Rask.Batteries.Generators.Tests 6
-Rask.Cli.Tests 4
+# Then (warm ci run 50499863327) unit 4 was the run's last gate, seven suites in 172 s of tests (269 s of job) against
+# unit 2's nine in 68 and unit 6's three in 119: Rask.Cli.Tests (115 s beside the others) goes to unit 2 and
+# Rask.Pdf.Tests (112 s) to unit 6.
+Rask.Cli.Tests 2
+Rask.Pdf.Tests 6
