@@ -366,6 +366,14 @@ them until tagged releases begin.
 - **Rask.Ui's editor engine follows upstream: the tree re-resolved.** `ui-editor.js` grows by 235 bytes (455329 -> 455564), within the 2048 bytes the owner lets it grow unattended (`maxGrowthBytes`, `scripts/upstream/followers.json`).
 
 ### Added
+- **A unique value's refusal can name the row that holds it: `UniqueRefused<THolder>`** (Rask.Core, Rask.Data,
+  Rask.Batteries.Generators; owner, 2026-12-20). `UniqueRefused`'s fixed sentence could not say whose the value is, and
+  Eszaf's VAT number clash used to name the company ("Ez az adószám már XY Kft.-é."). The value object says
+  `UniqueRefused<CompanyRead>` and `public static string Refused(CompanyRead holder) => …`: the stored row is read off its
+  read face as the refusal is made — on a save and in a form's dry run — through the save's own connection and
+  transaction, among the refused row's own tenant's rows only, so a value unique across every tenant never reads or names
+  another tenant's row. Where no stored row can be read the catalog's sentence stands. Held by an entity whose read face
+  `THolder` is not, it is RASK327 ([naming the row](docs/data.md#unique-values)).
 - **A `Unique<…>` value object can say its own refusal: `UniqueRefused`** (Rask.Core, Rask.Data, Rask.Batteries.Generators;
   2026-12-20). A value that no two rows may share was refused only with the catalog's sentence of its `[Display]` name;
   TA's VAT number and pump host must stay in TA's words. The value object says `UniqueRefused` and its static `Refused`

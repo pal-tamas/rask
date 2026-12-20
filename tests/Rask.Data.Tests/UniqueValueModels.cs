@@ -206,3 +206,52 @@ public sealed class Radio : Aggregate<Guid>, IBelongsTo<GuidShop>
 
     public static Radio Called(string callsign) => new() { Callsign = RadioCallsign.Create(callsign) };
 }
+
+/// <summary>
+///     A station's VAT number: unique within the tenant, and refused naming the station that holds it (Eszaf's VAT number,
+///     2026-12-20) — read off the holder's read face as each refusal is made, so in the reader's language.
+/// </summary>
+public sealed partial record StationVat(string Value) : Text(Value, MaxLength: 16), Unique<GuidShop>, UniqueRefused<StationRead>
+{
+    public static string Refused(StationRead holder) =>
+        System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "hu"
+            ? $"Ez az adószám már a(z) {holder.Name} állomásé."
+            : $"This VAT number is already {holder.Name}'s.";
+}
+
+/// <summary>
+///     A station's licence: unique across every tenant, and refused naming the station that holds it — which it can only
+///     ever be handed from the refused station's own tenant. Every holder it was handed is kept, for the test to read.
+/// </summary>
+public sealed partial record StationLicence(string Value) : Text(Value, MaxLength: 16), Unique, UniqueRefused<StationRead>
+{
+    public static System.Collections.Concurrent.ConcurrentQueue<string> Handed { get; } = new();
+
+    public static string Refused(StationRead holder)
+    {
+        Handed.Enqueue(holder.Name);
+        return $"The licence is {holder.Name}'s.";
+    }
+}
+
+/// <summary>A tenant's fuel station: its VAT number unique within the tenant, its licence across every tenant.</summary>
+public sealed partial class Station : Aggregate<Guid>, IVersioned, IBelongsTo<GuidShop>
+{
+    private Station() { }
+
+    public string Name { get; private set; } = "";
+
+    public StationVat? Vat { get; private set; }
+
+    public StationLicence? Licence { get; private set; }
+
+    public static Station Named(string name, string? vat = null, string? licence = null) =>
+        new()
+        {
+            Name = name,
+            Vat = vat is null ? null : StationVat.Create(vat),
+            Licence = licence is null ? null : StationLicence.Create(licence),
+        };
+
+    public void Register(string vat) => Vat = StationVat.Create(vat);
+}

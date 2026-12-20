@@ -8,7 +8,7 @@ using Rask.Generators.Shared;
 namespace Rask.Batteries.Generators;
 
 // Each unique property — a value object saying Unique<…> of itself: the declaration of its index — the tenant, the aggregates the type arguments name, the value's
-// UniqueWhen condition, its UniqueRefused sentence — which the runtime makes once the model holds every relationship (UniqueIndexes). A type argument this cannot read is left out here and reported by RASK323/RASK324.
+// UniqueWhen condition, its UniqueRefused sentence (of the holding row's read face, for UniqueRefused<THolder>) — which the runtime makes once the model holds every relationship (UniqueIndexes). A type argument this cannot read is left out here and reported by RASK323/RASK324.
 public sealed partial class ModelRegistryGenerator
 {
     private const string DisplayAttribute = "System.ComponentModel.DataAnnotations.DisplayAttribute";
@@ -48,10 +48,7 @@ public sealed partial class ModelRegistryGenerator
                 rows = use.Declared.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat) + ".When";
             }
 
-            // The app's own sentence, read as each refusal is made (so it follows the culture).
-            var refused = UniqueShape.SaysRefused(use.Declared)
-                ? "() => " + use.Declared.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat) + ".Refused"
-                : null;
+            var (refused, holder) = RefusedOf(entity, use.Declared);
 
             specs.Add(new UniqueSpec(
                 property.Name,
@@ -60,10 +57,26 @@ public sealed partial class ModelRegistryGenerator
                 new EquatableArray<string>([.. by]),
                 rows,
                 condition,
-                refused));
+                refused,
+                holder));
         }
 
         return new EquatableArray<UniqueSpec>([.. specs]);
+    }
+
+    // The app's own sentence, read as each refusal is made (so it follows the culture) — of the row holding the value,
+    // when it names one: the entity's own read face only (RASK327 says so of any other). Null for the catalog's.
+    private static (string? Refused, string? Holder) RefusedOf(INamedTypeSymbol entity, INamedTypeSymbol declared)
+    {
+        var value = declared.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+        if (UniqueShape.SaysRefused(declared))
+        {
+            return ("() => " + value + ".Refused", null);
+        }
+
+        return UniqueShape.RefusedHolderOf(declared) is { } face && UniqueShape.IsReadFaceOf(face, entity)
+            ? ("static holder => " + value + ".Refused(holder)", ReadFaceName.Fqn(entity))
+            : (null, null);
     }
 
     private static string? DisplayOf(IPropertySymbol property) =>
@@ -78,7 +91,8 @@ public sealed partial class ModelRegistryGenerator
     {
         foreach (var unique in uniques)
         {
-            source.Append("        global::Rask.Data.UniqueIndexes.Declare(").Append(receiver).Append(", ")
+            source.Append("        global::Rask.Data.UniqueIndexes.Declare")
+                .Append(unique.Holder is { } holder ? "<" + holder + ">" : "").Append('(').Append(receiver).Append(", ")
                 .Append(CodeText.Literal(unique.Property)).Append(", ").Append(CodeText.LiteralOrNull(unique.Display)).Append(", ")
                 .Append(unique.Tenant ? "true" : "false").Append(", new global::System.Type[] { ")
                 .Append(string.Join(", ", unique.By.Select(static b => "typeof(" + b + ")"))).Append(" }, ")
@@ -95,5 +109,6 @@ public sealed partial class ModelRegistryGenerator
         EquatableArray<string> By,
         string? Rows,
         string? Condition,
-        string? Sentence);
+        string? Sentence,
+        string? Holder);
 }

@@ -6,7 +6,8 @@ namespace Rask.Batteries.Generators.Tests;
 /// <summary>
 ///     RASK323: a <c>Unique&lt;…&gt;</c> value whose type arguments say no key — a value of several columns, a type that
 ///     is no tenant or aggregate, an aggregate the row does not name or names twice. RASK324: a <c>UniqueWhen&lt;T&gt;.When</c> no index filter can hold — an
-///     <c>||</c>, a method call, a column compared with no constant. RASK327: a conditioned value held by another entity.
+///     <c>||</c>, a method call, a column compared with no constant. RASK327: a conditioned value held by another entity, or a
+///     value whose refusal takes another entity's read face.
 /// </summary>
 public sealed class UniqueKeyAnalyzerTests
 {
@@ -48,6 +49,20 @@ public sealed class UniqueKeyAnalyzerTests
             public static Expression<Func<Provider, bool>> When => p => p.Name == "x";
         }
 
+        public sealed class DriverRead { public string Name { get; } = ""; }
+
+        public sealed class ProviderRead { public string Name { get; } = ""; }
+
+        public sealed partial record DriverVat(string Value) : Text(Value), Unique<Shop>, UniqueRefused<DriverRead>
+        {
+            public static string Refused(DriverRead holder) => "Already " + holder.Name + "'s.";
+        }
+
+        public sealed partial record ProviderVat(string Value) : Text(Value), Unique<Shop>, UniqueRefused<ProviderRead>
+        {
+            public static string Refused(ProviderRead holder) => "Already " + holder.Name + "'s.";
+        }
+
         public sealed partial record SpanScoped(string Value) : Text(Value), Unique<Span>;
         public sealed partial record CountryNumber(int Value) : Integer(Value), Unique<Country>;
         public sealed partial record PistolNumber(int Value) : Integer(Value), Unique<Pump>;
@@ -85,6 +100,7 @@ public sealed class UniqueKeyAnalyzerTests
     [InlineData("public Login? Login { get; private set; }")]
     [InlineData("public ProviderBadge Badge { get; private set; }")]
     [InlineData("public CountryNumber Number { get; private set; } public Guid CountryId { get; private set; }")]
+    [InlineData("public DriverVat Vat { get; private set; }")]
     public async Task A_key_of_the_tenant_a_reference_or_nothing_at_all_on_a_property_or_on_its_value_is_left_alone(string member)
     {
         var source = Source(member);
@@ -178,5 +194,21 @@ public sealed class UniqueKeyAnalyzerTests
 
         Assert.DoesNotContain(diagnostics, static d => d.Id == UniqueKeyAnalyzer.HolderId);
         Assert.Empty(diagnostics);
+    }
+
+    // Eszaf (2026-12-20): a VAT number's clash names the company holding it, read off the company's read face.
+    [Fact]
+    public async Task A_value_whose_refusal_takes_another_entitys_read_face_is_RASK327_on_the_property()
+    {
+        var source = Source("public ProviderVat Vat { get; private set; }");
+
+        var diagnostics = await Analyzed(source);
+
+        var diagnostic = Assert.Single(diagnostics);
+        Assert.Equal(UniqueKeyAnalyzer.HolderId, diagnostic.Id);
+        Assert.Equal(DiagnosticSeverity.Error, diagnostic.Severity);
+        Assert.Equal("Vat", diagnostic.Flagged());
+        Assert.Equal(
+            "'Driver.Vat' holds ProviderVat, whose Refused takes ProviderRead: the row it clashes with is DriverRead", diagnostic.GetMessage());
     }
 }

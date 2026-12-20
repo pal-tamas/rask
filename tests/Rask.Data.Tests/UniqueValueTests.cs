@@ -306,7 +306,124 @@ public sealed class UniqueValueTests : IDisposable
         Assert.Equal(["That callsign is taken."], english.Errors["Callsign"]);
     }
 
+    // Eszaf (2026-12-20): a VAT number's clash names the company that holds it — "Ez az adószám már XY Kft.-é."
+    [Fact]
+    public async Task A_value_saying_UniqueRefused_of_its_holder_names_the_tenants_row_holding_it_in_the_readers_language()
+    {
+        await using var database = await StartDatabaseAsync();
+        await SaveAsync(Acme, () => Station.Named("Kút Kft.", vat: "HU1").Save(cancellationToken: Ct));
+        await SaveAsync(Globex, () => Station.Named("Globex Kft.", vat: "HU1").Save(cancellationToken: Ct));
+
+        var (hungarian, english) = await InHungarianAndEnglishAsync(
+            () => RefusedAsync(Acme, () => Station.Named("Másik Kft.", vat: "HU1").Save(cancellationToken: Ct)));
+
+        Assert.Equal(["Vat"], Assert.Single(hungarian.Failures).Fields);
+        Assert.Equal(["Ez az adószám már a(z) Kút Kft. állomásé."], hungarian.Errors["Vat"]);
+        Assert.Equal(["This VAT number is already Kút Kft.'s."], english.Errors["Vat"]);
+    }
+
+    [Fact]
+    public async Task A_changed_row_taking_the_value_another_holds_names_the_other_row_never_itself()
+    {
+        await using var database = await StartDatabaseAsync();
+        await SaveAsync(Acme, () => Station.Named("Kút Kft.", vat: "HU1").Save(cancellationToken: Ct));
+        var other = Station.Named("Másik Kft.", vat: "HU2");
+        await SaveAsync(Acme, () => other.Save(cancellationToken: Ct));
+
+        var refused = await RefusedAsync(Acme, async () =>
+        {
+            var station = await Station.Find(other.Id, Ct);
+            station.Register("HU1");
+            await station.Save(cancellationToken: Ct);
+        });
+
+        Assert.Equal(["This VAT number is already Kút Kft.'s."], refused.Errors["Vat"]);
+    }
+
+    [Fact]
+    public async Task A_value_unique_across_every_tenant_names_a_holder_of_the_refused_rows_own_tenant_and_never_reads_another_tenants()
+    {
+        var selects = new SelectLog();
+        await using var database = await TestDatabase.Start(o => o.UseSqlite(_sqlite.ConnectionString).AddInterceptors(selects), cancellationToken: Ct);
+        await SaveAsync(Globex, () => Station.Named("Globex Kft.", licence: "L-1").Save(cancellationToken: Ct));
+        await SaveAsync(Acme, () => Station.Named("Kút Kft.", licence: "L-2").Save(cancellationToken: Ct));
+        StationLicence.Handed.Clear();
+
+        selects.Clear();
+        var acrossTenants = await RefusedAsync(Acme, () => Station.Named("Másik Kft.", licence: "L-1").Save(cancellationToken: Ct));
+        var readAcross = selects.Texts;
+        var handedAcross = StationLicence.Handed.ToArray();
+        selects.Clear();
+        var withinTenant = await RefusedAsync(Acme, () => Station.Named("Másik Kft.", licence: "L-2").Save(cancellationToken: Ct));
+
+        // Another tenant's holder: no row's columns are read — the key lookup, pinned to the tenant, finds none — and
+        // nothing is named.
+        Assert.Equal(["A station with this licence already exists."], acrossTenants.Errors["Licence"]);
+        Assert.DoesNotContain(readAcross, static sql => sql.Contains("\"name\"", StringComparison.OrdinalIgnoreCase));
+        Assert.Empty(handedAcross);
+
+        // The tenant's own holder: its read face is read, and named.
+        Assert.Equal(["The licence is Kút Kft.'s."], withinTenant.Errors["Licence"]);
+        Assert.Contains(selects.Texts, static sql => sql.Contains("\"name\"", StringComparison.OrdinalIgnoreCase));
+        Assert.Equal(["Kút Kft."], StationLicence.Handed);
+    }
+
+    [Fact]
+    public async Task A_refused_save_inside_a_transaction_names_the_holder_and_leaves_the_transaction_usable()
+    {
+        await using var database = await StartDatabaseAsync();
+        await SaveAsync(Acme, () => Station.Named("Kút Kft.", vat: "HU1").Save(cancellationToken: Ct));
+
+        UnprocessableContent? refused = null;
+        using (TenantInFlight.Use(Acme))
+        {
+            await Db.Transaction(async () =>
+            {
+                refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => Station.Named("Másik Kft.", vat: "HU1").Save(cancellationToken: Ct));
+                await Station.Named("Harmadik Kft.", vat: "HU3").Save(cancellationToken: Ct);
+            }, manyAggregates: "The refused station and the one saved after it", cancellationToken: Ct);
+        }
+
+        Assert.Equal(["This VAT number is already Kút Kft.'s."], refused!.Errors["Vat"]);
+        using (TenantInFlight.Use(Acme))
+        {
+            Assert.Equal(["Harmadik Kft.", "Kút Kft."], await Station.OrderBy(s => s.Name).Select(s => s.Name));
+        }
+    }
+
+    [Fact]
+    public async Task A_dry_run_names_the_holder_as_the_save_would()
+    {
+        await using var database = await StartDatabaseAsync();
+        await SaveAsync(Acme, () => Station.Named("Kút Kft.", vat: "HU1").Save(cancellationToken: Ct));
+        var other = Station.Named("Másik Kft.", vat: "HU2");
+        await SaveAsync(Acme, () => other.Save(cancellationToken: Ct));
+
+        using var acme = TenantInFlight.Use(Acme);
+        var failures = await Station.DryRunRegister(other.Id, 0, "HU1", Ct);
+
+        var failure = Assert.Single(failures);
+        Assert.Equal("This VAT number is already Kút Kft.'s.", failure.Message);
+        Assert.Contains("Vat", failure.Fields);
+    }
+
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
+
+    private static async Task<(T Hungarian, T English)> InHungarianAndEnglishAsync<T>(Func<Task<T>> said)
+    {
+        var before = System.Globalization.CultureInfo.CurrentUICulture;
+        try
+        {
+            System.Globalization.CultureInfo.CurrentUICulture = System.Globalization.CultureInfo.GetCultureInfo("hu-HU");
+            var hungarian = await said();
+            System.Globalization.CultureInfo.CurrentUICulture = System.Globalization.CultureInfo.GetCultureInfo("en-US");
+            return (hungarian, await said());
+        }
+        finally
+        {
+            System.Globalization.CultureInfo.CurrentUICulture = before;
+        }
+    }
 
     private static async Task SaveAsync(Guid tenant, Func<Task> save)
     {
@@ -335,4 +452,28 @@ public sealed class UniqueValueTests : IDisposable
 
     private Task<TestDatabase> StartDatabaseAsync() =>
         TestDatabase.Start(o => o.UseSqlite(_sqlite.ConnectionString));
+
+    // The SELECTs the contexts send, the write side's and the read side's.
+    private sealed class SelectLog : Microsoft.EntityFrameworkCore.Diagnostics.DbCommandInterceptor
+    {
+        private readonly System.Collections.Concurrent.ConcurrentQueue<string> _texts = new();
+
+        public List<string> Texts => [.. _texts];
+
+        public void Clear() => _texts.Clear();
+
+        public override ValueTask<Microsoft.EntityFrameworkCore.Diagnostics.InterceptionResult<System.Data.Common.DbDataReader>> ReaderExecutingAsync(
+            System.Data.Common.DbCommand command,
+            Microsoft.EntityFrameworkCore.Diagnostics.CommandEventData eventData,
+            Microsoft.EntityFrameworkCore.Diagnostics.InterceptionResult<System.Data.Common.DbDataReader> result,
+            CancellationToken cancellationToken = default)
+        {
+            if (command.CommandText.TrimStart().StartsWith("SELECT", StringComparison.OrdinalIgnoreCase))
+            {
+                _texts.Enqueue(command.CommandText);
+            }
+
+            return base.ReaderExecutingAsync(command, eventData, result, cancellationToken);
+        }
+    }
 }

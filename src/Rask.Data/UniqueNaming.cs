@@ -28,6 +28,18 @@ internal static class UniqueNaming
     /// </summary>
     internal static Func<string> Sentence { get; set; } = static () => Message;
 
+    private static readonly ConcurrentDictionary<(Type Entity, string Columns), UniqueHolderSentence> Holders = new();
+
+    /// <summary>
+    ///     Records that <paramref name="index" /> says <paramref name="holder" />'s sentence of the row that holds the value
+    ///     (<c>UniqueRefused&lt;THolder&gt;</c>), asked as each violation is told.
+    /// </summary>
+    internal static void RememberHolder(IReadOnlyIndex index, UniqueHolderSentence holder) => Holders[KeyOf(index)] = holder;
+
+    /// <summary>The sentence of the holding row <paramref name="index" /> says, or null for one that names no row.</summary>
+    internal static UniqueHolderSentence? HolderOf(IReadOnlyIndex index) =>
+        !Holders.IsEmpty && Holders.TryGetValue(KeyOf(index), out var holder) ? holder : null;
+
     /// <summary>Records that <paramref name="index" /> says <paramref name="sentence" />, asked as each violation is told.</summary>
     internal static void RememberDefault(IReadOnlyIndex index, Func<string> sentence) => Defaults[KeyOf(index)] = sentence;
 

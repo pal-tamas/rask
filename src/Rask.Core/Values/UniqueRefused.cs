@@ -12,7 +12,8 @@ namespace Rask.Values;
 /// </summary>
 /// <remarks>
 ///     <see cref="Refused" /> is read as each refusal is made, so a resource string follows the reader's culture — the value
-///     object's counterpart of an EF Core index's <c>.Refused(() =&gt; …)</c>.
+///     object's counterpart of an EF Core index's <c>.Refused(() =&gt; …)</c>. A sentence that names the row holding the
+///     value says <see cref="UniqueRefused{THolder}" /> instead.
 /// </remarks>
 public interface UniqueRefused
 {

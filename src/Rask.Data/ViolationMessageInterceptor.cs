@@ -95,7 +95,7 @@ internal sealed class ViolationMessageInterceptor : SaveChangesInterceptor, IDbC
             LaterSaveInterceptors.TellFailed(this, eventData);
 
             // A synchronous save has no other way to ask the database which row it met.
-            throw NoOverlapViolation.NamedAsync(eventData.Context, eventData.Exception, violation, CancellationToken.None).GetAwaiter().GetResult();
+            throw NamedAsync(eventData, violation, CancellationToken.None).GetAwaiter().GetResult();
         }
 
         base.SaveChangesFailed(eventData);
@@ -109,10 +109,17 @@ internal sealed class ViolationMessageInterceptor : SaveChangesInterceptor, IDbC
         {
             await LaterSaveInterceptors.TellFailedAsync(this, eventData, cancellationToken).ConfigureAwait(false);
 
-            throw await NoOverlapViolation.NamedAsync(eventData.Context, eventData.Exception, violation, cancellationToken).ConfigureAwait(false);
+            throw await NamedAsync(eventData, violation, cancellationToken).ConfigureAwait(false);
         }
 
         await base.SaveChangesFailedAsync(eventData, cancellationToken).ConfigureAwait(false);
+    }
+
+    // The refusal naming the row the save met: the unique value's holder, or the range the save's range overlaps.
+    private static async Task<Exception> NamedAsync(DbContextErrorEventData eventData, Exception violation, CancellationToken cancellationToken)
+    {
+        var named = await UniqueViolation.NamedAsync(eventData.Context, eventData.Exception, violation, cancellationToken).ConfigureAwait(false);
+        return await NoOverlapViolation.NamedAsync(eventData.Context, eventData.Exception, named, cancellationToken).ConfigureAwait(false);
     }
 
     /// <inheritdoc />
