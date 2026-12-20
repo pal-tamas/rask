@@ -96,8 +96,7 @@ public sealed class BuilderUniqueAnalyzer : DiagnosticAnalyzer
             .Select(static p => BelongsToShape.TargetOf(p.Type)).OfType<INamedTypeSymbol>().ToList();
         var single = columns.First(c => !string.Equals(c, AggregateShape.TenantColumn, StringComparison.Ordinal) &&
                                         (Property(entity, c) is not { } p || BelongsToShape.TargetOf(p.Type) is null));
-        if (Property(entity, single) is { } unique &&
-            ValueOf(unique.Type) is var held && OwnType(held) && holders.Value.TryGetValue(held, out var holding) && holding > 1)
+        if (HeldElsewhere(Property(entity, single), holders))
         {
             return;
         }
@@ -192,6 +191,11 @@ public sealed class BuilderUniqueAnalyzer : DiagnosticAnalyzer
 
         return holders;
     }
+
+    // Whether another property holds the type too: Unique on it would index that one as well.
+    private static bool HeldElsewhere(IPropertySymbol? property, Lazy<Dictionary<ITypeSymbol, int>> holders) =>
+        property is not null && ValueOf(property.Type) is var held && OwnType(held) &&
+        holders.Value.TryGetValue(held, out var holding) && holding > 1;
 
     // A type of the app's own that could say Unique of itself: a value object or a typed id — not a string, a number, a Guid
     // or an enum, which first need a value object of their own (the message says so).
