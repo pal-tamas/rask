@@ -7,7 +7,7 @@ using Rask.Generators.Analyzers;
 
 namespace Rask.Generators.Tests;
 
-// RASKSUP005 — the value-object markers (Unique, UniqueWhen, Exclusive, ExclusiveWhen) are named without the I prefix on purpose, so "an interface
+// RASKSUP005 — the value-object markers (Unique, UniqueWhen, UniqueRefused, Exclusive, ExclusiveWhen) are named without the I prefix on purpose, so "an interface
 // starts with I" is suppressed on them, in Rask and in the app, and on nothing else. The .NET analyzers, Sonar and the IDE
 // are stood in for by an analyzer that reports the id on every interface declared without the prefix AND on every
 // interface without it named in a base list: the suppressor keys on the id and the place, not on who reported it.
@@ -47,6 +47,25 @@ public class MarkerNameSuppressorTests
             public sealed partial record LiveCompany(int Value) : Integer(Value), Unique<Tenant>, UniqueWhen<QueuedFile>
             {
                 public static Expression<Func<QueuedFile, bool>> When => f => f.Waiting;
+            }
+            """;
+
+        var (reported, survives) = await RunAsync(source, "CA1715");
+
+        Assert.True(reported);
+        Assert.False(survives);
+    }
+
+    [Fact]
+    public async Task An_app_value_object_saying_UniqueRefused_hears_no_prefix_warning()
+    {
+        var source = """
+            using Rask.Values;
+            namespace Fleet;
+            public sealed class Tenant { }
+            public sealed partial record VatNumber(string Value) : Text(Value), Unique<Tenant>, UniqueRefused
+            {
+                public static string Refused => "This VAT number is already recorded.";
             }
             """;
 
@@ -161,7 +180,7 @@ public class MarkerNameSuppressorTests
     public void The_marker_list_is_one_set_of_names_whatever_the_arity()
     {
         Assert.Equal(
-            ["Rask.Values.Exclusive", "Rask.Values.ExclusiveWhen", "Rask.Values.Unique", "Rask.Values.UniqueWhen"],
+            ["Rask.Values.Exclusive", "Rask.Values.ExclusiveWhen", "Rask.Values.Unique", "Rask.Values.UniqueRefused", "Rask.Values.UniqueWhen"],
             MarkerNameSuppressor.Markers.OrderBy(static n => n, StringComparer.Ordinal));
     }
 

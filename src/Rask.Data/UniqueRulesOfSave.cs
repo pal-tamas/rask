@@ -131,7 +131,11 @@ internal static class UniqueRulesOfSave
                 if (maybe[i] &&
                     await DeclaredUniqueRules.TakenAsync(context, type, rule, value, key, cancellationToken, rowValueOf: value).ConfigureAwait(false))
                 {
-                    places[place] = UniqueViolation.FailureOf(rule, [placeOf(row)]);
+                    // The stored row named, where the value says its own sentence of it.
+                    var said = await UniqueHolders.SentenceAsync(context, rule, value, key, cancellationToken).ConfigureAwait(false);
+                    places[place] = said is null
+                        ? UniqueViolation.FailureOf(rule, [placeOf(row)])
+                        : UniqueViolation.FailureOf(rule, [placeOf(row)], said);
                 }
             }
         }

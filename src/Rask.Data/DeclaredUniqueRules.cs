@@ -68,7 +68,8 @@ internal static partial class DeclaredUniqueRules
         {
             if (await TakenAsync(context, entityType, index, valueOf, selfKey, cancellationToken, rowValueOf: valueOf).ConfigureAwait(false))
             {
-                (failures ??= []).Add(UniqueViolation.FailureOf(index));
+                var said = await UniqueHolders.SentenceAsync(context, index, valueOf, selfKey, cancellationToken).ConfigureAwait(false);
+                (failures ??= []).Add(said is null ? UniqueViolation.FailureOf(index) : UniqueViolation.FailureOf(index, [""], said));
             }
         }
 
@@ -132,7 +133,7 @@ internal static partial class DeclaredUniqueRules
 
     // The lambda the duplicate check runs: every indexed column equals its value and the key is not this row's own, or
     // null when a value is NULL and nothing can collide.
-    private static LambdaExpression? Predicate(
+    internal static LambdaExpression? Predicate(
         IEntityType entityType, IIndex index, Func<string, object?> valueOf, IReadOnlyList<object?>? selfKey)
     {
         if (IndexProperties.Scalars<IProperty>(index.Properties) is not { } properties)

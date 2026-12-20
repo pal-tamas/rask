@@ -36,7 +36,55 @@ public static class UniqueIndexes
     /// <param name="condition">What declares <paramref name="rows" />, for an error: <c>LiveCompany.When</c>.</param>
     /// <returns>The same builder.</returns>
     public static EntityTypeBuilder Declare(
-        EntityTypeBuilder entity, string property, string? display, bool tenant, Type[] by, LambdaExpression? rows, string? condition)
+        EntityTypeBuilder entity, string property, string? display, bool tenant, Type[] by, LambdaExpression? rows, string? condition) =>
+        Declare(entity, property, display, tenant, by, rows, condition, refused: null);
+
+    /// <summary>Declares the unique index of <paramref name="property" />, refused in the app's own words.</summary>
+    /// <param name="entity">The entity's builder.</param>
+    /// <param name="property">The property holding the unique value.</param>
+    /// <param name="display">Its display name — <c>[Display(Name = "Név")]</c> — or null for its name in words.</param>
+    /// <param name="tenant">Whether the tenant is part of the key.</param>
+    /// <param name="by">The aggregates the row names whose keys are part of it: a child's parent, a reference.</param>
+    /// <param name="rows">The rows the index holds, or null for every row.</param>
+    /// <param name="condition">What declares <paramref name="rows" />, for an error: <c>LiveCompany.When</c>.</param>
+    /// <param name="refused">
+    ///     The value's <c>UniqueRefused.Refused</c>, read as each refusal is made, or null for the sentence of the [Display] names.
+    /// </param>
+    /// <returns>The same builder.</returns>
+    public static EntityTypeBuilder Declare(
+        EntityTypeBuilder entity, string property, string? display, bool tenant, Type[] by, LambdaExpression? rows, string? condition,
+        Func<string>? refused) =>
+        Declared(entity, property, display, tenant, by, rows, condition, refused, holder: null);
+
+    /// <summary>
+    ///     Declares the unique index of <paramref name="property" />, refused in the app's own words about the row that
+    ///     already holds the value.
+    /// </summary>
+    /// <typeparam name="THolder">The read face of the entity holding the value.</typeparam>
+    /// <param name="entity">The entity's builder.</param>
+    /// <param name="property">The property holding the unique value.</param>
+    /// <param name="display">Its display name — <c>[Display(Name = "Név")]</c> — or null for its name in words.</param>
+    /// <param name="tenant">Whether the tenant is part of the key.</param>
+    /// <param name="by">The aggregates the row names whose keys are part of it: a child's parent, a reference.</param>
+    /// <param name="rows">The rows the index holds, or null for every row.</param>
+    /// <param name="condition">What declares <paramref name="rows" />, for an error: <c>LiveCompany.When</c>.</param>
+    /// <param name="refused">
+    ///     The value's <c>UniqueRefused&lt;THolder&gt;.Refused</c>, handed the stored row's read face as each refusal is made.
+    /// </param>
+    /// <returns>The same builder.</returns>
+    public static EntityTypeBuilder Declare<THolder>(
+        EntityTypeBuilder entity, string property, string? display, bool tenant, Type[] by, LambdaExpression? rows, string? condition,
+        Func<THolder, string> refused)
+        where THolder : class
+    {
+        ArgumentNullException.ThrowIfNull(refused);
+        var holder = new UniqueHolderSentence(typeof(THolder), row => refused((THolder)row));
+        return Declared(entity, property, display, tenant, by, rows, condition, refused: null, holder);
+    }
+
+    private static EntityTypeBuilder Declared(
+        EntityTypeBuilder entity, string property, string? display, bool tenant, Type[] by, LambdaExpression? rows, string? condition,
+        Func<string>? refused, UniqueHolderSentence? holder)
     {
         ArgumentNullException.ThrowIfNull(entity);
         ArgumentException.ThrowIfNullOrEmpty(property);
@@ -44,7 +92,7 @@ public static class UniqueIndexes
 
         var declared = entity.Metadata.FindAnnotation(Annotation)?.Value as List<UniqueDeclaration> ?? [];
         declared.RemoveAll(d => string.Equals(d.Property, property, StringComparison.Ordinal));
-        declared.Add(new UniqueDeclaration(property, display ?? DisplayNames.Words(property), tenant, by, rows, condition));
+        declared.Add(new UniqueDeclaration(property, display ?? DisplayNames.Words(property), tenant, by, rows, condition, refused, holder));
         entity.Metadata.SetAnnotation(Annotation, declared);
         return entity;
     }
@@ -99,6 +147,16 @@ public static class UniqueIndexes
         var index = modelBuilder.Entity(entityType.ClrType).HasIndex([.. key.Distinct(StringComparer.Ordinal)]).IsUnique();
         index.HasAnnotation(UniqueViolation.Annotation, unique.Display);
         index.HasAnnotation(UniqueViolation.FieldAnnotation, string.Join(',', fields.Distinct(StringComparer.Ordinal)));
+        if (unique.Sentence is { } refused)
+        {
+            UniqueNaming.RememberDefault(index.Metadata, refused);
+        }
+
+        if (unique.Holder is { } holder)
+        {
+            UniqueNaming.RememberHolder(index.Metadata, holder);
+        }
+
         if (unique.Rows is { } rows)
         {
             index.HasAnnotation(FilteredIndexConvention.Annotation, new DeclaredExpression(rows, unique.Condition ?? rows.ToString()));
@@ -109,5 +167,6 @@ public static class UniqueIndexes
         new($"'{entityType.ClrType.Name}.{unique.Property}' is unique within what its type {why}.");
 
     private sealed record UniqueDeclaration(
-        string Property, string Display, bool Tenant, Type[] By, LambdaExpression? Rows, string? Condition);
+        string Property, string Display, bool Tenant, Type[] By, LambdaExpression? Rows, string? Condition, Func<string>? Sentence,
+        UniqueHolderSentence? Holder);
 }

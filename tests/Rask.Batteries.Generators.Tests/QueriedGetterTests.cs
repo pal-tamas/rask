@@ -265,6 +265,25 @@ public class QueriedGetterTests
         Assert.All(diagnostics, static d => Assert.Equal("Display", d.Flagged()));
     }
 
+    // Eszaf (2026-12-19): EF Core's model builder names a member and never runs it — `b.Ignore(p => p.FirstDay)` of a
+    // computed getter is no query.
+    [Fact]
+    public async Task The_model_builders_Ignore_of_a_getter_no_query_can_hold_is_no_RASK297()
+    {
+        var source = Fleet.Replace(
+            "private static string Format(",
+            """
+                public static void Configure(Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<Fueling> builder) =>
+                    builder.Ignore(f => f.Display);
+                private static string Format(
+            """,
+            StringComparison.Ordinal);
+
+        var diagnostics = await Analyze(source);
+
+        Assert.Empty(diagnostics);
+    }
+
     // The generated read faces compiled in, as a build has them, and the analyzer over the whole.
     private static async Task<IReadOnlyList<Diagnostic>> Analyze(string source)
     {

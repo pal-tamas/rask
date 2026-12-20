@@ -16,7 +16,7 @@ namespace Rask.Batteries.Generators.Analyzers;
 ///     as one column, or an aggregate the row does not name (or names twice); an <c>Exclusive&lt;…&gt;</c> value that is no
 ///     range, or whose type arguments name what the row does not hold once. RASK324 — a <c>UniqueWhen&lt;TEntity&gt;.When</c>
 ///     or <c>ExclusiveWhen&lt;TEntity&gt;.When</c> no filter can hold. RASK327 — a value whose <c>When</c> reads another entity
-///     than the one holding it.
+///     than the one holding it, or whose <c>UniqueRefused&lt;THolder&gt;</c> takes another entity's read face.
 /// </summary>
 /// <remarks>
 ///     All are errors: the index the property stands for would be made over something else, or not at all, and a save
@@ -64,17 +64,20 @@ public sealed class UniqueKeyAnalyzer : DiagnosticAnalyzer
 
     private static readonly DiagnosticDescriptor HolderRule = new(
         HolderId,
-        "A unique or exclusive value's condition reads another entity",
-        "'{0}.{1}' holds {2}, whose When reads {3}: it holds among {3}'s rows only",
+        "A unique or exclusive value's condition or refusal reads another entity",
+        "'{0}.{1}' holds {2}, whose {3}: {4}",
         DiagnosticHelp.Category,
         DiagnosticSeverity.Error,
         isEnabledByDefault: true,
         description: "A value object saying UniqueWhen<TEntity> or ExclusiveWhen<TEntity> holds among the rows its When keeps, which are "
-                     + "TEntity's: held by any other entity its index would have no filter to read. Hold it on TEntity only, "
-                     + "or give the other entity a value of its own.",
+                     + "TEntity's: held by any other entity its index would have no filter to read. One saying "
+                     + "UniqueRefused<THolder> is refused with a sentence of the row that holds it, handed as THolder — the "
+                     + "read face of the entity holding the value: held by any other entity, that row is another type. Hold "
+                     + "it on that entity only, or give the other entity a value of its own.",
         helpLinkUri: DiagnosticHelp.Link(HolderId));
 
-    public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } = ImmutableArray.Create(KeyRule, ConditionRule, HolderRule);
+    public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } =
+        ImmutableArray.Create(KeyRule, ConditionRule, HolderRule);
 
     public override void Initialize(AnalysisContext context)
     {
@@ -127,7 +130,14 @@ public sealed class UniqueKeyAnalyzer : DiagnosticAnalyzer
 
         if (use.When is { } over && !SymbolEqualityComparer.Default.Equals(over, entity))
         {
-            context.ReportDiagnostic(Diagnostic.Create(HolderRule, location, entity.Name, property.Name, use.Declared.Name, over.Name));
+            ReportHolder(context, location, entity, property, use.Declared, over);
+        }
+
+        if (UniqueShape.RefusedHolderOf(use.Declared) is { } holder && !UniqueShape.IsReadFaceOf(holder, entity))
+        {
+            context.ReportDiagnostic(Diagnostic.Create(
+                HolderRule, location, entity.Name, property.Name, use.Declared.Name, "Refused takes " + holder.Name,
+                "the row it clashes with is " + ReadFaceName.Of(entity)));
         }
     }
 
@@ -166,9 +176,15 @@ public sealed class UniqueKeyAnalyzer : DiagnosticAnalyzer
 
         if (use.When is { } over && !SymbolEqualityComparer.Default.Equals(over, entity))
         {
-            context.ReportDiagnostic(Diagnostic.Create(HolderRule, location, entity.Name, property.Name, use.Declared.Name, over.Name));
+            ReportHolder(context, location, entity, property, use.Declared, over);
         }
     }
+
+    // A When that reads another entity than the one holding the value.
+    private static void ReportHolder(
+        SymbolAnalysisContext context, Location location, INamedTypeSymbol entity, IPropertySymbol property, INamedTypeSymbol value, INamedTypeSymbol over) =>
+        context.ReportDiagnostic(Diagnostic.Create(
+            HolderRule, location, entity.Name, property.Name, value.Name, "When reads " + over.Name, "it holds among " + over.Name + "'s rows only"));
 
     private static void ReportPart(INamedTypeSymbol entity, ITypeSymbol argument, Action<string, string> report, string within = "unique within ")
     {

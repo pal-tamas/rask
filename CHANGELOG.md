@@ -366,6 +366,19 @@ them until tagged releases begin.
 - **Rask.Ui's editor engine follows upstream: the tree re-resolved.** `ui-editor.js` grows by 235 bytes (455329 -> 455564), within the 2048 bytes the owner lets it grow unattended (`maxGrowthBytes`, `scripts/upstream/followers.json`).
 
 ### Added
+- **A unique value's refusal can name the row that holds it: `UniqueRefused<THolder>`** (Rask.Core, Rask.Data,
+  Rask.Batteries.Generators; owner, 2026-12-20). `UniqueRefused`'s fixed sentence could not say whose the value is, and
+  Eszaf's VAT number clash used to name the company ("Ez az adószám már XY Kft.-é."). The value object says
+  `UniqueRefused<CompanyRead>` and `public static string Refused(CompanyRead holder) => …`: the stored row is read off its
+  read face as the refusal is made — on a save and in a form's dry run — through the save's own connection and
+  transaction (a connection of its own where SQL Server under `XACT_ABORT ON` has rolled the transaction back), among the refused row's own tenant's rows only, so a value unique across every tenant never reads or names
+  another tenant's row. Where no stored row can be read the catalog's sentence stands. Held by an entity whose read face
+  `THolder` is not, it is RASK327 ([naming the row](docs/data.md#unique-values)).
+- **A `Unique<…>` value object can say its own refusal: `UniqueRefused`** (Rask.Core, Rask.Data, Rask.Batteries.Generators;
+  2026-12-20). A value that no two rows may share was refused only with the catalog's sentence of its `[Display]` name;
+  TA's VAT number and pump host must stay in TA's words. The value object says `UniqueRefused` and its static `Refused`
+  (`public static string Refused => Texts.VatNumberTaken;`), read as each refusal is made, so it follows the reader's
+  culture — the value object's counterpart of an index's `.Refused(() => …)` ([what a refusal says](docs/data.md#unique-values)).
 - **`.Refused(message)` gives a unique index kept as EF Core's own the app's own refusal** (Rask.Data; owner,
   2026-12-19). A composite or one-to-one unique index no `Unique<…>` value says is refused under its fields with the
   catalog's sentence of their display names, which over many columns says too much (TA: a fueling kept once over twelve
@@ -691,6 +704,17 @@ them until tagged releases begin.
   `ConfirmLeaveLeave` read "Elveti a módosításokat?", "Mégse" and "Elvetés" now.
 
 ### Fixed
+- **A query reading through an app's own members is shared by the tenant's sessions whatever its namespace starts with**
+  (Rask.Batteries.Generators; 2026-12-20). The tenant-wide check refused every member of a namespace under `Rask.Core`,
+  `Rask.Auth` or `Rask.Server`, so an app whose own namespace started that way kept each such query per session. Those
+  namespaces are refused only in Rask's own assemblies now.
+- **RASK325 no longer asks for `Unique<…>` on a type other entities hold, nor on a filtered index** (Rask.Batteries.Generators;
+  2026-12-20). `Unique<…>` on a type makes an index on every property that holds it, so following the suggestion for a
+  value object or typed id another property holds too (Eszaf: a VIN and a driver card number the tachograph rows hold, a
+  period id many rows hold) would have added unique indexes there. And an index with `HasFilter(…)` or `.Where(…)` is
+  unique among some rows only: EF Core's own, refused with `.Refused(…)`. Neither is flagged now.
+- **RASK297 no longer fires on EF Core's model builder** (Rask.Batteries.Generators; 2026-12-20). `b.Ignore(p => p.FirstDay)`
+  of a computed getter names the member and never runs it as a query.
 - **A migration that changes only a column's default leaves the column alone on SQL Server** (Rask.SqlServer). EF Core
   counts the old default constraint's name among the column's annotations, so dropping a named default
   (`.OldAnnotation("Relational:DefaultConstraintName", …)`) wrote a full `ALTER TABLE … ALTER COLUMN`, which SQL Server

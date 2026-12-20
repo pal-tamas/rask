@@ -1288,6 +1288,42 @@ other says `ValidationValueTaken` ("A vehicle with this plate already exists.").
 this — `Save()`, `Create`, `Update`, plain `SaveChangesAsync`, and an `ExecuteUpdateAsync` that writes a duplicate,
 whose rows are no form's, so its failure is the root's.
 
+**The app's own sentence.** Where the catalog's sentence is not the app's wording — TA's VAT number, its pump host — the
+value object says `UniqueRefused` and its static `Refused`, which is read as each refusal is made, so a resource string
+follows the reader's culture (an index's `.Refused(() => …)` does the same):
+
+```csharp
+public sealed partial record VatNumber(string Value) : Text(Value, MaxLength: 13), Unique<Tenant>, UniqueRefused
+{
+    public static string Refused => Texts.VatNumberTaken;   // "Ez az adószám már rögzítve van."
+}
+```
+
+**Naming the row that holds it.** Where the sentence names the clashing row — Eszaf's "Ez az adószám már XY Kft.-é." —
+the value object says `UniqueRefused<THolder>` instead, `THolder` the read face of the entity holding the value, and its
+static `Refused` takes the stored row:
+
+```csharp
+public sealed partial record TaxpayerVatNumber(string Value) : Text(Value), Unique<Tenant>, UniqueRefused<CompanyRead>
+{
+    public static string Refused(CompanyRead holder) => CompanyTexts.VatNumberTaken(holder.Name);
+}
+```
+
+The holder is read as the refusal is made — the save's, and a form's dry run as the field is left — through the refusing
+save's own connection and transaction — after EF Core's savepoint is rolled back to, so on SQLite and PostgreSQL the
+`Db.Transaction` around a refused save goes on; SQL Server under `XACT_ABORT ON` has rolled the whole transaction back,
+and the holder is read on a connection of its own. It is read among the refused row's own tenant's rows only, whatever the index's key: a value unique across
+every tenant (`Unique`) that another tenant holds never reads that tenant's row, and is refused with the catalog's
+sentence. So is a clash no stored row can be read for — two rows of one save holding the value, a row a concurrent save
+has not committed yet. `Refused` runs per refusal, so a resource string follows the reader's culture. The value is held
+only by the entity whose read face `THolder` is; held by any other it is [RASK327](diagnostics.md#rask327).
+
+**A type held by more than one property** says `Unique<…>` only if every one of them is unique: the type's index is made
+on each property that holds it. A VIN a vehicle holds once but the tachograph rows hold many times is unique on the
+vehicle alone — that property's own EF Core index, `HasIndex(v => new { v.Vin, v.TenantId }).IsUnique()`, which
+[RASK325](diagnostics.md#rask325) leaves alone, as it does a filtered one.
+
 **An index a property cannot say** — several values of the row, a one-to-one reference, a computed key — is EF Core's
 own `HasIndex(…).IsUnique()` in `Configure`. A collision on it is refused the same way, under each of its fields (the
 tenant aside), with the sentence their `[Display]` names make — a key that names nothing itself by the row it refers to,

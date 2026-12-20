@@ -7,8 +7,11 @@ namespace Rask.Providers.E2E.Tests;
 /// <summary>A ferry's name: a text of one value, unique within the agency.</summary>
 public sealed partial record FerryName(string Value) : Text(Value, MaxLength: 40), Unique<Agency>;
 
-/// <summary>A ferry's callsign: unique within the agency too.</summary>
-public sealed partial record FerryCallsign(string Value) : Text(Value, MaxLength: 40), Unique<Agency>;
+/// <summary>A ferry's callsign: unique within the agency too, and refused naming the ferry that answers to it.</summary>
+public sealed partial record FerryCallsign(string Value) : Text(Value, MaxLength: 40), Unique<Agency>, UniqueRefused<FerryRead>
+{
+    public static string Refused(FerryRead holder) => $"{holder.Name.Value} already answers to this callsign.";
+}
 
 /// <summary>Whether a ferry is in port.</summary>
 public enum FerryState
@@ -73,7 +76,8 @@ public sealed class FerryDbContext(DbContextOptions<FerryDbContext> options) : D
             ValueObjectColumn.Map<FerryCallsign, string>(b.Property(f => f.Callsign), v => v.Value, new ValueFacets(MaxLength: 40));
             ValueObjectColumn.Map(b.Property(f => f.Slip), (SailingSlip v) => v.Value);
             UniqueIndexes.Declare(b, nameof(Ferry.Name), display: null, tenant: true, by: [], rows: null, condition: null);
-            UniqueIndexes.Declare(b, nameof(Ferry.Callsign), display: null, tenant: true, by: [], rows: null, condition: null);
+            UniqueIndexes.Declare<FerryRead>(
+                b, nameof(Ferry.Callsign), display: null, tenant: true, by: [], rows: null, condition: null, refused: static holder => FerryCallsign.Refused(holder));
             UniqueIndexes.Declare(b, nameof(Ferry.Slip), display: null, tenant: true, by: [], rows: SailingSlip.When, condition: "SailingSlip.When");
         });
         modelBuilder.ApplyRaskConventions(this);
@@ -140,7 +144,75 @@ public abstract class UniqueValueParityTests(ProviderLeg leg) : ParityTests<Ferr
         Assert.Equal(3, await CountAsync());
     }
 
+    // Eszaf (2026-12-20): the clash names the row holding the value, read through the refused save's connection.
+    [Fact]
+    public async Task A_callsign_the_tenant_already_holds_is_refused_naming_the_ferry_that_holds_it()
+    {
+        RequireServer();
+        await SaveAsync(Acme, Ferry.Named("Sirius", callsign: "S-1"));
+        await SaveAsync(Globex, Ferry.Named("Vega", callsign: "S-1"));
+
+        var refused = await Configured(() => Assert.ThrowsAnyAsync<UnprocessableContent>(() => SaveAsync(Acme, Ferry.Named("Deneb", callsign: "S-1"))));
+
+        Assert.Equal(["Callsign"], Assert.Single(refused.Failures).Fields);
+        Assert.Equal(["Sirius already answers to this callsign."], refused.Errors["Callsign"]);
+    }
+
+    // PostgreSQL aborts a transaction at its first error: the holder is read after EF Core's savepoint is rolled back to,
+    // so the work around the refused save goes on and commits. SQL Server under XACT_ABORT ON has rolled the whole
+    // transaction back on the refused statement: the holder is read on a connection of its own, and still named.
+    [Fact]
+    public async Task A_callsign_refused_inside_a_transaction_names_the_ferry_and_leaves_the_transaction_as_the_database_does()
+    {
+        RequireServer();
+        await SaveAsync(Acme, Ferry.Named("Sirius", callsign: "S-1"));
+        bool sqlServer;
+        await using (var probe = Open())
+        {
+            sqlServer = probe.Database.IsSqlServer();
+        }
+
+        var (refused, ended) = await Configured(async () =>
+        {
+            using (TenantInFlight.Use(Acme))
+            {
+                UnprocessableContent? said = null;
+                var ended = await Record.ExceptionAsync(() => Db.Transaction(async () =>
+                {
+                    await using (var db = Open())
+                    {
+                        db.Add(Ferry.Named("Deneb", callsign: "S-1"));
+                        said = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => db.SaveChangesAsync(Ct));
+                    }
+
+                    if (!sqlServer)
+                    {
+                        await using var next = Open();
+                        next.Add(Ferry.Named("Altair", callsign: "S-2"));
+                        await next.SaveChangesAsync(Ct);
+                    }
+                }, manyAggregates: "The refused ferry and the one saved after it", cancellationToken: Ct));
+                return (said!, ended);
+            }
+        });
+
+        Assert.Equal(["Sirius already answers to this callsign."], refused.Errors["Callsign"]);
+        if (!sqlServer)
+        {
+            Assert.Null(ended);
+            Assert.Equal(2, await CountAsync());
+        }
+    }
+
     private protected override FerryDbContext Open() => Leg.Open<FerryDbContext>(static o => new FerryDbContext(o));
+
+    // Db and the read faces pointed at the leg for this flow alone, as a host points them: the holder is read off its read face.
+    private async Task<T> Configured<T>(Func<Task<T>> facts)
+    {
+        using var write = Db.Use(Open);
+        using var read = ReadDb.Use(() => Leg.Open<RaskReadDbContext>(o => new RaskReadDbContext(o)));
+        return await facts();
+    }
 
     private async Task SaveAsync(Guid tenant, Ferry ferry)
     {
@@ -162,6 +234,9 @@ public abstract class UniqueValueParityTests(ProviderLeg leg) : ParityTests<Ferr
     }
 }
 
+// The read faces' binding is the flow's, but another class's Db.Reset() starts a new model generation: the SQLite leg runs
+// in a collection that runs alone, as the servers' do (ReadForUpdateParityTests).
+[Collection(SqlServerCollection.Name)]
 public sealed class SqliteUniqueValueParityTests() : UniqueValueParityTests(ProviderLeg.Sqlite("unique-values"));
 
 [Collection(SqlServerCollection.Name)]

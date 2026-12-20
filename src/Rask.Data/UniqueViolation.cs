@@ -71,6 +71,59 @@ internal static class UniqueViolation
             : null;
     }
 
+    /// <summary>
+    ///     <paramref name="violation" /> — the sentence a refused save was answered with — in the value's own words about the
+    ///     stored row it clashed with (<c>UniqueRefused&lt;THolder&gt;</c>): read after the database refused the save, through
+    ///     the save's own connection and transaction (<see cref="UniqueHolders" />). <paramref name="violation" /> as it is
+    ///     when <paramref name="failure" /> is no such clash, when two rows of the save hold the value, or when no row of the
+    ///     refused row's tenant is found.
+    /// </summary>
+    internal static async Task<Exception> NamedAsync(DbContext? context, Exception? failure, Exception violation, CancellationToken cancellationToken)
+    {
+        if (context is null ||
+            failure is not DbUpdateException { InnerException: DbException provider } update ||
+            !IsUniqueViolation(provider) ||
+            Violated(provider, Candidates(context)) is not { } index ||
+            UniqueNaming.HolderOf(index) is null ||
+            LaterOfTheSave(context, index).Count > 0)
+        {
+            return violation;
+        }
+
+        var named = new List<FieldFailure>();
+        var unnamed = new List<string>();
+        foreach (var row in Written(update, index))
+        {
+            var place = RowPath.Of(context, row);
+            var said = await UniqueHolders.SentenceAsync(context, index, name => row.Property(name).CurrentValue, SelfKey(row), cancellationToken)
+                .ConfigureAwait(false);
+            if (said is not null)
+            {
+                named.Add(FailureOf(index, [place], said));
+            }
+            else
+            {
+                unnamed.Add(place);
+            }
+        }
+
+        if (named.Count == 0)
+        {
+            return violation;
+        }
+
+        if (unnamed.Count > 0)
+        {
+            named.Add(FailureOf(index, [.. unnamed.Distinct(StringComparer.Ordinal)], UniqueNaming.MessageOf(index)));
+        }
+
+        return new FieldsRefused(named, failure);
+    }
+
+    // A changed row's own key, so it is not its own holder; a new row has none stored.
+    private static List<object?>? SelfKey(EntityEntry row) =>
+        row.State == EntityState.Modified ? row.Metadata.FindPrimaryKey()?.Properties.Select(p => row.Property(p.Name).CurrentValue).ToList() : null;
+
     private static IEnumerable<EntityEntry> Written(DbUpdateException failure, IIndex index) =>
         failure.Entries.Where(entry => entry.State is EntityState.Added or EntityState.Modified &&
                                        index.DeclaringEntityType.IsAssignableFrom(entry.Metadata));

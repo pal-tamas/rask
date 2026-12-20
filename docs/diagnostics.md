@@ -287,7 +287,7 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK324](#rask324) | Error | A unique value's or exclusive range's condition is no index filter |
 | [RASK325](#rask325) | Warning · quick-fix | A unique index is declared through the builder |
 | [RASK326](#rask326) | Warning · quick-fix | The Id of an optional reference is read without proof it is set |
-| [RASK327](#rask327) | Error | A unique value's or exclusive range's condition reads another entity |
+| [RASK327](#rask327) | Error | A unique value's or exclusive range's condition or refusal reads another entity |
 | [RASK331](#rask331) | Error | A component is handed a `DbContext` |
 | [RASK332](#rask332) | Info · quick-fix | A component resolves a server-only service (Error under `wasm`, `auto`) |
 | [RASK333](#rask333) | Info | A component holds the service container (Error under `wasm`, `auto`) |
@@ -5331,7 +5331,8 @@ Fueling.Where(f => f.Counts);                            // ✓ the two comparis
 
 **Fix:** write the body from the row's columns, its children and LINQ over them (`Parts.Sum(p => p.Litres.Value)`,
 `Filings.Any(f => f.UnfiledAt == null)`), or read the getter in C# once the rows are loaded. A getter marked
-`[NotMapped]` is kept to C# on purpose and is reported too when a query reads it.
+`[NotMapped]` is kept to C# on purpose and is reported too when a query reads it. EF Core's model builder is no query:
+`b.Ignore(p => p.FirstDay)`, `b.Property(…)`, `b.HasIndex(…)` name a getter and never run it, and are not reported.
 
 ## RASK298
 
@@ -5724,13 +5725,19 @@ value object, said with no fix). An index no one property says stays EF's own an
 ([domain.md](domain.md)): two or more values of the row (a record kept once over twelve columns, two values of one value
 object), two keys to the same aggregate, or a reference alone (a one-to-one `HasIndex(t => t.Vehicle).IsUnique()`).
 
+It does not fire where `Unique<…>` on the type would say more than the index: when another property holds the same value
+object or typed id — another entity's (a VIN the tachograph rows hold too, a period id many rows hold) or a second one of
+the same entity — since the type's `Unique<…>` would index every property that holds it; and on a filtered index
+(`HasFilter(…)` or `.Where(…)`, before `IsUnique()` or after it), which is unique among some rows only. Both stay EF Core's
+own, refused in the app's words with `.Refused(…)`.
+
 The column, its type and its converter stay as they were; only the index's name and its filter (a null never clashes)
 may change in the next migration. An index over several properties of the row is written as the property holding the
 key's last part: `Unique<Provider, Country, Tenant>` on `Number`.
 
 ## RASK327
 
-**A unique value's or exclusive range's condition reads another entity** · Error
+**A unique value's or exclusive range's condition or refusal reads another entity** · Error
 
 A value object saying `UniqueWhen<TEntity>` is unique among the rows its `When` keeps, which are `TEntity`'s. Held by
 any other entity (its `When` reads another entity than the one holding it), its index would have no filter to read:
@@ -5754,6 +5761,18 @@ public sealed partial record ChipPeriod(DateTime From, DateTime? To) : Range(Fro
 public sealed class Badge : Aggregate<BadgeId>
 {
     public ChipPeriod Period { get; private set; }   // ❌ RASK327: ChipPeriod's When reads Chip
+}
+```
+
+A `UniqueRefused<THolder>` value is refused with a sentence of the row that holds it, handed as `THolder` — the read face
+of the entity holding the value. Held by any other entity, the row it clashes with is another type:
+
+```csharp
+public sealed partial record TaxpayerVatNumber(string Value) : Text(Value), Unique<Tenant>, UniqueRefused<CompanyRead> { … }
+
+public sealed class Partner : Aggregate<PartnerId>, IBelongsTo<Tenant>
+{
+    public TaxpayerVatNumber VatNumber { get; private set; }   // ❌ RASK327: Refused takes CompanyRead, the row is a PartnerRead
 }
 ```
 

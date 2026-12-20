@@ -40,6 +40,26 @@ internal static partial class UniqueShape
         return found;
     }
 
+    /// <summary>Whether <paramref name="type" /> says <c>UniqueRefused</c>: the app's own sentence for a clash, its static <c>Refused</c>.</summary>
+    public static bool SaysRefused(INamedTypeSymbol type) =>
+        type.AllInterfaces.Any(static i => i is { Name: "UniqueRefused", Arity: 0 } && IsRaskValues(i));
+
+    /// <summary>
+    ///     The read face the <c>UniqueRefused&lt;THolder&gt;</c> <paramref name="type" /> says takes — the row its sentence
+    ///     names — or null. Another generator's read face is an error type here, known by its name.
+    /// </summary>
+    public static ITypeSymbol? RefusedHolderOf(INamedTypeSymbol type) =>
+        type.AllInterfaces.FirstOrDefault(static i => i is { Name: "UniqueRefused", Arity: 1 } && IsRaskValues(i))?.TypeArguments[0];
+
+    /// <summary>
+    ///     Whether <paramref name="holder" /> is <paramref name="entity" />'s read face — <c>CompanyRead</c> beside
+    ///     <c>Company</c> — by name, as a generator that does not see the face yet knows it.
+    /// </summary>
+    public static bool IsReadFaceOf(ITypeSymbol holder, INamedTypeSymbol entity) =>
+        string.Equals(holder.Name, ReadFaceName.Of(entity), StringComparison.Ordinal) &&
+        (holder.TypeKind == TypeKind.Error ||
+         string.Equals(holder.ContainingNamespace?.ToDisplayString(), entity.ContainingNamespace?.ToDisplayString(), StringComparison.Ordinal));
+
     /// <summary>The entity of the <c>UniqueWhen&lt;TEntity&gt;</c> <paramref name="type" /> says, or null.</summary>
     public static INamedTypeSymbol? WhenOf(INamedTypeSymbol type) =>
         type.AllInterfaces.FirstOrDefault(static i => i is { Name: "UniqueWhen", Arity: 1 } && IsRaskValues(i))?.TypeArguments[0] as INamedTypeSymbol;
