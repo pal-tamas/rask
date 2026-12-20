@@ -96,8 +96,8 @@ public sealed class BuilderUniqueAnalyzer : DiagnosticAnalyzer
             .Select(static p => BelongsToShape.TargetOf(p.Type)).OfType<INamedTypeSymbol>().ToList();
         var single = columns.First(c => !string.Equals(c, AggregateShape.TenantColumn, StringComparison.Ordinal) &&
                                         (Property(entity, c) is not { } p || BelongsToShape.TargetOf(p.Type) is null));
-        if (Property(entity, single) is { } property &&
-            ValueOf(property.Type) is var held && OwnType(held) && holders.Value.TryGetValue(held, out var holding) && holding > 1)
+        if (Property(entity, single) is { } unique &&
+            ValueOf(unique.Type) is var held && OwnType(held) && holders.Value.TryGetValue(held, out var holding) && holding > 1)
         {
             return;
         }
